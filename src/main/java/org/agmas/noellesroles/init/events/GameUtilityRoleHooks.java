@@ -53,38 +53,42 @@ public final class GameUtilityRoleHooks {
         GameUtilityEvents.BEFORE_KILL.register((victim, body, killer, reason, force) ->
                 !force || !InControlCCA.blockHazardDeathIfControlled(victim, reason));
         GameUtilityEvents.BEFORE_KILL.register(GameUtilityRoleHooks::mercenaryConfirm);
-        GameUtilityEvents.BEFORE_KILL.register(GameUtilityRoleHooks::magicianRevolverOnly);
+        GameUtilityEvents.BEFORE_KILL.register(GameUtilityRoleHooks::magicianGunOnly);
         GameUtilityEvents.BEFORE_KILL.register((victim, body, killer, reason, force) ->
                 reason == null || victim == null || !DOMAIN_IMMUNE.contains(reason)
                         || !WarlockDomainManager.isInDomain(victim.getUUID()));
     }
 
     /**
-     * 魔术师：只有左轮手枪能致人死亡。
+     * 魔术师：只有左轮手枪与指定手枪能致人死亡。
      *
-     * <p>非左轮手段（刀 / 手雷 / 陷阱 / 其它职业能力等）照常命中、照常产生伤害与音效，
+     * <p>非上述枪械手段（刀 / 手雷 / 陷阱 / 其它职业能力等）照常命中、照常产生伤害与音效，
      * 但不会让目标进入死亡流程；强制死亡（{@code force}，如虚空、巫毒、代码处决）
      * 不受此限制。判定放在 {@code BEFORE_KILL}，比 {@code allowDeath} /
      * {@code AllowPlayerDeathWithKiller} 更早，且能拿到真实凶器。</p>
      */
-    private static boolean magicianRevolverOnly(Player victim, boolean spawnBody, Player killer,
+    private static boolean magicianGunOnly(Player victim, boolean spawnBody, Player killer,
             ResourceLocation reason, boolean force) {
         if (force || victim == null || killer == null || victim == killer || victim.level() == null) return true;
         var game = SREGameWorldComponent.KEY.get(victim.level());
         if (game == null || !game.isRole(killer, ModRoles.MAGICIAN)) return true;
-        if (isRevolverWeapon(killer.getMainHandItem()) || isRevolverWeapon(killer.getOffhandItem())) return true;
+        if (isMagicianGun(killer.getMainHandItem()) || isMagicianGun(killer.getOffhandItem())) return true;
         killer.displayClientMessage(Component.translatable("message.magician.revolver_only")
                 .withStyle(net.minecraft.ChatFormatting.DARK_RED), true);
         return false;
     }
 
-    /** 是否为左轮手枪类武器（制式左轮 / 强盗左轮 / 假左轮都算左轮）。 */
-    private static boolean isRevolverWeapon(ItemStack stack) {
+    /** 魔术师可用的枪械；制式左轮、警长手枪和一次性手枪等均计入。 */
+    private static boolean isMagicianGun(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
         return stack.is(TMMItems.REVOLVER)
                 || stack.is(TMMItems.STANDARD_REVOLVER)
                 || stack.is(ModItems.BANDIT_REVOLVER)
-                || stack.is(ModItems.FAKE_REVOLVER);
+                || stack.is(ModItems.FAKE_REVOLVER)
+                || stack.is(ModItems.ONCE_REVOLVER)
+                || stack.is(ModItems.PATROLLER_REVOLVER)
+                || stack.is(ModItems.ZERO_ONE_FIVE_GUN)
+                || stack.is(ModItems.SHERIFF_REVOLVER);
     }
 
     private static boolean environmentalImmunity(Player victim, boolean spawnBody, Player killer,
