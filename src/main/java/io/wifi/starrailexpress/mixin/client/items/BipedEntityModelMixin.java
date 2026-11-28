@@ -26,6 +26,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import io.wifi.starrailexpress.cca.SREPlayerMoodComponent;
 import io.wifi.starrailexpress.cca.SREPlayerPsychoComponent;
+import io.wifi.starrailexpress.content.item.BatItem;
 import io.wifi.starrailexpress.content.item.api.SREItemProperties.HeldLikeRevolver;
 import io.wifi.starrailexpress.event.AllowItemShowInHand;
 import io.wifi.starrailexpress.index.tag.TMMItemTags;
@@ -60,24 +61,34 @@ public class BipedEntityModelMixin<T extends LivingEntity> {
             // 右手为主手：主手持枪或射击狂热时摆出持枪姿势
             if (frenzy || isHoldingGun(entity, true)) {
                 holdGun(this.rightArm, this.leftArm, this.head, true);
+            } else if (isHoldingBat(entity)) {
+                holdBatTwoHanded(this.rightArm, this.leftArm, this.head, true);
             }
         } else if (frenzy || isHoldingGun(entity, false)) {
             // 右手为副手：射击狂热（双持左轮）或副手持枪时同样伸直摆出持枪姿势
             holdGun(this.rightArm, this.leftArm, this.head, true);
+        } else if (isHoldingBat(entity)) {
+            holdBatTwoHanded(this.rightArm, this.leftArm, this.head, false);
         }
     }
 
     @Inject(method = "poseLeftArm", at = @At("TAIL"))
     private void tmm$tmm$holdRevolverLeftArm(T entity, CallbackInfo ci) {
+        if (entity instanceof Player p && HandCuffsItem.hasHandCuff(p))
+            return;
         boolean frenzy = isShootingFrenzy(entity);
         if (entity.getMainArm() != HumanoidArm.RIGHT) {
             // 左手为主手：主手持枪或射击狂热时摆出持枪姿势
             if (frenzy || isHoldingGun(entity, false)) {
                 holdGun(this.rightArm, this.leftArm, this.head, false);
+            } else if (isHoldingBat(entity)) {
+                holdBatTwoHanded(this.rightArm, this.leftArm, this.head, false);
             }
         } else if (frenzy || isGunLikeItem(entity.getOffhandItem())) {
             // 左手为副手：射击狂热（双持左轮）或副手持枪时同样伸直摆出持枪姿势
             holdGun(this.rightArm, this.leftArm, this.head, false);
+        } else if (isHoldingBat(entity)) {
+            holdBatTwoHanded(this.rightArm, this.leftArm, this.head, true);
         }
     }
 
@@ -122,9 +133,37 @@ public class BipedEntityModelMixin<T extends LivingEntity> {
     }
 
     @Unique
+    private boolean isHoldingBat(T entity) {
+        ItemStack stack = entity.getMainHandItem();
+        if (entity instanceof Player player) {
+            stack = noellesroles$resolve(player, stack, true);
+        }
+        ItemStack psychosisItemStack = SREPlayerMoodComponent.KEY.get(Minecraft.getInstance().player)
+                .getPsychosisItems().get(entity.getUUID());
+        if (psychosisItemStack != null) {
+            return psychosisItemStack.getItem() instanceof BatItem;
+        }
+        return stack.getItem() instanceof BatItem;
+    }
+
+    @Unique
     private static void holdGun(ModelPart holdingArm, ModelPart otherArm, ModelPart head, boolean rightArmed) {
         ModelPart modelPart = rightArmed ? holdingArm : otherArm;
         modelPart.yRot = (rightArmed ? -0.3F : 0.3F) + head.yRot;
         modelPart.xRot = (float) (-Math.PI / 2) + head.xRot + 0.1F;
+    }
+
+    @Unique
+    private static void holdBatTwoHanded(ModelPart rightArm, ModelPart leftArm, ModelPart head, boolean rightMain) {
+        float pitch = -0.96F + head.xRot * 0.35F;
+        float headYaw = head.yRot * 0.4F;
+        // 双手对称向中线收拢，使双手在胸前中央共同握住球棒握柄
+        rightArm.xRot = rightMain ? pitch : pitch - 0.04F;
+        rightArm.yRot = -0.60F + headYaw;
+        rightArm.zRot = -0.18F;
+
+        leftArm.xRot = rightMain ? pitch - 0.04F : pitch;
+        leftArm.yRot = 0.60F + headYaw;
+        leftArm.zRot = 0.18F;
     }
 }

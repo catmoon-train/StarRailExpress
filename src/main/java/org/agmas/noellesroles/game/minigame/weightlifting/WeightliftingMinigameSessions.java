@@ -142,11 +142,14 @@ public final class WeightliftingMinigameSessions {
 
         Direction facing = state.getValue(WeightliftingBenchBlock.FACING);
         Direction towardFoot = facing.getOpposite();
+        // Pose.SLEEPING 渲染以实体坐标为脚部、身体沿 (yBodyRot + 90°) 方向延伸约 1.7 格：
+        // 将实体放在 FOOT 端靠外处，并令 lieYaw = facing.getCounterClockWise().toYRot()，
+        // 使玩家脚在卧推凳尾端、身体平躺于红色软垫正中、头部正好位于 HEAD 端杠铃正下方。
         Vec3 liePos = new Vec3(
-                immutableAnchor.getX() + 0.5D + towardFoot.getStepX() * 0.22D,
+                immutableAnchor.getX() + 0.5D + towardFoot.getStepX() * 1.15D,
                 immutableAnchor.getY() + 0.5625D,
-                immutableAnchor.getZ() + 0.5D + towardFoot.getStepZ() * 0.22D);
-        float lieYaw = facing.toYRot();
+                immutableAnchor.getZ() + 0.5D + towardFoot.getStepZ() * 1.15D);
+        float lieYaw = facing.getCounterClockWise().toYRot();
         Vec3 returnPos = previous != null ? previous.returnPos() : player.position();
 
         Session session = new Session(immutableAnchor, liePos, lieYaw, returnPos, System.currentTimeMillis());
@@ -158,6 +161,8 @@ public final class WeightliftingMinigameSessions {
         player.setDeltaMovement(Vec3.ZERO);
         player.fallDistance = 0.0F;
         player.teleportTo(level, liePos.x, liePos.y, liePos.z, lieYaw, -55.0F);
+        player.setYBodyRot(lieYaw);
+        player.setYHeadRot(lieYaw);
         player.setPose(Pose.SLEEPING);
         player.refreshDimensions();
         broadcastPose(level, player.getUUID(), true);
@@ -292,6 +297,7 @@ public final class WeightliftingMinigameSessions {
             // 维持玩家平躺在举重凳上
             player.setDeltaMovement(Vec3.ZERO);
             player.fallDistance = 0.0F;
+            player.setYBodyRot(session.lieYaw());
             if (player.position().distanceToSqr(session.liePos()) > 0.04D) {
                 player.teleportTo(level, session.liePos().x, session.liePos().y, session.liePos().z,
                         session.lieYaw(), player.getXRot());
