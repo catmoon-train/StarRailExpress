@@ -24,7 +24,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -118,7 +117,8 @@ public final class GravityFlipManager {
             return false;
         }
         if (entity.level().isClientSide()) {
-            return entity instanceof Player player && CLIENT_FLIPPED.contains(player.getUUID());
+            // 客户端按 UUID 查同步集合：玩家与玩家傀儡实体都用同一个集合。
+            return CLIENT_FLIPPED.contains(entity.getUUID());
         }
         if (!(entity instanceof ServerPlayer player)) {
             return false;

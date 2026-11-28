@@ -160,6 +160,7 @@ public class TarotAssemblyManager {
         comp.meetingEndTick = currentTick + MEETING_DURATION_TICKS;
         comp.voteEndTick = 0;
         comp.meetingOriginalPositions.clear();
+        comp.meetingOriginalFlipped.clear();
         comp.meetingPuppetIds.clear();
         comp.voteEligibleParticipants.clear();
         comp.meetingVotes.clear();
@@ -254,9 +255,15 @@ public class TarotAssemblyManager {
             ServerLevel serverLevel) {
         player.stopSleeping();
         player.stopRiding();
+        GravityFlipAnchor.SkillAnchor anchor = GravityFlipAnchor.capture(player);
+        if (anchor == null) {
+            // 药水反重力下不允许保存会议标点；提示已由 GravityFlipAnchor 发出。
+            return;
+        }
         foolComp.meetingOriginalPositions.put(player.getUUID(),
-                new double[] { player.getX(), player.getY(), player.getZ(),
+                new double[] { anchor.x(), anchor.y(), anchor.z(),
                         player.getYRot(), player.getXRot() });
+        foolComp.meetingOriginalFlipped.put(player.getUUID(), anchor.flipped());
 
         syncParticipantMeetingState(player, true, foolComp.meetingEndTick, foolComp.voteInProgress,
                 foolComp.voteEndTick);
@@ -365,6 +372,7 @@ public class TarotAssemblyManager {
         comp.meetingEndTick = 0;
         comp.voteEndTick = 0;
         comp.meetingOriginalPositions.clear();
+        comp.meetingOriginalFlipped.clear();
         comp.meetingPuppetIds.clear();
         comp.voteEligibleParticipants.clear();
         comp.meetingVotes.clear();
@@ -377,8 +385,9 @@ public class TarotAssemblyManager {
     private static void teleportBack(ServerPlayer player, FoolRoleData foolComp,
             ServerLevel serverLevel) {
         double[] pos = foolComp.meetingOriginalPositions.remove(player.getUUID());
+        boolean flipped = Boolean.TRUE.equals(foolComp.meetingOriginalFlipped.remove(player.getUUID()));
         if (pos != null) {
-            player.teleportTo(serverLevel, pos[0], pos[1], pos[2],
+            player.teleportTo(serverLevel, pos[0], GravityFlipAnchor.entityY(player, pos[1], flipped), pos[2],
                     Set.of(), (float) pos[3], (float) pos[4]);
         }
 

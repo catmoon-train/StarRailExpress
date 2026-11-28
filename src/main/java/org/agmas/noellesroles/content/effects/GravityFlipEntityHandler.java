@@ -75,6 +75,9 @@ public final class GravityFlipEntityHandler {
         if (entity == null) {
             return false;
         }
+        if (entity.level().isClientSide()) {
+            return GravityFlipManager.isFlipped(entity);
+        }
         Entry entry = PUPPETS.get(entity.getUUID());
         return entry != null && entry.flipped();
     }
