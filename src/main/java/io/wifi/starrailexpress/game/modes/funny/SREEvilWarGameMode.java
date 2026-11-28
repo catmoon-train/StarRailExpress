@@ -454,7 +454,7 @@ public class SREEvilWarGameMode extends WTLooseEndsGameMode {
             // 为特定角色添加特定物品
             if (role == SpecialGameModeRoles.SUPER_LOOSE_END) {
                 // 新增亡命徒小刀
-                looseEndsItems.add(ModItems.DESPERADO_KNIFE::getDefaultInstance);
+                player.addItem(ModItems.DESPERADO_KNIFE.getDefaultInstance());
                 // 添加亡命徒模式专属物品
                 for (Supplier<ItemStack> itemSupplier : looseEndsItems) {
                     ItemStack itemStack = itemSupplier.get();
