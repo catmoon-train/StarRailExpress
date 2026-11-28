@@ -35,6 +35,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.ConfigWorldComponent;
+import org.agmas.noellesroles.utils.GravityFlipAnchor;
 import org.agmas.noellesroles.utils.Pair;
 import org.agmas.noellesroles.utils.RoleUtils;
 import java.util.ArrayList;
@@ -66,6 +67,8 @@ public class SuperLooseEndRoleData extends SimpleRoleData {
     public double x = 0;
     public double y = 0;
     public double z = 0;
+    /** 标点时是否处于反重力方块带来的反重力；y 为相对重力方向的脚下接触点。 */
+    public boolean anchorFlipped = false;
     /* =========爆炸技能========= */
     /* =========交换技能========= */
     /** 使用技能后的速度持续时间 */
@@ -133,8 +136,9 @@ public class SuperLooseEndRoleData extends SimpleRoleData {
             }
             // 放置传送点后有1/10的cd
             else {
-                setPosition();
-                cooldown.cooldown = RECALL_COOLDOWN / 10;
+                if (setPosition()) {
+                    cooldown.cooldown = RECALL_COOLDOWN / 10;
+                }
             }
         }));
         // 添加随机互换技能：消耗速度buff等级和时间使所有玩家互换位置
@@ -224,12 +228,19 @@ public class SuperLooseEndRoleData extends SimpleRoleData {
         return superLooseEndAbilities.get(curAbilityIdx);
     }
 
-    public void setPosition() {
-        x = player.getX();
-        y = player.getY();
-        z = player.getZ();
+    /** @return 是否成功标点（药水反重力时拒绝并返回 false） */
+    public boolean setPosition() {
+        GravityFlipAnchor.SkillAnchor anchor = GravityFlipAnchor.capture((ServerPlayer) player);
+        if (anchor == null) {
+            return false;
+        }
+        x = anchor.x();
+        y = anchor.y();
+        z = anchor.z();
+        anchorFlipped = anchor.flipped();
         placed = true;
         this.sync();
+        return true;
     }
 
     public void teleport() {
@@ -242,7 +253,7 @@ public class SuperLooseEndRoleData extends SimpleRoleData {
             playTeleportEffects(serverLevel, fromX, fromY, fromZ);
         }
 
-        player.teleportTo(x, y, z);
+        player.teleportTo(x, GravityFlipAnchor.entityY(player, y, anchorFlipped), z);
 
         if (player.level() instanceof ServerLevel serverLevel) {
             playTeleportEffects(serverLevel, x, y, z);
@@ -343,6 +354,7 @@ public class SuperLooseEndRoleData extends SimpleRoleData {
         tag.putDouble("y", this.y);
         tag.putDouble("z", this.z);
         tag.putBoolean("placed", this.placed);
+        tag.putBoolean("anchorFlipped", this.anchorFlipped);
     }
 
     @Override
@@ -357,6 +369,7 @@ public class SuperLooseEndRoleData extends SimpleRoleData {
         this.y = tag.contains("y") ? tag.getDouble("y") : 0;
         this.z = tag.contains("z") ? tag.getDouble("z") : 0;
         this.placed = tag.contains("placed") && tag.getBoolean("placed");
+        this.anchorFlipped = tag.contains("anchorFlipped") && tag.getBoolean("anchorFlipped");
     }
 
 

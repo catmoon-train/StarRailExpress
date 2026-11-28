@@ -36,6 +36,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.component.ModComponents;
+import org.agmas.noellesroles.content.effects.GravityFlipEntityHandler;
 import org.agmas.noellesroles.game.roles.killer.ma_chen_xu.SackGhostItems;
 import org.agmas.noellesroles.role.ModRoles;
 import org.jspecify.annotations.Nullable;
@@ -162,6 +163,12 @@ public class PuppeteerBodyEntity extends LivingEntity {
             this.setCustomName(Component.translatable("entity.manipulator_body.name", owner.getName()));
             this.setCustomNameVisible(false);
             this.setPose(owner.getPose());
+
+            // 傀儡师 / 渡鸦 / 愚者会议 / 克隆替身 / 布袋鬼 / 404 生成的玩家傀儡
+            // 继承源玩家的反重力状态，并在存活期间持续跟随。
+            if (owner instanceof ServerPlayer serverPlayer) {
+                GravityFlipEntityHandler.bind(serverPlayer, this);
+            }
         }
     }
 

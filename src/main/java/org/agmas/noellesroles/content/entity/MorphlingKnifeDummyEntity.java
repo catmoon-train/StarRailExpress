@@ -16,6 +16,7 @@
 package org.agmas.noellesroles.content.entity;
 
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -32,6 +33,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import org.agmas.noellesroles.content.effects.GravityFlipEntityHandler;
 import org.agmas.noellesroles.init.ModEntities;
 
 import java.util.Optional;
@@ -101,6 +103,9 @@ public class MorphlingKnifeDummyEntity extends PathfinderMob {
         this.yRotO = yaw;
         this.setYBodyRot(yaw);
         this.setYHeadRot(yaw);
+        if (owner instanceof ServerPlayer serverPlayer) {
+            GravityFlipEntityHandler.bind(serverPlayer, this);
+        }
     }
 
     public UUID getSkinUuid() {

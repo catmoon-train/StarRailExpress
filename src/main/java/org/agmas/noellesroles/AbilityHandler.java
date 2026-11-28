@@ -370,9 +370,11 @@ public class AbilityHandler {
             RecallerRoleData recallerPlayerComponent = RoleData.getNullable(RecallerRoleData.class, player);
             SREPlayerShopComponent playerShopComponent = SREPlayerShopComponent.KEY.get(player);
             if (recallerPlayerComponent != null && !recallerPlayerComponent.placed) {
-                abilityPlayerComponent.cooldown = GameConstants.getInTicks(0,
-                        NoellesRolesConfig.HANDLER.instance().recallerMarkCooldown);
-                recallerPlayerComponent.setPosition();
+                // 药水反重力下拒绝标点，且不进入冷却（提示已在 GravityFlipAnchor 内发出）。
+                if (recallerPlayerComponent.setPosition()) {
+                    abilityPlayerComponent.cooldown = GameConstants.getInTicks(0,
+                            NoellesRolesConfig.HANDLER.instance().recallerMarkCooldown);
+                }
             } else if (recallerPlayerComponent != null && playerShopComponent.balance >= 100) {
                 playerShopComponent.balance -= 100;
                 playerShopComponent.sync();

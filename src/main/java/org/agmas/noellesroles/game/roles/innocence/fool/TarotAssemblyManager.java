@@ -46,6 +46,7 @@ import org.agmas.noellesroles.init.ModEntities;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role_data.innocence.FoolRoleData;
+import org.agmas.noellesroles.utils.GravityFlipAnchor;
 
 import java.util.*;
 

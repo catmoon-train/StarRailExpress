@@ -91,6 +91,9 @@ public class FoolRoleData extends SimpleRoleData {
     /** 会议参与者的原始位置（UUID -> 坐标，服务端维护） */
     public transient Map<UUID, double[]> meetingOriginalPositions = new LinkedHashMap<>();
 
+    /** 标点时是否处于反重力方块带来的反重力；对应坐标 y 为碰撞箱顶端（脚下接触点）。 */
+    public transient Map<UUID, Boolean> meetingOriginalFlipped = new HashMap<>();
+
     /** 会议中的傀儡实体ID（UUID -> entityId） */
     public transient Map<UUID, Integer> meetingPuppetIds = new HashMap<>();
 
@@ -190,6 +193,7 @@ public class FoolRoleData extends SimpleRoleData {
         voteInProgress = false;
         voteEndTick = 0;
         meetingOriginalPositions.clear();
+        meetingOriginalFlipped.clear();
         meetingPuppetIds.clear();
         voteEligibleParticipants.clear();
         meetingVotes.clear();

@@ -28,6 +28,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import org.agmas.noellesroles.ConfigWorldComponent;
 import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.utils.GravityFlipAnchor;
 import org.jetbrains.annotations.NotNull;
 
 public class RecallerRoleData extends SimpleRoleData {
@@ -36,12 +37,15 @@ public class RecallerRoleData extends SimpleRoleData {
     public double x = 0;
     public double y = 0;
     public double z = 0;
+    /** 标点时是否处于反重力方块带来的反重力；y 此时记的是碰撞箱顶端（脚底接触点）。 */
+    public boolean anchorFlipped = false;
     @Override
     public void init() {
         this.placed = false;
         this.x = 0;
         this.y = 0;
         this.z = 0;
+        this.anchorFlipped = false;
         this.sync();
     }
 
@@ -62,12 +66,19 @@ public class RecallerRoleData extends SimpleRoleData {
 
     }
 
-    public void setPosition() {
-        x = player.getX();
-        y = player.getY();
-        z = player.getZ();
+    /** @return 是否成功标点（药水反重力时拒绝并返回 false） */
+    public boolean setPosition() {
+        GravityFlipAnchor.SkillAnchor anchor = GravityFlipAnchor.capture((ServerPlayer) player);
+        if (anchor == null) {
+            return false;
+        }
+        x = anchor.x();
+        y = anchor.y();
+        z = anchor.z();
+        anchorFlipped = anchor.flipped();
         placed = true;
         this.sync();
+        return true;
     }
 
 
@@ -81,7 +92,7 @@ public class RecallerRoleData extends SimpleRoleData {
             playTeleportEffects(serverLevel, fromX, fromY, fromZ);
         }
 
-        player.teleportTo(x,y,z);
+        player.teleportTo(x, GravityFlipAnchor.entityY(player, y, anchorFlipped), z);
 
         if (player.level() instanceof ServerLevel serverLevel) {
             playTeleportEffects(serverLevel, x, y, z);
@@ -117,6 +128,7 @@ public class RecallerRoleData extends SimpleRoleData {
         tag.putDouble("y", this.y);
         tag.putDouble("z", this.z);
         tag.putBoolean("placed", this.placed);
+        tag.putBoolean("anchorFlipped", this.anchorFlipped);
     }
 
     public void readFromSyncNbt(@NotNull CompoundTag tag, HolderLookup.Provider registryLookup) {
@@ -124,6 +136,7 @@ public class RecallerRoleData extends SimpleRoleData {
         this.y = tag.contains("y") ? tag.getDouble("y") : 0;
         this.z = tag.contains("z") ? tag.getDouble("z") : 0;
         this.placed = tag.contains("placed") && tag.getBoolean("placed");
+        this.anchorFlipped = tag.contains("anchorFlipped") && tag.getBoolean("anchorFlipped");
     }
 
     

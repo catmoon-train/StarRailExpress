@@ -31,6 +31,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import org.agmas.noellesroles.utils.GravityFlipAnchor;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemCooldowns;
 import net.minecraft.world.item.ItemStack;
@@ -99,6 +100,8 @@ public class DivinerRoleData extends SimpleRoleData {
     /** 传送前的位置（回传目标）。 */
     private Vec3 returnPos;
     private ResourceKey<Level> returnDim;
+    /** 回传点是否处于反重力方块带来的反重力；returnPos.y 记的是碰撞箱顶端（脚下接触点）。 */
+    private boolean returnFlipped = false;
 
     public DivinerRoleData(RoleDataContext context) {
         super(context);
@@ -123,6 +126,7 @@ public class DivinerRoleData extends SimpleRoleData {
         this.returnWindowTicks = 0;
         this.returnPos = null;
         this.returnDim = null;
+        this.returnFlipped = false;
         sync();
     }
 
@@ -209,7 +213,7 @@ public class DivinerRoleData extends SimpleRoleData {
                     ? sp.getServer().getLevel(returnDim)
                     : sp.serverLevel();
             if (level != null) {
-                teleport(sp, level, returnPos);
+                teleport(sp, level, returnPos, returnFlipped);
             }
         }
         setCooldown(sp);
@@ -302,8 +306,13 @@ public class DivinerRoleData extends SimpleRoleData {
             divinedCorpses.add(bodyId);
         }
 
-        // 记录回传点
-        this.returnPos = sp.position();
+        // 记录回传点：药水反重力时拒绝标点（提示已由 GravityFlipAnchor 发出）
+        GravityFlipAnchor.SkillAnchor anchor = GravityFlipAnchor.capture(sp);
+        if (anchor == null) {
+            return;
+        }
+        this.returnPos = new Vec3(anchor.x(), anchor.y(), anchor.z());
+        this.returnFlipped = anchor.flipped();
         this.returnDim = sp.serverLevel().dimension();
 
         teleport(sp, destLevel, destPos);
@@ -336,7 +345,12 @@ public class DivinerRoleData extends SimpleRoleData {
     // ==================== 辅助方法 ====================
 
     private static void teleport(ServerPlayer sp, ServerLevel level, Vec3 pos) {
-        sp.teleportTo(level, pos.x, pos.y, pos.z, sp.getYRot(), sp.getXRot());
+        teleport(sp, level, pos, false);
+    }
+
+    private static void teleport(ServerPlayer sp, ServerLevel level, Vec3 pos, boolean flippedAnchor) {
+        sp.teleportTo(level, pos.x, GravityFlipAnchor.entityY(sp, pos.y, flippedAnchor), pos.z,
+                sp.getYRot(), sp.getXRot());
     }
 
     /** 根据实体 UUID 查找尸体（施法结束时重新获取）。 */
@@ -458,6 +472,7 @@ public class DivinerRoleData extends SimpleRoleData {
         if (this.returnDim != null) {
             tag.putString("returnDim", this.returnDim.location().toString());
         }
+        tag.putBoolean("returnFlipped", this.returnFlipped);
     }
 
     @Override
@@ -482,6 +497,7 @@ public class DivinerRoleData extends SimpleRoleData {
             this.returnPos = new Vec3(tag.getDouble("returnX"), tag.getDouble("returnY"),
                     tag.getDouble("returnZ"));
         }
+        this.returnFlipped = tag.contains("returnFlipped") && tag.getBoolean("returnFlipped");
         if (tag.contains("returnDim")) {
             net.minecraft.resources.ResourceLocation loc = net.minecraft.resources.ResourceLocation
                     .tryParse(tag.getString("returnDim"));

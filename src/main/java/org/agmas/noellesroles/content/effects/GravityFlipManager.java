@@ -92,6 +92,7 @@ public final class GravityFlipManager {
         // 游戏结束 / 开始：清空所有反重力状态
         OnGameEnd.EVENT.register((world, game) -> clearAll(world));
         OnGameStarted.EVENT.register(GravityFlipManager::clearAll);
+        GravityFlipEntityHandler.register();
     }
 
     // ─────────────────────────── 客户端 ───────────────────────────
@@ -262,5 +263,6 @@ public final class GravityFlipManager {
         }
         SERVER_STATES.clear();
         GravityFlipDomainHandler.clearAll();
+        GravityFlipEntityHandler.clearAll();
     }
 }
