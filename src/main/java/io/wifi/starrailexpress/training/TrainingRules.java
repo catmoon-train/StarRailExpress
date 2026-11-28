@@ -93,7 +93,11 @@ public final class TrainingRules {
 
     public static boolean isIsolated() { return isolatedServer != null; }
     public static boolean isTrainingServer(MinecraftServer server) { return server != null && server == isolatedServer; }
-    public static boolean isTrainingWorld(Level world) { return world != null && isTrainingServer(world.getServer()); }
+    public static boolean isTrainingWorld(Level world) {
+        if (world == null) return false;
+        if (world.getServer() != null) return isTrainingServer(world.getServer());
+        return world.isClientSide && isIsolated();
+    }
     /** 所有假玩家都不占真人容量，包括职业派生的假玩家。 */
     public static boolean isManagedBot(ServerPlayer player) {
         return player != null && FabricLoader.getInstance().isModLoaded("carpet-dummy-player")

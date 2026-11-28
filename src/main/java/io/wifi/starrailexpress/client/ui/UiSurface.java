@@ -15,6 +15,7 @@
 
 package io.wifi.starrailexpress.client.ui;
 
+import io.wifi.utils.client.betterrender.FakeGuiGraphics;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.GuiGraphics;
@@ -88,44 +89,83 @@ public final class UiSurface {
         }
     }
 
-    /** 圆角描边（只画周边一圈，不覆盖内部）。 */
+    /** 圆角描边（只画周边一圈，不覆盖内部；相邻行跨度自动衔接，转角不断线）。 */
     public static void roundBorder(GuiGraphics g, int x1, int y1, int x2, int y2, int r, int thickness, int color) {
         int h = y2 - y1;
-        if (h <= 0 || x2 <= x1 || thickness <= 0) {
+        int w = x2 - x1;
+        if (h <= 0 || w <= 0 || thickness <= 0) {
             return;
         }
         if (r <= 0) {
             for (int i = 0; i < thickness; i++) {
-                g.renderOutline(x1 + i, y1 + i, x2 - x1 - i * 2, y2 - y1 - i * 2, color);
+                g.renderOutline(x1 + i, y1 + i, w - i * 2, h - i * 2, color);
             }
             return;
         }
-        r = Math.min(r, Math.min(h / 2, (x2 - x1) / 2));
+        r = Math.min(r, Math.min(h / 2, w / 2));
         for (int row = 0; row < h; row++) {
             int inset = cornerInset(row, h, r);
             int yy = y1 + row;
+            int rowLeft = x1 + inset;
+            int rowRight = x2 - inset;
+            if (rowRight <= rowLeft) {
+                continue;
+            }
             if (row < thickness || row >= h - thickness) {
-                g.fill(x1 + inset, yy, x2 - inset, yy + 1, color);
+                g.fill(rowLeft, yy, rowRight, yy + 1, color);
             } else {
-                g.fill(x1 + inset, yy, x1 + inset + thickness, yy + 1, color);
-                g.fill(x2 - inset - thickness, yy, x2 - inset, yy + 1, color);
+                int prevInset = cornerInset(row - 1, h, r);
+                int nextInset = cornerInset(row + 1, h, r);
+                int span = Math.max(thickness, Math.max(prevInset, nextInset) - inset);
+                int leftEnd = Math.min(rowRight, rowLeft + span);
+                int rightStart = Math.max(rowLeft, rowRight - span);
+                g.fill(rowLeft, yy, leftEnd, yy + 1, color);
+                if (rightStart > leftEnd) {
+                    g.fill(rightStart, yy, rowRight, yy + 1, color);
+                } else if (rightStart < rowRight) {
+                    g.fill(leftEnd, yy, rowRight, yy + 1, color);
+                }
             }
         }
     }
 
-    /** 实心圆（滑块、圆点徽标）。 */
+    /** 实心圆（以圆心和半径指定，适合奇数直径圆点）。 */
     public static void circle(GuiGraphics g, int cx, int cy, int radius, int color) {
         roundRect(g, cx - radius, cy - radius, cx + radius + 1, cy + radius + 1, radius, color);
     }
 
-    /** 一行在圆角处需要内缩多少像素。 */
+    /** 实心圆（以左上角与直径指定，支持偶数直径，便于在偶数高度轨道内严格居中）。 */
+    public static void circleBox(GuiGraphics g, int x, int y, int diameter, int color) {
+        if (diameter <= 0) {
+            return;
+        }
+        roundRect(g, x, y, x + diameter, y + diameter, diameter / 2, color);
+    }
+
+    /**
+     * 一行在圆角处需要内缩多少像素（像素中心采样）。
+     *
+     * <p>
+     * 当 {@code r * 2 >= height} 时按完整胶囊/圆形半圆弧采样；
+     * 否则按四角微圆角弧采样，保证上下对称、不出现锯齿缺口。
+     */
     private static int cornerInset(int row, int height, int r) {
+        if (r <= 0) {
+            return 0;
+        }
+        if (r * 2 >= height) {
+            double rad = height / 2.0;
+            double dy = (row + 0.5) - rad;
+            double dx = Math.sqrt(Math.max(0.0, rad * rad - dy * dy));
+            return Math.max(0, (int) Math.round(rad - dx));
+        }
         int edge = Math.min(row, height - 1 - row);
         if (edge >= r) {
             return 0;
         }
-        int d = r - edge;
-        return r - (int) Math.floor(Math.sqrt((double) r * r - (double) d * d));
+        double dy = r - (edge + 0.5);
+        double dx = Math.sqrt(Math.max(0.0, (double) r * r - dy * dy));
+        return Math.max(0, r - (int) Math.round(dx));
     }
 
     // ══════════════════════════════════════════════════════════════════
@@ -160,6 +200,86 @@ public final class UiSurface {
         if (border != SRETheme.TRANSPARENT) {
             roundBorder(g, x, y, x2, y2, radius, 1, border);
         }
+    }
+
+    /** 卡片（自定义底 / 描边 / 圆角），适配 HUD 批处理通道 {@link FakeGuiGraphics}。 */
+    public static void card(FakeGuiGraphics g, int x, int y, int w, int h, int fill, int border, int radius) {
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        int x2 = x + w;
+        int y2 = y + h;
+        if (fill != SRETheme.TRANSPARENT) {
+            roundRect(g, x, y, x2, y2, radius, fill);
+        }
+        if (border != SRETheme.TRANSPARENT) {
+            roundBorder(g, x, y, x2, y2, radius, 1, border);
+        }
+    }
+
+    /** 圆角实心矩形（{@link FakeGuiGraphics} 批处理重载）。 */
+    public static void roundRect(FakeGuiGraphics g, int x1, int y1, int x2, int y2, int r, int color) {
+        int h = y2 - y1;
+        if (h <= 0 || x2 <= x1) {
+            return;
+        }
+        if (r <= 0) {
+            g.fill(x1, y1, x2, y2, color);
+            return;
+        }
+        r = Math.min(r, Math.min(h / 2, (x2 - x1) / 2));
+        for (int row = 0; row < h; row++) {
+            int inset = cornerInset(row, h, r);
+            g.fill(x1 + inset, y1 + row, x2 - inset, y1 + row + 1, color);
+        }
+    }
+
+    /** 圆角描边（{@link FakeGuiGraphics} 批处理重载，相邻行自动衔接不断线）。 */
+    public static void roundBorder(FakeGuiGraphics g, int x1, int y1, int x2, int y2, int r, int thickness, int color) {
+        int h = y2 - y1;
+        int w = x2 - x1;
+        if (h <= 0 || w <= 0 || thickness <= 0) {
+            return;
+        }
+        if (r <= 0) {
+            for (int i = 0; i < thickness; i++) {
+                g.renderOutline(x1 + i, y1 + i, w - i * 2, h - i * 2, color);
+            }
+            return;
+        }
+        r = Math.min(r, Math.min(h / 2, w / 2));
+        for (int row = 0; row < h; row++) {
+            int inset = cornerInset(row, h, r);
+            int yy = y1 + row;
+            int rowLeft = x1 + inset;
+            int rowRight = x2 - inset;
+            if (rowRight <= rowLeft) {
+                continue;
+            }
+            if (row < thickness || row >= h - thickness) {
+                g.fill(rowLeft, yy, rowRight, yy + 1, color);
+            } else {
+                int prevInset = cornerInset(row - 1, h, r);
+                int nextInset = cornerInset(row + 1, h, r);
+                int span = Math.max(thickness, Math.max(prevInset, nextInset) - inset);
+                int leftEnd = Math.min(rowRight, rowLeft + span);
+                int rightStart = Math.max(rowLeft, rowRight - span);
+                g.fill(rowLeft, yy, leftEnd, yy + 1, color);
+                if (rightStart > leftEnd) {
+                    g.fill(rightStart, yy, rowRight, yy + 1, color);
+                } else if (rightStart < rowRight) {
+                    g.fill(leftEnd, yy, rowRight, yy + 1, color);
+                }
+            }
+        }
+    }
+
+    /** 1px 行分隔线（{@link FakeGuiGraphics} 批处理重载）。 */
+    public static void divider(FakeGuiGraphics g, int x, int y, int w) {
+        if (w <= 0) {
+            return;
+        }
+        g.fill(x, y, x + w, y + 1, SRETheme.ROW_SEPARATOR);
     }
 
     /** 面板：{@link SRETheme#SURFACE_TOP} 底 + 暗铜描边 + 微圆角（整屏/大浮层的底）。 */
@@ -209,6 +329,9 @@ public final class UiSurface {
         }
         if (selected) {
             card(g, x, y, w, h, SRETheme.SELECTED_TOP, SRETheme.BRASS, RADIUS_ROW);
+            if (h > 4) {
+                g.fill(x + 1, y + 2, x + 3, y + h - 2, SRETheme.BRASS);
+            }
             return;
         }
         if (hover) {
@@ -224,14 +347,14 @@ public final class UiSurface {
     public static final int SWITCH_H = 10;
 
     /**
-     * 胶囊形切换开关：轨道开 = 明黄铜 / 关 = 暗哑青铜灰；滑块 = 银白小圆点。
+     * 胶囊形切换开关：轨道开 = 明黄铜 / 关 = 暗哑青铜灰；滑块 = 纯白/金属亮银小圆点。
      *
      * <p>
-     * 扁平：轨道纯色无渐变，滑块只有一道 1px 暗边（在黄铜轨道上不糊成一片）。
+     * 扁平极简：轨道纯色无渐变 + 1px 同色系细边；滑块无立体渐变，仅保留顶缘 1px 纯白高光。
      *
-     * @param on       开 / 关
-     * @param knob     滑块位置 0~1（做过渡用；瞬时状态直接传 0 或 1）
-     * @param hover    悬停（轨道提亮一档）
+     * @param on    开 / 关
+     * @param knob  滑块位置 0~1（做过渡用；瞬时状态直接传 0 或 1）
+     * @param hover 悬停（轨道提亮一档）
      */
     public static void switchTrack(GuiGraphics g, int x, int y, int w, int h, boolean on, float knob, boolean hover) {
         if (w <= 0 || h <= 0) {
@@ -243,16 +366,27 @@ public final class UiSurface {
         int track = on
                 ? (hover ? SRETheme.SWITCH_TRACK_ON_HOVER : SRETheme.SWITCH_TRACK_ON)
                 : (hover ? SRETheme.SWITCH_TRACK_OFF_HOVER : SRETheme.SWITCH_TRACK_OFF);
+        int edge = on ? SRETheme.SWITCH_TRACK_ON_EDGE : SRETheme.SWITCH_TRACK_OFF_EDGE;
         roundRect(g, x, y, x2, y2, r, track);
-        roundBorder(g, x, y, x2, y2, r, 1, SRETheme.SWITCH_TRACK_EDGE);
+        roundBorder(g, x, y, x2, y2, r, 1, edge);
 
-        int knobR = Math.max(2, r - 2);
-        int travel = Math.max(0, w - 4 - knobR * 2);
-        int knobX = x + 2 + Math.round(Mth.clamp(knob, 0.0F, 1.0F) * travel);
-        circle(g, knobX + knobR, y + r, knobR, SRETheme.SWITCH_KNOB);
-        // 滑块边缘的一道暗边：扁平，但让银白圆点在黄铜轨道上有轮廓
-        roundBorder(g, knobX, y + r - knobR, knobX + knobR * 2 + 1, y + r + knobR + 1,
-                knobR, 1, SRETheme.SWITCH_KNOB_EDGE);
+        // 滑块：严格垂直居中的圆点（例如 h=10 时 6×6，上下各留 2px）
+        int inset = h >= 10 ? 2 : 1;
+        int knobSize = Math.max(4, h - inset * 2);
+        int travel = Math.max(0, w - inset * 2 - knobSize);
+        int knobX = x + inset + Math.round(Mth.clamp(knob, 0.0F, 1.0F) * travel);
+        int knobY = y + (h - knobSize) / 2;
+
+        // 滑块本体（金属亮银白，无立体渐变）
+        circleBox(g, knobX, knobY, knobSize, SRETheme.SWITCH_KNOB);
+
+        // 仅保留边缘 1px 纯白高光（顶缘弧线），保持扁平极简质感
+        int topInset = cornerInset(0, knobSize, knobSize / 2);
+        int hlStart = knobX + topInset;
+        int hlEnd = knobX + knobSize - topInset;
+        if (hlEnd > hlStart) {
+            g.fill(hlStart, knobY, hlEnd, knobY + 1, SRETheme.SWITCH_KNOB_HIGHLIGHT);
+        }
     }
 
     // ══════════════════════════════════════════════════════════════════

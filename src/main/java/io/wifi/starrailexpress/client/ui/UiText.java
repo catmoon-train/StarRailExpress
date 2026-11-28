@@ -15,6 +15,7 @@
 
 package io.wifi.starrailexpress.client.ui;
 
+import io.wifi.utils.client.betterrender.FakeGuiGraphics;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.Font;
@@ -121,6 +122,25 @@ public final class UiText {
         return width;
     }
 
+    /** 左对齐绘制（带硬阴影，{@link FakeGuiGraphics} 批处理重载），返回文字宽度。 */
+    public static int draw(FakeGuiGraphics g, Font font, Component text, int x, int y, int color) {
+        if (text == null || text.getString().isEmpty()) {
+            return 0;
+        }
+        g.drawString(font, text, x, y, color, true);
+        return font.width(text);
+    }
+
+    /** 右对齐绘制（带硬阴影，{@link FakeGuiGraphics} 批处理重载），返回文字宽度。 */
+    public static int drawRight(FakeGuiGraphics g, Font font, Component text, int rightX, int y, int color) {
+        if (text == null || text.getString().isEmpty()) {
+            return 0;
+        }
+        int width = font.width(text);
+        g.drawString(font, text, rightX - width, y, color, true);
+        return width;
+    }
+
     /** 不带阴影的左对齐绘制（要自己画描边、或压在图上的文字用）。 */
     public static int drawPlain(GuiGraphics g, Font font, Component text, int x, int y, int color) {
         if (text == null || text.getString().isEmpty()) {
@@ -131,23 +151,20 @@ public final class UiText {
     }
 
     /**
-     * 给文字画一圈纯黑描边（{@link SRETheme#INK}），再画正文。
+     * 给文字画一圈纯黑 4 向 1px 硬描边（{@link SRETheme#INK}），再画正文。
      *
      * <p>
      * 用在「压在亮色贴图/场景上、硬阴影也压不住」的少数位置（HUD 数字、结算标题）。
-     * 描边是 4 向 1px，不是模糊阴影 —— 与主题要求的「扁平、硬边」一致。
+     * 4 向正交描边比 8 向更干净利落，且绘制调用减半。
      */
     public static int drawOutlined(GuiGraphics g, Font font, Component text, int x, int y, int color) {
         if (text == null || text.getString().isEmpty()) {
             return 0;
         }
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dy = -1; dy <= 1; dy++) {
-                if (dx != 0 || dy != 0) {
-                    g.drawString(font, text, x + dx, y + dy, SRETheme.INK, false);
-                }
-            }
-        }
+        g.drawString(font, text, x - 1, y, SRETheme.INK, false);
+        g.drawString(font, text, x + 1, y, SRETheme.INK, false);
+        g.drawString(font, text, x, y - 1, SRETheme.INK, false);
+        g.drawString(font, text, x, y + 1, SRETheme.INK, false);
         g.drawString(font, text, x, y, color, false);
         return font.width(text);
     }

@@ -34,7 +34,8 @@ public abstract class MirrorReunionBlockEntityCullMixin {
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void noellesroles$mirrorReunionHideBlockEntities(BlockEntity blockEntity, float partialTick,
             PoseStack poseStack, MultiBufferSource bufferSource, CallbackInfo ci) {
-        if (blockEntity != null && MirrorReunionSceneManager.shouldHideBlockEntity(blockEntity.getBlockPos())) {
+        if (blockEntity != null && (MirrorReunionSceneManager.shouldHideBlockEntity(blockEntity.getBlockPos())
+                || org.agmas.noellesroles.client.CommandBlockFinaleClient.shouldHideBlockEntity(blockEntity.getBlockPos()))) {
             ci.cancel();
         }
     }

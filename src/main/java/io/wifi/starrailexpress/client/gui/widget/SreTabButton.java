@@ -35,8 +35,7 @@ import net.minecraft.network.chat.Component;
  *
  * <p>
  * 宽度由调用方按文字实测排好（放不下时 {@link EditorLayout} 会折行），文字这里再裁一次省略号，
- * 宽度由调用方按文字实测排好（放不下时 {@link EditorLayout} 会折行），文字这里再裁一次省略号，
- * 所以长译文不会溢出到相邻页签上；活跃页签 = 黄铜描边 + 底部黄铜基线 + 高亮黄铜文字，hover 有过渡（文档 §6）。
+ * 所以长译文不会溢出到相邻页签上；活跃页签 = 深炭灰底 + 1px 黄铜描边 + 底部 2px 黄铜基线 + 高亮黄铜文字，hover 有过渡（文档 §6）。
  */
 @Environment(EnvType.CLIENT)
 public class SreTabButton extends AbstractWidget {

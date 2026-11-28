@@ -215,6 +215,12 @@ public interface ModSceneBlocks {
             new BushBlock(Properties.ofFullCopy(Blocks.OAK_LEAVES).noOcclusion()));
     Block CROP = registerQuestBlock("scene_crop",
             new CropBlock(Properties.ofFullCopy(Blocks.HAY_BLOCK)));
+    Block TREADMILL_BLOCK = registerQuestBlock("treadmill_block",
+            new TreadmillBlock(Properties.ofFullCopy(Blocks.BLACK_CONCRETE)));
+    Block TREADMILL = registerQuestBlock("treadmill",
+            new TreadmillMachineBlock(Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion()));
+    Block WEIGHTLIFTING_BENCH = registerQuestBlock("weightlifting_bench",
+            new WeightliftingBenchBlock(Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion()));
 
     BlockEntityType<CropBlockEntity> CROP_ENTITY = blockEntityRegistrar.create("scene_crop",
             BlockEntityType.Builder.of(CropBlockEntity::new, CROP));

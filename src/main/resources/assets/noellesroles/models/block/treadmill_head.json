@@ -1,0 +1,133 @@
+{
+  "textures": {
+    "belt": "noellesroles:block/treadmill_belt",
+    "frame": "noellesroles:block/treadmill_frame",
+    "side": "noellesroles:block/treadmill_side",
+    "console": "noellesroles:block/treadmill_console",
+    "particle": "noellesroles:block/treadmill_belt"
+  },
+  "elements": [
+    {
+      "name": "base_chassis",
+      "from": [0.5, 0, 0.5],
+      "to": [15.5, 3, 16],
+      "faces": {
+        "north": { "uv": [0, 10, 16, 16], "texture": "#side" },
+        "south": { "uv": [0, 10, 16, 16], "texture": "#frame" },
+        "east":  { "uv": [0, 10, 16, 16], "texture": "#side" },
+        "west":  { "uv": [0, 10, 16, 16], "texture": "#side" },
+        "up":    { "uv": [0, 0, 16, 16], "texture": "#frame" },
+        "down":  { "uv": [0, 0, 16, 16], "texture": "#frame" }
+      }
+    },
+    {
+      "name": "running_belt",
+      "from": [2, 3, 5],
+      "to": [14, 4, 16],
+      "faces": {
+        "south": { "uv": [2, 14, 14, 16], "texture": "#belt" },
+        "up":    { "uv": [2, 5, 14, 16], "texture": "#belt" }
+      }
+    },
+    {
+      "name": "left_rail",
+      "from": [0, 3, 0],
+      "to": [2, 4.5, 16],
+      "faces": {
+        "north": { "uv": [0, 0, 2, 2], "texture": "#frame" },
+        "south": { "uv": [0, 0, 2, 2], "texture": "#frame" },
+        "east":  { "uv": [0, 0, 16, 2], "texture": "#side" },
+        "west":  { "uv": [0, 0, 16, 2], "texture": "#side" },
+        "up":    { "uv": [0, 0, 2, 16], "texture": "#side" },
+        "down":  { "uv": [0, 0, 2, 16], "texture": "#frame" }
+      }
+    },
+    {
+      "name": "right_rail",
+      "from": [14, 3, 0],
+      "to": [16, 4.5, 16],
+      "faces": {
+        "north": { "uv": [14, 0, 16, 2], "texture": "#frame" },
+        "south": { "uv": [14, 0, 16, 2], "texture": "#frame" },
+        "east":  { "uv": [0, 0, 16, 2], "texture": "#side" },
+        "west":  { "uv": [0, 0, 16, 2], "texture": "#side" },
+        "up":    { "uv": [14, 0, 16, 16], "texture": "#side" },
+        "down":  { "uv": [14, 0, 16, 16], "texture": "#frame" }
+      }
+    },
+    {
+      "name": "motor_hood",
+      "from": [1.5, 3, 0.5],
+      "to": [14.5, 6.5, 5.5],
+      "faces": {
+        "north": { "uv": [1, 4, 15, 10], "texture": "#side" },
+        "south": { "uv": [1, 4, 15, 10], "texture": "#frame" },
+        "east":  { "uv": [0, 4, 5, 10], "texture": "#side" },
+        "west":  { "uv": [0, 4, 5, 10], "texture": "#side" },
+        "up":    { "uv": [1, 0, 15, 5], "texture": "#frame" }
+      }
+    },
+    {
+      "name": "left_post",
+      "from": [0.5, 4, 1.5],
+      "to": [2.5, 17, 3.5],
+      "faces": {
+        "north": { "uv": [0, 0, 2, 16], "texture": "#frame" },
+        "south": { "uv": [0, 0, 2, 16], "texture": "#frame" },
+        "east":  { "uv": [0, 0, 2, 16], "texture": "#frame" },
+        "west":  { "uv": [0, 0, 2, 16], "texture": "#frame" },
+        "up":    { "uv": [0, 0, 2, 2], "texture": "#frame" }
+      }
+    },
+    {
+      "name": "right_post",
+      "from": [13.5, 4, 1.5],
+      "to": [15.5, 17, 3.5],
+      "faces": {
+        "north": { "uv": [14, 0, 16, 16], "texture": "#frame" },
+        "south": { "uv": [14, 0, 16, 16], "texture": "#frame" },
+        "east":  { "uv": [14, 0, 16, 16], "texture": "#frame" },
+        "west":  { "uv": [14, 0, 16, 16], "texture": "#frame" },
+        "up":    { "uv": [14, 0, 16, 2], "texture": "#frame" }
+      }
+    },
+    {
+      "name": "left_handrail",
+      "from": [0.5, 13.5, 3.5],
+      "to": [2, 15, 13],
+      "faces": {
+        "south": { "uv": [0, 0, 2, 2], "texture": "#side" },
+        "east":  { "uv": [0, 0, 10, 2], "texture": "#side" },
+        "west":  { "uv": [0, 0, 10, 2], "texture": "#side" },
+        "up":    { "uv": [0, 0, 2, 10], "texture": "#side" },
+        "down":  { "uv": [0, 0, 2, 10], "texture": "#frame" }
+      }
+    },
+    {
+      "name": "right_handrail",
+      "from": [14, 13.5, 3.5],
+      "to": [15.5, 15, 13],
+      "faces": {
+        "south": { "uv": [14, 0, 16, 2], "texture": "#side" },
+        "east":  { "uv": [0, 0, 10, 2], "texture": "#side" },
+        "west":  { "uv": [0, 0, 10, 2], "texture": "#side" },
+        "up":    { "uv": [14, 0, 16, 10], "texture": "#side" },
+        "down":  { "uv": [14, 0, 16, 10], "texture": "#frame" }
+      }
+    },
+    {
+      "name": "console_panel",
+      "from": [1, 15.5, 0.5],
+      "to": [15, 19.5, 5.5],
+      "rotation": { "angle": 22.5, "axis": "x", "origin": [8, 17.5, 3] },
+      "faces": {
+        "north": { "uv": [0, 0, 16, 6], "texture": "#frame" },
+        "south": { "uv": [0, 0, 16, 6], "texture": "#frame" },
+        "east":  { "uv": [0, 0, 6, 6], "texture": "#frame" },
+        "west":  { "uv": [0, 0, 6, 6], "texture": "#frame" },
+        "up":    { "uv": [0, 0, 16, 16], "texture": "#console" },
+        "down":  { "uv": [0, 0, 16, 6], "texture": "#frame" }
+      }
+    }
+  ]
+}

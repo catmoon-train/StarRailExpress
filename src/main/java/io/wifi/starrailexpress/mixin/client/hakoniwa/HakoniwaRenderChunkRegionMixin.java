@@ -36,7 +36,8 @@ public abstract class HakoniwaRenderChunkRegionMixin {
     private BlockState sre$hakoniwaCutBlock(BlockState original, BlockPos pos) {
         if (!original.isAir()
                 && (HakoniwaVisionClientHandle.shouldHideBlock(original, pos.getX(), pos.getY(), pos.getZ())
-                        || MirrorReunionSceneManager.shouldHideBlock(pos.getX(), pos.getY(), pos.getZ()))) {
+                        || MirrorReunionSceneManager.shouldHideBlock(pos.getX(), pos.getY(), pos.getZ())
+                        || org.agmas.noellesroles.client.CommandBlockFinaleClient.shouldHideBlock(pos.getX(), pos.getY(), pos.getZ()))) {
             return Blocks.AIR.defaultBlockState();
         }
         return original;

@@ -50,7 +50,8 @@ public abstract class MobEffectKeyMixin {
             return false;
         }
         final var options = instance.options;
-        if (MirrorReunionSceneManager.INSTANCE.blocksPlayerControl()) {
+        if (MirrorReunionSceneManager.INSTANCE.blocksPlayerControl()
+                || org.agmas.noellesroles.client.CommandBlockFinaleClient.blocksPlayerControl()) {
             if (this.same(options.keyJump) || this.same(options.keyLeft) || this.same(options.keyRight)
                     || this.same(options.keyUp) || this.same(options.keyShift) || this.same(options.keyDown)
                     || this.same(options.keySprint) || this.same(options.keyInventory)) {

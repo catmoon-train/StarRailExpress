@@ -43,6 +43,7 @@ public class SREPayloadRegister {
 
     public static void registerPayloadTypes() {
         SceneAssetNetwork.registerPayloadTypes();
+        io.wifi.starrailexpress.mapsystem.editor.MapEditorNetwork.registerPayloadTypes();
         // 自定义列车物品·投掷物的区域粒子（服务端发一次，客户端自己渲染）
         PayloadTypeRegistry.playS2C().register(
                 io.wifi.starrailexpress.network.CustomAreaParticlePayload.ID,

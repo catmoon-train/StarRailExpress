@@ -115,6 +115,29 @@ class RouletteDevilSafetyTest {
         String resetBody = role.substring(reset, role.indexOf("});", reset));
         assertTrue(resetBody.contains("d.seeds.clear()"));
     }
+    @Test void anEndedDuelConsumesTheTargetSeedAndLocksTheTargetForNinetySeconds() throws Exception {
+        String session = read("game/roles/neutral/roulette_devil/RouletteDevilSessions.java");
+        int close = session.indexOf("private static void close(Session s, MinecraftServer server) {");
+        String body = session.substring(close, session.indexOf("public static void syncAll(", close));
+        assertTrue(body.contains("s.data.consumeSeed(s.opponent);"));
+        assertTrue(body.indexOf("s.data.startCooldown(") < body.indexOf("s.data.consumeSeed("));
+        assertTrue(body.indexOf("s.data.consumeSeed(") < body.indexOf("s.data.sync();"));
+        String data = read("role_data/neutral/RouletteDevilRoleData.java");
+        assertTrue(data.contains("public boolean consumeSeed(UUID target)"));
+        assertTrue(data.contains("return seeds.remove(target) != null;"));
+    }
+    @Test void psychoBatIsNotCarriedBackOutOfTheDuel() throws Exception {
+        String recovery = read("game/roles/neutral/roulette_devil/RouletteDevilRecovery.java");
+        // 快照必须记录本次 Psycho 新发放的武器，恢复时才能判断它是否已被回收。
+        assertTrue(recovery.contains("tag.putString(\"PsychoWeapon\""));
+        assertTrue(recovery.contains("getGrantedPsychoWeapon()"));
+        int restore = recovery.indexOf("p.getInventory().load(tag.getList(\"Inventory\", Tag.TAG_COMPOUND));");
+        assertTrue(restore > 0 && restore < recovery.indexOf("clearSpentPsychoWeapon(p, tag);"));
+        // 只清掉当时新发放的那一件；玩家自带的同类武器与其他物品不受影响。
+        assertTrue(recovery.contains("SREItemUtils.clearItem(p, item, 1);"));
+        // 同一次 Psycho 仍在进行时不能回收，等它正常结束再处理。
+        assertTrue(recovery.contains("getGrantedPsychoWeapon() == item"));
+    }
     @Test void meetingPausesTheDuelAndKeepsBothPlayersOut() throws Exception {
         String session = read("game/roles/neutral/roulette_devil/RouletteDevilSessions.java");
         assertTrue(session.contains("MeetingApi.isMeetingActive()"));

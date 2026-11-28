@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "noellesroles:block/treadmill_belt",
+    "up": "noellesroles:block/treadmill_belt",
+    "down": "noellesroles:block/treadmill_frame",
+    "north": "noellesroles:block/treadmill_side",
+    "south": "noellesroles:block/treadmill_side",
+    "east": "noellesroles:block/treadmill_side",
+    "west": "noellesroles:block/treadmill_side"
+  }
+}

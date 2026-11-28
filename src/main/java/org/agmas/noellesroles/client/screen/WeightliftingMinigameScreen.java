@@ -1,0 +1,369 @@
+/*
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package org.agmas.noellesroles.client.screen;
+
+import io.wifi.starrailexpress.client.gui.screen.MinigameUI;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import org.agmas.noellesroles.packet.WeightliftingCompleteC2SPacket;
+import org.agmas.noellesroles.packet.WeightliftingExitC2SPacket;
+import org.lwjgl.glfw.GLFW;
+
+/**
+ * 举重小游戏界面：
+ * <ul>
+ *     <li>交替按下 A / D 键（或点击屏幕上的 A / D 按钮）举起杠铃。</li>
+ *     <li>共 5 组，每组 8 次交替按键（总计 40 次），每次按键带 160ms 节拍间隔，正常完成约 10 秒。</li>
+ *     <li>完成、按 ESC 关闭界面或按 Shift 时立刻退出并离开举重器材。</li>
+ * </ul>
+ */
+public class WeightliftingMinigameScreen extends Screen {
+    private static final int W = 460;
+    private static final int H = 310;
+    private static final int HEADER_H = 30;
+    private static final int INTRO_TICKS = 7;
+
+    private static final int TOTAL_REPS = 5;
+    private static final int PRESSES_PER_REP = 8;
+    private static final long MIN_PRESS_INTERVAL_MS = 160L;
+    private static final long DECAY_DELAY_MS = 750L;
+
+    private final BlockPos benchPos;
+    private final boolean hasExerciseTask;
+
+    private int ticks;
+    private int introTicks;
+    private int successTicks = -1;
+    private int completedReps;
+    private float repProgress; // 0.0 -> 1.0 within current rep
+    private float visualLift; // smoothly interpolated lift height
+    private boolean expectD; // false = expect A, true = expect D
+    private long startTimeMs;
+    private long lastPressTimeMs;
+    private int wrongFlashTicks;
+    private int repFlashTicks;
+    private boolean sentComplete;
+    private boolean sentExit;
+
+    public WeightliftingMinigameScreen(BlockPos benchPos, boolean hasExerciseTask) {
+        super(Component.translatable("screen.noellesroles.weightlifting.title"));
+        this.benchPos = benchPos;
+        this.hasExerciseTask = hasExerciseTask;
+    }
+
+    @Override
+    protected void init() {
+        this.startTimeMs = System.currentTimeMillis();
+        this.lastPressTimeMs = this.startTimeMs;
+        this.introTicks = 0;
+    }
+
+    private int left() {
+        return (this.width - W) / 2;
+    }
+
+    private int top() {
+        return (this.height - H) / 2;
+    }
+
+    private float fitScale() {
+        float sx = (this.width - 20f) / W;
+        float sy = (this.height - 20f) / H;
+        return Math.min(1.0f, Math.min(sx, sy));
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    @Override
+    public void removed() {
+        if (!this.sentComplete && !this.sentExit) {
+            this.sentExit = true;
+            ClientPlayNetworking.send(new WeightliftingExitC2SPacket(this.benchPos));
+        }
+        super.removed();
+    }
+
+    @Override
+    public void tick() {
+        this.ticks++;
+        if (this.introTicks < INTRO_TICKS) {
+            this.introTicks++;
+        }
+        if (this.wrongFlashTicks > 0) {
+            this.wrongFlashTicks--;
+        }
+        if (this.repFlashTicks > 0) {
+            this.repFlashTicks--;
+        }
+        if (this.successTicks >= 0) {
+            this.successTicks++;
+            if (this.successTicks > 16 && this.minecraft != null) {
+                this.minecraft.setScreen(null);
+            }
+            return;
+        }
+        // 停顿超过 0.75 秒后，当前组的杠铃会缓慢下沉（不会掉已完成组数）
+        long now = System.currentTimeMillis();
+        if (this.repProgress > 0f && now - this.lastPressTimeMs > DECAY_DELAY_MS) {
+            this.repProgress = Math.max(0f, this.repProgress - 0.018f);
+        }
+        float targetLift = this.repFlashTicks > 0 ? 1.0f : this.repProgress;
+        this.visualLift += (targetLift - this.visualLift) * 0.35f;
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE
+                || keyCode == GLFW.GLFW_KEY_LEFT_SHIFT
+                || keyCode == GLFW.GLFW_KEY_RIGHT_SHIFT) {
+            this.onClose();
+            return true;
+        }
+        if (this.successTicks >= 0) {
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_A) {
+            handleInput(false);
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_D) {
+            handleInput(true);
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && this.successTicks < 0) {
+            float s = fitScale();
+            float cx = this.width / 2f;
+            float cy = this.height / 2f;
+            double lx = (mouseX - cx) / s + cx;
+            double ly = (mouseY - cy) / s + cy;
+            int l = left();
+            int t = top();
+            int btnY = t + 204;
+            int btnW = 92;
+            int btnH = 44;
+            int aX = l + W / 2 - btnW - 24;
+            int dX = l + W / 2 + 24;
+            if (lx >= aX && lx <= aX + btnW && ly >= btnY && ly <= btnY + btnH) {
+                handleInput(false);
+                return true;
+            }
+            if (lx >= dX && lx <= dX + btnW && ly >= btnY && ly <= btnY + btnH) {
+                handleInput(true);
+                return true;
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    private void handleInput(boolean pressedD) {
+        long now = System.currentTimeMillis();
+        if (pressedD != this.expectD) {
+            this.wrongFlashTicks = 6;
+            playUiSound(SoundEvents.NOTE_BLOCK_BASS.value(), 0.45f, 0.7f);
+            return;
+        }
+        if (now - this.lastPressTimeMs < MIN_PRESS_INTERVAL_MS) {
+            return;
+        }
+        this.lastPressTimeMs = now;
+        this.expectD = !this.expectD;
+        this.repProgress += 1.0f / PRESSES_PER_REP;
+
+        if (this.repProgress >= 0.999f) {
+            this.completedReps++;
+            this.repProgress = 0f;
+            this.repFlashTicks = 8;
+            if (this.completedReps >= TOTAL_REPS) {
+                finishMinigame();
+            } else {
+                playUiSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.65f, 0.95f + this.completedReps * 0.08f);
+            }
+        } else {
+            float pitch = 0.85f + this.repProgress * 0.55f;
+            playUiSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.5f, pitch);
+        }
+    }
+
+    private void finishMinigame() {
+        if (this.sentComplete) {
+            return;
+        }
+        this.sentComplete = true;
+        this.successTicks = 0;
+        this.visualLift = 1.0f;
+        playUiSound(SoundEvents.PLAYER_LEVELUP, 0.7f, 1.15f);
+        ClientPlayNetworking.send(new WeightliftingCompleteC2SPacket(this.benchPos));
+    }
+
+    private void playUiSound(net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
+        if (this.minecraft != null) {
+            this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
+        }
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        MinigameUI.dim(g, this.width, this.height);
+        int l = left();
+        int t = top();
+
+        float intro = MinigameUI.easeOut((this.introTicks + partialTick) / INTRO_TICKS);
+        float scale = fitScale() * (0.86f + 0.14f * intro);
+        float cx = this.width / 2f;
+        float cy = this.height / 2f;
+
+        g.pose().pushPose();
+        g.pose().translate(cx, cy, 0);
+        g.pose().scale(scale, scale, 1f);
+        g.pose().translate(-cx, -cy, 0);
+
+        MinigameUI.panel(g, l, t, l + W, t + H, HEADER_H);
+        g.drawCenteredString(this.font, this.title, this.width / 2, t + 11, MinigameUI.WHITE);
+
+        // 任务状态标签
+        Component statusText = Component.translatable(this.hasExerciseTask
+                ? "screen.noellesroles.weightlifting.status_task"
+                : "screen.noellesroles.weightlifting.status_practice");
+        int statusColor = this.hasExerciseTask ? MinigameUI.YELLOW : MinigameUI.MUTED;
+        g.drawCenteredString(this.font, statusText, this.width / 2, t + 39, statusColor);
+
+        // 杠铃动画区（更大更清晰）
+        int stageX1 = l + 34;
+        int stageY1 = t + 56;
+        int stageX2 = l + W - 34;
+        int stageY2 = t + 184;
+        MinigameUI.roundRect(g, stageX1, stageY1, stageX2, stageY2, 10, MinigameUI.PANEL_DARK);
+        MinigameUI.roundBorder(g, stageX1, stageY1, stageX2, stageY2, 10, 1,
+                this.repFlashTicks > 0 ? MinigameUI.GREEN : 0x35FFFFFF);
+
+        renderBarbellStage(g, stageX1, stageY1, stageX2, stageY2);
+
+        // 提示文字
+        Component hint = Component.translatable("screen.noellesroles.weightlifting.hint");
+        g.drawCenteredString(this.font, hint, this.width / 2, t + 190, MinigameUI.MUTED);
+
+        // A / D 按键指示按钮
+        int btnY = t + 204;
+        int btnW = 92;
+        int btnH = 44;
+        int aX = l + W / 2 - btnW - 24;
+        int dX = l + W / 2 + 24;
+        renderKeyCap(g, aX, btnY, btnW, btnH, "A", !this.expectD && this.successTicks < 0);
+        renderKeyCap(g, dX, btnY, btnW, btnH, "D", this.expectD && this.successTicks < 0);
+
+        // 总进度条与计时
+        float totalProgress = this.successTicks >= 0
+                ? 1.0f
+                : Mth.clamp((this.completedReps + this.repProgress) / TOTAL_REPS, 0f, 1f);
+        int barX = l + 40;
+        int barY = t + 262;
+        int barW = W - 80;
+        MinigameUI.progressBar(g, barX, barY, barW, 15, totalProgress,
+                this.successTicks >= 0 ? MinigameUI.GREEN : MinigameUI.YELLOW);
+
+        float elapsedSec = (System.currentTimeMillis() - this.startTimeMs) / 1000.0f;
+        Component footer = Component.translatable("screen.noellesroles.weightlifting.progress",
+                this.completedReps, TOTAL_REPS, String.format("%.1f", elapsedSec));
+        g.drawCenteredString(this.font, footer, this.width / 2, t + 286, MinigameUI.WHITE);
+
+        if (this.successTicks >= 0) {
+            MinigameUI.roundRect(g, l + 90, t + 102, l + W - 90, t + 150, 10, 0xE61A3D2B);
+            MinigameUI.roundBorder(g, l + 90, t + 102, l + W - 90, t + 150, 10, 2, MinigameUI.GREEN);
+            g.drawCenteredString(this.font,
+                    Component.translatable("screen.noellesroles.weightlifting.complete_banner"),
+                    this.width / 2, t + 122, MinigameUI.GREEN);
+        }
+
+        g.pose().popPose();
+    }
+
+    private void renderBarbellStage(GuiGraphics g, int x1, int y1, int x2, int y2) {
+        int midX = (x1 + x2) / 2;
+        int shakeX = this.wrongFlashTicks > 0 ? ((this.wrongFlashTicks % 2 == 0) ? -4 : 4) : 0;
+
+        // 地面线与卧推架立柱
+        int floorY = y2 - 14;
+        g.fill(x1 + 18, floorY, x2 - 18, floorY + 2, 0xFF3A4A60);
+        // 左右支架立柱
+        g.fill(midX - 74, y1 + 18, midX - 66, floorY, 0xFF566882);
+        g.fill(midX + 66, y1 + 18, midX + 74, floorY, 0xFF566882);
+        // 顶格目标虚线
+        int targetY = y1 + 28;
+        for (int sx = x1 + 32; sx < x2 - 32; sx += 12) {
+            g.fill(sx, targetY, sx + 6, targetY + 1, 0x774ACB73);
+        }
+
+        // 杠铃当前高度（随 visualLift 从下往上抬起）
+        int bottomY = floorY - 18;
+        int barY = Math.round(Mth.lerp(this.visualLift, bottomY, targetY));
+
+        // 杠铃杆
+        int barColor = this.repFlashTicks > 0 ? MinigameUI.GREEN : 0xFFD2DCE8;
+        g.fill(midX - 134 + shakeX, barY - 3, midX + 134 + shakeX, barY + 3, barColor);
+        // 握把纹理
+        g.fill(midX - 54 + shakeX, barY - 3, midX - 30 + shakeX, barY + 3, 0xFF7B8CA3);
+        g.fill(midX + 30 + shakeX, barY - 3, midX + 54 + shakeX, barY + 3, 0xFF7B8CA3);
+
+        // 左右配重片
+        int plateColorOuter = 0xFF2B3442;
+        int plateColorInner = 0xFF3E4C61;
+        int collarColor = 0xFFD94A4A;
+        // 左配重片
+        MinigameUI.roundRect(g, midX - 124 + shakeX, barY - 24, midX - 108 + shakeX, barY + 24, 3, plateColorOuter);
+        MinigameUI.roundRect(g, midX - 105 + shakeX, barY - 19, midX - 93 + shakeX, barY + 19, 2, plateColorInner);
+        g.fill(midX - 92 + shakeX, barY - 6, midX - 86 + shakeX, barY + 6, collarColor);
+        // 右配重片
+        MinigameUI.roundRect(g, midX + 108 + shakeX, barY - 24, midX + 124 + shakeX, barY + 24, 3, plateColorOuter);
+        MinigameUI.roundRect(g, midX + 93 + shakeX, barY - 19, midX + 105 + shakeX, barY + 19, 2, plateColorInner);
+        g.fill(midX + 86 + shakeX, barY - 6, midX + 92 + shakeX, barY + 6, collarColor);
+
+        // 组数指示点
+        int dotStartX = midX - (TOTAL_REPS - 1) * 18 / 2;
+        int dotY = y1 + 10;
+        for (int i = 0; i < TOTAL_REPS; i++) {
+            int dotColor = i < this.completedReps ? MinigameUI.GREEN
+                    : (i == this.completedReps ? MinigameUI.YELLOW : 0xFF3B4A62);
+            MinigameUI.filledCircle(g, dotStartX + i * 18, dotY, 4, dotColor);
+        }
+    }
+
+    private void renderKeyCap(GuiGraphics g, int x, int y, int w, int h, String label, boolean active) {
+        boolean wrong = this.wrongFlashTicks > 0 && !active;
+        int bg = wrong ? 0xFF5A242B : (active ? 0xFF2E5C45 : 0xFF1A2538);
+        int border = wrong ? MinigameUI.RED : (active ? MinigameUI.GREEN : 0xFF42546E);
+        if (active && (this.ticks / 4) % 2 == 0) {
+            border = MinigameUI.YELLOW;
+        }
+        MinigameUI.roundRect(g, x, y, x + w, y + h, 8, bg);
+        MinigameUI.roundBorder(g, x, y, x + w, y + h, 8, active ? 2 : 1, border);
+        int textColor = active ? MinigameUI.WHITE : MinigameUI.MUTED;
+        g.drawCenteredString(this.font, label, x + w / 2, y + h / 2 - 4, textColor);
+    }
+}

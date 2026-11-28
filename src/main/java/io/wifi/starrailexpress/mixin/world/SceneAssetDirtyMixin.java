@@ -52,6 +52,7 @@ public abstract class SceneAssetDirtyMixin {
                 && (previous == null || !previous.equals(state))
                 && (Object) this instanceof ServerLevel level) {
             SceneAssetServer.markBlockChanged(level, pos);
+            io.wifi.starrailexpress.mapsystem.editor.MapEditSessionManager.onBlockChanged(level, pos, previous, state);
         }
     }
 }

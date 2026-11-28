@@ -85,6 +85,13 @@ public class SREClientCommand {
                           })))
               .then(SceneAssetClient.sceneSubcommand())
               .then(
+                  ClientCommandManager.literal("mapedit")
+                      .executes((ctx) -> {
+                        ClientScheduler.schedule(() ->
+                            io.wifi.starrailexpress.mapsystem.client.MapEditorClient.openWorkbench(), 1);
+                        return 1;
+                      }))
+              .then(
                   ClientCommandManager.literal("customblock")
                       .executes((ctx) -> {
                         // 打开自定义方块管理界面（与方块工具物品右键等价）

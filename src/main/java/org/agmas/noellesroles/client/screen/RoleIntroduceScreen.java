@@ -144,7 +144,7 @@ public class RoleIntroduceScreen extends Screen {
     }
 
     /**
-     * 一级分类：所有、平民阵营、警长阵营、杀手阵营、中立阵营（聚合，可点开展开二级）、修饰符、物品、药水、其他。
+     * 一级分类：所有、平民阵营、警长阵营、杀手阵营、中立阵营（聚合，可点开展开二级）、修饰符、物品、药水、其他、专有名词、赞助者。
      */
     public static final List<RoleCategory> CATEGORIES = new ArrayList<>();
     /**
@@ -159,6 +159,8 @@ public class RoleIntroduceScreen extends Screen {
     public static final int BACK_INDEX = 0;
     /** 一级菜单中「中立阵营」所在下标。 */
     public static final int NEUTRAL_CATEGORY_INDEX = 4;
+    /** 一级菜单中「赞助者」所在下标。 */
+    public static final int SPONSOR_CATEGORY_INDEX = 10;
 
     static {
         CATEGORIES.add(new RoleCategory("screen.roleintroduce.category.all", COLOR_NEUTRAL_BAR, item -> true));
@@ -179,12 +181,13 @@ public class RoleIntroduceScreen extends Screen {
         CATEGORIES.add(new RoleCategory("screen.roleintroduce.category.potion", 0xFF66CCEE,
                 item -> item instanceof IntroMobEffect || (item instanceof Item it && TMMDescEffects.isPotionItem(it))));
         CATEGORIES.add(new RoleCategory("screen.roleintroduce.category.other", 0xFFFF66AA,
-                item -> (item instanceof Item it
-                        && io.wifi.starrailexpress.client.data.ClientSponsorCache.isSponsorPlush(it))
-                        || item instanceof AreasSettings));
+                item -> item instanceof AreasSettings));
         // 专有名词：条目与文案全部来自独立语言文件夹 assets/term_intro/lang
         CATEGORIES.add(new RoleCategory("term_intro.category", TermIntroEntry.CATEGORY_COLOR,
                 item -> item instanceof TermIntroEntry));
+        // 赞助者：名单、说明、赞助入口与专属玩偶
+        CATEGORIES.add(new RoleCategory("screen.roleintroduce.detail.sponsors", 0xFFE08AB0,
+                item -> item instanceof Item it && io.wifi.starrailexpress.client.data.ClientSponsorCache.isSponsorPlush(it)));
     }
 
     static {
@@ -730,8 +733,19 @@ public class RoleIntroduceScreen extends Screen {
                 : cats.get(0);
     }
 
+    private boolean isSponsorCategory() {
+        return !inNeutralSubMenu && selectedCategoryIndex >= 0 && selectedCategoryIndex < CATEGORIES.size()
+                && "screen.roleintroduce.detail.sponsors".equals(CATEGORIES.get(selectedCategoryIndex).labelKey);
+    }
+
     /** 切换分类后：若原先选中的条目已不在新过滤结果里，改为选中第一条。 */
     private void resetSelectionAfterFilter() {
+        if (isSponsorCategory()) {
+            clearPrevStatus();
+            selectedRole = null;
+            onSelectionChanged();
+            return;
+        }
         if (selectedRole != null && !filteredItems.contains(selectedRole)) {
             clearPrevStatus();
             selectedRole = filteredItems.isEmpty() ? null : filteredItems.get(0);
@@ -1986,8 +2000,10 @@ public class RoleIntroduceScreen extends Screen {
     private void buildTabs() {
         tabs.clear();
         if (selectedRole == null) {
-            // 没有选中条目时只保留「赞助者」栏目：它与具体条目无关，玩家仍可查看名单与赞助入口
-            tabs.add(new SponsorTab());
+            // 赞助者分类下没有选中条目时，展示「赞助者」栏目（名单、说明与赞助入口）
+            if (isSponsorCategory()) {
+                tabs.add(new SponsorTab());
+            }
             return;
         }
         int textW = rightW - PANEL_PAD * 2 - SCROLL_W - 4;
@@ -2218,8 +2234,10 @@ public class RoleIntroduceScreen extends Screen {
         // 地图介绍
         tabs.add(new AreasSettingsDescriptionTab());
 
-        // 赞助者：与具体条目无关，排在最后，供玩家查看名单与赞助入口
-        tabs.add(new SponsorTab());
+        // 仅在赞助者分类下查看条目时，保留「赞助者」栏目以供随时切回名单
+        if (isSponsorCategory()) {
+            tabs.add(new SponsorTab());
+        }
 
     }
 
@@ -2444,18 +2462,25 @@ public class RoleIntroduceScreen extends Screen {
         g.disableScissor();
 
         if (filteredItems.isEmpty()) {
-            final int lineHeight = font.lineHeight + 4;
-            g.drawCenteredString(font,
-                    Component.translatable("screen.noellesroles.search.empty").withStyle(ChatFormatting.RED),
-                    leftX + leftW / 2, areaY + areaH / 2 - lineHeight - font.lineHeight / 2, 0xFF5555);
+            if (isSponsorCategory() && (searchContent == null || searchContent.isBlank())) {
+                g.drawCenteredString(font,
+                        Component.translatable("screen.roleintroduce.sponsors.empty_plush")
+                                .withStyle(ChatFormatting.GRAY),
+                        leftX + leftW / 2, areaY + areaH / 2 - font.lineHeight / 2, SRETheme.MUTED);
+            } else {
+                final int lineHeight = font.lineHeight + 4;
+                g.drawCenteredString(font,
+                        Component.translatable("screen.noellesroles.search.empty").withStyle(ChatFormatting.RED),
+                        leftX + leftW / 2, areaY + areaH / 2 - lineHeight - font.lineHeight / 2, 0xFF5555);
 
-            g.drawCenteredString(font,
-                    Component.translatable("screen.noellesroles.search.empty.2").withStyle(ChatFormatting.RED),
-                    leftX + leftW / 2, areaY + areaH / 2 - font.lineHeight / 2, 0xFF5555);
+                g.drawCenteredString(font,
+                        Component.translatable("screen.noellesroles.search.empty.2").withStyle(ChatFormatting.RED),
+                        leftX + leftW / 2, areaY + areaH / 2 - font.lineHeight / 2, 0xFF5555);
 
-            g.drawCenteredString(font,
-                    Component.translatable("screen.noellesroles.search.empty.3").withStyle(ChatFormatting.RED),
-                    leftX + leftW / 2, areaY + areaH / 2 + lineHeight - font.lineHeight / 2, 0xFF5555);
+                g.drawCenteredString(font,
+                        Component.translatable("screen.noellesroles.search.empty.3").withStyle(ChatFormatting.RED),
+                        leftX + leftW / 2, areaY + areaH / 2 + lineHeight - font.lineHeight / 2, 0xFF5555);
+            }
         }
 
         int sbX = leftX + leftW - PANEL_PAD - SCROLL_W;
@@ -2622,6 +2647,9 @@ public class RoleIntroduceScreen extends Screen {
     }
 
     private int getRightContentTop() {
+        if (selectedRole == null) {
+            return panelY + PANEL_PAD;
+        }
         return getDetailTabBarTop() + DETAIL_TAB_H + 6; // 6px 上边距
     }
 
@@ -2633,10 +2661,8 @@ public class RoleIntroduceScreen extends Screen {
         drawPanelBg(g, rightX, panelY, rightW, panelH);
 
         if (selectedRole == null) {
-            // 没有选中条目时仍然允许进入「赞助者」栏目（该栏目与具体条目无关）
+            // 没有选中条目时：若在赞助者分类（或有可见标签页），直接展示内容区，不渲染多余的单项标签栏
             if (activeTabIndex >= 0 && activeTabIndex < tabs.size() && tabs.get(activeTabIndex).isVisible()) {
-                renderDetailTabBar(g, mouseX, mouseY, rightX + PANEL_PAD, getDetailTabBarTop(),
-                        rightW - PANEL_PAD * 2, DETAIL_TAB_H);
                 DetailTab currentTab = tabs.get(activeTabIndex);
                 int contentY = getRightContentTop();
                 int contentH = getRightContentHeight();
@@ -2898,6 +2924,11 @@ public class RoleIntroduceScreen extends Screen {
                         listScrollOffset = 0;
                         refreshFilter();
                         resetSelectionAfterFilter();
+                    } else if (isSponsorCategory() && selectedRole != null) {
+                        // 已经在赞助者分类下，再次点击导航栏「赞助者」重置到赞助名单主视图
+                        selectedRole = null;
+                        listScrollOffset = 0;
+                        onSelectionChanged();
                     }
                     setFocusArea(FocusArea.CATEGORY_BAR);
                     return true;
@@ -2915,7 +2946,7 @@ public class RoleIntroduceScreen extends Screen {
                 return true;
             }
 
-            {
+            if (selectedRole != null) {
                 int tabBarY = getDetailTabBarTop(), tabBarH = DETAIL_TAB_H;
                 int tabXStart = rightX + PANEL_PAD, tabWTotal = rightW - PANEL_PAD * 2;
                 int visibleCount = (int) tabs.stream().filter(DetailTab::isVisible).count();
@@ -3185,11 +3216,7 @@ public class RoleIntroduceScreen extends Screen {
                     selectedCategoryIndex = newIdx;
                     listScrollOffset = 0;
                     refreshFilter();
-                    if (selectedRole != null && !filteredItems.contains(selectedRole)) {
-                        clearPrevStatus();
-                        selectedRole = filteredItems.isEmpty() ? null : filteredItems.get(0);
-                        onSelectionChanged();
-                    }
+                    resetSelectionAfterFilter();
                 }
                 return true;
             }

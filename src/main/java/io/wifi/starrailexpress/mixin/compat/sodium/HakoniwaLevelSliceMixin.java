@@ -35,7 +35,8 @@ public abstract class HakoniwaLevelSliceMixin {
             at = @At("RETURN"), remap = false)
     private BlockState sre$hakoniwaCutBlock(BlockState original, int x, int y, int z) {
         if (!original.isAir() && (HakoniwaVisionClientHandle.shouldHideBlock(original, x, y, z)
-                || MirrorReunionSceneManager.shouldHideBlock(x, y, z))) {
+                || MirrorReunionSceneManager.shouldHideBlock(x, y, z)
+                || org.agmas.noellesroles.client.CommandBlockFinaleClient.shouldHideBlock(x, y, z))) {
             return Blocks.AIR.defaultBlockState();
         }
         return original;

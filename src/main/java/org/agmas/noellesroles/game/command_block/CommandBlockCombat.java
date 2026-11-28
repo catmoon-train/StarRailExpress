@@ -60,6 +60,7 @@ public final class CommandBlockCombat {
         STONE_KILLS.clear();
         HIM_INVISIBLE.clear();
         LOOK_LOCKED.clear();
+        HimCombat.clear();
     }
 
     public static void strip(ServerPlayer player) {
@@ -68,6 +69,7 @@ public final class CommandBlockCombat {
         }
         HIM_INVISIBLE.remove(player.getUUID());
         LOOK_LOCKED.remove(player.getUUID());
+        HimCombat.strip(player);
         var scaleAttr = player.getAttribute(Attributes.SCALE);
         if (scaleAttr != null) {
             scaleAttr.removeModifier(SCALE);
@@ -78,54 +80,43 @@ public final class CommandBlockCombat {
         }
     }
 
+    /** 旧版隐身切换兼容入口：现改为常驻隐身 + 向前安全传送。 */
     public static boolean toggleHimInvisibility(ServerPlayer player) {
-        if (player == null || player.isSpectator()) {
-            return false;
-        }
-        UUID id = player.getUUID();
-        if (HIM_INVISIBLE.remove(id)) {
-            player.removeEffect(MobEffects.INVISIBILITY);
-            return true;
-        }
-        HIM_INVISIBLE.add(id);
-        player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 20 * 60, 0, false, false, true));
-        return true;
+        return HimCombat.toggleVanish(player);
     }
 
+    /** 隐身期间不无敌，此处始终返回 false（免伤检查不再生效）。 */
     public static boolean isHimInvisible(Player player) {
-        return player != null && HIM_INVISIBLE.contains(player.getUUID());
+        return false;
     }
 
-    /** 只能杀死正看着自己、且自己没有隐身的人。 */
+    /** 重写版 Him 取消凝视限制，但隐身期间无法攻击任何人。 */
     public static boolean canHimKill(ServerPlayer attacker, ServerPlayer victim) {
         if (attacker == null || victim == null || attacker == victim) {
             return false;
         }
-        if (isHimInvisible(attacker) || attacker.isInvisible()) {
+        if (HimCombat.isVanished(attacker)) {
             return false;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(victim)) {
-            return false;
-        }
-        return GazeRays.lookingAt(victim, attacker, 0.82D);
+        return GameUtils.isPlayerAliveAndSurvival(victim);
     }
 
-    /** him 只能打正看着自己、且自己没有隐身的人。其他职业不受限。 */
+    /** 重写版 Him 隐身期间禁止一切攻击。 */
     public static boolean allowsHimStrike(ServerPlayer attacker, ServerPlayer victim) {
-        if (attacker == null || victim == null
-                || !SREGameWorldComponent.KEY.get(attacker.level()).isRole(attacker, ModRoles.HIM)) {
-            return true;
+        if (attacker != null && HimCombat.isVanished(attacker)) {
+            attacker.displayClientMessage(Component.translatable("message.noellesroles.him.vanish_cannot_attack"), true);
+            return false;
         }
-        if (canHimKill(attacker, victim)) {
-            return true;
-        }
-        attacker.displayClientMessage(Component.translatable("message.noellesroles.command_block.kill_rejected"), true);
-        return false;
+        return true;
     }
 
     public static boolean allowDamage(LivingEntity entity, DamageSource source, float amount) {
         if (entity instanceof ServerPlayer target && Error404Role.isHighDimension(target)) return false;
         if (source.getEntity() instanceof ServerPlayer actor && Error404Role.isHighDimension(actor)) return false;
+        if (source.getEntity() instanceof ServerPlayer attacker && HimCombat.isVanished(attacker)) {
+            attacker.displayClientMessage(Component.translatable("message.noellesroles.him.vanish_cannot_attack"), true);
+            return false;
+        }
         if (!(entity instanceof ServerPlayer player) || !CommandBlockDirector.isActive(player.serverLevel())) {
             return true;
         }
@@ -171,6 +162,10 @@ public final class CommandBlockCombat {
 
     public static boolean allowScriptDeath(Player player, Player killer, ResourceLocation reason, boolean forced) {
         if (Error404Role.isHighDimension(player)) return false;
+        if (killer instanceof ServerPlayer attacker && HimCombat.isVanished(attacker)) {
+            attacker.displayClientMessage(Component.translatable("message.noellesroles.him.vanish_cannot_attack"), true);
+            return false;
+        }
         if (!(player instanceof ServerPlayer victim) || !CommandBlockDirector.isActive(victim.serverLevel())) {
             return true;
         }
@@ -258,31 +253,13 @@ public final class CommandBlockCombat {
             growStone(killer);
         }
         if (game.isRole(killer, ModRoles.HIM)) {
-            killer.getCooldowns().addCooldown(ModItems.HIM_SWORD, 30 * 20);
+            HimCombat.onKill(killer, victim);
         }
     }
 
     public static void tick(ServerLevel level) {
         long now = level.getGameTime();
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
-        List<ServerPlayer> hims = new java.util.ArrayList<>();
-        for (ServerPlayer him : level.players()) {
-            if (!game.isRole(him, ModRoles.HIM) || !GameUtils.isPlayerAliveAndSurvival(him)) {
-                HIM_INVISIBLE.remove(him.getUUID());
-                continue;
-            }
-            if (isHimInvisible(him)) {
-                if (!him.hasEffect(MobEffects.INVISIBILITY)) {
-                    him.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 40, 0, false, false, true));
-                }
-                continue;
-            }
-            if (him.hasEffect(MobEffects.INVISIBILITY)) {
-                him.removeEffect(MobEffects.INVISIBILITY);
-            }
-            hims.add(him);
-        }
-        Map<UUID, UUID> keep = new HashMap<>();
         for (ServerPlayer other : level.players()) {
             if (!GameUtils.isPlayerAliveAndSurvival(other)) {
                 continue;
@@ -294,29 +271,7 @@ public final class CommandBlockCombat {
                         new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState()),
                         other.getBoundingBox(), 6, 0.035D);
             }
-            UUID previous = LOOK_LOCKED.get(other.getUUID());
-            ServerPlayer lock = null;
-            if (game.isRole(other, ModRoles.HIM)) {
-                continue;
-            }
-            for (ServerPlayer him : hims) {
-                if (other == him) {
-                    continue;
-                }
-                boolean sticky = him.getUUID().equals(previous);
-                boolean looking = GazeRays.lookingAt(other, him, 0.82D);
-                if ((looking || sticky) && other.distanceToSqr(him) <= LOOK_RANGE_SQR && other.hasLineOfSight(him)) {
-                    lock = him;
-                    break;
-                }
-            }
-            if (lock != null) {
-                keep.put(other.getUUID(), lock.getUUID());
-                lockLook(other, lock);
-            }
         }
-        LOOK_LOCKED.clear();
-        LOOK_LOCKED.putAll(keep);
         STONE_INVULN_UNTIL.entrySet().removeIf(entry -> entry.getValue() <= now);
     }
 

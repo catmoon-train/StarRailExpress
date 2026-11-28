@@ -73,18 +73,23 @@ public class PostProcessor {
     }
 
     public void render(float partialTicks) {
-        render(partialTicks, false);
+        render(partialTicks, false, false);
     }
 
     public void renderAllowCreative(float partialTicks) {
-        render(partialTicks, true);
+        render(partialTicks, true, false);
     }
 
-    private void render(float partialTicks, boolean allowCreative) {
+    public void renderAlways(float partialTicks) {
+        render(partialTicks, true, true);
+    }
+
+    private void render(float partialTicks, boolean allowCreative, boolean allowSpectator) {
         m_time += partialTicks;
 
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.player.isSpectator() || (!allowCreative && mc.player.isCreative()))
+        if (mc.player == null || (!allowSpectator && mc.player.isSpectator())
+                || (!allowCreative && mc.player.isCreative()))
             return;
 
         for (PostPassEntry entry : passEntries) {

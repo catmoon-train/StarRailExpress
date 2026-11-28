@@ -46,6 +46,7 @@ public class SREReceiverRegister {
 
     public static void registerGlobalReceivers() {
         SceneAssetNetwork.registerServerReceivers();
+        io.wifi.starrailexpress.mapsystem.editor.MapEditorNetwork.registerServerReceivers();
         io.wifi.starrailexpress.training.TrainingRules.register();
         ServerPlayNetworking.registerGlobalReceiver(io.wifi.starrailexpress.training.TrainingActionPayload.ID,
                 (payload, context) -> context.server().execute(() ->

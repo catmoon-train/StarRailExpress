@@ -303,6 +303,7 @@ public class NoellesrolesClient implements ClientModInitializer {
             }
         });
         org.agmas.noellesroles.client.event.CommonHudRenderCallback.EVENT.register(PriestHeavenClient::renderHud);
+        org.agmas.noellesroles.client.event.CommonHudRenderCallback.EVENT.register(HimClientFx::renderHud);
         // 注册游戏结束事件，清除建筑师客户端墙
         {
             NewspaperItem.runner = (stack, hand) -> {
@@ -336,6 +337,7 @@ public class NoellesrolesClient implements ClientModInitializer {
                 PriestHeavenClient.playEnding();
             }
             PriestHeavenClient.reset();
+            CommandBlockFinaleClient.clearFromGameFinish();
             // 关闭推理师罗盘界面
             Minecraft minecraft = Minecraft.getInstance();
             if (minecraft.screen instanceof ReasonerCompassScreen) {
@@ -353,6 +355,7 @@ public class NoellesrolesClient implements ClientModInitializer {
         org.agmas.noellesroles.client.SteelCoilClientHandler.register();
         org.agmas.noellesroles.client.CommandBlockProgressClient.register();
         org.agmas.noellesroles.client.CommandBlockImpactClient.register();
+        org.agmas.noellesroles.client.CommandBlockFinaleClient.register();
         org.agmas.noellesroles.client.hud.roles.PaperDollHud.register();
         org.agmas.noellesroles.client.CommandBlockAmbientSound.register();
         org.agmas.noellesroles.content.item.LetterItem.clientReplacementOpener =
@@ -398,6 +401,7 @@ public class NoellesrolesClient implements ClientModInitializer {
                 (entityType, entityRenderer, registrationHelper, context) -> {
                     if (entityRenderer instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer pr) {
                         registrationHelper.register(new C4BackFeatureRenderer(pr));
+                        registrationHelper.register(new HimEyesFeatureRenderer(pr));
                         registrationHelper.register(new HandCuffsFeatureRenderer(pr));
                         registrationHelper.register(new OraGoldArmFeatureRenderer(pr));
                         registrationHelper.register(new SpeakerShoulderFeatureRenderer(pr));
@@ -603,6 +607,8 @@ public class NoellesrolesClient implements ClientModInitializer {
         ScoutClimbClient.register();
         FatFishSkinHandler.register();
         HimSkinHandler.register();
+        HimClientFx.register();
+        HimItemRenderers.register();
         Error404Client.register();
         DreadlordSkinHandler.register();
         DreadlordDreadClient.register();
@@ -618,6 +624,7 @@ public class NoellesrolesClient implements ClientModInitializer {
             StalkerPierceFxRenderer.render(renderContext);
             DreadlordClientFx.renderSouls(renderContext);
             DreadlordClientFx.renderFloats(renderContext);
+            HimClientFx.renderWorld(renderContext);
             // 确定性地绘制所有透视线条（相机矩阵仍有效、地形已完成）
             TaskBlockOverlayRenderer.flushLines();
         });
@@ -659,6 +666,26 @@ public class NoellesrolesClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(DoomedSinnerFateRevealS2CPacket.ID, (payload, context) -> {
             context.client().execute(() -> context.client()
                     .setScreen(new DoomedSinnerFateScreen(payload)));
+        });
+        ClientPlayNetworking.registerGlobalReceiver(OpenWeightliftingMinigameS2CPacket.ID, (payload, context) -> {
+            context.client().execute(() -> context.client()
+                    .setScreen(new org.agmas.noellesroles.client.screen.WeightliftingMinigameScreen(
+                            payload.benchPos(), payload.hasExerciseTask())));
+        });
+        ClientPlayNetworking.registerGlobalReceiver(WeightliftingPoseS2CPacket.ID, (payload, context) -> {
+            context.client().execute(() -> {
+                org.agmas.noellesroles.game.minigame.weightlifting.WeightliftingMinigameSessions
+                        .setClientLying(payload.playerId(), payload.lying());
+                if (context.client().level != null) {
+                    var target = context.client().level.getPlayerByUUID(payload.playerId());
+                    if (target != null) {
+                        target.setPose(payload.lying()
+                                ? net.minecraft.world.entity.Pose.SLEEPING
+                                : net.minecraft.world.entity.Pose.STANDING);
+                        target.refreshDimensions();
+                    }
+                }
+            });
         });
 
         ClientPlayNetworking.registerGlobalReceiver(ShowCustomNewspaperPacket.ID, (payload, context) -> {

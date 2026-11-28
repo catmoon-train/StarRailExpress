@@ -19,6 +19,7 @@ import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.SREConfig;
 import io.wifi.starrailexpress.api.RoleComponent;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.training.TrainingRules;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
@@ -137,6 +138,10 @@ public class SREPlayerAFKComponent implements RoleComponent, ServerTickingCompon
         if (shouldNotRecordAfk()) {
             this.lastActionTime = 0;
             this.afkTime = 0;
+            if (this.isAFK) {
+                this.isAFK = false;
+                this.sync();
+            }
             if (this.player instanceof ServerPlayer sp) {
                 if (this.player.level().getGameTime() % 400 == 0) {
                     sp.resetLastActionTime();
@@ -161,7 +166,7 @@ public class SREPlayerAFKComponent implements RoleComponent, ServerTickingCompon
             this.sync(); // 确保客户端同步进度
         }
 
-        if (!SREConfig.instance().afkDeathEnabled) {
+        if (!SREConfig.instance().afkDeathEnabled || TrainingRules.isTrainingWorld(this.player.level())) {
             return;
         }
 
@@ -194,6 +199,8 @@ public class SREPlayerAFKComponent implements RoleComponent, ServerTickingCompon
     }
 
     private boolean shouldNotRecordAfk() {
+        if (TrainingRules.isTrainingWorld(player.level()))
+            return true;
         if (RoleUtils.isPlayerTheModifier(player, NRModifiers.FAKE_STEVE_REPLACED))
             return true;
         if (RoleUtils.isPlayerTheModifier(player, SEModifiers.TWIN_CHILDREN)) {
@@ -223,11 +230,15 @@ public class SREPlayerAFKComponent implements RoleComponent, ServerTickingCompon
         if (player.isSpectator()) {
             this.lastActionTime = 0;
             this.afkTime = 0;
+            this.isAFK = false;
+            return;
         }
 
         if (shouldNotRecordAfk()) {
             this.lastActionTime = 0;
             this.afkTime = 0;
+            this.isAFK = false;
+            return;
         }
         if (!SRE.isPlayerInGame(this.player))
             return;

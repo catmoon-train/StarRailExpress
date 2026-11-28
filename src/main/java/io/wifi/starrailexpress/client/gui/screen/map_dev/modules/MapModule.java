@@ -104,8 +104,20 @@ public class MapModule implements TabModule {
                         ctx.sendOnly("sre:area_manager map name " + ctx.quoteCommandArgument(name));
                 }).bounds(leftX, row5, fullWidth, bh).build(), row5));
 
+        int row6 = row5 + bh + gap;
+        placements.add(new WidgetPlacement(
+                SreButton.create(Component.translatable("sre.map_editor.open_workbench"), b -> {
+                    io.wifi.starrailexpress.mapsystem.client.MapEditorClient.openWorkbench();
+                }).bounds(leftX, row6, layout.columnWidth(2, gap), bh).build(), row6));
+        placements.add(new WidgetPlacement(
+                SreButton.create(Component.translatable("sre.map_editor.pack_sremap"), b -> {
+                    String name = mapNameBox.getValue().trim();
+                    if (!name.isEmpty())
+                        ctx.sendOnly("sre:map pack " + ctx.quoteCommandArgument(name) + " force");
+                }).bounds(rightX, row6, layout.columnWidth(2, gap), bh).build(), row6));
+
         // 初始物品等条目请到「全部设置」页里改（那边的字段是反射出来的，这里不再重复放一个点了就崩的按钮）
-        contentHeight = row5 + bh + 8;
+        contentHeight = row6 + bh + 8;
     }
 
     private void importMap(ModuleContext ctx, boolean force) {

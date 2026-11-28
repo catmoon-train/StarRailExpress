@@ -73,6 +73,15 @@ public final class CommandBlockImpactClient {
         static final CameraJitter NONE = new CameraJitter(0, 0, 0, 0);
     }
 
+    public static void triggerCustomShake(int durationTicks, int strength) {
+        if (durationTicks <= 0) {
+            return;
+        }
+        tremorStrength = Math.max(tremorStrength, Math.max(1, strength));
+        tremorDuration = Math.max(tremorDuration, durationTicks);
+        tremorTicks = Math.max(tremorTicks, durationTicks);
+    }
+
     private static void play(int strength) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) {

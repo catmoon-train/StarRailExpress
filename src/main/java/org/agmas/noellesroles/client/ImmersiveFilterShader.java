@@ -38,6 +38,7 @@ public class ImmersiveFilterShader {
 
     private PostProcessor post;
     private PostProcessor mirrorPost;
+    private PostProcessor commandBlockFinalePost;
     private float totalTime = 0.0f;
     private float mirrorStrength = 0.0f;
 
@@ -50,16 +51,22 @@ public class ImmersiveFilterShader {
             mirrorPost = new PostProcessor();
             addMirrorReunionPass(Minecraft.getInstance(), mirrorPost);
         }
+        if (commandBlockFinalePost == null) {
+            commandBlockFinalePost = new PostProcessor();
+            addCommandBlockFinalePass(Minecraft.getInstance(), commandBlockFinalePost);
+        }
     }
 
     public void resize(int w, int h) {
         if (post != null) post.resize(w, h);
         if (mirrorPost != null) mirrorPost.resize(w, h);
+        if (commandBlockFinalePost != null) commandBlockFinalePost.resize(w, h);
     }
 
     public void renderPostProcess(float partialTicks) {
         if (post != null) post.render(partialTicks);
         if (mirrorPost != null) mirrorPost.renderAllowCreative(partialTicks);
+        if (commandBlockFinalePost != null) commandBlockFinalePost.renderAlways(partialTicks);
     }
 
     private boolean process(LocalPlayer player, BooleanSupplier action) {
@@ -188,6 +195,38 @@ public class ImmersiveFilterShader {
         }
     }
 
+
+    private void addCommandBlockFinalePass(Minecraft mc, PostProcessor target) {
+        target.addSinglePassEntry("command_block_finale", pass -> process(mc.player, () -> {
+            float partial = mc.getTimer().getGameTimeDeltaPartialTick(false);
+            CommandBlockFinaleClient.ShaderState state = CommandBlockFinaleClient.computeShaderState(partial);
+            if (!state.active()) {
+                return false;
+            }
+            var effect = pass.getEffect();
+            if (effect == null) {
+                return false;
+            }
+            setUniform(effect, "Mode", state.mode());
+            setUniform(effect, "Strength", state.strength());
+            setUniform(effect, "Shatter", state.shatter());
+            setUniform(effect, "Glitch", state.glitch());
+            setUniform(effect, "Impact", state.impact());
+            setUniform(effect, "Rays", state.rays());
+            setUniform(effect, "ZoomBlur", state.zoomBlur());
+            setUniform(effect, "Shock", state.shock());
+            setUniform(effect, "Blackout", state.blackout());
+            setUniform(effect, "Time", state.time());
+            return true;
+        }));
+    }
+
+    private static void setUniform(net.minecraft.client.renderer.EffectInstance effect, String name, float value) {
+        var uniform = effect.safeGetUniform(name);
+        if (uniform != null) {
+            uniform.set(value);
+        }
+    }
 
     private void addMirrorReunionPass(Minecraft mc, PostProcessor target) {
         target.addSinglePassEntry("mirror_reunion", pass -> process(mc.player, () -> {

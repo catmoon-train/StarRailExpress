@@ -411,7 +411,10 @@ public class SREPlayerPsychoComponent implements RoleComponent, ServerTickingCom
     public int getPsychoTicks() {
         return this.psychoTicks;
     }
-
+    /** 本次 Psycho 新发放的临时武器；未发放（玩家自备）时为 null。 */
+    public Item getGrantedPsychoWeapon() {
+        return this.grantedPsychoWeapon;
+    }
     public void setPsychoTicks(int ticks) {
         this.psychoTicks = ticks;
         this.sync();

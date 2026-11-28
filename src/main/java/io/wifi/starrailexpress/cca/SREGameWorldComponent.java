@@ -1350,10 +1350,12 @@ public class SREGameWorldComponent implements AutoSyncedComponent, ServerTicking
         // fade and start / stop game
         if (this.getGameStatus() == GameStatus.STARTING || this.getGameStatus() == GameStatus.STOPPING) {
             boolean holdStop = this.getGameStatus() == GameStatus.STOPPING
-                    && org.agmas.noellesroles.game.MirrorReunionEndEgg.shouldHoldFade(world);
+                    && (org.agmas.noellesroles.game.MirrorReunionEndEgg.shouldHoldFade(world)
+                            || org.agmas.noellesroles.game.command_block.CommandBlockFinaleManager.shouldHoldFade(world));
             if (!holdStop) {
                 boolean snap = this.getGameStatus() == GameStatus.STOPPING
-                        && org.agmas.noellesroles.game.MirrorReunionEndEgg.consumeSnapFinalize(world);
+                        && (org.agmas.noellesroles.game.MirrorReunionEndEgg.consumeSnapFinalize(world)
+                                || org.agmas.noellesroles.game.command_block.CommandBlockFinaleManager.consumeSnapFinalize(world));
                 this.setFade(snap ? GameConstants.FADE_TIME + GameConstants.FADE_PAUSE : fade + 1);
 
                 if (this.getFade() >= GameConstants.FADE_TIME + GameConstants.FADE_PAUSE) {

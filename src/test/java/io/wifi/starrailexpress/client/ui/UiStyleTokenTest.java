@@ -185,7 +185,7 @@ class UiStyleTokenTest {
         assertEquals(0xFFD9A441, SRETheme.TEXT, "主文字 = 明亮黄铜");
         assertEquals(0xFFF0C878, SRETheme.TITLE, "标题 = 高亮黄铜");
         assertEquals(0xFF8A7346, SRETheme.MUTED, "次要文字 = 做旧暗铜");
-        assertEquals(0xFFC09A5A, SRETheme.BODY, "正文 = 暗一档暖金");
+        assertEquals(0xFFFFFFFF, SRETheme.BODY, "介绍正文 = 纯白");
         assertEquals(0xFF5EB7D8, SRETheme.BLUE, "功能蓝");
         assertEquals(0xFF72C17B, SRETheme.GREEN, "功能绿");
         assertEquals(0xFFE06B65, SRETheme.RED, "功能红");

@@ -47,6 +47,12 @@ public final class RouletteDevilRoleData extends SimpleRoleData {
     public void startCooldown(UUID target, long now) {
         if (target != null) retryAt.put(target, now + RouletteDevilRules.SAME_TARGET_COOLDOWN_TICKS);
     }
+    /** 一次赌局结算后目标身上的种子被消耗：需要重新种植，成熟提示也会重新触发。 */
+    public boolean consumeSeed(UUID target) {
+        if (target == null) return false;
+        notified.remove(target);
+        return seeds.remove(target) != null;
+    }
     @Override public void serverTick() {
         if (player instanceof ServerPlayer serverPlayer) RouletteDevilRole.tick(serverPlayer, this);
     }

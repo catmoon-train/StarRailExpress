@@ -1560,6 +1560,9 @@ public class ModItems {
             new org.agmas.noellesroles.game.command_block.item.HimSwordItem(
                     org.agmas.noellesroles.game.command_block.item.HimSwordItem.properties()),
             "him_sword", ROLE_ITEMS_GROUP, WEAPONS_GROUP);
+    public static final Item HIM_DOMAIN = register(
+            new org.agmas.noellesroles.game.command_block.item.HimDomainItem(new Item.Properties().stacksTo(1)),
+            "him_domain", ROLE_ITEMS_GROUP, WEAPONS_GROUP);
     public static final Item ERROR_CORE = register(
             new org.agmas.noellesroles.game.command_block.item.ErrorCoreItem(new Item.Properties().stacksTo(1)),
             "error_core", ROLE_ITEMS_GROUP);

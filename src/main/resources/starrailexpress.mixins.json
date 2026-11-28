@@ -141,6 +141,7 @@
     "client.ui.ItemCooldownOverlayMixin",
     "client.ui.RenderEffectMixin",
     "client.ui.SpectatorQuickGameMenu",
+    "client.ui.SreFlatButtonMixin",
     "client.ui.TooltipBackgroundRendererMixin",
     "client.vc.BetterVoiceChatVolumeManageMixin",
     "client.vc.DoubleConfigEntryMixin",

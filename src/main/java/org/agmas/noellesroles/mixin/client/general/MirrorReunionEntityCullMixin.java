@@ -33,7 +33,8 @@ public abstract class MirrorReunionEntityCullMixin {
     @Inject(method = "shouldRender", at = @At("HEAD"), cancellable = true)
     private void noellesroles$mirrorReunionHideEntities(Entity entity, Frustum frustum, double x, double y, double z,
             CallbackInfoReturnable<Boolean> cir) {
-        if (MirrorReunionSceneManager.shouldHideEntity(entity)) {
+        if (MirrorReunionSceneManager.shouldHideEntity(entity)
+                || org.agmas.noellesroles.client.CommandBlockFinaleClient.shouldHideEntity(entity)) {
             cir.setReturnValue(false);
         }
     }

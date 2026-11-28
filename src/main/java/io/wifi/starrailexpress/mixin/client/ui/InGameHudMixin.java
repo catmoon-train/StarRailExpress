@@ -106,7 +106,9 @@ public class InGameHudMixin {
         // 高级运镜动画期间整体跳过物品栏与装饰（含血量 / 经验 / 选中物品名 / 自定义火车 HUD），
         // 呈现与原版 F1 一致的纯净运镜画面。
         // 记者终端视角同理：只保留监控台/终端自己的画面，不显示自己的物品栏。
-        if (AdvancedCameraDirector.shouldHideHudForCamera() || ReporterTerminalClient.isActive()) {
+        if (AdvancedCameraDirector.shouldHideHudForCamera()
+                || ReporterTerminalClient.isActive()
+                || org.agmas.noellesroles.client.CommandBlockFinaleClient.isActive()) {
             return;
         }
         original.call(context, tickCounter);
@@ -115,7 +117,9 @@ public class InGameHudMixin {
     @WrapMethod(method = "renderCrosshair")
     private void tmm$renderHud(GuiGraphics context, DeltaTracker tickCounter, Operation<Void> original) {
         // 运镜动画期间、以及记者终端视角里都不绘制准星。
-        if (AdvancedCameraDirector.shouldHideHudForCamera() || ReporterTerminalClient.isActive()) {
+        if (AdvancedCameraDirector.shouldHideHudForCamera()
+                || ReporterTerminalClient.isActive()
+                || org.agmas.noellesroles.client.CommandBlockFinaleClient.isActive()) {
             return;
         }
         if (SREClient.isInLobby) {

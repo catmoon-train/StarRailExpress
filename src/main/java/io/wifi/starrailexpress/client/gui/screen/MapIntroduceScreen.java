@@ -583,7 +583,7 @@ public class MapIntroduceScreen extends Screen {
         for (int i = 0; i < lineCount; i++) {
             int lineY = rightContentY + i * lineH - detailScrollOffset;
             if (lineY + lineH > rightContentY && lineY < rightContentY + rightContentH) {
-                g.drawString(font, detailLines.get(i), contentX, lineY, TEXT, false);
+                g.drawString(font, detailLines.get(i), contentX, lineY, SRETheme.BODY, false);
             }
         }
         g.disableScissor();

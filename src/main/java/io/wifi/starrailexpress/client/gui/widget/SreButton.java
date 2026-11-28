@@ -18,6 +18,7 @@ package io.wifi.starrailexpress.client.gui.widget;
 import io.wifi.starrailexpress.client.gui.screen.EditorLayout;
 import io.wifi.starrailexpress.client.gui.screen.mapui.MapUiGraphics;
 import io.wifi.starrailexpress.client.ui.SRETheme;
+import io.wifi.starrailexpress.client.ui.UiSurface;
 import io.wifi.starrailexpress.client.ui.UiText;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -178,7 +179,16 @@ public class SreButton extends Button {
     protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         // 地图工具那边不会逐处调 refreshTooltip，这里兜一次（状态没变时是纯比较，很便宜）
         refreshTooltip();
-        super.renderWidget(g, mouseX, mouseY, partialTick);
+        boolean hovered = isActive() && isHoveredOrFocused();
+        int fill = !isActive() ? SRETheme.SURFACE_TOP
+                : (hovered ? SRETheme.CARD_BG_HOVER : SRETheme.CARD_BG);
+        int border = !isActive() ? SRETheme.CARD_BORDER
+                : (hovered ? SRETheme.BRASS : SRETheme.BORDER);
+        UiSurface.card(g, getX(), getY(), getWidth(), getHeight(), fill, border, UiSurface.RADIUS_ROW);
+        Font font = sreFont();
+        if (font != null) {
+            renderString(g, font, SRETheme.TEXT);
+        }
     }
 
     /**

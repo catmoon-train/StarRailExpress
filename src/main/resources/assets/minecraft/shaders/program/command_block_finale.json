@@ -1,0 +1,96 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "srcalpha",
+    "dstrgb": "1-srcalpha"
+  },
+  "vertex": "blit",
+  "fragment": "command_block_finale",
+  "attributes": [
+    "Position"
+  ],
+  "samplers": [
+    {
+      "name": "DiffuseSampler"
+    }
+  ],
+  "uniforms": [
+    {
+      "name": "ProjMat",
+      "type": "matrix4x4",
+      "count": 16,
+      "values": [
+        1, 0, 0, 0,
+        0, 1, 0, 0,
+        0, 0, 1, 0,
+        0, 0, 0, 1
+      ]
+    },
+    {
+      "name": "OutSize",
+      "type": "float",
+      "count": 2,
+      "values": [ 1, 1 ]
+    },
+    {
+      "name": "Mode",
+      "type": "float",
+      "count": 1,
+      "values": [ 0 ]
+    },
+    {
+      "name": "Strength",
+      "type": "float",
+      "count": 1,
+      "values": [ 0 ]
+    },
+    {
+      "name": "Shatter",
+      "type": "float",
+      "count": 1,
+      "values": [ 0 ]
+    },
+    {
+      "name": "Glitch",
+      "type": "float",
+      "count": 1,
+      "values": [ 0 ]
+    },
+    {
+      "name": "Impact",
+      "type": "float",
+      "count": 1,
+      "values": [ 0 ]
+    },
+    {
+      "name": "Rays",
+      "type": "float",
+      "count": 1,
+      "values": [ 0 ]
+    },
+    {
+      "name": "ZoomBlur",
+      "type": "float",
+      "count": 1,
+      "values": [ 0 ]
+    },
+    {
+      "name": "Shock",
+      "type": "float",
+      "count": 1,
+      "values": [ 0 ]
+    },
+    {
+      "name": "Blackout",
+      "type": "float",
+      "count": 1,
+      "values": [ 0 ]
+    },
+    {
+      "name": "Time",
+      "type": "float",
+      "count": 1,
+      "values": [ 0 ]
+    }
+  ]
+}

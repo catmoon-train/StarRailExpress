@@ -57,6 +57,14 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
             float headYaw,
             float headPitch, Operation<Void> original,
             T livingEntity) {
+        boolean isHiddenHim = livingEntity instanceof Player player
+                && player.isInvisible()
+                && player.level() != null
+                && io.wifi.starrailexpress.cca.SREGameWorldComponent.KEY.get(player.level())
+                        .isRole(player, org.agmas.noellesroles.role.ModRoles.HIM);
+        if (isHiddenHim) {
+            return;
+        }
         boolean isPsycho = livingEntity instanceof Player player
                 && SREClient.PLAYER_PSYCHO_CACHE.getOrDefault(player.getUUID(), false);
         boolean isItemRenderer = instance instanceof ItemInHandLayer<?, ?>;

@@ -48,6 +48,12 @@ public class GameRendererMixin {
 
     @Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
     public void modifyFov(net.minecraft.client.Camera camera, float partialTick, boolean bobbing, CallbackInfoReturnable<Double> cir) {
+        // 命令方块结局全员共享运镜 FOV 覆盖（最高优先级）
+        float finaleFov = org.agmas.noellesroles.client.CommandBlockFinaleClient.getFovOverride(partialTick);
+        if (finaleFov > 0f) {
+            cir.setReturnValue((double) finaleFov);
+            return;
+        }
         float zoom = ScopeOverlayRenderer.getFovMultiplier();
         if (zoom < 0.999f) {
             cir.setReturnValue(cir.getReturnValue() * (double) zoom);

@@ -1,6 +1,6 @@
 package org.agmas.noellesroles.game.command_block.item;
 
-import org.agmas.noellesroles.game.command_block.CommandBlockThrownEntity;
+import org.agmas.noellesroles.game.command_block.HimCombat;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -12,10 +12,11 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 掷出火球，命中后燃烧 0.5 秒再死亡。冷却 30 秒。 */
+/**
+ * 星陨天火（一次性法器，沿用 {@code him_fireball} 物品 ID）。
+ * 右键在高空撕开漆黑虚空裂隙，召唤巨型猩红陨石坠落，中心直击斩杀、外圈引爆神罚印记。
+ */
 public class HimFireballItem extends Item {
-    public static final int COOLDOWN = 30 * 20;
-
     public HimFireballItem(Properties properties) {
         super(properties);
     }
@@ -27,8 +28,12 @@ public class HimFireballItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
-            CommandBlockThrownEntity.throwFireball(serverPlayer);
-            player.getCooldowns().addCooldown(this, COOLDOWN);
+            if (!HimCombat.castMeteorStrike(serverPlayer)) {
+                return InteractionResultHolder.fail(stack);
+            }
+            if (!serverPlayer.getAbilities().instabuild) {
+                stack.shrink(1);
+            }
         }
         player.swing(hand);
         return InteractionResultHolder.consume(stack);

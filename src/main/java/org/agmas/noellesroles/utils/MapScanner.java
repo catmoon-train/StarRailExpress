@@ -64,7 +64,9 @@ public class MapScanner {
             }
             // scanAllTaskBlocks(serverLevel);
             var areas = AreasWorldComponent.KEY.get(serverLevel);
-            MapScannerManager.loadOrScanAndSaveScannerArea(serverLevel, areas);
+            if (!io.wifi.starrailexpress.mapsystem.MapPackageLoader.hasActivePackageTasks(serverLevel)) {
+                MapScannerManager.loadOrScanAndSaveScannerArea(serverLevel, areas);
+            }
             for (var player : serverLevel.players()) {
                 ServerPlayNetworking.send(player, new ScanAllTaskPointsPayload(org.agmas.noellesroles.game.modes.echo.content.EchoMachineTasks.snapshot(serverLevel,GameUtils.taskBlocks)));
             }
@@ -122,12 +124,20 @@ public class MapScanner {
             GameUtils.taskBlocks.put(savePos, 12);
         } else if (blockState.is(Blocks.NOTE_BLOCK)) {
             GameUtils.taskBlocks.put(savePos, 10);
-        } else if (blockState.is(Blocks.BLACK_CONCRETE)) {
+        } else if (blockState.is(Blocks.BLACK_CONCRETE) || blockState.is(ModSceneBlocks.TREADMILL_BLOCK)) {
             BlockPos blockPos7 = checkPos.above();
             var blockState2 = level.getBlockState(blockPos7);
             if (blockState2.is(BlockTags.WOOL_CARPETS) || blockState2.is(BlockTags.AIR)) {
                 GameUtils.taskBlocks.put(savePos, 5);
             }
+        } else if (blockState.is(ModSceneBlocks.TREADMILL)
+                && blockState.getValue(org.agmas.noellesroles.content.block.scene.TreadmillMachineBlock.PART)
+                        .equals(BedPart.FOOT)) {
+            GameUtils.taskBlocks.put(savePos, 5);
+        } else if (blockState.is(ModSceneBlocks.WEIGHTLIFTING_BENCH)
+                && blockState.getValue(org.agmas.noellesroles.content.block.scene.WeightliftingBenchBlock.PART)
+                        .equals(BedPart.HEAD)) {
+            GameUtils.taskBlocks.put(savePos, 5);
         } else if (blockState.getBlock() instanceof TrimmedBedBlock
                 && blockState.getValue(BlockStateProperties.BED_PART).equals(BedPart.HEAD)) {
             GameUtils.taskBlocks.put(savePos, 4);

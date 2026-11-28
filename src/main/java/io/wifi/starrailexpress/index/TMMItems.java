@@ -201,6 +201,12 @@ public interface TMMItems {
                     new Item.Properties().stacksTo(1)),
             new net.minecraft.resources.ResourceKey[] {
                     net.minecraft.world.item.CreativeModeTabs.OP_BLOCKS });
+    /** 3D 地图编辑杖：用于投放地图、切换编辑工具、拾取 3D 点位与打开地图编辑工作台。 */
+    Item MAP_EDITOR_WAND = sreRegistrar.create("map_editor_wand",
+            new io.wifi.starrailexpress.mapsystem.item.MapEditorWandItem(
+                    new Item.Properties().stacksTo(1)),
+            new net.minecraft.resources.ResourceKey[] {
+                    TOOLS_GROUP, SRE_ALL_GROUP, net.minecraft.world.item.CreativeModeTabs.OP_BLOCKS });
 
     // === 杂项 (MISC) ===
     Item BLACKOUT = registrar.create("blackout", new BlackoutItem(new Item.Properties().stacksTo(1)),

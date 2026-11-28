@@ -144,6 +144,10 @@ final class GameLifecycle {
             trueStartGame(world, gameMode, time);
             return;
         }
+        // 若当前地图为 .sremap 压缩地图包且含方块数据，走 FastMapPaster 异步差分极速还原
+        if (io.wifi.starrailexpress.mapsystem.MapPackageLoader.enqueueFastPackageReset(world, areas, gameMode, time)) {
+            return;
+        }
         if (areas.areasSettings.mustCopy || resetPoints.isEmpty() || SREConfig.instance().enableAutoTrainReset) {
             var task = new ServerTaskInfoClasses.FullTrainResetTask(areas, world, gameMode, time);
             serverTaskQueue.add(task);
@@ -198,6 +202,7 @@ final class GameLifecycle {
         SREWorldBlackoutComponent.KEY.get(world).reset();
         component.setGameStatus(SREGameWorldComponent.GameStatus.STOPPING);
         component.gameMode.stopGame(world);
+        org.agmas.noellesroles.game.command_block.CommandBlockFinaleManager.onGameStopping(world, component);
         org.agmas.noellesroles.game.MirrorReunionEndEgg.onGameStopping(world, component);
     }
 

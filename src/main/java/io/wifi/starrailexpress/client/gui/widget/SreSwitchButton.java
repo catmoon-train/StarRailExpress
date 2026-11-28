@@ -45,14 +45,14 @@ import java.util.function.Supplier;
 @Environment(EnvType.CLIENT)
 public class SreSwitchButton extends SreButton {
 
-    /** 胶囊轨道宽。 */
-    private static final int SWITCH_W = 18;
+    /** 胶囊轨道宽（2:1 胶囊比例）。 */
+    private static final int SWITCH_W = 20;
     /** 胶囊轨道高（与 {@link UiSurface#SWITCH_H} 一致）。 */
     private static final int SWITCH_H = UiSurface.SWITCH_H;
     /** 状态词与胶囊之间的间距。 */
     private static final int SWITCH_GAP = 6;
     /** 按钮内文字左边距。 */
-    private static final int PAD = 5;
+    private static final int PAD = 6;
     /** 滑块过渡速度（每帧向目标位置靠近的比例）；瞬时状态本来就相等，不会有多余动画。 */
     private static final float KNOB_SPEED = 0.35F;
 
@@ -160,6 +160,25 @@ public class SreSwitchButton extends SreButton {
         return hasLabel() ? getMessage() : Component.empty();
     }
 
+    /**
+     * 扁平组件卡片绘制：深炭灰底（#242424）+ 1px 暗铜色描边（微圆角、无外阴影），
+     * 悬停时微提亮并切换黄铜描边，不再叠在原版按钮贴图上。
+     */
+    @Override
+    protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        refreshTooltip();
+        boolean hovered = isActive() && isHoveredOrFocused();
+        int fill = !isActive() ? SRETheme.SURFACE_TOP
+                : (hovered ? SRETheme.CARD_BG_HOVER : SRETheme.CARD_BG);
+        int border = !isActive() ? SRETheme.CARD_BORDER
+                : (hovered ? SRETheme.BRASS : SRETheme.BORDER);
+        UiSurface.card(g, getX(), getY(), getWidth(), getHeight(), fill, border, UiSurface.RADIUS_ROW);
+        Font font = sreFont();
+        if (font != null) {
+            renderString(g, font, SRETheme.TEXT);
+        }
+    }
+
     @Override
     public void renderString(GuiGraphics g, Font font, int color) {
         SwitchState value = state.get();
@@ -173,24 +192,27 @@ public class SreSwitchButton extends SreButton {
         Component word = stateText == null ? null : stateText.apply(value);
         int wordWidth = word == null ? 0 : font.width(word) + SWITCH_GAP;
         int textY = getY() + (getHeight() - 8) / 2;
+        boolean hovered = isActive() && isHoveredOrFocused();
 
         if (hasLabel()) {
-            int switchX = getX() + getWidth() - SWITCH_W - 4;
-            UiSurface.switchTrack(g, switchX, switchY, SWITCH_W, SWITCH_H, value.isOn(), knobAnim, isHovered());
+            int switchX = getX() + getWidth() - SWITCH_W - PAD;
+            UiSurface.switchTrack(g, switchX, switchY, SWITCH_W, SWITCH_H, value.isOn(), knobAnim, hovered);
             // 状态词贴在开关左边（右对齐），标题被截断也不会盖住它
             if (word != null) {
                 UiText.drawRight(g, font, word, switchX - SWITCH_GAP, textY, stateWordColor(value));
             }
             String shown = MapUiGraphics.clip(font, getMessage().getString(),
                     Math.max(8, textLimit() - wordWidth));
-            UiText.draw(g, font, Component.literal(shown), getX() + PAD, textY, labelColor(value));
+            int lblColor = !isActive() ? SRETheme.MUTED
+                    : (hovered ? SRETheme.BRASS_BRIGHT : labelColor(value));
+            UiText.draw(g, font, Component.literal(shown), getX() + PAD, textY, lblColor);
             return;
         }
 
         // 标题在标签列上的行：把「胶囊 + 状态文字」居中
         int groupWidth = SWITCH_W + wordWidth;
         int switchX = getX() + (getWidth() - groupWidth) / 2;
-        UiSurface.switchTrack(g, switchX, switchY, SWITCH_W, SWITCH_H, value.isOn(), knobAnim, isHovered());
+        UiSurface.switchTrack(g, switchX, switchY, SWITCH_W, SWITCH_H, value.isOn(), knobAnim, hovered);
         if (word != null) {
             UiText.draw(g, font, word, switchX + SWITCH_W + SWITCH_GAP, textY, stateWordColor(value));
         }

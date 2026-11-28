@@ -4,6 +4,7 @@ import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.GameMode;
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.game.GameConstants;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import java.util.List;
@@ -27,6 +28,7 @@ public final class TrainingGameMode extends GameMode {
     @Override public void tickServerGameLoop(ServerLevel level, SREGameWorldComponent game) { }
     @Override public void killPlayer(net.minecraft.world.entity.player.Player victim, boolean spawnBody,
             net.minecraft.world.entity.player.Player killer, net.minecraft.resources.ResourceLocation reason, boolean forceDeath) {
+        if (GameConstants.DeathReasons.DEATH_AFK.equals(reason)) return;
         if (killer instanceof ServerPlayer actor && !TrainingRules.canInteract(actor, victim)) return;
         super.killPlayer(victim, spawnBody, killer, reason, forceDeath);
     }

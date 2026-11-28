@@ -1,0 +1,84 @@
+{
+  "textures": {
+    "steel": "noellesroles:block/weightlifting_steel",
+    "pad": "noellesroles:block/weightlifting_pad",
+    "accent": "noellesroles:block/weightlifting_accent",
+    "particle": "noellesroles:block/weightlifting_pad"
+  },
+  "elements": [
+    {
+      "name": "rear_stabilizer",
+      "from": [3, 0, 11],
+      "to": [13, 1.5, 13],
+      "faces": {
+        "north": { "uv": [0, 0, 10, 2], "texture": "#steel" },
+        "south": { "uv": [0, 0, 10, 2], "texture": "#steel" },
+        "east":  { "uv": [0, 0, 2, 2], "texture": "#steel" },
+        "west":  { "uv": [0, 0, 2, 2], "texture": "#steel" },
+        "up":    { "uv": [0, 0, 10, 2], "texture": "#steel" },
+        "down":  { "uv": [0, 0, 10, 2], "texture": "#steel" }
+      }
+    },
+    {
+      "name": "rear_leg",
+      "from": [6.5, 1.5, 11],
+      "to": [9.5, 6.5, 13],
+      "faces": {
+        "north": { "uv": [0, 0, 3, 6], "texture": "#steel" },
+        "south": { "uv": [0, 0, 3, 6], "texture": "#steel" },
+        "east":  { "uv": [0, 0, 2, 6], "texture": "#steel" },
+        "west":  { "uv": [0, 0, 2, 6], "texture": "#steel" }
+      }
+    },
+    {
+      "name": "spine_beam",
+      "from": [6.5, 4.5, 0],
+      "to": [9.5, 6.5, 13],
+      "faces": {
+        "north": { "uv": [0, 0, 3, 2], "texture": "#steel" },
+        "south": { "uv": [0, 0, 3, 2], "texture": "#steel" },
+        "east":  { "uv": [0, 0, 13, 2], "texture": "#steel" },
+        "west":  { "uv": [0, 0, 13, 2], "texture": "#steel" },
+        "down":  { "uv": [0, 0, 3, 13], "texture": "#steel" }
+      }
+    },
+    {
+      "name": "bench_cushion",
+      "from": [4, 6.5, 0],
+      "to": [12, 9, 14.5],
+      "faces": {
+        "north": { "uv": [0, 0, 8, 3], "texture": "#pad" },
+        "south": { "uv": [0, 0, 8, 3], "texture": "#pad" },
+        "east":  { "uv": [0, 0, 14, 3], "texture": "#pad" },
+        "west":  { "uv": [0, 0, 14, 3], "texture": "#pad" },
+        "up":    { "uv": [0, 0, 16, 16], "texture": "#pad" },
+        "down":  { "uv": [0, 0, 8, 14], "texture": "#steel" }
+      }
+    },
+    {
+      "name": "leg_roller_post",
+      "from": [7, 2, 13],
+      "to": [9, 6.5, 14.5],
+      "faces": {
+        "north": { "uv": [0, 0, 2, 5], "texture": "#steel" },
+        "south": { "uv": [0, 0, 2, 5], "texture": "#steel" },
+        "east":  { "uv": [0, 0, 2, 5], "texture": "#steel" },
+        "west":  { "uv": [0, 0, 2, 5], "texture": "#steel" },
+        "down":  { "uv": [0, 0, 2, 2], "texture": "#steel" }
+      }
+    },
+    {
+      "name": "leg_foam_roller",
+      "from": [3.5, 4, 13.5],
+      "to": [12.5, 6, 15.5],
+      "faces": {
+        "north": { "uv": [0, 0, 9, 2], "texture": "#accent" },
+        "south": { "uv": [0, 0, 9, 2], "texture": "#accent" },
+        "east":  { "uv": [0, 0, 2, 2], "texture": "#steel" },
+        "west":  { "uv": [0, 0, 2, 2], "texture": "#steel" },
+        "up":    { "uv": [0, 0, 9, 2], "texture": "#accent" },
+        "down":  { "uv": [0, 0, 9, 2], "texture": "#accent" }
+      }
+    }
+  ]
+}

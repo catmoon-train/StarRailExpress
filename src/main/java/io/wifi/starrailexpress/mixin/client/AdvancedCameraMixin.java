@@ -48,6 +48,15 @@ public abstract class AdvancedCameraMixin {
             cancellable = true)
     public void sre$advancedCameraSetup(BlockGetter blockGetter, Entity entity, boolean detached,
                                         boolean thirdPersonReverse, float partialTick, CallbackInfo ci) {
+        if (org.agmas.noellesroles.client.CommandBlockFinaleClient.isActive()) {
+            var pose = org.agmas.noellesroles.client.CommandBlockFinaleClient.computeCamera(partialTick);
+            if (pose.active()) {
+                setRotation(pose.yaw(), pose.pitch());
+                setPosition(pose.pos());
+                ci.cancel();
+                return;
+            }
+        }
         if (AdvancedCameraDirector.shouldOverride()) {
             setRotation(AdvancedCameraDirector.getYaw(partialTick), AdvancedCameraDirector.getPitch(partialTick));
             setPosition(AdvancedCameraDirector.getCameraPos(partialTick));

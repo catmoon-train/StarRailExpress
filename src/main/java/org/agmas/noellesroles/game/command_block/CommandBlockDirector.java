@@ -128,6 +128,7 @@ public final class CommandBlockDirector {
         CandleShadeRole.registerSkill();
         DreadlordRole.registerSkill();
         CommandBlockCracks.registerAim();
+        CommandBlockFinaleManager.register();
         GameInitializeEvent.EVENT.register(CommandBlockDirector::prepare);
         OnGameTrueStarted.EVENT.register(CommandBlockDirector::onTrueStart);
         OnGameStarted.EVENT.register(CommandBlockDirector::onGameStarted);
@@ -321,6 +322,7 @@ public final class CommandBlockDirector {
         suppressOfficialRoll = false;
         session = null;
         CommandBlockCombat.clear();
+        HimCombat.clearAndNotify(level);
         Error404Role.clear(level);
         if (!supports(game.getGameMode()) || SREDisableManager.isRoleDisabled(ModRoles.COMMAND_BLOCK)
                 || Noellesroles.isRoleDisabled(ModRoles.COMMAND_BLOCK)) {
@@ -1086,6 +1088,7 @@ public final class CommandBlockDirector {
             return;
         }
         session.ended = true;
+        session.destroyedByQuota = true;
         Component text = Component.translatable("message.noellesroles.command_block.destroyed")
                 .withStyle(ChatFormatting.DARK_PURPLE);
         for (ServerPlayer player : level.players()) {
@@ -1094,6 +1097,76 @@ public final class CommandBlockDirector {
         SREGameRoundEndComponent.KEY.get(level).setRoundEndData(new ArrayList<>(level.players()),
                 GameUtils.WinStatus.PASSENGERS);
         GameUtils.stopGame(level);
+    }
+
+    /**
+     * 为结算演出解析本次命令方块局的结局类型与全员共享镜头锚点。
+     * 返回 {@code null} 表示非命令方块结局（例如独立中立胜利或普通对局）。
+     */
+    static CommandBlockFinaleManager.FinaleSpec resolveFinaleSpec(ServerLevel level, GameUtils.WinStatus winStatus) {
+        if (session == null || !session.levelKey.equals(level.dimension().location())) {
+            return null;
+        }
+        int kind;
+        if (session.destroyedByQuota) {
+            kind = org.agmas.noellesroles.packet.CommandBlockFinaleS2CPacket.KIND_DESTROYED;
+        } else if (occupySlots && !session.ended && winStatus == GameUtils.WinStatus.KILLERS
+                && !CommandBlockWinPriority.isIndependentWin(level, winStatus)) {
+            kind = org.agmas.noellesroles.packet.CommandBlockFinaleS2CPacket.KIND_VICTORY;
+        } else {
+            return null;
+        }
+        Vec3 anchor = currentMarkerOrSkyPos(level, null);
+        Vec3 ground = resolveGroundCenter(level, anchor);
+        float radius = CommandBlockFinaleManager.computeArenaRadius(level, ground);
+        return new CommandBlockFinaleManager.FinaleSpec(kind, anchor, ground, radius);
+    }
+
+    /** 管理员预览命令用：优先定位当前命令方块实体或游玩区中心，否则落在执行者正上方。 */
+    static CommandBlockFinaleManager.FinaleSpec resolvePreviewSpec(ServerLevel level, int kind, Vec3 fallbackPos) {
+        Vec3 anchor = currentMarkerOrSkyPos(level, fallbackPos);
+        Vec3 ground = fallbackPos != null && !hasPlayArea(level)
+                ? new Vec3(anchor.x, fallbackPos.y, anchor.z)
+                : resolveGroundCenter(level, anchor);
+        float radius = CommandBlockFinaleManager.computeArenaRadius(level, ground);
+        return new CommandBlockFinaleManager.FinaleSpec(kind, anchor, ground, radius);
+    }
+
+    private static boolean hasPlayArea(ServerLevel level) {
+        AABB play = AreasWorldComponent.KEY.get(level).getPlayArea();
+        return play != null && (play.getXsize() >= 2.0D || play.getZsize() >= 2.0D);
+    }
+
+    private static Vec3 currentMarkerOrSkyPos(ServerLevel level, Vec3 fallbackPos) {
+        if (session != null && session.markerId >= 0
+                && level.getEntity(session.markerId) instanceof CommandBlockMarkerEntity marker && marker.isAlive()) {
+            return marker.position();
+        }
+        if (hasPlayArea(level)) {
+            return markerPos(level);
+        }
+        if (fallbackPos != null) {
+            return openSky(level, fallbackPos.x, fallbackPos.z, Mth.floor(fallbackPos.y));
+        }
+        return markerPos(level);
+    }
+
+    private static Vec3 resolveGroundCenter(ServerLevel level, Vec3 anchor) {
+        AABB play = AreasWorldComponent.KEY.get(level).getPlayArea();
+        if (play != null && (play.getXsize() >= 2.0D || play.getZsize() >= 2.0D)) {
+            Vec3 center = play.getCenter();
+            return new Vec3(anchor.x, Mth.lerp(0.35D, play.minY, play.maxY), anchor.z);
+        }
+        int bx = Mth.floor(anchor.x);
+        int bz = Mth.floor(anchor.z);
+        int startY = Mth.clamp(Mth.floor(anchor.y) - 1, level.getMinBuildHeight(), level.getMaxBuildHeight() - 1);
+        for (int y = startY; y >= Math.max(level.getMinBuildHeight(), startY - 64); y--) {
+            var state = level.getBlockState(new BlockPos(bx, y, bz));
+            if (!state.isAir() && !state.canBeReplaced()) {
+                return new Vec3(anchor.x, y + 1.0D, anchor.z);
+            }
+        }
+        return new Vec3(anchor.x, Math.max(level.getMinBuildHeight() + 4, anchor.y - 20.0D), anchor.z);
     }
 
     private static void announce(ServerLevel level) {
@@ -1240,6 +1313,7 @@ public final class CommandBlockDirector {
         discardMarkers(level);
         session = null;
         CommandBlockCombat.clear();
+        HimCombat.clearAndNotify(level);
         if (level != null) {
             Error404Role.clear(level);
         } else {
@@ -1309,6 +1383,7 @@ public final class CommandBlockDirector {
         private final List<PendingKill> pendingKills = new ArrayList<>();
         private boolean active;
         private boolean ended;
+        private boolean destroyedByQuota;
         private boolean introPlayed;
         /** 破坏配额（整次数），HUD 与外观阶段用。 */
         private int destructionQuota;

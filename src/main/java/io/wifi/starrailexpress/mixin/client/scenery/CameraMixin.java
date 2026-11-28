@@ -107,5 +107,8 @@ public class CameraMixin {
             camera.setRotation(camera.getYRot() + jitter.yaw(), camera.getXRot() + jitter.pitch());
             camera.setPosition(camera.getPosition().add(jitter.x(), jitter.y(), 0.0D));
         }
+        if (org.agmas.noellesroles.client.CommandBlockFinaleClient.isActive()) {
+            org.agmas.noellesroles.client.CommandBlockFinaleClient.applyRoll(this.rotation, tickDelta);
+        }
     }
 }

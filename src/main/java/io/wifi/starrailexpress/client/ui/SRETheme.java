@@ -75,6 +75,8 @@ public final class SRETheme {
     public static final int SURFACE_BOTTOM_ALT = 0xFF1F1F1F;
     /** 卡片底（与 {@link #SURFACE_BOTTOM} 同值的语义名，新代码用这个）。 */
     public static final int CARD_BG = SURFACE_BOTTOM;
+    /** 卡片悬停底：比 {@link #CARD_BG} 微亮一档的炭灰，保持扁平不刺眼。 */
+    public static final int CARD_BG_HOVER = 0xFF2B2B2B;
     /** 全屏背景（上）：深灰黑。 */
     public static final int SCREEN_TOP = 0xFF1A1A1A;
     /** 全屏背景（下）：极轻的收暗（几乎看不出渐变，只为避免整屏死平）。 */
@@ -139,8 +141,8 @@ public final class SRETheme {
      * 不额外套样式的话提示会和真实输入内容一模一样，用户会以为框里已经有内容了。
      */
     public static final int HINT = MUTED;
-    /** 正文：比 {@link #TEXT} 暗一档的暖金，长段落用它更耐看。 */
-    public static final int BODY = 0xFFC09A5A;
+    /** 介绍/正文：纯白，保证大段介绍与说明清晰易读。 */
+    public static final int BODY = 0xFFFFFFFF;
     /**
      * 文字硬阴影色。
      *
@@ -172,8 +174,14 @@ public final class SRETheme {
     public static final int SWITCH_TRACK_OFF_HOVER = 0xFF5A5346;
     /** 开关轨道 1px 描边（压住轨道边缘，扁平但不糊边）。 */
     public static final int SWITCH_TRACK_EDGE = 0xFF2A2620;
+    /** 开关轨道（开）1px 暗琥珀描边，贴合黄铜轨道。 */
+    public static final int SWITCH_TRACK_ON_EDGE = 0xFF8C6923;
+    /** 开关轨道（关）1px 暗青铜描边。 */
+    public static final int SWITCH_TRACK_OFF_EDGE = 0xFF332F28;
     /** 开关滑块：金属亮银白（扁平，只有边缘一道高光）。 */
     public static final int SWITCH_KNOB = 0xFFEDEDED;
+    /** 开关滑块边缘高光：纯白 1px 亮边，无立体渐变。 */
+    public static final int SWITCH_KNOB_HIGHLIGHT = 0xFFFFFFFF;
     /** 开关滑块边缘：一道暗边，让银白滑块在黄铜轨道上不糊成一片。 */
     public static final int SWITCH_KNOB_EDGE = 0xFF141414;
 

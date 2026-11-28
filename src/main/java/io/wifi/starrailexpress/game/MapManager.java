@@ -532,6 +532,15 @@ public class MapManager {
      * @return 是否成功加载
      */
     public static boolean loadMap(ServerLevel serverWorld, String mapName) {
+        // 优先加载统一压缩地图包 (.sremap)，不存在时无缝回退旧版 train_maps/*.json
+        if (io.wifi.starrailexpress.mapsystem.MapPackageLoader.tryLoadPackageConfigSync(serverWorld, mapName, null)) {
+            return true;
+        }
+        return loadLegacyJsonMap(serverWorld, mapName);
+    }
+
+    /** 兼容旧版 train_maps/*.json 的加载实现。 */
+    public static boolean loadLegacyJsonMap(ServerLevel serverWorld, String mapName) {
         try {
             Path mapConfigPath = resolveMapConfigPath(serverWorld, mapName);
             File mapConfigFile = mapConfigPath.toFile();
@@ -797,8 +806,8 @@ public class MapManager {
             io.wifi.starrailexpress.scenery.network.SceneAssetNetwork.sendManifestToAll(serverWorld);
             last_start_map = mapName;
 
-            // 地图介绍/轮抽界面用的展示数据缓存 —— 每次加载地图时重建（本局唯一权威刷新点）
-            MapIntroData.rebuild(serverWorld.getServer(), mapName);
+            // 地图介绍/轮抽界面用的展示数据缓存 —— 异步重建避免阻塞主线程
+            MapIntroData.rebuildAsync(serverWorld.getServer(), mapName);
 
             SRE.LOGGER.info("Successfully loaded map: " + mapName);
             return true;
@@ -1059,34 +1068,13 @@ public class MapManager {
      * @return 可用地图名称列表
      */
     public static List<String> getAvailableMaps(ServerLevel serverWorld, boolean childFolder) {
-        List<String> maps = new ArrayList<>();
-
         try {
-            Path mapsDirPath = Paths.get(serverWorld.getServer().getWorldPath(LevelResource.ROOT).toString(),
-                    "train_maps");
-            File mapsDir = mapsDirPath.toFile();
-
-            if (mapsDir.exists() && mapsDir.isDirectory()) {
-                if (childFolder) {
-                    // 递归收集所有 .json 文件，并转换为相对路径（不含扩展名）
-                    collectMapsRecursively(mapsDir.toPath(), mapsDir.toPath(), maps);
-                } else {
-                    // 只收集根目录下的 .json 文件
-                    File[] files = mapsDir.listFiles((dir, name) -> name.toLowerCase().endsWith(".json"));
-                    if (files != null) {
-                        for (File file : files) {
-                            String fileName = file.getName();
-                            String mapName = fileName.substring(0, fileName.length() - 5);
-                            maps.add(mapName);
-                        }
-                    }
-                }
-            }
+            return io.wifi.starrailexpress.mapsystem.MapPackageRepository.listAllMapIds(
+                    serverWorld.getServer(), childFolder);
         } catch (Exception e) {
             SRE.LOGGER.error("Failed to list available maps", e);
+            return new ArrayList<>();
         }
-
-        return maps;
     }
 
     /**

@@ -26,9 +26,9 @@ public final class CommandBlockSkyLight {
     private CommandBlockSkyLight() {
     }
 
-    /** 只跟进度包走。看见残留方块不算事件已开，避免没开局就染天。 */
+    /** 只跟进度包或命令方块结算演出走。看见残留方块不算事件已开，避免没开局就染天。 */
     public static boolean active() {
-        return CommandBlockProgressClient.isShowing();
+        return CommandBlockProgressClient.isShowing() || CommandBlockFinaleClient.isActive();
     }
 
     public static boolean overworldSky(ClientLevel level) {
@@ -39,6 +39,10 @@ public final class CommandBlockSkyLight {
         if (!active() || skyVector == null) {
             return;
         }
+        if (CommandBlockFinaleClient.isActive()) {
+            CommandBlockFinaleClient.tintSkyVector(skyVector);
+            return;
+        }
         skyVector.lerp(SKY_LIGHT_COLOR, SKY_LIGHT_BLEND);
     }
 
@@ -46,10 +50,21 @@ public final class CommandBlockSkyLight {
         if (!active() || color == null) {
             return color;
         }
+        float[] override = new float[3];
+        if (CommandBlockFinaleClient.overrideSky(override)) {
+            return color.lerp(new Vec3(override[0], override[1], override[2]), 0.92D);
+        }
         return color.lerp(new Vec3(DOME_RED, DOME_GREEN, DOME_BLUE), DOME_BLEND);
     }
 
     public static void tintFog(float red, float green, float blue, float[] out) {
+        float[] override = new float[3];
+        if (CommandBlockFinaleClient.overrideSky(override)) {
+            out[0] = Mth.lerp(0.92F, red, override[0]);
+            out[1] = Mth.lerp(0.92F, green, override[1]);
+            out[2] = Mth.lerp(0.92F, blue, override[2]);
+            return;
+        }
         out[0] = Mth.lerp(DOME_BLEND, red, DOME_RED);
         out[1] = Mth.lerp(DOME_BLEND, green, DOME_GREEN);
         out[2] = Mth.lerp(DOME_BLEND, blue, DOME_BLUE);

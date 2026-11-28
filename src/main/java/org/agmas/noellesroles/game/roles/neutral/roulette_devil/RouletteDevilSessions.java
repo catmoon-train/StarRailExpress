@@ -282,6 +282,8 @@ public final class RouletteDevilSessions {
         if (s.entered) {
             long now = s.room.level.getGameTime();
             s.data.startCooldown(s.opponent, now);
+            // 赌局消耗掉目标身上的恶魔种子：想再次挑战必须重新种植或目标自己理智低于30%。
+            s.data.consumeSeed(s.opponent);
             s.data.sync();
         }
         for (UUID id : List.of(s.demon, s.opponent)) {

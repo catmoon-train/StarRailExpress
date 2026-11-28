@@ -64,6 +64,14 @@ public final class MapIntroData {
         }
     }
 
+    /** 异步重建展示缓存（不阻塞服务端主线程）。 */
+    public static void rebuildAsync(MinecraftServer server, String loadedMapId) {
+        if (server == null) {
+            return;
+        }
+        io.wifi.starrailexpress.mapsystem.MapAsyncExecutor.runAsync(() -> rebuild(server, loadedMapId));
+    }
+
     /**
      * 取展示数据。
      *
@@ -125,6 +133,17 @@ public final class MapIntroData {
         NoellesRolesConfig config = NoellesRolesConfig.HANDLER.instance();
         List<MapDisplayInfo> result = new ArrayList<>(ids.size());
         for (String id : ids) {
+            // 优先极速窥探 .sremap 的 Manifest 帧（跳过方块数据，耗时 <1ms）
+            var peekOpt = io.wifi.starrailexpress.mapsystem.MapPackageRepository.peekManifestSync(server, id);
+            if (peekOpt.isPresent()) {
+                var manifest = peekOpt.get().manifest();
+                MapConfig.MapEntry entry = voteEntries.get(id);
+                if (entry == null) {
+                    entry = manifest.toVoteEntry();
+                }
+                result.add(buildFromManifest(id, manifest, entry, config));
+                continue;
+            }
             Path path = mapsDir.resolve(id + ".json").normalize();
             if (!Files.isRegularFile(path)) {
                 SRE.LOGGER.warn("[MapIntro] map config not found, skipped: {}", id);
@@ -140,6 +159,52 @@ public final class MapIntroData {
             result.add(build(id, root, voteEntries.get(id), config));
         }
         return List.copyOf(result);
+    }
+
+    private static MapDisplayInfo buildFromManifest(String id,
+            io.wifi.starrailexpress.mapsystem.MapPackageManifest manifest,
+            MapConfig.MapEntry voteEntry,
+            NoellesRolesConfig config) {
+        AreasSettings settings = manifest.settings != null ? manifest.settings : new AreasSettings();
+        boolean hasVoteConfig = voteEntry != null;
+        return new MapDisplayInfo(
+                id,
+                hasVoteConfig && voteEntry.displayName != null ? voteEntry.displayName : "",
+                hasVoteConfig && voteEntry.description != null ? voteEntry.description : "",
+                hasVoteConfig ? voteEntry.getColor() : 0,
+                featureNames(settings, id, config),
+                hasVoteConfig,
+                hasVoteConfig ? voteEntry.minCount : -1,
+                hasVoteConfig ? voteEntry.maxCount : -1,
+                hasVoteConfig && voteEntry.canSelect,
+                hasVoteConfig && voteEntry.gameModes != null ? List.copyOf(voteEntry.gameModes) : List.of(),
+                Math.max(1, manifest.roomCount),
+                safeList(settings.disabledTasks),
+                safeList(settings.disabledRoles),
+                safeList(settings.enableSceneTask),
+                settings.minigameQuestEnabled,
+                settings.meetingEnabled,
+                settings.meetingVoteEnabled,
+                settings.bellMeetingEnabled,
+                settings.mapStatusBar == null ? "NONE" : settings.mapStatusBar.name(),
+                settings.canJump,
+                settings.canSimpleSwim,
+                settings.canUnderWater,
+                settings.allowInDeepWater,
+                settings.canSwim,
+                settings.enableOxygenDrowning,
+                settings.snowEnabled,
+                settings.sandEnabled,
+                settings.planeCrashEventEnabled,
+                settings.fogEnabled,
+                settings.fogEnd,
+                settings.weather == null ? "clear" : settings.weather.name(),
+                settings.gravityModifier,
+                settings.time,
+                settings.daylightCycle,
+                settings.weatherCycle,
+                settings.mobEffects == null ? List.of() : List.copyOf(settings.mobEffects),
+                settings.initialItems == null ? List.of() : List.copyOf(settings.initialItems));
     }
 
     private static MapDisplayInfo build(String id, JsonObject root, MapConfig.MapEntry voteEntry,

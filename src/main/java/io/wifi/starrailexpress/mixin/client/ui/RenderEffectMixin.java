@@ -48,6 +48,10 @@ public class RenderEffectMixin {
 
     @Inject(method = "renderEffects", at = @At(value = "HEAD"), cancellable = true)
     private void sre$renderEffects(GuiGraphics guiGraphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+        if (org.agmas.noellesroles.client.CommandBlockFinaleClient.isActive()) {
+            ci.cancel();
+            return;
+        }
         if (!io.wifi.starrailexpress.event.client.ClientGameplayEvents.ALLOW_AUXILIARY_HUD
                 .invoker().allow(minecraft.player)) { ci.cancel(); return; }
         customRenderEffect(guiGraphics, deltaTracker);
@@ -72,7 +76,8 @@ public class RenderEffectMixin {
     @Inject(method = "renderEffects", at = @At("HEAD"), cancellable = true)
     private void tmm$hideStatusEffectWhenCameraEvent(GuiGraphics context, DeltaTracker tickCounter, CallbackInfo ci) {
         // 运镜动画期间与原版 F1 一致，完全隐藏状态效果。
-        if (AdvancedCameraDirector.shouldHideHudForCamera()) {
+        if (AdvancedCameraDirector.shouldHideHudForCamera()
+                || org.agmas.noellesroles.client.CommandBlockFinaleClient.isActive()) {
             ci.cancel();
             return;
         }

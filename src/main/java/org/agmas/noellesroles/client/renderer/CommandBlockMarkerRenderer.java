@@ -42,7 +42,8 @@ public class CommandBlockMarkerRenderer extends EntityRenderer<CommandBlockMarke
     @Override
     public void render(CommandBlockMarkerEntity entity, float yaw, float partialTick, PoseStack matrices,
             MultiBufferSource buffers, int light) {
-        if (!CommandBlockProgressClient.isShowing()) {
+        if (!CommandBlockProgressClient.isShowing()
+                || org.agmas.noellesroles.client.CommandBlockFinaleClient.isActive()) {
             return;
         }
         int stage = entity.getStage();
