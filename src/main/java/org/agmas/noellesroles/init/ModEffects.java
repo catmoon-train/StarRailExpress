@@ -41,6 +41,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.flag.FeatureFlagSet;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.component.GhostStateComponent;
+import org.agmas.noellesroles.content.effects.DomainMarkEffect;
 import org.agmas.noellesroles.content.effects.GravityFlipEffect;
 import org.agmas.noellesroles.content.effects.LimpEffect;
 import org.agmas.noellesroles.content.effects.MapStatusBarEffect;
@@ -695,7 +696,7 @@ public class ModEffects {
      * 由各领域在进入时授予对应等级，离场时移除。
      */
     public static final Holder<MobEffect> DOMAIN_MARK = register("domain_mark",
-            new SimpleMobEffect(MobEffectCategory.NEUTRAL, 0x9B59B6));
+            new DomainMarkEffect());
 
     /** 愚者开会领域的标记等级（amplifier 0 / 1 级），也是唯一豁免「领域庇护」的等级。 */
     public static final int FOOL_MEETING_MARK_LEVEL = 0;

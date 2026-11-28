@@ -15,6 +15,7 @@
 
 package org.agmas.noellesroles.mixin.roles.chino;
 
+import org.agmas.noellesroles.content.effects.GravityFlipEffect;
 import org.agmas.noellesroles.role.anime.chino.ChinoHeadRideManager;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -37,7 +38,15 @@ public abstract class ChinoHeadRideAttachMixin {
             CallbackInfoReturnable<Vec3> cir) {
         Entity self = (Entity) (Object) this;
         if (self instanceof Player vehicle && ChinoHeadRideManager.isCarriedBy(passenger, self)) {
-            cir.setReturnValue(new Vec3(0.0, ChinoHeadRideManager.headPassengerAttachmentY(vehicle, passenger), 0.0));
+            double attachY;
+            if (GravityFlipEffect.isFlipped(vehicle)) {
+                // 反重力时咖啡师倒立：兔兔挂到咖啡师的世界坐标下方，
+                // 兔兔的脚（碰撞箱顶端）贴住咖啡师的碰撞箱底面，相对两人仍是「抱在头上」。
+                attachY = passenger.getVehicleAttachmentPoint(vehicle).y - passenger.getBbHeight() - 0.01D;
+            } else {
+                attachY = ChinoHeadRideManager.headPassengerAttachmentY(vehicle, passenger);
+            }
+            cir.setReturnValue(new Vec3(0.0, attachY, 0.0));
         }
     }
 

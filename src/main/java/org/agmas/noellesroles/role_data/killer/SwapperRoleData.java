@@ -38,6 +38,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.ConfigWorldComponent;
 import org.agmas.noellesroles.config.NoellesRolesConfig;
+import org.agmas.noellesroles.content.effects.GravityFlipEffect;
 import org.agmas.noellesroles.role.ModRoles;
 import java.util.UUID;
 
@@ -98,6 +99,13 @@ public class SwapperRoleData extends SimpleRoleData {
                     Component.translatable("message.swapper.failed.died", player2.getName()), true);
             return;
         }
+        // 反重力目标的「地面」在天花板上，交换后落点不安全：走与死亡目标相同的失败路径。
+        if (GravityFlipEffect.isFlipped(player1) || GravityFlipEffect.isFlipped(player2)) {
+            this.player.displayClientMessage(
+                    Component.translatable("message.swapper.failed.gravity_flip").withStyle(ChatFormatting.YELLOW),
+                    true);
+            return;
+        }
         if (player1.distanceToSqr(player2) >= 500 * 500) {
             this.player.displayClientMessage(
                     Component.translatable("message.swapper.failed.to_far", player1.getName(), player2.getName()),
@@ -147,7 +155,8 @@ public class SwapperRoleData extends SimpleRoleData {
         }
         NoellesRolesConfig cfg = NoellesRolesConfig.HANDLER.instance();
         HitResult hr = ProjectileUtil.getHitResultOnViewVector(sp,
-                e -> e instanceof Player p && p != sp && GameUtils.isPlayerAliveAndSurvival(p),
+                e -> e instanceof Player p && p != sp && GameUtils.isPlayerAliveAndSurvival(p)
+                        && !GravityFlipEffect.isFlipped(p),
                 cfg.swapperFrontSwapRange);
         if (!(hr instanceof EntityHitResult ehr) || !(ehr.getEntity() instanceof ServerPlayer target)) {
             sp.displayClientMessage(Component.translatable("message.noellesroles.swapper.front_no_target")
@@ -202,6 +211,13 @@ public class SwapperRoleData extends SimpleRoleData {
             return;
         }
         if (!GameUtils.isPlayerAliveAndSurvival(player2)) {
+            return;
+        }
+        // 蓄力期间目标可能踩到反重力方块：临场放弃这次交换，不把人丢到天花板方向。
+        if (GravityFlipEffect.isFlipped(player1) || GravityFlipEffect.isFlipped(player2)) {
+            this.player.displayClientMessage(
+                    Component.translatable("message.swapper.failed.gravity_flip").withStyle(ChatFormatting.YELLOW),
+                    true);
             return;
         }
         if ((player1.getVehicle() == null && player2.getVehicle() == null)

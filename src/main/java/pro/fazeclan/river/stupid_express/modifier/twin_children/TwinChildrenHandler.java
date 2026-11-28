@@ -23,6 +23,9 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
+import org.agmas.noellesroles.content.effects.GravityFlipEffect;
+import org.agmas.noellesroles.content.effects.GravityFlipManager;
+import org.agmas.noellesroles.utils.GravityFlipLanding;
 import org.agmas.harpymodloader.events.GameInitializeEvent;
 import org.agmas.harpymodloader.events.ModifierAssigned;
 import org.agmas.harpymodloader.events.ModifierRemoved;
@@ -341,6 +344,11 @@ public final class TwinChildrenHandler {
         if (upper != null) {
             removeHalfScale(upper);
         }
+        if (lower != null) {
+            GravityFlipManager.syncFlipState(lower);
+        } else if (upper != null) {
+            GravityFlipManager.syncFlipState(upper);
+        }
     }
 
     private static double distanceSqr(ServerPlayer a, ServerPlayer b) {
@@ -360,12 +368,25 @@ public final class TwinChildrenHandler {
         ServerPlayer upper = server.getPlayerList().getPlayer(pair.upper());
         if (lower == null || upper == null || lower.serverLevel() != upper.serverLevel()
                 || !isAlivePlayer(lower) || !isAlivePlayer(upper)) {
+            // 一方被击杀 / 掉线时，另一方要落在相对当前重力方向的安全面上：
+            // 反重力时检查头顶方块的下表面，正常重力时检查脚下方块的上表面，且不做穿方块传送。
+            ServerPlayer survivor = lower != null && isAlivePlayer(lower) ? lower
+                    : upper != null && isAlivePlayer(upper) ? upper : null;
+            boolean survivorFlipped = survivor != null && GravityFlipEffect.isFlipped(survivor);
+            boolean wasStacked = TwinChildrenHandler.isStackedLower(lower)
+                    && lower.getFirstPassenger() == upper;
             dismount(lower, upper);
             if (lower != null) {
                 removeHalfScale(lower);
             }
             if (upper != null) {
                 removeHalfScale(upper);
+            }
+            if (survivor != null && wasStacked && survivorFlipped) {
+                GravityFlipLanding.relocateAfterSeparation(survivor, survivor.position(), true);
+            }
+            if (survivor != null) {
+                GravityFlipManager.syncFlipState(survivor);
             }
             return;
         }
@@ -409,6 +430,10 @@ public final class TwinChildrenHandler {
 
         refreshStackedCollision(lower, upper);
         syncStackedRide(lower, remounted);
+        if (remounted) {
+            // 重新成为叠体的双方必须重新下发反重力状态（另一人可能刚踩过反重力方块）。
+            GravityFlipManager.syncFlipState(lower);
+        }
     }
 
     private static void refreshStackedCollision(ServerPlayer lower, ServerPlayer upper) {

@@ -31,6 +31,7 @@ import net.minecraft.world.phys.AABB;
 import org.agmas.noellesroles.init.ModSceneBlocks;
 import org.agmas.noellesroles.packet.GravityFlipS2CPacket;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -52,6 +53,8 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>接触判定用 AABB 扫描而非碰撞事件：方块本身无碰撞，玩家是「穿过」它的。
  * 采用边沿触发（离开后再次进入才算新接触），站在方块里不会反复翻转。
+ *
+ * <p>状态变化时对「双生之子 / 咖啡师抱人」的双方一起下发同步包，客户端无需知道配对关系。
  */
 public final class GravityFlipManager {
 
@@ -82,7 +85,10 @@ public final class GravityFlipManager {
     public static void register() {
         ServerTickEvents.END_WORLD_TICK.register(GravityFlipManager::serverTick);
         ServerPlayConnectionEvents.DISCONNECT.register(
-                (handler, server) -> SERVER_STATES.remove(handler.getPlayer().getUUID()));
+                (handler, server) -> {
+                    SERVER_STATES.remove(handler.getPlayer().getUUID());
+                    GravityFlipDomainHandler.clear(handler.getPlayer().getUUID());
+                });
         // 游戏结束 / 开始：清空所有反重力状态
         OnGameEnd.EVENT.register((world, game) -> clearAll(world));
         OnGameStarted.EVENT.register(GravityFlipManager::clearAll);
@@ -128,6 +134,10 @@ public final class GravityFlipManager {
         }
         long now = world.getGameTime();
         for (ServerPlayer player : world.players()) {
+            // 领域期间反重力被暂停：连方块接触扫描也跳过，退出领域后由 DomainMarkEffect 恢复。
+            if (GravityFlipDomainHandler.isSuspended(player.getUUID())) {
+                continue;
+            }
             State state = SERVER_STATES.get(player.getUUID());
             if (state == null) {
                 // 尚未接触过反重力方块的玩家：只有真正接触时才建立状态并首次触发
@@ -173,8 +183,46 @@ public final class GravityFlipManager {
         }
         state.flipped = flipped;
         state.startY = player.getY();
-        for (ServerPlayer viewer : world.players()) {
-            ServerPlayNetworking.send(viewer, new GravityFlipS2CPacket(player.getUUID(), flipped));
+        syncFlipState(player);
+    }
+
+    /**
+     * 领域进入 / 退出时直接设置方块路径的反重力状态（不经过接触冷却）。
+     */
+    public static void setBlockFlipped(ServerPlayer player, boolean flipped) {
+        if (player == null) {
+            return;
+        }
+        State state = SERVER_STATES.computeIfAbsent(player.getUUID(), id -> new State());
+        if (state.flipped == flipped) {
+            return;
+        }
+        state.flipped = flipped;
+        state.startY = player.getY();
+    }
+
+    /**
+     * 把玩家（以及其叠体同伴）的当前反重力状态同步给所有客户端。
+     *
+     * <p>药水路径与方块路径都调用这里，客户端只需按 UUID 维护一个集合，
+     * 不需要知道双生 / 咖啡师的配对关系。
+     */
+    public static void syncFlipState(ServerPlayer player) {
+        if (player == null || player.level().isClientSide()) {
+            return;
+        }
+        Map<UUID, Boolean> states = new HashMap<>();
+        ServerPlayer partner = GravityFlipEffect.linkedPartner(player);
+        boolean selfRaw = GravityFlipEffect.isFlippedRaw(player);
+        boolean partnerRaw = partner != null && GravityFlipEffect.isFlippedRaw(partner);
+        boolean linkedFlip = selfRaw || partnerRaw;
+        states.put(player.getUUID(), !GravityFlipEffect.isInDomain(player) && linkedFlip);
+        if (partner != null) {
+            states.put(partner.getUUID(), !GravityFlipEffect.isInDomain(partner) && linkedFlip);
+        }
+        for (ServerPlayer viewer : player.server.getPlayerList().getPlayers()) {
+            states.forEach((id, flipped) ->
+                    ServerPlayNetworking.send(viewer, new GravityFlipS2CPacket(id, flipped)));
         }
     }
 
@@ -213,5 +261,6 @@ public final class GravityFlipManager {
             }
         }
         SERVER_STATES.clear();
+        GravityFlipDomainHandler.clearAll();
     }
 }

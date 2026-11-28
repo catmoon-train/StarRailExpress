@@ -39,6 +39,7 @@
     "GravityFlipPhysicsMixin",
     "GravityFlipJumpMixin",
     "GravityFlipEyeMixin",
+    "GravityFlipPoseMixin",
     "GunFireTracerMixin",
     "LivingEntityAccessor",
     "CommandBlockCrackGunMixin",

@@ -22,9 +22,12 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.agmas.harpymodloader.events.GameInitializeEvent;
+import org.agmas.noellesroles.content.effects.GravityFlipEffect;
+import org.agmas.noellesroles.content.effects.GravityFlipManager;
 import org.agmas.noellesroles.game.modifier.NRModifiers;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.role.TraitorAndModifiers;
+import org.agmas.noellesroles.utils.GravityFlipLanding;
 import org.agmas.noellesroles.utils.RoleUtils;
 import org.jetbrains.annotations.Nullable;
 
@@ -224,6 +227,23 @@ public final class ChinoHeadRideManager {
     }
 
     /**
+     * 抱人组合中的另一方：咖啡师返回头顶兔兔，兔兔返回抱自己的咖啡师。
+     * 供反重力联动与客户端状态同步使用。
+     */
+    @Nullable
+    public static ServerPlayer getPartner(ServerPlayer player) {
+        if (player == null) {
+            return null;
+        }
+        RideState asVehicle = RIDES.get(player.getUUID());
+        if (asVehicle != null) {
+            return player.server.getPlayerList().getPlayer(asVehicle.rider);
+        }
+        UUID vehicleId = findVehicleOfCarriedRider(player.getUUID());
+        return vehicleId == null ? null : player.server.getPlayerList().getPlayer(vehicleId);
+    }
+
+    /**
      * 瞬间传送前置钩子（由 {@code ChinoHeadRideTeleportMixin} 在 {@code teleportTo} 前调用）。
      * <p>
      * 对应双生之子的 {@code TwinChildrenHandler#onTeleportStarting}：如果这次传送的落点
@@ -416,6 +436,8 @@ public final class ChinoHeadRideManager {
                 Component.translatable("message.noellesroles.chino_head_ride.rider", chino.getName())
                         .withStyle(ChatFormatting.YELLOW),
                 true);
+        // 两人从此算一个整体：任一人有反重力都要让双方客户端按同一方向渲染 / 物理预测。
+        GravityFlipManager.syncFlipState(chino);
         return true;
     }
 
@@ -477,7 +499,9 @@ public final class ChinoHeadRideManager {
             // 咖啡师死亡 / 换维度 / 游戏结束
             if (vehicle.level() != rider.level() || !GameUtils.isPlayerAliveAndSurvival(vehicle)
                     || !SREGameWorldComponent.getInstance(vehicle).isRunning()) {
-                release(vehicleId, state, vehicle, rider, true);
+                // 必须在拆散关系前读取重力方向：兔兔此时还能通过配对看到咖啡师的反重力状态。
+                boolean flipped = GravityFlipEffect.isFlipped(rider);
+                release(vehicleId, state, vehicle, rider, true, flipped);
                 continue;
             }
 
@@ -523,6 +547,17 @@ public final class ChinoHeadRideManager {
      */
     private static void release(UUID vehicleId, @Nullable RideState state, @Nullable ServerPlayer vehicle,
             @Nullable ServerPlayer rider, boolean placeRider) {
+        release(vehicleId, state, vehicle, rider, placeRider, null);
+    }
+
+    /**
+     * @param flippedOverride 拆散前捕捉到的重力方向；传 null 时现场读取（仍可通过配对看到对方状态）
+     */
+    private static void release(UUID vehicleId, @Nullable RideState state, @Nullable ServerPlayer vehicle,
+            @Nullable ServerPlayer rider, boolean placeRider, @Nullable Boolean flippedOverride) {
+        boolean flipped = flippedOverride != null
+                ? flippedOverride
+                : rider != null && GravityFlipEffect.isFlipped(rider);
         RIDES.remove(vehicleId);
         if (state != null) {
             CARRIED_RIDERS.remove(state.rider);
@@ -542,16 +577,32 @@ public final class ChinoHeadRideManager {
         if (rider != null) {
             removeOurNoCollide(rider);
         }
+        // 关系已拆散：客户端需要收到两个人各自的最终状态（反重力只跟着真正还持有的一方）。
+        if (rider != null) {
+            GravityFlipManager.syncFlipState(rider);
+        } else if (vehicle != null) {
+            GravityFlipManager.syncFlipState(vehicle);
+        }
         if (rider == null || !placeRider) {
             return;
         }
 
         if (vehicle != null && vehicle.level() == rider.level()) {
-            RoleUtils.placeInFrontOf(vehicle, rider, RELEASE_PLACE_DISTANCE);
+            if (flipped) {
+                // 反重力下沿当前重力方向（世界向上）落到头顶方块的下表面，不会从方块里被顶出来。
+                GravityFlipLanding.relocateAfterSeparation(rider, vehicle.position(), true);
+            } else {
+                RoleUtils.placeInFrontOf(vehicle, rider, RELEASE_PLACE_DISTANCE);
+            }
         } else if (state != null && state.hasVehiclePos) {
             // 咖啡师已不在场：放到它最后所在的位置（等效于与咖啡师重合）
-            rider.teleportTo(rider.serverLevel(), state.lastVehicleX, state.lastVehicleY, state.lastVehicleZ,
-                    Set.of(), rider.getYRot(), rider.getXRot());
+            Vec3 cached = new Vec3(state.lastVehicleX, state.lastVehicleY, state.lastVehicleZ);
+            if (flipped) {
+                GravityFlipLanding.relocateAfterSeparation(rider, cached, true);
+            } else {
+                rider.teleportTo(rider.serverLevel(), cached.x, cached.y, cached.z,
+                        Set.of(), rider.getYRot(), rider.getXRot());
+            }
         }
         rider.setDeltaMovement(Vec3.ZERO);
         rider.fallDistance = 0.0F;

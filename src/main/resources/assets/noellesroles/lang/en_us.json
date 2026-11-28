@@ -787,6 +787,7 @@
   "hud.morphling.player_selection": "Select player to morph into",
   "hud.missionary.player_selection": "Select target to preach to",
   "message.swapper.failed.died": "Cannot swap %s, they are already dead.",
+  "message.swapper.failed.gravity_flip": "The target is under anti-gravity; cannot swap",
   "hud.swapper.first_player_selection": "Select the first player to swap",
   "hud.swapper.second_player_selection": "Select the second player to swap",
   "hud.noellesroles.swapper.front_cooldown": "Skill-key swap cooldown: %s s",

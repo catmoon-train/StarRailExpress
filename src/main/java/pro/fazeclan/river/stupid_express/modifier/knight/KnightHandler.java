@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
+import org.agmas.noellesroles.content.effects.GravityFlipEffect;
 import org.agmas.noellesroles.utils.RoleUtils;
 
 public class KnightHandler {
@@ -44,8 +45,9 @@ public class KnightHandler {
                 if (!player.isAlive())
                     continue;
 
-                // 只有冒险模式的玩家才能作为交换目标
-                if (GameUtils.isPlayerAliveAndSurvival(player)) {
+                // 只有冒险模式、且未处于反重力的玩家才能作为传送目标：
+                // 反重力玩家身边没有安全的落点，选中后按原逻辑 continue（传送失败）。
+                if (GameUtils.isPlayerAliveAndSurvival(player) && !GravityFlipEffect.isFlipped(player)) {
                     targets.add(player);
                 }
 
@@ -65,6 +67,10 @@ public class KnightHandler {
 
             Random random = new Random();
             for (ServerPlayer knight : knights) {
+                // 自己处于反重力时不传送：落点会相对重力方向倒置，直接跳过（原失败路径）。
+                if (GravityFlipEffect.isFlipped(knight)) {
+                    continue;
+                }
 
                 // 10% chance per second
                 if (random.nextDouble() <= 0.1) {

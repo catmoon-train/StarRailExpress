@@ -28,6 +28,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import org.agmas.noellesroles.ConfigWorldComponent;
+import org.agmas.noellesroles.content.effects.GravityFlipEffect;
 import org.agmas.noellesroles.role.ModRoles;
 import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
@@ -181,6 +182,9 @@ public class PhantomMusicianRoleData extends SimpleRoleData {
             if (p == player)
                 continue;
             if (!GameUtils.isPlayerAliveAndSurvival(p))
+                continue;
+            // 反重力玩家的正下方 / 头顶都不是正常落点：传送失败（ targets 为空时直接返回）。
+            if (GravityFlipEffect.isFlipped(p))
                 continue;
             double distSq = player.distanceToSqr(p);
             if (distSq <= TELEPORT_RANGE * TELEPORT_RANGE)

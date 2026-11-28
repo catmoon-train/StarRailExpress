@@ -19,6 +19,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.content.effects.GravityFlipEffect;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -45,8 +46,15 @@ public abstract class TwinChildrenAttachMixin {
         if (self instanceof Player vehicle && passenger instanceof Player rider
                 && TwinChildrenHandler.hasHalfScale(vehicle)
                 && TwinChildrenHandler.hasHalfScale(rider)) {
-            double attachY = TwinChildrenHandler.stackedPassengerAttachmentY(
-                    vehicle.getScale(), rider.getVehicleAttachmentPoint(vehicle).y);
+            double riderAttachY = rider.getVehicleAttachmentPoint(vehicle).y;
+            double attachY;
+            if (GravityFlipEffect.isFlipped(vehicle)) {
+                // 倒立时上方那一位要挂到下方玩家的世界坐标下方：
+                // 乘客的脚（碰撞箱顶端）正好贴住载具的碰撞箱底面，两人上下颠倒且不重叠。
+                attachY = riderAttachY - rider.getBbHeight() - 0.01D;
+            } else {
+                attachY = TwinChildrenHandler.stackedPassengerAttachmentY(vehicle.getScale(), riderAttachY);
+            }
             cir.setReturnValue(new Vec3(0.0, attachY, 0.0));
         }
     }
