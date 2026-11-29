@@ -13,7 +13,7 @@ public enum InsuranceReason {
     GRENADE("grenade", GameConstants.DeathReasons.GRENADE),
     SHORT_SHOTGUN("short_shotgun", GameConstants.DeathReasons.SHORT_SHOTGUN),
     HEART_ATTACK("heart_attack", GameConstants.DeathReasons.HEART_ATTACK),
-    THROWING_KNIFE("throwing_knife", GameConstants.DeathReasons.THROWING_KNIFE_HIT),
+    THROWING_KNIFE("throwing_knife", GameConstants.DeathReasons.THROWING_KNIFE),
     OTHER("other", null);
 
     private static final Set<ResourceLocation> NAMED_REASONS = Set.of(
@@ -23,7 +23,7 @@ public enum InsuranceReason {
             GameConstants.DeathReasons.GRENADE,
             GameConstants.DeathReasons.SHORT_SHOTGUN,
             GameConstants.DeathReasons.HEART_ATTACK,
-            GameConstants.DeathReasons.THROWING_KNIFE_HIT);
+            GameConstants.DeathReasons.THROWING_KNIFE);
 
     private final String id;
     private final ResourceLocation deathReason;

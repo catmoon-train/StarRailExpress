@@ -299,7 +299,8 @@ public class GameConstants {
         public static ResourceLocation FIRE_AXE = Noellesroles.id("fire_axe");
         public static ResourceLocation NINJA_KNIFE_KILL = Noellesroles.id("ninja_knife_kill");
         public static ResourceLocation SHORT_SHOTGUN = Noellesroles.id("short_shotgun");
-        public static ResourceLocation THROWING_KNIFE_HIT = Noellesroles.id("throwing_knife_hit");
+        /** 飞刀统一死因：与投掷物写入尸体的物品 id 一致，不再使用旧的命中别名。 */
+        public static ResourceLocation THROWING_KNIFE = Noellesroles.id("throwing_knife");
         public static ResourceLocation BAMBOO_SPEAR = Noellesroles.id("bamboo_spear");
         public static ResourceLocation YINYANG_SWORD_AOE = Noellesroles.id("yinyang_sword_aoe");
         public static ResourceLocation FAIL_EXAM = Noellesroles.id("fail_exam");
@@ -388,6 +389,19 @@ public class GameConstants {
         public static ResourceLocation ROULETTE_DEVIL_DUEL = Noellesroles.id("roulette_devil_duel");
         // 马辰虚（布袋鬼）寄生噬魂死因
         public static ResourceLocation GHOST_PARASITE = Noellesroles.id("ghost_parasite");
+
+        // 以下死因已在代码中实际写入尸体，补登记后才会出现在死因列表与命令建议中
+        public static ResourceLocation STEEL_COIL_CRUSH = Noellesroles.id("steel_coil_crush");
+        public static ResourceLocation ENTITY_NULL_ERASE = Noellesroles.id("entity_null_erase");
+        public static ResourceLocation HALLOWEEN_BLOOD_SAW = Noellesroles.id("halloween_blood_saw");
+        public static ResourceLocation HALLOWEEN_FRIGHT_GUN = Noellesroles.id("halloween_fright_gun");
+        public static ResourceLocation HALLOWEEN_SOUL_LINK = Noellesroles.id("halloween_soul_link");
+        public static ResourceLocation PUMPKIN_SPIRIT_SUPPRESSED = Noellesroles.id("pumpkin_spirit_suppressed");
+        public static ResourceLocation HIM_THUNDER_SPEAR = Noellesroles.id("him_thunder_spear");
+        public static ResourceLocation HIM_METEOR = Noellesroles.id("him_meteor");
+        public static ResourceLocation HIM_VOID_DOMAIN = Noellesroles.id("him_void_domain");
+        public static ResourceLocation HIM_JUDGMENT = Noellesroles.id("him_judgment");
+
         private static ResourceLocation itemId(Item item) {
             return BuiltInRegistries.ITEM.getKey(item);
         }

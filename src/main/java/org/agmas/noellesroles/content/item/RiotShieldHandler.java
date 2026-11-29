@@ -50,7 +50,7 @@ public class RiotShieldHandler {
      * <ul>
      * <li>短管霰弹枪（{@code noellesroles:short_shotgun}）</li>
      * <li>飞斧（{@code noellesroles:throwing_axe}）</li>
-     * <li>飞刀（{@code noellesroles:throwing_knife}，回退 {@code throwing_knife_hit}）</li>
+     * <li>飞刀（{@code noellesroles:throwing_knife}）</li>
      * <li>手里剑（{@code noellesroles:ninja_shuriken}）</li>
      * <li>爆炸弩（{@code noellesroles:firework_crossbow}）</li>
      * </ul>
@@ -72,9 +72,8 @@ public class RiotShieldHandler {
                 || deathReason.equals(GameConstants.DeathReasons.SHORT_SHOTGUN)
                 // 飞斧（实体用物品自身注册 id 作为死因）
                 || deathReason.equals(ModItems.THROWING_AXE_DEATH_REASON)
-                // 飞刀（同上：物品 id + 回退 id）
-                || deathReason.equals(Noellesroles.id("throwing_knife"))
-                || deathReason.equals(GameConstants.DeathReasons.THROWING_KNIFE_HIT)
+                // 飞刀（实体使用物品 id 作为死因）
+                || deathReason.equals(GameConstants.DeathReasons.THROWING_KNIFE)
                 // 手里剑
                 || deathReason.equals(Noellesroles.id("ninja_shuriken"))
                 // 爆炸弩

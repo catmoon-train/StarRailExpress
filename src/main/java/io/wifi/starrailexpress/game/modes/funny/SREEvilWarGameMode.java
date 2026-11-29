@@ -168,7 +168,7 @@ public class SREEvilWarGameMode extends WTLooseEndsGameMode {
             GameConstants.DeathReasons.BATON_KILL,               // 警棍攻击
             GameConstants.DeathReasons.FIRE_AXE,                 // 消防斧攻击
             GameConstants.DeathReasons.NINJA_KNIFE_KILL,         // 忍者小刀
-            GameConstants.DeathReasons.THROWING_KNIFE_HIT,       // 飞刀命中
+            GameConstants.DeathReasons.THROWING_KNIFE,          // 飞刀命中
             GameConstants.DeathReasons.BAMBOO_SPEAR,             // 竹矛命中
             GameConstants.DeathReasons.WATCHER_CALM_KILL,        // 监视者冷静击杀
             GameConstants.DeathReasons.HOAN_MEIRIN_ATTACK,       // 红美铃攻击
