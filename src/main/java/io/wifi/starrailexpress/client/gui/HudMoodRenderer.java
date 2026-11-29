@@ -56,7 +56,8 @@ public class HudMoodRenderer {
     // 好人方中立职业使用的心情图标 (来自 noellesroles 资源包)
     public static final ResourceLocation MOOD_GOOD_NEU = Noellesroles.id("hud/mood_good_neu");
     /**
-     * 拥有专属心情旗帜的独立胜利中立职业 id（与 U 键「独立胜利中立」分类一致）。
+     * 拥有专属心情旗帜的职业 id（独立胜利中立，与 U 键「独立胜利中立」分类一致）。
+     * 末尾两个是强制绑定的恋人职业，共用一面从中间撕开的旗帜（各持其半）。
      * 未收录的独立中立职业会回退到通用的 {@link #MOOD_NEU} 中立阵营旗帜。
      */
     private static final Set<String> ROLE_MOOD_FLAG_IDS = Set.of(
@@ -66,7 +67,8 @@ public class HudMoodRenderer {
             "anatman", "asatya", "cuckoo", "pelican", "godfather", "mafioso", "janitor",
             "nutritionist", "parasol", "raven", "doomed_sinner", "lin_family", "amon",
             "reasoner", "dummy_bird", "pumpkin_spirit", "roulette_devil", "leader",
-            "bee_queen", "bee_wasp", "bee_worker");
+            "bee_queen", "bee_wasp", "bee_worker",
+            "huziwara_no_mokou", "houraisan_kaguya");
     public static final Map<SREPlayerTaskComponent.Task, TaskRenderer> renderers = new HashMap<>();
     // 预分配的列表，避免每帧创建新对象
     private static final List<SREPlayerTaskComponent.Task> toRemoveList = new ArrayList<>();
