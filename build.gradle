@@ -191,11 +191,12 @@ java {
 }
 
 remapJar {
-    // 方式一：将版本号置空（推荐，保留项目版本变量不变）
-    archiveVersion = ''
-    
+    // 产物文件名固定为 star_rail_express-4.3.0.jar（与线上实例 mods 中的文件名一致），
+    // 不随 gradle.properties 的 mod_version 变化；mod_version 仍供 fabric.mod.json 使用。
+    archiveVersion = '4.3.0'
+
     // 或者方式二：直接指定完整文件名
-    // archiveFileName = "${project.archives_base_name}.jar"
+    // archiveFileName = "${project.archives_base_name}-4.3.0.jar"
 }
 
 tasks.register('generateSha256') {
