@@ -16,6 +16,8 @@
 package io.wifi.starrailexpress.backpack;
 
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.api.SRERole;
+import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.progression.ProgressionState.FactionCardType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -25,6 +27,7 @@ import net.minecraft.server.level.ServerPlayer;
 import org.agmas.harpymodloader.Harpymodloader;
 import org.agmas.harpymodloader.modded_murder.ForceTeamInfo.ForceTeamType;
 import org.agmas.harpymodloader.modded_murder.PlayerRoleWeightManager;
+import net.minecraft.resources.ResourceLocation;
 import org.agmas.noellesroles.commands.BroadcastCommand;
 
 import java.util.List;
@@ -61,14 +64,25 @@ public final class FactionCardForcing {
 
     /**
      * 选人加成倍率：持卡的玩家在本局按权重抽人的环节（{@code PlayerRoleAssigner}）
+    /**
+     * 选人加成倍率：持卡的玩家在本局按权重抽人的环节（{@code PlayerRoleAssigner}）
      * 明显更容易被抽中去扮演目标阵营，效果接近硬强制但不占用强制名额。
      */
     public static final float PICK_BOOST_MULTIPLIER = 6.0F;
 
-    /** 分不到目标阵营时的默认退款文案（带一个卡名参数）。 */
+    /**
+     * 指定角色卡的默认加成倍率：只抬「正好抽到这个职业」的权重。
+     *
+     * <p>
+     * 口径与阵营卡一致——保留随机、不写死结果：职业本身仍要在本局职业池里（受地图 / 职业启用 /
+     * 数量上限限制），抽到就算兑现，抽不到局末退卡。
+     */
+    public static final float DEFAULT_ROLE_BOOST_MULTIPLIER = 20.0F;
+
+    /** 分不到目标阵营 / 目标职业时的默认退款文案（带一个卡名参数）。 */
     public static final String REFUND_MESSAGE_KEY = "message.sre.pass.faction.card_refunded";
 
-    /** 本局待兑现的卡：UUID → 当场消耗的卡类型 + 目标扮演类型。 */
+    /** 本局待兑现的卡：UUID → 当场消耗的卡类型 + 目标（阵营类型 / 具体职业）。 */
     private static final Map<UUID, Pending> PENDING = new ConcurrentHashMap<>();
 
     private FactionCardForcing() {
@@ -79,8 +93,19 @@ public final class FactionCardForcing {
      *
      * @param card           当场消耗掉的那张卡（自定义卡就是 {@link FactionCardType#CUSTOM}）
      * @param targetRoleType 目标扮演类型（口径同 {@code PlayerRoleWeightManager.getRoleType}）
+     * @param targetRole     指定角色卡的目标职业；{@code null} 表示按阵营强制的老口径
      */
-    public record Pending(FactionCardType card, int targetRoleType) {
+    public record Pending(FactionCardType card, int targetRoleType, ResourceLocation targetRole) {
+
+        /** 老口径（只指定阵营）的便捷构造。 */
+        public Pending(FactionCardType card, int targetRoleType) {
+            this(card, targetRoleType, null);
+        }
+
+        /** 这张卡是不是「指定某个角色」而不是「指定某个阵营」。 */
+        public boolean roleTargeted() {
+            return targetRole != null;
+        }
     }
 
     // ====================== 使用 ======================
@@ -94,6 +119,34 @@ public final class FactionCardForcing {
         PlayerRoleWeightManager.setCardFactionBoost(uuid, targetRoleType, PICK_BOOST_MULTIPLIER);
     }
 
+    /**
+     * 使用「指定角色」卡：登记目标职业 ID（而不是阵营），并只给这个职业本身加权。
+     *
+     * <p>
+     * 目标职业<b>不</b>写进 {@code ForcePlayerTeam}：阵营强制会连带把同阵营的其它职业也硬塞进来，
+     * 而这里要的只是「大概率抽到这一个职业」，抽不到就退卡。真正分配时由模式从本局职业池里
+     * 挑出该职业实例交给玩家（见 {@code RoleTargetForcing}）。
+     */
+    public static void registerRole(UUID uuid, FactionCardType card, SRERole role) {
+        if (uuid == null || card == null || card == FactionCardType.NONE || role == null) {
+            return;
+        }
+        int roleType = PlayerRoleWeightManager.getRoleType(role);
+        PENDING.put(uuid, new Pending(card, roleType, role.identifier()));
+        PlayerRoleWeightManager.setCardRoleBoost(uuid, role.identifier(), DEFAULT_ROLE_BOOST_MULTIPLIER);
+    }
+
+    /** 登记里的目标职业实例；没有登记、目标不是职业、或该职业已注销时返回 {@code null}。 */
+    public static SRERole targetRole(UUID uuid) {
+        Pending pending = pending(uuid);
+        return pending == null || pending.targetRole() == null ? null : TMMRoles.getRole(pending.targetRole());
+    }
+
+    /** 该玩家本局是否在等某个具体职业（指定角色卡）。 */
+    public static boolean hasRoleTarget(UUID uuid) {
+        return targetRole(uuid) != null;
+    }
+
     public static Pending pending(UUID uuid) {
         return uuid == null ? null : PENDING.get(uuid);
     }
@@ -101,7 +154,6 @@ public final class FactionCardForcing {
     public static boolean hasPending(UUID uuid) {
         return pending(uuid) != null;
     }
-
     /** 当前有多少张卡还没结算（诊断 / 测试用）。 */
     public static int pendingCount() {
         return PENDING.size();
@@ -127,14 +179,14 @@ public final class FactionCardForcing {
 
     // ====================== 兑现 / 退款 ======================
 
-    /** 兑现成功：抹掉登记与选人加成，卡不再退回。 */
+    /** 兑现成功：抹掉登记与两种加成，卡不再退回。 */
     public static void markDelivered(ServerPlayer player) {
         if (player == null) {
             return;
         }
         UUID uuid = player.getUUID();
         PENDING.remove(uuid);
-        PlayerRoleWeightManager.clearCardFactionBoost(uuid);
+        PlayerRoleWeightManager.clearCardRoleBoost(uuid);
         BackpackManager.sendPendingCard(player);
     }
 
@@ -147,15 +199,38 @@ public final class FactionCardForcing {
         Pending pending = uuid == null ? null : PENDING.remove(uuid);
         if (uuid != null) {
             PlayerRoleWeightManager.clearCardFactionBoost(uuid);
+            PlayerRoleWeightManager.clearCardRoleBoost(uuid);
         }
         FactionCardType card = refundCardFor(pending == null ? null : pending.card(), roleType);
         if (card == FactionCardType.NONE || player == null) {
             return FactionCardType.NONE;
         }
         BackpackManager.addCard(player, card, 1);
-        notify(player, Component.translatable(messageKey, Component.translatable(card.displayName)));
+        // 指定角色卡退款时把目标职业名一起带上，玩家才知道是哪张卡退回来了
+        Component cardName = Component.translatable(card.displayName);
+        SRERole target = pending == null || pending.targetRole() == null ? null : TMMRoles.getRole(pending.targetRole());
+        Component message = target == null
+                ? Component.translatable(messageKey, cardName)
+                : Component.translatable(messageKey + ".role", cardName, target.getName());
+        notify(player, message);
         BackpackManager.sendPendingCard(player);
         return card;
+    }
+
+    /**
+     * 判定本局实际职业有没有兑现这张卡。
+     *
+     * <p>
+     * 指定角色卡要求<b>职业 ID 完全一致</b>（同阵营的别的职业不算兑现）；阵营卡仍按扮演类型比。
+     */
+    public static boolean matchesDelivered(Pending pending, SRERole actualRole) {
+        if (pending == null) {
+            return false;
+        }
+        if (pending.targetRole() != null) {
+            return actualRole != null && pending.targetRole().equals(actualRole.identifier());
+        }
+        return matchesTarget(pending.targetRoleType(), PlayerRoleWeightManager.getRoleType(actualRole));
     }
 
     /**
@@ -177,6 +252,26 @@ public final class FactionCardForcing {
         if (player != null) {
             notify(player, Component.translatable("message.sre.force_team.assign_failed"));
         }
+    }
+
+    /**
+     * 指定角色卡的失败处理：本局职业池里没有这个职业（地图禁用 / 职业未启用 / 名额耗尽）时调用。
+     *
+     * <p>
+     * 与阵营卡不同，这里<b>不</b>碰 {@code ForcePlayerTeam}（本来就没登记），
+     * 也不扣失败补偿——职业枚举不到不是「保底失效」，只是这张卡这局落空。
+     */
+    public static void handleRoleFailure(ServerPlayer player, UUID uuid) {
+        if (uuid == null) {
+            return;
+        }
+        Pending pending = pending(uuid);
+        if (pending == null || pending.targetRole() == null) {
+            return;
+        }
+        Harpymodloader.LOGGER.info("Custom card role target {} is unavailable this round for [{}]",
+                pending.targetRole(), uuid);
+        refund(uuid, pending.targetRoleType(), player, REFUND_MESSAGE_KEY);
     }
 
     // ====================== 局末结算 ======================
@@ -218,8 +313,8 @@ public final class FactionCardForcing {
                 continue;
             }
             PlayerRoleWeightManager.ForcePlayerTeam.remove(uuid);
-            int actualRoleType = PlayerRoleWeightManager.getRoleType(game.getRole(player));
-            if (matchesTarget(pending.targetRoleType(), actualRoleType)) {
+            SRERole actualRole = game.getRole(player);
+            if (matchesDelivered(pending, actualRole)) {
                 markDelivered(player);
             } else {
                 refund(uuid, pending.targetRoleType(), player, REFUND_MESSAGE_KEY);
@@ -231,6 +326,7 @@ public final class FactionCardForcing {
     public static void clearAll() {
         PENDING.clear();
         PlayerRoleWeightManager.clearAllCardFactionBoosts();
+        PlayerRoleWeightManager.clearAllCardRoleBoosts();
     }
 
     private static void notify(ServerPlayer player, Component message) {

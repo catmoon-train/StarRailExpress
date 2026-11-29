@@ -15,6 +15,7 @@
 
 package org.agmas.harpymodloader.modded_murder;
 
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
@@ -41,11 +42,18 @@ public class PlayerRoleAssigner {
     private static final double CARD_BOOST_MIN_WEIGHT = 5.0D;
 
     public static Player pickByInverseWeightAndRemove(List<ServerPlayer> candidates, int roleType) {
+        return pickByInverseWeightAndRemove(candidates, roleType, null);
+    }
+
+    /** 带「指定职业」的版本：{@code role} 非空时额外叠该职业的定向加成。 */
+    public static Player pickByInverseWeightAndRemove(List<ServerPlayer> candidates, int roleType,
+            ResourceLocation role) {
         Collections.shuffle(candidates);
-        Player selected = pickByInverseWeight(candidates, roleType);
+        Player selected = pickByInverseWeight(candidates, roleType, role);
         candidates.remove(selected);
         return selected;
     }
+
 
     /**
      * 反向权重加权随机抽取。
@@ -58,6 +66,23 @@ public class PlayerRoleAssigner {
      * @return 被选中的玩家
      */
     public static Player pickByInverseWeight(List<ServerPlayer> candidates, int roleType) {
+        return pickByInverseWeight(candidates, roleType, null);
+    }
+
+    /**
+     * 反向权重加权随机抽取（可指定具体职业）。
+     *
+     * <p>
+     * {@code role} 非空时，候选持有「指定角色卡」并正好指向该职业的玩家会额外乘上
+     * {@link PlayerRoleWeightManager#getCardRoleBoost}：这将决定「谁」被挑去扮演这个职业，
+     * 而这个职业本身能不能进本局职业池由 {@code RoleAssignmentPool} 决定。
+     *
+     * @param candidates 候选玩家
+     * @param roleType   职业类型（对应 WeightInfo 中的 key）
+     * @param role       具体职业；{@code null} 表示只看阵营
+     * @return 被选中的玩家
+     */
+    public static Player pickByInverseWeight(List<ServerPlayer> candidates, int roleType, ResourceLocation role) {
         if (candidates.isEmpty())
             return null;
         // 1. 计算每位玩家的反向权重，并累加总和
@@ -70,9 +95,11 @@ public class PlayerRoleAssigner {
             ServerPlayer candidate = candidates.get(i);
             double w = PlayerRoleWeightManager.getRoleWeightPercent(candidate, roleType) * 100;
             float boost = PlayerRoleWeightManager.getCardFactionBoost(candidate.getUUID(), roleType);
-            if (boost > 1F) {
-                // 阵营卡：连续同阵营惩罚可能把基础概率压到接近 0，这里给一个下限再乘倍率
-                w = Math.max(w, CARD_BOOST_MIN_WEIGHT) * boost;
+            // 指定角色卡：只在正好抽这个职业时生效，与阵营卡互不影响
+            float roleBoost = role == null ? 1F : PlayerRoleWeightManager.getCardRoleBoost(candidate.getUUID(), role);
+            if (boost > 1F || roleBoost > 1F) {
+                // 卡牌加成：连续同阵营惩罚可能把基础概率压到接近 0，这里给一个下限再乘倍率
+                w = Math.max(w, CARD_BOOST_MIN_WEIGHT) * Math.max(1F, boost) * Math.max(1F, roleBoost);
             } else if (w <= 0.5) {
                 w = 0;
             }

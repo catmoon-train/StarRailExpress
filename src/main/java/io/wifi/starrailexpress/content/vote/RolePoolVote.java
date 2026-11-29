@@ -59,9 +59,25 @@ public final class RolePoolVote {
     private RolePoolVote() {
     }
 
-    /** 职业池投票是否正在进行（用于避免重复开启）。 */
+    /**
+     * 职业池投票是否正在进行（用于避免重复开启）。
+     *
+     * <p>
+     * 不只看静态标记，还要确认会话真的还在：标记只在结束回调里清，
+     * 一旦会话被 {@code /sre:vote stop|clear} 或别处提前掐掉，标记就会残留成
+     * 「职业池投票正在进行中」的死锁状态（此时实际没有任何投票，任何新投票都被拒绝）。
+     */
     public static boolean isRunning() {
-        return running;
+        if (!running) {
+            return false;
+        }
+        VoteSession session = VoteManager.peekSession();
+        if (session == null || !TYPE_ID.equals(session.getTypeId())) {
+            // 会话已经不在（或被别的投票顶掉）：顺手把残留标记清掉
+            running = false;
+            return false;
+        }
+        return true;
     }
 
     /**

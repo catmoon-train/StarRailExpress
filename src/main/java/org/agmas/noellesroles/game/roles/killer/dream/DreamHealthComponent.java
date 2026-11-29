@@ -28,6 +28,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import io.wifi.starrailexpress.event.OnGameEnd;
+import io.wifi.starrailexpress.event.OnShieldBroken;
 import org.agmas.harpymodloader.events.GameInitializeEvent;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.config.NoellesRolesConfig;
@@ -105,6 +106,12 @@ public class DreamHealthComponent implements RoleComponent {
                 KEY.get(p).init();
             }
         });
+        // 伤害被护盾格挡抵消后，若虚拟血量已清零则恢复回到 1/8
+        OnShieldBroken.EVENT.register((victim, killer) -> {
+            if (victim instanceof ServerPlayer sp) {
+                KEY.get(sp).restoreToAtLeastEighth();
+            }
+        });
     }
 
     private final Player player;
@@ -130,6 +137,31 @@ public class DreamHealthComponent implements RoleComponent {
 
     public static int maxHealth() {
         return Math.max(1, NoellesRolesConfig.HANDLER.instance().dreamMaxHealth);
+    }
+
+    /**
+     * 1/8 虚拟血量上限（至少 1 点，四舍五入）。
+     * 默认 20 点血量时为 3 点。
+     */
+    public static int eighthMaxHealth() {
+        return Math.max(1, Math.round(maxHealth() / 8.0F));
+    }
+
+    /**
+     * 虚拟血量清零后若受到格挡，则恢复虚拟血量回到 1/8。
+     *
+     * @return 是否恢复了血量
+     */
+    public boolean restoreToAtLeastEighth() {
+        if (!(player instanceof ServerPlayer sp) || !GameUtils.isPlayerAliveAndSurvival(sp)) {
+            return false;
+        }
+        long gameTime = sp.level().getGameTime();
+        if (baseHealth <= 0 || getEffectiveHealth(gameTime) <= 0) {
+            setHealth(eighthMaxHealth());
+            return true;
+        }
+        return false;
     }
 
     private static int regenDelayTicks() {
@@ -277,11 +309,15 @@ public class DreamHealthComponent implements RoleComponent {
                 && org.agmas.noellesroles.game.command_block.DreadlordRole.isDreadlord(sp)) {
             return false;
         }
-        // 武士刀格挡：所有走虚拟血量的「特殊原版武器」（Dream 铁斧 / 钻石剑 / 重锤、矛、武士刀……）
-        // 统一在这里先过一遍格挡判定，命中格挡窗口就放弃本次伤害（消耗武士刀 1 点耐久）。
-        // 放在这个总入口而不是逐个武器里写，后续新增同类武器会自动生效。
-        if (attacker != null && KatanaHandler.tryBlockAttack(sp, attacker)) {
-            return false;
+        // 格挡判定：武士刀格挡有效窗口优先，其次防暴盾牌
+        // 若伤害被格挡且虚拟血量已清零，则恢复虚拟血量回到 1/8
+        if (attacker != null) {
+            boolean blocked = KatanaHandler.tryBlockAttack(sp, attacker)
+                    || org.agmas.noellesroles.content.item.RiotShieldHandler.tryBlockAttack(sp, attacker);
+            if (blocked) {
+                restoreToAtLeastEighth();
+                return false;
+            }
         }
         if (attacker != null && attacker != sp
                 && org.agmas.noellesroles.game.command_block.CommandBlockDirector.isActive(sp.serverLevel())

@@ -119,10 +119,38 @@ public final class EntityDisguiseRenderer {
         Entity entity = dummy.entity();
         copyPlayerState(player, entity);
         poseStack.pushPose();
+        // 先抵消原版给「人手模型」加的蹲下位移，否则方块会跟着一起沉进地板
+        cancelCrouchRenderOffset(player, poseStack);
         applyBlockGridSnap(player, state, tickDelta, poseStack);
         dummy.renderer().render(entity, yaw, tickDelta, poseStack, bufferSource, packedLight);
         poseStack.popPose();
         return true;
+    }
+
+    /**
+     * 原版给蹲下的玩家模型整体下压的量（每 1 倍缩放）：{@code -2 / 16} 格，见
+     * {@code PlayerRenderer#getRenderOffset}。
+     */
+    private static final float CROUCH_RENDER_OFFSET = 2.0F / 16.0F;
+
+    /**
+     * 抵消原版为蹲下姿态加的渲染下沉量。
+     * <p>
+     * {@code PlayerRenderer#getRenderOffset} 在玩家蹲下时返回 {@code (0, -2·scale/16, 0)}，这个偏移在
+     * {@code EntityRenderDispatcher#render} 里<b>先</b>被塞进 PoseStack，然后才调用
+     * {@code PlayerRenderer#render}——也就是本渲染器接手的那个位姿已经整体下压了约 0.125 格。
+     * 偏移原本是给蹲下的人腿用的（免得膝盖插进地板），但伪装时玩家的模型根本不会画出来，
+     * 于是方块 / 动物跟着一起陷进地面，对齐方格时也会差这 0.125 格。
+     * <p>
+     * 这里按同一个公式把偏移加回去，效果是「蹲下只改变玩家自己的碰撞姿态，不移动伪装模型」。
+     * 缩放取自 {@code LivingEntity#getScale()}，与 {@code PlayerRenderer} 读的是同一个属性，所以
+     * 变大变小、被 SCALE 修饰的玩家也能对齐。
+     */
+    private static void cancelCrouchRenderOffset(AbstractClientPlayer player, PoseStack poseStack) {
+        if (!player.isCrouching()) {
+            return;
+        }
+        poseStack.translate(0.0, CROUCH_RENDER_OFFSET * player.getScale(), 0.0);
     }
 
     /**

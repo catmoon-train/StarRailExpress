@@ -27,10 +27,10 @@ import org.agmas.noellesroles.packet.CommandBlockFinaleS2CPacket;
  * 演出期间按住 {@code SREGameWorldComponent} 的停止淡出，待演出落黑后瞬间完成 {@code finalizeGame}。</p>
  */
 public final class CommandBlockFinaleManager {
-    /** 命令方块破碎演出总时长（13.0 秒）。 */
-    public static final int DURATION_DESTROYED = 260;
-    /** 命令方块获胜演出总时长（15.0 秒）。 */
-    public static final int DURATION_VICTORY = 300;
+    /** 命令方块破碎演出总时长（18.0 秒）。 */
+    public static final int DURATION_DESTROYED = 360;
+    /** 命令方块获胜演出总时长（21.0 秒）。 */
+    public static final int DURATION_VICTORY = 420;
 
     private static boolean registered;
     private static boolean delayingThisRound;

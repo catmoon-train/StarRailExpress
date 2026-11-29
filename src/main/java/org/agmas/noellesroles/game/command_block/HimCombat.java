@@ -46,7 +46,7 @@ import net.minecraft.world.phys.Vec3;
  *
  * <ul>
  *   <li>被动「神威雷印」：直视或靠近 Him 施加「神罚印记」与威压；法术命中带印记目标引爆额外连环天雷。</li>
- *   <li>技能「虚空雷闪」：裂空瞬移并在原地留下「白瞳虚影分身」，起止点爆裂落雷挂印记。</li>
+ *   <li>技能「虚空雷闪」：裂空瞬移并在原地留下「白瞳虚影分身」，起止点震退敌人（无伤害且不叠加伤害）。</li>
  *   <li>法器 1「雷霆万钧」：召唤 3 道悬浮苍白雷枪齐射，场上所有虚影分身同步发射 2 道雷枪夹击。</li>
  *   <li>法器 2「星陨天火」：高空撕裂虚空裂隙，0.8 秒后巨型猩红陨石砸落，核心直击斩杀、外圈引爆印记。</li>
  *   <li>法器 3「虚空雷狱」：展开半径 11 格、持续 10 秒的穹顶黑雷领域，持续挂印记+天雷追劈，Him 在领域内强化。</li>
@@ -255,9 +255,9 @@ public final class HimCombat {
         playGlobalLikeSound(level, dest, SoundEvents.TRIDENT_THUNDER.value(), 1.2F, 1.1F);
         playGlobalLikeSound(level, dest, SoundEvents.ENDERMAN_TELEPORT, 1.0F, 0.65F);
 
-        // 起止点 3.5 格内挂印记并造成 3 点雷电震伤
-        shockAround(level, him, startPos, 3.5D, 3, DEATH_BLINK, false);
-        shockAround(level, him, dest, 3.8D, 3, DEATH_BLINK, false);
+        // 起止点周围仅施加强力击退与受击反馈（无伤害、不挂印记、不叠加伤害）
+        repelAround(level, him, startPos, 3.5D, 0.85D);
+        repelAround(level, him, dest, 3.8D, 0.95D);
         return true;
     }
 
@@ -289,7 +289,8 @@ public final class HimCombat {
         for (int i = 0; i < offsets.length; i++) {
             Vec3 origin = base.add(offsets[i]);
             int delay = 6 + i * 2;
-            PENDING_SPEARS.add(new PendingSpear(him.getUUID(), origin, aimPoint, now + delay, 4, false));
+            int spearDmg = (i == 1) ? 4 : 3; // 中间主枪4点，两侧副枪3点（3发全中10点，原12点）
+            PENDING_SPEARS.add(new PendingSpear(him.getUUID(), origin, aimPoint, now + delay, spearDmg, false));
             broadcast(level, new HimFxS2CPacket(
                     HimFxS2CPacket.SPEAR_VOLLEY,
                     origin.x, origin.y, origin.z,
@@ -309,7 +310,7 @@ public final class HimCombat {
                 for (int j = -1; j <= 1; j += 2) {
                     Vec3 origin = cloneEye.add(cRight.scale(j * 0.95D)).add(0.0D, 0.65D, 0.0D);
                     int delay = 8 + (j > 0 ? 2 : 0);
-                    PENDING_SPEARS.add(new PendingSpear(him.getUUID(), origin, aimPoint, now + delay, 3, true));
+                    PENDING_SPEARS.add(new PendingSpear(him.getUUID(), origin, aimPoint, now + delay, 2, true));
                     broadcast(level, new HimFxS2CPacket(
                             HimFxS2CPacket.SPEAR_VOLLEY,
                             origin.x, origin.y, origin.z,
@@ -560,7 +561,7 @@ public final class HimCombat {
                         0.0D, 0.0D, 0.0D,
                         0.85F, 0.0F, 18, target.getId()));
                 playGlobalLikeSound(level, pos, SoundEvents.LIGHTNING_BOLT_THUNDER, 1.2F, 1.25F);
-                dealHimDamage(level, owner, target, 5, DEATH_DOMAIN, true, domain.center, 0.55D);
+                dealHimDamage(level, owner, target, 4, DEATH_DOMAIN, true, domain.center, 0.55D);
             }
         }
     }
@@ -622,23 +623,21 @@ public final class HimCombat {
                 continue;
             }
             victim.setRemainingFireTicks(60);
-            int dmg = dist <= coreRadius ? 16 : 7;
+            int dmg = dist <= coreRadius ? 14 : 6;
             dealHimDamage(level, owner, victim, dmg, DEATH_METEOR, true, center, 1.15D);
         }
     }
 
-    private static void shockAround(ServerLevel level, ServerPlayer owner, Vec3 center, double radius, int damage,
-            ResourceLocation reason, boolean detonateMark) {
+    private static void repelAround(ServerLevel level, ServerPlayer owner, Vec3 center, double radius,
+            double knockStrength) {
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
-        long now = level.getGameTime();
         AABB box = new AABB(center, center).inflate(radius);
         for (ServerPlayer victim : level.getEntitiesOfClass(ServerPlayer.class, box)) {
             if (victim == owner || !GameUtils.isPlayerAliveAndSurvival(victim) || game.isRole(victim, ModRoles.HIM)) {
                 continue;
             }
             if (victim.position().distanceTo(center) <= radius) {
-                applyMark(level, victim, now, 0.85F);
-                dealHimDamage(level, owner, victim, damage, reason, detonateMark, center, 0.65D);
+                applyVanillaHurtAndKnockback(level, victim, center, knockStrength);
             }
         }
     }
@@ -672,7 +671,7 @@ public final class HimCombat {
         playGlobalLikeSound(level, pos, SoundEvents.LIGHTNING_BOLT_THUNDER, 1.35F, 1.35F);
 
         if (CommandBlockCombat.allowScriptDeath(victim, attacker, DEATH_JUDGMENT, false)) {
-            DreamHealthComponent.KEY.get(victim).hurt(attacker, 7, DEATH_JUDGMENT);
+            DreamHealthComponent.KEY.get(victim).hurt(attacker, 6, DEATH_JUDGMENT);
             if (GameUtils.isPlayerAliveAndSurvival(victim)) {
                 applyVanillaHurtAndKnockback(level, victim, attacker != null ? attacker.position() : pos, 0.7D);
             }

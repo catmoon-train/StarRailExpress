@@ -26,6 +26,11 @@ public final class SettlementOverlay {
     static void clear() { nameplates.clear(); }
     private SettlementOverlay() { }
 
+    /** 聊天栏不应让回放黑屏；其它界面仍然遮黑。 */
+    private static boolean screenAllowed(Minecraft mc) {
+        return mc.screen == null || mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen;
+    }
+
     public static void render(float partialTick) {
         if (!SettlementClient.isActive()) return;
         Minecraft mc = Minecraft.getInstance();
@@ -34,7 +39,7 @@ public final class SettlementOverlay {
             mc.getMainRenderTarget().bindWrite(true);
             RenderSystem.disableScissor(); RenderSystem.colorMask(true, true, true, true);
             RenderSystem.depthMask(false);
-            if (!SettlementClient.isBlack() && mc.screen == null && mc.getOverlay() == null)
+            if (!SettlementClient.isBlack() && screenAllowed(mc) && mc.getOverlay() == null)
                 SettlementPostEffect.render(partialTick);
             mc.getMainRenderTarget().bindWrite(true);
             int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
@@ -49,7 +54,7 @@ public final class SettlementOverlay {
                 RenderSystem.disableScissor(); RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc();
                 RenderSystem.setShaderColor(1, 1, 1, 1);
                 GuiGraphics g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
-                if (SettlementClient.isBlack() || mc.screen != null || mc.getOverlay() != null)
+                if (SettlementClient.isBlack() || !screenAllowed(mc) || mc.getOverlay() != null)
                     g.fill(0, 0, w, h, 0xFF000000);
                 else draw(g, w, h, partialTick);
                 g.flush();

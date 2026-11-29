@@ -60,7 +60,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import org.agmas.noellesroles.content.block.ChefTrayBlock;
-import org.agmas.noellesroles.content.block.DevilRouletteTable;
 import org.agmas.noellesroles.content.block.IdentityScannerBlock;
 import org.agmas.noellesroles.content.block.LotteryMachineBlock;
 import org.agmas.noellesroles.content.block.SREPlushBlock;
@@ -511,10 +510,10 @@ public final class BlockInteractionHintHud {
             return "interact";
         }
         // 打开界面的机器：普通玩家点得到、点开就是界面
+        // 轮盘赌桌不在此列：没坐到正确座位上时右键只会弹错误提示，写「右键 打开」是骗人的
         if (block instanceof VendingMachinesBlock || block instanceof LotteryMachineBlock
                 || block instanceof SupplyCrateBlock || block instanceof IdentityScannerBlock
-                || block instanceof TicketOfficeBlock || block instanceof SecurityMonitorBlock
-                || block instanceof DevilRouletteTable) {
+                || block instanceof TicketOfficeBlock || block instanceof SecurityMonitorBlock) {
             return "open";
         }
         // 展示方块 / 特效生成器之类只对「创造 + 权限」开放编辑，给普通玩家提示「打开」是骗人的

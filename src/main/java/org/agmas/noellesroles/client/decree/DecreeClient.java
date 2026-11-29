@@ -198,7 +198,7 @@ public final class DecreeClient {
             text = client.font.plainSubstrByWidth(text, cell - 16);
             if (alpha > 4) {
                 g.drawString(client.font, text, x + (cell - client.font.width(text)) / 2, y,
-                        alpha << 24 | SRETheme.TEXT, false);
+                        SRETheme.withAlpha(SRETheme.TEXT, alpha), false);
                 String time = Component.translatable("hud.noellesroles.decree.remaining",
                         Math.max(0, (field.remaining + 19) / 20)).getString();
                 g.drawString(client.font, time, x + (cell - client.font.width(time)) / 2, y + 10,

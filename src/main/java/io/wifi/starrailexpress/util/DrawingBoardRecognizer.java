@@ -20,7 +20,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -237,296 +239,296 @@ public class DrawingBoardRecognizer {
         // 添加各种物品的训练样本，并存储代表pattern用于像素级校验
         // 刀
         byte[][] knife = createKnifePattern();
-        knn.addSample(SimpleKNN.matrixToFeature(knife), KNIFE);
-        knn.addSample(SimpleKNN.matrixToFeature(createKnifePattern2()), KNIFE);
+        addTemplate(knife, KNIFE);
+        addTemplate(createKnifePattern2(), KNIFE);
         categoryPatterns.put(KNIFE, knife);
 
         // 撬棍
         byte[][] crowbar = createCrowbarPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(crowbar), CROWBAR);
-        knn.addSample(SimpleKNN.matrixToFeature(createCrowbarPattern2()), CROWBAR);
+        addTemplate(crowbar, CROWBAR);
+        addTemplate(createCrowbarPattern2(), CROWBAR);
         categoryPatterns.put(CROWBAR, crowbar);
 
         // 鞭炮
         byte[][] firecracker = createFirecrackerPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(firecracker), FIRECRACKER);
-        knn.addSample(SimpleKNN.matrixToFeature(createFirecrackerPattern2()), FIRECRACKER);
+        addTemplate(firecracker, FIRECRACKER);
+        addTemplate(createFirecrackerPattern2(), FIRECRACKER);
         categoryPatterns.put(FIRECRACKER, firecracker);
 
         // 左轮手枪
         byte[][] revolver = createRevolverPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(revolver), REVOLVER);
-        knn.addSample(SimpleKNN.matrixToFeature(createRevolverPattern2()), REVOLVER);
+        addTemplate(revolver, REVOLVER);
+        addTemplate(createRevolverPattern2(), REVOLVER);
         categoryPatterns.put(REVOLVER, revolver);
 
         // 便签
         byte[][] note = createNotePattern();
-        knn.addSample(SimpleKNN.matrixToFeature(note), NOTE);
-        knn.addSample(SimpleKNN.matrixToFeature(createNotePattern2()), NOTE);
+        addTemplate(note, NOTE);
+        addTemplate(createNotePattern2(), NOTE);
         categoryPatterns.put(NOTE, note);
 
         // 裹尸袋
         byte[][] bodyBag = createBodyBagPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(bodyBag), BODY_BAG);
-        knn.addSample(SimpleKNN.matrixToFeature(createBodyBagPattern2()), BODY_BAG);
+        addTemplate(bodyBag, BODY_BAG);
+        addTemplate(createBodyBagPattern2(), BODY_BAG);
         categoryPatterns.put(BODY_BAG, bodyBag);
 
         // 防御药剂
         byte[][] defenseVial = createDefenseVialPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(defenseVial), DEFENSE_VIAL);
+        addTemplate(defenseVial, DEFENSE_VIAL);
         categoryPatterns.put(DEFENSE_VIAL, defenseVial);
 
         // 毒药瓶
         byte[][] poisonVial = createPoisonVialPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(poisonVial), POISON_VIAL);
+        addTemplate(poisonVial, POISON_VIAL);
         categoryPatterns.put(POISON_VIAL, poisonVial);
 
         // 解药
         byte[][] antidote = createAntidotePattern();
-        knn.addSample(SimpleKNN.matrixToFeature(antidote), ANTIDOTE);
-        knn.addSample(SimpleKNN.matrixToFeature(createAntidotePattern2()), ANTIDOTE);
+        addTemplate(antidote, ANTIDOTE);
+        addTemplate(createAntidotePattern2(), ANTIDOTE);
         categoryPatterns.put(ANTIDOTE, antidote);
 
         // 毒针
         byte[][] toxin = createToxinPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(toxin), TOXIN);
-        knn.addSample(SimpleKNN.matrixToFeature(createToxinPattern2()), TOXIN);
+        addTemplate(toxin, TOXIN);
+        addTemplate(createToxinPattern2(), TOXIN);
         categoryPatterns.put(TOXIN, toxin);
 
         // 催化剂
         byte[][] catalyst = createCatalystPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(catalyst), CATALYST);
-        knn.addSample(SimpleKNN.matrixToFeature(createCatalystPattern2()), CATALYST);
+        addTemplate(catalyst, CATALYST);
+        addTemplate(createCatalystPattern2(), CATALYST);
         categoryPatterns.put(CATALYST, catalyst);
 
         // 一杯水
         byte[][] bottle = createBottlePattern();
-        knn.addSample(SimpleKNN.matrixToFeature(bottle), BOTTLE_OF_WATER);
-        knn.addSample(SimpleKNN.matrixToFeature(createBottlePattern2()), BOTTLE_OF_WATER);
+        addTemplate(bottle, BOTTLE_OF_WATER);
+        addTemplate(createBottlePattern2(), BOTTLE_OF_WATER);
         categoryPatterns.put(BOTTLE_OF_WATER, bottle);
 
         // 一包零食
         byte[][] lingshi = createLingshiPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(lingshi), LINGSHI);
-        knn.addSample(SimpleKNN.matrixToFeature(createLingshiPattern2()), LINGSHI);
+        addTemplate(lingshi, LINGSHI);
+        addTemplate(createLingshiPattern2(), LINGSHI);
         categoryPatterns.put(LINGSHI, lingshi);
 
         // 苦无
         byte[][] kunai = createKunaiPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(kunai), KUNAI);
-        knn.addSample(SimpleKNN.matrixToFeature(createKunaiPattern2()), KUNAI);
+        addTemplate(kunai, KUNAI);
+        addTemplate(createKunaiPattern2(), KUNAI);
         categoryPatterns.put(KUNAI, kunai);
 
         // 手里剑
         byte[][] shuriken = createShurikenPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(shuriken), SHURIKEN);
-        knn.addSample(SimpleKNN.matrixToFeature(createShurikenPattern2()), SHURIKEN);
+        addTemplate(shuriken, SHURIKEN);
+        addTemplate(createShurikenPattern2(), SHURIKEN);
         categoryPatterns.put(SHURIKEN, shuriken);
 
         // 手铐
         byte[][] handcuffs = createHandcuffsPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(handcuffs), HANDCUFFS);
-        knn.addSample(SimpleKNN.matrixToFeature(createHandcuffsPattern2()), HANDCUFFS);
+        addTemplate(handcuffs, HANDCUFFS);
+        addTemplate(createHandcuffsPattern2(), HANDCUFFS);
         categoryPatterns.put(HANDCUFFS, handcuffs);
 
         // 夜视仪
         byte[][] nightVision = createNightVisionPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(nightVision), NIGHT_VISION);
-        knn.addSample(SimpleKNN.matrixToFeature(createNightVisionPattern2()), NIGHT_VISION);
+        addTemplate(nightVision, NIGHT_VISION);
+        addTemplate(createNightVisionPattern2(), NIGHT_VISION);
         categoryPatterns.put(NIGHT_VISION, nightVision);
 
         // 潜水头盔
         byte[][] divingHelmet = createDivingHelmetPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(divingHelmet), DIVING_HELMET);
-        knn.addSample(SimpleKNN.matrixToFeature(createDivingHelmetPattern2()), DIVING_HELMET);
+        addTemplate(divingHelmet, DIVING_HELMET);
+        addTemplate(createDivingHelmetPattern2(), DIVING_HELMET);
         categoryPatterns.put(DIVING_HELMET, divingHelmet);
 
         // 潜水靴
         byte[][] divingBoots = createDivingBootsPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(divingBoots), DIVING_BOOTS);
-        knn.addSample(SimpleKNN.matrixToFeature(createDivingBootsPattern2()), DIVING_BOOTS);
+        addTemplate(divingBoots, DIVING_BOOTS);
+        addTemplate(createDivingBootsPattern2(), DIVING_BOOTS);
         categoryPatterns.put(DIVING_BOOTS, divingBoots);
 
         // 乘务员钥匙
         byte[][] masterKey = createMasterKeyPPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(masterKey), MASTER_KEY_P);
-        knn.addSample(SimpleKNN.matrixToFeature(createMasterKeyPPattern2()), MASTER_KEY_P);
+        addTemplate(masterKey, MASTER_KEY_P);
+        addTemplate(createMasterKeyPPattern2(), MASTER_KEY_P);
         categoryPatterns.put(MASTER_KEY_P, masterKey);
 
         // 心脏起搏器
         byte[][] defib = createDefibrillatorPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(defib), DEFIBRILLATOR);
-        knn.addSample(SimpleKNN.matrixToFeature(createDefibrillatorPattern2()), DEFIBRILLATOR);
+        addTemplate(defib, DEFIBRILLATOR);
+        addTemplate(createDefibrillatorPattern2(), DEFIBRILLATOR);
         categoryPatterns.put(DEFIBRILLATOR, defib);
 
         // 拳套
         byte[][] boxingGlove = createBoxingGlovePattern();
-        knn.addSample(SimpleKNN.matrixToFeature(boxingGlove), BOXING_GLOVE);
-        knn.addSample(SimpleKNN.matrixToFeature(createBoxingGlovePattern2()), BOXING_GLOVE);
+        addTemplate(boxingGlove, BOXING_GLOVE);
+        addTemplate(createBoxingGlovePattern2(), BOXING_GLOVE);
         categoryPatterns.put(BOXING_GLOVE, boxingGlove);
 
         // 验毒试剂
         byte[][] antidoteReagent = createAntidoteReagentPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(antidoteReagent), ANTIDOTE_REAGENT);
-        knn.addSample(SimpleKNN.matrixToFeature(createAntidoteReagentPattern2()), ANTIDOTE_REAGENT);
+        addTemplate(antidoteReagent, ANTIDOTE_REAGENT);
+        addTemplate(createAntidoteReagentPattern2(), ANTIDOTE_REAGENT);
         categoryPatterns.put(ANTIDOTE_REAGENT, antidoteReagent);
 
         // 烟雾弹
         byte[][] smokeGrenade = createSmokeGrenadePattern();
-        knn.addSample(SimpleKNN.matrixToFeature(smokeGrenade), SMOKE_GRENADE);
-        knn.addSample(SimpleKNN.matrixToFeature(createSmokeGrenadePattern2()), SMOKE_GRENADE);
+        addTemplate(smokeGrenade, SMOKE_GRENADE);
+        addTemplate(createSmokeGrenadePattern2(), SMOKE_GRENADE);
         categoryPatterns.put(SMOKE_GRENADE, smokeGrenade);
 
         // 闪光弹
         byte[][] flashGrenade = createFlashGrenadePattern();
-        knn.addSample(SimpleKNN.matrixToFeature(flashGrenade), FLASH_GRENADE);
-        knn.addSample(SimpleKNN.matrixToFeature(createFlashGrenadePattern2()), FLASH_GRENADE);
+        addTemplate(flashGrenade, FLASH_GRENADE);
+        addTemplate(createFlashGrenadePattern2(), FLASH_GRENADE);
         categoryPatterns.put(FLASH_GRENADE, flashGrenade);
 
         // 维修工具
         byte[][] repairTool = createRepairToolPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(repairTool), REPAIR_TOOL);
-        knn.addSample(SimpleKNN.matrixToFeature(createRepairToolPattern2()), REPAIR_TOOL);
+        addTemplate(repairTool, REPAIR_TOOL);
+        addTemplate(createRepairToolPattern2(), REPAIR_TOOL);
         categoryPatterns.put(REPAIR_TOOL, repairTool);
 
         // 螺丝刀
         byte[][] screwdriver = createScrewdriverPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(screwdriver), SCREWDRIVER);
-        knn.addSample(SimpleKNN.matrixToFeature(createScrewdriverPattern2()), SCREWDRIVER);
+        addTemplate(screwdriver, SCREWDRIVER);
+        addTemplate(createScrewdriverPattern2(), SCREWDRIVER);
         categoryPatterns.put(SCREWDRIVER, screwdriver);
 
         // 警报陷阱
         byte[][] alarmTrap = createAlarmTrapPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(alarmTrap), ALARM_TRAP);
-        knn.addSample(SimpleKNN.matrixToFeature(createAlarmTrapPattern2()), ALARM_TRAP);
+        addTemplate(alarmTrap, ALARM_TRAP);
+        addTemplate(createAlarmTrapPattern2(), ALARM_TRAP);
         categoryPatterns.put(ALARM_TRAP, alarmTrap);
 
         // 邮件
         byte[][] deliveryBox = createDeliveryBoxPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(deliveryBox), DELIVERY_BOX);
-        knn.addSample(SimpleKNN.matrixToFeature(createDeliveryBoxPattern2()), DELIVERY_BOX);
+        addTemplate(deliveryBox, DELIVERY_BOX);
+        addTemplate(createDeliveryBoxPattern2(), DELIVERY_BOX);
         categoryPatterns.put(DELIVERY_BOX, deliveryBox);
 
         // 迷幻瓶
         byte[][] hallucination = createHallucinationPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(hallucination), HALLUCINATION);
-        knn.addSample(SimpleKNN.matrixToFeature(createHallucinationPattern2()), HALLUCINATION);
+        addTemplate(hallucination, HALLUCINATION);
+        addTemplate(createHallucinationPattern2(), HALLUCINATION);
         categoryPatterns.put(HALLUCINATION, hallucination);
 
         // 薄荷糖
         byte[][] mintCandies = createMintCandiesPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(mintCandies), MINT_CANDIES);
-        knn.addSample(SimpleKNN.matrixToFeature(createMintCandiesPattern2()), MINT_CANDIES);
+        addTemplate(mintCandies, MINT_CANDIES);
+        addTemplate(createMintCandiesPattern2(), MINT_CANDIES);
         categoryPatterns.put(MINT_CANDIES, mintCandies);
 
 
 
         // 轮椅
         byte[][] wheelchair = createWheelchairPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(wheelchair), WHEELCHAIR);
-        knn.addSample(SimpleKNN.matrixToFeature(createWheelchairPattern2()), WHEELCHAIR);
+        addTemplate(wheelchair, WHEELCHAIR);
+        addTemplate(createWheelchairPattern2(), WHEELCHAIR);
         categoryPatterns.put(WHEELCHAIR, wheelchair);
 
         // 短管霰弹枪
         byte[][] shotgun = createShortShotgunPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(shotgun), SHORT_SHOTGUN);
-        knn.addSample(SimpleKNN.matrixToFeature(createShortShotgunPattern2()), SHORT_SHOTGUN);
+        addTemplate(shotgun, SHORT_SHOTGUN);
+        addTemplate(createShortShotgunPattern2(), SHORT_SHOTGUN);
         categoryPatterns.put(SHORT_SHOTGUN, shotgun);
 
         // 警棍
         byte[][] baton = createBatonPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(baton), BATON);
-        knn.addSample(SimpleKNN.matrixToFeature(createBatonPattern2()), BATON);
+        addTemplate(baton, BATON);
+        addTemplate(createBatonPattern2(), BATON);
         categoryPatterns.put(BATON, baton);
 
         // 对讲机
         byte[][] radio = createRadioPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(radio), RADIO);
-        knn.addSample(SimpleKNN.matrixToFeature(createRadioPattern2()), RADIO);
+        addTemplate(radio, RADIO);
+        addTemplate(createRadioPattern2(), RADIO);
         categoryPatterns.put(RADIO, radio);
 
         // 远程监控终端
         byte[][] monitor = createMonitoringTerminalPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(monitor), MONITORING_TERMINAL);
-        knn.addSample(SimpleKNN.matrixToFeature(createMonitoringTerminalPattern2()), MONITORING_TERMINAL);
+        addTemplate(monitor, MONITORING_TERMINAL);
+        addTemplate(createMonitoringTerminalPattern2(), MONITORING_TERMINAL);
         categoryPatterns.put(MONITORING_TERMINAL, monitor);
 
         // 锁
         byte[][] lock = createLockPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(lock), LOCK);
-        knn.addSample(SimpleKNN.matrixToFeature(createLockPattern2()), LOCK);
+        addTemplate(lock, LOCK);
+        addTemplate(createLockPattern2(), LOCK);
         categoryPatterns.put(LOCK, lock);
 
         // 怀表
         byte[][] pocketWatch = createPocketWatchPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(pocketWatch), POCKET_WATCH);
-        knn.addSample(SimpleKNN.matrixToFeature(createPocketWatchPattern2()), POCKET_WATCH);
+        addTemplate(pocketWatch, POCKET_WATCH);
+        addTemplate(createPocketWatchPattern2(), POCKET_WATCH);
         categoryPatterns.put(POCKET_WATCH, pocketWatch);
 
         // 维生素
         byte[][] vitamin = createVitaminPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(vitamin), VITAMIN);
-        knn.addSample(SimpleKNN.matrixToFeature(createVitaminPattern2()), VITAMIN);
+        addTemplate(vitamin, VITAMIN);
+        addTemplate(createVitaminPattern2(), VITAMIN);
         categoryPatterns.put(VITAMIN, vitamin);
 
         // 消防斧
         byte[][] fireAxe = createFireAxePattern();
-        knn.addSample(SimpleKNN.matrixToFeature(fireAxe), FIRE_AXE);
-        knn.addSample(SimpleKNN.matrixToFeature(createFireAxePattern2()), FIRE_AXE);
+        addTemplate(fireAxe, FIRE_AXE);
+        addTemplate(createFireAxePattern2(), FIRE_AXE);
         categoryPatterns.put(FIRE_AXE, fireAxe);
 
         // 飞刀
         byte[][] throwingKnife = createThrowingKnifePattern();
-        knn.addSample(SimpleKNN.matrixToFeature(throwingKnife), THROWING_KNIFE);
-        knn.addSample(SimpleKNN.matrixToFeature(createThrowingKnifePattern2()), THROWING_KNIFE);
+        addTemplate(throwingKnife, THROWING_KNIFE);
+        addTemplate(createThrowingKnifePattern2(), THROWING_KNIFE);
         categoryPatterns.put(THROWING_KNIFE, throwingKnife);
 
         // 绳索
         byte[][] rope = createRopePattern();
-        knn.addSample(SimpleKNN.matrixToFeature(rope), ROPE);
-        knn.addSample(SimpleKNN.matrixToFeature(createRopePattern2()), ROPE);
+        addTemplate(rope, ROPE);
+        addTemplate(createRopePattern2(), ROPE);
         categoryPatterns.put(ROPE, rope);
 
         // 灭火器
         byte[][] extinguisher = createExtinguisherPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(extinguisher), EXTINGUISHER);
-        knn.addSample(SimpleKNN.matrixToFeature(createExtinguisherPattern2()), EXTINGUISHER);
+        addTemplate(extinguisher, EXTINGUISHER);
+        addTemplate(createExtinguisherPattern2(), EXTINGUISHER);
         categoryPatterns.put(EXTINGUISHER, extinguisher);
 
         // 存折
         byte[][] passbook = createPassbookPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(passbook), PASSBOOK);
-        knn.addSample(SimpleKNN.matrixToFeature(createPassbookPattern2()), PASSBOOK);
+        addTemplate(passbook, PASSBOOK);
+        addTemplate(createPassbookPattern2(), PASSBOOK);
         categoryPatterns.put(PASSBOOK, passbook);
 
         // 时停钟
         byte[][] timeStopClock = createTimeStopClockPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(timeStopClock), TIME_STOP_CLOCK);
-        knn.addSample(SimpleKNN.matrixToFeature(createTimeStopClockPattern2()), TIME_STOP_CLOCK);
+        addTemplate(timeStopClock, TIME_STOP_CLOCK);
+        addTemplate(createTimeStopClockPattern2(), TIME_STOP_CLOCK);
         categoryPatterns.put(TIME_STOP_CLOCK, timeStopClock);
 
         // 十四夜
         byte[][] shisiye = createShisiyePattern();
-        knn.addSample(SimpleKNN.matrixToFeature(shisiye), SHISYE);
-        knn.addSample(SimpleKNN.matrixToFeature(createShisiyePattern2()), SHISYE);
+        addTemplate(shisiye, SHISYE);
+        addTemplate(createShisiyePattern2(), SHISYE);
         categoryPatterns.put(SHISYE, shisiye);
 
         // 习题集
         byte[][] problemSet = createProblemSetPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(problemSet), PROBLEM_SET);
-        knn.addSample(SimpleKNN.matrixToFeature(createProblemSetPattern2()), PROBLEM_SET);
+        addTemplate(problemSet, PROBLEM_SET);
+        addTemplate(createProblemSetPattern2(), PROBLEM_SET);
         categoryPatterns.put(PROBLEM_SET, problemSet);
 
         // 回形针
         byte[][] paperclip = createPaperclipPattern();
-        knn.addSample(SimpleKNN.matrixToFeature(paperclip), PAPERCLIP);
-        knn.addSample(SimpleKNN.matrixToFeature(createPaperclipPattern2()), PAPERCLIP);
+        addTemplate(paperclip, PAPERCLIP);
+        addTemplate(createPaperclipPattern2(), PAPERCLIP);
         categoryPatterns.put(PAPERCLIP, paperclip);
 
         // 诱饵弹
         byte[][] decoyGrenade = createDecoyGrenadePattern();
-        knn.addSample(SimpleKNN.matrixToFeature(decoyGrenade), DECOY_GRENADE);
-        knn.addSample(SimpleKNN.matrixToFeature(createDecoyGrenadePattern2()), DECOY_GRENADE);
+        addTemplate(decoyGrenade, DECOY_GRENADE);
+        addTemplate(createDecoyGrenadePattern2(), DECOY_GRENADE);
         categoryPatterns.put(DECOY_GRENADE, decoyGrenade);
     }
 
@@ -537,10 +539,10 @@ public class DrawingBoardRecognizer {
         // 添加更多变体的方法 - 使用旋转、缩放偏移等
 
         // 回形针 - 更多变体
-        knn.addSample(SimpleKNN.matrixToFeature(createPaperclipPattern3()), PAPERCLIP);
+        addTemplate(createPaperclipPattern3(), PAPERCLIP);
 
         // 诱饵弹 - 更多变体
-        knn.addSample(SimpleKNN.matrixToFeature(createDecoyGrenadePattern3()), DECOY_GRENADE);
+        addTemplate(createDecoyGrenadePattern3(), DECOY_GRENADE);
     }
 
     // ==================== 物品图案生成方法 ====================
@@ -8853,212 +8855,237 @@ public class DrawingBoardRecognizer {
         return result.category;
     }
 
+    // ==================== 新识别算法：形状优先、颜色宽松、容忍位置/大小偏差 ====================
+
+    /** 模板：一个类别的某个参考图案（预处理后） */
+    private static final class Template {
+        final int category;
+        final boolean[][] mask = new boolean[16][16];
+        final boolean[][] dilated = new boolean[16][16];
+        final int[][] color = new int[16][16];
+        int count;
+        int x0 = 16, y0 = 16, x1 = -1, y1 = -1;
+
+        Template(int category, byte[][] pattern) {
+            this.category = category;
+            for (int y = 0; y < 16; y++) {
+                for (int x = 0; x < 16; x++) {
+                    int c = pattern[y][x] & 0xFF;
+                    if (c != COLOR_BACKGROUND_WHITE) {
+                        mask[y][x] = true;
+                        color[y][x] = normalizeColor(c);
+                        count++;
+                        x0 = Math.min(x0, x); x1 = Math.max(x1, x);
+                        y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+                    }
+                }
+            }
+            dilate(mask, dilated);
+        }
+    }
+
+    private final List<Template> templates = new ArrayList<>();
+
+    /** 注册一个参考图案（同时加入旧的KNN，保持兼容） */
+    private void addTemplate(byte[][] pattern, int category) {
+        knn.addSample(SimpleKNN.matrixToFeature(pattern), category);
+        Template t = new Template(category, pattern);
+        if (t.count > 0) {
+            templates.add(t);
+        }
+    }
+
+    private static void dilate(boolean[][] src, boolean[][] dst) {
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                boolean v = false;
+                for (int dy = -1; dy <= 1 && !v; dy++) {
+                    for (int dx = -1; dx <= 1; dx++) {
+                        int yy = y + dy, xx = x + dx;
+                        if (yy >= 0 && yy < 16 && xx >= 0 && xx < 16 && src[yy][xx]) { v = true; break; }
+                    }
+                }
+                dst[y][x] = v;
+            }
+        }
+    }
+
+    /** 颜色相似度：相同=1，同色系=0.7，其它=0.4（颜色只做加分/小幅扣分，不作为硬条件） */
+    private static double colorSimilarity(int a, int b) {
+        if (a == b) return 1.0;
+        return (colorFamily(a) == colorFamily(b)) ? 0.7 : 0.4;
+    }
+
+    private static int colorFamily(int c) {
+        switch (c) {
+            case COLOR_BLACK: case COLOR_PALETTE_WHITE: case COLOR_LIGHT_GRAY: case COLOR_GRAY: return 0; // 无彩色
+            case COLOR_RED: case COLOR_DARK_RED: case COLOR_BROWN: case COLOR_YELLOW: return 1;           // 暖色
+            case COLOR_GREEN: case COLOR_DARK_GREEN: return 2;
+            case COLOR_BLUE: case COLOR_DARK_BLUE: return 3;
+            default: return 4;
+        }
+    }
+
+    /** 输入图案：掩码 + 规范化颜色 + 包围盒 */
+    private static final class Shape {
+        final boolean[][] mask = new boolean[16][16];
+        final int[][] color = new int[16][16];
+        int count, x0 = 16, y0 = 16, x1 = -1, y1 = -1;
+    }
+
+    private Shape buildShape(byte[][] pixels) {
+        Shape s = new Shape();
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                int c = pixels[y][x] & 0xFF;
+                if (c != COLOR_BACKGROUND_WHITE) {
+                    s.mask[y][x] = true;
+                    s.color[y][x] = normalizeColor(c);
+                    s.count++;
+                    s.x0 = Math.min(s.x0, x); s.x1 = Math.max(s.x1, x);
+                    s.y0 = Math.min(s.y0, y); s.y1 = Math.max(s.y1, y);
+                }
+            }
+        }
+        return s;
+    }
+
     /**
-     * 带提示信息的识别方法
-     * @param pixels 像素矩阵
-     * @return 识别结果，包含最接近的类别提示
+     * 把输入图案按 (scaleX, scaleY) 缩放后，使其包围盒中心对齐模板包围盒中心，再平移 (jx, jy)，
+     * 然后与模板比较，返回综合得分 0..1
+     */
+    private double scoreTransformed(Shape in, Template t, double sx, double sy, int jx, int jy) {
+        boolean[][] m = new boolean[16][16];
+        int[][] col = new int[16][16];
+        double icx = (in.x0 + in.x1) / 2.0, icy = (in.y0 + in.y1) / 2.0;
+        double tcx = (t.x0 + t.x1) / 2.0, tcy = (t.y0 + t.y1) / 2.0;
+        int cnt = 0;
+        for (int y = in.y0; y <= in.y1; y++) {
+            for (int x = in.x0; x <= in.x1; x++) {
+                if (!in.mask[y][x]) continue;
+                int nx = (int) Math.round(tcx + (x - icx) * sx) + jx;
+                int ny = (int) Math.round(tcy + (y - icy) * sy) + jy;
+                if (nx < 0 || nx >= 16 || ny < 0 || ny >= 16) continue;
+                if (!m[ny][nx]) cnt++;
+                m[ny][nx] = true;
+                col[ny][nx] = in.color[y][x];
+            }
+        }
+        if (cnt == 0) return 0.0;
+        boolean[][] md = new boolean[16][16];
+        dilate(m, md);
+
+        int inHit = 0;        // 输入像素落在模板附近
+        int tHit = 0;         // 模板像素被输入覆盖
+        double colorSum = 0;  // 命中位置的颜色相似度
+        int colorN = 0;
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                if (m[y][x] && t.dilated[y][x]) {
+                    inHit++;
+                    // 取3x3邻域内模板颜色里最相似的
+                    double best = 0;
+                    for (int dy = -1; dy <= 1; dy++) {
+                        for (int dx = -1; dx <= 1; dx++) {
+                            int yy = y + dy, xx = x + dx;
+                            if (yy >= 0 && yy < 16 && xx >= 0 && xx < 16 && t.mask[yy][xx]) {
+                                best = Math.max(best, colorSimilarity(col[y][x], t.color[yy][xx]));
+                            }
+                        }
+                    }
+                    colorSum += best;
+                    colorN++;
+                }
+                if (t.mask[y][x] && md[y][x]) tHit++;
+            }
+        }
+        double precision = (double) inHit / cnt;
+        double recall = (double) tHit / t.count;
+        if (precision + recall <= 0) return 0.0;
+        double f = 2 * precision * recall / (precision + recall);
+        double sizeRatio = (double) Math.min(cnt, t.count) / Math.max(cnt, t.count);
+        double colorScore = colorN > 0 ? colorSum / colorN : 0.4;
+        // 形状为主，大小次之，颜色只占小权重
+        return f * (0.80 + 0.20 * Math.sqrt(sizeRatio)) * (0.85 + 0.15 * colorScore);
+    }
+
+    private double scoreTemplate(Shape in, Template t) {
+        double iw = in.x1 - in.x0 + 1, ih = in.y1 - in.y0 + 1;
+        double tw = t.x1 - t.x0 + 1, th = t.y1 - t.y0 + 1;
+        double stretchX = tw / iw, stretchY = th / ih;
+        double uniform = Math.min(stretchX, stretchY);
+        double best = 0;
+        // 原始大小 / 等比缩放 / 拉伸 三种尺度，各自允许 ±1 像素平移
+        double[][] scales = { {1, 1}, {uniform, uniform}, {stretchX, stretchY} };
+        for (double[] sc : scales) {
+            for (int jy = -1; jy <= 1; jy++) {
+                for (int jx = -1; jx <= 1; jx++) {
+                    best = Math.max(best, scoreTransformed(in, t, sc[0], sc[1], jx, jy));
+                }
+            }
+        }
+        return best;
+    }
+
+    // 判定阈值
+    private static final double ACCEPT_SCORE = 0.60;   // 直接识别成功的最低得分
+    private static final double ACCEPT_MARGIN = 0.03;  // 与第二名类别的最小差距
+    private static final double SURE_SCORE = 0.78;     // 得分足够高时无视差距
+    private static final double HINT_SCORE = 0.35;     // 低于此值视为完全画不像
+    private static final int MIN_PIXELS = 4;           // 最少需要的像素数
+
+    /**
+     * 带提示信息的识别方法（重写）：
+     * 以形状为主进行匹配，容忍位置、大小、少量多余/缺失像素，颜色仅小幅影响得分。
      */
     public RecognizeResult recognizeWithHint(byte[][] pixels) {
         if (pixels == null || pixels.length != 16 || pixels[0].length != 16) {
             return new RecognizeResult(UNKNOWN);
         }
-
-        // 检查画板是否全部为背景白色(16)，如果是则不识别
-        boolean allWhite = true;
-        for (int y = 0; y < 16; y++) {
-            for (int x = 0; x < 16; x++) {
-                if ((pixels[y][x] & 0xFF) != COLOR_BACKGROUND_WHITE) {
-                    allWhite = false;
-                    break;
-                }
-            }
-            if (!allWhite) break;
-        }
-        if (allWhite) {
+        Shape in = buildShape(pixels);
+        if (in.count == 0) {
             return new RecognizeResult(UNKNOWN);
         }
 
-        // 复制像素数据以避免修改原始数据
-        byte[][] normalizedPixels = normalizeColors(pixels);
-
-        // 精确匹配检查：如果用户画的图案与某个pattern像素色彩、位置完全一致
-        // （至多允许4个像素差异），直接给予对应物品
-        int exactMatch = checkExactMatch(normalizedPixels);
+        // 与参考图案几乎一致，直接通过
+        int exactMatch = checkExactMatch(normalizeColors(pixels));
         if (exactMatch != UNKNOWN) {
             return new RecognizeResult(exactMatch, exactMatch, "", 0, 0, 100.0);
         }
-
-        double[] features = SimpleKNN.matrixToFeature(normalizedPixels, true);
-
-        // 多算法融合检测（与SimpleKNN.predictMultiAlgorithmWithDims一致的权重）
-        // 算法严格程度排名（从高到低）:
-        // 1. euclidean    - 最严格，逐像素精确匹配（权重6）
-        // 2. histogram    - 颜色直方图，统计颜色分布（权重5）
-        // 3. colorCount   - 色块数量统计，权重高数量多（权重4）
-        // 4. shape        - 宽松形状匹配，允许多余像素（权重3）
-        // 5. pureShape    - 忽略颜色，只看轮廓（权重2）
-        // 6. centroid     - 最宽松，只看位置和数量（权重1）
-        Map<Integer, Integer> votes = new java.util.HashMap<>();
-
-        // euclidean（权重6）- 最严格，逐像素精确匹配
-        Map<Integer, Integer> euclideanVotes = knn.getVotesByAlgorithm(features, "euclidean");
-        for (Map.Entry<Integer, Integer> entry : euclideanVotes.entrySet()) {
-            votes.put(entry.getKey(), votes.getOrDefault(entry.getKey(), 0) + entry.getValue() * 6);
+        if (in.count < MIN_PIXELS) {
+            return new RecognizeResult(UNKNOWN, UNKNOWN, "starrailexpress.drawing_board.hint.out_of_range", 0, 0, 0.0);
         }
 
-        // histogram（权重5）- 颜色直方图
-        Map<Integer, Integer> histogramVotes = knn.getVotesByAlgorithm(features, "histogram");
-        for (Map.Entry<Integer, Integer> entry : histogramVotes.entrySet()) {
-            votes.put(entry.getKey(), votes.getOrDefault(entry.getKey(), 0) + entry.getValue() * 5);
+        // 每个类别取其所有参考图案中的最高分
+        Map<Integer, Double> best = new HashMap<>();
+        for (Template t : templates) {
+            double sc = scoreTemplate(in, t);
+            best.merge(t.category, sc, Math::max);
         }
 
-        // colorCount（权重3）- 色块数量（降低为与 shape 相同）
-        Map<Integer, Integer> colorCountVotes = knn.getVotesByAlgorithm(features, "colorCount");
-        for (Map.Entry<Integer, Integer> entry : colorCountVotes.entrySet()) {
-            votes.put(entry.getKey(), votes.getOrDefault(entry.getKey(), 0) + entry.getValue() * 3);
-        }
-
-        // shape（权重3）- 宽松形状匹配，考虑颜色
-        Map<Integer, Integer> shapeVotes = knn.getVotesByAlgorithm(features, "shape");
-        for (Map.Entry<Integer, Integer> entry : shapeVotes.entrySet()) {
-            votes.put(entry.getKey(), votes.getOrDefault(entry.getKey(), 0) + entry.getValue() * 3);
-        }
-
-        // 新增：shapeColor 组合算法（权重1） - 结合 shape 与 colorCount 的判断，补回权重总和
-        Map<Integer, Integer> shapeColorVotes = knn.getVotesByAlgorithm(features, "shapeColor");
-        for (Map.Entry<Integer, Integer> entry : shapeColorVotes.entrySet()) {
-            votes.put(entry.getKey(), votes.getOrDefault(entry.getKey(), 0) + entry.getValue() * 1);
-        }
-
-        // pureShape（权重2）- 忽略颜色只看轮廓
-        Map<Integer, Integer> pureShapeVotes = knn.getVotesByAlgorithm(features, "pureShape");
-        for (Map.Entry<Integer, Integer> entry : pureShapeVotes.entrySet()) {
-            votes.put(entry.getKey(), votes.getOrDefault(entry.getKey(), 0) + entry.getValue() * 2);
-        }
-
-        // centroid（权重1）- 最宽松，只看位置和数量
-        Map<Integer, Integer> centroidVotes = knn.getVotesByAlgorithm(features, "centroid", 16, 16);
-        for (Map.Entry<Integer, Integer> entry : centroidVotes.entrySet()) {
-            votes.put(entry.getKey(), votes.getOrDefault(entry.getKey(), 0) + entry.getValue() * 1);
-        }
-
-        // 计算总投票权重
-        int totalVoteWeight = 0;
-        for (int weight : votes.values()) {
-            totalVoteWeight += weight;
-        }
-
-        // 返回得票最多的标签（用于识别结果）
-        int bestLabel = UNKNOWN;
-        int bestCount = 0;
-        for (Map.Entry<Integer, Integer> entry : votes.entrySet()) {
-            if (entry.getValue() > bestCount) {
-                bestCount = entry.getValue();
-                bestLabel = entry.getKey();
+        int bestCat = UNKNOWN;
+        double bestScore = 0, secondScore = 0;
+        for (Map.Entry<Integer, Double> e : best.entrySet()) {
+            double v = e.getValue();
+            if (v > bestScore) {
+                secondScore = bestScore;
+                bestScore = v;
+                bestCat = e.getKey();
+            } else if (v > secondScore) {
+                secondScore = v;
             }
         }
 
-        // 计算最高得票率
-        double bestVoteRatio = totalVoteWeight > 0 ? (double) bestCount / totalVoteWeight : 0.0;
-
-        // 颜色数量校验：pattern有2+种有效颜色时，用户画布必须至少有2种对应颜色
-        if (bestCount >= 2 && bestLabel != UNKNOWN) {
-            int requiredColors = categoryEffectiveColorCount.getOrDefault(bestLabel, 1);
-            if (requiredColors >= 2) {
-                int userColors = countEffectiveColors(normalizedPixels);
-                if (userColors < 2) {
-                    bestCount = 1;
-                    bestLabel = UNKNOWN;
-                    bestVoteRatio = totalVoteWeight > 0 ? (double) bestCount / totalVoteWeight : 0.0;
-                }
-            }
+        double similarity = Math.max(0.0, Math.min(100.0, bestScore * 100.0));
+        if (bestCat == UNKNOWN || bestScore < HINT_SCORE) {
+            return new RecognizeResult(UNKNOWN, UNKNOWN, "starrailexpress.drawing_board.hint.out_of_range", 0, 0, similarity);
         }
-
-        // 颜色错误率校验：如果颜色错误率达到35%以上，直接降低得票数到2以下
-        if (bestCount >= 2) {
-            double colorMismatchRatio = calculateColorMismatchRatio(normalizedPixels, bestLabel);
-            if (colorMismatchRatio > 0.35) {
-                // 颜色错误率超过35%，降低得票数
-                bestCount = 1;
-                bestVoteRatio = totalVoteWeight > 0 ? (double) bestCount / totalVoteWeight : 0.0;
-            }
+        double margin = bestScore - secondScore;
+        boolean accepted = bestScore >= SURE_SCORE || (bestScore >= ACCEPT_SCORE && margin >= ACCEPT_MARGIN);
+        if (accepted) {
+            return new RecognizeResult(bestCat, bestCat, "", 0, 0, 100.0);
         }
-
-
-        // 像素级校验：使用规范化后的像素进行检查（颜色互通生效）
-        // 将校验结果作为直接成功的必要条件，但仍允许显示预测提示
-        boolean pixelValidationPassed = true;
-        PixelValidationResult validationResult = null;
-        if (bestCount >= 2) {
-            validationResult = validatePixelConstraints(normalizedPixels, bestLabel);
-            pixelValidationPassed = validationResult.passed;
-        }
-
-        // 根据超标程度减少票数（放宽策略）：取透明超标与遗漏超标中的最大值决定减少量
-        // - 透明超标影响更大，但缩减系数降低以避免过度严格
-        // - 遗漏超标影响较小
-        // - 缩减量不会把票数降到低于可预测最低标准（2票）
-        if (validationResult != null && !pixelValidationPassed && bestCount >= 2) {
-            double extra = validationResult.extraPixelRatio;
-            double missing = validationResult.missingPixelRatio;
-            double major = Math.max(extra, missing);
-
-            // 缩减系数：透明 12x，遗漏 6x
-            int reduction;
-            if (extra >= missing) {
-                reduction = (int) Math.ceil(extra * 12.0);
-            } else {
-                reduction = (int) Math.ceil(missing * 6.0);
-            }
-
-            if (reduction <= 0 && major > 0) reduction = 1; // 有超标时至少减少1票
-
-            int minPredict = 2;
-            int maxReductionAllowed = Math.max(0, bestCount - minPredict);
-            // 限制缩减量不超过可允许的最大值
-            reduction = Math.min(reduction, maxReductionAllowed);
-
-            // 严重超标时允许更大的缩减，但仍不低于 minPredict
-            if (major >= 0.50 && maxReductionAllowed > 0) {
-                reduction = Math.max(reduction, Math.min(2, maxReductionAllowed));
-            }
-
-            bestCount = Math.max(minPredict, bestCount - reduction);
-            bestVoteRatio = totalVoteWeight > 0 ? (double) bestCount / totalVoteWeight : 0.0;
-        }
-
-        // 识别结果三级标准：
-        // 1. 直接成功：bestCount >= 15 && bestVoteRatio >= 0.33
-        // 2. 预测（提示可能画的）：2 <= bestCount < 15
-        // 3. 识别失败（out_of_range）：bestCount < 2
-
-        // 计算相似度：直接成功为100%，识别失败为0%，中间按得票数与投票比例综合归一化
-        double similarity = 0.0;
-        if (totalVoteWeight > 0) {
-            // 归一化得票数部分（将 2 映射为 0，15 映射为 1）
-            double countPart = (double) (bestCount - 2) / (15 - 2);
-            countPart = Math.max(0.0, Math.min(1.0, countPart));
-            // 归一化投票比例部分（将 0 映射为 0，0.33 映射为 1）
-            double ratioPart = bestVoteRatio / 0.33;
-            ratioPart = Math.max(0.0, Math.min(1.0, ratioPart));
-            // 综合相似度为两部分平均
-            similarity = ((countPart + ratioPart) / 2.0) * 100.0;
-            // 如果像素校验未通过，降低相似度（因为最终无法识别成功）
-            if (!pixelValidationPassed && bestCount >= 2) {
-                similarity = similarity * 0.7; // 像素校验失败时相似度打7折
-            }
-        }
-
-        if (bestCount >= 15 && bestVoteRatio >= 0.33 && pixelValidationPassed) {
-            // 直接成功
-            return new RecognizeResult(bestLabel, bestLabel, "", bestCount, totalVoteWeight, 100.0);
-        } else if (bestCount >= 2) {
-            // 预测：票数在2-12之间，将权数最高的pattern作为预测，并返回相似度
-            return new RecognizeResult(UNKNOWN, bestLabel, generateHintMessage(bestLabel), bestCount, totalVoteWeight, similarity);
-        } else {
-            // 票数 < 2，识别失败
-            return new RecognizeResult(UNKNOWN, UNKNOWN, "starrailexpress.drawing_board.hint.out_of_range", bestCount, totalVoteWeight, 0.0);
-        }
+        return new RecognizeResult(UNKNOWN, bestCat, generateHintMessage(bestCat), 0, 0, similarity);
     }
 
     /**
@@ -9083,48 +9110,10 @@ public class DrawingBoardRecognizer {
     }
 
     /**
-     * 获取最近匹配的类别（不进行严格校验）
-     * 用于保底机制
-     * @param pixels 像素矩阵
-     * @return 最接近的类别，如果无法确定返回 UNKNOWN
+     * 获取最近匹配的类别（不进行严格阈值校验），用于保底机制
      */
     public int getClosestCategory(byte[][] pixels) {
-        if (pixels == null || pixels.length != 16 || pixels[0].length != 16) {
-            return UNKNOWN;
-        }
-
-        // 检查画板是否全部为背景白色
-        boolean allWhite = true;
-        for (int y = 0; y < 16; y++) {
-            for (int x = 0; x < 16; x++) {
-                if ((pixels[y][x] & 0xFF) != COLOR_BACKGROUND_WHITE) {
-                    allWhite = false;
-                    break;
-                }
-            }
-            if (!allWhite) break;
-        }
-        if (allWhite) {
-            return UNKNOWN;
-        }
-
-        // 复制像素数据以避免修改原始数据
-        byte[][] normalizedPixels = normalizeColors(pixels);
-        double[] features = SimpleKNN.matrixToFeature(normalizedPixels, true);
-
-        // 直接返回最近类别
-        int closestId = knn.getClosestCategory(features);
-        // 颜色数量校验：pattern有2+种有效颜色时，用户画布必须至少有2种对应颜色
-        if (closestId != UNKNOWN) {
-            int requiredColors = categoryEffectiveColorCount.getOrDefault(closestId, 1);
-            if (requiredColors >= 2) {
-                int userColors = countEffectiveColors(normalizedPixels);
-                if (userColors < 2) {
-                    return UNKNOWN;
-                }
-            }
-        }
-        return closestId;
+        return recognizeWithHint(pixels).closestCategory;
     }
 
     /**

@@ -551,6 +551,18 @@ public class SREConfig implements ConfigData {
     @ConfigSync(shouldSync = true)
     @Tooltip
     public int factionCardTypeCooldownMinutes = 45;
+    /**
+     * 自定义阵营卡的每日个人职业池容量。默认 30。
+     *
+     * <p>
+     * 池子按「日 + 玩家 UUID」生成，一天一刷新；选定后只是大幅提高抽到该职业的概率，
+     * 职业能否真的进本局职业池仍受地图禁用 / 职业启用 / 数量上限限制，分不到会退卡。
+     */
+    @ConfigEntry.Category(value = "progression")
+    @ConfigSync(shouldSync = true)
+    @Tooltip
+    @ConfigEntry.BoundedDiscrete(min = 1, max = 200)
+    public int customCardDailyRoleCount = 30;
     // 皮肤设置
     @ConfigEntry.Category(value = "skin")
     public boolean isItemSkinEnabled = true;

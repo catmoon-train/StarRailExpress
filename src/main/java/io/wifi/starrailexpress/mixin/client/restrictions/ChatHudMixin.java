@@ -40,6 +40,9 @@ public class ChatHudMixin {
     @WrapMethod(method = "render")
     public void tmm$disableChatRender(GuiGraphics context, int currentTick, int mouseX, int mouseY, boolean focused,
             Operation<Void> original) {
+        if (org.agmas.noellesroles.client.CommandBlockFinaleClient.isActive()) {
+            return;
+        }
         final var minecraft = Minecraft.getInstance();
 
         // 如果玩家不存在，直接渲染聊天框

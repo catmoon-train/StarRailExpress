@@ -95,6 +95,9 @@ public class RoleAssignmentPool {
         // 构建权重映射
         HashMap<SRERole, Float> roleWeights = new HashMap<>();
         HashMap<SRERole, Float> forcedRoles = new HashMap<>();
+        // 本局「指定角色卡」请求的职业：只抬权重，不保证进池（禁用 / 未启用 / 模式专属仍会被过滤掉）
+        var cardRoleBoosts = PlayerRoleWeightManager.cardRoleBoosts();
+        HashMap<SRERole, Float> boostedRoles = new HashMap<>();
         for (SRERole role : availableRoles) {
             boolean forced = isMapForced(role);
             float weight = 1f;
@@ -111,7 +114,12 @@ public class RoleAssignmentPool {
             if (forced) {
                 forcedRoles.put(role, weight);
             }
+            Float boost = cardRoleBoosts.get(role.identifier());
+            if (boost != null && boost > 1f) {
+                boostedRoles.put(role, boost);
+            }
         }
+        applyCardRoleBoosts(roleWeights, boostedRoles);
         applyForcedWeights(roleWeights, forcedRoles);
 
         // 构建计数映射
@@ -166,6 +174,26 @@ public class RoleAssignmentPool {
         }
     }
 
+    /**
+     * 按「指定角色卡」的倍率抬高目标职业在池内的权重。
+     *
+     * <p>
+     * 与 {@link #applyForcedWeights} 的区别：这里<b>不是</b>必选，只是把该职业的抽取概率
+     * 放大若干倍，本局职业池里仍可能出现别的职业；也不会把被禁用 / 未启用的职业强行塞进池
+     * （它们在建池的过滤阶段就已经被排除了）。
+     */
+    private static void applyCardRoleBoosts(HashMap<SRERole, Float> roleWeights,
+            HashMap<SRERole, Float> boostedRoles) {
+        if (boostedRoles.isEmpty())
+            return;
+        for (var entry : boostedRoles.entrySet()) {
+            Float current = roleWeights.get(entry.getKey());
+            if (current == null || current <= 0f) {
+                continue;
+            }
+            roleWeights.put(entry.getKey(), current * entry.getValue());
+        }
+    }
     /**
      * 从池中选择一个角色
      * 

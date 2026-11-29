@@ -52,7 +52,7 @@ public final class CommandBlockSkyLight {
         }
         float[] override = new float[3];
         if (CommandBlockFinaleClient.overrideSky(override)) {
-            return color.lerp(new Vec3(override[0], override[1], override[2]), 0.92D);
+            return color.lerp(new Vec3(override[0], override[1], override[2]), 0.80D);
         }
         return color.lerp(new Vec3(DOME_RED, DOME_GREEN, DOME_BLUE), DOME_BLEND);
     }
@@ -60,9 +60,10 @@ public final class CommandBlockSkyLight {
     public static void tintFog(float red, float green, float blue, float[] out) {
         float[] override = new float[3];
         if (CommandBlockFinaleClient.overrideSky(override)) {
-            out[0] = Mth.lerp(0.92F, red, override[0]);
-            out[1] = Mth.lerp(0.92F, green, override[1]);
-            out[2] = Mth.lerp(0.92F, blue, override[2]);
+            // 雾色仅柔和混入氛围色，保持远景地图轮廓清晰通透
+            out[0] = Mth.lerp(0.55F, red, override[0]);
+            out[1] = Mth.lerp(0.55F, green, override[1]);
+            out[2] = Mth.lerp(0.55F, blue, override[2]);
             return;
         }
         out[0] = Mth.lerp(DOME_BLEND, red, DOME_RED);

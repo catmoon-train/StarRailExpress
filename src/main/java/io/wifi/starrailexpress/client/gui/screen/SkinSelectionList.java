@@ -16,6 +16,7 @@
 package io.wifi.starrailexpress.client.gui.screen;
 
 import io.wifi.starrailexpress.client.ui.SRETheme;
+import io.wifi.starrailexpress.client.gui.anim.GuiAnim;
 import io.wifi.starrailexpress.cca.SREPlayerSkinsComponent;
 import io.wifi.starrailexpress.content.item.SkinableItem;
 import io.wifi.starrailexpress.index.SREDataComponentTypes;
@@ -419,7 +420,11 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
                 int entryWidth, int entryHeight,
                 int mouseX, int mouseY, boolean hovered, float partialTick) {
             this.hovered = hovered;
-            hoverAnimation = Mth.lerp(0.2f, hoverAnimation, hovered ? 1f : 0f);
+            float dt = GuiAnim.currentDelta();
+            hoverAnimation = GuiAnim.toggle(hoverAnimation, hovered, 14f, dt);
+            if (hoverAnimation < 0.005f) {
+                hoverAnimation = 0f;
+            }
             updateCurrentSkin();
 
             renderEntryBackground(guiGraphics, x, y, entryWidth, entryHeight);
@@ -448,15 +453,6 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
             g.fill(x + 2, y + height - 3, x + width - 6, y + height - 2, borderColor);
             g.fill(x + 2, y + 2, x + 3, y + height - 2, borderColor);
             g.fill(x + width - 7, y + 2, x + width - 6, y + height - 2, borderColor);
-
-            // 悬停微弱辉光
-            if (hoverAnimation > 0 && isUnlocked) {
-                int glowAlpha = (int) (hoverAnimation * 25) << 24;
-                for (int i = 1; i <= 2; i++) {
-                    g.fill(x - i + 2, y - i + 2, x + width + i - 6, y + height + i - 2,
-                            glowAlpha | SRETheme.GOLD);
-                }
-            }
         }
 
         private void renderSkinIcon(GuiGraphics g, int x, int y, int height) {

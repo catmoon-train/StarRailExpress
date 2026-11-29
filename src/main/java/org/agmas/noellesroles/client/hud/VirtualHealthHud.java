@@ -66,9 +66,6 @@ public final class VirtualHealthHud {
         int x = (width - barWidth) / 2;
         int y = Math.max(4, height - 88);
         boolean flash = STATE.flashing();
-        g.fillGradient(x - 4, y - 4, x + barWidth + 4, y + 19, SRETheme.withAlpha(SRETheme.SURFACE_TOP_SOFT, 0xD8), SRETheme.withAlpha(SRETheme.SURFACE_BOTTOM, 0xD8));
-        g.renderOutline(x - 4, y - 4, barWidth + 8, 23, flash ? SRETheme.TEXT : SRETheme.BORDER);
-        g.fill(x - 3, y - 3, x + barWidth + 3, y - 2, SRETheme.withAlpha(SRETheme.BRASS_BRIGHT, 0x33));
         g.drawCenteredString(client.font, label, width / 2, y, flash ? 0xFFFFFFFF : SRETheme.TEXT);
         g.fill(x, y + 11, x + barWidth, y + 15, 0xAA000000);
         int fill = Mth.ceil(barWidth * Mth.clamp(current / (float) max, 0F, 1F));

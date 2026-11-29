@@ -19,6 +19,7 @@ import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.OnGameEnd;
 import io.wifi.starrailexpress.game.roles.SpecialGameModeRoles;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
@@ -519,6 +520,68 @@ public class PlayerRoleWeightManager {
             return 1F;
         }
         return boost.multiplier();
+    }
+
+    // ==================== 自定义卡「指定角色」加成 ====================
+
+    /**
+     * 指定角色卡在本局的加成：UUID → 目标职业 + 倍率。
+     *
+     * <p>
+     * 与阵营加成同样是<b>纯抽取期状态</b>，不写进 {@link WeightInfo}：它只影响
+     * {@code RoleAssignmentPool} 里该职业实例的抽取权重（谁被抽中去扮演它），
+     * 既不会污染历史权重记账，也不会改变权重指令里显示的百分比。
+     * 登记 / 清除统一由 {@code io.wifi.starrailexpress.backpack.FactionCardForcing} 负责。
+     */
+    private static final HashMap<UUID, CardRoleBoost> CARD_ROLE_BOOSTS = new HashMap<>();
+
+    /** 指定角色卡加成：目标职业 ID + 抽取倍率。 */
+    public record CardRoleBoost(ResourceLocation role, float multiplier) {
+    }
+
+    /** 登记指定角色卡加成；倍率不大于 1 视为「没有加成」。 */
+    public static void setCardRoleBoost(UUID player, ResourceLocation role, float multiplier) {
+        if (player == null || role == null || multiplier <= 1F) {
+            return;
+        }
+        CARD_ROLE_BOOSTS.put(player, new CardRoleBoost(role, multiplier));
+    }
+
+    public static void clearCardRoleBoost(UUID player) {
+        if (player != null) {
+            CARD_ROLE_BOOSTS.remove(player);
+        }
+    }
+
+    public static void clearAllCardRoleBoosts() {
+        CARD_ROLE_BOOSTS.clear();
+    }
+
+    /** 该玩家「被抽中去扮演 {@code role}」的加成倍率；没有指定角色卡或职业不匹配时为 1。 */
+    public static float getCardRoleBoost(UUID player, ResourceLocation role) {
+        if (player == null || role == null) {
+            return 1F;
+        }
+        CardRoleBoost boost = CARD_ROLE_BOOSTS.get(player);
+        if (boost == null || !role.equals(boost.role())) {
+            return 1F;
+        }
+        return boost.multiplier();
+    }
+
+    /**
+     * 本局所有「指定角色卡」请求的目标职业 → 倍率。
+     *
+     * <p>
+     * 供 {@code RoleAssignmentPool} 在建池时把这些职业的权重抬高：卡片只提高倾向，
+     * 是否真的进池仍由职业池的过滤（地图禁用 / 职业启用 / 模式专属）与数量上限决定。
+     */
+    public static Map<ResourceLocation, Float> cardRoleBoosts() {
+        Map<ResourceLocation, Float> merged = new HashMap<>();
+        for (CardRoleBoost boost : CARD_ROLE_BOOSTS.values()) {
+            merged.merge(boost.role(), boost.multiplier(), Math::max);
+        }
+        return merged;
     }
 
     public static double getMaxWeight(ServerPlayer player) {

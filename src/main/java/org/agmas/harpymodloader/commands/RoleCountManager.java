@@ -20,10 +20,14 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
+import io.wifi.ConfigCompact.network.RoleEnableInfoPacket;
 import io.wifi.starrailexpress.SREConfig;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import org.agmas.harpymodloader.Harpymodloader;
 import org.agmas.harpymodloader.config.HarpyModLoaderConfig;
 
@@ -63,6 +67,46 @@ public class RoleCountManager {
                 .executes(RoleCountManager::resetCounts));
     }
 
+    /**
+     * 改完人数后把新快照推回在线客户端。
+     *
+     * <p>
+     * 设置页显示的人数取自客户端镜像（{@link io.wifi.ConfigCompact.ui.RoleManageConfigUI} 的
+     * {@code forced*Count}），只在打开界面时拉一次；服务端改完不推的话，玩家必须关掉界面再打开
+     * 才能看到新值。这里跟 {@link io.wifi.starrailexpress.game.RoundOverrides#syncToAll} 一样
+     * 复用 {@code RoleEnableInfoPacket} 全量广播。
+     *
+     * <p>
+     * 只发给有权限打开设置页的玩家（{@code hasPermissions(2)}，与
+     * {@code GameMenuEntries} 里进入本页的门槛一致）：这份快照带着全部职业 / 修饰符开关，
+     * 普通玩家既看不到这一页也用不上它，没必要跟着收。
+     *
+     * <p>
+     * 广播失败不能影响「人数已经改了」这件事，所以异常只记日志。
+     */
+    private static void syncCounts(CommandSourceStack source) {
+        MinecraftServer server = source.getServer();
+        // 快照只建一次：内容对所有玩家一样，逐人重建会白做一遍开关表与 JSON 序列化
+        RoleEnableInfoPacket packet;
+        try {
+            packet = ListRolesCommand.getRoleAndModifierEnableInfoPacket(false,
+                    server.getPlayerList().getPlayerCount());
+        } catch (Throwable error) {
+            Harpymodloader.LOGGER.warn("Failed to build role count snapshot for sync", error);
+            return;
+        }
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (!player.hasPermissions(2)) {
+                continue;
+            }
+            try {
+                ServerPlayNetworking.send(player, packet);
+            } catch (Throwable error) {
+                Harpymodloader.LOGGER.warn("Failed to sync role counts to {}", player.getName().getString(), error);
+            }
+        }
+    }
+
     private static int setNeutralCount(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         if (!Harpymodloader.officialVerify) {
             return 1;
@@ -78,6 +122,8 @@ public class RoleCountManager {
                             Component.translatable("display.type.role.neutral_all"), count),
                     false);
         }
+        // 改完立刻把新值推回客户端：设置页的人数行读的是客户端镜像，不推就得重开界面才刷新
+        syncCounts(context.getSource());
         return 1;
     }
 
@@ -93,6 +139,7 @@ public class RoleCountManager {
                             Component.translatable("display.type.role.killer"), count),
                     false);
         }
+        syncCounts(context.getSource());
         return 1;
     }
 
@@ -108,6 +155,7 @@ public class RoleCountManager {
                             Component.translatable("display.type.role.vigilante"), count),
                     false);
         }
+        syncCounts(context.getSource());
         return 1;
     }
 
@@ -116,6 +164,7 @@ public class RoleCountManager {
         forcedVigilanteCount = -1;
         forcedNeutralCount = -1;
         context.getSource().sendSuccess(() -> Component.translatable("Reseted!"), false);
+        syncCounts(context.getSource());
         return 1;
     }
 

@@ -140,7 +140,9 @@ public class InGameHudMixin {
 
     @WrapMethod(method = "renderPlayerHealth")
     private void tmm$removeStatusBars(GuiGraphics context, Operation<Void> original) {
-
+        if (org.agmas.noellesroles.client.CommandBlockFinaleClient.isActive()) {
+            return;
+        }
         if (SREClient.shouldRenderVanillaHud()) {
             original.call(context);
         }
@@ -148,6 +150,9 @@ public class InGameHudMixin {
 
     @WrapMethod(method = "renderExperienceBar")
     private void tmm$removeExperienceBar(GuiGraphics context, int x, Operation<Void> original) {
+        if (org.agmas.noellesroles.client.CommandBlockFinaleClient.isActive()) {
+            return;
+        }
         if (SREClient.shouldRenderVanillaHud()) {
             original.call(context, x);
         }
@@ -155,6 +160,9 @@ public class InGameHudMixin {
 
     @WrapMethod(method = "renderTabList")
     private void tmm$removePlayerList(GuiGraphics context, DeltaTracker tickCounter, Operation<Void> original) {
+        if (org.agmas.noellesroles.client.CommandBlockFinaleClient.isActive()) {
+            return;
+        }
         if (SREClient.shouldRenderVanillaHud()) {
             original.call(context, tickCounter);
             return;
@@ -168,6 +176,9 @@ public class InGameHudMixin {
 
     @WrapMethod(method = "renderExperienceLevel")
     private void tmm$removeExperienceLevel(GuiGraphics context, DeltaTracker tickCounter, Operation<Void> original) {
+        if (org.agmas.noellesroles.client.CommandBlockFinaleClient.isActive()) {
+            return;
+        }
         if (SREClient.shouldRenderVanillaHud()) {
             original.call(context, tickCounter);
         }

@@ -18,6 +18,8 @@ package io.wifi.starrailexpress.content.command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import io.wifi.starrailexpress.api.SRERole;
+import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.backpack.BackpackManager;
 import io.wifi.starrailexpress.backpack.BackpackManager.ActivateResult;
 import io.wifi.starrailexpress.backpack.FactionCardCooldown;
@@ -25,6 +27,7 @@ import io.wifi.starrailexpress.progression.ProgressionState.FactionCardType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -50,11 +53,23 @@ public final class ProgressionCommand {
         return builder.buildFuture();
     };
 
-    /** 自定义卡的目标阵营自动补全：只有四个真实阵营。 */
+    /**
+     * 自定义卡的目标自动补全：阵营键 + 该玩家今日个人职业池里的职业 ID。
+     *
+     * <p>
+     * 两种写法并存：{@code custom killer} 走老的「按阵营强制」，{@code custom starrailexpress:doctor}
+     * 走新的「指定职业、只提高概率」。同时列出职业 ID 方便玩家直接抄。
+     */
     private static final SuggestionProvider<CommandSourceStack> TARGET_TYPES = (context, builder) -> {
         for (FactionCardType type : FactionCardType.values()) {
             if (type.isSelectableTarget()) {
                 builder.suggest(type.questKey);
+            }
+        }
+        ServerPlayer player = context.getSource().getPlayer();
+        if (player != null) {
+            for (String role : BackpackManager.dailyRolePool(player)) {
+                builder.suggest(role);
             }
         }
         return builder.buildFuture();
@@ -69,7 +84,7 @@ public final class ProgressionCommand {
                                         context.getSource().getPlayerOrException(),
                                         StringArgumentType.getString(context, "type"),
                                         null))
-                                .then(Commands.argument("target", StringArgumentType.word())
+                                .then(Commands.argument("target", StringArgumentType.greedyString())
                                         .suggests(TARGET_TYPES)
                                         .executes(context -> activate(
                                                 context.getSource().getPlayerOrException(),
@@ -77,13 +92,31 @@ public final class ProgressionCommand {
                                                 StringArgumentType.getString(context, "target")))))));
     }
 
+    /**
+     * 使用一张卡。{@code rawTarget} 对自定义卡有两种含义：
+     * <ul>
+     * <li>四个阵营键之一 → 老的「按阵营强制」路径（{@link BackpackManager#activateCardResult}）</li>
+     * <li>职业 ID → 新的「指定角色」路径（{@link BackpackManager#activateCardForRole}），
+     * 只大幅提高抽到该职业的概率，抽不到局末退卡</li>
+     * </ul>
+     */
     private static int activate(ServerPlayer player, String rawType, String rawTarget) {
         FactionCardType type = FactionCardType.fromString(rawType);
-        // 固定阵营卡的目标就是它自己；自定义卡的目标来自 target 参数
-        FactionCardType target = type == FactionCardType.CUSTOM
-                ? FactionCardType.targetFromString(rawTarget)
-                : type;
-        ActivateResult result = BackpackManager.activateCardResult(player, type, target);
+        ActivateResult result;
+        if (type == FactionCardType.CUSTOM) {
+            FactionCardType factionTarget = FactionCardType.targetFromString(rawTarget);
+            if (factionTarget.isSelectableTarget()) {
+                result = BackpackManager.activateCardResult(player, type, factionTarget);
+            } else {
+                // 不是阵营键：按职业 ID 解析（含 "doctor" 这种省略命名空间的写法）
+                ResourceLocation roleId = resolveRoleId(rawTarget);
+                result = roleId == null
+                        ? ActivateResult.NEEDS_TARGET
+                        : BackpackManager.activateCardForRole(player, type, roleId);
+            }
+        } else {
+            result = BackpackManager.activateCardResult(player, type, type);
+        }
         if (result == ActivateResult.SUCCESS) {
             return 1;
         }
@@ -93,10 +126,26 @@ public final class ProgressionCommand {
                     FactionCardCooldown.formatRemaining(BackpackManager.remainingCooldownMs(player, type)));
             case ALREADY_ACTIVE -> Component.translatable("message.sre.progression.faction_card_already_active");
             case NEEDS_TARGET -> Component.translatable("message.sre.progression.faction_card_needs_target");
+            case ROLE_NOT_IN_DAILY_POOL -> Component.translatable(
+                    "message.sre.progression.custom_card_role_not_in_pool", rawTarget == null ? "" : rawTarget);
             case INVALID, SUCCESS -> Component.translatable("message.sre.progression.faction_card_activate_failed",
                     Component.translatable(type.displayName));
         };
         player.displayClientMessage(message, true);
         return 0;
+    }
+
+    /** 把玩家写的目标解析成职业 ID：先按完整 ID，再按路径（省略命名空间）。 */
+    private static ResourceLocation resolveRoleId(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        String text = raw.trim();
+        ResourceLocation full = ResourceLocation.tryParse(text);
+        if (full != null && TMMRoles.getRole(full) != null) {
+            return full;
+        }
+        SRERole byPath = TMMRoles.ROLES_BY_PATH.get(text);
+        return byPath == null ? null : byPath.identifier();
     }
 }

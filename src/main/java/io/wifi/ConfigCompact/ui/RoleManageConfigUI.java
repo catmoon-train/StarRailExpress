@@ -65,6 +65,27 @@ public class RoleManageConfigUI {
         autoNeutralCount = autoNeutral;
     }
 
+    /**
+     * 乐观写入某一种强制人数（{@link #forcedKillerCount} 那一族）。
+     *
+     * <p>
+     * 游戏设置页点 {@code +/-/自动} 后先用它把本地镜像改成新值：服务端会广播一份真快照回来覆盖，
+     * 但在那之前界面就读到旧值、连续点第二次还会按旧值加减而丢步。取值口径与
+     * {@code /setRoleCount <kind> <n>} 一致，{@code -1} = 自动。
+     *
+     * @param kind {@code killer} / {@code vigilante} / {@code neutral}，其它值忽略
+     */
+    public static void setForcedRoleCount(String kind, int value) {
+        switch (kind) {
+            case "killer" -> forcedKillerCount = value;
+            case "vigilante" -> forcedVigilanteCount = value;
+            case "neutral" -> forcedNeutralCount = value;
+            default -> {
+                // 未知种类不猜，交给服务端快照决定
+            }
+        }
+    }
+
     // ── 本局覆盖（设置页可改，直接影响下一局）────────────────────────────
     /** 本局时长覆盖（分钟）；{@code -1} = 跟随模式默认。 */
     public static int roundMinutes = -1;

@@ -16,6 +16,8 @@
 package io.wifi.starrailexpress.client.gui.screen;
 
 import io.wifi.starrailexpress.api.RoleTeam;
+import io.wifi.starrailexpress.api.SRERole;
+import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.backpack.BackpackState;
 import io.wifi.starrailexpress.backpack.FactionCardCooldown;
 import io.wifi.starrailexpress.backpack.PendingCardState;
@@ -27,7 +29,9 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import org.agmas.noellesroles.utils.RoleUtils;
 
 /**
  * 场外背包界面：展示各类阵营卡的持有量与状态，点击卡片即使用（走 {@code sre:pass activate} 命令）。
@@ -188,11 +192,30 @@ public class BackpackScreen extends Screen {
         } else {
             g.fill(rowX, statusY, rowX + rowW, statusY + statusH, SRETheme.SCROLL_TRACK);
         }
-        Component status = pending.active()
-                ? Component.translatable("sre.backpack.active", Component.translatable(pending.targetType().displayName))
-                : Component.translatable("sre.backpack.idle");
-        g.drawCenteredString(font, status, panelX + panelW / 2, statusY + (statusH - 8) / 2,
+        g.drawCenteredString(font, statusLine(), panelX + panelW / 2, statusY + (statusH - 8) / 2,
                 pending.active() ? SRETheme.TEXT : SRETheme.MUTED);
+    }
+
+    /**
+     * 「本局已生效」那一行：指定角色卡显示职业名，阵营卡显示阵营名。
+     *
+     * <p>
+     * 指定角色卡的 {@code targetType()} 是按职业反推出来的阵营，直接显示阵营会误导玩家
+     * （他选的是某个具体职业），所以优先用职业名。
+     */
+    private Component statusLine() {
+        if (!pending.active()) {
+            return Component.translatable("sre.backpack.idle");
+        }
+        ResourceLocation roleId = pending.targetRoleId();
+        if (roleId != null) {
+            SRERole role = TMMRoles.getRole(roleId);
+            if (role != null) {
+                return Component.translatable("sre.backpack.active", RoleUtils.getRoleName(role));
+            }
+        }
+        return Component.translatable("sre.backpack.active",
+                Component.translatable(pending.targetType().displayName));
     }
 
     private void renderCardRow(GuiGraphics g, int index, int mouseX, int mouseY) {

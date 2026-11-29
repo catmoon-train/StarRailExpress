@@ -421,7 +421,7 @@ public class SREHideAndSeekGameMode extends SREMurderGameMode {
             }
             if (selectedRole != null) {
                 int selectedRoleType = PlayerRoleWeightManager.getRoleType(selectedRole);
-                Player selectedPlayer = pickPlayerWithProgressBias(serverWorld, unassignedPlayers, selectedRoleType);
+                Player selectedPlayer = pickPlayerWithProgressBias(serverWorld, unassignedPlayers, selectedRoleType, selectedRole);
                 if (selectedPlayer != null) {
                     unassignedPlayers.remove(selectedPlayer);
                     roleAssignments.put(selectedPlayer, selectedRole);

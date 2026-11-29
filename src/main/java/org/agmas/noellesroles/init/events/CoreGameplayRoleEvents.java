@@ -192,6 +192,10 @@ public final class CoreGameplayRoleEvents {
             SREPlayerShopComponent.KEY.get(player).addToBalance(25);
         }
         TwinChildrenTaskShare.onTaskCompleted(player);
+        if (player instanceof ServerPlayer serverPlayer) {
+            org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent.KEY.get(serverPlayer)
+                    .restore(org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent.eighthMaxHealth());
+        }
     }
 
     /** 保留静态计时表和首次字段读取后的时机，不修复原自减写回覆盖加速值的既有行为。 */

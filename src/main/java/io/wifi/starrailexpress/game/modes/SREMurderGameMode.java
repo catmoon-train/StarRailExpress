@@ -795,7 +795,7 @@ public class SREMurderGameMode extends GameMode {
             }
             if (selectedRole != null) {
                 int selectedRoleType = PlayerRoleWeightManager.getRoleType(selectedRole);
-                Player selectedPlayer = pickPlayerWithProgressBias(serverWorld, unassignedPlayers, selectedRoleType);
+                Player selectedPlayer = pickPlayerWithProgressBias(serverWorld, unassignedPlayers, selectedRoleType, selectedRole);
                 if (selectedPlayer != null) {
                     unassignedPlayers.remove(selectedPlayer);
                     roleAssignments.put(selectedPlayer, selectedRole);
@@ -855,8 +855,20 @@ public class SREMurderGameMode extends GameMode {
 
     public static Player pickPlayerWithProgressBias(ServerLevel serverWorld, List<ServerPlayer> unassignedPlayers,
             int selectedRoleType) {
-        // 目前采用forceTeam逻辑所以无需判断
         return PlayerRoleAssigner.pickByInverseWeight(unassignedPlayers, selectedRoleType);
+    }
+
+    /**
+     * 同上，但把「抽的是哪个职业」也带进去。
+     *
+     * <p>
+     * 持有自定义卡并指定了这个职业的玩家会额外乘上定向加成（{@link FactionCardForcing}），
+     * 于是「谁拿到这个职业」明显偏向持卡人，而抽取本身仍然是随机的——抽不到就在局末结算时退卡。
+     */
+    public static Player pickPlayerWithProgressBias(ServerLevel serverWorld, List<ServerPlayer> unassignedPlayers,
+            int selectedRoleType, SRERole role) {
+        return PlayerRoleAssigner.pickByInverseWeight(unassignedPlayers, selectedRoleType,
+                role == null ? null : role.identifier());
     }
 
     @Override

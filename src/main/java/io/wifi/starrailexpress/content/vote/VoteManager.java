@@ -54,11 +54,10 @@ public class VoteManager {
     public static void registerEvents() {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, joinedServer) -> {
             VoteSession session = getCurrentSession();
-            if (session != null && !session.isEnded()) {
-                if (session.getTargetPlayers() == null
-                        || session.getTargetPlayers().contains(handler.getPlayer().getUUID())) {
-                    ServerPlayNetworking.send(handler.getPlayer(), VoteSyncS2CPacket.fullSync(session));
-                }
+            // isAllowedToVote 在不限制参与者时恒为 true；用 getTargetPlayers() 判空会漏掉「无目标」的投票
+            if (session != null && !session.isEnded()
+                    && session.isAllowedToVote(handler.getPlayer().getUUID())) {
+                ServerPlayNetworking.send(handler.getPlayer(), VoteSyncS2CPacket.fullSync(session));
             }
         });
     }
@@ -114,16 +113,36 @@ public class VoteManager {
         return session;
     }
 
+    /**
+     * 只读查看当前会话：<b>不会</b>触发「到点结束 / 派发结束回调」的逻辑。
+     *
+     * <p>
+     * 给「当前是否正在跑某类投票」这类查询用（例如
+     * {@link io.wifi.starrailexpress.content.vote.RolePoolVote#isRunning()}），
+     * 避免查询动作本身把投票提前结束掉。
+     */
+    @Nullable
+    public static VoteSession peekSession() {
+        return currentSession == null || currentSession.isEnded() ? null : currentSession;
+    }
+
     @Nullable
     public static VoteSession getCurrentSession() {
-        if (currentSession != null && !currentSession.isEnded()
-                && currentSession.shouldEnd(server.overworld().getGameTime())) {
-            currentSession.markEnded();
+        if (server == null) {
+            return null;
+        }
+        VoteSession ending = currentSession;
+        if (ending != null && !ending.isEnded() && ending.shouldEnd(server.overworld().getGameTime())) {
+            ending.markEnded();
             broadcastEnd();
-            fireEndCallbacks(currentSession);
-            // 投票结束后清除currentSession，允许开启新的投票
-            currentSession = null;
-            optionsSent = false;
+            // 结束回调里可能立刻开启下一段投票（模式投票 → 职业池投票 → 地图投票）：
+            // 这里只能清掉「自己」这个会话，不能把回调里新建的会话一起清掉，
+            // 否则新会话会变成没人 tick、没人同步的孤儿（客户端界面卡住、投票直接消失）。
+            fireEndCallbacks(ending);
+            if (currentSession == ending) {
+                currentSession = null;
+                optionsSent = false;
+            }
             return null;
         }
         if (currentSession != null && currentSession.isEnded()) {
@@ -135,10 +154,14 @@ public class VoteManager {
     }
 
     public static void stopCurrentVote() {
-        if (currentSession != null && !currentSession.isEnded()) {
-            currentSession.markEnded();
-            broadcastEnd();
-            fireEndCallbacks(currentSession);
+        VoteSession stopping = currentSession;
+        if (stopping == null || stopping.isEnded()) {
+            return;
+        }
+        stopping.markEnded();
+        broadcastEnd();
+        fireEndCallbacks(stopping);
+        if (currentSession == stopping) {
             currentSession = null;
             optionsSent = false;
         }
@@ -184,9 +207,12 @@ public class VoteManager {
             if (!session.isEnded() && session.shouldEnd(server.overworld().getGameTime())) {
                 session.markEnded();
                 broadcastEnd();
+                // 与 getCurrentSession 同理：回调里可能直接开下一段投票，不能无条件清空。
                 fireEndCallbacks(session);
-                currentSession = null;
-                optionsSent = false;
+                if (currentSession == session) {
+                    currentSession = null;
+                    optionsSent = false;
+                }
             }
             // 可拼接选项名称
             StringBuilder names = new StringBuilder();
@@ -236,7 +262,9 @@ public class VoteManager {
     }
 
     private static void fireEndCallbacks(VoteSession session) {
-        for (Consumer<VoteSession> c : endCallbacks) {
+        // 复制一份再遍历：结束回调里可能立刻开启下一段投票（→ startVote → clear() 清空 endCallbacks），
+        // 直接遍历原表会抛 ConcurrentModificationException，把后面的回调全部跳过。
+        for (Consumer<VoteSession> c : List.copyOf(endCallbacks)) {
             try {
                 c.accept(session);
             } catch (Exception e) {
@@ -255,10 +283,13 @@ public class VoteManager {
         } else {
             packet = VoteSyncS2CPacket.update(currentSession);
         }
-        Set<UUID> targets = currentSession.getTargetPlayers();
+        VoteSession session = currentSession;
         for (ServerLevel level : server.getAllLevels()) {
             for (ServerPlayer player : level.players()) {
-                if (targets == null || targets.contains(player.getUUID())) {
+                // 用 isAllowedToVote 判断：没有指定目标玩家的投票（职业池 / 模式 / 地图前那几步）
+                // 必须广播给所有人。曾按 getTargetPlayers().contains(...) 判断，
+                // 而它在「不限制参与者」时返回空集合，结果谁都收不到包，界面一片空白。
+                if (session.isAllowedToVote(player.getUUID())) {
                     ServerPlayNetworking.send(player, packet);
                 }
             }
@@ -269,9 +300,9 @@ public class VoteManager {
         if (server == null)
             return;
         VoteSyncS2CPacket packet = VoteSyncS2CPacket.end();
-        Set<UUID> targets = currentSession != null ? currentSession.getTargetPlayers() : null;
+        VoteSession session = currentSession;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (targets == null || targets.contains(player.getUUID())) {
+            if (session == null || session.isAllowedToVote(player.getUUID())) {
                 ServerPlayNetworking.send(player, packet);
             }
         }

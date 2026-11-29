@@ -16,6 +16,7 @@ import org.agmas.noellesroles.content.item.KatanaItem;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.init.NRSounds;
 import org.agmas.noellesroles.content.item.RiotShieldHandler;
+import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
 
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -134,6 +135,9 @@ public final class KatanaHandler {
         // ── 格挡成功 ──
         playParrySound(victim);
         recordParryReplay(victim);
+        if (victim instanceof ServerPlayer serverPlayer) {
+            DreamHealthComponent.KEY.get(serverPlayer).restoreToAtLeastEighth();
+        }
         // 消耗 1 点耐久（耐久不会降至低于 1）
         if (!victim.isCreative() && stack.getMaxDamage() > 0
                 && stack.getDamageValue() < stack.getMaxDamage() - 1) {

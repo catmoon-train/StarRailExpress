@@ -1,7 +1,7 @@
 package org.agmas.noellesroles.client;
 
-import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -38,32 +38,36 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * 命令方块模式结局演出的客户端总导演。
+ * 命令方块模式结局演出的客户端总导演（清晰大制作影院版：破碎 18s / 获胜 21s）。
  *
- * <p>包含：
+ * <p>核心设计原则：
  * <ul>
- *   <li>6 大命令方块传说实体巨人（HIM、恐惧魔王狂暴形态、铁傀儡、Null、Error404、方块石头人）依次降临、落地剧震与专属威慑音效；</li>
- *   <li>地面 8x8 区块网格切分后的真实地表块随机上下错乱偏移渲染（先错位浮空撕裂，再整片塌陷坠入深渊或向上碎裂湮灭）；</li>
- *   <li>防穿模的多机位电影硬切 + 高密度分层音效 + 物理冲击波与 8-Tap 径向动态模糊后处理。</li>
+ *   <li><b>地图始终清晰可见</b>：搭配明亮环境光、克制不糊屏的 Shader 曲线、高位稳健的广角运镜，
+ *       且在 6×6 地面错乱板块中逐列实心采样真实地表方块，避免杂乱挡镜头。</li>
+ *   <li><b>节奏宏大有层次</b>：6 尊 17 格高的传说实体（HIM、恐惧魔王狂暴形态、铁傀儡、Null、Error404、方块石头人）
+ *       以每 12 tick（0.6 秒）间隔逐一砸地，每尊都有清晰冲击波、短促剧震与专属重低音。</li>
+ *   <li><b>地面切分错乱偏移</b>：先清晰展示发光网格切割地图，再将 28 块实心 6×6 地图板块随机向上隆起或向下沉陷，
+ *       最后随高潮爆发坠入漆黑深渊或失重升空湮灭。</li>
  * </ul></p>
  */
 @Environment(EnvType.CLIENT)
 public final class CommandBlockFinaleClient {
     public static final CommandBlockFinaleClient INSTANCE = new CommandBlockFinaleClient();
 
-    /** 地面错乱切分的网格单元尺寸（8x8 方块为一片板块）。 */
-    static final int SLAB_CELL_SIZE = 8;
-    private static final int MAX_DISPLACED_CELLS = 36;
-    private static final int MAX_BLOCKS_PER_CELL = 44;
-    private static final int MAX_WORLD_SHARDS = 340;
-    private static final int MAX_CORE_SHARDS = 220;
-    private static final int MAX_GLITCH_CUBES = 54;
-    private static final int SCAN_BUDGET_PER_TICK = 30000;
+    /** 地面错乱切分的网格单元尺寸（6×6 实心地表板块，无空洞且流畅高帧率）。 */
+    static final int SLAB_CELL_SIZE = 6;
+    private static final int MAX_DISPLACED_CELLS = 28;
+    private static final int MAX_BLOCKS_PER_CELL = 56;
+    private static final int MAX_WORLD_SHARDS = 220;
+    private static final int MAX_CORE_SHARDS = 160;
+    private static final int MAX_GLITCH_CUBES = 20;
+    private static final int SCAN_BUDGET_PER_TICK = 28000;
     private static final int CULL_Y_DOWN = 48;
     private static final int CULL_Y_UP = 64;
 
-    /** 6 座巨型传说实体的依次降落时刻（每 6 tick 砸落一尊，间隔感与威慑感拉满）。 */
-    static final int[] TITAN_DROP_TICKS = {54, 60, 66, 72, 78, 84};
+    /** 6 尊巨型传说实体的依次降落时刻（间隔 12 tick = 0.6s，第 +5 tick 重锤砸地）。 */
+    static final int[] TITAN_DROP_TICKS = {76, 88, 100, 112, 124, 136};
+    static final int TITAN_FALL_TICKS = 5;
 
     private static volatile boolean hideAllowed;
     private static volatile CullVolume cullVolume = CullVolume.NONE;
@@ -94,7 +98,6 @@ public final class CommandBlockFinaleClient {
     private boolean cellsFinalized;
     private int scanDx;
     private int scanDz;
-    private int scanDy;
     private int scanRadius;
     private float lastWaveProgress = -1.0F;
 
@@ -177,7 +180,7 @@ public final class CommandBlockFinaleClient {
     }
 
     public static float titanRingRadius() {
-        return Mth.clamp(INSTANCE.arenaRadius * 0.72F, 24.0F, 42.0F);
+        return Mth.clamp(INSTANCE.arenaRadius * 0.72F, 24.0F, 40.0F);
     }
 
     public static boolean blocksPlayerControl() {
@@ -197,9 +200,9 @@ public final class CommandBlockFinaleClient {
             return false;
         }
         if (INSTANCE.kind == CommandBlockFinaleS2CPacket.KIND_DESTROYED) {
-            return INSTANCE.tick >= 78;
+            return INSTANCE.tick >= 120;
         }
-        return INSTANCE.tick >= 168;
+        return INSTANCE.tick >= 206;
     }
 
     public static boolean shouldHideBlockEntity(BlockPos pos) {
@@ -240,8 +243,8 @@ public final class CommandBlockFinaleClient {
         this.kind = packet.kind();
         this.anchor = new Vec3(packet.anchorX(), packet.anchorY(), packet.anchorZ());
         this.ground = new Vec3(packet.groundX(), packet.groundY(), packet.groundZ());
-        this.arenaRadius = Mth.clamp(packet.arenaRadius(), 20.0F, 96.0F);
-        this.duration = Math.max(80, packet.durationTicks());
+        this.arenaRadius = Mth.clamp(packet.arenaRadius(), 22.0F, 96.0F);
+        this.duration = Math.max(120, packet.durationTicks());
         this.holdsRound = packet.holdsRound();
         this.pendingSnap = false;
         this.tick = 0;
@@ -258,10 +261,10 @@ public final class CommandBlockFinaleClient {
             mc.setScreen(null);
         }
 
-        this.scanRadius = Mth.clamp(Math.round(this.arenaRadius * 0.85F), 24, 44);
+        // 逐列精细扫描场地中心半径 20..28 格内的真实地表，让每个 6x6 板块 100% 实心可辨！
+        this.scanRadius = Mth.clamp(Math.round(this.arenaRadius * 0.68F), 20, 28);
         this.scanDx = -scanRadius;
         this.scanDz = -scanRadius;
-        this.scanDy = -16;
         this.scanDone = false;
         this.cellsFinalized = false;
         this.seenBlocks.clear();
@@ -327,7 +330,7 @@ public final class CommandBlockFinaleClient {
         boundLevel = null;
     }
 
-    // ==================== 逐 Tick 推进与高密度电影音效编排 ====================
+    // ==================== 逐 Tick 推进与清晰宏大音效编排 ====================
 
     private void tickClient(Minecraft mc) {
         if (!active) {
@@ -357,88 +360,92 @@ public final class CommandBlockFinaleClient {
         flushDirtySections(mc);
     }
 
-    /** 命令方块破碎演出（260 tick / 13.0 秒）。 */
+    /** 命令方块破碎演出（360 tick / 18.0 秒）。 */
     private void tickDestroyed(Minecraft mc) {
-        if (tick < 64 && tick % 4 == 0) {
-            spawnGlitchCubeNear(anchor, 11.0D, 0.25D);
-        }
-        if (tick < 60) {
-            int hbInterval = tick < 24 ? 10 : (tick < 44 ? 6 : 4);
+        // Shot 1-2 (0..90): 沉稳心跳递进 + 核心过载警报
+        if (tick < 84) {
+            int hbInterval = tick < 36 ? 14 : (tick < 64 ? 9 : 6);
             if (tick % hbInterval == 0) {
-                float rise = 0.72F + (tick / 60.0F) * 0.65F;
+                float rise = 0.68F + (tick / 84.0F) * 0.62F;
                 playUi(mc, SoundEvents.WARDEN_HEARTBEAT, 1.0F, rise);
-                playUi(mc, SoundEvents.END_PORTAL_FRAME_FILL, 0.78F, rise + 0.1F);
+                playUi(mc, SoundEvents.END_PORTAL_FRAME_FILL, 0.72F, rise + 0.1F);
             }
         }
-        if (tick == 6 || tick == 28 || tick == 48) {
-            playUi(mc, NRSounds.BROKEN_ALARM, 0.85F, 0.90F + (tick / 60.0F) * 0.25F);
-            playUi(mc, SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.95F, 0.75F + (tick / 60.0F) * 0.45F);
+        if (tick == 12 || tick == 42 || tick == 70) {
+            playUi(mc, NRSounds.BROKEN_ALARM, 0.80F, 0.88F + (tick / 80.0F) * 0.25F);
+            playUi(mc, SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.90F, 0.72F + (tick / 80.0F) * 0.42F);
         }
-        if (tick == 14 || tick == 32 || tick == 42 || tick == 52 || tick == 58) {
-            playUi(mc, NRSounds.SHORT_CIRCUIT, 0.90F, 0.80F + (tick / 60.0F) * 0.55F);
-            playUi(mc, SoundEvents.GLASS_BREAK, 0.85F, 0.68F + random.nextFloat() * 0.4F);
-            playUi(mc, SoundEvents.ENDERMAN_TELEPORT, 0.75F, 0.55F + (tick / 60.0F) * 0.6F);
+        if (tick == 28 || tick == 56 || tick == 78) {
+            playUi(mc, NRSounds.SHORT_CIRCUIT, 0.85F, 0.82F + (tick / 80.0F) * 0.48F);
+            playUi(mc, SoundEvents.GLASS_BREAK, 0.82F, 0.68F);
         }
-        if (tick == 20) {
-            playUi(mc, SoundEvents.ELDER_GUARDIAN_CURSE, 0.85F, 0.68F);
+        if (tick == 80) {
+            playUi(mc, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.95F, 0.78F);
+            playUi(mc, SoundEvents.ENDER_DRAGON_FLAP, 0.92F, 0.55F);
         }
-        if (tick == 46) {
-            playUi(mc, SoundEvents.LIGHTNING_BOLT_IMPACT, 1.0F, 0.82F);
-            playUi(mc, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.0F, 0.65F);
-            playUi(mc, SoundEvents.ENDER_DRAGON_FLAP, 0.95F, 0.55F);
-        }
-        if (tick == 56) {
-            playUi(mc, SoundEvents.WARDEN_ROAR, 0.75F, 0.72F);
-        }
-        if (tick == 60) {
-            playUi(mc, NRSounds.TIME_STOP, 1.0F, 1.05F);
-            playUi(mc, SoundEvents.BEACON_DEACTIVATE, 1.0F, 0.52F);
+        if (tick == 85) {
+            playUi(mc, NRSounds.TIME_STOP, 1.0F, 1.02F);
+            playUi(mc, SoundEvents.BEACON_DEACTIVATE, 1.0F, 0.50F);
         }
 
-        // 第 64 tick：命令方块爆碎！
-        if (tick == 64) {
+        // 第 90 tick：命令方块爆碎！
+        if (tick == 90) {
             explodeCommandBlockCore();
-            shockRings.add(new ShockRing(anchor, 2.0F, 6.2F, 44, 0xFFDC55FF));
-            shockRings.add(new ShockRing(anchor, 1.2F, 4.5F, 52, 0xFFFFFFFF));
-            shockRings.add(new ShockRing(ground.add(0.0D, 1.5D, 0.0D), 2.5F, 5.2F, 46, 0xFFB833FF));
-            playUi(mc, SoundEvents.WARDEN_SONIC_BOOM, 1.0F, 0.58F);
-            playUi(mc, SoundEvents.ENDER_DRAGON_DEATH, 0.82F, 0.72F);
-            playUi(mc, SoundEvents.GENERIC_EXPLODE.value(), 1.0F, 0.48F);
-            playUi(mc, SoundEvents.TOTEM_USE, 0.88F, 0.62F);
-            playUi(mc, SoundEvents.TRIDENT_THUNDER.value(), 1.0F, 0.68F);
+            shockRings.add(new ShockRing(anchor, 2.5F, 6.2F, 42, 0xFFDC55FF));
+            shockRings.add(new ShockRing(anchor, 1.4F, 4.6F, 48, 0xFFFFFFFF));
+            shockRings.add(new ShockRing(ground.add(0.0D, 1.5D, 0.0D), 3.0F, 5.4F, 44, 0xFFB833FF));
+            playUi(mc, SoundEvents.WARDEN_SONIC_BOOM, 1.0F, 0.56F);
+            playUi(mc, SoundEvents.ENDER_DRAGON_DEATH, 0.82F, 0.70F);
+            playUi(mc, SoundEvents.GENERIC_EXPLODE.value(), 1.0F, 0.46F);
+            playUi(mc, SoundEvents.TOTEM_USE, 0.85F, 0.60F);
+            playUi(mc, SoundEvents.TRIDENT_THUNDER.value(), 1.0F, 0.64F);
             playUi(mc, SoundEvents.GLASS_BREAK, 1.0F, 0.48F);
-            playUi(mc, SoundEvents.GLASS_BREAK, 0.95F, 0.92F);
             playUi(mc, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.0F, 0.52F);
         }
-        if (tick == 68 || tick == 72 || tick == 76) {
-            playUi(mc, SoundEvents.GLASS_BREAK, 0.95F, 0.55F + (tick - 68) * 0.08F);
-            playUi(mc, SoundEvents.LIGHTNING_BOLT_THUNDER, 0.90F, 0.60F + (tick - 68) * 0.04F);
-            playUi(mc, SoundEvents.GENERIC_EXPLODE.value(), 0.72F, 0.65F);
+        if (tick == 96 || tick == 104) {
+            playUi(mc, SoundEvents.GLASS_BREAK, 0.88F, 0.58F + (tick - 96) * 0.04F);
+            playUi(mc, SoundEvents.LIGHTNING_BOLT_THUNDER, 0.88F, 0.58F);
         }
 
-        // 第 82 tick：先对地面进行 8x8 板块划分并触发随机上下错乱浮空，随后 132 tick 起全图碎裂飞散！
-        if (tick == 86 || tick == 134 || tick == 180) {
-            playUi(mc, NRSounds.SHORT_CIRCUIT, 0.95F, tick == 134 ? 0.88F : 1.12F);
-            playUi(mc, SoundEvents.ENDERMAN_TELEPORT, 0.92F, 0.52F);
-            playUi(mc, SoundEvents.ENDER_DRAGON_FLAP, 1.0F, 0.48F);
-            playUi(mc, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.95F, 0.72F);
-            playUi(mc, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.0F, 0.55F);
-            shockRings.add(new ShockRing(ground.add(0.0D, 2.0D, 0.0D), 2.5F, 5.0F, 36,
-                    tick == 134 ? 0xFFFF3868 : 0xFFCC44FF));
+        // Shot 3 (124..216): 地面网格切分 + 实心 6×6 地图板块逐片上下错乱浮起！
+        if (tick == 124) {
+            playUi(mc, SoundEvents.BEACON_ACTIVATE, 0.95F, 0.72F);
+            playUi(mc, NRSounds.SHORT_CIRCUIT, 0.88F, 0.95F);
+            shockRings.add(new ShockRing(ground.add(0.0D, 1.5D, 0.0D), 3.0F, 5.2F, 36, 0xFF42E8FF));
         }
-        if (tick == 104 || tick == 154 || tick == 200) {
-            playUi(mc, SoundEvents.WARDEN_SONIC_BOOM, 0.78F, 0.68F);
-            playUi(mc, SoundEvents.LIGHTNING_BOLT_THUNDER, 0.95F, 0.58F + random.nextFloat() * 0.22F);
-            playUi(mc, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), 0.92F, 0.58F);
+        if (tick >= 136 && tick < 200 && tick % 7 == 0) {
+            float p = (tick - 136.0F) / 64.0F;
+            playUi(mc, SoundEvents.PISTON_EXTEND, 0.82F, 0.50F + p * 0.35F);
+            playUi(mc, SoundEvents.DEEPSLATE_BREAK, 0.85F, 0.48F + p * 0.25F);
+            if (tick % 14 == 0) {
+                playUi(mc, SoundEvents.AMETHYST_CLUSTER_BREAK, 0.85F, 0.60F + p * 0.35F);
+                playUi(mc, SoundEvents.SHULKER_TELEPORT, 0.72F, 0.65F + p * 0.30F);
+            }
         }
-        if (tick == 180) {
-            playUi(mc, SoundEvents.ENDER_DRAGON_GROWL, 0.95F, 0.60F);
-            playUi(mc, SoundEvents.ELDER_GUARDIAN_CURSE, 0.80F, 0.52F);
+        if (tick == 208) {
+            playUi(mc, NRSounds.TIME_STOP, 0.95F, 0.92F);
+            playUi(mc, SoundEvents.WARDEN_ROAR, 0.82F, 0.64F);
         }
 
-        if (tick >= 124 && tick <= 222) {
-            float progress = smooth((tick - 124.0F) / 96.0F);
-            float maxR = Math.max(arenaRadius * 1.9F, 96.0F);
+        // Shot 4 (216..304): 苍穹裂开 + 时空失真 + 全图失重碎裂升空！
+        if (tick == 216) {
+            shockRings.add(new ShockRing(anchor, 2.5F, 7.2F, 44, 0xFFDD44FF));
+            shockRings.add(new ShockRing(ground.add(0.0D, 2.0D, 0.0D), 3.0F, 5.8F, 40, 0xFFFFFFFF));
+            playUi(mc, SoundEvents.WARDEN_SONIC_BOOM, 1.0F, 0.52F);
+            playUi(mc, SoundEvents.TRIDENT_THUNDER.value(), 1.0F, 0.58F);
+            playUi(mc, SoundEvents.ENDER_DRAGON_GROWL, 0.92F, 0.56F);
+            playUi(mc, SoundEvents.GENERIC_EXPLODE.value(), 0.92F, 0.46F);
+            playUi(mc, SoundEvents.ELDER_GUARDIAN_CURSE, 0.80F, 0.54F);
+        }
+        if (tick == 260) {
+            playUi(mc, SoundEvents.LIGHTNING_BOLT_THUNDER, 0.95F, 0.55F);
+            playUi(mc, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), 0.92F, 0.55F);
+            playUi(mc, NRSounds.SHORT_CIRCUIT, 0.85F, 0.82F);
+        }
+
+        if (tick >= 216 && tick <= 300) {
+            float progress = smooth((tick - 216.0F) / 84.0F);
+            float maxR = Math.max(arenaRadius * 1.85F, 92.0F);
             float innerR = progress * maxR;
             cullVolume = CullVolume.radialOutward(ground.x, ground.y, ground.z, innerR,
                     progress >= 0.985F, snapshotDisplacedKeys());
@@ -446,71 +453,69 @@ public final class CommandBlockFinaleClient {
             spawnWorldShatterWave(mc.level, lastWaveProgress < 0 ? 0.0F : lastWaveProgress * maxR, innerR, true);
             lastWaveProgress = progress;
 
-            if (tick % 4 == 0) {
-                spawnGlitchCubeNear(ground.add(0.0D, 7.0D, 0.0D), Math.min(innerR + 8.0D, 46.0D), 0.35D);
+            if (tick % 10 == 0) {
+                spawnGlitchCubeNear(ground.add(0.0D, 9.0D, 0.0D), Math.min(innerR + 6.0D, 42.0D), 0.28D);
             }
-            if (tick % 5 == 0) {
-                int phase = (tick / 5) % 4;
+            if (tick % 6 == 0) {
+                int phase = (tick / 6) % 4;
                 switch (phase) {
-                    case 0 -> playUi(mc, SoundEvents.GLASS_BREAK, 0.85F, 0.55F + random.nextFloat() * 0.45F);
-                    case 1 -> playUi(mc, SoundEvents.WITHER_BREAK_BLOCK, 0.78F, 0.46F + random.nextFloat() * 0.28F);
-                    case 2 -> playUi(mc, SoundEvents.AMETHYST_CLUSTER_BREAK, 0.88F, 0.50F + random.nextFloat() * 0.45F);
-                    default -> {
-                        playUi(mc, SoundEvents.DEEPSLATE_BREAK, 0.90F, 0.48F + random.nextFloat() * 0.25F);
-                        playUi(mc, SoundEvents.CHORUS_FRUIT_TELEPORT, 0.65F, 0.55F + random.nextFloat() * 0.4F);
-                    }
+                    case 0 -> playUi(mc, SoundEvents.GLASS_BREAK, 0.78F, 0.55F + random.nextFloat() * 0.40F);
+                    case 1 -> playUi(mc, SoundEvents.WITHER_BREAK_BLOCK, 0.74F, 0.46F + random.nextFloat() * 0.25F);
+                    case 2 -> playUi(mc, SoundEvents.AMETHYST_CLUSTER_BREAK, 0.82F, 0.52F + random.nextFloat() * 0.40F);
+                    default -> playUi(mc, SoundEvents.DEEPSLATE_BREAK, 0.84F, 0.48F + random.nextFloat() * 0.22F);
                 }
-            }
-            if (tick % 16 == 0) {
-                playUi(mc, SoundEvents.GENERIC_EXPLODE.value(), 0.68F, 0.52F + random.nextFloat() * 0.22F);
-                playUi(mc, NRSounds.SHORT_CIRCUIT, 0.68F, 0.85F + random.nextFloat() * 0.35F);
             }
         }
 
-        if (tick == 224) {
+        // Shot 5 (304..360): 终末收束落版
+        if (tick == 304) {
             playUi(mc, SoundEvents.END_PORTAL_SPAWN, 1.0F, 0.48F);
-            playUi(mc, SoundEvents.CONDUIT_DEACTIVATE, 1.0F, 0.55F);
-            playUi(mc, SoundEvents.WARDEN_SONIC_BOOM, 0.82F, 0.48F);
+            playUi(mc, SoundEvents.CONDUIT_DEACTIVATE, 1.0F, 0.52F);
+            playUi(mc, SoundEvents.WARDEN_SONIC_BOOM, 0.80F, 0.48F);
         }
-        if (tick == 238) {
-            playUi(mc, SoundEvents.TOTEM_USE, 0.75F, 0.52F);
-            playUi(mc, SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 0.68F);
+        if (tick == 324) {
+            playUi(mc, SoundEvents.TOTEM_USE, 0.72F, 0.50F);
+            playUi(mc, SoundEvents.AMETHYST_BLOCK_CHIME, 0.95F, 0.66F);
         }
-        if (tick == 248) {
-            playUi(mc, SoundEvents.BEACON_DEACTIVATE, 0.95F, 0.48F);
+        if (tick == 342) {
+            playUi(mc, SoundEvents.BEACON_DEACTIVATE, 0.90F, 0.46F);
         }
     }
 
-    /** 命令方块获胜演出（300 tick / 15.0 秒）：6 尊传说巨人重锤降临 + 地面 8x8 随机上下错乱板块 + 深渊崩塌。 */
+    /** 命令方块获胜演出（420 tick / 21.0 秒）：高空清澈锁定 -> 六神逐一砸地 -> 巨块仰视 -> 地面板块错乱 -> 深渊崩塌。 */
     private void tickVictory(Minecraft mc) {
-        // Shot 1 (0..54): 卫星锁定 + 加速滴答扫描 + 警报
-        if (tick < 52 && tick % 3 == 0) {
-            float p = tick / 52.0F;
-            playUi(mc, SoundEvents.UI_BUTTON_CLICK.value(), 0.68F, 1.05F + p * 0.85F);
-            if (tick % 6 == 0) {
-                playUi(mc, NRSounds.BEEP, 0.65F, 0.88F + p * 0.58F);
+        // Shot 1 (0..70): 高空全景锁定 + 节奏扫描音效
+        if (tick < 66 && tick % 4 == 0) {
+            float p = tick / 66.0F;
+            playUi(mc, SoundEvents.UI_BUTTON_CLICK.value(), 0.62F, 1.02F + p * 0.82F);
+            if (tick % 8 == 0) {
+                playUi(mc, NRSounds.BEEP, 0.60F, 0.88F + p * 0.55F);
             }
-            if (tick % 12 == 0) {
-                playUi(mc, SoundEvents.WARDEN_HEARTBEAT, 0.92F, 0.85F + p * 0.45F);
+            if (tick % 16 == 0) {
+                playUi(mc, SoundEvents.WARDEN_HEARTBEAT, 0.90F, 0.82F + p * 0.40F);
             }
         }
-        if (tick == 18 || tick == 34) {
-            playUi(mc, NRSounds.C4_BEEP, 0.85F, tick == 18 ? 0.95F : 1.25F);
-            playUi(mc, SoundEvents.END_PORTAL_FRAME_FILL, 0.92F, tick == 18 ? 0.82F : 1.08F);
+        if (tick == 24 || tick == 46) {
+            playUi(mc, NRSounds.C4_BEEP, 0.82F, tick == 24 ? 0.95F : 1.24F);
+            playUi(mc, SoundEvents.END_PORTAL_FRAME_FILL, 0.90F, tick == 24 ? 0.82F : 1.08F);
         }
-        if (tick == 40) {
-            playUi(mc, NRSounds.BROKEN_ALARM, 0.88F, 1.0F);
-            playUi(mc, SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.95F, 0.85F);
-            playUi(mc, SoundEvents.ELDER_GUARDIAN_CURSE, 0.82F, 0.72F);
+        if (tick == 56) {
+            playUi(mc, NRSounds.BROKEN_ALARM, 0.85F, 0.98F);
+            playUi(mc, SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.95F, 0.82F);
+            playUi(mc, SoundEvents.ELDER_GUARDIAN_CURSE, 0.80F, 0.70F);
         }
 
-        // Shot 2 (54..96): 6 尊巨型传说实体逐一从天而降（每尊落地带独立重锤震撼音效 + 脚下冲击环！）
+        // Shot 2 (70..164): 6 尊 17 格高传说巨神每 12 tick 逐一降临砸地（清晰可辨、威慑拉满！）
+        if (tick == 70) {
+            playUi(mc, SoundEvents.BEACON_ACTIVATE, 1.0F, 0.58F);
+            shockRings.add(new ShockRing(ground.add(0.0D, 1.0D, 0.0D), 3.0F, 4.4F, 30, 0xFFFF2244));
+        }
         float titanR = titanRingRadius();
         for (int i = 0; i < TITAN_DROP_TICKS.length; i++) {
-            int landTick = TITAN_DROP_TICKS[i] + 4; // 下降 4 tick 后重重砸地！
-            if (tick == TITAN_DROP_TICKS[i]) {
-                // 降临前破空呼啸
-                playUi(mc, SoundEvents.ENDER_DRAGON_FLAP, 0.88F, 0.52F + i * 0.04F);
+            int dropTick = TITAN_DROP_TICKS[i];
+            int landTick = dropTick + TITAN_FALL_TICKS;
+            if (tick == dropTick) {
+                playUi(mc, SoundEvents.ENDER_DRAGON_FLAP, 0.85F, 0.52F + i * 0.04F);
             }
             if (tick == landTick) {
                 double ang = (i / 6.0D) * Math.PI * 2.0D + 0.35D;
@@ -519,158 +524,129 @@ public final class CommandBlockFinaleClient {
                     case 0 -> 0xFFFFFFFF; // HIM 圣白
                     case 1 -> 0xFF9C22FF; // 恐惧魔王 暗紫
                     case 2 -> 0xFFDCE6F2; // 铁傀儡 钢白
-                    case 3 -> 0xFF552288; // Null 虚空紫黑
+                    case 3 -> 0xFF552288; // Null 虚空紫
                     case 4 -> 0xFFFF142A; // Error404 错误猩红
-                    default -> 0xFFFFAA33; // 石头人 熔岩岩土
+                    default -> 0xFFFFAA33; // 石头人 熔岩金
                 };
-                shockRings.add(new ShockRing(footPos, 2.2F, 3.8F, 26, ringColor));
+                shockRings.add(new ShockRing(footPos, 2.2F, 3.6F, 24, ringColor));
                 playTitanLandingSound(mc, i);
             }
         }
-        if (tick == 54) {
-            playUi(mc, SoundEvents.BEACON_ACTIVATE, 1.0F, 0.58F);
-            shockRings.add(new ShockRing(ground.add(0.0D, 1.0D, 0.0D), 3.0F, 4.4F, 30, 0xFFFF2244));
+
+        // Shot 3 (164..210): 仰视天穹巨型命令方块蓄能
+        if (tick == 164) {
+            playUi(mc, SoundEvents.WITHER_SPAWN, 0.95F, 0.62F);
+            playUi(mc, SoundEvents.TRIDENT_THUNDER.value(), 0.92F, 0.64F);
+        }
+        if (tick == 176 || tick == 190) {
+            playUi(mc, NRSounds.SHORT_CIRCUIT, 0.85F, 0.86F + (tick - 176) * 0.015F);
+            playUi(mc, SoundEvents.WARDEN_HEARTBEAT, 1.0F, 1.12F);
+        }
+        if (tick == 202) {
+            playUi(mc, NRSounds.TIME_STOP, 0.95F, 0.90F);
         }
 
-        // Shot 3 (96..126): 仰视天穹巨块 + 宽字距故障冲击
-        if (tick == 96) {
-            playUi(mc, SoundEvents.WITHER_SPAWN, 1.0F, 0.62F);
-            playUi(mc, SoundEvents.TRIDENT_THUNDER.value(), 0.95F, 0.65F);
-            playUi(mc, SoundEvents.ENDER_DRAGON_FLAP, 1.0F, 0.52F);
+        // Shot 4 (210..292): 高空清澈俯瞰地面网格切分 + 28 块实心 6×6 地图板块随机上下错乱浮动！
+        if (tick == 210) {
+            playUi(mc, NRSounds.BROKEN_ALARM, 0.84F, 0.88F);
+            playUi(mc, SoundEvents.BEACON_ACTIVATE, 1.0F, 0.84F);
+            playUi(mc, SoundEvents.ENDER_DRAGON_FLAP, 0.90F, 0.56F);
+            shockRings.add(new ShockRing(ground.add(0.0D, 1.5D, 0.0D), 3.0F, 5.4F, 36, 0xFF28F0FF));
         }
-        if (tick == 102 || tick == 110 || tick == 116) {
-            playUi(mc, NRSounds.SHORT_CIRCUIT, 0.92F, 0.82F + (tick - 102) * 0.025F);
-            playUi(mc, SoundEvents.ENDERMAN_TELEPORT, 0.85F, 0.55F + (tick - 102) * 0.03F);
-            playUi(mc, SoundEvents.WARDEN_HEARTBEAT, 1.0F, 1.15F);
-        }
-        if (tick == 121) {
-            playUi(mc, NRSounds.TIME_STOP, 1.0F, 0.88F);
-            playUi(mc, SoundEvents.WARDEN_ROAR, 0.85F, 0.68F);
-        }
-
-        // Shot 4 (126..170): 超广角地平线全景 + 猩红苍穹大爆发
-        if (tick == 126) {
-            shockRings.add(new ShockRing(anchor, 2.2F, 7.6F, 44, 0xFFFF1830));
-            shockRings.add(new ShockRing(ground.add(0.0D, 2.0D, 0.0D), 2.5F, 6.2F, 40, 0xFF33F0FF));
-            playUi(mc, SoundEvents.WARDEN_SONIC_BOOM, 1.0F, 0.50F);
-            playUi(mc, SoundEvents.END_PORTAL_SPAWN, 1.0F, 0.58F);
-            playUi(mc, SoundEvents.LIGHTNING_BOLT_THUNDER, 1.0F, 0.58F);
-            playUi(mc, SoundEvents.TRIDENT_THUNDER.value(), 1.0F, 0.62F);
-            playUi(mc, SoundEvents.ENDER_DRAGON_GROWL, 0.95F, 0.54F);
-            playUi(mc, SoundEvents.TOTEM_USE, 0.82F, 0.55F);
-            playUi(mc, SoundEvents.GENERIC_EXPLODE.value(), 0.95F, 0.45F);
-        }
-        if (tick == 134 || tick == 144 || tick == 156) {
-            playUi(mc, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.88F, 0.65F + random.nextFloat() * 0.35F);
-            playUi(mc, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), 0.92F, 0.62F);
-            playUi(mc, NRSounds.SHORT_CIRCUIT, 0.85F, 1.08F);
-        }
-
-        // Shot 5 (170..214): 高空战术斜飞 + 地面 8x8 划分并剧烈随机上下错乱隆起/下陷！
-        if (tick == 170) {
-            playUi(mc, NRSounds.BROKEN_ALARM, 0.88F, 0.88F);
-            playUi(mc, SoundEvents.BEACON_ACTIVATE, 1.0F, 0.85F);
-            playUi(mc, SoundEvents.ENDER_DRAGON_FLAP, 0.95F, 0.58F);
-            shockRings.add(new ShockRing(ground.add(0.0D, 1.5D, 0.0D), 3.0F, 5.8F, 36, 0xFF28F0FF));
-        }
-        if (tick >= 172 && tick < 212 && tick % 5 == 0) {
-            float p = (tick - 172.0F) / 40.0F;
-            playUi(mc, NRSounds.BEEP, 0.72F, 1.05F + p * 0.65F);
-            playUi(mc, SoundEvents.PISTON_EXTEND, 0.85F, 0.52F + p * 0.38F);
-            if (tick % 10 == 0) {
-                playUi(mc, SoundEvents.DEEPSLATE_BREAK, 0.92F, 0.48F);
-                playUi(mc, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.82F, 0.82F + p * 0.35F);
-                playUi(mc, SoundEvents.SHULKER_TELEPORT, 0.78F, 0.65F + p * 0.4F);
+        if (tick >= 224 && tick < 282 && tick % 6 == 0) {
+            float p = (tick - 224.0F) / 58.0F;
+            playUi(mc, SoundEvents.PISTON_EXTEND, 0.85F, 0.50F + p * 0.36F);
+            playUi(mc, NRSounds.BEEP, 0.62F, 1.05F + p * 0.55F);
+            if (tick % 12 == 0) {
+                playUi(mc, SoundEvents.DEEPSLATE_BREAK, 0.90F, 0.46F);
+                playUi(mc, SoundEvents.SHULKER_TELEPORT, 0.72F, 0.65F + p * 0.35F);
             }
         }
-        if (tick == 206) {
-            playUi(mc, NRSounds.TIME_STOP, 0.95F, 0.95F);
-            playUi(mc, SoundEvents.RESPAWN_ANCHOR_CHARGE, 1.0F, 0.62F);
+        if (tick == 284) {
+            playUi(mc, NRSounds.TIME_STOP, 1.0F, 0.86F);
+            playUi(mc, SoundEvents.WARDEN_ROAR, 0.88F, 0.64F);
         }
 
-        if (tick >= 126 && tick < 268 && tick % 4 == 0) {
-            spawnGlitchCubeNear(ground.add(0.0D, 8.0D, 0.0D), arenaRadius * 0.92D, 0.30D);
-        }
-
-        // Shot 6 (214..268): 深渊俯冲镜 + 错乱板块整片坠入漆黑深渊！
-        if (tick == 214) {
-            shockRings.add(new ShockRing(anchor, 2.2F, 8.4F, 46, 0xFFFFFFFF));
-            shockRings.add(new ShockRing(ground.add(0.0D, 1.5D, 0.0D), 4.0F, 6.6F, 48, 0xFFFF1840));
-            playUi(mc, SoundEvents.ENDER_DRAGON_DEATH, 0.90F, 0.58F);
+        // Shot 5 (292..372): 猩红苍穹大爆发 + 全图错乱板块与地块崩落深渊！
+        if (tick == 292) {
+            shockRings.add(new ShockRing(anchor, 2.5F, 8.0F, 44, 0xFFFF1830));
+            shockRings.add(new ShockRing(ground.add(0.0D, 1.5D, 0.0D), 3.5F, 6.4F, 46, 0xFFFFFFFF));
+            playUi(mc, SoundEvents.ENDER_DRAGON_DEATH, 0.88F, 0.58F);
             playUi(mc, SoundEvents.WARDEN_SONIC_BOOM, 1.0F, 0.48F);
+            playUi(mc, SoundEvents.END_PORTAL_SPAWN, 0.95F, 0.58F);
             playUi(mc, SoundEvents.GENERIC_EXPLODE.value(), 1.0F, 0.42F);
-            playUi(mc, SoundEvents.GLASS_BREAK, 1.0F, 0.44F);
-            playUi(mc, SoundEvents.TRIDENT_THUNDER.value(), 1.0F, 0.52F);
-            playUi(mc, SoundEvents.TOTEM_USE, 0.85F, 0.58F);
+            playUi(mc, SoundEvents.GLASS_BREAK, 1.0F, 0.46F);
+            playUi(mc, SoundEvents.TRIDENT_THUNDER.value(), 1.0F, 0.54F);
+            playUi(mc, SoundEvents.TOTEM_USE, 0.82F, 0.56F);
         }
-        if (tick >= 214 && tick <= 270) {
-            float progress = smooth((tick - 214.0F) / 54.0F);
+        if (tick >= 292 && tick <= 368) {
+            float progress = smooth((tick - 292.0F) / 74.0F);
             float maxR = Math.max(arenaRadius * 1.85F, 92.0F);
             cullVolume = CullVolume.chunkCollapse(ground.x, ground.y, ground.z, progress, maxR, snapshotDisplacedKeys());
             markChunkGridDirty(mc.level, lastWaveProgress, progress, maxR);
             spawnChunkCollapseWave(mc.level, lastWaveProgress < 0 ? 0.0F : lastWaveProgress, progress, maxR);
             lastWaveProgress = progress;
 
-            if (tick % 4 == 0) {
-                int phase = (tick / 4) % 4;
+            if (tick % 10 == 0) {
+                spawnGlitchCubeNear(ground.add(0.0D, 8.0D, 0.0D), arenaRadius * 0.85D, 0.25D);
+            }
+            if (tick % 5 == 0) {
+                int phase = (tick / 5) % 4;
                 switch (phase) {
-                    case 0 -> playUi(mc, SoundEvents.WITHER_BREAK_BLOCK, 0.88F, 0.42F + random.nextFloat() * 0.22F);
-                    case 1 -> playUi(mc, SoundEvents.DEEPSLATE_BREAK, 0.95F, 0.46F + random.nextFloat() * 0.24F);
-                    case 2 -> playUi(mc, SoundEvents.GLASS_BREAK, 0.86F, 0.52F + random.nextFloat() * 0.35F);
-                    default -> playUi(mc, SoundEvents.BASALT_BREAK, 0.92F, 0.44F + random.nextFloat() * 0.22F);
+                    case 0 -> playUi(mc, SoundEvents.WITHER_BREAK_BLOCK, 0.84F, 0.42F + random.nextFloat() * 0.22F);
+                    case 1 -> playUi(mc, SoundEvents.DEEPSLATE_BREAK, 0.90F, 0.46F + random.nextFloat() * 0.24F);
+                    case 2 -> playUi(mc, SoundEvents.GLASS_BREAK, 0.82F, 0.52F + random.nextFloat() * 0.32F);
+                    default -> playUi(mc, SoundEvents.BASALT_BREAK, 0.86F, 0.44F + random.nextFloat() * 0.22F);
                 }
             }
-            if (tick == 228 || tick == 242 || tick == 256) {
-                playUi(mc, SoundEvents.LIGHTNING_BOLT_THUNDER, 0.95F, 0.52F);
-                playUi(mc, SoundEvents.GENERIC_EXPLODE.value(), 0.82F, 0.48F);
-                playUi(mc, NRSounds.SHORT_CIRCUIT, 0.82F, 0.78F);
+            if (tick == 314 || tick == 336 || tick == 356) {
+                playUi(mc, SoundEvents.LIGHTNING_BOLT_THUNDER, 0.92F, 0.52F);
+                playUi(mc, SoundEvents.GENERIC_EXPLODE.value(), 0.78F, 0.48F);
             }
         }
 
-        // Shot 7 (266..300)
-        if (tick == 266) {
+        // Shot 6 (372..420): 终末收束落版
+        if (tick == 372) {
             playUi(mc, SoundEvents.CONDUIT_DEACTIVATE, 1.0F, 0.48F);
-            playUi(mc, SoundEvents.WARDEN_SONIC_BOOM, 0.88F, 0.45F);
-            playUi(mc, NRSounds.SHORT_CIRCUIT, 0.92F, 0.64F);
+            playUi(mc, SoundEvents.WARDEN_SONIC_BOOM, 0.85F, 0.45F);
+            playUi(mc, NRSounds.SHORT_CIRCUIT, 0.88F, 0.64F);
         }
-        if (tick == 280) {
-            playUi(mc, SoundEvents.END_PORTAL_SPAWN, 0.92F, 0.44F);
-            playUi(mc, SoundEvents.BEACON_DEACTIVATE, 1.0F, 0.45F);
+        if (tick == 392) {
+            playUi(mc, SoundEvents.END_PORTAL_SPAWN, 0.90F, 0.44F);
+            playUi(mc, SoundEvents.BEACON_DEACTIVATE, 0.95F, 0.45F);
         }
-        if (tick == 290) {
-            playUi(mc, SoundEvents.ELDER_GUARDIAN_CURSE, 0.72F, 0.48F);
+        if (tick == 408) {
+            playUi(mc, SoundEvents.ELDER_GUARDIAN_CURSE, 0.68F, 0.48F);
         }
     }
 
-    /** 每尊传说巨人砸地时的专属多轨威慑重击音效！ */
+    /** 每尊传说巨人砸地时的专属多轨威慑重击音效。 */
     private void playTitanLandingSound(Minecraft mc, int titanIndex) {
-        // 共同重锤砸地基底
         playUi(mc, SoundEvents.ANVIL_LAND, 1.0F, 0.44F + titanIndex * 0.03F);
         playUi(mc, SoundEvents.GENERIC_EXPLODE.value(), 0.95F, 0.46F + titanIndex * 0.03F);
-        playUi(mc, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.92F, 0.68F + titanIndex * 0.04F);
-        // 各自标志性威慑声纹
+        playUi(mc, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.90F, 0.68F + titanIndex * 0.04F);
         switch (titanIndex) {
-            case 0 -> { // HIM: 雷神三叉戟 + 音爆 + 图腾神威
+            case 0 -> { // HIM
                 playUi(mc, SoundEvents.WARDEN_SONIC_BOOM, 0.95F, 0.64F);
                 playUi(mc, SoundEvents.TRIDENT_THUNDER.value(), 1.0F, 0.65F);
             }
-            case 1 -> { // 恐惧魔王: 监守者怒吼 + 凋灵降临
+            case 1 -> { // 恐惧魔王
                 playUi(mc, SoundEvents.WARDEN_ROAR, 0.95F, 0.62F);
                 playUi(mc, SoundEvents.WITHER_SPAWN, 0.82F, 0.58F);
             }
-            case 2 -> { // 铁傀儡: 巨型金属铁块重击
+            case 2 -> { // 铁傀儡
                 playUi(mc, SoundEvents.IRON_GOLEM_REPAIR, 1.0F, 0.45F);
                 playUi(mc, SoundEvents.IRON_GOLEM_HURT, 0.95F, 0.52F);
             }
-            case 3 -> { // Null: 远古守卫者空间诅咒 + 末影虚空跃迁
+            case 3 -> { // Null
                 playUi(mc, SoundEvents.ELDER_GUARDIAN_CURSE, 0.92F, 0.55F);
                 playUi(mc, SoundEvents.ENDERMAN_TELEPORT, 0.95F, 0.45F);
             }
-            case 4 -> { // Error404: 刺耳短路电流 + 警报
+            case 4 -> { // Error404
                 playUi(mc, NRSounds.SHORT_CIRCUIT, 1.0F, 0.88F);
                 playUi(mc, NRSounds.BROKEN_ALARM, 0.85F, 1.08F);
             }
-            default -> { // 方块石头人: 巨岩崩裂 + 雷鸣
+            default -> { // 方块石头人
                 playUi(mc, SoundEvents.WITHER_BREAK_BLOCK, 1.0F, 0.42F);
                 playUi(mc, SoundEvents.DEEPSLATE_BREAK, 1.0F, 0.44F);
                 playUi(mc, SoundEvents.LIGHTNING_BOLT_THUNDER, 1.0F, 0.55F);
@@ -681,14 +657,13 @@ public final class CommandBlockFinaleClient {
     private void playStartSounds(Minecraft mc) {
         if (kind == CommandBlockFinaleS2CPacket.KIND_DESTROYED) {
             playUi(mc, SoundEvents.BEACON_DEACTIVATE, 1.0F, 0.68F);
-            playUi(mc, SoundEvents.PORTAL_TRIGGER, 0.88F, 0.54F);
+            playUi(mc, SoundEvents.PORTAL_TRIGGER, 0.85F, 0.54F);
             playUi(mc, SoundEvents.WARDEN_HEARTBEAT, 1.0F, 0.75F);
-            playUi(mc, NRSounds.SHORT_CIRCUIT, 0.85F, 0.88F);
         } else {
-            playUi(mc, SoundEvents.BEACON_ACTIVATE, 1.0F, 1.12F);
-            playUi(mc, SoundEvents.PORTAL_TRIGGER, 0.82F, 0.75F);
-            playUi(mc, SoundEvents.WARDEN_HEARTBEAT, 0.95F, 0.82F);
-            playUi(mc, NRSounds.BEEP, 0.78F, 1.0F);
+            playUi(mc, SoundEvents.BEACON_ACTIVATE, 1.0F, 1.10F);
+            playUi(mc, SoundEvents.PORTAL_TRIGGER, 0.80F, 0.75F);
+            playUi(mc, SoundEvents.WARDEN_HEARTBEAT, 0.92F, 0.82F);
+            playUi(mc, NRSounds.BEEP, 0.75F, 1.0F);
         }
     }
 
@@ -699,7 +674,7 @@ public final class CommandBlockFinaleClient {
         }
     }
 
-    // ==================== 地面 8x8 随机上下错乱偏移板块系统 ====================
+    // ==================== 地面 6×6 实心随机上下错乱偏移板块系统 ====================
 
     private void finalizeGroundCells() {
         if (cellsFinalized) {
@@ -714,29 +689,29 @@ public final class CommandBlockFinaleClient {
             GroundCell cell = all.get(i);
             int hash = cell.cellX * 73856093 ^ cell.cellZ * 19349663;
             hash = (hash ^ (hash >>> 13)) * 1274126177;
-            // 错乱上下交替隆起/下陷（+4..+13 格 或 -3.5..-10.5 格），形成极具视觉冲击的断层地景！
+            // 错乱上下交替隆起/下陷（+3.6..+11.4 格 或 -3.0..-9.2 格），轮廓分明、层次震撼！
             boolean liftUp = ((cell.cellX + cell.cellZ + (hash & 1)) & 1) == 0;
-            float mag = 3.8F + ((Math.abs(hash >>> 4) % 100) / 100.0F) * 8.6F;
-            cell.targetOffsetY = liftUp ? mag : -mag * 0.82F;
-            cell.tiltX = (((hash >>> 12) & 0xFF) / 255.0F - 0.5F) * 9.0F;
-            cell.tiltZ = (((hash >>> 20) & 0xFF) / 255.0F - 0.5F) * 9.0F;
+            float mag = 3.6F + ((Math.abs(hash >>> 4) % 100) / 100.0F) * 7.8F;
+            cell.targetOffsetY = liftUp ? mag : -mag * 0.80F;
+            cell.tiltX = (((hash >>> 12) & 0xFF) / 255.0F - 0.5F) * 6.5F;
+            cell.tiltZ = (((hash >>> 20) & 0xFF) / 255.0F - 0.5F) * 6.5F;
             cell.phaseSeed = ((hash >>> 8) & 0xFF) * 0.08F;
 
             if (kind == CommandBlockFinaleS2CPacket.KIND_VICTORY) {
-                // 获胜演出：Shot 5 (170..204) 逐片错乱隆起/下陷；Shot 6 (214..258) 整片掉进虚空！
-                cell.displaceStartTick = 170 + (i * 32) / Math.max(1, limit);
-                cell.collapseStartTick = 214 + (i * 40) / Math.max(1, limit);
+                // Shot 4 (224..274) 逐片清晰错乱浮起/沉陷；Shot 5 (294..352) 整片掉入漆黑深渊！
+                cell.displaceStartTick = 224 + (i * 48) / Math.max(1, limit);
+                cell.collapseStartTick = 294 + (i * 56) / Math.max(1, limit);
             } else {
-                // 破碎演出：Shot 3 (82..126) 逐片错乱隆起/下陷；Shot 4-5 (130..202) 向天空失重飞散！
-                cell.displaceStartTick = 82 + (i * 40) / Math.max(1, limit);
-                cell.collapseStartTick = 130 + (i * 68) / Math.max(1, limit);
+                // Shot 3 (136..196) 逐片清晰错乱浮起/沉陷；Shot 4 (218..286) 失重撕裂升空！
+                cell.displaceStartTick = 136 + (i * 58) / Math.max(1, limit);
+                cell.collapseStartTick = 218 + (i * 68) / Math.max(1, limit);
             }
             groundCells.add(cell);
         }
     }
 
     private void tickDisplacedCells(Minecraft mc) {
-        if (!cellsFinalized && (scanDone || tick >= 30)) {
+        if (!cellsFinalized && (scanDone || tick >= 24)) {
             finalizeGroundCells();
         }
         if (groundCells.isEmpty() || mc.level == null) {
@@ -753,26 +728,22 @@ public final class CommandBlockFinaleClient {
             if (cell.displaced) {
                 cell.prevOffsetY = cell.offsetY;
                 if (tick < cell.collapseStartTick) {
-                    // 剧烈弹出并伴随微小地壳震颤悬浮
-                    float age = (tick - cell.displaceStartTick) / 10.0F;
+                    float age = (tick - cell.displaceStartTick) / 12.0F;
                     float spring = Mth.clamp(age, 0.0F, 1.0F);
-                    // 带一点弹性过冲，视觉上更有“板块猛地弹飞/砸陷”的力量感！
-                    float overshoot = 1.0F + 0.16F * Mth.sin(spring * Mth.PI) * (1.0F - spring * 0.5F);
-                    float floatWave = Mth.sin(tick * 0.14F + cell.phaseSeed) * 0.65F;
+                    float overshoot = 1.0F + 0.14F * Mth.sin(spring * Mth.PI) * (1.0F - spring * 0.5F);
+                    float floatWave = Mth.sin(tick * 0.11F + cell.phaseSeed) * 0.48F;
                     cell.offsetY = cell.targetOffsetY * smooth(spring) * overshoot + floatWave;
                 } else {
-                    // 崩塌阶段：获胜模式向深渊加速坠落；破碎模式向天穹失重撕裂升空
                     if (kind == CommandBlockFinaleS2CPacket.KIND_VICTORY) {
-                        cell.velY -= 0.14F;
+                        cell.velY -= 0.13F;
                     } else {
-                        cell.velY += 0.11F;
+                        cell.velY += 0.10F;
                     }
                     cell.offsetY += cell.velY;
                 }
             }
         }
         if (addedNew) {
-            // 同步更新无锁区块剔除快照，让原版和 Sodium 立即隐藏被切出的地面板块
             cullVolume = cullVolume.withDisplaced(snapshotDisplacedKeys());
         }
     }
@@ -784,8 +755,8 @@ public final class CommandBlockFinaleClient {
         int sz0 = SectionPos.blockToSectionCoord(bz0);
         int sx1 = SectionPos.blockToSectionCoord(bx0 + SLAB_CELL_SIZE - 1);
         int sz1 = SectionPos.blockToSectionCoord(bz0 + SLAB_CELL_SIZE - 1);
-        int minSecY = Math.max(level.getMinSection(), SectionPos.blockToSectionCoord(Mth.floor(ground.y) - 20));
-        int maxSecY = Math.min(level.getMaxSection() - 1, SectionPos.blockToSectionCoord(Mth.floor(ground.y) + 28));
+        int minSecY = Math.max(level.getMinSection(), SectionPos.blockToSectionCoord(Mth.floor(ground.y) - 18));
+        int maxSecY = Math.min(level.getMaxSection() - 1, SectionPos.blockToSectionCoord(Mth.floor(ground.y) + 26));
         for (int sx = sx0; sx <= sx1; sx++) {
             for (int sz = sz0; sz <= sz1; sz++) {
                 for (int sy = minSecY; sy <= maxSecY; sy++) {
@@ -805,7 +776,7 @@ public final class CommandBlockFinaleClient {
         return ((long) cx << 32) ^ (cz & 0xFFFFFFFFL);
     }
 
-    // ==================== 安全防穿模的多机位电影运镜 ====================
+    // ==================== 高位清澈、稳健宏大的多机位电影运镜 ====================
 
     public static CameraPose computeCamera(float partialTick) {
         if (!isActive()) {
@@ -818,178 +789,164 @@ public final class CommandBlockFinaleClient {
     }
 
     private CameraPose computeDestroyedCamera(float t) {
-        double r = Mth.clamp(arenaRadius * 0.88F, 32.0F, 54.0F);
-        double safeLowY = Math.max(ground.y + 8.0D, anchor.y - 11.0D);
+        double r = Mth.clamp(arenaRadius * 0.90F, 34.0F, 52.0F);
         Vec3 camPos;
         Vec3 lookTarget;
         float fov;
         float roll;
         float shake;
 
-        if (t < 46.0F) {
-            float p = smooth(t / 46.0F);
-            Vec3 from = new Vec3(anchor.x + r * 1.05D, safeLowY - 1.5D, anchor.z + r * 0.42D);
-            Vec3 to = new Vec3(anchor.x + r * 0.78D, safeLowY + 2.5D, anchor.z + r * 0.30D);
+        if (t < 80.0F) {
+            // Shot 1 (0..80): 高空宽广俯瞰全景——清晰呈现整张地图 + 天空过载震颤的巨型命令方块
+            float p = smooth(t / 80.0F);
+            Vec3 from = new Vec3(ground.x + r * 1.12D, ground.y + 28.0D, ground.z + r * 0.65D);
+            Vec3 to = new Vec3(ground.x + r * 0.88D, ground.y + 23.0D, ground.z + r * 0.42D);
             camPos = from.lerp(to, p);
-            lookTarget = anchor.add(0.0D, -1.5D, 0.0D);
-            fov = Mth.lerp(p, 70.0F, 54.0F);
-            roll = Mth.lerp(p, -2.5F, 2.5F);
-            shake = 0.14F + p * 0.60F;
-        } else if (t < 86.0F) {
-            if (t < 64.0F) {
-                float p = smooth((t - 46.0F) / 18.0F);
-                Vec3 from = anchor.add(-26.5D, -5.0D, 14.5D);
-                Vec3 to = anchor.add(-23.0D, -3.5D, 12.5D);
+            lookTarget = ground.lerp(anchor, 0.48D);
+            fov = Mth.lerp(p, 74.0F, 64.0F);
+            roll = 0.0F;
+            shake = 0.04F + p * 0.14F;
+        } else if (t < 124.0F) {
+            // Shot 2 (80..124): 核心爆碎冲击——90 tick 瞬间爆碎并震撼后撤拉出全图
+            if (t < 90.0F) {
+                float p = smooth((t - 80.0F) / 10.0F);
+                Vec3 from = anchor.add(-29.0D, -4.0D, 17.0D);
+                Vec3 to = anchor.add(-25.5D, -2.5D, 15.0D);
                 camPos = from.lerp(to, p);
                 lookTarget = anchor;
-                fov = Mth.lerp(p, 54.0F, 44.0F);
-                roll = Mth.sin((t - 46.0F) * 0.55F) * 3.5F;
-                shake = 0.50F + p * 0.90F;
+                fov = Mth.lerp(p, 58.0F, 48.0F);
+                roll = 0.0F;
+                shake = 0.22F + p * 0.35F;
             } else {
-                float p = smooth((t - 64.0F) / 22.0F);
-                float kick = (float) Math.sin(Math.min(1.0F, (t - 64.0F) / 10.0F) * Math.PI * 0.5D);
-                Vec3 base = anchor.add(-23.0D, -3.5D, 12.5D);
-                Vec3 back = anchor.add(-46.0D, 8.5D, 25.0D);
+                float p = smooth((t - 90.0F) / 34.0F);
+                float kick = (float) Math.sin(Math.min(1.0F, (t - 90.0F) / 12.0F) * Math.PI * 0.5D);
+                Vec3 base = anchor.add(-25.5D, -2.5D, 15.0D);
+                Vec3 back = new Vec3(ground.x - r * 1.05D, ground.y + 24.0D, ground.z + r * 0.65D);
                 camPos = base.lerp(back, kick);
-                lookTarget = anchor.lerp(ground.add(0.0D, 4.0D, 0.0D), p * 0.32D);
-                fov = Mth.lerp(kick, 44.0F, 96.0F) - p * 8.0F;
-                roll = (1.0F - p) * 11.0F * Mth.sin((t - 64.0F) * 0.55F);
-                shake = 2.6F * (1.0F - p * 0.58F);
+                lookTarget = anchor.lerp(ground.add(0.0D, 4.0D, 0.0D), p * 0.62D);
+                fov = Mth.lerp(kick, 48.0F, 82.0F) - p * 6.0F;
+                roll = (1.0F - p) * 5.0F * Mth.sin((t - 90.0F) * 0.45F);
+                shake = t < 102.0F ? 2.1F * (1.0F - (t - 90.0F) / 12.0F) : 0.12F;
             }
-        } else if (t < 134.0F) {
-            // Shot 3: 东北高空对角宏大全景——清晰展示地面 8x8 板块猛烈随机上下错乱浮动！
-            float p = smooth((t - 86.0F) / 48.0F);
-            Vec3 from = new Vec3(ground.x + r * 1.15D, anchor.y + 16.0D, ground.z - r * 1.10D);
-            Vec3 to = new Vec3(ground.x + r * 0.92D, anchor.y + 22.0D, ground.z - r * 0.88D);
+        } else if (t < 216.0F) {
+            // Shot 3 (124..216): 高空稳定对角宏大横飞——100% 清晰观赏整张地图切分为 6×6 板块随机上下错乱浮动！
+            float p = smooth((t - 124.0F) / 92.0F);
+            Vec3 from = new Vec3(ground.x + r * 1.08D, ground.y + 30.0D, ground.z - r * 0.96D);
+            Vec3 to = new Vec3(ground.x - r * 0.38D, ground.y + 28.0D, ground.z - r * 1.08D);
             camPos = from.lerp(to, p);
             lookTarget = ground.add(0.0D, 3.0D, 0.0D);
-            fov = Mth.lerp(p, 84.0F, 78.0F);
-            roll = -4.0F + p * 2.0F;
-            shake = t < 94.0F ? 1.5F * (1.0F - (t - 86.0F) / 8.0F) : 0.48F;
-        } else if (t < 180.0F) {
-            float p = smooth((t - 134.0F) / 46.0F);
-            Vec3 from = new Vec3(ground.x - r * 1.05D, safeLowY + 2.5D, ground.z - r * 0.35D);
-            Vec3 to = new Vec3(ground.x - r * 0.15D, safeLowY + 8.0D, ground.z + r * 0.55D);
+            fov = 76.0F;
+            roll = 0.0F;
+            shake = t < 132.0F ? 0.85F * (1.0F - (t - 124.0F) / 8.0F) : 0.08F;
+        } else if (t < 304.0F) {
+            // Shot 4 (216..304): 宽幅远景缓缓拉升，俯瞰裂开的苍穹与全图方块失重撕裂升空
+            float p = smooth((t - 216.0F) / 88.0F);
+            Vec3 from = new Vec3(ground.x - r * 0.88D, ground.y + 24.0D, ground.z + r * 0.82D);
+            Vec3 to = new Vec3(ground.x - r * 0.42D, anchor.y + 24.0D, ground.z + r * 1.18D);
             camPos = from.lerp(to, p);
-            lookTarget = ground.add(r * 0.32D, Mth.lerp(p, 4.0D, 14.0D), -r * 0.10D);
-            fov = Mth.lerp(p, 86.0F, 96.0F);
-            roll = 5.5F - p * 8.5F;
-            shake = t < 142.0F ? 1.6F * (1.0F - (t - 134.0F) / 8.0F) : 0.58F;
-        } else if (t < 224.0F) {
-            float p = smooth((t - 180.0F) / 44.0F);
-            camPos = new Vec3(ground.x - r * 0.35D, anchor.y + 8.0D + p * 12.0D, ground.z + r * 0.85D);
-            Vec3 skyLook = anchor.add(0.0D, 26.0D, 0.0D);
-            Vec3 voidLook = ground.add(0.0D, -16.0D, 0.0D);
-            lookTarget = skyLook.lerp(voidLook, p);
-            fov = Mth.lerp(p, 82.0F, 102.0F);
-            roll = Mth.lerp(p, -6.5F, 6.5F);
-            shake = 0.72F;
+            lookTarget = ground.add(0.0D, Mth.lerp(p, 4.0D, 14.0D), 0.0D);
+            fov = Mth.lerp(p, 78.0F, 88.0F);
+            roll = Mth.lerp(p, -2.5F, 3.0F);
+            shake = t < 228.0F ? 1.85F * (1.0F - (t - 216.0F) / 12.0F) : 0.20F;
         } else {
-            float p = smooth((t - 224.0F) / Math.max(1.0F, duration - 224.0F));
-            Vec3 from = new Vec3(ground.x, anchor.y + 18.0D, ground.z + r * 0.90D);
-            Vec3 to = new Vec3(ground.x, anchor.y + 34.0D, ground.z + r * 1.75D);
+            // Shot 5 (304..360): 终末拉远收束进虚空
+            float p = smooth((t - 304.0F) / Math.max(1.0F, duration - 304.0F));
+            Vec3 from = new Vec3(ground.x - r * 0.42D, anchor.y + 24.0D, ground.z + r * 1.18D);
+            Vec3 to = new Vec3(ground.x, anchor.y + 36.0D, ground.z + r * 1.75D);
             camPos = from.lerp(to, p);
-            lookTarget = anchor.lerp(ground, 0.45D);
-            fov = Mth.lerp(p, 96.0F, 114.0F);
-            roll = p * 8.0F;
-            shake = 0.50F * (1.0F - p);
+            lookTarget = anchor.lerp(ground, 0.35D);
+            fov = Mth.lerp(p, 88.0F, 98.0F);
+            roll = 0.0F;
+            shake = 0.14F * (1.0F - p);
         }
 
         return buildPose(camPos, lookTarget, fov, roll, shake, t);
     }
 
     private CameraPose computeVictoryCamera(float t) {
-        double r = Mth.clamp(arenaRadius * 0.90F, 34.0F, 56.0F);
+        double r = Mth.clamp(arenaRadius * 0.90F, 34.0F, 52.0F);
         double titanR = titanRingRadius();
-        double safeLowY = Math.max(ground.y + 8.5D, anchor.y - 11.0D);
         Vec3 camPos;
         Vec3 lookTarget;
         float fov;
         float roll;
         float shake;
 
-        if (t < 54.0F) {
-            // Shot 1: 高空偏轴卫星俯拍锁定
-            float p = smooth(t / 54.0F);
-            double y = Mth.lerp(p, anchor.y + 38.0D, anchor.y + 24.0D);
-            camPos = new Vec3(ground.x + 18.0D, y, ground.z + 22.0D);
-            lookTarget = ground.add(0.0D, 2.0D, 0.0D);
-            fov = Mth.lerp(p, 76.0F, 62.0F);
-            roll = 0.0F;
-            shake = 0.08F + p * 0.16F;
-        } else if (t < 96.0F) {
-            // Shot 2: 宽广英雄仰拍机位，拉到巨人环外侧（titanR + 24），将 6 尊 17 格高的传说巨人降临尽收眼底！
-            float p = smooth((t - 54.0F) / 42.0F);
-            double camDist = titanR + 24.0D;
-            Vec3 from = new Vec3(ground.x - 6.0D, safeLowY + 1.0D, ground.z + camDist);
-            Vec3 to = new Vec3(ground.x + 6.0D, safeLowY + 4.5D, ground.z + camDist - 6.0D);
+        if (t < 70.0F) {
+            // Shot 1 (0..70): 高空明亮卫星俯拍全景，完整呈现整张地图格局
+            float p = smooth(t / 70.0F);
+            Vec3 from = new Vec3(ground.x + 24.0D, ground.y + 42.0D, ground.z + 30.0D);
+            Vec3 to = new Vec3(ground.x + 18.0D, ground.y + 30.0D, ground.z + 24.0D);
             camPos = from.lerp(to, p);
-            lookTarget = ground.add(0.0D, 11.5D, 0.0D);
-            fov = Mth.lerp(p, 78.0F, 72.0F);
+            lookTarget = ground.add(0.0D, 2.0D, 0.0D);
+            fov = Mth.lerp(p, 74.0F, 66.0F);
             roll = 0.0F;
-            // 每尊巨人砸地瞬间（dropTick + 4）触发强力威慑震屏！
-            float titanShake = 0.18F;
+            shake = 0.02F;
+        } else if (t < 164.0F) {
+            // Shot 2 (70..164): 高位宽广英雄全景（位于巨人环外侧 titanR + 28，高度 ground + 18..21），
+            // 同时清楚看到明亮地图地面 + 6 尊 17 格高的传说巨人逐一重锤砸地！
+            float p = smooth((t - 70.0F) / 94.0F);
+            double camDist = titanR + 28.0D;
+            Vec3 from = new Vec3(ground.x - 14.0D, ground.y + 18.0D, ground.z + camDist);
+            Vec3 to = new Vec3(ground.x + 14.0D, ground.y + 21.5D, ground.z + camDist - 4.0D);
+            camPos = from.lerp(to, p);
+            lookTarget = ground.add(0.0D, 9.0D, 0.0D);
+            fov = 76.0F;
+            roll = 0.0F;
+
+            // 平时稳如磐石，仅在每尊巨人砸地瞬间（dropTick + 5）爆发 5 tick 剧烈震撼抖动！
+            float titanShake = 0.04F;
             for (int drop : TITAN_DROP_TICKS) {
-                float sinceLand = t - (drop + 4.0F);
-                if (sinceLand >= 0.0F && sinceLand < 5.0F) {
-                    float s = 2.35F * (1.0F - sinceLand / 5.0F);
+                float sinceLand = t - (drop + TITAN_FALL_TICKS);
+                if (sinceLand >= 0.0F && sinceLand < 5.5F) {
+                    float s = 2.20F * (1.0F - sinceLand / 5.5F);
                     if (s > titanShake) {
                         titanShake = s;
                     }
                 }
             }
             shake = titanShake;
-        } else if (t < 126.0F) {
-            // Shot 3: 东南仰视天穹巨块（安全 3D 距离 ~32 格，绝不怼脸穿模）
-            float p = smooth((t - 96.0F) / 30.0F);
-            Vec3 from = anchor.add(27.0D, -11.5D, -16.0D);
-            Vec3 to = anchor.add(24.0D, -9.5D, -14.0D);
+        } else if (t < 210.0F) {
+            // Shot 3 (164..210): 宏大侧仰角——清晰同框天空巨型命令方块 + 下方部分地图与外围巨神
+            float p = smooth((t - 164.0F) / 46.0F);
+            Vec3 from = anchor.add(32.0D, -10.5D, -18.0D);
+            Vec3 to = anchor.add(28.0D, -8.5D, -15.5D);
             camPos = from.lerp(to, p);
-            lookTarget = anchor;
-            fov = Mth.lerp(p, 58.0F, 46.0F);
-            roll = Mth.lerp(p, -4.5F, 4.5F);
-            shake = t < 104.0F ? 1.45F * (1.0F - (t - 96.0F) / 8.0F) : 0.30F;
-        } else if (t < 170.0F) {
-            // Shot 4: 超远景地平线全景，把 6 尊巨人 + 命令方块 + 60 道猩红光锥同框！
-            float p = smooth((t - 126.0F) / 44.0F);
-            double farDist = Math.max(r * 1.45D, titanR + 28.0D);
-            Vec3 from = new Vec3(ground.x - farDist, safeLowY + 4.0D, ground.z + farDist * 0.42D);
-            Vec3 to = new Vec3(ground.x - farDist * 0.88D, safeLowY + 8.5D, ground.z + farDist * 0.22D);
-            camPos = from.lerp(to, p);
-            lookTarget = ground.lerp(anchor, 0.56D);
-            fov = Mth.lerp(p, 92.0F, 78.0F);
-            roll = Mth.lerp(p, 4.5F, -2.0F);
-            shake = t < 136.0F ? 2.6F * (1.0F - (t - 126.0F) / 10.0F) : 0.36F;
-        } else if (t < 214.0F) {
-            // Shot 5: 高空斜角无人机直线横飞，壮观俯瞰地面 8x8 板块划分后随机上下剧烈错乱浮动！
-            float p = smooth((t - 170.0F) / 44.0F);
-            Vec3 from = new Vec3(ground.x + r * 1.24D, anchor.y + 18.0D, ground.z - r * 1.12D);
-            Vec3 to = new Vec3(ground.x - r * 0.48D, anchor.y + 20.0D, ground.z - r * 1.15D);
-            camPos = from.lerp(to, p);
-            lookTarget = ground.add(0.0D, 2.5D, 0.0D);
-            fov = Mth.lerp(p, 80.0F, 86.0F);
-            roll = -3.0F;
-            shake = 0.36F;
-        } else if (t < 266.0F) {
-            // Shot 6: 高空深渊俯冲机位，俯瞰错乱板块整片坠入漆黑深渊
-            float p = smooth((t - 214.0F) / 52.0F);
-            Vec3 from = new Vec3(ground.x + 28.0D, anchor.y + 30.0D, ground.z + 30.0D);
-            Vec3 to = new Vec3(ground.x + 16.0D, anchor.y + 18.0D, ground.z + 18.0D);
-            camPos = from.lerp(to, p);
-            lookTarget = ground.add(0.0D, Mth.lerp(p, -2.0D, -26.0D), 0.0D);
-            fov = Mth.lerp(p, 88.0F, 104.0F);
-            roll = Mth.lerp(p, 5.5F, -7.5F);
-            shake = t < 224.0F ? 2.6F * (1.0F - (t - 214.0F) / 10.0F) : 0.62F;
-        } else {
-            // Shot 7: 终末深渊光柱收束推镜
-            float p = smooth((t - 266.0F) / Math.max(1.0F, duration - 266.0F));
-            Vec3 from = new Vec3(ground.x + 18.0D, safeLowY + 8.0D, ground.z + 18.0D);
-            Vec3 to = new Vec3(ground.x + 11.0D, safeLowY + 2.0D, ground.z + 11.0D);
-            camPos = from.lerp(to, p);
-            lookTarget = ground.add(0.0D, -16.0D, 0.0D);
-            fov = Mth.lerp(p, 74.0F, 48.0F);
+            lookTarget = anchor.lerp(ground, 0.18D);
+            fov = Mth.lerp(p, 64.0F, 54.0F);
             roll = 0.0F;
-            shake = 0.42F * (1.0F - p);
+            shake = t < 172.0F ? 0.90F * (1.0F - (t - 164.0F) / 8.0F) : 0.06F;
+        } else if (t < 292.0F) {
+            // Shot 4 (210..292): 高空清澈无人机横飞——完整俯瞰地图网格切分 + 28 块实心 6×6 地图板块上下错乱浮动！
+            float p = smooth((t - 210.0F) / 82.0F);
+            Vec3 from = new Vec3(ground.x + r * 1.15D, ground.y + 30.0D, ground.z - r * 1.02D);
+            Vec3 to = new Vec3(ground.x - r * 0.45D, ground.y + 29.0D, ground.z - r * 1.08D);
+            camPos = from.lerp(to, p);
+            lookTarget = ground.add(0.0D, 3.0D, 0.0D);
+            fov = 76.0F;
+            roll = 0.0F;
+            shake = t < 218.0F ? 0.75F * (1.0F - (t - 210.0F) / 8.0F) : 0.06F;
+        } else if (t < 372.0F) {
+            // Shot 5 (292..372): 高空俯冲全景，清晰呈现猩红天穹爆裂 + 错乱地图板块整片坠入深渊！
+            float p = smooth((t - 292.0F) / 80.0F);
+            double farDist = Math.max(r * 1.18D, titanR + 18.0D);
+            Vec3 from = new Vec3(ground.x - farDist * 0.85D, ground.y + 36.0D, ground.z + farDist * 0.72D);
+            Vec3 to = new Vec3(ground.x - farDist * 0.42D, ground.y + 24.0D, ground.z + farDist * 0.46D);
+            camPos = from.lerp(to, p);
+            lookTarget = ground.add(0.0D, Mth.lerp(p, 2.0D, -18.0D), 0.0D);
+            fov = Mth.lerp(p, 80.0F, 90.0F);
+            roll = Mth.lerp(p, 2.0F, -3.5F);
+            shake = t < 306.0F ? 2.25F * (1.0F - (t - 292.0F) / 14.0F) : 0.22F;
+        } else {
+            // Shot 6 (372..420): 终末深渊红柱收束推进
+            float p = smooth((t - 372.0F) / Math.max(1.0F, duration - 372.0F));
+            Vec3 from = new Vec3(ground.x + 22.0D, ground.y + 18.0D, ground.z + 22.0D);
+            Vec3 to = new Vec3(ground.x + 12.0D, ground.y + 12.0D, ground.z + 12.0D);
+            camPos = from.lerp(to, p);
+            lookTarget = ground.add(0.0D, -12.0D, 0.0D);
+            fov = Mth.lerp(p, 72.0F, 52.0F);
+            roll = 0.0F;
+            shake = 0.14F * (1.0F - p);
         }
 
         return buildPose(camPos, lookTarget, fov, roll, shake, t);
@@ -998,11 +955,11 @@ public final class CommandBlockFinaleClient {
     private static CameraPose buildPose(Vec3 pos, Vec3 lookAt, float fov, float roll, float shake, float t) {
         boolean dampShake = io.wifi.starrailexpress.SREClientConfig.instance().disableScreenShake;
         float s = dampShake ? shake * 0.15F : shake;
-        float shakeYaw = (Mth.sin(t * 3.1F) * 1.15F + Mth.cos(t * 6.7F) * 0.55F) * s;
-        float shakePitch = (Mth.cos(t * 2.7F) * 0.95F + Mth.sin(t * 5.9F) * 0.45F) * s;
-        double sx = Mth.sin(t * 4.3F) * 0.16D * s;
-        double sy = Mth.cos(t * 3.9F) * 0.14D * s;
-        double sz = Mth.sin(t * 4.9F + 1.2F) * 0.16D * s;
+        float shakeYaw = (Mth.sin(t * 3.2F) * 1.10F + Mth.cos(t * 6.8F) * 0.48F) * s;
+        float shakePitch = (Mth.cos(t * 2.8F) * 0.90F + Mth.sin(t * 6.0F) * 0.40F) * s;
+        double sx = Mth.sin(t * 4.3F) * 0.14D * s;
+        double sy = Mth.cos(t * 3.9F) * 0.12D * s;
+        double sz = Mth.sin(t * 4.9F + 1.2F) * 0.14D * s;
 
         Vec3 finalPos = pos.add(sx, sy, sz);
         Vec3 delta = lookAt.subtract(finalPos);
@@ -1011,7 +968,7 @@ public final class CommandBlockFinaleClient {
         float pitch = Mth.clamp((float) (-(Math.atan2(delta.y, Math.max(0.0001D, horiz)) * (180.0D / Math.PI))) + shakePitch,
                 -89.5F, 89.5F);
         float finalRoll = dampShake ? roll * 0.25F : roll;
-        return new CameraPose(true, finalPos, yaw, pitch, finalRoll, Mth.clamp(fov, 35.0F, 120.0F));
+        return new CameraPose(true, finalPos, yaw, pitch, finalRoll, Mth.clamp(fov, 38.0F, 112.0F));
     }
 
     public static void applyRoll(Quaternionf cameraRotation, float partialTick) {
@@ -1032,7 +989,7 @@ public final class CommandBlockFinaleClient {
         return pose.active() ? pose.fov() : 0.0F;
     }
 
-    // ==================== 震撼级 Shader 曲线 ====================
+    // ==================== 清晰不糊屏 + 卡点炸裂的 Shader 曲线 ====================
 
     public static ShaderState computeShaderState(float partialTick) {
         if (!isActive()) {
@@ -1049,47 +1006,57 @@ public final class CommandBlockFinaleClient {
             float zoomBlur;
             float blackout = 0.0F;
 
-            float cutPulse = pulse(t, 46.0F, 6.0F) + pulse(t, 86.0F, 6.0F)
-                    + pulse(t, 134.0F, 6.0F) + pulse(t, 180.0F, 6.0F);
-            float shock = shockWave(t, 64.0F, 18.0F);
-            if (shock <= 0.0F) shock = shockWave(t, 86.0F, 14.0F);
-            if (shock <= 0.0F) shock = shockWave(t, 134.0F, 14.0F);
-            if (shock <= 0.0F) shock = shockWave(t, 180.0F, 16.0F);
+            float cutPulse = pulse(t, 80.0F, 5.0F) + pulse(t, 124.0F, 5.0F) + pulse(t, 216.0F, 6.0F);
+            float shock = shockWave(t, 90.0F, 18.0F);
+            if (shock <= 0.0F) shock = shockWave(t, 124.0F, 12.0F);
+            if (shock <= 0.0F) shock = shockWave(t, 216.0F, 18.0F);
+            if (shock <= 0.0F) shock = shockWave(t, 260.0F, 14.0F);
 
-            if (t < 64.0F) {
-                float p = t / 64.0F;
-                strength = 0.25F + p * 0.55F;
-                shatter = p * 0.30F;
-                glitch = 0.16F + p * 0.42F + cutPulse * 0.48F;
-                rays = 0.12F + p * 0.35F;
-                zoomBlur = p * p * 0.42F + cutPulse * 0.35F;
-            } else if (t < 86.0F) {
-                float p = (t - 64.0F) / 22.0F;
-                strength = Mth.lerp(p, 1.0F, 0.72F);
-                shatter = Mth.lerp(p, 0.78F, 0.48F);
-                glitch = Mth.lerp(p, 0.92F, 0.42F);
-                rays = Mth.lerp(p, 0.92F, 0.38F);
-                zoomBlur = Mth.lerp(p, 0.95F, 0.24F);
-                if (t < 67.4F) {
+            if (t < 90.0F) {
+                // Shot 1-2 蓄能：画面高度清澈，仅轻微氛围感
+                float p = t / 90.0F;
+                strength = 0.08F + p * 0.24F;
+                shatter = 0.0F;
+                glitch = p * 0.14F + cutPulse * 0.35F;
+                rays = p * 0.18F;
+                zoomBlur = (t > 80.0F ? (t - 80.0F) / 10.0F * 0.26F : 0.0F);
+            } else if (t < 124.0F) {
+                // 90 tick 核心爆碎瞬间卡点爆发，随后迅速恢复清晰以展示地图！
+                float p = (t - 90.0F) / 34.0F;
+                strength = Mth.lerp(p, 0.85F, 0.28F);
+                shatter = Mth.lerp(p, 0.56F, 0.14F);
+                glitch = Mth.lerp(p, 0.72F, 0.10F);
+                rays = Mth.lerp(p, 0.65F, 0.12F);
+                zoomBlur = t < 104.0F ? 0.72F * (1.0F - (t - 90.0F) / 14.0F) : 0.0F;
+                if (t < 92.6F) {
                     impact = 1.0F;
                 }
-            } else if (t < 224.0F) {
-                float p = (t - 86.0F) / 138.0F;
-                strength = 0.62F + p * 0.35F;
-                shatter = 0.42F + p * 0.48F + cutPulse * 0.22F;
-                glitch = 0.34F + p * 0.32F + cutPulse * 0.52F;
-                rays = 0.30F + 0.15F * Mth.sin(t * 0.22F);
-                zoomBlur = 0.14F + p * 0.26F + cutPulse * 0.55F;
-                if ((t >= 134.0F && t < 136.4F) || (t >= 180.0F && t < 182.2F)) {
+            } else if (t < 216.0F) {
+                // Shot 3 地面 6×6 错乱浮动展示：零模糊、零遮挡，100% 清晰看清地图板块错位！
+                float p = (t - 124.0F) / 92.0F;
+                strength = 0.20F + p * 0.14F;
+                shatter = 0.08F + p * 0.10F;
+                glitch = 0.04F + cutPulse * 0.32F;
+                rays = 0.08F;
+                zoomBlur = cutPulse * 0.25F;
+            } else if (t < 304.0F) {
+                // Shot 4 全图时空失真与失重升空高潮：明显空间扭曲 + 边缘冷峻玻璃裂纹，中央仍可读！
+                float p = (t - 216.0F) / 88.0F;
+                strength = 0.45F + p * 0.34F;
+                shatter = 0.28F + p * 0.38F;
+                glitch = 0.18F + p * 0.20F + cutPulse * 0.40F;
+                rays = 0.26F + 0.10F * Mth.sin(t * 0.18F);
+                zoomBlur = t < 230.0F ? 0.65F * (1.0F - (t - 216.0F) / 14.0F) : (p * 0.16F);
+                if (t < 218.2F) {
                     impact = 0.90F;
                 }
             } else {
-                float p = Mth.clamp((t - 224.0F) / Math.max(1.0F, INSTANCE.duration - 224.0F), 0.0F, 1.0F);
-                strength = 1.0F;
-                shatter = 0.92F;
-                glitch = 0.68F * (1.0F - p * 0.65F);
-                rays = 0.62F * (1.0F - p);
-                zoomBlur = 0.45F + p * 0.55F;
+                float p = Mth.clamp((t - 304.0F) / Math.max(1.0F, INSTANCE.duration - 304.0F), 0.0F, 1.0F);
+                strength = 0.78F;
+                shatter = 0.68F;
+                glitch = 0.36F * (1.0F - p * 0.7F);
+                rays = 0.38F * (1.0F - p);
+                zoomBlur = 0.20F + p * 0.55F;
                 blackout = p;
             }
             return new ShaderState(true, 1.0F,
@@ -1105,69 +1072,74 @@ public final class CommandBlockFinaleClient {
             float zoomBlur;
             float blackout = 0.0F;
 
-            float cutPulse = pulse(t, 54.0F, 6.0F) + pulse(t, 96.0F, 6.0F)
-                    + pulse(t, 126.0F, 8.0F) + pulse(t, 170.0F, 6.0F) + pulse(t, 214.0F, 8.0F);
+            float cutPulse = pulse(t, 70.0F, 5.0F) + pulse(t, 164.0F, 5.0F)
+                    + pulse(t, 210.0F, 5.0F) + pulse(t, 292.0F, 8.0F);
 
-            // 每尊传说巨人砸地瞬间触发一记独立冲击波脉冲！
+            // 每尊传说巨人砸地瞬间（dropTick + 5）触发干脆利落的物理冲击波环！
             float titanLandPulse = 0.0F;
             float shock = 0.0F;
             for (int drop : TITAN_DROP_TICKS) {
-                float landAt = drop + 4.0F;
-                titanLandPulse = Math.max(titanLandPulse, pulse(t, landAt, 4.5F));
-                float sw = shockWave(t, landAt, 6.0F);
+                float landAt = drop + TITAN_FALL_TICKS;
+                titanLandPulse = Math.max(titanLandPulse, pulse(t, landAt, 5.0F));
+                float sw = shockWave(t, landAt, 8.0F);
                 if (sw > 0.0F) {
                     shock = sw;
                 }
             }
-            if (shock <= 0.0F) shock = shockWave(t, 126.0F, 20.0F);
-            if (shock <= 0.0F) shock = shockWave(t, 170.0F, 14.0F);
-            if (shock <= 0.0F) shock = shockWave(t, 214.0F, 20.0F);
+            if (shock <= 0.0F) shock = shockWave(t, 210.0F, 12.0F);
+            if (shock <= 0.0F) shock = shockWave(t, 292.0F, 20.0F);
 
-            if (t < 54.0F) {
-                float p = t / 54.0F;
-                strength = 0.20F + p * 0.22F;
+            if (t < 70.0F) {
+                // Shot 1 卫星全景锁定：100% 锐利看清全图！
+                float p = t / 70.0F;
+                strength = 0.08F + p * 0.12F;
                 shatter = 0.0F;
-                glitch = 0.16F + p * 0.24F;
+                glitch = p * 0.10F;
+                rays = 0.0F;
+                zoomBlur = 0.0F;
+            } else if (t < 164.0F) {
+                // Shot 2 六尊巨人依次砸地：平时画面绝对清晰，每尊砸地瞬间才脉冲一次冲击波+微弱径向冲力！
+                strength = 0.18F + titanLandPulse * 0.34F;
+                shatter = titanLandPulse * 0.12F;
+                glitch = 0.04F + titanLandPulse * 0.24F + cutPulse * 0.28F;
+                rays = 0.06F + titanLandPulse * 0.22F;
+                zoomBlur = titanLandPulse * 0.36F + cutPulse * 0.22F;
+                if (t < 71.8F) {
+                    impact = 0.80F;
+                }
+            } else if (t < 210.0F) {
+                // Shot 3 仰视天穹命令方块
+                float p = (t - 164.0F) / 46.0F;
+                strength = 0.24F + p * 0.16F;
+                shatter = 0.0F;
+                glitch = 0.06F + cutPulse * 0.30F;
+                rays = 0.16F + p * 0.18F;
+                zoomBlur = cutPulse * 0.22F;
+            } else if (t < 292.0F) {
+                // Shot 4 地面 6×6 板块切分与上下错乱浮动：零模糊、零遮挡，全图清晰通透！
+                strength = 0.20F;
+                shatter = 0.06F;
+                glitch = 0.04F + cutPulse * 0.28F;
                 rays = 0.08F;
-                zoomBlur = 0.05F + p * 0.12F;
-            } else if (t < 126.0F) {
-                float p = (t - 54.0F) / 72.0F;
-                strength = 0.36F + p * 0.28F + titanLandPulse * 0.34F;
-                shatter = p * 0.14F + titanLandPulse * 0.16F;
-                glitch = 0.22F + p * 0.26F + cutPulse * 0.45F + titanLandPulse * 0.32F;
-                rays = 0.18F + p * 0.22F + titanLandPulse * 0.18F;
-                zoomBlur = titanLandPulse * 0.48F + cutPulse * 0.42F
-                        + (t > 116.0F ? (t - 116.0F) / 10.0F * 0.45F : 0.0F);
-                if ((t >= 54.0F && t < 56.0F) || (t >= 96.0F && t < 98.4F)) {
-                    impact = 0.88F;
-                }
-            } else if (t < 214.0F) {
-                float p = (t - 126.0F) / 88.0F;
-                strength = 0.64F + cutPulse * 0.28F;
-                shatter = 0.18F + p * 0.26F;
-                glitch = 0.34F + cutPulse * 0.55F;
-                rays = t < 170.0F ? (0.85F - ((t - 126.0F) / 44.0F) * 0.25F) : 0.34F;
-                zoomBlur = t < 142.0F ? (0.90F * (1.0F - (t - 126.0F) / 16.0F)) : (0.14F + cutPulse * 0.45F);
-                if (t < 129.2F) {
-                    impact = 1.0F;
-                }
-            } else if (t < 266.0F) {
-                float p = (t - 214.0F) / 52.0F;
-                strength = 0.72F + p * 0.22F;
-                shatter = 0.44F + p * 0.38F;
-                glitch = 0.44F + p * 0.26F + cutPulse * 0.50F;
-                rays = 0.52F;
-                zoomBlur = t < 230.0F ? (0.95F * (1.0F - (t - 214.0F) / 16.0F)) : (0.24F + p * 0.25F);
-                if (t < 217.2F) {
+                zoomBlur = cutPulse * 0.24F;
+            } else if (t < 372.0F) {
+                // Shot 5 猩红爆发 + 全图坠入深渊高潮！
+                float p = (t - 292.0F) / 80.0F;
+                strength = 0.48F + p * 0.28F;
+                shatter = 0.26F + p * 0.34F;
+                glitch = 0.18F + p * 0.18F + cutPulse * 0.42F;
+                rays = Mth.lerp(p, 0.62F, 0.28F);
+                zoomBlur = t < 308.0F ? 0.72F * (1.0F - (t - 292.0F) / 16.0F) : (p * 0.18F);
+                if (t < 294.6F) {
                     impact = 1.0F;
                 }
             } else {
-                float p = Mth.clamp((t - 266.0F) / Math.max(1.0F, INSTANCE.duration - 266.0F), 0.0F, 1.0F);
-                strength = 0.90F;
-                shatter = 0.72F;
-                glitch = 0.62F * (1.0F - p * 0.65F);
-                rays = 0.52F * (1.0F - p);
-                zoomBlur = 0.42F + p * 0.58F;
+                float p = Mth.clamp((t - 372.0F) / Math.max(1.0F, INSTANCE.duration - 372.0F), 0.0F, 1.0F);
+                strength = 0.72F;
+                shatter = 0.56F;
+                glitch = 0.32F * (1.0F - p * 0.7F);
+                rays = 0.32F * (1.0F - p);
+                zoomBlur = 0.20F + p * 0.55F;
                 blackout = p;
             }
             return new ShaderState(true, 2.0F,
@@ -1191,43 +1163,45 @@ public final class CommandBlockFinaleClient {
         return Mth.clamp((t - at) / duration, 0.01F, 0.99F);
     }
 
+    /** 明亮通透的戏剧化天空色调（不再压成漆黑雾气，保证远景地图清晰！）。 */
     public static boolean overrideSky(float[] rgbOut) {
         if (!isActive()) {
             return false;
         }
         float t = INSTANCE.tick;
         if (INSTANCE.kind == CommandBlockFinaleS2CPacket.KIND_VICTORY) {
-            if (t < 126.0F) {
-                rgbOut[0] = 0.09F;
-                rgbOut[1] = 0.02F;
-                rgbOut[2] = 0.14F;
+            if (t < 292.0F) {
+                rgbOut[0] = 0.24F;
+                rgbOut[1] = 0.11F;
+                rgbOut[2] = 0.32F;
             } else {
-                float flash = Mth.clamp(1.0F - (t - 126.0F) / 28.0F, 0.0F, 1.0F);
-                rgbOut[0] = Mth.lerp(flash, 0.20F, 0.56F);
-                rgbOut[1] = Mth.lerp(flash, 0.015F, 0.04F);
-                rgbOut[2] = Mth.lerp(flash, 0.05F, 0.10F);
+                float flash = Mth.clamp(1.0F - (t - 292.0F) / 34.0F, 0.0F, 1.0F);
+                rgbOut[0] = Mth.lerp(flash, 0.34F, 0.68F);
+                rgbOut[1] = Mth.lerp(flash, 0.06F, 0.14F);
+                rgbOut[2] = Mth.lerp(flash, 0.12F, 0.20F);
             }
             return true;
         }
-        float burst = (t >= 64.0F && t < 84.0F) ? 1.0F - (t - 64.0F) / 20.0F : 0.0F;
-        rgbOut[0] = Mth.lerp(burst, 0.06F, 0.48F);
-        rgbOut[1] = Mth.lerp(burst, 0.015F, 0.22F);
-        rgbOut[2] = Mth.lerp(burst, 0.12F, 0.66F);
+        float burst = (t >= 90.0F && t < 116.0F) ? 1.0F - (t - 90.0F) / 26.0F : 0.0F;
+        rgbOut[0] = Mth.lerp(burst, 0.20F, 0.56F);
+        rgbOut[1] = Mth.lerp(burst, 0.11F, 0.34F);
+        rgbOut[2] = Mth.lerp(burst, 0.34F, 0.74F);
         return true;
     }
 
+    /** 柔和提亮的天光染色（绝不压黑地面建筑）。 */
     public static void tintSkyVector(Vector3f sky) {
         if (!isActive() || sky == null) {
             return;
         }
         if (INSTANCE.kind == CommandBlockFinaleS2CPacket.KIND_VICTORY) {
-            sky.lerp(new Vector3f(0.45F, 0.06F, 0.12F), 0.78F);
+            sky.lerp(new Vector3f(0.95F, 0.78F, 0.84F), 0.38F);
         } else {
-            sky.lerp(new Vector3f(0.32F, 0.06F, 0.48F), 0.80F);
+            sky.lerp(new Vector3f(0.86F, 0.80F, 0.98F), 0.38F);
         }
     }
 
-    // ==================== 场地表面扫描（同步构建 8x8 错乱偏移板块） ====================
+    // ==================== 逐列精细地表扫描（构建 100% 实心 6×6 地图板块） ====================
 
     private void scanArenaBlocks(ClientLevel level) {
         if (scanDone) {
@@ -1238,56 +1212,66 @@ public final class CommandBlockFinaleClient {
         int cz = Mth.floor(ground.z);
         int r = scanRadius;
         int rSq = r * r;
+        int minY = Math.max(level.getMinBuildHeight(), cy - 10);
+        int maxY = Math.min(level.getMaxBuildHeight() - 1, cy + 14);
         int budget = SCAN_BUDGET_PER_TICK;
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         BlockPos.MutableBlockPos above = new BlockPos.MutableBlockPos();
+
         while (budget > 0 && !scanDone) {
             int distSq = scanDx * scanDx + scanDz * scanDz;
             if (distSq <= rSq) {
                 int wx = cx + scanDx;
-                int wy = cy + scanDy;
                 int wz = cz + scanDz;
-                cursor.set(wx, wy, wz);
-                if (level.isLoaded(cursor)) {
+                int gx = Math.floorDiv(wx, SLAB_CELL_SIZE);
+                int gz = Math.floorDiv(wz, SLAB_CELL_SIZE);
+                long cellKey = packCell(gx, gz);
+                int foundInCol = 0;
+
+                // 从上往下扫描每一列，精准抓取肉眼最先看到的真实地表与屋顶方块（最多 2 层），100% 实心无空洞！
+                for (int wy = maxY; wy >= minY && foundInCol < 2; wy--) {
+                    budget--;
+                    cursor.set(wx, wy, wz);
+                    if (!level.isLoaded(cursor)) {
+                        break;
+                    }
                     BlockState state = level.getBlockState(cursor);
-                    if (!state.isAir() && state.getRenderShape() != RenderShape.INVISIBLE) {
-                        above.set(wx, wy + 1, wz);
-                        boolean exposed = !level.getBlockState(above).isSolidRender(level, above);
-                        if (exposed) {
-                            long packed = cursor.asLong();
-                            if (seenBlocks.add(packed)) {
-                                sampledBlocks.add(packed);
-                                int gx = Math.floorDiv(wx, SLAB_CELL_SIZE);
-                                int gz = Math.floorDiv(wz, SLAB_CELL_SIZE);
-                                long cellKey = packCell(gx, gz);
-                                GroundCell cell = cellMap.get(cellKey);
-                                if (cell == null) {
-                                    double cdx = (gx * SLAB_CELL_SIZE + SLAB_CELL_SIZE * 0.5D) - ground.x;
-                                    double cdz = (gz * SLAB_CELL_SIZE + SLAB_CELL_SIZE * 0.5D) - ground.z;
-                                    cell = new GroundCell(gx, gz, cdx * cdx + cdz * cdz);
-                                    cellMap.put(cellKey, cell);
-                                }
-                                if (cell.blocks.size() < MAX_BLOCKS_PER_CELL) {
-                                    int light = Math.max(LevelRenderer.getLightColor(level, cursor), 0x00A000A0);
-                                    cell.blocks.add(new CellBlock(wx, wy, wz, state, light));
-                                }
-                            }
+                    if (state.isAir() || state.getRenderShape() == RenderShape.INVISIBLE) {
+                        continue;
+                    }
+                    above.set(wx, wy + 1, wz);
+                    boolean exposed = !level.getBlockState(above).isSolidRender(level, above);
+                    if (!exposed) {
+                        continue;
+                    }
+                    long packed = cursor.asLong();
+                    if (seenBlocks.add(packed)) {
+                        sampledBlocks.add(packed);
+                        GroundCell cell = cellMap.get(cellKey);
+                        if (cell == null) {
+                            double cdx = (gx * SLAB_CELL_SIZE + SLAB_CELL_SIZE * 0.5D) - ground.x;
+                            double cdz = (gz * SLAB_CELL_SIZE + SLAB_CELL_SIZE * 0.5D) - ground.z;
+                            cell = new GroundCell(gx, gz, cdx * cdx + cdz * cdz);
+                            cellMap.put(cellKey, cell);
                         }
+                        if (cell.blocks.size() < MAX_BLOCKS_PER_CELL) {
+                            int light = Math.max(LevelRenderer.getLightColor(level, cursor), 0x00D800D8);
+                            cell.blocks.add(new CellBlock(wx, wy, wz, state, light));
+                        }
+                        foundInCol++;
                     }
                 }
+            } else {
+                budget--;
             }
-            budget--;
-            scanDy += 1;
-            if (scanDy > 22) {
-                scanDy = -16;
-                scanDz += 2;
-                if (scanDz > r) {
-                    scanDz = -r;
-                    scanDx += 2;
-                    if (scanDx > r) {
-                        scanDone = true;
-                        finalizeGroundCells();
-                    }
+
+            scanDz += 1;
+            if (scanDz > r) {
+                scanDz = -r;
+                scanDx += 1;
+                if (scanDx > r) {
+                    scanDone = true;
+                    finalizeGroundCells();
                 }
             }
         }
@@ -1308,24 +1292,24 @@ public final class CommandBlockFinaleClient {
             double dirX = Math.sin(phi) * Math.cos(theta);
             double dirY = Math.cos(phi);
             double dirZ = Math.sin(phi) * Math.sin(theta);
-            double speed = 0.45D + random.nextDouble() * 1.55D;
+            double speed = 0.45D + random.nextDouble() * 1.45D;
             CoreShard shard = new CoreShard();
-            shard.x = shard.prevX = anchor.x + dirX * (random.nextDouble() * 4.2D);
-            shard.y = shard.prevY = anchor.y + dirY * (random.nextDouble() * 4.2D);
-            shard.z = shard.prevZ = anchor.z + dirZ * (random.nextDouble() * 4.2D);
+            shard.x = shard.prevX = anchor.x + dirX * (random.nextDouble() * 4.0D);
+            shard.y = shard.prevY = anchor.y + dirY * (random.nextDouble() * 4.0D);
+            shard.z = shard.prevZ = anchor.z + dirZ * (random.nextDouble() * 4.0D);
             shard.vx = dirX * speed;
             shard.vy = dirY * speed + 0.12D;
             shard.vz = dirZ * speed;
             shard.rotX = shard.prevRotX = random.nextFloat() * 360.0F;
             shard.rotY = shard.prevRotY = random.nextFloat() * 360.0F;
             shard.rotZ = shard.prevRotZ = random.nextFloat() * 360.0F;
-            shard.rotVelX = (random.nextFloat() - 0.5F) * 26.0F;
-            shard.rotVelY = (random.nextFloat() - 0.5F) * 26.0F;
-            shard.rotVelZ = (random.nextFloat() - 0.5F) * 26.0F;
-            shard.scale = 0.70F + random.nextFloat() * 1.85F;
-            shard.missingTexture = (i % 6 == 0);
+            shard.rotVelX = (random.nextFloat() - 0.5F) * 24.0F;
+            shard.rotVelY = (random.nextFloat() - 0.5F) * 24.0F;
+            shard.rotVelZ = (random.nextFloat() - 0.5F) * 24.0F;
+            shard.scale = 0.70F + random.nextFloat() * 1.65F;
+            shard.missingTexture = (i % 10 == 0);
             shard.state = coreStates[i % coreStates.length];
-            shard.maxAge = 90 + random.nextInt(70);
+            shard.maxAge = 80 + random.nextInt(60);
             coreShards.add(shard);
         }
     }
@@ -1340,7 +1324,7 @@ public final class CommandBlockFinaleClient {
         int n = sampledBlocks.size();
         int step = Math.max(1, n / 120);
         int offset = random.nextInt(step);
-        for (int i = offset; i < n && spawned < 24 && worldShards.size() < MAX_WORLD_SHARDS; i += step) {
+        for (int i = offset; i < n && spawned < 16 && worldShards.size() < MAX_WORLD_SHARDS; i += step) {
             long packed = sampledBlocks.getLong(i);
             BlockPos pos = BlockPos.of(packed);
             double dx = pos.getX() + 0.5D - ground.x;
@@ -1358,29 +1342,29 @@ public final class CommandBlockFinaleClient {
             }
             WorldShard shard = new WorldShard();
             shard.state = state;
-            shard.light = Math.max(LevelRenderer.getLightColor(level, pos), 0x00A000A0);
+            shard.light = Math.max(LevelRenderer.getLightColor(level, pos), 0x00D800D8);
             shard.x = shard.prevX = pos.getX();
             shard.y = shard.prevY = pos.getY();
             shard.z = shard.prevZ = pos.getZ();
             double dist = Math.sqrt(dSq) + 0.01D;
             if (flyUpward) {
-                shard.vx = (dx / dist) * (0.26D + random.nextDouble() * 0.38D) + (random.nextDouble() - 0.5D) * 0.22D;
-                shard.vy = 0.26D + random.nextDouble() * 0.62D;
-                shard.vz = (dz / dist) * (0.26D + random.nextDouble() * 0.38D) + (random.nextDouble() - 0.5D) * 0.22D;
-                shard.gravity = -0.011F;
-                shard.scale = 0.90F + random.nextFloat() * 0.95F;
-                shard.maxAge = 40 + random.nextInt(24);
+                shard.vx = (dx / dist) * (0.20D + random.nextDouble() * 0.30D);
+                shard.vy = 0.24D + random.nextDouble() * 0.54D;
+                shard.vz = (dz / dist) * (0.20D + random.nextDouble() * 0.30D);
+                shard.gravity = -0.010F;
+                shard.scale = 0.90F + random.nextFloat() * 0.75F;
+                shard.maxAge = 44 + random.nextInt(24);
             } else {
-                shard.vx = (random.nextDouble() - 0.5D) * 0.16D;
-                shard.vy = -0.18D - random.nextDouble() * 0.34D;
-                shard.vz = (random.nextDouble() - 0.5D) * 0.16D;
-                shard.gravity = 0.085F;
-                shard.scale = 1.15F + random.nextFloat() * 1.35F;
-                shard.maxAge = 38 + random.nextInt(18);
+                shard.vx = (random.nextDouble() - 0.5D) * 0.14D;
+                shard.vy = -0.18D - random.nextDouble() * 0.32D;
+                shard.vz = (random.nextDouble() - 0.5D) * 0.14D;
+                shard.gravity = 0.080F;
+                shard.scale = 1.05F + random.nextFloat() * 1.15F;
+                shard.maxAge = 40 + random.nextInt(20);
             }
-            shard.rotVelX = (random.nextFloat() - 0.5F) * 16.0F;
-            shard.rotVelZ = (random.nextFloat() - 0.5F) * 16.0F;
-            shard.missingTexture = random.nextFloat() < 0.12F;
+            shard.rotVelX = (random.nextFloat() - 0.5F) * 14.0F;
+            shard.rotVelZ = (random.nextFloat() - 0.5F) * 14.0F;
+            shard.missingTexture = random.nextFloat() < 0.06F;
             worldShards.add(shard);
             spawned++;
         }
@@ -1394,7 +1378,7 @@ public final class CommandBlockFinaleClient {
         int n = sampledBlocks.size();
         int step = Math.max(1, n / 150);
         int offset = random.nextInt(step);
-        for (int i = offset; i < n && spawned < 24 && worldShards.size() < MAX_WORLD_SHARDS; i += step) {
+        for (int i = offset; i < n && spawned < 16 && worldShards.size() < MAX_WORLD_SHARDS; i += step) {
             long packed = sampledBlocks.getLong(i);
             BlockPos pos = BlockPos.of(packed);
             float threshold = CullVolume.chunkThreshold(pos.getX(), pos.getZ(), ground.x, ground.z, maxR);
@@ -1410,19 +1394,19 @@ public final class CommandBlockFinaleClient {
             }
             WorldShard shard = new WorldShard();
             shard.state = state;
-            shard.light = Math.max(LevelRenderer.getLightColor(level, pos), 0x00A000A0);
+            shard.light = Math.max(LevelRenderer.getLightColor(level, pos), 0x00D800D8);
             shard.x = shard.prevX = pos.getX();
             shard.y = shard.prevY = pos.getY();
             shard.z = shard.prevZ = pos.getZ();
-            shard.vx = (random.nextDouble() - 0.5D) * 0.14D;
-            shard.vy = -0.24D - random.nextDouble() * 0.42D;
-            shard.vz = (random.nextDouble() - 0.5D) * 0.14D;
-            shard.gravity = 0.092F;
-            shard.rotVelX = (random.nextFloat() - 0.5F) * 11.0F;
-            shard.rotVelZ = (random.nextFloat() - 0.5F) * 11.0F;
-            shard.scale = 1.15F + random.nextFloat() * 1.40F;
-            shard.missingTexture = random.nextFloat() < 0.16F;
-            shard.maxAge = 36 + random.nextInt(20);
+            shard.vx = (random.nextDouble() - 0.5D) * 0.12D;
+            shard.vy = -0.22D - random.nextDouble() * 0.36D;
+            shard.vz = (random.nextDouble() - 0.5D) * 0.12D;
+            shard.gravity = 0.088F;
+            shard.rotVelX = (random.nextFloat() - 0.5F) * 10.0F;
+            shard.rotVelZ = (random.nextFloat() - 0.5F) * 10.0F;
+            shard.scale = 1.05F + random.nextFloat() * 1.15F;
+            shard.missingTexture = random.nextFloat() < 0.08F;
+            shard.maxAge = 40 + random.nextInt(20);
             worldShards.add(shard);
             spawned++;
         }
@@ -1434,15 +1418,15 @@ public final class CommandBlockFinaleClient {
         }
         GlitchCube cube = new GlitchCube();
         double ang = random.nextDouble() * Math.PI * 2.0D;
-        double r = (0.35D + random.nextDouble() * 0.65D) * radius;
+        double r = (0.45D + random.nextDouble() * 0.55D) * radius;
         cube.x = cube.prevX = center.x + Math.cos(ang) * r;
-        cube.y = cube.prevY = center.y + (random.nextDouble() - 0.35D) * 22.0D;
+        cube.y = cube.prevY = center.y + (random.nextDouble() - 0.30D) * 18.0D;
         cube.z = cube.prevZ = center.z + Math.sin(ang) * r;
         cube.vx = (random.nextDouble() - 0.5D) * speed;
         cube.vy = (random.nextDouble() - 0.35D) * speed;
         cube.vz = (random.nextDouble() - 0.5D) * speed;
-        cube.size = 0.65F + random.nextFloat() * 1.65F;
-        cube.maxAge = 18 + random.nextInt(26);
+        cube.size = 0.55F + random.nextFloat() * 1.15F;
+        cube.maxAge = 20 + random.nextInt(24);
         glitchCubes.add(cube);
     }
 
@@ -1605,7 +1589,7 @@ public final class CommandBlockFinaleClient {
         }
     }
 
-    /** 地面 8x8 划分区块板块：保存真实暴露地表方块，并独立执行上下随机错乱偏移与最终塌陷。 */
+    /** 地面 6×6 实心划分区块板块：保存真实暴露地表方块，并独立执行上下随机错乱偏移与最终塌陷。 */
     static final class GroundCell {
         final int cellX;
         final int cellZ;

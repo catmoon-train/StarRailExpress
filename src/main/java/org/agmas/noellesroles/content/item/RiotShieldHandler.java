@@ -24,6 +24,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -31,6 +32,7 @@ import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.role_data.killer.DreamRoleData;
+import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
 
 public class RiotShieldHandler {
     /** 格挡判定允许的最大夹角：攻击者需位于受害者正面 120° 扇区内。 */
@@ -181,6 +183,9 @@ public class RiotShieldHandler {
                 1.0F);
         if (!victim.isCreative()) {
             shieldStack.hurtAndBreak(1, victim, mainHand ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
+        }
+        if (victim instanceof ServerPlayer serverPlayer) {
+            DreamHealthComponent.KEY.get(serverPlayer).restoreToAtLeastEighth();
         }
 
         return true;

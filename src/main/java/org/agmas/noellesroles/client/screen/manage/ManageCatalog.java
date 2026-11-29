@@ -246,14 +246,11 @@ public final class ManageCatalog {
     private static void buildRoles(List<ManageEntry> out, Context ctx) {
         out.add(label("screen.game_manage.section.role_counts", SRETheme.GOLD));
         out.add(counter("screen.game_manage.row.killer_count", "killer", RoleTeam.KILLER.color(), ctx,
-                () -> RoleManageConfigUI.forcedKillerCount, () -> RoleManageConfigUI.autoKillerCount,
-                n -> ctx.command("setRoleCount killer " + n)));
+                () -> RoleManageConfigUI.forcedKillerCount, () -> RoleManageConfigUI.autoKillerCount));
         out.add(counter("screen.game_manage.row.vigilante_count", "vigilante", RoleTeam.SHERIFF.color(), ctx,
-                () -> RoleManageConfigUI.forcedVigilanteCount, () -> RoleManageConfigUI.autoVigilanteCount,
-                n -> ctx.command("setRoleCount vigilante " + n)));
+                () -> RoleManageConfigUI.forcedVigilanteCount, () -> RoleManageConfigUI.autoVigilanteCount));
         out.add(counter("screen.game_manage.row.neutral_count", "neutral", RoleTeam.NEUTRAL.color(), ctx,
-                () -> RoleManageConfigUI.forcedNeutralCount, () -> RoleManageConfigUI.autoNeutralCount,
-                n -> ctx.command("setRoleCount neutral " + n)));
+                () -> RoleManageConfigUI.forcedNeutralCount, () -> RoleManageConfigUI.autoNeutralCount));
 
         out.add(label("screen.game_manage.section.role_switch", SRETheme.GOLD));
         out.add(new ManageEntry.Command(tr("screen.game_manage.row.enable_all"), "setEnabledRole enableAll"));
@@ -436,10 +433,18 @@ public final class ManageCatalog {
      *             （{@code /setRoleCount <kind> -1}）—— 无参的 {@code reset} 会把三种一起清掉
      */
     private static ManageEntry.Counter counter(String labelKey, String kind, int color, Context ctx,
-            java.util.function.IntSupplier forced, java.util.function.IntSupplier auto,
-            java.util.function.IntConsumer apply) {
-        return new ManageEntry.Counter(tr(labelKey), color, forced, auto, apply,
-                () -> ctx.command("setRoleCount " + kind + " -1"), 0, 99,
+            java.util.function.IntSupplier forced, java.util.function.IntSupplier auto) {
+        return new ManageEntry.Counter(tr(labelKey), color, forced, auto,
+                // 本地先改成新值：服务端快照回来前界面就读到它，连续点也不会按旧值丢步
+                // （服务端改完会广播真快照，覆盖这里写进去的值）
+                n -> {
+                    RoleManageConfigUI.setForcedRoleCount(kind, n);
+                    ctx.command("setRoleCount " + kind + " " + n);
+                },
+                () -> {
+                    RoleManageConfigUI.setForcedRoleCount(kind, -1);
+                    ctx.command("setRoleCount " + kind + " -1");
+                }, 0, 99,
                 tr("screen.game_manage.unit.player"));
     }
 

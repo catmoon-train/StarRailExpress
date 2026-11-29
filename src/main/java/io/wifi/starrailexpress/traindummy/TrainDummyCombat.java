@@ -67,6 +67,7 @@ public final class TrainDummyCombat {
         int hp = dummy.virtualHp();
         if (hp - remaining <= 0) {
             if (!pierceOtherShields && tryBlock(dummy, attacker, reason, true)) {
+                dummy.setVirtualHp(Math.max(1, Math.round(dummy.virtualMax() / 8.0f)));
                 return false;
             }
             if (pierceOtherShields) {
@@ -102,11 +103,17 @@ public final class TrainDummyCombat {
         if (attacker != null && dummy.totalShieldLayers() > 0) {
             dummy.consumeShieldLayer();
             dummy.showShieldBroken();
+            if (dummy.virtualHp() <= 0) {
+                dummy.setVirtualHp(Math.max(1, Math.round(dummy.virtualMax() / 8.0f)));
+            }
             return true;
         }
         if (dummy.weakCanBlock(reason)) {
             dummy.consumeWeakLayer();
             dummy.showShieldBroken();
+            if (dummy.virtualHp() <= 0) {
+                dummy.setVirtualHp(Math.max(1, Math.round(dummy.virtualMax() / 8.0f)));
+            }
             return true;
         }
         return false;

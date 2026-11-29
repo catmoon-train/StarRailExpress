@@ -398,6 +398,34 @@ public class LightningDraftState {
             candidateMap.put(id, new ArrayList<>());
         }
 
+        // 1.5 指定角色卡：把该职业的实例优先放进持卡人的候选里。
+        //     与「强制」不同，这里只是保证它出现在候选里、由玩家自己选，
+        //     且不会从池子里拿走全部实例——没进候选的人仍可能被别的玩家拿走。
+        for (UUID playerId : roundPlayers) {
+            SRERole wanted = FactionCardForcing.targetRole(playerId);
+            if (wanted == null || candidateMap.get(playerId).size() >= PLAYER_SELECT_COUNT) {
+                continue;
+            }
+            // 先在本轮抽出的候选里找，找不到就退到整个职业池里找：
+            // 否则「职业池里有、但没进本轮抽取」时持卡人会看不到自己指定的职业。
+            RoleInstance match = remainingDrawn.stream()
+                    .filter(ri -> wanted.identifier().equals(ri.role().identifier()))
+                    .findFirst()
+                    .orElseGet(() -> rolePool.stream()
+                            .filter(ri -> wanted.identifier().equals(ri.role().identifier()))
+                            .findFirst()
+                            .orElse(null));
+            if (match == null) {
+                // 本局职业池里没有这个职业（地图禁用 / 未启用 / 名额耗尽）：立刻退卡并提示，
+                // 不等局末结算——玩家在这轮就能知道这张卡这局不会生效。
+                ServerPlayer sp = world.getServer().getPlayerList().getPlayer(playerId);
+                FactionCardForcing.handleRoleFailure(sp, playerId);
+                continue;
+            }
+            candidateMap.get(playerId).add(match);
+            // 只从本轮抽取里拿掉：玩家没选它就还给后续轮次，不会凭空少一个职业
+            remainingDrawn.remove(match);
+        }
         // 1. 强制职业预分配
         for (UUID playerId : roundPlayers) {
             SRERole forcedRole = Harpymodloader.FORCED_MODDED_ROLE.get(playerId);

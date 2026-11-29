@@ -60,7 +60,7 @@ public final class VillageShopScreen extends Screen {
             var offer = shop.offers().get(i);
             ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(offer.item()));
             boolean active = hovered == i && !pending;
-            g.fill(x + 7, rowY, x + w - 7, rowY + 39, active ? ((int) (hover * 45) << 24) | SRETheme.GOLD_DIM : SRETheme.withAlpha(SRETheme.SURFACE_TOP_SOFT, 0x33));
+            g.fill(x + 7, rowY, x + w - 7, rowY + 39, active ? SRETheme.withAlpha(SRETheme.GOLD_DIM, (int) (hover * 45)) : SRETheme.withAlpha(SRETheme.SURFACE_TOP_SOFT, 0x33));
             g.renderOutline(x + 7, rowY, w - 14, 39, active ? GOLD : SRETheme.CARD_BORDER);
             g.renderItem(stack, x + 13, rowY + 10);
             g.drawString(font, font.plainSubstrByWidth(Component.translatable("halloween.village.product", stack.getHoverName(), offer.count()).getString(), w - 114),

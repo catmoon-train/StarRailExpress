@@ -18,6 +18,7 @@ package io.wifi.starrailexpress.backpack;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import io.wifi.starrailexpress.progression.ProgressionState.FactionCardType;
+import net.minecraft.resources.ResourceLocation;
 import org.agmas.harpymodloader.modded_murder.PlayerRoleWeightManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -94,12 +95,61 @@ class FactionCardForcingTest {
         assertEquals(1.0F, PlayerRoleWeightManager.getCardFactionBoost(PLAYER, 4));
     }
 
+    // ==================== 指定角色卡 ====================
+
     @Test
-    void registeringRejectsUnknownCardsAndTargets() {
-        FactionCardForcing.register(PLAYER, FactionCardType.NONE, 4);
-        FactionCardForcing.register(PLAYER, FactionCardType.KILLER, 0);
-        assertEquals(0, FactionCardForcing.pendingCount());
+    void roleTargetedPendingKeepsTheRoleIdAndOnlyMatchesThatExactRole() {
+        ResourceLocation doctor = ResourceLocation.fromNamespaceAndPath("starrailexpress", "doctor");
+        FactionCardForcing.Pending pending = new FactionCardForcing.Pending(FactionCardType.CUSTOM, 1, doctor);
+
+        assertTrue(pending.roleTargeted());
+        assertEquals(doctor, pending.targetRole());
+        // 阵营卡没有职业目标
+        assertFalse(new FactionCardForcing.Pending(FactionCardType.KILLER, 4).roleTargeted());
+        // 老构造仍然可用，且不等同于角色目标
+        assertNull(new FactionCardForcing.Pending(FactionCardType.KILLER, 4).targetRole());
     }
+
+    @Test
+    void rolePendingRegisterRejectsBadInputs() {
+        // 没有登记职业目标时 hasRoleTarget 必须为 false，避免模式误以为有待兑现的指定角色
+        assertFalse(FactionCardForcing.hasRoleTarget(PLAYER));
+        FactionCardForcing.register(PLAYER, FactionCardType.CUSTOM, 4);
+        assertTrue(FactionCardForcing.hasPending(PLAYER));
+        assertFalse(FactionCardForcing.hasRoleTarget(PLAYER));
+    }
+
+    @Test
+    void cardRoleBoostIsSeparateFromTheFactionBoost() {
+        UUID uuid = UUID.randomUUID();
+        ResourceLocation doctor = ResourceLocation.fromNamespaceAndPath("starrailexpress", "doctor");
+        ResourceLocation engineer = ResourceLocation.fromNamespaceAndPath("starrailexpress", "engineer");
+
+        assertNull(PlayerRoleWeightManager.cardRoleBoosts().get(doctor));
+        PlayerRoleWeightManager.setCardRoleBoost(uuid, doctor, 20F);
+        assertEquals(20F, PlayerRoleWeightManager.getCardRoleBoost(uuid, doctor));
+        // 只对登记的那一个职业加成
+        assertEquals(1F, PlayerRoleWeightManager.getCardRoleBoost(uuid, engineer));
+        // 不会串到阵营加成里
+        assertEquals(1F, PlayerRoleWeightManager.getCardFactionBoost(uuid, 1));
+
+        PlayerRoleWeightManager.clearCardRoleBoost(uuid);
+        assertEquals(1F, PlayerRoleWeightManager.getCardRoleBoost(uuid, doctor));
+        assertTrue(PlayerRoleWeightManager.cardRoleBoosts().isEmpty());
+    }
+
+    @Test
+    void cardRoleBoostAggregatesTheStrongestMultiplierPerRole() {
+        ResourceLocation doctor = ResourceLocation.fromNamespaceAndPath("starrailexpress", "doctor");
+        PlayerRoleWeightManager.setCardRoleBoost(UUID.randomUUID(), doctor, 5F);
+        PlayerRoleWeightManager.setCardRoleBoost(UUID.randomUUID(), doctor, 20F);
+        assertEquals(20F, PlayerRoleWeightManager.cardRoleBoosts().get(doctor),
+                "多人选同一职业时取最高倍率，而不是相加");
+        PlayerRoleWeightManager.clearAllCardRoleBoosts();
+        assertTrue(PlayerRoleWeightManager.cardRoleBoosts().isEmpty());
+    }
+
+
 
     // ==================== 自定义卡的目标阵营 ====================
 

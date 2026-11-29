@@ -43,6 +43,10 @@ public abstract class TrueDarknessLightmapTextureManagerMixin {
     @WrapOperation(method = "updateLightTexture", at = @At(value = "INVOKE", target = "Lorg/joml/Vector3f;lerp(Lorg/joml/Vector3fc;F)Lorg/joml/Vector3f;", ordinal = 6))
     private Vector3f tmm$trueDarknessAndSunLight(Vector3f instance, Vector3fc other, float t,
             Operation<Vector3f> original) {
+        // 命令方块结局演出期间提供明亮通透的影院环境光，避免黑夜地图过暗看不清建筑与地形
+        if (org.agmas.noellesroles.client.CommandBlockFinaleClient.isActive()) {
+            return original.call(instance, new Vector3f(0.92f, 0.90f, 0.96f), 0.78f);
+        }
         Minecraft client = Minecraft.getInstance();
         ClientLevel world = client.level;
         float light = RenderClientLightLevel.EVENT.invoker().renderClientLightLevel(instance, other, t);
