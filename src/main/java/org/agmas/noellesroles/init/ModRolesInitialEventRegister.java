@@ -124,8 +124,6 @@ import org.agmas.noellesroles.role.touhou.THMiscRoles;
 import org.agmas.noellesroles.utils.MCItemsUtils;
 import org.agmas.noellesroles.utils.MoneyUtils;
 import org.agmas.noellesroles.utils.RoleUtils;
-import pro.fazeclan.river.stupid_express.constants.SEItems;
-import pro.fazeclan.river.stupid_express.constants.SERoles;
 
 import java.util.List;
 import java.util.UUID;
@@ -392,11 +390,6 @@ public class ModRolesInitialEventRegister {
                 return;
             }
 
-            // 纵火犯物品初始化
-            if (role.equals(SERoles.ARSONIST)) {
-                player.addItem(SEItems.JERRY_CAN.getDefaultInstance().copy());
-                player.addItem(SEItems.LIGHTER.getDefaultInstance().copy());
-            }
             if (role.equals(ModRoles.PUPPETEER)) {
                 var comc = PuppeteerPlayerComponent.KEY.maybeGet(player).orElse(null);
                 if (comc != null) {

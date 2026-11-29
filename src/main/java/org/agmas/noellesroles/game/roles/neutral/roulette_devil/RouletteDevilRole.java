@@ -76,6 +76,8 @@ public final class RouletteDevilRole extends CustomWinnerRole {
         setNeutrals(true); setCanUseInstinctAndNightVision(true); setCanSeeTeammateKillerRole(false);
         setAllInstinctType(io.wifi.starrailexpress.api.InstinctType.KILLER_INSTINCT);
         setDefaultMax(1);
+        // 无敌期间其它职业无需击杀恶魔即可完成结算
+        setNotCountedInOtherRoleVictory(true);
     }
     public static boolean isDevil(Player p) {
         return p != null && SREGameWorldComponent.KEY.get(p.level()).getRole(p) instanceof RouletteDevilRole;
@@ -126,7 +128,9 @@ public final class RouletteDevilRole extends CustomWinnerRole {
                 d.seeds.clear(); d.notified.clear(); d.refugee.reset(); d.refugeeReturn = new net.minecraft.nbt.CompoundTag(); d.sync();
             }
         });
-        GameUtilityEvents.BEFORE_KILL.register((p, body, killer, reason, force) -> !isDevil(p) || deathAllowed(p));
+        // 强制死亡不受无敌保护：常规死亡才需要败局结算许可。
+        GameUtilityEvents.BEFORE_KILL.register((p, body, killer, reason, force) ->
+                !isDevil(p) || force || deathAllowed(p));
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
                 !(entity instanceof Player p) || !isDevil(p) || deathAllowed(p));
         ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) ->

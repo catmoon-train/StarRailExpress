@@ -63,12 +63,14 @@ public class CustomWinnerClass {
         boolean hasFurandoru = false;
         boolean hasThiefAlive = false;
         boolean hasPelicanAlive = false;
-        boolean hasMonokumaAlive = false;
+        // 「不计入其它职业胜利结算」的职业（黑白、轮盘恶魔）不计入这条存活人数统计，
+        // 其它职业无需击杀它们即可完成只剩自己类结算。
         // int thiefCount = 0;
         int alivePlayerCount = 0;
         for (var player : serverLevel.players()) {
             if (GameUtils.isPlayerAliveAndSurvival(player)) {
-                alivePlayerCount++;
+                if (!SRERole.isVictoryCountExcluded(player))
+                    alivePlayerCount++;
                 SRERole role = gameComponent.getAllegianceRole(player);
                 if (role != null) {
                     if (role instanceof CustomWinnerRoleInterface cwr) {
@@ -93,9 +95,6 @@ public class CustomWinnerClass {
                 }
                 if (role == ModRoles.PELICAN) {
                     hasPelicanAlive = true;
-                }
-                if (role == ModRoles.MONOKUMA) {
-                    hasMonokumaAlive = true;
                 }
             }
         }
@@ -193,8 +192,8 @@ public class CustomWinnerClass {
             if (!prioritize) return WinStatus.NONE;
             deferred = WinStatus.NONE;
         }
-        // 鹈鹕是唯一存活玩家时独立胜利（仅鹈鹕存活，或仅鹈鹕+黑白存活）
-        if (hasPelicanAlive && (alivePlayerCount == 1 || (alivePlayerCount == 2 && hasMonokumaAlive))) {
+        // 鹈鹕是唯一被计入的存活玩家时独立胜利（不计入其它职业胜利结算的职业无需击杀）
+        if (hasPelicanAlive && alivePlayerCount == 1) {
             RoleUtils.customWinnerWin(serverLevel,
                     ModRoles.PELICAN_ID.getPath(),
                     ModRoles.PELICAN.color());

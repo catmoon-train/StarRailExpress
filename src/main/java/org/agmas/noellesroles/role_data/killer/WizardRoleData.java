@@ -73,7 +73,7 @@ public class WizardRoleData extends SimpleRoleData {
     /** 九环火球术本局累计击杀数（仅作统计；单次上限见 {@code wizardFireballMaxKills}）。 */
     public int fireballKills = 0;
 
-    private boolean gaveStartingItems = false;
+    private boolean initializedStartingState = false;
     private boolean potionKilledPlayer = false;
     private final Map<UUID, FireArrowMark> fireArrowMarks = new HashMap<>();
 
@@ -98,7 +98,7 @@ public class WizardRoleData extends SimpleRoleData {
         this.explosionCooldownTicks = 0;
         this.blinkCooldownTicks = 0;
         this.fireballKills = 0;
-        this.gaveStartingItems = false;
+        this.initializedStartingState = false;
         this.fireArrowMarks.clear();
         sync();
     }
@@ -114,7 +114,7 @@ public class WizardRoleData extends SimpleRoleData {
         this.explosionCooldownTicks = 0;
         this.blinkCooldownTicks = 0;
         this.fireballKills = 0;
-        this.gaveStartingItems = false;
+        this.initializedStartingState = false;
         this.fireArrowMarks.clear();
         sync();
     }
@@ -137,11 +137,11 @@ public class WizardRoleData extends SimpleRoleData {
             return;
         }
 
-        if (!gaveStartingItems && GameUtils.isPlayerAliveAndSurvival(sp)) {
-            grantStartingItems(sp);
+        // 法杖与魔药已由 RoleInitialItems 在角色分配时统一发放；这里只初始化魔素与金币。
+        if (!initializedStartingState && GameUtils.isPlayerAliveAndSurvival(sp)) {
             this.mana = Math.min(maxMana(), config().wizardStartingMana);
             clearCoins(sp);
-            gaveStartingItems = true;
+            initializedStartingState = true;
             sync();
         }
 
@@ -592,11 +592,6 @@ public class WizardRoleData extends SimpleRoleData {
         if (potionShieldTicks > 0) {
             potionKilledPlayer = true;
         }
-    }
-
-    private void grantStartingItems(ServerPlayer sp) {
-        sp.addItem(ModItems.WIZARD_STAFF.getDefaultInstance().copy());
-        sp.addItem(ModItems.WIZARD_POTION.getDefaultInstance().copy());
     }
 
     private void notEnoughMana(ServerPlayer sp) {

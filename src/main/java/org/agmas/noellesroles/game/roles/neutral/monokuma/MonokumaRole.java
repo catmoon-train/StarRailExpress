@@ -40,6 +40,8 @@ public class MonokumaRole extends CustomWinnerRole {
   public MonokumaRole() {
     super(ModRoles.MONOKUMA_ID, new Color(128, 128, 128).getRGB(), false, false, MoodType.FAKE, Integer.MAX_VALUE,
         true);
+    // 其它职业无需击杀黑白即可完成结算
+    setNotCountedInOtherRoleVictory(true);
   }
 
   @Override

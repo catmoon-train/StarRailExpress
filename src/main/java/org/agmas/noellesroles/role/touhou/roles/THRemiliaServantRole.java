@@ -18,7 +18,6 @@ package org.agmas.noellesroles.role.touhou.roles;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.agmas.noellesroles.utils.MCItemsUtils;
 import org.agmas.noellesroles.utils.MoneyUtils;
 import org.jetbrains.annotations.NotNull;
 
@@ -64,6 +63,5 @@ public class THRemiliaServantRole extends TouhouRole {
     public void onInit(MinecraftServer server, ServerPlayer serverPlayer) {
         clearTaskRewardTracking(serverPlayer.getUUID());
         MoneyUtils.setBalance(serverPlayer, 0);
-        MCItemsUtils.insertStackInFreeSlot(serverPlayer, TMMItems.KNIFE.getDefaultInstance());
     }
 }

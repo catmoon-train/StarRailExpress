@@ -116,6 +116,8 @@ public abstract class SRERole extends SREAbstractInfoClass {
     // ---------- 与结束游戏相关 ----------
     protected boolean canIncreaseSurvivingInnocents = false;
     protected boolean canIncreaseSurvivingKillers = false;
+    /** 不计入其它职业胜利结算：该职业存活时不参与其它职业的「只剩自己」类胜利判定。 */
+    protected boolean notCountedInOtherRoleVictory = false;
 
     /**
      * 获取职业数据。用于替代CCA。
@@ -3128,6 +3130,40 @@ public abstract class SRERole extends SREAbstractInfoClass {
 
     public boolean canIncreaseSurvivingKillers() {
         return this.canIncreaseSurvivingKillers;
+    }
+
+    /**
+     * 该职业是否「不计入其它职业胜利结算」。
+     *
+     * <p>开启后，其它职业判定独立胜利 / 只剩自己等条件时不统计该职业的存活，
+     * 即其它职业无需击杀该职业即可完成结算；该职业自身的胜利判定不受影响。
+     */
+    public boolean isNotCountedInOtherRoleVictory() {
+        return this.notCountedInOtherRoleVictory;
+    }
+
+    /**
+     * 标记该职业「不计入其它职业胜利结算」。
+     *
+     * @param flag 是否不计入其它职业胜利结算
+     * @return this
+     */
+    public SRERole setNotCountedInOtherRoleVictory(boolean flag) {
+        this.notCountedInOtherRoleVictory = flag;
+        return this;
+    }
+
+    /**
+     * 查询玩家当前职业是否标记了「不计入其它职业胜利结算」，供胜负结算统一调用。
+     *
+     * @param player 玩家
+     * @return 是否不计入
+     */
+    public static boolean isVictoryCountExcluded(Player player) {
+        if (player == null)
+            return false;
+        var role = SREGameWorldComponent.KEY.get(player.level()).getRole(player);
+        return role != null && role.isNotCountedInOtherRoleVictory();
     }
 
     public boolean isHiddenForRoleRotation() {

@@ -85,8 +85,8 @@ public class DivinerRoleData extends SimpleRoleData {
     /** 已占卜过的尸体实体 UUID（每具尸体只能占卜一次）。 */
     private final Set<UUID> divinedCorpses = new HashSet<>();
 
-    /** 是否已发放开局晶球。 */
-    private boolean gaveItem = false;
+    /** 是否已显示开局提示（晶球由 RoleInitialItems 统一发放）。 */
+    private boolean introShown = false;
 
     // --- 施法状态 ---
     private boolean divining = false;
@@ -118,7 +118,7 @@ public class DivinerRoleData extends SimpleRoleData {
     public void init() {
         this.target = null;
         this.divinedCorpses.clear();
-        this.gaveItem = false;
+        this.introShown = false;
         this.divining = false;
         this.divineTicks = 0;
         this.divineBodyId = null;
@@ -235,10 +235,9 @@ public class DivinerRoleData extends SimpleRoleData {
             return;
         }
 
-        // 开局发放晶球
-        if (!gaveItem && GameUtils.isPlayerAliveAndSurvival(sp)) {
-            sp.addItem(ModItems.CRYSTAL_BALL.getDefaultInstance().copy());
-            gaveItem = true;
+        // 晶球由 RoleInitialItems 在角色分配时统一发放；这里只显示一次开局提示。
+        if (!introShown && GameUtils.isPlayerAliveAndSurvival(sp)) {
+            introShown = true;
             sp.displayClientMessage(Component.translatable("message.noellesroles.diviner.intro",
                     COOLDOWN_SECONDS, CRYSTAL_BALL_PRICE), false);
         }
@@ -461,7 +460,7 @@ public class DivinerRoleData extends SimpleRoleData {
         }
         tag.put("divinedCorpses", divinedList);
 
-        tag.putBoolean("gaveItem", this.gaveItem);
+        tag.putBoolean("introShown", this.introShown);
         tag.putBoolean("awaitingReturn", this.awaitingReturn);
         tag.putInt("returnWindowTicks", this.returnWindowTicks);
         if (this.returnPos != null) {
@@ -490,7 +489,8 @@ public class DivinerRoleData extends SimpleRoleData {
             }
         }
 
-        this.gaveItem = tag.contains("gaveItem") && tag.getBoolean("gaveItem");
+        this.introShown = tag.contains("introShown") ? tag.getBoolean("introShown")
+                : tag.contains("gaveItem") && tag.getBoolean("gaveItem");
         this.awaitingReturn = tag.contains("awaitingReturn") && tag.getBoolean("awaitingReturn");
         this.returnWindowTicks = tag.contains("returnWindowTicks") ? tag.getInt("returnWindowTicks") : 0;
         if (tag.contains("returnX")) {

@@ -30,6 +30,8 @@ import org.agmas.noellesroles.role.TraitorAndModifiers;
 import org.agmas.noellesroles.role.bouns.BounsRoles;
 import org.agmas.noellesroles.role.touhou.THRedHouseRoles;
 import org.agmas.noellesroles.utils.MCItemsUtils;
+import pro.fazeclan.river.stupid_express.constants.SEItems;
+import pro.fazeclan.river.stupid_express.constants.SERoles;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -448,6 +450,29 @@ public class RoleInitialItems {
         List<Supplier<ItemStack>> starGathererItems = new ArrayList<>();
         starGathererItems.add(() -> ModItems.STAR_SCEPTER.getDefaultInstance());
         INITIAL_ITEMS_MAP.put(ModRoles.STAR_GATHERER, starGathererItems);
+
+        // 巫师初始物品 - 法杖与魔药
+        // 必须登记在统一初始物品路线，职业介绍页与初始物品展示才能读到。
+        List<Supplier<ItemStack>> wizardItems = new ArrayList<>();
+        wizardItems.add(ModItems.WIZARD_STAFF::getDefaultInstance);
+        wizardItems.add(ModItems.WIZARD_POTION::getDefaultInstance);
+        INITIAL_ITEMS_MAP.put(ModRoles.WIZARD, wizardItems);
+
+        // 占卜家初始物品 - 晶球
+        List<Supplier<ItemStack>> divinerItems = new ArrayList<>();
+        divinerItems.add(() -> ModItems.CRYSTAL_BALL.getDefaultInstance());
+        INITIAL_ITEMS_MAP.put(ModRoles.DIVINER, divinerItems);
+
+        // 蕾米莉亚的仆从初始物品 - 刀
+        List<Supplier<ItemStack>> remiliaServantItems = new ArrayList<>();
+        remiliaServantItems.add(() -> TMMItems.KNIFE.getDefaultInstance());
+        INITIAL_ITEMS_MAP.put(THRedHouseRoles.REMILIA_BLOOD_SERVANT, remiliaServantItems);
+
+        // 纵火犯初始物品 - 油罐与打火机
+        List<Supplier<ItemStack>> arsonistItems = new ArrayList<>();
+        arsonistItems.add(() -> SEItems.JERRY_CAN.getDefaultInstance());
+        arsonistItems.add(() -> SEItems.LIGHTER.getDefaultInstance());
+        INITIAL_ITEMS_MAP.put(SERoles.ARSONIST, arsonistItems);
     }
 
 }
