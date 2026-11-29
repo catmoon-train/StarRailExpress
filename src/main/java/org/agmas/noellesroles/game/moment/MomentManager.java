@@ -16,7 +16,7 @@
 package org.agmas.noellesroles.game.moment;
 
 import io.wifi.starrailexpress.event.OnGameEnd;
-import io.wifi.starrailexpress.event.OnGameStarted;
+import io.wifi.starrailexpress.event.OnGameInitialized;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
@@ -93,7 +93,9 @@ public final class MomentManager {
         ServerTickEvents.END_WORLD_TICK.register(MomentManager::tick);
         // 开局/局末按服务器清掉所有世界的时刻状态，确保「本局已触发」记录不会带进下一局，
         // 也不受事件所给 level 与实际游玩 level 不一致的影响。
-        OnGameStarted.EVENT.register(level -> clearAll(level.getServer()));
+        // 必须在 OnGameStarted 之前清理：部分模式在 gameStarted() 内就触发了 OnGameTrueStarted，
+        // 若等到 OnGameStarted 才清，会把本局刚 trigger 的记录一并抹掉，导致时刻状态与 Director 脱节。
+        OnGameInitialized.EVENT.register(level -> clearAll(level.getServer()));
         OnGameEnd.EVENT.register((level, game) -> clearAll(level.getServer()));
         ServerWorldEvents.UNLOAD.register((server, level) -> clear(level, false));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> STATES.clear());

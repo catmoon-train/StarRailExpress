@@ -26,6 +26,7 @@ import io.wifi.starrailexpress.api.replay.GameReplayUtils;
 import io.wifi.starrailexpress.event.AllowGameEnd;
 import io.wifi.starrailexpress.event.AllowPlayerWin;
 import io.wifi.starrailexpress.event.OnGameEnd;
+import io.wifi.starrailexpress.event.OnGameStarted;
 import io.wifi.starrailexpress.event.OnKillPlayerTriggered;
 import io.wifi.starrailexpress.event.OnRoleSkillUse;
 import io.wifi.starrailexpress.game.GameConstants;
@@ -88,6 +89,10 @@ public final class FakeSteveDirector {
         FakeSteveTrailRecorder.register();
 
         OnGameEnd.EVENT.register((level, game) -> clear(level));
+        // 开局时丢弃上一局残留 Session 的计时状态：tick 的 ACTIVE 门槛早于本局掷骰，
+        // 若旧 Session 仍为 active 且截止 tick 已过，会在伪人时刻真正开始前误广播结束。
+        // 对本局已在 gameStarted() 内经 OnGameTrueStarted 开启的时刻，统一系统已登记为活动，跳过清理。
+        OnGameStarted.EVENT.register(FakeSteveDirector::clearStaleSession);
         ServerTickEvents.END_WORLD_TICK.register(FakeSteveDirector::tick);
         // 手控只开放身体，不把原职业技能还给玩家（包括忽略技能禁用效果的调用路径）。
         OnRoleSkillUse.BEFORE.register((player, role) -> !isReplaced(player)
@@ -611,6 +616,11 @@ public final class FakeSteveDirector {
 
     /** 伪人时刻到点：结束时刻、停掉事件，并让所有仍存活的伪人死亡。 */
     private static boolean tickMomentTimeout(ServerLevel level, Session session) {
+        // 统一时刻系统里没有本局的伪人时刻时，截止 tick 必为上一局残留，
+        // 不得据此结束并向全场广播「伪人时刻结束」。
+        if (!MomentManager.isActive(level, MomentType.FAKE_STEVE)) {
+            return false;
+        }
         if (session.momentTimedOut || session.momentEndTick < 0L
                 || level.getGameTime() < session.momentEndTick) {
             return false;
@@ -778,6 +788,31 @@ public final class FakeSteveDirector {
                 }
             }
         }
+    }
+
+    /**
+     * 开局时丢弃上一局残留的伪人计时状态。
+     *
+     * <p>统一时刻系统在 OnGameInitialized 已清掉上一局的触发记录，因此这里用
+     * {@link MomentManager#isActive} 区分：本局已正式开启（部分模式在 gameStarted() 内
+     * 提前触发 OnGameTrueStarted）时记录为活动，不能清；否则视为残留，作废计时并清理控制效果。</p>
+     */
+    private static void clearStaleSession(ServerLevel level) {
+        if (MomentManager.isActive(level, MomentType.FAKE_STEVE)) {
+            return;
+        }
+        Session session = session(level);
+        if (session == null) {
+            return;
+        }
+        session.active = false;
+        session.momentEndTick = -1L;
+        session.momentTimedOut = false;
+        session.pendingEvents = 0;
+        session.pendingInfections.clear();
+        session.pendingDeathRevives.clear();
+        FakeSteveApparitions.cancelAll(level);
+        clearSessionControls(level, session);
     }
 
     private static void clearSessionControls(ServerLevel level, Session session) {
