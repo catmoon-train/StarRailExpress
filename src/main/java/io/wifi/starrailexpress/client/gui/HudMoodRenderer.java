@@ -55,6 +55,18 @@ public class HudMoodRenderer {
     public static final ResourceLocation MOOD_JESTER = Noellesroles.id("hud/mood_jester");
     // 好人方中立职业使用的心情图标 (来自 noellesroles 资源包)
     public static final ResourceLocation MOOD_GOOD_NEU = Noellesroles.id("hud/mood_good_neu");
+    /**
+     * 拥有专属心情旗帜的独立胜利中立职业 id（与 U 键「独立胜利中立」分类一致）。
+     * 未收录的独立中立职业会回退到通用的 {@link #MOOD_NEU} 中立阵营旗帜。
+     */
+    private static final Set<String> ROLE_MOOD_FLAG_IDS = Set.of(
+            "loose_end", "super_loose_end", "ghost_loose_end", "dirt_id", "rabbit_wansui",
+            "gambler", "thief", "candlebearer", "daywalker", "arsonist", "recorder",
+            "licensed_villain", "wayfarer", "nianshou", "saigyouji_yuyuko", "furandoru",
+            "anatman", "asatya", "cuckoo", "pelican", "godfather", "mafioso", "janitor",
+            "nutritionist", "parasol", "raven", "doomed_sinner", "lin_family", "amon",
+            "reasoner", "dummy_bird", "pumpkin_spirit", "roulette_devil", "leader",
+            "bee_queen", "bee_wasp", "bee_worker");
     public static final Map<SREPlayerTaskComponent.Task, TaskRenderer> renderers = new HashMap<>();
     // 预分配的列表，避免每帧创建新对象
     private static final List<SREPlayerTaskComponent.Task> toRemoveList = new ArrayList<>();
@@ -168,11 +180,40 @@ public class HudMoodRenderer {
     }
 
     /**
+     * 若该职业拥有专属心情旗帜，返回对应的 sprite 图集 id；否则返回 {@code null} 表示回退阵营图标。
+     * 只有独立胜利中立职业会命中；未收录的独立中立职业继续走 {@link #MOOD_NEU}。
+     */
+    private static ResourceLocation getRoleMoodIcon(SRERole role) {
+        if (role == null || role.identifier() == null)
+            return null;
+        String path = role.identifier().getPath();
+        if (!ROLE_MOOD_FLAG_IDS.contains(path))
+            return null;
+        return Noellesroles.id("hud/mood_" + path);
+    }
+
+    /**
+     * 若该职业拥有专属心情旗帜，返回可直接用于 {@code GuiGraphics#blit} 的完整纹理路径；否则返回 {@code null}。
+     */
+    private static ResourceLocation getRoleMoodTexture(SRERole role) {
+        if (role == null || role.identifier() == null)
+            return null;
+        String path = role.identifier().getPath();
+        if (!ROLE_MOOD_FLAG_IDS.contains(path))
+            return null;
+        return Noellesroles.id("textures/gui/sprites/hud/mood_" + path + ".png");
+    }
+
+    /**
      * 严格按照权威阵营枚举 {@link RoleTeam} 选择心情图标，与职业是假心情还是真心情无关。
+     * 拥有专属心情旗帜的独立胜利中立职业优先使用自己的旗帜。
      * 注意判定顺序：必须先判断各「中立子类型」，再判断 {@link RoleTeam#CIVILIAN}，
      * 因为好人方中立（NEUTRAL_INNOCENT）同样满足 isInnocent()，会被 CIVILIAN 误命中。
      */
     public static ResourceLocation getMoodIconByTeam(SRERole role) {
+        ResourceLocation roleIcon = getRoleMoodIcon(role);
+        if (roleIcon != null)
+            return roleIcon;
         if (RoleTeam.SHERIFF.matches(role)) {
             return MOOD_VIG;
         }
@@ -210,6 +251,9 @@ public class HudMoodRenderer {
      * 供 U 键介绍等使用 blit 直接贴图的界面调用。
      */
     public static ResourceLocation getMoodTextureByTeam(SRERole role) {
+        ResourceLocation roleTexture = getRoleMoodTexture(role);
+        if (roleTexture != null)
+            return roleTexture;
         if (RoleTeam.SHERIFF.matches(role)) {
             return Noellesroles.id("textures/gui/sprites/hud/mood_vig.png");
         }
