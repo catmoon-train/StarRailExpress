@@ -37,10 +37,16 @@ import java.util.List;
 public final class BuiltinRolePools {
     private BuiltinRolePools() {}
 
-    /** 常驻池 */
+    /**
+     * 常驻池（玩家口中的“经典池子”）。
+     *
+     * <p>必须包含警长阵营的「警卫」(sheriff) 与「保安」(guard)：
+     * 两者原先缺位会导致职业池落地后 {@code SREDisableManager} 将其禁用，
+     * 10 人局的 1 个警长名额最终退化为平民。
+     */
     public static final RolePool RESIDENT = RolePool.of("resident", "常驻池",
             List.of("telegrapher", "attendant", "conductor", "noisemaker", "fighter", "avenger", "singer",
-                    "engineer", "broadcaster", "better_vigilante", "awesome_binglus", "bartender", "star", "agent",
+                    "engineer", "broadcaster", "better_vigilante", "sheriff", "guard", "awesome_binglus", "bartender", "star", "agent",
                     "veteran", "voodoo", "ghost", "psychologist", "courier", "coroner", "doctor", "athlete",
                     "recaller", "glitch_robot", "monitor", "photographer", "chef", "oldman", "magician",
                     "fortuneteller", "clockmaker", "writer", "accountant", "rescuer", "firefighter", "alchemist",
