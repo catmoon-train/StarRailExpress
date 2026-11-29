@@ -34,6 +34,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Player;
 import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.game.fake_steve.FakeSteveDirector;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.packet.OpenScreenPayload;
 import org.agmas.noellesroles.role.ModRoles;
@@ -74,7 +75,9 @@ public final class RouletteDevilRole extends CustomWinnerRole {
         super(id, 0x384B89, NormalRole.RoleType.INDEPENDENT_WIN_NEUTRAL, SRERole.MoodType.FAKE, 600, true);
         setRoleData(RouletteDevilRoleData::new);
         setNeutrals(true); setCanUseInstinctAndNightVision(true); setCanSeeTeammateKillerRole(false);
-        setAllInstinctType(io.wifi.starrailexpress.api.InstinctType.KILLER_INSTINCT);
+        // 本能框完全由观察者事件提供；未覆盖的情况一律无框，不回退到杀手本能。
+        setInstinctType(io.wifi.starrailexpress.api.InstinctType.NONE,
+                io.wifi.starrailexpress.api.InstinctType.NONE);
         setDefaultMax(1);
         // 无敌期间其它职业无需击杀恶魔即可完成结算
         setNotCountedInOtherRoleVictory(true);
@@ -129,8 +132,9 @@ public final class RouletteDevilRole extends CustomWinnerRole {
             }
         });
         // 强制死亡不受无敌保护：常规死亡才需要败局结算许可。
+        // 伪人最终狩猎的强杀在 GameDeath 中晚于本事件升级，这里需提前识别并放行。
         GameUtilityEvents.BEFORE_KILL.register((p, body, killer, reason, force) ->
-                !isDevil(p) || force || deathAllowed(p));
+                !isDevil(p) || force || FakeSteveDirector.isForcedHuntAttack(killer, p) || deathAllowed(p));
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
                 !(entity instanceof Player p) || !isDevil(p) || deathAllowed(p));
         ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) ->
