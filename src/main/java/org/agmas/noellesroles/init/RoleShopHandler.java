@@ -2152,15 +2152,10 @@ public class RoleShopHandler {
             SHOP.add(new ShopEntry(ModItems.SIGNATURE_PAPER.getDefaultInstance(), 100, ShopEntry.Type.TOOL));
             ShopContent.customEntries.put(ModRoles.SUPERSTAR.getIdentifier(), SHOP);
         }
-        // 大侦探的商店：推理之书 50 金币，快捷栏已有则不可购买
+        // 大侦探的商店：推理之书 50 金币，始终显示，快捷栏已有则不可购买
         {
             var SHOP = new ArrayList<ShopEntry>();
             SHOP.add(new ShopEntry(ModItems.DEDUCTION_BOOK.getDefaultInstance(), 50, ShopEntry.Type.TOOL) {
-                @Override
-                public boolean canDisplay(@NotNull Player player) {
-                    return !hasDeductionBookInHotbar(player);
-                }
-
                 @Override
                 public boolean canBuy(@NotNull Player player) {
                     if (hasDeductionBookInHotbar(player)) {
