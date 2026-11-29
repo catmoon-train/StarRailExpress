@@ -127,13 +127,14 @@ public class OptimizedTextRenderer {
         frameGraphics = null;
     }
 
+    private final TextBatchingBuffer textSink = new TextBatchingBuffer();
+
     private void flushCache() {
         if (frameGraphics == null || tickCache.isEmpty())
             return;
 
         final Font font = Minecraft.getInstance().font;
         final MultiBufferSource.BufferSource bufferSource = frameGraphics.bufferSource();
-        final TextBatchingBuffer textSink = new TextBatchingBuffer();
         final int size = tickCache.size();
 
         int i = 0;

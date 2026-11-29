@@ -31,15 +31,13 @@ import java.util.List;
  * per render type, then uploads each render type through the vanilla
  * {@code RenderType.draw} state setup when {@link #flush()} is called.
  *
- * <p>This removes the per-vertex {@code BufferSource.getBuffer()} lookups (and
- * the immediate endBatch vanilla performs whenever the glyph render type
- * switches) while keeping the rendering output identical.
- *
- * <p>Instances are meant to be reused across a frame or a draw pass:
- * vertices accumulate in per-render-type builders until {@link #flush()} draws
- * everything and releases the temporary buffers.
+ * <p>Reuses a small bounded pool of {@link ByteBufferBuilder} instances across frames
+ * (via {@link ByteBufferBuilder#clear()}) to avoid per-frame native {@code memAlloc}/{@code memFree}
+ * churn and fragmentation, and guarantees buffer release in {@code finally} blocks.</p>
  */
 public class TextBatchingBuffer implements MultiBufferSource {
+    private static final int INITIAL_BUFFER_BYTES = 8192;
+    private static final int MAX_POOLED_BUFFERS = 4;
 
     /** 不具备世界合批能力时使用的告示牌文字缓冲，仍在每面告示牌结束时刷新。 */
     public static final TextBatchingBuffer SIGN_TEXT = new TextBatchingBuffer();
@@ -52,6 +50,7 @@ public class TextBatchingBuffer implements MultiBufferSource {
     public static final TextBatchingBuffer CHAT = new TextBatchingBuffer();
 
     private final List<Capture> captures = new ArrayList<>(2);
+    private final List<ByteBufferBuilder> pool = new ArrayList<>(MAX_POOLED_BUFFERS);
     private RenderType lastType;
     private BufferBuilder lastBuilder;
 
@@ -73,42 +72,70 @@ public class TextBatchingBuffer implements MultiBufferSource {
                 return lastBuilder;
             }
         }
-        Capture capture = new Capture(renderType);
+        ByteBufferBuilder bytes = acquireBuffer();
+        Capture capture = new Capture(renderType, bytes);
         captures.add(capture);
         lastType = renderType;
         lastBuilder = capture.builder;
         return lastBuilder;
     }
 
-    /** Draws every captured render type and releases the temporary buffers. */
+    /** Draws every captured render type and returns/releases every temporary native buffer. */
     public void flush() {
-        for (Capture capture : captures) {
-            MeshData mesh = capture.builder.build();
-            if (mesh != null) {
-                capture.renderType.draw(mesh);
-                mesh.close();
-            }
-            capture.close();
+        if (captures.isEmpty()) {
+            lastType = null;
+            lastBuilder = null;
+            return;
         }
-        captures.clear();
-        lastType = null;
-        lastBuilder = null;
+        try {
+            for (int i = 0; i < captures.size(); i++) {
+                Capture capture = captures.get(i);
+                MeshData mesh = null;
+                try {
+                    mesh = capture.builder.build();
+                    if (mesh != null) {
+                        capture.renderType.draw(mesh);
+                    }
+                } finally {
+                    if (mesh != null) {
+                        mesh.close();
+                    }
+                    releaseBuffer(capture.bytes);
+                }
+            }
+        } finally {
+            captures.clear();
+            lastType = null;
+            lastBuilder = null;
+        }
     }
 
-    private static final class Capture implements AutoCloseable {
+    private ByteBufferBuilder acquireBuffer() {
+        int size = pool.size();
+        if (size > 0) {
+            return pool.remove(size - 1);
+        }
+        return new ByteBufferBuilder(INITIAL_BUFFER_BYTES);
+    }
+
+    private void releaseBuffer(ByteBufferBuilder bytes) {
+        if (pool.size() < MAX_POOLED_BUFFERS) {
+            bytes.clear();
+            pool.add(bytes);
+        } else {
+            bytes.close();
+        }
+    }
+
+    private static final class Capture {
         final RenderType renderType;
         final ByteBufferBuilder bytes;
         final BufferBuilder builder;
 
-        Capture(RenderType renderType) {
+        Capture(RenderType renderType, ByteBufferBuilder bytes) {
             this.renderType = renderType;
-            this.bytes = new ByteBufferBuilder(8192);
-            this.builder = new BufferBuilder(this.bytes, renderType.mode(), renderType.format());
-        }
-
-        @Override
-        public void close() {
-            this.bytes.close();
+            this.bytes = bytes;
+            this.builder = new BufferBuilder(bytes, renderType.mode(), renderType.format());
         }
     }
 }

@@ -23,13 +23,17 @@ public final class SettlementRenderState implements AutoCloseable {
     private final int[] viewport = new int[4], scissorBox = new int[4], bindings = new int[4], shaderTextures = new int[4];
     private final float[] color = RenderSystem.getShaderColor().clone();
     private final ShaderInstance shader = RenderSystem.getShader();
+    private static final java.nio.ByteBuffer MASK_SCRATCH = org.lwjgl.BufferUtils.createByteBuffer(4);
     private final int blendEquationRgb = GL11.glGetInteger(GL20.GL_BLEND_EQUATION_RGB),
             blendEquationAlpha = GL11.glGetInteger(GL20.GL_BLEND_EQUATION_ALPHA);
-    private final java.nio.ByteBuffer mask = org.lwjgl.BufferUtils.createByteBuffer(4);
+    private final boolean maskR, maskG, maskB, maskA;
 
     public SettlementRenderState() {
         GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport); GL11.glGetIntegerv(GL11.GL_SCISSOR_BOX, scissorBox);
-        GL11.glGetBooleanv(GL11.GL_COLOR_WRITEMASK, mask);
+        MASK_SCRATCH.clear();
+        GL11.glGetBooleanv(GL11.GL_COLOR_WRITEMASK, MASK_SCRATCH);
+        maskR = MASK_SCRATCH.get(0) != 0; maskG = MASK_SCRATCH.get(1) != 0;
+        maskB = MASK_SCRATCH.get(2) != 0; maskA = MASK_SCRATCH.get(3) != 0;
         for (int i = 0; i < bindings.length; i++) {
             RenderSystem.activeTexture(GL13.GL_TEXTURE0 + i);
             bindings[i] = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
@@ -50,7 +54,7 @@ public final class SettlementRenderState implements AutoCloseable {
         if (cull) RenderSystem.enableCull(); else RenderSystem.disableCull();
         if (scissor) RenderSystem.enableScissor(scissorBox[0], scissorBox[1], scissorBox[2], scissorBox[3]);
         else RenderSystem.disableScissor();
-        RenderSystem.colorMask(mask.get(0) != 0, mask.get(1) != 0, mask.get(2) != 0, mask.get(3) != 0);
+        RenderSystem.colorMask(maskR, maskG, maskB, maskA);
         RenderSystem.setShaderColor(color[0], color[1], color[2], color[3]);
         RenderSystem.setShader(() -> shader);
         for (int i = 0; i < bindings.length; i++) {
