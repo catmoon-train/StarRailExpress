@@ -2526,8 +2526,7 @@ public class RoleIntroduceScreen extends Screen {
 
             String label = Component.translatable(cats.get(i).labelKey).getString();
             String truncated = font.plainSubstrByWidth(label, tw - 4);
-            // 类别名字（如「平民阵营」）固定为默认白色，不受主题色影响；选中/悬停反馈由背景承担
-            int textColor = 0xFFFFFFFF;
+            int textColor = active ? (baseColor | 0xFF000000) : hovered ? 0xFFFFF4DC : 0xFF9E8B6E;
             g.drawCenteredString(font, truncated, curX + tw / 2, barY + (barH - font.lineHeight) / 2, textColor);
             curX += tw + TAB_GAP;
         }
@@ -2798,8 +2797,7 @@ public class RoleIntroduceScreen extends Screen {
 
             Component title = tab.getTitle();
             Component truncated = substrByWidth(title, btnW - 4);
-            // 栏目标题（如「简介」「技能」）固定为默认白色，不受主题色影响；选中/悬停反馈由背景承担
-            int textColor = 0xFFFFFFFF;
+            int textColor = active ? 0xFFFFF4DC : hovered ? 0xFFFFF4DC : 0xFF9E8B6E;
             g.drawCenteredString(font, truncated, curX + btnW / 2, barY + (barH - font.lineHeight) / 2, textColor);
             curX += btnW + gap;
         }

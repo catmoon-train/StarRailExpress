@@ -863,8 +863,7 @@ public class VolunteerOpenSelectScreen extends Screen {
         List<FormattedCharSequence> lines = font.split(RoleUtils.getRoleSimpleDescription(role), wrapW);
         int visible = Math.max(1, (y + h - PAD - textY) / DETAIL_LINE_H);
         for (int i = 0; i < visible && i < lines.size(); i++) {
-            // 职业介绍内容固定为默认白色，不受主题色影响
-            g.drawString(font, lines.get(i), tx, textY + i * DETAIL_LINE_H, 0xFFFFFFFF, false);
+            g.drawString(font, lines.get(i), tx, textY + i * DETAIL_LINE_H, 0xFFFFF4DC, false);
         }
     }
 
