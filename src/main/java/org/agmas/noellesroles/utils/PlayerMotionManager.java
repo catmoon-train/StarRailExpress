@@ -27,7 +27,7 @@ public final class PlayerMotionManager {
     /** 蹬墙反跳的水平初速度，参考飓风装置甩出玩家的速度。 */
     private static final double BOUNCE_HORIZONTAL_IMPULSE = 1.5D;
     /** 蹬墙反跳的向上初速度，参考飓风装置甩出玩家的速度。 */
-    private static final double BOUNCE_UPWARD_IMPULSE = 0.7D;
+    private static final double BOUNCE_UPWARD_IMPULSE = 0.5D;
     /** 蹬墙反跳的判定时间：4 秒。 */
     private static final int BOUNCE_WINDOW_TICKS = 4 * 20;
     /** 单次位移的最大 tick 数，防止异常卡住。 */
