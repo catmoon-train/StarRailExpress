@@ -24,14 +24,10 @@ import java.util.UUID;
 public final class PlayerMotionManager {
     /** 钩索/后撤的直线速度（格/tick）。 */
     private static final double LINEAR_SPEED = 0.85D;
-    /** 反跳初速度（格/tick）。 */
-    private static final double BOUNCE_IMPULSE = 1.6D;
-    /** 反跳速度衰减后的下限。 */
-    private static final double BOUNCE_MIN_SPEED = 0.35D;
-    /** 反跳的速度衰减系数。 */
-    private static final double BOUNCE_DRAG = 0.94D;
-    /** 反跳自由下落的重力（格/tick²）。 */
-    private static final double GRAVITY = 0.08D;
+    /** 蹬墙反跳的水平初速度，参考飓风装置甩出玩家的速度。 */
+    private static final double BOUNCE_HORIZONTAL_IMPULSE = 1.5D;
+    /** 蹬墙反跳的向上初速度，参考飓风装置甩出玩家的速度。 */
+    private static final double BOUNCE_UPWARD_IMPULSE = 0.7D;
     /** 蹬墙反跳的判定时间：4 秒。 */
     private static final int BOUNCE_WINDOW_TICKS = 4 * 20;
     /** 单次位移的最大 tick 数，防止异常卡住。 */
@@ -143,8 +139,6 @@ public final class PlayerMotionManager {
 
         // BOUNCE
         private Vec3 bounceHorizontal;
-        private double bounceSpeed;
-        private double verticalVelocity;
         private int bounceTicks;
 
         private Motion(ServerPlayer player, List<Phase> phases, int bounceWindowTicks,
@@ -208,19 +202,10 @@ public final class PlayerMotionManager {
         }
 
         private boolean tickBounce(ServerPlayer player) {
-            if (bounceTicks++ >= BOUNCE_WINDOW_TICKS) {
+            if (bounceTicks++ >= BOUNCE_WINDOW_TICKS || player.onGround()) {
                 return false;
             }
-            flipped = GravityFlipEffect.isFlipped(player);
-            bounceSpeed = Math.max(BOUNCE_MIN_SPEED, bounceSpeed * BOUNCE_DRAG);
-            verticalVelocity += flipped ? GRAVITY : -GRAVITY;
-            Vec3 delta = new Vec3(bounceHorizontal.x * bounceSpeed, verticalVelocity,
-                    bounceHorizontal.z * bounceSpeed);
-            move(player, delta);
-            if (player.onGround()
-                    || (player.verticalCollision && (flipped ? verticalVelocity > 0.0D : verticalVelocity < 0.0D))) {
-                return false;
-            }
+            // 甩出后完全交给原版物理，和飓风装置一致，不再由管理器逐 tick 写位移。
             return true;
         }
 
@@ -248,12 +233,15 @@ public final class PlayerMotionManager {
                 double yaw = Math.toRadians(player.getYRot());
                 bounceHorizontal = new Vec3(-Math.sin(yaw), 0.0D, Math.cos(yaw));
             }
-            bounceSpeed = BOUNCE_IMPULSE;
-            verticalVelocity = 0.0D;
             bounceTicks = 0;
             mode = Mode.BOUNCE;
-            player.connection.send(new ClientboundSetEntityMotionPacket(player.getId(),
-                    bounceHorizontal.scale(bounceSpeed)));
+            // 与飓风装置一致：恢复原版重力，给一次水平+向上的瞬时速度，并同步给客户端。
+            player.setNoGravity(originalNoGravity);
+            double upward = flipped ? -BOUNCE_UPWARD_IMPULSE : BOUNCE_UPWARD_IMPULSE;
+            player.setDeltaMovement(bounceHorizontal.x * BOUNCE_HORIZONTAL_IMPULSE, upward,
+                    bounceHorizontal.z * BOUNCE_HORIZONTAL_IMPULSE);
+            player.hurtMarked = true;
+            player.connection.send(new ClientboundSetEntityMotionPacket(player));
         }
 
         private void notifyImpact() {

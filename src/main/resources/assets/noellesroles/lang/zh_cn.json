@@ -5676,9 +5676,9 @@
   "replay.event.player.camera_laser_fire": "%s 从监控摄像头射出了一道激光",
   "replay.event.player.camera_laser_hit": "%s 使用监控的激光模块命中了 %s",
   "item.noellesroles.pounce_glove": "扑击手套",
-  "item.noellesroles.pounce_glove.tooltip": "长按至少0.6秒后释放，击晕前方2.5格扇形内的玩家并向后位移6格。任何人都可以使用。",
+  "item.noellesroles.pounce_glove.tooltip": "长按至少0.6秒后释放，击晕前方2.5格扇形内的玩家并向后位移10格。任何人都可以使用。",
   "item.noellesroles.grapple_hook": "钩索",
-  "item.noellesroles.grapple_hook.tooltip": "对准10格内的墙壁、天花板或地面使用，把自己拉荡到落点。一次性用品，任何人都可以使用。",
+  "item.noellesroles.grapple_hook.tooltip": "对准15格内的墙壁、天花板或地面使用，把自己拉荡到落点。一次性用品，任何人都可以使用。",
   "skill.noellesroles.assault_trooper.charge": "蓄能",
   "message.noellesroles.assault_trooper.discharged": "体力已排空，再次按下技能键即可蓄能",
   "message.noellesroles.assault_trooper.recharged": "体力已回满，获得5秒速度1",
@@ -5686,5 +5686,5 @@
   "message.noellesroles.pounce_glove.cooldown": "扑击手套冷却中",
   "message.noellesroles.pounce_glove.stunned": "被%s的扑击手套击晕",
   "message.noellesroles.grapple_hook.cooldown": "钩索冷却中",
-  "message.noellesroles.grapple_hook.no_target": "10格内没有可钩住的方块"
+  "message.noellesroles.grapple_hook.no_target": "15格内没有可钩住的方块"
 }

@@ -38,8 +38,8 @@ public class PounceGloveItem extends Item implements ChargeableItem {
     private static final double FAN_RADIUS = 2.5D;
     /** 扇形半角 45 度的余弦。 */
     private static final double FAN_COS = Math.cos(Math.PI / 4.0D);
-    /** 向后位移：6 格。 */
-    private static final double BACKWARD_DISTANCE = 6.0D;
+    /** 向后位移：10 格。 */
+    private static final double BACKWARD_DISTANCE = 10.0D;
     /** 物品冷却：100 秒。 */
     public static final int COOLDOWN_TICKS = 100 * 20;
 
