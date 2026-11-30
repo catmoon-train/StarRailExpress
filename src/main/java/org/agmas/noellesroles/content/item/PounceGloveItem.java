@@ -17,7 +17,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.content.item.katana.KatanaState;
 import org.agmas.noellesroles.init.ModEffects;
@@ -26,7 +29,8 @@ import org.agmas.noellesroles.utils.PlayerMotionManager;
 import java.util.List;
 
 /**
- * 扑击手套：任何人都能使用。长按 0.6 秒后释放，击晕前方扇形内的玩家并向后位移 6 格。
+ * 扑击手套：任何人都能使用。长按 0.6 秒后释放，击晕前方扇形内的玩家；
+ * 未瞄准墙体且未命中玩家时后撤 6 格，瞄准墙体或命中玩家时后撤翻倍为 12 格。
  * 蓄力动作复用武士刀第三段的双手举过头顶动作。
  */
 public class PounceGloveItem extends Item implements ChargeableItem {
@@ -38,8 +42,12 @@ public class PounceGloveItem extends Item implements ChargeableItem {
     private static final double FAN_RADIUS = 2.5D;
     /** 扇形半角 45 度的余弦。 */
     private static final double FAN_COS = Math.cos(Math.PI / 4.0D);
-    /** 向后位移：10 格。 */
-    private static final double BACKWARD_DISTANCE = 10.0D;
+    /** 基础后撤距离：6 格。 */
+    private static final double BACKWARD_DISTANCE = 6.0D;
+    /** 瞄准墙体或命中玩家时的后撤倍率。 */
+    private static final double BACKWARD_DOUBLE_MULTIPLIER = 2.0D;
+    /** 判定“正对墙体”的视线距离。 */
+    private static final double WALL_CHECK_RANGE = 10.0D;
     /** 物品冷却：100 秒。 */
     public static final int COOLDOWN_TICKS = 100 * 20;
 
@@ -80,13 +88,17 @@ public class PounceGloveItem extends Item implements ChargeableItem {
                 SoundSource.PLAYERS, 0.8F, 0.9F);
 
         Vec3 view = horizontalView(player);
-        stunInFan(player, view);
-        moveBackward(player, view);
+        boolean hitPlayer = stunInFan(player, view);
+        double distance = (hitPlayer || isAimingAtWall(player))
+                ? BACKWARD_DISTANCE * BACKWARD_DOUBLE_MULTIPLIER
+                : BACKWARD_DISTANCE;
+        moveBackward(player, view, distance);
         player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
     }
 
-    /** 使前方 2.5 格扇形内的玩家在 1 秒内无法移动、无法使用物品。 */
-    private static void stunInFan(ServerPlayer player, Vec3 view) {
+    /** 使前方 2.5 格扇形内的玩家在 1 秒内无法移动、无法使用物品，并返回是否命中了玩家。 */
+    private static boolean stunInFan(ServerPlayer player, Vec3 view) {
+        boolean hit = false;
         List<ServerPlayer> targets = player.level().getEntitiesOfClass(ServerPlayer.class,
                 player.getBoundingBox().inflate(FAN_RADIUS));
         for (ServerPlayer target : targets) {
@@ -110,12 +122,23 @@ public class PounceGloveItem extends Item implements ChargeableItem {
             target.displayClientMessage(
                     Component.translatable("message.noellesroles.pounce_glove.stunned", player.getName())
                             .withStyle(ChatFormatting.RED), true);
+            hit = true;
         }
+        return hit;
+    }
+
+    /** 视线是否指向 10 格内的墙体侧面。 */
+    private static boolean isAimingAtWall(ServerPlayer player) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 end = eye.add(player.getViewVector(1.0F).scale(WALL_CHECK_RANGE));
+        BlockHitResult hit = player.level().clip(new ClipContext(eye, end,
+                ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
+        return hit.getType() == HitResult.Type.BLOCK && hit.getDirection().getAxis().isHorizontal();
     }
 
     /** 沿视角反方向贴地后退，遇墙即停；逐 tick 移动，保持高度不变。 */
-    private static void moveBackward(ServerPlayer player, Vec3 view) {
-        PlayerMotionManager.startLinear(player, view.scale(-1.0D), BACKWARD_DISTANCE, false, null);
+    private static void moveBackward(ServerPlayer player, Vec3 view, double distance) {
+        PlayerMotionManager.startLinear(player, view.scale(-1.0D), distance, false, null);
     }
 
     /** 视角的水平方向；竖直看向正上/正下时退化为面朝方向。 */

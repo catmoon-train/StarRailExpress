@@ -5661,7 +5661,7 @@
   "replay.event.player.camera_laser_fire": "%s 從監控攝像頭射出了一道鐳射",
   "replay.event.player.camera_laser_hit": "%s 使用監控的鐳射模組命中了 %s",
   "item.noellesroles.pounce_glove": "撲擊手套",
-  "item.noellesroles.pounce_glove.tooltip": "長按至少0.6秒後釋放，擊暈前方2.5格扇形內的玩家並向後位移10格。任何人都可以使用。",
+  "item.noellesroles.pounce_glove.tooltip": "長按至少0.6秒後釋放，擊暈前方2.5格扇形內的玩家並向後位移6格；正對牆體釋放或命中玩家時後撤12格。任何人都可以使用。",
   "item.noellesroles.grapple_hook": "鉤索",
   "item.noellesroles.grapple_hook.tooltip": "對準15格內的牆壁、天花板或地面使用，把自己拉盪到落點。一次性用品，任何人都可以使用。",
   "skill.noellesroles.assault_trooper.charge": "蓄能",

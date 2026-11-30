@@ -5538,7 +5538,7 @@
   "hud.noellesroles.command_block.finale.victory_end": "WORLD OVERWRITTEN",
   "hud.noellesroles.command_block.finale.victory_end_sub": "COMMAND BLOCK VICTORY",
   "item.noellesroles.pounce_glove": "Pounce Glove",
-  "item.noellesroles.pounce_glove.tooltip": "Hold for at least 0.6s, then release to stun players in a 2.5-block fan and knock yourself back 10 blocks. Anyone can use it.",
+  "item.noellesroles.pounce_glove.tooltip": "Hold for at least 0.6s, then release to stun players in a 2.5-block fan and knock yourself back 6 blocks, or 12 blocks if you hit a player or aim at a wall. Anyone can use it.",
   "item.noellesroles.grapple_hook": "Grappling Hook",
   "item.noellesroles.grapple_hook.tooltip": "Aim at a wall, ceiling, or ground within 15 blocks to swing yourself there. Single-use, anyone can use it.",
   "skill.noellesroles.assault_trooper.charge": "Charge",

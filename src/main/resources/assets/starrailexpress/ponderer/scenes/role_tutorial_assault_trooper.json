@@ -289,9 +289,9 @@
           "type": "text",
           "duration": 200,
           "text": {
-            "en_us": "Pounce Glove: hold to charge for at least 0.6 seconds with both hands raised overhead; release to stun all players in a 2.5-block fan in front of you for 1 second, preventing movement and item use, and knock yourself back 10 blocks, then enter a 100-second item cooldown",
-            "zh_cn": "扑击手套：长按至少0.6秒蓄力，主动释放后使前方2.5格扇形范围内的所有玩家眩晕1秒，眩晕期间无法移动和使用物品，并使自己向后位移10格，使用后进入100秒物品冷却",
-            "zh_tw": "撲擊手套：長按至少0.6秒蓄力，蓄力時雙手舉過頭頂，主動釋放後使前方2.5格扇形範圍內的所有玩家眩暈1秒，期間無法移動和使用物品，並使自己向後位移10格，使用後進入100秒物品冷卻"
+            "en_us": "Pounce Glove: hold to charge for at least 0.6 seconds with both hands raised overhead; release to stun all players in a 2.5-block fan in front of you for 1 second, preventing movement and item use, and knock yourself back 6 blocks, or 12 blocks if you are aiming at a wall or hit a player, then enter a 100-second item cooldown",
+            "zh_cn": "扑击手套：长按至少0.6秒蓄力，主动释放后使前方2.5格扇形范围内的所有玩家眩晕1秒，眩晕期间无法移动和使用物品，并使自己向后位移6格；若正对墙体释放或命中了玩家，则后撤距离翻倍为12格，使用后进入100秒物品冷却",
+            "zh_tw": "撲擊手套：長按至少0.6秒蓄力，蓄力時雙手舉過頭頂，主動釋放後使前方2.5格扇形範圍內的所有玩家眩暈1秒，期間無法移動和使用物品，並使自己向後位移6格；若正對牆體釋放或命中了玩家，則後撤距離翻倍為12格，使用後進入100秒物品冷卻"
           },
           "point": [
             3.0,
