@@ -21,7 +21,7 @@ class RouletteDevilSafetyTest {
         String table = read("content/block_entity/DevilRouletteTableEntity.java");
         assertTrue(table.contains("AFK_TICK = RouletteBalance.TURN_TICKS"));
         assertTrue(table.contains("private int budget() { return AFK_TICK; }"));
-        assertTrue(table.contains("amount, firstSupply)"));
+        assertTrue(table.contains("firstSupply, session)"));
         assertTrue(table.contains("firstSupply = true;")); assertTrue(table.contains("firstSupply = false;"));
     }
     @Test void everyExternalDeathGateUsesSettlementPermissionRatherThanDuelMembership() throws Exception {

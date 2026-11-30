@@ -62,8 +62,13 @@ public class DevilRouletteTableEntity extends BlockEntity {
         public TableItemDisplay(EntityType<?> type, Level level) { super(type, level); }
     }
     public static final int AFK_TICK = RouletteBalance.TURN_TICKS;
+    /** 双方都超过三分钟没有任何操作时，强制终止本局并回收道具。 */
+    public static final int IDLE_TERMINATE_TICKS = 3 * 60 * 20;
+    /** 正在进行中的对局：同一玩家不能同时出现在两张桌子的对局里。 */
+    private static final Map<UUID, DevilRouletteTableEntity> ACTIVE_MATCHES = new HashMap<>();
     public final Vec3 CENTER_POS;
     public final Vec3 TIME_POS;
+    private final Map<UUID, Long> lastActionTick = new HashMap<>();
     private UUID front, back;
     private UUID session = UUID.randomUUID();
     private long sequence, startedAt;
@@ -93,6 +98,20 @@ public class DevilRouletteTableEntity extends BlockEntity {
         super(ModBlocks.DEVIL_ROULETTE_TABLE_ENTITY, pos, state);
         CENTER_POS = Vec3.atCenterOf(pos).add(0, -.2, 0);
         TIME_POS = Vec3.atCenterOf(pos.relative(state.getValue(BlockStateProperties.HORIZONTAL_FACING).getClockWise()));
+    }
+    /** 玩家当前是否正在进行一场轮盘赌（不区分普通桌与恶魔专属局）。 */
+    public static boolean inMatch(UUID player) { return player != null && ACTIVE_MATCHES.containsKey(player); }
+    /** 查询玩家正在进行的对局，避免跨桌重复开局。 */
+    public static DevilRouletteTableEntity matchOf(UUID player) { return player == null ? null : ACTIVE_MATCHES.get(player); }
+    /** 局末/停服：结束所有仍在进行中的赌局，回收道具并解除占用。 */
+    public static void endAllMatches() {
+        for (DevilRouletteTableEntity table : new HashSet<>(ACTIVE_MATCHES.values())) {
+            if (!table.isRemoved()) table.reset();
+        }
+        ACTIVE_MATCHES.clear();
+    }
+    private void touch(UUID player) {
+        if (level != null) lastActionTick.put(player, level.getGameTime());
     }
     public RouletteView getView() { return view; }
     public void acceptView(RouletteView next) {
@@ -229,6 +248,7 @@ public class DevilRouletteTableEntity extends BlockEntity {
                 message = "roulette.result.forfeit"; begin(RoulettePhase.ENDING); return;
             }
         }
+        if (bothIdleTooLong()) { terminateIdleMatch(); return; }
         long age = level.getGameTime() - startedAt;
         if (phase == RoulettePhase.READY) {
             if (++readyTicks >= budget()) {
@@ -261,7 +281,8 @@ public class DevilRouletteTableEntity extends BlockEntity {
                             new Random(level.random.nextLong()));
                 } else {
                     RouletteSupply supply = RouletteSupply.get((ServerLevel) level);
-                    supply.reserve(player(front), amount, firstSupply); supply.reserve(player(back), amount, firstSupply);
+                    supply.reserve(player(front), amount, firstSupply, session);
+                    supply.reserve(player(back), amount, firstSupply, session);
                 }
                 firstSupply = false;
                 message = "roulette.hint.supply"; begin(RoulettePhase.SUPPLY);
@@ -294,12 +315,26 @@ public class DevilRouletteTableEntity extends BlockEntity {
             default -> { }
         }
     }
+    /** 只有双方都三分钟没有任何操作时才强制终止，单人持续操作不会误伤。 */
+    private boolean bothIdleTooLong() {
+        if (front == null || back == null) return false;
+        long now = level.getGameTime();
+        return now - lastActionTick.getOrDefault(front, now) >= IDLE_TERMINATE_TICKS
+                && now - lastActionTick.getOrDefault(back, now) >= IDLE_TERMINATE_TICKS;
+    }
+    private void terminateIdleMatch() {
+        for (UUID who : List.of(front, back)) {
+            ServerPlayer p = player(who);
+            if (p != null) hint(p, "roulette.result.idle_terminated");
+        }
+        reset();
+    }
     private void deliverDemonSupply(ServerPlayer player) {
         if (player == null || RouletteItems.count(player) >= RouletteItems.CAPACITY) return;
         RouletteItem kind = demonMatch.peek(player.getUUID());
         int slot = player.getInventory().getFreeSlot();
         if (kind == null || slot < 0) return;
-        player.getInventory().setItem(slot, RouletteItems.stack(kind));
+        player.getInventory().setItem(slot, RouletteItems.stack(kind, session));
         demonMatch.delivered(player.getUUID());
         player.getInventory().setChanged();
         player.displayClientMessage(Component.translatable("roulette.result.received", Component.translatable(kind.titleKey())), true);
@@ -332,6 +367,7 @@ public class DevilRouletteTableEntity extends BlockEntity {
         publish();
     }
     private void shoot(UUID who, boolean self, boolean timeout) {
+        if (!timeout) touch(who);
         actor = who; target = self ? who : round().opponent(who); effect = null;
         shotSaw = round().saw();
         actionItem = null; stolenItem = null; shell = -1; delta = 0; result = null;
@@ -339,6 +375,7 @@ public class DevilRouletteTableEntity extends BlockEntity {
         clearSelection(); begin(RoulettePhase.SHOOT);
     }
     private void use(RouletteItem kind, RouletteItem stolen) {
+        touch(round().operator());
         actor = round().operator(); target = actor; effect = stolen == null ? kind : stolen;
         actionItem = kind; stolenItem = stolen; shell = -1; delta = 0; result = null; autoStreak = 0;
         clearSelection(); begin(stolen == null ? RoulettePhase.ITEM : RoulettePhase.ADRENALINE);
@@ -354,7 +391,7 @@ public class DevilRouletteTableEntity extends BlockEntity {
             hint(player, "roulette.error.seat"); return ItemInteractionResult.CONSUME;
         }
         if (operation == 1 && stack.isEmpty() && hand == InteractionHand.MAIN_HAND
-                && RouletteItems.kind(player.getOffhandItem()) != null) { stack = player.getOffhandItem(); hand = InteractionHand.OFF_HAND; }
+                && RouletteItems.usable(player.getOffhandItem(), session)) { stack = player.getOffhandItem(); hand = InteractionHand.OFF_HAND; }
         if (operation == 1 && stack.isEmpty()) {
             privatePacket(serverPlayer, RouletteNetworking.HELP, new CompoundTag()); return ItemInteractionResult.CONSUME;
         }
@@ -367,6 +404,10 @@ public class DevilRouletteTableEntity extends BlockEntity {
         }
         RouletteItem kind = RouletteItems.kind(stack);
         if (kind == null) { hint(player, "roulette.error.item"); return ItemInteractionResult.CONSUME; }
+        // 旧局遗留或被跨桌带来的道具没有本局标记，不能在其它对局中使用。
+        if (!RouletteItems.usable(stack, session)) {
+            hint(player, "roulette.error.stale_item"); return ItemInteractionResult.CONSUME;
+        }
         if (kind == RouletteItem.ADRENALINE) { openSelection(serverPlayer, hand); return ItemInteractionResult.CONSUME; }
         String failure = round().failure(kind);
         if (failure != null) { hint(player, failure); return ItemInteractionResult.CONSUME; }
@@ -379,7 +420,8 @@ public class DevilRouletteTableEntity extends BlockEntity {
         Map<Integer, ItemStack> choices = new HashMap<>(); ListTag rows = new ListTag();
         for (int slot = 0; slot < opponent.getInventory().getContainerSize(); slot++) {
             ItemStack stack = opponent.getInventory().getItem(slot); RouletteItem kind = RouletteItems.kind(stack);
-            if (kind == null || kind == RouletteItem.ADRENALINE || round().failure(kind) != null) continue;
+            if (kind == null || kind == RouletteItem.ADRENALINE || !RouletteItems.usable(stack, session)
+                    || round().failure(kind) != null) continue;
             choices.put(slot, stack.copy());
             CompoundTag row = new CompoundTag(); row.putInt("Slot", slot); row.putInt("Kind", kind.ordinal()); row.putInt("Count", stack.getCount());
             rows.add(row);
@@ -403,6 +445,7 @@ public class DevilRouletteTableEntity extends BlockEntity {
         ServerPlayer other = player(round().opponent(player.getUUID()));
         ItemStack snapshot = request.choices.get(packet.slot());
         if (other == null || !validParticipant(other, other.getUUID().equals(front)) || snapshot == null
+                || !RouletteItems.usable(snapshot, session)
                 || packet.slot() < 0 || packet.slot() >= other.getInventory().getContainerSize()) {
             clearSelection(); hint(player, "roulette.error.stale_selection"); return;
         }
@@ -411,12 +454,14 @@ public class DevilRouletteTableEntity extends BlockEntity {
         if (!RouletteSelectionPolicy.stealable(kind,
                 ItemStack.matches(snapshot, other.getInventory().getItem(packet.slot())),
                 ItemStack.matches(request.held, player.getItemInHand(request.hand))
-                        && RouletteItems.kind(player.getItemInHand(request.hand)) == RouletteItem.ADRENALINE,
+                        && RouletteItems.kind(player.getItemInHand(request.hand)) == RouletteItem.ADRENALINE
+                        && RouletteItems.usable(player.getItemInHand(request.hand), session),
                 failure == null)) {
             clearSelection(); hint(player, failure == null ? "roulette.error.stale_selection" : failure); return;
         }
         // 所有检查结束后，在同一服务端任务中原子消费，令牌立即作废。
         clearSelection();
+        touch(player.getUUID());
         player.getItemInHand(request.hand).shrink(1); other.getInventory().getItem(packet.slot()).shrink(1);
         player.getInventory().setChanged(); other.getInventory().setChanged();
         use(RouletteItem.ADRENALINE, kind);
@@ -460,6 +505,12 @@ public class DevilRouletteTableEntity extends BlockEntity {
     public boolean addPlayer(Player player, boolean isFront) {
         if (game != null || !seated(player, isFront) || (isFront ? front : back) != null
                 || Objects.equals(player.getUUID(), isFront ? back : front)) return false;
+        DevilRouletteTableEntity active = matchOf(player.getUUID());
+        if (active != null) {
+            // 已有对局未结束：不能参加其它赌局；顺手清掉玩家身上非本局的旧道具。
+            if (active.session != null) RouletteItems.removeForeign(player, active.session);
+            hint(player, "roulette.error.other_match"); return false;
+        }
         if (isFront) { front = player.getUUID(); frontName = player.getName().getString(); }
         else { back = player.getUUID(); backName = player.getName().getString(); }
         idleTicks = 0; message = front != null && back != null ? "roulette.hint.start" : "roulette.hint.wait_opponent";
@@ -476,6 +527,7 @@ public class DevilRouletteTableEntity extends BlockEntity {
         if (game != null || isRemoved() || !(level instanceof ServerLevel) || demon == null || opponent == null
                 || settlement == null || demon.getUUID().equals(opponent.getUUID())
                 || demon.level() != level || opponent.level() != level
+                || inMatch(demon.getUUID()) || inMatch(opponent.getUUID())
                 || front != null && !front.equals(demon.getUUID()) || back != null && !back.equals(opponent.getUUID())
                 || !validParticipant(demon, true) || !validParticipant(opponent, false)) return false;
         front = demon.getUUID(); back = opponent.getUUID();
@@ -483,11 +535,26 @@ public class DevilRouletteTableEntity extends BlockEntity {
     }
     private boolean startMatch(int frontMaxHealth, int backMaxHealth, DevilRouletteGame.DemonMatch dedicated) {
         if (game != null || !checkCanStartGame() || !(level instanceof ServerLevel)) return false;
+        if (inMatch(front) || inMatch(back)) {
+            hint(player(front), "roulette.error.other_match"); hint(player(back), "roulette.error.other_match");
+            return false;
+        }
         demonMatch = dedicated;
         clearPrivate(); session = UUID.randomUUID(); sequence = 0;
+        // 新局开始前立刻清掉上一局遗留的道具和待领补给。
+        RouletteSupply supply = RouletteSupply.get((ServerLevel) level);
+        for (UUID who : List.of(front, back)) {
+            ServerPlayer p = player(who);
+            if (p != null) RouletteItems.removeAllTagged(p);
+            supply.discard(who);
+        }
         game = new DevilRouletteGame(new ArrayList<>(List.of(front, back)), level.getRandom(), level);
         game.setGameMode(gameMode); game.init();
         if (!game.start(frontMaxHealth, backMaxHealth)) { reset(); return false; }
+        ACTIVE_MATCHES.put(front, this); ACTIVE_MATCHES.put(back, this);
+        lastActionTick.clear();
+        long now = level.getGameTime();
+        lastActionTick.put(front, now); lastActionTick.put(back, now);
         matchInGlobalGame = GameUtils.isGameStarted;
         matchMode = SREGameWorldComponent.KEY.get(level).getGameMode().identifier;
         settled = false; autoStreak = 0; readyTicks = 0; message = "roulette.hint.controls";
@@ -528,6 +595,18 @@ public class DevilRouletteTableEntity extends BlockEntity {
     public void resetTick() { readyTicks = 0; autoStreak = 0; }
     public void init() { reset(); }
     public void reset() {
+        UUID oldFront = front, oldBack = back, oldSession = session;
+        for (UUID who : Arrays.asList(oldFront, oldBack)) {
+            if (who != null && matchOf(who) == this) ACTIVE_MATCHES.remove(who);
+        }
+        // 对局结束（正常结算、离座、拆桌或强制终止）一律回收本局发放的道具与待领补给。
+        for (UUID who : Arrays.asList(oldFront, oldBack)) {
+            if (who == null) continue;
+            ServerPlayer p = player(who);
+            if (p != null) RouletteItems.removeSession(p, oldSession);
+            if (level instanceof ServerLevel serverLevel) RouletteSupply.get(serverLevel).discard(who);
+        }
+        lastActionTick.clear();
         if (demonMatch != null) { demonMatch.reset(); demonMatch = null; }
         clearPrivate(); game = null; front = null; back = null; frontName = ""; backName = "";
         session = UUID.randomUUID(); sequence = 0; phase = RoulettePhase.WAITING; startedAt = level == null ? 0 : level.getGameTime();
@@ -539,7 +618,7 @@ public class DevilRouletteTableEntity extends BlockEntity {
         publish();
     }
     @Override public void setRemoved() {
-        // 不留下 Scheduler 回调或未执行动作；持久补给独立于赌桌，不在此删除。
+        // 不留下未执行动作；reset() 同时回收本局道具并解除全局对局占用。
         if (level != null && !level.isClientSide) reset();
         super.setRemoved();
     }

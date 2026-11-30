@@ -365,7 +365,7 @@ public class MaChenXuRoleData extends SimpleRoleData {
         if (!alreadyMarked) {
             if (virtual) {
                 var health = org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent.KEY.get(victim);
-                if (!health.hurtDeferred(owner, amount, Noellesroles.id("machenxu"), () -> registerRealmMark(victim))) return false;
+                if (!health.hurtDeferred(owner, amount, GameConstants.DeathReasons.MACHENXU, () -> registerRealmMark(victim))) return false;
             } else {
                 drainSan(victim, amount);
                 if (SackGhostRules.isCondemned(SREPlayerMoodComponent.KEY.get(victim).getMood())) registerRealmMark(victim);
@@ -452,7 +452,7 @@ public class MaChenXuRoleData extends SimpleRoleData {
                 if (target == null || !isEnemy(target)) continue;
                 // 判死必须真正生效：先封印复活入口，再走强制死亡，避免除颤器或搭档把人拉回来。
                 SackGhostItems.sealFinalDeath(target);
-                GameUtils.forceKillPlayer(target, true, owner, Noellesroles.id("machenxu"));
+                GameUtils.forceKillPlayer(target, true, owner, GameConstants.DeathReasons.MACHENXU);
             }
         }
     }
@@ -465,7 +465,7 @@ public class MaChenXuRoleData extends SimpleRoleData {
                 || SREPlayerMoodComponent.KEY.get(target).getMood() > 0.15F) return false;
         hitReadyAt = now() + SackGhostRules.REALM_ATTACK_INTERVAL;
         breakShroud();
-        GameUtils.forceKillPlayer(target, true, owner, Noellesroles.id("machenxu"));
+        GameUtils.forceKillPlayer(target, true, owner, GameConstants.DeathReasons.MACHENXU);
         if (GameUtils.isPlayerAliveAndSurvival(target)) return false;
         // 法器由统一死亡掉落钩子先行掉出，不能随魂噬清包被删除。
         if (target instanceof ServerPlayer victim) SackGhostItems.dropRelics(victim);
@@ -937,7 +937,7 @@ public class MaChenXuRoleData extends SimpleRoleData {
         parasites.remove(target.getUUID());
         fx(owner, "parasite", target.position(), 0, target.getId(), owner.getId());
         sound(owner.serverLevel(), target.position(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.HOSTILE, 0.6F, 0.55F);
-        GameUtils.killPlayer(target, true, owner, Noellesroles.id("ghost_parasite"));
+        GameUtils.killPlayer(target, true, owner, GameConstants.DeathReasons.GHOST_PARASITE);
     }
 
     private boolean castSeize(ServerPlayer owner) {

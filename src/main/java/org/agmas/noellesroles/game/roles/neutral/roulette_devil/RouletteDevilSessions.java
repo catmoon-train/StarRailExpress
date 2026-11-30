@@ -28,6 +28,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.phys.AABB;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.content.block_entity.DevilRouletteTableEntity;
+import org.agmas.noellesroles.game.minigame.roulette.RouletteItems;
 import org.agmas.noellesroles.utils.ReplayEventLog;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.packet.RouletteDevilC2SPacket;
@@ -91,6 +92,7 @@ public final class RouletteDevilSessions {
         });
         OnGameEnd.EVENT.register((level, component) -> {
             for (Session s : new HashSet<>(PLAYERS.values())) close(s, level.getServer());
+            DevilRouletteTableEntity.endAllMatches();
             LAST.clear(); syncAll(level.getServer());
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
@@ -102,6 +104,7 @@ public final class RouletteDevilSessions {
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             for (Session s : new HashSet<>(PLAYERS.values())) close(s, server);
+            DevilRouletteTableEntity.endAllMatches();
             LAST.clear(); BYPASS.clear(); DEATHS.clear();
         });
         // 开会时把正在赌局里的两人留在原地：不参会、不传送、也不投票。
@@ -120,7 +123,10 @@ public final class RouletteDevilSessions {
         if (MeetingApi.isMeetingActive()) {
             RouletteDevilRole.tell(demon, "meeting_busy"); return false;
         }
-        if (inDuel(demon.getUUID()) || inDuel(opponent.getUUID()) || ModEffects.isInAnyDomain(demon)
+        if (inDuel(demon.getUUID()) || inDuel(opponent.getUUID())
+                || DevilRouletteTableEntity.inMatch(demon.getUUID())
+                || DevilRouletteTableEntity.inMatch(opponent.getUUID())
+                || ModEffects.isInAnyDomain(demon)
                 || ModEffects.isInAnyDomain(opponent) || ModEffects.hasDomainSanctuary(opponent)
                 || demon.hasEffect(ModEffects.SKILL_BANED)) { RouletteDevilRole.tell(demon, "busy"); return false; }
         long now = demon.level().getGameTime();
@@ -139,6 +145,8 @@ public final class RouletteDevilSessions {
         try {
             for (ServerPlayer p : List.of(demon, opponent)) {
                 p.closeContainer();
+                // 保险快照也不能带回旧局道具，否则返程时又会复活。
+                RouletteItems.removeAllTagged(p);
                 RouletteDevilRecovery.get(p.serverLevel()).capture(p);
                 keepSanHigh(p);
                 p.getInventory().clearContent(); p.getInventory().selected = 0; p.inventoryMenu.broadcastChanges();

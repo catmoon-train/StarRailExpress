@@ -105,7 +105,9 @@ final class GameStatistics {
             boolean isWinner = mode.isPlayerWinning(world, player, role, roundEnd, game);
             if (isWinner) {
                 roundEnd.setPlayerWin(player.getUUID(), isWinner);
-                roundEnd.CustomWinnerPlayers.add(player.getUUID());
+                if (!roundEnd.CustomWinnerPlayers.contains(player.getUUID())) {
+                    roundEnd.CustomWinnerPlayers.add(player.getUUID());
+                }
                 stats.incrementTotalWins();
                 if (role != null) {
                     stats.getOrCreateRoleStats(role.identifier()).incrementWinsAsRole();

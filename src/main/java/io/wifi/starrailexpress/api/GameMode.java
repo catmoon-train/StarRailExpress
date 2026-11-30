@@ -147,6 +147,21 @@ public abstract class GameMode {
     }
 
     /**
+     * 此模式是否记录胜负统计。默认与玩家数据一致；娱乐模式可只开启胜负统计，
+     * 让获胜职业（例如邪恶战争的变种亡命徒）切实被记作胜利，而不改动常规场次/击杀统计。
+     */
+    public boolean shouldRecordWinStats() {
+        return shouldRecordPlayerStats();
+    }
+
+    /**
+     * 此模式是否记录参赛场次。与胜负统计配套，避免出现「有胜场但没有场次」的畸形战绩。
+     */
+    public boolean shouldRecordParticipationStats() {
+        return shouldRecordPlayerStats();
+    }
+
+    /**
      * 此模式是否必须有职业（true将导致没职业的玩家变旁观）
      * 
      * @return
@@ -173,7 +188,7 @@ public abstract class GameMode {
      */
     public void recordPlayerStats(ServerLevel serverWorld, SREGameWorldComponent gameComponent,
             ArrayList<ServerPlayer> readyPlayerList) {
-        if (shouldRecordPlayerStats()) {
+        if (shouldRecordParticipationStats()) {
             GameUtils.recordPlayerStats(serverWorld, gameComponent, readyPlayerList);
         }
     }
@@ -378,7 +393,7 @@ public abstract class GameMode {
      */
     public void recordWinStats(ServerLevel world, SREGameRoundEndComponent roundEnd,
             SREGameWorldComponent gameComponent) {
-        if (shouldRecordPlayerStats()) {
+        if (shouldRecordWinStats()) {
             GameUtils.recordWinStats(world, this, roundEnd, gameComponent);
 
         }

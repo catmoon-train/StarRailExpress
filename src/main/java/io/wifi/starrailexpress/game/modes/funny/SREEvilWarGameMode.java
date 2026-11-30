@@ -217,6 +217,34 @@ public class SREEvilWarGameMode extends WTLooseEndsGameMode {
         return false;
     }
 
+    @Override
+    public boolean shouldRecordWinStats() {
+        // 娱乐模式不记常规击杀/MVP，但亡命徒（含变种）的胜利必须真正计入胜负统计。
+        return true;
+    }
+
+    @Override
+    public boolean shouldRecordParticipationStats() {
+        return true;
+    }
+
+    /**
+     * 邪恶战争的亡命徒胜利覆盖普通亡命徒模式的「唯一赢家」口径：
+     * 普通亡命徒、超级亡命徒与幽灵亡命徒只要在本局胜利名单内，就都算作胜利。
+     */
+    @Override
+    public boolean isPlayerWinning(ServerLevel world, ServerPlayer player, SRERole playerRole,
+            SREGameRoundEndComponent roundEnd, SREGameWorldComponent gameComponent) {
+        if (roundEnd.getWinStatus() == GameUtils.WinStatus.LOOSE_END
+                || "loose_end".equals(roundEnd.CustomWinnerID)) {
+            if (roundEnd.CustomWinnerPlayers != null
+                    && roundEnd.CustomWinnerPlayers.contains(player.getUUID())) return true;
+            SRERole role = gameComponent.getRole(player);
+            return role == TMMRoles.LOOSE_END || VariantLooseEndRole.isVariant(role);
+        }
+        return super.isPlayerWinning(world, player, playerRole, roundEnd, gameComponent);
+    }
+
     public SREEvilWarGameMode(ResourceLocation identifier) {
         super(identifier, 10, 2);
         addBanedRoles();

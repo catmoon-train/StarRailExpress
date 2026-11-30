@@ -219,7 +219,11 @@ public final class FakeSteveDirector {
             return;
         }
         // 与统一时刻系统对齐：出栈并刷新音乐裁决（MomentManager 在 OnGameEnd 还会整体清一次）。
-        MomentManager.end(level, MomentType.FAKE_STEVE);
+        // 只在「本局确实已经开启」时才收尾，杜绝没有开始却先出现结束的时序。
+        Session current = session(level);
+        if (current != null && current.momentStarted && MomentManager.isActive(level, MomentType.FAKE_STEVE)) {
+            MomentManager.end(level, MomentType.FAKE_STEVE);
+        }
         resetSession(level);
     }
 
@@ -290,6 +294,8 @@ public final class FakeSteveDirector {
         if (session == null) {
             return;
         }
+        // 先打本局开启标记，再由统一时刻系统入栈；结束路径只认同一标记。
+        session.momentStarted = true;
         session.momentEndTick = level.getGameTime() + FakeSteveRules.MOMENT_DURATION_TICKS;
         for (UUID id : Set.copyOf(session.agents.keySet())) {
             ServerPlayer player = level.getServer().getPlayerList().getPlayer(id);
@@ -618,7 +624,7 @@ public final class FakeSteveDirector {
     private static boolean tickMomentTimeout(ServerLevel level, Session session) {
         // 统一时刻系统里没有本局的伪人时刻时，截止 tick 必为上一局残留，
         // 不得据此结束并向全场广播「伪人时刻结束」。
-        if (!MomentManager.isActive(level, MomentType.FAKE_STEVE)) {
+        if (!session.momentStarted || !MomentManager.isActive(level, MomentType.FAKE_STEVE)) {
             return false;
         }
         if (session.momentTimedOut || session.momentEndTick < 0L
@@ -806,6 +812,7 @@ public final class FakeSteveDirector {
             return;
         }
         session.active = false;
+        session.momentStarted = false;
         session.momentEndTick = -1L;
         session.momentTimedOut = false;
         session.pendingEvents = 0;
@@ -1027,6 +1034,8 @@ public final class FakeSteveDirector {
         private boolean active;
         private boolean huntPhase;
         private boolean victoryDeclared;
+        /** 本局是否已真正开启伪人时刻；只有同一 Session 的结束路径才能收尾。 */
+        private boolean momentStarted;
         /** 伪人时刻的截止 tick；-1 表示尚未开启或已结算。 */
         private long momentEndTick = -1L;
         private boolean momentTimedOut;
