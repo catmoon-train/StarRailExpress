@@ -99,9 +99,11 @@ public class GrappleHookItem extends Item {
         boolean perceivedCeiling = flipped ? direction == Direction.UP : direction == Direction.DOWN;
         boolean perceivedGround = flipped ? direction == Direction.DOWN : direction == Direction.UP;
 
-        // 天花板：绕落点做单摆弧线，玩家高度随摆荡自然变化。
+        // 天花板：先向上拉到落点，再沿视角方向前移，位移距离由发射仰角决定。
         if (perceivedCeiling) {
-            PlayerMotionManager.startSwing(player, hitPoint, view, onImpact);
+            double pitch = Math.toRadians(player.getXRot());
+            double forwardDistance = Math.max(2.0D, RANGE * Math.cos(pitch));
+            PlayerMotionManager.startCeiling(player, hitPoint, view, forwardDistance, onImpact);
             return;
         }
 
