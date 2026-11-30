@@ -359,9 +359,9 @@
           "type": "text",
           "duration": 176,
           "text": {
-            "en_us": "The Diviner can teleport to targets up to 40 blocks away in a straight line.",
-            "zh_cn": "占卜家最多可传送到直线距离 40 格内的目标身边。",
-            "zh_tw": "占卜家最多可傳送到直線距離 40 格內的目標身邊。"
+            "en_us": "The Diviner can teleport to a chosen player up to 40 blocks away.",
+            "zh_cn": "占卜家最多可传送到距离自己 40 格内的目标玩家身边。",
+            "zh_tw": "占卜家最多可傳送到距離自己 40 格內的目標玩家身邊。"
           },
           "point": [
             3.0,
@@ -386,22 +386,6 @@
             0,
             3
           ]
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "If the target is farther than 40 blocks away in a straight line, divination fails and shows \"That player is out of divination range.\"",
-            "zh_cn": "若目标的直线距离超过 40 格，占卜完成后无法传送，并提示该玩家超出了占卜范围。",
-            "zh_tw": "若目標的直線距離超過 40 格，占卜完成後無法傳送，並提示「該玩家超出了占卜範圍」。"
-          },
-          "point": [
-            3.0,
-            2.64,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
         },
         {
           "type": "idle",
