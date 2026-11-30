@@ -37,7 +37,7 @@ import net.minecraft.network.chat.Component;
  *
  * <p>
  * {@link #rolePaths()} 为空表示「全部已注册职业」；{@link #modifierPaths()}
- * 为空表示「全部修饰符」（内置池子目前都是全修饰符）。
+ * 为空表示「全部修饰符」（默认配置里的池子都是全修饰符）。
  */
 public record RolePool(String id, String fallbackName, List<String> rolePaths, List<String> modifierPaths) {
 

@@ -63,6 +63,9 @@ public class SREPayloadRegister {
                 io.wifi.starrailexpress.shop.network.ShopPriceRequestC2SPayload.TYPE,
                 io.wifi.starrailexpress.shop.network.ShopPriceRequestC2SPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(VoteSyncS2CPacket.TYPE, VoteSyncS2CPacket.CODEC);
+        PayloadTypeRegistry.playS2C().register(
+                io.wifi.starrailexpress.content.vote.network.RolePoolSyncS2CPacket.TYPE,
+                io.wifi.starrailexpress.content.vote.network.RolePoolSyncS2CPacket.CODEC);
         PayloadTypeRegistry.playC2S().register(VoteCastC2SPacket.TYPE, VoteCastC2SPacket.CODEC);
         PayloadTypeRegistry.playS2C().register(ModVersionPacket.ID, ModVersionPacket.CODEC);
         PayloadTypeRegistry.playC2S().register(ModVersionPacket.ID, ModVersionPacket.CODEC);

@@ -124,6 +124,9 @@ public class SRE extends StarRailExpressID implements ModInitializer {
         ProgressionDataManager.registerEvents();
         io.wifi.starrailexpress.backpack.BackpackManager.registerEvents();
         io.wifi.starrailexpress.roster.RoleRosterManager.registerEvents();
+        net.fabricmc.fabric.api.resource.ResourceManagerHelper.get(
+                net.minecraft.server.packs.PackType.SERVER_DATA)
+                .registerReloadListener(new io.wifi.starrailexpress.roster.pool.RolePoolReloadListener());
         io.wifi.starrailexpress.content.vote.RolePoolVote.registerEvents();
         PayloadBootstrap.registerAll();
         SREReceiverRegister.registerGlobalReceivers();

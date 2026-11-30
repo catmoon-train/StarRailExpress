@@ -14,46 +14,47 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
- * 内置职业池的数据自检：池子 id 唯一、职业 path 不重复、投票 resultId 能来回解析。
+ * 职业池 JSON 配置与注册表自检。
  *
- * <p>
- * 这些都是纯数据，不依赖服务端 / 客户端运行时，所以可以直接在单测里跑。
+ * <p>池子数据来自 {@code data/starrailexpress/role_pools.json}，不依赖服务端 / 客户端运行时。
  */
 class RolePoolDataTest {
+
+    private static RolePool pool(String id) {
+        RolePool pool = RolePoolRegistry.byId(id);
+        assertNotNull(pool, "默认配置里找不到池子：" + id);
+        return pool;
+    }
 
     @Test
     void poolIdsAreUniqueAndNotBlank() {
         Set<String> ids = new HashSet<>();
-        for (RolePool pool : BuiltinRolePools.ALL) {
+        for (RolePool pool : RolePoolRegistry.all()) {
             assertFalse(pool.id().isBlank(), "池子 id 不能为空");
             assertTrue(ids.add(pool.id()), "池子 id 重复：" + pool.id());
             assertFalse(pool.fallbackName().isBlank(), "池子展示名不能为空：" + pool.id());
         }
-        assertEquals(ids.size(), BuiltinRolePools.ALL.size());
+        assertEquals(ids.size(), RolePoolRegistry.all().size());
     }
 
     @Test
     void everyPoolKeepsItsRoleCount() {
-        // 需求给的职业池表：常驻池 / 爆破狂欢 / 东方之夜 / 黑暗之时
-        assertEquals(81, BuiltinRolePools.RESIDENT.rolePaths().size());
-        assertEquals(60, BuiltinRolePools.BLAST_CARNIVAL.rolePaths().size());
-        assertEquals(41, BuiltinRolePools.TOUHOU_NIGHT.rolePaths().size());
-        assertEquals(66, BuiltinRolePools.DARK_HOURS.rolePaths().size());
-        // 东方池 = 东方之夜 + 其它东方主题职业
-        assertTrue(BuiltinRolePools.TOUHOU.rolePaths().size() > BuiltinRolePools.TOUHOU_NIGHT.rolePaths().size());
+        assertEquals(81, pool("resident").rolePaths().size());
+        assertEquals(60, pool("blast_carnival").rolePaths().size());
+        assertEquals(41, pool("touhou_night").rolePaths().size());
+        assertEquals(66, pool("dark_hours").rolePaths().size());
+        assertTrue(pool("touhou").rolePaths().size() > pool("touhou_night").rolePaths().size());
     }
 
     @Test
     void residentPoolMustIncludeSheriffFactionRoles() {
-        assertTrue(BuiltinRolePools.RESIDENT.rolePaths().contains("sheriff"),
-                "常驻池（经典池子）必须包含「警卫」(sheriff)");
-        assertTrue(BuiltinRolePools.RESIDENT.rolePaths().contains("guard"),
-                "常驻池（经典池子）必须包含「保安」(guard)");
+        assertTrue(pool("resident").rolePaths().contains("sheriff"));
+        assertTrue(pool("resident").rolePaths().contains("guard"));
     }
 
     @Test
     void noDuplicateOrBlankRolePathsInsideAPool() {
-        for (RolePool pool : BuiltinRolePools.ALL) {
+        for (RolePool pool : RolePoolRegistry.all()) {
             Set<String> seen = new HashSet<>();
             for (String path : pool.rolePaths()) {
                 assertFalse(path.isBlank(), pool.id() + " 里有空职业 path");
@@ -64,7 +65,7 @@ class RolePoolDataTest {
 
     @Test
     void onlyTheAllRolesPoolIsEmptyAndEveryPoolUsesAllModifiers() {
-        for (RolePool pool : BuiltinRolePools.ALL) {
+        for (RolePool pool : RolePoolRegistry.all()) {
             assertEquals(pool.id().equals("all_roles"), pool.allRoles(),
                     pool.id() + " 的 allRoles 判定不符预期");
             assertTrue(pool.allModifiers(), pool.id() + " 目前应使用全部修饰符");
@@ -73,33 +74,53 @@ class RolePoolDataTest {
 
     @Test
     void touhouPoolContainsEverythingFromTouhouNight() {
-        List<String> night = BuiltinRolePools.TOUHOU_NIGHT.rolePaths();
-        List<String> touhou = new ArrayList<>(BuiltinRolePools.TOUHOU.rolePaths());
+        List<String> night = pool("touhou_night").rolePaths();
+        List<String> touhou = new ArrayList<>(pool("touhou").rolePaths());
         assertTrue(touhou.containsAll(night), "东方池应包含东方之夜的全部职业");
     }
 
     @Test
     void voteResultIdRoundTripsAndIgnoresForeignIds() {
-        assertEquals("blast_carnival",
-                RolePool.idOfResult(BuiltinRolePools.BLAST_CARNIVAL.voteResultId()));
-        assertEquals(BuiltinRolePools.RESIDENT.voteResultId(), "role_pool:resident");
-        assertNull(RolePool.idOfResult("mode:murder"), "模式投票的 resultId 不应被当成池子");
-        assertNull(RolePool.idOfResult("role_pool:"), "空 id 应被拒绝");
+        assertEquals("blast_carnival", RolePool.idOfResult(pool("blast_carnival").voteResultId()));
+        assertEquals("role_pool:resident", pool("resident").voteResultId());
+        assertNull(RolePool.idOfResult("mode:murder"));
+        assertNull(RolePool.idOfResult("role_pool:"));
         assertNull(RolePool.idOfResult(null));
     }
 
     @Test
     void nameKeyFollowsTheTranslationConvention() {
-        assertEquals("gui.sre.role_pool.name.dark_hours", BuiltinRolePools.DARK_HOURS.nameKey());
+        assertEquals("gui.sre.role_pool.name.dark_hours", pool("dark_hours").nameKey());
     }
 
     @Test
-    void registryLooksUpEveryBuiltinPoolByIdAndResultId() {
-        for (RolePool pool : BuiltinRolePools.ALL) {
-            assertNotNull(RolePoolRegistry.byId(pool.id()), "注册表里找不到池子：" + pool.id());
-            assertEquals(pool.id(), RolePoolRegistry.byResultId(pool.voteResultId()).id());
+    void registryLooksUpEveryPoolByIdAndResultId() {
+        for (RolePool expected : RolePoolRegistry.all()) {
+            assertEquals(expected, RolePoolRegistry.byId(expected.id()));
+            assertEquals(expected.id(), RolePoolRegistry.byResultId(expected.voteResultId()).id());
         }
         assertNull(RolePoolRegistry.byId("nope"));
         assertNull(RolePoolRegistry.byResultId("pool:resident"));
+    }
+
+    @Test
+    void jsonPatchCanModifyAddAndRemovePools() {
+        String patch = """
+                {"pools":[
+                  {"id":"resident","name":"测试常驻池","removeRoles":["sheriff"],"addRoles":["custom_role"]},
+                  {"id":"extra_pool","name":"额外池","order":5,"roles":["telegrapher"]},
+                  {"id":"dark_hours","enabled":false}
+                ]}
+                """;
+        RolePoolLoader.Snapshot snapshot = RolePoolLoader.applyPatch(patch, RolePoolLoader.loadFromClasspath());
+        RolePool resident = snapshot.pools().stream().filter(p -> p.id().equals("resident")).findFirst().orElseThrow();
+        assertEquals("测试常驻池", resident.fallbackName());
+        assertFalse(resident.rolePaths().contains("sheriff"));
+        assertTrue(resident.rolePaths().contains("custom_role"));
+        assertEquals(81, resident.rolePaths().size());
+        assertNull(snapshot.pools().stream().filter(p -> p.id().equals("dark_hours")).findFirst().orElse(null));
+        RolePool extra = snapshot.pools().stream().filter(p -> p.id().equals("extra_pool")).findFirst().orElseThrow();
+        assertEquals(5, snapshot.orders().get("extra_pool"));
+        assertEquals(List.of("telegrapher"), extra.rolePaths());
     }
 }

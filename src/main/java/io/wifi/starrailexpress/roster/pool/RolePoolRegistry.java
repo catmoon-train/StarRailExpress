@@ -44,6 +44,8 @@ import io.wifi.starrailexpress.roster.RoleRosterManager;
  * <b>落地</b>：{@link #applyToRoster(Collection)} 把若干池子<b>合并</b>后写入职业轮换名单
  * （只启用池内职业，修饰符默认全开），之后职业是否真的参与生成、数量与概率仍由原有注册配置决定。
  * 服务端与客户端都会用到本类：客户端只用查询部分（展示池内职业），落地只在服务端调用。
+ * 池子数据来自 {@code data/starrailexpress/role_pools.json} 与数据包中的
+ * {@code data/命名空间/role_pools/名称.json}，由 {@link RolePoolLoader} 解析后原子替换快照。
  */
 public final class RolePoolRegistry {
 
@@ -51,27 +53,51 @@ public final class RolePoolRegistry {
     public record FactionGroup(@Nullable RoleTeam team, List<SRERole> roles) {
     }
 
-    private static final Map<String, RolePool> BY_ID;
+    private static volatile List<RolePool> pools;
+    private static volatile Map<String, RolePool> byId;
 
     static {
-        Map<String, RolePool> map = new LinkedHashMap<>();
-        for (RolePool pool : BuiltinRolePools.ALL) {
-            map.put(pool.id(), pool);
-        }
-        BY_ID = Map.copyOf(map);
+        apply(RolePoolLoader.loadFromClasspath());
     }
 
     private RolePoolRegistry() {
     }
 
+    /** 用新的快照原子替换当前池子列表（服务端数据包重载时调用）。 */
+    public static void reload(RolePoolLoader.Snapshot snapshot) {
+        apply(snapshot);
+    }
+
+    /** 客户端收到服务端同步的完整快照后调用。 */
+    public static void applyClientSnapshot(String json) {
+        apply(RolePoolLoader.parseSnapshot(json));
+    }
+
+    /** 当前快照的 JSON，供服务端同步给客户端。 */
+    public static String snapshotJson() {
+        return currentJson;
+    }
+
+    private static volatile String currentJson;
+
+    private static void apply(RolePoolLoader.Snapshot snapshot) {
+        Map<String, RolePool> map = new LinkedHashMap<>();
+        for (RolePool pool : snapshot.pools()) {
+            map.put(pool.id(), pool);
+        }
+        byId = Map.copyOf(map);
+        pools = List.copyOf(snapshot.pools());
+        currentJson = snapshot.json();
+    }
+
     /** 全部可用池子，顺序即投票界面顺序。 */
     public static List<RolePool> all() {
-        return BuiltinRolePools.ALL;
+        return pools;
     }
 
     @Nullable
     public static RolePool byId(@Nullable String id) {
-        return id == null ? null : BY_ID.get(id);
+        return id == null ? null : byId.get(id);
     }
 
     /** 从投票 resultId（{@code role_pool:<id>}）反查池子。 */

@@ -28,6 +28,7 @@ import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.SREConfig;
 import io.wifi.starrailexpress.roster.pool.RolePool;
 import io.wifi.starrailexpress.roster.pool.RolePoolRegistry;
+import io.wifi.starrailexpress.roster.pool.RolePoolSyncServer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -44,8 +45,8 @@ import net.minecraft.server.level.ServerPlayer;
  * {@code onFinished}（通常是接着开地图投票）。
  *
  * <p>
- * 客户端不依赖这个类：界面自己按选项的 {@code resultId}（{@code role_pool:<id>}）
- * 从 {@link RolePoolRegistry} 取池子内容。
+ * 客户端通过 {@link RolePoolSyncS2CPacket} 收到服务端当前池子快照后，界面按选项的
+ * {@code resultId}（{@code role_pool:<id>}）从 {@link RolePoolRegistry} 取池子内容。
  */
 public final class RolePoolVote {
 
@@ -110,6 +111,7 @@ public final class RolePoolVote {
         if (pools.isEmpty()) {
             return false;
         }
+        RolePoolSyncServer.sendToAll();
         int select = Math.max(1, Math.min(SREConfig.instance().rolePoolVoteSelectCount, pools.size()));
         VoteManager.VoteBuilder builder = VoteManager
                 .builder(Component.translatable("gui.sre.role_pool_vote.title"))
