@@ -22,9 +22,8 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.ClipContext;
 import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.content.effects.GravityFlipEffect;
 import org.agmas.noellesroles.utils.PlayerMotionManager;
-
-import java.util.List;
 
 /**
  * 钩索：对准 10 格内的方块使用，任何人都能使用。一次性用品，使用后进入 60 秒物品冷却。
@@ -84,8 +83,7 @@ public class GrappleHookItem extends Item {
     }
 
     /**
-     * 按落点类型排入逐 tick 位移；全程不改变玩家高度。
-     * 撞击音效由位移管理器在实际撞到方块时播放，不再在发射瞬间播放。
+     * 按落点类型排入逐 tick 位移。玩家高度随钩索角度改变；撞墙音效由位移管理器在实际碰撞时播放。
      */
     private static void grapple(ServerPlayer player, BlockHitResult hit) {
         Direction direction = hit.getDirection();
@@ -96,41 +94,34 @@ public class GrappleHookItem extends Item {
                 player.getX(), player.getY(), player.getZ(), SoundEvents.ANVIL_LAND,
                 SoundSource.PLAYERS, 0.5F, 1.4F);
 
-        // 头顶天花板：射线命中的是方块下表面（Direction.DOWN），向前荡出且不改变高度。
-        if (direction == Direction.DOWN) {
-            double pitch = Math.toRadians(player.getXRot());
-            double distance = Math.max(1.0D, RANGE * Math.cos(pitch));
-            PlayerMotionManager.start(player,
-                    List.of(new PlayerMotionManager.Segment(view, distance, false)), true, onImpact);
+        boolean flipped = GravityFlipEffect.isFlipped(player);
+        // 反重力玩家上下颠倒：头顶天花板是方块上表面（UP），脚下地面是下表面（DOWN）。
+        boolean perceivedCeiling = flipped ? direction == Direction.UP : direction == Direction.DOWN;
+        boolean perceivedGround = flipped ? direction == Direction.DOWN : direction == Direction.UP;
+
+        // 天花板：绕落点做单摆弧线，玩家高度随摆荡自然变化。
+        if (perceivedCeiling) {
+            PlayerMotionManager.startSwing(player, hitPoint, view, onImpact);
             return;
         }
 
-        // 地面：射线命中方块上表面（Direction.UP），贴近地面水平移动到目标方块，高度不变。
-        if (direction == Direction.UP) {
-            Vec3 delta = new Vec3(pos.getX() + 0.5D - player.getX(), 0.0D,
-                    pos.getZ() + 0.5D - player.getZ());
-            double distance = delta.length();
-            if (distance > 0.0001D) {
-                PlayerMotionManager.start(player,
-                        List.of(new PlayerMotionManager.Segment(delta.scale(1.0D / distance), distance, false)),
-                        true, onImpact);
+        // 地面：真实拉向玩家所处重力方向的支撑面，到达后停下，不触发反跳。
+        if (perceivedGround) {
+            double targetY = flipped
+                    ? pos.getY() - player.getDimensions(player.getPose()).height() - 0.001D
+                    : pos.getY() + 1.0D;
+            Vec3 target = new Vec3(pos.getX() + 0.5D, targetY, pos.getZ() + 0.5D);
+            Vec3 delta = target.subtract(player.position());
+            if (delta.lengthSqr() > 0.0001D) {
+                PlayerMotionManager.startLinear(player, delta, delta.length(), false, null);
             }
             return;
         }
 
-        // 墙壁侧面：先拉向墙面，撞墙后再沿视角方向移动相同格数，全程同一高度。
-        if (direction.getAxis().isHorizontal()) {
-            Vec3 pull = new Vec3(hitPoint.x - player.getX(), 0.0D, hitPoint.z - player.getZ());
-            double distance = pull.length();
-            if (distance <= 0.0001D) {
-                return;
-            }
-            Vec3 pullDir = pull.scale(1.0D / distance);
-            double actual = PlayerMotionManager.freeDistance(player, pullDir, distance);
-            PlayerMotionManager.start(player, List.of(
-                            new PlayerMotionManager.Segment(pullDir, actual, true),
-                            new PlayerMotionManager.Segment(view, actual, false)),
-                    true, onImpact);
+        // 墙壁侧面：按真实角度拉向墙面；撞墙后切换为沿视角水平反跳并自由下落。
+        Vec3 pull = hitPoint.subtract(player.position());
+        if (pull.lengthSqr() > 0.0001D) {
+            PlayerMotionManager.startLinear(player, pull, pull.length(), true, onImpact);
         }
     }
 

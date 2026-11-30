@@ -1134,6 +1134,7 @@ public class ModRoles {
             true, false, SRERole.MoodType.REAL,
             (int) (TMMRoles.CIVILIAN.getMaxSprintTime() * 1.6), false))
             .setRoleData(AssaultTrooperRoleData::new)
+            .setSpecialMapRole(MapSpecialFeatures.CAN_JUMP)
             .setCanSeeCoin(true)
             .setAddedVersion("4.5");
 

@@ -115,9 +115,7 @@ public class PounceGloveItem extends Item implements ChargeableItem {
 
     /** 沿视角反方向贴地后退，遇墙即停；逐 tick 移动，保持高度不变。 */
     private static void moveBackward(ServerPlayer player, Vec3 view) {
-        PlayerMotionManager.start(player,
-                List.of(new PlayerMotionManager.Segment(view.scale(-1.0D), BACKWARD_DISTANCE, false)),
-                true, null);
+        PlayerMotionManager.startLinear(player, view.scale(-1.0D), BACKWARD_DISTANCE, false, null);
     }
 
     /** 视角的水平方向；竖直看向正上/正下时退化为面朝方向。 */
