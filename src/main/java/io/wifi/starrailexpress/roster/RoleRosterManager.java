@@ -74,6 +74,16 @@ public final class RoleRosterManager {
     private static volatile RoleRosterState stateBeforePool = null;
     private static volatile boolean poolActive = false;
 
+    /**
+     * 本局职业池显式列出的职业 id（{@link #applyAsPool} 写入，池子结束 / 名单被手动改动时清空）。
+     *
+     * <p>职业池是「本局只允许这些职业」的白名单，所以池内职业还要能绕过按整族随机的开关
+     * （东方职业 / 彩蛋职业的 {@code isTouhouEnabled} / {@code isEggEnabled}）：
+     * 否则抽到「东方池」也一个东方职业都抽不出来 —— 而东方池的警长阵营全部是东方职业，
+     * 结果就是职业池再选多少次，警长阵营都刷不出来。
+     */
+    private static volatile Set<String> poolRoleIds = Set.of();
+
     private RoleRosterManager() {
     }
 
@@ -108,6 +118,27 @@ public final class RoleRosterManager {
 
     public static boolean isEnabled() {
         return SREConfig.instance().enableRoster && state.enabled;
+    }
+
+    /** 当前是否有一局职业池名单生效（投票选中的池子只在下一局生效，对局结束后清掉）。 */
+    public static boolean isPoolActive() {
+        return poolActive;
+    }
+
+    /** 本局职业池显式列出的职业 id；没有池子生效时为空集合。 */
+    public static Set<String> poolRoleIds() {
+        return poolRoleIds;
+    }
+
+    /**
+     * 该职业是否是本局职业池显式列出的职业。
+     *
+     * <p>池内职业除了「在名单里启用」之外，还要能被整族随机开关（东方 / 彩蛋）放行：
+     * 见 {@link io.wifi.starrailexpress.api.SRERole#getRoundMaxCount} 的调用方
+     * {@code InitModRolesMax}。
+     */
+    public static boolean isPoolEnforced(SRERole role) {
+        return role != null && poolRoleIds.contains(role.identifier().toString());
     }
 
     // ------------------------------------------------------------------
@@ -238,9 +269,12 @@ public final class RoleRosterManager {
         poolActive = true;
         state.roleCounts.clear();
         state.modifierCounts.clear();
+        Set<String> roleIds = new HashSet<>();
         for (SRERole role : roles) {
             if (role != null) {
-                state.roleCounts.put(role.identifier().toString(), 1);
+                String roleId = role.identifier().toString();
+                state.roleCounts.put(roleId, 1);
+                roleIds.add(roleId);
             }
         }
         for (SREModifier modifier : modifiers) {
@@ -248,6 +282,8 @@ public final class RoleRosterManager {
                 state.modifierCounts.put(modifier.identifier().toString(), 1);
             }
         }
+        // 记下池内职业：整族随机开关（东方 / 彩蛋）要对这些职业放行
+        poolRoleIds = Set.copyOf(roleIds);
         state.enabled = true;
         afterMutated(false);
     }
@@ -263,6 +299,7 @@ public final class RoleRosterManager {
             return;
         }
         poolActive = false;
+        poolRoleIds = Set.of();
         state = stateBeforePool != null ? stateBeforePool.copy() : RoleRosterState.createDefault();
         stateBeforePool = null;
         afterMutated(false);
@@ -277,6 +314,7 @@ public final class RoleRosterManager {
         if (persist) {
             // 管理员手动改动名单时，旧的职业池快照不再有意义
             poolActive = false;
+            poolRoleIds = Set.of();
             stateBeforePool = null;
         }
         state.version = Math.max(System.currentTimeMillis(), state.version + 1L);

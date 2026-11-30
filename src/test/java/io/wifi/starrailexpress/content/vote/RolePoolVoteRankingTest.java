@@ -3,12 +3,16 @@ package io.wifi.starrailexpress.content.vote;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
+
+import io.wifi.starrailexpress.roster.pool.RolePool;
 
 /**
  * 职业池投票的取票逻辑（{@link RolePoolVote#rankedIndices}）：
@@ -68,5 +72,40 @@ class RolePoolVoteRankingTest {
     void resultNeverRepeatsAnIndex() {
         List<Integer> picked = RolePoolVote.rankedIndices(List.of(3, 3, 3, 3), 3, new Random(5));
         assertEquals(3, new HashSet<>(picked).size());
+    }
+
+    @Test
+    void candidatesDrawOnlyThreePoolsAtRandom() {
+        List<RolePool> pools = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            pools.add(RolePool.of("pool" + i, "池" + i, List.of("telegrapher")));
+        }
+        Set<Set<String>> combos = new HashSet<>();
+        for (int seed = 0; seed < 50; seed++) {
+            List<RolePool> picked = RolePoolVote.candidates(pools,
+                    RolePoolVote.CANDIDATE_POOL_COUNT, new Random(seed));
+            assertEquals(RolePoolVote.CANDIDATE_POOL_COUNT, picked.size());
+            assertEquals(picked.size(),
+                    picked.stream().map(RolePool::id).collect(Collectors.toSet()).size(),
+                    "同一批候选里不应出现重复池子：" + picked.stream().map(RolePool::id).toList());
+            assertTrue(pools.containsAll(picked), "候选必须都来自给定的池子列表");
+            combos.add(picked.stream().map(RolePool::id).collect(Collectors.toSet()));
+        }
+        assertTrue(combos.size() > 1, "随机抽候选不应每次都抽到同一组");
+    }
+
+    @Test
+    void candidatesKeepEveryPoolWhenThereAreFewerThanThree() {
+        List<RolePool> pools = List.of(RolePool.of("a", "A", List.of()), RolePool.of("b", "B", List.of()));
+        List<RolePool> picked = RolePoolVote.candidates(pools, RolePoolVote.CANDIDATE_POOL_COUNT,
+                new Random(3));
+        assertEquals(2, picked.size());
+        assertTrue(picked.containsAll(pools));
+    }
+
+    @Test
+    void candidatesAreEmptyForNoPools() {
+        assertTrue(RolePoolVote.candidates(List.of(), RolePoolVote.CANDIDATE_POOL_COUNT, new Random(1)).isEmpty());
+        assertTrue(RolePoolVote.candidates(null, RolePoolVote.CANDIDATE_POOL_COUNT, new Random(1)).isEmpty());
     }
 }

@@ -39,7 +39,8 @@ import net.minecraft.server.level.ServerPlayer;
  *
  * <p>
  * 复用通用投票系统（{@link VoteManager}），投票类型为 {@link #TYPE_ID}，
- * 选项是全部可用池子，由 {@link SREConfig#rolePoolVoteSelectCount} 决定每人可选几个。
+ * 选项是从<b>全部池子里随机抽出的 {@link #CANDIDATE_POOL_COUNT} 个</b>，
+ * 由 {@link SREConfig#rolePoolVoteSelectCount} 决定每人可选几个。
  * 投票结束后取票数最高的前 N 个池子<b>合并</b>写入职业轮换名单
  * （{@link RolePoolRegistry#applyToRoster(java.util.Collection)}），再执行
  * {@code onFinished}（通常是接着开地图投票）。
@@ -52,6 +53,12 @@ public final class RolePoolVote {
 
     /** 投票类型 id，客户端的 {@code ClientVoteCache#getTypeId()} 用它区分界面。 */
     public static final String TYPE_ID = "role_pool";
+
+    /**
+     * 每局投票的候选池子数量：开局从全部职业池里<b>随机抽这么多个</b>池子出来投票，
+     * 不再把所有池子一次性铺满界面。池子总数不足时全部参与。
+     */
+    public static final int CANDIDATE_POOL_COUNT = 3;
 
     private static boolean running;
 
@@ -107,12 +114,14 @@ public final class RolePoolVote {
         if (server == null) {
             return false;
         }
-        List<RolePool> pools = RolePoolRegistry.all();
-        if (pools.isEmpty()) {
+        List<RolePool> allPools = RolePoolRegistry.all();
+        if (allPools.isEmpty()) {
             return false;
         }
+        // 开局只从全部池子里随机抽 CANDIDATE_POOL_COUNT 个参与投票
+        List<RolePool> candidates = candidates(allPools, CANDIDATE_POOL_COUNT, RANDOM);
         RolePoolSyncServer.sendToAll();
-        int select = Math.max(1, Math.min(SREConfig.instance().rolePoolVoteSelectCount, pools.size()));
+        int select = Math.max(1, Math.min(SREConfig.instance().rolePoolVoteSelectCount, candidates.size()));
         VoteManager.VoteBuilder builder = VoteManager
                 .builder(Component.translatable("gui.sre.role_pool_vote.title"))
                 .duration(Math.max(5, durationSeconds) * 20)
@@ -125,7 +134,7 @@ public final class RolePoolVote {
                     int online = server.getPlayerList().getPlayers().size();
                     return online > 0 && session.getTotalVotes() >= online;
                 });
-        for (RolePool pool : pools) {
+        for (RolePool pool : candidates) {
             builder.addOption(
                     VoteOption.text(pool.displayName(),
                             Component.translatable("gui.sre.role_pool_vote.option_hint",
@@ -145,10 +154,30 @@ public final class RolePoolVote {
             return false;
         }
         running = true;
-        SRE.LOGGER.info("[RolePool] 职业池投票已开始：{} 个池子，每人可选 {} 个，时长 {} 秒",
-                pools.size(), select, durationSeconds);
+        SRE.LOGGER.info("[RolePool] 职业池投票已开始：全部 {} 个池子中随机抽 {} 个候选，每人可选 {} 个，时长 {} 秒",
+                allPools.size(), candidates.size(), select, durationSeconds);
         return true;
     }
+
+    /**
+     * 纯逻辑：从全部池子里随机抽 {@code count} 个作为本局投票候选。
+     *
+     * <p>
+     * 池子总数不足 {@code count} 时全部参与（顺序同样被打乱）；空集合返回空列表。
+     *
+     * @param pools  全部可用池子
+     * @param count  要抽几个
+     * @param random 打乱用的随机源
+     */
+    static List<RolePool> candidates(List<RolePool> pools, int count, Random random) {
+        if (pools == null || pools.isEmpty()) {
+            return List.of();
+        }
+        List<RolePool> shuffled = new ArrayList<>(pools);
+        Collections.shuffle(shuffled, random);
+        return List.copyOf(shuffled.subList(0, Math.min(Math.max(0, count), shuffled.size())));
+    }
+
     private static List<RolePool> winners(VoteSession session, int select) {
         List<VoteOption> options = session.getOptions();
         Map<Integer, Integer> tally = session.getIndexResults();
