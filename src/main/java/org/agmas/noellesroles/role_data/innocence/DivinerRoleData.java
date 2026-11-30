@@ -53,8 +53,9 @@ import java.util.UUID;
  * <p>
  * 玩法：背包界面里点选一名玩家作为「占卜目标」；随后用晶球右键一具尸体开始 3 秒占卜，
  * 完成后传送到目标的身边（目标存活→其位置；目标死亡→其尸体位置；死亡且无尸体→失败，不进入冷却也不破坏晶球）。
- * 传送后 10 秒内再次右键晶球可传送回原位置并使晶球进入 50 秒冷却；超过 10 秒未回传则自动进入冷却。
- * 每具尸体只能被同一名占卜家占卜一次。占卜成功后有 50% 概率破坏晶球（保留原有行为）。
+ * 目标与占卜家的直线距离超过 40 格时占卜失败，提示该玩家超出了占卜范围，且不进入冷却也不破坏晶球。
+ * 传送后 4 秒内再次右键晶球可传送回原位置并使晶球进入 50 秒冷却；超过 4 秒未回传则自动进入冷却。
+ * 每具尸体只能被同一名占卜家占卜一次。占卜成功后有 80% 概率破坏晶球。
  */
 public class DivinerRoleData extends SimpleRoleData {
 
@@ -65,11 +66,15 @@ public class DivinerRoleData extends SimpleRoleData {
     private static final int CHANNEL_TICKS = CHANNEL_SECONDS * SECOND;
 
     /** 传送后可回传原位置的时间窗口（秒）。 */
-    private static final int RETURN_WINDOW_SECONDS = 10;
+    private static final int RETURN_WINDOW_SECONDS = 4;
     private static final int RETURN_WINDOW_TICKS = RETURN_WINDOW_SECONDS * SECOND;
 
-    /** 晶球破坏概率（保留原有行为）。 */
-    private static final float BREAK_CHANCE = 0.5f;
+    /** 最大传送直线距离（格）。 */
+    private static final double MAX_TELEPORT_DISTANCE = 40.0D;
+    private static final double MAX_TELEPORT_DISTANCE_SQR = MAX_TELEPORT_DISTANCE * MAX_TELEPORT_DISTANCE;
+
+    /** 晶球破坏概率。 */
+    private static final float BREAK_CHANCE = 0.8f;
 
     /** 晶球商店售价（金币，写死）。 */
     public static final int CRYSTAL_BALL_PRICE = 150;
@@ -84,9 +89,6 @@ public class DivinerRoleData extends SimpleRoleData {
 
     /** 已占卜过的尸体实体 UUID（每具尸体只能占卜一次）。 */
     private final Set<UUID> divinedCorpses = new HashSet<>();
-
-    /** 是否已显示开局提示（晶球由 RoleInitialItems 统一发放）。 */
-    private boolean introShown = false;
 
     // --- 施法状态 ---
     private boolean divining = false;
@@ -118,7 +120,6 @@ public class DivinerRoleData extends SimpleRoleData {
     public void init() {
         this.target = null;
         this.divinedCorpses.clear();
-        this.introShown = false;
         this.divining = false;
         this.divineTicks = 0;
         this.divineBodyId = null;
@@ -235,13 +236,6 @@ public class DivinerRoleData extends SimpleRoleData {
             return;
         }
 
-        // 晶球由 RoleInitialItems 在角色分配时统一发放；这里只显示一次开局提示。
-        if (!introShown && GameUtils.isPlayerAliveAndSurvival(sp)) {
-            introShown = true;
-            sp.displayClientMessage(Component.translatable("message.noellesroles.diviner.intro",
-                    COOLDOWN_SECONDS, CRYSTAL_BALL_PRICE), false);
-        }
-
         tickDivination(sp);
         tickReturnWindow(sp);
     }
@@ -300,6 +294,14 @@ public class DivinerRoleData extends SimpleRoleData {
             return;
         }
 
+        // 跨维度或直线距离超过 40 格时无法传送，视为占卜失败。
+        if (destLevel != sp.serverLevel()
+                || sp.position().distanceToSqr(destPos) > MAX_TELEPORT_DISTANCE_SQR) {
+            sp.displayClientMessage(Component.translatable("message.noellesroles.diviner.out_of_range")
+                    .withStyle(ChatFormatting.RED), true);
+            return;
+        }
+
         // 该尸体标记为已占卜
         if (bodyId != null) {
             divinedCorpses.add(bodyId);
@@ -319,7 +321,7 @@ public class DivinerRoleData extends SimpleRoleData {
         sp.displayClientMessage(Component.translatable("message.noellesroles.diviner.teleported", targetName)
                 .withStyle(ChatFormatting.LIGHT_PURPLE), true);
 
-        // 保留原有行为：占卜成功后有概率破坏晶球
+        // 占卜成功后有概率破坏晶球
         breakCrystalBall(sp);
 
         // 开启回传窗口
@@ -389,7 +391,7 @@ public class DivinerRoleData extends SimpleRoleData {
         return Component.translatable("message.noellesroles.diviner.unknown");
     }
 
-    /** 50% 概率破坏晶球（保留原有行为）。 */
+    /** 80% 概率破坏晶球。 */
     private void breakCrystalBall(ServerPlayer sp) {
         if (sp.level().random.nextFloat() < BREAK_CHANCE) {
             ItemStack held = sp.getMainHandItem();
@@ -460,7 +462,6 @@ public class DivinerRoleData extends SimpleRoleData {
         }
         tag.put("divinedCorpses", divinedList);
 
-        tag.putBoolean("introShown", this.introShown);
         tag.putBoolean("awaitingReturn", this.awaitingReturn);
         tag.putInt("returnWindowTicks", this.returnWindowTicks);
         if (this.returnPos != null) {
@@ -489,8 +490,6 @@ public class DivinerRoleData extends SimpleRoleData {
             }
         }
 
-        this.introShown = tag.contains("introShown") ? tag.getBoolean("introShown")
-                : tag.contains("gaveItem") && tag.getBoolean("gaveItem");
         this.awaitingReturn = tag.contains("awaitingReturn") && tag.getBoolean("awaitingReturn");
         this.returnWindowTicks = tag.contains("returnWindowTicks") ? tag.getInt("returnWindowTicks") : 0;
         if (tag.contains("returnX")) {

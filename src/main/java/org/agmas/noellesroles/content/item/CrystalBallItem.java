@@ -44,8 +44,8 @@ import org.agmas.noellesroles.role.ModRoles;
  * 晶球：占卜家专用道具。
  *
  * <p>
- * 右键一具尸体开始 3 秒占卜，完成后传送到背包界面选中的玩家身边；
- * 传送后 10 秒内再次右键晶球可传送回原位置。未在背包中选中目标时右键会用 actionbar 提示。
+ * 右键一具尸体开始 3 秒占卜，完成后传送到背包界面选中的玩家身边；目标直线距离超过 40 格则无法传送。
+ * 传送后 4 秒内再次右键晶球可传送回原位置。未在背包中选中目标时右键会用 actionbar 提示。
  */
 public class CrystalBallItem extends Item {
 

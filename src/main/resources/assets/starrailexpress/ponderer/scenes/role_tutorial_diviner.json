@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "id": "starrailexpress:role_tutorial.diviner",
   "items": [
-    "starrailexpress:role_ponder_diviner"
+    "noellesroles:crystal_ball"
   ],
   "title": {
     "en_us": "Diviner",
@@ -352,6 +352,86 @@
           "duration": 200
         },
         {
+          "type": "idle",
+          "duration": 25
+        },
+        {
+          "type": "text",
+          "duration": 176,
+          "text": {
+            "en_us": "The Diviner can teleport to targets up to 40 blocks away in a straight line.",
+            "zh_cn": "占卜家最多可传送到直线距离 40 格内的目标身边。",
+            "zh_tw": "占卜家最多可傳送到直線距離 40 格內的目標身邊。"
+          },
+          "point": [
+            3.0,
+            2.36,
+            3.0
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 186
+        },
+        {
+          "type": "idle",
+          "duration": 25
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            3,
+            0,
+            3
+          ]
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "en_us": "If the target is farther than 40 blocks away in a straight line, divination fails and shows \"That player is out of divination range.\"",
+            "zh_cn": "若目标的直线距离超过 40 格，占卜完成后无法传送，并提示该玩家超出了占卜范围。",
+            "zh_tw": "若目標的直線距離超過 40 格，占卜完成後無法傳送，並提示「該玩家超出了占卜範圍」。"
+          },
+          "point": [
+            3.0,
+            2.64,
+            3.0
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "idle",
+          "duration": 25
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "en_us": "Within 4s of teleporting, right-click the crystal ball again to return to your original position.",
+            "zh_cn": "传送后 4 秒内再次右键水晶球可传送回原来的位置。",
+            "zh_tw": "傳送後 4 秒內再次右鍵水晶球可傳送回原來的位置。"
+          },
+          "point": [
+            3.0,
+            2.92,
+            3.0
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
           "type": "show_controls",
           "action": "right",
           "item": "noellesroles:crystal_ball",
@@ -385,9 +465,9 @@
             ],
             "lines": [
               {
-                "en_us": "Return within 10 seconds",
-                "zh_cn": "10 秒内可回传",
-                "zh_tw": "10 秒內可回傳"
+                "en_us": "Return within 4 seconds",
+                "zh_cn": "4 秒内可回传",
+                "zh_tw": "4 秒內可回傳"
               }
             ]
           },
@@ -416,15 +496,15 @@
         },
         {
           "type": "text",
-          "duration": 190,
+          "duration": 160,
           "text": {
-            "en_us": "Within 10s of teleporting, right-click the crystal ball again to return; after 10s it enters a 50s cooldown.",
-            "zh_cn": "传送后 10 秒内再次右键水晶球可传送回原来的位置；超过 10 秒未回传则水晶球自动进入 50 秒冷却。",
-            "zh_tw": "傳送後 10 秒內再次右鍵水晶球可傳送回原來的位置；超過 10 秒未回傳則水晶球自動進入 50 秒冷卻。"
+            "en_us": "After 4s without returning, the crystal ball enters a 50s cooldown.",
+            "zh_cn": "超过 4 秒未回传则水晶球自动进入 50 秒冷却。",
+            "zh_tw": "超過 4 秒未回傳則水晶球自動進入 50 秒冷卻。"
           },
           "point": [
             3.0,
-            2.36,
+            3.2,
             3.0
           ],
           "placeNearTarget": true,
@@ -432,20 +512,20 @@
         },
         {
           "type": "idle",
-          "duration": 200
+          "duration": 170
         },
         {
           "type": "starrailexpress:role_currency",
           "parameters": {
             "progress": [
               1.0,
-              0.5
+              0.2
             ],
             "lines": [
               {
-                "en_us": "50% chance to break the ball",
-                "zh_cn": "50% 概率破坏水晶球",
-                "zh_tw": "50% 機率破壞水晶球"
+                "en_us": "80% chance to break the ball",
+                "zh_cn": "80% 概率破坏水晶球",
+                "zh_tw": "80% 機率破壞水晶球"
               }
             ]
           },
@@ -459,13 +539,13 @@
           "type": "text",
           "duration": 153,
           "text": {
-            "en_us": "On a successful divination, 50% chance the crystal ball breaks.",
-            "zh_cn": "占卜成功后有 50% 概率破坏水晶球。",
-            "zh_tw": "占卜成功後有 50% 概率破壞水晶球。"
+            "en_us": "On a successful divination, 80% chance the crystal ball breaks.",
+            "zh_cn": "占卜成功后有 80% 概率破坏水晶球。",
+            "zh_tw": "占卜成功後有 80% 概率破壞水晶球。"
           },
           "point": [
             3.0,
-            2.64,
+            3.48,
             3.0
           ],
           "placeNearTarget": true,
@@ -516,9 +596,9 @@
             "zh_tw": "注：每具屍體只能被同一名占卜家占卜一次"
           },
           "point": [
-            3.0,
-            2.92,
-            3.0
+            3.15,
+            1.8,
+            2.85
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -579,9 +659,9 @@
             "zh_tw": "占卜家死亡時，周圍 5 格內的玩家會發光 8 秒。"
           },
           "point": [
-            3.0,
-            3.2,
-            3.0
+            3.15,
+            2.08,
+            2.85
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true

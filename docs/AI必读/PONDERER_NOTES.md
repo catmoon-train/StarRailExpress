@@ -1051,7 +1051,7 @@ indicate_success [2,0,4] + idle 80 + rotate_camera_y
 | 电报员 `telegrapher` | 技能键帽 + 电报编辑页（青色标题 / 剩余次数 / 输入框）+ 每局 6 次计数 + 淡蓝匿名标题播报（`TelegrapherScreen:49-144`、`TelegrapherRoleData:34-38,94-131`、`GKeyRoleSkill:236-242`） |
 | 探员 `agent` | 瞄准按键看目标物品栏（150 金币 + 目标高亮）→ 目标走动后界面关闭 + 60 秒冷却 → 蹲下聆听区域高亮 → 阴谋家身份与位置揭示（`AgentRoleData:83-95,138-173`、`RiceReceiverRegister:460-530`、`AgentListenStepHandler:89-101`） |
 | 算命大师 `fortuneteller` | 200 金币卜算 + 目标濒死血条 → 传送到算命师身边 → 免死 120 秒 + 技能冷却（`FortunetellerRoleData:66-83,163-183`、`NRDeathEvents:735-757`） |
-| 占卜家 `diviner` | 背包选目标 + 手持水晶球 → 对尸体右键、soul_fire_flame / amethyst 音效与 3 秒计时 → 传送到目标 → 10 秒回传 / 50 秒冷却 / 50% 碎球 → 每尸一次 → 死亡时 5 格发光 8 秒（`DivinerRoleData:157-334,408-432`、`CrystalBallItem:56-95`、`DivinerDeathHandler:31-50`） |
+| 占卜家 `diviner` | 背包选目标 + 手持水晶球 → 对尸体右键、soul_fire_flame / amethyst 音效与 3 秒计时 → 40 格内传送到目标 → 4 秒回传 / 50 秒冷却 / 80% 碎球 → 每尸一次 → 死亡时 5 格发光 8 秒（`DivinerRoleData:157-334,408-432`、`CrystalBallItem:56-95`、`DivinerDeathHandler:31-50`） |
 | 死灵法师 `necromancer` | 杀手阵亡攒复活次数 → 右键尸体复活为普通杀手（权限 / 位置变化）+ 3 分钟冷却 → 只剩开锁器 → totem_use 与全服通报（`RevivalSelectionHandler:181-292`、`NecromancerComponent:53-59`、`SERoles:68-75`） |
 | 咒术师 `warlock` | G 窃取咒物（soul 粒子 + 目标高亮）→ Y 切换蚀骨之咒（SAN -30% / 隔离缓慢 / 45 秒标记 / 死亡 +40）→ 背包点选开灰髓之境（灰雾 / 25 秒 / 黑暗失明禁技）→ 破界返回（`WarlockRoleData:126-218,226-258`、`WarlockDomainManager:175-207`） |
 

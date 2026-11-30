@@ -1957,7 +1957,7 @@ def override_fortuneteller_skill(builder, ctx):
 
 
 def override_diviner_skill(builder, ctx):
-    """占卜家：背包选目标 → 水晶球右键尸体占卜 3 秒 → 传送 → 10 秒回传 / 50 秒冷却。"""
+    """占卜家：背包选目标 → 水晶球右键尸体占卜 3 秒 → 40 格内传送 → 4 秒回传 / 50 秒冷却 / 80% 碎球。"""
     p, t = ctx["player_pos"], ctx["second_pos"]
     rid, main = ctx["rid"], ctx["rid"] + "_main"
     ball = "noellesroles:crystal_ball"
@@ -1968,7 +1968,7 @@ def override_diviner_skill(builder, ctx):
     builder.add(player_step(corpse_pos, corpse))
     builder.add(custom("role_death", {"linkId": corpse, "pos": corpse_pos,
                                       "name": "ponder.starrailexpress.label.victim"}))
-    lines = skill_lines(ctx, ["水晶球", "头像", "3 秒", "10 秒", "50%", "每具尸体", "发光"])
+    lines = skill_lines(ctx, ["水晶球", "头像", "3 秒", "40 格", "4 秒", "50 秒", "80%", "每具尸体", "发光"])
     for line in lines:
         zh = line.get("zh_cn", "")
         if "头像" in zh or "开局拥有" in zh:
@@ -1993,22 +1993,22 @@ def override_diviner_skill(builder, ctx):
                                        count=12, duration=60))
             builder.add(scene_sound("minecraft:block.amethyst_block.chime"))
             builder.add(custom("role_teleport", {"linkId": main, "pos": [t[0] - 0.8, t[1], t[2]]}))
-        elif "10 秒" in zh or "50 秒" in zh:
+        elif "50 秒" in zh:
             builder.add(show_right_click([p[0] - 0.8, p[1] + 1.2, p[2]], ball))
             builder.add(custom("role_teleport", {"linkId": main, "pos": list(p)}))
             builder.add(custom("role_timer", {
                 "progress": [0.0, 1.0],
-                "lines": [tr(("10 秒内可回传", "Return within 10 seconds", "10 秒內可回傳"))]}))
+                "lines": [tr(("4 秒内可回传", "Return within 4 seconds", "4 秒內可回傳"))]}))
             builder.add(custom("role_timer", {
                 "progress": [1.0, 0.0],
                 "lines": [tr(("超时后水晶球冷却 50 秒",
                               "Ball goes on a 50-second cooldown after timeout",
                               "逾時後水晶球冷卻 50 秒"))]}))
-        elif "50%" in zh:
+        elif "80%" in zh:
             builder.add(custom("role_currency", {
-                "progress": [1.0, 0.5],
-                "lines": [tr(("50% 概率破坏水晶球", "50% chance to break the ball",
-                              "50% 機率破壞水晶球"))]}))
+                "progress": [1.0, 0.2],
+                "lines": [tr(("80% 概率破坏水晶球", "80% chance to break the ball",
+                              "80% 機率破壞水晶球"))]}))
         elif "每具尸体" in zh:
             builder.add({"type": "highlight_section", "blockPos": [int(corpse_pos[0]), 0,
                                                                     int(corpse_pos[2])],
