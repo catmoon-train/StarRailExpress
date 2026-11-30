@@ -1,4 +1,4 @@
-﻿{
+{
   "announcement.star.role.metal_monster": "金屬怪",
   "announcement.star.goals.metal_monster": "與殺手一同獲勝。",
   "role.noellesroles.metal_monster": "金屬怪",
@@ -5659,5 +5659,17 @@
   "message.noellesroles.central_control.laser.psycho_ended_shooter": "鐳射命中 %s，打斷了其瘋狂模式。",
   "replay.event.player.camera_module_install": "%s 為一臺監控攝像頭安裝上了 %s",
   "replay.event.player.camera_laser_fire": "%s 從監控攝像頭射出了一道鐳射",
-  "replay.event.player.camera_laser_hit": "%s 使用監控的鐳射模組命中了 %s"
+  "replay.event.player.camera_laser_hit": "%s 使用監控的鐳射模組命中了 %s",
+  "item.noellesroles.pounce_glove": "撲擊手套",
+  "item.noellesroles.pounce_glove.tooltip": "長按至少0.6秒後釋放，擊暈前方2.5格扇形內的玩家並向後位移6格。任何人都可以使用。",
+  "item.noellesroles.grapple_hook": "鉤索",
+  "item.noellesroles.grapple_hook.tooltip": "對準10格內的牆壁、天花板或地面使用，把自己拉盪到落點。一次性用品，任何人都可以使用。",
+  "skill.noellesroles.assault_trooper.charge": "蓄能",
+  "message.noellesroles.assault_trooper.discharged": "體力已排空，再次按下技能鍵即可蓄能",
+  "message.noellesroles.assault_trooper.recharged": "體力已回滿，獲得5秒速度1",
+  "message.noellesroles.assault_trooper.shop_has_glove": "快捷欄中已有撲擊手套",
+  "message.noellesroles.pounce_glove.cooldown": "撲擊手套冷卻中",
+  "message.noellesroles.pounce_glove.stunned": "被%s的撲擊手套擊暈",
+  "message.noellesroles.grapple_hook.cooldown": "鉤索冷卻中",
+  "message.noellesroles.grapple_hook.no_target": "10格內沒有可鉤住的方塊"
 }

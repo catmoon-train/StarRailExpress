@@ -41,8 +41,9 @@ public class ItemInHandRendererKatanaMixin {
             float swingProgress, Operation<Void> original, @Local(argsOnly = true) ItemStack stack,
             @Local(argsOnly = true) AbstractClientPlayer player) {
         float progress = KatanaClientState.moveProgress(player);
-        if (stack.is(ModItems.KATANA) && progress >= 0.0F) {
-            int move = KatanaClientState.animatingMove(player);
+        if ((stack.is(ModItems.KATANA) || stack.is(ModItems.POUNCE_GLOVE)) && progress >= 0.0F) {
+            int move = stack.is(ModItems.POUNCE_GLOVE)
+                    ? KatanaState.MOVE_SLASH : KatanaClientState.animatingMove(player);
             switch (move) {
                 case KatanaState.MOVE_THRUST -> KatanaAnim.applyFirstPersonThrust(poseStack, progress);
                 case KatanaState.MOVE_SLASH -> KatanaAnim.applyFirstPersonSlash(poseStack, progress);
@@ -70,16 +71,23 @@ public class ItemInHandRendererKatanaMixin {
     private void katana$renderFirstPersonBlock(AbstractClientPlayer player, float partialTicks, float pitch,
             InteractionHand hand, float swingProgress, ItemStack stack, float equippedProgress, PoseStack poseStack,
             MultiBufferSource buffer, int light, CallbackInfo ci, @Share("suppress") LocalBooleanRef suppress) {
-        if (stack.is(ModItems.KATANA) && player.isUsingItem() && player.getUsedItemHand() == hand) {
+        if ((stack.is(ModItems.KATANA) || stack.is(ModItems.POUNCE_GLOVE))
+                && player.isUsingItem() && player.getUsedItemHand() == hand) {
             int side = hand == InteractionHand.MAIN_HAND
                     ? (player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1)
                     : (player.getMainArm() == HumanoidArm.RIGHT ? -1 : 1);
             // 原版手部锚点（与矛的自定义姿势一致），否则姿势会从屏幕中心开始
             poseStack.translate(side * 0.56F, -0.52F, -0.72F);
-            // raise 归一化到 0~1：前摇 0.4 秒内抬到位
-            float raise = (player.getTicksUsingItem() + partialTicks) / KatanaState.BLOCK_WINDUP_TICKS;
-            KatanaAnim.applyFirstPersonBlock(poseStack, raise, side);
-            suppress.set(true);
+            if (stack.is(ModItems.POUNCE_GLOVE)) {
+                // 蓄力时保持双手举过头顶，与武士刀第三段起手一致。
+                KatanaAnim.applyFirstPersonSlash(poseStack, 0.25F);
+                suppress.set(true);
+            } else if (stack.is(ModItems.KATANA)) {
+                // raise 归一化到 0~1：前摇 0.4 秒内抬到位
+                float raise = (player.getTicksUsingItem() + partialTicks) / KatanaState.BLOCK_WINDUP_TICKS;
+                KatanaAnim.applyFirstPersonBlock(poseStack, raise, side);
+                suppress.set(true);
+            }
         }
     }
 
@@ -103,7 +111,8 @@ public class ItemInHandRendererKatanaMixin {
     private void katana$renderThirdPersonItem(net.minecraft.world.entity.LivingEntity entity, ItemStack stack,
             ItemDisplayContext context, boolean leftHanded, PoseStack poseStack, MultiBufferSource buffer, int light,
             CallbackInfo ci) {
-        if (!stack.is(ModItems.KATANA)) {
+        boolean glove = stack.is(ModItems.POUNCE_GLOVE);
+        if (!stack.is(ModItems.KATANA) && !glove) {
             return;
         }
         if (context != ItemDisplayContext.THIRD_PERSON_RIGHT_HAND
@@ -112,6 +121,18 @@ public class ItemInHandRendererKatanaMixin {
         }
         float partialTicks = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
         int side = leftHanded ? -1 : 1;
+        // 扑击手套蓄力 / 释放：与武士刀第三段劈砍使用相同的模型朝向曲线。
+        if (glove) {
+            if (entity.isUsingItem() && entity.getUseItem().equals(stack)) {
+                KatanaAnim.applyThirdPersonSlashItem(poseStack, 0.25F);
+                return;
+            }
+            float progress = KatanaClientState.moveProgress(entity);
+            if (progress >= 0.0F && KatanaClientState.animatingMove(entity) == KatanaState.MOVE_SLASH) {
+                KatanaAnim.applyThirdPersonSlashItem(poseStack, progress);
+            }
+            return;
+        }
         // 格挡：手持刀柄，刀尖转向左下（与矛同款做法：renderItem HEAD 处直接变换 PoseStack）
         // 与第三人称手臂同步：衔接格挡瞬间翻腕，普通格挡随前摇渐进
         if (entity.isUsingItem() && entity.getUseItem().equals(stack)) {

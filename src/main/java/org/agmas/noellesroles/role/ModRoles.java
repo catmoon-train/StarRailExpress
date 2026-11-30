@@ -26,6 +26,7 @@ import org.agmas.noellesroles.component.FoodDrinkGlowComponent;
 import org.agmas.noellesroles.component.ModComponents;
 import org.agmas.noellesroles.content.item.StalkerKnifeItem;
 import org.agmas.noellesroles.game.roles.innocence.adventurer.AdventurerRole;
+import org.agmas.noellesroles.game.roles.innocence.assault.AssaultTrooperRole;
 import org.agmas.noellesroles.game.roles.innocence.central_control.CentralControlRole;
 import org.agmas.noellesroles.game.roles.innocence.cake_maker.CakeMakerRole;
 import org.agmas.noellesroles.game.roles.innocence.great_detective.GreatDetectiveRole;
@@ -1125,6 +1126,16 @@ public class ModRoles {
             .setVigilanteTeam(true)
             .setDefaultMax(1)
             .setCanSetSpawnInfoInConfig(false);
+
+    /** 突击兵：平民阵营，体力为平民的 1.6 倍，自带扑击手套。 */
+    public static final ResourceLocation ASSAULT_TROOPER_ID = Noellesroles.id("assault_trooper");
+    public static SRERole ASSAULT_TROOPER = TMMRoles.registerRole(new AssaultTrooperRole(
+            ASSAULT_TROOPER_ID, 0xD98B2B,
+            true, false, SRERole.MoodType.REAL,
+            (int) (TMMRoles.CIVILIAN.getMaxSprintTime() * 1.6), false))
+            .setRoleData(AssaultTrooperRoleData::new)
+            .setCanSeeCoin(true)
+            .setAddedVersion("4.5");
 
     /**
      * 警卫角色

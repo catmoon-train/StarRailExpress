@@ -53,21 +53,34 @@ public abstract class HumanoidModelKatanaMixin<T extends LivingEntity> {
     private void katana$poseArm(T entity, ModelPart arm, HumanoidArm humanoidArm) {
         ItemStack heldStack = entity.getMainArm() == humanoidArm
                 ? entity.getMainHandItem() : entity.getOffhandItem();
-        if (!entity.getMainHandItem().is(ModItems.KATANA) && !entity.getOffhandItem().is(ModItems.KATANA)) {
+        boolean gloveHeld = entity.getMainHandItem().is(ModItems.POUNCE_GLOVE)
+                || entity.getOffhandItem().is(ModItems.POUNCE_GLOVE);
+        if (!entity.getMainHandItem().is(ModItems.KATANA) && !entity.getOffhandItem().is(ModItems.KATANA)
+                && !gloveHeld) {
+            return;
+        }
+        int side = humanoidArm == HumanoidArm.RIGHT ? 1 : -1;
+
+        // 扑击手套蓄力：与武士刀第三段相同的双手举过头顶动作。
+        if (heldStack.is(ModItems.POUNCE_GLOVE) && entity.isUsingItem()
+                && entity.getUseItem().is(ModItems.POUNCE_GLOVE)) {
+            applyGloveSlashPose(arm, side, 0.25F);
+            return;
+        }
+        if (heldStack.is(ModItems.POUNCE_GLOVE)) {
+            float progress = KatanaClientState.moveProgress(entity);
+            if (progress >= 0.0F && KatanaClientState.animatingMove(entity) == KatanaState.MOVE_SLASH) {
+                applyGloveSlashPose(arm, side, progress);
+            }
             return;
         }
         if (!heldStack.is(ModItems.KATANA)) {
-            // 空手一侧：劈砍时辅助持刀
-            if (entity.getAttackAnim(0.0F) > 0.0F
+            // 空手一侧：劈砍时辅助持刀；扑击手套释放时同样用双手动作。
+            float progress = gloveHeld ? KatanaClientState.moveProgress(entity) : entity.getAttackAnim(0.0F);
+            if (progress >= 0.0F && progress > 0.0F
                     && KatanaClientState.animatingMove(entity) == KatanaState.MOVE_SLASH
                     && !entity.isUsingItem()) {
-                float[] r = KatanaAnim.thirdPersonSlash(entity.getAttackAnim(0.0F));
-                int side = humanoidArm == HumanoidArm.RIGHT ? 1 : -1;
-                // 劈落时与持刀侧一起向内聚拢，双手在劈落瞬间收向中线（同手铐前铐姿势的收敛方向）
-                float converge = KatanaAnim.slashConverge(entity.getAttackAnim(0.0F));
-                arm.xRot = r[0] + 0.25F;
-                arm.yRot = -side * 0.7F * converge;
-                arm.zRot = -side * (0.15F + 0.4F * converge);
+                applyGloveSlashPose(arm, side, progress);
             }
             return;
         }
@@ -89,7 +102,6 @@ public abstract class HumanoidModelKatanaMixin<T extends LivingEntity> {
         if (attackAnim <= 0.0F) {
             return;
         }
-        int side = humanoidArm == HumanoidArm.RIGHT ? 1 : -1;
         int move = KatanaClientState.animatingMove(entity);
         switch (move) {
             case KatanaState.MOVE_THRUST -> {
@@ -114,6 +126,15 @@ public abstract class HumanoidModelKatanaMixin<T extends LivingEntity> {
                 arm.zRot = r[2];
             }
         }
+    }
+
+    /** 扑击手套的双手举过头顶动作，与武士刀第三段劈砍共用曲线。 */
+    private static void applyGloveSlashPose(ModelPart arm, int side, float progress) {
+        float[] r = KatanaAnim.thirdPersonSlash(progress);
+        float converge = KatanaAnim.slashConverge(progress);
+        arm.xRot = r[0] + 0.25F;
+        arm.yRot = -side * 0.7F * converge;
+        arm.zRot = -side * (0.25F + 0.4F * converge);
     }
 
     /** 取消原版剑挥击动画，由上面的姿势 Mixin 按招式接管。 */

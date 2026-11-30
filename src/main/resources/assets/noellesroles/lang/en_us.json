@@ -1,4 +1,4 @@
-﻿{
+{
   "announcement.star.role.metal_monster": "Metal Monster",
   "announcement.star.goals.metal_monster": "Win alongside the killers.",
   "role.noellesroles.metal_monster": "Metal Monster",
@@ -5536,5 +5536,17 @@
   "hud.noellesroles.command_block.finale.overwrite_sub": "WORLD OVERWRITE IN PROGRESS",
   "hud.noellesroles.command_block.finale.chunk_purge": "CHUNK ERASURE // VOID COLLAPSE",
   "hud.noellesroles.command_block.finale.victory_end": "WORLD OVERWRITTEN",
-  "hud.noellesroles.command_block.finale.victory_end_sub": "COMMAND BLOCK VICTORY"
+  "hud.noellesroles.command_block.finale.victory_end_sub": "COMMAND BLOCK VICTORY",
+  "item.noellesroles.pounce_glove": "Pounce Glove",
+  "item.noellesroles.pounce_glove.tooltip": "Hold for at least 0.6s, then release to stun players in a 2.5-block fan and knock yourself back 6 blocks. Anyone can use it.",
+  "item.noellesroles.grapple_hook": "Grappling Hook",
+  "item.noellesroles.grapple_hook.tooltip": "Aim at a wall, ceiling, or ground within 10 blocks to swing yourself there. Single-use, anyone can use it.",
+  "skill.noellesroles.assault_trooper.charge": "Charge",
+  "message.noellesroles.assault_trooper.discharged": "Stamina drained. Press the skill key again to recharge.",
+  "message.noellesroles.assault_trooper.recharged": "Stamina refilled, Speed I for 5 seconds.",
+  "message.noellesroles.assault_trooper.shop_has_glove": "You already have a Pounce Glove in your hotbar.",
+  "message.noellesroles.pounce_glove.cooldown": "Pounce Glove is cooling down.",
+  "message.noellesroles.pounce_glove.stunned": "Stunned by %s's Pounce Glove",
+  "message.noellesroles.grapple_hook.cooldown": "Grappling Hook is cooling down.",
+  "message.noellesroles.grapple_hook.no_target": "No block to grapple within 10 blocks."
 }

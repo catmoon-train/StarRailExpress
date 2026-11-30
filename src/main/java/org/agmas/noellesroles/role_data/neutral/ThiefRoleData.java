@@ -883,6 +883,9 @@ public class ThiefRoleData extends SimpleRoleData {
         // 验尸官商店的随身身份扫描仪
         if (stack.is(ModItems.PORTABLE_IDENTITY_SCANNER))
             return true;
+        // 突击兵道具：扑击手套 / 钩索
+        if (stack.is(ModItems.POUNCE_GLOVE) || stack.is(ModItems.GRAPPLE_HOOK))
+            return true;
 
         // 其他物品不可偷取
         return false;

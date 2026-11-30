@@ -1363,6 +1363,16 @@ public class ModItems {
                             .attributes(THKonpakuYoumuRole.createYoumuSwordAttributes())),
             "youmu_sword", ROLE_ITEMS_GROUP, WEAPONS_GROUP);
 
+    /** 突击兵的扑击手套：开局自带，任何人都能使用。 */
+    public static final Item POUNCE_GLOVE = register(
+            new org.agmas.noellesroles.content.item.PounceGloveItem(new Item.Properties().stacksTo(1)),
+            "pounce_glove", ROLE_ITEMS_GROUP);
+
+    /** 突击兵商店的一次性钩索：任何人都能使用。 */
+    public static final Item GRAPPLE_HOOK = register(
+            new org.agmas.noellesroles.content.item.GrappleHookItem(new Item.Properties().stacksTo(1)),
+            "grapple_hook", ROLE_ITEMS_GROUP);
+
     public static final ItemStack ExamplerPsychoItemStack = TMMItems.PSYCHO_MODE.getDefaultInstance();
     public static Map<Item, Integer> ITEM_COOLDOWNS = new HashMap<>();
 

@@ -535,6 +535,17 @@ public class ModRolesInitialEventRegister {
                         .announceToSelf(false)
                         .build());
 
+        // 突击兵【蓄能】：第一次按键排空体力，再次按键回满体力并获得 5 秒速度 I，随后进入 60 秒冷却。
+        RoleSkill.register(ModRoles.ASSAULT_TROOPER,
+                RoleSkill.skill(SRE.id("assault_trooper_charge"),
+                        "skill.noellesroles.assault_trooper.charge",
+                        context -> org.agmas.noellesroles.game.roles.innocence.assault.AssaultTrooperRole
+                                .triggerCharge(context))
+                        .cooldownSeconds(org.agmas.noellesroles.game.roles.innocence.assault.AssaultTrooperRole.CHARGE_COOLDOWN_SECONDS)
+                        .showOnHud(true)
+                        .announceToSelf(false)
+                        .build());
+
         // 雪傀儡【推出雪球】：把正在推的雪球猛地推出去。
         // 冷却 30 秒，由默认技能 HUD（showOnHud）在客户端显示冷却；
         // handler 返回 false（没有雪球可推）时不消耗冷却，见 RoleSkill 的 used 判定。

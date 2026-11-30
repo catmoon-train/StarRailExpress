@@ -279,6 +279,8 @@ public class NoellesrolesClient implements ClientModInitializer {
         org.agmas.noellesroles.client.map.AreaMapHud.register();
         // 中控员：激光模块的客户端粒子形状（服务端只发一个自定义形状包）
         org.agmas.noellesroles.client.fx.CentralControlLaserClientFx.register();
+        // 突击兵：钩索绳索的客户端外观（服务端只发一个自定义形状包）
+        org.agmas.noellesroles.client.fx.GrappleRopeClientFx.register();
         // 中控员：红外线扫描仪让监控画面变亮（覆盖环境亮度，不改 io/wifi 的渲染代码）
         io.wifi.starrailexpress.event.RenderClientLightLevel.EVENT.register((instance, other, partialTick) -> {
             if (!io.wifi.starrailexpress.client.SecurityCameraClientState.isInSecurityMode()) {

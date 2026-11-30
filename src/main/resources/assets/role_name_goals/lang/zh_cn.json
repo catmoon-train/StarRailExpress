@@ -886,5 +886,7 @@
   "announcement.star.modifier.stupid_express.unyielding": "不屈",
   "announcement.star.modifier.stupid_express.vigorous": "矫健",
   "announcement.star.modifier.taxed": "纳税",
-  "announcement.star.modifier.wifi.tnt_tagged": "烫手的山芋"
+  "announcement.star.modifier.wifi.tnt_tagged": "烫手的山芋",
+  "announcement.star.role.assault_trooper": "突击兵",
+  "announcement.star.goals.assault_trooper": "利用扑击手套与钩索在列车中机动，和同伴一起找出真相！"
 }
