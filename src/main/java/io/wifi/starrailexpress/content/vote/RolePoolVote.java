@@ -38,12 +38,14 @@ import net.minecraft.server.level.ServerPlayer;
  * 「职业池」投票阶段——地图投票之前的那一步。
  *
  * <p>
- * 复用通用投票系统（{@link VoteManager}），投票类型为 {@link #TYPE_ID}，
- * 选项是从<b>全部池子里随机抽出的 {@link #CANDIDATE_POOL_COUNT} 个</b>，
- * 由 {@link SREConfig#rolePoolVoteSelectCount} 决定每人可选几个。
- * 投票结束后取票数最高的前 N 个池子<b>合并</b>写入职业轮换名单
- * （{@link RolePoolRegistry#applyToRoster(java.util.Collection)}），再执行
- * {@code onFinished}（通常是接着开地图投票）。
+ * 复用通用投票系统（{@link VoteManager}），投票类型为 {@link #TYPE_ID}。
+ *
+ * <p>
+ * 本局职业池 = <b>基础池（{@link RolePoolRegistry#BASE_POOL_ID}）</b> + 投票选出的池子：
+ * 选项是从基础池以外的池子里随机抽出的 {@link #CANDIDATE_POOL_COUNT} 个，
+ * 由 {@link SREConfig#rolePoolVoteSelectCount} 决定每人可选几个；投票结束后取票数最高的前 N 个，
+ * 与基础池<b>合并</b>写入职业轮换名单（{@link RolePoolRegistry#applyToRoster(java.util.Collection)}），
+ * 再执行 {@code onFinished}（通常是接着开地图投票）。职业禁用优先级不变。
  *
  * <p>
  * 客户端通过 {@link RolePoolSyncS2CPacket} 收到服务端当前池子快照后，界面按选项的
@@ -55,8 +57,8 @@ public final class RolePoolVote {
     public static final String TYPE_ID = "role_pool";
 
     /**
-     * 每局投票的候选池子数量：开局从全部职业池里<b>随机抽这么多个</b>池子出来投票，
-     * 不再把所有池子一次性铺满界面。池子总数不足时全部参与。
+     * 每局投票的候选池子数量：开局从<b>基础池以外的池子</b>里随机抽这么多个出来投票，
+     * 不再把所有池子一次性铺满界面。可投池子不足时全部参与。
      */
     public static final int CANDIDATE_POOL_COUNT = 3;
 
@@ -114,12 +116,12 @@ public final class RolePoolVote {
         if (server == null) {
             return false;
         }
-        List<RolePool> allPools = RolePoolRegistry.all();
-        if (allPools.isEmpty()) {
+        // 基础池永远生效，投票只在其余池子里随机抽 CANDIDATE_POOL_COUNT 个
+        List<RolePool> votable = RolePoolRegistry.votablePools();
+        if (votable.isEmpty()) {
             return false;
         }
-        // 开局只从全部池子里随机抽 CANDIDATE_POOL_COUNT 个参与投票
-        List<RolePool> candidates = candidates(allPools, CANDIDATE_POOL_COUNT, RANDOM);
+        List<RolePool> candidates = candidates(votable, CANDIDATE_POOL_COUNT, RANDOM);
         RolePoolSyncServer.sendToAll();
         int select = Math.max(1, Math.min(SREConfig.instance().rolePoolVoteSelectCount, candidates.size()));
         VoteManager.VoteBuilder builder = VoteManager
@@ -143,9 +145,10 @@ public final class RolePoolVote {
         }
         builder.callback(session -> {
             running = false;
-            List<RolePool> winners = winners(session, select);
-            int roleCount = RolePoolRegistry.applyToRoster(winners);
-            announce(winners, roleCount);
+            // 本局职业池 = 基础池 + 票数最高的池子，合并后写入名单（禁用仍在分配阶段生效）
+            List<RolePool> applied = RolePoolRegistry.withBasePool(winners(session, select));
+            int roleCount = RolePoolRegistry.applyToRoster(applied);
+            announce(applied, roleCount);
             if (onFinished != null) {
                 onFinished.run();
             }
@@ -154,18 +157,18 @@ public final class RolePoolVote {
             return false;
         }
         running = true;
-        SRE.LOGGER.info("[RolePool] 职业池投票已开始：全部 {} 个池子中随机抽 {} 个候选，每人可选 {} 个，时长 {} 秒",
-                allPools.size(), candidates.size(), select, durationSeconds);
+        SRE.LOGGER.info("[RolePool] 职业池投票已开始：基础池固定生效，可投 {} 个池子中随机抽 {} 个候选，每人可选 {} 个，时长 {} 秒",
+                votable.size(), candidates.size(), select, durationSeconds);
         return true;
     }
 
     /**
-     * 纯逻辑：从全部池子里随机抽 {@code count} 个作为本局投票候选。
+     * 纯逻辑：从可投池子里随机抽 {@code count} 个作为本局投票候选。
      *
      * <p>
      * 池子总数不足 {@code count} 时全部参与（顺序同样被打乱）；空集合返回空列表。
      *
-     * @param pools  全部可用池子
+     * @param pools  可投池子（调用方传入 {@link RolePoolRegistry#votablePools()}）
      * @param count  要抽几个
      * @param random 打乱用的随机源
      */

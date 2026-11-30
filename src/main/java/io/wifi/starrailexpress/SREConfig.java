@@ -608,7 +608,10 @@ public class SREConfig implements ConfigData {
     @ConfigSync(shouldSync = true)
     public boolean enableRolePoolVote = true;
 
-    /** 职业池投票每人可选几个池子（默认 4 选 2）；结果取票数最高的这么多个池子合并生效。 */
+    /**
+     * 职业池投票每人可选几个池子（默认从 3 个候选里选 2 个）；结果取票数最高的这么多个池子，
+     * 与基础池（常驻池）合并后生效。
+     */
     @ConfigSync(shouldSync = true)
     public int rolePoolVoteSelectCount = 2;
 

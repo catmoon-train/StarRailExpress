@@ -17,7 +17,7 @@
   "gui.sre.role_pool_vote.faction_count": "%s · %s",
   "gui.sre.role_pool_vote.faction_other": "Other",
   "gui.sre.role_pool_vote.hint_confirm": "%s/%s picked · Enter to vote",
-  "gui.sre.role_pool_vote.hint_select": "Click to pick pools · up to %s",
+  "gui.sre.role_pool_vote.hint_select": "Click to pick pools · up to %s · base pool always applies",
   "gui.sre.role_pool_vote.list_header": "Role pools",
   "gui.sre.role_pool_vote.option_hint": "%s roles",
   "gui.sre.role_pool_vote.result": "Role pool for this round: %s (%s roles)",

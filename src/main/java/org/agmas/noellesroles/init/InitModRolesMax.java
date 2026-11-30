@@ -364,7 +364,9 @@ public class InitModRolesMax {
     private static int poolFamilyRoundMax(SRERole role, ServerLevel serverLevel,
             SREGameWorldComponent gameWorldComponent, List<ServerPlayer> players, String mapName,
             AreasSettings areasSettings) {
-        if (!RoleRosterManager.isPoolEnforced(role))
+        // 池外职业、以及仍被禁用（本地 disabled / 地图 disabledRoles）的职业都返回 0：禁用优先，
+        // 职业池只是「本局允许这些职业」，不是绕过禁用的白名单。
+        if (role == null || !RoleRosterManager.isPoolEnforced(role) || SREDisableManager.isRoleDisabled(role))
             return 0;
         // -1 表示「不调整」，在整族关闭的语境下按 0 处理
         return Math.max(0, role.getRoundMaxCount(serverLevel, gameWorldComponent, players, mapName, areasSettings));

@@ -17,7 +17,7 @@
   "gui.sre.role_pool_vote.faction_count": "%s · %s 个",
   "gui.sre.role_pool_vote.faction_other": "其他阵营",
   "gui.sre.role_pool_vote.hint_confirm": "已选 %s/%s · Enter 投票",
-  "gui.sre.role_pool_vote.hint_select": "点击选择职业池 · 最多 %s 个",
+  "gui.sre.role_pool_vote.hint_select": "点击选择职业池 · 最多 %s 个 · 常驻池固定生效",
   "gui.sre.role_pool_vote.list_header": "职业池",
   "gui.sre.role_pool_vote.option_hint": "共 %s 个职业",
   "gui.sre.role_pool_vote.result": "本局职业池：%s（共 %s 个职业）",

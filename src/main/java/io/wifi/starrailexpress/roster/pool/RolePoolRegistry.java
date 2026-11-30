@@ -95,6 +95,67 @@ public final class RolePoolRegistry {
         return pools;
     }
 
+    /** 基础池（常驻池）的 id：投票结果永远与它合并，投票只决定额外再加哪些池子。 */
+    public static final String BASE_POOL_ID = "resident";
+
+    /** 基础池；数据包里没有这个池子（或被数据包删掉）时返回 {@code null}。 */
+    @Nullable
+    public static RolePool basePool() {
+        return byId(BASE_POOL_ID);
+    }
+
+    /**
+     * 参与投票的池子：全部池子去掉基础池。
+     *
+     * <p>基础池每局都会自动参与刷新（见 {@link #withBasePool}），把它放进投票候选只会白占一个位置。
+     * 去掉之后一个不剩时（数据包里只配了一个基础池）退回全部池子，保证投票还能开起来。
+     */
+    public static List<RolePool> votablePools() {
+        List<RolePool> all = pools;
+        RolePool base = basePool();
+        if (base == null) {
+            return all;
+        }
+        List<RolePool> result = new ArrayList<>();
+        for (RolePool pool : all) {
+            if (!pool.id().equals(base.id())) {
+                result.add(pool);
+            }
+        }
+        return result.isEmpty() ? all : List.copyOf(result);
+    }
+
+    /**
+     * 把基础池拼到投票结果前面，得到本局真正生效的池子集合（基础池已在结果里时不重复加）。
+     *
+     * <p>顺序即报幕顺序：基础池在前，然后是按票数排出的池子。
+     */
+    public static List<RolePool> withBasePool(Collection<RolePool> winners) {
+        List<RolePool> result = new ArrayList<>();
+        RolePool base = basePool();
+        if (base != null) {
+            result.add(base);
+        }
+        if (winners != null) {
+            for (RolePool pool : winners) {
+                if (pool == null) {
+                    continue;
+                }
+                boolean seen = false;
+                for (RolePool added : result) {
+                    if (added.id().equals(pool.id())) {
+                        seen = true;
+                        break;
+                    }
+                }
+                if (!seen) {
+                    result.add(pool);
+                }
+            }
+        }
+        return List.copyOf(result);
+    }
+
     @Nullable
     public static RolePool byId(@Nullable String id) {
         return id == null ? null : byId.get(id);
@@ -168,7 +229,13 @@ public final class RolePoolRegistry {
      *
      * <p>
      * 只要其中任一池子声明了「全部修饰符」，修饰符就按全开处理；职业则是所有池子的并集，
-     * 所以同时选中两个池子会得到更宽的职业范围。
+     * 所以同时选中多个池子会得到更宽的职业范围。投票流程传入的是
+     * {@link #withBasePool(Collection)} 的结果（基础池 + 最高票池子）。
+     *
+     * <p>
+     * 名单只决定「参与本局」，<b>职业禁用仍然优先</b>：被 {@code HarpyModLoaderConfig.disabled}
+     * 或地图 {@code disabledRoles} 禁掉的职业即使写在池子里，也会在
+     * {@code RoleAssignmentPool} 建池时被过滤掉，不会因为职业池而复活。
      */
     public static int applyToRoster(Collection<RolePool> pools) {
         if (pools == null || pools.isEmpty()) {

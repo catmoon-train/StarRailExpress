@@ -94,6 +94,33 @@ class RolePoolDataTest {
     }
 
     @Test
+    void basePoolIsResidentAndNeverVotedOn() {
+        assertEquals("resident", RolePoolRegistry.BASE_POOL_ID);
+        assertEquals(pool("resident"), RolePoolRegistry.basePool());
+        for (RolePool votable : RolePoolRegistry.votablePools()) {
+            assertFalse(RolePoolRegistry.BASE_POOL_ID.equals(votable.id()),
+                    "基础池固定生效，不该出现在投票候选里");
+        }
+        // 基础池只是不参与投票，仍然存在于全部池子里（管理员 / 展示要用）
+        assertTrue(RolePoolRegistry.all().contains(RolePoolRegistry.basePool()));
+    }
+
+    @Test
+    void withBasePoolPutsBaseFirstWithoutDuplicates() {
+        RolePool base = RolePoolRegistry.basePool();
+        RolePool dark = pool("dark_hours");
+        RolePool touhou = pool("touhou");
+
+        // 基础池在前，其余保持传入顺序
+        assertEquals(List.of(base, dark, touhou), RolePoolRegistry.withBasePool(List.of(dark, touhou)));
+        // 传入里已经有基础池时不重复
+        assertEquals(List.of(base, dark), RolePoolRegistry.withBasePool(List.of(base, dark)));
+        // 空结果也只留基础池
+        assertEquals(List.of(base), RolePoolRegistry.withBasePool(List.of()));
+        assertEquals(List.of(base), RolePoolRegistry.withBasePool(null));
+    }
+
+    @Test
     void registryLooksUpEveryPoolByIdAndResultId() {
         for (RolePool expected : RolePoolRegistry.all()) {
             assertEquals(expected, RolePoolRegistry.byId(expected.id()));
