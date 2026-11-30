@@ -17,12 +17,14 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.ClipContext;
 import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.utils.PlayerMotionManager;
+
+import java.util.List;
 
 /**
  * 钩索：对准 10 格内的方块使用，任何人都能使用。一次性用品，使用后进入 60 秒物品冷却。
@@ -67,16 +69,12 @@ public class GrappleHookItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
 
-        boolean hitWall = grapple(serverPlayer, hit);
+        grapple(serverPlayer, hit);
         Vec3 end = hit.getLocation();
         ParticleFx.sendCustom(serverLevel, ROPE_FX, eye, ROPE_DURATION_TICKS,
                 (float) end.x, (float) end.y, (float) end.z);
         level.playSound(null, eye.x, eye.y, eye.z, SoundEvents.TRIDENT_THROW,
                 SoundSource.PLAYERS, 0.7F, 1.1F);
-        if (hitWall) {
-            level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ANVIL_LAND,
-                    SoundSource.PLAYERS, 0.5F, 1.4F);
-        }
 
         serverPlayer.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
         if (!serverPlayer.isCreative()) {
@@ -86,92 +84,54 @@ public class GrappleHookItem extends Item {
     }
 
     /**
-     * 按落点类型处理位移。
-     *
-     * @return 是否在位移中撞到墙体（用于播放撞击音效）
+     * 按落点类型排入逐 tick 位移；全程不改变玩家高度。
+     * 撞击音效由位移管理器在实际撞到方块时播放，不再在发射瞬间播放。
      */
-    private static boolean grapple(ServerPlayer player, BlockHitResult hit) {
+    private static void grapple(ServerPlayer player, BlockHitResult hit) {
         Direction direction = hit.getDirection();
         BlockPos pos = hit.getBlockPos();
         Vec3 hitPoint = hit.getLocation();
-        double feet = player.getY();
-        double headTop = feet + player.getEyeHeight() + 1.0D;
         Vec3 view = horizontalView(player);
+        Runnable onImpact = () -> player.serverLevel().playSound(null,
+                player.getX(), player.getY(), player.getZ(), SoundEvents.ANVIL_LAND,
+                SoundSource.PLAYERS, 0.5F, 1.4F);
 
-        // 头顶天花板：按发射仰角换算前方位移，越接近平视荡得越远。
-        if (direction == Direction.UP && hitPoint.y > headTop) {
+        // 头顶天花板：射线命中的是方块下表面（Direction.DOWN），向前荡出且不改变高度。
+        if (direction == Direction.DOWN) {
             double pitch = Math.toRadians(player.getXRot());
             double distance = Math.max(1.0D, RANGE * Math.cos(pitch));
-            double actual = moveHorizontally(player, view, distance);
-            return actual < distance - 0.1D;
+            PlayerMotionManager.start(player,
+                    List.of(new PlayerMotionManager.Segment(view, distance, false)), true, onImpact);
+            return;
         }
 
-        // 地面：贴地移动到目标方块上方。
-        if (direction == Direction.DOWN) {
-            double targetY = pos.getY() + 1.0D;
+        // 地面：射线命中方块上表面（Direction.UP），贴近地面水平移动到目标方块，高度不变。
+        if (direction == Direction.UP) {
             Vec3 delta = new Vec3(pos.getX() + 0.5D - player.getX(), 0.0D,
                     pos.getZ() + 0.5D - player.getZ());
             double distance = delta.length();
-            double actual = moveHorizontally(player, distance > 0.0001D ? delta.scale(1.0D / distance) : view,
-                    distance);
-            if (actual >= distance - 0.1D && canStandAt(player, player.getX(), targetY, player.getZ())) {
-                player.teleportTo(player.getX(), targetY, player.getZ());
-                return false;
+            if (distance > 0.0001D) {
+                PlayerMotionManager.start(player,
+                        List.of(new PlayerMotionManager.Segment(delta.scale(1.0D / distance), distance, false)),
+                        true, onImpact);
             }
-            return true;
+            return;
         }
 
-        // 墙壁侧面：先拉到墙面，再沿视角方向再走同样距离，全程保持高度不变。
+        // 墙壁侧面：先拉向墙面，撞墙后再沿视角方向移动相同格数，全程同一高度。
         if (direction.getAxis().isHorizontal()) {
             Vec3 pull = new Vec3(hitPoint.x - player.getX(), 0.0D, hitPoint.z - player.getZ());
             double distance = pull.length();
-            double actual = distance > 0.0001D
-                    ? moveHorizontally(player, pull.scale(1.0D / distance), distance)
-                    : 0.0D;
-            boolean hitWall = actual < distance - 0.1D;
-            if (actual > 0.01D) {
-                double forward = hitPoint.y > headTop ? distance : actual;
-                double moved = moveHorizontally(player, view, forward);
-                hitWall |= moved < forward - 0.1D;
+            if (distance <= 0.0001D) {
+                return;
             }
-            return hitWall;
+            Vec3 pullDir = pull.scale(1.0D / distance);
+            double actual = PlayerMotionManager.freeDistance(player, pullDir, distance);
+            PlayerMotionManager.start(player, List.of(
+                            new PlayerMotionManager.Segment(pullDir, actual, true),
+                            new PlayerMotionManager.Segment(view, actual, false)),
+                    true, onImpact);
         }
-
-        return false;
-    }
-
-    /** 逐 0.2 格检测碰撞的贴地水平位移，返回实际移动距离。 */
-    private static double moveHorizontally(ServerPlayer player, Vec3 direction, double distance) {
-        Vec3 origin = player.position();
-        Vec3 last = origin;
-        double step = 0.2D;
-        int steps = (int) Math.ceil(distance / step);
-        var dimensions = player.getDimensions(player.getPose());
-        double halfWidth = dimensions.width() / 2.0D;
-        double height = dimensions.height();
-        for (int i = 1; i <= steps; i++) {
-            double d = Math.min(i * step, distance);
-            Vec3 candidate = origin.add(direction.x * d, 0.0D, direction.z * d);
-            if (!canStandAt(player, candidate.x, candidate.y, candidate.z, halfWidth, height)) {
-                break;
-            }
-            last = candidate;
-        }
-        if (!last.equals(origin)) {
-            player.teleportTo(last.x, last.y, last.z);
-        }
-        return Math.hypot(last.x - origin.x, last.z - origin.z);
-    }
-
-    private static boolean canStandAt(ServerPlayer player, double x, double y, double z) {
-        var dimensions = player.getDimensions(player.getPose());
-        return canStandAt(player, x, y, z, dimensions.width() / 2.0D, dimensions.height());
-    }
-
-    private static boolean canStandAt(ServerPlayer player, double x, double y, double z,
-            double halfWidth, double height) {
-        AABB box = new AABB(x - halfWidth, y, z - halfWidth, x + halfWidth, y + height, z + halfWidth);
-        return player.level().noCollision(player, box);
     }
 
     /** 视角的水平方向；竖直看向正上/正下时退化为面朝方向。 */

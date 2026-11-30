@@ -18,10 +18,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.content.item.katana.KatanaState;
 import org.agmas.noellesroles.init.ModEffects;
+import org.agmas.noellesroles.utils.PlayerMotionManager;
 
 import java.util.List;
 
@@ -113,35 +113,11 @@ public class PounceGloveItem extends Item implements ChargeableItem {
         }
     }
 
-    /** 沿视角反方向贴地后退，遇墙即停。 */
+    /** 沿视角反方向贴地后退，遇墙即停；逐 tick 移动，保持高度不变。 */
     private static void moveBackward(ServerPlayer player, Vec3 view) {
-        Vec3 direction = view.scale(-1.0D);
-        moveHorizontally(player, direction, BACKWARD_DISTANCE);
-    }
-
-    /** 逐 0.2 格检测碰撞的贴地水平位移，返回实际移动距离。 */
-    private static double moveHorizontally(ServerPlayer player, Vec3 direction, double distance) {
-        Vec3 origin = player.position();
-        Vec3 last = origin;
-        double step = 0.2D;
-        int steps = (int) Math.ceil(distance / step);
-        var dimensions = player.getDimensions(player.getPose());
-        double halfWidth = dimensions.width() / 2.0D;
-        double height = dimensions.height();
-        for (int i = 1; i <= steps; i++) {
-            double d = Math.min(i * step, distance);
-            Vec3 candidate = origin.add(direction.x * d, 0.0D, direction.z * d);
-            AABB box = new AABB(candidate.x - halfWidth, candidate.y, candidate.z - halfWidth,
-                    candidate.x + halfWidth, candidate.y + height, candidate.z + halfWidth);
-            if (!player.level().noCollision(player, box)) {
-                break;
-            }
-            last = candidate;
-        }
-        if (!last.equals(origin)) {
-            player.teleportTo(last.x, last.y, last.z);
-        }
-        return Math.hypot(last.x - origin.x, last.z - origin.z);
+        PlayerMotionManager.start(player,
+                List.of(new PlayerMotionManager.Segment(view.scale(-1.0D), BACKWARD_DISTANCE, false)),
+                true, null);
     }
 
     /** 视角的水平方向；竖直看向正上/正下时退化为面朝方向。 */
