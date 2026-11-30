@@ -2,7 +2,9 @@ package org.agmas.noellesroles.content.item;
 
 import io.wifi.starrailexpress.api.ChargeableItem;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.util.ParticleFx;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -101,6 +103,10 @@ public class PounceGloveItem extends Item implements ChargeableItem {
             }
             target.addEffect(new MobEffectInstance(ModEffects.MOVE_BANED, STUN_TICKS, 0, false, false, false));
             target.addEffect(new MobEffectInstance(ModEffects.USED_BANED, STUN_TICKS, 0, false, false, false));
+            // 命中反馈：在目标胸口位置生成一团白色云状粒子，一次发包。
+            ParticleFx.burst(player.serverLevel(), ParticleTypes.CLOUD,
+                    target.getX(), target.getY() + target.getEyeHeight() * 0.5D, target.getZ(),
+                    24, 0.35D, 0.5D, 0.35D, 0.05D);
             target.displayClientMessage(
                     Component.translatable("message.noellesroles.pounce_glove.stunned", player.getName())
                             .withStyle(ChatFormatting.RED), true);
