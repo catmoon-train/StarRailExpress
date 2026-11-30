@@ -85,11 +85,30 @@ public class WatheBlocker implements PreLaunchEntrypoint {
                     .getDeclaredMethod("getPreMixinClassByteArray", String.class, boolean.class);
             getPreMixin.setAccessible(true);
 
+            java.util.LinkedHashSet<Class<?>> interfaces = new java.util.LinkedHashSet<>();
+            if (transformerField.getType().isInterface()) {
+                interfaces.add(transformerField.getType());
+            }
+            for (Class<?> c = mixinTransformer.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+                for (Class<?> iface : c.getInterfaces()) {
+                    interfaces.add(iface);
+                }
+            }
+            ClassLoader proxyClassLoader = mixinTransformer.getClass().getClassLoader();
+            if (proxyClassLoader == null) {
+                proxyClassLoader = transformerField.getType().getClassLoader();
+            }
+
             Object wrapper = java.lang.reflect.Proxy.newProxyInstance(
-                    mixinTransformer.getClass().getClassLoader(),
-                    mixinTransformer.getClass().getInterfaces(),
+                    proxyClassLoader,
+                    interfaces.toArray(new Class<?>[0]),
                     (proxy, method, args) -> {
-                        Object result = method.invoke(mixinTransformer, args);
+                        Object result;
+                        try {
+                            result = method.invoke(mixinTransformer, args);
+                        } catch (java.lang.reflect.InvocationTargetException e) {
+                            throw e.getTargetException();
+                        }
 
                         // 只处理 wathe 自身类的 <clinit>，不再回退其他类
                         if (method.getName().equals("transformClassBytes")
