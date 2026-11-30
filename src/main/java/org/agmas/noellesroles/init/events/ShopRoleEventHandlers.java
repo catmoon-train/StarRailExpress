@@ -67,7 +67,7 @@ public final class ShopRoleEventHandlers {
                 || entries.stream().anyMatch(entry -> entry.stack().is(HalloweenItems.BLOOD_SAW))) return entries;
         // 不修改职业共享的商店列表，只为符合条件的结果创建副本。
         List<ShopEntry> result = new ArrayList<>(entries);
-        result.add(new ShopEntry(HalloweenItems.BLOOD_SAW.getDefaultInstance(), 200, ShopEntry.Type.WEAPON) {
+        result.add(new ShopEntry(HalloweenItems.BLOOD_SAW.getDefaultInstance(), 260, ShopEntry.Type.WEAPON) {
             @Override
             public boolean canBuy(Player buyer) {
                 var actualRole = SREGameWorldComponent.KEY.get(buyer.level()).getRole(buyer);

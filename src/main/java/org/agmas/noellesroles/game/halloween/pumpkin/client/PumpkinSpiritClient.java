@@ -23,7 +23,7 @@ public final class PumpkinSpiritClient {
             int x = graphics.guiWidth() - 195;
             int y = graphics.guiHeight() - 75;
             graphics.drawString(client.font, Component.translatable("hud.noellesroles.pumpkin_spirit.progress",
-                    data.collected, data.target), x, y, 0xFFAA33);
+                    data.coins, data.target), x, y, 0xFFAA33);
             if (data.suppressed) graphics.drawString(client.font,
                     Component.translatable("hud.noellesroles.pumpkin_spirit.suppressed"), x, y + 12, 0xFF5555);
         });

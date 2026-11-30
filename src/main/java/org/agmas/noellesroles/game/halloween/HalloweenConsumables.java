@@ -4,7 +4,6 @@ import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import io.wifi.starrailexpress.cca.SREPlayerMinigameTaskComponent;
 import io.wifi.starrailexpress.cca.SREPlayerTaskComponent;
-import io.wifi.starrailexpress.content.command.StaminaCommand;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -61,11 +60,9 @@ public final class HalloweenConsumables {
                 buffs.candyUntil = Math.max(buffs.candyUntil, until);
                 int outcome = HalloweenRewardRules.candyEffect(player.getRandom().nextInt(100));
                 switch (outcome) {
-                    case 0 -> io.wifi.starrailexpress.cca.SREArmorPlayerComponent.KEY.get(player)
-                            .addTimedArmor(1, HalloweenConfig.get().candyDurationTicks);
-                    case 1 -> skipTask(player);
-                    case 2 -> buffs.staminaUntil = Math.max(buffs.staminaUntil, until);
-                    case 3 -> buffs.nightUntil = Math.max(buffs.nightUntil, until);
+                    case 0 -> skipTask(player);
+                    case 1 -> buffs.staminaUntil = Math.max(buffs.staminaUntil, until);
+                    case 2 -> buffs.nightUntil = Math.max(buffs.nightUntil, until);
                     default -> throw new IllegalStateException();
                 }
                 updateEffects(buffs, player.serverLevel().getGameTime());
@@ -159,16 +156,8 @@ public final class HalloweenConsumables {
         int speedDuration = (int) Math.max(0, buffs.candyUntil - now);
         buffs.speed.update(buffs.player, now, 0, speedDuration);
         buffs.night.update(buffs.player, now, 0, (int) Math.max(0, buffs.nightUntil - now));
-        if (buffs.staminaUntil > now) {
-            var role = SREGameWorldComponent.KEY.get(buffs.player.level()).getRole(buffs.player);
-            if (role != null) {
-                int max = role.getMaxSprintTime(buffs.player);
-                if (max >= 0 && max != Integer.MAX_VALUE) {
-                    // 走现有读写/同步 API，每 tick 补满；不写回其它来源的无限体力开关。
-                    StaminaCommand.setStamina(buffs.player, max * ModEffects.getStaminaCapacityMultiplier(buffs.player));
-                }
-            }
-        }
+        // 复用已有体力上限效果：到期自动撤销，不改写其它来源的体力或无限体力开关。
+        buffs.staminaBoost.update(buffs.player, now, 0, (int) Math.max(0, buffs.staminaUntil - now));
     }
 
     /** 误杀小脑属于惩罚死亡，南瓜套不能格挡，也不消耗套装。 */
@@ -211,6 +200,7 @@ public final class HalloweenConsumables {
         long now = buffs.player.serverLevel().getGameTime();
         buffs.speed.clear(buffs.player, now);
         buffs.night.clear(buffs.player, now);
+        buffs.staminaBoost.clear(buffs.player, now);
     }
 
     private static int give(ServerPlayer player, Item item, int count) {
@@ -235,6 +225,7 @@ public final class HalloweenConsumables {
         final ServerPlayer player;
         final EffectLease speed = new EffectLease(MobEffects.MOVEMENT_SPEED);
         final EffectLease night = new EffectLease(MobEffects.NIGHT_VISION);
+        final EffectLease staminaBoost = new EffectLease(ModEffects.STAMINA_BOOST);
         long candyUntil, staminaUntil, nightUntil;
         int costumeTicks;
         Buffs(ServerPlayer player) { this.player = player; }

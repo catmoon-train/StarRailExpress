@@ -200,6 +200,7 @@ public final class PumpkinSpiritHandler {
         }
         if (alive(p)) {
             data.applyScale(p);
+            convertPumpkins(p, state);
             if (safePoint(p, p.blockPosition()) != null) r.anchors.put(p.getUUID(), p.position());
         } else data.restore(p);
         data.tickBat(p);
@@ -226,6 +227,32 @@ public final class PumpkinSpiritHandler {
         if (!state(p).attack(target.getUUID(), now(p.serverLevel()))) return;
         PumpkinHeads.apply(target, 300);
         grantPumpkins(p, 1);
+    }
+
+    /** 主物品栏每满一组活动南瓜兑换一枚南瓜硬币，按实际扣除的组数累计胜利进度。 */
+    private static void convertPumpkins(ServerPlayer p, PumpkinSpiritState state) {
+        var items = p.getInventory().items;
+        int total = 0;
+        for (ItemStack stack : items) {
+            if (stack.is(HalloweenItems.PUMPKIN)) total += stack.getCount();
+        }
+        int groups = total / 64;
+        if (groups <= 0) return;
+        int remaining = groups * 64;
+        for (ItemStack stack : items) {
+            if (remaining <= 0) break;
+            if (!stack.is(HalloweenItems.PUMPKIN) || stack.isEmpty()) continue;
+            int take = Math.min(stack.getCount(), remaining);
+            stack.shrink(take);
+            remaining -= take;
+        }
+        p.getInventory().setChanged();
+        for (int left = groups; left > 0; left -= 64) {
+            giveRaw(p, new ItemStack(HalloweenItems.PUMPKIN_COIN, Math.min(left, 64)));
+        }
+        state.creditCoins(groups);
+        p.displayClientMessage(Component.translatable(
+                "message.noellesroles.pumpkin_spirit.coin", groups), true);
     }
 
     private static boolean safe(Player p) {
@@ -255,7 +282,7 @@ public final class PumpkinSpiritHandler {
         PumpkinHeads.restore(dead);
         if (!r.suppressionDeath) {
             for (ServerPlayer p : new ArrayList<>(dead.serverLevel().players())) {
-                if (p != dead && isSpirit(p) && alive(p) && p.distanceToSqr(dead) <= 64) grantPumpkins(p, 2);
+                if (p != dead && isSpirit(p) && alive(p) && p.distanceToSqr(dead) <= 64) grantPumpkins(p, 1);
             }
         }
         if (!isSpirit(dead)) return;
@@ -411,8 +438,8 @@ public final class PumpkinSpiritHandler {
         if (!reward) return;
         var currentRole = SREGameWorldComponent.KEY.get(eater.level()).getRole(ownerId);
         if (currentRole == null || !PumpkinSpiritRole.ID.equals(currentRole.identifier())) return;
-        if (owner != null && owner.serverLevel() == eater.serverLevel() && isSpirit(owner)) grantPumpkins(owner, 2);
-        else if (r.players.containsKey(ownerId)) r.pendingPumpkins.merge(ownerId, 2, Math::addExact);
+        if (owner != null && owner.serverLevel() == eater.serverLevel() && isSpirit(owner)) grantPumpkins(owner, 1);
+        else if (r.players.containsKey(ownerId)) r.pendingPumpkins.merge(ownerId, 1, Math::addExact);
     }
 
     public static void giveRaw(ServerPlayer player, ItemStack stack) {

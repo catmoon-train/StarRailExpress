@@ -33,12 +33,14 @@ class HalloweenRewardRulesTest {
         assertFalse(mirror.contains("HalloweenPumpkinRewards.adjust"));
     }
 
-    @Test void candyShieldHasTenPercentChanceAndOtherEffectsEachHaveThirty() {
-        int[] counts = new int[4];
+    @Test void candySkipsTaskFortyPercentAndStaminaNightVisionEachThirty() {
+        int[] counts = new int[3];
         for (int roll = 0; roll < 100; roll++) counts[HalloweenRewardRules.candyEffect(roll)]++;
-        assertArrayEquals(new int[]{10, 30, 30, 30}, counts);
-        assertEquals(0, HalloweenRewardRules.candyEffect(9));
-        assertEquals(1, HalloweenRewardRules.candyEffect(10));
+        assertArrayEquals(new int[]{40, 30, 30}, counts);
+        assertEquals(0, HalloweenRewardRules.candyEffect(39));
+        assertEquals(1, HalloweenRewardRules.candyEffect(40));
+        assertEquals(1, HalloweenRewardRules.candyEffect(69));
+        assertEquals(2, HalloweenRewardRules.candyEffect(70));
         assertThrows(IllegalArgumentException.class, () -> HalloweenRewardRules.candyEffect(-1));
         assertThrows(IllegalArgumentException.class, () -> HalloweenRewardRules.candyEffect(100));
     }

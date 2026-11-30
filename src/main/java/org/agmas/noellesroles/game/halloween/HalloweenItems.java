@@ -27,6 +27,7 @@ public final class HalloweenItems {
     public static final Item CANDY = basic("candy", Action.CANDY);
     public static final Item CANDY_BAG = basic("candy_bag", Action.BAG);
     public static final Item PUMPKIN = basic("pumpkin", Action.NONE);
+    public static final Item PUMPKIN_COIN = basic("pumpkin_coin", Action.NONE);
     public static final Item SOUL_LINK = register("soul_link", new HalloweenItem(new Item.Properties().stacksTo(1), Action.NONE));
     public static final Item BONE_SWORD = register("bone_sword", new HalloweenItem(new Item.Properties().durability(HalloweenRewardRules.BONE_DURABILITY), Action.NONE));
     public static final Item COIN = basic("coin", Action.COIN);
@@ -37,7 +38,7 @@ public final class HalloweenItems {
     public static final Item PUMPKIN_LEGGINGS = register("pumpkin_leggings", new PumpkinCostumeItem(ArmorItem.Type.LEGGINGS));
     public static final Item PUMPKIN_BOOTS = register("pumpkin_boots", new PumpkinCostumeItem(ArmorItem.Type.BOOTS));
     private static final List<Item> ALL_ITEMS = List.of(PUMPKIN_PRESIDENT, BLOOD_SAW, HEART, CANDY,
-            CANDY_BAG, PUMPKIN, SOUL_LINK, BONE_SWORD, COIN, FRIGHT_GUN, SOUL_CONTRACT,
+            CANDY_BAG, PUMPKIN, PUMPKIN_COIN, SOUL_LINK, BONE_SWORD, COIN, FRIGHT_GUN, SOUL_CONTRACT,
             PUMPKIN_HELMET, PUMPKIN_CHESTPLATE, PUMPKIN_LEGGINGS, PUMPKIN_BOOTS);
     private static boolean initialized;
 
@@ -54,7 +55,7 @@ public final class HalloweenItems {
                 PUMPKIN_LEGGINGS, PUMPKIN_BOOTS));
         addToGroup(TMMItems.CONSUMABLES_GROUP, List.of(HEART, CANDY, CANDY_BAG, COIN));
         addToGroup(TMMItems.TOOLS_GROUP, List.of(PUMPKIN_PRESIDENT, SOUL_LINK));
-        addToGroup(TMMItems.MISC_ITEMS_GROUP, List.of(PUMPKIN, SOUL_CONTRACT));
+        addToGroup(TMMItems.MISC_ITEMS_GROUP, List.of(PUMPKIN, PUMPKIN_COIN, SOUL_CONTRACT));
         PumpkinHideouts.initialize();
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
                 !(amount > 0 && entity instanceof Player player && HalloweenConsumables.tryBlockDamage(player)));

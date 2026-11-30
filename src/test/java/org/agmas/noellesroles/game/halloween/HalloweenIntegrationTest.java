@@ -151,7 +151,7 @@ class HalloweenIntegrationTest {
                 .anyMatch(e -> e.getAsString().equals("halloween.village.VillageLightTextureMixin")));
         var language = JsonParser.parseString(Files.readString(resources.resolve("assets/halloween/lang/zh_cn.json"))).getAsJsonObject();
         for (String id : List.of("pumpkin_president", "blood_saw", "heart", "candy", "candy_bag", "pumpkin",
-                "soul_link", "bone_sword", "coin", "fright_gun", "soul_contract", "pumpkin_helmet",
+                "pumpkin_coin", "soul_link", "bone_sword", "coin", "fright_gun", "soul_contract", "pumpkin_helmet",
                 "pumpkin_chestplate", "pumpkin_leggings", "pumpkin_boots")) {
             assertTrue(language.has("item.noellesroles.halloween_" + id), id);
             assertTrue(Files.isRegularFile(resources.resolve("assets/noellesroles/models/item/halloween_" + id + ".json")), id);

@@ -162,16 +162,22 @@ public final class HalloweenConfig {
     /** 仅迁移旧默认定价；新价格不会重复加价，自定义商品数量及定价保持不变。 */
     private static void migrateDefaultTradePrice(Trade entry) {
         if (entry.count != 1) return;
+        boolean gun = "noellesroles:halloween_fright_gun".equals(entry.item);
+        if (gun) {
+            if (entry.coins == 30 && (entry.pumpkins == 10 || entry.pumpkins == 17)) {
+                entry.pumpkins = 20;
+                entry.coins = 40;
+            }
+            return;
+        }
         int oldPumpkins = switch (entry.item) {
-            case "noellesroles:halloween_fright_gun" -> 10;
             case "noellesroles:halloween_pumpkin_helmet", "noellesroles:halloween_pumpkin_boots" -> 3;
             case "noellesroles:halloween_pumpkin_chestplate" -> 5;
             case "noellesroles:halloween_pumpkin_leggings" -> 4;
             default -> -1;
         };
-        boolean gun = "noellesroles:halloween_fright_gun".equals(entry.item);
-        if (entry.pumpkins == oldPumpkins && entry.coins == (gun ? 30 : 5)) {
-            entry.pumpkins += gun ? 7 : 2;
+        if (entry.pumpkins == oldPumpkins && entry.coins == 5) {
+            entry.pumpkins += 2;
         }
     }
 
@@ -237,7 +243,7 @@ public final class HalloweenConfig {
                 new Trade("noellesroles:halloween_pumpkin_boots", 1, 5, 5),
                 new Trade("noellesroles:halloween_bone_sword", 1, 6, 15),
                 new Trade("noellesroles:halloween_soul_link", 1, 8, 20),
-                new Trade("noellesroles:halloween_fright_gun", 1, 17, 30)));
+                new Trade("noellesroles:halloween_fright_gun", 1, 20, 40)));
     }
 
     public static class Loot {

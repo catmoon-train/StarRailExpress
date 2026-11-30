@@ -10,15 +10,26 @@ import static org.junit.jupiter.api.Assertions.*;
 class PumpkinSpiritStateTest {
     @Test void targetIsFixedAndResourcesAreCumulative() {
         var state = new PumpkinSpiritState(6);
-        assertEquals(30, state.target);
+        assertEquals(2, state.target);
         assertEquals(0, state.credit(9));
         assertEquals(3, state.credit(22));
         assertEquals(31, state.collected());
+        assertFalse(state.won(true));
+        state.creditCoins(2);
+        assertEquals(2, state.coins());
         assertTrue(state.won(true));
         assertFalse(state.won(false));
         assertEquals(0, state.credit(0));
         assertEquals(0, state.credit(-2));
         assertEquals(31, state.collected());
+    }
+
+    @Test void coinTargetRoundsUpAndNeverGoesBelowTwo() {
+        assertEquals(2, new PumpkinSpiritState(1).target);
+        assertEquals(2, new PumpkinSpiritState(6).target);
+        assertEquals(3, new PumpkinSpiritState(7).target);
+        assertEquals(3, new PumpkinSpiritState(12).target);
+        assertEquals(4, new PumpkinSpiritState(13).target);
     }
 
     @Test void partialPickupAndGlobalSettlementPreventDropAndShareFarming() {
@@ -42,7 +53,7 @@ class PumpkinSpiritStateTest {
         assertEquals(2, before.credit(20));
         var after = round.computeIfAbsent(player, id -> new PumpkinSpiritState(99));
         assertSame(before, after);
-        assertEquals(25, after.target);
+        assertEquals(2, after.target);
         assertEquals(0, after.credit(1));
         assertEquals(21, after.collected());
     }
@@ -128,6 +139,7 @@ class PumpkinSpiritStateTest {
         assertTrue(state.needsSuppressionRevive());
         state.revived();
         assertFalse(state.needsSuppressionRevive());
+        state.creditCoins(state.target);
         assertTrue(state.won(true));
     }
 
@@ -147,6 +159,7 @@ class PumpkinSpiritStateTest {
         assertFalse(state.attack(a, 100));
         assertTrue(state.attack(b, 100));
         assertFalse(state.attack(a, 399));
-        assertTrue(state.attack(a, 400));
+        assertFalse(state.attack(a, 1299));
+        assertTrue(state.attack(a, 1300));
     }
 }

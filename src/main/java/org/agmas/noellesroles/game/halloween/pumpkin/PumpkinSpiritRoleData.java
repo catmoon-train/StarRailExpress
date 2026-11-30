@@ -15,8 +15,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 /** 本人同步资源 HUD；真实账本留在单局 Handler，避免重连和回溯套利。 */
 public final class PumpkinSpiritRoleData extends SimpleRoleData {
     private static final ResourceLocation SCALE = ResourceLocation.fromNamespaceAndPath("noellesroles", "pumpkin_spirit_scale");
-    public int collected;
-    public int target = 5;
+    public int coins;
+    public int target = 2;
     public boolean suppressed;
     private EntityDisguiseState batAppearance;
     private EntityDisguiseState previousAppearance;
@@ -95,21 +95,21 @@ public final class PumpkinSpiritRoleData extends SimpleRoleData {
     }
 
     void update(PumpkinSpiritState state) {
-        if (collected == state.collected() && target == state.target && suppressed == state.suppressed()) return;
-        collected = state.collected();
+        if (coins == state.coins() && target == state.target && suppressed == state.suppressed()) return;
+        coins = state.coins();
         target = state.target;
         suppressed = state.suppressed();
         sync();
     }
 
     @Override public void writeToSyncNbt(CompoundTag tag, HolderLookup.Provider lookup) {
-        tag.putInt("collected", collected);
+        tag.putInt("coins", coins);
         tag.putInt("target", target);
         tag.putBoolean("suppressed", suppressed);
     }
 
     @Override public void readFromSyncNbt(CompoundTag tag, HolderLookup.Provider lookup) {
-        collected = tag.getInt("collected");
+        coins = tag.getInt("coins");
         target = tag.getInt("target");
         suppressed = tag.getBoolean("suppressed");
     }

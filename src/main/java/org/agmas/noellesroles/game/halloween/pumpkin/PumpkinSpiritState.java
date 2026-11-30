@@ -8,13 +8,15 @@ import java.util.UUID;
 public final class PumpkinSpiritState {
     public final int target;
     private int collected;
+    private int coins;
     private boolean suppressed;
     private boolean waitingForDoor;
     private boolean pendingSuppressionRevive;
     private final Map<UUID, Long> attackReady = new HashMap<>();
 
     public PumpkinSpiritState(int startingPlayers) {
-        target = Math.multiplyExact(Math.max(1, startingPlayers), 5);
+        // 开局人数除以 6 向上取整再加 1，最低 2 枚。
+        target = Math.max(2, (Math.max(1, startingPlayers) + 5) / 6 + 1);
     }
 
     /** 返回本次应发的糖果袋数，跨越多个十位也不漏发。 */
@@ -25,9 +27,15 @@ public final class PumpkinSpiritState {
         return collected / 10 - before;
     }
 
+    /** 兑换硬币只增加累计数量，丢弃或转交硬币不扣进度。 */
+    public void creditCoins(int count) {
+        if (count > 0) coins = Math.addExact(coins, count);
+    }
+
     public int collected() { return collected; }
+    public int coins() { return coins; }
     public boolean suppressed() { return suppressed; }
-    public boolean won(boolean alive) { return alive && !suppressed && collected >= target; }
+    public boolean won(boolean alive) { return alive && !suppressed && coins >= target; }
     public void died() { waitingForDoor = true; }
     public void revived() { waitingForDoor = false; pendingSuppressionRevive = false; }
 
@@ -52,7 +60,7 @@ public final class PumpkinSpiritState {
 
     public boolean attack(UUID target, long now) {
         if (now < attackReady.getOrDefault(target, Long.MIN_VALUE)) return false;
-        attackReady.put(target, now + 300);
+        attackReady.put(target, now + 1200);
         return true;
     }
 }

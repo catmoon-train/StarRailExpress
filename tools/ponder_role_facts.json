@@ -16964,9 +16964,9 @@
     "zh_tw": "南瓜精"
    },
    "goal": {
-    "zh_cn": "不给南瓜就捣蛋！",
-    "en_us": "Collect pumpkins equal to five times the starting player count to win alone. Dropping and picking them up again does not count.",
-    "zh_tw": "不給南瓜就搗蛋！"
+    "zh_cn": "每满一组活动南瓜兑换1枚南瓜硬币，攒够（开局人数除以6向上取整）+1枚、至少2枚即可独立获胜。",
+    "en_us": "Exchange every full stack of 64 event pumpkins for one Pumpkin Coin. Earn (starting player count divided by 6, rounded up) + 1 coins, at least 2, to win alone.",
+    "zh_tw": "每滿一組活動南瓜兌換1枚南瓜硬幣，攢夠（開局人數除以6向上取整）+1枚、至少2枚即可獨立獲勝。"
    },
    "intro": {
     "zh_cn": [
@@ -16974,14 +16974,14 @@
      "拥有独立胜利条件。",
      "仅在万圣节地图中刷新。",
      "你的体型缩小80%%，且无法击杀其他玩家。",
-     "累计获得开局人数×5个南瓜即独立获胜",
-     "已领取的南瓜再次丢弃并重捡不会重复计数。",
+     "物品栏里每满一组64个活动南瓜会自动兑换成1枚南瓜硬币。",
+     "已领取的南瓜再次丢弃并重捡不会重复计数，硬币一旦获得就不会因丢弃而失去进度。",
      "每累计10个南瓜获得1个糖果袋。",
      "你完成任务会获得60金币",
-     "8格内其他玩家完成任务会使你获得1个南瓜，其他玩家最终死亡会使你获得2个南瓜。",
-     "你可以攻击3格内可见的存活玩家，为他戴上持续15秒的南瓜头并使你获得1个南瓜；每个目标冷却15秒，安全期无效。",
+     "8格内其他玩家完成任务会使你获得1个南瓜，其他玩家最终死亡会使你获得1个南瓜。",
+     "你可以攻击3格内可见的存活玩家，为他戴上持续15秒的南瓜头并使你获得1个南瓜；每个目标冷却60秒，安全期无效。",
      "按技能键变成蝙蝠并飞行15秒，冷却30秒。",
-     "商店可购买糖果，丢出去的糖果被别人吃掉时会使你获得2个南瓜，自己吃不给南瓜。",
+     "商店可购买糖果，丢出去的糖果被别人吃掉时会使你获得1个南瓜，自己吃不给南瓜。",
      "死亡后，玩家每次敲门有50%%概率在会使你在敲门者身边复活，并为其佩戴上15秒的南瓜头。",
      "杀手击杀你不会获得击杀收入",
      "平民击杀你会被戴20秒南瓜头并获得缓慢 I 20秒。",
@@ -16989,10 +16989,10 @@
     ],
     "en_us": [
      "Independent neutral. Naturally available only in normal Murder on Halloween-enabled maps, at most one per round.",
-     "Your size is reduced by 80%% and you cannot kill other players. Win alone by cumulatively collecting pumpkins equal to five times the starting player count. The target never changes; dropping, trading, and picking up previously claimed pumpkins does not count again. Receive one candy bag for every ten pumpkins collected.",
-     "Completing a real task grants 60 coins. Other players completing tasks within 8 blocks grant 1 pumpkin; their final deaths within 8 blocks grant 2.",
-     "Attack a visible living player within 3 blocks to give them a pumpkin head for 15 seconds and gain one pumpkin. Each target has a 15-second cooldown; safe time prevents this. Their original helmet is returned.",
-     "Use the role skill key to become a real flying bat for 15 seconds, with a 30-second cooldown. Timers freeze while paused. Your exclusive shop sells only candy for 50 coins each. Another player eating candy you actually dropped grants you two pumpkins; eating it yourself grants none.",
+     "Your size is reduced by 80%% and you cannot kill other players. Every full stack of 64 event pumpkins in your inventory is automatically converted into one Pumpkin Coin. Win alone after earning (starting player count divided by 6, rounded up) + 1 Pumpkin Coins, at least 2. Dropping and picking up previously claimed pumpkins does not count again, and earned coins keep counting even if dropped. Receive one candy bag for every ten pumpkins collected.",
+     "Completing a real task grants 60 coins. Other players completing tasks within 8 blocks grant 1 pumpkin; their final deaths within 8 blocks grant 1.",
+     "Attack a visible living player within 3 blocks to give them a pumpkin head for 15 seconds and gain one pumpkin. Each target has a 60-second cooldown; safe time prevents this. Their original helmet is returned.",
+     "Use the role skill key to become a real flying bat for 15 seconds, with a 30-second cooldown. Timers freeze while paused. Your exclusive shop sells only candy for 50 coins each. Another player eating candy you actually dropped grants you one pumpkin; eating it yourself grants none.",
      "After death, every valid door knock independently has a 50%% chance to revive you safely beside the knocker and give them a pumpkin head for 15 seconds. Killers receive no kill coins for killing you. A civilian who kills you wears a pumpkin head and receives Slowness I for 20 seconds.",
      "A living Desperado immediately suppresses and kills you, preventing door revival and victory. When they die, change roles, or disconnect, you automatically revive at a safe location."
     ],
@@ -17001,14 +17001,14 @@
      "擁有獨立勝利條件。",
      "僅在萬聖節地圖中刷新。",
      "你的體型縮小80%%，且無法擊殺其他玩家。",
-     "累計獲得開局人數×5個南瓜即獨立獲勝",
-     "已領取的南瓜再次丟棄並重撿不會重複計數。",
+     "物品欄裡每滿一組64個活動南瓜會自動兌換成1枚南瓜硬幣。",
+     "已領取的南瓜再次丟棄並重撿不會重複計數，硬幣一旦獲得就不會因丟棄而失去進度。",
      "每累計10個南瓜獲得1個糖果袋。",
      "你完成任務會獲得60金幣",
-     "8格內其他玩家完成任務會使你獲得1個南瓜，其他玩家最終死亡會使你獲得2個南瓜。",
-     "你可以攻擊3格內可見的存活玩家，為他戴上持續15秒的南瓜頭並使你獲得1個南瓜；每個目標冷卻15秒，安全期無效。",
+     "8格內其他玩家完成任務會使你獲得1個南瓜，其他玩家最終死亡會使你獲得1個南瓜。",
+     "你可以攻擊3格內可見的存活玩家，為他戴上持續15秒的南瓜頭並使你獲得1個南瓜；每個目標冷卻60秒，安全期無效。",
      "按技能鍵變成蝙蝠並飛行15秒，冷卻30秒。",
-     "商店可購買糖果，丟出去的糖果被別人吃掉時會使你獲得2個南瓜，自己吃不給南瓜。",
+     "商店可購買糖果，丟出去的糖果被別人吃掉時會使你獲得1個南瓜，自己吃不給南瓜。",
      "死亡後，玩家每次敲門有50%%概率在會使你在敲門者身邊復活，並為其佩戴上15秒的南瓜頭。",
      "殺手擊殺你不會獲得擊殺收入",
      "平民擊殺你會被戴20秒南瓜頭並獲得緩慢 I 20秒。",
@@ -17050,7 +17050,7 @@
      "仅在启用了万圣节的地图中生效。",
      "地图固定坐标生成唯一的万圣残月：右键打开商店用南瓜与金币兑换道具，靠近残月可交付魂契并登记复活资格。",
      "潜行并空手右键小门可敲门，每名玩家拥有独立冷却：60%%概率获得1–2个南瓜、30%%生成亡灵、10%%获得糖果袋；另有20%%概率出现发糖残月。",
-     "万圣节事件中持有刀具的职业商店可额外以200金币购买8耐久的献血锯子。",
+     "万圣节事件中持有刀具的职业商店可额外以260金币购买8耐久的献血锯子。",
      "每完成3个真实任务有20%%概率获得魂契，交付后死亡可复活为不能攻击的魂契亡灵。",
      "存活玩家每次真实完成任务基础获得1–2个活动南瓜（糖果与糖果袋另各有10%%概率）。",
      "枪击、敲门或靠近万圣残月击杀玩家会生成橙金色的万圣节亡灵。"
@@ -17059,7 +17059,7 @@
      "Event neutral",
      "This role isn't assigned to players and takes no role slot.",
      "Only active on Murder maps with the Halloween config enabled (halloweenEventEnabled); normal maps are unaffected.",
-     "A unique Halloween Reaper spawns at the map's fixed coordinate: right-click to open a shop trading items for pumpkins and coins, and deliver a Soul Contract near the Reaper to register the server-wide unique revival. Sneak with empty hands and right-click a small door to knock; each player has an independent cooldown: 60%% chance for 1–2 pumpkins, 30%% to spawn an undead, 10%% for a candy bag; there is also a 20%% chance a temporary candy Reaper appears. In Halloween rounds, the backpack shop of players who sell knives can additionally buy an 8-durability Blood Saw for 200 coins. Every 3 real tasks completed grants a 20%% chance to earn a Soul Contract; after delivery, dying revives you as an unattackable Soul-Bound Wraith who wins with the faction of the nearest living player at revival. Each real task completed by a living player grants 1–2 Halloween pumpkins (candy and candy bags each have a separate 10%% chance); pumpkin rewards are boosted by 30%%, then halved again for the civilian faction. The Fright Gun, Bone Sword and Blood Saw are usable; gunshots, door knocks or kills near the Reaper spawn orange-gold event undead. The Pumpkin Spirit only spawns on Halloween maps and wins alone by collecting enough pumpkins."
+     "A unique Halloween Reaper spawns at the map's fixed coordinate: right-click to open a shop trading items for pumpkins and coins, and deliver a Soul Contract near the Reaper to register the server-wide unique revival. Sneak with empty hands and right-click a small door to knock; each player has an independent cooldown: 60%% chance for 1–2 pumpkins, 30%% to spawn an undead, 10%% for a candy bag; there is also a 20%% chance a temporary candy Reaper appears. In Halloween rounds, the backpack shop of players who sell knives can additionally buy an 8-durability Blood Saw for 260 coins. Every 3 real tasks completed grants a 20%% chance to earn a Soul Contract; after delivery, dying revives you as an unattackable Soul-Bound Wraith who wins with the faction of the nearest living player at revival. Each real task completed by a living player grants 1–2 Halloween pumpkins (candy and candy bags each have a separate 10%% chance); pumpkin rewards are boosted by 30%%, then halved again for the civilian faction. The Fright Gun, Bone Sword and Blood Saw are usable; gunshots, door knocks or kills near the Reaper spawn orange-gold event undead. The Pumpkin Spirit only spawns on Halloween maps and wins alone by collecting enough pumpkins."
     ],
     "zh_tw": [
      "中立事件",

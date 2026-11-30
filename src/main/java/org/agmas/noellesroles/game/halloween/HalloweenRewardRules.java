@@ -17,10 +17,10 @@ public final class HalloweenRewardRules {
         return new TaskLoot(hit(pumpkinRoll, .5) ? 1 : 2, hit(candyRoll, .1), hit(bagRoll, .1));
     }
 
-    /** 糖果额外效果：护盾 10%，跳过任务、无限体力、夜视各 30%。 */
+    /** 糖果额外效果：跳过任务 40%，增大体力上限、夜视各 30%。 */
     public static int candyEffect(int roll) {
         if (roll < 0 || roll >= 100) throw new IllegalArgumentException("roll");
-        return roll < 10 ? 0 : roll < 40 ? 1 : roll < 70 ? 2 : 3;
+        return roll < 40 ? 0 : roll < 70 ? 1 : 2;
     }
 
     /** 新南瓜奖励增加 30%，小数以十分位随机取整；使用 long 避免数量溢出。 */

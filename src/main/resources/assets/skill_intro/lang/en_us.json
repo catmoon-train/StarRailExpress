@@ -157,7 +157,7 @@
   "skill.intro.role.pooler": "Use the skill switch key to cycle between the four skills.",
   "skill.intro.role.psychologist": "With Sanity at 70+, use the skill on a player who must stay still; after ten seconds you refill their Sanity.\nThe skill also cures one random negative modifier on the target (curable: Paranoia, Manic, Hemophobia, Coward, Rage, Cowardice)",
   "skill.intro.role.psychologist.simple": "Press the skill key to refill a target's Sanity after ten seconds and cure one random negative modifier on them",
-  "skill.intro.role.pumpkin_spirit": "Use the role skill key to become a real flying bat for 15 seconds, with a 30-second cooldown. Timers freeze while paused. Your exclusive shop sells only candy for 50 coins each. Another player eating candy you actually dropped grants you two pumpkins; eating it yourself grants none.",
+  "skill.intro.role.pumpkin_spirit": "Use the role skill key to become a real flying bat for 15 seconds, with a 30-second cooldown. Timers freeze while paused. Your exclusive shop sells only candy for 50 coins each. Another player eating candy you actually dropped grants you one pumpkin; eating it yourself grants none.",
   "skill.intro.role.rabbit_wansui": "Use the skill to spend 25 coin and turn players on the train into Rabbits!\nYou can use the skill to become a Rabbit at any time.",
   "skill.intro.role.rabbit_wansui.simple": "Use the skill to spend 25 coin and turn players on the train into Rabbits!",
   "skill.intro.role.recaller": "Use the skill to mark a location; use it again to spend 100 coin and return to the marked spot",
