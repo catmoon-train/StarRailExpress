@@ -72,7 +72,7 @@ public final class RolePoolLoader {
                 return new Snapshot(List.of(), Map.of(), "{\"pools\":[]}");
             }
             String json = readAll(in);
-            return merge(List.of(parseConfigs(json, DEFAULT_PATH)), DEFAULT_PATH);
+            return merge(parseConfigs(json, DEFAULT_PATH), DEFAULT_PATH);
         } catch (IOException e) {
             SRE.LOGGER.error("[RolePool] 读取默认职业池配置失败：{}", DEFAULT_PATH, e);
             return new Snapshot(List.of(), Map.of(), "{\"pools\":[]}");
