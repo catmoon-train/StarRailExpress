@@ -2,7 +2,9 @@
   "formatVersion": 1,
   "id": "starrailexpress:role_tutorial.him",
   "items": [
+    "noellesroles:him_sword",
     "noellesroles:him_fireball",
+    "noellesroles:him_domain",
     "trainmurdermystery:lockpick"
   ],
   "title": {
@@ -156,9 +158,29 @@
             "label": "ponder.starrailexpress.label.skill",
             "lines": [
               {
-                "en_us": "Your skill toggles cloaking, cooldown 15 seconds. While cloaked you are invulnerable except to forced deaths.",
-                "zh_cn": "技能可切换隐身，冷却 15 秒。隐身期间除强制死亡外无敌。",
-                "zh_tw": "技能可切換隱身，冷卻 15 秒。隱身期間除強制死亡外無敵。"
+                "en_us": "Use the skill-switch key to cycle between Void Blink and Void Vanish.",
+                "zh_cn": "用技能切换键在虚空雷闪与虚空隐匿之间切换。",
+                "zh_tw": "用技能切換鍵在虛空雷閃與虛空隱匿之間切換。"
+              },
+              {
+                "en_us": "Void Blink: tear open space and blink forward, leaving up to two White-Eye Void Clones behind for 10 seconds.",
+                "zh_cn": "虚空雷闪：向视线前方裂空瞬移，并在原地留下最多两个、持续 10 秒的白瞳虚影分身。",
+                "zh_tw": "虛空雷閃：向視線前方裂空瞬移，並在原地留下最多兩個、持續 10 秒的白瞳虛影分身。"
+              },
+              {
+                "en_us": "Players near the start or the end take shock damage and gain the mark, cooldown 12 seconds.",
+                "zh_cn": "起点和落点附近的玩家会被震伤并附上神罚印记，冷却 12 秒。",
+                "zh_tw": "起點與落點附近的玩家會被震傷並附上神罰印記，冷卻 12 秒。"
+              },
+              {
+                "en_us": "Void Vanish: blink forward and stay cloaked, hiding your body, gear and held item.",
+                "zh_cn": "虚空隐匿：向前方隐身瞬移后进入常驻隐身，身体、装备与手持武器都会隐藏。",
+                "zh_tw": "虛空隱匿：向前方隱身瞬移後進入常駐隱身，身體、裝備與手持武器都會隱藏。"
+              },
+              {
+                "en_us": "While cloaked you are not invulnerable and cannot attack or cast spells.",
+                "zh_cn": "隐身期间不再无敌，也无法攻击或施法。",
+                "zh_tw": "隱身期間不再無敵，也無法攻擊或施法。"
               }
             ]
           },
@@ -197,9 +219,9 @@
             ],
             "lines": [
               {
-                "en_us": "Your skill toggles cloaking, cooldown 15 seconds. While cloaked you are invulnerable except to forced deaths.",
-                "zh_cn": "技能可切换隐身，冷却 15 秒。隐身期间除强制死亡外无敌。",
-                "zh_tw": "技能可切換隱身，冷卻 15 秒。隱身期間除強制死亡外無敵。"
+                "en_us": "Void Blink: cooldown 12 seconds; Void Vanish: cooldown 8 seconds.",
+                "zh_cn": "虚空雷闪冷却 12 秒，虚空隐匿冷却 8 秒。",
+                "zh_tw": "虛空雷閃冷卻 12 秒，虛空隱匿冷卻 8 秒。"
               }
             ]
           },
@@ -222,7 +244,7 @@
             0.0
           ],
           "count": 1,
-          "item": "noellesroles:him_fireball",
+          "item": "noellesroles:him_sword",
           "linkId": "him_line_item_0",
           "attachKeyFrame": true
         },
@@ -257,9 +279,9 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Your skill toggles cloaking, cooldown 15 seconds. While cloaked you are invulnerable except to forced deaths.",
-            "zh_cn": "技能可切换隐身，冷却 15 秒。隐身期间除强制死亡外无敌。",
-            "zh_tw": "技能可切換隱身，冷卻 15 秒。隱身期間除強制死亡外無敵。"
+            "en_us": "Press again to reappear, cooldown 8 seconds.",
+            "zh_cn": "再次按下即可显形，冷却 8 秒。",
+            "zh_tw": "再次按下即可顯形，冷卻 8 秒。"
           },
           "point": [
             3.0,
@@ -321,7 +343,7 @@
             0.0
           ],
           "count": 1,
-          "item": "noellesroles:him_fireball",
+          "item": "noellesroles:him_sword",
           "linkId": "him_line_item_0",
           "attachKeyFrame": true
         },
@@ -354,11 +376,11 @@
         },
         {
           "type": "text",
-          "duration": 164,
+          "duration": 150,
           "text": {
-            "en_us": "You can only kill players who are looking at you and are not cloaked.",
-            "zh_cn": "只能杀死正在看着你且没有隐身的人。",
-            "zh_tw": "只能殺死正在看著你且沒有隱身的人。"
+            "en_us": "Passive Divine Thunder Mark: players within 18 blocks who look at you, or within 7 blocks of you, gain the mark of divine punishment.",
+            "zh_cn": "被动·神威雷印：18 格内看着你或贴近你的玩家会被附上神罚印记。",
+            "zh_tw": "被動·神威雷印：18 格內看著你或貼近你的玩家會被附上神罰印記。"
           },
           "point": [
             3.0,
@@ -370,15 +392,15 @@
         },
         {
           "type": "idle",
-          "duration": 174
+          "duration": 160
         },
         {
           "type": "text",
-          "duration": 190,
+          "duration": 130,
           "text": {
-            "en_us": "While you are not cloaked, every player except him stares at you and cannot move their view.",
-            "zh_cn": "当你处于非隐身状态时，除 him 以外的玩家会盯着你看，且无法挪动视角。",
-            "zh_tw": "當你處於非隱身狀態時，除 him 以外的玩家會盯著你看，且無法挪動視角。"
+            "en_us": "Your spells hitting a marked player call down extra lightning that may also strike other marked players nearby.",
+            "zh_cn": "你的法术命中带印记的玩家时会追加天雷，并可能波及附近同样带印记的人。",
+            "zh_tw": "你的法術命中帶印記的玩家時會追加天雷，並可能波及附近同樣帶印記的人。"
           },
           "point": [
             3.0,
@@ -390,7 +412,110 @@
         },
         {
           "type": "idle",
-          "duration": 200
+          "duration": 140
+        },
+        {
+          "type": "text",
+          "duration": 110,
+          "text": {
+            "en_us": "Start with a 7-durability Thunder Volley.",
+            "zh_cn": "开局携带 7 点耐久的雷霆万钧。",
+            "zh_tw": "開局攜帶 7 點耐久的雷霆萬鈞。"
+          },
+          "point": [
+            3.0,
+            2.36,
+            3.0
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 120
+        },
+        {
+          "type": "text",
+          "duration": 170,
+          "text": {
+            "en_us": "Right-click to fire three floating pale thunder spears, and every Void Clone on the field joins with two of its own.",
+            "zh_cn": "右键召唤 3 道悬浮苍白雷枪齐射，场上的白瞳虚影分身会同步发射雷枪夹击。",
+            "zh_tw": "右鍵召喚 3 道懸浮蒼白雷槍齊射，場上的白瞳虛影分身會同步發射雷槍夾擊。"
+          },
+          "point": [
+            3.0,
+            2.64,
+            3.0
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 180
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 12.0,
+          "duration": 50,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "title": {
+        "en_us": "him",
+        "zh_cn": "him",
+        "zh_tw": "him"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              3.0,
+              1.0,
+              3.0
+            ],
+            "yaw": 180.0,
+            "linkId": "him_main"
+          }
+        },
+        {
+          "type": "starrailexpress:role_shop",
+          "attachKeyFrame": true,
+          "parameters": {
+            "role": "him",
+            "columns": 4
+          }
+        },
+        {
+          "type": "text",
+          "duration": 140,
+          "text": {
+            "en_us": "The shop sells Meteor Strike, Void Domain and a lockpick.",
+            "zh_cn": "商店可购买星陨天火、虚空雷狱与撬锁器。",
+            "zh_tw": "商店可購買星隕天火、虛空雷獄與撬鎖器。"
+          },
+          "point": [
+            3.0,
+            1.8,
+            3.0
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 150
         },
         {
           "type": "rotate_camera_y",

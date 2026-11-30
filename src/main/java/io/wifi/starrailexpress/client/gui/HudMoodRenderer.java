@@ -182,10 +182,42 @@ public class HudMoodRenderer {
     }
 
     /**
+     * 解析职业通过 {@link SRERole#setCustomMoodFlag(String)} 指定的旗帜路径。
+     * 既接受图集 sprite id，也接受完整 PNG 纹理路径；解析失败时返回 {@code null} 回退阵营旗帜。
+     */
+    private static ResourceLocation getCustomMoodFlag(SRERole role, boolean fullTexture) {
+        if (role == null)
+            return null;
+        String flag = role.getCustomMoodFlag();
+        if (flag == null || flag.isBlank())
+            return null;
+        ResourceLocation id = ResourceLocation.tryParse(flag.trim());
+        if (id == null)
+            return null;
+        String path = id.getPath();
+        String spritePrefix = "textures/gui/sprites/";
+        if (fullTexture) {
+            if (!path.endsWith(".png"))
+                path = path + ".png";
+            if (!path.startsWith(spritePrefix))
+                path = spritePrefix + path;
+        } else {
+            if (path.endsWith(".png"))
+                path = path.substring(0, path.length() - 4);
+            if (path.startsWith(spritePrefix))
+                path = path.substring(spritePrefix.length());
+        }
+        return path.isEmpty() ? null : ResourceLocation.fromNamespaceAndPath(id.getNamespace(), path);
+    }
+
+    /**
      * 若该职业拥有专属心情旗帜，返回对应的 sprite 图集 id；否则返回 {@code null} 表示回退阵营图标。
-     * 只有独立胜利中立职业会命中；未收录的独立中立职业继续走 {@link #MOOD_NEU}。
+     * 自定义心情旗帜优先于内置职业白名单；未收录的独立中立职业继续走 {@link #MOOD_NEU}。
      */
     private static ResourceLocation getRoleMoodIcon(SRERole role) {
+        ResourceLocation custom = getCustomMoodFlag(role, false);
+        if (custom != null)
+            return custom;
         if (role == null || role.identifier() == null)
             return null;
         String path = role.identifier().getPath();
@@ -198,6 +230,9 @@ public class HudMoodRenderer {
      * 若该职业拥有专属心情旗帜，返回可直接用于 {@code GuiGraphics#blit} 的完整纹理路径；否则返回 {@code null}。
      */
     private static ResourceLocation getRoleMoodTexture(SRERole role) {
+        ResourceLocation custom = getCustomMoodFlag(role, true);
+        if (custom != null)
+            return custom;
         if (role == null || role.identifier() == null)
             return null;
         String path = role.identifier().getPath();

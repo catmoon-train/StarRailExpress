@@ -88,10 +88,13 @@ public final class RolePoolVote {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> running = false);
     }
 
+    /** 职业池投票固定时长（秒）；地图投票时长与它相互独立。 */
+    public static final int DURATION_SECONDS = 12;
+
     /**
      * 开启职业池投票。
      *
-     * @param durationSeconds 与地图投票相同的时长（秒），内部至少取 5 秒
+     * @param durationSeconds 投票时长（秒），内部至少取 5 秒
      * @param onFinished      投票结束、池子写入名单之后执行；可为 {@code null}
      * @return 是否成功开启；已有其它投票在进行时返回 {@code false}
      */

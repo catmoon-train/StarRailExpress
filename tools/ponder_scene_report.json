@@ -127,6 +127,17 @@
    "structure": "starrailexpress:role_tutorial_carriage",
    "texts": 11
   },
+  "assault_trooper": {
+   "segments": [
+    "faction",
+    "items",
+    "skill",
+    "shop",
+    "details"
+   ],
+   "structure": "starrailexpress:role_tutorial_room",
+   "texts": 12
+  },
   "athlete": {
    "segments": [
     "faction",
@@ -1131,10 +1142,11 @@
    "segments": [
     "faction",
     "skill",
-    "details"
+    "details",
+    "shop"
    ],
    "structure": "starrailexpress:role_tutorial_common",
-   "texts": 6
+   "texts": 9
   },
   "hinanawi_tenshi": {
    "segments": [
@@ -2882,5 +2894,5 @@
   "undead_lord": 2,
   "wizard": 1
  },
- "total": 269
+ "total": 270
 }

@@ -60,7 +60,7 @@ public class MapVotingManager {
      * 接着开地图投票；池子投票没能开起来（例如已有其它投票在跑）时直接进入地图投票，
      * 保证原有流程不会因为新增阶段而卡住。
      *
-     * @param votingTimeSeconds 地图投票时长（秒）；职业池阶段复用同一时长
+     * @param votingTimeSeconds 地图投票时长（tick）；职业池阶段使用 {@link RolePoolVote#DURATION_SECONDS}
      */
     public void startVoting(int votingTimeSeconds) {
         if (!canStartVoting()) {
@@ -71,7 +71,8 @@ public class MapVotingManager {
             return;
         }
         if (SREConfig.instance().enableRolePoolVote
-                && RolePoolVote.start(votingTimeSeconds, () -> beginMapVoting(votingTimeSeconds))) {
+                && RolePoolVote.start(RolePoolVote.DURATION_SECONDS,
+                        () -> beginMapVoting(votingTimeSeconds))) {
             return;
         }
         // 本次流程没有职业池投票：丢弃上一次可能还没被一局游戏消费掉的临时池子

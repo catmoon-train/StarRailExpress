@@ -18,6 +18,7 @@ package io.wifi.starrailexpress.customrole;
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.SREConfig;
 import io.wifi.starrailexpress.api.InstinctType;
+import io.wifi.starrailexpress.api.RoleTeam;
 import io.wifi.starrailexpress.api.RoleSkill;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
@@ -402,6 +403,20 @@ public class CustomRoleLoader {
         SRERole role = new CustomNormalRole(id, color, data.isInnocent, data.canUseKiller,
                 mood, maxSprintTime, data.canSeeTime,
                 effects.isEmpty() ? new ArrayList<>() : effects, shop);
+
+        // 自定义心情旗帜：留空时沿用按阵营分派的通用旗帜
+        if (data.customMoodFlag != null && !data.customMoodFlag.isBlank())
+            role.setCustomMoodFlag(data.customMoodFlag);
+
+        // 隐藏阵营：空串表示使用真实阵营
+        if (data.hiddenTeam != null && !data.hiddenTeam.isBlank()) {
+            try {
+                role.setHiddenTeam(RoleTeam.Team.valueOf(data.hiddenTeam.trim().toUpperCase(Locale.ROOT)));
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+        if (data.notCountedInOtherRoleVictory)
+            role.setNotCountedInOtherRoleVictory(true);
 
         // 心情值(san)上限：默认 1.0，setMaxMood 内部已夹取为 >= 0
         role.setMaxMood(data.moodMax);

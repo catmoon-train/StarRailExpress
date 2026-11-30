@@ -44,7 +44,8 @@ public class MapVoteCommand {
             .executes(context -> startVoting(context.getSource(), 20 * 20)) // 默认20秒
             // 只开职业池投票，不接地图投票（管理员单独定池子用）
             .then(Commands.literal("pool")
-                .executes(context -> startPoolVote(context.getSource(), 20 * 20)))
+                .executes(context -> startPoolVote(context.getSource(),
+                    RolePoolVote.DURATION_SECONDS)))
             // 跳过职业池阶段，直接开地图投票
             .then(Commands.literal("nopool")
                 .executes(context -> startVotingDirect(context.getSource(), 20 * 20))
@@ -85,7 +86,8 @@ public class MapVoteCommand {
                     .executes(context -> applyPool(context.getSource(),
                         StringArgumentType.getString(context, "pool")))))
             .then(Commands.literal("vote")
-                .executes(context -> startPoolVote(context.getSource(), 20 * 20))));
+                .executes(context -> startPoolVote(context.getSource(),
+                    RolePoolVote.DURATION_SECONDS))));
   }
 
   /** 职业池投票阶段（结束后自动接地图投票）。 */

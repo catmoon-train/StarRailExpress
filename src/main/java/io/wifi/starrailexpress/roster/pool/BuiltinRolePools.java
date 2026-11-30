@@ -56,7 +56,7 @@ public final class BuiltinRolePools {
                     "conspirator", "phantom", "avaricious", "necromancer", "bomber", "cleaner", "dio", "amnesiac",
                     "initiate", "admirer", "prankster", "illusionist", "vulture", "jester", "wind_yaose",
                     "commander", "gambler", "arsonist", "wayfarer", "thief", "goose", "leader", "recorder",
-                    "nianshou"
+                    "nianshou", "pelican"
 ));
 
     /** 爆破狂欢 */
@@ -67,7 +67,13 @@ public final class BuiltinRolePools {
                     "creeper", "lost_killer", "boom_maniac", "gangsters", "bandit", "niaoshoushou",
                     "cat_necromancer", "silent_killer", "reiuji_utsuho", "blood_feudist", "kijin_seija",
                     "lengxiao", "embalmer", "voice_changer", "silver_wing", "lender", "doomed_sinner",
-                    "rabbit_wansui", "amon", "anatman", "asatya", "candlebearer"
+                    "rabbit_wansui", "amon", "anatman", "asatya", "candlebearer",
+                    // 命令方块事件总开关；其余命令方块改写职业不单独入池
+                    "command_block",
+                    // 战斗 / 行动类职业
+                    "clone_doctor", "shadow_falcon", "guest_ghost", "ma_chen_xu", "assault_trooper",
+                    "decree_mage", "diver", "sea_king", "water_ghost", "tamer", "cavalry", "pooler",
+                    "star_gatherer", "siege", "hunter", "cat_killer", "pilot"
 ));
 
     /** 东方之夜 */
@@ -89,7 +95,13 @@ public final class BuiltinRolePools {
                     "ninja", "delayer", "dream", "skincrawler", "wizard", "wraith_assassin", "programmer",
                     "party_killer", "nostalgist", "tartaglia", "youlu", "nature_spirit", "undead_lord", "infected",
                     "mortician_bodymaker", "musician_phantom", "mercenary", "cuckoo", "bee_queen",
-                    "licensed_villain", "lin_family", "daywalker"
+                    "licensed_villain", "lin_family", "daywalker",
+                    // 万圣节 / 诡异 / 中立类职业
+                    "halloween_pact", "pumpkin_spirit", "halloween_event", "traitor", "adventurer",
+                    "skeleton", "snow_golem", "metal_monster", "puppeteer", "monokuma", "roulette_devil",
+                    "mafioso", "janitor", "nutritionist", "parasol", "cupid", "central_control",
+                    "priest", "bee_worker", "bee_wasp", "purple_monster", "angler", "scout",
+                    "scout_captain", "forest_mushroom_zombie", "loose_end"
 ));
 
     /** 东方池 */
@@ -102,7 +114,7 @@ public final class BuiltinRolePools {
                     "onozuka_komachi", "koakuma", "witch_maiden", "houraisan_kaguya", "morichika_rinnosuke",
                     "kawashiro_nitori", "furandoru", "saigyouji_yuyuko", "godfather", "raven", "reasoner",
                     "mystia_lorelei", "kaenbyou_rin", "reiuji_utsuho", "hinanawi_tenshi", "kasodani_kyouko",
-                    "kijin_seija"
+                    "kijin_seija", "remilia_blood_servant", "houjuu_nue"
 ));
 
     /** 全职业池：不列举职业，应用时展开为全部已注册职业。 */

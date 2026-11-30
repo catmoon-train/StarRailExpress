@@ -61,6 +61,8 @@ public class CustomRoleScreen extends CustomEditorScreen {
     private CustomRoleData data = new CustomRoleData();
     private String originalEnglishId = "";
     private int moodIndex;
+    /** 隐藏阵营按钮下标：0=默认，1=好人团队，2=杀手团队，3=中立团队。 */
+    private int hiddenTeamIndex;
     /** 开局入场提示颜色在预设列表里的下标（编辑界面切换按钮时使用，保存前写回 data.entranceHintColor）。 */
     private int entranceColorIndex = 0;
 
@@ -92,6 +94,16 @@ public class CustomRoleScreen extends CustomEditorScreen {
 
     private void syncToggles() {
         moodIndex = "FAKE".equalsIgnoreCase(data.moodType) ? 1 : 0;
+        hiddenTeamIndex = 0;
+        if (data.hiddenTeam != null) {
+            String team = data.hiddenTeam.trim().toUpperCase(java.util.Locale.ROOT);
+            if ("INNOCENT".equals(team))
+                hiddenTeamIndex = 1;
+            else if ("KILLER".equals(team))
+                hiddenTeamIndex = 2;
+            else if ("NEUTRAL".equals(team))
+                hiddenTeamIndex = 3;
+        }
         entranceColorIndex = 0;
         if (data.entranceHintColor != null) {
             for (int i = 0; i < ENTRANCE_COLORS.length; i++) {
@@ -228,6 +240,12 @@ public class CustomRoleScreen extends CustomEditorScreen {
                             data.moodType = moodIndex == 0 ? "REAL" : "FAKE";
                         }, false));
 
+        // 自定义心情旗帜：留空走默认的按阵营旗帜；填写资源路径则局内与 U 键介绍页都用该旗帜
+        r = cluster(r, PREFIX + ".label.custom_mood_flag",
+                box(data.customMoodFlag == null ? "" : data.customMoodFlag, LIMIT_COMMAND, 260,
+                        hint(PREFIX + ".hint.custom_mood_flag"),
+                        value -> data.customMoodFlag = value == null ? "" : value.trim()));
+
         // 心情值(san)上限：默认 1.0，可设 0~1 或更高；setMaxMood 内部已夹取为 >=0
         r = numRow(r, PREFIX + ".label.mood_max", String.valueOf(data.moodMax), 80,
                 PREFIX + ".hint.mood_max_default", value -> {
@@ -303,6 +321,20 @@ public class CustomRoleScreen extends CustomEditorScreen {
         r = cluster(r, null,
                 triCell(PREFIX + ".special_neutral", data.specialNeutral,
                         value -> data.specialNeutral = value, false));
+
+        // 隐藏阵营：把该职业视为好人 / 杀手 / 中立团队，默认不覆盖真实阵营
+        String[] hiddenTeamKeys = { "default", "innocent", "killer", "neutral" };
+        String[] hiddenTeamValues = { "", "INNOCENT", "KILLER", "NEUTRAL" };
+        r = cluster(r, PREFIX + ".label.hidden_team",
+                stateButtonCell(() -> Component.translatable(PREFIX + ".hidden_team.current").append(": ")
+                        .append(Component.translatable(PREFIX + ".hidden_team." + hiddenTeamKeys[hiddenTeamIndex])),
+                        () -> {
+                            hiddenTeamIndex = (hiddenTeamIndex + 1) % hiddenTeamKeys.length;
+                            data.hiddenTeam = hiddenTeamValues[hiddenTeamIndex];
+                        }, false));
+        r = cluster(r, null,
+                toggleCell(PREFIX + ".not_counted_in_other_role_victory", data.notCountedInOtherRoleVictory,
+                        value -> data.notCountedInOtherRoleVictory = value, false));
 
         r = numRow(r, PREFIX + ".label.occupied_role_count", String.valueOf(data.occupiedRoleCount), 80,
                 PREFIX + ".hint.default_one", value -> {

@@ -1686,6 +1686,8 @@ public abstract class SRERole extends SREAbstractInfoClass {
     public ArrayList<String> defaultSpawnMaps = new ArrayList<>();
     protected boolean bodyNameVisibility = false;
     protected Color moodColor = null;
+    /** 自定义心情旗帜资源路径；留空时按阵营使用通用旗帜。 */
+    protected String customMoodFlag = "";
 
     /**
      * 设置是否允许看到尸体的名字
@@ -2686,6 +2688,27 @@ public abstract class SRERole extends SREAbstractInfoClass {
     public SRERole setMoodColor(Function<SRERole, Color> func) {
         this.moodColor = func.apply(this);
         return this;
+    }
+
+    /**
+     * 自定义心情旗帜：让该职业在局内 HUD 与 U 键职业介绍页使用指定路径的旗帜，
+     * 而不是按阵营分派的通用旗帜。
+     *
+     * <p>路径可写成图集 sprite id（如 {@code mypack:hud/mood_hero}）或完整纹理路径
+     * （如 {@code mypack:textures/gui/sprites/hud/mood_hero.png}）；资源包按相同路径提供
+     * {@code assets/<命名空间>/textures/gui/sprites/<路径>.png} 即可。传入 {@code null} 或空串清除覆盖。
+     *
+     * @param path 旗帜资源路径，留空表示使用默认的按阵营旗帜
+     * @return 当前职业，便于链式调用
+     */
+    public SRERole setCustomMoodFlag(String path) {
+        this.customMoodFlag = path == null ? "" : path.trim();
+        return this;
+    }
+
+    /** 该职业自定义的心情旗帜路径；空串表示沿用按阵营分派的通用旗帜。 */
+    public String getCustomMoodFlag() {
+        return customMoodFlag;
     }
 
     public InstinctType getToggledOffInstinctType() {

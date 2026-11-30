@@ -1,0 +1,552 @@
+{
+  "formatVersion": 1,
+  "id": "starrailexpress:role_tutorial.assault_trooper",
+  "items": [
+    "noellesroles:pounce_glove",
+    "noellesroles:grapple_hook"
+  ],
+  "title": {
+    "en_us": "Assault Trooper",
+    "zh_cn": "突击兵",
+    "zh_tw": "突擊兵"
+  },
+  "structures": [
+    "starrailexpress:role_tutorial_room"
+  ],
+  "tags": [],
+  "customTags": {},
+  "scenes": [
+    {
+      "id": "faction",
+      "title": {
+        "en_us": "Assault Trooper",
+        "zh_cn": "突击兵",
+        "zh_tw": "突擊兵"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_room",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              3.0,
+              1.0,
+              3.0
+            ],
+            "yaw": 180.0,
+            "linkId": "assault_trooper_main"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "text",
+          "duration": 60,
+          "text": {
+            "en_us": "Civilian faction",
+            "zh_cn": "平民阵营",
+            "zh_tw": "平民陣營"
+          },
+          "point": [
+            3.0,
+            1.8,
+            3.0
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 70
+        },
+        {
+          "type": "text",
+          "duration": 130,
+          "text": {
+            "en_us": "Use the Pounce Glove and Grappling Hook to move around the train and uncover the truth with your allies!",
+            "zh_cn": "利用扑击手套与钩索在列车中机动，和同伴一起找出真相！",
+            "zh_tw": "利用撲擊手套與鉤索在列車中機動，和同伴一起找出真相！"
+          },
+          "point": [
+            3.0,
+            2.08,
+            3.0
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 140
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 12.0,
+          "duration": 50,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "items",
+      "title": {
+        "en_us": "Assault Trooper",
+        "zh_cn": "突击兵",
+        "zh_tw": "突擊兵"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_room",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              3.0,
+              1.0,
+              3.0
+            ],
+            "yaw": 180.0,
+            "linkId": "assault_trooper_main"
+          }
+        },
+        {
+          "type": "starrailexpress:role_items",
+          "attachKeyFrame": true,
+          "parameters": {
+            "role": "assault_trooper",
+            "origin": [
+              1.6,
+              1.55,
+              1.6
+            ],
+            "spacing": 0.7,
+            "max": 4
+          }
+        },
+        {
+          "type": "create_item_entity",
+          "pos": [
+            2.2,
+            1.5,
+            3.0
+          ],
+          "motion": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "count": 1,
+          "item": "noellesroles:pounce_glove",
+          "linkId": "assault_trooper_item_0",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "item": "noellesroles:pounce_glove",
+          "duration": 70,
+          "point": [
+            2.2,
+            2.2,
+            3.0
+          ],
+          "direction": "down"
+        },
+        {
+          "type": "text",
+          "duration": 90,
+          "text": {
+            "en_us": "You start with a Pounce Glove",
+            "zh_cn": "开局自带一个扑击手套",
+            "zh_tw": "開局自帶一個撲擊手套"
+          },
+          "point": [
+            3.0,
+            1.8,
+            3.0
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 100
+        },
+        {
+          "type": "text",
+          "duration": 90,
+          "text": {
+            "en_us": "You have 1.6 times the stamina of a civilian",
+            "zh_cn": "体力为平民的1.6倍",
+            "zh_tw": "體力為平民的1.6倍"
+          },
+          "point": [
+            3.0,
+            2.08,
+            3.0
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 100
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 12.0,
+          "duration": 50,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "skill",
+      "title": {
+        "en_us": "Assault Trooper",
+        "zh_cn": "突击兵",
+        "zh_tw": "突擊兵"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_room",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              3.0,
+              1.0,
+              3.0
+            ],
+            "yaw": 180.0,
+            "linkId": "assault_trooper_main"
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "parameters": {
+            "point": [
+              3.0,
+              2.9,
+              3.0
+            ],
+            "direction": "down",
+            "duration": 60,
+            "keyBind": "ability"
+          },
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_skill",
+          "parameters": {
+            "label": "ponder.starrailexpress.label.skill",
+            "lines": [
+              {
+                "en_us": "Skill \"Charge\": press the skill key to empty your current stamina; press it again at any time to refill it, gain Speed I for 5 seconds, and then enter a 60-second cooldown",
+                "zh_cn": "技能「蓄能」：按下技能键后立即清空当前体力，之后任意时间再次按下技能键会立即回满体力并获得5秒速度1，然后进入60秒冷却",
+                "zh_tw": "技能「蓄能」：按下技能鍵後立即清空當前體力，之後任意時間再次按下技能鍵會立即回滿體力並獲得5秒速度1，然後進入60秒冷卻"
+              }
+            ]
+          },
+          "attachKeyFrame": true
+        },
+        {
+          "type": "create_item_entity",
+          "pos": [
+            2.2,
+            1.5,
+            3.0
+          ],
+          "motion": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "count": 1,
+          "item": "noellesroles:pounce_glove",
+          "linkId": "assault_trooper_skill_item_0",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 200,
+          "text": {
+            "en_us": "Pounce Glove: hold to charge for at least 0.6 seconds with both hands raised overhead; release to stun all players in a 2.5-block fan in front of you for 1 second, preventing movement and item use, and knock yourself back 10 blocks, then enter a 100-second item cooldown",
+            "zh_cn": "扑击手套：长按至少0.6秒蓄力，主动释放后使前方2.5格扇形范围内的所有玩家眩晕1秒，眩晕期间无法移动和使用物品，并使自己向后位移10格，使用后进入100秒物品冷却",
+            "zh_tw": "撲擊手套：長按至少0.6秒蓄力，蓄力時雙手舉過頭頂，主動釋放後使前方2.5格扇形範圍內的所有玩家眩暈1秒，期間無法移動和使用物品，並使自己向後位移10格，使用後進入100秒物品冷卻"
+          },
+          "point": [
+            3.0,
+            1.8,
+            3.0
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 210
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 12.0,
+          "duration": 50,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "title": {
+        "en_us": "Assault Trooper",
+        "zh_cn": "突击兵",
+        "zh_tw": "突擊兵"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_room",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              3.0,
+              1.0,
+              3.0
+            ],
+            "yaw": 180.0,
+            "linkId": "assault_trooper_main"
+          }
+        },
+        {
+          "type": "starrailexpress:role_shop",
+          "attachKeyFrame": true,
+          "parameters": {
+            "role": "assault_trooper",
+            "columns": 4
+          }
+        },
+        {
+          "type": "text",
+          "duration": 100,
+          "text": {
+            "en_us": "The shop sells a Grappling Hook for 125 coins, and another Pounce Glove for 100 coins if you have none in your hotbar",
+            "zh_cn": "商店可购买钩索",
+            "zh_tw": "商店可購買鉤索"
+          },
+          "point": [
+            3.0,
+            1.8,
+            3.0
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 110
+        },
+        {
+          "type": "text",
+          "duration": 120,
+          "text": {
+            "en_us": "Grappling Hook: aim at a block within 15 blocks; it is single-use",
+            "zh_cn": "钩索：对准15格内的方块使用，一次性用品",
+            "zh_tw": "鉤索：對準15格內的方塊使用，一次性消耗"
+          },
+          "point": [
+            3.0,
+            2.08,
+            3.0
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 130
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 12.0,
+          "duration": 50,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "details",
+      "title": {
+        "en_us": "Assault Trooper",
+        "zh_cn": "突击兵",
+        "zh_tw": "突擊兵"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_room",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              3.0,
+              1.0,
+              3.0
+            ],
+            "yaw": 180.0,
+            "linkId": "assault_trooper_main"
+          }
+        },
+        {
+          "type": "create_item_entity",
+          "pos": [
+            2.2,
+            1.5,
+            3.0
+          ],
+          "motion": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "count": 1,
+          "item": "noellesroles:grapple_hook",
+          "linkId": "assault_trooper_hook_item_0",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 170,
+          "text": {
+            "en_us": "When the hook lands on a wall at your own height, it pulls you to the wall and, on impact, moves you the same number of blocks in your view direction, with your height changing according to the hook angle",
+            "zh_cn": "钩索落在墙壁侧面且与自己高度相当时，会把自己拉到墙边，并在撞墙后沿视角方向再位移相同格数，高度随钩索角度变化",
+            "zh_tw": "鉤索落在牆壁側面且與自己高度相當時，會把自己拉到牆邊，並在撞牆後沿視角方向再位移相同格數，高度随鉤索角度變化"
+          },
+          "point": [
+            3.0,
+            1.8,
+            3.0
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 180
+        },
+        {
+          "type": "text",
+          "duration": 170,
+          "text": {
+            "en_us": "When it lands on a wall above your head, it swings you to the wall and, on impact, moves you forward by the same horizontal distance, with your height changing according to the hook angle",
+            "zh_cn": "钩索落在墙壁侧面且高于头顶时，会把自己荡到墙面上，并在撞墙后沿视角方向再位移相同格数，高度随钩索角度变化",
+            "zh_tw": "鉤索落在牆壁側面且高於頭頂時，會把自己盪到牆面，並在撞牆後沿視角方向再位移與剛才水平移動相同的距離，高度随鉤索角度變化"
+          },
+          "point": [
+            3.0,
+            2.08,
+            3.0
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 180
+        },
+        {
+          "type": "text",
+          "duration": 140,
+          "text": {
+            "en_us": "When it lands on the ceiling above your head, it swings you forward by a distance that depends on the launch angle",
+            "zh_cn": "钩索落在头顶上方的天花板时，会把自己向前方荡过去，位移距离随发射角度变化",
+            "zh_tw": "鉤索落在頭頂上方的天花板時，會把自己向前方盪過去，位移距離隨發射角度變化"
+          },
+          "point": [
+            3.0,
+            2.36,
+            3.0
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 150
+        },
+        {
+          "type": "text",
+          "duration": 110,
+          "text": {
+            "en_us": "When it lands on the ground, it moves you low to the ground onto the target block",
+            "zh_cn": "钩索落在地面时，会把自己贴地移动到目标方块上方",
+            "zh_tw": "鉤索落在地面時，會把自己貼地移動到目標方塊上方"
+          },
+          "point": [
+            3.0,
+            2.64,
+            3.0
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 120
+        },
+        {
+          "type": "text",
+          "duration": 100,
+          "text": {
+            "en_us": "The Grappling Hook enters a 60-second item cooldown after use",
+            "zh_cn": "钩索使用后进入60秒物品冷却",
+            "zh_tw": "鉤索使用後進入60秒物品冷卻"
+          },
+          "point": [
+            3.0,
+            2.92,
+            3.0
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 110
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 12.0,
+          "duration": 50,
+          "attachKeyFrame": true
+        }
+      ]
+    }
+  ]
+}

@@ -35,10 +35,10 @@ class RolePoolDataTest {
     @Test
     void everyPoolKeepsItsRoleCount() {
         // 需求给的职业池表：常驻池 / 爆破狂欢 / 东方之夜 / 黑暗之时
-        assertEquals(80, BuiltinRolePools.RESIDENT.rolePaths().size());
-        assertEquals(42, BuiltinRolePools.BLAST_CARNIVAL.rolePaths().size());
+        assertEquals(81, BuiltinRolePools.RESIDENT.rolePaths().size());
+        assertEquals(60, BuiltinRolePools.BLAST_CARNIVAL.rolePaths().size());
         assertEquals(41, BuiltinRolePools.TOUHOU_NIGHT.rolePaths().size());
-        assertEquals(40, BuiltinRolePools.DARK_HOURS.rolePaths().size());
+        assertEquals(66, BuiltinRolePools.DARK_HOURS.rolePaths().size());
         // 东方池 = 东方之夜 + 其它东方主题职业
         assertTrue(BuiltinRolePools.TOUHOU.rolePaths().size() > BuiltinRolePools.TOUHOU_NIGHT.rolePaths().size());
     }

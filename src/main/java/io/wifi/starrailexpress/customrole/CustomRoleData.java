@@ -66,6 +66,18 @@ public class CustomRoleData {
     @SerializedName("moodType")
     public String moodType = "REAL";
 
+    /** 自定义心情旗帜资源路径，留空时按阵营使用通用旗帜；对应 {@code SRERole#setCustomMoodFlag}。 */
+    @SerializedName("customMoodFlag")
+    public String customMoodFlag = "";
+
+    /** 隐藏阵营：空串表示使用真实阵营；否则为 INNOCENT / KILLER / NEUTRAL，对应 {@code SRERole#setHiddenTeam}。 */
+    @SerializedName("hiddenTeam")
+    public String hiddenTeam = "";
+
+    /** 该职业不参与其它职业胜利条件的存活人数计数；对应 {@code SRERole#setNotCountedInOtherRoleVictory}。 */
+    @SerializedName("notCountedInOtherRoleVictory")
+    public boolean notCountedInOtherRoleVictory = false;
+
     /** 该职业的心情值(san)上限，默认 1.0；对应 {@code SRERole#setMaxMood}。 */
     @SerializedName("moodMax")
     public float moodMax = 1.0f;
