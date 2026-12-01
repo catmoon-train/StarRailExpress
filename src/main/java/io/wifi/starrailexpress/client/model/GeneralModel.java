@@ -106,34 +106,56 @@ public class GeneralModel implements UnbakedModel, BakedModel {
                 if (staged && variant != GeneralModelLoadingPlugin.Variant.DEFAULT) {
                     continue;
                 }
-                ResourceLocation location = GeneralModelLoadingPlugin.getModelLocation(itemType, skin.getName(),
-                        variant, stageSuffix);
-                if (location == null) {
-                    continue;
+                // 皮肤模型可能位于主模组命名空间之外的资源包（扩展武器在 itemskins），
+                // 按候选顺序取第一个真实存在的模型。
+                BakedModel bakedModel = null;
+                for (ResourceLocation location : GeneralModelLoadingPlugin.getModelLocations(itemType,
+                        skin.getName(), variant, stageSuffix)) {
+                    // 皮肤模型文件缺失（例如弩没有绘制「装填烟花」阶段的贴图）时，
+                    // 必须在烘焙前就跳过。一旦交给 baker.bake，ModelBakery 会把
+                    // 「当轮新建的 missing 实例」烘进结果并缓存成有效皮肤，
+                    // 渲染出来就是紫黑方块；而且它还会打印一条误导性的
+                    // Unable to load model 警告。
+                    // 跳过之后 emitItemQuads 查不到该阶段的皮肤模型，会自动回退到
+                    // GeneralModel 的默认模型——也就是原版同名阶段模型
+                    // （如 minecraft:item/crossbow_firework）。
+                    if (!GeneralModelLoadingPlugin.modelFileExists(location)) {
+                        continue;
+                    }
+                    bakedModel = baker.bake(location, settings);
+                    if (bakedModel != null) {
+                        break;
+                    }
                 }
-                // 皮肤模型文件缺失（例如弩没有绘制「装填烟花」阶段的贴图）时，
-                // 必须在烘焙前就跳过。一旦交给 baker.bake，ModelBakery 会把
-                // 「当轮新建的 missing 实例」烘进结果并缓存成有效皮肤，
-                // 渲染出来就是紫黑方块；而且它还会打印一条误导性的
-                // Unable to load model 警告。
-                // 跳过之后 emitItemQuads 查不到该阶段的皮肤模型，会自动回退到
-                // GeneralModel 的默认模型——也就是原版同名阶段模型
-                // （如 minecraft:item/crossbow_firework）。
-                if (!GeneralModelLoadingPlugin.modelFileExists(location)) {
-                    continue;
-                }
-                var bakedModel = baker.bake(location, settings);
-                if (bakedModel == null) {
-                    continue;
-                }
-                if ("default".equals(skin.getName())) {
+                // 皮肤模型被烘成「空几何体」（item/generated 没走 ItemModelGenerator 生成分支时）
+                // 渲染出来就是一片空白贴图。这种情况宁可放弃该皮肤模型，
+                // 让 emitItemQuads 回退到原版外观，也不要显示空白。
+                if (bakedModel == null || sre$isEmptyGeometry(bakedModel)
+                        || "default".equals(skin.getName())) {
                     continue;
                 }
                 bakeModels.computeIfAbsent(skin.getName(), k -> new HashMap<>()).put(variant, bakedModel);
             }
         }
-
         return this;
+    }
+
+    /**
+     * 皮肤模型是否烘成了「空几何体」。
+     * <p>
+     * {@code item/generated} 系列的皮肤 JSON 没有 {@code elements}，几何体必须由
+     * {@link ItemModelGenerator} 从贴图生成。一旦这条生成分支没走到（例如回退读取的 JSON
+     * 没有正确解析出 {@code item/generated} 父模型），烘出来的模型就没有任何四边形，
+     * 渲染结果是一片<b>空白贴图</b>——比原版外观更糟，也没有任何报错。
+     * <p>
+     * 物品渲染固定读取 {@code getQuads(null, null, random)}，所以这里用它判空；
+     * {@code builtin/entity} 等自定义渲染器模型不参与判断。
+     */
+    private static boolean sre$isEmptyGeometry(BakedModel model) {
+        if (model == null || model.isCustomRenderer()) {
+            return false;
+        }
+        return model.getQuads(null, null, RandomSource.create(42L)).isEmpty();
     }
 
     @Override

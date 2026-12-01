@@ -778,6 +778,20 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
     @Override
     protected void onMouseClick(Slot slot, int slotId, int button, net.minecraft.world.inventory.ClickType type) {
         if (echoPanel != null) return;
+        if (button == org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT
+                && type == net.minecraft.world.inventory.ClickType.PICKUP
+                && this.handler.getCarried().isEmpty()
+                && slot != null && slot.hasItem()
+                && io.wifi.starrailexpress.plush.PlushEquipmentIdentity.isPlushItem(slot.getItem())) {
+            if (this.minecraft != null) {
+                this.minecraft.getSoundManager().play(
+                        net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                                net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                this.minecraft.setScreen(new io.wifi.starrailexpress.client.gui.screen.FumoPoseEditorScreen(
+                        this, slot.getItem().copy()));
+            }
+            return;
+        }
         super.onMouseClick(slot, slotId, button, type);
     }
 

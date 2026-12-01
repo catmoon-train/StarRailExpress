@@ -115,6 +115,8 @@
     "client.items.ClientPlayerEntityMixin",
     "client.items.HeldItemFeatureRendererMixin",
     "client.items.HeldItemRendererMixin",
+    "client.items.PlushHeldPoseMixin",
+    "client.items.AbstractContainerScreenPlushEditMixin",
     "client.restrictions.ChatHudMixin",
     "client.restrictions.ChatLogMixin",
     "client.restrictions.ChatLogReportMixin",

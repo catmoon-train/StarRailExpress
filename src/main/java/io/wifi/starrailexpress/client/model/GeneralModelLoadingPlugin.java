@@ -27,11 +27,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.Item;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class GeneralModelLoadingPlugin implements ModelLoadingPlugin {
 
@@ -60,6 +62,24 @@ public class GeneralModelLoadingPlugin implements ModelLoadingPlugin {
             List.of("", "_pulling_0", "_pulling_1", "_pulling_2"),
             ItemSkinManager.SkinTypes.CROSSBOW,
             List.of("", "_pulling_0", "_pulling_1", "_pulling_2", "_arrow", "_firework"));
+
+    /**
+     * 皮肤模型的候选命名空间，第一个必须是主模组自身。
+     * <p>
+     * 扩展武器（sre-skin 的扩展小刀等）把皮肤模型放在 {@code assets/itemskins/models/item/skins/...}，
+     * 若只用 {@link SRE#id(String)} 拼路径就会全部落空：资源找不到、日志出现成片
+     * {@code Unable to load model}，对应皮肤在手中/快捷栏/皮肤界面里都退回原版外观。
+     */
+    private static final List<String> SKIN_MODEL_NAMESPACES =
+            new CopyOnWriteArrayList<>(List.of(SRE.MOD_ID, "itemskins"));
+
+    /** 登记额外的皮肤模型命名空间（扩展模组在客户端初始化时调用，重复登记会被忽略）。 */
+    public static void registerSkinModelNamespace(String namespace) {
+        if (namespace == null || namespace.isBlank() || SKIN_MODEL_NAMESPACES.contains(namespace)) {
+            return;
+        }
+        SKIN_MODEL_NAMESPACES.add(namespace);
+    }
 
     static {
         for (Item skinnableitem : TMMItems.SkinableItem) {
@@ -112,11 +132,40 @@ public class GeneralModelLoadingPlugin implements ModelLoadingPlugin {
             // 未装备皮肤 → 原版模型（分阶段时同样带上阶段后缀）
             return MODEL_ID.id().withPath(path -> "item/%s%s".formatted(path, suffix));
         }
+        return SRE.id(skinModelPath(itemType, skin, variant, suffix));
+    }
+
+    /**
+     * 皮肤模型的全部候选位置（按 {@link #SKIN_MODEL_NAMESPACES} 顺序，主模组命名空间在最前）。
+     * <p>
+     * 同一个皮肤可能只在某一个命名空间里有资源：主模组皮肤在 {@code starrailexpress}，
+     * 扩展武器皮肤在 {@code itemskins}。调用方按顺序取第一个真实存在的模型即可。
+     *
+     * @param stageSuffix 阶段后缀，如 {@code ""}、{@code "_pulling_0"}、{@code "_arrow"}
+     */
+    public static List<ResourceLocation> getModelLocations(String itemType, String skin, Variant variant, String stageSuffix) {
+        ResourceLocation primary = getModelLocation(itemType, skin, variant, stageSuffix);
+        if (primary == null) {
+            return List.of();
+        }
+        if ("default".equals(skin)) {
+            return List.of(primary);
+        }
+        String path = skinModelPath(itemType, skin, variant, stageSuffix == null ? "" : stageSuffix);
+        List<ResourceLocation> locations = new ArrayList<>(SKIN_MODEL_NAMESPACES.size());
+        for (String namespace : SKIN_MODEL_NAMESPACES) {
+            locations.add(ResourceLocation.fromNamespaceAndPath(namespace, path));
+        }
+        return locations;
+    }
+
+    /** {@code item/skins/<类型>/<皮肤><阶段><变体>}，不含命名空间。 */
+    private static String skinModelPath(String itemType, String skin, Variant variant, String suffix) {
+        var MODEL_ID = MODEL_IDS.get(itemType);
         // 分阶段物品只用阶段区分模型，不再区分手持/GUI
         var variantPart = (variant == Variant.DEFAULT || isStaged(itemType)) ? ""
                 : "_%s".formatted(variant.getSerializedName());
-
-        return SRE.id("item/skins/%s/%s%s%s".formatted(MODEL_ID.id().getPath(), skin, suffix, variantPart));
+        return "item/skins/%s/%s%s%s".formatted(MODEL_ID.id().getPath(), skin, suffix, variantPart);
     }
     /**
      * 判断一个模型 id 对应的 JSON 是否真实存在于资源包中。
@@ -152,11 +201,17 @@ public class GeneralModelLoadingPlugin implements ModelLoadingPlugin {
             for (ItemSkinManager.Skin skin : entry.getValue().values()) {
                 for (Variant variant : Variant.values()) {
                     for (String stage : stages) {
-                        ResourceLocation location = getModelLocation(entry.getKey(), skin.getName(), variant, stage);
-                        if (location == null) {
+                        if (getModelLocation(entry.getKey(), skin.getName(), variant, stage) == null) {
                             continue;
                         }
-                        pluginContext.addModels(location);
+                        for (ResourceLocation location : getModelLocations(entry.getKey(), skin.getName(), variant, stage)) {
+                            // 资源包里不存在的模型不能登记：弩没有绘制装填烟花阶段、扩展皮肤只提供部分变体时，
+                            // ModelBakery 会为这些 id 各打印一条 Unable to load model 警告，并把 missing 模型
+                            // 当成「有效皮肤」记进缓存（渲染成紫黑方块）。
+                            if (modelFileExists(location)) {
+                                pluginContext.addModels(location);
+                            }
+                        }
                     }
                 }
             }

@@ -835,6 +835,7 @@ public class SREClient implements ClientModInitializer {
         // 保证上一台服务器 / 单机残留的自定义内容不会参与这次连接的渲染与判定
         ClientPlayConnectionEvents.INIT.register((handler, client) -> {
             ClientPlayerDataCache.clear();
+            io.wifi.starrailexpress.client.plush.ClientPlushPoseCache.clear();
             clearCustomContentCaches();
         });
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
@@ -844,8 +845,11 @@ public class SREClient implements ClientModInitializer {
             // 进入世界时再清一次（与 INIT 同一段逻辑）：服务的握手在这之后才会到，
             // 所以不会把马上要同步下来的内容清掉
             clearCustomContentCaches();
+            // 将客户端本地保存的 Fumo 姿势配置同步至服务端
+            client.execute(io.wifi.starrailexpress.client.plush.ClientPlushPoseCache::syncSavedPoseToServer);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
+            io.wifi.starrailexpress.client.plush.ClientPlushPoseCache.clear();
             FourthRoomClientState.clear();
             FourthRoomCameraDirector.clear();
             net.exmo.sre.camera.client.AdvancedCameraDirector.clear();
@@ -963,6 +967,9 @@ public class SREClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(io.wifi.starrailexpress.network.PlushEquipmentSyncPayload.ID,
                 (payload, context) -> context.client()
                         .execute(() -> io.wifi.starrailexpress.client.plush.ClientPlushEquipmentCache.applySync(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(io.wifi.starrailexpress.network.PlushPoseSyncS2CPayload.ID,
+                (payload, context) -> context.client()
+                        .execute(() -> io.wifi.starrailexpress.client.plush.ClientPlushPoseCache.applySync(payload)));
         ClientPlayNetworking.registerGlobalReceiver(io.wifi.starrailexpress.network.PetSyncPayload.ID,
                 (payload, context) -> context.client()
                         .execute(() -> io.wifi.starrailexpress.client.pet.ClientPetCache.applySync(payload)));
