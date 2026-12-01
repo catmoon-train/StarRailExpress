@@ -158,8 +158,9 @@ public class SRECustomRoleGameMode extends SREMurderGameMode {
 
         {
             {
-                // 分配forceTeam
-                for (var entry : PlayerRoleWeightManager.ForcePlayerTeam.entrySet()) {
+                // 分配forceTeam：handleForceFailure 会删除 ForcePlayerTeam 中的条目，
+                // 必须遍历快照，否则直接迭代原 Map 会抛 ConcurrentModificationException
+                for (var entry : new ArrayList<>(PlayerRoleWeightManager.ForcePlayerTeam.entrySet())) {
                     UUID playerUid = entry.getKey();
                     var selectedPlayer = unassignedPlayers.stream().filter((p) -> p.getUUID().equals(playerUid))
                             .findFirst().orElse(null);

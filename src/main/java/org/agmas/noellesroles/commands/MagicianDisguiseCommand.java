@@ -108,6 +108,6 @@ public final class MagicianDisguiseCommand {
     }
 
     private static Component roleName(SRERole role) {
-        return Component.translatable("announcement.star.role." + role.identifier().getPath());
+        return RoleUtils.getRoleName(role.identifier());
     }
 }

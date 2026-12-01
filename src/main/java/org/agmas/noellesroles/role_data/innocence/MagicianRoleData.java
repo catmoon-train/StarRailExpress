@@ -249,7 +249,7 @@ public class MagicianRoleData extends SimpleRoleData {
     private void applyDisguise(ResourceLocation disguiseRole) {
         this.setDisguiseRoleId(disguiseRole);
         player.displayClientMessage(Component.translatable("message.magician.you_are_playing_as")
-                .append(Component.translatable("announcement.star.role." + disguiseRole.getPath()))
+                .append(RoleUtils.getRoleName(disguiseRole))
                 .withStyle(ChatFormatting.GOLD), true);
         SRE.LOGGER.info("Player {} is disguising role {}", player.getScoreboardName(), disguiseRole);
         sync();

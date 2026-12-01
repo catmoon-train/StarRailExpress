@@ -32,6 +32,7 @@ import org.agmas.noellesroles.client.event.RoleHudRenderCallback;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role.touhou.THLostForestRoles;
 import org.agmas.noellesroles.role_data.innocence.MagicianRoleData;
+import org.agmas.noellesroles.utils.RoleUtils;
 
 public class MagicianHud {
 
@@ -58,8 +59,8 @@ public class MagicianHud {
                 return;
             }
 
-            // 获取伪装角色的翻译
-            Component roleText = Component.translatable("announcement.star.role." + disguiseId.getPath());
+            // 伪装职业名：自定义职业直接显示配置的名字，内置职业仍走翻译键
+            Component roleText = RoleUtils.getRoleName(disguiseId);
             Component fullText = Component.translatable("message.magician.cosplay", roleText)
                     .withStyle(ChatFormatting.GOLD);
 
