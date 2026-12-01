@@ -23,6 +23,7 @@ import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 
 import org.agmas.noellesroles.utils.RoleUtils;
@@ -54,7 +55,8 @@ public abstract class FallDamageCheckMixin {
                             ci.cancel();
                             return;
                         } else if (result.isTrue()) {
-                            GameUtils.killPlayer(player, true, null, GameConstants.DeathReasons.FALL_DAMAGE);
+                            // 与列车碾压等环境死亡保持一致：把最近攻击者记为摔落死亡的凶手。
+                            GameUtils.killPlayer(player, true, findFallKiller(player), GameConstants.DeathReasons.FALL_DAMAGE);
                             self.resetFallDistance();
                             ci.cancel();
                             return;
@@ -89,7 +91,7 @@ public abstract class FallDamageCheckMixin {
                     }
                 }
                 if (shouldDeath) {
-                    GameUtils.killPlayer(player, true, null, GameConstants.DeathReasons.FALL_DAMAGE);
+                    GameUtils.killPlayer(player, true, findFallKiller(player), GameConstants.DeathReasons.FALL_DAMAGE);
                     self.resetFallDistance();
                     ci.cancel();
                 } else {
@@ -102,5 +104,10 @@ public abstract class FallDamageCheckMixin {
                 }
             }
         }
+    }
+
+    /** 与列车碾压一致，从最近攻击者中解析摔落死亡的凶手。 */
+    private static Player findFallKiller(ServerPlayer player) {
+        return player.getLastHurtByMob() instanceof Player killer ? killer : null;
     }
 }
