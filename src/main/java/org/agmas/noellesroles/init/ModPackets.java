@@ -270,6 +270,10 @@ public class ModPackets {
         PayloadTypeRegistry.playC2S().register(AmonSelectTargetC2SPacket.ID, AmonSelectTargetC2SPacket.CODEC);
         PayloadTypeRegistry.playC2S().register(ManipulatorControlInputC2SPacket.ID,
                 ManipulatorControlInputC2SPacket.CODEC);
+        PayloadTypeRegistry.playC2S().register(RemoteControlActionC2SPacket.ID,
+                RemoteControlActionC2SPacket.CODEC);
+        PayloadTypeRegistry.playS2C().register(RemoteControlHostSyncS2CPacket.ID,
+                RemoteControlHostSyncS2CPacket.CODEC);
         // 金属怪钢卷形态：每 tick 上报移动键与朝向
         PayloadTypeRegistry.playC2S().register(
                 org.agmas.noellesroles.packet.SteelCoilInputC2SPacket.ID,

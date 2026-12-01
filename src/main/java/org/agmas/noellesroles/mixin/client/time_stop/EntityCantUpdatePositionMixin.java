@@ -38,11 +38,13 @@ public abstract class EntityCantUpdatePositionMixin extends Entity {
     public void lerpTo(double d, double e, double f, float g, float h, int i, CallbackInfo ci) {
         if (this.level().isClientSide && org.agmas.noellesroles.client.RoadRollerClient.isPressing(this.getUUID())) return;
         if (this.level().isClientSide) {
-            if (Minecraft.getInstance().player.hasEffect((ModEffects.TIME_STOP))) {
-                if (TimeStopEffect.clientCanMovePlayers.contains(Minecraft.getInstance().player.getUUID())) {
-                    return;
+            var localPlayer = Minecraft.getInstance().player;
+            if (localPlayer != null && localPlayer.hasEffect(ModEffects.TIME_STOP)) {
+                if (!TimeStopEffect.clientCanMovePlayers.contains(localPlayer.getUUID())) {
+                    ci.cancel();
+                } else if (!TimeStopEffect.clientCanMovePlayers.contains(this.getUUID())) {
+                    ci.cancel();
                 }
-                ci.cancel();
             }
         }
     }

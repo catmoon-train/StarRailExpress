@@ -28,8 +28,10 @@ import io.wifi.starrailexpress.content.entity.PlayerBodyEntity;
 import io.wifi.starrailexpress.event.*;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.game.PendingDeathVoiceManager;
 import io.wifi.starrailexpress.index.TMMSounds;
 import io.wifi.starrailexpress.network.BreakArmorPayload;
+import io.wifi.starrailexpress.network.DeathCinematicPayload;
 import io.wifi.starrailexpress.network.PlayerDeathPayload;
 import io.wifi.starrailexpress.network.TriggerScreenEdgeEffectPayload;
 import io.wifi.starrailexpress.progression.ProgressionDataManager;
@@ -784,6 +786,7 @@ public abstract class GameMode {
                 psychocca.sync();
             }
             // --- 新增统计数据更新逻辑 (受害者) ---
+            PlayerBodyEntity spawnedBody = null;
             if (victim instanceof ServerPlayer serverVictim) {
                 SRERole victimRole = gameWorldComponent.getRole(serverVictim);
                 victimRole.onDeath(victim, spawnBody, killer, deathReason, forceDeath);
@@ -808,6 +811,7 @@ public abstract class GameMode {
                 }
                 if (spawnBody) {
                     PlayerBodyEntity body = GameUtils.spawnBodyEntity(victim, killer, victimRole, deathReason);
+                    spawnedBody = body;
                     victimRole.onDeathWithBody(victim, spawnBody, killer, deathReason, body);
                     OnPlayerDeathWithBody.EVENT.invoker().onDeathWithBody(victim, killer, deathReason, body);
                 }
@@ -908,8 +912,11 @@ public abstract class GameMode {
                 final var gameTimeComponent = SREGameTimeComponent.KEY.get(victim.level());
                 this.addKillRewardTime(gameTimeComponent);
             }
-            if (!TrainVoicePlugin.isVoiceChatMissing() && victim.isSpectator()) {
-                TrainVoicePlugin.addPlayer(victim.getUUID());
+            if (victim instanceof ServerPlayer sp && sp.isSpectator()) {
+                ServerPlayNetworking.send(sp, new DeathCinematicPayload(
+                        spawnedBody != null ? spawnedBody.getId() : -1,
+                        victim.getX(), victim.getY(), victim.getZ(), spawnedBody != null));
+                PendingDeathVoiceManager.deferSpectatorVoice(sp);
             }
             GameUtils.recordPlayerKill(killer, victim, deathReason, true);
 

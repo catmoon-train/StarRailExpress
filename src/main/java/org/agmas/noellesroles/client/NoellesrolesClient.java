@@ -83,6 +83,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -639,6 +640,11 @@ public class NoellesrolesClient implements ClientModInitializer {
                 (payload, context) -> context.client().execute(() ->
                         org.agmas.noellesroles.client.sound.SpeakerClientSounds
                                 .apply(payload.playerId(), payload.trackId(), payload.playing(), payload.volume())));
+        ClientPlayNetworking.registerGlobalReceiver(
+                org.agmas.noellesroles.packet.RemoteControlHostSyncS2CPacket.ID,
+                (payload, context) -> context.client().execute(() ->
+                        pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient
+                                .applyHostMovementSync(payload)));
         ClientPlayNetworking.registerGlobalReceiver(org.agmas.noellesroles.packet.PostmanDeliveryStateS2CPacket.ID,
                 (payload, context) -> context.client().execute(() ->
                         org.agmas.noellesroles.role_data.innocence.AyayayaRoleData.applyClientState(payload)));
@@ -1110,11 +1116,25 @@ public class NoellesrolesClient implements ClientModInitializer {
                         value.setPos(p.position());
                         value.setYRot(p.getYRot());
                         value.setXRot(p.getXRot());
-                        value.setYBodyRot(p.yBodyRot);
-                        value.setYHeadRot(p.getYHeadRot());
+                        value.setOldPosAndRot();
+                        value.yBodyRot = p.yBodyRot;
+                        value.yBodyRotO = p.yBodyRot;
+                        value.yHeadRot = p.getYHeadRot();
+                        value.yHeadRotO = p.getYHeadRot();
 
-                        value.setItemInHand(InteractionHand.MAIN_HAND, p.getItemInHand(InteractionHand.MAIN_HAND));
+                        value.setItemInHand(InteractionHand.MAIN_HAND, p.getItemInHand(InteractionHand.MAIN_HAND).copy());
+                        value.setItemInHand(InteractionHand.OFF_HAND, p.getItemInHand(InteractionHand.OFF_HAND).copy());
+                        value.setItemSlot(EquipmentSlot.HEAD, p.getItemBySlot(EquipmentSlot.HEAD).copy());
+                        value.setItemSlot(EquipmentSlot.CHEST, p.getItemBySlot(EquipmentSlot.CHEST).copy());
+                        value.setItemSlot(EquipmentSlot.LEGS, p.getItemBySlot(EquipmentSlot.LEGS).copy());
+                        value.setItemSlot(EquipmentSlot.FEET, p.getItemBySlot(EquipmentSlot.FEET).copy());
+                        value.attackAnim = p.attackAnim;
+                        value.oAttackAnim = p.attackAnim;
+                        value.swinging = false;
+                        value.tickCount = p.tickCount;
                         value.setPose(p.getPose());
+                        value.setShiftKeyDown(p.isShiftKeyDown());
+                        value.setInvisible(p.isInvisible());
 
                         lastTimeStopRenderPlayer.put(p.getUUID(), value);
                         clientPositions.put(p.getUUID(), p.position());
@@ -1330,7 +1350,22 @@ public class NoellesrolesClient implements ClientModInitializer {
                                 if (clientPositions.containsKey(player.getUUID())
                                         && !TimeStopEffect.clientCanMovePlayers.contains(player.getUUID())
                                         && !RoadRollerClient.isPressing(player.getUUID())) {
-                                    player.setPos(clientPositions.get(player.getUUID()));
+                                    Vec3 frozenPos = clientPositions.get(player.getUUID());
+                                    player.setPos(frozenPos.x, frozenPos.y, frozenPos.z);
+                                    player.xo = frozenPos.x;
+                                    player.yo = frozenPos.y;
+                                    player.zo = frozenPos.z;
+                                    player.xOld = frozenPos.x;
+                                    player.yOld = frozenPos.y;
+                                    player.zOld = frozenPos.z;
+                                    player.setDeltaMovement(Vec3.ZERO);
+                                    player.fallDistance = 0.0F;
+                                    if (lastTimeStopRenderPlayer.get(player.getUUID()) != null) {
+                                        player.yRotO = player.getYRot();
+                                        player.xRotO = player.getXRot();
+                                        player.yHeadRotO = player.getYHeadRot();
+                                        player.yBodyRotO = player.yBodyRot;
+                                    }
                                 }
                             }
                         }
@@ -1993,6 +2028,7 @@ public class NoellesrolesClient implements ClientModInitializer {
     public static void clearTimeStopCache() {
         Minecraft.getInstance().execute(() -> {
             clientPositions.clear();
+            lastTimeStopRenderPlayer.clear();
             TimeStopEffect.clientCanMovePlayers.clear();
             TimeStopEffect.freezeStatedTime = 0;
             TimeStopEffect.freezeMaxTime = 0;

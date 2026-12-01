@@ -716,7 +716,7 @@ public class NRDeathEvents {
         });
         OnKillPlayerTriggered.EVENT.register((victim, spawnBody, killer, deathreason, forceKill) -> {
             var cca = InControlCCA.KEY.get(victim);
-            if (cca.isControlling) {
+            if (cca.isHazardProtected()) {
                 cca.bounceToSafe();
                 return TrueFalseResult.FALSE;
             }

@@ -688,26 +688,45 @@ public class ModPacketsReciever {
       }
     });
 
-    // 操纵师附身移动输入包：驱动被操控目标移动，或请求结束操控
+    // 远程附身/共用身体移动输入包：驱动被操控目标移动，或请求结束操控
     ServerPlayNetworking.registerGlobalReceiver(
         org.agmas.noellesroles.packet.ManipulatorControlInputC2SPacket.ID, (payload, context) -> {
-          ManipulatorRoleData manipulatorPlayerComponent = RoleData
-              .getNullable(ManipulatorRoleData.class, context.player());
-          if (manipulatorPlayerComponent == null || !manipulatorPlayerComponent.isControlling
-              || manipulatorPlayerComponent.target == null)
-            return;
+          ServerPlayer sender = context.player();
           if (payload.stop()) {
-            manipulatorPlayerComponent.stopControl(false);
+            ManipulatorRoleData manipulatorPlayerComponent = RoleData
+                .getNullable(ManipulatorRoleData.class, sender);
+            if (manipulatorPlayerComponent != null && manipulatorPlayerComponent.isControlling
+                && manipulatorPlayerComponent.target != null) {
+              manipulatorPlayerComponent.stopControl(false);
+            }
             return;
           }
-          var targetPlayer = context.player().level().getPlayerByUUID(manipulatorPlayerComponent.target);
-          if (targetPlayer == null)
+          ServerPlayer targetPlayer = org.agmas.noellesroles.game.roles.killer.manipulator.InControlCCA
+              .resolveControlledHost(sender);
+          if (targetPlayer == null) {
             return;
+          }
           var inControlCCA = org.agmas.noellesroles.game.roles.killer.manipulator.InControlCCA.KEY.get(targetPlayer);
-          // 校验：发送者确实是该目标的操控者
-          if (!context.player().getUUID().equals(inControlCCA.controller))
+          if (!inControlCCA.isControlledBy(sender.getUUID())) {
             return;
-          inControlCCA.applyControlInput(payload.movementBits(), payload.yaw(), payload.pitch());
+          }
+          inControlCCA.applyControlInput(payload.movementBits(), payload.yaw(), payload.pitch(), payload.selectedSlot());
+        });
+
+    // 远程操控离散即时动作包：点击/按键边沿即刻转发给宿主体执行
+    ServerPlayNetworking.registerGlobalReceiver(
+        org.agmas.noellesroles.packet.RemoteControlActionC2SPacket.ID, (payload, context) -> {
+          ServerPlayer sender = context.player();
+          ServerPlayer targetPlayer = org.agmas.noellesroles.game.roles.killer.manipulator.InControlCCA
+              .resolveControlledHost(sender);
+          if (targetPlayer == null) {
+            return;
+          }
+          var inControlCCA = org.agmas.noellesroles.game.roles.killer.manipulator.InControlCCA.KEY.get(targetPlayer);
+          if (!inControlCCA.isControlledBy(sender.getUUID())) {
+            return;
+          }
+          inControlCCA.handleRemoteAction(targetPlayer, payload);
         });
 
     // 金属怪钢卷形态输入包：薄转发到职业类（切回服务端线程再访问世界与 RoleData）

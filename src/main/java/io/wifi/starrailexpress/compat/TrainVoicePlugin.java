@@ -63,6 +63,7 @@ public class TrainVoicePlugin implements VoicechatPlugin {
     }
 
     public static void resetPlayer(@NotNull UUID player) {
+        io.wifi.starrailexpress.game.PendingDeathVoiceManager.cancel(player);
         if (isVoiceChatMissing())
             return;
         VoicechatConnection connection = SERVER_API.getConnectionOf(player);

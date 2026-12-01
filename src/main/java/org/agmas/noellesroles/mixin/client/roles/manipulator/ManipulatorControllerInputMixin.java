@@ -24,12 +24,14 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient;
 
 /**
- * 操纵师附身期间冻结操纵师本体：
- * 在 {@link KeyboardInput#tick} 之后清零本体的移动输入，使按键只用于"远程驱动目标"，
- * 而不会让操纵师自己的身体移动。注意这里不修改 {@code KeyMapping#isDown}，
- * 因此驱动逻辑仍能读取到（经效果拦截后的）按键状态。
+ * 远程操控期间冻结本地移动输入（不改变 {@code KeyMapping#isDown}，远程驱动器仍可读取按键）：
+ * <ul>
+ *   <li>操纵师附身期间：冻结操纵师本体。</li>
+ *   <li>双重人格控制权在第二人格时：冻结第一人格主体，并冻结第二人格旁观者自身的漂浮移动。</li>
+ * </ul>
  */
 @Mixin(KeyboardInput.class)
 public abstract class ManipulatorControllerInputMixin {
@@ -37,10 +39,14 @@ public abstract class ManipulatorControllerInputMixin {
     @Inject(method = "tick", at = @At("TAIL"))
     private void noe$freezeControllerBody(boolean isSneaking, float sneakSpeed, CallbackInfo ci) {
         Minecraft client = Minecraft.getInstance();
-        if (client == null || client.player == null)
+        if (client == null || client.player == null) {
             return;
+        }
         ManipulatorRoleData comp = RoleData.getNullable(ManipulatorRoleData.class, client.player);
-        if (comp != null && comp.isControlling && comp.target != null) {
+        boolean manipulatorControlling = comp != null && comp.isControlling && comp.target != null;
+        boolean splitFrozen = SplitPersonalityControlClient.isMainControlledBySecond(client)
+                || SplitPersonalityControlClient.isSecondMerged(client);
+        if (manipulatorControlling || splitFrozen) {
             Input self = (Input) (Object) this;
             self.up = false;
             self.down = false;

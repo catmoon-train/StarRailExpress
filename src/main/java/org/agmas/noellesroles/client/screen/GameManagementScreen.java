@@ -36,6 +36,7 @@ import org.agmas.noellesroles.client.screen.manage.ManageEntry;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Supplier;
 
 /**
@@ -79,6 +80,13 @@ public class GameManagementScreen extends Screen implements ManageCatalog.Contex
     private static final int STEP_H = 14;
     private static final int VALUE_W = 36;
     private static final int AUTO_W = 34;
+    /** 权重行控件尺寸与滑块映射区间。 */
+    private static final int WEIGHT_SLIDER_W = 80;
+    private static final int WEIGHT_SLIDER_H = 6;
+    private static final int WEIGHT_VALUE_W = 76;
+    private static final int WEIGHT_RESET_W = 28;
+    private static final float WEIGHT_SLIDER_MAX = 5.0F;
+    private static final float WEIGHT_MAX = 100.0F;
 
     private final Screen parent;
     private final List<ManageEntry> entries = new ArrayList<>();
@@ -99,6 +107,10 @@ public class GameManagementScreen extends Screen implements ManageCatalog.Contex
     private boolean draggingScrollbar;
     private double dragStartY;
     private int dragStartOffset;
+    /** 当前正在拖动的权重滑块条目（释放鼠标时再统一下发指令）。 */
+    private ManageEntry.Weight draggingWeightEntry;
+    private int draggingSliderX;
+    private int draggingSliderW;
 
     /** 搜索词：直接键入即可过滤当前分类的行（空串 = 不过滤）。 */
     private String filter = "";
@@ -189,6 +201,7 @@ public class GameManagementScreen extends Screen implements ManageCatalog.Contex
     }
 
     private void rebuildEntries() {
+        draggingWeightEntry = null;
         entries.clear();
         entries.addAll(ManageCatalog.build(selectedCatIdx, filter, this));
         java.util.Arrays.fill(hoverAnims, 0F);
@@ -297,6 +310,31 @@ public class GameManagementScreen extends Screen implements ManageCatalog.Contex
 
     private int switchY(int y, int h) {
         return y + (h - SWITCH_H) / 2;
+    }
+
+    /** 权重行的几何：渲染与命中测试共用同一套坐标。 */
+    private record WeightBox(int stepY, int sliderX, int sliderY, int sliderW, int minusX, int valueX,
+            int valueW, int plusX, int resetX) {
+    }
+
+    private WeightBox weightBox(int x, int y, int w, int h) {
+        int stepY = y + (h - STEP_H) / 2;
+        int resetX = x + w - 6 - WEIGHT_RESET_W;
+        int plusX = resetX - 4 - STEP_W;
+        int valueX = plusX - 2 - WEIGHT_VALUE_W;
+        int minusX = valueX - 2 - STEP_W;
+        int sliderX = minusX - 6 - WEIGHT_SLIDER_W;
+        int sliderY = y + (h - WEIGHT_SLIDER_H) / 2;
+        return new WeightBox(stepY, sliderX, sliderY, WEIGHT_SLIDER_W, minusX, valueX, WEIGHT_VALUE_W, plusX, resetX);
+    }
+
+    private static float quantizeWeight(float value) {
+        return Math.round(Mth.clamp(value, 0F, WEIGHT_MAX) * 10F) / 10F;
+    }
+
+    private static float sliderWeightFromMouse(int mouseX, int sliderX, int sliderW) {
+        float ratio = Mth.clamp((mouseX - sliderX) / (float) Math.max(1, sliderW), 0F, 1F);
+        return quantizeWeight(ratio * WEIGHT_SLIDER_MAX);
     }
 
     /** 数字行的几何：渲染与命中测试共用，避免两边算得不一样。 */
@@ -450,6 +488,82 @@ public class GameManagementScreen extends Screen implements ManageCatalog.Contex
                     hoverTooltip(g, y, Component.translatable("screen.game_manage.counter_hint", current));
                 }
             }
+            case ManageEntry.Weight weight -> {
+                WeightBox box = weightBox(x, y, w, cardH);
+                boolean enabled = weight.enabled().getAsBoolean();
+                float currentWeight = weight.weight().get();
+                float totalWeight = weight.teamTotalWeight().get();
+
+                int maxLabelW = Math.max(24, box.sliderX() - (x + 7) - 6);
+                String rawName = weight.text().getString();
+                boolean activeInPool = enabled && currentWeight > 0F;
+                if (activeInPool && font.width(weight.text()) <= maxLabelW) {
+                    UiText.draw(g, font, weight.text(), x + 7, textY, weight.labelColor());
+                } else {
+                    String clipped = MapUiGraphics.clip(font, rawName, maxLabelW);
+                    UiText.draw(g, font, UiText.literal(clipped), x + 7, textY,
+                            activeInPool ? weight.labelColor() : SRETheme.MUTED);
+                }
+
+                // 滑块轨道与填充
+                boolean sliderHover = (hovered && isInRect(mouseX, mouseY, box.sliderX(), box.stepY(), box.sliderW(), STEP_H))
+                        || draggingWeightEntry == weight;
+                UiSurface.roundRect(g, box.sliderX(), box.sliderY(), box.sliderX() + box.sliderW(),
+                        box.sliderY() + WEIGHT_SLIDER_H, 2, SRETheme.BRONZE);
+                float ratio = Mth.clamp(currentWeight / WEIGHT_SLIDER_MAX, 0F, 1F);
+                int fillW = Math.round(box.sliderW() * ratio);
+                if (fillW > 0) {
+                    int fillColor = !activeInPool ? SRETheme.MUTED
+                            : (sliderHover ? SRETheme.BRASS_BRIGHT : SRETheme.BRASS);
+                    UiSurface.roundRect(g, box.sliderX(), box.sliderY(), box.sliderX() + fillW,
+                            box.sliderY() + WEIGHT_SLIDER_H, 2, fillColor);
+                }
+                // 1.0x 默认基准刻度线
+                int tickX = box.sliderX() + Math.round(box.sliderW() * (1.0F / WEIGHT_SLIDER_MAX));
+                g.fill(tickX, box.sliderY() - 1, tickX + 1, box.sliderY() + WEIGHT_SLIDER_H + 1, SRETheme.GOLD_DIM);
+                // 滑块手柄
+                int knobX = Mth.clamp(box.sliderX() + fillW - 2, box.sliderX(), box.sliderX() + box.sliderW() - 4);
+                UiSurface.card(g, knobX, box.sliderY() - 2, 4, WEIGHT_SLIDER_H + 4,
+                        sliderHover ? SRETheme.SWITCH_KNOB_HIGHLIGHT : SRETheme.SWITCH_KNOB,
+                        SRETheme.SWITCH_KNOB_EDGE, 1);
+
+                // [-] 数值(占比) [+] [重置]
+                drawStep(g, box.minusX(), box.stepY(), "-",
+                        hovered && isInRect(mouseX, mouseY, box.minusX(), box.stepY(), STEP_W, STEP_H));
+                drawStep(g, box.plusX(), box.stepY(), "+",
+                        hovered && isInRect(mouseX, mouseY, box.plusX(), box.stepY(), STEP_W, STEP_H));
+
+                String valueText;
+                int valueColor;
+                if (!enabled) {
+                    valueText = Component.translatable("screen.game_manage.label.disabled").getString();
+                    valueColor = SRETheme.MUTED;
+                } else {
+                    float pct = (currentWeight > 0F && totalWeight > 0F) ? (currentWeight / totalWeight * 100F) : 0F;
+                    valueText = String.format(Locale.ROOT, "%.1fx (%.1f%%)", currentWeight, pct);
+                    valueColor = currentWeight <= 0F ? SRETheme.MUTED
+                            : (Math.abs(currentWeight - 1.0F) > 0.05F ? SRETheme.BRASS_BRIGHT : SRETheme.TEXT);
+                }
+                String shownValue = MapUiGraphics.clip(font, valueText, box.valueW() - 2);
+                UiText.drawCentered(g, font, UiText.literal(shownValue), box.valueX() + box.valueW() / 2, textY,
+                        valueColor);
+
+                boolean canReset = Math.abs(currentWeight - 1.0F) > 0.05F;
+                boolean resetHover = hovered
+                        && isInRect(mouseX, mouseY, box.resetX(), box.stepY(), WEIGHT_RESET_W, STEP_H);
+                UiSurface.card(g, box.resetX(), box.stepY(), WEIGHT_RESET_W, STEP_H,
+                        resetHover && canReset ? SRETheme.SURFACE_BOTTOM_ALT : SRETheme.CARD_BG,
+                        resetHover && canReset ? SRETheme.BRASS : SRETheme.CARD_BORDER, UiSurface.RADIUS_CHIP);
+                String resetLabel = MapUiGraphics.clip(font,
+                        Component.translatable("screen.game_manage.btn.reset_weight").getString(), WEIGHT_RESET_W - 4);
+                UiText.drawCentered(g, font, UiText.literal(resetLabel), box.resetX() + WEIGHT_RESET_W / 2,
+                        box.stepY() + (STEP_H - 8) / 2,
+                        canReset ? (resetHover ? SRETheme.BRASS_BRIGHT : SRETheme.TEXT) : SRETheme.MUTED);
+
+                if (hovered) {
+                    hoverTooltip(g, y, Component.translatable("screen.game_manage.weight_hint", weight.roleId()));
+                }
+            }
             // 分组标题与分隔线在上面已经 return
             default -> {
             }
@@ -582,6 +696,37 @@ public class GameManagementScreen extends Screen implements ManageCatalog.Contex
                 }
                 return true;
             }
+            case ManageEntry.Weight weight -> {
+                int cardH = entry.height() - 1;
+                WeightBox box = weightBox(contentX, y, contentW, cardH);
+                if (isInRect(mouseX, mouseY, box.sliderX(), box.stepY(), box.sliderW(), STEP_H)) {
+                    draggingWeightEntry = weight;
+                    draggingSliderX = box.sliderX();
+                    draggingSliderW = box.sliderW();
+                    weight.preview().accept(sliderWeightFromMouse(mouseX, box.sliderX(), box.sliderW()));
+                    return true;
+                }
+                float step = Screen.hasShiftDown() ? 2.0F : (Screen.hasControlDown() ? 0.1F : 0.5F);
+                float currentWeight = weight.weight().get();
+                if (isInRect(mouseX, mouseY, box.minusX(), box.stepY(), STEP_W, STEP_H)) {
+                    click();
+                    weight.commit().accept(quantizeWeight(currentWeight - step));
+                    return true;
+                }
+                if (isInRect(mouseX, mouseY, box.plusX(), box.stepY(), STEP_W, STEP_H)) {
+                    click();
+                    weight.commit().accept(quantizeWeight(currentWeight + step));
+                    return true;
+                }
+                if (isInRect(mouseX, mouseY, box.resetX(), box.stepY(), WEIGHT_RESET_W, STEP_H)) {
+                    if (Math.abs(currentWeight - 1.0F) > 0.05F) {
+                        click();
+                        weight.reset().run();
+                    }
+                    return true;
+                }
+                return true;
+            }
             default -> {
                 return false;
             }
@@ -597,6 +742,10 @@ public class GameManagementScreen extends Screen implements ManageCatalog.Contex
 
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (draggingWeightEntry != null && button == 0) {
+            draggingWeightEntry.preview().accept(sliderWeightFromMouse((int) mx, draggingSliderX, draggingSliderW));
+            return true;
+        }
         if (draggingScrollbar && maxScroll > 0) {
             int thumbH = scrollbarThumbH();
             double trackH = Math.max(1, contentH - thumbH);
@@ -608,6 +757,13 @@ public class GameManagementScreen extends Screen implements ManageCatalog.Contex
 
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
+        if (draggingWeightEntry != null && button == 0) {
+            ManageEntry.Weight entry = draggingWeightEntry;
+            draggingWeightEntry = null;
+            click();
+            entry.commit().accept(entry.weight().get());
+            return true;
+        }
         draggingScrollbar = false;
         return super.mouseReleased(mx, my, button);
     }

@@ -47,10 +47,14 @@ public final class CloneDoctorRoleScreenExtension extends PlayerListRoleScreenEx
 
     private void drawHint(GuiGraphics graphics, Point center) {
         var font = Minecraft.getInstance().font;
-        graphics.drawCenteredString(font, Component.translatable("hud.noellesroles.clone_doctor.select"),
-                center.x, center.y + 40, SRETheme.GOLD);
+        graphics.pose().pushPose();
+        graphics.pose().translate(center.x, center.y + 35, 0);
+        graphics.pose().scale(0.85F, 0.85F, 1.0F);
         graphics.drawCenteredString(font,
                 Component.translatable("hud.noellesroles.clone_doctor.cost", CloneDoctorClient.COPY_COST),
-                center.x, center.y + 40 - font.lineHeight - 2, SRETheme.TEXT);
+                0, 0, SRETheme.TEXT);
+        graphics.drawCenteredString(font, Component.translatable("hud.noellesroles.clone_doctor.select"),
+                0, font.lineHeight + 2, SRETheme.GOLD);
+        graphics.pose().popPose();
     }
 }

@@ -63,6 +63,7 @@ public class RevivalSelectionHandler {
     }
 
     public static void removeVoice(@NotNull UUID player) {
+        io.wifi.starrailexpress.game.PendingDeathVoiceManager.cancel(player);
         if (SERVER_API == null) {
             return;
         }

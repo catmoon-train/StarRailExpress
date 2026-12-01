@@ -350,7 +350,7 @@ public class SREConfig implements ConfigData {
     // 双重人格配置
     @ConfigEntry.Category(value = "modifiers")
     @Tooltip(count = 2)
-    public int splitPersonalityMax = 0;
+    public int splitPersonalityMax = 1;
 
     // Bartender - Glow duration in seconds
 

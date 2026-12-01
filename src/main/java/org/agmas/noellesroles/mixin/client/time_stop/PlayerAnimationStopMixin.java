@@ -46,35 +46,58 @@ public abstract class PlayerAnimationStopMixin
     protected abstract void setModelProperties(AbstractClientPlayer abstractClientPlayer);
 
     @Unique
-    private static boolean isChangePlayerAnimationStop = false;
-
-    @ModifyVariable(method = "render(Lnet/minecraft/client/player/AbstractClientPlayer;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At("HEAD"),
-
-            argsOnly = true)
-    public AbstractClientPlayer modifyRenderedPlayer(AbstractClientPlayer abstractClientPlayer) {
-        if (org.agmas.noellesroles.client.RoadRollerClient.isPressing(abstractClientPlayer.getUUID())) {
-            return abstractClientPlayer;
+    private static boolean shouldFreezeRender(AbstractClientPlayer target) {
+        if (org.agmas.noellesroles.client.RoadRollerClient.isPressing(target.getUUID())) {
+            return false;
         }
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player != null && player.hasEffect(ModEffects.TIME_STOP)) {
-            if (TimeStopEffect.clientCanMovePlayers.contains(abstractClientPlayer.getUUID())
-                    && TimeStopEffect.clientCanMovePlayers.contains(player.getUUID()))
-                return abstractClientPlayer;
+        if (player == null || !player.hasEffect(ModEffects.TIME_STOP)) {
+            return false;
+        }
+        if (TimeStopEffect.clientCanMovePlayers.contains(target.getUUID())
+                && TimeStopEffect.clientCanMovePlayers.contains(player.getUUID())) {
+            return false;
+        }
+        return NoellesrolesClient.lastTimeStopRenderPlayer.get(target.getUUID()) != null;
+    }
+
+    @ModifyVariable(method = "render(Lnet/minecraft/client/player/AbstractClientPlayer;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At("HEAD"),
+            argsOnly = true)
+    public AbstractClientPlayer modifyRenderedPlayer(AbstractClientPlayer abstractClientPlayer) {
+        if (shouldFreezeRender(abstractClientPlayer)) {
             AbstractClientPlayer replacement = NoellesrolesClient.lastTimeStopRenderPlayer
                     .get(abstractClientPlayer.getUUID());
             if (replacement != null) {
-                isChangePlayerAnimationStop = true;
                 abstractClientPlayer.setPos(replacement.getX(), replacement.getY(), replacement.getZ());
+                abstractClientPlayer.xo = replacement.getX();
+                abstractClientPlayer.yo = replacement.getY();
+                abstractClientPlayer.zo = replacement.getZ();
+                abstractClientPlayer.xOld = replacement.getX();
+                abstractClientPlayer.yOld = replacement.getY();
+                abstractClientPlayer.zOld = replacement.getZ();
                 abstractClientPlayer.setYHeadRot(replacement.getYHeadRot());
+                abstractClientPlayer.yHeadRotO = replacement.getYHeadRot();
                 abstractClientPlayer.setXRot(replacement.getXRot());
+                abstractClientPlayer.xRotO = replacement.getXRot();
                 abstractClientPlayer.setYBodyRot(replacement.yBodyRot);
+                abstractClientPlayer.yBodyRotO = replacement.yBodyRot;
                 abstractClientPlayer.setYRot(replacement.getYRot());
+                abstractClientPlayer.yRotO = replacement.getYRot();
                 abstractClientPlayer.setPose(replacement.getPose());
                 abstractClientPlayer.setDeltaMovement(0, 0, 0);
-                return abstractClientPlayer;
+                return replacement;
             }
         }
         return abstractClientPlayer;
+    }
+
+    @ModifyVariable(method = "render(Lnet/minecraft/client/player/AbstractClientPlayer;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At("HEAD"),
+            ordinal = 1, argsOnly = true)
+    public float modifyPartialTicks(float partialTicks, AbstractClientPlayer abstractClientPlayer) {
+        if (shouldFreezeRender(abstractClientPlayer)) {
+            return 0.0F;
+        }
+        return partialTicks;
     }
 
 }

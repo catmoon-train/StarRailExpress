@@ -17,6 +17,8 @@ package io.wifi.starrailexpress.mixin.client;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import io.wifi.starrailexpress.client.DeathCinematicClient;
+import io.wifi.starrailexpress.client.ReviveCinematicClient;
 import io.wifi.starrailexpress.client.gui.ScopeOverlayRenderer;
 import io.wifi.starrailexpress.util.AdventureUsable;
 import net.minecraft.client.Minecraft;
@@ -54,6 +56,10 @@ public class GameRendererMixin {
             cir.setReturnValue((double) finaleFov);
             return;
         }
+        if (DeathCinematicClient.isActive()) {
+            cir.setReturnValue(DeathCinematicClient.modifyFov(cir.getReturnValue()));
+            return;
+        }
         float zoom = ScopeOverlayRenderer.getFovMultiplier();
         if (zoom < 0.999f) {
             cir.setReturnValue(cir.getReturnValue() * (double) zoom);
@@ -65,13 +71,22 @@ public class GameRendererMixin {
             cir.setReturnValue((double) advancedFov);
             return;
         }
-        if (bobbing) cir.setReturnValue(io.wifi.starrailexpress.event.client.ClientGameplayEvents.WORLD_FOV
-                .invoker().modify(minecraft.player, cir.getReturnValue(), partialTick));
+        double fov = cir.getReturnValue();
+        if (bobbing) fov = io.wifi.starrailexpress.event.client.ClientGameplayEvents.WORLD_FOV
+                .invoker().modify(minecraft.player, fov, partialTick);
+        cir.setReturnValue(ReviveCinematicClient.modifyFov(fov));
     }
 
     @Inject(method = "bobView", at = @At("HEAD"), cancellable = true)
     private void tmm$noBobWhenScoped(PoseStack poseStack, float partialTick, CallbackInfo ci) {
-        if (ScopeOverlayRenderer.getScopeProgress() > 0.2f) {
+        if (ScopeOverlayRenderer.getScopeProgress() > 0.2f || DeathCinematicClient.isCameraLocked()) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true)
+    private void tmm$hideHandDuringDeathCinematic(CallbackInfo ci) {
+        if (DeathCinematicClient.isCameraLocked()) {
             ci.cancel();
         }
     }

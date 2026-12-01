@@ -35,7 +35,9 @@ public class MobEffectMouseHandleSuppressMixin {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null)
             return;
-        if (player.hasEffect(ModEffects.TURN_BANED) || player.hasEffect(ModEffects.POINTER)) {
+        if (player.hasEffect(ModEffects.TURN_BANED) || player.hasEffect(ModEffects.POINTER)
+                || pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient
+                        .isMainControlledBySecond(Minecraft.getInstance())) {
             ci.cancel();
         }
     }
@@ -56,6 +58,15 @@ public class MobEffectMouseHandleSuppressMixin {
         if (player == null)
             return;
         if (player.hasEffect(ModEffects.TURN_BANED)){
+            ci.cancel();
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen == null && pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient
+                .isSecondControllingMain(mc)) {
+            double delta = e != 0.0 ? e : d;
+            pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient
+                    .onMouseScroll(delta);
             ci.cancel();
         }
     }

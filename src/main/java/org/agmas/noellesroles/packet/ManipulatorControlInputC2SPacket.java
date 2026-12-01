@@ -23,17 +23,19 @@ import net.minecraft.resources.ResourceLocation;
 import org.agmas.noellesroles.Noellesroles;
 
 /**
- * 操纵师附身移动输入包。
- * 操纵师按下移动/跳跃键时，客户端每 tick 发送当前输入位掩码与朝向，
- * 服务端据此驱动被操控目标移动（目标自身处于 MOVE_BANED，不会与之冲突）。
+ * 远程附身/共用身体移动输入包。
+ * 控制端客户端每 tick 发送当前输入位掩码、朝向与快捷栏槽位，服务端据此驱动宿主体移动。
  *
- * <p>{@code stop=true} 表示请求立即结束操控（例如打开背包时）。
+ * <p>{@code stop=true} 表示主动请求结束操控（仅操纵师模式有效）。
  *
- * <p>movementBits 位定义：
- * 1=前进, 2=后退, 4=左, 8=右, 16=跳跃, 32=潜行/疾跑, 64=使用/交互（开门等）。
+ * <p>{@code selectedSlot}: 0..8 同步快捷栏槽位；-1 表示保持不变。
  */
-public record ManipulatorControlInputC2SPacket(int movementBits, float yaw, float pitch, boolean stop)
-        implements CustomPacketPayload {
+public record ManipulatorControlInputC2SPacket(
+        int movementBits,
+        float yaw,
+        float pitch,
+        int selectedSlot,
+        boolean stop) implements CustomPacketPayload {
 
     public static final int BIT_FORWARD = 1;
     public static final int BIT_BACK = 2;
@@ -42,6 +44,8 @@ public record ManipulatorControlInputC2SPacket(int movementBits, float yaw, floa
     public static final int BIT_JUMP = 16;
     public static final int BIT_SPRINT = 32;
     public static final int BIT_USE = 64;
+    public static final int BIT_SNEAK = 128;
+    public static final int BIT_ATTACK = 256;
 
     public static final ResourceLocation PAYLOAD_ID =
             ResourceLocation.fromNamespaceAndPath(Noellesroles.MOD_ID, "manipulator_control_input");
@@ -50,7 +54,12 @@ public record ManipulatorControlInputC2SPacket(int movementBits, float yaw, floa
     public static final StreamCodec<RegistryFriendlyByteBuf, ManipulatorControlInputC2SPacket> CODEC =
             StreamCodec.ofMember(ManipulatorControlInputC2SPacket::write, ManipulatorControlInputC2SPacket::read);
 
-    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+    public ManipulatorControlInputC2SPacket(int movementBits, float yaw, float pitch, boolean stop) {
+        this(movementBits, yaw, pitch, -1, stop);
+    }
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
         return ID;
     }
 
@@ -58,10 +67,16 @@ public record ManipulatorControlInputC2SPacket(int movementBits, float yaw, floa
         buf.writeVarInt(this.movementBits);
         buf.writeFloat(this.yaw);
         buf.writeFloat(this.pitch);
+        buf.writeVarInt(this.selectedSlot);
         buf.writeBoolean(this.stop);
     }
 
     public static ManipulatorControlInputC2SPacket read(FriendlyByteBuf buf) {
-        return new ManipulatorControlInputC2SPacket(buf.readVarInt(), buf.readFloat(), buf.readFloat(), buf.readBoolean());
+        return new ManipulatorControlInputC2SPacket(
+                buf.readVarInt(),
+                buf.readFloat(),
+                buf.readFloat(),
+                buf.readVarInt(),
+                buf.readBoolean());
     }
 }

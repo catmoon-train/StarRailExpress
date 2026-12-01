@@ -162,6 +162,8 @@ public class SREPayloadRegister {
                 io.wifi.starrailexpress.network.MapDepartCancelPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(CloseUiPayload.ID, CloseUiPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(PlayerDeathPayload.ID, PlayerDeathPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(io.wifi.starrailexpress.network.DeathCinematicPayload.ID,
+                io.wifi.starrailexpress.network.DeathCinematicPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(FourthRoomStatePayload.ID, FourthRoomStatePayload.CODEC);
         PayloadTypeRegistry.playS2C().register(FourthRoomTableEffectsPayload.ID,
                 FourthRoomTableEffectsPayload.CODEC);

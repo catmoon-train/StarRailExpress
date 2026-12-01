@@ -15,6 +15,7 @@
 
 package org.agmas.noellesroles.client;
 
+import io.wifi.starrailexpress.cca.SREPlayerTaskComponent;
 import io.wifi.starrailexpress.client.SREClient;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Camera;
@@ -118,7 +119,19 @@ public class AgentListenStepHandler {
         if (SREClient.gameComponent.isRole(player, THMountainRoles.KASODANI_KYOUKO)) {
             return true;
         }
+        if (hasMeditateTask(player)) {
+            return true;
+        }
         return false;
+    }
+
+    public static boolean hasMeditateTask(LocalPlayer player) {
+        if (player == null || SREClient.isPlayerSpectator()) {
+            return false;
+        }
+        SREPlayerTaskComponent taskComponent = SREPlayerTaskComponent.KEY.get(player);
+        return taskComponent != null
+                && taskComponent.tasks.containsKey(SREPlayerTaskComponent.Task.MEDITATE);
     }
     public static boolean isEchoHunter(LocalPlayer player) {
         if (player == null) {

@@ -38,7 +38,8 @@ import java.util.function.Consumer;
 
 public class GameMenuEntries {
     public static final int menuButtonHeight = 20;
-    public static final int menuButtonWidth = 100;
+    public static final int menuButtonWidth = 96;
+    public static final int menuMargin = 8;
 
     /** 一条便捷菜单项：标题 + 点击动作。用于在不同布局（右侧竖列 / 等待面板格子）中复用同一组动作。 */
     public record MenuEntry(Component label, Button.OnPress action) {
@@ -129,11 +130,13 @@ public class GameMenuEntries {
             minecraft.setScreen(new MatchRecordsScreen(parent));
             toggleViewMenu.accept(false);
         }));
-        // 皮肤管理
-        entries.add(new MenuEntry(Component.translatable("screen.limited_inventory.menu.skin_manage"), (btn) -> {
-            minecraft.setScreen(new SkinManagementScreen(parent));
-            toggleViewMenu.accept(false);
-        }));
+        // 皮肤管理（仅当加载皮肤模组 starrail-express-item-skin-mod 时显示）
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("starrail-express-item-skin-mod")) {
+            entries.add(new MenuEntry(Component.translatable("screen.limited_inventory.menu.skin_manage"), (btn) -> {
+                minecraft.setScreen(new SkinManagementScreen(parent));
+                toggleViewMenu.accept(false);
+            }));
+        }
         // 库存管理
         entries.add(new MenuEntry(Component.translatable("screen.limited_inventory.menu.backpack"), (btn) -> {
             minecraft.setScreen(new BackpackScreen(parent));
@@ -196,11 +199,11 @@ public class GameMenuEntries {
     public static ArrayList<Button> register(int width, int height, Minecraft minecraft, Screen parent,
             Consumer<Boolean> toggleViewMenu) {
         ArrayList<Button> menuSelections = new ArrayList<>();
-        int startY = height - menuButtonHeight;
+        int startY = height - menuMargin - menuButtonHeight - 2;
         for (MenuEntry entry : entries(minecraft, parent, toggleViewMenu)) {
-            startY -= menuButtonHeight;
+            startY -= (menuButtonHeight + 2);
             menuSelections.add(Button.builder(entry.label(), entry.action())
-                    .bounds(width - menuButtonWidth, startY, menuButtonWidth, menuButtonHeight)
+                    .bounds(width - menuMargin - menuButtonWidth, startY, menuButtonWidth, menuButtonHeight)
                     .build());
         }
         return menuSelections;

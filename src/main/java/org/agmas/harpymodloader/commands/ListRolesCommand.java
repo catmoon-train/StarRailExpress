@@ -174,7 +174,34 @@ public class ListRolesCommand {
         info.autoNeutralCount = RoleCountManager.autoNeutralCount(playerCount);
         // 本局覆盖（时长 / 初始金币）也一起带上：设置页本来就在等这份快照
         RoundOverrides.fill(info);
+        // 职业权重与总开关也随快照下发，供设置页「职业概率」页签使用
+        info.roleWeights = new HashMap<>(HarpyModLoaderConfig.HANDLER.instance().roleWeights);
+        info.useCustomRoleWeights = HarpyModLoaderConfig.HANDLER.instance().useCustomRoleWeights;
         return new RoleEnableInfoPacket(info, openUI);
+    }
+
+    /** 把最新的角色 / 权重快照推给在线且有管理权限的玩家。 */
+    public static void syncRoleInfoToOps(net.minecraft.server.MinecraftServer server) {
+        if (server == null) {
+            return;
+        }
+        RoleEnableInfoPacket packet;
+        try {
+            packet = getRoleAndModifierEnableInfoPacket(false, server.getPlayerList().getPlayerCount());
+        } catch (Throwable error) {
+            Harpymodloader.LOGGER.warn("Failed to build role info snapshot for sync", error);
+            return;
+        }
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (!player.hasPermissions(2)) {
+                continue;
+            }
+            try {
+                ServerPlayNetworking.send(player, packet);
+            } catch (Throwable error) {
+                Harpymodloader.LOGGER.warn("Failed to sync role info to {}", player.getName().getString(), error);
+            }
+        }
     }
 
     /** 把一个玩家的开关快照发过去（{@code openUI=true} 时客户端会顺带打开原版配置界面）。 */

@@ -123,6 +123,10 @@ public class TimeStopEffect extends MobEffect {
         serverPlayer.serverLevel().players().forEach(
                 player -> {
                     player.addEffect(new MobEffectInstance((ModEffects.TIME_STOP), time, 0, false, false, false));
+                    if (!canMovePlayers.contains(player.getUUID())) {
+                        player.setDeltaMovement(Vec3.ZERO);
+                        player.hurtMarked = true;
+                    }
                     ServerPlayNetworking.send(player, new CanMoveInTimeStopS2CPacket(canMovePlayers, time));
                 });
         MinecraftServer server = serverPlayer.getServer();
@@ -140,9 +144,6 @@ public class TimeStopEffect extends MobEffect {
     @Override
     public void removeAttributeModifiers(AttributeMap attributeMap) {
         super.removeAttributeModifiers(attributeMap);
-        canMovePlayers.clear();
-        clientPositions.clear();
-
     }
 
     public static int effectStatedTime = 0;

@@ -101,6 +101,49 @@ public class RoleManageConfigUI {
         defaultStartingMoney = defaultMoney;
     }
 
+    // ── 职业权重快照（设置页「职业概率」页签用）────────────────────────────
+    public static final HashMap<String, Float> RoleWeights = new HashMap<>();
+    public static boolean useCustomRoleWeights = true;
+    public static boolean roleWeightsSynced = false;
+
+    /** 收到服务端快照时更新职业权重镜像。 */
+    public static void setRoleWeights(HashMap<String, Float> weights, boolean useCustom) {
+        RoleWeights.clear();
+        if (weights != null) {
+            RoleWeights.putAll(weights);
+        }
+        useCustomRoleWeights = useCustom;
+        roleWeightsSynced = true;
+    }
+
+    /** 获取某职业在客户端镜像中的权重（未配置时默认 1.0f）。 */
+    public static float getRoleWeight(String roleId) {
+        if (roleId == null) {
+            return 1.0f;
+        }
+        Float value = RoleWeights.get(roleId);
+        return value != null && value >= 0f ? value : 1.0f;
+    }
+
+    /** 乐观写入单个职业的本地权重镜像。 */
+    public static void setRoleWeightLocal(String roleId, float weight) {
+        if (roleId != null) {
+            RoleWeights.put(roleId, Math.max(0f, weight));
+        }
+    }
+
+    /** 乐观重置单个职业的本地权重镜像。 */
+    public static void resetRoleWeightLocal(String roleId) {
+        if (roleId != null) {
+            RoleWeights.remove(roleId);
+        }
+    }
+
+    /** 乐观清空全部本地权重镜像。 */
+    public static void resetAllRoleWeightsLocal() {
+        RoleWeights.clear();
+    }
+
     public static class RoleAndModifierSyncInfo {
         public HashMap<String, Boolean> roleInfo;
         public HashMap<String, Boolean> modifierInfo;
@@ -125,6 +168,10 @@ public class RoleManageConfigUI {
         public int roundStartingMoney = -1;
         /** 配置里的初始金币（设置页显示「自动 (N)」用）。 */
         public int defaultStartingMoney;
+
+        /** 自定义职业权重表与总开关。 */
+        public HashMap<String, Float> roleWeights = new HashMap<>();
+        public boolean useCustomRoleWeights = true;
 
         public RoleAndModifierSyncInfo() {
             this(new HashMap<>(), new HashMap<>());

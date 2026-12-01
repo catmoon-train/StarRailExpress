@@ -19,24 +19,23 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.client.SREClient;
-import io.wifi.starrailexpress.client.gui.screen.ingame.LimitedInventoryScreen;
+import io.wifi.starrailexpress.client.ui.SRETheme;
+import io.wifi.starrailexpress.client.ui.UiSurface;
+import io.wifi.starrailexpress.event.client.LimitedInventoryScreenEvents;
+import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
-import org.agmas.noellesroles.utils.RoleUtils;
-import io.wifi.starrailexpress.event.client.LimitedInventoryScreenEvents;
-import net.fabricmc.fabric.api.event.Event;
-import net.minecraft.resources.ResourceLocation;
 import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.utils.RoleUtils;
 
-import java.util.Iterator;
 import java.util.List;
-import java.util.Objects;
 
 public class InventoryIntroductionRenderer {
    public static void register() {
@@ -47,158 +46,146 @@ public class InventoryIntroductionRenderer {
             (screen, context, mouseX, mouseY, delta) -> renderer.render(context, mouseX, mouseY, delta));
    }
 
-   private float getScare(int height) {
+   private float getScale(int height) {
       if (height <= 300) {
-         return 0.4f;
+         return 0.72f;
       }
-      if (height <= 400) {
-         return 0.6f;
+      if (height <= 420) {
+         return 0.82f;
       }
-      if (height >= 600) {
-         return 1f;
-      }
-      return 0.8f;
+      return 0.92f;
    }
 
    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
       LocalPlayer player = Minecraft.getInstance().player;
-      if (player != null) {
-         SREGameWorldComponent gameWorldComponent = SREClient.gameComponent;
-         if (gameWorldComponent != null) {
-            // Role
-            float scale = getScare(context.guiHeight());
-            SRERole role = gameWorldComponent.getRole(player);
-            Font font = Minecraft.getInstance().font;
-            final int MAX_WIDTH = (int) (context.guiWidth() / scale / 3);
+      if (player == null) {
+         return;
+      }
+      SREGameWorldComponent gameWorldComponent = SREClient.gameComponent;
+      if (gameWorldComponent == null || !gameWorldComponent.isRunning()) {
+         return;
+      }
 
-            if (role != null) {
+      Font font = Minecraft.getInstance().font;
+      float scale = getScale(context.guiHeight());
+      int maxPanelWidth = Math.min(200, Math.max(105, (int) (context.guiWidth() * 0.27f)));
+      int innerMaxPx = Math.max(80, (int) ((maxPanelWidth - 16) / scale));
 
-               int x = 10;
-               int y = 10;
-               Component roleNameComponent;
-               Component roleInfoComponent;
+      // 左上角：职业信息卡片
+      SRERole role = gameWorldComponent.getRole(player);
+      if (role != null) {
+         Component roleName = RoleUtils.getRoleName(role).withStyle(ChatFormatting.BOLD);
+         Component roleInfo = RoleUtils.getRoleSimpleDescription(role);
+         Component moreInfo = Component.translatable("info.screen.role.see_more").withStyle(ChatFormatting.GRAY);
+         List<FormattedCharSequence> infoLines = font.split(roleInfo, innerMaxPx);
 
-               roleNameComponent = RoleUtils.getRoleName(role).withStyle(ChatFormatting.BOLD);
-               roleInfoComponent = RoleUtils.getRoleSimpleDescription(role);
+         int maxCardHeight = Math.max(60, (int) (context.guiHeight() * 0.42f));
+         int lineStep = Math.max(8, Math.round((font.lineHeight + 2) * scale));
+         int titleStep = Math.max(10, Math.round((font.lineHeight + 4) * scale));
 
-               PoseStack poseStack = context.pose();
-               poseStack.pushPose();
-               poseStack.scale(scale, scale, 1.0F);
-               float scaledX = (float) x / scale;
-               float scaledY = (float) y / scale;
-               this.renderScaledTextWithShadow(context, font, roleNameComponent, scaledX, scaledY, scale, 16777215,
-                     4210752);
-               Objects.requireNonNull(font);
-               int roleNameHeight = (int) (9.0F * scale);
-               int currentY = y + roleNameHeight + 2;
-               List<FormattedCharSequence> infoLines = font.split(roleInfoComponent, MAX_WIDTH);
-               int i = 0;
-               int maxInfoWidth = 0;
+         int maxVisibleInfoLines = Math.max(1, (maxCardHeight - 16 - titleStep - lineStep) / lineStep);
+         int shownLines = Math.min(infoLines.size(), maxVisibleInfoLines);
 
-               final var moreInfo = Component.translatable("info.screen.role.see_more")
-                     .withStyle(ChatFormatting.GRAY);
-               for (FormattedCharSequence line : infoLines) {
-                  i++;
-                  float lineY = (float) currentY / scale;
-                  if (currentY >= (float) context.guiHeight() / 3) {
-                     maxInfoWidth = Math.max(maxInfoWidth, font.width(moreInfo));
-                     // context.drawString(font, moreInfo, (int) scaledX, (int) lineY, 11184810);
-                     break;
-                  }
-                  maxInfoWidth = Math.max(maxInfoWidth, font.width(line));
-                  context.drawString(font, line, (int) scaledX, (int) lineY, 11184810);
-                  currentY += (int) (9.0F * scale) + 2;
+         int contentW = Math.round(font.width(roleName) * scale);
+         for (int idx = 0; idx < shownLines; idx++) {
+            contentW = Math.max(contentW, Math.round(font.width(infoLines.get(idx)) * scale));
+         }
+         contentW = Math.max(contentW, Math.round(font.width(moreInfo) * scale));
+
+         int padX = 8;
+         int padY = 6;
+         int cardW = Math.min(maxPanelWidth, contentW + padX * 2 + 4);
+         int cardH = padY * 2 + titleStep + 4 + shownLines * lineStep + lineStep;
+         int cardX = 8;
+         int cardY = 8;
+         int accentColor = 0xFF000000 | (role.color() != 0 ? role.color() : SRETheme.BRASS);
+
+         renderUnifiedCard(context, cardX, cardY, cardW, cardH, accentColor, cardY + padY + titleStep);
+
+         int textX = cardX + padX + 2;
+         int curY = cardY + padY;
+         drawScaledText(context, font, roleName, textX, curY, scale, 0xFFFFFFFF);
+         curY += titleStep + 4;
+         for (int idx = 0; idx < shownLines; idx++) {
+            drawScaledText(context, font, infoLines.get(idx), textX, curY, scale, 0xFFD4D0C8);
+            curY += lineStep;
+         }
+         drawScaledText(context, font, moreInfo, textX, curY, scale, 0xFF9A968E);
+      }
+
+      // 左下角：修饰符信息卡片（从底向上堆叠）
+      WorldModifierComponent worldModifierComponent = WorldModifierComponent.KEY.get(player.level());
+      if (worldModifierComponent != null) {
+         var modifiers = worldModifierComponent.getDisplayableModifiers(player);
+         if (modifiers != null && !modifiers.isEmpty()) {
+            int padX = 8;
+            int padY = 6;
+            int lineStep = Math.max(8, Math.round((font.lineHeight + 2) * scale));
+            int titleStep = Math.max(10, Math.round((font.lineHeight + 4) * scale));
+            int bottomY = context.guiHeight() - 8;
+
+            for (var modifier : modifiers) {
+               Component modName = modifier.getName(false).withStyle(ChatFormatting.BOLD);
+               Component modInfo = RoleUtils.getModifierSimpleDescription(modifier);
+               List<FormattedCharSequence> infoLines = font.split(modInfo, innerMaxPx);
+
+               int contentW = Math.round(font.width(modName) * scale);
+               for (var line : infoLines) {
+                  contentW = Math.max(contentW, Math.round(font.width(line) * scale));
                }
-               {
-                  float lineY = (float) currentY / scale;
-                  maxInfoWidth = Math.max(maxInfoWidth, font.width(moreInfo));
-                  context.drawString(font, moreInfo, (int) scaledX, (int) lineY, 11184810);
-                  i++;
+
+               int cardW = Math.min(maxPanelWidth, contentW + padX * 2 + 4);
+               int cardH = padY * 2 + titleStep + (infoLines.isEmpty() ? 0 : 4 + infoLines.size() * lineStep);
+               int cardX = 8;
+               int cardY = bottomY - cardH;
+               if (cardY < context.guiHeight() / 2 + 12) {
+                  break;
                }
-               poseStack.popPose();
-               int infoLineCount = i;
-               Objects.requireNonNull(font);
-               int var10000 = (int) (9.0F * scale);
-               int totalHeight = var10000 + infoLineCount * (int) (9.0F * scale) + infoLineCount * 2 + 2;
-               int scaledNameWidth = (int) ((float) font.width(roleNameComponent) * scale);
-               int maxWidth = Math.max(scaledNameWidth, (int) (maxInfoWidth * scale));
-               this.drawScaledBackground(context, x, y, maxWidth, totalHeight);
+               int accentColor = 0xFF000000 | (modifier.color() != 0 ? modifier.color() : SRETheme.AMBER);
 
-            }
-            // Modifier
-            WorldModifierComponent worldModifierComponent = WorldModifierComponent.KEY.get(player.level());
-            if (worldModifierComponent != null) {
-               var modifiers = worldModifierComponent.getDisplayableModifiers(player);
-               if (modifiers != null && modifiers.size() > 0) {
-                  int x = 10;
-                  int y = (int) ((float) context.guiHeight()) - 10;
-                  for (var modifier : modifiers) {
-                     Component modifierNameComponent = modifier.getName(false)
-                           .withStyle(ChatFormatting.BOLD);
-                     Component modifierInfoComponent = RoleUtils.getModifierSimpleDescription(modifier);
-                     PoseStack poseStack = context.pose();
-                     poseStack.pushPose();
-                     poseStack.scale(scale, scale, 1.0F);
-                     float scaledX = (float) x / scale;
-                     float scaledY = (float) y / scale;
+               renderUnifiedCard(context, cardX, cardY, cardW, cardH, accentColor,
+                     infoLines.isEmpty() ? -1 : cardY + padY + titleStep);
 
-                     Objects.requireNonNull(font);
-                     int modifierNameHeight = (int) (9.0F * scale);
-                     int currentY = y + modifierNameHeight + 2;
-                     List<FormattedCharSequence> infoLines = font.split(modifierInfoComponent, MAX_WIDTH);
-
-                     int infoLineCount = infoLines.size();
-                     int var10000 = (int) (9.0F * scale);
-                     int totalHeight = var10000 + infoLineCount * (int) (9.0F * scale) + infoLineCount * 2 + 2;
-                     int scaledNameWidth = (int) ((float) font.width(modifierNameComponent) * scale);
-                     int maxInfoWidth = infoLines.stream().mapToInt((component) -> {
-                        return (int) ((float) font.width(component) * scale);
-                     }).max().orElse(0);
-                     int maxWidth = Math.max(scaledNameWidth, maxInfoWidth);
-                     this.renderScaledTextWithShadow(context, font, modifierNameComponent, scaledX,
-                           scaledY - totalHeight / scale, scale,
-                           16777215,
-                           4210752);
-                     for (Iterator<FormattedCharSequence> var22 = infoLines.iterator(); var22
-                           .hasNext(); currentY += (int) (9.0F * scale) + 2) {
-                        FormattedCharSequence line = var22.next();
-                        float lineY = (float) currentY / scale;
-                        context.drawString(font, line, (int) (scaledX), (int) (lineY - totalHeight / scale), 11184810);
-                     }
-                     poseStack.popPose();
-
-                     this.drawScaledBackground(context, x, y - totalHeight, maxWidth, totalHeight);
-                     y -= (totalHeight + 10);
-                  }
+               int textX = cardX + padX + 2;
+               int curY = cardY + padY;
+               drawScaledText(context, font, modName, textX, curY, scale, 0xFFFFFFFF);
+               curY += titleStep + 4;
+               for (var line : infoLines) {
+                  drawScaledText(context, font, line, textX, curY, scale, 0xFFD4D0C8);
+                  curY += lineStep;
                }
+               bottomY = cardY - 6;
             }
          }
       }
-
    }
 
-   private void renderScaledTextWithShadow(GuiGraphics context, Font font, Component text, float x, float y,
-         float scale, int textColor, int shadowColor) {
+   private static void renderUnifiedCard(GuiGraphics context, int x, int y, int w, int h, int accentColor,
+         int dividerY) {
+      UiSurface.card(context, x, y, w, h, 0xD818181A, SRETheme.BORDER, UiSurface.RADIUS_CARD);
+      context.fill(x + 1, y + 3, x + 3, y + h - 3, accentColor);
+      if (dividerY > y && dividerY < y + h) {
+         context.fill(x + 6, dividerY, x + w - 6, dividerY + 1, SRETheme.ROW_SEPARATOR);
+      }
+   }
+
+   private static void drawScaledText(GuiGraphics context, Font font, Component text, int x, int y, float scale,
+         int color) {
       PoseStack poseStack = context.pose();
       poseStack.pushPose();
-      context.drawString(font, text, (int) (x + 1.0F / scale), (int) (y + 1.0F / scale), shadowColor);
-      context.drawString(font, text, (int) x, (int) y, textColor);
+      poseStack.translate(x, y, 0);
+      poseStack.scale(scale, scale, 1.0F);
+      context.drawString(font, text, 0, 0, color, true);
       poseStack.popPose();
    }
 
-   private void drawScaledBackground(GuiGraphics context, int x, int y, int width, int height) {
-      int padding = 3;
-      int borderThickness = 1;
-      int bgX = x - padding;
-      int bgY = y - padding;
-      int bgWidth = width + padding * 2;
-      int bgHeight = height + padding * 2;
-      int backgroundColor = Integer.MIN_VALUE;
-      context.fill(bgX, bgY, bgX + bgWidth, bgY + bgHeight, backgroundColor);
-      int borderColor = -10066330;
-      context.fill(bgX, bgY, bgX + bgWidth, bgY + borderThickness, borderColor);
-      context.fill(bgX, bgY + bgHeight - borderThickness, bgX + bgWidth, bgY + bgHeight, borderColor);
-      context.fill(bgX, bgY, bgX + borderThickness, bgY + bgHeight, borderColor);
-      context.fill(bgX + bgWidth - borderThickness, bgY, bgX + bgWidth, bgY + bgHeight, borderColor);
+   private static void drawScaledText(GuiGraphics context, Font font, FormattedCharSequence line, int x, int y,
+         float scale, int color) {
+      PoseStack poseStack = context.pose();
+      poseStack.pushPose();
+      poseStack.translate(x, y, 0);
+      poseStack.scale(scale, scale, 1.0F);
+      context.drawString(font, line, 0, 0, color, true);
+      poseStack.popPose();
    }
 }

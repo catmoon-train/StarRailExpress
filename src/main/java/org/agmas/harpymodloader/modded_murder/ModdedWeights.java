@@ -32,7 +32,7 @@ public class ModdedWeights {
     }
     public static float getRoleWeight(SRERole role){
         var customWeight = getWeights().get(role.identifier().toString());
-        if (customWeight != null && customWeight > 0) {
+        if (customWeight != null && customWeight >= 0) {
             return customWeight;
         }
         // 返回默认权重

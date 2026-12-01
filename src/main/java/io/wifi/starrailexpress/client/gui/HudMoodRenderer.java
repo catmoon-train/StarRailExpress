@@ -32,6 +32,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.client.FlowStateShader;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
@@ -149,13 +150,20 @@ public class HudMoodRenderer {
         
         // 预计算白色常量
         int whiteColor = Mth.color(1f, 1f, 1f);
+        boolean flowHighlight = FlowStateShader.INSTANCE.getFlowIntensity() > 0.05f;
         TaskRenderer maxRenderer = null;
         for (Map.Entry<SREPlayerTaskComponent.Task, TaskRenderer> entry : renderers.entrySet()) {
             TaskRenderer renderer = entry.getValue();
             context.pose().pushPose();
             context.pose().translate(0, 10 * renderer.offset, 0);
-            context.drawString(textRenderer, renderer.text, 22, 6,
-                    whiteColor | ((int) (renderer.alpha * 255) << 24), false);
+            int alpha = (int) (renderer.alpha * 255);
+            if (flowHighlight) {
+                context.drawString(textRenderer, renderer.text, 22, 6,
+                        0xFFFFFF | (alpha << 24), true);
+            } else {
+                context.drawString(textRenderer, renderer.text, 22, 6,
+                        whiteColor | (alpha << 24), false);
+            }
             context.pose().popPose();
             hudBottom = Math.max(hudBottom, Mth.ceil(6 + 10 * renderer.offset + textRenderer.lineHeight));
             if (maxRenderer == null || renderer.offset > maxRenderer.offset)
@@ -358,14 +366,21 @@ public class HudMoodRenderer {
             context.pose().popPose();
         }
         context.pose().popPose();
-        context.pose().pushPose();
-        context.pose().translate(0, 10 * moodOffset, 0);
-        context.pose().translate(26, 8 + textRenderer.lineHeight, 0);
-        context.pose().scale(MOOD_BAR_WIDTH * moodRender, 1, 1);
-        // 使用传入的 color 参数，保留原有的 alpha 计算逻辑
-        int finalColor = (color & 0x00FFFFFF) | ((int) (moodAlpha * 255) << 24);
-        context.fill(0, 0, 1, 1, finalColor);
-        context.pose().popPose();
+        int barX = 26;
+        int barY = Math.round(8 + textRenderer.lineHeight + 10 * moodOffset);
+        int trackAlpha = (int) (moodAlpha * 170);
+        int borderAlpha = (int) (moodAlpha * 200);
+        if (trackAlpha > 3) {
+            int fullW = Math.round(MOOD_BAR_WIDTH);
+            context.fill(barX - 1, barY - 1, barX + fullW + 1, barY + 3,
+                    (borderAlpha << 24) | (io.wifi.starrailexpress.client.ui.SRETheme.BORDER & 0x00FFFFFF));
+            context.fill(barX, barY, barX + fullW, barY + 2, (trackAlpha << 24) | 0x101012);
+        }
+        int fillW = Math.round(MOOD_BAR_WIDTH * Mth.clamp(moodRender, 0f, 1f));
+        if (fillW > 0) {
+            int finalColor = (color & 0x00FFFFFF) | ((int) (moodAlpha * 255) << 24);
+            context.fill(barX, barY, barX + fillW, barY + 2, finalColor);
+        }
     }
 
     private static void renderKiller(@NotNull Font textRenderer, @NotNull FakeGuiGraphics context, int color, SRERole role) {
@@ -383,15 +398,22 @@ public class HudMoodRenderer {
         context.pose().translate(0, 3 * moodOffset, 0);
         context.blitSprite(moodIcon, 5, 6, 14, 17);
         context.pose().popPose();
-        context.pose().pushPose();
-        context.pose().translate(0, 10 * moodOffset, 0);
-        context.pose().translate(26, 8 + textRenderer.lineHeight, 0);
-        context.pose().scale(MOOD_BAR_WIDTH * moodRender, 1, 1);
-        // 使用传入的 color 参数，如果 color 为 0 或默认值则回退到 KILLER_BAR_COLOR，保留原有的 alpha 计算逻辑
-        int baseColor = color != 0 ? color : KILLER_BAR_COLOR;
-        int finalColor = (baseColor & 0x00FFFFFF) | ((int) (moodAlpha * 255) << 24);
-        context.fill(0, 0, 1, 1, finalColor);
-        context.pose().popPose();
+        int barX = 26;
+        int barY = Math.round(8 + textRenderer.lineHeight + 10 * moodOffset);
+        int trackAlpha = (int) (moodAlpha * 170);
+        int borderAlpha = (int) (moodAlpha * 200);
+        if (trackAlpha > 3) {
+            int fullW = Math.round(MOOD_BAR_WIDTH);
+            context.fill(barX - 1, barY - 1, barX + fullW + 1, barY + 3,
+                    (borderAlpha << 24) | (io.wifi.starrailexpress.client.ui.SRETheme.BORDER & 0x00FFFFFF));
+            context.fill(barX, barY, barX + fullW, barY + 2, (trackAlpha << 24) | 0x101012);
+        }
+        int fillW = Math.round(MOOD_BAR_WIDTH * Mth.clamp(moodRender, 0f, 1f));
+        if (fillW > 0) {
+            int baseColor = color != 0 ? color : KILLER_BAR_COLOR;
+            int finalColor = (baseColor & 0x00FFFFFF) | ((int) (moodAlpha * 255) << 24);
+            context.fill(barX, barY, barX + fillW, barY + 2, finalColor);
+        }
     }
 
     private static void renderPsycho(@NotNull Player player, @NotNull Font renderer, @NotNull FakeGuiGraphics context,

@@ -87,6 +87,7 @@ public final class ManageCatalog {
     public static final List<Category> CATEGORIES = List.of(
             new Category("screen.game_manage.category.game", SRETheme.BLUE),
             new Category("screen.game_manage.category.roles", SRETheme.GOLD),
+            new Category("screen.game_manage.category.role_weights", SRETheme.AMBER),
             new Category("screen.game_manage.category.modifiers", SRETheme.GOLD_DIM),
             new Category("screen.game_manage.category.maps", SRETheme.AMBER),
             new Category("screen.game_manage.category.world", SRETheme.GREEN),
@@ -149,9 +150,10 @@ public final class ManageCatalog {
         switch (category) {
             case 0 -> buildGame(out, ctx);
             case 1 -> buildRoles(out, ctx);
-            case 2 -> buildModifiers(out, ctx);
-            case 3 -> buildMaps(out, ctx);
-            case 4 -> buildWorld(out, ctx);
+            case 2 -> buildRoleWeights(out, ctx);
+            case 3 -> buildModifiers(out, ctx);
+            case 4 -> buildMaps(out, ctx);
+            case 5 -> buildWorld(out, ctx);
             default -> buildTools(out, ctx);
         }
         return filter == null || filter.isBlank() ? out : applyFilter(out, filter.strip().toLowerCase(Locale.ROOT));
@@ -284,6 +286,83 @@ public final class ManageCatalog {
         out.add(new ManageEntry.Command(tr("screen.game_manage.nav.role_advanced"), "manageRolesUI"));
         out.add(new ManageEntry.Command(tr("screen.game_manage.btn.list_roles"), "listRoles"));
         out.add(new ManageEntry.Nav(tr("screen.game_manage.nav.custom_role"), ManageCatalog::customRoleManage));
+    }
+
+    // ══════════════════════════════════════════════════════════════════
+    // 2 · 职业概率（自定义权重 / 阵营占比）
+    // ══════════════════════════════════════════════════════════════════
+
+    private static void buildRoleWeights(List<ManageEntry> out, Context ctx) {
+        out.add(label("screen.game_manage.section.role_weight_control", SRETheme.AMBER));
+        out.add(new ManageEntry.Toggle(tr("screen.game_manage.row.use_custom_weights"), SRETheme.AMBER,
+                () -> RoleManageConfigUI.roleWeightsSynced
+                        ? SwitchState.of(RoleManageConfigUI.useCustomRoleWeights)
+                        : SwitchState.UNSET,
+                enabled -> {
+                    RoleManageConfigUI.useCustomRoleWeights = enabled;
+                    ctx.command("toggleCustomRoleWeights " + enabled);
+                }));
+        out.add(new ManageEntry.Command(tr("screen.game_manage.row.reset_all_weights"), "setRoleWeight resetAll"));
+        out.add(new ManageEntry.Command(tr("screen.game_manage.row.resync"), "manageRolesUI silent"));
+
+        List<SRERole> roles = sortedRoles();
+        for (RoleTeam team : ROLE_TEAM_ORDER) {
+            List<SRERole> group = roles.stream().filter(team::matches).toList();
+            if (group.isEmpty()) {
+                continue;
+            }
+            Supplier<Float> totalWeight = groupTotalWeight(group);
+            out.add(new ManageEntry.Label(Component.translatable(team.displayKey()), team.color()));
+            for (SRERole role : group) {
+                out.add(roleWeightEntry(role, totalWeight, ctx));
+            }
+        }
+        List<SRERole> rest = roles.stream().filter(role -> ROLE_TEAM_ORDER.stream().noneMatch(t -> t.matches(role)))
+                .toList();
+        if (!rest.isEmpty()) {
+            Supplier<Float> totalWeight = groupTotalWeight(rest);
+            out.add(new ManageEntry.Label(Component.translatable("display.type.role"), SRETheme.GOLD_DIM));
+            for (SRERole role : rest) {
+                out.add(roleWeightEntry(role, totalWeight, ctx));
+            }
+        }
+    }
+
+    private static Supplier<Float> groupTotalWeight(List<SRERole> group) {
+        return () -> {
+            float total = 0f;
+            for (SRERole role : group) {
+                String id = role.identifier().toString();
+                if (Boolean.FALSE.equals(RoleManageConfigUI.RoleEnableStatus.get(id))) {
+                    continue;
+                }
+                float w = RoleManageConfigUI.getRoleWeight(id);
+                if (w > 0f) {
+                    total += w;
+                }
+            }
+            return total;
+        };
+    }
+
+    private static ManageEntry.Weight roleWeightEntry(SRERole role, Supplier<Float> teamTotalWeight, Context ctx) {
+        String id = role.identifier().toString();
+        return new ManageEntry.Weight(
+                RoleUtils.getRoleNameWithColor(role.identifier()),
+                role.color(),
+                id,
+                () -> !Boolean.FALSE.equals(RoleManageConfigUI.RoleEnableStatus.get(id)),
+                () -> RoleManageConfigUI.getRoleWeight(id),
+                teamTotalWeight,
+                w -> RoleManageConfigUI.setRoleWeightLocal(id, w),
+                w -> {
+                    RoleManageConfigUI.setRoleWeightLocal(id, w);
+                    ctx.command(String.format(Locale.ROOT, "setRoleWeight %s %.1f", id, w));
+                },
+                () -> {
+                    RoleManageConfigUI.resetRoleWeightLocal(id);
+                    ctx.command("setRoleWeight reset " + id);
+                });
     }
 
     // ══════════════════════════════════════════════════════════════════

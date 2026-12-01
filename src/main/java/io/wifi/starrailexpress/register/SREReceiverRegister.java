@@ -298,10 +298,9 @@ public class SREReceiverRegister {
         ServerPlayer sp = context.player();
         boolean isJoin = payload.isJoin();
         if (isJoin) {
-            if (GameUtils.isPlayerSpectator(sp)) {
-                TrainVoicePlugin.addPlayer(sp.getUUID());
-            }
+            io.wifi.starrailexpress.game.PendingDeathVoiceManager.completeSpectatorVoice(sp);
         } else {
+            io.wifi.starrailexpress.game.PendingDeathVoiceManager.cancel(sp.getUUID());
             TrainVoicePlugin.resetPlayer(sp.getUUID());
         }
     }

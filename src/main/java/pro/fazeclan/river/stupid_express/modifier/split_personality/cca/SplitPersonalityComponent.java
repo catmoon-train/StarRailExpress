@@ -26,8 +26,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.ServerTickRateManager;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
+import org.agmas.noellesroles.game.roles.killer.manipulator.InControlCCA;
 import org.ladysnake.cca.api.v3.component.ComponentKey;
 import org.ladysnake.cca.api.v3.component.ComponentRegistry;
 import org.ladysnake.cca.api.v3.component.tick.ClientTickingComponent;
@@ -35,13 +37,27 @@ import org.ladysnake.cca.api.v3.component.tick.ServerTickingComponent;
 import pro.fazeclan.river.stupid_express.StupidExpress;
 import pro.fazeclan.river.stupid_express.constants.SEModifiers;
 import pro.fazeclan.river.stupid_express.network.SplitBackCamera;
+import pro.fazeclan.river.stupid_express.network.SplitPersonalityHotbarS2CPacket;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
+/**
+ * 重做后的双重人格组件：
+ * <ul>
+ *   <li>第一人格（{@code mainPersonality}）始终作为唯一实体主体存在（{@link GameType#ADVENTURE}），永不切换为旁观者。</li>
+ *   <li>第二人格（{@code secondPersonality}）合体期间始终处于 {@link GameType#SPECTATOR} 并锁定视角附着在第一人格身上。</li>
+ *   <li>切换人格仅转移第一人格身体的控制权（通过 {@link InControlCCA} 的远程操控模块实现）。</li>
+ *   <li>只有分裂复活（双方均选奉献，或一方奉献一方欺骗）时，第二人格才会在主体位置生成独立实体并恢复冒险模式。</li>
+ * </ul>
+ */
 public class SplitPersonalityComponent implements RoleComponent, ServerTickingComponent, ClientTickingComponent {
 
     public static final ComponentKey<SplitPersonalityComponent> KEY = ComponentRegistry
             .getOrCreate(StupidExpress.id("split_personality"), SplitPersonalityComponent.class);
+
+    public static final int AUTO_SWITCH_TICKS = 1200; // 60 秒
 
     public enum ChoiceType {
         NONE, // 未选择
@@ -49,97 +65,61 @@ public class SplitPersonalityComponent implements RoleComponent, ServerTickingCo
         SACRIFICE // 奉献
     }
 
-    @Override
-    public void clientTick() {
-        if (!isDeath) {
-            if (temporaryRevivalStartTick > 1) {
-                temporaryRevivalStartTick--;
-            } else {
-                baseTickCounter++;
-            }
-        }
-    }
-
     private final Player player;
 
-    // 两个人格的UUID
+    // 两个人格的 UUID
     private UUID mainPersonality;
     private UUID secondPersonality;
 
     // 当前活跃的人格 (控制身体)
     private UUID currentActivePerson;
 
-    // 基础tick计数器
+    // 基础 tick 计数器（由第一人格权威递增，同步至第二人格）
     private int baseTickCounter = 0;
 
-    // 最后一次切换的tick值
+    // 最后一次切换的 tick 值
     private int lastSwitchTick = 0;
 
-    // 上次同步的tick值，用于控制同步频率
+    // 上次同步的 tick 值
     private int lastSyncTick = 0;
 
     // 标记是否有待同步的重要变更
     private boolean pendingImportantSync = false;
 
-    // 移除死亡倒计时相关方法
-
-    public int getLastSwitchTick() {
-        return lastSwitchTick;
-    }
-
-    public SplitPersonalityComponent setLastSwitchTick(int lastSwitchTick) {
-        this.lastSwitchTick = lastSwitchTick;
-        // 标记需要同步
-        pendingImportantSync = true;
-        return this;
-    }
-
-    public int getBaseTickCounter() {
-        return baseTickCounter;
-    }
-
-    // 移除死亡倒计时相关getter/setter
-
     // 选择相关
-    private ChoiceType mainPersonalityChoice = ChoiceType.SACRIFICE; // 默认选择奉献
-    private ChoiceType secondPersonalityChoice = ChoiceType.SACRIFICE; // 默认选择奉献
+    private ChoiceType mainPersonalityChoice = ChoiceType.SACRIFICE;
+    private ChoiceType secondPersonalityChoice = ChoiceType.SACRIFICE;
 
-    // 临时复活相关 (60秒限制，使用tick计数器)
+    // 临时复活倒计时 (60秒 = 1200 ticks，-1 表示未处于分裂临时复活阶段)
     private int temporaryRevivalStartTick = -1;
 
-    public int getTemporaryRevivalStartTick() {
-        return temporaryRevivalStartTick;
-    }
-
-    public void setTemporaryRevivalStartTick(int temporaryRevivalStartTick) {
-        this.temporaryRevivalStartTick = temporaryRevivalStartTick;
-        // 标记需要同步
-        // pendingImportantSync = true;
-        this.sync();
-    }
-
-    public boolean isDeath() {
-        return isDeath;
-    }
-
-    public SplitPersonalityComponent setDeath(boolean death) {
-        isDeath = death;
-        // 标记需要同步
-        pendingImportantSync = true;
-        return this;
-    }
-
     private boolean isDeath = false;
+
+    // 上次同步给第二人格的快捷栏哈希（避免无变化时发包）
+    private int lastHotbarStateHash = 0;
 
     public SplitPersonalityComponent(Player player) {
         this.player = player;
     }
 
+    @Override
     public Player getPlayer() {
         return player;
     }
 
-    // ========== 基础Getter/Setter ==========
+    @Override
+    public void clientTick() {
+        if (!isDeath && mainPersonality != null && secondPersonality != null) {
+            if (temporaryRevivalStartTick > 1) {
+                temporaryRevivalStartTick--;
+            } else if (temporaryRevivalStartTick <= 0) {
+                baseTickCounter++;
+            }
+        }
+    }
+
+    // ========== 基础 Getter / Setter ==========
+
     public UUID getMainPersonality() {
         return mainPersonality;
     }
@@ -149,11 +129,9 @@ public class SplitPersonalityComponent implements RoleComponent, ServerTickingCo
         if (this.currentActivePerson == null) {
             this.currentActivePerson = uuid;
         }
-        // 初始化时设置切换tick为当前计数器值
         if (this.lastSwitchTick == 0) {
             this.lastSwitchTick = this.baseTickCounter;
         }
-        // 标记需要同步
         pendingImportantSync = true;
     }
 
@@ -163,11 +141,9 @@ public class SplitPersonalityComponent implements RoleComponent, ServerTickingCo
 
     public void setSecondPersonality(UUID uuid) {
         this.secondPersonality = uuid;
-        // 初始化时设置切换tick为当前计数器值
         if (this.lastSwitchTick == 0) {
             this.lastSwitchTick = this.baseTickCounter;
         }
-        // 标记需要同步
         pendingImportantSync = true;
     }
 
@@ -178,8 +154,44 @@ public class SplitPersonalityComponent implements RoleComponent, ServerTickingCo
     public void setCurrentActivePerson(UUID uuid) {
         this.currentActivePerson = uuid;
         this.lastSwitchTick = this.baseTickCounter;
-        // 标记需要同步
         pendingImportantSync = true;
+    }
+
+    public int getLastSwitchTick() {
+        return lastSwitchTick;
+    }
+
+    public SplitPersonalityComponent setLastSwitchTick(int lastSwitchTick) {
+        this.lastSwitchTick = lastSwitchTick;
+        pendingImportantSync = true;
+        return this;
+    }
+
+    public int getBaseTickCounter() {
+        return baseTickCounter;
+    }
+
+    public void setBaseTickCounter(int baseTickCounter) {
+        this.baseTickCounter = baseTickCounter;
+    }
+
+    public int getTemporaryRevivalStartTick() {
+        return temporaryRevivalStartTick;
+    }
+
+    public void setTemporaryRevivalStartTick(int temporaryRevivalStartTick) {
+        this.temporaryRevivalStartTick = temporaryRevivalStartTick;
+        this.sync();
+    }
+
+    public boolean isDeath() {
+        return isDeath;
+    }
+
+    public SplitPersonalityComponent setDeath(boolean death) {
+        isDeath = death;
+        pendingImportantSync = true;
+        return this;
     }
 
     public boolean isMainPersonality() {
@@ -194,146 +206,28 @@ public class SplitPersonalityComponent implements RoleComponent, ServerTickingCo
         return currentActivePerson != null && currentActivePerson.equals(player.getUUID());
     }
 
-    // ========== 切换逻辑 ==========
-    public boolean canSwitch() {
-        // 必须在服务器端检查
-        if (!(player instanceof ServerPlayer)) {
-            return false; // 客户端不应该检查这个
-        }
-
-        if (isDeath) {
-            return false; // 死亡时不能切换
-        }
-        if (mainPersonality == null || secondPersonality == null) {
-            return false; // 两个人格都初始化才能切换
-        }
-        if (this.temporaryRevivalStartTick > 0) {
-            return false;
-        }
-        if (!SREGameWorldComponent.KEY.get(player.level()).isSkillAvailable) {
-            // 技能不可用
-            return false;
-        }
-        ServerTickRateManager serverTickRateManager = player.level().getServer().tickRateManager();
-        if (serverTickRateManager.isFrozen())
-            return false;
-        // 使用自定义tick计数器进行时间检查
-        // int ticksElapsed = baseTickCounter - lastSwitchTick;
-        return isCurrentlyActive(); // 60秒 = 1200刻 (20刻/秒)
+    /**
+     * 是否处于共用身体阶段（未死亡且未分裂）。
+     */
+    public boolean isMerged() {
+        return mainPersonality != null && secondPersonality != null
+                && !isDeath && temporaryRevivalStartTick <= 0;
     }
 
-    @Override
-    public boolean shouldSyncWith(ServerPlayer player) {
-        return this.player == player;
+    /**
+     * 当前是否由第二人格远程控制第一人格身体。
+     */
+    public boolean isSecondControllingMain() {
+        return isMerged() && currentActivePerson != null && currentActivePerson.equals(secondPersonality);
     }
-
-    public void switchPersonality() {
-        if (!canSwitch()) {
-            if (player instanceof ServerPlayer serverPlayer) {
-                int ticksLeft = 1200 - (baseTickCounter - lastSwitchTick);
-                if (ticksLeft > 0) {
-                    double secondsLeft = ticksLeft / 20.0;
-                    serverPlayer.displayClientMessage(
-                            Component
-                                    .translatable("msg.stupid_express.split_personality.cooldown",
-                                            String.format("%.1f", secondsLeft))
-                                    .withStyle(ChatFormatting.RED),
-                            true);
-                }
-            }
-            return;
-        }
-
-        // 必须在服务器端执行
-        if (!(player instanceof ServerPlayer serverPlayer)) {
-            return;
-        }
-
-        // 计算新的活跃人格（切换控制权）
-        UUID newActivePerson = currentActivePerson.equals(mainPersonality) ? secondPersonality : mainPersonality;
-
-        // 获取另一个人格的玩家
-        Player otherPlayer = serverPlayer.serverLevel().getPlayerByUUID(
-                currentActivePerson.equals(mainPersonality) ? secondPersonality : mainPersonality);
-
-        // 确保另一个玩家存在且是服务器玩家
-        if (otherPlayer == null || !(otherPlayer instanceof ServerPlayer otherServerPlayer)) {
-            clear();
-            WorldModifierComponent.KEY.get(player.level()).removeModifier(player.getUUID(),
-                    SEModifiers.SPLIT_PERSONALITY);
-            return;
-        }
-
-        // 更新切换时间（使用自定义tick计数器）
-        int currentTick = 0;
-
-        // 更新当前人格的组件
-        this.baseTickCounter = currentTick;
-        this.lastSwitchTick = currentTick;
-        this.currentActivePerson = newActivePerson;
-        // 标记需要同步
-        pendingImportantSync = true;
-
-        // 更新另一个人格的组件
-        var otherComponent = SplitPersonalityComponent.KEY.get(otherPlayer);
-        if (otherComponent != null) {
-            otherComponent.baseTickCounter = currentTick;
-            otherComponent.lastSwitchTick = currentTick;
-            otherComponent.currentActivePerson = newActivePerson;
-            // 标记需要同步
-            otherComponent.pendingImportantSync = true;
-        }
-
-        // 更新游戏模式
-        updateGameModes(serverPlayer, otherServerPlayer, newActivePerson);
-    }
-
-    private void updateGameModes(ServerPlayer thisPlayer, ServerPlayer otherPlayer, UUID newActivePerson) {
-        // 更新当前玩家的游戏模式
-        thisPlayer.stopRiding();
-        otherPlayer.stopRiding();
-        if (newActivePerson.equals(thisPlayer.getUUID())) {
-            // 当前玩家成为活跃人格
-            thisPlayer.setGameMode(GameType.ADVENTURE);
-            thisPlayer.setCamera(thisPlayer);
-            thisPlayer.displayClientMessage(Component.translatable("msg.stupid_express.split_personality.your_control")
-                    .withStyle(ChatFormatting.YELLOW), true);
-            // 另一个玩家成为观察者
-            otherPlayer.setGameMode(GameType.SPECTATOR);
-            otherPlayer.setCamera(thisPlayer);
-            otherPlayer.displayClientMessage(Component.translatable("msg.stupid_express.split_personality.lose_control")
-                    .withStyle(ChatFormatting.GRAY), false);
-        } else {
-            otherPlayer.setGameMode(GameType.ADVENTURE);
-            otherPlayer.setCamera(otherPlayer);
-            otherPlayer.displayClientMessage(Component.translatable("msg.stupid_express.split_personality.your_control")
-                    .withStyle(ChatFormatting.YELLOW), true);
-            // 当前玩家成为观察者
-            thisPlayer.setGameMode(GameType.SPECTATOR);
-            thisPlayer.setCamera(otherPlayer);
-            thisPlayer.displayClientMessage(Component.translatable("msg.stupid_express.split_personality.lose_control")
-                    .withStyle(ChatFormatting.GRAY), true);
-        }
-    }
-
-    // ========== 死亡倒计时相关 ==========
-    // 移除死亡倒计时检查方法
-
-    // 移除死亡倒计时启动方法
-
-    // 移除死亡倒计时结束方法
-
-    // 移除死亡倒计时剩余时间方法
 
     public void setMainPersonalityChoice(ChoiceType choice) {
         this.mainPersonalityChoice = choice;
-        // 选择变更时立即同步
         sync();
     }
 
     public void setSecondPersonalityChoice(ChoiceType choice) {
         this.secondPersonalityChoice = choice;
-        // 选择变更时立即同步
         sync();
     }
 
@@ -349,7 +243,137 @@ public class SplitPersonalityComponent implements RoleComponent, ServerTickingCo
         return mainPersonalityChoice != ChoiceType.NONE && secondPersonalityChoice != ChoiceType.NONE;
     }
 
-    // ========== 重置 ==========
+    // ========== 切换控制权逻辑（不切换旁观，仅切换 InControlCCA 控制权） ==========
+
+    public boolean canSwitch() {
+        if (!(player instanceof ServerPlayer)) {
+            return false;
+        }
+        if (!isMerged()) {
+            return false;
+        }
+        if (!SREGameWorldComponent.KEY.get(player.level()).isSkillAvailable) {
+            return false;
+        }
+        var server = player.level().getServer();
+        if (server != null) {
+            ServerTickRateManager tickRateManager = server.tickRateManager();
+            if (tickRateManager.isFrozen()) {
+                return false;
+            }
+        }
+        return isCurrentlyActive();
+    }
+
+    @Override
+    public boolean shouldSyncWith(ServerPlayer player) {
+        return this.player == player
+                || (mainPersonality != null && mainPersonality.equals(player.getUUID()))
+                || (secondPersonality != null && secondPersonality.equals(player.getUUID()));
+    }
+
+    public void switchPersonality() {
+        if (!(player instanceof ServerPlayer serverPlayer)) {
+            return;
+        }
+        if (!isMerged()) {
+            return;
+        }
+        if (!canSwitch()) {
+            int ticksLeft = AUTO_SWITCH_TICKS - (baseTickCounter - lastSwitchTick);
+            if (ticksLeft > 0) {
+                double secondsLeft = ticksLeft / 20.0;
+                serverPlayer.displayClientMessage(
+                        Component.translatable("msg.stupid_express.split_personality.cooldown",
+                                String.format("%.1f", secondsLeft)).withStyle(ChatFormatting.RED),
+                        true);
+            }
+            return;
+        }
+
+        var server = serverPlayer.serverLevel().getServer();
+        ServerPlayer mainPlayer = server.getPlayerList().getPlayer(mainPersonality);
+        ServerPlayer secondPlayer = server.getPlayerList().getPlayer(secondPersonality);
+        if (mainPlayer == null || secondPlayer == null) {
+            cleanupMissingPartner(serverPlayer);
+            return;
+        }
+
+        UUID newActivePerson = currentActivePerson.equals(mainPersonality) ? secondPersonality : mainPersonality;
+
+        var mainComp = SplitPersonalityComponent.KEY.get(mainPlayer);
+        var secondComp = SplitPersonalityComponent.KEY.get(secondPlayer);
+
+        mainComp.baseTickCounter = 0;
+        mainComp.lastSwitchTick = 0;
+        mainComp.currentActivePerson = newActivePerson;
+        mainComp.pendingImportantSync = false;
+
+        secondComp.baseTickCounter = 0;
+        secondComp.lastSwitchTick = 0;
+        secondComp.currentActivePerson = newActivePerson;
+        secondComp.pendingImportantSync = false;
+
+        applyControlOwnership(mainPlayer, secondPlayer, newActivePerson);
+
+        mainComp.sync();
+        secondComp.sync();
+        sendHotbarToSecond(mainPlayer, secondPlayer, true);
+    }
+
+    /**
+     * 仅切换控制权：第一人格保持 ADVENTURE，第二人格保持 SPECTATOR 且视角始终锁在第一人格。
+     */
+    private void applyControlOwnership(ServerPlayer mainPlayer, ServerPlayer secondPlayer, UUID newActivePerson) {
+        mainPlayer.stopRiding();
+        secondPlayer.stopRiding();
+
+        if (mainPlayer.gameMode.getGameModeForPlayer() == GameType.SPECTATOR) {
+            mainPlayer.setGameMode(GameType.ADVENTURE);
+        }
+        mainPlayer.setCamera(mainPlayer);
+
+        if (secondPlayer.gameMode.getGameModeForPlayer() != GameType.SPECTATOR) {
+            secondPlayer.setGameMode(GameType.SPECTATOR);
+        }
+        secondPlayer.setCamera(mainPlayer);
+
+        InControlCCA mainInControl = InControlCCA.KEY.get(mainPlayer);
+        if (newActivePerson.equals(secondPlayer.getUUID())) {
+            mainInControl.startSplitPersonalityControl(secondPlayer.getUUID());
+            secondPlayer.displayClientMessage(
+                    Component.translatable("msg.stupid_express.split_personality.your_control")
+                            .withStyle(ChatFormatting.YELLOW),
+                    true);
+            mainPlayer.displayClientMessage(
+                    Component.translatable("msg.stupid_express.split_personality.lose_control")
+                            .withStyle(ChatFormatting.GRAY),
+                    true);
+        } else {
+            mainInControl.stopSplitPersonalityControl();
+            mainPlayer.displayClientMessage(
+                    Component.translatable("msg.stupid_express.split_personality.your_control")
+                            .withStyle(ChatFormatting.YELLOW),
+                    true);
+            secondPlayer.displayClientMessage(
+                    Component.translatable("msg.stupid_express.split_personality.lose_control")
+                            .withStyle(ChatFormatting.GRAY),
+                    true);
+        }
+    }
+
+    private void cleanupMissingPartner(ServerPlayer sp) {
+        InControlCCA.KEY.get(sp).stopSplitPersonalityControl();
+        if (sp.isSpectator() && isSecondPersonality()) {
+            sp.setCamera(sp);
+            sp.setGameMode(GameType.ADVENTURE);
+        }
+        clear();
+        WorldModifierComponent.KEY.get(sp.level()).removeModifier(sp.getUUID(), SEModifiers.SPLIT_PERSONALITY);
+    }
+
+    // ========== 重置与同步 ==========
+
     public void init() {
         this.mainPersonality = null;
         this.secondPersonality = null;
@@ -362,76 +386,75 @@ public class SplitPersonalityComponent implements RoleComponent, ServerTickingCo
         this.isDeath = false;
         this.lastSyncTick = 0;
         this.pendingImportantSync = false;
-        // 重置时立即同步
+        this.lastHotbarStateHash = 0;
         sync();
     }
 
     public void sync() {
-        pendingImportantSync = false;
-        KEY.sync(this.player);
+        if (player != null && !player.level().isClientSide()) {
+            pendingImportantSync = false;
+            KEY.sync(this.player);
+        }
     }
 
     @Override
     public void readFromSyncNbt(CompoundTag tag, HolderLookup.Provider registryLookup) {
         if (tag.contains("main_personality")) {
             this.mainPersonality = tag.getUUID("main_personality");
-        } else
+        } else {
             this.mainPersonality = null;
+        }
         if (tag.contains("second_personality")) {
             this.secondPersonality = tag.getUUID("second_personality");
-        } else
+        } else {
             this.secondPersonality = null;
+        }
         if (tag.contains("current_active")) {
             this.currentActivePerson = tag.getUUID("current_active");
-        } else
+        } else {
             this.currentActivePerson = null;
-        // 支持新的游戏刻格式
+        }
         if (tag.contains("last_switch_tick")) {
             this.lastSwitchTick = tag.getInt("last_switch_tick");
-        } else if (tag.contains("last_switch_time")) {
-            // 向后兼容：如果只有旧的毫秒时间戳，转换为刻
-            this.lastSwitchTick = 0; // 重置为0，视为初始状态
+        } else {
+            this.lastSwitchTick = 0;
         }
-        // 移除死亡倒计时NBT读取
         if (tag.contains("main_choice")) {
             this.mainPersonalityChoice = ChoiceType.valueOf(tag.getString("main_choice"));
+        } else {
+            this.mainPersonalityChoice = ChoiceType.NONE;
         }
         if (tag.contains("second_choice")) {
             this.secondPersonalityChoice = ChoiceType.valueOf(tag.getString("second_choice"));
+        } else {
+            this.secondPersonalityChoice = ChoiceType.NONE;
         }
-        if (tag.contains("is_death")) {
-            this.isDeath = tag.getBoolean("is_death");
-        }
-        // 支持新的游戏刻格式
+        this.isDeath = tag.getBoolean("is_death");
         if (tag.contains("temp_revival_start_tick")) {
             this.temporaryRevivalStartTick = tag.getInt("temp_revival_start_tick");
-        } else if (tag.contains("temp_revival_start")) {
-            // 向后兼容
+        } else {
             this.temporaryRevivalStartTick = -1;
         }
         if (tag.contains("base_tick_counter")) {
             this.baseTickCounter = tag.getInt("base_tick_counter");
+        } else {
+            this.baseTickCounter = 0;
         }
-        // 重置同步状态
         this.lastSyncTick = this.baseTickCounter;
         this.pendingImportantSync = false;
     }
 
     @Override
     public void writeToSyncNbt(CompoundTag tag, HolderLookup.Provider registryLookup) {
-        if (mainPersonality == null || secondPersonality == null)
+        if (mainPersonality == null || secondPersonality == null) {
             return;
-        if (this.mainPersonality != null) {
-            tag.putUUID("main_personality", this.mainPersonality);
         }
-        if (this.secondPersonality != null) {
-            tag.putUUID("second_personality", this.secondPersonality);
-        }
+        tag.putUUID("main_personality", this.mainPersonality);
+        tag.putUUID("second_personality", this.secondPersonality);
         if (this.currentActivePerson != null) {
             tag.putUUID("current_active", this.currentActivePerson);
         }
         tag.putInt("last_switch_tick", this.lastSwitchTick);
-        // 移除死亡倒计时NBT写入
         tag.putString("main_choice", this.mainPersonalityChoice.name());
         tag.putString("second_choice", this.secondPersonalityChoice.name());
         tag.putBoolean("is_death", this.isDeath);
@@ -447,43 +470,41 @@ public class SplitPersonalityComponent implements RoleComponent, ServerTickingCo
             }
             return;
         }
-        if (!(this.player instanceof ServerPlayer sp))
+        if (!(this.player instanceof ServerPlayer sp)) {
             return;
+        }
 
         if (!WorldModifierComponent.KEY.get(player.level()).isModifier(player, SEModifiers.SPLIT_PERSONALITY)) {
+            InControlCCA.KEY.get(sp).stopSplitPersonalityControl();
             clear();
             return;
         }
-        boolean needsSync = false;
 
-        // 检查是否有重要的状态变更需要同步
+        boolean needsSync = false;
         if (pendingImportantSync) {
             needsSync = true;
             pendingImportantSync = false;
         }
 
-        if (getTemporaryRevivalStartTick() > 0) {
-            if (this.getTemporaryRevivalStartTick() == 1) {
-                // 超时，强制死亡
-                this.setTemporaryRevivalStartTick(-1); // 防止重复杀死
+        // 分裂后的 60 秒临时复活倒计时（两个人都已是独立身体，不再共享控制权）
+        if (temporaryRevivalStartTick > 0) {
+            InControlCCA.KEY.get(sp).stopSplitPersonalityControl();
+            if (temporaryRevivalStartTick == 1) {
+                this.setTemporaryRevivalStartTick(-1);
                 if (GameUtils.isPlayerAliveAndSurvival(player)) {
                     ServerPlayNetworking.send(sp, new SplitBackCamera());
                     this.init();
-                    WorldModifierComponent modifierComponent = WorldModifierComponent.KEY.get(player.level());
-                    modifierComponent.removeModifier(player.getUUID(), SEModifiers.SPLIT_PERSONALITY);
-                    var deathReason = StupidExpress.id("split_personality");
-                    // StupidExpress.LOGGER.info("From:" + deathReason.toString());
-                    GameUtils.killPlayer(player, true, null, deathReason);
+                    WorldModifierComponent.KEY.get(player.level())
+                            .removeModifier(player.getUUID(), SEModifiers.SPLIT_PERSONALITY);
+                    GameUtils.killPlayer(player, true, null, StupidExpress.id("split_personality"));
                     player.displayClientMessage(
-                            net.minecraft.network.chat.Component
-                                    .translatable("msg.stupid_express.split_personality.almostdead")
+                            Component.translatable("msg.stupid_express.split_personality.almostdead")
                                     .withStyle(ChatFormatting.RED),
                             true);
                 }
             }
             temporaryRevivalStartTick = temporaryRevivalStartTick - 1;
-            // 临时复活倒计时每秒同步一次
-            if (temporaryRevivalStartTick % 60 == 0) {
+            if (temporaryRevivalStartTick % 20 == 0) {
                 needsSync = true;
             }
             if (needsSync) {
@@ -493,64 +514,95 @@ public class SplitPersonalityComponent implements RoleComponent, ServerTickingCo
         }
 
         if (isDeath) {
+            InControlCCA.KEY.get(sp).stopSplitPersonalityControl();
             return;
         }
 
-        // 每tick递增基础计数器
-        baseTickCounter++;
-
-        // 检查是否需要自动切换 (60秒 = 1200刻)
-        if (mainPersonality != null && secondPersonality != null) {
-            int ticksSinceLastSwitch = baseTickCounter - lastSwitchTick;
-            if (ticksSinceLastSwitch >= 1200) { // 60秒自动切换
-                switchPersonality();
-                needsSync = true; // 切换后需要同步
-            } else if (ticksSinceLastSwitch >= 1100) { // 55秒时标记即将切换
-                pendingImportantSync = true;
+        var server = sp.serverLevel().getServer();
+        if (isMainPersonality()) {
+            ServerPlayer secondPlayer = server.getPlayerList().getPlayer(secondPersonality);
+            if (secondPlayer == null) {
+                cleanupMissingPartner(sp);
+                return;
             }
-        }
 
-        // 正常模式下的人格状态管理
-        if (currentActivePerson != null && player instanceof ServerPlayer serverPlayer) {
-            handleNormalMode(serverPlayer);
-        }
+            // 保证主人格永不意外进入旁观
+            if (sp.gameMode.getGameModeForPlayer() == GameType.SPECTATOR) {
+                sp.setGameMode(GameType.ADVENTURE);
+                sp.setCamera(sp);
+            }
 
-        // 控制同步频率：每10秒同步一次，或者有重要状态变化时同步
-        int ticksSinceLastSync = baseTickCounter - lastSyncTick;
-        if (needsSync || ticksSinceLastSync >= 200) { // 200 ticks = 5 seconds
-            sync();
-            lastSyncTick = baseTickCounter;
+            // 计时器只由第一人格推进，消除双端叠加/不同步问题
+            baseTickCounter++;
+            var secondComp = SplitPersonalityComponent.KEY.get(secondPlayer);
+            if (secondComp != null) {
+                secondComp.baseTickCounter = this.baseTickCounter;
+            }
+
+            // 确保 InControlCCA 状态与当前活跃人格一致
+            InControlCCA mainInControl = InControlCCA.KEY.get(sp);
+            if (isSecondControllingMain()) {
+                if (!mainInControl.isControlledBy(secondPersonality) || !mainInControl.isSplitPersonalityControl()) {
+                    mainInControl.startSplitPersonalityControl(secondPersonality);
+                }
+            } else if (mainInControl.isSplitPersonalityControl()) {
+                mainInControl.stopSplitPersonalityControl();
+            }
+
+            int ticksSinceLastSwitch = baseTickCounter - lastSwitchTick;
+            if (ticksSinceLastSwitch >= AUTO_SWITCH_TICKS) {
+                switchPersonality();
+                return;
+            }
+
+            sendHotbarToSecond(sp, secondPlayer, false);
+
+            int ticksSinceLastSync = baseTickCounter - lastSyncTick;
+            if (needsSync || ticksSinceLastSync >= 40) {
+                sync();
+                if (secondComp != null) {
+                    secondComp.sync();
+                }
+                lastSyncTick = baseTickCounter;
+            }
+        } else if (isSecondPersonality()) {
+            ServerPlayer mainPlayer = server.getPlayerList().getPlayer(mainPersonality);
+            if (mainPlayer == null) {
+                cleanupMissingPartner(sp);
+                return;
+            }
+
+            // 第二人格在未分裂前始终处于旁观模式且摄像头锁在主人格身上
+            if (sp.gameMode.getGameModeForPlayer() != GameType.SPECTATOR) {
+                sp.setGameMode(GameType.SPECTATOR);
+            }
+            if (sp.getCamera() != mainPlayer) {
+                sp.setCamera(mainPlayer);
+            }
+            // 若偏离过远（例如刚分配或跨区），将旁观实体拉回主体附近确保区块与语音一致
+            if (sp.serverLevel() != mainPlayer.serverLevel() || sp.distanceToSqr(mainPlayer) > 256.0) {
+                sp.teleportTo(mainPlayer.serverLevel(), mainPlayer.getX(), mainPlayer.getY(), mainPlayer.getZ(),
+                        sp.getYRot(), sp.getXRot());
+            }
+
+            if (needsSync) {
+                sync();
+            }
         }
     }
 
-    // 移除死亡倒计时模式处理方法
-
-    private void handleNormalMode(ServerPlayer serverPlayer) {
-        // 检查是否是非活跃人格
-        if (!currentActivePerson.equals(player.getUUID())) {
-            if (serverPlayer.gameMode.getGameModeForPlayer() != GameType.SPECTATOR) {
-                serverPlayer.setGameMode(GameType.SPECTATOR);
-            }
-
-            // 寻找活跃人格并锁定视角
-            Player activePlayer = serverPlayer.serverLevel().getPlayerByUUID(currentActivePerson);
-            if (activePlayer != null && serverPlayer.getCamera() != activePlayer) {
-                serverPlayer.setCamera(activePlayer);
-            } else {
-                if (activePlayer == null) {
-                    // 找不到说明退了
-                    WorldModifierComponent.KEY.get(serverPlayer.level()).removeModifier(serverPlayer.getUUID(),
-                            SEModifiers.SPLIT_PERSONALITY);
-                    this.clear();
-                    serverPlayer.setGameMode(GameType.ADVENTURE);
-                }
-            }
-        } else {
-            // 如果是活跃人格，确保不是旁观者模式
-            if (serverPlayer.gameMode.getGameModeForPlayer() == GameType.SPECTATOR) {
-                serverPlayer.setGameMode(GameType.ADVENTURE);
-                serverPlayer.setCamera(serverPlayer);
-            }
+    private void sendHotbarToSecond(ServerPlayer mainPlayer, ServerPlayer secondPlayer, boolean force) {
+        int hash = mainPlayer.getInventory().selected * 31;
+        List<ItemStack> items = new ArrayList<>(9);
+        for (int i = 0; i < 9; i++) {
+            ItemStack stack = mainPlayer.getInventory().getItem(i);
+            items.add(stack);
+            hash = hash * 31 + ItemStack.hashItemAndComponents(stack);
+        }
+        if (force || hash != lastHotbarStateHash) {
+            lastHotbarStateHash = hash;
+            ServerPlayNetworking.send(secondPlayer,
+                    new SplitPersonalityHotbarS2CPacket(mainPlayer.getInventory().selected, items));
         }
     }
 
@@ -559,7 +611,6 @@ public class SplitPersonalityComponent implements RoleComponent, ServerTickingCo
         this.init();
     }
 
-    
     @Override
     public void writeToNbt(CompoundTag tag, HolderLookup.Provider registryLookup) {
     }

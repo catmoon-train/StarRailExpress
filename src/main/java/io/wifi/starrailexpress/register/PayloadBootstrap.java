@@ -22,6 +22,7 @@ import org.agmas.noellesroles.game.roles.neutral.mafia.MafiaManager;
 import org.agmas.noellesroles.init.ModPackets;
 import org.agmas.noellesroles.register.RicePacketTypeRegister;
 import pro.fazeclan.river.stupid_express.network.SplitBackCamera;
+import pro.fazeclan.river.stupid_express.network.SplitPersonalityHotbarS2CPacket;
 import pro.fazeclan.river.stupid_express.network.SplitPersonalityPackets;
 import pro.fazeclan.river.stupid_express.network.SplitPersonalitySwitchPacket;
 
@@ -58,6 +59,8 @@ public final class PayloadBootstrap {
         SplitPersonalityPackets.registerPayloadTypes();
         SplitPersonalitySwitchPacket.registerPayloadType();
         PayloadTypeRegistry.playS2C().register(SplitBackCamera.TYPE, SplitBackCamera.CODEC);
+        PayloadTypeRegistry.playS2C().register(SplitPersonalityHotbarS2CPacket.ID,
+                SplitPersonalityHotbarS2CPacket.CODEC);
         MafiaManager.registerPayloadTypes();
     }
 }

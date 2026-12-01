@@ -634,5 +634,14 @@
   "info.screen.modifier.abnormal.simple": "修饰符\n不会自然刷新。\n用于命令方块将玩家标记为异常。",
   "=======特殊模式=======": "",
   "info.screen.roleid.goose": "好人阵营（鹅）\n完成地图上的小游戏任务积累进度；发现尸体后右键上报召开会议，讨论后投票放逐可疑的鸭。会议现场会切到 2D 俯视视角并冻结技能。票光所有鸭即获胜。",
-  "info.screen.roleid.duck": "杀手阵营（鸭）\n伪装成鹅混入其中，用杀手能力击杀落单的鹅。G 键释放「破坏·关灯」制造混乱、拖延任务，并在会议投票中误导众鹅，在被放逐前消灭所有鹅。"
+  "info.screen.roleid.duck": "杀手阵营（鸭）\n伪装成鹅混入其中，用杀手能力击杀落单的鹅。G 键释放「破坏·关灯」制造混乱、拖延任务，并在会议投票中误导众鹅，在被放逐前消灭所有鹅。",
+  "info.screen.modifier.starving": "修饰符\n进食任务的刷新概率提高75%%。",
+  "info.screen.modifier.parched": "修饰符\n喝东西任务的刷新概率提高75%%。",
+  "info.screen.modifier.nature_calls": "修饰符\n上厕所任务的刷新概率提高75%%。",
+  "info.screen.modifier.sweating": "修饰符\n锻炼任务的刷新概率提高75%%。",
+  "info.screen.modifier.deep_thought": "修饰符\n蹲下思考（冥想）任务的刷新概率提高75%%。",
+  "info.screen.modifier.sleepy": "修饰符\n睡觉任务的刷新概率提高75%%。",
+  "info.screen.modifier.vengeful_spirit": "隐藏修饰符\n死亡后以灵魂方式附身到击杀你的人身上。\n附身期间说话和打字只能被附身目标听到或看到。\n附身目标死亡后你回归死亡频道；你复活后脱离目标并移除该修饰符。\n附身期间你与附身目标同胜负。",
+  "info.screen.modifier.gluttony": "修饰符\n你的进食速度提高50%%。",
+  "info.screen.modifier.instant_eat": "修饰符\n你可以右键瞬间食用食物。"
 }

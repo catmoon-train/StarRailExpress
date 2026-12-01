@@ -19,10 +19,10 @@ package io.wifi.starrailexpress.client.gui;
 public record WelcomeLayout(float top, float scale, float titleY, float ruleY, float premiseY,
         float goalY, float contentHeight) {
     public static WelcomeLayout of(int screenHeight, float titleHeight, float premiseHeight, float goalHeight) {
-        float titleY = 25;
-        float ruleY = titleY + titleHeight + 12;
-        float premiseY = ruleY + 17;
-        float goalY = premiseY + premiseHeight + 14;
+        float titleY = 14;
+        float ruleY = titleY + titleHeight + 8;
+        float premiseY = ruleY + 10;
+        float goalY = premiseY + premiseHeight + 7;
         float contentHeight = goalY + goalHeight;
         float scale = Math.min(1, Math.max(1, screenHeight - 72) / contentHeight);
         return new WelcomeLayout((screenHeight - contentHeight * scale) / 2,

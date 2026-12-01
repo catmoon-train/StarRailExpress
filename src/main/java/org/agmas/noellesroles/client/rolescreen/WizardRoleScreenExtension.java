@@ -42,6 +42,11 @@ public final class WizardRoleScreenExtension extends PlayerListRoleScreenExtensi
     public WizardRoleScreenExtension() {
     }
 
+    /** 列表逻辑放在 INIT_TAIL；覆写为空避免父类的 INIT 钩子重复初始化两次。 */
+    @Override
+    public void onInventoryScreenInit(LimitedInventoryScreen screen) {
+    }
+
     /** 背包界面 {@code init()} 末尾调用：填充选人列表并挂载搜索框。 */
     @Override
     public void onInventoryScreenInitTail(LimitedInventoryScreen screen) {

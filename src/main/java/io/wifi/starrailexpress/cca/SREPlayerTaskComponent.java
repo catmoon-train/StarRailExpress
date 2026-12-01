@@ -479,6 +479,10 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
         // 获取职业用于任务刷新控制（SRERole.canRefreshTask）
         io.wifi.starrailexpress.api.SRERole role = SREGameWorldComponent.KEY.get(this.player.level())
                 .getRole(this.player);
+        WorldModifierComponent modifiers = (!this.player.level().isClientSide && this.player instanceof ServerPlayer)
+                ? WorldModifierComponent.KEY.get(this.player.level())
+                : null;
+        UUID playerUuid = this.player.getUUID();
         // 遍历非场景任务
         for (Task task : Task.getAvailableTasksList()) {
             if (this.tasks.containsKey(task))
@@ -492,6 +496,7 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
             float weight = 1f / this.timesGotten.getOrDefault(task, 1);
             // 情绪驱动的任务权重调整（基于任务种类）
             weight = applyMoodWeight(weight, task.category, currentMood);
+            weight = applyModifierWeight(weight, task, modifiers, playerUuid);
             map.put(task, weight);
             total += weight;
         }
@@ -549,6 +554,23 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
             }
         }
         return weight;
+    }
+
+    /** 根据玩家拥有的修饰符调整特定任务刷新权重（+75%）。 */
+    private static float applyModifierWeight(float weight, Task task, @Nullable WorldModifierComponent modifiers,
+            UUID uuid) {
+        if (modifiers == null) {
+            return weight;
+        }
+        return switch (task) {
+            case EAT -> modifiers.isModifier(uuid, TraitorAndModifiers.STARVING) ? weight * 1.75f : weight;
+            case DRINK -> modifiers.isModifier(uuid, TraitorAndModifiers.PARCHED) ? weight * 1.75f : weight;
+            case TOILET -> modifiers.isModifier(uuid, TraitorAndModifiers.NATURE_CALLS) ? weight * 1.75f : weight;
+            case EXERCISE -> modifiers.isModifier(uuid, TraitorAndModifiers.SWEATING) ? weight * 1.75f : weight;
+            case MEDITATE -> modifiers.isModifier(uuid, TraitorAndModifiers.DEEP_THOUGHT) ? weight * 1.75f : weight;
+            case SLEEP -> modifiers.isModifier(uuid, TraitorAndModifiers.SLEEPY) ? weight * 1.75f : weight;
+            default -> weight;
+        };
     }
 
     /**

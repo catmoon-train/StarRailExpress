@@ -26,6 +26,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.GameType;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.harpymodloader.events.GameInitializeEvent;
 import org.agmas.harpymodloader.events.ModifierAssigned;
@@ -33,6 +34,7 @@ import org.agmas.harpymodloader.events.ModifierRemoved;
 import org.agmas.harpymodloader.events.ResetPlayerEvent;
 import org.agmas.harpymodloader.modifiers.HMLModifiers;
 import org.agmas.harpymodloader.modifiers.SREModifier;
+import org.agmas.noellesroles.game.roles.killer.manipulator.InControlCCA;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role.touhou.THLostForestRoles;
@@ -186,8 +188,9 @@ public class SEModifiers {
             null,
             false,
             true))
-            .setDefaultEnableChance(0)
-            .setDefaultEnableNeededPlayerCount(12);
+            .setDefaultEnableChance(200)
+            .setDefaultEnableNeededPlayerCount(12)
+            .setDefaultMax(1);
 
     // 新增修饰符：矫健（体力上限更多、恢复更快）
     public static SREModifier VIGOROUS = HMLModifiers.registerModifier(new SREModifier(
@@ -248,8 +251,8 @@ public class SEModifiers {
             .setAddedVersion("4.4");
 
     public static void init() {
-        // 设置双重人格的最大分配数量（从配置读取）
-        SPLIT_PERSONALITY.setDefaultMax(SREConfig.instance().splitPersonalityMax);
+        // 一局最多出现 1 对双重人格
+        SPLIT_PERSONALITY.setDefaultMax(1);
         SPLIT_PERSONALITY.civilianOnly = true;
         VIGOROUS.civilianOnly = true;
         // 双生之子：不会出现在杀手阵营身上（杀手与杀手方中立都不分配）。
@@ -272,6 +275,10 @@ public class SEModifiers {
         pro.fazeclan.river.stupid_express.modifier.paranoid.ParanoidHandler.init();
 
         ResetPlayerEvent.EVENT.register(player -> {
+            InControlCCA.KEY.get(player).stopSplitPersonalityControl();
+            if (player instanceof ServerPlayer sp && sp.isSpectator()) {
+                sp.setCamera(sp);
+            }
             var splitPersonalityComponent2 = pro.fazeclan.river.stupid_express.modifier.split_personality.cca.SplitPersonalityComponent.KEY
                     .get(player);
             splitPersonalityComponent2.init();
@@ -291,13 +298,18 @@ public class SEModifiers {
     public static void assignModifierComponents() {
         ModifierRemoved.EVENT.register((player, modifier) -> {
             if (modifier.equals(SPLIT_PERSONALITY)) {
+                InControlCCA.KEY.get(player).stopSplitPersonalityControl();
                 var a = SplitPersonalityComponent.KEY.get(player);
                 if (a != null) {
+                    if (player instanceof ServerPlayer sp && a.isSecondPersonality()) {
+                        sp.setCamera(sp);
+                    }
                     a.init();
                 }
                 var b = SkinSplitPersonalityComponent.KEY.get(player);
                 if (b != null) {
                     b.clear();
+                    b.sync();
                 }
             }
             // 体型缩放回滚：互斥替换（例如 TINY 顶掉 TALL）后不能残留旧的 AttributeModifier
@@ -384,8 +396,14 @@ public class SEModifiers {
                 return;
             }
 
+            var existingComp = SplitPersonalityComponent.KEY.get(person);
+            if (existingComp.getMainPersonality() != null) {
+                return;
+            }
+
             var level = person.serverLevel();
             var gameComponent = SREGameWorldComponent.KEY.get(level);
+            var worldModifierComponent = WorldModifierComponent.KEY.get(level);
 
             // 选择另一个同阵营作为第二人格
             var fatherRole = gameComponent.getRole(player);
@@ -413,7 +431,9 @@ public class SEModifiers {
             Collections.shuffle(arrs);
             for (var candidate : arrs) {
                 if (GameUtils.isPlayerAliveAndSurvivalIgnoreShitSplit(candidate)) {
-                    if (!person.equals(candidate)) {
+                    if (!person.equals(candidate)
+                            && !worldModifierComponent.isModifier(candidate, SPLIT_PERSONALITY)
+                            && SplitPersonalityComponent.KEY.get(candidate).getMainPersonality() == null) {
                         if (gameComponent != null) {
                             var role = gameComponent.getRole(candidate);
                             if (role != null) {
@@ -452,15 +472,11 @@ public class SEModifiers {
                         player.getScoreboardName());
                 return;
             }
-            // 给第二人格添加修饰符
-            var worldModifierComponent = WorldModifierComponent.KEY.get(level);
-            worldModifierComponent.addModifier(secondPersonality.getUUID(), SPLIT_PERSONALITY);
-
-            // 为两个人格都设置SplitPersonalityComponent
+            // 先写入两个人格组件再给第二人格附加修饰符，避免重入 ModifierAssigned
             var componentOne = SplitPersonalityComponent.KEY.get(person);
             componentOne.setMainPersonality(person.getUUID());
             componentOne.setSecondPersonality(secondPersonality.getUUID());
-            componentOne.setCurrentActivePerson(person.getUUID()); // 主人格是第一个被激活的
+            componentOne.setCurrentActivePerson(person.getUUID()); // 第一人格作为主体且默认掌控身体
             componentOne.setMainPersonalityChoice(SplitPersonalityComponent.ChoiceType.SACRIFICE);
             componentOne.setSecondPersonalityChoice(SplitPersonalityComponent.ChoiceType.SACRIFICE);
             componentOne.sync();
@@ -470,12 +486,27 @@ public class SEModifiers {
             componentTwo.setSecondPersonality(secondPersonality.getUUID());
             componentTwo.setMainPersonalityChoice(SplitPersonalityComponent.ChoiceType.SACRIFICE);
             componentTwo.setSecondPersonalityChoice(SplitPersonalityComponent.ChoiceType.SACRIFICE);
-            componentTwo.setCurrentActivePerson(person.getUUID()); // 主人格是第一个被激活的
+            componentTwo.setCurrentActivePerson(person.getUUID());
             componentTwo.sync();
 
-            final var skinSplitPersonalityComponent = SkinSplitPersonalityComponent.KEY.get(secondPersonality);
-            skinSplitPersonalityComponent.setSkinToAppearAs(player.getUUID());
-            skinSplitPersonalityComponent.sync();
+            worldModifierComponent.addModifier(secondPersonality.getUUID(), SPLIT_PERSONALITY);
+
+            // 确保第一人格保持实体主体，第二人格立即进入旁观并附着视角
+            InControlCCA.KEY.get(person).stopSplitPersonalityControl();
+            if (person.gameMode.getGameModeForPlayer() == GameType.SPECTATOR) {
+                person.setGameMode(GameType.ADVENTURE);
+            }
+            person.setCamera(person);
+
+            secondPersonality.stopRiding();
+            secondPersonality.setGameMode(GameType.SPECTATOR);
+            secondPersonality.teleportTo(level, person.getX(), person.getY(), person.getZ(),
+                    person.getYRot(), person.getXRot());
+            secondPersonality.setCamera(person);
+
+            // 不再伪装第二人格皮肤（合体期间第二人格始终为旁观态，仅主体玩家显形）
+            SkinSplitPersonalityComponent.KEY.get(secondPersonality).clear();
+            SkinSplitPersonalityComponent.KEY.get(secondPersonality).sync();
         }));
 
         /// TINY & TALL & FEATHER & ALLERGIST & CURSED & SECRETIVE & KNIGHT &

@@ -125,10 +125,12 @@ public final class CloneDoctorClient {
         }
     }
 
-    /** 固定底部居中，不再移到可能覆盖修饰符说明的顶部区域。 */
+    /** 若屏幕较矮或当前复制职业带有页面技能控件，移到顶部居中避让分页按钮；否则放在底部居中。 */
     private static void positionReturnButton(LimitedInventoryScreen screen) {
-        returnButton.setPosition((screen.width - returnButton.getWidth()) / 2,
-                Math.max(4, screen.height - returnButton.getHeight() - 6));
+        int y = (screen.hasRoleExtension() || screen.height <= 280)
+                ? 8
+                : Math.max(4, screen.height - returnButton.getHeight() - 6);
+        returnButton.setPosition((screen.width - returnButton.getWidth()) / 2, y);
     }
 
     private static void tick(Minecraft client) {
