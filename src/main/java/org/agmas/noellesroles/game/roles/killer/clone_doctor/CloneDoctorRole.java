@@ -36,6 +36,7 @@ public final class CloneDoctorRole extends NormalRole {
         super(Noellesroles.id("clone_doctor"), 0x69C6A1, false, true, MoodType.FAKE, Integer.MAX_VALUE, true);
         setCanBeRandomedByOtherRoles(false);
         setDefaultMax(1);
+        setDefaultEnableNeededPlayerCount(18);
     }
 
     public static boolean isClone(Player player) {
