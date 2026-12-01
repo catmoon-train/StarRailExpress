@@ -43,6 +43,20 @@ import org.agmas.noellesroles.utils.RoleUtils;
 public class InvisbleHandItem {
 
     public static void register() {
+        // Fumo 姿势编辑器 3D 预览：最先拦截，避免玩家快捷栏当前拿着特殊隐藏物品时干扰预览
+        AllowItemShowInHand.EVENT.register((player, itemStack, mainHand) -> {
+            if (!io.wifi.starrailexpress.client.plush.PlushPoseClientApi.isRenderingPreview(player)) {
+                return null;
+            }
+            if (!mainHand) {
+                return ItemStack.EMPTY;
+            }
+            return io.wifi.starrailexpress.client.plush.PlushPoseClientApi.getPreviewPose().slot()
+                    == io.wifi.starrailexpress.plush.PlushMountSlot.HAND
+                            ? io.wifi.starrailexpress.client.plush.PlushPoseClientApi.getPreviewStack()
+                            : ItemStack.EMPTY;
+        });
+
         AllowItemShowInHand.EVENT.register((player, itemStack, mainHand) -> {
             // 诡物仅隐藏手持模型，背包与快捷栏图标照常显示。
             if (itemStack.getItem() instanceof GhostArtItem || itemStack.is(FunnyItems.BOWEN_BADGE)
@@ -183,6 +197,23 @@ public class InvisbleHandItem {
             return null;
         }); 
         
+        // Fumo 佩戴在头上/肩上时隐藏第三人称手持，避免双份渲染
+        AllowItemShowInHand.EVENT.register((player, itemStack, mainHand) -> {
+            if (!(itemStack.getItem() instanceof org.agmas.noellesroles.content.block.SREPlushItem)) {
+                return null;
+            }
+            if (player instanceof net.minecraft.client.player.AbstractClientPlayer clientPlayer
+                    && io.wifi.starrailexpress.client.plush.PlushPoseClientApi.getDisplayedPose(clientPlayer)
+                            .slot().isBodyMounted()) {
+                boolean localFirstPerson = player == Minecraft.getInstance().player
+                        && Minecraft.getInstance().options.getCameraType().isFirstPerson();
+                if (!localFirstPerson) {
+                    return ItemStack.EMPTY;
+                }
+            }
+            return null;
+        });
+
         // 身份玩偶跟随显示皮肤拥有者（与帽子绑定相同）。放在最后，避免抢先覆盖隐身/副手替换。
         AllowItemShowInHand.EVENT.register((player, itemStack, mainHand) -> {
             return MorphApiClient.remapHeldPlush(player, itemStack, mainHand);

@@ -60,6 +60,30 @@ public final class PlushEquipmentManager {
         return identity == null ? NONE : identity.encode();
     }
 
+    /** 立即刷新单个玩家的身份玩偶缓存并广播变更（例如开局刚发放赞助者 Fumo 时）。 */
+    public static void syncPlayerNow(ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+        MinecraftServer server = player.getServer();
+        if (server == null) {
+            return;
+        }
+        UUID uuid = player.getUUID();
+        String current = getServerPlushIdentity(player);
+        String last = LAST_KNOWN.get(uuid);
+        if (current.equals(last == null ? NONE : last)) {
+            return;
+        }
+        LAST_KNOWN.put(uuid, current);
+        PlushEquipmentSyncPayload payload = PlushEquipmentSyncPayload.incremental(Map.of(uuid, current));
+        for (ServerPlayer recipient : server.getPlayerList().getPlayers()) {
+            if (ServerPlayNetworking.canSend(recipient, PlushEquipmentSyncPayload.ID)) {
+                ServerPlayNetworking.send(recipient, payload);
+            }
+        }
+    }
+
     public static @Nullable PlushEquipmentIdentity findIdentityPlush(Player player) {
         if (player == null) {
             return null;

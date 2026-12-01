@@ -490,6 +490,7 @@ final class GameLifecycle {
                     serverPlayerEntity);
             if (!echoMode && sponsorPlush != null) {
                 serverPlayerEntity.addItem(sponsorPlush);
+                io.wifi.starrailexpress.plush.PlushEquipmentManager.syncPlayerNow(serverPlayerEntity);
             }
 
             if (!echoMode) serverPlayerEntity.addItem(letter);

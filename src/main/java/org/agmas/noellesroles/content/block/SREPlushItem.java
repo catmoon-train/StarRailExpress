@@ -108,6 +108,7 @@ public class SREPlushItem extends BlockItem implements DropAndClearItem {
                 }
             }
         }
+        tooltip.add(Component.translatable("tooltip.sre.plush.edit_pose").withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.translatable("tooltip.sre.custom_player_plush.droppable").withStyle(ChatFormatting.GRAY));
     }
 }

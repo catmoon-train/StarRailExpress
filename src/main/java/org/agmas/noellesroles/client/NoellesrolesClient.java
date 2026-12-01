@@ -407,6 +407,8 @@ public class NoellesrolesClient implements ClientModInitializer {
                         registrationHelper.register(new HandCuffsFeatureRenderer(pr));
                         registrationHelper.register(new OraGoldArmFeatureRenderer(pr));
                         registrationHelper.register(new SpeakerShoulderFeatureRenderer(pr));
+                        registrationHelper.register(
+                                new io.wifi.starrailexpress.client.plush.PlushWearableFeatureRenderer(pr));
                     }
                 });
 
