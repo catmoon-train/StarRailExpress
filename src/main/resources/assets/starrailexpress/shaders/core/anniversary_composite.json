@@ -11,6 +11,7 @@
     {"name": "TexelSize", "type": "float", "count": 2, "values": [0.001,0.001]},
     {"name": "Time", "type": "float", "count": 1, "values": [0]},
     {"name": "Flash", "type": "float", "count": 1, "values": [0]},
+    {"name": "Warp", "type": "float", "count": 1, "values": [0]},
     {"name": "VignetteStrength", "type": "float", "count": 1, "values": [1]},
     {"name": "SunPos", "type": "float", "count": 2, "values": [0.76,0.72]}
   ]

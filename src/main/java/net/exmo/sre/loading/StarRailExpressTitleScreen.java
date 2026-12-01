@@ -106,9 +106,11 @@ public class StarRailExpressTitleScreen extends Screen {
     private float sceneTime;
     private static final AtomicBoolean waitingForContinue = new AtomicBoolean(true);
     private float continueAlpha = 0.0F;
+    private float openingCurtain = 0.0F;
     private float introProgress = 0.0F;
     private float menuAnimTime = 0.0F;
     private float transitionFlash = 0.0F;
+    private float warpAmount = 0.0F;
 
     private float parallaxX = 0.0F;
     private float parallaxY = 0.0F;
@@ -491,15 +493,19 @@ public class StarRailExpressTitleScreen extends Screen {
         // 推进开场 & 菜单入场 & 日志平滑动画
         long elapsed = Util.getMillis() - this.screenOpenTime;
         this.continueAlpha = Mth.clamp(elapsed / 850.0F, 0.0F, 1.0F);
+        this.openingCurtain = Mth.clamp(elapsed / 1300.0F, 0.0F, 1.0F);
         boolean waiting = waitingForContinue.get();
         if (!waiting) {
-            this.introProgress = Math.min(1.0F, this.introProgress + dt * 0.85F);
+            this.introProgress = Math.min(1.0F, this.introProgress + dt * 0.62F);
             this.menuAnimTime += dt;
+            // 相机俯冲阶段（introProgress 0->1）峰值星穹跃迁动态模糊
+            this.warpAmount = Mth.sin(this.introProgress * (float) Math.PI) * 0.85F;
         } else {
             this.introProgress = 0.0F;
+            this.warpAmount = 0.0F;
         }
         if (this.transitionFlash > 0.0F) {
-            this.transitionFlash = Math.max(0.0F, this.transitionFlash - dt * 1.15F);
+            this.transitionFlash = Math.max(0.0F, this.transitionFlash - dt * 0.95F);
         }
 
         float expandTarget = this.changelogExpanded ? 1.0F : 0.0F;
@@ -514,7 +520,10 @@ public class StarRailExpressTitleScreen extends Screen {
         // 2. 前景轻柔金色星尘（最强视差层）
         renderForegroundGoldDust(g, waiting ? 0.45F : 0.90F);
 
-        // 3. UI 叠层
+        // 3. 电影级宽银幕上下遮幅条（等待界面保持，进入主菜单后丝滑收起）
+        renderLetterboxBars(g, waiting);
+
+        // 4. UI 叠层
         if (waiting) {
             renderContinuePrompt(g);
         } else {
@@ -533,7 +542,7 @@ public class StarRailExpressTitleScreen extends Screen {
     private void renderBackgroundScene(GuiGraphics g, float delta, boolean waiting) {
         boolean rendered3d = AnniversaryTitleSceneRenderer.render(
                 g, this.width, this.height, this.sceneTime,
-                this.introProgress, this.transitionFlash,
+                this.introProgress, this.transitionFlash, this.warpAmount,
                 this.parallaxX, this.parallaxY, waiting);
         if (rendered3d) {
             return;
@@ -545,6 +554,22 @@ public class StarRailExpressTitleScreen extends Screen {
             PANORAMA.render(g, this.width, this.height, 1.0F, delta);
         }
         g.fillGradient(0, 0, this.width, this.height, 0x66060812, 0xAA0A0B14);
+    }
+
+    private void renderLetterboxBars(GuiGraphics g, boolean waiting) {
+        float openFactor = waiting ? 1.0F : (1.0F - easeOutCubic(Mth.clamp(this.introProgress * 1.45F, 0.0F, 1.0F)));
+        if (openFactor <= 0.01F) {
+            return;
+        }
+        int barH = Math.round(this.height * 0.062F * openFactor);
+        if (barH <= 1) {
+            return;
+        }
+        g.fill(0, 0, this.width, barH, 0xEE05060A);
+        g.fill(0, this.height - barH, this.width, this.height, 0xEE05060A);
+        int goldLine = withAlpha(0xD9A441, 0.72F * openFactor);
+        g.fill(0, barH - 1, this.width, barH, goldLine);
+        g.fill(0, this.height - barH, this.width, this.height - barH + 1, goldLine);
     }
 
     private void renderForegroundGoldDust(GuiGraphics g, float intensity) {
@@ -567,40 +592,49 @@ public class StarRailExpressTitleScreen extends Screen {
 
     private void renderContinuePrompt(GuiGraphics g) {
         float alpha = easeOutCubic(this.continueAlpha);
+        float curtain = easeOutCubic(this.openingCurtain);
         int cx = (int) (this.width / 2.0F - this.parallaxX * 6.0F);
         int cy = (int) (this.height * 0.48F - this.parallaxY * 4.0F);
 
-        // 旋转金色星穹罗盘徽记
-        drawRotatingStarEmblem(g, cx, cy - 52, 13, this.sceneTime, alpha);
+        // 首帧幕启横向星光流线展开
+        if (curtain < 0.99F) {
+            float flashAlpha = (1.0F - curtain);
+            int halfBeam = Math.round((this.width * 0.48F) * curtain);
+            g.fillGradient(cx - halfBeam, cy - 2, cx, cy - 1, 0x00FFE49C, withAlpha(0xFFE49C, flashAlpha * 0.85F));
+            g.fillGradient(cx, cy - 2, cx + halfBeam, cy - 1, withAlpha(0xFFE49C, flashAlpha * 0.85F), 0x00FFE49C);
+        }
+
+        // 双环旋转金色星穹罗盘徽记
+        drawRotatingStarEmblem(g, cx, cy - 56, 20, this.sceneTime, alpha);
 
         // 一周年徽章
         String badge = I18n.get("menu.sre.anniversary_badge");
-        int badgeW = this.font.width(badge) + 18;
+        int badgeW = this.font.width(badge) + 20;
         int bx = cx - badgeW / 2;
         int by = cy - 30;
         UiSurface.roundRect(g, bx, by, bx + badgeW, by + 16, UiSurface.RADIUS_CHIP,
-                withAlpha(0x161310, 0.78F * alpha));
+                withAlpha(0x161310, 0.82F * alpha));
         UiSurface.roundBorder(g, bx, by, bx + badgeW, by + 16, UiSurface.RADIUS_CHIP, 1,
-                withAlpha(0xD9A441, 0.85F * alpha));
+                withAlpha(0xD9A441, 0.90F * alpha));
         g.drawString(this.font, badge, cx - this.font.width(badge) / 2, by + 4,
                 withAlpha(0xFFE4A0, alpha), false);
 
-        // 居中放大主标题
+        // 居中放大主标题（带轻微入场缩放）
         String brand = "STARRAIL EXPRESS";
-        float titleScale = this.width >= 560 ? 2.0F : 1.5F;
+        float titleScale = (this.width >= 560 ? 2.05F : 1.55F) * (0.94F + 0.06F * curtain);
         g.pose().pushPose();
         g.pose().translate(cx, cy - 4, 0.0F);
         g.pose().scale(titleScale, titleScale, 1.0F);
         int bw = this.font.width(brand);
-        g.drawString(this.font, brand, -bw / 2 + 1, 1, withAlpha(0x3A2408, 0.65F * alpha), false);
+        g.drawString(this.font, brand, -bw / 2 + 1, 1, withAlpha(0x3A2408, 0.72F * alpha), false);
         g.drawString(this.font, brand, -bw / 2, 0, withAlpha(0xFFF3D4, alpha), false);
         g.pose().popPose();
 
         // 两侧翼线 + 中心菱形
-        int wingW = Math.min(130, this.width / 4);
+        int wingW = Math.round(Math.min(145, this.width / 4) * curtain);
         int lineY = cy + 20;
-        g.fillGradient(cx - wingW, lineY, cx - 8, lineY + 1, 0x00D9A441, withAlpha(0xD9A441, 0.85F * alpha));
-        g.fillGradient(cx + 8, lineY, cx + wingW, lineY + 1, withAlpha(0xD9A441, 0.85F * alpha), 0x00D9A441);
+        g.fillGradient(cx - wingW, lineY, cx - 8, lineY + 1, 0x00D9A441, withAlpha(0xD9A441, 0.88F * alpha));
+        g.fillGradient(cx + 8, lineY, cx + wingW, lineY + 1, withAlpha(0xD9A441, 0.88F * alpha), 0x00D9A441);
         drawDiamond(g, cx, lineY, 3, withAlpha(0xFFE59E, alpha));
 
         // 呼吸提示文案
@@ -610,7 +644,7 @@ public class StarRailExpressTitleScreen extends Screen {
         g.drawString(this.font, title, cx - this.font.width(title) / 2, cy + 36,
                 withAlpha(0xF8E8C2, alpha * pulse), true);
         g.drawString(this.font, sub, cx - this.font.width(sub) / 2, cy + 50,
-                withAlpha(0xB8A482, alpha * 0.72F), false);
+                withAlpha(0xB8A482, alpha * 0.74F), false);
     }
 
     // ─────────────────────────────────────────────────────────────────
@@ -1268,18 +1302,36 @@ public class StarRailExpressTitleScreen extends Screen {
     }
 
     private void drawRotatingStarEmblem(GuiGraphics g, int cx, int cy, int radius, float time, float alpha) {
-        int ringCol = withAlpha(0xD9A441, 0.72F * alpha);
-        int coreCol = withAlpha(0xFFE7A2, alpha);
-        // 旋转外四角星芒点
-        for (int i = 0; i < 8; i++) {
-            float ang = time * 0.65F + i * (float) (Math.PI / 4.0);
+        int outerCol = withAlpha(0xD9A441, 0.68F * alpha);
+        int innerCol = withAlpha(0x70D8F0, 0.65F * alpha);
+        int coreCol = withAlpha(0xFFE8A4, alpha);
+
+        // 外环 12 点刻度（慢速顺时针）
+        for (int i = 0; i < 12; i++) {
+            float ang = time * 0.48F + i * (float) (Math.PI / 6.0);
             int px = cx + Math.round(Mth.cos(ang) * radius);
-            int py = cy + Math.round(Mth.sin(ang) * (radius * 0.65F));
-            int dot = (i % 2 == 0) ? 2 : 1;
+            int py = cy + Math.round(Mth.sin(ang) * (radius * 0.68F));
+            int dot = (i % 3 == 0) ? 2 : 1;
             g.fill(px - dot / 2, py - dot / 2, px + dot / 2 + 1, py + dot / 2 + 1,
-                    (i % 2 == 0) ? coreCol : ringCol);
+                    (i % 3 == 0) ? coreCol : outerCol);
         }
-        drawDiamond(g, cx, cy, 4, coreCol);
+
+        // 内环 8 点星辉（快速逆时针）
+        float innerR = radius * 0.62F;
+        for (int i = 0; i < 8; i++) {
+            float ang = -time * 0.85F + i * (float) (Math.PI / 4.0);
+            int px = cx + Math.round(Mth.cos(ang) * innerR);
+            int py = cy + Math.round(Mth.sin(ang) * (innerR * 0.68F));
+            g.fill(px, py, px + 1, py + 1, (i % 2 == 0) ? coreCol : innerCol);
+        }
+
+        // 十字微光芒 + 中心星钻
+        int flare = 7 + Math.round(2.0F * Mth.sin(time * 2.8F));
+        g.fillGradient(cx - flare, cy, cx, cy + 1, 0x00FFE8A4, coreCol);
+        g.fillGradient(cx, cy, cx + flare, cy + 1, coreCol, 0x00FFE8A4);
+        g.fillGradient(cx, cy - flare + 2, cx + 1, cy, 0x00FFE8A4, coreCol);
+        g.fillGradient(cx, cy, cx + 1, cy + flare - 2, coreCol, 0x00FFE8A4);
+        drawDiamond(g, cx, cy, 3, coreCol);
     }
 
     private static void drawDiamond(GuiGraphics g, int cx, int cy, int r, int color) {
