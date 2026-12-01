@@ -165,7 +165,7 @@ public class PuppeteerBodyEntity extends LivingEntity {
             this.setPose(owner.getPose());
 
             // 傀儡师 / 渡鸦 / 愚者会议 / 克隆替身 / 布袋鬼 / 404 生成的玩家傀儡
-            // 继承源玩家的反重力状态，并在存活期间持续跟随。
+            // 只继承释放前的反重力状态；持续期间源玩家自己的变化不影响本体。
             if (owner instanceof ServerPlayer serverPlayer) {
                 GravityFlipEntityHandler.bind(serverPlayer, this);
             }

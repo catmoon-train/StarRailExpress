@@ -39,6 +39,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.content.effects.GravityFlipEntityHandler;
 import org.agmas.noellesroles.content.entity.PuppeteerBodyEntity;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModEntities;
@@ -345,6 +346,8 @@ public class RavenRoleData extends SimpleRoleData {
                     stack -> stack.is(TMMItems.KNIFE) || stack.is(TMMItems.LOCKPICK));
 
             removeBody(serverPlayer.serverLevel());
+            // 反重力恢复成释放傀儡前的状态，狩猎期间的变化不带回本体
+            GravityFlipEntityHandler.restoreOwnerFlip(serverPlayer);
             // 如果游戏已结束，不要传送到本体傀儡位置——正常游戏结束流程会统一传送到大厅
             SREGameWorldComponent game = SREGameWorldComponent.KEY.get(player.level());
             if (game.isRunning()) {

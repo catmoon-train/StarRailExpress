@@ -119,6 +119,38 @@ public interface SREBlocks {
           .lightLevel((blockStatex) -> SimpleTrainLightBlock.lightBlockSupplier(15, blockStatex))
           .pushReaction(PushReaction.DESTROY)));
 
+  // 以下列车光源方块均带 LIT / ACTIVE 状态，受列车断电机制统一控制
+  Block TRAIN_GLOWSTONE = registerBlock("train_glowstone",
+      new SimpleTrainLightBlock(
+          Block.Properties.of().mapColor(MapColor.QUARTZ).strength(0.3F).sound(SoundType.GLASS)
+              .lightLevel((blockStatex) -> SimpleTrainLightBlock.lightBlockSupplier(15, blockStatex))));
+  /** 与原版红石灯一样靠红信号开关，额外受 ACTIVE 状态控制。 */
+  Block TRAIN_REDSTONE_LAMP = registerBlock("train_redstone_lamp",
+      new TrainRedstoneLampBlock(
+          Block.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.REDSTONE_LAMP)
+              .lightLevel((blockStatex) -> SimpleTrainLightBlock.lightBlockSupplier(15, blockStatex))));
+  Block TRAIN_OCHRE_FROGLIGHT = registerBlock("train_ochre_froglight",
+      new SimpleTrainLightBlock(
+          Block.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(1.0F).sound(SoundType.SHROOMLIGHT)
+              .lightLevel((blockStatex) -> SimpleTrainLightBlock.lightBlockSupplier(15, blockStatex))));
+  Block TRAIN_VERDANT_FROGLIGHT = registerBlock("train_verdant_froglight",
+      new SimpleTrainLightBlock(
+          Block.Properties.of().mapColor(MapColor.COLOR_GREEN).strength(1.0F).sound(SoundType.SHROOMLIGHT)
+              .lightLevel((blockStatex) -> SimpleTrainLightBlock.lightBlockSupplier(15, blockStatex))));
+  Block TRAIN_PEARLESCENT_FROGLIGHT = registerBlock("train_pearlescent_froglight",
+      new SimpleTrainLightBlock(
+          Block.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(1.0F).sound(SoundType.SHROOMLIGHT)
+              .lightLevel((blockStatex) -> SimpleTrainLightBlock.lightBlockSupplier(15, blockStatex))));
+  Block TRAIN_END_ROD = registerBlock("train_end_rod",
+      new TrainEndRodBlock(
+          Block.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.END_ROD)
+              .lightLevel((blockStatex) -> SimpleTrainLightBlock.lightBlockSupplier(14, blockStatex))));
+  /** 与原版铜灯一样可用红石/右键切换，额外受 ACTIVE 状态控制。 */
+  Block TRAIN_COPPER_LAMP = registerBlock("train_copper_lamp",
+      new TrainCopperBulbBlock(
+          Block.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.COPPER_BULB)
+              .lightLevel((blockStatex) -> SimpleTrainLightBlock.lightBlockSupplier(15, blockStatex))));
+
 
   @SuppressWarnings("unchecked")
   public static <T extends Block> T registerBlock(String id, T block) {

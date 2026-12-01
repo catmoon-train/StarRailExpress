@@ -41,6 +41,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.component.ModComponents;
+import org.agmas.noellesroles.content.effects.GravityFlipEntityHandler;
 import org.agmas.noellesroles.content.entity.PuppeteerBodyEntity;
 import org.agmas.noellesroles.init.ModEntities;
 import org.agmas.noellesroles.init.ModItems;
@@ -522,6 +523,9 @@ public class PuppeteerPlayerComponent implements RoleComponent, ServerTickingCom
 
         // 移除本体标记实体
         removeBodyMarker();
+
+        // 反重力恢复成释放傀儡前的状态，傀儡期间的变化不带回本体
+        GravityFlipEntityHandler.restoreOwnerFlip(serverPlayer);
 
         // 传送回本体位置
         serverPlayer.teleportTo(

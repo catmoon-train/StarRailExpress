@@ -38,6 +38,7 @@ import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.TorchBlock;
+import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
@@ -93,6 +94,13 @@ public final class SREDecorationBlocks {
                     BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK)));
     public static final Block IRON_BLOCK_SLAB = registerBlock("iron_block_slab",
             new SlabBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK)));
+    /** 雕纹石英楼梯：材质取自原版雕纹石英块，属性也直接复制它。 */
+    public static final Block CHISELED_QUARTZ_STAIRS = registerBlock("chiseled_quartz_stairs",
+            new StairBlock(Blocks.CHISELED_QUARTZ_BLOCK.defaultBlockState(),
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.CHISELED_QUARTZ_BLOCK)));
+    /** 石英墙：材质取自原版石英块，沿用其它墙体的实心受力属性。 */
+    public static final Block QUARTZ_WALL = registerBlock("quartz_wall",
+            new WallBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.QUARTZ_BLOCK).forceSolidOn()));
     public static final Block RED_MUSHROOM_BLOCK_STAIRS = registerBlock("red_mushroom_block_stairs",
             new StairBlock(Blocks.RED_MUSHROOM_BLOCK.defaultBlockState(),
                     BlockBehaviour.Properties.ofFullCopy(Blocks.RED_MUSHROOM_BLOCK)));
@@ -318,6 +326,8 @@ public final class SREDecorationBlocks {
             registerBlockItem(DEEP_BLUE_BRICK_SLAB),
             registerBlockItem(IRON_BLOCK_STAIRS),
             registerBlockItem(IRON_BLOCK_SLAB),
+            registerBlockItem(CHISELED_QUARTZ_STAIRS),
+            registerBlockItem(QUARTZ_WALL),
             registerBlockItem(RED_MUSHROOM_BLOCK_STAIRS),
             registerBlockItem(RED_MUSHROOM_BLOCK_SLAB),
             registerBlockItem(BROWN_MUSHROOM_BLOCK_STAIRS),

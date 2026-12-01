@@ -27,10 +27,10 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * 领域期间的反重力暂停 / 恢复。
  *
- * <p>领域标记（{@code ModEffects.DOMAIN_MARK}）进入时记下玩家以前是否处于反重力，
- *然后把药水路径和方块路径都清掉；退出时按原样恢复。领域里的传送、天花板、方块碰撞
+ * <p>领域标记（{@code ModEffects.DOMAIN_MARK}）进入时记下玩家进入前的反重力状态（无论是否处于反重力），
+ *然后把药水路径和方块路径都清掉；退出时严格按快照恢复。领域里的传送、天花板、方块碰撞
  *都不应该被反重力干扰，所以进入时是「暂停」而不是「屏蔽判定」：
- *退出后玩家立刻回到原先的重力方向，不需要重新踩一次反重力方块。
+ *期间踩到反重力方块或喝下药水不会被记下，退出后玩家立刻回到进入前的重力方向。
  */
 public final class GravityFlipDomainHandler {
 
@@ -47,7 +47,7 @@ public final class GravityFlipDomainHandler {
         return SUSPENDED.containsKey(playerId);
     }
 
-    /** 进入领域：清掉两条反重力路径，并存下进入前的状态。 */
+    /** 进入领域：清掉两条反重力路径，并存下进入前的状态（即使当前没有反重力也要存）。 */
     public static void onDomainEntered(ServerPlayer player) {
         if (player == null || player.level().isClientSide()) {
             return;
@@ -58,9 +58,6 @@ public final class GravityFlipDomainHandler {
         }
         boolean blockFlipped = GravityFlipManager.isFlipped(player);
         MobEffectInstance potion = player.getEffect(ModEffects.GRAVITY_FLIP);
-        if (!blockFlipped && potion == null) {
-            return;
-        }
         SUSPENDED.put(id, new Saved(blockFlipped, potion == null ? null : new MobEffectInstance(potion)));
         if (potion != null) {
             player.removeEffect(ModEffects.GRAVITY_FLIP);
@@ -71,7 +68,7 @@ public final class GravityFlipDomainHandler {
         GravityFlipManager.syncFlipState(player);
     }
 
-    /** 退出领域：若进入前有反重力，立刻恢复（含客户端同步）。 */
+    /** 退出领域：清掉期间获得的状态，严格恢复到进入前的快照（含客户端同步）。 */
     public static void onDomainExited(ServerPlayer player) {
         if (player == null || player.level().isClientSide()) {
             return;
@@ -86,6 +83,12 @@ public final class GravityFlipDomainHandler {
             return;
         }
         SUSPENDED.remove(id);
+        if (!saved.blockFlipped && GravityFlipManager.isFlipped(player)) {
+            GravityFlipManager.setBlockFlipped(player, false);
+        }
+        if (saved.potion == null && player.hasEffect(ModEffects.GRAVITY_FLIP)) {
+            player.removeEffect(ModEffects.GRAVITY_FLIP);
+        }
         if (saved.potion != null) {
             player.addEffect(new MobEffectInstance(saved.potion));
         }

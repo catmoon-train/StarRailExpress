@@ -54,6 +54,7 @@ public interface TMMModelLayers {
         BlockRenderLayerMap.INSTANCE.putBlock(SREBlocks.TRAIN_TORCH, RenderType.cutout());
         BlockRenderLayerMap.INSTANCE.putBlock(SREBlocks.TRAIN_SOUL_LANTERN, RenderType.cutout());
         BlockRenderLayerMap.INSTANCE.putBlock(SREBlocks.TRAIN_VANILLA_LANTERN, RenderType.cutout());
+        BlockRenderLayerMap.INSTANCE.putBlock(SREBlocks.TRAIN_END_ROD, RenderType.cutout());
         BlockRenderLayerMap.INSTANCE.putBlock(SREBlocks.WALL_TRAIN_TORCH, RenderType.cutout());
         BlockRenderLayerMap.INSTANCE.putBlock(SREBlocks.TRAIN_TORCH_LEVER, RenderType.cutout());
         BlockRenderLayerMap.INSTANCE.putBlock(SREDecorationBlocks.BLUE_TORCH, RenderType.cutout());
