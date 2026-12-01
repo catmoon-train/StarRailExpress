@@ -316,6 +316,7 @@ public class SREClient implements ClientModInitializer {
         io.wifi.starrailexpress.client.render.ShaderPackFog.register();
         io.wifi.starrailexpress.settlement.client.SettlementClient.register();
         net.exmo.sre.loading.AnniversaryTitleSceneRenderer.register();
+        io.wifi.starrailexpress.content.anniversary.client.AnniversaryCandyClient.register();
         LetterNewspaperBuilder.init();
         RhythmMapManager.registerEvents();
         SceneAssetClient.initialize();
