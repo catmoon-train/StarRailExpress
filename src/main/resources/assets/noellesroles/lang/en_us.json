@@ -5544,7 +5544,7 @@
   "item.noellesroles.grapple_hook.tooltip": "Aim at a wall, ceiling, or ground within 15 blocks to swing yourself there. Single-use, anyone can use it.",
   "skill.noellesroles.assault_trooper.charge": "Charge",
   "message.noellesroles.assault_trooper.discharged": "Stamina drained. Press the skill key again to recharge.",
-  "message.noellesroles.assault_trooper.recharged": "Stamina refilled, Speed I for 5 seconds.",
+  "message.noellesroles.assault_trooper.recharged": "Restored the drained stamina, Speed I for 5 seconds.",
   "message.noellesroles.assault_trooper.shop_has_glove": "You already have a Pounce Glove in your hotbar.",
   "message.noellesroles.pounce_glove.cooldown": "Pounce Glove is cooling down.",
   "message.noellesroles.pounce_glove.stunned": "Stunned by %s's Pounce Glove",

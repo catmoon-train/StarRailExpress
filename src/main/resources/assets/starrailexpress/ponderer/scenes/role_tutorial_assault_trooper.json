@@ -260,9 +260,9 @@
             "label": "ponder.starrailexpress.label.skill",
             "lines": [
               {
-                "en_us": "Skill \"Charge\": press the skill key to empty your current stamina; press it again at any time to refill it, gain Speed I for 5 seconds, and then enter a 60-second cooldown",
-                "zh_cn": "技能「蓄能」：按下技能键后立即清空当前体力，之后任意时间再次按下技能键会立即回满体力并获得5秒速度1，然后进入60秒冷却",
-                "zh_tw": "技能「蓄能」：按下技能鍵後立即清空當前體力，之後任意時間再次按下技能鍵會立即回滿體力並獲得5秒速度1，然後進入60秒冷卻"
+                "en_us": "Skill \"Charge\": press the skill key to empty your current stamina; press it again at any time to restore the stamina you lost, gain Speed I for 5 seconds, and then enter a 60-second cooldown",
+                "zh_cn": "技能「蓄能」：按下技能键后立即清空当前体力，之后任意时间再次按下技能键会恢复第一次按键时扣除的体力并获得5秒速度1，然后进入60秒冷却",
+                "zh_tw": "技能「蓄能」：按下技能鍵後立即清空當前體力，之後任意時間再次按下技能鍵會恢復第一次按鍵時扣除的體力並獲得5秒速度1，然後進入60秒冷卻"
               }
             ]
           },

@@ -7,6 +7,7 @@ import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.content.command.StaminaCommand;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.util.PlayerStaminaGetter;
 import io.wifi.starrailexpress.util.ShopEntry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -24,7 +25,7 @@ import java.util.List;
 
 /**
  * 突击兵（平民阵营）：体力为平民的 1.6 倍，自带扑击手套，可购买钩索与备用扑击手套。
- * 技能「蓄能」先排空体力，任意时间再次按下技能键回满体力并获得 5 秒速度 I。
+ * 技能「蓄能」先排空体力并记录扣除量，任意时间再次按下技能键恢复等量体力并获得 5 秒速度 I。
  */
 public class AssaultTrooperRole extends NormalRole {
     /** 钩索售价。 */
@@ -79,9 +80,9 @@ public class AssaultTrooperRole extends NormalRole {
     }
 
     /**
-     * 蓄能：第一次按键排空体力且不进入冷却；再次按键回满体力、给予速度 I 并进入 60 秒冷却。
+     * 蓄能：第一次按键排空体力并记录扣除量且不进入冷却；再次按键恢复等量的体力、给予速度 I 并进入 60 秒冷却。
      *
-     * @return 只有真正完成「回满体力」的一次按键才返回 true，交由 RoleSkill 消耗冷却
+     * @return 只有真正完成「恢复体力」的一次按键才返回 true，交由 RoleSkill 消耗冷却
      */
     public static boolean triggerCharge(RoleSkill.RoleSkillContext context) {
         ServerPlayer player = context.player();
@@ -93,6 +94,12 @@ public class AssaultTrooperRole extends NormalRole {
             return false;
         }
         if (!data.discharged) {
+            int maxStamina = maxStamina(player);
+            float current = player instanceof PlayerStaminaGetter getter
+                    ? getter.starrailexpress$getStamina() : 0.0F;
+            // -1 表示体力尚未初始化，按满体力计算本次扣除量
+            data.storedStamina = current < 0.0F && maxStamina > 0 && maxStamina < Integer.MAX_VALUE
+                    ? (float) maxStamina : Math.max(0.0F, current);
             StaminaCommand.setStamina(player, 0.0F, true);
             data.discharged = true;
             data.sync();
@@ -100,12 +107,10 @@ public class AssaultTrooperRole extends NormalRole {
             return false;
         }
 
-        int maxStamina = maxStamina(player);
-        if (maxStamina > 0 && maxStamina < Integer.MAX_VALUE) {
-            StaminaCommand.setStamina(player, (float) maxStamina, true);
-        }
+        StaminaCommand.setStamina(player, data.storedStamina, true);
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, SPEED_DURATION_TICKS, 0, false, true, true));
         data.discharged = false;
+        data.storedStamina = 0.0F;
         data.readyAt = GameUtils.getTicksFromGameStart(player.level()) + CHARGE_COOLDOWN_SECONDS * 20L;
         data.sync();
         player.displayClientMessage(Component.translatable("message.noellesroles.assault_trooper.recharged"), true);

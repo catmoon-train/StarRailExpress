@@ -5667,7 +5667,7 @@
   "item.noellesroles.grapple_hook.tooltip": "對準15格內的牆壁、天花板或地面使用，把自己拉盪到落點。一次性用品，任何人都可以使用。",
   "skill.noellesroles.assault_trooper.charge": "蓄能",
   "message.noellesroles.assault_trooper.discharged": "體力已排空，再次按下技能鍵即可蓄能",
-  "message.noellesroles.assault_trooper.recharged": "體力已回滿，獲得5秒速度1",
+  "message.noellesroles.assault_trooper.recharged": "已恢復排空時扣除的體力，獲得5秒速度1",
   "message.noellesroles.assault_trooper.shop_has_glove": "快捷欄中已有撲擊手套",
   "message.noellesroles.pounce_glove.cooldown": "撲擊手套冷卻中",
   "message.noellesroles.pounce_glove.stunned": "被%s的撲擊手套擊暈",

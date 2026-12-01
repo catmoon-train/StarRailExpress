@@ -535,7 +535,7 @@ public class ModRolesInitialEventRegister {
                         .announceToSelf(false)
                         .build());
 
-        // 突击兵【蓄能】：第一次按键排空体力，再次按键回满体力并获得 5 秒速度 I，随后进入 60 秒冷却。
+        // 突击兵【蓄能】：第一次按键排空体力，再次按键恢复第一次按键扣除的体力并获得 5 秒速度 I，随后进入 60 秒冷却。
         RoleSkill.register(ModRoles.ASSAULT_TROOPER,
                 RoleSkill.skill(SRE.id("assault_trooper_charge"),
                         "skill.noellesroles.assault_trooper.charge",
