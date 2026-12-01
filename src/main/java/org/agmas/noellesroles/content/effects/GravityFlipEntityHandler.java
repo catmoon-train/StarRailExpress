@@ -19,9 +19,12 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.packet.GravityFlipS2CPacket;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 import java.util.UUID;
@@ -32,7 +35,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>技能、被动、愚者开会会在原地留一个玩家形态的实体。它们不是 {@link Player}，
  * 原本完全不参与反重力。这里在生成时（{@code setOwner} / {@code setup}）把源玩家的反重力
- * 状态复制到傀儡实体上，并在傀儡存活期间逐 tick 跟随源玩家：
+ * 状态复制到傀儡实体上，这份快照在傀儡存活期间<b>保持不变</b>：
  * <ul>
  *     <li>服务端按实体 UUID 记录权威状态；</li>
  *     <li>复用 {@link GravityFlipS2CPacket} 把状态同步给所有客户端；</li>
@@ -40,13 +43,22 @@ import java.util.concurrent.ConcurrentHashMap;
  *     于是重力翻转 / 撞天花板落地 / 倒立渲染等现有逻辑对傀儡自动生效；</li>
  *     <li>源玩家掉线或傀儡被清除时状态立即复位，不会留下永久倒立的实体。</li>
  * </ul>
+ *
+ * <p>源玩家在傀儡持续期间自己踩到反重力方块或喝下药水，都算「期间的变化」：
+ * 不会写回傀儡的快照，返回本体时还会由 {@link #restoreOwnerFlip(ServerPlayer)} 还原成
+ * 释放傀儡前的状态。
  */
 public final class GravityFlipEntityHandler {
 
     private record Entry(Entity puppet, UUID ownerId, boolean flipped) {
     }
 
+    /** 释放傀儡前源玩家的反重力快照（方块路径 + 药水路径）。 */
+    private record OwnerFlip(boolean blockFlipped, @Nullable MobEffectInstance potion) {
+    }
+
     private static final Map<UUID, Entry> PUPPETS = new ConcurrentHashMap<>();
+    private static final Map<UUID, OwnerFlip> OWNER_FLIPS = new ConcurrentHashMap<>();
 
     private GravityFlipEntityHandler() {
     }
@@ -55,11 +67,16 @@ public final class GravityFlipEntityHandler {
         ServerTickEvents.END_WORLD_TICK.register(GravityFlipEntityHandler::tick);
     }
 
-    /** 生成玩家傀儡时调用：复制源玩家当前的反重力状态。 */
+    /**
+     * 生成玩家傀儡时调用：记下源玩家释放傀儡前的反重力状态，并复制给傀儡。
+     *
+     * <p>这份快照此后不再随源玩家变化，直到傀儡被清除。
+     */
     public static void bind(ServerPlayer owner, Entity puppet) {
         if (owner == null || puppet == null || puppet.level().isClientSide()) {
             return;
         }
+        captureOwnerFlip(owner);
         boolean flipped = GravityFlipEffect.isFlipped(owner);
         Entry previous = PUPPETS.get(puppet.getUUID());
         if (previous != null && previous.flipped() == flipped
@@ -68,6 +85,46 @@ public final class GravityFlipEntityHandler {
         }
         PUPPETS.put(puppet.getUUID(), new Entry(puppet, owner.getUUID(), flipped));
         broadcast(puppet, flipped);
+    }
+
+    /**
+     * 记录源玩家的反重力状态。重复释放傀儡时保留第一次（最早）的快照。
+     */
+    private static void captureOwnerFlip(ServerPlayer owner) {
+        UUID id = owner.getUUID();
+        if (OWNER_FLIPS.containsKey(id)) {
+            return;
+        }
+        MobEffectInstance potion = owner.getEffect(ModEffects.GRAVITY_FLIP);
+        OWNER_FLIPS.put(id, new OwnerFlip(GravityFlipManager.isFlipped(owner),
+                potion == null ? null : new MobEffectInstance(potion)));
+    }
+
+    /**
+     * 玩家返回本体时调用：把反重力严格还原成释放傀儡前的状态。
+     *
+     * <p>傀儡持续期间玩家自己获得的反重力（方块 / 药水）会被清掉；释放前已有的反重力则恢复。
+     * 没有记录过快照（不是本次傀儡流程）时不做任何改动。
+     */
+    public static void restoreOwnerFlip(ServerPlayer owner) {
+        if (owner == null || owner.level().isClientSide()) {
+            return;
+        }
+        OwnerFlip saved = OWNER_FLIPS.remove(owner.getUUID());
+        if (saved == null) {
+            return;
+        }
+        boolean hasPotion = owner.hasEffect(ModEffects.GRAVITY_FLIP);
+        if (saved.potion() == null && hasPotion) {
+            owner.removeEffect(ModEffects.GRAVITY_FLIP);
+        }
+        if (GravityFlipManager.isFlipped(owner) != saved.blockFlipped()) {
+            GravityFlipManager.setBlockFlipped(owner, saved.blockFlipped());
+        }
+        if (saved.potion() != null) {
+            owner.addEffect(new MobEffectInstance(saved.potion()));
+        }
+        GravityFlipManager.syncFlipState(owner);
     }
 
     /** 非玩家实体是否处于反重力（供 GravityFlipEffect 与各 mixin 查询）。 */
@@ -95,11 +152,11 @@ public final class GravityFlipEntityHandler {
                 }
                 continue;
             }
+            // 快照不跟随源玩家期间的变化；只在源玩家掉线 / 不在场时复位，避免留下永久倒立的实体。
             Player owner = world.getPlayerByUUID(entry.ownerId());
-            boolean desired = owner != null && GravityFlipEffect.isFlipped(owner);
-            if (desired != entry.flipped()) {
-                PUPPETS.put(puppet.getUUID(), new Entry(puppet, entry.ownerId(), desired));
-                broadcast(puppet, desired);
+            if (entry.flipped() && (owner == null || owner.isRemoved() || !owner.isAlive())) {
+                PUPPETS.put(puppet.getUUID(), new Entry(puppet, entry.ownerId(), false));
+                broadcast(puppet, false);
             }
         }
     }
@@ -120,5 +177,6 @@ public final class GravityFlipEntityHandler {
             }
         }
         PUPPETS.clear();
+        OWNER_FLIPS.clear();
     }
 }

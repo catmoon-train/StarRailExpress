@@ -79,7 +79,7 @@ public class GravityFlipEffect extends SimpleMobEffect {
      */
     public static boolean isFlipped(Entity entity) {
         if (!(entity instanceof Player player)) {
-            // 玩家傀儡 / 替身实体：由 GravityFlipEntityHandler 跟随源玩家的反重力状态。
+            // 玩家傀儡 / 替身实体：使用 GravityFlipEntityHandler 在生成时记录的反重力快照。
             return GravityFlipEntityHandler.isFlipped(entity);
         }
         if (isInDomain(player)) {

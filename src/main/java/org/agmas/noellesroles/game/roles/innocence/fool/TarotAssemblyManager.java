@@ -40,6 +40,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.entity.EntityTypeTest;
+import org.agmas.noellesroles.content.effects.GravityFlipEntityHandler;
 import org.agmas.noellesroles.content.entity.PuppeteerBodyEntity;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModEntities;
@@ -406,6 +407,9 @@ public class TarotAssemblyManager {
         player.removeEffect(ModEffects.TAROT_ASSEMBLY);
         player.removeEffect(ModEffects.DOMAIN_MARK);
         player.removeEffect(MobEffects.NIGHT_VISION);
+
+        // 反重力恢复成开会前的状态，会议期间的变化不带回本体
+        GravityFlipEntityHandler.restoreOwnerFlip(player);
 
         player.displayClientMessage(
                 Component.translatable("message.noellesroles.fool.left_meeting").withStyle(ChatFormatting.GRAY),
