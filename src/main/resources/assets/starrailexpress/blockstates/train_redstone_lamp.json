@@ -1,0 +1,12 @@
+{
+  "multipart": [
+    {
+      "when": { "lit": "false" },
+      "apply": { "model": "minecraft:block/redstone_lamp" }
+    },
+    {
+      "when": { "lit": "true" },
+      "apply": { "model": "minecraft:block/redstone_lamp_on" }
+    }
+  ]
+}

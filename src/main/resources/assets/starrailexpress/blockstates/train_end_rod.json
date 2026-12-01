@@ -1,0 +1,28 @@
+{
+  "multipart": [
+    {
+      "when": { "facing": "down" },
+      "apply": { "model": "minecraft:block/end_rod", "x": 180 }
+    },
+    {
+      "when": { "facing": "east" },
+      "apply": { "model": "minecraft:block/end_rod", "x": 90, "y": 90 }
+    },
+    {
+      "when": { "facing": "north" },
+      "apply": { "model": "minecraft:block/end_rod", "x": 90 }
+    },
+    {
+      "when": { "facing": "south" },
+      "apply": { "model": "minecraft:block/end_rod", "x": 90, "y": 180 }
+    },
+    {
+      "when": { "facing": "up" },
+      "apply": { "model": "minecraft:block/end_rod" }
+    },
+    {
+      "when": { "facing": "west" },
+      "apply": { "model": "minecraft:block/end_rod", "x": 90, "y": 270 }
+    }
+  ]
+}

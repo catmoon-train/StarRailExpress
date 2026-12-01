@@ -1,0 +1,5 @@
+{
+  "multipart": [
+    { "apply": { "model": "minecraft:block/ochre_froglight" } }
+  ]
+}

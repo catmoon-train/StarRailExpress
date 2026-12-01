@@ -1,0 +1,20 @@
+{
+  "multipart": [
+    {
+      "when": { "lit": "false", "powered": "false" },
+      "apply": { "model": "minecraft:block/copper_bulb" }
+    },
+    {
+      "when": { "lit": "false", "powered": "true" },
+      "apply": { "model": "minecraft:block/copper_bulb_powered" }
+    },
+    {
+      "when": { "lit": "true", "powered": "false" },
+      "apply": { "model": "minecraft:block/copper_bulb_lit" }
+    },
+    {
+      "when": { "lit": "true", "powered": "true" },
+      "apply": { "model": "minecraft:block/copper_bulb_lit_powered" }
+    }
+  ]
+}
