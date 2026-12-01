@@ -191,12 +191,7 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
                 TrainTask task = this.generateTask();
                 if (task != null) {
                     this.tasks.put(task.getType(), task);
-                    this.timesGotten.putIfAbsent(task.getType(), 1);
-                    this.timesGotten.put(task.getType(), this.timesGotten.get(task.getType()) + 1);
-                    // 记录任务分配时的情绪值
-                    this.moodWhenTaskAssigned = (playerMoodComponent != null) ? playerMoodComponent.getMood() : 1f;
-                    this.currentTaskAge = 0;
-                    this.parallelTaskGenerated = false;
+                    this.onTaskAssigned(task.getType());
                     // 任务出现时通过字幕报幕通知玩家（TOP 模式，兼容 broadcast）
                     if (this.player instanceof ServerPlayer sp) {
                         SRERole role = gameWorldComponent.getRole(sp);
@@ -556,7 +551,38 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
         return weight;
     }
 
+    /**
+     * 任务分配后的统一元数据初始化。自动分配与管理指令共用，
+     * 保证并列任务判定与后续任务抽取权重的行为一致。
+     */
+    public void onTaskAssigned(Task taskType) {
+        if (playerMoodComponent == null) {
+            playerMoodComponent = SREPlayerMoodComponent.KEY.get(player);
+        }
+        this.timesGotten.putIfAbsent(taskType, 1);
+        this.timesGotten.put(taskType, this.timesGotten.get(taskType) + 1);
+        this.moodWhenTaskAssigned = (playerMoodComponent != null) ? playerMoodComponent.getMood() : 1f;
+        this.currentTaskAge = 0;
+        this.parallelTaskGenerated = false;
+    }
+
     private @Nullable TrainTask createTaskInstance(Task taskType) {
+        TrainTask task = createFreshTask(taskType);
+        if (task instanceof SceneTriggeredTask && this.player instanceof ServerPlayer sp) {
+            SceneTaskManager.Type sceneType = sceneTypeOf(taskType);
+            if (sceneType != null) {
+                SceneTaskManager.assign(sp, sceneType);
+            }
+        }
+        return task;
+    }
+
+    /**
+     * 用默认计时/次数创建全新任务实例。
+     * 不要用 {@link Task#setFunction} 配合空 NBT 创建任务：那样会把 timer 读成 0，
+     * 任务会在下一 tick 被 isFulfilled() 判定为已完成。
+     */
+    public static @Nullable TrainTask createFreshTask(Task taskType) {
         return switch (taskType) {
             case SLEEP -> new SleepTask(GameConstants.SLEEP_TASK_DURATION);
             case OUTSIDE -> new OutsideTask(GameConstants.OUTSIDE_TASK_DURATION);
@@ -571,26 +597,19 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
             case CHAIR -> new ChairTask(GameConstants.CHAIR_TASK_DURATION);
             case BREATHE -> new BreatheTask(GameConstants.BREATHE_TASK_DURATION);
             case BE_ALONE -> new BeAloneTask(GameConstants.BE_ALONE_TASK_DURATION);
-            case LIGHT_STOVE -> createSceneTriggeredTask(SceneTaskManager.Type.LIGHT_STOVE, "light_stove");
-            case CLEAN_DUST -> createSceneTriggeredTask(SceneTaskManager.Type.CLEAN_DUST, "clean_dust");
-            case TRANSPORT -> createSceneTriggeredTask(SceneTaskManager.Type.TRANSPORT, "transport");
-            case PRAY -> createSceneTriggeredTask(SceneTaskManager.Type.PRAY, "pray");
-            case PRUNE_BUSH -> createSceneTriggeredTask(SceneTaskManager.Type.PRUNE_BUSH, "prune_bush");
-            case HARVEST_CROP -> createSceneTriggeredTask(SceneTaskManager.Type.HARVEST_CROP, "harvest_crop");
+            case LIGHT_STOVE -> new SceneTriggeredTask("light_stove");
+            case CLEAN_DUST -> new SceneTriggeredTask("clean_dust");
+            case TRANSPORT -> new SceneTriggeredTask("transport");
+            case PRAY -> new SceneTriggeredTask("pray");
+            case PRUNE_BUSH -> new SceneTriggeredTask("prune_bush");
+            case HARVEST_CROP -> new SceneTriggeredTask("harvest_crop");
             case MANIC -> new ManicTask();
             default -> null;
         };
     }
 
-    private TrainTask createSceneTriggeredTask(SceneTaskManager.Type sceneType, String name) {
-        if (this.player instanceof ServerPlayer sp) {
-            SceneTaskManager.assign(sp, sceneType);
-        }
-        return new SceneTriggeredTask(name);
-    }
-
-    private void clearSceneTask(Task taskType) {
-        SceneTaskManager.Type sceneType = switch (taskType) {
+    public static @Nullable SceneTaskManager.Type sceneTypeOf(Task taskType) {
+        return switch (taskType) {
             case LIGHT_STOVE -> SceneTaskManager.Type.LIGHT_STOVE;
             case CLEAN_DUST -> SceneTaskManager.Type.CLEAN_DUST;
             case TRANSPORT -> SceneTaskManager.Type.TRANSPORT;
@@ -599,6 +618,10 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
             case HARVEST_CROP -> SceneTaskManager.Type.HARVEST_CROP;
             default -> null;
         };
+    }
+
+    private void clearSceneTask(Task taskType) {
+        SceneTaskManager.Type sceneType = sceneTypeOf(taskType);
         if (sceneType != null) {
             SceneTaskManager.clear(this.player, sceneType);
         }

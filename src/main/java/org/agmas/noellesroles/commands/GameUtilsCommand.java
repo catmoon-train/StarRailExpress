@@ -1179,8 +1179,13 @@ public class GameUtilsCommand {
         source.sendFailure(Component.literal("Player task component not found.").withStyle(ChatFormatting.RED));
         return 0;
       }
-      var taskInstance = taskType.setFunction.apply(new net.minecraft.nbt.CompoundTag());
+      var taskInstance = io.wifi.starrailexpress.cca.SREPlayerTaskComponent.createFreshTask(taskType);
+      if (taskInstance == null) {
+        source.sendFailure(Component.literal("Cannot create task instance: " + taskId).withStyle(ChatFormatting.RED));
+        return 0;
+      }
       comp.tasks.put(taskType, taskInstance);
+      comp.onTaskAssigned(taskType);
       activateSceneTask(target, taskType);
       comp.sync();
       source.sendSuccess(() -> Component.translatable("Added task %s to player %s.", taskId,
@@ -1201,14 +1206,19 @@ public class GameUtilsCommand {
         source.sendFailure(Component.literal("Player task component not found.").withStyle(ChatFormatting.RED));
         return 0;
       }
+      var taskInstance = io.wifi.starrailexpress.cca.SREPlayerTaskComponent.createFreshTask(taskType);
+      if (taskInstance == null) {
+        source.sendFailure(Component.literal("Cannot create task instance: " + taskId).withStyle(ChatFormatting.RED));
+        return 0;
+      }
       comp.tasks.clear();
       comp.taskStreak = 0;
       comp.currentTaskAge = 0;
       comp.parallelTaskGenerated = false;
       comp.parallelTaskTypes.clear();
       SceneTaskManager.clear(target);
-      var taskInstance = taskType.setFunction.apply(new net.minecraft.nbt.CompoundTag());
       comp.tasks.put(taskType, taskInstance);
+      comp.onTaskAssigned(taskType);
       activateSceneTask(target, taskType);
       comp.sync();
       source.sendSuccess(() -> Component.translatable("Set task %s for player %s (previous tasks cleared).", taskId,
@@ -1275,7 +1285,7 @@ public class GameUtilsCommand {
 
   private static void activateSceneTask(ServerPlayer target,
       io.wifi.starrailexpress.cca.SREPlayerTaskComponent.Task taskType) {
-    SceneTaskManager.Type sceneType = toSceneTaskType(taskType);
+    SceneTaskManager.Type sceneType = io.wifi.starrailexpress.cca.SREPlayerTaskComponent.sceneTypeOf(taskType);
     if (sceneType != null) {
       SceneTaskManager.assign(target, sceneType);
     }
@@ -1283,24 +1293,10 @@ public class GameUtilsCommand {
 
   private static void clearSceneTask(ServerPlayer target,
       io.wifi.starrailexpress.cca.SREPlayerTaskComponent.Task taskType) {
-    SceneTaskManager.Type sceneType = toSceneTaskType(taskType);
+    SceneTaskManager.Type sceneType = io.wifi.starrailexpress.cca.SREPlayerTaskComponent.sceneTypeOf(taskType);
     if (sceneType != null) {
       SceneTaskManager.clear(target, sceneType);
     }
-  }
-
-  private static @Nullable SceneTaskManager.Type toSceneTaskType(
-      io.wifi.starrailexpress.cca.SREPlayerTaskComponent.Task taskType) {
-    return switch (taskType) {
-      case LIGHT_STOVE -> SceneTaskManager.Type.LIGHT_STOVE;
-      case CLEAN_DUST -> SceneTaskManager.Type.CLEAN_DUST;
-      case TRANSPORT -> SceneTaskManager.Type.TRANSPORT;
-      case PRAY -> SceneTaskManager.Type.PRAY;
-      case PRUNE_BUSH -> SceneTaskManager.Type.PRUNE_BUSH;
-      case HARVEST_CROP -> SceneTaskManager.Type.HARVEST_CROP;
-      case BE_ALONE -> SceneTaskManager.Type.BE_ALONE;
-      default -> null;
-    };
   }
 
   private static final class TaskIdSuggestions {
@@ -1308,6 +1304,8 @@ public class GameUtilsCommand {
         CommandContext<CommandSourceStack> ctx, SuggestionsBuilder builder) {
       for (io.wifi.starrailexpress.cca.SREPlayerTaskComponent.Task t : io.wifi.starrailexpress.cca.SREPlayerTaskComponent.Task
           .values()) {
+        if (io.wifi.starrailexpress.cca.SREPlayerTaskComponent.createFreshTask(t) == null)
+          continue;
         String name = t.name().toLowerCase();
         if (name.startsWith(builder.getRemainingLowerCase())) {
           builder.suggest(name);
