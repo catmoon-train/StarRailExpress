@@ -63,6 +63,18 @@ public class SREGameRoundEndComponent implements AutoSyncedComponent {
         KEY.sync(this.world);
     }
 
+    /**
+     * 重置本局自定义胜利相关状态，避免上一局写入的获胜职业/文案残留到下一局。
+     */
+    public void resetCustomWinnerData() {
+        this.CustomWinnerPlayers.clear();
+        this.CustomWinnerExtraRoleIds.clear();
+        this.CustomWinnerTitle = null;
+        this.CustomWinnerSubtitle = null;
+        this.CustomWinnerID = "";
+        this.CustomWinnerColor = 0;
+    }
+
     public void setPlayerWin(UUID playerUid, boolean hasWin) {
         if (playerUid == null)
             return;

@@ -164,6 +164,8 @@ final class GameLifecycle {
         // 延迟5s
         SRE.LOGGER.info("=".repeat(20));
         SRE.LOGGER.info("Game Started!");
+        // 开局即清理上一局残留的自定义胜利数据，避免额外获胜职业带进本局结算
+        SREGameRoundEndComponent.KEY.get(world).resetCustomWinnerData();
         executeFunction(world.getServer().createCommandSourceStack(), "harpymodloader:early_start_game");
         executeFunction(world.getServer().createCommandSourceStack(),
                 "harpymodloader:early_start_game_" + MapManager.last_start_map);
@@ -673,7 +675,7 @@ final class GameLifecycle {
         RadioItem.RADIO_GROUP.clear();
 
         // reset game component
-        roundEnd.CustomWinnerPlayers.clear();
+        roundEnd.resetCustomWinnerData();
 
         SREGameTimeComponent.KEY.get(world).reset();
         gameComponent.clearRoleMap(false);
