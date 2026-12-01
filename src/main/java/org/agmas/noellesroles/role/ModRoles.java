@@ -1136,6 +1136,9 @@ public class ModRoles {
             .setRoleData(AssaultTrooperRoleData::new)
             .setSpecialMapRole(MapSpecialFeatures.CAN_JUMP)
             .setCanSeeCoin(true)
+            .setDefaultMax(1)
+            .setDefaultEnableChance(8000)
+            .setCanBeRandomedByOtherRoles(false)
             .setAddedVersion("4.5");
 
     /**
