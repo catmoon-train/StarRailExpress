@@ -5008,5 +5008,7 @@
   "message.starrailexpress.candy.eat_pink": "Too sweet — KABOOM!!",
   "message.starrailexpress.candy.poop_slip": "Whoops! You slipped on poop!",
   "death_reason.starrailexpress.anniversary_candy_greed": "Bled to death after greedily taking a 3rd anniversary candy",
-  "death_reason.starrailexpress.anniversary_pink_candy": "Obliterated by a Pink Anniversary Candy"
+  "death_reason.starrailexpress.anniversary_pink_candy": "Obliterated by a Pink Anniversary Candy",
+  "menu.sre.anniversary_event.title": "★ 1ST ANNIVERSARY CELEBRATION ★",
+  "menu.sre.anniversary_event.subtitle": "Thank you for riding the StarRail Express this past year!"
 }

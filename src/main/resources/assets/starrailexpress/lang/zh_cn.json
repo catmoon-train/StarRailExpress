@@ -5058,5 +5058,7 @@
   "message.starrailexpress.candy.eat_pink": "甜蜜过头——轰隆！！",
   "message.starrailexpress.candy.poop_slip": "哎呀！你踩到大便滑倒了！",
   "death_reason.starrailexpress.anniversary_candy_greed": "因贪吃第三颗周年庆糖果而断手流血致死",
-  "death_reason.starrailexpress.anniversary_pink_candy": "被粉色周年庆糖果炸得粉身碎骨"
+  "death_reason.starrailexpress.anniversary_pink_candy": "被粉色周年庆糖果炸得粉身碎骨",
+  "menu.sre.anniversary_event.title": "★ 一周年庆典活动开启 ★",
+  "menu.sre.anniversary_event.subtitle": "感谢各位乘客一年来的同行 · 祝星穹列车一周年快乐"
 }

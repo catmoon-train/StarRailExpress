@@ -55,6 +55,7 @@ import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import org.agmas.noellesroles.client.screen.RoleIntroduceScreen;
@@ -111,9 +112,18 @@ public class StarRailExpressTitleScreen extends Screen {
     private float menuAnimTime = 0.0F;
     private float transitionFlash = 0.0F;
     private float warpAmount = 0.0F;
+    private float celebrationTime = -1.0F;
+    private int celebrationSoundStage = 0;
 
     private float parallaxX = 0.0F;
     private float parallaxY = 0.0F;
+
+    private int badgeRenderX;
+    private int badgeRenderY;
+    private int badgeRenderW;
+    private int badgeRenderH;
+    @Nullable
+    private MenuEntry lastHoveredEntry;
 
     // ── 更新日志面板 ─────────────────────────────────────────────────
     private boolean changelogExpanded = true;
@@ -156,7 +166,7 @@ public class StarRailExpressTitleScreen extends Screen {
     private MenuEntry trainingEntry;
 
     // ── 前景 2D 金色星尘 ─────────────────────────────────────────────
-    private static final int DUST_COUNT = 22;
+    private static final int DUST_COUNT = 12;
     private final float[] dustPhase = new float[DUST_COUNT];
     private final float[] dustSpeed = new float[DUST_COUNT];
     private final float[] dustYNorm = new float[DUST_COUNT];
@@ -180,7 +190,9 @@ public class StarRailExpressTitleScreen extends Screen {
         if (!waitingForContinue.get()) {
             this.introProgress = 0.0F;
             this.menuAnimTime = 0.0F;
-            this.transitionFlash = 0.55F;
+            this.transitionFlash = 0.35F;
+            this.celebrationTime = 0.0F;
+            this.celebrationSoundStage = 0;
         }
     }
 
@@ -496,10 +508,13 @@ public class StarRailExpressTitleScreen extends Screen {
         this.openingCurtain = Mth.clamp(elapsed / 1300.0F, 0.0F, 1.0F);
         boolean waiting = waitingForContinue.get();
         if (!waiting) {
-            this.introProgress = Math.min(1.0F, this.introProgress + dt * 0.62F);
+            this.introProgress = Math.min(1.0F, this.introProgress + dt * 0.68F);
             this.menuAnimTime += dt;
-            // 相机俯冲阶段（introProgress 0->1）峰值星穹跃迁动态模糊
-            this.warpAmount = Mth.sin(this.introProgress * (float) Math.PI) * 0.85F;
+            this.warpAmount = 0.0F;
+            if (this.celebrationTime >= 0.0F) {
+                this.celebrationTime += dt;
+                tickCelebrationSounds();
+            }
         } else {
             this.introProgress = 0.0F;
             this.warpAmount = 0.0F;
@@ -528,6 +543,7 @@ public class StarRailExpressTitleScreen extends Screen {
             renderContinuePrompt(g);
         } else {
             renderMainMenu(g, mouseX, mouseY, dt);
+            renderAnniversaryCelebrationBanner(g);
         }
 
         // 4. 底部版本与版权声明
@@ -543,7 +559,7 @@ public class StarRailExpressTitleScreen extends Screen {
         boolean rendered3d = AnniversaryTitleSceneRenderer.render(
                 g, this.width, this.height, this.sceneTime,
                 this.introProgress, this.transitionFlash, this.warpAmount,
-                this.parallaxX, this.parallaxY, waiting);
+                this.parallaxX, this.parallaxY, waiting, this.celebrationTime);
         if (rendered3d) {
             return;
         }
@@ -561,13 +577,13 @@ public class StarRailExpressTitleScreen extends Screen {
         if (openFactor <= 0.01F) {
             return;
         }
-        int barH = Math.round(this.height * 0.062F * openFactor);
+        int barH = Math.round(this.height * 0.045F * openFactor);
         if (barH <= 1) {
             return;
         }
-        g.fill(0, 0, this.width, barH, 0xEE05060A);
-        g.fill(0, this.height - barH, this.width, this.height, 0xEE05060A);
-        int goldLine = withAlpha(0xD9A441, 0.72F * openFactor);
+        g.fill(0, 0, this.width, barH, 0xE605060A);
+        g.fill(0, this.height - barH, this.width, this.height, 0xE605060A);
+        int goldLine = withAlpha(0x8C6B2C, 0.72F * openFactor);
         g.fill(0, barH - 1, this.width, barH, goldLine);
         g.fill(0, this.height - barH, this.width, this.height - barH + 1, goldLine);
     }
@@ -593,35 +609,32 @@ public class StarRailExpressTitleScreen extends Screen {
     private void renderContinuePrompt(GuiGraphics g) {
         float alpha = easeOutCubic(this.continueAlpha);
         float curtain = easeOutCubic(this.openingCurtain);
-        int cx = (int) (this.width / 2.0F - this.parallaxX * 6.0F);
-        int cy = (int) (this.height * 0.48F - this.parallaxY * 4.0F);
+        int cx = (int) (this.width / 2.0F - this.parallaxX * 5.0F);
+        int cy = (int) (this.height * 0.48F - this.parallaxY * 3.5F);
 
-        // 首帧幕启横向星光流线展开
-        if (curtain < 0.99F) {
-            float flashAlpha = (1.0F - curtain);
-            int halfBeam = Math.round((this.width * 0.48F) * curtain);
-            g.fillGradient(cx - halfBeam, cy - 2, cx, cy - 1, 0x00FFE49C, withAlpha(0xFFE49C, flashAlpha * 0.85F));
-            g.fillGradient(cx, cy - 2, cx + halfBeam, cy - 1, withAlpha(0xFFE49C, flashAlpha * 0.85F), 0x00FFE49C);
-        }
+        // 精致像素风黄铜徽记
+        drawRotatingStarEmblem(g, cx, cy - 52, 13, this.sceneTime, alpha);
 
-        // 双环旋转金色星穹罗盘徽记
-        drawRotatingStarEmblem(g, cx, cy - 56, 20, this.sceneTime, alpha);
-
-        // 一周年徽章
+        // 一周年徽章 + 四角像素微刻线
         String badge = I18n.get("menu.sre.anniversary_badge");
         int badgeW = this.font.width(badge) + 20;
         int bx = cx - badgeW / 2;
         int by = cy - 30;
         UiSurface.roundRect(g, bx, by, bx + badgeW, by + 16, UiSurface.RADIUS_CHIP,
-                withAlpha(0x161310, 0.82F * alpha));
+                withAlpha(0x161310, 0.84F * alpha));
         UiSurface.roundBorder(g, bx, by, bx + badgeW, by + 16, UiSurface.RADIUS_CHIP, 1,
-                withAlpha(0xD9A441, 0.90F * alpha));
+                withAlpha(0xC9983A, 0.88F * alpha));
+        int tickCol = withAlpha(0xFFE59E, 0.85F * alpha);
+        g.fill(bx - 3, by, bx - 1, by + 1, tickCol);
+        g.fill(bx - 3, by + 15, bx - 1, by + 16, tickCol);
+        g.fill(bx + badgeW + 1, by, bx + badgeW + 3, by + 1, tickCol);
+        g.fill(bx + badgeW + 1, by + 15, bx + badgeW + 3, by + 16, tickCol);
         g.drawString(this.font, badge, cx - this.font.width(badge) / 2, by + 4,
                 withAlpha(0xFFE4A0, alpha), false);
 
-        // 居中放大主标题（带轻微入场缩放）
+        // 居中放大主标题
         String brand = "STARRAIL EXPRESS";
-        float titleScale = (this.width >= 560 ? 2.05F : 1.55F) * (0.94F + 0.06F * curtain);
+        float titleScale = (this.width >= 560 ? 2.0F : 1.5F) * (0.96F + 0.04F * curtain);
         g.pose().pushPose();
         g.pose().translate(cx, cy - 4, 0.0F);
         g.pose().scale(titleScale, titleScale, 1.0F);
@@ -630,21 +643,21 @@ public class StarRailExpressTitleScreen extends Screen {
         g.drawString(this.font, brand, -bw / 2, 0, withAlpha(0xFFF3D4, alpha), false);
         g.pose().popPose();
 
-        // 两侧翼线 + 中心菱形
-        int wingW = Math.round(Math.min(145, this.width / 4) * curtain);
+        // 两侧翼线 + 中心像素菱形
+        int wingW = Math.round(Math.min(130, this.width / 4) * curtain);
         int lineY = cy + 20;
-        g.fillGradient(cx - wingW, lineY, cx - 8, lineY + 1, 0x00D9A441, withAlpha(0xD9A441, 0.88F * alpha));
-        g.fillGradient(cx + 8, lineY, cx + wingW, lineY + 1, withAlpha(0xD9A441, 0.88F * alpha), 0x00D9A441);
-        drawDiamond(g, cx, lineY, 3, withAlpha(0xFFE59E, alpha));
+        g.fillGradient(cx - wingW, lineY, cx - 7, lineY + 1, 0x00C9983A, withAlpha(0xC9983A, 0.85F * alpha));
+        g.fillGradient(cx + 7, lineY, cx + wingW, lineY + 1, withAlpha(0xC9983A, 0.85F * alpha), 0x00C9983A);
+        drawDiamond(g, cx, lineY, 2, withAlpha(0xFFE59E, alpha));
 
         // 呼吸提示文案
-        float pulse = 0.55F + 0.45F * Mth.sin(this.sceneTime * 3.1F);
+        float pulse = 0.60F + 0.40F * Mth.sin(this.sceneTime * 2.8F);
         String title = I18n.get("changelog.continue.title");
         String sub = I18n.get("changelog.continue.subtitle");
         g.drawString(this.font, title, cx - this.font.width(title) / 2, cy + 36,
                 withAlpha(0xF8E8C2, alpha * pulse), true);
         g.drawString(this.font, sub, cx - this.font.width(sub) / 2, cy + 50,
-                withAlpha(0xB8A482, alpha * 0.74F), false);
+                withAlpha(0xB8A482, alpha * 0.72F), false);
     }
 
     // ─────────────────────────────────────────────────────────────────
@@ -657,7 +670,7 @@ public class StarRailExpressTitleScreen extends Screen {
         int dockPxX = Math.round(-this.parallaxX * 7.5F);
         int dockPxY = Math.round(-this.parallaxY * 4.5F);
 
-        renderBrandHeader(g, lDockX + headerPxX, lDockY + headerPxY);
+        renderBrandHeader(g, lDockX + headerPxX, lDockY + headerPxY, mouseX, mouseY);
 
         int dockX = lDockX + dockPxX;
         int vpTop = menuViewportTop + dockPxY;
@@ -668,15 +681,26 @@ public class StarRailExpressTitleScreen extends Screen {
         if (needsScroll) {
             enableScissor(dockX - 8, vpTop - 2, dockX + lDockW + 10, vpBottom + 2);
         }
+        MenuEntry currentHovered = null;
         try {
             for (MenuEntry entry : this.menuEntries) {
                 renderMenuEntry(g, entry, dockX, vpTop, vpBottom, mouseX, mouseY, dt, needsScroll);
+                if (entry.enabled && entry.renderWidth > 0 && entry.renderHeight > 0
+                        && (!needsScroll || (mouseY >= vpTop && mouseY <= vpBotSafe(vpBottom)))
+                        && mouseX >= entry.renderX && mouseX <= entry.renderX + entry.renderWidth
+                        && mouseY >= entry.renderY && mouseY <= entry.renderY + entry.renderHeight) {
+                    currentHovered = entry;
+                }
             }
         } finally {
             if (needsScroll) {
                 RenderSystem.disableScissor();
             }
         }
+        if (currentHovered != null && currentHovered != this.lastHoveredEntry) {
+            playUiSound(SoundEvents.UI_BUTTON_CLICK.value(), 1.58F, 0.16F);
+        }
+        this.lastHoveredEntry = currentHovered;
 
         if (needsScroll) {
             renderMenuScrollbar(g, dockX, vpTop, vpBottom);
@@ -689,18 +713,31 @@ public class StarRailExpressTitleScreen extends Screen {
         }
     }
 
-    private void renderBrandHeader(GuiGraphics g, int x, int y) {
+    private static int vpBotSafe(int vpBottom) {
+        return vpBottom;
+    }
+
+    private void renderBrandHeader(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
         float enter = easeOutCubic(Mth.clamp(this.menuAnimTime / 0.55F, 0.0F, 1.0F));
         int slideY = Math.round((1.0F - enter) * -10.0F);
         int hy = y + slideY;
 
-        // 1st Anniversary 动态流光徽章
+        // 1st Anniversary 动态流光徽章（可点击重放一周年庆典动画与烟花）
         String badge = I18n.get("menu.sre.anniversary_badge");
         int badgeW = Math.min(lDockW, this.font.width(badge) + 14);
-        UiSurface.roundRect(g, x, hy, x + badgeW, hy + 14, UiSurface.RADIUS_CHIP,
-                withAlpha(0x1C160E, 0.86F * enter));
-        UiSurface.roundBorder(g, x, hy, x + badgeW, hy + 14, UiSurface.RADIUS_CHIP, 1,
-                withAlpha(0xD9A441, 0.85F * enter));
+        int badgeH = 14;
+        this.badgeRenderX = x;
+        this.badgeRenderY = hy;
+        this.badgeRenderW = badgeW;
+        this.badgeRenderH = badgeH;
+        boolean badgeHover = enter > 0.85F
+                && mouseX >= x && mouseX <= x + badgeW
+                && mouseY >= hy && mouseY <= hy + badgeH;
+
+        UiSurface.roundRect(g, x, hy, x + badgeW, hy + badgeH, UiSurface.RADIUS_CHIP,
+                withAlpha(badgeHover ? 0x292014 : 0x1C160E, 0.88F * enter));
+        UiSurface.roundBorder(g, x, hy, x + badgeW, hy + badgeH, UiSurface.RADIUS_CHIP, 1,
+                withAlpha(badgeHover ? 0xFFE38E : 0xD9A441, (badgeHover ? 1.0F : 0.85F) * enter));
 
         // 徽章扫光效果
         float sweepPhase = (this.sceneTime * 0.42F) % 2.4F;
@@ -709,7 +746,7 @@ public class StarRailExpressTitleScreen extends Screen {
             g.fillGradient(sx, hy + 1, Math.min(x + badgeW - 2, sx + 18), hy + 13,
                     withAlpha(0xFFE8A6, 0.0F), withAlpha(0xFFE8A6, 0.22F * enter));
         }
-        g.drawString(this.font, badge, x + 7, hy + 3, withAlpha(0xFFE39A, enter), false);
+        g.drawString(this.font, badge, x + 7, hy + 3, withAlpha(badgeHover ? 0xFFF3C4 : 0xFFE39A, enter), false);
 
         // 大号主标题 STARRAIL EXPRESS
         float titleScale = this.lDockW >= 210 ? 1.40F : 1.20F;
@@ -1144,6 +1181,15 @@ public class StarRailExpressTitleScreen extends Screen {
             return true;
         }
 
+        // ── 点击左上角一周年徽章重放庆典动画与烟花 ─────────────────
+        if (button == 0 && this.badgeRenderW > 0
+                && mouseX >= this.badgeRenderX && mouseX <= this.badgeRenderX + this.badgeRenderW
+                && mouseY >= this.badgeRenderY && mouseY <= this.badgeRenderY + this.badgeRenderH) {
+            triggerAnniversaryCelebration();
+            playUiSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.25F, 0.48F);
+            return true;
+        }
+
         // ── 右侧日志面板 ─────────────────────────────────────────────
         if (this.showChangelog) {
             int cx = this.renderedChangelogX;
@@ -1152,7 +1198,7 @@ public class StarRailExpressTitleScreen extends Screen {
             if (mouseX >= cx && mouseX <= cx + cPanelW
                     && mouseY >= cy && mouseY <= cy + CHANGELOG_HEADER_H) {
                 this.changelogExpanded = !this.changelogExpanded;
-                playClick();
+                playUiSound(SoundEvents.BOOK_PAGE_TURN, 1.1F, 0.42F);
                 return true;
             }
 
@@ -1211,7 +1257,8 @@ public class StarRailExpressTitleScreen extends Screen {
             }
             if (mouseX >= entry.renderX && mouseX <= entry.renderX + entry.renderWidth
                     && mouseY >= entry.renderY && mouseY <= entry.renderY + entry.renderHeight) {
-                playClick();
+                playUiSound(SoundEvents.UI_BUTTON_CLICK.value(),
+                        entry.kind == EntryKind.HERO ? 1.15F : 1.0F, 0.60F);
                 entry.onPress.run();
                 return true;
             }
@@ -1266,10 +1313,114 @@ public class StarRailExpressTitleScreen extends Screen {
         waitingForContinue.set(false);
         this.introProgress = 0.0F;
         this.menuAnimTime = 0.0F;
-        this.transitionFlash = 1.0F;
+        this.transitionFlash = 0.55F;
+        triggerAnniversaryCelebration();
 
         playClick();
+        playUiSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.15F, 0.50F);
+        playUiSound(TMMSounds.UI_PIANO_WIN, 1.0F, 0.36F);
+        playUiSound(TMMSounds.AMBIENT_TRAIN_HORN, 1.0F, 0.22F);
         playAmbientSoundWithFadeIn();
+    }
+
+    private void triggerAnniversaryCelebration() {
+        this.celebrationTime = 0.0F;
+        this.celebrationSoundStage = 0;
+    }
+
+    private void tickCelebrationSounds() {
+        if (this.celebrationTime < 0.0F) {
+            return;
+        }
+        if (this.celebrationSoundStage == 0 && this.celebrationTime >= 0.35F) {
+            this.celebrationSoundStage = 1;
+            playUiSound(SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.15F, 0.24F);
+        }
+        if (this.celebrationSoundStage == 1 && this.celebrationTime >= 0.50F) {
+            this.celebrationSoundStage = 2;
+            playUiSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 1.20F, 0.30F);
+        }
+        if (this.celebrationSoundStage == 2 && this.celebrationTime >= 0.90F) {
+            this.celebrationSoundStage = 3;
+            playUiSound(SoundEvents.FIREWORK_ROCKET_TWINKLE, 1.10F, 0.28F);
+            playUiSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.08F, 0.30F);
+        }
+        if (this.celebrationSoundStage == 3 && this.celebrationTime >= 0.95F) {
+            this.celebrationSoundStage = 4;
+            playUiSound(SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.25F, 0.22F);
+        }
+        if (this.celebrationSoundStage == 4 && this.celebrationTime >= 1.50F) {
+            this.celebrationSoundStage = 5;
+            playUiSound(SoundEvents.FIREWORK_ROCKET_TWINKLE, 1.22F, 0.28F);
+            playUiSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.24F, 0.30F);
+        }
+        if (this.celebrationSoundStage == 5 && this.celebrationTime >= 1.55F) {
+            this.celebrationSoundStage = 6;
+            playUiSound(SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.32F, 0.22F);
+        }
+        if (this.celebrationSoundStage == 6 && this.celebrationTime >= 2.10F) {
+            this.celebrationSoundStage = 7;
+            playUiSound(SoundEvents.FIREWORK_ROCKET_TWINKLE, 1.34F, 0.30F);
+            playUiSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.40F, 0.32F);
+        }
+    }
+
+    private void renderAnniversaryCelebrationBanner(GuiGraphics g) {
+        if (this.celebrationTime < 0.40F || this.celebrationTime > 4.20F) {
+            return;
+        }
+        float alpha;
+        float slideY;
+        if (this.celebrationTime < 0.90F) {
+            float p = easeOutCubic((this.celebrationTime - 0.40F) / 0.50F);
+            alpha = p;
+            slideY = (1.0F - p) * -18.0F;
+        } else if (this.celebrationTime <= 3.45F) {
+            alpha = 1.0F;
+            slideY = 0.0F;
+        } else {
+            float p = easeOutCubic((this.celebrationTime - 3.45F) / 0.75F);
+            alpha = 1.0F - p;
+            slideY = -p * 14.0F;
+        }
+        if (alpha <= 0.02F) {
+            return;
+        }
+
+        String title = I18n.get("menu.sre.anniversary_event.title");
+        String sub = I18n.get("menu.sre.anniversary_event.subtitle");
+        int boxW = Math.min(this.width - 28, Math.max(210, Math.max(this.font.width(title), this.font.width(sub)) + 34));
+        int boxH = 34;
+        int bx = Math.round(this.width / 2.0F - boxW / 2.0F - this.parallaxX * 3.0F);
+        int by = Math.round(14.0F + slideY - this.parallaxY * 2.0F);
+
+        UiSurface.roundRect(g, bx, by, bx + boxW, by + boxH, UiSurface.RADIUS_CARD,
+                withAlpha(0x14110E, 0.86F * alpha));
+        UiSurface.roundBorder(g, bx, by, bx + boxW, by + boxH, UiSurface.RADIUS_CARD, 1,
+                withAlpha(0xD9A441, 0.92F * alpha));
+        // 顶部暖金细线与像素角标
+        g.fillGradient(bx + 12, by + 1, bx + boxW - 12, by + 2,
+                withAlpha(0xFFE496, 0.80F * alpha), withAlpha(0xD9A441, 0.15F * alpha));
+        int tickCol = withAlpha(0xFFE59E, 0.85F * alpha);
+        g.fill(bx - 3, by + 2, bx - 1, by + 3, tickCol);
+        g.fill(bx + boxW + 1, by + 2, bx + boxW + 3, by + 3, tickCol);
+
+        // 两侧飘落的精致像素彩屑
+        float cAge = this.celebrationTime - 0.40F;
+        int[] confettiCols = { 0xFFE38F, 0xFFAED2, 0x9CE0FF };
+        for (int i = 0; i < 6; i++) {
+            int side = (i % 2 == 0) ? -1 : 1;
+            float ox = side * (boxW / 2.0F + 8.0F + ((i * 7) % 14));
+            float oy = (cAge * (10.0F + (i % 3) * 5.0F) + i * 5.0F) % 28.0F;
+            int px = Math.round(bx + boxW / 2.0F + ox + Mth.sin(cAge * 3.0F + i) * 3.0F);
+            int py = by + Math.round(oy);
+            g.fill(px, py, px + 2, py + 2, withAlpha(confettiCols[i % confettiCols.length], alpha * 0.82F));
+        }
+
+        g.drawString(this.font, title, bx + (boxW - this.font.width(title)) / 2, by + 6,
+                withAlpha(0xFFE7A2, alpha), true);
+        g.drawString(this.font, sub, bx + (boxW - this.font.width(sub)) / 2, by + 19,
+                withAlpha(0xD8C6A2, 0.92F * alpha), false);
     }
 
     private void playAmbientSoundWithFadeIn() {
@@ -1278,16 +1429,29 @@ public class StarRailExpressTitleScreen extends Screen {
                     || SREClientConfig.instance().disableTitleScreenVideoBackground) {
                 return;
             }
-            SoundManager soundManager = this.minecraft.getSoundManager();
-            soundManager.play(ambient_sound);
-            voiceFadeInDuration = 40;
+            try {
+                SoundManager soundManager = this.minecraft.getSoundManager();
+                soundManager.play(ambient_sound);
+                voiceFadeInDuration = 40;
+            } catch (Throwable ignored) {
+            }
         }
     }
 
     private void playClick() {
-        if (this.minecraft != null) {
-            this.minecraft.getSoundManager().play(
-                    SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        playUiSound(SoundEvents.UI_BUTTON_CLICK.value(), 1.0F, 0.60F);
+    }
+
+    private void playUiSound(SoundEvent sound, float pitch, float volume) {
+        if (sound == null || this.minecraft == null || SREClientConfig.instance().disableTitleScreenSound) {
+            return;
+        }
+        try {
+            SoundManager sm = this.minecraft.getSoundManager();
+            if (sm != null) {
+                sm.play(SimpleSoundInstance.forUI(sound, pitch, volume));
+            }
+        } catch (Throwable ignored) {
         }
     }
 
@@ -1302,36 +1466,24 @@ public class StarRailExpressTitleScreen extends Screen {
     }
 
     private void drawRotatingStarEmblem(GuiGraphics g, int cx, int cy, int radius, float time, float alpha) {
-        int outerCol = withAlpha(0xD9A441, 0.68F * alpha);
-        int innerCol = withAlpha(0x70D8F0, 0.65F * alpha);
-        int coreCol = withAlpha(0xFFE8A4, alpha);
+        int ringCol = withAlpha(0xC9983A, 0.72F * alpha);
+        int coreCol = withAlpha(0xFFE7A2, alpha);
 
-        // 外环 12 点刻度（慢速顺时针）
-        for (int i = 0; i < 12; i++) {
-            float ang = time * 0.48F + i * (float) (Math.PI / 6.0);
-            int px = cx + Math.round(Mth.cos(ang) * radius);
-            int py = cy + Math.round(Mth.sin(ang) * (radius * 0.68F));
-            int dot = (i % 3 == 0) ? 2 : 1;
-            g.fill(px - dot / 2, py - dot / 2, px + dot / 2 + 1, py + dot / 2 + 1,
-                    (i % 3 == 0) ? coreCol : outerCol);
-        }
-
-        // 内环 8 点星辉（快速逆时针）
-        float innerR = radius * 0.62F;
+        // 精致 8 点像素黄铜星环
         for (int i = 0; i < 8; i++) {
-            float ang = -time * 0.85F + i * (float) (Math.PI / 4.0);
-            int px = cx + Math.round(Mth.cos(ang) * innerR);
-            int py = cy + Math.round(Mth.sin(ang) * (innerR * 0.68F));
-            g.fill(px, py, px + 1, py + 1, (i % 2 == 0) ? coreCol : innerCol);
+            float ang = time * 0.52F + i * (float) (Math.PI / 4.0);
+            int px = cx + Math.round(Mth.cos(ang) * radius);
+            int py = cy + Math.round(Mth.sin(ang) * (radius * 0.65F));
+            int dot = (i % 2 == 0) ? 2 : 1;
+            g.fill(px, py, px + dot, py + dot, (i % 2 == 0) ? coreCol : ringCol);
         }
 
-        // 十字微光芒 + 中心星钻
-        int flare = 7 + Math.round(2.0F * Mth.sin(time * 2.8F));
-        g.fillGradient(cx - flare, cy, cx, cy + 1, 0x00FFE8A4, coreCol);
-        g.fillGradient(cx, cy, cx + flare, cy + 1, coreCol, 0x00FFE8A4);
-        g.fillGradient(cx, cy - flare + 2, cx + 1, cy, 0x00FFE8A4, coreCol);
-        g.fillGradient(cx, cy, cx + 1, cy + flare - 2, coreCol, 0x00FFE8A4);
-        drawDiamond(g, cx, cy, 3, coreCol);
+        // 简洁 1px 十字微刻度 + 2px 像素菱形核心
+        g.fill(cx - 5, cy, cx - 2, cy + 1, ringCol);
+        g.fill(cx + 3, cy, cx + 6, cy + 1, ringCol);
+        g.fill(cx, cy - 4, cx + 1, cy - 2, ringCol);
+        g.fill(cx, cy + 3, cx + 1, cy + 5, ringCol);
+        drawDiamond(g, cx, cy, 2, coreCol);
     }
 
     private static void drawDiamond(GuiGraphics g, int cx, int cy, int r, int color) {
