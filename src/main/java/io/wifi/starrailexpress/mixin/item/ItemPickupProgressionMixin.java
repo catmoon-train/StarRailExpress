@@ -28,7 +28,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ItemEntity.class)
 public class ItemPickupProgressionMixin {
 
-    @Inject(method = "playerTouch", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "playerTouch", at = @At("HEAD"))
     public void sre$trackItemPickup(Player player, CallbackInfo ci) {
         if (!(player instanceof ServerPlayer serverPlayer)) {
             return;
@@ -36,12 +36,6 @@ public class ItemPickupProgressionMixin {
         ItemEntity self = (ItemEntity) (Object) this;
         if (self.getItem().isEmpty()) {
             return;
-        }
-        if (self.getItem().getItem() instanceof io.wifi.starrailexpress.content.anniversary.AnniversaryCandyItem) {
-            if (!io.wifi.starrailexpress.content.anniversary.AnniversaryCandyManager.onAttemptPickupCandy(serverPlayer, self)) {
-                ci.cancel();
-                return;
-            }
         }
         String itemId = BuiltInRegistries.ITEM.getKey(self.getItem().getItem()).toString();
         ProgressionDataManager.onPickupItem(serverPlayer, itemId);

@@ -56,8 +56,9 @@ public final class AnniversaryCandyRegistry {
 
         ResourceLocation bowlId = SRE.id("anniversary_candy_bowl");
         CANDY_BOWL = Registry.register(BuiltInRegistries.BLOCK, bowlId, new AnniversaryCandyBowlBlock());
-        CANDY_BOWL_ITEM = Registry.register(BuiltInRegistries.ITEM, bowlId,
-                new BlockItem(CANDY_BOWL, new Item.Properties()));
+        BlockItem bowlItem = new BlockItem(CANDY_BOWL, new Item.Properties());
+        bowlItem.registerBlocks(Item.BY_BLOCK, bowlItem);
+        CANDY_BOWL_ITEM = Registry.register(BuiltInRegistries.ITEM, bowlId, bowlItem);
 
         ItemGroupEvents.modifyEntriesEvent(TMMItems.CONSUMABLES_GROUP).register(entries -> {
             for (AnniversaryCandyType type : AnniversaryCandyType.values()) {

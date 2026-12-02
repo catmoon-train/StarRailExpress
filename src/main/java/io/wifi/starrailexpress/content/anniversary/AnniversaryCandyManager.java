@@ -18,8 +18,10 @@ package io.wifi.starrailexpress.content.anniversary;
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.content.anniversary.AnniversaryCandySyncPayload.PlayerCandyState;
 import io.wifi.starrailexpress.content.anniversary.AnniversaryCandySyncPayload.PoopPileState;
+import io.wifi.starrailexpress.event.ItemGameplayEvents;
 import io.wifi.starrailexpress.event.OnGameTrueStarted;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.util.ParticleFx;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -41,7 +43,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
@@ -106,6 +107,14 @@ public final class AnniversaryCandyManager {
             removeShrinkModifier(handler.player);
             dirtySync = true;
         });
+        // 活动规则走统一地面拾取门禁，不把 instanceof 判断塞进通用 Mixin。
+        ItemGameplayEvents.ALLOW_WORLD_PICKUP.register((player, stack) -> {
+            if (!(player instanceof ServerPlayer serverPlayer)
+                    || !(stack.getItem() instanceof AnniversaryCandyItem)) {
+                return true;
+            }
+            return onAttemptPickupCandy(serverPlayer);
+        });
     }
 
     public static void resetAllForRound(MinecraftServer server) {
@@ -139,19 +148,12 @@ public final class AnniversaryCandyManager {
     }
 
     /**
-     * 拾取掉落的周年庆糖果时检查每局次数限制。
+     * 拾取掉落的周年庆糖果时检查每局次数限制，由统一地面拾取门禁调用。
      *
      * @return {@code true} 允许拾取，{@code false} 已触发第 3 次断手并取消拾取。
      */
-    public static boolean onAttemptPickupCandy(ServerPlayer player, ItemEntity itemEntity) {
-        if (itemEntity.hasPickUpDelay()) {
-            return true;
-        }
-        if (recordCandyTake(player)) {
-            return true;
-        }
-        itemEntity.discard();
-        return false;
+    public static boolean onAttemptPickupCandy(ServerPlayer player) {
+        return recordCandyTake(player);
     }
 
     private static boolean recordCandyTake(ServerPlayer player) {
@@ -470,7 +472,8 @@ public final class AnniversaryCandyManager {
             tickPoopPile(pile);
         }
 
-        if (dirtySync || (anyActive && tickCounter % 4 == 0) || (!anyActive && hadActiveLastSync)) {
+        // 常规校时降到每 10 tick 一批（状态变化仍由 dirtySync 立即下发），避免高频全员广播。
+        if (dirtySync || (anyActive && tickCounter % 10 == 0) || (!anyActive && hadActiveLastSync)) {
             broadcastSync(server);
             dirtySync = false;
             hadActiveLastSync = anyActive;
@@ -483,12 +486,11 @@ public final class AnniversaryCandyManager {
         Vec3 look = eater.getLookAngle().normalize();
 
         if (tickCounter % 2 == 0) {
-            for (int i = 1; i <= 5; i++) {
-                double dist = i * 0.78;
-                Vec3 pt = eye.add(look.scale(dist));
-                level.sendParticles(i % 2 == 0 ? ParticleTypes.FLAME : ParticleTypes.SMALL_FLAME,
-                        pt.x, pt.y - 0.15, pt.z, 2, 0.18, 0.14, 0.18, 0.03);
-            }
+            // 沿视线的一段火焰：合并成一个包，散布参数覆盖整段，不再逐点发包。
+            Vec3 end = eye.add(look.scale(5 * 0.78D));
+            ParticleFx.segment(level, ParticleTypes.FLAME,
+                    eye.add(0.0D, -0.15D, 0.0D), end.add(0.0D, -0.15D, 0.0D),
+                    10, 0.05D, 0.03D);
         }
         if (tickCounter % 20 == 0) {
             level.playSound(null, eater.blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 0.75F, 1.15F);
