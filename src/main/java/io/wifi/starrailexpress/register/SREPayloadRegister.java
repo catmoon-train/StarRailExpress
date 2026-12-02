@@ -93,6 +93,9 @@ public class SREPayloadRegister {
         // 高级相机轨道
         PayloadTypeRegistry.playS2C().register(net.exmo.sre.camera.AdvancedCameraPayload.ID,
                 net.exmo.sre.camera.AdvancedCameraPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(
+                io.wifi.starrailexpress.content.anniversary.AnniversaryCandySyncPayload.ID,
+                io.wifi.starrailexpress.content.anniversary.AnniversaryCandySyncPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(net.exmo.sre.planecrash.PlaneCrashIntroPayload.ID,
                 net.exmo.sre.planecrash.PlaneCrashIntroPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(net.exmo.sre.planecrash.PlaneCrashTremorPayload.ID,
@@ -162,6 +165,8 @@ public class SREPayloadRegister {
                 io.wifi.starrailexpress.network.MapDepartCancelPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(CloseUiPayload.ID, CloseUiPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(PlayerDeathPayload.ID, PlayerDeathPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(io.wifi.starrailexpress.network.DeathCinematicPayload.ID,
+                io.wifi.starrailexpress.network.DeathCinematicPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(FourthRoomStatePayload.ID, FourthRoomStatePayload.CODEC);
         PayloadTypeRegistry.playS2C().register(FourthRoomTableEffectsPayload.ID,
                 FourthRoomTableEffectsPayload.CODEC);

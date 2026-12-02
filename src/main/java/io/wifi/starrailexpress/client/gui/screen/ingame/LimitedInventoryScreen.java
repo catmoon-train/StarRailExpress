@@ -29,6 +29,8 @@ import io.wifi.starrailexpress.cca.DynamicShopComponent;
 import io.wifi.starrailexpress.cca.ParticipationComponent;
 import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.client.gui.StoreRenderer;
+import io.wifi.starrailexpress.client.ui.SRETheme;
+import io.wifi.starrailexpress.client.ui.UiSurface;
 import io.wifi.starrailexpress.client.util.ClientSkinCache;
 import io.wifi.starrailexpress.event.client.LimitedInventoryScreenEvents;
 import io.wifi.starrailexpress.game.ShopContent;
@@ -78,7 +80,7 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
     private static final int SHOP_ITEM_SPACING_X = 38;
     private static final int SHOP_ITEM_SPACING_Y = 52;
     private int SHOP_MAX_ROWS_PER_PAGE = 1;
-    private static final int SHOP_TOP_SAFE_Y = 20;
+    private static final int SHOP_TOP_SAFE_Y = 22;
 
     public final LocalPlayer player;
 
@@ -95,7 +97,8 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
 
     public Button menuButton = null;
     public static final int menuButtonHeight = 20;
-    public static final int menuButtonWidth = 100;
+    public static final int menuButtonWidth = 96;
+    public static final int menuButtonMargin = 8;
     public ArrayList<Button> menuSelections = new ArrayList<>();
     public boolean isMenuOpen = false;
 
@@ -120,10 +123,10 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
     private static final int HEAD_CX = 33, HEAD_CY = 38, HEAD_SIZE = 32;
     // 顶部右侧宽格（名字 + 状态）文字起点
     private static final int INFO_X = 66, INFO_NAME_Y = 24, INFO_STATUS_Y = 42;
-    // 中部 4 个菜单格子的中心 X 与公共中心 Y
+    // 中部 4 个菜单格子的中心 X 与公共中心 Y（短版 ESC 材质按钮）
     private static final int[] MENU_CELL_CX = { 27, 67, 108, 148 };
     private static final int MENU_CELL_CY = 110;
-    private static final int MENU_BTN_W = 38, MENU_BTN_H = 46;
+    private static final int MENU_BTN_W = 36, MENU_BTN_H = 28;
     private static final int MENU_PER_PAGE = MENU_CELL_CX.length;
     private static final String FOUR_CJK_CHARACTERS = "中中中中";
     // 底部 9 个快捷栏槽位
@@ -172,6 +175,28 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
             return null;
         }
         return SREClient.gameComponent.getRole(this.player);
+    }
+
+    /** 当前背包界面的职业是否附带了页面技能扩展（用于其它扩展/提示自动避让）。 */
+    public boolean hasRoleExtension() {
+        return roleExtension != null;
+    }
+
+    /** 当前已穿戴的非空护甲槽位（5=头盔, 6=胸甲, 7=护腿, 8=靴子）。 */
+    private List<Slot> getWornArmorSlots() {
+        if (!isGameActive() || echoPanel != null || this.handler == null) {
+            return List.of();
+        }
+        List<Slot> worn = new ArrayList<>(4);
+        for (int idx = 5; idx <= 8; idx++) {
+            if (idx < this.handler.slots.size()) {
+                Slot slot = this.handler.slots.get(idx);
+                if (slot.hasItem()) {
+                    worn.add(slot);
+                }
+            }
+        }
+        return worn;
     }
 
     /** 当前玩家是否参与下一局游戏（默认参与）。 */
@@ -284,11 +309,11 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
             return;
         }
         echoPanel = null;
-        LimitedInventoryScreenEvents.INIT.invoker().onInit(this);
         var initRole = getCurrentRole();
         if (roleExtension == null && initRole != null) {
             roleExtension = initRole.createInventoryScreenExtension();
         }
+        LimitedInventoryScreenEvents.INIT.invoker().onInit(this);
         if (roleExtension != null) {
             roleExtension.onInventoryScreenInit(this);
         }
@@ -326,15 +351,13 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
                         .bounds(0, -8, 20, 20)
                         .build());
 
-        // 参与切换按钮：占据等待面板右上角“参与状态”原文字的位置，实际坐标在 layoutWaitingMenu 中设置
+        // 参与切换按钮：占据等待面板右上角“参与状态”原文字的位置，采用 ESC 同款材质且更紧凑
         participationButton = this.addRenderableWidget(
-                Button.builder(participationButtonLabel(), b -> {
+                new EscStyledButton(0, 0, PARTICIPATION_BTN_W, 18, participationButtonLabel(), b -> {
                     if (minecraft != null && minecraft.player != null) {
                         minecraft.player.connection.sendCommand("tmm:participate");
                     }
-                }).tooltip(Tooltip
-                        .create(Component.translatable("screen.limited_inventory.button.participate.hover_text")))
-                        .bounds(0, 0, PARTICIPATION_BTN_W, PARTICIPATION_BTN_H).build());
+                }, Tooltip.create(Component.translatable("screen.limited_inventory.button.participate.hover_text"))));
         refreshShopLayout();
         initWaitingMenu();
 
@@ -402,7 +425,7 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
                     && by < widget.getBottom() + 2 && by + 20 > widget.getY() - 2) return false;
         }
         for (Slot slot : handler.slots) {
-            if (slot.index < 36 || slot.index > 44) continue;
+            if (!isSlotVisible(slot)) continue;
             int sx = this.x + getSlotRenderX(slot), sy = this.y - getYOffset() + getSlotRenderY(slot);
             int size = Math.round(18 * getSlotRenderScale(slot));
             if (bx < sx + size && bx + bw > sx && by < sy + size && by + 20 > sy) return false;
@@ -463,13 +486,14 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
             waitingNextPageButton.setPosition(navCenterX + textW / 2 + gap, navY);
         }
 
-        // 参与切换按钮：放在右上角信息格内（原参与状态文字所在位置）
+        // 参与切换按钮：放在右上角信息格内（缩短宽度，贴合 ESC 材质按钮）
         if (participationButton != null) {
-            int bw = scaled(PANEL_W - INFO_X - 20);
-            int bh = scaled(16);
+            Component label = participationButtonLabel();
+            int bw = Math.min(scaled(76), Math.max(scaled(62), this.font.width(label) + 16));
+            int bh = 18;
             participationButton.setWidth(bw);
             participationButton.setHeight(bh);
-            participationButton.setPosition(px + scaled(INFO_X), py + scaled(INFO_STATUS_Y) - scaled(2));
+            participationButton.setPosition(px + scaled(INFO_X), py + scaled(INFO_STATUS_Y) - 1);
         }
 
         updateWaitingMenuVisibility();
@@ -515,7 +539,9 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
         menuButton = Button
                 .builder(Component.translatable("screen.limited_inventory.button.menu"), (btn) -> {
                     toggleViewMenu(!this.isMenuOpen);
-                }).bounds(width - menuButtonWidth, height - menuButtonHeight, menuButtonWidth, menuButtonHeight)
+                }).bounds(width - menuButtonWidth - menuButtonMargin,
+                        height - menuButtonHeight - menuButtonMargin,
+                        menuButtonWidth, menuButtonHeight)
                 .build();
         this.addRenderableWidget(menuButton);
         menuSelections.clear();
@@ -551,7 +577,8 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
             return;
         }
 
-        int availableWidth = Math.max(1, (int) (this.width * 0.6f));
+        int sideReserve = Math.min(210, Math.max(115, (int) (this.width * 0.28f)));
+        int availableWidth = Math.max(120, this.width - sideReserve * 2 - 16);
         shopColumns = Math.max(1, availableWidth / SHOP_ITEM_SPACING_X);
 
         int totalRows = (count + shopColumns - 1) / shopColumns;
@@ -621,8 +648,55 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
         if (echoPanel != null) { echoPanel.renderBackground(context); return; }
         if (isGameActive()) {
             context.blit(BACKGROUND_TEXTURE, this.x, this.y, 0, 0, this.backgroundWidth, this.backgroundHeight);
+            renderWornArmorPanel(context);
+            renderOpenMenuBackdrop(context);
         } else {
             renderWaitingPanel(context);
+        }
+    }
+
+    /** 若玩家身上穿戴了护甲/装备，在居中快捷栏左侧绘制紧凑的装备展示卡（未穿戴时不显示）。 */
+    private void renderWornArmorPanel(GuiGraphics context) {
+        List<Slot> worn = getWornArmorSlots();
+        if (worn.isEmpty()) {
+            return;
+        }
+        int count = worn.size();
+        int cols = count >= 3 ? 2 : 1;
+        int rows = count == 1 ? 1 : 2;
+        int cardW = cols * 18 + 6;
+        int cardH = rows * 18 + 6;
+        int cardX = this.x - 6 - cardW;
+        int cardY = this.y + (this.backgroundHeight - cardH) / 2;
+
+        UiSurface.card(context, cardX, cardY, cardW, cardH, 0xD818181A, SRETheme.BORDER, UiSurface.RADIUS_CARD);
+        for (int i = 0; i < count; i++) {
+            int col = i % cols;
+            int row = i / cols;
+            int wellX = cardX + 3 + col * 18;
+            int wellY = cardY + 3 + row * 18;
+            context.fill(wellX, wellY, wellX + 18, wellY + 18, 0xFF352A1E);
+            context.fill(wellX + 1, wellY + 1, wellX + 17, wellY + 17, 0xCC101012);
+        }
+    }
+
+    /** 便捷菜单展开时在按钮栈背后绘制统一的深色黄铜边框底板。 */
+    private void renderOpenMenuBackdrop(GuiGraphics context) {
+        if (!this.isMenuOpen || menuSelections.isEmpty()) {
+            return;
+        }
+        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE;
+        for (var btn : menuSelections) {
+            if (!btn.visible) continue;
+            minX = Math.min(minX, btn.getX());
+            minY = Math.min(minY, btn.getY());
+            maxX = Math.max(maxX, btn.getRight());
+            maxY = Math.max(maxY, btn.getBottom());
+        }
+        if (minX < maxX && minY < maxY) {
+            UiSurface.card(context, minX - 4, minY - 4, (maxX - minX) + 8, (maxY - minY) + 8,
+                    0xD8141416, SRETheme.BORDER, UiSurface.RADIUS_CARD);
         }
     }
 
@@ -666,10 +740,30 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
     }
 
     @Override
+    protected boolean isSlotVisible(Slot slot) {
+        if (isHotbarSlot(slot)) {
+            return true;
+        }
+        return isGameActive() && echoPanel == null && slot.index >= 5 && slot.index <= 8 && slot.hasItem();
+    }
+
+    @Override
     protected int getSlotRenderX(Slot slot) {
         if (echoPanel != null) return -10000; // 隐藏槽位也不能通过旧坐标收到点击。
         if (!isGameActive() && slot.index >= 36 && slot.index <= 44) {
             return panelLeft() + scaled(HOTBAR_FIRST_X + (slot.index - 36) * HOTBAR_STEP) - this.x;
+        }
+        if (isGameActive() && slot.index >= 5 && slot.index <= 8 && slot.hasItem()) {
+            List<Slot> worn = getWornArmorSlots();
+            int idx = worn.indexOf(slot);
+            if (idx >= 0) {
+                int count = worn.size();
+                int cols = count >= 3 ? 2 : 1;
+                int cardW = cols * 18 + 6;
+                int cardX = this.x - 6 - cardW;
+                int col = idx % cols;
+                return (cardX + 4 + col * 18) - this.x;
+            }
         }
         return super.getSlotRenderX(slot);
     }
@@ -679,6 +773,20 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
         if (!isGameActive() && slot.index >= 36 && slot.index <= 44) {
             int translatedScreenTop = this.y - getYOffset();
             return panelTop() + scaled(HOTBAR_Y) - translatedScreenTop;
+        }
+        if (isGameActive() && slot.index >= 5 && slot.index <= 8 && slot.hasItem()) {
+            List<Slot> worn = getWornArmorSlots();
+            int idx = worn.indexOf(slot);
+            if (idx >= 0) {
+                int count = worn.size();
+                int cols = count >= 3 ? 2 : 1;
+                int rows = count == 1 ? 1 : 2;
+                int cardH = rows * 18 + 6;
+                int cardY = this.y + (this.backgroundHeight - cardH) / 2;
+                int row = idx / cols;
+                int translatedScreenTop = this.y - getYOffset();
+                return (cardY + 4 + row * 18) - translatedScreenTop;
+            }
         }
         return super.getSlotRenderY(slot);
     }
@@ -750,18 +858,71 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
 
         // 面板在背景层绘制，菜单按钮和真实快捷栏槽位在其上层绘制。
 
+        renderTopRightUnifiedCard(context, delta);
         this.drawMouseoverTooltip(context, mouseX, mouseY);
-        StoreRenderer.renderHud(this.font, this.player, context, delta);
-
-        // 金币下方的信息行：本界面始终绘制完整信息（不看 HUD 的折叠状态），位置与 HUD 上一致
-        if (SREClientConfig.instance().showInfoLinesInInventory && this.minecraft != null) {
-            if (fakeGraphics == null || fakeGraphics.getDefaultGuiGraphics() != context) {
-                fakeGraphics = new FakeGuiGraphics(context, true);
-            }
-            CommonClientHudRenderer.renderMessagesBelowMoney(this.minecraft, fakeGraphics, DeltaTracker.ONE, true);
-        }
 
         LimitedInventoryScreenEvents.RENDER_TAIL.invoker().onRender(this, context, mouseX, mouseY, delta);
+    }
+
+    /** 右上角统一卡片：将金币、代币与信息行收拢到一块半透明黄铜边框卡片中。 */
+    private void renderTopRightUnifiedCard(GuiGraphics context, float delta) {
+        if (!isGameActive()) {
+            StoreRenderer.renderHud(this.font, this.player, context, delta);
+            return;
+        }
+        if (this.minecraft != null && (fakeGraphics == null || fakeGraphics.getDefaultGuiGraphics() != context)) {
+            fakeGraphics = new FakeGuiGraphics(context, true);
+        }
+        List<Component> infoLines = (SREClientConfig.instance().showInfoLinesInInventory && this.minecraft != null)
+                ? CommonClientHudRenderer.collectMessagesBelowMoney(this.minecraft, fakeGraphics, DeltaTracker.ONE, true)
+                : List.of();
+
+        SRERole role = getCurrentRole();
+        boolean canSeeCoin = role != null && role.canSeeCoin();
+        var minigameTask = io.wifi.starrailexpress.cca.SREPlayerMinigameTaskComponent.KEY.get(this.player);
+        int tokenCount = minigameTask != null ? minigameTask.getTokens() : 0;
+        int headerW = 0;
+        if (canSeeCoin) {
+            headerW += StoreRenderer.view.getWidth(this.font) + 8;
+        }
+        if (tokenCount > 0) {
+            Component tokenText = Component.translatable("hud.sre.game_token",
+                    ShopEntry.Currency.MINIGAME_TOKEN.amountText(tokenCount));
+            headerW += this.font.width(tokenText) + (canSeeCoin ? 12 : 4);
+        }
+        boolean hasHeader = canSeeCoin || tokenCount > 0;
+
+        int maxLineW = headerW;
+        for (Component line : infoLines) {
+            maxLineW = Math.max(maxLineW, this.font.width(line));
+        }
+        if (hasHeader || !infoLines.isEmpty()) {
+            int padX = 8;
+            int cardW = Math.min(Math.max(108, maxLineW + padX * 2 + 6), Math.max(120, (int) (this.width * 0.32f)));
+            int lineStep = this.font.lineHeight + 3;
+            int headerH = hasHeader ? 14 : 0;
+            int dividerGap = (hasHeader && !infoLines.isEmpty()) ? 4 : 0;
+            int cardH = 4 + headerH + dividerGap + infoLines.size() * lineStep + 4;
+            int cardX = this.width - 6 - cardW;
+            int cardY = 4;
+
+            UiSurface.card(context, cardX, cardY, cardW, cardH, 0xD818181A, SRETheme.BORDER, UiSurface.RADIUS_CARD);
+            context.fill(cardX + cardW - 3, cardY + 3, cardX + cardW - 1, cardY + cardH - 3, SRETheme.BRASS);
+            if (hasHeader && !infoLines.isEmpty()) {
+                context.fill(cardX + 6, cardY + 4 + headerH, cardX + cardW - 6, cardY + 5 + headerH,
+                        SRETheme.ROW_SEPARATOR);
+            }
+
+            StoreRenderer.renderHud(this.font, this.player, context, delta);
+
+            int curY = cardY + 4 + headerH + dividerGap + 1;
+            int rightEdge = cardX + cardW - padX - 2;
+            for (Component line : infoLines) {
+                int lineW = this.font.width(line);
+                context.drawString(this.font, line, rightEdge - lineW, curY, 0xFFFFFFFF, true);
+                curY += lineStep;
+            }
+        }
     }
 
     @Override
@@ -860,7 +1021,24 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
         }
     }
 
-    /** 等待面板中部格子按钮：无默认按钮底，悬停高亮，长标题按四个中文字的宽度折行。 */
+    private static final net.minecraft.client.gui.components.WidgetSprites ESC_BUTTON_SPRITES =
+            new net.minecraft.client.gui.components.WidgetSprites(
+                    ResourceLocation.withDefaultNamespace("widget/button"),
+                    ResourceLocation.withDefaultNamespace("widget/button_disabled"),
+                    ResourceLocation.withDefaultNamespace("widget/button_highlighted"));
+
+    /** 使用原版 ESC 暂停界面同款按钮贴图（跳过 SreFlatButtonMixin 扁平化覆盖）。 */
+    public static class EscStyledButton extends Button {
+        public EscStyledButton(int x, int y, int width, int height, Component message, OnPress onPress,
+                @Nullable Tooltip tooltip) {
+            super(x, y, width, height, message, onPress, DEFAULT_NARRATION);
+            if (tooltip != null) {
+                setTooltip(tooltip);
+            }
+        }
+    }
+
+    /** 等待面板中部格子按钮：短版 ESC 同款按钮材质，长标题按四个中文字的宽度折行。 */
     public class WaitingMenuCellButton extends Button {
         public WaitingMenuCellButton(@NotNull Component label, @NotNull OnPress onPress) {
             super(0, -scaled(MENU_BTN_H), scaled(MENU_BTN_W), scaled(MENU_BTN_H), label, onPress,
@@ -872,24 +1050,32 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
             if (!this.visible)
                 return;
             Font font = LimitedInventoryScreen.this.font;
-            if (this.isHovered()) {
-                context.fill(getX(), getY(), getX() + this.width, getY() + this.height, 0x40FFFFFF);
-            }
-            int logicalButtonWidth = Math.round((this.width - scaled(4)) / PANEL_SCALE);
-            int maxLineWidth = Math.min(logicalButtonWidth, font.width(FOUR_CJK_CHARACTERS));
+            // ESC 按钮九宫格左右边距为 29px（共 58px），以 0.75 倍缩放绘制贴图保证短按钮四角不裁剪
+            float spriteScale = 0.75F;
+            int spriteW = Math.max(60, Math.round(this.width / spriteScale));
+            int spriteH = Math.max(20, Math.round(this.height / spriteScale));
+            ResourceLocation sprite = ESC_BUTTON_SPRITES.get(this.active, this.isHoveredOrFocused());
+            context.pose().pushPose();
+            context.pose().translate(getX(), getY(), 0);
+            context.pose().scale(spriteScale, spriteScale, 1.0F);
+            com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+            com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
+            context.setColor(1.0F, 1.0F, 1.0F, this.alpha);
+            context.blitSprite(sprite, 0, 0, spriteW, spriteH);
+            context.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+            context.pose().popPose();
+
+            int maxLineWidth = Math.min(Math.max(20, this.width - 6), font.width(FOUR_CJK_CHARACTERS));
             List<FormattedCharSequence> lines = font.split(this.getMessage(), maxLineWidth);
-            int totalHeight = Math.round(lines.size() * font.lineHeight * PANEL_SCALE);
+            int lineStep = font.lineHeight + 1;
+            int totalHeight = lines.size() * lineStep - 1;
             int textY = getY() + (this.height - totalHeight) / 2;
-            int color = this.isHovered() ? 0xFFFFFFFF : 0xFFE0E0E0;
+            int color = !this.active ? 0xFF909090 : (this.isHoveredOrFocused() ? 0xFFFFFFFF : 0xFFE8DEC8);
             for (FormattedCharSequence line : lines) {
-                int lineWidth = Math.round(font.width(line) * PANEL_SCALE);
+                int lineWidth = font.width(line);
                 int textX = getX() + (this.width - lineWidth) / 2;
-                context.pose().pushPose();
-                context.pose().translate(textX, textY, 0);
-                context.pose().scale(PANEL_SCALE, PANEL_SCALE, 1.0F);
-                context.drawString(font, line, 0, 0, color, false);
-                context.pose().popPose();
-                textY += Math.round(font.lineHeight * PANEL_SCALE);
+                context.drawString(font, line, textX, textY, color, true);
+                textY += lineStep;
             }
         }
 

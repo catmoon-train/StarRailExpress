@@ -1,0 +1,18 @@
+{
+  "blend": {"func": "add", "srcrgb": "srcalpha", "dstrgb": "1-srcalpha", "srcalpha": "1", "dstalpha": "1-srcalpha"},
+  "vertex": "starrailexpress:anniversary_composite",
+  "fragment": "starrailexpress:anniversary_composite",
+  "attributes": ["Position", "UV0", "Color"],
+  "samplers": [{"name": "Sampler0"}],
+  "uniforms": [
+    {"name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},
+    {"name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},
+    {"name": "ColorModulator", "type": "float", "count": 4, "values": [1,1,1,1]},
+    {"name": "TexelSize", "type": "float", "count": 2, "values": [0.001,0.001]},
+    {"name": "Time", "type": "float", "count": 1, "values": [0]},
+    {"name": "Flash", "type": "float", "count": 1, "values": [0]},
+    {"name": "Warp", "type": "float", "count": 1, "values": [0]},
+    {"name": "VignetteStrength", "type": "float", "count": 1, "values": [1]},
+    {"name": "SunPos", "type": "float", "count": 2, "values": [0.76,0.72]}
+  ]
+}

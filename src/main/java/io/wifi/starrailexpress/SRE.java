@@ -109,6 +109,8 @@ public class SRE extends StarRailExpressID implements ModInitializer {
         PlayerJoinUtils.register();
         SREEventRegister.registerServerLifecycleEvents();
         initRegistries();
+        io.wifi.starrailexpress.content.anniversary.AnniversaryCandyRegistry.register();
+        io.wifi.starrailexpress.content.anniversary.AnniversaryCandyManager.register();
         initNetworkStatistics();
         SRECommandRegister.registerCommandArgumentTypes();
         SRECommandRegister.registerCommands();

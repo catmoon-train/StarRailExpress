@@ -72,15 +72,19 @@ public final class RouletteDevilRoleScreenExtension extends PlayerListRoleScreen
         var client = Minecraft.getInstance();
         var font = client.font;
         var state = RouletteDevilClient.state();
-        int line = font.lineHeight + 2;
-        // 头像行在 center.y + 80、高 16；胜利目标放在列表下方，避免与 center.y + 8~24 的快捷栏重叠。
-        int goalY = center.y + 100;
+        int line = font.lineHeight + 1;
+        // 紧凑绘制在快捷栏与搜索框之间的安全空隙（center.y + 34..50）以及头像下方（center.y + 100..112），避免压到 center.y + 126 分页栏
+        graphics.pose().pushPose();
+        graphics.pose().translate(center.x, center.y + 34, 0);
+        graphics.pose().scale(0.85F, 0.85F, 1.0F);
         graphics.drawCenteredString(font, Component.translatable(KEY + "progress", state.wins(), state.required(),
-                state.lives()), center.x, goalY, 0xFFD1B1ED);
+                state.lives()), 0, 0, 0xFFD1B1ED);
         graphics.drawCenteredString(font, Component.translatable(KEY + "seeds", state.seeded().size(),
-                state.mature().size()), center.x, goalY + line, 0xFFB2A5BD);
+                state.mature().size()), 0, line, 0xFFB2A5BD);
+        graphics.pose().popPose();
+
         Component selection = Component.translatable(KEY + (state.duelOpponent() != null ? "dueling" : "select"));
-        graphics.drawCenteredString(font, selection, center.x, goalY + line * 2, 0xFFDDCCEE);
+        graphics.drawCenteredString(font, selection, center.x, center.y + 103, 0xFFDDCCEE);
     }
 
     private static Component seedStatus(UUID target) {

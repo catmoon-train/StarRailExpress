@@ -29,6 +29,7 @@ import io.wifi.starrailexpress.game.GameUtils;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import org.agmas.noellesroles.game.modifier.vengeful_spirit.VengefulSpiritManager;
 import org.agmas.noellesroles.utils.ReplayEventLog;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -242,6 +243,70 @@ public class TraitorAndModifiers {
             null, null, false, false))
             .setDefaultEnableChance(3000);
 
+    // 饥肠辘辘 - 进食任务刷新概率提高75%
+    public static SREModifier STARVING = HMLModifiers.registerModifier(new SREModifier(
+            Noellesroles.id("starving"),
+            new Color(230, 126, 34).getRGB(), // 橙色
+            null, null, false, false))
+            .setDefaultEnableChance(1500);
+
+    // 口干舌燥 - 喝东西任务刷新概率提高75%
+    public static SREModifier PARCHED = HMLModifiers.registerModifier(new SREModifier(
+            Noellesroles.id("parched"),
+            new Color(52, 152, 219).getRGB(), // 天蓝
+            null, null, false, false))
+            .setDefaultEnableChance(1500);
+
+    // 内急难耐 - 上厕所任务刷新概率提高75%
+    public static SREModifier NATURE_CALLS = HMLModifiers.registerModifier(new SREModifier(
+            Noellesroles.id("nature_calls"),
+            new Color(241, 196, 15).getRGB(), // 明黄
+            null, null, false, false))
+            .setDefaultEnableChance(1500);
+
+    // 汗流浃背 - 锻炼任务刷新概率提高75%
+    public static SREModifier SWEATING = HMLModifiers.registerModifier(new SREModifier(
+            Noellesroles.id("sweating"),
+            new Color(46, 204, 113).getRGB(), // 翠绿
+            null, null, false, false))
+            .setDefaultEnableChance(1500);
+
+    // 冥思苦想 - 蹲下思考任务刷新概率提高75%
+    public static SREModifier DEEP_THOUGHT = HMLModifiers.registerModifier(new SREModifier(
+            Noellesroles.id("deep_thought"),
+            new Color(155, 89, 182).getRGB(), // 紫晶
+            null, null, false, false))
+            .setDefaultEnableChance(1500);
+
+    // 昏昏欲睡 - 睡觉任务刷新概率提高75%
+    public static SREModifier SLEEPY = HMLModifiers.registerModifier(new SREModifier(
+            Noellesroles.id("sleepy"),
+            new Color(92, 107, 192).getRGB(), // 靛蓝
+            null, null, false, false))
+            .setDefaultEnableChance(1500);
+
+    // 怨灵 - 隐藏修饰符：死亡后附身击杀者，语音和聊天仅目标可见，目标死后回归死亡频道，复活脱离，期间同胜负
+    public static SREModifier VENGEFUL_SPIRIT = HMLModifiers.registerModifier(new SREModifier(
+            Noellesroles.id("vengeful_spirit"),
+            new Color(110, 45, 145).getRGB(), // 暗紫
+            null, null, false, false))
+            .setDefaultEnableChance(800)
+            .setHidden(true);
+
+    // 暴食 - 进食速度提高50%
+    public static SREModifier GLUTTONY = HMLModifiers.registerModifier(new SREModifier(
+            Noellesroles.id("gluttony"),
+            new Color(211, 84, 0).getRGB(), // 焦橙
+            null, null, false, false))
+            .setDefaultEnableChance(1500);
+
+    // 一步到胃 - 右键瞬间食用食物
+    public static SREModifier INSTANT_EAT = HMLModifiers.registerModifier(new SREModifier(
+            Noellesroles.id("instant_eat"),
+            new Color(231, 76, 60).getRGB(), // 朱红
+            null, null, false, false))
+            .setDefaultEnableChance(1000);
+
     // ==================== 运行时数据存储 ====================
 
     // 回光返照 - 被触发的玩家集合
@@ -301,6 +366,7 @@ public class TraitorAndModifiers {
         registerDeathEvents();
         registerGameEvents();
         registerTaskEvents();
+        VengefulSpiritManager.registerEvents();
     }
 
     private static void registerModifierEvents() {
@@ -380,6 +446,7 @@ public class TraitorAndModifiers {
             LAST_GASP_TRIGGER_GAME_TIME.remove(player.getUUID());
             LAST_GASP_KILLER.remove(player.getUUID());
             LAST_GASP_DEATH_REASON.remove(player.getUUID());
+            VengefulSpiritManager.removePlayer(player.getUUID());
             REBEL_TRIGGERED.remove(player.getUUID());
             DESPERATE_FAITH_ACTIVATED.remove(player.getUUID());
             LAST_GIVE_COIN_TIME.remove(player.getUUID());
@@ -654,6 +721,7 @@ public class TraitorAndModifiers {
             LAST_STINGY_REFUND_TIME.clear();
             LAST_MANIC_TRIGGER_TIME.clear();
             MANIC_TASK_COMPLETERS.clear();
+            VengefulSpiritManager.clearAll();
         });
 
         // 游戏结束时重置
@@ -758,5 +826,14 @@ public class TraitorAndModifiers {
         CORRUPTED.setAddedVersion("4.2");
         FLEXIBLE.setAddedVersion("4.2");
         ANTI_NEWTON.setAddedVersion("4.2");
+        STARVING.setAddedVersion("4.2");
+        PARCHED.setAddedVersion("4.2");
+        NATURE_CALLS.setAddedVersion("4.2");
+        SWEATING.setAddedVersion("4.2");
+        DEEP_THOUGHT.setAddedVersion("4.2");
+        SLEEPY.setAddedVersion("4.2");
+        VENGEFUL_SPIRIT.setAddedVersion("4.2");
+        GLUTTONY.setAddedVersion("4.2");
+        INSTANT_EAT.setAddedVersion("4.2");
     }
 }

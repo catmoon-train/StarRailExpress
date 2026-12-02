@@ -21,6 +21,7 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
@@ -171,6 +172,31 @@ public sealed interface ManageEntry {
         @Override
         public String searchText() {
             return text.getString();
+        }
+    }
+
+    /**
+     * 职业权重 / 概率调节行：滑块 + {@code [-] 值 (占比) [+]} + {@code [重置]}。
+     *
+     * @param roleId          职业 ID，用于命令下发与搜索匹配
+     * @param enabled         该职业当前是否启用
+     * @param weight          当前权重读取器
+     * @param teamTotalWeight 所属阵营当前启用职业的总权重，用于实时计算占比
+     * @param preview         拖动滑块时仅更新本地预览，不发指令
+     * @param commit          释放滑块或点按 {@code +/-} 时写入本地并下发指令
+     * @param reset           重置为默认权重 {@code 1.0}
+     */
+    record Weight(Component text, int labelColor, String roleId, BooleanSupplier enabled,
+            Supplier<Float> weight, Supplier<Float> teamTotalWeight,
+            Consumer<Float> preview, Consumer<Float> commit, Runnable reset) implements ManageEntry {
+        @Override
+        public int height() {
+            return ROW_H;
+        }
+
+        @Override
+        public String searchText() {
+            return text.getString() + " " + roleId;
         }
     }
 }

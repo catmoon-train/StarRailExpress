@@ -110,7 +110,7 @@ public abstract class LimitedHandledScreen<T extends AbstractContainerMenu> exte
             for (int k = 0; k < this.handler.slots.size(); k++) {
                 Slot slot = this.handler.slots.get(k);
 
-                if (isHotbarSlot(slot)) {
+                if (isSlotVisible(slot)) {
                     int slotX = this.getSlotRenderX(slot);
                     int slotY = this.getSlotRenderY(slot);
                     float slotScale = this.getSlotRenderScale(slot);
@@ -167,8 +167,18 @@ public abstract class LimitedHandledScreen<T extends AbstractContainerMenu> exte
         RenderSystem.enableDepthTest();
     }
 
-    private static boolean isHotbarSlot(Slot slot) {
+    protected static boolean isHotbarSlot(Slot slot) {
         return slot.index >= 36 && slot.index <= 44;
+    }
+
+    /** 是否绘制并允许悬停提示该槽位（子类可扩展为显示已穿戴装备槽位）。 */
+    protected boolean isSlotVisible(Slot slot) {
+        return isHotbarSlot(slot);
+    }
+
+    /** 是否允许点击交互该槽位（默认仅快捷栏可点击，装备展示槽只读防误触）。 */
+    protected boolean isSlotClickable(Slot slot) {
+        return isHotbarSlot(slot);
     }
 
     /**
@@ -200,10 +210,17 @@ public abstract class LimitedHandledScreen<T extends AbstractContainerMenu> exte
         context.fillGradient(RenderType.guiOverlay(), x, y, x + 16, y + 16, -2130706433, -2130706433, z);
     }
 
+    private int lastTooltipMouseX = -1;
+    private int lastTooltipMouseY = -1;
+
     protected void drawMouseoverTooltip(GuiGraphics context, int x, int y) {
         if (!this.handler.getCarried().isEmpty() || this.focusedSlot == null || !this.focusedSlot.hasItem())
             return;
+        this.lastTooltipMouseX = x;
+        this.lastTooltipMouseY = y;
         this.renderLimitedInventoryTooltip(context, this.focusedSlot.getItem());
+        this.lastTooltipMouseX = -1;
+        this.lastTooltipMouseY = -1;
     }
 
     public void renderLimitedInventoryTooltip(GuiGraphics context, ItemStack itemStack) {
@@ -234,10 +251,20 @@ public abstract class LimitedHandledScreen<T extends AbstractContainerMenu> exte
             if (newWidth > tooltipWidth)
                 tooltipWidth = newWidth;
         }
+        boolean avoidSkillZone = (this instanceof LimitedInventoryScreen lis) && lis.hasRoleExtension();
+        if (avoidSkillZone && lastTooltipMouseX >= 0) {
+            List<Component> combined = new ArrayList<>();
+            combined.addAll(name);
+            combined.addAll(tooltips);
+            context.renderTooltip(this.font, combined, itemStack.getTooltipImage(), lastTooltipMouseX, lastTooltipMouseY);
+            return;
+        }
         context.renderTooltip(this.font, name, itemStack.getTooltipImage(), this.x + 76 - (nameWidth / 2), this.y - 2);
-        if (tooltipWidth > 0)
+        if (tooltipWidth > 0) {
+            int descY = avoidSkillZone ? Math.max(8, this.y - 28 - tooltips.size() * 10) : this.y + 50;
             context.renderTooltip(this.font, tooltips, itemStack.getTooltipImage(), this.x + 76 - (tooltipWidth / 2),
-                    this.y + 50);
+                    descY);
+        }
     }
 
     protected List<Component> getTooltipFromItem(ItemStack stack) {
@@ -290,7 +317,7 @@ public abstract class LimitedHandledScreen<T extends AbstractContainerMenu> exte
 
         context.pose().pushPose();
         context.pose().translate(0.0F, 0.0F, 100.0F);
-        if (itemStack.isEmpty() && isHotbarSlot(slot)) {
+        if (itemStack.isEmpty() && isSlotVisible(slot)) {
             Pair<ResourceLocation, ResourceLocation> pair = slot.getNoItemIcon();
             if (pair != null) {
                 TextureAtlasSprite sprite = this.minecraft.getTextureAtlas(pair.getFirst()).apply(pair.getSecond());
@@ -341,7 +368,7 @@ public abstract class LimitedHandledScreen<T extends AbstractContainerMenu> exte
     private Slot getSlotAt(double x, double y) {
         for (int i = 0; i < this.handler.slots.size(); i++) {
             Slot slot = this.handler.slots.get(i);
-            if (this.isPointOverSlot(slot, x, y) && isHotbarSlot(slot)) {
+            if (this.isPointOverSlot(slot, x, y) && isSlotClickable(slot)) {
                 return slot;
             }
         }

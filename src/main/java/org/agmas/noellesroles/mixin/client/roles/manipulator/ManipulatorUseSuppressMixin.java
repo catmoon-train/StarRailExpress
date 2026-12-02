@@ -24,43 +24,67 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient;
 
 /**
- * 操纵师附身期间，禁止操纵师"本体"触发原版的攻击 / 使用交互。
- *
- * <p>附身时相机绑定在目标身上，操纵师按下左/右键本意是驱动目标（开门等通过
- * {@link org.agmas.noellesroles.packet.ManipulatorControlInputC2SPacket} 转发到服务端、以目标身份执行）；
- * 若不拦截，原版仍会让操纵师本体就地攻击/使用，可能产生重复交互或误伤。
+ * 拦截左键攻击与右键使用：
+ * <ul>
+ *   <li>操纵师控制中 / 被第二人格控制中的宿主：禁止本地本体触发原版交互。</li>
+ *   <li>正在控制身体的第二人格：拦截旁观者原版交互，改为立即通过远程动作包转发给第一人格主体执行。</li>
+ * </ul>
  */
 @Mixin(Minecraft.class)
 public abstract class ManipulatorUseSuppressMixin {
 
-    private static boolean noe$manipulatorControlling() {
+    private static boolean noe$manipulatorOrControlledHost() {
         Minecraft client = Minecraft.getInstance();
-        if (client == null)
+        if (client == null) {
             return false;
+        }
         LocalPlayer player = client.player;
-        if (player == null)
+        if (player == null) {
             return false;
+        }
         ManipulatorRoleData comp = RoleData.getNullable(ManipulatorRoleData.class, player);
-        return comp != null && comp.isControlling && comp.target != null;
+        if (comp != null && comp.isControlling && comp.target != null) {
+            return true;
+        }
+        return SplitPersonalityControlClient.isMainControlledBySecond(client)
+                || (SplitPersonalityControlClient.isSecondMerged(client)
+                        && !SplitPersonalityControlClient.isSecondControllingMain(client));
     }
 
     @Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
     private void noe$cancelControllerUse(CallbackInfo ci) {
-        if (noe$manipulatorControlling())
+        Minecraft client = Minecraft.getInstance();
+        if (SplitPersonalityControlClient.isSecondControllingMain(client)) {
+            SplitPersonalityControlClient.onUsePressed(client);
             ci.cancel();
+            return;
+        }
+        if (noe$manipulatorOrControlledHost()) {
+            ci.cancel();
+        }
     }
 
     @Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
     private void noe$cancelControllerAttack(CallbackInfoReturnable<Boolean> cir) {
-        if (noe$manipulatorControlling())
+        Minecraft client = Minecraft.getInstance();
+        if (SplitPersonalityControlClient.isSecondControllingMain(client)) {
+            SplitPersonalityControlClient.onAttackPressed(client);
             cir.setReturnValue(false);
+            return;
+        }
+        if (noe$manipulatorOrControlledHost()) {
+            cir.setReturnValue(false);
+        }
     }
 
     @Inject(method = "continueAttack", at = @At("HEAD"), cancellable = true)
     private void noe$cancelControllerContinueAttack(boolean leftClick, CallbackInfo ci) {
-        if (noe$manipulatorControlling())
+        if (SplitPersonalityControlClient.isSecondControllingMain(Minecraft.getInstance())
+                || noe$manipulatorOrControlledHost()) {
             ci.cancel();
+        }
     }
 }

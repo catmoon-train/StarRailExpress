@@ -25,6 +25,7 @@ import io.wifi.ConfigCompact.ui.SettingMenuScreen;
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.SREClientConfig;
 import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.client.ui.UiSurface;
 import io.wifi.starrailexpress.index.TMMSounds;
 import io.wifi.starrailexpress.training.client.TrainingClient;
 import io.wifi.starrailexpress.training.client.TrainingWorldLauncher;
@@ -54,6 +55,7 @@ import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import org.agmas.noellesroles.client.screen.RoleIntroduceScreen;
@@ -84,16 +86,9 @@ public class StarRailExpressTitleScreen extends Screen {
     public static final String DISCORD_URL = "https://discord.gg/GSC3zqqpQT";
     public static final String FEEDBACK_URL = "https://github.com/catmoon-train/StarRailExpress/issues";
 
-    /** 菜单项纵向间距 */
-    private static final int MENU_SPACING = 26;
-    /** 左面板内：标题+副标题区高度（不可滚动） */
-    private static final int MENU_HEADER_H = 50;
-    /** 左面板内：底部内边距 */
-    private static final int MENU_BOTTOM_PAD = 10;
-    /** 屏幕底部为版本/版权文字保留的空间 */
-    private static final int BOTTOM_RESERVE = 34;
-    /** 左侧菜单滚动条宽度 */
-    private static final int MENU_SB_W = 4;
+    private static final int BOTTOM_RESERVE = 30;
+    private static final int MENU_SB_W = 3;
+    private static final int CHANGELOG_HEADER_H = 24;
 
     // ── Splash / Realms ──────────────────────────────────────────────
     @Nullable
@@ -102,99 +97,83 @@ public class StarRailExpressTitleScreen extends Screen {
     private RealmsNotificationsScreen realmsNotificationsScreen;
     public final LogoRenderer logoRenderer;
 
-    // ── 帧动画背景 ───────────────────────────────────────────────────
-    /** 帧序列播放帧率 */
+    // ── 帧动画背景兜底 ───────────────────────────────────────────────
     private static final float VIDEO_FPS = 20.0F;
     private final FrameAnimationRenderer frameAnimRenderer = new FrameAnimationRenderer(VIDEO_FPS);
 
-    private void setScreenIgnoreMixins(Screen screen) {
-        Minecraft client = this.minecraft;
-        if (SharedConstants.IS_RUNNING_IN_IDE) {
-            LOGGER.error("setScreen called from non-game thread");
-        }
-
-        if (client.screen != null) {
-            client.screen.removed();
-        } else {
-            client.setLastInputType(InputType.NONE);
-        }
-        {
-            if (screen == null && client.level == null) {
-                screen = new TitleScreen();
-            } else if (screen == null && client.player.isDeadOrDying()) {
-                if (client.player.shouldShowDeathScreen()) {
-                    screen = new DeathScreen((Component) null, client.level.getLevelData().isHardcore());
-                } else {
-                    client.player.respawn();
-                }
-            }
-
-            client.screen = screen;
-            if (client.screen != null) {
-                client.screen.added();
-            }
-
-            BufferUploader.reset();
-            if (screen != null) {
-                client.mouseHandler.releaseMouse();
-                KeyMapping.releaseAll();
-                screen.init(client, client.getWindow().getGuiScaledWidth(), client.getWindow().getGuiScaledHeight());
-                client.noRender = false;
-            } else {
-                client.getSoundManager().resume();
-                client.mouseHandler.grabMouse();
-            }
-
-            client.updateTitle();
-        }
-    }
-
-    // ── 动画 & 状态 ──────────────────────────────────────────────────
+    // ── 动画 & 视差状态（真实帧时间 dt 驱动） ─────────────────────────
     private long screenOpenTime;
-    private float panoramaFade = 1.0F;
+    private long lastFrameNanos;
+    private float sceneTime;
     private static final AtomicBoolean waitingForContinue = new AtomicBoolean(true);
     private float continueAlpha = 0.0F;
-    private float menuAnimProgress = 0.0F;
+    private float openingCurtain = 0.0F;
+    private float introProgress = 0.0F;
+    private float menuAnimTime = 0.0F;
+    private float transitionFlash = 0.0F;
+    private float warpAmount = 0.0F;
+    private float celebrationTime = -1.0F;
+    private int celebrationSoundStage = 0;
 
-    // ── 黑屏渐出动画 ─────────────────────────────────────────────────
-    private float fadeOutProgress = 0.0F; // 0=完全黑屏，1=完全可见
-    private boolean isTransitioning = false; // 是否正在过渡
+    private float parallaxX = 0.0F;
+    private float parallaxY = 0.0F;
+
+    private int badgeRenderX;
+    private int badgeRenderY;
+    private int badgeRenderW;
+    private int badgeRenderH;
+    @Nullable
+    private MenuEntry lastHoveredEntry;
 
     // ── 更新日志面板 ─────────────────────────────────────────────────
     private boolean changelogExpanded = true;
     private float changelogExpandAnim = 1.0F;
     private float changelogScrollOffset = 0.0F;
+    private float changelogScrollTarget = 0.0F;
     private float changelogMaxScroll = 0.0F;
     private boolean changelogDragging = false;
     private List<ChangelogEntry> parsedChangelogLines;
 
-    // ── 左侧菜单滚动 ─────────────────────────────────────────────────
+    // ── 左侧菜单滚动（仅超矮屏幕启用） ───────────────────────────────
     private float menuScrollOffset = 0.0F;
+    private float menuScrollTarget = 0.0F;
     private float menuMaxScroll = 0.0F;
     private boolean menuDragging = false;
+    private int dockContentHeight = 0;
 
-    // ── 响应式布局（每次 init / resize 在 computeLayout() 中重算） ──
-    private int lPanelX; // 左面板左上角 X
-    private int lPanelY; // 左面板左上角 Y
-    private int lPanelW; // 左面板宽度
-    private int lPanelH; // 左面板高度（动态，永不溢出屏幕）
-    private int menuViewportTop; // 菜单可见视口上边界（绝对坐标）
-    private int menuViewportBottom;// 菜单可见视口下边界（绝对坐标）
-    private int menuBaseX; // 菜单项基准 X（不含滚动）
-    private int menuBaseY; // 菜单项 index=0 时基准 Y（不含滚动）
+    // ── 响应式布局 ───────────────────────────────────────────────────
+    private int lDockX;
+    private int lDockY;
+    private int lDockW;
+    private int lHeaderH;
+    private int menuViewportTop;
+    private int menuViewportBottom;
 
-    private int cPanelX; // 日志面板左上角 X
-    private int cPanelW; // 日志面板宽度
-    private int cTextMaxW; // 日志文字区最大宽度
-    private boolean showChangelog; // 屏幕够宽才显示
+    private int cPanelX;
+    private int cPanelY;
+    private int cPanelW;
+    private int cPanelMaxH;
+    private int cTextMaxW;
+    private boolean showChangelog;
+
+    // 最近一帧带视差后的日志面板边界（用于精确点击/滚动命中）
+    private int renderedChangelogX;
+    private int renderedChangelogY;
+    private int renderedChangelogBodyH;
 
     // ── 菜单项列表 ───────────────────────────────────────────────────
     private final List<MenuEntry> menuEntries = new ArrayList<>();
     private MenuEntry trainingEntry;
 
-    // ─────────────────────────────────────────────────────────────────
-    // 构造函数
-    // ─────────────────────────────────────────────────────────────────
+    // ── 前景 2D 金色星尘 ─────────────────────────────────────────────
+    private static final int DUST_COUNT = 12;
+    private final float[] dustPhase = new float[DUST_COUNT];
+    private final float[] dustSpeed = new float[DUST_COUNT];
+    private final float[] dustYNorm = new float[DUST_COUNT];
+
+    public static int voiceFadeInDuration = 0;
+    public static SimpleSoundInstance ambient_sound = SimpleSoundInstance.forUI(
+            TMMSounds.AMBIENT_TRAIN_OUTSIDE, 0.2f, 0.2F);
 
     public StarRailExpressTitleScreen() {
         this(false);
@@ -207,64 +186,93 @@ public class StarRailExpressTitleScreen extends Screen {
     public StarRailExpressTitleScreen(boolean fading, @Nullable LogoRenderer logoRenderer) {
         super(TITLE);
         this.logoRenderer = Objects.requireNonNullElseGet(logoRenderer, () -> new LogoRenderer(false));
+        initDustSeeds();
         if (!waitingForContinue.get()) {
-            this.isTransitioning = true;
-            this.fadeOutProgress = 0.0F;
+            this.introProgress = 0.0F;
+            this.menuAnimTime = 0.0F;
+            this.transitionFlash = 0.35F;
+            this.celebrationTime = 0.0F;
+            this.celebrationSoundStage = 0;
         }
     }
 
-    /** 免责声明确认后跳过标题屏「按任意键继续」黑屏。 */
+    private void initDustSeeds() {
+        for (int i = 0; i < DUST_COUNT; i++) {
+            this.dustPhase[i] = (i * 0.618034F) % 1.0F;
+            this.dustSpeed[i] = 0.012F + (i % 5) * 0.004F;
+            this.dustYNorm[i] = ((i * 0.371F) % 1.0F);
+        }
+    }
+
+    /** 免责声明确认后跳过标题屏「按任意键继续」序幕。 */
     public static void skipOpeningPrompt() {
         waitingForContinue.set(false);
+    }
+
+    private void setScreenIgnoreMixins(Screen screen) {
+        Minecraft client = this.minecraft;
+        if (SharedConstants.IS_RUNNING_IN_IDE) {
+            LOGGER.error("setScreen called from non-game thread");
+        }
+
+        if (client.screen != null) {
+            client.screen.removed();
+        } else {
+            client.setLastInputType(InputType.NONE);
+        }
+
+        if (screen == null && client.level == null) {
+            screen = new TitleScreen();
+        } else if (screen == null && client.player.isDeadOrDying()) {
+            if (client.player.shouldShowDeathScreen()) {
+                screen = new DeathScreen((Component) null, client.level.getLevelData().isHardcore());
+            } else {
+                client.player.respawn();
+            }
+        }
+
+        client.screen = screen;
+        if (client.screen != null) {
+            client.screen.added();
+        }
+
+        BufferUploader.reset();
+        if (screen != null) {
+            client.mouseHandler.releaseMouse();
+            KeyMapping.releaseAll();
+            screen.init(client, client.getWindow().getGuiScaledWidth(), client.getWindow().getGuiScaledHeight());
+            client.noRender = false;
+        } else {
+            client.getSoundManager().resume();
+            client.mouseHandler.grabMouse();
+        }
+
+        client.updateTitle();
     }
 
     // ─────────────────────────────────────────────────────────────────
     // 布局计算
     // ─────────────────────────────────────────────────────────────────
 
-    /**
-     * 每次 init()（含窗口缩放回调）重新计算布局参数。
-     * 两个面板的高度均由 this.height 动态决定，不会溢出屏幕底部。
-     */
     private void computeLayout() {
-        // 左面板宽：屏幕宽 × 30%，限 [140, 230]
-        lPanelW = Mth.clamp((int) (this.width * 0.30f), 140, 230);
-        // 左边距：屏幕宽 × 4%，限 [8, 38]
-        lPanelX = Mth.clamp((int) (this.width * 0.04f), 8, 38);
-        // 顶部偏移：屏幕高 × 20%，限 [40, 78]
-        lPanelY = Mth.clamp((int) (this.height * 0.20f), 40, 78);
-        // 【核心】面板高度 = 屏幕底部 - 顶部偏移 - 底部预留
-        lPanelH = this.height - lPanelY - BOTTOM_RESERVE;
+        lDockX = Mth.clamp((int) (this.width * 0.045F), 14, 42);
+        lDockW = Mth.clamp((int) (this.width * 0.31F), 186, 248);
+        lDockY = Mth.clamp((int) (this.height * 0.065F), 14, 34);
+        lHeaderH = 54;
 
-        // 菜单视口（面板内，跳过标题区和底部内边距）
-        menuViewportTop = lPanelY + MENU_HEADER_H;
-        menuViewportBottom = lPanelY + lPanelH - MENU_BOTTOM_PAD;
+        menuViewportTop = lDockY + lHeaderH;
+        menuViewportBottom = Math.max(menuViewportTop + 60, this.height - BOTTOM_RESERVE);
 
-        // 菜单项基准坐标（纯位置，渲染时再叠加滚动偏移）
-        menuBaseX = lPanelX + 32;
-        menuBaseY = menuViewportTop + 4; // 视口顶部留 4px 内边距
-
-        // 日志面板宽：屏幕宽 × 32%，限 [160, 250]
-        cPanelW = Mth.clamp((int) (this.width * 0.32f), 160, 250);
-        int rightMargin = Mth.clamp((int) (this.width * 0.04f), 8, 36);
+        cPanelW = Mth.clamp((int) (this.width * 0.30F), 170, 246);
+        int rightMargin = Mth.clamp((int) (this.width * 0.04F), 12, 36);
         cPanelX = this.width - cPanelW - rightMargin;
+        cPanelY = Mth.clamp((int) (this.height * 0.14F), 32, 68);
+        cPanelMaxH = Math.max(110, this.height - cPanelY - BOTTOM_RESERVE);
 
-        // 两侧面板至少留 16px 间距才显示日志面板
-        showChangelog = (cPanelX > lPanelX + lPanelW + 16);
-
-        // 日志文字最大宽度（留出滚动条 + 左右内边距）
-        cTextMaxW = cPanelW - 30;
+        showChangelog = (this.width >= 430) && (cPanelX > lDockX + lDockW + 24);
+        cTextMaxW = cPanelW - 28;
     }
 
-    // ─────────────────────────────────────────────────────────────────
-    // 资源加载
-    // ─────────────────────────────────────────────────────────────────
-
-    /**
-     * 从资源包读取 assets/starrailexpress/texts/update_logs.md，
-     * 返回按行分割的字符串列表（保留空行）。
-     * 读取失败时返回内置错误提示行。
-     */
     private List<String> loadChangelogLines() {
         ResourceLocation loc = SRE.id("texts/update_logs.md");
         try {
@@ -285,24 +293,22 @@ public class StarRailExpressTitleScreen extends Screen {
     }
 
     // ─────────────────────────────────────────────────────────────────
-    // Screen 生命周期
+    // 生命周期
     // ─────────────────────────────────────────────────────────────────
 
     @Override
     protected void init() {
         this.screenOpenTime = Util.getMillis();
+        this.lastFrameNanos = System.nanoTime();
         this.menuEntries.clear();
         FrameAnimationRenderer.setInWorld(false);
 
-        // 1. 先算布局（依赖 this.width / this.height）
         computeLayout();
 
-        // 2. 加载帧动画背景（如果有帧文件则用帧动画，否则退回全景图）
         if (!this.frameAnimRenderer.hasFrames()) {
             this.frameAnimRenderer.loadFrames();
         }
 
-        // 3. 加载并解析日志（依赖 cTextMaxW 和 this.font）
         var lines = new ArrayList<String>(loadChangelogLines());
         if (SREClient.hasCustomSkinLoaderAndNeedToWarn) {
             /**
@@ -316,75 +322,131 @@ public class StarRailExpressTitleScreen extends Screen {
         }
         this.parsedChangelogLines = parseChangelogLines(lines);
 
-        // 4. Splash / Realms
-        if (this.splash == null)
+        if (this.splash == null) {
             this.splash = this.minecraft.getSplashManager().getSplash();
-        if (this.realmsNotificationsScreen == null)
+        }
+        if (this.realmsNotificationsScreen == null) {
             this.realmsNotificationsScreen = new RealmsNotificationsScreen();
-        if (realmsNotificationsEnabled())
+        }
+        if (realmsNotificationsEnabled()) {
             this.realmsNotificationsScreen.init(this.minecraft, this.width, this.height);
+        }
 
-        // 5. 注册菜单项
+        buildMenuEntries();
+    }
+
+    private void buildMenuEntries() {
+        int y = 0;
+        int idx = 0;
+
+        // 1. Hero CTA: 多人游戏
+        int heroH = 34;
         this.menuEntries.add(new MenuEntry(
+                EntryKind.HERO,
                 Component.translatable("menu.sre.multiplayer"),
+                0, y, lDockW, heroH, idx++, false,
                 () -> {
                     Screen next = this.minecraft.options.skipMultiplayerWarning
                             ? new JoinMultiplayerScreen(this)
                             : new SafetyScreen(this);
                     this.minecraft.setScreen(next);
                 }));
+        y += heroH + 6;
+
+        // 2. 次级并排双栏：单人游戏 + 训练场
+        int gap = 6;
+        int halfW = (lDockW - gap) / 2;
+        int secH = 26;
         this.menuEntries.add(new MenuEntry(
+                EntryKind.SECONDARY,
                 Component.translatable("menu.sre.singleplayer"),
+                0, y, halfW, secH, idx++, false,
                 () -> this.minecraft.setScreen(new SelectWorldScreen(this))));
-        this.trainingEntry = new MenuEntry(TrainingClient.buttonLabel(), () -> TrainingClient.openEntry(this));
+        this.trainingEntry = new MenuEntry(
+                EntryKind.SECONDARY,
+                TrainingClient.buttonLabel(),
+                halfW + gap, y, lDockW - halfW - gap, secH, idx++, false,
+                () -> TrainingClient.openEntry(this));
+        this.trainingEntry.enabled = !TrainingWorldLauncher.isBusy();
         this.menuEntries.add(this.trainingEntry);
+        y += secH + 10;
+
+        // 3. 核心导航组（单列纤细卡片）
+        int navH = 22;
         this.menuEntries.add(new MenuEntry(
-                Component.translatable("menu.sre.join_qq"),
+                EntryKind.NAV,
+                Component.translatable("menu.sre.role_introduction"),
+                0, y, lDockW, navH, idx++, false,
+                () -> this.minecraft.setScreen(new RoleIntroduceScreen(this))));
+        y += navH + 4;
+
+        this.menuEntries.add(new MenuEntry(
+                EntryKind.NAV,
+                Component.translatable("menu.sre.train_options"),
+                0, y, lDockW, navH, idx++, false,
+                () -> this.minecraft.setScreen(new SettingMenuScreen(this))));
+        y += navH + 4;
+
+        this.menuEntries.add(new MenuEntry(
+                EntryKind.NAV,
+                Component.translatable("menu.sre.options"),
+                0, y, lDockW, navH, idx++, false,
+                () -> this.minecraft.setScreen(new OptionsScreen(this, this.minecraft.options))));
+        y += navH + 4;
+
+        boolean hasModMenu = FabricLoader.getInstance().isModLoaded("modmenu");
+        MenuEntry modCfg = new MenuEntry(
+                EntryKind.NAV,
+                Component.translatable("menu.sre.mod_config"),
+                0, y, lDockW, navH, idx++, false,
+                () -> {
+                    if (FabricLoader.getInstance().isModLoaded("modmenu")) {
+                        this.minecraft.setScreen(ModMenuApi.createModsScreen(this));
+                    }
+                });
+        modCfg.enabled = hasModMenu;
+        this.menuEntries.add(modCfg);
+        y += navH + 10;
+
+        // 4. 底部紧凑胶囊工具条（社群 Row 1 + 系统 Row 2）
+        int pillGap = 5;
+        int pillH = 19;
+        int w3 = (lDockW - pillGap * 2) / 3;
+        this.menuEntries.add(new MenuEntry(
+                EntryKind.PILL,
+                Component.translatable("menu.sre.pill.qq"),
+                0, y, w3, pillH, idx++, false,
                 () -> Util.getPlatform().openUri(QQ_GROUP_URL)));
         this.menuEntries.add(new MenuEntry(
-                Component.translatable("menu.sre.join_discord"),
+                EntryKind.PILL,
+                Component.translatable("menu.sre.pill.discord"),
+                w3 + pillGap, y, w3, pillH, idx++, false,
                 () -> Util.getPlatform().openUri(DISCORD_URL)));
         this.menuEntries.add(new MenuEntry(
-                Component.translatable("menu.sre.feedback"),
+                EntryKind.PILL,
+                Component.translatable("menu.sre.pill.feedback"),
+                (w3 + pillGap) * 2, y, lDockW - (w3 + pillGap) * 2, pillH, idx++, false,
                 () -> Util.getPlatform().openUri(FEEDBACK_URL)));
+        y += pillH + 5;
 
+        int w2 = (lDockW - pillGap) / 2;
         this.menuEntries.add(new MenuEntry(
-                Component.translatable("menu.sre.role_introduction"),
-                () -> this.minecraft.setScreen(new RoleIntroduceScreen(this))));
-        this.menuEntries.add(new MenuEntry(
-                Component.translatable("menu.sre.options"),
-                () -> this.minecraft.setScreen(new OptionsScreen(this, this.minecraft.options))));
-
-        this.menuEntries.add(new MenuEntry(
-                Component.translatable("menu.sre.train_options"),
-                () -> this.minecraft.setScreen(new SettingMenuScreen(this))));
-        this.menuEntries.add(new MenuEntry(
-                Component.translatable("menu.sre.mod_config"),
-                () -> {
-                    if (FabricLoader.getInstance().isModLoaded("modmenu"))
-                        this.minecraft.setScreen(ModMenuApi.createModsScreen(this));
-                }));
-
-        this.menuEntries.add(new MenuEntry(
-                Component.translatable("menu.sre.original"),
+                EntryKind.PILL,
+                Component.translatable("menu.sre.pill.original"),
+                0, y, w2, pillH, idx++, false,
                 () -> setScreenIgnoreMixins(new TitleScreen(false))));
         this.menuEntries.add(new MenuEntry(
-                Component.translatable("menu.sre.quit"),
+                EntryKind.PILL,
+                Component.translatable("menu.sre.pill.quit"),
+                w2 + pillGap, y, lDockW - w2 - pillGap, pillH, idx++, true,
                 () -> this.minecraft.stop()));
+        y += pillH + 6;
 
-        // 6. 为每个菜单项设置基准坐标（渲染时叠加滚动偏移）
-        for (int i = 0; i < this.menuEntries.size(); i++) {
-            MenuEntry e = this.menuEntries.get(i);
-            e.x = menuBaseX;
-            e.y = menuBaseY + i * MENU_SPACING;
-            e.index = i;
-        }
-
-        // 7. 计算菜单最大滚动量
-        int totalMenuH = this.menuEntries.size() * MENU_SPACING;
+        this.dockContentHeight = y;
         int viewportH = menuViewportBottom - menuViewportTop;
-        this.menuMaxScroll = Math.max(0, totalMenuH - viewportH);
+        this.menuMaxScroll = Math.max(0, this.dockContentHeight - viewportH);
         this.menuScrollOffset = Mth.clamp(this.menuScrollOffset, 0, this.menuMaxScroll);
+        this.menuScrollTarget = Mth.clamp(this.menuScrollTarget, 0, this.menuMaxScroll);
     }
 
     // ─────────────────────────────────────────────────────────────────
@@ -393,23 +455,14 @@ public class StarRailExpressTitleScreen extends Screen {
 
     @Override
     public void tick() {
-        if (trainingEntry != null) {
-            trainingEntry.text = TrainingClient.buttonLabel();
-            trainingEntry.enabled = !TrainingWorldLauncher.isBusy();
+        if (this.trainingEntry != null) {
+            this.trainingEntry.text = TrainingClient.buttonLabel();
+            this.trainingEntry.enabled = !TrainingWorldLauncher.isBusy();
         }
-        if (realmsNotificationsEnabled())
+        if (realmsNotificationsEnabled()) {
             this.realmsNotificationsScreen.tick();
-
-        long elapsed = Util.getMillis() - this.screenOpenTime;
-        this.continueAlpha = Math.min(elapsed / 800.0F, 1.0F);
-
-        if (!waitingForContinue.get())
-            this.menuAnimProgress = Math.min(this.menuAnimProgress + 0.06F, 1.0F);
-
-        // 黑屏渐出动画
-        if (this.isTransitioning) {
-            this.fadeOutProgress = Math.min(this.fadeOutProgress + 0.025F, 1.0F);
         }
+
         if (!SREClientConfig.instance().disableTitleScreenSound
                 && !SREClientConfig.instance().disableTitleScreenVideoBackground) {
             SoundManager soundManager = Minecraft.getInstance().getSoundManager();
@@ -417,9 +470,6 @@ public class StarRailExpressTitleScreen extends Screen {
                 soundManager.play(ambient_sound);
             }
         }
-
-        float targetExpand = this.changelogExpanded ? 1.0F : 0.0F;
-        this.changelogExpandAnim += (targetExpand - this.changelogExpandAnim) * 0.18F;
     }
 
     @Override
@@ -433,204 +483,534 @@ public class StarRailExpressTitleScreen extends Screen {
     }
 
     // ─────────────────────────────────────────────────────────────────
-    // 渲染入口
+    // 渲染主循环
     // ─────────────────────────────────────────────────────────────────
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
-        renderPanorama(g, delta);
-        renderModernOverlay(g);
+        long nowNanos = System.nanoTime();
+        float dt = (this.lastFrameNanos == 0L)
+                ? 0.016F
+                : Mth.clamp((nowNanos - this.lastFrameNanos) / 1_000_000_000.0F, 0.001F, 0.05F);
+        this.lastFrameNanos = nowNanos;
+        this.sceneTime += dt;
 
-        // 版本号（左下角）
-        String version = "StarRailExpress " + SRE.MOD_VERSION + "/" + SRE.modPacketVersion;
-        if (Minecraft.checkModStatus().shouldReportAsModified())
-            version += I18n.get("menu.modded");
-        g.drawString(this.font, version, 8, this.height - 14, 0xC8B898, false);
+        // 平滑鼠标视差阻尼
+        float targetPx = this.width > 0 ? Mth.clamp((mouseX / (float) this.width) * 2.0F - 1.0F, -1.0F, 1.0F) : 0.0F;
+        float targetPy = this.height > 0 ? Mth.clamp((mouseY / (float) this.height) * 2.0F - 1.0F, -1.0F, 1.0F) : 0.0F;
+        float damp = 1.0F - (float) Math.exp(-dt * 6.8F);
+        this.parallaxX += (targetPx - this.parallaxX) * damp;
+        this.parallaxY += (targetPy - this.parallaxY) * damp;
 
-        if (waitingForContinue.get())
-            renderContinuePrompt(g, mouseX, mouseY, delta);
-        else
-            // if (!this.isTransitioning || this.fadeOutProgress >= 1.0F)
-            renderMainMenu(g, mouseX, mouseY, delta);
-
-        // 渲染黑屏渐出效果
-        if (this.isTransitioning && this.fadeOutProgress < 1.0F) {
-            int fadeAlpha = (int) ((1.0F - this.fadeOutProgress) * 255.0F);
-            g.fill(0, 0, this.width, this.height, (fadeAlpha << 24));
+        // 推进开场 & 菜单入场 & 日志平滑动画
+        long elapsed = Util.getMillis() - this.screenOpenTime;
+        this.continueAlpha = Mth.clamp(elapsed / 850.0F, 0.0F, 1.0F);
+        this.openingCurtain = Mth.clamp(elapsed / 1300.0F, 0.0F, 1.0F);
+        boolean waiting = waitingForContinue.get();
+        if (!waiting) {
+            this.introProgress = Math.min(1.0F, this.introProgress + dt * 0.68F);
+            this.menuAnimTime += dt;
+            this.warpAmount = 0.0F;
+            if (this.celebrationTime >= 0.0F) {
+                this.celebrationTime += dt;
+                tickCelebrationSounds();
+            }
+        } else {
+            this.introProgress = 0.0F;
+            this.warpAmount = 0.0F;
+        }
+        if (this.transitionFlash > 0.0F) {
+            this.transitionFlash = Math.max(0.0F, this.transitionFlash - dt * 0.95F);
         }
 
-        if (realmsNotificationsEnabled() && !waitingForContinue.get() && this.fadeOutProgress >= 1.0F) {
+        float expandTarget = this.changelogExpanded ? 1.0F : 0.0F;
+        float uiDamp = 1.0F - (float) Math.exp(-dt * 11.0F);
+        this.changelogExpandAnim += (expandTarget - this.changelogExpandAnim) * uiDamp;
+        this.changelogScrollOffset += (this.changelogScrollTarget - this.changelogScrollOffset) * uiDamp;
+        this.menuScrollOffset += (this.menuScrollTarget - this.menuScrollOffset) * uiDamp;
+
+        // 1. 背景 3D 世界 + Shader 合成（兜底退回全景/帧动画）
+        renderBackgroundScene(g, delta, waiting);
+
+        // 2. 前景轻柔金色星尘（最强视差层）
+        renderForegroundGoldDust(g, waiting ? 0.45F : 0.90F);
+
+        // 3. 电影级宽银幕上下遮幅条（等待界面保持，进入主菜单后丝滑收起）
+        renderLetterboxBars(g, waiting);
+
+        // 4. UI 叠层
+        if (waiting) {
+            renderContinuePrompt(g);
+        } else {
+            renderMainMenu(g, mouseX, mouseY, dt);
+            renderAnniversaryCelebrationBanner(g);
+        }
+
+        // 4. 底部版本与版权声明
+        renderFooter(g, waiting);
+
+        if (realmsNotificationsEnabled() && !waiting && this.introProgress >= 0.95F) {
             RenderSystem.enableDepthTest();
             this.realmsNotificationsScreen.render(g, mouseX, mouseY, delta);
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────
-    // 渲染子方法
-    // ─────────────────────────────────────────────────────────────────
-
-    private void renderModernOverlay(GuiGraphics g) {
-        g.fillGradient(0, 0, this.width, this.height, 0x33000000, 0x88000010);
-        g.fillGradient(0, this.height / 4 * 1, this.width, this.height, 0x00000000, 0x228B6914);
+    private void renderBackgroundScene(GuiGraphics g, float delta, boolean waiting) {
+        boolean rendered3d = AnniversaryTitleSceneRenderer.render(
+                g, this.width, this.height, this.sceneTime,
+                this.introProgress, this.transitionFlash, this.warpAmount,
+                this.parallaxX, this.parallaxY, waiting, this.celebrationTime);
+        if (rendered3d) {
+            return;
+        }
+        // Fallback: 视频帧或全景图
+        if (!waiting && !SREClientConfig.instance().disableTitleScreenVideoBackground && this.frameAnimRenderer.hasFrames()) {
+            this.frameAnimRenderer.render(g, this.width, this.height, delta, 1.0F);
+        } else {
+            PANORAMA.render(g, this.width, this.height, 1.0F, delta);
+        }
+        g.fillGradient(0, 0, this.width, this.height, 0x66060812, 0xAA0A0B14);
     }
 
-    private void renderContinuePrompt(GuiGraphics g, int mouseX, int mouseY, float delta) {
+    private void renderLetterboxBars(GuiGraphics g, boolean waiting) {
+        float openFactor = waiting ? 1.0F : (1.0F - easeOutCubic(Mth.clamp(this.introProgress * 1.45F, 0.0F, 1.0F)));
+        if (openFactor <= 0.01F) {
+            return;
+        }
+        int barH = Math.round(this.height * 0.045F * openFactor);
+        if (barH <= 1) {
+            return;
+        }
+        g.fill(0, 0, this.width, barH, 0xE605060A);
+        g.fill(0, this.height - barH, this.width, this.height, 0xE605060A);
+        int goldLine = withAlpha(0x8C6B2C, 0.72F * openFactor);
+        g.fill(0, barH - 1, this.width, barH, goldLine);
+        g.fill(0, this.height - barH, this.width, this.height - barH + 1, goldLine);
+    }
+
+    private void renderForegroundGoldDust(GuiGraphics g, float intensity) {
+        float pxOff = -this.parallaxX * 14.0F;
+        float pyOff = -this.parallaxY * 9.0F;
+        for (int i = 0; i < DUST_COUNT; i++) {
+            float xNorm = (this.dustPhase[i] + this.sceneTime * this.dustSpeed[i]) % 1.0F;
+            float x = xNorm * (this.width + 24) - 12 + pxOff;
+            float y = this.dustYNorm[i] * this.height + Mth.sin(this.sceneTime * 1.1F + i * 1.7F) * 14.0F + pyOff;
+            float twinkle = 0.35F + 0.65F * Mth.sin(this.sceneTime * (1.8F + (i % 4) * 0.4F) + i * 2.1F);
+            int a = Mth.clamp((int) (twinkle * 95.0F * intensity), 0, 255);
+            int sz = (i % 5 == 0) ? 2 : 1;
+            g.fill((int) x, (int) y, (int) x + sz, (int) y + sz, (a << 24) | 0xF5D27A);
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────
+    // 一周年序幕画面（Waiting For Continue）
+    // ─────────────────────────────────────────────────────────────────
+
+    private void renderContinuePrompt(GuiGraphics g) {
+        float alpha = easeOutCubic(this.continueAlpha);
+        float curtain = easeOutCubic(this.openingCurtain);
+        int cx = (int) (this.width / 2.0F - this.parallaxX * 5.0F);
+        int cy = (int) (this.height * 0.48F - this.parallaxY * 3.5F);
+
+        // 精致像素风黄铜徽记
+        drawRotatingStarEmblem(g, cx, cy - 52, 13, this.sceneTime, alpha);
+
+        // 一周年徽章 + 四角像素微刻线
+        String badge = I18n.get("menu.sre.anniversary_badge");
+        int badgeW = this.font.width(badge) + 20;
+        int bx = cx - badgeW / 2;
+        int by = cy - 30;
+        UiSurface.roundRect(g, bx, by, bx + badgeW, by + 16, UiSurface.RADIUS_CHIP,
+                withAlpha(0x161310, 0.84F * alpha));
+        UiSurface.roundBorder(g, bx, by, bx + badgeW, by + 16, UiSurface.RADIUS_CHIP, 1,
+                withAlpha(0xC9983A, 0.88F * alpha));
+        int tickCol = withAlpha(0xFFE59E, 0.85F * alpha);
+        g.fill(bx - 3, by, bx - 1, by + 1, tickCol);
+        g.fill(bx - 3, by + 15, bx - 1, by + 16, tickCol);
+        g.fill(bx + badgeW + 1, by, bx + badgeW + 3, by + 1, tickCol);
+        g.fill(bx + badgeW + 1, by + 15, bx + badgeW + 3, by + 16, tickCol);
+        g.drawString(this.font, badge, cx - this.font.width(badge) / 2, by + 4,
+                withAlpha(0xFFE4A0, alpha), false);
+
+        // 居中放大主标题
+        String brand = "STARRAIL EXPRESS";
+        float titleScale = (this.width >= 560 ? 2.0F : 1.5F) * (0.96F + 0.04F * curtain);
+        g.pose().pushPose();
+        g.pose().translate(cx, cy - 4, 0.0F);
+        g.pose().scale(titleScale, titleScale, 1.0F);
+        int bw = this.font.width(brand);
+        g.drawString(this.font, brand, -bw / 2 + 1, 1, withAlpha(0x3A2408, 0.72F * alpha), false);
+        g.drawString(this.font, brand, -bw / 2, 0, withAlpha(0xFFF3D4, alpha), false);
+        g.pose().popPose();
+
+        // 两侧翼线 + 中心像素菱形
+        int wingW = Math.round(Math.min(130, this.width / 4) * curtain);
+        int lineY = cy + 20;
+        g.fillGradient(cx - wingW, lineY, cx - 7, lineY + 1, 0x00C9983A, withAlpha(0xC9983A, 0.85F * alpha));
+        g.fillGradient(cx + 7, lineY, cx + wingW, lineY + 1, withAlpha(0xC9983A, 0.85F * alpha), 0x00C9983A);
+        drawDiamond(g, cx, lineY, 2, withAlpha(0xFFE59E, alpha));
+
+        // 呼吸提示文案
+        float pulse = 0.60F + 0.40F * Mth.sin(this.sceneTime * 2.8F);
         String title = I18n.get("changelog.continue.title");
         String sub = I18n.get("changelog.continue.subtitle");
-        float pulse = 0.65F + 0.35F * (float) Math.sin(
-                (Util.getMillis() - this.screenOpenTime) / 180.0D);
-        int alpha = (int) (this.continueAlpha * pulse * 255.0F);
-        int cx = this.width / 2, cy = this.height / 2 + 40;
-        g.drawString(this.font, title, cx - this.font.width(title) / 2, cy,
-                (alpha << 24) | 0xF5E8C8, false);
-        g.drawString(this.font, sub, cx - this.font.width(sub) / 2, cy + 16,
-                ((int) (alpha * 0.6F) << 24) | 0xB8A080, false);
+        g.drawString(this.font, title, cx - this.font.width(title) / 2, cy + 36,
+                withAlpha(0xF8E8C2, alpha * pulse), true);
+        g.drawString(this.font, sub, cx - this.font.width(sub) / 2, cy + 50,
+                withAlpha(0xB8A482, alpha * 0.72F), false);
     }
 
-    private void renderMainMenu(GuiGraphics g, int mouseX, int mouseY, float delta) {
-        // ── 左侧面板（动态高度，不超出屏幕） ─────────────────────────
-        drawPanel(g, lPanelX, lPanelY, lPanelW, lPanelH, 0x5A1A1008, 0xAA8B6914);
+    // ─────────────────────────────────────────────────────────────────
+    // 主菜单布局渲染
+    // ─────────────────────────────────────────────────────────────────
 
-        // 标题 / 副标题（在视口上方，不裁剪）
-        g.drawString(this.font, I18n.get("changelog.main_menu.title"),
-                lPanelX + 18, lPanelY + 14, 0xE8D8B0, false);
-        g.drawString(this.font, I18n.get("changelog.main_menu.subtitle"),
-                lPanelX + 18, lPanelY + 28, 0x9E8B6E, false);
+    private void renderMainMenu(GuiGraphics g, int mouseX, int mouseY, float dt) {
+        int headerPxX = Math.round(-this.parallaxX * 4.5F);
+        int headerPxY = Math.round(-this.parallaxY * 3.0F);
+        int dockPxX = Math.round(-this.parallaxX * 7.5F);
+        int dockPxY = Math.round(-this.parallaxY * 4.5F);
 
-        // ── 菜单项（scissor 裁剪到视口，叠加滚动偏移） ────────────────
-        enableScissor(lPanelX + 1, menuViewportTop, lPanelX + lPanelW - 1, menuViewportBottom);
+        renderBrandHeader(g, lDockX + headerPxX, lDockY + headerPxY, mouseX, mouseY);
+
+        int dockX = lDockX + dockPxX;
+        int vpTop = menuViewportTop + dockPxY;
+        int vpBottom = menuViewportBottom + dockPxY;
+
+        // 当窗口足够高时无需裁剪；超矮窗口自动启用裁剪与滚动条
+        boolean needsScroll = this.menuMaxScroll > 0;
+        if (needsScroll) {
+            enableScissor(dockX - 8, vpTop - 2, dockX + lDockW + 10, vpBottom + 2);
+        }
+        MenuEntry currentHovered = null;
         try {
-            for (MenuEntry entry : this.menuEntries)
-                renderMenuEntry(g, entry, mouseX, mouseY);
+            for (MenuEntry entry : this.menuEntries) {
+                renderMenuEntry(g, entry, dockX, vpTop, vpBottom, mouseX, mouseY, dt, needsScroll);
+                if (entry.enabled && entry.renderWidth > 0 && entry.renderHeight > 0
+                        && (!needsScroll || (mouseY >= vpTop && mouseY <= vpBotSafe(vpBottom)))
+                        && mouseX >= entry.renderX && mouseX <= entry.renderX + entry.renderWidth
+                        && mouseY >= entry.renderY && mouseY <= entry.renderY + entry.renderHeight) {
+                    currentHovered = entry;
+                }
+            }
         } finally {
-            RenderSystem.disableScissor();
+            if (needsScroll) {
+                RenderSystem.disableScissor();
+            }
+        }
+        if (currentHovered != null && currentHovered != this.lastHoveredEntry) {
+            playUiSound(SoundEvents.UI_BUTTON_CLICK.value(), 1.58F, 0.16F);
+        }
+        this.lastHoveredEntry = currentHovered;
+
+        if (needsScroll) {
+            renderMenuScrollbar(g, dockX, vpTop, vpBottom);
         }
 
-        // ── 左侧菜单滚动条 ────────────────────────────────────────────
-        if (this.menuMaxScroll > 0) {
-            int totalMenuH = this.menuEntries.size() * MENU_SPACING;
-            int viewportH = menuViewportBottom - menuViewportTop;
-            int sbX = lPanelX + lPanelW - MENU_SB_W - 3;
-            int sbTop = menuViewportTop + 4;
-            int sbBottom = menuViewportBottom - 4;
-            int sbTrackH = sbBottom - sbTop;
-            int thumbH = Math.max(16, (int) (sbTrackH * (viewportH / (float) totalMenuH)));
-            float prog = this.menuScrollOffset / this.menuMaxScroll;
-            int thumbY = sbTop + (int) (prog * (sbTrackH - thumbH));
-
-            // 轨道
-            g.fill(sbX, sbTop, sbX + MENU_SB_W, sbBottom, 0x30FFE8C0);
-            // 滑块
-            int alpha = this.menuDragging ? 0xAA : 0x66;
-            g.fill(sbX, thumbY, sbX + MENU_SB_W, thumbY + thumbH,
-                    (alpha << 24) | 0x88C9A84C);
+        if (this.showChangelog) {
+            int clPxX = Math.round(-this.parallaxX * 6.0F);
+            int clPxY = Math.round(-this.parallaxY * 4.0F);
+            renderChangelog(g, cPanelX + clPxX, cPanelY + clPxY, mouseX, mouseY);
         }
-
-        // ── 右侧更新日志面板 ─────────────────────────────────────────
-        if (showChangelog)
-            renderChangelog(g, mouseX, mouseY);
-
-        // 版权（左下角，贴近版本号上方）
-        g.drawString(this.font, I18n.get("changelog.copyright"),
-                8, this.height - 28, 0x9E8B6E, false);
     }
 
-    /**
-     * 渲染单个菜单项。
-     * renderY 会叠加 menuScrollOffset，供后续鼠标命中检测使用。
-     */
-    private void renderMenuEntry(GuiGraphics g, MenuEntry entry, int mouseX, int mouseY) {
-        float appearDelay = entry.index * 0.08F;
-        float localProgress = Mth.clamp((this.menuAnimProgress - appearDelay) / 0.35F, 0, 1);
-        float eased = easeOutCubic(localProgress);
+    private static int vpBotSafe(int vpBottom) {
+        return vpBottom;
+    }
 
-        // 水平滑入
-        int drawX = (int) (entry.x - (1.0F - eased) * 22.0F);
-        // 纵向：基准 Y - 滚动偏移
-        int drawY = entry.y - (int) this.menuScrollOffset;
+    private void renderBrandHeader(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
+        float enter = easeOutCubic(Mth.clamp(this.menuAnimTime / 0.55F, 0.0F, 1.0F));
+        int slideY = Math.round((1.0F - enter) * -10.0F);
+        int hy = y + slideY;
 
-        int textWidth = this.font.width(entry.text);
+        // 1st Anniversary 动态流光徽章（可点击重放一周年庆典动画与烟花）
+        String badge = I18n.get("menu.sre.anniversary_badge");
+        int badgeW = Math.min(lDockW, this.font.width(badge) + 14);
+        int badgeH = 14;
+        this.badgeRenderX = x;
+        this.badgeRenderY = hy;
+        this.badgeRenderW = badgeW;
+        this.badgeRenderH = badgeH;
+        boolean badgeHover = enter > 0.85F
+                && mouseX >= x && mouseX <= x + badgeW
+                && mouseY >= hy && mouseY <= hy + badgeH;
 
-        // Hover：同时要求鼠标在视口内
-        boolean hovered = mouseX >= drawX && mouseX <= drawX + textWidth + 12
-                && mouseY >= drawY - 2 && mouseY <= drawY + 11
-                && mouseY >= menuViewportTop && mouseY <= menuViewportBottom && entry.enabled;
+        UiSurface.roundRect(g, x, hy, x + badgeW, hy + badgeH, UiSurface.RADIUS_CHIP,
+                withAlpha(badgeHover ? 0x292014 : 0x1C160E, 0.88F * enter));
+        UiSurface.roundBorder(g, x, hy, x + badgeW, hy + badgeH, UiSurface.RADIUS_CHIP, 1,
+                withAlpha(badgeHover ? 0xFFE38E : 0xD9A441, (badgeHover ? 1.0F : 0.85F) * enter));
 
-        entry.hoverAnim += ((hovered ? 1.0F : 0.0F) - entry.hoverAnim) * 0.22F;
+        // 徽章扫光效果
+        float sweepPhase = (this.sceneTime * 0.42F) % 2.4F;
+        if (sweepPhase < 1.0F) {
+            int sx = x + 2 + (int) (sweepPhase * Math.max(4, badgeW - 22));
+            g.fillGradient(sx, hy + 1, Math.min(x + badgeW - 2, sx + 18), hy + 13,
+                    withAlpha(0xFFE8A6, 0.0F), withAlpha(0xFFE8A6, 0.22F * enter));
+        }
+        g.drawString(this.font, badge, x + 7, hy + 3, withAlpha(badgeHover ? 0xFFF3C4 : 0xFFE39A, enter), false);
 
-        int baseColor = entry.enabled ? lerpColor(entry.hoverAnim, 0xE8D5A8, 0xFFF4DC) : 0x9E8B6E;
-        int accentColor = lerpColor(entry.hoverAnim, 0xC9A84C, 0xD4AF37);
+        // 大号主标题 STARRAIL EXPRESS
+        float titleScale = this.lDockW >= 210 ? 1.40F : 1.20F;
+        g.pose().pushPose();
+        g.pose().translate(x, hy + 19, 0.0F);
+        g.pose().scale(titleScale, titleScale, 1.0F);
+        g.drawString(this.font, "STARRAIL EXPRESS", 1, 1, withAlpha(0x281906, 0.70F * enter), false);
+        g.drawString(this.font, "STARRAIL EXPRESS", 0, 0, withAlpha(0xFFF4DA, enter), false);
+        g.pose().popPose();
 
-        // 左侧装饰竖线
-        int lineAlpha = (int) (120 + entry.hoverAnim * 100);
-        g.fill(drawX - 14, drawY + 2, drawX - 12, drawY + 12,
-                (lineAlpha << 24) | (accentColor & 0xFFFFFF));
+        // 黄铜分隔线 + 菱形端饰 + 副标题
+        int lineY = hy + 36;
+        int lineW = Math.min(lDockW - 10, (int) (lDockW * enter));
+        if (lineW > 12) {
+            drawDiamond(g, x + 3, lineY, 2, withAlpha(0xE8BD5A, enter));
+            g.fillGradient(x + 8, lineY, x + lineW, lineY + 1,
+                    withAlpha(0xD9A441, 0.85F * enter), withAlpha(0xD9A441, 0.08F));
+        }
 
-        // 文字（hover 时右移 6px）
-        int textOffset = (int) (entry.hoverAnim * 6.0F);
-        g.drawString(this.font, entry.text, drawX + textOffset, drawY, baseColor, false);
+        String sub = I18n.get("menu.sre.anniversary_subtitle");
+        g.drawString(this.font, sub, x, hy + 41, withAlpha(0xB8A684, 0.92F * enter), false);
+    }
 
-        // Hover 下划线
-        int underlineW = (int) ((textWidth + 4) * entry.hoverAnim);
-        if (underlineW > 0)
-            g.fill(drawX + textOffset, drawY + 12,
-                    drawX + textOffset + underlineW, drawY + 13, 0xCCD4AF37);
+    private void renderMenuEntry(GuiGraphics g, MenuEntry entry, int dockX, int vpTop, int vpBottom,
+            int mouseX, int mouseY, float dt, boolean clipped) {
+        float delay = 0.08F + entry.index * 0.045F;
+        float appear = easeOutCubic(Mth.clamp((this.menuAnimTime - delay) / 0.38F, 0.0F, 1.0F));
+        if (appear <= 0.01F) {
+            entry.renderWidth = 0;
+            entry.renderHeight = 0;
+            return;
+        }
 
-        // 存储渲染坐标（含动画偏移 + 滚动）用于点击检测
+        int drawX = dockX + entry.relX - Math.round((1.0F - appear) * 18.0F);
+        int drawY = vpTop + entry.relY - Math.round(this.menuScrollOffset);
+        int w = entry.width;
+        int h = entry.height;
+
+        boolean inViewport = !clipped || (drawY + h >= vpTop && drawY <= vpBottom);
+        boolean hovered = entry.enabled && inViewport
+                && mouseX >= drawX && mouseX <= drawX + w
+                && mouseY >= drawY && mouseY <= drawY + h;
+
+        float hoverDamp = 1.0F - (float) Math.exp(-dt * 15.0F);
+        entry.hoverAnim += ((hovered ? 1.0F : 0.0F) - entry.hoverAnim) * hoverDamp;
+        float hov = entry.hoverAnim;
+
+        // 实时记录命中区
         entry.renderX = drawX;
         entry.renderY = drawY;
-        entry.renderWidth = textWidth + 16;
-        entry.renderHeight = 14;
+        entry.renderWidth = w;
+        entry.renderHeight = h;
+
+        switch (entry.kind) {
+            case HERO -> renderHeroCard(g, entry, drawX, drawY, w, h, appear, hov);
+            case SECONDARY -> renderSecondaryCard(g, entry, drawX, drawY, w, h, appear, hov);
+            case NAV -> renderNavRow(g, entry, drawX, drawY, w, h, appear, hov);
+            case PILL -> renderPillButton(g, entry, drawX, drawY, w, h, appear, hov);
+        }
     }
 
-    /**
-     * 渲染右侧更新日志面板。
-     * 面板高度与左侧面板对齐（均为 lPanelH），顶部对齐 lPanelY。
-     */
-    private void renderChangelog(GuiGraphics g, int mouseX, int mouseY) {
-        final int HEADER_H = 24;
-        final int x = cPanelX;
-        final int y = lPanelY; // 与左侧面板顶部对齐
+    private void renderHeroCard(GuiGraphics g, MenuEntry entry, int x, int y, int w, int h,
+            float appear, float hov) {
+        int bg = lerpColorWithAlpha(hov, 0xC814110E, 0xE6261D12, appear);
+        int border = lerpColorWithAlpha(hov, 0xB89A7432, 0xFFF0C662, appear);
+        UiSurface.roundRect(g, x, y, x + w, y + h, UiSurface.RADIUS_CARD, bg);
+        UiSurface.roundBorder(g, x, y, x + w, y + h, UiSurface.RADIUS_CARD, 1, border);
 
-        // 内容区最大高度 = 总面板高 - 标题栏 - 间隙
-        int maxBodyH = lPanelH - HEADER_H - 2;
+        // 左侧金色竖条（hover 时高亮扩张）
+        int barH = (int) Mth.lerp(hov, h - 12, h - 6);
+        int barY = y + (h - barH) / 2;
+        g.fill(x + 2, barY, x + 4 + (int) hov, barY + barH,
+                withAlpha(lerpRgb(hov, 0xD9A441, 0xFFE58F), appear));
+
+        // 悬停斜向流光扫过
+        if (hov > 0.03F) {
+            float cycle = (this.sceneTime * 1.15F) % 1.8F;
+            int sweepX = x + (int) ((cycle - 0.3F) * w);
+            int sx0 = Mth.clamp(sweepX, x + 2, x + w - 2);
+            int sx1 = Mth.clamp(sweepX + 26, x + 2, x + w - 2);
+            if (sx1 > sx0) {
+                g.fillGradient(sx0, y + 2, sx1, y + h - 2,
+                        withAlpha(0xFFE7A2, 0.0F), withAlpha(0xFFE7A2, 0.16F * hov * appear));
+            }
+        }
+
+        // 角标微刻线
+        int tickCol = withAlpha(0xFFE29A, (0.45F + 0.55F * hov) * appear);
+        g.fill(x + w - 7, y + 3, x + w - 3, y + 4, tickCol);
+        g.fill(x + w - 4, y + 3, x + w - 3, y + 7, tickCol);
+
+        int textX = x + 12 + Math.round(hov * 4.0F);
+        int textY = y + (h - 8) / 2;
+        int textColor = withAlpha(lerpRgb(hov, 0xF5E6C4, 0xFFF9EA), appear);
+        g.drawString(this.font, entry.text, textX, textY, textColor, true);
+
+        // 右侧前进箭头（hover 时向右微移）
+        String arrow = "▶";
+        int arrowX = x + w - 16 + Math.round(hov * 3.0F);
+        g.drawString(this.font, arrow, arrowX, textY,
+                withAlpha(lerpRgb(hov, 0xC99E44, 0xFFE58F), appear), false);
+    }
+
+    private void renderSecondaryCard(GuiGraphics g, MenuEntry entry, int x, int y, int w, int h,
+            float appear, float hov) {
+        int bg = !entry.enabled
+                ? withAlpha(0x141210, 0.60F * appear)
+                : lerpColorWithAlpha(hov, 0xBA151210, 0xDC241C13, appear);
+        int border = !entry.enabled
+                ? withAlpha(0x3D3122, 0.65F * appear)
+                : lerpColorWithAlpha(hov, 0x906D532A, 0xFFE2B454, appear);
+        UiSurface.roundRect(g, x, y, x + w, y + h, UiSurface.RADIUS_ROW, bg);
+        UiSurface.roundBorder(g, x, y, x + w, y + h, UiSurface.RADIUS_ROW, 1, border);
+
+        if (hov > 0.03F && entry.enabled) {
+            g.fill(x + 6, y + h - 2, x + 6 + (int) ((w - 12) * hov), y + h - 1,
+                    withAlpha(0xFFE090, 0.85F * appear));
+        }
+
+        int textW = this.font.width(entry.text);
+        int textX = x + Math.max(6, (w - textW) / 2);
+        int textY = y + (h - 8) / 2;
+        int textCol = !entry.enabled
+                ? withAlpha(0x887B65, appear)
+                : withAlpha(lerpRgb(hov, 0xE6D3AA, 0xFFF6DE), appear);
+        g.drawString(this.font, entry.text, textX, textY, textCol, true);
+    }
+
+    private void renderNavRow(GuiGraphics g, MenuEntry entry, int x, int y, int w, int h,
+            float appear, float hov) {
+        int bg = !entry.enabled
+                ? withAlpha(0x12100E, 0.50F * appear)
+                : lerpColorWithAlpha(hov, 0x9813110F, 0xCC211A12, appear);
+        int border = !entry.enabled
+                ? withAlpha(0x33291E, 0.45F * appear)
+                : lerpColorWithAlpha(hov, 0x70564226, 0xE8D9A441, appear);
+        UiSurface.roundRect(g, x, y, x + w, y + h, UiSurface.RADIUS_ROW, bg);
+        UiSurface.roundBorder(g, x, y, x + w, y + h, UiSurface.RADIUS_ROW, 1, border);
+
+        // 左到右金色高亮扫条
+        if (hov > 0.02F && entry.enabled) {
+            int wipeW = Math.max(0, (int) ((w - 4) * hov));
+            g.fillGradient(x + 2, y + 1, x + 2 + wipeW, y + h - 1,
+                    withAlpha(0xD9A441, 0.18F * appear), withAlpha(0xD9A441, 0.02F * appear));
+        }
+
+        // 指示小菱形
+        int diaCol = !entry.enabled
+                ? withAlpha(0x665B4A, appear)
+                : withAlpha(lerpRgb(hov, 0x9F7E3D, 0xFFE39A), appear);
+        drawDiamond(g, x + 9, y + h / 2, hov > 0.35F ? 2 : 1, diaCol);
+
+        int textX = x + 17 + Math.round(hov * 5.0F);
+        int textY = y + (h - 8) / 2;
+        int textCol = !entry.enabled
+                ? withAlpha(0x7C705C, appear)
+                : withAlpha(lerpRgb(hov, 0xDFCCA4, 0xFFF7E2), appear);
+        g.drawString(this.font, entry.text, textX, textY, textCol, false);
+    }
+
+    private void renderPillButton(GuiGraphics g, MenuEntry entry, int x, int y, int w, int h,
+            float appear, float hov) {
+        int bgIdle = entry.danger ? 0x991B1010 : 0x99141210;
+        int bgHov = entry.danger ? 0xCC331515 : 0xCC241C12;
+        int bdIdle = entry.danger ? 0x806D3232 : 0x785B4527;
+        int bdHov = entry.danger ? 0xFFE06666 : 0xFFE3B756;
+
+        int bg = lerpColorWithAlpha(hov, bgIdle, bgHov, appear);
+        int border = lerpColorWithAlpha(hov, bdIdle, bdHov, appear);
+        UiSurface.roundRect(g, x, y, x + w, y + h, UiSurface.RADIUS_CHIP, bg);
+        UiSurface.roundBorder(g, x, y, x + w, y + h, UiSurface.RADIUS_CHIP, 1, border);
+
+        int textIdle = entry.danger ? 0xD8A8A8 : 0xCBB997;
+        int textHov = entry.danger ? 0xFFD4D4 : 0xFFF4D4;
+        int textW = this.font.width(entry.text);
+        int textX = x + Math.max(4, (w - textW) / 2);
+        int textY = y + (h - 8) / 2;
+        g.drawString(this.font, entry.text, textX, textY,
+                withAlpha(lerpRgb(hov, textIdle, textHov), appear), false);
+    }
+
+    private void renderMenuScrollbar(GuiGraphics g, int dockX, int vpTop, int vpBottom) {
+        int viewportH = vpBottom - vpTop;
+        int sbX = dockX + lDockW + 3;
+        int sbTop = vpTop + 2;
+        int sbBot = vpBottom - 2;
+        int sbTrackH = Math.max(12, sbBot - sbTop);
+        int thumbH = Math.max(16, (int) (sbTrackH * (viewportH / (float) Math.max(1, this.dockContentHeight))));
+        float prog = this.menuMaxScroll > 0 ? this.menuScrollOffset / this.menuMaxScroll : 0.0F;
+        int thumbY = sbTop + (int) (prog * (sbTrackH - thumbH));
+
+        g.fill(sbX, sbTop, sbX + MENU_SB_W, sbBot, 0x30FFE8C0);
+        int alpha = this.menuDragging ? 0xCC : 0x88;
+        g.fill(sbX, thumbY, sbX + MENU_SB_W, thumbY + thumbH, (alpha << 24) | 0xD9A441);
+    }
+
+    // ─────────────────────────────────────────────────────────────────
+    // 右侧悬浮玻璃日志卡片
+    // ─────────────────────────────────────────────────────────────────
+
+    private void renderChangelog(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
+        float enter = easeOutCubic(Mth.clamp((this.menuAnimTime - 0.15F) / 0.50F, 0.0F, 1.0F));
+        if (enter <= 0.01F) {
+            return;
+        }
+        int slideX = Math.round((1.0F - enter) * 18.0F);
+        int cx = x + slideX;
+        int cy = y;
+
+        this.renderedChangelogX = cx;
+        this.renderedChangelogY = cy;
+
+        int maxBodyH = Math.max(40, cPanelMaxH - CHANGELOG_HEADER_H - 4);
         int currentBodyH = (int) (maxBodyH * this.changelogExpandAnim);
+        this.renderedChangelogBodyH = currentBodyH;
+
+        boolean headerHover = mouseX >= cx && mouseX <= cx + cPanelW
+                && mouseY >= cy && mouseY <= cy + CHANGELOG_HEADER_H;
 
         // 标题栏
-        drawPanel(g, x, y, cPanelW, HEADER_H, 0x7A1A1008, 0xCC8B6914);
-        String foldLabel = this.changelogExpanded
-                ? I18n.get("changelog.title") + "  [-]"
-                : I18n.get("changelog.title") + "  [+]";
-        g.drawString(this.font, foldLabel, x + 12, y + 8, 0xF0E8D0, false);
+        int hdrBg = withAlpha(headerHover ? 0x221B13 : 0x161310, 0.84F * enter);
+        int hdrBorder = withAlpha(headerHover ? 0xE8BC58 : 0x8B692A, 0.85F * enter);
+        UiSurface.roundRect(g, cx, cy, cx + cPanelW, cy + CHANGELOG_HEADER_H, UiSurface.RADIUS_CARD, hdrBg);
+        UiSurface.roundBorder(g, cx, cy, cx + cPanelW, cy + CHANGELOG_HEADER_H, UiSurface.RADIUS_CARD, 1, hdrBorder);
+        // 顶部黄铜细线
+        g.fillGradient(cx + 8, cy + 1, cx + cPanelW - 8, cy + 2,
+                withAlpha(0xFFE296, 0.65F * enter), withAlpha(0xD9A441, 0.12F * enter));
 
-        if (currentBodyH <= 4)
+        String titleText = I18n.get("changelog.title");
+        String chevron = this.changelogExpanded ? "▾" : "▸";
+        g.drawString(this.font, titleText, cx + 10, cy + 8, withAlpha(0xF5E8C8, enter), false);
+        g.drawString(this.font, chevron, cx + cPanelW - 14, cy + 8, withAlpha(0xE2B657, enter), false);
+
+        if (currentBodyH <= 4) {
             return;
+        }
 
-        // 内容区面板
-        drawPanel(g, x, y + HEADER_H + 2, cPanelW, currentBodyH, 0x52120A04, 0xA020140A);
+        // 内容区玻璃卡片
+        int bodyY = cy + CHANGELOG_HEADER_H + 3;
+        UiSurface.roundRect(g, cx, bodyY, cx + cPanelW, bodyY + currentBodyH, UiSurface.RADIUS_CARD,
+                withAlpha(0x13110F, 0.78F * enter));
+        UiSurface.roundBorder(g, cx, bodyY, cx + cPanelW, bodyY + currentBodyH, UiSurface.RADIUS_CARD, 1,
+                withAlpha(0x5E4725, 0.82F * enter));
 
-        // 滚动参数
-        int totalContentH = this.parsedChangelogLines.stream()
-                .mapToInt(e -> e.totalHeight).sum();
-        int visibleH = currentBodyH - 16; // 上下各留 8px
+        int totalContentH = this.parsedChangelogLines.stream().mapToInt(e -> e.totalHeight).sum();
+        int visibleH = Math.max(8, currentBodyH - 14);
         this.changelogMaxScroll = Math.max(0, totalContentH - visibleH);
+        this.changelogScrollTarget = Mth.clamp(this.changelogScrollTarget, 0, this.changelogMaxScroll);
         this.changelogScrollOffset = Mth.clamp(this.changelogScrollOffset, 0, this.changelogMaxScroll);
 
-        // 裁剪到内容区
-        enableScissor(x + 1, y + HEADER_H + 2, x + cPanelW - 1, y + HEADER_H + 2 + currentBodyH);
+        enableScissor(cx + 2, bodyY + 2, cx + cPanelW - 2, bodyY + currentBodyH - 2);
         try {
-            int baseTextY = y + HEADER_H + 8;
-            int currentY = baseTextY - (int) this.changelogScrollOffset;
-            int clipBottom = y + HEADER_H + 2 + currentBodyH;
+            int baseTextY = bodyY + 7;
+            int currentY = baseTextY - Math.round(this.changelogScrollOffset);
+            int clipBottom = bodyY + currentBodyH;
 
             for (ChangelogEntry entry : this.parsedChangelogLines) {
-                if (currentY + entry.totalHeight >= baseTextY - 80 && currentY <= clipBottom + 80) {
-                    var lines = this.font.split(entry.text, cTextMaxW - entry.x);
+                if (currentY + entry.totalHeight >= baseTextY - 60 && currentY <= clipBottom + 60) {
+                    var lines = this.font.split(entry.text, Math.max(40, cTextMaxW - entry.x));
                     int offsetY = 0;
                     for (var line : lines) {
                         g.drawString(this.font, line,
-                                x + entry.x, currentY + offsetY,
-                                entry.color, entry.shadow);
+                                cx + entry.x, currentY + offsetY,
+                                withAlpha(entry.color, enter), entry.shadow);
                         offsetY += entry.lineHeight;
                     }
                 }
@@ -640,57 +1020,64 @@ public class StarRailExpressTitleScreen extends Screen {
             RenderSystem.disableScissor();
         }
 
-        // 滚动条
         if (this.changelogMaxScroll > 0) {
-            int sbW = 6;
-            int sbX = x + cPanelW - sbW - 4;
-            int sbTop = y + HEADER_H + 6;
-            int sbBottom = y + HEADER_H + 2 + currentBodyH - 6;
-            int sbTrackH = sbBottom - sbTop;
-            int thumbH = Math.max(20, (int) (sbTrackH * (visibleH / (float) totalContentH)));
+            int sbW = 3;
+            int sbX = cx + cPanelW - sbW - 4;
+            int sbTop = bodyY + 6;
+            int sbBot = bodyY + currentBodyH - 6;
+            int sbTrackH = Math.max(12, sbBot - sbTop);
+            int thumbH = Math.max(18, (int) (sbTrackH * (visibleH / (float) Math.max(1, totalContentH))));
             float prog = this.changelogScrollOffset / this.changelogMaxScroll;
             int thumbY = sbTop + (int) (prog * (sbTrackH - thumbH));
 
-            g.fill(sbX, sbTop, sbX + sbW, sbBottom, 0x40FFE8C0);
-            int alpha = this.changelogDragging ? 0xAA : 0x66;
-            g.fill(sbX, thumbY, sbX + sbW, thumbY + thumbH, (alpha << 24) | 0x88C9A84C);
+            g.fill(sbX, sbTop, sbX + sbW, sbBot, withAlpha(0xFFE8C0, 0.16F * enter));
+            int thumbA = this.changelogDragging ? 0xE0 : 0x99;
+            g.fill(sbX, thumbY, sbX + sbW, thumbY + thumbH, (thumbA << 24) | 0xD9A441);
         }
     }
 
+    private void renderFooter(GuiGraphics g, boolean waiting) {
+        float a = waiting ? 0.55F : 0.85F;
+        String version = "StarRailExpress " + SRE.MOD_VERSION + "/" + SRE.modPacketVersion;
+        if (Minecraft.checkModStatus().shouldReportAsModified()) {
+            version += I18n.get("menu.modded");
+        }
+        g.drawString(this.font, I18n.get("changelog.copyright"), 10, this.height - 22,
+                withAlpha(0x8D7B5E, a), false);
+        g.drawString(this.font, version, 10, this.height - 12,
+                withAlpha(0xBBA885, a), false);
+    }
+
     // ─────────────────────────────────────────────────────────────────
-    // 日志解析（Markdown 简易子集：#/##/### 标题 + 普通段落）
+    // 日志解析
     // ─────────────────────────────────────────────────────────────────
 
     private List<ChangelogEntry> parseChangelogLines(List<String> rawLines) {
         List<ChangelogEntry> entries = new ArrayList<>();
-        int baseX = 12;
-        int maxW = Math.max(80, cTextMaxW - baseX);
+        int baseX = 10;
+        int maxW = Math.max(70, cTextMaxW - baseX);
 
         for (String line : rawLines) {
             if (line.isEmpty()) {
-                // 空行：仅占 8px
-                entries.add(new ChangelogEntry(Component.literal(""), baseX, 8, 8, 0xC8B898, false));
+                entries.add(new ChangelogEntry(Component.literal(""), baseX, 7, 7, 0xC8B898, false));
                 continue;
             }
             if (line.startsWith("###")) {
-                Component cmp = Component.literal(line.substring(3).trim())
-                        .withStyle(s -> s.withBold(true));
+                Component cmp = Component.literal(line.substring(3).trim()).withStyle(s -> s.withBold(true));
                 int rows = this.font.split(cmp, maxW).size();
-                entries.add(new ChangelogEntry(cmp, baseX, 14, rows * 14, 0xE8D8B0, false));
+                entries.add(new ChangelogEntry(cmp, baseX, 13, rows * 13, 0xE8D8B0, false));
             } else if (line.startsWith("##")) {
-                Component cmp = Component.literal(line.substring(2).trim())
-                        .withStyle(s -> s.withBold(true));
+                Component cmp = Component.literal(line.substring(2).trim()).withStyle(s -> s.withBold(true));
                 int rows = this.font.split(cmp, maxW).size();
                 entries.add(new ChangelogEntry(cmp, baseX, 13, rows * 13, 0xF5E8C8, false));
             } else if (line.startsWith("#")) {
-                Component cmp = Component.literal(line.substring(1).trim())
-                        .withStyle(s -> s.withBold(true));
+                Component cmp = Component.literal(line.substring(1).trim()).withStyle(s -> s.withBold(true));
                 int rows = this.font.split(cmp, maxW).size();
-                entries.add(new ChangelogEntry(cmp, baseX, 16, rows * 16, 0xFFF4DC, false));
+                entries.add(new ChangelogEntry(cmp, baseX, 15, rows * 15, 0xFFF4DC, false));
             } else {
                 Component cmp = Component.literal(line);
                 int rows = this.font.split(cmp, maxW).size();
-                entries.add(new ChangelogEntry(cmp, baseX, 12, rows * 12, 0xC8B898, false));
+                entries.add(new ChangelogEntry(cmp, baseX, 11, rows * 11, 0xC8B898, false));
             }
         }
         return entries;
@@ -706,8 +1093,9 @@ public class StarRailExpressTitleScreen extends Screen {
             startTransition();
             return true;
         }
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE)
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
             return true;
+        }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
@@ -721,31 +1109,29 @@ public class StarRailExpressTitleScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY,
-            double horizontalAmount, double verticalAmount) {
-        if (waitingForContinue.get())
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        if (waitingForContinue.get()) {
             return false;
+        }
 
-        // ── 左侧菜单滚动 ──────────────────────────────────────────────
+        int dockX = lDockX + Math.round(-this.parallaxX * 7.5F);
+        int vpTop = menuViewportTop + Math.round(-this.parallaxY * 4.5F);
+        int vpBot = menuViewportBottom + Math.round(-this.parallaxY * 4.5F);
         if (this.menuMaxScroll > 0
-                && mouseX >= lPanelX && mouseX <= lPanelX + lPanelW
-                && mouseY >= menuViewportTop && mouseY <= menuViewportBottom) {
-            this.menuScrollOffset = Mth.clamp(
-                    (float) (this.menuScrollOffset - verticalAmount * 12.0), 0, this.menuMaxScroll);
+                && mouseX >= dockX && mouseX <= dockX + lDockW + 10
+                && mouseY >= vpTop && mouseY <= vpBot) {
+            this.menuScrollTarget = Mth.clamp(
+                    (float) (this.menuScrollTarget - verticalAmount * 16.0), 0.0F, this.menuMaxScroll);
             return true;
         }
 
-        // ── 右侧日志滚动 ──────────────────────────────────────────────
-        if (showChangelog && this.changelogExpanded && this.changelogMaxScroll > 0) {
-            final int HEADER_H = 24;
-            int maxBodyH = lPanelH - HEADER_H - 2;
-            int currentBodyH = (int) (maxBodyH * this.changelogExpandAnim);
-            if (mouseX >= cPanelX && mouseX <= cPanelX + cPanelW
-                    && mouseY >= lPanelY + HEADER_H + 2
-                    && mouseY <= lPanelY + HEADER_H + 2 + currentBodyH) {
-                this.changelogScrollOffset = Mth.clamp(
-                        (float) (this.changelogScrollOffset - verticalAmount * 16.0),
-                        0, this.changelogMaxScroll);
+        if (this.showChangelog && this.changelogExpanded && this.changelogMaxScroll > 0) {
+            int bodyY = this.renderedChangelogY + CHANGELOG_HEADER_H + 3;
+            if (mouseX >= this.renderedChangelogX && mouseX <= this.renderedChangelogX + cPanelW
+                    && mouseY >= bodyY && mouseY <= bodyY + this.renderedChangelogBodyH) {
+                this.changelogScrollTarget = Mth.clamp(
+                        (float) (this.changelogScrollTarget - verticalAmount * 20.0),
+                        0.0F, this.changelogMaxScroll);
                 return true;
             }
         }
@@ -754,36 +1140,34 @@ public class StarRailExpressTitleScreen extends Screen {
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button,
-            double dragX, double dragY) {
-        if (button != 0)
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (button != 0) {
             return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        }
 
-        // ── 左侧菜单滚动条拖拽 ────────────────────────────────────────
         if (this.menuDragging && this.menuMaxScroll > 0) {
-            int totalMenuH = this.menuEntries.size() * MENU_SPACING;
-            int viewportH = menuViewportBottom - menuViewportTop;
-            int sbTrackH = (menuViewportBottom - 4) - (menuViewportTop + 4);
-            int thumbH = Math.max(16, (int) (sbTrackH * (viewportH / (float) totalMenuH)));
-            float delta = (float) (dragY * (this.menuMaxScroll / (float) (sbTrackH - thumbH)));
-            this.menuScrollOffset = Mth.clamp(this.menuScrollOffset + delta, 0, this.menuMaxScroll);
+            int vpTop = menuViewportTop + Math.round(-this.parallaxY * 4.5F);
+            int vpBot = menuViewportBottom + Math.round(-this.parallaxY * 4.5F);
+            int viewportH = vpBot - vpTop;
+            int sbTrackH = Math.max(12, (vpBot - 2) - (vpTop + 2));
+            int thumbH = Math.max(16, (int) (sbTrackH * (viewportH / (float) Math.max(1, this.dockContentHeight))));
+            float denom = Math.max(1.0F, sbTrackH - thumbH);
+            float delta = (float) (dragY * (this.menuMaxScroll / denom));
+            this.menuScrollTarget = Mth.clamp(this.menuScrollTarget + delta, 0.0F, this.menuMaxScroll);
+            this.menuScrollOffset = this.menuScrollTarget;
             return true;
         }
 
-        // ── 右侧日志滚动条拖拽 ────────────────────────────────────────
         if (this.changelogDragging && this.changelogMaxScroll > 0) {
-            final int HEADER_H = 24;
-            int maxBodyH = lPanelH - HEADER_H - 2;
-            int currentBodyH = (int) (maxBodyH * this.changelogExpandAnim);
-            int visibleH = currentBodyH - 16;
-            int totalContentH = this.parsedChangelogLines.stream()
-                    .mapToInt(e -> e.totalHeight).sum();
-            int sbTrackH = (lPanelY + HEADER_H + 2 + currentBodyH - 6)
-                    - (lPanelY + HEADER_H + 6);
-            int thumbH = Math.max(20, (int) (sbTrackH * (visibleH / (float) totalContentH)));
-            float delta = (float) (dragY * (this.changelogMaxScroll / (float) (sbTrackH - thumbH)));
-            this.changelogScrollOffset = Mth.clamp(
-                    this.changelogScrollOffset + delta, 0, this.changelogMaxScroll);
+            int currentBodyH = this.renderedChangelogBodyH;
+            int visibleH = Math.max(8, currentBodyH - 14);
+            int totalContentH = this.parsedChangelogLines.stream().mapToInt(e -> e.totalHeight).sum();
+            int sbTrackH = Math.max(12, currentBodyH - 12);
+            int thumbH = Math.max(18, (int) (sbTrackH * (visibleH / (float) Math.max(1, totalContentH))));
+            float denom = Math.max(1.0F, sbTrackH - thumbH);
+            float delta = (float) (dragY * (this.changelogMaxScroll / denom));
+            this.changelogScrollTarget = Mth.clamp(this.changelogScrollTarget + delta, 0.0F, this.changelogMaxScroll);
+            this.changelogScrollOffset = this.changelogScrollTarget;
             return true;
         }
 
@@ -797,92 +1181,92 @@ public class StarRailExpressTitleScreen extends Screen {
             return true;
         }
 
-        // ── 右侧日志面板 ──────────────────────────────────────────────
-        if (showChangelog) {
-            final int HEADER_H = 24;
-            int x = cPanelX, y = lPanelY;
+        // ── 点击左上角一周年徽章重放庆典动画与烟花 ─────────────────
+        if (button == 0 && this.badgeRenderW > 0
+                && mouseX >= this.badgeRenderX && mouseX <= this.badgeRenderX + this.badgeRenderW
+                && mouseY >= this.badgeRenderY && mouseY <= this.badgeRenderY + this.badgeRenderH) {
+            triggerAnniversaryCelebration();
+            playUiSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.25F, 0.48F);
+            return true;
+        }
 
-            // 标题栏 → 折叠/展开
-            if (mouseX >= x && mouseX <= x + cPanelW
-                    && mouseY >= y && mouseY <= y + HEADER_H) {
+        // ── 右侧日志面板 ─────────────────────────────────────────────
+        if (this.showChangelog) {
+            int cx = this.renderedChangelogX;
+            int cy = this.renderedChangelogY;
+
+            if (mouseX >= cx && mouseX <= cx + cPanelW
+                    && mouseY >= cy && mouseY <= cy + CHANGELOG_HEADER_H) {
                 this.changelogExpanded = !this.changelogExpanded;
-                playClick();
+                playUiSound(SoundEvents.BOOK_PAGE_TURN, 1.1F, 0.42F);
                 return true;
             }
 
-            // 日志滚动条点击 / 开始拖拽
-            if (this.changelogExpanded && button == 0) {
-                int maxBodyH = lPanelH - HEADER_H - 2;
-                int currentBodyH = (int) (maxBodyH * this.changelogExpandAnim);
-                int sbW = 6;
-                int sbX = x + cPanelW - sbW - 4;
-                int sbTop = y + HEADER_H + 6;
-                int sbBot = y + HEADER_H + 2 + currentBodyH - 6;
+            if (this.changelogExpanded && button == 0 && this.changelogMaxScroll > 0) {
+                int bodyY = cy + CHANGELOG_HEADER_H + 3;
+                int currentBodyH = this.renderedChangelogBodyH;
+                int sbX = cx + cPanelW - 10;
+                int sbTop = bodyY + 6;
+                int sbBot = bodyY + currentBodyH - 6;
 
-                if (mouseX >= sbX && mouseX <= sbX + sbW
+                if (mouseX >= sbX && mouseX <= cx + cPanelW
                         && mouseY >= sbTop && mouseY <= sbBot) {
-                    // 点击轨道空白处时：跳转
-                    if (this.changelogMaxScroll > 0) {
-                        int visibleH = currentBodyH - 16;
-                        int totalContentH = this.parsedChangelogLines.stream()
-                                .mapToInt(e -> e.totalHeight).sum();
-                        int sbTrackH = sbBot - sbTop;
-                        int thumbH = Math.max(20,
-                                (int) (sbTrackH * (visibleH / (float) totalContentH)));
-                        float prog = this.changelogScrollOffset / this.changelogMaxScroll;
-                        int thumbY = sbTop + (int) (prog * (sbTrackH - thumbH));
-                        if (mouseY < thumbY || mouseY > thumbY + thumbH) {
-                            float newProg = ((float) mouseY - sbTop - thumbH / 2.0F)
-                                    / (float) (sbTrackH - thumbH);
-                            this.changelogScrollOffset = Mth.clamp(
-                                    newProg * this.changelogMaxScroll, 0, this.changelogMaxScroll);
-                        }
-                    }
+                    int visibleH = Math.max(8, currentBodyH - 14);
+                    int totalContentH = this.parsedChangelogLines.stream().mapToInt(e -> e.totalHeight).sum();
+                    int sbTrackH = Math.max(12, sbBot - sbTop);
+                    int thumbH = Math.max(18, (int) (sbTrackH * (visibleH / (float) Math.max(1, totalContentH))));
+                    float newProg = ((float) mouseY - sbTop - thumbH / 2.0F) / Math.max(1.0F, sbTrackH - thumbH);
+                    this.changelogScrollTarget = Mth.clamp(newProg * this.changelogMaxScroll, 0.0F, this.changelogMaxScroll);
+                    this.changelogScrollOffset = this.changelogScrollTarget;
                     this.changelogDragging = true;
                     return true;
                 }
             }
         }
 
-        // ── 左侧菜单滚动条点击 / 开始拖拽 ────────────────────────────
+        // ── 左侧菜单滚动条 ───────────────────────────────────────────
         if (button == 0 && this.menuMaxScroll > 0) {
-            int totalMenuH = this.menuEntries.size() * MENU_SPACING;
-            int viewportH = menuViewportBottom - menuViewportTop;
-            int sbX = lPanelX + lPanelW - MENU_SB_W - 3;
-            int sbTop = menuViewportTop + 4;
-            int sbBot = menuViewportBottom - 4;
-            int sbTrackH = sbBot - sbTop;
-            int thumbH = Math.max(16, (int) (sbTrackH * (viewportH / (float) totalMenuH)));
-            float prog = this.menuScrollOffset / this.menuMaxScroll;
-            int thumbY = sbTop + (int) (prog * (sbTrackH - thumbH));
-
-            if (mouseX >= sbX && mouseX <= sbX + MENU_SB_W
-                    && mouseY >= sbTop && mouseY <= sbBot) {
-                // 点击轨道空白处：跳转
-                if (mouseY < thumbY || mouseY > thumbY + thumbH) {
-                    float newProg = ((float) mouseY - sbTop - thumbH / 2.0F)
-                            / (float) (sbTrackH - thumbH);
-                    this.menuScrollOffset = Mth.clamp(
-                            newProg * this.menuMaxScroll, 0, this.menuMaxScroll);
-                }
+            int dockX = lDockX + Math.round(-this.parallaxX * 7.5F);
+            int vpTop = menuViewportTop + Math.round(-this.parallaxY * 4.5F);
+            int vpBot = menuViewportBottom + Math.round(-this.parallaxY * 4.5F);
+            int sbX = dockX + lDockW + 1;
+            int sbTop = vpTop + 2;
+            int sbBot = vpBot - 2;
+            if (mouseX >= sbX && mouseX <= sbX + MENU_SB_W + 6 && mouseY >= sbTop && mouseY <= sbBot) {
+                int viewportH = vpBot - vpTop;
+                int sbTrackH = Math.max(12, sbBot - sbTop);
+                int thumbH = Math.max(16, (int) (sbTrackH * (viewportH / (float) Math.max(1, this.dockContentHeight))));
+                float newProg = ((float) mouseY - sbTop - thumbH / 2.0F) / Math.max(1.0F, sbTrackH - thumbH);
+                this.menuScrollTarget = Mth.clamp(newProg * this.menuMaxScroll, 0.0F, this.menuMaxScroll);
+                this.menuScrollOffset = this.menuScrollTarget;
                 this.menuDragging = true;
                 return true;
             }
         }
 
-        // ── 菜单项点击（需在视口范围内） ─────────────────────────────
+        // ── 菜单项点击 ───────────────────────────────────────────────
+        int vpTop = menuViewportTop + Math.round(-this.parallaxY * 4.5F);
+        int vpBot = menuViewportBottom + Math.round(-this.parallaxY * 4.5F);
+        boolean clipped = this.menuMaxScroll > 0;
         for (MenuEntry entry : this.menuEntries) {
-            if (entry.enabled && mouseX >= entry.renderX && mouseX <= entry.renderX + entry.renderWidth
-                    && mouseY >= entry.renderY - 2 && mouseY <= entry.renderY + entry.renderHeight
-                    && mouseY >= menuViewportTop && mouseY <= menuViewportBottom) {
-                playClick();
+            if (!entry.enabled || entry.renderWidth <= 0 || entry.renderHeight <= 0) {
+                continue;
+            }
+            if (clipped && (mouseY < vpTop || mouseY > vpBot)) {
+                continue;
+            }
+            if (mouseX >= entry.renderX && mouseX <= entry.renderX + entry.renderWidth
+                    && mouseY >= entry.renderY && mouseY <= entry.renderY + entry.renderHeight) {
+                playUiSound(SoundEvents.UI_BUTTON_CLICK.value(),
+                        entry.kind == EntryKind.HERO ? 1.15F : 1.0F, 0.60F);
                 entry.onPress.run();
                 return true;
             }
         }
 
-        if (super.mouseClicked(mouseX, mouseY, button))
+        if (super.mouseClicked(mouseX, mouseY, button)) {
             return true;
+        }
         return realmsNotificationsEnabled()
                 && this.realmsNotificationsScreen.mouseClicked(mouseX, mouseY, button);
     }
@@ -904,15 +1288,17 @@ public class StarRailExpressTitleScreen extends Screen {
     public void removed() {
         SoundManager soundManager = Minecraft.getInstance().getSoundManager();
         soundManager.stop(ambient_sound);
-        if (this.realmsNotificationsScreen != null)
+        if (this.realmsNotificationsScreen != null) {
             this.realmsNotificationsScreen.removed();
+        }
     }
 
     @Override
     public void added() {
         super.added();
-        if (this.realmsNotificationsScreen != null)
+        if (this.realmsNotificationsScreen != null) {
             this.realmsNotificationsScreen.added();
+        }
     }
 
     private boolean realmsNotificationsEnabled() {
@@ -920,108 +1306,205 @@ public class StarRailExpressTitleScreen extends Screen {
     }
 
     // ─────────────────────────────────────────────────────────────────
-    // 工具方法
+    // 过渡与绘制工具方法
     // ─────────────────────────────────────────────────────────────────
 
-    /**
-     * 开始过渡动画：黑屏渐出 + 播放音效
-     */
     private void startTransition() {
         waitingForContinue.set(false);
-        this.isTransitioning = true;
-        this.fadeOutProgress = 0.0F;
-        this.menuAnimProgress = 0.0F;
+        this.introProgress = 0.0F;
+        this.menuAnimTime = 0.0F;
+        this.transitionFlash = 0.55F;
+        triggerAnniversaryCelebration();
 
-        // 播放环境音效，带淡入效果
+        playClick();
+        playUiSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.15F, 0.50F);
+        playUiSound(TMMSounds.UI_PIANO_WIN, 1.0F, 0.36F);
+        playUiSound(TMMSounds.AMBIENT_TRAIN_HORN, 1.0F, 0.22F);
         playAmbientSoundWithFadeIn();
     }
 
-    public static int voiceFadeInDuration = 0;
-    public static SimpleSoundInstance ambient_sound = SimpleSoundInstance.forUI(
-            TMMSounds.AMBIENT_TRAIN_OUTSIDE, 0.2f, 0.2F);
+    private void triggerAnniversaryCelebration() {
+        this.celebrationTime = 0.0F;
+        this.celebrationSoundStage = 0;
+    }
 
-    /**
-     * 播放环境音效并带淡入效果
-     */
+    private void tickCelebrationSounds() {
+        if (this.celebrationTime < 0.0F) {
+            return;
+        }
+        if (this.celebrationSoundStage == 0 && this.celebrationTime >= 0.35F) {
+            this.celebrationSoundStage = 1;
+            playUiSound(SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.15F, 0.24F);
+        }
+        if (this.celebrationSoundStage == 1 && this.celebrationTime >= 0.50F) {
+            this.celebrationSoundStage = 2;
+            playUiSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 1.20F, 0.30F);
+        }
+        if (this.celebrationSoundStage == 2 && this.celebrationTime >= 0.90F) {
+            this.celebrationSoundStage = 3;
+            playUiSound(SoundEvents.FIREWORK_ROCKET_TWINKLE, 1.10F, 0.28F);
+            playUiSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.08F, 0.30F);
+        }
+        if (this.celebrationSoundStage == 3 && this.celebrationTime >= 0.95F) {
+            this.celebrationSoundStage = 4;
+            playUiSound(SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.25F, 0.22F);
+        }
+        if (this.celebrationSoundStage == 4 && this.celebrationTime >= 1.50F) {
+            this.celebrationSoundStage = 5;
+            playUiSound(SoundEvents.FIREWORK_ROCKET_TWINKLE, 1.22F, 0.28F);
+            playUiSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.24F, 0.30F);
+        }
+        if (this.celebrationSoundStage == 5 && this.celebrationTime >= 1.55F) {
+            this.celebrationSoundStage = 6;
+            playUiSound(SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.32F, 0.22F);
+        }
+        if (this.celebrationSoundStage == 6 && this.celebrationTime >= 2.10F) {
+            this.celebrationSoundStage = 7;
+            playUiSound(SoundEvents.FIREWORK_ROCKET_TWINKLE, 1.34F, 0.30F);
+            playUiSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.40F, 0.32F);
+        }
+    }
+
+    private void renderAnniversaryCelebrationBanner(GuiGraphics g) {
+        if (this.celebrationTime < 0.40F || this.celebrationTime > 4.20F) {
+            return;
+        }
+        float alpha;
+        float slideY;
+        if (this.celebrationTime < 0.90F) {
+            float p = easeOutCubic((this.celebrationTime - 0.40F) / 0.50F);
+            alpha = p;
+            slideY = (1.0F - p) * -18.0F;
+        } else if (this.celebrationTime <= 3.45F) {
+            alpha = 1.0F;
+            slideY = 0.0F;
+        } else {
+            float p = easeOutCubic((this.celebrationTime - 3.45F) / 0.75F);
+            alpha = 1.0F - p;
+            slideY = -p * 14.0F;
+        }
+        if (alpha <= 0.02F) {
+            return;
+        }
+
+        String title = I18n.get("menu.sre.anniversary_event.title");
+        String sub = I18n.get("menu.sre.anniversary_event.subtitle");
+        int boxW = Math.min(this.width - 28, Math.max(210, Math.max(this.font.width(title), this.font.width(sub)) + 34));
+        int boxH = 34;
+        int bx = Math.round(this.width / 2.0F - boxW / 2.0F - this.parallaxX * 3.0F);
+        int by = Math.round(14.0F + slideY - this.parallaxY * 2.0F);
+
+        UiSurface.roundRect(g, bx, by, bx + boxW, by + boxH, UiSurface.RADIUS_CARD,
+                withAlpha(0x14110E, 0.86F * alpha));
+        UiSurface.roundBorder(g, bx, by, bx + boxW, by + boxH, UiSurface.RADIUS_CARD, 1,
+                withAlpha(0xD9A441, 0.92F * alpha));
+        // 顶部暖金细线与像素角标
+        g.fillGradient(bx + 12, by + 1, bx + boxW - 12, by + 2,
+                withAlpha(0xFFE496, 0.80F * alpha), withAlpha(0xD9A441, 0.15F * alpha));
+        int tickCol = withAlpha(0xFFE59E, 0.85F * alpha);
+        g.fill(bx - 3, by + 2, bx - 1, by + 3, tickCol);
+        g.fill(bx + boxW + 1, by + 2, bx + boxW + 3, by + 3, tickCol);
+
+        // 两侧飘落的精致像素彩屑
+        float cAge = this.celebrationTime - 0.40F;
+        int[] confettiCols = { 0xFFE38F, 0xFFAED2, 0x9CE0FF };
+        for (int i = 0; i < 6; i++) {
+            int side = (i % 2 == 0) ? -1 : 1;
+            float ox = side * (boxW / 2.0F + 8.0F + ((i * 7) % 14));
+            float oy = (cAge * (10.0F + (i % 3) * 5.0F) + i * 5.0F) % 28.0F;
+            int px = Math.round(bx + boxW / 2.0F + ox + Mth.sin(cAge * 3.0F + i) * 3.0F);
+            int py = by + Math.round(oy);
+            g.fill(px, py, px + 2, py + 2, withAlpha(confettiCols[i % confettiCols.length], alpha * 0.82F));
+        }
+
+        g.drawString(this.font, title, bx + (boxW - this.font.width(title)) / 2, by + 6,
+                withAlpha(0xFFE7A2, alpha), true);
+        g.drawString(this.font, sub, bx + (boxW - this.font.width(sub)) / 2, by + 19,
+                withAlpha(0xD8C6A2, 0.92F * alpha), false);
+    }
+
     private void playAmbientSoundWithFadeIn() {
         if (this.minecraft != null && this.minecraft.getSoundManager() != null) {
             if (SREClientConfig.instance().disableTitleScreenSound
                     || SREClientConfig.instance().disableTitleScreenVideoBackground) {
                 return;
             }
-            SoundManager soundManager = this.minecraft.getSoundManager();
-            // 创建音效实例
-
-            soundManager.play(ambient_sound);
-
-            voiceFadeInDuration = 40;
-            // // 使用 Minecraft 的调度器来实现音量淡入
-            // final int fadeSteps = 40; // 淡入步数（约 2 秒）
-            // final float targetVolume = 1.0F;
-            //
-            // for (int i = 0; i < fadeSteps; i++) {
-            // final int step = i;
-            // this.minecraft.execute(() -> {
-            // float progress = (float) step / fadeSteps;
-            // // 使用缓动函数使淡入更平滑
-            // float easedProgress = 1.0F - (1.0F - progress) * (1.0F - progress);
-            // float volume = easedProgress * targetVolume;
-            // minecraft.options.getSoundSourceOptionInstance()
-            // });
-            // }
+            try {
+                SoundManager soundManager = this.minecraft.getSoundManager();
+                soundManager.play(ambient_sound);
+                voiceFadeInDuration = 40;
+            } catch (Throwable ignored) {
+            }
         }
     }
 
     private void playClick() {
-        this.minecraft.getSoundManager().play(
-                SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        playUiSound(SoundEvents.UI_BUTTON_CLICK.value(), 1.0F, 0.60F);
     }
 
-    /**
-     * 启用 OpenGL Scissor 裁剪，自动将 GUI 坐标换算为屏幕像素坐标。
-     * 注意：y0/y1 是 GUI 坐标（从上到下），OpenGL Scissor 原点在左下角。
-     */
+    private void playUiSound(SoundEvent sound, float pitch, float volume) {
+        if (sound == null || this.minecraft == null || SREClientConfig.instance().disableTitleScreenSound) {
+            return;
+        }
+        try {
+            SoundManager sm = this.minecraft.getSoundManager();
+            if (sm != null) {
+                sm.play(SimpleSoundInstance.forUI(sound, pitch, volume));
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     private void enableScissor(int x0, int y0, int x1, int y1) {
         Window w = this.minecraft.getWindow();
         double scale = w.getGuiScale();
-        RenderSystem.enableScissor(
-                (int) (x0 * scale),
-                (int) (w.getScreenHeight() - y1 * scale),
-                (int) ((x1 - x0) * scale),
-                (int) ((y1 - y0) * scale));
+        int sx = Math.max(0, (int) (x0 * scale));
+        int sy = Math.max(0, (int) (w.getScreenHeight() - y1 * scale));
+        int sw = Math.max(1, (int) ((x1 - x0) * scale));
+        int sh = Math.max(1, (int) ((y1 - y0) * scale));
+        RenderSystem.enableScissor(sx, sy, sw, sh);
     }
 
-    private void drawPanel(GuiGraphics g, int x, int y, int w, int h, int bg, int border) {
-        g.fill(x, y, x + w, y + h, bg);
-        g.fill(x, y, x + w, y + 1, border);
-        g.fill(x, y + h - 1, x + w, y + h, border);
-        g.fill(x, y, x + 1, y + h, border);
-        g.fill(x + w - 1, y, x + w, y + h, border);
-    }
+    private void drawRotatingStarEmblem(GuiGraphics g, int cx, int cy, int radius, float time, float alpha) {
+        int ringCol = withAlpha(0xC9983A, 0.72F * alpha);
+        int coreCol = withAlpha(0xFFE7A2, alpha);
 
-    protected void renderPanorama(GuiGraphics g, float delta) {
-        if (waitingForContinue.get()) {
-            // 黑屏
-            g.fill(0, 0, this.width, this.height, 0xFF000000);
-            return;
+        // 精致 8 点像素黄铜星环
+        for (int i = 0; i < 8; i++) {
+            float ang = time * 0.52F + i * (float) (Math.PI / 4.0);
+            int px = cx + Math.round(Mth.cos(ang) * radius);
+            int py = cy + Math.round(Mth.sin(ang) * (radius * 0.65F));
+            int dot = (i % 2 == 0) ? 2 : 1;
+            g.fill(px, py, px + dot, py + dot, (i % 2 == 0) ? coreCol : ringCol);
         }
-        if (!SREClientConfig.instance().disableTitleScreenVideoBackground && this.frameAnimRenderer.hasFrames()) {
-            // 使用帧序列动画作为背景，带 panoramaFade 渐入
-            this.frameAnimRenderer.render(g, this.width, this.height,
-                    delta, this.panoramaFade);
-        } else {
-            // 无帧文件时退回全景图
-            PANORAMA.render(g, this.width, this.height, this.panoramaFade, delta);
+
+        // 简洁 1px 十字微刻度 + 2px 像素菱形核心
+        g.fill(cx - 5, cy, cx - 2, cy + 1, ringCol);
+        g.fill(cx + 3, cy, cx + 6, cy + 1, ringCol);
+        g.fill(cx, cy - 4, cx + 1, cy - 2, ringCol);
+        g.fill(cx, cy + 3, cx + 1, cy + 5, ringCol);
+        drawDiamond(g, cx, cy, 2, coreCol);
+    }
+
+    private static void drawDiamond(GuiGraphics g, int cx, int cy, int r, int color) {
+        for (int dy = -r; dy <= r; dy++) {
+            int span = r - Math.abs(dy);
+            g.fill(cx - span, cy + dy, cx + span + 1, cy + dy + 1, color);
         }
     }
 
     private static float easeOutCubic(float t) {
-        float f = 1.0F - t;
+        float f = 1.0F - Mth.clamp(t, 0.0F, 1.0F);
         return 1.0F - f * f * f;
     }
 
-    private static int lerpColor(float t, int a, int b) {
-        t = Mth.clamp(t, 0, 1);
+    private static int withAlpha(int rgbOrArgb, float alpha) {
+        int a = Mth.clamp((int) (Mth.clamp(alpha, 0.0F, 1.0F) * 255.0F), 0, 255);
+        return (a << 24) | (rgbOrArgb & 0x00FFFFFF);
+    }
+
+    private static int lerpRgb(float t, int a, int b) {
+        t = Mth.clamp(t, 0.0F, 1.0F);
         int ar = (a >> 16) & 0xFF, ag = (a >> 8) & 0xFF, ab = a & 0xFF;
         int br = (b >> 16) & 0xFF, bg = (b >> 8) & 0xFF, bb = b & 0xFF;
         return ((int) Mth.lerp(t, ar, br) << 16)
@@ -1029,20 +1512,33 @@ public class StarRailExpressTitleScreen extends Screen {
                 | (int) Mth.lerp(t, ab, bb);
     }
 
+    private static int lerpColorWithAlpha(float t, int argbA, int argbB, float alphaMul) {
+        t = Mth.clamp(t, 0.0F, 1.0F);
+        int aa = (argbA >>> 24) & 0xFF, ba = (argbB >>> 24) & 0xFF;
+        int a = Mth.clamp((int) (Mth.lerp(t, aa, ba) * Mth.clamp(alphaMul, 0.0F, 1.0F)), 0, 255);
+        return (a << 24) | lerpRgb(t, argbA, argbB);
+    }
+
     // ─────────────────────────────────────────────────────────────────
     // 内部数据类
     // ─────────────────────────────────────────────────────────────────
 
+    private enum EntryKind {
+        HERO,
+        SECONDARY,
+        NAV,
+        PILL
+    }
+
     private static class ChangelogEntry {
         final Component text;
         final int x;
-        final int lineHeight; // 单行高度
-        final int totalHeight; // 换行后总高度
+        final int lineHeight;
+        final int totalHeight;
         final int color;
         final boolean shadow;
 
-        ChangelogEntry(Component text, int x, int lineHeight, int totalHeight,
-                int color, boolean shadow) {
+        ChangelogEntry(Component text, int x, int lineHeight, int totalHeight, int color, boolean shadow) {
             this.text = text;
             this.x = x;
             this.lineHeight = lineHeight;
@@ -1053,16 +1549,29 @@ public class StarRailExpressTitleScreen extends Screen {
     }
 
     private static class MenuEntry {
+        final EntryKind kind;
         Component text;
         boolean enabled = true;
+        final boolean danger;
         final Runnable onPress;
-        int x, y, index;
+        final int relX;
+        final int relY;
+        final int width;
+        final int height;
+        final int index;
         float hoverAnim = 0.0F;
-        /** 上一帧实际渲染坐标（含动画 + 滚动），用于鼠标命中检测 */
         int renderX, renderY, renderWidth, renderHeight;
 
-        MenuEntry(Component text, Runnable onPress) {
+        MenuEntry(EntryKind kind, Component text, int relX, int relY, int width, int height,
+                int index, boolean danger, Runnable onPress) {
+            this.kind = kind;
             this.text = text;
+            this.relX = relX;
+            this.relY = relY;
+            this.width = width;
+            this.height = height;
+            this.index = index;
+            this.danger = danger;
             this.onPress = onPress;
         }
     }

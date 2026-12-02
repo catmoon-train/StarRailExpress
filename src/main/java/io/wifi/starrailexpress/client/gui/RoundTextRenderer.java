@@ -15,6 +15,7 @@
 
 package io.wifi.starrailexpress.client.gui;
 
+import io.wifi.starrailexpress.client.gui.anim.GuiAnim;
 import io.wifi.starrailexpress.client.ui.SRETheme;
 import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -77,7 +78,7 @@ public class RoundTextRenderer {
     /** Visible presentation time; camera/selection waiting does not consume this clock. */
     private static final int WELCOME_DURATION = 200;
     /** 最后一声钢琴收尾(UI_PIANO_STINGER)播完后，欢迎文字淡出所用的 tick 数。 */
-    private static final int WELCOME_EXIT_TICKS = 20;
+    private static final int WELCOME_EXIT_TICKS = 14;
     private static final Component dotText = Component.literal("...");
     /** 结束界面持续时间 (tick) */
     private static final int END_DURATION = 200;
@@ -178,57 +179,100 @@ public class RoundTextRenderer {
             cachedGoalText = isLooseEnds ? Component.translatable("announcement.star.loose_ends.goal")
                     : roleTexts.goalText.apply(targets);
             cachedWelcomeText = cachedWelcomeText.copy().withColor(VoteFlowFrame.TEXT & 0xFFFFFF);
-            cachedPremiseText = cachedPremiseText.copy().withColor(SRETheme.BODY);
-            cachedGoalText = cachedGoalText.copy().withColor(VoteFlowFrame.TEXT & 0xFFFFFF);
+            cachedPremiseText = cachedPremiseText.copy().withColor(0xF4F4F8);
+            cachedGoalText = cachedGoalText.copy().withColor(0xE8DEC8);
             lastKillers = killers;
             lastTargets = targets;
         }
 
-        int availableWidth = Math.max(80, Math.min(600, g.guiWidth() - 64));
-        float titleScale = Math.min(2.2F, Math.max(1.35F,
+        int availableWidth = Math.max(80, Math.min(540, g.guiWidth() - 72));
+        float titleScale = Math.min(1.65F, Math.max(1.25F,
                 availableWidth / (float) Math.max(1, renderer.width(cachedWelcomeText))));
-        float bodyScale = g.guiWidth() < 420 ? 1.05F : 1.18F;
+        float bodyScale = g.guiWidth() < 420 ? 0.92F : 1.0F;
         var titles = renderer.split(cachedWelcomeText, (int) (availableWidth / titleScale));
         var premises = renderer.split(cachedPremiseText, (int) (availableWidth / bodyScale));
         var goals = renderer.split(cachedGoalText, (int) (availableWidth / bodyScale));
-        float titleLine = renderer.lineHeight + 3;
-        float bodyLine = 15;
+        float titleLine = renderer.lineHeight + 2;
+        float bodyLine = 12;
         var layout = WelcomeLayout.of(g.guiHeight(), Math.max(0, (titles.size() - 1) * titleLine + renderer.lineHeight) * titleScale,
                 Math.max(0, (premises.size() - 1) * bodyLine + renderer.lineHeight) * bodyScale,
                 Math.max(0, (goals.size() - 1) * bodyLine + renderer.lineHeight) * bodyScale);
-        float titleIn = stagedWelcomeAlpha(180, partialTicks);
-        float premiseIn = stagedWelcomeAlpha(120, partialTicks);
-        float goalIn = stagedWelcomeAlpha(60, partialTicks);
+        float titleIn = stagedWelcomeAlpha(192, partialTicks);
+        float premiseIn = stagedWelcomeAlpha(156, partialTicks);
+        float goalIn = stagedWelcomeAlpha(124, partialTicks);
         // 欢迎文字在收尾钢琴音播完前保持不透明；welcomeTime 归零后才开始整体淡出。
         float exit = welcomeTime > 0 ? 1.0F
-                : smoothStep(Mth.clamp((welcomeExitTicks - partialTicks) / (float) WELCOME_EXIT_TICKS, 0.0F, 1.0F));
-        int accent = VoteFlowFrame.GOLD;
-        int text = VoteFlowFrame.TEXT;
+                : GuiAnim.easeOutCubic(Mth.clamp((welcomeExitTicks - partialTicks) / (float) WELCOME_EXIT_TICKS, 0.0F, 1.0F));
+        float exitOffset = (1.0F - exit) * -4.0F;
+        int accent = SRETheme.BRASS;
+        int accentBright = SRETheme.BRASS_BRIGHT;
+        int text = SRETheme.GOLD;
 
         g.pose().pushPose();
         g.pose().translate(0, 0, 900);
+
+        // 轻薄的半透明横向渐隐衬带，保证在复杂木纹背景下清爽易读且不显臃肿
+        float scrimAlphaFactor = titleIn * exit;
+        if (scrimAlphaFactor > 0.02F) {
+            int bandTop = Math.round(layout.top() - 14 * layout.scale());
+            int bandBottom = Math.round(layout.top() + (layout.contentHeight() + 14) * layout.scale());
+            int bandHalfW = Math.round(Math.min(g.guiWidth() * 0.44F, availableWidth * 0.62F) * (0.65F + 0.35F * titleIn));
+            int cx = g.guiWidth() / 2;
+            int centerAlpha = Math.round(0x58 * scrimAlphaFactor);
+            int midAlpha = Math.round(0x28 * scrimAlphaFactor);
+            int padTop = Math.max(0, bandTop - 10);
+            int padBottom = Math.min(g.guiHeight(), bandBottom + 10);
+            g.fillGradient(cx - bandHalfW, padTop, cx + bandHalfW, bandTop, 0x000C0C0E, (midAlpha << 24) | 0x0C0C0E);
+            g.fill(cx - bandHalfW, bandTop, cx + bandHalfW, bandBottom, (centerAlpha << 24) | 0x0C0C0E);
+            g.fillGradient(cx - bandHalfW, bandBottom, cx + bandHalfW, padBottom, (midAlpha << 24) | 0x0C0C0E, 0x000C0C0E);
+        }
+
         g.pose().pushPose();
-        g.pose().translate(g.guiWidth() / 2.0F, layout.top(), 0);
+        g.pose().translate(g.guiWidth() / 2.0F, layout.top() + exitOffset, 0);
         g.pose().scale(layout.scale(), layout.scale(), 1);
         int titleAlpha = Math.round(255 * titleIn * exit);
         if (titleAlpha > 3) {
             Component eyebrow = Component.translatable("gui.sre.opening.identity_confirmed");
-            drawWelcomeLine(g, renderer, eyebrow.getVisualOrderText(), 0, 1,
-                    withAlpha(accent, titleAlpha));
-            drawWelcomeLines(g, renderer, titles, layout.titleY() + (1 - titleIn) * 8,
+            var eyebrowOrder = eyebrow.getVisualOrderText();
+            float eyebrowScale = 0.85F;
+            drawWelcomeLine(g, renderer, eyebrowOrder, 0, eyebrowScale,
+                    withAlpha(accentBright, titleAlpha));
+            float eyebrowHalf = renderer.width(eyebrowOrder) * eyebrowScale / 2.0F;
+            int wingGap = 6;
+            int wingLen = Math.round(12 * titleIn);
+            int wingY = Math.round(renderer.lineHeight * eyebrowScale / 2.0F);
+            if (wingLen > 0) {
+                int wingCol = withAlpha(accent, Math.round(titleAlpha * 0.55F));
+                g.fill((int) (-eyebrowHalf - wingGap - wingLen), wingY, (int) (-eyebrowHalf - wingGap), wingY + 1, wingCol);
+                g.fill((int) (eyebrowHalf + wingGap), wingY, (int) (eyebrowHalf + wingGap + wingLen), wingY + 1, wingCol);
+            }
+
+            drawWelcomeLines(g, renderer, titles, layout.titleY() + (1 - titleIn) * 5.0F,
                     titleScale, titleLine, withAlpha(text, titleAlpha));
-            int half = Math.round(Math.min(150, availableWidth / 3.0F) * titleIn);
-            int ruleY = (int) layout.ruleY() - 3;
-            g.fill(-half, ruleY, half, ruleY + 1, withAlpha(accent, titleAlpha / 2));
-            g.fill(-2, ruleY - 1, 2, ruleY + 3, withAlpha(accent, titleAlpha));
+
+            int fullHalf = Math.round(Math.min(130, availableWidth / 3.2F) * titleIn);
+            int ruleY = (int) layout.ruleY() - 2;
+            if (fullHalf > 4) {
+                int seg1 = Math.round(fullHalf * 0.45F);
+                int seg2 = Math.round(fullHalf * 0.80F);
+                int brightLine = withAlpha(accentBright, Math.round(titleAlpha * 0.72F));
+                int midLine = withAlpha(accent, Math.round(titleAlpha * 0.42F));
+                int softLine = withAlpha(accent, Math.round(titleAlpha * 0.16F));
+                g.fill(-seg1, ruleY, seg1, ruleY + 1, brightLine);
+                g.fill(-seg2, ruleY, -seg1, ruleY + 1, midLine);
+                g.fill(seg1, ruleY, seg2, ruleY + 1, midLine);
+                g.fill(-fullHalf, ruleY, -seg2, ruleY + 1, softLine);
+                g.fill(seg2, ruleY, fullHalf, ruleY + 1, softLine);
+            }
+            g.fill(-1, ruleY - 1, 2, ruleY + 2, withAlpha(accentBright, titleAlpha));
         }
-        drawWelcomeLines(g, renderer, premises, layout.premiseY() + (1 - premiseIn) * 6,
-                bodyScale, bodyLine, withAlpha(SRETheme.BODY, Math.round(255 * premiseIn * exit)));
-        drawWelcomeLines(g, renderer, goals, layout.goalY() + (1 - goalIn) * 6,
-                bodyScale, bodyLine, withAlpha(text, Math.round(255 * goalIn * exit)));
+        drawWelcomeLines(g, renderer, premises, layout.premiseY() + (1 - premiseIn) * 4.0F,
+                bodyScale, bodyLine, withAlpha(0xFFF4F4F8, Math.round(255 * premiseIn * exit)));
+        drawWelcomeLines(g, renderer, goals, layout.goalY() + (1 - goalIn) * 4.0F,
+                bodyScale, bodyLine, withAlpha(0xFFE8DEC8, Math.round(255 * goalIn * exit)));
         g.pose().popPose();
 
-        int footerAlpha = Math.round(110 * titleIn * exit);
+        int footerAlpha = Math.round(95 * titleIn * exit);
         if (footerAlpha > 3) {
             g.pose().pushPose();
             g.pose().translate(g.guiWidth() / 2.0F, g.guiHeight() - 22, 0);
@@ -261,7 +305,7 @@ public class RoundTextRenderer {
     }
 
     private static float stagedWelcomeAlpha(int threshold, float partialTicks) {
-        return smoothStep(Mth.clamp((threshold - welcomeTime + partialTicks) / 14.0F, 0.0F, 1.0F));
+        return GuiAnim.easeOutCubic(Mth.clamp((threshold - welcomeTime + partialTicks) / 10.0F, 0.0F, 1.0F));
     }
 
     private static float smoothStep(float value) {

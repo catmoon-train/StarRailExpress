@@ -842,5 +842,14 @@
   "announcement.star.modifier.taxed": "Taxed",
   "announcement.star.modifier.wifi.tnt_tagged": "Hot Potato",
   "announcement.star.role.assault_trooper": "Assault Trooper",
-  "announcement.star.goals.assault_trooper": "Use the Pounce Glove and Grappling Hook to move around the train and uncover the truth with your allies!"
+  "announcement.star.goals.assault_trooper": "Use the Pounce Glove and Grappling Hook to move around the train and uncover the truth with your allies!",
+  "announcement.star.modifier.noellesroles.starving": "Starving",
+  "announcement.star.modifier.noellesroles.parched": "Parched",
+  "announcement.star.modifier.noellesroles.nature_calls": "Nature Calls",
+  "announcement.star.modifier.noellesroles.sweating": "Sweating",
+  "announcement.star.modifier.noellesroles.deep_thought": "Deep Thought",
+  "announcement.star.modifier.noellesroles.sleepy": "Sleepy",
+  "announcement.star.modifier.noellesroles.vengeful_spirit": "Vengeful Spirit",
+  "announcement.star.modifier.noellesroles.gluttony": "Gluttony",
+  "announcement.star.modifier.noellesroles.instant_eat": "Straight to Stomach"
 }

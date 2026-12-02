@@ -76,9 +76,10 @@ public class StaminaDefaultRenderer {
         view.setTarget(staminaPercent);
 
         // 体力条颜色 - 黄色，低于1/5时变红
-        int colour = staminaPercent < 0.2f
-                ? Mth.color(1f, 0.2f, 0.2f) | 0xFF000000 // 红色
-                : Mth.color(1f, 0.85f, 0.1f) | 0xFF000000; // 黄色
+        boolean isLow = staminaPercent < 0.2f;
+        int colour = isLow
+                ? 0xFFFF5E5E // 亮红
+                : 0xFFF7D560; // 亮金
 
         // 渲染体力条 - 位置由统一排版给出（物品栏上方，与地图状态条共用一根竖列）
         context.pose().pushPose();
@@ -107,22 +108,21 @@ public class StaminaDefaultRenderer {
                     && isFlashActive()) {
                 // 创建闪烁效果
                 int flashColour = getFlashColor(); // 红白交替闪烁
-                view.renderWithoutSmoothing(context, flashColour, displayValue);
+                view.renderWithoutSmoothing(context, flashColour, displayValue, true);
             } else {
-                view.renderWithoutSmoothing(context, colour, displayValue);
+                view.renderWithoutSmoothing(context, colour, displayValue, isLow);
             }
         } else {
-            view.render(context, colour, delta);
+            view.render(context, colour, delta, isLow);
         }
 
         context.pose().popPose();
 
         // 绘制体力图标：默认只留 bar，按住 Shift 才显示图标
         if (!isChargingWeapon && TrainBottomHudLayout.showBarIcons()) {
-            int iconX = context.guiWidth() / 2 - TrainBottomHudLayout.BAR_WIDTH / 2
-                    - TrainBottomHudLayout.BAR_ICON_SIZE - TrainBottomHudLayout.BAR_ICON_GAP;
+            int iconX = TrainBottomHudLayout.barIconX(context);
             int iconY = TrainBottomHudLayout.barIconY(context, TrainBottomHudLayout.staminaBarSlot());
-            context.blitSprite(STAMINA_ICON, iconX, iconY, TrainBottomHudLayout.BAR_ICON_SIZE,
+            TrainBottomHudLayout.drawBarIconBadge(context, STAMINA_ICON, iconX, iconY,
                     TrainBottomHudLayout.BAR_ICON_SIZE);
         }
     }
@@ -196,31 +196,30 @@ public class StaminaDefaultRenderer {
             }
         }
 
-        public void render(@NotNull GuiGraphics context, int colour, float delta) {
+        public void render(@NotNull GuiGraphics context, int colour, float delta, boolean criticalPulse) {
             float value = Mth.lerp(delta, this.lastValue, this.currentValue);
-            drawBar(context, colour, value);
+            drawBar(context, colour, value, criticalPulse);
         }
 
-        public void renderWithoutSmoothing(@NotNull GuiGraphics context, int colour, float value) {
-            drawBar(context, colour, value);
+        public void renderWithoutSmoothing(@NotNull GuiGraphics context, int colour, float value, boolean criticalPulse) {
+            drawBar(context, colour, value, criticalPulse);
         }
 
-        /** 背景 + 从左锚定向右延伸的填充，尺寸统一取 {@link TrainBottomHudLayout}。 */
-        private static void drawBar(@NotNull GuiGraphics context, int colour, float value) {
+        /** 统一黄铜槽底 + 双色渐变填充，尺寸统一取 {@link TrainBottomHudLayout}。 */
+        private static void drawBar(@NotNull GuiGraphics context, int colour, float value, boolean criticalPulse) {
             int barWidth = TrainBottomHudLayout.BAR_WIDTH;
             int halfWidth = barWidth / 2;
-            // 以中心线对齐：高度 3 时上 1px、下 2px，视觉上压在垫方正中
             int top = -(TrainBottomHudLayout.BAR_HEIGHT / 2);
-            int bottom = top + TrainBottomHudLayout.BAR_HEIGHT;
-
-            // 绘制背景（更现代化的半透明黑色）
-            context.fill(-halfWidth, top, halfWidth, bottom, 0x66000000);
-
-            // 计算当前体力条宽度 - 从左锚定，向右延伸
-            int currentWidth = Math.round(barWidth * Mth.clamp(value, 0f, 1f));
-            if (currentWidth > 0) {
-                context.fill(-halfWidth, top, -halfWidth + currentWidth, bottom, colour);
-            }
+            int topCol = colour;
+            int bottomCol = switch (colour) {
+                case 0xFFF7D560 -> 0xFFD99B26;
+                case 0xFFFF5E5E -> 0xFFC92A2A;
+                case 0xFFFF0000 -> 0xFFB80000;
+                case 0xFFFFFFFF -> 0xFFD8D8D8;
+                default -> io.wifi.starrailexpress.client.ui.SRETheme.blendColors(colour, 0xFF000000, 0.25f);
+            };
+            TrainBottomHudLayout.drawStyledBar(context, -halfWidth, top, barWidth,
+                    TrainBottomHudLayout.BAR_HEIGHT, value, topCol, bottomCol, criticalPulse);
         }
 
         public float getTarget() {

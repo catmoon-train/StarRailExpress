@@ -44,6 +44,14 @@ public class ClientAbilityHandler {
 
     public static void handler(Minecraft client) {
         if (FakeSteveClient.handleAbilityKey(client, true)) return;
+        if (pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient
+                .isMainControlledBySecond(client)) {
+            return;
+        }
+        if (pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient
+                .onAbilityPressed(client)) {
+            return;
+        }
 
         SREGameWorldComponent gameWorldComponent = (SREGameWorldComponent) SREGameWorldComponent.KEY
                 .get(client.player.level());
@@ -160,7 +168,11 @@ public class ClientAbilityHandler {
             heldSlot = -1;
             return;
         }
-        if (org.agmas.noellesroles.game.fake_steve.FakeSteveDirector.isReplaced(client.player)) {
+        if (org.agmas.noellesroles.game.fake_steve.FakeSteveDirector.isReplaced(client.player)
+                || pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient
+                        .isMainControlledBySecond(client)
+                || pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient
+                        .isSecondMerged(client)) {
             unifiedSkillHeld = false;
             heldSlot = -1;
             return;

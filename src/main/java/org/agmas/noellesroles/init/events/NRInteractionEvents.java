@@ -247,7 +247,7 @@ public class NRInteractionEvents {
                     SEModifiers.SPLIT_PERSONALITY))
                 return true;
             var spc = SplitPersonalityComponent.KEY.get(serverPlayer);
-            if (!spc.isDeath()) {
+            if (!spc.isDeath() && spc.getMainPersonality() != null && spc.getSecondPersonality() != null) {
                 ServerPlayer mainP = serverPlayer.server.getPlayerList().getPlayer(spc.getMainPersonality());
                 ServerPlayer secondP = serverPlayer.server.getPlayerList().getPlayer(spc.getSecondPersonality());
                 if (mainP == null || secondP == null)

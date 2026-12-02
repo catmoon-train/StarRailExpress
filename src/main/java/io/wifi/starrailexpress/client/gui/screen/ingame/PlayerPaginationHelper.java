@@ -217,7 +217,7 @@ public class PlayerPaginationHelper<T> {
             int pageTextWidth = Minecraft.getInstance().font.width(pageText);
             context.drawString(Minecraft.getInstance().font, pageText,
                     screen.width / 2 - pageTextWidth / 2,
-                    centerY + 120, Color.WHITE.getRGB());
+                    centerY + 131, Color.WHITE.getRGB());
         }
     }
 
@@ -247,7 +247,7 @@ public class PlayerPaginationHelper<T> {
         }
 
         if (totalPages > 1) {
-            int buttonY = y + 40;
+            int buttonY = y + 46;
             Button prevButton = Button
                     .builder(Component.translatable(textProvider.getPrevTranslationKey()), button -> prevPage(screen))
                     .bounds(screen.width / 2 - 80, buttonY, 50, 20).build();

@@ -113,37 +113,43 @@ public class CommonClientHudRenderer {
    *
    * @param inventory true = 物品栏界面绘制，此时无视 HUD 的折叠状态，始终展示完整信息
    */
-  public static int renderMessagesBelowMoney(Minecraft client, FakeGuiGraphics guiGraphics,
+  public static java.util.List<Component> collectMessagesBelowMoney(Minecraft client, FakeGuiGraphics guiGraphics,
       DeltaTracker deltaTracker, boolean inventory) {
-    if(client.level!=null && io.wifi.starrailexpress.cca.SREGameWorldComponent.KEY.get(client.level).getGameMode() instanceof org.agmas.noellesroles.game.modes.echo.EchoGameMode) return INFO_LINES_TOP_Y;
+    java.util.List<Component> result = new ArrayList<>();
+    if (client.level != null && io.wifi.starrailexpress.cca.SREGameWorldComponent.KEY.get(client.level)
+        .getGameMode() instanceof org.agmas.noellesroles.game.modes.echo.EchoGameMode) {
+      return result;
+    }
     MutableComponentResult texts = OnMessageBelowMoneyRenderer.EVENT.invoker().onRenderer(client, guiGraphics,
         deltaTracker);
     java.util.List<MessageDetail> infoLines = texts.mutipleContent;
-    // HUD 上跟随玩家的折叠状态；物品栏界面里始终展开完整信息。
     boolean hudExpanded = NoellesrolesClient.isShowHelpDisplay;
     boolean expanded = hudExpanded || inventory;
     if (SREClient.gameComponent != null && SREClient.gameComponent.isRunning()) {
       infoLines.add(creditText);
-      // 提示行反映 HUD 自身的折叠状态，避免在物品栏里提示成相反的操作
       infoLines.add(hudExpanded ? foldHelpDisplayTip : showHelpDisplayTip);
     }
-
-    int y = INFO_LINES_TOP_Y;
-    int width = guiGraphics.guiWidth();
-    int lineHeight = client.font.lineHeight + 4;
     if (!inventory && !SREClientConfig.instance().showInfoLinesInHud) {
-      final var text = Component.literal("改版作者：残月列车团队").withStyle(ChatFormatting.AQUA);
-      guiGraphics.drawString(client.font, text,
-          width - 10 - client.font.width(text), y,
-          java.awt.Color.WHITE.getRGB());
-      y += lineHeight;
-      return y;
+      result.add(Component.literal("改版作者：残月列车团队").withStyle(ChatFormatting.AQUA));
+      return result;
     }
     for (var line : infoLines) {
       if (!expanded && !line.briefly())
         continue;
-      guiGraphics.drawString(client.font, line.mutableComponent(),
-          width - 10 - client.font.width(line.mutableComponent()), y,
+      result.add(line.mutableComponent());
+    }
+    return result;
+  }
+
+  public static int renderMessagesBelowMoney(Minecraft client, FakeGuiGraphics guiGraphics,
+      DeltaTracker deltaTracker, boolean inventory) {
+    java.util.List<Component> lines = collectMessagesBelowMoney(client, guiGraphics, deltaTracker, inventory);
+    int y = INFO_LINES_TOP_Y;
+    int width = guiGraphics.guiWidth();
+    int lineHeight = client.font.lineHeight + 4;
+    for (var line : lines) {
+      guiGraphics.drawString(client.font, line,
+          width - 10 - client.font.width(line), y,
           java.awt.Color.WHITE.getRGB());
       y += lineHeight;
     }
@@ -167,36 +173,40 @@ public class CommonClientHudRenderer {
       if (SREClient.gameComponent == null) {
         return;
       }
-      if (io.wifi.starrailexpress.client.gui.OpeningPresentationCoordinator.shouldSuppressGameplayHud()) {
+      if (io.wifi.starrailexpress.client.gui.OpeningPresentationCoordinator.shouldSuppressGameplayHud()
+          || io.wifi.starrailexpress.client.DeathCinematicClient.shouldHideHud()) {
         return;
       }
       if (!io.wifi.starrailexpress.event.client.ClientGameplayEvents.ALLOW_AUXILIARY_HUD.invoker().allow(client.player)) return;
       final LocalPlayer player = client.player;
-      final boolean echoMode=SREClient.gameComponent.getGameMode() instanceof org.agmas.noellesroles.game.modes.echo.EchoGameMode;
+      final boolean echoMode = SREClient.gameComponent.getGameMode() instanceof org.agmas.noellesroles.game.modes.echo.EchoGameMode;
+      final boolean inInventoryScreen = client.screen instanceof io.wifi.starrailexpress.client.gui.screen.ingame.LimitedInventoryScreen;
       {
-        if(!echoMode) RoleNameRenderer.renderHud(font, player, guiGraphics, deltaTracker);
-        LobbyPlayersRenderer.renderHud(font, player, guiGraphics);
+        if (!echoMode && !inInventoryScreen) RoleNameRenderer.renderHud(font, player, guiGraphics, deltaTracker);
+        if (!inInventoryScreen) LobbyPlayersRenderer.renderHud(font, player, guiGraphics);
       }
       {
-        if(!echoMode) RoundTextRenderer.renderHud(font, client, player, guiGraphics, deltaTracker.getRealtimeDeltaTicks());
+        if (!echoMode) RoundTextRenderer.renderHud(font, client, player, guiGraphics, deltaTracker.getRealtimeDeltaTicks());
       }
       {
-        if(!echoMode) TimeRenderer.renderHud(font, player, guiGraphics, deltaTracker.getGameTimeDeltaPartialTick(true));
+        if (!echoMode) TimeRenderer.renderHud(font, player, guiGraphics, deltaTracker.getGameTimeDeltaPartialTick(true));
       }
       {
-        if (!echoMode && Minecraft.getInstance().screen == null)
+        if (!echoMode && client.screen == null)
           HudStoreRenderer.renderHud(font, player, guiGraphics, deltaTracker.getGameTimeDeltaPartialTick(true));
       }
       {
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(SREClientConfig.instance().moodLeftOffset,
-            SREClientConfig.instance().moodTopOffset, 0);
-        if(!echoMode) {
-          HudMoodRenderer.renderHud(player, font, guiGraphics, deltaTracker);
-          MiniGameHudRenderer.render(player, font, guiGraphics, trueDeltaTracker);
-          MobRiotHudRenderer.render(font, guiGraphics);
+        if (!inInventoryScreen) {
+          guiGraphics.pose().pushPose();
+          guiGraphics.pose().translate(SREClientConfig.instance().moodLeftOffset,
+              SREClientConfig.instance().moodTopOffset, 0);
+          if (!echoMode) {
+            HudMoodRenderer.renderHud(player, font, guiGraphics, deltaTracker);
+            MiniGameHudRenderer.render(player, font, guiGraphics, trueDeltaTracker);
+            MobRiotHudRenderer.render(font, guiGraphics);
+          }
+          guiGraphics.pose().popPose();
         }
-        guiGraphics.pose().popPose();
       }
       {
         // 举盾提示：当玩家主手/副手举防暴盾牌时显示 actionbar 提示
@@ -220,8 +230,18 @@ public class CommonClientHudRenderer {
             var effect = client.player.getEffect(ModEffects.SAFE_TIME);
             Component message = Component.translatable("hud.noellesroles.safe_time", effect.getDuration() / 20)
                 .withStyle(ChatFormatting.GREEN);
-            guiGraphics.drawCenteredString(client.font, message, guiGraphics.guiWidth() / 2, 40,
-                java.awt.Color.WHITE.getRGB());
+            int textW = client.font.width(message);
+            int pillW = textW + 16;
+            int pillH = client.font.lineHeight + 6;
+            int pillX = (guiGraphics.guiWidth() - pillW) / 2;
+            int pillY = 36;
+            var dg = guiGraphics.getDefaultGuiGraphics();
+            io.wifi.starrailexpress.client.ui.UiSurface.card(dg, pillX, pillY, pillW, pillH,
+                0xCC161618, io.wifi.starrailexpress.client.ui.SRETheme.BORDER,
+                io.wifi.starrailexpress.client.ui.UiSurface.RADIUS_CHIP);
+            dg.fill(pillX + 1, pillY + 2, pillX + 3, pillY + pillH - 2,
+                io.wifi.starrailexpress.client.ui.SRETheme.GREEN);
+            guiGraphics.drawString(client.font, message, pillX + 9, pillY + 3, 0xFFFFFFFF, true);
           }
         }
       }
@@ -232,6 +252,9 @@ public class CommonClientHudRenderer {
         BroadcasterHud.renderBroadcast(guiGraphics, deltaTracker);
       }
 
+      if (inInventoryScreen) {
+        return;
+      }
       OtherRolesHudRegister.warningOffset = 0;
       var consumer1 = CommonHudRenderCallback.EVENT.getConsumer();
       if (consumer1 != null && !consumer1.isEmpty()) {

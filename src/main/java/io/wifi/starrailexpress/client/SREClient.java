@@ -315,6 +315,8 @@ public class SREClient implements ClientModInitializer {
         io.wifi.starrailexpress.training.client.TrainingClient.register();
         io.wifi.starrailexpress.client.render.ShaderPackFog.register();
         io.wifi.starrailexpress.settlement.client.SettlementClient.register();
+        net.exmo.sre.loading.AnniversaryTitleSceneRenderer.register();
+        io.wifi.starrailexpress.content.anniversary.client.AnniversaryCandyClient.register();
         LetterNewspaperBuilder.init();
         RhythmMapManager.registerEvents();
         SceneAssetClient.initialize();
@@ -760,7 +762,7 @@ public class SREClient implements ClientModInitializer {
             if (gameComponent != null) {
                 if (gameComponent.isRunning()) {
                     if (client != null && client.player != null) {
-                        if (GameUtils.isPlayerSpectator(client.player)) {
+                        if (GameUtils.isPlayerSpectator(client.player) && !DeathCinematicClient.isActive()) {
                             intervalTime++;
                             if (intervalTime >= 30 * 10) { // 30s
                                 if (TrainVoicePlugin.CLIENT_API != null) {
@@ -777,6 +779,8 @@ public class SREClient implements ClientModInitializer {
 
                 }
             }
+            DeathCinematicClient.tick(client);
+            ReviveCinematicClient.tick(client);
             SREClient.handParticleManager.tick();
             RoundTextRenderer.tick();
             net.exmo.sre.subtitle.client.SubtitleHUD.INSTANCE.tick();
@@ -1102,6 +1106,8 @@ public class SREClient implements ClientModInitializer {
             NoellesrolesClient.isTaskInstinctEnabled = false;
             // isInstinctToggleEnabled = false;
         });
+        ClientPlayNetworking.registerGlobalReceiver(io.wifi.starrailexpress.network.DeathCinematicPayload.ID,
+                (payload, context) -> context.client().execute(() -> DeathCinematicClient.start(payload)));
         // 注册实体交互方块的客户端网络接收器
         io.wifi.starrailexpress.client.network.EntityInteractionBlockClientNetwork.register();
         // 注册展示方块（文本展示 / 方块展示）的客户端网络接收器
@@ -1315,10 +1321,13 @@ public class SREClient implements ClientModInitializer {
             }
 
             if (skinsKeybind.consumeClick()) {
-                if (client.screen instanceof SkinManagementScreen) {
-                    client.setScreen(null);
-                } else {
-                    client.setScreen(new SkinManagementScreen());
+                if (net.fabricmc.loader.api.FabricLoader.getInstance()
+                        .isModLoaded("starrail-express-item-skin-mod")) {
+                    if (client.screen instanceof SkinManagementScreen) {
+                        client.setScreen(null);
+                    } else {
+                        client.setScreen(new SkinManagementScreen());
+                    }
                 }
             }
 
@@ -1573,16 +1582,25 @@ public class SREClient implements ClientModInitializer {
 
     public static OptionalInt getCachedInstinctHighlight(Entity target) {
         OptionalInt cached = cachedHighLightMap.get(target.getUUID());
+        OptionalInt result;
         if (cached != null) {
             // 仅动态改色，仍复用缓存的轮廓可见性，避免彩虹色随缓存冻结。
-            return org.agmas.noellesroles.client.CloneDoctorClient.applyOutlineColor(target, cached);
-        }
-        if (!isInstinctHighlightCandidate(target)) {
+            result = org.agmas.noellesroles.client.CloneDoctorClient.applyOutlineColor(target, cached);
+        } else if (!isInstinctHighlightCandidate(target)) {
             return OptionalInt.empty();
+        } else {
+            result = getInstinctHighlight(target);
+            cachedHighLightMap.put(target.getUUID(), result);
         }
-        OptionalInt color = getInstinctHighlight(target);
-        cachedHighLightMap.put(target.getUUID(), color);
-        return color;
+        if (result.isEmpty()
+                && org.agmas.noellesroles.client.FlowStateShader.INSTANCE.isFlowActive()
+                && target instanceof Player other
+                && other != Minecraft.getInstance().player
+                && !other.isSpectator()
+                && !other.isInvisible()) {
+            return OptionalInt.of(0xF5F7FF);
+        }
+        return result;
     }
 
     private static boolean isInstinctHighlightCandidate(Entity target) {

@@ -5561,5 +5561,9 @@
   "message.noellesroles.pounce_glove.cooldown": "Pounce Glove is cooling down.",
   "message.noellesroles.pounce_glove.stunned": "Stunned by %s's Pounce Glove",
   "message.noellesroles.grapple_hook.cooldown": "Grappling Hook is cooling down.",
-  "message.noellesroles.grapple_hook.no_target": "No block to grapple within 15 blocks."
+  "message.noellesroles.grapple_hook.no_target": "No block to grapple within 15 blocks.",
+  "message.noellesroles.vengeful_spirit.possess_start": "[Vengeful Spirit] You now possess %s: only they can hear your voice or see your chat, and you share their win/loss.",
+  "message.noellesroles.vengeful_spirit.target_died": "[Vengeful Spirit] Your host died. You have returned to the dead channel.",
+  "message.noellesroles.vengeful_spirit.revived": "[Vengeful Spirit] You revived, detached from your host, and lost the Vengeful Spirit modifier.",
+  "message.noellesroles.vengeful_spirit.chat_format": "[Vengeful Spirit] %s: %s"
 }

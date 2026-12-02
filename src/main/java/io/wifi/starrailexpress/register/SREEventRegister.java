@@ -196,6 +196,7 @@ public class SREEventRegister {
             io.wifi.starrailexpress.mapsystem.editor.MapEditSessionManager.tick(serv);
             // 太空空气：此时所有维度的实体都已 tick 完，统一结算本 tick 身处方块的生物的重力
             SpaceAirGravityRuntime.flush();
+            io.wifi.starrailexpress.game.PendingDeathVoiceManager.tick(serv);
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             SRE.isLobby = SREConfig.instance().isLobby;
@@ -238,6 +239,7 @@ public class SREEventRegister {
             io.wifi.starrailexpress.mapsystem.editor.MapEditSessionManager.onPlayerJoin(handler.player);
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            io.wifi.starrailexpress.game.PendingDeathVoiceManager.cancel(handler.player.getUUID());
             io.wifi.starrailexpress.anticheat.ClickAntiCheat.onPlayerDisconnect(handler.player.getUUID());
             // 自定义内容的按玩家运行时状态：物品的命中计数 / 蓄力 / 自动开火窗口，方块的冷却与一次性记录
             io.wifi.starrailexpress.customitem.CustomItemRuntime.clearPlayer(handler.player.getUUID());

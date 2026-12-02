@@ -24,11 +24,18 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.client.event.CommonHudRenderCallback;
+import pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient;
 import pro.fazeclan.river.stupid_express.modifier.split_personality.cca.SplitPersonalityComponent;
 
 public class ShitSplitHud {
+    private static final ResourceLocation HOTBAR_SPRITE = ResourceLocation.withDefaultNamespace("hud/hotbar");
+    private static final ResourceLocation HOTBAR_SELECTION_SPRITE =
+            ResourceLocation.withDefaultNamespace("hud/hotbar_selection");
+
     public static void register() {
         CommonHudRenderCallback.EVENT.register((context, deltaTracker) -> {
             var client = Minecraft.getInstance();
@@ -39,9 +46,11 @@ public class ShitSplitHud {
 
     private static void splitPersonalityHud(Font renderer, LocalPlayer player, FakeGuiGraphics context,
             DeltaTracker tickCounter) {
-        var clientPlayer = Minecraft.getInstance().player;
-        if (clientPlayer == null)
+        Minecraft client = Minecraft.getInstance();
+        var clientPlayer = client.player;
+        if (clientPlayer == null) {
             return;
+        }
 
         var component = SplitPersonalityComponent.KEY.get(clientPlayer);
         if (component == null || component.getMainPersonality() == null
@@ -60,35 +69,53 @@ public class ShitSplitHud {
         int x = screenWidth - 200;
         int y = screenHeight - 120;
 
-        // 绘制背景面板
-        // context.fill(x - 5, y - 5, x + 205, y + 110, 0x80000000);
-
-        // 显示双重人格状态标题
         context.drawString(renderer,
                 Component.translatable("announcement.star.modifier.stupid_express.split_personality"),
                 x, y, 0xFFFF55);
 
-        // 显示当前活跃人格状态
-        renderPersonalityStatus(context, renderer, component, clientPlayer, x, y + 12);
-
-        // 显示自动切换倒计时
+        renderPersonalityStatus(context, renderer, component, x, y + 12);
         renderSwitchTimer(context, renderer, component, x, y + 35);
-
-        // 显示复活倒计时
         renderRevivalTimer(context, renderer, component, x, y + 50);
-
-        // 显示另一人格信息
         renderOtherPersonalityInfo(context, renderer, component, clientPlayer, x, y + 65);
-
-        // 显示当前选择状态
         renderChoiceStatus(context, renderer, component, x, y + 80);
+
+        if (component.isMerged() && component.isSecondPersonality() && SplitPersonalityControlClient.hasHostHotbar) {
+            renderSecondHotbar(context, renderer, screenWidth, screenHeight, component.isSecondControllingMain());
+        }
 
         context.pose().popPose();
     }
 
+    private static void renderSecondHotbar(FakeGuiGraphics context, Font renderer,
+            int screenWidth, int screenHeight, boolean controlling) {
+        int barX = screenWidth / 2 - 91;
+        int barY = screenHeight - 22;
+        context.blitSprite(HOTBAR_SPRITE, barX, barY, 182, 22);
+
+        int selected = Math.max(0, Math.min(8, SplitPersonalityControlClient.hostSelectedSlot));
+        context.blitSprite(HOTBAR_SELECTION_SPRITE, barX - 1 + selected * 20, barY - 1, 24, 23);
+
+        for (int i = 0; i < 9; i++) {
+            ItemStack stack = SplitPersonalityControlClient.hostHotbar.get(i);
+            if (!stack.isEmpty()) {
+                int itemX = barX + 3 + i * 20;
+                int itemY = barY + 3;
+                context.renderItem(stack, itemX, itemY);
+                context.renderItemDecorations(renderer, stack, itemX, itemY);
+            }
+        }
+
+        ItemStack held = SplitPersonalityControlClient.hostHotbar.get(selected);
+        if (!held.isEmpty()) {
+            Component name = held.getHoverName();
+            int nameWidth = renderer.width(name);
+            int nameColor = controlling ? 0xFFFFFF : 0xAAAAAA;
+            context.drawString(renderer, name, screenWidth / 2 - nameWidth / 2, barY - 14, nameColor);
+        }
+    }
+
     private static void renderPersonalityStatus(FakeGuiGraphics context, Font renderer,
-            SplitPersonalityComponent component,
-            LocalPlayer currentPlayer, int x, int y) {
+            SplitPersonalityComponent component, int x, int y) {
         MutableComponent statusText;
         int color;
 
@@ -108,12 +135,12 @@ public class ShitSplitHud {
     }
 
     private static void renderSwitchTimer(FakeGuiGraphics context, Font renderer,
-            SplitPersonalityComponent component,
-            int x, int y) {
-        long remaining = component.canSwitch() ? 0 : (1200 - (component.getBaseTickCounter())) / 20;
-        if (remaining < 0)
-            remaining = 0;
-
+            SplitPersonalityComponent component, int x, int y) {
+        if (!component.isMerged()) {
+            return;
+        }
+        int elapsed = component.getBaseTickCounter() - component.getLastSwitchTick();
+        long remaining = Math.max(0L, (SplitPersonalityComponent.AUTO_SWITCH_TICKS - elapsed) / 20L);
         if (remaining > 0) {
             MutableComponent timerText = Component
                     .translatable("hud.stupid_express.split_personality.switch_cooldown", remaining,
@@ -125,14 +152,11 @@ public class ShitSplitHud {
     }
 
     private static void renderRevivalTimer(FakeGuiGraphics context, Font renderer,
-            SplitPersonalityComponent component,
-            int x, int y) {
-        if (component.getTemporaryRevivalStartTick() <= 0)
+            SplitPersonalityComponent component, int x, int y) {
+        if (component.getTemporaryRevivalStartTick() <= 0) {
             return;
-        long remaining = (component.getTemporaryRevivalStartTick()) / 20;
-        if (remaining < 0)
-            remaining = 0;
-        // §a生命倒计时: §f%d§a秒
+        }
+        long remaining = Math.max(0L, component.getTemporaryRevivalStartTick() / 20L);
         MutableComponent timerText = Component
                 .translatable("hud.stupid_express.split_personality.death_countdown",
                         Component.literal(remaining + "").withStyle(ChatFormatting.WHITE))
@@ -162,75 +186,22 @@ public class ShitSplitHud {
     }
 
     private static void renderChoiceStatus(FakeGuiGraphics context, Font renderer,
-            SplitPersonalityComponent component,
-            int x, int y) {
-        // 显示当前选择状态
-        MutableComponent choiceText;
-        int choiceColor;
-
-        if (component.isMainPersonality()) {
-            choiceText = component
-                    .getMainPersonalityChoice() == SplitPersonalityComponent.ChoiceType.SACRIFICE
-                            ? Component.translatable(
-                                    "hud.stupid_express.split_personality.choice_now",
-                                    Component
-                                            .translatable("hud.stupid_express.split_personality.sacrifice")
-                                            .withStyle(ChatFormatting.DARK_GREEN))
-                                    .withStyle(ChatFormatting.WHITE)
-                            : Component.translatable(
-                                    "hud.stupid_express.split_personality.choice_now",
-                                    Component.translatable(
-                                            "hud.stupid_express.split_personality.betray")
-                                            .withStyle(ChatFormatting.DARK_RED))
-                                    .withStyle(ChatFormatting.WHITE);
-            choiceColor = component
-                    .getMainPersonalityChoice() == SplitPersonalityComponent.ChoiceType.SACRIFICE
-                            ? 0x00FF00
-                            : 0xFF0000;
-        } else {
-            choiceText = component
-                    .getSecondPersonalityChoice() == SplitPersonalityComponent.ChoiceType.SACRIFICE
-                            ? Component.translatable(
-                                    "hud.stupid_express.split_personality.choice_now",
-                                    Component
-                                            .translatable("hud.stupid_express.split_personality.sacrifice")
-                                            .withStyle(ChatFormatting.DARK_GREEN))
-                                    .withStyle(ChatFormatting.WHITE)
-                            : Component.translatable(
-                                    "hud.stupid_express.split_personality.choice_now",
-                                    Component.translatable(
-                                            "hud.stupid_express.split_personality.betray")
-                                            .withStyle(ChatFormatting.DARK_RED))
-                                    .withStyle(ChatFormatting.WHITE);
-            choiceColor = component
-                    .getSecondPersonalityChoice() == SplitPersonalityComponent.ChoiceType.SACRIFICE
-                            ? 0x00FF00
-                            : 0xFF0000;
-        }
-
+            SplitPersonalityComponent component, int x, int y) {
+        boolean isSacrifice = component.isMainPersonality()
+                ? component.getMainPersonalityChoice() == SplitPersonalityComponent.ChoiceType.SACRIFICE
+                : component.getSecondPersonalityChoice() == SplitPersonalityComponent.ChoiceType.SACRIFICE;
+        MutableComponent choiceText = isSacrifice
+                ? Component.translatable(
+                        "hud.stupid_express.split_personality.choice_now",
+                        Component.translatable("hud.stupid_express.split_personality.sacrifice")
+                                .withStyle(ChatFormatting.DARK_GREEN))
+                        .withStyle(ChatFormatting.WHITE)
+                : Component.translatable(
+                        "hud.stupid_express.split_personality.choice_now",
+                        Component.translatable("hud.stupid_express.split_personality.betray")
+                                .withStyle(ChatFormatting.DARK_RED))
+                        .withStyle(ChatFormatting.WHITE);
+        int choiceColor = isSacrifice ? 0x00FF00 : 0xFF0000;
         context.drawString(renderer, choiceText, x, y, choiceColor);
-
-        // 显示配对玩家的选择
-        // String partnerChoiceText;
-        // int partnerColor;
-        //
-        // if (component.isMainPersonality()) {
-        // partnerChoiceText = component.getSecondPersonalityChoice() ==
-        // SplitPersonalityComponent.ChoiceType.SACRIFICE ?
-        // "§f配对选择: §2奉献" : "§f配对选择: §c欺骗";
-        // partnerColor = component.getSecondPersonalityChoice() ==
-        // SplitPersonalityComponent.ChoiceType.SACRIFICE ?
-        // 0x00FF00 : 0xFF0000;
-        // } else {
-        // partnerChoiceText = component.getMainPersonalityChoice() ==
-        // SplitPersonalityComponent.ChoiceType.SACRIFICE ?
-        // "§f配对选择: §2奉献" : "§f配对选择: §c欺骗";
-        // partnerColor = component.getMainPersonalityChoice() ==
-        // SplitPersonalityComponent.ChoiceType.SACRIFICE ?
-        // 0x00FF00 : 0xFF0000;
-        // }
-
-        // context.drawString(renderer, partnerChoiceText, x, y + 12, partnerColor);
     }
-
 }

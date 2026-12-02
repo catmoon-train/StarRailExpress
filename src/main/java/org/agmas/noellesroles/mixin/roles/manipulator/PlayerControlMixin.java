@@ -41,8 +41,8 @@ public class PlayerControlMixin {
             final var gameWorldComponent = SREGameWorldComponent.KEY.get(serverPlayer.serverLevel());
             if (gameWorldComponent.isRunning() && GameUtils.isPlayerAliveAndSurvival(serverPlayer)) {
                 final var inControlCCA = InControlCCA.KEY.get(serverPlayer);
-                if (inControlCCA.isControlling) {
-                    // 只有生存模式的玩家才会随机移动
+                if (inControlCCA.isHazardProtected()) {
+                    // 只有旧版操纵师模式才会触发随机移动兜底；双重人格模式下由第二人格精确驱动，禁止随机乱走/转头
                     if (!GameUtils.isPlayerAliveAndSurvival(serverPlayer)) {
                         RandomMoveData.randomMoveData.remove(serverPlayer);
                         return;

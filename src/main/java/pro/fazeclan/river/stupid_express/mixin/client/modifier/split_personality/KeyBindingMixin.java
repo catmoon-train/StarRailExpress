@@ -21,6 +21,7 @@ import io.wifi.starrailexpress.client.SREClient;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
+import org.agmas.noellesroles.game.roles.killer.manipulator.InControlCCA;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -35,41 +36,65 @@ public abstract class KeyBindingMixin {
 
     @Unique
     private boolean shouldSuppressKey() {
-        if (SRE.isLobby)
+        if (SRE.isLobby) {
             return false;
+        }
         final var instance = Minecraft.getInstance();
-        if (instance == null) {
+        if (instance == null || instance.player == null || instance.level == null) {
             return false;
         }
+        if (SREClient.gameComponent == null || !SREClient.gameComponent.isRunning()) {
+            return false;
+        }
+
         final var player = instance.player;
-        if (player == null) {
-            return false;
-        }
         final var options = instance.options;
-        if (SREClient.gameComponent != null && SREClient.gameComponent.isRunning()
-                && player.isSpectator()
-                && WorldModifierComponent.KEY.get(player.level()).isModifier(player, SEModifiers.SPLIT_PERSONALITY)) {
 
-            final var splitPersonalityComponent = SplitPersonalityComponent.KEY.get(player);
-            if (splitPersonalityComponent == null || splitPersonalityComponent.getMainPersonality() == null
-                    || splitPersonalityComponent.getSecondPersonality() == null)
+        // 情况 1：第一人格正在被第二人格接管控制 -> 屏蔽第一人格的移动与动作按键（保留背包 E 选择界面与切换键）
+        if (WorldModifierComponent.KEY.get(player.level()).isModifier(player, SEModifiers.SPLIT_PERSONALITY)) {
+            final var spc = SplitPersonalityComponent.KEY.get(player);
+            if (spc == null || !spc.isMerged()) {
                 return false;
-            if (splitPersonalityComponent.getTemporaryRevivalStartTick() > 0)
+            }
+            if (spc.isMainPersonality()) {
+                InControlCCA cca = InControlCCA.KEY.maybeGet(player).orElse(null);
+                if (spc.isSecondControllingMain() || (cca != null && cca.isControlling)) {
+                    return isGameplayActionOrMoveKey(options);
+                }
                 return false;
-            if (splitPersonalityComponent.isCurrentlyActive())
-                return false;
-            return this.same(options.keySwapOffhand) ||
-                    this.same(options.keyJump) ||
-                    this.same(options.keyDrop) ||
-                    this.same(options.keyUp) ||
-                    this.same(options.keyRight) ||
-                    this.same(options.keyPlayerList) ||
-                    this.same(options.keyLeft) ||
-                    this.same(options.keyDown) ||
-                    this.same(options.keyUse) ||
-                    this.same(options.keyShift) ||
-                    this.same(options.keyAdvancements);
+            }
+            if (spc.isSecondPersonality()) {
+                // 控制权在第二人格时：完全放行按键（由远程控制驱动器与 Use/Spectator mixin 接管，取消操作限制）
+                if (spc.isSecondControllingMain()) {
+                    return false;
+                }
+                // 仅旁观观察时：屏蔽移动和动作按键，保留背包(E)/聊天/列表/切换键
+                return isGameplayActionOrMoveKey(options);
+            }
+        }
+        return false;
+    }
 
+    @Unique
+    private boolean isGameplayActionOrMoveKey(net.minecraft.client.Options options) {
+        if (this.same(options.keySwapOffhand) ||
+                this.same(options.keyJump) ||
+                this.same(options.keyDrop) ||
+                this.same(options.keyUp) ||
+                this.same(options.keyRight) ||
+                this.same(options.keyLeft) ||
+                this.same(options.keyDown) ||
+                this.same(options.keyUse) ||
+                this.same(options.keyAttack) ||
+                this.same(options.keyShift) ||
+                this.same(options.keySprint) ||
+                this.same(options.keyAdvancements)) {
+            return true;
+        }
+        for (KeyMapping hotbarKey : options.keyHotbarSlots) {
+            if (this.same(hotbarKey)) {
+                return true;
+            }
         }
         return false;
     }

@@ -67,12 +67,16 @@ public final class ExecutionerRoleScreenExtension implements RoleInventoryScreen
                 });
 
                 int apart = 36;
-                int x = screen.width / 2 - entries.size() * apart / 2 + 9;
-                int shouldBeY = (screen.height - 32) / 2;
-                int y = shouldBeY + 80;
+                int maxCols = Math.max(1, Math.min(8, (screen.width - 120) / apart));
+                int baseY = (screen.height - 32) / 2 + 80;
 
                 for (int i = 0; i < entries.size(); ++i) {
-                    ExecutionerPlayerWidget child = new ExecutionerPlayerWidget(x + apart * i, y, entries.get(i), i);
+                    int row = i / maxCols;
+                    int col = i % maxCols;
+                    int itemsInRow = Math.min(maxCols, entries.size() - row * maxCols);
+                    int rowStartX = screen.width / 2 - itemsInRow * apart / 2 + 9;
+                    int y = baseY + row * 38;
+                    ExecutionerPlayerWidget child = new ExecutionerPlayerWidget(rowStartX + apart * col, y, entries.get(i), i);
                     screen.addRoleWidget(child);
                 }
             }

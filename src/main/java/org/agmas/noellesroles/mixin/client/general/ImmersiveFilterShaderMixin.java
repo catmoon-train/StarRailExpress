@@ -18,6 +18,7 @@ package org.agmas.noellesroles.mixin.client.general;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.renderer.GameRenderer;
 import org.agmas.noellesroles.client.BlindnessVisionShader;
+import org.agmas.noellesroles.client.FlowStateShader;
 import org.agmas.noellesroles.client.ImmersiveFilterShader;
 import org.agmas.noellesroles.client.MyopiaShader;
 import org.spongepowered.asm.mixin.Mixin;
@@ -41,6 +42,8 @@ public class ImmersiveFilterShaderMixin {
                 BlindnessVisionShader.INSTANCE.initPostProcessor();
                 BlindnessVisionShader.INSTANCE.renderPostProcess(
                         deltaTracker.getGameTimeDeltaPartialTick(true), true);
+                FlowStateShader.INSTANCE.initPostProcessor();
+                FlowStateShader.INSTANCE.renderPostProcess(deltaTracker.getGameTimeDeltaPartialTick(true));
             }
         }
     }
@@ -68,5 +71,6 @@ public class ImmersiveFilterShaderMixin {
         ImmersiveFilterShader.instance.resize(w, h);
         BlindnessVisionShader.INSTANCE.resize(w, h);
         MyopiaShader.INSTANCE.resize(w, h);
+        FlowStateShader.INSTANCE.resize(w, h);
     }
 }

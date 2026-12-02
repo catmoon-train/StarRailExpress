@@ -196,16 +196,9 @@ public class StaminaOldRenderer {
             int barWidth = TrainBottomHudLayout.BAR_WIDTH;
             int halfWidth = barWidth / 2;
             int top = -(TrainBottomHudLayout.BAR_HEIGHT / 2);
-            int bottom = top + TrainBottomHudLayout.BAR_HEIGHT;
-
-            // 绘制背景（更现代化的半透明黑色）
-            context.fill(-halfWidth, top, halfWidth, bottom, 0x66000000);
-
-            // 计算当前体力条宽度 - 从中线向两侧延伸
-            int currentWidth = Math.round(barWidth * Mth.clamp(value, 0f, 1f));
-            if (currentWidth > 0) {
-                context.fill(-currentWidth / 2, top, currentWidth / 2, bottom, colour);
-            }
+            int bottomCol = io.wifi.starrailexpress.client.ui.SRETheme.blendColors(colour, 0xFF000000, 0.25f);
+            TrainBottomHudLayout.drawCenteredStyledBar(context, -halfWidth, top, barWidth,
+                    TrainBottomHudLayout.BAR_HEIGHT, value, colour, bottomCol, false);
         }
 
         public float getTarget() {

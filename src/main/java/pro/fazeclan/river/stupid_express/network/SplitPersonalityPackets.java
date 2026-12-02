@@ -89,8 +89,14 @@ public class SplitPersonalityPackets {
                 }
                 UUID mainU = component.getMainPersonality();
                 UUID secondU = component.getSecondPersonality();
+                if (mainU == null || secondU == null) {
+                    return;
+                }
                 var mainPlayer = player.level().getPlayerByUUID(mainU);
                 var secondPlayer = player.level().getPlayerByUUID(secondU);
+                if (mainPlayer == null || secondPlayer == null) {
+                    return;
+                }
                 var mainC = SplitPersonalityComponent.KEY.get(mainPlayer);
                 var secondC = SplitPersonalityComponent.KEY.get(secondPlayer);
                 // 解析选择类型

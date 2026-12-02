@@ -33,7 +33,13 @@ public class SetRoleWeightCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("setRoleWeight")
                 .requires(serverCommandSource -> serverCommandSource.hasPermission(2))
-                .then(Commands.argument("role", RoleArgumentType.skipVanilla())
+                .then(Commands.literal("resetAll")
+                        .executes(context -> resetAll(context.getSource())))
+                .then(Commands.literal("reset")
+                        .then(Commands.argument("role", RoleArgumentType.create())
+                                .executes(context -> resetRole(context.getSource(),
+                                        RoleArgumentType.getRole(context, "role")))))
+                .then(Commands.argument("role", RoleArgumentType.create())
                         .then(Commands.argument("weight", FloatArgumentType.floatArg(0))
                                 .executes(context -> execute(context.getSource(),
                                         RoleArgumentType.getRole(context, "role"),
@@ -49,9 +55,35 @@ public class SetRoleWeightCommand {
         
         // 保存配置
         HarpyModLoaderConfig.HANDLER.save();
+        ListRolesCommand.syncRoleInfoToOps(source.getServer());
 
         source.sendSuccess(() -> Component.translatable("commands.sre.setroleweight.success", 
                 role.getIdentifier().toString(), weight), true);
+        return 1;
+    }
+
+    private static int resetRole(CommandSourceStack source, SRERole role) {
+        if (!Harpymodloader.officialVerify) {
+            return 1;
+        }
+        HarpyModLoaderConfig.HANDLER.instance().roleWeights.remove(role.identifier().toString());
+        HarpyModLoaderConfig.HANDLER.save();
+        ListRolesCommand.syncRoleInfoToOps(source.getServer());
+
+        source.sendSuccess(() -> Component.translatable("commands.sre.setroleweight.reset",
+                role.getIdentifier().toString()), true);
+        return 1;
+    }
+
+    private static int resetAll(CommandSourceStack source) {
+        if (!Harpymodloader.officialVerify) {
+            return 1;
+        }
+        HarpyModLoaderConfig.HANDLER.instance().roleWeights.clear();
+        HarpyModLoaderConfig.HANDLER.save();
+        ListRolesCommand.syncRoleInfoToOps(source.getServer());
+
+        source.sendSuccess(() -> Component.translatable("commands.sre.setroleweight.reset_all"), true);
         return 1;
     }
 }

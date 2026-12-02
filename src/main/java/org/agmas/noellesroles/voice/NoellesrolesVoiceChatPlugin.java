@@ -34,6 +34,7 @@ import org.agmas.noellesroles.content.effects.TimeStopEffect;
 import org.agmas.noellesroles.content.item.RadioItem;
 import org.agmas.noellesroles.role_data.innocence.MediumRoleData;
 import org.agmas.noellesroles.role_data.killer.EmbalmerRoleData;
+import org.agmas.noellesroles.game.modifier.vengeful_spirit.VengefulSpiritManager;
 import org.agmas.noellesroles.role_data.killer.WraithAssassinRoleData;
 import org.agmas.noellesroles.game.roles.neutral.commander.CommanderHandler;
 import org.agmas.noellesroles.game.roles.neutral.pelican.PelicanManager;
@@ -101,6 +102,9 @@ public class NoellesrolesVoiceChatPlugin implements VoicechatPlugin {
     }
     if (receiverPlayer.hasEffect(ModEffects.DEAFNESS)) {
       return true;
+    }
+    if (VengefulSpiritManager.isPossessing(senderPlayer.getUUID())) {
+      return !VengefulSpiritManager.isPossessingTarget(senderPlayer.getUUID(), receiverPlayer.getUUID());
     }
     if (SREGameWorldComponent.KEY.get(senderPlayer.level()).isRole(senderPlayer, ModRoles.WRAITH_ASSASSIN)) {
       var wraith = RoleData.getNullable(WraithAssassinRoleData.class, senderPlayer);
@@ -245,6 +249,22 @@ public class NoellesrolesVoiceChatPlugin implements VoicechatPlugin {
                 }
                 return;
               }
+            }
+            UUID possessedTarget = VengefulSpiritManager.getPossessedTarget(player.getUUID());
+            if (possessedTarget != null) {
+              event.cancel();
+              ServerPlayer rp = player.serverLevel().getServer().getPlayerList().getPlayer(possessedTarget);
+              if (rp != null) {
+                VoicechatConnection con = api.getConnectionOf(rp.getUUID());
+                if (con != null && con.isInstalled() && con.isConnected()) {
+                  api.sendLocationalSoundPacketTo(con, event.getPacket()
+                      .locationalSoundPacketBuilder()
+                      .position(api.createPosition(rp.getX(), rp.getY(), rp.getZ()))
+                      .distance((float) api.getVoiceChatDistance())
+                      .build());
+                }
+              }
+              return;
             }
             if (GameUtils.isPlayerAliveAndSurvivalIgnoreShitSplit(player)) {
               float voiceRangeMultiplier = ModEffects.getVoiceRangeMultiplier(player);

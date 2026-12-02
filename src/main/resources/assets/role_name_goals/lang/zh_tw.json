@@ -891,5 +891,14 @@
   "announcement.star.modifier.taxed": "納稅",
   "announcement.star.modifier.wifi.tnt_tagged": "燙手的山芋",
   "announcement.star.role.assault_trooper": "突擊兵",
-  "announcement.star.goals.assault_trooper": "利用撲擊手套與鉤索在列車中機動，和同伴一起找出真相！"
+  "announcement.star.goals.assault_trooper": "利用撲擊手套與鉤索在列車中機動，和同伴一起找出真相！",
+  "announcement.star.modifier.noellesroles.starving": "饑腸轆轆",
+  "announcement.star.modifier.noellesroles.parched": "口乾舌燥",
+  "announcement.star.modifier.noellesroles.nature_calls": "內急難耐",
+  "announcement.star.modifier.noellesroles.sweating": "汗流浹背",
+  "announcement.star.modifier.noellesroles.deep_thought": "冥思苦想",
+  "announcement.star.modifier.noellesroles.sleepy": "昏昏欲睡",
+  "announcement.star.modifier.noellesroles.vengeful_spirit": "怨靈",
+  "announcement.star.modifier.noellesroles.gluttony": "暴食",
+  "announcement.star.modifier.noellesroles.instant_eat": "一步到胃"
 }

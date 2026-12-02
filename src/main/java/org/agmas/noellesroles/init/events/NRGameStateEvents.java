@@ -737,6 +737,8 @@ public class NRGameStateEvents {
                         ServerPlayNetworking.send(player, new RemoveStatusBarPayload("Time_Stop"));
                     });
                     server.tickRateManager().setFrozen(false);
+                    TimeStopEffect.canMovePlayers.clear();
+                    TimeStopEffect.timeStopOwner = null;
                 }
             }
         });

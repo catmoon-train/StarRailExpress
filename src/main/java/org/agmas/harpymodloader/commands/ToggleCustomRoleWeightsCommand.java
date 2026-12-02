@@ -43,6 +43,7 @@ public class ToggleCustomRoleWeightsCommand {
         
         // 保存配置
         HarpyModLoaderConfig.HANDLER.save();
+        ListRolesCommand.syncRoleInfoToOps(source.getServer());
 
         source.sendSuccess(() -> Component.translatable("commands.sre.togglecustomroleweights.success", 
                 enabled ? "enabled" : "disabled"), true);

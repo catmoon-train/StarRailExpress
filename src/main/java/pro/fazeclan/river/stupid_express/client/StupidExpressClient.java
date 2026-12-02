@@ -46,19 +46,20 @@ import org.agmas.noellesroles.utils.RoleUtils;
 
 import pro.fazeclan.river.stupid_express.StupidExpress;
 import pro.fazeclan.river.stupid_express.client.keybinds.SplitPersonalityKeybinds;
+import pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient;
 import pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityInventoryScreenExtension;
 import pro.fazeclan.river.stupid_express.constants.SEItems;
 import pro.fazeclan.river.stupid_express.constants.SERoles;
 import pro.fazeclan.river.stupid_express.modifier.refugee.cca.RefugeeComponent;
 import pro.fazeclan.river.stupid_express.modifier.split_personality.cca.SplitPersonalityComponent;
 import pro.fazeclan.river.stupid_express.network.SplitBackCamera;
+import pro.fazeclan.river.stupid_express.network.SplitPersonalityHotbarS2CPacket;
 import pro.fazeclan.river.stupid_express.role.arsonist.ArsonistRoleData;
 
 import java.util.*;
 
 public class StupidExpressClient {
 
-    public static boolean isSplitPerson = false;
     static boolean isUsedRefugee = false;
 
     private static final Random WEAVING_RANDOM = new Random();
@@ -108,7 +109,14 @@ public class StupidExpressClient {
         // 注册背包界面事件
         registerInventoryEvents();
         ClientPlayNetworking.registerGlobalReceiver(SplitBackCamera.TYPE, (payload, context) -> {
-            Minecraft.getInstance().setCameraEntity(Minecraft.getInstance().player);
+            context.client().execute(() -> {
+                if (context.client().player != null) {
+                    context.client().setCameraEntity(context.client().player);
+                }
+            });
+        });
+        ClientPlayNetworking.registerGlobalReceiver(SplitPersonalityHotbarS2CPacket.ID, (payload, context) -> {
+            context.client().execute(() -> SplitPersonalityControlClient.applyHotbarSync(payload));
         });
 
         ClientTickEvents.START_CLIENT_TICK.register(client -> {
@@ -116,21 +124,6 @@ public class StupidExpressClient {
             if (SREClient.gameComponent == null)
                 return;
             if (player != null) {
-                var component = SplitPersonalityComponent.KEY.get(player);
-
-                // 如果是旁观者（非活跃人格），完全隐藏其渲染
-                if (component != null && component.getMainPersonality() != null && !component.isCurrentlyActive()) {
-                    AbstractClientPlayer mainPlayer = (AbstractClientPlayer) player.level()
-                            .getPlayerByUUID(component.getMainPersonality());
-
-                    // 只在主人格存在时隐藏旁观者
-                    if (mainPlayer != null && mainPlayer != player) {
-                        isSplitPerson = true;
-
-                    } else
-                        isSplitPerson = false;
-                } else
-                    isSplitPerson = false;
                 boolean weavingActive = player.hasEffect(ModEffects.PURGATORY);
                 if (weavingActive) {
                     isUsedRefugee = true;
@@ -163,24 +156,25 @@ public class StupidExpressClient {
             }
         });
 
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            SplitPersonalityControlClient.onClientTick(client);
+        });
+
         AllowOtherCameraType.EVENT.register((original, localPlayer) -> {
             final var splitPersonalityComponent = SplitPersonalityComponent.KEY.get(Minecraft.getInstance().player);
-            if (splitPersonalityComponent != null && splitPersonalityComponent.getMainPersonality() != null
-                    && splitPersonalityComponent.getSecondPersonality() != null) {
-                UUID currentActive = splitPersonalityComponent.getCurrentActivePerson();
-                if (!currentActive.equals(localPlayer.getUUID())) {
-                    switch (original) {
-                        case FIRST_PERSON:
-                            return AllowOtherCameraType.ReturnCameraType.FIRST_PERSON;
+            if (splitPersonalityComponent != null && splitPersonalityComponent.isMerged()
+                    && splitPersonalityComponent.isSecondPersonality()) {
+                switch (original) {
+                    case FIRST_PERSON:
+                        return AllowOtherCameraType.ReturnCameraType.FIRST_PERSON;
 
-                        case THIRD_PERSON_BACK:
-                            return AllowOtherCameraType.ReturnCameraType.THIRD_PERSON_BACK;
+                    case THIRD_PERSON_BACK:
+                        return AllowOtherCameraType.ReturnCameraType.THIRD_PERSON_BACK;
 
-                        case THIRD_PERSON_FRONT:
-                            return AllowOtherCameraType.ReturnCameraType.THIRD_PERSON_FRONT;
-                        default:
-                            break;
-                    }
+                    case THIRD_PERSON_FRONT:
+                        return AllowOtherCameraType.ReturnCameraType.THIRD_PERSON_FRONT;
+                    default:
+                        break;
                 }
             }
             return AllowOtherCameraType.ReturnCameraType.NO_CHANGE;

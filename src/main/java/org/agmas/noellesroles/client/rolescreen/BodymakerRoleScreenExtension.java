@@ -106,14 +106,19 @@ public final class BodymakerRoleScreenExtension extends PlayerListRoleScreenExte
             }
 
             int apart = 36;
-            int y = (screen.height - 32) / 2 + 80;
+            int baseY = (screen.height - 32) / 2 + 80;
             ItemStack[] deathReasons = DeathReasonHelper.getAvailableDeathReasons();
+            int maxCols = Math.max(1, Math.min(8, (screen.width - 120) / apart));
 
-            int x = screen.width / 2 - (deathReasons.length * apart) / 2 + 9;
             for (int i = 0; i < deathReasons.length; ++i) {
+                int row = i / maxCols;
+                int col = i % maxCols;
+                int itemsInRow = Math.min(maxCols, deathReasons.length - row * maxCols);
+                int rowStartX = screen.width / 2 - (itemsInRow * apart) / 2 + 9;
+                int y = baseY + row * 38;
                 String deathReasonId = DeathReasonHelper.getDeathReasonId(deathReasons[i]);
                 BodymakerDeathReasonWidget widget = new BodymakerDeathReasonWidget(
-                        screen, x + apart * i, y, deathReasons[i], deathReasonId, selectedPlayerUuid);
+                        screen, rowStartX + apart * col, y, deathReasons[i], deathReasonId, selectedPlayerUuid);
                 screen.addRoleWidget(widget);
             }
         }
