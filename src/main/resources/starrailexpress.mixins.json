@@ -80,6 +80,7 @@
     "client.anniversary.AnniversaryCandyInputMixin",
     "client.anniversary.AnniversaryCandyPlayerModelMixin",
     "client.anniversary.AnniversaryCandyPlayerRenderMixin",
+    "client.anniversary.AnniversaryCandyPlayerScaleMixin",
     "client.CustomCuffBodyPoseMixin",
     "client.CustomCuffKeyBindingMixin",
     "client.CustomCuffPoseMixin",

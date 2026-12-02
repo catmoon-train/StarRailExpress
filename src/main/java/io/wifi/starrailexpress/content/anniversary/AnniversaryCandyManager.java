@@ -71,7 +71,7 @@ public final class AnniversaryCandyManager {
     private static final ResourceLocation RED_SHRINK_MODIFIER_ID = SRE.id("anniversary_red_shrink");
     private static final ResourceLocation CANDY_GREED_DEATH = SRE.id("anniversary_candy_greed");
 
-    private static final double MIN_SHRINK_DELTA = -0.6667D; // 1.8 * (1 - 0.6667) ≈ 0.6 格
+    private static final double MIN_SHRINK_DELTA = -0.20D; // 碰撞箱最多缩小 20%（最低 0.80）
 
     private static final DustParticleOptions BLOOD_DUST = new DustParticleOptions(new Vector3f(0.75F, 0.05F, 0.08F), 1.3F);
     private static final DustParticleOptions YELLOW_DUST = new DustParticleOptions(new Vector3f(1.0F, 0.85F, 0.12F), 1.0F);
@@ -481,6 +481,15 @@ public final class AnniversaryCandyManager {
                 }
             }
 
+            if (state.redShrinkTicks > 0) {
+                state.redShrinkTicks--;
+                if (state.redShrinkTicks == 0) {
+                    state.redShrinkProgress = 0.0F;
+                    removeShrinkModifier(player);
+                    dirtySync = true;
+                }
+            }
+
             if (state.isEmpty()) {
                 ACTIVE_STATES.remove(uuid, state);
                 dirtySync = true;
@@ -560,15 +569,23 @@ public final class AnniversaryCandyManager {
             return;
         }
         targetState.lastRedShrinkTick = tickCounter;
+        targetState.redShrinkTicks = 200; // 10秒时限
+
+        float nextProgress = Math.min(1.0F, targetState.redShrinkProgress + 0.08F);
+        if (nextProgress != targetState.redShrinkProgress) {
+            targetState.redShrinkProgress = nextProgress;
+            dirtySync = true;
+        }
 
         double currentScale = attr.getValue();
-        double minScale = 1.0D / 3.0D; // 最低 0.6 格（1.8 / 3）
+        double minScale = 0.80D; // 碰撞箱仅变小 20%
         if (currentScale <= minScale + 1e-4D) {
             return;
         }
         AttributeModifier existing = attr.getModifier(RED_SHRINK_MODIFIER_ID);
         double cur = existing != null ? existing.amount() : 0.0D;
-        double step = Math.min(0.045D, currentScale - minScale);
+        double desiredDelta = Math.max(MIN_SHRINK_DELTA, -0.20D * targetState.redShrinkProgress);
+        double step = Math.min(Math.max(0.0D, cur - desiredDelta), currentScale - minScale);
         double next = Math.max(MIN_SHRINK_DELTA, cur - step);
         if (next < cur - 1e-6D) {
             attr.removeModifier(RED_SHRINK_MODIFIER_ID);
@@ -685,7 +702,8 @@ public final class AnniversaryCandyManager {
                     s.whiteAscendTicks,
                     s.whiteWingsTicks,
                     s.pinkSpiralTicks,
-                    s.bleedTicks
+                    s.bleedTicks,
+                    s.redShrinkProgress
             ));
         }
         List<PoopPileState> poops = new ArrayList<>(POOP_PILES.size());
@@ -716,6 +734,8 @@ public final class AnniversaryCandyManager {
         int pinkSpiralTicks;
         int lastOrangeSoundTick;
         int lastRedShrinkTick = -100;
+        int redShrinkTicks;
+        float redShrinkProgress;
 
         boolean isEmpty() {
             return redFireTicks <= 0
@@ -728,7 +748,9 @@ public final class AnniversaryCandyManager {
                     && whiteWingsTicks <= 0
                     && bleedTicks <= 0
                     && pinkNoFallTicks <= 0
-                    && pinkSpiralTicks <= 0;
+                    && pinkSpiralTicks <= 0
+                    && redShrinkTicks <= 0
+                    && redShrinkProgress <= 0.0F;
         }
     }
 
