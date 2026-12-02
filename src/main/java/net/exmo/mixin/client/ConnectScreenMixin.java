@@ -20,13 +20,18 @@ import net.exmo.sre.loading.SreUiStyle;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import java.util.List;
 
 /**
  * 进入游戏 / 连接服务器页：只改渲染，连接与取消逻辑保持原版。
@@ -39,6 +44,24 @@ public abstract class ConnectScreenMixin extends Screen {
 
     protected ConnectScreenMixin(Component title) {
         super(title);
+    }
+
+    @Inject(method = "init", at = @At("TAIL"))
+    private void sre$repositionCancelButton(CallbackInfo ci) {
+        if (SREClientConfig.instance().disableCustomLoadingScreen) {
+            return;
+        }
+        for (var child : List.copyOf(this.children())) {
+            if (child instanceof Button btn) {
+                int btnW = 140;
+                int btnH = 22;
+                int btnX = (this.width - btnW) / 2;
+                int btnY = this.height / 2 + 46;
+                this.removeWidget(btn);
+                this.addRenderableWidget(SreUiStyle.createConnectCancelButton(
+                        btn.getMessage(), btnX, btnY, btnW, btnH, b -> btn.onPress()));
+            }
+        }
     }
 
     @Override

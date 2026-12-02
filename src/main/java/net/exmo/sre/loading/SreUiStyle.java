@@ -245,6 +245,35 @@ public final class SreUiStyle {
                 LoadingFx.withAlpha(SRETheme.MUTED, enter * 0.9F), true);
     }
 
+    public static net.minecraft.client.gui.components.Button createConnectCancelButton(
+            Component message, int x, int y, int w, int h,
+            net.minecraft.client.gui.components.Button.OnPress onPress) {
+        return new net.minecraft.client.gui.components.Button(
+                x, y, w, h, message, onPress, java.util.function.Supplier::get) {
+            private float hoverAnim = 0.0F;
+
+            @Override
+            protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float delta) {
+                float target = (this.isHoveredOrFocused() && this.active) ? 1.0F : 0.0F;
+                this.hoverAnim += (target - this.hoverAnim) * Math.min(1.0F, delta * 0.35F);
+
+                int top = blend(SRETheme.SURFACE_TOP, SRETheme.GOLD_DIM, 0.08F + 0.16F * this.hoverAnim);
+                int bot = blend(SRETheme.SURFACE_TOP_SOFT, SRETheme.GOLD_DIM, 0.04F + 0.12F * this.hoverAnim);
+                g.fillGradient(this.getX(), this.getY(), this.getX() + this.getWidth(), this.getY() + this.getHeight(), top, bot);
+
+                int border = blend(SRETheme.BORDER, SRETheme.GOLD, 0.25F + 0.75F * this.hoverAnim);
+                g.renderOutline(this.getX(), this.getY(), this.getWidth(), this.getHeight(), border);
+
+                int textColor = blend(SRETheme.TEXT, SRETheme.GOLD, 0.35F * this.hoverAnim);
+                Font font = net.minecraft.client.Minecraft.getInstance().font;
+                g.drawCenteredString(font, this.getMessage(),
+                        this.getX() + this.getWidth() / 2,
+                        this.getY() + (this.getHeight() - 8) / 2,
+                        textColor);
+            }
+        };
+    }
+
     public static int blend(int c1, int c2, float t) {
         return LoadingFx.lerpArgb(t, c1, c2);
     }

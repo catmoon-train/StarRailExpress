@@ -427,7 +427,8 @@ public class RivalBladesRole extends CustomWinnerRole {
                 data.sync();
 
                 removeAttackSpeedModifier(self);
-                SREArmorPlayerComponent.KEY.get(self).setArmor(startingCount, true);
+                SREArmorPlayerComponent.KEY.get(self)
+                        .setArmor(RivalBladesRules.initialShields(startingCount), true);
                 DreamHealthComponent.KEY.get(self).setHealth(DreamHealthComponent.maxHealth());
                 giveInitialLongblade(self);
             }

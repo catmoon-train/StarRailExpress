@@ -121,6 +121,17 @@ public final class RivalBladesRules {
         return (outOfCombatTicks - OUT_OF_COMBAT_TRIGGER_TICKS) % OUT_OF_COMBAT_INTERVAL_TICKS == 0;
     }
 
+    /**
+     * 对立双刃初始护盾数量曲线：
+     * 少人局给予更高倍率（约 2.4x），多人局平滑回落至约 1.6x+，始终高于 1.5x 倍率。
+     */
+    public static int initialShields(int startingPlayerCount) {
+        int n = Math.max(1, startingPlayerCount);
+        double multiplier = 1.60D + 0.80D * Math.exp(-Math.max(0, n - 4) / 10.0D);
+        int shields = (int) Math.round(n * multiplier);
+        return Math.max(shields, (int) Math.floor(n * 1.5D) + 1);
+    }
+
     /** 根据对决经过时间计算解锁阶位（0 ~ 5）。 */
     public static int unlockTierForTicks(long duelElapsedTicks) {
         int tier = 0;

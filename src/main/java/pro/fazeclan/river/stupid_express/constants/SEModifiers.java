@@ -189,7 +189,7 @@ public class SEModifiers {
             null,
             false,
             true))
-            .setDefaultEnableChance(200)
+            .setDefaultEnableChance(600)
             .setDefaultEnableNeededPlayerCount(12)
             .setDefaultMax(1);
 

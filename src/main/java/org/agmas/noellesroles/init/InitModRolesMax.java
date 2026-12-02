@@ -109,7 +109,7 @@ public class InitModRolesMax {
         }
     }
 
-    public static int SPLIT_PERSONALITY_CHANCE = 2; // 2 in 100
+    public static int SPLIT_PERSONALITY_CHANCE = 6; // 6 in 100
     public static int REFUGEE_CHANCE = 10; // 10 in 100
     public static int EGGS_CHANCE = 10;
     public static int TOUHOU_CHANCE = 10;

@@ -181,6 +181,11 @@ public abstract class LimitedHandledScreen<T extends AbstractContainerMenu> exte
         return isHotbarSlot(slot);
     }
 
+    /** 是否允许向该槽位放入或交换物品（默认允许；只读取出槽位可返回 false）。 */
+    protected boolean canPlaceInSlot(Slot slot) {
+        return true;
+    }
+
     /**
      * 是否绘制默认快捷栏槽位。子类可在等待面板等状态下关闭，改由自身重新排布快捷栏。
      */
@@ -501,6 +506,7 @@ public abstract class LimitedHandledScreen<T extends AbstractContainerMenu> exte
                 && (itemStack.getCount() > this.cursorDragSlots.size() || this.heldButtonType == 2)
                 && AbstractContainerMenu.canItemQuickReplace(slot, itemStack, true)
                 && slot.mayPlace(itemStack)
+                && this.canPlaceInSlot(slot)
                 && this.handler.canDragTo(slot)) {
             this.cursorDragSlots.add(slot);
             this.calculateOffset();
@@ -638,6 +644,15 @@ public abstract class LimitedHandledScreen<T extends AbstractContainerMenu> exte
     protected void onMouseClick(Slot slot, int slotId, int button, ClickType actionType) {
         if (slot != null) {
             slotId = slot.index;
+            if (!this.canPlaceInSlot(slot)) {
+                if (actionType == ClickType.SWAP || actionType == ClickType.QUICK_CRAFT) {
+                    return;
+                }
+                if ((actionType == ClickType.PICKUP || actionType == ClickType.QUICK_MOVE)
+                        && !this.handler.getCarried().isEmpty()) {
+                    return;
+                }
+            }
             // 当玩家尝试拿起槽位中的物品时，检查谓词
             if (!slot.getItem().isEmpty() && isItemTakeBlocked(slot.getItem())) {
                 return;
@@ -709,17 +724,56 @@ public abstract class LimitedHandledScreen<T extends AbstractContainerMenu> exte
         super.tick();
 
         if (SREClient.gameComponent.getFade() > 0) {
+            this.returnCarriedItemToInventory();
             this.minecraft.player.closeContainer();
         }
 
         if (this.minecraft.player.isAlive() && !this.minecraft.player.isRemoved()) {
             this.handledScreenTick();
         } else {
+            this.returnCarriedItemToInventory();
             this.minecraft.player.closeContainer();
         }
     }
 
     protected void handledScreenTick() {
+    }
+
+    /** 关闭背包前尝试将鼠标上拿起的物品放回背包槽位，避免关闭时掉出。 */
+    protected void returnCarriedItemToInventory() {
+        if (this.minecraft == null || this.minecraft.player == null || this.minecraft.gameMode == null) {
+            return;
+        }
+        if (this.handler.getCarried().isEmpty()) {
+            return;
+        }
+        // 优先合并到快捷栏(36..44)与主背包(9..35)的同类未满堆叠，再放入空槽位
+        int[][] ranges = { { 36, 44 }, { 9, 35 } };
+        for (int pass = 0; pass < 2 && !this.handler.getCarried().isEmpty(); pass++) {
+            boolean emptyOnly = (pass == 1);
+            for (int[] range : ranges) {
+                for (int idx = range[0]; idx <= range[1] && !this.handler.getCarried().isEmpty(); idx++) {
+                    if (idx >= this.handler.slots.size()) {
+                        continue;
+                    }
+                    Slot target = this.handler.slots.get(idx);
+                    ItemStack existing = target.getItem();
+                    if (emptyOnly) {
+                        if (!existing.isEmpty() || !target.mayPlace(this.handler.getCarried())) {
+                            continue;
+                        }
+                    } else {
+                        if (existing.isEmpty()
+                                || !ItemStack.isSameItemSameComponents(existing, this.handler.getCarried())
+                                || existing.getCount() >= Math.min(existing.getMaxStackSize(), target.getMaxStackSize(existing))) {
+                            continue;
+                        }
+                    }
+                    this.minecraft.gameMode.handleInventoryMouseClick(
+                            this.handler.containerId, target.index, 0, ClickType.PICKUP, this.minecraft.player);
+                }
+            }
+        }
     }
 
     @Override
@@ -729,6 +783,7 @@ public abstract class LimitedHandledScreen<T extends AbstractContainerMenu> exte
 
     @Override
     public void onClose() {
+        this.returnCarriedItemToInventory();
         this.minecraft.player.closeContainer();
         super.onClose();
     }

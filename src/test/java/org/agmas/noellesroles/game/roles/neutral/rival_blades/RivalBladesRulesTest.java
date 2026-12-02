@@ -124,4 +124,15 @@ class RivalBladesRulesTest {
                 state.update(true, false, false, true, 3));
         assertFalse(state.pending());
     }
+
+    @Test
+    void initialShieldsCurveExceeds150PercentAndScalesDownWithPlayerCount() {
+        for (int n : new int[]{4, 8, 12, 18, 24, 30}) {
+            int shields = RivalBladesRules.initialShields(n);
+            assertTrue((double) shields / n > 1.5D, "n=" + n + " shields=" + shields);
+        }
+        double lowRatio = (double) RivalBladesRules.initialShields(6) / 6.0D;
+        double highRatio = (double) RivalBladesRules.initialShields(24) / 24.0D;
+        assertTrue(lowRatio > highRatio);
+    }
 }

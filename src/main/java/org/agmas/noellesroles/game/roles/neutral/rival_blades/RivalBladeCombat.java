@@ -123,6 +123,9 @@ public final class RivalBladeCombat {
         if (!RivalLongbladeItem.canPlayerUse(attacker)) {
             return false;
         }
+        if (attacker.hasEffect(ModEffects.SAFE_TIME) || target.hasEffect(ModEffects.SAFE_TIME)) {
+            return false;
+        }
         if (RivalBladeClashManager.isInClash(attacker.getUUID())) {
             RivalBladeClashManager.handleInput(attacker, RivalBladeClashInputC2SPacket.INPUT_A);
             return false;
@@ -159,7 +162,7 @@ public final class RivalBladeCombat {
     /** 挥手包入口：处理空挥时的突进刺（第 3 段）及双方同时挥刀拼刀检测。 */
     public static void handleAirSwing(ServerPlayer attacker, ItemStack stack) {
         if (!GameUtils.isPlayerAliveAndSurvival(attacker) || !RivalLongbladeItem.canPlayerUse(attacker)
-                || RivalLongbladeItem.isBlank(stack)) {
+                || RivalLongbladeItem.isBlank(stack) || attacker.hasEffect(ModEffects.SAFE_TIME)) {
             return;
         }
         if (RivalBladeClashManager.isInClash(attacker.getUUID())) {

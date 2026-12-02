@@ -98,7 +98,7 @@ class SplitPersonalityControlStateTest {
     void splitPersonalitySpawnConfiguredToOnePerRoundAtTwoPercentChance() throws Exception {
         String seModifiers = Files.readString(Path.of(
                 "src/main/java/pro/fazeclan/river/stupid_express/constants/SEModifiers.java"));
-        assertTrue(seModifiers.contains(".setDefaultEnableChance(200)"));
+        assertTrue(seModifiers.contains(".setDefaultEnableChance(600)"));
         assertTrue(seModifiers.contains(".setDefaultMax(1)"));
         assertTrue(seModifiers.contains("SPLIT_PERSONALITY.setDefaultMax(1);"));
 
