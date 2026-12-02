@@ -5058,6 +5058,6 @@
   "tooltip.starrailexpress.discount_coupon.rate": "折扣：%s 折",
   "tooltip.starrailexpress.discount_coupon.surcharge": "溢價：%s 折（比原價更貴，商店不會自動使用）",
   "tooltip.starrailexpress.sleeping_bag": "右鍵直接躺在地上睡覺，持續 %s 秒",
-  "tooltip.starrailexpress.sleeping_bag.cooldown": "使用後冷卻 %s 秒",
+  "tooltip.starrailexpress.sleeping_bag.cooldown": "起身後冷卻 %s 秒",
   "tooltip.starrailexpress.sleeping_bag.wake": "受到攻擊或按下潛行會提前醒來"
 }

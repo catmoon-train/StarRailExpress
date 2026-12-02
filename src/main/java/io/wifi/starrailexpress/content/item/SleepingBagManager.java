@@ -53,9 +53,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * 由 {@link SleepingBagPosePayload} 同步。</p>
  */
 public final class SleepingBagManager {
-    /** 躺下持续时间（tick）：5 秒。 */
-    public static final int SLEEP_DURATION_TICKS = 5 * 20;
-    /** 使用后的冷却（tick）：30 秒。 */
+    /** 躺下持续时间（tick）：30 秒。 */
+    public static final int SLEEP_DURATION_TICKS = 30 * 20;
+    /** 使用后的冷却（tick）：30 秒，从<b>起身</b>那一刻开始计算。 */
     public static final int COOLDOWN_TICKS = 30 * 20;
     /** 地上睡袋模型的缩放：模型本身长 1 格，放大后约 1.4 格，足够让躺下的玩家盖住。 */
     private static final float BAG_SCALE = 1.4F;
@@ -151,6 +151,7 @@ public final class SleepingBagManager {
         player.setPose(Pose.STANDING);
         player.refreshDimensions();
         broadcastPose(player.serverLevel(), id, false);
+        applyWakeCooldown(player);
         if (message != null) {
             player.displayClientMessage(message, true);
         }
@@ -229,9 +230,15 @@ public final class SleepingBagManager {
         player.setPose(Pose.STANDING);
         player.refreshDimensions();
         broadcastPose(player.serverLevel(), player.getUUID(), false);
+        applyWakeCooldown(player);
         if (message != null) {
             player.displayClientMessage(message, true);
         }
+    }
+
+    /** 起身时开始计冷却：冷却从躺卧结束那一刻算起，而不是从按下右键算起。 */
+    private static void applyWakeCooldown(ServerPlayer player) {
+        player.getCooldowns().addCooldown(TMMItems.SLEEPING_BAG, COOLDOWN_TICKS);
     }
 
     private static void applyLyingPose(ServerPlayer player, float yRot) {

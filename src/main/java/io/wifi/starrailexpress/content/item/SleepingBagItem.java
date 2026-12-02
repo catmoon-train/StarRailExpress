@@ -31,10 +31,10 @@ import net.minecraft.world.level.Level;
 import java.util.List;
 
 /**
- * 睡袋：右键（对着方块或对着空气都可以）直接躺在地上睡觉，使用后冷却 {@link SleepingBagManager#COOLDOWN_TICKS}。
+ * 睡袋：右键（对着方块或对着空气都可以）直接躺在地上睡觉，起身后冷却 {@link SleepingBagManager#COOLDOWN_TICKS}。
  *
- * <p>躺卧的会话逻辑（原地固定、受击 / 潜行惊醒、地上铺开的睡袋模型、客户端姿态同步）全部在
- * {@link SleepingBagManager} 里；本类只负责右键入口与冷却。睡袋本身不消耗，可重复使用。</p>
+ * <p>躺卧的会话逻辑（原地固定、受击 / 潜行惊醒、地上铺开的睡袋模型、客户端姿态同步、起身时开始计冷却）全部在
+ * {@link SleepingBagManager} 里；本类只负责右键入口。睡袋本身不消耗，可重复使用。</p>
  */
 public class SleepingBagItem extends Item {
 
@@ -57,7 +57,7 @@ public class SleepingBagItem extends Item {
         }
         if (player instanceof ServerPlayer serverPlayer
                 && SleepingBagManager.startSleeping(serverPlayer)) {
-            player.getCooldowns().addCooldown(this, SleepingBagManager.COOLDOWN_TICKS);
+            // 冷却不在这里加：等起身时由 SleepingBagManager 统一开始计时
             if (SRE.REPLAY_MANAGER != null) {
                 SRE.REPLAY_MANAGER.recordSkillUsed(player.getUUID(),
                         BuiltInRegistries.ITEM.getKey(TMMItems.SLEEPING_BAG));

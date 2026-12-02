@@ -5031,6 +5031,6 @@
   "tooltip.starrailexpress.discount_coupon.rate": "Discount: pay %2$s%% of the price",
   "tooltip.starrailexpress.discount_coupon.surcharge": "Surcharge: pay %2$s%% (more expensive than the base price, never used automatically)",
   "tooltip.starrailexpress.sleeping_bag": "Right-click to lie down and sleep on the ground for %s seconds",
-  "tooltip.starrailexpress.sleeping_bag.cooldown": "Cooldown after use: %s seconds",
+  "tooltip.starrailexpress.sleeping_bag.cooldown": "Cooldown after getting up: %s seconds",
   "tooltip.starrailexpress.sleeping_bag.wake": "Taking damage or sneaking wakes you up early"
 }
