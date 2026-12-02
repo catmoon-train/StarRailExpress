@@ -5688,5 +5688,6 @@
   "message.noellesroles.vengeful_spirit.possess_start": "【怨靈】你已附身在 %s 身上：僅對方能聽到你的語音與聊天。",
   "message.noellesroles.vengeful_spirit.target_died": "【怨靈】附身目標已死亡，你已回歸死亡頻道。",
   "message.noellesroles.vengeful_spirit.revived": "【怨靈】你已復活，脫離附身目標並移除怨靈修飾符。",
-  "message.noellesroles.vengeful_spirit.chat_format": "[怨靈] %s: %s"
+  "message.noellesroles.vengeful_spirit.chat_format": "[怨靈] %s: %s",
+  "effect.noellesroles.dreadlord_dread": "懼意"
 }

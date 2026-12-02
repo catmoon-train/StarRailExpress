@@ -5565,5 +5565,10 @@
   "message.noellesroles.vengeful_spirit.possess_start": "[Vengeful Spirit] You now possess %s: only they can hear your voice or see your chat.",
   "message.noellesroles.vengeful_spirit.target_died": "[Vengeful Spirit] Your host died. You have returned to the dead channel.",
   "message.noellesroles.vengeful_spirit.revived": "[Vengeful Spirit] You revived, detached from your host, and lost the Vengeful Spirit modifier.",
-  "message.noellesroles.vengeful_spirit.chat_format": "[Vengeful Spirit] %s: %s"
+  "message.noellesroles.vengeful_spirit.chat_format": "[Vengeful Spirit] %s: %s",
+  "effect.noellesroles.dreadlord_dread": "Dread",
+  "effect.noellesroles.gravity_flip": "Gravity Flip",
+  "effect.noellesroles.negative_effect_resistance": "Negative Effect Resistance",
+  "effect.noellesroles.mood_max_boost": "Sanity Cap Boost",
+  "effect.noellesroles.domain_sanctuary": "Domain Sanctuary"
 }
