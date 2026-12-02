@@ -19,6 +19,8 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
@@ -173,13 +175,15 @@ public class ReturnVigilanteRole extends NormalRole {
         broadcastRebirth(sp);
     }
 
-    /** 全场播报，写法参考起义军修饰符触发广播，不套用广播员前缀。 */
+    /** 全场播报与音效：播报写法参考起义军修饰符，不套用广播员前缀。 */
     private static void broadcastRebirth(ServerPlayer sp) {
         Component content = Component.translatable("message.noellesroles.return_vigilante.reborn")
                 .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD);
         if (sp.getServer() == null) return;
         for (ServerPlayer player : sp.getServer().getPlayerList().getPlayers()) {
             ServerPlayNetworking.send(player, new BroadcastMessageS2CPacket(content));
+            player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
+                    SoundEvents.EVOKER_PREPARE_SUMMON, SoundSource.MASTER, 1.0f, 1.0f);
         }
     }
 }
