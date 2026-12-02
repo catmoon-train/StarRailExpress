@@ -692,15 +692,20 @@ public class VolunteerOpenDraftState {
      * 看到的「隐藏职业」下标。
      *
      * <p>
-     * 自己选中的那个、以及 forcerole 指定给自己的那个都可以看真名（与职业轮选里
-     * 强制职业会以候选卡片的形式明文出现一致），其余揭晓出来的隐藏职业只显示「隐藏职业」。
+     * 自己选中的那个、forcerole 指定给自己的那个、以及阵营卡额外揭示的那两个都可以看真名
+     * （与职业轮选里强制职业会以候选卡片的形式明文出现一致），其余揭晓出来的隐藏职业只显示「隐藏职业」。
+     *
+     * <p>
+     * 阵营卡揭示的职业必须显示真名：否则中立卡 / 杀手卡揭示出来的那两项会被统一替换成
+     * 「隐藏职业」，玩家实际上什么都没得知，卡牌等于没生效。
      */
     public Set<Integer> hiddenVisibleFor(UUID id) {
         Set<Integer> hidden = new LinkedHashSet<>();
         int myPick = pickIndexOf(id);
         Integer forced = forcedRoleReveals.get(id);
+        Set<Integer> cardSeen = cardReveals.getOrDefault(id, Set.of());
         for (Integer index : visibleRolesFor(id).keySet()) {
-            if (index == myPick || (forced != null && forced.equals(index))) {
+            if (index == myPick || (forced != null && forced.equals(index)) || cardSeen.contains(index)) {
                 continue;
             }
             SRERole role = pool.get(index).role();
