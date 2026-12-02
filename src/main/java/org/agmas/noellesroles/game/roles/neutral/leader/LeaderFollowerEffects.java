@@ -243,7 +243,7 @@ public final class LeaderFollowerEffects {
 
     // ==================== 具体效果 ====================
 
-    /** 决斗双刃：仅被点名的追随者 +1 层护盾与永久速度1；领袖获得一把刀和永久速度1 */
+    /** 对立双刃：仅被点名的追随者 +1 层护盾与永久速度1；领袖获得一把刀和永久速度1 */
     private static void applyRivalBlades(ServerPlayer leader, ServerPlayer follower) {
         SREArmorPlayerComponent.KEY.get(follower).addArmor();
         permanentEffect(follower, MobEffects.MOVEMENT_SPEED, 0);

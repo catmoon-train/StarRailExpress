@@ -452,7 +452,7 @@ public class NRGameStateEvents {
                     if (p != null) {
                         BroadcastCommand.BroadcastMessage(p, Component
                                 .translatable("message.noellesroles.rival_blades.entry")
-                                .withStyle(ChatFormatting.RED), entranceBroadcastTicks);
+                                .withStyle(ChatFormatting.YELLOW), entranceBroadcastTicks);
                     }
                 });
             }

@@ -5555,7 +5555,7 @@
   "message.noellesroles.rival_blades.clash_lose": "Clash lost! Knocked back by your rival's blade!",
   "message.noellesroles.rival_blades.clash_tie": "Blades locked even — both pushed apart!",
   "message.noellesroles.rival_blades.void_rescued": "Fell off the train! Spent 1 shield to respawn in a room.",
-  "message.noellesroles.rival_blades.refugee_suspended": "Desperado arrived — Duel Blades temporarily suspended to spectator.",
+  "message.noellesroles.rival_blades.refugee_suspended": "Desperado arrived — Rival Blades temporarily suspended to spectator.",
   "message.noellesroles.rival_blades.refugee_resumed": "Desperado defeated — returned to Adventure mode and position.",
   "message.noellesroles.rival_blades.decay_soon": "Warning: Out-of-combat penalty (40 dmg / 2 shields) incoming!",
   "message.noellesroles.rival_blades.decay_triggered": "Out-of-combat decay: 40 virtual damage (2 shields broken)!",

@@ -285,7 +285,7 @@ public class RivalBladesRole extends CustomWinnerRole {
             initializeMatchPairs(level, true);
         });
 
-        // 免疫外部强制致死、非决斗双刃玩家的伤害，以及坠落列车扣盾回房复活（宿敌未死前）
+        // 免疫外部强制致死、非对立双刃玩家的伤害，以及坠落列车扣盾回房复活（宿敌未死前）
         GameplayExtensionEvents.ALLOW_KILL_ENTRY.register((victim, body, killer, reason, forced) -> {
             if (!(victim instanceof ServerPlayer sp) || !isDueling(sp)) {
                 return true;

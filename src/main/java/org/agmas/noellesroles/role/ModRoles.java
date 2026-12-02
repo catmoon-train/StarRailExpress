@@ -4047,7 +4047,7 @@ public class ModRoles {
         ModRoles.POOLER.addTwoWayOpposingRole(ModRoles.WATER_GHOST);
         ModRoles.POOLER.addTwoWayOpposingRole(ModRoles.THE_FOOL);
 
-        // 决斗双刃与鹈鹕、教父、阿蒙互斥生成
+        // 对立双刃与鹈鹕、教父、阿蒙互斥生成
         ModRoles.RIVAL_BLADES.addTwoWayOpposingRole(ModRoles.PELICAN);
         ModRoles.RIVAL_BLADES.addTwoWayOpposingRole(ModRoles.GODFATHER);
         ModRoles.RIVAL_BLADES.addTwoWayOpposingRole(ModRoles.AMON);
