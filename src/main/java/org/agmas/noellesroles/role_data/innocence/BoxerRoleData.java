@@ -60,8 +60,8 @@ public class BoxerRoleData extends SimpleRoleData {
     // ==================== 状态变量 ====================
 
 
-    /** 技能冷却时间（tick） */
-    public int cooldown = INITIAL_COOLDOWN;
+    /** 技能冷却时间（tick）—— 已由 RoleSkill 统一管理，保留字段仅作兼容 */
+    public int cooldown = 0;
 
     /** 无敌剩余时间（tick） */
     public int invulnerabilityTicks = 0;
@@ -117,12 +117,9 @@ public class BoxerRoleData extends SimpleRoleData {
             return false;
         }
 
-        // 激活无敌
+        // 激活无敌（冷却由 RoleSkill 统一管理）
         this.isInvulnerable = true;
         this.invulnerabilityTicks = INVULNERABILITY_DURATION;
-
-        // 设置冷却
-        this.cooldown = ABILITY_COOLDOWN;
 
         // 发送消息
         if (player instanceof ServerPlayer serverPlayer) {

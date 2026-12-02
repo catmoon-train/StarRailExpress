@@ -38,12 +38,14 @@ public abstract class AnniversaryCandyPlayerModelMixin {
         if (!(entity instanceof Player player)) {
             return;
         }
-        Minecraft mc = Minecraft.getInstance();
-        if (mc != null && player == mc.player) {
+        PlayerCandyState s = AnniversaryCandyClient.getState(player.getUUID());
+        if (s == null) {
             return;
         }
-        PlayerCandyState s = AnniversaryCandyClient.getState(player.getUUID());
-        if (s != null && s.purpleHeliTicks() > 0) {
+        Minecraft mc = Minecraft.getInstance();
+        boolean isSelf = mc != null && player == mc.player;
+        boolean raiseArms = s.pinkSpiralTicks() > 0 || (!isSelf && s.purpleHeliTicks() > 0);
+        if (raiseArms) {
             PlayerModel<?> model = (PlayerModel<?>) (Object) this;
             model.rightArm.xRot = -(float) Math.PI * 0.92F;
             model.leftArm.xRot = -(float) Math.PI * 0.92F;

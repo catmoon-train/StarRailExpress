@@ -78,7 +78,7 @@ public class InfectedWinChecker {
             var players = serverWorld.getPlayers(GameUtils::isPlayerAliveAndSurvival);
             boolean infectedAlive = false;
             int infectedCount = 0;
-            int totalAlive = players.size();
+            int totalAlive = 0;
             int infectedInfectedCount = 0; // 被感染的非疫使玩家数量
             boolean hasDoctor = false, hasRobot = false;
             // 记录哪些是疫使
@@ -88,9 +88,14 @@ public class InfectedWinChecker {
                 if (gameWorldComponent.isRole(player, ModRoles.INFECTED)) {
                     infectedAlive = true;
                     infectedCount++;
+                    totalAlive++;
                     inftectRolePlayers.add(player);
                     continue;
                 }
+                if (io.wifi.starrailexpress.api.VictoryExclusionApi.isExcluded(player, ModRoles.INFECTED_ID)) {
+                    continue;
+                }
+                totalAlive++;
                 if (gameWorldComponent.getRole(player) instanceof SRERole role && !role.canBePoisoned()) {
                     hasRobot = true;
                 } else if (gameWorldComponent.isRole(player, ModRoles.DOCTOR)) {

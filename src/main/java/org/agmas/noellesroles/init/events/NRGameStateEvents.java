@@ -330,7 +330,7 @@ public class NRGameStateEvents {
             boolean hasDio = false, hasRecorder = false, hasCandlebearer = false, hasRaven = false, hasBee = false;
             boolean hasNianShou = false, hasArsonist = false, hasCuckoo = false, hasPelican = false,
                     hasGodfather = false, hasLeader = false, hasLicensedVillain = false, hasNatureSpirit = false;
-            boolean hasDictator = false, hasDaywalker = false;
+            boolean hasDictator = false, hasDaywalker = false, hasRivalBlades = false;
             final var all_players = serverLevel.players();
 
             for (var p : all_players) {
@@ -377,6 +377,8 @@ public class NRGameStateEvents {
                     hasNatureSpirit = true;
                 } else if (gameWorldComponent.isRole(p, ModRoles.DICTATOR)) {
                     hasDictator = true;
+                } else if (gameWorldComponent.isRole(p, ModRoles.RIVAL_BLADES)) {
+                    hasRivalBlades = true;
                 }
             }
 
@@ -441,6 +443,15 @@ public class NRGameStateEvents {
                     if (p != null) {
                         BroadcastCommand.BroadcastMessage(p, Component
                                 .translatable("message.noellesroles.nature_spirit.entry")
+                                .withStyle(ChatFormatting.RED), entranceBroadcastTicks);
+                    }
+                });
+            }
+            if (hasRivalBlades) {
+                all_players.forEach((p) -> {
+                    if (p != null) {
+                        BroadcastCommand.BroadcastMessage(p, Component
+                                .translatable("message.noellesroles.rival_blades.entry")
                                 .withStyle(ChatFormatting.RED), entranceBroadcastTicks);
                     }
                 });

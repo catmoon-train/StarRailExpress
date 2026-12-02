@@ -118,7 +118,8 @@
     "time_rewind.ServerPlayerTimeRewindMixin",
     "time_stop.DioSwimPoseMixin",
     "time_stop.ServerPacketBlocker",
-    "spear.LivingEntitySpearMixin"
+    "spear.LivingEntitySpearMixin",
+    "network.ServerGamePacketListenerRivalBladeMixin"
   ],
   "injectors": {
     "defaultRequire": 1
@@ -270,7 +271,11 @@
     "client.echo.EchoRollModelMixin",
     "client.echo.EchoRollInputMixin",
     "client.echo.EchoRollHandMixin",
-    "client.echo.EchoInterceptorScaleMixin"
+    "client.echo.EchoInterceptorScaleMixin",
+    "client.rival_blades.MinecraftRivalBladeInputMixin",
+    "client.rival_blades.ItemInHandRendererRivalBladeMixin",
+    "client.rival_blades.HumanoidModelRivalBladeMixin",
+    "client.rival_blades.RivalBladeCameraShakeMixin"
   ],
   "overwrites": {
     "requireAnnotations": true

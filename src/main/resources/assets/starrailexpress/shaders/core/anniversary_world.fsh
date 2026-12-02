@@ -3,6 +3,8 @@
 uniform float Time;
 uniform vec3 CameraPos;
 uniform vec3 HeadlampPos;
+uniform float CosmicProgress;
+uniform vec3 WormholePos;
 uniform vec4 ColorModulator;
 
 in vec3 vWorldPos;
@@ -50,6 +52,8 @@ void main() {
     vec3 albedo = vColor.rgb;
     vec3 lit = albedo;
 
+    float cosmic = clamp(CosmicProgress, 0.0, 1.0);
+
     if (isWater) {
         // Quantized 4x4 per-block pixel water tiles
         vec2 waterTile = floor(vWorldPos.xz * 4.0) / 4.0;
@@ -68,12 +72,17 @@ void main() {
         float shimmer = step(0.68, fract(w1 * 3.7 + ripple * 0.6)) * 0.55 + 0.25 * ripple;
         vec3 trainRefl = vec3(0.95, 0.74, 0.36) * underTrack * zWindow * shimmer * 0.42;
 
-        // Subtle pixel star glints on water
+        // Subtle pixel star glints on water (dissolves gently with cosmic progress)
         float glint = step(0.965, w2 * ripple) * 0.45;
-        lit = seaTile + trainRefl + vec3(0.85, 0.82, 0.70) * glint;
+        lit = mix(seaTile + trainRefl + vec3(0.85, 0.82, 0.70) * glint,
+                vec3(0.025, 0.018, 0.065), cosmic * 0.65);
     } else if (emissive > 0.5) {
-        // Gentle emissive glow with subtle pixel texture
-        lit = albedo * (1.06 + 0.08 * emissive + pixelNoise * 0.05);
+        // Keep pitch-black void core pure black; give emissive rings/windows crisp pixel glow
+        if (dot(albedo, vec3(1.0)) < 0.08) {
+            lit = albedo;
+        } else {
+            lit = albedo * (1.06 + 0.08 * emissive + pixelNoise * 0.05);
+        }
     } else {
         // Restrained pixel-texel surface variation & faint brick/panel seams
         float microVar = pixelNoise * (isMetal ? 0.05 : 0.09);
@@ -107,20 +116,35 @@ void main() {
                 : (pow(specDot, 16.0) * 0.08);
         float fresnel = pow(1.0 - max(dot(normal, viewDir), 0.0), 3.4);
 
+        // Deep-purple Void Rift rim lighting (royal violet -> bright lilac edge -> subtle champagne-gold)
+        vec3 whRim = vec3(0.0);
+        if (cosmic > 0.01) {
+            vec3 toWh = normalize(WormholePos - vWorldPos);
+            float whDot = max(dot(normal, toWh), 0.0);
+            vec3 riftViolet = vec3(0.56, 0.26, 0.98);
+            vec3 riftLilac  = vec3(0.84, 0.62, 1.00);
+            vec3 riftGold   = vec3(1.00, 0.86, 0.54);
+            vec3 whTint = mix(mix(riftViolet, riftLilac, fresnel * 0.75 + 0.25), riftGold, whDot * 0.35);
+            whRim = whTint * ((whDot * 0.44 + fresnel * 0.66) * cosmic * (isMetal ? 0.70 : 0.42));
+        }
+
         lit = texAlbedo * (ambient + keyLight)
             + texAlbedo * vec3(1.0, 0.80, 0.44) * (headAtten * 0.65 + trainGlow)
             + vec3(0.50, 0.62, 0.82) * fresnel * (isMetal ? 0.22 : 0.10)
-            + vec3(1.0, 0.88, 0.64) * spec;
+            + vec3(1.0, 0.88, 0.64) * spec
+            + whRim;
     }
 
-    // Calm exponential horizon fog
+    // Horizon fog smoothly transitions into crisp deep cosmic void so distant wormhole retains high contrast
     float fogDist = max(0.0, viewDist - 22.0);
-    float distFog = 1.0 - exp(-fogDist * 0.013);
-    float heightMist = exp(-max(0.0, vWorldPos.y + 8.5) * 0.26) * 0.28;
-    float fog = clamp(distFog * (emissive > 0.5 ? 0.40 : 0.94) + heightMist * (1.0 - emissive * 0.75), 0.0, 0.94);
+    float distFog = 1.0 - exp(-fogDist * mix(0.013, 0.0045, cosmic));
+    float heightMist = exp(-max(0.0, vWorldPos.y + 8.5) * 0.26) * 0.28 * (1.0 - cosmic);
+    float emissiveFogScale = (emissive > 0.5) ? (1.0 - cosmic * 0.92) * 0.28 : 0.94;
+    float fog = clamp(distFog * emissiveFogScale + heightMist * (1.0 - emissive * 0.75), 0.0, 0.94);
 
-    vec3 fogColor = mix(vec3(0.072, 0.088, 0.160), vec3(0.185, 0.128, 0.085),
+    vec3 twilightFog = mix(vec3(0.072, 0.088, 0.160), vec3(0.185, 0.128, 0.085),
             clamp(0.42 - vWorldPos.y * 0.025, 0.0, 0.55));
+    vec3 fogColor = mix(twilightFog, vec3(0.014, 0.018, 0.044), cosmic);
     lit = mix(lit, fogColor, fog);
 
     fragColor = vec4(lit, vColor.a) * ColorModulator;

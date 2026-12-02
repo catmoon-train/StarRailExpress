@@ -57,6 +57,9 @@ public class HandCuffsItem extends SkinableItem {
     public static final String TAG_CUFFED_FRONT = "is_front";
 
     public static void putOnHandCuff(Player player, ItemStack stack) {
+        if (org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole.isRivalBlade(player)) {
+            return;
+        }
         ExtraSlotComponent.setSlot(player, SLOT_HANDCUFFS, stack);
     }
 
@@ -138,7 +141,8 @@ public class HandCuffsItem extends SkinableItem {
         if (user.level().isClientSide)
             return InteractionResult.SUCCESS;
         if (entity instanceof Player target) {
-            if (hasHandCuff(target)) {
+            if (hasHandCuff(target)
+                    || org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole.isRivalBlade(target)) {
                 user.displayClientMessage(
                         Component.translatable("item.noellesroles.handcuffs.failed", user.getName())
                                 .withStyle(ChatFormatting.RED),

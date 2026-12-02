@@ -14,7 +14,7 @@ import net.minecraft.world.level.Level;
 
 /**
  * 星陨天火（一次性法器，沿用 {@code him_fireball} 物品 ID）。
- * 右键在高空撕开漆黑虚空裂隙，召唤巨型猩红陨石坠落，中心直击斩杀、外圈引爆神罚印记。
+ * 右键在高空撕开漆黑虚空裂隙，召唤巨型猩红陨石坠落，中心直击重创、外圈引爆神罚印记。
  */
 public class HimFireballItem extends Item {
     public HimFireballItem(Properties properties) {

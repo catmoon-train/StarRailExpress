@@ -15,7 +15,6 @@
 
 package net.exmo.sre.loading;
 
-import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.logging.LogUtils;
@@ -57,6 +56,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import org.agmas.noellesroles.client.screen.RoleIntroduceScreen;
 import org.jetbrains.annotations.Nullable;
@@ -124,6 +124,18 @@ public class StarRailExpressTitleScreen extends Screen {
     private int badgeRenderH;
     @Nullable
     private MenuEntry lastHoveredEntry;
+    private long lastHoverSoundMs = 0L;
+
+    // ── 缓存静态文本（避免每帧 I18n / checkModStatus 开销） ──────────
+    private String cachedBadgeText = "";
+    private String cachedSubText = "";
+    private String cachedChangelogTitle = "";
+    private String cachedContinueTitle = "";
+    private String cachedContinueSub = "";
+    private String cachedEventTitle = "";
+    private String cachedEventSub = "";
+    private String cachedCopyrightText = "";
+    private String cachedVersionText = "";
 
     // ── 更新日志面板 ─────────────────────────────────────────────────
     private boolean changelogExpanded = true;
@@ -133,6 +145,7 @@ public class StarRailExpressTitleScreen extends Screen {
     private float changelogMaxScroll = 0.0F;
     private boolean changelogDragging = false;
     private List<ChangelogEntry> parsedChangelogLines;
+    private int changelogTotalContentH = 0;
 
     // ── 左侧菜单滚动（仅超矮屏幕启用） ───────────────────────────────
     private float menuScrollOffset = 0.0F;
@@ -305,9 +318,19 @@ public class StarRailExpressTitleScreen extends Screen {
 
         computeLayout();
 
-        if (!this.frameAnimRenderer.hasFrames()) {
-            this.frameAnimRenderer.loadFrames();
+        this.cachedBadgeText = I18n.get("menu.sre.anniversary_badge");
+        this.cachedSubText = I18n.get("menu.sre.anniversary_subtitle");
+        this.cachedChangelogTitle = I18n.get("changelog.title");
+        this.cachedContinueTitle = I18n.get("changelog.continue.title");
+        this.cachedContinueSub = I18n.get("changelog.continue.subtitle");
+        this.cachedEventTitle = I18n.get("menu.sre.anniversary_event.title");
+        this.cachedEventSub = I18n.get("menu.sre.anniversary_event.subtitle");
+        this.cachedCopyrightText = I18n.get("changelog.copyright");
+        String version = "StarRailExpress " + SRE.MOD_VERSION + "/" + SRE.modPacketVersion;
+        if (Minecraft.checkModStatus().shouldReportAsModified()) {
+            version += I18n.get("menu.modded");
         }
+        this.cachedVersionText = version;
 
         var lines = new ArrayList<String>(loadChangelogLines());
         if (SREClient.hasCustomSkinLoaderAndNeedToWarn) {
@@ -321,6 +344,11 @@ public class StarRailExpressTitleScreen extends Screen {
                     "§6检测到您安装了 §e§lCustomSkinLoader§6。\n§6由于众多玩家反馈，这个模组与本模组一起使用§c§l可能导致你的客户端崩溃§6！我们建议您删掉这个模组！\n§7而且根据我们测试，我们发现这个模组本身有很多bug，只是刚好我们模组会导致它们写的bug触发并导致崩溃。\n");
         }
         this.parsedChangelogLines = parseChangelogLines(lines);
+        int totalH = 0;
+        for (ChangelogEntry entry : this.parsedChangelogLines) {
+            totalH += entry.totalHeight;
+        }
+        this.changelogTotalContentH = totalH;
 
         if (this.splash == null) {
             this.splash = this.minecraft.getSplashManager().getSplash();
@@ -508,9 +536,9 @@ public class StarRailExpressTitleScreen extends Screen {
         this.openingCurtain = Mth.clamp(elapsed / 1300.0F, 0.0F, 1.0F);
         boolean waiting = waitingForContinue.get();
         if (!waiting) {
-            this.introProgress = Math.min(1.0F, this.introProgress + dt * 0.68F);
+            this.introProgress = Math.min(1.0F, this.introProgress + dt * 0.20F);
             this.menuAnimTime += dt;
-            this.warpAmount = 0.0F;
+            this.warpAmount = Mth.sin(Mth.clamp((this.introProgress - 0.18F) / 0.70F, 0.0F, 1.0F) * (float) Math.PI);
             if (this.celebrationTime >= 0.0F) {
                 this.celebrationTime += dt;
                 tickCelebrationSounds();
@@ -520,7 +548,7 @@ public class StarRailExpressTitleScreen extends Screen {
             this.warpAmount = 0.0F;
         }
         if (this.transitionFlash > 0.0F) {
-            this.transitionFlash = Math.max(0.0F, this.transitionFlash - dt * 0.95F);
+            this.transitionFlash = Math.max(0.0F, this.transitionFlash - dt * 0.65F);
         }
 
         float expandTarget = this.changelogExpanded ? 1.0F : 0.0F;
@@ -532,22 +560,22 @@ public class StarRailExpressTitleScreen extends Screen {
         // 1. 背景 3D 世界 + Shader 合成（兜底退回全景/帧动画）
         renderBackgroundScene(g, delta, waiting);
 
-        // 2. 前景轻柔金色星尘（最强视差层）
-        renderForegroundGoldDust(g, waiting ? 0.45F : 0.90F);
+        // 2. 前景星尘 + 电影宽银幕遮幅条（批处理一次提交）
+        g.drawManaged(() -> {
+            renderForegroundGoldDust(g, waiting ? 0.45F : 0.90F);
+            renderLetterboxBars(g, waiting);
+        });
 
-        // 3. 电影级宽银幕上下遮幅条（等待界面保持，进入主菜单后丝滑收起）
-        renderLetterboxBars(g, waiting);
-
-        // 4. UI 叠层
+        // 3. UI 叠层
         if (waiting) {
-            renderContinuePrompt(g);
+            g.drawManaged(() -> renderContinuePrompt(g));
         } else {
             renderMainMenu(g, mouseX, mouseY, dt);
-            renderAnniversaryCelebrationBanner(g);
+            g.drawManaged(() -> renderAnniversaryCelebrationBanner(g));
         }
 
         // 4. 底部版本与版权声明
-        renderFooter(g, waiting);
+        g.drawManaged(() -> renderFooter(g, waiting));
 
         if (realmsNotificationsEnabled() && !waiting && this.introProgress >= 0.95F) {
             RenderSystem.enableDepthTest();
@@ -563,17 +591,23 @@ public class StarRailExpressTitleScreen extends Screen {
         if (rendered3d) {
             return;
         }
-        // Fallback: 视频帧或全景图
-        if (!waiting && !SREClientConfig.instance().disableTitleScreenVideoBackground && this.frameAnimRenderer.hasFrames()) {
-            this.frameAnimRenderer.render(g, this.width, this.height, delta, 1.0F);
-        } else {
-            PANORAMA.render(g, this.width, this.height, 1.0F, delta);
+        // Fallback: 仅当 3D 与着色器不可用时才懒加载视频帧或退回全景图
+        if (!waiting && !SREClientConfig.instance().disableTitleScreenVideoBackground) {
+            if (!this.frameAnimRenderer.hasFrames()) {
+                this.frameAnimRenderer.loadFrames();
+            }
+            if (this.frameAnimRenderer.hasFrames()) {
+                this.frameAnimRenderer.render(g, this.width, this.height, delta, 1.0F);
+                g.fillGradient(0, 0, this.width, this.height, 0x66060812, 0xAA0A0B14);
+                return;
+            }
         }
+        PANORAMA.render(g, this.width, this.height, 1.0F, delta);
         g.fillGradient(0, 0, this.width, this.height, 0x66060812, 0xAA0A0B14);
     }
 
     private void renderLetterboxBars(GuiGraphics g, boolean waiting) {
-        float openFactor = waiting ? 1.0F : (1.0F - easeOutCubic(Mth.clamp(this.introProgress * 1.45F, 0.0F, 1.0F)));
+        float openFactor = waiting ? 1.0F : (1.0F - easeOutCubic(Mth.clamp(this.introProgress * 1.15F, 0.0F, 1.0F)));
         if (openFactor <= 0.01F) {
             return;
         }
@@ -591,14 +625,16 @@ public class StarRailExpressTitleScreen extends Screen {
     private void renderForegroundGoldDust(GuiGraphics g, float intensity) {
         float pxOff = -this.parallaxX * 14.0F;
         float pyOff = -this.parallaxY * 9.0F;
+        float surge = this.warpAmount * 1.6F;
         for (int i = 0; i < DUST_COUNT; i++) {
-            float xNorm = (this.dustPhase[i] + this.sceneTime * this.dustSpeed[i]) % 1.0F;
+            float xNorm = (this.dustPhase[i] + this.sceneTime * (this.dustSpeed[i] * (1.0F + surge))) % 1.0F;
             float x = xNorm * (this.width + 24) - 12 + pxOff;
             float y = this.dustYNorm[i] * this.height + Mth.sin(this.sceneTime * 1.1F + i * 1.7F) * 14.0F + pyOff;
             float twinkle = 0.35F + 0.65F * Mth.sin(this.sceneTime * (1.8F + (i % 4) * 0.4F) + i * 2.1F);
             int a = Mth.clamp((int) (twinkle * 95.0F * intensity), 0, 255);
             int sz = (i % 5 == 0) ? 2 : 1;
-            g.fill((int) x, (int) y, (int) x + sz, (int) y + sz, (a << 24) | 0xF5D27A);
+            int col = (i % 4 == 0) ? 0x9EE2FF : 0xF5D27A;
+            g.fill((int) x, (int) y, (int) x + sz, (int) y + sz, (a << 24) | col);
         }
     }
 
@@ -616,7 +652,7 @@ public class StarRailExpressTitleScreen extends Screen {
         drawRotatingStarEmblem(g, cx, cy - 52, 13, this.sceneTime, alpha);
 
         // 一周年徽章 + 四角像素微刻线
-        String badge = I18n.get("menu.sre.anniversary_badge");
+        String badge = this.cachedBadgeText;
         int badgeW = this.font.width(badge) + 20;
         int bx = cx - badgeW / 2;
         int by = cy - 30;
@@ -652,8 +688,8 @@ public class StarRailExpressTitleScreen extends Screen {
 
         // 呼吸提示文案
         float pulse = 0.60F + 0.40F * Mth.sin(this.sceneTime * 2.8F);
-        String title = I18n.get("changelog.continue.title");
-        String sub = I18n.get("changelog.continue.subtitle");
+        String title = this.cachedContinueTitle;
+        String sub = this.cachedContinueSub;
         g.drawString(this.font, title, cx - this.font.width(title) / 2, cy + 36,
                 withAlpha(0xF8E8C2, alpha * pulse), true);
         g.drawString(this.font, sub, cx - this.font.width(sub) / 2, cy + 50,
@@ -670,7 +706,7 @@ public class StarRailExpressTitleScreen extends Screen {
         int dockPxX = Math.round(-this.parallaxX * 7.5F);
         int dockPxY = Math.round(-this.parallaxY * 4.5F);
 
-        renderBrandHeader(g, lDockX + headerPxX, lDockY + headerPxY, mouseX, mouseY);
+        g.drawManaged(() -> renderBrandHeader(g, lDockX + headerPxX, lDockY + headerPxY, mouseX, mouseY));
 
         int dockX = lDockX + dockPxX;
         int vpTop = menuViewportTop + dockPxY;
@@ -679,31 +715,37 @@ public class StarRailExpressTitleScreen extends Screen {
         // 当窗口足够高时无需裁剪；超矮窗口自动启用裁剪与滚动条
         boolean needsScroll = this.menuMaxScroll > 0;
         if (needsScroll) {
-            enableScissor(dockX - 8, vpTop - 2, dockX + lDockW + 10, vpBottom + 2);
+            g.enableScissor(dockX - 8, vpTop - 2, dockX + lDockW + 10, vpBottom + 2);
         }
-        MenuEntry currentHovered = null;
+        MenuEntry[] currentHovered = new MenuEntry[1];
         try {
-            for (MenuEntry entry : this.menuEntries) {
-                renderMenuEntry(g, entry, dockX, vpTop, vpBottom, mouseX, mouseY, dt, needsScroll);
-                if (entry.enabled && entry.renderWidth > 0 && entry.renderHeight > 0
-                        && (!needsScroll || (mouseY >= vpTop && mouseY <= vpBotSafe(vpBottom)))
-                        && mouseX >= entry.renderX && mouseX <= entry.renderX + entry.renderWidth
-                        && mouseY >= entry.renderY && mouseY <= entry.renderY + entry.renderHeight) {
-                    currentHovered = entry;
+            g.drawManaged(() -> {
+                for (MenuEntry entry : this.menuEntries) {
+                    renderMenuEntry(g, entry, dockX, vpTop, vpBottom, mouseX, mouseY, dt, needsScroll);
+                    if (entry.enabled && entry.renderWidth > 0 && entry.renderHeight > 0
+                            && (!needsScroll || (mouseY >= vpTop && mouseY <= vpBotSafe(vpBottom)))
+                            && mouseX >= entry.renderX && mouseX <= entry.renderX + entry.renderWidth
+                            && mouseY >= entry.renderY && mouseY <= entry.renderY + entry.renderHeight) {
+                        currentHovered[0] = entry;
+                    }
                 }
-            }
+            });
         } finally {
             if (needsScroll) {
-                RenderSystem.disableScissor();
+                g.disableScissor();
             }
         }
-        if (currentHovered != null && currentHovered != this.lastHoveredEntry) {
-            playUiSound(SoundEvents.UI_BUTTON_CLICK.value(), 1.58F, 0.16F);
+        if (currentHovered[0] != null && currentHovered[0] != this.lastHoveredEntry) {
+            long nowMs = Util.getMillis();
+            if (nowMs - this.lastHoverSoundMs >= 55L) {
+                this.lastHoverSoundMs = nowMs;
+                playUiSound(SoundEvents.UI_BUTTON_CLICK.value(), 1.52F, 0.12F);
+            }
         }
-        this.lastHoveredEntry = currentHovered;
+        this.lastHoveredEntry = currentHovered[0];
 
         if (needsScroll) {
-            renderMenuScrollbar(g, dockX, vpTop, vpBottom);
+            g.drawManaged(() -> renderMenuScrollbar(g, dockX, vpTop, vpBottom));
         }
 
         if (this.showChangelog) {
@@ -718,12 +760,12 @@ public class StarRailExpressTitleScreen extends Screen {
     }
 
     private void renderBrandHeader(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
-        float enter = easeOutCubic(Mth.clamp(this.menuAnimTime / 0.55F, 0.0F, 1.0F));
+        float enter = easeOutCubic(Mth.clamp((this.menuAnimTime - 0.50F) / 0.65F, 0.0F, 1.0F));
         int slideY = Math.round((1.0F - enter) * -10.0F);
         int hy = y + slideY;
 
         // 1st Anniversary 动态流光徽章（可点击重放一周年庆典动画与烟花）
-        String badge = I18n.get("menu.sre.anniversary_badge");
+        String badge = this.cachedBadgeText;
         int badgeW = Math.min(lDockW, this.font.width(badge) + 14);
         int badgeH = 14;
         this.badgeRenderX = x;
@@ -766,14 +808,14 @@ public class StarRailExpressTitleScreen extends Screen {
                     withAlpha(0xD9A441, 0.85F * enter), withAlpha(0xD9A441, 0.08F));
         }
 
-        String sub = I18n.get("menu.sre.anniversary_subtitle");
+        String sub = this.cachedSubText;
         g.drawString(this.font, sub, x, hy + 41, withAlpha(0xB8A684, 0.92F * enter), false);
     }
 
     private void renderMenuEntry(GuiGraphics g, MenuEntry entry, int dockX, int vpTop, int vpBottom,
             int mouseX, int mouseY, float dt, boolean clipped) {
-        float delay = 0.08F + entry.index * 0.045F;
-        float appear = easeOutCubic(Mth.clamp((this.menuAnimTime - delay) / 0.38F, 0.0F, 1.0F));
+        float delay = 0.72F + entry.index * 0.055F;
+        float appear = easeOutCubic(Mth.clamp((this.menuAnimTime - delay) / 0.45F, 0.0F, 1.0F));
         if (appear <= 0.01F) {
             entry.renderWidth = 0;
             entry.renderHeight = 0;
@@ -821,8 +863,12 @@ public class StarRailExpressTitleScreen extends Screen {
         g.fill(x + 2, barY, x + 4 + (int) hov, barY + barH,
                 withAlpha(lerpRgb(hov, 0xD9A441, 0xFFE58F), appear));
 
-        // 悬停斜向流光扫过
+        // 悬停顶部暖金高光细线 + 斜向流光扫过
         if (hov > 0.03F) {
+            int hlW = Math.max(0, (int) ((w - 16) * hov));
+            if (hlW > 0) {
+                g.fill(x + 8, y + 1, x + 8 + hlW, y + 2, withAlpha(0xFFE9A8, 0.78F * hov * appear));
+            }
             float cycle = (this.sceneTime * 1.15F) % 1.8F;
             int sweepX = x + (int) ((cycle - 0.3F) * w);
             int sx0 = Mth.clamp(sweepX, x + 2, x + w - 2);
@@ -864,6 +910,9 @@ public class StarRailExpressTitleScreen extends Screen {
         if (hov > 0.03F && entry.enabled) {
             g.fill(x + 6, y + h - 2, x + 6 + (int) ((w - 12) * hov), y + h - 1,
                     withAlpha(0xFFE090, 0.85F * appear));
+            int tickCol = withAlpha(0xFFE59E, 0.85F * hov * appear);
+            g.fill(x + w - 6, y + 2, x + w - 3, y + 3, tickCol);
+            g.fill(x + w - 4, y + 2, x + w - 3, y + 5, tickCol);
         }
 
         int textW = this.font.width(entry.text);
@@ -948,7 +997,7 @@ public class StarRailExpressTitleScreen extends Screen {
     // ─────────────────────────────────────────────────────────────────
 
     private void renderChangelog(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
-        float enter = easeOutCubic(Mth.clamp((this.menuAnimTime - 0.15F) / 0.50F, 0.0F, 1.0F));
+        float enter = easeOutCubic(Mth.clamp((this.menuAnimTime - 0.85F) / 0.60F, 0.0F, 1.0F));
         if (enter <= 0.01F) {
             return;
         }
@@ -966,85 +1015,88 @@ public class StarRailExpressTitleScreen extends Screen {
         boolean headerHover = mouseX >= cx && mouseX <= cx + cPanelW
                 && mouseY >= cy && mouseY <= cy + CHANGELOG_HEADER_H;
 
-        // 标题栏
-        int hdrBg = withAlpha(headerHover ? 0x221B13 : 0x161310, 0.84F * enter);
-        int hdrBorder = withAlpha(headerHover ? 0xE8BC58 : 0x8B692A, 0.85F * enter);
-        UiSurface.roundRect(g, cx, cy, cx + cPanelW, cy + CHANGELOG_HEADER_H, UiSurface.RADIUS_CARD, hdrBg);
-        UiSurface.roundBorder(g, cx, cy, cx + cPanelW, cy + CHANGELOG_HEADER_H, UiSurface.RADIUS_CARD, 1, hdrBorder);
-        // 顶部黄铜细线
-        g.fillGradient(cx + 8, cy + 1, cx + cPanelW - 8, cy + 2,
-                withAlpha(0xFFE296, 0.65F * enter), withAlpha(0xD9A441, 0.12F * enter));
+        int bodyY = cy + CHANGELOG_HEADER_H + 3;
+        g.drawManaged(() -> {
+            // 标题栏
+            int hdrBg = withAlpha(headerHover ? 0x221B13 : 0x161310, 0.84F * enter);
+            int hdrBorder = withAlpha(headerHover ? 0xE8BC58 : 0x8B692A, 0.85F * enter);
+            UiSurface.roundRect(g, cx, cy, cx + cPanelW, cy + CHANGELOG_HEADER_H, UiSurface.RADIUS_CARD, hdrBg);
+            UiSurface.roundBorder(g, cx, cy, cx + cPanelW, cy + CHANGELOG_HEADER_H, UiSurface.RADIUS_CARD, 1, hdrBorder);
+            // 顶部黄铜细线
+            g.fillGradient(cx + 8, cy + 1, cx + cPanelW - 8, cy + 2,
+                    withAlpha(0xFFE296, 0.65F * enter), withAlpha(0xD9A441, 0.12F * enter));
 
-        String titleText = I18n.get("changelog.title");
-        String chevron = this.changelogExpanded ? "▾" : "▸";
-        g.drawString(this.font, titleText, cx + 10, cy + 8, withAlpha(0xF5E8C8, enter), false);
-        g.drawString(this.font, chevron, cx + cPanelW - 14, cy + 8, withAlpha(0xE2B657, enter), false);
+            String chevron = this.changelogExpanded ? "▾" : "▸";
+            g.drawString(this.font, this.cachedChangelogTitle, cx + 10, cy + 8, withAlpha(0xF5E8C8, enter), false);
+            g.drawString(this.font, chevron, cx + cPanelW - 14, cy + 8, withAlpha(0xE2B657, enter), false);
+
+            if (currentBodyH > 4) {
+                // 内容区玻璃卡片背景
+                UiSurface.roundRect(g, cx, bodyY, cx + cPanelW, bodyY + currentBodyH, UiSurface.RADIUS_CARD,
+                        withAlpha(0x13110F, 0.78F * enter));
+                UiSurface.roundBorder(g, cx, bodyY, cx + cPanelW, bodyY + currentBodyH, UiSurface.RADIUS_CARD, 1,
+                        withAlpha(0x5E4725, 0.82F * enter));
+            }
+        });
 
         if (currentBodyH <= 4) {
             return;
         }
 
-        // 内容区玻璃卡片
-        int bodyY = cy + CHANGELOG_HEADER_H + 3;
-        UiSurface.roundRect(g, cx, bodyY, cx + cPanelW, bodyY + currentBodyH, UiSurface.RADIUS_CARD,
-                withAlpha(0x13110F, 0.78F * enter));
-        UiSurface.roundBorder(g, cx, bodyY, cx + cPanelW, bodyY + currentBodyH, UiSurface.RADIUS_CARD, 1,
-                withAlpha(0x5E4725, 0.82F * enter));
-
-        int totalContentH = this.parsedChangelogLines.stream().mapToInt(e -> e.totalHeight).sum();
+        int totalContentH = this.changelogTotalContentH;
         int visibleH = Math.max(8, currentBodyH - 14);
         this.changelogMaxScroll = Math.max(0, totalContentH - visibleH);
         this.changelogScrollTarget = Mth.clamp(this.changelogScrollTarget, 0, this.changelogMaxScroll);
         this.changelogScrollOffset = Mth.clamp(this.changelogScrollOffset, 0, this.changelogMaxScroll);
 
-        enableScissor(cx + 2, bodyY + 2, cx + cPanelW - 2, bodyY + currentBodyH - 2);
+        g.enableScissor(cx + 2, bodyY + 2, cx + cPanelW - 2, bodyY + currentBodyH - 2);
         try {
-            int baseTextY = bodyY + 7;
-            int currentY = baseTextY - Math.round(this.changelogScrollOffset);
-            int clipBottom = bodyY + currentBodyH;
+            g.drawManaged(() -> {
+                int baseTextY = bodyY + 7;
+                int currentY = baseTextY - Math.round(this.changelogScrollOffset);
+                int clipBottom = bodyY + currentBodyH;
 
-            for (ChangelogEntry entry : this.parsedChangelogLines) {
-                if (currentY + entry.totalHeight >= baseTextY - 60 && currentY <= clipBottom + 60) {
-                    var lines = this.font.split(entry.text, Math.max(40, cTextMaxW - entry.x));
-                    int offsetY = 0;
-                    for (var line : lines) {
-                        g.drawString(this.font, line,
-                                cx + entry.x, currentY + offsetY,
-                                withAlpha(entry.color, enter), entry.shadow);
-                        offsetY += entry.lineHeight;
+                for (ChangelogEntry entry : this.parsedChangelogLines) {
+                    if (currentY + entry.totalHeight >= baseTextY - 60 && currentY <= clipBottom + 60) {
+                        int col = withAlpha(entry.color, enter);
+                        int offsetY = 0;
+                        for (FormattedCharSequence line : entry.wrappedLines) {
+                            g.drawString(this.font, line,
+                                    cx + entry.x, currentY + offsetY,
+                                    col, entry.shadow);
+                            offsetY += entry.lineHeight;
+                        }
                     }
+                    currentY += entry.totalHeight;
                 }
-                currentY += entry.totalHeight;
-            }
+            });
         } finally {
-            RenderSystem.disableScissor();
+            g.disableScissor();
         }
 
         if (this.changelogMaxScroll > 0) {
-            int sbW = 3;
-            int sbX = cx + cPanelW - sbW - 4;
-            int sbTop = bodyY + 6;
-            int sbBot = bodyY + currentBodyH - 6;
-            int sbTrackH = Math.max(12, sbBot - sbTop);
-            int thumbH = Math.max(18, (int) (sbTrackH * (visibleH / (float) Math.max(1, totalContentH))));
-            float prog = this.changelogScrollOffset / this.changelogMaxScroll;
-            int thumbY = sbTop + (int) (prog * (sbTrackH - thumbH));
+            g.drawManaged(() -> {
+                int sbW = 3;
+                int sbX = cx + cPanelW - sbW - 4;
+                int sbTop = bodyY + 6;
+                int sbBot = bodyY + currentBodyH - 6;
+                int sbTrackH = Math.max(12, sbBot - sbTop);
+                int thumbH = Math.max(18, (int) (sbTrackH * (visibleH / (float) Math.max(1, totalContentH))));
+                float prog = this.changelogScrollOffset / this.changelogMaxScroll;
+                int thumbY = sbTop + (int) (prog * (sbTrackH - thumbH));
 
-            g.fill(sbX, sbTop, sbX + sbW, sbBot, withAlpha(0xFFE8C0, 0.16F * enter));
-            int thumbA = this.changelogDragging ? 0xE0 : 0x99;
-            g.fill(sbX, thumbY, sbX + sbW, thumbY + thumbH, (thumbA << 24) | 0xD9A441);
+                g.fill(sbX, sbTop, sbX + sbW, sbBot, withAlpha(0xFFE8C0, 0.16F * enter));
+                int thumbA = this.changelogDragging ? 0xE0 : 0x99;
+                g.fill(sbX, thumbY, sbX + sbW, thumbY + thumbH, (thumbA << 24) | 0xD9A441);
+            });
         }
     }
 
     private void renderFooter(GuiGraphics g, boolean waiting) {
         float a = waiting ? 0.55F : 0.85F;
-        String version = "StarRailExpress " + SRE.MOD_VERSION + "/" + SRE.modPacketVersion;
-        if (Minecraft.checkModStatus().shouldReportAsModified()) {
-            version += I18n.get("menu.modded");
-        }
-        g.drawString(this.font, I18n.get("changelog.copyright"), 10, this.height - 22,
+        g.drawString(this.font, this.cachedCopyrightText, 10, this.height - 22,
                 withAlpha(0x8D7B5E, a), false);
-        g.drawString(this.font, version, 10, this.height - 12,
+        g.drawString(this.font, this.cachedVersionText, 10, this.height - 12,
                 withAlpha(0xBBA885, a), false);
     }
 
@@ -1059,25 +1111,25 @@ public class StarRailExpressTitleScreen extends Screen {
 
         for (String line : rawLines) {
             if (line.isEmpty()) {
-                entries.add(new ChangelogEntry(Component.literal(""), baseX, 7, 7, 0xC8B898, false));
+                entries.add(new ChangelogEntry(List.of(), baseX, 7, 7, 0xC8B898, false));
                 continue;
             }
             if (line.startsWith("###")) {
                 Component cmp = Component.literal(line.substring(3).trim()).withStyle(s -> s.withBold(true));
-                int rows = this.font.split(cmp, maxW).size();
-                entries.add(new ChangelogEntry(cmp, baseX, 13, rows * 13, 0xE8D8B0, false));
+                List<FormattedCharSequence> wrapped = this.font.split(cmp, maxW);
+                entries.add(new ChangelogEntry(wrapped, baseX, 13, wrapped.size() * 13, 0xE8D8B0, false));
             } else if (line.startsWith("##")) {
                 Component cmp = Component.literal(line.substring(2).trim()).withStyle(s -> s.withBold(true));
-                int rows = this.font.split(cmp, maxW).size();
-                entries.add(new ChangelogEntry(cmp, baseX, 13, rows * 13, 0xF5E8C8, false));
+                List<FormattedCharSequence> wrapped = this.font.split(cmp, maxW);
+                entries.add(new ChangelogEntry(wrapped, baseX, 13, wrapped.size() * 13, 0xF5E8C8, false));
             } else if (line.startsWith("#")) {
                 Component cmp = Component.literal(line.substring(1).trim()).withStyle(s -> s.withBold(true));
-                int rows = this.font.split(cmp, maxW).size();
-                entries.add(new ChangelogEntry(cmp, baseX, 15, rows * 15, 0xFFF4DC, false));
+                List<FormattedCharSequence> wrapped = this.font.split(cmp, maxW);
+                entries.add(new ChangelogEntry(wrapped, baseX, 15, wrapped.size() * 15, 0xFFF4DC, false));
             } else {
                 Component cmp = Component.literal(line);
-                int rows = this.font.split(cmp, maxW).size();
-                entries.add(new ChangelogEntry(cmp, baseX, 11, rows * 11, 0xC8B898, false));
+                List<FormattedCharSequence> wrapped = this.font.split(cmp, maxW);
+                entries.add(new ChangelogEntry(wrapped, baseX, 11, wrapped.size() * 11, 0xC8B898, false));
             }
         }
         return entries;
@@ -1161,7 +1213,7 @@ public class StarRailExpressTitleScreen extends Screen {
         if (this.changelogDragging && this.changelogMaxScroll > 0) {
             int currentBodyH = this.renderedChangelogBodyH;
             int visibleH = Math.max(8, currentBodyH - 14);
-            int totalContentH = this.parsedChangelogLines.stream().mapToInt(e -> e.totalHeight).sum();
+            int totalContentH = this.changelogTotalContentH;
             int sbTrackH = Math.max(12, currentBodyH - 12);
             int thumbH = Math.max(18, (int) (sbTrackH * (visibleH / (float) Math.max(1, totalContentH))));
             float denom = Math.max(1.0F, sbTrackH - thumbH);
@@ -1212,7 +1264,7 @@ public class StarRailExpressTitleScreen extends Screen {
                 if (mouseX >= sbX && mouseX <= cx + cPanelW
                         && mouseY >= sbTop && mouseY <= sbBot) {
                     int visibleH = Math.max(8, currentBodyH - 14);
-                    int totalContentH = this.parsedChangelogLines.stream().mapToInt(e -> e.totalHeight).sum();
+                    int totalContentH = this.changelogTotalContentH;
                     int sbTrackH = Math.max(12, sbBot - sbTop);
                     int thumbH = Math.max(18, (int) (sbTrackH * (visibleH / (float) Math.max(1, totalContentH))));
                     float newProg = ((float) mouseY - sbTop - thumbH / 2.0F) / Math.max(1.0F, sbTrackH - thumbH);
@@ -1318,68 +1370,87 @@ public class StarRailExpressTitleScreen extends Screen {
 
         playClick();
         playUiSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.15F, 0.50F);
-        playUiSound(TMMSounds.UI_PIANO_WIN, 1.0F, 0.36F);
-        playUiSound(TMMSounds.AMBIENT_TRAIN_HORN, 1.0F, 0.22F);
+        playUiSound(TMMSounds.UI_RISER, 1.0F, 0.34F);
+        playUiSound(TMMSounds.AMBIENT_TRAIN_HORN, 1.0F, 0.24F);
         playAmbientSoundWithFadeIn();
     }
 
     private void triggerAnniversaryCelebration() {
         this.celebrationTime = 0.0F;
-        this.celebrationSoundStage = 0;
+        this.celebrationSoundStage = -1;
     }
 
     private void tickCelebrationSounds() {
         if (this.celebrationTime < 0.0F) {
             return;
         }
-        if (this.celebrationSoundStage == 0 && this.celebrationTime >= 0.35F) {
+        if (this.celebrationSoundStage == -1 && this.celebrationTime >= 0.25F) {
+            this.celebrationSoundStage = 0;
+            playUiSound(SoundEvents.GLASS_BREAK, 1.15F, 0.22F);
+        }
+        if (this.celebrationSoundStage == 0 && this.celebrationTime >= 0.75F) {
             this.celebrationSoundStage = 1;
+            playUiSound(SoundEvents.DEEPSLATE_BREAK, 0.82F, 0.26F);
+        }
+        if (this.celebrationSoundStage == 1 && this.celebrationTime >= 1.25F) {
+            this.celebrationSoundStage = 2;
+            playUiSound(SoundEvents.GLASS_BREAK, 0.90F, 0.20F);
+            playUiSound(SoundEvents.DEEPSLATE_BREAK, 0.72F, 0.28F);
+        }
+        if (this.celebrationSoundStage == 2 && this.celebrationTime >= 1.85F) {
+            this.celebrationSoundStage = 3;
+            playUiSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.12F, 0.42F);
+            playUiSound(TMMSounds.UI_PIANO_WIN, 1.0F, 0.36F);
+        }
+        if (this.celebrationSoundStage == 3 && this.celebrationTime >= 2.45F) {
+            this.celebrationSoundStage = 4;
+            playUiSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 1.22F, 0.30F);
+            playUiSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.28F, 0.36F);
+        }
+        if (this.celebrationSoundStage == 4 && this.celebrationTime >= 2.90F) {
+            this.celebrationSoundStage = 5;
             playUiSound(SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.15F, 0.24F);
         }
-        if (this.celebrationSoundStage == 1 && this.celebrationTime >= 0.50F) {
-            this.celebrationSoundStage = 2;
-            playUiSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 1.20F, 0.30F);
+        if (this.celebrationSoundStage == 5 && this.celebrationTime >= 3.45F) {
+            this.celebrationSoundStage = 6;
+            playUiSound(SoundEvents.FIREWORK_ROCKET_TWINKLE, 1.10F, 0.26F);
+            playUiSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.08F, 0.26F);
         }
-        if (this.celebrationSoundStage == 2 && this.celebrationTime >= 0.90F) {
-            this.celebrationSoundStage = 3;
-            playUiSound(SoundEvents.FIREWORK_ROCKET_TWINKLE, 1.10F, 0.28F);
-            playUiSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.08F, 0.30F);
-        }
-        if (this.celebrationSoundStage == 3 && this.celebrationTime >= 0.95F) {
-            this.celebrationSoundStage = 4;
+        if (this.celebrationSoundStage == 6 && this.celebrationTime >= 3.55F) {
+            this.celebrationSoundStage = 7;
             playUiSound(SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.25F, 0.22F);
         }
-        if (this.celebrationSoundStage == 4 && this.celebrationTime >= 1.50F) {
-            this.celebrationSoundStage = 5;
-            playUiSound(SoundEvents.FIREWORK_ROCKET_TWINKLE, 1.22F, 0.28F);
-            playUiSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.24F, 0.30F);
+        if (this.celebrationSoundStage == 7 && this.celebrationTime >= 4.10F) {
+            this.celebrationSoundStage = 8;
+            playUiSound(SoundEvents.FIREWORK_ROCKET_TWINKLE, 1.22F, 0.26F);
+            playUiSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.24F, 0.26F);
         }
-        if (this.celebrationSoundStage == 5 && this.celebrationTime >= 1.55F) {
-            this.celebrationSoundStage = 6;
+        if (this.celebrationSoundStage == 8 && this.celebrationTime >= 4.20F) {
+            this.celebrationSoundStage = 9;
             playUiSound(SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.32F, 0.22F);
         }
-        if (this.celebrationSoundStage == 6 && this.celebrationTime >= 2.10F) {
-            this.celebrationSoundStage = 7;
-            playUiSound(SoundEvents.FIREWORK_ROCKET_TWINKLE, 1.34F, 0.30F);
-            playUiSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.40F, 0.32F);
+        if (this.celebrationSoundStage == 9 && this.celebrationTime >= 4.75F) {
+            this.celebrationSoundStage = 10;
+            playUiSound(SoundEvents.FIREWORK_ROCKET_TWINKLE, 1.34F, 0.28F);
+            playUiSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.40F, 0.28F);
         }
     }
 
     private void renderAnniversaryCelebrationBanner(GuiGraphics g) {
-        if (this.celebrationTime < 0.40F || this.celebrationTime > 4.20F) {
+        if (this.celebrationTime < 1.55F || this.celebrationTime > 5.80F) {
             return;
         }
         float alpha;
         float slideY;
-        if (this.celebrationTime < 0.90F) {
-            float p = easeOutCubic((this.celebrationTime - 0.40F) / 0.50F);
+        if (this.celebrationTime < 2.15F) {
+            float p = easeOutCubic((this.celebrationTime - 1.55F) / 0.60F);
             alpha = p;
             slideY = (1.0F - p) * -18.0F;
-        } else if (this.celebrationTime <= 3.45F) {
+        } else if (this.celebrationTime <= 4.95F) {
             alpha = 1.0F;
             slideY = 0.0F;
         } else {
-            float p = easeOutCubic((this.celebrationTime - 3.45F) / 0.75F);
+            float p = easeOutCubic((this.celebrationTime - 4.95F) / 0.85F);
             alpha = 1.0F - p;
             slideY = -p * 14.0F;
         }
@@ -1387,8 +1458,8 @@ public class StarRailExpressTitleScreen extends Screen {
             return;
         }
 
-        String title = I18n.get("menu.sre.anniversary_event.title");
-        String sub = I18n.get("menu.sre.anniversary_event.subtitle");
+        String title = this.cachedEventTitle;
+        String sub = this.cachedEventSub;
         int boxW = Math.min(this.width - 28, Math.max(210, Math.max(this.font.width(title), this.font.width(sub)) + 34));
         int boxH = 34;
         int bx = Math.round(this.width / 2.0F - boxW / 2.0F - this.parallaxX * 3.0F);
@@ -1406,8 +1477,8 @@ public class StarRailExpressTitleScreen extends Screen {
         g.fill(bx + boxW + 1, by + 2, bx + boxW + 3, by + 3, tickCol);
 
         // 两侧飘落的精致像素彩屑
-        float cAge = this.celebrationTime - 0.40F;
-        int[] confettiCols = { 0xFFE38F, 0xFFAED2, 0x9CE0FF };
+        float cAge = this.celebrationTime - 1.55F;
+        int[] confettiCols = { 0xFFE38F, 0xFFF2C8, 0x9CE0FF };
         for (int i = 0; i < 6; i++) {
             int side = (i % 2 == 0) ? -1 : 1;
             float ox = side * (boxW / 2.0F + 8.0F + ((i * 7) % 14));
@@ -1453,16 +1524,6 @@ public class StarRailExpressTitleScreen extends Screen {
             }
         } catch (Throwable ignored) {
         }
-    }
-
-    private void enableScissor(int x0, int y0, int x1, int y1) {
-        Window w = this.minecraft.getWindow();
-        double scale = w.getGuiScale();
-        int sx = Math.max(0, (int) (x0 * scale));
-        int sy = Math.max(0, (int) (w.getScreenHeight() - y1 * scale));
-        int sw = Math.max(1, (int) ((x1 - x0) * scale));
-        int sh = Math.max(1, (int) ((y1 - y0) * scale));
-        RenderSystem.enableScissor(sx, sy, sw, sh);
     }
 
     private void drawRotatingStarEmblem(GuiGraphics g, int cx, int cy, int radius, float time, float alpha) {
@@ -1531,15 +1592,16 @@ public class StarRailExpressTitleScreen extends Screen {
     }
 
     private static class ChangelogEntry {
-        final Component text;
+        final List<FormattedCharSequence> wrappedLines;
         final int x;
         final int lineHeight;
         final int totalHeight;
         final int color;
         final boolean shadow;
 
-        ChangelogEntry(Component text, int x, int lineHeight, int totalHeight, int color, boolean shadow) {
-            this.text = text;
+        ChangelogEntry(List<FormattedCharSequence> wrappedLines, int x, int lineHeight, int totalHeight,
+                int color, boolean shadow) {
+            this.wrappedLines = wrappedLines;
             this.x = x;
             this.lineHeight = lineHeight;
             this.totalHeight = totalHeight;

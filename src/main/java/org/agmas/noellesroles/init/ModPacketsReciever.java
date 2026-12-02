@@ -1784,6 +1784,17 @@ public class ModPacketsReciever {
       ServerPlayer player = context.player();
       context.server().execute(() -> MediumRoleData.handleAnswerPacket(player, payload.answerId()));
     });
+
+    ServerPlayNetworking.registerGlobalReceiver(
+        org.agmas.noellesroles.packet.RivalBladeClashInputC2SPacket.ID,
+        (payload, context) -> context.server().execute(() ->
+            org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladeClashManager
+                .handleInput(context.player(), payload.input())));
+    ServerPlayNetworking.registerGlobalReceiver(
+        org.agmas.noellesroles.packet.RivalBladesChooseFactionC2SPacket.ID,
+        (payload, context) -> context.server().execute(() ->
+            org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole
+                .handleChooseFaction(context.player(), payload.factionOrdinal())));
   }
 
   private static boolean isChefCookableFood(ItemStack food) {

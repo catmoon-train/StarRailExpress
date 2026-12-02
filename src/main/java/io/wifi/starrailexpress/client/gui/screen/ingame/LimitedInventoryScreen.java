@@ -864,7 +864,7 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
         LimitedInventoryScreenEvents.RENDER_TAIL.invoker().onRender(this, context, mouseX, mouseY, delta);
     }
 
-    /** 右上角统一卡片：将金币、代币与信息行收拢到一块半透明黄铜边框卡片中。 */
+    /** 右上角统一卡片：将金币、代币与信息行收拢到一块与左上角职业卡风格一致的半透明卡片中。 */
     private void renderTopRightUnifiedCard(GuiGraphics context, float delta) {
         if (!isGameActive()) {
             StoreRenderer.renderHud(this.font, this.player, context, delta);
@@ -877,49 +877,65 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
                 ? CommonClientHudRenderer.collectMessagesBelowMoney(this.minecraft, fakeGraphics, DeltaTracker.ONE, true)
                 : List.of();
 
+        float scale = this.height <= 300 ? 0.72f : (this.height <= 420 ? 0.82f : 0.92f);
+        int padX = 8;
+        int padY = 6;
+        int maxPanelWidth = Math.min(200, Math.max(115, (int) (this.width * 0.27f)));
+        int innerMaxPx = Math.max(80, (int) ((maxPanelWidth - padX * 2 - 4) / scale));
+
+        List<FormattedCharSequence> wrappedLines = new ArrayList<>();
+        for (Component line : infoLines) {
+            wrappedLines.addAll(this.font.split(line, innerMaxPx));
+        }
+
         SRERole role = getCurrentRole();
         boolean canSeeCoin = role != null && role.canSeeCoin();
         var minigameTask = io.wifi.starrailexpress.cca.SREPlayerMinigameTaskComponent.KEY.get(this.player);
         int tokenCount = minigameTask != null ? minigameTask.getTokens() : 0;
         int headerW = 0;
         if (canSeeCoin) {
-            headerW += StoreRenderer.view.getWidth(this.font) + 8;
+            headerW += StoreRenderer.view.getWidth(this.font);
         }
         if (tokenCount > 0) {
             Component tokenText = Component.translatable("hud.sre.game_token",
                     ShopEntry.Currency.MINIGAME_TOKEN.amountText(tokenCount));
-            headerW += this.font.width(tokenText) + (canSeeCoin ? 12 : 4);
+            headerW += this.font.width(tokenText) + (canSeeCoin ? 8 : 0);
         }
         boolean hasHeader = canSeeCoin || tokenCount > 0;
 
-        int maxLineW = headerW;
-        for (Component line : infoLines) {
-            maxLineW = Math.max(maxLineW, this.font.width(line));
+        int contentW = headerW;
+        for (FormattedCharSequence line : wrappedLines) {
+            contentW = Math.max(contentW, Math.round(this.font.width(line) * scale));
         }
-        if (hasHeader || !infoLines.isEmpty()) {
-            int padX = 8;
-            int cardW = Math.min(Math.max(108, maxLineW + padX * 2 + 6), Math.max(120, (int) (this.width * 0.32f)));
-            int lineStep = this.font.lineHeight + 3;
-            int headerH = hasHeader ? 14 : 0;
-            int dividerGap = (hasHeader && !infoLines.isEmpty()) ? 4 : 0;
-            int cardH = 4 + headerH + dividerGap + infoLines.size() * lineStep + 4;
-            int cardX = this.width - 6 - cardW;
-            int cardY = 4;
+        if (hasHeader || !wrappedLines.isEmpty()) {
+            int cardW = Math.min(maxPanelWidth, Math.max(88, contentW + padX * 2 + 4));
+            int lineStep = Math.max(8, Math.round((this.font.lineHeight + 2) * scale));
+            int headerH = hasHeader ? (wrappedLines.isEmpty() ? this.font.lineHeight : this.font.lineHeight + 3) : 0;
+            int dividerGap = (hasHeader && !wrappedLines.isEmpty()) ? 5 : 0;
+            int cardH = padY * 2 + headerH + dividerGap + wrappedLines.size() * lineStep;
+            int cardX = this.width - 8 - cardW;
+            int cardY = 8;
 
             UiSurface.card(context, cardX, cardY, cardW, cardH, 0xD818181A, SRETheme.BORDER, UiSurface.RADIUS_CARD);
             context.fill(cardX + cardW - 3, cardY + 3, cardX + cardW - 1, cardY + cardH - 3, SRETheme.BRASS);
-            if (hasHeader && !infoLines.isEmpty()) {
-                context.fill(cardX + 6, cardY + 4 + headerH, cardX + cardW - 6, cardY + 5 + headerH,
-                        SRETheme.ROW_SEPARATOR);
+            if (hasHeader && !wrappedLines.isEmpty()) {
+                int dividerY = cardY + padY + headerH;
+                context.fill(cardX + 6, dividerY, cardX + cardW - 6, dividerY + 1, SRETheme.ROW_SEPARATOR);
             }
 
-            StoreRenderer.renderHud(this.font, this.player, context, delta);
-
-            int curY = cardY + 4 + headerH + dividerGap + 1;
             int rightEdge = cardX + cardW - padX - 2;
-            for (Component line : infoLines) {
-                int lineW = this.font.width(line);
-                context.drawString(this.font, line, rightEdge - lineW, curY, 0xFFFFFFFF, true);
+            if (hasHeader) {
+                StoreRenderer.renderInCard(this.font, this.player, context, delta, rightEdge, cardY + padY);
+            }
+
+            int curY = cardY + padY + headerH + dividerGap;
+            for (FormattedCharSequence line : wrappedLines) {
+                int lineW = Math.round(this.font.width(line) * scale);
+                context.pose().pushPose();
+                context.pose().translate(rightEdge - lineW, curY, 0);
+                context.pose().scale(scale, scale, 1.0F);
+                context.drawString(this.font, line, 0, 0, 0xFFD4D0C8, true);
+                context.pose().popPose();
                 curY += lineStep;
             }
         }

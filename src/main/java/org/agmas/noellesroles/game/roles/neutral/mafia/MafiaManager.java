@@ -354,8 +354,11 @@ public final class MafiaManager {
         for (ServerPlayer p : level.players()) {
             if (!GameUtils.isPlayerAliveAndSurvival(p))
                 continue;
+            boolean member = isMafiaMember(p);
+            if (!member && io.wifi.starrailexpress.api.VictoryExclusionApi.isExcluded(p, ModRoles.GODFATHER_ID))
+                continue;
             alive++;
-            if (isMafiaMember(p))
+            if (member)
                 mafiaAlive++;
         }
         if (mafiaAlive > 0 && alive == mafiaAlive) {

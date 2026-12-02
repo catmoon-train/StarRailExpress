@@ -75,17 +75,37 @@ public final class UiSurface {
      */
     public static void roundRect(GuiGraphics g, int x1, int y1, int x2, int y2, int r, int color) {
         int h = y2 - y1;
-        if (h <= 0 || x2 <= x1) {
+        int w = x2 - x1;
+        if (h <= 0 || w <= 0) {
             return;
         }
         if (r <= 0) {
             g.fill(x1, y1, x2, y2, color);
             return;
         }
-        r = Math.min(r, Math.min(h / 2, (x2 - x1) / 2));
-        for (int row = 0; row < h; row++) {
+        r = Math.min(r, Math.min(h / 2, w / 2));
+        if (r * 2 < h) {
+            fillRoundedCornerRows(g, x1, y1, x2, h, r, 0, r, color);
+            g.fill(x1, y1 + r, x2, y2 - r, color);
+            fillRoundedCornerRows(g, x1, y1, x2, h, r, h - r, h, color);
+        } else {
+            fillRoundedCornerRows(g, x1, y1, x2, h, r, 0, h, color);
+        }
+    }
+
+    private static void fillRoundedCornerRows(GuiGraphics g, int x1, int y1, int x2, int h, int r,
+            int startRow, int endRow, int color) {
+        int row = startRow;
+        while (row < endRow) {
             int inset = cornerInset(row, h, r);
-            g.fill(x1 + inset, y1 + row, x2 - inset, y1 + row + 1, color);
+            int end = row + 1;
+            while (end < endRow && cornerInset(end, h, r) == inset) {
+                end++;
+            }
+            if (x2 - inset > x1 + inset) {
+                g.fill(x1 + inset, y1 + row, x2 - inset, y1 + end, color);
+            }
+            row = end;
         }
     }
 
@@ -103,28 +123,54 @@ public final class UiSurface {
             return;
         }
         r = Math.min(r, Math.min(h / 2, w / 2));
-        for (int row = 0; row < h; row++) {
-            int inset = cornerInset(row, h, r);
-            int yy = y1 + row;
-            int rowLeft = x1 + inset;
-            int rowRight = x2 - inset;
-            if (rowRight <= rowLeft) {
-                continue;
+        if (r * 2 < h) {
+            int cap = Math.min(h / 2, Math.max(r + 1, thickness));
+            for (int row = 0; row < cap; row++) {
+                fillBorderRow(g, x1, y1, x2, h, r, thickness, row, color);
             }
-            if (row < thickness || row >= h - thickness) {
-                g.fill(rowLeft, yy, rowRight, yy + 1, color);
-            } else {
-                int prevInset = cornerInset(row - 1, h, r);
-                int nextInset = cornerInset(row + 1, h, r);
-                int span = Math.max(thickness, Math.max(prevInset, nextInset) - inset);
-                int leftEnd = Math.min(rowRight, rowLeft + span);
-                int rightStart = Math.max(rowLeft, rowRight - span);
-                g.fill(rowLeft, yy, leftEnd, yy + 1, color);
-                if (rightStart > leftEnd) {
-                    g.fill(rightStart, yy, rowRight, yy + 1, color);
-                } else if (rightStart < rowRight) {
-                    g.fill(leftEnd, yy, rowRight, yy + 1, color);
+            int midEnd = h - cap;
+            if (midEnd > cap) {
+                int midY0 = y1 + cap;
+                int midY1 = y1 + midEnd;
+                int leftEnd = Math.min(x2, x1 + thickness);
+                g.fill(x1, midY0, leftEnd, midY1, color);
+                int rightStart = Math.max(leftEnd, x2 - thickness);
+                if (rightStart < x2) {
+                    g.fill(rightStart, midY0, x2, midY1, color);
                 }
+            }
+            for (int row = Math.max(cap, midEnd); row < h; row++) {
+                fillBorderRow(g, x1, y1, x2, h, r, thickness, row, color);
+            }
+        } else {
+            for (int row = 0; row < h; row++) {
+                fillBorderRow(g, x1, y1, x2, h, r, thickness, row, color);
+            }
+        }
+    }
+
+    private static void fillBorderRow(GuiGraphics g, int x1, int y1, int x2, int h, int r, int thickness,
+            int row, int color) {
+        int inset = cornerInset(row, h, r);
+        int yy = y1 + row;
+        int rowLeft = x1 + inset;
+        int rowRight = x2 - inset;
+        if (rowRight <= rowLeft) {
+            return;
+        }
+        if (row < thickness || row >= h - thickness) {
+            g.fill(rowLeft, yy, rowRight, yy + 1, color);
+        } else {
+            int prevInset = cornerInset(row - 1, h, r);
+            int nextInset = cornerInset(row + 1, h, r);
+            int span = Math.max(thickness, Math.max(prevInset, nextInset) - inset);
+            int leftEnd = Math.min(rowRight, rowLeft + span);
+            int rightStart = Math.max(rowLeft, rowRight - span);
+            g.fill(rowLeft, yy, leftEnd, yy + 1, color);
+            if (rightStart > leftEnd) {
+                g.fill(rightStart, yy, rowRight, yy + 1, color);
+            } else if (rightStart < rowRight) {
+                g.fill(leftEnd, yy, rowRight, yy + 1, color);
             }
         }
     }
@@ -220,17 +266,37 @@ public final class UiSurface {
     /** 圆角实心矩形（{@link FakeGuiGraphics} 批处理重载）。 */
     public static void roundRect(FakeGuiGraphics g, int x1, int y1, int x2, int y2, int r, int color) {
         int h = y2 - y1;
-        if (h <= 0 || x2 <= x1) {
+        int w = x2 - x1;
+        if (h <= 0 || w <= 0) {
             return;
         }
         if (r <= 0) {
             g.fill(x1, y1, x2, y2, color);
             return;
         }
-        r = Math.min(r, Math.min(h / 2, (x2 - x1) / 2));
-        for (int row = 0; row < h; row++) {
+        r = Math.min(r, Math.min(h / 2, w / 2));
+        if (r * 2 < h) {
+            fillRoundedCornerRows(g, x1, y1, x2, h, r, 0, r, color);
+            g.fill(x1, y1 + r, x2, y2 - r, color);
+            fillRoundedCornerRows(g, x1, y1, x2, h, r, h - r, h, color);
+        } else {
+            fillRoundedCornerRows(g, x1, y1, x2, h, r, 0, h, color);
+        }
+    }
+
+    private static void fillRoundedCornerRows(FakeGuiGraphics g, int x1, int y1, int x2, int h, int r,
+            int startRow, int endRow, int color) {
+        int row = startRow;
+        while (row < endRow) {
             int inset = cornerInset(row, h, r);
-            g.fill(x1 + inset, y1 + row, x2 - inset, y1 + row + 1, color);
+            int end = row + 1;
+            while (end < endRow && cornerInset(end, h, r) == inset) {
+                end++;
+            }
+            if (x2 - inset > x1 + inset) {
+                g.fill(x1 + inset, y1 + row, x2 - inset, y1 + end, color);
+            }
+            row = end;
         }
     }
 
@@ -248,28 +314,54 @@ public final class UiSurface {
             return;
         }
         r = Math.min(r, Math.min(h / 2, w / 2));
-        for (int row = 0; row < h; row++) {
-            int inset = cornerInset(row, h, r);
-            int yy = y1 + row;
-            int rowLeft = x1 + inset;
-            int rowRight = x2 - inset;
-            if (rowRight <= rowLeft) {
-                continue;
+        if (r * 2 < h) {
+            int cap = Math.min(h / 2, Math.max(r + 1, thickness));
+            for (int row = 0; row < cap; row++) {
+                fillBorderRow(g, x1, y1, x2, h, r, thickness, row, color);
             }
-            if (row < thickness || row >= h - thickness) {
-                g.fill(rowLeft, yy, rowRight, yy + 1, color);
-            } else {
-                int prevInset = cornerInset(row - 1, h, r);
-                int nextInset = cornerInset(row + 1, h, r);
-                int span = Math.max(thickness, Math.max(prevInset, nextInset) - inset);
-                int leftEnd = Math.min(rowRight, rowLeft + span);
-                int rightStart = Math.max(rowLeft, rowRight - span);
-                g.fill(rowLeft, yy, leftEnd, yy + 1, color);
-                if (rightStart > leftEnd) {
-                    g.fill(rightStart, yy, rowRight, yy + 1, color);
-                } else if (rightStart < rowRight) {
-                    g.fill(leftEnd, yy, rowRight, yy + 1, color);
+            int midEnd = h - cap;
+            if (midEnd > cap) {
+                int midY0 = y1 + cap;
+                int midY1 = y1 + midEnd;
+                int leftEnd = Math.min(x2, x1 + thickness);
+                g.fill(x1, midY0, leftEnd, midY1, color);
+                int rightStart = Math.max(leftEnd, x2 - thickness);
+                if (rightStart < x2) {
+                    g.fill(rightStart, midY0, x2, midY1, color);
                 }
+            }
+            for (int row = Math.max(cap, midEnd); row < h; row++) {
+                fillBorderRow(g, x1, y1, x2, h, r, thickness, row, color);
+            }
+        } else {
+            for (int row = 0; row < h; row++) {
+                fillBorderRow(g, x1, y1, x2, h, r, thickness, row, color);
+            }
+        }
+    }
+
+    private static void fillBorderRow(FakeGuiGraphics g, int x1, int y1, int x2, int h, int r, int thickness,
+            int row, int color) {
+        int inset = cornerInset(row, h, r);
+        int yy = y1 + row;
+        int rowLeft = x1 + inset;
+        int rowRight = x2 - inset;
+        if (rowRight <= rowLeft) {
+            return;
+        }
+        if (row < thickness || row >= h - thickness) {
+            g.fill(rowLeft, yy, rowRight, yy + 1, color);
+        } else {
+            int prevInset = cornerInset(row - 1, h, r);
+            int nextInset = cornerInset(row + 1, h, r);
+            int span = Math.max(thickness, Math.max(prevInset, nextInset) - inset);
+            int leftEnd = Math.min(rowRight, rowLeft + span);
+            int rightStart = Math.max(rowLeft, rowRight - span);
+            g.fill(rowLeft, yy, leftEnd, yy + 1, color);
+            if (rightStart > leftEnd) {
+                g.fill(rightStart, yy, rowRight, yy + 1, color);
+            } else if (rightStart < rowRight) {
+                g.fill(leftEnd, yy, rowRight, yy + 1, color);
             }
         }
     }

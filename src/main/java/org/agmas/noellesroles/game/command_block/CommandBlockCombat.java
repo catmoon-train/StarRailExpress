@@ -39,7 +39,7 @@ import net.minecraft.world.entity.player.Player;
 public final class CommandBlockCombat {
     public static final int STONE_INVULN = 15 * 20;
     public static final int STONE_COOLDOWN = 360 * 20;
-    public static final int HIM_SWORD_DAMAGE = 10;
+    public static final int HIM_SWORD_DAMAGE = 6;
     private static final double LOOK_RANGE_SQR = 40.0D * 40.0D;
     private static final ResourceLocation SLOW = Noellesroles.id("stone_man_slow");
     private static final ResourceLocation SCALE = Noellesroles.id("stone_man_scale");

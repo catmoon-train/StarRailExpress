@@ -305,6 +305,21 @@ public class DreamHealthComponent implements RoleComponent {
         if (attacker != null && !org.agmas.noellesroles.game.command_block.CommandBlockCombat.allowsHimStrike(attacker, sp)) {
             return false;
         }
+        if (attacker != null && attacker != sp
+                && org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole.isDueling(attacker)
+                && !org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole.isDuelRival(attacker, sp)) {
+            return false;
+        }
+        if (attacker != null && attacker != sp
+                && org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole.isDueling(sp)
+                && !org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole.isRivalBlade(attacker)) {
+            return false;
+        }
+        if (onZeroHealth == null
+                && org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole.isDueling(sp)) {
+            return org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladeCombat
+                    .applyRivalVirtualDamage(sp, attacker, damage, deathReason);
+        }
         if (sp.hasEffect(org.agmas.noellesroles.init.ModEffects.INVINCIBLE)
                 && org.agmas.noellesroles.game.command_block.DreadlordRole.isDreadlord(sp)) {
             return false;

@@ -13,6 +13,7 @@
     {"name": "Flash", "type": "float", "count": 1, "values": [0]},
     {"name": "Warp", "type": "float", "count": 1, "values": [0]},
     {"name": "VignetteStrength", "type": "float", "count": 1, "values": [1]},
-    {"name": "SunPos", "type": "float", "count": 2, "values": [0.76,0.72]}
+    {"name": "SunPos", "type": "float", "count": 2, "values": [0.76,0.72]},
+    {"name": "WormholeScreenPos", "type": "float", "count": 2, "values": [0.56,0.52]}
   ]
 }

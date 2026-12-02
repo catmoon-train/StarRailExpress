@@ -36,6 +36,8 @@ import org.jetbrains.annotations.NotNull;
 
 public class NinjaRoleData extends SimpleRoleData {
 
+    public static final net.minecraft.resources.ResourceLocation SKILL_ID = io.wifi.starrailexpress.SRE.id("ninja_block");
+
     // 格挡常量
     private static final int ABILITY_COOLDOWN = 300 * 20; // 300秒
     private static final int ABILITY_DURATION = 2 * 20 + 10; // 2.5秒
@@ -128,7 +130,8 @@ public class NinjaRoleData extends SimpleRoleData {
             this.shieldUsed = true;
             this.hasShield = false;
             this.duration = 0;
-            this.cooldown = ABILITY_COOLDOWN;
+            io.wifi.starrailexpress.cca.SREAbilityPlayerComponent.KEY.get(player)
+                    .setSkillCooldown(SKILL_ID, ABILITY_COOLDOWN);
             sync();
             player.level().playSound(null, player.blockPosition(),
                     TMMSounds.ITEM_PSYCHO_ARMOUR, SoundSource.PLAYERS, 1.0F, 0.8F);
@@ -159,7 +162,8 @@ public class NinjaRoleData extends SimpleRoleData {
             if (duration <= 0) {
                 hasShield = false;
                 shieldUsed = false;
-                cooldown = ABILITY_COOLDOWN;
+                io.wifi.starrailexpress.cca.SREAbilityPlayerComponent.KEY.get(player)
+                        .setSkillCooldown(SKILL_ID, ABILITY_COOLDOWN);
                 player.displayClientMessage(
                         Component.translatable("message.noellesroles.ninja.block_over").withStyle(ChatFormatting.GOLD),
                         true);

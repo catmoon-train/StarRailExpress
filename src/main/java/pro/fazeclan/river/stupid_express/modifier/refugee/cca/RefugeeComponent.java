@@ -405,6 +405,8 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
             // 与阿蒙一致：所有存活节点保存后才旁观，不走真正死亡和轮盘败局结算。
             org.agmas.noellesroles.game.roles.neutral.roulette_devil.RouletteDevilRole
                     .suspendForRefugee(player);
+            org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole
+                    .suspendForRefugee(player);
         }
         SREGameWorldComponent.KEY.get(level).sync();
     }

@@ -1,0 +1,173 @@
+package org.agmas.noellesroles.game.roles.neutral.rival_blades;
+
+import io.wifi.starrailexpress.game.GameUtils;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * 「对立双刀」纯规则与数值计算工具（零服务端依赖，便于单元测试）。
+ */
+public final class RivalBladesRules {
+    private RivalBladesRules() {
+    }
+
+    /** 开局两分钟保护期：不会因脱战而扣血（120s = 2400 ticks）。 */
+    public static final long GRACE_TICKS = 2400L;
+    /** 连续脱战 30s 开始惩罚。 */
+    public static final int OUT_OF_COMBAT_TRIGGER_TICKS = 600;
+    /** 脱战惩罚间隔：每 10s 结算一次。 */
+    public static final int OUT_OF_COMBAT_INTERVAL_TICKS = 200;
+    /** 脱战每次惩罚：40 点虚拟伤害（满血 20 时等价破坏 2 层护盾）。 */
+    public static final int OUT_OF_COMBAT_DAMAGE = 40;
+    /** 最近一次交锋后 15s 内视作「处于战斗中」，累计战斗时长解锁道具。 */
+    public static final long COMBAT_ENGAGE_WINDOW_TICKS = 300L;
+
+    /** 对战经过时间解锁各阶战斗技能（单位：ticks）。 */
+    public static final long TIER_DODGE_TICKS = 800L;         // 0:40 闪避
+    public static final long TIER_ATTACK_SPEED_TICKS = 1600L; // 1:20 疾刃（攻速提升）
+    public static final long TIER_SHORT_STAGGER_TICKS = 2400L;// 2:00 铁心（更短僵直）
+    public static final long TIER_HEAVY_STRIKE_TICKS = 3200L; // 2:40 破阵重击
+    public static final long TIER_OVERDRIVE_TICKS = 4200L;    // 3:30 剑意巅峰
+
+    /** 累计有效战斗时间发放战术道具（单位：ticks）。 */
+    public static final int ITEM_SLIME_TICKS = 400;       // 20s 粘液弹
+    public static final int ITEM_INCENDIARY_TICKS = 900;  // 45s 燃烧弹
+    public static final int ITEM_GRENADE_TICKS = 1500;    // 75s 手雷
+    public static final int ITEM_GUN_TICKS = 2100;        // 105s 枪
+    /** 四样全部发齐后，每隔 45s 补给一件当前缺失的战术道具。 */
+    public static final int ITEM_REPLENISH_INTERVAL_TICKS = 900;
+
+    /** 拼刀 AB 角力参数。 */
+    public static final int CLASH_DURATION_TICKS = 50;
+    public static final int CLASH_COOLDOWN_TICKS = 160;
+    public static final int CLASH_WIN_DAMAGE = 14;
+    public static final int CLASH_STAGGER_TICKS = 24;
+
+    /** 击败宿敌后「角争」技能参数。 */
+    public static final int JIAO_ZHENG_GLOW_TICKS = 100;
+    public static final int JIAO_ZHENG_COOLDOWN_SECONDS = 45;
+
+    /** 选择杀手阵营的初始金币。 */
+    public static final int KILLER_INITIAL_COINS = 150;
+
+    /** 开局仅有 1 名对立双刀时，等待 5s 视为宿敌不存在。 */
+    public static final int SOLO_GRACE_TICKS = 100;
+
+    /** 双刀专属主题色。 */
+    public static final int COLOR_CRIMSON = 0xFF3344;
+    public static final int COLOR_AZURE = 0x3399FF;
+    public static final int COLOR_GOLD = 0xFFD166;
+
+    /**
+     * 溢出护盾穿透伤害计算结果。
+     *
+     * @param newHp            结算后剩余虚拟血量（0 表示死亡）
+     * @param shieldsBroken    本次总共击碎的护盾层数
+     * @param remainingShields 结算后剩余护盾层数
+     * @param died             是否因为护盾耗尽且虚拟血量归零而死亡
+     */
+    public record OverflowResult(int newHp, int shieldsBroken, int remainingShields, boolean died) {
+    }
+
+    /**
+     * 对立双刀虚拟血量与护盾的溢出结算算法：
+     * <ul>
+     * <li>若伤害未清空当前虚拟血量：直接扣除虚拟血量；</li>
+     * <li>若伤害清空虚拟血量：破除 1 层护盾并将虚拟血量回满（{@code maxHp}），
+     * 若仍有溢出伤害则继续扣除回满后的血量，并可连续破除后续护盾；</li>
+     * <li>无盾可破且虚拟血量归零时判定死亡。</li>
+     * </ul>
+     */
+    public static OverflowResult resolveOverflowDamage(
+            int currentHp, int maxHp, int currentShields, int damage) {
+        int clampedMax = Math.max(1, maxHp);
+        int hp = Math.max(0, Math.min(currentHp, clampedMax));
+        int shields = Math.max(0, currentShields);
+        if (damage <= 0) {
+            return new OverflowResult(hp, 0, shields, false);
+        }
+        if (damage < hp) {
+            return new OverflowResult(hp - damage, 0, shields, false);
+        }
+        int overflow = damage - hp;
+        int broken = 0;
+        while (true) {
+            if (shields > 0) {
+                shields--;
+                broken++;
+                if (overflow == 0) {
+                    return new OverflowResult(clampedMax, broken, shields, false);
+                }
+                if (overflow < clampedMax) {
+                    return new OverflowResult(clampedMax - overflow, broken, shields, false);
+                }
+                overflow -= clampedMax;
+            } else {
+                return new OverflowResult(0, broken, 0, true);
+            }
+        }
+    }
+
+    /**
+     * 判断当前 tick 是否应当触发一次脱战惩罚伤害。
+     * 开局前 2 分钟内（{@code duelElapsedTicks < GRACE_TICKS}）不会触发。
+     */
+    public static boolean shouldApplyDecay(long duelElapsedTicks, int outOfCombatTicks) {
+        if (duelElapsedTicks < GRACE_TICKS) {
+            return false;
+        }
+        if (outOfCombatTicks < OUT_OF_COMBAT_TRIGGER_TICKS) {
+            return false;
+        }
+        return (outOfCombatTicks - OUT_OF_COMBAT_TRIGGER_TICKS) % OUT_OF_COMBAT_INTERVAL_TICKS == 0;
+    }
+
+    /** 根据对决经过时间计算解锁阶位（0 ~ 5）。 */
+    public static int unlockTierForTicks(long duelElapsedTicks) {
+        int tier = 0;
+        if (duelElapsedTicks >= TIER_DODGE_TICKS) tier = 1;
+        if (duelElapsedTicks >= TIER_ATTACK_SPEED_TICKS) tier = 2;
+        if (duelElapsedTicks >= TIER_SHORT_STAGGER_TICKS) tier = 3;
+        if (duelElapsedTicks >= TIER_HEAVY_STRIKE_TICKS) tier = 4;
+        if (duelElapsedTicks >= TIER_OVERDRIVE_TICKS) tier = 5;
+        return tier;
+    }
+
+    /** 根据解锁阶位缩短自身受到的僵直时间。 */
+    public static int scaledStaggerTicks(int baseTicks, int tier) {
+        if (baseTicks <= 0) {
+            return 0;
+        }
+        if (tier >= 5) {
+            return Math.max(1, Math.round(baseTicks * 0.35F));
+        }
+        if (tier >= 3) {
+            return Math.max(1, Math.round(baseTicks * 0.50F));
+        }
+        return baseTicks;
+    }
+
+    /** 根据解锁阶位返回额外的攻击速度加成倍率。 */
+    public static double attackSpeedBonusForTier(int tier) {
+        if (tier >= 5) {
+            return 0.50D;
+        }
+        if (tier >= 2) {
+            return 0.35D;
+        }
+        return 0.0D;
+    }
+
+    /** 判断本局最终结算是否为「独立中立获胜」（选择中立阵营的胜者随之共同获胜）。 */
+    public static boolean isIndependentNeutralVictory(
+            @Nullable GameUtils.WinStatus status, @Nullable String customWinnerId) {
+        if (status == null) {
+            return false;
+        }
+        return switch (status) {
+            case NIAN_SHOU, GAMBLER, RECORDER, LOOSE_END, LOVERS -> true;
+            case CUSTOM, CUSTOM_COMPONENT -> customWinnerId != null && !customWinnerId.isBlank();
+            case KILLERS -> "infected".equals(customWinnerId);
+            default -> false;
+        };
+    }
+}

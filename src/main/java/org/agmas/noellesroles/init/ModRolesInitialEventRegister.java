@@ -1854,6 +1854,448 @@ public class ModRolesInitialEventRegister {
                         .showOnHud(true)
                         .announceToSelf(true)
                         .build());
+
+        // ==================== 统一技能迁移：斗士、召回者等职业 ====================
+        // 斗士：钢筋铁骨
+        RoleSkill.register(ModRoles.FIGHTER,
+                RoleSkill.skill(SRE.id("fighter_iron_body"),
+                        "skill.noellesroles.fighter.iron_body",
+                        context -> {
+                            ServerPlayer player = context.player();
+                            if (!GameUtils.isPlayerAliveAndSurvival(player))
+                                return false;
+                            var data = RoleData.getNullable(
+                                    org.agmas.noellesroles.role_data.innocence.BoxerRoleData.class, player);
+                            if (data == null || !data.useAbility())
+                                return false;
+                            ConfigWorldComponent.onPlayerUsedSkill(player);
+                            return true;
+                        })
+                        .initialCooldownTicks(org.agmas.noellesroles.role_data.innocence.BoxerRoleData.INITIAL_COOLDOWN)
+                        .cooldownTicks(org.agmas.noellesroles.role_data.innocence.BoxerRoleData.ABILITY_COOLDOWN)
+                        .showOnHud(true)
+                        .recordReplay()
+                        .build());
+
+        // 召回者：标记位置 / 传送回标记点
+        RoleSkill.register(ModRoles.RECALLER,
+                RoleSkill.skill(SRE.id("recaller_recall"),
+                        "skill.noellesroles.recaller.recall",
+                        context -> {
+                            ServerPlayer player = context.player();
+                            if (!GameUtils.isPlayerAliveAndSurvival(player))
+                                return false;
+                            var data = RoleData.getNullable(
+                                    org.agmas.noellesroles.role_data.innocence.RecallerRoleData.class, player);
+                            if (data == null)
+                                return false;
+                            NoellesRolesConfig cfg = NoellesRolesConfig.HANDLER.instance();
+                            if (!data.placed) {
+                                if (!data.setPosition())
+                                    return false;
+                                context.setSkillCooldown(GameConstants.getInTicks(0, cfg.recallerMarkCooldown));
+                                return true;
+                            }
+                            SREPlayerShopComponent shop = SREPlayerShopComponent.KEY.get(player);
+                            if (shop.balance < 100) {
+                                player.displayClientMessage(
+                                        Component.translatable("tip.recaller.not_enough_money",
+                                                io.wifi.starrailexpress.util.ShopEntry.Currency.MONEY.amountText(100))
+                                                .withStyle(ChatFormatting.RED),
+                                        true);
+                                return false;
+                            }
+                            shop.balance -= 100;
+                            shop.sync();
+                            data.teleport();
+                            context.setSkillCooldown(GameConstants.getInTicks(0, cfg.recallerTeleportCooldown));
+                            return true;
+                        })
+                        .cooldownTicks(0)
+                        .noCastCCA(true)
+                        .showOnHud(true)
+                        .recordReplay()
+                        .build());
+
+        // 运动员：疾跑
+        RoleSkill.register(ModRoles.ATHLETE,
+                RoleSkill.skill(SRE.id("athlete_sprint"),
+                        "skill.noellesroles.athlete.sprint",
+                        context -> {
+                            ServerPlayer player = context.player();
+                            if (!GameUtils.isPlayerAliveAndSurvival(player))
+                                return false;
+                            var data = RoleData.getNullable(
+                                    org.agmas.noellesroles.role_data.innocence.AthleteRoleData.class, player);
+                            if (data == null || !data.useAbility())
+                                return false;
+                            ConfigWorldComponent.onPlayerUsedSkill(player);
+                            return true;
+                        })
+                        .initialCooldownTicks(1200)
+                        .cooldownTicks(org.agmas.noellesroles.role_data.innocence.AthleteRoleData.ABILITY_COOLDOWN)
+                        .showOnHud(true)
+                        .recordReplay()
+                        .build());
+
+        // 忍者：格挡（冷却在护盾消耗/结束后开始）
+        RoleSkill.register(ModRoles.NINJA,
+                RoleSkill.skill(org.agmas.noellesroles.role_data.killer.NinjaRoleData.SKILL_ID,
+                        "skill.noellesroles.ninja.block",
+                        context -> {
+                            ServerPlayer player = context.player();
+                            var data = RoleData.getNullable(
+                                    org.agmas.noellesroles.role_data.killer.NinjaRoleData.class, player);
+                            if (data == null || !data.useAbility())
+                                return false;
+                            ConfigWorldComponent.onPlayerUsedSkill(player);
+                            return true;
+                        })
+                        .cooldownTicks(0)
+                        .showOnHud(true)
+                        .recordReplay()
+                        .build());
+
+        // 明星：聚光灯
+        RoleSkill.register(ModRoles.SUPERSTAR,
+                RoleSkill.skill(SRE.id("superstar_spotlight"),
+                        "skill.noellesroles.superstar.spotlight",
+                        context -> {
+                            ServerPlayer player = context.player();
+                            if (!GameUtils.isPlayerAliveAndSurvival(player))
+                                return false;
+                            var data = RoleData.getNullable(
+                                    org.agmas.noellesroles.role_data.innocence.SuperStarRoleData.class, player);
+                            if (data == null || !data.useAbility())
+                                return false;
+                            ConfigWorldComponent.onPlayerUsedSkill(player);
+                            return true;
+                        })
+                        .cooldownTicks(org.agmas.noellesroles.role_data.innocence.SuperStarRoleData.ABILITY_COOLDOWN)
+                        .showOnHud(true)
+                        .recordReplay()
+                        .build());
+
+        // 影隼：掠食 + 潜行脱下喷气背包
+        RoleSkill.register(ModRoles.SHADOW_FALCON,
+                RoleSkill.skill(SRE.id("shadow_falcon_predation"),
+                        "skill.noellesroles.shadow_falcon.predation",
+                        context -> {
+                            ServerPlayer player = context.player();
+                            if (!GameUtils.isPlayerAliveAndSurvival(player))
+                                return false;
+                            var data = RoleData.getNullable(
+                                    org.agmas.noellesroles.role_data.killer.ShadowFalconRoleData.class, player);
+                            if (data == null || !data.useAbility())
+                                return false;
+                            ConfigWorldComponent.onPlayerUsedSkill(player);
+                            return true;
+                        })
+                        .initialCooldownTicks(org.agmas.noellesroles.role_data.killer.ShadowFalconRoleData.INITIAL_COOLDOWN)
+                        .cooldownTicks(org.agmas.noellesroles.role_data.killer.ShadowFalconRoleData.SKILL_COOLDOWN)
+                        .showOnHud(true)
+                        .recordReplay()
+                        .build(),
+                RoleSkill.skill(SRE.id("shadow_falcon_remove_jetpack"),
+                        "skill.noellesroles.shadow_falcon.remove_jetpack",
+                        context -> {
+                            ServerPlayer player = context.player();
+                            if (!GameUtils.isPlayerAliveAndSurvival(player))
+                                return false;
+                            var data = RoleData.getNullable(
+                                    org.agmas.noellesroles.role_data.killer.ShadowFalconRoleData.class, player);
+                            if (data == null)
+                                return false;
+                            data.removeJetpack();
+                            return true;
+                        })
+                        .shifted(true)
+                        .showOnHud(true)
+                        .build());
+
+        // 玉将军：飞踢
+        RoleSkill.register(ModRoles.JADE_GENERAL,
+                RoleSkill.skill(SRE.id("jade_general_kick"),
+                        "skill.noellesroles.jade_general.kick",
+                        context -> {
+                            ServerPlayer player = context.player();
+                            if (!GameUtils.isPlayerAliveAndSurvival(player))
+                                return false;
+                            boolean used = RoleData.getOptional(
+                                    org.agmas.noellesroles.role_data.innocence.JadeGeneralRoleData.class, player)
+                                    .map(org.agmas.noellesroles.role_data.innocence.JadeGeneralRoleData::useSkill)
+                                    .orElse(false);
+                            if (used) {
+                                ConfigWorldComponent.onPlayerUsedSkill(player);
+                            }
+                            return used;
+                        })
+                        .cooldownSeconds(35)
+                        .showOnHud(true)
+                        .recordReplay()
+                        .build());
+
+        // 里昂：格斗体术（命中才进冷却）
+        RoleSkill.register(ModRoles.LEON,
+                RoleSkill.skill(SRE.id("leon_kick"),
+                        "skill.noellesroles.leon.kick",
+                        context -> {
+                            ServerPlayer player = context.player();
+                            NoellesRolesConfig cfg = NoellesRolesConfig.HANDLER.instance();
+                            player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
+                            ServerPlayer victim = org.agmas.noellesroles.AbilityHandler.findKickTarget(player, cfg.leonKickRange);
+                            if (victim != null) {
+                                net.minecraft.world.phys.Vec3 dir = org.agmas.noellesroles.AbilityHandler
+                                        .horizontalLookDirection(player, victim);
+                                victim.knockback(cfg.leonKickKnockback, -dir.x, -dir.z);
+                                net.minecraft.world.phys.Vec3 kickVel = victim.getDeltaMovement();
+                                victim.setDeltaMovement(kickVel.x, kickVel.y * 0.4D, kickVel.z);
+                                victim.setLastHurtByMob(player);
+                                victim.hurtMarked = true;
+                                victim.connection.send(
+                                        new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(victim));
+                                int slowTicks = (int) (cfg.leonKickSlowSeconds * 20);
+                                victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, slowTicks, 2));
+                                player.level().playSound(null, victim.blockPosition(),
+                                        SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 1.0f, 1.0f);
+                                context.setSkillCooldown(GameConstants.getInTicks(0, cfg.leonKickCooldown));
+                                player.displayClientMessage(
+                                        Component.translatable("message.noellesroles.leon.kick_hit")
+                                                .withStyle(ChatFormatting.AQUA),
+                                        true);
+                                ConfigWorldComponent.onPlayerUsedSkill(player);
+                                return true;
+                            }
+                            player.displayClientMessage(
+                                    Component.translatable("message.noellesroles.leon.kick_miss")
+                                            .withStyle(ChatFormatting.GRAY),
+                                    true);
+                            return false;
+                        })
+                        .cooldownTicks(0)
+                        .showOnHud(true)
+                        .recordReplay()
+                        .build());
+
+        // 变形者：召唤举刀假人
+        RoleSkill.register(ModRoles.MORPHLING,
+                RoleSkill.skill(SRE.id("morphling_dummy"),
+                        "skill.noellesroles.morphling.dummy",
+                        context -> {
+                            ServerPlayer player = context.player();
+                            if (!GameUtils.isPlayerAliveAndSurvival(player))
+                                return false;
+                            NoellesRolesConfig cfg = NoellesRolesConfig.HANDLER.instance();
+                            var level = player.serverLevel();
+                            var morphComp = RoleData.getNullable(
+                                    org.agmas.noellesroles.role_data.killer.MorphlingRoleData.class, player);
+                            var aliveOthers = level.players().stream()
+                                    .filter(p -> GameUtils.isPlayerAliveAndSurvival(p)
+                                            && !p.getUUID().equals(player.getUUID()))
+                                    .toList();
+                            UUID skin;
+                            if (!aliveOthers.isEmpty()) {
+                                skin = aliveOthers.get(level.random.nextInt(aliveOthers.size())).getUUID();
+                            } else {
+                                skin = (morphComp != null && morphComp.morphTicks > 0 && morphComp.disguise != null)
+                                        ? morphComp.disguise
+                                        : player.getUUID();
+                            }
+                            float yaw = player.getYRot();
+                            double rad = Math.toRadians(yaw);
+                            double dx = -Math.sin(rad);
+                            double dz = Math.cos(rad);
+                            var dummy = new org.agmas.noellesroles.content.entity.MorphlingKnifeDummyEntity(
+                                    org.agmas.noellesroles.init.ModEntities.MORPHLING_KNIFE_DUMMY, level);
+                            dummy.setPos(player.getX() + dx * 1.5D, player.getY(), player.getZ() + dz * 1.5D);
+                            dummy.setup(player, skin, GameConstants.getInTicks(0, cfg.morphlingDummyLifetime), yaw);
+                            level.addFreshEntity(dummy);
+                            level.playSound(null, player.blockPosition(),
+                                    SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 0.8f, 1.2f);
+                            player.displayClientMessage(
+                                    Component.translatable("message.noellesroles.morphling.dummy_spawned")
+                                            .withStyle(ChatFormatting.GREEN),
+                                    true);
+                            ConfigWorldComponent.onPlayerUsedSkill(player);
+                            return true;
+                        })
+                        .cooldownTicks(GameConstants.getInTicks(0, NoellesRolesConfig.HANDLER.instance().morphlingDummyCooldown))
+                        .showOnHud(true)
+                        .recordReplay()
+                        .build());
+
+        // 故障机器人：摘下夜视仪
+        RoleSkill.register(ModRoles.GLITCH_ROBOT,
+                RoleSkill.skill(SRE.id("glitch_robot_glasses"),
+                        "skill.noellesroles.glitch_robot.glasses",
+                        context -> {
+                            ServerPlayer player = context.player();
+                            if (!GameUtils.isPlayerAliveAndSurvival(player))
+                                return false;
+                            if (!org.agmas.noellesroles.utils.RoleUtils.isPlayerHasFreeSlot(player)) {
+                                player.displayClientMessage(
+                                        Component.translatable("message.hotbar.full").withStyle(ChatFormatting.RED),
+                                        true);
+                                return false;
+                            }
+                            if (!player.getSlot(103).get().is(ModItems.NIGHT_VISION_GLASSES)) {
+                                player.displayClientMessage(
+                                        Component.translatable("info.glitch_robot.noglasses_on_head")
+                                                .withStyle(ChatFormatting.RED),
+                                        true);
+                                return false;
+                            }
+                            org.agmas.noellesroles.utils.RoleUtils.insertStackInFreeSlot(player,
+                                    player.getSlot(103).get().copy());
+                            player.getInventory().armor.set(3, ItemStack.EMPTY);
+                            player.displayClientMessage(
+                                    Component.translatable("info.glitch_robot.take_off_glasses.success")
+                                            .withStyle(ChatFormatting.GREEN),
+                                    true);
+                            player.removeEffect(MobEffects.NIGHT_VISION);
+                            return true;
+                        })
+                        .showOnHud(true)
+                        .build());
+
+        // 潜水员：脱下潜水装备
+        RoleSkill.register(ModRoles.DIVER,
+                RoleSkill.skill(SRE.id("diver_remove_gear"),
+                        "skill.noellesroles.diver.remove_gear",
+                        context -> {
+                            ServerPlayer player = context.player();
+                            if (!org.agmas.noellesroles.utils.RoleUtils.isPlayerHasFreeSlot(player)) {
+                                player.displayClientMessage(
+                                        Component.translatable("message.hotbar.full").withStyle(ChatFormatting.RED),
+                                        true);
+                                return false;
+                            }
+                            boolean removedAny = false;
+                            ItemStack headItem = player.getSlot(103).get();
+                            if (!headItem.isEmpty()) {
+                                org.agmas.noellesroles.utils.RoleUtils.insertStackInFreeSlot(player, headItem.copy());
+                                player.getInventory().armor.set(3, ItemStack.EMPTY);
+                                removedAny = true;
+                            }
+                            ItemStack feetItem = player.getSlot(100).get();
+                            if (!feetItem.isEmpty()) {
+                                org.agmas.noellesroles.utils.RoleUtils.insertStackInFreeSlot(player, feetItem.copy());
+                                player.getInventory().armor.set(0, ItemStack.EMPTY);
+                                removedAny = true;
+                            }
+                            if (removedAny) {
+                                player.displayClientMessage(
+                                        Component.translatable("info.diver.remove_equipment.success")
+                                                .withStyle(ChatFormatting.GREEN),
+                                        true);
+                                player.removeEffect(MobEffects.WATER_BREATHING);
+                                player.removeEffect(MobEffects.DOLPHINS_GRACE);
+                                return true;
+                            }
+                            player.displayClientMessage(
+                                    Component.translatable("info.diver.no_equipment").withStyle(ChatFormatting.RED),
+                                    true);
+                            return false;
+                        })
+                        .showOnHud(true)
+                        .build());
+
+        // 退伍军人：持刀冲刺
+        RoleSkill.register(ModRoles.VETERAN,
+                RoleSkill.skill(SRE.id("veteran_dash"),
+                        "skill.noellesroles.veteran.dash",
+                        context -> {
+                            ServerPlayer player = context.player();
+                            if (!GameUtils.isPlayerAliveAndSurvival(player))
+                                return false;
+                            if (!org.agmas.noellesroles.game.roles.innocence.veteran.VeteranKnifeHandler
+                                    .isHeldKnife(player.getMainHandItem())
+                                    && !org.agmas.noellesroles.game.roles.innocence.veteran.VeteranKnifeHandler
+                                            .isHeldKnife(player.getOffhandItem())) {
+                                player.displayClientMessage(
+                                        Component.translatable("message.noellesroles.veteran_dash.no_knife")
+                                                .withStyle(ChatFormatting.RED),
+                                        true);
+                                return false;
+                            }
+                            net.minecraft.world.phys.Vec3 movement = player.getDeltaMovement();
+                            net.minecraft.world.phys.Vec3 horizontal = new net.minecraft.world.phys.Vec3(movement.x, 0.0D, movement.z);
+                            if (horizontal.lengthSqr() < 0.0025D) {
+                                net.minecraft.world.phys.Vec3 look = player.getLookAngle();
+                                horizontal = new net.minecraft.world.phys.Vec3(look.x, 0.0D, look.z);
+                            }
+                            if (horizontal.lengthSqr() < 1.0E-4D)
+                                return false;
+                            net.minecraft.world.phys.Vec3 dir = horizontal.normalize();
+                            net.minecraft.world.phys.Vec3 current = player.getDeltaMovement();
+                            net.minecraft.world.phys.Vec3 dashMotion = new net.minecraft.world.phys.Vec3(
+                                    dir.x * 1.25D, current.y, dir.z * 1.25D);
+                            player.setDeltaMovement(dashMotion);
+                            player.hurtMarked = true;
+                            player.connection.send(
+                                    new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(player.getId(), dashMotion));
+                            player.level().playSound(null, player.blockPosition(),
+                                    SoundEvents.TRIDENT_THROW.value(), SoundSource.PLAYERS, 0.7F, 1.4F);
+                            ConfigWorldComponent.onPlayerUsedSkill(player);
+                            return true;
+                        })
+                        .cooldownSeconds(60)
+                        .showOnHud(true)
+                        .recordReplay()
+                        .build());
+
+        // 交换者：正前方瞬移交换
+        RoleSkill.register(ModRoles.SWAPPER,
+                RoleSkill.skill(SRE.id("swapper_front_swap"),
+                        "skill.noellesroles.swapper.front_swap",
+                        context -> {
+                            ServerPlayer player = context.player();
+                            SREGameWorldComponent gw = SREGameWorldComponent.KEY.get(player.level());
+                            if (!gw.isSkillAvailable) {
+                                player.displayClientMessage(
+                                        Component.translatable("message.tip.skill_disabled")
+                                                .withStyle(ChatFormatting.RED),
+                                        true);
+                                return false;
+                            }
+                            var opt = RoleData.getOptional(
+                                    org.agmas.noellesroles.role_data.killer.SwapperRoleData.class, player);
+                            if (opt.isEmpty())
+                                return false;
+                            opt.get().frontSwap(player);
+                            return true;
+                        })
+                        .cooldownTicks(0)
+                        .showOnHud(true)
+                        .build());
+
+        // 苦力怕：引爆
+        RoleSkill.register(org.agmas.noellesroles.role.bouns.BounsRoles.CREEPER,
+                RoleSkill.skill(SRE.id("creeper_ignite"),
+                        "skill.noellesroles.creeper.ignite",
+                        context -> {
+                            ServerPlayer player = context.player();
+                            SREGameWorldComponent gw = SREGameWorldComponent.KEY.get(player.level());
+                            if (!gw.isSkillAvailable) {
+                                player.displayClientMessage(
+                                        Component.translatable("message.tip.skill_disabled")
+                                                .withStyle(ChatFormatting.RED),
+                                        true);
+                                return false;
+                            }
+                            boolean ignited = RoleData.getOptional(
+                                    org.agmas.noellesroles.role_data.killer.CreeperRoleData.class, player)
+                                    .map(org.agmas.noellesroles.role_data.killer.CreeperRoleData::ignite)
+                                    .orElse(false);
+                            if (ignited) {
+                                ConfigWorldComponent.onPlayerUsedSkill(player);
+                            }
+                            return ignited;
+                        })
+                        .cooldownTicks(0)
+                        .showOnHud(true)
+                        .recordReplay()
+                        .build());
     }
 
 }

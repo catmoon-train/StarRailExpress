@@ -171,7 +171,9 @@ public final class CoreGameplayRoleEvents {
         DOOR_COLLISION.register((state, world, pos, context) -> {
             if (context instanceof EntityCollisionContext entityContext && entityContext.getEntity() instanceof Player player) {
                 var game = SREGameWorldComponent.KEY.maybeGet(player.level()).orElse(null);
-                if (game != null && game.isRole(player, ModRoles.PRIEST)) return Shapes.empty();
+                if (game != null && (game.isRole(player, ModRoles.PRIEST) || game.isRole(player, ModRoles.RIVAL_BLADES))) {
+                    return Shapes.empty();
+                }
             }
             return null;
         });

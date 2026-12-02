@@ -410,6 +410,8 @@ public class NoellesrolesClient implements ClientModInitializer {
                         registrationHelper.register(new SpeakerShoulderFeatureRenderer(pr));
                         registrationHelper.register(
                                 new io.wifi.starrailexpress.client.plush.PlushWearableFeatureRenderer(pr));
+                        registrationHelper.register(
+                                new org.agmas.noellesroles.game.roles.neutral.rival_blades.client.RivalBladeCloakFeatureRenderer(pr));
                     }
                 });
 
@@ -665,6 +667,7 @@ public class NoellesrolesClient implements ClientModInitializer {
         });
         ClientPlayNetworking.registerGlobalReceiver(org.agmas.noellesroles.packet.PriestHeavenStateS2CPacket.ID,
                 (payload, context) -> context.client().execute(() -> PriestHeavenClient.apply(payload)));
+        org.agmas.noellesroles.game.roles.neutral.rival_blades.client.RivalBladesClient.register();
         ClientPlayNetworking.registerGlobalReceiver(LoanContractOpenS2CPacket.ID, (payload, context) ->
                 context.client().execute(() -> context.client().setScreen(new LoanContractScreen(payload))));
         ClientPlayNetworking.registerGlobalReceiver(InsuranceOpenS2CPacket.ID, (payload, context) ->
@@ -1536,9 +1539,7 @@ public class NoellesrolesClient implements ClientModInitializer {
                 });
             }
             boolean abilityPressed = abilityBind.consumeClick();
-            if (nextAbilityBind.consumeClick()) {
-                ClientAbilityHandler.selectNextSkill(client);
-            }
+            boolean nextPressed = nextAbilityBind.consumeClick();
             if (abilityPressed && org.agmas.noellesroles.client.hud.roles.CentralControlHud
                     .isMonitorHandlingAbilityKey(client)) {
                 // 监控页面里技能键被激光模块接管：上报摄像头位置 + 画面当前朝向，射线检测交给服务端
@@ -1550,6 +1551,9 @@ public class NoellesrolesClient implements ClientModInitializer {
             }
             ClientAbilityHandler.tickContinuousInput(client);
             if (client.player.isCreative()) {
+                if (nextPressed) {
+                    ClientAbilityHandler.selectNextSkill(client);
+                }
                 if (foolPrayerBind.consumeClick()) {
                     ClientPlayNetworking
                             .send(new org.agmas.noellesroles.game.roles.innocence.fool.FoolPrayerC2SPacket());
@@ -1573,9 +1577,7 @@ public class NoellesrolesClient implements ClientModInitializer {
                 ClientPlayNetworking.send(new org.agmas.noellesroles.game.roles.innocence.fool.FoolPrayerC2SPacket());
             }
 
-            if (abilityPressed && !org.agmas.noellesroles.game.modes.echo.client.EchoRollClient.handleAbility(client)) {
-                ClientAbilityHandler.handler(client);
-            }
+            ClientAbilityHandler.tickSkillKeys(client, abilityPressed, nextPressed);
 
             if (inTarotAssembly) {
                 if (client.options.keyUse.consumeClick()) {

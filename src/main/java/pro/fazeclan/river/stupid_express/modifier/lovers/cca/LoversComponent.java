@@ -76,7 +76,10 @@ public class LoversComponent implements AutoSyncedComponent {
         if (GameUtils.isPlayerEliminated(lover)) {
             return false;
         }
-        var remainingPlayers = serverLevel.getPlayers(GameUtils::isPlayerAliveAndSurvival);
+        var remainingPlayers = serverLevel.getPlayers(p -> GameUtils.isPlayerAliveAndSurvival(p)
+                && (p.getUUID().equals(this.player.getUUID())
+                        || p.getUUID().equals(this.lover)
+                        || !io.wifi.starrailexpress.api.VictoryExclusionApi.isExcluded(p, null)));
         return remainingPlayers.size() == 2;
     }
 

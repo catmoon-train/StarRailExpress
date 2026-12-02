@@ -49,6 +49,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.harpymodloader.events.ResetPlayerEvent;
+import org.agmas.noellesroles.init.ModEffects;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -69,7 +70,6 @@ public final class AnniversaryCandyManager {
 
     private static final ResourceLocation RED_SHRINK_MODIFIER_ID = SRE.id("anniversary_red_shrink");
     private static final ResourceLocation CANDY_GREED_DEATH = SRE.id("anniversary_candy_greed");
-    private static final ResourceLocation PINK_CANDY_DEATH = SRE.id("anniversary_pink_candy");
 
     private static final double MIN_SHRINK_DELTA = -0.6667D; // 1.8 * (1 - 0.6667) ≈ 0.6 格
 
@@ -154,6 +154,13 @@ public final class AnniversaryCandyManager {
      */
     public static boolean onAttemptPickupCandy(ServerPlayer player) {
         return recordCandyTake(player);
+    }
+
+    /**
+     * 拾取他人丢弃或掉落的周年庆糖果：不计入每局拿糖次数，也不触发断手。
+     */
+    public static boolean onAttemptPickupCandy(ServerPlayer player, net.minecraft.world.entity.item.ItemEntity itemEntity) {
+        return true;
     }
 
     private static boolean recordCandyTake(ServerPlayer player) {
@@ -250,10 +257,10 @@ public final class AnniversaryCandyManager {
                         .withStyle(ChatFormatting.YELLOW), true);
             }
             case GREEN -> {
-                eater.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
-                eater.removeEffect(MobEffects.BLINDNESS);
-                eater.addEffect(new MobEffectInstance(MobEffects.JUMP, 300, 1, false, true, true));
-                eater.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 300, 1, false, true, true));
+                eater.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 300, 0, false, true, true));
+                eater.addEffect(new MobEffectInstance(ModEffects.INFINITE_STAMINA, 300, 0, false, true, true));
+                eater.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 300, 0, false, true, true));
+                eater.addEffect(new MobEffectInstance(ModEffects.VIRTUAL_HEALTH_RESTORE, 300, 0, false, true, true));
                 level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
                         eater.getX(), eater.getY() + 1.0, eater.getZ(), 24, 0.45, 0.55, 0.45, 0.05);
                 level.playSound(null, eater.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 1.0F, 1.1F);
@@ -296,7 +303,7 @@ public final class AnniversaryCandyManager {
                         .withStyle(ChatFormatting.WHITE), true);
             }
             case PINK -> {
-                triggerPinkExplosion(eater, level);
+                triggerPinkExplosion(eater, level, state);
                 eater.displayClientMessage(Component.translatable("message.starrailexpress.candy.eat_pink")
                         .withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD), true);
             }
@@ -307,7 +314,7 @@ public final class AnniversaryCandyManager {
         dirtySync = true;
     }
 
-    private static void triggerPinkExplosion(ServerPlayer eater, ServerLevel level) {
+    private static void triggerPinkExplosion(ServerPlayer eater, ServerLevel level, ActiveState state) {
         Vec3 pos = eater.position();
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, pos.x, pos.y + 1.0, pos.z, 3, 0.5, 0.5, 0.5, 0.1);
         level.sendParticles(ParticleTypes.FIREWORK, pos.x, pos.y + 1.0, pos.z, 55, 1.2, 1.2, 1.2, 0.25);
@@ -316,19 +323,31 @@ public final class AnniversaryCandyManager {
         level.playSound(null, eater.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.6F, 1.0F);
         level.playSound(null, eater.blockPosition(), SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, SoundSource.PLAYERS, 1.4F, 1.1F);
 
-        // 自身直接炸上天
+        // 自身直接炸上天（非致死，落地期间免除摔落伤害）
         Vec3 vel = eater.getDeltaMovement();
         eater.setDeltaMovement(vel.x * 0.4, 2.65, vel.z * 0.4);
         eater.hurtMarked = true;
+        eater.resetFallDistance();
+        state.pinkNoFallTicks = 140;
+        state.pinkSpiralTicks = 60;
 
-        // 炸死周围所有存活玩家
+        // 对周围存活玩家只做非致死炸飞弹开，不造成死亡
         double radiusSq = 6.5D * 6.5D;
         for (ServerPlayer other : level.players()) {
             if (other == eater || !GameUtils.isPlayerAliveAndSurvival(other)) {
                 continue;
             }
             if (other.distanceToSqr(eater) <= radiusSq) {
-                GameUtils.killPlayer(other, true, eater, PINK_CANDY_DEATH);
+                Vec3 delta = other.position().subtract(pos);
+                Vec3 horiz = new Vec3(delta.x, 0.0, delta.z);
+                if (horiz.lengthSqr() < 0.01D) {
+                    horiz = new Vec3(1.0, 0.0, 0.0);
+                } else {
+                    horiz = horiz.normalize();
+                }
+                other.setDeltaMovement(horiz.x * 0.95, 0.55, horiz.z * 0.95);
+                other.hurtMarked = true;
+                other.resetFallDistance();
             }
         }
     }
@@ -449,6 +468,19 @@ public final class AnniversaryCandyManager {
                 state.whiteWingsTicks--;
             }
 
+            if (state.pinkNoFallTicks > 0) {
+                state.pinkNoFallTicks--;
+                player.resetFallDistance();
+            }
+
+            if (state.pinkSpiralTicks > 0) {
+                state.pinkSpiralTicks--;
+                if (state.pinkSpiralTicks < 52 && player.onGround()) {
+                    state.pinkSpiralTicks = 0;
+                    dirtySync = true;
+                }
+            }
+
             if (state.isEmpty()) {
                 ACTIVE_STATES.remove(uuid, state);
                 dirtySync = true;
@@ -523,10 +555,22 @@ public final class AnniversaryCandyManager {
         if (attr == null) {
             return;
         }
+        ActiveState targetState = ACTIVE_STATES.computeIfAbsent(target.getUUID(), k -> new ActiveState());
+        if (tickCounter - targetState.lastRedShrinkTick < 4) {
+            return;
+        }
+        targetState.lastRedShrinkTick = tickCounter;
+
+        double currentScale = attr.getValue();
+        double minScale = 1.0D / 3.0D; // 最低 0.6 格（1.8 / 3）
+        if (currentScale <= minScale + 1e-4D) {
+            return;
+        }
         AttributeModifier existing = attr.getModifier(RED_SHRINK_MODIFIER_ID);
         double cur = existing != null ? existing.amount() : 0.0D;
-        double next = Math.max(MIN_SHRINK_DELTA, cur - 0.045D);
-        if (next != cur) {
+        double step = Math.min(0.045D, currentScale - minScale);
+        double next = Math.max(MIN_SHRINK_DELTA, cur - step);
+        if (next < cur - 1e-6D) {
             attr.removeModifier(RED_SHRINK_MODIFIER_ID);
             attr.addTransientModifier(new AttributeModifier(
                     RED_SHRINK_MODIFIER_ID, next, AttributeModifier.Operation.ADD_VALUE));
@@ -640,6 +684,7 @@ public final class AnniversaryCandyManager {
                     s.purpleHeliTicks,
                     s.whiteAscendTicks,
                     s.whiteWingsTicks,
+                    s.pinkSpiralTicks,
                     s.bleedTicks
             ));
         }
@@ -667,7 +712,10 @@ public final class AnniversaryCandyManager {
         int whiteAscendTicks;
         int whiteWingsTicks;
         int bleedTicks;
+        int pinkNoFallTicks;
+        int pinkSpiralTicks;
         int lastOrangeSoundTick;
+        int lastRedShrinkTick = -100;
 
         boolean isEmpty() {
             return redFireTicks <= 0
@@ -678,7 +726,9 @@ public final class AnniversaryCandyManager {
                     && purpleHeliTicks <= 0
                     && whiteAscendTicks <= 0
                     && whiteWingsTicks <= 0
-                    && bleedTicks <= 0;
+                    && bleedTicks <= 0
+                    && pinkNoFallTicks <= 0
+                    && pinkSpiralTicks <= 0;
         }
     }
 

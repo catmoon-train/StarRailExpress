@@ -905,7 +905,8 @@ public final class FakeSteveDirector {
     private static int livingHumanCount(ServerLevel level) {
         int count = 0;
         for (ServerPlayer player : level.players()) {
-            if (GameUtils.isPlayerAliveAndSurvival(player) && !isReplaced(player)) {
+            if (GameUtils.isPlayerAliveAndSurvival(player) && !isReplaced(player)
+                    && !io.wifi.starrailexpress.api.VictoryExclusionApi.isExcluded(player, null)) {
                 count++;
             }
         }

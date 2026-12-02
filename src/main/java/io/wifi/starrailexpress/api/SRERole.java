@@ -3166,6 +3166,14 @@ public abstract class SRERole extends SREAbstractInfoClass {
     }
 
     /**
+     * 查询具体玩家当前是否应从其它独立中立职业的胜利判断中排除。
+     * 角色可重写此方法以支持按状态动态排除。
+     */
+    public boolean isExcludedFromOtherRoleVictory(Player player) {
+        return this.notCountedInOtherRoleVictory;
+    }
+
+    /**
      * 标记该职业「不计入其它职业胜利结算」。
      *
      * @param flag 是否不计入其它职业胜利结算
@@ -3183,10 +3191,7 @@ public abstract class SRERole extends SREAbstractInfoClass {
      * @return 是否不计入
      */
     public static boolean isVictoryCountExcluded(Player player) {
-        if (player == null)
-            return false;
-        var role = SREGameWorldComponent.KEY.get(player.level()).getRole(player);
-        return role != null && role.isNotCountedInOtherRoleVictory();
+        return VictoryExclusionApi.isExcluded(player);
     }
 
     public boolean isHiddenForRoleRotation() {

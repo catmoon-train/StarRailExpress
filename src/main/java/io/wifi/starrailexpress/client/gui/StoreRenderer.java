@@ -36,6 +36,17 @@ public class StoreRenderer {
 
     public static void renderHud(Font renderer, @NotNull LocalPlayer player, @NotNull GuiGraphics context,
             float delta) {
+        renderAligned(renderer, player, context, delta, context.guiWidth() - 4, 6, true);
+    }
+
+    /** 在指定右边界与顶部 Y 坐标处渲染金币与代币，供卡片内对齐使用。 */
+    public static void renderInCard(Font renderer, @NotNull LocalPlayer player, @NotNull GuiGraphics context,
+            float delta, int rightEdgeX, int y) {
+        renderAligned(renderer, player, context, delta, rightEdgeX, y, false);
+    }
+
+    private static void renderAligned(Font renderer, @NotNull LocalPlayer player, @NotNull GuiGraphics context,
+            float delta, int rightEdgeX, int y, boolean legacyHudOffset) {
         SREGameWorldComponent gameWorldComponent = SREGameWorldComponent.KEY.get(player.level());
         SRERole role = gameWorldComponent.getRole(player);
         if (role == null) {
@@ -47,14 +58,11 @@ public class StoreRenderer {
                 offsetDelta = balance > view.getTarget() ? .6f : -.6f;
                 view.setTarget(balance);
             }
-            float r = 1f;
-            float g = 1f;
-            float b = 1f;
-            int colour = Mth.color(r, g, b) | 0xFF000000;
-            int coinX = context.guiWidth() - 12;
-            int coinY = 6;
+            int colour = Mth.color(1f, 1f, 1f) | 0xFF000000;
+            int iconWidth = renderer.width(ShopEntry.Currency.MONEY.iconText());
+            int coinX = legacyHudOffset ? context.guiWidth() - 12 : rightEdgeX - iconWidth;
             context.pose().pushPose();
-            context.pose().translate(coinX, coinY, 0);
+            context.pose().translate(coinX, y, 0);
             view.render(renderer, context, 0, 0, colour, delta);
             context.pose().popPose();
             offsetDelta = Mth.lerp(delta / 16, offsetDelta, 0f);
@@ -66,19 +74,17 @@ public class StoreRenderer {
                         ShopEntry.Currency.MINIGAME_TOKEN.amountText(minigameTask.getTokens()));
                 int spacing = 8;
                 int coinWidth = view.getWidth(renderer);
-                int tokenX = coinX - coinWidth - spacing - renderer.width(tokenText)+8;
-                int tokenY = coinY;
-                context.drawString(renderer, tokenText, tokenX, tokenY, 0xFFFFD700, false);
+                int tokenX = coinX - coinWidth - spacing - renderer.width(tokenText) + 8;
+                context.drawString(renderer, tokenText, tokenX, y, 0xFFFFD700, false);
             }
         } else {
-            // 小游戏代币（货币）：无金币时显示在右上角
+            // 小游戏代币（货币）：无金币时右对齐显示
             SREPlayerMinigameTaskComponent minigameTask = SREPlayerMinigameTaskComponent.KEY.get(player);
             if (minigameTask != null && minigameTask.getTokens() > 0) {
                 Component tokenText = Component.translatable("hud.sre.game_token",
                         ShopEntry.Currency.MINIGAME_TOKEN.amountText(minigameTask.getTokens()));
-                int tokenX = context.guiWidth() - 4 - renderer.width(tokenText);
-                int tokenY = 6;
-                context.drawString(renderer, tokenText, tokenX, tokenY, 0xFFFFD700, false);
+                int tokenX = rightEdgeX - renderer.width(tokenText);
+                context.drawString(renderer, tokenText, tokenX, y, 0xFFFFD700, false);
             }
         }
     }
