@@ -5685,7 +5685,7 @@
   "message.noellesroles.pounce_glove.stunned": "被%s的撲擊手套擊暈",
   "message.noellesroles.grapple_hook.cooldown": "鉤索冷卻中",
   "message.noellesroles.grapple_hook.no_target": "15格內沒有可鉤住的方塊",
-  "message.noellesroles.vengeful_spirit.possess_start": "【怨靈】你已附身在 %s 身上：僅對方能聽到你的語音與聊天，附身期間你與其同勝負。",
+  "message.noellesroles.vengeful_spirit.possess_start": "【怨靈】你已附身在 %s 身上：僅對方能聽到你的語音與聊天。",
   "message.noellesroles.vengeful_spirit.target_died": "【怨靈】附身目標已死亡，你已回歸死亡頻道。",
   "message.noellesroles.vengeful_spirit.revived": "【怨靈】你已復活，脫離附身目標並移除怨靈修飾符。",
   "message.noellesroles.vengeful_spirit.chat_format": "[怨靈] %s: %s"

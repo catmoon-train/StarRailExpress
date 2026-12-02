@@ -41,7 +41,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *     <li>附身期间语音与聊天只能被被附身者听到/看到</li>
  *     <li>附身目标死亡后自身回归死亡频道</li>
  *     <li>自身复活后脱离目标并移除怨灵修饰符</li>
- *     <li>附身期间与目标同胜负</li>
  * </ul>
  */
 public final class VengefulSpiritManager {
