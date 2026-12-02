@@ -89,6 +89,7 @@ public class RivalBladesRole extends CustomWinnerRole {
         super(identifier, 0xE63946, RoleTeam.NEUTRAL_SPECIAL, MoodType.FAKE, 600, true);
         setRoleData(RivalBladesRoleData::new);
         setNeutrals(true);
+        setSpecialNeutral(true);
         setCanUseKiller(false);
         setInnocent(false);
         setCanSeeCoin(true);

@@ -214,6 +214,7 @@ public final class LeaderFollowerEffects {
             case "anatman", "asatya" -> applyAnatmanAsatya(leader, follower);
             case "lender" -> applyLender(leader, follower);
             case "daywalker" -> applyDaywalker(leader, follower);
+            case "rival_blades" -> applyRivalBlades(leader, follower);
             default -> applyGeneric(leader, follower);
         }
     }
@@ -241,6 +242,14 @@ public final class LeaderFollowerEffects {
     }
 
     // ==================== 具体效果 ====================
+
+    /** 对立双刃：仅被点名的追随者 +1 层护盾与永久速度1；领袖获得一把刀和永久速度1 */
+    private static void applyRivalBlades(ServerPlayer leader, ServerPlayer follower) {
+        SREArmorPlayerComponent.KEY.get(follower).addArmor();
+        permanentEffect(follower, MobEffects.MOVEMENT_SPEED, 0);
+        giveItem(leader, TMMItems.KNIFE.getDefaultInstance());
+        permanentEffect(leader, MobEffects.MOVEMENT_SPEED, 0);
+    }
 
     /** 呆呆鸟：领袖投票权重 ×2.5、领袖得刀；追随者呆呆鸟 +1 层护盾 */
     private static void applyDummyBird(ServerPlayer leader, ServerPlayer follower) {
