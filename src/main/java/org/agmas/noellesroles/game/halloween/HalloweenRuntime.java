@@ -47,7 +47,6 @@ public final class HalloweenRuntime {
         HalloweenItems.initialize();
         org.agmas.noellesroles.game.halloween.online.HalloweenOnlineSync.register();
         org.agmas.noellesroles.game.halloween.ambience.HalloweenAmbience.register();
-        HalloweenNetwork.register();
         HalloweenSoulLinks.register();
         org.agmas.noellesroles.game.halloween.pumpkin.PumpkinSpiritHandler.register();
         HalloweenCombat.register();

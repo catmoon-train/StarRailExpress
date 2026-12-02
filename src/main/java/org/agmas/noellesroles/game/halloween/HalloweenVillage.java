@@ -10,7 +10,6 @@ import io.wifi.starrailexpress.util.SRENetworkMessageUtils;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
@@ -60,9 +59,6 @@ public final class HalloweenVillage {
         if (registered) return;
         registered = true;
         FabricDefaultAttributeRegistry.register(NPC, VillageNpc.attributes());
-        PayloadTypeRegistry.playS2C().register(VillagePackets.Open.ID, VillagePackets.Open.CODEC);
-        PayloadTypeRegistry.playS2C().register(VillagePackets.Night.ID, VillagePackets.Night.CODEC);
-        PayloadTypeRegistry.playC2S().register(VillagePackets.Buy.ID, VillagePackets.Buy.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(VillagePackets.Buy.ID,
                 (packet, context) -> context.server().execute(() -> buy(context.player(), packet)));
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {

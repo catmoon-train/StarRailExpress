@@ -1,6 +1,5 @@
 package org.agmas.noellesroles.game.halloween;
 
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -47,12 +46,6 @@ public final class HalloweenNetwork {
                     return new Snapshot(dimension, states);
                 });
         @Override public Type<? extends CustomPacketPayload> type() { return ID; }
-    }
-
-    public static void register() {
-        PayloadTypeRegistry.playS2C().register(Snapshot.ID, Snapshot.CODEC);
-        PayloadTypeRegistry.playS2C().register(PumpkinHideoutS2CPayload.ID, PumpkinHideoutS2CPayload.CODEC);
-        PayloadTypeRegistry.playS2C().register(HalloweenSawS2CPayload.ID, HalloweenSawS2CPayload.CODEC);
     }
 
     public static void sync(ServerLevel level) {

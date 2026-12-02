@@ -12,7 +12,8 @@
 3. 客户端入口固定一次调用
    `org.agmas.noellesroles.game.halloween.pumpkin.client.PumpkinSpiritClient.register()`。
 4. 真实任务完成后一次调用 `PumpkinSpiritHandler.onTaskCompleted(ServerPlayer)`。
-   此回调给8格内其他存活南瓜精 +1 南瓜。自己的任务收入由 `PumpkinTaskIncomeMixin` 在默认收入计算后、账本记录前替换为60金币，不叠加普通中立任务金币。
+   此回调给8格内其他存活南瓜精 +1 南瓜。自己的任务收入目标为 60 金币、不叠加普通中立任务金币；
+   当前实现未见 `PumpkinTaskIncomeMixin`（职业已设置 `setPassiveIncome(false)`），该项需人工确认实现方式。
 5. 有效敲门奖励成功、CD 已消耗后调用 `PumpkinSpiritHandler.onDoorKnocked(ServerPlayer)`。
 6. 正常糖果效果确认成功后、`stack.shrink(1)` 前，传**真实被消费栈**调用
    `PumpkinSpiritHandler.onCandyConsumed(ServerPlayer, ItemStack)`。
@@ -25,15 +26,15 @@
 8. 在主 mixin json 的 `mixins` 数组中加入（相对于 `org.agmas.noellesroles.mixin`）：
    ```json
    [
-     "halloween.pumpkin.PumpkinDeathMixin",
      "halloween.pumpkin.PumpkinPlayerMixin",
      "halloween.pumpkin.PumpkinPickupMixin",
-     "halloween.pumpkin.PumpkinHeadMenuMixin",
-     "halloween.pumpkin.PumpkinCooldownMixin",
-     "halloween.pumpkin.PumpkinTaskIncomeMixin"
+     "halloween.pumpkin.PumpkinHeadMenuMixin"
    ]
    ```
    全部为公共端 mixin，无客户端专用 mixin。
+   原设计中的 `PumpkinDeathMixin`、`PumpkinCooldownMixin`、`PumpkinTaskIncomeMixin` 当前未注册：
+   死亡奖励已改用 `OnPlayerDeathWithKiller.FINAL_EVENT` 监听，更符合“事件优先”规范；
+   技能 CD 冻结与任务收入替换的实现方式需人工确认。
 9. 三语片段在本任务 scratch 的 `pumpkin-{zh_cn,zh_tw,en_us}.json`，按顶层资源域
    `noellesroles` / `role_modifier_intro` 分别合入对应资源包语言文件。
 
@@ -65,7 +66,8 @@
   保留原有 mayfly/flying 和先前无 predicate 的实体伪装及原到期时刻；别人中途改了形态不覆盖它。
   原来有自定义结束 predicate 的实体伪装不支持无损快照，技能拒绝施放且不消耗 CD；不会破坏该形态。
   Morph 玩家皮肤层从不修改。旁观/创造的能力由游戏模式接管，不用旧冒险能力覆盖。
-  统一技能组件原 API 不冻结 CD，因此专用 mixin 仅为南瓜精冻结双端技能 tick。
+  统一技能组件原 API 不冻结 CD；原设计用专用 mixin 仅为南瓜精冻结双端技能 tick，
+  当前未注册该 mixin，需人工确认 CD 冻结是否仍生效。
 - 普通攻击双端拦截原伤害；服务端须存活、非安全期、3 格内、视线无遮挡。
   同目标 60 秒内只成功一次，成功戴 15 秒头并 +1 南瓜。
   GameMode 解析真实凶手后、任何护盾/奖励之前，连 forceDeath 也阻断南瓜精击杀；

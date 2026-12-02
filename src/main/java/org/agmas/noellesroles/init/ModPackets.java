@@ -540,5 +540,25 @@ public class ModPackets {
                         org.agmas.noellesroles.game.minigame.weightlifting.WeightliftingMinigameSessions
                                 .handleExit(context.player(), payload.benchPos())));
         org.agmas.noellesroles.game.minigame.weightlifting.WeightliftingMinigameSessions.registerEvents();
+
+        // 万圣节活动网络包：统一在此注册，功能类只保留接收器与业务逻辑。
+        PayloadTypeRegistry.playS2C().register(
+                org.agmas.noellesroles.game.halloween.HalloweenNetwork.Snapshot.ID,
+                org.agmas.noellesroles.game.halloween.HalloweenNetwork.Snapshot.CODEC);
+        PayloadTypeRegistry.playS2C().register(
+                org.agmas.noellesroles.game.halloween.PumpkinHideoutS2CPayload.ID,
+                org.agmas.noellesroles.game.halloween.PumpkinHideoutS2CPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(
+                org.agmas.noellesroles.game.halloween.HalloweenSawS2CPayload.ID,
+                org.agmas.noellesroles.game.halloween.HalloweenSawS2CPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(
+                org.agmas.noellesroles.game.halloween.village.VillagePackets.Open.ID,
+                org.agmas.noellesroles.game.halloween.village.VillagePackets.Open.CODEC);
+        PayloadTypeRegistry.playS2C().register(
+                org.agmas.noellesroles.game.halloween.village.VillagePackets.Night.ID,
+                org.agmas.noellesroles.game.halloween.village.VillagePackets.Night.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                org.agmas.noellesroles.game.halloween.village.VillagePackets.Buy.ID,
+                org.agmas.noellesroles.game.halloween.village.VillagePackets.Buy.CODEC);
     }
 }
