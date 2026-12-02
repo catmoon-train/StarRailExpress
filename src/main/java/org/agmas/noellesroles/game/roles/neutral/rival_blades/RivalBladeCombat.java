@@ -356,21 +356,19 @@ public final class RivalBladeCombat {
             return;
         }
         long now = level.getGameTime();
-        Iterator<Map.Entry<UUID, ActiveLunge>> it = ACTIVE_LUNGES.entrySet().iterator();
-        while (it.hasNext()) {
-            ActiveLunge lunge = it.next().getValue();
+        for (ActiveLunge lunge : java.util.List.copyOf(ACTIVE_LUNGES.values())) {
             if (lunge.level != level) {
                 continue;
             }
             if (lunge.hit || now > lunge.endGameTime) {
-                it.remove();
+                ACTIVE_LUNGES.remove(lunge.attackerId, lunge);
                 continue;
             }
             ServerPlayer attacker = level.getServer().getPlayerList().getPlayer(lunge.attackerId);
             ServerPlayer rival = level.getServer().getPlayerList().getPlayer(lunge.rivalId);
             if (attacker == null || rival == null || !GameUtils.isPlayerAliveAndSurvival(attacker)
                     || !GameUtils.isPlayerAliveAndSurvival(rival) || !RivalBladesRole.isDueling(attacker)) {
-                it.remove();
+                ACTIVE_LUNGES.remove(lunge.attackerId, lunge);
                 continue;
             }
             // 撞墙提前终止
@@ -379,17 +377,17 @@ public final class RivalBladeCombat {
             BlockHitResult wallHit = level.clip(new ClipContext(
                     eye, ahead, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, attacker));
             if (wallHit.getType() == HitResult.Type.BLOCK) {
-                it.remove();
+                ACTIVE_LUNGES.remove(lunge.attackerId, lunge);
                 continue;
             }
             AABB box = attacker.getBoundingBox().inflate(0.85D);
             if (box.intersects(rival.getBoundingBox())) {
+                lunge.hit = true;
+                ACTIVE_LUNGES.remove(lunge.attackerId, lunge);
                 RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, attacker);
                 if (data != null) {
                     resolveLungeHit(attacker, rival, data, now);
                 }
-                lunge.hit = true;
-                it.remove();
             }
         }
     }

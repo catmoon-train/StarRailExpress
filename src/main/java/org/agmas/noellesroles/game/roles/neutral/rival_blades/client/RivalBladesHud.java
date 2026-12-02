@@ -27,7 +27,8 @@ public final class RivalBladesHud {
     public static void register() {
         RoleHudRenderCallback.EVENT.register(ModRoles.RIVAL_BLADES_ID, (context, tickCounter) -> {
             Minecraft client = Minecraft.getInstance();
-            if (client.player == null || SREClient.isPlayerSpectator()) {
+            if (client.player == null || client.options.hideGui || SREClient.isPlayerSpectator()
+                    || net.exmo.sre.camera.client.AdvancedCameraDirector.shouldOverride()) {
                 return;
             }
             if (client.player.hasEffect(ModEffects.SKILL_BANED)) {
@@ -47,10 +48,10 @@ public final class RivalBladesHud {
             } else if (data.phase == RivalBladesRoleData.Phase.WON_PENDING_FACTION) {
                 var font = client.font;
                 Component prompt = Component.translatable("hud.noellesroles.rival_blades.pending_faction");
-                int w = font.width(prompt);
-                context.drawString(font, prompt,
-                        context.guiWidth() - w - 12, context.guiHeight() - font.lineHeight - 14,
-                        0xFFFFD166);
+                int x = 12;
+                int y = context.guiHeight() - font.lineHeight - 12;
+                context.fill(x - 4, y - 3, x + font.width(prompt) + 4, y + font.lineHeight + 2, 0x80101218);
+                context.drawString(font, prompt, x, y, 0xFFFFD166);
             }
         });
     }
@@ -58,24 +59,23 @@ public final class RivalBladesHud {
     private static void renderDuelSidebar(
             FakeGuiGraphics context, Minecraft client, RivalBladesRoleData data) {
         var font = client.font;
-        int right = context.guiWidth() - 12;
-        int y = context.guiHeight() - font.lineHeight - 14;
+        int left = 12;
+        int lineH = font.lineHeight + 3;
+        int y = context.guiHeight() - font.lineHeight - 12;
 
         // 1. 脱战警告（2 分钟保护期结束后显示）
+        Component oocOrGrace = null;
+        int oocColor = 0xFF88CCFF;
         if (data.duelElapsedTicks >= RivalBladesRules.GRACE_TICKS && data.outOfCombatTicks > 100) {
             int remainTicks = Math.max(0, RivalBladesRules.OUT_OF_COMBAT_TRIGGER_TICKS - data.outOfCombatTicks);
-            Component oocText = remainTicks > 0
+            oocOrGrace = remainTicks > 0
                     ? Component.translatable("hud.noellesroles.rival_blades.ooc_warn",
                             String.format("%.1f", remainTicks / 20.0F))
                     : Component.translatable("hud.noellesroles.rival_blades.ooc_active");
-            int oocColor = remainTicks > 100 ? 0xFFFFAA33 : 0xFFFF4444;
-            context.drawString(font, oocText, right - font.width(oocText), y, oocColor);
-            y -= font.lineHeight + 3;
+            oocColor = remainTicks > 100 ? 0xFFFFAA33 : 0xFFFF4444;
         } else if (data.duelElapsedTicks < RivalBladesRules.GRACE_TICKS) {
             int graceSec = (int) Math.ceil((RivalBladesRules.GRACE_TICKS - data.duelElapsedTicks) / 20.0D);
-            Component graceText = Component.translatable("hud.noellesroles.rival_blades.grace", graceSec);
-            context.drawString(font, graceText, right - font.width(graceText), y, 0xFF88CCFF);
-            y -= font.lineHeight + 3;
+            oocOrGrace = Component.translatable("hud.noellesroles.rival_blades.grace", graceSec);
         }
 
         // 2. 战术道具累计战斗解锁进度
@@ -90,13 +90,26 @@ public final class RivalBladesHud {
                     Math.max(0, (RivalBladesRules.ITEM_GUN_TICKS - data.combatActiveTicks) / 20));
             default -> Component.translatable("hud.noellesroles.rival_blades.items_complete");
         };
-        context.drawString(font, itemLine, right - font.width(itemLine), y, 0xFFCCCCCC);
-        y -= font.lineHeight + 3;
 
-        // 3. 当前阶位与下一个战斗技能解锁倒计时
+        // 3. 当前阶位
         Component tierLine = Component.translatable("hud.noellesroles.rival_blades.tier", data.unlockedTier, 5);
         int tierColor = data.side == 1 ? 0xFF66B2FF : 0xFFFF6677;
-        context.drawString(font, tierLine, right - font.width(tierLine), y, tierColor);
+
+        int maxW = Math.max(font.width(itemLine), font.width(tierLine));
+        if (oocOrGrace != null) {
+            maxW = Math.max(maxW, font.width(oocOrGrace));
+        }
+        int lines = oocOrGrace != null ? 3 : 2;
+        int topY = y - (lines - 1) * lineH;
+        context.fill(left - 4, topY - 4, left + maxW + 5, y + font.lineHeight + 3, 0x77101218);
+
+        if (oocOrGrace != null) {
+            context.drawString(font, oocOrGrace, left, y, oocColor);
+            y -= lineH;
+        }
+        context.drawString(font, itemLine, left, y, 0xFFDDDDDD);
+        y -= lineH;
+        context.drawString(font, tierLine, left, y, tierColor);
     }
 
     private static void renderClashOverlay(
