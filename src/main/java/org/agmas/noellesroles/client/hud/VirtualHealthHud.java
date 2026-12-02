@@ -64,7 +64,7 @@ public final class VirtualHealthHud {
         Component label = Component.translatable("hud.noellesroles.virtual_health", current, max);
         int barWidth = Math.min(width - 16, Math.max(140, client.font.width(label) + 12));
         int x = (width - barWidth) / 2;
-        int y = Math.max(4, height - 88);
+        int y = 16;
         boolean flash = STATE.flashing();
         g.drawCenteredString(client.font, label, width / 2, y, flash ? 0xFFFFFFFF : SRETheme.TEXT);
         g.fill(x, y + 11, x + barWidth, y + 15, 0xAA000000);
