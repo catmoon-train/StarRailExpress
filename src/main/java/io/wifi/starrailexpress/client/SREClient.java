@@ -1592,14 +1592,6 @@ public class SREClient implements ClientModInitializer {
             result = getInstinctHighlight(target);
             cachedHighLightMap.put(target.getUUID(), result);
         }
-        if (result.isEmpty()
-                && org.agmas.noellesroles.client.FlowStateShader.INSTANCE.isFlowActive()
-                && target instanceof Player other
-                && other != Minecraft.getInstance().player
-                && !other.isSpectator()
-                && !other.isInvisible()) {
-            return OptionalInt.of(0xF5F7FF);
-        }
         return result;
     }
 
