@@ -260,7 +260,7 @@ public class NRModifiers {
     public static void init() {
         FAKE_STEVE_REPLACED.addBothRelatedRole(ModRoles.FAKE_STEVE);
         EXPEDITION.civilianOnly = true;
-        EXPEDITION.cannotBeAppliedTo = new HashSet<>(List.of(ModRoles.GHOST));
+        EXPEDITION.cannotBeAppliedTo = new HashSet<>(List.of(ModRoles.GHOST, ModRoles.RETURN_VIGILANTE));
         INTROVERTED.civilianOnly = true;
         // 胆小鬼只出现在平民身上（平民：好人阵营且不属于警长阵营，见 RoleTeam.CIVILIAN）
         COWARD.setCanOnlyBeAppliedToTeam(RoleTeam.CIVILIAN);

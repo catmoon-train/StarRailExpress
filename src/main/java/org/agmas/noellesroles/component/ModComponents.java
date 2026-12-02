@@ -80,6 +80,11 @@ public class ModComponents implements EntityComponentInitializer, WorldComponent
       ResourceLocation.fromNamespaceAndPath(Noellesroles.MOD_ID, "death_penalty"),
       DeathPenaltyComponent.class);
 
+  /** 返魂义警：跨转职保留的反生次数、冷却与复生状态。 */
+  public static final ComponentKey<org.agmas.noellesroles.game.roles.vigilante.returnvigilante.ReturnVigilantePlayerComponent> RETURN_VIGILANTE = ComponentRegistry.getOrCreate(
+      ResourceLocation.fromNamespaceAndPath(Noellesroles.MOD_ID, "return_vigilante"),
+      org.agmas.noellesroles.game.roles.vigilante.returnvigilante.ReturnVigilantePlayerComponent.class);
+
   public static final ComponentKey<org.agmas.noellesroles.game.modifier.expedition.ExpeditionComponent> EXPEDITION = org.agmas.noellesroles.game.modifier.expedition.ExpeditionComponent.KEY;
 
   public static final ComponentKey<TemporaryEffectPlayerComponent> TEMPORARY_EFFECT = ComponentRegistry.getOrCreate(
@@ -139,6 +144,11 @@ public class ModComponents implements EntityComponentInitializer, WorldComponent
     registry.beginRegistration(Player.class, DEATH_PENALTY)
         .respawnStrategy(RespawnCopyStrategy.NEVER_COPY)
         .end(DeathPenaltyComponent::new);
+
+    // 注册返魂义警组件 - 转职为义警期间仍需保留次数与冷却
+    registry.beginRegistration(Player.class, RETURN_VIGILANTE)
+        .respawnStrategy(RespawnCopyStrategy.NEVER_COPY)
+        .end(org.agmas.noellesroles.game.roles.vigilante.returnvigilante.ReturnVigilantePlayerComponent::new);
 
     // 注册远征队组件
     registry.beginRegistration(Player.class, EXPEDITION)

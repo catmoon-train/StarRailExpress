@@ -397,6 +397,15 @@ public class ModRolesInitialEventRegister {
                         comc.init();
                 }
             }
+            // 返魂义警死亡后变回本职业时保留反生次数与冷却，只有新一局分配才重置。
+            if (role.equals(ModRoles.RETURN_VIGILANTE) && player instanceof ServerPlayer serverPlayer) {
+                var rv = org.agmas.noellesroles.game.roles.vigilante.returnvigilante.ReturnVigilantePlayerComponent.KEY
+                        .get(serverPlayer);
+                if (!org.agmas.noellesroles.game.roles.vigilante.returnvigilante.ReturnVigilanteRole
+                        .shouldKeepData(serverPlayer)) {
+                    rv.init();
+                }
+            }
             // 画家角色初始化（init 由 RoleData 在职业赋予时自动调用）
             // 葬仪角色初始化（数据由 RoleData 在职业赋予时自动初始化）
             // 幻音师角色初始化（init 由 RoleData 在职业赋予时自动调用）

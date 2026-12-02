@@ -672,6 +672,18 @@ public class ModPacketsReciever {
       });
     });
 
+    // 返魂义警「反生」：房间与阵营选择由服务端再次校验
+    ServerPlayNetworking.registerGlobalReceiver(
+        org.agmas.noellesroles.packet.ReturnVigilanteRebirthC2SPacket.ID, (payload, context) -> {
+          context.server().execute(() -> {
+            if (!(context.player() instanceof ServerPlayer player)) return;
+            SREGameWorldComponent game = SREGameWorldComponent.KEY.get(player.level());
+            if (!game.isRole(player, ModRoles.RETURN_VIGILANTE)) return;
+            org.agmas.noellesroles.game.roles.vigilante.returnvigilante.ReturnVigilanteRole
+                .handleChoice(player, payload);
+          });
+        });
+
     // 阿蒙背包点选玩家包：附身到点选的成熟宿主身上（进入附身）。校验由 setPossessTarget 内部处理。
     ServerPlayNetworking.registerGlobalReceiver(ModPackets.AMON_SELECT_TARGET_PACKET, (payload, context) -> {
       if (context.player().hasEffect(ModEffects.SAFE_TIME))// 安全时间

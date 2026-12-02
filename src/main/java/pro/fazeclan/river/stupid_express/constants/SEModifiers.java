@@ -248,6 +248,8 @@ public class SEModifiers {
             .setAddedVersion("4.4");
 
     public static void init() {
+        // 返魂义警以旁观状态开局，难民复活规则与其反生流程冲突
+        REFUGEE.cannotBeAppliedTo = new HashSet<>(List.of(ModRoles.RETURN_VIGILANTE));
         // 设置双重人格的最大分配数量（从配置读取）
         SPLIT_PERSONALITY.setDefaultMax(SREConfig.instance().splitPersonalityMax);
         SPLIT_PERSONALITY.civilianOnly = true;

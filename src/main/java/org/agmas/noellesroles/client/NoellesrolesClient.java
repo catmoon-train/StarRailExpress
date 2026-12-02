@@ -815,6 +815,12 @@ public class NoellesrolesClient implements ClientModInitializer {
             var client = context.client();
             client.execute(() -> client.setScreen(new ConductorDoorSelectScreen(payload.doors())));
         });
+        ClientPlayNetworking.registerGlobalReceiver(
+                org.agmas.noellesroles.packet.ReturnVigilanteRoomListS2CPacket.ID, (payload, context) -> {
+                    var client = context.client();
+                    client.execute(() -> client.setScreen(
+                            new org.agmas.noellesroles.client.screen.ReturnVigilanteRebirthScreen(payload.rooms())));
+                });
         ClientPlayNetworking.registerGlobalReceiver(ProblemScreenOpenC2SPacket.ID, (payload, context) -> {
             var client = context.client();
             client.execute(() -> {

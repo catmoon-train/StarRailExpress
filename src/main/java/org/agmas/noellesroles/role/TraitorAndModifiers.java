@@ -285,7 +285,8 @@ public class TraitorAndModifiers {
     // ==================== 初始化方法 ====================
     public static void init() {
         // 起义军修饰符排除巫毒师职业与藤原妹红
-        REBEL.cannotBeAppliedTo = new HashSet<>(List.of(ModRoles.VOODOO, THLostForestRoles.MOKOU));
+        REBEL.cannotBeAppliedTo = new HashSet<>(
+                List.of(ModRoles.VOODOO, THLostForestRoles.MOKOU, ModRoles.RETURN_VIGILANTE));
 
         // 鬼祟与魔术师互斥：魔术师自带假身份（杀手方按伪装身份看待），
         // 再叠一层「靠近即不可被透视」会让伪装语义混乱。互斥关系不写进职业介绍。

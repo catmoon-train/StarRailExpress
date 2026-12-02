@@ -470,6 +470,13 @@ public class ModPackets {
         PayloadTypeRegistry.playS2C().register(ConductorDoorListS2CPacket.ID, ConductorDoorListS2CPacket.CODEC);
         PayloadTypeRegistry.playC2S().register(ConductorSelectDoorC2SPacket.ID, ConductorSelectDoorC2SPacket.CODEC);
 
+        PayloadTypeRegistry.playS2C().register(
+                org.agmas.noellesroles.packet.ReturnVigilanteRoomListS2CPacket.ID,
+                org.agmas.noellesroles.packet.ReturnVigilanteRoomListS2CPacket.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                org.agmas.noellesroles.packet.ReturnVigilanteRebirthC2SPacket.ID,
+                org.agmas.noellesroles.packet.ReturnVigilanteRebirthC2SPacket.CODEC);
+
         PayloadTypeRegistry.playS2C().register(MediumSeanceOpenS2CPacket.ID, MediumSeanceOpenS2CPacket.CODEC);
         PayloadTypeRegistry.playS2C().register(MediumSeanceCloseS2CPacket.ID, MediumSeanceCloseS2CPacket.CODEC);
         PayloadTypeRegistry.playC2S().register(MediumAnswerC2SPacket.ID, MediumAnswerC2SPacket.CODEC);
