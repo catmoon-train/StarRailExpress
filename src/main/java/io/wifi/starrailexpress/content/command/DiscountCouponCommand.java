@@ -35,7 +35,7 @@ import java.util.List;
  * <ul>
  * <li>{@code /sre:coupon give} —— 给自己一张默认 5 折的折扣券。</li>
  * <li>{@code /sre:coupon give <percent>} —— 给自己一张指定折扣的券；{@code percent} 是购买时需要支付的
- * 价格百分比（1~100），例如 50 = 5 折、95 = 95 折、80 = 8 折。</li>
+ * 价格百分比（1~200），例如 50 = 5 折、95 = 95 折、80 = 8 折、150 = 15 折（溢价券，商店不会自动使用）。</li>
  * <li>{@code /sre:coupon give <percent> <target>} —— 发给指定玩家（可多个）。</li>
  * </ul>
  */
@@ -48,7 +48,7 @@ public final class DiscountCouponCommand {
                 .requires(source -> source.hasPermission(2))
                 .then(Commands.literal("give")
                         .executes(ctx -> give(ctx, DiscountCouponItem.DEFAULT_DISCOUNT, null))
-                        .then(Commands.argument("percent", IntegerArgumentType.integer(1, 100))
+                        .then(Commands.argument("percent", IntegerArgumentType.integer(1, 200))
                                 .executes(ctx -> give(ctx, IntegerArgumentType.getInteger(ctx, "percent"), null))
                                 .then(Commands.argument("target", EntityArgument.players())
                                         .executes(ctx -> give(ctx, IntegerArgumentType.getInteger(ctx, "percent"),

@@ -27,7 +27,7 @@
   "sre_commands.tmm.money.name": "金币",
   "sre_commands.tmm.money.desc": "查看、设置或增加玩家的金币数量。",
   "sre_commands.sre.coupon.name": "折扣券",
-  "sre_commands.sre.coupon.desc": "发放折扣券：/sre:coupon give [支付百分比 1~100] [玩家]。50 即 5 折，默认 5 折；购买商店金币商品时自动消耗一张并按折扣扣金币。",
+  "sre_commands.sre.coupon.desc": "发放折扣券：/sre:coupon give [支付百分比 1~200] [玩家]。50 即 5 折，默认 5 折（150 即溢价券）；购买商店金币商品时自动消耗一张能省钱的券并按折扣扣金币。",
   "sre_commands.tmm.mood.name": "心情 (SAN)",
   "sre_commands.tmm.mood.desc": "查看或设置玩家的心情(理智)值, 范围 0.0~1.0。",
   "sre_commands.tmm.autostart.name": "自动开始",

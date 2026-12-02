@@ -85,13 +85,15 @@ public interface SREDataComponentTypes {
     DataComponentType<String> CUSTOM_BLOCK_ID = register("custom_block_id",
             stringBuilder -> stringBuilder.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
     /**
-     * 折扣券的折扣：购买商品时<b>需要支付</b>的价格百分比（1~100），默认 50 即「5 折」。
+     * 折扣券的折扣：购买商品时<b>需要支付</b>的价格百分比（1~200），默认 50 即「5 折」。
      *
      * <p>用「支付比例」而不是「折数」存，是为了能表达 95 折（支付 95%）这类非整数折数；
+     * 上限留到 200 是为了容纳「优惠大师」随机出的溢价券（如 150 = 15 折，比原价还贵）。
      * 展示时再换算成习惯的「X 折」（见 {@code DiscountCouponItem#formatZhe}）。</p>
      */
     DataComponentType<Integer> DISCOUNT = register("discount",
-            stringBuilder -> stringBuilder.persistent(Codec.intRange(1, 100)).networkSynchronized(ByteBufCodecs.VAR_INT));
+            stringBuilder -> stringBuilder.persistent(Codec.intRange(1, 200))
+                    .networkSynchronized(ByteBufCodecs.VAR_INT));
 
     private static <T> DataComponentType<T> register(String name,
             @NotNull UnaryOperator<DataComponentType.Builder<T>> builderOperator) {

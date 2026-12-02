@@ -73,7 +73,7 @@
 ### `sre:coupon give [percent] [target]`
 发放折扣券（购买商店金币商品时自动消耗一张，按券面折扣扣金币）。
 - **权限**：2
-- **结构**：`give [percent] [target]` —— `percent` 为购买时需要支付的百分比（1~100），`50` 即 5 折；省略时为默认 5 折，`target` 省略时发给自己
+- **结构**：`give [percent] [target]` —— `percent` 为购买时需要支付的百分比（1~200），`50` 即 5 折（默认），`150` 即溢价券（商店不会自动使用）；`target` 省略时发给自己
 - **示例**：`/sre:coupon give 80 @p`（发一张 8 折券）
 
 ### `tmm:minigame_coin set|add|get [amount] [targets]`

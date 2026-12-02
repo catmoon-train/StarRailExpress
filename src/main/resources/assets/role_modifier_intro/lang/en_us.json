@@ -655,8 +655,10 @@
   "info.screen.modifier.nature_calls": "Modifier\nIncreases the refresh weight of Toilet tasks by 75%%.",
   "info.screen.modifier.sweating": "Modifier\nIncreases the refresh weight of Exercise tasks by 75%%.",
   "info.screen.modifier.deep_thought": "Modifier\nIncreases the refresh weight of Meditate tasks by 75%%.",
+  "info.screen.modifier.discount_master": "Modifier\nEvery 2 minutes you receive a discount coupon.\nIts rate is random between 50%% and 150%% of the price.\nBuying a coin item from the shop automatically uses the cheapest coupon that actually saves money; coupons at or above the base price are never used automatically and can be thrown away.",
   "info.screen.modifier.sleepy": "Modifier\nIncreases the refresh weight of Sleep tasks by 75%%.",
   "info.screen.modifier.vengeful_spirit": "Hidden Modifier\nUpon death, possess your killer as a spirit.\nWhile possessing, only your host can hear your voice or see your chat.\nIf your host dies, you return to the dead channel; if you revive, you detach and lose this modifier.\nWhile possessing, you share victory and defeat with your host.",
   "info.screen.modifier.gluttony": "Modifier\nIncreases your eating speed by 50%%.",
-  "info.screen.modifier.instant_eat": "Modifier\nRight-click food to consume it instantly."
+  "info.screen.modifier.instant_eat": "Modifier\nRight-click food to consume it instantly.",
+  "info.screen.modifier.veteran_sleeper": "Modifier\nYou start the round with a sleeping bag.\nThe sleeping bag lets you lie down and sleep on the ground, then needs a short cooldown."
 }

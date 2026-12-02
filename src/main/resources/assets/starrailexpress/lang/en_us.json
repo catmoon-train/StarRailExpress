@@ -5017,6 +5017,8 @@
   "item.starrailexpress.sleeping_bag": "Sleeping Bag",
   "menu.sre.anniversary_event.title": "★ 1ST ANNIVERSARY CELEBRATION ★",
   "menu.sre.anniversary_event.subtitle": "Thank you for riding the StarRail Express this past year!",
+  "message.modifier.discount_master.coupon": "Discount Master: received a coupon (pay %2$s%%)",
+  "message.modifier.veteran_sleeper.given": "Veteran Sleeper: you received a sleeping bag",
   "message.sleeping_bag.finished": "You wake up feeling refreshed!",
   "message.sleeping_bag.hurt": "You were woken up by an attack!",
   "message.sleeping_bag.in_liquid": "You can't sleep here",
@@ -5025,7 +5027,9 @@
   "message.sleeping_bag.wake": "You get up from the sleeping bag",
   "message.tip.coupon_used": "Used a discount coupon (paid %2$s%%), saving %3$s coins",
   "tooltip.starrailexpress.discount_coupon.desc": "Buying from the shop consumes one coupon and lowers the coin price",
+  "tooltip.starrailexpress.discount_coupon.neutral": "Discount: pay %2$s%% (same as the base price, never used automatically)",
   "tooltip.starrailexpress.discount_coupon.rate": "Discount: pay %2$s%% of the price",
+  "tooltip.starrailexpress.discount_coupon.surcharge": "Surcharge: pay %2$s%% (more expensive than the base price, never used automatically)",
   "tooltip.starrailexpress.sleeping_bag": "Right-click to lie down and sleep on the ground for %s seconds",
   "tooltip.starrailexpress.sleeping_bag.cooldown": "Cooldown after use: %s seconds",
   "tooltip.starrailexpress.sleeping_bag.wake": "Taking damage or sneaking wakes you up early"

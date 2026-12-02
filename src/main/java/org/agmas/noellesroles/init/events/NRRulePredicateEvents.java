@@ -231,7 +231,9 @@ public class NRRulePredicateEvents {
                 "minecraft:lantern",
                 "noellesroles:passbook",
                 "noellesroles:tomato",
-                "minecraft:written_book"));
+                "minecraft:written_book",
+                // 折扣券：可按 Q 丢出去（同时进入 canThrowItems，物品说明会标注「可丢出」）
+                "starrailexpress:discount_coupon"));
     }
 
     private static void populateCanThrowItems() {

@@ -5044,6 +5044,8 @@
   "item.starrailexpress.sleeping_bag": "睡袋",
   "menu.sre.anniversary_event.title": "★ 一週年慶典活動開啟 ★",
   "menu.sre.anniversary_event.subtitle": "感謝各位乘客一年來的同行 · 祝星穹列車一週年快樂",
+  "message.modifier.discount_master.coupon": "優惠大師：獲得一張折扣券（%s 折）",
+  "message.modifier.veteran_sleeper.given": "資深睡眠者：你獲得了一個睡袋",
   "message.sleeping_bag.finished": "睡醒了，精神多了！",
   "message.sleeping_bag.hurt": "你被攻擊驚醒了！",
   "message.sleeping_bag.in_liquid": "這裡沒辦法躺下睡覺",
@@ -5052,7 +5054,9 @@
   "message.sleeping_bag.wake": "你從睡袋裡起來了",
   "message.tip.coupon_used": "已使用折扣券（%s 折），本次少花了 %3$s 金幣",
   "tooltip.starrailexpress.discount_coupon.desc": "在商店購買商品時自動消耗一張，按券面折扣扣除金幣",
+  "tooltip.starrailexpress.discount_coupon.neutral": "折扣：%s 折（與原價相同，商店不會自動使用）",
   "tooltip.starrailexpress.discount_coupon.rate": "折扣：%s 折",
+  "tooltip.starrailexpress.discount_coupon.surcharge": "溢價：%s 折（比原價更貴，商店不會自動使用）",
   "tooltip.starrailexpress.sleeping_bag": "右鍵直接躺在地上睡覺，持續 %s 秒",
   "tooltip.starrailexpress.sleeping_bag.cooldown": "使用後冷卻 %s 秒",
   "tooltip.starrailexpress.sleeping_bag.wake": "受到攻擊或按下潛行會提前醒來"

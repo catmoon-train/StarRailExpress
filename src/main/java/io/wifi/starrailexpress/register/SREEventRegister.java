@@ -66,6 +66,8 @@ public class SREEventRegister {
         AFKEventHandler.register();
         PlayerMountainHandler.register();
         io.wifi.starrailexpress.game.modes.funny.mob.MobRiotRules.registerEvents();
+        // 商店/折扣券相关修饰符（资深睡眠者：开局给睡袋；优惠大师：定时发折扣券）
+        io.wifi.starrailexpress.game.modifier.ShopModifiers.init();
         registerRoleEventEnableHandlers();
 
         // 远距离监控摄像头：开局按游玩区域强加载其视野区块，结束时立即撤销票据（release 可重复调用）。
@@ -199,6 +201,8 @@ public class SREEventRegister {
             io.wifi.starrailexpress.game.PendingDeathVoiceManager.tick(serv);
             // 睡袋：结算躺卧会话（原地固定、受击/潜行惊醒、到时起身、清理地上的睡袋模型）
             io.wifi.starrailexpress.content.item.SleepingBagManager.tick(serv);
+            // 优惠大师：每 2 分钟发一张随机折扣券
+            io.wifi.starrailexpress.game.modifier.ShopModifiers.tick(serv);
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             SRE.isLobby = SREConfig.instance().isLobby;
