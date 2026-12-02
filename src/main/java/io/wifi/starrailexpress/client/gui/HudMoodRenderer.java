@@ -366,21 +366,7 @@ public class HudMoodRenderer {
             context.pose().popPose();
         }
         context.pose().popPose();
-        int barX = 26;
-        int barY = Math.round(8 + textRenderer.lineHeight + 10 * moodOffset);
-        int trackAlpha = (int) (moodAlpha * 170);
-        int borderAlpha = (int) (moodAlpha * 200);
-        if (trackAlpha > 3) {
-            int fullW = Math.round(MOOD_BAR_WIDTH);
-            context.fill(barX - 1, barY - 1, barX + fullW + 1, barY + 3,
-                    (borderAlpha << 24) | (io.wifi.starrailexpress.client.ui.SRETheme.BORDER & 0x00FFFFFF));
-            context.fill(barX, barY, barX + fullW, barY + 2, (trackAlpha << 24) | 0x101012);
-        }
-        int fillW = Math.round(MOOD_BAR_WIDTH * Mth.clamp(moodRender, 0f, 1f));
-        if (fillW > 0) {
-            int finalColor = (color & 0x00FFFFFF) | ((int) (moodAlpha * 255) << 24);
-            context.fill(barX, barY, barX + fillW, barY + 2, finalColor);
-        }
+        renderMoodBar(context, textRenderer, color);
     }
 
     private static void renderKiller(@NotNull Font textRenderer, @NotNull FakeGuiGraphics context, int color, SRERole role) {
@@ -398,20 +384,23 @@ public class HudMoodRenderer {
         context.pose().translate(0, 3 * moodOffset, 0);
         context.blitSprite(moodIcon, 5, 6, 14, 17);
         context.pose().popPose();
-        int barX = 26;
+        renderMoodBar(context, textRenderer, color != 0 ? color : KILLER_BAR_COLOR);
+    }
+
+    private static void renderMoodBar(@NotNull FakeGuiGraphics context, @NotNull Font textRenderer, int color) {
+        // 与任务文字左边（x = 22）对齐，使用柔和半透明底槽
+        int barX = 22;
         int barY = Math.round(8 + textRenderer.lineHeight + 10 * moodOffset);
-        int trackAlpha = (int) (moodAlpha * 170);
-        int borderAlpha = (int) (moodAlpha * 200);
+        int trackAlpha = (int) (moodAlpha * 130);
+        int borderAlpha = (int) (moodAlpha * 90);
         if (trackAlpha > 3) {
             int fullW = Math.round(MOOD_BAR_WIDTH);
-            context.fill(barX - 1, barY - 1, barX + fullW + 1, barY + 3,
-                    (borderAlpha << 24) | (io.wifi.starrailexpress.client.ui.SRETheme.BORDER & 0x00FFFFFF));
-            context.fill(barX, barY, barX + fullW, barY + 2, (trackAlpha << 24) | 0x101012);
+            context.fill(barX - 1, barY - 1, barX + fullW + 1, barY + 3, (borderAlpha << 24));
+            context.fill(barX, barY, barX + fullW, barY + 2, (trackAlpha << 24) | 0x101014);
         }
         int fillW = Math.round(MOOD_BAR_WIDTH * Mth.clamp(moodRender, 0f, 1f));
         if (fillW > 0) {
-            int baseColor = color != 0 ? color : KILLER_BAR_COLOR;
-            int finalColor = (baseColor & 0x00FFFFFF) | ((int) (moodAlpha * 255) << 24);
+            int finalColor = (color & 0x00FFFFFF) | ((int) (moodAlpha * 255) << 24);
             context.fill(barX, barY, barX + fillW, barY + 2, finalColor);
         }
     }
