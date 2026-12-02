@@ -26,7 +26,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 「对立双刃」长刀第一人称与第三人称手持渲染动画：
+ * 「决斗双刃」长刀第一人称与第三人称手持渲染动画：
  * <ul>
  * <li>第一人称挥击：屏蔽原版挥击偏移并替换为四段连招曲线；</li>
  * <li>第一人称格挡：锁定标准手部锚点并屏蔽 UseAnim.NONE 后的重复装备偏移，防止刀身飞出屏幕；</li>

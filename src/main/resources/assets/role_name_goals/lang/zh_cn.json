@@ -773,7 +773,7 @@
   "announcement.star.role.vigilante": "义警",
   "announcement.star.goals.vigilante": "消灭所有凶手并保护平民",
   "announcement.star.role.return_vigilante": "返魂义警",
-  "announcement.star.goals.return_vigilante": "灵魂重返人间，继续守护乘客",
+  "announcement.star.goals.return_vigilante": "将执念化作光明，愿和平与你同在。",
   "announcement.star.win.return_vigilante": "乘客获胜！",
   "announcement.star.win.vigilante": "乘客获胜！",
   "announcement.star.win.vigilantes": "乘客获胜！",
@@ -901,6 +901,6 @@
   "announcement.star.modifier.noellesroles.vengeful_spirit": "怨灵",
   "announcement.star.modifier.noellesroles.gluttony": "暴食",
   "announcement.star.modifier.noellesroles.instant_eat": "一步到胃",
-  "announcement.star.role.rival_blades": "对立双刃",
-  "announcement.star.goals.rival_blades": "我们的战争，是改变世界的旋律 — 击败宿敌，决定你的最终阵营"
+  "announcement.star.role.rival_blades": "决斗双刃",
+  "announcement.star.goals.rival_blades": "我们的战争，是改变世界的旋律"
 }
