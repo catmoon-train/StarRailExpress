@@ -55,8 +55,8 @@ public final class TrainBottomHudLayout {
     public static final int BAR_WIDTH = 120;
     /** 状态条高度（统一为 4px，更精致清晰）。 */
     public static final int BAR_HEIGHT = 4;
-    /** 相邻两根状态条的中心线间距（= 条高 4 + 边框留白 6）。 */
-    public static final int BAR_PITCH = 10;
+    /** 相邻两根状态条的中心线间距（= 条高 4 + 留白 8，视觉更舒展）。 */
+    public static final int BAR_PITCH = 12;
     /** 状态条左侧图标尺寸 / 与条的间距；图标默认隐藏，按住 Shift 才出现。 */
     public static final int BAR_ICON_SIZE = 9;
     public static final int BAR_ICON_GAP = 5;
@@ -205,17 +205,15 @@ public final class TrainBottomHudLayout {
     private static void drawStyledBarInternal(GuiGraphics g, int x, int y, int width, int height, float value,
             int fillTopColor, int fillBottomColor, boolean criticalPulse, boolean centered) {
         float clamped = Mth.clamp(value, 0f, 1f);
-        int borderColor = SRETheme.BORDER;
+        int borderColor = 0x55000000;
         if (criticalPulse) {
             float pulse = 0.5f + 0.5f * (float) Math.sin((System.currentTimeMillis() % 700L) / 700.0 * Math.PI * 2.0);
-            borderColor = SRETheme.blendColors(SRETheme.BORDER, 0xFFFF5555, 0.35f + 0.45f * pulse);
+            borderColor = SRETheme.blendColors(0x66000000, 0xCCFF5555, 0.35f + 0.45f * pulse);
         }
 
-        // 1px 外框 + 内部深色槽底
+        // 柔和半透明外框 + 深色槽底，减少视觉压迫感
         g.fill(x - 1, y - 1, x + width + 1, y + height + 1, borderColor);
-        g.fill(x, y, x + width, y + height, 0xCC121114);
-        // 顶部 1px 内阴影增强凹槽感
-        g.fill(x, y, x + width, y + 1, 0x44000000);
+        g.fill(x, y, x + width, y + height, 0x88101014);
 
         int fillW = Math.round(width * clamped);
         if (fillW > 0) {
@@ -228,24 +226,16 @@ public final class TrainBottomHudLayout {
             }
             // 未满时在推进前沿绘制 1px 微亮高光
             if (!centered && clamped > 0.02f && clamped < 0.995f && endX - 1 >= startX) {
-                g.fill(endX - 1, y, endX, y + height, 0x55FFFFFF);
-            }
-        }
-
-        // 四分位微弱刻度线，增强读数精度但不抢视觉
-        if (width >= 40) {
-            for (int q = 1; q <= 3; q++) {
-                int tickX = x + (width * q) / 4;
-                g.fill(tickX, y, tickX + 1, y + height, 0x26000000);
+                g.fill(endX - 1, y, endX, y + height, 0x44FFFFFF);
             }
         }
     }
 
     /**
-     * 为 Shift 展开的状态图标绘制紧凑圆角底托，使其与条框风格一致。
+     * 为 Shift 展开的状态图标绘制轻量半透明底衬，避免厚重边框与相邻图标重叠。
      */
     public static void drawBarIconBadge(GuiGraphics g, ResourceLocation sprite, int iconX, int iconY, int size) {
-        UiSurface.card(g, iconX - 2, iconY - 2, size + 4, size + 4, 0xCC161518, SRETheme.BORDER, UiSurface.RADIUS_CHIP);
+        g.fill(iconX - 1, iconY - 1, iconX + size + 1, iconY + size + 1, 0x44000000);
         g.blitSprite(sprite, iconX, iconY, size, size);
     }
 }

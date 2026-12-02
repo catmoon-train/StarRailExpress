@@ -203,7 +203,8 @@ public class RoundTextRenderer {
         // 欢迎文字在收尾钢琴音播完前保持不透明；welcomeTime 归零后才开始整体淡出。
         float exit = welcomeTime > 0 ? 1.0F
                 : GuiAnim.easeOutCubic(Mth.clamp((welcomeExitTicks - partialTicks) / (float) WELCOME_EXIT_TICKS, 0.0F, 1.0F));
-        float exitOffset = (1.0F - exit) * -4.0F;
+        float exitOffset = (1.0F - exit) * -8.0F;
+        float exitScale = 0.97F + 0.03F * exit;
         int accent = SRETheme.BRASS;
         int accentBright = SRETheme.BRASS_BRIGHT;
         int text = SRETheme.GOLD;
@@ -211,44 +212,29 @@ public class RoundTextRenderer {
         g.pose().pushPose();
         g.pose().translate(0, 0, 900);
 
-        // 轻薄的半透明横向渐隐衬带，保证在复杂木纹背景下清爽易读且不显臃肿
-        float scrimAlphaFactor = titleIn * exit;
-        if (scrimAlphaFactor > 0.02F) {
-            int bandTop = Math.round(layout.top() - 14 * layout.scale());
-            int bandBottom = Math.round(layout.top() + (layout.contentHeight() + 14) * layout.scale());
-            int bandHalfW = Math.round(Math.min(g.guiWidth() * 0.44F, availableWidth * 0.62F) * (0.65F + 0.35F * titleIn));
-            int cx = g.guiWidth() / 2;
-            int centerAlpha = Math.round(0x58 * scrimAlphaFactor);
-            int midAlpha = Math.round(0x28 * scrimAlphaFactor);
-            int padTop = Math.max(0, bandTop - 10);
-            int padBottom = Math.min(g.guiHeight(), bandBottom + 10);
-            g.fillGradient(cx - bandHalfW, padTop, cx + bandHalfW, bandTop, 0x000C0C0E, (midAlpha << 24) | 0x0C0C0E);
-            g.fill(cx - bandHalfW, bandTop, cx + bandHalfW, bandBottom, (centerAlpha << 24) | 0x0C0C0E);
-            g.fillGradient(cx - bandHalfW, bandBottom, cx + bandHalfW, padBottom, (midAlpha << 24) | 0x0C0C0E, 0x000C0C0E);
-        }
-
         g.pose().pushPose();
         g.pose().translate(g.guiWidth() / 2.0F, layout.top() + exitOffset, 0);
-        g.pose().scale(layout.scale(), layout.scale(), 1);
+        g.pose().scale(layout.scale() * exitScale, layout.scale() * exitScale, 1);
         int titleAlpha = Math.round(255 * titleIn * exit);
         if (titleAlpha > 3) {
             Component eyebrow = Component.translatable("gui.sre.opening.identity_confirmed");
             var eyebrowOrder = eyebrow.getVisualOrderText();
             float eyebrowScale = 0.85F;
-            drawWelcomeLine(g, renderer, eyebrowOrder, 0, eyebrowScale,
+            drawWelcomeLine(g, renderer, eyebrowOrder, (1.0F - titleIn) * 4.0F, eyebrowScale,
                     withAlpha(accentBright, titleAlpha));
             float eyebrowHalf = renderer.width(eyebrowOrder) * eyebrowScale / 2.0F;
             int wingGap = 6;
-            int wingLen = Math.round(12 * titleIn);
-            int wingY = Math.round(renderer.lineHeight * eyebrowScale / 2.0F);
+            int wingLen = Math.round(14 * titleIn);
+            int wingY = Math.round(renderer.lineHeight * eyebrowScale / 2.0F + (1.0F - titleIn) * 4.0F);
             if (wingLen > 0) {
                 int wingCol = withAlpha(accent, Math.round(titleAlpha * 0.55F));
                 g.fill((int) (-eyebrowHalf - wingGap - wingLen), wingY, (int) (-eyebrowHalf - wingGap), wingY + 1, wingCol);
                 g.fill((int) (eyebrowHalf + wingGap), wingY, (int) (eyebrowHalf + wingGap + wingLen), wingY + 1, wingCol);
             }
 
-            drawWelcomeLines(g, renderer, titles, layout.titleY() + (1 - titleIn) * 5.0F,
-                    titleScale, titleLine, withAlpha(text, titleAlpha));
+            float titlePopScale = titleScale * (0.94F + 0.06F * titleIn);
+            drawWelcomeLines(g, renderer, titles, layout.titleY() + (1 - titleIn) * 10.0F,
+                    titlePopScale, titleLine, withAlpha(text, titleAlpha));
 
             int fullHalf = Math.round(Math.min(130, availableWidth / 3.2F) * titleIn);
             int ruleY = (int) layout.ruleY() - 2;

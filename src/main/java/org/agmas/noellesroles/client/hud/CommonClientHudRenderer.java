@@ -237,11 +237,8 @@ public class CommonClientHudRenderer {
             int pillH = client.font.lineHeight + 6;
             int pillX = (guiGraphics.guiWidth() - pillW) / 2;
             int pillY = 36;
-            var dg = guiGraphics.getDefaultGuiGraphics();
-            io.wifi.starrailexpress.client.ui.UiSurface.card(dg, pillX, pillY, pillW, pillH,
-                0xCC161618, io.wifi.starrailexpress.client.ui.SRETheme.BORDER,
-                io.wifi.starrailexpress.client.ui.UiSurface.RADIUS_CHIP);
-            dg.fill(pillX + 1, pillY + 2, pillX + 3, pillY + pillH - 2,
+            guiGraphics.fill(pillX, pillY, pillX + pillW, pillY + pillH, 0xCC161618);
+            guiGraphics.fill(pillX, pillY + 2, pillX + 2, pillY + pillH - 2,
                 io.wifi.starrailexpress.client.ui.SRETheme.GREEN);
             guiGraphics.drawString(client.font, message, pillX + 9, pillY + 3, 0xFFFFFFFF, true);
           }
