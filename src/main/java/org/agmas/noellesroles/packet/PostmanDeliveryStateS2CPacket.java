@@ -50,9 +50,14 @@ public record PostmanDeliveryStateS2CPacket(
         return ID;
     }
 
+    /** 线上不会出现的占位 UUID，用来代替 null；保持与旧版客户端一致的包结构。 */
+    private static final UUID NIL_UUID = new UUID(0L, 0L);
+
     public void write(RegistryFriendlyByteBuf buf) {
-        buf.writeUUID(senderUuid);
-        buf.writeUUID(targetUuid);
+        // 会话结束时 deliveryTarget 会先被清空再 sync()，UUID 可能为 null；
+        // 直接 writeUUID(null) 会抛 NPE，被 Netty 包装成 EncoderException 导致玩家掉线。
+        buf.writeUUID(senderUuid != null ? senderUuid : NIL_UUID);
+        buf.writeUUID(targetUuid != null ? targetUuid : NIL_UUID);
         buf.writeUtf(senderName == null ? "" : senderName);
         buf.writeUtf(targetName == null ? "" : targetName);
         buf.writeBoolean(senderConfirmed);
@@ -61,8 +66,12 @@ public record PostmanDeliveryStateS2CPacket(
     }
 
     public static PostmanDeliveryStateS2CPacket read(RegistryFriendlyByteBuf buf) {
+        UUID senderUuid = buf.readUUID();
+        UUID targetUuid = buf.readUUID();
         return new PostmanDeliveryStateS2CPacket(
-                buf.readUUID(), buf.readUUID(), buf.readUtf(), buf.readUtf(),
+                NIL_UUID.equals(senderUuid) ? null : senderUuid,
+                NIL_UUID.equals(targetUuid) ? null : targetUuid,
+                buf.readUtf(), buf.readUtf(),
                 buf.readBoolean(), buf.readBoolean(), buf.readBoolean());
     }
 

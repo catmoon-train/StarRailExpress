@@ -52,7 +52,6 @@ import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -341,19 +340,22 @@ public final class AnniversaryCandyManager {
         boolean anyActive = false;
 
         // 1. 更新玩家糖果状态
-        Iterator<Map.Entry<UUID, ActiveState>> it = ACTIVE_STATES.entrySet().iterator();
-        while (it.hasNext()) {
-            Map.Entry<UUID, ActiveState> entry = it.next();
+        // 快照后遍历：击杀 / 重置玩家的回调会在 tick 中途直接改动 ACTIVE_STATES，
+        // 用实时 HashMap 迭代器删除会触发 ConcurrentModificationException。
+        for (Map.Entry<UUID, ActiveState> entry : new ArrayList<>(ACTIVE_STATES.entrySet())) {
             UUID uuid = entry.getKey();
             ActiveState state = entry.getValue();
+            if (ACTIVE_STATES.get(uuid) != state) {
+                continue;
+            }
             ServerPlayer player = server.getPlayerList().getPlayer(uuid);
             if (player == null) {
-                it.remove();
+                ACTIVE_STATES.remove(uuid, state);
                 dirtySync = true;
                 continue;
             }
             if (!GameUtils.isPlayerAliveAndSurvival(player) && !player.isCreative()) {
-                it.remove();
+                ACTIVE_STATES.remove(uuid, state);
                 removeShrinkModifier(player);
                 dirtySync = true;
                 continue;
@@ -446,23 +448,21 @@ public final class AnniversaryCandyManager {
             }
 
             if (state.isEmpty()) {
-                it.remove();
+                ACTIVE_STATES.remove(uuid, state);
                 dirtySync = true;
             } else {
                 anyActive = true;
             }
         }
 
-        // 2. 更新地面大便与踩踏滑倒检测
-        Iterator<PoopPile> poopIt = POOP_PILES.iterator();
-        while (poopIt.hasNext()) {
-            PoopPile pile = poopIt.next();
+        // 2. 更新地面大便与踩踏滑倒检测（同样使用快照，避免遍历期间新增 / 清理大便）
+        for (PoopPile pile : new ArrayList<>(POOP_PILES)) {
             pile.remainingTicks--;
             if (pile.ownerImmunityTicks > 0) {
                 pile.ownerImmunityTicks--;
             }
             if (pile.remainingTicks <= 0) {
-                poopIt.remove();
+                POOP_PILES.remove(pile);
                 dirtySync = true;
                 continue;
             }

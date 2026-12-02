@@ -159,6 +159,9 @@ public class AyayayaRoleData extends SimpleRoleData {
     private static void sendGenericState(AyayayaRoleData session, ServerPlayer receiver) {
         UUID sender = session.senderUuid != null ? session.senderUuid
                 : session.player != null ? session.player.getUUID() : null;
+        if (sender == null) {
+            return;
+        }
         ServerPlayNetworking.send(receiver, new PostmanDeliveryStateS2CPacket(
                 sender, session.deliveryTarget, session.senderName, session.targetName,
                 session.senderConfirmed, session.targetConfirmed, session.isDeliveryActive()));
