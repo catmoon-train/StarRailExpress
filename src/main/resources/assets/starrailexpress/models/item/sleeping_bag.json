@@ -1,0 +1,256 @@
+{
+  "credit": "StarRail Express",
+  "textures": {
+    "bag": "starrailexpress:item/sleeping_bag",
+    "particle": "starrailexpress:item/sleeping_bag"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        6,
+        1
+      ],
+      "to": [
+        14,
+        8,
+        12.5
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            12,
+            11.5
+          ],
+          "texture": "#bag"
+        },
+        "down": {
+          "uv": [
+            12,
+            0,
+            16,
+            16
+          ],
+          "texture": "#bag"
+        },
+        "north": {
+          "uv": [
+            0,
+            9.5,
+            12,
+            11.5
+          ],
+          "texture": "#bag"
+        },
+        "south": {
+          "uv": [
+            0,
+            9.5,
+            12,
+            11.5
+          ],
+          "texture": "#bag"
+        },
+        "west": {
+          "uv": [
+            0.25,
+            9.5,
+            11.75,
+            11.5
+          ],
+          "texture": "#bag"
+        },
+        "east": {
+          "uv": [
+            0.25,
+            9.5,
+            11.75,
+            11.5
+          ],
+          "texture": "#bag"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        6,
+        12
+      ],
+      "to": [
+        13,
+        8.5,
+        16
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            12,
+            10,
+            16
+          ],
+          "texture": "#bag"
+        },
+        "down": {
+          "uv": [
+            12,
+            0,
+            16,
+            16
+          ],
+          "texture": "#bag"
+        },
+        "north": {
+          "uv": [
+            0,
+            12,
+            10,
+            14.5
+          ],
+          "texture": "#bag"
+        },
+        "south": {
+          "uv": [
+            0,
+            12,
+            10,
+            14.5
+          ],
+          "texture": "#bag"
+        },
+        "west": {
+          "uv": [
+            3,
+            12,
+            7,
+            14.5
+          ],
+          "texture": "#bag"
+        },
+        "east": {
+          "uv": [
+            3,
+            12,
+            7,
+            14.5
+          ],
+          "texture": "#bag"
+        }
+      }
+    }
+  ],
+  "display": {
+    "gui": {
+      "rotation": [
+        28,
+        218,
+        0
+      ],
+      "translation": [
+        0,
+        1.5,
+        0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "head": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "translation": [
+        0,
+        13,
+        7
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        70,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        2.5,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        70,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        2.5,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -40,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        40,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    }
+  }
+}

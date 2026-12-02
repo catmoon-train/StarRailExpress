@@ -197,6 +197,8 @@ public class SREEventRegister {
             // 太空空气：此时所有维度的实体都已 tick 完，统一结算本 tick 身处方块的生物的重力
             SpaceAirGravityRuntime.flush();
             io.wifi.starrailexpress.game.PendingDeathVoiceManager.tick(serv);
+            // 睡袋：结算躺卧会话（原地固定、受击/潜行惊醒、到时起身、清理地上的睡袋模型）
+            io.wifi.starrailexpress.content.item.SleepingBagManager.tick(serv);
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             SRE.isLobby = SREConfig.instance().isLobby;

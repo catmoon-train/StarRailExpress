@@ -32,6 +32,7 @@
     "entity.player.SeatPosFixMixin",
     "entity.player.PlayerDismountTeleportMixin",
     "entity.player.ServerPlayerEntityMixin",
+    "entity.player.SleepingBagPoseMixin",
     "entity.player.ToiletPoisonMixin",
     "entity.player.WheelcharFixMixin",
     "item.BundleContentsMixin",

@@ -26,6 +26,8 @@
   "sre_commands.tmm.afk.desc": "管理掛機檢測系統: 重置計時器、查看狀態, 或為自己/他人設置 AFK 時間。",
   "sre_commands.tmm.money.name": "金幣",
   "sre_commands.tmm.money.desc": "查看、設置或增加玩家的金幣數量。",
+  "sre_commands.sre.coupon.name": "折扣券",
+  "sre_commands.sre.coupon.desc": "發放折扣券：/sre:coupon give [支付百分比 1~100] [玩家]。50 即 5 折，預設 5 折；購買商店金幣商品時自動消耗一張並按折扣扣金幣。",
   "sre_commands.tmm.mood.name": "心情 (SAN)",
   "sre_commands.tmm.mood.desc": "查看或設置玩家的心情(理智)值, 範圍 0.0~1.0。",
   "sre_commands.tmm.autostart.name": "自動開始",

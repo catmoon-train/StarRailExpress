@@ -26,6 +26,8 @@
     "sre_commands.tmm.afk.desc": "Manage the idle-detection system: reset the timer, view status, or set AFK time for yourself/others.",
     "sre_commands.tmm.money.name": "Coin",
     "sre_commands.tmm.money.desc": "View, set, or add to a player's coin balance.",
+    "sre_commands.sre.coupon.name": "Discount Coupon",
+    "sre_commands.sre.coupon.desc": "Give a discount coupon: /sre:coupon give [percent to pay 1~100] [player]. 50 = half price (default). Buying a coin item from the shop consumes one coupon and lowers the price.",
     "sre_commands.tmm.mood.name": "Mood (SAN)",
     "sre_commands.tmm.mood.desc": "View or set a player's mood (Sanity) value, range 0.0~1.0.",
     "sre_commands.tmm.autostart.name": "Auto start",

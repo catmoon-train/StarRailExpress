@@ -37,6 +37,7 @@ import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 import org.agmas.noellesroles.init.ModEffects;
@@ -240,11 +241,20 @@ public class SREPlayerShopComponent implements RoleComponent, ServerTickingCompo
         // 条目货币类型：职业商店条目可指定货币（见 ShopEntry.Currency），默认金币（MONEY）。
         // 指定为游戏代币（MINIGAME_TOKEN）时，从对应组件余额校验并扣除。
         final ShopEntry.Currency currency = entry.currency() == null ? ShopEntry.Currency.MONEY : entry.currency();
+        // 折扣券：仅金币商品可用。背包里有折扣券时自动使用折扣最大的一张，按券面比例降低本次价格，
+        // 购买成功后消耗一张；没有券则按原价结算。
+        final ItemStack coupon = currency == ShopEntry.Currency.MONEY
+                ? io.wifi.starrailexpress.content.item.DiscountCouponItem.findBestCoupon(this.player)
+                : null;
+        final int couponRate = coupon == null ? 100
+                : io.wifi.starrailexpress.content.item.DiscountCouponItem.getDiscount(coupon);
+        final int payable = coupon == null ? price
+                : io.wifi.starrailexpress.content.item.DiscountCouponItem.applyDiscount(price, couponRate);
         if (FabricLoader.getInstance().isDevelopmentEnvironment() && currency == ShopEntry.Currency.MONEY
-                && this.balance < price)
-            this.balance = price * 10;
+                && this.balance < payable)
+            this.balance = payable * 10;
         boolean isOnCooldown = this.player.getCooldowns().isOnCooldown(entry.stack().getItem());
-        boolean haveEnoughBalance = currency.getBalance(this.player) >= price;
+        boolean haveEnoughBalance = currency.getBalance(this.player) >= payable;
         // 重置错误信息
         entry.setFailedMessage(null);
         if (haveEnoughBalance && !isOnCooldown
@@ -252,11 +262,21 @@ public class SREPlayerShopComponent implements RoleComponent, ServerTickingCompo
                 && entry.onBuy(this.player)) {
             // 金币消费才计入 total_cost（金币消费统计）；实际扣款统一走 currency.add，避免重复扣费
             if (currency == ShopEntry.Currency.MONEY) {
-                this.total_cost += price;
+                this.total_cost += payable;
             }
-            ProgressionDataManager.onCurrencySpent(this.player.getUUID(), currency, price);
-            ShopEvents.BEFORE_PAYMENT.invoker().beforePayment(this.player, entry, currency, price);
-            currency.add(this.player, -price);
+            ProgressionDataManager.onCurrencySpent(this.player.getUUID(), currency, payable);
+            ShopEvents.BEFORE_PAYMENT.invoker().beforePayment(this.player, entry, currency, payable);
+            currency.add(this.player, -payable);
+            // 消耗折扣券：直接对背包里那张券的实时引用 -1
+            if (coupon != null) {
+                coupon.shrink(1);
+                this.player.getInventory().setChanged();
+                this.player.displayClientMessage(Component
+                        .translatable("message.tip.coupon_used",
+                                io.wifi.starrailexpress.content.item.DiscountCouponItem.formatZhe(couponRate),
+                                couponRate, price - payable)
+                        .withStyle(ChatFormatting.GOLD), true);
+            }
             // 手榴弹购买后记录购买时间
             if (entry.stack().is(TMMItems.GRENADE)) {
                 this.grenadeLastPurchaseTime = player.level().getGameTime();
@@ -272,7 +292,7 @@ public class SREPlayerShopComponent implements RoleComponent, ServerTickingCompo
                 var itemId = BuiltInRegistries.ITEM.getKey(entry.stack().getItem());
                 int count = entry.stack().getCount();
                 ShopEvents.PURCHASE_SUCCESS.invoker().onSuccess(this, index);
-                replay.recordStoreBuy(buyerId, itemId, count, price);
+                replay.recordStoreBuy(buyerId, itemId, count, payable);
             }
         } else {
             Component reason = null;

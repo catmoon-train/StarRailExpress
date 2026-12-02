@@ -54,6 +54,7 @@ public class SREHelpCommand {
                 new Entry("/tmm:config", "tmm.config"),
                 new Entry("/tmm:afk", "tmm.afk"),
                 new Entry("/tmm:money", "tmm.money"),
+                new Entry("/sre:coupon", "sre.coupon"),
                 new Entry("/tmm:mood", "tmm.mood"),
                 new Entry("/tmm:autoStart", "tmm.autostart"),
                 new Entry("/tmm:votemap", "tmm.votemap"),

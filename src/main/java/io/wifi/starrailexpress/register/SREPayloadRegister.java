@@ -201,6 +201,8 @@ public class SREPayloadRegister {
                 io.wifi.starrailexpress.network.original.CustomItemFirePayload.TYPE,
                 io.wifi.starrailexpress.network.original.CustomItemFirePayload.STREAM_CODEC);
         PayloadTypeRegistry.playC2S().register(StoreBuyPayload.ID, StoreBuyPayload.CODEC);
+        // 睡袋躺卧姿态同步（服务端广播某玩家是否正躺在睡袋里）
+        PayloadTypeRegistry.playS2C().register(SleepingBagPosePayload.ID, SleepingBagPosePayload.CODEC);
         PayloadTypeRegistry.playC2S().register(NoteEditPayload.ID, NoteEditPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(RequestOpenClueArchivePayload.ID,
                 RequestOpenClueArchivePayload.CODEC);

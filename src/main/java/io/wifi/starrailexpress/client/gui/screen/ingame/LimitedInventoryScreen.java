@@ -410,12 +410,25 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
         int top = isGameActive() ? this.y : panelTop();
         int right = left + (isGameActive() ? backgroundWidth : scaled(PANEL_W));
         int bottom = top + (isGameActive() ? backgroundHeight : scaled(PANEL_H));
-        if (trainingEntryFits(trainingButton.getX(), trainingButton.getY(), trainingButton.getWidth(), left, top, right, bottom)) return;
+        int[] armorBounds = getWornArmorPanelBounds();
+        int[] extraBounds = getExtraInventoryPanelBounds();
+        if (armorBounds != null) {
+            left = Math.min(left, armorBounds[0]);
+            top = Math.min(top, armorBounds[1]);
+            bottom = Math.max(bottom, armorBounds[1] + armorBounds[3]);
+        }
+        if (extraBounds != null) {
+            right = Math.max(right, extraBounds[0] + extraBounds[2]);
+            top = Math.min(top, extraBounds[1]);
+            bottom = Math.max(bottom, extraBounds[1] + extraBounds[3]);
+        }
+        if (trainingEntryFits(trainingButton.getX(), trainingButton.getY(), trainingButton.getWidth(),
+                left, top, right, bottom, armorBounds, extraBounds)) return;
         int preferredWidth = Math.min(104, Math.max(24, Math.max(left - 8, width - right - 8)));
         for (int buttonWidth : new int[]{preferredWidth, 24}) {
             for (int side : new int[]{right + 4, left - buttonWidth - 4}) {
                 for (int buttonY = Math.min(height - 24, bottom - 20); buttonY >= 4; buttonY -= 24) {
-                    if (trainingEntryFits(side, buttonY, buttonWidth, left, top, right, bottom)) {
+                    if (trainingEntryFits(side, buttonY, buttonWidth, left, top, right, bottom, armorBounds, extraBounds)) {
                         trainingButton.setX(side); trainingButton.setY(buttonY);
                         trainingButton.setWidth(buttonWidth); trainingButton.setHeight(20);
                         return;
@@ -424,7 +437,7 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
             }
             for (int buttonY = height - 24; buttonY >= 4; buttonY -= 24) {
                 for (int buttonX = 4; buttonX + buttonWidth <= width - 4; buttonX += 24) {
-                    if (trainingEntryFits(buttonX, buttonY, buttonWidth, left, top, right, bottom)) {
+                    if (trainingEntryFits(buttonX, buttonY, buttonWidth, left, top, right, bottom, armorBounds, extraBounds)) {
                         trainingButton.setX(buttonX); trainingButton.setY(buttonY);
                         trainingButton.setWidth(buttonWidth); trainingButton.setHeight(20);
                         return;
@@ -437,9 +450,14 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
         trainingButton.active = false;
     }
 
-    private boolean trainingEntryFits(int bx, int by, int bw, int left, int top, int right, int bottom) {
+    private boolean trainingEntryFits(int bx, int by, int bw, int left, int top, int right, int bottom,
+            int[] armorBounds, int[] extraBounds) {
         if (bx < 4 || by < 4 || bx + bw > width - 4 || by + 20 > height - 4) return false;
         if (bx < right + 2 && bx + bw > left - 2 && by < bottom + 2 && by + 20 > top - 2) return false;
+        if (armorBounds != null && bx < armorBounds[0] + armorBounds[2] + 2 && bx + bw > armorBounds[0] - 2
+                && by < armorBounds[1] + armorBounds[3] + 2 && by + 20 > armorBounds[1] - 2) return false;
+        if (extraBounds != null && bx < extraBounds[0] + extraBounds[2] + 2 && bx + bw > extraBounds[0] - 2
+                && by < extraBounds[1] + extraBounds[3] + 2 && by + 20 > extraBounds[1] - 2) return false;
         for (var child : children()) {
             if (child instanceof AbstractWidget widget && widget != trainingButton && widget.visible
                     && bx < widget.getRight() + 2 && bx + bw > widget.getX() - 2
@@ -724,11 +742,10 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
         }
     }
 
-    /** 若玩家身上穿戴了护甲/装备，在居中快捷栏左侧绘制与快捷栏同风格的装备展示卡（未穿戴时不显示）。 */
-    private void renderWornArmorPanel(GuiGraphics context) {
+    private int @Nullable [] getWornArmorPanelBounds() {
         List<Slot> worn = getWornArmorSlots();
         if (worn.isEmpty()) {
-            return;
+            return null;
         }
         int count = worn.size();
         int cols = getArmorCols(count);
@@ -737,22 +754,43 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
         int cardH = rows * 18 + 14;
         int cardX = this.x - 6 - cardW;
         int cardY = this.y + (this.backgroundHeight - cardH) / 2;
-        renderHotbarStyleGridPanel(context, cardX, cardY, cols, rows);
+        return new int[] { cardX, cardY, cardW, cardH };
     }
 
-    /** 若快捷栏外（主背包 9..35）有物品，在居中快捷栏右侧绘制同风格展示卡。 */
-    private void renderExtraInventoryPanel(GuiGraphics context) {
+    private int @Nullable [] getExtraInventoryPanelBounds() {
         List<Slot> extra = getExtraInventorySlots();
         if (extra.isEmpty()) {
-            return;
+            return null;
         }
         int count = extra.size();
         int cols = getExtraCols(count);
         int rows = getExtraRows(count, cols);
+        int cardW = cols * 18 + 14;
         int cardH = rows * 18 + 14;
         int cardX = this.x + this.backgroundWidth + 6;
         int cardY = this.y + (this.backgroundHeight - cardH) / 2;
-        renderHotbarStyleGridPanel(context, cardX, cardY, cols, rows);
+        return new int[] { cardX, cardY, cardW, cardH };
+    }
+
+    /** 若玩家身上穿戴了护甲/装备，在居中快捷栏左侧绘制与快捷栏同风格的装备展示卡（未穿戴时不显示）。 */
+    private void renderWornArmorPanel(GuiGraphics context) {
+        int[] bounds = getWornArmorPanelBounds();
+        if (bounds == null) {
+            return;
+        }
+        int count = getWornArmorSlots().size();
+        renderHotbarStyleGridPanel(context, bounds[0], bounds[1], getArmorCols(count), getArmorRows(count));
+    }
+
+    /** 若快捷栏外（主背包 9..35）有物品，在居中快捷栏右侧绘制同风格展示卡。 */
+    private void renderExtraInventoryPanel(GuiGraphics context) {
+        int[] bounds = getExtraInventoryPanelBounds();
+        if (bounds == null) {
+            return;
+        }
+        int count = getExtraInventorySlots().size();
+        int cols = getExtraCols(count);
+        renderHotbarStyleGridPanel(context, bounds[0], bounds[1], cols, getExtraRows(count, cols));
     }
 
     /** 便捷菜单展开时在按钮栈背后绘制统一的深色黄铜边框底板。 */
@@ -1250,12 +1288,34 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
             ShopEntry.Currency currency = liveEntry.currency() == null
                     ? ShopEntry.Currency.MONEY
                     : liveEntry.currency();
-            MutableComponent price = currency.formatAmount(effectivePrice)
+            // 折扣券预览：玩家背包里有折扣券、且该商品以金币结算时，显示券面折扣 + 原价，并提示购买将消耗一张券。
+            // 折后价与服务端结算保持同一算法（applyDiscount，向下取整），保证显示价 = 实际扣费价。
+            ItemStack coupon = currency == ShopEntry.Currency.MONEY && clientPlayer != null
+                    ? io.wifi.starrailexpress.content.item.DiscountCouponItem.findBestCoupon(clientPlayer)
+                    : null;
+            int couponRate = coupon == null ? 100
+                    : io.wifi.starrailexpress.content.item.DiscountCouponItem.getDiscount(coupon);
+            int payable = coupon == null ? effectivePrice
+                    : io.wifi.starrailexpress.content.item.DiscountCouponItem.applyDiscount(effectivePrice, couponRate);
+            MutableComponent price = currency.formatAmount(payable)
                     .withColor(currency.color());
             int displayX = this.getX() - 4 - this.screen.font.width(price) / 2;
             int displayY = this.getY() - 9;
             List<Component> renders = new ArrayList<>();
 
+            if (coupon != null) {
+                // 折扣行（金色）：折扣券 X 折 + 原价
+                displayY -= 12;
+                renders.add(Component.translatable("gui.starrailexpress.shop.coupon_discount",
+                        io.wifi.starrailexpress.content.item.DiscountCouponItem.formatZhe(couponRate),
+                        couponRate,
+                        currency.formatAmount(effectivePrice).withStyle(net.minecraft.ChatFormatting.GRAY))
+                        .withStyle(net.minecraft.ChatFormatting.GOLD));
+                // 消耗提示（灰色）
+                displayY -= 12;
+                renders.add(Component.translatable("gui.starrailexpress.shop.coupon_consume")
+                        .withStyle(net.minecraft.ChatFormatting.GRAY));
+            }
             if (effectivePrice < basePrice) {
                 displayY -= 12;
                 renders.add(Component.translatable("gui.starrailexpress.shop.discount",

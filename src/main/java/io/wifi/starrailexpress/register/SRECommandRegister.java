@@ -98,6 +98,8 @@ public class SRECommandRegister {
             RoleRosterCommand.register(dispatcher);
             ScheduleCommand.register(dispatcher);
             PlushCommand.register(dispatcher);
+            // 折扣券发放：/sre:coupon give [支付百分比 1~100] [玩家]
+            DiscountCouponCommand.register(dispatcher);
             BreakingAndFakeBlockCommand.register(dispatcher, registryAccess, environment);
             PlayerInventoryCommand.register(dispatcher);
             StreamingSpectatorCommand.register(dispatcher);

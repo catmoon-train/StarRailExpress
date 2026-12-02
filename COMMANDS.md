@@ -70,6 +70,12 @@
 - **结构**：`set <amount> [targets]` / `add <amount> [targets]` / `get [targets]`
 - **示例**：`/tmm:money add 100 @a`
 
+### `sre:coupon give [percent] [target]`
+发放折扣券（购买商店金币商品时自动消耗一张，按券面折扣扣金币）。
+- **权限**：2
+- **结构**：`give [percent] [target]` —— `percent` 为购买时需要支付的百分比（1~100），`50` 即 5 折；省略时为默认 5 折，`target` 省略时发给自己
+- **示例**：`/sre:coupon give 80 @p`（发一张 8 折券）
+
 ### `tmm:minigame_coin set|add|get [amount] [targets]`
 小游戏代币（区别于上面的金币）。
 - **权限**：2（且需 `Harpymodloader.officialVerify` 开启才生效）
