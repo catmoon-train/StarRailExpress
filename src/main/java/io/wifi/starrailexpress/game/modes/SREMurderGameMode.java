@@ -962,7 +962,9 @@ public class SREMurderGameMode extends GameMode {
                 boolean hasOtherAlive = false;
                 for (ServerPlayer player : serverWorld.players()) {
                     if (!gameWorldComponent.isRole(player, TMMRoles.LOOSE_END)
-                            && !GameUtils.isPlayerEliminated(player)) {
+                            && !GameUtils.isPlayerEliminated(player)
+                            && !io.wifi.starrailexpress.api.VictoryExclusionApi.isExcluded(player,
+                                    TMMRoles.LOOSE_END.identifier())) {
                         hasOtherAlive = true;
                         break;
                     }

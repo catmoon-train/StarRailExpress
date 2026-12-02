@@ -10,6 +10,8 @@
     {"name": "ColorModulator", "type": "float", "count": 4, "values": [1,1,1,1]},
     {"name": "Time", "type": "float", "count": 1, "values": [0]},
     {"name": "CameraPos", "type": "float", "count": 3, "values": [0,4,12]},
-    {"name": "HeadlampPos", "type": "float", "count": 3, "values": [0,1.6,-16]}
+    {"name": "HeadlampPos", "type": "float", "count": 3, "values": [0,1.6,-16]},
+    {"name": "CosmicProgress", "type": "float", "count": 1, "values": [0]},
+    {"name": "WormholePos", "type": "float", "count": 3, "values": [0,3.4,-44]}
   ]
 }

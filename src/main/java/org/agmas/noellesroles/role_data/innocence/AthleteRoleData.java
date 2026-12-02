@@ -64,7 +64,7 @@ public class AthleteRoleData extends SimpleRoleData {
      */
     @Override
     public void init() {
-        this.cooldown = 1200; // 开局60秒冷却
+        this.cooldown = 0; // 开局与释放冷却由 RoleSkill 统一管理
         this.speedTicks = 0;
         this.isSprinting = false;
         this.sync();
@@ -110,12 +110,9 @@ public class AthleteRoleData extends SimpleRoleData {
                 false // showIcon - 不显示图标
         ));
 
-        // 设置状态
+        // 设置状态（冷却由 RoleSkill 统一管理）
         this.isSprinting = true;
         this.speedTicks = SPEED_DURATION;
-
-        // 设置冷却
-        this.cooldown = ABILITY_COOLDOWN;
 
         // 发送消息
         if (player instanceof ServerPlayer serverPlayer) {

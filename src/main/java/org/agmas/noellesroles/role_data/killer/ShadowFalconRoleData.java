@@ -54,8 +54,8 @@ public class ShadowFalconRoleData extends SimpleRoleData {
 
     // ==================== 状态变量 ====================
 
-    /** 技能冷却时间（tick） */
-    public int cooldown = INITIAL_COOLDOWN;
+    /** 技能冷却时间（tick）—— 已由 RoleSkill 统一管理，保留字段仅作兼容 */
+    public int cooldown = 0;
 
     /** 技能持续时间（tick），用于HUD显示 */
     public int skillTicks = 0;
@@ -81,7 +81,7 @@ public class ShadowFalconRoleData extends SimpleRoleData {
      */
     @Override
     public void init() {
-        this.cooldown = INITIAL_COOLDOWN;
+        this.cooldown = 0;
         this.skillTicks = 0;
         this.isPredationActive = false;
         this.temporaryShield = 0;
@@ -146,7 +146,7 @@ public class ShadowFalconRoleData extends SimpleRoleData {
         this.shieldBroken = false;
 
         // 设置冷却
-        this.cooldown = SKILL_COOLDOWN;
+        // 冷却由 RoleSkill 统一管理
 
         // 发送消息
         if (player instanceof ServerPlayer serverPlayer) {

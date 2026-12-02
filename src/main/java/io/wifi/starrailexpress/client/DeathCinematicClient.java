@@ -1,5 +1,6 @@
 package io.wifi.starrailexpress.client;
 
+import dev.doctor4t.ratatouille.client.lib.render.helpers.Easing;
 import io.wifi.starrailexpress.client.gui.anim.GuiAnim;
 import io.wifi.starrailexpress.content.entity.PlayerBodyEntity;
 import io.wifi.starrailexpress.network.DeathCinematicPayload;
@@ -135,21 +136,35 @@ public final class DeathCinematicClient {
             return false;
         }
         long elapsed = elapsedMs();
-        if (elapsed < PHASE_BLACKOUT_END_MS || elapsed >= BLINK_CLOSED_MS) {
+        if (elapsed >= BLINK_CLOSED_MS) {
             return false;
+        }
+        Minecraft client = Minecraft.getInstance();
+        UUID selfId = client.player != null ? client.player.getUUID() : null;
+        if (elapsed < PHASE_BLACKOUT_END_MS) {
+            // 第一阶段视角随尸体一同倒下：隐藏自身幽灵与自身尸体模型，避免第一人称镜头穿入尸体头部
+            if (entity == client.player) {
+                return true;
+            }
+            return isOwnCorpse(entity, selfId);
         }
         if (entity instanceof Player) {
             return true;
         }
         if (entity instanceof PlayerBodyEntity body) {
-            Minecraft client = Minecraft.getInstance();
-            UUID selfId = client.player != null ? client.player.getUUID() : null;
-            if (corpseEntityId >= 0 && body.getId() == corpseEntityId) {
-                return false;
-            }
-            return selfId == null || !selfId.equals(body.getPlayerUuid());
+            return !isOwnCorpse(body, selfId);
         }
         return false;
+    }
+
+    private static boolean isOwnCorpse(Entity entity, UUID selfId) {
+        if (!(entity instanceof PlayerBodyEntity body)) {
+            return false;
+        }
+        if (corpseEntityId >= 0 && body.getId() == corpseEntityId) {
+            return true;
+        }
+        return selfId != null && selfId.equals(body.getPlayerUuid());
     }
 
     public static void tick(Minecraft client) {
@@ -209,7 +224,27 @@ public final class DeathCinematicClient {
     public static CameraPose computeCamera() {
         long elapsed = elapsedMs();
         if (elapsed < PHASE_BLACKOUT_END_MS) {
-            return new CameraPose(freezeCamPos, freezeYaw, freezePitch);
+            // 与 PlayerBodyEntityRenderer 一致：20 tick (1000ms) 使用 BOUNCE_OUT 侧翻倒地
+            float fallT = Mth.clamp(elapsed / 1000.0f, 0f, 1f);
+            float fallProgress = Mth.clamp(Easing.BOUNCE_OUT.ease(fallT, 0, 1, 1), 0f, 1.05f);
+
+            double yawRad = Math.toRadians(freezeYaw);
+            double rightX = Math.cos(yawRad);
+            double rightZ = Math.sin(yawRad);
+            double backX = Math.sin(yawRad);
+            double backZ = -Math.cos(yawRad);
+
+            double targetX = freezeCamPos.x + (rightX * 0.65 + backX * 0.45) * fallProgress;
+            double targetZ = freezeCamPos.z + (rightZ * 0.65 + backZ * 0.45) * fallProgress;
+            double targetY = Mth.lerp(fallProgress, freezeCamPos.y, deathPos.y + 0.24);
+            Vec3 desiredPos = new Vec3(targetX, targetY, targetZ);
+            Vec3 camPos = clipCameraPath(freezeCamPos, desiredPos);
+
+            float yaw = freezeYaw + fallProgress * 12.0f;
+            float targetPitch = Mth.clamp(freezePitch - 18.0f, -55.0f, 25.0f);
+            float pitch = Mth.lerp(fallProgress, freezePitch, targetPitch);
+            float rollDeg = fallProgress * 82.0f;
+            return new CameraPose(camPos, yaw, pitch, rollDeg);
         }
 
         Vec3 target = resolveCorpseFocusPoint();
@@ -228,7 +263,7 @@ public final class DeathCinematicClient {
         double horiz = Math.sqrt(look.x * look.x + look.z * look.z);
         float yaw = (float) (Math.atan2(-look.x, look.z) * (180.0 / Math.PI));
         float pitch = (float) (-Math.atan2(look.y, Math.max(0.001, horiz)) * (180.0 / Math.PI));
-        return new CameraPose(camPos, yaw, pitch);
+        return new CameraPose(camPos, yaw, pitch, 0.0f);
     }
 
     private static Vec3 resolveCorpseFocusPoint() {
@@ -382,6 +417,6 @@ public final class DeathCinematicClient {
         return (a << 24) | ((r & 0xFF) << 16) | ((g & 0xFF) << 8) | (b & 0xFF);
     }
 
-    public record CameraPose(Vec3 pos, float yaw, float pitch) {
+    public record CameraPose(Vec3 pos, float yaw, float pitch, float rollDeg) {
     }
 }

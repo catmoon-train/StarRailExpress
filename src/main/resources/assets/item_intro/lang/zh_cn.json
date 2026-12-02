@@ -336,5 +336,6 @@
   "item.starrailexpress.anniversary_candy_brown.desc": "周年庆糖果。食用后会在脚下留下大便，踩到的玩家可能滑倒并行动迟缓。",
   "item.starrailexpress.anniversary_candy_black.desc": "周年庆糖果。食用后会随机触发另一种周年庆糖果的效果。",
   "item.starrailexpress.anniversary_candy_white.desc": "周年庆糖果。食用后会缓缓升空变白，随后长出小翅膀慢慢降落。",
-  "item.starrailexpress.anniversary_candy_pink.desc": "周年庆糖果。食用后把自己炸上天，并炸死附近的玩家。"
+  "item.starrailexpress.anniversary_candy_pink.desc": "周年庆糖果。食用后把自己炸上天，并炸死附近的玩家。",
+"item.noellesroles.rival_longblade.desc": "对立双刃专属长刀。\n对决期间拥有四段连招（横斩 → 逆撩 → 空挥突进刺 → 终结劈）、右键格挡架势，并在格挡瞬间或同时出刀时触发拼刀 AB 角力。\n宿敌阵亡后自动退化为白板长刀。"
 }

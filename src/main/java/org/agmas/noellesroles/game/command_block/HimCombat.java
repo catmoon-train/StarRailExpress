@@ -48,7 +48,7 @@ import net.minecraft.world.phys.Vec3;
  *   <li>被动「神威雷印」：直视或靠近 Him 施加「神罚印记」与威压；法术命中带印记目标引爆额外连环天雷。</li>
  *   <li>技能「虚空雷闪」：裂空瞬移并在原地留下「白瞳虚影分身」，起止点震退敌人（无伤害且不叠加伤害）。</li>
  *   <li>法器 1「雷霆万钧」：召唤 3 道悬浮苍白雷枪齐射，场上所有虚影分身同步发射 2 道雷枪夹击。</li>
- *   <li>法器 2「星陨天火」：高空撕裂虚空裂隙，0.8 秒后巨型猩红陨石砸落，核心直击斩杀、外圈引爆印记。</li>
+ *   <li>法器 2「星陨天火」：高空撕裂虚空裂隙，0.8 秒后巨型猩红陨石砸落，核心直击重创、外圈引爆印记（不再秒杀）。</li>
  *   <li>法器 3「虚空雷狱」：展开半径 11 格、持续 10 秒的穹顶黑雷领域，持续挂印记+天雷追劈，Him 在领域内强化。</li>
  *   <li>击杀处决「神罚升天·裂空贯雷」：Him 击杀任意目标时降下通天处决雷柱与全屏震屏雷鸣。</li>
  * </ul>
@@ -289,7 +289,7 @@ public final class HimCombat {
         for (int i = 0; i < offsets.length; i++) {
             Vec3 origin = base.add(offsets[i]);
             int delay = 6 + i * 2;
-            int spearDmg = (i == 1) ? 4 : 3; // 中间主枪4点，两侧副枪3点（3发全中10点，原12点）
+            int spearDmg = (i == 1) ? 4 : 2; // 中间主枪4点，两侧副枪2点（3发全中8点，原10点削减约15%）
             PENDING_SPEARS.add(new PendingSpear(him.getUUID(), origin, aimPoint, now + delay, spearDmg, false));
             broadcast(level, new HimFxS2CPacket(
                     HimFxS2CPacket.SPEAR_VOLLEY,
@@ -623,7 +623,7 @@ public final class HimCombat {
                 continue;
             }
             victim.setRemainingFireTicks(60);
-            int dmg = dist <= coreRadius ? 14 : 6;
+            int dmg = dist <= coreRadius ? 8 : 5;
             dealHimDamage(level, owner, victim, dmg, DEATH_METEOR, true, center, 1.15D);
         }
     }

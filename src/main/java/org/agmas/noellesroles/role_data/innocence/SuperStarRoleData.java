@@ -175,8 +175,7 @@ public class SuperStarRoleData extends SimpleRoleData {
             }
         }
 
-        // 设置冷却
-        this.abilityCooldown = ABILITY_COOLDOWN;
+        // 冷却由 RoleSkill 统一管理
 
         // 播放音效
         world.playSound(null, player.blockPosition(),

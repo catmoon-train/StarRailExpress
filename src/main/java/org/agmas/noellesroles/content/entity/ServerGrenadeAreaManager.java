@@ -69,6 +69,10 @@ public class ServerGrenadeAreaManager {
         List<UUID> targets = new ArrayList<>();
         for (ServerPlayer player : world.getEntitiesOfClass(ServerPlayer.class, box,
                 GameUtils::isPlayerAliveAndSurvival)) {
+            if (!org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole
+                    .canAreaAffectTarget(world, owner, player)) {
+                continue;
+            }
             double dx = player.getX() - position.x;
             double dz = player.getZ() - position.z;
             if (dx * dx + dz * dz <= radius * radius) {
@@ -200,6 +204,10 @@ public class ServerGrenadeAreaManager {
             List<ServerPlayer> result = new ArrayList<>();
             for (ServerPlayer player : world.getEntitiesOfClass(ServerPlayer.class, box,
                     GameUtils::isPlayerAliveAndSurvival)) {
+                if (!org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole
+                        .canAreaAffectTarget(world, owner, player)) {
+                    continue;
+                }
                 // 球形范围精确判定（水平距离为主，"踩在区域上"）
                 double dx = player.getX() - center.x;
                 double dz = player.getZ() - center.z;

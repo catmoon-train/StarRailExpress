@@ -104,12 +104,16 @@ public abstract class AnniversaryCandyPlayerRenderMixin {
         if (!(entity instanceof Player player)) {
             return;
         }
-        Minecraft mc = Minecraft.getInstance();
-        if (mc != null && player == mc.player) {
+        PlayerCandyState s = AnniversaryCandyClient.getState(player.getUUID());
+        if (s == null) {
             return;
         }
-        PlayerCandyState s = AnniversaryCandyClient.getState(player.getUUID());
-        if (s != null && s.purpleHeliTicks() > 0) {
+        Minecraft mc = Minecraft.getInstance();
+        boolean isSelf = mc != null && player == mc.player;
+        if (s.pinkSpiralTicks() > 0) {
+            float deg = ((player.tickCount + partialTick) * 32.0F) % 360.0F;
+            poseStack.mulPose(Axis.YP.rotationDegrees(deg));
+        } else if (!isSelf && s.purpleHeliTicks() > 0) {
             float deg = ((player.tickCount + partialTick) * 36.0F) % 360.0F;
             poseStack.mulPose(Axis.YP.rotationDegrees(deg));
         }

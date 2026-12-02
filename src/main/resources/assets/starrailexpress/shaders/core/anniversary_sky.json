@@ -11,6 +11,10 @@
     {"name": "Time", "type": "float", "count": 1, "values": [0]},
     {"name": "Resolution", "type": "float", "count": 2, "values": [1280,720]},
     {"name": "CameraAngles", "type": "float", "count": 2, "values": [0,0]},
-    {"name": "IntroProgress", "type": "float", "count": 1, "values": [1]}
+    {"name": "IntroProgress", "type": "float", "count": 1, "values": [1]},
+    {"name": "CosmicProgress", "type": "float", "count": 1, "values": [0]},
+    {"name": "WormholeScreenPos", "type": "float", "count": 2, "values": [0.56,0.52]},
+    {"name": "WarpTension", "type": "float", "count": 1, "values": [0]},
+    {"name": "RiftState", "type": "float", "count": 2, "values": [0,0]}
   ]
 }

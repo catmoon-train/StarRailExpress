@@ -505,7 +505,10 @@ public class ArsonistRoleData extends SimpleRoleData {
 
     private int aliveOthers(ServerPlayer owner) {
         return (int) owner.server.getPlayerList().getPlayers().stream()
-                .filter(p -> p != owner && GameUtils.isPlayerAliveAndSurvival(p)).count();
+                .filter(p -> p != owner && GameUtils.isPlayerAliveAndSurvival(p)
+                        && !io.wifi.starrailexpress.api.VictoryExclusionApi.isExcluded(p,
+                                pro.fazeclan.river.stupid_express.constants.SERoles.ARSONIST.identifier()))
+                .count();
     }
 
     /** 超时恢复本次死者后，点火失败强杀纵火犯；不能让其护盾抵消失败。 */

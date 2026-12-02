@@ -48,17 +48,11 @@ public final class SwapperHud {
                 context.drawString(font, swapText, sw - font.width(swapText) - 8, sy - 48, 0xFFFFFF);
             }
 
-            Component frontText = cooldownLine(
-                    swapper.get().frontSwapCooldown,
-                    "hud.noellesroles.swapper.front_cooldown",
-                    "hud.noellesroles.swapper.front_ready");
-            context.drawString(font, frontText, sw - font.width(frontText) - 8, sy - 36, 0xFFFFFF);
-
             Component inventoryText = cooldownLine(
                     ability.cooldown,
                     "hud.noellesroles.swapper.inventory_cooldown",
                     "hud.noellesroles.swapper.inventory_ready");
-            context.drawString(font, inventoryText, sw - font.width(inventoryText) - 8, sy - 24, 0xFFFFFF);
+            context.drawString(font, inventoryText, sw - font.width(inventoryText) - 8, sy - 36, 0xFFFFFF);
         });
     }
 

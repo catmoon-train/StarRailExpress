@@ -69,7 +69,9 @@ public class RabbitWansuiRole extends CustomWinnerRole implements EggRoleInterfa
     public WinStatus checkWin(ServerPlayer player, WinStatus winStatus) {
         if (!GameUtils.isPlayerAliveAndSurvival(player))
             return WinStatus.NOT_MODIFY;
-        final var players = player.serverLevel().getPlayers(GameUtils::isPlayerAliveAndSurvival);
+        final var players = player.serverLevel().getPlayers(p -> GameUtils.isPlayerAliveAndSurvival(p)
+                && (p.getUUID().equals(player.getUUID())
+                        || !io.wifi.starrailexpress.api.VictoryExclusionApi.isExcluded(p, this.identifier())));
         int count = 0, totalCount = players.size();
         var wmcca = WorldModifierComponent.KEY.get(player.level());
         for (var p : players) {

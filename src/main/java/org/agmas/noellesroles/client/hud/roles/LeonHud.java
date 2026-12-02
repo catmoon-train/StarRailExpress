@@ -36,30 +36,11 @@ public final class LeonHud {
             // 每行文字高度
             int lineHeight = font.lineHeight + 2;
 
-            SREAbilityPlayerComponent abilityComponent = SREAbilityPlayerComponent.KEY.get(client.player);
             LeonRoleData leonComponent = RoleData.getOrCreate(LeonRoleData.class, client.player);
 
-            // 竖向排列：技能 → 蓝色药草 → 红色药草，从下往上
-            int y = screenHeight - 10 - font.lineHeight;
-
-            // --- 第1行：格斗体术 ---
-            Component skillText;
-            int skillColor;
-            if (abilityComponent.cooldown > 0) {
-                int seconds = (abilityComponent.cooldown + 19) / 20;
-                skillText = Component.translatable("hud.noellesroles.leon.skill.cooldown", seconds)
-                        .withStyle(ChatFormatting.RED);
-                skillColor = 0xFF5555;
-            } else {
-                skillText = Component.translatable("hud.noellesroles.leon.skill.ready")
-                        .withStyle(ChatFormatting.GREEN);
-                skillColor = 0x55FF55;
-            }
-            int x = screenWidth - font.width(skillText) - 10;
-            context.drawString(font, skillText, x, y, skillColor);
-
-            // --- 第2行：蓝色药草 ---
-            y -= lineHeight;
+            // 竖向排列（在 UnifiedSkillHud 上方）：蓝色药草 → 红色药草，从下往上
+            int y = screenHeight - 36 - font.lineHeight;
+            int x;
             Component blueText;
             int blueColor;
             if (leonComponent.blueHerbGiven) {

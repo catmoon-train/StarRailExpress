@@ -1553,6 +1553,12 @@ public class ModItems {
                     org.agmas.noellesroles.content.item.KatanaItem.createProperties()),
             "katana", ROLE_ITEMS_GROUP, WEAPONS_GROUP);
 
+    /** 对立双刀专属长刀（觉醒形态支持四段连招/格挡/AB拼刀，胜出后转化为白板长刀） */
+    public static final Item RIVAL_LONGBLADE = register(
+            new org.agmas.noellesroles.content.item.RivalLongbladeItem(
+                    org.agmas.noellesroles.content.item.RivalLongbladeItem.createProperties()),
+            "rival_longblade", ROLE_ITEMS_GROUP, WEAPONS_GROUP);
+
     public static final Item STONE_SPEAR = register(
             new org.agmas.noellesroles.game.command_block.item.StoneSpearItem(
                     org.agmas.noellesroles.game.command_block.item.StoneSpearItem.properties()),

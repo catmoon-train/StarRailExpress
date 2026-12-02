@@ -1,0 +1,291 @@
+package org.agmas.noellesroles.game.roles.neutral.rival_blades.client;
+
+import io.wifi.starrailexpress.api.SRERole;
+import io.wifi.starrailexpress.api.TMMRoles;
+import io.wifi.starrailexpress.api.data.RoleData;
+import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.event.client.ClientGameplayEvents;
+import io.wifi.starrailexpress.event.client.CommonInstinctEvents;
+import io.wifi.starrailexpress.event.client.OnGameStartedClient;
+import io.wifi.starrailexpress.event.client.RoleInstinctEvents;
+import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.util.TrueFalseAndCustomResult;
+import io.wifi.starrailexpress.util.TrueFalseResult;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.client.utils.InstinctManager;
+import org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRules;
+import org.agmas.noellesroles.packet.RivalBladeClashStateS2CPacket;
+import org.agmas.noellesroles.packet.RivalBladeCombatFxS2CPacket;
+import org.agmas.noellesroles.packet.RivalBladesOpenFactionS2CPacket;
+import org.agmas.noellesroles.packet.RivalBladesSyncS2CPacket;
+import org.agmas.noellesroles.role.ModRoles;
+import org.agmas.noellesroles.role_data.neutral.RivalBladesRoleData;
+import org.joml.Vector3f;
+
+/**
+ * 「对立双刀」客户端总控：网络同步、刀光特效、全程发光、本能透视控制与阵营抉择界面。
+ */
+public final class RivalBladesClient {
+    private RivalBladesClient() {
+    }
+
+    private static boolean registered = false;
+
+    public static void register() {
+        if (registered) {
+            return;
+        }
+        registered = true;
+
+        RivalBladesHud.register();
+
+        OnGameStartedClient.EVENT.register(RivalBladesClientState::clear);
+
+        ClientPlayNetworking.registerGlobalReceiver(RivalBladesSyncS2CPacket.ID,
+                (payload, context) -> context.client().execute(() -> RivalBladesClientState.applySync(payload)));
+
+        ClientPlayNetworking.registerGlobalReceiver(RivalBladeClashStateS2CPacket.ID,
+                (payload, context) -> context.client().execute(() -> RivalBladesClientState.applyClashState(payload)));
+
+        ClientPlayNetworking.registerGlobalReceiver(RivalBladeCombatFxS2CPacket.ID,
+                (payload, context) -> context.client().execute(() -> handleCombatFx(payload)));
+
+        ClientPlayNetworking.registerGlobalReceiver(RivalBladesOpenFactionS2CPacket.ID,
+                (payload, context) -> context.client().execute(() -> handleOpenFaction(payload)));
+
+        // 杀手本能覆盖：击败宿敌前完全无法透视任何人；击败宿敌后恢复透视开关
+        ClientGameplayEvents.INSTINCT_OVERRIDE.register(player -> {
+            if (SREClient.gameComponent == null || !SREClient.gameComponent.isRole(player, ModRoles.RIVAL_BLADES)) {
+                return TrueFalseResult.PASS;
+            }
+            if (RivalBladesClientState.isDueling(player.getUUID())) {
+                return TrueFalseResult.FALSE;
+            }
+            RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, player);
+            if (data != null && data.phase == RivalBladesRoleData.Phase.DUELING) {
+                return TrueFalseResult.FALSE;
+            }
+            return TrueFalseResult.PASS;
+        });
+
+        // 双方在对决期间全程以赤红/苍蓝边框向所有存活玩家与旁观者高亮发光
+        CommonInstinctEvents.ALIVE_COMMON_BEFORE_EVENT.register((self, target, instinctEnabled) -> {
+            if (target instanceof Player tp && RivalBladesClientState.isDueling(tp.getUUID())) {
+                var e = RivalBladesClientState.getEntry(tp.getUUID());
+                if (e != null) {
+                    return TrueFalseAndCustomResult.custom(
+                            e.side() == 1 ? RivalBladesRules.COLOR_AZURE : RivalBladesRules.COLOR_CRIMSON);
+                }
+            }
+            return TrueFalseAndCustomResult.pass();
+        });
+
+        CommonInstinctEvents.SPECTATOR_COMMON_EVENT.register((self, target, instinctEnabled) -> {
+            if (target instanceof Player tp && RivalBladesClientState.isDueling(tp.getUUID())) {
+                var e = RivalBladesClientState.getEntry(tp.getUUID());
+                if (e != null) {
+                    return TrueFalseAndCustomResult.custom(
+                            e.side() == 1 ? RivalBladesRules.COLOR_AZURE : RivalBladesRules.COLOR_CRIMSON);
+                }
+            }
+            return TrueFalseAndCustomResult.pass();
+        });
+
+        // 击败宿敌后的观察者透视：选择杀手则拥有杀手直觉，否则拥有全场透视
+        RoleInstinctEvents.OBSERVER_HIGHLIGHT_EVENT.register(ModRoles.RIVAL_BLADES_ID,
+                (client, self, target, hasInstinct) -> {
+                    if (!hasInstinct || SREClient.gameComponent == null) {
+                        return TrueFalseAndCustomResult.pass();
+                    }
+                    RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, self);
+                    if (data == null || data.phase == RivalBladesRoleData.Phase.DUELING) {
+                        return TrueFalseAndCustomResult.disallow();
+                    }
+                    if (data.chosenFaction == RivalBladesRoleData.ChosenFaction.KILLER) {
+                        SRERole selfRole = SREClient.gameComponent.getRole(self);
+                        SRERole targetRole = target instanceof Player tp
+                                ? SREClient.gameComponent.getRole(tp) : null;
+                        return InstinctManager.getDefaultKillerAliveInstinct(self, target, selfRole, targetRole);
+                    }
+                    if (target instanceof Player tp && !tp.isSpectator()
+                            && GameUtils.isPlayerAliveAndSurvival(tp)) {
+                        return TrueFalseAndCustomResult.custom(TMMRoles.CIVILIAN.color());
+                    }
+                    return TrueFalseAndCustomResult.pass();
+                });
+
+        // 若胜者选择了杀手阵营，杀手方本能也能像队友一样透视到该玩家
+        RoleInstinctEvents.TARGET_HIGHLIGHT_EVENT.register(ModRoles.RIVAL_BLADES_ID,
+                (client, self, target, hasInstinct) -> {
+                    if (!hasInstinct || SREClient.gameComponent == null || !(target instanceof Player tp)) {
+                        return TrueFalseAndCustomResult.pass();
+                    }
+                    var entry = RivalBladesClientState.getEntry(tp.getUUID());
+                    SRERole selfRole = SREClient.gameComponent.getRole(self);
+                    if (entry != null
+                            && entry.chosenFactionOrdinal() == RivalBladesRoleData.ChosenFaction.KILLER.ordinal()
+                            && selfRole != null && selfRole.isKillerTeam()) {
+                        return TrueFalseAndCustomResult.custom(TMMRoles.KILLER.color());
+                    }
+                    return TrueFalseAndCustomResult.pass();
+                });
+    }
+
+    private static void handleOpenFaction(RivalBladesOpenFactionS2CPacket packet) {
+        RivalBladesClientState.lastCivCount = packet.civilianCount();
+        RivalBladesClientState.lastKillerCount = packet.killerCount();
+        RivalBladesClientState.lastNeutralCount = packet.neutralCount();
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof RivalBladesFactionScreen screen) {
+            screen.updateCounts(packet.civilianCount(), packet.killerCount(), packet.neutralCount());
+        } else if (packet.openScreen()) {
+            mc.setScreen(new RivalBladesFactionScreen(
+                    packet.civilianCount(), packet.killerCount(), packet.neutralCount()));
+        }
+    }
+
+    private static void handleCombatFx(RivalBladeCombatFxS2CPacket pkt) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            return;
+        }
+        int move = switch (pkt.fxType()) {
+            case RivalBladeCombatFxS2CPacket.FX_UP_SLASH -> RivalBladesClientState.MOVE_UP_SLASH;
+            case RivalBladeCombatFxS2CPacket.FX_THRUST -> RivalBladesClientState.MOVE_THRUST;
+            case RivalBladeCombatFxS2CPacket.FX_CLEAVE -> RivalBladesClientState.MOVE_CLEAVE;
+            case RivalBladeCombatFxS2CPacket.FX_HEAVY -> RivalBladesClientState.MOVE_HEAVY;
+            default -> RivalBladesClientState.MOVE_SWEEP;
+        };
+        if (pkt.fxType() <= RivalBladeCombatFxS2CPacket.FX_HEAVY) {
+            RivalBladesClientState.startSwing(pkt.actorId(), move, 240L);
+        }
+        if (pkt.shakeIntensity() > 0.01F && mc.player != null) {
+            double distSq = mc.player.position().distanceToSqr(pkt.ox(), pkt.oy(), pkt.oz());
+            if (distSq <= 64.0D) {
+                RivalBladesClientState.triggerShake(pkt.shakeIntensity(), 200L);
+            }
+        }
+
+        Vec3 origin = new Vec3(pkt.ox(), pkt.oy(), pkt.oz());
+        Vec3 dir = new Vec3(pkt.dx(), pkt.dy(), pkt.dz());
+        if (dir.lengthSqr() < 1e-5) {
+            dir = new Vec3(0.0, 0.0, 1.0);
+        } else {
+            dir = dir.normalize();
+        }
+        Vec3 right = dir.cross(new Vec3(0, 1, 0));
+        if (right.lengthSqr() < 1e-5) {
+            right = new Vec3(1, 0, 0);
+        } else {
+            right = right.normalize();
+        }
+        Vec3 up = right.cross(dir).normalize();
+
+        float r = ((pkt.colorRgb() >> 16) & 0xFF) / 255.0F;
+        float g = ((pkt.colorRgb() >> 8) & 0xFF) / 255.0F;
+        float b = (pkt.colorRgb() & 0xFF) / 255.0F;
+        DustParticleOptions mainDust = new DustParticleOptions(new Vector3f(r, g, b), 1.45F);
+        DustParticleOptions whiteDust = new DustParticleOptions(new Vector3f(1.0F, 1.0F, 1.0F), 1.20F);
+
+        switch (pkt.fxType()) {
+            case RivalBladeCombatFxS2CPacket.FX_SWEEP, RivalBladeCombatFxS2CPacket.FX_UP_SLASH -> {
+                double tilt = pkt.fxType() == RivalBladeCombatFxS2CPacket.FX_UP_SLASH ? 0.65D : 0.06D;
+                spawnSlashArc(mc, origin, dir, right, up, 1.75D, tilt, 28, mainDust, whiteDust);
+                mc.level.addParticle(ParticleTypes.SWEEP_ATTACK, origin.x, origin.y, origin.z, 0, 0, 0);
+            }
+            case RivalBladeCombatFxS2CPacket.FX_CLEAVE -> {
+                spawnSlashArc(mc, origin, dir, right, up, 1.95D, 1.35D, 32, mainDust, whiteDust);
+                mc.level.addParticle(ParticleTypes.SWEEP_ATTACK, origin.x, origin.y, origin.z, 0, 0, 0);
+                mc.level.addParticle(ParticleTypes.CRIT, origin.x, origin.y, origin.z, 0, 0.12, 0);
+            }
+            case RivalBladeCombatFxS2CPacket.FX_HEAVY -> {
+                spawnSlashArc(mc, origin, dir, right, up, 2.65D, 0.25D, 36, mainDust, whiteDust);
+                spawnSlashArc(mc, origin, dir, right, up, 2.35D, -0.55D, 28, mainDust, whiteDust);
+                mc.level.addParticle(ParticleTypes.SWEEP_ATTACK, origin.x, origin.y, origin.z, 0, 0, 0);
+                mc.level.addParticle(ParticleTypes.SONIC_BOOM, origin.x, origin.y, origin.z, 0, 0, 0);
+            }
+            case RivalBladeCombatFxS2CPacket.FX_THRUST -> {
+                for (int i = 0; i < 22; i++) {
+                    Vec3 p = origin.add(dir.scale(i * 0.20D));
+                    mc.level.addParticle(whiteDust, p.x, p.y, p.z, 0, 0, 0);
+                    double ang = i * 0.75D;
+                    Vec3 ring = p.add(right.scale(Math.cos(ang) * 0.28D)).add(up.scale(Math.sin(ang) * 0.28D));
+                    mc.level.addParticle(mainDust, ring.x, ring.y, ring.z, 0, 0, 0);
+                    if (i % 3 == 0) {
+                        mc.level.addParticle(ParticleTypes.END_ROD, p.x, p.y, p.z,
+                                dir.x * 0.08, dir.y * 0.08, dir.z * 0.08);
+                    }
+                }
+            }
+            case RivalBladeCombatFxS2CPacket.FX_DODGE -> {
+                for (int i = 0; i < 20; i++) {
+                    double ox = (mc.level.random.nextDouble() - 0.5D) * 0.75D;
+                    double oy = mc.level.random.nextDouble() * 1.45D;
+                    double oz = (mc.level.random.nextDouble() - 0.5D) * 0.75D;
+                    mc.level.addParticle(i % 2 == 0 ? whiteDust : mainDust,
+                            origin.x + ox, origin.y + oy, origin.z + oz,
+                            -dir.x * 0.08, 0.02, -dir.z * 0.08);
+                    if (i % 3 == 0) {
+                        mc.level.addParticle(ParticleTypes.END_ROD,
+                                origin.x + ox, origin.y + oy, origin.z + oz, 0, 0.03, 0);
+                    }
+                }
+                mc.level.addParticle(ParticleTypes.CLOUD, origin.x, origin.y + 0.4, origin.z, 0, 0.04, 0);
+            }
+            case RivalBladeCombatFxS2CPacket.FX_PARRY -> {
+                for (int i = 0; i < 14; i++) {
+                    double ang = (Math.PI * 2.0 * i) / 14.0;
+                    Vec3 p = origin.add(right.scale(Math.cos(ang) * 0.50)).add(up.scale(Math.sin(ang) * 0.50));
+                    mc.level.addParticle(whiteDust, p.x, p.y, p.z, 0, 0, 0);
+                    if (i % 2 == 0) {
+                        mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 0, 0, 0);
+                    }
+                }
+                mc.level.addParticle(ParticleTypes.END_ROD, origin.x, origin.y, origin.z, 0, 0.02, 0);
+            }
+            case RivalBladeCombatFxS2CPacket.FX_CLASH_SPARK, RivalBladeCombatFxS2CPacket.FX_CLASH_FINISH -> {
+                int count = pkt.fxType() == RivalBladeCombatFxS2CPacket.FX_CLASH_FINISH ? 36 : 14;
+                for (int i = 0; i < count; i++) {
+                    double vx = (mc.level.random.nextDouble() - 0.5D) * 0.50D;
+                    double vy = mc.level.random.nextDouble() * 0.38D;
+                    double vz = (mc.level.random.nextDouble() - 0.5D) * 0.50D;
+                    mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, origin.x, origin.y, origin.z, vx, vy, vz);
+                    mc.level.addParticle(i % 2 == 0 ? whiteDust : mainDust,
+                            origin.x + vx, origin.y + vy * 0.5, origin.z + vz, 0, 0, 0);
+                }
+                if (pkt.fxType() == RivalBladeCombatFxS2CPacket.FX_CLASH_FINISH) {
+                    mc.level.addParticle(ParticleTypes.END_ROD, origin.x, origin.y, origin.z, 0, 0.08, 0);
+                    mc.level.addParticle(ParticleTypes.CRIT, origin.x, origin.y, origin.z, 0, 0.1, 0);
+                }
+            }
+        }
+    }
+
+    private static void spawnSlashArc(
+            Minecraft mc, Vec3 origin, Vec3 dir, Vec3 right, Vec3 up,
+            double radius, double tiltAngle, int points,
+            DustParticleOptions mainDust, DustParticleOptions whiteDust) {
+        if (mc.level == null) {
+            return;
+        }
+        for (int i = 0; i < points; i++) {
+            double t = -1.25D + 2.50D * ((double) i / Math.max(1, points - 1));
+            Vec3 arcRight = right.scale(Math.sin(t) * radius);
+            Vec3 arcFwd = dir.scale(Math.cos(t) * radius * 0.74D);
+            Vec3 tilted = arcRight.scale(Math.cos(tiltAngle)).add(up.scale(Math.sin(t) * radius * Math.sin(tiltAngle)));
+            Vec3 outerPos = origin.add(arcFwd).add(tilted);
+            Vec3 innerPos = origin.add(arcFwd.scale(0.84D)).add(tilted.scale(0.84D));
+            mc.level.addParticle(whiteDust, outerPos.x, outerPos.y, outerPos.z, 0, 0, 0);
+            mc.level.addParticle(mainDust, innerPos.x, innerPos.y, innerPos.z, 0, 0, 0);
+            if (i % 5 == 0) {
+                mc.level.addParticle(ParticleTypes.END_ROD, outerPos.x, outerPos.y, outerPos.z,
+                        dir.x * 0.04, 0.02, dir.z * 0.04);
+            }
+        }
+    }
+}

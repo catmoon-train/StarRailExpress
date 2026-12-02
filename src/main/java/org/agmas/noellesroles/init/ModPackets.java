@@ -560,5 +560,24 @@ public class ModPackets {
         PayloadTypeRegistry.playC2S().register(
                 org.agmas.noellesroles.game.halloween.village.VillagePackets.Buy.ID,
                 org.agmas.noellesroles.game.halloween.village.VillagePackets.Buy.CODEC);
+        // 对立双刀：状态同步、战斗特效、AB 拼刀角力、阵营抉择界面
+        PayloadTypeRegistry.playS2C().register(
+                org.agmas.noellesroles.packet.RivalBladesSyncS2CPacket.ID,
+                org.agmas.noellesroles.packet.RivalBladesSyncS2CPacket.CODEC);
+        PayloadTypeRegistry.playS2C().register(
+                org.agmas.noellesroles.packet.RivalBladeCombatFxS2CPacket.ID,
+                org.agmas.noellesroles.packet.RivalBladeCombatFxS2CPacket.CODEC);
+        PayloadTypeRegistry.playS2C().register(
+                org.agmas.noellesroles.packet.RivalBladeClashStateS2CPacket.ID,
+                org.agmas.noellesroles.packet.RivalBladeClashStateS2CPacket.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                org.agmas.noellesroles.packet.RivalBladeClashInputC2SPacket.ID,
+                org.agmas.noellesroles.packet.RivalBladeClashInputC2SPacket.CODEC);
+        PayloadTypeRegistry.playS2C().register(
+                org.agmas.noellesroles.packet.RivalBladesOpenFactionS2CPacket.ID,
+                org.agmas.noellesroles.packet.RivalBladesOpenFactionS2CPacket.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                org.agmas.noellesroles.packet.RivalBladesChooseFactionC2SPacket.ID,
+                org.agmas.noellesroles.packet.RivalBladesChooseFactionC2SPacket.CODEC);
     }
 }

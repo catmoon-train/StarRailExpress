@@ -3978,10 +3978,17 @@ public class ModRoles {
             .setDefaultEnableChance(3000)
             .setAddedVersion("4.5");
 
+    /** 对立双刀：固定成对生成的特殊中立宿敌职业 */
+    public static final ResourceLocation RIVAL_BLADES_ID = Noellesroles.id("rival_blades");
+    public static final SRERole RIVAL_BLADES = TMMRoles.registerRole(
+            new org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole(RIVAL_BLADES_ID));
+
     public static void init() {
         BounsRoles.init();
         org.agmas.noellesroles.game.roles.neutral.roulette_devil.RouletteDevilRole.register();
         org.agmas.noellesroles.game.roles.vigilante.returnvigilante.ReturnVigilanteRole.register();
+        org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole.register();
+        ModRoles.RIVAL_BLADES.addOccupationRole(ModRoles.RIVAL_BLADES);
         SREPlayerPoisonComponent.canSyncedRolePaths.add(ModRoles.POISONER_ID.getPath());
         SREPlayerPoisonComponent.canSyncedRolePaths.add(ModRoles.BARTENDER_ID.getPath());
         // 酒保透视护盾：不区分阵营，是否可见由护盾层自身的「可被酒保透视」标记决定
@@ -4039,6 +4046,11 @@ public class ModRoles {
         // 祈月者与水鬼、愚者互斥生成
         ModRoles.POOLER.addTwoWayOpposingRole(ModRoles.WATER_GHOST);
         ModRoles.POOLER.addTwoWayOpposingRole(ModRoles.THE_FOOL);
+
+        // 对立双刃与鹈鹕、教父、阿蒙互斥生成
+        ModRoles.RIVAL_BLADES.addTwoWayOpposingRole(ModRoles.PELICAN);
+        ModRoles.RIVAL_BLADES.addTwoWayOpposingRole(ModRoles.GODFATHER);
+        ModRoles.RIVAL_BLADES.addTwoWayOpposingRole(ModRoles.AMON);
 
         RoleSkill.register(ModRoles.THE_FOOL, FoolRoleData::useSkill);
 

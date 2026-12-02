@@ -26,7 +26,6 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import com.mojang.logging.LogUtils;
 import io.wifi.starrailexpress.SRE;
-import io.wifi.starrailexpress.settlement.client.SettlementRenderState;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
@@ -44,6 +43,7 @@ import net.minecraft.server.packs.resources.ResourceProvider;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.joml.Vector4f;
 import org.lwjgl.opengl.GL11;
 import org.slf4j.Logger;
 
@@ -54,22 +54,109 @@ import java.util.Optional;
 /**
  * 1st Anniversary Voxel/Pixel-Art 3D Title Scene Renderer.
  * <p>
- * Compatible with {@code sre-pack-compat} / RRLS deferred resource loading:
- * if official {@link CoreShaderRegistrationCallback} shaders are not ready yet on startup,
- * compiles classpath shaders immediately on Frame 1 (and falls back cleanly to {@code PositionColor}
- * 3D rendering if needed) so the 3D scene and effects appear without waiting for resource packs.
+ * Opening state shows the peaceful night viaduct &amp; train; upon pressing any key, surrounding
+ * blocks gradually fracture and spiral into zero-gravity debris, luminous starlight rails ignite
+ * beneath the train as it transforms into an Interstellar Express, and a colossal 3D cosmic
+ * wormhole opens directly ahead of the locomotive.
  */
 @Environment(EnvType.CLIENT)
 public final class AnniversaryTitleSceneRenderer {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    private static final int MAX_TARGET_W = 1920;
-    private static final int MAX_TARGET_H = 1080;
+    private static final int MAX_TARGET_W = 1280;
+    private static final int MAX_TARGET_H = 720;
 
     private static final float MAT_MATTE = 0.0F;
     private static final float MAT_WATER = 0.5F;
     private static final float MAT_METAL = 1.0F;
+
+    private static final float WORMHOLE_X = 0.0F;
+    private static final float WORMHOLE_Y = 3.4F;
+    private static final float WORMHOLE_Z = -44.0F;
+
+    // Reusable per-frame scratch objects (render-thread only)
+    private static final Matrix4f SCRATCH_OLD_PROJ = new Matrix4f();
+    private static final Matrix4f SCRATCH_ID = new Matrix4f();
+    private static final Matrix4f SCRATCH_PROJ = new Matrix4f();
+    private static final Matrix4f SCRATCH_VIEW = new Matrix4f();
+    private static final Matrix4f SCRATCH_VP = new Matrix4f();
+    private static final Matrix4f SCRATCH_ROT = new Matrix4f();
+    private static final Vector3f SCRATCH_FWD = new Vector3f();
+    private static final Vector3f SCRATCH_RIGHT = new Vector3f();
+    private static final Vector3f SCRATCH_UP = new Vector3f();
+    private static final Vector3f SCRATCH_V0 = new Vector3f();
+    private static final Vector3f SCRATCH_V1 = new Vector3f();
+    private static final Vector3f SCRATCH_V2 = new Vector3f();
+    private static final Vector3f SCRATCH_V3 = new Vector3f();
+    private static final Vector4f SCRATCH_WH_POS = new Vector4f();
+
+    // Precomputed deterministic seed tables (avoids per-frame Math.sin hashes)
+    private static final int DEBRIS_COUNT = 112;
+    private static final float[] DEBRIS_S1 = new float[DEBRIS_COUNT];
+    private static final float[] DEBRIS_S2 = new float[DEBRIS_COUNT];
+    private static final float[] DEBRIS_S3 = new float[DEBRIS_COUNT];
+
+    private static final int SPARK_COUNT = 48;
+    private static final float[] SPARK_S1 = new float[SPARK_COUNT];
+    private static final float[] SPARK_S2 = new float[SPARK_COUNT];
+    private static final float[] SPARK_S3 = new float[SPARK_COUNT];
+
+    private static final int ORBIT_SHARD_COUNT = 28;
+    private static final float[] ORBIT_S1 = new float[ORBIT_SHARD_COUNT];
+    private static final float[] ORBIT_S2 = new float[ORBIT_SHARD_COUNT];
+    private static final float[] ORBIT_S3 = new float[ORBIT_SHARD_COUNT];
+
+    private static final int BAY_MIN = -7;
+    private static final int BAY_MAX = 4;
+    private static final float[] BAY_THRESHOLDS = new float[BAY_MAX - BAY_MIN + 1];
+
+    private static final int MIST_COUNT = 8;
+    private static final float[] MIST_S1 = new float[MIST_COUNT];
+    private static final float[] MIST_S2 = new float[MIST_COUNT];
+
+    private static final int WARP_STREAK_COUNT = 36;
+    private static final float[] STREAK_S1 = new float[WARP_STREAK_COUNT];
+    private static final float[] STREAK_S2 = new float[WARP_STREAK_COUNT];
+
+    private static final int FIREFLY_COUNT = 40;
+    private static final float[] FLY_S1 = new float[FIREFLY_COUNT];
+    private static final float[] FLY_S2 = new float[FIREFLY_COUNT];
+    private static final float[] FLY_S3 = new float[FIREFLY_COUNT];
+
+    static {
+        for (int i = 0; i < DEBRIS_COUNT; i++) {
+            DEBRIS_S1[i] = frac((float) Math.sin(i * 19.31F) * 43758.5453F);
+            DEBRIS_S2[i] = frac((float) Math.sin(i * 73.17F) * 29183.2143F);
+            DEBRIS_S3[i] = frac((float) Math.sin(i * 41.89F) * 19283.7192F);
+        }
+        for (int i = 0; i < SPARK_COUNT; i++) {
+            SPARK_S1[i] = frac((float) Math.sin((i + 5) * 37.91F) * 28491.317F);
+            SPARK_S2[i] = frac((float) Math.sin((i + 5) * 83.47F) * 19473.829F);
+            SPARK_S3[i] = frac((float) Math.sin((i + 5) * 53.19F) * 41928.513F);
+        }
+        for (int i = 0; i < ORBIT_SHARD_COUNT; i++) {
+            ORBIT_S1[i] = frac((float) Math.sin((i + 11) * 27.13F) * 31928.4317F);
+            ORBIT_S2[i] = frac((float) Math.sin((i + 11) * 61.79F) * 18473.9281F);
+            ORBIT_S3[i] = frac((float) Math.sin((i + 11) * 97.43F) * 49281.1927F);
+        }
+        for (int i = BAY_MIN; i <= BAY_MAX; i++) {
+            BAY_THRESHOLDS[i - BAY_MIN] = 0.06F + frac((float) Math.sin((i + 15) * 41.7F) * 19384.2F) * 0.46F;
+        }
+        for (int i = 0; i < MIST_COUNT; i++) {
+            MIST_S1[i] = frac((float) Math.sin(i * 41.3F) * 19384.2F);
+            MIST_S2[i] = frac((float) Math.sin(i * 93.7F) * 38192.4F);
+        }
+        for (int i = 0; i < WARP_STREAK_COUNT; i++) {
+            STREAK_S1[i] = frac((float) Math.sin(i * 33.71F) * 18392.1F);
+            STREAK_S2[i] = frac((float) Math.sin(i * 91.13F) * 29481.7F);
+        }
+        for (int i = 0; i < FIREFLY_COUNT; i++) {
+            FLY_S1[i] = frac((float) Math.sin(i * 12.9898F) * 43758.5453F);
+            FLY_S2[i] = frac((float) Math.sin(i * 78.233F) * 29183.2143F);
+            FLY_S3[i] = frac((float) Math.sin(i * 45.164F) * 19283.7192F);
+        }
+    }
 
     private static ShaderInstance skyShader;
     private static ShaderInstance worldShader;
@@ -212,8 +299,7 @@ public final class AnniversaryTitleSceneRenderer {
     }
 
     /**
-     * Renders the 3D 1st-Anniversary voxel diorama and composites it into {@code g}.
-     * Always returns {@code true} (uses early classpath shaders under RRLS, or PositionColor 3D fallback).
+     * Renders the 3D 1st-Anniversary scene (Shatter -> Interstellar Express -> Wormhole) into {@code g}.
      */
     public static boolean render(GuiGraphics g, int guiW, int guiH, float timeSec, float introProgress,
             float flash, float warp, float parallaxX, float parallaxY, boolean waitingForContinue,
@@ -228,8 +314,17 @@ public final class AnniversaryTitleSceneRenderer {
         ShaderInstance world = activeWorldShader();
         ShaderInstance composite = activeCompositeShader();
 
+        float rawIntro = waitingForContinue ? 0.0F : Mth.clamp(introProgress, 0.0F, 1.0F);
+        float riftCrack = waitingForContinue ? 0.0F : smoothstep(0.08F, 0.44F, rawIntro);
+        float shatter = waitingForContinue ? 0.0F : smoothstep(0.10F, 0.66F, rawIntro);
+        float cosmic = waitingForContinue ? 0.0F : smoothstep(0.22F, 0.74F, rawIntro);
+        float railGrow = waitingForContinue ? 0.0F : smoothstep(0.34F, 0.70F, rawIntro);
+        float trainTransform = waitingForContinue ? 0.0F : smoothstep(0.40F, 0.78F, rawIntro);
+        float wormhole = waitingForContinue ? 0.0F : smoothstep(0.32F, 0.88F, rawIntro);
+
         if (sky == null || world == null || composite == null) {
-            return renderDirectPositionColorFallback(g, guiW, guiH, timeSec, introProgress,
+            return renderDirectPositionColorFallback(g, guiW, guiH, timeSec, rawIntro,
+                    riftCrack, shatter, cosmic, railGrow, trainTransform, wormhole,
                     flash, parallaxX, parallaxY, waitingForContinue, celebrationTime);
         }
 
@@ -241,18 +336,57 @@ public final class AnniversaryTitleSceneRenderer {
         int rtH = Math.max(64, (int) (fbH * scaleDown));
 
         g.flush();
-        Matrix4f oldProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
+        SCRATCH_OLD_PROJ.set(RenderSystem.getProjectionMatrix());
         RenderSystem.getModelViewStack().pushMatrix();
 
-        float rawIntro = Mth.clamp(introProgress, 0.0F, 1.0F);
         float t = easeInOutCubic(rawIntro);
         float camYawOffset = parallaxX * 0.072F;
         float camPitchOffset = parallaxY * 0.045F;
 
-        try (SettlementRenderState ignored = new SettlementRenderState()) {
+        // Compute camera & project exact 3D rift position into screen UV before Pass 1
+        float idleOrbit = Mth.sin(timeSec * 0.20F) * (waitingForContinue ? 0.90F : 0.28F);
+        float idleBob = Mth.cos(timeSec * 0.28F) * 0.10F;
+
+        float tremorEnv = waitingForContinue ? 0.0F
+                : (rawIntro > 0.10F && rawIntro < 0.56F
+                        ? Mth.sin(((rawIntro - 0.10F) / 0.46F) * (float) Math.PI) * 0.075F
+                        : 0.0F);
+        float tremorX = tremorEnv * Mth.sin(timeSec * 43.0F);
+        float tremorY = tremorEnv * Mth.cos(timeSec * 39.0F);
+
+        float eyeX = bezier(t, -14.6F, -11.4F, -9.8F) + parallaxX * 0.78F + idleOrbit + tremorX;
+        float eyeY = bezier(t, 10.4F, 2.35F, 3.5F) - parallaxY * 0.42F + idleBob + tremorY;
+        float eyeZ = bezier(t, 18.0F, 3.2F, 12.6F);
+
+        float tgtX = bezier(t, -0.5F, -1.6F, -2.6F) + parallaxX * 1.45F;
+        float tgtY = bezier(t, 2.3F, 2.5F, 2.9F) - parallaxY * 0.95F;
+        float tgtZ = bezier(t, -13.5F, -20.0F, -22.0F);
+
+        float pullBack = waitingForContinue ? 0.0F : Mth.sin(smoothstep(0.0F, 0.28F, rawIntro) * (float) Math.PI);
+        float divePhase = smoothstep(0.14F, 0.94F, rawIntro);
+        float diveEnvelope = waitingForContinue ? 0.0F : Mth.sin(divePhase * (float) Math.PI);
+        float fovDeg = (waitingForContinue ? 48.0F : Mth.lerp(t, 48.0F, 51.0F)) - pullBack * 2.2F + diveEnvelope * 11.0F;
+        float rollRad = (float) Math.toRadians(diveEnvelope * -4.2F + parallaxX * -0.55F);
+
+        float aspect = rtW / (float) Math.max(1, rtH);
+        SCRATCH_PROJ.setPerspective((float) Math.toRadians(fovDeg), aspect, 0.15F, 280.0F);
+        SCRATCH_VIEW.identity()
+                .rotateZ(rollRad)
+                .lookAt(eyeX, eyeY, eyeZ, tgtX, tgtY, tgtZ, 0.0F, 1.0F, 0.0F);
+
+        SCRATCH_VP.set(SCRATCH_PROJ).mul(SCRATCH_VIEW);
+        SCRATCH_WH_POS.set(WORMHOLE_X, WORMHOLE_Y, WORMHOLE_Z, 1.0F).mul(SCRATCH_VP);
+        float whScreenX = 0.56F;
+        float whScreenY = 0.52F;
+        if (SCRATCH_WH_POS.w > 0.001F) {
+            whScreenX = Mth.clamp((SCRATCH_WH_POS.x / SCRATCH_WH_POS.w) * 0.5F + 0.5F, -0.2F, 1.2F);
+            whScreenY = Mth.clamp((SCRATCH_WH_POS.y / SCRATCH_WH_POS.w) * 0.5F + 0.5F, -0.2F, 1.2F);
+        }
+
+        try {
             if (target == null) {
                 target = new TextureTarget(rtW, rtH, true, Minecraft.ON_OSX);
-                target.setClearColor(0.03F, 0.035F, 0.08F, 1.0F);
+                target.setClearColor(0.02F, 0.025F, 0.06F, 1.0F);
                 target.setFilterMode(GL11.GL_LINEAR);
             } else if (target.width != rtW || target.height != rtH) {
                 target.resize(rtW, rtH, Minecraft.ON_OSX);
@@ -265,21 +399,25 @@ public final class AnniversaryTitleSceneRenderer {
             target.clear(Minecraft.ON_OSX);
             target.bindWrite(true);
 
-            // ── Pass 1: Crisp Pixel-Art Sky Dome ─────────────────────────
+            // ── Pass 1: Pixel-Art Night Sky -> 360 Deep Space ────────────
             RenderSystem.disableDepthTest();
             RenderSystem.depthMask(false);
             RenderSystem.disableCull();
             RenderSystem.disableBlend();
             RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
 
-            RenderSystem.setProjectionMatrix(new Matrix4f().identity(), VertexSorting.ORTHOGRAPHIC_Z);
+            RenderSystem.setProjectionMatrix(SCRATCH_ID, VertexSorting.ORTHOGRAPHIC_Z);
             RenderSystem.getModelViewStack().identity();
             RenderSystem.applyModelViewMatrix();
 
             sky.safeGetUniform("Time").set(timeSec);
             sky.safeGetUniform("Resolution").set((float) rtW, (float) rtH);
             sky.safeGetUniform("CameraAngles").set(camYawOffset, camPitchOffset);
-            sky.safeGetUniform("IntroProgress").set(waitingForContinue ? 0.0F : t);
+            sky.safeGetUniform("IntroProgress").set(t);
+            sky.safeGetUniform("CosmicProgress").set(cosmic);
+            sky.safeGetUniform("WormholeScreenPos").set(whScreenX, whScreenY);
+            sky.safeGetUniform("WarpTension").set(Mth.clamp(warp, 0.0F, 1.0F));
+            sky.safeGetUniform("RiftState").set(riftCrack, easeOutCubic(wormhole));
             RenderSystem.setShader(() -> sky);
 
             BufferBuilder skyBuf = Tesselator.getInstance().begin(
@@ -290,31 +428,9 @@ public final class AnniversaryTitleSceneRenderer {
             skyBuf.addVertex(-1.0F, 1.0F, 0.0F).setUv(0.0F, 1.0F).setColor(-1);
             BufferUploader.drawWithShader(skyBuf.buildOrThrow());
 
-            // ── Pass 2: Serene Curved Camera & Lit Voxel 3D World ────────
-            float idleOrbit = Mth.sin(timeSec * 0.20F) * (waitingForContinue ? 0.90F : 0.25F);
-            float idleBob = Mth.cos(timeSec * 0.28F) * 0.10F;
-
-            float eyeX = bezier(t, -14.2F, -11.8F, -9.5F) + parallaxX * 0.72F + idleOrbit;
-            float eyeY = bezier(t, 10.2F, 4.4F, 3.85F) - parallaxY * 0.38F + idleBob;
-            float eyeZ = bezier(t, 17.5F, 2.5F, 12.0F);
-
-            float tgtX = bezier(t, -0.5F, -2.5F, -4.2F) + parallaxX * 1.35F;
-            float tgtY = bezier(t, 2.3F, 2.2F, 2.55F) - parallaxY * 0.95F;
-            float tgtZ = bezier(t, -13.5F, -14.5F, -10.0F);
-
-            float diveEnvelope = waitingForContinue ? 0.0F : Mth.sin(rawIntro * (float) Math.PI);
-            float fovDeg = (waitingForContinue ? 48.0F : Mth.lerp(t, 48.0F, 50.0F)) + diveEnvelope * 2.5F;
-            float rollRad = (float) Math.toRadians(diveEnvelope * -1.2F + parallaxX * -0.45F);
-
-            float aspect = rtW / (float) Math.max(1, rtH);
-            RenderSystem.setProjectionMatrix(
-                    new Matrix4f().setPerspective((float) Math.toRadians(fovDeg), aspect, 0.15F, 260.0F),
-                    VertexSorting.DISTANCE_TO_ORIGIN);
-
-            Matrix4f view = new Matrix4f()
-                    .rotateZ(rollRad)
-                    .lookAt(eyeX, eyeY, eyeZ, tgtX, tgtY, tgtZ, 0.0F, 1.0F, 0.0F);
-            RenderSystem.getModelViewStack().identity().mul(view);
+            // ── Pass 2: Dramatic Curved Camera & Shattering/Interstellar 3D
+            RenderSystem.setProjectionMatrix(SCRATCH_PROJ, VertexSorting.DISTANCE_TO_ORIGIN);
+            RenderSystem.getModelViewStack().identity().mul(SCRATCH_VIEW);
             RenderSystem.applyModelViewMatrix();
 
             RenderSystem.enableDepthTest();
@@ -326,12 +442,14 @@ public final class AnniversaryTitleSceneRenderer {
             float locoBob = Mth.sin(timeSec * 2.4F) * 0.020F;
             world.safeGetUniform("Time").set(timeSec);
             world.safeGetUniform("CameraPos").set(eyeX, eyeY, eyeZ);
-            world.safeGetUniform("HeadlampPos").set(0.0F, 1.55F + locoBob, -15.8F);
+            world.safeGetUniform("HeadlampPos").set(0.0F, 1.68F + locoBob, -15.75F);
+            world.safeGetUniform("CosmicProgress").set(cosmic);
+            world.safeGetUniform("WormholePos").set(WORMHOLE_X, WORMHOLE_Y, WORMHOLE_Z);
             RenderSystem.setShader(() -> world);
 
             BufferBuilder worldBuf = Tesselator.getInstance().begin(
                     VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-            buildLitWorld(worldBuf, timeSec);
+            buildLitWorld(worldBuf, timeSec, shatter, cosmic, railGrow, trainTransform);
             BufferUploader.drawWithShader(worldBuf.buildOrThrow());
 
             // ── Pass 2b: Alpha-Blended Voxel Smoke Cubes ─────────────────
@@ -342,28 +460,38 @@ public final class AnniversaryTitleSceneRenderer {
 
             BufferBuilder smokeBuf = Tesselator.getInstance().begin(
                     VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-            buildVoxelSmokePlume(smokeBuf, timeSec, locoBob);
+            buildVoxelSmokePlume(smokeBuf, timeSec, locoBob, cosmic);
             BufferUploader.drawWithShader(smokeBuf.buildOrThrow());
 
-            // ── Pass 2c: Restrained Effects & 3D Celebration Fireworks ───
+            // ── Pass 2c: Starlight Vortex, Beams, Fireflies & Fireworks ──
             RenderSystem.disableCull();
             RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
 
-            Vector3f forward = new Vector3f(tgtX - eyeX, tgtY - eyeY, tgtZ - eyeZ).normalize();
-            Vector3f camRight = new Vector3f(forward).cross(0.0F, 1.0F, 0.0F).normalize();
-            Vector3f camUp = new Vector3f(camRight).cross(forward).normalize();
+            SCRATCH_FWD.set(tgtX - eyeX, tgtY - eyeY, tgtZ - eyeZ).normalize();
+            SCRATCH_RIGHT.set(SCRATCH_FWD).cross(0.0F, 1.0F, 0.0F).normalize();
+            SCRATCH_UP.set(SCRATCH_RIGHT).cross(SCRATCH_FWD).normalize();
 
             BufferBuilder fxBuf = Tesselator.getInstance().begin(
                     VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-            buildRestrainedEffects(fxBuf, timeSec, camRight, camUp, eyeZ, locoBob, waitingForContinue, celebrationTime);
+            buildRestrainedEffects(fxBuf, timeSec, SCRATCH_RIGHT, SCRATCH_UP, eyeZ, locoBob,
+                    waitingForContinue, celebrationTime, riftCrack, shatter, cosmic, trainTransform, wormhole);
             BufferUploader.drawWithShader(fxBuf.buildOrThrow());
         } finally {
+            mc.getMainRenderTarget().bindWrite(true);
             RenderSystem.getModelViewStack().popMatrix();
             RenderSystem.applyModelViewMatrix();
-            RenderSystem.setProjectionMatrix(oldProjection, VertexSorting.ORTHOGRAPHIC_Z);
+            RenderSystem.setProjectionMatrix(SCRATCH_OLD_PROJ, VertexSorting.ORTHOGRAPHIC_Z);
+            RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(true);
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.enableCull();
+            RenderSystem.disableScissor();
+            RenderSystem.colorMask(true, true, true, true);
+            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         }
 
-        // ── Pass 3: Clean Tight Bloom & Vignette Composite ───────────────
+        // ── Pass 3: Clean Tight Bloom, Gravitational Warp & Vignette Composite
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
@@ -377,7 +505,8 @@ public final class AnniversaryTitleSceneRenderer {
         composite.safeGetUniform("Flash").set(Mth.clamp(flash, 0.0F, 1.0F));
         composite.safeGetUniform("Warp").set(Mth.clamp(warp, 0.0F, 1.0F));
         composite.safeGetUniform("VignetteStrength").set(waitingForContinue ? 0.80F : 1.0F);
-        composite.safeGetUniform("SunPos").set(0.76F + camYawOffset * 0.10F, 0.73F + camPitchOffset * 0.08F);
+        composite.safeGetUniform("SunPos").set(0.56F + camYawOffset * 0.14F, 0.52F + camPitchOffset * 0.11F);
+        composite.safeGetUniform("WormholeScreenPos").set(whScreenX, whScreenY);
         RenderSystem.setShader(() -> composite);
 
         Matrix4f m = g.pose().last().pose();
@@ -396,36 +525,37 @@ public final class AnniversaryTitleSceneRenderer {
 
     /**
      * Zero-dependency Tier-3 fallback using Minecraft's preloaded {@code PositionColor} shader.
-     * Ensures the 3D scene and pixel celebration fireworks render immediately even if custom shaders fail early.
      */
     private static boolean renderDirectPositionColorFallback(GuiGraphics g, int guiW, int guiH,
-            float timeSec, float introProgress, float flash, float parallaxX, float parallaxY,
-            boolean waitingForContinue, float celebrationTime) {
+            float timeSec, float rawIntro, float riftCrack, float shatter, float cosmic,
+            float railGrow, float trainTransform, float wormhole,
+            float flash, float parallaxX, float parallaxY, boolean waitingForContinue,
+            float celebrationTime) {
         if (GameRenderer.getPositionColorShader() == null) {
             return false;
         }
-        g.fillGradient(0, 0, guiW, guiH, 0xFF070A16, 0xFF1F1612);
+        int topCol = cosmic > 0.5F ? 0xFF050610 : 0xFF070A16;
+        int botCol = cosmic > 0.5F ? 0xFF0D0A1C : 0xFF1F1612;
+        g.fillGradient(0, 0, guiW, guiH, topCol, botCol);
         g.flush();
 
-        float rawIntro = Mth.clamp(introProgress, 0.0F, 1.0F);
         float t = easeInOutCubic(rawIntro);
-        Matrix4f oldProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
+        SCRATCH_OLD_PROJ.set(RenderSystem.getProjectionMatrix());
         RenderSystem.getModelViewStack().pushMatrix();
-        try (SettlementRenderState ignored = new SettlementRenderState()) {
-            float idleOrbit = Mth.sin(timeSec * 0.20F) * (waitingForContinue ? 0.90F : 0.25F);
-            float eyeX = bezier(t, -14.2F, -11.8F, -9.5F) + parallaxX * 0.72F + idleOrbit;
-            float eyeY = bezier(t, 10.2F, 4.4F, 3.85F) - parallaxY * 0.38F;
-            float eyeZ = bezier(t, 17.5F, 2.5F, 12.0F);
-            float tgtX = bezier(t, -0.5F, -2.5F, -4.2F) + parallaxX * 1.35F;
-            float tgtY = bezier(t, 2.3F, 2.2F, 2.55F) - parallaxY * 0.95F;
-            float tgtZ = bezier(t, -13.5F, -14.5F, -10.0F);
+        try {
+            float idleOrbit = Mth.sin(timeSec * 0.20F) * (waitingForContinue ? 0.90F : 0.28F);
+            float eyeX = bezier(t, -14.6F, -11.4F, -9.8F) + parallaxX * 0.78F + idleOrbit;
+            float eyeY = bezier(t, 10.4F, 2.35F, 3.5F) - parallaxY * 0.42F;
+            float eyeZ = bezier(t, 18.0F, 3.2F, 12.6F);
+            float tgtX = bezier(t, -0.5F, -1.6F, -2.6F) + parallaxX * 1.45F;
+            float tgtY = bezier(t, 2.3F, 2.5F, 2.9F) - parallaxY * 0.95F;
+            float tgtZ = bezier(t, -13.5F, -20.0F, -22.0F);
 
             float aspect = guiW / (float) Math.max(1, guiH);
-            RenderSystem.setProjectionMatrix(
-                    new Matrix4f().setPerspective((float) Math.toRadians(49.0), aspect, 0.15F, 220.0F),
-                    VertexSorting.DISTANCE_TO_ORIGIN);
-            RenderSystem.getModelViewStack().identity()
-                    .lookAt(eyeX, eyeY, eyeZ, tgtX, tgtY, tgtZ, 0.0F, 1.0F, 0.0F);
+            SCRATCH_PROJ.setPerspective((float) Math.toRadians(51.0), aspect, 0.15F, 240.0F);
+            RenderSystem.setProjectionMatrix(SCRATCH_PROJ, VertexSorting.DISTANCE_TO_ORIGIN);
+            SCRATCH_VIEW.identity().lookAt(eyeX, eyeY, eyeZ, tgtX, tgtY, tgtZ, 0.0F, 1.0F, 0.0F);
+            RenderSystem.getModelViewStack().identity().mul(SCRATCH_VIEW);
             RenderSystem.applyModelViewMatrix();
 
             RenderSystem.enableDepthTest();
@@ -438,37 +568,52 @@ public final class AnniversaryTitleSceneRenderer {
             float locoBob = Mth.sin(timeSec * 2.4F) * 0.020F;
             BufferBuilder buf = Tesselator.getInstance().begin(
                     VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-            // Simple shaded viaduct + train silhouette + smoke + fireworks
-            addTranslucentCube(buf, -140.0F, -8.5F, -140.0F, 140.0F, -8.4F, 50.0F, 0.04F, 0.055F, 0.11F, 1.0F);
-            final float bayLen = 10.0F;
-            float scrollZ = (timeSec * 5.2F) % bayLen;
-            for (int i = -8; i <= 4; i++) {
-                float zc = i * bayLen + scrollZ;
-                addTranslucentCube(buf, -2.8F, -0.55F, zc - 5.0F, 2.8F, 0.0F, zc + 5.0F, 0.18F, 0.17F, 0.21F, 1.0F);
-                addTranslucentCube(buf, -1.4F, -8.5F, zc - 0.8F, 1.4F, -0.55F, zc + 0.8F, 0.15F, 0.14F, 0.18F, 1.0F);
+            if (shatter < 0.78F) {
+                float seaY = -8.5F - shatter * 18.0F;
+                addTranslucentCube(buf, -140.0F, seaY, -140.0F, 140.0F, seaY + 0.1F, 50.0F, 0.04F, 0.055F, 0.11F, 1.0F);
             }
-            addTranslucentCube(buf, -1.4F, 0.85F + locoBob, -15.6F, 1.4F, 2.8F + locoBob, -3.5F, 0.16F, 0.17F, 0.25F, 1.0F);
-            addTranslucentCube(buf, -1.38F, 0.85F + locoBob, -2.5F, 1.38F, 2.76F + locoBob, 31.5F, 0.16F, 0.16F, 0.24F, 1.0F);
-            addTranslucentCube(buf, -1.41F, 1.38F + locoBob, -15.6F, 1.41F, 1.54F + locoBob, 31.5F, 0.78F, 0.60F, 0.25F, 1.0F);
-            for (int i = 0; i < 12; i++) {
-                float wz = -1.5F + i * 2.6F;
-                addTranslucentCube(buf, -1.43F, 1.72F + locoBob, wz, 1.43F, 2.30F + locoBob, wz + 1.2F, 1.0F, 0.86F, 0.50F, 1.0F);
+            if (railGrow > 0.05F) {
+                float zFront = Mth.lerp(easeOutCubic(railGrow), 16.0F, WORMHOLE_Z + 1.5F);
+                addTranslucentCube(buf, -0.94F, 0.16F, zFront, -0.78F, 0.28F, 45.0F, 0.78F, 0.84F, 1.0F, cosmic);
+                addTranslucentCube(buf, 0.78F, 0.16F, zFront, 0.94F, 0.28F, 45.0F, 0.78F, 0.84F, 1.0F, cosmic);
+            }
+            addTranslucentCube(buf, -1.36F, 0.84F + locoBob, -15.65F, 1.36F, 2.52F + locoBob, -3.2F, 0.14F, 0.15F, 0.24F, 1.0F);
+            addTranslucentCube(buf, -1.38F, 0.84F + locoBob, -2.5F, 1.38F, 2.76F + locoBob, 31.5F, 0.14F, 0.15F, 0.23F, 1.0F);
+            addTranslucentCube(buf, -1.41F, 1.36F + locoBob, -15.0F, 1.41F, 1.50F + locoBob, 31.5F, 0.76F, 0.58F, 0.25F, 1.0F);
+            if (riftCrack > 0.02F || wormhole > 0.02F) {
+                float wHalf = Mth.lerp(easeOutCubic(wormhole), 0.14F, 1.55F);
+                float hHalf = 5.8F * Math.max(riftCrack * 0.75F, wormhole);
+                addTranslucentCube(buf, WORMHOLE_X - wHalf * 1.25F, WORMHOLE_Y - hHalf * 1.06F, WORMHOLE_Z - 0.35F,
+                        WORMHOLE_X + wHalf * 1.25F, WORMHOLE_Y + hHalf * 1.06F, WORMHOLE_Z + 0.35F,
+                        0.66F, 0.32F, 0.98F, 0.88F);
+                addTranslucentCube(buf, WORMHOLE_X - wHalf, WORMHOLE_Y - hHalf, WORMHOLE_Z - 0.15F,
+                        WORMHOLE_X + wHalf, WORMHOLE_Y + hHalf, WORMHOLE_Z + 0.45F,
+                        0.05F, 0.015F, 0.12F, 1.0F);
             }
             BufferUploader.drawWithShader(buf.buildOrThrow());
 
             RenderSystem.depthMask(false);
             RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-            Vector3f forward = new Vector3f(tgtX - eyeX, tgtY - eyeY, tgtZ - eyeZ).normalize();
-            Vector3f camRight = new Vector3f(forward).cross(0.0F, 1.0F, 0.0F).normalize();
-            Vector3f camUp = new Vector3f(camRight).cross(forward).normalize();
+            SCRATCH_FWD.set(tgtX - eyeX, tgtY - eyeY, tgtZ - eyeZ).normalize();
+            SCRATCH_RIGHT.set(SCRATCH_FWD).cross(0.0F, 1.0F, 0.0F).normalize();
+            SCRATCH_UP.set(SCRATCH_RIGHT).cross(SCRATCH_FWD).normalize();
             BufferBuilder fx = Tesselator.getInstance().begin(
                     VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-            buildRestrainedEffects(fx, timeSec, camRight, camUp, eyeZ, locoBob, waitingForContinue, celebrationTime);
+            buildRestrainedEffects(fx, timeSec, SCRATCH_RIGHT, SCRATCH_UP, eyeZ, locoBob,
+                    waitingForContinue, celebrationTime, riftCrack, shatter, cosmic, trainTransform, wormhole);
             BufferUploader.drawWithShader(fx.buildOrThrow());
         } finally {
             RenderSystem.getModelViewStack().popMatrix();
             RenderSystem.applyModelViewMatrix();
-            RenderSystem.setProjectionMatrix(oldProjection, VertexSorting.ORTHOGRAPHIC_Z);
+            RenderSystem.setProjectionMatrix(SCRATCH_OLD_PROJ, VertexSorting.ORTHOGRAPHIC_Z);
+            RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(true);
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.enableCull();
+            RenderSystem.disableScissor();
+            RenderSystem.colorMask(true, true, true, true);
+            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         }
 
         if (flash > 0.01F) {
@@ -479,35 +624,108 @@ public final class AnniversaryTitleSceneRenderer {
     }
 
     // ═════════════════════════════════════════════════════════════════════
-    // Lit Voxel 3D World Builders
+    // Lit Voxel 3D World Builders (Shattering Hills/Viaduct + Star-Train + Wormhole)
     // ═════════════════════════════════════════════════════════════════════
 
-    private static void buildLitWorld(BufferBuilder b, float time) {
-        addQuadLit(b,
-                -170.0F, -8.5F, -180.0F,
-                170.0F, -8.5F, -180.0F,
-                170.0F, -8.5F, 70.0F,
-                -170.0F, -8.5F, 70.0F,
-                0.040F, 0.054F, 0.110F, 0.0F, MAT_WATER);
-
-        buildSteppedVoxelHills(b, time);
-
-        final float bayLen = 10.0F;
-        float scrollZ = (time * 5.2F) % bayLen;
-        for (int i = -10; i <= 5; i++) {
-            float zCenter = i * bayLen + scrollZ;
-            buildVoxelViaductBay(b, zCenter, bayLen, (i & 1) == 0);
+    private static void buildLitWorld(BufferBuilder b, float time, float shatter,
+            float cosmic, float railGrow, float trainTransform) {
+        // 1. Starlit sea ripples, breaks into staggered tiles, sinks gently & fades smoothly into the void
+        if (shatter < 0.90F) {
+            buildDissolvingSea(b, time, shatter);
         }
-        addBoxLit(b, -1.08F, 5.20F, -105.0F, -1.04F, 5.24F, 55.0F, 0.42F, 0.34F, 0.22F, 0.0F, MAT_METAL);
-        addBoxLit(b, 1.04F, 5.20F, -105.0F, 1.08F, 5.24F, 55.0F, 0.42F, 0.34F, 0.22F, 0.0F, MAT_METAL);
 
-        buildVoxelLocomotive(b, -15.8F, time);
-        buildVoxelCarriage(b, -2.5F, 1, false, time);
-        buildVoxelCarriage(b, 9.5F, 2, false, time);
-        buildVoxelCarriage(b, 21.5F, 3, true, time);
+        // 2. Stepped voxel mountain hills (tremble, lift in zero-G, then shatter wave-by-wave)
+        if (shatter < 0.62F) {
+            buildSteppedVoxelHills(b, time, shatter);
+        }
+
+        // 3. Stone-brick viaduct bays (tremble + zero-G lift right before detaching)
+        if (shatter < 0.56F) {
+            final float bayLen = 10.0F;
+            float scrollZ = (time * 5.2F) % bayLen;
+            for (int i = BAY_MIN; i <= BAY_MAX; i++) {
+                float zCenter = i * bayLen + scrollZ;
+                float bayThresh = BAY_THRESHOLDS[i - BAY_MIN];
+                if (shatter < bayThresh) {
+                    float preJitter = 0.0F;
+                    float preY = 0.0F;
+                    if (shatter > bayThresh - 0.14F) {
+                        float lift = (shatter - (bayThresh - 0.14F)) / 0.14F;
+                        preY = lift * lift * 0.35F;
+                        preJitter = Mth.sin(time * 55.0F + i * 3.1F) * 0.08F * lift;
+                    }
+                    buildVoxelViaductBay(b, zCenter + preJitter, preY, bayLen, (i & 1) == 0);
+                }
+            }
+
+            // Unlit dark-bronze catenary fades away as viaduct shatters
+            addBoxLit(b, -1.08F, 5.20F, -105.0F, -1.04F, 5.24F, 55.0F, 0.42F, 0.34F, 0.22F, 0.0F, MAT_METAL);
+            addBoxLit(b, 1.04F, 5.20F, -105.0F, 1.08F, 5.24F, 55.0F, 0.42F, 0.34F, 0.22F, 0.0F, MAT_METAL);
+        }
+
+        // 4. Shattered 3D Voxel Debris spiraling & pulling toward the rift mouth (despawns at shatter=1)
+        if (shatter > 0.03F && shatter < 0.99F) {
+            buildShatteredDebris(b, time, shatter);
+        }
+
+        // 4b. Persistent slow-orbiting stone & brass space remnants in deep cosmic mode
+        if (cosmic > 0.25F) {
+            buildOrbitingSpaceShards(b, time, smoothstep(0.25F, 0.70F, cosmic));
+        }
+
+        // 5. Luminous Astral Starlight Rails shooting forward into the Deep-Purple Void Rift
+        if (railGrow > 0.01F) {
+            buildAstralStarRails(b, time, cosmic, railGrow);
+        }
+
+        // 6. StarRail Express -> Interstellar Express (clean flush Art-Deco streamliner)
+        buildVoxelLocomotive(b, -15.8F, time, trainTransform);
+        buildVoxelCarriage(b, -2.2F, 1, false, time, trainTransform);
+        buildVoxelCarriage(b, 9.8F, 2, false, time, trainTransform);
+        buildVoxelCarriage(b, 21.8F, 3, true, time, trainTransform);
     }
 
-    private static void buildSteppedVoxelHills(BufferBuilder b, float time) {
+    private static void buildDissolvingSea(BufferBuilder b, float time, float shatter) {
+        final int cols = 6;
+        final int rows = 8;
+        final float tileW = 56.0F;
+        final float tileL = 30.0F;
+        final float startX = -168.0F;
+        final float startZ = -170.0F;
+
+        for (int ix = 0; ix < cols; ix++) {
+            float x0 = startX + ix * tileW;
+            float x1 = x0 + tileW;
+            float normX = Math.abs((ix - 2.5F) / 2.5F);
+            for (int iz = 0; iz < rows; iz++) {
+                float z0 = startZ + iz * tileL;
+                float z1 = z0 + tileL;
+                float normZ = iz / (float) (rows - 1);
+                // Outer & distant tiles dissolve first; inner corridor tiles fade last
+                float tileThresh = 0.36F + (1.0F - normX) * 0.24F + normZ * 0.28F;
+                if (shatter >= tileThresh) {
+                    continue;
+                }
+                float fadeStart = Math.max(0.0F, tileThresh - 0.32F);
+                float alpha = 1.0F - smoothstep(fadeStart, tileThresh, shatter);
+                if (alpha <= 0.015F) {
+                    continue;
+                }
+                float sinkStart = Math.max(0.0F, tileThresh - 0.26F);
+                float sinkP = smoothstep(sinkStart, tileThresh, shatter);
+                float yBase = -8.5F - sinkP * sinkP * 6.5F + Mth.sin(time * 1.4F + ix * 0.9F + iz * 1.1F) * 0.06F;
+                float tilt = sinkP * 0.65F * ((ix & 1) == 0 ? 1.0F : -1.0F);
+                addQuadLitAlpha(b,
+                        x0, yBase - tilt, z0,
+                        x1, yBase + tilt, z0,
+                        x1, yBase + tilt, z1,
+                        x0, yBase - tilt, z1,
+                        0.040F, 0.054F, 0.110F, 0.0F, MAT_WATER, alpha);
+            }
+        }
+    }
+
+    private static void buildSteppedVoxelHills(BufferBuilder b, float time, float shatter) {
         float[][] hills = {
                 { -60.0F, -94.0F, 22.0F, 18.0F },
                 { -44.0F, -56.0F, 16.0F, 14.0F },
@@ -524,54 +742,208 @@ public final class AnniversaryTitleSceneRenderer {
             float g = 0.090F + (i % 2) * 0.012F;
             float bl = 0.152F + (i % 2) * 0.016F;
 
-            addBoxLit(b, hx - w, y0, hz - w, hx + w, y0 + h * 0.40F, hz + w, r, g, bl, 0.0F, MAT_MATTE);
-            addBoxLit(b, hx - w * 0.66F, y0 + h * 0.40F, hz - w * 0.66F,
-                    hx + w * 0.66F, y0 + h * 0.74F, hz + w * 0.66F,
-                    r * 1.06F, g * 1.06F, bl * 1.06F, 0.0F, MAT_MATTE);
-            addBoxLit(b, hx - w * 0.34F, y0 + h * 0.74F, hz - w * 0.34F,
-                    hx + w * 0.34F, y0 + h, hz + w * 0.34F,
-                    r * 1.12F, g * 1.12F, bl * 1.12F, 0.0F, MAT_MATTE);
+            float tBase = 0.08F + (i * 0.06F);
+            float tMid = 0.14F + (i * 0.06F);
+            float tTop = 0.20F + (i * 0.06F);
+
+            if (shatter < tBase) {
+                float lift = shatter > tBase - 0.14F ? (shatter - (tBase - 0.14F)) / 0.14F : 0.0F;
+                float px = hx + Mth.sin(time * 48.0F + i * 2.3F) * 0.08F * lift;
+                float py = y0 + lift * lift * 0.35F;
+                addBoxLit(b, px - w, py, hz - w, px + w, py + h * 0.40F, hz + w, r, g, bl, 0.0F, MAT_MATTE);
+            }
+            if (shatter < tMid) {
+                float lift = shatter > tMid - 0.14F ? (shatter - (tMid - 0.14F)) / 0.14F : 0.0F;
+                float px = hx + Mth.sin(time * 52.0F + i * 3.1F) * 0.08F * lift;
+                float py = y0 + h * 0.40F + lift * lift * 0.35F;
+                addBoxLit(b, px - w * 0.66F, py, hz - w * 0.66F,
+                        px + w * 0.66F, py + h * 0.34F, hz + w * 0.66F,
+                        r * 1.06F, g * 1.06F, bl * 1.06F, 0.0F, MAT_MATTE);
+            }
+            if (shatter < tTop) {
+                float lift = shatter > tTop - 0.14F ? (shatter - (tTop - 0.14F)) / 0.14F : 0.0F;
+                float px = hx + Mth.sin(time * 56.0F + i * 4.1F) * 0.08F * lift;
+                float py = y0 + h * 0.74F + lift * lift * 0.35F;
+                addBoxLit(b, px - w * 0.34F, py, hz - w * 0.34F,
+                        px + w * 0.34F, py + h * 0.26F, hz + w * 0.34F,
+                        r * 1.12F, g * 1.12F, bl * 1.12F, 0.0F, MAT_MATTE);
+            }
         }
 
-        float[][] shoreLights = {
-                { -29.0F, -7.8F, -52.0F },
-                { -31.5F, -7.2F, -48.0F },
-                { 31.0F, -7.8F, -62.0F },
-                { 33.5F, -7.2F, -58.0F },
-                { 29.0F, -7.6F, -28.0F }
-        };
-        for (int i = 0; i < shoreLights.length; i++) {
-            float twinkle = 0.75F + 0.25F * Mth.sin(time * 2.2F + i * 1.9F);
-            float lx = shoreLights[i][0], ly = shoreLights[i][1], lz = shoreLights[i][2];
-            addBoxLit(b, lx - 0.22F, ly, lz - 0.22F, lx + 0.22F, ly + 0.44F, lz + 0.22F,
-                    1.00F * twinkle, 0.82F * twinkle, 0.42F * twinkle, 1.0F, MAT_METAL);
+        if (shatter < 0.45F) {
+            float[][] shoreLights = {
+                    { -29.0F, -7.8F, -52.0F },
+                    { -31.5F, -7.2F, -48.0F },
+                    { 31.0F, -7.8F, -62.0F },
+                    { 33.5F, -7.2F, -58.0F },
+                    { 29.0F, -7.6F, -28.0F }
+            };
+            for (int i = 0; i < shoreLights.length; i++) {
+                float twinkle = (0.75F + 0.25F * Mth.sin(time * 2.2F + i * 1.9F)) * (1.0F - shatter / 0.45F);
+                float lx = shoreLights[i][0], ly = shoreLights[i][1], lz = shoreLights[i][2];
+                addBoxLit(b, lx - 0.22F, ly, lz - 0.22F, lx + 0.22F, ly + 0.44F, lz + 0.22F,
+                        1.00F * twinkle, 0.82F * twinkle, 0.42F * twinkle, 1.0F, MAT_METAL);
+            }
         }
     }
 
-    private static void buildVoxelViaductBay(BufferBuilder b, float zCenter, float bayLen, boolean hasCatenaryPortal) {
+    private static void buildShatteredDebris(BufferBuilder b, float time, float shatter) {
+        final float lifeSpan = 0.46F;
+        for (int i = 0; i < DEBRIS_COUNT; i++) {
+            float s1 = DEBRIS_S1[i];
+            float s2 = DEBRIS_S2[i];
+            float s3 = DEBRIS_S3[i];
+
+            float spawnAt = s1 * 0.52F;
+            float age = (shatter - spawnAt) / lifeSpan;
+            if (age <= 0.0F || age >= 1.0F) {
+                continue;
+            }
+
+            // Origin near viaduct or flanking hills
+            boolean fromViaduct = (i % 3) != 0;
+            float ox = fromViaduct
+                    ? (s2 - 0.5F) * 5.8F
+                    : ((i % 2 == 0 ? 1.0F : -1.0F) * (24.0F + s2 * 38.0F));
+            float oy = fromViaduct ? (-3.5F + s3 * 4.2F) : (-6.0F + s3 * 13.0F);
+            float oz = -65.0F + s1 * 92.0F;
+
+            // Burst outward briefly, then accelerate along spiral pull toward the wormhole mouth
+            float burst = Mth.sin(Math.min(1.0F, age * 1.45F) * (float) Math.PI);
+            float pull = age * age;
+            float spiralAng = age * 4.2F + i * 0.9F;
+            float swirlR = (1.0F - pull) * (1.8F + s2 * 3.4F) * burst;
+
+            float cx = Mth.lerp(pull, ox, WORMHOLE_X) + Mth.cos(spiralAng) * swirlR;
+            float cy = Mth.lerp(pull, oy, WORMHOLE_Y) + burst * (1.6F + s3 * 3.5F) + Mth.sin(spiralAng) * swirlR * 0.6F;
+            float cz = Mth.lerp(pull, oz, WORMHOLE_Z);
+
+            float half = (0.26F + s3 * 0.40F) * (1.0F - pull * 0.78F);
+            if (half <= 0.03F) {
+                continue;
+            }
+
+            boolean isBrass = (i % 7 == 0);
+            float r = isBrass ? 0.78F : (0.17F + s2 * 0.08F);
+            float g = isBrass ? 0.58F : (0.17F + s2 * 0.07F);
+            float bl = isBrass ? 0.28F : (0.24F + s2 * 0.08F);
+            float mat = isBrass ? MAT_METAL : MAT_MATTE;
+
+            float spin = (time * 1.5F + age * 6.5F) * (0.6F + s1);
+            SCRATCH_ROT.identity()
+                    .translate(cx, cy, cz)
+                    .rotateY(spin * (i % 2 == 0 ? 1.0F : -1.0F) + s1 * 6.28F)
+                    .rotateX(spin * 0.75F + s2 * 6.28F);
+            addRotatedCubeLit(b, SCRATCH_ROT, half, r, g, bl, mat,
+                    SCRATCH_V0, SCRATCH_V1, SCRATCH_V2, SCRATCH_V3);
+        }
+    }
+
+    private static void buildOrbitingSpaceShards(BufferBuilder b, float time, float visibility) {
+        final int shardLimit = Math.min(18, ORBIT_SHARD_COUNT);
+        for (int i = 0; i < shardLimit; i++) {
+            float s1 = ORBIT_S1[i];
+            float s2 = ORBIT_S2[i];
+            float s3 = ORBIT_S3[i];
+
+            float ang = s1 * 6.2831853F + time * (0.08F + s2 * 0.11F) * ((i & 1) == 0 ? 1.0F : -0.75F);
+            float orbitR = 13.0F + s2 * 14.0F;
+            float cx = WORMHOLE_X + Mth.cos(ang) * orbitR;
+            float cy = WORMHOLE_Y + Mth.sin(ang) * (orbitR * 0.62F) + (s3 - 0.5F) * 6.0F;
+            float cz = WORMHOLE_Z + 8.0F + s3 * 36.0F;
+
+            // Keep clear of the train corridor directly above the tracks
+            if (Math.abs(cx) < 5.0F && cy > -1.0F && cy < 7.5F && cz > -20.0F) {
+                cx += (cx >= 0.0F ? 6.0F : -6.0F);
+            }
+
+            float half = (0.10F + s3 * 0.12F) * visibility;
+            if (half <= 0.02F) {
+                continue;
+            }
+
+            boolean isViolet = (i % 4 == 0);
+            float r = isViolet ? 0.28F : (0.12F + s2 * 0.06F);
+            float g = isViolet ? 0.14F : (0.11F + s2 * 0.05F);
+            float bl = isViolet ? 0.44F : (0.22F + s2 * 0.08F);
+            float mat = isViolet ? MAT_METAL : MAT_MATTE;
+
+            float spin = time * (0.35F + s1 * 0.45F);
+            SCRATCH_ROT.identity()
+                    .translate(cx, cy, cz)
+                    .rotateY(spin * ((i & 1) == 0 ? 1.0F : -1.0F) + s2 * 6.28F)
+                    .rotateX(spin * 0.55F + s3 * 6.28F);
+            addRotatedCubeLit(b, SCRATCH_ROT, half, r, g, bl, mat,
+                    SCRATCH_V0, SCRATCH_V1, SCRATCH_V2, SCRATCH_V3);
+        }
+    }
+
+    private static void buildAstralStarRails(BufferBuilder b, float time, float cosmic, float railGrow) {
+        float glow = Mth.clamp(Math.max(cosmic, railGrow * 0.90F), 0.0F, 1.0F);
+        float zFront = Mth.lerp(easeOutCubic(railGrow), 16.0F, WORMHOLE_Z + 1.5F);
+        float zBack = 46.0F;
+
+        // Twin luminous lavender-cyan starlight rails leading seamlessly into the Void Rift mouth
+        addBoxLit(b, -0.94F, 0.14F, zFront, -0.78F, 0.26F, zBack,
+                0.78F * glow, 0.84F * glow, 1.00F * glow, glow, MAT_METAL);
+        addBoxLit(b, 0.78F, 0.14F, zFront, 0.94F, 0.26F, zBack,
+                0.78F * glow, 0.84F * glow, 1.00F * glow, glow, MAT_METAL);
+        // Inner warm champagne-gold guide rail
+        addBoxLit(b, -0.08F, 0.12F, zFront, 0.08F, 0.18F, zBack,
+                1.00F * glow, 0.86F * glow, 0.54F * glow, glow * 0.95F, MAT_METAL);
+
+        // Bright leading starlight pulse at the rail tip while extending forward
+        if (railGrow > 0.02F && railGrow < 0.98F) {
+            addBoxLit(b, -1.55F, 0.12F, zFront, 1.55F, 0.32F, zFront + 0.55F,
+                    0.86F, 0.82F, 1.00F, 1.0F, MAT_METAL);
+        }
+
+        // Scrolling glowing astral sleepers (warm gold chevron sleepers beneath the Express)
+        float step = 2.6F;
+        float scrollZ = (time * 9.5F) % step;
+        for (int i = -18; i <= 18; i++) {
+            float sz = i * step + scrollZ;
+            if (sz < zFront || sz > zBack) {
+                continue;
+            }
+            float pulse = 0.78F + 0.22F * Mth.sin(time * 4.2F - sz * 0.35F);
+            float rg = 0.96F * glow * pulse;
+            float gg = 0.82F * glow * pulse;
+            float bg = 0.48F * glow * pulse;
+            addQuadLit(b, -1.42F, 0.12F, sz + 0.38F, -0.06F, 0.12F, sz,
+                    -0.06F, 0.12F, sz + 0.18F, -1.42F, 0.12F, sz + 0.56F,
+                    rg, gg, bg, glow * 0.88F, MAT_METAL);
+            addQuadLit(b, 0.06F, 0.12F, sz, 1.42F, 0.12F, sz + 0.38F,
+                    1.42F, 0.12F, sz + 0.56F, 0.06F, 0.12F, sz + 0.18F,
+                    rg, gg, bg, glow * 0.88F, MAT_METAL);
+        }
+    }
+
+    private static void buildVoxelViaductBay(BufferBuilder b, float zCenter, float yOffset, float bayLen,
+            boolean hasCatenaryPortal) {
         float z0 = zCenter - bayLen * 0.5F;
         float z1 = zCenter + bayLen * 0.5F;
 
-        addBoxLit(b, -2.85F, -0.58F, z0, 2.85F, 0.0F, z1, 0.21F, 0.20F, 0.24F, 0.0F, MAT_MATTE);
-        addBoxLit(b, -1.70F, 0.0F, z0, 1.70F, 0.13F, z1, 0.12F, 0.11F, 0.14F, 0.0F, MAT_MATTE);
+        addBoxLit(b, -2.85F, -0.58F + yOffset, z0, 2.85F, yOffset, z1, 0.21F, 0.20F, 0.24F, 0.0F, MAT_MATTE);
+        addBoxLit(b, -1.70F, yOffset, z0, 1.70F, 0.13F + yOffset, z1, 0.12F, 0.11F, 0.14F, 0.0F, MAT_MATTE);
 
-        addBoxLit(b, -2.92F, -0.18F, z0, -2.68F, 0.10F, z1, 0.68F, 0.50F, 0.24F, 0.0F, MAT_METAL);
-        addBoxLit(b, 2.68F, -0.18F, z0, 2.92F, 0.10F, z1, 0.68F, 0.50F, 0.24F, 0.0F, MAT_METAL);
-        addBoxLit(b, -2.74F, 0.50F, z0, -2.66F, 0.58F, z1, 0.56F, 0.42F, 0.20F, 0.0F, MAT_METAL);
-        addBoxLit(b, 2.66F, 0.50F, z0, 2.74F, 0.58F, z1, 0.56F, 0.42F, 0.20F, 0.0F, MAT_METAL);
+        addBoxLit(b, -2.92F, -0.18F + yOffset, z0, -2.68F, 0.10F + yOffset, z1, 0.68F, 0.50F, 0.24F, 0.0F, MAT_METAL);
+        addBoxLit(b, 2.68F, -0.18F + yOffset, z0, 2.92F, 0.10F + yOffset, z1, 0.68F, 0.50F, 0.24F, 0.0F, MAT_METAL);
+        addBoxLit(b, -2.74F, 0.50F + yOffset, z0, -2.66F, 0.58F + yOffset, z1, 0.56F, 0.42F, 0.20F, 0.0F, MAT_METAL);
+        addBoxLit(b, 2.66F, 0.50F + yOffset, z0, 2.74F, 0.58F + yOffset, z1, 0.56F, 0.42F, 0.20F, 0.0F, MAT_METAL);
 
-        addBoxLit(b, -0.92F, 0.14F, z0, -0.78F, 0.26F, z1, 0.72F, 0.64F, 0.52F, 0.0F, MAT_METAL);
-        addBoxLit(b, 0.78F, 0.14F, z0, 0.92F, 0.26F, z1, 0.72F, 0.64F, 0.52F, 0.0F, MAT_METAL);
+        addBoxLit(b, -0.92F, 0.14F + yOffset, z0, -0.78F, 0.26F + yOffset, z1, 0.72F, 0.64F, 0.52F, 0.0F, MAT_METAL);
+        addBoxLit(b, 0.78F, 0.14F + yOffset, z0, 0.92F, 0.26F + yOffset, z1, 0.72F, 0.64F, 0.52F, 0.0F, MAT_METAL);
         float step = bayLen / 8.0F;
         for (int s = 0; s < 8; s++) {
             float sz = z0 + s * step + step * 0.28F;
-            addBoxLit(b, -1.28F, 0.10F, sz, 1.28F, 0.19F, sz + 0.36F, 0.24F, 0.17F, 0.11F, 0.0F, MAT_MATTE);
+            addBoxLit(b, -1.28F, 0.10F + yOffset, sz, 1.28F, 0.19F + yOffset, sz + 0.36F, 0.24F, 0.17F, 0.11F, 0.0F, MAT_MATTE);
         }
 
-        addBoxLit(b, -1.65F, -8.6F, zCenter - 0.92F, 1.65F, -4.6F, zCenter + 0.92F, 0.17F, 0.16F, 0.20F, 0.0F, MAT_MATTE);
-        addBoxLit(b, -1.45F, -4.6F, zCenter - 0.78F, 1.45F, -1.15F, zCenter + 0.78F, 0.20F, 0.19F, 0.23F, 0.0F, MAT_MATTE);
-        addBoxLit(b, -1.58F, -1.35F, zCenter - 0.86F, 1.58F, -1.15F, zCenter + 0.86F, 0.64F, 0.48F, 0.22F, 0.0F, MAT_METAL);
-        addBoxLit(b, -2.35F, -1.15F, zCenter - 1.15F, 2.35F, -0.58F, zCenter + 1.15F, 0.25F, 0.23F, 0.27F, 0.0F, MAT_MATTE);
+        addBoxLit(b, -1.65F, -8.6F + yOffset, zCenter - 0.92F, 1.65F, -4.6F + yOffset, zCenter + 0.92F, 0.17F, 0.16F, 0.20F, 0.0F, MAT_MATTE);
+        addBoxLit(b, -1.45F, -4.6F + yOffset, zCenter - 0.78F, 1.45F, -1.15F + yOffset, zCenter + 0.78F, 0.20F, 0.19F, 0.23F, 0.0F, MAT_MATTE);
+        addBoxLit(b, -1.58F, -1.35F + yOffset, zCenter - 0.86F, 1.58F, -1.15F + yOffset, zCenter + 0.86F, 0.64F, 0.48F, 0.22F, 0.0F, MAT_METAL);
+        addBoxLit(b, -2.35F, -1.15F + yOffset, zCenter - 1.15F, 2.35F, -0.58F + yOffset, zCenter + 1.15F, 0.25F, 0.23F, 0.27F, 0.0F, MAT_MATTE);
 
         float[][] steps = {
                 { 0.78F, 1.85F, -3.55F },
@@ -583,104 +955,178 @@ public final class AnniversaryTitleSceneRenderer {
         for (float[] st : steps) {
             float az0 = zCenter + st[0];
             float az1 = zCenter + st[1];
-            float yBot = st[2];
-            addBoxLit(b, -2.35F, yBot, az0, -1.75F, -0.58F, az1, 0.19F, 0.18F, 0.22F, 0.0F, MAT_MATTE);
-            addBoxLit(b, 1.75F, yBot, az0, 2.35F, -0.58F, az1, 0.19F, 0.18F, 0.22F, 0.0F, MAT_MATTE);
+            float yBot = st[2] + yOffset;
+            addBoxLit(b, -2.35F, yBot, az0, -1.75F, -0.58F + yOffset, az1, 0.19F, 0.18F, 0.22F, 0.0F, MAT_MATTE);
+            addBoxLit(b, 1.75F, yBot, az0, 2.35F, -0.58F + yOffset, az1, 0.19F, 0.18F, 0.22F, 0.0F, MAT_MATTE);
         }
 
         if (hasCatenaryPortal) {
             float pz0 = zCenter - 0.08F;
             float pz1 = zCenter + 0.08F;
-            addBoxLit(b, -2.80F, 0.0F, pz0, -2.64F, 5.42F, pz1, 0.36F, 0.28F, 0.16F, 0.0F, MAT_METAL);
-            addBoxLit(b, 2.64F, 0.0F, pz0, 2.80F, 5.42F, pz1, 0.36F, 0.28F, 0.16F, 0.0F, MAT_METAL);
-            addBoxLit(b, -2.80F, 5.30F, pz0, 2.80F, 5.48F, pz1, 0.44F, 0.34F, 0.18F, 0.0F, MAT_METAL);
+            addBoxLit(b, -2.80F, yOffset, pz0, -2.64F, 5.42F + yOffset, pz1, 0.36F, 0.28F, 0.16F, 0.0F, MAT_METAL);
+            addBoxLit(b, 2.64F, yOffset, pz0, 2.80F, 5.42F + yOffset, pz1, 0.36F, 0.28F, 0.16F, 0.0F, MAT_METAL);
+            addBoxLit(b, -2.80F, 5.30F + yOffset, pz0, 2.80F, 5.48F + yOffset, pz1, 0.44F, 0.34F, 0.18F, 0.0F, MAT_METAL);
         }
 
-        buildVoxelLanternPost(b, -2.58F, zCenter, 1.0F);
-        buildVoxelLanternPost(b, 2.58F, zCenter, -1.0F);
+        buildVoxelLanternPost(b, -2.58F, yOffset, zCenter, 1.0F);
+        buildVoxelLanternPost(b, 2.58F, yOffset, zCenter, -1.0F);
     }
 
-    private static void buildVoxelLanternPost(BufferBuilder b, float x, float z, float inwardSign) {
-        addBoxLit(b, x - 0.14F, 0.0F, z - 0.14F, x + 0.14F, 0.52F, z + 0.14F, 0.28F, 0.22F, 0.14F, 0.0F, MAT_METAL);
-        addBoxLit(b, x - 0.05F, 0.52F, z - 0.05F, x + 0.05F, 3.34F, z + 0.05F, 0.44F, 0.34F, 0.18F, 0.0F, MAT_METAL);
+    private static void buildVoxelLanternPost(BufferBuilder b, float x, float yOffset, float z, float inwardSign) {
+        addBoxLit(b, x - 0.14F, yOffset, z - 0.14F, x + 0.14F, 0.52F + yOffset, z + 0.14F, 0.28F, 0.22F, 0.14F, 0.0F, MAT_METAL);
+        addBoxLit(b, x - 0.05F, 0.52F + yOffset, z - 0.05F, x + 0.05F, 3.34F + yOffset, z + 0.05F, 0.44F, 0.34F, 0.18F, 0.0F, MAT_METAL);
         float armEnd = x + inwardSign * 0.42F;
-        addBoxLit(b, Math.min(x, armEnd), 3.22F, z - 0.05F, Math.max(x, armEnd), 3.32F, z + 0.05F, 0.55F, 0.42F, 0.21F, 0.0F, MAT_METAL);
+        addBoxLit(b, Math.min(x, armEnd), 3.22F + yOffset, z - 0.05F, Math.max(x, armEnd), 3.32F + yOffset, z + 0.05F, 0.55F, 0.42F, 0.21F, 0.0F, MAT_METAL);
         float lx = x + inwardSign * 0.36F;
-        addBoxLit(b, lx - 0.14F, 2.88F, z - 0.14F, lx + 0.14F, 3.16F, z + 0.14F, 1.00F, 0.88F, 0.54F, 0.95F, MAT_METAL);
-        addBoxLit(b, lx - 0.19F, 3.16F, z - 0.19F, lx + 0.19F, 3.24F, z + 0.19F, 0.36F, 0.28F, 0.16F, 0.0F, MAT_METAL);
+        addBoxLit(b, lx - 0.14F, 2.88F + yOffset, z - 0.14F, lx + 0.14F, 3.16F + yOffset, z + 0.14F, 1.00F, 0.88F, 0.54F, 0.95F, MAT_METAL);
+        addBoxLit(b, lx - 0.19F, 3.16F + yOffset, z - 0.19F, lx + 0.19F, 3.24F + yOffset, z + 0.19F, 0.36F, 0.28F, 0.16F, 0.0F, MAT_METAL);
     }
 
-    private static void buildVoxelLocomotive(BufferBuilder b, float zStart, float time) {
+    private static float trainConduitWave(float zPos, float trainTransform) {
+        if (trainTransform <= 0.01F) {
+            return 0.0F;
+        }
+        float normZ = Mth.clamp((zPos + 15.8F) / 48.0F, 0.0F, 1.0F);
+        return Mth.clamp((trainTransform * 1.40F - normZ) * 3.0F, 0.0F, 1.0F);
+    }
+
+    private static void buildVoxelLocomotive(BufferBuilder b, float zStart, float time, float trainTransform) {
         float bob = Mth.sin(time * 2.4F) * 0.020F;
         float z0 = zStart;
-        float z1 = zStart + 12.3F;
-        float wheelAngle = time * 8.5F;
+        float z1 = zStart + 12.6F;
+        float wheelAngle = time * (8.5F + trainTransform * 7.5F);
 
-        addBoxLit(b, -1.28F, 0.36F + bob, z0 + 1.5F, 1.28F, 0.84F + bob, z1 - 0.2F, 0.10F, 0.10F, 0.13F, 0.0F, MAT_MATTE);
+        // 1. Dark-iron underframe & 4 wheel pairs + side rods
+        addBoxLit(b, -1.26F, 0.32F + bob, z0 + 0.6F, 1.26F, 0.84F + bob, z1 - 0.1F, 0.10F, 0.10F, 0.13F, 0.0F, MAT_MATTE);
         for (int w = 0; w < 4; w++) {
-            float wz = z0 + 2.6F + w * 2.55F;
+            float wz = z0 + 2.2F + w * 2.45F;
             buildWheelPair(b, wz, 0.48F + bob, 0.36F, wheelAngle);
         }
-        float rodOffY = Mth.sin(wheelAngle) * 0.11F;
-        float rodOffZ = Mth.cos(wheelAngle) * 0.11F;
-        addBoxLit(b, -1.42F, 0.44F + bob + rodOffY, z0 + 2.5F + rodOffZ, -1.34F, 0.52F + bob + rodOffY, z0 + 10.3F + rodOffZ, 0.72F, 0.54F, 0.24F, 0.0F, MAT_METAL);
-        addBoxLit(b, 1.34F, 0.44F + bob + rodOffY, z0 + 2.5F + rodOffZ, 1.42F, 0.52F + bob + rodOffY, z0 + 10.3F + rodOffZ, 0.72F, 0.54F, 0.24F, 0.0F, MAT_METAL);
+        float rodOffY = Mth.sin(wheelAngle) * 0.10F;
+        float rodOffZ = Mth.cos(wheelAngle) * 0.10F;
+        addBoxLit(b, -1.40F, 0.44F + bob + rodOffY, z0 + 2.1F + rodOffZ, -1.32F, 0.52F + bob + rodOffY, z0 + 9.7F + rodOffZ, 0.72F, 0.54F, 0.24F, 0.0F, MAT_METAL);
+        addBoxLit(b, 1.32F, 0.44F + bob + rodOffY, z0 + 2.1F + rodOffZ, 1.40F, 0.52F + bob + rodOffY, z0 + 9.7F + rodOffZ, 0.72F, 0.54F, 0.24F, 0.0F, MAT_METAL);
 
-        addBoxLit(b, -1.40F, 0.84F + bob, z0 + 2.2F, 1.40F, 2.78F + bob, z1, 0.15F, 0.16F, 0.25F, 0.0F, MAT_MATTE);
+        // 2. Clean 3-tier stepped voxel cowcatcher + brass bumper + twin front buffers
+        addBoxLit(b, -1.26F, 0.26F + bob, z0 - 0.45F, 1.26F, 0.46F + bob, z0 + 0.70F, 0.24F, 0.20F, 0.18F, 0.0F, MAT_MATTE);
+        addBoxLit(b, -1.14F, 0.46F + bob, z0 - 0.25F, 1.14F, 0.66F + bob, z0 + 0.70F, 0.64F, 0.48F, 0.22F, 0.0F, MAT_METAL);
+        addBoxLit(b, -1.22F, 0.66F + bob, z0 - 0.12F, 1.22F, 0.86F + bob, z0 + 0.70F, 0.74F, 0.56F, 0.25F, 0.0F, MAT_METAL);
+        addBoxLit(b, -0.98F, 0.68F + bob, z0 - 0.22F, -0.78F, 0.82F + bob, z0 - 0.10F, 0.42F, 0.34F, 0.20F, 0.0F, MAT_METAL);
+        addBoxLit(b, 0.78F, 0.68F + bob, z0 - 0.22F, 0.98F, 0.82F + bob, z0 - 0.10F, 0.42F, 0.34F, 0.20F, 0.0F, MAT_METAL);
 
-        addSlopedNose(b, -1.24F, 1.24F, 0.84F + bob, 2.16F + bob, z0 + 0.15F, z0 + 2.20F, 0.17F, 0.18F, 0.27F);
-        addSlopedNose(b, -1.30F, 1.30F, 0.32F + bob, 0.84F + bob, z0 - 0.50F, z0 + 1.40F, 0.62F, 0.46F, 0.22F);
-        addBoxLit(b, -0.12F, 0.86F + bob, z0 + 0.10F, 0.12F, 2.08F + bob, z0 + 1.75F, 0.78F, 0.60F, 0.26F, 0.0F, MAT_METAL);
+        // 3. Streamlined stepped Art-Deco boiler / engine hood (z0+0.15 .. z0+6.40)
+        addBoxLit(b, -1.18F, 0.84F + bob, z0 + 0.15F, 1.18F, 2.08F + bob, z0 + 0.95F, 0.15F, 0.16F, 0.25F, 0.0F, MAT_MATTE);
+        addBoxLit(b, -1.36F, 0.84F + bob, z0 + 0.75F, 1.36F, 2.52F + bob, z0 + 6.40F, 0.14F, 0.15F, 0.24F, 0.0F, MAT_MATTE);
+        addBoxLit(b, -1.04F, 2.52F + bob, z0 + 1.15F, 1.04F, 2.84F + bob, z0 + 6.40F, 0.18F, 0.19F, 0.27F, 0.0F, MAT_MATTE);
+        addBoxLit(b, -0.20F, 2.84F + bob, z0 + 1.35F, 0.20F, 2.94F + bob, z0 + 6.20F, 0.76F, 0.58F, 0.26F, 0.0F, MAT_METAL);
 
-        addBoxLit(b, -1.04F, 2.14F + bob, z0 + 2.08F, -0.12F, 2.56F + bob, z0 + 2.22F, 1.00F, 0.88F, 0.56F, 0.95F, MAT_METAL);
-        addBoxLit(b, 0.12F, 2.14F + bob, z0 + 2.08F, 1.04F, 2.56F + bob, z0 + 2.22F, 1.00F, 0.88F, 0.56F, 0.95F, MAT_METAL);
+        // 4. Flush front headlamp, brass V-crest, and twin amber marker lights
+        addBoxLit(b, -0.34F, 1.44F + bob, z0 + 0.07F, 0.34F, 1.92F + bob, z0 + 0.18F, 0.76F, 0.58F, 0.24F, 0.0F, MAT_METAL);
+        addBoxLit(b, -0.22F, 1.54F + bob, z0 + 0.04F, 0.22F, 1.82F + bob, z0 + 0.10F, 1.00F, 0.95F, 0.78F, 1.0F, MAT_METAL);
+        addBoxLit(b, -0.18F, 0.96F + bob, z0 + 0.09F, 0.18F, 1.24F + bob, z0 + 0.17F, 0.78F, 0.60F, 0.26F, 0.0F, MAT_METAL);
+        addBoxLit(b, -0.62F, 1.22F + bob, z0 + 0.10F, 0.62F, 1.32F + bob, z0 + 0.17F, 0.78F, 0.60F, 0.26F, 0.0F, MAT_METAL);
+        addBoxLit(b, -0.98F, 1.00F + bob, z0 + 0.10F, -0.74F, 1.18F + bob, z0 + 0.17F, 1.00F, 0.78F, 0.34F, 0.90F, MAT_METAL);
+        addBoxLit(b, 0.74F, 1.00F + bob, z0 + 0.10F, 0.98F, 1.18F + bob, z0 + 0.17F, 1.00F, 0.78F, 0.34F, 0.90F, MAT_METAL);
 
-        addBoxLit(b, -0.42F, 1.20F + bob, z0 + 0.12F, 0.42F, 1.80F + bob, z0 + 0.30F, 0.76F, 0.58F, 0.24F, 0.0F, MAT_METAL);
-        addBoxLit(b, -0.28F, 1.30F + bob, z0 + 0.06F, 0.28F, 1.70F + bob, z0 + 0.22F, 1.00F, 0.94F, 0.74F, 1.0F, MAT_METAL);
-
-        addBoxLit(b, -1.43F, 1.44F + bob, z0 + 2.15F, 1.43F, 1.58F + bob, z1 + 0.02F, 0.78F, 0.58F, 0.25F, 0.0F, MAT_METAL);
-        addBoxLit(b, -1.42F, 2.56F + bob, z0 + 2.15F, 1.42F, 2.68F + bob, z1 + 0.02F, 0.74F, 0.56F, 0.24F, 0.0F, MAT_METAL);
-
-        for (int i = 0; i < 4; i++) {
-            float wz = z0 + 3.2F + i * 2.15F;
-            addBoxLit(b, -1.43F, 1.78F + bob, wz - 0.08F, 1.43F, 2.38F + bob, wz + 1.24F, 0.68F, 0.50F, 0.22F, 0.0F, MAT_METAL);
-            addBoxLit(b, -1.45F, 1.86F + bob, wz, 1.45F, 2.30F + bob, wz + 1.16F, 1.00F, 0.86F, 0.50F, 0.95F, MAT_METAL);
+        // 5. Brushed-brass speed stripes + 3 recessed engine hood louvers (no passenger windows on hood!)
+        addBoxLit(b, -1.39F, 1.36F + bob, z0 + 0.80F, 1.39F, 1.50F + bob, z1 + 0.02F, 0.76F, 0.58F, 0.25F, 0.0F, MAT_METAL);
+        addBoxLit(b, -1.39F, 2.38F + bob, z0 + 0.85F, 1.39F, 2.48F + bob, z0 + 6.42F, 0.72F, 0.54F, 0.23F, 0.0F, MAT_METAL);
+        for (int i = 0; i < 3; i++) {
+            float gz = z0 + 1.85F + i * 1.35F;
+            float gw = trainConduitWave(gz, trainTransform);
+            addBoxLit(b, -1.38F, 1.62F + bob, gz, 1.38F, 2.18F + bob, gz + 0.92F, 0.34F, 0.26F, 0.16F, 0.0F, MAT_METAL);
+            addBoxLit(b, -1.40F, 1.72F + bob, gz + 0.10F, 1.40F, 2.08F + bob, gz + 0.82F,
+                    Mth.lerp(gw, 0.95F, 0.48F), Mth.lerp(gw, 0.68F, 0.90F), Mth.lerp(gw, 0.28F, 1.00F),
+                    0.65F + gw * 0.35F, MAT_METAL);
         }
 
-        addBoxLit(b, -1.20F, 2.78F + bob, z0 + 2.5F, 1.20F, 3.16F + bob, z1 - 0.2F, 0.20F, 0.19F, 0.26F, 0.0F, MAT_MATTE);
-        addBoxLit(b, -0.32F, 3.16F + bob, z0 + 3.2F, 0.32F, 3.28F + bob, z1 - 0.5F, 0.72F, 0.54F, 0.24F, 0.0F, MAT_METAL);
-        addBoxLit(b, -0.26F, 3.16F + bob, z0 + 4.0F, 0.26F, 3.72F + bob, z0 + 4.52F, 0.20F, 0.19F, 0.23F, 0.0F, MAT_METAL);
-        addBoxLit(b, -0.34F, 3.68F + bob, z0 + 3.92F, 0.34F, 3.82F + bob, z0 + 4.60F, 0.76F, 0.58F, 0.25F, 0.0F, MAT_METAL);
+        // 6. Compact sculpted smokestack funnel with brass crown
+        addBoxLit(b, -0.28F, 2.84F + bob, z0 + 2.65F, 0.28F, 3.38F + bob, z0 + 3.25F, 0.18F, 0.18F, 0.22F, 0.0F, MAT_METAL);
+        addBoxLit(b, -0.36F, 3.34F + bob, z0 + 2.57F, 0.36F, 3.46F + bob, z0 + 3.33F, 0.76F, 0.58F, 0.25F, 0.0F, MAT_METAL);
 
-        float pz = z1 - 2.2F;
-        addSlopedBeam(b, -0.52F, -0.44F, pz, pz - 0.80F, 3.25F + bob, 4.22F + bob, 4.30F + bob, 0.56F, 0.42F, 0.20F);
-        addSlopedBeam(b, 0.44F, 0.52F, pz, pz - 0.80F, 3.25F + bob, 4.22F + bob, 4.30F + bob, 0.56F, 0.42F, 0.20F);
-        addSlopedBeam(b, -0.52F, -0.44F, pz - 0.80F, pz, 4.22F + bob, 5.14F + bob, 5.20F + bob, 0.56F, 0.42F, 0.20F);
-        addSlopedBeam(b, 0.44F, 0.52F, pz - 0.80F, pz, 4.22F + bob, 5.14F + bob, 5.20F + bob, 0.56F, 0.42F, 0.20F);
-        addBoxLit(b, -1.14F, 5.14F + bob, pz - 0.06F, 1.14F, 5.22F + bob, pz + 0.06F, 0.68F, 0.52F, 0.24F, 0.0F, MAT_METAL);
+        // 7. Elevated panoramic driver's cab (z0+6.40 .. z1) with low-profile astral roof condenser
+        addBoxLit(b, -1.42F, 0.84F + bob, z0 + 6.40F, 1.42F, 2.92F + bob, z1, 0.14F, 0.15F, 0.24F, 0.0F, MAT_MATTE);
+        addBoxLit(b, -1.44F, 0.92F + bob, z0 + 6.42F, 1.44F, 1.34F + bob, z1 + 0.02F, 0.34F, 0.11F, 0.15F, 0.0F, MAT_MATTE);
+        // Twin flush panoramic front windshields above the boiler top
+        addBoxLit(b, -1.10F, 2.18F + bob, z0 + 6.33F, -0.14F, 2.68F + bob, z0 + 6.44F, 1.00F, 0.88F, 0.56F, 0.95F, MAT_METAL);
+        addBoxLit(b, 0.14F, 2.18F + bob, z0 + 6.33F, 1.10F, 2.68F + bob, z0 + 6.44F, 1.00F, 0.88F, 0.56F, 0.95F, MAT_METAL);
+        // Twin warm mullioned side cab windows
+        for (int i = 0; i < 2; i++) {
+            float wz = z0 + 7.20F + i * 2.10F;
+            addBoxLit(b, -1.44F, 1.66F + bob, wz - 0.06F, 1.44F, 2.40F + bob, wz + 1.38F, 0.68F, 0.50F, 0.22F, 0.0F, MAT_METAL);
+            addBoxLit(b, -1.46F, 1.74F + bob, wz, 1.46F, 2.32F + bob, wz + 1.32F, 1.00F, 0.88F, 0.54F, 0.95F, MAT_METAL);
+        }
+        // Clerestory roof + sleek astral roof condenser (no floating pantograph!)
+        addBoxLit(b, -1.18F, 2.92F + bob, z0 + 6.50F, 1.18F, 3.22F + bob, z1 - 0.20F, 0.20F, 0.19F, 0.26F, 0.0F, MAT_MATTE);
+        float cabWave = trainConduitWave(z0 + 9.2F, trainTransform);
+        addBoxLit(b, -0.48F, 3.22F + bob, z0 + 7.60F, 0.48F, 3.38F + bob, z0 + 10.80F,
+                Mth.lerp(cabWave, 0.52F, 0.66F), Mth.lerp(cabWave, 0.40F, 0.92F), Mth.lerp(cabWave, 0.20F, 1.00F),
+                cabWave * 0.85F, MAT_METAL);
 
+        // 8. Interstellar Express Transformation: 3-tier swept brass & starlight aero-vanes + z-wave conduits
+        if (trainTransform > 0.04F) {
+            float[][] finTiers = {
+                    { z0 + 3.6F, z0 + 5.8F, 0.28F },
+                    { z0 + 5.9F, z0 + 8.6F, 0.54F },
+                    { z0 + 8.7F, z1 - 0.6F, 0.82F }
+            };
+            for (float[] fin : finTiers) {
+                float w = trainConduitWave(fin[0], trainTransform);
+                if (w <= 0.02F) {
+                    continue;
+                }
+                float span = fin[2] * w;
+                addBoxLit(b, -1.40F - span, 1.10F + bob, fin[0], -1.36F, 1.22F + bob, fin[1],
+                        0.48F, 0.90F, 1.00F, w * 0.90F, MAT_METAL);
+                addBoxLit(b, 1.36F, 1.10F + bob, fin[0], 1.40F + span, 1.22F + bob, fin[1],
+                        0.48F, 0.90F, 1.00F, w * 0.90F, MAT_METAL);
+                addBoxLit(b, -1.40F - span * 0.65F, 1.22F + bob, fin[0] + 0.15F, -1.36F, 1.30F + bob, fin[1] - 0.15F,
+                        0.82F, 0.68F, 0.34F, w * 0.45F, MAT_METAL);
+                addBoxLit(b, 1.36F, 1.22F + bob, fin[0] + 0.15F, 1.40F + span * 0.65F, 1.30F + bob, fin[1] - 0.15F,
+                        0.82F, 0.68F, 0.34F, w * 0.45F, MAT_METAL);
+            }
+            float noseWave = trainConduitWave(z0 + 1.0F, trainTransform);
+            if (noseWave > 0.02F) {
+                float endZ = Mth.lerp(trainConduitWave(z0 + 0.8F, trainTransform), z0 + 0.8F, z1 - 0.1F);
+                addBoxLit(b, -1.43F, 0.90F + bob, z0 + 0.80F, 1.43F, 0.98F + bob, endZ,
+                        0.46F * noseWave, 0.88F * noseWave, 1.00F * noseWave, noseWave * 0.92F, MAT_METAL);
+            }
+        }
+
+        // Diaphragm corridor connector to first carriage
         addBoxLit(b, -0.94F, 0.88F + bob, z1, 0.94F, 2.68F + bob, z1 + 1.05F, 0.09F, 0.09F, 0.12F, 0.0F, MAT_MATTE);
     }
 
-    private static void buildVoxelCarriage(BufferBuilder b, float zStart, int carIdx, boolean tailCar, float time) {
+    private static void buildVoxelCarriage(BufferBuilder b, float zStart, int carIdx, boolean tailCar,
+            float time, float trainTransform) {
         float bob = Mth.sin(time * 2.4F + carIdx * 0.75F) * 0.020F;
         float len = tailCar ? 10.4F : 11.0F;
         float z0 = zStart;
         float z1 = zStart + len;
-        float wheelAngle = time * 8.5F;
+        float wheelAngle = time * (8.5F + trainTransform * 7.5F);
 
         addBoxLit(b, -1.26F, 0.36F + bob, z0 + 0.35F, 1.26F, 0.84F + bob, z1 - 0.35F, 0.10F, 0.10F, 0.13F, 0.0F, MAT_MATTE);
         for (int w = 0; w < 4; w++) {
             buildWheelPair(b, z0 + 1.4F + w * 2.5F, 0.46F + bob, 0.34F, wheelAngle);
         }
 
-        addBoxLit(b, -1.38F, 0.84F + bob, z0, 1.38F, 2.76F + bob, z1, 0.16F, 0.16F, 0.24F, 0.0F, MAT_MATTE);
+        // Obsidian-navy body + deep burgundy-mahogany luxury waist band + brushed brass cornices
+        addBoxLit(b, -1.38F, 0.84F + bob, z0, 1.38F, 2.76F + bob, z1, 0.14F, 0.15F, 0.23F, 0.0F, MAT_MATTE);
+        addBoxLit(b, -1.40F, 0.94F + bob, z0 + 0.02F, 1.40F, 1.36F + bob, z1 - 0.02F, 0.34F, 0.11F, 0.15F, 0.0F, MAT_MATTE);
         addBoxLit(b, -1.41F, 1.38F + bob, z0 - 0.02F, 1.41F, 1.52F + bob, z1 + 0.02F, 0.76F, 0.58F, 0.24F, 0.0F, MAT_METAL);
         addBoxLit(b, -1.40F, 2.54F + bob, z0 - 0.02F, 1.40F, 2.66F + bob, z1 + 0.02F, 0.72F, 0.54F, 0.23F, 0.0F, MAT_METAL);
 
+        float carWave = trainConduitWave(z0 + len * 0.5F, trainTransform);
+        if (carWave > 0.04F) {
+            addBoxLit(b, -1.43F, 0.88F + bob, z0 + 0.1F, 1.43F, 0.96F + bob, z1 - 0.1F,
+                    0.46F * carWave, 0.88F * carWave, 1.00F * carWave, carWave * 0.92F, MAT_METAL);
+        }
+
         addBoxLit(b, -1.18F, 2.76F + bob, z0 + 0.15F, 1.18F, 3.10F + bob, z1 - 0.15F, 0.20F, 0.19F, 0.25F, 0.0F, MAT_MATTE);
         addBoxLit(b, -0.62F, 3.10F + bob, z0 + 0.6F, 0.62F, 3.24F + bob, z1 - 0.6F, 0.23F, 0.21F, 0.27F, 0.0F, MAT_MATTE);
-        addBoxLit(b, -0.18F, 3.24F + bob, z0 + 0.8F, 0.18F, 3.32F + bob, z1 - 0.8F, 0.72F, 0.54F, 0.23F, 0.0F, MAT_METAL);
+        addBoxLit(b, -0.18F, 3.24F + bob, z0 + 0.8F, 0.18F, 3.32F + bob, z1 - 0.8F,
+                Mth.lerp(carWave, 0.72F, 0.95F), Mth.lerp(carWave, 0.54F, 0.88F), Mth.lerp(carWave, 0.23F, 0.96F),
+                carWave * 0.85F, MAT_METAL);
 
         int winCount = tailCar ? 4 : 5;
         for (int i = 0; i < winCount; i++) {
@@ -713,81 +1159,198 @@ public final class AnniversaryTitleSceneRenderer {
         }
     }
 
-    private static void addSlopedNose(BufferBuilder b, float x0, float x1, float yBot, float yTop,
-            float zFront, float zBack, float r, float g, float bl) {
-        addQuadLit(b, x0, yBot, zFront, x1, yBot, zFront, x1, yTop, zBack, x0, yTop, zBack, r, g, bl, 0.0F, MAT_MATTE);
-        addQuadLit(b, x0, yBot, zBack, x1, yBot, zBack, x1, yBot, zFront, x0, yBot, zFront, r, g, bl, 0.0F, MAT_MATTE);
-        addQuadLit(b, x0, yBot, zFront, x0, yTop, zBack, x0, yBot, zBack, x0, yBot, zBack, r, g, bl, 0.0F, MAT_MATTE);
-        addQuadLit(b, x1, yBot, zFront, x1, yBot, zBack, x1, yTop, zBack, x1, yTop, zBack, r, g, bl, 0.0F, MAT_MATTE);
+    private static void addRotatedCubeLit(BufferBuilder b, Matrix4f m, float h,
+            float r, float g, float bl, float matType,
+            Vector3f p0, Vector3f p1, Vector3f p2, Vector3f p3) {
+        addRotatedBoxLit(b, m, h, h, h, r, g, bl, 0.0F, matType, p0, p1, p2, p3);
     }
 
-    private static void addSlopedBeam(BufferBuilder b, float x0, float x1, float z0, float z1,
-            float yBot0, float yBot1, float yTop, float r, float g, float bl) {
-        addQuadLit(b, x0, yBot0, z0, x1, yBot0, z0, x1, yBot1, z1, x0, yBot1, z1, r, g, bl, 0.0F, MAT_MATTE);
-        addQuadLit(b, x0, yBot0, z0, x0, yBot1, z1, x0, yTop, z1, x0, yTop, z0, r, g, bl, 0.0F, MAT_MATTE);
-        addQuadLit(b, x1, yBot0, z0, x1, yTop, z0, x1, yTop, z1, x1, yBot1, z1, r, g, bl, 0.0F, MAT_MATTE);
+    private static void addRotatedBoxLit(BufferBuilder b, Matrix4f m, float hx, float hy, float hz,
+            float r, float g, float bl, float emissive, float matType,
+            Vector3f p0, Vector3f p1, Vector3f p2, Vector3f p3) {
+        // +Y
+        m.transformPosition(-hx, hy, hz, p0); m.transformPosition(hx, hy, hz, p1);
+        m.transformPosition(hx, hy, -hz, p2); m.transformPosition(-hx, hy, -hz, p3);
+        addQuadLit(b, p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z, p3.x, p3.y, p3.z, r, g, bl, emissive, matType);
+        // -Y
+        m.transformPosition(-hx, -hy, -hz, p0); m.transformPosition(hx, -hy, -hz, p1);
+        m.transformPosition(hx, -hy, hz, p2); m.transformPosition(-hx, -hy, hz, p3);
+        addQuadLit(b, p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z, p3.x, p3.y, p3.z, r, g, bl, emissive, matType);
+        // -Z
+        m.transformPosition(hx, -hy, -hz, p0); m.transformPosition(-hx, -hy, -hz, p1);
+        m.transformPosition(-hx, hy, -hz, p2); m.transformPosition(hx, hy, -hz, p3);
+        addQuadLit(b, p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z, p3.x, p3.y, p3.z, r, g, bl, emissive, matType);
+        // +Z
+        m.transformPosition(-hx, -hy, hz, p0); m.transformPosition(hx, -hy, hz, p1);
+        m.transformPosition(hx, hy, hz, p2); m.transformPosition(-hx, hy, hz, p3);
+        addQuadLit(b, p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z, p3.x, p3.y, p3.z, r, g, bl, emissive, matType);
+        // -X
+        m.transformPosition(-hx, -hy, -hz, p0); m.transformPosition(-hx, -hy, hz, p1);
+        m.transformPosition(-hx, hy, hz, p2); m.transformPosition(-hx, hy, -hz, p3);
+        addQuadLit(b, p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z, p3.x, p3.y, p3.z, r, g, bl, emissive, matType);
+        // +X
+        m.transformPosition(hx, -hy, hz, p0); m.transformPosition(hx, -hy, -hz, p1);
+        m.transformPosition(hx, hy, -hz, p2); m.transformPosition(hx, hy, hz, p3);
+        addQuadLit(b, p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z, p3.x, p3.y, p3.z, r, g, bl, emissive, matType);
     }
 
     // ═════════════════════════════════════════════════════════════════════
-    // Voxel Smoke Cubes, Peaceful Fireflies & Pixel Celebration Fireworks
+    // Voxel Smoke, Wormhole Helical Streams, Rift Arcs, Sparks & Fireworks
     // ═════════════════════════════════════════════════════════════════════
 
-    private static void buildVoxelSmokePlume(BufferBuilder b, float time, float locoBob) {
-        float chimneyY = 3.88F + locoBob;
-        float chimneyZ = -11.55F;
+    private static void buildVoxelSmokePlume(BufferBuilder b, float time, float locoBob, float cosmic) {
+        float chimneyY = 3.48F + locoBob;
+        float chimneyZ = -12.85F;
         for (int i = 0; i < 18; i++) {
             float age = frac(time * 0.36F + i / 18.0F);
-            float sx = Mth.sin(time * 1.2F + i * 1.1F) * 0.32F * age;
-            float sy = chimneyY + age * 4.2F;
-            float sz = chimneyZ + age * 22.0F;
-            float half = 0.24F * (1.0F - age * 0.55F) + 0.10F * (float) Math.sin(age * Math.PI);
-            float alpha = (float) Math.sin(age * Math.PI) * 0.28F;
-            addTranslucentCube(b, sx - half, sy - half, sz - half, sx + half, sy + half, sz + half,
-                    0.82F, 0.80F, 0.78F, alpha);
+            float sx = Mth.sin(time * 1.2F + i * 1.1F) * 0.30F * age;
+            float sy = chimneyY + age * (4.0F - cosmic * 2.1F);
+            float sz = chimneyZ + age * (22.0F + cosmic * 14.0F);
+            float half = 0.22F * (1.0F - age * 0.55F) + 0.08F * (float) Math.sin(age * Math.PI);
+            float alpha = (float) Math.sin(age * Math.PI) * Mth.lerp(cosmic, 0.26F, 0.20F);
+            float r = Mth.lerp(cosmic, 0.82F, 0.68F);
+            float g = Mth.lerp(cosmic, 0.80F, 0.88F);
+            float bl = Mth.lerp(cosmic, 0.78F, 1.00F);
+            addTranslucentCube(b, sx - half, sy - half, sz - half, sx + half, sy + half, sz + half, r, g, bl, alpha);
         }
     }
 
     private static void buildRestrainedEffects(BufferBuilder b, float time, Vector3f right, Vector3f up,
-            float eyeZ, float locoBob, boolean waitingForContinue, float celebrationTime) {
-        // 1. Subtle soft headlamp cone
-        float hz0 = -15.7F;
-        float hy = 1.50F + locoBob;
-        float hz1 = hz0 - 15.0F;
-        addAdditiveQuad(b, -0.24F, hy, hz0, 0.10F, 0.24F, hy, hz0, 0.10F,
-                2.6F, hy - 0.40F, hz1, 0.0F, -2.6F, hy - 0.40F, hz1, 0.0F, 1.00F, 0.88F, 0.56F);
+            float eyeZ, float locoBob, boolean waitingForContinue, float celebrationTime,
+            float riftCrack, float shatter, float cosmic, float trainTransform, float wormhole) {
+        // 1. Headlamp beam stretching toward the rift (shifts from warm tungsten to luminous starlight)
+        float hz0 = -15.75F;
+        float hy = 1.66F + locoBob;
+        float hz1 = hz0 - (15.0F + cosmic * 14.0F);
+        float beamR = 1.00F;
+        float beamG = Mth.lerp(cosmic, 0.88F, 0.95F);
+        float beamB = Mth.lerp(cosmic, 0.56F, 0.84F);
+        addAdditiveQuad(b, -0.24F, hy, hz0, 0.12F + cosmic * 0.08F, 0.24F, hy, hz0, 0.12F + cosmic * 0.08F,
+                2.8F, hy - 0.36F, hz1, 0.0F, -2.8F, hy - 0.36F, hz1, 0.0F, beamR, beamG, beamB);
 
-        // 2. Calm gentle sea-mist ribbons
-        for (int i = 0; i < 10; i++) {
-            float s1 = frac((float) Math.sin(i * 41.3F) * 19384.2F);
-            float s2 = frac((float) Math.sin(i * 93.7F) * 38192.4F);
-            float cx = (s1 - 0.5F) * 85.0F;
-            if (Math.abs(cx) < 6.0F) cx += cx >= 0 ? 7.0F : -7.0F;
-            float cy = -7.1F + s2 * 1.4F;
-            float cz = -85.0F + ((s2 * 115.0F + time * 1.8F) % 115.0F);
-            float halfW = 7.0F + s1 * 5.0F;
+        // 1b. Interstellar Express aero-vane & tail slipstream ribbons
+        if (trainTransform > 0.06F) {
+            float slip = trainTransform * 0.38F;
+            float wx = 1.40F + 0.78F * trainTransform;
+            float wy = 1.18F + locoBob;
             addAdditiveQuad(b,
-                    cx - halfW, cy, cz - 3.0F, 0.025F,
-                    cx + halfW, cy, cz - 3.0F, 0.025F,
-                    cx + halfW, cy, cz + 3.0F, 0.025F,
-                    cx - halfW, cy, cz + 3.0F, 0.025F,
-                    0.46F, 0.56F, 0.80F);
+                    -wx - 0.05F, wy - 0.04F, -7.2F, slip,
+                    -wx + 0.05F, wy + 0.04F, -7.2F, slip,
+                    -wx + 0.05F, wy + 0.04F, 33.5F, 0.0F,
+                    -wx - 0.05F, wy - 0.04F, 33.5F, 0.0F,
+                    0.52F, 0.88F, 1.00F);
+            addAdditiveQuad(b,
+                    wx - 0.05F, wy - 0.04F, -7.2F, slip,
+                    wx + 0.05F, wy + 0.04F, -7.2F, slip,
+                    wx + 0.05F, wy + 0.04F, 33.5F, 0.0F,
+                    wx - 0.05F, wy - 0.04F, 33.5F, 0.0F,
+                    0.52F, 0.88F, 1.00F);
+            addAdditiveQuad(b,
+                    -0.36F, 1.10F + locoBob, 32.0F, slip * 0.75F,
+                    0.36F, 1.10F + locoBob, 32.0F, slip * 0.75F,
+                    0.62F, 1.24F + locoBob, 45.5F, 0.0F,
+                    -0.62F, 1.24F + locoBob, 45.5F, 0.0F,
+                    1.00F, 0.84F, 0.46F);
         }
 
-        // 3. Soft restrained lantern halos
-        final float bayLen = 10.0F;
-        float scrollZ = (time * 5.2F) % bayLen;
-        for (int i = -9; i <= 4; i++) {
-            float lz = i * bayLen + scrollZ;
-            float distFade = Mth.clamp(1.0F - (Math.abs(lz - eyeZ) / 90.0F), 0.15F, 1.0F);
-            addSquarePixel(b, -2.22F, 3.02F, lz, 0.42F, right, up, 1.00F, 0.86F, 0.48F, 0.22F * distFade);
-            addSquarePixel(b, 2.22F, 3.02F, lz, 0.42F, right, up, 1.00F, 0.86F, 0.48F, 0.22F * distFade);
+        // 2. Sea mist ribbons fade smoothly as sea dissolves
+        if (shatter < 0.85F) {
+            float mistFade = 1.0F - smoothstep(0.15F, 0.85F, shatter);
+            for (int i = 0; i < MIST_COUNT; i++) {
+                float s1 = MIST_S1[i];
+                float s2 = MIST_S2[i];
+                float cx = (s1 - 0.5F) * 85.0F;
+                if (Math.abs(cx) < 6.0F) cx += cx >= 0 ? 7.0F : -7.0F;
+                float cy = -7.1F + s2 * 1.4F;
+                float cz = -85.0F + ((s2 * 115.0F + time * 1.8F) % 115.0F);
+                float halfW = 7.0F + s1 * 5.0F;
+                addAdditiveQuad(b,
+                        cx - halfW, cy, cz - 3.0F, 0.025F * mistFade,
+                        cx + halfW, cy, cz - 3.0F, 0.025F * mistFade,
+                        cx + halfW, cy, cz + 3.0F, 0.025F * mistFade,
+                        cx - halfW, cy, cz + 3.0F, 0.025F * mistFade,
+                        0.46F, 0.56F, 0.80F);
+            }
         }
 
-        // 4. 45 Calm crisp square pixel fireflies
-        for (int i = 0; i < 45; i++) {
-            float s1 = frac((float) Math.sin(i * 12.9898F) * 43758.5453F);
-            float s2 = frac((float) Math.sin(i * 78.233F) * 29183.2143F);
-            float s3 = frac((float) Math.sin(i * 45.164F) * 19283.7192F);
+        // 3. Viaduct lantern halos (fade with shatter)
+        if (shatter < 0.55F) {
+            final float bayLen = 10.0F;
+            float scrollZ = (time * 5.2F) % bayLen;
+            float lFade = 1.0F - shatter / 0.55F;
+            for (int i = BAY_MIN; i <= BAY_MAX; i++) {
+                float lz = i * bayLen + scrollZ;
+                float distFade = Mth.clamp(1.0F - (Math.abs(lz - eyeZ) / 90.0F), 0.15F, 1.0F) * lFade;
+                addSquarePixel(b, -2.22F, 3.02F, lz, 0.42F, right, up, 1.00F, 0.86F, 0.48F, 0.22F * distFade);
+                addSquarePixel(b, 2.22F, 3.02F, lz, 0.42F, right, up, 1.00F, 0.86F, 0.48F, 0.22F * distFade);
+            }
+        }
+
+        // 3b. Golden-cyan fracture sparks bursting around shattering viaduct & hill blocks
+        if (shatter > 0.04F && shatter < 0.85F) {
+            float sEnv = Mth.sin(((shatter - 0.04F) / 0.81F) * (float) Math.PI);
+            for (int i = 0; i < SPARK_COUNT; i++) {
+                float s1 = SPARK_S1[i];
+                float s2 = SPARK_S2[i];
+                float s3 = SPARK_S3[i];
+                float age = frac(time * 0.95F + s1);
+                float ox = ((i % 3) != 0) ? (s2 - 0.5F) * 6.5F : ((i % 2 == 0 ? 1.0F : -1.0F) * (16.0F + s2 * 24.0F));
+                float oy = -3.0F + s3 * 6.5F + age * 4.5F;
+                float oz = -60.0F + s1 * 84.0F;
+                float a = (float) Math.sin(age * Math.PI) * sEnv * 0.78F;
+                boolean cyan = (i % 3) == 0;
+                addSquarePixel(b, ox, oy, oz, 0.08F + s3 * 0.06F, right, up,
+                        cyan ? 0.52F : 1.00F, cyan ? 0.92F : 0.86F, cyan ? 1.00F : 0.48F, a);
+            }
+        }
+
+        // 4. Deep-Purple Void Rift wisps gently drawn inward + lilac interstellar warp motes
+        if (wormhole > 0.02F) {
+            float whAlpha = easeOutCubic(wormhole);
+            // 42 delicate deep-purple, pale-lilac & occasional gold void wisps drifting into the rift mouth
+            for (int i = 0; i < 42; i++) {
+                float phase = frac(time * 0.34F + i / 42.0F);
+                float driftR = Mth.lerp(phase, 9.5F, 0.8F) * whAlpha;
+                float ang = i * 1.37F + phase * 3.8F + time * 0.65F;
+                float sx = WORMHOLE_X + Mth.cos(ang) * (driftR * 0.68F);
+                float sy = WORMHOLE_Y + Mth.sin(ang) * (driftR * 1.12F);
+                float sz = WORMHOLE_Z + Mth.lerp(phase, 14.0F, 0.5F);
+                float alpha = (float) Math.sin(phase * Math.PI) * 0.55F * whAlpha;
+                int cType = i % 5;
+                float cr, cg, cb;
+                if (cType == 0) {
+                    cr = 1.00F; cg = 0.86F; cb = 0.54F;
+                } else if ((cType & 1) == 1) {
+                    cr = 0.54F; cg = 0.22F; cb = 0.96F;
+                } else {
+                    cr = 0.84F; cg = 0.62F; cb = 1.00F;
+                }
+                addSquarePixel(b, sx, sy, sz, cType == 0 ? 0.11F : 0.095F, right, up, cr, cg, cb, alpha);
+            }
+
+            // Starlight warp wake & passing interstellar motes rushing toward the void rift
+            for (int i = 0; i < WARP_STREAK_COUNT; i++) {
+                float s1 = STREAK_S1[i];
+                float s2 = STREAK_S2[i];
+                float age = frac(time * 0.78F + s1);
+                float mx = (s1 - 0.5F) * 24.0F * (1.0F - age * 0.55F);
+                float my = -2.0F + s2 * 10.5F;
+                float mz = Mth.lerp(age, 36.0F, WORMHOLE_Z + 1.0F);
+                float a = (float) Math.sin(age * Math.PI) * 0.50F * cosmic;
+                addAdditiveQuad(b,
+                        mx - 0.04F, my - 0.04F, mz + 1.8F, 0.0F,
+                        mx + 0.04F, my + 0.04F, mz + 1.8F, 0.0F,
+                        mx + 0.04F, my + 0.04F, mz, a,
+                        mx - 0.04F, my - 0.04F, mz, a,
+                        0.76F, 0.68F, 1.00F);
+            }
+        }
+
+        // 5. Calm square pixel fireflies & starlight motes
+        for (int i = 0; i < FIREFLY_COUNT; i++) {
+            float s1 = FLY_S1[i];
+            float s2 = FLY_S2[i];
+            float s3 = FLY_S3[i];
 
             float speed = 0.55F + s1 * 0.95F;
             float px = (s1 - 0.5F) * 28.0F + Mth.sin(time * 0.45F + i) * 0.65F;
@@ -799,20 +1362,19 @@ public final class AnniversaryTitleSceneRenderer {
             addSquarePixel(b, px, py, pz, size, right, up, 1.00F, 0.85F, 0.48F, 0.48F * twinkle);
         }
 
-        // 5. 1st Anniversary Celebration 3D Pixel Fireworks (triggered on entering menu)
+        // 6. 1st Anniversary Celebration 3D Starbursts (blooming right as the rift opens at 2.90s..4.20s)
         if (!waitingForContinue && celebrationTime >= 0.0F) {
-            emitPixelFirework(b, celebrationTime, 0.35F, 6.5F, -32.0F, 9.2F, 1, right, up, 1.00F, 0.89F, 0.56F);
-            emitPixelFirework(b, celebrationTime, 0.95F, 14.0F, -42.0F, 11.0F, 2, right, up, 1.00F, 0.68F, 0.82F);
-            emitPixelFirework(b, celebrationTime, 1.55F, 2.0F, -38.0F, 10.2F, 3, right, up, 0.61F, 0.88F, 1.00F);
+            emitPixelFirework(b, celebrationTime, 2.90F, 11.5F, -35.0F, 10.6F, 1, right, up, 1.00F, 0.89F, 0.56F);
+            emitPixelFirework(b, celebrationTime, 3.55F, 15.5F, -41.0F, 11.8F, 2, right, up, 0.61F, 0.90F, 1.00F);
+            emitPixelFirework(b, celebrationTime, 4.20F, 9.2F, -38.0F, 10.2F, 3, right, up, 1.00F, 0.95F, 0.78F);
 
-            // Subtle sparse ambient firework every 9.5s while resting in main menu
-            if (celebrationTime > 4.5F) {
-                float cycle = (celebrationTime - 4.5F) % 9.5F;
-                int cycleIdx = (int) ((celebrationTime - 4.5F) / 9.5F);
-                float fx = 4.0F + ((cycleIdx * 7) % 12);
-                float fz = -36.0F - ((cycleIdx * 5) % 14);
-                emitPixelFirework(b, cycle, 0.5F, fx, fz, 10.0F, 10 + cycleIdx, right, up,
-                        cycleIdx % 2 == 0 ? 1.00F : 0.65F, 0.88F, cycleIdx % 2 == 0 ? 0.55F : 1.00F);
+            if (celebrationTime > 6.5F) {
+                float cycle = (celebrationTime - 6.5F) % 9.5F;
+                int cycleIdx = (int) ((celebrationTime - 6.5F) / 9.5F);
+                float fx = 9.5F + ((cycleIdx * 5) % 7);
+                float fz = -34.0F - ((cycleIdx * 4) % 9);
+                emitPixelFirework(b, cycle, 0.5F, fx, fz, 10.8F, 10 + cycleIdx, right, up,
+                        cycleIdx % 2 == 0 ? 1.00F : 0.65F, 0.90F, cycleIdx % 2 == 0 ? 0.58F : 1.00F);
             }
         }
     }
@@ -837,7 +1399,6 @@ public final class AnniversaryTitleSceneRenderer {
             return;
         }
 
-        // Burst into 24 crisp square pixel sparks with gentle gravity arc
         float age = clock - burstAt;
         float life = 1.0F - (age / 1.50F);
         float alpha = Mth.clamp(life * 0.92F, 0.0F, 0.92F);
@@ -881,13 +1442,23 @@ public final class AnniversaryTitleSceneRenderer {
             float x2, float y2, float z2,
             float x3, float y3, float z3,
             float r, float g, float bl, float emissive, float matType) {
+        addQuadLitAlpha(b, x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3, r, g, bl, emissive, matType, 1.0F);
+    }
+
+    private static void addQuadLitAlpha(BufferBuilder b,
+            float x0, float y0, float z0,
+            float x1, float y1, float z1,
+            float x2, float y2, float z2,
+            float x3, float y3, float z3,
+            float r, float g, float bl, float emissive, float matType, float alpha) {
         float cr = Mth.clamp(r, 0.0F, 1.0F);
         float cg = Mth.clamp(g, 0.0F, 1.0F);
         float cb = Mth.clamp(bl, 0.0F, 1.0F);
-        b.addVertex(x0, y0, z0).setUv(emissive, matType).setColor(cr, cg, cb, 1.0F);
-        b.addVertex(x1, y1, z1).setUv(emissive, matType).setColor(cr, cg, cb, 1.0F);
-        b.addVertex(x2, y2, z2).setUv(emissive, matType).setColor(cr, cg, cb, 1.0F);
-        b.addVertex(x3, y3, z3).setUv(emissive, matType).setColor(cr, cg, cb, 1.0F);
+        float ca = Mth.clamp(alpha, 0.0F, 1.0F);
+        b.addVertex(x0, y0, z0).setUv(emissive, matType).setColor(cr, cg, cb, ca);
+        b.addVertex(x1, y1, z1).setUv(emissive, matType).setColor(cr, cg, cb, ca);
+        b.addVertex(x2, y2, z2).setUv(emissive, matType).setColor(cr, cg, cb, ca);
+        b.addVertex(x3, y3, z3).setUv(emissive, matType).setColor(cr, cg, cb, ca);
     }
 
     private static void addTranslucentCube(BufferBuilder b, float x0, float y0, float z0,
@@ -939,6 +1510,11 @@ public final class AnniversaryTitleSceneRenderer {
         return u * u * p0 + 2.0F * u * t * p1 + t * t * p2;
     }
 
+    private static float smoothstep(float edge0, float edge1, float x) {
+        float t = Mth.clamp((x - edge0) / Math.max(0.0001F, edge1 - edge0), 0.0F, 1.0F);
+        return t * t * (3.0F - 2.0F * t);
+    }
+
     private static float frac(float v) {
         return v - (float) Math.floor(v);
     }
@@ -946,5 +1522,10 @@ public final class AnniversaryTitleSceneRenderer {
     private static float easeInOutCubic(float t) {
         t = Mth.clamp(t, 0.0F, 1.0F);
         return t < 0.5F ? 4.0F * t * t * t : 1.0F - (float) Math.pow(-2.0F * t + 2.0F, 3.0F) / 2.0F;
+    }
+
+    private static float easeOutCubic(float t) {
+        float f = 1.0F - Mth.clamp(t, 0.0F, 1.0F);
+        return 1.0F - f * f * f;
     }
 }

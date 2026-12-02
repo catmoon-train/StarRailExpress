@@ -1,0 +1,937 @@
+package org.agmas.noellesroles.game.roles.neutral.rival_blades;
+
+import io.wifi.starrailexpress.api.CustomWinnerRole;
+import io.wifi.starrailexpress.api.RoleSkill;
+import io.wifi.starrailexpress.api.RoleTeam;
+import io.wifi.starrailexpress.api.SRERole;
+import io.wifi.starrailexpress.api.data.RoleData;
+import io.wifi.starrailexpress.cca.SREArmorPlayerComponent;
+import io.wifi.starrailexpress.cca.SREGameRoundEndComponent;
+import io.wifi.starrailexpress.cca.SREGameTimeComponent;
+import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
+import io.wifi.starrailexpress.event.AllowShootRevolverDrop;
+import io.wifi.starrailexpress.event.GameUtilityEvents;
+import io.wifi.starrailexpress.event.GameplayExtensionEvents;
+import io.wifi.starrailexpress.event.OnGameStarted;
+import io.wifi.starrailexpress.event.OnGameTrueStarted;
+import io.wifi.starrailexpress.event.OnPlayerDeath;
+import io.wifi.starrailexpress.event.OnPlayerDeathWithKiller;
+import io.wifi.starrailexpress.event.OnShieldBroken;
+import io.wifi.starrailexpress.event.TargetingEvents;
+import io.wifi.starrailexpress.game.GameConstants;
+import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.game.ShopContent;
+import io.wifi.starrailexpress.index.TMMItems;
+import io.wifi.starrailexpress.index.TMMSounds;
+import io.wifi.starrailexpress.network.BreakArmorPayload;
+import io.wifi.starrailexpress.util.ShopEntry;
+import io.wifi.starrailexpress.util.TrueFalseResult;
+import net.exmo.sre.camera.AdvancedCameraNode;
+import net.exmo.sre.camera.AdvancedCameraPayload;
+import net.exmo.sre.camera.AdvancedCameraSequence;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.commands.BroadcastCommand;
+import org.agmas.noellesroles.content.item.RivalLongbladeItem;
+import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
+import org.agmas.noellesroles.init.ModEffects;
+import org.agmas.noellesroles.init.ModItems;
+import org.agmas.noellesroles.packet.RivalBladeCombatFxS2CPacket;
+import org.agmas.noellesroles.packet.RivalBladesOpenFactionS2CPacket;
+import org.agmas.noellesroles.packet.RivalBladesSyncS2CPacket;
+import org.agmas.noellesroles.role.ModRoles;
+import org.agmas.noellesroles.role_data.neutral.RivalBladesRoleData;
+import org.jetbrains.annotations.Nullable;
+import pro.fazeclan.river.stupid_express.modifier.refugee.cca.RefugeeComponent;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * 「对立双刀」——「我们的战争，是改变世界的旋律」
+ *
+ * <p>固定由两名玩家成对生成，互为宿敌；全程穿戴双刀披风且对全场发光、可穿透门、
+ * 免疫强制致死并可在坠落列车后扣盾回到房间。击败宿敌后清空技能与道具，
+ * 保留白板长刀与一层护盾，解锁「角争」及全场透视，并可从平民 / 杀手 / 中立中抉择最终胜利归属。</p>
+ */
+public class RivalBladesRole extends CustomWinnerRole {
+    private static final ResourceLocation ATTACK_SPEED_MODIFIER_ID =
+            Noellesroles.id("rival_blades_attack_speed");
+    private static final Map<ResourceLocation, Long> LAST_WORLD_TICK = new HashMap<>();
+    private static boolean registered = false;
+
+    public RivalBladesRole(ResourceLocation identifier) {
+        super(identifier, 0xE63946, RoleTeam.NEUTRAL_SPECIAL, MoodType.FAKE, 600, true);
+        setRoleData(RivalBladesRoleData::new);
+        setNeutrals(true);
+        setCanUseKiller(false);
+        setInnocent(false);
+        setCanSeeCoin(true);
+        setCanUseSpVanillaWeapon(true);
+        setCanUseInstinctAndNightVision(true);
+        setCanBeRandomedByOtherRoles(false);
+        setCannotAppearInCommandBlockEvent(true);
+        setNotCountedInOtherRoleVictory(true);
+        setDefaultMax(1);
+        setDefaultEnableChance(5000);
+        setDefaultEnableNeededPlayerCount(12);
+        setAddedVersion("4.5");
+    }
+
+    @Override
+    public List<ShopEntry> getShopEntries(@Nullable Player player) {
+        if (player == null) {
+            return List.of();
+        }
+        RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, player);
+        if (data != null && data.phase == RivalBladesRoleData.Phase.WON_DECIDED
+                && data.chosenFaction == RivalBladesRoleData.ChosenFaction.KILLER) {
+            return ShopContent.getDefaultKnifeEntries();
+        }
+        return List.of();
+    }
+
+    @Override
+    public boolean onGunHit(Player shooter, Player target) {
+        if (isDueling(shooter) && !isDuelRival(shooter, target)) {
+            if (shooter instanceof ServerPlayer sp) {
+                sp.displayClientMessage(
+                        Component.translatable("message.noellesroles.rival_blades.only_rival")
+                                .withStyle(ChatFormatting.RED), true);
+            }
+            return false;
+        }
+        return super.onGunHit(shooter, target);
+    }
+
+    @Override
+    public boolean didPlayerWin(ServerPlayer player, boolean original, GameUtils.WinStatus winStatus) {
+        RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, player);
+        if (data == null || data.phase == RivalBladesRoleData.Phase.DUELING) {
+            return false;
+        }
+        SREGameRoundEndComponent roundEnd = SREGameRoundEndComponent.KEY.get(player.level());
+        String customWinnerId = roundEnd != null ? roundEnd.CustomWinnerID : null;
+        return switch (data.chosenFaction) {
+            case CIVILIAN -> winStatus == GameUtils.WinStatus.PASSENGERS
+                    || winStatus == GameUtils.WinStatus.TIME;
+            case KILLER -> winStatus == GameUtils.WinStatus.KILLERS;
+            case NEUTRAL -> RivalBladesRules.isIndependentNeutralVictory(winStatus, customWinnerId);
+            case NONE -> false;
+        };
+    }
+
+    public static boolean isRivalBlade(@Nullable Player player) {
+        if (player == null) {
+            return false;
+        }
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(player.level());
+        return game != null && game.isRole(player, ModRoles.RIVAL_BLADES);
+    }
+
+    public static boolean isDueling(@Nullable Player player) {
+        if (!isRivalBlade(player)) {
+            return false;
+        }
+        RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, player);
+        return data != null && data.phase == RivalBladesRoleData.Phase.DUELING;
+    }
+
+    public static boolean isDuelRival(@Nullable Player a, @Nullable Player b) {
+        if (a == null || b == null || a == b || !isDueling(a) || !isDueling(b)) {
+            return false;
+        }
+        RivalBladesRoleData dataA = RoleData.getNullable(RivalBladesRoleData.class, a);
+        return dataA != null && b.getUUID().equals(dataA.rivalUuid);
+    }
+
+    /** 地面区域（燃烧弹/粘液弹）目标过滤：对立双刀对决期间无法伤害或减速非宿敌玩家。 */
+    public static boolean canAreaAffectTarget(ServerLevel level, @Nullable UUID ownerId, ServerPlayer target) {
+        if (ownerId == null || target == null) {
+            return true;
+        }
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
+        if (game == null || !game.isRole(ownerId, ModRoles.RIVAL_BLADES)) {
+            return true;
+        }
+        ServerPlayer owner = level.getServer().getPlayerList().getPlayer(ownerId);
+        if (owner == null) {
+            return false;
+        }
+        if (owner == target) {
+            return false;
+        }
+        RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, owner);
+        if (data != null && data.phase == RivalBladesRoleData.Phase.DUELING) {
+            return target.getUUID().equals(data.rivalUuid);
+        }
+        return true;
+    }
+
+    public static void register() {
+        if (registered) {
+            return;
+        }
+        registered = true;
+
+        RoleSkill.register(ModRoles.RIVAL_BLADES,
+                RoleSkill.skill(Noellesroles.id("rival_blades_dodge"),
+                        "skill.noellesroles.rival_blades.dodge", ctx -> {
+                            ServerPlayer sp = ctx.player();
+                            RivalBladesRoleData d = RoleData.getNullable(RivalBladesRoleData.class, sp);
+                            if (d == null || d.phase != RivalBladesRoleData.Phase.DUELING) {
+                                sp.displayClientMessage(Component.translatable(
+                                        "message.noellesroles.rival_blades.combat_skills_cleared")
+                                        .withStyle(ChatFormatting.GRAY), true);
+                                return false;
+                            }
+                            if (d.unlockedTier < 1) {
+                                sp.displayClientMessage(Component.translatable(
+                                        "message.noellesroles.rival_blades.skill_locked")
+                                        .withStyle(ChatFormatting.YELLOW), true);
+                                return false;
+                            }
+                            if (!RivalBladeCombat.executeDodge(sp)) {
+                                return false;
+                            }
+                            ctx.setSkillCooldown(d.unlockedTier >= 5 ? 50 : 80);
+                            return true;
+                        }).cooldownTicks(0).showOnHud(true).noAnnouncement().build(),
+
+                RoleSkill.skill(Noellesroles.id("rival_blades_heavy"),
+                        "skill.noellesroles.rival_blades.heavy", ctx -> {
+                            ServerPlayer sp = ctx.player();
+                            RivalBladesRoleData d = RoleData.getNullable(RivalBladesRoleData.class, sp);
+                            if (d == null || d.phase != RivalBladesRoleData.Phase.DUELING) {
+                                sp.displayClientMessage(Component.translatable(
+                                        "message.noellesroles.rival_blades.combat_skills_cleared")
+                                        .withStyle(ChatFormatting.GRAY), true);
+                                return false;
+                            }
+                            if (d.unlockedTier < 4) {
+                                sp.displayClientMessage(Component.translatable(
+                                        "message.noellesroles.rival_blades.skill_locked")
+                                        .withStyle(ChatFormatting.YELLOW), true);
+                                return false;
+                            }
+                            return RivalBladeCombat.executeHeavyStrike(sp);
+                        }).cooldownSeconds(6).showOnHud(true).noAnnouncement().build(),
+
+                RoleSkill.skill(Noellesroles.id("rival_blades_jiao_zheng"),
+                        "skill.noellesroles.rival_blades.jiao_zheng", ctx -> {
+                            ServerPlayer sp = ctx.player();
+                            RivalBladesRoleData d = RoleData.getNullable(RivalBladesRoleData.class, sp);
+                            if (d == null || d.phase == RivalBladesRoleData.Phase.DUELING) {
+                                sp.displayClientMessage(Component.translatable(
+                                        "message.noellesroles.rival_blades.jiao_zheng_locked")
+                                        .withStyle(ChatFormatting.YELLOW), true);
+                                return false;
+                            }
+                            return activateJiaoZheng(sp);
+                        }).cooldownSeconds(RivalBladesRules.JIAO_ZHENG_COOLDOWN_SECONDS)
+                        .showOnHud(true).announceToSelf().build(),
+
+                RoleSkill.skill(Noellesroles.id("rival_blades_choose_faction"),
+                        "skill.noellesroles.rival_blades.choose_faction", ctx -> {
+                            ServerPlayer sp = ctx.player();
+                            RivalBladesRoleData d = RoleData.getNullable(RivalBladesRoleData.class, sp);
+                            if (d == null || d.phase != RivalBladesRoleData.Phase.WON_PENDING_FACTION) {
+                                sp.displayClientMessage(Component.translatable(
+                                        "message.noellesroles.rival_blades.faction_not_pending")
+                                        .withStyle(ChatFormatting.GRAY), true);
+                                return false;
+                            }
+                            sendFactionScreen(sp, true);
+                            return true;
+                        }).cooldownTicks(0).showOnHud(true).noAnnouncement().build()
+        );
+
+        // 对立双刀拥有专属开局运镜，跳过默认俯视运镜
+        GameplayExtensionEvents.ALLOW_DEFAULT_INTRO.register(player -> !isRivalBlade(player));
+
+        OnGameStarted.EVENT.register(level -> {
+            RivalBladeClashManager.clearAll();
+            LAST_WORLD_TICK.remove(level.dimension().location());
+            initializeMatchPairs(level, false);
+        });
+
+        OnGameTrueStarted.EVENT.register(level -> {
+            initializeMatchPairs(level, true);
+        });
+
+        // 免疫外部强制致死、非对立双刃玩家的伤害，以及坠落列车扣盾回房复活（宿敌未死前）
+        GameplayExtensionEvents.ALLOW_KILL_ENTRY.register((victim, body, killer, reason, forced) -> {
+            if (!(victim instanceof ServerPlayer sp) || !isDueling(sp)) {
+                return true;
+            }
+            if (isEnvironmentHazardReason(reason)) {
+                rescueFromHazard(sp);
+                return false;
+            }
+            if (killer != null && !(killer instanceof Player kp && isRivalBlade(kp))) {
+                return false;
+            }
+            if ((forced || GameUtils.isForcedDeathInProgress()) && !RivalBladeCombat.isAuthorizedRivalKill()) {
+                return false;
+            }
+            return true;
+        });
+
+        // 禁止对立双刀在对决期间通过通用 killPlayer 流程击杀非宿敌玩家（枪、手雷、燃烧弹等统一拦截）
+        GameUtilityEvents.BEFORE_KILL.register((victim, spawnBody, killer, reason, force) -> {
+            if (killer instanceof ServerPlayer sk && isDueling(sk)) {
+                if (victim != sk && !isDuelRival(sk, victim)) {
+                    return false;
+                }
+            }
+            return true;
+        });
+
+        // 枪械瞄准门禁 & 不掉落/不误伤惩罚
+        TargetingEvents.ALLOW_GUN_TARGET.register((actor, target) -> {
+            if (isDueling(actor)) {
+                return target instanceof Player tp && isDuelRival(actor, tp);
+            }
+            return true;
+        });
+
+        AllowShootRevolverDrop.EVENT.register((shooter, target) -> {
+            if (isDueling(shooter)) {
+                return TrueFalseResult.FALSE;
+            }
+            return TrueFalseResult.PASS;
+        });
+
+        // 护盾破除后将对立双刀的虚拟血量回满（而非默认的 1/8）
+        OnShieldBroken.EVENT.register((victim, killer) -> {
+            if (victim instanceof ServerPlayer sp && isRivalBlade(sp) && GameUtils.isPlayerAliveAndSurvival(sp)) {
+                DreamHealthComponent.KEY.get(sp).setHealth(DreamHealthComponent.maxHealth());
+            }
+        });
+
+        // 宿敌死亡（含环境/他杀/自杀）后立即结算胜者（难民亡命徒压制期间除外）
+        OnPlayerDeathWithKiller.EVENT.register((victim, killer, deathReason) -> {
+            if (victim instanceof ServerPlayer sp) {
+                handlePossibleRivalDeath(sp, killer instanceof ServerPlayer sk ? sk : null);
+            }
+        });
+        OnPlayerDeath.EVENT.register((victim, deathReason) -> {
+            if (victim instanceof ServerPlayer sp) {
+                handlePossibleRivalDeath(sp, null);
+            }
+        });
+
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            syncToPlayer(handler.player, handler.player.serverLevel());
+        });
+    }
+
+    private static boolean isEnvironmentHazardReason(@Nullable ResourceLocation reason) {
+        if (reason == null) {
+            return false;
+        }
+        return reason.equals(GameConstants.DeathReasons.FELL_OUT_OF_TRAIN)
+                || reason.equals(GameConstants.DeathReasons.FALL_DAMAGE)
+                || reason.equals(GameConstants.DeathReasons.CANNOT_SWIM)
+                || reason.equals(GameConstants.DeathReasons.LAVA);
+    }
+
+    private static void rescueFromHazard(ServerPlayer sp) {
+        RivalBladeClashManager.cancelForPlayer(sp);
+        sp.stopRiding();
+        sp.setDeltaMovement(0.0, 0.0, 0.0);
+        sp.fallDistance = 0.0F;
+        sp.clearFire();
+        GameUtils.teleportBackToRoom(sp);
+        sp.hurtMarked = true;
+
+        SREArmorPlayerComponent armor = SREArmorPlayerComponent.KEY.get(sp);
+        if (armor.getArmor() > 0) {
+            armor.consumeArmor();
+            sp.playNotifySound(TMMSounds.ITEM_PSYCHO_ARMOUR, SoundSource.MASTER, 4.0F, 1.0F);
+            if (io.wifi.starrailexpress.SRE.REPLAY_MANAGER != null) {
+                io.wifi.starrailexpress.SRE.REPLAY_MANAGER.breakArmor(sp.getUUID());
+            }
+            OnShieldBroken.EVENT.invoker().onShieldBroken(sp, null);
+        }
+        DreamHealthComponent.KEY.get(sp).setHealth(DreamHealthComponent.maxHealth());
+        sp.displayClientMessage(
+                Component.translatable("message.noellesroles.rival_blades.void_rescued")
+                        .withStyle(ChatFormatting.AQUA), true);
+    }
+
+    private static void initializeMatchPairs(ServerLevel level, boolean playCameraIntro) {
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
+        if (game == null || !game.isRunning()) {
+            return;
+        }
+        List<ServerPlayer> blades = new ArrayList<>();
+        for (ServerPlayer sp : level.players()) {
+            if (game.isRole(sp, ModRoles.RIVAL_BLADES) && GameUtils.isPlayerAliveAndSurvival(sp)) {
+                blades.add(sp);
+            }
+        }
+        if (blades.isEmpty()) {
+            return;
+        }
+
+        int startingCount = Math.max(1, game.getStartingPlayerCount());
+        if (startingCount <= 1) {
+            startingCount = Math.max(1, level.players().size());
+        }
+
+        for (int i = 0; i < blades.size(); i++) {
+            ServerPlayer self = blades.get(i);
+            ServerPlayer partner = (i % 2 == 0)
+                    ? (i + 1 < blades.size() ? blades.get(i + 1) : null)
+                    : blades.get(i - 1);
+            RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, self);
+            if (data == null) {
+                continue;
+            }
+            // 若 OnGameStarted 已初始化过同一配对，则只补播开场运镜
+            boolean alreadyInit = data.phase == RivalBladesRoleData.Phase.DUELING
+                    && data.duelElapsedTicks == 0L
+                    && self.getInventory().contains(stack -> stack.is(ModItems.RIVAL_LONGBLADE));
+            if (!alreadyInit) {
+                data.resetForMatch();
+                data.side = i % 2;
+                data.rivalUuid = partner != null ? partner.getUUID() : null;
+                data.wearingCloak = true;
+                data.sync();
+
+                removeAttackSpeedModifier(self);
+                SREArmorPlayerComponent.KEY.get(self).setArmor(startingCount, true);
+                DreamHealthComponent.KEY.get(self).setHealth(DreamHealthComponent.maxHealth());
+                giveInitialLongblade(self);
+            }
+            if (playCameraIntro) {
+                sendSpecialIntroCamera(self, partner, data.side);
+            }
+        }
+        syncAll(level);
+    }
+
+    private static void giveInitialLongblade(ServerPlayer player) {
+        if (!player.getInventory().contains(s -> s.is(ModItems.RIVAL_LONGBLADE))) {
+            ItemStack blade = ModItems.RIVAL_LONGBLADE.getDefaultInstance();
+            if (player.getInventory().getItem(0).isEmpty()) {
+                player.getInventory().setItem(0, blade);
+            } else {
+                player.getInventory().placeItemBackInInventory(blade);
+            }
+            player.inventoryMenu.broadcastChanges();
+        }
+    }
+
+    private static void sendSpecialIntroCamera(
+            ServerPlayer player, @Nullable ServerPlayer partner, int side) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
+        Vec3 horiz = new Vec3(look.x, 0.0, look.z);
+        if (horiz.lengthSqr() < 1e-4) {
+            horiz = new Vec3(0.0, 0.0, 1.0);
+        } else {
+            horiz = horiz.normalize();
+        }
+        Vec3 sideVec = new Vec3(-horiz.z, 0.0, horiz.x);
+
+        Vec3 node1Pos = eye.add(horiz.scale(3.4)).add(sideVec.scale(side == 0 ? 1.8 : -1.8)).add(0.0, 1.5, 0.0);
+        Vec3 node2Pos = eye.add(horiz.scale(-2.6)).add(sideVec.scale(side == 0 ? -1.4 : 1.4)).add(0.0, 1.9, 0.0);
+        Vec3 node2Look = partner != null ? partner.getEyePosition() : eye.add(horiz.scale(8.0));
+
+        List<AdvancedCameraNode> nodes = List.of(
+                new AdvancedCameraNode(0, 10, node1Pos, eye, null, null, 56.0F),
+                new AdvancedCameraNode(28, 12, node2Pos, node2Look, null, null, 64.0F),
+                new AdvancedCameraNode(22, 0, eye, eye.add(look.scale(6.0)), null, null, 70.0F)
+        );
+        AdvancedCameraSequence seq = new AdvancedCameraSequence(nodes, true, true, false);
+        ServerPlayNetworking.send(player, AdvancedCameraPayload.play(seq.toJson()));
+
+        int color = side == 1 ? RivalBladesRules.COLOR_AZURE : RivalBladesRules.COLOR_CRIMSON;
+        RivalBladeCombat.broadcastCombatFx(player.serverLevel(), player.getUUID(),
+                RivalBladeCombatFxS2CPacket.FX_HEAVY, color, eye, look, 0.25F);
+        player.playNotifySound(SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.55F, 1.35F);
+    }
+
+    /** 难民亡命徒登场：所有快照保存后将对立双刀切入旁观模式，不触发宿敌死亡结算。 */
+    public static void suspendForRefugee(ServerPlayer player) {
+        if (!isRivalBlade(player)) {
+            return;
+        }
+        RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, player);
+        if (data != null) {
+            updateRefugee(player, data, true);
+        }
+    }
+
+    public static boolean refugeeActive(Player player) {
+        return RefugeeComponent.KEY.get(player.level()).isAnyRevivals;
+    }
+
+    private static boolean updateRefugee(ServerPlayer p, RivalBladesRoleData d, boolean active) {
+        boolean pending = d.refugee.pending();
+        RivalBladesRefugeeState.Action action = d.refugee.update(
+                GameUtils.isGameStarted, active,
+                p.isAlive() && GameUtils.isPlayerAliveAndSurvival(p),
+                p.isSpectator(),
+                p.gameMode.getGameModeForPlayer().getId());
+        if (action == RivalBladesRefugeeState.Action.SUSPEND) {
+            RivalBladeClashManager.cancelForPlayer(p);
+            RivalBladeCombat.clearLungeFor(p.getUUID());
+            if (!pending) {
+                CompoundTag anchor = d.refugeeReturn;
+                anchor.putString("Dimension", p.level().dimension().location().toString());
+                anchor.putDouble("X", p.getX());
+                anchor.putDouble("Y", p.getY());
+                anchor.putDouble("Z", p.getZ());
+                anchor.putFloat("Yaw", p.getYRot());
+                anchor.putFloat("Pitch", p.getXRot());
+            }
+            p.closeContainer();
+            p.stopUsingItem();
+            p.stopRiding();
+            p.stopSleeping();
+            p.setCamera(p);
+            p.setGameMode(GameType.SPECTATOR);
+            io.wifi.starrailexpress.compat.TrainVoicePlugin.resetPlayer(p.getUUID());
+            p.displayClientMessage(Component.translatable("message.noellesroles.rival_blades.refugee_suspended")
+                    .withStyle(ChatFormatting.YELLOW), true);
+            d.sync();
+            syncAll(p.serverLevel());
+        } else if (action == RivalBladesRefugeeState.Action.RESUME) {
+            CompoundTag anchor = d.refugeeReturn;
+            ResourceLocation dimId = ResourceLocation.tryParse(anchor.getString("Dimension"));
+            ServerLevel targetLevel = dimId == null ? null : p.getServer().getLevel(
+                    ResourceKey.create(Registries.DIMENSION, dimId));
+            p.setCamera(p);
+            p.stopRiding();
+            p.setDeltaMovement(0.0, 0.0, 0.0);
+            p.fallDistance = 0.0F;
+            if (targetLevel != null && anchor.contains("X")) {
+                p.teleportTo(targetLevel, anchor.getDouble("X"), anchor.getDouble("Y"), anchor.getDouble("Z"),
+                        Set.of(), anchor.getFloat("Yaw"), anchor.getFloat("Pitch"));
+            } else {
+                GameUtils.teleportBackToRoom(p);
+            }
+            p.setGameMode(GameType.byId(d.refugee.returnGameType()));
+            d.refugeeReturn = new CompoundTag();
+            io.wifi.starrailexpress.compat.TrainVoicePlugin.resetPlayer(p.getUUID());
+            p.displayClientMessage(Component.translatable("message.noellesroles.rival_blades.refugee_resumed")
+                    .withStyle(ChatFormatting.GREEN), true);
+            d.sync();
+            syncAll(p.serverLevel());
+        } else if (pending != d.refugee.pending()) {
+            d.refugeeReturn = new CompoundTag();
+            d.sync();
+        }
+        return active || d.refugee.pending();
+    }
+
+    public static void tick(ServerPlayer player, RivalBladesRoleData data) {
+        ServerLevel level = player.serverLevel();
+        long gameTime = level.getGameTime();
+        Long lastWorldTick = LAST_WORLD_TICK.get(level.dimension().location());
+        if (lastWorldTick == null || lastWorldTick != gameTime) {
+            LAST_WORLD_TICK.put(level.dimension().location(), gameTime);
+            RivalBladeClashManager.tick(level);
+            RivalBladeCombat.tickLunges(level);
+        }
+
+        if (updateRefugee(player, data, refugeeActive(player))) {
+            return;
+        }
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
+        if (!GameUtils.isGameStarted || game.getGameStatus() != SREGameWorldComponent.GameStatus.ACTIVE
+                || !GameUtils.isPlayerAliveAndSurvival(player)) {
+            return;
+        }
+
+        if (data.phase == RivalBladesRoleData.Phase.DUELING) {
+            tickDueling(player, data, level, game, gameTime);
+        } else if (data.phase == RivalBladesRoleData.Phase.WON_PENDING_FACTION) {
+            if (gameTime % 20L == 0L) {
+                sendFactionScreen(player, false);
+            }
+        }
+    }
+
+    private static void tickDueling(
+            ServerPlayer player, RivalBladesRoleData data, ServerLevel level,
+            SREGameWorldComponent game, long gameTime) {
+        // 检查宿敌是否已不存在或已阵亡
+        if (!checkRivalAliveOrTriggerWin(player, data, level, game)) {
+            return;
+        }
+
+        // 双方全程发光
+        if (gameTime % 20L == 0L) {
+            player.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, false, false, false));
+        }
+
+        boolean paused = SREGameTimeComponent.KEY.get(level).isTimeFrozen()
+                || player.hasEffect(ModEffects.SAFE_TIME)
+                || !game.isSkillAvailable;
+        if (paused) {
+            return;
+        }
+
+        // 随时间推移解锁各项战斗技能与属性强化
+        data.duelElapsedTicks++;
+        int newTier = RivalBladesRules.unlockTierForTicks(data.duelElapsedTicks);
+        if (newTier > data.unlockedTier) {
+            for (int t = data.unlockedTier + 1; t <= newTier; t++) {
+                announceTierUnlock(player, t);
+            }
+            data.unlockedTier = newTier;
+            applyAttackSpeedModifier(player, RivalBladesRules.attackSpeedBonusForTier(newTier));
+            data.sync();
+        }
+
+        // 持续战斗累积解锁战术道具（粘液弹 → 燃烧弹 → 手雷 → 枪 → 循环补给）
+        boolean inCombat = data.inClash
+                || (data.lastCombatGameTime >= 0L
+                        && gameTime - data.lastCombatGameTime <= RivalBladesRules.COMBAT_ENGAGE_WINDOW_TICKS);
+        if (inCombat) {
+            data.outOfCombatTicks = 0;
+            data.combatActiveTicks++;
+            tickCombatItemRewards(player, data);
+        } else if (data.duelElapsedTicks >= RivalBladesRules.GRACE_TICKS) {
+            data.outOfCombatTicks++;
+            if (data.outOfCombatTicks == 400) {
+                player.displayClientMessage(Component.translatable(
+                        "message.noellesroles.rival_blades.decay_soon")
+                        .withStyle(ChatFormatting.YELLOW), true);
+            }
+            if (RivalBladesRules.shouldApplyDecay(data.duelElapsedTicks, data.outOfCombatTicks)) {
+                player.displayClientMessage(Component.translatable(
+                        "message.noellesroles.rival_blades.decay_triggered")
+                        .withStyle(ChatFormatting.DARK_RED), true);
+                RivalBladeCombat.applyRivalVirtualDamage(player, null,
+                        RivalBladesRules.OUT_OF_COMBAT_DAMAGE, RivalBladeCombat.DEATH_REASON_DECAY);
+            }
+        }
+
+        if (gameTime % 20L == 0L) {
+            data.sync();
+        }
+    }
+
+    private static boolean checkRivalAliveOrTriggerWin(
+            ServerPlayer player, RivalBladesRoleData data, ServerLevel level, SREGameWorldComponent game) {
+        if (data.rivalUuid == null) {
+            data.soloGraceTicks++;
+            if (data.soloGraceTicks >= RivalBladesRules.SOLO_GRACE_TICKS) {
+                onRivalDefeated(player, false);
+                return false;
+            }
+            return true;
+        }
+        ServerPlayer rival = level.getServer().getPlayerList().getPlayer(data.rivalUuid);
+        boolean rivalStillValid = rival != null
+                && rival.serverLevel() == level
+                && game.isRole(rival, ModRoles.RIVAL_BLADES)
+                && (GameUtils.isPlayerAliveAndSurvival(rival) || refugeeActive(rival));
+        if (!rivalStillValid) {
+            onRivalDefeated(player, false);
+            return false;
+        }
+        return true;
+    }
+
+    private static void tickCombatItemRewards(ServerPlayer player, RivalBladesRoleData data) {
+        if (data.itemGrantStage == 0 && data.combatActiveTicks >= RivalBladesRules.ITEM_SLIME_TICKS) {
+            data.itemGrantStage = 1;
+            RivalBladeCombat.grantTacticalItem(player, ModItems.SLIME_GRENADE.getDefaultInstance(),
+                    "message.noellesroles.rival_blades.grant_slime");
+            data.sync();
+        } else if (data.itemGrantStage == 1 && data.combatActiveTicks >= RivalBladesRules.ITEM_INCENDIARY_TICKS) {
+            data.itemGrantStage = 2;
+            RivalBladeCombat.grantTacticalItem(player, ModItems.INCENDIARY_GRENADE.getDefaultInstance(),
+                    "message.noellesroles.rival_blades.grant_incendiary");
+            data.sync();
+        } else if (data.itemGrantStage == 2 && data.combatActiveTicks >= RivalBladesRules.ITEM_GRENADE_TICKS) {
+            data.itemGrantStage = 3;
+            RivalBladeCombat.grantTacticalItem(player, TMMItems.GRENADE.getDefaultInstance(),
+                    "message.noellesroles.rival_blades.grant_grenade");
+            data.sync();
+        } else if (data.itemGrantStage == 3 && data.combatActiveTicks >= RivalBladesRules.ITEM_GUN_TICKS) {
+            data.itemGrantStage = 4;
+            RivalBladeCombat.grantTacticalItem(player, TMMItems.REVOLVER.getDefaultInstance(),
+                    "message.noellesroles.rival_blades.grant_gun");
+            data.sync();
+        } else if (data.itemGrantStage >= 4) {
+            data.replenishTimerTicks++;
+            if (data.replenishTimerTicks >= RivalBladesRules.ITEM_REPLENISH_INTERVAL_TICKS) {
+                data.replenishTimerTicks = 0;
+                for (ItemStack candidate : RivalBladeCombat.replenishCandidates()) {
+                    if (!player.getInventory().contains(s -> s.is(candidate.getItem()))) {
+                        RivalBladeCombat.grantTacticalItem(player, candidate,
+                                "message.noellesroles.rival_blades.grant_replenish");
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    private static void announceTierUnlock(ServerPlayer player, int tier) {
+        String key = switch (tier) {
+            case 1 -> "message.noellesroles.rival_blades.unlock_tier_1";
+            case 2 -> "message.noellesroles.rival_blades.unlock_tier_2";
+            case 3 -> "message.noellesroles.rival_blades.unlock_tier_3";
+            case 4 -> "message.noellesroles.rival_blades.unlock_tier_4";
+            case 5 -> "message.noellesroles.rival_blades.unlock_tier_5";
+            default -> null;
+        };
+        if (key != null) {
+            player.displayClientMessage(Component.translatable(key).withStyle(ChatFormatting.GOLD), false);
+            player.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8F, 1.25F);
+        }
+    }
+
+    private static void handlePossibleRivalDeath(ServerPlayer victim, @Nullable ServerPlayer killer) {
+        removeAttackSpeedModifier(victim);
+        RivalBladeClashManager.cancelForPlayer(victim);
+        RivalBladeCombat.clearLungeFor(victim.getUUID());
+        ServerLevel level = victim.serverLevel();
+        if (refugeeActive(victim)) {
+            return;
+        }
+        RivalBladesRoleData victimData = RoleData.getNullable(RivalBladesRoleData.class, victim);
+        if (victimData == null || victimData.rivalUuid == null) {
+            return;
+        }
+        ServerPlayer rival = level.getServer().getPlayerList().getPlayer(victimData.rivalUuid);
+        if (rival != null && rival != victim && GameUtils.isPlayerAliveAndSurvival(rival)) {
+            RivalBladesRoleData rivalData = RoleData.getNullable(RivalBladesRoleData.class, rival);
+            if (rivalData != null && rivalData.phase == RivalBladesRoleData.Phase.DUELING) {
+                boolean directKill = killer != null && killer.getUUID().equals(rival.getUUID());
+                onRivalDefeated(rival, directKill);
+            }
+        }
+        syncAll(level);
+    }
+
+    /** 宿敌死亡或不存在时：清空背包与战斗技能，仅留白板长刀与一层护盾，全图播报胜者并弹出阵营抉择界面。 */
+    public static void onRivalDefeated(ServerPlayer winner, boolean directKill) {
+        RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, winner);
+        if (data == null || data.phase != RivalBladesRoleData.Phase.DUELING) {
+            return;
+        }
+        ServerLevel level = winner.serverLevel();
+        RivalBladeClashManager.cancelForPlayer(winner);
+        RivalBladeCombat.clearLungeFor(winner.getUUID());
+        removeAttackSpeedModifier(winner);
+
+        data.phase = RivalBladesRoleData.Phase.WON_PENDING_FACTION;
+        data.inClash = false;
+        data.parryUntil = 0L;
+        data.parryPerfectUntil = 0L;
+        data.dodgeIFramesUntil = 0L;
+        data.staggerUntil = 0L;
+        data.outOfCombatTicks = 0;
+        data.unlockedTier = 0;
+
+        // 清空全部道具与状态，仅保留白板长刀与一层护盾
+        winner.getInventory().clearContent();
+        winner.getInventory().setItem(0, RivalLongbladeItem.createBlankStack());
+        winner.inventoryMenu.broadcastChanges();
+        winner.removeEffect(MobEffects.GLOWING);
+
+        SREArmorPlayerComponent.KEY.get(winner).setArmor(1, true);
+        DreamHealthComponent.KEY.get(winner).setHealth(DreamHealthComponent.maxHealth());
+        data.sync();
+        syncAll(level);
+
+        Component banner = Component.translatable(
+                directKill ? "message.noellesroles.rival_blades.winner_broadcast_kill"
+                        : "message.noellesroles.rival_blades.winner_broadcast_gone",
+                winner.getDisplayName()).withStyle(ChatFormatting.GOLD);
+        for (ServerPlayer viewer : level.players()) {
+            BroadcastCommand.BroadcastMessage(viewer, banner, 100);
+            viewer.sendSystemMessage(banner);
+            viewer.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.MASTER, 0.75F, 1.0F);
+        }
+
+        sendFactionScreen(winner, true);
+    }
+
+    /** 击败宿敌后使用「角争」技能：使场上所有存活玩家发光 5 秒。 */
+    public static boolean activateJiaoZheng(ServerPlayer caster) {
+        ServerLevel level = caster.serverLevel();
+        for (ServerPlayer target : level.players()) {
+            if (GameUtils.isPlayerAliveAndSurvival(target)) {
+                target.addEffect(new MobEffectInstance(
+                        MobEffects.GLOWING, RivalBladesRules.JIAO_ZHENG_GLOW_TICKS, 0, false, false, false));
+            }
+        }
+        level.playSound(null, caster.getX(), caster.getY() + 1.0, caster.getZ(),
+                SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 1.3F, 1.15F);
+        caster.displayClientMessage(Component.translatable("message.noellesroles.rival_blades.jiao_zheng_used")
+                .withStyle(ChatFormatting.GOLD), true);
+        return true;
+    }
+
+    public static void sendFactionScreen(ServerPlayer player, boolean openScreen) {
+        ServerLevel level = player.serverLevel();
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
+        int civCount = 0;
+        int killerCount = 0;
+        int neutralCount = 0;
+        for (ServerPlayer other : level.players()) {
+            if (other == player || !GameUtils.isPlayerAliveAndSurvival(other)) {
+                continue;
+            }
+            SRERole role = game.getAllegianceRole(other);
+            if (role == null) {
+                continue;
+            }
+            if (role == ModRoles.RIVAL_BLADES) {
+                RivalBladesRoleData od = RoleData.getNullable(RivalBladesRoleData.class, other);
+                if (od != null && od.phase == RivalBladesRoleData.Phase.WON_DECIDED) {
+                    switch (od.chosenFaction) {
+                        case CIVILIAN -> civCount++;
+                        case KILLER -> killerCount++;
+                        case NEUTRAL -> neutralCount++;
+                        case NONE -> neutralCount++;
+                    }
+                } else {
+                    neutralCount++;
+                }
+                continue;
+            }
+            if (RoleTeam.isKillerTeamReal(role)) {
+                killerCount++;
+            } else if (RoleTeam.isInnocentCamp(role)) {
+                civCount++;
+            } else if (RoleTeam.NEUTRAL.matches(role)) {
+                neutralCount++;
+            }
+        }
+        ServerPlayNetworking.send(player,
+                new RivalBladesOpenFactionS2CPacket(civCount, killerCount, neutralCount, openScreen));
+    }
+
+    public static void handleChooseFaction(ServerPlayer player, int factionOrdinal) {
+        if (player == null || !isRivalBlade(player) || !GameUtils.isPlayerAliveAndSurvival(player)) {
+            return;
+        }
+        RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, player);
+        if (data == null || data.phase != RivalBladesRoleData.Phase.WON_PENDING_FACTION) {
+            return;
+        }
+        RivalBladesRoleData.ChosenFaction chosen = switch (factionOrdinal) {
+            case 1 -> RivalBladesRoleData.ChosenFaction.CIVILIAN;
+            case 2 -> RivalBladesRoleData.ChosenFaction.KILLER;
+            case 3 -> RivalBladesRoleData.ChosenFaction.NEUTRAL;
+            default -> RivalBladesRoleData.ChosenFaction.NONE;
+        };
+        if (chosen == RivalBladesRoleData.ChosenFaction.NONE) {
+            return;
+        }
+
+        data.chosenFaction = chosen;
+        data.phase = RivalBladesRoleData.Phase.WON_DECIDED;
+        if (chosen == RivalBladesRoleData.ChosenFaction.KILLER) {
+            SREPlayerShopComponent.KEY.get(player).setBalance(RivalBladesRules.KILLER_INITIAL_COINS);
+            player.displayClientMessage(Component.translatable("message.noellesroles.rival_blades.chose_killer")
+                    .withStyle(ChatFormatting.RED), false);
+        } else {
+            SREArmorPlayerComponent.KEY.get(player).addArmor(1);
+            String key = chosen == RivalBladesRoleData.ChosenFaction.CIVILIAN
+                    ? "message.noellesroles.rival_blades.chose_civilian"
+                    : "message.noellesroles.rival_blades.chose_neutral";
+            player.displayClientMessage(Component.translatable(key).withStyle(ChatFormatting.GREEN), false);
+        }
+        player.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 1.0F, 1.0F);
+        data.sync();
+        syncAll(player.serverLevel());
+    }
+
+    private static void applyAttackSpeedModifier(ServerPlayer player, double bonus) {
+        AttributeInstance attr = player.getAttribute(Attributes.ATTACK_SPEED);
+        if (attr == null) {
+            return;
+        }
+        attr.removeModifier(ATTACK_SPEED_MODIFIER_ID);
+        if (bonus > 0.0D) {
+            attr.addTransientModifier(new AttributeModifier(
+                    ATTACK_SPEED_MODIFIER_ID, bonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        }
+    }
+
+    private static void removeAttackSpeedModifier(ServerPlayer player) {
+        AttributeInstance attr = player.getAttribute(Attributes.ATTACK_SPEED);
+        if (attr != null) {
+            attr.removeModifier(ATTACK_SPEED_MODIFIER_ID);
+        }
+    }
+
+    public static void syncAll(ServerLevel level) {
+        if (level == null) {
+            return;
+        }
+        RivalBladesSyncS2CPacket packet = buildSyncPacket(level);
+        for (ServerPlayer viewer : level.players()) {
+            ServerPlayNetworking.send(viewer, packet);
+        }
+    }
+
+    public static void syncToPlayer(ServerPlayer viewer, ServerLevel level) {
+        if (viewer != null && level != null) {
+            ServerPlayNetworking.send(viewer, buildSyncPacket(level));
+        }
+    }
+
+    private static RivalBladesSyncS2CPacket buildSyncPacket(ServerLevel level) {
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
+        List<RivalBladesSyncS2CPacket.Entry> entries = new ArrayList<>();
+        if (game != null && game.isRunning()) {
+            long now = level.getGameTime();
+            for (ServerPlayer sp : level.players()) {
+                if (!game.isRole(sp, ModRoles.RIVAL_BLADES) || !GameUtils.isPlayerAliveAndSurvival(sp)) {
+                    continue;
+                }
+                RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, sp);
+                if (data == null) {
+                    continue;
+                }
+                entries.add(new RivalBladesSyncS2CPacket.Entry(
+                        sp.getUUID(),
+                        data.side,
+                        data.phase.ordinal(),
+                        data.chosenFaction.ordinal(),
+                        data.wearingCloak,
+                        data.inClash,
+                        now <= data.parryUntil));
+            }
+        }
+        return new RivalBladesSyncS2CPacket(entries);
+    }
+}

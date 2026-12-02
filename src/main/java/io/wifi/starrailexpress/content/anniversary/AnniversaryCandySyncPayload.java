@@ -48,6 +48,7 @@ public record AnniversaryCandySyncPayload(
             int purpleHeliTicks,
             int whiteAscendTicks,
             int whiteWingsTicks,
+            int pinkSpiralTicks,
             int bleedTicks
     ) {
     }
@@ -66,6 +67,7 @@ public record AnniversaryCandySyncPayload(
         for (int i = 0; i < playerCount; i++) {
             players.add(new PlayerCandyState(
                     buf.readUUID(),
+                    buf.readVarInt(),
                     buf.readVarInt(),
                     buf.readVarInt(),
                     buf.readVarInt(),
@@ -102,6 +104,7 @@ public record AnniversaryCandySyncPayload(
             buf.writeVarInt(s.purpleHeliTicks());
             buf.writeVarInt(s.whiteAscendTicks());
             buf.writeVarInt(s.whiteWingsTicks());
+            buf.writeVarInt(s.pinkSpiralTicks());
             buf.writeVarInt(s.bleedTicks());
         }
         buf.writeVarInt(payload.poops().size());
