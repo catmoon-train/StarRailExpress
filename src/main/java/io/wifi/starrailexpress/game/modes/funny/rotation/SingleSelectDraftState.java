@@ -111,7 +111,7 @@ public class SingleSelectDraftState {
                         !role.isOtherModeRole() &&
                         role.canUseKiller() &&
                         !role.isInnocent() &&
-                        !RoleUtils.compareRole(role, ModRoles.PUPPETEER) &&
+                        role.isAutoReset() &&
                         role != TMMRoles.CIVILIAN);
         RoleAssignmentPool vigilantePool = RoleAssignmentPool.create("Vigilante",
                 role -> !Harpymodloader.VANNILA_ROLES.contains(role) &&

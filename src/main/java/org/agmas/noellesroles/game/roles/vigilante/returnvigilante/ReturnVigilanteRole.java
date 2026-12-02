@@ -82,6 +82,7 @@ public class ReturnVigilanteRole extends NormalRole {
             RoleUtils.changeRole(sp, ModRoles.RETURN_VIGILANTE, true, false, false, false, true);
             component.setRebornTransition(false);
             component.onRebornDeath(sp);
+            RoleUtils.sendWelcomeAnnouncement(sp, ModRoles.RETURN_VIGILANTE);
         });
 
         // 旁观期间退出重进：按「掉出后室」判死一次并真正死亡。
@@ -167,23 +168,18 @@ public class ReturnVigilanteRole extends NormalRole {
         component.setAwaitingPick(false);
         GameUtils.revivePlayer(sp, spawn.x, spawn.y + 1.0D, spawn.z);
         RoleUtils.changeRole(sp, TMMRoles.VIGILANTE, true, false, false, false, true);
+        RoleUtils.sendWelcomeAnnouncement(sp, TMMRoles.VIGILANTE);
         component.markReborn(sp);
         broadcastRebirth(sp);
     }
 
-    /** 与广播员一致的顶部播报。 */
+    /** 全场播报，写法参考起义军修饰符触发广播，不套用广播员前缀。 */
     private static void broadcastRebirth(ServerPlayer sp) {
-        Component content = Component.translatable("message.noellesroles.broadcaster.general",
-                Component.translatable("message.noellesroles.return_vigilante.reborn")
-                        .withStyle(ChatFormatting.WHITE)).withStyle(ChatFormatting.GREEN);
+        Component content = Component.translatable("message.noellesroles.return_vigilante.reborn")
+                .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD);
         if (sp.getServer() == null) return;
         for (ServerPlayer player : sp.getServer().getPlayerList().getPlayers()) {
             ServerPlayNetworking.send(player, new BroadcastMessageS2CPacket(content));
         }
-    }
-
-    /** 角色分配时避免把中途复生当成新一局而清空数据。 */
-    public static boolean shouldKeepData(ServerPlayer sp) {
-        return ReturnVigilantePlayerComponent.KEY.get(sp).isRebornTransition();
     }
 }

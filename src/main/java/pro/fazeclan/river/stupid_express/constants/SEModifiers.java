@@ -17,6 +17,7 @@ package pro.fazeclan.river.stupid_express.constants;
 
 import io.wifi.starrailexpress.SREConfig;
 import io.wifi.starrailexpress.api.RoleTeam;
+import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.OnGameEnd;
@@ -206,7 +207,7 @@ public class SEModifiers {
     public static SREModifier UNYIELDING = HMLModifiers.registerModifier(new SREModifier(
             StupidExpress.id("unyielding"),
             new Color(200, 80, 80).getRGB(),
-            new HashSet<>(List.of(ModRoles.PUPPETEER)),
+            null,
             null,
             false,
             false))
@@ -258,6 +259,15 @@ public class SEModifiers {
         excludeReturnVigilante(LOVERS);
         excludeReturnVigilante(TWIN_CHILDREN);
         excludeReturnVigilante(SPLIT_PERSONALITY);
+        // 不屈原本只硬编码排除傀儡师，这里统一排除所有延续职业数据的特殊职业。
+        if (UNYIELDING.cannotBeAppliedTo == null) {
+            UNYIELDING.cannotBeAppliedTo = new HashSet<>();
+        }
+        for (SRERole role : TMMRoles.ROLES.values()) {
+            if (role != null && !role.isAutoReset()) {
+                UNYIELDING.cannotBeAppliedTo.add(role);
+            }
+        }
         SPLIT_PERSONALITY.civilianOnly = true;
         VIGOROUS.civilianOnly = true;
         // 双生之子：不会出现在杀手阵营身上（杀手与杀手方中立都不分配）。

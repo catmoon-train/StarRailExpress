@@ -16,6 +16,7 @@
 package org.agmas.noellesroles.init;
 
 import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.api.RoleComponent;
 import io.wifi.starrailexpress.api.RoleSkill;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.api.data.RoleData;
@@ -390,20 +391,21 @@ public class ModRolesInitialEventRegister {
                 return;
             }
 
-            if (role.equals(ModRoles.PUPPETEER)) {
-                var comc = PuppeteerPlayerComponent.KEY.maybeGet(player).orElse(null);
-                if (comc != null) {
-                    if (!comc.isActivePuppeteer())
-                        comc.init();
-                }
-            }
-            // 返魂义警死亡后变回本职业时保留反生次数与冷却，只有新一局分配才重置。
-            if (role.equals(ModRoles.RETURN_VIGILANTE) && player instanceof ServerPlayer serverPlayer) {
-                var rv = org.agmas.noellesroles.game.roles.vigilante.returnvigilante.ReturnVigilantePlayerComponent.KEY
-                        .get(serverPlayer);
-                if (!org.agmas.noellesroles.game.roles.vigilante.returnvigilante.ReturnVigilanteRole
-                        .shouldKeepData(serverPlayer)) {
-                    rv.init();
+            // 所有 setAutoReset(false) 的职业都延续自身职业数据：
+            // 只有确实处于中途换职业状态的组件才保留，其余按新一局分配重置。
+            if (!role.isAutoReset()) {
+                var componentKey = role.getComponentKey();
+                RoleComponent component = componentKey != null ? componentKey.maybeGet(player).orElse(null) : null;
+                if (component != null) {
+                    boolean keepData = false;
+                    if (component instanceof PuppeteerPlayerComponent puppeteer) {
+                        keepData = puppeteer.isActivePuppeteer();
+                    } else if (component instanceof org.agmas.noellesroles.game.roles.vigilante.returnvigilante.ReturnVigilantePlayerComponent returnVigilante) {
+                        keepData = returnVigilante.isRebornTransition();
+                    }
+                    if (!keepData) {
+                        component.init();
+                    }
                 }
             }
             // 画家角色初始化（init 由 RoleData 在职业赋予时自动调用）

@@ -15,6 +15,7 @@
 
 package org.agmas.noellesroles;
 
+import io.wifi.starrailexpress.api.RoleComponent;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.api.data.RoleData;
@@ -217,10 +218,9 @@ public class RicesRoleRhapsody {
             }
         }
 
-        // 如果新角色不是傀儡师，清除傀儡师组件状态（但保留操控假人状态，因为傀儡师返回本体需要这个）
-        // 注意：傀儡师操控假人时角色会临时变成其他杀手，但不应该清除傀儡师组件
-        // 所以这里只在完全不是傀儡师相关的角色变化时才清除
-        if (!role.equals(ModRoles.PUPPETEER)) {
+        // 新职业若是 setAutoReset(false) 的特殊职业，保留其跨职业数据，不在这里清理。
+        // 傀儡师操控假人时角色会临时变成其他杀手，由组件自身状态判断是否仍需保留。
+        if (role.isAutoReset()) {
             PuppeteerPlayerComponent puppeteerComp = ModComponents.PUPPETEER.get(player);
             // 只有在不是操控假人状态时才清除（操控假人时需要保留状态以便返回）
             if (puppeteerComp.isActivePuppeteer() && !puppeteerComp.isControllingPuppet) {
@@ -261,19 +261,18 @@ public class RicesRoleRhapsody {
             // 不需要（谁写的啊！！！）
         }
 
-        // ==================== 傀儡师角色处理 ====================
-        if (role.equals(ModRoles.PUPPETEER)) {
-            PuppeteerPlayerComponent puppeteerComponent = ModComponents.PUPPETEER.get(player);
-            SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(player.level());
-
-            // 只有在游戏进行中且傀儡师已被标记时才保留状态（假人死亡返回本体的情况）
-            // 游戏结束或新分配角色时都应该重置组件
-            boolean isGameRunning = gameWorld != null && gameWorld.isRunning();
-            if (isGameRunning && puppeteerComponent.isPuppeteerMarked) {
-                LOGGER.info("Puppeteer returned to body - keeping existing state");
-            } else {
-                LOGGER.info("Puppeteer reset - new game or new puppeteer assignment");
-                puppeteerComponent.init();
+        // ==================== 延续职业数据的特殊职业处理 ====================
+        // 所有 setAutoReset(false) 的职业都不因换职业而自动重置组件，
+        // 只有确实处于中途换职业状态的组件才保留，否则视为新一局分配并重置。
+        if (!role.isAutoReset()) {
+            var componentKey = role.getComponentKey();
+            RoleComponent component = componentKey != null ? componentKey.maybeGet(player).orElse(null) : null;
+            if (component != null) {
+                if (shouldKeepAutoResetDisabledData(player, component)) {
+                    LOGGER.info("Keeping mid-game state for " + role.identifier());
+                } else {
+                    component.init();
+                }
             }
         }
 
@@ -296,6 +295,18 @@ public class RicesRoleRhapsody {
         // PlayerShopComponent shopComponent = PlayerShopComponent.KEY.get(player);
         // shopComponent.setBalance(100);
 
+    }
+
+    /** 判断延续职业数据的组件是否只是中途换职业，尚未开始新一局。 */
+    private static boolean shouldKeepAutoResetDisabledData(Player player, RoleComponent component) {
+        if (component instanceof PuppeteerPlayerComponent puppeteer) {
+            SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(player.level());
+            return gameWorld != null && gameWorld.isRunning() && puppeteer.isPuppeteerMarked;
+        }
+        if (component instanceof org.agmas.noellesroles.game.roles.vigilante.returnvigilante.ReturnVigilantePlayerComponent returnVigilante) {
+            return returnVigilante.isRebornTransition();
+        }
+        return false;
     }
 
     // ==================== 工具方法 ====================

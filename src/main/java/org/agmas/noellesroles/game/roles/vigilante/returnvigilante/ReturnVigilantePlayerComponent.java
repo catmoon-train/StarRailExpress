@@ -93,10 +93,14 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
 
     /** 局末或换人时清除药水与死亡惩罚，避免跨局残留。 */
     public void clearRestrictions() {
-        player.removeEffect(ModEffects.PLAYER_ISOLATION);
-        if (player instanceof ServerPlayer) {
-            DeathPenaltyComponent.KEY.get(player).init();
-        }
+        player.removeEffect(ModEffects.DEAFNESS);
+        DeathPenaltyComponent.KEY.get(player).setStickyPenalty(false);
+    }
+
+    /** 旁观等待复生期间，整局死亡惩罚只由本职业持有且不得被其它逻辑解除。 */
+    public boolean shouldHoldStickyPenalty() {
+        if (!(player instanceof ServerPlayer sp) || sp.level().isClientSide()) return false;
+        return awaitingRebirth && !reborn && !trulyDead && usesLeft > 0 && sp.isSpectator();
     }
 
     /**
@@ -197,13 +201,11 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
     }
 
     private void applyRestrictions(ServerPlayer sp) {
-        if (!sp.hasEffect(ModEffects.PLAYER_ISOLATION)) {
-            sp.addEffect(new MobEffectInstance(ModEffects.PLAYER_ISOLATION, -1, 0, false, false, true));
+        if (!sp.hasEffect(ModEffects.DEAFNESS)) {
+            sp.addEffect(new MobEffectInstance(ModEffects.DEAFNESS, -1, 0, false, false, true));
         }
-        DeathPenaltyComponent penalty = DeathPenaltyComponent.KEY.get(sp);
-        if (!penalty.hasPenalty()) {
-            penalty.setPenalty(-1, true);
-        }
+        // sticky 惩罚不会被医生/阴谋家/复活/计时等常规条件解除，也不会再刷“视野恢复”提示。
+        DeathPenaltyComponent.KEY.get(sp).setStickyPenalty(true);
     }
 
     /** 统一技能系统的次数 / 冷却显示与本组件保持一致。 */

@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import org.agmas.noellesroles.component.DeathPenaltyComponent;
 import org.agmas.noellesroles.component.ModComponents;
+import org.agmas.noellesroles.game.roles.vigilante.returnvigilante.ReturnVigilantePlayerComponent;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -77,6 +78,11 @@ public final class NonParticipantPenaltyManager {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             DeathPenaltyComponent penalty = ModComponents.DEATH_PENALTY.get(player);
             if (penalty == null) {
+                continue;
+            }
+            // 返魂义警旁观期的整局惩罚只由本职业控制，不参与未参与者惩罚判定。
+            if (ReturnVigilantePlayerComponent.KEY.maybeGet(player)
+                    .map(ReturnVigilantePlayerComponent::shouldHoldStickyPenalty).orElse(false)) {
                 continue;
             }
             boolean shouldPunish = !participation.isParticipating(player) && !player.hasPermissions(2);

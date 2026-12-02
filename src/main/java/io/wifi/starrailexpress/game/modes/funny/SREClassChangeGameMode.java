@@ -63,13 +63,13 @@ public class SREClassChangeGameMode extends SREMurderGameMode {
 
     // 职业变换间隔（tick）：2分钟
     private static final long TRANSFORMATION_INTERVAL = 2 * 60 * 20;
-    // 傀儡师防御性扫描间隔（tick）：5秒
-    private static final int PUPPETEER_CHECK_INTERVAL = 5 * 20;
+    // 延续职业数据的特殊职业防御性扫描间隔（tick）：5秒
+    private static final int SPECIAL_ROLE_CHECK_INTERVAL = 5 * 20;
 
     // 下次变换的gameTime
     private long nextTransformationTime = -1;
-    // 傀儡师扫描倒计时
-    private int puppeteerCheckTimer = 0;
+    // 特殊职业扫描倒计时
+    private int specialRoleCheckTimer = 0;
 
     public SREClassChangeGameMode(net.minecraft.resources.ResourceLocation identifier) {
         super(identifier, 10, 6);
@@ -86,22 +86,23 @@ public class SREClassChangeGameMode extends SREMurderGameMode {
         // 复用谋杀模式的初始化和角色分配
         super.initializeGame(serverWorld, gameWorldComponent, players);
 
-        // 傀儡师在职业变换模式全局禁用，替换为场上没有的杀手方中立职业，否则替换为平民
+        // setAutoReset(false) 的职业会延续自身职业数据，在职业变换模式全局禁用；
+        // 替换为场上没有的杀手方中立职业，否则替换为平民。
         SRERoleWorldComponent roleWorld = SRERoleWorldComponent.KEY.get(serverWorld);
         List<SRERole> availableRoles = buildAvailableRoles();
 
-        // 收集场上已有角色（傀儡师除外）
+        // 收集场上已有角色（延续职业数据的特殊职业除外）
         Set<SRERole> fieldRoles = new HashSet<>();
         for (ServerPlayer p : players) {
             SRERole r = roleWorld.getRole(p);
-            if (r != null && r != ModRoles.PUPPETEER) {
+            if (r != null && r.isAutoReset()) {
                 fieldRoles.add(r);
             }
         }
 
         for (ServerPlayer player : players) {
             SRERole role = roleWorld.getRole(player);
-            if (role != ModRoles.PUPPETEER) {
+            if (role == null || role.isAutoReset()) {
                 continue;
             }
 
@@ -151,20 +152,21 @@ public class SREClassChangeGameMode extends SREMurderGameMode {
             return;
         }
 
-        // 防御性处理：每5秒扫描一次，如果场上出现了傀儡师，按变换逻辑更换为同阵营其它职业
-        if (puppeteerCheckTimer <= 0) {
-            puppeteerCheckTimer = PUPPETEER_CHECK_INTERVAL;
+        // 防御性处理：每5秒扫描一次，发现延续职业数据的特殊职业就按变换逻辑更换
+        if (specialRoleCheckTimer <= 0) {
+            specialRoleCheckTimer = SPECIAL_ROLE_CHECK_INTERVAL;
             SRERoleWorldComponent roleWorld = SRERoleWorldComponent.KEY.get(serverWorld);
             for (ServerPlayer player : serverWorld.players()) {
                 if (!GameUtils.isPlayerAliveAndSurvival(player) || player.isSpectator()) {
                     continue;
                 }
-                if (roleWorld.getRole(player) == ModRoles.PUPPETEER) {
-                    replacePuppeteerPlayer(player, serverWorld, gameWorldComponent);
+                SRERole currentRole = roleWorld.getRole(player);
+                if (currentRole != null && !currentRole.isAutoReset()) {
+                    replaceAutoResetDisabledPlayer(player, serverWorld, gameWorldComponent);
                 }
             }
         } else {
-            puppeteerCheckTimer--;
+            specialRoleCheckTimer--;
         }
 
         // 检查是否到了变换时间
@@ -544,7 +546,7 @@ public class SREClassChangeGameMode extends SREMurderGameMode {
                 || VariantLooseEndRole.isVariant(role)
                 || role == ModRoles.BETTER_VIGILANTE
                 || role == TraitorAndModifiers.TRAITOR
-                || role == ModRoles.PUPPETEER // 傀儡师在职业变换模式全局禁用
+                || !role.isAutoReset() // 延续职业数据的特殊职业在职业变换模式全局禁用
                 || isBannedKillerRole(role)
                 || isFamilyRoleExceptGodfather(role)
                 || Harpymodloader.VANNILA_ROLES.contains(role));
@@ -552,20 +554,19 @@ public class SREClassChangeGameMode extends SREMurderGameMode {
     }
 
     /**
-     * 防御性替换单个傀儡师玩家，使用与每2分钟变换相同的逻辑
+     * 防御性替换单个延续职业数据的特殊职业玩家，使用与每2分钟变换相同的逻辑
      */
-    private void replacePuppeteerPlayer(ServerPlayer player, ServerLevel serverWorld,
+    private void replaceAutoResetDisabledPlayer(ServerPlayer player, ServerLevel serverWorld,
             SREGameWorldComponent gameWorldComponent) {
         List<SRERole> availableRoles = buildAvailableRoles();
         SRERoleWorldComponent roleWorld = SRERoleWorldComponent.KEY.get(serverWorld);
         SRERole oldRole = roleWorld.getRole(player);
-        int oldRoleType = oldRole != null ? getFactionType(oldRole) : 2; // 傀儡师是中立方
+        int oldRoleType = oldRole != null ? getFactionType(oldRole) : 2;
 
-        // 根据旧阵营类型选择对应的角色池
+        // 根据旧阵营类型选择对应的角色池；可用池已排除延续职业数据的特殊职业
         List<SRERole> poolRoles = new ArrayList<>();
         for (SRERole role : availableRoles) {
-            if (oldRoleType == getFactionType(role)
-                    && !role.identifier().equals(ModRoles.PUPPETEER_ID)) {
+            if (oldRoleType == getFactionType(role)) {
                 poolRoles.add(role);
             }
         }

@@ -173,8 +173,8 @@ public final class MafiaManager {
         var role = SREGameWorldComponent.KEY.get(p.level()).getRole(p);
         if (role == null || !role.canBeRandomedDefination())
             return false;
-        // 傀儡师及其操控的假人不可被教父改变职业
-        if (role == ModRoles.PUPPETEER)
+        // 延续自身职业数据的特殊职业（setAutoReset(false)）不可被教父改变职业
+        if (!role.isAutoReset())
             return false;
         // 领袖不可被教父招募：招募会把他变成别的家族职业，领袖身份（及其家族标记）就没了
         if (role.identifier().equals(ModRoles.LEADER.identifier()))
