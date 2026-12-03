@@ -109,6 +109,7 @@
     "client.LayeredDrawMixin",
     "client.LivingEntityRendererMixin",
     "client.MinecraftClientMixin",
+    "client.SleepingBagInputMixin",
     "client.ServerPackDownloadCacheMixin",
     "client.MixinGameRenderer",
     "client.PlayerEntityRendererMixin",

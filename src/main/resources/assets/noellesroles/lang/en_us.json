@@ -4526,7 +4526,7 @@
   "screen.noellesroles.laser_strike_center.break_blocks.no": "Break nearby blocks: no",
   "screen.noellesroles.laser_strike_center.save": "Save",
   "message.noellesroles.laser_strike_center.first_selected": "First laser strike center selected; click another one with the binding tool to add it to the same sequence",
-  "message.noellesroles.laser_strike_center.group_bound": "Laser strike sequence bound",
+  "message.noellesroles.laser_strike_center.group_bound": "Laser strike sequence bound (%s blocks; click the next one to continue)",
   "message.noellesroles.laser_strike_center.selection_cleared": "Cleared the sequence of this laser strike center",
   "death_reason.noellesroles.laser_penetrate": "Laser penetration",
   "block.noellesroles.coffin": "Coffin",

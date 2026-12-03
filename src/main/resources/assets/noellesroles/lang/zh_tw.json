@@ -4241,7 +4241,7 @@
   "screen.noellesroles.laser_strike_center.break_blocks.no": "破壞周邊方塊：否",
   "screen.noellesroles.laser_strike_center.save": "儲存",
   "message.noellesroles.laser_strike_center.first_selected": "已選擇第一個雷射轟擊中心，用綁定工具點擊下一個即可加入同一條轟擊序列",
-  "message.noellesroles.laser_strike_center.group_bound": "已綁定雷射轟擊序列",
+  "message.noellesroles.laser_strike_center.group_bound": "已綁定雷射轟擊序列（目前 %s 個方塊，可繼續點擊下一個）",
   "message.noellesroles.laser_strike_center.selection_cleared": "已清空該雷射轟擊中心所在的序列",
   "death_reason.noellesroles.laser_penetrate": "雷射穿透",
   "block.noellesroles.coffin": "棺材",

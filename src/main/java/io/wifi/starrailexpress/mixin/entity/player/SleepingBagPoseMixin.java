@@ -26,6 +26,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * 玩家躺在睡袋里期间，把 {@code updatePlayerPose} 维持在 {@link Pose#SLEEPING}，
  * 否则原版每 tick 都会把姿态改回站立。两端生效，判定见 {@link SleepingBagManager#isLying}。
+ *
+ * <p>另外把「身体 / 头部的朝向」锁在躺下那一刻的方向：否则玩家转视角时，
+ * 模型会跟着一起转，看起来像陀螺一样打转。相机本身不受影响，仍然可以正常四处看。
  */
 @Mixin(Player.class)
 public class SleepingBagPoseMixin {
@@ -35,6 +38,13 @@ public class SleepingBagPoseMixin {
         Player player = (Player) (Object) this;
         if (SleepingBagManager.isLying(player)) {
             player.setPose(Pose.SLEEPING);
+            Float lockedYaw = SleepingBagManager.getClientLyingYaw(player);
+            if (lockedYaw != null) {
+                player.setYBodyRot(lockedYaw);
+                player.yBodyRotO = lockedYaw;
+                player.setYHeadRot(lockedYaw);
+                player.yHeadRotO = lockedYaw;
+            }
             ci.cancel();
         }
     }

@@ -4247,7 +4247,7 @@
   "screen.noellesroles.laser_strike_center.break_blocks.no": "破坏周边方块：否",
   "screen.noellesroles.laser_strike_center.save": "保存",
   "message.noellesroles.laser_strike_center.first_selected": "已选择第一个激光轰击中心，用绑定工具点击下一个即可加入同一条轰击序列",
-  "message.noellesroles.laser_strike_center.group_bound": "已绑定激光轰击序列",
+  "message.noellesroles.laser_strike_center.group_bound": "已绑定激光轰击序列（当前 %s 个方块，可继续点击下一个）",
   "message.noellesroles.laser_strike_center.selection_cleared": "已清空该激光轰击中心所在的序列",
   "death_reason.noellesroles.laser_penetrate": "激光穿透",
   "block.noellesroles.coffin": "棺材",

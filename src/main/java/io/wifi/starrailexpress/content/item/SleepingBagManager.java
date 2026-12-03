@@ -63,6 +63,8 @@ public final class SleepingBagManager {
     private static final float BAG_LIFT = 6F / 16F;
     /** 玩家偏离躺下位置超过这个距离（平方）就被视为被传送走，不再拉回而是直接起身。 */
     private static final double TELEPORT_AWAY_DISTANCE_SQR = 9.0D;
+    /** 躺卧时的位置容差：超过这个距离（平方）才拉回，避免每 tick 传送导致身体旋转（陀螺）。 */
+    private static final double SNAP_DISTANCE_SQR = 0.0625D;
     /** 每隔多少 tick 重新广播一次姿态，让中途进入视野的客户端也能正确显示躺姿。 */
     private static final int REBROADCAST_INTERVAL = 20;
 
@@ -70,12 +72,14 @@ public final class SleepingBagManager {
     }
 
     /** 一次躺卧会话（仅服务端）。 */
-    private record Session(ResourceKey<Level> dimension, Vec3 pos, float yRot, int remainingTicks,
-            @Nullable ItemDisplay bag) {
+    private record Session(ResourceKey<Level> dimension, Vec3 pos, float yRot, float xRot, int remainingTicks,
+            @Nullable ItemDisplay bag, boolean hadNoGravity) {
     }
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
     private static final Set<UUID> CLIENT_LYING = ConcurrentHashMap.newKeySet();
+    /** 客户端：躺下时固定住的朝向，用来锁住模型不让它跟着视角转（否则会像陀螺一样旋转）。 */
+    private static final Map<UUID, Float> CLIENT_LYING_YAW = new ConcurrentHashMap<>();
 
     /** 两端通用：该玩家此刻是否正躺在睡袋里。 */
     public static boolean isLying(net.minecraft.world.entity.player.Player player) {
@@ -92,9 +96,26 @@ public final class SleepingBagManager {
     public static void setClientLying(UUID playerId, boolean lying) {
         if (lying) {
             CLIENT_LYING.add(playerId);
+            // 记下「刚躺下那一刻的朝向」，之后模型一直用这个朝向，不再跟着玩家转视角旋转
+            var level = net.minecraft.client.Minecraft.getInstance().level;
+            var player = level == null ? null : level.getPlayerByUUID(playerId);
+            if (player != null) {
+                CLIENT_LYING_YAW.put(playerId, player.getYRot());
+            }
         } else {
             CLIENT_LYING.remove(playerId);
+            CLIENT_LYING_YAW.remove(playerId);
         }
+    }
+
+    /**
+     * 客户端：躺卧时应该固定住的朝向；不在躺卧返回 {@code null}。
+     *
+     * <p>玩家躺下后身体必须保持这个朝向，否则跟着视角转就会像陀螺一样旋转。
+     */
+    @Nullable
+    public static Float getClientLyingYaw(net.minecraft.world.entity.player.Player player) {
+        return player == null ? null : CLIENT_LYING_YAW.get(player.getUUID());
     }
 
     // ------------------------------------------------------------------
@@ -126,13 +147,19 @@ public final class SleepingBagManager {
             return false;
         }
 
-        Vec3 pos = player.position();
+        // 位置：站立方块的正中央（水平居中）、脚底保持当前地面高度。
+        // 玩家和睡袋模型都放在这个锚点上，躺下后不会一半压在方块外面。
+        BlockPos ground = player.getOnPos();
+        Vec3 pos = new Vec3(ground.getX() + 0.5D, player.getY(), ground.getZ() + 0.5D);
         float yRot = player.getYRot();
-        Session session = new Session(player.level().dimension(), pos, yRot, SLEEP_DURATION_TICKS,
-                spawnBag(player.serverLevel(), pos, yRot));
+        Session session = new Session(player.level().dimension(), pos, yRot, 0.0F, SLEEP_DURATION_TICKS,
+                spawnBag(player.serverLevel(), pos, yRot), player.isNoGravity());
         SESSIONS.put(id, session);
 
+        // 躺卧期间取消重力：不会缓慢下坠，也就不需要每 tick 传送把玩家拉回来。
+        player.setNoGravity(true);
         player.setDeltaMovement(Vec3.ZERO);
+        player.teleportTo(player.serverLevel(), pos.x, pos.y, pos.z, yRot, 0.0F);
         applyLyingPose(player, yRot);
         broadcastPose(player.serverLevel(), id, true);
         player.displayClientMessage(Component.translatable("message.sleeping_bag.started",
@@ -148,6 +175,7 @@ public final class SleepingBagManager {
             return;
         }
         discardBag(session.bag());
+        player.setNoGravity(session.hadNoGravity());
         player.setPose(Pose.STANDING);
         player.refreshDimensions();
         broadcastPose(player.serverLevel(), id, false);
@@ -202,12 +230,16 @@ public final class SleepingBagManager {
                 end(iterator, player, session, null);
                 continue;
             }
-            // 固定在躺下的位置：清掉速度，偏离了就拉回去（保持玩家自己的视角朝向，不抢镜头）
+            // 固定在躺下的位置：无重力 + 清速度。
+            // 只有被外力明显推走才拉回去——以前每 tick 都传送，会不停重算身体朝向，
+            // 表现就是躺下的玩家像陀螺一样旋转。
+            player.setNoGravity(true);
             player.setDeltaMovement(Vec3.ZERO);
-            if (player.position().distanceToSqr(session.pos()) > 0.01D) {
+            if (player.position().distanceToSqr(session.pos()) > SNAP_DISTANCE_SQR) {
                 player.teleportTo(player.serverLevel(), session.pos().x, session.pos().y, session.pos().z,
-                        player.getYRot(), player.getXRot());
+                        session.yRot(), player.getXRot());
             }
+            // 身体朝向固定为躺下那一刻的方向，不跟着视角转
             player.setYBodyRot(session.yRot());
 
             int remaining = session.remainingTicks() - 1;
@@ -216,7 +248,8 @@ public final class SleepingBagManager {
                         Component.translatable("message.sleeping_bag.finished").withStyle(ChatFormatting.AQUA));
                 continue;
             }
-            entry.setValue(new Session(session.dimension(), session.pos(), session.yRot(), remaining, session.bag()));
+            entry.setValue(new Session(session.dimension(), session.pos(), session.yRot(), session.xRot(), remaining,
+                    session.bag(), session.hadNoGravity()));
             if (remaining % REBROADCAST_INTERVAL == 0) {
                 broadcastPose(player.serverLevel(), entry.getKey(), true);
             }
@@ -227,6 +260,7 @@ public final class SleepingBagManager {
             @Nullable Component message) {
         iterator.remove();
         discardBag(session.bag());
+        player.setNoGravity(session.hadNoGravity());
         player.setPose(Pose.STANDING);
         player.refreshDimensions();
         broadcastPose(player.serverLevel(), player.getUUID(), false);

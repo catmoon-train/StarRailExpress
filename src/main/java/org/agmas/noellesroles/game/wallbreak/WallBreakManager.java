@@ -109,7 +109,8 @@ public final class WallBreakManager {
     /**
      * 激光轰击：拆除轰击中心四周的墙面方块。
      *
-     * <p>只从中心所在高度往上拆（{@code dy >= 0}），所以<strong>自身、自身上方一格、下方地面都不动</strong>；
+     * <p>只拆<strong>周边墙面</strong>：与中心同层（{@code dy = 0}）、上方一层（{@code dy = 1}）的方块一律不动，
+     * 所以自身、自身上方一格、下方地面更不会被破坏；从 {@code dy = 2} 开始往外拆。
      * 拆下来的方块记进持久化恢复表，等一局结束（或下一局开始）由 {@link #restoreAllNow(MinecraftServer)}
      * 统一还原，而不是像破墙弹那样 5 秒后自己长回来。
      *
@@ -119,18 +120,15 @@ public final class WallBreakManager {
         WallBreakSavedData data = WallBreakSavedData.get(world.getServer());
         ResourceLocation dim = world.dimension().location();
         int r2 = radius * radius;
-        BlockPos above = center.above();
         int broken = 0;
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
                 if (dx * dx + dz * dz > r2) {
                     continue;
                 }
-                for (int dy = 0; dy <= radius; dy++) {
+                // dy 从 2 开始：同层与上方一层的方块不拆
+                for (int dy = 2; dy <= radius; dy++) {
                     BlockPos pos = center.offset(dx, dy, dz);
-                    if (pos.equals(center) || pos.equals(above)) {
-                        continue;
-                    }
                     BlockState state = world.getBlockState(pos);
                     if (!isBreakable(world, pos, state)) {
                         continue;

@@ -40,11 +40,16 @@ import java.util.List;
  */
 public final class LaserStrikeClientFx {
 
-    /** 激光颜色（红色的 dust）。 */
-    private static final Vector3f LASER_COLOR = new Vector3f(1.0F, 0.09F, 0.06F);
-    private static final DustParticleOptions CORE = new DustParticleOptions(LASER_COLOR, 1.1F);
-    private static final DustParticleOptions GLOW = new DustParticleOptions(new Vector3f(1.0F, 0.45F, 0.35F), 0.6F);
-    private static final DustParticleOptions WARN = new DustParticleOptions(new Vector3f(1.0F, 0.25F, 0.2F), 0.8F);
+    /** 激光颜色（亮红色的 dust）。 */
+    private static final Vector3f LASER_COLOR = new Vector3f(1.0F, 0.16F, 0.11F);
+    private static final DustParticleOptions CORE = new DustParticleOptions(LASER_COLOR, 1.2F);
+    private static final DustParticleOptions GLOW = new DustParticleOptions(new Vector3f(1.0F, 0.55F, 0.45F), 0.7F);
+    private static final DustParticleOptions WARN = new DustParticleOptions(new Vector3f(1.0F, 0.22F, 0.16F), 0.9F);
+
+    /** 圆柱侧面的竖线条数（把激光柱的圆形截面勾勒出来）。 */
+    private static final int CYLINDER_SEGMENTS = 6;
+    /** 圆柱上横向圆环的层数。 */
+    private static final int CYLINDER_RINGS = 5;
 
     /** 预警光圈半径上限（避免巨量刷点）。 */
     private static final int MAX_RING_POINTS = 72;
@@ -90,7 +95,7 @@ public final class LaserStrikeClientFx {
                 if (effect.age % 5 == 1) {
                     paintWarning(effect);
                 }
-            } else if (effect.age % 2 == 1) {
+            } else if (effect.age % 3 == 1) {
                 paintBeam(effect);
             }
         }
@@ -115,28 +120,53 @@ public final class LaserStrikeClientFx {
         }
     }
 
-    /** 激光柱 + 落点冲击环：从落点向上画一道红柱，越靠下越亮，同时扩散两圈冲击波。 */
+    /**
+     * 激光柱 + 落点冲击环。
+     *
+     * <p>激光柱不是一根线，而是一个<strong>圆柱面</strong>：圆周方向若干条竖线 + 若干层横向圆环，
+     * 把半径内的柱体完整勾勒出来；再加上中心的高亮主光束和落点扩散的冲击波。
+     */
     private static void paintBeam(Effect effect) {
         ClientLevel level = effect.level;
         Vec3 at = effect.origin;
+        double radius = effect.radius;
         double top = at.y + BEAM_HEIGHT;
 
-        // 主柱：每 0.9 格一颗，附带两条细副柱让它看起来有体积
-        for (double y = at.y; y <= top; y += 0.9D) {
-            double heightRatio = (y - at.y) / BEAM_HEIGHT;
-            level.addAlwaysVisibleParticle(heightRatio < 0.25D ? CORE : WARN, true,
-                    at.x, y, at.z, 0.0D, 0.0D, 0.0D);
-        }
-        for (double y = at.y; y <= at.y + BEAM_HEIGHT * 0.7D; y += 1.8D) {
-            double sway = Math.sin(y * 0.7D + effect.age * 0.4D) * 0.22D;
-            level.addAlwaysVisibleParticle(GLOW, true, at.x + sway, y, at.z + sway, 0.0D, 0.0D, 0.0D);
-            level.addAlwaysVisibleParticle(GLOW, true, at.x - sway, y, at.z - sway, 0.0D, 0.0D, 0.0D);
+        // 1. 圆柱侧面：几条竖线沿圆周排布（略带旋转，看起来像能量流动）
+        double spin = effect.age * 0.045D;
+        for (int segment = 0; segment < CYLINDER_SEGMENTS; segment++) {
+            double angle = Math.PI * 2.0D * segment / CYLINDER_SEGMENTS + spin;
+            double x = at.x + Math.cos(angle) * radius;
+            double z = at.z + Math.sin(angle) * radius;
+            for (double y = at.y; y <= top; y += 1.6D) {
+                level.addAlwaysVisibleParticle(WARN, true, x, y, z, 0.0D, 0.0D, 0.0D);
+            }
         }
 
-        // 落点冲击：随时间向外扩散的两圈
+        // 2. 圆柱截面的横向圆环：把"圆柱"的形状明确画出来
+        int ringPoints = Math.min(28, Math.max(12, (int) Math.round(radius * 7.0D)));
+        for (int ring = 0; ring <= CYLINDER_RINGS; ring++) {
+            double ringY = at.y + BEAM_HEIGHT * ring / (double) CYLINDER_RINGS;
+            for (int i = 0; i < ringPoints; i++) {
+                double angle = Math.PI * 2.0D * i / ringPoints + spin;
+                double x = at.x + Math.cos(angle) * radius;
+                double z = at.z + Math.sin(angle) * radius;
+                level.addAlwaysVisibleParticle(ring == 0 ? CORE : GLOW, true,
+                        x, ringY, z, 0.0D, 0.0D, 0.0D);
+            }
+        }
+
+        // 3. 中心主光束：越靠下越亮
+        for (double y = at.y; y <= top; y += 1.2D) {
+            double heightRatio = (y - at.y) / BEAM_HEIGHT;
+            level.addAlwaysVisibleParticle(heightRatio < 0.3D ? CORE : GLOW, true,
+                    at.x, y, at.z, 0.0D, 0.0D, 0.0D);
+        }
+
+        // 4. 落点冲击：随时间向外扩散的两圈
         double progress = Math.min(1.0D, effect.age / (double) effect.duration);
         for (int ring = 0; ring < 2; ring++) {
-            double ringRadius = effect.radius * Math.min(1.0D, progress * 1.2D + ring * 0.25D);
+            double ringRadius = radius * Math.min(1.0D, progress * 1.2D + ring * 0.25D);
             if (ringRadius <= 0.05D) {
                 continue;
             }

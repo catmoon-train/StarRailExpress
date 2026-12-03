@@ -226,8 +226,8 @@ public class LaserStrikeCenterBlockEntity extends BlockEntity {
         this.nextAllowedTick = now + getIntervalSeconds() * 20L;
         this.impactTick = now + WARNING_TICKS;
         if (level instanceof ServerLevel serverLevel) {
-            // 预警用一个自定义形状包：客户端按 radius 自己画地面光圈，10 秒内不重复发包。
-            ParticleFx.sendCustom(serverLevel, LaserStrikeFx.WARNING, Vec3.atCenterOf(worldPosition),
+            // 预警用一个自定义形状包：客户端按 radius 自己画光圈，10 秒内不重复发包。
+            ParticleFx.sendCustom(serverLevel, LaserStrikeFx.WARNING, laserOrigin(),
                     WARNING_TICKS, getRadius());
         }
     }
@@ -249,12 +249,12 @@ public class LaserStrikeCenterBlockEntity extends BlockEntity {
     /** 激光落地：音效、特效、致死、可选破坏。 */
     private void impact(ServerLevel serverLevel) {
         BlockPos pos = worldPosition;
-        Vec3 center = Vec3.atCenterOf(pos);
+        Vec3 center = laserOrigin();
         int r = getRadius();
 
-        // 音效：信标激活 + 爆炸，音高统一 1.8
-        serverLevel.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0F, 1.8F);
-        serverLevel.playSound(null, pos, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 1.2F, 1.8F);
+        // 音效：信标激活（音高 1.8） + 爆炸（保持原音高），音量放大让远处也能听清
+        serverLevel.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 3.0F, 1.8F);
+        serverLevel.playSound(null, pos, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 3.0F, 1.0F);
 
         // 激光柱 + 落点冲击：一个自定义形状包，客户端负责完整的视觉表现。
         ParticleFx.sendCustom(serverLevel, LaserStrikeFx.BEAM, center, 24, r);
@@ -269,6 +269,15 @@ public class LaserStrikeCenterBlockEntity extends BlockEntity {
         if (breakBlocks) {
             WallBreakManager.breakWallsForLaser(serverLevel, pos, r);
         }
+    }
+
+    /**
+     * 激光的生效点：方块正上方 1.5 格。
+     *
+     * <p>预警光圈、激光柱、落点冲击全部以这里为基准，避免贴在地面/方块表面上看不清。
+     */
+    public Vec3 laserOrigin() {
+        return new Vec3(worldPosition.getX() + 0.5D, worldPosition.getY() + 1.5D, worldPosition.getZ() + 0.5D);
     }
 
     /**
