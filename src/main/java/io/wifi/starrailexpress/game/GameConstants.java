@@ -296,6 +296,8 @@ public class GameConstants {
         public static ResourceLocation BATON_KILL = Noellesroles.id("baton_kill");
         public static ResourceLocation BOWEN = Noellesroles.id("bowen");
         public static ResourceLocation C4_EXPLOSION = Noellesroles.id("c4_explosion");
+        /** 场景方块「激光轰击中心」从天而降的激光命中致死。 */
+        public static ResourceLocation LASER_PENETRATE = Noellesroles.id("laser_penetrate");
         public static ResourceLocation FIRE_AXE = Noellesroles.id("fire_axe");
         public static ResourceLocation NINJA_KNIFE_KILL = Noellesroles.id("ninja_knife_kill");
         public static ResourceLocation SHORT_SHOTGUN = Noellesroles.id("short_shotgun");

@@ -64,7 +64,9 @@ public final class VirtualHealthHud {
         Component label = Component.translatable("hud.noellesroles.virtual_health", current, max);
         int barWidth = Math.min(width - 16, Math.max(140, client.font.width(label) + 12));
         int x = (width - barWidth) / 2;
-        int y = 16;
+        // 顶部居中那一行是游戏时间（TimeRenderer 从 y=6 开始绘制、带滚动数字与阴影，可见高度约到 16），
+        // 虚拟血量必须整体排到它下面：文字 20~29、血条 31~35，仍然在安全时间胶囊（y=36）之上。
+        int y = 20;
         boolean flash = STATE.flashing();
         g.drawCenteredString(client.font, label, width / 2, y, flash ? 0xFFFFFFFF : SRETheme.TEXT);
         g.fill(x, y + 11, x + barWidth, y + 15, 0xAA000000);

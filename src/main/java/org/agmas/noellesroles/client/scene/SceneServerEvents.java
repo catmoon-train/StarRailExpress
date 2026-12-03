@@ -38,6 +38,8 @@ public final class SceneServerEvents {
         // 场景任务的定时检测（炉灶停留 / 祷告注视 / 独处）
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_WORLD_TICK.register(
                 SceneTaskManager::tick);
+        // 激光轰击中心：全局序列调度 + 开局重置 + 结束时还原被破坏的墙面
+        org.agmas.noellesroles.game.laser.LaserStrikeDirector.register();
         LoopingMirrorManager.register();
         VerticalLoopingMirrorManager.register();
 

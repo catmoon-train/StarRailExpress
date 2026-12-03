@@ -280,6 +280,8 @@ public class NoellesrolesClient implements ClientModInitializer {
         org.agmas.noellesroles.client.map.AreaMapHud.register();
         // 中控员：激光模块的客户端粒子形状（服务端只发一个自定义形状包）
         org.agmas.noellesroles.client.fx.CentralControlLaserClientFx.register();
+        // 激光轰击中心：预警光圈 + 天降激光柱（服务端只发一个自定义形状包）
+        org.agmas.noellesroles.client.fx.LaserStrikeClientFx.register();
         // 突击兵：钩索绳索的客户端外观（服务端只发一个自定义形状包）
         org.agmas.noellesroles.client.fx.GrappleRopeClientFx.register();
         // 中控员：红外线扫描仪让监控画面变亮（覆盖环境亮度，不改 io/wifi 的渲染代码）
@@ -500,6 +502,18 @@ public class NoellesrolesClient implements ClientModInitializer {
                 mc.setScreen(new org.agmas.noellesroles.client.screen.TrashCanConfigScreen(pos,
                         trashCan.isWhitelistEnabled(),
                         trashCan.getWhitelist(), trashCan.isBlacklistEnabled(), trashCan.getBlacklist()));
+            }
+        };
+        // 激光轰击中心：创造模式右键打开配置界面
+        org.agmas.noellesroles.content.block.scene.LaserStrikeCenterBlock.openConfigCallback = (pos) -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.level == null)
+                return;
+            if (mc.level.getBlockEntity(
+                    pos) instanceof org.agmas.noellesroles.content.block_entity.scene.LaserStrikeCenterBlockEntity center) {
+                mc.setScreen(new org.agmas.noellesroles.client.screen.LaserStrikeCenterConfigScreen(pos,
+                        center.getIntervalSeconds(), center.getRadius(), center.getStrikeCount(),
+                        center.isBreakBlocks(), center.getSequence()));
             }
         };
         EntityRendererRegistry.register(ModEntities.THREAD_BALL,

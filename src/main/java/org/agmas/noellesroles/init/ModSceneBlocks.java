@@ -222,6 +222,18 @@ public interface ModSceneBlocks {
     Block WEIGHTLIFTING_BENCH = registerQuestBlock("weightlifting_bench",
             new WeightliftingBenchBlock(Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion()));
 
+    // ───────────────────────── 批次F：激光轰击中心（任务点方块） ─────────────────────────
+
+    // 定时从天而降一道激光柱：命中范围内的玩家因「激光穿透」死亡，可选破坏周边墙面。
+    // 配置由创造模式右键界面写入方块实体；开局后由 LaserStrikeDirector 按序列调度。
+    Block LASER_STRIKE_CENTER = registerQuestBlock("laser_strike_center",
+            new LaserStrikeCenterBlock(Properties.ofFullCopy(Blocks.IRON_BLOCK)
+                    .noOcclusion()
+                    .lightLevel(state -> 7)));
+    BlockEntityType<LaserStrikeCenterBlockEntity> LASER_STRIKE_CENTER_ENTITY = blockEntityRegistrar.create(
+            "laser_strike_center",
+            BlockEntityType.Builder.of(LaserStrikeCenterBlockEntity::new, LASER_STRIKE_CENTER));
+
     BlockEntityType<CropBlockEntity> CROP_ENTITY = blockEntityRegistrar.create("scene_crop",
             BlockEntityType.Builder.of(CropBlockEntity::new, CROP));
 

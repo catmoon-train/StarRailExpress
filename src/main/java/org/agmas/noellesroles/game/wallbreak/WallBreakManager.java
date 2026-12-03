@@ -49,6 +49,9 @@ public final class WallBreakManager {
     /** 恢复延迟：5 秒。 */
     private static final int RESTORE_DELAY_TICKS = 100;
 
+    /** 「不按时间恢复」的哨兵值：等 {@link #restoreAllNow(MinecraftServer)} 统一还原。 */
+    private static final long RESTORE_AT_GAME_END = Long.MAX_VALUE;
+
     /** 屏障镶板的方块路径：OP 建造用，即使是 -1 硬度也不允许破墙弹拆除。 */
     private static final String BARRIER_PANEL_PATH = "barrier_panel";
 
@@ -100,6 +103,60 @@ public final class WallBreakManager {
                     Math.min(broken * 3, 400),
                     radius * 0.4, radius * 0.4, radius * 0.4, 0.01);
             world.playSound(null, center, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 1.2F, 1.1F);
+        }
+    }
+
+    /**
+     * 激光轰击：拆除轰击中心四周的墙面方块。
+     *
+     * <p>只从中心所在高度往上拆（{@code dy >= 0}），所以<strong>自身、自身上方一格、下方地面都不动</strong>；
+     * 拆下来的方块记进持久化恢复表，等一局结束（或下一局开始）由 {@link #restoreAllNow(MinecraftServer)}
+     * 统一还原，而不是像破墙弹那样 5 秒后自己长回来。
+     *
+     * @return 实际拆掉的方块数量
+     */
+    public static int breakWallsForLaser(ServerLevel world, BlockPos center, int radius) {
+        WallBreakSavedData data = WallBreakSavedData.get(world.getServer());
+        ResourceLocation dim = world.dimension().location();
+        int r2 = radius * radius;
+        BlockPos above = center.above();
+        int broken = 0;
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                if (dx * dx + dz * dz > r2) {
+                    continue;
+                }
+                for (int dy = 0; dy <= radius; dy++) {
+                    BlockPos pos = center.offset(dx, dy, dz);
+                    if (pos.equals(center) || pos.equals(above)) {
+                        continue;
+                    }
+                    BlockState state = world.getBlockState(pos);
+                    if (!isBreakable(world, pos, state)) {
+                        continue;
+                    }
+                    data.add(new WallBreakSavedData.Entry(dim, pos.immutable(), state, RESTORE_AT_GAME_END));
+                    world.removeBlock(pos, false);
+                    broken++;
+                }
+            }
+        }
+        return broken;
+    }
+
+    /** 立刻还原恢复表里的所有方块（激光破坏的墙面在游戏结束 / 新局开始时调用）。 */
+    public static void restoreAllNow(MinecraftServer server) {
+        WallBreakSavedData data = WallBreakSavedData.get(server);
+        if (data.entries().isEmpty()) {
+            return;
+        }
+        List<WallBreakSavedData.Entry> entries = new ArrayList<>(data.entries());
+        for (WallBreakSavedData.Entry entry : entries) {
+            ServerLevel world = server.getLevel(dimensionKey(entry.dimension));
+            if (world != null) {
+                restore(world, entry);
+            }
+            data.remove(entry);
         }
     }
 

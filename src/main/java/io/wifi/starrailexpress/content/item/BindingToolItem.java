@@ -38,6 +38,7 @@ public class BindingToolItem extends Item {
     private BlockPos lastWaterValvePos = null;
     private BlockPos lastDebrisPilePos = null;
     private BlockPos lastZiplinePos = null;
+    private BlockPos lastLaserCenterPos = null;
 
     public BindingToolItem(Properties settings) {
         super(settings);
@@ -121,6 +122,56 @@ public class BindingToolItem extends Item {
         }
         lastDebrisPilePos = pos;
         player.displayClientMessage(Component.translatable("message.noellesroles.debris_pile.first_selected")
+                .withStyle(ChatFormatting.AQUA), true);
+        return InteractionResult.SUCCESS;
+    }
+
+    /**
+     * 激光轰击中心绑定：右键第一个中心选中，右键第二个中心把两组串成同一条轰击序列。
+     *
+     * <p>组内按每个方块自己设置的「轰击序列数」从小到大依次轰击（见 LaserStrikeDirector）。
+     * 潜行再右键已选中的那个中心可以清空它的整组绑定。
+     */
+    private InteractionResult handleLaserCenterBind(net.minecraft.server.level.ServerLevel level,
+            org.agmas.noellesroles.content.block_entity.scene.LaserStrikeCenterBlockEntity center,
+            BlockPos pos, Player player) {
+        if (player.isShiftKeyDown() && lastLaserCenterPos != null && lastLaserCenterPos.equals(pos)) {
+            center.clearGroup();
+            lastLaserCenterPos = null;
+            player.displayClientMessage(Component
+                    .translatable("message.noellesroles.laser_strike_center.selection_cleared")
+                    .withStyle(ChatFormatting.GREEN), true);
+            return InteractionResult.SUCCESS;
+        }
+        if (lastLaserCenterPos == null || lastLaserCenterPos.equals(pos)) {
+            lastLaserCenterPos = pos.immutable();
+            player.displayClientMessage(Component
+                    .translatable("message.noellesroles.laser_strike_center.first_selected")
+                    .withStyle(ChatFormatting.AQUA), true);
+            return InteractionResult.SUCCESS;
+        }
+        BlockEntity firstBe = level.getBlockEntity(lastLaserCenterPos);
+        if (firstBe instanceof org.agmas.noellesroles.content.block_entity.scene.LaserStrikeCenterBlockEntity first) {
+            java.util.Set<BlockPos> group = new java.util.HashSet<>();
+            group.add(lastLaserCenterPos.immutable());
+            group.add(pos.immutable());
+            group.addAll(first.linked());
+            group.addAll(center.linked());
+            for (BlockPos groupPos : group) {
+                if (level.getBlockEntity(groupPos)
+                        instanceof org.agmas.noellesroles.content.block_entity.scene.LaserStrikeCenterBlockEntity linkedCenter) {
+                    linkedCenter.attachGroup(group);
+                }
+            }
+            player.displayClientMessage(Component
+                    .translatable("message.noellesroles.laser_strike_center.group_bound")
+                    .withStyle(ChatFormatting.GREEN), true);
+            lastLaserCenterPos = null;
+            return InteractionResult.SUCCESS;
+        }
+        lastLaserCenterPos = pos.immutable();
+        player.displayClientMessage(Component
+                .translatable("message.noellesroles.laser_strike_center.first_selected")
                 .withStyle(ChatFormatting.AQUA), true);
         return InteractionResult.SUCCESS;
     }
@@ -228,6 +279,11 @@ public class BindingToolItem extends Item {
         if (clicked instanceof org.agmas.noellesroles.content.block_entity.scene.DebrisPileBlockEntity pile
                 && world instanceof net.minecraft.server.level.ServerLevel serverLevel) {
             return handleDebrisPileBind(serverLevel, pile, pos, player);
+        }
+        // 激光轰击中心：把多个中心串成一条轰击序列（组内按各自的「轰击序列数」依次轰击）
+        if (clicked instanceof org.agmas.noellesroles.content.block_entity.scene.LaserStrikeCenterBlockEntity laser
+                && world instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            return handleLaserCenterBind(serverLevel, laser, pos, player);
         }
 
         if (!player.isCreative()) {

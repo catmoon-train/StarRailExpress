@@ -454,6 +454,11 @@ public class ModPackets {
                 TrashCanConfigC2SPacket.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(TrashCanConfigC2SPacket.TYPE,
                 TrashCanConfigC2SPacket::handle);
+        // 激光轰击中心配置网络包
+        PayloadTypeRegistry.playC2S().register(LaserStrikeCenterConfigC2SPacket.TYPE,
+                LaserStrikeCenterConfigC2SPacket.STREAM_CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(LaserStrikeCenterConfigC2SPacket.TYPE,
+                LaserStrikeCenterConfigC2SPacket::handle);
 
         // 注册反应堆小游戏完成网络包
         PayloadTypeRegistry.playC2S().register(ReactorMinigameCompleteC2SPacket.TYPE,

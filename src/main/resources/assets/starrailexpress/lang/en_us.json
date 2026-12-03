@@ -4190,6 +4190,8 @@
   "sre.map_helper.settings.customMapFeatures.UNDERWATER.@tooltip": "Spawns water-related roles",
   "sre.map_helper.settings.customMapFeatures.LAB": "Lab map",
   "sre.map_helper.settings.customMapFeatures.LAB.@tooltip": "Spawns lab-related roles",
+  "sre.map_helper.settings.customMapFeatures.LASER": "Laser device map",
+  "sre.map_helper.settings.customMapFeatures.LASER.@tooltip": "Spawns roles tied to laser device maps",
   "sre.map_helper.settings.haveOutsideSound": "Ambient outside sound",
   "sre.map_helper.settings.haveOutsideSound.@tooltip": "Whether to enable map-specific ambient sound",
   "sre.map_helper.settings.sceneOutsideSound": "Outdoor ambient sound type",
