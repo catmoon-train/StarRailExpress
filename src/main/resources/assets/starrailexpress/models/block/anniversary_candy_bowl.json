@@ -3,6 +3,7 @@
   "textures": {
     "side": "starrailexpress:block/anniversary_candy_bowl_side",
     "top": "starrailexpress:block/anniversary_candy_bowl_top",
+    "bottom": "starrailexpress:block/anniversary_candy_bowl_bottom",
     "particle": "starrailexpress:block/anniversary_candy_bowl_side"
   },
   "elements": [
@@ -20,57 +21,57 @@
       "faces": {
         "north": {
           "uv": [
-            3,
-            4,
-            13,
-            14
+            0,
+            0,
+            16,
+            10
           ],
           "texture": "#side"
         },
         "south": {
           "uv": [
-            3,
-            4,
-            13,
-            14
+            0,
+            0,
+            16,
+            10
           ],
           "texture": "#side"
         },
         "east": {
           "uv": [
-            3,
-            4,
-            13,
-            14
+            0,
+            0,
+            16,
+            10
           ],
           "texture": "#side"
         },
         "west": {
           "uv": [
-            3,
-            4,
-            13,
-            14
+            0,
+            0,
+            16,
+            10
           ],
           "texture": "#side"
         },
         "up": {
           "uv": [
-            3,
-            3,
-            13,
-            13
+            0,
+            0,
+            16,
+            16
           ],
           "texture": "#top"
         },
         "down": {
           "uv": [
-            3,
-            3,
-            13,
-            13
+            0,
+            0,
+            16,
+            16
           ],
-          "texture": "#side"
+          "texture": "#bottom"
         }
       }
     }
