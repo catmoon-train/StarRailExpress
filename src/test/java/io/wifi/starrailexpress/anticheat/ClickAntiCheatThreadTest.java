@@ -24,6 +24,8 @@ public class ClickAntiCheatThreadTest {
         static final Config CURRENT = new Config();
         static int reads;
         public boolean enableClickAc = true;
+        public int clickAcCpsLimit = 24;
+        public int clickAcLockoutMillis = 5_000;
         public static Config instance() { reads++; return CURRENT; }
     }
     public static class Server {

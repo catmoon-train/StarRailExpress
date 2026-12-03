@@ -102,6 +102,7 @@ public final class UnifiedSkillHud {
 
             List<RoleSkill.Definition> visible = skills.stream()
                     .filter(RoleSkill.Definition::showOnHud)
+                    .filter(skill -> skill.isVisible(client.player))
                     .toList();
             if (visible.isEmpty() && passives.isEmpty()) {
                 return;
@@ -110,7 +111,7 @@ public final class UnifiedSkillHud {
             var ability = SREAbilityPlayerComponent.KEY.get(client.player);
             ability.ensureSkills(skills);
 
-            List<RoleSkill.Definition> selectable = RoleSkill.getSelectableDefinitions(role);
+            List<RoleSkill.Definition> selectable = RoleSkill.getSelectableDefinitions(role, client.player);
             boolean multiSelectable = selectable.size() > 1;
             RoleSkill.Definition selectedDef = selectable.isEmpty() ? null
                     : selectable.get(Mth.clamp(ability.getSelectedSkill(), 0, selectable.size() - 1));

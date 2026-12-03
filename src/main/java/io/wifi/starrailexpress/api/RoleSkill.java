@@ -217,7 +217,8 @@ public final class RoleSkill {
             boolean widgetSkill,
             Handler handler,
             Component recordName,
-            int initialCooldownTicks) {
+            int initialCooldownTicks,
+            Predicate<Player> visible) {
         public Definition {
             if (id == null || nameKey == null || handler == null) {
                 throw new IllegalArgumentException("Skill id, name key and handler are required");
@@ -228,6 +229,23 @@ public final class RoleSkill {
             if (maxCharges == 0 || maxCharges < -1) {
                 throw new IllegalArgumentException("maxCharges must be -1 or greater than 0");
             }
+            // 未显式指定可见性时默认全部可见，旧技能行为完全不变。
+            if (visible == null) {
+                visible = ALWAYS_VISIBLE;
+            }
+        }
+
+        /**
+         * 兼容「没有 visible 谓词」的旧构造入口：默认全部可见。
+         */
+        public Definition(ResourceLocation id, String nameKey, int cooldownTicks, int maxCharges,
+                boolean continuous, int holdIntervalTicks, boolean noCastCCA, AnnounceInfo announceInfo,
+                boolean toggleable, boolean shifted, boolean modeSwitch, boolean showOnHud,
+                boolean withTarget, Predicate<Entity> targetType, boolean haveRecord, boolean widgetSkill,
+                Handler handler, Component recordName, int initialCooldownTicks) {
+            this(id, nameKey, cooldownTicks, maxCharges, continuous, holdIntervalTicks, noCastCCA,
+                    announceInfo, toggleable, shifted, modeSwitch, showOnHud, withTarget, targetType,
+                    haveRecord, widgetSkill, handler, recordName, initialCooldownTicks, null);
         }
 
         /** 兼容原有构造入口；旧技能默认没有开局冷却。 */
@@ -239,6 +257,25 @@ public final class RoleSkill {
             this(id, nameKey, cooldownTicks, maxCharges, continuous, holdIntervalTicks, noCastCCA,
                     announceInfo, toggleable, shifted, modeSwitch, showOnHud, withTarget, targetType,
                     haveRecord, widgetSkill, handler, recordName, 0);
+        }
+
+        /**
+         * 该玩家此刻是否可见此技能（HUD、技能轮盘、切换键、技能切换界面共用）。
+         *
+         * <p>默认恒为 {@code true}。轮盘与切换能力使用它隐藏「尚未解锁」的技能；
+         * 隐藏只影响客户端展示与选择，不影响服务端对技能释放的校验。实现必须是纯函数
+         * （只读组件），因为它在 HUD 渲染与客户端 tick 中被频繁调用。</p>
+         */
+        public boolean isVisible(@Nullable Player player) {
+            if (visible == null || player == null) {
+                return true;
+            }
+            return visible.test(player);
+        }
+
+        /** 是否显式指定了可见性谓词（默认全部可见）。 */
+        public boolean alwaysVisible() {
+            return visible == ALWAYS_VISIBLE;
         }
 
         public static Builder builder(ResourceLocation id, String nameKey, Handler handler) {
@@ -266,6 +303,7 @@ public final class RoleSkill {
         private Component recordName;
         private boolean widgetSkill = false;
         private Predicate<Entity> targetType = (entity) -> entity instanceof Player;
+        private Predicate<Player> visible = ALWAYS_VISIBLE;
 
         private Builder(ResourceLocation id, String nameKey, Handler handler) {
             this.id = id;
@@ -305,6 +343,18 @@ public final class RoleSkill {
 
         public Builder cooldownTicks(int ticks) {
             this.cooldownTicks = ticks;
+            return this;
+        }
+
+        /**
+         * 指定技能的可见性：返回 {@code false} 时该技能不会出现在技能 HUD、技能轮盘
+         * 与切换键的候选列表里（默认恒为可见）。用于「按进度解锁」的技能。
+         *
+         * <p>谓词会同时运行在客户端与服务端，必须只读取已同步的状态
+         * （例如 {@code RoleData}），不要在里面触发副作用。</p>
+         */
+        public Builder visibleWhen(Predicate<Player> visible) {
+            this.visible = visible != null ? visible : ALWAYS_VISIBLE;
             return this;
         }
 
@@ -434,7 +484,7 @@ public final class RoleSkill {
                     holdIntervalTicks, noCastCCA, announceInfo, toggleable, shifted, modeSwitch, showOnHud, withTarget,
                     targetType,
                     haveRecord, widgetSkill,
-                    handler, recordName, initialCooldownTicks);
+                    handler, recordName, initialCooldownTicks, visible);
         }
     }
 
@@ -461,6 +511,9 @@ public final class RoleSkill {
             "noellesroles:trapper",
             "noellesroles:musician_phantom",
             "xiaoheihand:super_loose_end");
+
+    /** 默认可见性谓词：所有技能默认对玩家可见。 */
+    public static final Predicate<Player> ALWAYS_VISIBLE = player -> true;
 
     private RoleSkill() {
     }
@@ -544,7 +597,7 @@ public final class RoleSkill {
 
     public static boolean selectSkill(ServerPlayer player, int slot) {
         SRERole role = getRole(player);
-        List<Definition> definitions = getSelectableDefinitions(role);
+        List<Definition> definitions = getSelectableDefinitions(role, player);
         if (definitions.isEmpty()) {
             return false;
         }
@@ -571,6 +624,30 @@ public final class RoleSkill {
     /** 该职业的模式切换技能（若有），供切换技能键直接触发。 */
     public static Optional<Definition> getModeSwitchDefinition(SRERole role) {
         return getDefinitions(role).stream().filter(Definition::modeSwitch).findFirst();
+    }
+
+    /**
+     * 参与 V 键循环 / 切换键 / 技能轮盘选择的技能：排除潜行技能，并排除该玩家当前不可见的技能。
+     */
+    public static List<Definition> getSelectableDefinitions(SRERole role, @Nullable Player player) {
+        return getSelectableDefinitions(role).stream()
+                .filter(d -> d.isVisible(player))
+                .toList();
+    }
+
+    /** 该职业的技能中，该玩家当前可见的部分（含潜行技能），用于技能轮盘释放列表。 */
+    public static List<Definition> getVisibleDefinitions(SRERole role, @Nullable Player player) {
+        return getDefinitions(role).stream()
+                .filter(d -> d.isVisible(player))
+                .toList();
+    }
+
+    /** 服务端与客户端共用的「有效技能槽位列表」：过滤掉该玩家当前不可见的技能。 */
+    private static List<Definition> visibleSlots(List<Definition> definitions, @Nullable Player player) {
+        if (definitions.stream().allMatch(Definition::alwaysVisible)) {
+            return definitions;
+        }
+        return definitions.stream().filter(d -> d.isVisible(player)).toList();
     }
 
     public static boolean blockForSpectator(ServerPlayer player) {
@@ -714,15 +791,18 @@ public final class RoleSkill {
             @Nullable UUID target, int requestedSlot, Phase phase, boolean shifted) {
         SREAbilityPlayerComponent ability = SREAbilityPlayerComponent.KEY.get(player);
 
-        // Filter definitions by shifted state and select the right one
-        List<Definition> applicable = definitions.stream()
+        // Filter definitions by shifted state and select the right one.
+        // 同时过滤掉该玩家当前不可见的技能（visible 谓词），这样「隐藏技能」不会占用槽位下标，
+        // 客户端用同样的列表算下标即可与服务端保持一致。
+        List<Definition> visibleDefinitions = visibleSlots(definitions, player);
+        List<Definition> applicable = visibleDefinitions.stream()
                 .filter(d -> d.shifted() == shifted)
                 .toList();
         // 当蹲下时没有匹配的 shifted 技能，回退到非 shifted 技能。
         // 某些角色（如布袋鬼）在 handler 内部自行判断蹲下以触发大招，
         // 依赖 RoleSkill 统一入口把调用分发到 handler。
         if (applicable.isEmpty() && shifted) {
-            applicable = definitions.stream()
+            applicable = visibleDefinitions.stream()
                     .filter(d -> !d.shifted() && !d.modeSwitch())
                     .toList();
         }

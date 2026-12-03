@@ -141,10 +141,12 @@ public class SkillWheelScreen extends Screen {
         if (ability != null && mode == Mode.SELECT) {
             currentSelected = Mth.clamp(ability.getSelectedSkill(), 0, skills.size() - 1);
         } else if (ability != null && mode == Mode.CAST) {
-            List<RoleSkill.Definition> selectable = RoleSkill.getSelectableDefinitions(role);
+            // 按技能 id 反查选中项：轮盘列表已过滤掉不可见技能，
+            // 直接用索引会在有隐藏技能时错位。
+            List<RoleSkill.Definition> selectable = RoleSkill.getSelectableDefinitions(role, player);
             if (!selectable.isEmpty()) {
                 RoleSkill.Definition selDef = selectable.get(Mth.clamp(ability.getSelectedSkill(), 0, selectable.size() - 1));
-                currentSelected = skills.indexOf(selDef);
+                currentSelected = indexOfSkill(skills, selDef);
             }
         }
 
@@ -282,6 +284,19 @@ public class SkillWheelScreen extends Screen {
             return SRETheme.MUTED;
         }
         return SRETheme.GREEN;
+    }
+
+    /** 按技能 id 在列表里查找下标，找不到时返回 -1。 */
+    private static int indexOfSkill(List<RoleSkill.Definition> list, RoleSkill.Definition target) {
+        if (target == null) {
+            return -1;
+        }
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).id().equals(target.id())) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     public static boolean isKeyPhysicallyDown(Minecraft client, KeyMapping mapping) {

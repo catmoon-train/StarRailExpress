@@ -839,7 +839,8 @@ public class GameUtilsCommand {
   /** 与 RoleSkill 内部的适用技能筛选保持一致，仅用于反馈与补全。 */
   private static List<RoleSkill.Definition> applicableSkills(ServerPlayer player, boolean shifted) {
     SRERole role = SRERoleWorldComponent.KEY.get(player.level()).getRole(player);
-    List<RoleSkill.Definition> all = RoleSkill.getDefinitions(role);
+    // 与服务端 useUnified 一致：先剔除该玩家当前不可见（未解锁）的技能再算槽位下标。
+    List<RoleSkill.Definition> all = RoleSkill.getVisibleDefinitions(role, player);
     List<RoleSkill.Definition> applicable = all.stream().filter(d -> d.shifted() == shifted).toList();
     if (applicable.isEmpty() && shifted) {
       applicable = all.stream().filter(d -> !d.shifted() && !d.modeSwitch()).toList();

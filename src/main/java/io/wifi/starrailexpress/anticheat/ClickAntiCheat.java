@@ -34,8 +34,16 @@ import java.util.concurrent.ConcurrentHashMap;
  * 避免两个线程同时修改 ArrayDeque，导致 peekFirst() 的空值被拆箱。
  */
 public final class ClickAntiCheat {
+    /** Default CPS ceiling; servers and mods can raise it for legitimate high-rate input devices. */
     public static final int CPS_LIMIT = 24;
     public static final int LOCKOUT_MILLIS = 5_000;
+
+    /**
+     * 与反作弊兼容相关的调试开关：设为 true 的玩家不会被点击反作弊拦截。
+     * 用于截图/录像、辅助工具（如 IMBlocker 的输入法切换宏）或自动化测试；默认不豁免任何人，
+     * 避免用文件名做隐式特判而产生“装了某模组就不检测”的漏洞。
+     */
+    private static final java.util.Set<UUID> EXEMPT = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     public enum ClickType {
         LEFT,
@@ -51,6 +59,31 @@ public final class ClickAntiCheat {
         return SREConfig.instance().enableClickAc;
     }
 
+    /** 点击上限；服务端可用 {@code clickAcCpsLimit} 覆盖默认值。 */
+    public static int cpsLimit() {
+        final int configured = SREConfig.instance().clickAcCpsLimit;
+        return configured > 0 ? configured : CPS_LIMIT;
+    }
+
+    /** 锁定时间；服务端可用 {@code clickAcLockoutMillis} 覆盖默认值。 */
+    public static int lockoutMillis() {
+        final int configured = SREConfig.instance().clickAcLockoutMillis;
+        return configured > 0 ? configured : LOCKOUT_MILLIS;
+    }
+
+    /** 显式豁免（不检测）该玩家，返回是否新增。 */
+    public static boolean exempt(UUID playerId) {
+        return playerId != null && EXEMPT.add(playerId);
+    }
+
+    public static boolean revokeExemption(UUID playerId) {
+        return playerId != null && EXEMPT.remove(playerId);
+    }
+
+    public static boolean isExempt(UUID playerId) {
+        return playerId != null && EXEMPT.contains(playerId);
+    }
+
     public static boolean isLocked(ServerPlayer player) {
         if (player == null || !player.server.isSameThread() || !isEnabled()) {
             return false;
@@ -64,7 +97,8 @@ public final class ClickAntiCheat {
      */
     public static boolean onClick(ServerPlayer player, ClickType type) {
         if (player == null || !player.server.isSameThread() || !isEnabled()
-                || player.isCreative() || player.isSpectator() || player.hasPermissions(1)) {
+                || player.isCreative() || player.isSpectator() || player.hasPermissions(1)
+                || isExempt(player.getUUID())) {
             return false;
         }
         PlayerClickState state = STATES.computeIfAbsent(player.getUUID(), unused -> new PlayerClickState());
@@ -77,14 +111,15 @@ public final class ClickAntiCheat {
         if (!state.tryRecord(type, tick, now)) {
             return false;
         }
-        if (state.clickTimes.size() > CPS_LIMIT) {
-            state.lockUntilMs = now + LOCKOUT_MILLIS;
+        if (state.clickTimes.size() > cpsLimit()) {
+            final int lockout = lockoutMillis();
+            state.lockUntilMs = now + lockout;
             state.clickTimes.clear();
             player.displayClientMessage(
-                    Component.translatable("message.starrailexpress.click_ac.locked", LOCKOUT_MILLIS / 1000)
+                    Component.translatable("message.starrailexpress.click_ac.locked", Math.max(1, lockout / 1000))
                             .withStyle(ChatFormatting.RED),
                     true);
-            PacketTracker.sendToClient(player, new ClickLockoutPayload(LOCKOUT_MILLIS));
+            PacketTracker.sendToClient(player, new ClickLockoutPayload(lockout));
             return true;
         }
         return false;
@@ -92,6 +127,8 @@ public final class ClickAntiCheat {
 
     public static void onPlayerDisconnect(UUID playerId) {
         STATES.remove(playerId);
+        // Exemptions are per-session: a reconnect starts clean so a stale entry cannot persist.
+        EXEMPT.remove(playerId);
     }
 
     private static final class PlayerClickState {

@@ -577,6 +577,14 @@ public class SREConfig implements ConfigData {
     @Tooltip
     public boolean enableClickAc = true; // 点击频率反作弊
 
+    @ConfigEntry.Category(value = "anticheat")
+    @Tooltip // 0 表示使用内置默认值 24
+    public int clickAcCpsLimit = 24; // 每秒左右键合计点击上限，兼容高回报率鼠标/宏按键
+
+    @ConfigEntry.Category(value = "anticheat")
+    @Tooltip // 0 表示使用内置默认值 5000 毫秒
+    public int clickAcLockoutMillis = 5_000; // 超限后锁定左右键的时长（毫秒）
+
     @ConfigEntry.Category(value = "afk")
     public boolean afkKickEnabled = true; // 是否启用挂机踢出功能
     @ConfigEntry.Category(value = "afk")

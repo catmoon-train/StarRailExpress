@@ -222,7 +222,8 @@ public class RivalBladesRole extends CustomWinnerRole {
                             }
                             ctx.setSkillCooldown(d.unlockedTier >= 5 ? 50 : 80);
                             return true;
-                        }).cooldownTicks(0).showOnHud(true).noAnnouncement().build(),
+                        }).cooldownTicks(0).showOnHud(true).noAnnouncement()
+                        .visibleWhen(player -> isCombatSkillUnlocked(player, 1)).build(),
 
                 RoleSkill.skill(Noellesroles.id("rival_blades_heavy"),
                         "skill.noellesroles.rival_blades.heavy", ctx -> {
@@ -241,7 +242,8 @@ public class RivalBladesRole extends CustomWinnerRole {
                                 return false;
                             }
                             return RivalBladeCombat.executeHeavyStrike(sp);
-                        }).cooldownSeconds(6).showOnHud(true).noAnnouncement().build(),
+                        }).cooldownSeconds(6).showOnHud(true).noAnnouncement()
+                        .visibleWhen(player -> isCombatSkillUnlocked(player, 4)).build(),
 
                 RoleSkill.skill(Noellesroles.id("rival_blades_jiao_zheng"),
                         "skill.noellesroles.rival_blades.jiao_zheng", ctx -> {
@@ -255,7 +257,12 @@ public class RivalBladesRole extends CustomWinnerRole {
                             }
                             return activateJiaoZheng(sp);
                         }).cooldownSeconds(RivalBladesRules.JIAO_ZHENG_COOLDOWN_SECONDS)
-                        .showOnHud(true).announceToSelf().build(),
+                        .showOnHud(true).announceToSelf()
+                        // 「角争」只在击败宿敌之后出现
+                        .visibleWhen(player -> {
+                            RivalBladesRoleData d = RoleData.getNullable(RivalBladesRoleData.class, player);
+                            return d != null && d.phase != RivalBladesRoleData.Phase.DUELING;
+                        }).build(),
 
                 RoleSkill.skill(Noellesroles.id("rival_blades_choose_faction"),
                         "skill.noellesroles.rival_blades.choose_faction", ctx -> {
@@ -269,7 +276,12 @@ public class RivalBladesRole extends CustomWinnerRole {
                             }
                             sendFactionScreen(sp, true);
                             return true;
-                        }).cooldownTicks(0).showOnHud(true).noAnnouncement().build()
+                        }).cooldownTicks(0).showOnHud(true).noAnnouncement()
+                        // 「阵营抉择」只在宿敌倒下、尚未选择阵营时出现
+                        .visibleWhen(player -> {
+                            RivalBladesRoleData d = RoleData.getNullable(RivalBladesRoleData.class, player);
+                            return d != null && d.phase == RivalBladesRoleData.Phase.WON_PENDING_FACTION;
+                        }).build()
         );
 
         // 对立双刀拥有专属开局运镜，跳过默认俯视运镜
@@ -479,6 +491,18 @@ public class RivalBladesRole extends CustomWinnerRole {
         RivalBladeCombat.broadcastCombatFx(player.serverLevel(), player.getUUID(),
                 RivalBladeCombatFxS2CPacket.FX_HEAVY, color, eye, look, 0.25F);
         player.playNotifySound(SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.55F, 1.35F);
+    }
+
+    /**
+     * 战斗技能是否已随对局时间解锁（用于技能可见性/HUD）：仅在决斗阶段按阶位判断。
+     * 与各技能 handler 内的 {@code unlockedTier} 门槛保持一致。
+     */
+    private static boolean isCombatSkillUnlocked(Player player, int requiredTier) {
+        RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, player);
+        if (data == null || data.phase != RivalBladesRoleData.Phase.DUELING) {
+            return false;
+        }
+        return data.unlockedTier >= requiredTier;
     }
 
     /** 难民亡命徒登场：所有快照保存后将对立双刀切入旁观模式，不触发宿敌死亡结算。 */
