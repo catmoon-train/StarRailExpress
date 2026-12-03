@@ -17,29 +17,21 @@ package org.agmas.noellesroles.game.laser;
 
 import io.wifi.starrailexpress.event.OnGameEnd;
 import io.wifi.starrailexpress.event.OnGameStarted;
-import io.wifi.starrailexpress.game.GameUtils;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.Level;
 import org.agmas.noellesroles.content.block_entity.scene.LaserStrikeCenterBlockEntity;
 import org.agmas.noellesroles.game.wallbreak.WallBreakManager;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
- * 激光轰击中心的全局调度。
+ * 激光轰击中心的序列调度。
  *
- * <p>每个被加载的激光轰击中心都会在 tick 里把自己登记进 {@link #CENTERS}（只登记一次，见
- * {@code LaserStrikeCenterBlockEntity#serverTick}）；本类挂在<strong>唯一的</strong>世界 tick 事件上统一调度，
- * 不给每个方块实体单独注册事件。
+ * <p>与飓风装置一样是<strong>纯方块实体驱动</strong>：没有全局 tick 监听、没有坐标注册表，
+ * 由每个激光轰击中心在自己的 {@code serverTick} 里调用 {@link #tick}。
+ * 地图里没有这个方块时，就没有任何方块实体会 tick，功能等于完全停用——不需要扫描、也不需要加载。
  *
  * <p>调度规则：
  * <ul>
@@ -49,94 +41,65 @@ import java.util.Set;
  *   <li>链内走完一遍后回到最小的序列，开始新的一轮循环。</li>
  * </ul>
  *
- * <p>每条链的进度只保存在本局的瞬态表里，游戏开始 / 结束时整体清空。
+ * <p>同一条链上的每个方块实体每 tick 都会调用 {@link #tick}，因此用 {@code lastTick} 去重，
+ * 保证一个游戏 tick 内只推进一次。
  */
 public final class LaserStrikeDirector {
 
-    /** 已登记的中心坐标（按维度）。 */
-    private static final Map<ResourceKey<Level>, Set<BlockPos>> CENTERS = new HashMap<>();
-    /** 每局开始时的 gameTime（按维度）。 */
-    private static final Map<ResourceKey<Level>, Long> GAME_START = new HashMap<>();
-    /** 每条序列链当前进行到第几个成员。 */
-    private static final Map<String, Integer> CURSORS = new HashMap<>();
+    /** 每条序列链的进度（瞬态，不存档）。 */
+    private static final Map<String, ChainState> CHAINS = new HashMap<>();
+    /** 局次编号：每次开局 +1。同一条链上的方块实体都用它对齐「本局」状态。 */
+    private static long SESSION_ID = 0L;
 
     private LaserStrikeDirector() {
     }
 
-    /** 注册全局 tick 与开局 / 结束钩子（只调用一次）。 */
+    /** 当前局次编号；方块实体用它判断是否已经进入新的一局。 */
+    public static long sessionId() {
+        return SESSION_ID;
+    }
+
+    /** 只注册「开局换局次 + 一局结束时还原被激光拆掉的墙面」这两件低频事件。 */
     public static void register() {
-        ServerTickEvents.END_WORLD_TICK.register(LaserStrikeDirector::tick);
-        OnGameStarted.EVENT.register(LaserStrikeDirector::onGameStarted);
-        OnGameEnd.EVENT.register((level, game) -> onGameEnd(level));
-        // 维度卸载 / 换存档时必须清空登记表，否则旧世界的坐标会带到下一个世界，
-        // 每 tick 去查一个不存在的坐标就会触发区块加载（卡顿甚至卡在保存世界）。
-        ServerWorldEvents.UNLOAD.register((server, level) -> {
-            CENTERS.remove(level.dimension());
-            GAME_START.remove(level.dimension());
-            clearChains(level);
+        OnGameStarted.EVENT.register(level -> {
+            SESSION_ID++;
+            CHAINS.clear();
+        });
+        OnGameEnd.EVENT.register((level, game) -> {
+            CHAINS.clear();
+            if (level.getServer() != null) {
+                WallBreakManager.restoreAllNow(level.getServer());
+            }
         });
     }
 
-    /** 方块实体把自己登记进调度表。 */
-    public static void track(ServerLevel level, BlockPos pos) {
-        CENTERS.computeIfAbsent(level.dimension(), key -> new HashSet<>()).add(pos);
-    }
-
-    /** 方块被拆 / 区块卸载时注销。 */
-    public static void untrack(ServerLevel level, BlockPos pos) {
-        Set<BlockPos> centers = CENTERS.get(level.dimension());
-        if (centers != null) {
-            centers.remove(pos);
-        }
-    }
-
-    private static void onGameStarted(ServerLevel level) {
-        GAME_START.put(level.dimension(), level.getGameTime());
-        clearChains(level);
-    }
-
-    private static void onGameEnd(ServerLevel level) {
-        GAME_START.remove(level.dimension());
-        clearChains(level);
-        // 激光破坏的墙面一局结束就还原，下一局开局时地图就是干净的。
-        if (level.getServer() != null) {
-            WallBreakManager.restoreAllNow(level.getServer());
-        }
-    }
-
-    private static void clearChains(ServerLevel level) {
-        String prefix = level.dimension().location() + "@";
-        CURSORS.keySet().removeIf(key -> key.startsWith(prefix));
-    }
-
-    private static void tick(ServerLevel level) {
-        Set<BlockPos> centers = CENTERS.get(level.dimension());
-        if (centers == null || centers.isEmpty()) {
+    /** 由序列链上的任意一个方块实体每 tick 调用；同 tick 内只会真正推进一次。 */
+    public static void tick(ServerLevel level, LaserStrikeCenterBlockEntity be) {
+        // 轰击次数用完了就彻底不参与调度（同链上还有别的方块在 tick，不会漏推进）
+        if (be.isExhausted() && !be.isStriking()) {
             return;
         }
-        if (!GameUtils.isGameStarted) {
+        List<BlockPos> chain = sortedChain(level, be);
+        String key = chainKey(level, chain);
+        long now = level.getGameTime();
+
+        ChainState state = CHAINS.computeIfAbsent(key, ignored -> new ChainState());
+        if (state.lastTick == now) {
             return;
         }
-        long start = GAME_START.computeIfAbsent(level.dimension(), key -> level.getGameTime());
-        Set<String> visited = new HashSet<>();
-        for (BlockPos pos : new ArrayList<>(centers)) {
-            // 未加载的区块一律跳过：getBlockEntity 会强制加载区块，保存世界时会导致死锁。
-            if (!level.isLoaded(pos)) {
-                continue;
+        state.lastTick = now;
+
+        // 新的一局：游标归零，清掉「本轮已轰击」标记
+        if (state.session != SESSION_ID) {
+            state.session = SESSION_ID;
+            state.cursor = 0;
+            for (BlockPos pos : chain) {
+                if (level.getBlockEntity(pos) instanceof LaserStrikeCenterBlockEntity member) {
+                    member.markRoundStruck(false);
+                }
             }
-            if (!(level.getBlockEntity(pos) instanceof LaserStrikeCenterBlockEntity be)) {
-                continue;
-            }
-            if (be.getGameStartTick() != start) {
-                be.resetForGame(start);
-            }
-            List<BlockPos> chain = sortedChain(level, be);
-            String key = chainKey(level, chain);
-            if (!visited.add(key)) {
-                continue;
-            }
-            tickChain(level, key, chain);
         }
+        tickChain(level, state, chain, now);
     }
 
     /** 同一条序列链：按序列数升序（同序列按坐标稳定排序）。 */
@@ -179,10 +142,9 @@ public final class LaserStrikeDirector {
      * <p>游标指向「这一轮还没轰击、且轰击次数没用完」的成员；它没到自己的间隔就等待，
      * 它正在预警 / 落地就等待落地结束，全部走完则回到第一个成员开新一轮。
      */
-    private static void tickChain(ServerLevel level, String key, List<BlockPos> chain) {
+    private static void tickChain(ServerLevel level, ChainState state, List<BlockPos> chain, long now) {
         int size = chain.size();
-        int cursor = CURSORS.getOrDefault(key, 0);
-        long now = level.getGameTime();
+        int cursor = state.cursor;
 
         for (int guard = 0; guard <= size; guard++) {
             if (cursor >= size) {
@@ -212,6 +174,16 @@ public final class LaserStrikeDirector {
             be.beginStrike(now);
             break;
         }
-        CURSORS.put(key, cursor);
+        state.cursor = cursor;
+    }
+
+    /** 一条序列链的运行进度。 */
+    private static final class ChainState {
+        /** 当前对应的那一局（开局 gameTime）；换了局就把游标归零。 */
+        private long session = Long.MIN_VALUE;
+        /** 本轮进行到第几个成员。 */
+        private int cursor;
+        /** 上次推进的 tick，用于同一 tick 去重（同一条链上的每个方块实体都会调用 tick）。 */
+        private long lastTick = Long.MIN_VALUE;
     }
 }

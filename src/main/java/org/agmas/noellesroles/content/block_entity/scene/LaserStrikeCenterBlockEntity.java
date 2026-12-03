@@ -51,12 +51,15 @@ import java.util.Set;
 /**
  * 激光轰击中心的方块实体。
  *
- * <p>只保存「配置」与「绑定序列」，运行时状态（本轮是否已轰击、下次允许轰击的 tick）都是瞬态的，
- * 由 {@link LaserStrikeDirector} 在每局开始时统一重置。
+ * <p>只保存「配置」与「绑定序列」，运行时状态（本轮是否已轰击、下次允许轰击的 tick）都是瞬态的。
  *
- * <p>轰击流程：导演类选中本方块 → {@link #beginStrike(long)} 进入 10 秒预警（发一次自定义形状粒子包，
- * 客户端自己画脉冲光圈）→ {@link #serverTick} 到点触发 {@link #impact(ServerLevel)}：
- * 音效 + 激光柱特效 + 圆柱范围内玩家因「激光穿透」死亡 + 可选破坏周边墙面。
+ * <p>实现方式与飓风装置一致：<strong>没有全局管理器 / 注册表 / 全局 tick</strong>，
+ * 全部由本方块自己的 {@link #serverTick} 驱动——地图里没放这个方块时，就完全没有实体在 tick，
+ * 功能等于停用，不需要扫描结果，也不会额外加载任何区块。
+ *
+ * <p>轰击流程：{@link LaserStrikeDirector} 按序列选中本方块 → {@link #beginStrike(long)} 进入 10 秒预警
+ * （发一次自定义形状粒子包，客户端自己画脉冲光圈）→ {@link #serverTick} 到点触发
+ * {@link #impact(ServerLevel)}：音效 + 激光柱特效 + 圆柱范围内玩家因「激光穿透」死亡 + 可选破坏周边墙面。
  */
 public class LaserStrikeCenterBlockEntity extends BlockEntity {
 
@@ -87,8 +90,8 @@ public class LaserStrikeCenterBlockEntity extends BlockEntity {
     private final Set<BlockPos> linked = new HashSet<>();
 
     // ─────────────── 运行时状态（不存档） ───────────────
-    /** 本局开始时的 gameTime，用于判断是否需要为新的一局重置。 */
-    private long gameStartTick = -1L;
+    /** 已对齐的局次编号，和 {@code LaserStrikeDirector.sessionId()} 不一致时就重置。 */
+    private long session = Long.MIN_VALUE;
     /** 本局已轰击次数。 */
     private int strikesDone = 0;
     /** 本轮序列里是否已经轰击过。 */
@@ -187,10 +190,6 @@ public class LaserStrikeCenterBlockEntity extends BlockEntity {
 
     // ─────────────── 运行时状态 ───────────────
 
-    public long getGameStartTick() {
-        return gameStartTick;
-    }
-
     public boolean isStriking() {
         return impactTick > 0L;
     }
@@ -213,7 +212,6 @@ public class LaserStrikeCenterBlockEntity extends BlockEntity {
 
     /** 新的一局：清空计数，第一次轰击要等满一个间隔。 */
     public void resetForGame(long gameStart) {
-        this.gameStartTick = gameStart;
         this.strikesDone = 0;
         this.struckThisRound = false;
         this.impactTick = 0L;
@@ -239,12 +237,24 @@ public class LaserStrikeCenterBlockEntity extends BlockEntity {
         if (!(level instanceof ServerLevel serverLevel)) {
             return;
         }
-        // 统一事件（LaserStrikeDirector）靠这张表找到地图里所有轰击中心。
-        LaserStrikeDirector.track(serverLevel, pos);
-        if (be.impactTick > 0L && serverLevel.getGameTime() >= be.impactTick) {
+        // 与飓风装置一致：只在局内工作，且完全由方块实体自己的 ticker 驱动。
+        // 地图里没有这个方块 → 没有方块实体会 tick → 功能等于不存在（无需扫描、无需加载）。
+        if (!GameUtils.isGameStarted) {
+            be.impactTick = 0L;
+            return;
+        }
+        long now = serverLevel.getGameTime();
+        if (be.session != LaserStrikeDirector.sessionId()) {
+            // 刚进入本局：清零计数，第一次轰击要等满一个间隔
+            be.session = LaserStrikeDirector.sessionId();
+            be.resetForGame(now);
+        }
+        if (be.impactTick > 0L && now >= be.impactTick) {
             be.impactTick = 0L;
             be.impact(serverLevel);
         }
+        // 推进自己所在的序列链（同一条链上的方块每 tick 都会调用，内部按 tick 去重）
+        LaserStrikeDirector.tick(serverLevel, be);
     }
 
     /** 激光落地：音效、特效、致死、可选破坏。 */
@@ -358,14 +368,8 @@ public class LaserStrikeCenterBlockEntity extends BlockEntity {
         return tag;
     }
 
-    @Override
-    public void setRemoved() {
-        // 这里在区块卸载 / 存档刷盘（ChunkMap 的 clearAllBlockEntities）时也会被调用，
-        // 所以只做纯内存的注销，绝不去访问其它坐标的区块（否则会触发区块加载并卡住保存世界）。
-        // 方块真被拆掉时残留的死坐标由 chainMembers()/绑定工具按需过滤，不会影响调度。
-        if (level instanceof ServerLevel serverLevel) {
-            LaserStrikeDirector.untrack(serverLevel, worldPosition);
-        }
-        super.setRemoved();
-    }
+    // 注意：不要覆写 setRemoved()。
+    // 区块卸载 / 存档刷盘（ChunkMap 的 clearAllBlockEntities）时也会调用它，
+    // 在里面做任何跨坐标的区块查询都会触发区块加载，直接卡死存档流程。
+    // 调度完全由各自方块实体的 ticker 驱动，卸载后自然不再 tick，无需注销任何全局表。
 }
