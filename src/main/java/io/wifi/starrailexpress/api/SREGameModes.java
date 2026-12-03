@@ -59,6 +59,7 @@ public class SREGameModes {
     public static final ResourceLocation EVIL_WAR_MODE_ID = SRE.xiaoheihandId("evil_war");
     public static final ResourceLocation DEVIL_ROULETTE_ID = SRE.xiaoheihandId("devil_roulette");
     public static final ResourceLocation THIEF_MODE_ID = SRE.xiaoheihandId("thief_mode");
+    public static final ResourceLocation DARK_ROLE_MODE_ID = SRE.xiaoheihandId("dark_role_mode");
 
     // Role Rotation Mode (haiman)
     public static final ResourceLocation ROLE_ROTATION_MODE_ID = SRE.haimanId("role_rotation");
@@ -122,6 +123,7 @@ public class SREGameModes {
             new SREDevilRouletteGameMode(DEVIL_ROULETTE_ID));
 
     public static final GameMode THIEF_MODE = registerGameMode(new SREThiefWarGameMode(THIEF_MODE_ID));
+    public static final GameMode DARK_ROLE_PICK = registerGameMode(new SREDarkRoleGameMode(DARK_ROLE_MODE_ID));
 
     // Role Rotation Mode
     public static final GameMode ROLE_ROTATION_MODE = registerGameMode(
