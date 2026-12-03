@@ -15,6 +15,7 @@
 
 package io.wifi.starrailexpress.api.hit;
 
+import io.wifi.starrailexpress.api.mirror.MirrorCopies;
 import io.wifi.starrailexpress.event.OnEntityWeaponHit;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.server.level.ServerPlayer;
@@ -98,6 +99,10 @@ public final class SREHitManager {
     @Nullable
     public static HitPriority resolvePriority(Entity entity, Player attacker, HitType type) {
         if (entity == null || entity.isRemoved() || entity == attacker) {
+            return null;
+        }
+        // 镜子倒影副本不是真实实体，任何武器都不该把它当成目标。
+        if (MirrorCopies.isCopy(entity)) {
             return null;
         }
         if (type.isRanged() && !io.wifi.starrailexpress.event.TargetingEvents.ALLOW_GUN_TARGET

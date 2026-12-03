@@ -21,6 +21,10 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.player.PlayerModelPart;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
@@ -52,6 +56,50 @@ public class MirrorPlayerCopy extends RemotePlayer {
     public @Nullable PlayerInfo getPlayerInfo() {
         ClientPacketListener connection = Minecraft.getInstance().getConnection();
         return connection == null ? null : connection.getPlayerInfo(this.sourceId);
+    }
+
+    /**
+     * 双层皮肤（帽子 / 外套 / 袖子 / 裤腿）的显隐在原版由
+     * {@code Player#isModelPartShown} 读取同步数据 {@code DATA_PLAYER_MODE_CUSTOMISATION} 决定，
+     * 而副本从未收到过服务端的这项同步（默认值 0 = 全部隐藏），所以镜中人只有单层皮肤。
+     *
+     * <p>这里改为直接跟随源玩家：倒影本来就该和本体穿得一模一样。
+     */
+    @Override
+    public boolean isModelPartShown(PlayerModelPart part) {
+        Player source = this.sourcePlayer();
+        return source == null || source.isModelPartShown(part);
+    }
+
+    /** 倒影只是视觉副本，任何伤害都不该生效，否则会走进死亡 / 掉落 / 战斗统计等服务端才有的流程。 */
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        return false;
+    }
+
+    @Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        return true;
+    }
+
+    @Override
+    public boolean skipAttackInteraction(Entity entity) {
+        return true;
+    }
+
+    @Override
+    public boolean canBeHitByProjectile() {
+        return false;
+    }
+
+    @Nullable
+    private Player sourcePlayer() {
+        for (Player candidate : this.level().players()) {
+            if (candidate != this && this.sourceId.equals(candidate.getUUID())) {
+                return candidate;
+            }
+        }
+        return null;
     }
 
     @Override

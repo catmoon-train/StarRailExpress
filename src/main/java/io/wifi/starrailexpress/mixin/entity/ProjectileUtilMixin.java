@@ -15,6 +15,7 @@
 
 package io.wifi.starrailexpress.mixin.entity;
 
+import io.wifi.starrailexpress.api.mirror.MirrorCopies;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.Level;
@@ -42,6 +43,11 @@ public class ProjectileUtilMixin {
                 || candidate instanceof io.wifi.starrailexpress.traindummy.TrainDummyEntity dummy
                         && dummy.canReceiveHits();
         for (Entity candidate : level.getEntities(entity, aABB, widened)) {
+            // 镜像副本只存在于客户端世界，服务端根本没有它们的 id：一旦被拾取并把 id 发给服务端，
+            // 服务端按 id 查实体会得到 null，下游逻辑解引用就会崩溃。所以这里直接跳过。
+            if (MirrorCopies.isCopy(candidate)) {
+                continue;
+            }
             // 忽略轮椅实体
             if (candidate instanceof WheelchairEntity) {
                 continue;

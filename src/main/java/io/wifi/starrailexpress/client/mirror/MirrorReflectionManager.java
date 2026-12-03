@@ -16,10 +16,9 @@
 package io.wifi.starrailexpress.client.mirror;
 
 import com.mojang.authlib.GameProfile;
+import io.wifi.starrailexpress.api.mirror.MirrorCopies;
 import io.wifi.starrailexpress.content.block.MirrorBlock;
 import io.wifi.starrailexpress.content.block_entity.MirrorBlockEntity;
-import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
-import it.unimi.dsi.fastutil.ints.IntSet;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
@@ -72,7 +71,6 @@ public final class MirrorReflectionManager {
 
     private static final Map<BlockPos, MirrorReflection> ACTIVE = new HashMap<>();
     private static final Map<BlockPos, MirrorReflection.Surface> ACTIVE_SURFACES = new HashMap<>();
-    private static final IntSet COPY_IDS = new IntOpenHashSet();
 
     private static @Nullable ClientLevel boundLevel;
     private static int nextCopyId = FIRST_COPY_ID;
@@ -108,7 +106,7 @@ public final class MirrorReflectionManager {
     private static void forget() {
         ACTIVE.clear();
         ACTIVE_SURFACES.clear();
-        COPY_IDS.clear();
+        MirrorCopies.clear();
         nextCopyId = FIRST_COPY_ID;
         boundLevel = null;
     }
@@ -253,7 +251,7 @@ public final class MirrorReflectionManager {
     // ---------------------------------------------------------------- 副本工厂
 
     public static boolean canReflect(Entity entity) {
-        if (COPY_IDS.contains(entity.getId())) {
+        if (MirrorCopies.isCopy(entity)) {
             return false; // 别让倒影再照出倒影
         }
         return entity instanceof LivingEntity || entity instanceof ItemEntity;
@@ -283,12 +281,13 @@ public final class MirrorReflectionManager {
             copy.setSilent(true);
         }
         copy.setId(nextCopyId--);
-        COPY_IDS.add(copy.getId());
+        // 登记到通用侧的 id 表：所有命中判定都会据此把副本排除，避免把服务端不存在的 id 发出去。
+        MirrorCopies.register(copy.getId());
         return copy;
     }
 
     public static void discardCopy(ClientLevel level, Entity copy) {
-        COPY_IDS.remove(copy.getId());
+        MirrorCopies.unregister(copy.getId());
         level.removeEntity(copy.getId(), Entity.RemovalReason.DISCARDED);
     }
 }
