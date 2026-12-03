@@ -19,14 +19,17 @@ TEX_DIR = os.path.join(ROOT, "textures", "item")
 MODEL_DIR = os.path.join(ROOT, "models", "item")
 
 # 调色板
-BAG_BASE = (46, 125, 91, 255)       # 袋身主色（深青绿）
-BAG_DARK = (35, 100, 73, 255)       # 袋身缝线 / 阴影
-BAG_LIGHT = (70, 160, 120, 255)     # 袋身高光
-BAG_STRIPE = (240, 196, 96, 255)    # 袋身上的金色饰条
-PILLOW_BASE = (242, 230, 201, 255)  # 枕头米色
+BAG_BASE = (42, 112, 99, 255)       # 袋身主色（深青绿）
+BAG_DARK = (22, 70, 64, 255)        # 袋身缝线 / 阴影
+BAG_LIGHT = (86, 166, 145, 255)     # 袋身高光
+BAG_STRIPE = (234, 182, 84, 255)    # 袋身上的金色饰条
+BAG_STRIPE_DARK = (150, 104, 42, 255)  # 饰条描边
+PILLOW_BASE = (244, 231, 204, 255)  # 枕头米色
+PILLOW_LIGHT = (255, 247, 226, 255)  # 枕头高光
 PILLOW_SHADE = (214, 196, 158, 255)  # 枕头阴影
-PILLOW_EDGE = (190, 170, 130, 255)  # 枕头边缘
-BAG_BOTTOM = (30, 85, 62, 255)      # 底面（更暗）
+PILLOW_EDGE = (176, 150, 112, 255)  # 枕头边缘
+BAG_BOTTOM = (26, 76, 66, 255)      # 底面（更暗）
+BAG_BOTTOM_LINE = (18, 54, 48, 255)  # 底面织纹
 
 # 票券配色
 COUPON_PAPER = (255, 240, 222, 255)
@@ -43,47 +46,71 @@ def rect(draw, x0, y0, x1, y1, color):
     draw.rectangle([x0, y0, x1 - 1, y1 - 1], fill=color)
 
 
-def unit(v):
-    """UV 单位 -> 像素（64px 贴图 = 16 UV 单位，1 单位 = 4px）。"""
-    return int(round(v * 4))
-
-
 def gen_sleeping_bag():
     """
     图集布局（UV 单位，0~16）：
-      - A 袋身顶面   u 0..12,  v 0..12   —— 绿色绗缝被面，靠近枕头处有金色饰条
-      - B 枕头顶面   u 0..10,  v 12..16 —— 米色枕头
-      - C 纯色深绿列 u 12..16, v 0..16  —— 用于底面 / 远看不见的面
+      - A 袋身顶面   u 0..12,  v 0..12   —— 深青绿菱形绗缝被面，靠近枕头处有金色饰条
+      - B 枕头顶面   u 0..10,  v 12..16 —— 带缝线与褶皱的米色枕头
+      - C 深绿列     u 12..16, v 0..16  —— 底面 / 远看不见的面，带细织纹
     侧面（袋身 / 枕头）直接采样 A、B 的子区域，不额外占位。
     """
     img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
+    px = img.load()
 
-    # ---- A：袋身顶面 ----
-    rect(d, unit(0), unit(0), unit(12), unit(12), BAG_BASE)
-    # 绗缝：方格被的缝线
-    for y in range(unit(0) + 7, unit(12), 8):
-        rect(d, unit(0), y, unit(12), y + 2, BAG_DARK)
-    for x in range(unit(0) + 7, unit(12), 8):
-        rect(d, x, unit(0), x + 2, unit(12), BAG_DARK)
-    # 高光：上 / 左两条
-    rect(d, unit(0), unit(0), unit(12), unit(0) + 2, BAG_LIGHT)
-    rect(d, unit(0), unit(0), unit(0) + 2, unit(12), BAG_LIGHT)
-    # 金色饰条：靠近枕头（v 大）一侧
-    rect(d, unit(0), unit(10), unit(12), unit(10) + 3, BAG_STRIPE)
-    rect(d, unit(0), unit(10) + 4, unit(12), unit(10) + 5, BAG_DARK)
+    # ---- A：袋身顶面（0..48, 0..48）----
+    rect(d, 0, 0, 48, 48, BAG_BASE)
+    # 菱形绗缝：两组对角线，间隔 12px（3 个 UV 单位），暗线 + 浅色高光
+    for y in range(0, 38):
+        for x in range(0, 48):
+            if (x + y) % 12 == 0 or (x - y) % 12 == 0:
+                px[x, y] = BAG_DARK
+            elif (x + y) % 12 == 1 or (x - y) % 12 == 1:
+                px[x, y] = BAG_LIGHT
+    # 边缘明暗：上 / 左提亮，右 / 下压暗
+    rect(d, 0, 0, 48, 2, BAG_LIGHT)
+    rect(d, 0, 0, 2, 38, BAG_LIGHT)
+    rect(d, 46, 2, 48, 38, BAG_DARK)
+    # 金色饰条（侧面采样 v 9.5..11.5，正好是一圈包边）
+    rect(d, 0, 38, 48, 40, BAG_STRIPE_DARK)
+    rect(d, 0, 40, 48, 44, BAG_STRIPE)
+    rect(d, 0, 44, 48, 46, BAG_STRIPE_DARK)
+    rect(d, 0, 46, 48, 48, BAG_DARK)
+    # 被面上的小金星（星穹铁道风格）
+    rect(d, 22, 12, 26, 26, BAG_DARK)
+    rect(d, 16, 18, 32, 21, BAG_DARK)
+    rect(d, 23, 14, 25, 24, BAG_STRIPE)
+    rect(d, 18, 19, 30, 20, BAG_STRIPE)
+    px[23, 13] = BAG_STRIPE
+    px[24, 25] = BAG_STRIPE
+    px[17, 19] = BAG_STRIPE
+    px[30, 19] = BAG_STRIPE
 
-    # ---- B：枕头顶面 ----
-    rect(d, unit(0), unit(12), unit(10), unit(16), PILLOW_BASE)
-    rect(d, unit(0), unit(12), unit(10), unit(12) + 2, PILLOW_EDGE)      # 上边
-    rect(d, unit(0), unit(16) - 2, unit(10), unit(16), PILLOW_EDGE)      # 下边
-    rect(d, unit(0), unit(12), unit(0) + 2, unit(16), PILLOW_EDGE)       # 左边
-    rect(d, unit(10) - 2, unit(12), unit(10), unit(16), PILLOW_EDGE)     # 右边
-    rect(d, unit(0) + 3, unit(13) + 2, unit(10) - 3, unit(13) + 4, PILLOW_SHADE)  # 褶皱阴影
-    rect(d, unit(5), unit(12) + 3, unit(5) + 2, unit(16) - 3, PILLOW_SHADE)      # 竖向褶皱
+    # ---- B：枕头顶面（0..40, 48..64）----
+    rect(d, 0, 48, 40, 64, PILLOW_BASE)
+    rect(d, 0, 48, 40, 50, PILLOW_EDGE)
+    rect(d, 0, 62, 40, 64, PILLOW_EDGE)
+    rect(d, 0, 48, 2, 64, PILLOW_EDGE)
+    rect(d, 38, 48, 40, 64, PILLOW_EDGE)
+    rect(d, 2, 50, 38, 52, PILLOW_LIGHT)
+    # 缝线：沿边框的小点
+    for x in range(4, 38, 4):
+        px[x, 51] = PILLOW_SHADE
+        px[x, 61] = PILLOW_SHADE
+    for y in range(54, 61, 3):
+        px[3, y] = PILLOW_SHADE
+        px[37, y] = PILLOW_SHADE
+    # 自然褶皱
+    rect(d, 7, 55, 33, 56, PILLOW_SHADE)
+    rect(d, 11, 59, 29, 60, PILLOW_SHADE)
+    rect(d, 15, 57, 25, 58, PILLOW_LIGHT)
 
-    # ---- C：纯色深绿列（底面等）----
-    rect(d, unit(12), unit(0), unit(16), unit(16), BAG_BOTTOM)
+    # ---- C：底面 / 侧面（48..64, 0..64）----
+    rect(d, 48, 0, 64, 64, BAG_BOTTOM)
+    for y in range(0, 64, 4):
+        rect(d, 48, y, 64, y + 1, BAG_BOTTOM_LINE)
+    for x in range(48, 64, 4):
+        rect(d, x, 0, x + 1, 64, BAG_BOTTOM_LINE)
 
     path = os.path.join(TEX_DIR, "sleeping_bag.png")
     img.save(path)
