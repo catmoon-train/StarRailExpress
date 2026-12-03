@@ -19,6 +19,7 @@ import io.wifi.starrailexpress.event.OnGameEnd;
 import io.wifi.starrailexpress.event.OnGameStarted;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -67,6 +68,13 @@ public final class LaserStrikeDirector {
         ServerTickEvents.END_WORLD_TICK.register(LaserStrikeDirector::tick);
         OnGameStarted.EVENT.register(LaserStrikeDirector::onGameStarted);
         OnGameEnd.EVENT.register((level, game) -> onGameEnd(level));
+        // 维度卸载 / 换存档时必须清空登记表，否则旧世界的坐标会带到下一个世界，
+        // 每 tick 去查一个不存在的坐标就会触发区块加载（卡顿甚至卡在保存世界）。
+        ServerWorldEvents.UNLOAD.register((server, level) -> {
+            CENTERS.remove(level.dimension());
+            GAME_START.remove(level.dimension());
+            clearChains(level);
+        });
     }
 
     /** 方块实体把自己登记进调度表。 */
@@ -112,6 +120,10 @@ public final class LaserStrikeDirector {
         long start = GAME_START.computeIfAbsent(level.dimension(), key -> level.getGameTime());
         Set<String> visited = new HashSet<>();
         for (BlockPos pos : new ArrayList<>(centers)) {
+            // 未加载的区块一律跳过：getBlockEntity 会强制加载区块，保存世界时会导致死锁。
+            if (!level.isLoaded(pos)) {
+                continue;
+            }
             if (!(level.getBlockEntity(pos) instanceof LaserStrikeCenterBlockEntity be)) {
                 continue;
             }
@@ -147,7 +159,7 @@ public final class LaserStrikeDirector {
     }
 
     private static int sequenceOf(ServerLevel level, BlockPos pos) {
-        return level.getBlockEntity(pos) instanceof LaserStrikeCenterBlockEntity be
+        return level.isLoaded(pos) && level.getBlockEntity(pos) instanceof LaserStrikeCenterBlockEntity be
                 ? be.getSequence()
                 : Integer.MAX_VALUE;
     }

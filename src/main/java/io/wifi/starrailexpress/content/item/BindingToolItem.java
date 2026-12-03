@@ -164,7 +164,8 @@ public class BindingToolItem extends Item {
             group.addAll(anchor.linked());
             group.addAll(center.linked());
             for (BlockPos groupPos : group) {
-                if (level.getBlockEntity(groupPos)
+                // 只处理已加载区块，避免一次点击把远处区块全部强行加载
+                if (level.isLoaded(groupPos) && level.getBlockEntity(groupPos)
                         instanceof org.agmas.noellesroles.content.block_entity.scene.LaserStrikeCenterBlockEntity linkedCenter) {
                     linkedCenter.attachGroup(group);
                 }

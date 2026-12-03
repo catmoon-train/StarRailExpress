@@ -159,11 +159,12 @@ public class LaserStrikeCenterBlockEntity extends BlockEntity {
 
     /** 断开本方块与整组的连接（对方块自身的 linked 同步清理）。 */
     public void clearGroup() {
-        if (level != null) {
-            for (BlockPos other : new ArrayList<>(linked)) {
-                if (level.getBlockEntity(other) instanceof LaserStrikeCenterBlockEntity be) {
-                    be.removeLinked(worldPosition);
-                }
+        for (BlockPos other : new ArrayList<>(linked)) {
+            // 必须先用 isLoaded 挡住未加载区块：区块卸载 / 保存世界期间调用 getBlockEntity
+            // 会触发区块加载，直接卡死整个存档流程。
+            if (level != null && level.isLoaded(other)
+                    && level.getBlockEntity(other) instanceof LaserStrikeCenterBlockEntity be) {
+                be.removeLinked(worldPosition);
             }
         }
         linked.clear();
@@ -174,11 +175,11 @@ public class LaserStrikeCenterBlockEntity extends BlockEntity {
     public List<BlockPos> chainMembers() {
         List<BlockPos> members = new ArrayList<>(linked.size() + 1);
         members.add(worldPosition.immutable());
-        if (level != null) {
-            for (BlockPos pos : linked) {
-                if (level.getBlockEntity(pos) instanceof LaserStrikeCenterBlockEntity) {
-                    members.add(pos.immutable());
-                }
+        for (BlockPos pos : linked) {
+            // 只在已加载区块里查找，绝不为了一条序列去强制加载区块。
+            if (level != null && level.isLoaded(pos)
+                    && level.getBlockEntity(pos) instanceof LaserStrikeCenterBlockEntity) {
+                members.add(pos.immutable());
             }
         }
         return members;
@@ -359,13 +360,11 @@ public class LaserStrikeCenterBlockEntity extends BlockEntity {
 
     @Override
     public void setRemoved() {
+        // 这里在区块卸载 / 存档刷盘（ChunkMap 的 clearAllBlockEntities）时也会被调用，
+        // 所以只做纯内存的注销，绝不去访问其它坐标的区块（否则会触发区块加载并卡住保存世界）。
+        // 方块真被拆掉时残留的死坐标由 chainMembers()/绑定工具按需过滤，不会影响调度。
         if (level instanceof ServerLevel serverLevel) {
             LaserStrikeDirector.untrack(serverLevel, worldPosition);
-        }
-        // 只有方块真的被拆掉时才断开序列；区块卸载时 setRemoved 也会被调用，
-        // 那种情况下不能把绑定关系清掉（否则每次区块重新加载序列都会散架）。
-        if (level != null && !level.getBlockState(worldPosition).is(ModSceneBlocks.LASER_STRIKE_CENTER)) {
-            clearGroup();
         }
         super.setRemoved();
     }
