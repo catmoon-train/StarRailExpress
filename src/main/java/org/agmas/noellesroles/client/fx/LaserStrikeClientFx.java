@@ -110,13 +110,13 @@ public final class LaserStrikeClientFx {
             double angle = Math.PI * 2.0D * i / points;
             double x = at.x + Math.cos(angle) * effect.radius;
             double z = at.z + Math.sin(angle) * effect.radius;
-            level.addAlwaysVisibleParticle(i % 2 == 0 ? CORE : WARN, true, x, at.y + 0.1D, z, 0.0D, 0.01D, 0.0D);
+            level.addAlwaysVisibleParticle(i % 2 == 0 ? CORE : WARN, true, x, at.y, z, 0.0D, 0.01D, 0.0D);
         }
         // 中心十字：即使在远处也能立刻定位落点
         for (int i = -2; i <= 2; i++) {
             double offset = i * 0.35D;
-            level.addAlwaysVisibleParticle(GLOW, true, at.x + offset, at.y + 0.15D, at.z, 0.0D, 0.01D, 0.0D);
-            level.addAlwaysVisibleParticle(GLOW, true, at.x, at.y + 0.15D, at.z + offset, 0.0D, 0.01D, 0.0D);
+            level.addAlwaysVisibleParticle(GLOW, true, at.x + offset, at.y, at.z, 0.0D, 0.01D, 0.0D);
+            level.addAlwaysVisibleParticle(GLOW, true, at.x, at.y, at.z + offset, 0.0D, 0.01D, 0.0D);
         }
     }
 
@@ -176,7 +176,7 @@ public final class LaserStrikeClientFx {
                 double x = at.x + Math.cos(angle) * ringRadius;
                 double z = at.z + Math.sin(angle) * ringRadius;
                 level.addAlwaysVisibleParticle(ring == 0 ? CORE : GLOW, true,
-                        x, at.y + 0.12D, z, 0.0D, 0.02D, 0.0D);
+                        x, at.y, z, 0.0D, 0.02D, 0.0D);
             }
         }
 

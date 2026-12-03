@@ -10,7 +10,9 @@ import org.junit.jupiter.api.Test;
 /** 无世界环境的数值与安全接线回归；距离纠正和多人叠加仍需游戏内验收。 */
 class StringerMechanicsTest {
     private String source(String relative) throws Exception {
-        return Files.readString(Path.of("src/main/java/org/agmas/noellesroles", relative));
+        // 仓库在 Windows 上检出为 CRLF，而下面的多行断言写的是 \n，统一换行后再比对。
+        return Files.readString(Path.of("src/main/java/org/agmas/noellesroles", relative))
+                .replace("\r\n", "\n");
     }
 
     @Test

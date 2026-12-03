@@ -77,9 +77,15 @@ class FakeSteveControlAndInfectionTest {
 
     @Test
     void abilityKeyBypassesItsOwnBanWithoutTriggeringOriginalSkills() throws Exception {
-        String client = read("client/NoellesrolesClient.java");
-        assertTrue(client.indexOf("FakeSteveClient.handleAbilityKey(client, abilityPressed)")
-                < client.indexOf("EchoRollClient.handleAbility(client)"));
+        // 技能键分发已收拢到 ClientAbilityHandler：伪人分支是 handler() 的第一句，
+        // 排在所有原职业 / 持续技能处理之前。
+        String dispatch = read("client/ClientAbilityHandler.java");
+        int handler = dispatch.indexOf("public static void handler(Minecraft client)");
+        int fakeSteve = dispatch.indexOf("FakeSteveClient.handleAbilityKey(client, true)", handler);
+        int originalSkill = dispatch.indexOf("SplitPersonalityControlClient", handler);
+        assertTrue(handler >= 0);
+        assertTrue(fakeSteve > handler);
+        assertTrue(fakeSteve < originalSkill);
         String key = read("mixin/client/general/MobEffectKeyMixin.java");
         assertTrue(key.indexOf("FakeSteveDirector.isReplaced(player)") < key.indexOf("player.hasEffect(ModEffects.SKILL_BANED)"));
         String receiver = between(read("init/ModPacketsReciever.java"),
@@ -87,7 +93,8 @@ class FakeSteveControlAndInfectionTest {
         assertTrue(receiver.indexOf("FakeSteveDirector.handleAbilityInput(context.player())")
                 < receiver.indexOf("context.player().hasEffect(ModEffects.SAFE_TIME)"));
         assertTrue(receiver.contains("payload.phase() == RoleSkill.Phase.PRESS"));
-        assertTrue(receiver.contains("!org.agmas.noellesroles.game.fake_steve.FakeSteveDirector.isReplaced(context.player())"));
+        // 统一技能包：伪人被替换时先拦截（不再往下走原职业的技能逻辑）
+        assertTrue(receiver.contains("org.agmas.noellesroles.game.fake_steve.FakeSteveDirector.isReplaced(context.player())"));
         String director = read("game/fake_steve/FakeSteveDirector.java");
         String manual = between(director, "private static void applyManualControl(", "public static int pendingEvents(");
         for (String effect : new String[] {"MOVE_BANED", "TURN_BANED", "USED_BANED", "INVENTORY_BANED"}) {

@@ -260,7 +260,7 @@ public class LaserStrikeCenterBlockEntity extends BlockEntity {
         ParticleFx.sendCustom(serverLevel, LaserStrikeFx.BEAM, center, 24, r);
         // 落点火星：一个原版粒子包
         ParticleFx.burst(serverLevel, ParticleTypes.FLAME,
-                center.x, center.y + 0.6D, center.z,
+                center.x, center.y, center.z,
                 Math.min(40 + r * 10, 160),
                 r * 0.35D, 0.5D, r * 0.35D, 0.05D);
 
@@ -362,8 +362,11 @@ public class LaserStrikeCenterBlockEntity extends BlockEntity {
         if (level instanceof ServerLevel serverLevel) {
             LaserStrikeDirector.untrack(serverLevel, worldPosition);
         }
-        // 方块被拆掉时从其它成员的序列链里摘掉自己，避免死坐标留在链里。
-        clearGroup();
+        // 只有方块真的被拆掉时才断开序列；区块卸载时 setRemoved 也会被调用，
+        // 那种情况下不能把绑定关系清掉（否则每次区块重新加载序列都会散架）。
+        if (level != null && !level.getBlockState(worldPosition).is(ModSceneBlocks.LASER_STRIKE_CENTER)) {
+            clearGroup();
+        }
         super.setRemoved();
     }
 }

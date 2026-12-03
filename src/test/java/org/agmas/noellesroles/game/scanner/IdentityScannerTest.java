@@ -182,7 +182,8 @@ class IdentityScannerTest {
         int hidden = renderer.indexOf("itemStack.is(ModItems.PORTABLE_IDENTITY_SCANNER)");
         assertTrue(hidden >= 0);
         assertTrue(renderer.substring(hidden, renderer.indexOf("});", hidden)).contains("return ItemStack.EMPTY"));
-        assertFalse(renderer.substring(renderer.indexOf("public static void register()"), hidden).contains("if (!mainHand)"));
+        // 扫描器挂在无条件分支上（两只手都隐藏），不能被 mainHand 条件包住
+        assertTrue(renderer.contains("|| itemStack.is(ModItems.PORTABLE_IDENTITY_SCANNER))"));
         var model = JsonParser.parseString(Files.readString(Path.of(
                 "src/main/resources/assets/noellesroles/models/item/portable_identity_scanner.json"))).getAsJsonObject();
         assertTrue(model.has("textures"));

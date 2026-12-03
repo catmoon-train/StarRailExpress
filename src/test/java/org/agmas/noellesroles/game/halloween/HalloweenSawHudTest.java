@@ -40,8 +40,9 @@ class HalloweenSawHudTest {
         assertTrue(hud.contains("state.paused()"));
         assertTrue(hud.contains("state.remaining() / 20.0"));
         assertTrue(hud.contains("graphics.fill"));
-        assertTrue(Files.readString(ROOT.resolve("HalloweenNetwork.java"))
-                .contains("register(HalloweenSawS2CPayload.ID, HalloweenSawS2CPayload.CODEC)"));
+        // 网络包注册已统一收拢到 init/ModPackets（S2C 只在这里注册一次）
+        assertTrue(Files.readString(Path.of("src/main/java/org/agmas/noellesroles/init/ModPackets.java"))
+                .contains("org.agmas.noellesroles.game.halloween.HalloweenSawS2CPayload.CODEC"));
         assertTrue(Files.readString(ROOT.resolve("HalloweenClient.java")).contains("HalloweenSawHud.register()"));
     }
 }
