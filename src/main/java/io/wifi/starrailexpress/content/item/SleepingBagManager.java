@@ -19,6 +19,7 @@ import io.wifi.starrailexpress.index.TMMItems;
 import io.wifi.starrailexpress.network.original.SleepingBagPosePayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
