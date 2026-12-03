@@ -20,7 +20,6 @@ import org.agmas.noellesroles.role_data.neutral.RivalBladesRoleData;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -48,6 +47,8 @@ public final class RivalBladeClashManager {
         public int streakB;
         public long lastInputTickA = -10L;
         public long lastInputTickB = -10L;
+        /** 已经结算并摘出 ACTIVE，防止死亡回调重入导致重复结算。 */
+        boolean resolved;
 
         ClashSession(UUID playerA, UUID playerB, long startGameTime, int initialGauge) {
             this.playerA = playerA;
@@ -184,8 +185,7 @@ public final class RivalBladeClashManager {
         ServerPlayer pA = level.getServer().getPlayerList().getPlayer(session.playerA);
         ServerPlayer pB = level.getServer().getPlayerList().getPlayer(session.playerB);
         if (Math.abs(session.gauge) >= 100) {
-            finishSession(level, session, pA, pB, now);
-            ACTIVE.remove(session);
+            finishAndRemove(level, session, pA, pB, now);
         } else if (pA != null && pB != null) {
             syncClashHud(pA, pB, session, now);
         }
@@ -196,16 +196,20 @@ public final class RivalBladeClashManager {
             return;
         }
         long now = level.getGameTime();
-        Iterator<ClashSession> it = ACTIVE.iterator();
-        while (it.hasNext()) {
-            ClashSession session = it.next();
+        // 结算过程会触发死亡回调（cancelForPlayer），可能在遍历中途修改 ACTIVE，
+        // 因此始终基于快照遍历，并按对象身份移除，避免 CME 与重复结算。
+        for (ClashSession session : List.copyOf(ACTIVE)) {
+            if (!ACTIVE.contains(session)) {
+                continue;
+            }
             ServerPlayer pA = level.getServer().getPlayerList().getPlayer(session.playerA);
             ServerPlayer pB = level.getServer().getPlayerList().getPlayer(session.playerB);
             if (pA == null || pB == null || pA.serverLevel() != level || pB.serverLevel() != level
                     || !GameUtils.isPlayerAliveAndSurvival(pA) || !GameUtils.isPlayerAliveAndSurvival(pB)
                     || !RivalBladesRole.isDueling(pA) || !RivalBladesRole.isDueling(pB)) {
+                session.resolved = true;
+                ACTIVE.remove(session);
                 cleanupDisconnectedSession(level, session, pA, pB);
-                it.remove();
                 continue;
             }
 
@@ -235,8 +239,7 @@ public final class RivalBladeClashManager {
             syncClashHud(pA, pB, session, now);
 
             if (now >= session.endGameTime) {
-                finishSession(level, session, pA, pB, now);
-                it.remove();
+                finishAndRemove(level, session, pA, pB, now);
             }
         }
     }
@@ -245,21 +248,36 @@ public final class RivalBladeClashManager {
         if (player == null) {
             return;
         }
-        Iterator<ClashSession> it = ACTIVE.iterator();
-        while (it.hasNext()) {
-            ClashSession session = it.next();
+        for (ClashSession session : List.copyOf(ACTIVE)) {
             if (session.involves(player.getUUID())) {
+                session.resolved = true;
+                ACTIVE.remove(session);
                 ServerLevel level = player.serverLevel();
                 ServerPlayer pA = level.getServer().getPlayerList().getPlayer(session.playerA);
                 ServerPlayer pB = level.getServer().getPlayerList().getPlayer(session.playerB);
                 cleanupDisconnectedSession(level, session, pA, pB);
-                it.remove();
             }
         }
     }
 
     public static void clearAll() {
         ACTIVE.clear();
+    }
+
+    /**
+     * 先标记结算并从 ACTIVE 中摘除，再执行结算逻辑。
+     * 结算内的虚拟伤害会造成死亡，死亡回调会调用 {@link #cancelForPlayer}，
+     * 若此时列表里仍有该会话，就会出现重入修改（ConcurrentModificationException / 重复结算）。
+     */
+    private static void finishAndRemove(
+            ServerLevel level, ClashSession session,
+            @Nullable ServerPlayer pA, @Nullable ServerPlayer pB, long now) {
+        if (session.resolved) {
+            return;
+        }
+        session.resolved = true;
+        ACTIVE.remove(session);
+        finishSession(level, session, pA, pB, now);
     }
 
     private static void finishSession(
