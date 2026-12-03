@@ -19,6 +19,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.content.item.SleepingBagManager;
 import net.exmo.sre.planecrash.client.PlaneCrashClientEffects;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -99,6 +100,27 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
             float partialTick, float scale, CallbackInfo ci) {
         if (entity instanceof Player) {
             PlaneCrashClientEffects.applyPlayerLean(poseStack, entity, partialTick);
+        }
+    }
+
+    /**
+     * 睡袋躺卧期间，在真正取 yBodyRot / yHeadRot 渲染之前再锁一次朝向。
+     *
+     * <p>网络包（转头包、位置包）可能在两次 tick 之间改写这些字段，只在 updatePlayerPose 里锁
+     * 仍然会看到身体跟着视角转；渲染前统一纠正，相机视角不受影响。</p>
+     */
+    @Inject(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+            at = @At("HEAD"))
+    private void sre$lockSleepingBagYaw(LivingEntity livingEntity, float yaw, float partialTick, PoseStack poseStack,
+            MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
+        if (livingEntity instanceof Player player && SleepingBagManager.isLying(player)) {
+            Float lockedYaw = SleepingBagManager.getClientLyingYaw(player);
+            if (lockedYaw != null) {
+                player.setYBodyRot(lockedYaw);
+                player.yBodyRotO = lockedYaw;
+                player.setYHeadRot(lockedYaw);
+                player.yHeadRotO = lockedYaw;
+            }
         }
     }
 

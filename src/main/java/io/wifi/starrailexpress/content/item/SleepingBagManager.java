@@ -97,7 +97,11 @@ public final class SleepingBagManager {
     public static void setClientLying(UUID playerId, boolean lying) {
         if (lying) {
             CLIENT_LYING.add(playerId);
-            // 记下「刚躺下那一刻的朝向」，之后模型一直用这个朝向，不再跟着玩家转视角旋转
+            // 服务端每 20 tick 会重播一次躺卧姿态；重播时不能再刷新朝向，
+            // 否则玩家转视角会把「躺下那一刻锁定的朝向」改成当前视角，身体就会跟着转。
+            if (CLIENT_LYING_YAW.containsKey(playerId)) {
+                return;
+            }
             var level = net.minecraft.client.Minecraft.getInstance().level;
             var player = level == null ? null : level.getPlayerByUUID(playerId);
             if (player != null) {
@@ -240,8 +244,14 @@ public final class SleepingBagManager {
                 player.teleportTo(player.serverLevel(), session.pos().x, session.pos().y, session.pos().z,
                         session.yRot(), player.getXRot());
             }
-            // 身体朝向固定为躺下那一刻的方向，不跟着视角转
-            player.setYBodyRot(session.yRot());
+            // 身体 / 头部朝向都固定为躺下那一刻的方向，不跟着视角转。
+            // Player.serverAiStep 每 tick 会把 yHeadRot 改成 getYRot()，所以这里必须覆盖回去；
+            // 否则其他玩家会看到躺着的人头部（连带身体观感）跟着视角转。
+            float lockedYaw = session.yRot();
+            player.setYBodyRot(lockedYaw);
+            player.yBodyRotO = lockedYaw;
+            player.setYHeadRot(lockedYaw);
+            player.yHeadRotO = lockedYaw;
 
             int remaining = session.remainingTicks() - 1;
             if (remaining <= 0) {
