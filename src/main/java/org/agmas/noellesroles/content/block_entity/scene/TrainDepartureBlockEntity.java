@@ -24,6 +24,7 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.agmas.noellesroles.game.train.TrainRuntime;
@@ -44,7 +45,15 @@ public class TrainDepartureBlockEntity extends BlockEntity {
     private int intervalSeconds = DEFAULT_INTERVAL_SECONDS;
     private boolean reversed;
     private float speed = DEFAULT_SPEED;
-    private @Nullable BlockPos destination;
+    /**
+     * 终点相对本方块坐标的偏移，而不是绝对坐标。
+     *
+     * <p>整区复制（{@code BlockCopyUtils.copyLayer}、{@code FastMapPaster}、编辑器剪贴板）
+     * 只会改写方块实体 NBT 顶层的 x/y/z，NBT 内部的绝对坐标会原样保留，
+     * 导致复制到游玩区的出发点仍然驶向模板区里的终点。存相对偏移后，
+     * 出发点被复制到哪，终点就跟着落在同一块复制区域里。
+     */
+    private @Nullable BlockPos destinationOffset;
 
     public TrainDepartureBlockEntity(BlockPos pos, BlockState state) {
         super(ModSceneBlocks.TRAIN_DEPARTURE_ENTITY, pos, state);
@@ -63,7 +72,7 @@ public class TrainDepartureBlockEntity extends BlockEntity {
     }
 
     public @Nullable BlockPos getDestination() {
-        return destination;
+        return destinationOffset == null ? null : getBlockPos().offset(destinationOffset);
     }
 
     public boolean isReversed() {
@@ -85,14 +94,23 @@ public class TrainDepartureBlockEntity extends BlockEntity {
         this.intervalSeconds = Mth.clamp(intervalSeconds, MIN_INTERVAL_SECONDS, MAX_INTERVAL_SECONDS);
         this.reversed = reversed;
         this.speed = Mth.clamp(speedPerTick, MIN_SPEED, MAX_SPEED);
-        setChanged();
+        markUpdated();
         TrainRuntime.forget(getBlockPos());
     }
 
     public void setDestination(@Nullable BlockPos destination) {
-        this.destination = destination == null ? null : destination.immutable();
-        setChanged();
+        this.destinationOffset = destination == null ? null : destination.subtract(getBlockPos()).immutable();
+        markUpdated();
         TrainRuntime.forget(getBlockPos());
+    }
+
+    /** 标记脏数据并把方块实体同步给客户端（界面需要用 bound 状态决定预览按钮是否可用）。 */
+    private void markUpdated() {
+        setChanged();
+        Level level = getLevel();
+        if (level != null) {
+            level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
     }
 
     /** 由方块实体的 ticker 驱动；只登记配置，列车的推进交给全局调度。 */
@@ -109,10 +127,10 @@ public class TrainDepartureBlockEntity extends BlockEntity {
         tag.putInt("IntervalSeconds", intervalSeconds);
         tag.putBoolean("Reversed", reversed);
         tag.putFloat("Speed", speed);
-        if (destination != null) {
-            tag.putInt("DestX", destination.getX());
-            tag.putInt("DestY", destination.getY());
-            tag.putInt("DestZ", destination.getZ());
+        if (destinationOffset != null) {
+            tag.putInt("DestOffX", destinationOffset.getX());
+            tag.putInt("DestOffY", destinationOffset.getY());
+            tag.putInt("DestOffZ", destinationOffset.getZ());
         }
     }
 
@@ -123,9 +141,16 @@ public class TrainDepartureBlockEntity extends BlockEntity {
         intervalSeconds = Mth.clamp(tag.getInt("IntervalSeconds"), MIN_INTERVAL_SECONDS, MAX_INTERVAL_SECONDS);
         reversed = tag.getBoolean("Reversed");
         speed = tag.contains("Speed") ? Mth.clamp(tag.getFloat("Speed"), MIN_SPEED, MAX_SPEED) : DEFAULT_SPEED;
-        destination = tag.contains("DestX")
-                ? new BlockPos(tag.getInt("DestX"), tag.getInt("DestY"), tag.getInt("DestZ"))
-                : null;
+        if (tag.contains("DestOffX")) {
+            destinationOffset = new BlockPos(tag.getInt("DestOffX"), tag.getInt("DestOffY"),
+                    tag.getInt("DestOffZ"));
+        } else if (tag.contains("DestX")) {
+            // 旧存档存的是绝对坐标，这里换算成相对偏移；已被复制过的旧地图需要重新绑定一次。
+            destinationOffset = new BlockPos(tag.getInt("DestX"), tag.getInt("DestY"), tag.getInt("DestZ"))
+                    .subtract(getBlockPos()).immutable();
+        } else {
+            destinationOffset = null;
+        }
     }
 
     @Override
