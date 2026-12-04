@@ -314,6 +314,7 @@ public class ArsonistRoleData extends SimpleFlamethrowerState implements RoleDat
                 || !owner.getMainHandItem().is(SEItems.FLAMETHROWER)) return;
         reloadTicks = ArsonistRules.RELOAD_TICKS;
         reloadSpanTicks = reloadTicks;
+        if (spraying) FlamethrowerSound.sprayStop(owner.serverLevel(), owner);
         forceStop();
         owner.stopUsingItem();
         owner.getCooldowns().addCooldown(SEItems.FLAMETHROWER, ArsonistRules.RELOAD_TICKS);
@@ -358,6 +359,9 @@ public class ArsonistRoleData extends SimpleFlamethrowerState implements RoleDat
         Vec3 look = owner.getLookAngle().normalize();
         long now = owner.level().getGameTime();
         boolean fuelPulse = ArsonistRules.shouldConsumeFuel(now, lastPulse);
+        // 起手一记点火声；持续喷气声每 5 tick 一次，与其它职业共用同一套音效。
+        if (!spraying) FlamethrowerSound.sprayStart(owner.serverLevel(), owner);
+        spraying = true;
         if (fuelPulse) {
             lastPulse = now;
             // 特效和火力仍每0.1秒结算，伤害独立在每tick结算。
@@ -366,9 +370,8 @@ public class ArsonistRoleData extends SimpleFlamethrowerState implements RoleDat
                     owner.getYRot(), owner.getXRot(), (float) ArsonistRules.FLAME_RADIUS,
                     (float) ArsonistRules.FLAME_HALF_ANGLE_DEGREES, owner.getId(),
                     owner.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT ? 1 : -1);
-            if (owner.tickCount % 10 == 0) owner.serverLevel().playSound(null, owner.blockPosition(),
-                    SoundEvents.FIRE_AMBIENT, SoundSource.PLAYERS, 1.0F, 1.1F);
         }
+        FlamethrowerSound.sprayTick(owner.serverLevel(), owner);
         for (ServerPlayer target : owner.serverLevel().getEntitiesOfClass(ServerPlayer.class,
                 owner.getBoundingBox().inflate(ArsonistRules.FLAME_RADIUS), p -> p != owner && GameUtils.isPlayerAliveAndSurvival(p))) {
             if (!arsonMoment || !GameUtils.isPlayerAliveAndSurvival(owner)) break;
@@ -584,6 +587,7 @@ public class ArsonistRoleData extends SimpleFlamethrowerState implements RoleDat
         momentTicks = 0;
         introTicks = 0;
         pendingIgnition.clear();
+        if (spraying) FlamethrowerSound.sprayStop(owner.serverLevel(), owner);
         forceStop();
         owner.stopUsingItem();
         if (wasMoment) {

@@ -760,7 +760,7 @@ public class RicesRoleRhapsodyClient {
         // 毛线球抛射物 - 使用飞行物品渲染器
         EntityRendererRegistry.register(ModEntities.YARN_BALL, ThrownItemRenderer::new);
         EntityRendererRegistry.register(ModEntities.EMP_BOMB, ThrownItemRenderer::new);
-        EntityRendererRegistry.register(ModEntities.MATCH_BALL, ThrownItemRenderer::new);
+        EntityRendererRegistry.register(ModEntities.MATCH_BALL, org.agmas.noellesroles.client.renderer.MatchBallRenderer::new);
 
         // 诱饵弹实体渲染器 - 使用飞行物品渲染器
         EntityRendererRegistry.register(ModEntities.DECOY_GRENADE, ThrownItemRenderer::new);

@@ -37,15 +37,17 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemCooldowns;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.game.roles.innocence.striker.StrikerRole;
@@ -60,10 +62,10 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * 比赛用球投掷物实体：
+ * 比赛用球投掷物实体（3D 弹跳与滚动物理）：
  * <ul>
- *   <li>飞行命中玩家：击退、短暂减速、所有技能冷却 +40%、无法使用物品 5 秒、造成虚拟伤害。</li>
- *   <li>未命中任何玩家而落地：变为「活球」持续 5 秒，前锋走近回收返还 50 金币，杀手踩碎直接消失且不返还。</li>
+ *   <li>飞行首次命中玩家前：命中造成击退、短暂减速、所有技能冷却 +40%、无法使用物品 5 秒、造成虚拟伤害（基础 6 点）。</li>
+ *   <li>触碰方块反弹/落地：变为「活球」继续按 3D 物理弹跳滚动 5 秒，前锋走近回收返还 50 金币，杀手踩碎直接消失且不返还。</li>
  * </ul>
  */
 public class MatchBallEntity extends NoHeavyWaterInfluencedThrowableItemProjectile {
@@ -71,13 +73,18 @@ public class MatchBallEntity extends NoHeavyWaterInfluencedThrowableItemProjecti
     private static final EntityDataAccessor<Boolean> DATA_LIVE_BALL =
             SynchedEntityData.defineId(MatchBallEntity.class, EntityDataSerializers.BOOLEAN);
 
+    private static final int BASE_VIRTUAL_DAMAGE = 6;
     private static final int LIVE_BALL_DURATION_TICKS = 5 * 20;
     private static final int RECOVER_REFUND_COINS = 50;
     private static final double LIVE_BALL_PICKUP_RADIUS = 1.25D;
     private static final DustParticleOptions LIVE_BALL_PARTICLE =
             new DustParticleOptions(new Vector3f(1.0F, 0.88F, 0.35F), 0.9F);
 
-    private int virtualDamage = 9;
+    public float rollAngle = 0.0F;
+    public float prevRollAngle = 0.0F;
+    private float visualYaw = 0.0F;
+
+    private int virtualDamage = BASE_VIRTUAL_DAMAGE;
     private int liveBallTicks = 0;
     private boolean hitPlayer = false;
 
@@ -105,7 +112,11 @@ public class MatchBallEntity extends NoHeavyWaterInfluencedThrowableItemProjecti
     }
 
     public void setVirtualDamage(int damage) {
-        this.virtualDamage = Math.max(9, damage);
+        this.virtualDamage = Math.max(BASE_VIRTUAL_DAMAGE, damage);
+    }
+
+    public float getVisualYaw() {
+        return this.visualYaw;
     }
 
     @Override
@@ -113,18 +124,10 @@ public class MatchBallEntity extends NoHeavyWaterInfluencedThrowableItemProjecti
         return !isLiveBall() && entity != getOwner() && super.canHitEntity(entity);
     }
 
-    @Override
-    protected void onHitEntity(EntityHitResult hitResult) {
-        super.onHitEntity(hitResult);
-        if (!(this.level() instanceof ServerLevel serverLevel) || isLiveBall() || this.hitPlayer) {
+    private void handlePlayerHit(ServerLevel serverLevel, ServerPlayer victim) {
+        if (this.hitPlayer || !GameUtils.isPlayerAliveAndSurvival(victim) || victim == getOwner()) {
             return;
         }
-        if (!(hitResult.getEntity() instanceof ServerPlayer victim)
-                || !GameUtils.isPlayerAliveAndSurvival(victim)
-                || victim == getOwner()) {
-            return;
-        }
-
         this.hitPlayer = true;
 
         // 击退方向优先取球水平飞行方向，若水平速度过小则取球到目标的方向
@@ -146,8 +149,8 @@ public class MatchBallEntity extends NoHeavyWaterInfluencedThrowableItemProjecti
         // 所有技能冷却 +40%
         extendAllCooldowns(serverLevel, victim, 0.40D);
 
-        // 造成虚拟伤害（基础 9 点，随速度加成）
-        int dmg = Math.max(9, this.virtualDamage);
+        // 造成虚拟伤害（基础 6 点，随速度加成）
+        int dmg = Math.max(BASE_VIRTUAL_DAMAGE, this.virtualDamage);
         ServerPlayer attacker = getOwner() instanceof ServerPlayer sp ? sp : null;
         DreamHealthComponent.KEY.get(victim).hurt(attacker, dmg, StrikerRole.BALL_DEATH_REASON);
 
@@ -200,27 +203,99 @@ public class MatchBallEntity extends NoHeavyWaterInfluencedThrowableItemProjecti
     }
 
     @Override
-    protected void onHitBlock(BlockHitResult blockHitResult) {
-        super.onHitBlock(blockHitResult);
-        if (!this.level().isClientSide && !isLiveBall() && !this.hitPlayer) {
+    public void tick() {
+        this.baseTick();
+
+        Vec3 prevPos = this.position();
+        Vec3 preVel = this.getDeltaMovement();
+
+        // 飞行阶段（尚未落地成为活球）：射线扫掠检测玩家命中
+        if (this.level() instanceof ServerLevel serverLevel && !isLiveBall() && !this.hitPlayer) {
+            Vec3 nextPos = prevPos.add(preVel);
+            EntityHitResult entityHit = ProjectileUtil.getEntityHitResult(
+                    this,
+                    prevPos,
+                    nextPos,
+                    this.getBoundingBox().expandTowards(preVel).inflate(0.25D),
+                    this::canHitEntity,
+                    preVel.lengthSqr() + 0.5D);
+            if (entityHit != null && entityHit.getEntity() instanceof ServerPlayer victim) {
+                handlePlayerHit(serverLevel, victim);
+                return;
+            }
+        }
+
+        // 真实 3D 移动 + 方块碰撞弹性反弹与地面滚动阻力
+        this.move(MoverType.SELF, preVel);
+        Vec3 actual = this.position().subtract(prevPos);
+
+        double vx = preVel.x;
+        double vy = preVel.y;
+        double vz = preVel.z;
+        boolean bounced = false;
+
+        if (this.horizontalCollision) {
+            if (Math.abs(preVel.x) > 1.0E-4D && Math.abs(actual.x) < Math.abs(preVel.x) * 0.55D) {
+                vx = -preVel.x * 0.65D;
+                bounced = true;
+            }
+            if (Math.abs(preVel.z) > 1.0E-4D && Math.abs(actual.z) < Math.abs(preVel.z) * 0.55D) {
+                vz = -preVel.z * 0.65D;
+                bounced = true;
+            }
+        }
+
+        if (this.verticalCollision) {
+            if (preVel.y < -0.14D) {
+                vy = -preVel.y * 0.58D;
+                vx *= 0.86D;
+                vz *= 0.86D;
+                bounced = true;
+            } else if (preVel.y > 0.05D) {
+                vy = -preVel.y * 0.50D;
+                bounced = true;
+            } else {
+                vy = 0.0D;
+                vx *= 0.88D;
+                vz *= 0.88D;
+            }
+        }
+
+        if (!this.onGround()) {
+            vy -= 0.055D;
+            vx *= 0.99D;
+            vz *= 0.99D;
+        } else {
+            if (Math.abs(vx) < 0.008D) vx = 0.0D;
+            if (Math.abs(vz) < 0.008D) vz = 0.0D;
+        }
+
+        this.setDeltaMovement(vx, vy, vz);
+
+        // 更新 3D 视觉朝向与滚转角度
+        this.prevRollAngle = this.rollAngle;
+        double horizSpeed = Math.hypot(actual.x, actual.z);
+        if (horizSpeed > 0.005D) {
+            this.visualYaw = (float) (Mth.atan2(-actual.x, actual.z) * Mth.RAD_TO_DEG);
+        } else if (this.visualYaw == 0.0F && (Math.abs(preVel.x) > 0.005D || Math.abs(preVel.z) > 0.005D)) {
+            this.visualYaw = (float) (Mth.atan2(-preVel.x, preVel.z) * Mth.RAD_TO_DEG);
+        }
+        double speed3d = actual.length();
+        this.rollAngle += (float) ((speed3d / 0.19D) * Mth.RAD_TO_DEG);
+
+        if (bounced && this.level() instanceof ServerLevel serverLevel) {
+            float volume = (float) Mth.clamp(preVel.length() * 0.8D, 0.25D, 0.85D);
+            serverLevel.playSound(null, getX(), getY(), getZ(),
+                    SoundEvents.SLIME_BLOCK_STEP, SoundSource.PLAYERS, volume, 1.15F);
+        }
+
+        // 首次触碰任何方块后转为「活球」，同时继续保留 3D 弹跳/滚动物理
+        if (!this.level().isClientSide && !isLiveBall() && !this.hitPlayer
+                && (this.horizontalCollision || this.verticalCollision || this.onGround())) {
             setLiveBall(true);
             this.liveBallTicks = LIVE_BALL_DURATION_TICKS;
-            this.setDeltaMovement(Vec3.ZERO);
-            this.setNoGravity(true);
-
-            Vec3 loc = blockHitResult.getLocation().add(
-                    blockHitResult.getDirection().getStepX() * 0.15D,
-                    Math.max(0.15D, blockHitResult.getDirection().getStepY() * 0.15D),
-                    blockHitResult.getDirection().getStepZ() * 0.15D);
-            this.setPos(loc.x, loc.y, loc.z);
-
-            this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
-                    SoundEvents.SLIME_BLOCK_STEP, SoundSource.PLAYERS, 0.7F, 1.2F);
         }
-    }
 
-    @Override
-    public void tick() {
         if (isLiveBall()) {
             if (this.level() instanceof ServerLevel serverLevel) {
                 this.liveBallTicks--;
@@ -275,11 +350,7 @@ public class MatchBallEntity extends NoHeavyWaterInfluencedThrowableItemProjecti
                     }
                 }
             }
-            return;
-        }
-
-        super.tick();
-        if (!this.level().isClientSide && this.tickCount > 200) {
+        } else if (!this.level().isClientSide && this.tickCount > 200) {
             this.discard();
         }
     }
@@ -296,13 +367,9 @@ public class MatchBallEntity extends NoHeavyWaterInfluencedThrowableItemProjecti
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains("VirtualDamage")) {
-            this.virtualDamage = Math.max(9, tag.getInt("VirtualDamage"));
+            this.virtualDamage = Math.max(BASE_VIRTUAL_DAMAGE, tag.getInt("VirtualDamage"));
         }
         this.liveBallTicks = tag.getInt("LiveBallTicks");
         setLiveBall(tag.getBoolean("IsLiveBall"));
-        if (isLiveBall()) {
-            this.setNoGravity(true);
-            this.setDeltaMovement(Vec3.ZERO);
-        }
     }
 }

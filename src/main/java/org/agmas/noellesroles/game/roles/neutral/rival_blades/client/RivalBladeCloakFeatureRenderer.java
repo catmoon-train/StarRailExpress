@@ -38,8 +38,13 @@ public class RivalBladeCloakFeatureRenderer
         if (entity.isInvisible() || entity.isSpectator()) {
             return;
         }
+        // 只有「该玩家当前应当披战袍」时才画本层：其它情况一律不画，
+        // 这样一名玩家身上永远只有战袍或原版皮肤披风中的一件。
+        if (!RivalBladesClientState.shouldRenderRivalCloak(entity.getUUID())) {
+            return;
+        }
         RivalBladesSyncS2CPacket.Entry entry = RivalBladesClientState.getEntry(entity.getUUID());
-        if (entry == null || !entry.wearingCloak()) {
+        if (entry == null) {
             return;
         }
 
@@ -84,7 +89,9 @@ public class RivalBladeCloakFeatureRenderer
         // 下段披风摆尾
         poseStack.translate(0.0F, 0.56F, 0.0F);
         poseStack.mulPose(Axis.XP.rotationDegrees(lowerTilt));
+        bodyVc = bufferSource.getBuffer(RenderType.entityTranslucent(WHITE_TEX));
         drawPanel(bodyVc, poseStack, -0.33F, 0.0F, -0.01F, 0.33F, 0.56F, 0.02F, mainArgb, packedLight);
+        glowVc = bufferSource.getBuffer(RenderType.eyes(WHITE_TEX));
         drawPanel(glowVc, poseStack, -0.34F, 0.0F, -0.012F, -0.305F, 0.56F, 0.022F, trimArgb, 0x00F000F0);
         drawPanel(glowVc, poseStack, 0.305F, 0.0F, -0.012F, 0.34F, 0.56F, 0.022F, trimArgb, 0x00F000F0);
         drawPanel(glowVc, poseStack, -0.34F, 0.52F, -0.014F, 0.34F, 0.57F, 0.024F, trimArgb, 0x00F000F0);

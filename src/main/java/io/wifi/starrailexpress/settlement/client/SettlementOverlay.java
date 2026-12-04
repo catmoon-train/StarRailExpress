@@ -33,15 +33,18 @@ public final class SettlementOverlay {
 
     public static void render(float partialTick) {
         if (!SettlementClient.isActive()) return;
+        // 演出结束冻结在最后一帧：HUD 已在 STOP 后交还原版、镜头也已交回玩家，
+        // 这里不能再画全黑舞台/世界（会一直黑屏），只保留胜负 HUD 需要的原版画面。
+        if (SettlementClient.isFinished()) return;
         Minecraft mc = Minecraft.getInstance();
         // 后处理及 HUD 共用状态保护，防止污染 Iris、原版后处理或下帧的 GUI。
         try (SettlementRenderState ignored = new SettlementRenderState()) {
             mc.getMainRenderTarget().bindWrite(true);
-            RenderSystem.disableScissor(); RenderSystem.colorMask(true, true, true, true);
             RenderSystem.depthMask(false);
-            if (!SettlementClient.isBlack() && !SettlementClient.isFinished() && screenAllowed(mc) && mc.getOverlay() == null)
+            if (!SettlementClient.isBlack() && screenAllowed(mc) && mc.getOverlay() == null)
                 SettlementPostEffect.render(partialTick);
             mc.getMainRenderTarget().bindWrite(true);
+            RenderSystem.disableScissor(); RenderSystem.colorMask(true, true, true, true);
             int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
             RenderSystem.backupProjectionMatrix();
             RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, w, h, 0, 1000, 21000),
@@ -54,9 +57,12 @@ public final class SettlementOverlay {
                 RenderSystem.disableScissor(); RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc();
                 RenderSystem.setShaderColor(1, 1, 1, 1);
                 GuiGraphics g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
-                if (SettlementClient.isBlack() || !screenAllowed(mc) || mc.getOverlay() != null)
+                if (!screenAllowed(mc) || mc.getOverlay() != null || SettlementClient.isBlack()) {
+                    // 加载黑场、或演出期间打开背包/暂停菜单时压黑，避免里面的世界画面漏出舞台。
                     g.fill(0, 0, w, h, 0xFF000000);
-                else draw(g, w, h, partialTick);
+                } else {
+                    draw(g, w, h, partialTick);
+                }
                 g.flush();
             } finally {
                 RenderSystem.getModelViewStack().popMatrix(); RenderSystem.applyModelViewMatrix();
@@ -68,9 +74,6 @@ public final class SettlementOverlay {
     private static void draw(GuiGraphics g, int w, int h, float partial) {
         var snapshot=SettlementClient.snapshot();
         if(snapshot==null) { g.fill(0,0,w,h,0xFF000000);return; }
-        // 已经结束的会话冻结在最后一个演出帧：收尾时本来就是全黑，这里只补一层黑底，
-        // 不再重画海报/标题/幕布，避免结算回放页之后再闪出一次“大 MVP”。
-        if(SettlementClient.isFinished()) { g.fill(0,0,w,h,INK); return; }
         var frame=SettlementClient.presentation(partial);
         var layout=SettlementClient.layout(partial);
         double time=frame.time(); float ui=layout.ui();

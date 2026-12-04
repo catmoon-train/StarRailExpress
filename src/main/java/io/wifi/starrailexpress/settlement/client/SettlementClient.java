@@ -38,6 +38,11 @@ public final class SettlementClient {
     /** DONE 冻结最后一个演出帧（最后一个黑帧），等下一局开始或超时兜底再整场清理。 */
     private static final int DONE_LIMIT = 200;
     /**
+     * 收到 STOP 后解除原版 HUD 隐藏所需的 tick：镜头此时已交回玩家，
+     * 原版 HUD 必须重新出现（只保留本叠层的黑场），否则结算结束后会一直黑屏。
+     */
+    private static final int DONE_RELEASE_GUI = 2;
+    /**
      * 上报 FINISHED 后继续渲染的上限。正常流程里服务端几 tick 内会回 STOP；
      * 这里只兜住「服务端先判定结束却没回包」等异常，保证画面平滑收束而不是硬切黑屏。
      */
@@ -240,8 +245,10 @@ public final class SettlementClient {
         }
         if (phase == Phase.DONE) {
             // 最后一个演出帧已经画完：不再推进时钟，也不再切回黑屏。
-            // 下一局/新会话会通过 clear()/PREPARE 结束本场，超时后按原路径恢复。
-            if (++finishedAge > DONE_LIMIT) clear();
+            // 原版 HUD 必须重新交还，否则服务端已恢复视角、玩家自由移动，画面却一直是黑屏。
+            finishedAge++;
+            if (finishedAge == DONE_RELEASE_GUI) mc.options.hideGui = oldHideGui;
+            if (finishedAge > DONE_LIMIT) clear();
             return;
         }
         mc.options.hideGui = true;
@@ -252,21 +259,23 @@ public final class SettlementClient {
         }
         if (phase == Phase.FINISHING) {
             // 已上报 FINISHED 但服务端还没回 STOP（例如跳过的竞争者比自己早结束）：
-            // 继续把最后几帧画完，不能让整个叠层突然变成一帧纯黑。
-            if (snapshot == null || ++finishTicks > FINISH_GRACE) return;
-            advance(snapshot);
+            // 把已经到头的演出帧再补画一小段，不能让整个叠层突然变成一帧纯黑。
+            if (finishTicks++ > FINISH_GRACE) return;
+            advance(false);
             return;
         }
         if (phase != Phase.PLAYING) return;
-        advance(snapshot);
+        advance(true);
     }
 
-    /** 演出时钟只在这里推进：PLAYING 正常播放，FINISHING 期间补画收尾帧。 */
-    private static void advance(SettlementSnapshot snapshot) {
+    /** 演出时钟只在这里推进：play 为真时正常播放，收尾补画只结算身体/物理/黑场，不重放音效与事件。 */
+    private static void advance(boolean play) {
+        SettlementSnapshot snapshot = SettlementClient.snapshot;
+        if (snapshot == null) return;
         playTick++;
         // 皮肤专属音效：本体只问「这个 tick 有没有专属音效」，
-        // 具体播放什么由已注册的皮肤实现决定。
-        SettlementSkin skin = SettlementSkins.byId(snapshot.mvpSkin());
+        // 具体播放什么由已注册的皮肤实现决定；收尾补画不重放。
+        SettlementSkin skin = play ? SettlementSkins.byId(snapshot.mvpSkin()) : null;
         if (skin != null && playTick >= SettlementPresentation.POSTER_TICKS) {
             try {
                 skin.cueSound(playTick-SettlementPresentation.POSTER_TICKS);
@@ -285,17 +294,19 @@ public final class SettlementClient {
             actor.blackness += ((black ? 1 : 0) - actor.blackness) * .12f;
         }
         physics.tick();
-        if (playTick == SettlementSnapshot.INTRO_TICKS) {
-            for (ActorState actor : actors) actor.dead = actor.fact.dead();
-            for (ActorState actor : actors) actor.role = actor.initialRole;
-        }
-        int next = (playTick - SettlementSnapshot.INTRO_TICKS) / snapshot.eventTicks();
-        if (playTick >= SettlementSnapshot.INTRO_TICKS && next >= 0 && next < snapshot.events().size()
-                && next != eventIndex) {
-            eventIndex = next; showEvent(snapshot.events().get(next));
-        }
-        if (playTick == snapshot.durationTicks() - 80) {
-            for (ActorState actor : actors) { actor.dead = actor.fact.dead(); actor.role = actor.fact.role(); }
+        if (play) {
+            if (playTick == SettlementSnapshot.INTRO_TICKS) {
+                for (ActorState actor : actors) actor.dead = actor.fact.dead();
+                for (ActorState actor : actors) actor.role = actor.initialRole;
+            }
+            int next = (playTick - SettlementSnapshot.INTRO_TICKS) / snapshot.eventTicks();
+            if (playTick >= SettlementSnapshot.INTRO_TICKS && next >= 0 && next < snapshot.events().size()
+                    && next != eventIndex) {
+                eventIndex = next; showEvent(snapshot.events().get(next));
+            }
+            if (playTick == snapshot.durationTicks() - 80) {
+                for (ActorState actor : actors) { actor.dead = actor.fact.dead(); actor.role = actor.fact.role(); }
+            }
         }
         // 演出窗口结束后不再轮询按键：避免收尾等待期里重复上报 HOLD/RELEASE。
         if (phase != Phase.PLAYING) return;
@@ -388,7 +399,12 @@ public final class SettlementClient {
         settleCamera();
     }
 
-    /** 无论从哪个分支清理，镜头都必须交回玩家：否则旧的演出机位会被写回 Camera。 */
+    /**
+     * 无论从哪个分支收束，镜头都交回玩家自己。
+     * <p>回到会话开始前的实体会把玩家拉回舞台后方（服务端已把玩家送回大厅），
+     * 所以这里只移除客户端设置的自定义相机实体，位置与朝向继续用客户端始终保留的
+     * {@link Minecraft#getCameraEntity()} 自身坐标。
+     */
     private static void settleCamera() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
@@ -467,17 +483,18 @@ public final class SettlementClient {
     public static double cameraFov(float partialTick) { return smoothFov; }
     public static float cameraRoll(float partialTick) { return (float)smoothRoll; }
 
-    /** 所有镜头参数在同一帧一起积分，世界投影和 UI 共用分镜时钟。 */
     public static void applyCamera(Camera camera, float partialTick) {
         settleCamera();
         if (!active) return;
+        // 收尾与结束阶段接管相机但不改它的位置：让原版用玩家自己的坐标重建视角，
+        // 否则本模组设成 detached 的自定义相机实体会把镜头留在舞台上方（表现为结算结束后黑屏/卡视角）。
+        if (phase == Phase.FINISHING || phase == Phase.DONE) return;
         if (snapshot == null) {
             if (oldPosition != null) { camera.setPosition(oldPosition); camera.setRotation(oldYaw, oldPitch); }
             return;
         }
-        // 演出窗口（含收尾等待）外一律交回玩家机位；服务端恢复镜头后这里再写旧机位会把视角顶飞。
-        if (phase != Phase.PLAYING && phase != Phase.FINISHING) return;
-        float partial = isPlaying() || phase == Phase.FINISHING ? partialTick : 0;
+        if (phase != Phase.PLAYING) return;
+        float partial = partialTick;
         var frame = presentation(partial);
         var all = castBounds == null ? new SettlementPresentation.Bounds(-1,0,-1,1,2.5,1) : castBounds;
         if(frame.time()<SettlementPresentation.ENTRANCE_END) {
@@ -523,11 +540,14 @@ public final class SettlementClient {
     /** 同帧重申最终姿态，不再次积分平滑时钟。 */
     public static void reassertCamera(Camera camera) {
         settleCamera();
-        if (!active) return;
-        if (phase != Phase.PLAYING && phase != Phase.FINISHING) return;
+        // 与 applyCamera 同步：收尾/结束阶段不再接管机位，原版按玩家坐标重建视角。
+        if (!active || phase == Phase.FINISHING || phase == Phase.DONE) return;
         if (smoothPosition == null) {
             if (oldPosition != null) { camera.setPosition(oldPosition); camera.setRotation(oldYaw, oldPitch); }
-        } else { camera.setPosition(smoothPosition); camera.setRotation(smoothYaw, smoothPitch); }
+            return;
+        }
+        if (phase != Phase.PLAYING) return;
+        camera.setPosition(smoothPosition); camera.setRotation(smoothYaw, smoothPitch);
     }
 
     static double smooth(double value) {

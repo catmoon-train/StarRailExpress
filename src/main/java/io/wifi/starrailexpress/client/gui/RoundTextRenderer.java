@@ -818,10 +818,9 @@ public class RoundTextRenderer {
                     welcomeExitTicks--;
                 }
             }
-            // MVP 独占画面期间不消耗胜负 HUD 的可见时间，也不重复播放被隔离的结算音。
+            // 舞台结束后原版 HUD 已交还，胜负倒计时与结算音照常推进。
             if (io.wifi.starrailexpress.settlement.client.SettlementClient.isActive()) {
-                // 结算结束冻结在最后一帧、HUD 又已在演出期间被强制隐藏重建过：
-                // 让下一 tick 重算并重新提交，胜负 HUD 才能在这一帧之后完整显示。
+                // 演出期间 HUD 被强制隐藏并重建过，结束那一帧需要重新提交一次。
                 io.wifi.utils.client.betterrender.OptimizedTextRenderer.INSTANCE.markTickDirty();
                 return;
             }

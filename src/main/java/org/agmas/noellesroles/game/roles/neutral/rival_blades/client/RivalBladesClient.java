@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import io.wifi.starrailexpress.event.client.ClientGameplayEvents;
 import io.wifi.starrailexpress.event.client.CommonInstinctEvents;
+import io.wifi.starrailexpress.event.client.OnGameFinishedClient;
 import io.wifi.starrailexpress.event.client.OnGameStartedClient;
 import io.wifi.starrailexpress.event.client.RoleInstinctEvents;
 import io.wifi.starrailexpress.game.GameUtils;
@@ -61,6 +62,13 @@ public final class RivalBladesClient {
 
         // 开局 / 换局复位：清空缓存状态与残留的黑幕、胜负演出
         OnGameStartedClient.EVENT.register(() -> {
+            RivalBladesClientState.clear();
+            RivalBladesFxClient.reset();
+        });
+
+        // 对局结束复位：服务端会主动广播空同步包，这里再兜一层——
+        // 万一同步包丢失或结算界面遮挡，也不会把战袍披风/拼刀 HUD 留在画面上。
+        OnGameFinishedClient.EVENT.register(() -> {
             RivalBladesClientState.clear();
             RivalBladesFxClient.reset();
         });

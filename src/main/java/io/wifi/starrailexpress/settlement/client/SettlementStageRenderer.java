@@ -76,7 +76,7 @@ public final class SettlementStageRenderer {
     }
 
     static void render(WorldRenderContext context) {
-        if (!SettlementClient.isPlaying() && !SettlementClient.isFinishing()) return;
+        if (!SettlementClient.isPlaying()) return;
         if (SettlementClient.snapshot() == null || context.matrixStack() == null) return;
         Minecraft mc = Minecraft.getInstance();
         ensureModels(mc);

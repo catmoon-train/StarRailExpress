@@ -25,17 +25,10 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.Display.ItemDisplay;
-import net.minecraft.world.item.ItemDisplayContext;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import com.mojang.math.Transformation;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 import java.util.HashMap;
 import java.util.Iterator;
@@ -45,8 +38,12 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 睡袋躺卧会话管理：玩家用睡袋右键后，在原地铺开一个睡袋模型（{@link ItemDisplay}）并让玩家保持
- * {@link Pose#SLEEPING} 躺在地上，持续 {@link #SLEEP_DURATION_TICKS}；受到攻击、按下潜行、被传送或离开维度会提前结束。
+ * 睡袋躺卧会话管理：玩家用睡袋右键后，直接在原地保持 {@link Pose#SLEEPING} 躺在地上睡觉，
+ * 持续 {@link #SLEEP_DURATION_TICKS}；受到攻击、按下潜行、被传送或离开维度会提前结束。
+ *
+ * <p>躺卧期间不生成任何地上的模型实体，只在客户端播放躺姿，所以不会在场景里留下东西。
+ * 服务端靠会话表让 {@link Player#isSleeping()} 保持为真（见 {@link Pose#SLEEPING} 与
+ * {@code SleepingBagPoseMixin}），因此普通「睡觉」任务可以被睡袋完成。</p>
  *
  * <p>姿态维持沿用举重小游戏的方案（见 {@code WeightliftingPoseMixin}）：原版 {@code Player.updatePlayerPose}
  * 每 tick 都会把姿态改回去，所以用 {@code SleepingBagPoseMixin} 在 {@code isLying} 时接管；
@@ -58,10 +55,6 @@ public final class SleepingBagManager {
     public static final int SLEEP_DURATION_TICKS = 30 * 20;
     /** 使用后的冷却（tick）：30 秒，从<b>起身</b>那一刻开始计算。 */
     public static final int COOLDOWN_TICKS = 30 * 20;
-    /** 地上睡袋模型的缩放：模型本身长 1 格，放大后约 1.4 格，足够让躺下的玩家盖住。 */
-    private static final float BAG_SCALE = 1.4F;
-    /** 模型底部在方块空间 y = 6/16 处，抬高 6/16 让它贴地。 */
-    private static final float BAG_LIFT = 6F / 16F;
     /** 玩家偏离躺下位置超过这个距离（平方）就被视为被传送走，不再拉回而是直接起身。 */
     private static final double TELEPORT_AWAY_DISTANCE_SQR = 9.0D;
     /** 躺卧时的位置容差：超过这个距离（平方）才拉回，避免每 tick 传送导致身体旋转（陀螺）。 */
@@ -73,8 +66,7 @@ public final class SleepingBagManager {
     }
 
     /** 一次躺卧会话（仅服务端）。 */
-    private record Session(ResourceKey<Level> dimension, Vec3 pos, float yRot, float xRot, int remainingTicks,
-            @Nullable ItemDisplay bag, boolean hadNoGravity) {
+    private record Session(ResourceKey<Level> dimension, Vec3 pos, float yRot, int remainingTicks) {
     }
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
@@ -153,12 +145,11 @@ public final class SleepingBagManager {
         }
 
         // 位置：站立方块的正中央（水平居中）、脚底保持当前地面高度。
-        // 玩家和睡袋模型都放在这个锚点上，躺下后不会一半压在方块外面。
+        // 玩家站在这个锚点上躺下，不会一半压在方块外面（不再生成地上的睡袋模型）。
         BlockPos ground = player.getOnPos();
         Vec3 pos = new Vec3(ground.getX() + 0.5D, player.getY(), ground.getZ() + 0.5D);
         float yRot = player.getYRot();
-        Session session = new Session(player.level().dimension(), pos, yRot, 0.0F, SLEEP_DURATION_TICKS,
-                spawnBag(player.serverLevel(), pos, yRot), player.isNoGravity());
+        Session session = new Session(player.level().dimension(), pos, yRot, SLEEP_DURATION_TICKS);
         SESSIONS.put(id, session);
 
         // 躺卧期间取消重力：不会缓慢下坠，也就不需要每 tick 传送把玩家拉回来。
@@ -174,17 +165,10 @@ public final class SleepingBagManager {
 
     /** 结束玩家的躺卧（服务端 Only）；玩家当前没在躺卧时什么都不做。 */
     public static void stopSleeping(ServerPlayer player, @Nullable Component message) {
-        UUID id = player.getUUID();
-        Session session = SESSIONS.remove(id);
-        if (session == null) {
+        if (SESSIONS.remove(player.getUUID()) == null) {
             return;
         }
-        discardBag(session.bag());
-        player.setNoGravity(session.hadNoGravity());
-        player.setPose(Pose.STANDING);
-        player.refreshDimensions();
-        broadcastPose(player.serverLevel(), id, false);
-        applyWakeCooldown(player);
+        endSleep(player);
         if (message != null) {
             player.displayClientMessage(message, true);
         }
@@ -209,30 +193,29 @@ public final class SleepingBagManager {
             ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
             Session session = entry.getValue();
             if (player == null || !player.isAlive() || player.isRemoved()) {
-                // 下线 / 死亡：清掉地上的睡袋；玩家在线时还要通知客户端恢复站姿
+                // 下线 / 死亡：玩家还在线时通知客户端恢复站姿
                 iterator.remove();
-                discardBag(session.bag());
                 if (player != null) {
                     broadcastPose(player.serverLevel(), entry.getKey(), false);
                 }
                 continue;
             }
             if (player.level().dimension() != session.dimension()) {
-                end(iterator, player, session, null);
+                end(iterator, player, null);
                 continue;
             }
             if (player.hurtTime > 0 || player.getVehicle() != null) {
-                end(iterator, player, session,
+                end(iterator, player,
                         Component.translatable("message.sleeping_bag.hurt").withStyle(ChatFormatting.DARK_RED));
                 continue;
             }
             if (player.isShiftKeyDown()) {
-                end(iterator, player, session,
+                end(iterator, player,
                         Component.translatable("message.sleeping_bag.wake").withStyle(ChatFormatting.AQUA));
                 continue;
             }
             if (player.position().distanceToSqr(session.pos()) > TELEPORT_AWAY_DISTANCE_SQR) {
-                end(iterator, player, session, null);
+                end(iterator, player, null);
                 continue;
             }
             // 固定在躺下的位置：无重力 + 清速度。
@@ -255,30 +238,24 @@ public final class SleepingBagManager {
 
             int remaining = session.remainingTicks() - 1;
             if (remaining <= 0) {
-                end(iterator, player, session,
+                end(iterator, player,
                         Component.translatable("message.sleeping_bag.finished").withStyle(ChatFormatting.AQUA));
                 continue;
             }
-            entry.setValue(new Session(session.dimension(), session.pos(), session.yRot(), session.xRot(), remaining,
-                    session.bag(), session.hadNoGravity()));
+            entry.setValue(new Session(session.dimension(), session.pos(), session.yRot(), remaining));
             if (remaining % REBROADCAST_INTERVAL == 0) {
                 broadcastPose(player.serverLevel(), entry.getKey(), true);
             }
         }
     }
 
-    private static void end(Iterator<Map.Entry<UUID, Session>> iterator, ServerPlayer player, Session session,
-            @Nullable Component message) {
-        iterator.remove();
-        discardBag(session.bag());
-        player.setNoGravity(session.hadNoGravity());
+    /** 起身：先恢复站姿，再同步「不再躺卧」，最后开始冷却。 */
+    private static void endSleep(ServerPlayer player) {
+        player.setNoGravity(false);
         player.setPose(Pose.STANDING);
         player.refreshDimensions();
         broadcastPose(player.serverLevel(), player.getUUID(), false);
         applyWakeCooldown(player);
-        if (message != null) {
-            player.displayClientMessage(message, true);
-        }
     }
 
     /** 起身时开始计冷却：冷却从躺卧结束那一刻算起，而不是从按下右键算起。 */
@@ -292,31 +269,13 @@ public final class SleepingBagManager {
         player.refreshDimensions();
     }
 
-    /** 在玩家脚下生成一个平铺的睡袋模型（用睡袋物品的 3D 物品模型直接当作地上的模型渲染）。 */
-    @Nullable
-    private static ItemDisplay spawnBag(ServerLevel level, Vec3 pos, float yRot) {
-        ItemDisplay display = EntityType.ITEM_DISPLAY.create(level);
-        if (display == null) {
-            return null;
-        }
-        display.setItemStack(new ItemStack(TMMItems.SLEEPING_BAG));
-        // 模型枕头朝 +z（实体朝向 yaw=0 时的正南方），这里按玩家朝向绕 Y 轴旋转，让枕头对着玩家头部方向
-        display.setItemTransform(ItemDisplayContext.NONE);
-        display.setTransformation(new Transformation(
-                new Vector3f(0.0F, BAG_LIFT, 0.0F),
-                new Quaternionf().rotationY((float) Math.toRadians(-yRot)),
-                new Vector3f(BAG_SCALE, BAG_SCALE, BAG_SCALE),
-                new Quaternionf()));
-        display.setPos(pos.x, pos.y, pos.z);
-        display.setNoGravity(true);
-        display.setInvulnerable(true);
-        level.addFreshEntity(display);
-        return display;
-    }
-
-    private static void discardBag(@Nullable ItemDisplay bag) {
-        if (bag != null && bag.isAlive()) {
-            bag.discard();
+    /** 起身（服务端）：清会话、恢复站姿、同步客户端，被中断时再补一条提示。 */
+    private static void end(Iterator<Map.Entry<UUID, Session>> iterator, ServerPlayer player,
+            @Nullable Component message) {
+        iterator.remove();
+        endSleep(player);
+        if (message != null) {
+            player.displayClientMessage(message, true);
         }
     }
 

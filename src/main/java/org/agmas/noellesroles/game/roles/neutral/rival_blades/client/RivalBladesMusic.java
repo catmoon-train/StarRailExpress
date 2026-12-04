@@ -58,7 +58,12 @@ public final class RivalBladesMusic {
                 && ModRoles.RIVAL_BLADES != null;
     }
 
-    /** 原版随机背景音乐在战斗音乐期间让位，避免两条旋律叠在一起。 */
+    /**
+     * 原版随机背景音乐在战斗音乐期间让位，避免两条旋律叠在一起。
+     *
+     * <p>本曲挂在 {@link SoundSource#PLAYERS} 上（不是 MUSIC）：音乐分类在这套模组里常被地图 BGM 与
+     * 其它演出占用 / 压低，导致对决音乐听不到；但原版随机选曲仍然要压制。</p>
+     */
     public static boolean suppressVanillaMusic() {
         Minecraft client = Minecraft.getInstance();
         return registered && shouldPlay(client) && trackSound() != null;
@@ -71,6 +76,8 @@ public final class RivalBladesMusic {
             return;
         }
         SoundInstance sound = current;
+        // 每次开播前都放弃 stale 引用：资源重载（F3+T）后 SoundManager 会把旧实例丢掉，
+        // 这里下一 tick 会重新拉起一条新的循环。
         boolean stale = sound == null || !client.getSoundManager().isActive(sound);
         if (!stale) {
             return;
@@ -100,16 +107,30 @@ public final class RivalBladesMusic {
         return event != null ? event : null;
     }
 
-    /** 本地循环播放的对决战歌：相对定位、不衰减、按 MASTER/MUSIC 音量输出。 */
+    /**
+     * 本地循环播放的对决战歌。
+     *
+     * <p>声音源用 {@link SoundSource#PLAYERS}：MUSIC 分类在这套模组里被地图 BGM 与演出频繁占用 / 压低，
+     * 导致对决音乐完全听不到。PLAYERS 走「玩家 / 实体」音量通道，能被正常播出来。</p>
+     *
+     * <p>相对定位 + 不衰减：双方无论相隔多远都保持同一节奏，且只有本机玩家（对决当事人）能听到。</p>
+     */
     private static final class DuelMusic extends AbstractTickableSoundInstance {
         private DuelMusic(SoundEvent event) {
-            super(event, SoundSource.MUSIC, RandomSource.create());
+            super(event, SoundSource.PLAYERS, RandomSource.create());
             this.volume = VOLUME;
             this.pitch = 1.0F;
             this.looping = true;
             this.delay = 0;
             this.relative = true;
             this.attenuation = Attenuation.NONE;
+            // 相对音效需要一个锚点：挂在本地玩家身上，避免 0,0,0 造成被剔除
+            Minecraft client = Minecraft.getInstance();
+            if (client.player != null) {
+                this.x = (float) client.player.getX();
+                this.y = (float) client.player.getY();
+                this.z = (float) client.player.getZ();
+            }
         }
 
         @Override
@@ -117,6 +138,13 @@ public final class RivalBladesMusic {
             Minecraft client = Minecraft.getInstance();
             if (!shouldPlay(client) || trackSound() == null) {
                 stop();
+                return;
+            }
+            // 跟随本地玩家，保证声音混音使用的坐标始终有效
+            if (client.player != null) {
+                this.x = (float) client.player.getX();
+                this.y = (float) client.player.getY();
+                this.z = (float) client.player.getZ();
             }
         }
     }

@@ -1,5 +1,6 @@
 package org.agmas.noellesroles.game.roles.neutral.rival_blades.client;
 
+import io.wifi.starrailexpress.api.data.RoleData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -12,6 +13,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladeFx;
 import org.agmas.noellesroles.packet.RivalBladeFxS2CPacket;
+import org.agmas.noellesroles.role_data.neutral.RivalBladesRoleData;
 
 import java.util.UUID;
 
@@ -41,10 +43,7 @@ public final class RivalBladesFxClient {
     /** 震屏脉冲：入场震屏与战斗震屏共用累加器。 */
     private static int introShakeTicks = 0;
 
-    /** 受击 / 命中时的屏幕边缘染色（颜色 + 剩余 tick + 总时长）。 */
-    private static int edgeColor = 0xFFFFFFFF;
-    private static int edgeTicks = 0;
-    private static int edgeTicksMax = 1;
+    // 受击 / 振刀的画面反馈颜色统一走 RedScreenRenderer（与护盾破损同一套屏幕边缘渐变）
 
     /** 决胜演出：剩余 tick 与胜者颜色。 */
     private static int victoryTicks = 0;
@@ -64,7 +63,6 @@ public final class RivalBladesFxClient {
         introTicks = 0;
         introBlack = 0.0F;
         introShakeTicks = 0;
-        edgeTicks = 0;
         victoryTicks = 0;
         victoryWinner = null;
         victoryWinnerPos = Vec3.ZERO;
@@ -83,21 +81,30 @@ public final class RivalBladesFxClient {
         }
         int type = packet.eventType();
         float strength = Mth.clamp(packet.strength(), 0.0F, 1.5F);
+        // 屏幕抖动只属于对决双方：非当事人的观众只保留世界内的刀光 / 粒子与播报，
+        // 否则一次拼刀会把整车厢所有人的镜头一起晃。
+        boolean duelist = isLocalDuelist(self);
         switch (type) {
             case RivalBladeFxS2CPacket.EVENT_INTRO_CUE -> beginIntro((int) packet.strength(), packet.arg());
             case RivalBladeFxS2CPacket.EVENT_HIT -> {
                 if (self.getUUID().equals(packet.actorId())) {
-                    hitFeedback(strength, false);
+                    hitFeedback(strength);
                 }
             }
-            case RivalBladeFxS2CPacket.EVENT_HURT -> hurtFeedback(strength, false);
-            case RivalBladeFxS2CPacket.EVENT_SHIELD_BREAK -> hurtFeedback(strength, true);
-            case RivalBladeFxS2CPacket.EVENT_PARRY -> parryFeedback(packet, strength);
-            case RivalBladeFxS2CPacket.EVENT_VICTORY -> beginVictory(packet);
+            case RivalBladeFxS2CPacket.EVENT_HURT -> hurtFeedback(strength, false, duelist);
+            case RivalBladeFxS2CPacket.EVENT_SHIELD_BREAK -> hurtFeedback(strength, true, duelist);
+            case RivalBladeFxS2CPacket.EVENT_PARRY -> parryFeedback(packet, strength, duelist);
+            case RivalBladeFxS2CPacket.EVENT_VICTORY -> beginVictory(packet, duelist);
             case RivalBladeFxS2CPacket.EVENT_WINNER_FIREWORK -> winnerFirework(packet);
             default -> {
             }
         }
+    }
+
+    /** 本地玩家是否为本局的双刀当事人（只有他们会进入对决阶段）。 */
+    private static boolean isLocalDuelist(LocalPlayer self) {
+        RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, self);
+        return data != null && data.phase == RivalBladesRoleData.Phase.DUELING;
     }
 
     // ==================== 开场演出 ====================
@@ -108,34 +115,37 @@ public final class RivalBladesFxClient {
         introDuration = duration > 0 ? duration : RivalBladeFx.INTRO_DURATION_TICKS;
         introBlack = 0.0F;
         introShakeTicks = 0;
-        edgeTicks = 0;
         victoryTicks = 0;
     }
 
     // ==================== 战斗反馈 ====================
 
     /** 打出去：轻微顿帧 + 短促准星冲击，反馈克制，避免影响连招手感。 */
-    private static void hitFeedback(float strength, boolean heavy) {
+    private static void hitFeedback(float strength) {
         RivalBladesClientState.triggerShake(0.14F + 0.22F * strength, 140L, false);
         RivalBladesHud.punchCrosshair(0.35F + 0.45F * strength);
-        if (heavy) {
-            triggerEdge(0xFFFFD166, 8, 0.55F);
+    }
+
+    /** 挨打：护盾破损同款屏幕边缘红晕 + 更强的震屏，破盾时颜色偏橙且更久。 */
+    private static void hurtFeedback(float strength, boolean shieldBroken, boolean duelist) {
+        if (duelist) {
+            float base = shieldBroken ? 0.62F : 0.34F;
+            RivalBladesClientState.triggerShake(base + 0.30F * strength, shieldBroken ? 300L : 220L, false);
+            RivalBladesHud.punchCrosshair(shieldBroken ? 1.25F : 0.85F);
         }
+        ScreenEdgeFeedback.flash(
+                shieldBroken ? 0xFFB347 : 0xFF4D4D,
+                shieldBroken ? 620L : 360L,
+                shieldBroken ? 0.95F : 0.62F);
     }
 
-    /** 挨打：红闪 + 更强的震屏，护盾破裂再加重一档。 */
-    private static void hurtFeedback(float strength, boolean shieldBroken) {
-        float base = shieldBroken ? 0.62F : 0.34F;
-        RivalBladesClientState.triggerShake(base + 0.30F * strength, shieldBroken ? 300L : 220L, false);
-        triggerEdge(shieldBroken ? 0xFFFFB347 : 0xFFFF4D4D, shieldBroken ? 22 : 14, shieldBroken ? 0.95F : 0.6F);
-        RivalBladesHud.punchCrosshair(shieldBroken ? 1.25F : 0.85F);
-    }
-
-    /** 振刀：最强的一档震屏（带水平扭转）+ 火花定格 + 屏幕白闪。 */
-    private static void parryFeedback(RivalBladeFxS2CPacket packet, float strength) {
-        RivalBladesClientState.triggerShake(0.45F + 0.55F * strength, 320L, true);
-        triggerEdge(0xFFFFF3B0, 12, 0.85F);
-        RivalBladesHud.punchCrosshair(1.4F);
+    /** 振刀：最强的一档震屏（带水平扭转）+ 火花定格 + 屏幕边缘白晕。 */
+    private static void parryFeedback(RivalBladeFxS2CPacket packet, float strength, boolean duelist) {
+        if (duelist) {
+            RivalBladesClientState.triggerShake(0.45F + 0.55F * strength, 320L, true);
+            RivalBladesHud.punchCrosshair(1.4F);
+        }
+        ScreenEdgeFeedback.flash(0xFFF3B0, 420L, 0.85F);
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) {
             return;
@@ -158,28 +168,23 @@ public final class RivalBladesFxClient {
         }
     }
 
-    private static void triggerEdge(int color, int ticks, float intensity) {
-        edgeColor = color;
-        edgeTicks = Math.max(1, ticks);
-        edgeTicksMax = edgeTicks;
-        edgeIntensity = Mth.clamp(intensity, 0.0F, 1.0F);
-    }
-
-    private static float edgeIntensity = 0.6F;
 
     // ==================== 决胜演出 ====================
 
-    private static void beginVictory(RivalBladeFxS2CPacket packet) {
+    /** 决胜：只有当事人震屏与压黑，观众只看到“谁赢了”的判词与金色边缘光。 */
+    private static void beginVictory(RivalBladeFxS2CPacket packet, boolean duelist) {
         victoryTicks = 110;
         victoryColor = packet.arg();
         victoryWinner = packet.actorId();
         victoryWinnerPos = new Vec3(packet.dx(), packet.dy(), packet.dz());
         introActive = false;
         introBlack = 0.0F;
-        RivalBladesClientState.triggerShake(0.9F, 520L, true);
-        RivalBladesClientState.fadeToBlack(0.55F);
-        triggerEdge(0xFFFFD166, 40, 1.0F);
-        RivalBladesHud.punchCrosshair(1.6F);
+        if (duelist) {
+            RivalBladesClientState.triggerShake(0.9F, 520L, true);
+            RivalBladesClientState.fadeToBlack(0.55F);
+            RivalBladesHud.punchCrosshair(1.6F);
+        }
+        ScreenEdgeFeedback.flash(0xFFD166, 900L, 0.9F);
     }
 
     /** 胜者身边的礼花：在胜者位置摆一圈彩色火花 + 光柱。 */
@@ -208,9 +213,6 @@ public final class RivalBladesFxClient {
     // ==================== 逐 tick 推进 ====================
 
     public static void tick(Minecraft mc) {
-        if (edgeTicks > 0) {
-            edgeTicks--;
-        }
         if (victoryTicks > 0) {
             victoryTicks--;
         }
@@ -257,8 +259,8 @@ public final class RivalBladesFxClient {
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
 
-        // 屏幕边缘染色（受击 / 振刀 / 破盾）
-        renderEdgeTint(graphics, width, height);
+        // 屏幕边缘反馈（受击 / 振刀 / 破盾 / 决胜）统一走护盾破损同款的 RedScreenRenderer，
+        // 不再自己画矩形渐变蒙版。
 
         // 开场：四字逐字弹出
         if (introActive) {
@@ -276,28 +278,6 @@ public final class RivalBladesFxClient {
             int alpha = (int) (Mth.clamp(black, 0.0F, 1.0F) * 255.0F);
             graphics.fill(0, 0, width, height, alpha << 24);
         }
-    }
-
-    private static void renderEdgeTint(GuiGraphics graphics, int width, int height) {
-        if (edgeTicks <= 0) {
-            return;
-        }
-        float progress = (float) edgeTicks / (float) edgeTicksMax;
-        float intensity = edgeIntensity * progress * progress;
-        if (intensity <= 0.01F) {
-            return;
-        }
-        int r = (edgeColor >> 16) & 0xFF;
-        int g = (edgeColor >> 8) & 0xFF;
-        int b = edgeColor & 0xFF;
-        int opaque = ((int) (intensity * 200.0F) << 24) | (r << 16) | (g << 8) | b;
-        int transparent = (r << 16) | (g << 8) | b;
-        int bandH = Math.max(24, (int) (height * 0.20F));
-        graphics.fillGradient(0, 0, width, bandH, opaque, transparent);
-        graphics.fillGradient(0, height - bandH, width, height, transparent, opaque);
-        int bandW = Math.max(18, (int) (width * 0.12F));
-        graphics.fillGradient(0, 0, bandW, height, opaque, transparent);
-        graphics.fillGradient(width - bandW, 0, width, height, transparent, opaque);
     }
 
     private static void renderIntroText(GuiGraphics graphics, Font font, int width, int height, float partialTick) {

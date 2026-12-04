@@ -28,26 +28,31 @@ import org.agmas.noellesroles.role_data.innocence.StrikerRoleData;
  * 前锋（Striker）- 平民阵营。
  *
  * <p>
- * 主动技能「跑位」（冷却 60 秒）：短暂加速、无碰撞、留下淡色传球轨迹；
- * 从视野盲区接近玩家身后时触发「射门标记」，推倒目标并施加手疾 V / 真容 / 瘸腿 / 无法使用物品 5 秒，
- * 同时自身提速与延长技能持续时间。商店可购买比赛用球（限带 2 个，每次购买涨价 15 金币）。
+ * 主动技能「跑位」（技能结束后开始计算 60 秒冷却，最多持续 30 秒）：
+ * 开启后短暂加速 +20%、无碰撞并留下淡色传球轨迹；撞过/经过玩家（单人 5 秒冷却）自身移速 +10%、
+ * 持续时间 +1.5 秒；技能期间再次按技能键可向前快速冲锋 1.5 格，若此时位于目标背后则触发一次「射门标记」。
+ * 商店可购买 3D 比赛用球（基础 6 点虚拟伤害，限带 2 个，每次购买涨价 15 金币）。
  */
 public class StrikerRole extends NormalRole {
     public static final ResourceLocation SKILL_ID = Noellesroles.id("striker_positioning");
     public static final ResourceLocation BALL_DEATH_REASON = Noellesroles.id("match_ball");
+    public static final int COOLDOWN_TICKS = 60 * 20;
 
     public StrikerRole(ResourceLocation id, int color) {
         super(id, color, true, false, MoodType.REAL, TMMRoles.CIVILIAN.getMaxSprintTime(), false);
     }
 
-    /** 注册前锋主动技能，由 {@link ModRoles#init()} 调用。 */
+    /**
+     * 注册前锋主动技能（冷却设为 0，由 {@link StrikerRoleData} 在跑位结束后统一施加 60 秒冷却，
+     * 以支持跑位期间再次按技能键向前冲锋 1.5 格）。
+     */
     public static void register() {
         RoleSkill.register(ModRoles.STRIKER,
                 RoleSkill.skill(SKILL_ID, "skill.noellesroles.striker.positioning",
                         ctx -> RoleData.getOptional(StrikerRoleData.class, ctx.player())
-                                .map(data -> data.activatePositioning(ctx.player()))
+                                .map(data -> data.onSkillPress(ctx.player()))
                                 .orElse(false))
-                        .cooldownSeconds(60)
+                        .cooldownTicks(0)
                         .showOnHud(true)
                         .announceToSelf(false)
                         .build());

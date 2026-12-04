@@ -17,6 +17,7 @@ package org.agmas.noellesroles.role_data.innocence;
 
 import io.wifi.starrailexpress.api.data.RoleDataContext;
 import io.wifi.starrailexpress.api.impl.SimpleRoleData;
+import io.wifi.starrailexpress.cca.SREAbilityPlayerComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.ChatFormatting;
@@ -35,8 +36,12 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.game.roles.innocence.striker.StrikerRole;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.role.ModRoles;
 import org.jetbrains.annotations.NotNull;
@@ -51,26 +56,33 @@ import java.util.UUID;
  * 前锋（Striker）职业数据组件。
  *
  * <p>
- * 管理主动技能「跑位」的持续时间、无碰撞、速度叠加、淡色传球轨迹、
- * 视野盲区接近触发「射门标记」与目标高亮同步。
+ * 主动技能「跑位」：基础持续 8 秒、单次施法总上限 30 秒；开启后 +20% 移速与无碰撞并留下淡色传球轨迹；
+ * 撞过/经过玩家（单人冷却 5 秒）移速 +10%、持续时间 +1.5 秒；
+ * 技能期间再次按技能键向前快速冲锋 1.5 格，若此时处于目标背后则触发一次「射门标记」（单人冷却 5 秒）；
+ * 跑位结束后开始计算 60 秒技能冷却。
  */
 public class StrikerRoleData extends SimpleRoleData {
 
     public static final ResourceLocation SPEED_MODIFIER_ID = Noellesroles.id("striker_positioning_speed");
 
     public static final int BASE_DURATION_TICKS = 8 * 20;
-    public static final int EXTEND_DURATION_TICKS = 3 * 20;
+    public static final int MAX_TOTAL_DURATION_TICKS = 30 * 20;
+    public static final int EXTEND_DURATION_TICKS = 30; // +1.5s
     public static final double BASE_SPEED_BONUS = 0.20D;
     public static final double BYPASS_SPEED_BONUS = 0.10D;
     public static final int MAX_BYPASS_STACKS = 10;
 
-    public static final int MARK_COOLDOWN_TICKS = 2 * 20;
+    public static final int TARGET_COOLDOWN_TICKS = 5 * 20;
     public static final int MARK_GLOW_TICKS = 2 * 20;
     public static final int DEBUFF_DURATION_TICKS = 5 * 20;
     public static final int FALL_DURATION_TICKS = 2 * 20;
 
-    public static final double APPROACH_RANGE_XZ = 2.6D;
-    public static final double APPROACH_RANGE_Y = 1.8D;
+    public static final double DASH_DISTANCE = 1.5D;
+    public static final int DASH_COOLDOWN_TICKS = 10;
+    public static final double BYPASS_RANGE_XZ = 1.35D;
+    public static final double BYPASS_RANGE_Y = 1.6D;
+    public static final double DASH_MARK_RANGE_XZ = 2.2D;
+    public static final double DASH_MARK_RANGE_Y = 1.8D;
 
     private static final DustParticleOptions PASS_TRAIL_PARTICLE =
             new DustParticleOptions(new Vector3f(0.75F, 0.92F, 1.0F), 0.9F);
@@ -78,8 +90,12 @@ public class StrikerRoleData extends SimpleRoleData {
             new DustParticleOptions(new Vector3f(1.0F, 0.80F, 0.20F), 1.1F);
 
     private int positioningTicks = 0;
+    private int totalActiveTicks = 0;
     private int bypassStacks = 0;
-    /** 服务端记录每个目标的射门标记冷却截止 tick（2 秒）。 */
+    private long nextDashAllowedTick = 0L;
+    /** 服务端记录每个目标的经过加速冷却截止 tick（5 秒）。 */
+    private final Map<UUID, Long> targetBypassCooldownUntil = new HashMap<>();
+    /** 服务端记录每个目标的射门标记冷却截止 tick（5 秒）。 */
     private final Map<UUID, Long> targetMarkCooldownUntil = new HashMap<>();
     /** 同步给前锋本人客户端：目标在自己视野内发光的截止游戏时间（2 秒）。 */
     private final Map<UUID, Long> targetGlowUntil = new HashMap<>();
@@ -93,7 +109,10 @@ public class StrikerRoleData extends SimpleRoleData {
     @Override
     public void init() {
         this.positioningTicks = 0;
+        this.totalActiveTicks = 0;
         this.bypassStacks = 0;
+        this.nextDashAllowedTick = 0L;
+        this.targetBypassCooldownUntil.clear();
         this.targetMarkCooldownUntil.clear();
         this.targetGlowUntil.clear();
         this.lastTrailPos = null;
@@ -145,13 +164,31 @@ public class StrikerRoleData extends SimpleRoleData {
         }
     }
 
-    /** 激活主动技能「跑位」。 */
-    public boolean activatePositioning(ServerPlayer sp) {
-        if (this.positioningTicks > 0 || !GameUtils.isPlayerAliveAndSurvival(sp)) {
+    /**
+     * 技能键按下统一入口：
+     * <ul>
+     *   <li>未处于跑位时：开启「跑位」。</li>
+     *   <li>跑位期间再次按下：向前快速冲锋 1.5 格，若此时位于目标背后则触发一次「射门标记」。</li>
+     * </ul>
+     */
+    public boolean onSkillPress(ServerPlayer sp) {
+        if (!GameUtils.isPlayerAliveAndSurvival(sp)) {
             return false;
         }
+        if (this.positioningTicks <= 0) {
+            if (!SREAbilityPlayerComponent.KEY.get(sp).canUseSkill(StrikerRole.SKILL_ID)) {
+                return false;
+            }
+            return activatePositioning(sp);
+        }
+        return performDashAndTryMark(sp);
+    }
+
+    private boolean activatePositioning(ServerPlayer sp) {
         this.positioningTicks = BASE_DURATION_TICKS;
+        this.totalActiveTicks = 0;
         this.bypassStacks = 0;
+        this.nextDashAllowedTick = sp.level().getGameTime() + 4;
         this.lastTrailPos = sp.position();
         applySpeedModifier(sp, BASE_SPEED_BONUS);
         sp.addEffect(new MobEffectInstance(ModEffects.NO_COLLIDE, this.positioningTicks, 0, true, false, false));
@@ -166,6 +203,97 @@ public class StrikerRoleData extends SimpleRoleData {
         return true;
     }
 
+    private boolean performDashAndTryMark(ServerPlayer sp) {
+        long now = sp.level().getGameTime();
+        if (now < this.nextDashAllowedTick) {
+            return false;
+        }
+        this.nextDashAllowedTick = now + DASH_COOLDOWN_TICKS;
+
+        Vec3 look = sp.getLookAngle();
+        Vec3 forward = new Vec3(look.x, 0.0D, look.z);
+        if (forward.lengthSqr() < 1.0E-4D) {
+            double rad = Math.toRadians(sp.getYRot());
+            forward = new Vec3(-Math.sin(rad), 0.0D, Math.cos(rad));
+        }
+        forward = forward.normalize();
+
+        ServerLevel level = sp.serverLevel();
+        Vec3 startPos = sp.position();
+        Vec3 desiredOffset = forward.scale(DASH_DISTANCE);
+
+        // 在脚部与头部两层做射线裁剪，确保快速冲锋 1.5 格不穿入实心墙体
+        double allowedDist = DASH_DISTANCE;
+        for (double yOff : new double[] { 0.25D, 1.45D }) {
+            Vec3 from = startPos.add(0.0D, yOff, 0.0D);
+            Vec3 to = from.add(desiredOffset);
+            BlockHitResult hit = level.clip(new ClipContext(
+                    from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, sp));
+            if (hit.getType() != HitResult.Type.MISS) {
+                double dist = hit.getLocation().distanceTo(from) - 0.32D;
+                allowedDist = Math.min(allowedDist, Math.max(0.0D, dist));
+            }
+        }
+
+        Vec3 endPos = startPos.add(forward.scale(allowedDist));
+        sp.teleportTo(level, endPos.x, endPos.y, endPos.z, sp.getYRot(), sp.getXRot());
+        sp.setDeltaMovement(forward.scale(0.45D));
+        sp.hurtMarked = true;
+
+        for (int i = 0; i <= 5; i++) {
+            double t = i / 5.0D;
+            Vec3 p = startPos.lerp(endPos, t);
+            level.sendParticles(PASS_TRAIL_PARTICLE, p.x, p.y + 0.65D, p.z, 2, 0.08D, 0.12D, 0.08D, 0.0D);
+        }
+        this.lastTrailPos = endPos;
+        level.playSound(null, endPos.x, endPos.y, endPos.z(),
+                SoundEvents.BREEZE_SLIDE, SoundSource.PLAYERS, 0.85F, 1.25F);
+
+        // 冲锋落点处于目标背后盲区时才触发一次「射门标记」
+        ServerPlayer target = findBlindSpotMarkTarget(sp, now);
+        if (target != null) {
+            applyShotMark(sp, target, now);
+        }
+        return true;
+    }
+
+    private ServerPlayer findBlindSpotMarkTarget(ServerPlayer sp, long now) {
+        ServerPlayer best = null;
+        double bestDistSqr = Double.MAX_VALUE;
+        for (ServerPlayer other : sp.serverLevel().players()) {
+            if (other == sp || !GameUtils.isPlayerAliveAndSurvival(other)) {
+                continue;
+            }
+            double dx = sp.getX() - other.getX();
+            double dz = sp.getZ() - other.getZ();
+            double distSqr = dx * dx + dz * dz;
+            if (distSqr > DASH_MARK_RANGE_XZ * DASH_MARK_RANGE_XZ) {
+                continue;
+            }
+            if (Math.abs(other.getY() - sp.getY()) > DASH_MARK_RANGE_Y) {
+                continue;
+            }
+            Vec3 targetLook = new Vec3(other.getLookAngle().x, 0.0D, other.getLookAngle().z);
+            Vec3 toStriker = new Vec3(dx, 0.0D, dz);
+            if (targetLook.lengthSqr() <= 1.0E-4D || toStriker.lengthSqr() <= 1.0E-4D) {
+                continue;
+            }
+            double dot = targetLook.normalize().dot(toStriker.normalize());
+            if (dot >= -0.25D || !sp.hasLineOfSight(other)) {
+                continue;
+            }
+            long cdUntil = this.targetMarkCooldownUntil.getOrDefault(other.getUUID(), 0L);
+            if (cdUntil > now) {
+                continue;
+            }
+            if (distSqr < bestDistSqr) {
+                bestDistSqr = distSqr;
+                best = other;
+            }
+        }
+        return best;
+    }
+
     @Override
     public void serverTick() {
         if (!(player instanceof ServerPlayer sp)) {
@@ -175,7 +303,7 @@ public class StrikerRoleData extends SimpleRoleData {
         boolean validStriker = gameWorld.isRole(sp, ModRoles.STRIKER) && GameUtils.isPlayerAliveAndSurvival(sp);
         if (!validStriker) {
             if (this.positioningTicks > 0 || hasSpeedModifier(sp)) {
-                endPositioning(sp);
+                endPositioning(sp, false);
             }
             return;
         }
@@ -190,11 +318,12 @@ public class StrikerRoleData extends SimpleRoleData {
         }
 
         this.positioningTicks--;
+        this.totalActiveTicks++;
         spawnPassingTrail(sp, now);
-        checkBlindSpotApproaches(sp, now);
+        checkBypassPlayers(sp, now);
 
-        if (this.positioningTicks <= 0) {
-            endPositioning(sp);
+        if (this.positioningTicks <= 0 || this.totalActiveTicks >= MAX_TOTAL_DURATION_TICKS) {
+            endPositioning(sp, true);
         } else if (this.positioningTicks % 20 == 0 || glowExpired) {
             this.sync();
         }
@@ -230,39 +359,49 @@ public class StrikerRoleData extends SimpleRoleData {
         }
     }
 
-    private void checkBlindSpotApproaches(ServerPlayer sp, long now) {
-        ServerLevel level = sp.serverLevel();
-        for (ServerPlayer other : level.players()) {
+    /** 撞过/经过玩家时增加移速 +10%、持续时间 +1.5 秒（单目标 5 秒冷却，总时长不超过 30 秒）。 */
+    private void checkBypassPlayers(ServerPlayer sp, long now) {
+        for (ServerPlayer other : sp.serverLevel().players()) {
             if (other == sp || !GameUtils.isPlayerAliveAndSurvival(other)) {
                 continue;
             }
             double dx = sp.getX() - other.getX();
             double dz = sp.getZ() - other.getZ();
-            if (dx * dx + dz * dz > APPROACH_RANGE_XZ * APPROACH_RANGE_XZ) {
+            if (dx * dx + dz * dz > BYPASS_RANGE_XZ * BYPASS_RANGE_XZ) {
                 continue;
             }
-            if (Math.abs(other.getY() - sp.getY()) > APPROACH_RANGE_Y) {
+            if (Math.abs(other.getY() - sp.getY()) > BYPASS_RANGE_Y) {
                 continue;
             }
-            Vec3 targetLook = new Vec3(other.getLookAngle().x, 0.0D, other.getLookAngle().z);
-            Vec3 toStriker = new Vec3(dx, 0.0D, dz);
-            if (targetLook.lengthSqr() <= 1.0E-4D || toStriker.lengthSqr() <= 1.0E-4D) {
-                continue;
-            }
-            double dot = targetLook.normalize().dot(toStriker.normalize());
-            if (dot >= -0.25D || !sp.hasLineOfSight(other)) {
-                continue;
-            }
-            long cdUntil = this.targetMarkCooldownUntil.getOrDefault(other.getUUID(), 0L);
+            long cdUntil = this.targetBypassCooldownUntil.getOrDefault(other.getUUID(), 0L);
             if (cdUntil > now) {
                 continue;
             }
-            applyShotMark(sp, other, now);
+
+            this.targetBypassCooldownUntil.put(other.getUUID(), now + TARGET_COOLDOWN_TICKS);
+            if (this.bypassStacks < MAX_BYPASS_STACKS) {
+                this.bypassStacks++;
+            }
+            int remainingCap = Math.max(0, MAX_TOTAL_DURATION_TICKS - this.totalActiveTicks);
+            this.positioningTicks = Math.min(remainingCap, this.positioningTicks + EXTEND_DURATION_TICKS);
+
+            double speedBonus = BASE_SPEED_BONUS + this.bypassStacks * BYPASS_SPEED_BONUS;
+            applySpeedModifier(sp, speedBonus);
+            sp.addEffect(new MobEffectInstance(ModEffects.NO_COLLIDE,
+                    Math.max(1, this.positioningTicks), 0, true, false, false));
+
+            sp.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.65F, 1.3F);
+            int bonusPct = (int) Math.round(speedBonus * 100.0D);
+            sp.displayClientMessage(
+                    Component.translatable("message.noellesroles.striker.bypassed_player", other.getName(), bonusPct)
+                            .withStyle(ChatFormatting.AQUA),
+                    true);
+            this.sync();
         }
     }
 
     private void applyShotMark(ServerPlayer striker, ServerPlayer target, long now) {
-        this.targetMarkCooldownUntil.put(target.getUUID(), now + MARK_COOLDOWN_TICKS);
+        this.targetMarkCooldownUntil.put(target.getUUID(), now + TARGET_COOLDOWN_TICKS);
         this.targetGlowUntil.put(target.getUUID(), now + MARK_GLOW_TICKS);
 
         // 手疾 V（amplifier=4）、真容、瘸腿、无法使用物品，均持续 5s
@@ -286,15 +425,6 @@ public class StrikerRoleData extends SimpleRoleData {
             target.hurtMarked = true;
         }
 
-        // 前锋绕过一人：速度 +10%，技能持续时间 +3s
-        if (this.bypassStacks < MAX_BYPASS_STACKS) {
-            this.bypassStacks++;
-        }
-        this.positioningTicks += EXTEND_DURATION_TICKS;
-        double speedBonus = BASE_SPEED_BONUS + this.bypassStacks * BYPASS_SPEED_BONUS;
-        applySpeedModifier(striker, speedBonus);
-        striker.addEffect(new MobEffectInstance(ModEffects.NO_COLLIDE, this.positioningTicks, 0, true, false, false));
-
         ServerLevel level = striker.serverLevel();
         level.sendParticles(MARK_GOLD_PARTICLE, target.getX(), target.getY() + 1.0D, target.getZ(),
                 18, 0.35D, 0.45D, 0.35D, 0.05D);
@@ -302,11 +432,9 @@ public class StrikerRoleData extends SimpleRoleData {
                 10, 0.3D, 0.3D, 0.3D, 0.1D);
         level.playSound(null, target.getX(), target.getY(), target.getZ(),
                 SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 0.9F, 1.1F);
-        striker.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.7F, 1.35F);
 
-        int bonusPct = (int) Math.round(speedBonus * 100.0D);
         striker.displayClientMessage(
-                Component.translatable("message.noellesroles.striker.shot_marked", target.getName(), bonusPct)
+                Component.translatable("message.noellesroles.striker.shot_marked", target.getName())
                         .withStyle(ChatFormatting.GOLD),
                 true);
         target.displayClientMessage(
@@ -317,12 +445,22 @@ public class StrikerRoleData extends SimpleRoleData {
         this.sync();
     }
 
-    private void endPositioning(ServerPlayer sp) {
+    private void endPositioning(ServerPlayer sp, boolean startCooldown) {
         this.positioningTicks = 0;
+        this.totalActiveTicks = 0;
         this.bypassStacks = 0;
         this.lastTrailPos = null;
         removeSpeedModifier();
         sp.removeEffect(ModEffects.NO_COLLIDE);
+        if (startCooldown) {
+            SREAbilityPlayerComponent ability = SREAbilityPlayerComponent.KEY.get(sp);
+            ability.setSkillCooldown(StrikerRole.SKILL_ID, StrikerRole.COOLDOWN_TICKS);
+            ability.setCooldown(StrikerRole.COOLDOWN_TICKS);
+            sp.displayClientMessage(
+                    Component.translatable("message.noellesroles.striker.positioning_ended")
+                            .withStyle(ChatFormatting.GRAY),
+                    true);
+        }
         this.sync();
     }
 
