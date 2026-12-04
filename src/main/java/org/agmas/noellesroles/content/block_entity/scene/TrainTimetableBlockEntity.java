@@ -72,7 +72,10 @@ public class TrainTimetableBlockEntity extends BlockEntity {
             }
         }
         schedule = values.toArray(new DepartureInfo[0]);
-        // 派生数据每秒都在变，不 setChanged() / 不标脏 chunk，只推给追踪中的客户端。
+        // 参考 CameraBlockEntity.syncToClient()：必须 setChanged() 才会让原版发出
+        // ClientboundBlockEntityDataPacket，把班次数据真正推给追踪中的客户端；
+        // 只调 sendBlockUpdated 不会同步方块实体数据，客户端会一直显示空班次。
+        this.setChanged();
         if (level != null && !level.isClientSide && level.isLoaded(getBlockPos())) {
             BlockState state = getBlockState();
             level.sendBlockUpdated(getBlockPos(), state, state, Block.UPDATE_CLIENTS);

@@ -125,13 +125,7 @@ public class TrainTimetableRenderer implements BlockEntityRenderer<TrainTimetabl
                 .setLight(light).setOverlay(overlay).setNormal(pose, nx, ny, nz);
     }
 
-    @Override
-    public boolean shouldRenderOffScreen(TrainTimetableBlockEntity blockEntity) {
-        return true;
-    }
-
-    @Override
-    public int getViewDistance() {
-        return 96;
-    }
+    // 不覆盖 shouldRenderOffScreen()：时刻表只在玩家附近需要显示，走常规区块可见性
+    // 判定即可。之前返回 true 会把它塞进 globalBlockEntities，重进世界时该集合
+    // 没被重新收集，BER 就再也不会被调用（只剩一个空壳方块）。
 }

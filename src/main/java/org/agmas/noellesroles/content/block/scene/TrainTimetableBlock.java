@@ -46,9 +46,8 @@ import org.jetbrains.annotations.Nullable;
  * <p>以放置时的中心下格为锚点（PART = {@link #ANCHOR_PART}），只有锚点持有倒计时用的方块实体，
  * 碰撞形状 6 格共用同一块板。
  *
- * <p>板面本身由 6 格各自的方块模型（{@code train_timetable_part0..5}）拼出，每一格只取整张
- * 纹理中对应的那一段 UV；方块实体渲染器再在模型外侧叠一层板与倒计时文字。这样即使方块实体
- * 在客户端没有恢复（重启 / 重进世界后最容易出现），板面依然可见。
+ * <p>板面与倒计时文字统一由 {@code TrainTimetableRenderer} 一次画出，方块本体不渲染模型，
+ * 与项目内其它依靠方块实体渲染器的展示方块保持同一套写法，避免材质重复。
  */
 public class TrainTimetableBlock extends BaseEntityBlock {
     public static final MapCodec<TrainTimetableBlock> CODEC = simpleCodec(TrainTimetableBlock::new);
@@ -164,11 +163,9 @@ public class TrainTimetableBlock extends BaseEntityBlock {
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        // 板面由 6 个 PART 各自的方块模型拼出（train_timetable_part0..5）：这条渲染路径
-        // 完全走原版区块渲染，不依赖方块实体，所以重启 / 重进世界后也一定可见。
-        // TrainTimetableRenderer 仍然会再画一份板 + 倒计时，位置在模型外侧，正常时把模型
-        // 完全遮住，外观与以前一致；一旦方块实体渲染失效，模型就是保底可见的那一份。
-        return RenderShape.MODEL;
+        // 板面完全由 TrainTimetableRenderer 一次画出，方块本体不叠加模型：
+        // 双重渲染会产生一个始终可见的错误面片。
+        return RenderShape.INVISIBLE;
     }
 
     @Override
