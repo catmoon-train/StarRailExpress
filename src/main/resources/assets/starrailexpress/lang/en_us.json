@@ -5081,5 +5081,6 @@
   "screen.noellesroles.train_departure.title": "Train Departure",
   "screen.noellesroles.train_departure.unbound": "No destination bound yet",
   "screen.noellesroles.train_departure.direction.forward": "Facing: forward (towards destination)",
-  "screen.noellesroles.train_departure.direction.reverse": "Facing: reverse (away from destination)"
+  "screen.noellesroles.train_departure.direction.reverse": "Facing: reverse (away from destination)",
+  "screen.noellesroles.train_departure.speed": "Speed (blocks/second, 1-60)"
 }

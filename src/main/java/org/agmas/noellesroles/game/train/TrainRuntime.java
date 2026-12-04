@@ -57,8 +57,6 @@ public final class TrainRuntime {
     private static final int HORN_INTERVAL_TICKS = 200;
     /** 鸣笛可听距离。 */
     private static final double HORN_RANGE_SQ = 48.0D * 48.0D;
-    /** 预览时长：5 秒。 */
-    private static final long PREVIEW_DURATION = 100L;
 
     private static final Map<BlockPos, Departure> DEPARTURES = new LinkedHashMap<>();
     private static final List<Train> ACTIVE = new ArrayList<>();
@@ -76,13 +74,15 @@ public final class TrainRuntime {
         String model = be.getModelFile();
         int interval = be.getIntervalTicks();
         boolean reversed = be.isReversed();
+        float speed = be.getSpeed();
         BlockPos destination = be.getDestination();
         BlockPos key = pos.immutable();
         Departure state = DEPARTURES.get(key);
         if (state == null || state.level != level || !Objects.equals(state.model, model)
                 || state.interval != interval || state.reversed != reversed
+                || Float.compare(state.speed, speed) != 0
                 || !Objects.equals(state.destination, destination)) {
-            state = new Departure(level, model, interval, destination, reversed, now + interval);
+            state = new Departure(level, model, interval, destination, reversed, speed, now + interval);
             DEPARTURES.put(key, state);
         }
         if (now >= state.nextDeparture) {
@@ -154,7 +154,8 @@ public final class TrainRuntime {
         if (distance < 1.0D) {
             return;
         }
-        long duration = Math.max(20L, (long) Math.ceil(distance / SPEED_BLOCKS_PER_TICK));
+        double speed = state.speed > 0.0F ? state.speed : SPEED_BLOCKS_PER_TICK;
+        long duration = Math.max(20L, (long) Math.ceil(distance / speed));
         int yaw = computeYaw(model, start, end, state.reversed);
         Train train = new Train(NEXT_ID.getAndIncrement(), state.model, level, start, end,
                 level.getGameTime(), duration, model.width(), model.height(), model.depth(), yaw,
@@ -272,8 +273,10 @@ public final class TrainRuntime {
             return;
         }
         int yaw = computeYaw(trainModel, start, end, be.isReversed());
+        double speed = Math.max(0.05D, be.getSpeed());
+        long duration = Math.max(20L, (long) Math.ceil(start.distanceTo(end) / speed));
         ServerPlayNetworking.send(player, new TrainPackets.SpawnS2C(NEXT_ID.getAndIncrement(), model,
-                start, end, level.getGameTime(), PREVIEW_DURATION, yaw, true));
+                start, end, level.getGameTime(), duration, yaw, true));
     }
 
     /** 出发点方块被破坏 / 绑定变更时清除对应登记。 */
@@ -294,15 +297,17 @@ public final class TrainRuntime {
         final int interval;
         final BlockPos destination;
         final boolean reversed;
+        final float speed;
         long nextDeparture;
 
         Departure(ServerLevel level, String model, int interval, BlockPos destination, boolean reversed,
-                  long nextDeparture) {
+                  float speed, long nextDeparture) {
             this.level = level;
             this.model = model;
             this.interval = interval;
             this.destination = destination;
             this.reversed = reversed;
+            this.speed = speed;
             this.nextDeparture = nextDeparture;
         }
     }

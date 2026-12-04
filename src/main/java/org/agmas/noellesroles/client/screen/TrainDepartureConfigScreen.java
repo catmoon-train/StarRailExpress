@@ -38,21 +38,24 @@ public class TrainDepartureConfigScreen extends Screen {
     private List<String> files = List.of();
     private String selected;
     private final String currentModel;
-    private final int currentInterval;
     private final boolean bound;
     private boolean reversed;
     private int page;
+    private int intervalDraft;
+    private float speedDraft;
     private EditBox intervalInput;
+    private EditBox speedInput;
 
     public TrainDepartureConfigScreen(BlockPos pos, String model, int intervalSeconds, boolean bound,
-            boolean reversed) {
+            boolean reversed, float speedPerSecond) {
         super(Component.translatable("screen.noellesroles.train_departure.title"));
         this.pos = pos;
         this.currentModel = model == null ? "" : model;
         this.selected = this.currentModel;
-        this.currentInterval = intervalSeconds;
+        this.intervalDraft = intervalSeconds;
         this.bound = bound;
         this.reversed = reversed;
+        this.speedDraft = speedPerSecond;
         ClientPlayNetworking.send(new TrainPackets.FileListRequestC2S(pos));
     }
 
@@ -74,14 +77,18 @@ public class TrainDepartureConfigScreen extends Screen {
         int top = height / 2 - 96;
 
         intervalInput = new EditBox(font, centerX - 60, top + 150, 120, 20, Component.empty());
-        intervalInput.setValue(String.valueOf(currentInterval));
+        intervalInput.setValue(String.valueOf(intervalDraft));
         addRenderableWidget(intervalInput);
 
+        speedInput = new EditBox(font, centerX - 60, top + 190, 120, 20, Component.empty());
+        speedInput.setValue(String.valueOf(Math.round(speedDraft)));
+        addRenderableWidget(speedInput);
+
         addRenderableWidget(Button.builder(Component.translatable("screen.noellesroles.train_departure.save"),
-                button -> save()).bounds(centerX - 92, top + 180, 84, 20).build());
+                button -> save()).bounds(centerX - 92, top + 216, 84, 20).build());
         Button preview = Button.builder(Component.translatable("screen.noellesroles.train_departure.preview"),
                 button -> ClientPlayNetworking.send(new TrainPackets.PreviewC2S(pos)))
-                .bounds(centerX + 8, top + 180, 84, 20).build();
+                .bounds(centerX + 8, top + 216, 84, 20).build();
         preview.active = bound && !selected.isEmpty();
         addRenderableWidget(preview);
 
@@ -92,7 +99,7 @@ public class TrainDepartureConfigScreen extends Screen {
                 button -> {
                     reversed = !reversed;
                     refreshWidgets();
-                }).bounds(centerX - 92, top + 204, 184, 20).build());
+                }).bounds(centerX - 92, top + 240, 184, 20).build());
 
         for (int i = 0; i < FILES_PER_PAGE; i++) {
             int index = page * FILES_PER_PAGE + i;
@@ -124,20 +131,35 @@ public class TrainDepartureConfigScreen extends Screen {
     }
 
     private void refreshWidgets() {
+        captureDrafts();
         clearWidgets();
         init();
     }
 
-    private void save() {
-        int interval;
-        try {
-            interval = Integer.parseInt(intervalInput.getValue().trim());
-        } catch (NumberFormatException ignored) {
-            return;
+    /** 重建控件前先把输入框里的值存下来，避免翻页/切方向时丢掉用户输入。 */
+    private void captureDrafts() {
+        if (intervalInput != null) {
+            try {
+                intervalDraft = Integer.parseInt(intervalInput.getValue().trim());
+            } catch (NumberFormatException ignored) {
+            }
         }
-        interval = Math.max(TrainDepartureBlockEntity.MIN_INTERVAL_SECONDS,
-                Math.min(TrainDepartureBlockEntity.MAX_INTERVAL_SECONDS, interval));
-        ClientPlayNetworking.send(new TrainPackets.ConfigC2S(pos, selected, interval, reversed));
+        if (speedInput != null) {
+            try {
+                speedDraft = Float.parseFloat(speedInput.getValue().trim());
+            } catch (NumberFormatException ignored) {
+            }
+        }
+    }
+
+    private void save() {
+        captureDrafts();
+        int interval = Math.max(TrainDepartureBlockEntity.MIN_INTERVAL_SECONDS,
+                Math.min(TrainDepartureBlockEntity.MAX_INTERVAL_SECONDS, intervalDraft));
+        float speedPerSecond = Math.max(TrainDepartureBlockEntity.MIN_SPEED * 20.0F,
+                Math.min(TrainDepartureBlockEntity.MAX_SPEED * 20.0F, speedDraft));
+        ClientPlayNetworking.send(
+                new TrainPackets.ConfigC2S(pos, selected, interval, reversed, speedPerSecond / 20.0F));
         Minecraft.getInstance().setScreen(null);
     }
 
@@ -155,8 +177,10 @@ public class TrainDepartureConfigScreen extends Screen {
         }
         graphics.drawString(font, Component.translatable("screen.noellesroles.train_departure.interval"),
                 centerX - 60, top + 136, 0xAAAAAA);
+        graphics.drawString(font, Component.translatable("screen.noellesroles.train_departure.speed"),
+                centerX - 60, top + 176, 0xAAAAAA);
         graphics.drawCenteredString(font, Component.translatable("screen.noellesroles.train_departure.selected",
-                selected == null || selected.isEmpty() ? "-" : selected), centerX, top + 128, 0x7BD5FF);
+                selected == null || selected.isEmpty() ? "-" : selected), centerX, top + 114, 0x7BD5FF);
         if (!bound) {
             graphics.drawCenteredString(font, Component.translatable("screen.noellesroles.train_departure.unbound"),
                     centerX, top - 2, 0xFF6666);

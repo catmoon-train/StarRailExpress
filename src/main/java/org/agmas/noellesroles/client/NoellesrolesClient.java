@@ -546,7 +546,7 @@ public class NoellesrolesClient implements ClientModInitializer {
                     instanceof org.agmas.noellesroles.content.block_entity.scene.TrainDepartureBlockEntity be) {
                 mc.setScreen(new org.agmas.noellesroles.client.screen.TrainDepartureConfigScreen(
                         pos, be.getModelFile(), be.getIntervalSeconds(), be.getDestination() != null,
-                        be.isReversed()));
+                        be.isReversed(), be.getSpeedPerSecond()));
             }
         };
         EntityRendererRegistry.register(ModEntities.THREAD_BALL,

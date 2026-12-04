@@ -66,12 +66,14 @@ public class TrainTimetableRenderer implements BlockEntityRenderer<TrainTimetabl
 
         Matrix4f matrix = poseStack.last().pose();
         PoseStack.Pose pose = poseStack.last();
+        // 注意：BufferSource 对非固定 RenderType 只用一个共享 BufferBuilder，
+        // 再取一次 getBuffer 会把上一个 builder endBatch 掉，所以必须取完一种就画完一种。
         VertexConsumer front = bufferSource.getBuffer(BOARD);
-        VertexConsumer back = bufferSource.getBuffer(BOARD_BACK);
-
         // 正面：时刻表图案
         quad(front, matrix, pose, X0, Y0, Z_FRONT, X1, Y0, Z_FRONT, X1, Y1, Z_FRONT, X0, Y1, Z_FRONT,
                 0.0F, 0.0F, 1.0F, 1.0F, packedLight, packedOverlay, 0.0F, 0.0F, 1.0F);
+
+        VertexConsumer back = bufferSource.getBuffer(BOARD_BACK);
         // 背面：金属背板，顶点顺序反过来，从背后看图案不镜像
         quad(back, matrix, pose, X1, Y0, Z_BACK, X0, Y0, Z_BACK, X0, Y1, Z_BACK, X1, Y1, Z_BACK,
                 0.0F, 0.0F, 1.0F, 1.0F, packedLight, packedOverlay, 0.0F, 0.0F, -1.0F);

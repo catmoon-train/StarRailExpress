@@ -272,14 +272,14 @@ public final class TrainPackets {
     }
 
     /** 出发点配置保存：模型文件 + 发车间隔（秒）。 */
-    public record ConfigC2S(BlockPos pos, String model, int intervalSeconds,
-                            boolean reversed) implements CustomPacketPayload {
+    public record ConfigC2S(BlockPos pos, String model, int intervalSeconds, boolean reversed,
+                            float speedPerTick) implements CustomPacketPayload {
         public static final Type<ConfigC2S> TYPE = new Type<>(Noellesroles.id("train_config"));
         public static final StreamCodec<FriendlyByteBuf, ConfigC2S> CODEC =
                 StreamCodec.ofMember(ConfigC2S::write, ConfigC2S::new);
 
         private ConfigC2S(FriendlyByteBuf buf) {
-            this(buf.readBlockPos(), buf.readUtf(128), buf.readVarInt(), buf.readBoolean());
+            this(buf.readBlockPos(), buf.readUtf(128), buf.readVarInt(), buf.readBoolean(), buf.readFloat());
         }
 
         private void write(FriendlyByteBuf buf) {
@@ -287,6 +287,7 @@ public final class TrainPackets {
             buf.writeUtf(model, 128);
             buf.writeVarInt(intervalSeconds);
             buf.writeBoolean(reversed);
+            buf.writeFloat(speedPerTick);
         }
 
         @Override
@@ -302,7 +303,8 @@ public final class TrainPackets {
                 }
                 BlockEntity be = player.serverLevel().getBlockEntity(payload.pos());
                 if (be instanceof TrainDepartureBlockEntity departure) {
-                    departure.setConfig(payload.model(), payload.intervalSeconds(), payload.reversed());
+                    departure.setConfig(payload.model(), payload.intervalSeconds(), payload.reversed(),
+                            payload.speedPerTick());
                     TrainRuntime.forget(payload.pos());
                     player.serverLevel().sendBlockUpdated(payload.pos(),
                             player.serverLevel().getBlockState(payload.pos()),

@@ -137,8 +137,10 @@ public class TrainTimetableBlock extends BaseEntityBlock {
             REMOVING.set(true);
             try {
                 Direction facing = state.getValue(FACING);
+                // 被破坏的可能不是锚点格，先按 PART 反推出锚点，再以锚点为基准清理整块板。
+                BlockPos anchor = pos.subtract(partOffset(facing, state.getValue(PART)));
                 for (int part = 0; part < 6; part++) {
-                    BlockPos target = pos.offset(partOffset(facing, part));
+                    BlockPos target = anchor.offset(partOffset(facing, part));
                     if (!target.equals(pos) && level.getBlockState(target).is(this)) {
                         level.setBlock(target, Blocks.AIR.defaultBlockState(),
                                 Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);

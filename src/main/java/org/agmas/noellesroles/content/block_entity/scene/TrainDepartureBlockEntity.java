@@ -35,10 +35,15 @@ public class TrainDepartureBlockEntity extends BlockEntity {
     public static final int DEFAULT_INTERVAL_SECONDS = 30;
     public static final int MIN_INTERVAL_SECONDS = 2;
     public static final int MAX_INTERVAL_SECONDS = 180;
+    /** 行驶速度，单位：格/刻（0.75 约等于 15 格/秒）。 */
+    public static final float DEFAULT_SPEED = 0.75F;
+    public static final float MIN_SPEED = 0.05F;
+    public static final float MAX_SPEED = 3.0F;
 
     private String modelFile = "";
     private int intervalSeconds = DEFAULT_INTERVAL_SECONDS;
     private boolean reversed;
+    private float speed = DEFAULT_SPEED;
     private @Nullable BlockPos destination;
 
     public TrainDepartureBlockEntity(BlockPos pos, BlockState state) {
@@ -65,10 +70,21 @@ public class TrainDepartureBlockEntity extends BlockEntity {
         return reversed;
     }
 
-    public void setConfig(String modelFile, int intervalSeconds, boolean reversed) {
+    /** 行驶速度，单位：格/刻。 */
+    public float getSpeed() {
+        return Mth.clamp(speed, MIN_SPEED, MAX_SPEED);
+    }
+
+    /** 行驶速度，单位：格/秒，供界面显示与输入。 */
+    public float getSpeedPerSecond() {
+        return getSpeed() * 20.0F;
+    }
+
+    public void setConfig(String modelFile, int intervalSeconds, boolean reversed, float speedPerTick) {
         this.modelFile = modelFile == null ? "" : modelFile;
         this.intervalSeconds = Mth.clamp(intervalSeconds, MIN_INTERVAL_SECONDS, MAX_INTERVAL_SECONDS);
         this.reversed = reversed;
+        this.speed = Mth.clamp(speedPerTick, MIN_SPEED, MAX_SPEED);
         setChanged();
         TrainRuntime.forget(getBlockPos());
     }
@@ -92,6 +108,7 @@ public class TrainDepartureBlockEntity extends BlockEntity {
         tag.putString("ModelFile", modelFile);
         tag.putInt("IntervalSeconds", intervalSeconds);
         tag.putBoolean("Reversed", reversed);
+        tag.putFloat("Speed", speed);
         if (destination != null) {
             tag.putInt("DestX", destination.getX());
             tag.putInt("DestY", destination.getY());
@@ -105,6 +122,7 @@ public class TrainDepartureBlockEntity extends BlockEntity {
         modelFile = tag.getString("ModelFile");
         intervalSeconds = Mth.clamp(tag.getInt("IntervalSeconds"), MIN_INTERVAL_SECONDS, MAX_INTERVAL_SECONDS);
         reversed = tag.getBoolean("Reversed");
+        speed = tag.contains("Speed") ? Mth.clamp(tag.getFloat("Speed"), MIN_SPEED, MAX_SPEED) : DEFAULT_SPEED;
         destination = tag.contains("DestX")
                 ? new BlockPos(tag.getInt("DestX"), tag.getInt("DestY"), tag.getInt("DestZ"))
                 : null;
