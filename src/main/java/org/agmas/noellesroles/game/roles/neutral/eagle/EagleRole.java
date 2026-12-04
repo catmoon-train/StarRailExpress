@@ -216,6 +216,11 @@ public final class EagleRole extends CustomWinnerRole {
 
         Vec3 origin = eagle.getEyePosition();
         Vec3 look = eagle.getLookAngle().normalize();
+        // 与场景喷火装置喷火时相同的轰鸣声：每 8 tick 一次，按位置广播给附近玩家。
+        if (level.getGameTime() % 8L == 0L) {
+            level.playSound(null, eagle.blockPosition(), SoundEvents.FIRE_AMBIENT,
+                    SoundSource.PLAYERS, 1.0F, 0.8F);
+        }
         ParticleFx.sendCustom(level, FLAME_FX, origin, 1, eagle.getYRot(), eagle.getXRot(), (float) FLAME_RANGE);
 
         for (ServerPlayer target : level.players()) {

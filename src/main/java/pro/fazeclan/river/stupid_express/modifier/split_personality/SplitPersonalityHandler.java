@@ -23,6 +23,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
+import org.agmas.harpymodloader.events.ModdedRoleAssigned;
 import org.agmas.noellesroles.game.roles.killer.manipulator.InControlCCA;
 import org.agmas.noellesroles.utils.RoleUtils;
 import pro.fazeclan.river.stupid_express.StupidExpress;
@@ -41,6 +42,17 @@ import java.util.UUID;
 public class SplitPersonalityHandler {
 
     public static void init() {
+        // 转成返魂义警等不适用职业时，整对双重人格都要解散。
+        // 必须走带事件的移除入口，否则 SplitPersonalityComponent / InControlCCA 会残留到下一局。
+        ModdedRoleAssigned.EVENT.register((player, role) -> {
+            if (player == null || RoleUtils.isModifierApplicable(SEModifiers.SPLIT_PERSONALITY, role)) {
+                return;
+            }
+            if (WorldModifierComponent.KEY.get(player.serverLevel())
+                    .isModifier(player, SEModifiers.SPLIT_PERSONALITY)) {
+                removeSplitPair(player);
+            }
+        });
         AllowPlayerDeath.EVENT.register((victim, deathReason) -> {
             if (!(victim instanceof ServerPlayer serverVictim)) {
                 return true;
@@ -202,6 +214,26 @@ public class SplitPersonalityHandler {
         SplitPersonalityComponent.KEY.get(player).init();
         SkinSplitPersonalityComponent.KEY.get(player).clear();
         SkinSplitPersonalityComponent.KEY.get(player).sync();
+    }
+
+    /** 解散整对双重人格；先记下同伴再移除，避免事件回调把组件清空后取不到 UUID。 */
+    private static void removeSplitPair(ServerPlayer player) {
+        var component = SplitPersonalityComponent.KEY.get(player);
+        UUID otherUuid = null;
+        if (component != null) {
+            otherUuid = component.isMainPersonality()
+                    ? component.getSecondPersonality()
+                    : component.getMainPersonality();
+        }
+        RoleUtils.removeModifier(player, SEModifiers.SPLIT_PERSONALITY);
+        if (otherUuid == null || player.getServer() == null) {
+            return;
+        }
+        ServerPlayer other = player.getServer().getPlayerList().getPlayer(otherUuid);
+        if (other != null && WorldModifierComponent.KEY.get(other.serverLevel())
+                .isModifier(other, SEModifiers.SPLIT_PERSONALITY)) {
+            RoleUtils.removeModifier(other, SEModifiers.SPLIT_PERSONALITY);
+        }
     }
 
     private static void revivePlayer(ServerPlayer player, SplitPersonalityComponent component) {

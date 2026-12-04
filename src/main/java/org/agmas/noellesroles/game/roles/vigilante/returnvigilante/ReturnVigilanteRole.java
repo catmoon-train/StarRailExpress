@@ -140,13 +140,17 @@ public class ReturnVigilanteRole extends NormalRole {
                             .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        component.consumeSkill(sp);
-        openPicker(sp);
-        return true;
+        // 页面可被取消：此时只打开选择器，不扣次数、不进入冷却。
+        component.setAwaitingPick(true);
+        if (!openPicker(sp)) {
+            component.setAwaitingPick(false);
+            return false;
+        }
+        return false;
     }
 
     /** 下发可选房间列表，页面由客户端绘制。 */
-    private static void openPicker(ServerPlayer sp) {
+    private static boolean openPicker(ServerPlayer sp) {
         AreasWorldComponent areas = AreasWorldComponent.KEY.get(sp.level());
         List<Integer> rooms = new ArrayList<>();
         for (int room = 1; room <= areas.getRoomCount(); room++) {
@@ -158,9 +162,10 @@ public class ReturnVigilanteRole extends NormalRole {
             sp.displayClientMessage(
                     Component.translatable("message.noellesroles.return_vigilante.no_room")
                             .withStyle(ChatFormatting.RED), true);
-            return;
+            return false;
         }
         ServerPlayNetworking.send(sp, new ReturnVigilanteRoomListS2CPacket(rooms));
+        return true;
     }
 
     /** 服务端处理页面回传；所有选择都重新校验，防止伪造包。 */
@@ -172,7 +177,10 @@ public class ReturnVigilanteRole extends NormalRole {
             component.setAwaitingPick(false);
             return;
         }
-        if (!component.isWaitingRebirth() || component.isTrulyDead()) return;
+        if (!component.isWaitingRebirth() || component.isTrulyDead()) {
+            component.setAwaitingPick(false);
+            return;
+        }
 
         AreasWorldComponent areas = AreasWorldComponent.KEY.get(sp.level());
         Vec3 spawn = payload.room() >= 1 && payload.room() <= areas.getRoomCount()
@@ -181,10 +189,12 @@ public class ReturnVigilanteRole extends NormalRole {
             sp.displayClientMessage(
                     Component.translatable("message.noellesroles.return_vigilante.spawn_failed")
                             .withStyle(ChatFormatting.RED), true);
+            component.setAwaitingPick(false);
             return;
         }
 
-        component.setAwaitingPick(false);
+        // 确认选择后才真正消耗次数与冷却；取消或无效房间都不会消耗。
+        component.consumeSkill(sp);
         GameUtils.revivePlayer(sp, spawn.x, spawn.y + 1.0D, spawn.z);
         RoleUtils.changeRole(sp, TMMRoles.VIGILANTE, true, false, false, false, true);
         RoleUtils.sendWelcomeAnnouncement(sp, TMMRoles.VIGILANTE);

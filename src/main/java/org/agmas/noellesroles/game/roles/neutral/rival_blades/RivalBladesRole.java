@@ -102,7 +102,7 @@ public class RivalBladesRole extends CustomWinnerRole {
         setCannotAppearInCommandBlockEvent(true);
         setNotCountedInOtherRoleVictory(true);
         setDefaultMax(1);
-        setDefaultEnableChance(5000);
+        setDefaultEnableChance(3500);
         setDefaultEnableNeededPlayerCount(12);
         setAddedVersion("4.5");
     }
