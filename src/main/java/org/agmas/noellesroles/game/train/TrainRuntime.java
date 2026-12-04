@@ -15,6 +15,7 @@
 
 package org.agmas.noellesroles.game.train;
 
+import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.index.TMMSounds;
@@ -37,6 +38,7 @@ import org.agmas.noellesroles.init.ModSceneBlocks;
 import org.agmas.noellesroles.packet.TrainPackets;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -140,6 +142,51 @@ public final class TrainRuntime {
             }
         }
         return min == Long.MAX_VALUE ? -1L : Math.max(0L, min);
+    }
+
+    /** 时刻表上的一行：线路字母 + 距发车剩余秒数。 */
+    public record DepartureInfo(char label, int seconds) {
+    }
+
+    /**
+     * 当前维度、当前游玩区域内的发车班次，按剩余时间升序。
+     *
+     * <p>其它维度的出发点、以及落在模板区（游玩区域外）的出发点都会被排除；
+     * 字母按出发点登记顺序固定分配，不随倒计时排序变化。
+     */
+    public static List<DepartureInfo> departureSchedule(ServerLevel level) {
+        if (!GameUtils.isGameStarted || DEPARTURES.isEmpty() || level == null) {
+            return List.of();
+        }
+        AABB playArea = null;
+        AreasWorldComponent areas = AreasWorldComponent.KEY.get(level);
+        if (areas != null) {
+            AABB configured = areas.getPlayArea();
+            // 默认 / 未配置的空区域不作为过滤条件，避免误杀全部班次。
+            if (configured != null && configured.getXsize() >= 2.0D && configured.getZsize() >= 2.0D) {
+                playArea = configured;
+            }
+        }
+        long now = level.getGameTime();
+        List<DepartureInfo> result = new ArrayList<>();
+        int index = 0;
+        for (Map.Entry<BlockPos, Departure> entry : DEPARTURES.entrySet()) {
+            Departure state = entry.getValue();
+            if (state.level != level) {
+                continue;
+            }
+            if (playArea != null && !playArea.contains(entry.getKey().getCenter())) {
+                continue;
+            }
+            if (index >= 26) {
+                break;
+            }
+            char label = (char) ('A' + index++);
+            long remaining = state.nextDeparture - now;
+            result.add(new DepartureInfo(label, (int) Math.max(0L, (remaining + 19L) / 20L)));
+        }
+        result.sort(Comparator.comparingInt(DepartureInfo::seconds));
+        return result;
     }
 
     /** 发车：创建运行实例并广播一次发车包。 */

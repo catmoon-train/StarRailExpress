@@ -18,68 +18,117 @@ package org.agmas.noellesroles.content.block_entity.scene;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.agmas.noellesroles.game.train.TrainRuntime;
+import org.agmas.noellesroles.game.train.TrainRuntime.DepartureInfo;
 import org.agmas.noellesroles.init.ModSceneBlocks;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
+
 /**
- * 时刻表锚点：每 5 tick 采样一次「距下一班发车还有几秒」并同步给客户端，渲染器只做展示。
+ * 时刻表锚点：每 5 tick 采样一次当前游玩区内的发车班次并同步给客户端，
+ * 渲染器只负责把每一条画成「A班次：还有 xx 秒」这样的文字。
  *
- * <p>倒计时属于派生数据，不写脏数据、不标脏区块，避免保存世界时反复重写区块。
+ * <p>班次属于派生数据，不写脏数据、不标脏区块，避免保存世界时反复重写区块；
+ * 只有数值真正变化时才把状态推给追踪中的客户端。
  */
 public class TrainTimetableBlockEntity extends BlockEntity {
-    /** -1 表示当前没有已配置的班次。 */
-    private int nextSeconds = -1;
+    /** 面板最多显示的班次数，避免文字溢出薄板。 */
+    public static final int MAX_ROWS = 6;
+
+    private DepartureInfo[] schedule = new DepartureInfo[0];
     private int tickCounter;
 
     public TrainTimetableBlockEntity(BlockPos pos, BlockState state) {
         super(ModSceneBlocks.TRAIN_TIMETABLE_ENTITY, pos, state);
     }
 
-    public int getNextSeconds() {
-        return nextSeconds;
+    /** 当前游玩区内的班次（按剩余时间升序）。 */
+    public DepartureInfo[] getSchedule() {
+        return schedule;
     }
 
-    private void setNextSeconds(int seconds) {
-        if (this.nextSeconds == seconds) {
-            return;
+    private void setSchedule(List<DepartureInfo> values) {
+        if (values.size() == schedule.length) {
+            boolean same = true;
+            for (int i = 0; i < values.size(); i++) {
+                if (!schedule[i].equals(values.get(i))) {
+                    same = false;
+                    break;
+                }
+            }
+            if (same) {
+                return;
+            }
         }
-        this.nextSeconds = seconds;
-        // 倒计时是每秒都会变的"派生数据"，不进存档、也不标脏 chunk：
-        // 每 tick/每秒 setChanged() 会让区块一直处于 unsaved，保存世界时反复重写同一批区块。
-        // 参考 DisplayBlockEntityBase / CameraBlockEntity，只把状态推给追踪中的客户端。
+        schedule = values.toArray(new DepartureInfo[0]);
+        // 派生数据每秒都在变，不 setChanged() / 不标脏 chunk，只推给追踪中的客户端。
         if (level != null && !level.isClientSide && level.isLoaded(getBlockPos())) {
             BlockState state = getBlockState();
-            level.sendBlockUpdated(getBlockPos(), state, state, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+            level.sendBlockUpdated(getBlockPos(), state, state, Block.UPDATE_CLIENTS);
         }
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, TrainTimetableBlockEntity be) {
-        // 倒计时按秒变化，每 5 tick 采样一次即可，避免每个时刻表每 tick 都做一次全局查询。
+        // 倒计时按秒变化，每 5 tick 采样一次；TrainRuntime 内部只做一次线性扫描。
         if (be.tickCounter++ % 5 != 0) {
             return;
         }
-        long ticks = TrainRuntime.nextDepartureTicks();
-        int seconds = ticks < 0 ? -1 : (int) ((ticks + 19L) / 20L);
-        be.setNextSeconds(seconds);
+        List<DepartureInfo> values = TrainRuntime.departureSchedule(
+                level instanceof ServerLevel serverLevel ? serverLevel : null);
+        if (values.size() > MAX_ROWS) {
+            values = values.subList(0, MAX_ROWS);
+        }
+        be.setSchedule(values);
     }
 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        tag.putInt("NextSeconds", nextSeconds);
+        ListTag list = new ListTag();
+        for (DepartureInfo info : schedule) {
+            CompoundTag entry = new CompoundTag();
+            entry.putString("L", String.valueOf(info.label()));
+            entry.putInt("S", info.seconds());
+            list.add(entry);
+        }
+        tag.put("Schedule", list);
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        nextSeconds = tag.getInt("NextSeconds");
+        ListTag list = tag.getList("Schedule", Tag.TAG_COMPOUND);
+        if (list.isEmpty() && tag.contains("Countdowns")) {
+            // 兼容上一版：只有倒计时数字时按 A/B/C 顺序恢复。
+            ListTag old = tag.getList("Countdowns", Tag.TAG_COMPOUND);
+            int count = Math.min(old.size(), MAX_ROWS);
+            DepartureInfo[] restored = new DepartureInfo[count];
+            for (int i = 0; i < count; i++) {
+                restored[i] = new DepartureInfo((char) ('A' + i), old.getCompound(i).getInt("S"));
+            }
+            schedule = restored;
+            return;
+        }
+        int count = Math.min(list.size(), MAX_ROWS);
+        DepartureInfo[] restored = new DepartureInfo[count];
+        for (int i = 0; i < count; i++) {
+            CompoundTag entry = list.getCompound(i);
+            String label = entry.getString("L");
+            char letter = label.isEmpty() ? (char) ('A' + i) : label.charAt(0);
+            restored[i] = new DepartureInfo(letter, entry.getInt("S"));
+        }
+        schedule = restored;
     }
 
     @Override

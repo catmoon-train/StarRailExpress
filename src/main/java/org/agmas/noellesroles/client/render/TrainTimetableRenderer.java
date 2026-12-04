@@ -28,6 +28,7 @@ import net.minecraft.network.chat.Component;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.content.block.scene.TrainTimetableBlock;
 import org.agmas.noellesroles.content.block_entity.scene.TrainTimetableBlockEntity;
+import org.agmas.noellesroles.game.train.TrainRuntime;
 import org.joml.Matrix4f;
 
 /**
@@ -87,14 +88,24 @@ public class TrainTimetableRenderer implements BlockEntityRenderer<TrainTimetabl
         quad(back, matrix, pose, X1, Y0, Z_FRONT, X1, Y0, Z_BACK, X1, Y1, Z_BACK, X1, Y1, Z_FRONT,
                 0.875F, 0.0F, 1.0F, 1.0F, packedLight, packedOverlay, 1.0F, 0.0F, 0.0F);
 
-        String text = be.getNextSeconds() < 0
-                ? Component.translatable("block.noellesroles.train_timetable.no_train").getString()
-                : Component.translatable("block.noellesroles.train_timetable.countdown", be.getNextSeconds())
-                        .getString();
+        TrainRuntime.DepartureInfo[] schedule = be.getSchedule();
         // 文字贴在正面板外侧，避免被板面深度剔除。
         poseStack.pushPose();
         poseStack.translate(0.0D, 0.0D, Z_FRONT + 0.005D);
-        StationRenderHelper.drawCenteredText(poseStack, bufferSource, text, 0.30F, 0.02F, 0xFF3E2A14);
+        if (schedule.length == 0) {
+            StationRenderHelper.drawCenteredText(poseStack, bufferSource,
+                    Component.translatable("block.noellesroles.train_timetable.no_train").getString(),
+                    0.30F, 0.02F, 0xFF3E2A14);
+        } else {
+            // 每条线路一行，最近一班在最上；行距 0.14 格，最多 6 行也不会溢出板面。
+            float y = 0.30F;
+            for (TrainRuntime.DepartureInfo info : schedule) {
+                String text = Component.translatable("block.noellesroles.train_timetable.countdown",
+                        String.valueOf(info.label()), info.seconds()).getString();
+                StationRenderHelper.drawCenteredText(poseStack, bufferSource, text, y, 0.02F, 0xFF3E2A14);
+                y += 0.14F;
+            }
+        }
         poseStack.popPose();
         poseStack.popPose();
     }
