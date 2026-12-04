@@ -63,6 +63,7 @@ public class SREEventRegister {
     public static void registerEventHandlers() {
         PlayerInteractionHandler.register();
         EntityInteractionHandler.register();
+        io.wifi.starrailexpress.station.StationEvents.register();
         AFKEventHandler.register();
         PlayerMountainHandler.register();
         io.wifi.starrailexpress.game.modes.funny.mob.MobRiotRules.registerEvents();

@@ -5096,5 +5096,11 @@
   "tooltip.starrailexpress.discount_coupon.surcharge": "溢价：%s 折（比原价更贵，商店不会自动使用）",
   "tooltip.starrailexpress.sleeping_bag": "右键直接躺在地上睡觉，持续 %s 秒",
   "tooltip.starrailexpress.sleeping_bag.cooldown": "起身后冷却 %s 秒",
-  "tooltip.starrailexpress.sleeping_bag.wake": "受到攻击或按下潜行会提前醒来"
+  "tooltip.starrailexpress.sleeping_bag.wake": "受到攻击或按下潜行会提前醒来",
+  "block.starrailexpress.tech_panel": "星穹灰白装甲板",
+  "block.starrailexpress.tech_light_strip": "星穹发光导流带",
+  "block.starrailexpress.holo_screen": "悬浮全息电子屏",
+  "block.starrailexpress.holo_armillary": "全息星象浑天仪",
+  "block.starrailexpress.warp_pad": "星穹量子传送阵",
+  "block.starrailexpress.tech_terminal": "科幻交互控制台"
 }
