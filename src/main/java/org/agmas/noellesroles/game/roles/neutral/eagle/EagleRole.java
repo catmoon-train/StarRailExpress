@@ -14,7 +14,9 @@ import io.wifi.starrailexpress.event.GameUtilityEvents;
 import io.wifi.starrailexpress.event.GameplayExtensionEvents;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.index.TMMItems;
 import io.wifi.starrailexpress.util.ParticleFx;
+import io.wifi.starrailexpress.util.ShopEntry;
 import io.wifi.starrailexpress.util.SRENetworkMessageUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -31,6 +33,8 @@ import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role_data.neutral.EagleRoleData;
 import org.agmas.noellesroles.utils.RoleUtils;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.OptionalInt;
 import java.util.UUID;
 
@@ -59,6 +63,13 @@ public final class EagleRole extends CustomWinnerRole {
     public boolean canUseInstinct(Player player) {
         EagleRoleData data = data(player);
         return data != null && data.unlocked;
+    }
+
+    @Override
+    public List<ShopEntry> getShopEntries() {
+        List<ShopEntry> entries = new ArrayList<>();
+        entries.add(new ShopEntry(TMMItems.LOCKPICK.getDefaultInstance(), 100, ShopEntry.Type.TOOL));
+        return entries;
     }
 
     public static EagleRoleData data(Player player) {

@@ -3968,7 +3968,7 @@ public class ModRoles {
             .setDefaultMax(1)
             .setToggledOnInstinctType(InstinctType.OBSERVER_ROLE_COLOR);
 
-    /** 老鹰：仅在带激光轰击装置的地图刷新，25%概率，最多1人，4.5版本新增。 */
+    /** 老鹰：仅在带激光轰击装置的地图刷新，25%概率，最多1人，商店100金币出售开锁器，4.5版本新增。 */
     public static final ResourceLocation EAGLE_ID = Noellesroles.id("eagle");
     public static final SRERole EAGLE = TMMRoles.registerRole(
             new org.agmas.noellesroles.game.roles.neutral.eagle.EagleRole(EAGLE_ID))
