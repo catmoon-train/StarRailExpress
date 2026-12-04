@@ -234,17 +234,17 @@ public final class RivalBladesFxClient {
         if (introShakeTicks > 0) {
             introShakeTicks--;
         }
-        // 震屏后画面转黑，镜头回到本人视角前后保持黑场，再慢慢亮起
-        int blackStart = shakeTick + 2;
-        if (introTicks >= blackStart && introTicks < blackStart + 22) {
-            introBlack = Math.min(1.0F, introBlack + 0.18F);
-        } else if (introTicks >= introDuration - 26) {
-            introBlack = Math.max(0.0F, introBlack - 0.055F);
+        // 震屏后画面转黑，镜头回到本人视角后慢慢亮起
+        int blackStart = shakeTick + 4;
+        if (introTicks >= blackStart && introTicks < introDuration) {
+            introBlack = Math.min(1.0F, introBlack + 0.15F);
+        } else if (introTicks >= introDuration) {
+            introBlack = Math.max(0.0F, introBlack - 0.10F);
         }
         if (mc.player != null) {
             RivalBladesClientState.fadeToBlack(introBlack);
         }
-        if (introTicks >= introDuration + 26) {
+        if (introTicks >= introDuration + 14) {
             introActive = false;
             introBlack = 0.0F;
         }
@@ -303,10 +303,10 @@ public final class RivalBladesFxClient {
             if (time < appear) {
                 continue;
             }
-            float p = Mth.clamp((time - appear) / 12.0F, 0.0F, 1.0F);
+            float p = Mth.clamp((time - appear) / 6.0F, 0.0F, 1.0F);
             // overshoot 弹入：0 → 1.25 → 1
             float pop = p < 0.6F ? (p / 0.6F) * 1.28F : 1.28F - (p - 0.6F) / 0.4F * 0.28F;
-            float alpha = Mth.clamp((time - appear) / 6.0F, 0.0F, 1.0F);
+            float alpha = Mth.clamp((time - appear) / 4.0F, 0.0F, 1.0F);
             // 冲击：每个字出现瞬间抖一下
             float jitter = p < 0.35F ? (float) Math.sin((time - appear) * 2.4F) * 3.0F : 0.0F;
             float scale = totalScale * Math.max(0.2F, pop);
@@ -323,7 +323,7 @@ public final class RivalBladesFxClient {
 
         // 底部副标题：一声低吼般的提示
         if (time >= appearTicks[3]) {
-            float alpha = Mth.clamp((time - appearTicks[3]) / 10.0F, 0.0F, 1.0F);
+            float alpha = Mth.clamp((time - appearTicks[3]) / 6.0F, 0.0F, 1.0F);
             Component subtitle = Component.translatable("hud.noellesroles.rival_blades.battle_start")
                     .withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
             int color = ((int) (alpha * 220.0F) << 24) | 0xFF5544;

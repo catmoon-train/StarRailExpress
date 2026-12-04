@@ -100,8 +100,19 @@ public final class RivalBladesClient {
             return TrueFalseResult.PASS;
         });
 
-        // 双方在对决期间全程以赤红/苍蓝边框向所有存活玩家与旁观者高亮发光
+        // 双方在对决期间全程以赤红/苍蓝边框向所有存活玩家与旁观者高亮发光；
+        // 锦标赛模式下：存活玩家仅能透视/高亮自己当前的目标，避免场上全员高亮分不清目标
         CommonInstinctEvents.ALIVE_COMMON_BEFORE_EVENT.register((self, target, instinctEnabled) -> {
+            RivalBladesRoleData selfData = RoleData.getNullable(RivalBladesRoleData.class, self);
+            if (selfData != null && selfData.tournament) {
+                if (target instanceof Player tp) {
+                    if (selfData.rivalUuid != null && tp.getUUID().equals(selfData.rivalUuid)) {
+                        return TrueFalseAndCustomResult.custom(RivalBladesRules.COLOR_CRIMSON);
+                    }
+                    return TrueFalseAndCustomResult.disallow();
+                }
+                return TrueFalseAndCustomResult.pass();
+            }
             if (target instanceof Player tp && RivalBladesClientState.isDueling(tp.getUUID())) {
                 var e = RivalBladesClientState.getEntry(tp.getUUID());
                 if (e != null) {

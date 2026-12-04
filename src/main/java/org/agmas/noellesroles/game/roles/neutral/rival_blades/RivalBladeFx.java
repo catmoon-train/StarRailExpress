@@ -25,17 +25,17 @@ public final class RivalBladeFx {
     private static final double BROADCAST_RANGE_SQR = 64.0D * 64.0D;
 
     /** 开局演出运镜各段时长（tick），与 {@link RivalBladesRole} 发出的轨道保持一致。 */
-    public static final int INTRO_DURATION_TICKS = 214;
+    public static final int INTRO_DURATION_TICKS = 96;
     /** 「战」字出现时刻（tick），以双方分别运镜的第一帧为 0。 */
-    public static final int INTRO_TEXT_FIRST_TICK = 110;
+    public static final int INTRO_TEXT_FIRST_TICK = 50;
     /** 「斗」字出现时刻（tick）。 */
-    public static final int INTRO_TEXT_SECOND_TICK = 130;
+    public static final int INTRO_TEXT_SECOND_TICK = 56;
     /** 「开」字出现时刻（tick）。 */
-    public static final int INTRO_TEXT_THIRD_TICK = 150;
+    public static final int INTRO_TEXT_THIRD_TICK = 62;
     /** 「始」字出现时刻（tick）。 */
-    public static final int INTRO_TEXT_FOURTH_TICK = 170;
+    public static final int INTRO_TEXT_FOURTH_TICK = 68;
     /** 震屏 + 变黑 + 回到玩家视角的时刻（tick）。 */
-    public static final int INTRO_SHAKE_TICK = 190;
+    public static final int INTRO_SHAKE_TICK = 74;
 
     /** 命中 / 受击反馈。{@code attacker} 与 {@code victim} 都必须是在场玩家。 */
     public static void hit(
@@ -65,19 +65,20 @@ public final class RivalBladeFx {
         }
     }
 
-    /** 振刀（格挡 / 拼刀 / 拼刀结算）：全场近距离观众一起震屏 + 火花定格。 */
-    public static void parry(ServerLevel level, Vec3 origin, UUID actorId, float strength) {
-        if (level == null) {
+    /**
+     * 振刀 / 格挡成功：<b>只</b>发给指定的一方，绝不扩散给对手或旁观者。
+     *
+     * <p>格挡是「我挡住了」的个人反馈，对手此时应该被弹开 / 进入角力，而不是跟着一起震屏。</p>
+     *
+     * @param receiver 应该震屏的一方（正在格挡、成功架住的那名玩家）
+     */
+    public static void parryTo(ServerPlayer receiver, Vec3 origin, float strength) {
+        if (receiver == null) {
             return;
         }
-        RivalBladeFxS2CPacket packet = RivalBladeFxS2CPacket.at(
-                RivalBladeFxS2CPacket.EVENT_PARRY, actorId == null ? ZERO_UUID : actorId,
-                origin.x, origin.y, origin.z, strength);
-        for (ServerPlayer viewer : level.players()) {
-            if (viewer.distanceToSqr(origin) <= BROADCAST_RANGE_SQR) {
-                ServerPlayNetworking.send(viewer, packet);
-            }
-        }
+        ServerPlayNetworking.send(receiver, RivalBladeFxS2CPacket.at(
+                RivalBladeFxS2CPacket.EVENT_PARRY, receiver.getUUID(),
+                origin.x, origin.y, origin.z, strength));
     }
 
     /** 开局演出的时间基准信号，方便客户端在暂停/卡顿时仍与运镜大致对齐。 */

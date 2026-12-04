@@ -96,6 +96,9 @@ public final class RivalBladeClashManager {
             return false;
         }
 
+        // 必须在清空 parryUntil 之前记录「谁架住了这一刀」：下面立刻会把它清零。
+        boolean aWasParrying = dataA.parryUntil > 0L;
+        boolean bWasParrying = dataB.parryUntil > 0L;
         a.stopUsingItem();
         b.stopUsingItem();
         dataA.parryUntil = 0L;
@@ -118,8 +121,15 @@ public final class RivalBladeClashManager {
                 NRSounds.KATANA_PARRY_1, SoundSource.PLAYERS, 1.3F, 1.0F);
         a.serverLevel().playSound(null, mid.x, mid.y, mid.z,
                 SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.7F, 1.4F);
-        // 振刀交锋瞬间：双方与附近观众一起震屏
-        RivalBladeFx.parry(a.serverLevel(), mid, a.getUUID(), 0.85F);
+        // 只让「架住这一刀」的一方震屏。命中格挡时 a 是出刀方、b 是格挡方；
+        // 双方同时挥刀对劈时没有格挡方，以初始角力倾向判断谁被压制。
+        if (bWasParrying) {
+            RivalBladeFx.parryTo(b, mid, 0.85F);
+        } else if (aWasParrying) {
+            RivalBladeFx.parryTo(a, mid, 0.85F);
+        } else {
+            RivalBladeFx.parryTo(initialGaugeFavorA <= 0 ? b : a, mid, 0.6F);
+        }
 
         syncClashHud(a, b, session, now);
         RivalBladesRole.syncAll(a.serverLevel());
@@ -302,8 +312,9 @@ public final class RivalBladeClashManager {
                     mid, dir, 0.9F);
             level.playSound(null, mid.x, mid.y, mid.z,
                     SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 1.2F, 1.1F);
-            // 拼刀平局：双方被震开的同时全场震屏
-            RivalBladeFx.parry(level, mid, pA.getUUID(), 0.95F);
+            // 拼刀平局：双方同时被震开，因此两人各自震一下，旁观者不波及
+            RivalBladeFx.parryTo(pA, mid, 0.95F);
+            RivalBladeFx.parryTo(pB, mid, 0.95F);
 
             pA.displayClientMessage(Component.translatable("message.noellesroles.rival_blades.clash_tie")
                     .withStyle(ChatFormatting.YELLOW), true);
@@ -337,8 +348,8 @@ public final class RivalBladeClashManager {
                     SoundEvents.WITHER_BREAK_BLOCK, SoundSource.PLAYERS, 1.0F, 1.3F);
             level.playSound(null, mid.x, mid.y, mid.z,
                     NRSounds.KATANA_PARRY_1, SoundSource.PLAYERS, 1.3F, 0.85F);
-            // 拼刀结算：胜方一方的强力振刀震屏
-            RivalBladeFx.parry(level, mid, winner.getUUID(), 1.0F);
+            // 拼刀结算：只有胜方享受这记「斩退宿敌」的强力震屏，败方是被弹开的一方
+            RivalBladeFx.parryTo(winner, mid, 1.0F);
 
             winner.displayClientMessage(Component.translatable("message.noellesroles.rival_blades.clash_win")
                     .withStyle(ChatFormatting.GOLD), true);
