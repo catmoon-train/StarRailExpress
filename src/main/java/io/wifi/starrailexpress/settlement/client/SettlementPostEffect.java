@@ -29,7 +29,7 @@ public final class SettlementPostEffect {
     }
 
     static void render(float partialTick) {
-        if (!SettlementClient.isPlaying() && !SettlementClient.isFinishing()) return;
+        if (!SettlementClient.isPlaying() || failed) return;
         Minecraft mc = Minecraft.getInstance();
         // 到这里 Iris/原版已完成本帧合成；仅取最终主目标，不替换用户已有 post chain。
         try {

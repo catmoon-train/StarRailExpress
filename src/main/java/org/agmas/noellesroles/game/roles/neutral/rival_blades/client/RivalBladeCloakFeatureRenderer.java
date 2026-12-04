@@ -89,7 +89,9 @@ public class RivalBladeCloakFeatureRenderer
         // 下段披风摆尾
         poseStack.translate(0.0F, 0.56F, 0.0F);
         poseStack.mulPose(Axis.XP.rotationDegrees(lowerTilt));
+        bodyVc = bufferSource.getBuffer(RenderType.entityTranslucent(WHITE_TEX));
         drawPanel(bodyVc, poseStack, -0.33F, 0.0F, -0.01F, 0.33F, 0.56F, 0.02F, mainArgb, packedLight);
+        glowVc = bufferSource.getBuffer(RenderType.eyes(WHITE_TEX));
         drawPanel(glowVc, poseStack, -0.34F, 0.0F, -0.012F, -0.305F, 0.56F, 0.022F, trimArgb, 0x00F000F0);
         drawPanel(glowVc, poseStack, 0.305F, 0.0F, -0.012F, 0.34F, 0.56F, 0.022F, trimArgb, 0x00F000F0);
         drawPanel(glowVc, poseStack, -0.34F, 0.52F, -0.014F, 0.34F, 0.57F, 0.024F, trimArgb, 0x00F000F0);

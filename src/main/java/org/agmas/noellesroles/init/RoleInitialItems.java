@@ -28,7 +28,6 @@ import org.agmas.noellesroles.role.ModMeetingRoles;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role.TraitorAndModifiers;
 import org.agmas.noellesroles.role.bouns.BounsRoles;
-import org.agmas.noellesroles.content.item.RivalLongbladeItem;
 import org.agmas.noellesroles.role.touhou.THRedHouseRoles;
 import org.agmas.noellesroles.utils.MCItemsUtils;
 import pro.fazeclan.river.stupid_express.constants.SEItems;
@@ -475,9 +474,11 @@ public class RoleInitialItems {
         arsonistItems.add(() -> SEItems.LIGHTER.getDefaultInstance());
         INITIAL_ITEMS_MAP.put(SERoles.ARSONIST, arsonistItems);
 
-        // 对立双刃初始物品 - 白板长刀（开局、换职业、击杀后重置统一走这套发放逻辑）
+        // 对立双刃初始物品 - 觉醒长刀。
+        // 只有击败宿敌之后才会换成白板长刀（见 RivalBladesRole#onRivalDefeated），
+        // 因此这里必须发默认形态，否则开局、换职业、补配拿到的都是白板刀。
         List<Supplier<ItemStack>> rivalBladesItems = new ArrayList<>();
-        rivalBladesItems.add(RivalLongbladeItem::createBlankStack);
+        rivalBladesItems.add(() -> ModItems.RIVAL_LONGBLADE.getDefaultInstance());
         INITIAL_ITEMS_MAP.put(ModRoles.RIVAL_BLADES, rivalBladesItems);
     }
 

@@ -13,6 +13,7 @@ import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import io.wifi.starrailexpress.event.AllowShootRevolverDrop;
 import io.wifi.starrailexpress.event.GameUtilityEvents;
 import io.wifi.starrailexpress.event.GameplayExtensionEvents;
+import io.wifi.starrailexpress.event.OnGameEnd;
 import io.wifi.starrailexpress.event.OnGameStarted;
 import io.wifi.starrailexpress.event.OnGameTrueStarted;
 import io.wifi.starrailexpress.event.OnPlayerDeath;
@@ -53,6 +54,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.commands.BroadcastCommand;
+import org.agmas.noellesroles.content.item.RivalLongbladeItem;
 import org.agmas.noellesroles.game.modes.rival_blades_tournament.RivalBladesTournamentGameMode;
 import org.agmas.noellesroles.init.RoleInitialItems;
 import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
@@ -305,6 +307,10 @@ public class RivalBladesRole extends CustomWinnerRole {
             initializeMatchPairs(level, true);
         });
 
+        // 对局结束时必须主动清场：披风与发光都靠本职业每 tick 维持，
+        // 结束后如果不清，双方会一直披着战袍披风并保持全场发光。
+        OnGameEnd.EVENT.register((level, game) -> cleanupAfterGame(level));
+
         // 免疫外部强制致死、非对立双刃玩家的伤害，以及坠落列车扣盾回房复活（宿敌未死前）
         GameplayExtensionEvents.ALLOW_KILL_ENTRY.register((victim, body, killer, reason, forced) -> {
             if (!(victim instanceof ServerPlayer sp) || !isDueling(sp)) {
@@ -406,6 +412,47 @@ public class RivalBladesRole extends CustomWinnerRole {
                         .withStyle(ChatFormatting.AQUA), true);
     }
 
+    /**
+     * 对局结束后的清场：熄灭发光、脱掉战袍披风，并清空战斗/拼刀状态。
+     *
+     * <p>披风由客户端同步表 {@code RivalBladesSyncS2CPacket} 驱动，
+     * 发光由 {@code tickDueling} 每 20 tick 续一次 —— 两者都依赖本职业的 tick，
+     * 因此游戏结束后必须显式清一次，否则披风和发光会一直留在原地。</p>
+     *
+     * <p>清完后再广播一次同步包：此时 {@code game.isRunning()} 已不为真，
+     * {@link #buildSyncPacket} 会产出空表，客户端据此立刻收起战袍披风。</p>
+     */
+    private static void cleanupAfterGame(@Nullable ServerLevel level) {
+        if (level == null) {
+            return;
+        }
+        RivalBladeClashManager.clearAll();
+        LAST_WORLD_TICK.remove(level.dimension().location());
+
+        for (ServerPlayer sp : level.players()) {
+            RivalBladeCombat.clearLungeFor(sp.getUUID());
+            if (sp.hasEffect(MobEffects.GLOWING)) {
+                sp.removeEffect(MobEffects.GLOWING);
+            }
+            RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, sp);
+            if (data == null) {
+                continue;
+            }
+            data.wearingCloak = false;
+            data.inClash = false;
+            data.phase = RivalBladesRoleData.Phase.DUELING;
+            data.parryUntil = 0L;
+            data.parryPerfectUntil = 0L;
+            data.dodgeIFramesUntil = 0L;
+            data.staggerUntil = 0L;
+            data.clashCooldownUntil = 0L;
+            data.sync();
+            removeAttackSpeedModifier(sp);
+        }
+        // 收尾广播：让所有客户端（包括旁观者）立刻清掉该玩家身上的战袍披风。
+        syncAll(level);
+    }
+
     private static void initializeMatchPairs(ServerLevel level, boolean playCameraIntro) {
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
         if (game == null || !game.isRunning()) {
@@ -439,9 +486,13 @@ public class RivalBladesRole extends CustomWinnerRole {
             if (data == null) {
                 continue;
             }
-            // 若 OnGameStarted 已初始化过同一配对，则只补播开场运镜
+            // 若 OnGameStarted 已经把这名玩家配好（宿敌一致、仍在对决、手里有长刀），
+            // 则只补播开场运镜，绝不再重置一次战斗状态。
+            // 这里不能用 duelElapsedTicks == 0 判断：OnGameStarted 与 OnGameTrueStarted 之间
+            // tick 已经跑过，计时早就不为 0，会导致第二次配对把已开始的对决整盘重置。
             boolean alreadyInit = data.phase == RivalBladesRoleData.Phase.DUELING
-                    && data.duelElapsedTicks == 0L
+                    && partner != null
+                    && partner.getUUID().equals(data.rivalUuid)
                     && self.getInventory().contains(stack -> stack.is(ModItems.RIVAL_LONGBLADE));
             if (!alreadyInit) {
                 data.resetForMatch();
@@ -579,14 +630,30 @@ public class RivalBladesRole extends CustomWinnerRole {
     /**
      * 发放「对立双刃」的初始长刀。
      *
-     * <p>统一走 {@link RoleInitialItems#addInitialItemsForRole}：白板长刀的图形/自定义名/blank 标记
-     * 都由 {@code INITIAL_ITEMS_MAP} 登记的工厂产出，避免各处手写发刀时口径不一致。</p>
+     * <p>开局、换职业、补配发放的都是「觉醒」长刀（{@code INITIAL_ITEMS_MAP} 登记的默认形态）；
+     * 白板长刀只属于击败宿敌之后的状态，由 {@code onRivalDefeated} 单独发放。
+     * 若背包里残留白板长刀，这里会把它换回觉醒形态。</p>
      */
     private static void giveInitialLongblade(ServerPlayer player) {
-        if (player.getInventory().contains(s -> s.is(ModItems.RIVAL_LONGBLADE))) {
+        // 背包里已经有一把「觉醒」长刀就不用再发。
+        // 但通用开局流程可能先发了一把白板长刀（白板只属于击败宿敌之后的状态），
+        // 这种必须就地换成觉醒形态，否则开局拿到的是白板刀。
+        boolean replacedBlank = false;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack stack = player.getInventory().getItem(i);
+            if (stack.isEmpty() || !stack.is(ModItems.RIVAL_LONGBLADE) || !RivalLongbladeItem.isBlank(stack)) {
+                continue;
+            }
+            player.getInventory().setItem(i, ModItems.RIVAL_LONGBLADE.getDefaultInstance());
+            replacedBlank = true;
+            break;
+        }
+        if (!replacedBlank && player.getInventory().contains(s -> s.is(ModItems.RIVAL_LONGBLADE))) {
             return;
         }
-        RoleInitialItems.addInitialItemsForRole(player, ModRoles.RIVAL_BLADES);
+        if (!replacedBlank) {
+            RoleInitialItems.addInitialItemsForRole(player, ModRoles.RIVAL_BLADES);
+        }
         player.inventoryMenu.broadcastChanges();
     }
 
@@ -772,6 +839,13 @@ public class RivalBladesRole extends CustomWinnerRole {
             return true;
         }
         if (data.rivalUuid == null) {
+            // 开局事件可能因为时序（重连、模式切换、角色重分配）错过配对，
+            // 这里每次都先尝试补配一次，只有确实找不到任何可配对的宿敌时才进入宽限计时，
+            // 避免「普通进游戏就直接判定胜利」。
+            if (tryRepairRivalPair(player, data, level, game)) {
+                data.soloGraceTicks = 0;
+                return true;
+            }
             data.soloGraceTicks++;
             if (data.soloGraceTicks >= RivalBladesRules.SOLO_GRACE_TICKS) {
                 onRivalDefeated(player, false);
@@ -785,9 +859,82 @@ public class RivalBladesRole extends CustomWinnerRole {
                 && game.isRole(rival, ModRoles.RIVAL_BLADES)
                 && (GameUtils.isPlayerAliveAndSurvival(rival) || refugeeActive(rival));
         if (!rivalStillValid) {
+            // 宿敌掉线 / 被改角色时，如果场上还有另一名尚未成对的对立双刃，就先补配，
+            // 不能仅因为「暂时读不到对方实体」就判自己获胜。
+            if (rival == null && tryRepairRivalPair(player, data, level, game)) {
+                data.soloGraceTicks = 0;
+                return true;
+            }
             onRivalDefeated(player, false);
             return false;
         }
+        return true;
+    }
+
+    /**
+     * 为尚未成对的对立双刃补找一个宿敌。
+     *
+     * <p>只在「当前没有有效宿敌」时调用。优先找同样没有宿敌的双刃，其次找宿敌指向自己但自己尚未回填的一方；
+     * 找到后沿用 {@link #initializeMatchPairs} 的同一套初始化（护盾、长刀、披风、阵营色），
+     * 保证补配后的状态与开局正常配对完全一致。</p>
+     *
+     * @return {@code true} 表示补配成功（{@code data.rivalUuid} 已写入）
+     */
+    private static boolean tryRepairRivalPair(
+            ServerPlayer self, RivalBladesRoleData data, ServerLevel level, SREGameWorldComponent game) {
+        if (self == null || data == null || level == null || game == null
+                || data.rivalUuid != null || data.tournament) {
+            return false;
+        }
+        ServerPlayer candidate = null;
+        for (ServerPlayer other : level.players()) {
+            if (other == self || !game.isRole(other, ModRoles.RIVAL_BLADES)
+                    || !GameUtils.isPlayerAliveAndSurvival(other)) {
+                continue;
+            }
+            RivalBladesRoleData otherData = RoleData.getNullable(RivalBladesRoleData.class, other);
+            if (otherData == null || otherData.phase != RivalBladesRoleData.Phase.DUELING
+                    || otherData.rivalUuid != null || otherData.tournament) {
+                continue;
+            }
+            candidate = other;
+            break;
+        }
+        if (candidate == null) {
+            return false;
+        }
+        RivalBladesRoleData candidateData = RoleData.getNullable(RivalBladesRoleData.class, candidate);
+        if (candidateData == null) {
+            return false;
+        }
+
+        int startingCount = Math.max(1, game.getStartingPlayerCount());
+        data.side = 0;
+        data.rivalUuid = candidate.getUUID();
+        data.wearingCloak = true;
+        data.soloGraceTicks = 0;
+        data.sync();
+
+        candidateData.side = 1;
+        candidateData.rivalUuid = self.getUUID();
+        candidateData.wearingCloak = true;
+        candidateData.soloGraceTicks = 0;
+        candidateData.sync();
+
+        for (ServerPlayer blade : new ServerPlayer[] { self, candidate }) {
+            SREArmorPlayerComponent.KEY.get(blade)
+                    .setArmor(RivalBladesRules.initialShields(startingCount), true);
+            DreamHealthComponent.KEY.get(blade).setHealth(DreamHealthComponent.maxHealth());
+            giveInitialLongblade(blade);
+        }
+
+        self.displayClientMessage(
+                Component.translatable("message.noellesroles.rival_blades.pair_repaired")
+                        .withStyle(ChatFormatting.GOLD), false);
+        candidate.displayClientMessage(
+                Component.translatable("message.noellesroles.rival_blades.pair_repaired")
+                        .withStyle(ChatFormatting.GOLD), false);
+        syncAll(level);
         return true;
     }
 

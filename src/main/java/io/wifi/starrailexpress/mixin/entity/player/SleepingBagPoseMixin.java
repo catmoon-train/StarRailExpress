@@ -33,17 +33,26 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Player.class)
 public class SleepingBagPoseMixin {
 
+    /**
+     * 睡袋躺卧期间接管姿态：服务端直接用 {@link Pose#SLEEPING} 躺下（不再需要一张床），
+     * 客户端则外加锁定身体 / 头部朝向。
+     *
+     * <p>注意：服务端也只有这里在设姿态，所以 {@code isLying} 在服务端必须一直为真，
+     * 否则每 tick 的姿态刷新会掉回站立，玩家就无法被判定成「正在睡觉」。</p>
+     */
     @Inject(method = "updatePlayerPose", at = @At("HEAD"), cancellable = true)
     private void sre$sleepingBagLiePose(CallbackInfo ci) {
         Player player = (Player) (Object) this;
         if (SleepingBagManager.isLying(player)) {
             player.setPose(Pose.SLEEPING);
-            Float lockedYaw = SleepingBagManager.getClientLyingYaw(player);
-            if (lockedYaw != null) {
-                player.setYBodyRot(lockedYaw);
-                player.yBodyRotO = lockedYaw;
-                player.setYHeadRot(lockedYaw);
-                player.yHeadRotO = lockedYaw;
+            if (player.level().isClientSide) {
+                Float lockedYaw = SleepingBagManager.getClientLyingYaw(player);
+                if (lockedYaw != null) {
+                    player.setYBodyRot(lockedYaw);
+                    player.yBodyRotO = lockedYaw;
+                    player.setYHeadRot(lockedYaw);
+                    player.yHeadRotO = lockedYaw;
+                }
             }
             ci.cancel();
         }

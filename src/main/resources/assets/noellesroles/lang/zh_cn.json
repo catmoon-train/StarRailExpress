@@ -5711,6 +5711,7 @@
   "message.noellesroles.rival_blades.grant_grenade": "持续激战奖励：获得 手雷！",
   "message.noellesroles.rival_blades.grant_gun": "持续激战奖励：获得 左轮手枪！",
   "message.noellesroles.rival_blades.grant_replenish": "持续激战补给：获得一件战术道具！",
+  "message.noellesroles.rival_blades.pair_repaired": "宿敌配对已修复：你与被重新配对的宿敌继续对决。",
   "message.noellesroles.rival_blades.unlock_tier_1": "战斗阶位 I 解锁：技能「闪避」！",
   "message.noellesroles.rival_blades.unlock_tier_2": "战斗阶位 II 解锁：「疾刃」攻击速度提升！",
   "message.noellesroles.rival_blades.unlock_tier_3": "战斗阶位 III 解锁：「铁心」僵直与格挡冷却缩短！",

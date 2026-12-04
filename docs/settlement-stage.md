@@ -141,12 +141,13 @@
 - 同步远端最新 master 后执行 `./gradlew :test --tests 'io.wifi.starrailexpress.settlement.*' :remapJar --console=plain`：BUILD SUCCESSFUL。10 个结算套件、76 项通过，0 失败/错误/跳过；JAR ZIP 完整性、新身份逻辑入包与定向 `git diff --check` 通过。
 - 未运行本轮 Minecraft 实机截图或 Iris 视觉验收；上述构图计算与纯逻辑回归不代表实机观感已经验收。
 
-### 结算收尾不再闪回 MVP 海报
+### 结算收尾不再闪回 MVP 海报，也不再黑屏
 
 - `SettlementOverlay` 的海报段（`time < POSTER_TICKS`）改成独占画面：页眉、章节字、字幕、跳过签和幕布都等海报收完（`POSTER_TICKS`）再画，章节标题的淡入也从这一刻才开始。旧版在这段窗口里仍然先画页头并保留字幕/跳过签，海报淡出的那几帧会把下面的漫画页头一起闪出来，看起来就是「巨大的 MVP 又闪了一下」。
-- 重叠层不再各用一套时钟：`SettlementClient.clock(partial)`（`playTick + clamp(partial,0,1)`）同时给叠层、舞台渲染、镜头与后处理使用，帧间插值不会把时间推过海报/回放的切换点。
-- 结算结束后不再把叠层切回纯黑遮罩：STOP 只在客户端把会话冻结为 `DONE`（保留演出最后一帧，此时已是全黑），其余恢复交给下一局开始（`clear`）、新会话（`PREPARE`）或 `DONE_LIMIT` 兜底。`isBlack()` 因此只覆盖 `LOADING/READY`，`DONE` 画全黑底，不再重画海报/标题。
-- 收尾等待（已上报 FINISHED 未收到 STOP）仍按 `FINISHING` 补画最后几帧（上限 `FINISH_GRACE`），舞台人物、后处理和镜头同步继续，不会突然变成一帧纯黑；期间不再轮询 Enter，避免重复上报 HOLD/RELEASE。
-- 镜头在 `DONE` 及清理阶段一律交回玩家机位，避免服务端恢复视角后本地再把旧机位写回 `Camera`。
+- 叠层不再各用一套时钟：`SettlementClient.clock(partial)`（`playTick + clamp(partial,0,1)`）同时给叠层、舞台渲染、镜头与后处理使用，帧间插值不会把时间推过海报/回放的切换点。
+- 结算结束后不再把叠层切回纯黑遮罩：STOP 只把会话冻结为 `DONE`，`DONE` 期间本叠层完全不画（既不压黑也不重画海报/标题），真正清理交给下一局开始（`clear`）、新会话（`PREPARE`）或 `DONE_LIMIT`（200 tick）兜底。`isBlack()` 只覆盖 `LOADING/READY`。
+- 原版 HUD 不再一直被隐藏：`DONE` 第 2 个 tick 就把 `options.hideGui` 还原成会话前的值。旧版在 `DONE` 段一直保持 `hideGui = true`，而服务端此时已恢复视角、玩家可以自由移动，画面既没有世界也没有胜负 HUD，看起来就是「结算画面结束后黑屏」。
+- 镜头只在 `PLAYING` 接管。`FINISHING`/`DONE` 不再写入舞台机位，也不再推进演出时钟（不会重放动作/事件/皮肤音效）；位置与朝向交回客户端始终保留的玩家自定义相机实体，`clear()` 只清除客户端设置的自定义相机实体，不把机位还原到会话开始前的落点（那会把玩家拉回舞台上方）。
+- 舞台人物与后处理只在 `PLAYING` 绘制，收尾阶段不会再残留一帧角色或整屏滤镜。
 - `RoundTextRenderer` 在结算激活时让 `OptimizedTextRenderer` 标记脏帧，舞台退出后胜负 HUD 能完整重建一次。
-- 验证：`./gradlew :compileJava` 与 `./gradlew :test --tests 'io.wifi.starrailexpress.settlement.*'` 成功，结算 10 个套件共 78 项通过，0 失败/错误/跳过（新增海报结束边界的 2 项回归）。未进行游戏内实机截图或 Iris/光影验收。
+- 验证：`./gradlew :compileJava` 与 `./gradlew :test --tests 'io.wifi.starrailexpress.settlement.*'` 成功，结算 10 个套件共 78 项通过，0 失败/错误/跳过（含新增的海报结束边界回归）。未进行游戏内实机截图或 Iris/光影验收。
