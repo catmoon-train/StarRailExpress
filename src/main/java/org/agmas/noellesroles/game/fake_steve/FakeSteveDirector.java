@@ -185,6 +185,9 @@ public final class FakeSteveDirector {
      * 每局正式开局调用一次，<b>没掷中也会调用</b>：总是先按当前存活人数重建本局的 {@link Session}，
      * 掷中且当前模式允许时才激活本局派系事件（{@code active}、首个待触发事件、公告），并据
      * {@code ModRoles.FAKE_STEVE.wasEventForceEnabled()} 区分命令强开与自然掷中。
+     * <p>
+     * 这里只让伪人开始出现在场上，<b>不开启「伪人时刻」</b>：伪人时刻是伪人数量占据多数后
+     * 全体伪人进入永久疯魔（最终狩猎）的那段状态，由 {@link #startHunt} 开启。
      * 局末的收尾在 {@link #onEventRoundEnd(ServerLevel)}。
      */
     public static void onEventRollResult(ServerLevel level, boolean enabled) {
@@ -202,8 +205,7 @@ public final class FakeSteveDirector {
             session.activationSource = forced
                     ? ActivationSource.COMMAND_NEXT
                     : ActivationSource.NATURAL_ROLL;
-            // 接入统一时刻系统，并在本局首次开启时写入「伪人时刻已开启」回放。
-            startMoment(level);
+            // 仅提示「伪人出现」；时刻（全体狂暴、2 分钟倒计时）留到最终狩猎再开启。
             announceNaturalEvent(level);
         }
     }
@@ -278,12 +280,15 @@ public final class FakeSteveDirector {
     }
 
     /**
-     * 把伪人事件登记进统一时刻系统。
+     * 把「伪人时刻」登记进统一时刻系统。
      *
-     * <p>{@link MomentManager#trigger} 保证一局只登记一次；仅本局第一次触发时写
-     * 回放，避免掷骰启用后又用管理员命令激活时重复记一条。伪人事件是全局随机事件，
-     * 没有具体触发者，所以回放文案不带玩家名。音效与全场公告仍由
-     * {@link #announceNaturalEvent} 负责，不在这里重复播放。</p>
+     * <p>伪人时刻指伪人数量占据多数、<b>全体伪人进入永久疯魔（最终狩猎）</b>的那段状态，
+     * 因此只由 {@link #startHunt} 在真正进入狩猎时调用，掷骰命中或管理员命令只是让伪人
+     * 开始出现，不算时刻。</p>
+     *
+     * <p>{@link MomentManager#trigger} 保证一局只登记一次；仅本局第一次触发时写回放。
+     * 伪人事件是全局随机事件，没有具体触发者，所以回放文案不带玩家名。开场标题、音效与
+     * 全场公告仍由 {@link #startHunt} 自己负责，不在这里重复播放。</p>
      */
     private static void startMoment(ServerLevel level) {
         if (!MomentManager.trigger(level, MomentType.FAKE_STEVE)) {
@@ -321,8 +326,7 @@ public final class FakeSteveDirector {
         }
         session.active = true;
         session.activationSource = source;
-        // 管理员命令在局内强开伪人事件时，也要进统一时刻系统并留下回放。
-        startMoment(level);
+        // 命令只让伪人开始在局内出现，不开「伪人时刻」；时刻只由最终狩猎开启。
         return true;
     }
 
@@ -931,6 +935,8 @@ public final class FakeSteveDirector {
             return;
         }
         session.huntPhase = true;
+        // 全体伪人开始永久疯魔的这一刻才是「伪人时刻」：登记时刻、写回放并开始 2 分钟倒计时。
+        startMoment(level);
         session.nextHuntRecallTick = level.getGameTime() + FakeSteveRules.HUNT_ROOM_RECALL_INTERVAL_TICKS;
         Component title = Component.translatable("message.noellesroles.fake_steve.hunt.title")
                 .withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD);
