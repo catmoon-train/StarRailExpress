@@ -141,7 +141,12 @@ public class TrainTimetableBlock extends BaseEntityBlock {
                 BlockPos anchor = pos.subtract(partOffset(facing, state.getValue(PART)));
                 for (int part = 0; part < 6; part++) {
                     BlockPos target = anchor.offset(partOffset(facing, part));
-                    if (!target.equals(pos) && level.getBlockState(target).is(this)) {
+                    // 必须先用 isLoaded 挡住未加载区块：区块卸载 / 保存世界期间调用
+                    // getBlockState / setBlock 会触发同步区块加载，直接卡死存档流程。
+                    if (target.equals(pos) || !level.isLoaded(target)) {
+                        continue;
+                    }
+                    if (level.getBlockState(target).is(this)) {
                         level.setBlock(target, Blocks.AIR.defaultBlockState(),
                                 Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
                     }

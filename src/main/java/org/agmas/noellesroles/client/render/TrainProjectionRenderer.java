@@ -206,7 +206,8 @@ public final class TrainProjectionRenderer {
             return;
         }
         long now = client.level.getGameTime();
-        ACTIVE.removeIf(train -> now - train.startTick > train.duration + 20L);
+        // 到达终点即移除，不再留 1 秒余量：车尾越过终点的瞬间投影就该消失。
+        ACTIVE.removeIf(train -> now - train.startTick >= train.duration);
         if (!PENDING.isEmpty()) {
             for (String model : PENDING) {
                 ClientPlayNetworking.send(new TrainPackets.ModelRequestC2S(model));

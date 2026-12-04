@@ -108,9 +108,10 @@ public class TrainDepartureBlockEntity extends BlockEntity {
     private void markUpdated() {
         setChanged();
         Level level = getLevel();
-        if (level != null) {
-            level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        if (level == null || level.isClientSide || !level.isLoaded(getBlockPos())) {
+            return;
         }
+        level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
     }
 
     /** 由方块实体的 ticker 驱动；只登记配置，列车的推进交给全局调度。 */

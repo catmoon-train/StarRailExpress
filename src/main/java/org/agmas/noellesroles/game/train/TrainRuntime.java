@@ -149,20 +149,39 @@ public final class TrainRuntime {
             return;
         }
         Vec3 start = Vec3.atCenterOf(origin);
-        Vec3 end = Vec3.atCenterOf(state.destination);
-        double distance = start.distanceTo(end);
+        Vec3 destination = Vec3.atCenterOf(state.destination);
+        double distance = start.distanceTo(destination);
         if (distance < 1.0D) {
             return;
         }
+        // 模型以自身中心对齐线路点，所以要让车尾（半个车长）也越过终点，需多走半个车长。
+        Vec3 end = extendPastDestination(model, start, destination);
+        double travel = start.distanceTo(end);
         double speed = state.speed > 0.0F ? state.speed : SPEED_BLOCKS_PER_TICK;
-        long duration = Math.max(20L, (long) Math.ceil(distance / speed));
-        int yaw = computeYaw(model, start, end, state.reversed);
+        long duration = Math.max(20L, (long) Math.ceil(travel / speed));
+        int yaw = computeYaw(model, start, destination, state.reversed);
         Train train = new Train(NEXT_ID.getAndIncrement(), state.model, level, start, end,
                 level.getGameTime(), duration, model.width(), model.height(), model.depth(), yaw,
                 level.getGameTime() + HORN_INTERVAL_TICKS, false);
         ACTIVE.add(train);
         broadcast(level, new TrainPackets.SpawnS2C(train.id, train.model, train.start, train.end,
                 train.startTick, train.duration, train.yaw, false));
+    }
+
+    /**
+     * 计算模型中心实际要行驶到的位置：在终点之外再加半个车长，使车尾刚好抵达终点。
+     *
+     * <p>{@link #computeYaw} 会把模型长边对齐到行驶方向，所以沿线路的车长就是
+     * {@code max(width, depth)}，车身以中心对称，故偏移量为车长的一半。
+     */
+    private static Vec3 extendPastDestination(TrainModel model, Vec3 start, Vec3 destination) {
+        Vec3 delta = destination.subtract(start);
+        double distance = delta.length();
+        if (distance < 1.0E-4D) {
+            return destination;
+        }
+        double halfLength = Math.max(model.width(), model.depth()) * 0.5D;
+        return destination.add(delta.scale(halfLength / distance));
     }
 
     /**
@@ -271,11 +290,12 @@ public final class TrainRuntime {
             return;
         }
         Vec3 start = Vec3.atCenterOf(pos);
-        Vec3 end = Vec3.atCenterOf(destination);
-        if (start.distanceTo(end) < 1.0D) {
+        Vec3 destinationCenter = Vec3.atCenterOf(destination);
+        if (start.distanceTo(destinationCenter) < 1.0D) {
             return;
         }
-        int yaw = computeYaw(trainModel, start, end, be.isReversed());
+        Vec3 end = extendPastDestination(trainModel, start, destinationCenter);
+        int yaw = computeYaw(trainModel, start, destinationCenter, be.isReversed());
         double speed = Math.max(0.05D, be.getSpeed());
         long duration = Math.max(20L, (long) Math.ceil(start.distanceTo(end) / speed));
         ServerPlayNetworking.send(player, new TrainPackets.SpawnS2C(NEXT_ID.getAndIncrement(), model,
