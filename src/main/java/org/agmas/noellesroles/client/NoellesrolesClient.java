@@ -381,6 +381,10 @@ public class NoellesrolesClient implements ClientModInitializer {
         BlockEntityRenderers.register(
                 ModBlocks.CHEF_TRAY_BLOCK_ENTITY,
                 org.agmas.noellesroles.client.render.ChefPlateRenderer::new);
+        // 列车场景：时刻表 3×2 大板 + 运行中的列车投影
+        BlockEntityRenderers.register(ModSceneBlocks.TRAIN_TIMETABLE_ENTITY,
+                org.agmas.noellesroles.client.render.TrainTimetableRenderer::new);
+        org.agmas.noellesroles.client.render.TrainProjectionRenderer.register();
         // cutout 渲染层：剔除盘体贴图的透明像素（与原版食物盘 / 饮料盘同属 cutout 一致）
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(),
                 ModBlocks.CHEF_FOOD_TRAY, ModBlocks.CHEF_DRINK_TRAY);
@@ -532,6 +536,19 @@ public class NoellesrolesClient implements ClientModInitializer {
                         center.isBreakBlocks(), center.getSequence()));
             }
         };
+        // 列车出发点：创造模式右键打开模型 / 间隔 / 预览界面
+        org.agmas.noellesroles.content.block.scene.TrainDepartureBlock.openConfigCallback = (pos) -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.level == null) {
+                return;
+            }
+            if (mc.level.getBlockEntity(pos)
+                    instanceof org.agmas.noellesroles.content.block_entity.scene.TrainDepartureBlockEntity be) {
+                mc.setScreen(new org.agmas.noellesroles.client.screen.TrainDepartureConfigScreen(
+                        pos, be.getModelFile(), be.getIntervalSeconds(), be.getDestination() != null,
+                        be.isReversed()));
+            }
+        };
         EntityRendererRegistry.register(ModEntities.THREAD_BALL,
                 net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         EntityRendererRegistry.register(ModEntities.MINUTE_NEEDLE,
@@ -672,6 +689,23 @@ public class NoellesrolesClient implements ClientModInitializer {
                 (payload, context) -> context.client().execute(() ->
                         org.agmas.noellesroles.client.sound.SpeakerClientSounds
                                 .apply(payload.playerId(), payload.trackId(), payload.playing(), payload.volume())));
+        // 列车场景 S2C：投影发车/到站、模型数据、框选边框、模型列表
+        ClientPlayNetworking.registerGlobalReceiver(org.agmas.noellesroles.packet.TrainPackets.SpawnS2C.TYPE,
+                (payload, context) -> context.client().execute(() ->
+                        org.agmas.noellesroles.client.render.TrainProjectionRenderer.onSpawn(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(org.agmas.noellesroles.packet.TrainPackets.DespawnS2C.TYPE,
+                (payload, context) -> context.client().execute(() ->
+                        org.agmas.noellesroles.client.render.TrainProjectionRenderer.onDespawn(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(org.agmas.noellesroles.packet.TrainPackets.ModelDataS2C.TYPE,
+                (payload, context) -> org.agmas.noellesroles.client.render.TrainProjectionRenderer
+                        .onModelData(payload));
+        ClientPlayNetworking.registerGlobalReceiver(org.agmas.noellesroles.packet.TrainPackets.SelectionS2C.TYPE,
+                (payload, context) -> context.client().execute(() ->
+                        org.agmas.noellesroles.client.render.TrainProjectionRenderer.onSelection(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(org.agmas.noellesroles.packet.TrainPackets.FileListS2C.TYPE,
+                (payload, context) -> context.client().execute(() ->
+                        org.agmas.noellesroles.client.screen.TrainDepartureConfigScreen
+                                .applyFileList(payload.pos(), payload.files())));
         ClientPlayNetworking.registerGlobalReceiver(
                 org.agmas.noellesroles.packet.RemoteControlHostSyncS2CPacket.ID,
                 (payload, context) -> context.client().execute(() ->

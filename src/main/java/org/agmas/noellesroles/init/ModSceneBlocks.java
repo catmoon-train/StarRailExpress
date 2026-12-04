@@ -237,6 +237,25 @@ public interface ModSceneBlocks {
     BlockEntityType<CropBlockEntity> CROP_ENTITY = blockEntityRegistrar.create("scene_crop",
             BlockEntityType.Builder.of(CropBlockEntity::new, CROP));
 
+    // ───────────────────────── 批次G：列车场景 ─────────────────────────
+
+    /** 列车出发点：右键配置模型与间隔，用绑定工具连到终点。 */
+    Block TRAIN_DEPARTURE = registerBlock("train_departure",
+            new TrainDepartureBlock(Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion()));
+    /** 列车终点：列车沿直线行驶到这里后消失。 */
+    Block TRAIN_DESTINATION = registerBlock("train_destination",
+            new TrainDestinationBlock(Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion()));
+    /** 列车时刻表：3 格长 × 2 格高的板状装饰方块。 */
+    Block TRAIN_TIMETABLE = registerBlock("train_timetable",
+            new TrainTimetableBlock(Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion()));
+
+    BlockEntityType<TrainDepartureBlockEntity> TRAIN_DEPARTURE_ENTITY = blockEntityRegistrar.create(
+            "train_departure", BlockEntityType.Builder.of(TrainDepartureBlockEntity::new, TRAIN_DEPARTURE));
+    BlockEntityType<TrainDestinationBlockEntity> TRAIN_DESTINATION_ENTITY = blockEntityRegistrar.create(
+            "train_destination", BlockEntityType.Builder.of(TrainDestinationBlockEntity::new, TRAIN_DESTINATION));
+    BlockEntityType<TrainTimetableBlockEntity> TRAIN_TIMETABLE_ENTITY = blockEntityRegistrar.create(
+            "train_timetable", BlockEntityType.Builder.of(TrainTimetableBlockEntity::new, TRAIN_TIMETABLE));
+
     // ───────────────────────── 注册 ─────────────────────────
 
     @SuppressWarnings("unchecked")

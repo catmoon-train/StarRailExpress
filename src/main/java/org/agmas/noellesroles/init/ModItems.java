@@ -64,6 +64,11 @@ public class ModItems {
     public static final Item GHOST_ART_SEIZE = register(new GhostArtItem(GhostArt.SEIZE), "ghost_art_seize", TOOLS_GROUP);
     public static final Item GHOST_WARD_RELIC = register(new GhostWardRelicItem(), "ghost_ward_relic", TOOLS_GROUP);
 
+    /** 列车模型框选器：放进气场景方块分页，右键两点框选、蹲下右键保存 nbt。 */
+    public static final Item TRAIN_MODEL_SELECTOR = register(
+            new org.agmas.noellesroles.content.item.TrainModelSelectorItem(new Item.Properties().stacksTo(1)),
+            "train_model_selector", org.agmas.noellesroles.init.ModSceneBlocks.SCENE_CREATIVE_GROUP);
+
     public static final Item ANTIDOTE = register(new AntidoteItem((new Item.Properties()).stacksTo(1)), "antidote",
             CONSUMABLES_GROUP);
 

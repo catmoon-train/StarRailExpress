@@ -588,5 +588,8 @@ public class ModPackets {
         PayloadTypeRegistry.playC2S().register(
                 org.agmas.noellesroles.packet.RivalBladesChooseFactionC2SPacket.ID,
                 org.agmas.noellesroles.packet.RivalBladesChooseFactionC2SPacket.CODEC);
+
+        // 列车场景：发车 / 模型按需下发 / 配置界面 / 框选同步
+        org.agmas.noellesroles.packet.TrainPackets.register();
     }
 }

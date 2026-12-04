@@ -1,0 +1,342 @@
+/*
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package org.agmas.noellesroles.game.train;
+
+import io.wifi.starrailexpress.game.GameConstants;
+import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.index.TMMSounds;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.content.block_entity.scene.TrainDepartureBlockEntity;
+import org.agmas.noellesroles.init.ModSceneBlocks;
+import org.agmas.noellesroles.packet.TrainPackets;
+
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * 服务端列车调度：出发点方块在自身 tick 中登记配置，列车一旦发车就由本类统一推进。
+ *
+ * <p>这样列车驶离出发点后即使那个区块被卸载，也会继续沿直线行驶；同时不需要每 tick 扫描全世界方块。
+ * 客户端只收到「发车 / 到站」两个包，具体位置由双方的游戏刻同步计算，不存在每 tick 的位置包。
+ */
+public final class TrainRuntime {
+    /** 列车速度（格/刻）。 */
+    public static final double SPEED_BLOCKS_PER_TICK = 0.75D;
+    /** 鸣笛间隔：10 秒。 */
+    private static final int HORN_INTERVAL_TICKS = 200;
+    /** 鸣笛可听距离。 */
+    private static final double HORN_RANGE_SQ = 48.0D * 48.0D;
+    /** 预览时长：5 秒。 */
+    private static final long PREVIEW_DURATION = 100L;
+
+    private static final Map<BlockPos, Departure> DEPARTURES = new LinkedHashMap<>();
+    private static final List<Train> ACTIVE = new ArrayList<>();
+    private static final AtomicInteger NEXT_ID = new AtomicInteger(1);
+
+    private TrainRuntime() {
+    }
+
+    /** 出发点方块每 tick 调用：登记配置并判断是否需要发车。 */
+    public static void tickDeparture(ServerLevel level, BlockPos pos, TrainDepartureBlockEntity be) {
+        if (!GameUtils.isGameStarted) {
+            return;
+        }
+        long now = level.getGameTime();
+        String model = be.getModelFile();
+        int interval = be.getIntervalTicks();
+        boolean reversed = be.isReversed();
+        BlockPos destination = be.getDestination();
+        BlockPos key = pos.immutable();
+        Departure state = DEPARTURES.get(key);
+        if (state == null || state.level != level || !Objects.equals(state.model, model)
+                || state.interval != interval || state.reversed != reversed
+                || !Objects.equals(state.destination, destination)) {
+            state = new Departure(level, model, interval, destination, reversed, now + interval);
+            DEPARTURES.put(key, state);
+        }
+        if (now >= state.nextDeparture) {
+            state.nextDeparture = now + state.interval;
+            if (model != null && !model.isEmpty() && destination != null
+                    && TrainModelStore.load(level, model) != null) {
+                spawn(level, key, state);
+            }
+        }
+    }
+
+    /** 全局服务端 tick（由 SREEventRegister 的 END_SERVER_TICK 调用一次）。 */
+    public static void tick(MinecraftServer server) {
+        if (!GameUtils.isGameStarted) {
+            stopAll();
+            DEPARTURES.clear();
+            return;
+        }
+        for (Iterator<Train> it = ACTIVE.iterator(); it.hasNext(); ) {
+            Train train = it.next();
+            if (advance(train)) {
+                it.remove();
+            }
+        }
+    }
+
+    /** 距下一班发车的秒数；没有已配置的出发点时返回 -1。 */
+    public static int nextDepartureSeconds() {
+        if (!GameUtils.isGameStarted || DEPARTURES.isEmpty()) {
+            return -1;
+        }
+        long min = Long.MAX_VALUE;
+        for (Departure state : DEPARTURES.values()) {
+            long remaining = state.nextDeparture - state.level.getGameTime();
+            if (remaining < min) {
+                min = remaining;
+            }
+        }
+        if (min == Long.MAX_VALUE) {
+            return -1;
+        }
+        return (int) Math.max(0L, (min + 19L) / 20L);
+    }
+
+    /** 距离下一班发车的 tick 数，供调试 / 时刻表使用。 */
+    public static long nextDepartureTicks() {
+        if (!GameUtils.isGameStarted || DEPARTURES.isEmpty()) {
+            return -1L;
+        }
+        long min = Long.MAX_VALUE;
+        for (Departure state : DEPARTURES.values()) {
+            long remaining = state.nextDeparture - state.level.getGameTime();
+            if (remaining < min) {
+                min = remaining;
+            }
+        }
+        return min == Long.MAX_VALUE ? -1L : Math.max(0L, min);
+    }
+
+    /** 发车：创建运行实例并广播一次发车包。 */
+    private static void spawn(ServerLevel level, BlockPos origin, Departure state) {
+        TrainModel model = TrainModelStore.load(level, state.model);
+        if (model == null || state.destination == null) {
+            return;
+        }
+        Vec3 start = Vec3.atCenterOf(origin);
+        Vec3 end = Vec3.atCenterOf(state.destination);
+        double distance = start.distanceTo(end);
+        if (distance < 1.0D) {
+            return;
+        }
+        long duration = Math.max(20L, (long) Math.ceil(distance / SPEED_BLOCKS_PER_TICK));
+        int yaw = computeYaw(model, start, end, state.reversed);
+        Train train = new Train(NEXT_ID.getAndIncrement(), state.model, level, start, end,
+                level.getGameTime(), duration, model.width(), model.height(), model.depth(), yaw,
+                level.getGameTime() + HORN_INTERVAL_TICKS, false);
+        ACTIVE.add(train);
+        broadcast(level, new TrainPackets.SpawnS2C(train.id, train.model, train.start, train.end,
+                train.startTick, train.duration, train.yaw, false));
+    }
+
+    /**
+     * 自动识别模型的长边作为列车长度方向，并让车头对准行驶方向。
+     *
+     * <p>约定：模型沿 Z 更长时，默认车头朝南（+Z）；沿 X 更长时默认车头朝东（+X）。
+     * 返回的是 {@code Axis.YP.rotationDegrees} 使用的角度，正向/反向只是在此之上再转 180°。
+     */
+    private static int computeYaw(TrainModel model, Vec3 start, Vec3 end, boolean reversed) {
+        double dx = end.x - start.x;
+        double dz = end.z - start.z;
+        Direction travel = Math.abs(dx) >= Math.abs(dz)
+                ? (dx >= 0.0D ? Direction.EAST : Direction.WEST)
+                : (dz >= 0.0D ? Direction.SOUTH : Direction.NORTH);
+        Direction modelFront = model.depth() >= model.width() ? Direction.SOUTH : Direction.EAST;
+        Direction target = reversed ? travel.getOpposite() : travel;
+        return (int) ((modelFront.toYRot() - target.toYRot() + 720.0F) % 360.0F);
+    }
+
+    /** 推进一列运行中的列车；返回 true 表示已到站需要移除。 */
+    private static boolean advance(Train train) {
+        ServerLevel level = train.level;
+        long now = level.getGameTime();
+        double progress = (double) (now - train.startTick) / (double) train.duration;
+        if (progress >= 1.0D) {
+            broadcast(level, new TrainPackets.DespawnS2C(train.id));
+            return true;
+        }
+        Vec3 pos = train.start.lerp(train.end, Mth.clamp(progress, 0.0D, 1.0D));
+
+        // 碾压：以列车中心为基准的旋转后包围盒（90°/270° 时长宽互换）。
+        boolean swapped = train.yaw == 90 || train.yaw == 270;
+        double halfX = (swapped ? train.depth : train.width) * 0.5D;
+        double halfZ = (swapped ? train.width : train.depth) * 0.5D;
+        AABB box = new AABB(pos.x - halfX, pos.y - 0.5D, pos.z - halfZ,
+                pos.x + halfX, pos.y + train.height, pos.z + halfZ).inflate(0.25D);
+        for (Player player : level.getEntitiesOfClass(Player.class, box, Player::isAlive)) {
+            if (player.isSpectator() || player.isCreative()
+                    || !GameUtils.isPlayerAliveAndSurvival(player)) {
+                continue;
+            }
+            GameUtils.forceKillPlayer(player, true, null, GameConstants.DeathReasons.FELL_OUT_OF_TRAIN);
+        }
+
+        // 汽笛：仅在附近有玩家时播放，避免空场景每 10 秒白发包。
+        if (now >= train.nextHorn && hasPlayerNear(level, pos, HORN_RANGE_SQ)) {
+            train.nextHorn = now + HORN_INTERVAL_TICKS;
+            level.playSound(null, pos.x, pos.y + train.height * 0.6D, pos.z,
+                    TMMSounds.AMBIENT_TRAIN_HORN, SoundSource.AMBIENT, 100.0F, 1.0F);
+        }
+        return false;
+    }
+
+    private static boolean hasPlayerNear(ServerLevel level, Vec3 pos, double rangeSq) {
+        for (Player player : level.players()) {
+            if (player.distanceToSqr(pos) <= rangeSq) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void broadcast(ServerLevel level, TrainPackets.SpawnS2C packet) {
+        for (ServerPlayer player : level.players()) {
+            ServerPlayNetworking.send(player, packet);
+        }
+    }
+
+    private static void broadcast(ServerLevel level, TrainPackets.DespawnS2C packet) {
+        for (ServerPlayer player : level.players()) {
+            ServerPlayNetworking.send(player, packet);
+        }
+    }
+
+    /** 局末 / 服务器关闭时清理所有运行中的列车。 */
+    public static void stopAll() {
+        if (ACTIVE.isEmpty()) {
+            return;
+        }
+        for (Train train : ACTIVE) {
+            broadcast(train.level, new TrainPackets.DespawnS2C(train.id));
+        }
+        ACTIVE.clear();
+    }
+
+    /** 出发点界面「预览」：只给请求的玩家发一次模拟发车，不参与碾压与服务端音效。 */
+    public static void preview(ServerPlayer player, BlockPos pos) {
+        if (!(player.level() instanceof ServerLevel level)) {
+            return;
+        }
+        if (!(level.getBlockEntity(pos) instanceof TrainDepartureBlockEntity be)) {
+            return;
+        }
+        String model = be.getModelFile();
+        BlockPos destination = be.getDestination();
+        if (model == null || model.isEmpty() || destination == null) {
+            player.displayClientMessage(Component.translatable("message.noellesroles.train.preview_unbound")
+                    .withStyle(ChatFormatting.RED), true);
+            return;
+        }
+        TrainModel trainModel = TrainModelStore.load(level, model);
+        if (trainModel == null) {
+            return;
+        }
+        Vec3 start = Vec3.atCenterOf(pos);
+        Vec3 end = Vec3.atCenterOf(destination);
+        if (start.distanceTo(end) < 1.0D) {
+            return;
+        }
+        int yaw = computeYaw(trainModel, start, end, be.isReversed());
+        ServerPlayNetworking.send(player, new TrainPackets.SpawnS2C(NEXT_ID.getAndIncrement(), model,
+                start, end, level.getGameTime(), PREVIEW_DURATION, yaw, true));
+    }
+
+    /** 出发点方块被破坏 / 绑定变更时清除对应登记。 */
+    public static void forget(BlockPos pos) {
+        DEPARTURES.remove(pos);
+    }
+
+    /** 世界卸载时清理缓存与运行实例。 */
+    public static void onServerStopped() {
+        stopAll();
+        DEPARTURES.clear();
+        TrainModelStore.clearCache();
+    }
+
+    private static final class Departure {
+        final ServerLevel level;
+        final String model;
+        final int interval;
+        final BlockPos destination;
+        final boolean reversed;
+        long nextDeparture;
+
+        Departure(ServerLevel level, String model, int interval, BlockPos destination, boolean reversed,
+                  long nextDeparture) {
+            this.level = level;
+            this.model = model;
+            this.interval = interval;
+            this.destination = destination;
+            this.reversed = reversed;
+            this.nextDeparture = nextDeparture;
+        }
+    }
+
+    private static final class Train {
+        final int id;
+        final String model;
+        final ServerLevel level;
+        final Vec3 start;
+        final Vec3 end;
+        final long startTick;
+        final long duration;
+        final int width;
+        final int height;
+        final int depth;
+        final int yaw;
+        long nextHorn;
+        final boolean preview;
+
+        Train(int id, String model, ServerLevel level, Vec3 start, Vec3 end, long startTick, long duration,
+              int width, int height, int depth, int yaw, long nextHorn, boolean preview) {
+            this.id = id;
+            this.model = model;
+            this.level = level;
+            this.start = start;
+            this.end = end;
+            this.startTick = startTick;
+            this.duration = duration;
+            this.width = width;
+            this.height = height;
+            this.depth = depth;
+            this.yaw = yaw;
+            this.nextHorn = nextHorn;
+            this.preview = preview;
+        }
+    }
+}

@@ -39,6 +39,8 @@ public class BindingToolItem extends Item {
     private BlockPos lastDebrisPilePos = null;
     private BlockPos lastZiplinePos = null;
     private BlockPos lastLaserCenterPos = null;
+    /** 列车出发点/终点绑定时上一次选中的端点。 */
+    private BlockPos lastTrainEndpointPos = null;
 
     public BindingToolItem(Properties settings) {
         super(settings);
@@ -244,6 +246,66 @@ public class BindingToolItem extends Item {
         return InteractionResult.SUCCESS;
     }
 
+    /**
+     * 列车端点绑定：出发点 ↔ 终点。两种点击顺序都支持；潜行右键出发点清除绑定。
+     */
+    private InteractionResult handleTrainBind(Level level, BlockPos pos, Player player, boolean departure) {
+        if (!departure && player.isShiftKeyDown()) {
+            lastTrainEndpointPos = null;
+            player.displayClientMessage(Component.translatable("message.noellesroles.train.bind_cleared")
+                    .withStyle(ChatFormatting.GREEN), true);
+            return InteractionResult.SUCCESS;
+        }
+        if (departure && player.isShiftKeyDown()) {
+            if (level.getBlockEntity(pos)
+                    instanceof org.agmas.noellesroles.content.block_entity.scene.TrainDepartureBlockEntity be) {
+                be.setDestination(null);
+            }
+            lastTrainEndpointPos = null;
+            player.displayClientMessage(Component.translatable("message.noellesroles.train.bind_cleared")
+                    .withStyle(ChatFormatting.GREEN), true);
+            return InteractionResult.SUCCESS;
+        }
+
+        BlockPos previous = lastTrainEndpointPos;
+        if (previous == null || previous.equals(pos)) {
+            lastTrainEndpointPos = pos.immutable();
+            player.displayClientMessage(Component.translatable(departure
+                            ? "message.noellesroles.train.first_departure"
+                            : "message.noellesroles.train.first_destination")
+                    .withStyle(ChatFormatting.AQUA), true);
+            return InteractionResult.SUCCESS;
+        }
+
+        org.agmas.noellesroles.content.block_entity.scene.TrainDepartureBlockEntity departureBe = null;
+        BlockPos destinationPos = null;
+        if (departure && level.getBlockEntity(previous)
+                instanceof org.agmas.noellesroles.content.block_entity.scene.TrainDestinationBlockEntity) {
+            departureBe = (org.agmas.noellesroles.content.block_entity.scene.TrainDepartureBlockEntity)
+                    level.getBlockEntity(pos);
+            destinationPos = previous;
+        } else if (!departure && level.getBlockEntity(previous)
+                instanceof org.agmas.noellesroles.content.block_entity.scene.TrainDepartureBlockEntity) {
+            departureBe = (org.agmas.noellesroles.content.block_entity.scene.TrainDepartureBlockEntity)
+                    level.getBlockEntity(previous);
+            destinationPos = pos;
+        }
+        if (departureBe != null && destinationPos != null) {
+            departureBe.setDestination(destinationPos);
+            player.displayClientMessage(Component.translatable("message.noellesroles.train.bind_success",
+                    departureBe.getBlockPos().toShortString(), destinationPos.toShortString())
+                    .withStyle(ChatFormatting.GREEN), true);
+            lastTrainEndpointPos = null;
+        } else {
+            lastTrainEndpointPos = pos.immutable();
+            player.displayClientMessage(Component.translatable(departure
+                            ? "message.noellesroles.train.first_departure"
+                            : "message.noellesroles.train.first_destination")
+                    .withStyle(ChatFormatting.AQUA), true);
+        }
+        return InteractionResult.SUCCESS;
+    }
+
     public static BlockPos CalcRelativePosition(BlockPos from, BlockPos to) {
         var x1 = from.getX();
         var x2 = to.getX();
@@ -292,6 +354,13 @@ public class BindingToolItem extends Item {
         if (clicked instanceof org.agmas.noellesroles.content.block_entity.scene.LaserStrikeCenterBlockEntity laser
                 && world instanceof net.minecraft.server.level.ServerLevel serverLevel) {
             return handleLaserCenterBind(serverLevel, laser, pos, player);
+        }
+        // 列车出发点 ↔ 终点绑定
+        if (clicked instanceof org.agmas.noellesroles.content.block_entity.scene.TrainDepartureBlockEntity) {
+            return handleTrainBind(world, pos, player, true);
+        }
+        if (clicked instanceof org.agmas.noellesroles.content.block_entity.scene.TrainDestinationBlockEntity) {
+            return handleTrainBind(world, pos, player, false);
         }
 
         if (!player.isCreative()) {

@@ -163,6 +163,7 @@ public class SREEventRegister {
             io.wifi.starrailexpress.mapsystem.MapPackageLoader.clearAll();
         });
         ServerLifecycleEvents.SERVER_STOPPED.register((server) -> {
+            org.agmas.noellesroles.game.train.TrainRuntime.onServerStopped();
             SRE.SERVER = null;
         });
 
@@ -204,6 +205,8 @@ public class SREEventRegister {
             io.wifi.starrailexpress.content.item.SleepingBagManager.tick(serv);
             // 优惠大师：每 2 分钟发一张随机折扣券
             io.wifi.starrailexpress.game.modifier.ShopModifiers.tick(serv);
+            // 列车场景：全局推进已发车的投影，出发点方块只负责登记配置
+            org.agmas.noellesroles.game.train.TrainRuntime.tick(serv);
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             SRE.isLobby = SREConfig.instance().isLobby;
