@@ -458,8 +458,9 @@ public class RivalBladesRole extends CustomWinnerRole {
         if (game == null || !game.isRunning()) {
             return;
         }
-        // 锦标赛模式：配对准由 RivalBladesTournamentGameMode 负责（随机 + 候选轮空），这里不重复干预
+        // 锦标赛模式：配对准由 RivalBladesTournamentGameMode 负责（随机 + 候选轮空），这里只补同步客户端缓存
         if (game.getGameMode() instanceof RivalBladesTournamentGameMode) {
+            syncAll(level);
             return;
         }
         List<ServerPlayer> blades = new ArrayList<>();
@@ -533,52 +534,67 @@ public class RivalBladesRole extends CustomWinnerRole {
     /**
      * 开局对决演出：一条连续的运镜。
      *
-     * <p>先把镜头压到「玩家A」身上凝视片刻，再切到「玩家B」凝视，随后镜头仰望拔高俯瞰整座战场；
+     * <p>先把镜头压到「玩家A」身上凝视片刻，再切到「玩家B」凝视，随后镜头仰望拔高俯瞰战场；
      * 红字「战 / 斗 / 开 / 始」在拔高过程中逐字弹出，末段震屏并把画面压黑，最后交还本人视角。</p>
      *
-     * <p>两把双刀各自看到的是以自己的敌我关系为基准的镜像镜头，因此双方都会经历
-     * 「注视宿敌 → 注视自己 → 战场拉高 → 黑场 → 回到本人视角」。红字与震屏由客户端
+     * <p>演出期间双方会被定身无法移动与跳跃，待黑屏淡出、交还本人视角后恢复行动。红字与震屏由客户端
      * {@code RivalBladesFxClient} 按同一条时间轴绘制，服务端只发一次同步信号。</p>
      */
     public static void playOpeningCinematic(
             ServerPlayer self, @Nullable ServerPlayer partner, int side) {
+        ServerPlayer playerA = (side == 0 || partner == null) ? self : partner;
+        ServerPlayer playerB = (side == 0 && partner != null) ? partner : self;
+
         Vec3 anchor = self.getEyePosition();
-        Vec3 partnerEye = partner != null ? partner.getEyePosition() : anchor;
+        Vec3 horizSelf = horizontalForward(self);
+        Vec3 sideSelf = new Vec3(-horizSelf.z, 0.0D, horizSelf.x);
 
-        Vec3 towardPartner = partnerEye.subtract(anchor);
-        Vec3 horiz = new Vec3(towardPartner.x, 0.0D, towardPartner.z);
-        if (horiz.lengthSqr() < 1e-4D) {
-            Vec3 look = self.getLookAngle();
-            horiz = new Vec3(look.x, 0.0D, look.z);
-        }
-        horiz = horiz.lengthSqr() < 1e-4D ? new Vec3(0.0D, 0.0D, 1.0D) : horiz.normalize();
-        Vec3 sideVec = new Vec3(-horiz.z, 0.0D, horiz.x);
+        Vec3 eyeA = playerA.getEyePosition();
+        Vec3 fwdA = horizontalForward(playerA);
+        Vec3 sideA = new Vec3(-fwdA.z, 0.0D, fwdA.x);
+        Vec3 lookA = eyeA.add(0.0D, -0.10D, 0.0D);
+        Vec3 camA = eyeA.add(fwdA.scale(2.3D)).add(sideA.scale(0.55D)).add(0.0D, 0.25D, 0.0D);
 
-        // 玩家A（宿敌）注视点：压在两人之间，略低于视线让镜头带一点仰视压迫感
-        Vec3 lookA = anchor.add(horiz.scale(1.45D)).add(0.0D, 0.70D, 0.0D);
-        Vec3 camA = anchor.add(horiz.scale(1.45D)).add(horiz.scale(1.95D))
-                .add(sideVec.scale(0.95D)).add(0.0D, 0.30D, 0.0D);
-        // 玩家B（本人）注视点：从宿敌一侧回望
-        Vec3 lookB = anchor.add(0.0D, 0.10D, 0.0D);
-        Vec3 camB = anchor.add(horiz.scale(-1.75D)).add(sideVec.scale(-0.85D)).add(0.0D, 0.40D, 0.0D);
-        // 视野拉高：升到战场上空俯瞰
-        Vec3 camHigh = anchor.add(sideVec.scale(-0.55D)).add(0.0D, 7.6D, 0.0D);
+        Vec3 eyeB = playerB.getEyePosition();
+        Vec3 fwdB = horizontalForward(playerB);
+        Vec3 sideB = new Vec3(-fwdB.z, 0.0D, fwdB.x);
+        Vec3 lookB = eyeB.add(0.0D, -0.10D, 0.0D);
+        Vec3 camB = eyeB.add(fwdB.scale(2.3D)).add(sideB.scale(-0.55D)).add(0.0D, 0.25D, 0.0D);
+
+        // 视野拉高：升到玩家上空俯瞰
+        Vec3 lookHigh = anchor.add(0.0D, 0.20D, 0.0D);
+        Vec3 camHigh = anchor.add(sideSelf.scale(-0.55D)).add(0.0D, 7.6D, 0.0D);
 
         List<AdvancedCameraNode> nodes = List.of(
-                new AdvancedCameraNode(0, 4, camA, lookA, null, null, 42.0F),
-                new AdvancedCameraNode(20, 32, camA.add(0.0D, 0.18D, 0.0D), lookA, null, null, 28.0F),
-                new AdvancedCameraNode(26, 28, camB, lookB, null, null, 32.0F),
-                new AdvancedCameraNode(32, 72, camHigh, lookA, null, null, 64.0F),
-                new AdvancedCameraNode(0, 12, camHigh, lookA, null, null, 74.0F));
+                new AdvancedCameraNode(0, 16, camA, lookA, null, null, 40.0F),
+                new AdvancedCameraNode(6, 4, camA.add(0.0D, 0.12D, 0.0D), lookA, null, null, 32.0F),
+                new AdvancedCameraNode(4, 18, camB, lookB, null, null, 36.0F),
+                new AdvancedCameraNode(14, 28, camHigh, lookHigh, null, null, 68.0F),
+                new AdvancedCameraNode(0, 6, camHigh, lookHigh, null, null, 74.0F));
         AdvancedCameraSequence seq = new AdvancedCameraSequence(nodes, true, true, false);
         ServerPlayNetworking.send(self, AdvancedCameraPayload.play(seq.toJson()));
         RivalBladeFx.introCue(self, 0);
+
+        // 演出期间禁止移动和跳跃
+        self.addEffect(new MobEffectInstance(
+                MobEffects.MOVEMENT_SLOWDOWN, RivalBladeFx.INTRO_DURATION_TICKS, 255, false, false, false));
+        self.addEffect(new MobEffectInstance(
+                MobEffects.JUMP, RivalBladeFx.INTRO_DURATION_TICKS, 128, false, false, false));
+        self.setDeltaMovement(Vec3.ZERO);
+        self.hurtMarked = true;
 
         int color = side == 1 ? RivalBladesRules.COLOR_AZURE : RivalBladesRules.COLOR_CRIMSON;
         RivalBladeCombat.broadcastCombatFx(self.serverLevel(), self.getUUID(),
                 RivalBladeCombatFxS2CPacket.FX_HEAVY, color, anchor, self.getLookAngle(), 0.0F);
         self.playNotifySound(SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.55F, 1.35F);
         self.playNotifySound(SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.60F, 1.45F);
+    }
+
+    /** 获取玩家水平面单位朝向向量（极低/仰角退化时回落到 +Z）。 */
+    private static Vec3 horizontalForward(ServerPlayer player) {
+        Vec3 look = player.getLookAngle();
+        Vec3 horiz = new Vec3(look.x, 0.0D, look.z);
+        return horiz.lengthSqr() < 1e-4D ? new Vec3(0.0D, 0.0D, 1.0D) : horiz.normalize();
     }
     /**
      * 指令强制把两名玩家锁成一对宿敌（例如 {@code /changeRole <a> rival_blades <b>}）。
@@ -779,8 +795,13 @@ public class RivalBladesRole extends CustomWinnerRole {
             return;
         }
 
-        // 双方全程发光
-        if (gameTime % 20L == 0L) {
+        // 锦标赛轮空候选不参与对决：不发光、不推进技能计时、不触发脱战惩罚
+        if (data.tournament && (data.tournamentCandidate || data.rivalUuid == null)) {
+            return;
+        }
+
+        // 双方全程发光（锦标赛改由客户端 CommonInstinctEvents 仅高亮各自目标）
+        if (!data.tournament && gameTime % 20L == 0L) {
             player.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, false, false, false));
         }
 
@@ -1058,6 +1079,10 @@ public class RivalBladesRole extends CustomWinnerRole {
         if (data == null || data.phase != RivalBladesRoleData.Phase.DUELING) {
             return;
         }
+        if (data.tournament
+                || SREGameWorldComponent.KEY.get(winner.serverLevel()).getGameMode() instanceof RivalBladesTournamentGameMode) {
+            return;
+        }
         ServerLevel level = winner.serverLevel();
         RivalBladeClashManager.cancelForPlayer(winner);
         RivalBladeCombat.clearLungeFor(winner.getUUID());
@@ -1204,7 +1229,7 @@ public class RivalBladesRole extends CustomWinnerRole {
         }
     }
 
-    private static void removeAttackSpeedModifier(ServerPlayer player) {
+    public static void removeAttackSpeedModifier(ServerPlayer player) {
         AttributeInstance attr = player.getAttribute(Attributes.ATTACK_SPEED);
         if (attr != null) {
             attr.removeModifier(ATTACK_SPEED_MODIFIER_ID);

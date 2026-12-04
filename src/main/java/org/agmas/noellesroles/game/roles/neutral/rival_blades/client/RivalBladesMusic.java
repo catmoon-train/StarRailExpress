@@ -66,12 +66,12 @@ public final class RivalBladesMusic {
      */
     public static boolean suppressVanillaMusic() {
         Minecraft client = Minecraft.getInstance();
-        return registered && shouldPlay(client) && trackSound() != null;
+        return registered && shouldPlay(client) && trackSound(client) != null;
     }
 
     private static void tick(Minecraft client) {
-        boolean play = shouldPlay(client) && trackSound() != null;
-        if (!play) {
+        SoundEvent event = shouldPlay(client) ? trackSound(client) : null;
+        if (event == null) {
             stop(client);
             return;
         }
@@ -83,10 +83,6 @@ public final class RivalBladesMusic {
             return;
         }
         client.getMusicManager().stopPlaying();
-        SoundEvent event = trackSound();
-        if (event == null) {
-            return;
-        }
         DuelMusic music = new DuelMusic(event);
         current = music;
         client.getSoundManager().play(music);
@@ -100,11 +96,19 @@ public final class RivalBladesMusic {
         }
     }
 
-    /** 解析 Supplementaries 唱片音效；缺失时返回 {@code null}。 */
+    /**
+     * 解析 Supplementaries 唱片音效；先查注册表，若缺失则回退查 SoundManager 的 sounds.json 定义。
+     */
     @Nullable
-    private static SoundEvent trackSound() {
+    private static SoundEvent trackSound(Minecraft client) {
         SoundEvent event = BuiltInRegistries.SOUND_EVENT.get(TRACK);
-        return event != null ? event : null;
+        if (event != null) {
+            return event;
+        }
+        if (client.getSoundManager().getSoundEvent(TRACK) != null) {
+            return SoundEvent.createVariableRangeEvent(TRACK);
+        }
+        return null;
     }
 
     /**
@@ -113,7 +117,8 @@ public final class RivalBladesMusic {
      * <p>声音源用 {@link SoundSource#PLAYERS}：MUSIC 分类在这套模组里被地图 BGM 与演出频繁占用 / 压低，
      * 导致对决音乐完全听不到。PLAYERS 走「玩家 / 实体」音量通道，能被正常播出来。</p>
      *
-     * <p>相对定位 + 不衰减：双方无论相隔多远都保持同一节奏，且只有本机玩家（对决当事人）能听到。</p>
+     * <p>相对定位（{@code relative = true} 且坐标固定在原点 (0,0,0)）+ 不衰减：
+     * 双方无论相隔多远都保持同一音量且只有本机玩家（对决当事人）能听到。</p>
      */
     private static final class DuelMusic extends AbstractTickableSoundInstance {
         private DuelMusic(SoundEvent event) {
@@ -124,27 +129,17 @@ public final class RivalBladesMusic {
             this.delay = 0;
             this.relative = true;
             this.attenuation = Attenuation.NONE;
-            // 相对音效需要一个锚点：挂在本地玩家身上，避免 0,0,0 造成被剔除
-            Minecraft client = Minecraft.getInstance();
-            if (client.player != null) {
-                this.x = (float) client.player.getX();
-                this.y = (float) client.player.getY();
-                this.z = (float) client.player.getZ();
-            }
+            // relative=true 时 x/y/z 为相对于听者的偏移，必须保持在 (0, 0, 0)
+            this.x = 0.0D;
+            this.y = 0.0D;
+            this.z = 0.0D;
         }
 
         @Override
         public void tick() {
             Minecraft client = Minecraft.getInstance();
-            if (!shouldPlay(client) || trackSound() == null) {
+            if (!shouldPlay(client) || trackSound(client) == null) {
                 stop();
-                return;
-            }
-            // 跟随本地玩家，保证声音混音使用的坐标始终有效
-            if (client.player != null) {
-                this.x = (float) client.player.getX();
-                this.y = (float) client.player.getY();
-                this.z = (float) client.player.getZ();
             }
         }
     }

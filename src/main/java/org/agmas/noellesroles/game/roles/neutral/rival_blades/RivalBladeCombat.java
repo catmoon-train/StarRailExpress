@@ -108,9 +108,8 @@ public final class RivalBladeCombat {
 
         player.serverLevel().playSound(null, player.getX(), player.getY() + 1.0, player.getZ(),
                 NRSounds.KATANA_PARRY_2, SoundSource.PLAYERS, 0.85F, 1.25F);
-        // 振刀：画面定格火花 + 屏幕震动
-        RivalBladeFx.parry(player.serverLevel(),
-                player.getEyePosition().add(player.getLookAngle().scale(0.8)), player.getUUID(), 0.55F);
+        // 振刀：只给「挡下这一刀」的自己震屏，对手与旁观者不跟着晃
+        RivalBladeFx.parryTo(player, player.getEyePosition().add(player.getLookAngle().scale(0.8)), 0.55F);
         broadcastCombatFx(player.serverLevel(), player.getUUID(),
                 RivalBladeCombatFxS2CPacket.FX_PARRY, sideColor(data),
                 player.getEyePosition().add(player.getLookAngle().scale(0.8)),

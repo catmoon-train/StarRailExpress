@@ -140,12 +140,6 @@ public final class SettlementOverlay {
         int top=(int)(h*.145),bottom=(int)(h*.91);
         g.fill(edge,top,w-edge,bottom,tint(0xFFB92140,fade));
         g.fillGradient(edge,top,w-edge,bottom,tint(0x006B1930,0),tint(0xFF6B1930,fade*.45f));
-        // 巨幅字是背景版式，不是再给场上每个人套一块浮动面板。
-        var font=Minecraft.getInstance().font;
-        g.pose().pushPose();g.pose().translate(w*.16-(1-SettlementPresentation.easeOut((time-204)/14))*w*.12,h*.19,0);
-        g.pose().scale(w*.78f/Math.max(1,font.width("MVP")),h*.57f/font.lineHeight,1);
-        g.drawString(font,Component.literal("MVP").withStyle(ChatFormatting.BOLD),0,0,tint(PAPER,fade*.13f),false);
-        g.pose().popPose();
         text(g,Component.translatable("settlement.starrailexpress.hero.banner"),Math.round(w*.055f),Math.round(h*.175f),
                 Math.round(w*.72f),.82f*ui,tint(PAPER,fade*.8f),false);
         // 确定性的印刷网点，避免随机闪烁和高频动画噪点。

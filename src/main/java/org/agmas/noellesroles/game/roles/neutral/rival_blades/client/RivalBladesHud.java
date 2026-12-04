@@ -4,14 +4,20 @@ import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.utils.client.betterrender.FakeGuiGraphics;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import org.agmas.noellesroles.client.event.RoleHudRenderCallback;
 import org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRules;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.packet.RivalBladeClashStateS2CPacket;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role_data.neutral.RivalBladesRoleData;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 /**
  * 「对立双刀」客户端 HUD：
  * <ul>
@@ -77,29 +83,88 @@ public final class RivalBladesHud {
         });
     }
 
-    private static void renderDuelSidebar(
-            FakeGuiGraphics context, Minecraft client, RivalBladesRoleData data) {
+    private record HudLine(Component text, int color) {
+    }
+
+    private static Component resolvePlayerName(Minecraft client, UUID uuid) {
+        if (client.level != null) {
+            Player player = client.level.getPlayerByUUID(uuid);
+            if (player != null) {
+                return player.getDisplayName();
+            }
+        }
+        if (client.getConnection() != null) {
+            PlayerInfo info = client.getConnection().getPlayerInfo(uuid);
+            if (info != null) {
+                return info.getTabListDisplayName() != null
+                        ? info.getTabListDisplayName()
+                        : Component.literal(info.getProfile().getName());
+            }
+        }
+        return Component.literal("???");
+    }
+
+    private static void drawSidebarLines(FakeGuiGraphics context, Minecraft client, List<HudLine> lines) {
+        if (lines.isEmpty()) {
+            return;
+        }
         var font = client.font;
         int left = 12;
         int lineH = font.lineHeight + 3;
-        int y = context.guiHeight() - font.lineHeight - 12;
+        int bottomY = context.guiHeight() - font.lineHeight - 12;
+        int topY = bottomY - (lines.size() - 1) * lineH;
+        int maxW = 0;
+        for (HudLine line : lines) {
+            maxW = Math.max(maxW, font.width(line.text()));
+        }
+        context.fill(left - 4, topY - 4, left + maxW + 5, bottomY + font.lineHeight + 3, 0x77101218);
+        int y = topY;
+        for (HudLine line : lines) {
+            context.drawString(font, line.text(), left, y, line.color());
+            y += lineH;
+        }
+    }
 
-        // 1. 脱战警告（2 分钟保护期结束后显示）
-        Component oocOrGrace = null;
-        int oocColor = 0xFF88CCFF;
-        if (data.duelElapsedTicks >= RivalBladesRules.GRACE_TICKS && data.outOfCombatTicks > 100) {
-            int remainTicks = Math.max(0, RivalBladesRules.OUT_OF_COMBAT_TRIGGER_TICKS - data.outOfCombatTicks);
-            oocOrGrace = remainTicks > 0
-                    ? Component.translatable("hud.noellesroles.rival_blades.ooc_warn",
-                            String.format("%.1f", remainTicks / 20.0F))
-                    : Component.translatable("hud.noellesroles.rival_blades.ooc_active");
-            oocColor = remainTicks > 100 ? 0xFFFFAA33 : 0xFFFF4444;
-        } else if (data.duelElapsedTicks < RivalBladesRules.GRACE_TICKS) {
-            int graceSec = (int) Math.ceil((RivalBladesRules.GRACE_TICKS - data.duelElapsedTicks) / 20.0D);
-            oocOrGrace = Component.translatable("hud.noellesroles.rival_blades.grace", graceSec);
+    private static void renderDuelSidebar(
+            FakeGuiGraphics context, Minecraft client, RivalBladesRoleData data) {
+        List<HudLine> lines = new ArrayList<>(5);
+
+        if (data.tournament && (data.tournamentCandidate || data.rivalUuid == null)) {
+            int maxShields = Math.max(1, data.tournamentBaseShields) + data.tournamentBonusShields;
+            lines.add(new HudLine(
+                    Component.translatable("hud.noellesroles.rival_blades.candidate"),
+                    0xFFFFD166));
+            lines.add(new HudLine(
+                    Component.translatable("hud.noellesroles.rival_blades.tournament_kills",
+                            data.tournamentKills, maxShields),
+                    0xFFFFD166));
+            drawSidebarLines(context, client, lines);
+            return;
         }
 
-        // 2. 战术道具累计战斗解锁进度（粘液弹 / 燃烧弹的先后顺序每局随机，因此先用占位文案）
+        // 1. 当前目标（锦标赛与常规对局均展示）
+        if (data.rivalUuid != null) {
+            lines.add(new HudLine(
+                    Component.translatable("hud.noellesroles.rival_blades.target",
+                            resolvePlayerName(client, data.rivalUuid)),
+                    0xFFFF5555));
+        }
+
+        // 2. 锦标赛击杀与满盾上限
+        if (data.tournament) {
+            int maxShields = Math.max(1, data.tournamentBaseShields) + data.tournamentBonusShields;
+            lines.add(new HudLine(
+                    Component.translatable("hud.noellesroles.rival_blades.tournament_kills",
+                            data.tournamentKills, maxShields),
+                    0xFFFFD166));
+        }
+
+        // 3. 当前阶位
+        Component tierLine = Component.translatable("hud.noellesroles.rival_blades.tier", data.unlockedTier, 5);
+        int tierColor = data.side == 1 ? 0xFF66B2FF : 0xFFFF6677;
+        lines.add(new HudLine(tierLine, tierColor));
+
+        // 4. 战术道具累计战斗解锁进度（粘液弹 / 燃烧弹的先后顺序每局随机，因此先用占位文案）
         Component itemLine = switch (data.itemGrantStage) {
             case 0 -> Component.translatable("hud.noellesroles.rival_blades.next_item_random",
                     Math.max(0, (RivalBladesRules.ITEM_SLIME_TICKS - data.combatActiveTicks) / 20));
@@ -119,26 +184,25 @@ public final class RivalBladesHud {
                     Math.max(0, (RivalBladesRules.ITEM_GUN_TICKS - data.combatActiveTicks) / 20));
             default -> Component.translatable("hud.noellesroles.rival_blades.items_complete");
         };
+        lines.add(new HudLine(itemLine, 0xFFDDDDDD));
 
-        // 3. 当前阶位
-        Component tierLine = Component.translatable("hud.noellesroles.rival_blades.tier", data.unlockedTier, 5);
-        int tierColor = data.side == 1 ? 0xFF66B2FF : 0xFFFF6677;
-
-        int maxW = Math.max(font.width(itemLine), font.width(tierLine));
-        if (oocOrGrace != null) {
-            maxW = Math.max(maxW, font.width(oocOrGrace));
+        // 5. 脱战警告（2 分钟保护期结束后显示）
+        if (data.duelElapsedTicks >= RivalBladesRules.GRACE_TICKS && data.outOfCombatTicks > 100) {
+            int remainTicks = Math.max(0, RivalBladesRules.OUT_OF_COMBAT_TRIGGER_TICKS - data.outOfCombatTicks);
+            Component oocOrGrace = remainTicks > 0
+                    ? Component.translatable("hud.noellesroles.rival_blades.ooc_warn",
+                            String.format("%.1f", remainTicks / 20.0F))
+                    : Component.translatable("hud.noellesroles.rival_blades.ooc_active");
+            int oocColor = remainTicks > 100 ? 0xFFFFAA33 : 0xFFFF4444;
+            lines.add(new HudLine(oocOrGrace, oocColor));
+        } else if (data.duelElapsedTicks < RivalBladesRules.GRACE_TICKS) {
+            int graceSec = (int) Math.ceil((RivalBladesRules.GRACE_TICKS - data.duelElapsedTicks) / 20.0D);
+            lines.add(new HudLine(
+                    Component.translatable("hud.noellesroles.rival_blades.grace", graceSec),
+                    0xFF88CCFF));
         }
-        int lines = oocOrGrace != null ? 3 : 2;
-        int topY = y - (lines - 1) * lineH;
-        context.fill(left - 4, topY - 4, left + maxW + 5, y + font.lineHeight + 3, 0x77101218);
 
-        if (oocOrGrace != null) {
-            context.drawString(font, oocOrGrace, left, y, oocColor);
-            y -= lineH;
-        }
-        context.drawString(font, itemLine, left, y, 0xFFDDDDDD);
-        y -= lineH;
-        context.drawString(font, tierLine, left, y, tierColor);
+        drawSidebarLines(context, client, lines);
     }
 
     private static void renderClashOverlay(

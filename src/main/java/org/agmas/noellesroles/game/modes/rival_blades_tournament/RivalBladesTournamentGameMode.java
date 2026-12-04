@@ -15,14 +15,15 @@
 
 package org.agmas.noellesroles.game.modes.rival_blades_tournament;
 
-import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.GameMode;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.data.RoleData;
+import io.wifi.starrailexpress.cca.SREAbilityPlayerComponent;
 import io.wifi.starrailexpress.cca.SREArmorPlayerComponent;
 import io.wifi.starrailexpress.cca.SREGameRoundEndComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.index.TMMItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -30,28 +31,31 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import org.agmas.harpymodloader.events.ModdedRoleAssigned;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.commands.BroadcastCommand;
-import org.agmas.noellesroles.init.RoleInitialItems;
 import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
 import org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladeClashManager;
 import org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladeCombat;
 import org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole;
 import org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRules;
+import org.agmas.noellesroles.init.ModItems;
+import org.agmas.noellesroles.init.RoleInitialItems;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role_data.neutral.RivalBladesRoleData;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * 「对立双刃锦标赛」模式。
+ * 「对立双刃」锦标赛模式。
  *
  * <p>所有人都是「对立双刃」，开局随机两两配对互为宿敌；击杀自己的目标后立刻获得新目标，
  * 直到全场只剩最后一人，最后一人获胜。</p>
@@ -60,7 +64,7 @@ import java.util.UUID;
  * <ul>
  * <li>全场护盾只有常规曲线的 <b>一半</b>（{@code /2}，向下取整，最低 1 层）；</li>
  * <li>每次击杀目标后：护盾补满到「初始护盾 + 已获得的额外层数」，技能与背包整体重置为初始状态
- * （含战斗计时 {@code duelElapsedTicks} 与技能阶位）；</li>
+ * （含战斗计时 {@code duelElapsedTicks}、技能阶位、技能冷却与物品冷却）；</li>
  * <li>每多击杀一个人，自己的护盾上限永久 <b>+1</b>；</li>
  * <li>人数为奇数时多出的 1 人是「候选」：本轮不参与对决，也<b>绝不触发</b>对立双刃的获胜结算，
  * 下一轮有人倒下后立刻被分配目标；</li>
@@ -73,7 +77,7 @@ public class RivalBladesTournamentGameMode extends GameMode {
     public static final int DEFAULT_START_TIME = 20;
     public static final int MIN_PLAYER_COUNT = 2;
 
-    /** 击杀提示与全场播报的停留时间（ticks）。 */
+    /** 击杀提示与个人目标播报的停留时间（ticks）。 */
     private static final int BROADCAST_TICKS = 80;
 
     /**
@@ -135,18 +139,13 @@ public class RivalBladesTournamentGameMode extends GameMode {
         gameWorldComponent.syncRolesNow();
 
         for (ServerPlayer player : players) {
+            // 必须触发 ModdedRoleAssigned，使 RoleData 与职业组件被正确创建与初始化
+            ModdedRoleAssigned.EVENT.invoker().assignModdedRole(player, ModRoles.RIVAL_BLADES);
             prepareTournamentPlayer(player, tournamentShields);
         }
 
-        // 开局配对：两两随机，多出的一人作为候选轮空
-        reassignAll(serverLevel);
-
-        for (ServerPlayer player : players) {
-            player.displayClientMessage(Component.translatable(
-                    "message.noellesroles.rival_blades.tournament.start", tournamentShields,
-                    participants(serverLevel).size())
-                    .withStyle(ChatFormatting.GOLD), false);
-        }
+        // 开局静默配对（游戏状态在 gameStarted 后才转为 ACTIVE，提示放到 gameStarted 中展示）
+        syncPairings(serverLevel, false);
     }
 
     @Override
@@ -166,22 +165,42 @@ public class RivalBladesTournamentGameMode extends GameMode {
     }
 
     /**
-     * 正式开局时播放与常规对立双刃一致的入场运镜。
-     *
-     * <p>常规模式由 {@code RivalBladesRole.initializeMatchPairs(level, true)} 在
-     * {@code OnGameTrueStarted} 时播放；锦标赛的配对是它自己算的，那条路径会直接跳过，
-     * 所以这里显式补播。</p>
+     * 正式进入 ACTIVE 阶段：兜底长刀发放、同步客户端双刃状态、展示各自目标与入场运镜。
      */
     @Override
     public void gameStarted(ServerLevel serverWorld, SREGameWorldComponent gameComponent,
             ArrayList<ServerPlayer> readyPlayerList) {
         super.gameStarted(serverWorld, gameComponent, readyPlayerList);
+
         for (ServerPlayer player : readyPlayerList) {
+            if (!player.getInventory().contains(s -> s.is(ModItems.RIVAL_LONGBLADE))) {
+                grantRoleInitialItems(player);
+            }
+        }
+
+        RivalBladesRole.syncAll(serverWorld);
+
+        int participantCount = participants(serverWorld).size();
+        for (ServerPlayer player : readyPlayerList) {
+            int startShields = baseShields.getOrDefault(player.getUUID(), 1);
+            player.displayClientMessage(Component.translatable(
+                    "message.noellesroles.rival_blades.tournament.start",
+                    startShields, participantCount)
+                    .withStyle(ChatFormatting.GOLD), false);
+
             RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, player);
-            if (data == null || !data.tournament || data.tournamentCandidate || data.rivalUuid == null) {
+            if (data == null || !data.tournament) {
                 continue;
             }
-            RivalBladesRole.playOpeningCinematicFor(player);
+            if (data.tournamentCandidate || data.rivalUuid == null) {
+                notifyCandidate(player);
+            } else {
+                ServerPlayer rival = serverWorld.getServer().getPlayerList().getPlayer(data.rivalUuid);
+                if (rival != null) {
+                    notifyTargetAssigned(player, rival);
+                }
+                RivalBladesRole.playOpeningCinematicFor(player);
+            }
         }
     }
 
@@ -195,15 +214,9 @@ public class RivalBladesTournamentGameMode extends GameMode {
             finishTournament(serverLevel, alive);
             return;
         }
-        // 有人离开 / 阵亡导致配对不再成对时，立即重排
+        // 有人离开 / 阵亡或剩余两位候选可配对时，只为未配对者补配，不打断进行中的对决
         if (needsRepair(alive)) {
-            reassignAll(serverLevel);
-        }
-
-        // 双方全程发光：常规模式由 RivalBladesRole.tickDueling 维护，
-        // 锦标赛里那条判定被跳过，所以在这里统一给参战双方挂上。
-        if (serverLevel.getGameTime() % 20L == 0L) {
-            refreshGlow(alive);
+            syncPairings(serverLevel, true);
         }
     }
 
@@ -230,7 +243,7 @@ public class RivalBladesTournamentGameMode extends GameMode {
     // ------------------------------------------------------------------
 
     /**
-     * 有人倒下时的锦标赛结算入口：把被杀者的目标改配给别人、给击杀者补盾并重置状态。
+     * 有人倒下时的锦标赛结算入口：给击杀自己目标的玩家奖励并重置状态，随后仅重配未配对玩家。
      *
      * <p>本方法<b>不会</b>调用 {@link RivalBladesRole#onRivalDefeated}，因此不会触发
      * 对立双刃的获胜函数（阵营抉择、胜者播报等一律跳过）。</p>
@@ -258,12 +271,25 @@ public class RivalBladesTournamentGameMode extends GameMode {
                 && victimData.rivalUuid.equals(killer.getUUID())
                 && GameUtils.isPlayerAliveAndSurvival(killer);
 
+        // 立刻清空阵亡者的仇人/候选标记，防止 OnPlayerDeathWithKiller + OnPlayerDeath 双重回调重复发奖
+        if (victimData != null) {
+            victimData.rivalUuid = null;
+            victimData.tournamentCandidate = false;
+            victimData.sync();
+        }
+
         if (validKill) {
             rewardKiller(killer);
         }
 
-        // 目标已经倒下，重新配对全场
-        reassignAll(level);
+        List<ServerPlayer> alive = participants(level);
+        if (RivalBladesTournamentRules.isTournamentOver(alive.size())) {
+            finishTournament(level, alive);
+            return;
+        }
+
+        // 只补配没有目标的玩家（击杀者、前对手失去目标者、轮空候选），不打断场内其他正在进行中的对决
+        syncPairings(level, true);
     }
 
     // ------------------------------------------------------------------
@@ -287,7 +313,7 @@ public class RivalBladesTournamentGameMode extends GameMode {
         data.tournamentBonusShields = reward.bonusShields();
         data.tournamentKills++;
 
-        // 技能与物品重置为初始状态（含战斗计时与技能阶位，全部回到 0）
+        // 技能与物品重置为初始状态（含战斗计时、技能阶位、技能冷却、物品冷却与长刀）
         resetCombatState(killer, data);
 
         killer.displayClientMessage(Component.translatable(
@@ -299,15 +325,18 @@ public class RivalBladesTournamentGameMode extends GameMode {
     }
 
     /**
-     * 把玩家的战斗状态整体重置：清空背包、回满虚拟血量、清掉战斗冷却与计时、重新发放白板长刀。
+     * 把玩家的战斗状态整体重置：清空背包、回满虚拟血量、清掉战斗冷却与计时、重新发放觉醒长刀。
      *
      * <p>与 {@link RivalBladesRole} 中「击败宿敌」不同，这里保留 {@code tournament} 等锦标赛累积字段，
-     * 只把技能阶位、道具阶段、连招/拼刀状态等回到开局值。</p>
+     * 只把技能阶位、道具阶段、技能冷却、连招/拼刀状态等回到开局值。</p>
      */
     private void resetCombatState(ServerPlayer player, RivalBladesRoleData data) {
         RivalBladeClashManager.cancelForPlayer(player);
         RivalBladeCombat.clearLungeFor(player.getUUID());
+        RivalBladesRole.removeAttackSpeedModifier(player);
 
+        data.rivalUuid = null;
+        data.tournamentCandidate = false;
         data.phase = RivalBladesRoleData.Phase.DUELING;
         data.duelElapsedTicks = 0L;
         data.outOfCombatTicks = 0;
@@ -330,6 +359,15 @@ public class RivalBladesTournamentGameMode extends GameMode {
         data.inClash = false;
         data.wearingCloak = true;
 
+        // 重置技能冷却与物品冷却
+        SREAbilityPlayerComponent.KEY.get(player).init();
+        player.getCooldowns().removeCooldown(ModItems.RIVAL_LONGBLADE);
+        player.getCooldowns().removeCooldown(ModItems.SLIME_GRENADE);
+        player.getCooldowns().removeCooldown(ModItems.INCENDIARY_GRENADE);
+        player.getCooldowns().removeCooldown(TMMItems.GRENADE);
+        player.getCooldowns().removeCooldown(TMMItems.REVOLVER);
+        player.clearFire();
+
         grantRoleInitialItems(player);
 
         DreamHealthComponent.KEY.get(player).setHealth(DreamHealthComponent.maxHealth());
@@ -337,9 +375,6 @@ public class RivalBladesTournamentGameMode extends GameMode {
 
     /**
      * 用统一物品初始化逻辑发放「对立双刃」的初始物品。
-     *
-     * <p>走 {@link RoleInitialItems#addInitialItemsForRole}，与开局换职业、{@code ModdedRoleAssigned}
-     * 事件走同一条路径（{@code INITIAL_ITEMS_MAP} 登记的白板长刀），不再各自手写发刀。</p>
      */
     private static void grantRoleInitialItems(ServerPlayer player) {
         player.getInventory().clearContent();
@@ -347,7 +382,7 @@ public class RivalBladesTournamentGameMode extends GameMode {
         player.inventoryMenu.broadcastChanges();
     }
 
-    /** 开局为一名玩家准备锦标赛状态：标记模式、清空战功、穿披风、发放护盾与长刀。 */
+    /** 开局为一名玩家准备锦标赛状态：标记模式、清空战功、穿披风、发放半盾与觉醒长刀。 */
     private void prepareTournamentPlayer(ServerPlayer player, int tournamentShields) {
         RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, player);
         if (data == null) {
@@ -363,23 +398,6 @@ public class RivalBladesTournamentGameMode extends GameMode {
         SREArmorPlayerComponent.KEY.get(player).setArmor(tournamentShields, true);
         DreamHealthComponent.KEY.get(player).setHealth(DreamHealthComponent.maxHealth());
         grantRoleInitialItems(player);
-    }
-
-    /**
-     * 给本轮参战的双方刷新发光效果（每 20 tick 一次，持续 40 tick 保证不断档）。
-     * 给本轮参战的双方刷新发光效果（每 20 tick 一次，持续 40 tick 保证不断档）。
-     *
-     * <p>轮空候选不发光：他没有目标，也不该被别人当作目标盯上，
-     * 只在轮空提示里单独告知。</p>
-     */
-    private void refreshGlow(List<ServerPlayer> alive) {
-        for (ServerPlayer player : alive) {
-            RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, player);
-            if (data == null || !data.tournament || data.tournamentCandidate || data.rivalUuid == null) {
-                continue;
-            }
-            player.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, false, false, false));
-        }
     }
 
     /** 存活且仍在场上的锦标赛参与者。 */
@@ -398,76 +416,139 @@ public class RivalBladesTournamentGameMode extends GameMode {
     }
 
     /**
-     * 现有配对是否需要重排：任意存活玩家的目标已阵亡/离线，或目标关系不成对。
+     * 现有配对是否需要修补：任意非候选存活玩家没有有效互指的目标，
+     * 或当前有 2 名及以上无目标/候选玩家，或仅有 1 名无目标玩家但尚未标记为候选。
      */
     private boolean needsRepair(List<ServerPlayer> alive) {
-        Map<UUID, UUID> aliveIds = new HashMap<>();
+        Map<UUID, ServerPlayer> byId = new HashMap<>(alive.size());
         for (ServerPlayer player : alive) {
-            aliveIds.put(player.getUUID(), player.getUUID());
+            byId.put(player.getUUID(), player);
         }
+        int unpairedOrCandidateCount = 0;
+        boolean soloIsAlreadyCandidate = false;
         for (ServerPlayer player : alive) {
             RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, player);
             if (data == null) {
-                continue;
+                return true;
             }
             if (data.tournamentCandidate) {
-                // 有候选但人数已经可以两两配对时，补齐配对
-                if (alive.size() % 2 == 0) {
+                if (data.rivalUuid != null) {
                     return true;
                 }
+                unpairedOrCandidateCount++;
+                soloIsAlreadyCandidate = true;
                 continue;
             }
-            if (data.rivalUuid == null || !aliveIds.containsKey(data.rivalUuid)) {
+            if (data.rivalUuid == null || !byId.containsKey(data.rivalUuid)
+                    || data.rivalUuid.equals(player.getUUID())) {
+                return true;
+            }
+            ServerPlayer partner = byId.get(data.rivalUuid);
+            RivalBladesRoleData partnerData = RoleData.getNullable(RivalBladesRoleData.class, partner);
+            if (partnerData == null || partnerData.tournamentCandidate
+                    || !player.getUUID().equals(partnerData.rivalUuid)) {
                 return true;
             }
         }
-        return false;
+        if (unpairedOrCandidateCount >= 2) {
+            return true;
+        }
+        return unpairedOrCandidateCount == 1 && !soloIsAlreadyCandidate;
     }
 
-    /** 把当前所有存活参与者重新两两配对；多出的一人标记为候选。 */
-    private void reassignAll(ServerLevel level) {
+    /**
+     * 增量配对：保留全场已经在有效互指对决中的玩家，只把未配对玩家和候选两两匹配；
+     * 若仍多出 1 人则标记为候选。
+     */
+    private void syncPairings(ServerLevel level, boolean announceNewPairs) {
         List<ServerPlayer> alive = participants(level);
         if (alive.isEmpty()) {
             return;
         }
-        List<UUID> ids = new ArrayList<>(alive.size());
-        Map<UUID, ServerPlayer> byId = new HashMap<>();
+        Map<UUID, ServerPlayer> byId = new HashMap<>(alive.size());
         for (ServerPlayer player : alive) {
-            ids.add(player.getUUID());
             byId.put(player.getUUID(), player);
         }
 
-        RivalBladesTournamentRules.Pairing pairing =
-                RivalBladesTournamentRules.pairUp(ids, level.getRandom());
-
-        UUID candidateId = pairing.candidate();
-        for (List<UUID> pair : pairing.pairs()) {
-            ServerPlayer a = byId.get(pair.get(0));
-            ServerPlayer b = byId.get(pair.get(1));
-            if (a == null || b == null) {
+        // 1. 保留已经成对且双方存活互指的对决，不打断正在进行中的战斗
+        Set<UUID> pairedIds = new HashSet<>();
+        for (ServerPlayer player : alive) {
+            UUID selfId = player.getUUID();
+            if (pairedIds.contains(selfId)) {
                 continue;
             }
-            bindPair(a, b, 0);
-            bindPair(b, a, 1);
+            RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, player);
+            if (data == null || data.tournamentCandidate || data.rivalUuid == null) {
+                continue;
+            }
+            ServerPlayer partner = byId.get(data.rivalUuid);
+            if (partner == null || partner == player) {
+                continue;
+            }
+            RivalBladesRoleData partnerData = RoleData.getNullable(RivalBladesRoleData.class, partner);
+            if (partnerData != null && !partnerData.tournamentCandidate
+                    && selfId.equals(partnerData.rivalUuid)) {
+                pairedIds.add(selfId);
+                pairedIds.add(partner.getUUID());
+            }
         }
-        if (candidateId != null) {
-            markCandidate(byId.get(candidateId));
+
+        // 2. 收集尚未配对的存活参与者，并记住原本已是候选的玩家避免重复刷屏
+        List<UUID> unpaired = new ArrayList<>();
+        Set<UUID> wasCandidateBefore = new HashSet<>();
+        for (ServerPlayer player : alive) {
+            UUID id = player.getUUID();
+            if (pairedIds.contains(id)) {
+                continue;
+            }
+            unpaired.add(id);
+            RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, player);
+            if (data != null && data.tournamentCandidate) {
+                wasCandidateBefore.add(id);
+            }
         }
-        // 统一把非参与者（旁观者/已阵亡）的仇人清空，避免残留指向
+
+        // 3. 统一把非参与者（旁观者/已阵亡）的仇人清空，避免残留指向
         for (ServerPlayer player : level.players()) {
             if (byId.containsKey(player.getUUID()) || !RivalBladesRole.isRivalBlade(player)) {
                 continue;
             }
             RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, player);
-            if (data != null) {
+            if (data != null && (data.rivalUuid != null || data.tournamentCandidate)) {
                 data.rivalUuid = null;
                 data.tournamentCandidate = false;
                 data.sync();
             }
         }
 
+        // 4. 为未配对玩家两两配对，剩余 1 人则轮空候选
+        if (unpaired.size() >= 2) {
+            RivalBladesTournamentRules.Pairing pairing =
+                    RivalBladesTournamentRules.pairUp(unpaired, level.getRandom());
+            for (List<UUID> pair : pairing.pairs()) {
+                ServerPlayer a = byId.get(pair.get(0));
+                ServerPlayer b = byId.get(pair.get(1));
+                if (a == null || b == null) {
+                    continue;
+                }
+                bindPair(a, b, 0);
+                bindPair(b, a, 1);
+                if (announceNewPairs) {
+                    notifyTargetAssigned(a, b);
+                    notifyTargetAssigned(b, a);
+                }
+            }
+            if (pairing.candidate() != null) {
+                markCandidate(byId.get(pairing.candidate()),
+                        announceNewPairs && !wasCandidateBefore.contains(pairing.candidate()));
+            }
+        } else if (unpaired.size() == 1) {
+            UUID soloId = unpaired.getFirst();
+            markCandidate(byId.get(soloId),
+                    announceNewPairs && !wasCandidateBefore.contains(soloId));
+        }
+
         RivalBladesRole.syncAll(level);
-        announceTargets(level, pairing, byId);
     }
 
     /** 写入单侧目标（保留该玩家已累积的锦标赛战功，只更换 rivalUuid / side）。 */
@@ -482,14 +563,13 @@ public class RivalBladesTournamentGameMode extends GameMode {
         data.rivalUuid = rival.getUUID();
         data.side = side;
         data.wearingCloak = true;
-        // 换目标不重置技能/道具，但不允许把旧的脱战计时与短暂 buff 带进新对决
         data.soloGraceTicks = 0;
         data.inClash = false;
         data.sync();
     }
 
     /** 标记轮空候选人：没有目标，且不会被任何人的攻击命中判定为宿敌。 */
-    private void markCandidate(@Nullable ServerPlayer player) {
+    private void markCandidate(@Nullable ServerPlayer player, boolean notify) {
         if (player == null) {
             return;
         }
@@ -502,47 +582,32 @@ public class RivalBladesTournamentGameMode extends GameMode {
         data.rivalUuid = null;
         data.phase = RivalBladesRoleData.Phase.DUELING;
         data.inClash = false;
-        // 轮空候选不该被当作可攻击目标盯着看，撤掉上一轮的目标发光
         player.removeEffect(MobEffects.GLOWING);
         data.sync();
 
-        player.displayClientMessage(Component.translatable(
-                "message.noellesroles.rival_blades.tournament.candidate")
-                .withStyle(ChatFormatting.YELLOW), false);
+        if (notify) {
+            notifyCandidate(player);
+        }
     }
 
-    /** 向全场播报本轮的配对结果。 */
-    private void announceTargets(ServerLevel level,
-            RivalBladesTournamentRules.Pairing pairing,
-            Map<UUID, ServerPlayer> byId) {
-        for (ServerPlayer viewer : level.players()) {
-            for (List<UUID> pair : pairing.pairs()) {
-                ServerPlayer a = byId.get(pair.get(0));
-                ServerPlayer b = byId.get(pair.get(1));
-                if (a == null || b == null) {
-                    continue;
-                }
-                Component line = Component.translatable(
-                        "message.noellesroles.rival_blades.tournament.matchup",
-                        a.getDisplayName(), b.getDisplayName())
-                        .withStyle(ChatFormatting.AQUA);
-                BroadcastCommand.BroadcastMessage(viewer, line, BROADCAST_TICKS);
-            }
-        }
-        // 给每个人单独提示「你的目标是谁」
-        for (List<UUID> pair : pairing.pairs()) {
-            ServerPlayer a = byId.get(pair.get(0));
-            ServerPlayer b = byId.get(pair.get(1));
-            if (a == null || b == null) {
-                continue;
-            }
-            a.displayClientMessage(Component.translatable(
-                    "message.noellesroles.rival_blades.tournament.your_target", b.getDisplayName())
-                    .withStyle(ChatFormatting.RED), true);
-            b.displayClientMessage(Component.translatable(
-                    "message.noellesroles.rival_blades.tournament.your_target", a.getDisplayName())
-                    .withStyle(ChatFormatting.RED), true);
-        }
+    /** 给玩家本人发送「你的目标：XXX」（聊天栏 + ActionBar + 个人顶部播报）。 */
+    private static void notifyTargetAssigned(ServerPlayer player, ServerPlayer target) {
+        Component targetMsg = Component.translatable(
+                "message.noellesroles.rival_blades.tournament.your_target", target.getDisplayName())
+                .withStyle(ChatFormatting.RED);
+        player.displayClientMessage(targetMsg, false);
+        player.displayClientMessage(targetMsg, true);
+        BroadcastCommand.BroadcastMessage(player, targetMsg, BROADCAST_TICKS);
+    }
+
+    /** 给轮空候选玩家发送「本轮轮空等待」提示（聊天栏 + ActionBar + 个人顶部播报）。 */
+    private static void notifyCandidate(ServerPlayer player) {
+        Component candidateMsg = Component.translatable(
+                "message.noellesroles.rival_blades.tournament.candidate")
+                .withStyle(ChatFormatting.YELLOW);
+        player.displayClientMessage(candidateMsg, false);
+        player.displayClientMessage(candidateMsg, true);
+        BroadcastCommand.BroadcastMessage(player, candidateMsg, BROADCAST_TICKS);
     }
 
     /** 只剩最后一人（或没人）时结算：最后存活者获胜。 */
