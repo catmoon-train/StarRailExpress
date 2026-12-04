@@ -58,8 +58,8 @@ public class TrainTimetableBlockEntity extends BlockEntity {
         return schedule;
     }
 
-    private void setSchedule(List<DepartureInfo> values) {
-        if (values.size() == schedule.length) {
+    private void setSchedule(List<DepartureInfo> values, boolean forceSync) {
+        if (!forceSync && values.size() == schedule.length) {
             boolean same = true;
             for (int i = 0; i < values.size(); i++) {
                 if (!schedule[i].equals(values.get(i))) {
@@ -92,7 +92,9 @@ public class TrainTimetableBlockEntity extends BlockEntity {
         if (values.size() > MAX_ROWS) {
             values = values.subList(0, MAX_ROWS);
         }
-        be.setSchedule(values);
+        // 每 20 次采样（约 5 秒）强制发一次全量同步：客户端 BE 在地图复制 / 重进世界后会
+        // 重建为空数组，此时服务端数据没变化，靠「数值变化才发」会永远补不到客户端。
+        be.setSchedule(values, be.tickCounter % 20 == 0);
     }
 
     @Override

@@ -20,10 +20,10 @@
     "facing=north,part=3": { "model": "noellesroles:block/train_timetable_part3", "y": 180 },
     "facing=east,part=3": { "model": "noellesroles:block/train_timetable_part3", "y": 270 },
 
-    "facing=south,part=4": { "model": "noellesroles:block/train_timetable_part4" },
-    "facing=west,part=4": { "model": "noellesroles:block/train_timetable_part4", "y": 90 },
-    "facing=north,part=4": { "model": "noellesroles:block/train_timetable_part4", "y": 180 },
-    "facing=east,part=4": { "model": "noellesroles:block/train_timetable_part4", "y": 270 },
+    "facing=south,part=4": { "model": "noellesroles:block/train_timetable_anchor" },
+    "facing=west,part=4": { "model": "noellesroles:block/train_timetable_anchor", "y": 90 },
+    "facing=north,part=4": { "model": "noellesroles:block/train_timetable_anchor", "y": 180 },
+    "facing=east,part=4": { "model": "noellesroles:block/train_timetable_anchor", "y": 270 },
 
     "facing=south,part=5": { "model": "noellesroles:block/train_timetable_part5" },
     "facing=west,part=5": { "model": "noellesroles:block/train_timetable_part5", "y": 90 },

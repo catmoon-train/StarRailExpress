@@ -56,10 +56,12 @@ public class TrainTimetableBlock extends BaseEntityBlock {
     public static final int ANCHOR_PART = 4;
     private static final ThreadLocal<Boolean> REMOVING = ThreadLocal.withInitial(() -> false);
 
-    private static final VoxelShape SHAPE_SOUTH = Shapes.box(-1.0D, 0.0D, 0.8125D, 2.0D, 2.0D, 1.0D);
-    private static final VoxelShape SHAPE_NORTH = Shapes.box(-1.0D, 0.0D, 0.0D, 2.0D, 2.0D, 0.1875D);
-    private static final VoxelShape SHAPE_EAST = Shapes.box(0.8125D, 0.0D, -1.0D, 1.0D, 2.0D, 2.0D);
-    private static final VoxelShape SHAPE_WEST = Shapes.box(0.0D, 0.0D, -1.0D, 0.1875D, 2.0D, 2.0D);
+    // 每格只占整块板的 1/6：形状限于本格 1×1 内，6 格拼起来正好是整块薄板。
+    // 若每格都返回整块板形状，选中框会相对当前格子偏到长边，与材质错位。
+    private static final VoxelShape SHAPE_SOUTH = Shapes.box(0.0D, 0.0D, 0.8125D, 1.0D, 1.0D, 1.0D);
+    private static final VoxelShape SHAPE_NORTH = Shapes.box(0.0D, 0.0D, 0.0D, 1.0D, 1.0D, 0.1875D);
+    private static final VoxelShape SHAPE_EAST = Shapes.box(0.8125D, 0.0D, 0.0D, 1.0D, 1.0D, 1.0D);
+    private static final VoxelShape SHAPE_WEST = Shapes.box(0.0D, 0.0D, 0.0D, 0.1875D, 1.0D, 1.0D);
 
     public TrainTimetableBlock(Properties properties) {
         super(properties.noOcclusion());
@@ -170,7 +172,7 @@ public class TrainTimetableBlock extends BaseEntityBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        // 6 个占位格都返回同一块板的形状，否则非锚点格没有碰撞/选中框。
+        // 每格返回自己那 1/6 薄板，选中框落在对应格子的材质上。
         return boardShape(state);
     }
 
