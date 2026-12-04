@@ -5,7 +5,9 @@ import io.wifi.starrailexpress.client.gui.widget.SreButton;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import org.agmas.noellesroles.packet.StockActionC2SPacket;
 import org.agmas.noellesroles.role_data.neutral.InvestorRoleData;
@@ -41,18 +43,33 @@ public class StockScreen extends Screen {
         int x = (width - pw) / 2;
         int y = height - 42;
         prevButton = addRenderableWidget(SreButton.create(
-                Component.translatable("screen.noellesroles.stock.gold"), b -> setPage(0))
-                .bounds(x, y, 120, 20).build());
+                Component.translatable("screen.noellesroles.stock.gold"), b -> {
+                    playClick(1.0F);
+                    setPage(0);
+                }).bounds(x, y, 120, 20).build());
         nextButton = addRenderableWidget(SreButton.create(
-                Component.translatable("screen.noellesroles.stock.token"), b -> setPage(1))
-                .bounds(x + 128, y, 120, 20).build());
+                Component.translatable("screen.noellesroles.stock.token"), b -> {
+                    playClick(1.0F);
+                    setPage(1);
+                }).bounds(x + 128, y, 120, 20).build());
         addRenderableWidget(SreButton.create(
-                Component.translatable("screen.noellesroles.stock.buy"),
-                b -> sendAction(1)).bounds(x + pw - 228, y, 100, 20).build());
+                Component.translatable("screen.noellesroles.stock.buy"), b -> {
+                    playClick(1.1F);
+                    sendAction(1);
+                }).bounds(x + pw - 228, y, 100, 20).build());
         addRenderableWidget(SreButton.create(
-                Component.translatable("screen.noellesroles.stock.sell"),
-                b -> sendAction(2)).bounds(x + pw - 120, y, 100, 20).build());
+                Component.translatable("screen.noellesroles.stock.sell"), b -> {
+                    playClick(0.9F);
+                    sendAction(2);
+                }).bounds(x + pw - 120, y, 100, 20).build());
         requestSync();
+    }
+
+    private static void playClick(float pitch) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player != null) {
+            client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, pitch));
+        }
     }
 
     private void setPage(int next) {

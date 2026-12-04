@@ -107,8 +107,9 @@ public class InvestorRole extends NormalRole implements CustomWinnerRoleInterfac
     public void onFinishQuest(Player player, String quest) {
         super.onFinishQuest(player, quest);
         if (player instanceof ServerPlayer serverPlayer) {
-            MoneyFlow.recordIncome(serverPlayer, MoneyFlow.IncomeType.TASK, 75);
-            MoneyUtils.addToBalance(serverPlayer, 75);
+            // 通用任务奖励已发 50，这里只补 25，使投资人每次完成任务总计 75。
+            MoneyFlow.recordIncome(serverPlayer, MoneyFlow.IncomeType.TASK, 25);
+            MoneyUtils.addToBalance(serverPlayer, 25);
         }
     }
 
