@@ -26,6 +26,7 @@ import net.minecraft.world.item.TooltipFlag;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * 折扣券：在 {@code LimitedInventoryScreen} 的商店购买金币商品时自动消耗一张，
@@ -47,6 +48,8 @@ public class DiscountCouponItem extends Item {
     public static final int MAX_RANDOM_DISCOUNT = 150;
     /** 「优惠大师」随机券的档位粒度（5% 一档，即 0.5 折）。 */
     public static final int RANDOM_DISCOUNT_STEP = 5;
+    /** 返回 true 时该玩家完全不消耗折扣券；业务模块可按需注册职业规则。 */
+    public static Predicate<Player> couponUseBlocked = player -> false;
 
     public DiscountCouponItem(Properties properties) {
         super(properties);
@@ -113,7 +116,7 @@ public class DiscountCouponItem extends Item {
      */
     @Nullable
     public static ItemStack findBestCoupon(Player player) {
-        if (player == null) {
+        if (player == null || couponUseBlocked.test(player)) {
             return null;
         }
         ItemStack best = null;

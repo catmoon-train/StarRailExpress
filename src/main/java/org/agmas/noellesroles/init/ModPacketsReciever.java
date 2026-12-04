@@ -121,6 +121,10 @@ public class ModPacketsReciever {
         (payload, context) -> context.server().execute(() ->
             org.agmas.noellesroles.game.scanner.IdentityScannerService.handleRequest(
                 context.player(), payload.pos(), payload.scan())));
+    ServerPlayNetworking.registerGlobalReceiver(org.agmas.noellesroles.packet.StockActionC2SPacket.ID,
+        (payload, context) -> context.server().execute(() ->
+            org.agmas.noellesroles.game.roles.neutral.investor.InvestorRole.handleStockAction(
+                context.player(), payload.action(), payload.market())));
     ServerPlayNetworking.registerGlobalReceiver(org.agmas.noellesroles.packet.CloneDoctorActionC2SPacket.ID,
         (payload, context) -> context.server().execute(() ->
             org.agmas.noellesroles.game.roles.killer.clone_doctor.CloneDoctorRole.handleAction(

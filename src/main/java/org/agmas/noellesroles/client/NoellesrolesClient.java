@@ -447,6 +447,20 @@ public class NoellesrolesClient implements ClientModInitializer {
                 return;
             client.setScreen(new ChefStartGameScreen());
         };
+        org.agmas.noellesroles.content.item.StockItem.openScreenCallback = player -> {
+            Minecraft client = Minecraft.getInstance();
+            if (client.player == null || player != client.player
+                    || !io.wifi.starrailexpress.cca.SRERoleWorldComponent.KEY.get(player.level())
+                            .isRole(player, org.agmas.noellesroles.role.ModRoles.INVESTOR)) {
+                return false;
+            }
+            client.execute(() -> {
+                client.setScreen(new org.agmas.noellesroles.client.screen.StockScreen());
+                net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+                        new org.agmas.noellesroles.packet.StockActionC2SPacket((byte) 0, (byte) 0));
+            });
+            return true;
+        };
         // 场景方块客户端屏幕回调（避免服务端加载 Screen 类导致崩溃）
         org.agmas.noellesroles.content.block.scene.ReactorBlock.openReactorScreenCallback = (pos) -> {
             Minecraft mc = Minecraft.getInstance();

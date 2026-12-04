@@ -84,6 +84,9 @@ public class ModItems {
     public static final Item FLASHLIGHT = register(
             new FlashlightItem(new Item.Properties().stacksTo(1)),
             "flashlight", TOOLS_GROUP);
+    public static final Item STOCK = register(
+            new StockItem(new Item.Properties().stacksTo(16)),
+            "stock", TOOLS_GROUP);
     public static final Item PORTABLE_IDENTITY_SCANNER = register(
             new PortableIdentityScannerItem(new Item.Properties().stacksTo(1)),
             "portable_identity_scanner", TOOLS_GROUP);

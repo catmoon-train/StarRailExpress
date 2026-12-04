@@ -140,7 +140,12 @@ public final class EagleRole extends CustomWinnerRole {
 
     /** 激光命中时充能；免疫由 BEFORE_KILL 返回 false 实现。 */
     private static void onLaserHit(ServerPlayer eagle) {
-        if (!GameUtils.isGameStarted || !GameUtils.isPlayerAliveAndSurvival(eagle)) {
+        addCharge(eagle, 1);
+    }
+
+    /** 供领袖技能等外部来源充能，解锁广播与音效保持同一套逻辑。 */
+    public static void addCharge(ServerPlayer eagle, int amount) {
+        if (!GameUtils.isGameStarted || !GameUtils.isPlayerAliveAndSurvival(eagle) || amount <= 0) {
             return;
         }
         EagleRoleData data = data(eagle);
@@ -151,7 +156,7 @@ public final class EagleRole extends CustomWinnerRole {
         if (data.requiredCharges != required) {
             data.requiredCharges = required;
         }
-        data.charge = Math.min(required, data.charge + 1);
+        data.charge = Math.min(required, data.charge + amount);
         if (data.charge >= required) {
             data.unlocked = true;
             Component message = Component.translatable("message.noellesroles.eagle.unlocked")

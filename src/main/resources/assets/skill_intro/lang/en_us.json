@@ -220,5 +220,7 @@
   "skill.intro.role.rival_blades": "[Duel Phase]\n- 0:40 Dodge: rapid dash with brief i-frames.\n- 1:20 Swift Edge: faster attack speed.\n- 2:00 Iron Will: shorter stagger & guard cooldown.\n- 2:40 Heavy Strike: wide high-damage crescent cleave.\n- 3:30 Overdrive: enhanced damage, dash, and stagger resistance.\n\n[Victor Phase]\n- Unlocks Jiao Zheng (45s CD): reveals all living players with Glowing for 5s, plus Faction Choice to reopen the selection UI if closed.",
   "skill.intro.role.rival_blades.simple": "Unlocks Dodge, Attack Speed, Shorter Stagger, and Heavy Strike over time; unlocks Jiao Zheng (5s global glow) after victory.",
   "skill.intro.role.eagle": "Press the skill key to breathe an 8-block cone of flame, 2 blocks wide at the base; press again to stop. Victims catch fire and die after 1 second of accumulated burning, then every 1.5 seconds after that. The skill has no cooldown and is available only after unlocking.",
-  "skill.intro.role.eagle.simple": "Toggle a cone of flame and burn targets down over time."
+  "skill.intro.role.eagle.simple": "Toggle a cone of flame and burn targets down over time.",
+  "skill.intro.role.investor": "Right-click a stock to open the market page and trade at the current buy/sell prices. Coin and Game Coin markets are independent, with a 2-unit buy cap per stock per round; the Game Coin page disappears on maps without minigame task points.",
+  "skill.intro.role.investor.simple": "Right-click stocks to trade in two markets."
 }

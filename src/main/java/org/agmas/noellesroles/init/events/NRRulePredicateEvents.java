@@ -232,7 +232,7 @@ public class NRRulePredicateEvents {
                 "noellesroles:passbook",
                 "noellesroles:tomato",
                 "minecraft:written_book",
-                // 折扣券：可按 Q 丢出去（同时进入 canThrowItems，物品说明会标注「可丢出」）
+                // 折扣券：可按 Q 丢出去（投资人/领袖的投资人权限由 DropRules 谓词单独收口）
                 "starrailexpress:discount_coupon"));
     }
 

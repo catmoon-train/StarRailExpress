@@ -859,5 +859,7 @@
   "announcement.star.role.eagle": "Eagle",
   "announcement.star.goals.eagle": "Charge your wings with laser strikes and burn every rival.",
   "announcement.star.win.eagle": "The Eagle wins independently!",
-  "game.win.star.eagle": "The Eagle has burned everything to ashes."
+  "game.win.star.eagle": "The Eagle has burned everything to ashes.",
+  "announcement.star.role.investor": "Investor",
+  "announcement.star.goals.investor": "Buy low, sell high, and win with whoever survives."
 }

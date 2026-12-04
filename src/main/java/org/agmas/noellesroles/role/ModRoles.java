@@ -3978,6 +3978,21 @@ public class ModRoles {
             .setSpecialMapRole(MapSpecialFeatures.LASER)
             .setAddedVersion("4.5");
 
+    /** 投资人：特殊中立，初始300金币，35%概率，最多1人，与放贷人互斥，4.5版本新增。 */
+    public static final ResourceLocation INVESTOR_ID = Noellesroles.id("investor");
+    public static final SRERole INVESTOR = TMMRoles.registerRole(
+            new org.agmas.noellesroles.game.roles.neutral.investor.InvestorRole(
+                    INVESTOR_ID, new Color(70, 130, 180).getRGB(), RoleType.NEUTRALS,
+                    SRERole.MoodType.FAKE, Integer.MAX_VALUE, true))
+            .setRoleData(org.agmas.noellesroles.role_data.neutral.InvestorRoleData::new)
+            .setCanSeeCoin(true)
+            .setCanUseInstinctAndNightVision(false)
+            .setInitialCoinCount(300)
+            .setDefaultMax(1)
+            .setDefaultEnableChance(3500)
+            .setSpecialNeutral(true)
+            .setAddedVersion("4.5");
+
     /**
      * 初始化并注册所有角色
      * 在模组初始化时调用
@@ -3996,6 +4011,8 @@ public class ModRoles {
     public static void init() {
         BounsRoles.init();
         org.agmas.noellesroles.game.roles.neutral.eagle.EagleRole.register();
+        org.agmas.noellesroles.game.roles.neutral.investor.InvestorRole.register();
+        INVESTOR.addTwoWayOpposingRole(LENDER);
         org.agmas.noellesroles.game.roles.neutral.roulette_devil.RouletteDevilRole.register();
         org.agmas.noellesroles.game.roles.vigilante.returnvigilante.ReturnVigilanteRole.register();
         org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole.register();

@@ -125,6 +125,10 @@ public class ModPackets {
         PayloadTypeRegistry.playC2S().register(
                 org.agmas.noellesroles.game.modes.echo.economy.EchoShopPayload.ID,
                 org.agmas.noellesroles.game.modes.echo.economy.EchoShopPayload.CODEC);
+        // 股票页：客户端只发快照请求或买卖动作，行情与余额由服务端判定。
+        PayloadTypeRegistry.playC2S().register(
+                org.agmas.noellesroles.packet.StockActionC2SPacket.ID,
+                org.agmas.noellesroles.packet.StockActionC2SPacket.CODEC);
         // 售货机打开：服务端 → 本人，只带机器坐标。
         PayloadTypeRegistry.playS2C().register(
                 org.agmas.noellesroles.game.modes.echo.economy.EchoVendingOpenPayload.ID,

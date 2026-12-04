@@ -38,8 +38,10 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.role_data.neutral.CandleBearerRoleData;
+import org.agmas.noellesroles.game.roles.neutral.eagle.EagleRole;
 import org.agmas.noellesroles.role_data.neutral.DaywalkerRoleData;
 import org.agmas.noellesroles.role_data.neutral.GodfatherRoleData;
+import org.agmas.noellesroles.role_data.neutral.InvestorRoleData;
 import org.agmas.noellesroles.role_data.neutral.MercenaryRoleData;
 import org.agmas.noellesroles.role_data.neutral.MonokumaRoleData;
 import org.agmas.noellesroles.role_data.neutral.NianShouRoleData;
@@ -213,7 +215,10 @@ public final class LeaderFollowerEffects {
             case "licensed_villain" -> applyLicensedVillain(leader, follower);
             case "anatman", "asatya" -> applyAnatmanAsatya(leader, follower);
             case "lender" -> applyLender(leader, follower);
+            case "investor" -> applyInvestor(leader, follower);
+            case "eagle" -> applyEagle(leader, follower);
             case "daywalker" -> applyDaywalker(leader, follower);
+
             case "rival_blades" -> applyRivalBlades(leader, follower);
             default -> applyGeneric(leader, follower);
         }
@@ -542,6 +547,28 @@ public final class LeaderFollowerEffects {
                         LENDER_FOLLOWER_COINS, LenderRoleHandler.FOLLOWER_MAX_PRINCIPAL), false);
         leader.displayClientMessage(
                 Component.translatable("message.noellesroles.leader.lender_bonus"), false);
+    }
+
+    /** 追随者：投资人——放宽股票上限，领袖共享商店与投掷权限由角色判定自动生效。 */
+    private static void applyInvestor(ServerPlayer leader, ServerPlayer follower) {
+        MoneyUtils.addToBalance(follower, 100);
+        InvestorRoleData data = RoleData.getNullable(InvestorRoleData.class, follower);
+        if (data != null) {
+            data.applyLeaderBoost();
+            data.sync();
+        }
+        follower.displayClientMessage(Component.translatable("message.noellesroles.leader.investor_bonus_follower"),
+                false);
+        leader.displayClientMessage(Component.translatable("message.noellesroles.leader.investor_bonus"), false);
+    }
+
+    /** 追随者：老鹰——补一次充能，领袖拿刀、老鹰拿撬棍。 */
+    private static void applyEagle(ServerPlayer leader, ServerPlayer follower) {
+        EagleRole.addCharge(follower, 1);
+        giveItem(follower, TMMItems.CROWBAR.getDefaultInstance());
+        giveItem(leader, TMMItems.KNIFE.getDefaultInstance());
+        follower.displayClientMessage(Component.translatable("message.noellesroles.leader.eagle_bonus_follower"), false);
+        leader.displayClientMessage(Component.translatable("message.noellesroles.leader.eagle_bonus"), false);
     }
 
     /**
