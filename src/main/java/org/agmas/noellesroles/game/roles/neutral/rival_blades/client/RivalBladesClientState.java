@@ -76,6 +76,21 @@ public final class RivalBladesClientState {
         return e != null && e.wearingCloak();
     }
 
+    /**
+     * 该玩家是否应当渲染自带的「战袍披风」。
+     *
+     * <p>同一次判断同时用于两处：</p>
+     * <ul>
+     * <li>本模组自绘的 3D 战袍披风层（{@code RivalBladeCloakFeatureRenderer}）；</li>
+     * <li>原版皮肤披风层（{@code CapeFeatureRenderer}）。</li>
+     * </ul>
+     * 两者永远互斥：成为对立双刃后只会出现战袍，原版皮肤披风被隐藏，
+     * 避免一件外观叠成两层披风。
+     */
+    public static boolean shouldRenderRivalCloak(UUID uuid) {
+        return isWearingCloak(uuid);
+    }
+
     public static boolean isInClash(UUID uuid) {
         RivalBladesSyncS2CPacket.Entry e = ENTRIES.get(uuid);
         return e != null && e.inClash();

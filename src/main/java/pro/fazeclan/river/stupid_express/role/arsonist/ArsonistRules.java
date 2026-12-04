@@ -118,4 +118,12 @@ public final class ArsonistRules {
         if (dot < 0) return false;
         return dot * dot >= FLAME_COS_HALF_ANGLE * FLAME_COS_HALF_ANGLE * distSq * lookSq;
     }
+
+    /** 喷火音效的重复间隔（tick）：太密会糊成噪音，太疏又听不出持续喷火。 */
+    public static final int SPRAY_SOUND_INTERVAL_TICKS = 5;
+
+    /** 每 5 tick 播放一次；用 tickCount 取模，纵火犯与其它职业喷出的声音完全一致。 */
+    public static boolean shouldPlaySpraySound(int tickCount) {
+        return tickCount % SPRAY_SOUND_INTERVAL_TICKS == 0;
+    }
 }

@@ -38,8 +38,13 @@ public class RivalBladeCloakFeatureRenderer
         if (entity.isInvisible() || entity.isSpectator()) {
             return;
         }
+        // 只有「该玩家当前应当披战袍」时才画本层：其它情况一律不画，
+        // 这样一名玩家身上永远只有战袍或原版皮肤披风中的一件。
+        if (!RivalBladesClientState.shouldRenderRivalCloak(entity.getUUID())) {
+            return;
+        }
         RivalBladesSyncS2CPacket.Entry entry = RivalBladesClientState.getEntry(entity.getUUID());
-        if (entry == null || !entry.wearingCloak()) {
+        if (entry == null) {
             return;
         }
 

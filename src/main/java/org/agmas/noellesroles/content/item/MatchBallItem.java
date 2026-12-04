@@ -36,7 +36,7 @@ import org.jetbrains.annotations.NotNull;
  * 未命中则落地变成持续5秒的「活球」。
  */
 public class MatchBallItem extends Item {
-    public static final int BASE_VIRTUAL_DAMAGE = 9;
+    public static final int BASE_VIRTUAL_DAMAGE = 6;
 
     public MatchBallItem(Properties properties) {
         super(properties);
@@ -67,7 +67,7 @@ public class MatchBallItem extends Item {
             ball.setOwner(user);
             ball.setVirtualDamage(totalDamage);
             ball.setPosRaw(user.getX(), user.getEyeY() - 0.1D, user.getZ());
-            ball.shootFromRotation(user, user.getXRot(), user.getYRot(), 0.0F, 1.35F, 0.5F);
+            ball.shootFromRotation(user, user.getXRot(), user.getYRot(), 0.0F, 1.25F, 0.4F);
             world.addFreshEntity(ball);
         }
 

@@ -7,8 +7,6 @@ import io.wifi.starrailexpress.util.ParticleFx;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.phys.AABB;
@@ -142,6 +140,7 @@ public final class FlamethrowerGun extends SimpleFlamethrowerState {
         }
         if (isSpraying(holder)) {
             if (!canOperate(holder, currentGame())) { disarm(holder); return; }
+            if (!spraying) FlamethrowerSound.sprayStart(holder.serverLevel(), holder);
             spray(holder);
             return;
         }
@@ -199,8 +198,7 @@ public final class FlamethrowerGun extends SimpleFlamethrowerState {
                     holder.getYRot(), holder.getXRot(), (float) ArsonistRules.FLAME_RADIUS,
                     (float) ArsonistRules.FLAME_HALF_ANGLE_DEGREES, holder.getId(),
                     holder.getMainArm() == HumanoidArm.RIGHT ? 1 : -1);
-            if (holder.tickCount % 10 == 0) holder.serverLevel().playSound(null, holder.blockPosition(),
-                    SoundEvents.FIRE_AMBIENT, SoundSource.PLAYERS, 1.0F, 1.1F);
+            FlamethrowerSound.sprayTick(holder.serverLevel(), holder);
             fuelUnits = ArsonistRules.fuelAfterPulse(fuelUnits);
             if (fuelUnits <= 0) {
                 startReload(holder, "message.stupid_express.flamethrower.empty");
@@ -230,11 +228,13 @@ public final class FlamethrowerGun extends SimpleFlamethrowerState {
 
     /** 收起 / 死亡 / 局末：停止使用并清掉燃烧值，但保留燃料与装填进度。 */
     public void disarm(ServerPlayer holder) {
+        boolean wasSpraying = spraying;
         if (holder != null && holder.isUsingItem() && holder.getUseItem().is(SEItems.FLAMETHROWER)) {
             holder.stopUsingItem();
         }
         forceStop();
         clearHeat(holder);
+        if (wasSpraying && holder != null) FlamethrowerSound.sprayStop(holder.serverLevel(), holder);
         broadcastStop(holder);
     }
 

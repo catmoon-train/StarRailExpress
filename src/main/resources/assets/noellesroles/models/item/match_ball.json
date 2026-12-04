@@ -1,6 +1,98 @@
 {
-  "parent": "minecraft:item/generated",
+  "credit": "StarRailExpress 3D Match Ball",
   "textures": {
-    "layer0": "noellesroles:item/match_ball"
+    "ball": "noellesroles:item/match_ball",
+    "particle": "noellesroles:item/match_ball"
+  },
+  "elements": [
+    {
+      "name": "core",
+      "from": [4.5, 4.5, 4.5],
+      "to": [11.5, 11.5, 11.5],
+      "faces": {
+        "north": { "uv": [2, 2, 14, 14], "texture": "#ball" },
+        "east":  { "uv": [2, 2, 14, 14], "texture": "#ball" },
+        "south": { "uv": [2, 2, 14, 14], "texture": "#ball" },
+        "west":  { "uv": [2, 2, 14, 14], "texture": "#ball" },
+        "up":    { "uv": [2, 2, 14, 14], "texture": "#ball" },
+        "down":  { "uv": [2, 2, 14, 14], "texture": "#ball" }
+      }
+    },
+    {
+      "name": "cap_y",
+      "from": [5.5, 3.8, 5.5],
+      "to": [10.5, 12.2, 10.5],
+      "faces": {
+        "north": { "uv": [3, 0, 13, 16], "texture": "#ball" },
+        "east":  { "uv": [3, 0, 13, 16], "texture": "#ball" },
+        "south": { "uv": [3, 0, 13, 16], "texture": "#ball" },
+        "west":  { "uv": [3, 0, 13, 16], "texture": "#ball" },
+        "up":    { "uv": [3, 3, 13, 13], "texture": "#ball" },
+        "down":  { "uv": [3, 3, 13, 13], "texture": "#ball" }
+      }
+    },
+    {
+      "name": "cap_x",
+      "from": [3.8, 5.5, 5.5],
+      "to": [12.2, 10.5, 10.5],
+      "faces": {
+        "north": { "uv": [0, 3, 16, 13], "texture": "#ball" },
+        "east":  { "uv": [3, 3, 13, 13], "texture": "#ball" },
+        "south": { "uv": [0, 3, 16, 13], "texture": "#ball" },
+        "west":  { "uv": [3, 3, 13, 13], "texture": "#ball" },
+        "up":    { "uv": [0, 3, 16, 13], "texture": "#ball" },
+        "down":  { "uv": [0, 3, 16, 13], "texture": "#ball" }
+      }
+    },
+    {
+      "name": "cap_z",
+      "from": [5.5, 5.5, 3.8],
+      "to": [10.5, 10.5, 12.2],
+      "faces": {
+        "north": { "uv": [3, 3, 13, 13], "texture": "#ball" },
+        "east":  { "uv": [0, 3, 16, 13], "texture": "#ball" },
+        "south": { "uv": [3, 3, 13, 13], "texture": "#ball" },
+        "west":  { "uv": [0, 3, 16, 13], "texture": "#ball" },
+        "up":    { "uv": [3, 0, 13, 16], "texture": "#ball" },
+        "down":  { "uv": [3, 0, 13, 16], "texture": "#ball" }
+      }
+    }
+  ],
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [15, 25, 0],
+      "translation": [0, 1.5, 0.5],
+      "scale": [0.75, 0.75, 0.75]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [15, -25, 0],
+      "translation": [0, 1.5, 0.5],
+      "scale": [0.75, 0.75, 0.75]
+    },
+    "firstperson_righthand": {
+      "rotation": [10, 35, 0],
+      "translation": [1.5, 2.0, -0.5],
+      "scale": [0.75, 0.75, 0.75]
+    },
+    "firstperson_lefthand": {
+      "rotation": [10, -35, 0],
+      "translation": [1.5, 2.0, -0.5],
+      "scale": [0.75, 0.75, 0.75]
+    },
+    "gui": {
+      "rotation": [25, 45, 0],
+      "translation": [0, 0, 0],
+      "scale": [1.25, 1.25, 1.25]
+    },
+    "ground": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 2.0, 0],
+      "scale": [0.75, 0.75, 0.75]
+    },
+    "fixed": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 0, 0],
+      "scale": [1.0, 1.0, 1.0]
+    }
   }
 }

@@ -276,7 +276,8 @@
     "client.rival_blades.MinecraftRivalBladeInputMixin",
     "client.rival_blades.ItemInHandRendererRivalBladeMixin",
     "client.rival_blades.HumanoidModelRivalBladeMixin",
-    "client.rival_blades.RivalBladeCameraShakeMixin"
+    "client.rival_blades.RivalBladeCameraShakeMixin",
+    "client.rival_blades.CapeLayerRivalBladeMixin"
   ],
   "overwrites": {
     "requireAnnotations": true

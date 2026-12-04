@@ -510,9 +510,9 @@ public class ModEntities {
             BuiltInRegistries.ENTITY_TYPE,
             Noellesroles.id("match_ball"),
             FabricEntityTypeBuilder.<MatchBallEntity>create(MobCategory.MISC, MatchBallEntity::new)
-                    .dimensions(EntityDimensions.fixed(0.3F, 0.3F))
+                    .dimensions(EntityDimensions.fixed(0.38F, 0.38F))
                     .trackRangeBlocks(64)
-                    .trackedUpdateRate(10)
+                    .trackedUpdateRate(1)
                     .build());
 
     @SuppressWarnings("deprecation")
