@@ -166,6 +166,9 @@ public final class TrainRuntime {
         ACTIVE.add(train);
         broadcast(level, new TrainPackets.SpawnS2C(train.id, train.model, train.start, train.end,
                 train.startTick, train.duration, train.yaw, false));
+        // 发车瞬间先鸣笛；轰鸣声由客户端延迟淡入，保证「先汽笛、后轰隆」的顺序。
+        level.playSound(null, start.x, start.y + model.height() * 0.6D, start.z,
+                TMMSounds.AMBIENT_TRAIN_HORN, SoundSource.AMBIENT, 100.0F, 1.0F);
     }
 
     /**
