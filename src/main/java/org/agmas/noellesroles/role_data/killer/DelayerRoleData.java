@@ -132,6 +132,11 @@ public class DelayerRoleData extends SimpleRoleData {
         return anchored;
     }
 
+    /** 是否存在尚未结算的锚点回溯或趴下惩罚，外部切换职业前需等待其完成。 */
+    public boolean hasPendingSettlement() {
+        return anchored || rewinding || returnPath != null || penaltyPending || downedTicksLeft > 0;
+    }
+
     /** 锚定期间被击中：锚点被击碎，强制立即沿原路回溯，回溯后进入趴下惩罚。 */
     public void forceRewindByHit(ServerPlayer sp) {
         if (!anchored || rewinding) return;

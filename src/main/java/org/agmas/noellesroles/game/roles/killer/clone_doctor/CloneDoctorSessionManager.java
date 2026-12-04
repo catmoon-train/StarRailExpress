@@ -1,6 +1,7 @@
 package org.agmas.noellesroles.game.roles.killer.clone_doctor;
 
 import io.wifi.starrailexpress.api.SRERole;
+import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.cca.SREAbilityPlayerComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.AllowPlayerDeathWithKiller;
@@ -32,6 +33,9 @@ import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.packet.CloneDoctorStateS2CPacket;
 import org.agmas.noellesroles.role.ModRoles;
+import org.agmas.noellesroles.role_data.innocence.BarbarianRoleData;
+import org.agmas.noellesroles.role_data.killer.DelayerRoleData;
+import org.agmas.noellesroles.role_data.killer.InsaneKillerRoleData;
 import org.agmas.noellesroles.utils.MoneyUtils;
 import org.agmas.noellesroles.utils.RoleUtils;
 
@@ -192,7 +196,40 @@ public final class CloneDoctorSessionManager {
         }
     }
 
+    /**
+     * 被复制职业的死亡/变身被动是否已经介入且尚未结算完毕。
+     *
+     * <p>以下职业一旦被动触发，切换职业会触发其 RoleData 的清理并抹掉待结算状态：
+     * <ul>
+     *   <li>亡语杀手：进入「倒地等待复活」，切职会归零 deathState 丢掉复活机会；</li>
+     *   <li>野人：进入「魔了」形态，切职会归零 berserkTicks 丢失强制死亡收尾；</li>
+     *   <li>滞时鬼：锚定回溯/趴下惩罚，切职会丢弃回溯路径与趴下状态。</li>
+     * </ul>
+     * 必须先让被动走完，再恢复克隆博士本体。false 表示可以安全返回。
+     */
+    private static boolean pendingCopiedRoleDeath(Player player, State state) {
+        if (state.copiedRole == null || !GameUtils.isPlayerAliveAndSurvival(player)) return false;
+        if (state.copiedRole == ModRoles.INSANE_KILLER) {
+            InsaneKillerRoleData data = RoleData.getNullable(InsaneKillerRoleData.class, player);
+            return data != null && data.inNearDeath();
+        }
+        if (state.copiedRole == ModRoles.BARBARIAN) {
+            BarbarianRoleData data = RoleData.getNullable(BarbarianRoleData.class, player);
+            return data != null && (data.isBerserk() || data.isFinishing());
+        }
+        if (state.copiedRole == ModRoles.DELAYER) {
+            DelayerRoleData data = RoleData.getNullable(DelayerRoleData.class, player);
+            return data != null && data.hasPendingSettlement();
+        }
+        return false;
+    }
+
     public static void returnToSelf(ServerPlayer player) {
+        returnToSelf(player, false);
+    }
+
+    /** force 为 true 时忽略死亡被动的守卫，仅供断线、局末等清理路径使用。 */
+    private static void returnToSelf(ServerPlayer player, boolean force) {
         State state = STATES.get(player.getUUID());
         if (state == null || state.transitioning || state.copiedRole == null) return;
         // 外部合法转职优先，不把感染/管理员的转职强行覆盖回博士。
@@ -200,6 +237,8 @@ public final class CloneDoctorSessionManager {
             forget(player);
             return;
         }
+        // 倒地等待复活未结算时切换职业会清掉死亡状态，推迟到被动结束再返回。
+        if (!force && pendingCopiedRoleDeath(player, state)) return;
         state.pendingItems.clear();
         removeTemporaryItems(player);
         switchRole(player, state, ModRoles.CLONE_DOCTOR, false);
@@ -346,7 +385,7 @@ public final class CloneDoctorSessionManager {
         AllowPlayerDeathWithKiller.EVENT.register((victim, killer, reason) -> !blocksDamage(killer));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             ServerPlayer player = handler.player;
-            returnToSelf(player);
+            returnToSelf(player, true);
             State state = STATES.get(player.getUUID());
             if (state != null) { state.cancelCast(); state.target = null; state.pendingRole = null; }
             // 保留本局冷却到玩家重连；在线对象/会话不会被静态容器持有。
@@ -366,7 +405,7 @@ public final class CloneDoctorSessionManager {
                 if (state == null || state.transitioning) continue;
                 if (!CloneDoctorRole.isClone(player)) { forget(player); continue; }
                 if (!state.dimension.equals(player.level().dimension())) {
-                    returnToSelf(player);
+                    returnToSelf(player, true);
                     forget(player);
                     continue;
                 }
