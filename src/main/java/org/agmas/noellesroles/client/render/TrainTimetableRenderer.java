@@ -16,39 +16,36 @@
 package org.agmas.noellesroles.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.wifi.starrailexpress.station.client.StationRenderHelper;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.content.block.scene.TrainTimetableBlock;
 import org.agmas.noellesroles.content.block_entity.scene.TrainTimetableBlockEntity;
 import org.agmas.noellesroles.game.train.TrainRuntime;
-import org.joml.Matrix4f;
 
 /**
- * 时刻表渲染器：一个锚点 BE 画出整块 3×2 薄板（正反 + 四条边），正面再叠动态倒计时。
+ * 时刻表渲染器：板面由方块模型绘制（与举重器材 / 跑步机同一套路子，不依赖方块实体），
+ * 这里只在板面正向叠最多 3 行动态班次文字。
  *
- * <p>板厚与 {@link TrainTimetableBlock} 的碰撞形状一致：局部 Z 从 0.3125 到 0.5，
- * 正反两面在同一块板上，不会再出现两块分离的面片。
+ * <p>文字位置对齐纹理：板局部 X ∈ [-1.5, 1.5]、Y ∈ [0, 2]，纹理顶部是标题栏、
+ * 下方是三行表格。文字放在每行偏右的空白区，避开左侧的「站台 / 时间」图案。
  */
 public class TrainTimetableRenderer implements BlockEntityRenderer<TrainTimetableBlockEntity> {
-    private static final RenderType BOARD = RenderType.entityCutoutNoCull(
-            Noellesroles.id("textures/block/train_timetable.png"));
-    private static final RenderType BOARD_BACK = RenderType.entityCutoutNoCull(
-            Noellesroles.id("textures/block/train_timetable_back.png"));
-
-    private static final float X0 = -1.5F;
-    private static final float X1 = 1.5F;
-    private static final float Y0 = 0.0F;
-    private static final float Y1 = 2.0F;
-    private static final float Z_BACK = 0.3125F;
-    private static final float Z_FRONT = 0.5F;
+    /** 与方块模型正面一致：局部 Z = 8/16。文字稍微外移避免深度冲突。 */
+    private static final float Z_FRONT = 0.5F + 0.006F;
+    /** 最多 3 行班次。 */
+    private static final int MAX_ROWS = 3;
+    /** 文字水平位置：对齐纹理右侧留白区（u≈29..92）的中心。 */
+    private static final double TEXT_X = 0.40D;
+    /** 第一行文字高度与行距（格）。纹理三行中心在 v≈21/37/53，换算板局部 Y≈1.34/0.84/0.34。 */
+    private static final float FIRST_LINE_Y = 1.34F;
+    private static final float LINE_SPACING = 0.5F;
+    private static final float TEXT_SCALE = 0.022F;
+    private static final int TEXT_COLOR = 0xFF3E2A14;
 
     public TrainTimetableRenderer(BlockEntityRendererProvider.Context context) {
     }
@@ -62,70 +59,24 @@ public class TrainTimetableRenderer implements BlockEntityRenderer<TrainTimetabl
 
         poseStack.pushPose();
         poseStack.translate(0.5D, 0.0D, 0.5D);
-        // 与 blockstate 的 y 旋转同向：JOML 的 +Y 旋转与 Direction.toYRot() 方向相反。
         poseStack.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
-
-        Matrix4f matrix = poseStack.last().pose();
-        PoseStack.Pose pose = poseStack.last();
-        // 注意：BufferSource 对非固定 RenderType 只用一个共享 BufferBuilder，
-        // 再取一次 getBuffer 会把上一个 builder endBatch 掉，所以必须取完一种就画完一种。
-        VertexConsumer front = bufferSource.getBuffer(BOARD);
-        // 正面：时刻表图案
-        quad(front, matrix, pose, X0, Y0, Z_FRONT, X1, Y0, Z_FRONT, X1, Y1, Z_FRONT, X0, Y1, Z_FRONT,
-                0.0F, 0.0F, 1.0F, 1.0F, packedLight, packedOverlay, 0.0F, 0.0F, 1.0F);
-
-        VertexConsumer back = bufferSource.getBuffer(BOARD_BACK);
-        // 背面：金属背板，顶点顺序反过来，从背后看图案不镜像
-        quad(back, matrix, pose, X1, Y0, Z_BACK, X0, Y0, Z_BACK, X0, Y1, Z_BACK, X1, Y1, Z_BACK,
-                0.0F, 0.0F, 1.0F, 1.0F, packedLight, packedOverlay, 0.0F, 0.0F, -1.0F);
-        // 四条边，让板有真正的厚度
-        quad(back, matrix, pose, X0, Y1, Z_BACK, X1, Y1, Z_BACK, X1, Y1, Z_FRONT, X0, Y1, Z_FRONT,
-                0.0F, 0.0F, 1.0F, 0.125F, packedLight, packedOverlay, 0.0F, 1.0F, 0.0F);
-        quad(back, matrix, pose, X0, Y0, Z_FRONT, X1, Y0, Z_FRONT, X1, Y0, Z_BACK, X0, Y0, Z_BACK,
-                0.0F, 0.875F, 1.0F, 1.0F, packedLight, packedOverlay, 0.0F, -1.0F, 0.0F);
-        quad(back, matrix, pose, X0, Y0, Z_BACK, X0, Y0, Z_FRONT, X0, Y1, Z_FRONT, X0, Y1, Z_BACK,
-                0.0F, 0.0F, 0.125F, 1.0F, packedLight, packedOverlay, -1.0F, 0.0F, 0.0F);
-        quad(back, matrix, pose, X1, Y0, Z_FRONT, X1, Y0, Z_BACK, X1, Y1, Z_BACK, X1, Y1, Z_FRONT,
-                0.875F, 0.0F, 1.0F, 1.0F, packedLight, packedOverlay, 1.0F, 0.0F, 0.0F);
+        poseStack.translate(TEXT_X, 0.0D, Z_FRONT);
 
         TrainRuntime.DepartureInfo[] schedule = be.getSchedule();
-        // 文字贴在正面板外侧，避免被板面深度剔除。
-        poseStack.pushPose();
-        poseStack.translate(0.0D, 0.0D, Z_FRONT + 0.005D);
         if (schedule.length == 0) {
             StationRenderHelper.drawCenteredText(poseStack, bufferSource,
                     Component.translatable("block.noellesroles.train_timetable.no_train").getString(),
-                    0.30F, 0.02F, 0xFF3E2A14);
+                    FIRST_LINE_Y, TEXT_SCALE, TEXT_COLOR);
         } else {
-            // 每条线路一行，最近一班在最上；行距 0.14 格，最多 6 行也不会溢出板面。
-            float y = 0.30F;
-            for (TrainRuntime.DepartureInfo info : schedule) {
+            int rows = Math.min(schedule.length, MAX_ROWS);
+            for (int i = 0; i < rows; i++) {
+                TrainRuntime.DepartureInfo info = schedule[i];
                 String text = Component.translatable("block.noellesroles.train_timetable.countdown",
                         String.valueOf(info.label()), info.seconds()).getString();
-                StationRenderHelper.drawCenteredText(poseStack, bufferSource, text, y, 0.02F, 0xFF3E2A14);
-                y += 0.14F;
+                StationRenderHelper.drawCenteredText(poseStack, bufferSource, text,
+                        FIRST_LINE_Y - i * LINE_SPACING, TEXT_SCALE, TEXT_COLOR);
             }
         }
         poseStack.popPose();
-        poseStack.popPose();
     }
-
-    private static void quad(VertexConsumer vc, Matrix4f matrix, PoseStack.Pose pose,
-            float x0, float y0, float z0, float x1, float y1, float z1,
-            float x2, float y2, float z2, float x3, float y3, float z3,
-            float u0, float v0, float u1, float v1, int light, int overlay,
-            float nx, float ny, float nz) {
-        vc.addVertex(matrix, x0, y0, z0).setUv(u0, v1).setColor(255, 255, 255, 255)
-                .setLight(light).setOverlay(overlay).setNormal(pose, nx, ny, nz);
-        vc.addVertex(matrix, x1, y1, z1).setUv(u1, v1).setColor(255, 255, 255, 255)
-                .setLight(light).setOverlay(overlay).setNormal(pose, nx, ny, nz);
-        vc.addVertex(matrix, x2, y2, z2).setUv(u1, v0).setColor(255, 255, 255, 255)
-                .setLight(light).setOverlay(overlay).setNormal(pose, nx, ny, nz);
-        vc.addVertex(matrix, x3, y3, z3).setUv(u0, v0).setColor(255, 255, 255, 255)
-                .setLight(light).setOverlay(overlay).setNormal(pose, nx, ny, nz);
-    }
-
-    // 不覆盖 shouldRenderOffScreen()：时刻表只在玩家附近需要显示，走常规区块可见性
-    // 判定即可。之前返回 true 会把它塞进 globalBlockEntities，重进世界时该集合
-    // 没被重新收集，BER 就再也不会被调用（只剩一个空壳方块）。
 }

@@ -1,5 +1,33 @@
 {
   "variants": {
-    "": { "model": "noellesroles:block/train_timetable" }
+    "facing=south,part=0": { "model": "noellesroles:block/train_timetable_part0" },
+    "facing=west,part=0": { "model": "noellesroles:block/train_timetable_part0", "y": 90 },
+    "facing=north,part=0": { "model": "noellesroles:block/train_timetable_part0", "y": 180 },
+    "facing=east,part=0": { "model": "noellesroles:block/train_timetable_part0", "y": 270 },
+
+    "facing=south,part=1": { "model": "noellesroles:block/train_timetable_part1" },
+    "facing=west,part=1": { "model": "noellesroles:block/train_timetable_part1", "y": 90 },
+    "facing=north,part=1": { "model": "noellesroles:block/train_timetable_part1", "y": 180 },
+    "facing=east,part=1": { "model": "noellesroles:block/train_timetable_part1", "y": 270 },
+
+    "facing=south,part=2": { "model": "noellesroles:block/train_timetable_part2" },
+    "facing=west,part=2": { "model": "noellesroles:block/train_timetable_part2", "y": 90 },
+    "facing=north,part=2": { "model": "noellesroles:block/train_timetable_part2", "y": 180 },
+    "facing=east,part=2": { "model": "noellesroles:block/train_timetable_part2", "y": 270 },
+
+    "facing=south,part=3": { "model": "noellesroles:block/train_timetable_part3" },
+    "facing=west,part=3": { "model": "noellesroles:block/train_timetable_part3", "y": 90 },
+    "facing=north,part=3": { "model": "noellesroles:block/train_timetable_part3", "y": 180 },
+    "facing=east,part=3": { "model": "noellesroles:block/train_timetable_part3", "y": 270 },
+
+    "facing=south,part=4": { "model": "noellesroles:block/train_timetable_part4" },
+    "facing=west,part=4": { "model": "noellesroles:block/train_timetable_part4", "y": 90 },
+    "facing=north,part=4": { "model": "noellesroles:block/train_timetable_part4", "y": 180 },
+    "facing=east,part=4": { "model": "noellesroles:block/train_timetable_part4", "y": 270 },
+
+    "facing=south,part=5": { "model": "noellesroles:block/train_timetable_part5" },
+    "facing=west,part=5": { "model": "noellesroles:block/train_timetable_part5", "y": 90 },
+    "facing=north,part=5": { "model": "noellesroles:block/train_timetable_part5", "y": 180 },
+    "facing=east,part=5": { "model": "noellesroles:block/train_timetable_part5", "y": 270 }
   }
 }

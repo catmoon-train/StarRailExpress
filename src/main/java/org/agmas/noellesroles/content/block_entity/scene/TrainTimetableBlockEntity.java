@@ -44,7 +44,7 @@ import java.util.List;
  */
 public class TrainTimetableBlockEntity extends BlockEntity {
     /** 面板最多显示的班次数，避免文字溢出薄板。 */
-    public static final int MAX_ROWS = 6;
+    public static final int MAX_ROWS = 3;
 
     private DepartureInfo[] schedule = new DepartureInfo[0];
     private int tickCounter;

@@ -46,8 +46,8 @@ import org.jetbrains.annotations.Nullable;
  * <p>以放置时的中心下格为锚点（PART = {@link #ANCHOR_PART}），只有锚点持有倒计时用的方块实体，
  * 碰撞形状 6 格共用同一块板。
  *
- * <p>板面与倒计时文字统一由 {@code TrainTimetableRenderer} 一次画出，方块本体不渲染模型，
- * 与项目内其它依靠方块实体渲染器的展示方块保持同一套写法，避免材质重复。
+ * <p>板面与举重器材 / 跑步机一样由方块模型渲染（6 格各占纹理的 1/6），不依赖方块实体，
+ * 地图复制 / 重进世界后依然稳定显示；BER 只叠加动态班次文字。
  */
 public class TrainTimetableBlock extends BaseEntityBlock {
     public static final MapCodec<TrainTimetableBlock> CODEC = simpleCodec(TrainTimetableBlock::new);
@@ -163,9 +163,9 @@ public class TrainTimetableBlock extends BaseEntityBlock {
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        // 板面完全由 TrainTimetableRenderer 一次画出，方块本体不叠加模型：
-        // 双重渲染会产生一个始终可见的错误面片。
-        return RenderShape.INVISIBLE;
+        // 与举重器材 / 跑步机一样走标准方块模型渲染（6 格各画 1/6 纹理），
+        // 不依赖方块实体：地图复制 / 重进世界后仍稳定显示。BER 只叠加动态文字。
+        return RenderShape.MODEL;
     }
 
     @Override

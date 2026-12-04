@@ -1,0 +1,21 @@
+{
+  "textures": {
+    "particle": "noellesroles:block/train_timetable",
+    "front": "noellesroles:block/train_timetable",
+    "back": "noellesroles:block/train_timetable_back"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 5],
+      "to": [16, 16, 8],
+      "faces": {
+        "south": { "uv": [10.666666, 8, 16, 16], "texture": "#front" },
+        "north": { "uv": [0, 8, 5.333334, 16], "texture": "#back" },
+        "east": { "uv": [0, 0, 3, 16], "texture": "#back" },
+        "west": { "uv": [0, 0, 3, 16], "texture": "#back" },
+        "up": { "uv": [0, 0, 16, 3], "texture": "#back" },
+        "down": { "uv": [0, 0, 16, 3], "texture": "#back" }
+      }
+    }
+  ]
+}
