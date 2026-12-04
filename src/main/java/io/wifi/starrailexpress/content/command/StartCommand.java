@@ -101,6 +101,14 @@ public class StartCommand {
           areas.mapName != null ? areas.mapName : "unknown", gameMode.getName()));
       return -1;
     }
+    // 轮椅模式只能开在轮椅地图池里的地图上（地图配置需显式声明 chair_wheel_race）
+    if (gameMode.identifier.equals(org.agmas.noellesroles.game.modes.ChairWheelRaceGame.identifier)) {
+      var chairMapError = org.agmas.noellesroles.game.modes.ChairWheelRaceGame.checkCurrentMap(source.getLevel());
+      if (chairMapError.isPresent()) {
+        source.sendFailure(chairMapError.get());
+        return -1;
+      }
+    }
     int startMinutes = minutes;
     if (gameMode == SREGameModes.FOURTH_ROOM) {
       int requestedPlayers = minutes >= 0 ? minutes : 8;

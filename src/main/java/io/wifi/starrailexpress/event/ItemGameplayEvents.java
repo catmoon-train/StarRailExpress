@@ -1,6 +1,7 @@
 package io.wifi.starrailexpress.event;
 
 import io.wifi.starrailexpress.content.block_entity.PlateTrayBlockEntity;
+import io.wifi.starrailexpress.util.TrueFalseResult;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
 import net.minecraft.core.BlockPos;
@@ -54,6 +55,41 @@ public final class ItemGameplayEvents {
     }
 
     /** 枪械开火前否决，在耗弹、音效和冷却之前调用，包含普通枪和狙击。 */
+
+    /**
+     * 物品是否「正在冷却中」的最高优先级覆盖：注册者返回 {@code PASS} 表示不关心，
+     * 返回 {@code TRUE}/{@code FALSE} 则直接决定本次查询结果。
+     *
+     * <p>枪械开火门禁在读取原版冷却之前调用它，因此可以让某些职业无视原版冷却
+     * （例如对立双刃的切枪规则全程接管左轮冷却），而不影响其他玩家的判定。</p>
+     */
+    public static final Event<CooldownOverride> OVERRIDE_ITEM_COOLDOWN = EventFactory.createArrayBacked(
+            CooldownOverride.class, listeners -> (player, item) -> {
+                for (CooldownOverride listener : listeners) {
+                    TrueFalseResult result = listener.query(player, item);
+                    if (result != null && result != TrueFalseResult.PASS) return result;
+                }
+                return TrueFalseResult.PASS;
+            });
+
+    @FunctionalInterface
+    public interface CooldownOverride {
+        TrueFalseResult query(ServerPlayer player, Item item);
+    }
+
+    /**
+     * 武器成功击发后的服务端通知，在冷却更新之后、掉落判定之前触发；
+     * 监听器可用它同步自定义冷却或刷新客户端物品栏。
+     */
+    public static final Event<AfterWeaponFire> AFTER_WEAPON_FIRE = EventFactory.createArrayBacked(
+            AfterWeaponFire.class, listeners -> (player, stack) -> {
+                for (AfterWeaponFire listener : listeners) listener.afterFire(player, stack);
+            });
+
+    @FunctionalInterface
+    public interface AfterWeaponFire {
+        void afterFire(ServerPlayer player, ItemStack stack);
+    }
     public static final Event<WeaponAction> ALLOW_GUN_FIRE = weaponGate();
     /** 普通刀击前否决，在命中、副作用和冷却之前调用。 */
     public static final Event<WeaponAction> ALLOW_KNIFE_ATTACK = weaponGate();

@@ -16,6 +16,7 @@
 package org.agmas.noellesroles.game.modes;
 
 import io.wifi.starrailexpress.api.GameMode;
+import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.cca.SREGameRoundEndComponent;
@@ -39,21 +40,136 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import org.agmas.noellesroles.commands.BroadcastCommand;
 import org.agmas.noellesroles.content.entity.WheelchairEntity;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModEntities;
+import io.wifi.starrailexpress.game.data.MapConfig;
+import io.wifi.starrailexpress.game.data.ServerMapConfig;
 
 import java.util.ArrayList;
+import java.util.Optional;
 import java.util.List;
 
 public class ChairWheelRaceGame extends GameMode {
     public static final ResourceLocation identifier = ResourceLocation.tryBuild("noellesroles", "chair_wheel_race");
     public static final int defaultStartTime = 10;
     public static final int minPlayerCount = 2;
+    /** 地图池里随机用的“随机”占位条目 id，与地图投票一致。 */
+    private static final String RANDOM_MAP_ID = "random";
+    /** 轮椅模式下发给玩家的地图池声明，key 对应 {@code commands.sre.start.error.chair_wheel_race_map.*}。 */
+    private static final String MAP_POOL_I18N_KEY = "commands.sre.start.error.chair_wheel_race_map.";
 
     public ChairWheelRaceGame() {
         super(identifier, defaultStartTime, minPlayerCount);
+    }
+
+    /** 游戏模式 path，与地图配置里的 {@code gameModes} 对应。 */
+    public static String modePath() {
+        return identifier.getPath();
+    }
+
+    /**
+     * 轮椅模式专属地图池：当前可用地图中，地图配置显式声明支持 {@code chair_wheel_race} 的那一批。
+     *
+     * <p>
+     * 只用 {@link ServerMapConfig#getSelectableMaps(String)} 按模式过滤，不回退到全部地图，
+     * 保证轮椅模式只会落在真正为它准备的地图上。
+     *
+     * @return 可用轮椅地图；没有配置/全部被过滤掉时返回空列表
+     */
+    public static List<MapConfig.MapEntry> getMapPool(ServerLevel serverLevel) {
+        if (serverLevel == null) {
+            return List.of();
+        }
+        List<MapConfig.MapEntry> selectable = ServerMapConfig.getInstance(serverLevel)
+                .getSelectableMaps(modePath());
+        List<MapConfig.MapEntry> pool = new ArrayList<>();
+        for (MapConfig.MapEntry entry : selectable) {
+            if (entry == null || entry.id == null || RANDOM_MAP_ID.equals(entry.id)) {
+                continue;
+            }
+            pool.add(entry);
+        }
+        return pool;
+    }
+
+    /**
+     * 当前地图是否允许开始轮椅模式。
+     *
+     * @return 空表示允许；否则是给玩家看的失败原因
+     */
+    public static Optional<Component> checkCurrentMap(ServerLevel serverLevel) {
+        if (serverLevel == null) {
+            return Optional.of(Component.translatable(MAP_POOL_I18N_KEY + "none"));
+        }
+        AreasWorldComponent areas = AreasWorldComponent.KEY.get(serverLevel);
+        boolean declared = areas != null && areas.gameModes != null
+                && areas.gameModes.contains(modePath());
+        if (!declared) {
+            return Optional.of(Component.translatable(MAP_POOL_I18N_KEY + "not_declared",
+                    currentMapName(areas)));
+        }
+        List<MapConfig.MapEntry> pool = getMapPool(serverLevel);
+        if (pool.isEmpty()) {
+            // 已经在地图池里，却因为人数等原因被过滤掉了
+            return Optional.of(Component.translatable(MAP_POOL_I18N_KEY
+                    + (serverLevel.getServer() == null || serverLevel.getServer().getPlayerCount() < minPlayerCount
+                            ? "not_enough_players"
+                            : "filtered"),
+                    minPlayerCount));
+        }
+        String currentMap = areas.mapName;
+        if (currentMap == null || currentMap.isBlank()) {
+            return Optional.of(Component.translatable(MAP_POOL_I18N_KEY + "none"));
+        }
+        for (MapConfig.MapEntry entry : pool) {
+            if (entry.id.equals(currentMap)) {
+                return Optional.empty();
+            }
+        }
+        List<String> names = new ArrayList<>();
+        for (MapConfig.MapEntry entry : pool) {
+            names.add(mapDisplayName(entry));
+        }
+        return Optional.of(Component.translatable(MAP_POOL_I18N_KEY + "not_in_pool",
+                mapDisplayName(currentMap), String.join("、", names)));
+    }
+
+    private static String currentMapName(AreasWorldComponent areas) {
+        if (areas == null) {
+            return "unknown";
+        }
+        return mapDisplayName(areas.mapName);
+    }
+
+    private static String mapDisplayName(AreasWorldComponent areas) {
+        return areas == null ? "unknown" : mapDisplayName(areas.mapName);
+    }
+
+    private static String mapDisplayName(String mapId) {
+        if (mapId == null || mapId.isBlank()) {
+            return "unknown";
+        }
+        if (SRE.SERVER != null) {
+            MapConfig.MapEntry entry = ServerMapConfig.getInstance(SRE.SERVER).getMapById(mapId);
+            if (entry != null) {
+                return mapDisplayName(entry);
+            }
+        }
+        return mapId;
+    }
+
+    private static String mapDisplayName(MapConfig.MapEntry entry) {
+        if (entry == null) {
+            return "unknown";
+        }
+        if (entry.displayName == null || entry.displayName.isBlank()) {
+            return entry.id;
+        }
+        // 地图 displayName 通常是语言键，解析失败时退回原值
+        return Component.translatableWithFallback(entry.displayName, entry.displayName).getString();
     }
 
     private static void executeFunction(CommandSourceStack source, String function) {
@@ -62,6 +178,14 @@ public class ChairWheelRaceGame extends GameMode {
         } catch (Exception e) {
             Log.warn(LogCategory.GENERAL, "Failed to execute function: " + function + ", error: " + e.getMessage());
         }
+    }
+
+    /** 当前地图不适合轮椅模式时中止本局，并把玩家放回大厅。 */
+    private void abortOnUnsupportedMap(ServerLevel serverLevel, SREGameWorldComponent gameWorldComponent) {
+        SRE.LOGGER.warn("ChairWheelRace aborted: current map is not in the wheelchair map pool");
+        executeFunction(serverLevel.getServer().createCommandSourceStack(), "harpymodloader:chair_wheel_race/over");
+        gameWorldComponent.syncRoles();
+        GameUtils.stopGame(serverLevel);
     }
 
     public List<ServerPlayer> isWin = new ArrayList<>();
@@ -150,6 +274,15 @@ public class ChairWheelRaceGame extends GameMode {
     @Override
     public void initializeGame(ServerLevel serverLevel, SREGameWorldComponent gameWorldComponent,
             List<ServerPlayer> list) {
+        // 兜底：非轮椅地图上绝不开赛，避免没有钻石终点/赛道的地图让本局无法结束
+        Optional<Component> mapError = checkCurrentMap(serverLevel);
+        if (mapError.isPresent()) {
+            for (ServerPlayer player : list) {
+                player.displayClientMessage(mapError.get(), false);
+            }
+            abortOnUnsupportedMap(serverLevel, gameWorldComponent);
+            return;
+        }
         isWin.clear();
         gamePrepareTime = 20 * 10;
         executeFunction(serverLevel.getServer().createCommandSourceStack(), "harpymodloader:chair_wheel_race/init");

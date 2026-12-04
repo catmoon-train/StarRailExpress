@@ -140,3 +140,13 @@
 - 下降由 26 tick 开始、持续 30 tick、最多错峰 6 tick，最迟 62 tick（约 3.1 秒）落地。镜头与渲染共用动画高度，揭页、庆祝和吊线收起同步加快；1/2/8/24/32 人 × 5 种窗口 × 8 个入场时点的角点投影和纸景内界检查通过。
 - 同步远端最新 master 后执行 `./gradlew :test --tests 'io.wifi.starrailexpress.settlement.*' :remapJar --console=plain`：BUILD SUCCESSFUL。10 个结算套件、76 项通过，0 失败/错误/跳过；JAR ZIP 完整性、新身份逻辑入包与定向 `git diff --check` 通过。
 - 未运行本轮 Minecraft 实机截图或 Iris 视觉验收；上述构图计算与纯逻辑回归不代表实机观感已经验收。
+
+### 结算收尾不再闪回 MVP 海报
+
+- `SettlementOverlay` 的海报段（`time < POSTER_TICKS`）改成独占画面：页眉、章节字、字幕、跳过签和幕布都等海报收完（`POSTER_TICKS`）再画，章节标题的淡入也从这一刻才开始。旧版在这段窗口里仍然先画页头并保留字幕/跳过签，海报淡出的那几帧会把下面的漫画页头一起闪出来，看起来就是「巨大的 MVP 又闪了一下」。
+- 重叠层不再各用一套时钟：`SettlementClient.clock(partial)`（`playTick + clamp(partial,0,1)`）同时给叠层、舞台渲染、镜头与后处理使用，帧间插值不会把时间推过海报/回放的切换点。
+- 结算结束后不再把叠层切回纯黑遮罩：STOP 只在客户端把会话冻结为 `DONE`（保留演出最后一帧，此时已是全黑），其余恢复交给下一局开始（`clear`）、新会话（`PREPARE`）或 `DONE_LIMIT` 兜底。`isBlack()` 因此只覆盖 `LOADING/READY`，`DONE` 画全黑底，不再重画海报/标题。
+- 收尾等待（已上报 FINISHED 未收到 STOP）仍按 `FINISHING` 补画最后几帧（上限 `FINISH_GRACE`），舞台人物、后处理和镜头同步继续，不会突然变成一帧纯黑；期间不再轮询 Enter，避免重复上报 HOLD/RELEASE。
+- 镜头在 `DONE` 及清理阶段一律交回玩家机位，避免服务端恢复视角后本地再把旧机位写回 `Camera`。
+- `RoundTextRenderer` 在结算激活时让 `OptimizedTextRenderer` 标记脏帧，舞台退出后胜负 HUD 能完整重建一次。
+- 验证：`./gradlew :compileJava` 与 `./gradlew :test --tests 'io.wifi.starrailexpress.settlement.*'` 成功，结算 10 个套件共 78 项通过，0 失败/错误/跳过（新增海报结束边界的 2 项回归）。未进行游戏内实机截图或 Iris/光影验收。

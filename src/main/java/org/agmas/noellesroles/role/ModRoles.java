@@ -32,6 +32,7 @@ import org.agmas.noellesroles.game.roles.innocence.cake_maker.CakeMakerRole;
 import org.agmas.noellesroles.game.roles.innocence.great_detective.GreatDetectiveRole;
 import org.agmas.noellesroles.game.roles.innocence.mortician.MorticianRole;
 import org.agmas.noellesroles.game.roles.innocence.nurse.NurseRole;
+import org.agmas.noellesroles.game.roles.innocence.striker.StrikerRole;
 import org.agmas.noellesroles.game.roles.killer.boom_maniac.BoomManiacRole;
 import org.agmas.noellesroles.game.roles.innocence.watchman.WatchmanRole;
 import org.agmas.noellesroles.game.roles.innocence.magician.MagicianRole;
@@ -262,6 +263,8 @@ public class ModRoles {
     public static final ResourceLocation SHADOW_FALCON_ID = Noellesroles.id("shadow_falcon");
     // 肉汁角色 ID
     public static final ResourceLocation MEATBALL_ID = Noellesroles.id("meatball");
+    // 前锋角色 ID
+    public static final ResourceLocation STRIKER_ID = Noellesroles.id("striker");
     // 殡仪员角色 ID
     public static final ResourceLocation MORTICIAN_ID = Noellesroles.id("mortician");
     // 大侦探角色 ID
@@ -583,6 +586,15 @@ public class ModRoles {
             .setCanSeeCoin(true).setRoleData(MeatballRoleData::new).setDefaultMax(1)
             .setCanBeRandomedByOtherRoles(false)
             .setDefaultEnableChance(2500).setDefaultEnableNeededPlayerCount(12);
+
+    /**
+     * 前锋角色 - 平民阵营
+     */
+    public static SRERole STRIKER = TMMRoles.registerRole(
+            new StrikerRole(STRIKER_ID, new Color(245, 158, 11).getRGB()))
+            .setCanSeeCoin(true)
+            .setRoleData(org.agmas.noellesroles.role_data.innocence.StrikerRoleData::new)
+            .setDefaultMax(1);
 
     /**
      * 殡仪员角色 - 平民阵营
@@ -4015,7 +4027,11 @@ public class ModRoles {
         INVESTOR.addTwoWayOpposingRole(LENDER);
         org.agmas.noellesroles.game.roles.neutral.roulette_devil.RouletteDevilRole.register();
         org.agmas.noellesroles.game.roles.vigilante.returnvigilante.ReturnVigilanteRole.register();
+        StrikerRole.register();
         org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole.register();
+        // 「对立双刃锦标赛」模式注册（SREGameModes 自身标注禁止修改，故在此处登记）
+        io.wifi.starrailexpress.api.SREGameModes.registerGameMode(
+                new org.agmas.noellesroles.game.modes.rival_blades_tournament.RivalBladesTournamentGameMode());
         ModRoles.RIVAL_BLADES.addOccupationRole(ModRoles.RIVAL_BLADES);
         SREPlayerPoisonComponent.canSyncedRolePaths.add(ModRoles.POISONER_ID.getPath());
         SREPlayerPoisonComponent.canSyncedRolePaths.add(ModRoles.BARTENDER_ID.getPath());
@@ -4095,6 +4111,7 @@ public class ModRoles {
         PILOT.setAddedVersion("4.2");
         SHADOW_FALCON.setAddedVersion("4.2");
         MEATBALL.setAddedVersion("4.2");
+        STRIKER.setAddedVersion("4.5");
         MORTICIAN.setAddedVersion("4.2");
         GREAT_DETECTIVE.setAddedVersion("4.3");
         MEDIUM.setAddedVersion("4.4");

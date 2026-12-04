@@ -1,6 +1,8 @@
 package org.agmas.noellesroles.game.roles.neutral.rival_blades;
 
 import io.wifi.starrailexpress.game.GameUtils;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -35,6 +37,13 @@ public final class RivalBladesRules {
     public static final int ITEM_GUN_TICKS = 2100;        // 105s 枪
     /** 四样全部发齐后，每隔 45s 补给一件当前缺失的战术道具。 */
     public static final int ITEM_REPLENISH_INTERVAL_TICKS = 900;
+    /** 切换左轮手枪到主手时强制施加的冷却（0.3s = 6 ticks），防止切枪瞬狙。 */
+    public static final int SWAP_GUN_COOLDOWN_TICKS = 6;
+    /**
+     * 当左轮剩余冷却不超过此值时，切枪同样会把冷却重设为 {@link #SWAP_GUN_COOLDOWN_TICKS}，
+     * 避免「卡着冷却尾巴切枪」白嫖一次开火。
+     */
+    public static final int SWAP_GUN_RESET_THRESHOLD_TICKS = 6;
 
     /** 拼刀 AB 角力参数。 */
     public static final int CLASH_DURATION_TICKS = 50;
@@ -120,6 +129,50 @@ public final class RivalBladesRules {
         }
         return (outOfCombatTicks - OUT_OF_COMBAT_TRIGGER_TICKS) % OUT_OF_COMBAT_INTERVAL_TICKS == 0;
     }
+
+    /** 该玩家当前是否正处于对立双刃对决中（角色与阶段判断，便于服务端复用）。 */
+    public static boolean isDueling(@Nullable Player player) {
+        return RivalBladesRole.isDueling(player);
+    }
+
+    /**
+     * 对决期间不会因为击杀平民而被没收武器：此时枪械目标只可能是宿敌，
+     * 枪械冷却完全由切枪规则接管。
+     */
+    public static boolean keepsGunAfterShooting(@Nullable Player player) {
+        return isDueling(player);
+    }
+
+    /**
+     * 交接棒式随机抽取：粘液弹与燃烧弹轮流占据奖励序列的前两个槽位。
+     *
+     * @param incumbent 本局此前已经出现过的那一种；{@code null} 表示两种都还没出现，此时由随机决定
+     * @param random    世界随机源
+     * @return {@code true} 表示粘液弹占据首槽，{@code false} 表示燃烧弹占据首槽
+     */
+    public static boolean rollSlimeFirst(@Nullable Boolean incumbent, RandomSource random) {
+        if (incumbent == null) {
+            return random.nextBoolean();
+        }
+        return !incumbent;
+    }
+    /** 累计战斗时长达到任意道具门槛后，即可开始循环补给（含粘液弹 / 燃烧弹）。 */
+    public static boolean tacticalCycleUnlocked(int combatActiveTicks) {
+        return combatActiveTicks >= Math.min(ITEM_SLIME_TICKS, ITEM_INCENDIARY_TICKS);
+    }
+
+    /**
+     * 切换左轮手枪到主手时需要强制重设的冷却；返回 {@code 0} 表示无需干预。
+     *
+     * @param remainingCooldownTicks 当前左轮剩余冷却（0 表示不在冷却中）
+     */
+    public static int swapGunCooldownToApply(int remainingCooldownTicks) {
+        if (remainingCooldownTicks > SWAP_GUN_RESET_THRESHOLD_TICKS) {
+            return 0;
+        }
+        return SWAP_GUN_COOLDOWN_TICKS;
+    }
+
 
     /**
      * 对立双刃初始护盾数量曲线：

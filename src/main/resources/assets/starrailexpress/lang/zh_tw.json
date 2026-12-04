@@ -1168,6 +1168,11 @@
   "commands.sre.round.status": "本局覆蓋：時長 %s 分鐘，初始金幣 %s（- 表示跟隨預設）",
   "commands.sre.start": "遊戲已成功開始！",
   "commands.sre.start.error.map_not_supported": "§c當前地圖 %s 不支持遊戲模式：%s",
+  "commands.sre.start.error.chair_wheel_race_map.declared": "§c當前地圖 %s 未在 map 設定中聲明支持輪椅模式（gameModes 加入 chair_wheel_race），無法開始輪椅模式",
+  "commands.sre.start.error.chair_wheel_race_map.not_in_pool": "§c當前地圖 %s 不是輪椅地圖，無法開始輪椅模式。可用的輪椅地圖：%s",
+  "commands.sre.start.error.chair_wheel_race_map.none": "§c沒有可用的輪椅地圖。請至少設定一張聲明支持輪椅模式的地圖",
+  "commands.sre.start.error.chair_wheel_race_map.filtered": "§c當前沒有滿足人數條件的輪椅地圖，無法開始輪椅模式",
+  "commands.sre.start.error.chair_wheel_race_map.not_enough_players": "§c輪椅模式至少需要 %s 名玩家，當前人數不足，無法開始輪椅模式",
   "commands.sre.start.error.mob_riot_map": "§c當前地圖 %s 未同時開啟會議與小遊戲任務，無法開始%s",
   "commands.sre.stop": "遊戲已成功停止！",
   "commands.sre.switchmap.current_map_info": "當前地圖資訊：",
@@ -5103,5 +5108,6 @@
   "screen.noellesroles.train_departure.unbound": "尚未綁定終點方塊",
   "screen.noellesroles.train_departure.direction.forward": "車頭朝向：正向（模型朝行駛方向）",
   "screen.noellesroles.train_departure.direction.reverse": "車頭朝向：反向（模型旋轉180°，路線不變）",
-  "screen.noellesroles.train_departure.speed": "行駛速度（格/秒，1~60）"
+  "screen.noellesroles.train_departure.speed": "行駛速度（格/秒，1~60）",
+  "block.starrailexpress.start_crystal": "星穹啟程水晶"
 }

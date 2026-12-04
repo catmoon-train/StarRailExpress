@@ -29,13 +29,16 @@ import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.component.ModComponents;
 import org.agmas.noellesroles.init.ModEffects;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.ladysnake.cca.api.v3.component.ComponentKey;
 import org.ladysnake.cca.api.v3.component.tick.ClientTickingComponent;
 import org.ladysnake.cca.api.v3.component.tick.ServerTickingComponent;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -396,6 +399,44 @@ public class SREAbilityPlayerComponent
         this.cooldown = Math.max(0, this.cooldown - ticks);
         for (SkillState state : this.skillStates.values()) {
             state.cooldown = Math.max(0, state.cooldown - ticks);
+        }
+        this.sync();
+    }
+
+    /**
+     * 按百分比增加全部技能冷却（含角色所有技能的最大冷却比例加成与当前已有冷却）。
+     *
+     * @param percent    增加比例（如 0.40 表示 +40%）
+     * @param roleSkills 该角色当前注册的统一技能定义列表（可为空）
+     */
+    public void increaseAllCooldownsByPercent(double percent, @Nullable List<RoleSkill.Definition> roleSkills) {
+        if (percent <= 0.0D) {
+            return;
+        }
+        Set<ResourceLocation> updatedIds = new HashSet<>();
+        if (roleSkills != null) {
+            for (RoleSkill.Definition def : roleSkills) {
+                if (def.cooldownTicks() > 0) {
+                    SkillState state = getSkillState(def.id());
+                    int add = Math.max(1, (int) Math.round(def.cooldownTicks() * percent));
+                    state.cooldown += add;
+                    updatedIds.add(def.id());
+                }
+            }
+        }
+        for (Map.Entry<ResourceLocation, SkillState> entry : this.skillStates.entrySet()) {
+            if (updatedIds.contains(entry.getKey())) {
+                continue;
+            }
+            SkillState state = entry.getValue();
+            if (state.cooldown > 0) {
+                state.cooldown += Math.max(1, (int) Math.round(state.cooldown * percent));
+            }
+        }
+        if (roleSkills != null && !roleSkills.isEmpty()) {
+            mirrorSelectedSkill(roleSkills);
+        } else if (this.cooldown > 0) {
+            this.cooldown += Math.max(1, (int) Math.round(this.cooldown * percent));
         }
         this.sync();
     }

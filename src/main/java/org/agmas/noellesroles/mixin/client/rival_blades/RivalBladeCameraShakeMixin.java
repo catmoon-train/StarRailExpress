@@ -24,8 +24,14 @@ public class RivalBladeCameraShakeMixin {
             return;
         }
         float t = (System.currentTimeMillis() % 10000L) * 0.09F;
+        // 纵向 / 横向抖动：普通打击类震屏的主体
         float yaw = Mth.sin(t * 2.1F) * amp * 1.4F;
         float pitch = Mth.cos(t * 2.7F) * amp * 1.2F;
+        // 拼刀 / 振刀额外叠一层低频水平扭转，模拟兵器互撞的「晃刀」冲击
+        if (RivalBladesClientState.isShakeRotational()) {
+            yaw += Mth.sin(t * 0.83F) * amp * 2.6F;
+            pitch += Mth.cos(t * 1.17F) * amp * 1.1F;
+        }
         Camera camera = (Camera) (Object) this;
         camera.setRotation(camera.getYRot() + yaw, camera.getXRot() + pitch);
     }

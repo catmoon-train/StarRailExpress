@@ -233,14 +233,9 @@ public class CommonClientHudRenderer {
             Component message = Component.translatable("hud.noellesroles.safe_time", effect.getDuration() / 20)
                 .withStyle(ChatFormatting.GREEN);
             int textW = client.font.width(message);
-            int pillW = textW + 16;
-            int pillH = client.font.lineHeight + 6;
-            int pillX = (guiGraphics.guiWidth() - pillW) / 2;
+            int pillX = (guiGraphics.guiWidth() - textW) / 2;
             int pillY = 36;
-            guiGraphics.fill(pillX, pillY, pillX + pillW, pillY + pillH, 0xCC161618);
-            guiGraphics.fill(pillX, pillY + 2, pillX + 2, pillY + pillH - 2,
-                io.wifi.starrailexpress.client.ui.SRETheme.GREEN);
-            guiGraphics.drawString(client.font, message, pillX + 9, pillY + 3, 0xFFFFFFFF, true);
+            guiGraphics.drawString(client.font, message, pillX, pillY + 3, 0xFFFFFFFF, true);
           }
         }
       }

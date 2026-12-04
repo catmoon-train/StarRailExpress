@@ -4,6 +4,8 @@ import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.client.SREClient;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import io.wifi.starrailexpress.event.client.ClientGameplayEvents;
 import io.wifi.starrailexpress.event.client.CommonInstinctEvents;
 import io.wifi.starrailexpress.event.client.OnGameStartedClient;
@@ -25,6 +27,8 @@ import org.agmas.noellesroles.packet.RivalBladesOpenFactionS2CPacket;
 import org.agmas.noellesroles.packet.RivalBladesSyncS2CPacket;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role_data.neutral.RivalBladesRoleData;
+import org.agmas.noellesroles.packet.RivalBladeCombatFxS2CPacket;
+import org.agmas.noellesroles.packet.RivalBladeFxS2CPacket;
 import org.joml.Vector3f;
 
 /**
@@ -43,8 +47,23 @@ public final class RivalBladesClient {
         registered = true;
 
         RivalBladesHud.register();
+        RivalBladesMusic.register();
+        RivalBladesFxClient.register();
 
-        OnGameStartedClient.EVENT.register(RivalBladesClientState::clear);
+        ClientPlayNetworking.registerGlobalReceiver(RivalBladeFxS2CPacket.ID,
+                (payload, context) -> context.client().execute(() -> RivalBladesFxClient.apply(payload)));
+
+        ClientTickEvents.END_CLIENT_TICK.register(RivalBladesFxClient::tick);
+
+        // 演出层：黑幕、四字红字、屏幕边缘染色与决胜判词统一画在 HUD 之上
+        HudRenderCallback.EVENT.register((graphics, deltaTick) ->
+                RivalBladesFxClient.render(graphics, deltaTick.getGameTimeDeltaPartialTick(false)));
+
+        // 开局 / 换局复位：清空缓存状态与残留的黑幕、胜负演出
+        OnGameStartedClient.EVENT.register(() -> {
+            RivalBladesClientState.clear();
+            RivalBladesFxClient.reset();
+        });
 
         ClientPlayNetworking.registerGlobalReceiver(RivalBladesSyncS2CPacket.ID,
                 (payload, context) -> context.client().execute(() -> RivalBladesClientState.applySync(payload)));

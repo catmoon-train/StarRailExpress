@@ -53,6 +53,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.commands.BroadcastCommand;
+import org.agmas.noellesroles.game.modes.rival_blades_tournament.RivalBladesTournamentGameMode;
 import org.agmas.noellesroles.content.item.RivalLongbladeItem;
 import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
 import org.agmas.noellesroles.init.ModEffects;
@@ -136,6 +137,11 @@ public class RivalBladesRole extends CustomWinnerRole {
         if (data == null || data.phase == RivalBladesRoleData.Phase.DUELING) {
             return false;
         }
+        // 锦标赛的胜负只由模式统一判定（最后剩下的人获胜），不接受阵营抉择的结果
+        if (data.tournament) {
+            return false;
+        }
+
         SREGameRoundEndComponent roundEnd = SREGameRoundEndComponent.KEY.get(player.level());
         String customWinnerId = roundEnd != null ? roundEnd.CustomWinnerID : null;
         return switch (data.chosenFaction) {
@@ -199,6 +205,8 @@ public class RivalBladesRole extends CustomWinnerRole {
             return;
         }
         registered = true;
+        // 左轮手枪的切枪冷却完全由双刃规则接管（穿透原版枪械冷却门禁）
+        RivalBladeSwapGuard.register();
 
         RoleSkill.register(ModRoles.RIVAL_BLADES,
                 RoleSkill.skill(Noellesroles.id("rival_blades_dodge"),
@@ -403,6 +411,10 @@ public class RivalBladesRole extends CustomWinnerRole {
         if (game == null || !game.isRunning()) {
             return;
         }
+        // 锦标赛模式：配对准由 RivalBladesTournamentGameMode 负责（随机 + 候选轮空），这里不重复干预
+        if (game.getGameMode() instanceof RivalBladesTournamentGameMode) {
+            return;
+        }
         List<ServerPlayer> blades = new ArrayList<>();
         for (ServerPlayer sp : level.players()) {
             if (game.isRole(sp, ModRoles.RIVAL_BLADES) && GameUtils.isPlayerAliveAndSurvival(sp)) {
@@ -445,11 +457,108 @@ public class RivalBladesRole extends CustomWinnerRole {
                 giveInitialLongblade(self);
             }
             if (playCameraIntro) {
-                sendSpecialIntroCamera(self, partner, data.side);
+                playOpeningCinematic(self, partner, data.side);
             }
         }
         syncAll(level);
     }
+
+    /**
+     * 开局对决演出：一条连续的运镜。
+     *
+     * <p>先把镜头压到「玩家A」身上凝视片刻，再切到「玩家B」凝视，随后镜头仰望拔高俯瞰整座战场；
+     * 红字「战 / 斗 / 开 / 始」在拔高过程中逐字弹出，末段震屏并把画面压黑，最后交还本人视角。</p>
+     *
+     * <p>两把双刀各自看到的是以自己的敌我关系为基准的镜像镜头，因此双方都会经历
+     * 「注视宿敌 → 注视自己 → 战场拉高 → 黑场 → 回到本人视角」。红字与震屏由客户端
+     * {@code RivalBladesFxClient} 按同一条时间轴绘制，服务端只发一次同步信号。</p>
+     */
+    static void playOpeningCinematic(
+            ServerPlayer self, @Nullable ServerPlayer partner, int side) {
+        Vec3 anchor = self.getEyePosition();
+        Vec3 partnerEye = partner != null ? partner.getEyePosition() : anchor;
+
+        Vec3 towardPartner = partnerEye.subtract(anchor);
+        Vec3 horiz = new Vec3(towardPartner.x, 0.0D, towardPartner.z);
+        if (horiz.lengthSqr() < 1e-4D) {
+            Vec3 look = self.getLookAngle();
+            horiz = new Vec3(look.x, 0.0D, look.z);
+        }
+        horiz = horiz.lengthSqr() < 1e-4D ? new Vec3(0.0D, 0.0D, 1.0D) : horiz.normalize();
+        Vec3 sideVec = new Vec3(-horiz.z, 0.0D, horiz.x);
+
+        // 玩家A（宿敌）注视点：压在两人之间，略低于视线让镜头带一点仰视压迫感
+        Vec3 lookA = anchor.add(horiz.scale(1.45D)).add(0.0D, 0.70D, 0.0D);
+        Vec3 camA = anchor.add(horiz.scale(1.45D)).add(horiz.scale(1.95D))
+                .add(sideVec.scale(0.95D)).add(0.0D, 0.30D, 0.0D);
+        // 玩家B（本人）注视点：从宿敌一侧回望
+        Vec3 lookB = anchor.add(0.0D, 0.10D, 0.0D);
+        Vec3 camB = anchor.add(horiz.scale(-1.75D)).add(sideVec.scale(-0.85D)).add(0.0D, 0.40D, 0.0D);
+        // 视野拉高：升到战场上空俯瞰
+        Vec3 camHigh = anchor.add(sideVec.scale(-0.55D)).add(0.0D, 7.6D, 0.0D);
+
+        List<AdvancedCameraNode> nodes = List.of(
+                new AdvancedCameraNode(0, 4, camA, lookA, null, null, 42.0F),
+                new AdvancedCameraNode(20, 32, camA.add(0.0D, 0.18D, 0.0D), lookA, null, null, 28.0F),
+                new AdvancedCameraNode(26, 28, camB, lookB, null, null, 32.0F),
+                new AdvancedCameraNode(32, 72, camHigh, lookA, null, null, 64.0F),
+                new AdvancedCameraNode(0, 12, camHigh, lookA, null, null, 74.0F));
+        AdvancedCameraSequence seq = new AdvancedCameraSequence(nodes, true, true, false);
+        ServerPlayNetworking.send(self, AdvancedCameraPayload.play(seq.toJson()));
+        RivalBladeFx.introCue(self, 0);
+
+        int color = side == 1 ? RivalBladesRules.COLOR_AZURE : RivalBladesRules.COLOR_CRIMSON;
+        RivalBladeCombat.broadcastCombatFx(self.serverLevel(), self.getUUID(),
+                RivalBladeCombatFxS2CPacket.FX_HEAVY, color, anchor, self.getLookAngle(), 0.0F);
+        self.playNotifySound(SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.55F, 1.35F);
+        self.playNotifySound(SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.60F, 1.45F);
+    }
+    /**
+     * 指令强制把两名玩家锁成一对宿敌（例如 {@code /changeRole <a> rival_blades <b>}）。
+     *
+     * <p>与开局自动配对（{@link #initializeMatchPairs}）使用完全相同的初始化流程：重置战斗状态、
+     * 记录 {@link RivalBladesRoleData#rivalUuid}、穿上披风、按开局人数发放初始护盾与长刀。
+     * 之后所有仇恨判定（伤害、枪械瞄准、地面区域、胜者结算）都只认这条配对关系，
+     * 因此这里绑定的两人会一直互相锁定为唯一的仇人。</p>
+     *
+     * <p>调用前两名玩家必须已经拥有「对立双刀」职业（先 {@code changeRole} 再绑定），
+     * 否则重新分配职业会重建 RoleData，把这里写入的配对关系冲掉。</p>
+     *
+     * @param a    红刃一方，写入 {@code a -> b} 的仇恨
+     * @param b    蓝刃一方，写入 {@code b -> a} 的仇恨
+     * @param side 第一个参数 {@code a} 的阵营位（0 = 红刃，1 = 蓝刃）
+     */
+    public static void bindDuelPair(ServerPlayer a, ServerPlayer b, int side) {
+        ServerLevel level = a.serverLevel();
+        int startingCount = Math.max(1, SREGameWorldComponent.KEY.get(level).getStartingPlayerCount());
+        if (startingCount <= 1) {
+            startingCount = Math.max(1, level.players().size());
+        }
+        bindOneSide(a, b, side & 1, startingCount);
+        bindOneSide(b, a, (side + 1) & 1, startingCount);
+        syncAll(level);
+    }
+
+    /** 写入单侧的宿敌配对与开局装备（配对双方各调用一次，互为镜像）。 */
+    private static void bindOneSide(
+            ServerPlayer self, ServerPlayer rival, int side, int startingPlayerCount) {
+        RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, self);
+        if (data == null) {
+            return;
+        }
+        data.resetForMatch();
+        data.side = side;
+        data.rivalUuid = rival.getUUID();
+        data.wearingCloak = true;
+        data.sync();
+
+        removeAttackSpeedModifier(self);
+        SREArmorPlayerComponent.KEY.get(self)
+                .setArmor(RivalBladesRules.initialShields(startingPlayerCount), true);
+        DreamHealthComponent.KEY.get(self).setHealth(DreamHealthComponent.maxHealth());
+        giveInitialLongblade(self);
+    }
+
 
     private static void giveInitialLongblade(ServerPlayer player) {
         if (!player.getInventory().contains(s -> s.is(ModItems.RIVAL_LONGBLADE))) {
@@ -461,36 +570,6 @@ public class RivalBladesRole extends CustomWinnerRole {
             }
             player.inventoryMenu.broadcastChanges();
         }
-    }
-
-    private static void sendSpecialIntroCamera(
-            ServerPlayer player, @Nullable ServerPlayer partner, int side) {
-        Vec3 eye = player.getEyePosition();
-        Vec3 look = player.getLookAngle();
-        Vec3 horiz = new Vec3(look.x, 0.0, look.z);
-        if (horiz.lengthSqr() < 1e-4) {
-            horiz = new Vec3(0.0, 0.0, 1.0);
-        } else {
-            horiz = horiz.normalize();
-        }
-        Vec3 sideVec = new Vec3(-horiz.z, 0.0, horiz.x);
-
-        Vec3 node1Pos = eye.add(horiz.scale(3.4)).add(sideVec.scale(side == 0 ? 1.8 : -1.8)).add(0.0, 1.5, 0.0);
-        Vec3 node2Pos = eye.add(horiz.scale(-2.6)).add(sideVec.scale(side == 0 ? -1.4 : 1.4)).add(0.0, 1.9, 0.0);
-        Vec3 node2Look = partner != null ? partner.getEyePosition() : eye.add(horiz.scale(8.0));
-
-        List<AdvancedCameraNode> nodes = List.of(
-                new AdvancedCameraNode(0, 10, node1Pos, eye, null, null, 56.0F),
-                new AdvancedCameraNode(28, 12, node2Pos, node2Look, null, null, 64.0F),
-                new AdvancedCameraNode(22, 0, eye, eye.add(look.scale(6.0)), null, null, 70.0F)
-        );
-        AdvancedCameraSequence seq = new AdvancedCameraSequence(nodes, true, true, false);
-        ServerPlayNetworking.send(player, AdvancedCameraPayload.play(seq.toJson()));
-
-        int color = side == 1 ? RivalBladesRules.COLOR_AZURE : RivalBladesRules.COLOR_CRIMSON;
-        RivalBladeCombat.broadcastCombatFx(player.serverLevel(), player.getUUID(),
-                RivalBladeCombatFxS2CPacket.FX_HEAVY, color, eye, look, 0.25F);
-        player.playNotifySound(SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.55F, 1.35F);
     }
 
     /**
@@ -670,6 +749,10 @@ public class RivalBladesRole extends CustomWinnerRole {
 
     private static boolean checkRivalAliveOrTriggerWin(
             ServerPlayer player, RivalBladesRoleData data, ServerLevel level, SREGameWorldComponent game) {
+        // 锦标赛：目标只由模式统一重新分配，这里不判断胜负，也绝不调用对立双刃的获胜结算
+        if (data.tournament) {
+            return true;
+        }
         if (data.rivalUuid == null) {
             data.soloGraceTicks++;
             if (data.soloGraceTicks >= RivalBladesRules.SOLO_GRACE_TICKS) {
@@ -691,15 +774,23 @@ public class RivalBladesRole extends CustomWinnerRole {
     }
 
     private static void tickCombatItemRewards(ServerPlayer player, RivalBladesRoleData data) {
+        // 第 1 / 第 2 槽位固定是「粘液弹 → 燃烧弹」，只是两者的先后顺序每局随机决定，
+        // 因此每局既能先拿到粘液弹、也能先拿到燃烧弹。
         if (data.itemGrantStage == 0 && data.combatActiveTicks >= RivalBladesRules.ITEM_SLIME_TICKS) {
             data.itemGrantStage = 1;
-            RivalBladeCombat.grantTacticalItem(player, ModItems.SLIME_GRENADE.getDefaultInstance(),
-                    "message.noellesroles.rival_blades.grant_slime");
+            boolean slimeFirst = RivalBladesRules.rollSlimeFirst(data.slimeFirst, player.getRandom());
+            if (data.slimeFirst == null) {
+                data.slimeFirst = slimeFirst;
+            }
+            grantRandomizedGrenade(player, slimeFirst);
             data.sync();
-        } else if (data.itemGrantStage == 1 && data.combatActiveTicks >= RivalBladesRules.ITEM_INCENDIARY_TICKS) {
+        } else if (data.itemGrantStage == 1
+                && data.combatActiveTicks >= RivalBladesRules.ITEM_INCENDIARY_TICKS) {
             data.itemGrantStage = 2;
-            RivalBladeCombat.grantTacticalItem(player, ModItems.INCENDIARY_GRENADE.getDefaultInstance(),
-                    "message.noellesroles.rival_blades.grant_incendiary");
+            boolean slimeFirst = data.slimeFirst != null
+                    ? data.slimeFirst
+                    : RivalBladesRules.rollSlimeFirst(data.slimeFirst, player.getRandom());
+            grantRandomizedGrenade(player, !slimeFirst);
             data.sync();
         } else if (data.itemGrantStage == 2 && data.combatActiveTicks >= RivalBladesRules.ITEM_GRENADE_TICKS) {
             data.itemGrantStage = 3;
@@ -726,6 +817,21 @@ public class RivalBladesRole extends CustomWinnerRole {
         }
     }
 
+    /**
+     * 发放随机到的战术手雷（粘液弹 / 燃烧弹中的一种），并给出对应的奖励提示。
+     *
+     * @param slime {@code true} 发放粘液弹，{@code false} 发放燃烧弹
+     */
+    private static void grantRandomizedGrenade(ServerPlayer player, boolean slime) {
+        ItemStack stack = slime
+                ? ModItems.SLIME_GRENADE.getDefaultInstance()
+                : ModItems.INCENDIARY_GRENADE.getDefaultInstance();
+        String key = slime
+                ? "message.noellesroles.rival_blades.grant_slime"
+                : "message.noellesroles.rival_blades.grant_incendiary";
+        RivalBladeCombat.grantTacticalItem(player, stack, key);
+    }
+
     private static void announceTierUnlock(ServerPlayer player, int tier) {
         String key = switch (tier) {
             case 1 -> "message.noellesroles.rival_blades.unlock_tier_1";
@@ -749,6 +855,12 @@ public class RivalBladesRole extends CustomWinnerRole {
         if (refugeeActive(victim)) {
             return;
         }
+        // 锦标赛：击杀与配对完全交给模式处理（补盾、换目标），绝不走对立双刃的获胜结算
+        RivalBladesRoleData victimTournamentData = RoleData.getNullable(RivalBladesRoleData.class, victim);
+        if (victimTournamentData != null && victimTournamentData.tournament) {
+            RivalBladesTournamentGameMode.handleKill(victim, killer);
+            return;
+        }
         RivalBladesRoleData victimData = RoleData.getNullable(RivalBladesRoleData.class, victim);
         if (victimData == null || victimData.rivalUuid == null) {
             return;
@@ -758,7 +870,9 @@ public class RivalBladesRole extends CustomWinnerRole {
             RivalBladesRoleData rivalData = RoleData.getNullable(RivalBladesRoleData.class, rival);
             if (rivalData != null && rivalData.phase == RivalBladesRoleData.Phase.DUELING) {
                 boolean directKill = killer != null && killer.getUUID().equals(rival.getUUID());
-                onRivalDefeated(rival, directKill);
+                // 死者位置要在尸体 / 死亡粒子结算前抓取，用于决胜瞬间的死亡粒子爆发
+                Vec3 loserPos = victim.position();
+                onRivalDefeated(rival, directKill, loserPos);
             }
         }
         syncAll(level);
@@ -766,6 +880,15 @@ public class RivalBladesRole extends CustomWinnerRole {
 
     /** 宿敌死亡或不存在时：清空背包与战斗技能，仅留白板长刀与一层护盾，全图播报胜者并弹出阵营抉择界面。 */
     public static void onRivalDefeated(ServerPlayer winner, boolean directKill) {
+        onRivalDefeated(winner, directKill, null);
+    }
+
+    /**
+     * 宿敌死亡或不存在时的结算入口。
+     *
+     * @param loserPos 宿敌倒下（或消失）时的位置；非空时在该点爆发死亡粒子，并在胜者身边放出礼花
+     */
+    public static void onRivalDefeated(ServerPlayer winner, boolean directKill, @Nullable Vec3 loserPos) {
         RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, winner);
         if (data == null || data.phase != RivalBladesRoleData.Phase.DUELING) {
             return;
@@ -804,6 +927,10 @@ public class RivalBladesRole extends CustomWinnerRole {
             viewer.sendSystemMessage(banner);
             viewer.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.MASTER, 0.75F, 1.0F);
         }
+
+        // 决胜演出：死者身上爆发死亡粒子，胜者身边放出礼花与光柱，并广播一次全局胜利声光
+        int winnerColor = data.side == 1 ? RivalBladesRules.COLOR_AZURE : RivalBladesRules.COLOR_CRIMSON;
+        RivalBladeFx.victory(level, winner, loserPos != null ? loserPos : winner.position(), winnerColor);
 
         sendFactionScreen(winner, true);
     }
@@ -955,7 +1082,8 @@ public class RivalBladesRole extends CustomWinnerRole {
                         data.chosenFaction.ordinal(),
                         data.wearingCloak,
                         data.inClash,
-                        now <= data.parryUntil));
+                        now <= data.parryUntil,
+                        RivalBladesRoleData.ordinalOf(data.slimeFirst)));
             }
         }
         return new RivalBladesSyncS2CPacket(entries);

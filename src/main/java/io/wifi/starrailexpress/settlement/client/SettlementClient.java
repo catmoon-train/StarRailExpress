@@ -34,14 +34,21 @@ import java.util.concurrent.CompletableFuture;
 
 /** 舞台客户端唯一入口。所有状态只在客户端线程变更；语音线程只读取 active。 */
 public final class SettlementClient {
-    private enum Phase { OFF, LOADING, READY, PLAYING, FINISHING }
+    private enum Phase { OFF, LOADING, READY, PLAYING, FINISHING, DONE }
+    /** DONE 冻结最后一个演出帧（最后一个黑帧），等下一局开始或超时兜底再整场清理。 */
+    private static final int DONE_LIMIT = 200;
+    /**
+     * 上报 FINISHED 后继续渲染的上限。正常流程里服务端几 tick 内会回 STOP；
+     * 这里只兜住「服务端先判定结束却没回包」等异常，保证画面平滑收束而不是硬切黑屏。
+     */
+    private static final int FINISH_GRACE = 22;
     private static final Gson GSON = new Gson();
     private static volatile boolean active;
     private static Phase phase = Phase.OFF;
     private static UUID session;
     private static SettlementSnapshot snapshot;
     private static String[] fragments;
-    private static int received, stable, age, playTick, holdTicks, eventIndex = -1;
+    private static int received, stable, age, playTick, holdTicks, eventIndex = -1, finishTicks, finishedAge;
     private static boolean teleported, holding, parsing, seenIdle;
     private static String dimension;
     private static Entity oldCamera;
@@ -68,7 +75,12 @@ public final class SettlementClient {
     private SettlementClient() { }
     public static boolean isActive() { return active; }
     public static boolean isPlaying() { return phase == Phase.PLAYING; }
-    public static boolean isBlack() { return active && phase != Phase.PLAYING; }
+    /** 演出窗口（开场、回放、闭幕与合页淡出）都已结束，只剩等待下一局或超时清理。 */
+    public static boolean isFinished() { return phase == Phase.DONE; }
+    /** 已上报 FINISHED、还在补画收尾帧（等服务端 STOP）；舞台与叠层在这段时间继续渲染。 */
+    public static boolean isFinishing() { return phase == Phase.FINISHING; }
+    /** 真正的全黑遮罩只属于加载/待命阶段；DONE 画的是演出最后一帧，不能再切回黑屏。 */
+    public static boolean isBlack() { return active && (phase == Phase.LOADING || phase == Phase.READY); }
     public static SettlementSnapshot snapshot() { return snapshot; }
     public static int tick() { return playTick; }
     public static int eventIndex() { return eventIndex; }
@@ -122,7 +134,9 @@ public final class SettlementClient {
                 SettlementAudio.playSettlementMusic(localWin());
             }
             case SettlementPayload.STOP -> {
-                clear();
+                // 正常结束/跳过后冻结在演出最后一帧（已经是全黑），避免服务端还没恢复玩家位置、
+                // 摄像机也还没交接时闪出原舞台或头顶视角；真正的清理与恢复由下一局/新会话/超时完成。
+                finish();
                 if (mc.level != null && !SREGameWorldComponent.KEY.get(mc.level).isRunning()
                         && !MapVotingComponent.KEY.get(mc.level).isVotingActive())
                     io.wifi.starrailexpress.client.gui.RoundTextRenderer.resumeAfterSettlement();
@@ -224,13 +238,31 @@ public final class SettlementClient {
                 || age > (snapshot == null ? 1200 : snapshot.durationTicks() + 1200)) {
             clear(); return;
         }
+        if (phase == Phase.DONE) {
+            // 最后一个演出帧已经画完：不再推进时钟，也不再切回黑屏。
+            // 下一局/新会话会通过 clear()/PREPARE 结束本场，超时后按原路径恢复。
+            if (++finishedAge > DONE_LIMIT) clear();
+            return;
+        }
         mc.options.hideGui = true;
         if (mc.getCameraEntity() != mc.player) mc.setCameraEntity(mc.player);
         if (phase == Phase.LOADING && snapshot != null && teleported) {
             if (stageReady(mc)) stable++; else stable = 0;
             if (stable >= 8) { phase = Phase.READY; send(SettlementRequest.READY); }
         }
+        if (phase == Phase.FINISHING) {
+            // 已上报 FINISHED 但服务端还没回 STOP（例如跳过的竞争者比自己早结束）：
+            // 继续把最后几帧画完，不能让整个叠层突然变成一帧纯黑。
+            if (snapshot == null || ++finishTicks > FINISH_GRACE) return;
+            advance(snapshot);
+            return;
+        }
         if (phase != Phase.PLAYING) return;
+        advance(snapshot);
+    }
+
+    /** 演出时钟只在这里推进：PLAYING 正常播放，FINISHING 期间补画收尾帧。 */
+    private static void advance(SettlementSnapshot snapshot) {
         playTick++;
         // 皮肤专属音效：本体只问「这个 tick 有没有专属音效」，
         // 具体播放什么由已注册的皮肤实现决定。
@@ -265,6 +297,9 @@ public final class SettlementClient {
         if (playTick == snapshot.durationTicks() - 80) {
             for (ActorState actor : actors) { actor.dead = actor.fact.dead(); actor.role = actor.fact.role(); }
         }
+        // 演出窗口结束后不再轮询按键：避免收尾等待期里重复上报 HOLD/RELEASE。
+        if (phase != Phase.PLAYING) return;
+        var mc = Minecraft.getInstance();
         boolean down = playTick >= SettlementSnapshot.SKIP_AFTER_TICKS && mc.isWindowActive()
                 && (GLFW.glfwGetKey(mc.getWindow().getWindow(), GLFW.GLFW_KEY_ENTER) == GLFW.GLFW_PRESS
                 || GLFW.glfwGetKey(mc.getWindow().getWindow(), GLFW.GLFW_KEY_KP_ENTER) == GLFW.GLFW_PRESS);
@@ -278,7 +313,7 @@ public final class SettlementClient {
         if (playTick >= snapshot.durationTicks()) {
             if (holding) send(SettlementRequest.RELEASE);
             holding = false; holdTicks = 0;
-            send(SettlementRequest.FINISHED); phase = Phase.FINISHING;
+            send(SettlementRequest.FINISHED); phase = Phase.FINISHING; finishTicks = 0;
         }
     }
 
@@ -341,6 +376,25 @@ public final class SettlementClient {
             ClientPlayNetworking.send(new SettlementRequest(session, action));
     }
 
+    /**
+     * 演出结束：冻结在最后一个演出帧，不再推进时钟，也不再回到黑屏遮罩。
+     * <p>服务端 STOP 之后玩家位置/镜头是由服务端 teleport 恢复的，客户端本地并不立刻知道，
+     * 此时若直接拆掉叠层会把原舞台和头顶机位闪出来；保持压黑画面直到下一局开始（clear）、
+     * 新会话（PREPARE）或 {@link #DONE_LIMIT} 兜底。
+     */
+    private static void finish() {
+        if (phase == Phase.DONE) return;
+        phase = Phase.DONE; finishedAge = 0;
+        settleCamera();
+    }
+
+    /** 无论从哪个分支清理，镜头都必须交回玩家：否则旧的演出机位会被写回 Camera。 */
+    private static void settleCamera() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        if (mc.getCameraEntity() != mc.player) mc.setCameraEntity(mc.player);
+    }
+
     public static void clear() {
         if (session != null) {
             if (holding) send(SettlementRequest.RELEASE);
@@ -352,8 +406,7 @@ public final class SettlementClient {
             mc.getSoundManager().stop();
             mc.options.hideGui = oldHideGui;
             if (oldCameraType != null) mc.options.setCameraType(oldCameraType);
-            mc.setCameraEntity(oldCamera != null && oldCamera.level() == mc.level && !oldCamera.isRemoved()
-                    ? oldCamera : mc.player);
+            settleCamera();
             if (oldPosition != null) {
                 mc.gameRenderer.getMainCamera().setPosition(oldPosition);
                 mc.gameRenderer.getMainCamera().setRotation(oldYaw, oldPitch);
@@ -361,6 +414,7 @@ public final class SettlementClient {
         }
         phase = Phase.OFF; active = false; session = null; snapshot = null;
         fragments = null; received = stable = age = playTick = holdTicks = 0;
+        finishTicks = finishedAge = 0;
         teleported = holding = parsing = false; eventIndex = -1;
         oldCamera = null; oldPosition = smoothPosition = null; oldCameraType = null;
         title = eventText = Component.empty(); actors.clear(); byId.clear();
@@ -374,15 +428,22 @@ public final class SettlementClient {
         // 皮肤布景由各自实现自行清理；本体不持有具体皮肤的静态状态。
     }
 
-    static SettlementPresentation.Frame presentation(float partial) {
-        return SettlementPresentation.frame(snapshot, cues, playTick + partial);
+    /**
+     * 叠层与世界的分镜时钟。partial 不做超出下一 tick 的外推：帧间插值最多 +1，
+     * 越过海报/回放的时间点在下一 tick 才切换，避免极端低帧率下 hero() 瞬间复位。
+     */
+    static double clock(float partial) {
+        return playTick + Mth.clamp(partial, 0, 1);
     }
-
+    /** 叠层与世界共用同一个分镜帧。 */
+    static SettlementPresentation.Frame presentation(float partial) {
+        return SettlementPresentation.frame(snapshot, cues, clock(partial));
+    }
     /** 同一份正文换行结果同时决定字幕高度和镜头安全区，只在文本/窗口变化时重排。 */
     static SettlementPresentation.Layout layout(float partial) {
         var mc = Minecraft.getInstance(); var window = mc.getWindow();
         int w = window.getGuiScaledWidth(), h = window.getGuiScaledHeight();
-        boolean hero = playTick + partial < SettlementPresentation.POSTER_TICKS;
+        boolean hero = clock(partial) < SettlementPresentation.POSTER_TICKS;
         if (cachedLayout == null || layoutWidth != w || layoutHeight != h || layoutEvent != eventIndex || layoutHero != hero) {
             var probe = SettlementPresentation.layout(w,h,hero,eventIndex >= 0,1);
             captionLines = mc.font.split(eventText, Math.max(1,(int)((probe.caption().w()-24*probe.ui())/probe.ui())));
@@ -408,12 +469,15 @@ public final class SettlementClient {
 
     /** 所有镜头参数在同一帧一起积分，世界投影和 UI 共用分镜时钟。 */
     public static void applyCamera(Camera camera, float partialTick) {
+        settleCamera();
         if (!active) return;
         if (snapshot == null) {
             if (oldPosition != null) { camera.setPosition(oldPosition); camera.setRotation(oldYaw, oldPitch); }
             return;
         }
-        float partial = isPlaying() ? partialTick : 0;
+        // 演出窗口（含收尾等待）外一律交回玩家机位；服务端恢复镜头后这里再写旧机位会把视角顶飞。
+        if (phase != Phase.PLAYING && phase != Phase.FINISHING) return;
+        float partial = isPlaying() || phase == Phase.FINISHING ? partialTick : 0;
         var frame = presentation(partial);
         var all = castBounds == null ? new SettlementPresentation.Bounds(-1,0,-1,1,2.5,1) : castBounds;
         if(frame.time()<SettlementPresentation.ENTRANCE_END) {
@@ -458,7 +522,9 @@ public final class SettlementClient {
 
     /** 同帧重申最终姿态，不再次积分平滑时钟。 */
     public static void reassertCamera(Camera camera) {
+        settleCamera();
         if (!active) return;
+        if (phase != Phase.PLAYING && phase != Phase.FINISHING) return;
         if (smoothPosition == null) {
             if (oldPosition != null) { camera.setPosition(oldPosition); camera.setRotation(oldYaw, oldPitch); }
         } else { camera.setPosition(smoothPosition); camera.setRotation(smoothYaw, smoothPitch); }

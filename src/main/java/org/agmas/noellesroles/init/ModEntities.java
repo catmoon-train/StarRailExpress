@@ -506,6 +506,16 @@ public class ModEntities {
                     .build());
 
     @SuppressWarnings("deprecation")
+    public static final EntityType<MatchBallEntity> MATCH_BALL = Registry.register(
+            BuiltInRegistries.ENTITY_TYPE,
+            Noellesroles.id("match_ball"),
+            FabricEntityTypeBuilder.<MatchBallEntity>create(MobCategory.MISC, MatchBallEntity::new)
+                    .dimensions(EntityDimensions.fixed(0.3F, 0.3F))
+                    .trackRangeBlocks(64)
+                    .trackedUpdateRate(10)
+                    .build());
+
+    @SuppressWarnings("deprecation")
     public static final EntityType<MechanicalBirdEntity> MECHANICAL_BIRD = Registry.register(
             BuiltInRegistries.ENTITY_TYPE,
             Noellesroles.id("mechanical_bird"),

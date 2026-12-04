@@ -486,6 +486,10 @@ public class ModItems {
             new EmpBombItem(new Item.Properties().stacksTo(1)),
             "emp_bomb", ROLE_ITEMS_GROUP);
 
+    public static final Item MATCH_BALL = register(
+            new MatchBallItem(new Item.Properties().stacksTo(2)),
+            "match_ball", ROLE_ITEMS_GROUP);
+
     public static final Item MECHANICAL_BIRD = register(
             new MechanicalBirdItem(new Item.Properties().stacksTo(8)),
             "mechanical_bird", ROLE_ITEMS_GROUP);

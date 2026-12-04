@@ -53,22 +53,25 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/** 纵火犯的标记、非致死火枪、80秒纵火时刻、火力和燃烧值，均由服务端权威结算。 */
-public class ArsonistRoleData extends SimpleRoleData {
+/** 纵火犯的标记、非致死火枪、80秒纵火时刻和燃烧值由服务端权威结算。
+ *  燃料与装填沿用 {@link SimpleFlamethrowerState}，因此喷火枪在所有人手里都有同样的火力与冷却；
+ *  但只有处在纵火时刻的纵火犯会真正消耗它们（其余时间由 {@link FlamethrowerGun} 接管）。 */
+public class ArsonistRoleData extends SimpleFlamethrowerState implements RoleData {
+
+    private final @Nullable RoleDataContext ctx;
+    private final Player player;
 
     public int dousedCount;
     public int ignitionRequired = 1;
     public final Set<UUID> dousedPlayers = new LinkedHashSet<>();
     public final Map<UUID, UUID> burningKillers = new HashMap<>();
-    public final Map<UUID, Integer> burnValues = new HashMap<>();
+    // burnValues / sentHeat / lastPulse / fuelUnits / reloadTicks 来自 SimpleFlamethrowerState。
     public UUID activeOilCan;
     public boolean arsonMoment;
     public int momentTicks;
     public int introTicks;
     /** 超时失败后放行普通结算，不能下一tick又因本职业存活而重新锁局。 */
     public boolean settlementUnlocked;
-    public int fuelUnits = ArsonistRules.FULL_FUEL;
-    public int reloadTicks;
     public int forcedSlot = -1;
     private ItemStack savedMainHand = ItemStack.EMPTY;
     private MobEffectInstance savedStaminaEffect;
@@ -76,14 +79,33 @@ public class ArsonistRoleData extends SimpleRoleData {
     private long speedSnapshotTick;
     private final Set<UUID> pendingIgnition = new LinkedHashSet<>();
     private final Map<UUID, Integer> timedBurnDurations = new HashMap<>();
-    private final Map<UUID, Integer> sentHeat = new HashMap<>();
     private final ArsonistMomentVictims momentVictims = new ArsonistMomentVictims();
-    private long lastPulse = Long.MIN_VALUE;
     private long failedIgniteTick = Long.MIN_VALUE;
     private boolean won;
     private boolean dirty;
 
-    public ArsonistRoleData(RoleDataContext context) { super(context); }
+    public ArsonistRoleData(RoleDataContext context) {
+        super(context == null ? null : SREGameWorldComponent.KEY.get(context.player().level()));
+        this.ctx = context;
+        this.player = context == null ? null : context.player();
+    }
+
+    @Override public Player getPlayer() { return player; }
+
+    /** 与 SimpleRoleData 保持一致：请求职业数据组件把本实例同步给客户端。 */
+    public void sync() {
+        if (ctx != null) ctx.sync();
+    }
+
+    public void syncTo(ServerPlayer target) {
+        if (ctx != null) ctx.syncTo(target);
+    }
+
+    /** 燃料与装填经由职业数据组件自己的同步通道下发给本人。 */
+    @Override protected void syncFlamethrowerState() { sync(); }
+
+    /** 纵火犯时刻之外的喷火枪由 {@link FlamethrowerGun} 结算，这里始终声明"由本职业结算"。 */
+    @Override public boolean settledByRole() { return true; }
 
     @Nullable public static ArsonistRoleData of(Player player) {
         return player == null ? null : RoleData.getNullable(ArsonistRoleData.class, player);
@@ -285,11 +307,14 @@ public class ArsonistRoleData extends SimpleRoleData {
         return arsonMoment && introTicks == 0 && reloadTicks == 0 && fuelUnits > 0 && canAct();
     }
 
+    /** 纵火时刻专用装填：换装完成会刷新护盾 HUD 读数，因此额外同步一次。 */
     public void startReload() {
         if (!(player instanceof ServerPlayer owner) || !arsonMoment || !canAct()
                 || reloadTicks > 0 || fuelUnits >= ArsonistRules.FULL_FUEL
                 || !owner.getMainHandItem().is(SEItems.FLAMETHROWER)) return;
         reloadTicks = ArsonistRules.RELOAD_TICKS;
+        reloadSpanTicks = reloadTicks;
+        forceStop();
         owner.stopUsingItem();
         owner.getCooldowns().addCooldown(SEItems.FLAMETHROWER, ArsonistRules.RELOAD_TICKS);
         owner.serverLevel().playSound(null, owner.blockPosition(), SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.PLAYERS, 0.8F, 0.8F);
@@ -350,7 +375,7 @@ public class ArsonistRoleData extends SimpleRoleData {
             if (!inFlameCone(origin, look, target.getBoundingBox()) || !owner.hasLineOfSight(target)) continue;
             int heat = ArsonistRules.heatAfterTick(burnValues.getOrDefault(target.getUUID(), 0),
                     boosted, owner.tickCount % 2 == 0);
-            burnValues.put(target.getUUID(), heat);
+            setHeat(target, heat);
             if (heat >= 100) killBurnedPlayer(target);
         }
         if (!arsonMoment || !GameUtils.isPlayerAliveAndSurvival(owner)) return;
@@ -410,14 +435,16 @@ public class ArsonistRoleData extends SimpleRoleData {
     }
 
     private void syncVictims(ServerPlayer owner) {
-        for (var entry : burnValues.entrySet()) {
-            if (entry.getValue().equals(sentHeat.get(entry.getKey()))) continue;
-            ServerPlayer target = owner.server.getPlayerList().getPlayer(entry.getKey());
-            if (target != null) {
-                ServerPlayNetworking.send(target, new ArsonistPackets.HeatS2C(entry.getValue()));
-                sentHeat.put(entry.getKey(), entry.getValue());
-            }
-        }
+        for (var entry : burnValues.entrySet()) pushHeat(owner, entry.getKey(), entry.getValue());
+    }
+
+    /** 只同步真正变化过的值；目标不在线时跳过。 */
+    private void pushHeat(ServerPlayer owner, UUID id, int heat) {
+        if (Integer.valueOf(heat).equals(sentHeat.get(id))) return;
+        ServerPlayer target = owner.server.getPlayerList().getPlayer(id);
+        if (target == null) return;
+        ServerPlayNetworking.send(target, new ArsonistPackets.HeatS2C(heat));
+        sentHeat.put(id, heat);
     }
 
     /** 不论凶手是谁，只记录本次时刻中新死亡的玩家；原有旁观者不加入。 */
@@ -483,8 +510,8 @@ public class ArsonistRoleData extends SimpleRoleData {
             if (game.isSkillAvailable && !SREGameTimeComponent.KEY.get(owner.level()).isTimeFrozen()
                     && !MomentManager.isPaused(owner.serverLevel(), MomentType.ARSONIST)) {
                 momentTicks--;
-                if (reloadTicks > 0 && --reloadTicks == 0) { fuelUnits = ArsonistRules.FULL_FUEL; dirty = true; }
-                if (canSpray() && owner.isUsingItem() && owner.getUseItem().is(SEItems.FLAMETHROWER)) {
+                if (reloadTicks > 0 && --reloadTicks == 0) { finishReload(owner); }
+                if (arsonMoment && canSpray() && owner.isUsingItem() && owner.getUseItem().is(SEItems.FLAMETHROWER)) {
                     spray(owner);
                 }
                 if (!arsonMoment || !GameUtils.isPlayerAliveAndSurvival(owner)) return;
@@ -497,7 +524,7 @@ public class ArsonistRoleData extends SimpleRoleData {
             }
         }
         if (dirty && owner.tickCount % 2 == 0) syncVictims(owner);
-        if (owner.tickCount % 4 == 0 && dirty || owner.tickCount % 20 == 0) {
+        if (dirty && owner.tickCount % 4 == 0 || owner.tickCount % 20 == 0) {
             sync();
             dirty = false;
         }
@@ -557,7 +584,7 @@ public class ArsonistRoleData extends SimpleRoleData {
         momentTicks = 0;
         introTicks = 0;
         pendingIgnition.clear();
-        reloadTicks = 0;
+        forceStop();
         owner.stopUsingItem();
         if (wasMoment) {
             owner.removeEffect(ModEffects.INFINITE_STAMINA);
@@ -594,6 +621,7 @@ public class ArsonistRoleData extends SimpleRoleData {
             if (!occupied.isEmpty()) owner.getInventory().placeItemBackInInventory(occupied);
         }
         forcedSlot = -1;
+        reloadSpanTicks = 0;
         owner.getCooldowns().removeCooldown(SEItems.FLAMETHROWER);
         owner.inventoryMenu.broadcastChanges();
         for (UUID id : new LinkedHashSet<>(burnValues.keySet())) {
@@ -612,7 +640,6 @@ public class ArsonistRoleData extends SimpleRoleData {
         dousedCount = 0;
         ignitionRequired = 1;
         fuelUnits = ArsonistRules.FULL_FUEL;
-        lastPulse = Long.MIN_VALUE;
         failedIgniteTick = Long.MIN_VALUE;
         won = false;
         if (activeOilCan != null && owner.serverLevel().getEntity(activeOilCan) instanceof LargeOilCanEntity can) can.finish();
@@ -637,8 +664,8 @@ public class ArsonistRoleData extends SimpleRoleData {
         tag.putInt("momentTicks", momentTicks);
         tag.putInt("introTicks", introTicks);
         tag.putBoolean("settlementUnlocked", settlementUnlocked);
-        tag.putInt("fuelUnits", fuelUnits);
-        tag.putInt("reloadTicks", reloadTicks);
+        // 燃料与装填来自 SimpleFlamethrowerState，键名统一为 ft_*；燃烧值另行打包，避免公开他人状态。
+        super.writeToSyncNbt(tag, lookup);
         tag.putInt("forcedSlot", forcedSlot);
         ListTag doused = new ListTag();
         for (UUID id : dousedPlayers) doused.add(NbtUtils.createUUID(id));
@@ -658,8 +685,7 @@ public class ArsonistRoleData extends SimpleRoleData {
         momentTicks = tag.getInt("momentTicks");
         introTicks = tag.getInt("introTicks");
         settlementUnlocked = tag.getBoolean("settlementUnlocked");
-        fuelUnits = tag.getInt("fuelUnits");
-        reloadTicks = tag.getInt("reloadTicks");
+        super.readFromSyncNbt(tag, lookup);
         forcedSlot = tag.contains("forcedSlot") ? tag.getInt("forcedSlot") : -1;
         dousedPlayers.clear();
         ListTag doused = tag.getList("dousedPlayers", Tag.TAG_INT_ARRAY);

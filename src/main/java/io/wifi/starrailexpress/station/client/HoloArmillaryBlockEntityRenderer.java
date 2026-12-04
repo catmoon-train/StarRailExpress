@@ -20,6 +20,11 @@ public class HoloArmillaryBlockEntityRenderer implements BlockEntityRenderer<Hol
     @Override
     public void render(HoloArmillaryBlockEntity be, float partialTick, PoseStack poseStack,
                        MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
+        if (be.getMode() == HoloArmillaryBlockEntity.MODE_CENTRAL_ARMILLARY) {
+            StationAtmosphereClient.notifyCentralHub(be.getBlockPos());
+        } else {
+            StationAtmosphereClient.notifyStationDeviceSeen();
+        }
         Level level = be.getLevel();
         float rawTime = level != null ? (level.getGameTime() + partialTick) * 0.05f : 0.0f;
         float speed = be.isOverdrive() ? 2.4f : 1.0f;

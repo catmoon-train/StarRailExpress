@@ -1,16 +1,19 @@
 package org.agmas.noellesroles.client.hud;
 
+import io.wifi.starrailexpress.cca.SREArmorPlayerComponent;
 import io.wifi.starrailexpress.client.ui.SRETheme;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
+import org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole;
 
 /** 本人虚拟血量：残血显示、数值变化闪烁、掉血时四周红边淡出。 */
 @Environment(EnvType.CLIENT)
@@ -61,7 +64,19 @@ public final class VirtualHealthHud {
         if (current >= max) {
             return;
         }
+        int shields = RivalBladesRole.isRivalBlade(client.player)
+                ? SREArmorPlayerComponent.KEY.get(client.player).getArmor()
+                : -1;
         Component label = Component.translatable("hud.noellesroles.virtual_health", current, max);
+        if (shields >= 0) {
+            // 对立双刃：虚拟血量右侧补一段剩余护盾层数，方便一眼看到自己还有几层盾。
+            ChatFormatting shieldColor = shields > 0 ? ChatFormatting.AQUA : ChatFormatting.GRAY;
+            label = Component.empty()
+                    .append(label)
+                    .append(Component.literal("  "))
+                    .append(Component.translatable("hud.noellesroles.virtual_health.shields", shields)
+                            .withStyle(shieldColor));
+        }
         int barWidth = Math.min(width - 16, Math.max(140, client.font.width(label) + 12));
         int x = (width - barWidth) / 2;
         // 顶部居中那一行是游戏时间（TimeRenderer 从 y=6 开始绘制、带滚动数字与阴影，可见高度约到 16），

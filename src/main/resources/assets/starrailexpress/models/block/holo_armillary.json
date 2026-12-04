@@ -1,10 +1,10 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "top": "starrailexpress:block/holo_armillary",
-    "side": "starrailexpress:block/tech_panel",
-    "core": "starrailexpress:block/tech_light_strip",
-    "particle": "starrailexpress:block/holo_armillary"
+    "top": "starrailexpress:block/holo_armillary_top",
+    "side": "starrailexpress:block/holo_armillary_side",
+    "trim": "starrailexpress:block/tech_trim",
+    "particle": "starrailexpress:block/holo_armillary_top"
   },
   "elements": [
     {
@@ -23,19 +23,19 @@
           "texture": "#top"
         },
         "down": {
-          "texture": "#side"
+          "texture": "#trim"
         },
         "north": {
-          "texture": "#side"
+          "texture": "#trim"
         },
         "south": {
-          "texture": "#side"
+          "texture": "#trim"
         },
         "east": {
-          "texture": "#side"
+          "texture": "#trim"
         },
         "west": {
-          "texture": "#side"
+          "texture": "#trim"
         }
       }
     },
@@ -55,19 +55,19 @@
           "texture": "#top"
         },
         "down": {
-          "texture": "#side"
+          "texture": "#trim"
         },
         "north": {
-          "texture": "#core"
+          "texture": "#side"
         },
         "south": {
-          "texture": "#core"
+          "texture": "#side"
         },
         "east": {
-          "texture": "#core"
+          "texture": "#side"
         },
         "west": {
-          "texture": "#core"
+          "texture": "#side"
         }
       }
     }
