@@ -8,6 +8,7 @@ import io.wifi.starrailexpress.api.VictoryExclusionApi;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.cca.SREGameRoundEndComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.cca.SRERoleWorldComponent;
 import io.wifi.starrailexpress.event.GameUtilityEvents;
 import io.wifi.starrailexpress.event.GameplayExtensionEvents;
 import io.wifi.starrailexpress.game.GameConstants;
@@ -24,6 +25,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.content.block.scene.LaserStrikeCenterBlock;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role_data.neutral.EagleRoleData;
 import org.agmas.noellesroles.utils.RoleUtils;
@@ -65,6 +67,11 @@ public final class EagleRole extends CustomWinnerRole {
             return;
         }
         registered = true;
+
+        // 老鹰打开任务点透视后即可看到激光轰击装置，无需改渲染代码或新增按键。
+        LaserStrikeCenterBlock.specialTaskInstinctViewer = player -> player != null
+                && player.level() != null
+                && SRERoleWorldComponent.KEY.get(player.level()).isRole(player, ModRoles.EAGLE);
 
         GameUtilityEvents.BEFORE_KILL.register((victim, spawnBody, killer, reason, force) -> {
             if (!(victim instanceof ServerPlayer eagle) || !isEagle(eagle)) {
@@ -193,7 +200,7 @@ public final class EagleRole extends CustomWinnerRole {
                 data.clearBurn(id);
                 continue;
             }
-            if (!inFlame(origin, look, eagle, target)) {
+            if (!inFlame(origin, look, target)) {
                 data.clearBurn(id);
                 continue;
             }
@@ -208,7 +215,7 @@ public final class EagleRole extends CustomWinnerRole {
         }
     }
 
-    private static boolean inFlame(Vec3 origin, Vec3 look, ServerPlayer eagle, ServerPlayer target) {
+    private static boolean inFlame(Vec3 origin, Vec3 look, ServerPlayer target) {
         Vec3 towards = target.getEyePosition().subtract(origin);
         double along = towards.dot(look);
         if (along <= 0.0D || along > FLAME_RANGE) {
@@ -216,7 +223,8 @@ public final class EagleRole extends CustomWinnerRole {
         }
         Vec3 sideways = towards.subtract(look.scale(along));
         double radius = MUZZLE_RADIUS + (1.0D - MUZZLE_RADIUS) * (along / FLAME_RANGE);
-        return sideways.length() <= radius && eagle.hasLineOfSight(target);
+        // 锥形火焰无视墙体，只按距离与角度判定命中。
+        return sideways.length() <= radius;
     }
 
     /** 解锁且存活的老鹰在场时锁住常规结算，参考纵火犯的锁局方式。 */
@@ -266,6 +274,10 @@ public final class EagleRole extends CustomWinnerRole {
     @Override
     public boolean didPlayerWin(ServerPlayer player, boolean original, GameUtils.WinStatus status) {
         if (!isEagle(player)) {
+            return original;
+        }
+        EagleRoleData data = data(player);
+        if (data == null || !data.unlocked) {
             return original;
         }
         var roundEnd = SREGameRoundEndComponent.KEY.get(player.level());
