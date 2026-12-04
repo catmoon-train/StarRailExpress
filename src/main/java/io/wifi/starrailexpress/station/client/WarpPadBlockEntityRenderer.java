@@ -21,6 +21,7 @@ public class WarpPadBlockEntityRenderer implements BlockEntityRenderer<WarpPadBl
     @Override
     public void render(WarpPadBlockEntity be, float partialTick, PoseStack poseStack,
                        MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
+        StationAtmosphereClient.notifyStationDeviceSeen();
         Level level = be.getLevel();
         float time = level != null ? (level.getGameTime() + partialTick) * 0.05f : 0.0f;
 

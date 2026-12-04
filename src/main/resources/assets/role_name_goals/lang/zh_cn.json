@@ -910,5 +910,8 @@
   "announcement.star.win.eagle": "老鹰胜利！",
   "game.win.star.eagle": "老鹰燃尽了一切。",
   "announcement.star.role.investor": "投资人",
-  "announcement.star.goals.investor": "所有或一无所有。"
+  "announcement.star.goals.investor": "所有或一无所有。",
+  "announcement.star.role.striker": "前锋",
+  "announcement.star.role.noellesroles.striker": "前锋",
+  "announcement.star.goals.striker": "开启「跑位」拉扯身位、触发「射门标记」，并用比赛用球支援队友！"
 }

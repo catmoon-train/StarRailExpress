@@ -187,6 +187,8 @@ public class Harpymodloader {
             SetPlayerWeightCommand.register(dispatcher);
             ToggleCustomRoleWeightsCommand.register(dispatcher);
             ChangeRoleCommand.register(dispatcher);
+            // 必须在 /changeRole <玩家> 节点建好之后再挂「对立双刀」成对子命令
+            org.agmas.noellesroles.commands.ChangeRoleRivalBladesCommand.register(dispatcher);
             ClassChangeTestCommand.register(dispatcher);
             ChangeModifierCommand.register(dispatcher);
             SetOccupationRoleCommand.register(dispatcher);

@@ -118,6 +118,8 @@ public final class RivalBladeClashManager {
                 NRSounds.KATANA_PARRY_1, SoundSource.PLAYERS, 1.3F, 1.0F);
         a.serverLevel().playSound(null, mid.x, mid.y, mid.z,
                 SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.7F, 1.4F);
+        // 振刀交锋瞬间：双方与附近观众一起震屏
+        RivalBladeFx.parry(a.serverLevel(), mid, a.getUUID(), 0.85F);
 
         syncClashHud(a, b, session, now);
         RivalBladesRole.syncAll(a.serverLevel());
@@ -300,6 +302,9 @@ public final class RivalBladeClashManager {
                     mid, dir, 0.9F);
             level.playSound(null, mid.x, mid.y, mid.z,
                     SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 1.2F, 1.1F);
+            // 拼刀平局：双方被震开的同时全场震屏
+            RivalBladeFx.parry(level, mid, pA.getUUID(), 0.95F);
+
             pA.displayClientMessage(Component.translatable("message.noellesroles.rival_blades.clash_tie")
                     .withStyle(ChatFormatting.YELLOW), true);
             pB.displayClientMessage(Component.translatable("message.noellesroles.rival_blades.clash_tie")
@@ -332,6 +337,8 @@ public final class RivalBladeClashManager {
                     SoundEvents.WITHER_BREAK_BLOCK, SoundSource.PLAYERS, 1.0F, 1.3F);
             level.playSound(null, mid.x, mid.y, mid.z,
                     NRSounds.KATANA_PARRY_1, SoundSource.PLAYERS, 1.3F, 0.85F);
+            // 拼刀结算：胜方一方的强力振刀震屏
+            RivalBladeFx.parry(level, mid, winner.getUUID(), 1.0F);
 
             winner.displayClientMessage(Component.translatable("message.noellesroles.rival_blades.clash_win")
                     .withStyle(ChatFormatting.GOLD), true);

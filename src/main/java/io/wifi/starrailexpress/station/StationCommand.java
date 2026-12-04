@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import io.wifi.starrailexpress.station.block.StartCrystalBlockEntity;
 import io.wifi.starrailexpress.station.gen.StationGenerator;
 import io.wifi.starrailexpress.station.gen.StationZone;
 import net.minecraft.commands.CommandSourceStack;
@@ -13,6 +14,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 
 /**
  * {@code /sre:station} 指令：
@@ -22,6 +25,11 @@ import net.minecraft.server.level.ServerPlayer;
  *     <li>{@code /sre:station cancel} —— 取消当前生成任务</li>
  *     <li>{@code /sre:station clear} —— 清空最近一次生成的空间站区域</li>
  *     <li>{@code /sre:station teleport <zone>} —— 传送至 12 个功能分区之一</li>
+ *     <li>{@code /sre:station crystal setcommand <command>} —— 修改启程水晶右键执行的指令（优先准星对准的水晶，否则自动定位大厅水晶）</li>
+ *     <li>{@code /sre:station crystal setcommandAt <pos> <command>} —— 修改指定坐标启程水晶的指令</li>
+ *     <li>{@code /sre:station crystal setlabel <label>} —— 修改启程水晶悬浮标题</li>
+ *     <li>{@code /sre:station crystal setop <requireOp>} —— 设置是否仅管理员可用</li>
+ *     <li>{@code /sre:station crystal info} —— 查看启程水晶当前绑定状态</li>
  * </ul>
  */
 public final class StationCommand {
@@ -81,7 +89,100 @@ public final class StationCommand {
                         .then(Commands.argument("zone", StringArgumentType.word())
                                 .suggests(ZONE_SUGGESTIONS)
                                 .executes(ctx -> teleportToZone(ctx.getSource(),
-                                        StringArgumentType.getString(ctx, "zone"))))));
+                                        StringArgumentType.getString(ctx, "zone")))))
+                .then(Commands.literal("crystal")
+                        .requires(source -> source.hasPermission(2))
+                        .then(Commands.literal("setcommand")
+                                .then(Commands.argument("command", StringArgumentType.greedyString())
+                                        .executes(ctx -> setCrystalCommand(ctx.getSource(), null,
+                                                StringArgumentType.getString(ctx, "command")))))
+                        .then(Commands.literal("setcommandAt")
+                                .then(Commands.argument("pos", BlockPosArgument.blockPos())
+                                        .then(Commands.argument("command", StringArgumentType.greedyString())
+                                                .executes(ctx -> setCrystalCommand(ctx.getSource(),
+                                                        BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
+                                                        StringArgumentType.getString(ctx, "command"))))))
+                        .then(Commands.literal("setlabel")
+                                .then(Commands.argument("label", StringArgumentType.greedyString())
+                                        .executes(ctx -> setCrystalLabel(ctx.getSource(),
+                                                StringArgumentType.getString(ctx, "label")))))
+                        .then(Commands.literal("setop")
+                                .then(Commands.argument("requireOp", BoolArgumentType.bool())
+                                        .executes(ctx -> setCrystalOp(ctx.getSource(),
+                                                BoolArgumentType.getBool(ctx, "requireOp")))))
+                        .then(Commands.literal("info")
+                                .executes(ctx -> crystalInfo(ctx.getSource())))));
+    }
+
+    private static StartCrystalBlockEntity findTargetCrystal(CommandSourceStack source, BlockPos explicitPos) {
+        ServerLevel level = source.getLevel();
+        if (explicitPos != null && level.getBlockEntity(explicitPos) instanceof StartCrystalBlockEntity be) {
+            return be;
+        }
+        if (source.getEntity() instanceof ServerPlayer player) {
+            HitResult hit = player.pick(16.0D, 0.0F, false);
+            if (hit instanceof BlockHitResult bhr
+                    && level.getBlockEntity(bhr.getBlockPos()) instanceof StartCrystalBlockEntity be) {
+                return be;
+            }
+        }
+        BlockPos origin = StationGenerator.getLastOrigin();
+        if (origin != null) {
+            BlockPos hallCrystal = origin.offset(0, 2, 12);
+            if (level.getBlockEntity(hallCrystal) instanceof StartCrystalBlockEntity be) {
+                return be;
+            }
+        }
+        return null;
+    }
+
+    private static int setCrystalCommand(CommandSourceStack source, BlockPos explicitPos, String command) {
+        StartCrystalBlockEntity be = findTargetCrystal(source, explicitPos);
+        if (be == null) {
+            source.sendFailure(Component.literal("未找到启程水晶，请准星对准水晶或先使用 /sre:station generate 生成大厅。"));
+            return 0;
+        }
+        be.setCommand(command);
+        BlockPos pos = be.getBlockPos();
+        source.sendSuccess(() -> Component.literal("✦ 已将启程水晶 (" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ()
+                + ") 的右键指令修改为: /" + (command.startsWith("/") ? command.substring(1) : command)), true);
+        return 1;
+    }
+
+    private static int setCrystalLabel(CommandSourceStack source, String label) {
+        StartCrystalBlockEntity be = findTargetCrystal(source, null);
+        if (be == null) {
+            source.sendFailure(Component.literal("未找到启程水晶，请准星对准水晶或先生成大厅。"));
+            return 0;
+        }
+        be.setLabel(label);
+        source.sendSuccess(() -> Component.literal("✦ 已更新启程水晶悬浮标题为: " + label), true);
+        return 1;
+    }
+
+    private static int setCrystalOp(CommandSourceStack source, boolean requireOp) {
+        StartCrystalBlockEntity be = findTargetCrystal(source, null);
+        if (be == null) {
+            source.sendFailure(Component.literal("未找到启程水晶，请准星对准水晶或先生成大厅。"));
+            return 0;
+        }
+        be.setRequireOp(requireOp);
+        source.sendSuccess(() -> Component.literal("✦ 已设置启程水晶权限要求: " + (requireOp ? "仅 OP 可触发" : "所有玩家可触发")), true);
+        return 1;
+    }
+
+    private static int crystalInfo(CommandSourceStack source) {
+        StartCrystalBlockEntity be = findTargetCrystal(source, null);
+        if (be == null) {
+            source.sendFailure(Component.literal("未找到启程水晶。"));
+            return 0;
+        }
+        BlockPos pos = be.getBlockPos();
+        source.sendSuccess(() -> Component.literal("✦ 启程水晶 (" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + ")"
+                + "\n  指令: /" + be.getCommand()
+                + "\n  标题: " + be.getLabel()
+                + "\n  仅OP可用: " + be.isRequireOp()), false);
+        return 1;
     }
 
     private static int startGenerate(CommandSourceStack source, BlockPos origin, boolean clearFirst) {

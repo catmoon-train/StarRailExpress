@@ -204,6 +204,39 @@ public final class StationRenderHelper {
     }
 
     /**
+     * 绘制细长八面体巨型悬浮水晶（带上下双锥体与中间棱柱腰身）。
+     */
+    public static void drawCrystalPrism(PoseStack poseStack, MultiBufferSource bufferSource,
+                                        float radius, float halfHeight,
+                                        float r, float g, float b, float a) {
+        VertexConsumer vc = bufferSource.getBuffer(SAFE_HOLO_ADDITIVE);
+        Matrix4f mat = poseStack.last().pose();
+        int sides = 6;
+        float waistY = halfHeight * 0.34f;
+        for (int i = 0; i < sides; i++) {
+            double ang0 = (Math.PI * 2.0 * i) / sides;
+            double ang1 = (Math.PI * 2.0 * (i + 1)) / sides;
+            float x0 = (float) Math.cos(ang0) * radius;
+            float z0 = (float) Math.sin(ang0) * radius;
+            float x1 = (float) Math.cos(ang1) * radius;
+            float z1 = (float) Math.sin(ang1) * radius;
+            float shade = 0.85f + 0.15f * (float) Math.cos(ang0);
+
+            // 上锥尖
+            emitTriQuad(vc, mat, 0, halfHeight, 0, x0, waistY, z0, x1, waistY, z1,
+                    r * shade, g * shade, b, a);
+            // 中腰棱柱
+            vc.addVertex(mat, x0, waistY, z0).setColor(r * shade, g * shade, b, a);
+            vc.addVertex(mat, x0, -waistY, z0).setColor(r * shade * 0.9f, g * shade * 0.9f, b, a);
+            vc.addVertex(mat, x1, -waistY, z1).setColor(r * shade * 0.9f, g * shade * 0.9f, b, a);
+            vc.addVertex(mat, x1, waistY, z1).setColor(r * shade, g * shade, b, a);
+            // 下锥尖
+            emitTriQuad(vc, mat, 0, -halfHeight, 0, x1, -waistY, z1, x0, -waistY, z0,
+                    r * shade * 0.8f, g * shade * 0.8f, b, a);
+        }
+    }
+
+    /**
      * 绘制纤细竖直光束柱体（连接底座与悬浮核心）。
      */
     public static void drawBeamColumn(PoseStack poseStack, MultiBufferSource bufferSource,

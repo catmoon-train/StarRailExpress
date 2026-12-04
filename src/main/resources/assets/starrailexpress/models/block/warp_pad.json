@@ -1,9 +1,9 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "all": "starrailexpress:block/warp_pad",
-    "side": "starrailexpress:block/tech_panel",
-    "particle": "starrailexpress:block/warp_pad"
+    "top": "starrailexpress:block/warp_pad_top",
+    "side": "starrailexpress:block/warp_pad_side",
+    "particle": "starrailexpress:block/warp_pad_top"
   },
   "elements": [
     {
@@ -19,7 +19,7 @@
       ],
       "faces": {
         "up": {
-          "texture": "#all"
+          "texture": "#top"
         },
         "down": {
           "texture": "#side"

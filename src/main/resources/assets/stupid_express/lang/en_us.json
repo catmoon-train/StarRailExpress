@@ -201,5 +201,9 @@
   "cmd.stupid_express.progression.givecard.invalid": "Unknown faction card type: %s",
   "cmd.stupid_express.progression.xp.set": "Set %s's total EXP to %s",
   "cmd.stupid_express.progression.xp.add": "Gave %s %s EXP",
-  "cmd.stupid_express.progression.error.player_not_found": "Target player does not exist."
+  "cmd.stupid_express.progression.error.player_not_found": "Target player does not exist.",
+  "hud.stupid_express.arsonist.flamethrower": "Flamethrower",
+  "message.stupid_express.flamethrower.not_ready": "Reloading — the flamethrower is not ready yet.",
+  "message.stupid_express.flamethrower.empty": "Out of fuel — %ss to reload.",
+  "hud.stupid_express.arsonist.flamethrower_fuel": "Fuel: %s%%"
 }

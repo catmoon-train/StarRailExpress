@@ -1,12 +1,15 @@
 package io.wifi.starrailexpress.station.gen;
 
 import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.api.replay.board.ReplayBoardSavedData;
+import io.wifi.starrailexpress.api.replay.board.ReplayBoardService;
 import io.wifi.starrailexpress.station.gen.StationLayout.BlockPlacement;
 import io.wifi.starrailexpress.station.gen.StationLayout.Blueprint;
 import io.wifi.starrailexpress.station.gen.StationLayout.EntitySetup;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -214,9 +217,16 @@ public final class StationGenerator {
             }
         }
 
-        // 将时间锁定午夜以呈现最佳太空与光影质感
+        // 自动注册观影厅巨幕为 SRE 默认游戏回放屏幕 (21×9, 朝向 SOUTH)
+        BlockPos replayOrigin = job.origin.offset(-10, 2, -62);
+        ReplayBoardService.createScreen(job.level, "station_cinema", replayOrigin, 21, 9, Direction.SOUTH);
+        ReplayBoardSavedData.get(job.level).setDefaultScreen("station_cinema");
+
+        // 将时间锁定午夜并清除天气，以呈现明亮通透的深空星空效果
         job.level.setDayTime(18000L);
+        job.level.setWeatherParameters(1000000, 0, false, false);
         job.level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, job.level.getServer());
+        job.level.getGameRules().getRule(GameRules.RULE_WEATHER_CYCLE).set(false, job.level.getServer());
 
         job.phase = Phase.DONE;
         activeJob = null;
@@ -226,11 +236,12 @@ public final class StationGenerator {
         job.source.sendSuccess(() -> Component.literal(
                 "§b════════ ✦ 「终末星空列车」空间站生成完毕 ✦ ════════\n"
                         + "§f原点: §a(" + job.origin.getX() + ", " + job.origin.getY() + ", " + job.origin.getZ() + ")"
-                        + " §7| 方块数: §e" + blockCount + " §7| 科幻交互设备: §b" + beCount), false);
+                        + " §7| 方块数: §e" + blockCount + " §7| 科幻设备: §b" + beCount + "\n"
+                        + "§7提示: 观影厅回放屏 §bstation_cinema §7已自动设为默认；可用 §e/sre:station crystal setcommand <指令> §7修改中央启程水晶指令。"), false);
 
         MutableComponent tpRow = Component.literal("§7快捷传送: ");
         for (StationZone z : List.of(StationZone.MAIN_ENTRANCE, StationZone.CENTRAL_HALL,
-                StationZone.TRAIN_PLATFORM, StationZone.CINEMA, StationZone.WARP_POD)) {
+                StationZone.TRAIN_PLATFORM, StationZone.CINEMA, StationZone.GAME_MANAGEMENT)) {
             tpRow.append(Component.literal("§f[§b" + z.displayName + "§f] ")
                     .withStyle(style -> style
                             .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/sre:station teleport " + z.id))

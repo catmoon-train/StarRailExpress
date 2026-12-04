@@ -76,14 +76,15 @@ public final class SettlementStageRenderer {
     }
 
     static void render(WorldRenderContext context) {
-        if (!SettlementClient.isPlaying() || SettlementClient.snapshot() == null || context.matrixStack() == null) return;
+        if (!SettlementClient.isPlaying() && !SettlementClient.isFinishing()) return;
+        if (SettlementClient.snapshot() == null || context.matrixStack() == null) return;
         Minecraft mc = Minecraft.getInstance();
         ensureModels(mc);
         var snapshot = SettlementClient.snapshot();
         // 皮肤/物品渲染可能重入客户端任务并清空结算；本帧不能遍历可变名单。
         var frameActors = List.copyOf(SettlementClient.actors);
         float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
-        double time = SettlementClient.tick() + partial;
+        double time = SettlementClient.clock(partial);
         var frame = SettlementClient.presentation(partial);
         labels.clear(); labelsAt = SettlementClient.tick();
         labelsWidth=mc.getWindow().getGuiScaledWidth(); labelsHeight=mc.getWindow().getGuiScaledHeight();

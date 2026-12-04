@@ -117,6 +117,7 @@
     "client.HttpTextureRetryMixin",
     "client.LocalPlayerSkinMixin",
     "client.MinecraftProfileAccessor",
+    "client.StationSkyMixin",
     "client.TrueDarknessLightmapTextureManagerMixin",
     "client.hakoniwa.HakoniwaEntityCullMixin",
     "client.hakoniwa.HakoniwaRenderChunkRegionMixin",

@@ -8,22 +8,31 @@ import net.minecraft.client.renderer.ShaderInstance;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 空间站科幻全息 Shader 注册与 Iris 光影兼容调度。
+ * 空间站科幻全息 Shader 与深空星空天幕 Shader 注册及 Iris 光影兼容调度。
  */
 public final class StationShaders {
 
     @Nullable
     private static ShaderInstance hologramShader;
+    @Nullable
+    private static ShaderInstance skyShader;
 
     private StationShaders() {
     }
 
     public static void register() {
-        CoreShaderRegistrationCallback.EVENT.register(context -> context.register(
-                SRE.id("station_hologram"),
-                DefaultVertexFormat.POSITION_TEX_COLOR,
-                loaded -> hologramShader = loaded
-        ));
+        CoreShaderRegistrationCallback.EVENT.register(context -> {
+            context.register(
+                    SRE.id("station_hologram"),
+                    DefaultVertexFormat.POSITION_TEX_COLOR,
+                    loaded -> hologramShader = loaded
+            );
+            context.register(
+                    SRE.id("station_sky"),
+                    DefaultVertexFormat.POSITION_COLOR,
+                    loaded -> skyShader = loaded
+            );
+        });
     }
 
     /**
@@ -35,5 +44,16 @@ public final class StationShaders {
             return null;
         }
         return hologramShader;
+    }
+
+    /**
+     * 当开启 Iris 光影包时返回 null，避免覆盖光影天幕管线。
+     */
+    @Nullable
+    public static ShaderInstance getSkyShader() {
+        if (IrisHelper.isIrisShaderPackInUse()) {
+            return null;
+        }
+        return skyShader;
     }
 }

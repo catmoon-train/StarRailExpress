@@ -5,13 +5,13 @@ import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.utils.client.betterrender.FakeGuiGraphics;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import org.agmas.noellesroles.client.event.RoleHudRenderCallback;
 import org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRules;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.packet.RivalBladeClashStateS2CPacket;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role_data.neutral.RivalBladesRoleData;
-
 /**
  * 「对立双刀」客户端 HUD：
  * <ul>
@@ -21,9 +21,30 @@ import org.agmas.noellesroles.role_data.neutral.RivalBladesRoleData;
  * </ul>
  */
 public final class RivalBladesHud {
-    private RivalBladesHud() {
+
+    /** 十字准星冲击：受击 / 振刀时短暂撑开准星，给玩家「打到了 / 被打到了」的直觉反馈。 */
+    private static long crosshairPunchEndMillis = 0L;
+    private static float crosshairPunchStrength = 0.0F;
+    private static final long CROSSHAIR_PUNCH_MS = 180L;
+
+    /** 由战斗反馈触发一次准星冲击；{@code strength} 0~1.6。 */
+    public static void punchCrosshair(float strength) {
+        crosshairPunchStrength = Math.max(crosshairPunchStrength, Mth.clamp(strength, 0.0F, 1.6F));
+        crosshairPunchEndMillis = Math.max(crosshairPunchEndMillis, System.currentTimeMillis() + CROSSHAIR_PUNCH_MS);
     }
 
+    /** 当前准星外扩量（0 表示无冲击）。 */
+    public static float crosshairPunch() {
+        long remain = crosshairPunchEndMillis - System.currentTimeMillis();
+        if (remain <= 0L) {
+            crosshairPunchStrength = 0.0F;
+            return 0.0F;
+        }
+        return crosshairPunchStrength * ((float) remain / (float) CROSSHAIR_PUNCH_MS);
+    }
+
+    private RivalBladesHud() {
+    }
     public static void register() {
         RoleHudRenderCallback.EVENT.register(ModRoles.RIVAL_BLADES_ID, (context, tickCounter) -> {
             Minecraft client = Minecraft.getInstance();
@@ -78,12 +99,20 @@ public final class RivalBladesHud {
             oocOrGrace = Component.translatable("hud.noellesroles.rival_blades.grace", graceSec);
         }
 
-        // 2. 战术道具累计战斗解锁进度
+        // 2. 战术道具累计战斗解锁进度（粘液弹 / 燃烧弹的先后顺序每局随机，因此先用占位文案）
         Component itemLine = switch (data.itemGrantStage) {
-            case 0 -> Component.translatable("hud.noellesroles.rival_blades.next_item_slime",
+            case 0 -> Component.translatable("hud.noellesroles.rival_blades.next_item_random",
                     Math.max(0, (RivalBladesRules.ITEM_SLIME_TICKS - data.combatActiveTicks) / 20));
-            case 1 -> Component.translatable("hud.noellesroles.rival_blades.next_item_incendiary",
-                    Math.max(0, (RivalBladesRules.ITEM_INCENDIARY_TICKS - data.combatActiveTicks) / 20));
+            case 1 -> {
+                Boolean slimeFirst = data.slimeFirst;
+                String key = slimeFirst == null
+                        ? "hud.noellesroles.rival_blades.next_item_random"
+                        : (slimeFirst
+                                ? "hud.noellesroles.rival_blades.next_item_incendiary"
+                                : "hud.noellesroles.rival_blades.next_item_slime");
+                yield Component.translatable(key,
+                        Math.max(0, (RivalBladesRules.ITEM_INCENDIARY_TICKS - data.combatActiveTicks) / 20));
+            }
             case 2 -> Component.translatable("hud.noellesroles.rival_blades.next_item_grenade",
                     Math.max(0, (RivalBladesRules.ITEM_GRENADE_TICKS - data.combatActiveTicks) / 20));
             case 3 -> Component.translatable("hud.noellesroles.rival_blades.next_item_gun",

@@ -1168,6 +1168,11 @@
   "commands.sre.round.status": "Round overrides: length %s min, starting money %s (- means default)",
   "commands.sre.start": "Game started successfully!",
   "commands.sre.start.error.map_not_supported": "§cCurrent map %s does not support game mode: %s",
+  "commands.sre.start.error.chair_wheel_race_map.declared": "§cMap %s does not declare support for the wheelchair mode (add chair_wheel_race to gameModes); the wheelchair mode cannot start",
+  "commands.sre.start.error.chair_wheel_race_map.not_in_pool": "§cMap %s is not a wheelchair map; the wheelchair mode cannot start. Available wheelchair maps: %s",
+  "commands.sre.start.error.chair_wheel_race_map.none": "§cNo wheelchair map is available. Configure at least one map that declares wheelchair mode support",
+  "commands.sre.start.error.chair_wheel_race_map.filtered": "§cNo wheelchair map currently matches the player count; the wheelchair mode cannot start",
+  "commands.sre.start.error.chair_wheel_race_map.not_enough_players": "§cThe wheelchair mode needs at least %s players; not enough players to start",
   "commands.sre.start.error.mob_riot_map": "§cCurrent map %s does not have both meetings and minigame quests enabled; cannot start %s",
   "commands.sre.stop": "Game stopped successfully!",
   "commands.sre.switchmap.current_map_info": "Current map info:",
@@ -5048,7 +5053,9 @@
   "tooltip.starrailexpress.sleeping_bag.cooldown": "Cooldown after getting up: %s seconds",
   "tooltip.starrailexpress.sleeping_bag.wake": "Taking damage or sneaking wakes you up early",
   "block.starrailexpress.tech_panel": "Starlight Gray-White Hull Panel",
+  "block.starrailexpress.tech_trim": "Starlight Titanium Truss",
   "block.starrailexpress.tech_light_strip": "Starlight Energy Conduit Strip",
+  "block.starrailexpress.star_dome_glass": "Pressurized Star Dome Glass",
   "block.starrailexpress.holo_screen": "Holographic Floating Screen",
   "block.starrailexpress.holo_armillary": "Holographic Astral Armillary",
   "block.starrailexpress.warp_pad": "Quantum Warp Pad",
@@ -5082,5 +5089,6 @@
   "screen.noellesroles.train_departure.unbound": "No destination bound yet",
   "screen.noellesroles.train_departure.direction.forward": "Facing: forward (towards destination)",
   "screen.noellesroles.train_departure.direction.reverse": "Facing: reverse (away from destination)",
-  "screen.noellesroles.train_departure.speed": "Speed (blocks/second, 1-60)"
+  "screen.noellesroles.train_departure.speed": "Speed (blocks/second, 1-60)",
+  "block.starrailexpress.start_crystal": "Starlight Start Crystal"
 }

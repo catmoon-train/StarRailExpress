@@ -12,6 +12,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.network.chat.Component;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -33,6 +34,21 @@ public final class ArsonistEvents {
         ArsonistPackets.register();
         ArsonistIntroManager.register();
         ArsonistBurnedBodies.register();
+        // 喷火枪不限制职业：非纵火犯的燃料与冷却由独立状态驱动，状态不占用职业数据组件。
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            List<ServerPlayer> online = server.getPlayerList().getPlayers();
+            for (ServerPlayer p : online) {
+                boolean holdsFlame = p.getMainHandItem().is(SEItems.FLAMETHROWER)
+                        || SimpleFlamethrowerState.HOLDER_FIELDS.containsKey(p.getUUID());
+                if (!holdsFlame) continue;
+                // 纵火犯由自己的 RoleData 结算，这里不再为它建立独立状态。
+                if (SREGameWorldComponent.KEY.get(p.level()).isRole(p, SERoles.ARSONIST)) continue;
+                FlamethrowerGun gun = FlamethrowerGun.stateOf(p);
+                if (gun == null) continue;
+                gun.serverTick(p);
+                if (server.getTickCount() % 10 == 0) gun.maintainHeat(p);
+            }
+        });
         GameplayExtensionEvents.QUEST_REWARD.register((player, quest, streak, parallel, reward) ->
                 SREGameWorldComponent.KEY.get(player.level()).isRole(player, SERoles.ARSONIST)
                         ? ArsonistRules.TASK_COINS : reward);
@@ -48,6 +64,8 @@ public final class ArsonistEvents {
             }
             var own = ArsonistRoleData.of(target);
             if (own != null) own.reset();
+            SimpleFlamethrowerState.dropHeatOnDeath(target);
+            SimpleFlamethrowerState.removeListener(target);
             for (var p : target.server.getPlayerList().getPlayers()) {
                 var data = ArsonistRoleData.of(p);
                 if (data != null && data.burnValues.containsKey(target.getUUID())) data.forgetTarget(target);
@@ -59,6 +77,9 @@ public final class ArsonistEvents {
             for (var p : level.getServer().getPlayerList().getPlayers()) {
                 var data = ArsonistRoleData.of(p);
                 if (data != null) data.reset(false);
+            }
+            if (level.getServer() != null) {
+                for (var p : level.getServer().getPlayerList().getPlayers()) FlamethrowerGun.forget(p);
             }
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> PENDING_REVIVALS.clear());
@@ -72,6 +93,8 @@ public final class ArsonistEvents {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             var data = ArsonistRoleData.of(handler.player);
             if (data != null) data.reset();
+            FlamethrowerGun.forget(handler.player);
+            SimpleFlamethrowerState.removeListener(handler.player);
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             ServerLevel pending = PENDING_REVIVALS.remove(handler.player.getUUID());
@@ -94,12 +117,14 @@ public final class ArsonistEvents {
                             new ArsonistPackets.MomentS2C(p.getUUID(), true, data.momentTicks));
                     data.maintainMomentSpectators();
                 }
+                if (SimpleFlamethrowerState.existing(p) instanceof SimpleFlamethrowerState other) {
+                    heat = Math.max(heat, other.unknownOwners.getOrDefault(handler.player.getUUID(), 0));
+                }
             }
             ServerPlayNetworking.send(handler.player, new ArsonistPackets.HeatS2C(heat));
         });
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
-            var data = ArsonistRoleData.of(player);
-            if (data == null || !data.arsonMoment) return InteractionResult.PASS;
+            // 喷火枪不再限制职业：任何人在纵火时刻之外、或者其他职业拿着它时也能喷火。
             if (hand == InteractionHand.MAIN_HAND && player.getMainHandItem().is(SEItems.FLAMETHROWER)) {
                 SEItems.FLAMETHROWER.use(level, player, hand);
                 return InteractionResult.CONSUME;

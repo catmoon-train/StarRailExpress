@@ -67,6 +67,15 @@ public class ServerMapConfig {
         return getRandomMaps(SREConfig.instance().mapRandomCount);
     }
 
+    /**
+     * 列出当前可用（可被投票/随机选中）的地图，按人数与游戏模式过滤，不随机抽取。
+     *
+     * @param gameMode 游戏模式 path，null 表示不按模式过滤
+     */
+    public List<MapEntry> getSelectableMaps(String gameMode) {
+        return filterMaps(new ArrayList<>(this.maps), gameMode);
+    }
+
     public static List<MapEntry> cache_maps = new ArrayList<>();
 
     public List<MapEntry> getRandomMaps(int count) {
@@ -78,8 +87,21 @@ public class ServerMapConfig {
     }
 
     public List<MapEntry> getRandomMaps(int count, String gameMode) {
+        final int countLimit = count;
+        ArrayList<MapEntry> a = filterMaps(new ArrayList<>(this.maps), gameMode);
+        if (countLimit < 0) {
+            cache_maps = a;
+            return a;
+        }
+        Collections.shuffle(a);
+        int take = Math.min(countLimit, a.size());
+        List<MapEntry> mapEntries = take <= 0 ? new ArrayList<>() : a.subList(0, take);
+        cache_maps = mapEntries;
+        return mapEntries;
+    }
 
-        ArrayList<MapEntry> a = new ArrayList<>(this.maps);
+    /** 按可选中状态、人数区间、游戏模式支持情况过滤地图列表。 */
+    private static ArrayList<MapEntry> filterMaps(ArrayList<MapEntry> a, String gameMode) {
         int pCount = -1;
         if (SRE.SERVER != null) {
             pCount = SRE.SERVER.getPlayerCount();
@@ -97,15 +119,7 @@ public class ServerMapConfig {
             a.removeIf(mapEntry -> !io.wifi.starrailexpress.game.modes.funny.mob.MobRiotRules
                     .isVoteMapEligible(SRE.SERVER, mapEntry.id));
         }
-        if (count < 0) {
-            cache_maps = a;
-            return a;
-        }
-        Collections.shuffle(a);
-        int take = Math.min(count, a.size());
-        List<MapEntry> mapEntries = take <= 0 ? new ArrayList<>() : a.subList(0, take);
-        cache_maps = mapEntries;
-        return mapEntries;
+        return a;
     }
 
     private static ServerMapConfig loadOrCreateConfig(MinecraftServer sl) {

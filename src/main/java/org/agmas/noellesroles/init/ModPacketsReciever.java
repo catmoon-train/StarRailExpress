@@ -1799,6 +1799,11 @@ public class ModPacketsReciever {
         (payload, context) -> context.server().execute(() ->
             org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole
                 .handleChooseFaction(context.player(), payload.factionOrdinal())));
+    ServerPlayNetworking.registerGlobalReceiver(
+        org.agmas.noellesroles.packet.RivalBladeSwapC2SPacket.ID,
+        (payload, context) -> context.server().execute(() ->
+            org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladeSwapGuard
+                .handleSwapReport(context.player(), payload.kind())));
   }
 
   private static boolean isChefCookableFood(ItemStack food) {

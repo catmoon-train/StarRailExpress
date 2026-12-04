@@ -47,6 +47,11 @@ public abstract class TrueDarknessLightmapTextureManagerMixin {
         if (org.agmas.noellesroles.client.CommandBlockFinaleClient.isActive()) {
             return original.call(instance, new Vector3f(0.92f, 0.90f, 0.96f), 0.78f);
         }
+        // 终末星空列车空间站处于深空黑夜时，保持通透明亮的冷白科技照明
+        if (io.wifi.starrailexpress.station.client.StationAtmosphereClient.isActive()) {
+            float amt = 0.84f * io.wifi.starrailexpress.station.client.StationAtmosphereClient.getIntensity();
+            return original.call(instance, new Vector3f(0.95f, 0.97f, 1.0f), amt);
+        }
         Minecraft client = Minecraft.getInstance();
         ClientLevel world = client.level;
         float light = RenderClientLightLevel.EVENT.invoker().renderClientLightLevel(instance, other, t);

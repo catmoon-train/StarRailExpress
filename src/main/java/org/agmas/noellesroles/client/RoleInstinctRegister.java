@@ -26,6 +26,7 @@ import org.agmas.noellesroles.content.entity.SaltedFishBodyEntity;
 import org.agmas.noellesroles.content.item.SignedPaperItem;
 import org.agmas.noellesroles.role_data.innocence.AgentRoleData;
 import org.agmas.noellesroles.role_data.innocence.LeatherPigRoleData;
+import org.agmas.noellesroles.role_data.innocence.StrikerRoleData;
 import org.agmas.noellesroles.role_data.innocence.TomatoHeadRoleData;
 import org.agmas.noellesroles.role_data.neutral.PhantomSpiritRoleData;
 import org.agmas.noellesroles.role_data.innocence.AwesomeRoleData;
@@ -283,6 +284,18 @@ public class RoleInstinctRegister {
                         return TrueFalseAndCustomResult.pass();
                     }
                 });
+        // 前锋：被「射门标记」的玩家在自己视野内发光 2 秒
+        RoleInstinctEvents.OBSERVER_HIGHLIGHT_EVENT.register(ModRoles.STRIKER_ID,
+                (client, self, target, hasInstinct) -> {
+                    if (target instanceof Player targetPlayer) {
+                        StrikerRoleData data = RoleData.getNullable(StrikerRoleData.class, self);
+                        if (data != null && data.isTargetGlowing(targetPlayer.getUUID(), self.level().getGameTime())) {
+                            return TrueFalseAndCustomResult.custom(0xFFFFAA00);
+                        }
+                    }
+                    return TrueFalseAndCustomResult.pass();
+                });
+
         // 雇佣兵合约目标已在下面保留
         RoleInstinctEvents.OBSERVER_HIGHLIGHT_EVENT.register(ModRoles.MERCENARY_ID,
                 (client, self, target, hasInstinct) -> {

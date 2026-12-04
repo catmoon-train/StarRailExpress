@@ -861,5 +861,8 @@
   "announcement.star.win.eagle": "The Eagle wins independently!",
   "game.win.star.eagle": "The Eagle has burned everything to ashes.",
   "announcement.star.role.investor": "Investor",
-  "announcement.star.goals.investor": "Buy low, sell high, and win with whoever survives."
+  "announcement.star.goals.investor": "Buy low, sell high, and win with whoever survives.",
+  "announcement.star.role.striker": "Striker",
+  "announcement.star.role.noellesroles.striker": "Striker",
+  "announcement.star.goals.striker": "Use Positioning to flank from blind spots, apply Shot Marks, and support teammates with the Match Ball!"
 }

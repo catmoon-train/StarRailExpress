@@ -2434,6 +2434,34 @@ public class RoleShopHandler {
             ShopContent.customEntries.put(ModRoles.COMMANDER_ID, _SHOP);
         }
 
+        // 前锋的商店：比赛用球 130 金币（每次购买后价格 +15，限带 2 个）
+        {
+            var shop = new ArrayList<ShopEntry>();
+            shop.add(new ShopEntry(ModItems.MATCH_BALL.getDefaultInstance(), 130, ShopEntry.Type.WEAPON) {
+                @Override
+                public boolean canBuy(@NotNull Player player) {
+                    if (SREItemUtils.countItem(player, ModItems.MATCH_BALL) >= 2) {
+                        setFailedMessage(Component.translatable("message.noellesroles.striker.ball_limit"));
+                        return false;
+                    }
+                    return super.canBuy(player);
+                }
+
+                @Override
+                public boolean onBuy(@NotNull Player player) {
+                    boolean inserted = RoleUtils.insertStackInFreeSlot(player, this.stack().copy());
+                    if (inserted && !player.level().isClientSide()) {
+                        DynamicShopComponent dynamicShop = DynamicShopComponent.KEY.get(player);
+                        String key = DynamicShopComponent.keyOf(this.stack());
+                        int bought = dynamicShop.recordPurchase(key);
+                        dynamicShop.setSteppedPrice(key, 130, 15, true, bought);
+                    }
+                    return inserted;
+                }
+            });
+            ShopContent.customEntries.put(ModRoles.STRIKER_ID, shop);
+        }
+
         // 雇佣兵商店
         {
             var shop = new ArrayList<ShopEntry>();

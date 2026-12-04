@@ -29,10 +29,16 @@ public final class RivalBladesClientState {
     private static @Nullable RivalBladeClashStateS2CPacket clashState = null;
     private static long shakeEndMillis = 0L;
     private static float shakeIntensity = 0.0F;
+    /** 震屏总时长：让衰减按各自事件的长度归一化，短促打击与长震场不会互相「稀释」。 */
+    private static long shakeDurationMillis = 220L;
+    /** 剩余需要降下的黑幕强度（0~1），由入场 / 决胜演出推入，逐帧回落。 */
+    private static float fadeBlack = 0.0F;
 
     public static int lastCivCount = 0;
     public static int lastKillerCount = 0;
     public static int lastNeutralCount = 0;
+    /** 当前的震屏来源：拼刀类震动额外附带水平扭转，打击类只有抖动。 */
+    private static boolean shakeRotational = false;
 
     private record SwingAnim(int moveType, long startMillis, long durationMillis) {
     }
@@ -43,6 +49,9 @@ public final class RivalBladesClientState {
         clashState = null;
         shakeEndMillis = 0L;
         shakeIntensity = 0.0F;
+        shakeDurationMillis = 220L;
+        shakeRotational = false;
+        fadeBlack = 0.0F;
         localOptimisticStep = 0;
     }
 
@@ -111,21 +120,61 @@ public final class RivalBladesClientState {
         return anim != null ? anim.moveType() : MOVE_SWEEP;
     }
 
-    public static void triggerShake(float intensity, long durationMillis) {
+    /**
+     * 触发一次震屏。
+     *
+     * @param intensity        强度 0~1.5
+     * @param durationMillis   本次震屏总时长（毫秒），越短越急促
+     * @param includeRotation  拼刀类震动额外带一层水平扭转；普通打击只有抖动
+     */
+    public static void triggerShake(float intensity, long durationMillis, boolean includeRotation) {
         if (intensity <= 0.01F) {
             return;
         }
-        shakeIntensity = Math.max(shakeIntensity, Math.min(intensity, 1.5F));
-        shakeEndMillis = Math.max(shakeEndMillis, System.currentTimeMillis() + durationMillis);
+        long now = System.currentTimeMillis();
+        shakeIntensity = Math.max(currentShakeAmplitudeAt(now), Math.min(intensity, 1.5F));
+        shakeDurationMillis = Math.max(60L, durationMillis);
+        shakeEndMillis = Math.max(shakeEndMillis, now + shakeDurationMillis);
+        shakeRotational = shakeRotational || includeRotation;
+    }
+
+    /** 兼容旧调用：默认 220ms、无扭转。 */
+    public static void triggerShake(float intensity, long durationMillis) {
+        triggerShake(intensity, durationMillis, false);
     }
 
     public static float currentShakeAmplitude() {
-        long now = System.currentTimeMillis();
+        return currentShakeAmplitudeAt(System.currentTimeMillis());
+    }
+
+    /** 当前震屏是否带水平扭转（拼刀 / 振刀）。 */
+    public static boolean isShakeRotational() {
+        return shakeRotational && currentShakeAmplitude() > 0.001F;
+    }
+
+    private static float currentShakeAmplitudeAt(long now) {
         if (now >= shakeEndMillis || shakeIntensity <= 0.001F) {
             shakeIntensity = 0.0F;
+            shakeRotational = false;
             return 0.0F;
         }
-        float remain = (float) (shakeEndMillis - now) / 220.0F;
+        float remain = (float) (shakeEndMillis - now) / (float) Math.max(1L, shakeDurationMillis);
         return shakeIntensity * Math.min(1.0F, remain);
+    }
+
+    /** 立刻压黑屏幕（后续由 {@link #fadeBlack} 的逐帧回落自然淡出）。 */
+    public static void fadeToBlack(float strength) {
+        fadeBlack = Math.max(fadeBlack, Math.max(0.0F, Math.min(1.0F, strength)));
+    }
+
+    /** 推进黑幕淡出；{@code speed} 为每 tick 回落的强度。 */
+    public static void tickFadeBlack(float speed) {
+        if (fadeBlack > 0.0F) {
+            fadeBlack = Math.max(0.0F, fadeBlack - Math.max(0.0F, speed));
+        }
+    }
+
+    public static float fadeBlack() {
+        return fadeBlack;
     }
 }

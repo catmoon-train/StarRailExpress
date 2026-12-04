@@ -910,5 +910,8 @@
   "announcement.star.win.eagle": "老鷹獨立勝利！",
   "game.win.star.eagle": "老鷹燃盡了一切。",
   "announcement.star.role.investor": "投資人",
-  "announcement.star.goals.investor": "低買高賣，活到最後依附勝者。"
+  "announcement.star.goals.investor": "低買高賣，活到最後依附勝者。",
+  "announcement.star.role.striker": "前鋒",
+  "announcement.star.role.noellesroles.striker": "前鋒",
+  "announcement.star.goals.striker": "開啟「跑位」拉扯身位、觸發「射門標記」，並用比賽用球掩護隊友！"
 }

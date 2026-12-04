@@ -108,6 +108,9 @@ public final class RivalBladeCombat {
 
         player.serverLevel().playSound(null, player.getX(), player.getY() + 1.0, player.getZ(),
                 NRSounds.KATANA_PARRY_2, SoundSource.PLAYERS, 0.85F, 1.25F);
+        // 振刀：画面定格火花 + 屏幕震动
+        RivalBladeFx.parry(player.serverLevel(),
+                player.getEyePosition().add(player.getLookAngle().scale(0.8)), player.getUUID(), 0.55F);
         broadcastCombatFx(player.serverLevel(), player.getUUID(),
                 RivalBladeCombatFxS2CPacket.FX_PARRY, sideColor(data),
                 player.getEyePosition().add(player.getLookAngle().scale(0.8)),
@@ -351,6 +354,8 @@ public final class RivalBladeCombat {
                 rival.position().add(0, 1.0, 0), attacker.getLookAngle(), 0.45F);
         attacker.serverLevel().playSound(null, rival.getX(), rival.getY() + 1.0, rival.getZ(),
                 SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1.0F, 1.25F);
+        // 突刺命中：比普通斩击更重的顿帧与震屏
+        RivalBladeFx.hit(attacker, rival, 0.72F, false);
         applyRivalVirtualDamage(rival, attacker, dmg, DEATH_REASON_LONGBLADE);
     }
 
@@ -478,6 +483,8 @@ public final class RivalBladeCombat {
                 rivalData.staggerUntil = now + RivalBladesRules.scaledStaggerTicks(14, rivalData.unlockedTier);
                 rivalData.sync();
             }
+            // 破阵重击：全场可见的最强一档顿帧与震屏
+            RivalBladeFx.hit(player, rival, 0.95F, false);
             applyRivalVirtualDamage(rival, player, dmg, DEATH_REASON_LONGBLADE);
         }
         return true;
@@ -546,6 +553,12 @@ public final class RivalBladeCombat {
         if (attacker != null) {
             SpecialWeaponHitFeedback.hit(attacker, victim);
             markCombat(attacker, victim, victim.level().getGameTime());
+        }
+
+        // 命中 / 受击的画面反馈：打出者轻微顿帧感，挨打者更强的红闪与震屏；破盾时再加重一档
+        if (attacker != null) {
+            float strength = Math.min(1.0F, 0.30F + damage / 40.0F);
+            RivalBladeFx.hit(attacker, victim, strength, result.shieldsBroken() > 0);
         }
 
         if (result.died()) {

@@ -1,5 +1,9 @@
 package io.wifi.starrailexpress.station.block;
 
+import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.api.replay.board.ReplayBoardService;
+import io.wifi.starrailexpress.cca.AutoStartComponent;
+import io.wifi.starrailexpress.cca.ParticipationComponent;
 import io.wifi.starrailexpress.network.OpenBackpackScreenPayload;
 import io.wifi.starrailexpress.network.OpenProgressionScreenPayload;
 import io.wifi.starrailexpress.network.OpenRoleRosterScreenPayload;
@@ -13,6 +17,7 @@ import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -63,6 +68,68 @@ public final class StationActions {
                 ServerPlayNetworking.send(player, new OpenRoleRosterScreenPayload(false));
                 return true;
             }
+            case "replay_show" -> {
+                playTechChime(player, 1.3f);
+                if (SRE.REPLAY_MANAGER == null) {
+                    player.displayClientMessage(
+                            Component.literal("✦ [星穹回放厅] 当前暂无可播放的战局回放记录，完成一局游戏后将自动生成回放。")
+                                    .withStyle(ChatFormatting.GRAY),
+                            false);
+                    return true;
+                }
+                boolean shown = ReplayBoardService.show(player.serverLevel(), "station_cinema", SRE.REPLAY_MANAGER);
+                if (shown) {
+                    player.displayClientMessage(
+                            Component.literal("✦ [星穹回放厅] 已在巨幕启动本局游戏回放！").withStyle(ChatFormatting.AQUA),
+                            true);
+                } else {
+                    player.displayClientMessage(
+                            Component.literal("✦ [星穹回放厅] 暂无回放数据或巨幕尚未注册，完成对局或重新生成空间站后即可播放。")
+                                    .withStyle(ChatFormatting.GRAY),
+                            false);
+                }
+                return true;
+            }
+            case "gm_votemap" -> {
+                if (!requireOp(player)) return true;
+                playTechChime(player, 1.4f);
+                runPlayerCommand(player, "tmm:votemap");
+                return true;
+            }
+            case "gm_roster_admin" -> {
+                if (!requireOp(player)) return true;
+                playTechChime(player, 1.35f);
+                ServerPlayNetworking.send(player, new OpenRoleRosterScreenPayload(true));
+                return true;
+            }
+            case "gm_stop" -> {
+                if (!requireOp(player)) return true;
+                playTechChime(player, 0.9f);
+                runPlayerCommand(player, "tmm:stop");
+                return true;
+            }
+            case "gm_autostart" -> {
+                if (!requireOp(player)) return true;
+                playTechChime(player, 1.3f);
+                AutoStartComponent auto = AutoStartComponent.KEY.get(player.serverLevel());
+                String cmd = auto.startTime > 0 ? "tmm:autoStart 0" : "tmm:autoStart 15";
+                runPlayerCommand(player, cmd);
+                return true;
+            }
+            case "gm_round_reset" -> {
+                if (!requireOp(player)) return true;
+                playTechChime(player, 1.2f);
+                runPlayerCommand(player, "tmm:round reset");
+                return true;
+            }
+            case "gm_participate" -> {
+                playTechChime(player, 1.4f);
+                boolean joined = ParticipationComponent.KEY.get(player.serverLevel()).toggleParticipating(player);
+                player.displayClientMessage(
+                        Component.literal("✦ [参战状态] 当前已切换为：" + (joined ? "§a参与下局游戏" : "§e暂不参与（观战）")),
+                        true);
+                return true;
+            }
             case "tutorial_info", "directory" -> {
                 playTechChime(player, 1.4f);
                 sendDirectoryGuide(player);
@@ -109,6 +176,23 @@ public final class StationActions {
             default -> {
                 return false;
             }
+        }
+    }
+
+    private static boolean requireOp(ServerPlayer player) {
+        if (!player.hasPermissions(2)) {
+            player.displayClientMessage(
+                    Component.literal("✦ 仅管理员（OP 权限 2）可操作此游戏管理终端。").withStyle(ChatFormatting.RED),
+                    true);
+            return false;
+        }
+        return true;
+    }
+
+    private static void runPlayerCommand(ServerPlayer player, String cmd) {
+        MinecraftServer server = player.getServer();
+        if (server != null) {
+            server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(4), cmd);
         }
     }
 

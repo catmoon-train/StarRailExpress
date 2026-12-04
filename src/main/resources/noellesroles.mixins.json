@@ -119,7 +119,8 @@
     "time_stop.DioSwimPoseMixin",
     "time_stop.ServerPacketBlocker",
     "spear.LivingEntitySpearMixin",
-    "network.ServerGamePacketListenerRivalBladeMixin"
+    "network.ServerGamePacketListenerRivalBladeMixin",
+    "rival_blades.ServerPlayerRivalBladeSwapMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -29,8 +29,10 @@ import io.wifi.starrailexpress.roster.RoleRosterManager;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.Level;
+import org.agmas.noellesroles.game.modes.ChairWheelRaceGame;
 
 import java.util.Map;
+import java.util.List;
 import java.util.UUID;
 
 public class MapVotingManager {
@@ -118,7 +120,7 @@ public class MapVotingManager {
         }
         Level level = server.overworld();
         votingMapconfigs = new MapConfig();
-        votingMapconfigs.maps = ServerMapConfig.getInstance(server).getRandomMaps();
+        votingMapconfigs.maps = resolveVotingMaps(server);
         MapVotingComponent votingComponent = MapVotingComponent.KEY.get(level);
         server.getPlayerList().getPlayers().forEach(
                 serverPlayer -> {
@@ -127,6 +129,27 @@ public class MapVotingManager {
                 });
         votingComponent.startVoting(votingTimeSeconds);
     }
+
+    /**
+     * 本次投票的候选地图。
+     *
+     * <p>
+     * 轮椅模式（chair_wheel_race）只会出它自己的地图池；池子里有地图时直接全部进候选，
+     * 不再按 {@code mapRandomCount} 随机砍掉，避免玩家被迫投到非轮椅地图。
+     * 池子为空时照常走通用随机，由开始游戏时的地图校验兜底提示。
+     */
+    private List<MapConfig.MapEntry> resolveVotingMaps(MinecraftServer server) {
+        var votingComponent = MapVotingComponent.KEY.get(server.overworld());
+        if (ChairWheelRaceGame.modePath().equals(votingComponent.getPresetGameMode())) {
+            List<MapConfig.MapEntry> pool = ChairWheelRaceGame.getMapPool(server.overworld());
+            if (!pool.isEmpty()) {
+                ServerMapConfig.cache_maps = pool;
+                return new java.util.ArrayList<>(pool);
+            }
+        }
+        return ServerMapConfig.getInstance(server).getRandomMaps();
+    }
+
 
     public void reset() {
         MinecraftServer server = SRE.SERVER;

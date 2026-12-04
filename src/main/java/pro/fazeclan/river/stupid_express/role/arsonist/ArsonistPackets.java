@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerPlayer;
 import pro.fazeclan.river.stupid_express.StupidExpress;
 
 /** 客户端只能请求换装；命中与伤害不接受客户端提交。公开包不包含私有浇油名单。 */
@@ -77,9 +78,27 @@ public final class ArsonistPackets {
         @Override public Type<? extends CustomPacketPayload> type() { return ID; }
     }
 
+    /** 非纵火犯的喷火枪读数：操纵师远程操控身体时，操控者的客户端也要拿到这份燃料与装填进度。 */
+    public record FlamethrowerStateS2C(java.util.UUID holder, int fuel, int reloadTicks, int reloadSpan,
+                                       boolean spraying) implements CustomPacketPayload {
+        public static final Type<FlamethrowerStateS2C> ID = new Type<>(StupidExpress.id("flamethrower_state"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, FlamethrowerStateS2C> CODEC = StreamCodec.of(
+                (buf, packet) -> {
+                    buf.writeUUID(packet.holder());
+                    buf.writeVarInt(packet.fuel());
+                    buf.writeVarInt(Math.max(0, packet.reloadTicks()));
+                    buf.writeVarInt(Math.max(0, packet.reloadSpan()));
+                    buf.writeBoolean(packet.spraying());
+                },
+                buf -> new FlamethrowerStateS2C(buf.readUUID(), buf.readVarInt(), buf.readVarInt(),
+                        buf.readVarInt(), buf.readBoolean()));
+        @Override public Type<? extends CustomPacketPayload> type() { return ID; }
+    }
+
     public static void register() {
         PayloadTypeRegistry.playC2S().register(ReloadC2S.ID, ReloadC2S.CODEC);
         PayloadTypeRegistry.playS2C().register(HeatS2C.ID, HeatS2C.CODEC);
+        PayloadTypeRegistry.playS2C().register(FlamethrowerStateS2C.ID, FlamethrowerStateS2C.CODEC);
         PayloadTypeRegistry.playS2C().register(MomentS2C.ID, MomentS2C.CODEC);
         PayloadTypeRegistry.playS2C().register(OilCanControlS2C.ID, OilCanControlS2C.CODEC);
         PayloadTypeRegistry.playS2C().register(IntroS2C.ID, IntroS2C.CODEC);
@@ -87,7 +106,11 @@ public final class ArsonistPackets {
         PayloadTypeRegistry.playS2C().register(SpectatorS2C.ID, SpectatorS2C.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(ReloadC2S.ID, (packet, context) ->
                 context.server().execute(() -> {
-                    ArsonistRoleData data = ArsonistRoleData.of(context.player());
+                    ServerPlayer requester = context.player();
+                    // 兼作松开扳机通知：喷火枪不消耗扳机边沿，只有松开时才需要立刻进入装填。
+                    ServerPlayer holder = FlamethrowerGun.resolveUser(requester);
+                    FlamethrowerGun.onHolderStopped(holder);
+                    ArsonistRoleData data = ArsonistRoleData.of(holder);
                     if (data != null) data.startReload();
                 }));
     }

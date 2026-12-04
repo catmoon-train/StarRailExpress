@@ -576,12 +576,19 @@ public class ModPackets {
         PayloadTypeRegistry.playS2C().register(
                 org.agmas.noellesroles.packet.RivalBladeCombatFxS2CPacket.ID,
                 org.agmas.noellesroles.packet.RivalBladeCombatFxS2CPacket.CODEC);
+        // 对决演出与战斗反馈（开局注视运镜、命中/受击/振刀反馈、胜负定格与礼花胜利演出）
+        PayloadTypeRegistry.playS2C().register(
+                org.agmas.noellesroles.packet.RivalBladeFxS2CPacket.ID,
+                org.agmas.noellesroles.packet.RivalBladeFxS2CPacket.CODEC);
         PayloadTypeRegistry.playS2C().register(
                 org.agmas.noellesroles.packet.RivalBladeClashStateS2CPacket.ID,
                 org.agmas.noellesroles.packet.RivalBladeClashStateS2CPacket.CODEC);
         PayloadTypeRegistry.playC2S().register(
                 org.agmas.noellesroles.packet.RivalBladeClashInputC2SPacket.ID,
                 org.agmas.noellesroles.packet.RivalBladeClashInputC2SPacket.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                org.agmas.noellesroles.packet.RivalBladeSwapC2SPacket.ID,
+                org.agmas.noellesroles.packet.RivalBladeSwapC2SPacket.CODEC);
         PayloadTypeRegistry.playS2C().register(
                 org.agmas.noellesroles.packet.RivalBladesOpenFactionS2CPacket.ID,
                 org.agmas.noellesroles.packet.RivalBladesOpenFactionS2CPacket.CODEC);

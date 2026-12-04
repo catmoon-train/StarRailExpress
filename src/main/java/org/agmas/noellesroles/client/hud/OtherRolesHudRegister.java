@@ -109,6 +109,7 @@ public class OtherRolesHudRegister {
         PoolerHud.register();
         StarGathererHud.register();
         CentralControlHud.register();
+        StrikerHud.register();
         // 自定义职业HUD
         CustomRoleHud.register();
     }

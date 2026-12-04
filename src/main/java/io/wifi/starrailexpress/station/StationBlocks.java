@@ -5,7 +5,9 @@ import dev.doctor4t.ratatouille.util.registrar.BlockRegistrar;
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.station.block.*;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -27,6 +29,14 @@ public interface StationBlocks {
                     .sound(SoundType.METAL)),
             ModSceneBlocks.SCENE_CREATIVE_GROUP);
 
+    /** 深灰钛合金结构梁框（穹顶骨架、承重桁架与舱壁装饰）。 */
+    Block TECH_TRIM = blockRegistrar.createWithItem("tech_trim",
+            new Block(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GRAY)
+                    .strength(2.5F, 6.0F)
+                    .sound(SoundType.METAL)),
+            ModSceneBlocks.SCENE_CREATIVE_GROUP);
+
     /** 灰白科技发光导流带（嵌入地面与墙体的冰蓝能量线）。 */
     Block TECH_LIGHT_STRIP = blockRegistrar.createWithItem("tech_light_strip",
             new Block(BlockBehaviour.Properties.of()
@@ -34,6 +44,19 @@ public interface StationBlocks {
                     .strength(1.5F, 6.0F)
                     .sound(SoundType.GLASS)
                     .lightLevel(state -> 15)),
+            ModSceneBlocks.SCENE_CREATIVE_GROUP);
+
+    /** 星穹加压穹顶玻璃（超清通透钛银细框观景玻璃）。 */
+    Block STAR_DOME_GLASS = blockRegistrar.createWithItem("star_dome_glass",
+            new TransparentBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.NONE)
+                    .strength(1.0F, 6.0F)
+                    .sound(SoundType.GLASS)
+                    .noOcclusion()
+                    .isValidSpawn(Blocks::never)
+                    .isRedstoneConductor(Blocks::never)
+                    .isSuffocating(Blocks::never)
+                    .isViewBlocking(Blocks::never)),
             ModSceneBlocks.SCENE_CREATIVE_GROUP);
 
     /** 悬浮全息电子屏底座：上方投射带自定义 Shader 的悬浮电子界面/星穹巨幕。 */
@@ -76,6 +99,16 @@ public interface StationBlocks {
                     .lightLevel(state -> 10)),
             ModSceneBlocks.SCENE_CREATIVE_GROUP);
 
+    /** 星穹启程水晶：悬浮巨型水晶，右键可执行自定义指令（默认开启游戏/投票），支持 /sre:station crystal 修改。 */
+    Block START_CRYSTAL = blockRegistrar.createWithItem("start_crystal",
+            new StartCrystalBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.QUARTZ)
+                    .strength(3.0F, 6.0F)
+                    .sound(SoundType.AMETHYST)
+                    .noOcclusion()
+                    .lightLevel(state -> 15)),
+            ModSceneBlocks.SCENE_CREATIVE_GROUP);
+
     BlockEntityType<HoloScreenBlockEntity> HOLO_SCREEN_ENTITY = blockEntityRegistrar.create("holo_screen",
             BlockEntityType.Builder.of(HoloScreenBlockEntity::new, HOLO_SCREEN));
 
@@ -87,6 +120,9 @@ public interface StationBlocks {
 
     BlockEntityType<TechTerminalBlockEntity> TECH_TERMINAL_ENTITY = blockEntityRegistrar.create("tech_terminal",
             BlockEntityType.Builder.of(TechTerminalBlockEntity::new, TECH_TERMINAL));
+
+    BlockEntityType<StartCrystalBlockEntity> START_CRYSTAL_ENTITY = blockEntityRegistrar.create("start_crystal",
+            BlockEntityType.Builder.of(StartCrystalBlockEntity::new, START_CRYSTAL));
 
     static void initialize() {
         blockRegistrar.registerEntries();

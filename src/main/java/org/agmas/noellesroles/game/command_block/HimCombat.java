@@ -45,11 +45,11 @@ import net.minecraft.world.phys.Vec3;
  * 重写版 Him（白瞳神明 / 虚空雷霆）服务端核心战斗系统。
  *
  * <ul>
- *   <li>被动「神威雷印」：直视或靠近 Him 施加「神罚印记」与威压；法术命中带印记目标引爆额外连环天雷。</li>
+ *   <li>被动「神威雷印」：直视或靠近 Him 施加「神罚印记」与威压；法术命中带印记目标引爆额外连环天雷（伤害 ×1.5）。</li>
  *   <li>技能「虚空雷闪」：裂空瞬移并在原地留下「白瞳虚影分身」，起止点震退敌人（无伤害且不叠加伤害）。</li>
  *   <li>法器 1「雷霆万钧」：召唤 3 道悬浮苍白雷枪齐射，场上所有虚影分身同步发射 2 道雷枪夹击。</li>
  *   <li>法器 2「星陨天火」：高空撕裂虚空裂隙，0.8 秒后巨型猩红陨石砸落，核心直击重创、外圈引爆印记（不再秒杀）。</li>
- *   <li>法器 3「虚空雷狱」：展开半径 11 格、持续 10 秒的穹顶黑雷领域，持续挂印记+天雷追劈，Him 在领域内强化。</li>
+ *   <li>法器 3「虚空雷狱」：展开半径 11 格、持续 10 秒的穹顶黑雷领域，持续挂印记+天雷追劈（伤害 ×1.5），Him 在领域内强化。</li>
  *   <li>击杀处决「神罚升天·裂空贯雷」：Him 击杀任意目标时降下通天处决雷柱与全屏震屏雷鸣。</li>
  * </ul>
  */
@@ -78,6 +78,8 @@ public final class HimCombat {
     private static final int METEOR_FALL_TICKS = 16;
     private static final double DOMAIN_RADIUS = 11.0D;
     private static final int DOMAIN_DURATION = 10 * 20;
+    /** 天雷伤害倍率：神罚连环天雷与虚空雷狱追劈的伤害统一 ×1.5（向上取整，6→9、4→6）。 */
+    private static final double THUNDER_DAMAGE_MULTIPLIER = 1.5D;
 
     private static final Set<UUID> VANISHED = new HashSet<>();
     private static final Map<UUID, MarkEntry> MARKS = new HashMap<>();
@@ -561,7 +563,7 @@ public final class HimCombat {
                         0.0D, 0.0D, 0.0D,
                         0.85F, 0.0F, 18, target.getId()));
                 playGlobalLikeSound(level, pos, SoundEvents.LIGHTNING_BOLT_THUNDER, 1.2F, 1.25F);
-                dealHimDamage(level, owner, target, 4, DEATH_DOMAIN, true, domain.center, 0.55D);
+                dealHimDamage(level, owner, target, thunderDamage(4), DEATH_DOMAIN, true, domain.center, 0.55D);
             }
         }
     }
@@ -671,7 +673,7 @@ public final class HimCombat {
         playGlobalLikeSound(level, pos, SoundEvents.LIGHTNING_BOLT_THUNDER, 1.35F, 1.35F);
 
         if (CommandBlockCombat.allowScriptDeath(victim, attacker, DEATH_JUDGMENT, false)) {
-            DreamHealthComponent.KEY.get(victim).hurt(attacker, 6, DEATH_JUDGMENT);
+            DreamHealthComponent.KEY.get(victim).hurt(attacker, thunderDamage(6), DEATH_JUDGMENT);
             if (GameUtils.isPlayerAliveAndSurvival(victim)) {
                 applyVanillaHurtAndKnockback(level, victim, attacker != null ? attacker.position() : pos, 0.7D);
             }
@@ -692,6 +694,11 @@ public final class HimCombat {
                 }
             }
         }
+    }
+
+    /** 天雷伤害换算：基础值 × {@link #THUNDER_DAMAGE_MULTIPLIER}，向上取整避免小数被虚拟血量截断。 */
+    private static int thunderDamage(int base) {
+        return (int) Math.ceil(base * THUNDER_DAMAGE_MULTIPLIER);
     }
 
     /**

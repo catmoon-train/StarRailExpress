@@ -319,4 +319,23 @@ class SettlementPresentationTest {
         }
         assertTrue(ENTRANCE_END<POSTER_TICKS+SettlementChoreography.DROP_START,"仍先让胜者落地，再安排后台尸体");
     }
+
+    @Test void finishingFrameAndHandoverKeepOneContinuousClock() {
+        // 叠层用 playTick + clamp(partial,0,1)，世界用同一函数：两者不能各推一套时钟。
+        var f=frame(snapshot(List.of(event("STORE_BUY"))),List.of(),POSTER_TICKS-0.2);
+        assertTrue(f.hero()>.0,"海报结束前一帧仍属海报段");
+        assertEquals(0,frame(snapshot(List.of(event("STORE_BUY"))),List.of(),POSTER_TICKS+0.0).hero());
+    }
+
+    @Test void posterEndsBeforeComicPageTakesOver() {
+        // 海报淡出必须在 POSTER_TICKS 收完；页头/章节字从这一刻之后才允许出现，
+        // 不能像旧版那样在 hero 窗口内提前叠出来（那正是“大 MVP”闪一帧的来源）。
+        var s=snapshot(List.of(event("STORE_BUY")));
+        for(int tick:new int[]{14,40,POSTER_TICKS-2,POSTER_TICKS-1}) assertTrue(frame(s,List.of(),tick).hero()>.0,
+                "海报段内必须保持 hero="+tick);
+        for(int tick:new int[]{POSTER_TICKS,POSTER_TICKS+1,POSTER_TICKS+14}) assertEquals(0,frame(s,List.of(),tick).hero(),
+                "海报结束后 hero 不能回弹："+tick);
+        assertEquals(0,curtainOpen(POSTER_TICKS),"海报收完才允许揭幕");
+        assertTrue(curtainOpen(POSTER_TICKS+30)>0);
+    }
 }

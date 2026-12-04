@@ -201,5 +201,9 @@
   "cmd.stupid_express.progression.givecard.invalid": "未知阵营卡类型：%s",
   "cmd.stupid_express.progression.xp.set": "已将 %s 的总经验设置为 %s",
   "cmd.stupid_express.progression.xp.add": "已给予 %s %s 经验",
-  "cmd.stupid_express.progression.error.player_not_found": "目标玩家不存在。"
+  "cmd.stupid_express.progression.error.player_not_found": "目标玩家不存在。",
+  "hud.stupid_express.arsonist.flamethrower": "喷火枪",
+  "message.stupid_express.flamethrower.not_ready": "火力装填中，暂时无法喷火。",
+  "message.stupid_express.flamethrower.empty": "火力已打空，需要 %s 秒换装。",
+  "hud.stupid_express.arsonist.flamethrower_fuel": "火力：%s%%"
 }

@@ -1,9 +1,9 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "all": "starrailexpress:block/holo_screen",
-    "side": "starrailexpress:block/tech_panel",
-    "particle": "starrailexpress:block/holo_screen"
+    "top": "starrailexpress:block/holo_screen_top",
+    "side": "starrailexpress:block/holo_screen_side",
+    "particle": "starrailexpress:block/holo_screen_top"
   },
   "elements": [
     {
@@ -19,7 +19,7 @@
       ],
       "faces": {
         "up": {
-          "texture": "#all"
+          "texture": "#top"
         },
         "down": {
           "texture": "#side"

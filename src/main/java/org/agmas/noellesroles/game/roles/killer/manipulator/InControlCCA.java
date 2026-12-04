@@ -317,6 +317,13 @@ public class InControlCCA implements RoleComponent, ServerTickingComponent {
                         return;
                     }
                 }
+                // 喷火枪是持续使用物品，要走数据侧入口，否则只会触发一次空的 use()。
+                if (mainHand.is(pro.fazeclan.river.stupid_express.constants.SEItems.FLAMETHROWER)) {
+                    pro.fazeclan.river.stupid_express.role.arsonist.FlamethrowerGun.tryUse(sp);
+                    // 操控者的客户端看不到这具身体的数据，注册进来后由服务端补发燃料与装填读数。
+                    registerFlameWatcher(sp);
+                    return;
+                }
                 if (!mainHand.isEmpty()) {
                     InteractionResult itemResult = sp.gameMode.useItem(
                             sp, sp.serverLevel(), mainHand, InteractionHand.MAIN_HAND);
@@ -328,6 +335,10 @@ public class InControlCCA implements RoleComponent, ServerTickingComponent {
             case USE_RELEASE -> {
                 if (sp.isUsingItem()) {
                     sp.releaseUsingItem();
+                }
+                // 喷火枪不消耗扳机边沿，松手要显式通知服务端开始装填。
+                if (sp.getMainHandItem().is(pro.fazeclan.river.stupid_express.constants.SEItems.FLAMETHROWER)) {
+                    pro.fazeclan.river.stupid_express.role.arsonist.FlamethrowerGun.onHolderStopped(sp);
                 }
             }
             case DROP_ONE -> sp.drop(false);
@@ -341,6 +352,31 @@ public class InControlCCA implements RoleComponent, ServerTickingComponent {
             }
             case USE_ABILITY -> RoleSkill.beginUseIgnoreSkillBannedEffects(sp);
         }
+    }
+
+    /** 让操控者接收这具身体喷火枪的燃料 / 装填读数。 */
+    private void registerFlameWatcher(ServerPlayer host) {
+        ServerPlayer viewer = controller();
+        if (viewer == null) return;
+        pro.fazeclan.river.stupid_express.role.arsonist.SimpleFlamethrowerState.addListener(host, viewer);
+    }
+
+    /** 松开扳机后不再需要这份读数；同时通知服务端开始装填并清掉残留燃烧值。 */
+    private void unregisterFlameWatcher(ServerPlayer host) {
+        ServerPlayer viewer = controller();
+        if (viewer != null) {
+            pro.fazeclan.river.stupid_express.role.arsonist.SimpleFlamethrowerState.removeListener(viewer);
+        }
+        pro.fazeclan.river.stupid_express.role.arsonist.SimpleFlamethrowerState
+                .onRemoteRelease(host);
+    }
+
+    /** 当前操控这具身体的玩家（操纵师或双重人格），未处于操控状态时为 null。 */
+    public ServerPlayer controller() {
+        if (controller == null || !(player.level() instanceof net.minecraft.server.level.ServerLevel level)) {
+            return null;
+        }
+        return level.getServer().getPlayerList().getPlayer(controller);
     }
 
     /**
@@ -587,8 +623,12 @@ public class InControlCCA implements RoleComponent, ServerTickingComponent {
         sp.setShiftKeyDown(sneak);
         sp.setSprinting(sprint);
 
-        if (!useHeld && sp.isUsingItem()) {
-            sp.releaseUsingItem();
+        if (!useHeld) {
+            if (sp.isUsingItem()) sp.releaseUsingItem();
+            // 真正松开扳机走的是移动输入这条链路：喷火枪要在这里停火并进入装填。
+            if (sp.getMainHandItem().is(pro.fazeclan.river.stupid_express.constants.SEItems.FLAMETHROWER)) {
+                unregisterFlameWatcher(sp);
+            }
         }
 
         float forward = 0f;

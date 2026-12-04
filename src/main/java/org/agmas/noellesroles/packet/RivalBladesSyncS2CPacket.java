@@ -21,7 +21,9 @@ public record RivalBladesSyncS2CPacket(List<Entry> entries) implements CustomPac
             int chosenFactionOrdinal,
             boolean wearingCloak,
             boolean inClash,
-            boolean parrying) {
+            boolean parrying,
+            /** {@code 0} = 本局尚未抽签，{@code 1} = 粘液弹先出，{@code 2} = 燃烧弹先出。 */
+            int slimeFirstOrdinal) {
     }
 
     public static final ResourceLocation PAYLOAD_ID = Noellesroles.id("rival_blades_sync");
@@ -37,6 +39,7 @@ public record RivalBladesSyncS2CPacket(List<Entry> entries) implements CustomPac
                     buf.writeBoolean(e.wearingCloak());
                     buf.writeBoolean(e.inClash());
                     buf.writeBoolean(e.parrying());
+                    buf.writeVarInt(e.slimeFirstOrdinal());
                 }
             },
             buf -> {
@@ -50,7 +53,8 @@ public record RivalBladesSyncS2CPacket(List<Entry> entries) implements CustomPac
                             buf.readVarInt(),
                             buf.readBoolean(),
                             buf.readBoolean(),
-                            buf.readBoolean()));
+                            buf.readBoolean(),
+                            buf.readVarInt()));
                 }
                 return new RivalBladesSyncS2CPacket(list);
             });
