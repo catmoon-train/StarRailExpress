@@ -5130,7 +5130,7 @@
   "screen.noellesroles.train_departure.selected": "当前模型：%s",
   "screen.noellesroles.train_departure.title": "列车出发点",
   "screen.noellesroles.train_departure.unbound": "尚未绑定终点方块",
-  "screen.noellesroles.train_departure.direction.forward": "车头朝向：正向（朝终点）",
-  "screen.noellesroles.train_departure.direction.reverse": "车头朝向：反向（背对终点）",
+  "screen.noellesroles.train_departure.direction.forward": "车头朝向：正向（模型朝行驶方向）",
+  "screen.noellesroles.train_departure.direction.reverse": "车头朝向：反向（模型旋转180°，线路不变）",
   "screen.noellesroles.train_departure.speed": "行驶速度（格/秒，1~60）"
 }

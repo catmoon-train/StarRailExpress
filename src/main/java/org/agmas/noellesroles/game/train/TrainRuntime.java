@@ -169,7 +169,10 @@ public final class TrainRuntime {
      * 自动识别模型的长边作为列车长度方向，并让车头对准行驶方向。
      *
      * <p>约定：模型沿 Z 更长时，默认车头朝南（+Z）；沿 X 更长时默认车头朝东（+X）。
-     * 返回的是 {@code Axis.YP.rotationDegrees} 使用的角度，正向/反向只是在此之上再转 180°。
+     * 返回的是 {@code Axis.YP.rotationDegrees} 使用的角度。
+     *
+     * <p>{@code reversed} 只把模型自身旋转 180°（车头朝后），
+     * <b>不会</b>交换起终点，列车始终从出发点沿直线驶向终点。
      */
     private static int computeYaw(TrainModel model, Vec3 start, Vec3 end, boolean reversed) {
         double dx = end.x - start.x;
