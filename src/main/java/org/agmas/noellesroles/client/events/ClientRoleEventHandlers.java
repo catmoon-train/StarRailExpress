@@ -15,8 +15,10 @@ import io.wifi.starrailexpress.content.entity.PlayerBodyEntity;
 import io.wifi.starrailexpress.event.GameUtilityEvents;
 import io.wifi.starrailexpress.event.ItemGameplayEvents;
 import io.wifi.starrailexpress.event.client.ClientGameplayEvents;
+import io.wifi.starrailexpress.event.client.CommonInstinctEvents;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.index.TMMParticles;
+import io.wifi.starrailexpress.util.TrueFalseAndCustomResult;
 import io.wifi.starrailexpress.util.TrueFalseResult;
 import io.wifi.utils.client.betterrender.FakeGuiGraphics;
 import net.exmo.sre.camera.client.AdvancedCameraDirector;
@@ -52,6 +54,7 @@ import org.agmas.noellesroles.game.roles.neutral.pelican.PelicanManager;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role_data.innocence.SaltedFishRoleData;
+import org.agmas.noellesroles.role_data.neutral.EagleRoleData;
 import org.agmas.noellesroles.role_data.killer.ManipulatorRoleData;
 import org.agmas.noellesroles.role_data.special.BetterVigilanteRoleData;
 
@@ -75,6 +78,19 @@ public final class ClientRoleEventHandlers {
         GameUtilityEvents.ALIVE_OVERRIDE.register(player -> PelicanManager.isStashed(player)
                 ? TrueFalseResult.TRUE : TrueFalseResult.PASS);
         ClientGameplayEvents.INSTINCT_OVERRIDE.register(ClientRoleEventHandlers::instinctOverride);
+        // 解锁后的老鹰无视目标职业自带的隐藏规则，把所有存活玩家框成自己的颜色。
+        CommonInstinctEvents.ALIVE_COMMON_BEFORE_EVENT.register((self, target, hasInstinct) -> {
+            if (!hasInstinct || SREClient.gameComponent == null
+                    || !SREClient.gameComponent.isRole(self, ModRoles.EAGLE)) {
+                return TrueFalseAndCustomResult.pass();
+            }
+            EagleRoleData data = RoleData.getNullable(EagleRoleData.class, self);
+            if (data == null || !data.unlocked || !(target instanceof Player player)
+                    || !GameUtils.isPlayerAliveAndSurvival(player)) {
+                return TrueFalseAndCustomResult.pass();
+            }
+            return TrueFalseAndCustomResult.custom(ModRoles.EAGLE.color());
+        });
         ClientGameplayEvents.TIME_VISIBILITY.register((player, visible) -> visible
                 || player != null && player.hasEffect(ModEffects.TIME_REVEAL));
         ClientGameplayEvents.STATUS_BAR_RENDER_HEAD.register((graphics, delta) -> {
@@ -147,6 +163,11 @@ public final class ClientRoleEventHandlers {
         if (game.isRole(player, ModRoles.BETTER_VIGILANTE)) {
             var data = RoleData.getNullable(BetterVigilanteRoleData.class, player);
             if (data != null && data.lastStandActivated) return TrueFalseResult.TRUE;
+        }
+        if (game.isRole(player, ModRoles.EAGLE)) {
+            EagleRoleData data = RoleData.getNullable(EagleRoleData.class, player);
+            if (data == null || !data.unlocked) return TrueFalseResult.FALSE;
+            if (GameUtils.isPlayerAliveAndSurvival(player)) return TrueFalseResult.TRUE;
         }
         return TrueFalseResult.PASS;
     }

@@ -1,6 +1,7 @@
 package org.agmas.noellesroles.game.roles.neutral.eagle;
 
 import io.wifi.starrailexpress.api.CustomWinnerRole;
+import io.wifi.starrailexpress.api.InstinctType;
 import io.wifi.starrailexpress.api.NormalRole;
 import io.wifi.starrailexpress.api.RoleSkill;
 import io.wifi.starrailexpress.api.SRERole;
@@ -51,6 +52,13 @@ public final class EagleRole extends CustomWinnerRole {
         setRoleData(EagleRoleData::new);
         setNeutrals(true);
         setCustomMoodFlag("noellesroles:hud/mood_eagle");
+        setInstinctType(InstinctType.NONE, InstinctType.OBSERVER_ROLE_COLOR);
+    }
+
+    @Override
+    public boolean canUseInstinct(Player player) {
+        EagleRoleData data = data(player);
+        return data != null && data.unlocked;
     }
 
     public static EagleRoleData data(Player player) {
