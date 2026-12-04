@@ -17,6 +17,7 @@ package org.agmas.noellesroles.handler.utils;
 
 import org.agmas.noellesroles.commands.BroadcastCommand;
 import org.agmas.noellesroles.component.DefibrillatorComponent;
+import org.agmas.noellesroles.game.roles.neutral.pelican.PelicanManager;
 import org.agmas.noellesroles.role.bouns.BounsRoles;
 import org.agmas.noellesroles.role.bouns.roles.BeeFamilyRole;
 import org.agmas.noellesroles.role_data.neutral.BeeFamilyRoleData;
@@ -107,6 +108,8 @@ public class BeeFamilyManager {
                                     Component.literal(message.signedContent()).withStyle(ChatFormatting.WHITE))
                             .withStyle(ChatFormatting.GOLD);
                     serverPlayer.getServer().getPlayerList().getPlayers().forEach((p) -> {
+                        if (PelicanManager.isExcludedFromOtherRoleChannels(p, gameWorldComponent))
+                            return;
                         var prole = gameWorldComponent.getRole(p.getUUID());
                         if (prole == null)
                             return;
