@@ -904,5 +904,9 @@
   "announcement.star.role.rival_blades": "對立雙刃",
   "announcement.star.goals.rival_blades": "我們的戰爭，是改變世界的旋律 — 擊敗宿敵，決定你的最終陣營",
   "announcement.star.modifier.starrailexpress.discount_master": "優惠大師",
-  "announcement.star.modifier.starrailexpress.veteran_sleeper": "資深睡眠者"
+  "announcement.star.modifier.starrailexpress.veteran_sleeper": "資深睡眠者",
+  "announcement.star.role.eagle": "老鷹",
+  "announcement.star.goals.eagle": "藉雷射充能展開雙翼，燒盡所有對手。",
+  "announcement.star.win.eagle": "老鷹獨立勝利！",
+  "game.win.star.eagle": "老鷹的羽翼遮蔽了天幕。"
 }

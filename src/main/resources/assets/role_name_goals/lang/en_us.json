@@ -855,5 +855,9 @@
   "announcement.star.role.rival_blades": "Rival Blades",
   "announcement.star.goals.rival_blades": "Our war is the melody that reshapes the world — slay your rival and choose your final faction",
   "announcement.star.modifier.starrailexpress.discount_master": "Discount Master",
-  "announcement.star.modifier.starrailexpress.veteran_sleeper": "Veteran Sleeper"
+  "announcement.star.modifier.starrailexpress.veteran_sleeper": "Veteran Sleeper",
+  "announcement.star.role.eagle": "Eagle",
+  "announcement.star.goals.eagle": "Charge your wings with laser strikes and burn every rival.",
+  "announcement.star.win.eagle": "The Eagle wins independently!",
+  "game.win.star.eagle": "The Eagle's wings have shrouded the sky."
 }

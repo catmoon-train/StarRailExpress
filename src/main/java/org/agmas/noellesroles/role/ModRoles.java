@@ -3968,6 +3968,16 @@ public class ModRoles {
             .setDefaultMax(1)
             .setToggledOnInstinctType(InstinctType.OBSERVER_ROLE_COLOR);
 
+    /** 老鹰：仅在带激光轰击装置的地图刷新，25%概率，最多1人，4.5版本新增。 */
+    public static final ResourceLocation EAGLE_ID = Noellesroles.id("eagle");
+    public static final SRERole EAGLE = TMMRoles.registerRole(
+            new org.agmas.noellesroles.game.roles.neutral.eagle.EagleRole(EAGLE_ID))
+            .setDefaultEnableChance(2500)
+            .setCanBeRandomedByOtherRoles(false)
+            .setDefaultMax(1)
+            .setSpecialMapRole(MapSpecialFeatures.LASER)
+            .setAddedVersion("4.5");
+
     /**
      * 初始化并注册所有角色
      * 在模组初始化时调用
@@ -3985,6 +3995,7 @@ public class ModRoles {
 
     public static void init() {
         BounsRoles.init();
+        org.agmas.noellesroles.game.roles.neutral.eagle.EagleRole.register();
         org.agmas.noellesroles.game.roles.neutral.roulette_devil.RouletteDevilRole.register();
         org.agmas.noellesroles.game.roles.vigilante.returnvigilante.ReturnVigilanteRole.register();
         org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole.register();

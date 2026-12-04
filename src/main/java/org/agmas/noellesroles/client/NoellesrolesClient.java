@@ -282,6 +282,8 @@ public class NoellesrolesClient implements ClientModInitializer {
         org.agmas.noellesroles.client.fx.CentralControlLaserClientFx.register();
         // 激光轰击中心：预警光圈 + 天降激光柱（服务端只发一个自定义形状包）
         org.agmas.noellesroles.client.fx.LaserStrikeClientFx.register();
+        // 老鹰：锥形喷火的客户端形状（服务端只发一个自定义形状包）
+        org.agmas.noellesroles.client.fx.EagleFlameClientFx.register();
         // 突击兵：钩索绳索的客户端外观（服务端只发一个自定义形状包）
         org.agmas.noellesroles.client.fx.GrappleRopeClientFx.register();
         // 中控员：红外线扫描仪让监控画面变亮（覆盖环境亮度，不改 io/wifi 的渲染代码）

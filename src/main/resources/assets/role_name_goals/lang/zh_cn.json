@@ -904,5 +904,9 @@
   "announcement.star.role.rival_blades": "对立双刃",
   "announcement.star.goals.rival_blades": "我们的战争，是改变世界的旋律",
   "announcement.star.modifier.starrailexpress.discount_master": "优惠大师",
-  "announcement.star.modifier.starrailexpress.veteran_sleeper": "资深睡眠者"
+  "announcement.star.modifier.starrailexpress.veteran_sleeper": "资深睡眠者",
+  "announcement.star.role.eagle": "老鹰",
+  "announcement.star.goals.eagle": "借激光充能展开双翼，烧尽所有对手。",
+  "announcement.star.win.eagle": "老鹰胜利！",
+  "game.win.star.eagle": "老鹰燃尽了一切。"
 }

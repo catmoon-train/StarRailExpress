@@ -214,6 +214,14 @@ public class CustomWinnerClass {
             }
         }
 
+        // 老鹰解锁技能后锁局：必须亲自烧死所有计入独立胜利的玩家，
+        // 解锁后仍存活的老鹰在场时，常规阵营结局与时间结算都不能结束游戏。
+        if (org.agmas.noellesroles.game.roles.neutral.eagle.EagleRole.isSettlementLocked(serverLevel)
+                && org.agmas.noellesroles.game.roles.neutral.eagle.EagleRole.isOrdinaryEnding(winStatus)) {
+            if (!prioritize) return WinStatus.NONE;
+            deferred = WinStatus.NONE;
+        }
+
         // 纵火犯时刻锁局（参考鹈鹕）：与鹈鹕同在 checkWinnerBuiltin 这一层，
         // 放在布谷鸟之后以保留「布谷鸟优先于纵火犯」，同时早于后续会把普通结算
         // 改写成独立胜利、甚至直接 customWinnerWin -> stopGame 绕过事件链的分支。

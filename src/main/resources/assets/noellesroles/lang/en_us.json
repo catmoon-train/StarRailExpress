@@ -5636,5 +5636,15 @@
   "skill.noellesroles.creeper.ignite": "Ignite",
   "screen.sre.skill_wheel.cast": "Cast Skill",
   "screen.sre.skill_wheel.select": "Select Skill",
-  "screen.sre.skill_wheel.cancel": "Cancel"
+  "screen.sre.skill_wheel.cancel": "Cancel",
+  "skill.noellesroles.eagle.flame": "Flame Wing Breath",
+  "message.noellesroles.eagle.locked": "Skill locked. Keep taking laser hits to charge it.",
+  "message.noellesroles.eagle.charge": "Charge: %s/%s",
+  "message.noellesroles.eagle.unlocked": "The Eagle's wings will shroud the sky",
+  "message.noellesroles.eagle.flame_start": "Flame breath start",
+  "message.noellesroles.eagle.flame_stop": "Flame breath stopped",
+  "hud.noellesroles.eagle.charge": "Charge: %s/%s",
+  "hud.noellesroles.eagle.unlocked": "Skill unlocked",
+  "hud.noellesroles.eagle.locked": "Skill locked",
+  "hud.noellesroles.eagle.flaming": "Flaming"
 }

@@ -83,6 +83,7 @@ public class OtherRolesHudRegister {
         SwordsmanHud.register();
         MushroomScholarHud.register();
         RavenHud.register();
+        EagleHud.register();
         DaywalkerHud.register();
         DoomedSinnerHud.register();
         WraithAssassinHud.register();

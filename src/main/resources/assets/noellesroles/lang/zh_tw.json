@@ -5657,5 +5657,15 @@
   "skill.noellesroles.creeper.ignite": "引爆",
   "screen.sre.skill_wheel.cast": "釋放技能",
   "screen.sre.skill_wheel.select": "切換技能",
-  "screen.sre.skill_wheel.cancel": "取消"
+  "screen.sre.skill_wheel.cancel": "取消",
+  "skill.noellesroles.eagle.flame": "焰翼噴吐",
+  "message.noellesroles.eagle.locked": "技能尚未解鎖，繼續承受雷射充能。",
+  "message.noellesroles.eagle.charge": "充能進度：%s/%s",
+  "message.noellesroles.eagle.unlocked": "老鷹的羽翼將遮蔽天幕",
+  "message.noellesroles.eagle.flame_start": "開始噴吐火焰",
+  "message.noellesroles.eagle.flame_stop": "停止噴吐火焰",
+  "hud.noellesroles.eagle.charge": "充能：%s/%s",
+  "hud.noellesroles.eagle.unlocked": "技能已解鎖",
+  "hud.noellesroles.eagle.locked": "技能未解鎖",
+  "hud.noellesroles.eagle.flaming": "正在噴火"
 }
