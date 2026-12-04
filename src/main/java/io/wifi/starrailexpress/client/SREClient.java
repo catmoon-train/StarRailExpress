@@ -544,6 +544,7 @@ public class SREClient implements ClientModInitializer {
                 io.wifi.starrailexpress.client.render.block_entity.ItemDisplayBlockEntityRenderer::new);
         BlockEntityRenderers.register(SREDisplayBlocks.ENTITY_DISPLAY_BLOCK_ENTITY,
                 io.wifi.starrailexpress.client.render.block_entity.EntityDisplayBlockEntityRenderer::new);
+        io.wifi.starrailexpress.station.StationClient.initialize();
 
         AmbienceUtil.registerBackgroundAmbience(
                 new BackgroundAmbience(TMMSounds.AMBIENT_PSYCHO_DRONE,

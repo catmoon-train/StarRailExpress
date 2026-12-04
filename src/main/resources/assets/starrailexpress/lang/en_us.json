@@ -5046,5 +5046,11 @@
   "tooltip.starrailexpress.discount_coupon.surcharge": "Surcharge: pay %2$s%% (more expensive than the base price, never used automatically)",
   "tooltip.starrailexpress.sleeping_bag": "Right-click to lie down and sleep on the ground for %s seconds",
   "tooltip.starrailexpress.sleeping_bag.cooldown": "Cooldown after getting up: %s seconds",
-  "tooltip.starrailexpress.sleeping_bag.wake": "Taking damage or sneaking wakes you up early"
+  "tooltip.starrailexpress.sleeping_bag.wake": "Taking damage or sneaking wakes you up early",
+  "block.starrailexpress.tech_panel": "Starlight Gray-White Hull Panel",
+  "block.starrailexpress.tech_light_strip": "Starlight Energy Conduit Strip",
+  "block.starrailexpress.holo_screen": "Holographic Floating Screen",
+  "block.starrailexpress.holo_armillary": "Holographic Astral Armillary",
+  "block.starrailexpress.warp_pad": "Quantum Warp Pad",
+  "block.starrailexpress.tech_terminal": "Sci-Fi Interactive Terminal"
 }
