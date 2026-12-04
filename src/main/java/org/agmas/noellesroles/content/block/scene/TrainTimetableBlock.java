@@ -43,8 +43,12 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 列车时刻表：3 格长 × 2 格高的板状多方块结构（参考床 / 跑步机的 PART 写法）。
  *
- * <p>以放置时的中心下格为锚点（PART = {@link #ANCHOR_PART}），只有锚点持有方块实体与碰撞形状，
- * 整块板由一个渲染器一次画出，其余 5 格仅占位不渲染，避免重复绘制。
+ * <p>以放置时的中心下格为锚点（PART = {@link #ANCHOR_PART}），只有锚点持有倒计时用的方块实体，
+ * 碰撞形状 6 格共用同一块板。
+ *
+ * <p>板面本身由 6 格各自的方块模型（{@code train_timetable_part0..5}）拼出，每一格只取整张
+ * 纹理中对应的那一段 UV；方块实体渲染器再在模型外侧叠一层板与倒计时文字。这样即使方块实体
+ * 在客户端没有恢复（重启 / 重进世界后最容易出现），板面依然可见。
  */
 public class TrainTimetableBlock extends BaseEntityBlock {
     public static final MapCodec<TrainTimetableBlock> CODEC = simpleCodec(TrainTimetableBlock::new);
@@ -160,8 +164,11 @@ public class TrainTimetableBlock extends BaseEntityBlock {
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        // 整块板由 TrainTimetableRenderer 一次画出，不再叠加原版的整方块模型。
-        return RenderShape.INVISIBLE;
+        // 板面由 6 个 PART 各自的方块模型拼出（train_timetable_part0..5）：这条渲染路径
+        // 完全走原版区块渲染，不依赖方块实体，所以重启 / 重进世界后也一定可见。
+        // TrainTimetableRenderer 仍然会再画一份板 + 倒计时，位置在模型外侧，正常时把模型
+        // 完全遮住，外观与以前一致；一旦方块实体渲染失效，模型就是保底可见的那一份。
+        return RenderShape.MODEL;
     }
 
     @Override
