@@ -10,6 +10,7 @@ import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.GameUtilityEvents;
 import io.wifi.starrailexpress.event.OnGameEnd;
 import io.wifi.starrailexpress.event.OnGameStarted;
+import io.wifi.starrailexpress.event.OnGameTrueStarted;
 import io.wifi.starrailexpress.event.OnPlayerDeath;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
@@ -61,6 +62,7 @@ public class ReturnVigilanteRole extends NormalRole {
             }
         });
         OnGameStarted.EVENT.register(ReturnVigilanteRole::onGameStarted);
+        OnGameTrueStarted.EVENT.register(ReturnVigilanteRole::onGameTrueStarted);
         OnGameEnd.EVENT.register((level, game) -> {
             for (ServerPlayer player : level.players()) {
                 ReturnVigilantePlayerComponent.KEY.get(player).clearRestrictions();
@@ -102,12 +104,27 @@ public class ReturnVigilanteRole extends NormalRole {
     }
 
     private static void onGameStarted(ServerLevel level) {
+        initializeWaitingPlayers(level);
+    }
+
+    /**
+     * 职业轮选、志愿海选等模式在开局时仍是「职业待定」，真正职业到选完才写入。
+     * 因此在正式开局时再检查一次，保证返魂义警无论何时拿到职业都会进入旁观等待复生。
+     */
+    private static void onGameTrueStarted(ServerLevel level) {
+        initializeWaitingPlayers(level);
+    }
+
+    /** 按实际职业初始化旁观状态；已初始化过的玩家不再重复处理。 */
+    private static void initializeWaitingPlayers(ServerLevel level) {
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
         for (ServerPlayer sp : level.players()) {
             if (!game.isRole(sp, ModRoles.RETURN_VIGILANTE)) continue;
+            ReturnVigilantePlayerComponent component = ReturnVigilantePlayerComponent.KEY.get(sp);
+            if (component.isRoundInitialized()) continue;
             sp.setGameMode(GameType.SPECTATOR);
             sp.setCamera(sp);
-            ReturnVigilantePlayerComponent.KEY.get(sp).startRound(sp);
+            component.startRound(sp);
         }
     }
 

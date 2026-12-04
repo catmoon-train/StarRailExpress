@@ -49,6 +49,8 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
     private boolean trulyDead = false;
     /** 正在转职，不能被角色分配逻辑当成新一局重置。 */
     private boolean rebornTransition = false;
+    /** 本局是否已经完成旁观初始化，避免开局事件与真正开局事件重复初始化。 */
+    private boolean roundInitialized = false;
 
     private boolean awaitingPick = false;
 
@@ -68,6 +70,7 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
         skillReadyTick = 0L;
         deadlineTick = SRE.getTicksFromGameStart() + TIME_LIMIT_SECONDS * 20L;
         awaitingRebirth = true;
+        roundInitialized = true;
         applyRestrictions(sp);
         syncSkillState(sp);
         sync();
@@ -87,8 +90,14 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
         reborn = false;
         trulyDead = false;
         rebornTransition = false;
+        roundInitialized = false;
         awaitingPick = false;
         clearRestrictions();
+    }
+
+    /** 本局的旁观初始化是否已经执行过。 */
+    public boolean isRoundInitialized() {
+        return roundInitialized;
     }
 
     /** 局末或换人时清除药水与死亡惩罚，避免跨局残留。 */
