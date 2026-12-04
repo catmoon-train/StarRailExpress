@@ -54,7 +54,7 @@ import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.commands.BroadcastCommand;
 import org.agmas.noellesroles.game.modes.rival_blades_tournament.RivalBladesTournamentGameMode;
-import org.agmas.noellesroles.content.item.RivalLongbladeItem;
+import org.agmas.noellesroles.init.RoleInitialItems;
 import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModItems;
@@ -464,6 +464,22 @@ public class RivalBladesRole extends CustomWinnerRole {
     }
 
     /**
+     * 供外部模式复用的「按当前 rivalUuid 播开局运镜」入口。
+     *
+     * <p>锦标赛等模式自行决定了配对关系，但仍需要和常规模式一致的入场镜头/声光演出，
+     * 于是通过这里补播，避免重复实现表演逻辑。</p>
+     */
+    public static void playOpeningCinematicFor(ServerPlayer self) {
+        RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, self);
+        if (data == null || data.rivalUuid == null) {
+            return;
+        }
+        ServerPlayer partner = self.serverLevel().getServer().getPlayerList()
+                .getPlayer(data.rivalUuid);
+        playOpeningCinematic(self, partner, data.side);
+    }
+
+    /**
      * 开局对决演出：一条连续的运镜。
      *
      * <p>先把镜头压到「玩家A」身上凝视片刻，再切到「玩家B」凝视，随后镜头仰望拔高俯瞰整座战场；
@@ -473,7 +489,7 @@ public class RivalBladesRole extends CustomWinnerRole {
      * 「注视宿敌 → 注视自己 → 战场拉高 → 黑场 → 回到本人视角」。红字与震屏由客户端
      * {@code RivalBladesFxClient} 按同一条时间轴绘制，服务端只发一次同步信号。</p>
      */
-    static void playOpeningCinematic(
+    public static void playOpeningCinematic(
             ServerPlayer self, @Nullable ServerPlayer partner, int side) {
         Vec3 anchor = self.getEyePosition();
         Vec3 partnerEye = partner != null ? partner.getEyePosition() : anchor;
@@ -560,16 +576,18 @@ public class RivalBladesRole extends CustomWinnerRole {
     }
 
 
+    /**
+     * 发放「对立双刃」的初始长刀。
+     *
+     * <p>统一走 {@link RoleInitialItems#addInitialItemsForRole}：白板长刀的图形/自定义名/blank 标记
+     * 都由 {@code INITIAL_ITEMS_MAP} 登记的工厂产出，避免各处手写发刀时口径不一致。</p>
+     */
     private static void giveInitialLongblade(ServerPlayer player) {
-        if (!player.getInventory().contains(s -> s.is(ModItems.RIVAL_LONGBLADE))) {
-            ItemStack blade = ModItems.RIVAL_LONGBLADE.getDefaultInstance();
-            if (player.getInventory().getItem(0).isEmpty()) {
-                player.getInventory().setItem(0, blade);
-            } else {
-                player.getInventory().placeItemBackInInventory(blade);
-            }
-            player.inventoryMenu.broadcastChanges();
+        if (player.getInventory().contains(s -> s.is(ModItems.RIVAL_LONGBLADE))) {
+            return;
         }
+        RoleInitialItems.addInitialItemsForRole(player, ModRoles.RIVAL_BLADES);
+        player.inventoryMenu.broadcastChanges();
     }
 
     /**
@@ -907,9 +925,9 @@ public class RivalBladesRole extends CustomWinnerRole {
         data.outOfCombatTicks = 0;
         data.unlockedTier = 0;
 
-        // 清空全部道具与状态，仅保留白板长刀与一层护盾
+        // 清空全部道具与状态，仅保留白板长刀与一层护盾（物品统一走初始物品发放逻辑）
         winner.getInventory().clearContent();
-        winner.getInventory().setItem(0, RivalLongbladeItem.createBlankStack());
+        RoleInitialItems.addInitialItemsForRole(winner, ModRoles.RIVAL_BLADES);
         winner.inventoryMenu.broadcastChanges();
         winner.removeEffect(MobEffects.GLOWING);
 

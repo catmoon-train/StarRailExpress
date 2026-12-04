@@ -30,9 +30,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.commands.BroadcastCommand;
-import org.agmas.noellesroles.content.item.RivalLongbladeItem;
+import org.agmas.noellesroles.init.RoleInitialItems;
 import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
 import org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladeClashManager;
 import org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladeCombat;
@@ -163,6 +165,26 @@ public class RivalBladesTournamentGameMode extends GameMode {
         }
     }
 
+    /**
+     * 正式开局时播放与常规对立双刃一致的入场运镜。
+     *
+     * <p>常规模式由 {@code RivalBladesRole.initializeMatchPairs(level, true)} 在
+     * {@code OnGameTrueStarted} 时播放；锦标赛的配对是它自己算的，那条路径会直接跳过，
+     * 所以这里显式补播。</p>
+     */
+    @Override
+    public void gameStarted(ServerLevel serverWorld, SREGameWorldComponent gameComponent,
+            ArrayList<ServerPlayer> readyPlayerList) {
+        super.gameStarted(serverWorld, gameComponent, readyPlayerList);
+        for (ServerPlayer player : readyPlayerList) {
+            RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, player);
+            if (data == null || !data.tournament || data.tournamentCandidate || data.rivalUuid == null) {
+                continue;
+            }
+            RivalBladesRole.playOpeningCinematicFor(player);
+        }
+    }
+
     @Override
     public void tickServerGameLoop(ServerLevel serverLevel, SREGameWorldComponent gameWorldComponent) {
         super.tickServerGameLoop(serverLevel, gameWorldComponent);
@@ -176,6 +198,12 @@ public class RivalBladesTournamentGameMode extends GameMode {
         // 有人离开 / 阵亡导致配对不再成对时，立即重排
         if (needsRepair(alive)) {
             reassignAll(serverLevel);
+        }
+
+        // 双方全程发光：常规模式由 RivalBladesRole.tickDueling 维护，
+        // 锦标赛里那条判定被跳过，所以在这里统一给参战双方挂上。
+        if (serverLevel.getGameTime() % 20L == 0L) {
+            refreshGlow(alive);
         }
     }
 
@@ -302,11 +330,21 @@ public class RivalBladesTournamentGameMode extends GameMode {
         data.inClash = false;
         data.wearingCloak = true;
 
-        player.getInventory().clearContent();
-        player.getInventory().setItem(0, RivalLongbladeItem.createBlankStack());
-        player.inventoryMenu.broadcastChanges();
+        grantRoleInitialItems(player);
 
         DreamHealthComponent.KEY.get(player).setHealth(DreamHealthComponent.maxHealth());
+    }
+
+    /**
+     * 用统一物品初始化逻辑发放「对立双刃」的初始物品。
+     *
+     * <p>走 {@link RoleInitialItems#addInitialItemsForRole}，与开局换职业、{@code ModdedRoleAssigned}
+     * 事件走同一条路径（{@code INITIAL_ITEMS_MAP} 登记的白板长刀），不再各自手写发刀。</p>
+     */
+    private static void grantRoleInitialItems(ServerPlayer player) {
+        player.getInventory().clearContent();
+        RoleInitialItems.addInitialItemsForRole(player, ModRoles.RIVAL_BLADES);
+        player.inventoryMenu.broadcastChanges();
     }
 
     /** 开局为一名玩家准备锦标赛状态：标记模式、清空战功、穿披风、发放护盾与长刀。 */
@@ -324,9 +362,24 @@ public class RivalBladesTournamentGameMode extends GameMode {
 
         SREArmorPlayerComponent.KEY.get(player).setArmor(tournamentShields, true);
         DreamHealthComponent.KEY.get(player).setHealth(DreamHealthComponent.maxHealth());
-        player.getInventory().clearContent();
-        player.getInventory().setItem(0, RivalLongbladeItem.createBlankStack());
-        player.inventoryMenu.broadcastChanges();
+        grantRoleInitialItems(player);
+    }
+
+    /**
+     * 给本轮参战的双方刷新发光效果（每 20 tick 一次，持续 40 tick 保证不断档）。
+     * 给本轮参战的双方刷新发光效果（每 20 tick 一次，持续 40 tick 保证不断档）。
+     *
+     * <p>轮空候选不发光：他没有目标，也不该被别人当作目标盯上，
+     * 只在轮空提示里单独告知。</p>
+     */
+    private void refreshGlow(List<ServerPlayer> alive) {
+        for (ServerPlayer player : alive) {
+            RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, player);
+            if (data == null || !data.tournament || data.tournamentCandidate || data.rivalUuid == null) {
+                continue;
+            }
+            player.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, false, false, false));
+        }
     }
 
     /** 存活且仍在场上的锦标赛参与者。 */
@@ -449,6 +502,8 @@ public class RivalBladesTournamentGameMode extends GameMode {
         data.rivalUuid = null;
         data.phase = RivalBladesRoleData.Phase.DUELING;
         data.inClash = false;
+        // 轮空候选不该被当作可攻击目标盯着看，撤掉上一轮的目标发光
+        player.removeEffect(MobEffects.GLOWING);
         data.sync();
 
         player.displayClientMessage(Component.translatable(
