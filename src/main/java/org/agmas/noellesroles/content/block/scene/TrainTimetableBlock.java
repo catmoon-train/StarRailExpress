@@ -53,8 +53,21 @@ public class TrainTimetableBlock extends BaseEntityBlock {
     public static final MapCodec<TrainTimetableBlock> CODEC = simpleCodec(TrainTimetableBlock::new);
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final IntegerProperty PART = IntegerProperty.create("part", 0, 5);
+    /**
+     * 锚点格 = 上排中间（PART = 4）。
+     *
+     * <p>{@link #partOffset} 的行号是相对锚点算的（锚点行偏移 0，下排 -1），
+     * 因此 part=4 的偏移正好是 (0,0,0)，也就是锚点自身——不会出现两格抢同一位置、
+     * 导致某格永远放不进去的情况。
+     */
     public static final int ANCHOR_PART = 4;
     private static final ThreadLocal<Boolean> REMOVING = ThreadLocal.withInitial(() -> false);
+    /**
+     * 地图复制 / 重置期间为 true：此时逐格写入会连续触发 onRemove，
+     * 若每次都清理整块板会把还没写入的格子抹掉，导致重进游戏后时刻表残缺。
+     */
+    public static final java.util.concurrent.atomic.AtomicBoolean BULK_UPDATE =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
 
     // 每格只占整块板的 1/6：形状限于本格 1×1 内，6 格拼起来正好是整块薄板。
     // 若每格都返回整块板形状，选中框会相对当前格子偏到长边，与材质错位。
@@ -95,11 +108,16 @@ public class TrainTimetableBlock extends BaseEntityBlock {
         return facing.getAxis() == Direction.Axis.X ? Direction.SOUTH : Direction.EAST;
     }
 
-    /** 某个 PART 相对于锚点的偏移。 */
+    /**
+     * 某个 PART 相对于锚点的偏移。
+     *
+     * <p>行号相对锚点：下排（part 0~2）为 -1，上排（part 3~5）为 0，
+     * 锚点 part=4 因此落在 (0,0,0) —— 自身所在格。
+     */
     public static BlockPos partOffset(Direction facing, int part) {
         Direction span = spanDirection(facing);
         int col = (part % 3) - 1;
-        int row = part / 3;
+        int row = part / 3 - ANCHOR_PART / 3;
         return new BlockPos(span.getStepX() * col, row, span.getStepZ() * col);
     }
 
@@ -138,7 +156,8 @@ public class TrainTimetableBlock extends BaseEntityBlock {
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (!state.is(newState.getBlock()) && !movedByPiston && !REMOVING.get()) {
+        // 同一方块类型（换 PART）不清理；整块板只在被其它方块替换时清理。
+        if (!state.is(newState.getBlock()) && !movedByPiston && !REMOVING.get() && !BULK_UPDATE.get()) {
             REMOVING.set(true);
             try {
                 Direction facing = state.getValue(FACING);

@@ -34,6 +34,9 @@ public class BlockCopyUtils {
 
         List<Map.Entry<BlockPos, CompoundTag>> pendingBlockEntities = new ArrayList<>();
 
+        // 批量写入期间关闭时刻表等多方块结构的「整块清理」，否则逐格 setBlock 会互相抹除。
+        org.agmas.noellesroles.content.block.scene.TrainTimetableBlock.BULK_UPDATE.set(true);
+        try {
         for (int y = area.minY(); y <= area.maxY(); y++) { // ← 新增 Y 循环
             for (int x = area.minX(); x <= area.maxX(); x++) {
                 for (int z = area.minZ(); z <= area.maxZ(); z++) {
@@ -58,6 +61,9 @@ public class BlockCopyUtils {
                     level.getLightEngine().checkBlock(dstPos);
                 }
             }
+        }
+        } finally {
+            org.agmas.noellesroles.content.block.scene.TrainTimetableBlock.BULK_UPDATE.set(false);
         }
 
         for (Map.Entry<BlockPos, CompoundTag> entry : pendingBlockEntities) {

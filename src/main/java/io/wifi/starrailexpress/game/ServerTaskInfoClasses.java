@@ -741,6 +741,9 @@ public class ServerTaskInfoClasses {
 
         /** 从快照写一个分块（方块 + 该分块内的方块实体）。 */
         private void copyChunkFromSnapshot(BoundingBox chunk) {
+            // 批量写入期间关闭时刻表等多方块结构的「整块清理」，否则逐格 setBlock 会互相抹除。
+            org.agmas.noellesroles.content.block.scene.TrainTimetableBlock.BULK_UPDATE.set(true);
+            try {
             for (int y = chunk.minY(); y <= chunk.maxY(); y++) {
                 for (int x = chunk.minX(); x <= chunk.maxX(); x++) {
                     for (int z = chunk.minZ(); z <= chunk.maxZ(); z++) {
@@ -753,6 +756,9 @@ public class ServerTaskInfoClasses {
                         level.getLightEngine().checkBlock(dst);
                     }
                 }
+            }
+            } finally {
+                org.agmas.noellesroles.content.block.scene.TrainTimetableBlock.BULK_UPDATE.set(false);
             }
             if (blockEntitySnapshot.isEmpty()) {
                 return;

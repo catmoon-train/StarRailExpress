@@ -16,52 +16,51 @@
 package org.agmas.noellesroles.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.wifi.starrailexpress.station.client.StationRenderHelper;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.content.block.scene.TrainTimetableBlock;
 import org.agmas.noellesroles.content.block_entity.scene.TrainTimetableBlockEntity;
 import org.agmas.noellesroles.game.train.TrainRuntime;
-import org.joml.Matrix4f;
 
 /**
- * 时刻表渲染器：6 格中只有锚点格带方块实体，且其方块模型是空模型以避免重复。
- * 这里负责画锚点格那 1/6 的板面（对应纹理中间上方的 1/3×1/2 区域）+ 动态班次文字。
- * 其余 5 格由各自的方块模型渲染，不依赖方块实体，地图复制 / 重进世界后仍稳定显示。
+ * 时刻表渲染器：板面由 6 格各自的方块模型渲染（与举重器材 / 跑步机同一套路子），
+ * 这里只叠最多 3 行动态班次文字。
+ *
+ * <p>坐标换算（板面 3 格宽 × 2 格高，纹理 96×64，每格 32px）：
+ * <ul>
+ *   <li>锚点 = 上排中间格，dispatcher 原点即该格中心，板面局部 X ∈ [-1.5, 1.5]、Y ∈ [-1.5, 0.5]。</li>
+ *   <li>纹理像素 x → 板局部 X = (x - 48) / 32；纹理像素 y → 板局部 Y = 0.5 - (y - 32) / 32。</li>
+ *   <li>三行表格的行中心在纹理 y = 21 / 37 / 53，对应局部 Y = 0.156 / -0.156 / -0.656。</li>
+ * </ul>
+ *
+ * <p>字号按实际字体宽度动态收敛，保证文字既不压到左侧火车图标，也不会超出右侧留白区。
  */
 public class TrainTimetableRenderer implements BlockEntityRenderer<TrainTimetableBlockEntity> {
-    private static final RenderType PANEL_FRONT = RenderType.entityCutoutNoCull(
-            Noellesroles.id("textures/block/train_timetable.png"));
-    private static final RenderType PANEL_BACK = RenderType.entityCutoutNoCull(
-            Noellesroles.id("textures/block/train_timetable_back.png"));
-
-    // 板面局部 Z：与方块模型 from[0,0,5] to[16,16,8] 一致（原点在格中心，即 ±0.5 换算）
-    private static final float Z_BACK = -0.1875F; // 5/16 - 0.5
-    private static final float Z_FRONT = -0.0F;   // 8/16 - 0.5
-    // 锚点格是上排中间：局部 X ∈ [-0.5,0.5]，Y ∈ [0,1]（BE 原点在该格底部）
-    private static final float X0 = -0.5F;
-    private static final float X1 = 0.5F;
-    private static final float Y0 = 0.0F;
-    private static final float Y1 = 1.0F;
-    // 纹理中格上半的 UV：u 5.333~10.667 / 16，v 0~8 / 16
-    private static final float U0 = 5.333334F / 16.0F;
-    private static final float U1 = 10.666666F / 16.0F;
-    private static final float V0 = 0.0F;
-    private static final float V1 = 8.0F / 16.0F;
-
+    /** 最多 3 行班次。 */
     private static final int MAX_ROWS = 3;
-    private static final double TEXT_X = 0.0D;
-    private static final float FIRST_LINE_Y = 0.84F;
-    private static final float LINE_SPACING = 0.5F;
-    private static final float TEXT_SCALE = 0.022F;
+    /** 文字中心 X：纹理右侧留白区（像素 29~92）的中心，对应局部 X ≈ 0.39。 */
+    private static final float TEXT_CENTER_X = 0.39F;
+    /**
+     * 三行文字的局部 Y（格），对应纹理里三条横线的位置。
+     *
+     * <p>板面 3 格宽 × 2 格高，纹理 96×64，dispatcher 原点即锚点（上排中间）格中心。
+     * 纹理像素 y → 板局部 Y = 0.5 - (y - 32) / 32，行中心像素 21 / 37 / 53。
+     */
+    private static final float[] LINE_Y = {0.15625F, -0.15625F, -0.65625F};
+    /** 文字最大允许宽度（格）：右侧留白区从 X = -0.59 到 1.375，留出余量。 */
+    private static final float MAX_TEXT_WIDTH = 1.80F;
+    /** 文字最大缩放；实际缩放还会按字体宽度进一步收敛。 */
+    private static final float MAX_TEXT_SCALE = 0.021F;
     private static final int TEXT_COLOR = 0xFF3E2A14;
+    /** 板正面在方块局部 Z = 16/16 = 1.0（原点已平移到格中心），文字稍微外移避免深度冲突。 */
+    private static final float Z_FRONT = 1.0F;
 
     public TrainTimetableRenderer(BlockEntityRendererProvider.Context context) {
     }
@@ -76,62 +75,50 @@ public class TrainTimetableRenderer implements BlockEntityRenderer<TrainTimetabl
         poseStack.pushPose();
         poseStack.translate(0.5D, 0.0D, 0.5D);
         poseStack.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
+        poseStack.translate(TEXT_CENTER_X, 0.0D, Z_FRONT + 0.006F);
 
-        Matrix4f matrix = poseStack.last().pose();
-        PoseStack.Pose pose = poseStack.last();
-
-        // 正面：纹理中间 1/3 的上半段
-        VertexConsumer front = bufferSource.getBuffer(PANEL_FRONT);
-        quad(front, matrix, pose, X0, Y0, Z_FRONT, X1, Y0, Z_FRONT, X1, Y1, Z_FRONT, X0, Y1, Z_FRONT,
-                U0, V0, U1, V1, packedLight, packedOverlay, 0.0F, 0.0F, 1.0F);
-
-        // 背面 + 四条边
-        VertexConsumer back = bufferSource.getBuffer(PANEL_BACK);
-        quad(back, matrix, pose, X1, Y0, Z_BACK, X0, Y0, Z_BACK, X0, Y1, Z_BACK, X1, Y1, Z_BACK,
-                U0, V0, U1, V1, packedLight, packedOverlay, 0.0F, 0.0F, -1.0F);
-        quad(back, matrix, pose, X0, Y1, Z_BACK, X1, Y1, Z_BACK, X1, Y1, Z_FRONT, X0, Y1, Z_FRONT,
-                0.0F, 0.0F, 1.0F, 0.125F, packedLight, packedOverlay, 0.0F, 1.0F, 0.0F);
-        quad(back, matrix, pose, X0, Y0, Z_FRONT, X1, Y0, Z_FRONT, X1, Y0, Z_BACK, X0, Y0, Z_BACK,
-                0.0F, 0.875F, 1.0F, 1.0F, packedLight, packedOverlay, 0.0F, -1.0F, 0.0F);
-        quad(back, matrix, pose, X0, Y0, Z_BACK, X0, Y0, Z_FRONT, X0, Y1, Z_FRONT, X0, Y1, Z_BACK,
-                0.0F, 0.0F, 0.125F, 1.0F, packedLight, packedOverlay, -1.0F, 0.0F, 0.0F);
-        quad(back, matrix, pose, X1, Y0, Z_FRONT, X1, Y0, Z_BACK, X1, Y1, Z_BACK, X1, Y1, Z_FRONT,
-                0.875F, 0.0F, 1.0F, 1.0F, packedLight, packedOverlay, 1.0F, 0.0F, 0.0F);
-
-        // 动态班次文字
-        poseStack.pushPose();
-        poseStack.translate(TEXT_X, 0.0D, Z_FRONT + 0.006F);
         TrainRuntime.DepartureInfo[] schedule = be.getSchedule();
         if (schedule.length == 0) {
-            StationRenderHelper.drawCenteredText(poseStack, bufferSource,
+            drawLine(poseStack, bufferSource,
                     Component.translatable("block.noellesroles.train_timetable.no_train").getString(),
-                    FIRST_LINE_Y, TEXT_SCALE, TEXT_COLOR);
+                    LINE_Y[0]);
         } else {
             int rows = Math.min(schedule.length, MAX_ROWS);
             for (int i = 0; i < rows; i++) {
                 TrainRuntime.DepartureInfo info = schedule[i];
                 String text = Component.translatable("block.noellesroles.train_timetable.countdown",
                         String.valueOf(info.label()), info.seconds()).getString();
-                StationRenderHelper.drawCenteredText(poseStack, bufferSource, text,
-                        FIRST_LINE_Y - i * LINE_SPACING, TEXT_SCALE, TEXT_COLOR);
+                drawLine(poseStack, bufferSource, text, LINE_Y[i]);
             }
         }
         poseStack.popPose();
-        poseStack.popPose();
     }
 
-    private static void quad(VertexConsumer vc, Matrix4f matrix, PoseStack.Pose pose,
-            float x0, float y0, float z0, float x1, float y1, float z1,
-            float x2, float y2, float z2, float x3, float y3, float z3,
-            float u0, float v0, float u1, float v1, int light, int overlay,
-            float nx, float ny, float nz) {
-        vc.addVertex(matrix, x0, y0, z0).setUv(u0, v1).setColor(255, 255, 255, 255)
-                .setLight(light).setOverlay(overlay).setNormal(pose, nx, ny, nz);
-        vc.addVertex(matrix, x1, y1, z1).setUv(u1, v1).setColor(255, 255, 255, 255)
-                .setLight(light).setOverlay(overlay).setNormal(pose, nx, ny, nz);
-        vc.addVertex(matrix, x2, y2, z2).setUv(u1, v0).setColor(255, 255, 255, 255)
-                .setLight(light).setOverlay(overlay).setNormal(pose, nx, ny, nz);
-        vc.addVertex(matrix, x3, y3, z3).setUv(u0, v0).setColor(255, 255, 255, 255)
-                .setLight(light).setOverlay(overlay).setNormal(pose, nx, ny, nz);
+    /**
+     * 画一行文字：按实际字体宽度收敛缩放，保证不压到左侧火车图标、也不超出右侧留白区。
+     */
+    private static void drawLine(PoseStack poseStack, MultiBufferSource bufferSource,
+            String text, float y) {
+        if (text == null || text.isEmpty()) {
+            return;
+        }
+        Font font = Minecraft.getInstance().font;
+        float scale = MAX_TEXT_SCALE;
+        float rawWidth = font.width(text);
+        if (rawWidth > 0.0F) {
+            // 字体宽度单位是像素，/16 得到格；超宽时按比例收敛缩放。
+            float widthInBlocks = rawWidth / 16.0F * scale;
+            if (widthInBlocks > MAX_TEXT_WIDTH) {
+                scale *= MAX_TEXT_WIDTH / widthInBlocks;
+            }
+        }
+        StationRenderHelper.drawCenteredText(poseStack, bufferSource, text, y, scale, TEXT_COLOR);
+    }
+
+    // 与项目内其它 BER（WarpPad / HoloScreen / StartCrystal）保持一致：
+    // 板面跨 3 格宽、锚点 BE 只占 1 格，必须允许离屏渲染，否则远处看不到文字。
+    @Override
+    public boolean shouldRenderOffScreen(TrainTimetableBlockEntity blockEntity) {
+        return true;
     }
 }
