@@ -96,6 +96,7 @@
   "effect.noellesroles.dreamcore_filter.desc": "梦核滤镜：纯视觉沉浸式后处理。",
   "effect.noellesroles.backrooms_filter.desc": "后室滤镜：VHS 录像带式后室画面，纯视觉，无玩法副作用。",
   "effect.noellesroles.player_isolation.desc": "看不见也听不见其他玩家。",
+  "effect.noellesroles.player_voice_isolation.desc": "玩家语音隔离：听不到其他玩家的语音，游戏音效、音乐与环境声不受影响。",
   "effect.noellesroles.heavy_metal_voice.desc": "让语音聊天的音色变低沉。等级越高降得越多。",
   "effect.noellesroles.voice_range_boost.desc": "扩大语音传播范围。等级越高传得越远。",
   "effect.noellesroles.loud_voice.desc": "大嗓门：语音传播范围扩大到 8 倍，取代原版幸运作为噪声制造者的扩音状态。",

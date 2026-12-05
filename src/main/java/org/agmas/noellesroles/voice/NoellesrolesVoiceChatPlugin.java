@@ -100,6 +100,10 @@ public class NoellesrolesVoiceChatPlugin implements VoicechatPlugin {
     if (receiverPlayer.hasEffect(ModEffects.PLAYER_ISOLATION) || senderPlayer.hasEffect(ModEffects.PLAYER_ISOLATION)) {
       return true;
     }
+    // 玩家语音隔离只拦接收端：拥有者仍能说话，其它游戏声音也不受影响。
+    if (receiverPlayer.hasEffect(ModEffects.PLAYER_VOICE_ISOLATION)) {
+      return true;
+    }
     if (receiverPlayer.hasEffect(ModEffects.DEAFNESS)) {
       return true;
     }

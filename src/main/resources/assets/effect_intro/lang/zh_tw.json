@@ -96,6 +96,7 @@
   "effect.noellesroles.dreamcore_filter.desc": "夢核濾鏡：純視覺沉浸式後處理。",
   "effect.noellesroles.backrooms_filter.desc": "後室濾鏡：VHS 錄影帶式後室畫面，純視覺，無玩法副作用。",
   "effect.noellesroles.player_isolation.desc": "看不見也聽不見其他玩家。",
+  "effect.noellesroles.player_voice_isolation.desc": "玩家語音隔離：聽不到其他玩家的語音，遊戲音效、音樂與環境聲不受影響。",
   "effect.noellesroles.heavy_metal_voice.desc": "讓語音聊天的音色變低沉。等級越高降得越多。",
   "effect.noellesroles.voice_range_boost.desc": "擴大語音傳播範圍。等級越高傳得越遠。",
   "effect.noellesroles.loud_voice.desc": "大嗓門：語音傳播範圍擴大到 8 倍，取代原版幸運作為噪聲製造者的擴音狀態。",

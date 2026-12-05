@@ -103,7 +103,7 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
 
     /** 局末或换人时清除药水与死亡惩罚，避免跨局残留。 */
     public void clearRestrictions() {
-        player.removeEffect(ModEffects.DEAFNESS);
+        player.removeEffect(ModEffects.PLAYER_VOICE_ISOLATION);
         DeathPenaltyComponent.KEY.get(player).setStickyPenalty(false);
     }
 
@@ -216,8 +216,8 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
     }
 
     private void applyRestrictions(ServerPlayer sp) {
-        if (!sp.hasEffect(ModEffects.DEAFNESS)) {
-            sp.addEffect(new MobEffectInstance(ModEffects.DEAFNESS, -1, 0, false, false, true));
+        if (!sp.hasEffect(ModEffects.PLAYER_VOICE_ISOLATION)) {
+            sp.addEffect(new MobEffectInstance(ModEffects.PLAYER_VOICE_ISOLATION, -1, 0, false, false, true));
         }
         // sticky 惩罚不会被医生/阴谋家/复活/计时等常规条件解除，也不会再刷“视野恢复”提示。
         DeathPenaltyComponent.KEY.get(sp).setStickyPenalty(true);
