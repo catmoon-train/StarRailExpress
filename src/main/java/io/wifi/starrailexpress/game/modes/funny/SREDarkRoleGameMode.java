@@ -76,7 +76,9 @@ public class SREDarkRoleGameMode extends SRECustomRoleGameMode {
         while (pool.size() < players.size()) pool.add(TMMRoles.CIVILIAN);
         for (ServerPlayer player : players) {
             names.put(player.getUUID(), player.getGameProfile().getName());
-            teams.put(player.getUUID(), CustomRoleGameModeTeamsPlayerComponent.KEY.get(player).getTeam());
+            var component = CustomRoleGameModeTeamsPlayerComponent.KEY.get(player);
+            teams.put(player.getUUID(), component.getTeam());
+            if (component.getDarkGoal() != null) component.setDarkGoal(null);
         }
     }
 
@@ -177,18 +179,25 @@ public class SREDarkRoleGameMode extends SRECustomRoleGameMode {
             UUID target = targets.get(chooser);
             if (target == null) continue;
             if (player.containerMenu instanceof DarkPickMenu) player.closeContainer();
-            SRERole own = assigned.get(chooser);
-            SRERole other = assigned.get(target);
-            String goal;
-            if (neutral(own)) goal = "original";
-            else if (pairVictory(chooser)) goal = "pair";
-            else if (neutral(other)) goal = "neutral";
-            else goal = own.winWithKiller() ? "killer" : "innocent";
-            var message = Component.translatable("gui.sre.dark_pick.goal." + goal,
-                    names.get(target), RoleUtils.getRoleOrModifierNameWithColor(other));
-            if (neutral(own)) message.append(" ").append(own.getGoal());
+            var message = goalMessage(chooser);
+            CustomRoleGameModeTeamsPlayerComponent.KEY.get(player).setDarkGoal(message);
             SRENetworkMessageUtils.sendBroadcast(player, message);
         }
+    }
+
+    private Component goalMessage(UUID chooser) {
+        UUID target = targets.get(chooser);
+        SRERole own = assigned.get(chooser);
+        SRERole other = assigned.get(target);
+        String goal;
+        if (neutral(own)) goal = "original";
+        else if (pairVictory(chooser)) goal = "pair";
+        else if (neutral(other)) goal = "neutral";
+        else goal = own.winWithKiller() ? "killer" : "innocent";
+        var message = Component.translatable("gui.sre.dark_pick.goal." + goal,
+                names.get(target), RoleUtils.getRoleOrModifierNameWithColor(other));
+        if (neutral(own)) message.append(" ").append(own.getGoal());
+        return message;
     }
 
     private static boolean neutral(SRERole role) {
@@ -205,26 +214,42 @@ public class SREDarkRoleGameMode extends SRECustomRoleGameMode {
     public WinStatus allowGameEnd(ServerLevel world, WinStatus status, boolean loose, SREGameWorldComponent game) {
         if (roleSelectTimeout >= 0) return WinStatus.NONE;
         WinStatus result = super.allowGameEnd(world, status, loose, game);
-        if (result != WinStatus.NOT_MODIFY || assigned.size() != names.size()) return result;
-        if (status != WinStatus.NONE && status != WinStatus.KILLERS && status != WinStatus.PASSENGERS
-                && status != WinStatus.TIME) return result;
+        if (assigned.size() != names.size()) return result;
+        WinStatus proposedStatus = result == WinStatus.NOT_MODIFY ? status : result;
+        if (proposedStatus == WinStatus.PASSENGERS || proposedStatus == WinStatus.TIME) return result;
+        if (proposedStatus != WinStatus.KILLERS && proposedStatus != WinStatus.NONE) return result;
+        if (result == WinStatus.NONE) return result; // 职业锁局仍由原来的事件处理。
 
-        List<UUID> alive = world.players().stream().filter(GameUtils::isPlayerAliveAndSurvival)
-                .map(Player::getUUID).limit(3).toList();
+        var alive = world.players().stream().filter(GameUtils::isPlayerAliveAndSurvival)
+                .map(Player::getUUID).toList();
+        if (proposedStatus == WinStatus.KILLERS) {
+            // 独立狼死亡后，目标仍能替它达成条件。
+            boolean pending = targets.entrySet().stream().anyMatch(entry -> assigned.get(entry.getKey()).winWithKiller()
+                    && pairVictory(entry.getKey())
+                    && (alive.contains(entry.getKey()) || alive.contains(entry.getValue())));
+            if (pending) {
+                var pairs = pairWinners(alive, Set.of());
+                return pairs.isEmpty() ? WinStatus.NONE : finishPairs(world, pairs);
+            }
+        }
         Set<UUID> ordinaryWinners = new HashSet<>();
-        if (status != WinStatus.NONE) {
+        if (proposedStatus == WinStatus.KILLERS) {
             // 部分中立（如佣兵）能跟随普通结局。先用拟议结果询问职业，避免把这类胜利吞掉。
             var proposed = new SREGameRoundEndComponent(world) {
                 @Override
                 public WinStatus getWinStatus() {
-                    return status;
+                    return proposedStatus;
                 }
             };
             ordinaryWinners = ordinaryWinners(world, proposed, game);
         }
         if (!ordinaryWinners.isEmpty()) return result;
         Set<UUID> independentWinners = pairWinners(alive, ordinaryWinners);
-        if (independentWinners.isEmpty()) return status == WinStatus.TIME ? result : WinStatus.NONE;
+        if (independentWinners.isEmpty()) return WinStatus.NONE;
+        return finishPairs(world, independentWinners);
+    }
+
+    private WinStatus finishPairs(ServerLevel world, Set<UUID> independentWinners) {
         var end = SREGameRoundEndComponent.KEY.get(world);
         end.CustomWinnerID = "dark_role_pick";
         end.CustomWinnerColor = 0xB391E8;
@@ -281,7 +306,9 @@ public class SREDarkRoleGameMode extends SRECustomRoleGameMode {
         List<UUID> alive = world.players().stream().filter(GameUtils::isPlayerAliveAndSurvival)
                 .map(Player::getUUID).toList();
         winners.addAll(ordinary);
-        winners.addAll(pairWinners(alive, ordinary));
+        if (end.getWinStatus() != WinStatus.PASSENGERS && end.getWinStatus() != WinStatus.TIME) {
+            winners.addAll(pairWinners(alive, ordinary));
+        }
     }
 
     @Override

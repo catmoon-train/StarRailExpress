@@ -206,6 +206,17 @@ public class CommonClientHudRenderer {
             HudMoodRenderer.renderHud(player, font, guiGraphics, deltaTracker);
             MiniGameHudRenderer.render(player, font, guiGraphics, trueDeltaTracker);
             MobRiotHudRenderer.render(font, guiGraphics);
+            if (SREClient.gameComponent.getGameMode() instanceof io.wifi.starrailexpress.game.modes.funny.SREDarkRoleGameMode
+                    && SREClient.gameComponent.getGameStatus() == io.wifi.starrailexpress.cca.SREGameWorldComponent.GameStatus.ACTIVE) {
+              var goal = io.wifi.starrailexpress.cca.gamemode.CustomRoleGameModeTeamsPlayerComponent.KEY.get(player).getDarkGoal();
+              if (goal != null) {
+                int y = Math.max(HudMoodRenderer.getHudBottom(), MiniGameHudRenderer.getHudBottom()) + 4;
+                for (var line : font.split(goal, Math.max(80, guiGraphics.guiWidth() / 2 - 10))) {
+                  guiGraphics.drawString(font, line, 5, y, 0xFFFFFFFF);
+                  y += font.lineHeight + 1;
+                }
+              }
+            }
           }
           guiGraphics.pose().popPose();
         }
