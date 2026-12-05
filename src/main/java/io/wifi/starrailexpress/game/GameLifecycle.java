@@ -676,8 +676,9 @@ final class GameLifecycle {
         HoanMeirinFistPunchHandler.PUNCH_RECORDS.clear();
         RadioItem.RADIO_GROUP.clear();
 
-        // reset game component
-        roundEnd.resetCustomWinnerData();
+        // 只清自定义胜者列表，保留 CustomWinnerID/Title/Subtitle 供结算 HUD 解析翻译键。
+        // 完整清理放在下一局 trueStartGame 开头；否则客户端拿到空 ID 会回退到 generic 文案。
+        roundEnd.CustomWinnerPlayers.clear();
 
         SREGameTimeComponent.KEY.get(world).reset();
         gameComponent.clearRoleMap(false);
