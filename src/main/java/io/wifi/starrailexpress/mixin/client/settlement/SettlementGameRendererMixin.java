@@ -15,9 +15,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(value = GameRenderer.class, priority = 2500)
 public abstract class SettlementGameRendererMixin {
 
+    /**
+     * 视场只在结算真正接管镜头时覆盖。
+     *
+     * <p>旧实现只判断 {@code isActive()}，收尾/离场（FINISHING/DONE）也继续把 FOV 锁在结算的
+     * {@code smoothFov}（46°）上——镜头早已交回玩家，视野却还停在舞台广角，看起来就是“结束后视角被放大”。
+     * 现在与相机接管保持同一口径：交还镜头后立刻回到原版（设置值 + 用户缩放/运镜）。
+     */
     @Inject(method = "getFov", at = @At("HEAD"), cancellable = true)
     private void settlement$fov(Camera camera, float partial, boolean useSetting, CallbackInfoReturnable<Double> cir) {
-        if (!SettlementClient.isActive()) return;
+        if (!SettlementClient.ownsCamera()) return;
         cir.setReturnValue(settlement$fovValue());
     }
 
@@ -43,7 +50,8 @@ public abstract class SettlementGameRendererMixin {
 
     @Inject(method = "resetProjectionMatrix", at = @At("HEAD"))
     private void settlement$projection(org.joml.Matrix4f matrix, CallbackInfo ci) {
-        if (!SettlementClient.isActive()) return;
+        // 与 FOV 同一口径：只有结算接管镜头时才改写世界投影，交还后原版自行处理。
+        if (!SettlementClient.ownsCamera()) return;
         GameRenderer renderer = (GameRenderer) (Object) this;
         // 覆盖眩晕/重力反转等世界投影修改，保留原版透视构造；不影响最终 GUI 投影。
         matrix.set(renderer.getProjectionMatrix(settlement$fovValue()));

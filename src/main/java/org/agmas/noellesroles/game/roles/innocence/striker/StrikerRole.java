@@ -56,5 +56,6 @@ public class StrikerRole extends NormalRole {
                         .showOnHud(true)
                         .announceToSelf(false)
                         .build());
+        StrikerRoleData.register();
     }
 }

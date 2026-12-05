@@ -913,5 +913,10 @@
   "announcement.star.goals.investor": "所有或一无所有。",
   "announcement.star.role.striker": "前锋",
   "announcement.star.role.noellesroles.striker": "前锋",
-  "announcement.star.goals.striker": "开启「跑位」拉扯身位、触发「射门标记」，并用比赛用球支援队友！"
+  "announcement.star.goals.striker": "开启「跑位」拉扯身位、触发「射门标记」，并用比赛用球支援队友！",
+  "announcement.star.win.generic": "%s 获胜！",
+  "game.win.star.generic": "%s 取得了本局的胜利。",
+  "announcement.star.win.chair_wheel_race": "轮椅竞速冠军诞生！",
+  "announcement.star.win.echo_freight": "回声托运站结束",
+  "game.win.star.echo_freight": "回声托运站本局已结束。"
 }

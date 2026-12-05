@@ -70,6 +70,7 @@
     "client.settlement.SettlementGameRendererMixin",
     "client.settlement.SettlementFinalOverlayMixin",
     "client.settlement.SettlementLevelMixin",
+    "client.settlement.SettlementWorldRenderMixin",
     "client.settlement.SettlementBlockEntityMixin",
     "client.settlement.SettlementGuiMixin",
     "client.settlement.SettlementEntityMixin",

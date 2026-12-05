@@ -913,5 +913,10 @@
   "announcement.star.goals.investor": "低買高賣，活到最後依附勝者。",
   "announcement.star.role.striker": "前鋒",
   "announcement.star.role.noellesroles.striker": "前鋒",
-  "announcement.star.goals.striker": "開啟「跑位」拉扯身位、觸發「射門標記」，並用比賽用球掩護隊友！"
+  "announcement.star.goals.striker": "開啟「跑位」拉扯身位、觸發「射門標記」，並用比賽用球掩護隊友！",
+  "announcement.star.win.generic": "%s 獲勝！",
+  "game.win.star.generic": "%s 取得了本局的勝利。",
+  "announcement.star.win.chair_wheel_race": "輪椅競速冠軍誕生！",
+  "announcement.star.win.echo_freight": "回聲托運站結束",
+  "game.win.star.echo_freight": "回聲托運站本局已結束。"
 }

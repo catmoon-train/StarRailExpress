@@ -44,16 +44,17 @@ import net.minecraft.util.Mth;
  * {@link io.wifi.starrailexpress.api.RoleTeam} 阵营分组、逐句换行、可滚动。
  *
  * <p>
- * 每人可选 {@code ClientVoteCache.getMaxSelectCount()} 个池子：点击行切换选中，
- * <b>Enter / 空格</b>提交。池子内容不额外走网络包——界面按选项的
- * {@code resultId}（{@code role_pool:<id>}）在客户端自己解析
+ * 每人可选 {@code ClientVoteCache.getMaxSelectCount()} 个池子：点击行即选中，
+ * 选满后（或点已选中的行取消后）<b>立刻把当前选择发出去</b>，不再需要按 Enter 提交。
+ * 池子内容不额外走网络包——界面按选项的 {@code resultId}（{@code role_pool:<id>}）在客户端自己解析
  * （{@link RolePoolRegistry}），拿不到时回退到选项自带的说明文字。
  */
 public final class RolePoolVoteScreen extends Screen {
     private static final int ROW_H = 31;
     private static final int HEADER_H = 28;
     private static final int DETAIL_LINE_H = 11;
-
+    /** 多选时，停止点击多久后自动把当前选择发出去（毫秒）。 */
+    private static final long MULTI_CLICK_GRACE_MS = 260L;
     private int focusIndex;
     private int hoveredIndex = -1;
     private float scroll;
@@ -66,6 +67,10 @@ public final class RolePoolVoteScreen extends Screen {
     private List<FormattedCharSequence> detailCache = List.of();
     /** 本机当前勾选的池子（提交前的临时状态，顺序即显示的选择序号）。 */
     private final LinkedHashSet<Integer> selection = new LinkedHashSet<>();
+    /** 本次已发出的选择（服务端未确认前的回显 / 与待提交选择比较，避免重复发包）。 */
+    private final LinkedHashSet<Integer> sentSelection = new LinkedHashSet<>();
+    /** 最近一次点击的处理时刻，用来把连续点击合并成一次提交。 */
+    private long lastClickAt;
 
     public RolePoolVoteScreen() {
         super(Component.translatable("gui.sre.role_pool_vote.title"));
@@ -77,6 +82,23 @@ public final class RolePoolVoteScreen extends Screen {
         if (size > 0) {
             focusIndex = Mth.clamp(focusIndex, 0, size - 1);
         }
+        syncVoteState();
+    }
+
+    /**
+     * 把“已发出 / 已确认”的投票同步到本界面：
+     * 服务端确认后（{@link ClientVoteCache#hasVoted}）把界面选择锁定成服务端记录的选择，
+     * 避免撤销勾选等操作让界面和实际票数不一致。
+     */
+    private void syncVoteState() {
+        if (!ClientVoteCache.hasVoted()) {
+            return;
+        }
+        lastClickAt = 0L;
+        selection.clear();
+        selection.addAll(ClientVoteCache.getSelectedIndices());
+        sentSelection.clear();
+        sentSelection.addAll(selection);
     }
 
     @Override
@@ -86,7 +108,9 @@ public final class RolePoolVoteScreen extends Screen {
         // 模式投票 → 职业池投票的过场（如果刚才是模式投票）
         VoteFlowTransition.beginIfArmed();
         selection.clear();
+        sentSelection.clear();
         selection.addAll(ClientVoteCache.getSelectedIndices());
+        sentSelection.addAll(selection);
         if (!selection.isEmpty()) {
             focusIndex = Mth.clamp(selection.iterator().next(), 0,
                     Math.max(0, ClientVoteCache.getOptions().size() - 1));
@@ -160,7 +184,10 @@ public final class RolePoolVoteScreen extends Screen {
             }
             int rowAlpha = Math.round(255.0F * rowIn);
             if (selected) {
-                int pulse = 70 + (int) (Math.sin(System.currentTimeMillis() / 220.0 + i) * 18.0);
+                // 已发出投票的行用更亮的底色，便于区分“点过 / 已投”
+                int pulse = sentSelection.contains(i)
+                        ? 104 + (int) (Math.sin(System.currentTimeMillis() / 220.0 + i) * 24.0)
+                        : 70 + (int) (Math.sin(System.currentTimeMillis() / 220.0 + i) * 18.0);
                 g.fillGradient(x + 5 + rowShift, rowY + 2, x + w - 5, rowY + ROW_H - 2,
                         VoteFlowFrame.withAlpha(SRETheme.SELECTED_TOP, Math.min(rowAlpha, pulse)),
                         VoteFlowFrame.withAlpha(SRETheme.SELECTED_BOTTOM, Math.min(rowAlpha, 42)));
@@ -255,9 +282,17 @@ public final class RolePoolVoteScreen extends Screen {
         if (ClientVoteCache.hasVoted()) {
             state = Component.translatable("gui.sre.vote_flow.voted");
             stateColor = VoteFlowFrame.GOLD;
+        } else if (ClientVoteCache.isSubmitPending()) {
+            // 已发出投票包，等服务端确认：给一句明确的回执，避免玩家以为没点上
+            state = Component.translatable("gui.sre.role_pool_vote.hint_sent");
+            stateColor = VoteFlowFrame.GOLD;
         } else if (selection.isEmpty()) {
             state = Component.translatable("gui.sre.role_pool_vote.hint_select", maxSelect());
             stateColor = VoteFlowFrame.MUTED;
+        } else if (selection.size() < maxSelect()) {
+            state = Component.translatable("gui.sre.role_pool_vote.hint_keep_clicking",
+                    selection.size(), maxSelect());
+            stateColor = VoteFlowFrame.GOLD_DIM;
         } else {
             state = Component.translatable("gui.sre.role_pool_vote.hint_confirm", selection.size(), maxSelect());
             stateColor = VoteFlowFrame.GOLD_DIM;
@@ -349,13 +384,21 @@ public final class RolePoolVoteScreen extends Screen {
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0 && hoveredIndex >= 0) {
             changeFocus(hoveredIndex);
-            toggleSelection(hoveredIndex);
+            onRowClicked(hoveredIndex);
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
-    private void toggleSelection(int index) {
+    /**
+     * 点一下就投票：
+     *
+     * <p>
+     * 点击行 → 切换该池子的选中状态 → 立刻把当前选择发给服务端。单选（{@code maxSelect()} 为 1）时
+     * 一次点击就是一次完整投票；多选时会继续累加，选满即发出，点已选中的行则取消该池子并立即更新投票。
+     * 界面不再需要 Enter 提交这一步。
+     */
+    private void onRowClicked(int index) {
         if (ClientVoteCache.hasVoted()) {
             playClick(0.8F);
             return;
@@ -365,20 +408,50 @@ public final class RolePoolVoteScreen extends Screen {
         } else if (selection.size() < maxSelect()) {
             selection.add(index);
         } else {
-            // 已选满：保持原选择，仅提示（再点一次同一个池子可取消）
+            // 已选满：保持原选择，仅提示（再点一次同一个池子可取消并立即生效）
             playClick(0.8F);
             return;
         }
         playClick(1.15F);
+        maybeSubmit();
+    }
+
+    /**
+     * 选中数达到上限就立即投票；不足上限时略等一小会儿（多选场景连续点击），
+     * 若这段时间内没有新的点击，就把现有选择也发出去，保证“点一下就投”始终成立。
+     */
+    private void maybeSubmit() {
+        if (selection.size() >= maxSelect()) {
+            submit();
+        }
+        lastClickAt = System.currentTimeMillis();
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (lastClickAt > 0 && selection.size() < maxSelect()
+                && System.currentTimeMillis() - lastClickAt >= MULTI_CLICK_GRACE_MS) {
+            lastClickAt = 0L;
+            submit();
+        }
     }
 
     private void submit() {
-        if (ClientVoteCache.hasVoted() || selection.isEmpty() || ClientVoteCache.getOptions().isEmpty()) {
+        if (ClientVoteCache.hasVoted() || ClientVoteCache.isSubmitPending() || selection.isEmpty()
+                || ClientVoteCache.getOptions().isEmpty()) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        // 同一次点击可能被重复分发，最短间隔内只发一个包
+        if (!ClientVoteCache.canSubmitNow(now) || selection.equals(sentSelection)) {
             return;
         }
         List<Integer> indices = List.copyOf(selection);
         ClientPlayNetworking.send(new VoteCastC2SPacket(indices));
-        ClientVoteCache.onVoteSubmitted(indices);
+        ClientVoteCache.onSubmitSent(indices, now);
+        sentSelection.clear();
+        sentSelection.addAll(indices);
         playClick(1.0F);
     }
 

@@ -24,6 +24,7 @@ import io.wifi.starrailexpress.cca.SREGameRoundEndComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.index.TMMItems;
+import io.wifi.starrailexpress.util.SRENetworkMessageUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -175,6 +176,9 @@ public class RivalBladesTournamentGameMode extends GameMode {
         for (ServerPlayer player : readyPlayerList) {
             if (!player.getInventory().contains(s -> s.is(ModItems.RIVAL_LONGBLADE))) {
                 grantRoleInitialItems(player);
+            } else if (!player.getInventory().contains(s -> s.is(TMMItems.LOCKPICK))) {
+                player.getInventory().add(TMMItems.LOCKPICK.getDefaultInstance());
+                player.inventoryMenu.broadcastChanges();
             }
         }
 
@@ -362,6 +366,7 @@ public class RivalBladesTournamentGameMode extends GameMode {
         // 重置技能冷却与物品冷却
         SREAbilityPlayerComponent.KEY.get(player).init();
         player.getCooldowns().removeCooldown(ModItems.RIVAL_LONGBLADE);
+        player.getCooldowns().removeCooldown(TMMItems.LOCKPICK);
         player.getCooldowns().removeCooldown(ModItems.SLIME_GRENADE);
         player.getCooldowns().removeCooldown(ModItems.INCENDIARY_GRENADE);
         player.getCooldowns().removeCooldown(TMMItems.GRENADE);
@@ -374,15 +379,16 @@ public class RivalBladesTournamentGameMode extends GameMode {
     }
 
     /**
-     * 用统一物品初始化逻辑发放「对立双刃」的初始物品。
+     * 用统一物品初始化逻辑发放「对立双刃」的初始物品，并额外发放开锁器。
      */
     private static void grantRoleInitialItems(ServerPlayer player) {
         player.getInventory().clearContent();
         RoleInitialItems.addInitialItemsForRole(player, ModRoles.RIVAL_BLADES);
+        player.getInventory().add(TMMItems.LOCKPICK.getDefaultInstance());
         player.inventoryMenu.broadcastChanges();
     }
 
-    /** 开局为一名玩家准备锦标赛状态：标记模式、清空战功、穿披风、发放半盾与觉醒长刀。 */
+    /** 开局为一名玩家准备锦标赛状态：标记模式、清空战功、穿披风、清发光、发放半盾与初始装备。 */
     private void prepareTournamentPlayer(ServerPlayer player, int tournamentShields) {
         RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, player);
         if (data == null) {
@@ -395,6 +401,7 @@ public class RivalBladesTournamentGameMode extends GameMode {
         data.wearingCloak = true;
         data.sync();
 
+        player.removeEffect(MobEffects.GLOWING);
         SREArmorPlayerComponent.KEY.get(player).setArmor(tournamentShields, true);
         DreamHealthComponent.KEY.get(player).setHealth(DreamHealthComponent.maxHealth());
         grantRoleInitialItems(player);
@@ -590,21 +597,34 @@ public class RivalBladesTournamentGameMode extends GameMode {
         }
     }
 
-    /** 给玩家本人发送「你的目标：XXX」（聊天栏 + ActionBar + 个人顶部播报）。 */
+    /** 给玩家本人发送「你的目标：XXX」（Title 标题 + 聊天栏 + ActionBar + 个人顶部播报）。 */
     private static void notifyTargetAssigned(ServerPlayer player, ServerPlayer target) {
         Component targetMsg = Component.translatable(
                 "message.noellesroles.rival_blades.tournament.your_target", target.getDisplayName())
                 .withStyle(ChatFormatting.RED);
+        Component titleMsg = Component.translatable(
+                "message.noellesroles.rival_blades.tournament.your_target", target.getDisplayName())
+                .withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
+        SRENetworkMessageUtils.sendTitleTime(player, 10, 50, 15);
+        SRENetworkMessageUtils.sendTitle(player, titleMsg);
+        SRENetworkMessageUtils.sendSubtitle(player, Component.empty());
         player.displayClientMessage(targetMsg, false);
         player.displayClientMessage(targetMsg, true);
         BroadcastCommand.BroadcastMessage(player, targetMsg, BROADCAST_TICKS);
     }
 
-    /** 给轮空候选玩家发送「本轮轮空等待」提示（聊天栏 + ActionBar + 个人顶部播报）。 */
+    /** 给轮空候选玩家发送「本轮轮空等待」提示（Title 标题 + 聊天栏 + ActionBar + 个人顶部播报）。 */
     private static void notifyCandidate(ServerPlayer player) {
         Component candidateMsg = Component.translatable(
                 "message.noellesroles.rival_blades.tournament.candidate")
                 .withStyle(ChatFormatting.YELLOW);
+        SRENetworkMessageUtils.sendTitleTime(player, 10, 50, 15);
+        SRENetworkMessageUtils.sendTitle(player, Component.translatable(
+                "hud.noellesroles.rival_blades.candidate")
+                .withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD));
+        SRENetworkMessageUtils.sendSubtitle(player, Component.translatable(
+                "message.noellesroles.rival_blades.tournament.candidate")
+                .withStyle(ChatFormatting.GRAY));
         player.displayClientMessage(candidateMsg, false);
         player.displayClientMessage(candidateMsg, true);
         BroadcastCommand.BroadcastMessage(player, candidateMsg, BROADCAST_TICKS);
