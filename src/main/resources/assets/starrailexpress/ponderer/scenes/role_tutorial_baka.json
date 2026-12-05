@@ -501,13 +501,13 @@
             "lines": [
               {
                 "en_us": "You can close the Exam Grinder's exam page directly, but still suffer the Sanity-drain penalty.",
-                "zh_cn": "你可以直接关闭小镇做题家的考试页面，但你仍会受到san值降低惩罚。",
-                "zh_tw": "你可以直接關閉小鎮做題家的考試頁面，但你仍會受到san值降低懲罰。"
+                "zh_cn": "你可以直接关闭小镇做题家的考试页面，但你仍会受到心情值降低惩罚。",
+                "zh_tw": "你可以直接關閉小鎮做題家的考試頁面，但你仍會受到心情值降低懲罰。"
               },
               {
                 "en_us": "Success grants 200 coin; otherwise Sanity drops 30%.",
-                "zh_cn": "你成功完成可获得200金币，否则san值降低30%。",
-                "zh_tw": "你成功完成可獲得200金幣，否則san值降低30%。"
+                "zh_cn": "你成功完成可获得200金币，否则心情值降低30%。",
+                "zh_tw": "你成功完成可獲得200金幣，否則心情值降低30%。"
               }
             ]
           }
@@ -517,8 +517,8 @@
           "duration": 190,
           "text": {
             "en_us": "You can close the Exam Grinder's exam page directly, but still suffer the Sanity-drain penalty.",
-            "zh_cn": "你可以直接关闭小镇做题家的考试页面，但你仍会受到san值降低惩罚。",
-            "zh_tw": "你可以直接關閉小鎮做題家的考試頁面，但你仍會受到san值降低懲罰。"
+            "zh_cn": "你可以直接关闭小镇做题家的考试页面，但你仍会受到心情值降低惩罚。",
+            "zh_tw": "你可以直接關閉小鎮做題家的考試頁面，但你仍會受到心情值降低懲罰。"
           },
           "point": [
             3.0,
@@ -537,8 +537,8 @@
           "duration": 133,
           "text": {
             "en_us": "Success grants 200 coin; otherwise Sanity drops 30%.",
-            "zh_cn": "你成功完成可获得200金币，否则san值降低30%。",
-            "zh_tw": "你成功完成可獲得200金幣，否則san值降低30%。"
+            "zh_cn": "你成功完成可获得200金币，否则心情值降低30%。",
+            "zh_tw": "你成功完成可獲得200金幣，否則心情值降低30%。"
           },
           "point": [
             3.0,

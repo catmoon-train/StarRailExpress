@@ -557,8 +557,8 @@
             "lines": [
               {
                 "en_us": "Completing a minigame task restores an extra 30% Sanity; the Net Cop's minigame task refresh is not limited by normal tasks",
-                "zh_cn": "完成小游戏任务会额外恢复30%理智，网警的小游戏任务刷新不受普通任务限制",
-                "zh_tw": "完成小遊戲任務會額外恢復30%理智，網警的小遊戲任務刷新不受普通任務限制"
+                "zh_cn": "完成小游戏任务会额外恢复30%心情值，网警的小游戏任务刷新不受普通任务限制",
+                "zh_tw": "完成小遊戲任務會額外恢復30%心情值，網警的小遊戲任務刷新不受普通任務限制"
               }
             ]
           }
@@ -568,8 +568,8 @@
           "duration": 190,
           "text": {
             "en_us": "Completing a minigame task restores an extra 30% Sanity; the Net Cop's minigame task refresh is not limited by normal tasks",
-            "zh_cn": "完成小游戏任务会额外恢复30%理智，网警的小游戏任务刷新不受普通任务限制",
-            "zh_tw": "完成小遊戲任務會額外恢復30%理智，網警的小遊戲任務刷新不受普通任務限制"
+            "zh_cn": "完成小游戏任务会额外恢复30%心情值，网警的小游戏任务刷新不受普通任务限制",
+            "zh_tw": "完成小遊戲任務會額外恢復30%心情值，網警的小遊戲任務刷新不受普通任務限制"
           },
           "point": [
             3.0,

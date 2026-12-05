@@ -57,6 +57,21 @@ public final class RivalBladeCombat {
     public static final ResourceLocation DEATH_REASON_LONGBLADE = Noellesroles.id("rival_longblade");
     public static final ResourceLocation DEATH_REASON_DECAY = Noellesroles.id("rival_out_of_combat");
 
+    /**
+     * 格挡有效窗口（tick）。原为 12，只有 0.6s，而客户端到服务端还有至少 1 个 tick 的输入延迟，
+     * 实际留给玩家的判定只剩半秒左右，很容易「明明按了却没挡住」。放宽到 16（0.8s）。
+     */
+    public static final int PARRY_WINDOW_TICKS = 16;
+    /** 精准格挡窗口（tick）：命中时按 `-15` 优势开拼刀，比普通格挡的 `-8` 明显更划算。 */
+    public static final int PARRY_PERFECT_TICKS = 8;
+    /**
+     * 输入缓冲（tick）：冷却结束后这么长时间内按下的格挡仍然生效，
+     * 避免玩家在冷却尾巴上按了却被直接吞掉、只能乱按。
+     */
+    public static final int PARRY_INPUT_BUFFER_TICKS = 6;
+    /** 格挡窗口内再次按下可续接的宽限（tick），让连续格挡不再出现空档。 */
+    public static final int PARRY_REPRESS_GRACE_TICKS = 6;
+
     private static final ThreadLocal<Boolean> AUTHORIZED_RIVAL_KILL = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
     private static final class ActiveLunge {
@@ -96,13 +111,34 @@ public final class RivalBladeCombat {
             return false;
         }
         long now = player.level().getGameTime();
-        if (now < data.staggerUntil || now < data.parryCooldownUntil) {
+        if (now < data.staggerUntil) {
             return false;
         }
-        int cd = data.unlockedTier >= 3 ? 18 : 30;
-        data.parryUntil = now + 12L;
-        data.parryPerfectUntil = now + 6L;
-        data.parryCooldownUntil = now + cd;
+        // ① 续接：格挡窗口尚未结束时再次按下，说明玩家在连续防御，直接把窗口往后顺延，
+        //    不再出现「一直按住/连按反而被冷却吞掉」的空档。
+        boolean extending = now <= data.parryUntil;
+        // ② 输入缓冲：冷却刚结束的一小段时间内按下，顺延为下一次格挡而不是被吞掉。
+        //    原实现在整个冷却期直接返回 false，玩家会以为「按键没反应」，只能反复乱按。
+        boolean buffered = now < data.parryCooldownUntil
+                && data.parryCooldownUntil - now <= PARRY_INPUT_BUFFER_TICKS;
+        if (!extending && now < data.parryCooldownUntil && !buffered) {
+            return false;
+        }
+        if (buffered && !extending) {
+            // 把缓冲的成功判定对齐到冷却结束时刻，避免窗口从冷却中段就开始消耗。
+            now = Math.max(now, data.parryCooldownUntil);
+        }
+        // 冷却只覆盖「窗口结束之后」：窗口越长冷却同步压缩，保证总节奏仍然轻快。
+        int cd = data.unlockedTier >= 3 ? 14 : 24;
+        if (extending) {
+            // 续接时保留剩余冷却，只付出很短的额外代价，避免无脑长按无敌。
+            data.parryCooldownUntil = Math.max(data.parryCooldownUntil,
+                    now + PARRY_REPRESS_GRACE_TICKS);
+        } else {
+            data.parryCooldownUntil = now + cd;
+        }
+        data.parryUntil = now + PARRY_WINDOW_TICKS;
+        data.parryPerfectUntil = now + PARRY_PERFECT_TICKS;
         data.sync();
         RivalBladesRole.syncAll(player.serverLevel());
 
@@ -510,9 +546,72 @@ public final class RivalBladeCombat {
         return false;
     }
 
+    /** 左轮 / 德林加等枪械对「对立双刀」命中时使用的虚拟伤害。 */
+    public static final int GUN_DAMAGE = 10;
+
+    /** 该死亡原因是否属于枪械（左轮 / 德林加 / 通用枪击）。 */
+    public static boolean isGunDeathReason(@Nullable ResourceLocation reason) {
+        if (reason == null) {
+            return false;
+        }
+        String path = reason.getPath();
+        return path.equals("revolver_shot") || path.equals("derringer_shot") || path.equals("gun_shot");
+    }
+
     /**
-     * 对「对立双刀」玩家结算虚拟伤害：
-     * 清空虚拟血量后破除护盾并**回满虚拟血量**；若单次伤害溢出当前血量，则继续破除后续护盾抵挡。
+     * 枪械命中「对立双刀」时的伤害入口。
+     *
+     * <p>原版枪械命中会直接走 {@code killPlayer} 强制处死，从而完全绕过护盾与虚拟血量——
+     * 这正是「左轮打不掉血」的根因。这里把枪械命中改成与长刀一致的虚拟伤害结算：
+     * 先破盾、破盾后回满虚拟血量，盾碎完才真正致死。</p>
+     *
+     * @return {@code true} 表示本次枪击已由本方法结算（调用方必须取消原版致死）
+     */
+    public static boolean handleGunHit(
+            ServerPlayer victim, @Nullable ServerPlayer shooter, ResourceLocation deathReason) {
+        if (!GameUtils.isPlayerAliveAndSurvival(victim)) {
+            return false;
+        }
+        RivalBladesRoleData victimData = RoleData.getNullable(RivalBladesRoleData.class, victim);
+        if (victimData == null || victimData.phase != RivalBladesRoleData.Phase.DUELING) {
+            return false;
+        }
+        long now = victim.level().getGameTime();
+        // 翻滚无敌帧内免疫枪械伤害
+        if (now <= victimData.dodgeIFramesUntil) {
+            if (shooter != null) {
+                shooter.displayClientMessage(Component.translatable("message.noellesroles.rival_blades.dodged")
+                        .withStyle(ChatFormatting.AQUA), true);
+            }
+            return true;
+        }
+        // 格挡架势中以「优势」触发拼刀，等同于格挡成功
+        if (shooter != null && now <= victimData.parryUntil) {
+            RivalBladesRoleData shooterData = RoleData.getNullable(RivalBladesRoleData.class, shooter);
+            if (shooterData != null && now >= shooterData.clashCooldownUntil) {
+                int favorA = now <= victimData.parryPerfectUntil ? -15 : -8;
+                if (RivalBladeClashManager.startClash(shooter, victim, favorA)) {
+                    return true;
+                }
+            }
+        }
+        applyRivalVirtualDamage(victim, shooter, GUN_DAMAGE, deathReason);
+        return true;
+    }
+
+    /**
+     * 对「对立双刀」玩家结算虚拟伤害。
+     *
+     * <p>护盾已改为「增加虚拟血量上限」：每层护盾折算 {@link RivalBladesRules#VIRTUAL_HP_PER_SHIELD}
+     * 点额外虚拟血量上限（见 {@link #syncShieldVirtualHealth}），因此这里不再把护盾当作独立的吸收层，
+     * 伤害<b>直接扣虚拟血量</b>，只有血量归零才判死。</p>
+     *
+     * <p>每次扣血后根据「剩余血量能撑几层护盾」同步护盾层数，表现为：</p>
+     * <ul>
+     *   <li>血量跌破一层护盾的折算值时，盾层随之减少（与原先「破盾」观感一致）；</li>
+     *   <li>盾层减少会同步压低血量上限，再次受击不会额外吃亏；</li>
+     *   <li>盾层耗尽后才真正开始掉最后一段血，直到 0 判死。</li>
+     * </ul>
      */
     public static boolean applyRivalVirtualDamage(
             ServerPlayer victim, @Nullable ServerPlayer attacker, int damage, ResourceLocation deathReason) {
@@ -526,15 +625,19 @@ public final class RivalBladeCombat {
 
         DreamHealthComponent healthComp = DreamHealthComponent.KEY.get(victim);
         SREArmorPlayerComponent armorComp = SREArmorPlayerComponent.KEY.get(victim);
-        int maxHp = DreamHealthComponent.maxHealth();
-        int currentHp = healthComp.getEffectiveHealth(victim.level().getGameTime());
-        int currentShields = armorComp.getArmor();
+        long gameTime = victim.level().getGameTime();
+        int shieldsBefore = armorComp.getArmor();
+        // 先把上限对齐到当前护盾层数，避免上限与盾层不一致导致「多出来的血量」
+        syncShieldVirtualHealth(victim, shieldsBefore);
 
-        RivalBladesRules.OverflowResult result =
-                RivalBladesRules.resolveOverflowDamage(currentHp, maxHp, currentShields, damage);
+        int currentHp = healthComp.getEffectiveHealth(gameTime);
+        int newHp = Math.max(0, currentHp - damage);
+        boolean died = newHp <= 0;
 
-        for (int i = 0; i < result.shieldsBroken(); i++) {
-            armorComp.consumeArmor();
+        // 按剩余血量反推还能保住几层盾：每 20 点血量对应 1 层
+        int shieldsAfter = died ? 0 : newHp / RivalBladesRules.VIRTUAL_HP_PER_SHIELD;
+        int broken = Math.max(0, shieldsBefore - shieldsAfter);
+        for (int i = 0; i < broken; i++) {
             victim.displayClientMessage(Component.translatable("message.bartender.armor_broke_self")
                     .withStyle(ChatFormatting.YELLOW), true);
             victim.playNotifySound(TMMSounds.ITEM_PSYCHO_ARMOUR, SoundSource.MASTER, 4.0F, 1.0F);
@@ -547,8 +650,12 @@ public final class RivalBladeCombat {
             }
             OnShieldBroken.EVENT.invoker().onShieldBroken(victim, attacker);
         }
+        // 盾层与血量上限一起下降；这里用 setArmor 直接写入剩余层数（含一次性破多层的情况）
+        if (shieldsAfter != shieldsBefore) {
+            armorComp.setArmor(shieldsAfter, true);
+        }
 
-        healthComp.setHealth(result.newHp());
+        healthComp.setHealth(newHp);
         if (attacker != null) {
             SpecialWeaponHitFeedback.hit(attacker, victim);
             markCombat(attacker, victim, victim.level().getGameTime());
@@ -557,13 +664,59 @@ public final class RivalBladeCombat {
         // 命中 / 受击的画面反馈：打出者轻微顿帧感，挨打者更强的红闪与震屏；破盾时再加重一档
         if (attacker != null) {
             float strength = Math.min(1.0F, 0.30F + damage / 40.0F);
-            RivalBladeFx.hit(attacker, victim, strength, result.shieldsBroken() > 0);
+            RivalBladeFx.hit(attacker, victim, strength, broken > 0);
         }
 
-        if (result.died()) {
+        if (died) {
             killRivalAuthorized(victim, attacker, deathReason);
         }
         return true;
+    }
+
+    /**
+     * 把玩家的虚拟血量上限同步为「当前护盾层数 × 20」。
+     *
+     * <p>只改上限，不动“本来就没超”的当前血量；但上限被压低时（例如护盾层数被钳制、
+     * 或从高盾状态回落），当前血量会高于新上限，表现为血条溢出、回满后数值异常。
+     * 因此这里在上限变化后把当前血量夹回 {@code [0, 新上限]}。需要直接回满时，
+     * 请调用 {@link #setShieldsAndVirtualHealth} 并传 {@code refill = true}。</p>
+     */
+    public static void syncShieldVirtualHealth(ServerPlayer player, int shields) {
+        DreamHealthComponent healthComp = DreamHealthComponent.KEY.get(player);
+        int bonus = RivalBladesRules.bonusVirtualHealthForShields(shields);
+        int previousMax = healthComp.effectiveMaxHealth();
+        healthComp.setBonusMaxHealth(bonus);
+        int newMax = healthComp.effectiveMaxHealth();
+        if (newMax < previousMax) {
+            // 上限收缩：把当前血量夹回合法区间，避免「血量 > 上限」的溢出状态
+            int current = healthComp.getEffectiveHealth(player.level().getGameTime());
+            if (current > newMax) {
+                healthComp.setHealth(newMax);
+            }
+        }
+    }
+
+    /**
+     * 设置护盾层数并同步虚拟血量上限；{@code refill} 为 {@code true} 时把血量一起补满。
+     *
+     * <p>这里是<b>护盾层数的唯一收口点</b>：层数会被钳制到
+     * {@link RivalBladesRules#MAX_VIRTUAL_HP_SHIELDS}，因此无论常规开局、锦标赛击杀奖励
+     * 还是补配目标，都不可能把盾堆到上限之上。</p>
+     */
+    public static void setShieldsAndVirtualHealth(ServerPlayer player, int shields, boolean refill) {
+        int capped = clampShields(shields);
+        SREArmorPlayerComponent armorComp = SREArmorPlayerComponent.KEY.get(player);
+        armorComp.setArmor(capped, true);
+        syncShieldVirtualHealth(player, capped);
+        if (refill) {
+            DreamHealthComponent.KEY.get(player)
+                    .setHealth(DreamHealthComponent.KEY.get(player).effectiveMaxHealth());
+        }
+    }
+
+    /** 把护盾层数钳制到 {@code [0, MAX_VIRTUAL_HP_SHIELDS]} 的合法区间。 */
+    public static int clampShields(int shields) {
+        return Math.max(0, Math.min(shields, RivalBladesRules.MAX_VIRTUAL_HP_SHIELDS));
     }
 
     public static void markCombat(ServerPlayer a, ServerPlayer b, long now) {

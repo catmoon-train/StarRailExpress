@@ -104,7 +104,7 @@ public class DreamClientHandler {
                 return;
             }
             int current = health.getEffectiveHealth(gameTime);
-            int max = DreamHealthComponent.maxHealth();
+            int max = health.effectiveMaxHealth();
             float ratio = Mth.clamp(current / (float) max, 0f, 1f);
 
             int y = BAR_Y;

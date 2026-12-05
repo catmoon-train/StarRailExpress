@@ -434,8 +434,8 @@
             "lines": [
               {
                 "en_us": "4. Healing Plaster (150 coin): on a target, their Sanity does not drop for 30 seconds",
-                "zh_cn": "4、狗皮膏药（150金币）：对目标使用后使目标30秒内san值不会下降",
-                "zh_tw": "4、狗皮膏藥（150金幣）：對目標使用後使目標30秒內san值不會下降"
+                "zh_cn": "4、狗皮膏药（150金币）：对目标使用后使目标30秒内心情值不会下降",
+                "zh_tw": "4、狗皮膏藥（150金幣）：對目標使用後使目標30秒內心情值不會下降"
               }
             ]
           }
@@ -462,8 +462,8 @@
           "duration": 190,
           "text": {
             "en_us": "4. Healing Plaster (150 coin): on a target, their Sanity does not drop for 30 seconds",
-            "zh_cn": "4、狗皮膏药（150金币）：对目标使用后使目标30秒内san值不会下降",
-            "zh_tw": "4、狗皮膏藥（150金幣）：對目標使用後使目標30秒內san值不會下降"
+            "zh_cn": "4、狗皮膏药（150金币）：对目标使用后使目标30秒内心情值不会下降",
+            "zh_tw": "4、狗皮膏藥（150金幣）：對目標使用後使目標30秒內心情值不會下降"
           },
           "point": [
             3.0,

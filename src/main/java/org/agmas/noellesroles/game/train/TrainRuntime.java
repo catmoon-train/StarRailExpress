@@ -15,6 +15,7 @@
 
 package org.agmas.noellesroles.game.train;
 
+import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.index.TMMSounds;
@@ -30,6 +31,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.content.block_entity.scene.TrainDepartureBlockEntity;
@@ -37,6 +40,7 @@ import org.agmas.noellesroles.init.ModSceneBlocks;
 import org.agmas.noellesroles.packet.TrainPackets;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -57,6 +61,8 @@ public final class TrainRuntime {
     private static final int HORN_INTERVAL_TICKS = 200;
     /** 鸣笛可听距离。 */
     private static final double HORN_RANGE_SQ = 48.0D * 48.0D;
+    /** 开局扫描游玩区时最多加载的区块数，防止异常巨大的 playArea 卡住主线程。 */
+    private static final int MAX_SCAN_CHUNKS = 4096;
 
     private static final Map<BlockPos, Departure> DEPARTURES = new LinkedHashMap<>();
     private static final List<Train> ACTIVE = new ArrayList<>();
@@ -65,12 +71,82 @@ public final class TrainRuntime {
     private TrainRuntime() {
     }
 
-    /** 出发点方块每 tick 调用：登记配置并判断是否需要发车。 */
-    public static void tickDeparture(ServerLevel level, BlockPos pos, TrainDepartureBlockEntity be) {
-        if (!GameUtils.isGameStarted) {
+    /**
+     * 开局地图重置完成后调用：主动扫描当前游玩区内的出发点并登记配置。
+     *
+     * <p>以前出发点只能靠自身方块实体的 ticker 惰性登记，而 ticker 只在所在区块加载时运行；
+     * 玩家远离出发点时该区块被卸载，倒计时就冻结，回来才重新计时。这里在开局阶段一次性
+     * 读取游玩区内所有出发点的 NBT 配置（此时地图已复制完成），之后倒计时由全局 tick 推进，
+     * 与玩家位置、区块加载状态彻底解耦。
+     *
+     * <p>性能与安全性：只在开局事件里执行一次，不在每 tick 或世界保存期间运行；
+     * 优先用 {@code getChunkNow} 读取已加载区块，缺失区块才同步加载一次，且有
+     * {@link #MAX_SCAN_CHUNKS} 上限；只遍历区块内已有的方块实体，不逐格扫描方块。
+     */
+    public static void registerDepartures(ServerLevel level) {
+        DEPARTURES.clear();
+        if (level == null) {
             return;
         }
+        AABB playArea = null;
+        AreasWorldComponent areas = AreasWorldComponent.KEY.get(level);
+        if (areas != null) {
+            AABB configured = areas.getPlayArea();
+            if (configured != null && configured.getXsize() >= 2.0D && configured.getZsize() >= 2.0D) {
+                playArea = configured;
+            }
+        }
+        if (playArea == null) {
+            return;
+        }
+        int minChunkX = Mth.floor(playArea.minX) >> 4;
+        int maxChunkX = Mth.floor(playArea.maxX) >> 4;
+        int minChunkZ = Mth.floor(playArea.minZ) >> 4;
+        int maxChunkZ = Mth.floor(playArea.maxZ) >> 4;
+        long chunkCount = (long) (maxChunkX - minChunkX + 1) * (long) (maxChunkZ - minChunkZ + 1);
+        if (chunkCount > MAX_SCAN_CHUNKS) {
+            org.agmas.noellesroles.Noellesroles.LOGGER.warn(
+                    "列车出发点扫描区块数 {} 超过上限 {}，仅扫描前 {} 个区块，可能有出发点未被登记",
+                    chunkCount, MAX_SCAN_CHUNKS, MAX_SCAN_CHUNKS);
+            chunkCount = MAX_SCAN_CHUNKS;
+        }
         long now = level.getGameTime();
+        int found = 0;
+        int scanned = 0;
+        scan:
+        for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
+            for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
+                if (scanned++ >= chunkCount) {
+                    break scan;
+                }
+                LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
+                if (chunk == null) {
+                    // 开局阶段允许同步加载：复制完成后这些区块本就会被用到，且此处不在保存期。
+                    chunk = level.getChunk(chunkX, chunkZ);
+                }
+                for (BlockEntity be : chunk.getBlockEntities().values()) {
+                    if (!(be instanceof TrainDepartureBlockEntity departure)) {
+                        continue;
+                    }
+                    BlockPos pos = be.getBlockPos();
+                    if (!playArea.contains(pos.getCenter())) {
+                        continue;
+                    }
+                    registerConfigured(level, pos, departure, now);
+                    found++;
+                }
+            }
+        }
+        org.agmas.noellesroles.Noellesroles.LOGGER.info(
+                "列车出发点扫描完成：游玩区 {} 个区块，登记 {} 个出发点", scanned, found);
+    }
+
+    /**
+     * 登记（或按最新配置刷新）一个出发点。配置未变时不重置倒计时，
+     * 因此玩家靠近已加载的出发点不会让计时重新开始。
+     */
+    private static void registerConfigured(ServerLevel level, BlockPos pos,
+            TrainDepartureBlockEntity be, long now) {
         String model = be.getModelFile();
         int interval = be.getIntervalTicks();
         boolean reversed = be.isReversed();
@@ -82,16 +158,17 @@ public final class TrainRuntime {
                 || state.interval != interval || state.reversed != reversed
                 || Float.compare(state.speed, speed) != 0
                 || !Objects.equals(state.destination, destination)) {
-            state = new Departure(level, model, interval, destination, reversed, speed, now + interval);
-            DEPARTURES.put(key, state);
+            DEPARTURES.put(key, new Departure(level, model, interval, destination, reversed, speed,
+                    now + interval));
         }
-        if (now >= state.nextDeparture) {
-            state.nextDeparture = now + state.interval;
-            if (model != null && !model.isEmpty() && destination != null
-                    && TrainModelStore.load(level, model) != null) {
-                spawn(level, key, state);
-            }
+    }
+
+    /** 出发点方块实体的 ticker 仍保留：只负责配置变更后的重新登记，不再推进发车。 */
+    public static void tickDeparture(ServerLevel level, BlockPos pos, TrainDepartureBlockEntity be) {
+        if (!GameUtils.isGameStarted) {
+            return;
         }
+        registerConfigured(level, pos, be, level.getGameTime());
     }
 
     /** 全局服务端 tick（由 SREEventRegister 的 END_SERVER_TICK 调用一次）。 */
@@ -100,6 +177,24 @@ public final class TrainRuntime {
             stopAll();
             DEPARTURES.clear();
             return;
+        }
+        // 发车计时改由全局 tick 推进：出发点区块未加载、附近没有玩家时同样按点发车。
+        // 这里只遍历内存中的登记表（通常个位数），不访问方块、不加载区块。
+        for (Iterator<Map.Entry<BlockPos, Departure>> it = DEPARTURES.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<BlockPos, Departure> entry = it.next();
+            Departure state = entry.getValue();
+            long now = state.level.getGameTime();
+            if (now < state.nextDeparture) {
+                continue;
+            }
+            state.nextDeparture = now + state.interval;
+            if (state.model == null || state.model.isEmpty() || state.destination == null) {
+                continue;
+            }
+            if (TrainModelStore.load(state.level, state.model) == null) {
+                continue;
+            }
+            spawn(state.level, entry.getKey(), state);
         }
         for (Iterator<Train> it = ACTIVE.iterator(); it.hasNext(); ) {
             Train train = it.next();
@@ -142,6 +237,51 @@ public final class TrainRuntime {
         return min == Long.MAX_VALUE ? -1L : Math.max(0L, min);
     }
 
+    /** 时刻表上的一行：线路字母 + 距发车剩余秒数。 */
+    public record DepartureInfo(char label, int seconds) {
+    }
+
+    /**
+     * 当前维度、当前游玩区域内的发车班次，按剩余时间升序。
+     *
+     * <p>其它维度的出发点、以及落在模板区（游玩区域外）的出发点都会被排除；
+     * 字母按出发点登记顺序固定分配，不随倒计时排序变化。
+     */
+    public static List<DepartureInfo> departureSchedule(ServerLevel level) {
+        if (!GameUtils.isGameStarted || DEPARTURES.isEmpty() || level == null) {
+            return List.of();
+        }
+        AABB playArea = null;
+        AreasWorldComponent areas = AreasWorldComponent.KEY.get(level);
+        if (areas != null) {
+            AABB configured = areas.getPlayArea();
+            // 默认 / 未配置的空区域不作为过滤条件，避免误杀全部班次。
+            if (configured != null && configured.getXsize() >= 2.0D && configured.getZsize() >= 2.0D) {
+                playArea = configured;
+            }
+        }
+        long now = level.getGameTime();
+        List<DepartureInfo> result = new ArrayList<>();
+        int index = 0;
+        for (Map.Entry<BlockPos, Departure> entry : DEPARTURES.entrySet()) {
+            Departure state = entry.getValue();
+            if (state.level != level) {
+                continue;
+            }
+            if (playArea != null && !playArea.contains(entry.getKey().getCenter())) {
+                continue;
+            }
+            if (index >= 26) {
+                break;
+            }
+            char label = (char) ('A' + index++);
+            long remaining = state.nextDeparture - now;
+            result.add(new DepartureInfo(label, (int) Math.max(0L, (remaining + 19L) / 20L)));
+        }
+        result.sort(Comparator.comparingInt(DepartureInfo::seconds));
+        return result;
+    }
+
     /** 发车：创建运行实例并广播一次发车包。 */
     private static void spawn(ServerLevel level, BlockPos origin, Departure state) {
         TrainModel model = TrainModelStore.load(level, state.model);
@@ -166,6 +306,9 @@ public final class TrainRuntime {
         ACTIVE.add(train);
         broadcast(level, new TrainPackets.SpawnS2C(train.id, train.model, train.start, train.end,
                 train.startTick, train.duration, train.yaw, false));
+        // 发车瞬间先鸣笛；轰鸣声由客户端延迟淡入，保证「先汽笛、后轰隆」的顺序。
+        level.playSound(null, start.x, start.y + model.height() * 0.6D, start.z,
+                TMMSounds.AMBIENT_TRAIN_HORN, SoundSource.AMBIENT, 100.0F, 1.0F);
     }
 
     /**

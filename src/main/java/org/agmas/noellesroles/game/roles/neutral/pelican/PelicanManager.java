@@ -457,6 +457,18 @@ public final class PelicanManager {
         return playerId != null && pelicanByStashed.containsKey(playerId);
     }
 
+    /**
+     * 鹈鹕与肚内玩家不参与其它职业的私密频道（指挥官/杀手频道、蜜蜂频道等）。
+     * 被吞玩家是旁观者，会被“死者可见”逻辑误判为合法接收者；鹈鹕本身是中立职业，
+     * 也不应收到这些频道的内容。肚子频道由本类单独处理，不走这个判断。
+     */
+    public static boolean isExcludedFromOtherRoleChannels(Player player, SREGameWorldComponent gameWorld) {
+        if (isStashed(player)) {
+            return true;
+        }
+        return gameWorld != null && gameWorld.isRole(player, ModRoles.PELICAN);
+    }
+
     public static UUID getPelicanForStashed(UUID playerId) {
         return pelicanByStashed.get(playerId);
     }

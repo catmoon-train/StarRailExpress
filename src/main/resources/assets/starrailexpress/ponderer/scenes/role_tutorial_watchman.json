@@ -540,8 +540,8 @@
             "lines": [
               {
                 "en_us": "Dream: a player with this effect restores 50% Sanity on sleeping and gets a matching level of Swiftness; clears after one trigger.",
-                "zh_cn": "入梦：拥有该效果的玩家睡觉后回复50%的理智，并获得对应等级的迅捷效果，触发一次后清除。",
-                "zh_tw": "入夢：擁有該效果的玩家睡覺後回復50%的理智，並獲得對應等級的迅捷效果，觸發一次後清除。"
+                "zh_cn": "入梦：拥有该效果的玩家睡觉后回复50%的心情值，并获得对应等级的迅捷效果，触发一次后清除。",
+                "zh_tw": "入夢：擁有該效果的玩家睡覺後回復50%的心情值，並獲得對應等級的迅捷效果，觸發一次後清除。"
               }
             ]
           }
@@ -551,8 +551,8 @@
           "duration": 190,
           "text": {
             "en_us": "Dream: a player with this effect restores 50% Sanity on sleeping and gets a matching level of Swiftness; clears after one trigger.",
-            "zh_cn": "入梦：拥有该效果的玩家睡觉后回复50%的理智，并获得对应等级的迅捷效果，触发一次后清除。",
-            "zh_tw": "入夢：擁有該效果的玩家睡覺後回復50%的理智，並獲得對應等級的迅捷效果，觸發一次後清除。"
+            "zh_cn": "入梦：拥有该效果的玩家睡觉后回复50%的心情值，并获得对应等级的迅捷效果，触发一次后清除。",
+            "zh_tw": "入夢：擁有該效果的玩家睡覺後回復50%的心情值，並獲得對應等級的迅捷效果，觸發一次後清除。"
           },
           "point": [
             3.0,

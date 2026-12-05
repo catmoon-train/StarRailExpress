@@ -26,6 +26,7 @@ import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.noellesroles.content.effects.GravityFlipEffect;
 import org.agmas.noellesroles.content.effects.GravityFlipManager;
 import org.agmas.noellesroles.utils.GravityFlipLanding;
+import org.agmas.noellesroles.utils.RoleUtils;
 import org.agmas.harpymodloader.events.GameInitializeEvent;
 import org.agmas.harpymodloader.events.ModifierAssigned;
 import org.agmas.harpymodloader.events.ModifierRemoved;
@@ -102,12 +103,12 @@ public final class TwinChildrenHandler {
                 removePair(serverPlayer, true);
             }
         });
-        // 运行期转职进杀手阵营时立刻解散：双生之子不该出现在杀手身上。
+        // 运行期转成不适用职业时立刻解散（返魂义警、杀手、独立中立等）。
         // 必须走 removePair（会解除叠乘、回滚半身属性、并清掉双方的修饰符）：
         // WorldModifierComponent#removeModifier 是组件级操作、不会触发 ModifierRemoved，
-        // 单用它会让 PAIRS 与半身/乘骑状态留在杀手身上直到本局结束。
+        // 单用它会让 PAIRS 与半身/乘骑状态残留在不适用玩家身上直到本局结束。
         ModdedRoleAssigned.EVENT.register((player, role) -> {
-            if (player == null || !isKillerFaction(role)) {
+            if (player == null || RoleUtils.isModifierApplicable(SEModifiers.TWIN_CHILDREN, role)) {
                 return;
             }
             if (WorldModifierComponent.KEY.get(player.serverLevel())
@@ -233,10 +234,11 @@ public final class TwinChildrenHandler {
         ServerLevel level = first.serverLevel();
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
         SRERole firstRole = game.getRole(first);
-        // 独立中立与杀手阵营都不给：双生之子只出现在好人阵营
-        // （随机分配层另由 SEModifiers#init 的 setCannotAppliedToTeam 挡住杀手阵营，
-        // 这里覆盖强制分配等绕过路径）
-        if (factionOf(firstRole) == Faction.INDEPENDENT_NEUTRAL || isKillerFaction(firstRole)) {
+        // 复用统一适用性判断（返魂义警黑名单、杀手阵营、独立中立等），
+        // 这样强制分配等绕过随机分配层的路径也不会把双生之子给到不适用职业。
+        if (!RoleUtils.isModifierApplicable(SEModifiers.TWIN_CHILDREN, firstRole)
+                || factionOf(firstRole) == Faction.INDEPENDENT_NEUTRAL
+                || isKillerFaction(firstRole)) {
             rejectAssignment(first);
             return;
         }
@@ -249,6 +251,9 @@ public final class TwinChildrenHandler {
                 .filter(candidate -> !PAIRS.containsKey(candidate.getUUID()))
                 .filter(candidate -> !WorldModifierComponent.KEY.get(level)
                         .isModifier(candidate, SEModifiers.TWIN_CHILDREN))
+                // 同伴也必须满足职业/阵营互斥，例如返魂义警虽是好人阵营但不能成为双生之子
+                .filter(candidate -> RoleUtils.isModifierApplicable(
+                        SEModifiers.TWIN_CHILDREN, game.getRole(candidate)))
                 // 同伴也绝不能落在杀手阵营身上：factionOf 把「有杀手能力 / 与杀手一同胜利」的角色
                 // 统统算作 KILLER 桶（含真人杀手），仅凭同桶相等仍可能把杀手配成双生子，故单独排除
                 .filter(candidate -> !isKillerFaction(game.getRole(candidate)))

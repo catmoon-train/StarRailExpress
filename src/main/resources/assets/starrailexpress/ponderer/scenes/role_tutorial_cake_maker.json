@@ -565,8 +565,8 @@
             "lines": [
               {
                 "en_us": "Others right-click to eat: restores stamina and status bars (warmth/thirst/hunger), restores 30% Sanity, and grants 12s Speed I and infinite stamina.",
-                "zh_cn": "其他玩家右键食用时会将体力和状态栏(保暖值/口渴值/饥饿值)补满、恢复30% san值，并获得 12 秒速度 I 和无限体力。",
-                "zh_tw": "其他玩家右鍵食用時會將體力和狀態欄(保暖值/口渴值/饑餓值)補滿、恢復30% san值，並獲得 12 秒速度 I 和無限體力。"
+                "zh_cn": "其他玩家右键食用时会将体力和状态栏(保暖值/口渴值/饥饿值)补满、恢复30% 心情值，并获得 12 秒速度 I 和无限体力。",
+                "zh_tw": "其他玩家右鍵食用時會將體力和狀態欄(保暖值/口渴值/饑餓值)補滿、恢復30% 心情值，並獲得 12 秒速度 I 和無限體力。"
               }
             ]
           }
@@ -619,8 +619,8 @@
           "duration": 190,
           "text": {
             "en_us": "Others right-click to eat: restores stamina and status bars (warmth/thirst/hunger), restores 30% Sanity, and grants 12s Speed I and infinite stamina.",
-            "zh_cn": "其他玩家右键食用时会将体力和状态栏(保暖值/口渴值/饥饿值)补满、恢复30% san值，并获得 12 秒速度 I 和无限体力。",
-            "zh_tw": "其他玩家右鍵食用時會將體力和狀態欄(保暖值/口渴值/饑餓值)補滿、恢復30% san值，並獲得 12 秒速度 I 和無限體力。"
+            "zh_cn": "其他玩家右键食用时会将体力和状态栏(保暖值/口渴值/饥饿值)补满、恢复30% 心情值，并获得 12 秒速度 I 和无限体力。",
+            "zh_tw": "其他玩家右鍵食用時會將體力和狀態欄(保暖值/口渴值/饑餓值)補滿、恢復30% 心情值，並獲得 12 秒速度 I 和無限體力。"
           },
           "point": [
             3.0,

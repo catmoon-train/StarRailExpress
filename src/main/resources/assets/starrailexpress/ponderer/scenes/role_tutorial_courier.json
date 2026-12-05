@@ -445,8 +445,8 @@
             "lines": [
               {
                 "en_us": "You can write text, attach effects (Sanity regen / Speed / Disguise), and include hotbar items in a letter.",
-                "zh_cn": "可在信件中书写文字、附加效果(San恢复/速度/伪装)、附带快捷栏物品。",
-                "zh_tw": "可在信件中書寫文字、附加效果(San恢復/速度/偽裝)、附帶快捷欄物品。"
+                "zh_cn": "可在信件中书写文字、附加效果(心情值恢复/速度/伪装)、附带快捷栏物品。",
+                "zh_tw": "可在信件中書寫文字、附加效果(心情值恢復/速度/偽裝)、附帶快捷欄物品。"
               }
             ]
           }
@@ -456,8 +456,8 @@
           "duration": 190,
           "text": {
             "en_us": "You can write text, attach effects (Sanity regen / Speed / Disguise), and include hotbar items in a letter.",
-            "zh_cn": "可在信件中书写文字、附加效果(San恢复/速度/伪装)、附带快捷栏物品。",
-            "zh_tw": "可在信件中書寫文字、附加效果(San恢復/速度/偽裝)、附帶快捷欄物品。"
+            "zh_cn": "可在信件中书写文字、附加效果(心情值恢复/速度/伪装)、附带快捷栏物品。",
+            "zh_tw": "可在信件中書寫文字、附加效果(心情值恢復/速度/偽裝)、附帶快捷欄物品。"
           },
           "point": [
             3.0,

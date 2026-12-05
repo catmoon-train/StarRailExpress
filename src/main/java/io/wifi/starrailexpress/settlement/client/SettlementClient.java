@@ -19,6 +19,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
 
@@ -43,10 +44,16 @@ public final class SettlementClient {
      */
     private static final int DONE_RELEASE_GUI = 2;
     /**
-     * 上报 FINISHED 后继续渲染的上限。正常流程里服务端几 tick 内会回 STOP；
-     * 这里只兜住「服务端先判定结束却没回包」等异常，保证画面平滑收束而不是硬切黑屏。
+     * 收到 FINISHED、等 STOP 时还允许把演出帧画完的 tick 数。
+     *
+     * <p>服务端在收到 FINISHED 的同一 tick 内就会恢复并回 STOP（约 1 帧），
+     * 所以这里只给一帧缓冲；超过就交给 {@link #vacate()}，不再让观众盯着旧舞台。
      */
-    private static final int FINISH_GRACE = 22;
+    private static final int FINISH_GRACE = 1;
+    /** 离场后等待原版重建区块的上限；超时只解除叠层，不再强行压黑。 */
+    private static final int VACATE_LIMIT = 400;
+    /** 离场后光照更新跑满这么多渲染帧仍未稳定就照常点亮，避免强卡或光影把画面卡死。 */
+    private static final int VACATE_SETTLE_FRAMES = 3;
     private static final Gson GSON = new Gson();
     private static volatile boolean active;
     private static Phase phase = Phase.OFF;
@@ -70,12 +77,26 @@ public final class SettlementClient {
     private static List<SettlementPresentation.Cue> cues = List.of();
     private static SettlementPresentation.Bounds castBounds;
     private static Vec3 smoothLook;
+    /** 演出机位；帧间平滑要留下上一帧的数值，否则松开镜头时会跳回上一帧位置。 */
+    private static Vec3 lastCameraPosition;
     private static double smoothFov = 46, smoothRoll;
     private static int layoutWidth, layoutHeight, layoutEvent = -2;
     private static boolean layoutHero;
     private static SettlementPresentation.Layout cachedLayout;
     private static List<net.minecraft.util.FormattedCharSequence> captionLines = List.of();
     private static boolean registered;
+    /**
+     * 已上报 FINISHED、正在等 STOP：服务端要先送回大厅再发 STOP，这段时间必须继续压黑。
+     * 旧版在这里冻结成 DONE 并立刻交还画面，镜头还停在舞台座位上方，露出的就是黑箱内部
+     * ——地平线还在、地形全黑。
+     */
+    private static boolean leaving, hideSampleValid;
+    /** {@link #vacate()} 之后为真：演出不再接管世界，画面由原版世界逐帧重建。 */
+    private static boolean vacated;
+    /** 离场后区块是否已重建、光照是否已稳定；确认前保持压黑，不显示半成品世界。 */
+    private static boolean worldReady;
+    private static int vacateTicks, settleFrames;
+    private static double vacateX, vacateY, vacateZ;
 
     private SettlementClient() { }
     public static boolean isActive() { return active; }
@@ -84,8 +105,17 @@ public final class SettlementClient {
     public static boolean isFinished() { return phase == Phase.DONE; }
     /** 已上报 FINISHED、还在补画收尾帧（等服务端 STOP）；舞台与叠层在这段时间继续渲染。 */
     public static boolean isFinishing() { return phase == Phase.FINISHING; }
-    /** 真正的全黑遮罩只属于加载/待命阶段；DONE 画的是演出最后一帧，不能再切回黑屏。 */
-    public static boolean isBlack() { return active && (phase == Phase.LOADING || phase == Phase.READY); }
+    /**
+     * 需要整屏压黑的阶段：加载/待命、以及已上报 FINISHED 仍在等 STOP 的那一帧。
+     *
+     * <p>等 STOP 时服务端还要把玩家送回大厅，镜头仍在舞台座位上；如果这时放开压黑，
+     * 观众会看到黑箱内部——地平线还在、地形全黑。真正结束后的 DONE 不再压黑。
+     */
+    public static boolean isBlack() { return active && (phase == Phase.LOADING || phase == Phase.READY || leaving); }
+    /** 已把镜头与画面交还现场，正在等原版重建区块。此阶段只画黑场，不再画舞台。 */
+    public static boolean isVacated() { return active && vacated; }
+    /** 离场后真实世界是否已经可以见人（区块重建完成 + 光照稳定）。 */
+    public static boolean isWorldReady() { return worldReady; }
     public static SettlementSnapshot snapshot() { return snapshot; }
     public static int tick() { return playTick; }
     public static int eventIndex() { return eventIndex; }
@@ -139,8 +169,9 @@ public final class SettlementClient {
                 SettlementAudio.playSettlementMusic(localWin());
             }
             case SettlementPayload.STOP -> {
-                // 正常结束/跳过后冻结在演出最后一帧（已经是全黑），避免服务端还没恢复玩家位置、
-                // 摄像机也还没交接时闪出原舞台或头顶视角；真正的清理与恢复由下一局/新会话/超时完成。
+                // 服务端已把玩家送回落点并撤销相机绑定，STOP 就是交接完成的信号：
+                // 先停掉收尾补画，再交回镜头。不能在这里继续冻结演出帧——此时镜头已被原版
+                // 重新接管，「演出画面」已经不在了，剩下的只有真实的（尚未重建的）世界。
                 finish();
                 if (mc.level != null && !SREGameWorldComponent.KEY.get(mc.level).isRunning()
                         && !MapVotingComponent.KEY.get(mc.level).isVotingActive())
@@ -244,9 +275,9 @@ public final class SettlementClient {
             clear(); return;
         }
         if (phase == Phase.DONE) {
-            // 最后一个演出帧已经画完：不再推进时钟，也不再切回黑屏。
-            // 原版 HUD 必须重新交还，否则服务端已恢复视角、玩家自由移动，画面却一直是黑屏。
+            // 服务端已回 STOP：不再推进时钟，也不再切回黑屏；原版 HUD 必须重新交还。
             finishedAge++;
+            tickVacate(mc);
             if (finishedAge == DONE_RELEASE_GUI) mc.options.hideGui = oldHideGui;
             if (finishedAge > DONE_LIMIT) clear();
             return;
@@ -258,10 +289,11 @@ public final class SettlementClient {
             if (stable >= 8) { phase = Phase.READY; send(SettlementRequest.READY); }
         }
         if (phase == Phase.FINISHING) {
-            // 已上报 FINISHED 但服务端还没回 STOP（例如跳过的竞争者比自己早结束）：
-            // 把已经到头的演出帧再补画一小段，不能让整个叠层突然变成一帧纯黑。
-            if (finishTicks++ > FINISH_GRACE) return;
-            advance(false);
+            // 已上报 FINISHED，等服务端 STOP：这段窗口里服务端还要把玩家送回大厅。
+            // 角色/物理继续停摆，但必须保持压黑，绝不能把镜头下那块尚未重建的现场露出来。
+            finishTicks++;
+            leaving = true;
+            if (finishTicks > FINISH_GRACE) vacate(mc);
             return;
         }
         if (phase != Phase.PLAYING) return;
@@ -396,7 +428,28 @@ public final class SettlementClient {
     private static void finish() {
         if (phase == Phase.DONE) return;
         phase = Phase.DONE; finishedAge = 0;
+        // STOP 已到：压黑交还给「世界重建」那一层判断，而不是继续冻结演出帧。
+        leaving = false;
         settleCamera();
+        if (!vacated) vacate(Minecraft.getInstance());
+    }
+
+    /**
+     * 区域是否已有可渲染的区块：全部到 FULL，并且都已经推进到渲染器里。
+     *
+     * <p>{@code LevelRenderer} 在摄像机所在区块之外找不到已推进区块时会跳过整个世界绘制，
+     * 只剩天空与虚空；提前脱离镜头必须等这个判定为真。
+     */
+    public static boolean regionRenderable(Level level, int minX, int minZ, int maxX, int maxZ) {
+        if (level == null) return false;
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                if (level.getChunkSource().getChunk(x, z,
+                        net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false) == null) return false;
+                if (!level.getChunkSource().hasChunk(x, z)) return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -409,6 +462,48 @@ public final class SettlementClient {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         if (mc.getCameraEntity() != mc.player) mc.setCameraEntity(mc.player);
+    }
+    /**
+     * 等 STOP 超时后的兜底离场：停止接管镜头与画面，交给原版逐帧重建。
+     *
+     * <p>这里不再写任何舞台机位、也不再画舞台；镜头交回玩家后由原版按玩家（或旁观者）
+     * 的真实位置重建视角。重建期间 {@link #isBlack()} 仍为真，配合
+     * {@link #isWorldReady()} 等区块与光照就绪，避免把半成品世界当成演出画面放出来。
+     */
+    private static void vacate(Minecraft mc) {
+        if (vacated) return;
+        vacated = true; worldReady = false;
+        vacateTicks = 0; settleFrames = 0;
+        // 释放相机实体并记录本帧位置：之后只等区块重建，不再移动玩家。
+        settleCamera();
+        if (mc.player != null) {
+            vacateX = mc.player.getX(); vacateY = mc.player.getY(); vacateZ = mc.player.getZ();
+        } else if (mc.level != null) {
+            Vec3 fallback = mc.gameRenderer.getMainCamera().getPosition();
+            vacateX = fallback.x; vacateY = fallback.y; vacateZ = fallback.z;
+        }
+    }
+
+    /**
+     * 离场后是否已经有可以见人的真实世界。
+     *
+     * <p>服务端舞台建在远处独立的强载区块里，停局时这些票据会被撤销；镜头交还现场的瞬间，
+     * 客人脚下的客户端区块可能已经卸载或还没编译完，直接放开就会看到「地平线 + 没有地形」。
+     * 所以这里等脚下区块回到 {@code FULL}、光照更新跑空、并且渲染管线实际重建过若干帧，
+     * 才开始显示世界；超过 {@link #VACATE_LIMIT} 则放弃等待，避免强卡或特定光影把画面卡死。
+     */
+    private static void tickVacate(Minecraft mc) {
+        if (worldReady) return;
+        vacateTicks++;
+        if (vacateTicks > VACATE_LIMIT) { worldReady = true; return; }
+        if (mc.level == null || mc.player == null) { worldReady = true; return; }
+        boolean near = Math.abs(mc.player.getX() - vacateX) < 32
+                && Math.abs(mc.player.getY() - vacateY) < 32
+                && Math.abs(mc.player.getZ() - vacateZ) < 32;
+        int fx = Mth.floor(mc.player.getX()) >> 4, fz = Mth.floor(mc.player.getZ()) >> 4;
+        boolean loaded = regionRenderable(mc.level, fx - 1, fz - 1, fx + 1, fz + 1);
+        boolean lit = mc.level.getChunkSource().getLightEngine().runLightUpdates() == 0;
+        if (near && loaded && lit && ++settleFrames >= VACATE_SETTLE_FRAMES) worldReady = true;
     }
 
     public static void clear() {
@@ -423,15 +518,15 @@ public final class SettlementClient {
             mc.options.hideGui = oldHideGui;
             if (oldCameraType != null) mc.options.setCameraType(oldCameraType);
             settleCamera();
-            if (oldPosition != null) {
-                mc.gameRenderer.getMainCamera().setPosition(oldPosition);
-                mc.gameRenderer.getMainCamera().setRotation(oldYaw, oldPitch);
-            }
+            // 会话结束把相机交还原版（位置由原版按视角实体重建），不再把旧的舞台落点写回去。
+            surrenderCamera(mc.gameRenderer.getMainCamera());
         }
         phase = Phase.OFF; active = false; session = null; snapshot = null;
         fragments = null; received = stable = age = playTick = holdTicks = 0;
         finishTicks = finishedAge = 0;
         teleported = holding = parsing = false; eventIndex = -1;
+        leaving = vacated = worldReady = hideSampleValid = false;
+        vacateTicks = settleFrames = 0;
         oldCamera = null; oldPosition = smoothPosition = null; oldCameraType = null;
         title = eventText = Component.empty(); actors.clear(); byId.clear();
         physics = new SettlementPhysics(); lastCameraFrame = 0;
@@ -483,17 +578,29 @@ public final class SettlementClient {
     public static double cameraFov(float partialTick) { return smoothFov; }
     public static float cameraRoll(float partialTick) { return (float)smoothRoll; }
 
+    /** 只说明当前机位是否由结算接管；交还窗口（FINISHING/DONE）一律为假。 */
+    public static boolean ownsCamera() {
+        return active && phase != Phase.FINISHING && phase != Phase.DONE;
+    }
+
     public static void applyCamera(Camera camera, float partialTick) {
         settleCamera();
         if (!active) return;
-        // 收尾与结束阶段接管相机但不改它的位置：让原版用玩家自己的坐标重建视角，
-        // 否则本模组设成 detached 的自定义相机实体会把镜头留在舞台上方（表现为结算结束后黑屏/卡视角）。
-        if (phase == Phase.FINISHING || phase == Phase.DONE) return;
+        // FINISHING/DONE 已交还镜头：不要再写舞台机位，让原版算出的结果留在相机上。
+        if (phase == Phase.FINISHING || phase == Phase.DONE) { if (camera instanceof SettlementCameraAccess c) c.markSettled(); return; }
         if (snapshot == null) {
             if (oldPosition != null) { camera.setPosition(oldPosition); camera.setRotation(oldYaw, oldPitch); }
             return;
         }
-        if (phase != Phase.PLAYING) return;
+        // 演出一开始就接管机位：LOADING/READY 阶段用舞台中心，不能等到 PLAYING 才生效，
+        // 否则这几帧会按玩家脚下的原始坐标取景，看起来像世界丢失。
+        if (phase != Phase.PLAYING) {
+            Vec3 focus = new Vec3(snapshot.x() + .5, snapshot.y() + 3, snapshot.z() + .5);
+            camera.setPosition(focus);
+            camera.setRotation(0, 12);
+            lastCameraPosition = focus;
+            return;
+        }
         float partial = partialTick;
         var frame = presentation(partial);
         var all = castBounds == null ? new SettlementPresentation.Bounds(-1,0,-1,1,2.5,1) : castBounds;
@@ -527,7 +634,11 @@ public final class SettlementClient {
         lastCameraFrame=now;
         double damping=frame.time()<SettlementPresentation.ENTRANCE_END+8?14:9;
         double alpha=first?1:1-Math.exp(-dt*damping);
-        smoothPosition = smoothPosition == null ? desired : smoothPosition.lerp(desired,alpha);
+        // 演出刚开始时从上一帧留下的机位（LOADING 用的是舞台中心）平滑推进，
+        // 不从玩家脚下旧坐标插值，避免开场那几帧镜头飞过一段空世界。
+        Vec3 from = smoothPosition != null ? smoothPosition : lastCameraPosition;
+        smoothPosition = from == null ? desired : from.lerp(desired,alpha);
+        lastCameraPosition = smoothPosition;
         smoothLook = smoothLook == null ? look : smoothLook.lerp(look,alpha);
         smoothFov += (shot.fov()-smoothFov)*alpha;
         smoothRoll += (shot.roll()-smoothRoll)*alpha;
@@ -541,13 +652,30 @@ public final class SettlementClient {
     public static void reassertCamera(Camera camera) {
         settleCamera();
         // 与 applyCamera 同步：收尾/结束阶段不再接管机位，原版按玩家坐标重建视角。
-        if (!active || phase == Phase.FINISHING || phase == Phase.DONE) return;
+        if (!active) return;
+        if (phase == Phase.FINISHING || phase == Phase.DONE) { if (camera instanceof SettlementCameraAccess c) c.markSettled(); return; }
         if (smoothPosition == null) {
             if (oldPosition != null) { camera.setPosition(oldPosition); camera.setRotation(oldYaw, oldPitch); }
             return;
         }
         if (phase != Phase.PLAYING) return;
         camera.setPosition(smoothPosition); camera.setRotation(smoothYaw, smoothPitch);
+    }
+
+    /**
+     * 把相机交还原版：只补齐 {@link Camera#setup} 本该填好的「看向谁、在哪个世界」。
+     *
+     * <p>旧实现在 FINISHING/DONE 里直接 return，mixin 仍然取消原版 setup，
+     * Camera 既可能没有 level 也可能停在旧的舞台机位上——画面只剩天空 + 虚空，
+     * 要等服务端传送或别处重建相机才恢复。这里写入视角实体就收手，
+     * 之后每一帧都由原版按玩家（或旁观实体）的真实位置与区块重建视角。
+     */
+    private static void surrenderCamera(Camera camera) {
+        Minecraft mc = Minecraft.getInstance();
+        Entity view = mc.getCameraEntity();
+        if (view == null) view = mc.player;
+        if (view == null || mc.level == null) return;
+        if (camera instanceof SettlementCameraAccess access) access.surrenderTo(mc.level, view);
     }
 
     static double smooth(double value) {

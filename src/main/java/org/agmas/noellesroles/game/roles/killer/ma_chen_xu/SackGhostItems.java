@@ -172,6 +172,20 @@ public final class SackGhostItems {
         stack.shrink(1);
     }
 
+    /**
+     * 诡物丢弃即销毁：按 Q 丢出时不留下地面掉落物，且该次抽取按已消耗结算。
+     *
+     * <p>丢弃等同于放弃这件诡物，{@code Token} 会被记入已消耗集合，
+     * 之后即便有人捡到或复制出同样的栈也无法再用。</p>
+     *
+     * @return 空栈；调用方按它覆盖原槽位即可，不会生成地面掉落物
+     */
+    public static ItemStack discardOnDrop(ServerPlayer owner, ItemStack stack) {
+        CompoundTag tag = tag(stack);
+        if (tag.hasUUID("Token")) round(owner.serverLevel()).spentArts.add(tag.getUUID("Token"));
+        return ItemStack.EMPTY;
+    }
+
     /** 回响在返回或超时后结清同一令牌，搬动物品与回溯副本都不能增加次数。 */
     public static void consumeToken(ServerPlayer owner, UUID token, ServerLevel origin) {
         round(origin).spentArts.add(token);

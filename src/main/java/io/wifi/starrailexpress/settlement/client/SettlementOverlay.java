@@ -33,9 +33,8 @@ public final class SettlementOverlay {
 
     public static void render(float partialTick) {
         if (!SettlementClient.isActive()) return;
-        // 演出结束冻结在最后一帧：HUD 已在 STOP 后交还原版、镜头也已交回玩家，
-        // 这里不能再画全黑舞台/世界（会一直黑屏），只保留胜负 HUD 需要的原版画面。
-        if (SettlementClient.isFinished()) return;
+        // 世界已重建完成：彻底放下叠层，画面交还原版（HUD 也已在 STOP 后交还）。
+        if (SettlementClient.isFinished() && SettlementClient.isWorldReady()) return;
         Minecraft mc = Minecraft.getInstance();
         // 后处理及 HUD 共用状态保护，防止污染 Iris、原版后处理或下帧的 GUI。
         try (SettlementRenderState ignored = new SettlementRenderState()) {
@@ -72,6 +71,8 @@ public final class SettlementOverlay {
     }
 
     private static void draw(GuiGraphics g, int w, int h, float partial) {
+        // 离场/结束后只保留黑场：此时镜头已交还原版，画舞台等于把「不存在的演出」叠在真实世界上。
+        if (SettlementClient.isFinished() || SettlementClient.isVacated()) { g.fill(0,0,w,h,0xFF000000); return; }
         var snapshot=SettlementClient.snapshot();
         if(snapshot==null) { g.fill(0,0,w,h,0xFF000000);return; }
         var frame=SettlementClient.presentation(partial);

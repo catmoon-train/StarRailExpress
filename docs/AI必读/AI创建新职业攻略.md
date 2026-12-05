@@ -550,6 +550,10 @@ ServerPlayNetworking.registerGlobalReceiver(XxxC2SPacket.ID,
 | `message.noellesroles.<职业>.*` | 同上 | 运行时提示 |
 | `skill.noellesroles.<职业>.<技能>` | 同上 | 技能名 |
 
+分区规范：`role_modifier_intro/lang/*.json` 中，**新职业介绍键（`info.screen.roleid.*`）统一写在 `"==================== 修饰符 ====================": "",` 这一行上方，新修饰符介绍键（`info.screen.modifier.*`）统一写在下方**；介绍文案按 `AGENT.md` 的「职业 / 物品介绍文案规则」写。
+
+目标文案：`announcement.star.goals.<路径>` 只写一句面向玩家的追求或氛围文案，参考已有 goals，**不要在 goals 里描述技能**（技能名、按键、具体效果都不要写）。
+
 细节坑：
 - 文案里出现**字面百分号**要写 `%%`（例：`"只有2%%的概率刷新"`）；`%s` 占位符照常写。请不要使用%d，而是使用%s + 代码端`String.format("%d", 数值)`。
 - 全部面向玩家的文本都用 `Component.translatable(key, args...)`，**禁止硬编码字符串**。

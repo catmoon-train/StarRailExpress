@@ -32,6 +32,7 @@ import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.harpymodloader.events.GameInitializeEvent;
 import org.agmas.harpymodloader.events.ModifierAssigned;
 import org.agmas.harpymodloader.events.ModifierRemoved;
+import org.agmas.harpymodloader.events.ModdedRoleAssigned;
 import org.agmas.harpymodloader.events.ResetPlayerEvent;
 import org.agmas.harpymodloader.modifiers.HMLModifiers;
 import org.agmas.harpymodloader.modifiers.SREModifier;
@@ -353,6 +354,11 @@ public class SEModifiers {
             }
 
             var level = lover.serverLevel();
+            // 强制分配等绕过随机分配层的路径也必须遵守职业互斥（返魂义警不能拿恋人）。
+            if (!RoleUtils.isModifierApplicable(LOVERS, RoleUtils.getPlayerRole(lover))) {
+                RoleUtils.removeModifier(lover, LOVERS);
+                return;
+            }
 
             // choose second lover
             ServerPlayer loverTwo = null;
@@ -370,7 +376,8 @@ public class SEModifiers {
             for (var can_i_love : arrs) {
                 if (GameUtils.isPlayerAliveAndSurvivalIgnoreShitSplit(can_i_love)) {
                     var can_i_love_role = RoleUtils.getPlayerRole(can_i_love);
-                    if (can_i_love_role == null || LOVERS.cannotBeAppliedTo.contains(can_i_love_role)) {
+                    // 第二人也必须满足职业互斥，例如返魂义警不能成为恋人。
+                    if (!RoleUtils.isModifierApplicable(LOVERS, can_i_love_role)) {
                         continue;
                     }
                     if (!SREConfig.instance().enableNoLimitLoversInLoverMode) {
@@ -392,7 +399,7 @@ public class SEModifiers {
             }
             if (loverTwo == null) {
                 // 没有就不分配啦！
-                WorldModifierComponent.KEY.get(player.level()).removeModifier(player.getUUID(), modifier);
+                RoleUtils.removeModifier(lover, modifier);
                 StupidExpress.LOGGER.info("{} couldn't find it's lover, remove it's modifier.",
                         player.getScoreboardName());
                 return;
@@ -410,6 +417,15 @@ public class SEModifiers {
             var worldModifierComponent = WorldModifierComponent.KEY.get(level);
             worldModifierComponent.addModifier(loverTwo.getUUID(), LOVERS); // visually show lovers on the other player
         }));
+        // 转成返魂义警等不适用职业时，整对恋人都要解散。
+        ModdedRoleAssigned.EVENT.register((player, role) -> {
+            if (player == null || RoleUtils.isModifierApplicable(LOVERS, role)) {
+                return;
+            }
+            if (WorldModifierComponent.KEY.get(player.serverLevel()).isModifier(player, LOVERS)) {
+                removeLoversPair(player);
+            }
+        });
         /// SPLIT_PERSONALITY
         ModifierAssigned.EVENT.register(((player, modifier) -> {
             if (!modifier.equals(SPLIT_PERSONALITY)) {
@@ -430,6 +446,11 @@ public class SEModifiers {
 
             // 选择另一个同阵营作为第二人格
             var fatherRole = gameComponent.getRole(player);
+            // 强制分配等绕过随机分配层的路径也必须遵守职业互斥（返魂义警不能拿双重人格）。
+            if (!RoleUtils.isModifierApplicable(SPLIT_PERSONALITY, fatherRole)) {
+                RoleUtils.removeModifier(person, SPLIT_PERSONALITY);
+                return;
+            }
             /**
              * 0:平民,
              * 1:中立
@@ -459,7 +480,8 @@ public class SEModifiers {
                             && SplitPersonalityComponent.KEY.get(candidate).getMainPersonality() == null) {
                         if (gameComponent != null) {
                             var role = gameComponent.getRole(candidate);
-                            if (role != null) {
+                            // 第二人格也必须满足职业互斥，例如返魂义警虽是好人阵营但不能拿到双重人格。
+                            if (role != null && RoleUtils.isModifierApplicable(SPLIT_PERSONALITY, role)) {
                                 if (fatherRoleType == 0) {
                                     if (RoleTeam.CIVILIAN.matches(role)) {
                                         secondPersonality = candidate;
@@ -490,7 +512,7 @@ public class SEModifiers {
             }
             if (secondPersonality == null) {
                 // 没有就不分配啦！
-                WorldModifierComponent.KEY.get(player.level()).removeModifier(player.getUUID(), modifier);
+                RoleUtils.removeModifier(person, modifier);
                 StupidExpress.LOGGER.info("{} couldn't find it's split personality, remove it's modifier.",
                         player.getScoreboardName());
                 return;
@@ -605,6 +627,28 @@ public class SEModifiers {
             splitPersonalityComponent.sync();
         });
 
+    }
+
+    /** 解散整对恋人；先记下对方再移除，避免绑定清空后取不到 UUID。 */
+    private static void removeLoversPair(ServerPlayer player) {
+        var component = LoversComponent.KEY.get(player);
+        UUID otherUuid = component == null ? null : component.getLover();
+        RoleUtils.removeModifier(player, LOVERS);
+        if (component != null) {
+            component.reset();
+        }
+        if (otherUuid == null || player.getServer() == null) {
+            return;
+        }
+        ServerPlayer other = player.getServer().getPlayerList().getPlayer(otherUuid);
+        if (other == null || !WorldModifierComponent.KEY.get(other.serverLevel()).isModifier(other, LOVERS)) {
+            return;
+        }
+        RoleUtils.removeModifier(other, LOVERS);
+        var otherComponent = LoversComponent.KEY.get(other);
+        if (otherComponent != null) {
+            otherComponent.reset();
+        }
     }
 
     static {

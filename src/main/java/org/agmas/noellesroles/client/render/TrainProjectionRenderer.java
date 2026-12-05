@@ -60,6 +60,8 @@ public final class TrainProjectionRenderer {
     private static final float PROJECTION_ALPHA = 0.82F;
     private static final double HORN_RANGE_SQ = 48.0D * 48.0D;
     private static final int HORN_INTERVAL_TICKS = 200;
+    /** 发车后延迟 1 秒再开始淡入轰鸣声，让汽笛先响完。 */
+    private static final long RUMBLE_DELAY_TICKS = 20L;
 
     private record Mesh(RenderType type, VertexBuffer vbo) {
     }
@@ -77,6 +79,7 @@ public final class TrainProjectionRenderer {
         final int yaw;
         final boolean preview;
         long nextHorn;
+        boolean initialHornPlayed;
 
         Active(TrainPackets.SpawnS2C packet) {
             this.id = packet.id();
@@ -213,26 +216,44 @@ public final class TrainProjectionRenderer {
                 ClientPlayNetworking.send(new TrainPackets.ModelRequestC2S(model));
             }
         }
-        boolean near = hasTrainNear(client, now);
+        // 轰鸣声要等汽笛响过之后才淡入；用带最小车龄的判断，避免列车一出现就隆隆响。
+        boolean near = hasTrainNear(client, now, RUMBLE_DELAY_TICKS);
         TrainRumbleSound.update(near);
 
         for (Active train : ACTIVE) {
-            if (train.preview && now >= train.nextHorn && near) {
+            boolean horn = false;
+            if (!train.initialHornPlayed) {
+                // 预览车没有服务端汽笛包，首次出现时在本地立刻鸣笛。
+                train.initialHornPlayed = true;
+                horn = true;
+            } else if (train.preview && now >= train.nextHorn) {
                 train.nextHorn = now + HORN_INTERVAL_TICKS;
+                horn = true;
+            }
+            if (horn && train.preview) {
                 Vec3 hornPos = train.position(now, 0.0F);
-                client.level.playSound(client.player, hornPos.x, hornPos.y, hornPos.z,
-                        TMMSounds.AMBIENT_TRAIN_HORN, SoundSource.AMBIENT, 100.0F, 1.0F);
+                if (hornPos.distanceToSqr(client.player.position()) <= HORN_RANGE_SQ) {
+                    client.level.playSound(client.player, hornPos.x, hornPos.y, hornPos.z,
+                            TMMSounds.AMBIENT_TRAIN_HORN, SoundSource.AMBIENT, 100.0F, 1.0F);
+                }
             }
         }
     }
 
     /** 客户端是否有运行中的列车在玩家附近（含本地预览）。 */
     public static boolean hasTrainNear(Minecraft client, long gameTime) {
+        return hasTrainNear(client, gameTime, 0L);
+    }
+
+    private static boolean hasTrainNear(Minecraft client, long gameTime, long minAgeTicks) {
         if (client.player == null) {
             return false;
         }
         Vec3 player = client.player.position();
         for (Active train : ACTIVE) {
+            if (gameTime - train.startTick < minAgeTicks) {
+                continue;
+            }
             if (train.position(gameTime, 0.0F).distanceToSqr(player) <= HORN_RANGE_SQ) {
                 return true;
             }

@@ -586,8 +586,8 @@
             "lines": [
               {
                 "en_us": "- Clear Skies: everyone gets 10s of infinite stamina and Sanity regen; if lights are out, they immediately turn on.",
-                "zh_cn": "- 放晴：所有人获得10s的无限体力和san值恢复。若此时场上为关灯状态则立马结束关灯。",
-                "zh_tw": "- 放晴：所有人獲得10s的無限體力和san值恢復。若此時場上為關燈狀態則立馬結束關燈。"
+                "zh_cn": "- 放晴：所有人获得10s的无限体力和心情值恢复。若此时场上为关灯状态则立马结束关灯。",
+                "zh_tw": "- 放晴：所有人獲得10s的無限體力和心情值恢復。若此時場上為關燈狀態則立馬結束關燈。"
               }
             ]
           }
@@ -614,8 +614,8 @@
           "duration": 190,
           "text": {
             "en_us": "- Clear Skies: everyone gets 10s of infinite stamina and Sanity regen; if lights are out, they immediately turn on.",
-            "zh_cn": "- 放晴：所有人获得10s的无限体力和san值恢复。若此时场上为关灯状态则立马结束关灯。",
-            "zh_tw": "- 放晴：所有人獲得10s的無限體力和san值恢復。若此時場上為關燈狀態則立馬結束關燈。"
+            "zh_cn": "- 放晴：所有人获得10s的无限体力和心情值恢复。若此时场上为关灯状态则立马结束关灯。",
+            "zh_tw": "- 放晴：所有人獲得10s的無限體力和心情值恢復。若此時場上為關燈狀態則立馬結束關燈。"
           },
           "point": [
             3.0,

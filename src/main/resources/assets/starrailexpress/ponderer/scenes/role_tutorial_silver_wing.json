@@ -304,8 +304,8 @@
             "lines": [
               {
                 "en_us": "It explodes on touching a player or enemy (2.5-block radius): deals damage and knockback, blinds 3s, blocks items 3s, blocks skills 8s, -30% Sanity, and 75% chance to break a shield stack and deduct 25 coins.",
-                "zh_cn": "碰到玩家或敌人后主动爆炸（半径2.5格）：造成伤害并击退、致盲3秒、无法使用物品3秒、8秒内无法使用技能、理智扣除30%、75%概率破坏一层护盾并扣除25金币。",
-                "zh_tw": "碰到玩家或敵人後主動爆炸（半徑2.5格）：造成傷害並擊退、致盲3秒、無法使用物品3秒、8秒內無法使用技能、理智扣除30%、75%概率破壞一層護盾並扣除25金幣。"
+                "zh_cn": "碰到玩家或敌人后主动爆炸（半径2.5格）：造成伤害并击退、致盲3秒、无法使用物品3秒、8秒内无法使用技能、心情值扣除30%、75%概率破坏一层护盾并扣除25金币。",
+                "zh_tw": "碰到玩家或敵人後主動爆炸（半徑2.5格）：造成傷害並擊退、致盲3秒、無法使用物品3秒、8秒內無法使用技能、心情值扣除30%、75%概率破壞一層護盾並扣除25金幣。"
               }
             ]
           },
@@ -393,8 +393,8 @@
           "duration": 190,
           "text": {
             "en_us": "It explodes on touching a player or enemy (2.5-block radius): deals damage and knockback, blinds 3s, blocks items 3s, blocks skills 8s, -30% Sanity, and 75% chance to break a shield stack and deduct 25 coins.",
-            "zh_cn": "碰到玩家或敌人后主动爆炸（半径2.5格）：造成伤害并击退、致盲3秒、无法使用物品3秒、8秒内无法使用技能、理智扣除30%、75%概率破坏一层护盾并扣除25金币。",
-            "zh_tw": "碰到玩家或敵人後主動爆炸（半徑2.5格）：造成傷害並擊退、致盲3秒、無法使用物品3秒、8秒內無法使用技能、理智扣除30%、75%概率破壞一層護盾並扣除25金幣。"
+            "zh_cn": "碰到玩家或敌人后主动爆炸（半径2.5格）：造成伤害并击退、致盲3秒、无法使用物品3秒、8秒内无法使用技能、心情值扣除30%、75%概率破坏一层护盾并扣除25金币。",
+            "zh_tw": "碰到玩家或敵人後主動爆炸（半徑2.5格）：造成傷害並擊退、致盲3秒、無法使用物品3秒、8秒內無法使用技能、心情值扣除30%、75%概率破壞一層護盾並扣除25金幣。"
           },
           "point": [
             3.0,

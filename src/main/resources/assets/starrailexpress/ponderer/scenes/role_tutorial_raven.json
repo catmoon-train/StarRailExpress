@@ -422,8 +422,8 @@
             "lines": [
               {
                 "en_us": "Players within 8 blocks who restore Sanity charge your hunt; max 5 stacks. Completing a task adds 0.5 charge. Whenever accumulated progress reaches total players/6 - 1.75 (min 1), gain 1 charge. Killing the correct target adds 1 charge (up to max).",
-                "zh_cn": "附近 8 格内的玩家回san时会为你积累狩猎充能，最多 5 层。玩家完成任务时额外增加 0.5 充能进度。",
-                "zh_tw": "附近 8 格內的玩家回san時會為你積累狩獵充能，最多 5 層。玩家完成任務時額外增加 0.5 充能進度。"
+                "zh_cn": "附近 8 格内的玩家回心情值时会为你积累狩猎充能，最多 5 层。玩家完成任务时额外增加 0.5 充能进度。",
+                "zh_tw": "附近 8 格內的玩家回心情值時會為你積累狩獵充能，最多 5 層。玩家完成任務時額外增加 0.5 充能進度。"
               }
             ]
           }
@@ -433,8 +433,8 @@
           "duration": 190,
           "text": {
             "en_us": "Players within 8 blocks who restore Sanity charge your hunt; max 5 stacks. Completing a task adds 0.5 charge. Whenever accumulated progress reaches total players/6 - 1.75 (min 1), gain 1 charge. Killing the correct target adds 1 charge (up to max).",
-            "zh_cn": "附近 8 格内的玩家回san时会为你积累狩猎充能，最多 5 层。玩家完成任务时额外增加 0.5 充能进度。",
-            "zh_tw": "附近 8 格內的玩家回san時會為你積累狩獵充能，最多 5 層。玩家完成任務時額外增加 0.5 充能進度。"
+            "zh_cn": "附近 8 格内的玩家回心情值时会为你积累狩猎充能，最多 5 层。玩家完成任务时额外增加 0.5 充能进度。",
+            "zh_tw": "附近 8 格內的玩家回心情值時會為你積累狩獵充能，最多 5 層。玩家完成任務時額外增加 0.5 充能進度。"
           },
           "point": [
             3.0,

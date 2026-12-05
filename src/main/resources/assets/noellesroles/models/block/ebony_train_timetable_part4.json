@@ -1,0 +1,77 @@
+{
+  "textures": {
+    "particle": "noellesroles:block/ebony_train_timetable",
+    "front": "noellesroles:block/ebony_train_timetable",
+    "back": "noellesroles:block/ebony_train_timetable_back"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        13
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            5.333334,
+            0,
+            10.666666,
+            8
+          ],
+          "texture": "#front"
+        },
+        "north": {
+          "uv": [
+            5.333334,
+            0,
+            10.666666,
+            8
+          ],
+          "texture": "#back"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            3,
+            16
+          ],
+          "texture": "#back"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            3,
+            16
+          ],
+          "texture": "#back"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            3
+          ],
+          "texture": "#back"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            3
+          ],
+          "texture": "#back"
+        }
+      }
+    }
+  ]
+}

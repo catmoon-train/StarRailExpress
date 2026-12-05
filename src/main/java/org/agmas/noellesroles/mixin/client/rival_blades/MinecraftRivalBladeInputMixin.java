@@ -46,9 +46,18 @@ public class MinecraftRivalBladeInputMixin {
 
     @Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
     private void rivalBlades$onRightClick(CallbackInfo ci) {
-        if (this.player != null && RivalBladesClientState.isLocalInClash()) {
+        if (this.player == null) {
+            return;
+        }
+        if (RivalBladesClientState.isLocalInClash()) {
             ClientPlayNetworking.send(new RivalBladeClashInputC2SPacket(RivalBladeClashInputC2SPacket.INPUT_B));
             ci.cancel();
+            return;
+        }
+        // 手持觉醒长刀按下右键时立刻开始抬手预判：服务端确认 isUsingItem 之前也不会有输入空窗。
+        if (this.player.getMainHandItem().is(ModItems.RIVAL_LONGBLADE)
+                && !RivalLongbladeItem.isBlank(this.player.getMainHandItem())) {
+            RivalBladesClientState.triggerLocalParry();
         }
     }
 }

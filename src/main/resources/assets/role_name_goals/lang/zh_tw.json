@@ -609,7 +609,7 @@
   "announcement.star.goals.programmer": "用你寫下的終端，在暗處改寫這場謀殺！",
   "announcement.star.win.programmer": "殺手勝利！",
   "announcement.star.role.psychologist": "心理學家",
-  "announcement.star.goals.psychologist": "你可以恢復別人的san值並分發你的薄荷糖！",
+  "announcement.star.goals.psychologist": "你可以恢復別人的心情值並分發你的薄荷糖！",
   "announcement.star.win.psychologist": "乘客勝利！",
   "announcement.star.role.pumpkin_spirit": "南瓜精",
   "announcement.star.goals.pumpkin_spirit": "每滿一組活動南瓜兌換1枚南瓜硬幣，攢夠（開局人數除以6向上取整）+1枚、至少2枚即可獨立獲勝。",
@@ -913,5 +913,10 @@
   "announcement.star.goals.investor": "低買高賣，活到最後依附勝者。",
   "announcement.star.role.striker": "前鋒",
   "announcement.star.role.noellesroles.striker": "前鋒",
-  "announcement.star.goals.striker": "開啟「跑位」拉扯身位、觸發「射門標記」，並用比賽用球掩護隊友！"
+  "announcement.star.goals.striker": "球在你腳下，勝利就在前方！",
+  "announcement.star.win.generic": "%s 獲勝！",
+  "game.win.star.generic": "%s 取得了本局的勝利。",
+  "announcement.star.win.chair_wheel_race": "輪椅競速冠軍誕生！",
+  "announcement.star.win.echo_freight": "回聲托運站結束",
+  "game.win.star.echo_freight": "回聲托運站本局已結束。"
 }

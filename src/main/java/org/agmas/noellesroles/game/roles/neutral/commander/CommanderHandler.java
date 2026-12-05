@@ -27,6 +27,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import org.agmas.noellesroles.commands.BroadcastCommand;
+import org.agmas.noellesroles.game.roles.neutral.pelican.PelicanManager;
 import org.agmas.noellesroles.role.ModRoles;
 
 public class CommanderHandler {
@@ -48,6 +49,8 @@ public class CommanderHandler {
                 if (napc.status == 1) { // 给杀手广播
                     event.cancel();
                     player.level().players().forEach((p) -> {
+                        if (PelicanManager.isExcludedFromOtherRoleChannels(p, gameWorldComponent))
+                            return;
                         if (p.getUUID() != player.getUUID()) {
                             var role = gameWorldComponent.getRole(p.getUUID());
                             if (role == null)
@@ -72,6 +75,8 @@ public class CommanderHandler {
             if (!canUseKillerChannel(role))
                 return;
             player.server.getPlayerList().getPlayers().forEach(p -> {
+                if (PelicanManager.isExcludedFromOtherRoleChannels(p, gameWorldComponent))
+                    return;
                 if (gameWorldComponent.isRole(p, ModRoles.COMMANDER)) {
                     var napc = SREAbilityPlayerComponent.KEY.get(p);
                     if (napc.status == 1) {
@@ -106,6 +111,8 @@ public class CommanderHandler {
                                     Component.literal(message.signedContent()).withStyle(ChatFormatting.WHITE))
                             .withStyle(ChatFormatting.LIGHT_PURPLE);
                     serverPlayer.getServer().getPlayerList().getPlayers().forEach((p) -> {
+                        if (PelicanManager.isExcludedFromOtherRoleChannels(p, gameWorldComponent))
+                            return;
                         var role = gameWorldComponent.getRole(p.getUUID());
                         if (role == null)
                             return;
@@ -137,6 +144,8 @@ public class CommanderHandler {
                 return true;
 
             serverPlayer.server.getPlayerList().getPlayers().forEach((p) -> {
+                if (PelicanManager.isExcludedFromOtherRoleChannels(p, gameWorldComponent))
+                    return;
                 if (gameWorldComponent.isRole(p, ModRoles.COMMANDER)) {
                     var napc = SREAbilityPlayerComponent.KEY.get(p);
                     if (napc.status == 1) { // 杀手频道

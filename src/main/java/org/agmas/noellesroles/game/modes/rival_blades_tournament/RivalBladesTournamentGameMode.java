@@ -24,6 +24,7 @@ import io.wifi.starrailexpress.cca.SREGameRoundEndComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.index.TMMItems;
+import io.wifi.starrailexpress.util.SRENetworkMessageUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -65,6 +66,8 @@ import java.util.UUID;
  * <li>全场护盾只有常规曲线的 <b>一半</b>（{@code /2}，向下取整，最低 1 层）；</li>
  * <li>每次击杀目标后：护盾补满到「初始护盾 + 已获得的额外层数」，技能与背包整体重置为初始状态
  * （含战斗计时 {@code duelElapsedTicks}、技能阶位、技能冷却与物品冷却）；</li>
+ * <li>每次被分配新目标（含轮空候选补位、补配等非击杀途径）时，同样把护盾与虚拟血量补满到当前上限，
+ * 不会带着残盾进入下一场对决；</li>
  * <li>每多击杀一个人，自己的护盾上限永久 <b>+1</b>；</li>
  * <li>人数为奇数时多出的 1 人是「候选」：本轮不参与对决，也<b>绝不触发</b>对立双刃的获胜结算，
  * 下一轮有人倒下后立刻被分配目标；</li>
@@ -175,6 +178,9 @@ public class RivalBladesTournamentGameMode extends GameMode {
         for (ServerPlayer player : readyPlayerList) {
             if (!player.getInventory().contains(s -> s.is(ModItems.RIVAL_LONGBLADE))) {
                 grantRoleInitialItems(player);
+            } else if (!player.getInventory().contains(s -> s.is(TMMItems.LOCKPICK))) {
+                player.getInventory().add(TMMItems.LOCKPICK.getDefaultInstance());
+                player.inventoryMenu.broadcastChanges();
             }
         }
 
@@ -308,7 +314,8 @@ public class RivalBladesTournamentGameMode extends GameMode {
 
         RivalBladesTournamentRules.ShieldReward reward = RivalBladesTournamentRules.shieldRewardForKill(
                 armor.getArmor(), base, data.tournamentBonusShields);
-        armor.setArmor(reward.shields(), true);
+        // 护盾即虚拟血量上限：每层折算 20 点，击杀后按新层数同步上限并回满
+        RivalBladeCombat.setShieldsAndVirtualHealth(killer, reward.shields(), true);
         data.tournamentBaseShields = base;
         data.tournamentBonusShields = reward.bonusShields();
         data.tournamentKills++;
@@ -362,6 +369,7 @@ public class RivalBladesTournamentGameMode extends GameMode {
         // 重置技能冷却与物品冷却
         SREAbilityPlayerComponent.KEY.get(player).init();
         player.getCooldowns().removeCooldown(ModItems.RIVAL_LONGBLADE);
+        player.getCooldowns().removeCooldown(TMMItems.LOCKPICK);
         player.getCooldowns().removeCooldown(ModItems.SLIME_GRENADE);
         player.getCooldowns().removeCooldown(ModItems.INCENDIARY_GRENADE);
         player.getCooldowns().removeCooldown(TMMItems.GRENADE);
@@ -370,19 +378,24 @@ public class RivalBladesTournamentGameMode extends GameMode {
 
         grantRoleInitialItems(player);
 
-        DreamHealthComponent.KEY.get(player).setHealth(DreamHealthComponent.maxHealth());
+        // 按当前盾层对齐虚拟血量上限后回满（每层 20 点）
+        DreamHealthComponent healthComp = DreamHealthComponent.KEY.get(player);
+        RivalBladeCombat.syncShieldVirtualHealth(player,
+                SREArmorPlayerComponent.KEY.get(player).getArmor());
+        healthComp.setHealth(healthComp.effectiveMaxHealth());
     }
 
     /**
-     * 用统一物品初始化逻辑发放「对立双刃」的初始物品。
+     * 用统一物品初始化逻辑发放「对立双刃」的初始物品，并额外发放开锁器。
      */
     private static void grantRoleInitialItems(ServerPlayer player) {
         player.getInventory().clearContent();
         RoleInitialItems.addInitialItemsForRole(player, ModRoles.RIVAL_BLADES);
+        player.getInventory().add(TMMItems.LOCKPICK.getDefaultInstance());
         player.inventoryMenu.broadcastChanges();
     }
 
-    /** 开局为一名玩家准备锦标赛状态：标记模式、清空战功、穿披风、发放半盾与觉醒长刀。 */
+    /** 开局为一名玩家准备锦标赛状态：标记模式、清空战功、穿披风、清发光、发放半盾与初始装备。 */
     private void prepareTournamentPlayer(ServerPlayer player, int tournamentShields) {
         RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, player);
         if (data == null) {
@@ -395,8 +408,9 @@ public class RivalBladesTournamentGameMode extends GameMode {
         data.wearingCloak = true;
         data.sync();
 
-        SREArmorPlayerComponent.KEY.get(player).setArmor(tournamentShields, true);
-        DreamHealthComponent.KEY.get(player).setHealth(DreamHealthComponent.maxHealth());
+        player.removeEffect(MobEffects.GLOWING);
+        // 护盾即虚拟血量上限（每层 20 点），设盾后回满
+        RivalBladeCombat.setShieldsAndVirtualHealth(player, tournamentShields, true);
         grantRoleInitialItems(player);
     }
 
@@ -551,7 +565,14 @@ public class RivalBladesTournamentGameMode extends GameMode {
         RivalBladesRole.syncAll(level);
     }
 
-    /** 写入单侧目标（保留该玩家已累积的锦标赛战功，只更换 rivalUuid / side）。 */
+    /**
+     * 写入单侧目标（保留该玩家已累积的锦标赛战功，只更换 rivalUuid / side）。
+     *
+     * <p>「获得新目标」等同于进入一场全新的对决：护盾与虚拟血量必须补满到该玩家当前的上限
+     * （初始护盾 + 已累计的额外层数），否则被一路追着打、护盾早已破碎的玩家会带着残盾进入下一场，
+     * 而他的新对手却是满盾开局。累计额外层数 {@code tournamentBonusShields} 只由击杀结算
+     * {@link #rewardKiller} 增长，这里只补满、不重复叠加。</p>
+     */
     private void bindPair(ServerPlayer self, ServerPlayer rival, int side) {
         RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, self);
         if (data == null) {
@@ -565,7 +586,29 @@ public class RivalBladesTournamentGameMode extends GameMode {
         data.wearingCloak = true;
         data.soloGraceTicks = 0;
         data.inClash = false;
+        refillShieldsForNewTarget(self, data);
         data.sync();
+    }
+
+    /**
+     * 把护盾补满到该玩家的锦标赛护盾上限（初始护盾 + 已累计额外层数），并回满虚拟血量。
+     *
+     * <p>使用「取当前值与上限的较大者」而不是直接赋值，保证不会把 {@link #rewardKiller}
+     * 刚发下来的奖励护盾削回去。</p>
+     */
+    private void refillShieldsForNewTarget(ServerPlayer player, RivalBladesRoleData data) {
+        int base = Math.max(1, baseShields.getOrDefault(player.getUUID(),
+                Math.max(1, data.tournamentBaseShields)));
+        int bonus = Math.max(0, Math.min(data.tournamentBonusShields,
+                RivalBladesTournamentRules.MAX_BONUS_SHIELDS));
+        int full = base + bonus;
+        data.tournamentBaseShields = base;
+        data.tournamentBonusShields = bonus;
+
+        // 补满护盾时同步抬高虚拟血量上限并回满（每层护盾 20 点）
+        SREArmorPlayerComponent armor = SREArmorPlayerComponent.KEY.get(player);
+        int target = Math.max(armor.getArmor(), full);
+        RivalBladeCombat.setShieldsAndVirtualHealth(player, target, true);
     }
 
     /** 标记轮空候选人：没有目标，且不会被任何人的攻击命中判定为宿敌。 */
@@ -590,21 +633,34 @@ public class RivalBladesTournamentGameMode extends GameMode {
         }
     }
 
-    /** 给玩家本人发送「你的目标：XXX」（聊天栏 + ActionBar + 个人顶部播报）。 */
+    /** 给玩家本人发送「你的目标：XXX」（Title 标题 + 聊天栏 + ActionBar + 个人顶部播报）。 */
     private static void notifyTargetAssigned(ServerPlayer player, ServerPlayer target) {
         Component targetMsg = Component.translatable(
                 "message.noellesroles.rival_blades.tournament.your_target", target.getDisplayName())
                 .withStyle(ChatFormatting.RED);
+        Component titleMsg = Component.translatable(
+                "message.noellesroles.rival_blades.tournament.your_target", target.getDisplayName())
+                .withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
+        SRENetworkMessageUtils.sendTitleTime(player, 10, 50, 15);
+        SRENetworkMessageUtils.sendTitle(player, titleMsg);
+        SRENetworkMessageUtils.sendSubtitle(player, Component.empty());
         player.displayClientMessage(targetMsg, false);
         player.displayClientMessage(targetMsg, true);
         BroadcastCommand.BroadcastMessage(player, targetMsg, BROADCAST_TICKS);
     }
 
-    /** 给轮空候选玩家发送「本轮轮空等待」提示（聊天栏 + ActionBar + 个人顶部播报）。 */
+    /** 给轮空候选玩家发送「本轮轮空等待」提示（Title 标题 + 聊天栏 + ActionBar + 个人顶部播报）。 */
     private static void notifyCandidate(ServerPlayer player) {
         Component candidateMsg = Component.translatable(
                 "message.noellesroles.rival_blades.tournament.candidate")
                 .withStyle(ChatFormatting.YELLOW);
+        SRENetworkMessageUtils.sendTitleTime(player, 10, 50, 15);
+        SRENetworkMessageUtils.sendTitle(player, Component.translatable(
+                "hud.noellesroles.rival_blades.candidate")
+                .withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD));
+        SRENetworkMessageUtils.sendSubtitle(player, Component.translatable(
+                "message.noellesroles.rival_blades.tournament.candidate")
+                .withStyle(ChatFormatting.GRAY));
         player.displayClientMessage(candidateMsg, false);
         player.displayClientMessage(candidateMsg, true);
         BroadcastCommand.BroadcastMessage(player, candidateMsg, BROADCAST_TICKS);

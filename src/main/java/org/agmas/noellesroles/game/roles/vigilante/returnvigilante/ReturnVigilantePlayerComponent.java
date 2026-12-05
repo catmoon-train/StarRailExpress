@@ -2,6 +2,7 @@ package org.agmas.noellesroles.game.roles.vigilante.returnvigilante;
 
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.RoleComponent;
+import io.wifi.starrailexpress.api.RoleSkill;
 import io.wifi.starrailexpress.cca.SREAbilityPlayerComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.game.GameConstants;
@@ -118,25 +119,30 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
      */
     public boolean canUseSkill(ServerPlayer sp) {
         if (sp.level().isClientSide()) return false;
-        if (trulyDead || !awaitingRebirth || reborn || usesLeft <= 0) return false;
+        if (trulyDead || !awaitingRebirth || reborn || usesLeft <= 0 || awaitingPick) return false;
         if (!sp.isSpectator()) return false;
         long now = SRE.getTicksFromGameStart();
         if (now < skillReadyTick) return false;
         return usesLeft < MAX_USES || now < deadlineTick;
     }
 
-    /** 释放技能成功时记录次数与冷却；充能由统一技能系统同步扣减。 */
+    /** 确认复生后才记录次数与冷却；统一技能系统同步扣减。 */
     public void consumeSkill(ServerPlayer sp) {
         usesLeft = Math.max(0, usesLeft - 1);
         skillReadyTick = SRE.getTicksFromGameStart() + COOLDOWN_SECONDS * 20L;
-        awaitingPick = true;
+        awaitingPick = false;
         if (usesLeft <= 0) {
             clearRestrictions();
         }
+        RoleSkill.getDefinitions(org.agmas.noellesroles.role.ModRoles.RETURN_VIGILANTE).stream()
+                .filter(definition -> definition.id().equals(ReturnVigilanteRole.SKILL_ID))
+                .findFirst()
+                .ifPresent(definition -> SREAbilityPlayerComponent.KEY.get(sp).markSkillUsed(definition));
+        syncSkillState(sp);
         sync();
     }
 
-    /** 打开 / 关闭选择页面标记，取消时不会退还已经消耗的次数与冷却。 */
+    /** 打开 / 关闭选择页面标记；取消页面不会消耗技能次数与冷却。 */
     public void setAwaitingPick(boolean awaiting) {
         awaitingPick = awaiting;
         sync();

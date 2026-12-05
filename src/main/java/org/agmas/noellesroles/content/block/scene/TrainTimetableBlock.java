@@ -46,21 +46,35 @@ import org.jetbrains.annotations.Nullable;
  * <p>以放置时的中心下格为锚点（PART = {@link #ANCHOR_PART}），只有锚点持有倒计时用的方块实体，
  * 碰撞形状 6 格共用同一块板。
  *
- * <p>板面本身由 6 格各自的方块模型（{@code train_timetable_part0..5}）拼出，每一格只取整张
- * 纹理中对应的那一段 UV；方块实体渲染器再在模型外侧叠一层板与倒计时文字。这样即使方块实体
- * 在客户端没有恢复（重启 / 重进世界后最容易出现），板面依然可见。
+ * <p>板面与举重器材 / 跑步机一样由方块模型渲染（6 格各占纹理的 1/6），不依赖方块实体，
+ * 地图复制 / 重进世界后依然稳定显示；BER 只叠加动态班次文字。
  */
 public class TrainTimetableBlock extends BaseEntityBlock {
     public static final MapCodec<TrainTimetableBlock> CODEC = simpleCodec(TrainTimetableBlock::new);
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final IntegerProperty PART = IntegerProperty.create("part", 0, 5);
+    /**
+     * 锚点格 = 上排中间（PART = 4）。
+     *
+     * <p>{@link #partOffset} 的行号是相对锚点算的（锚点行偏移 0，下排 -1），
+     * 因此 part=4 的偏移正好是 (0,0,0)，也就是锚点自身——不会出现两格抢同一位置、
+     * 导致某格永远放不进去的情况。
+     */
     public static final int ANCHOR_PART = 4;
     private static final ThreadLocal<Boolean> REMOVING = ThreadLocal.withInitial(() -> false);
+    /**
+     * 地图复制 / 重置期间为 true：此时逐格写入会连续触发 onRemove，
+     * 若每次都清理整块板会把还没写入的格子抹掉，导致重进游戏后时刻表残缺。
+     */
+    public static final java.util.concurrent.atomic.AtomicBoolean BULK_UPDATE =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
 
-    private static final VoxelShape SHAPE_SOUTH = Shapes.box(-1.0D, 0.0D, 0.8125D, 2.0D, 2.0D, 1.0D);
-    private static final VoxelShape SHAPE_NORTH = Shapes.box(-1.0D, 0.0D, 0.0D, 2.0D, 2.0D, 0.1875D);
-    private static final VoxelShape SHAPE_EAST = Shapes.box(0.8125D, 0.0D, -1.0D, 1.0D, 2.0D, 2.0D);
-    private static final VoxelShape SHAPE_WEST = Shapes.box(0.0D, 0.0D, -1.0D, 0.1875D, 2.0D, 2.0D);
+    // 每格只占整块板的 1/6：形状限于本格 1×1 内，6 格拼起来正好是整块薄板。
+    // 若每格都返回整块板形状，选中框会相对当前格子偏到长边，与材质错位。
+    private static final VoxelShape SHAPE_SOUTH = Shapes.box(0.0D, 0.0D, 0.8125D, 1.0D, 1.0D, 1.0D);
+    private static final VoxelShape SHAPE_NORTH = Shapes.box(0.0D, 0.0D, 0.0D, 1.0D, 1.0D, 0.1875D);
+    private static final VoxelShape SHAPE_EAST = Shapes.box(0.8125D, 0.0D, 0.0D, 1.0D, 1.0D, 1.0D);
+    private static final VoxelShape SHAPE_WEST = Shapes.box(0.0D, 0.0D, 0.0D, 0.1875D, 1.0D, 1.0D);
 
     public TrainTimetableBlock(Properties properties) {
         super(properties.noOcclusion());
@@ -94,11 +108,16 @@ public class TrainTimetableBlock extends BaseEntityBlock {
         return facing.getAxis() == Direction.Axis.X ? Direction.SOUTH : Direction.EAST;
     }
 
-    /** 某个 PART 相对于锚点的偏移。 */
+    /**
+     * 某个 PART 相对于锚点的偏移。
+     *
+     * <p>行号相对锚点：下排（part 0~2）为 -1，上排（part 3~5）为 0，
+     * 锚点 part=4 因此落在 (0,0,0) —— 自身所在格。
+     */
     public static BlockPos partOffset(Direction facing, int part) {
         Direction span = spanDirection(facing);
         int col = (part % 3) - 1;
-        int row = part / 3;
+        int row = part / 3 - ANCHOR_PART / 3;
         return new BlockPos(span.getStepX() * col, row, span.getStepZ() * col);
     }
 
@@ -137,7 +156,8 @@ public class TrainTimetableBlock extends BaseEntityBlock {
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (!state.is(newState.getBlock()) && !movedByPiston && !REMOVING.get()) {
+        // 同一方块类型（换 PART）不清理；整块板只在被其它方块替换时清理。
+        if (!state.is(newState.getBlock()) && !movedByPiston && !REMOVING.get() && !BULK_UPDATE.get()) {
             REMOVING.set(true);
             try {
                 Direction facing = state.getValue(FACING);
@@ -164,16 +184,14 @@ public class TrainTimetableBlock extends BaseEntityBlock {
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        // 板面由 6 个 PART 各自的方块模型拼出（train_timetable_part0..5）：这条渲染路径
-        // 完全走原版区块渲染，不依赖方块实体，所以重启 / 重进世界后也一定可见。
-        // TrainTimetableRenderer 仍然会再画一份板 + 倒计时，位置在模型外侧，正常时把模型
-        // 完全遮住，外观与以前一致；一旦方块实体渲染失效，模型就是保底可见的那一份。
+        // 与举重器材 / 跑步机一样走标准方块模型渲染（6 格各画 1/6 纹理），
+        // 不依赖方块实体：地图复制 / 重进世界后仍稳定显示。BER 只叠加动态文字。
         return RenderShape.MODEL;
     }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        // 6 个占位格都返回同一块板的形状，否则非锚点格没有碰撞/选中框。
+        // 每格返回自己那 1/6 薄板，选中框落在对应格子的材质上。
         return boardShape(state);
     }
 

@@ -268,8 +268,8 @@
             "lines": [
               {
                 "en_us": "Players without infinite Sanity and below 40% Sanity have a 5% chance every 20s to trigger the Purple Monster event",
-                "zh_cn": "非无限理智且理智低于 40% 的玩家每 20 秒有 5% 概率触发紫怪事件",
-                "zh_tw": "非無限理智且理智低於 40% 的玩家每 20 秒有 5% 概率觸發紫怪事件"
+                "zh_cn": "非假心情且心情值低于 40% 的玩家每 20 秒有 5% 概率触发紫怪事件",
+                "zh_tw": "非假心情且心情值低於 40% 的玩家每 20 秒有 5% 概率觸發紫怪事件"
               }
             ]
           }
@@ -279,8 +279,8 @@
           "duration": 190,
           "text": {
             "en_us": "Players without infinite Sanity and below 40% Sanity have a 5% chance every 20s to trigger the Purple Monster event",
-            "zh_cn": "非无限理智且理智低于 40% 的玩家每 20 秒有 5% 概率触发紫怪事件",
-            "zh_tw": "非無限理智且理智低於 40% 的玩家每 20 秒有 5% 概率觸發紫怪事件"
+            "zh_cn": "非假心情且心情值低于 40% 的玩家每 20 秒有 5% 概率触发紫怪事件",
+            "zh_tw": "非假心情且心情值低於 40% 的玩家每 20 秒有 5% 概率觸發紫怪事件"
           },
           "point": [
             3.0,

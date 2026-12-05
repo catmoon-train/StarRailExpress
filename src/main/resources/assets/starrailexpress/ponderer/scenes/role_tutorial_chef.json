@@ -570,8 +570,8 @@
             "lines": [
               {
                 "en_us": "buffs include: skip current task, reduce item cooldowns, Night Vision, Speed I, Sanity regen, coin.",
-                "zh_cn": "buff包含：跳过当前任务、减少道具冷却、夜视、速度1、回san、加金币。",
-                "zh_tw": "buff包含：跳過當前任務、減少道具冷卻、夜視、速度1、回san、加金幣。"
+                "zh_cn": "buff包含：跳过当前任务、减少道具冷却、夜视、速度1、回心情值、加金币。",
+                "zh_tw": "buff包含：跳過當前任務、減少道具冷卻、夜視、速度1、回心情值、加金幣。"
               }
             ]
           }
@@ -608,8 +608,8 @@
           "duration": 190,
           "text": {
             "en_us": "buffs include: skip current task, reduce item cooldowns, Night Vision, Speed I, Sanity regen, coin.",
-            "zh_cn": "buff包含：跳过当前任务、减少道具冷却、夜视、速度1、回san、加金币。",
-            "zh_tw": "buff包含：跳過當前任務、減少道具冷卻、夜視、速度1、回san、加金幣。"
+            "zh_cn": "buff包含：跳过当前任务、减少道具冷却、夜视、速度1、回心情值、加金币。",
+            "zh_tw": "buff包含：跳過當前任務、減少道具冷卻、夜視、速度1、回心情值、加金幣。"
           },
           "point": [
             3.0,

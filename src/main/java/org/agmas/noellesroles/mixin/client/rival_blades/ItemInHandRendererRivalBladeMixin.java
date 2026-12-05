@@ -90,6 +90,19 @@ public class ItemInHandRendererRivalBladeMixin {
             float raise = Math.min(1.0F, (player.getTicksUsingItem() + partialTicks) / 4.0F);
             KatanaAnim.applyFirstPersonBlock(poseStack, raise, side);
             suppress.set(true);
+            return;
+        }
+        // 本地预判：右键刚按下、服务端还没确认 isUsingItem 时先播抬手，避免“按了没反应”的延迟感。
+        if (player == Minecraft.getInstance().player) {
+            float predicted = RivalBladesClientState.localParryProgress();
+            if (predicted > 0.0F) {
+                int side = hand == InteractionHand.MAIN_HAND
+                        ? (player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1)
+                        : (player.getMainArm() == HumanoidArm.RIGHT ? -1 : 1);
+                poseStack.translate(side * 0.56F, -0.52F, -0.72F);
+                KatanaAnim.applyFirstPersonBlock(poseStack, predicted, side);
+                suppress.set(true);
+            }
         }
     }
 
@@ -128,6 +141,14 @@ public class ItemInHandRendererRivalBladeMixin {
             float raise = Math.min(1.0F, (entity.getTicksUsingItem() + partialTicks) / 4.0F);
             KatanaAnim.applyThirdPersonBlockItem(poseStack, raise, side);
             return;
+        }
+        // 本机玩家的格挡预判同样作用于第三人称（自己开第三人称视角时动作不滞后）。
+        if (entity == Minecraft.getInstance().player) {
+            float predicted = RivalBladesClientState.localParryProgress();
+            if (predicted > 0.0F) {
+                KatanaAnim.applyThirdPersonBlockItem(poseStack, predicted, side);
+                return;
+            }
         }
         float progress = RivalBladesClientState.swingProgress(entity.getUUID());
         if (progress >= 0.0F) {

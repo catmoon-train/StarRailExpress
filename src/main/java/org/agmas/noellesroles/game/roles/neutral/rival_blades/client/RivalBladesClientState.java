@@ -1,5 +1,7 @@
 package org.agmas.noellesroles.game.roles.neutral.rival_blades.client;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.packet.RivalBladeClashStateS2CPacket;
 import org.agmas.noellesroles.packet.RivalBladesSyncS2CPacket;
 import org.agmas.noellesroles.role_data.neutral.RivalBladesRoleData;
@@ -43,6 +45,99 @@ public final class RivalBladesClientState {
     private record SwingAnim(int moveType, long startMillis, long durationMillis) {
     }
 
+    /**
+     * 本地格挡预判：右键按下瞬间就开始播抬手动作，等服务器确认的 {@code isUsingItem} 接管。
+     *
+     * <p>服务端确认至少要往返回一个 tick，这段时间里若不预判，玩家会觉得「按了没反应」。
+     * 预判只影响第一/第三人称的姿势表现，不参与任何命中与伤害判定。</p>
+     */
+    private static long localParryUntilMillis = 0L;
+
+    /** 本机玩家按下格挡：立刻开始抬手动作，持续时长覆盖一个服务端往返。 */
+    public static void triggerLocalParry() {
+        localParryUntilMillis = System.currentTimeMillis() + 500L;
+    }
+
+    /** 本机是否处于格挡预判中（0~1 的抬起进度，返回 -1 表示未预判）。 */
+    public static float localParryProgress() {
+        long now = System.currentTimeMillis();
+        if (now >= localParryUntilMillis) {
+            return -1.0F;
+        }
+        // 抬手 120ms 到位，其余时间保持举起，保证动作不会在服务端确认前回弹。
+        long remaining = localParryUntilMillis - now;
+        return remaining > 380L ? Math.min(1.0F, (500L - remaining) / 120.0F) : 1.0F;
+    }
+
+    // ---------------------------------------------------------------------
+    // 翻滚动作（与「回声站」翻滚表现一致：整周前滚 + 起落收身 + 第一人称收手）
+    // ---------------------------------------------------------------------
+
+    /** 翻滚动作总时长（毫秒）：对应服务端 8 tick 的位移，略长一点让收势更自然。 */
+    public static final long ROLL_DURATION_MILLIS = 400L;
+
+    private record RollAnim(long startMillis, float dirX, float dirZ) {
+    }
+
+    private static final Map<UUID, RollAnim> ROLLS = new HashMap<>();
+    /** 本机按下的翻滚方向（预测用），服务端 FX 到达后即被覆盖。 */
+    private static RollAnim localRoll = null;
+
+    /** 记录一次翻滚动作；{@code dirX/dirZ} 是世界坐标下的水平方向。 */
+    public static void startRoll(UUID actorId, float dirX, float dirZ) {
+        ROLLS.put(actorId, new RollAnim(System.currentTimeMillis(), dirX, dirZ));
+    }
+
+    /** 记录本机预测的翻滚（在手感上省掉一个服务端往返），方向由客户端输入算出。 */
+    public static void startLocalRollPredicted(float dirX, float dirZ) {
+        long now = System.currentTimeMillis();
+        localRoll = new RollAnim(now, dirX, dirZ);
+        Minecraft client = Minecraft.getInstance();
+        if (client.player != null) {
+            ROLLS.put(client.player.getUUID(), localRoll);
+        }
+    }
+
+    /**
+     * 查询某玩家的翻滚进度。
+     *
+     * @return 0~1 的进度；返回 {@code -1} 表示当前没有翻滚动作
+     */
+    public static float rollProgress(UUID actorId) {
+        RollAnim anim = ROLLS.get(actorId);
+        if (anim == null) {
+            return -1.0F;
+        }
+        long elapsed = System.currentTimeMillis() - anim.startMillis();
+        if (elapsed >= ROLL_DURATION_MILLIS) {
+            ROLLS.remove(actorId);
+            return -1.0F;
+        }
+        return Math.max(0.0F, Math.min(1.0F, (float) elapsed / (float) ROLL_DURATION_MILLIS));
+    }
+
+    /** 翻滚的世界方向（用于让翻滚沿移动方向绕体旋转），没有动作时返回 {@code null}。 */
+    public static @Nullable Vec3 rollDirection(UUID actorId) {
+        RollAnim anim = ROLLS.get(actorId);
+        if (anim == null) {
+            return null;
+        }
+        if (System.currentTimeMillis() - anim.startMillis() >= ROLL_DURATION_MILLIS) {
+            return null;
+        }
+        return new Vec3(anim.dirX(), 0.0, anim.dirZ());
+    }
+
+    /** 本机是否正在翻滚（用于锁住移动输入与镜头表现）。 */
+    public static boolean localRolling() {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null) {
+            return false;
+        }
+        float progress = rollProgress(client.player.getUUID());
+        return progress >= 0.0F && progress < 1.0F;
+    }
+
     public static void clear() {
         ENTRIES.clear();
         SWINGS.clear();
@@ -53,6 +148,9 @@ public final class RivalBladesClientState {
         shakeRotational = false;
         fadeBlack = 0.0F;
         localOptimisticStep = 0;
+        localParryUntilMillis = 0L;
+        ROLLS.clear();
+        localRoll = null;
     }
 
     public static void applySync(RivalBladesSyncS2CPacket packet) {

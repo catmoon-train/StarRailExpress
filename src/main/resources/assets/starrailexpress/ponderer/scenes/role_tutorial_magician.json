@@ -234,8 +234,8 @@
             "lines": [
               {
                 "en_us": "Misfiring on you does not trigger the good-player miskill penalty; killing a passenger yourself kills you.",
-                "zh_cn": "魔术师拥有假心情，无需恢复理智。",
-                "zh_tw": "魔術師擁有假心情，無需恢復理智。"
+                "zh_cn": "魔术师拥有假心情，无需恢复心情值。",
+                "zh_tw": "魔術師擁有假心情，無需恢復心情值。"
               }
             ]
           }
@@ -245,8 +245,8 @@
           "duration": 190,
           "text": {
             "en_us": "Misfiring on you does not trigger the good-player miskill penalty; killing a passenger yourself kills you.",
-            "zh_cn": "魔术师拥有假心情，无需恢复理智。",
-            "zh_tw": "魔術師擁有假心情，無需恢復理智。"
+            "zh_cn": "魔术师拥有假心情，无需恢复心情值。",
+            "zh_tw": "魔術師擁有假心情，無需恢復心情值。"
           },
           "point": [
             3.0,

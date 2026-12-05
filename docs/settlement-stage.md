@@ -151,3 +151,33 @@
 - 舞台人物与后处理只在 `PLAYING` 绘制，收尾阶段不会再残留一帧角色或整屏滤镜。
 - `RoundTextRenderer` 在结算激活时让 `OptimizedTextRenderer` 标记脏帧，舞台退出后胜负 HUD 能完整重建一次。
 - 验证：`./gradlew :compileJava` 与 `./gradlew :test --tests 'io.wifi.starrailexpress.settlement.*'` 成功，结算 10 个套件共 78 项通过，0 失败/错误/跳过（含新增的海报结束边界回归）。未进行游戏内实机截图或 Iris/光影验收。
+
+### 结束/跳过时短暂「虚空」（只有地平线、没有地形）修复
+
+现象：按 Enter 跳过或自然结束后，画面先变成只有地平线/天空、地形全黑，过一段时间才恢复。
+
+根因（三处叠加）：
+
+1. `SettlementCameraMixin` 在 `Camera#setup` 的 `HEAD` 直接填几个字段并取消整个 setup。收尾/结束分支只 `return` 不再写位置，`Camera` 因此既没有 `level` 也可能停在旧的舞台机位上——`LevelRenderer` 拿到的是过期/空的相机状态，只能画出天空和虚空，要等服务端传送或别处重建相机才恢复。
+2. 客户端上报 `FINISHED` 后立刻把会话冻结成 `DONE` 并交还画面，但服务端要先恢复位姿、送回大厅、再撤销相机绑定才会发 `STOP`。这段窗口里镜头还压在舞台座位上（黑箱内部：有地平线、没有地形），叠层却已经让开了。
+3. 演出刚进入 `PLAYING` 前（`LOADING`/`READY`）不接管机位，直接用玩家脚下的原始坐标取景；`LevelRenderer` 的「相机周围有已编译区块」判定此时可能为假，整个世界被跳过。
+
+修复：
+
+- 相机改为**不取消原版 setup**：`SettlementCameraMixin` 让原版完整计算，再用 `@Inject(method = "setRotation", at = RETURN)` 在每次写入朝向后叠加结算机位（本帧只应用一次）。收尾/离场阶段不再写任何舞台机位，`Camera` 的 `level/entity` 由 `SettlementCameraAccess#surrenderTo` 补齐，镜头自然回到玩家/旁观实体。
+- 新增 `SettlementWorldRenderMixin`：结算激活期间让 `LevelRenderer#isSectionCompiled` 的判定为真，避免「相机周围没有已编译区块 → 跳过整个世界 → 只剩天空 + 虚空」。
+- `FINISHING` 改为「继续压黑等 STOP」：`isBlack()` 覆盖该窗口，只给 `FINISH_GRACE = 1` 帧补画，超过则 `vacate()`（停止接管镜头与画面）。收到 `STOP` 后进入 `DONE`，此时才逐 tick 判定 `worldReady`（玩家位置未跳变、脚下 3×3 区块全 `FULL`、光照更新跑空、连续 3 帧稳定），满足后才撤下黑场；`VACATE_LIMIT = 400` tick 兜底。
+- `LOADING/READY` 阶段就开始用舞台中心接管机位，`smoothPosition` 从上一帧机位（而非玩家脚下旧坐标）平滑推进，避免开场镜头飞越一段空世界。
+- `clear()` 不再把会话开始前的舞台落点写回相机，改为交还原版，避免下一局首帧同样闪空世界。
+
+验证：`./gradlew :compileJava`、`./gradlew :test --tests 'io.wifi.starrailexpress.settlement.*'`（10 个套件 78 项全部通过，0 失败/错误/跳过）、`./gradlew :remapJar -x test` 均成功。已核对 `Camera#setup` 中存在 `Entity#getViewYRot(F)F` 与 `setRotation(FF)`、`LevelRenderer#renderLevel` 中存在 `isSectionCompiled(BlockPos)Z`，注入点存在。**未在实机验证**本次修复的视觉效果。
+
+### 结束后视野被放大／锁定（FOV 未交还）修复
+
+现象：结算结束后视野明显比平时更广，像被固定在结算镜头的缩放值上。
+
+根因：`SettlementGameRendererMixin` 的 `getFov` 与 `resetProjectionMatrix` 只判断 `SettlementClient.isActive()`。收尾/离场（`FINISHING`/`DONE`）阶段镜头虽然已经交回玩家，这两个注入仍然把世界视场锁在结算的 `smoothFov`（约 46°），并继续叠结算的 roll；玩家自己的视野设置、开镜、运镜、药水等 FOV 修改全部失效。
+
+修复：两个注入改用 `SettlementClient.ownsCamera()`（`active && phase != FINISHING && phase != DONE`），与相机接管保持同一口径。镜头一交还，`getFov` 与投影矩阵立刻回到原版链路（设置值 + 用户缩放 + 各玩法 FOV 效果）。
+
+验证：`./gradlew :compileJava` 与 `./gradlew :test --tests 'io.wifi.starrailexpress.settlement.*'`（78 项通过，0 失败/错误/跳过）成功。**未在实机验证**视野恢复效果。

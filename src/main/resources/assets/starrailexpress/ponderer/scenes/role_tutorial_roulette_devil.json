@@ -1,4 +1,4 @@
-﻿{
+{
   "formatVersion": 1,
   "id": "starrailexpress:role_tutorial.roulette_devil",
   "items": [
@@ -782,8 +782,8 @@
           "duration": 124,
           "text": {
             "en_us": "Victory",
-            "zh_cn": "在背包中点击低理智或被你的成熟种子标记的玩家头像，即可将双方带入秘密黑室坐下并进行轮盘赌对决。",
-            "zh_tw": "在背包中點擊低理智或被你的成熟種子標記的玩家頭像，即可將雙方帶入秘密黑室坐下並進行輪盤賭對決。"
+            "zh_cn": "在背包中点击低心情值或被你的成熟种子标记的玩家头像，即可将双方带入秘密黑室坐下并进行轮盘赌对决。",
+            "zh_tw": "在背包中點擊低心情值或被你的成熟種子標記的玩家頭像，即可將雙方帶入秘密黑室坐下並進行輪盤賭對決。"
           },
           "point": [
             4.0,
@@ -965,8 +965,8 @@
             "lines": [
               {
                 "en_us": "Outside roulette duels, your voice is unintelligible to others and your chat becomes gibberish; it returns to normal once you enter a duel.",
-                "zh_cn": "你是一团黑色烟雾，平时只有低理智的玩家能看见你，但赌局中的对手始终看得见你。",
-                "zh_tw": "你是一團黑色煙霧，平時只有低理智的玩家能看見你，但賭局中的對手始終看得見你。"
+                "zh_cn": "你是一团黑色烟雾，平时只有心情值较低的玩家能看见你，但赌局中的对手始终看得见你。",
+                "zh_tw": "你是一團黑色煙霧，平時只有心情值较低的玩家能看見你，但賭局中的對手始終看得見你。"
               },
               {
                 "en_us": "Aim at a visible player within 8 blocks, regardless of faction. The seed matures after 30 seconds. You receive a notice, and the target receives a prominent alert and sound. Cooldown: 90 seconds.",
@@ -986,8 +986,8 @@
           "duration": 190,
           "text": {
             "en_us": "Outside roulette duels, your voice is unintelligible to others and your chat becomes gibberish; it returns to normal once you enter a duel.",
-            "zh_cn": "你是一团黑色烟雾，平时只有低理智的玩家能看见你，但赌局中的对手始终看得见你。",
-            "zh_tw": "你是一團黑色煙霧，平時只有低理智的玩家能看見你，但賭局中的對手始終看得見你。"
+            "zh_cn": "你是一团黑色烟雾，平时只有心情值较低的玩家能看见你，但赌局中的对手始终看得见你。",
+            "zh_tw": "你是一團黑色煙霧，平時只有心情值较低的玩家能看見你，但賭局中的對手始終看得見你。"
           },
           "point": [
             4.0,
