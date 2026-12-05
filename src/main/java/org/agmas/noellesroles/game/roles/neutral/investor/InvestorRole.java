@@ -67,22 +67,33 @@ public class InvestorRole extends NormalRole implements CustomWinnerRoleInterfac
             result.add(new ShopEntry(ModItems.STOCK.getDefaultInstance(), 100, ShopEntry.Type.TOOL));
             return result;
         });
-        // 股票不限制职业；折扣券仍只有投资人/被招募投资人的领袖能丢。
+        // 股票不限制职业；折扣券按券面区分：省钱券仍只有投资人/被招募投资人的领袖能丢，
+        // 优惠大师随机发出的溢价券不会被商店消耗，必须让任何职业都能丢掉。
         ItemGameplayEvents.BEFORE_ROLE_DROP.register((player, stack) -> {
             if (stack == null || !isStockOrCoupon(stack) || stack.is(ModItems.STOCK)) {
                 return InteractionResult.PASS;
+            }
+            if (isLossCoupon(stack)) {
+                return InteractionResult.SUCCESS;
             }
             return isInvestorShopHolder(player) ? InteractionResult.PASS : InteractionResult.FAIL;
         });
         DropRules.canDrop.add(player -> {
             ItemStack held = player.getMainHandItem();
-            return held.is(ModItems.STOCK) || (isStockOrCoupon(held) && isInvestorShopHolder(player));
+            return held.is(ModItems.STOCK) || isLossCoupon(held)
+                    || (isStockOrCoupon(held) && isInvestorShopHolder(player));
         });
         DiscountCouponItem.couponUseBlocked = InvestorRole::isInvestorShopHolder;
     }
 
     private static boolean isStockOrCoupon(ItemStack stack) {
         return stack.is(ModItems.STOCK) || stack.is(TMMItems.DISCOUNT_COUPON);
+    }
+
+    /** 支付比例不低于原价的折扣券不会被商店自动消耗，属于留着只会占背包的负收益券。 */
+    private static boolean isLossCoupon(ItemStack stack) {
+        return stack.is(TMMItems.DISCOUNT_COUPON)
+                && !DiscountCouponItem.isWorthUsing(DiscountCouponItem.getDiscount(stack));
     }
 
     /** 投资人本人，或已招募投资人的领袖，都享有投资人商店与投掷权限。 */
