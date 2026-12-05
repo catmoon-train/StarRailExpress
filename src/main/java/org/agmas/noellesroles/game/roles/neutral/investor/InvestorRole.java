@@ -52,21 +52,10 @@ public class InvestorRole extends NormalRole implements CustomWinnerRoleInterfac
         }
         registered = true;
 
-        // 所有玩家都能在商店买到股票；投资人（含被招募投资人的领袖）额外获得折扣券。
-        ShopEvents.MODIFY_ENTRIES.register((role, player, entries) -> {
-            if (player == null) {
-                return entries;
-            }
-            if (isInvestorShopHolder(player)) {
-                return shopEntries(player);
-            }
-            if (entries.stream().anyMatch(entry -> entry.stack().is(ModItems.STOCK))) {
-                return entries;
-            }
-            List<ShopEntry> result = new ArrayList<>(entries);
-            result.add(new ShopEntry(ModItems.STOCK.getDefaultInstance(), 100, ShopEntry.Type.TOOL));
-            return result;
-        });
+        // 只有投资人（含被招募投资人的领袖）的商店才提供股票与折扣券。
+        // 其他职业仍可使用/交易股票，但商店不卖，避免人人都能花 100 金币买股票。
+        ShopEvents.MODIFY_ENTRIES.register((role, player, entries) ->
+                player != null && isInvestorShopHolder(player) ? shopEntries(player) : entries);
         // 股票不限制职业；折扣券按券面区分：省钱券仍只有投资人/被招募投资人的领袖能丢，
         // 优惠大师随机发出的溢价券不会被商店消耗，必须让任何职业都能丢掉。
         ItemGameplayEvents.BEFORE_ROLE_DROP.register((player, stack) -> {
