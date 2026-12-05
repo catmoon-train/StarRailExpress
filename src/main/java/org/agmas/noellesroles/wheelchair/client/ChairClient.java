@@ -1,0 +1,38 @@
+package org.agmas.noellesroles.wheelchair.client;
+
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.world.phys.EntityHitResult;
+import org.agmas.noellesroles.wheelchair.*;
+import org.lwjgl.glfw.GLFW;
+
+public final class ChairClient {
+    private static final KeyMapping MANAGE = new KeyMapping("key.noellesroles.chair", GLFW.GLFW_KEY_KP_8, "key.categories.misc");
+    private static boolean opening;
+    public static void register() {
+        KeyBindingHelper.registerKeyBinding(MANAGE);
+        ClientPlayNetworking.registerGlobalReceiver(ChairGuide.ID, (guide, ctx) -> ChairGuide.client = guide);
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) ->
+            ChairGuide.client = new ChairGuide(java.util.Map.of(), java.util.Map.of()));
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            while (MANAGE.consumeClick()) {
+                if (mc.screen == null && mc.player != null && (mc.player.isCreative() || mc.player.isSpectator())
+                    && mc.hitResult instanceof EntityHitResult hit
+                    && (hit.getEntity() instanceof ModularWheelchairEntity || hit.getEntity() instanceof WheelchairModuleEntity)) {
+                    opening = true;
+                    ClientPlayNetworking.send(new ChairManagement.Request(hit.getEntity().getId(), 0, "open", "", ""));
+                }
+            }
+        });
+        ClientPlayNetworking.registerGlobalReceiver(ChairManagement.View.ID, (view, ctx) -> {
+            var mc = ctx.client();
+            if (mc.screen instanceof ChairScreen screen && screen.entity == view.entity()) {
+                if (view.json().isEmpty()) mc.setScreen(null);
+                else screen.update(view);
+            } else if (opening && !view.json().isEmpty() && mc.screen == null) mc.setScreen(new ChairScreen(view));
+            opening = false;
+        });
+    }
+}

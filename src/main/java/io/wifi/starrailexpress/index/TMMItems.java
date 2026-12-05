@@ -72,6 +72,8 @@ public interface TMMItems {
             SRE.id("consumables"));
     ResourceKey<CreativeModeTab> SANITY_GROUP = ResourceKey.create(Registries.CREATIVE_MODE_TAB,
             SRE.id("sanity"));
+    ResourceKey<CreativeModeTab> WHEELCHAIR_GROUP = ResourceKey.create(Registries.CREATIVE_MODE_TAB,
+            SRE.id("wheelchair_workshop"));
     ResourceKey<CreativeModeTab> ROLE_ITEMS_GROUP = ResourceKey.create(Registries.CREATIVE_MODE_TAB,
             SRE.id("role_items"));
 
@@ -280,6 +282,10 @@ public interface TMMItems {
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, SANITY_GROUP, FabricItemGroup.builder()
                 .title(Component.translatable("itemGroup.starrailexpress.sanity"))
                 .icon(() -> new ItemStack(PSYCHO_MODE))
+                .build());
+        Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, WHEELCHAIR_GROUP, FabricItemGroup.builder()
+                .title(Component.translatable("chair.tab"))
+                .icon(() -> new ItemStack(ModItems.MODULAR_CHAIR))
                 .build());
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, ROLE_ITEMS_GROUP, FabricItemGroup.builder()
                 .title(Component.translatable("itemGroup.starrailexpress.role_items"))

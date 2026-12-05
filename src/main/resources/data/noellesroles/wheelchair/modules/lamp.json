@@ -1,0 +1,9 @@
+{
+  "behavior": "lamp",
+  "icon": "noellesroles:chair_lamp",
+  "tags": [
+    "light"
+  ],
+  "weight": 1,
+  "capacity": 0
+}
