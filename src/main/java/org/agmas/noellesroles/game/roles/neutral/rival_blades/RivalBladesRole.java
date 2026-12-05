@@ -476,6 +476,9 @@ public class RivalBladesRole extends CustomWinnerRole {
      *
      * <p>清完后再广播一次同步包：此时 {@code game.isRunning()} 已不为真，
      * {@link #buildSyncPacket} 会产出空表，客户端据此立刻收起战袍披风。</p>
+     *
+     * <p>{@code WON_DECIDED} 阶段会保留到结算结束，因为胜负统计在本事件之后执行，
+     * 需要根据阵营抉择结果判定该玩家是否获胜；下一局开局由 {@code resetForMatch()} 复位。</p>
      */
     private static void cleanupAfterGame(@Nullable ServerLevel level) {
         if (level == null) {
@@ -495,7 +498,12 @@ public class RivalBladesRole extends CustomWinnerRole {
             }
             data.wearingCloak = false;
             data.inClash = false;
-            data.phase = RivalBladesRoleData.Phase.DUELING;
+            // 结算（recordWinStats）在 OnGameEnd 之后执行，didPlayerWin 需要根据
+            // WON_DECIDED + chosenFaction 判断跟随阵营是否获胜，因此必须保留已抉择阵营的胜者阶段。
+            // 未抉择的胜者没有阵营归属，仍复位，避免结算后残留阵营选择提示。
+            if (data.phase == RivalBladesRoleData.Phase.WON_PENDING_FACTION) {
+                data.phase = RivalBladesRoleData.Phase.DUELING;
+            }
             data.parryUntil = 0L;
             data.parryPerfectUntil = 0L;
             data.dodgeIFramesUntil = 0L;
