@@ -15,6 +15,7 @@
 
 package org.agmas.noellesroles.client.render;
 
+import com.mojang.blaze3d.shaders.FogShape;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
@@ -29,6 +30,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -57,11 +59,21 @@ import java.util.Set;
  * 与场景预览渲染器一样不在每帧逐方块绘制；位置由双方游戏刻直接插值，不收位置包。
  */
 public final class TrainProjectionRenderer {
-    private static final float PROJECTION_ALPHA = 0.82F;
+    /** 投影不透明度：1.0 = 完整不透明，远看也不会被背景透掉。 */
+    private static final float PROJECTION_ALPHA = 1.0F;
     private static final double HORN_RANGE_SQ = 48.0D * 48.0D;
     private static final int HORN_INTERVAL_TICKS = 200;
     /** 发车后延迟 1 秒再开始淡入轰鸣声，让汽笛先响完。 */
     private static final long RUMBLE_DELAY_TICKS = 20L;
+    /**
+     * 绘制列车时临时把世界雾推到这两个距离之外，等效于「列车不受雾影响」。
+     *
+     * <p>原版雾效是全局 shader uniform，列车投影用 core:block 绘制同样会被雾染上：
+     * 距离越远雾越浓，车身（尤其是离玩家更远的尾部）会被雾色吞掉，看上去发黑、发透。
+     * 这里在绘制前后临时改写雾参数，绘制完立刻恢复，不影响其它渲染。
+     */
+    private static final float NO_FOG_START = 1.0E6F;
+    private static final float NO_FOG_END = 2.0E6F;
 
     private record Mesh(RenderType type, VertexBuffer vbo) {
     }
@@ -170,7 +182,7 @@ public final class TrainProjectionRenderer {
                     poseStack.translate(block.x(), block.y(), block.z());
                     dispatcher.getModelRenderer().renderModel(poseStack.last(), builder, block.state(),
                             dispatcher.getBlockModel(block.state()), 1.0F, 1.0F, 1.0F,
-                            0x00F000F0, OverlayTexture.NO_OVERLAY);
+                            LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
                     poseStack.popPose();
                 }
                 try (MeshData mesh = builder.buildOrThrow()) {
@@ -273,30 +285,41 @@ public final class TrainProjectionRenderer {
         float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
         Vec3 camera = context.camera().getPosition();
 
-        for (Active train : ACTIVE) {
-            Model model = MODELS.get(train.model);
-            if (model == null || model.meshes().isEmpty()) {
-                continue;
+        // 列车投影不受世界雾影响：绘制期间把雾推到视锥外，绘制完立刻恢复原参数。
+        FogOverride fog = null;
+        try {
+            for (Active train : ACTIVE) {
+                Model model = MODELS.get(train.model);
+                if (model == null || model.meshes().isEmpty()) {
+                    continue;
+                }
+                if (fog == null) {
+                    fog = FogOverride.push();
+                }
+                Vec3 pos = train.position(now, partial);
+                // 以 LevelRenderer 已同步好的世界视图矩阵为基准，只叠加列车自身的平移与朝向，
+                // 不复用共享 PoseStack 的当前状态，投影因此不随玩家视角改变。
+                Matrix4f matrix = new Matrix4f(RenderSystem.getModelViewMatrix());
+                matrix.translate((float) (pos.x - camera.x), (float) (pos.y - camera.y), (float) (pos.z - camera.z));
+                matrix.rotate(com.mojang.math.Axis.YP.rotationDegrees(train.yaw));
+                matrix.translate(-model.width() * 0.5F, 0.0F, -model.depth() * 0.5F);
+                for (Mesh mesh : model.meshes()) {
+                    mesh.type().setupRenderState();
+                    RenderSystem.enableBlend();
+                    RenderSystem.defaultBlendFunc();
+                    RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, PROJECTION_ALPHA);
+                    mesh.vbo().bind();
+                    mesh.vbo().drawWithShader(matrix, context.projectionMatrix(), RenderSystem.getShader());
+                    VertexBuffer.unbind();
+                    mesh.type().clearRenderState();
+                }
+                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+                RenderSystem.disableBlend();
             }
-            Vec3 pos = train.position(now, partial);
-            // 以 LevelRenderer 已同步好的世界视图矩阵为基准，只叠加列车自身的平移与朝向，
-            // 不复用共享 PoseStack 的当前状态，投影因此不随玩家视角改变。
-            Matrix4f matrix = new Matrix4f(RenderSystem.getModelViewMatrix());
-            matrix.translate((float) (pos.x - camera.x), (float) (pos.y - camera.y), (float) (pos.z - camera.z));
-            matrix.rotate(com.mojang.math.Axis.YP.rotationDegrees(train.yaw));
-            matrix.translate(-model.width() * 0.5F, 0.0F, -model.depth() * 0.5F);
-            for (Mesh mesh : model.meshes()) {
-                mesh.type().setupRenderState();
-                RenderSystem.enableBlend();
-                RenderSystem.defaultBlendFunc();
-                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, PROJECTION_ALPHA);
-                mesh.vbo().bind();
-                mesh.vbo().drawWithShader(matrix, context.projectionMatrix(), RenderSystem.getShader());
-                VertexBuffer.unbind();
-                mesh.type().clearRenderState();
+        } finally {
+            if (fog != null) {
+                fog.restore();
             }
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-            RenderSystem.disableBlend();
         }
 
         PoseStack poseStack = context.matrixStack();
@@ -331,5 +354,43 @@ public final class TrainProjectionRenderer {
             }
         }
         MODELS.clear();
+    }
+
+    /**
+     * 临时接管世界雾参数：绘制列车时把雾推到视锥外，绘制完原样恢复。
+     *
+     * <p>雾是 core:block 的全局 uniform，列车投影若沿用场景的雾参数，远处车身会被雾色
+     * 吞掉（发黑、发透，尾部最明显）；这里只在绘制窗口内覆盖，不影响其它渲染与下一帧。
+     */
+    private static final class FogOverride {
+        private final float start;
+        private final float end;
+        private final FogShape shape;
+        private final float[] color;
+
+        private FogOverride(float start, float end, FogShape shape, float[] color) {
+            this.start = start;
+            this.end = end;
+            this.shape = shape;
+            this.color = color;
+        }
+
+        /** 保存当前雾参数并推远雾效。 */
+        static FogOverride push() {
+            FogOverride fog = new FogOverride(RenderSystem.getShaderFogStart(),
+                    RenderSystem.getShaderFogEnd(), RenderSystem.getShaderFogShape(),
+                    RenderSystem.getShaderFogColor());
+            RenderSystem.setShaderFogStart(NO_FOG_START);
+            RenderSystem.setShaderFogEnd(NO_FOG_END);
+            return fog;
+        }
+
+        /** 还原绘制前的雾参数。 */
+        void restore() {
+            RenderSystem.setShaderFogStart(start);
+            RenderSystem.setShaderFogEnd(end);
+            RenderSystem.setShaderFogShape(shape);
+            RenderSystem.setShaderFogColor(color[0], color[1], color[2]);
+        }
     }
 }
