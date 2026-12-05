@@ -12,6 +12,13 @@ public final class ChairClient {
     private static final KeyMapping MANAGE = new KeyMapping("key.noellesroles.chair", GLFW.GLFW_KEY_KP_8, "key.categories.misc");
     private static boolean opening;
     public static void register() {
+        net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((g, delta) -> {
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            if (mc.screen == null && !mc.options.hideGui && mc.hitResult instanceof EntityHitResult hit
+                    && hit.getEntity() instanceof WheelchairModuleEntity part) {
+                g.drawCenteredString(mc.font,part.description(),g.guiWidth()/2,g.guiHeight()/2+14,0xfff4dc);
+            }
+        });
         KeyBindingHelper.registerKeyBinding(MANAGE);
         ClientPlayNetworking.registerGlobalReceiver(ChairGuide.ID, (guide, ctx) -> ChairGuide.client = guide);
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) ->

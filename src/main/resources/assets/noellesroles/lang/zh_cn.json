@@ -1,4 +1,8 @@
 {
+  "chair.new_mount": "新增挂点",
+  "chair.apply_mount": "保存",
+  "chair.mount_gesture": "拖动挂点移动，右键拖动旋转",
+
   "chair.tab": "模块化轮椅",
   "item.noellesroles.chair_track": "轮椅履带",
   "chair.slot.front": "前灯座",

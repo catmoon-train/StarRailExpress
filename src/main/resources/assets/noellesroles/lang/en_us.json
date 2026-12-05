@@ -1,4 +1,8 @@
 {
+  "chair.new_mount": "Add mount",
+  "chair.apply_mount": "Save",
+  "chair.mount_gesture": "Drag mount to move / right-drag to turn",
+
   "chair.tab": "Modular Wheelchairs",
   "item.noellesroles.chair_track": "Wheelchair track",
   "chair.slot.front": "Front mount",

@@ -23,11 +23,22 @@ public final class WheelchairModuleEntity extends Entity implements ItemSupplier
     private static final EntityDataAccessor<org.joml.Vector3f> ANCHOR = SynchedEntityData.defineId(WheelchairModuleEntity.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Float> HEADING = SynchedEntityData.defineId(WheelchairModuleEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> LIT = SynchedEntityData.defineId(WheelchairModuleEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<String> INFO = SynchedEntityData.defineId(WheelchairModuleEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<String> LABEL = SynchedEntityData.defineId(WheelchairModuleEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<String> TYPE = SynchedEntityData.defineId(WheelchairModuleEntity.class, EntityDataSerializers.STRING);
+    public net.minecraft.network.chat.Component description() {
+        var id=entityData.get(TYPE);
+        var module=id.isEmpty() ? net.minecraft.network.chat.Component.translatable("chair.empty")
+            : net.minecraft.network.chat.Component.translatableWithFallback("chair.module."+id.replace(':','.'),id);
+        return ChairGuide.name(entityData.get(LABEL)).copy().append(" / ").append(module).append(info());
+    }
+    public String info() { return entityData.get(INFO); }
     public boolean occupied() { return entityData.get(OCCUPIED); }
     public Vec3 anchor() { return new Vec3(entityData.get(ANCHOR)); }
     public float heading() { return entityData.get(HEADING); }
     public WheelchairModuleEntity(EntityType<? extends Entity> type, Level level) { super(type, level); noPhysics = true; }
     protected void defineSynchedData(SynchedEntityData.Builder b) {
+        b.define(INFO, ""); b.define(LABEL, ""); b.define(TYPE, "");
         b.define(PARENT, -1); b.define(SLOT, ""); b.define(ICON, ItemStack.EMPTY); b.define(SIZE, .3f); b.define(LIT, false);
         b.define(OCCUPIED, false); b.define(ANCHOR, new org.joml.Vector3f()); b.define(HEADING, 0f);
     }
@@ -38,6 +49,14 @@ public final class WheelchairModuleEntity extends Entity implements ItemSupplier
     void update(ModularWheelchairEntity chair, String id, SlotSpec spec, ModuleInstance module) {
         entityData.set(PARENT, chair.getId()); entityData.set(SLOT, id); entityData.set(SIZE, spec.size());
         var def = module == null ? null : ChairCatalog.INSTANCE.definitions.get(module.type());
+        String details = def == null ? "" : switch (def.behavior()) {
+            case "battery" -> "  " + module.charge() + "/" + def.capacity();
+            case "cargo" -> "  " + module.cargo().size() + "/" + module.capacity(def);
+            default -> "";
+        };
+        entityData.set(INFO, details);
+        entityData.set(LABEL, spec.name());
+        entityData.set(TYPE, module == null ? "" : module.type().toString());
         entityData.set(OCCUPIED, module != null);
         entityData.set(ANCHOR, spec.position().toVector3f());
         entityData.set(HEADING, spec.yaw());

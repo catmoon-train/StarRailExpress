@@ -8,7 +8,8 @@ import net.minecraft.world.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
-import net.minecraft.world.level.GameType;
+import net.minecraft.network.syncher.*;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.Level;
 import org.agmas.noellesroles.ModDataComponentTypes;
 import org.agmas.noellesroles.content.entity.WheelchairEntity;
@@ -23,6 +24,14 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     private final Map<String, WheelchairModuleEntity> parts = new HashMap<>();
     private final Map<String, Work> work = new HashMap<>();
     int revision;
+    private static final EntityDataAccessor<Integer> GROUNDED_TRACKS = SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.INT);
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(GROUNDED_TRACKS, 0);
+    }
+    @Override public float maxUpStep() {
+        return super.maxUpStep() + (onGround() ? entityData.get(GROUNDED_TRACKS) * .5f : 0);
+    }
     private boolean initialized;
     private record Work(Context ctx, ModuleInteractionCondition condition, ItemStack held, boolean installing, int start) {}
 
@@ -47,6 +56,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         super.tick();
         if (level().isClientSide || isRemoved()) return;
         if (!initialized) restore(ChairCatalog.INSTANCE.chassis);
+        int grounded = 0;
         for (var entry : slots.entrySet()) {
             String id = entry.getKey();
             var part = parts.get(id);
@@ -56,7 +66,14 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
                 part.update(this, id, entry.getValue(), modules.get(id));
                 if (level().addFreshEntity(part)) parts.put(id, part);
             } else part.update(this, id, entry.getValue(), modules.get(id));
+            var module = modules.get(id);
+            if (module != null && behavior(module).equals("track")) {
+                var box = part.getBoundingBox();
+                var contact = new AABB(box.minX,box.minY-.065,box.minZ,box.maxX,box.minY+.01,box.maxZ);
+                if (level().getBlockCollisions(this,contact).iterator().hasNext()) grounded++;
+            }
         }
+        entityData.set(GROUNDED_TRACKS, grounded);
         for (var job : List.copyOf(work.values())) advance(job, null);
         if (tickCount % 20 == 0) {
             for (String id : modules.keySet()) {
@@ -87,7 +104,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         if (player.isSpectator() || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (level().isClientSide) return InteractionResult.SUCCESS;
         if (player.isShiftKeyDown() && getPassengers().isEmpty()) {
-            if (!player.isCreative() && (!modules.isEmpty() || ((ServerPlayer)player).gameMode.getGameModeForPlayer() != GameType.SURVIVAL)) {
+            if (!player.isCreative() && !modules.isEmpty()) {
                 tell(player, "empty_first"); return InteractionResult.CONSUME;
             }
             var stack = new ItemStack(ModItems.MODULAR_CHAIR);
@@ -126,7 +143,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         advance(job, p.isCreative() ? Result.COMPLETE : condition.begin(ctx));
     }
     private boolean canOperate(ServerPlayer p, Entity part) {
-        return p.isAlive() && !p.hasDisconnected() && p.level() == level() && (p.isCreative() || p.gameMode.getGameModeForPlayer() == GameType.SURVIVAL)
+        return p.isAlive() && !p.hasDisconnected() && p.level() == level() && !p.isSpectator()
             && p.canInteractWithEntity(part, 0) && p.hasLineOfSight(part);
     }
     private boolean toolMatches(ServerPlayer p, Gate gate, boolean install) {

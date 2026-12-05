@@ -26,6 +26,10 @@ final class ChairPreview {
     float yaw = 32;
     float pitch = 14;
 
+    private final org.joml.Matrix4f projection = new org.joml.Matrix4f();
+    Vector3f displacement(double dx, double dy) {
+        return projection.transformDirection(new Vector3f((float)dx,(float)dy,0));
+    }
     String pick(double x, double y) {
         String hit = null;
         float nearest = -Float.MAX_VALUE;
@@ -48,13 +52,16 @@ final class ChairPreview {
         markers.clear();
         g.enableScissor(x, y, x + w, y + h);
         g.flush();
+        int winding = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL11.GL_FRONT_FACE);
+        org.lwjgl.opengl.GL11.glFrontFace(winding == org.lwjgl.opengl.GL11.GL_CCW ? org.lwjgl.opengl.GL11.GL_CW : org.lwjgl.opengl.GL11.GL_CCW);
         Lighting.setupForEntityInInventory();
         pose.pushPose();
         try {
             pose.translate(x + w * .5f, y + h * .80f, 100);
-            pose.scale(-scale, -scale, scale);
+            pose.scale(scale, -scale, scale);
             pose.mulPose(Axis.XP.rotationDegrees(pitch));
             pose.mulPose(Axis.YP.rotationDegrees(yaw));
+            projection.set(pose.last().pose()).invert();
             pose.pushPose();
             pose.mulPose(Axis.YP.rotationDegrees(180));
             pose.scale(-1, -1, 1);
@@ -80,6 +87,7 @@ final class ChairPreview {
             buffers.endBatch();
         } finally {
             pose.popPose();
+            org.lwjgl.opengl.GL11.glFrontFace(winding);
             Lighting.setupFor3DItems();
             g.disableScissor();
         }
