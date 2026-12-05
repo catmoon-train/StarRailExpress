@@ -35,7 +35,8 @@ import org.jetbrains.annotations.Nullable;
 public class TrainDepartureBlockEntity extends BlockEntity {
     public static final int DEFAULT_INTERVAL_SECONDS = 30;
     public static final int MIN_INTERVAL_SECONDS = 2;
-    public static final int MAX_INTERVAL_SECONDS = 180;
+    /** 发车间隔上限：20 分钟 = 1200 秒。 */
+    public static final int MAX_INTERVAL_SECONDS = 1200;
     /** 行驶速度，单位：格/刻（0.75 约等于 15 格/秒）。 */
     public static final float DEFAULT_SPEED = 0.75F;
     public static final float MIN_SPEED = 0.05F;
