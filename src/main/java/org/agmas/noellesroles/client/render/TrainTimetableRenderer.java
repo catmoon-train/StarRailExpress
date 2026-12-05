@@ -51,15 +51,16 @@ public class TrainTimetableRenderer implements BlockEntityRenderer<TrainTimetabl
     /** 文字中心 X：纹理右侧留白区（像素 29~92）的中心，对应局部 X ≈ 0.39。 */
     private static final float TEXT_CENTER_X = 0.39F;
     /**
-     * 三行文字的局部 Y（格），对应纹理里三条横线的位置。
+     * 三行文字的局部 Y（格），对齐纹理里每行两条横线之间的空白区中心。
      *
      * <p>板面 3 格宽 × 2 格高，纹理 96×64。dispatcher 原点在方块底面角，经
      * {@code translate(0.5, 0, 0.5)} 后 Y 仍是格底面，所以局部 Y = 0 是锚点格底面：
      * 锚点格（上排）占 Y ∈ [0, 1]，下排占 Y ∈ [-1, 0]。
      *
-     * <p>纹理像素 y → 板局部 Y = 1 - y / 32，三行横线中心在像素 21 / 37 / 53。
+     * <p>纹理像素 y → 板局部 Y = 1 - y / 32。每行两条横线在像素 cy±7，
+     * 两线中点即 cy = 21 / 37 / 53；文字略低于中点，避免贴住上横线。
      */
-    private static final float[] LINE_Y = {0.4375F, -0.0625F, -0.5625F};
+    private static final float[] LINE_Y = {0.3125F, -0.1875F, -0.6875F};
     /** 文字最大允许宽度（格）：右侧留白区从 X = -0.59 到 1.375，留出余量。 */
     private static final float MAX_TEXT_WIDTH = 1.60F;
     /** 文字最大缩放；实际缩放还会按字体宽度进一步收敛。 */
