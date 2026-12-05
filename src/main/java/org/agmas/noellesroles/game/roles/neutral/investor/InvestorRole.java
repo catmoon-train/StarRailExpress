@@ -17,16 +17,18 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.game.economy.MoneyFlow;
 import org.agmas.noellesroles.init.ModItems;
-import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role_data.neutral.InvestorRoleData;
 import org.agmas.noellesroles.role_data.neutral.LeaderRoleData;
 import org.agmas.noellesroles.utils.MoneyUtils;
+import org.agmas.noellesroles.utils.RoleUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,7 +43,7 @@ public class InvestorRole extends NormalRole implements CustomWinnerRoleInterfac
     }
 
     public static InvestorRoleData data(Player player) {
-        return player == null ? null : RoleData.getNullable(InvestorRoleData.class, player);
+        return InvestorRoleData.get(player);
     }
 
     public static void register() {
@@ -50,18 +52,32 @@ public class InvestorRole extends NormalRole implements CustomWinnerRoleInterfac
         }
         registered = true;
 
-        // 投资人与“被领袖招募的投资人”共用商店、折扣券禁令和 Q 键投掷权限。
-        ShopEvents.MODIFY_ENTRIES.register((role, player, entries) ->
-                player != null && isInvestorShopHolder(player) ? shopEntries(player) : entries);
-        // 只有投资人/被招募投资人的领袖能丢股票与优惠券；白名单本身是全局的，不能用来做职业限制。
+        // 所有玩家都能在商店买到股票；投资人（含被招募投资人的领袖）额外获得折扣券。
+        ShopEvents.MODIFY_ENTRIES.register((role, player, entries) -> {
+            if (player == null) {
+                return entries;
+            }
+            if (isInvestorShopHolder(player)) {
+                return shopEntries(player);
+            }
+            if (entries.stream().anyMatch(entry -> entry.stack().is(ModItems.STOCK))) {
+                return entries;
+            }
+            List<ShopEntry> result = new ArrayList<>(entries);
+            result.add(new ShopEntry(ModItems.STOCK.getDefaultInstance(), 100, ShopEntry.Type.TOOL));
+            return result;
+        });
+        // 股票不限制职业；折扣券仍只有投资人/被招募投资人的领袖能丢。
         ItemGameplayEvents.BEFORE_ROLE_DROP.register((player, stack) -> {
-            if (stack == null || !isStockOrCoupon(stack)) {
+            if (stack == null || !isStockOrCoupon(stack) || stack.is(ModItems.STOCK)) {
                 return InteractionResult.PASS;
             }
             return isInvestorShopHolder(player) ? InteractionResult.PASS : InteractionResult.FAIL;
         });
-        DropRules.canDrop.add(player -> isStockOrCoupon(player.getMainHandItem())
-                && isInvestorShopHolder(player));
+        DropRules.canDrop.add(player -> {
+            ItemStack held = player.getMainHandItem();
+            return held.is(ModItems.STOCK) || (isStockOrCoupon(held) && isInvestorShopHolder(player));
+        });
         DiscountCouponItem.couponUseBlocked = InvestorRole::isInvestorShopHolder;
     }
 
@@ -131,16 +147,14 @@ public class InvestorRole extends NormalRole implements CustomWinnerRoleInterfac
             data.syncTo(player);
             return;
         }
-        if (!SRERoleWorldComponent.KEY.get(player.level()).isRole(player, ModRoles.INVESTOR)) {
-            player.displayClientMessage(Component.translatable("message.noellesroles.investor.not_trader")
-                    .withStyle(ChatFormatting.RED), true);
-            return;
-        }
         boolean ok = action == 1 ? data.buy(player, market) : action == 2 && data.sell(player, market);
         if (!ok) {
             player.displayClientMessage(Component.translatable(action == 1
                     ? "message.noellesroles.investor.buy_failed" : "message.noellesroles.investor.sell_failed")
                     .withStyle(ChatFormatting.RED), true);
+            return;
         }
+        // 与完成小游戏任务点任务时一致的成功音效
+        RoleUtils.playSound(player, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.8F, 1.2F);
     }
 }

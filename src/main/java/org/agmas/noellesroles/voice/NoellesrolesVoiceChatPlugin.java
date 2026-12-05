@@ -100,11 +100,19 @@ public class NoellesrolesVoiceChatPlugin implements VoicechatPlugin {
     if (receiverPlayer.hasEffect(ModEffects.PLAYER_ISOLATION) || senderPlayer.hasEffect(ModEffects.PLAYER_ISOLATION)) {
       return true;
     }
+    // 玩家语音隔离只拦接收端：拥有者仍能说话，其它游戏声音也不受影响。
+    if (receiverPlayer.hasEffect(ModEffects.PLAYER_VOICE_ISOLATION)) {
+      return true;
+    }
     if (receiverPlayer.hasEffect(ModEffects.DEAFNESS)) {
       return true;
     }
     if (VengefulSpiritManager.isPossessing(senderPlayer.getUUID())) {
       return !VengefulSpiritManager.isPossessingTarget(senderPlayer.getUUID(), receiverPlayer.getUUID());
+    }
+    // 怨灵只能听到被附身者的语音；死者频道（及其它旁观者）的语音一律拦截。
+    if (VengefulSpiritManager.isPossessing(receiverPlayer.getUUID())) {
+      return !VengefulSpiritManager.isPossessingTarget(receiverPlayer.getUUID(), senderPlayer.getUUID());
     }
     if (SREGameWorldComponent.KEY.get(senderPlayer.level()).isRole(senderPlayer, ModRoles.WRAITH_ASSASSIN)) {
       var wraith = RoleData.getNullable(WraithAssassinRoleData.class, senderPlayer);
@@ -394,6 +402,19 @@ public class NoellesrolesVoiceChatPlugin implements VoicechatPlugin {
     if (SERVER_API == null)
       return;
     VoicechatConnection con = SERVER_API.getConnectionOf(targetId);
+    if (con != null) {
+      con.setGroup(null);
+    }
+  }
+
+  /**
+   * 怨灵附身/脱离时调用 - 与鹈鹕肚内玩家一样断开默认语音组，避免被 SVC 自动拉进死者频道。
+   * 附身目标收到的语音由 paranoidEvent 单独转发，不依赖语音组。
+   */
+  public static void resetSpiritVoiceGroup(UUID spiritId) {
+    if (SERVER_API == null || spiritId == null)
+      return;
+    VoicechatConnection con = SERVER_API.getConnectionOf(spiritId);
     if (con != null) {
       con.setGroup(null);
     }

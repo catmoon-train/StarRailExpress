@@ -30,6 +30,7 @@ import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import pro.fazeclan.river.stupid_express.constants.SEModifiers;
 
@@ -87,11 +88,33 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
                 cir.setReturnValue(true);
                 return;
             }
-            if (RoleUtils.isPlayerTheModifier(player, SEModifiers.DINNERBONE)) {
+            if (sre$isDinnerboneFlipped(livingEntity)) {
                 cir.setReturnValue(true);
                 return;
             }
         }
+    }
+
+    private static boolean sre$isDinnerboneFlipped(LivingEntity livingEntity) {
+        return livingEntity instanceof Player player
+                && !org.agmas.noellesroles.content.effects.GravityFlipEffect.isFlipped(player)
+                && RoleUtils.isPlayerTheModifier(player, SEModifiers.DINNERBONE);
+    }
+
+    /**
+     * 原版倒立渲染用当前姿态的碰撞箱高度作为翻转支点：蹲下（1.8 → 1.5）会让整个模型下移，
+     * 从他人视角看就像遁入地底。反重力玩法依赖按姿态收缩的高度（碰撞箱顶端锚定），所以只修正
+     * dinnerbone 这类纯视觉倒立，统一用站立高度做支点。
+     */
+    @WrapOperation(
+            method = "setupRotations(Lnet/minecraft/world/entity/LivingEntity;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getBbHeight()F"))
+    private float sre$dinnerboneUpsideDownHeight(LivingEntity livingEntity, Operation<Float> original) {
+        float currentHeight = original.call(livingEntity);
+        if (!sre$isDinnerboneFlipped(livingEntity) || livingEntity.getPose() == Pose.STANDING) {
+            return currentHeight;
+        }
+        return Math.max(currentHeight, livingEntity.getDimensions(Pose.STANDING).height());
     }
 
     @Inject(method = "setupRotations(Lnet/minecraft/world/entity/LivingEntity;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V",

@@ -519,6 +519,16 @@ public class ModEffects {
      */
     public static final Holder<MobEffect> PLAYER_ISOLATION = register("player_isolation",
             new SimpleMobEffect(MobEffectCategory.HARMFUL, 0x6A5ACD));
+
+    /**
+     * 玩家语音隔离：拥有者听不到其他玩家的语音，但游戏音效、音乐与环境声不受影响。
+     *
+     * <p>只拦截接收端语音，不阻止拥有者说话，也不隐藏玩家模型或名字。
+     * 拦截见 {@code org.agmas.noellesroles.voice.NoellesrolesVoiceChatPlugin#shouldBanVoice}。
+     */
+    public static final Holder<MobEffect> PLAYER_VOICE_ISOLATION = register("player_voice_isolation",
+            new SimpleMobEffect(MobEffectCategory.HARMFUL, 0x4FA8D8));
+
     /**
      * 重金属语音：让 simple voice chat 的说话音色变低沉
      */

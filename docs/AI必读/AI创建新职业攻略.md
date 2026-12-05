@@ -45,7 +45,7 @@
 
 > 特殊刷新池 / 自定义胜利：继承 `EggRole` / `TouhouRole` / `CustomWinnerRole`，或直接 `implements EggRoleInterface` / `TouhouRoleInterface` / `CustomWinnerRoleInterface`（**接口说明见 §12**）。
 
-> 职业注册**不需要**改任何中央清单：`TMMRoles` 全局 map 会自动收录（`registerRole` 里按 `identifier` 注册）。但职业名/描述等翻译键是**必须**补的，否则游戏里显示错误文本。
+> 职业注册**不需要**改任何中央清单：`TMMRoles` 全局 map 会自动收录（`registerRole` 里按 `identifier` 注册）。但职业名/描述等翻译键是**必须**补的，否则游戏里显示错误文本。新出的职业还必须同步加入 `src/main/resources/data/starrailexpress/role_pools.json`；除非明确属于常驻池或东方系列池，否则应补进 `blast_carnival`（爆破狂欢）与 `dark_hours`（黑暗之时）这类投票池，不要只放进常驻池，否则投票选不到、不会自然刷新。
 
 ---
 

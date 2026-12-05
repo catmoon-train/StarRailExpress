@@ -17,6 +17,7 @@ package org.agmas.noellesroles.packet;
 
 import com.google.gson.Gson;
 import net.minecraft.core.BlockPos;
+import org.agmas.noellesroles.Noellesroles;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -37,11 +38,13 @@ public class TaskBlocksInfos {
     }
 
     public TaskBlocksInfos(String jsonData) {
+        this.infos = new ArrayList<>();
         try {
             var result = gson.fromJson(jsonData, this.getClass());
-            this.infos = result.infos;
+            if (result == null || result.infos == null) return;
+            this.infos.addAll(result.infos);
         } catch (Exception e) {
-            e.printStackTrace();
+            Noellesroles.LOGGER.warn("Failed to parse TaskBlocksInfos JSON, using empty task points", e);
         }
     }
 
@@ -51,7 +54,9 @@ public class TaskBlocksInfos {
 
     public HashMap<BlockPos, Integer> getTaskBlockInfosMap() {
         HashMap<BlockPos, Integer> taskBlocks = new HashMap<>();
+        if (this.infos == null) return taskBlocks;
         for (var info : this.infos) {
+            if (info == null || info.pos == null) continue;
             taskBlocks.put(new BlockPos(info.pos), info.type);
         }
         return taskBlocks;

@@ -1,19 +1,29 @@
 package org.agmas.noellesroles.role_data.neutral;
 
-import io.wifi.starrailexpress.api.data.RoleDataContext;
-import io.wifi.starrailexpress.api.impl.SimpleRoleData;
+import io.wifi.starrailexpress.api.RoleComponent;
+import io.wifi.starrailexpress.cca.AreasWorldComponent;
+import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.player.Player;
+import org.agmas.noellesroles.component.ModComponents;
 import org.agmas.noellesroles.utils.MoneyUtils;
+import org.ladysnake.cca.api.v3.component.ComponentKey;
+import org.ladysnake.cca.api.v3.component.tick.ServerTickingComponent;
 
 import java.util.Arrays;
 
-/** 投资人双市场行情与持仓；服务端权威，客户端只在打开股票页时按需同步。 */
-public class InvestorRoleData extends SimpleRoleData {
+/**
+ * 股票行情与持仓：所有玩家都持有该数据，服务端权威，按需同步给本人。
+ * 价格与买入上限仍由服务端判定，客户端只能展示快照。
+ */
+public class InvestorRoleData implements RoleComponent, ServerTickingComponent {
     public static final int HISTORY_LENGTH = 32;
     private static final int MARKET_TICKS = 200;
+
+    public static final ComponentKey<InvestorRoleData> KEY = ModComponents.STOCK;
 
     /** 0 普通 / 1 利好 / 2 利空 / 3 震荡 / 4 横盘，两个市场独立抽取。 */
     public int goldEvent = 0;
@@ -41,28 +51,82 @@ public class InvestorRoleData extends SimpleRoleData {
     private int goldMid = 115;
     private int tokenMid = 11;
 
-    public InvestorRoleData(RoleDataContext context) {
-        super(context);
-        Arrays.fill(goldHistory, goldSell);
-        Arrays.fill(tokenHistory, tokenSell);
+    private final Player player;
+
+    public InvestorRoleData(Player player) {
+        this.player = player;
+    }
+
+    public static InvestorRoleData get(Player player) {
+        return player == null ? null : KEY.get(player);
     }
 
     @Override
-    public boolean shouldSyncWith(ServerPlayer target) {
-        return target == this.player;
+    public Player getPlayer() {
+        return player;
+    }
+
+    @Override
+    public void init() {
+        goldEvent = 0;
+        tokenEvent = 0;
+        Arrays.fill(goldHistory, 110);
+        Arrays.fill(tokenHistory, 10);
+        goldBuy = 120;
+        goldSell = 110;
+        tokenBuy = 12;
+        tokenSell = 10;
+        goldOwned = 0;
+        tokenOwned = 0;
+        goldBought = 0;
+        tokenBought = 0;
+        buyLimit = 2;
+        goldSellCap = 350;
+        tokenSellCap = 30;
+        leaderBoosted = false;
+        tokenMarketAvailable = false;
+        goldMid = 115;
+        tokenMid = 11;
+        sync();
+    }
+
+    @Override
+    public void clear() {
+        init();
+    }
+
+    public void sync() {
+        if (player instanceof ServerPlayer) {
+            KEY.sync(player);
+        }
+    }
+
+    public void syncTo(ServerPlayer target) {
+        if (player instanceof ServerPlayer serverPlayer) {
+            KEY.syncWith(target, serverPlayer.asComponentProvider());
+        }
     }
 
     @Override
     public void serverTick() {
-        if (!(this.player instanceof ServerPlayer serverPlayer)) {
+        if (!(player instanceof ServerPlayer serverPlayer)) {
             return;
         }
-        var areas = io.wifi.starrailexpress.cca.AreasWorldComponent.KEY.get(serverPlayer.level());
+        var gameWorld = SREGameWorldComponent.KEY.get(serverPlayer.level());
+        if (gameWorld == null || !gameWorld.isRunning()) {
+            return;
+        }
+        var areas = AreasWorldComponent.KEY.get(serverPlayer.level());
+        boolean previousAvailability = tokenMarketAvailable;
         tokenMarketAvailable = areas.areasSettings.minigameQuestEnabled && !areas.availableMinigameIds.isEmpty();
         if (serverPlayer.tickCount % MARKET_TICKS != 0) {
+            if (previousAvailability != tokenMarketAvailable) {
+                sync();
+            }
             return;
         }
         advanceMarket(serverPlayer.getRandom());
+        sync();
     }
 
     /** 每 10 秒抽取一次事件并按事件幅度更新买卖价；保留至少 1 的买卖价差。 */
@@ -126,45 +190,45 @@ public class InvestorRoleData extends SimpleRoleData {
         tokenSellCap = 40;
     }
 
-    public boolean buy(ServerPlayer player, int market) {
+    public boolean buy(ServerPlayer buyer, int market) {
         if (market == 0) {
-            if (goldBought >= buyLimit || !MoneyUtils.cost(player, goldBuy)) {
+            if (goldBought >= buyLimit || !MoneyUtils.cost(buyer, goldBuy)) {
                 return false;
             }
             goldBought++;
             goldOwned++;
         } else if (market == 1) {
-            int tokens = MoneyUtils.getMinigamesTokens(player);
+            int tokens = MoneyUtils.getMinigamesTokens(buyer);
             if (tokenBought >= buyLimit || tokens < tokenBuy) {
                 return false;
             }
-            MoneyUtils.setMinigamesTokens(player, tokens - tokenBuy);
+            MoneyUtils.setMinigamesTokens(buyer, tokens - tokenBuy);
             tokenBought++;
             tokenOwned++;
         } else {
             return false;
         }
-        syncTo(player);
+        sync();
         return true;
     }
 
-    public boolean sell(ServerPlayer player, int market) {
+    public boolean sell(ServerPlayer seller, int market) {
         if (market == 0) {
             if (goldOwned <= 0) {
                 return false;
             }
-            MoneyUtils.addToBalance(player, goldSell);
+            MoneyUtils.addToBalance(seller, goldSell);
             goldOwned--;
         } else if (market == 1) {
             if (tokenOwned <= 0) {
                 return false;
             }
-            MoneyUtils.addToMinigamesTokens(player, tokenSell);
+            MoneyUtils.addToMinigamesTokens(seller, tokenSell);
             tokenOwned--;
         } else {
             return false;
         }
-        syncTo(player);
+        sync();
         return true;
     }
 

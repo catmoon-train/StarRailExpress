@@ -103,8 +103,12 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
 
     /** 局末或换人时清除药水与死亡惩罚，避免跨局残留。 */
     public void clearRestrictions() {
-        player.removeEffect(ModEffects.DEAFNESS);
-        DeathPenaltyComponent.KEY.get(player).setStickyPenalty(false);
+        player.removeEffect(ModEffects.PLAYER_VOICE_ISOLATION);
+        player.removeEffect(ModEffects.CHAT_BAN);
+        player.removeEffect(ModEffects.VOICE_SILENCE);
+        DeathPenaltyComponent penalty = DeathPenaltyComponent.KEY.get(player);
+        penalty.setChatHidden(false);
+        penalty.setStickyPenalty(false);
     }
 
     /** 旁观等待复生期间，整局死亡惩罚只由本职业持有且不得被其它逻辑解除。 */
@@ -216,11 +220,22 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
     }
 
     private void applyRestrictions(ServerPlayer sp) {
-        if (!sp.hasEffect(ModEffects.DEAFNESS)) {
-            sp.addEffect(new MobEffectInstance(ModEffects.DEAFNESS, -1, 0, false, false, true));
+        if (!sp.hasEffect(ModEffects.PLAYER_VOICE_ISOLATION)) {
+            sp.addEffect(new MobEffectInstance(ModEffects.PLAYER_VOICE_ISOLATION, -1, 0, false, false, true));
+        }
+        // 聊天栏禁用：发出的聊天消息不可见。
+        if (!sp.hasEffect(ModEffects.CHAT_BAN)) {
+            sp.addEffect(new MobEffectInstance(ModEffects.CHAT_BAN, -1, 0, false, false, true));
+        }
+        // 禁言：语音也发不出去。
+        if (!sp.hasEffect(ModEffects.VOICE_SILENCE)) {
+            sp.addEffect(new MobEffectInstance(ModEffects.VOICE_SILENCE, -1, 0, false, false, true));
         }
         // sticky 惩罚不会被医生/阴谋家/复活/计时等常规条件解除，也不会再刷“视野恢复”提示。
-        DeathPenaltyComponent.KEY.get(sp).setStickyPenalty(true);
+        DeathPenaltyComponent penalty = DeathPenaltyComponent.KEY.get(sp);
+        penalty.setStickyPenalty(true);
+        // 复用现有聊天 HUD 规则隐藏聊天栏文字，不改镜头/位置限制。
+        penalty.setChatHidden(true);
     }
 
     /** 统一技能系统的次数 / 冷却显示与本组件保持一致。 */
