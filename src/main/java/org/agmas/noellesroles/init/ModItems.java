@@ -729,6 +729,7 @@ public class ModItems {
     public static final Item CHAIR_SEAT = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("seat", 0), "chair_seat", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_DOCK = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("dock", 0), "chair_dock", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_MOTOR = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("motor", 0), "chair_motor", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
+    public static final Item CHAIR_CANNON_SHELL = register(new Item(new Item.Properties()), "chair_cannon_shell", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_CANNON = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("cannon", 0), "chair_cannon", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_WHEEL = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("wheel", 0), "chair_wheel", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item WHEELCHAIR = register(

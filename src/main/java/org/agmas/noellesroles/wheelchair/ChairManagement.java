@@ -131,7 +131,7 @@ public final class ChairManagement {
                 var def = module == null ? null : ChairCatalog.INSTANCE.definitions.get(module.type());
                 if (def == null) throw new IllegalArgumentException();
                 if (def.behavior().equals("cargo") && charge >= module.cargo().size() && charge <= 54) {
-                    chair.modules.put(id, new ModuleInstance(module.type(), module.charge(), module.enabled(), module.cargo(), Optional.of(charge), module.mounts()));
+                    chair.modules.put(id, new ModuleInstance(module.type(), module.charge(), module.enabled(), module.cargo(), Optional.of(charge), module.mounts(), module.mountsVersion(), module.ammunition()));
                 } else if (def.behavior().equals("battery") && charge >= 0 && charge <= def.capacity()) {
                     chair.modules.put(id, module.charge(charge));
                 } else throw new IllegalArgumentException();

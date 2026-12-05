@@ -87,6 +87,11 @@ public final class WheelchairModuleEntity extends Entity implements ItemSupplier
         if (SIZE.equals(key)) refreshDimensions();
     }
     public ItemStack getItem() { return entityData.get(ICON); }
+    @Override public boolean skipAttackInteraction(Entity attacker) {
+        if (attacker instanceof ServerPlayer player && ChairCannon.unload(player,this)) return true;
+        return super.skipAttackInteraction(attacker);
+    }
+
     public boolean isPickable() { return true; }
     protected void readAdditionalSaveData(CompoundTag tag) {}
     protected void addAdditionalSaveData(CompoundTag tag) {}

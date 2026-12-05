@@ -42,10 +42,10 @@ public final class ChairData {
     }
 
     public record ModuleInstance(ResourceLocation type, int charge, boolean enabled, List<ItemStack> cargo, Optional<Integer> cargoLimit,
-                                 Optional<Map<String, SlotSpec>> mounts, int mountsVersion) {
+                                 Optional<Map<String, SlotSpec>> mounts, int mountsVersion, Optional<ItemStack> ammunition) {
         public ModuleInstance(ResourceLocation type, int charge, boolean enabled, List<ItemStack> cargo,
                               Optional<Integer> cargoLimit, Optional<Map<String,SlotSpec>> mounts) {
-            this(type,charge,enabled,cargo,cargoLimit,mounts,1);
+            this(type,charge,enabled,cargo,cargoLimit,mounts,1,Optional.empty());
         }
         public ModuleInstance(ResourceLocation type, int charge, boolean enabled, List<ItemStack> cargo, Optional<Integer> cargoLimit) {
             this(type,charge,enabled,cargo,cargoLimit,Optional.empty());
@@ -60,7 +60,7 @@ public final class ChairData {
             return mounts.<SocketModule>map(slots -> () -> slots).orElse(definition);
         }
         ModuleInstance withMounts(Map<String,SlotSpec> slots) {
-            return new ModuleInstance(type,charge,enabled,cargo,cargoLimit,Optional.of(Map.copyOf(slots)));
+            return new ModuleInstance(type,charge,enabled,cargo,cargoLimit,Optional.of(Map.copyOf(slots)),1,ammunition);
         }
         public ModuleInstance(ResourceLocation type, int charge, boolean enabled, List<ItemStack> cargo) {
             this(type, charge, enabled, cargo, Optional.empty());
@@ -74,11 +74,16 @@ public final class ChairData {
             ItemStack.CODEC.listOf(0, 54).optionalFieldOf("cargo", List.of()).forGetter(ModuleInstance::cargo),
             Codec.intRange(0, 54).optionalFieldOf("cargo_limit").forGetter(ModuleInstance::cargoLimit),
             Codec.unboundedMap(Codec.STRING,SlotSpec.CODEC).optionalFieldOf("mounts").forGetter(ModuleInstance::mounts),
-            Codec.intRange(0,1).optionalFieldOf("mounts_version",0).forGetter(ModuleInstance::mountsVersion)
+            Codec.intRange(0,1).optionalFieldOf("mounts_version",0).forGetter(ModuleInstance::mountsVersion),
+            ItemStack.CODEC.optionalFieldOf("ammunition").forGetter(ModuleInstance::ammunition)
         ).apply(i, ModuleInstance::new));
-        public ModuleInstance charge(int value) { return new ModuleInstance(type, value, enabled, cargo, cargoLimit, mounts, mountsVersion); }
-        public ModuleInstance enabled(boolean value) { return new ModuleInstance(type, charge, value, cargo, cargoLimit, mounts, mountsVersion); }
-        public ModuleInstance cargo(List<ItemStack> value) { return new ModuleInstance(type, charge, enabled, value, cargoLimit, mounts, mountsVersion); }
+        public ModuleInstance withAmmunition(ItemStack stack) {
+            var round = stack.isEmpty() ? Optional.<ItemStack>empty() : Optional.of(stack.copyWithCount(1));
+            return new ModuleInstance(type, charge, enabled, cargo, cargoLimit, mounts, mountsVersion, round);
+        }
+        public ModuleInstance charge(int value) { return new ModuleInstance(type, value, enabled, cargo, cargoLimit, mounts, mountsVersion, ammunition); }
+        public ModuleInstance enabled(boolean value) { return new ModuleInstance(type, charge, value, cargo, cargoLimit, mounts, mountsVersion, ammunition); }
+        public ModuleInstance cargo(List<ItemStack> value) { return new ModuleInstance(type, charge, enabled, value, cargoLimit, mounts, mountsVersion, ammunition); }
     }
 
     public record Gate(int ticks, Optional<ResourceLocation> tool, String condition) {
