@@ -2887,6 +2887,7 @@
   "replay.event.player.kill": "%s killed %s",
   "replay.event.player.leave": "%s left the game",
   "replay.event.player.poisoned": "%s poisoned %s",
+  "replay.event.player.pass_item_on_death": "§b🎁§r %s passed %s to %s after death",
   "replay.event.player.revival": "%s was revived",
   "replay.event.psycho.state.change": "%s's psycho state changed to %s",
   "replay.event.role.change": "%s changed role",

@@ -43,6 +43,11 @@ public final class ReplayEventLog {
         }
     }
 
+    /** 记录“死后把物品传递给某玩家”的统一回放事件。 */
+    public static void recordDeathItemPass(Player from, Component itemName, Player to) {
+        record("replay.event.player.pass_item_on_death", player(from), itemName, player(to));
+    }
+
     /**
      * 玩家占位符版：单个玩家的显示文本解析失败时回退成纯名字，保证事件本身不会丢。
      * 死亡/换职中途调用尤其需要这个兜底。

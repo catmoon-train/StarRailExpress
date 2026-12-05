@@ -2887,6 +2887,7 @@
   "replay.event.player.kill": "%s 击杀了 %s",
   "replay.event.player.leave": "%s 离开了游戏",
   "replay.event.player.poisoned": "%s 对 %s 下毒",
+  "replay.event.player.pass_item_on_death": "§b🎁§r %s 死后将 %s 传递给了 %s",
   "replay.event.player.revival": "%s 被复活",
   "replay.event.psycho.state.change": "%s 的精神病状态变为 %s",
   "replay.event.role.change": "%s 更改了角色",
