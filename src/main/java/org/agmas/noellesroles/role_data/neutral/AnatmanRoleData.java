@@ -32,6 +32,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -162,6 +164,10 @@ public class AnatmanRoleData extends SimpleRoleData {
         }
         shop.addToBalance(-SOUL_RETURN_COST);
         GameUtils.revivePlayerToItsRoom(partner);
+        // 还魂成功：全场播放治愈音效（MASTER 类型，绕过距离衰减）
+        for (ServerPlayer p : player.serverLevel().getServer().getPlayerList().getPlayers()) {
+            p.playNotifySound(SoundEvents.ZOMBIE_VILLAGER_CURE, SoundSource.MASTER, 1.0F, 1.0F);
+        }
         return true;
     }
 
