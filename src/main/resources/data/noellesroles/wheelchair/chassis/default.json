@@ -125,5 +125,13 @@
         "ticks": 60
       }
     }
+  },
+  "modules": {
+    "track_left": {
+      "type": "noellesroles:wheel"
+    },
+    "track_right": {
+      "type": "noellesroles:wheel"
+    }
   }
 }

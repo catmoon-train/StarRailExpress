@@ -33,6 +33,7 @@ public final class WheelchairModuleEntity extends Entity implements ItemSupplier
         return ChairGuide.name(entityData.get(LABEL)).copy().append(" / ").append(module).append(info());
     }
     public String info() { return entityData.get(INFO); }
+    public boolean lampLit() { return entityData.get(LIT); }
     public boolean occupied() { return entityData.get(OCCUPIED); }
     public Vec3 anchor() { return new Vec3(entityData.get(ANCHOR)); }
     public float heading() { return entityData.get(HEADING); }
@@ -80,13 +81,6 @@ public final class WheelchairModuleEntity extends Entity implements ItemSupplier
     protected void addAdditionalSaveData(CompoundTag tag) {}
     @Override public void tick() {
         super.tick();
-        if (level().isClientSide && entityData.get(LIT) && tickCount % 3 == 0) {
-            Vec3 forward = Vec3.directionFromRotation(0, getYRot());
-            for (int i = 1; i <= 6; i++) {
-                Vec3 point = position().add(forward.scale(i * .45));
-                level().addParticle(ParticleTypes.END_ROD, point.x, point.y + .16, point.z, 0, 0, 0);
-            }
-        }
         if (!level().isClientSide && (chair() == null || chair().isRemoved())) discard();
     }
     @Override public InteractionResult interact(Player player, InteractionHand hand) {

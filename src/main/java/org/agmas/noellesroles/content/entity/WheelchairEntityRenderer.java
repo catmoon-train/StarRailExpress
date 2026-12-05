@@ -24,7 +24,10 @@ public class WheelchairEntityRenderer extends LivingEntityRenderer<WheelchairEnt
     private static final ResourceLocation TEXTURE = Noellesroles.id("textures/entity/wheelchair.png");
 
     public WheelchairEntityRenderer(EntityRendererProvider.Context context) {
-        super(context, new WheelchairEntityModel(context.bakeLayer(WheelchairEntityModel.LAYER_LOCATION)), 0.5f);
+        this(context,WheelchairEntityModel.LAYER_LOCATION);
+    }
+    public WheelchairEntityRenderer(EntityRendererProvider.Context context, net.minecraft.client.model.geom.ModelLayerLocation layer) {
+        super(context,new WheelchairEntityModel(context.bakeLayer(layer)),0.5f);
     }
 
     @Override

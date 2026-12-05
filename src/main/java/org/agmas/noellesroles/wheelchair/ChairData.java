@@ -13,13 +13,17 @@ import java.util.Optional;
 public final class ChairData {
     private ChairData() {}
 
-    public record ModuleDefinition(String behavior, ResourceLocation icon, List<String> tags, int weight, int capacity) {
+    public record ModuleDefinition(String behavior, ResourceLocation icon, List<String> tags, int weight, int capacity, float speed) {
+        public ModuleDefinition(String behavior, ResourceLocation icon, List<String> tags, int weight, int capacity) {
+            this(behavior, icon, tags, weight, capacity, 1f);
+        }
         public static final Codec<ModuleDefinition> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("behavior").forGetter(ModuleDefinition::behavior),
             ResourceLocation.CODEC.fieldOf("icon").forGetter(ModuleDefinition::icon),
             Codec.STRING.listOf().fieldOf("tags").forGetter(ModuleDefinition::tags),
             Codec.intRange(0, 1000).fieldOf("weight").forGetter(ModuleDefinition::weight),
-            Codec.intRange(0, 65535).optionalFieldOf("capacity", 0).forGetter(ModuleDefinition::capacity)
+            Codec.intRange(0, 65535).optionalFieldOf("capacity", 0).forGetter(ModuleDefinition::capacity),
+            Codec.floatRange(0, 4).optionalFieldOf("speed", 1f).forGetter(ModuleDefinition::speed)
         ).apply(i, ModuleDefinition::new));
     }
 

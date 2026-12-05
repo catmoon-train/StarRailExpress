@@ -1,4 +1,7 @@
 {
+  "chair.tip.speed": "驱动速度 x%s",
+  "item.noellesroles.chair_wheel": "普通车轮",
+  "chair.module.noellesroles.wheel": "普通车轮",
   "chair.new_mount": "新增挂点",
   "chair.apply_mount": "保存",
   "chair.mount_gesture": "拖动挂点移动，右键拖动旋转",

@@ -37,6 +37,7 @@ public final class ChairModuleItem extends Item {
         var compatible = guide.slots().values().stream().filter(slot -> slot.accepts(module.type(), def))
             .map(slot -> ChairGuide.name(slot.name()).getString()).sorted().toList();
         tips.add(Component.translatable("chair.tip.mounts", String.join(" / ", compatible)));
+        if (def.behavior().equals("wheel") || def.behavior().equals("track")) tips.add(Component.translatable("chair.tip.speed",def.speed()));
         switch (def.behavior()) {
             case "battery" -> tips.add(Component.translatable("chair.tip.power", module.charge(), def.capacity()));
             case "cargo" -> tips.add(Component.translatable("chair.tip.storage", module.cargo().size(), module.capacity(def)));

@@ -31,6 +31,19 @@ public final class ChairManagement {
     }
     private static final Map<ServerPlayer, UUID> viewers = new WeakHashMap<>();
     public static void register() {
+        net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+            var stack = player.getItemInHand(hand);
+            if (!player.getAbilities().mayBuild && !player.isSpectator() && (stack.getItem() instanceof ModularChairItem || stack.getItem() instanceof org.agmas.noellesroles.content.item.WheelchairItem))
+                return stack.getItem().useOn(new net.minecraft.world.item.context.UseOnContext(player, hand, hit));
+            return net.minecraft.world.InteractionResult.PASS;
+        });
+        net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player, level, hand, target, hit) -> {
+            if (!player.getAbilities().mayBuild && !player.isSpectator() && player.isShiftKeyDown()
+                    && hand == net.minecraft.world.InteractionHand.MAIN_HAND
+                    && target instanceof org.agmas.noellesroles.content.entity.WheelchairEntity chair && chair.getPassengers().isEmpty())
+                return chair.mobInteract(player, hand);
+            return net.minecraft.world.InteractionResult.PASS;
+        });
         ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(ChairCatalog.INSTANCE);
         PayloadTypeRegistry.playS2C().register(ChairGuide.ID, ChairGuide.STREAM);
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register((player, joined) ->

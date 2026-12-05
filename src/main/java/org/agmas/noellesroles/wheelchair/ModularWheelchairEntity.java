@@ -27,10 +27,21 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     private static final EntityDataAccessor<Integer> GROUNDED_TRACKS = SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.INT);
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
-        builder.define(GROUNDED_TRACKS, 0);
+        builder.define(GROUNDED_TRACKS, 0); builder.define(LEFT, 0f); builder.define(RIGHT, 0f);
     }
     @Override public float maxUpStep() {
         return super.maxUpStep() + (onGround() ? entityData.get(GROUNDED_TRACKS) * .5f : 0);
+    }
+    private static final EntityDataAccessor<Float> LEFT = SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> RIGHT = SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.FLOAT);
+    @Override protected float getRiddenSpeed(Player player) {
+        return super.getRiddenSpeed(player) * (entityData.get(LEFT) + entityData.get(RIGHT)) * .5f;
+    }
+    @Override protected void tickRidden(Player player, net.minecraft.world.phys.Vec3 input) {
+        super.tickRidden(player,input);
+        float turn = (entityData.get(LEFT) - entityData.get(RIGHT)) * player.zza * 4f;
+        setYRot(getYRot() + turn);
+        yBodyRot = yHeadRot = getYRot();
     }
     private boolean initialized;
     private record Work(Context ctx, ModuleInteractionCondition condition, ItemStack held, boolean installing, int start) {}
@@ -56,6 +67,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         super.tick();
         if (level().isClientSide || isRemoved()) return;
         if (!initialized) restore(ChairCatalog.INSTANCE.chassis);
+        float left = 0, right = 0;
         int grounded = 0;
         for (var entry : slots.entrySet()) {
             String id = entry.getKey();
@@ -67,12 +79,18 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
                 if (level().addFreshEntity(part)) parts.put(id, part);
             } else part.update(this, id, entry.getValue(), modules.get(id));
             var module = modules.get(id);
+            var def = module == null ? null : ChairCatalog.INSTANCE.definitions.get(module.type());
+            if (def != null && (def.behavior().equals("wheel") || def.behavior().equals("track"))) {
+                if (entry.getValue().position().x > 0) left = Math.max(left, def.speed());
+                if (entry.getValue().position().x < 0) right = Math.max(right, def.speed());
+            }
             if (module != null && behavior(module).equals("track")) {
                 var box = part.getBoundingBox();
                 var contact = new AABB(box.minX,box.minY-.065,box.minZ,box.maxX,box.minY+.01,box.maxZ);
                 if (level().getBlockCollisions(this,contact).iterator().hasNext()) grounded++;
             }
         }
+        entityData.set(LEFT,left); entityData.set(RIGHT,right);
         entityData.set(GROUNDED_TRACKS, grounded);
         for (var job : List.copyOf(work.values())) advance(job, null);
         if (tickCount % 20 == 0) {
@@ -104,9 +122,6 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         if (player.isSpectator() || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (level().isClientSide) return InteractionResult.SUCCESS;
         if (player.isShiftKeyDown() && getPassengers().isEmpty()) {
-            if (!player.isCreative() && !modules.isEmpty()) {
-                tell(player, "empty_first"); return InteractionResult.CONSUME;
-            }
             var stack = new ItemStack(ModItems.MODULAR_CHAIR);
             stack.set(ModDataComponentTypes.CHAIR_ASSEMBLY, assembly());
             give(player, stack); discard();
@@ -189,6 +204,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
                 if (!module.enabled() && battery() == null) { tell(p, "no_power"); return; }
                 modules.put(id, module.enabled(!module.enabled()));
             }
+            case "wheel" -> { tell(p, "tip.speed", ChairCatalog.INSTANCE.definitions.get(module.type()).speed()); return; }
             case "track" -> { tell(p, "tip.track"); return; }
             case "battery" -> { tell(p, "charge", module.charge()); return; }
             case "cargo" -> {

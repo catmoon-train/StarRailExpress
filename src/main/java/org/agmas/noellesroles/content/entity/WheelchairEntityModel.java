@@ -29,7 +29,15 @@ public class WheelchairEntityModel extends EntityModel<WheelchairEntity> {
 	// the entity renderer and passed into this model's constructor
 	public static final ModelLayerLocation LAYER_LOCATION = 
         new ModelLayerLocation(Noellesroles.id("wheelchair"), "main");
-	private final ModelPart bb_main;
+    public static final ModelLayerLocation SEAT = new ModelLayerLocation(Noellesroles.id("modular_seat"), "main");
+    public static LayerDefinition seatLayer() {
+        var mesh = new MeshDefinition();
+        mesh.getRoot().addOrReplaceChild("bb_main", CubeListBuilder.create()
+            .texOffs(0,0).addBox(-5,-6,-7,10,2,13)
+            .texOffs(0,32).addBox(-5,-17,5,10,11,2), PartPose.offset(0,24,0));
+        return LayerDefinition.create(mesh,64,64);
+    }
+    private final ModelPart bb_main;
 
 	public WheelchairEntityModel(ModelPart root) {
 		this.bb_main = root.getChild("bb_main");

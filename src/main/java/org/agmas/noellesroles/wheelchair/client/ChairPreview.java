@@ -21,7 +21,7 @@ import java.util.Map;
 final class ChairPreview {
     private static final ResourceLocation TEXTURE = Noellesroles.id("textures/entity/wheelchair.png");
     private final WheelchairEntityModel chassis = new WheelchairEntityModel(Minecraft.getInstance()
-            .getEntityModels().bakeLayer(WheelchairEntityModel.LAYER_LOCATION));
+            .getEntityModels().bakeLayer(WheelchairEntityModel.SEAT));
     private final Map<String, Vector3f> markers = new LinkedHashMap<>();
     float yaw = 32;
     float pitch = 14;

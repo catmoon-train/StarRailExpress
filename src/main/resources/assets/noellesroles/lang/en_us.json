@@ -1,4 +1,7 @@
 {
+  "chair.tip.speed": "Drive speed x%s",
+  "item.noellesroles.chair_wheel": "Standard wheel",
+  "chair.module.noellesroles.wheel": "Standard wheel",
   "chair.new_mount": "Add mount",
   "chair.apply_mount": "Save",
   "chair.mount_gesture": "Drag mount to move / right-drag to turn",
