@@ -189,6 +189,10 @@ public class SREEventRegister {
             // 拉取赞助者名单（异步）
             io.wifi.starrailexpress.sponsor.SponsorManager.fetchAsync(server);
         });
+        // 列车调度：地图重置完成后扫描游玩区内的出发点并登记配置，
+        // 使远离玩家的出发点也能按点发车（倒计时由 TrainRuntime 全局 tick 推进）。
+        io.wifi.starrailexpress.event.OnTrainAreaHaveReseted.EVENT.register(
+                org.agmas.noellesroles.game.train.TrainRuntime::registerDepartures);
         ServerTickEvents.START_SERVER_TICK.register(serv -> {
             io.wifi.starrailexpress.game.voting.MapVotingManager.getInstance().tick();
         });
