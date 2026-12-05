@@ -1,5 +1,6 @@
 package org.agmas.noellesroles.client.hud.roles;
 
+import org.agmas.noellesroles.client.hud.UnifiedSkillHud;
 import io.wifi.starrailexpress.client.ui.SRETheme;
 import io.wifi.starrailexpress.api.data.RoleData;
 import net.minecraft.client.Minecraft;
@@ -32,15 +33,19 @@ public class ChefHud {
 
             Font textRenderer = client.font;
             int x = client.getWindow().getGuiScaledWidth() - 10;
-            int y = client.getWindow().getGuiScaledHeight() - 59;
+            int lineStep = textRenderer.lineHeight + 1;
+            int bottomY = UnifiedSkillHud.getExtraContentBottomY(
+                    client.getWindow().getGuiScaledHeight(), textRenderer.lineHeight);
 
             Component modeText = ChefRoleData.modeDisplayName(data.trayMode);
             int modeColor = data.isDrinkMode() ? SRETheme.BLUE : CommonColors.GREEN;
-            context.drawString(textRenderer, modeText, x - textRenderer.width(modeText), y, modeColor);
+            context.drawString(textRenderer, modeText, x - textRenderer.width(modeText),
+                    bottomY, modeColor);
 
             Component hintText = Component.translatable("hud.noellesroles.chef.mode.hint",
                     NoellesrolesClient.nextAbilityBind.getTranslatedKeyMessage());
-            context.drawString(textRenderer, hintText, x - textRenderer.width(hintText), y - 11, 0xAAAAAA);
+            context.drawString(textRenderer, hintText, x - textRenderer.width(hintText),
+                    bottomY - lineStep, 0xAAAAAA);
         });
     }
 }

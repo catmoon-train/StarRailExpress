@@ -15,6 +15,7 @@
 
 package org.agmas.noellesroles.client.hud.roles;
 
+import org.agmas.noellesroles.client.hud.UnifiedSkillHud;
 import io.wifi.starrailexpress.api.data.RoleData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -38,7 +39,7 @@ public class VoiceChangerHud {
             int level = vc.currentVoiceLevel + 1; // 0 级 = 实际 1 级
             Component line = Component.translatable("tip.voice_changer",
                     Component.translatable(effect.getDescriptionId()), level);
-            int drawY = context.guiHeight() - client.font.wordWrapHeight(line, 999999) - 8;
+            int drawY = UnifiedSkillHud.getExtraContentBottomY(context.guiHeight(), client.font.lineHeight);
             context.drawString(client.font, line, context.guiWidth() - client.font.width(line), drawY,
                     0xADD8E6); // 淡蓝色
         });

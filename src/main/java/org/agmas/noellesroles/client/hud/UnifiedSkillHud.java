@@ -64,6 +64,32 @@ public final class UnifiedSkillHud {
     private static final int MARGIN_RIGHT = 8;
     private static final int MARGIN_BOTTOM = 12;
 
+    /** 额外信息与技能框之间的垂直留白。 */
+    private static final int EXTRA_GAP = 4;
+
+    /**
+     * 返回职业自定义 HUD 最后一行信息应当绘制的顶部 Y 坐标。
+     * 该坐标位于统一技能 HUD 面板之上，保证额外信息不遮挡技能名/冷却。
+     * 多行信息请逐行向上递减 {@code font.lineHeight + 行间距}。
+     */
+    public static int getExtraContentBottomY(int guiHeight, int fontLineHeight) {
+        Minecraft client = Minecraft.getInstance();
+        var role = SREClient.getCachedPlayerRole();
+        int skillCount = 0;
+        boolean hasPassives = false;
+        if (client.player != null && role != null) {
+            skillCount = (int) RoleSkill.getDefinitions(role).stream()
+                    .filter(RoleSkill.Definition::showOnHud)
+                    .filter(skill -> skill.isVisible(client.player))
+                    .count();
+            hasPassives = !RolePassive.getDefinitions(role).isEmpty();
+        }
+        int panelH = PAD_Y * 2 + skillCount * ROW_H
+                + (hasPassives ? (skillCount > 0 ? PASSIVE_GAP : 0) + PASSIVE_ROW_H : 0);
+        int panelTopY = guiHeight - panelH - MARGIN_BOTTOM;
+        return panelTopY - EXTRA_GAP - fontLineHeight;
+    }
+
     public static void register() {
         CommonHudRenderCallback.EVENT.register((graphics, deltaTracker) -> {
             Minecraft client = Minecraft.getInstance();

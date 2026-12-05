@@ -15,6 +15,7 @@
 
 package org.agmas.noellesroles.client.hud.roles;
 
+import org.agmas.noellesroles.client.hud.UnifiedSkillHud;
 import io.wifi.starrailexpress.cca.SREArmorPlayerComponent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.MutableComponent;
@@ -41,7 +42,7 @@ public class AsatyaHud {
 
             var font = client.font;
             int x = guiGraphics.guiWidth() - 10;
-            int y = guiGraphics.guiHeight() - 30;
+            int y = UnifiedSkillHud.getExtraContentBottomY(guiGraphics.guiHeight(), font.lineHeight);
 
             MutableComponent text = Component.translatable("hud.noellesroles.asatya.shields", layers);
 

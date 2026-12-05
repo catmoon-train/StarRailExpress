@@ -1,5 +1,6 @@
 package org.agmas.noellesroles.client.hud.roles;
 
+import org.agmas.noellesroles.client.hud.UnifiedSkillHud;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.client.SREClient;
 import net.exmo.sre.camera.client.AdvancedCameraDirector;
@@ -33,9 +34,9 @@ public final class SwordsmanHud {
             // 向上取整到秒，避免 14.9 秒显示成 14
             int seconds = (data.quXueLeftTicks() + 19) / 20;
             Component text = Component.translatable("hud.noellesroles.swordsman.quxue", seconds);
-            int x = context.guiWidth() / 2 - client.font.width(text) / 2;
-            int y = context.guiHeight() - 60;
-            context.drawString(client.font, text, x, y, 0xFFFF6B6B);
+            int x = context.guiWidth() - 10;
+            int y = UnifiedSkillHud.getExtraContentBottomY(context.guiHeight(), client.font.lineHeight);
+            context.drawString(client.font, text, x - client.font.width(text), y, 0xFFFF6B6B);
         });
     }
 }

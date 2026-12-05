@@ -15,6 +15,7 @@
 
 package org.agmas.noellesroles.client.hud.roles;
 
+import org.agmas.noellesroles.client.hud.UnifiedSkillHud;
 import io.wifi.starrailexpress.api.data.RoleData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -37,7 +38,7 @@ public final class ConductorHud {
                 return;
             }
             int x = context.guiWidth() - 10;
-            int y = context.guiHeight() - 20;
+            int y = UnifiedSkillHud.getExtraContentBottomY(context.guiHeight(), client.font.lineHeight);
             if (data.awaitingPick) {
                 Component text = Component.translatable("hud.noellesroles.conductor.pick_door");
                 context.drawString(client.font, text, x - client.font.width(text), y, 0xFFE6C37A);

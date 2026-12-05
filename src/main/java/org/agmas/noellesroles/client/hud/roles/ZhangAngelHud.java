@@ -15,6 +15,7 @@
 
 package org.agmas.noellesroles.client.hud.roles;
 
+import org.agmas.noellesroles.client.hud.UnifiedSkillHud;
 import io.wifi.starrailexpress.api.data.RoleData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -26,16 +27,6 @@ import org.agmas.noellesroles.role_data.neutral.ZhangAngelRoleData;
 public final class ZhangAngelHud {
     /** 距屏幕右边缘的留白。 */
     private static final int MARGIN = 10;
-    /**
-     * 统一技能 HUD（{@code UnifiedSkillHud}）的下沿距屏幕底部的距离。
-     *
-     * <p>
-     * 它按 {@code guiHeight - panelH - 20} 定位，因此无论有几行技能，面板下沿恒为 {@code guiHeight - 20}。
-     * 本 HUD 的整行文字必须落在这条线以下，否则会压到技能名与冷却状态。
-     */
-    private static final int SKILL_HUD_BOTTOM = 20;
-    /** 与技能 HUD 下沿之间留出的空隙，避免文字紧贴面板。 */
-    private static final int SKILL_HUD_GAP = 2;
     /** 隐身提示与吞电计数并排时的间隔。 */
     private static final int STEALTH_GAP = 6;
 
@@ -55,15 +46,14 @@ public final class ZhangAngelHud {
             ZhangAngelRoleData data = dataOpt.get();
             var font = client.font;
             int right = guiGraphics.guiWidth() - MARGIN;
-            // 屏幕 y 越大越靠下：从技能 HUD 下沿（guiHeight - 20）再往下让 2px，
-            // 整行文字落在 guiHeight-18 ~ guiHeight-9，完全在技能 HUD 之下，不会重叠。
-            int y = guiGraphics.guiHeight() - SKILL_HUD_BOTTOM + SKILL_HUD_GAP;
+            // 额外信息统一绘制在技能框上方。
+            int y = UnifiedSkillHud.getExtraContentBottomY(guiGraphics.guiHeight(), font.lineHeight);
 
             Component swallowText = Component.translatable("hud.noellesroles.zhang_angel.swallows",
                     data.getSwallowCount(), ZhangAngelRoleData.SWALLOW_NEEDED)
                     .withStyle(data.getSwallowCount() >= ZhangAngelRoleData.SWALLOW_NEEDED
                             ? ChatFormatting.GOLD : ChatFormatting.AQUA);
-            // 隐身提示与吞电计数同一行、排在左侧：这一行已经在技能 HUD 下方，不能再往上叠。
+            // 隐身提示与吞电计数同一行、排在左侧。
             int swallowLeft = right - font.width(swallowText);
             if (data.isDarknessStealthActive()) {
                 Component stealthText = Component.translatable("hud.noellesroles.zhang_angel.stealth")

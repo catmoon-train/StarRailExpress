@@ -15,6 +15,7 @@
 
 package org.agmas.noellesroles.client.hud.roles;
 
+import org.agmas.noellesroles.client.hud.UnifiedSkillHud;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.client.SREClient;
 import net.minecraft.client.Minecraft;
@@ -35,13 +36,14 @@ public final class DoomedSinnerHud {
             DoomedSinnerRoleData component = RoleData.getNullable(DoomedSinnerRoleData.class, player);
             if (component == null)
                 return;
-            int x = context.guiWidth() - 180;
-            int y = context.guiHeight() - 40;
+            int x = context.guiWidth() - 10;
+            int y = UnifiedSkillHud.getExtraContentBottomY(context.guiHeight(),
+                    Minecraft.getInstance().font.lineHeight);
 
-            context.drawString(Minecraft.getInstance().font,
-                    Component.translatable("hud.noellesroles.doomed_sinner.progress",
-                            component.getDistinctCount(), component.requiredReasons),
-                    x, y, 0xC07ED8);
+            Component text = Component.translatable("hud.noellesroles.doomed_sinner.progress",
+                    component.getDistinctCount(), component.requiredReasons);
+            context.drawString(Minecraft.getInstance().font, text, x - Minecraft.getInstance().font.width(text),
+                    y, 0xC07ED8);
         });
     }
 }
