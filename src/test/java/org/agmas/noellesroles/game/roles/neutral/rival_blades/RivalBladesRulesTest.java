@@ -135,4 +135,49 @@ class RivalBladesRulesTest {
         double highRatio = (double) RivalBladesRules.initialShields(24) / 24.0D;
         assertTrue(lowRatio > highRatio);
     }
+
+    /**
+     * 「获得新目标」时补满护盾所依赖的数值契约：
+     * 上限 = 初始护盾 + 已累计额外层数，且上限随击杀永久 +1、不会重复叠加。
+     */
+    @Test
+    void shieldRefillForNewTargetUsesBasePlusEarnedBonus() {
+        int base = org.agmas.noellesroles.game.modes.rival_blades_tournament
+                .RivalBladesTournamentRules.tournamentInitialShields(8, RivalBladesRules.initialShields(8));
+        assertTrue(base >= 1);
+
+        // 第一次击杀：补满到 base + 1
+        var first = org.agmas.noellesroles.game.modes.rival_blades_tournament
+                .RivalBladesTournamentRules.shieldRewardForKill(1, base, 0);
+        assertEquals(base + 1, first.shields());
+
+        // 第二次击杀（残盾进入下一场）：补满到 base + 2
+        var second = org.agmas.noellesroles.game.modes.rival_blades_tournament
+                .RivalBladesTournamentRules.shieldRewardForKill(0, base, first.bonusShields());
+        assertEquals(base + 2, second.shields());
+
+        // 刷新目标时只补满、不叠加：上限 = base + 已累计额外层数
+        assertEquals(second.shields(), Math.max(1, base) + second.bonusShields());
+    }
+
+    /**
+     * 护盾已改为「增加虚拟血量上限」：每层折算 20 点，并有层数上限保护。
+     */
+    @Test
+    void shieldsConvertToVirtualHealthWithCap() {
+        assertEquals(20, RivalBladesRules.VIRTUAL_HP_PER_SHIELD);
+        assertEquals(0, RivalBladesRules.bonusVirtualHealthForShields(0));
+        assertEquals(0, RivalBladesRules.bonusVirtualHealthForShields(-3));
+        assertEquals(20, RivalBladesRules.bonusVirtualHealthForShields(1));
+        assertEquals(120, RivalBladesRules.bonusVirtualHealthForShields(6));
+        // 上限保护：超过 MAX_VIRTUAL_HP_SHIELDS 层不再继续叠加
+        assertEquals(10, RivalBladesRules.MAX_VIRTUAL_HP_SHIELDS);
+        assertEquals(200, RivalBladesRules.maxBonusVirtualHealth());
+        assertEquals(RivalBladesRules.maxBonusVirtualHealth(),
+                RivalBladesRules.bonusVirtualHealthForShields(RivalBladesRules.MAX_VIRTUAL_HP_SHIELDS));
+        assertEquals(RivalBladesRules.bonusVirtualHealthForShields(RivalBladesRules.MAX_VIRTUAL_HP_SHIELDS),
+                RivalBladesRules.bonusVirtualHealthForShields(RivalBladesRules.MAX_VIRTUAL_HP_SHIELDS + 25));
+        // 常规局人数再多也封顶在 10 层
+        assertEquals(10, Math.min(RivalBladesRules.initialShields(40), RivalBladesRules.MAX_VIRTUAL_HP_SHIELDS));
+    }
 }

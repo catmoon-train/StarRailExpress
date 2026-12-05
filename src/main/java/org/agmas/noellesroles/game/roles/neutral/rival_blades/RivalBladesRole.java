@@ -65,6 +65,7 @@ import org.agmas.noellesroles.packet.RivalBladesOpenFactionS2CPacket;
 import org.agmas.noellesroles.packet.RivalBladesSyncS2CPacket;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role_data.neutral.RivalBladesRoleData;
+import org.agmas.noellesroles.utils.MCItemsUtils;
 import org.jetbrains.annotations.Nullable;
 import pro.fazeclan.river.stupid_express.modifier.refugee.cca.RefugeeComponent;
 
@@ -88,6 +89,11 @@ public class RivalBladesRole extends CustomWinnerRole {
     private static final Map<ResourceLocation, Long> LAST_WORLD_TICK = new HashMap<>();
     private static boolean registered = false;
 
+    /** 自带无碰撞效果的常驻时长（tick）：足够长，配合每 tick 兜底就不会中途失效。 */
+    public static final int NO_COLLIDE_DURATION_TICKS = 20 * 60 * 60;
+    /** 剩余时长低于该值时续期，避免每 tick 重复施加导致效果图标闪烁。 */
+    private static final int NO_COLLIDE_REFRESH_THRESHOLD = 20 * 30;
+
     public RivalBladesRole(ResourceLocation identifier) {
         super(identifier, 0xE63946, RoleTeam.NEUTRAL_SPECIAL, MoodType.FAKE, 600, true);
         setRoleData(RivalBladesRoleData::new);
@@ -107,6 +113,21 @@ public class RivalBladesRole extends CustomWinnerRole {
         setAddedVersion("4.5");
     }
 
+    /**
+     * 角色级每秒 tick：维持自带的无碰撞效果。
+     *
+     * <p>放在这里而不是只靠 RoleData 的 tick，是因为重连 / 效果被清除时本方法也一定会跑到，
+     * 可以稳定把 {@link ModEffects#NO_COLLIDE} 补回来。</p>
+     */
+    @Override
+    public void serverTick(ServerPlayer player) {
+        super.serverTick(player);
+        if (player != null && !player.level().isClientSide && isRivalBlade(player)
+                && GameUtils.isPlayerAliveAndSurvival(player)) {
+            ensureNoCollide(player);
+        }
+    }
+
     @Override
     public List<ShopEntry> getShopEntries(@Nullable Player player) {
         if (player == null) {
@@ -122,7 +143,9 @@ public class RivalBladesRole extends CustomWinnerRole {
 
     @Override
     public boolean onGunHit(Player shooter, Player target) {
-        if (isDueling(shooter) && !isDuelRival(shooter, target)) {
+        // 只限制“打别人”：只要目标是自己当前的宿敌就一律放行（不要求自己也在对决中，
+        // 否则锦标赛补配瞬间、或宿敌先进入对决时序错位时会误判成“不可以打”，表现为枪打不掉血）。
+        if (isDueling(shooter) && !canHitRival(shooter, target)) {
             if (shooter instanceof ServerPlayer sp) {
                 sp.displayClientMessage(
                         Component.translatable("message.noellesroles.rival_blades.only_rival")
@@ -131,6 +154,15 @@ public class RivalBladesRole extends CustomWinnerRole {
             return false;
         }
         return super.onGunHit(shooter, target);
+    }
+
+    /** 目标是否是射击者当前的宿敌（只看射击者一侧的 rivalUuid，不要求对方也在对决中）。 */
+    public static boolean canHitRival(@Nullable Player shooter, @Nullable Player target) {
+        if (shooter == null || target == null || shooter == target) {
+            return false;
+        }
+        RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, shooter);
+        return data != null && data.rivalUuid != null && target.getUUID().equals(data.rivalUuid);
     }
 
     @Override
@@ -326,6 +358,12 @@ public class RivalBladesRole extends CustomWinnerRole {
             if ((forced || GameUtils.isForcedDeathInProgress()) && !RivalBladeCombat.isAuthorizedRivalKill()) {
                 return false;
             }
+            // 枪械（左轮 / 德林加 / 通用枪击）不直接致死，改为按虚拟血量 + 护盾结算。
+            // 原版枪击走的是普通 killPlayer，会绕过护盾与虚拟血量，表现为「打不死 / 打不掉血」。
+            if (RivalBladeCombat.isGunDeathReason(reason)) {
+                ServerPlayer shooter = killer instanceof ServerPlayer sk ? sk : null;
+                return !RivalBladeCombat.handleGunHit(sp, shooter, reason);
+            }
             return true;
         });
 
@@ -342,7 +380,7 @@ public class RivalBladesRole extends CustomWinnerRole {
         // 枪械瞄准门禁 & 不掉落/不误伤惩罚
         TargetingEvents.ALLOW_GUN_TARGET.register((actor, target) -> {
             if (isDueling(actor)) {
-                return target instanceof Player tp && isDuelRival(actor, tp);
+                return target instanceof Player tp && canHitRival(actor, tp);
             }
             return true;
         });
@@ -354,10 +392,12 @@ public class RivalBladesRole extends CustomWinnerRole {
             return TrueFalseResult.PASS;
         });
 
-        // 护盾破除后将对立双刀的虚拟血量回满（而非默认的 1/8）
+        // 护盾破除后把对立双刀的虚拟血量回满到「当前盾层对应的上限」（而非默认的 1/8）
         OnShieldBroken.EVENT.register((victim, killer) -> {
             if (victim instanceof ServerPlayer sp && isRivalBlade(sp) && GameUtils.isPlayerAliveAndSurvival(sp)) {
-                DreamHealthComponent.KEY.get(sp).setHealth(DreamHealthComponent.maxHealth());
+                DreamHealthComponent healthComp = DreamHealthComponent.KEY.get(sp);
+                RivalBladeCombat.syncShieldVirtualHealth(sp, SREArmorPlayerComponent.KEY.get(sp).getArmor());
+                healthComp.setHealth(healthComp.effectiveMaxHealth());
             }
         });
 
@@ -365,6 +405,12 @@ public class RivalBladesRole extends CustomWinnerRole {
         OnPlayerDeathWithKiller.EVENT.register((victim, killer, deathReason) -> {
             if (victim instanceof ServerPlayer sp) {
                 handlePossibleRivalDeath(sp, killer instanceof ServerPlayer sk ? sk : null);
+            }
+        });
+        // 抉择杀手阵营后，击杀赏金：每杀一名被真正判死的玩家 +100 金币
+        OnPlayerDeathWithKiller.EVENT.register((victim, killer, deathReason) -> {
+            if (victim instanceof ServerPlayer sv && killer instanceof ServerPlayer sk) {
+                rewardKillerChoiceKill(sv, sk);
             }
         });
         OnPlayerDeath.EVENT.register((victim, deathReason) -> {
@@ -375,6 +421,14 @@ public class RivalBladesRole extends CustomWinnerRole {
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             syncToPlayer(handler.player, handler.player.serverLevel());
+            // 重连兜底：已抉择阵营的胜者必须拿着白板长刀。背包数据通常会被完整恢复，
+            // 但换职业 / 补配等流程可能塞回觉醒形态，这里统一校正一次（幂等）。
+            if (isRivalBlade(handler.player)) {
+                RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, handler.player);
+                if (data != null && data.phase == RivalBladesRoleData.Phase.WON_DECIDED) {
+                    giveBlankLongblade(handler.player);
+                }
+            }
         });
     }
 
@@ -406,7 +460,8 @@ public class RivalBladesRole extends CustomWinnerRole {
             }
             OnShieldBroken.EVENT.invoker().onShieldBroken(sp, null);
         }
-        DreamHealthComponent.KEY.get(sp).setHealth(DreamHealthComponent.maxHealth());
+        RivalBladeCombat.setShieldsAndVirtualHealth(sp,
+                SREArmorPlayerComponent.KEY.get(sp).getArmor(), true);
         sp.displayClientMessage(
                 Component.translatable("message.noellesroles.rival_blades.void_rescued")
                         .withStyle(ChatFormatting.AQUA), true);
@@ -503,9 +558,9 @@ public class RivalBladesRole extends CustomWinnerRole {
                 data.sync();
 
                 removeAttackSpeedModifier(self);
-                SREArmorPlayerComponent.KEY.get(self)
-                        .setArmor(RivalBladesRules.initialShields(startingCount), true);
-                DreamHealthComponent.KEY.get(self).setHealth(DreamHealthComponent.maxHealth());
+                // 护盾即虚拟血量上限：每层折算 20 点，设盾后回满
+                RivalBladeCombat.setShieldsAndVirtualHealth(self,
+                        RivalBladesRules.initialShields(startingCount), true);
                 giveInitialLongblade(self);
             }
             if (playCameraIntro) {
@@ -636,9 +691,8 @@ public class RivalBladesRole extends CustomWinnerRole {
         data.sync();
 
         removeAttackSpeedModifier(self);
-        SREArmorPlayerComponent.KEY.get(self)
-                .setArmor(RivalBladesRules.initialShields(startingPlayerCount), true);
-        DreamHealthComponent.KEY.get(self).setHealth(DreamHealthComponent.maxHealth());
+        RivalBladeCombat.setShieldsAndVirtualHealth(self,
+                RivalBladesRules.initialShields(startingPlayerCount), true);
         giveInitialLongblade(self);
     }
 
@@ -669,6 +723,36 @@ public class RivalBladesRole extends CustomWinnerRole {
         }
         if (!replacedBlank) {
             RoleInitialItems.addInitialItemsForRole(player, ModRoles.RIVAL_BLADES);
+        }
+        player.inventoryMenu.broadcastChanges();
+    }
+
+    /**
+     * 发放 / 修正「白板长刀」——击败宿敌后（含阵营抉择之后）的专属形态。
+     *
+     * <p>
+     * 唤醒流程只看「背包里有没有长刀」，不区分觉醒 / 白板，所以这里必须保证：
+     * <ul>
+     * <li>背包里已有的觉醒长刀就地转成白板（而不是再塞一把，避免出现两把刀）；</li>
+     * <li>已经拿着白板刀就什么都不做（重复调用安全：决胜结算、重连补发都会走到这里）；</li>
+     * <li>一把都没有时按白板形态补发，走通用插入逻辑，背包满了会掉在脚下而不是消失。</li>
+     * </ul>
+     */
+    private static void giveBlankLongblade(ServerPlayer player) {
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack stack = player.getInventory().getItem(i);
+            if (stack.isEmpty() || !stack.is(ModItems.RIVAL_LONGBLADE)) {
+                continue;
+            }
+            if (!RivalLongbladeItem.isBlank(stack)) {
+                player.getInventory().setItem(i, RivalLongbladeItem.createBlankStack());
+            }
+            player.inventoryMenu.broadcastChanges();
+            return;
+        }
+        ItemStack blank = RivalLongbladeItem.createBlankStack();
+        if (!MCItemsUtils.insertStackInFreeSlot(player, blank)) {
+            player.drop(blank, false);
         }
         player.inventoryMenu.broadcastChanges();
     }
@@ -778,12 +862,34 @@ public class RivalBladesRole extends CustomWinnerRole {
             return;
         }
 
+        // 自带无碰撞：由职业常驻维持，重连 / 效果被清除后自动补回
+        ensureNoCollide(player);
+
         if (data.phase == RivalBladesRoleData.Phase.DUELING) {
             tickDueling(player, data, level, game, gameTime);
         } else if (data.phase == RivalBladesRoleData.Phase.WON_PENDING_FACTION) {
             if (gameTime % 20L == 0L) {
                 sendFactionScreen(player, false);
             }
+        }
+    }
+
+    /**
+     * 维持「对立双刀」自带的 {@link ModEffects#NO_COLLIDE} 无碰撞效果。
+     *
+     * <p>剩余时间不足时续期即可，不每 tick 重新施加（避免效果图标闪烁与冗余同步）。</p>
+     */
+    private static void ensureNoCollide(ServerPlayer player) {
+        MobEffectInstance current = player.getEffect(ModEffects.NO_COLLIDE);
+        if (current != null && current.getDuration() > NO_COLLIDE_REFRESH_THRESHOLD) {
+            return;
+        }
+        if (current == null) {
+            player.addEffect(new MobEffectInstance(ModEffects.NO_COLLIDE,
+                    NO_COLLIDE_DURATION_TICKS, 0, false, false, false));
+        } else {
+            current.update(new MobEffectInstance(ModEffects.NO_COLLIDE,
+                    NO_COLLIDE_DURATION_TICKS, 0, false, false, false));
         }
     }
 
@@ -943,9 +1049,8 @@ public class RivalBladesRole extends CustomWinnerRole {
         candidateData.sync();
 
         for (ServerPlayer blade : new ServerPlayer[] { self, candidate }) {
-            SREArmorPlayerComponent.KEY.get(blade)
-                    .setArmor(RivalBladesRules.initialShields(startingCount), true);
-            DreamHealthComponent.KEY.get(blade).setHealth(DreamHealthComponent.maxHealth());
+            RivalBladeCombat.setShieldsAndVirtualHealth(blade,
+                    RivalBladesRules.initialShields(startingCount), true);
             giveInitialLongblade(blade);
         }
 
@@ -1097,14 +1202,16 @@ public class RivalBladesRole extends CustomWinnerRole {
         data.outOfCombatTicks = 0;
         data.unlockedTier = 0;
 
-        // 清空全部道具与状态，仅保留白板长刀与一层护盾（物品统一走初始物品发放逻辑）
+        // 清空全部道具与状态，仅保留白板长刀与一层护盾
         winner.getInventory().clearContent();
-        RoleInitialItems.addInitialItemsForRole(winner, ModRoles.RIVAL_BLADES);
+        // 直接发白板长刀：{@code INITIAL_ITEMS_MAP} 里登记的是觉醒形态，
+        // 用它发完再替换会多一步，而且一旦替换漏掉就会出现「胜出后还拿着觉醒刀」。
+        giveBlankLongblade(winner);
         winner.inventoryMenu.broadcastChanges();
         winner.removeEffect(MobEffects.GLOWING);
 
-        SREArmorPlayerComponent.KEY.get(winner).setArmor(1, true);
-        DreamHealthComponent.KEY.get(winner).setHealth(DreamHealthComponent.maxHealth());
+        // 胜者保留 1 层护盾：按新模型即 20 点额外虚拟血量上限，并回满
+        RivalBladeCombat.setShieldsAndVirtualHealth(winner, 1, true);
         data.sync();
         syncAll(level);
 
@@ -1212,9 +1319,49 @@ public class RivalBladesRole extends CustomWinnerRole {
                     : "message.noellesroles.rival_blades.chose_neutral";
             player.displayClientMessage(Component.translatable(key).withStyle(ChatFormatting.GREEN), false);
         }
+        // 抉择阵营后再兜一次白板刀：有些流程（换职业、重连补发、难民压制回位）会重跑初始物品，
+        // 把白板换回觉醒形态；这里保证「只要进入 WON_DECIDED 就一定拿着白板长刀」。
+        giveBlankLongblade(player);
         player.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 1.0F, 1.0F);
         data.sync();
         syncAll(player.serverLevel());
+    }
+
+    /**
+     * 抉择「杀手阵营」之后，击杀玩家结算击杀赏金。
+     *
+     * <p>
+     * 判定口径：
+     * <ul>
+     * <li>击杀者必须是自己已抉择杀手阵营的对立双刀（{@link RivalBladesRoleData.ChosenFaction#KILLER}），
+     * 仍在对决中的双刀不发放——他们只能打宿敌，赏金从抉择之后才开始算；</li>
+     * <li>目标必须是真正被这一下判死的存活玩家（{@link GameUtils#isPlayerEliminated} 为真），
+     * 死亡被护盾 / 免死拦下的情况根本不会走到这里；自杀不算；</li>
+     * <li>锦标赛模式下所有人都是对立双刀，不参与该赏金。</li>
+     * </ul>
+     *
+     * @param victim 被击杀的玩家
+     * @param killer 造成击杀的玩家
+     */
+    private static void rewardKillerChoiceKill(ServerPlayer victim, ServerPlayer killer) {
+        if (victim == null || killer == null || victim == killer) {
+            return;
+        }
+        if (!GameUtils.isPlayerEliminated(victim) || !isRivalBlade(killer)) {
+            return;
+        }
+        RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, killer);
+        if (data == null || data.tournament
+                || data.phase != RivalBladesRoleData.Phase.WON_DECIDED
+                || data.chosenFaction != RivalBladesRoleData.ChosenFaction.KILLER) {
+            return;
+        }
+        int reward = RivalBladesRules.KILLER_KILL_REWARD_COINS;
+        SREPlayerShopComponent.KEY.get(killer).addToBalance(reward);
+        killer.displayClientMessage(Component
+                .translatable("message.noellesroles.rival_blades.killer_kill_reward", reward)
+                .withStyle(ChatFormatting.GOLD), false);
+        killer.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.9F, 1.4F);
     }
 
     private static void applyAttackSpeedModifier(ServerPlayer player, double bonus) {

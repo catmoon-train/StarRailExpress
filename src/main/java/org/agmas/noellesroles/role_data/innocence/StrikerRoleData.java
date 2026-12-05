@@ -34,12 +34,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -52,6 +53,7 @@ import org.joml.Vector3f;
 
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -232,8 +234,8 @@ public class StrikerRoleData extends SimpleRoleData {
      *
      * <p>
      * 跑位本身开启 {@link ModEffects#NO_COLLIDE}（原版 {@code Entity#noPhysics}）用于穿过玩家，
-     * 这会让 {@code move()} 直接按位移改坐标、完全不做方块碰撞，因此冲锋不能走 {@code teleportTo}/瞬移：
-     * 冲刺距离短且逐 tick 发生，必须先清掉 noPhysics 才能让原版 {@code move()} 真正被墙挡住。
+     * 这让 {@code move()} 完全跳过方块碰撞。冲锋因此既不能走 {@code teleportTo}（纯瞬移、不碰撞、会穿墙），
+     * 也不能直接 {@code move()}（原版碰撞会把其他玩家当成障碍），而应单独做一次仅含方块的碰撞位移。
      */
     private boolean performDashAndTryMark(ServerPlayer sp) {
         long now = sp.level().getGameTime();
@@ -257,19 +259,19 @@ public class StrikerRoleData extends SimpleRoleData {
             return false;
         }
 
-        // 先按原版碰撞做位移，再撤掉穿墙效果，确保 clientbound 位移包里的落点是碰撞后的位置。
-        boolean previousNoPhysics = sp.noPhysics;
-        sp.noPhysics = false;
-        try {
-            Vec3 motion = forward.scale(DASH_DISTANCE);
-            sp.setDeltaMovement(motion);
-            sp.move(MoverType.SELF, motion);
-            // 同一 tick 内 travel() 还会再推进一次速度，这里清零避免冲锋距离翻倍。
-            sp.setDeltaMovement(Vec3.ZERO);
-            sp.hurtMarked = true;
-        } finally {
-            sp.noPhysics = previousNoPhysics;
+        // 只做方块碰撞、忽略实体碰撞：跑位期间本来就能穿过玩家，冲锋也不该被其他玩家挡住。
+        // Entity.collide() 会连带把玩家当障碍（canCollideWith 默认 true），所以不能直接 sp.move()，
+        // 这里调原版的 collideBoundingBox 并传入空实体列表，等价于 noPhysics=false 的方块碰撞。
+        Vec3 motion = forward.scale(DASH_DISTANCE);
+        AABB box = sp.getBoundingBox();
+        Vec3 clamped = Entity.collideBoundingBox(sp, motion, box, level, List.of());
+        // 朝向墙时会发生贴墙吸附；只要被裁掉超过容差就视为撞墙失败。
+        if (motion.horizontalDistance() - clamped.horizontalDistance() > DASH_WALL_TOLERANCE) {
+            return false;
         }
+        sp.setPos(sp.getX() + clamped.x, sp.getY() + clamped.y, sp.getZ() + clamped.z);
+        sp.setDeltaMovement(Vec3.ZERO);
+        sp.hurtMarked = true;
         Vec3 endPos = sp.position();
 
         for (int i = 0; i <= 5; i++) {

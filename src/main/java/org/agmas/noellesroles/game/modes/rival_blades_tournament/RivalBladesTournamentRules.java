@@ -18,8 +18,15 @@ public final class RivalBladesTournamentRules {
     private RivalBladesTournamentRules() {
     }
 
-    /** 每阶段击杀目标后获得的额外护盾上限（防止无限叠加）。 */
-    public static final int MAX_BONUS_SHIELDS = 32;
+    /**
+     * 每阶段击杀目标后获得的额外护盾上限（防止无限叠加）。
+     *
+     * <p>直接跟随全局护盾上限 {@link org.agmas.noellesroles.game.roles.neutral.rival_blades
+     * .RivalBladesRules#MAX_VIRTUAL_HP_SHIELDS}：护盾总数被钳制在该值，记录的额外层数
+     * 再高也没有意义，反而会让「记了多少层」和「实际多少层」长期不一致。</p>
+     */
+    public static final int MAX_BONUS_SHIELDS = org.agmas.noellesroles.game.roles.neutral.rival_blades
+            .RivalBladesRules.MAX_VIRTUAL_HP_SHIELDS;
 
     /**
      * 一个配对结果。

@@ -84,7 +84,7 @@
   "text.autoconfig.starrailexpress-client.option.showOwnHatOnly": "只显示自己的帽子",
   "text.autoconfig.starrailexpress-client.option.showOwnHatOnly.@Tooltip": "开启后，只渲染自己装备的帽子，其他玩家的帽子不会显示",
   "text.autoconfig.starrailexpress-client.option.blockInteractionHint": "准心方块交互提示",
-  "text.autoconfig.starrailexpress-client.option.blockInteractionHint.@Tooltip": "鼠标指向本模组的可交互方块时，在准心右侧显示「按键 + 动作」的提示。",
+  "text.autoconfig.starrailexpress-client.option.blockInteractionHint.@Tooltip": "鼠标指向可右键互动的方块时，在准心右侧显示「按键 + 动作」的提示。本模组、原版（门、讲台、音符盒等）与其他模组的方块都支持。",
   "text.autoconfig.starrailexpress-client.option.enableSecurityCameraHUD": "启用安全监视器的HUD",
   "text.autoconfig.starrailexpress-client.option.disableStaminaBarSmoothing": "禁用耐力条平滑动画",
   "text.autoconfig.starrailexpress-client.option.disableScreenShake": "禁用屏幕抖动",

@@ -83,7 +83,7 @@
     "text.autoconfig.starrailexpress-client.option.showOwnHatOnly": "Show only your own hat",
     "text.autoconfig.starrailexpress-client.option.showOwnHatOnly.@Tooltip": "When enabled, only the hat you are wearing is rendered; other players' hats are hidden.",
   "text.autoconfig.starrailexpress-client.option.blockInteractionHint": "Crosshair interaction hint",
-  "text.autoconfig.starrailexpress-client.option.blockInteractionHint.@Tooltip": "Shows the key and the action next to the crosshair when you look at one of this mod's interactive blocks.",
+  "text.autoconfig.starrailexpress-client.option.blockInteractionHint.@Tooltip": "Shows the key and the action next to the crosshair when you look at a block you can right-click. Covers this mod, vanilla blocks (doors, lecterns, note blocks...) and other mods' blocks.",
     "text.autoconfig.starrailexpress-client.option.enableSecurityCameraHUD": "Enable security camera HUD",
     "text.autoconfig.starrailexpress-client.option.disableStaminaBarSmoothing": "Disable stamina bar smoothing animation",
     "text.autoconfig.starrailexpress-client.option.disableScreenShake": "Disable screen shake",

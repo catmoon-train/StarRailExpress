@@ -266,6 +266,8 @@ public final class RivalBladesClient {
                 }
             }
             case RivalBladeCombatFxS2CPacket.FX_DODGE -> {
+                // 服务端批准的翻滚：记录方向与时长，供模型整周前滚与镜头表现使用。
+                RivalBladesClientState.startRoll(pkt.actorId(), (float) dir.x, (float) dir.z);
                 for (int i = 0; i < 20; i++) {
                     double ox = (mc.level.random.nextDouble() - 0.5D) * 0.75D;
                     double oy = mc.level.random.nextDouble() * 1.45D;

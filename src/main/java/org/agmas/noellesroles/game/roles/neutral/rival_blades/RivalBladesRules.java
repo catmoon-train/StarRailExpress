@@ -58,6 +58,9 @@ public final class RivalBladesRules {
     /** 选择杀手阵营的初始金币。 */
     public static final int KILLER_INITIAL_COINS = 150;
 
+    /** 抉择杀手阵营后，每击杀一名玩家获得的击杀赏金。 */
+    public static final int KILLER_KILL_REWARD_COINS = 100;
+
     /** 开局仅有 1 名对立双刀时，等待 5s 视为宿敌不存在。 */
     public static final int SOLO_GRACE_TICKS = 100;
 
@@ -183,6 +186,32 @@ public final class RivalBladesRules {
         double multiplier = 1.60D + 0.80D * Math.exp(-Math.max(0, n - 4) / 10.0D);
         int shields = (int) Math.round(n * multiplier);
         return Math.max(shields, (int) Math.floor(n * 1.5D) + 1);
+    }
+
+    /** 每层护盾折算的虚拟血量。护盾已改为「增加虚拟血量上限」，不再作为独立吸收层。 */
+    public static final int VIRTUAL_HP_PER_SHIELD = 20;
+
+    /** 额外虚拟血量能够兑现的最大护盾层数：超过这一层数不再叠加，血上限的增长到此为止。 */
+    public static final int MAX_VIRTUAL_HP_SHIELDS = 10;
+
+    /**
+     * 把护盾层数折算成「额外虚拟血量上限」，并做上限保护。
+     *
+     * <p>按 {@link #VIRTUAL_HP_PER_SHIELD} 每层折算，最多认
+     * {@link #MAX_VIRTUAL_HP_SHIELDS} 层，因此额外上限的封顶值为
+     * {@code MAX_VIRTUAL_HP_SHIELDS * VIRTUAL_HP_PER_SHIELD} 点。</p>
+     *
+     * @param shields 当前护盾层数（负值视为 0）
+     * @return 额外虚拟血量上限（0 ~ 封顶值）
+     */
+    public static int bonusVirtualHealthForShields(int shields) {
+        int layers = Math.max(0, Math.min(shields, MAX_VIRTUAL_HP_SHIELDS));
+        return layers * VIRTUAL_HP_PER_SHIELD;
+    }
+
+    /** 额外虚拟血量上限的封顶值（当前配置下为 10 × 20 = 200 点）。 */
+    public static int maxBonusVirtualHealth() {
+        return MAX_VIRTUAL_HP_SHIELDS * VIRTUAL_HP_PER_SHIELD;
     }
 
     /** 根据对决经过时间计算解锁阶位（0 ~ 5）。 */

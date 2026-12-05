@@ -52,34 +52,65 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.AbstractSkullBlock;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.BrushableBlock;
 import net.minecraft.world.level.block.ButtonBlock;
+import net.minecraft.world.level.block.CakeBlock;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.CandleCakeBlock;
+import net.minecraft.world.level.block.ComparatorBlock;
+import net.minecraft.world.level.block.ComposterBlock;
+import net.minecraft.world.level.block.DaylightDetectorBlock;
+import net.minecraft.world.level.block.DiodeBlock;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.DragonEggBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.FlowerPotBlock;
+import net.minecraft.world.level.block.CeilingHangingSignBlock;
+import net.minecraft.world.level.block.WallHangingSignBlock;
+import net.minecraft.world.level.block.JukeboxBlock;
+import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.NoteBlock;
+import net.minecraft.world.level.block.RepeaterBlock;
+import net.minecraft.world.level.block.RespawnAnchorBlock;
+import net.minecraft.world.level.block.SignBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.TurtleEggBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.content.block.ChefTrayBlock;
 import org.agmas.noellesroles.content.block.IdentityScannerBlock;
 import org.agmas.noellesroles.content.block.LotteryMachineBlock;
 import org.agmas.noellesroles.content.block.SREPlushBlock;
 import org.agmas.noellesroles.content.block.SupplyCrateBlock;
 import org.agmas.noellesroles.content.block.VendingMachinesBlock;
-
-import java.util.Set;
 import org.agmas.noellesroles.content.block.scene.CellarBlock;
 import org.agmas.noellesroles.content.block.scene.StoveBlock;
 import org.agmas.noellesroles.content.block.scene.TrashCanBlock;
 import org.agmas.noellesroles.content.block.scene.WaterValveBlock;
 
+import java.lang.reflect.Method;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
 /**
- * <b>准心右侧的方块交互提示</b>：鼠标指向本模组的可交互方块时，
- * 在准心右侧显示「按键 + 动作」（例如「右键 坐上」），下面一行是方块名。
+ * <b>准心右侧的方块交互提示</b>：鼠标指向可以右键互动的方块时，
+ * 在准心右侧显示「按键 + 动作」（例如「右键 开门」「右键 翻阅」），下面一行是方块名。
  *
  * <h2>为什么要有它</h2>
  * 本模组有大量「看起来只是装饰、其实右键有功能」的方块（餐盘、马桶、沙发、检票门、
- * 售货机、私密玻璃……），光靠外观分辨不出能不能点。这里把交互意图直接贴在准心上，
- * 玩家不用逐个试错。
+ * 售货机、私密玻璃……）。原版与其它模组的方块同理：讲台、音符盒、唱片机、营火、
+ * 蛋糕右键都有反应，但外观上看不出。这里把交互意图直接贴在准心上，玩家不用逐个试错。
  *
  * <h2>画法（{@code docs/ui_style.md}）</h2>
  * <ul>
@@ -87,8 +118,11 @@ import org.agmas.noellesroles.content.block.scene.WaterValveBlock;
  * 叠在场景上也不挡视线（同 {@code SkillCastAnnounceHud} 的克制做法）。</li>
  * <li><b>键位取真实按键</b>：胶囊里画的是「使用 / 放置方块」键的译文
  * （{@code options.keyUse}），玩家改键后提示跟着变，不写死「右键」。</li>
- * <li><b>只认本模组的方块</b>：先按命名空间过滤（见 {@link #OWN_NAMESPACES}），
- * 再做 {@code instanceof} 归类，所以原版箱子、原版按钮不会被误认。</li>
+ * <li><b>判定分三层</b>：本模组方块（{@link #OWN_NAMESPACES} 白名单 +
+ * {@code instanceof} 精确归类）→ 原版 / 其它模组方块按「右键是否真的会触发交互」
+ * （门、按钮、拉杆、讲台、音符盒、唱片机、床、蛋糕、营火……）→ 方块实体兜底
+ * （带容器 / 界面的方块实体）。纯装饰方块不会被误认。</li>
+ * <li><b>只提示点得到的</b>：命中点超出「方块交互距离」时不显示，避免玩家以为右键有效。</li>
  * </ul>
  *
  * <h2>动画</h2>
@@ -100,11 +134,12 @@ import org.agmas.noellesroles.content.block.scene.WaterValveBlock;
  * 必须走 {@link io.wifi.utils.client.betterrender.FakeHudRenderCallback}
  * （见 {@code SREClient} 的注册处），否则文字会掉出 {@code OptimizedTextRenderer}
  * 的帧生命周期外，表现为文字偶尔消失。
+ * 同理，任何会改动世界状态的操作都不能在客户端偷偷试跑。
  */
 @Environment(EnvType.CLIENT)
 public final class BlockInteractionHintHud {
 
-    /** 只有这些命名空间下的方块算「本模组」，其中 {@code customblock} 是自定义方块。 */
+    /** 本模组命名空间：这些方块走 {@link #resolveAction} 的精确归类。 */
     private static final Set<String> OWN_NAMESPACES = Set.of(
             "starrailexpress", "trainmurdermystery", "noellesroles", "customblock");
 
@@ -126,6 +161,10 @@ public final class BlockInteractionHintHud {
     private static final long SWAP_MS = 130L;
     /** 呼吸周期（毫秒，见 ui_style §6 的约 360ms）。 */
     private static final long BREATH_MS = 360L;
+    /** 没读到 {@code block_interaction_range} 属性时的兜底距离（原版默认值）。 */
+    private static final double DEFAULT_REACH = 4.5;
+    /** 判定「点到」时允许多出来的余量：瞄准方块边缘 / 斜角时有一点点容差。 */
+    private static final double REACH_SLACK = 0.5;
 
     // ── 动画状态 ───────────────────────────────────────────────────────────
     /** 当前指向的方块 id（null 表示还没有过目标）。 */
@@ -183,7 +222,11 @@ public final class BlockInteractionHintHud {
                 BlockPos hitPos = blockHit.getBlockPos();
                 if (level.isLoaded(hitPos)) {
                     BlockState state = level.getBlockState(hitPos);
-                    String resolved = actionKey(state.getBlock(), level, hitPos);
+                    // 挑方块是一回事，能不能点到是另一回事：超出互动距离时方块照样被选中，
+                    // 提示却不该出现（否则玩家会以为右键有效）
+                    String resolved = canReach(client, hitPos)
+                            ? actionKey(state.getBlock(), state, level, hitPos, client)
+                            : null;
                     // 命中则有目标；归类为 null 时仍要把状态机推到「没有目标」
                     if (resolved != null) {
                         block = state.getBlock();
@@ -427,15 +470,55 @@ public final class BlockInteractionHintHud {
         return cachedNameText;
     }
 
+    // ══════════════════════════════════════════════════════════════════
+    // 4. 能不能点到（方块交互距离）
+    // ══════════════════════════════════════════════════════════════════
+
+    /**
+     * 命中点是否在「方块交互距离」内。
+     *
+     * <p>
+     * 距离取玩家的 {@code block_interaction_range} 属性（原版 4.5，创造模式 5），
+     * 命中点用射线实际打到的那一点而不是方块中心：站得远但瞄到近角确实点得到。
+     * 世界刚加载 / 属性缺失时按原版默认值兜底。
+     */
+    private static boolean canReach(Minecraft client, BlockPos pos) {
+        if (client.player == null) {
+            return false;
+        }
+        double range = DEFAULT_REACH;
+        var attribute = client.player.getAttribute(Attributes.BLOCK_INTERACTION_RANGE);
+        if (attribute != null) {
+            range = attribute.getValue();
+        }
+        Vec3 eye = client.player.getEyePosition();
+        Vec3 hit = client.hitResult instanceof BlockHitResult blockHit
+                ? blockHit.getLocation()
+                : Vec3.atCenterOf(pos);
+        return eye.distanceToSqr(hit) <= (range + REACH_SLACK) * (range + REACH_SLACK);
+    }
+
+    // ══════════════════════════════════════════════════════════════════
+    // 5. 归类：这个方块右键能做什么
+    // ══════════════════════════════════════════════════════════════════
+
     /**
      * 归类方块并返回动作键（{@code hud.sre.interaction_hint.*} 的子键）。
      *
      * <p>
-     * 自定义方块要看具体配置：没有右键事件时点它什么也不会发生，提示「交互」是假的。
+     * 三层判定，先精确后兜底：
+     * <ol>
+     * <li>自定义方块看具体配置：没有右键事件时点它什么也不会发生，提示「交互」是假的；</li>
+     * <li>本模组方块按 {@code instanceof} 精确归类（见 {@link #resolveAction}）；</li>
+     * <li>其余（原版 / 其它模组）按「右键是否真的会触发交互」判断，
+     * 结果按方块缓存，命中链只在第一次遇到某方块时走一遍。</li>
+     * </ol>
+     * 名字由 {@link #nameText} 按方块注册名取，所以任何模组的方块都能显示自己的名字。
      *
      * @return 动作键；{@code null} 表示这个方块不需要提示
      */
-    private static String actionKey(Block block, Level level, BlockPos pos) {
+    private static String actionKey(Block block, BlockState state, Level level, BlockPos pos,
+            Minecraft client) {
         if (block instanceof CustomBlock) {
             CustomBlockData data = CustomBlockLoader.getDataAt(level, pos);
             if (data == null || data.eventsOf(CustomBlockData.BlockEventType.RIGHT_CLICK).isEmpty()) {
@@ -447,11 +530,15 @@ public final class BlockInteractionHintHud {
             return cachedAction;
         }
         String resolved = resolveAction(block);
+        if (resolved == null) {
+            resolved = resolveForeignAction(block, state, level, pos, client);
+        }
         cachedBlock = block;
         cachedAction = resolved;
         return resolved;
     }
 
+    /** 本模组方块的精确归类（命名空间白名单 + {@code instanceof}）。 */
     private static String resolveAction(Block block) {
         // 只认本模组的方块：原版按钮 / 拉杆同样是 ButtonBlock / LeverBlock，必须先过命名空间
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
@@ -517,6 +604,162 @@ public final class BlockInteractionHintHud {
             return "open";
         }
         // 展示方块 / 特效生成器之类只对「创造 + 权限」开放编辑，给普通玩家提示「打开」是骗人的
+        return null;
+    }
+
+    /**
+     * 原版 / 其它模组方块的归类：只给「右键确实有交互」的方块提示。
+     *
+     * <p>
+     * 判定依据是右键能否产生效果，不是「有没有方块实体」——带方块实体但点不动的方块
+     * 不能只凭方块实体就断言「打开」。所以先走类型 / 标签白名单，再用两层兜底：
+     * <ol>
+     * <li>方块实体（箱子、熔炉、漏斗、其它模组的机器）→「打开」；</li>
+     * <li>方块类自己覆写了 {@code useItemOn} / {@code useWithoutItem}（其它模组的自定义交互）→「使用」。</li>
+     * </ol>
+     * 按钮、音符盒、营火这类没界面的交互一律写「使用」，不假装一定有界面。
+     */
+    private static String resolveForeignAction(Block block, BlockState state, Level level, BlockPos pos,
+            Minecraft client) {
+        if (block instanceof DoorBlock || block instanceof FenceGateBlock || block instanceof TrapDoorBlock) {
+            // 铁门 / 铜门只能靠红石，点了没反应，不提示
+            return canOpenByHand(state) ? "open_door" : null;
+        }
+        if (block instanceof ButtonBlock) {
+            return "press";
+        }
+        if (block instanceof LeverBlock) {
+            return "pull";
+        }
+        if (block instanceof BedBlock) {
+            // 床上有人、或不在可睡觉的夜晚，原版照样会回一句提示，因此始终算可交互
+            return "lie";
+        }
+        // ── 容器 / 界面类：右键出界面 ─────────────────────────────────────
+        if (block instanceof LecternBlock) {
+            // 空讲台也能放书；有书时是翻阅（空手直接翻页，手持书才替换）
+            return state.hasProperty(LecternBlock.HAS_BOOK) && state.getValue(LecternBlock.HAS_BOOK)
+                    ? "read"
+                    : "put";
+        }
+        if (block instanceof FlowerPotBlock) {
+            return "put";
+        }
+        if (block instanceof CakeBlock || block instanceof CandleCakeBlock) {
+            return "take";
+        }
+        if (block instanceof ComposterBlock && state.getValue(ComposterBlock.LEVEL) < ComposterBlock.READY) {
+            // 满的堆肥桶右键只会漏提示，没意义；没满就能投料
+            return "put";
+        }
+        if (block instanceof RespawnAnchorBlock) {
+            return "interact";
+        }
+        // ── 没有界面的交互 ───────────────────────────────────────────────
+        if (block instanceof NoteBlock) {
+            return "noteblock";
+        }
+        if (block instanceof JukeboxBlock) {
+            return "interact";
+        }
+        if (block instanceof CampfireBlock) {
+            return "interact";
+        }
+        if (block instanceof SignBlock || block instanceof CeilingHangingSignBlock
+                || block instanceof WallHangingSignBlock || block instanceof AbstractSkullBlock
+                || block instanceof BrushableBlock || block instanceof DragonEggBlock
+                || block instanceof TurtleEggBlock) {
+            return "activate";
+        }
+        // 红石元件（中继器 / 比较器 / 探测铁轨 / 阳光探测器）：空手右键只是给个状态提示，
+        // 手持相关物品才会真的改设置，所以归到「使用」
+        if (block instanceof RepeaterBlock || block instanceof ComparatorBlock
+                || block instanceof DaylightDetectorBlock || block instanceof DiodeBlock) {
+            return "activate";
+        }
+        if (state.is(BlockTags.BEDS)) {
+            return "lie";
+        }
+        if (state.is(BlockTags.CANDLES) || state.is(BlockTags.CANDLE_CAKES)) {
+            return "toggle";
+        }
+        if (state.is(BlockTags.SHULKER_BOXES) || state.is(BlockTags.ANVIL)) {
+            return "open";
+        }
+        // ── 兜底 1：方块实体本身可交互（其它模组的容器 / 界面）─────────────
+        if (level.getBlockEntity(pos) != null) {
+            return "open";
+        }
+        // ── 兜底 2：方块类自己覆写了 onUse（其它模组的自定义交互）───────────
+        return overridesUse(block) ? "activate" : null;
+    }
+
+    /**
+     * 门 / 栅栏门 / 活板门能不能用手开。
+     *
+     * <p>
+     * 原版规则很简单：只有木制门才允许手开，铁门只能靠红石。所以看材质，
+     * 不看「有没有 POWERED」——被红石打开的自动门，玩家用手照样能关。
+     */
+    private static boolean canOpenByHand(BlockState state) {
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        if (id == null) {
+            return false;
+        }
+        String path = id.getPath();
+        return !(path.startsWith("iron") || path.startsWith("copper"));
+    }
+
+    // 6. 反射探测：这个方法有没有被方块类覆写（只在遇到新方块时走一次，结果按方块缓存）
+
+    private static final Method HANDLE_USE = findMethod(Block.class, "useItemOn", "onUseWithItem");
+    private static final Method HANDLE_USE_WITHOUT_ITEM = findMethod(Block.class, "useWithoutItem");
+    private static final Map<Class<?>, Boolean> USE_OVERRIDE_CACHE = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, Boolean> USE_WITHOUT_ITEM_OVERRIDE_CACHE = new ConcurrentHashMap<>();
+
+    /** 方块类自己覆写了「手持物品右键」。 */
+    private static boolean overridesUse(Block block) {
+        return overrides(block.getClass(), HANDLE_USE, USE_OVERRIDE_CACHE);
+    }
+
+    /** 方块类自己覆写了「空手右键」。 */
+    private static boolean overridesUseWithoutItem(Block block) {
+        return overrides(block.getClass(), HANDLE_USE_WITHOUT_ITEM, USE_WITHOUT_ITEM_OVERRIDE_CACHE);
+    }
+
+    /**
+     * 这个类是否覆写了模板方法。
+     *
+     * <p>
+     * 不在方块自己的类族里实现（默认实现直接 {@code return PASS}），所以「原方法声明所在类
+     * 是 {@link Block}」就等于没有覆写。
+     */
+    private static boolean overrides(Class<?> type, Method template, Map<Class<?>, Boolean> cache) {
+        if (template == null) {
+            return true;
+        }
+        return cache.computeIfAbsent(type, t -> {
+            try {
+                Method impl = t.getMethod(template.getName(), template.getParameterTypes());
+                return impl.getDeclaringClass() != Block.class;
+            } catch (NoSuchMethodException | SecurityException e) {
+                return true;
+            }
+        });
+    }
+
+    /**
+     * 按名字找方法，优先用 Mojang 名（本仓库的映射表能直接对上），
+     * 找不到时退回 Yarn 名（兼容用其它映射表编译的环境）。都找不到返回 null。
+     */
+    private static Method findMethod(Class<?> owner, String... candidates) {
+        for (String name : candidates) {
+            try {
+                return owner.getMethod(name);
+            } catch (NoSuchMethodException ignored) {
+                // 换下一个候选名
+            }
+        }
         return null;
     }
 }

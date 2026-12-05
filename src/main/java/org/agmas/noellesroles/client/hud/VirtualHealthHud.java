@@ -38,7 +38,9 @@ public final class VirtualHealthHud {
         if (!canRender(client) || client.isPaused()) {
             return;
         }
-        STATE.tick(DreamHealthComponent.KEY.get(player).currentHealth(), DreamHealthComponent.maxHealth());
+        // 上限按组件计算：对立双刀每层护盾会把上限抬高 20 点，用全局上限会让血条比例出错
+        DreamHealthComponent health = DreamHealthComponent.KEY.get(player);
+        STATE.tick(health.currentHealth(), health.effectiveMaxHealth());
     }
 
     private static boolean canRender(Minecraft client) {
@@ -59,8 +61,9 @@ public final class VirtualHealthHud {
         if (!STATE.visible()) {
             return;
         }
-        int current = DreamHealthComponent.KEY.get(client.player).currentHealth();
-        int max = DreamHealthComponent.maxHealth();
+        DreamHealthComponent selfHealth = DreamHealthComponent.KEY.get(client.player);
+        int current = selfHealth.currentHealth();
+        int max = selfHealth.effectiveMaxHealth();
         if (current >= max) {
             return;
         }

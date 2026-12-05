@@ -514,7 +514,7 @@ public class RoleInstinctRegister {
                             return TrueFalseAndCustomResult.pass();
                         DreamHealthComponent health = DreamHealthComponent.KEY.get(targetPlayer);
                         if (health.getEffectiveHealth(targetPlayer.level().getGameTime())
-                                < DreamHealthComponent.maxHealth()) {
+                                < health.effectiveMaxHealth()) {
                             return TrueFalseAndCustomResult.custom(new Color(0xFF, 0x8A, 0xB3).getRGB());
                         }
                     }

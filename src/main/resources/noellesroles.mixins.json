@@ -278,6 +278,11 @@
     "client.rival_blades.ItemInHandRendererRivalBladeMixin",
     "client.rival_blades.HumanoidModelRivalBladeMixin",
     "client.rival_blades.RivalBladeCameraShakeMixin",
+    "client.rival_blades.RivalBladeRollPlayerMixin",
+    "client.rival_blades.RivalBladeRollModelMixin",
+    "client.rival_blades.RivalBladeRollHandMixin",
+    "client.rival_blades.RivalBladeRollCameraMixin",
+    "client.rival_blades.RivalBladeRollInputMixin",
     "client.rival_blades.CapeLayerRivalBladeMixin"
   ],
   "overwrites": {

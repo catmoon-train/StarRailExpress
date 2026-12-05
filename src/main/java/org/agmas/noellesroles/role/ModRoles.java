@@ -4017,8 +4017,16 @@ public class ModRoles {
 
     /** 对立双刀：固定成对生成的特殊中立宿敌职业 */
     public static final ResourceLocation RIVAL_BLADES_ID = Noellesroles.id("rival_blades");
+    /**
+     * 对立双刀：固定成对生成的特殊中立宿敌职业。
+     *
+     * <p>{@code setMaxSprintTime(Integer.MAX_VALUE)} 即「体力无限」——项目内所有体力判定
+     * （体力条上限、滑索消耗、冲刺消耗）都以 {@code role.getMaxSprintTime(player)}
+     * 是否等于 {@code Integer.MAX_VALUE} 作为无限标志，因此这里不需要额外拦截消耗逻辑。</p>
+     */
     public static final SRERole RIVAL_BLADES = TMMRoles.registerRole(
-            new org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole(RIVAL_BLADES_ID));
+                    new org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole(RIVAL_BLADES_ID))
+            .setMaxSprintTime(Integer.MAX_VALUE);
 
     public static void init() {
         BounsRoles.init();

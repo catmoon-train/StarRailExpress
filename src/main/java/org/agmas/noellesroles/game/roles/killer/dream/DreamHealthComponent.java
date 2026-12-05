@@ -119,6 +119,13 @@ public class DreamHealthComponent implements RoleComponent {
     public int baseHealth;
     /** 最后一次被 Dream 打伤的游戏时间；0 = 本局尚未受伤。 */
     public long lastHurtGameTime;
+    /**
+     * 本玩家专属的额外血量上限（与全局 {@link #maxHealth()} 相加）。
+     *
+     * <p>用「额外值」而不是直接改全局配置，保证其它依赖虚拟血量的角色（梦魇等）完全不受影响。
+     * 目前由「对立双刃」使用：每层护盾折算 {@code 20} 点虚拟血量上限。</p>
+     */
+    public int bonusMaxHealth;
     /** 默认满血态时不向观察者发包，见 {@link DefaultStateSyncGate}。 */
     private final io.wifi.starrailexpress.cca.DefaultStateSyncGate syncGate;
 
@@ -129,7 +136,7 @@ public class DreamHealthComponent implements RoleComponent {
     }
 
     public void initWhenNecessary() {
-        if (this.baseHealth == maxHealth() && lastHurtGameTime == 0) {
+        if (this.baseHealth == maxHealth() && this.bonusMaxHealth == 0 && lastHurtGameTime == 0) {
             return;
         }
         init();
@@ -138,6 +145,32 @@ public class DreamHealthComponent implements RoleComponent {
     public static int maxHealth() {
         return Math.max(1, NoellesRolesConfig.HANDLER.instance().dreamMaxHealth);
     }
+
+    /**
+     * 该玩家实际生效的虚拟血量上限 = 全局上限 + 本玩家额外上限。
+     *
+     * <p>服务端与客户端都能调用：{@link #bonusMaxHealth} 会随同步包下发，
+     * 因此血条与服务端结算使用的是同一个上限。</p>
+     */
+    public int effectiveMaxHealth() {
+        return Math.max(1, maxHealth() + Math.max(0, bonusMaxHealth));
+    }
+
+    /**
+     * 设置本玩家的额外血量上限（护盾折算出的虚拟血量）。
+     *
+     * <p>上限变化后当前血量会被重新夹到新区间；提高上限时不会顺手回血，
+     * 是否回满由调用方决定（对立双刃在「补满护盾」时显式调用 {@link #setHealth(int)}）。</p>
+     */
+    public void setBonusMaxHealth(int bonus) {
+        this.bonusMaxHealth = Math.max(0, bonus);
+    }
+
+    /** 相对于全局配置上限多出来的部分（供 UI / 规则层判断“是否处于扩展血量状态”）。 */
+    public boolean hasExtendedMaxHealth() {
+        return bonusMaxHealth > 0;
+    }
+
 
     /**
      * 1/8 虚拟血量上限（至少 1 点，四舍五入）。
@@ -183,7 +216,7 @@ public class DreamHealthComponent implements RoleComponent {
 
     /** 是否处于「满血且本局从未受伤」的默认态（此时空包对观察者没有任何意义）。 */
     public boolean isDefaultSyncState() {
-        return this.baseHealth == maxHealth() && this.lastHurtGameTime == 0;
+        return this.baseHealth == effectiveMaxHealth() && this.bonusMaxHealth == 0 && this.lastHurtGameTime == 0;
     }
 
     public void sync() {
@@ -194,6 +227,8 @@ public class DreamHealthComponent implements RoleComponent {
         // 本组件挂在所有玩家身上且对全员同步，开局对每人无脑 sync 是 N² 个包；
         // 复位到默认满血态后，sync() 只会向「拿到过非默认数据」的观察者补发一次复位包
         // （见 shouldSyncWith），其余人直接跳过。
+        // 额外上限也一并归零：否则上一局对立双刃的扩展血量会残留到下一局
+        this.bonusMaxHealth = 0;
         baseHealth = maxHealth();
         lastHurtGameTime = 0;
         if (sync) {
@@ -228,7 +263,7 @@ public class DreamHealthComponent implements RoleComponent {
      * 关闭时：保持受伤后的血量，不再随时间自动回升（仍可用康复药丸 / 康复试剂等手段恢复）。
      */
     public int getEffectiveHealth(long gameTime) {
-        int max = maxHealth();
+        int max = effectiveMaxHealth();
         if (baseHealth >= max || lastHurtGameTime <= 0) {
             return Math.min(baseHealth, max);
         }
@@ -245,7 +280,7 @@ public class DreamHealthComponent implements RoleComponent {
 
     /** 受伤后才显示血量条。 */
     public boolean shouldShowBar(long gameTime) {
-        return getEffectiveHealth(gameTime) < maxHealth();
+        return getEffectiveHealth(gameTime) < effectiveMaxHealth();
     }
 
     /**
@@ -446,7 +481,7 @@ public class DreamHealthComponent implements RoleComponent {
         }
         long gameTime = sp.level().getGameTime();
         int current = getEffectiveHealth(gameTime);
-        int max = maxHealth();
+        int max = effectiveMaxHealth();
         if (current >= max) {
             return false;
         }
@@ -465,7 +500,7 @@ public class DreamHealthComponent implements RoleComponent {
      */
     public int currentHealth() {
         if (player == null) {
-            return maxHealth();
+            return effectiveMaxHealth();
         }
         return getEffectiveHealth(player.level().getGameTime());
     }
@@ -499,7 +534,7 @@ public class DreamHealthComponent implements RoleComponent {
 
     /** 写入血量并重置懒回血基线（与 {@link #restore(int)} 保持一致的处理）。 */
     private int applyHealth(int value, long gameTime) {
-        int max = maxHealth();
+        int max = effectiveMaxHealth();
         int next = Mth.clamp(value, 0, max);
         baseHealth = next;
         if (next >= max) {
@@ -526,7 +561,11 @@ public class DreamHealthComponent implements RoleComponent {
     public void writeToSyncNbt(@NotNull CompoundTag tag, HolderLookup.Provider lookup) {
         // 默认满血态写空包：CCA 开始追踪实体时会对全部组件自动同步，
         // 本组件挂在所有玩家身上，省掉默认字段能把这类包压到近乎空载。
-        if (baseHealth != maxHealth()) {
+        // 额外上限非 0 时必须一起下发，否则客户端血条会按全局上限算错比例。
+        if (bonusMaxHealth > 0) {
+            tag.putInt("bonusMaxHealth", bonusMaxHealth);
+        }
+        if (baseHealth != effectiveMaxHealth()) {
             tag.putInt("baseHealth", baseHealth);
         }
         if (lastHurtGameTime != 0) {
@@ -536,7 +575,8 @@ public class DreamHealthComponent implements RoleComponent {
 
     @Override
     public void readFromSyncNbt(@NotNull CompoundTag tag, HolderLookup.Provider lookup) {
-        baseHealth = RoleComponent.getIntTagOrDefault(tag, "baseHealth", maxHealth());
+        bonusMaxHealth = Math.max(0, RoleComponent.getIntTagOrDefault(tag, "bonusMaxHealth", 0));
+        baseHealth = RoleComponent.getIntTagOrDefault(tag, "baseHealth", effectiveMaxHealth());
         lastHurtGameTime = RoleComponent.getLongTagOrDefault(tag, "lastHurt", 0);
     }
 
