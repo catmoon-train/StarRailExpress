@@ -782,7 +782,7 @@ public class RoleUtils extends MCItemsUtils {
             return BuiltInRegistries.ITEM.getKey(it);
         } else if (selectedRole instanceof AreasSettings) {
             if (FabricLoader.getInstance().getEnvironmentType().equals(EnvType.CLIENT)) {
-                String a = SREClient.areaComponent.mapName;
+                String a = SREClient.areaComponent != null ? SREClient.areaComponent.mapName : null;
                 if (a == null)
                     a = "null";
                 return ResourceLocation.fromNamespaceAndPath("areas", a);
