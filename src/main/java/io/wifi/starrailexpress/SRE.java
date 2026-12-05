@@ -131,6 +131,7 @@ public class SRE extends StarRailExpressID implements ModInitializer {
                 net.minecraft.server.packs.PackType.SERVER_DATA)
                 .registerReloadListener(new io.wifi.starrailexpress.roster.pool.RolePoolReloadListener());
         io.wifi.starrailexpress.content.vote.RolePoolVote.registerEvents();
+        io.wifi.starrailexpress.game.modes.funny.DarkPickMenu.register();
         PayloadBootstrap.registerAll();
         SREReceiverRegister.registerGlobalReceivers();
         SREEventRegister.registerPlayerCopyEvent();

@@ -50,6 +50,14 @@ public class ModEntities {
                     .passengerAttachments(0.1875F).clientTrackingRange(8)
                     .build("sre_minecart"));
 
+    public static final EntityType<org.agmas.noellesroles.wheelchair.ModularWheelchairEntity> MODULAR_CHAIR = Registry.register(
+            BuiltInRegistries.ENTITY_TYPE, Noellesroles.id("modular_wheelchair"),
+            EntityType.Builder.of(org.agmas.noellesroles.wheelchair.ModularWheelchairEntity::new, MobCategory.MISC).sized(.8f, 1.6f).build("modular_wheelchair"));
+    public static final EntityType<org.agmas.noellesroles.wheelchair.WheelchairModuleEntity> CHAIR_MODULE = Registry.register(
+            BuiltInRegistries.ENTITY_TYPE, Noellesroles.id("wheelchair_module"),
+            EntityType.Builder.of(org.agmas.noellesroles.wheelchair.WheelchairModuleEntity::new, MobCategory.MISC).sized(.32f, .32f)
+                    .updateInterval(1).noSave().noSummon().build("wheelchair_module"));
+
     public static final EntityType<WheelchairEntity> WHEELCHAIR = Registry.register(
             BuiltInRegistries.ENTITY_TYPE,
             Noellesroles.id("wheelchair"),
@@ -845,6 +853,7 @@ public class ModEntities {
      */
     public static void init() {
         // 轮椅
+        FabricDefaultAttributeRegistry.register(MODULAR_CHAIR, WheelchairEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(WHEELCHAIR, WheelchairEntity.createAttributes());
         // 注册傀儡本体实体属性（LivingEntity 必须注册属性才能生成）
         FabricDefaultAttributeRegistry.register(PUPPETEER_BODY, LivingEntity.createLivingAttributes());

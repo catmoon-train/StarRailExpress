@@ -443,7 +443,7 @@ public class AbilityHandler {
             return;
         }
         if (gameWorldComponent.isRole(player, ModRoles.OLDMAN)) {
-            if (player.getVehicle() != null && player.getVehicle() instanceof WheelchairEntity we) {
+            if (player.getVehicle() instanceof WheelchairEntity we && we.getType() == org.agmas.noellesroles.init.ModEntities.WHEELCHAIR) {
                 if (player.getCooldowns().isOnCooldown(ModItems.WHEELCHAIR)) {
                     return;
                 }

@@ -556,6 +556,9 @@ public class NoellesrolesClient implements ClientModInitializer {
         FogGuestClient.register();
         EntityRendererRegistry.register(ModEntities.FOG_GUEST_ZONE,
                 org.agmas.noellesroles.client.renderer.FogGuestZoneRenderer::new);
+        org.agmas.noellesroles.wheelchair.client.ChairClient.register();
+        EntityRendererRegistry.register(ModEntities.MODULAR_CHAIR, WheelchairEntityRenderer::new);
+        EntityRendererRegistry.register(ModEntities.CHAIR_MODULE, org.agmas.noellesroles.wheelchair.client.ChairModuleRenderer::new);
         EntityRendererRegistry.register(ModEntities.WHEELCHAIR, WheelchairEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.COMMAND_BLOCK_CRACK,
                 org.agmas.noellesroles.client.renderer.CommandBlockCrackRenderer::new);

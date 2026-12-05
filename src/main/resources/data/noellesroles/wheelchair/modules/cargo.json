@@ -1,0 +1,9 @@
+{
+  "behavior": "cargo",
+  "icon": "noellesroles:chair_cargo",
+  "tags": [
+    "storage"
+  ],
+  "weight": 3,
+  "capacity": 6
+}

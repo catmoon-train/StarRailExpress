@@ -1,0 +1,129 @@
+{
+  "slots": {
+    "front": {
+      "name": "front",
+      "position": [
+        0,
+        0.45,
+        0.45
+      ],
+      "yaw": 0,
+      "size": 0.34,
+      "load": 1,
+      "allow": [
+        "#light"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      }
+    },
+    "left": {
+      "name": "left",
+      "position": [
+        0.48,
+        0.53,
+        0
+      ],
+      "yaw": -90,
+      "size": 0.34,
+      "load": 3,
+      "allow": [
+        "#light",
+        "#power",
+        "#storage"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      }
+    },
+    "right": {
+      "name": "right",
+      "position": [
+        -0.48,
+        0.53,
+        0
+      ],
+      "yaw": 90,
+      "size": 0.34,
+      "load": 3,
+      "allow": [
+        "#light",
+        "#power",
+        "#storage"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      }
+    },
+    "rear": {
+      "name": "rear",
+      "position": [
+        0,
+        0.54,
+        -0.48
+      ],
+      "yaw": 180,
+      "size": 0.34,
+      "load": 4,
+      "allow": [
+        "#power",
+        "#storage"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      }
+    },
+    "track_left": {
+      "name": "track_left",
+      "position": [
+        0.46,
+        0,
+        0
+      ],
+      "yaw": 0,
+      "size": 0.34,
+      "load": 4,
+      "allow": [
+        "#running_gear"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      }
+    },
+    "track_right": {
+      "name": "track_right",
+      "position": [
+        -0.46,
+        0,
+        0
+      ],
+      "yaw": 0,
+      "size": 0.34,
+      "load": 4,
+      "allow": [
+        "#running_gear"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      }
+    }
+  }
+}
