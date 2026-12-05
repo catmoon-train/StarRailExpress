@@ -9,6 +9,7 @@ import io.wifi.starrailexpress.cca.*;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.stats.PlayerStats;
 import io.wifi.starrailexpress.stats.PlayerStatsManager;
+import org.agmas.noellesroles.utils.RoleUtils;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -329,6 +330,9 @@ public final class SettlementManager {
         viewer.state.close();
         ServerPlayer player = server.getPlayerList().getPlayer(viewer.id);
         if (player != null) {
+            // 游戏结束演出（破镜重圆/命令方块终局等）施加的禁移动、玩家隔离等效果，
+            // 即使演出还在保持淡出，也不能跟着玩家回到大厅继续控制他。
+            RoleUtils.removeAllEffects(player);
             ServerLevel back = server.getLevel(viewer.returnDimension);
             if (back == null) back = server.overworld();
             Vec3 target = boardingReturn(back,viewer.position);
