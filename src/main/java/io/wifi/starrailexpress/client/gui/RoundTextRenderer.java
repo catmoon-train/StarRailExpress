@@ -721,14 +721,36 @@ public class RoundTextRenderer {
             case NO_PLAYER:
                 return Component.translatable("announcement.star.win.noplayer", winner)
                         .withColor(Color.LIGHT_GRAY.getRGB());
-            case CUSTOM:
-                return Component.translatable("announcement.star.win." + roundEnd.CustomWinnerID, winner)
-                        .withColor(roundEnd.CustomWinnerColor);
+            case CUSTOM: {
+                // 语言键缺失时 Component.translatable 会原样显示 "announcement.star.win.xxx"。
+                // 自定义胜利的 ID 来自职业/模式/脚本，任何一处拼错都会漏出键名，所以先确认键存在，
+                // 查不到就用「<名字> 获胜！」这类通用文案兜底，绝不让键名出现在结算画面里。
+                String customId = roundEnd.CustomWinnerID == null ? "" : roundEnd.CustomWinnerID;
+                String key = "announcement.star.win." + customId;
+                if (customId.isBlank() || !hasTranslation(key))
+                    return Component.translatable("announcement.star.win.generic", winner)
+                            .withColor(roundEnd.CustomWinnerColor);
+                return Component.translatable(key, winner).withColor(roundEnd.CustomWinnerColor);
+            }
             case CUSTOM_COMPONENT:
                 return Component.literal("").withColor(roundEnd.CustomWinnerColor).append(roundEnd.CustomWinnerTitle);
             default:
                 return Component.translatable("announcement.star.win.unknown", winner).withColor(Color.ORANGE.getRGB());
         }
+    }
+
+    /**
+     * 语言表里是否真的存在这个键。
+     *
+     * <p>{@link Component#translatable} 在键缺失时会把键名原样显示出来，结算画面因此出现过
+     * “announcement.star.win.xxx / game.win.star.xxx”。自定义胜利 ID 由职业/模式/脚本拼出，
+     * 拼错或漏配都会命中这个情况，所以显示前先查一次。
+     */
+    private static boolean hasTranslation(String key) {
+        if (key == null || key.isBlank()) return false;
+        // Language.getInstance() 就是当前加载的 ClientLanguage（已按原版顺序合并语言包并回落到 en_us），
+        // has() 直接回答“这个键能否解析出文字”，不需要自己去翻语言文件。
+        return net.minecraft.locale.Language.getInstance().has(key);
     }
 
     /**
@@ -752,11 +774,14 @@ public class RoundTextRenderer {
      */
     private static MutableComponent getWinMessage(SREGameRoundEndComponent roundEnd, String winner) {
         if (roundEnd.getWinStatus().equals(WinStatus.CUSTOM)) {
-            if (winner != null) {
-                return Component.translatable("game.win.star." + roundEnd.CustomWinnerID, winner);
-            } else {
-                return Component.translatable("game.win.star." + roundEnd.CustomWinnerID, roundEnd.getCustomWinners());
-            }
+            String customId = roundEnd.CustomWinnerID == null ? "" : roundEnd.CustomWinnerID;
+            String key = "game.win.star." + customId;
+            // 与主标题同理：键不存在时 translatable 会打印键名，这里换成人话兜底。
+            if (customId.isBlank() || !hasTranslation(key))
+                return Component.translatable("game.win.star.generic",
+                        winner != null ? Component.literal(winner) : roundEnd.getCustomWinners());
+            if (winner != null) return Component.translatable(key, winner);
+            return Component.translatable(key, roundEnd.getCustomWinners());
         } else if (roundEnd.getWinStatus().equals(WinStatus.CUSTOM_COMPONENT)) {
             if (roundEnd.CustomWinnerSubtitle != null)
                 return Component.literal("").append(roundEnd.CustomWinnerSubtitle);

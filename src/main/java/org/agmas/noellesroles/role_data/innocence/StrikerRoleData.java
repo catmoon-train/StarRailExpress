@@ -15,10 +15,12 @@
 
 package org.agmas.noellesroles.role_data.innocence;
 
+import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.api.data.RoleDataContext;
 import io.wifi.starrailexpress.api.impl.SimpleRoleData;
 import io.wifi.starrailexpress.cca.SREAbilityPlayerComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.event.OnPlayerDeath;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
@@ -32,6 +34,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -83,7 +86,8 @@ public class StrikerRoleData extends SimpleRoleData {
     public static final double BYPASS_RANGE_Y = 1.6D;
     public static final double DASH_MARK_RANGE_XZ = 2.2D;
     public static final double DASH_MARK_RANGE_Y = 1.8D;
-
+    /** 冲锋路径上允许贴墙的缝隙余量（格），过小会把正常平地冲锋判成撞墙。 */
+    public static final double DASH_WALL_TOLERANCE = 0.05D;
     private static final DustParticleOptions PASS_TRAIL_PARTICLE =
             new DustParticleOptions(new Vector3f(0.75F, 0.92F, 1.0F), 0.9F);
     private static final DustParticleOptions MARK_GOLD_PARTICLE =
@@ -101,6 +105,26 @@ public class StrikerRoleData extends SimpleRoleData {
     private final Map<UUID, Long> targetGlowUntil = new HashMap<>();
     /** 服务端记录上一 tick 位置，用于插值绘制平顺的淡色传球轨迹。 */
     private Vec3 lastTrailPos = null;
+
+    /**
+     * 跑位期间死亡时立即撤掉穿墙效果与移速加成。
+     *
+     * <p>
+     * 原版死亡不会清除状态效果，而 {@code NoCollideEffect} 对应的是 {@code Entity#noPhysics}，
+     * 死亡后继续保留会让旁观者可以穿墙飞行（跑位结束也不会被 {@code serverTick} 结算）。
+     */
+    public static void register() {
+        OnPlayerDeath.EVENT.register((victim, deathReason) -> {
+            if (!(victim instanceof ServerPlayer serverVictim) || victim.level().isClientSide()) {
+                return;
+            }
+            StrikerRoleData data = RoleData.getNullable(StrikerRoleData.class, victim);
+            if (data == null) {
+                return;
+            }
+            data.endPositioning(serverVictim, false);
+        });
+    }
 
     public StrikerRoleData(RoleDataContext context) {
         super(context);
@@ -203,6 +227,14 @@ public class StrikerRoleData extends SimpleRoleData {
         return true;
     }
 
+    /**
+     * 跑位期间的「冲锋 1.5 格」。
+     *
+     * <p>
+     * 跑位本身开启 {@link ModEffects#NO_COLLIDE}（原版 {@code Entity#noPhysics}）用于穿过玩家，
+     * 这会让 {@code move()} 直接按位移改坐标、完全不做方块碰撞，因此冲锋不能走 {@code teleportTo}/瞬移：
+     * 冲刺距离短且逐 tick 发生，必须先清掉 noPhysics 才能让原版 {@code move()} 真正被墙挡住。
+     */
     private boolean performDashAndTryMark(ServerPlayer sp) {
         long now = sp.level().getGameTime();
         if (now < this.nextDashAllowedTick) {
@@ -220,25 +252,25 @@ public class StrikerRoleData extends SimpleRoleData {
 
         ServerLevel level = sp.serverLevel();
         Vec3 startPos = sp.position();
-        Vec3 desiredOffset = forward.scale(DASH_DISTANCE);
-
-        // 在脚部与头部两层做射线裁剪，确保快速冲锋 1.5 格不穿入实心墙体
-        double allowedDist = DASH_DISTANCE;
-        for (double yOff : new double[] { 0.25D, 1.45D }) {
-            Vec3 from = startPos.add(0.0D, yOff, 0.0D);
-            Vec3 to = from.add(desiredOffset);
-            BlockHitResult hit = level.clip(new ClipContext(
-                    from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, sp));
-            if (hit.getType() != HitResult.Type.MISS) {
-                double dist = hit.getLocation().distanceTo(from) - 0.32D;
-                allowedDist = Math.min(allowedDist, Math.max(0.0D, dist));
-            }
+        // 墙角处允许的最大位移不足 1 格，此时按位移推进也不会有任何效果，直接视为冲锋失败。
+        if (!isDashPathClear(sp, startPos, forward.scale(DASH_DISTANCE))) {
+            return false;
         }
 
-        Vec3 endPos = startPos.add(forward.scale(allowedDist));
-        sp.teleportTo(level, endPos.x, endPos.y, endPos.z, sp.getYRot(), sp.getXRot());
-        sp.setDeltaMovement(forward.scale(0.45D));
-        sp.hurtMarked = true;
+        // 先按原版碰撞做位移，再撤掉穿墙效果，确保 clientbound 位移包里的落点是碰撞后的位置。
+        boolean previousNoPhysics = sp.noPhysics;
+        sp.noPhysics = false;
+        try {
+            Vec3 motion = forward.scale(DASH_DISTANCE);
+            sp.setDeltaMovement(motion);
+            sp.move(MoverType.SELF, motion);
+            // 同一 tick 内 travel() 还会再推进一次速度，这里清零避免冲锋距离翻倍。
+            sp.setDeltaMovement(Vec3.ZERO);
+            sp.hurtMarked = true;
+        } finally {
+            sp.noPhysics = previousNoPhysics;
+        }
+        Vec3 endPos = sp.position();
 
         for (int i = 0; i <= 5; i++) {
             double t = i / 5.0D;
@@ -246,13 +278,35 @@ public class StrikerRoleData extends SimpleRoleData {
             level.sendParticles(PASS_TRAIL_PARTICLE, p.x, p.y + 0.65D, p.z, 2, 0.08D, 0.12D, 0.08D, 0.0D);
         }
         this.lastTrailPos = endPos;
-        level.playSound(null, endPos.x, endPos.y, endPos.z(),
+        level.playSound(null, endPos.x, endPos.y, endPos.z,
                 SoundEvents.BREEZE_SLIDE, SoundSource.PLAYERS, 0.85F, 1.25F);
 
         // 冲锋落点处于目标背后盲区时才触发一次「射门标记」
         ServerPlayer target = findBlindSpotMarkTarget(sp, now);
         if (target != null) {
             applyShotMark(sp, target, now);
+        }
+        return true;
+    }
+
+    /**
+     * 在脚、腰、头三层做方块射线裁剪，确认冲锋路径没有被实心方块挡住（带一点缝隙容差）。
+     */
+    private boolean isDashPathClear(ServerPlayer sp, Vec3 startPos, Vec3 offset) {
+        double maxMiss = DASH_WALL_TOLERANCE;
+        for (double yOff : new double[] { 0.25D, 0.9D, 1.6D }) {
+            Vec3 from = startPos.add(0.0D, yOff, 0.0D);
+            Vec3 to = from.add(offset);
+            BlockHitResult hit = sp.serverLevel().clip(new ClipContext(
+                    from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, sp));
+            if (hit.getType() == HitResult.Type.MISS) {
+                continue;
+            }
+            double blockedGap = offset.length() - hit.getLocation().distanceTo(from);
+            maxMiss = Math.min(maxMiss, blockedGap);
+            if (maxMiss <= 0.0D) {
+                return false;
+            }
         }
         return true;
     }

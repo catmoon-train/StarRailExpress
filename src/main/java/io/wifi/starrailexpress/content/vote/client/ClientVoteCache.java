@@ -35,6 +35,7 @@ public class ClientVoteCache {
     private static boolean allowReVote;
     private static int maxSelectCount = 1;
     private static String typeId = "";
+    private static long lastSubmitAt;
 
     public static void updateFromPacket(VoteSyncS2CPacket packet) {
         active = packet.active();
@@ -58,7 +59,11 @@ public class ClientVoteCache {
         if (!packet.active()) {
             // 投票会话结束，重置本地状态
             hasVoted = false;
+            pendingIndices.clear();
             selectedIndices.clear();
+        } else if (packet.totalVotes() > 0) {
+            // 会话仍在，但服务端已经有票：自己发过包就认为已确认，避免界面一直停在“待确认”
+            pendingIndices.clear();
         }
     }
 
@@ -142,6 +147,8 @@ public class ClientVoteCache {
 
     // 新增：客户端本地投票状态
     private static boolean hasVoted = false;
+    /** 已发出投票包、还没等到服务端确认的选项下标（点一下即投时的“待确认”状态）。 */
+    private static final Set<Integer> pendingIndices = new LinkedHashSet<>();
     private static final Set<Integer> selectedIndices = new LinkedHashSet<>();
 
     // 新增 getter
@@ -160,9 +167,37 @@ public class ClientVoteCache {
         selectedIndices.addAll(indices);
     }
 
+    /** 是否已发出投票包、正在等服务端确认。 */
+    public static boolean isSubmitPending() {
+        return !pendingIndices.isEmpty();
+    }
+
+    /** 待确认的选项下标：界面用它回显“已投出、等确认”。 */
+    public static Set<Integer> getPendingIndices() {
+        return Collections.unmodifiableSet(pendingIndices);
+    }
+
+    /** 距上一次发出投票包是否已超过最短间隔（防止同一次点击重复发包）。 */
+    public static boolean canSubmitNow(long nowMillis) {
+        return nowMillis - lastSubmitAt >= 120L;
+    }
+
+    /** 记录一次投票包已发出：进入待确认态，服务端确认后会落到 {@link #onVoteSubmitted()}。 */
+    public static void onSubmitSent(Collection<Integer> indices, long nowMillis) {
+        lastSubmitAt = nowMillis;
+        pendingIndices.clear();
+        pendingIndices.addAll(indices);
+    }
+
+    /** 服务端确认投票后调用：清掉待确认态。 */
+    public static void onConfirmed() {
+        pendingIndices.clear();
+    }
+
     public static void clear() {
         active = false;
         typeId = "";
+        pendingIndices.clear();
         selectedIndices.clear();
     }
 }

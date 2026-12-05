@@ -17,6 +17,7 @@
     "roles.clone_doctor.CloneDoctorInventoryMixin",
     "roles.ma_chen_xu.GhostArtInventoryMixin",
     "roles.ma_chen_xu.GhostArtContainerMixin",
+    "roles.ma_chen_xu.GhostArtDropMixin",
     "halloween.HalloweenPlayerActionsMixin",
     "halloween.HalloweenLinkInventoryMixin",
     "halloween.HalloweenLinkPlayerMixin",

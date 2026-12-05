@@ -21,6 +21,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.client.utils.InstinctManager;
+import org.agmas.noellesroles.game.modes.rival_blades_tournament.RivalBladesTournamentGameMode;
 import org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRules;
 import org.agmas.noellesroles.packet.RivalBladeClashStateS2CPacket;
 import org.agmas.noellesroles.packet.RivalBladeCombatFxS2CPacket;
@@ -101,12 +102,16 @@ public final class RivalBladesClient {
         });
 
         // 双方在对决期间全程以赤红/苍蓝边框向所有存活玩家与旁观者高亮发光；
-        // 锦标赛模式下：存活玩家仅能透视/高亮自己当前的目标，避免场上全员高亮分不清目标
+        // 锦标赛模式下：存活玩家仅能透视/高亮自己当前的目标（未同步完或候选时一律不高亮任何人）
         CommonInstinctEvents.ALIVE_COMMON_BEFORE_EVENT.register((self, target, instinctEnabled) -> {
             RivalBladesRoleData selfData = RoleData.getNullable(RivalBladesRoleData.class, self);
-            if (selfData != null && selfData.tournament) {
+            boolean isTournamentMode = (selfData != null && selfData.tournament)
+                    || (SREClient.gameComponent != null
+                            && SREClient.gameComponent.getGameMode() instanceof RivalBladesTournamentGameMode);
+            if (isTournamentMode) {
                 if (target instanceof Player tp) {
-                    if (selfData.rivalUuid != null && tp.getUUID().equals(selfData.rivalUuid)) {
+                    if (selfData != null && !selfData.tournamentCandidate
+                            && selfData.rivalUuid != null && tp.getUUID().equals(selfData.rivalUuid)) {
                         return TrueFalseAndCustomResult.custom(RivalBladesRules.COLOR_CRIMSON);
                     }
                     return TrueFalseAndCustomResult.disallow();

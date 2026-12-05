@@ -15,7 +15,7 @@ float hash31(vec3 p) {
     return fract((p.x + p.y) * p.z);
 }
 
-float noise3(vec3 x) {
+float valueNoise3(vec3 x) {
     vec3 i = floor(x);
     vec3 f = fract(x);
     f = f * f * (3.0 - 2.0 * f);
@@ -38,7 +38,7 @@ float fbm(vec3 p) {
     float v = 0.0;
     float a = 0.5;
     for (int i = 0; i < 4; i++) {
-        v += a * noise3(p);
+        v += a * valueNoise3(p);
         p = p * 2.06 + vec3(11.3, 7.1, 19.7);
         a *= 0.5;
     }
@@ -61,6 +61,9 @@ vec3 starLayer(vec3 dir, float scale, float density, float sizePow) {
 }
 
 void main() {
+    if (Intensity <= 0.001) {
+        discard;
+    }
     vec3 dir = normalize(vDir);
 
     // 深邃午夜宇宙底色（上天顶到下深空全包裹，彻底消除地平线断层）

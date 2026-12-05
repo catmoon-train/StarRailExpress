@@ -65,6 +65,7 @@ public final class StationAtmosphereClient {
         if (level == null || mc.player == null) {
             intensity = 0.0f;
             hubAnchorPos = null;
+            lastSeenGameTime = -1000L;
             return;
         }
 
@@ -75,7 +76,8 @@ public final class StationAtmosphereClient {
                 && StationGenerator.getLastLevel().dimension().equals(level.dimension())
                 && mc.player.blockPosition().distSqr(genOrigin) <= ACTIVE_RADIUS_SQ;
 
-        boolean seenRecently = (level.getGameTime() - lastSeenGameTime) <= TIMEOUT_TICKS;
+        long elapsed = level.getGameTime() - lastSeenGameTime;
+        boolean seenRecently = elapsed >= 0L && elapsed <= TIMEOUT_TICKS;
         if (nearGenerator && hubAnchorPos == null) {
             hubAnchorPos = genOrigin.offset(0, 4, 0);
         }
@@ -102,8 +104,12 @@ public final class StationAtmosphereClient {
         if (!isActive()) {
             return;
         }
+        Minecraft mc = Minecraft.getInstance();
+        if (hubAnchorPos != null && mc.player != null && mc.player.blockPosition().distSqr(hubAnchorPos) > ACTIVE_RADIUS_SQ) {
+            return;
+        }
         ShaderInstance skyShader = StationShaders.getSkyShader();
-        ClientLevel level = Minecraft.getInstance().level;
+        ClientLevel level = mc.level;
         if (skyShader == null || level == null) {
             return;
         }

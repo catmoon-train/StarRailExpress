@@ -864,5 +864,10 @@
   "announcement.star.goals.investor": "Buy low, sell high, and win with whoever survives.",
   "announcement.star.role.striker": "Striker",
   "announcement.star.role.noellesroles.striker": "Striker",
-  "announcement.star.goals.striker": "Use Positioning to flank from blind spots, apply Shot Marks, and support teammates with the Match Ball!"
+  "announcement.star.goals.striker": "Use Positioning to flank from blind spots, apply Shot Marks, and support teammates with the Match Ball!",
+  "announcement.star.win.generic": "%s wins!",
+  "game.win.star.generic": "%s claimed the victory this round.",
+  "announcement.star.win.chair_wheel_race": "Wheelchair race champion!",
+  "announcement.star.win.echo_freight": "Echo Freight finished",
+  "game.win.star.echo_freight": "Echo Freight has concluded for this round."
 }

@@ -259,7 +259,9 @@ public class ChairWheelRaceGame extends GameMode {
 
     public void endGame(ServerLevel serverLevel, SREGameWorldComponent gameWorldComponent) {
         var roundComponent = SREGameRoundEndComponent.KEY.get(serverLevel);
-        roundComponent.CustomWinnerID = "chiar_wheel_race";
+        // 必须与 role_name_goals 语言文件里的 game.win.star.chair_wheel_race 完全一致；
+        // 旧值曾经拼成 chiar_…，导致语言键查不到而直接把键名当成标题显示。
+        roundComponent.CustomWinnerID = "chair_wheel_race";
         // roundComponent
         var player = isWin.isEmpty() ? null : isWin.getFirst();
         roundComponent.CustomWinnerSubtitle = Component.translatable("game.win.star.chair_wheel_race.subtitle");
