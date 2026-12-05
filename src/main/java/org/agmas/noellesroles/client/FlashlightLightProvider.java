@@ -43,7 +43,16 @@ public class FlashlightLightProvider implements DynamicLightBehavior {
     private double prevX, prevY, prevZ;
     private float prevYaw, prevPitch;
 
+    private final float radius;
+    private final float depth;
+
     public FlashlightLightProvider(Entity entity) {
+        this(entity, RADIUS, DEPTH);
+    }
+
+    FlashlightLightProvider(Entity entity, float radius, float depth) {
+        this.radius = radius;
+        this.depth = depth;
         this.entity = entity;
         this.computeMatrices();
     }
@@ -66,10 +75,10 @@ public class FlashlightLightProvider implements DynamicLightBehavior {
         double distAxis = Math.sqrt(local.x * local.x + local.z * local.z);
 
         // 4. 计算锥体符号距离函数 (SDF) > 0 表示在锥体内部
-        // 锥体顶点位于 local.y = DEPTH/2 - DISTANCE_DELTA 处
+        // 锥体顶点位于 local.y = depth/2 - DISTANCE_DELTA 处
         double sdf = Math.min(
-                RADIUS * (0.5 - local.y / DEPTH) - distAxis, // 锥体侧面
-                DEPTH * 0.5 - Math.abs(local.y) // 限制前后范围
+                radius * (0.5 - local.y / depth) - distAxis, // 锥体侧面
+                depth * 0.5 - Math.abs(local.y) // 限制前后范围
         );
 
         // 5. 如果在锥体外，直接返回 0
@@ -78,8 +87,8 @@ public class FlashlightLightProvider implements DynamicLightBehavior {
         }
 
         // 6. 计算亮度：距离顶点越近越亮（距离衰减指数 1.5）
-        double distance = DEPTH / 2 - local.y - DISTANCE_DELTA;
-        double intensity = DEPTH / Math.pow(distance, 1.5);
+        double distance = depth / 2 - local.y - DISTANCE_DELTA;
+        double intensity = depth / Math.pow(distance, 1.5);
         double light = intensity * 15.0;
 
         // 7. 用 smoothstep 对边缘进行柔和过渡
@@ -93,8 +102,8 @@ public class FlashlightLightProvider implements DynamicLightBehavior {
     @Override
     public BoundingBox getBoundingBox() {
         // 在实体空间中构建一个包含整个锥体的包围盒，然后转换到世界空间
-        double[] horizontal = { -RADIUS, RADIUS };
-        double[] vertical = { -Math.ceil(DEPTH / 2), Math.floor(DEPTH / 2) };
+        double[] horizontal = { -radius, radius };
+        double[] vertical = { -Math.ceil(depth / 2), Math.floor(depth / 2) };
         var vectors = new ArrayList<Vector3d>();
 
         for (double hx : horizontal) {
@@ -169,12 +178,12 @@ public class FlashlightLightProvider implements DynamicLightBehavior {
     private Vector3d worldToEntitySpace(Vector3d in) {
         in.sub(entity.getX(), entity.getEyeY(), entity.getZ());
         in.mul(this.rotationMatrix);
-        in.y += DEPTH / 2 - DISTANCE_DELTA; // 平移到锥体顶点
+        in.y += depth / 2 - DISTANCE_DELTA; // 平移到锥体顶点
         return in;
     }
 
     private Vector3d entityToWorldSpace(Vector3d in) {
-        in.y -= DEPTH / 2 - DISTANCE_DELTA;
+        in.y -= depth / 2 - DISTANCE_DELTA;
         in.mul(this.inverseRotationMatrix);
         in.add(entity.getX(), entity.getEyeY(), entity.getZ());
         return in;

@@ -27,6 +27,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 
 public class DynamiclightsEntry implements DynamicLightsInitializer {
+    private static final float WORK_LAMP_RADIUS = 6.0F;
+    private static final float WORK_LAMP_DEPTH = 12.0F;
 
     private static final java.util.Map<org.agmas.noellesroles.wheelchair.WheelchairModuleEntity, FlashlightLightProvider> lamps = new java.util.HashMap<>();
     public static DynamicLightsContext context;
@@ -50,7 +52,7 @@ public class DynamiclightsEntry implements DynamicLightsInitializer {
             for (var entity : level.entitiesForRendering()) {
                 if (entity instanceof org.agmas.noellesroles.wheelchair.WheelchairModuleEntity lamp && lamp.lampLit())
                     lamps.computeIfAbsent(lamp, part -> {
-                        var light = new FlashlightLightProvider(part);
+                        var light = new FlashlightLightProvider(part, WORK_LAMP_RADIUS, WORK_LAMP_DEPTH);
                         context.dynamicLightBehaviorManager().add(light);
                         return light;
                     });
