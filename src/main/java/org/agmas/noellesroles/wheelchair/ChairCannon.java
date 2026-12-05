@@ -49,15 +49,21 @@ public final class ChairCannon {
             && part.chair().isCannon(part);
     }
 
+    static void endAim(ServerPlayer player) {
+        if (sessions.remove(player) != null) ServerPlayNetworking.send(player,new Aim(-1));
+    }
+
     static void input(ServerPlayer player, int id, boolean fire) {
         var part = sessions.get(player);
         if (part == null || part.getId() != id) return;
         if (!fire || !valid(player,part)) {
-            sessions.remove(player);
-            ServerPlayNetworking.send(player,new Aim(-1));
+            endAim(player);
             return;
         }
-        if (GrenadeItem.isAnyGrenadeOnCooldown(player)) return;
+        if (GrenadeItem.isAnyGrenadeOnCooldown(player)) {
+            ModularWheelchairEntity.tell(player,"cannon_cooldown");
+            return;
+        }
         var grenade = new GrenadeEntity(TMMEntities.GRENADE,player.level());
         grenade.setOwner(player);
         grenade.setLaunchChair(part.chair());

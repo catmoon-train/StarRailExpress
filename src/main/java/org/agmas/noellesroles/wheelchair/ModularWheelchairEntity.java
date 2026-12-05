@@ -192,9 +192,27 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
                 }
             }
         }
+        if (assembly.layoutVersion() < 2 && slots.containsKey("rear")) migrateRearMount(assembly.layoutVersion() == 0);
         initialized = true;
     }
-    WheelchairAssembly assembly() { return new WheelchairAssembly(slots, modules, 1); }
+    private void migrateRearMount(boolean expandedTemplate) {
+        var seat = modules.get("body");
+        if (seat == null || !behavior(seat).equals("seat")) {
+            // Keep occupied legacy racks accessible until the owner removes their contents.
+            if (!modules.containsKey("rear")) slots.remove("rear");
+            return;
+        }
+        if ((!expandedTemplate && slots.containsKey("body/rear")) || modules.containsKey("body/rear") || hasChildren("body/rear")
+            || weight("body") + weight("rear") > slots.get("body").load()) return;
+        // Stored mount coordinates are chassis-relative, including those of nested docks.
+        for (String old : List.copyOf(slots.keySet())) {
+            if (!old.equals("rear") && !below(old,"rear")) continue;
+            slots.put("body/" + old, slots.remove(old));
+            if (modules.containsKey(old)) modules.put("body/" + old, modules.remove(old));
+        }
+    }
+
+    WheelchairAssembly assembly() { return new WheelchairAssembly(slots, modules, 2); }
     @Override public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         if (initialized) tag.put("Assembly", WheelchairAssembly.CODEC.encodeStart(registryAccess().createSerializationContext(NbtOps.INSTANCE), assembly()).getOrThrow());
@@ -262,9 +280,31 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         p.getInventory().placeItemBackInInventory(stack);
     }
 
+    @Override public void addPassenger(Entity passenger) {
+        super.addPassenger(passenger);
+        if (passenger instanceof ServerPlayer player) ChairCannon.endAim(player);
+    }
+
+    @Override public void removePassenger(Entity passenger) {
+        super.removePassenger(passenger);
+        if (passenger instanceof ServerPlayer player) ChairCannon.endAim(player);
+    }
+
     @Override public InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (player.isSpectator() || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (level().isClientSide) return InteractionResult.SUCCESS;
+        // The body mount is inside the chassis hitbox. A click from outside normally hits the chassis first.
+        var held = player.getItemInHand(hand).get(ModDataComponentTypes.CHAIR_MODULE);
+        if (!player.isShiftKeyDown() && held != null && behavior(held).equals("seat") && player instanceof ServerPlayer serverPlayer) {
+            var seatMount = parts.values().stream()
+                .filter(part -> !modules.containsKey(part.slot()) && getBoundingBox().contains(part.getBoundingBox().getCenter()))
+                .filter(part -> canInstall(part.slot(), held) && canOperate(serverPlayer, part))
+                .min(Comparator.comparingDouble(part -> part.distanceToSqr(player)));
+            if (seatMount.isPresent()) {
+                interactSlot(serverPlayer, seatMount.get(), hand);
+                return InteractionResult.CONSUME;
+            }
+        }
         if (player.isShiftKeyDown() && getPassengers().isEmpty()) {
             var stack = new ItemStack(ModItems.MODULAR_CHAIR);
             stack.set(ModDataComponentTypes.CHAIR_ASSEMBLY, assembly());

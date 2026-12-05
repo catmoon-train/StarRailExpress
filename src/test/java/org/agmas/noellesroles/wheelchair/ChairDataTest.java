@@ -66,7 +66,7 @@ class ChairDataTest {
         var id = ResourceLocation.parse("example:running_light");
         var def = new ModuleDefinition("lamp", ResourceLocation.parse("minecraft:torch"), List.of("light"), 1, 0);
         assertTrue(slots.get("front").accepts(id, def));
-        assertFalse(slots.get("rear").accepts(id, def));
+        assertFalse(slots.get("body").accepts(id, def));
         var front = slots.get("front");
         var denied = new SlotSpec(front.name(), front.position(), front.yaw(), front.size(), front.load(),
                 List.of("*"), List.of("#light"), front.install(), front.remove());

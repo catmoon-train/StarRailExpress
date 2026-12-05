@@ -21,28 +21,6 @@
         "ticks": 60
       }
     },
-    "rear": {
-      "name": "rear",
-      "position": [
-        0,
-        0.54,
-        -0.48
-      ],
-      "yaw": 180,
-      "size": 0.34,
-      "load": 8,
-      "allow": [
-        "#power",
-        "#storage",
-        "#accessory"
-      ],
-      "install": {
-        "ticks": 40
-      },
-      "remove": {
-        "ticks": 60
-      }
-    },
     "track_left": {
       "name": "track_left",
       "position": [
