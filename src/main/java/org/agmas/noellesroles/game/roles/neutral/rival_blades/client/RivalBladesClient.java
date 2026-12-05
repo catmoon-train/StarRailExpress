@@ -86,9 +86,13 @@ public final class RivalBladesClient {
         ClientPlayNetworking.registerGlobalReceiver(RivalBladesOpenFactionS2CPacket.ID,
                 (payload, context) -> context.client().execute(() -> handleOpenFaction(payload)));
 
-        // 杀手本能覆盖：击败宿敌前完全无法透视任何人；击败宿敌后恢复透视开关
+        // 杀手本能覆盖：存活对决期间无法透视任何人；击败宿敌或阵亡后恢复常规本能开关。
+        // 阵亡后本地 RoleData 仍停留在 DUELING，必须放行才能走通用的旁观者本能逻辑。
         ClientGameplayEvents.INSTINCT_OVERRIDE.register(player -> {
             if (SREClient.gameComponent == null || !SREClient.gameComponent.isRole(player, ModRoles.RIVAL_BLADES)) {
+                return TrueFalseResult.PASS;
+            }
+            if (!GameUtils.isPlayerAliveAndSurvival(player)) {
                 return TrueFalseResult.PASS;
             }
             if (RivalBladesClientState.isDueling(player.getUUID())) {
