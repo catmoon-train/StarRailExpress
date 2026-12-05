@@ -79,6 +79,9 @@ public class AccountantRoleData extends SimpleRoleData {
     /** 标记计时器（tick） */
     private int markTimer = 0;
 
+    /** 存折本局是否已经购买过。 */
+    public boolean passbookPurchased;
+
     public AccountantRoleData(RoleDataContext context) {
         super(context);
     }
@@ -112,6 +115,7 @@ public class AccountantRoleData extends SimpleRoleData {
         this.markedPlayerUUID = null;
         this.markStartGameTime = 0;
         this.markTimer = 0;
+        this.passbookPurchased = false;
         sync();
     }
 

@@ -62,6 +62,7 @@ import org.agmas.noellesroles.commands.BroadcastCommand;
 import org.agmas.noellesroles.config.NoellesRolesConfig;
 import org.agmas.noellesroles.content.item.TimeStopClock;
 import org.agmas.noellesroles.content.item.ToxinShopEntry;
+import org.agmas.noellesroles.role_data.innocence.AccountantRoleData;
 import org.agmas.noellesroles.role_data.innocence.SingerRoleData;
 import org.agmas.noellesroles.role_data.innocence.FirefighterRoleData;
 import org.agmas.noellesroles.role_data.killer.ExecutionerRoleData;
@@ -1107,23 +1108,30 @@ public class RoleShopHandler {
             });
         }
 
-        // 会计商店
+        // 会计商店：与消防员一致，用职业数据记录本局购买状态
         {
-            // 存折 - 100金币（只能购买1次）
+            // 存折 - 100金币（一局仅能购买一次）
             ACCOUNTANT_SHOP.add(new ShopEntry(
                     ModItems.PASSBOOK.getDefaultInstance(),
                     100,
                     ShopEntry.Type.TOOL) {
                 @Override
+                public boolean canBuy(Player player) {
+                    AccountantRoleData data = RoleData.getNullable(AccountantRoleData.class, player);
+                    return data != null && !data.passbookPurchased && super.canBuy(player);
+                }
+
+                @Override
                 public boolean onBuy(Player player) {
-                    if (SREItemUtils.countItem(player, Items.COMMAND_BLOCK) > 0) {
+                    AccountantRoleData data = RoleData.getNullable(AccountantRoleData.class, player);
+                    if (data == null || data.passbookPurchased) {
                         return false;
                     }
-                    if (RoleUtils.insertStackInFreeSlot(player, this.stack().copy())) {
-                        player.getInventory().setItem(16, Items.COMMAND_BLOCK.getDefaultInstance());
-                        return true;
+                    if (!super.onBuy(player)) {
+                        return false;
                     }
-                    return false;
+                    data.passbookPurchased = true;
+                    return true;
                 }
             });
         }
