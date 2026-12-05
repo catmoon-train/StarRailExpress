@@ -31,13 +31,13 @@ class ChairDataTest {
         var slots = chassis().slots();
         var charge = new ModuleInstance(ResourceLocation.parse("noellesroles:battery"), 37, false, List.of());
         var cargo = new ModuleInstance(ResourceLocation.parse("noellesroles:cargo"), 0, false, List.of(new ItemStack(Items.APPLE, 11)));
-        var assembly = new WheelchairAssembly(slots, Map.of("rear", charge, "left", cargo), 947);
+        var assembly = new WheelchairAssembly(slots, Map.of("rear", charge, "left", cargo), 1);
         for (int i = 0; i < 2; i++) {
             var tag = WheelchairAssembly.CODEC.encodeStart(NbtOps.INSTANCE, assembly).getOrThrow();
             assembly = WheelchairAssembly.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow();
         }
         assertEquals(slots, assembly.slots());
-        assertEquals(947, assembly.durability());
+        assertEquals(1, assembly.layoutVersion());
         assertEquals(charge, assembly.modules().get("rear"));
         var contents = assembly.modules().get("left").cargo();
         assertEquals(1, contents.size());

@@ -73,14 +73,26 @@ final class ChairPreview {
                 var spec = id.equals(selected) && draft != null ? draft : entry.getAsJsonObject("spec");
                 var pos = spec.getAsJsonArray("position");
                 float size = spec.get("size").getAsFloat();
+                var point = new net.minecraft.world.phys.Vec3(pos.get(0).getAsDouble(),pos.get(1).getAsDouble(),pos.get(2).getAsDouble());
+                float heading = spec.get("yaw").getAsFloat();
+                if (draft != null && id.startsWith(selected + "/")) {
+                    var previous = slots.getAsJsonObject(selected).getAsJsonObject("spec");
+                    var before = previous.getAsJsonArray("position");
+                    var after = draft.getAsJsonArray("position");
+                    float turn = draft.get("yaw").getAsFloat() - previous.get("yaw").getAsFloat();
+                    point = point.subtract(before.get(0).getAsDouble(),before.get(1).getAsDouble(),before.get(2).getAsDouble())
+                        .yRot((float)Math.toRadians(-turn))
+                        .add(after.get(0).getAsDouble(),after.get(1).getAsDouble(),after.get(2).getAsDouble());
+                    heading += turn;
+                }
                 pose.pushPose();
-                pose.translate(pos.get(0).getAsDouble(), pos.get(1).getAsDouble(), pos.get(2).getAsDouble());
+                pose.translate(point.x, point.y, point.z);
                 markers.put(id, pose.last().pose().transformPosition(new Vector3f(0, size / 2, 0)));
                 String module = id.equals(selected) && hoveredModule != null ? hoveredModule
                         : entry.has("module") ? entry.get("module").getAsString() : "";
                 var item = catalog.has(module) ? BuiltInRegistries.ITEM.get(ResourceLocation.parse(
                         catalog.getAsJsonObject(module).get("icon").getAsString())) : ModItems.CHAIR_MODULE_ITEM;
-                ChairModuleRenderer.draw(mc.getItemRenderer(), new ItemStack(item), size, spec.get("yaw").getAsFloat(), pose,
+                ChairModuleRenderer.draw(mc.getItemRenderer(), new ItemStack(item), size, heading, pose,
                         buffers, LightTexture.FULL_BRIGHT, mc.level);
                 pose.popPose();
             }

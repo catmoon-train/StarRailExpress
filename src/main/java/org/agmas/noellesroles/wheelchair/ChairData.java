@@ -13,9 +13,21 @@ import java.util.Optional;
 public final class ChairData {
     private ChairData() {}
 
-    public record ModuleDefinition(String behavior, ResourceLocation icon, List<String> tags, int weight, int capacity, float speed) {
+    public interface SocketModule {
+        Map<String, SlotSpec> slots();
+
+        default void attachSlots(Map<String, SlotSpec> target, String prefix,
+                                 java.util.function.UnaryOperator<SlotSpec> transform) {
+            slots().forEach((key, spec) -> target.put(prefix + key, transform.apply(spec)));
+        }
+    }
+
+    public record ModuleDefinition(String behavior, ResourceLocation icon, List<String> tags, int weight, int capacity, float speed, Map<String, SlotSpec> slots, boolean inheritRules) implements SocketModule {
         public ModuleDefinition(String behavior, ResourceLocation icon, List<String> tags, int weight, int capacity) {
-            this(behavior, icon, tags, weight, capacity, 1f);
+            this(behavior, icon, tags, weight, capacity, 1f, Map.of(), false);
+        }
+        public ModuleDefinition(String behavior, ResourceLocation icon, List<String> tags, int weight, int capacity, float speed) {
+            this(behavior,icon,tags,weight,capacity,speed,Map.of(),false);
         }
         public static final Codec<ModuleDefinition> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("behavior").forGetter(ModuleDefinition::behavior),
@@ -23,26 +35,39 @@ public final class ChairData {
             Codec.STRING.listOf().fieldOf("tags").forGetter(ModuleDefinition::tags),
             Codec.intRange(0, 1000).fieldOf("weight").forGetter(ModuleDefinition::weight),
             Codec.intRange(0, 65535).optionalFieldOf("capacity", 0).forGetter(ModuleDefinition::capacity),
-            Codec.floatRange(0, 4).optionalFieldOf("speed", 1f).forGetter(ModuleDefinition::speed)
+            Codec.floatRange(0, 4).optionalFieldOf("speed", 1f).forGetter(ModuleDefinition::speed),
+            Codec.unboundedMap(Codec.STRING, SlotSpec.CODEC).optionalFieldOf("slots", Map.of()).forGetter(ModuleDefinition::slots),
+            Codec.BOOL.optionalFieldOf("inherit_rules", false).forGetter(ModuleDefinition::inheritRules)
         ).apply(i, ModuleDefinition::new));
     }
 
-    public record ModuleInstance(ResourceLocation type, int charge, boolean enabled, List<ItemStack> cargo, Optional<Integer> cargoLimit) {
+    public record ModuleInstance(ResourceLocation type, int charge, boolean enabled, List<ItemStack> cargo, Optional<Integer> cargoLimit,
+                                 Optional<Map<String, SlotSpec>> mounts) {
+        public ModuleInstance(ResourceLocation type, int charge, boolean enabled, List<ItemStack> cargo, Optional<Integer> cargoLimit) {
+            this(type,charge,enabled,cargo,cargoLimit,Optional.empty());
+        }
+        SocketModule layout(ModuleDefinition definition) {
+            return mounts.<SocketModule>map(slots -> () -> slots).orElse(definition);
+        }
+        ModuleInstance withMounts(Map<String,SlotSpec> slots) {
+            return new ModuleInstance(type,charge,enabled,cargo,cargoLimit,Optional.of(Map.copyOf(slots)));
+        }
         public ModuleInstance(ResourceLocation type, int charge, boolean enabled, List<ItemStack> cargo) {
             this(type, charge, enabled, cargo, Optional.empty());
         }
         public int capacity(ModuleDefinition definition) { return cargoLimit.orElse(Math.min(54, definition.capacity())); }
-        public ModuleInstance { cargo = List.copyOf(cargo); }
+        public ModuleInstance { cargo = List.copyOf(cargo); mounts = mounts.map(Map::copyOf); }
         public static final Codec<ModuleInstance> CODEC = RecordCodecBuilder.create(i -> i.group(
             ResourceLocation.CODEC.fieldOf("type").forGetter(ModuleInstance::type),
             Codec.intRange(0, 65535).optionalFieldOf("charge", 0).forGetter(ModuleInstance::charge),
             Codec.BOOL.optionalFieldOf("enabled", false).forGetter(ModuleInstance::enabled),
             ItemStack.CODEC.listOf(0, 54).optionalFieldOf("cargo", List.of()).forGetter(ModuleInstance::cargo),
-            Codec.intRange(0, 54).optionalFieldOf("cargo_limit").forGetter(ModuleInstance::cargoLimit)
+            Codec.intRange(0, 54).optionalFieldOf("cargo_limit").forGetter(ModuleInstance::cargoLimit),
+            Codec.unboundedMap(Codec.STRING,SlotSpec.CODEC).optionalFieldOf("mounts").forGetter(ModuleInstance::mounts)
         ).apply(i, ModuleInstance::new));
-        public ModuleInstance charge(int value) { return new ModuleInstance(type, value, enabled, cargo, cargoLimit); }
-        public ModuleInstance enabled(boolean value) { return new ModuleInstance(type, charge, value, cargo, cargoLimit); }
-        public ModuleInstance cargo(List<ItemStack> value) { return new ModuleInstance(type, charge, enabled, value, cargoLimit); }
+        public ModuleInstance charge(int value) { return new ModuleInstance(type, value, enabled, cargo, cargoLimit, mounts); }
+        public ModuleInstance enabled(boolean value) { return new ModuleInstance(type, charge, value, cargo, cargoLimit, mounts); }
+        public ModuleInstance cargo(List<ItemStack> value) { return new ModuleInstance(type, charge, enabled, value, cargoLimit, mounts); }
     }
 
     public record Gate(int ticks, Optional<ResourceLocation> tool, String condition) {
@@ -75,12 +100,12 @@ public final class ChairData {
         }
     }
 
-    public record WheelchairAssembly(Map<String, SlotSpec> slots, Map<String, ModuleInstance> modules, int durability) {
+    public record WheelchairAssembly(Map<String, SlotSpec> slots, Map<String, ModuleInstance> modules, int layoutVersion) implements SocketModule {
         public WheelchairAssembly { slots = Map.copyOf(slots); modules = Map.copyOf(modules); }
         public static final Codec<WheelchairAssembly> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.unboundedMap(Codec.STRING, SlotSpec.CODEC).fieldOf("slots").forGetter(WheelchairAssembly::slots),
             Codec.unboundedMap(Codec.STRING, ModuleInstance.CODEC).optionalFieldOf("modules", Map.of()).forGetter(WheelchairAssembly::modules),
-            Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("durability", 1800).forGetter(WheelchairAssembly::durability)
+            Codec.intRange(0, 1).optionalFieldOf("layout_version", 0).forGetter(WheelchairAssembly::layoutVersion)
         ).apply(i, WheelchairAssembly::new));
     }
 }

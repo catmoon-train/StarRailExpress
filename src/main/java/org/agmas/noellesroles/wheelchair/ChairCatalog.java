@@ -14,6 +14,17 @@ public final class ChairCatalog implements SimpleSynchronousResourceReloadListen
     public static final ChairCatalog INSTANCE = new ChairCatalog();
     public Map<ResourceLocation, ModuleDefinition> definitions = Map.of();
     public WheelchairAssembly chassis;
+    ChairGuide guide() {
+        var mounts = new TreeMap<>(chassis.slots());
+        for (var entry : new TreeMap<>(chassis.modules()).entrySet()) {
+            var def = definitions.get(entry.getValue().type());
+            var parent = mounts.get(entry.getKey());
+            if (def == null || parent == null) continue;
+            entry.getValue().layout(def).attachSlots(mounts,entry.getKey()+"/",
+                child -> ModularWheelchairEntity.atMount(child,parent,def.inheritRules()));
+        }
+        return new ChairGuide(definitions,mounts,chassis.modules().size());
+    }
     public ResourceLocation getFabricId() { return Noellesroles.id("wheelchair_catalog"); }
     public void onResourceManagerReload(ResourceManager manager) {
         var next = new TreeMap<ResourceLocation, ModuleDefinition>();

@@ -36,9 +36,19 @@ public final class WheelchairModuleEntity extends Entity implements ItemSupplier
     public boolean lampLit() { return entityData.get(LIT); }
     public boolean occupied() { return entityData.get(OCCUPIED); }
     public Vec3 anchor() { return new Vec3(entityData.get(ANCHOR)); }
+    public static Vec3 worldAnchor(Vec3 chairPosition, float chairYaw, Vec3 anchor) {
+        return chairPosition.add(anchor.yRot((float) Math.toRadians(-chairYaw)));
+    }
+    private static final EntityDataAccessor<Float> AIM_PITCH = SynchedEntityData.defineId(WheelchairModuleEntity.class, EntityDataSerializers.FLOAT);
+    public float aimPitch() { return entityData.get(AIM_PITCH); }
+    void aimAt(Player player) {
+        entityData.set(HEADING, player.getYRot() - chair().getYRot());
+        entityData.set(AIM_PITCH, player.getXRot());
+    }
     public float heading() { return entityData.get(HEADING); }
     public WheelchairModuleEntity(EntityType<? extends Entity> type, Level level) { super(type, level); noPhysics = true; }
     protected void defineSynchedData(SynchedEntityData.Builder b) {
+        b.define(AIM_PITCH,0f);
         b.define(INFO, ""); b.define(LABEL, ""); b.define(TYPE, "");
         b.define(PARENT, -1); b.define(SLOT, ""); b.define(ICON, ItemStack.EMPTY); b.define(SIZE, .3f); b.define(LIT, false);
         b.define(OCCUPIED, false); b.define(ANCHOR, new org.joml.Vector3f()); b.define(HEADING, 0f);
@@ -61,11 +71,12 @@ public final class WheelchairModuleEntity extends Entity implements ItemSupplier
         entityData.set(OCCUPIED, module != null);
         entityData.set(ANCHOR, spec.position().toVector3f());
         entityData.set(HEADING, spec.yaw());
+        entityData.set(AIM_PITCH,0f);
         Item item = def == null ? org.agmas.noellesroles.init.ModItems.CHAIR_MODULE_ITEM : BuiltInRegistries.ITEM.get(def.icon());
         if (!getItem().is(item)) entityData.set(ICON, new ItemStack(item));
         entityData.set(LIT, module != null && module.enabled() && def != null && def.behavior().equals("lamp"));
-        Vec3 pos = spec.position().yRot((float)Math.toRadians(-chair.getYRot())).add(chair.position());
-        setPos(pos); setYRot(chair.getYRot() + spec.yaw());
+        setPos(worldAnchor(chair.position(), chair.getYRot(), spec.position()));
+        setYRot(chair.getYRot() + spec.yaw());
     }
     @Override public EntityDimensions getDimensions(Pose pose) {
         float size = entityData.get(SIZE);

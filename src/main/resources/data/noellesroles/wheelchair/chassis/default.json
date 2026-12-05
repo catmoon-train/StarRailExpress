@@ -9,53 +9,10 @@
       ],
       "yaw": 0,
       "size": 0.34,
-      "load": 1,
-      "allow": [
-        "#light"
-      ],
-      "install": {
-        "ticks": 40
-      },
-      "remove": {
-        "ticks": 60
-      }
-    },
-    "left": {
-      "name": "left",
-      "position": [
-        0.48,
-        0.53,
-        0
-      ],
-      "yaw": -90,
-      "size": 0.34,
-      "load": 3,
+      "load": 6,
       "allow": [
         "#light",
-        "#power",
-        "#storage"
-      ],
-      "install": {
-        "ticks": 40
-      },
-      "remove": {
-        "ticks": 60
-      }
-    },
-    "right": {
-      "name": "right",
-      "position": [
-        -0.48,
-        0.53,
-        0
-      ],
-      "yaw": 90,
-      "size": 0.34,
-      "load": 3,
-      "allow": [
-        "#light",
-        "#power",
-        "#storage"
+        "#accessory"
       ],
       "install": {
         "ticks": 40
@@ -73,10 +30,11 @@
       ],
       "yaw": 180,
       "size": 0.34,
-      "load": 4,
+      "load": 8,
       "allow": [
         "#power",
-        "#storage"
+        "#storage",
+        "#accessory"
       ],
       "install": {
         "ticks": 40
@@ -124,14 +82,31 @@
       "remove": {
         "ticks": 60
       }
+    },
+    "body": {
+      "name": "body",
+      "position": [
+        0,
+        0.3,
+        0
+      ],
+      "yaw": 0,
+      "size": 0.34,
+      "load": 32,
+      "allow": [
+        "#body"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      }
     }
   },
   "modules": {
-    "track_left": {
-      "type": "noellesroles:wheel"
-    },
-    "track_right": {
-      "type": "noellesroles:wheel"
+    "body": {
+      "type": "noellesroles:seat"
     }
   }
 }

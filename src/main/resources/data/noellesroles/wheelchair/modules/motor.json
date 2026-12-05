@@ -1,0 +1,8 @@
+{
+  "behavior": "motor",
+  "icon": "noellesroles:chair_motor",
+  "tags": [
+    "power"
+  ],
+  "weight": 2
+}

@@ -31,6 +31,7 @@ public final class ChairManagement {
     }
     private static final Map<ServerPlayer, UUID> viewers = new WeakHashMap<>();
     public static void register() {
+        ChairCannon.register();
         net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
             var stack = player.getItemInHand(hand);
             if (!player.getAbilities().mayBuild && !player.isSpectator() && (stack.getItem() instanceof ModularChairItem || stack.getItem() instanceof org.agmas.noellesroles.content.item.WheelchairItem))
@@ -47,13 +48,17 @@ public final class ChairManagement {
         ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(ChairCatalog.INSTANCE);
         PayloadTypeRegistry.playS2C().register(ChairGuide.ID, ChairGuide.STREAM);
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register((player, joined) ->
-            ServerPlayNetworking.send(player, new ChairGuide(ChairCatalog.INSTANCE.definitions, ChairCatalog.INSTANCE.chassis.slots())));
+            ServerPlayNetworking.send(player, ChairCatalog.INSTANCE.guide()));
         PayloadTypeRegistry.playC2S().register(Request.ID, Request.CODEC);
         PayloadTypeRegistry.playS2C().register(View.ID, View.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Request.ID, (req, ctx) -> handle(ctx.player(), req));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> viewers.remove(handler.player));
     }
     private static void handle(ServerPlayer p, Request req) {
+        if (req.action.equals("fire") || req.action.equals("leave_aim")) {
+            ChairCannon.input(p,req.entity,req.action.equals("fire"));
+            return;
+        }
         var target = p.level().getEntity(req.entity);
         var chair = target instanceof WheelchairModuleEntity part ? part.chair() : target instanceof ModularWheelchairEntity c ? c : null;
         if (chair == null || !chair.isAlive() || p.distanceToSqr(chair) > 64 || !(p.isCreative() || p.isSpectator())) {
@@ -74,6 +79,7 @@ public final class ChairManagement {
         JsonObject slots = new JsonObject();
         chair.slots.forEach((key, slot) -> {
             JsonObject entry = new JsonObject();
+            entry.addProperty("weight",chair.weight(key));
             entry.add("spec", SlotSpec.CODEC.encodeStart(JsonOps.INSTANCE, slot).getOrThrow());
             var m = chair.modules.get(key);
             if (m != null) {
@@ -92,7 +98,7 @@ public final class ChairManagement {
     }
     private static void edit(ModularWheelchairEntity chair, Request req) {
         String id = req.slot;
-        if (!id.matches("[a-z0-9_-]{1,48}")) throw new IllegalArgumentException();
+        if (!id.matches("[a-z0-9_-]+(/[a-z0-9_-]+)*")) throw new IllegalArgumentException();
         var slot = chair.slots.get(id);
         var module = chair.modules.get(id);
         switch (req.action) {
@@ -102,7 +108,7 @@ public final class ChairManagement {
                     || ModuleInteractionCondition.Registry.find(spec.install().condition()) == null
                     || ModuleInteractionCondition.Registry.find(spec.remove().condition()) == null
                     || module != null && !spec.accepts(module.type(), ChairCatalog.INSTANCE.definitions.get(module.type()))) throw new IllegalArgumentException();
-                chair.slots.put(id, spec);
+                chair.updateSlot(id, spec);
             }
             case "delete" -> {
                 if (module != null || slot == null) throw new IllegalArgumentException();
@@ -111,21 +117,21 @@ public final class ChairManagement {
             case "install" -> {
                 var type = ResourceLocation.parse(req.value);
                 var def = ChairCatalog.INSTANCE.definitions.get(type);
-                if (slot == null || !slot.accepts(type, def) || (module != null && module.type().equals(type))) throw new IllegalArgumentException();
-                if (module != null) chair.spawnAtLocation(ChairModuleItem.stack(module));
-                chair.modules.put(id, new ModuleInstance(type, def.behavior().equals("battery") ? def.capacity() : 0, false, List.of()));
+                if (slot == null || !chair.canInstall(id,type) || (module != null && module.type().equals(type))) throw new IllegalArgumentException();
+                if (module != null) chair.spawnAtLocation(ChairModuleItem.stack(chair.detached(id)));
+                chair.replaceModule(id, new ModuleInstance(type, def.behavior().equals("battery") ? def.capacity() : 0, false, List.of()));
             }
             case "remove" -> {
-                if (module == null) throw new IllegalArgumentException();
-                chair.spawnAtLocation(ChairModuleItem.stack(module));
-                chair.modules.remove(id);
+                if (module == null || chair.hasChildren(id)) throw new IllegalArgumentException();
+                chair.spawnAtLocation(ChairModuleItem.stack(chair.detached(id)));
+                chair.replaceModule(id,null);
             }
             case "charge" -> {
                 int charge = Integer.parseInt(req.value);
                 var def = module == null ? null : ChairCatalog.INSTANCE.definitions.get(module.type());
                 if (def == null) throw new IllegalArgumentException();
                 if (def.behavior().equals("cargo") && charge >= module.cargo().size() && charge <= 54) {
-                    chair.modules.put(id, new ModuleInstance(module.type(), module.charge(), module.enabled(), module.cargo(), Optional.of(charge)));
+                    chair.modules.put(id, new ModuleInstance(module.type(), module.charge(), module.enabled(), module.cargo(), Optional.of(charge), module.mounts()));
                 } else if (def.behavior().equals("battery") && charge >= 0 && charge <= def.capacity()) {
                     chair.modules.put(id, module.charge(charge));
                 } else throw new IllegalArgumentException();

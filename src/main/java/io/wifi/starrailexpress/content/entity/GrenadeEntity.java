@@ -60,6 +60,21 @@ public class GrenadeEntity extends NoHeavyWaterInfluencedThrowableItemProjectile
         super(TMMEntities.GRENADE, world);
     }
 
+    private java.util.UUID launchChair;
+
+    public void setLaunchChair(org.agmas.noellesroles.wheelchair.ModularWheelchairEntity chair) {
+        launchChair = chair.getUUID();
+    }
+
+    @Override
+    protected boolean canHitEntity(Entity target) {
+        if (launchChair != null) {
+            Entity chassis = target instanceof org.agmas.noellesroles.wheelchair.WheelchairModuleEntity part ? part.chair() : target;
+            if (chassis != null && launchChair.equals(chassis.getUUID())) return false;
+        }
+        return super.canHitEntity(target);
+    }
+
     @Override
     protected Item getDefaultItem() {
         return TMMItems.GRENADE;

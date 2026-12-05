@@ -110,8 +110,9 @@ final class ChairScreen extends Screen {
             int third=inner/3;
             button(x,bottom-22,third,tr("new_mount"),()->{
                 int n=1;
-                while(slots.has("mount_"+n)) n++;
-                pendingSlot="mount_"+n;
+                String prefix = hasShiftDown() && !installed().isEmpty() ? selected + "/" : "";
+                while(slots.has(prefix+"mount_"+n)) n++;
+                pendingSlot=prefix+"mount_"+n;
                 JsonObject fresh=draft.deepCopy(); fresh.addProperty("name",pendingSlot);
                 var position=fresh.getAsJsonArray("position");
                 double y=position.get(1).getAsDouble();
@@ -240,7 +241,7 @@ final class ChairScreen extends Screen {
         }
         var current=slots.getAsJsonObject(selected);
         if(current!=null && current.has("module")){
-            var status=tr("state",current.get("module").getAsString(),current.get("charge").getAsInt(),current.get("cargo").getAsInt());
+            var status=tr("mount_weight",current.get("weight").getAsInt(),draft.get("load").getAsInt()).copy().append("  ").append(tr("state",current.get("module").getAsString(),current.get("charge").getAsInt(),current.get("cargo").getAsInt()));
             g.drawString(font,font.plainSubstrByWidth(status.getString(),pane-left-12),left+7,top+23,0xffd5cbb6);
         }
         if(value!=null)g.drawString(font,tr("preview.value"),pane+8,bottom-38,0xffddd4bb);

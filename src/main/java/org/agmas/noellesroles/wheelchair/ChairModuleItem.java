@@ -34,14 +34,18 @@ public final class ChairModuleItem extends Item {
         tips.add(Component.literal(module.type().toString()));
         if (def == null) return;
         tips.add(Component.translatable("chair.tip.weight", def.weight(), String.join(", ", def.tags())));
-        var compatible = guide.slots().values().stream().filter(slot -> slot.accepts(module.type(), def))
-            .map(slot -> ChairGuide.name(slot.name()).getString()).sorted().toList();
+        var compatible = java.util.stream.Stream.concat(guide.slots().values().stream(),
+                guide.modules().values().stream().filter(parent -> !parent.inheritRules())
+                    .flatMap(parent -> parent.slots().values().stream())).filter(slot -> slot.accepts(module.type(), def))
+            .map(slot -> ChairGuide.name(slot.name()).getString()).distinct().sorted().toList();
         tips.add(Component.translatable("chair.tip.mounts", String.join(" / ", compatible)));
+        for (var child : module.layout(def).slots().values())
+            tips.add(Component.translatable("chair.tip.slot",ChairGuide.name(child.name()),child.load()));
         if (def.behavior().equals("wheel") || def.behavior().equals("track")) tips.add(Component.translatable("chair.tip.speed",def.speed()));
         switch (def.behavior()) {
             case "battery" -> tips.add(Component.translatable("chair.tip.power", module.charge(), def.capacity()));
             case "cargo" -> tips.add(Component.translatable("chair.tip.storage", module.cargo().size(), module.capacity(def)));
-            case "lamp", "track" -> tips.add(Component.translatable("chair.tip." + def.behavior()));
+            case "lamp", "track", "motor", "dock", "seat", "cannon" -> tips.add(Component.translatable("chair.tip." + def.behavior()));
         }
     }
 }

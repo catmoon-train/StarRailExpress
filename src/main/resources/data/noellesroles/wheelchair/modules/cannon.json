@@ -1,0 +1,8 @@
+{
+  "behavior": "cannon",
+  "icon": "noellesroles:chair_cannon",
+  "tags": [
+    "accessory"
+  ],
+  "weight": 3
+}

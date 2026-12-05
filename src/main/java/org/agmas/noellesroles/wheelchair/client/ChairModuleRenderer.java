@@ -21,19 +21,25 @@ public final class ChairModuleRenderer extends EntityRenderer<WheelchairModuleEn
         if (!part.occupied() && (viewer == null || !viewer.isCreative() || viewer.isSpectator())) return;
         var chair = part.chair();
         if (chair == null) return;
-        float bodyYaw = net.minecraft.util.Mth.rotLerp(delta, chair.yBodyRotO, chair.yBodyRot);
-        var anchor = part.anchor().yRot((float) Math.toRadians(-bodyYaw)).add(chair.getPosition(delta));
+        float bodyYaw = net.minecraft.util.Mth.rotLerp(delta, chair.yRotO, chair.getYRot());
+        var anchor = WheelchairModuleEntity.worldAnchor(chair.getPosition(delta), bodyYaw, part.anchor());
+        // The dispatcher starts at the independently tracked part; draw relative to the rendered chassis.
         var offset = anchor.subtract(part.getPosition(delta));
         pose.pushPose();
         pose.translate(offset.x, offset.y, offset.z);
-        draw(items, part.getItem(), part.getBbWidth(), bodyYaw + part.heading(), pose, buffers, light, part.level());
+        draw(items, part.getItem(), part.getBbWidth(), bodyYaw + part.heading(), part.aimPitch(), pose, buffers, light, part.level());
         pose.popPose();
     }
     static void draw(ItemRenderer items, net.minecraft.world.item.ItemStack stack, float size, float yaw,
                      PoseStack pose, MultiBufferSource buffers, int light, net.minecraft.world.level.Level level) {
+        draw(items,stack,size,yaw,0,pose,buffers,light,level);
+    }
+    private static void draw(ItemRenderer items, net.minecraft.world.item.ItemStack stack, float size, float yaw, float pitch,
+                     PoseStack pose, MultiBufferSource buffers, int light, net.minecraft.world.level.Level level) {
         pose.pushPose();
         pose.translate(0, size / 2, 0);
         pose.mulPose(Axis.YP.rotationDegrees(-yaw));
+        pose.mulPose(Axis.XP.rotationDegrees(pitch));
         float scale = size / .34f;
         pose.scale(scale, scale, scale);
         items.renderStatic(stack, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, pose, buffers, level, 0);
