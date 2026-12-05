@@ -5082,6 +5082,7 @@
   "block.noellesroles.train_departure": "列車出發點",
   "block.noellesroles.train_destination": "列車終點",
   "block.noellesroles.train_timetable": "列車時刻表",
+  "block.noellesroles.ebony_train_timetable": "烏木列車時刻表",
   "block.noellesroles.train_timetable.countdown": "%s班次：還有 %s 秒到站",
   "block.noellesroles.train_timetable.no_train": "當前沒有列車班次",
   "item.noellesroles.train_model_selector": "列車模型框選器",

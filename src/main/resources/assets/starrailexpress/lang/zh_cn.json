@@ -5113,6 +5113,7 @@
   "block.noellesroles.train_departure": "列车出发点",
   "block.noellesroles.train_destination": "列车终点",
   "block.noellesroles.train_timetable": "列车时刻表",
+  "block.noellesroles.ebony_train_timetable": "乌木列车时刻表",
   "block.noellesroles.train_timetable.countdown": "%s班次：还有 %s 秒到站",
   "block.noellesroles.train_timetable.no_train": "当前没有列车班次",
   "item.noellesroles.train_model_selector": "列车模型框选器",

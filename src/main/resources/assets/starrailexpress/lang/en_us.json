@@ -5063,6 +5063,7 @@
   "block.noellesroles.train_departure": "Train Departure",
   "block.noellesroles.train_destination": "Train Destination",
   "block.noellesroles.train_timetable": "Train Timetable",
+  "block.noellesroles.ebony_train_timetable": "Ebony Train Timetable",
   "block.noellesroles.train_timetable.countdown": "Train %s: %ss until arrival",
   "block.noellesroles.train_timetable.no_train": "No train service",
   "item.noellesroles.train_model_selector": "Train Model Selector",

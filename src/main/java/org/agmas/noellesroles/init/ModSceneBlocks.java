@@ -248,13 +248,17 @@ public interface ModSceneBlocks {
     /** 列车时刻表：3 格长 × 2 格高的板状装饰方块。 */
     Block TRAIN_TIMETABLE = registerBlock("train_timetable",
             new TrainTimetableBlock(Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion()));
+    /** 乌木风格列车时刻表：排版与功能同上，仅材质为乌木 + 黄铜。 */
+    Block EBONY_TRAIN_TIMETABLE = registerBlock("ebony_train_timetable",
+            new EbonyTrainTimetableBlock(Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion()));
 
     BlockEntityType<TrainDepartureBlockEntity> TRAIN_DEPARTURE_ENTITY = blockEntityRegistrar.create(
             "train_departure", BlockEntityType.Builder.of(TrainDepartureBlockEntity::new, TRAIN_DEPARTURE));
     BlockEntityType<TrainDestinationBlockEntity> TRAIN_DESTINATION_ENTITY = blockEntityRegistrar.create(
             "train_destination", BlockEntityType.Builder.of(TrainDestinationBlockEntity::new, TRAIN_DESTINATION));
     BlockEntityType<TrainTimetableBlockEntity> TRAIN_TIMETABLE_ENTITY = blockEntityRegistrar.create(
-            "train_timetable", BlockEntityType.Builder.of(TrainTimetableBlockEntity::new, TRAIN_TIMETABLE));
+            "train_timetable", BlockEntityType.Builder.of(TrainTimetableBlockEntity::new,
+                    TRAIN_TIMETABLE, EBONY_TRAIN_TIMETABLE));
 
     // ───────────────────────── 注册 ─────────────────────────
 
