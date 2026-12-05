@@ -688,6 +688,16 @@ public class ModPacketsReciever {
           });
         });
 
+    // 返魂义警「附魂」：接收器只做薄转发，职业 / 目标校验都在 handlePossessChoice 内
+    ServerPlayNetworking.registerGlobalReceiver(
+        org.agmas.noellesroles.packet.ReturnVigilantePossessC2SPacket.ID, (payload, context) -> {
+          context.server().execute(() -> {
+            if (!(context.player() instanceof ServerPlayer player)) return;
+            org.agmas.noellesroles.game.roles.vigilante.returnvigilante.ReturnVigilanteRole
+                .handlePossessChoice(player, payload);
+          });
+        });
+
     // 阿蒙背包点选玩家包：附身到点选的成熟宿主身上（进入附身）。校验由 setPossessTarget 内部处理。
     ServerPlayNetworking.registerGlobalReceiver(ModPackets.AMON_SELECT_TARGET_PACKET, (payload, context) -> {
       if (context.player().hasEffect(ModEffects.SAFE_TIME))// 安全时间

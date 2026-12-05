@@ -7,40 +7,56 @@ import io.wifi.starrailexpress.cca.SREAbilityPlayerComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import org.agmas.noellesroles.component.DeathPenaltyComponent;
 import org.agmas.noellesroles.component.ModComponents;
 import org.agmas.noellesroles.init.ModEffects;
+import org.agmas.noellesroles.role.ModRoles;
 import org.jetbrains.annotations.NotNull;
 import org.ladysnake.cca.api.v3.component.ComponentKey;
 import org.ladysnake.cca.api.v3.component.tick.ServerTickingComponent;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 
 /**
  * 返魂义警的跨职业状态。
  *
  * <p>复生期间玩家会临时变成义警，因此次数、冷却与限时不能放进会随转职清空的 RoleData；
  * 这里参照傀儡师使用独立组件，并由开局 / 局末事件统一清理，避免跨局残留。
+ * 两种技能各自独立计算次数与冷却，附身视角也在这里统一维护与解除。
  */
 public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTickingComponent {
     /** 组件键。 */
     public static final ComponentKey<ReturnVigilantePlayerComponent> KEY = ModComponents.RETURN_VIGILANTE;
 
-    /** 一局最多释放两次。 */
+    /** 反生一局最多释放两次。 */
     public static final int MAX_USES = 2;
-    /** 必须在开局这段时间内首次使用技能。 */
+    /** 必须在开局这段时间内首次释放反生。 */
     public static final int TIME_LIMIT_SECONDS = 150;
-    /** 每次释放后的冷却。 */
+    /** 反生每次释放后的冷却。 */
     public static final int COOLDOWN_SECONDS = 240;
+    /** 附魂一局最多释放三次。 */
+    public static final int MAX_POSSESS_USES = 3;
+    /** 附魂每次释放后的冷却。 */
+    public static final int POSSESS_COOLDOWN_SECONDS = 60;
 
     private final Player player;
 
     private int usesLeft = MAX_USES;
     private long skillReadyTick = 0L;
     private long deadlineTick = 0L;
+    private int possessUsesLeft = MAX_POSSESS_USES;
+    private long possessReadyTick = 0L;
 
     /** 等待复生（尚未变成义警）。 */
     private boolean awaitingRebirth = false;
@@ -54,6 +70,9 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
     private boolean roundInitialized = false;
 
     private boolean awaitingPick = false;
+    private boolean awaitingPossessPick = false;
+    /** 当前围观的玩家；为空表示看自己的视角。 */
+    private UUID possessionTargetUuid = null;
 
     public ReturnVigilantePlayerComponent(Player player) {
         this.player = player;
@@ -70,11 +89,14 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
         usesLeft = MAX_USES;
         skillReadyTick = 0L;
         deadlineTick = SRE.getTicksFromGameStart() + TIME_LIMIT_SECONDS * 20L;
+        possessUsesLeft = MAX_POSSESS_USES;
+        possessReadyTick = 0L;
         awaitingRebirth = true;
         roundInitialized = true;
         applyRestrictions(sp);
         syncSkillState(sp);
         sync();
+        possessRandom(sp);
     }
 
     @Override
@@ -84,15 +106,21 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
 
     @Override
     public void clear() {
+        if (player instanceof ServerPlayer sp && !sp.level().isClientSide()) {
+            releasePossession(sp);
+        }
         usesLeft = MAX_USES;
         skillReadyTick = 0L;
         deadlineTick = 0L;
+        possessUsesLeft = MAX_POSSESS_USES;
+        possessReadyTick = 0L;
         awaitingRebirth = false;
         reborn = false;
         trulyDead = false;
         rebornTransition = false;
         roundInitialized = false;
         awaitingPick = false;
+        awaitingPossessPick = false;
         clearRestrictions();
     }
 
@@ -118,7 +146,7 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
     }
 
     /**
-     * 技能是否可用：仅等待复生的旁观者、次数未用尽且未真正死亡。
+     * 反生技能是否可用：仅等待复生的旁观者、次数未用尽且未真正死亡。
      * 开局限时只约束首次释放；之后按四分钟冷却等待第二次。
      */
     public boolean canUseSkill(ServerPlayer sp) {
@@ -130,30 +158,57 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
         return usesLeft < MAX_USES || now < deadlineTick;
     }
 
-    /** 确认复生后才记录次数与冷却；统一技能系统同步扣减。 */
-    public void consumeSkill(ServerPlayer sp) {
-        usesLeft = Math.max(0, usesLeft - 1);
-        skillReadyTick = SRE.getTicksFromGameStart() + COOLDOWN_SECONDS * 20L;
-        awaitingPick = false;
-        if (usesLeft <= 0) {
-            clearRestrictions();
+    /** 附魂同样只能在等待复生的旁观状态下使用。 */
+    public boolean canUsePossessSkill(ServerPlayer sp) {
+        if (sp.level().isClientSide()) return false;
+        if (trulyDead || !awaitingRebirth || reborn || usesLeft <= 0) return false;
+        if (possessUsesLeft <= 0 || awaitingPossessPick || awaitingPick) return false;
+        if (!sp.isSpectator()) return false;
+        return SRE.getTicksFromGameStart() >= possessReadyTick;
+    }
+
+    /** 确认复生 / 确认附魂后才记录次数与冷却；统一技能系统同步扣减。 */
+    public void consumeSkill(ServerPlayer sp, ResourceLocation skillId) {
+        long now = SRE.getTicksFromGameStart();
+        if (ReturnVigilanteRole.POSSESS_SKILL_ID.equals(skillId)) {
+            possessUsesLeft = Math.max(0, possessUsesLeft - 1);
+            possessReadyTick = now + POSSESS_COOLDOWN_SECONDS * 20L;
+            awaitingPossessPick = false;
+        } else {
+            usesLeft = Math.max(0, usesLeft - 1);
+            skillReadyTick = now + COOLDOWN_SECONDS * 20L;
+            awaitingPick = false;
+            if (usesLeft <= 0) {
+                releasePossession(sp);
+                clearRestrictions();
+            }
         }
-        RoleSkill.getDefinitions(org.agmas.noellesroles.role.ModRoles.RETURN_VIGILANTE).stream()
-                .filter(definition -> definition.id().equals(ReturnVigilanteRole.SKILL_ID))
+        RoleSkill.getDefinitions(ModRoles.RETURN_VIGILANTE).stream()
+                .filter(definition -> definition.id().equals(skillId))
                 .findFirst()
                 .ifPresent(definition -> SREAbilityPlayerComponent.KEY.get(sp).markSkillUsed(definition));
         syncSkillState(sp);
         sync();
     }
 
-    /** 打开 / 关闭选择页面标记；取消页面不会消耗技能次数与冷却。 */
+    /** 打开 / 关闭反生选择页面标记；取消页面不会消耗技能次数与冷却。 */
     public void setAwaitingPick(boolean awaiting) {
         awaitingPick = awaiting;
         sync();
     }
 
+    /** 打开 / 关闭附魂选择页面标记；取消页面不会消耗技能次数与冷却。 */
+    public void setAwaitingPossessPick(boolean awaiting) {
+        awaitingPossessPick = awaiting;
+        sync();
+    }
+
     public boolean isAwaitingPick() {
         return awaitingPick;
+    }
+
+    public boolean isAwaitingPossessPick() {
+        return awaitingPossessPick;
     }
 
     public boolean isWaitingRebirth() {
@@ -176,37 +231,47 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
         return trulyDead;
     }
 
-    /** 复生成功：清限制，改由义警身份继续游戏。 */
+    /** 复生成功：立刻离开观察者视角，清限制，改由义警身份继续游戏。 */
     public void markReborn(ServerPlayer sp) {
+        releasePossession(sp);
         reborn = true;
         awaitingRebirth = false;
         awaitingPick = false;
+        awaitingPossessPick = false;
         clearRestrictions();
         sync();
     }
 
-    /** 义警死亡后回到返魂义警；若次数用尽则不再恢复限制。 */
+    /** 义警死亡后回到返魂义警；若次数用尽则不再恢复限制，否则随机跟随一名玩家。 */
     public void onRebornDeath(ServerPlayer sp) {
         reborn = false;
         awaitingRebirth = !trulyDead;
         awaitingPick = false;
+        awaitingPossessPick = false;
         if (!trulyDead && usesLeft > 0 && sp.isSpectator()) {
             applyRestrictions(sp);
+            syncSkillState(sp);
+            sync();
+            possessRandom(sp);
         } else {
+            releasePossession(sp);
             clearRestrictions();
+            syncSkillState(sp);
+            sync();
         }
-        syncSkillState(sp);
-        sync();
     }
 
     /** 真正死亡：次数清零、技能永久不可用，并禁止任何复活入口。 */
     public void trueDeath(ServerPlayer sp) {
         if (trulyDead) return;
+        releasePossession(sp);
         trulyDead = true;
         awaitingRebirth = false;
         reborn = false;
         awaitingPick = false;
+        awaitingPossessPick = false;
         usesLeft = 0;
+        possessUsesLeft = 0;
         clearRestrictions();
         SREAbilityPlayerComponent.KEY.get(sp).setExited(true);
         syncSkillState(sp);
@@ -217,6 +282,47 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
     public static boolean isTrulyDead(Player player) {
         if (player == null || player.level().isClientSide()) return false;
         return KEY.maybeGet(player).map(c -> c.trulyDead).orElse(false);
+    }
+
+    /** 开局或义警死亡后，随机以旁观视角跟随一名仍在场上的玩家。 */
+    public boolean possessRandom(ServerPlayer sp) {
+        if (sp.level().isClientSide() || !sp.isSpectator()) return false;
+        if (trulyDead || reborn || !awaitingRebirth || usesLeft <= 0) return false;
+        List<ServerPlayer> candidates = new ArrayList<>();
+        for (ServerPlayer candidate : sp.serverLevel().players()) {
+            if (candidate.getUUID().equals(sp.getUUID())) continue;
+            if (GameUtils.isPlayerAliveAndSurvival(candidate)) {
+                candidates.add(candidate);
+            }
+        }
+        if (candidates.isEmpty()) return false;
+        ServerPlayer target = candidates.get(sp.serverLevel().getRandom().nextInt(candidates.size()));
+        return possess(sp, target.getUUID());
+    }
+
+    /** 将旁观视角切换到指定玩家。 */
+    public boolean possess(ServerPlayer sp, UUID targetUuid) {
+        if (sp.level().isClientSide() || targetUuid == null || targetUuid.equals(sp.getUUID())) return false;
+        Entity target = sp.serverLevel().getPlayerByUUID(targetUuid);
+        if (!(target instanceof ServerPlayer targetPlayer)
+                || !GameUtils.isPlayerAliveAndSurvival(targetPlayer)) return false;
+        possessionTargetUuid = targetUuid;
+        sp.setCamera(targetPlayer);
+        sp.displayClientMessage(Component.translatable(
+                        "message.noellesroles.return_vigilante.possessed", targetPlayer.getDisplayName())
+                .withStyle(ChatFormatting.LIGHT_PURPLE), false);
+        sync();
+        return true;
+    }
+
+    /** 立刻回到自己的视角；所有中断条件都走这里，避免附魂状态跨局残留。 */
+    public void releasePossession(ServerPlayer sp) {
+        if (possessionTargetUuid == null) return;
+        possessionTargetUuid = null;
+        if (sp.getCamera() != sp) {
+            sp.setCamera(sp);
+        }
+        sync();
     }
 
     private void applyRestrictions(ServerPlayer sp) {
@@ -241,10 +347,18 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
     /** 统一技能系统的次数 / 冷却显示与本组件保持一致。 */
     public void syncSkillState(ServerPlayer sp) {
         SREAbilityPlayerComponent ability = SREAbilityPlayerComponent.KEY.get(sp);
-        var state = ability.getSkillState(ReturnVigilanteRole.SKILL_ID);
-        state.maxCharges = MAX_USES;
-        state.charges = usesLeft;
-        state.cooldown = (int) Math.max(0L, skillReadyTick - SRE.getTicksFromGameStart());
+        long now = SRE.getTicksFromGameStart();
+
+        var rebirth = ability.getSkillState(ReturnVigilanteRole.SKILL_ID);
+        rebirth.maxCharges = MAX_USES;
+        rebirth.charges = usesLeft;
+        rebirth.cooldown = (int) Math.max(0L, skillReadyTick - now);
+
+        var possess = ability.getSkillState(ReturnVigilanteRole.POSSESS_SKILL_ID);
+        possess.maxCharges = MAX_POSSESS_USES;
+        possess.charges = possessUsesLeft;
+        possess.cooldown = (int) Math.max(0L, possessReadyTick - now);
+
         ability.sync();
     }
 
@@ -252,15 +366,33 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
     public void serverTick() {
         if (!(player instanceof ServerPlayer sp) || sp.level().isClientSide()) return;
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(sp.level());
-        if (!game.isRunning()) return;
+        if (!game.isRunning()) {
+            releasePossession(sp);
+            return;
+        }
+        if (possessionTargetUuid != null) {
+            if (trulyDead || reborn || !awaitingRebirth || usesLeft <= 0) {
+                releasePossession(sp);
+                return;
+            }
+            Entity target = sp.serverLevel().getPlayerByUUID(possessionTargetUuid);
+            if (!(target instanceof ServerPlayer targetPlayer)
+                    || !GameUtils.isPlayerAliveAndSurvival(targetPlayer)) {
+                releasePossession(sp);
+                return;
+            }
+            if (sp.getCamera() != targetPlayer) {
+                sp.setCamera(targetPlayer);
+            }
+        }
         if (trulyDead || !awaitingRebirth || reborn) return;
-        if (!game.isRole(sp, org.agmas.noellesroles.role.ModRoles.RETURN_VIGILANTE)) return;
+        if (!game.isRole(sp, ModRoles.RETURN_VIGILANTE)) return;
         if (usesLeft <= 0) {
             clearRestrictions();
             return;
         }
         if (!sp.isSpectator()) return;
-        // 150 秒限时只管首次释放；用过一次后只剩四分钟冷却，不再受开局限时约束。
+        // 150 秒限时只管首次反生；用过一次后只剩四分钟冷却，不再受开局限时约束。
         if (usesLeft == MAX_USES && SRE.getTicksFromGameStart() >= deadlineTick) {
             trueDeath(sp);
             GameUtils.forceKillPlayer(sp, false, null, GameConstants.DeathReasons.FELL_OUT_OF_TRAIN);
@@ -276,10 +408,14 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
         tag.putInt("usesLeft", usesLeft);
         tag.putLong("skillReadyTick", skillReadyTick);
         tag.putLong("deadlineTick", deadlineTick);
+        tag.putInt("possessUsesLeft", possessUsesLeft);
+        tag.putLong("possessReadyTick", possessReadyTick);
         tag.putBoolean("awaitingRebirth", awaitingRebirth);
         tag.putBoolean("reborn", reborn);
         tag.putBoolean("trulyDead", trulyDead);
         tag.putBoolean("awaitingPick", awaitingPick);
+        tag.putBoolean("awaitingPossessPick", awaitingPossessPick);
+        tag.putString("possessionTarget", possessionTargetUuid == null ? "" : possessionTargetUuid.toString());
     }
 
     @Override
@@ -287,10 +423,19 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
         usesLeft = tag.getInt("usesLeft");
         skillReadyTick = tag.getLong("skillReadyTick");
         deadlineTick = tag.getLong("deadlineTick");
+        possessUsesLeft = tag.getInt("possessUsesLeft");
+        possessReadyTick = tag.getLong("possessReadyTick");
         awaitingRebirth = tag.getBoolean("awaitingRebirth");
         reborn = tag.getBoolean("reborn");
         trulyDead = tag.getBoolean("trulyDead");
         awaitingPick = tag.getBoolean("awaitingPick");
+        awaitingPossessPick = tag.getBoolean("awaitingPossessPick");
+        String target = tag.getString("possessionTarget");
+        try {
+            possessionTargetUuid = target.isEmpty() ? null : UUID.fromString(target);
+        } catch (IllegalArgumentException ignored) {
+            possessionTargetUuid = null;
+        }
     }
 
     /** 由统一事件显式同步，避免每 tick 发包。 */
