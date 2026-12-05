@@ -1,6 +1,5 @@
 package org.agmas.noellesroles.client.screen;
 
-import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.client.gui.widget.SreButton;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -98,12 +97,12 @@ public class StockScreen extends Screen {
         if (player == null) {
             return;
         }
-        var data = RoleData.getOptional(InvestorRoleData.class, player);
-        if (data.isPresent() && !data.get().tokenMarketAvailable && page == 1) {
+        var data = InvestorRoleData.get(player);
+        if (data != null && !data.tokenMarketAvailable && page == 1) {
             page = 0;
         }
         if (nextButton != null) {
-            nextButton.active = data.isEmpty() || data.get().tokenMarketAvailable;
+            nextButton.active = data == null || data.tokenMarketAvailable;
         }
         if (player.tickCount % SYNC_TICKS == 0) {
             requestSync();
@@ -132,15 +131,12 @@ public class StockScreen extends Screen {
 
         g.drawString(font, title, px + 12, py + 10, GOLD, false);
         var player = Minecraft.getInstance().player;
-        var dataOpt = player == null
-                ? java.util.Optional.<InvestorRoleData>empty()
-                : RoleData.getOptional(InvestorRoleData.class, player);
-        if (dataOpt.isEmpty()) {
+        InvestorRoleData data = player == null ? null : InvestorRoleData.get(player);
+        if (data == null) {
             g.drawString(font, Component.translatable("screen.noellesroles.stock.loading"),
                     px + 12, py + 34, MUTED, false);
             return;
         }
-        InvestorRoleData data = dataOpt.get();
 
         String pageName = page == 0 ? "screen.noellesroles.stock.gold" : "screen.noellesroles.stock.token";
         g.drawString(font, Component.translatable(pageName).withStyle(net.minecraft.ChatFormatting.BOLD),

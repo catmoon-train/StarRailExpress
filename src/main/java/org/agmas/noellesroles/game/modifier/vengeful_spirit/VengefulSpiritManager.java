@@ -25,6 +25,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.noellesroles.role.TraitorAndModifiers;
+import org.agmas.noellesroles.voice.NoellesrolesVoiceChatPlugin;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -67,6 +68,7 @@ public final class VengefulSpiritManager {
     }
 
     public static void clearAll() {
+        POSSESSING_TARGET.keySet().forEach(NoellesrolesVoiceChatPlugin::resetSpiritVoiceGroup);
         POSSESSING_TARGET.clear();
     }
 
@@ -74,8 +76,17 @@ public final class VengefulSpiritManager {
         if (uuid == null) {
             return;
         }
+        if (POSSESSING_TARGET.containsKey(uuid)) {
+            NoellesrolesVoiceChatPlugin.resetSpiritVoiceGroup(uuid);
+        }
+        POSSESSING_TARGET.entrySet().removeIf(entry -> {
+            if (!uuid.equals(entry.getValue())) {
+                return false;
+            }
+            NoellesrolesVoiceChatPlugin.resetSpiritVoiceGroup(entry.getKey());
+            return true;
+        });
         POSSESSING_TARGET.remove(uuid);
-        POSSESSING_TARGET.entrySet().removeIf(entry -> uuid.equals(entry.getValue()));
     }
 
     public static void registerEvents() {
@@ -99,6 +110,7 @@ public final class VengefulSpiritManager {
             if (!detachedSpirits.isEmpty() && victim.getServer() != null) {
                 for (UUID spiritUuid : detachedSpirits) {
                     POSSESSING_TARGET.remove(spiritUuid);
+                    NoellesrolesVoiceChatPlugin.resetSpiritVoiceGroup(spiritUuid);
                     ServerPlayer spirit = victim.getServer().getPlayerList().getPlayer(spiritUuid);
                     if (spirit != null) {
                         spirit.setCamera(spirit);
@@ -121,6 +133,7 @@ public final class VengefulSpiritManager {
                 WorldModifierComponent modifiers = WorldModifierComponent.KEY.get(sp.level());
                 if (modifiers != null && modifiers.isModifier(victimUuid, TraitorAndModifiers.VENGEFUL_SPIRIT)) {
                     POSSESSING_TARGET.put(victimUuid, kp.getUUID());
+                    NoellesrolesVoiceChatPlugin.resetSpiritVoiceGroup(victimUuid);
                     sp.setCamera(kp);
                     sp.displayClientMessage(
                             Component.translatable("message.noellesroles.vengeful_spirit.possess_start",
@@ -145,6 +158,7 @@ public final class VengefulSpiritManager {
                 SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(spirit.level());
                 if (gameWorld == null || gameWorld.getGameStatus() == SREGameWorldComponent.GameStatus.INACTIVE) {
                     POSSESSING_TARGET.remove(spiritUuid);
+                    NoellesrolesVoiceChatPlugin.resetSpiritVoiceGroup(spiritUuid);
                     spirit.setCamera(spirit);
                     continue;
                 }
@@ -155,6 +169,7 @@ public final class VengefulSpiritManager {
                 // 自身复活后脱离目标并移除怨灵修饰符
                 if (GameUtils.isPlayerAliveAndSurvival(spirit)) {
                     POSSESSING_TARGET.remove(spiritUuid);
+                    NoellesrolesVoiceChatPlugin.resetSpiritVoiceGroup(spiritUuid);
                     spirit.setCamera(spirit);
                     WorldModifierComponent modifiers = WorldModifierComponent.KEY.get(spirit.level());
                     if (modifiers != null) {
@@ -171,6 +186,7 @@ public final class VengefulSpiritManager {
                 ServerPlayer target = server.getPlayerList().getPlayer(targetUuid);
                 if (target == null || !GameUtils.isPlayerAliveAndSurvival(target)) {
                     POSSESSING_TARGET.remove(spiritUuid);
+                    NoellesrolesVoiceChatPlugin.resetSpiritVoiceGroup(spiritUuid);
                     spirit.setCamera(spirit);
                     spirit.displayClientMessage(
                             Component.translatable("message.noellesroles.vengeful_spirit.target_died")

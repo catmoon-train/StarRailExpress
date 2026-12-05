@@ -411,6 +411,7 @@ final class GameLifecycle {
         for (ServerPlayer serverPlayerEntity : players) {
             serverPlayerEntity.getInventory().clearContent();
             SREPlayerMoodComponent.KEY.get(serverPlayerEntity).init();
+            org.agmas.noellesroles.role_data.neutral.InvestorRoleData.KEY.get(serverPlayerEntity).init();
             SREPlayerShopComponent.KEY.get(serverPlayerEntity).init();
             SREPlayerPoisonComponent.KEY.get(serverPlayerEntity).init();
             SREPlayerPsychoComponent.KEY.get(serverPlayerEntity).init();

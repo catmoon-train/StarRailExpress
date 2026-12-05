@@ -453,9 +453,7 @@ public class NoellesrolesClient implements ClientModInitializer {
         };
         org.agmas.noellesroles.content.item.StockItem.openScreenCallback = player -> {
             Minecraft client = Minecraft.getInstance();
-            if (client.player == null || player != client.player
-                    || !io.wifi.starrailexpress.cca.SRERoleWorldComponent.KEY.get(player.level())
-                            .isRole(player, org.agmas.noellesroles.role.ModRoles.INVESTOR)) {
+            if (client.player == null || player != client.player) {
                 return false;
             }
             client.execute(() -> {

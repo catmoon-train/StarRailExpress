@@ -59,6 +59,7 @@
     "cardinal-components": [
       "noellesroles:defibrillator",
       "noellesroles:volume",
+      "noellesroles:stock",
       "noellesroles:ability",
       "noellesroles:config",
       "noellesroles:in_control",

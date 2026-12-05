@@ -73,6 +73,11 @@ public class ModComponents implements EntityComponentInitializer, WorldComponent
       ResourceLocation.fromNamespaceAndPath(Noellesroles.MOD_ID, "volume"),
       PlayerVolumeComponent.class);
 
+  /** 股票行情与持仓：所有玩家共用，右键股票即可交易。 */
+  public static final ComponentKey<org.agmas.noellesroles.role_data.neutral.InvestorRoleData> STOCK = ComponentRegistry.getOrCreate(
+      ResourceLocation.fromNamespaceAndPath(Noellesroles.MOD_ID, "stock"),
+      org.agmas.noellesroles.role_data.neutral.InvestorRoleData.class);
+
   public static final ComponentKey<DefibrillatorComponent> DEFIBRILLATOR = ComponentRegistry.getOrCreate(
       ResourceLocation.fromNamespaceAndPath(Noellesroles.MOD_ID, "defibrillator"),
       DefibrillatorComponent.class);
@@ -140,6 +145,11 @@ public class ModComponents implements EntityComponentInitializer, WorldComponent
     registry.beginRegistration(Player.class, VOLUME)
         .respawnStrategy(RespawnCopyStrategy.NEVER_COPY)
         .end(PlayerVolumeComponent::new);
+
+    // 注册股票组件 - 挂在所有玩家身上，任何玩家都能查看行情并买卖
+    registry.beginRegistration(Player.class, STOCK)
+        .respawnStrategy(RespawnCopyStrategy.NEVER_COPY)
+        .end(org.agmas.noellesroles.role_data.neutral.InvestorRoleData::new);
     // 注册死亡惩罚组件
     registry.beginRegistration(Player.class, DEATH_PENALTY)
         .respawnStrategy(RespawnCopyStrategy.NEVER_COPY)

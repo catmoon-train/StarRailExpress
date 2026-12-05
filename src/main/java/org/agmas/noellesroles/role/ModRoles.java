@@ -3996,7 +3996,6 @@ public class ModRoles {
             new org.agmas.noellesroles.game.roles.neutral.investor.InvestorRole(
                     INVESTOR_ID, new Color(70, 130, 180).getRGB(), RoleType.NEUTRALS,
                     SRERole.MoodType.FAKE, Integer.MAX_VALUE, true))
-            .setRoleData(org.agmas.noellesroles.role_data.neutral.InvestorRoleData::new)
             .setCanSeeCoin(true)
             .setCanUseInstinctAndNightVision(false)
             .setInitialCoinCount(300)
