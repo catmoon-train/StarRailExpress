@@ -86,8 +86,7 @@
         "leader",
         "recorder",
         "nianshou",
-        "pelican",
-        "striker"
+        "pelican"
       ]
     },
     {
@@ -154,7 +153,11 @@
         "siege",
         "hunter",
         "cat_killer",
-        "pilot"
+        "pilot",
+        "return_vigilante",
+        "rival_blades",
+        "eagle",
+        "investor"
       ]
     },
     {
@@ -275,7 +278,12 @@
         "scout",
         "scout_captain",
         "forest_mushroom_zombie",
-        "loose_end"
+        "loose_end",
+        "striker",
+        "return_vigilante",
+        "rival_blades",
+        "eagle",
+        "investor"
       ]
     },
     {
