@@ -1,4 +1,7 @@
 {
+  "announcement.star.role.auto_mechanic": "汽車修理工",
+  "announcement.star.role.noellesroles.auto_mechanic": "汽車修理工",
+  "announcement.star.goals.auto_mechanic": "讓輪椅載著乘客安全前行。",
   "announcement.star.role.abnormal": "異常",
   "announcement.star.goals.abnormal": "你察覺到身體的異樣。",
   "announcement.star.role.accountant": "會計",

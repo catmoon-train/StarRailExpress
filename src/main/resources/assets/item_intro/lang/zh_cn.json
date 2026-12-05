@@ -1,4 +1,5 @@
 {
+  "item.noellesroles.chair_budget_wheel.desc": "手持模块右键轮位即可安装。速度系数为 0.75。",
   "item.noellesroles.puppet_core.desc": "芥末使用：对尸体使用，将原玩家复活为由其操控的铁傀儡；对自己的傀儡使用，令其攻击伤害增加 5 点虚拟血量，并使其攻击附带 1 秒僵直。每次成功使用消耗 1 个，升级无上限。商店初价 100 金币，每次购买涨价 25 金币。",
   "item.noellesroles.puppet_hand.desc": "手持攻击时，每次造成 5 点虚拟血量伤害。售价 100 金币。",
   "item.noellesroles.portable_identity_scanner.desc": "右键尸体可以查看一个玩家的身份",

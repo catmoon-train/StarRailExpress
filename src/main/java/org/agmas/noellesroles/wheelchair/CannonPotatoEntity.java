@@ -16,6 +16,8 @@ import java.util.UUID;
 
 public final class CannonPotatoEntity extends ThrowableItemProjectile {
     private UUID launchChair;
+    /** 土豆炮弹的力量 */
+    public double strong = 8;
 
     public CannonPotatoEntity(EntityType<? extends CannonPotatoEntity> type, Level level) {
         super(type, level);
@@ -38,7 +40,7 @@ public final class CannonPotatoEntity extends ThrowableItemProjectile {
         if (level().isClientSide) return;
         if (hit instanceof EntityHitResult entityHit && entityHit.getEntity() instanceof LivingEntity target) {
             var velocity = getDeltaMovement();
-            target.knockback(1.6, -velocity.x, -velocity.z);
+            target.knockback(strong, -velocity.x, -velocity.z);
             target.hurtMarked = true;
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1), getOwner());
             target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 40, 0), getOwner());

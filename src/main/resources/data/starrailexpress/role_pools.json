@@ -94,6 +94,7 @@
       "name": "爆破狂欢",
       "order": 10,
       "roles": [
+        "auto_mechanic",
         "builder",
         "fitter",
         "barbarian",
@@ -213,6 +214,7 @@
       "name": "黑暗之时",
       "order": 30,
       "roles": [
+        "auto_mechanic",
         "meatball",
         "cake_maker",
         "leather_pig",
