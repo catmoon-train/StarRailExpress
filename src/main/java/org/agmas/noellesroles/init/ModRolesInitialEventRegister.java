@@ -2209,9 +2209,9 @@ public class ModRolesInitialEventRegister {
                             if (!GameUtils.isPlayerAliveAndSurvival(player))
                                 return false;
                             if (!org.agmas.noellesroles.game.roles.innocence.veteran.VeteranKnifeHandler
-                                    .isHeldKnife(player.getMainHandItem())
+                                    .isVeteranKnife(player.getMainHandItem())
                                     && !org.agmas.noellesroles.game.roles.innocence.veteran.VeteranKnifeHandler
-                                            .isHeldKnife(player.getOffhandItem())) {
+                                            .isVeteranKnife(player.getOffhandItem())) {
                                 player.displayClientMessage(
                                         Component.translatable("message.noellesroles.veteran_dash.no_knife")
                                                 .withStyle(ChatFormatting.RED),

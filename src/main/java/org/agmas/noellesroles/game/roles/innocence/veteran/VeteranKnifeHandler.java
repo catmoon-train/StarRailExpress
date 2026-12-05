@@ -120,6 +120,14 @@ public class VeteranKnifeHandler {
         return stack.getItem() instanceof TrainWeapon && !stack.is(TMMItemTags.GUNS);
     }
 
+    /**
+     * 仅认退伍军人自己的刀。持刀冲刺技能必须用这个判定，不能复用 {@link #isHeldKnife(ItemStack)}：
+     * 后者是「附近有人持武器」的宽判定，会把亡命徒刀、潜行者刀也算进去，导致技能与这些刀的 dash 串在一起。
+     */
+    public static boolean isVeteranKnife(ItemStack stack) {
+        return stack.is(TMMItems.KNIFE) || stack.is(ModItems.SP_KNIFE);
+    }
+
     private static void removeSPKnifeFromPlayer(Player player) {
         // 先检查主手
         ItemStack mainHand = player.getMainHandItem();
