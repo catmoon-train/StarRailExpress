@@ -33,11 +33,14 @@ import org.agmas.noellesroles.game.train.TrainRuntime;
  * 时刻表渲染器：板面由 6 格各自的方块模型渲染（与举重器材 / 跑步机同一套路子），
  * 这里只叠最多 3 行动态班次文字。
  *
- * <p>坐标换算（板面 3 格宽 × 2 格高，纹理 96×64，每格 32px）：
+ * <p>坐标约定（与项目内其它 BER 一致）：dispatcher 原点在方块**底面角**，
+ * 经 {@code translate(0.5, 0, 0.5)} 后原点在方块中心 X/Z、底面 Y。
+ * 锚点 = 上排中间格，于是板面 3 格宽 × 2 格高（纹理 96×64，每格 32px）：
  * <ul>
- *   <li>锚点 = 上排中间格，dispatcher 原点即该格中心，板面局部 X ∈ [-1.5, 1.5]、Y ∈ [-1.5, 0.5]。</li>
- *   <li>纹理像素 x → 板局部 X = (x - 48) / 32；纹理像素 y → 板局部 Y = 0.5 - (y - 32) / 32。</li>
- *   <li>三行表格的行中心在纹理 y = 21 / 37 / 53，对应局部 Y = 0.156 / -0.156 / -0.656。</li>
+ *   <li>纹理像素 x → 板局部 X = (x - 48) / 32，左列 X ∈ [-1.5, -0.5]，中列 [-0.5, 0.5]，右列 [0.5, 1.5]。</li>
+ *   <li>纹理像素 y → 板局部 Y = 1 - y / 32，上排 Y ∈ [0, 1]，下排 Y ∈ [-1, 0]。</li>
+ *   <li>三行表格的行中心在纹理 y = 21 / 37 / 53，对应局部 Y = 0.344 / -0.156 / -0.656。</li>
+ *   <li>板正面在模型 z 13~16，即帧内 Z = 0.3125 ~ 0.5，文字贴在此面上。</li>
  * </ul>
  *
  * <p>字号按实际字体宽度动态收敛，保证文字既不压到左侧火车图标，也不会超出右侧留白区。
@@ -50,17 +53,20 @@ public class TrainTimetableRenderer implements BlockEntityRenderer<TrainTimetabl
     /**
      * 三行文字的局部 Y（格），对应纹理里三条横线的位置。
      *
-     * <p>板面 3 格宽 × 2 格高，纹理 96×64，dispatcher 原点即锚点（上排中间）格中心。
-     * 纹理像素 y → 板局部 Y = 0.5 - (y - 32) / 32，行中心像素 21 / 37 / 53。
+     * <p>板面 3 格宽 × 2 格高，纹理 96×64。dispatcher 原点在方块底面角，经
+     * {@code translate(0.5, 0, 0.5)} 后 Y 仍是格底面，所以局部 Y = 0 是锚点格底面：
+     * 锚点格（上排）占 Y ∈ [0, 1]，下排占 Y ∈ [-1, 0]。
+     *
+     * <p>纹理像素 y → 板局部 Y = 1 - y / 32，三行横线中心在像素 21 / 37 / 53。
      */
-    private static final float[] LINE_Y = {0.15625F, -0.15625F, -0.65625F};
+    private static final float[] LINE_Y = {0.4375F, -0.0625F, -0.5625F};
     /** 文字最大允许宽度（格）：右侧留白区从 X = -0.59 到 1.375，留出余量。 */
-    private static final float MAX_TEXT_WIDTH = 1.80F;
+    private static final float MAX_TEXT_WIDTH = 1.60F;
     /** 文字最大缩放；实际缩放还会按字体宽度进一步收敛。 */
     private static final float MAX_TEXT_SCALE = 0.021F;
     private static final int TEXT_COLOR = 0xFF3E2A14;
-    /** 板正面在方块局部 Z = 16/16 = 1.0（原点已平移到格中心），文字稍微外移避免深度冲突。 */
-    private static final float Z_FRONT = 1.0F;
+    /** 板正面在模型 z 13~16（方块本地 Z = 1.0），帧内 Z = 0.5；文字贴在此面上。 */
+    private static final float Z_FRONT = 0.5F;
 
     public TrainTimetableRenderer(BlockEntityRendererProvider.Context context) {
     }
@@ -75,7 +81,8 @@ public class TrainTimetableRenderer implements BlockEntityRenderer<TrainTimetabl
         poseStack.pushPose();
         poseStack.translate(0.5D, 0.0D, 0.5D);
         poseStack.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
-        poseStack.translate(TEXT_CENTER_X, 0.0D, Z_FRONT + 0.006F);
+        // 极小的外移量：避免与板面 Z 冲突，又不会像之前那样明显浮在板前。
+        poseStack.translate(TEXT_CENTER_X, 0.0D, Z_FRONT + 0.002D);
 
         TrainRuntime.DepartureInfo[] schedule = be.getSchedule();
         if (schedule.length == 0) {
@@ -106,8 +113,9 @@ public class TrainTimetableRenderer implements BlockEntityRenderer<TrainTimetabl
         float scale = MAX_TEXT_SCALE;
         float rawWidth = font.width(text);
         if (rawWidth > 0.0F) {
-            // 字体宽度单位是像素，/16 得到格；超宽时按比例收敛缩放。
-            float widthInBlocks = rawWidth / 16.0F * scale;
+            // 字体宽度单位是像素，scale 的单位是「格 / 像素」，
+            // 所以实际占宽 = rawWidth * scale 格；超宽时按比例收敛缩放。
+            float widthInBlocks = rawWidth * scale;
             if (widthInBlocks > MAX_TEXT_WIDTH) {
                 scale *= MAX_TEXT_WIDTH / widthInBlocks;
             }
