@@ -72,8 +72,8 @@
           "duration": 124,
           "text": {
             "en_us": "Restore others' Sanity and hand out your mints!",
-            "zh_cn": "你可以恢复别人的san值并分发你的薄荷糖！",
-            "zh_tw": "你可以恢復別人的san值並分發你的薄荷糖！"
+            "zh_cn": "你可以恢复别人的心情值并分发你的薄荷糖！",
+            "zh_tw": "你可以恢復別人的心情值並分發你的薄荷糖！"
           },
           "point": [
             3.0,
@@ -489,33 +489,33 @@
             "lines": [
               {
                 "en_us": "With Sanity at 70+, use the skill on a player who must stay still; after ten seconds you refill their Sanity.",
-                "zh_cn": "san值满70的情况下，使用技能对准一个人，对方需要静止不动，超过十秒可以把对方san值回复满",
-                "zh_tw": "san值滿70的情況下，使用技能對準一個人，對方需要靜止不動，超過十秒可以把對方san值回復滿"
+                "zh_cn": "心情值满70的情况下，使用技能对准一个人，对方需要静止不动，超过十秒可以把对方心情值回复满",
+                "zh_tw": "心情值滿70的情況下，使用技能對準一個人，對方需要靜止不動，超過十秒可以把對方心情值回復滿"
               },
               {
                 "en_us": "Passive aura: while alive, continuously grants players within 4 blocks 5 seconds of Low-Sanity Resistance II and Sanity-Drain Slowdown I",
-                "zh_cn": "被动光环：存活时为周围4格内的玩家持续提供5秒的低san抗性II与san值消耗减缓I",
-                "zh_tw": "被動光環：存活時為周圍4格內的玩家持續提供5秒的低san抗性II與san值消耗減緩I"
+                "zh_cn": "被动光环：存活时为周围4格内的玩家持续提供5秒的低心情值抗性II与心情值消耗减缓I",
+                "zh_tw": "被動光環：存活時為周圍4格內的玩家持續提供5秒的低心情值抗性II與心情值消耗減緩I"
               },
               {
                 "en_us": "Mint Candy: eating restores 35% Sanity; press Q to throw it",
-                "zh_cn": "薄荷糖：食用后恢复35% san值，可以按Q键丢出",
-                "zh_tw": "薄荷糖：食用後恢復35% san值，可以按Q鍵丟出"
+                "zh_cn": "薄荷糖：食用后恢复35% 心情值，可以按Q键丢出",
+                "zh_tw": "薄荷糖：食用後恢復35% 心情值，可以按Q鍵丟出"
               },
               {
                 "en_us": "1. Slower Sanity drain",
-                "zh_cn": "1. san值消耗减缓",
-                "zh_tw": "1. san值消耗減緩"
+                "zh_cn": "1. 心情值消耗减缓",
+                "zh_tw": "1. 心情值消耗減緩"
               },
               {
                 "en_us": "2. Immune to Sanity drain",
-                "zh_cn": "2. san值消耗免疫",
-                "zh_tw": "2. san值消耗免疫"
+                "zh_cn": "2. 心情值消耗免疫",
+                "zh_tw": "2. 心情值消耗免疫"
               },
               {
                 "en_us": "3. Sanity regen",
-                "zh_cn": "3. san值恢复",
-                "zh_tw": "3. san值恢復"
+                "zh_cn": "3. 心情值恢复",
+                "zh_tw": "3. 心情值恢復"
               }
             ]
           }
@@ -610,8 +610,8 @@
           "duration": 190,
           "text": {
             "en_us": "With Sanity at 70+, use the skill on a player who must stay still; after ten seconds you refill their Sanity.",
-            "zh_cn": "san值满70的情况下，使用技能对准一个人，对方需要静止不动，超过十秒可以把对方san值回复满",
-            "zh_tw": "san值滿70的情況下，使用技能對準一個人，對方需要靜止不動，超過十秒可以把對方san值回復滿"
+            "zh_cn": "心情值满70的情况下，使用技能对准一个人，对方需要静止不动，超过十秒可以把对方心情值回复满",
+            "zh_tw": "心情值滿70的情況下，使用技能對準一個人，對方需要靜止不動，超過十秒可以把對方心情值回復滿"
           },
           "point": [
             3.0,
@@ -630,8 +630,8 @@
           "duration": 190,
           "text": {
             "en_us": "Passive aura: while alive, continuously grants players within 4 blocks 5 seconds of Low-Sanity Resistance II and Sanity-Drain Slowdown I",
-            "zh_cn": "被动光环：存活时为周围4格内的玩家持续提供5秒的低san抗性II与san值消耗减缓I",
-            "zh_tw": "被動光環：存活時為周圍4格內的玩家持續提供5秒的低san抗性II與san值消耗減緩I"
+            "zh_cn": "被动光环：存活时为周围4格内的玩家持续提供5秒的低心情值抗性II与心情值消耗减缓I",
+            "zh_tw": "被動光環：存活時為周圍4格內的玩家持續提供5秒的低心情值抗性II與心情值消耗減緩I"
           },
           "point": [
             3.0,
@@ -658,8 +658,8 @@
           "duration": 146,
           "text": {
             "en_us": "Mint Candy: eating restores 35% Sanity; press Q to throw it",
-            "zh_cn": "薄荷糖：食用后恢复35% san值，可以按Q键丢出",
-            "zh_tw": "薄荷糖：食用後恢復35% san值，可以按Q鍵丟出"
+            "zh_cn": "薄荷糖：食用后恢复35% 心情值，可以按Q键丢出",
+            "zh_tw": "薄荷糖：食用後恢復35% 心情值，可以按Q鍵丟出"
           },
           "point": [
             3.0,
@@ -678,8 +678,8 @@
           "duration": 79,
           "text": {
             "en_us": "1. Slower Sanity drain",
-            "zh_cn": "1. san值消耗减缓",
-            "zh_tw": "1. san值消耗減緩"
+            "zh_cn": "1. 心情值消耗减缓",
+            "zh_tw": "1. 心情值消耗減緩"
           },
           "point": [
             3.0,
@@ -706,8 +706,8 @@
           "duration": 85,
           "text": {
             "en_us": "2. Immune to Sanity drain",
-            "zh_cn": "2. san值消耗免疫",
-            "zh_tw": "2. san值消耗免疫"
+            "zh_cn": "2. 心情值消耗免疫",
+            "zh_tw": "2. 心情值消耗免疫"
           },
           "point": [
             3.0,
@@ -726,8 +726,8 @@
           "duration": 67,
           "text": {
             "en_us": "3. Sanity regen",
-            "zh_cn": "3. san值恢复",
-            "zh_tw": "3. san值恢復"
+            "zh_cn": "3. 心情值恢复",
+            "zh_tw": "3. 心情值恢復"
           },
           "point": [
             3.0,

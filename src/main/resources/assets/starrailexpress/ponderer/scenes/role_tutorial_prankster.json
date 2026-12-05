@@ -278,8 +278,8 @@
             "lines": [
               {
                 "en_us": "Exclusive item - Smoke Bomb: right-click to toss, creating a cloud of smoke that blinds those who enter it. If it hits a player directly, it clears their Sanity (smoke lasts 10s); invisible while held.",
-                "zh_cn": "专属道具-烟雾弹:右键丢置，形成一片烟雾，进入雾中的玩家陷入失明。如若砸中玩家则清空对方的san值(烟雾持续10s)，手持时不可见。",
-                "zh_tw": "專屬道具-煙霧彈:右鍵丟置，形成一片煙霧，進入霧中的玩家陷入失明。如若砸中玩家則清空對方的san值(煙霧持續10s)，手持時不可見。"
+                "zh_cn": "专属道具-烟雾弹:右键丢置，形成一片烟雾，进入雾中的玩家陷入失明。如若砸中玩家则清空对方的心情值(烟雾持续10s)，手持时不可见。",
+                "zh_tw": "專屬道具-煙霧彈:右鍵丟置，形成一片煙霧，進入霧中的玩家陷入失明。如若砸中玩家則清空對方的心情值(煙霧持續10s)，手持時不可見。"
               }
             ]
           },
@@ -340,8 +340,8 @@
           "duration": 190,
           "text": {
             "en_us": "Exclusive item - Smoke Bomb: right-click to toss, creating a cloud of smoke that blinds those who enter it. If it hits a player directly, it clears their Sanity (smoke lasts 10s); invisible while held.",
-            "zh_cn": "专属道具-烟雾弹:右键丢置，形成一片烟雾，进入雾中的玩家陷入失明。如若砸中玩家则清空对方的san值(烟雾持续10s)，手持时不可见。",
-            "zh_tw": "專屬道具-煙霧彈:右鍵丟置，形成一片煙霧，進入霧中的玩家陷入失明。如若砸中玩家則清空對方的san值(煙霧持續10s)，手持時不可見。"
+            "zh_cn": "专属道具-烟雾弹:右键丢置，形成一片烟雾，进入雾中的玩家陷入失明。如若砸中玩家则清空对方的心情值(烟雾持续10s)，手持时不可见。",
+            "zh_tw": "專屬道具-煙霧彈:右鍵丟置，形成一片煙霧，進入霧中的玩家陷入失明。如若砸中玩家則清空對方的心情值(煙霧持續10s)，手持時不可見。"
           },
           "point": [
             3.0,

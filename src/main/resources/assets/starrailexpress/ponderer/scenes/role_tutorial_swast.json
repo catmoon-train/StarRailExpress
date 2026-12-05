@@ -447,8 +447,8 @@
             "lines": [
               {
                 "en_us": "Your Sanity does not drop naturally while alone.",
-                "zh_cn": "你在独处时不会自然降低san值。",
-                "zh_tw": "你在獨處時不會自然降低san值。"
+                "zh_cn": "你在独处时不会自然降低心情值。",
+                "zh_tw": "你在獨處時不會自然降低心情值。"
               }
             ]
           }
@@ -475,8 +475,8 @@
           "duration": 126,
           "text": {
             "en_us": "Your Sanity does not drop naturally while alone.",
-            "zh_cn": "你在独处时不会自然降低san值。",
-            "zh_tw": "你在獨處時不會自然降低san值。"
+            "zh_cn": "你在独处时不会自然降低心情值。",
+            "zh_tw": "你在獨處時不會自然降低心情值。"
           },
           "point": [
             3.0,

@@ -304,13 +304,13 @@
             "lines": [
               {
                 "en_us": "Your Sanity drains slowly",
-                "zh_cn": "你的san值消耗较慢",
-                "zh_tw": "你的san值消耗較慢"
+                "zh_cn": "你的心情值消耗较慢",
+                "zh_tw": "你的心情值消耗較慢"
               },
               {
                 "en_us": "So try to restore Sanity through non-task means",
-                "zh_cn": "所以请尽量通过非任务的方式回复san值",
-                "zh_tw": "所以請儘量通過非任務的方式回復san值"
+                "zh_cn": "所以请尽量通过非任务的方式回复心情值",
+                "zh_tw": "所以請儘量通過非任務的方式回復心情值"
               }
             ]
           }
@@ -320,8 +320,8 @@
           "duration": 85,
           "text": {
             "en_us": "Your Sanity drains slowly",
-            "zh_cn": "你的san值消耗较慢",
-            "zh_tw": "你的san值消耗較慢"
+            "zh_cn": "你的心情值消耗较慢",
+            "zh_tw": "你的心情值消耗較慢"
           },
           "point": [
             3.0,
@@ -340,8 +340,8 @@
           "duration": 124,
           "text": {
             "en_us": "So try to restore Sanity through non-task means",
-            "zh_cn": "所以请尽量通过非任务的方式回复san值",
-            "zh_tw": "所以請儘量通過非任務的方式回復san值"
+            "zh_cn": "所以请尽量通过非任务的方式回复心情值",
+            "zh_tw": "所以請儘量通過非任務的方式回復心情值"
           },
           "point": [
             3.0,

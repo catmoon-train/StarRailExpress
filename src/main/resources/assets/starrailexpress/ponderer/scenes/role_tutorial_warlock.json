@@ -260,8 +260,8 @@
             "lines": [
               {
                 "en_us": "Lose 30% SAN",
-                "zh_cn": "扣除 30% SAN",
-                "zh_tw": "扣除 30% SAN"
+                "zh_cn": "扣除 30% 心情值",
+                "zh_tw": "扣除 30% 心情值"
               }
             ]
           },
@@ -622,8 +622,8 @@
           "duration": 190,
           "text": {
             "en_us": "[Bone-Eating Curse] (Y to switch, 45s cd): consume a Vessel to curse its owner — target is briefly isolated (can't see/hear others), slowed, and loses 30% San; they're marked [Cursed] for 45s. If the target dies during the curse (any cause, any killer), you gain 40 coins and can unlock [Domain Expansion: Grey Marrow Realm] in your inventory.",
-            "zh_cn": "【蚀骨之咒】(Y切换，冷却45秒)：消耗一份咒物诅咒其主人——目标被暂时隔离（看不见/听不见其他玩家）、缓慢，并被扣除30% SAN；同时目标被标记为「被诅咒」45秒。若目标在诅咒期间死亡（不限死因、不限凶手），你获得40金币，释放后可以在背包中开启【领域展开·灰髓之境】。",
-            "zh_tw": "【蝕骨之咒】(Y切換，冷卻45秒)：消耗一份咒物詛咒其主人——目標被暫時隔離（看不見/聽不見其他玩家）、緩慢，並被扣除30% SAN；同時目標被標記為「被詛咒」45秒。若目標在詛咒期間死亡（不限死因、不限兇手），你獲得40金幣，釋放後可以在背包中開啟【領域展開·灰髓之境】。"
+            "zh_cn": "【蚀骨之咒】(Y切换，冷却45秒)：消耗一份咒物诅咒其主人——目标被暂时隔离（看不见/听不见其他玩家）、缓慢，并被扣除30% 心情值；同时目标被标记为「被诅咒」45秒。若目标在诅咒期间死亡（不限死因、不限凶手），你获得40金币，释放后可以在背包中开启【领域展开·灰髓之境】。",
+            "zh_tw": "【蝕骨之咒】(Y切換，冷卻45秒)：消耗一份咒物詛咒其主人——目標被暫時隔離（看不見/聽不見其他玩家）、緩慢，並被扣除30% 心情值；同時目標被標記為「被詛咒」45秒。若目標在詛咒期間死亡（不限死因、不限兇手），你獲得40金幣，釋放後可以在背包中開啟【領域展開·灰髓之境】。"
           },
           "point": [
             3.0,

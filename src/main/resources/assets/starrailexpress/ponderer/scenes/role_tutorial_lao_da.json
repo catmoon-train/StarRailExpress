@@ -268,8 +268,8 @@
             "lines": [
               {
                 "en_us": "Can buy Iced Tea. Iced Tea grants Speed, Slow Falling, Sanity regen, and fire cooling.",
-                "zh_cn": "可购买冰红茶。冰红茶可加速、缓降、回SAN、清火。",
-                "zh_tw": "可購買冰紅茶。冰紅茶可加速、緩降、回SAN、清火。"
+                "zh_cn": "可购买冰红茶。冰红茶可加速、缓降、回心情值、清火。",
+                "zh_tw": "可購買冰紅茶。冰紅茶可加速、緩降、回心情值、清火。"
               }
             ]
           }
@@ -296,8 +296,8 @@
           "duration": 190,
           "text": {
             "en_us": "Can buy Iced Tea. Iced Tea grants Speed, Slow Falling, Sanity regen, and fire cooling.",
-            "zh_cn": "可购买冰红茶。冰红茶可加速、缓降、回SAN、清火。",
-            "zh_tw": "可購買冰紅茶。冰紅茶可加速、緩降、回SAN、清火。"
+            "zh_cn": "可购买冰红茶。冰红茶可加速、缓降、回心情值、清火。",
+            "zh_tw": "可購買冰紅茶。冰紅茶可加速、緩降、回心情值、清火。"
           },
           "point": [
             3.0,

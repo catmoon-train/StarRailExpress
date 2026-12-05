@@ -131,13 +131,13 @@
             "lines": [
               {
                 "en_us": "Possible buffs: 10s Slowness II, 10s Player Isolation, 10s Expanded Voice, 10s Night Vision, 10s Sanity regen, 10s Speed I, 10s Speed II, 3s invincibility, 10s infinite stamina, 10s stamina-regen-efficiency-up II. Bread can be thrown.",
-                "zh_cn": "buff可能为：10s 缓慢II、10s 玩家隔离、10s 扩大语音、10s 夜视、10s san值恢复、10s速度I、10s速度II、3s无敌、10s无限体力、10s体力回复效率提升II。面包可丢出。",
-                "zh_tw": "buff可能為：10s 緩慢II、10s 玩家隔離、10s 擴大語音、10s 夜視、10s san值恢復、10s速度I、10s速度II、3s無敵、10s無限體力、10s體力回復效率提升II。麵包可丟出。"
+                "zh_cn": "buff可能为：10s 缓慢II、10s 玩家隔离、10s 扩大语音、10s 夜视、10s 心情值恢复、10s速度I、10s速度II、3s无敌、10s无限体力、10s体力回复效率提升II。面包可丢出。",
+                "zh_tw": "buff可能為：10s 緩慢II、10s 玩家隔離、10s 擴大語音、10s 夜視、10s 心情值恢復、10s速度I、10s速度II、3s無敵、10s無限體力、10s體力回復效率提升II。麵包可丟出。"
               },
               {
                 "en_us": "Within 3 blocks of the Cappuccino Barista, gain a speed buff and slower Sanity drain.",
-                "zh_cn": "在卡布奇诺咖啡师身边3格时获得速度增益，san值降低速度变慢。",
-                "zh_tw": "在卡布奇諾咖啡師身邊3格時獲得速度增益，san值降低速度變慢。"
+                "zh_cn": "在卡布奇诺咖啡师身边3格时获得速度增益，心情值降低速度变慢。",
+                "zh_tw": "在卡布奇諾咖啡師身邊3格時獲得速度增益，心情值降低速度變慢。"
               }
             ]
           }
@@ -147,8 +147,8 @@
           "duration": 190,
           "text": {
             "en_us": "Possible buffs: 10s Slowness II, 10s Player Isolation, 10s Expanded Voice, 10s Night Vision, 10s Sanity regen, 10s Speed I, 10s Speed II, 3s invincibility, 10s infinite stamina, 10s stamina-regen-efficiency-up II. Bread can be thrown.",
-            "zh_cn": "buff可能为：10s 缓慢II、10s 玩家隔离、10s 扩大语音、10s 夜视、10s san值恢复、10s速度I、10s速度II、3s无敌、10s无限体力、10s体力回复效率提升II。面包可丢出。",
-            "zh_tw": "buff可能為：10s 緩慢II、10s 玩家隔離、10s 擴大語音、10s 夜視、10s san值恢復、10s速度I、10s速度II、3s無敵、10s無限體力、10s體力回復效率提升II。麵包可丟出。"
+            "zh_cn": "buff可能为：10s 缓慢II、10s 玩家隔离、10s 扩大语音、10s 夜视、10s 心情值恢复、10s速度I、10s速度II、3s无敌、10s无限体力、10s体力回复效率提升II。面包可丢出。",
+            "zh_tw": "buff可能為：10s 緩慢II、10s 玩家隔離、10s 擴大語音、10s 夜視、10s 心情值恢復、10s速度I、10s速度II、3s無敵、10s無限體力、10s體力回復效率提升II。麵包可丟出。"
           },
           "point": [
             3.0,
@@ -167,8 +167,8 @@
           "duration": 190,
           "text": {
             "en_us": "Within 3 blocks of the Cappuccino Barista, gain a speed buff and slower Sanity drain.",
-            "zh_cn": "在卡布奇诺咖啡师身边3格时获得速度增益，san值降低速度变慢。",
-            "zh_tw": "在卡布奇諾咖啡師身邊3格時獲得速度增益，san值降低速度變慢。"
+            "zh_cn": "在卡布奇诺咖啡师身边3格时获得速度增益，心情值降低速度变慢。",
+            "zh_tw": "在卡布奇諾咖啡師身邊3格時獲得速度增益，心情值降低速度變慢。"
           },
           "point": [
             3.0,

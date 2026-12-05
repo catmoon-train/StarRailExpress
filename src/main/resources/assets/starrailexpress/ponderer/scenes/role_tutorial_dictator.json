@@ -418,8 +418,8 @@
             "lines": [
               {
                 "en_us": "The Dictator needs no Sanity restore, sees match time, and has 2.5x Civilian stamina.",
-                "zh_cn": "独裁者无需回复san值，能看到对局剩余时间，且体力为平民的2.5倍。",
-                "zh_tw": "獨裁者無需回復san值，能看到對局剩餘時間，且體力為平民的2.5倍。"
+                "zh_cn": "独裁者无需回复心情值，能看到对局剩余时间，且体力为平民的2.5倍。",
+                "zh_tw": "獨裁者無需回復心情值，能看到對局剩餘時間，且體力為平民的2.5倍。"
               }
             ]
           }
@@ -446,8 +446,8 @@
           "duration": 190,
           "text": {
             "en_us": "The Dictator needs no Sanity restore, sees match time, and has 2.5x Civilian stamina.",
-            "zh_cn": "独裁者无需回复san值，能看到对局剩余时间，且体力为平民的2.5倍。",
-            "zh_tw": "獨裁者無需回復san值，能看到對局剩餘時間，且體力為平民的2.5倍。"
+            "zh_cn": "独裁者无需回复心情值，能看到对局剩余时间，且体力为平民的2.5倍。",
+            "zh_tw": "獨裁者無需回復心情值，能看到對局剩餘時間，且體力為平民的2.5倍。"
           },
           "point": [
             3.0,

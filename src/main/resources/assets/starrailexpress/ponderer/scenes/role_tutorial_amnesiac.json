@@ -296,8 +296,8 @@
             "lines": [
               {
                 "en_us": "Before stealing a role, you must do tasks to maintain your Sanity.",
-                "zh_cn": "在窃取职业前，你需要做任务维持san值。",
-                "zh_tw": "在竊取職業前，你需要做任務維持san值。"
+                "zh_cn": "在窃取职业前，你需要做任务维持心情值。",
+                "zh_tw": "在竊取職業前，你需要做任務維持心情值。"
               }
             ]
           }
@@ -307,8 +307,8 @@
           "duration": 158,
           "text": {
             "en_us": "Before stealing a role, you must do tasks to maintain your Sanity.",
-            "zh_cn": "在窃取职业前，你需要做任务维持san值。",
-            "zh_tw": "在竊取職業前，你需要做任務維持san值。"
+            "zh_cn": "在窃取职业前，你需要做任务维持心情值。",
+            "zh_tw": "在竊取職業前，你需要做任務維持心情值。"
           },
           "point": [
             3.0,

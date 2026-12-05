@@ -550,13 +550,13 @@
             "lines": [
               {
                 "en_us": "You must do tasks to maintain Sanity, have 1.5x stamina, and show as a good player in Killer see-through.",
-                "zh_cn": "你需要做任务维持san值，拥有1.5倍的体力，在杀手透视中为好人。",
-                "zh_tw": "你需要做任務維持san值，擁有1.5倍的體力，在殺手透視中為好人。"
+                "zh_cn": "你需要做任务维持心情值，拥有1.5倍的体力，在杀手透视中为好人。",
+                "zh_tw": "你需要做任務維持心情值，擁有1.5倍的體力，在殺手透視中為好人。"
               },
               {
                 "en_us": "Passive - Gong Xi Fa Cai: at 5 minutes remaining, all living players get 100 coin and full Sanity.",
-                "zh_cn": "被动-恭喜发财：当游戏剩余5分钟时，全场存活的玩家获得100金币并回满san值。",
-                "zh_tw": "被動-恭喜發財：當遊戲剩餘5分鐘時，全場存活的玩家獲得100金幣並回滿san值。"
+                "zh_cn": "被动-恭喜发财：当游戏剩余5分钟时，全场存活的玩家获得100金币并回满心情值。",
+                "zh_tw": "被動-恭喜發財：當遊戲剩餘5分鐘時，全場存活的玩家獲得100金幣並回滿心情值。"
               }
             ]
           }
@@ -583,8 +583,8 @@
           "duration": 190,
           "text": {
             "en_us": "You must do tasks to maintain Sanity, have 1.5x stamina, and show as a good player in Killer see-through.",
-            "zh_cn": "你需要做任务维持san值，拥有1.5倍的体力，在杀手透视中为好人。",
-            "zh_tw": "你需要做任務維持san值，擁有1.5倍的體力，在殺手透視中為好人。"
+            "zh_cn": "你需要做任务维持心情值，拥有1.5倍的体力，在杀手透视中为好人。",
+            "zh_tw": "你需要做任務維持心情值，擁有1.5倍的體力，在殺手透視中為好人。"
           },
           "point": [
             3.0,
@@ -603,8 +603,8 @@
           "duration": 190,
           "text": {
             "en_us": "Passive - Gong Xi Fa Cai: at 5 minutes remaining, all living players get 100 coin and full Sanity.",
-            "zh_cn": "被动-恭喜发财：当游戏剩余5分钟时，全场存活的玩家获得100金币并回满san值。",
-            "zh_tw": "被動-恭喜發財：當遊戲剩餘5分鐘時，全場存活的玩家獲得100金幣並回滿san值。"
+            "zh_cn": "被动-恭喜发财：当游戏剩余5分钟时，全场存活的玩家获得100金币并回满心情值。",
+            "zh_tw": "被動-恭喜發財：當遊戲剩餘5分鐘時，全場存活的玩家獲得100金幣並回滿心情值。"
           },
           "point": [
             3.0,

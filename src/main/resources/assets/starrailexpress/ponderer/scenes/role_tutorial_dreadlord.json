@@ -307,8 +307,8 @@
             "lines": [
               {
                 "en_us": "While disguised, keep staring at the same player within 16 blocks for 3 seconds to trigger: for the next 10s, everyone who looks at another player feels that player is staring back; all players' skins and names fall into chaos and steadily lose sanity. Each time you make another player newly enter Fear, you gain 10 coins; refreshing an existing Fear's duration grants no extra reward.",
-                "zh_cn": "伪装状态下，在 16 格内持续注视同一名玩家 3 秒即可发动：在之后的 10 秒内，每个人看向其他玩家时都会觉得对方正在注视自己，所有玩家的皮肤与名称将陷入混乱，并持续降低理智。每使一名其他玩家新进入恐惧效果，获得 10 金币；刷新已有恐惧的持续时间不重复奖励。",
-                "zh_tw": "偽裝狀態下，在 16 格內持續注視同一名玩家 3 秒即可發動：在之後的 10 秒內，每個人看向其他玩家時都會覺得對方正在注視自己，所有玩家的皮膚與名稱將陷入混亂，並持續降低理智。每使一名其他玩家新進入恐懼效果，獲得 10 金幣；刷新已有恐懼的持續時間不重複獎勵。"
+                "zh_cn": "伪装状态下，在 16 格内持续注视同一名玩家 3 秒即可发动：在之后的 10 秒内，每个人看向其他玩家时都会觉得对方正在注视自己，所有玩家的皮肤与名称将陷入混乱，并持续降低心情值。每使一名其他玩家新进入恐惧效果，获得 10 金币；刷新已有恐惧的持续时间不重复奖励。",
+                "zh_tw": "偽裝狀態下，在 16 格內持續注視同一名玩家 3 秒即可發動：在之後的 10 秒內，每個人看向其他玩家時都會覺得對方正在注視自己，所有玩家的皮膚與名稱將陷入混亂，並持續降低心情值。每使一名其他玩家新進入恐懼效果，獲得 10 金幣；刷新已有恐懼的持續時間不重複獎勵。"
               },
               {
                 "en_us": "Entering Kill Form costs 100 coins; frenzy lasts 22.5s with a 90s cooldown. Your model grows to 1.5x and you become immune to all damage except forced death and the train crush.",
@@ -338,8 +338,8 @@
           "duration": 190,
           "text": {
             "en_us": "While disguised, keep staring at the same player within 16 blocks for 3 seconds to trigger: for the next 10s, everyone who looks at another player feels that player is staring back; all players' skins and names fall into chaos and steadily lose sanity. Each time you make another player newly enter Fear, you gain 10 coins; refreshing an existing Fear's duration grants no extra reward.",
-            "zh_cn": "伪装状态下，在 16 格内持续注视同一名玩家 3 秒即可发动：在之后的 10 秒内，每个人看向其他玩家时都会觉得对方正在注视自己，所有玩家的皮肤与名称将陷入混乱，并持续降低理智。每使一名其他玩家新进入恐惧效果，获得 10 金币；刷新已有恐惧的持续时间不重复奖励。",
-            "zh_tw": "偽裝狀態下，在 16 格內持續注視同一名玩家 3 秒即可發動：在之後的 10 秒內，每個人看向其他玩家時都會覺得對方正在注視自己，所有玩家的皮膚與名稱將陷入混亂，並持續降低理智。每使一名其他玩家新進入恐懼效果，獲得 10 金幣；刷新已有恐懼的持續時間不重複獎勵。"
+            "zh_cn": "伪装状态下，在 16 格内持续注视同一名玩家 3 秒即可发动：在之后的 10 秒内，每个人看向其他玩家时都会觉得对方正在注视自己，所有玩家的皮肤与名称将陷入混乱，并持续降低心情值。每使一名其他玩家新进入恐惧效果，获得 10 金币；刷新已有恐惧的持续时间不重复奖励。",
+            "zh_tw": "偽裝狀態下，在 16 格內持續注視同一名玩家 3 秒即可發動：在之後的 10 秒內，每個人看向其他玩家時都會覺得對方正在注視自己，所有玩家的皮膚與名稱將陷入混亂，並持續降低心情值。每使一名其他玩家新進入恐懼效果，獲得 10 金幣；刷新已有恐懼的持續時間不重複獎勵。"
           },
           "point": [
             4.0,

@@ -214,8 +214,8 @@
             "lines": [
               {
                 "en_us": "- Slowness I",
-                "zh_cn": "- 每秒恢复 1% san值",
-                "zh_tw": "- 每秒恢復 1% san值"
+                "zh_cn": "- 每秒恢复 1% 心情值",
+                "zh_tw": "- 每秒恢復 1% 心情值"
               }
             ]
           }
@@ -225,8 +225,8 @@
           "duration": 65,
           "text": {
             "en_us": "- Slowness I",
-            "zh_cn": "- 每秒恢复 1% san值",
-            "zh_tw": "- 每秒恢復 1% san值"
+            "zh_cn": "- 每秒恢复 1% 心情值",
+            "zh_tw": "- 每秒恢復 1% 心情值"
           },
           "point": [
             3.0,

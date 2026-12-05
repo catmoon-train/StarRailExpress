@@ -159,8 +159,8 @@
             "lines": [
               {
                 "en_us": "Lower Sanity, more nearby corpses, and cerebellum partners raise the replacement chance.",
-                "zh_cn": "玩家理智越低、附近尸体数量越多，伪人生成概率更高。",
-                "zh_tw": "玩家理智越低、附近屍體數量越多，偽人生成概率更高。"
+                "zh_cn": "玩家心情值越低、附近尸体数量越多，伪人生成概率更高。",
+                "zh_tw": "玩家心情值越低、附近屍體數量越多，偽人生成概率更高。"
               }
             ]
           }
@@ -170,8 +170,8 @@
           "duration": 190,
           "text": {
             "en_us": "Lower Sanity, more nearby corpses, and cerebellum partners raise the replacement chance.",
-            "zh_cn": "玩家理智越低、附近尸体数量越多，伪人生成概率更高。",
-            "zh_tw": "玩家理智越低、附近屍體數量越多，偽人生成概率更高。"
+            "zh_cn": "玩家心情值越低、附近尸体数量越多，伪人生成概率更高。",
+            "zh_tw": "玩家心情值越低、附近屍體數量越多，偽人生成概率更高。"
           },
           "point": [
             3.0,

@@ -480,8 +480,8 @@
             "lines": [
               {
                 "en_us": "The closer a player is, the more they fear you: slight camera shake, Slowness, and accelerated Sanity drain.",
-                "zh_cn": "玩家离你越近越恐惧：视角轻微晃动、获得缓慢，且理智加速减少。",
-                "zh_tw": "玩家離你越近越恐懼：視角輕微晃動、獲得緩慢，且理智加速減少。"
+                "zh_cn": "玩家离你越近越恐惧：视角轻微晃动、获得缓慢，且心情值加速减少。",
+                "zh_tw": "玩家離你越近越恐懼：視角輕微晃動、獲得緩慢，且心情值加速減少。"
               }
             ]
           }
@@ -491,8 +491,8 @@
           "duration": 190,
           "text": {
             "en_us": "The closer a player is, the more they fear you: slight camera shake, Slowness, and accelerated Sanity drain.",
-            "zh_cn": "玩家离你越近越恐惧：视角轻微晃动、获得缓慢，且理智加速减少。",
-            "zh_tw": "玩家離你越近越恐懼：視角輕微晃動、獲得緩慢，且理智加速減少。"
+            "zh_cn": "玩家离你越近越恐惧：视角轻微晃动、获得缓慢，且心情值加速减少。",
+            "zh_tw": "玩家離你越近越恐懼：視角輕微晃動、獲得緩慢，且心情值加速減少。"
           },
           "point": [
             3.0,

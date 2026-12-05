@@ -453,18 +453,18 @@
             "lines": [
               {
                 "en_us": "- Blue Mountain Coffee: drinking grants 15 seconds of Sanity regen.",
-                "zh_cn": "- 蓝山咖啡：喝下后获得15秒san值恢复。",
-                "zh_tw": "- 藍山咖啡：喝下後獲得15秒san值恢復。"
+                "zh_cn": "- 蓝山咖啡：喝下后获得15秒心情值恢复。",
+                "zh_tw": "- 藍山咖啡：喝下後獲得15秒心情值恢復。"
               },
               {
                 "en_us": "- Hot Cocoa: drinking slows Sanity drain for 30s.",
-                "zh_cn": "- 热可可：喝下后san值降低减缓30s。",
-                "zh_tw": "- 熱可哥：喝下後san值降低減緩30s。"
+                "zh_cn": "- 热可可：喝下后心情值降低减缓30s。",
+                "zh_tw": "- 熱可哥：喝下後心情值降低減緩30s。"
               },
               {
                 "en_us": "Within 3 blocks of the Hot Cocoa Baker, gain a speed buff and slower Sanity drain.",
-                "zh_cn": "在热可可面包师身边3格时时获得速度增益，san值降低速度变慢。",
-                "zh_tw": "在熱可哥麵包師身邊3格時時獲得速度增益，san值降低速度變慢。"
+                "zh_cn": "在热可可面包师身边3格时时获得速度增益，心情值降低速度变慢。",
+                "zh_tw": "在熱可哥麵包師身邊3格時時獲得速度增益，心情值降低速度變慢。"
               }
             ]
           }
@@ -491,8 +491,8 @@
           "duration": 160,
           "text": {
             "en_us": "- Blue Mountain Coffee: drinking grants 15 seconds of Sanity regen.",
-            "zh_cn": "- 蓝山咖啡：喝下后获得15秒san值恢复。",
-            "zh_tw": "- 藍山咖啡：喝下後獲得15秒san值恢復。"
+            "zh_cn": "- 蓝山咖啡：喝下后获得15秒心情值恢复。",
+            "zh_tw": "- 藍山咖啡：喝下後獲得15秒心情值恢復。"
           },
           "point": [
             3.0,
@@ -511,8 +511,8 @@
           "duration": 128,
           "text": {
             "en_us": "- Hot Cocoa: drinking slows Sanity drain for 30s.",
-            "zh_cn": "- 热可可：喝下后san值降低减缓30s。",
-            "zh_tw": "- 熱可哥：喝下後san值降低減緩30s。"
+            "zh_cn": "- 热可可：喝下后心情值降低减缓30s。",
+            "zh_tw": "- 熱可哥：喝下後心情值降低減緩30s。"
           },
           "point": [
             3.0,
@@ -539,8 +539,8 @@
           "duration": 187,
           "text": {
             "en_us": "Within 3 blocks of the Hot Cocoa Baker, gain a speed buff and slower Sanity drain.",
-            "zh_cn": "在热可可面包师身边3格时时获得速度增益，san值降低速度变慢。",
-            "zh_tw": "在熱可哥麵包師身邊3格時時獲得速度增益，san值降低速度變慢。"
+            "zh_cn": "在热可可面包师身边3格时时获得速度增益，心情值降低速度变慢。",
+            "zh_tw": "在熱可哥麵包師身邊3格時時獲得速度增益，心情值降低速度變慢。"
           },
           "point": [
             3.0,
