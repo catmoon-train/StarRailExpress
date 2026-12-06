@@ -1357,7 +1357,7 @@ public class ModRoles {
      * 是「任意状态条」（口渴 / 饥饿 / 污染都算），不能用来限定保暖值地图；</li>
      * <li>{@code addUnrefreshableTasks(LIGHT_STOVE)}：不刷新「取暖」任务——
      * 这是任务生成时的黑名单（{@code SRERole.canRefreshTask}），比老人那种「刷出来再跳过」更彻底；</li>
-     * <li>概率 3000/10000，最多 1 个。</li>
+     * <li>概率 8500/10000，最多 1 个。</li>
      * </ul>
      */
     public static SRERole SNOW_GOLEM = TMMRoles.registerRole(
@@ -1374,7 +1374,7 @@ public class ModRoles {
             .addUnrefreshableTasks(SREPlayerTaskComponent.Task.LIGHT_STOVE)
             .setCanSeeCoin(true)
             .setDefaultMax(1)
-            .setDefaultEnableChance(3000)
+            .setDefaultEnableChance(8500)
             .setAddedVersion("4.5");
 
     /**
@@ -3988,11 +3988,11 @@ public class ModRoles {
             .setDefaultMax(1)
             .setToggledOnInstinctType(InstinctType.OBSERVER_ROLE_COLOR);
 
-    /** 老鹰：仅在带激光轰击装置的地图刷新，25%概率，最多1人，商店100金币出售开锁器，4.5版本新增。 */
+    /** 老鹰：仅在带激光轰击装置的地图刷新，85%概率，最多1人，商店100金币出售开锁器，4.5版本新增。 */
     public static final ResourceLocation EAGLE_ID = Noellesroles.id("eagle");
     public static final SRERole EAGLE = TMMRoles.registerRole(
             new org.agmas.noellesroles.game.roles.neutral.eagle.EagleRole(EAGLE_ID))
-            .setDefaultEnableChance(2500)
+            .setDefaultEnableChance(8500)
             .setCanBeRandomedByOtherRoles(false)
             .setDefaultMax(1)
             .setSpecialMapRole(MapSpecialFeatures.LASER)

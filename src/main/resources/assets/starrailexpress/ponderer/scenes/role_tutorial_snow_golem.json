@@ -70,7 +70,7 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Only spawns on maps that have the «Warmth» status bar. Spawn chance 3000/10000, at most 1.",
+            "en_us": "Only spawns on maps that have the «Warmth» status bar. Spawn chance 8500/10000, at most 1.",
             "zh_cn": "与好人一同获胜",
             "zh_tw": "與好人一同獲勝"
           },

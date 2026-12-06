@@ -15741,7 +15741,7 @@
     ],
     "en_us": [
      "Good-aligned Neutral",
-     "Only spawns on maps that have the «Warmth» status bar. Spawn chance 3000/10000, at most 1.",
+     "Only spawns on maps that have the «Warmth» status bar. Spawn chance 8500/10000, at most 1.",
      "Always disguised as a vanilla Snow Golem, and your Warmth is always full (so it never freezes you to death).",
      "Passive · Melt: within 3 blocks of a lit stove, or while on fire, you lose 1 virtual health per second; reaching zero kills you with the cause «Melted». If fire caused it, the killer is credited to whoever set you alight.",
      "Passive · Roll: every 4 blocks moved on snow blocks / top snow, you push out a big snowball; if you already have one, it grows by 0.1 instead (up to 10).",
