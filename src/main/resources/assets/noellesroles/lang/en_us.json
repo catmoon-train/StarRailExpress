@@ -5850,5 +5850,6 @@
   "message.noellesroles.striker.ball_stomped_killer": "You stomped and destroyed the Live Ball!",
   "message.noellesroles.striker.ball_stomped_owner": "Your Live Ball was stomped by a Killer!",
   "message.noellesroles.striker.bypassed_player": "Passed %s! Speed +%s%%, duration +1.5s",
-  "message.noellesroles.striker.positioning_ended": "Positioning ended; 60s cooldown started"
+  "message.noellesroles.striker.positioning_ended": "Positioning ended; 60s cooldown started",
+  "message.noellesroles.auto_mechanic.chairs_inherited": "You inherited the modified wheelchair(s) left by %s."
 }

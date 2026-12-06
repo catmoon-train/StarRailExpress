@@ -5980,5 +5980,6 @@
   "message.noellesroles.striker.ball_stomped_killer": "你踩碎了前鋒的活球！",
   "message.noellesroles.striker.ball_stomped_owner": "你的活球被殺手踩碎了！",
   "message.noellesroles.striker.bypassed_player": "經過 %s！移速 +%s%%，持續時間 +1.5s",
-  "message.noellesroles.striker.positioning_ended": "「跑位」已結束，開始計算 60 秒冷卻"
+  "message.noellesroles.striker.positioning_ended": "「跑位」已結束，開始計算 60 秒冷卻",
+  "message.noellesroles.auto_mechanic.chairs_inherited": "你繼承了 %s 留下的改裝輪椅。"
 }
