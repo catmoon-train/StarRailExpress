@@ -29,22 +29,22 @@ public abstract class SettlementGameRendererMixin {
     }
 
     @Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true)
-    private void settlement$hand(CallbackInfo ci) { if (SettlementClient.isActive()) ci.cancel(); }
+    private void settlement$hand(CallbackInfo ci) { if (SettlementClient.isPerforming()) ci.cancel(); }
 
     @Inject(method = {"bobView", "bobHurt"}, at = @At("HEAD"), cancellable = true)
     private void settlement$bob(PoseStack pose, float partial, CallbackInfo ci) {
-        if (SettlementClient.isActive()) ci.cancel();
+        if (SettlementClient.isPerforming()) ci.cancel();
     }
 
     @Inject(method = "shouldRenderBlockOutline", at = @At("HEAD"), cancellable = true)
     private void settlement$outline(CallbackInfoReturnable<Boolean> cir) {
-        if (SettlementClient.isActive()) cir.setReturnValue(false);
+        if (SettlementClient.isPerforming()) cir.setReturnValue(false);
     }
 
     @Inject(method = "renderLevel", at = @At(value = "INVOKE", shift = At.Shift.AFTER,
             target = "Lnet/minecraft/client/Camera;setup(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/world/entity/Entity;ZZF)V"))
     private void settlement$reassert(DeltaTracker delta, CallbackInfo ci) {
-        if (SettlementClient.isActive()) SettlementClient.reassertCamera(
+        if (SettlementClient.ownsCamera()) SettlementClient.reassertCamera(
                 net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera());
     }
 

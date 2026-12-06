@@ -11,5 +11,5 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = ParticleEngine.class, priority = 2500)
 public abstract class SettlementParticleMixin {
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
-    private void settlement$particles(CallbackInfo ci) { if (SettlementClient.isActive()) ci.cancel(); }
+    private void settlement$particles(CallbackInfo ci) { if (SettlementClient.isPerforming()) ci.cancel(); }
 }

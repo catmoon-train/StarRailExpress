@@ -10,6 +10,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** 关闭原版及挂在 Gui.render 上的普通 HUD；结算叠层在 GameRenderer 尾部另画一次。 */
 @Mixin(value = Gui.class, priority = 2500)
 public abstract class SettlementGuiMixin {
+    /**
+     * 只有演出还在接管画面时才取消 HUD。
+     *
+     * <p>演出结束（STOP）后镜头已交还玩家、原版 HUD 必须立刻回来；
+     * 否则跳过后玩家会有一段「世界在、界面全无」的空窗期。
+     */
     @Inject(method = {"render", "renderSavingIndicator"}, at = @At("HEAD"), cancellable = true)
-    private void settlement$hud(CallbackInfo ci) { if (SettlementClient.isActive()) ci.cancel(); }
+    private void settlement$hud(CallbackInfo ci) { if (SettlementClient.isPerforming()) ci.cancel(); }
 }

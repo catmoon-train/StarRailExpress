@@ -181,3 +181,31 @@
 修复：两个注入改用 `SettlementClient.ownsCamera()`（`active && phase != FINISHING && phase != DONE`），与相机接管保持同一口径。镜头一交还，`getFov` 与投影矩阵立刻回到原版链路（设置值 + 用户缩放 + 各玩法 FOV 效果）。
 
 验证：`./gradlew :compileJava` 与 `./gradlew :test --tests 'io.wifi.starrailexpress.settlement.*'`（78 项通过，0 失败/错误/跳过）成功。**未在实机验证**视野恢复效果。
+
+### 长按跳过演出后仍被定身、界面全无修复
+
+现象：长按 Enter 跳过结尾演出后，玩家站在大厅落点上约十秒不能移动、不能攻击也不能用道具；同一段时间屏幕上看不到任何界面（快捷栏、聊天、胜负 HUD 全部没有），像是卡住了。
+
+根因：客户端把「演出是否还在接管画面」和「结算会话是否已经清理」混成同一个标志。`SettlementClient.active` 在收到服务端 `STOP` 后不会立刻清掉，而是继续保持 `true` 直到 `DONE_LIMIT = 200` tick 兜底；而下面这些锁全部挂在 `isActive()` 上：
+
+- `SettlementInputMixin` 取消 `KeyboardInput.tick`，清空全部移动/跳跃/潜行输入；
+- `SettlementGuiMixin` 取消 `Gui.render`，原版 HUD 与挂在 `Gui.render` RETURN 上的全部自定义 HUD 一起消失；
+- `SettlementLevelMixin` / `SettlementEntityMixin` / `SettlementParticleMixin` / `SettlementBlockEntityMixin` / `SettlementWorldRenderMixin` 让天空、云、实体、粒子、方块实体不渲染；
+- `SettlementInteractionMixin` 禁掉攻击与用物，`SettlementGameRendererMixin` 藏掉手持物、走路晃动与方块轮廓；
+- `SettlementSoundMixin` 与 SVC 语音特效过滤按会话状态继续静音现场音；
+- `RoundTextRenderer.tick()` 提前 return，胜负倒计时与结算音整段停住。
+
+服务端其实早已放开玩家（清掉结局施加的禁移动/隔离效果、恢复游戏模式、传送回大厅落点，见 `SettlementManager#finish`），剩下的十秒完全是客户端自己锁人。
+
+修复：新增 `SettlementClient.isPerforming()`（volatile，语音线程要读），只在演出真正接管时为真：
+
+- `PREPARE` 时置真；收到 `STOP`（自然结束或长按跳过）进入 `finish()` 时立刻置假；`clear()` 兜底置假。
+- 移动锁、攻击/用物锁、手持物与晃动、方块轮廓、天空/云/实体/粒子/方块实体遮挡、区块渲染兜底、音效过滤、SVC 语音特效过滤、HUD 取消，全部改用 `isPerforming()`。
+- `RoundTextRenderer.tick()` 只在演出期间冻结胜负倒计时与结算音；演出结束当帧继续推进，胜负 HUD 按原有时长正常消失（不再多挂十秒）。
+- `SettlementGameRendererMixin` 的同帧重申镜头改用 `ownsCamera()`，与已有的 FOV/投影口径一致。
+- `tickVacate` 里「玩家没有跳到别处」的容差从 32 格放宽到 256 格：演出结束后玩家已经能自由走动，
+  走开几十格不应再被当成传送没生效，否则会一直压黑到 `VACATE_LIMIT` 兜底。
+
+演出结束后仍保留两处刻意延迟，避免露出半成品世界：叠层在区块重建并稳定前继续压黑（`isWorldReady`），`options.hideGui` 在 `DONE` 第 2 个 tick 还原。
+
+验证：`./gradlew :compileJava` 成功（仅剩既有的 DynamicLights 弃用警告）；`./gradlew :test --tests 'io.wifi.starrailexpress.settlement.*'` 结算 10 个套件 78 项全部通过，0 失败/错误/跳过。**未在实机验证**跳过后立刻可移动、HUD 立刻回归的观感。

@@ -56,6 +56,14 @@ public final class SettlementClient {
     private static final int VACATE_SETTLE_FRAMES = 3;
     private static final Gson GSON = new Gson();
     private static volatile boolean active;
+    /**
+     * 演出是否仍在接管画面与玩家。
+     *
+     * <p>与 {@link #active}（会话是否还没清理）分开：收到 STOP 后 active 还要再保持 {@link #DONE_LIMIT}
+     * 兜底，但那时镜头已经交还、服务端也已经放行玩家，继续拿 active 锁输入、藏 HUD，
+     * 就会让玩家在原地站十秒、屏幕十秒没有任何界面。语音线程也要读这个标记，故为 volatile。
+     */
+    private static volatile boolean performing;
     private static Phase phase = Phase.OFF;
     private static UUID session;
     private static SettlementSnapshot snapshot;
@@ -100,6 +108,13 @@ public final class SettlementClient {
 
     private SettlementClient() { }
     public static boolean isActive() { return active; }
+    /**
+     * 演出是否仍在接管画面与玩家（LOADING/READY/PLAYING/FINISHING）。
+     *
+     * <p>只有这段时间才应该锁住移动输入、隐藏 HUD、遮住真实世界。收到 STOP（自然结束或长按跳过）
+     * 后立刻为假：服务端此时已经把玩家送回大厅并撤销旁观者，输入、HUD 与真实世界当帧交还原版。
+     */
+    public static boolean isPerforming() { return performing; }
     public static boolean isPlaying() { return phase == Phase.PLAYING; }
     /** 演出窗口（开场、回放、闭幕与合页淡出）都已结束，只剩等待下一局或超时清理。 */
     public static boolean isFinished() { return phase == Phase.DONE; }
@@ -149,7 +164,7 @@ public final class SettlementClient {
             oldPosition = camera.getPosition(); oldYaw = camera.getYRot(); oldPitch = camera.getXRot();
             dimension = mc.level == null ? null : mc.level.dimension().location().toString();
             seenIdle = mc.level != null && !SREGameWorldComponent.KEY.get(mc.level).isRunning();
-            phase = Phase.LOADING; active = true;
+            phase = Phase.LOADING; active = true; performing = true;
             mc.options.hideGui = true;
             mc.getSoundManager().stop();
             // PREPARE 只确认黑屏，绝不能把上一场的 FINISHED 带进新会话。
@@ -428,6 +443,8 @@ public final class SettlementClient {
     private static void finish() {
         if (phase == Phase.DONE) return;
         phase = Phase.DONE; finishedAge = 0;
+        // 演出到此为止：镜头已交还、服务端已放行玩家，输入/HUD/真实世界当帧就交还原版。
+        performing = false;
         // STOP 已到：压黑交还给「世界重建」那一层判断，而不是继续冻结演出帧。
         leaving = false;
         settleCamera();
@@ -497,9 +514,12 @@ public final class SettlementClient {
         vacateTicks++;
         if (vacateTicks > VACATE_LIMIT) { worldReady = true; return; }
         if (mc.level == null || mc.player == null) { worldReady = true; return; }
-        boolean near = Math.abs(mc.player.getX() - vacateX) < 32
+        // 服务端把观众传送回大厅后，玩家已经可以自由走动：这里只判断「位置没有跳到别处」
+        // （传送确实生效），容差必须给得足够大，否则玩家顺手走开几十格就会被当成传送没生效，
+        // 一直压黑到 VACATE_LIMIT 兜底。
+        boolean near = Math.abs(mc.player.getX() - vacateX) < 256
                 && Math.abs(mc.player.getY() - vacateY) < 32
-                && Math.abs(mc.player.getZ() - vacateZ) < 32;
+                && Math.abs(mc.player.getZ() - vacateZ) < 256;
         int fx = Mth.floor(mc.player.getX()) >> 4, fz = Mth.floor(mc.player.getZ()) >> 4;
         boolean loaded = regionRenderable(mc.level, fx - 1, fz - 1, fx + 1, fz + 1);
         boolean lit = mc.level.getChunkSource().getLightEngine().runLightUpdates() == 0;
@@ -521,7 +541,7 @@ public final class SettlementClient {
             // 会话结束把相机交还原版（位置由原版按视角实体重建），不再把旧的舞台落点写回去。
             surrenderCamera(mc.gameRenderer.getMainCamera());
         }
-        phase = Phase.OFF; active = false; session = null; snapshot = null;
+        phase = Phase.OFF; active = false; performing = false; session = null; snapshot = null;
         fragments = null; received = stable = age = playTick = holdTicks = 0;
         finishTicks = finishedAge = 0;
         teleported = holding = parsing = false; eventIndex = -1;
