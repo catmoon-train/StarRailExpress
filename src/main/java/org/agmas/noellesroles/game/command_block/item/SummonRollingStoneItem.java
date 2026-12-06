@@ -46,6 +46,6 @@ public class SummonRollingStoneItem extends ChargeableThrowableItem {
         }
         Vec3 pos = user.position().add(dir.getStepX() * 1.4D, 0.2D, dir.getStepZ() * 1.4D);
         RollingStoneEntity.spawn(serverLevel, pos, dir, serverPlayer, velocity);
-        user.getCooldowns().addCooldown(this, 20);
+        serverPlayer.getCooldowns().addCooldown(this, 20);
     }
 }
