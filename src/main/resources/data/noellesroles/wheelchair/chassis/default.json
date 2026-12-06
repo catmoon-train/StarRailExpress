@@ -1,4 +1,5 @@
 {
+  "slot_limit": 32,
   "slots": {
     "front": {
       "name": "front",
@@ -12,6 +13,7 @@
       "load": 6,
       "allow": [
         "#light",
+        "#wepon",
         "#accessory"
       ],
       "install": {

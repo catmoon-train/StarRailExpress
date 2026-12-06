@@ -70,10 +70,13 @@ public final class WheelchairModuleEntity extends Entity implements ItemSupplier
         entityData.set(TYPE, module == null ? "" : module.type().toString());
         entityData.set(OCCUPIED, module != null);
         entityData.set(ANCHOR, spec.position().toVector3f());
-        entityData.set(HEADING, spec.yaw());
+        entityData.set(HEADING, spec.yaw() + (module == null ? 0 : module.rotation()));
         entityData.set(AIM_PITCH,0f);
         Item item = def == null ? org.agmas.noellesroles.init.ModItems.CHAIR_MODULE_ITEM : BuiltInRegistries.ITEM.get(def.icon());
-        if (!getItem().is(item)) entityData.set(ICON, new ItemStack(item));
+        var icon = new ItemStack(item);
+        if (module != null) icon.set(org.agmas.noellesroles.ModDataComponentTypes.CHAIR_MODULE,
+            new ModuleInstance(module.type(),0,false,java.util.List.of()).rotate(module.rotation()));
+        if (!ItemStack.matches(getItem(),icon)) entityData.set(ICON,icon);
         entityData.set(LIT, module != null && module.enabled() && def != null && def.behavior().equals("lamp"));
         setPos(worldAnchor(chair.position(), chair.getYRot(), spec.position()));
         setYRot(chair.getYRot() + spec.yaw());

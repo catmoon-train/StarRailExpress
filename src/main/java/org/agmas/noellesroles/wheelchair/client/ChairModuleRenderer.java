@@ -22,12 +22,20 @@ public final class ChairModuleRenderer extends EntityRenderer<WheelchairModuleEn
         var chair = part.chair();
         if (chair == null) return;
         float bodyYaw = net.minecraft.util.Mth.rotLerp(delta, chair.yRotO, chair.getYRot());
-        var anchor = WheelchairModuleEntity.worldAnchor(chair.getPosition(delta), bodyYaw, part.anchor());
+        var local = part.anchor();
+        float heading = part.heading();
+        if (net.minecraft.client.Minecraft.getInstance().screen instanceof RotationScreen edit && edit.affects(part)) {
+            float turn = edit.angle-edit.original;
+            var pivot = edit.root.anchor();
+            local = local.subtract(pivot).yRot((float)Math.toRadians(-turn)).add(pivot);
+            heading += turn;
+        }
+        var anchor = WheelchairModuleEntity.worldAnchor(chair.getPosition(delta), bodyYaw, local);
         // The dispatcher starts at the independently tracked part; draw relative to the rendered chassis.
         var offset = anchor.subtract(part.getPosition(delta));
         pose.pushPose();
         pose.translate(offset.x, offset.y, offset.z);
-        draw(items, part.getItem(), part.getBbWidth(), bodyYaw + part.heading(), part.aimPitch(), pose, buffers, light, part.level());
+        draw(items, part.getItem(), part.getBbWidth(), bodyYaw + heading, part.aimPitch(), pose, buffers, light, part.level());
         pose.popPose();
     }
     static void draw(ItemRenderer items, net.minecraft.world.item.ItemStack stack, float size, float yaw,

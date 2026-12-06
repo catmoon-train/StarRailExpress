@@ -32,6 +32,7 @@ public final class ChairManagement {
     private static final Map<ServerPlayer, UUID> viewers = new WeakHashMap<>();
     public static void register() {
         ChairCannon.register();
+        CreativeModuleDefaults.register();
         net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
             var stack = player.getItemInHand(hand);
             if (!player.getAbilities().mayBuild && !player.isSpectator() && (stack.getItem() instanceof ModularChairItem || stack.getItem() instanceof org.agmas.noellesroles.content.item.WheelchairItem))
@@ -59,8 +60,25 @@ public final class ChairManagement {
             ChairCannon.input(p,req.entity,req.action.equals("fire"));
             return;
         }
+        if ("catalog_default".equals(req.action)) {
+            if (p.isCreative()) {
+                try { CreativeModuleDefaults.edit(p,JsonParser.parseString(req.value).getAsJsonObject()); }
+                catch (RuntimeException invalid) { ModularWheelchairEntity.tell(p,"invalid"); }
+            }
+            return;
+        }
         var target = p.level().getEntity(req.entity);
         var chair = target instanceof WheelchairModuleEntity part ? part.chair() : target instanceof ModularWheelchairEntity c ? c : null;
+        if ("rotate".equals(req.action)) {
+            if (chair != null && chair.isAlive() && p.isAlive() && !p.isSpectator() && target instanceof WheelchairModuleEntity part && p.canInteractWithEntity(part,0)
+                && p.hasLineOfSight(part) && chair.modules.containsKey(part.slot())) {
+                try {
+                    float angle = Float.parseFloat(req.value);
+                    if (Float.isFinite(angle)) chair.rotate(part.slot(),net.minecraft.util.Mth.wrapDegrees(angle));
+                } catch (NumberFormatException ignored) {}
+            }
+            return;
+        }
         if (chair == null || !chair.isAlive() || p.distanceToSqr(chair) > 64 || !(p.isCreative() || p.isSpectator())) {
             viewers.remove(p);
             ServerPlayNetworking.send(p, new View(req.entity, -1, false, ""));
@@ -83,20 +101,29 @@ public final class ChairManagement {
             entry.add("spec", SlotSpec.CODEC.encodeStart(JsonOps.INSTANCE, slot).getOrThrow());
             var m = chair.modules.get(key);
             if (m != null) {
+                entry.addProperty("rotation", m.rotation());
                 entry.addProperty("module", m.type().toString()); entry.addProperty("charge", m.charge());
                 entry.addProperty("cargo", m.cargo().size()); entry.addProperty("enabled", m.enabled());
                 var definition = ChairCatalog.INSTANCE.definitions.get(m.type());
+                if (definition != null) entry.add("properties",new Gson().toJsonTree(m.properties(definition)));
                 if (definition != null && definition.behavior().equals("cargo")) entry.addProperty("capacity", m.capacity(definition));
             }
             slots.add(key, entry);
         });
+        data.addProperty("slotLimit",chair.slotLimit());
         data.add("slots", slots);
+        if ("open".equals(req.action) && target instanceof WheelchairModuleEntity part && chair.modules.containsKey(part.slot()))
+            data.addProperty("selectedModule",part.slot());
         JsonObject catalog = new JsonObject();
         ChairCatalog.INSTANCE.definitions.forEach((key, def) -> catalog.add(key.toString(), ModuleDefinition.CODEC.encodeStart(JsonOps.INSTANCE, def).getOrThrow()));
         data.add("catalog", catalog);
         ServerPlayNetworking.send(p, new View(chair.getId(), chair.revision, p.isCreative(), data.toString()));
     }
     private static void edit(ModularWheelchairEntity chair, Request req) {
+        if ("slot_limit".equals(req.action)) {
+            chair.setSlotLimit(Integer.parseInt(req.value));
+            return;
+        }
         String id = req.slot;
         if (!id.matches("[a-z0-9_-]+(/[a-z0-9_-]+)*")) throw new IllegalArgumentException();
         var slot = chair.slots.get(id);
@@ -104,7 +131,7 @@ public final class ChairManagement {
         switch (req.action) {
             case "slot" -> {
                 var spec = SlotSpec.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(req.value)).getOrThrow();
-                if (slot == null && chair.slots.size() >= 32 || spec.name().length() > 64 || !(spec.position().lengthSqr() <= 16)
+                if (slot == null && chair.slots.size() >= chair.slotLimit() || spec.name().length() > 64 || !(spec.position().lengthSqr() <= 16)
                     || ModuleInteractionCondition.Registry.find(spec.install().condition()) == null
                     || ModuleInteractionCondition.Registry.find(spec.remove().condition()) == null
                     || module != null && !spec.accepts(module.type(), ChairCatalog.INSTANCE.definitions.get(module.type()))) throw new IllegalArgumentException();
@@ -122,19 +149,16 @@ public final class ChairManagement {
                 chair.replaceModule(id, new ModuleInstance(type, def.behavior().equals("battery") ? def.capacity() : 0, false, List.of()));
             }
             case "remove" -> {
-                if (module == null || chair.hasChildren(id)) throw new IllegalArgumentException();
-                chair.spawnAtLocation(ChairModuleItem.stack(chair.detached(id)));
-                chair.replaceModule(id,null);
+                if (module == null) throw new IllegalArgumentException();
+                chair.spawnAtLocation(chair.removeTree(id));
             }
-            case "charge" -> {
-                int charge = Integer.parseInt(req.value);
-                var def = module == null ? null : ChairCatalog.INSTANCE.definitions.get(module.type());
-                if (def == null) throw new IllegalArgumentException();
-                if (def.behavior().equals("cargo") && charge >= module.cargo().size() && charge <= 54) {
-                    chair.modules.put(id, new ModuleInstance(module.type(), module.charge(), module.enabled(), module.cargo(), Optional.of(charge), module.mounts(), module.mountsVersion(), module.ammunition()));
-                } else if (def.behavior().equals("battery") && charge >= 0 && charge <= def.capacity()) {
-                    chair.modules.put(id, module.charge(charge));
-                } else throw new IllegalArgumentException();
+            case "properties" -> {
+                if (module == null) throw new IllegalArgumentException();
+                var values = new LinkedHashMap<String,Float>();
+                JsonParser.parseString(req.value).getAsJsonObject().entrySet().forEach(e -> values.put(e.getKey(),e.getValue().getAsFloat()));
+                var edited=module.editProperties(ChairCatalog.INSTANCE.definitions.get(module.type()),values);
+                if (module.rotation()!=edited.rotation()) chair.rotate(id,edited.rotation());
+                chair.modules.put(id,edited);
             }
             default -> throw new IllegalArgumentException();
         }
