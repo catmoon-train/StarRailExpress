@@ -148,6 +148,10 @@ public final class ChairCannon {
             }
             return;
         }
+        if (!part.chair().hasPoweredMotor()) {
+            ModularWheelchairEntity.tell(player,"motor_required");
+            return;
+        }
         Projectile projectile;
         var ammo = round(part);
         if (ammo.is(Items.POTATO)) {
@@ -164,6 +168,10 @@ public final class ChairCannon {
         projectile.setPos(muzzle.x,muzzle.y,muzzle.z);
         projectile.shootFromRotation(player,player.getXRot(),player.getYRot(),0,1.15f,1f);
         if (player.level().addFreshEntity(projectile)) {
+            var sound = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getOptional(
+                net.minecraft.resources.ResourceLocation.parse("createbigcannons:fire_big_cannon"))
+                .orElse(net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value());
+            player.level().playSound(null,part.blockPosition(),sound,net.minecraft.sounds.SoundSource.BLOCKS,1f,.85f);
             setRound(part,ItemStack.EMPTY);
             session.sync(player);
         }

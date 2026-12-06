@@ -52,7 +52,7 @@ public class ModEntities {
 
     public static final EntityType<org.agmas.noellesroles.wheelchair.ModularWheelchairEntity> MODULAR_CHAIR = Registry.register(
             BuiltInRegistries.ENTITY_TYPE, Noellesroles.id("modular_wheelchair"),
-            EntityType.Builder.of(org.agmas.noellesroles.wheelchair.ModularWheelchairEntity::new, MobCategory.MISC).sized(.8f, 1.6f).build("modular_wheelchair"));
+            EntityType.Builder.of(org.agmas.noellesroles.wheelchair.ModularWheelchairEntity::new, MobCategory.MISC).sized(.8f, .28f).build("modular_wheelchair"));
     public static final EntityType<org.agmas.noellesroles.wheelchair.WheelchairModuleEntity> CHAIR_MODULE = Registry.register(
             BuiltInRegistries.ENTITY_TYPE, Noellesroles.id("wheelchair_module"),
             EntityType.Builder.of(org.agmas.noellesroles.wheelchair.WheelchairModuleEntity::new, MobCategory.MISC).sized(.32f, .32f)

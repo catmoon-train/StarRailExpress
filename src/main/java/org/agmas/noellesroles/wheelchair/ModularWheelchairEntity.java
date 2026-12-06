@@ -27,6 +27,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     private static final EntityDataAccessor<Integer> GROUNDED_TRACKS = SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.INT);
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
+        builder.define(RIDER_ANCHOR,new org.joml.Vector3f(0,.3f,0));
         builder.define(GROUNDED_TRACKS, 0); builder.define(LEFT, 0f); builder.define(RIGHT, 0f);
     }
     @Override public float maxUpStep() {
@@ -51,6 +52,15 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
 
     @Override protected boolean canAddPassenger(Entity passenger) {
         return (level().isClientSide || hasSeat()) && super.canAddPassenger(passenger);
+    }
+
+    private static final EntityDataAccessor<org.joml.Vector3f> RIDER_ANCHOR =
+        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.VECTOR3);
+    @Override protected void positionRider(Entity passenger, MoveFunction move) {
+        if (!hasPassenger(passenger)) return;
+        var anchor = new net.minecraft.world.phys.Vec3(entityData.get(RIDER_ANCHOR));
+        var pos = WheelchairModuleEntity.worldAnchor(position(),getYRot(),anchor);
+        move.accept(passenger,pos.x,pos.y - .5,pos.z);
     }
 
     private boolean hasSeat() {
@@ -230,6 +240,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         float left = 0, right = 0;
         int grounded = 0;
         int motors = 0;
+        boolean powered = battery() != null;
         for (var entry : slots.entrySet()) {
             String id = entry.getKey();
             var part = parts.get(id);
@@ -242,7 +253,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             var module = modules.get(id);
             var def = module == null ? null : ChairCatalog.INSTANCE.definitions.get(module.type());
             if (def == null) continue;
-            if (def.behavior().equals("motor")) motors++;
+            if (powered && module.enabled() && def.behavior().equals("motor")) motors++;
             if (!(def.behavior().equals("track") || def.behavior().equals("wheel"))) continue;
             var box = part.getBoundingBox();
             var contact = new AABB(box.minX, box.minY-.065, box.minZ, box.maxX, box.minY+.01, box.maxZ);
@@ -251,6 +262,9 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             if (entry.getValue().position().x < 0) right = Math.max(right, def.speed());
             if (def.behavior().equals("track")) grounded++;
         }
+        if (motors > 0 && tickCount % 20 == 0)
+            level().playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.BEACON_AMBIENT,
+                net.minecraft.sounds.SoundSource.BLOCKS, .15f, 1.5f);
         float multiplier = 1 + motors * .25f;
         entityData.set(LEFT,left * multiplier); entityData.set(RIGHT,right * multiplier);
         entityData.set(GROUNDED_TRACKS, grounded);
@@ -258,7 +272,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         if (tickCount % 20 == 0) {
             for (String id : modules.keySet()) {
                 var module = modules.get(id);
-                if (module.enabled() && behavior(module).equals("lamp")) {
+                if (module.enabled() && (behavior(module).equals("lamp") || behavior(module).equals("motor"))) {
                     var power = battery();
                     if (power == null) modules.put(id, module.enabled(false));
                     else modules.put(power, modules.get(power).charge(modules.get(power).charge() - 1));
@@ -269,6 +283,9 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     private static String behavior(ModuleInstance module) {
         var def = ChairCatalog.INSTANCE.definitions.get(module.type());
         return def == null ? "" : def.behavior();
+    }
+    boolean hasPoweredMotor() {
+        return battery() != null && modules.values().stream().anyMatch(m -> m.enabled() && behavior(m).equals("motor"));
     }
     private String battery() {
         for (var e : modules.entrySet())
@@ -293,24 +310,18 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     @Override public InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (player.isSpectator() || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (level().isClientSide) return InteractionResult.SUCCESS;
-        // The body mount is inside the chassis hitbox. A click from outside normally hits the chassis first.
-        var held = player.getItemInHand(hand).get(ModDataComponentTypes.CHAIR_MODULE);
-        if (!player.isShiftKeyDown() && held != null && behavior(held).equals("seat") && player instanceof ServerPlayer serverPlayer) {
-            var seatMount = parts.values().stream()
-                .filter(part -> !modules.containsKey(part.slot()) && getBoundingBox().contains(part.getBoundingBox().getCenter()))
-                .filter(part -> canInstall(part.slot(), held) && canOperate(serverPlayer, part))
-                .min(Comparator.comparingDouble(part -> part.distanceToSqr(player)));
-            if (seatMount.isPresent()) {
-                interactSlot(serverPlayer, seatMount.get(), hand);
-                return InteractionResult.CONSUME;
-            }
+        var eye = player.getEyePosition();
+        var end = eye.add(player.getLookAngle().scale(player.entityInteractionRange()));
+        var targeted = parts.values().stream().filter(part -> part.getBoundingBox().clip(eye,end).isPresent())
+            .min(Comparator.comparingDouble(part -> eye.distanceToSqr(part.getBoundingBox().clip(eye,end).orElseThrow())));
+        if (targeted.isPresent() && player instanceof ServerPlayer serverPlayer) {
+            interactSlot(serverPlayer,targeted.get(),hand);
+            return InteractionResult.CONSUME;
         }
         if (player.isShiftKeyDown() && getPassengers().isEmpty()) {
             var stack = new ItemStack(ModItems.MODULAR_CHAIR);
             stack.set(ModDataComponentTypes.CHAIR_ASSEMBLY, assembly());
             give(player, stack); discard();
-        } else if (!player.isShiftKeyDown() && getPassengers().isEmpty()) {
-            if (hasSeat()) player.startRiding(this); else tell(player,"no_seat");
         }
         return InteractionResult.CONSUME;
     }
@@ -395,11 +406,15 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     private void useModule(ServerPlayer p, String id, ModuleInstance module, ItemStack held) {
         switch (behavior(module)) {
             case "cannon" -> { ChairCannon.begin(p,parts.get(id)); return; }
-            case "seat" -> { if (getPassengers().isEmpty()) p.startRiding(this); return; }
-            case "motor", "dock" -> { tell(p,"tip."+behavior(module)); return; }
-            case "lamp" -> {
+            case "seat" -> { if (getPassengers().isEmpty()) {
+                    entityData.set(RIDER_ANCHOR,slots.get(id).position().toVector3f());
+                    p.startRiding(this);
+                } return; }
+            case "dock" -> { tell(p,"tip."+behavior(module)); return; }
+            case "motor", "lamp" -> {
                 if (!module.enabled() && battery() == null) { tell(p, "no_power"); return; }
                 modules.put(id, module.enabled(!module.enabled()));
+                if (behavior(module).equals("motor")) tell(p,module.enabled() ? "motor_off" : "motor_on");
             }
             case "wheel" -> { tell(p, "tip.speed", ChairCatalog.INSTANCE.definitions.get(module.type()).speed()); return; }
             case "track" -> { tell(p, "tip.track"); return; }
