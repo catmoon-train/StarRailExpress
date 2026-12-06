@@ -1,5 +1,7 @@
 ﻿{
   "item.noellesroles.chair_budget_wheel": "廉價輪胎模組",
+  "item.noellesroles.chair_advanced_wheel": "高級車輪",
+  "chair.module.noellesroles.advanced_wheel": "高級車輪",
   "chair.module.noellesroles.budget_wheel": "廉價輪胎模組",
   "chair.cannon_load_interrupted": "裝載中斷，請保持手持所選彈藥",
   "entity.noellesroles.cannon_potato": "火炮土豆",
