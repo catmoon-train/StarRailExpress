@@ -904,6 +904,26 @@ public class ThiefRoleData extends SimpleRoleData {
         // 修饰符「资深睡眠者」发放的睡袋（折扣券已在上方投资人条目覆盖）
         if (stack.is(TMMItems.SLEEPING_BAG))
             return true;
+        // 菌菇学者 / 裁缝 / 独裁者 / 占卜家 / 亡灵之主 / chino 的职业物品
+        if (stack.is(ModItems.MUSHROOM_SAMPLE)
+                || stack.is(ModItems.SEWING_NEEDLE) || stack.is(ModItems.YARN_BALL)
+                || stack.is(ModItems.JUDGMENT_SWORD) || stack.is(ModItems.DICTATOR_BOOK)
+                || stack.is(FunnyItems.CHINO_COFFEE) || stack.is(ModItems.CRYSTAL_BALL)
+                || stack.is(ModItems.BONE_STAFF))
+            return true;
+        // 鸟兽兽 / 大肥鱼 / 潜行者 / 心理学家 / 乘务员 / 厨师的职业物品
+        if (stack.is(ModItems.NIAOSHOU_SHOU_KNIFE)
+                || stack.is(ModItems.NIAOSHOU_SHOU_FAMILY_PHOTO)
+                || stack.is(ModItems.NIAOSHOU_SHOU_MISSILE)
+                || stack.is(ModItems.SMALL_DRIED_FISH)
+                || stack.is(ModItems.STALKER_KNIFE_OFFHAND)
+                || stack.is(ModItems.MINT_CANDIES) || stack.is(ModItems.FLASHLIGHT)
+                || stack.is(ModItems.PAN))
+            return true;
+        // 锁匠 / 蛋糕师 / 妖梦 / 阴谋家的职业物品
+        if (stack.is(ModItems.NOELL_KEY_BLANK) || stack.is(ModItems.CAKE_INGREDIENTS)
+                || stack.is(ModItems.YOUMU_SWORD) || stack.is(ModItems.CONSPIRACY_PAGE))
+            return true;
 
         // 其他物品不可偷取
         return false;
@@ -1161,6 +1181,26 @@ public class ThiefRoleData extends SimpleRoleData {
             return true;
         // 修饰符「资深睡眠者」发放的睡袋
         if (stack.is(TMMItems.SLEEPING_BAG))
+            return true;
+        // 菌菇学者 / 裁缝 / 独裁者 / 占卜家 / 亡灵之主 / chino 的职业物品
+        if (stack.is(ModItems.MUSHROOM_SAMPLE)
+                || stack.is(ModItems.SEWING_NEEDLE) || stack.is(ModItems.YARN_BALL)
+                || stack.is(ModItems.JUDGMENT_SWORD) || stack.is(ModItems.DICTATOR_BOOK)
+                || stack.is(FunnyItems.CHINO_COFFEE) || stack.is(ModItems.CRYSTAL_BALL)
+                || stack.is(ModItems.BONE_STAFF))
+            return true;
+        // 鸟兽兽 / 大肥鱼 / 潜行者 / 心理学家 / 乘务员 / 厨师的职业物品
+        if (stack.is(ModItems.NIAOSHOU_SHOU_KNIFE)
+                || stack.is(ModItems.NIAOSHOU_SHOU_FAMILY_PHOTO)
+                || stack.is(ModItems.NIAOSHOU_SHOU_MISSILE)
+                || stack.is(ModItems.SMALL_DRIED_FISH)
+                || stack.is(ModItems.STALKER_KNIFE_OFFHAND)
+                || stack.is(ModItems.MINT_CANDIES) || stack.is(ModItems.FLASHLIGHT)
+                || stack.is(ModItems.PAN))
+            return true;
+        // 锁匠 / 蛋糕师 / 妖梦 / 阴谋家的职业物品
+        if (stack.is(ModItems.NOELL_KEY_BLANK) || stack.is(ModItems.CAKE_INGREDIENTS)
+                || stack.is(ModItems.YOUMU_SWORD) || stack.is(ModItems.CONSPIRACY_PAGE))
             return true;
 
         // 其他物品不可出售
