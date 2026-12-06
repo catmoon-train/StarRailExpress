@@ -81,7 +81,8 @@ import java.util.UUID;
  *
  * <p>固定由两名玩家成对生成，互为宿敌；全程穿戴双刀披风且对全场发光、可穿透门、
  * 免疫强制致死并可在坠落列车后扣盾回到房间。击败宿敌后清空技能与道具，
- * 保留白板长刀与一层护盾，解锁「角争」及全场透视，并可从平民 / 杀手 / 中立中抉择最终胜利归属。</p>
+ * 仅保留白板长刀，解锁「角争」，并可从平民 / 杀手 / 中立中抉择最终胜利归属；
+ * 只有选择杀手阵营才会解锁杀手直觉。</p>
  */
 public class RivalBladesRole extends CustomWinnerRole {
     private static final ResourceLocation ATTACK_SPEED_MODIFIER_ID =
@@ -111,6 +112,27 @@ public class RivalBladesRole extends CustomWinnerRole {
         setDefaultEnableChance(3500);
         setDefaultEnableNeededPlayerCount(12);
         setAddedVersion("4.5");
+    }
+
+    /**
+     * 本能能力按胜负跟随方解锁：决斗期间一律禁用，胜出后只有选择杀手阵营才解锁。
+     */
+    @Override
+    public boolean canUseInstinct(Player player) {
+        return canUseInstinctForChosenFaction(player) && super.canUseInstinct(player);
+    }
+
+    @Override
+    public boolean haveInstinctNightVision(Player player) {
+        return canUseInstinctForChosenFaction(player) && super.haveInstinctNightVision(player);
+    }
+
+    private static boolean canUseInstinctForChosenFaction(Player player) {
+        RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, player);
+        if (data == null || data.phase == RivalBladesRoleData.Phase.DUELING) {
+            return false;
+        }
+        return data.chosenFaction == RivalBladesRoleData.ChosenFaction.KILLER;
     }
 
     /**
@@ -407,9 +429,10 @@ public class RivalBladesRole extends CustomWinnerRole {
                 handlePossibleRivalDeath(sp, killer instanceof ServerPlayer sk ? sk : null);
             }
         });
-        // 抉择杀手阵营后，击杀赏金：每杀一名被真正判死的玩家 +100 金币
+        // 白板长刀击杀玩家后进入原版物品冷却；同一事件里结算杀手阵营的击杀赏金
         OnPlayerDeathWithKiller.EVENT.register((victim, killer, deathReason) -> {
             if (victim instanceof ServerPlayer sv && killer instanceof ServerPlayer sk) {
+                applyBlankLongbladeKillCooldown(sk);
                 rewardKillerChoiceKill(sv, sk);
             }
         });
@@ -710,9 +733,14 @@ public class RivalBladesRole extends CustomWinnerRole {
      *
      * <p>开局、换职业、补配发放的都是「觉醒」长刀（{@code INITIAL_ITEMS_MAP} 登记的默认形态）；
      * 白板长刀只属于击败宿敌之后的状态，由 {@code onRivalDefeated} 单独发放。
-     * 若背包里残留白板长刀，这里会把它换回觉醒形态。</p>
+     * 若背包里残留白板长刀，这里会把它换回觉醒形态；胜出后的玩家则反向校正为白板长刀。</p>
      */
     private static void giveInitialLongblade(ServerPlayer player) {
+        RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, player);
+        if (data != null && data.phase != RivalBladesRoleData.Phase.DUELING) {
+            giveBlankLongblade(player);
+            return;
+        }
         // 背包里已经有一把「觉醒」长刀就不用再发。
         // 但通用开局流程可能先发了一把白板长刀（白板只属于击败宿敌之后的状态），
         // 这种必须就地换成觉醒形态，否则开局拿到的是白板刀。
@@ -747,20 +775,22 @@ public class RivalBladesRole extends CustomWinnerRole {
      * </ul>
      */
     private static void giveBlankLongblade(ServerPlayer player) {
+        boolean found = false;
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
             if (stack.isEmpty() || !stack.is(ModItems.RIVAL_LONGBLADE)) {
                 continue;
             }
+            found = true;
             if (!RivalLongbladeItem.isBlank(stack)) {
                 player.getInventory().setItem(i, RivalLongbladeItem.createBlankStack());
             }
-            player.inventoryMenu.broadcastChanges();
-            return;
         }
-        ItemStack blank = RivalLongbladeItem.createBlankStack();
-        if (!MCItemsUtils.insertStackInFreeSlot(player, blank)) {
-            player.drop(blank, false);
+        if (!found) {
+            ItemStack blank = RivalLongbladeItem.createBlankStack();
+            if (!MCItemsUtils.insertStackInFreeSlot(player, blank)) {
+                player.drop(blank, false);
+            }
         }
         player.inventoryMenu.broadcastChanges();
     }
@@ -1177,7 +1207,7 @@ public class RivalBladesRole extends CustomWinnerRole {
         syncAll(level);
     }
 
-    /** 宿敌死亡或不存在时：清空背包与战斗技能，仅留白板长刀与一层护盾，全图播报胜者并弹出阵营抉择界面。 */
+    /** 宿敌死亡或不存在时：清空背包与战斗技能，仅留白板长刀，全图播报胜者并弹出阵营抉择界面。 */
     public static void onRivalDefeated(ServerPlayer winner, boolean directKill) {
         onRivalDefeated(winner, directKill, null);
     }
@@ -1209,8 +1239,11 @@ public class RivalBladesRole extends CustomWinnerRole {
         data.staggerUntil = 0L;
         data.outOfCombatTicks = 0;
         data.unlockedTier = 0;
+        data.comboStep = 0;
+        data.clashCooldownUntil = 0L;
+        data.parryCooldownUntil = 0L;
 
-        // 清空全部道具与状态，仅保留白板长刀与一层护盾
+        // 清空全部道具与状态，仅保留白板长刀
         winner.getInventory().clearContent();
         // 直接发白板长刀：{@code INITIAL_ITEMS_MAP} 里登记的是觉醒形态，
         // 用它发完再替换会多一步，而且一旦替换漏掉就会出现「胜出后还拿着觉醒刀」。
@@ -1218,8 +1251,8 @@ public class RivalBladesRole extends CustomWinnerRole {
         winner.inventoryMenu.broadcastChanges();
         winner.removeEffect(MobEffects.GLOWING);
 
-        // 胜者保留 1 层护盾：按新模型即 20 点额外虚拟血量上限，并回满
-        RivalBladeCombat.setShieldsAndVirtualHealth(winner, 1, true);
+        // 胜出后不保留护盾，仅把虚拟血量回满到无盾上限
+        RivalBladeCombat.setShieldsAndVirtualHealth(winner, 0, true);
         data.sync();
         syncAll(level);
 
@@ -1321,7 +1354,6 @@ public class RivalBladesRole extends CustomWinnerRole {
             player.displayClientMessage(Component.translatable("message.noellesroles.rival_blades.chose_killer")
                     .withStyle(ChatFormatting.RED), false);
         } else {
-            SREArmorPlayerComponent.KEY.get(player).addArmor(1);
             String key = chosen == RivalBladesRoleData.ChosenFaction.CIVILIAN
                     ? "message.noellesroles.rival_blades.chose_civilian"
                     : "message.noellesroles.rival_blades.chose_neutral";
@@ -1333,6 +1365,18 @@ public class RivalBladesRole extends CustomWinnerRole {
         player.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 1.0F, 1.0F);
         data.sync();
         syncAll(player.serverLevel());
+    }
+
+    /** 白板长刀真正击杀玩家后，写入 30 秒原版物品冷却，并同步到客户端。 */
+    private static void applyBlankLongbladeKillCooldown(ServerPlayer killer) {
+        if (!GameUtils.isPlayerAliveAndSurvival(killer)) {
+            return;
+        }
+        ItemStack weapon = killer.getMainHandItem();
+        if (weapon.is(ModItems.RIVAL_LONGBLADE) && RivalLongbladeItem.isBlank(weapon)) {
+            killer.getCooldowns().addCooldown(ModItems.RIVAL_LONGBLADE,
+                    RivalBladesRules.BLANK_LONGBLADE_KILL_COOLDOWN_TICKS);
+        }
     }
 
     /**

@@ -78,7 +78,15 @@ public class RivalLongbladeItem extends Item
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!canPlayerUse(player) || isBlank(stack)) {
+        if (!canPlayerUse(player)) {
+            return InteractionResultHolder.pass(stack);
+        }
+        if (isBlank(stack)) {
+            // 白板长刀没有右键招式；击杀后的原版冷却期间连右键按下也不响应
+            if (player instanceof ServerPlayer sp
+                    && sp.getCooldowns().isOnCooldown(stack.getItem())) {
+                return InteractionResultHolder.fail(stack);
+            }
             return InteractionResultHolder.pass(stack);
         }
         if (!level.isClientSide && player instanceof ServerPlayer sp) {
@@ -106,6 +114,9 @@ public class RivalLongbladeItem extends Item
 
     @Override
     public boolean onServerAttack(ServerPlayer attacker, ServerPlayer target, ItemStack mainhandItem) {
+        if (isBlank(mainhandItem) && attacker.getCooldowns().isOnCooldown(mainhandItem.getItem())) {
+            return false;
+        }
         return RivalBladeCombat.handleLeftClickHit(attacker, target, mainhandItem);
     }
 
