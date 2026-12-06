@@ -482,6 +482,12 @@ public class MaChenXuRoleData extends SimpleRoleData {
         lease(owner, ModEffects.OTHERWORLD_AURA, otherworldDuration + 2, stage >= 4 ? 1 : 0);
         // 布袋鬼本人不授予常驻青色互透，避免绕过法器的20格私有照诡。
         lease(owner, MobEffects.MOVEMENT_SPEED, otherworldDuration + 2, SackGhostRules.REALM_SPEED_AMPLIFIER);
+        // 杀手阵营队友同样持有里世界视野，便于领域内同界互认；本人仍按上面的限制不授予。
+        for (ServerPlayer target : owner.serverLevel().players()) {
+            if (target == owner || !GameUtils.isPlayerAliveAndSurvival(target)) continue;
+            if (!SREGameWorldComponent.KEY.get(owner.level()).isKillerTeam(target)) continue;
+            lease(target, ModEffects.BACKWORLD_OUTLINE, otherworldDuration + 2, 0);
+        }
         for (ServerPlayer target : owner.serverLevel().players()) {
             if (!isEnemy(target)) continue;
             lease(target, MobEffects.MOVEMENT_SPEED, otherworldDuration + 2, 2);

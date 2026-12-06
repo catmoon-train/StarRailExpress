@@ -479,6 +479,9 @@ public class StrikerRoleData extends SimpleRoleData {
             pushDir = pushDir.normalize();
             target.setDeltaMovement(pushDir.x * 0.85D, 0.28D, pushDir.z * 0.85D);
             target.hurtMarked = true;
+            // 与玉将军飞踹、里昂格斗体术一致：记录前锋为最近攻击者，
+            // 使被射门标记推下列车/摔落时的死亡能归属到前锋。
+            target.setLastHurtByMob(striker);
         }
 
         ServerLevel level = striker.serverLevel();

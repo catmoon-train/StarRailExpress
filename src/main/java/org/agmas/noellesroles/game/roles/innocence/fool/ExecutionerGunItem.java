@@ -39,6 +39,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import org.agmas.noellesroles.content.entity.UndeadEntity;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role_data.innocence.FoolRoleData;
@@ -139,7 +140,7 @@ public class ExecutionerGunItem extends Item {
             if (entity instanceof Player player) {
                 return GameUtils.isPlayerAliveAndSurvival(player);
             }
-            return false;
+            return UndeadEntity.isGunTarget(entity);
         }, 15.0);
     }
 

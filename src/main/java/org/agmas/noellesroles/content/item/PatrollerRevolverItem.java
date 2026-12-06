@@ -36,6 +36,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import org.agmas.noellesroles.content.entity.UndeadEntity;
 import org.jetbrains.annotations.NotNull;
 
 public class PatrollerRevolverItem extends SkinableItem {
@@ -100,7 +101,7 @@ public class PatrollerRevolverItem extends SkinableItem {
                 }
             }
 
-            var10000 = false;
+            var10000 = UndeadEntity.isGunTarget(entity);
             return var10000;
         }, 15.0);
     }

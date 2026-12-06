@@ -86,7 +86,7 @@ public final class RivalBladesClient {
         ClientPlayNetworking.registerGlobalReceiver(RivalBladesOpenFactionS2CPacket.ID,
                 (payload, context) -> context.client().execute(() -> handleOpenFaction(payload)));
 
-        // 杀手本能覆盖：存活对决期间无法透视任何人；击败宿敌或阵亡后恢复常规本能开关。
+        // 本能覆盖：存活对决期间无法透视任何人；胜出后只有跟随杀手阵营才解锁本能。
         // 阵亡后本地 RoleData 仍停留在 DUELING，必须放行才能走通用的旁观者本能逻辑。
         ClientGameplayEvents.INSTINCT_OVERRIDE.register(player -> {
             if (SREClient.gameComponent == null || !SREClient.gameComponent.isRole(player, ModRoles.RIVAL_BLADES)) {
@@ -99,7 +99,17 @@ public final class RivalBladesClient {
                 return TrueFalseResult.FALSE;
             }
             RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, player);
-            if (data != null && data.phase == RivalBladesRoleData.Phase.DUELING) {
+            if (data != null) {
+                if (data.phase == RivalBladesRoleData.Phase.DUELING
+                        || data.chosenFaction != RivalBladesRoleData.ChosenFaction.KILLER) {
+                    return TrueFalseResult.FALSE;
+                }
+                return TrueFalseResult.PASS;
+            }
+            // 本地 RoleData 尚未同步时退回同步包里的阵营字段，避免短暂误开本能
+            var entry = RivalBladesClientState.getEntry(player.getUUID());
+            if (entry != null && (entry.phaseOrdinal() == RivalBladesRoleData.Phase.DUELING.ordinal()
+                    || entry.chosenFactionOrdinal() != RivalBladesRoleData.ChosenFaction.KILLER.ordinal())) {
                 return TrueFalseResult.FALSE;
             }
             return TrueFalseResult.PASS;
@@ -143,7 +153,7 @@ public final class RivalBladesClient {
             return TrueFalseAndCustomResult.pass();
         });
 
-        // 击败宿敌后的观察者透视：选择杀手则拥有杀手直觉，否则拥有全场透视
+        // 击败宿敌后的观察者透视：只有选择杀手阵营才拥有杀手直觉
         RoleInstinctEvents.OBSERVER_HIGHLIGHT_EVENT.register(ModRoles.RIVAL_BLADES_ID,
                 (client, self, target, hasInstinct) -> {
                     if (!hasInstinct || SREClient.gameComponent == null) {
@@ -159,11 +169,7 @@ public final class RivalBladesClient {
                                 ? SREClient.gameComponent.getRole(tp) : null;
                         return InstinctManager.getDefaultKillerAliveInstinct(self, target, selfRole, targetRole);
                     }
-                    if (target instanceof Player tp && !tp.isSpectator()
-                            && GameUtils.isPlayerAliveAndSurvival(tp)) {
-                        return TrueFalseAndCustomResult.custom(TMMRoles.CIVILIAN.color());
-                    }
-                    return TrueFalseAndCustomResult.pass();
+                    return TrueFalseAndCustomResult.disallow();
                 });
 
         // 若胜者选择了杀手阵营，杀手方本能也能像队友一样透视到该玩家

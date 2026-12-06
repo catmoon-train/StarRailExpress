@@ -15,6 +15,8 @@
 
 package org.agmas.noellesroles.content.entity;
 
+import io.wifi.starrailexpress.api.hit.HitType;
+import io.wifi.starrailexpress.api.hit.IsTargetObject;
 import io.wifi.starrailexpress.cca.SREGameTimeComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.game.GameUtils;
@@ -28,6 +30,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.PathfinderMob;
@@ -64,9 +67,10 @@ import java.util.UUID;
  * <li>领主亡灵每 1.5 秒注入感染并结算配置伤害；非领主亡灵沿用活动简单近战。</li>
  * <li>持续 90 秒后化为紫色烟雾消散；剩余 30 秒减速、剩余 10 秒闪烁示警。</li>
  * <li>无实体碰撞（穿墙、无重力悬浮），无法开门、无法使用道具。</li>
+ * <li>任何枪械射中即消散：统一走 {@link IsTargetObject} 瞄准 / 命中入口，不限于左轮。</li>
  * </ul>
  */
-public class UndeadEntity extends PathfinderMob {
+public class UndeadEntity extends PathfinderMob implements IsTargetObject {
 
     /** 皮肤所属玩家 UUID（死者），仅用于客户端渲染外观。 */
     private static final EntityDataAccessor<Optional<UUID>> SKIN_UUID = SynchedEntityData.defineId(
@@ -524,8 +528,8 @@ public class UndeadEntity extends PathfinderMob {
     }
 
     /**
-     * 被左轮等枪械命中：直接摧毁该亡灵（任意持枪玩家均可击杀）。
-     * 由 {@code UndeadGunPayloadMixin} 在收到开枪数据包时调用，绕过常规伤害免疫。
+     * 被任意枪械命中：直接摧毁该亡灵（任意持枪玩家均可击杀）。
+     * 由 {@code UndeadGunPayloadMixin} 等射击入口调用，绕过常规伤害免疫。
      */
     public void shotByGun(ServerPlayer shooter) {
         if (level() instanceof ServerLevel serverLevel) {
@@ -533,6 +537,30 @@ public class UndeadEntity extends PathfinderMob {
                     SoundSource.HOSTILE, 1.0f, 0.7f);
             disappear(serverLevel, false);
         }
+    }
+
+    /**
+     * 枪械客户端瞄准 / 服务端命中判定的统一入口，与命令方块裂隙同款做法：
+     * 各枪械只需判断这一个入口，不必再各写一份 {@code instanceof}。
+     */
+    public static boolean isGunTarget(Entity entity) {
+        return entity instanceof UndeadEntity undead && !undead.isRemoved();
+    }
+
+    /** 只有远程武器（手枪 / 狙击枪等）能瞄准亡灵，近战仍走常规伤害流程。 */
+    @Override
+    public boolean isValidTarget(Player attacker, HitType type) {
+        return type.isRanged() && !isRemoved();
+    }
+
+    /** 服务端通用命中结算：命中即被枪械摧毁，调用方跳过默认的玩家击杀逻辑。 */
+    @Override
+    public boolean onWeaponHit(Player attacker, HitType type) {
+        if (attacker instanceof ServerPlayer shooter) {
+            shotByGun(shooter);
+            return true;
+        }
+        return false;
     }
 
     @Override

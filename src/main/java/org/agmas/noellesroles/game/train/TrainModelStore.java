@@ -37,6 +37,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 /**
@@ -50,6 +52,15 @@ public final class TrainModelStore {
     public static final int MAX_BLOCKS = 16_384;
     private static final int MAX_CACHED = 4;
     private static final int MAX_NBT_BYTES = 32 * 1024 * 1024;
+    /**
+     * 已经报告过的「模型 + 问题签名」。
+     *
+     * <p>模型是每次发车都要取一次的，不记下来的话同一份缺失方块会在每列车、每次发车、
+     * 每次重连时重复刷同一行，反而把真正有用的日志淹掉。
+     */
+    private static final Set<String> REPORTED_ISSUES = ConcurrentHashMap.newKeySet();
+    /** 上限，超过就整体重置（问题组合通常远小于这个量级）。 */
+    private static final int MAX_REPORTED_ISSUES = 256;
 
     /** 模型 ID 只允许安全字符，防止路径穿越。 */
     public static final String ID_PATTERN = "[A-Za-z0-9_-]+";
@@ -122,9 +133,10 @@ public final class TrainModelStore {
                 for (int x = 0; x < w; x++) {
                     cursor.set(min.getX() + x, min.getY() + y, min.getZ() + z);
                     BlockState state = level.getBlockState(cursor);
-                    if (!state.isAir()) {
-                        entries.add(new TrainModel.BlockEntry(x, y, z, state));
+                    if (state.isAir()) {
+                        continue;
                     }
+                    entries.add(new TrainModel.BlockEntry(x, y, z, state));
                 }
             }
         }
@@ -176,7 +188,11 @@ public final class TrainModelStore {
         }
         try {
             CompoundTag tag = NbtIo.readCompressed(path, NbtAccounter.create(MAX_NBT_BYTES));
-            TrainModel model = TrainModel.fromTag(tag, level.registryAccess());
+            TrainModel.DecodeReport report = TrainModel.DecodeReport.empty();
+            TrainModel model = TrainModel.fromTag(tag, level.registryAccess(), report);
+            // 跨服务器最容易踩的就是这里：目标服务器少装/换了模组，方块被跳过或属性被回退。
+            // 以前是静默的，现在把缺的方块名、缺的属性、缺的命名空间点出来，但只报一次。
+            reportOnce(id, report);
             if (model != null) {
                 synchronized (CACHE) {
                     CACHE.put(id, model);
@@ -207,10 +223,39 @@ public final class TrainModelStore {
         }
         try (ByteArrayInputStream in = new ByteArrayInputStream(bytes)) {
             CompoundTag tag = NbtIo.readCompressed(in, NbtAccounter.create(MAX_NBT_BYTES));
-            return TrainModel.fromTag(tag, registries);
+            TrainModel.DecodeReport report = TrainModel.DecodeReport.empty();
+            TrainModel model = TrainModel.fromTag(tag, registries, report);
+            // 客户端没装服务端用的模组时，这里会点名缺失的方块，而不是让列车静默缺一块；同样只报一次。
+            reportOnce("(客户端)", report);
+            return model;
         } catch (IOException | RuntimeException e) {
             Noellesroles.LOGGER.warn("[train] 解码列车模型失败", e);
             return null;
+        }
+    }
+
+    /**
+     * 同一「模型 + 问题集合」只报一次。
+     *
+     * <p>发车时会反复取模型、客户端重连还会重新请求一次，不加去重就是每列车每趟刷一遍。
+     * 换了服务器/补了模组之后问题签名会变，所以仍然能重新报出来。
+     */
+    private static void reportOnce(String scope, TrainModel.DecodeReport report) {
+        if (report == null || report.isClean()) {
+            return;
+        }
+        String detail = report.describe();
+        String signature = scope + "|" + detail;
+        if (REPORTED_ISSUES.size() >= MAX_REPORTED_ISSUES) {
+            REPORTED_ISSUES.clear();
+        }
+        if (!REPORTED_ISSUES.add(signature)) {
+            return;
+        }
+        if (scope.isEmpty()) {
+            Noellesroles.LOGGER.warn("[train] 列车模型还原不完整：{}", detail);
+        } else {
+            Noellesroles.LOGGER.warn("[train] 列车模型 {} 还原不完整：{}", scope, detail);
         }
     }
 
@@ -219,6 +264,7 @@ public final class TrainModelStore {
         synchronized (CACHE) {
             CACHE.clear();
         }
+        REPORTED_ISSUES.clear();
     }
 
     /** 供 UI 显示模型体积等信息。 */

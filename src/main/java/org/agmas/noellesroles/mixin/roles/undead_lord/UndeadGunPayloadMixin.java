@@ -25,17 +25,23 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 让左轮等枪械可以击杀亡灵之主召唤的亡灵实体（服务端结算）。
- * 镜像 {@code PigeonGunPayloadMixin}：开枪数据包目标为亡灵时摧毁该亡灵并取消后续玩家击杀逻辑。
+ * 让所有走 {@code GunShootPayload} 的枪械（左轮 / 德林加 / 制式左轮 / 警长 / 巡警 / 015 / 处刑枪等）
+ * 都能击杀亡灵之主召唤的亡灵实体（服务端结算）。
+ *
+ * <p>
+ * 与 {@code CommandBlockCrackGunMixin} 一致：不取消原射击，枪声、冷却、弹道照常；
+ * 其它射击入口（狙击枪、强盗左轮、自定义枪械道具）各自调用 {@link UndeadEntity#shotByGun}。
+ * 客户端能否瞄准到亡理由各枪械的目标拾取负责（见 {@link UndeadEntity#isGunTarget}）。
  */
 @Mixin(GunShootPayload.Receiver.class)
 public class UndeadGunPayloadMixin {
-    @Inject(method = "receive", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "receive", at = @At("HEAD"))
     private void handleUndeadTarget(GunShootPayload payload, ServerPlayNetworking.Context context, CallbackInfo ci) {
         ServerPlayer player = context.player();
-        if (player.serverLevel().getEntity(payload.target()) instanceof UndeadEntity undead) {
+        // 与手枪正常射程一致，避免伪造远端实体编号隔空击杀。
+        if (player.serverLevel().getEntity(payload.target()) instanceof UndeadEntity undead
+                && undead.distanceToSqr(player) <= 30.0D * 30.0D) {
             undead.shotByGun(player);
-            ci.cancel();
         }
     }
 }

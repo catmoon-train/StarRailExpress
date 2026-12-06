@@ -15,53 +15,36 @@
 
 package org.agmas.noellesroles.content.item;
 
-import io.wifi.starrailexpress.index.TMMSounds;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.stats.Stats;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
+import io.wifi.starrailexpress.content.item.ChargeableThrowableItem;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.agmas.noellesroles.content.entity.PurifyBombEntity;
 import org.agmas.noellesroles.init.ModEntities;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * 净化弹物品
- * - 右键投掷
+ * - 按住右键拉栓蓄力，松手投掷，蓄得越久扔得越远
  * - 落地时取消半径3格内玩家的中毒状态
- * - 落地时播放守卫者激光射击声
- * - 粒子效果为气泡
+ * - 落地时播放守卫者激光射击声，粒子效果为气泡
  */
-public class PurifyBombItem extends Item {
+public class PurifyBombItem extends ChargeableThrowableItem {
 
     public PurifyBombItem(Properties settings) {
         super(settings);
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(@NotNull Level world, @NotNull Player user, InteractionHand hand) {
-        ItemStack itemStack = user.getItemInHand(hand);
+    protected float getFullChargeSpeed(ItemStack stack, LivingEntity user) {
+        return 0.5F;
+    }
 
-        // 播放投掷音效
-        world.playSound(null, user.getX(), user.getY(), user.getZ(),
-                TMMSounds.ITEM_GRENADE_THROW, SoundSource.NEUTRAL,
-                0.5F, 1F + (world.random.nextFloat() - .5f) / 10f);
-
-        if (!world.isClientSide) {
-            // 创建净化弹实体
-            PurifyBombEntity purifyBomb = new PurifyBombEntity(ModEntities.PURIFY_BOMB, world);
-            purifyBomb.setOwner(user);
-            purifyBomb.setPosRaw(user.getX(), user.getEyeY() - 0.1, user.getZ());
-            purifyBomb.shootFromRotation(user, user.getXRot(), user.getYRot(), 0.0F, 0.5F, 1.0F);
-            world.addFreshEntity(purifyBomb);
-        }
-
-        user.awardStat(Stats.ITEM_USED.get(this));
-        itemStack.consume(1, user);
-
-        return InteractionResultHolder.sidedSuccess(itemStack, world.isClientSide());
+    @Override
+    protected void onThrow(Level world, LivingEntity user, ItemStack stack, float velocity) {
+        PurifyBombEntity purifyBomb = new PurifyBombEntity(ModEntities.PURIFY_BOMB, world);
+        purifyBomb.setOwner(user);
+        purifyBomb.setPosRaw(user.getX(), user.getEyeY() - 0.1, user.getZ());
+        purifyBomb.shootFromRotation(user, user.getXRot(), user.getYRot(), 0.0F, velocity, 1.0F);
+        world.addFreshEntity(purifyBomb);
     }
 }

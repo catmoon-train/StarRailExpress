@@ -61,6 +61,9 @@ public final class RivalBladesRules {
     /** 抉择杀手阵营后，每击杀一名玩家获得的击杀赏金。 */
     public static final int KILLER_KILL_REWARD_COINS = 100;
 
+    /** 白板长刀每击杀一名玩家后进入的原版物品冷却（30 秒 = 600 ticks）。 */
+    public static final int BLANK_LONGBLADE_KILL_COOLDOWN_TICKS = 30 * 20;
+
     /** 开局仅有 1 名对立双刀时，等待 5s 视为宿敌不存在。 */
     public static final int SOLO_GRACE_TICKS = 100;
 

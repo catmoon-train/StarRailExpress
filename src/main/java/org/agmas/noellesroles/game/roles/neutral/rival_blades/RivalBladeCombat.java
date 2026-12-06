@@ -169,6 +169,9 @@ public final class RivalBladeCombat {
             return false;
         }
         if (RivalLongbladeItem.isBlank(stack)) {
+            if (attacker.getCooldowns().isOnCooldown(stack.getItem())) {
+                return false;
+            }
             if (attacker.getAttackStrengthScale(0.5F) < 0.9F) {
                 return false;
             }

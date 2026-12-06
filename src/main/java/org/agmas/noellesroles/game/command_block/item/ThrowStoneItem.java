@@ -1,40 +1,46 @@
 package org.agmas.noellesroles.game.command_block.item;
 
-import org.agmas.noellesroles.game.command_block.CommandBlockThrownEntity;
-
+import io.wifi.starrailexpress.content.item.ChargeableThrowableItem;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import org.agmas.noellesroles.game.command_block.CommandBlockThrownEntity;
 
-/** 掷出后命中才眩晕 5 秒。买到的石头用一次少一个。 */
-public class ThrowStoneItem extends Item {
+/** 掷出后命中才眩晕 5 秒。按住右键拉栓蓄力，松手投出，蓄得越久扔得越远。 */
+public class ThrowStoneItem extends ChargeableThrowableItem {
+
     public ThrowStoneItem(Properties properties) {
         super(properties);
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (player.isSpectator() || stack.isEmpty()) {
-            return InteractionResultHolder.fail(stack);
+    protected boolean canStartCharging(Level level, Player player, ItemStack stack, InteractionHand hand) {
+        return !player.isSpectator() && !stack.isEmpty();
+    }
+
+    @Override
+    protected float getFullChargeSpeed(ItemStack stack, LivingEntity user) {
+        return 1.25F;
+    }
+
+    @Override
+    protected void onThrow(Level level, LivingEntity user, ItemStack stack, float velocity) {
+        if (user instanceof ServerPlayer serverPlayer) {
+            CommandBlockThrownEntity.throwStone(serverPlayer, velocity);
         }
-        if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
-            CommandBlockThrownEntity.throwStone(serverPlayer);
-            stack.shrink(1);
-        }
-        player.swing(hand);
-        return InteractionResultHolder.consume(stack);
     }
 
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity entity,
             InteractionHand hand) {
-        return use(player.level(), player, hand).getResult();
+        if (!canStartCharging(player.level(), player, stack, hand)) {
+            return InteractionResult.FAIL;
+        }
+        player.startUsingItem(hand);
+        return InteractionResult.CONSUME;
     }
 }

@@ -38,6 +38,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.content.entity.UndeadEntity;
 import org.agmas.noellesroles.role_data.killer.ExecutionerRoleData;
 import org.agmas.noellesroles.init.ModItems;
 import org.jetbrains.annotations.NotNull;
@@ -114,6 +115,10 @@ public record BanditRevolverShootPayload(int target) implements CustomPacketPayl
                             GameUtils.killPlayer(target, true, player, GameConstants.DeathReasons.REVOLVER);
                         }
                     }
+                } else if (var6 instanceof UndeadEntity undead
+                        && (double) undead.distanceTo(player) < (double) 30) {
+                    // 强盗左轮走的独立射击包，同样需要能打掉亡灵，行为与左轮一致。
+                    undead.shotByGun(player);
                 }
 
                 player.level().playSound((Player) null, player.getX(), player.getEyeY(), player.getZ(),

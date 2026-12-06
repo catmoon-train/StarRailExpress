@@ -30,6 +30,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.client.gunfx.GunTracers;
+import org.agmas.noellesroles.content.entity.UndeadEntity;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModItems;
 import org.jetbrains.annotations.NotNull;
@@ -76,6 +77,10 @@ public record ZeroOneFiveShootPayload(int target) implements CustomPacketPayload
                     && dummy.canReceiveHits()
                     && dummy.distanceToSqr(player) < 30 * 30) {
                 ZeroOneFiveGunItem.onHitDummy(player, dummy);
+            } else if (aimed instanceof UndeadEntity undead
+                    && undead.distanceToSqr(player) < 30 * 30) {
+                // 015 手枪同样能摧毁亡灵。
+                undead.shotByGun(player);
             }
 
             player.level().playSound(null, player.getX(), player.getEyeY(), player.getZ(),
