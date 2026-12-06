@@ -1,4 +1,5 @@
 {
+  "item.noellesroles.wheelchair_warranty.desc": "對局中，其他職業的存活玩家手持保修單按右鍵，可開啟自己的配件商店。每位玩家每局隨機抽取 1 至 3 種模組，同一局內貨源固定。保修單可重複使用，模組不限購買次數。",
   "item.noellesroles.chair_budget_wheel.desc": "手持模組右鍵點擊輪位即可安裝。速度係數為 0.75。",
   "item.noellesroles.chair_advanced_wheel.desc": "手持模組右鍵點擊輪位即可安裝。速度係數為 1.25。",
   "item.noellesroles.puppet_core.desc": "芥末使用：對屍體使用，將原玩家復活為由其操控的鐵傀儡；對自己的傀儡使用，令其攻擊傷害增加 5 點虛擬血量，並使其攻擊附帶 1 秒僵直。每次成功使用消耗 1 個，升級無上限。商店初價 100 金幣，每次購買漲價 25 金幣。",

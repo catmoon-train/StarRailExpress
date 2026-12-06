@@ -1,4 +1,5 @@
 {
+  "item.noellesroles.wheelchair_warranty.desc": "During a match, a living player with another role can right-click with the warranty to open their shop. Each player gets a selection of 1 to 3 modules that stays the same for the round. The warranty is reusable, and each module can be purchased any number of times.",
   "item.noellesroles.chair_budget_wheel.desc": "Hold the module and right-click a wheel mount to install it. Its speed multiplier is 0.75.",
   "item.noellesroles.chair_advanced_wheel.desc": "Hold the module and right-click a wheel mount to install it. Its speed multiplier is 1.25.",
   "item.noellesroles.puppet_core.desc": "Mustard: use on a body to revive its player as a controllable Iron Golem puppet, or on your own puppet to add 5 virtual health attack damage and grant a 1-second stun on attacks. Consumes one core on success. Unlimited upgrades. Starts at 100 coins, increasing by 25 per purchase.",

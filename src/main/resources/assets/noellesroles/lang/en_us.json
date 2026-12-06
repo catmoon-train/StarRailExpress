@@ -1,4 +1,8 @@
 {
+  "item.noellesroles.wheelchair_warranty": "Wheelchair Warranty",
+  "shop.noellesroles.warranty.buy": "Left-click to buy for %s coins",
+  "message.noellesroles.warranty.chair_occupied": "Wait for the passenger to get off before converting the wheelchair.",
+  "message.noellesroles.warranty.conversion_failed": "The wheelchair could not be converted here.",
   "chair.motor_on": "Motor on",
   "chair.motor_off": "Motor off",
   "chair.motor_required": "Firing requires a running motor and a charged battery",

@@ -1,4 +1,8 @@
 ﻿{
+  "item.noellesroles.wheelchair_warranty": "保修單",
+  "shop.noellesroles.warranty.buy": "按左鍵購買，%s 金幣",
+  "message.noellesroles.warranty.chair_occupied": "請等乘客下車後再改裝。",
+  "message.noellesroles.warranty.conversion_failed": "這裡無法完成輪椅改裝。",
   "item.noellesroles.chair_budget_wheel": "廉價輪胎模組",
   "item.noellesroles.chair_advanced_wheel": "高級車輪",
   "chair.module.noellesroles.advanced_wheel": "高級車輪",

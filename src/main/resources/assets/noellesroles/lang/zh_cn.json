@@ -1,4 +1,8 @@
 {
+  "item.noellesroles.wheelchair_warranty": "保修单",
+  "shop.noellesroles.warranty.buy": "左键购买，%s 金币",
+  "message.noellesroles.warranty.chair_occupied": "请等乘客下车后再改装。",
+  "message.noellesroles.warranty.conversion_failed": "这里无法完成轮椅改装。",
   "chair.motor_on": "电机已开启",
   "chair.motor_off": "电机已关闭",
   "chair.motor_required": "开炮需要已开启的电机和有电的电池",

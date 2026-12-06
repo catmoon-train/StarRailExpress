@@ -220,6 +220,7 @@ public class NRRulePredicateEvents {
                 "minecraft:glass_bottle",
                 "noellesroles:shisiye",
                 "noellesroles:signed_paper",
+                "noellesroles:wheelchair_warranty",
                 "noellesroles:mercenary_contract",
                 "noellesroles:diving_helmet",
                 "noellesroles:camera_helmet",

@@ -2,11 +2,21 @@ package org.agmas.noellesroles.game.roles.innocence.auto_mechanic;
 
 import io.wifi.starrailexpress.api.NormalRole;
 import io.wifi.starrailexpress.api.TMMRoles;
+import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.util.ShopEntry;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import org.agmas.noellesroles.content.entity.WheelchairEntity;
+import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModItems;
+import org.agmas.noellesroles.wheelchair.ModularChairItem;
+import org.agmas.noellesroles.wheelchair.ModularWheelchairEntity;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public final class AutoMechanicRole extends NormalRole {
@@ -16,8 +26,15 @@ public final class AutoMechanicRole extends NormalRole {
 
     @Override
     public List<ShopEntry> getShopEntries() {
+        var entries = new ArrayList<>(moduleEntries());
+        entries.addFirst(entry(ModItems.MODULAR_CHAIR, 150));
+        entries.add(entry(ModItems.CHAIR_CANNON_SHELL, 75));
+        entries.add(entry(ModItems.WHEELCHAIR_WARRANTY, 50));
+        return List.copyOf(entries);
+    }
+
+    static List<ShopEntry> moduleEntries() {
         return List.of(
-                entry(ModItems.MODULAR_CHAIR, 150),
                 entry(ModItems.CHAIR_BUDGET_WHEEL, 25),
                 entry(ModItems.CHAIR_WHEEL, 50),
                 entry(ModItems.CHAIR_ADVANCED_WHEEL, 75),
@@ -29,8 +46,24 @@ public final class AutoMechanicRole extends NormalRole {
                 entry(ModItems.CHAIR_DOCK, 100),
                 entry(ModItems.CHAIR_MOTOR, 125),
                 entry(ModItems.CHAIR_CARGO, 150),
-                entry(ModItems.CHAIR_CANNON, 200),
-                entry(ModItems.CHAIR_CANNON_SHELL, 75));
+                entry(ModItems.CHAIR_CANNON, 200));
+    }
+
+    @Override
+    public InteractionResult rightClickEntity(Player player, Entity target) {
+        if (!(target instanceof WheelchairEntity wheelchair) || target instanceof ModularWheelchairEntity
+                || !player.isAlive() || !GameUtils.isGameRunning(player) || !GameUtils.isPlayerAliveAndSurvival(player)
+                || player.hasEffect(ModEffects.SKILL_BANED) || player.hasEffect(ModEffects.SKILL_FREEZED)) {
+            return InteractionResult.PASS;
+        }
+        if (!player.level().isClientSide) {
+            if (!wheelchair.getPassengers().isEmpty()) {
+                player.displayClientMessage(Component.translatable("message.noellesroles.warranty.chair_occupied"), true);
+            } else if (!ModularChairItem.convert(wheelchair)) {
+                player.displayClientMessage(Component.translatable("message.noellesroles.warranty.conversion_failed"), true);
+            }
+        }
+        return InteractionResult.sidedSuccess(player.level().isClientSide);
     }
 
     private static ShopEntry entry(Item item, int price) {
