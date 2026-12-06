@@ -331,6 +331,7 @@ public class NRGameStateEvents {
             boolean hasNianShou = false, hasArsonist = false, hasCuckoo = false, hasPelican = false,
                     hasGodfather = false, hasLeader = false, hasLicensedVillain = false, hasNatureSpirit = false;
             boolean hasDictator = false, hasDaywalker = false, hasRivalBlades = false;
+            boolean hasAnatman = false, hasAsatya = false, hasEagle = false;
             final var all_players = serverLevel.players();
 
             for (var p : all_players) {
@@ -379,6 +380,12 @@ public class NRGameStateEvents {
                     hasDictator = true;
                 } else if (gameWorldComponent.isRole(p, ModRoles.RIVAL_BLADES)) {
                     hasRivalBlades = true;
+                } else if (gameWorldComponent.isRole(p, ModRoles.ANATMAN)) {
+                    hasAnatman = true;
+                } else if (gameWorldComponent.isRole(p, ModRoles.ASATYA)) {
+                    hasAsatya = true;
+                } else if (gameWorldComponent.isRole(p, ModRoles.EAGLE)) {
+                    hasEagle = true;
                 }
             }
 
@@ -470,6 +477,27 @@ public class NRGameStateEvents {
                     if (p != null) {
                         BroadcastCommand.BroadcastMessage(p, Component
                                 .translatable("message.noellesroles.cuckoo.entry").withStyle(ChatFormatting.YELLOW),
+                                entranceBroadcastTicks);
+                    }
+                });
+            }
+            // 无我 + 无妄同时在场：出场播报
+            if (hasAnatman && hasAsatya) {
+                all_players.forEach((p) -> {
+                    if (p != null) {
+                        BroadcastCommand.BroadcastMessage(p, Component
+                                .translatable("message.noellesroles.anatman_asatya.entry")
+                                .withStyle(ChatFormatting.YELLOW),
+                                entranceBroadcastTicks);
+                    }
+                });
+            }
+            // 老鹰在场：出场播报
+            if (hasEagle) {
+                all_players.forEach((p) -> {
+                    if (p != null) {
+                        BroadcastCommand.BroadcastMessage(p, Component
+                                .translatable("message.noellesroles.eagle.entry").withStyle(ChatFormatting.YELLOW),
                                 entranceBroadcastTicks);
                     }
                 });

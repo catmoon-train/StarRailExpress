@@ -15,6 +15,7 @@
 
 package org.agmas.noellesroles.client.hud.roles;
 
+import org.agmas.noellesroles.client.hud.UnifiedSkillHud;
 import io.wifi.starrailexpress.client.ui.SRETheme;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.client.SREClient;
@@ -37,7 +38,8 @@ public final class MediumHud {
                 return;
             }
 
-            int drawY = context.guiHeight();
+            int lineStep = client.font.lineHeight + 1;
+            int bottomY = UnifiedSkillHud.getExtraContentBottomY(context.guiHeight(), client.font.lineHeight);
             Component line;
             int color = ModRoles.MEDIUM.color();
             long remaining = data.sessionEndTick - SREClient.getTicksFromGameStart();
@@ -49,17 +51,15 @@ public final class MediumHud {
                     if (answer != null) {
                         Component last = Component.translatable("hud.noellesroles.medium.last_answer",
                                 answer.translatable());
-                        drawY -= client.font.wordWrapHeight(last, 999999);
                         context.drawString(client.font, last,
-                                context.guiWidth() - client.font.width(last), drawY, SRETheme.GOLD);
+                                context.guiWidth() - client.font.width(last), bottomY - lineStep, SRETheme.GOLD);
                     }
                 }
             } else {
                 line = Component.translatable("hud.noellesroles.medium.cost", MediumRoleData.SEANCE_COST);
             }
-            drawY -= client.font.wordWrapHeight(line, 999999);
             context.drawString(client.font, line,
-                    context.guiWidth() - client.font.width(line), drawY, color);
+                    context.guiWidth() - client.font.width(line), bottomY, color);
         });
     }
 }

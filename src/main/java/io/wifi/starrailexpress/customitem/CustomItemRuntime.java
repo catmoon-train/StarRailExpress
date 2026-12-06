@@ -40,6 +40,7 @@ import io.wifi.starrailexpress.index.TMMEntities;
 import io.wifi.starrailexpress.index.TMMSounds;
 import io.wifi.starrailexpress.rules.DropRules;
 import io.wifi.starrailexpress.util.SkinUtils;
+import org.agmas.noellesroles.utils.ReplayEventLog;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
@@ -502,7 +503,10 @@ public final class CustomItemRuntime {
                 serverVictim.drop(stack, true, false);
                 continue;
             }
-            if (!target.getInventory().add(stack)) {
+            Component itemName = stack.getHoverName();
+            if (target.getInventory().add(stack)) {
+                ReplayEventLog.recordDeathItemPass(serverVictim, itemName, target);
+            } else {
                 target.drop(stack, false);
             }
             target.containerMenu.broadcastChanges();

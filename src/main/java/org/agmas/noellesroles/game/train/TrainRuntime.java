@@ -27,6 +27,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
@@ -369,6 +370,9 @@ public final class TrainRuntime {
                     || !GameUtils.isPlayerAliveAndSurvival(player)) {
                 continue;
             }
+            // 碾压处播放「木门被撞破」音效，让撞击有实感；不排除任何玩家，附近的人都能听见。
+            level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                    SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, SoundSource.HOSTILE, 1.0F, 0.9F);
             GameUtils.forceKillPlayer(player, true, null, GameConstants.DeathReasons.FELL_OUT_OF_TRAIN);
         }
 

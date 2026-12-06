@@ -372,9 +372,9 @@
           "type": "text",
           "duration": 120,
           "text": {
-            "en_us": "Grappling Hook: aim at a block within 15 blocks; it is single-use",
-            "zh_cn": "钩索：对准15格内的方块使用，一次性用品",
-            "zh_tw": "鉤索：對準15格內的方塊使用，一次性消耗"
+            "en_us": "Grappling Hook: aim at a block within 8 blocks; it is single-use",
+            "zh_cn": "钩索：对准8格内的方块使用，一次性用品",
+            "zh_tw": "鉤索：對準8格內的方塊使用，一次性消耗"
           },
           "point": [
             3.0,

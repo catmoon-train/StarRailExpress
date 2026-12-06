@@ -882,8 +882,8 @@ public class RiceReceiverRegister {
         if (!GameUtils.isPlayerAliveAndSurvival(player)) {
             return;
         }
-        if (!VeteranKnifeHandler.isHeldKnife(player.getMainHandItem())
-                && !VeteranKnifeHandler.isHeldKnife(player.getOffhandItem())) {
+        if (!VeteranKnifeHandler.isVeteranKnife(player.getMainHandItem())
+                && !VeteranKnifeHandler.isVeteranKnife(player.getOffhandItem())) {
             player.displayClientMessage(
                     Component.translatable("message.noellesroles.veteran_dash.no_knife")
                             .withStyle(ChatFormatting.RED),

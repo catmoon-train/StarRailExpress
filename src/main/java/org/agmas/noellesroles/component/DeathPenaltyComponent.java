@@ -65,6 +65,9 @@ public class DeathPenaltyComponent implements RoleComponent, ServerTickingCompon
     // 客户端
     public boolean chatEnabled = true;
 
+    /** 服务端：由职业惩罚显式隐藏聊天栏，不依赖镜头/位置限制。 */
+    private boolean chatHidden = false;
+
     public static ComponentKey<DeathPenaltyComponent> KEY = ModComponents.DEATH_PENALTY;
 
     public void clearAll() {
@@ -279,6 +282,18 @@ public class DeathPenaltyComponent implements RoleComponent, ServerTickingCompon
         }
     }
 
+    /**
+     * 职业惩罚专用：隐藏 / 恢复聊天栏，不改变镜头与位置限制。仅服务端有效。
+     *
+     * <p>客户端的 {@link #chatEnabled} 由同步 NBT 计算，这里只维护服务端意图。
+     */
+    public void setChatHidden(boolean hidden) {
+        if (player.level().isClientSide) return;
+        if (this.chatHidden == hidden) return;
+        this.chatHidden = hidden;
+        sync();
+    }
+
     public boolean hasStrictPenalty() {
         if (isRewinding())
             return true;
@@ -333,6 +348,7 @@ public class DeathPenaltyComponent implements RoleComponent, ServerTickingCompon
         }
         this.limitPos = null;
         this.limitCameraUUID = null;
+        this.chatHidden = false;
         if (this.player.hasEffect(ModEffects.MOVE_BANED)) {
             int duration = this.player.getEffect(ModEffects.MOVE_BANED).getDuration();
             if (duration >= 60 * 20 || duration == -1) {
@@ -371,7 +387,7 @@ public class DeathPenaltyComponent implements RoleComponent, ServerTickingCompon
     @Override
     public void writeToSyncNbt(CompoundTag tag, HolderLookup.Provider registryLookup) {
         tag.putLong("penaltyExpiry", this.penaltyExpiry);
-        if (this.limitCameraUUID != null || this.limitPos != null) {
+        if (this.chatHidden || this.limitCameraUUID != null || this.limitPos != null) {
             tag.putBoolean("chatEnabled", false);
         }
         if (limitPos != null) {

@@ -1,0 +1,7 @@
+{
+  "behavior": "wheel",
+  "icon": "noellesroles:chair_wheel",
+  "tags": ["running_gear"],
+  "weight": 2,
+  "speed": 0.75
+}

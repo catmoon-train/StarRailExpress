@@ -26,6 +26,7 @@ import org.agmas.noellesroles.Noellesroles;
 import java.util.HashMap;
 
 public record ScanAllTaskPointsPayload(HashMap<BlockPos, Integer> taskBlocks) implements CustomPacketPayload {
+    private static final int MAX_JSON_BYTES = 1_048_576;
     public static final ResourceLocation ABILITY_PAYLOAD_ID = ResourceLocation.fromNamespaceAndPath(Noellesroles.MOD_ID,
             "client_scan_task");
     public static final Type<ScanAllTaskPointsPayload> ID = new Type<>(ABILITY_PAYLOAD_ID);
@@ -36,12 +37,18 @@ public record ScanAllTaskPointsPayload(HashMap<BlockPos, Integer> taskBlocks) im
     }
 
     public void write(FriendlyByteBuf buf) {
-        buf.writeUtf(new TaskBlocksInfos(this.taskBlocks()).getStringBuf());
+        String json = new TaskBlocksInfos(this.taskBlocks()).getStringBuf();
+        buf.writeUtf(json, MAX_JSON_BYTES);
     }
 
     public static ScanAllTaskPointsPayload read(FriendlyByteBuf buf) {
-        String data = buf.readUtf();
-        return new ScanAllTaskPointsPayload(new TaskBlocksInfos(data).getTaskBlockInfosMap());
+        String data = buf.readUtf(MAX_JSON_BYTES);
+        try {
+            return new ScanAllTaskPointsPayload(new TaskBlocksInfos(data).getTaskBlockInfosMap());
+        } catch (Exception e) {
+            Noellesroles.LOGGER.warn("Failed to decode task points payload, ignoring it", e);
+            return new ScanAllTaskPointsPayload(new HashMap<>());
+        }
     }
 
     static {

@@ -1,0 +1,154 @@
+{
+  "textures": {
+    "particle": "minecraft:block/polished_deepslate",
+    "dark": "minecraft:block/polished_deepslate",
+    "tread": "minecraft:block/gray_concrete",
+    "iron": "minecraft:block/iron_block",
+    "rubber": "minecraft:block/black_concrete"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        22,
+        35,
+        0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        70,
+        0,
+        0
+      ],
+      "scale": [
+        0.65,
+        0.65,
+        0.65
+      ]
+    }
+  },
+  "elements": [
+    {
+      "from": [
+        6.5,
+        4.76,
+        4.76
+      ],
+      "to": [
+        9.5,
+        11.240000000000002,
+        11.240000000000002
+      ],
+      "faces": {
+        "down": {
+          "texture": "#dark"
+        },
+        "up": {
+          "texture": "#dark"
+        },
+        "north": {
+          "texture": "#dark"
+        },
+        "south": {
+          "texture": "#dark"
+        },
+        "west": {
+          "texture": "#dark"
+        },
+        "east": {
+          "texture": "#dark"
+        }
+      }
+    },
+    {
+      "from": [
+        6.45,
+        4.76,
+        4.76
+      ],
+      "to": [
+        9.55,
+        11.240000000000002,
+        11.240000000000002
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "x",
+        "angle": 45
+      },
+      "faces": {
+        "down": {
+          "texture": "#tread"
+        },
+        "up": {
+          "texture": "#tread"
+        },
+        "north": {
+          "texture": "#tread"
+        },
+        "south": {
+          "texture": "#tread"
+        },
+        "west": {
+          "texture": "#tread"
+        },
+        "east": {
+          "texture": "#tread"
+        }
+      }
+    },
+    {
+      "from": [
+        6.35,
+        6.5600000000000005,
+        6.5600000000000005
+      ],
+      "to": [
+        9.65,
+        9.440000000000001,
+        9.440000000000001
+      ],
+      "faces": {
+        "down": {
+          "texture": "#iron"
+        },
+        "up": {
+          "texture": "#iron"
+        },
+        "north": {
+          "texture": "#iron"
+        },
+        "south": {
+          "texture": "#iron"
+        },
+        "west": {
+          "texture": "#iron"
+        },
+        "east": {
+          "texture": "#iron"
+        }
+      }
+    }
+  ]
+}

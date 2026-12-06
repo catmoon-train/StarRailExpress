@@ -179,6 +179,7 @@ public class Noellesroles implements ModInitializer {
         TimeRewind.initialize();
         io.wifi.starrailexpress.register.PayloadBootstrap.registerAll();
         ModItems.init();
+        org.agmas.noellesroles.wheelchair.ChairManagement.register();
         RightClickBlockManager.init();
         org.agmas.noellesroles.content.item.ZeroOneFiveGunItem.register();
         ArgumentTypeRegistry.registerArgumentType(

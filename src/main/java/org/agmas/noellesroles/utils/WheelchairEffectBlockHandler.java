@@ -146,6 +146,7 @@ public class WheelchairEffectBlockHandler {
      * 铁块效果：修复轮椅耐久
      */
     private static void applyIronBlockEffect(WheelchairEntity wheelchair, Player player, ServerLevel serverLevel) {
+        if (!wheelchair.usesDurability()) return;
         int previousDurability = wheelchair.durability;
         wheelchair.durability = Math.min(wheelchair.durability + 20 * 20, 60 * 20);
 

@@ -15,7 +15,6 @@
 
 package org.agmas.noellesroles.client;
 
-import io.wifi.starrailexpress.cca.SREPlayerTaskComponent;
 import io.wifi.starrailexpress.client.SREClient;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Camera;
@@ -103,6 +102,9 @@ public class AgentListenStepHandler {
         });
     }
 
+    /**
+     * 是否可以使用蹲下听声被动。冥想任务只要求蹲下，不授予探员式的脚步显示。
+     */
     public static boolean canUseListenPassive(LocalPlayer player) {
         if (player == null) {
             return false;
@@ -119,19 +121,7 @@ public class AgentListenStepHandler {
         if (SREClient.gameComponent.isRole(player, THMountainRoles.KASODANI_KYOUKO)) {
             return true;
         }
-        if (hasMeditateTask(player)) {
-            return true;
-        }
         return false;
-    }
-
-    public static boolean hasMeditateTask(LocalPlayer player) {
-        if (player == null || SREClient.isPlayerSpectator()) {
-            return false;
-        }
-        SREPlayerTaskComponent taskComponent = SREPlayerTaskComponent.KEY.get(player);
-        return taskComponent != null
-                && taskComponent.tasks.containsKey(SREPlayerTaskComponent.Task.MEDITATE);
     }
     public static boolean isEchoHunter(LocalPlayer player) {
         if (player == null) {

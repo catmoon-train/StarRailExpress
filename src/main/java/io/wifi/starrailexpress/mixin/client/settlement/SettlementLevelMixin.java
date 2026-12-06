@@ -12,5 +12,5 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class SettlementLevelMixin {
     @Inject(method = {"renderEntity", "renderSnowAndRain", "renderClouds", "renderSky"},
             at = @At("HEAD"), cancellable = true)
-    private void settlement$scene(CallbackInfo ci) { if (SettlementClient.isActive()) ci.cancel(); }
+    private void settlement$scene(CallbackInfo ci) { if (SettlementClient.isPerforming()) ci.cancel(); }
 }

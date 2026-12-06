@@ -95,6 +95,7 @@
     "effect.noellesroles.dreamcore_filter.desc": "Dreamcore Filter: pure visual immersive post-processing.",
     "effect.noellesroles.backrooms_filter.desc": "Backrooms Filter: VHS tape-style backrooms visuals, purely visual, no gameplay side effects.",
     "effect.noellesroles.player_isolation.desc": "Cannot see or hear other players.",
+    "effect.noellesroles.player_voice_isolation.desc": "Player Voice Isolation: cannot hear other players' voice. Game sounds, music and ambient audio are unaffected.",
     "effect.noellesroles.heavy_metal_voice.desc": "Lowers voice chat pitch. Higher level means deeper.",
     "effect.noellesroles.voice_range_boost.desc": "Expands voice propagation range. Higher level means farther.",
     "effect.noellesroles.loud_voice.desc": "Loud Voice: expands voice propagation range to 8x; replaces vanilla Luck as the Noisemaker's amplification state.",

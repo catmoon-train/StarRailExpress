@@ -453,9 +453,7 @@ public class NoellesrolesClient implements ClientModInitializer {
         };
         org.agmas.noellesroles.content.item.StockItem.openScreenCallback = player -> {
             Minecraft client = Minecraft.getInstance();
-            if (client.player == null || player != client.player
-                    || !io.wifi.starrailexpress.cca.SRERoleWorldComponent.KEY.get(player.level())
-                            .isRole(player, org.agmas.noellesroles.role.ModRoles.INVESTOR)) {
+            if (client.player == null || player != client.player) {
                 return false;
             }
             client.execute(() -> {
@@ -556,6 +554,9 @@ public class NoellesrolesClient implements ClientModInitializer {
         FogGuestClient.register();
         EntityRendererRegistry.register(ModEntities.FOG_GUEST_ZONE,
                 org.agmas.noellesroles.client.renderer.FogGuestZoneRenderer::new);
+        org.agmas.noellesroles.wheelchair.client.ChairClient.register();
+        EntityRendererRegistry.register(ModEntities.MODULAR_CHAIR, ctx -> new WheelchairEntityRenderer(ctx, WheelchairEntityModel.SEAT));
+        EntityRendererRegistry.register(ModEntities.CHAIR_MODULE, org.agmas.noellesroles.wheelchair.client.ChairModuleRenderer::new);
         EntityRendererRegistry.register(ModEntities.WHEELCHAIR, WheelchairEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.COMMAND_BLOCK_CRACK,
                 org.agmas.noellesroles.client.renderer.CommandBlockCrackRenderer::new);
@@ -621,6 +622,7 @@ public class NoellesrolesClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.NIAOSHOU_SHOU_MISSILE,
                 net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
 
+        EntityModelLayerRegistry.registerModelLayer(WheelchairEntityModel.SEAT, WheelchairEntityModel::seatLayer);
         EntityModelLayerRegistry.registerModelLayer(WheelchairEntityModel.LAYER_LOCATION,
                 WheelchairEntityModel::createBodyLayer);
         AllowNameRender.EVENT.register((target) -> {
@@ -893,6 +895,12 @@ public class NoellesrolesClient implements ClientModInitializer {
                     var client = context.client();
                     client.execute(() -> client.setScreen(
                             new org.agmas.noellesroles.client.screen.ReturnVigilanteRebirthScreen(payload.rooms())));
+                });
+        ClientPlayNetworking.registerGlobalReceiver(
+                org.agmas.noellesroles.packet.ReturnVigilantePlayerListS2CPacket.ID, (payload, context) -> {
+                    var client = context.client();
+                    client.execute(() -> client.setScreen(
+                            new org.agmas.noellesroles.client.screen.ReturnVigilantePossessScreen(payload.targets())));
                 });
         ClientPlayNetworking.registerGlobalReceiver(ProblemScreenOpenC2SPacket.ID, (payload, context) -> {
             var client = context.client();

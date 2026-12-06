@@ -27,12 +27,35 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 
 public class DynamiclightsEntry implements DynamicLightsInitializer {
+    private static final float WORK_LAMP_RADIUS = 6.0F;
+    private static final float WORK_LAMP_DEPTH = 12.0F;
 
+    private static final java.util.Map<org.agmas.noellesroles.wheelchair.WheelchairModuleEntity, FlashlightLightProvider> lamps = new java.util.HashMap<>();
     public static DynamicLightsContext context;
 
     public static void registerClientEvents() {
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            if (context != null) lamps.values().forEach(light -> context.dynamicLightBehaviorManager().remove(light));
+            lamps.clear();
+        });
         ClientTickEvents.START_WORLD_TICK.register(level -> {
+            if (context == null) return;
+            var iterator = lamps.entrySet().iterator();
+            while (iterator.hasNext()) {
+                var entry = iterator.next();
+                var lamp = entry.getKey();
+                if (lamp.level() != level || lamp.isRemoved() || !lamp.lampLit()) {
+                    context.dynamicLightBehaviorManager().remove(entry.getValue());
+                    iterator.remove();
+                }
+            }
             for (var entity : level.entitiesForRendering()) {
+                if (entity instanceof org.agmas.noellesroles.wheelchair.WheelchairModuleEntity lamp && lamp.lampLit())
+                    lamps.computeIfAbsent(lamp, part -> {
+                        var light = new FlashlightLightProvider(part, WORK_LAMP_RADIUS, WORK_LAMP_DEPTH);
+                        context.dynamicLightBehaviorManager().add(light);
+                        return light;
+                    });
                 if (entity instanceof Player player) {
                     if (player.isSpectator())
                         continue;

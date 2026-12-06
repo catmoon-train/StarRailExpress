@@ -257,6 +257,7 @@
     "client.time_stop.SoundVolumeMixin",
     "roles.photographer.BlindnessEffectMixin",
     "client.spear.ItemInHandRendererSpearMixin",
+    "client.ChairAimMixin",
     "client.spear.MinecraftSpearAttackMixin",
     "client.spear.HumanoidModelSpearMixin",
     "client.roles.nature_spirit.HumanoidModelBambooSpearMixin",

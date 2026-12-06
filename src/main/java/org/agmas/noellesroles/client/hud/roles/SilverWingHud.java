@@ -15,6 +15,7 @@
 
 package org.agmas.noellesroles.client.hud.roles;
 
+import org.agmas.noellesroles.client.hud.UnifiedSkillHud;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import org.agmas.noellesroles.client.event.RoleHudRenderCallback;
@@ -32,18 +33,19 @@ public final class SilverWingHud {
             if (!(client.getCameraEntity() instanceof MechanicalBirdEntity bird)) {
                 return;
             }
-            int width = client.getWindow().getGuiScaledWidth();
-            graphics.drawCenteredString(client.font,
-                    Component.translatable("hud.noellesroles.silver_wing.bird"), width / 2, 18,
-                    0xFFB0C4DE);
-            graphics.drawCenteredString(client.font,
-                    Component.translatable("hud.noellesroles.silver_wing.controls"), width / 2, 31,
-                    0xFFFFFFFF);
+            var font = client.font;
+            int right = graphics.guiWidth() - 10;
+            int bottomY = UnifiedSkillHud.getExtraContentBottomY(graphics.guiHeight(), font.lineHeight);
+            int lineStep = font.lineHeight + 1;
+
+            Component birdLabel = Component.translatable("hud.noellesroles.silver_wing.bird");
+            graphics.drawString(font, birdLabel, right - font.width(birdLabel), bottomY, 0xFFB0C4DE);
+            Component controls = Component.translatable("hud.noellesroles.silver_wing.controls");
+            graphics.drawString(font, controls, right - font.width(controls), bottomY - lineStep, 0xFFFFFFFF);
             if (bird.isDashing()) {
                 int seconds = Math.max(1, (bird.getDashRemainingTicks() + 19) / 20);
-                graphics.drawCenteredString(client.font,
-                        Component.translatable("hud.noellesroles.silver_wing.dash", seconds), width / 2, 44,
-                        0xFFFF6B6B);
+                Component dash = Component.translatable("hud.noellesroles.silver_wing.dash", seconds);
+                graphics.drawString(font, dash, right - font.width(dash), bottomY - lineStep * 2, 0xFFFF6B6B);
             }
         });
     }

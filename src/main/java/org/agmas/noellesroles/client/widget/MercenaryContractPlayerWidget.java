@@ -27,9 +27,9 @@ import org.agmas.noellesroles.client.screen.MercenaryContractScreen;
 
 import java.awt.*;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 
 public class MercenaryContractPlayerWidget extends Button {
-    private final MercenaryContractScreen screen;
     private final UUID playerUuid;
     private final String playerName;
     private final ResourceLocation skinTexture;
@@ -44,8 +44,20 @@ public class MercenaryContractPlayerWidget extends Button {
             String playerName,
             ResourceLocation skinTexture
     ) {
-        super(x, y, size, size, Component.literal(playerName), b -> screen.onPlayerSelected(playerUuid, playerName), DEFAULT_NARRATION);
-        this.screen = screen;
+        this(x, y, size, playerUuid, playerName, skinTexture, screen::onPlayerSelected);
+    }
+
+    public MercenaryContractPlayerWidget(
+            int x,
+            int y,
+            int size,
+            UUID playerUuid,
+            String playerName,
+            ResourceLocation skinTexture,
+            BiConsumer<UUID, String> onSelect
+    ) {
+        super(x, y, size, size, Component.literal(playerName),
+                b -> onSelect.accept(playerUuid, playerName), DEFAULT_NARRATION);
         this.playerUuid = playerUuid;
         this.playerName = playerName;
         this.skinTexture = skinTexture;

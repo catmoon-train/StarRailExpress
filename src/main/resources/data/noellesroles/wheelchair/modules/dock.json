@@ -1,0 +1,51 @@
+{
+  "behavior": "dock",
+  "icon": "noellesroles:chair_dock",
+  "tags": [
+    "accessory"
+  ],
+  "weight": 1,
+  "inherit_rules": true,
+  "slots": {
+    "port_a": {
+      "name": "port_a",
+      "position": [
+        0.24,
+        0.1,
+        0
+      ],
+      "yaw": 0,
+      "size": 0.34,
+      "load": 10,
+      "allow": [
+        "*"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      }
+    },
+    "port_b": {
+      "name": "port_b",
+      "position": [
+        -0.24,
+        0.1,
+        0
+      ],
+      "yaw": 0,
+      "size": 0.34,
+      "load": 10,
+      "allow": [
+        "*"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      }
+    }
+  }
+}

@@ -51,6 +51,8 @@ import io.wifi.ConfigCompact.ClientConfigEvents;
 import io.wifi.rhythm.client.RhythmMapManager;
 import io.wifi.rhythm.client.utils.OggPlayer;
 import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.client.gui.screen.gamemode.custom_role.DarkPickScreen;
+import io.wifi.starrailexpress.game.modes.funny.DarkPickMenu;
 import io.wifi.starrailexpress.SREClientConfig;
 import io.wifi.starrailexpress.SREConfig;
 import io.wifi.starrailexpress.api.SRERole;
@@ -310,6 +312,7 @@ public class SREClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        net.minecraft.client.gui.screens.MenuScreens.register(DarkPickMenu.TYPE, DarkPickScreen::new);
         ((io.wifi.starrailexpress.client.sound.AsyncNarrator) narrator).initialize();
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING
                 .register(client -> narrator.destroy());

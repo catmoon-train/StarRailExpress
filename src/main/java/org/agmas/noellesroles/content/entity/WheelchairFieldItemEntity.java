@@ -148,6 +148,7 @@ public class WheelchairFieldItemEntity extends ItemEntity {
         List<WheelchairEntity> wheelchairs = this.level().getEntitiesOfClass(
                 WheelchairEntity.class, this.getBoundingBox().inflate(0.6));
         for (WheelchairEntity wheelchair : wheelchairs) {
+            if (getEffectType() == EffectType.REPAIR && !wheelchair.usesDurability()) continue;
             if (wheelchair.getControllingPassenger() instanceof Player player) {
                 if (player.getCooldowns().isOnCooldown(Items.SUGAR)) {
                     continue;

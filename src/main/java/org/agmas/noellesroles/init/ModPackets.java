@@ -489,6 +489,12 @@ public class ModPackets {
         PayloadTypeRegistry.playC2S().register(
                 org.agmas.noellesroles.packet.ReturnVigilanteRebirthC2SPacket.ID,
                 org.agmas.noellesroles.packet.ReturnVigilanteRebirthC2SPacket.CODEC);
+        PayloadTypeRegistry.playS2C().register(
+                org.agmas.noellesroles.packet.ReturnVigilantePlayerListS2CPacket.ID,
+                org.agmas.noellesroles.packet.ReturnVigilantePlayerListS2CPacket.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                org.agmas.noellesroles.packet.ReturnVigilantePossessC2SPacket.ID,
+                org.agmas.noellesroles.packet.ReturnVigilantePossessC2SPacket.CODEC);
 
         PayloadTypeRegistry.playS2C().register(MediumSeanceOpenS2CPacket.ID, MediumSeanceOpenS2CPacket.CODEC);
         PayloadTypeRegistry.playS2C().register(MediumSeanceCloseS2CPacket.ID, MediumSeanceCloseS2CPacket.CODEC);

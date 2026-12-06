@@ -1,0 +1,78 @@
+{
+  "behavior": "seat",
+  "icon": "noellesroles:chair_seat",
+  "tags": [
+    "body"
+  ],
+  "weight": 3,
+  "slots": {
+    "left": {
+      "name": "left",
+      "position": [
+        0.48,
+        0.23,
+        0
+      ],
+      "yaw": -90,
+      "size": 0.34,
+      "load": 8,
+      "allow": [
+        "#light",
+        "#power",
+        "#storage",
+        "#accessory"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      }
+    },
+    "right": {
+      "name": "right",
+      "position": [
+        -0.48,
+        0.23,
+        0
+      ],
+      "yaw": 90,
+      "size": 0.34,
+      "load": 8,
+      "allow": [
+        "#light",
+        "#power",
+        "#storage",
+        "#accessory"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      }
+    },
+    "rear": {
+      "name": "rear",
+      "position": [
+        0,
+        0.24,
+        -0.48
+      ],
+      "yaw": 180,
+      "size": 0.34,
+      "load": 8,
+      "allow": [
+        "#power",
+        "#storage",
+        "#accessory"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      }
+    }
+  }
+}

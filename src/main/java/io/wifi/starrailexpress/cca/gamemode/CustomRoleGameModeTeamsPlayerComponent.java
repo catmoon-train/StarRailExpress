@@ -19,6 +19,7 @@ import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.RoleComponent;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.NotNull;
@@ -55,6 +56,17 @@ public class CustomRoleGameModeTeamsPlayerComponent
     private final Player player;
     private int team = 0;
 
+    private Component darkGoal;
+
+    public Component getDarkGoal() {
+        return darkGoal;
+    }
+
+    public void setDarkGoal(Component goal) {
+        darkGoal = goal;
+        sync();
+    }
+
     private boolean selected = false;
 
     /**
@@ -70,6 +82,7 @@ public class CustomRoleGameModeTeamsPlayerComponent
      */
     @Override
     public void init() {
+        darkGoal = null;
         this.team = 0;
         this.selected = false;
         this.sync();
@@ -106,6 +119,7 @@ public class CustomRoleGameModeTeamsPlayerComponent
 
     @Override
     public void writeToSyncNbt(@NotNull CompoundTag tag, HolderLookup.Provider registryLookup) {
+        if (darkGoal != null) tag.putString("darkGoal", Component.Serializer.toJson(darkGoal, registryLookup));
         tag.putInt("team", this.team);
         if (selected)
             tag.putBoolean("s", this.selected);
@@ -113,6 +127,7 @@ public class CustomRoleGameModeTeamsPlayerComponent
 
     @Override
     public void readFromSyncNbt(@NotNull CompoundTag tag, HolderLookup.Provider registryLookup) {
+        darkGoal = tag.contains("darkGoal") ? Component.Serializer.fromJson(tag.getString("darkGoal"), registryLookup) : null;
         this.team = tag.contains("team") ? tag.getInt("team") : 0;
         this.selected = tag.contains("s") ? tag.getBoolean("s") : false;
     }

@@ -1,4 +1,7 @@
 {
+  "announcement.star.role.auto_mechanic": "汽车修理工",
+  "announcement.star.role.noellesroles.auto_mechanic": "汽车修理工",
+  "announcement.star.goals.auto_mechanic": "让轮椅载着乘客安全前行。",
   "announcement.star.role.abnormal": "异常",
   "announcement.star.goals.abnormal": "你察觉到身体的异样。",
   "announcement.star.role.accountant": "会计",

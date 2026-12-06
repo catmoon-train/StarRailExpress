@@ -206,6 +206,17 @@ public class CommonClientHudRenderer {
             HudMoodRenderer.renderHud(player, font, guiGraphics, deltaTracker);
             MiniGameHudRenderer.render(player, font, guiGraphics, trueDeltaTracker);
             MobRiotHudRenderer.render(font, guiGraphics);
+            if (SREClient.gameComponent.getGameMode() instanceof io.wifi.starrailexpress.game.modes.funny.SREDarkRoleGameMode
+                    && SREClient.gameComponent.getGameStatus() == io.wifi.starrailexpress.cca.SREGameWorldComponent.GameStatus.ACTIVE) {
+              var goal = io.wifi.starrailexpress.cca.gamemode.CustomRoleGameModeTeamsPlayerComponent.KEY.get(player).getDarkGoal();
+              if (goal != null) {
+                int y = Math.max(HudMoodRenderer.getHudBottom(), MiniGameHudRenderer.getHudBottom()) + 4;
+                for (var line : font.split(goal, Math.max(80, guiGraphics.guiWidth() / 2 - 10))) {
+                  guiGraphics.drawString(font, line, 5, y, 0xFFFFFFFF);
+                  y += font.lineHeight + 1;
+                }
+              }
+            }
           }
           guiGraphics.pose().popPose();
         }
@@ -481,12 +492,12 @@ public class CommonClientHudRenderer {
           Component.keybind("key.noellesroles.ability"));
 
       int screenWidth = client.getWindow().getGuiScaledWidth();
-      int screenHeight = client.getWindow().getGuiScaledHeight();
       int textWidth = client.font.width(text);
 
-      // 右下角显示，留出一些边距
+      // 额外信息统一绘制在技能框上方
       int x = screenWidth - textWidth - 10;
-      int y = screenHeight - 20;
+      int y = org.agmas.noellesroles.client.hud.UnifiedSkillHud.getExtraContentBottomY(
+          client.getWindow().getGuiScaledHeight(), client.font.lineHeight);
 
       context.drawString(client.font, text, x, y, color);
     });
@@ -1519,13 +1530,13 @@ public class CommonClientHudRenderer {
       if (!GameUtils.isPlayerAliveAndSurvival(client.player))
         return;
 
-      // 渲染位置 - 右下角
+      // 额外信息统一绘制在技能框上方
       int screenWidth = client.getWindow().getGuiScaledWidth();
-      int screenHeight = client.getWindow().getGuiScaledHeight();
       int x = screenWidth - 10;
-      int y = screenHeight - 30;
 
       Font font = client.font;
+      int y = org.agmas.noellesroles.client.hud.UnifiedSkillHud.getExtraContentBottomY(
+          client.getWindow().getGuiScaledHeight(), font.lineHeight);
 
       // 显示装备脱除提示
       var abilityKey = NoellesrolesClient.abilityBind.getTranslatedKeyMessage();
@@ -1594,12 +1605,11 @@ public class CommonClientHudRenderer {
       }
 
       int screenWidth = guiGraphics.guiWidth();
-      int screenHeight = guiGraphics.guiHeight();
       var font = client.font;
-      // 留出 UnifiedSkillHud（2 行技能）在右下角的空间
-      int yOffset = screenHeight - 44 - font.lineHeight;
+      // 额外信息统一从技能框上方逐行向上排列
       int xOffset = screenWidth - 10;
-      int dy = yOffset;
+      int dy = org.agmas.noellesroles.client.hud.UnifiedSkillHud.getExtraContentBottomY(
+          guiGraphics.guiHeight(), font.lineHeight);
 
       // 显示护盾层数（酒保风格）
       int shieldLayers = shadowFalconData.get().temporaryShield;

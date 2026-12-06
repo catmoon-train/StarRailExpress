@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
+import io.wifi.starrailexpress.SRE;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.component.DefibrillatorComponent;
 import org.agmas.noellesroles.component.FoodDrinkGlowComponent;
@@ -27,6 +28,7 @@ import org.agmas.noellesroles.component.ModComponents;
 import org.agmas.noellesroles.content.item.StalkerKnifeItem;
 import org.agmas.noellesroles.game.roles.innocence.adventurer.AdventurerRole;
 import org.agmas.noellesroles.game.roles.innocence.assault.AssaultTrooperRole;
+import org.agmas.noellesroles.game.roles.innocence.auto_mechanic.AutoMechanicRole;
 import org.agmas.noellesroles.game.roles.innocence.central_control.CentralControlRole;
 import org.agmas.noellesroles.game.roles.innocence.cake_maker.CakeMakerRole;
 import org.agmas.noellesroles.game.roles.innocence.great_detective.GreatDetectiveRole;
@@ -227,6 +229,7 @@ public class ModRoles {
     public static final ResourceLocation AVENGER_ID = Noellesroles.id("avenger");
     public static final ResourceLocation PRANKSTER_ID = Noellesroles.id("prankster");
     public static final ResourceLocation ENGINEER_ID = Noellesroles.id("engineer");
+    public static final ResourceLocation AUTO_MECHANIC_ID = SRE.xiaoheihandId("auto_mechanic");
     public static final ResourceLocation FIGHTER_ID = Noellesroles.id("fighter");
     public static final ResourceLocation AGENT_ID = Noellesroles.id("agent");
     public static final ResourceLocation ATHLETE_ID = Noellesroles.id("athlete");
@@ -2709,6 +2712,10 @@ public class ModRoles {
             false // 不显示计分板
     ));;
 
+    public static final SRERole AUTO_MECHANIC = TMMRoles.registerRole(new AutoMechanicRole(AUTO_MECHANIC_ID))
+            .setDefaultMax(1)
+            .setAddedVersion("4.5");
+
     /**
      * 斗士角色
      * - 属于乘客阵营 (isInnocent = true)
@@ -3996,7 +4003,6 @@ public class ModRoles {
             new org.agmas.noellesroles.game.roles.neutral.investor.InvestorRole(
                     INVESTOR_ID, new Color(70, 130, 180).getRGB(), RoleType.NEUTRALS,
                     SRERole.MoodType.FAKE, Integer.MAX_VALUE, true))
-            .setRoleData(org.agmas.noellesroles.role_data.neutral.InvestorRoleData::new)
             .setCanSeeCoin(true)
             .setCanUseInstinctAndNightVision(false)
             .setInitialCoinCount(300)

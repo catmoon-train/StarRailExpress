@@ -12,5 +12,5 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class SettlementBlockEntityMixin {
     @Inject(method = "render(Lnet/minecraft/world/level/block/entity/BlockEntity;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;)V",
             at = @At("HEAD"), cancellable = true)
-    private void settlement$blockEntities(CallbackInfo ci) { if (SettlementClient.isActive()) ci.cancel(); }
+    private void settlement$blockEntities(CallbackInfo ci) { if (SettlementClient.isPerforming()) ci.cancel(); }
 }

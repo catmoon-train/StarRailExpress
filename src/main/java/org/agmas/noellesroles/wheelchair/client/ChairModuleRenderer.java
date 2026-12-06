@@ -1,0 +1,49 @@
+package org.agmas.noellesroles.wheelchair.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.*;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemDisplayContext;
+import org.agmas.noellesroles.wheelchair.WheelchairModuleEntity;
+
+public final class ChairModuleRenderer extends EntityRenderer<WheelchairModuleEntity> {
+    private final ItemRenderer items;
+    public ChairModuleRenderer(EntityRendererProvider.Context ctx) {
+        super(ctx);
+        items = ctx.getItemRenderer();
+    }
+    @Override public void render(WheelchairModuleEntity part, float yaw, float delta, PoseStack pose, MultiBufferSource buffers, int light) {
+        var viewer = net.minecraft.client.Minecraft.getInstance().player;
+        if (!part.occupied() && (viewer == null || !viewer.isCreative() || viewer.isSpectator())) return;
+        var chair = part.chair();
+        if (chair == null) return;
+        float bodyYaw = net.minecraft.util.Mth.rotLerp(delta, chair.yRotO, chair.getYRot());
+        var anchor = WheelchairModuleEntity.worldAnchor(chair.getPosition(delta), bodyYaw, part.anchor());
+        // The dispatcher starts at the independently tracked part; draw relative to the rendered chassis.
+        var offset = anchor.subtract(part.getPosition(delta));
+        pose.pushPose();
+        pose.translate(offset.x, offset.y, offset.z);
+        draw(items, part.getItem(), part.getBbWidth(), bodyYaw + part.heading(), part.aimPitch(), pose, buffers, light, part.level());
+        pose.popPose();
+    }
+    static void draw(ItemRenderer items, net.minecraft.world.item.ItemStack stack, float size, float yaw,
+                     PoseStack pose, MultiBufferSource buffers, int light, net.minecraft.world.level.Level level) {
+        draw(items,stack,size,yaw,0,pose,buffers,light,level);
+    }
+    private static void draw(ItemRenderer items, net.minecraft.world.item.ItemStack stack, float size, float yaw, float pitch,
+                     PoseStack pose, MultiBufferSource buffers, int light, net.minecraft.world.level.Level level) {
+        pose.pushPose();
+        pose.translate(0, size / 2, 0);
+        pose.mulPose(Axis.YP.rotationDegrees(-yaw));
+        pose.mulPose(Axis.XP.rotationDegrees(pitch));
+        float scale = size / .34f;
+        pose.scale(scale, scale, scale);
+        items.renderStatic(stack, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, pose, buffers, level, 0);
+        pose.popPose();
+    }
+    @Override public ResourceLocation getTextureLocation(WheelchairModuleEntity part) { return TextureAtlas.LOCATION_BLOCKS; }
+}

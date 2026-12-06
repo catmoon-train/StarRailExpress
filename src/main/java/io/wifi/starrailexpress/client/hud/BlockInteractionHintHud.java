@@ -781,6 +781,7 @@ public final class BlockInteractionHintHud {
      */
     private static boolean overrides(Class<?> type, Method template, Map<Class<?>, Boolean> cache) {
         if (template == null) {
+            // 反射没找到模板方法时宁可不提示，也不要把每个方块都当成可交互
             return false;
         }
         return cache.computeIfAbsent(type, t -> {
@@ -796,13 +797,17 @@ public final class BlockInteractionHintHud {
     /**
      * 按名字找方法，优先用 Mojang 名（本仓库的映射表能直接对上），
      * 找不到时退回 Yarn 名（兼容用其它映射表编译的环境）。都找不到返回 null。
+     *
+     * <p>不能直接用 {@code getMethod(name)}：{@code useItemOn}/{@code useWithoutItem}
+     * 都带参数，无参查找会抛 {@link NoSuchMethodException}，导致模板为 null，
+     * 进而把每个方块都误判成「覆写了右键交互」。
      */
     private static Method findMethod(Class<?> owner, String... candidates) {
         for (String name : candidates) {
-            try {
-                return owner.getMethod(name);
-            } catch (NoSuchMethodException ignored) {
-                // 换下一个候选名
+            for (Method method : owner.getMethods()) {
+                if (method.getName().equals(name)) {
+                    return method;
+                }
             }
         }
         return null;

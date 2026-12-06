@@ -30,6 +30,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.role.ModRoles;
+import org.agmas.noellesroles.utils.ReplayEventLog;
 import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.List;
@@ -449,7 +450,9 @@ public class ShadowFalconRoleData extends SimpleRoleData {
         for (ServerPlayer killer : killerPlayers) {
             // 给予喷气背包
             var jetpackStack = ModItems.JETPACK.getDefaultInstance();
+            Component itemName = jetpackStack.getHoverName();
             killer.addItem(jetpackStack);
+            ReplayEventLog.recordDeathItemPass(deadPlayer, itemName, killer);
 
             killer.displayClientMessage(
                     Component.translatable("message.noellesroles.shadow_falcon.jetpack_gifted", deadPlayer.getName())

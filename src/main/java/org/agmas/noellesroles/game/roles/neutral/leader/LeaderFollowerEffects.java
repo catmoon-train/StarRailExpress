@@ -552,7 +552,7 @@ public final class LeaderFollowerEffects {
     /** 追随者：投资人——放宽股票上限，领袖共享商店与投掷权限由角色判定自动生效。 */
     private static void applyInvestor(ServerPlayer leader, ServerPlayer follower) {
         MoneyUtils.addToBalance(follower, 100);
-        InvestorRoleData data = RoleData.getNullable(InvestorRoleData.class, follower);
+        InvestorRoleData data = InvestorRoleData.get(follower);
         if (data != null) {
             data.applyLeaderBoost();
             data.sync();

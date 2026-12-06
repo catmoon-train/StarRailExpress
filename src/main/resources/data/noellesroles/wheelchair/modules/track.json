@@ -1,0 +1,10 @@
+{
+  "behavior": "track",
+  "icon": "noellesroles:chair_track",
+  "tags": [
+    "running_gear"
+  ],
+  "weight": 4,
+  "capacity": 0,
+  "speed": 0.75
+}

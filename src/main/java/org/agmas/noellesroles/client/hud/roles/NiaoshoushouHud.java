@@ -7,6 +7,7 @@
 
 package org.agmas.noellesroles.client.hud.roles;
 
+import org.agmas.noellesroles.client.hud.UnifiedSkillHud;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import org.agmas.noellesroles.client.event.RoleHudRenderCallback;
@@ -25,13 +26,15 @@ public final class NiaoshoushouHud {
                 return;
             }
 
-            int width = client.getWindow().getGuiScaledWidth();
-            graphics.drawCenteredString(client.font,
-                    Component.translatable("hud.noellesroles.niaoshoushou.missile"), width / 2, 18,
-                    0xFFFF8A45);
-            graphics.drawCenteredString(client.font,
-                    Component.translatable("hud.noellesroles.niaoshoushou.controls"), width / 2, 31,
-                    0xFFFFFFFF);
+            var font = client.font;
+            int right = graphics.guiWidth() - 10;
+            int bottomY = UnifiedSkillHud.getExtraContentBottomY(graphics.guiHeight(), font.lineHeight);
+            int lineStep = font.lineHeight + 1;
+
+            Component missile = Component.translatable("hud.noellesroles.niaoshoushou.missile");
+            graphics.drawString(font, missile, right - font.width(missile), bottomY - lineStep, 0xFFFF8A45);
+            Component controls = Component.translatable("hud.noellesroles.niaoshoushou.controls");
+            graphics.drawString(font, controls, right - font.width(controls), bottomY, 0xFFFFFFFF);
         });
     }
 }

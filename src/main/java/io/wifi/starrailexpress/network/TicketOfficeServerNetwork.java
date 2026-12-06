@@ -90,6 +90,11 @@ public class TicketOfficeServerNetwork {
                         Component.translatable("message.starrailexpress.ticket_office.purchase_limit"), true);
                 return;
             }
+            // 复用售货机 / 抽奖机的同一套购买冷却：非林家子弟直接放行；
+            // 林家子弟冷却中则提示并拒绝（提示由 allowMachinePurchase 内部发送）。
+            if (!org.agmas.noellesroles.role_data.neutral.LinFamilyRoleData.allowMachinePurchase(player)) {
+                return;
+            }
             if (office.getCurrency().getBalance(player) < office.getPrice()) {
                 player.displayClientMessage(Component.translatable("message.starrailexpress.ticket_office.no_money"), true);
                 return;
@@ -101,6 +106,8 @@ public class TicketOfficeServerNetwork {
             }
             office.getCurrency().add(player, -office.getPrice());
             office.recordPurchase(player);
+            // 购买成功后写入与售货机 / 抽奖机相同的冷却，并触发林家子弟花光金币的胜利判定。
+            org.agmas.noellesroles.role_data.neutral.LinFamilyRoleData.markMachinePurchased(player);
             player.displayClientMessage(Component.translatable("message.starrailexpress.ticket_office.bought"), true);
         });
     }

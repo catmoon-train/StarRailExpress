@@ -29,6 +29,10 @@ import java.util.Map;
 import java.util.function.UnaryOperator;
 
 public interface ModDataComponentTypes {
+   DataComponentType<org.agmas.noellesroles.wheelchair.ChairData.ModuleInstance> CHAIR_MODULE = register("chair_module",
+         builder -> builder.persistent(org.agmas.noellesroles.wheelchair.ChairData.ModuleInstance.CODEC));
+   DataComponentType<org.agmas.noellesroles.wheelchair.ChairData.WheelchairAssembly> CHAIR_ASSEMBLY = register("chair_assembly",
+         builder -> builder.persistent(org.agmas.noellesroles.wheelchair.ChairData.WheelchairAssembly.CODEC));
    DataComponentType<CompoundTag> COOKED = register("cooked", (tagBuilder) -> {
       return tagBuilder.persistent(CompoundTag.CODEC);
    });

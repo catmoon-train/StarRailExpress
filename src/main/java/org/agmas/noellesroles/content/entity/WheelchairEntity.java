@@ -65,6 +65,7 @@ public class WheelchairEntity extends Mob {
     }
 
     // ===== 耐久（保留原有变量名）=====
+    public boolean usesDurability() { return true; }
     public int durability = 60 * 20;
 
     // ===== 转向控制 =====
@@ -137,13 +138,13 @@ public class WheelchairEntity extends Mob {
     @Override
     public void addAdditionalSaveData(CompoundTag compoundTag) {
         super.addAdditionalSaveData(compoundTag);
-        compoundTag.putInt("Durability", this.durability);
+        if (usesDurability()) compoundTag.putInt("Durability", this.durability);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag compoundTag) {
         super.readAdditionalSaveData(compoundTag);
-        if (compoundTag.contains("Durability")) {
+        if (usesDurability() && compoundTag.contains("Durability")) {
             this.durability = compoundTag.getInt("Durability");
         }
     }
@@ -219,7 +220,7 @@ public class WheelchairEntity extends Mob {
         deltaRotation *= 0.8f;
 
         // --- 耐久逻辑（完全保留原逻辑）---
-        {
+        if (usesDurability()) {
             var gameC = SREGameWorldComponent.KEY.get(player.level());
             if (!(gameC.getGameMode() instanceof ChairWheelRaceGame)) {
                 if (!level().isClientSide)
@@ -227,7 +228,7 @@ public class WheelchairEntity extends Mob {
             }
         }
         if (!level().isClientSide) {
-            if (this.durability <= 0) {
+            if (usesDurability() && this.durability <= 0) {
                 Vec3 safePos = this.position().add(0, 0.25, 0); // 轮椅上方0.25格
                 player.stopRiding();
                 this.kill();

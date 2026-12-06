@@ -342,7 +342,10 @@ public class NRDeathEvents {
                     horse = FunnyItems.CANYUESA_HORSESHOE.getDefaultInstance();
                 else
                     horse = FunnyItems.SUPER_PIG_HORSESHOE.getDefaultInstance();
-                RoleUtils.insertStackInFreeSlot(sp, horse);
+                Component itemName = horse.getHoverName();
+                if (RoleUtils.insertStackInFreeSlot(sp, horse)) {
+                    ReplayEventLog.recordDeathItemPass(victim, itemName, sp);
+                }
                 sp.displayClientMessage(
                         Component.translatable("message.noellesroles.hunter.horse_gifted", victim.getName())
                                 .withStyle(ChatFormatting.GOLD),
@@ -494,7 +497,10 @@ public class NRDeathEvents {
         Player targetPlayer = findAliveInnocent(victim);
         if (targetPlayer != null) {
             for (ItemStack item : itemsToTransfer) {
-                targetPlayer.addItem(item);
+                Component itemName = item.getHoverName();
+                if (targetPlayer.addItem(item)) {
+                    ReplayEventLog.recordDeathItemPass(victim, itemName, targetPlayer);
+                }
             }
             if (targetPlayer instanceof ServerPlayer serverTarget) {
                 serverTarget.displayClientMessage(
@@ -527,7 +533,10 @@ public class NRDeathEvents {
         Player targetPlayer = findAliveInnocent(victim);
         if (targetPlayer != null) {
             for (ItemStack item : itemsToTransfer) {
-                targetPlayer.addItem(item);
+                Component itemName = item.getHoverName();
+                if (targetPlayer.addItem(item)) {
+                    ReplayEventLog.recordDeathItemPass(victim, itemName, targetPlayer);
+                }
             }
             if (targetPlayer instanceof ServerPlayer serverTarget) {
                 serverTarget.displayClientMessage(
@@ -560,7 +569,10 @@ public class NRDeathEvents {
         Player targetPlayer = findAliveInnocent(victim);
         if (targetPlayer != null) {
             for (ItemStack item : itemsToTransfer) {
-                targetPlayer.addItem(item);
+                Component itemName = item.getHoverName();
+                if (targetPlayer.addItem(item)) {
+                    ReplayEventLog.recordDeathItemPass(victim, itemName, targetPlayer);
+                }
             }
             if (targetPlayer instanceof ServerPlayer serverTarget) {
                 serverTarget.displayClientMessage(
@@ -625,7 +637,10 @@ public class NRDeathEvents {
         Player targetPlayer = findNearestAliveInnocent(victim);
         if (targetPlayer != null) {
             for (ItemStack item : itemsToTransfer) {
-                if (!targetPlayer.addItem(item)) {
+                Component itemName = item.getHoverName();
+                if (targetPlayer.addItem(item)) {
+                    ReplayEventLog.recordDeathItemPass(victim, itemName, targetPlayer);
+                } else {
                     targetPlayer.drop(item, false);
                 }
             }
