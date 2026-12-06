@@ -741,6 +741,7 @@ public final class SceneAssetClient {
 
         var biomeRegistry = client.level.registryAccess().registryOrThrow(Registries.BIOME);
         var lightEngine = client.level.getChunkSource().getLightEngine();
+        int replacedSections = 0;
         for (Map.Entry<Long, List<VirtualSection>> entry : byChunk.entrySet()) {
             ChunkPos pos = new ChunkPos(entry.getKey());
             LevelChunk existing = client.level.getChunkSource()
@@ -760,6 +761,13 @@ public final class SceneAssetClient {
                 FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.wrappedBuffer(sectionData.sectionPayload()));
                 try {
                     section.read(buffer);
+                } catch (IllegalArgumentException e) {
+                    String message = e.getMessage();
+                    if (message == null || !message.contains("No value with id")) {
+                        throw e;
+                    }
+                    replacedSections++;
+                    section = new LevelChunkSection(biomeRegistry);
                 } finally {
                     buffer.release();
                 }
@@ -785,6 +793,10 @@ public final class SceneAssetClient {
                     NOTIFIED_CHUNKS.add(entry.getKey());
                 }
             }
+        }
+        if (replacedSections > 0) {
+            SRE.LOGGER.warn("Replaced {} scene section(s) with air because local block registry is missing ids (asset {})",
+                    replacedSections, hash.substring(0, Math.min(12, hash.length())));
         }
         lightEngine.runLightUpdates();
         currentAsset = asset;
