@@ -15,6 +15,7 @@
 
 package org.agmas.noellesroles.content.item;
 
+import io.wifi.starrailexpress.content.item.ChargeableThrowableItem;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -26,11 +27,11 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.content.entity.TomatoProjectileEntity;
+import org.agmas.noellesroles.game.roles.innocence.decree.DecreeService;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModEntities;
 import org.agmas.noellesroles.init.ModItems;
@@ -39,7 +40,11 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 
-public class TomatoItem extends Item {
+/**
+ * 番茄：按住右键拉栓蓄力，松手掷出，蓄得越久扔得越远；
+ * 也保留 Q 键满力速掷（见 {@link #tryThrow(ServerPlayer)}）。
+ */
+public class TomatoItem extends ChargeableThrowableItem {
 
     public static final float THROW_SPEED = 2.35F;
     public static final int THROW_COOLDOWN_TICKS = 20 * 20;
@@ -52,6 +57,35 @@ public class TomatoItem extends Item {
         super(properties);
     }
 
+    @Override
+    protected boolean canStartCharging(net.minecraft.world.level.Level level, Player player, ItemStack stack,
+            InteractionHand hand) {
+        return !player.isSpectator() && GameUtils.isPlayerAliveAndSurvival(player)
+                && !player.hasEffect(ModEffects.SAFE_TIME) && !player.hasEffect(ModEffects.USED_BANED)
+                && !DecreeService.blocksUse(player, stack) && !player.getCooldowns().isOnCooldown(ModItems.TOMATO);
+    }
+
+    @Override
+    protected void playThrowSound(net.minecraft.world.level.Level level, net.minecraft.world.entity.LivingEntity user) {
+        level.playSound(null, user.getX(), user.getY(), user.getZ(), SoundEvents.SNOWBALL_THROW,
+                SoundSource.PLAYERS, 0.6F, 0.7F);
+    }
+
+    @Override
+    protected float getFullChargeSpeed(ItemStack stack, net.minecraft.world.entity.LivingEntity user) {
+        return THROW_SPEED;
+    }
+
+    @Override
+    protected void onThrow(net.minecraft.world.level.Level level, net.minecraft.world.entity.LivingEntity user,
+            ItemStack stack, float velocity) {
+        if (user instanceof ServerPlayer serverPlayer && !serverPlayer.getCooldowns().isOnCooldown(ModItems.TOMATO)) {
+            spawnProjectile(serverPlayer, velocity);
+            applyItemCooldown(serverPlayer);
+        }
+    }
+
+    /** Q 键满力速掷入口；右键蓄力投掷走基类释放流程。 */
     public static boolean tryThrow(ServerPlayer player) {
         if (player.isSpectator() || !GameUtils.isPlayerAliveAndSurvival(player)) {
             return false;
@@ -66,20 +100,25 @@ public class TomatoItem extends Item {
         if (player.getCooldowns().isOnCooldown(ModItems.TOMATO)) {
             return true;
         }
-        TomatoProjectileEntity projectile = new TomatoProjectileEntity(ModEntities.TOMATO_PROJECTILE, player,
-                player.level());
-        projectile.setItem(withThrower(stack.copyWithCount(1), player.getUUID()));
-        projectile.setPos(player.getEyePosition());
-        projectile.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, THROW_SPEED, 0.4F);
-        player.level().addFreshEntity(projectile);
+        spawnProjectile(player, THROW_SPEED);
         if (!player.getAbilities().instabuild) {
             stack.shrink(1);
         }
         applyItemCooldown(player);
-        player.swing(InteractionHand.MAIN_HAND, true);
         player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.SNOWBALL_THROW, SoundSource.PLAYERS, 0.6F, 0.7F);
         return true;
+    }
+
+    private static void spawnProjectile(ServerPlayer player, float velocity) {
+        ItemStack stack = player.getMainHandItem();
+        TomatoProjectileEntity projectile = new TomatoProjectileEntity(ModEntities.TOMATO_PROJECTILE, player,
+                player.level());
+        projectile.setItem(withThrower(stack.copyWithCount(1), player.getUUID()));
+        projectile.setPos(player.getEyePosition());
+        projectile.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, velocity, 0.4F);
+        player.level().addFreshEntity(projectile);
+        player.swing(InteractionHand.MAIN_HAND, true);
     }
 
     public static ItemEntity spawnGroundDrop(ServerLevel level, double x, double y, double z, Vec3 motion,

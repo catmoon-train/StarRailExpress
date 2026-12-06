@@ -69,13 +69,19 @@ public class RollingStoneEntity extends Entity {
     }
 
     public static RollingStoneEntity spawn(ServerLevel level, Vec3 pos, Direction dir, @Nullable ServerPlayer owner) {
+        return spawn(level, pos, dir, owner, 1.0F);
+    }
+
+    /** 以指定速度倍率召唤滚石，供拉栓蓄力按蓄力比例决定滚动力度。 */
+    public static RollingStoneEntity spawn(ServerLevel level, Vec3 pos, Direction dir, @Nullable ServerPlayer owner,
+            float speedMultiplier) {
         RollingStoneEntity e = new RollingStoneEntity(ModEntities.ROLLING_STONE, level);
         e.setPos(pos.x, pos.y, pos.z);
         e.setYRot(dir.toYRot());
         e.dirX = dir.getStepX();
         e.dirZ = dir.getStepZ();
         e.ownerId = owner == null ? null : owner.getUUID();
-        e.setDeltaMovement(e.dirX * SPEED, 0, e.dirZ * SPEED);
+        e.setDeltaMovement(e.dirX * SPEED * speedMultiplier, 0, e.dirZ * SPEED * speedMultiplier);
         level.addFreshEntity(e);
         level.playSound(null, e.blockPosition(), SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 1.4F, 0.5F);
         return e;

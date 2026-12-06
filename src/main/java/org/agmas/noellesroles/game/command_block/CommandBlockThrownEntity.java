@@ -70,9 +70,14 @@ public class CommandBlockThrownEntity extends Entity implements ItemSupplier {
     }
 
     public static void throwStone(ServerPlayer player) {
+        throwStone(player, 1.25F);
+    }
+
+    /** 以指定初速度掷出石头，供拉栓蓄力投掷物按蓄力比例决定力度。 */
+    public static void throwStone(ServerPlayer player, float speed) {
         Vec3 look = player.getLookAngle();
         spawn(player, STONE, new ItemStack(ModItems.THROW_STONE),
-                player.getEyePosition().add(look.scale(0.35D)), look.scale(1.25D));
+                player.getEyePosition().add(look.scale(0.35D)), look.scale(speed));
         CommandBlockFeedback.play(player.level(), player, SoundEvents.SNOWBALL_THROW, 0.7F, 0.7F);
     }
 

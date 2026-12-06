@@ -17,6 +17,7 @@ package org.agmas.noellesroles.content.item;
 
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.content.item.ChargeableThrowableItem;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -28,9 +29,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
@@ -47,80 +47,83 @@ import java.util.List;
  * 设陷者大招物品「捕网枪」。
  *
  * <p>通过 G 键（选中「捕网」类型）花费 130 金币购得，<b>购得即可使用</b>（无初始冷却）。
- * 右键发射一张捕网（{@link TrapperNetEntity}，蜘蛛网方块外观）：命中玩家或落地后
+ * 按住右键拉栓蓄力，松手发射一张捕网，蓄得越久扔得越远；命中玩家或落地后
  * 禁锢半径 5 格内的玩家 8s（无法移动/使用物品/使用技能）。每次发射后进入 150s 冷却。
  */
-public class TrapperNetGunItem extends Item {
+public class TrapperNetGunItem extends ChargeableThrowableItem {
 
     public TrapperNetGunItem(Properties properties) {
         super(properties);
     }
 
     @Override
-    public @NotNull InteractionResultHolder<ItemStack> use(@NotNull Level world, @NotNull Player user,
-                                                           @NotNull InteractionHand hand) {
-        ItemStack itemStack = user.getItemInHand(hand);
-
+    protected boolean canStartCharging(Level world, Player user, ItemStack stack, InteractionHand hand) {
         SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(world);
         if (!gameWorld.isRunning() || !GameUtils.isPlayerAliveAndSurvival(user)
                 || !gameWorld.isRole(user, ModRoles.TRAPPER)) {
-            return InteractionResultHolder.pass(itemStack);
+            return false;
         }
         TrapperRoleData comp = RoleData.getNullable(TrapperRoleData.class, user);
-        if (comp == null)
-            return InteractionResultHolder.pass(itemStack);
-        if (comp.netGunCooldownTicks > 0) {
-            if (!world.isClientSide()) {
+        if (comp == null || comp.netGunCooldownTicks > 0) {
+            if (comp != null && comp.netGunCooldownTicks > 0 && !world.isClientSide()) {
                 user.displayClientMessage(
                         Component.translatable("message.noellesroles.trapper.on_cooldown",
                                         Math.max(1, (comp.netGunCooldownTicks + 19) / 20))
                                 .withStyle(ChatFormatting.RED), true);
             }
-            return InteractionResultHolder.fail(itemStack);
+            return false;
         }
-        if (world.isClientSide() || !(user instanceof ServerPlayer sp)
-                || !(world instanceof ServerLevel serverLevel)) {
-            return InteractionResultHolder.sidedSuccess(itemStack, world.isClientSide());
+        return true;
+    }
+
+    @Override
+    protected void playThrowSound(Level world, LivingEntity user) {
+        world.playSound(null, user.blockPosition(), SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 1.2f, 0.7f);
+        world.playSound(null, user.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.PLAYERS, 1.2f, 0.7f);
+    }
+
+    @Override
+    protected float getFullChargeSpeed(ItemStack stack, LivingEntity user) {
+        return 1.3F;
+    }
+
+    @Override
+    protected void onThrow(Level world, LivingEntity user, ItemStack stack, float velocity) {
+        if (!(user instanceof ServerPlayer sp) || !(world instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        TrapperRoleData comp = RoleData.getNullable(TrapperRoleData.class, sp);
+        if (comp == null || comp.netGunCooldownTicks > 0) {
+            return;
         }
 
-        // ---- 发射捕网 ----
         TrapperNetEntity net = new TrapperNetEntity(ModEntities.TRAPPER_NET, serverLevel);
         net.setOwner(sp);
         Vec3 eye = sp.getEyePosition();
         net.setPos(eye.x, eye.y - 0.2, eye.z);
-        net.shootFromRotation(sp, sp.getXRot(), sp.getYRot(), 0.0f, 1.3f, 0.5f);
+        net.shootFromRotation(sp, sp.getXRot(), sp.getYRot(), 0.0f, velocity, 0.5f);
         serverLevel.addFreshEntity(net);
 
-        serverLevel.playSound(null, sp.blockPosition(),
-                SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 1.2f, 0.7f);
-        serverLevel.playSound(null, sp.blockPosition(),
-                SoundEvents.ENDER_DRAGON_GROWL, SoundSource.PLAYERS, 1.2f, 0.7f);
         serverLevel.sendParticles(ParticleTypes.CLOUD,
                 eye.x, eye.y, eye.z, 14, 0.2, 0.2, 0.2, 0.24);
 
         // ---- 后坐力（视角 + 物理推力） ----
         RandomSource random = sp.getRandom();
-        // 视角上抬 6~9 度（更猛）
         float pitchRecoil = -6.0f - random.nextFloat() * 3.0f;
-        float yawRecoil = (random.nextFloat() - 0.5f) * 5.0f;  // ±2.5 度
+        float yawRecoil = (random.nextFloat() - 0.5f) * 5.0f;
         sp.turn(yawRecoil, pitchRecoil);
 
-        // 向后推力：沿视线反方向，力度 1.8（可调高）
         Vec3 lookVec = sp.getLookAngle();
-        double force = 1.8;  // 数值越大后坐越强
-        sp.setDeltaMovement(sp.getDeltaMovement().add(lookVec.scale(-force)));
-
-        // 强制同步速度到客户端（确保立即生效）
+        sp.setDeltaMovement(sp.getDeltaMovement().add(lookVec.scale(-1.8D)));
         sp.connection.send(new ClientboundSetEntityMotionPacket(sp));
 
-        // ---- 进入冷却 ----
         comp.netGunCooldownTicks = TrapperRoleData.NET_GUN_COOLDOWN_TICKS;
         comp.sync();
         sp.displayClientMessage(
                 Component.translatable("message.noellesroles.trapper.net_fired")
                         .withStyle(ChatFormatting.GREEN), true);
-        return InteractionResultHolder.sidedSuccess(itemStack, false);
     }
+
     @Override
     public void appendHoverText(@NotNull ItemStack stack, TooltipContext context,
             @NotNull List<Component> tooltip, @NotNull TooltipFlag flag) {
