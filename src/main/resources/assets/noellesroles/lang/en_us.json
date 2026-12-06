@@ -5846,5 +5846,11 @@
   "message.noellesroles.striker.ball_stomped_killer": "You stomped and destroyed the Live Ball!",
   "message.noellesroles.striker.ball_stomped_owner": "Your Live Ball was stomped by a Killer!",
   "message.noellesroles.striker.bypassed_player": "Passed %s! Speed +%s%%, duration +1.5s",
-  "message.noellesroles.striker.positioning_ended": "Positioning ended; 60s cooldown started"
+  "message.noellesroles.striker.positioning_ended": "Positioning ended; 60s cooldown started",
+  "item.noellesroles.warranty": "Warranty Card",
+  "item.noellesroles.warranty.tooltip": "Right-click to spend %s coin on a random wheelchair part, up to %s times per player per match. Can be dropped with Q.",
+  "message.noellesroles.warranty.mechanic": "The Auto Mechanic cannot use the warranty card.",
+  "message.noellesroles.warranty.limit": "You have reached this match's warranty limit (%s uses).",
+  "message.noellesroles.warranty.received": "You exchanged the warranty for a wheelchair part (use %s/%s this match).",
+  "message.noellesroles.auto_mechanic.chairs_inherited": "You inherited the modified wheelchair(s) left by %s."
 }

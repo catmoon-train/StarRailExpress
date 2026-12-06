@@ -5976,5 +5976,11 @@
   "message.noellesroles.striker.ball_stomped_killer": "你踩碎了前鋒的活球！",
   "message.noellesroles.striker.ball_stomped_owner": "你的活球被殺手踩碎了！",
   "message.noellesroles.striker.bypassed_player": "經過 %s！移速 +%s%%，持續時間 +1.5s",
-  "message.noellesroles.striker.positioning_ended": "「跑位」已結束，開始計算 60 秒冷卻"
+  "message.noellesroles.striker.positioning_ended": "「跑位」已結束，開始計算 60 秒冷卻",
+  "item.noellesroles.warranty": "保修單",
+  "item.noellesroles.warranty.tooltip": "右鍵花費 %s 金幣兌換一個隨機輪椅部件，每人每局至多 %s 次。可按 Q 丟給他人。",
+  "message.noellesroles.warranty.mechanic": "汽車修理工無法使用保修單。",
+  "message.noellesroles.warranty.limit": "你本局使用保修單的次數已達上限（%s 次）。",
+  "message.noellesroles.warranty.received": "你用保修單兌換到輪椅部件（本局第 %s/%s 次）。",
+  "message.noellesroles.auto_mechanic.chairs_inherited": "你繼承了 %s 留下的改裝輪椅。"
 }

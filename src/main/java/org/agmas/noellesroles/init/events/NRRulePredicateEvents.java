@@ -233,7 +233,9 @@ public class NRRulePredicateEvents {
                 "noellesroles:tomato",
                 "minecraft:written_book",
                 // 折扣券：可按 Q 丢出去（投资人/领袖的投资人权限由 DropRules 谓词单独收口）
-                "starrailexpress:discount_coupon"));
+                "starrailexpress:discount_coupon",
+                // 保修单：汽修工商店出售，可按 Q 丢给其他玩家
+                "noellesroles:warranty"));
     }
 
     private static void populateCanThrowItems() {

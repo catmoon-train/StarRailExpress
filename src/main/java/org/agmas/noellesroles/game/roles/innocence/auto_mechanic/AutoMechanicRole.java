@@ -17,6 +17,7 @@ public final class AutoMechanicRole extends NormalRole {
     @Override
     public List<ShopEntry> getShopEntries() {
         return List.of(
+                entry(ModItems.WARRANTY, 25),
                 entry(ModItems.MODULAR_CHAIR, 150),
                 entry(ModItems.CHAIR_BUDGET_WHEEL, 25),
                 entry(ModItems.CHAIR_WHEEL, 50),

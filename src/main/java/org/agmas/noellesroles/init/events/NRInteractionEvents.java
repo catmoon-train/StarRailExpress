@@ -298,6 +298,9 @@ public class NRInteractionEvents {
             }
             if (mainHandItem.is(ModItems.RADIO))
                 return true;
+            // 保修单兑换所得的轮椅部件：只有带标记的部件可以按 Q 丢出（与 canDropItem 白名单无关）
+            if (org.agmas.noellesroles.content.item.WarrantyItem.isWarrantyPart(mainHandItem))
+                return true;
             if (RoleShopHandler.isOldmanEasterEggRod(mainHandItem))
                 return true;
             if (gameWorldComponent.isRole(player, ModRoles.LIN_FAMILY)) {

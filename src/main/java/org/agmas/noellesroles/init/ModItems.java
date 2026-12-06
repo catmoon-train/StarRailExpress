@@ -822,6 +822,10 @@ public class ModItems {
     public static final Item INSURANCE = register(
             new InsuranceItem(new Item.Properties().stacksTo(1)),
             "insurance", ROLE_ITEMS_GROUP);
+    /** 保修单：汽修工商店出售，丢给他人后可花费金币兑换随机轮椅部件。 */
+    public static final Item WARRANTY = register(
+            new org.agmas.noellesroles.content.item.WarrantyItem(new Item.Properties().stacksTo(1)),
+            "warranty", ROLE_ITEMS_GROUP);
     /**
      * 锁
      * - 工程师专属物品
