@@ -15,6 +15,8 @@
 
 package org.agmas.noellesroles.role_data.killer;
 
+import io.wifi.starrailexpress.api.RoleTeam;
+import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.api.data.RoleDataContext;
 import io.wifi.starrailexpress.api.impl.SimpleRoleData;
@@ -39,13 +41,11 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.player.Player;
 import org.agmas.noellesroles.config.NoellesRolesConfig;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.utils.RoleUtils;
 import org.jetbrains.annotations.NotNull;
-import java.util.UUID;
 
 public class NostalgistRoleData extends SimpleRoleData {
 
@@ -124,22 +124,18 @@ public class NostalgistRoleData extends SimpleRoleData {
             return;
         }
 
-        // 统计存活杀手数量（getAllKillerPlayers 已排除中立，且包含怀旧者自己）
+        // 统计存活真实杀手数（含怀旧者自己）：口径与项目内其它「真实杀手数」一致，
+        // 即只看真实阵营（RoleTeam.isKiller），排除杀手方中立与伪装成杀手的职业（如魔术师）。
         ServerLevel level = serverPlayer.serverLevel();
-        int alive = 0;
-        for (UUID uuid : gwc.getAllKillerPlayers()) {
-            Player killer = level.getPlayerByUUID(uuid);
-            if (killer != null && GameUtils.isPlayerAliveAndSurvival(killer)) {
-                alive++;
-            }
-        }
+        int alive = countAliveRealKillers(level);
         if (alive != aliveKillerCount) {
             aliveKillerCount = alive;
             sync();
         }
 
-        // 仅剩怀旧者一名杀手 -> 里世界崩塌，现身为普通杀手
-        if (alive <= 1 && SREGameWorldComponent.getInstance(level).isSkillAvailable) {
+        // 仅剩怀旧者一名真实杀手 -> 里世界崩塌，现身为普通杀手
+        // 该规则与技能开关无关：亡命徒时刻（难民修饰符触发，期间 isSkillAvailable 为 false）同样生效。
+        if (alive <= 1) {
             collapseBackWorld(serverPlayer);
             return;
         }
@@ -174,6 +170,33 @@ public class NostalgistRoleData extends SimpleRoleData {
                             .withStyle(ChatFormatting.GOLD),
                     true);
         }
+    }
+
+    /**
+     * 统计场上存活的<b>真实杀手</b>数量（含怀旧者自己）。
+     * <p>
+     * 口径与项目内其它「真实杀手数」一致：按 {@link RoleTeam#isKiller(SRERole)} 判定真实阵营，
+     * 因此<b>不包含</b>杀手方中立，也<b>不包含</b>伪装成杀手的职业（如魔术师，隐藏身份不参与判定）。
+     *
+     * @param level 当前世界
+     * @return 存活真实杀手数
+     */
+    private static int countAliveRealKillers(ServerLevel level) {
+        SREGameWorldComponent gwc = SREGameWorldComponent.KEY.get(level);
+        if (gwc == null) {
+            return 0;
+        }
+        int count = 0;
+        for (ServerPlayer p : level.players()) {
+            if (!GameUtils.isPlayerAliveAndSurvival(p)) {
+                continue;
+            }
+            SRERole role = gwc.getAllegianceRole(p);
+            if (role != null && RoleTeam.isKiller(role)) {
+                count++;
+            }
+        }
+        return count;
     }
 
     /**
