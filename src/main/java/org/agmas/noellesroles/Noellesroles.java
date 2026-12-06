@@ -180,6 +180,7 @@ public class Noellesroles implements ModInitializer {
         io.wifi.starrailexpress.register.PayloadBootstrap.registerAll();
         ModItems.init();
         org.agmas.noellesroles.wheelchair.ChairManagement.register();
+        org.agmas.noellesroles.game.roles.innocence.auto_mechanic.WheelchairWarrantyMenu.register();
         RightClickBlockManager.init();
         org.agmas.noellesroles.content.item.ZeroOneFiveGunItem.register();
         ArgumentTypeRegistry.registerArgumentType(

@@ -555,6 +555,9 @@ public class NoellesrolesClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.FOG_GUEST_ZONE,
                 org.agmas.noellesroles.client.renderer.FogGuestZoneRenderer::new);
         org.agmas.noellesroles.wheelchair.client.ChairClient.register();
+        net.minecraft.client.gui.screens.MenuScreens.register(
+                org.agmas.noellesroles.game.roles.innocence.auto_mechanic.WheelchairWarrantyMenu.TYPE,
+                org.agmas.noellesroles.client.screen.WheelchairWarrantyScreen::new);
         EntityRendererRegistry.register(ModEntities.MODULAR_CHAIR, ctx -> new WheelchairEntityRenderer(ctx, WheelchairEntityModel.SEAT));
         EntityRendererRegistry.register(ModEntities.CHAIR_MODULE, org.agmas.noellesroles.wheelchair.client.ChairModuleRenderer::new);
         EntityRendererRegistry.register(ModEntities.WHEELCHAIR, WheelchairEntityRenderer::new);
