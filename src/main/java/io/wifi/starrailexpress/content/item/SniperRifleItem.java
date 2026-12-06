@@ -43,6 +43,7 @@ import net.minecraft.world.phys.HitResult;
 import org.agmas.noellesroles.content.entity.RainbowHorseEntity;
 import org.agmas.noellesroles.content.entity.CanyuesaHorseEntity;
 import org.agmas.noellesroles.content.entity.SuperPigHorseEntity;
+import org.agmas.noellesroles.content.entity.UndeadEntity;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -224,7 +225,8 @@ public class SniperRifleItem extends Item implements HeldLikeRevolver {
                         || entity instanceof RainbowHorseEntity
                         || entity instanceof CanyuesaHorseEntity
                         || entity instanceof SuperPigHorseEntity
-                        || org.agmas.noellesroles.game.command_block.CommandBlockCracks.isCrack(entity)), 200F);
+                        || org.agmas.noellesroles.game.command_block.CommandBlockCracks.isCrack(entity)
+                        || UndeadEntity.isGunTarget(entity)), 200F);
     }
 
     // 倍镜相关方法

@@ -32,6 +32,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
+import org.agmas.noellesroles.content.entity.UndeadEntity;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.role.ModRoles;
 import org.jetbrains.annotations.NotNull;
@@ -75,6 +76,9 @@ public record FoolExecutionerGunShootC2SPacket(int targetId) implements CustomPa
             } else if (aimed instanceof io.wifi.starrailexpress.traindummy.TrainDummyEntity dummy
                     && dummy.canReceiveHits() && dummy.distanceTo(shooter) < 70.0) {
                 dummy.showHit(shooter);
+            } else if (aimed instanceof UndeadEntity undead && undead.distanceTo(shooter) < 70.0) {
+                // 处刑枪同样能摧毁亡灵。
+                undead.shotByGun(shooter);
             }
 
             if (target != null) {

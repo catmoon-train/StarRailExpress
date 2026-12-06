@@ -41,6 +41,7 @@ import org.agmas.noellesroles.content.entity.PuppeteerBodyEntity;
 import org.agmas.noellesroles.content.entity.RainbowHorseEntity;
 import org.agmas.noellesroles.content.entity.CanyuesaHorseEntity;
 import org.agmas.noellesroles.content.entity.SuperPigHorseEntity;
+import org.agmas.noellesroles.content.entity.UndeadEntity;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -124,7 +125,8 @@ public class StandardRevolverItem extends SkinableItem {
                             || entity instanceof org.agmas.noellesroles.content.entity.PigeonEntity
                             || entity instanceof RainbowHorseEntity
                             || entity instanceof CanyuesaHorseEntity
-                            || entity instanceof SuperPigHorseEntity;
+                            || entity instanceof SuperPigHorseEntity
+                            || UndeadEntity.isGunTarget(entity);
                 }, 20f);
         if (!(result instanceof net.minecraft.world.phys.EntityHitResult)) {
             HitResult wireResult = ProjectileUtil.getHitResultOnViewVector(user,

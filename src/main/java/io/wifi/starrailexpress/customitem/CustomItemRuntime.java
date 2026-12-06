@@ -926,7 +926,9 @@ public final class CustomItemRuntime {
         CustomItemLoader.executeCommands(data.shootCommands, shooter);
 
         // 射线是否允许穿过屏障：开启后与狙击枪一致，忽略屏障类方块继续向后命中
-        java.util.function.Predicate<Entity> gunTargets = entity -> isValidTarget(shooter, entity)
+        // 亡灵与玩家同级参与射线拾取（见 UndeadEntity#isGunTarget），保证自定义枪械也能打掉亡灵。
+        java.util.function.Predicate<Entity> gunTargets = entity -> (isValidTarget(shooter, entity)
+                || org.agmas.noellesroles.content.entity.UndeadEntity.isGunTarget(entity))
                 && io.wifi.starrailexpress.event.TargetingEvents.ALLOW_GUN_TARGET.invoker().allow(shooter, entity);
         HitResult hit = data.tracerThroughBarrier
                 ? io.wifi.starrailexpress.util.SniperProjectileUtil.getSniperHitResult(shooter, gunTargets, data.gunRange)
@@ -961,6 +963,10 @@ public final class CustomItemRuntime {
             } else {
                 dummy.showHit(shooter);
             }
+        } else if (hit instanceof EntityHitResult undeadHit
+                && undeadHit.getEntity() instanceof org.agmas.noellesroles.content.entity.UndeadEntity undead) {
+            // 自定义枪械同样能摧毁亡灵，与模组自带手枪保持一致。
+            undead.shotByGun(shooter);
         }
 
         if (!autoMode) {
