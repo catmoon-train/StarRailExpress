@@ -11,6 +11,7 @@ import net.minecraft.world.item.*;
 import net.minecraft.network.syncher.*;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.Level;
+import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import org.agmas.noellesroles.ModDataComponentTypes;
 import org.agmas.noellesroles.content.entity.WheelchairEntity;
 import org.agmas.noellesroles.init.*;
@@ -25,12 +26,19 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     private final Map<String, Work> work = new HashMap<>();
     int revision;
     private static final EntityDataAccessor<Integer> GROUNDED_TRACKS = SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.INT);
+    /** 不可跳跃地图下的步高上限：低于一格，履带可以提供提升但不能直接越过一格高。 */
+    private static final float NO_JUMP_MAX_UP_STEP = 0.9F;
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(GROUNDED_TRACKS, 0); builder.define(LEFT, 0f); builder.define(RIGHT, 0f);
     }
     @Override public float maxUpStep() {
-        return super.maxUpStep() + (onGround() ? entityData.get(GROUNDED_TRACKS) * .5f : 0);
+        float step = super.maxUpStep() + (onGround() ? entityData.get(GROUNDED_TRACKS) * .5f : 0);
+        var game = SREGameWorldComponent.KEY.maybeGet(level()).orElse(null);
+        if (game == null || !game.isJumpAvailable()) {
+            step = Math.min(step, NO_JUMP_MAX_UP_STEP);
+        }
+        return step;
     }
     private static final EntityDataAccessor<Float> LEFT = SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> RIGHT = SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.FLOAT);
