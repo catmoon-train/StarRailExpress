@@ -152,6 +152,11 @@ public class MatchBallEntity extends NoHeavyWaterInfluencedThrowableItemProjecti
         // 造成虚拟伤害（基础 6 点，随速度加成）
         int dmg = Math.max(BASE_VIRTUAL_DAMAGE, this.virtualDamage);
         ServerPlayer attacker = getOwner() instanceof ServerPlayer sp ? sp : null;
+        if (attacker != null) {
+            // 与玉将军飞踹、里昂格斗体术一致：记录前锋为最近攻击者，
+            // 使被比赛用球击飞出列车/摔落时的死亡能归属到前锋。
+            victim.setLastHurtByMob(attacker);
+        }
         DreamHealthComponent.KEY.get(victim).hurt(attacker, dmg, StrikerRole.BALL_DEATH_REASON);
 
         serverLevel.sendParticles(ParticleTypes.CRIT, victim.getX(), victim.getY() + 1.0D, victim.getZ(),
