@@ -19,6 +19,6 @@ public abstract class SettlementWorldRenderMixin {
     @ModifyExpressionValue(method = "renderLevel",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;isSectionCompiled(Lnet/minecraft/core/BlockPos;)Z"))
     private boolean settlement$keepWorld(boolean original) {
-        return original || SettlementClient.isActive();
+        return original || SettlementClient.isPerforming();
     }
 }

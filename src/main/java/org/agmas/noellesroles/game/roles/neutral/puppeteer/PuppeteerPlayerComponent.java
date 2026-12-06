@@ -524,8 +524,8 @@ public class PuppeteerPlayerComponent implements RoleComponent, ServerTickingCom
         // 移除本体标记实体
         removeBodyMarker();
 
-        // 反重力恢复成释放傀儡前的状态，傀儡期间的变化不带回本体
-        GravityFlipEntityHandler.restoreOwnerFlip(serverPlayer);
+        // 返回本体时固定清除自己的反重力，傀儡期间的状态不带回本体
+        GravityFlipEntityHandler.clearOwnerFlip(serverPlayer);
 
         // 传送回本体位置
         serverPlayer.teleportTo(

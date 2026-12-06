@@ -26,6 +26,7 @@ import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.content.effects.GravityFlipEntityHandler;
 import org.agmas.noellesroles.content.entity.PuppeteerBodyEntity;
 import org.agmas.noellesroles.content.entity.SackGhostEffigyEntity;
 import org.agmas.noellesroles.init.ModEntities;
@@ -160,6 +161,8 @@ public final class SackGhostActors {
             owner.stopRiding();
             owner.setPose(Pose.STANDING);
             owner.setShiftKeyDown(false);
+            // 回归本体时固定清除自己的反重力，别带着倒立的身体回来
+            GravityFlipEntityHandler.clearOwnerFlip(owner);
             if (destination != null) {
                 owner.teleportTo(body.level, destination.x, destination.y, destination.z, body.yaw, 0);
             }

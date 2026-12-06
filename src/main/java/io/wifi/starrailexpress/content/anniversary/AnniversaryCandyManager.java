@@ -73,6 +73,9 @@ public final class AnniversaryCandyManager {
 
     private static final double MIN_SHRINK_DELTA = -0.20D; // 碰撞箱最多缩小 20%（最低 0.80）
 
+    /** {@link #recordCandyTake} 的返回值：本次拿取已触发断手流血死亡。 */
+    private static final int DEATH_TAKEN = -1;
+
     private static final DustParticleOptions BLOOD_DUST = new DustParticleOptions(new Vector3f(0.75F, 0.05F, 0.08F), 1.3F);
     private static final DustParticleOptions YELLOW_DUST = new DustParticleOptions(new Vector3f(1.0F, 0.85F, 0.12F), 1.0F);
     private static final DustParticleOptions PURPLE_DUST = new DustParticleOptions(new Vector3f(0.72F, 0.25F, 0.95F), 1.1F);
@@ -130,7 +133,8 @@ public final class AnniversaryCandyManager {
     }
 
     public static void onTakeCandyFromBowl(ServerPlayer player, BlockPos pos) {
-        if (!recordCandyTake(player)) {
+        int taken = recordCandyTake(player);
+        if (taken == DEATH_TAKEN) {
             return;
         }
         AnniversaryCandyType rolled = AnniversaryCandyType.randomAny(player.getRandom());
@@ -143,8 +147,29 @@ public final class AnniversaryCandyManager {
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
                 pos.getX() + 0.5, pos.getY() + 0.55, pos.getZ() + 0.5,
                 8, 0.2, 0.15, 0.2, 0.02);
-        player.displayClientMessage(Component.translatable("message.starrailexpress.candy.got",
-                Component.translatable(rolled.translationKey())), true);
+        // actionbar 同时只能显示一条消息：把"获得糖果"和次数/死亡警告合成一条，
+        // 否则后发的获得提示会把第 2 次拿取时的死亡警告直接覆盖掉。
+        player.displayClientMessage(buildTakeMessage(rolled, taken), true);
+    }
+
+    /**
+     * 拼装拿糖后显示在 actionbar 上的文本。
+     *
+     * @param rolled 本次拿到的糖果颜色
+     * @param taken  本局第几次拿取（1/2），0 表示创造/旁观模式未计数
+     */
+    private static Component buildTakeMessage(AnniversaryCandyType rolled, int taken) {
+        Component candyName = Component.translatable(rolled.translationKey());
+        if (taken == 2) {
+            // 已经到达死亡目标线之前：必须在此时就提醒玩家"再拿一次就会死亡"
+            return Component.translatable("message.starrailexpress.candy.take_2_got", candyName)
+                    .withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
+        }
+        if (taken == 1) {
+            return Component.translatable("message.starrailexpress.candy.take_1_got", candyName)
+                    .withStyle(ChatFormatting.GOLD);
+        }
+        return Component.translatable("message.starrailexpress.candy.got", candyName);
     }
 
     /**
@@ -153,7 +178,14 @@ public final class AnniversaryCandyManager {
      * @return {@code true} 允许拾取，{@code false} 已触发第 3 次断手并取消拾取。
      */
     public static boolean onAttemptPickupCandy(ServerPlayer player) {
-        return recordCandyTake(player);
+        int taken = recordCandyTake(player);
+        if (taken == DEATH_TAKEN) {
+            return false;
+        }
+        if (taken > 0) {
+            player.displayClientMessage(takeStatusComponent(taken), true);
+        }
+        return true;
     }
 
     /**
@@ -163,32 +195,38 @@ public final class AnniversaryCandyManager {
         return true;
     }
 
-    private static boolean recordCandyTake(ServerPlayer player) {
+    /**
+     * 记录一次拿糖。
+     *
+     * @return 本次拿取后的次数：1/2 表示这是本局第几颗，0 表示创造/旁观模式未计数，
+     *         {@link #DEATH_TAKEN} 表示已触发断手流血死亡。
+     */
+    private static int recordCandyTake(ServerPlayer player) {
         if (player.isCreative() || player.isSpectator()) {
-            return true;
+            return 0;
         }
         UUID id = player.getUUID();
         int next = ROUND_TAKEN_COUNT.getOrDefault(id, 0) + 1;
         ROUND_TAKEN_COUNT.put(id, next);
 
-        if (next == 1) {
-            player.displayClientMessage(
-                    Component.translatable("message.starrailexpress.candy.take_1")
-                            .withStyle(ChatFormatting.GOLD),
-                    true);
-            return true;
+        if (next >= 3) {
+            // 第 3 次拿取糖果：直接断手，流血死亡
+            triggerHandSeverDeath(player);
+            return DEATH_TAKEN;
         }
-        if (next == 2) {
-            player.displayClientMessage(
-                    Component.translatable("message.starrailexpress.candy.take_2")
-                            .withStyle(ChatFormatting.RED),
-                    true);
-            return true;
-        }
+        return next;
+    }
 
-        // 第 3 次拿取糖果：直接断手，流血死亡
-        triggerHandSeverDeath(player);
-        return false;
+    /**
+     * 拿糖次数提示（不包含糖果名称，用于地面拾取等没有糖果信息的场景）。
+     */
+    private static Component takeStatusComponent(int taken) {
+        if (taken >= 2) {
+            return Component.translatable("message.starrailexpress.candy.take_2")
+                    .withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
+        }
+        return Component.translatable("message.starrailexpress.candy.take_1")
+                .withStyle(ChatFormatting.GOLD);
     }
 
     private static void triggerHandSeverDeath(ServerPlayer player) {

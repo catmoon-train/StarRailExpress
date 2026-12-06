@@ -13,10 +13,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class SettlementInteractionMixin {
     @Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
     private void settlement$attack(CallbackInfoReturnable<Boolean> cir) {
-        if (SettlementClient.isActive()) cir.setReturnValue(false);
+        if (SettlementClient.isPerforming()) cir.setReturnValue(false);
     }
     @Inject(method = {"startUseItem", "continueAttack"}, at = @At("HEAD"), cancellable = true)
-    private void settlement$use(CallbackInfo ci) { if (SettlementClient.isActive()) ci.cancel(); }
+    private void settlement$use(CallbackInfo ci) { if (SettlementClient.isPerforming()) ci.cancel(); }
 
     @Inject(method = "setLevel", at = @At("HEAD"))
     private void settlement$dimension(net.minecraft.client.multiplayer.ClientLevel level,

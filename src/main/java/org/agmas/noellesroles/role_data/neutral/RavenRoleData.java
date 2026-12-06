@@ -346,8 +346,8 @@ public class RavenRoleData extends SimpleRoleData {
                     stack -> stack.is(TMMItems.KNIFE) || stack.is(TMMItems.LOCKPICK));
 
             removeBody(serverPlayer.serverLevel());
-            // 反重力恢复成释放傀儡前的状态，狩猎期间的变化不带回本体
-            GravityFlipEntityHandler.restoreOwnerFlip(serverPlayer);
+            // 返回本体时固定清除自己的反重力，狩猎期间的状态不带回本体
+            GravityFlipEntityHandler.clearOwnerFlip(serverPlayer);
             // 如果游戏已结束，不要传送到本体傀儡位置——正常游戏结束流程会统一传送到大厅
             SREGameWorldComponent game = SREGameWorldComponent.KEY.get(player.level());
             if (game.isRunning()) {

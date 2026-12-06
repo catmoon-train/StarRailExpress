@@ -19,12 +19,10 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.packet.GravityFlipS2CPacket;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 import java.util.UUID;
@@ -45,20 +43,15 @@ import java.util.concurrent.ConcurrentHashMap;
  * </ul>
  *
  * <p>源玩家在傀儡持续期间自己踩到反重力方块或喝下药水，都算「期间的变化」：
- * 不会写回傀儡的快照，返回本体时还会由 {@link #restoreOwnerFlip(ServerPlayer)} 还原成
- * 释放傀儡前的状态。
+ * 不会写回傀儡的快照；返回本体时一律由 {@link #clearOwnerFlip(ServerPlayer)}
+ * <b>固定清除</b>源玩家自己的反重力。
  */
 public final class GravityFlipEntityHandler {
 
     private record Entry(Entity puppet, UUID ownerId, boolean flipped) {
     }
 
-    /** 释放傀儡前源玩家的反重力快照（方块路径 + 药水路径）。 */
-    private record OwnerFlip(boolean blockFlipped, @Nullable MobEffectInstance potion) {
-    }
-
     private static final Map<UUID, Entry> PUPPETS = new ConcurrentHashMap<>();
-    private static final Map<UUID, OwnerFlip> OWNER_FLIPS = new ConcurrentHashMap<>();
 
     private GravityFlipEntityHandler() {
     }
@@ -68,15 +61,14 @@ public final class GravityFlipEntityHandler {
     }
 
     /**
-     * 生成玩家傀儡时调用：记下源玩家释放傀儡前的反重力状态，并复制给傀儡。
+     * 生成玩家傀儡时调用：把源玩家此刻的反重力状态复制给傀儡。
      *
-     * <p>这份快照此后不再随源玩家变化，直到傀儡被清除。
+     * <p>这份状态此后不再随源玩家变化，直到傀儡被清除。
      */
     public static void bind(ServerPlayer owner, Entity puppet) {
         if (owner == null || puppet == null || puppet.level().isClientSide()) {
             return;
         }
-        captureOwnerFlip(owner);
         boolean flipped = GravityFlipEffect.isFlipped(owner);
         Entry previous = PUPPETS.get(puppet.getUUID());
         if (previous != null && previous.flipped() == flipped
@@ -88,41 +80,23 @@ public final class GravityFlipEntityHandler {
     }
 
     /**
-     * 记录源玩家的反重力状态。重复释放傀儡时保留第一次（最早）的快照。
-     */
-    private static void captureOwnerFlip(ServerPlayer owner) {
-        UUID id = owner.getUUID();
-        if (OWNER_FLIPS.containsKey(id)) {
-            return;
-        }
-        MobEffectInstance potion = owner.getEffect(ModEffects.GRAVITY_FLIP);
-        OWNER_FLIPS.put(id, new OwnerFlip(GravityFlipManager.isFlipped(owner),
-                potion == null ? null : new MobEffectInstance(potion)));
-    }
-
-    /**
-     * 玩家返回本体时调用：把反重力严格还原成释放傀儡前的状态。
+     * 玩家返回本体时调用：<b>固定清除</b>源玩家自己的反重力（药水路径 + 方块路径），
+     * 并把结果同步给所有客户端。
      *
-     * <p>傀儡持续期间玩家自己获得的反重力（方块 / 药水）会被清掉；释放前已有的反重力则恢复。
-     * 没有记录过快照（不是本次傀儡流程）时不做任何改动。
+     * <p>不再还原「释放傀儡前」的快照。释放玩家傀儡的职业（傀儡师 / 渡鸦 / 愚者会议 /
+     * 布袋鬼）回到本体时一定是不反重力的普通状态：傀儡期间踩方块、喝药水得到的状态
+     * 一律不带回本体，免得带着倒立的身体回到本体，模型与视角继续倒着。
+     *
+     * <p>叠体同伴（双生之子 / 咖啡师抱人）不受影响：只要另一人仍处于反重力，
+     * {@link GravityFlipManager#syncFlipState} 仍会把两人视为一个整体。
      */
-    public static void restoreOwnerFlip(ServerPlayer owner) {
+    public static void clearOwnerFlip(ServerPlayer owner) {
         if (owner == null || owner.level().isClientSide()) {
             return;
         }
-        OwnerFlip saved = OWNER_FLIPS.remove(owner.getUUID());
-        if (saved == null) {
-            return;
-        }
-        boolean hasPotion = owner.hasEffect(ModEffects.GRAVITY_FLIP);
-        if (saved.potion() == null && hasPotion) {
-            owner.removeEffect(ModEffects.GRAVITY_FLIP);
-        }
-        if (GravityFlipManager.isFlipped(owner) != saved.blockFlipped()) {
-            GravityFlipManager.setBlockFlipped(owner, saved.blockFlipped());
-        }
-        if (saved.potion() != null) {
-            owner.addEffect(new MobEffectInstance(saved.potion()));
+        owner.removeEffect(ModEffects.GRAVITY_FLIP);
+        if (GravityFlipManager.isFlipped(owner)) {
+            GravityFlipManager.setBlockFlipped(owner, false);
         }
         GravityFlipManager.syncFlipState(owner);
     }
@@ -177,6 +151,5 @@ public final class GravityFlipEntityHandler {
             }
         }
         PUPPETS.clear();
-        OWNER_FLIPS.clear();
     }
 }

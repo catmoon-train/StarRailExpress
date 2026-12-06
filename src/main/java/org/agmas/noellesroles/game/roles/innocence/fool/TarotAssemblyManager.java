@@ -408,8 +408,8 @@ public class TarotAssemblyManager {
         player.removeEffect(ModEffects.DOMAIN_MARK);
         player.removeEffect(MobEffects.NIGHT_VISION);
 
-        // 反重力恢复成开会前的状态，会议期间的变化不带回本体
-        GravityFlipEntityHandler.restoreOwnerFlip(player);
+        // 返回本体时固定清除自己的反重力，会议期间的状态不带回本体
+        GravityFlipEntityHandler.clearOwnerFlip(player);
 
         player.displayClientMessage(
                 Component.translatable("message.noellesroles.fool.left_meeting").withStyle(ChatFormatting.GRAY),

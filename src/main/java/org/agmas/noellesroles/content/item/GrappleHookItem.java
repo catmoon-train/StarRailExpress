@@ -26,14 +26,14 @@ import org.agmas.noellesroles.content.effects.GravityFlipEffect;
 import org.agmas.noellesroles.utils.PlayerMotionManager;
 
 /**
- * 钩索：对准 10 格内的方块使用，任何人都能使用。一次性用品，使用后进入 60 秒物品冷却。
+ * 钩索：对准 8 格内的方块使用，任何人都能使用。一次性用品，使用后进入 60 秒物品冷却。
  * 绳索外观由客户端按 {@link #ROPE_FX} 绘制，服务端只发一个自定义形状包。
  */
 public class GrappleHookItem extends Item {
     /** 绳索外观的自定义粒子 id。 */
     public static final ResourceLocation ROPE_FX = Noellesroles.id("grapple_rope");
-    /** 射击距离：15 格。 */
-    public static final double RANGE = 15.0D;
+    /** 射击距离：8 格。 */
+    public static final double RANGE = 8.0D;
     /** 物品冷却：60 秒。 */
     public static final int COOLDOWN_TICKS = 60 * 20;
     /** 绳索外观持续 1.5 秒，足够看清飞行方向。 */

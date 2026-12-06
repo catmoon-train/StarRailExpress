@@ -11,5 +11,5 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = EntityRenderDispatcher.class, priority = 2500)
 public abstract class SettlementEntityMixin {
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
-    private void settlement$entities(CallbackInfo ci) { if (SettlementClient.isActive()) ci.cancel(); }
+    private void settlement$entities(CallbackInfo ci) { if (SettlementClient.isPerforming()) ci.cancel(); }
 }

@@ -20,6 +20,7 @@ import io.wifi.starrailexpress.client.gui.OpeningPresentationCoordinator;
 import io.wifi.starrailexpress.client.gui.ScopeOverlayRenderer;
 import io.wifi.starrailexpress.client.ui.SRETheme;
 import io.wifi.starrailexpress.client.ui.UiText;
+import io.wifi.starrailexpress.content.block.BarrierPanelBlock;
 import io.wifi.starrailexpress.content.block.DoorPartBlock;
 import io.wifi.starrailexpress.content.block.EntityInteractionBlock;
 import io.wifi.starrailexpress.content.block.EntityInteractionPanelBlock;
@@ -55,6 +56,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.AbstractSkullBlock;
+import net.minecraft.world.level.block.BarrierBlock;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.BrushableBlock;
@@ -81,6 +83,7 @@ import net.minecraft.world.level.block.RespawnAnchorBlock;
 import net.minecraft.world.level.block.SignBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.TurtleEggBlock;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
@@ -621,6 +624,12 @@ public final class BlockInteractionHintHud {
      */
     private static String resolveForeignAction(Block block, BlockState state, Level level, BlockPos pos,
             Minecraft client) {
+        // 屏障类方块（原版屏障 / 光照方块，以及本模组继承屏障的光屏障、屏障镶板）只是看不见的挡路方块，
+        // 右键没有任何交互。它们往往覆写了 onUse 来做「创造模式提示」，会被下面的兜底误判成可交互，
+        // 所以必须在这里先排掉，否则会冒出一个「使用」提示。
+        if (isPureBarrier(block)) {
+            return null;
+        }
         if (block instanceof DoorBlock || block instanceof FenceGateBlock || block instanceof TrapDoorBlock) {
             // 铁门 / 铜门只能靠红石，点了没反应，不提示
             return canOpenByHand(state) ? "open_door" : null;
@@ -686,12 +695,35 @@ public final class BlockInteractionHintHud {
         if (state.is(BlockTags.SHULKER_BOXES) || state.is(BlockTags.ANVIL)) {
             return "open";
         }
-        // ── 兜底 1：方块实体本身可交互（其它模组的容器 / 界面）─────────────
+        // ── 兜底 1：带方块实体（其它模组的容器 / 界面，如箱子、熔炉、机器）→「打开」。
+        // 纯装饰方块没有方块实体，黑色混凝土这类普通方块不会走到这里。
         if (level.getBlockEntity(pos) != null) {
             return "open";
         }
-        // ── 兜底 2：方块类自己覆写了 onUse（其它模组的自定义交互）───────────
+        // ── 兜底 2：方块类自己覆写了 useItemOn / useWithoutItem（其它模组的自定义交互）。
+        // 探测不到覆写（含映射名对不上）时返回 false，绝不把普通方块当成可交互。
         return overridesUse(block) ? "activate" : null;
+    }
+
+    /**
+     * 是否「纯屏障」——只挡路、点它什么都不会发生的方块。
+     *
+     * <p>
+     * 覆盖：{@link BarrierBlock} 及其子类（原版屏障、本模组直接继承它的光屏障）、
+     * 本模组的屏障镶板（{@code BarrierPanelBlock}，不可见面板、没有右键逻辑）、
+     * 原版光照方块（{@code minecraft:light}）。
+     *
+     * <p>
+     * 这些方块原版就覆写了 {@code useWithoutItem}（创造模式下手持时会弹提示），
+     * 会被「类覆写了交互」那条兜底当成可交互，因此必须在兜底之前显式排掉。
+     */
+    private static boolean isPureBarrier(Block block) {
+        // BarrierBlock 已经涵盖本模组的 LightBarrierBlock（它直接继承屏障）
+        if (block instanceof BarrierBlock || block instanceof BarrierPanelBlock) {
+            return true;
+        }
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
+        return id != null && "minecraft".equals(id.getNamespace()) && "light".equals(id.getPath());
     }
 
     /**
@@ -712,27 +744,40 @@ public final class BlockInteractionHintHud {
 
     // 6. 反射探测：这个方法有没有被方块类覆写（只在遇到新方块时走一次，结果按方块缓存）
 
-    private static final Method HANDLE_USE = findMethod(Block.class, "useItemOn", "onUseWithItem");
-    private static final Method HANDLE_USE_WITHOUT_ITEM = findMethod(Block.class, "useWithoutItem");
+    /**
+     * 「手持物品右键」/「空手右键」的模板方法。
+     *
+     * <p>
+     * 这两个方法的默认实现声明在 {@link BlockBehaviour}（不是 {@link Block}）上，
+     * 所以必须从 {@code BlockBehaviour} 取模板；拿不到就当作“无法探测”，
+     * 由 {@link #overrides} 走保守分支（不提示）。
+     */
+    private static final Method TEMPLATE_USE = findMethod(BlockBehaviour.class, "useItemOn", "onUseWithItem");
+    private static final Method TEMPLATE_USE_WITHOUT_ITEM = findMethod(BlockBehaviour.class, "useWithoutItem");
     private static final Map<Class<?>, Boolean> USE_OVERRIDE_CACHE = new ConcurrentHashMap<>();
     private static final Map<Class<?>, Boolean> USE_WITHOUT_ITEM_OVERRIDE_CACHE = new ConcurrentHashMap<>();
 
     /** 方块类自己覆写了「手持物品右键」。 */
     private static boolean overridesUse(Block block) {
-        return overrides(block.getClass(), HANDLE_USE, USE_OVERRIDE_CACHE);
+        return overrides(block.getClass(), TEMPLATE_USE, USE_OVERRIDE_CACHE);
     }
 
     /** 方块类自己覆写了「空手右键」。 */
     private static boolean overridesUseWithoutItem(Block block) {
-        return overrides(block.getClass(), HANDLE_USE_WITHOUT_ITEM, USE_WITHOUT_ITEM_OVERRIDE_CACHE);
+        return overrides(block.getClass(), TEMPLATE_USE_WITHOUT_ITEM, USE_WITHOUT_ITEM_OVERRIDE_CACHE);
     }
 
     /**
      * 这个类是否覆写了模板方法。
      *
      * <p>
-     * 不在方块自己的类族里实现（默认实现直接 {@code return PASS}），所以「原方法声明所在类
-     * 是 {@link Block}」就等于没有覆写。
+     * 这两个方法的默认实现声明在 {@link BlockBehaviour} 上（不是 {@link Block}），
+     * 所以「原方法声明所在类仍是 {@code BlockBehaviour}」就等于没有覆写。
+     *
+     * <p>
+     * <b>探测失败一律当作「没有覆写」</b>：运行时方法名取决于映射表，名字对不上就会抛
+     * {@link NoSuchMethodException}。此时若返回 {@code true}，所有普通方块（黑色混凝土这类
+     * 纯装饰方块）都会被判成可交互并冒出「使用」提示，因此失败时返回 {@code false}。
      */
     private static boolean overrides(Class<?> type, Method template, Map<Class<?>, Boolean> cache) {
         if (template == null) {
@@ -742,9 +787,9 @@ public final class BlockInteractionHintHud {
         return cache.computeIfAbsent(type, t -> {
             try {
                 Method impl = t.getMethod(template.getName(), template.getParameterTypes());
-                return impl.getDeclaringClass() != Block.class;
+                return impl.getDeclaringClass() != BlockBehaviour.class;
             } catch (NoSuchMethodException | SecurityException e) {
-                return true;
+                return false;
             }
         });
     }

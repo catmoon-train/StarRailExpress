@@ -847,7 +847,9 @@ public class RoundTextRenderer {
             if (io.wifi.starrailexpress.settlement.client.SettlementClient.isActive()) {
                 // 演出期间 HUD 被强制隐藏并重建过，结束那一帧需要重新提交一次。
                 io.wifi.utils.client.betterrender.OptimizedTextRenderer.INSTANCE.markTickDirty();
-                return;
+                // 只有演出还在接管画面时才冻结倒计时；收到 STOP（自然结束或长按跳过）后当帧继续，
+                // 否则胜负 HUD 会在原地多挂十秒才消失。
+                if (io.wifi.starrailexpress.settlement.client.SettlementClient.isPerforming()) return;
             }
             // 结束界面音效
             if (endTime > 0) {
