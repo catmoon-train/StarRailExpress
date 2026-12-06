@@ -30,7 +30,7 @@ import java.util.List;
  *     {@link #BODY_GLOW_DURATION_TICKS}（30 秒）内可被护士透视——见
  *     {@link #onBodySpawn(Player, Player, ResourceLocation, PlayerBodyEntity)}，
  *     客户端发光由 {@code NurseBodyGlowMixin} 渲染；</li>
- * <li>开局自带一个康复试剂；商店可购买康复药丸（50 金币）与康复试剂（150 金币）。</li>
+ * <li>开局自带一个康复试剂；商店可购买康复药品和轮椅座椅。</li>
  * </ul>
  */
 public class NurseRole extends NormalRole {
@@ -55,12 +55,14 @@ public class NurseRole extends NormalRole {
         return List.of(new ItemStack(ModItems.RECOVERY_REAGENT));
     }
 
-    /** 专属商店：康复药丸（50 金币）+ 康复试剂（150 金币）。 */
+    /** 专属商店。 */
     @Override
     public List<ShopEntry> getShopEntries(@Nullable Player player) {
         return List.of(
                 new ShopEntry(new ItemStack(ModItems.RECOVERY_PILL), PILL_PRICE, ShopEntry.Type.TOOL),
-                new ShopEntry(new ItemStack(ModItems.RECOVERY_REAGENT), REAGENT_PRICE, ShopEntry.Type.TOOL));
+                new ShopEntry(new ItemStack(ModItems.RECOVERY_REAGENT), REAGENT_PRICE, ShopEntry.Type.TOOL),
+                new ShopEntry(ModItems.CHAIR_BUDGET_SEAT.getDefaultInstance(), 25, ShopEntry.Type.TOOL),
+                new ShopEntry(ModItems.CHAIR_SEAT.getDefaultInstance(), 75, ShopEntry.Type.TOOL));
     }
 
     /**

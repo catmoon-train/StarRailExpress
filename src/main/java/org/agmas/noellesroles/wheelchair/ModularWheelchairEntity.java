@@ -43,7 +43,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     @Override public float maxUpStep() {
         float step = super.maxUpStep() + (onGround() ? entityData.get(GROUNDED_TRACKS) * .5f : 0);
         var game = SREGameWorldComponent.KEY.maybeGet(level()).orElse(null);
-        if (game == null || !game.isJumpAvailable()) {
+        if (game != null && game.isRunning() && !game.isJumpAvailable()) {
             step = Math.min(step, NO_JUMP_MAX_UP_STEP);
         }
         return step;

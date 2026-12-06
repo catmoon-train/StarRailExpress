@@ -3,6 +3,8 @@
   "chair.motor_off": "电机已关闭",
   "chair.motor_required": "开炮需要已开启的电机和有电的电池",
   "item.noellesroles.chair_budget_wheel": "廉价轮胎模块",
+  "item.noellesroles.chair_advanced_wheel": "高级车轮",
+  "chair.module.noellesroles.advanced_wheel": "高级车轮",
   "chair.module.noellesroles.budget_wheel": "廉价轮胎模块",
   "chair.cannon_load_interrupted": "装载中断，请保持手持所选弹药",
   "entity.noellesroles.cannon_potato": "火炮土豆",

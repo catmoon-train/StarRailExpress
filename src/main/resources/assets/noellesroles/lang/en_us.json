@@ -3,6 +3,8 @@
   "chair.motor_off": "Motor off",
   "chair.motor_required": "Firing requires a running motor and a charged battery",
   "item.noellesroles.chair_budget_wheel": "Budget Tire Module",
+  "item.noellesroles.chair_advanced_wheel": "Advanced Wheel",
+  "chair.module.noellesroles.advanced_wheel": "Advanced Wheel",
   "chair.module.noellesroles.budget_wheel": "Budget Tire Module",
   "chair.cannon_load_interrupted": "Loading interrupted: keep the selected ammunition in hand",
   "entity.noellesroles.cannon_potato": "Launched Potato",

@@ -1,5 +1,6 @@
 {
   "item.noellesroles.chair_budget_wheel.desc": "Hold the module and right-click a wheel mount to install it. Its speed multiplier is 0.75.",
+  "item.noellesroles.chair_advanced_wheel.desc": "Hold the module and right-click a wheel mount to install it. Its speed multiplier is 1.25.",
   "item.noellesroles.puppet_core.desc": "Mustard: use on a body to revive its player as a controllable Iron Golem puppet, or on your own puppet to add 5 virtual health attack damage and grant a 1-second stun on attacks. Consumes one core on success. Unlimited upgrades. Starts at 100 coins, increasing by 25 per purchase.",
   "item.noellesroles.puppet_hand.desc": "While held, each melee hit deals 5 virtual health damage. Costs 100 coins.",
   "item.noellesroles.fog_bell.desc": "Right-click to blind other players within 4 blocks with fog, Darkness and Blindness for 4 seconds. 25-second cooldown, none without targets.",

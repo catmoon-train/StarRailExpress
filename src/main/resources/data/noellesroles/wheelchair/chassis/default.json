@@ -86,7 +86,7 @@
   },
   "modules": {
     "body": {
-      "type": "noellesroles:seat"
+      "type": "noellesroles:budget_seat"
     }
   }
 }

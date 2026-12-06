@@ -2290,6 +2290,10 @@ public class RoleShopHandler {
                     return super.onBuy(player);
                 }
             });
+            SHOP.add(new ShopEntry(ModItems.MODULAR_CHAIR.getDefaultInstance(), 120, ShopEntry.Type.TOOL));
+            SHOP.add(new ShopEntry(ModItems.CHAIR_BUDGET_WHEEL.getDefaultInstance(), 25, ShopEntry.Type.TOOL));
+            SHOP.add(new ShopEntry(ModItems.CHAIR_WHEEL.getDefaultInstance(), 50, ShopEntry.Type.TOOL));
+            SHOP.add(new ShopEntry(ModItems.CHAIR_ADVANCED_WHEEL.getDefaultInstance(), 75, ShopEntry.Type.TOOL));
             ShopContent.customEntries.put(ModRoles.OLDMAN.getIdentifier(), SHOP);
         }
 
@@ -3019,9 +3023,16 @@ public class RoleShopHandler {
 
         // 工程师商店
         {
+            ENGINEER_SHOP.add(new ShopEntry(ModItems.CHAIR_MOTOR.getDefaultInstance(), 125, ShopEntry.Type.TOOL));
+            ENGINEER_SHOP.add(new ShopEntry(ModItems.CHAIR_BATTERY.getDefaultInstance(), 75, ShopEntry.Type.TOOL));
             ShopContent.customEntries.put(
                     ModRoles.ENGINEER_ID, ENGINEER_SHOP);
         }
+
+        ShopContent.customEntries.put(ModRoles.BUILDER_ID, List.of(
+                new ShopEntry(ModItems.CHAIR_DOCK.getDefaultInstance(), 100, ShopEntry.Type.TOOL)));
+        ShopContent.customEntries.put(ModRoles.COURIER_ID, List.of(
+                new ShopEntry(ModItems.CHAIR_CARGO.getDefaultInstance(), 150, ShopEntry.Type.TOOL)));
 
         // 斗士商店
         {
@@ -3143,6 +3154,7 @@ public class RoleShopHandler {
 
         // 乘务员商店
         {
+            ATTENDANT_SHOP.add(new ShopEntry(ModItems.CHAIR_LAMP.getDefaultInstance(), 50, ShopEntry.Type.TOOL));
             ShopContent.customEntries.put(
                     ModRoles.ATTENDANT_ID, ATTENDANT_SHOP);
         }
@@ -3198,6 +3210,7 @@ public class RoleShopHandler {
 
         // 钳工商店
         {
+            FITTER_SHOP.add(new ShopEntry(ModItems.CHAIR_BATTERY.getDefaultInstance(), 75, ShopEntry.Type.TOOL));
             ShopContent.customEntries.put(
                     ModRoles.FITTER_ID, FITTER_SHOP);
         }
@@ -3311,6 +3324,7 @@ public class RoleShopHandler {
 
         // 消防员商店
         {
+            FIREFIGHTER_SHOP.add(new ShopEntry(ModItems.CHAIR_TRACK.getDefaultInstance(), 75, ShopEntry.Type.TOOL));
             ShopContent.customEntries.put(
                     ModRoles.FIREFIGHTER_ID, FIREFIGHTER_SHOP);
         }
@@ -3339,6 +3353,8 @@ public class RoleShopHandler {
 
         // 巡警商店
         {
+            PATROLLER_SHOP.add(new ShopEntry(ModItems.CHAIR_CANNON.getDefaultInstance(), 200, ShopEntry.Type.TOOL));
+            PATROLLER_SHOP.add(new ShopEntry(ModItems.CHAIR_CANNON_SHELL.getDefaultInstance(), 75, ShopEntry.Type.TOOL));
             ShopContent.customEntries.put(
                     ModRoles.PATROLLER_ID, PATROLLER_SHOP);
         }
