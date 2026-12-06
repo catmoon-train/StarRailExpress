@@ -5,6 +5,7 @@ import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.content.effects.GravityFlipEffect;
 import org.jetbrains.annotations.Nullable;
@@ -270,28 +271,31 @@ public final class PlayerMotionManager {
         }
 
         /**
-         * 被方块挡住时尝试跨上低台阶。抬高后及抬高再前进后的玩家 AABB 都必须无方块碰撞，
-         * 避免顺着墙面向上爬；反重力时方向相反，向天花板跨。
+         * 被方块挡住时尝试跨上低台阶：检测整段位移的扫掠 AABB，从小到大找第一个能通过的抬高量，
+         * 这样半格以下的小台阶不会被抬到半格高度。反重力时方向相反，向天花板跨。
          */
         private boolean tryStepUp(ServerPlayer player, Vec3 delta, double height) {
+            AABB box = player.getBoundingBox();
+            AABB swept = box.minmax(box.move(delta.x, 0.0D, delta.z));
             // 只在确实被方块挡住时跨台阶，平地移动不能被凭空抬高。
-            if (level.noCollision(player, player.getBoundingBox().move(delta.x, 0.0D, delta.z))) {
+            if (level.noCollision(player, swept)) {
                 return false;
             }
-            double vertical = GravityFlipEffect.isFlipped(player) ? -height : height;
-            if (!level.noCollision(player, player.getBoundingBox().move(0.0D, vertical, 0.0D))
-                    || !level.noCollision(player,
-                            player.getBoundingBox().move(delta.x, vertical, delta.z))) {
-                return false;
-            }
+            boolean flipped = GravityFlipEffect.isFlipped(player);
             Vec3 original = player.position();
-            player.setPos(original.x, original.y + vertical, original.z);
-            move(player, delta);
-            if (!player.horizontalCollision) {
-                return true;
+            for (int i = 1; i <= 10; i++) {
+                double vertical = (flipped ? -1.0D : 1.0D) * height * i / 10.0D;
+                if (!level.noCollision(player, swept.move(0.0D, vertical, 0.0D))) {
+                    continue;
+                }
+                player.setPos(original.x, original.y + vertical, original.z);
+                move(player, delta);
+                if (!player.horizontalCollision) {
+                    return true;
+                }
+                // 极端情况下仍撞到实体或世界边界：退回原位，继续尝试或交给普通碰撞处理。
+                player.setPos(original);
             }
-            // 极端情况下仍撞到实体或世界边界：退回原位，交给普通碰撞处理。
-            player.setPos(original);
             return false;
         }
 

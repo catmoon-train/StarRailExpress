@@ -1876,7 +1876,8 @@ public class ModRoles {
                         LeaderRoleData data = RoleData.getNullable(LeaderRoleData.class, self);
                         boolean isFollower = data != null && data.isFollower(target.getUUID());
                         boolean isNonKillerNeutral = targetRole.isNeutrals()
-                                && !targetRole.isNeutralForKiller();
+                                && !targetRole.isNeutralForKiller()
+                                && !targetRole.isInnocent();
                         // 好人方中立（isNeutralForInnocent）：除失忆患者(amnesiac)与初学者(initiate)外，领袖无法透视到
                         boolean isGoodSideNeutral = targetRole.isNeutralForInnocent();
                         boolean seeableGoodNeutral = isGoodSideNeutral

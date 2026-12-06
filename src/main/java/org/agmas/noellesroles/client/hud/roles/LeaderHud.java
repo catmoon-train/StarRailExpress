@@ -152,8 +152,8 @@ public abstract class LeaderHud {
             if (role == null) {
                 continue;
             }
-            // 非杀手方中立：中立但非杀手方
-            if (!(role.isNeutrals() && !role.isNeutralForKiller())) {
+            // 非杀手方中立：中立但非杀手方，且不是好人阵营（如藤原妹红 isInnocent 为 true）
+            if (!(role.isNeutrals() && !role.isNeutralForKiller() && !role.isInnocent())) {
                 continue;
             }
             Vec3 toTarget = p.getBoundingBox().getCenter().subtract(eye).normalize();
