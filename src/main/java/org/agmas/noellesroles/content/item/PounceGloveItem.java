@@ -31,6 +31,7 @@ import java.util.List;
 /**
  * 扑击手套：任何人都能使用。长按 0.6 秒后释放，击晕前方扇形内的玩家；
  * 未瞄准墙体且未命中玩家时后撤 6 格，瞄准墙体或命中玩家时后撤翻倍为 12 格。
+ * 后撤途中会自动跨上半格方块，不会被半格台阶挡住。
  * 蓄力动作复用武士刀第三段的双手举过头顶动作。
  */
 public class PounceGloveItem extends Item implements ChargeableItem {
@@ -44,6 +45,8 @@ public class PounceGloveItem extends Item implements ChargeableItem {
     private static final double FAN_COS = Math.cos(Math.PI / 4.0D);
     /** 基础后撤距离：6 格。 */
     private static final double BACKWARD_DISTANCE = 6.0D;
+    /** 后撤可自动跨上的最大台阶高度：半格。 */
+    private static final double BACKWARD_STEP_UP_HEIGHT = 0.5D;
     /** 瞄准墙体或命中玩家时的后撤倍率。 */
     private static final double BACKWARD_DOUBLE_MULTIPLIER = 2.0D;
     /** 判定“正对墙体”的视线距离。 */
@@ -136,9 +139,10 @@ public class PounceGloveItem extends Item implements ChargeableItem {
         return hit.getType() == HitResult.Type.BLOCK && hit.getDirection().getAxis().isHorizontal();
     }
 
-    /** 沿视角反方向贴地后退，遇墙即停；逐 tick 移动，保持高度不变。 */
+    /** 沿视角反方向贴地后退，逐 tick 移动；半格方块自动跨上，更高的墙仍会让后退停下。 */
     private static void moveBackward(ServerPlayer player, Vec3 view, double distance) {
-        PlayerMotionManager.startLinear(player, view.scale(-1.0D), distance, false, null);
+        PlayerMotionManager.startLinear(player, view.scale(-1.0D), distance, false, null,
+                BACKWARD_STEP_UP_HEIGHT);
     }
 
     /** 视角的水平方向；竖直看向正上/正下时退化为面朝方向。 */

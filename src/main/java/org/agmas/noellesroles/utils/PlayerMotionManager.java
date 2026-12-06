@@ -20,6 +20,7 @@ import java.util.UUID;
  *
  * <p>使用 {@link ServerPlayer#move(MoverType, Vec3)} 做带碰撞的连续移动，客户端按实体移动包平滑插值。
  * 钩索支持多阶段拉取、天花板先上拉再前移、途中脚底碰地继续滑行，以及撞墙后带初速度的自由下落反跳。
+ * 直线位移可选自动跨越低台阶（例如扑击手套后撤跨半格方块）。
  */
 public final class PlayerMotionManager {
     /** 钩索/后撤的直线速度（格/tick）。 */
@@ -65,11 +66,23 @@ public final class PlayerMotionManager {
      */
     public static void startLinear(ServerPlayer player, Vec3 direction, double distance,
             boolean bounceOnHorizontal, @Nullable Runnable onImpact) {
+        startLinear(player, direction, distance, bounceOnHorizontal, onImpact, 0.0D);
+    }
+
+    /**
+     * 单阶段直线位移，可自动跨越低台阶。
+     *
+     * @param bounceOnHorizontal 撞到侧面墙时是否触发反跳；脚底碰地不会触发
+     * @param onImpact           真正触发反跳时播放撞击反馈
+     * @param stepUpHeight       被方块挡住时允许跨上的高度（格），0 表示不跨越
+     */
+    public static void startLinear(ServerPlayer player, Vec3 direction, double distance,
+            boolean bounceOnHorizontal, @Nullable Runnable onImpact, double stepUpHeight) {
         if (direction.lengthSqr() < 0.0001D || distance <= 0.0001D) {
             return;
         }
         List<Phase> phases = List.of(new Phase(direction.normalize(), distance,
-                bounceOnHorizontal, false));
+                bounceOnHorizontal, false, stepUpHeight));
         begin(player, new Motion(player, phases, bounceOnHorizontal ? BOUNCE_WINDOW_TICKS : 0,
                 onImpact));
     }
@@ -82,10 +95,10 @@ public final class PlayerMotionManager {
         Vec3 up = anchor.subtract(player.position());
         List<Phase> phases = new ArrayList<>();
         if (up.lengthSqr() > 0.0001D) {
-            phases.add(new Phase(up.normalize(), up.length(), false, true));
+            phases.add(new Phase(up.normalize(), up.length(), false, true, 0.0D));
         }
         if (forward.lengthSqr() > 0.0001D && forwardDistance > 0.0001D) {
-            phases.add(new Phase(forward.normalize(), forwardDistance, true, false));
+            phases.add(new Phase(forward.normalize(), forwardDistance, true, false, 0.0D));
         }
         if (phases.isEmpty()) {
             return;
@@ -116,7 +129,7 @@ public final class PlayerMotionManager {
 
     /** 一个位移阶段。 */
     private record Phase(Vec3 direction, double distance, boolean bounceOnHorizontal,
-            boolean advanceOnVertical) {
+            boolean advanceOnVertical, double stepUpHeight) {
     }
 
     private enum Mode {
@@ -174,19 +187,25 @@ public final class PlayerMotionManager {
             }
             Phase phase = phases.get(phaseIndex);
             double step = Math.min(LINEAR_SPEED, remaining);
-            move(player, phase.direction().scale(step));
+            Vec3 delta = phase.direction().scale(step);
+            // 低台阶要在原版横向碰撞终止位移前跨上，否则半格方块会把后撤直接打断。
+            boolean steppedUp = phase.stepUpHeight() > 0.0D
+                    && tryStepUp(player, delta, phase.stepUpHeight());
+            if (!steppedUp) {
+                move(player, delta);
 
-            // 只把侧面碰撞当作撞墙；脚底碰到方块时继续滑行，不结束拉取。
-            if (player.horizontalCollision) {
-                if (phase.bounceOnHorizontal() && canBounce(player)) {
-                    notifyImpact();
-                    toBounce(player);
-                    return true;
+                // 只把侧面碰撞当作撞墙；脚底碰到方块时继续滑行，不结束拉取。
+                if (player.horizontalCollision) {
+                    if (phase.bounceOnHorizontal() && canBounce(player)) {
+                        notifyImpact();
+                        toBounce(player);
+                        return true;
+                    }
+                    return false;
                 }
-                return false;
-            }
-            if (player.verticalCollision && phase.advanceOnVertical()) {
-                return advancePhase();
+                if (player.verticalCollision && phase.advanceOnVertical()) {
+                    return advancePhase();
+                }
             }
 
             remaining -= step;
@@ -248,6 +267,32 @@ public final class PlayerMotionManager {
             if (onImpact != null) {
                 onImpact.run();
             }
+        }
+
+        /**
+         * 被方块挡住时尝试跨上低台阶。抬高后及抬高再前进后的玩家 AABB 都必须无方块碰撞，
+         * 避免顺着墙面向上爬；反重力时方向相反，向天花板跨。
+         */
+        private boolean tryStepUp(ServerPlayer player, Vec3 delta, double height) {
+            // 只在确实被方块挡住时跨台阶，平地移动不能被凭空抬高。
+            if (level.noCollision(player, player.getBoundingBox().move(delta.x, 0.0D, delta.z))) {
+                return false;
+            }
+            double vertical = GravityFlipEffect.isFlipped(player) ? -height : height;
+            if (!level.noCollision(player, player.getBoundingBox().move(0.0D, vertical, 0.0D))
+                    || !level.noCollision(player,
+                            player.getBoundingBox().move(delta.x, vertical, delta.z))) {
+                return false;
+            }
+            Vec3 original = player.position();
+            player.setPos(original.x, original.y + vertical, original.z);
+            move(player, delta);
+            if (!player.horizontalCollision) {
+                return true;
+            }
+            // 极端情况下仍撞到实体或世界边界：退回原位，交给普通碰撞处理。
+            player.setPos(original);
+            return false;
         }
 
         private static void move(ServerPlayer player, Vec3 delta) {
