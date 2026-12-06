@@ -20,6 +20,7 @@
         "#light",
         "#power",
         "#storage",
+        "#wepon",
         "#accessory"
       ],
       "install": {
@@ -43,6 +44,7 @@
         "#light",
         "#power",
         "#storage",
+        "#wepon",
         "#accessory"
       ],
       "install": {
@@ -65,6 +67,7 @@
       "allow": [
         "#power",
         "#storage",
+        "#wepon",
         "#accessory"
       ],
       "install": {

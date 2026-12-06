@@ -25,13 +25,20 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     private final Map<String, WheelchairModuleEntity> parts = new HashMap<>();
     private final Map<String, Work> work = new HashMap<>();
     int revision;
+    private int slotLimit = WheelchairAssembly.DEFAULT_SLOT_LIMIT;
+    int slotLimit() { return slotLimit; }
+    void setSlotLimit(int limit) {
+        if (limit < 1 || limit < slots.size()) throw new IllegalArgumentException();
+        slotLimit = limit;
+        revision++;
+    }
     private static final EntityDataAccessor<Integer> GROUNDED_TRACKS = SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.INT);
     /** 不可跳跃地图下的步高上限：低于一格，履带可以提供提升但不能直接越过一格高。 */
     private static final float NO_JUMP_MAX_UP_STEP = 0.9F;
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(RIDER_ANCHOR,new org.joml.Vector3f(0,.3f,0));
-        builder.define(GROUNDED_TRACKS, 0); builder.define(LEFT, 0f); builder.define(RIGHT, 0f);
+        builder.define(GROUNDED_TRACKS, 0); builder.define(DRIVE, new org.joml.Vector3f());
     }
     @Override public float maxUpStep() {
         float step = super.maxUpStep() + (onGround() ? entityData.get(GROUNDED_TRACKS) * .5f : 0);
@@ -41,14 +48,44 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         }
         return step;
     }
-    private static final EntityDataAccessor<Float> LEFT = SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.FLOAT);
-    private static final EntityDataAccessor<Float> RIGHT = SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.FLOAT);
+    // Chassis-local lateral and forward drive, followed by the longitudinal left/right difference.
+    private static final EntityDataAccessor<org.joml.Vector3f> DRIVE =
+        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.VECTOR3);
+
+    private static final class SideDrive {
+        float fastest, lateral, forward;
+        int count;
+
+        void add(float speed, float yaw) {
+            if (speed < fastest || speed == 0) return;
+            if (speed > fastest) {
+                fastest = speed;
+                lateral = forward = 0;
+                count = 0;
+            }
+            double angle = Math.toRadians(yaw);
+            lateral -= (float)(speed * Math.sin(angle));
+            forward += (float)(speed * Math.cos(angle));
+            count++;
+        }
+        float meanLateral() { return count == 0 ? 0 : lateral / count; }
+        float meanForward() { return count == 0 ? 0 : forward / count; }
+    }
+
+    @Override protected net.minecraft.world.phys.Vec3 getRiddenInput(Player player, net.minecraft.world.phys.Vec3 input) {
+        var throttle = super.getRiddenInput(player,input).z;
+        var drive = entityData.get(DRIVE);
+        double magnitude = Math.hypot(drive.x,drive.y);
+        if (magnitude < 1e-6 || throttle == 0) return net.minecraft.world.phys.Vec3.ZERO;
+        return new net.minecraft.world.phys.Vec3(throttle * drive.x / magnitude,0,throttle * drive.y / magnitude);
+    }
     @Override protected float getRiddenSpeed(Player player) {
-        return super.getRiddenSpeed(player) * (entityData.get(LEFT) + entityData.get(RIGHT)) * .5f;
+        var drive = entityData.get(DRIVE);
+        return super.getRiddenSpeed(player) * (float)Math.hypot(drive.x,drive.y);
     }
     @Override protected void tickRidden(Player player, net.minecraft.world.phys.Vec3 input) {
         super.tickRidden(player,input);
-        float turn = (entityData.get(LEFT) - entityData.get(RIGHT)) * player.zza * 4f;
+        float turn = entityData.get(DRIVE).z * player.zza * 4f;
         setYRot(getYRot() + turn);
         yBodyRot = yHeadRot = getYRot();
     }
@@ -86,10 +123,10 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         return modules.keySet().stream().anyMatch(key -> below(key, path));
     }
 
-    int weight(String path) {
+    long weight(String path) {
         return modules.entrySet().stream().filter(e -> e.getKey().equals(path) || below(e.getKey(), path))
             .map(e -> ChairCatalog.INSTANCE.definitions.get(e.getValue().type()))
-            .mapToInt(def -> def == null ? 1001 : def.weight()).sum();
+            .mapToLong(def -> def == null ? 1001 : def.weight()).sum();
     }
 
     private static SlotSpec transform(SlotSpec child, SlotSpec before, SlotSpec after, boolean inherit) {
@@ -106,8 +143,25 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         return transform(child,origin,mount,inherit);
     }
 
+    private SlotSpec oriented(String id) {
+        var s = slots.get(id);
+        var m = modules.get(id);
+        return new SlotSpec(s.name(),s.position(),net.minecraft.util.Mth.wrapDegrees(s.yaw()+m.rotation()),s.size(),s.load(),s.allow(),s.deny(),s.install(),s.remove());
+    }
+
+    void rotate(String id,float angle) {
+        var before = oriented(id);
+        modules.put(id,modules.get(id).rotate(angle));
+        var after = oriented(id);
+        for (String key : slots.keySet()) if (below(key,id)) {
+            slots.put(key,transform(slots.get(key),before,after,false));
+            changed(key);
+        }
+        changed(id);
+    }
+
     private void createChildren(String id, ModuleDefinition def) {
-        var mount = slots.get(id);
+        var mount = oriented(id);
         modules.get(id).layout(def).attachSlots(slots,id + "/",child -> atMount(child,mount,def.inheritRules()));
     }
 
@@ -122,9 +176,9 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         if (mount == null || !mount.accepts(type, def) || hasChildren(id)) return false;
         long oldSlots = slots.keySet().stream().filter(k -> below(k,id)).count();
         var children = module.layout(def).slots();
-        if (slots.size() - oldSlots + children.size() > 32 ||
+        if (slots.size() - oldSlots + children.size() > slotLimit ||
             children.keySet().stream().anyMatch(k -> !k.matches("[a-z0-9_-]+") || id.length()+1+k.length()>48)) return false;
-        int delta = def.weight() - weight(id);
+        long delta = def.weight() - weight(id);
         for (String key = parent(id); !key.isEmpty(); key = parent(key))
             if (weight(key) + delta > slots.get(key).load()) return false;
         return true;
@@ -132,7 +186,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
 
     ModuleInstance detached(String id) {
         var module = modules.get(id);
-        var mount = slots.get(id);
+        var mount = oriented(id);
         var origin = new SlotSpec("", net.minecraft.world.phys.Vec3.ZERO, 0, mount.size(), mount.load(),
             mount.allow(), mount.deny(), mount.install(), mount.remove());
         var local = new TreeMap<String,SlotSpec>();
@@ -140,6 +194,44 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             if (parent(key).equals(id)) local.put(key.substring(id.length()+1),transform(spec,mount,origin,false));
         });
         return module.withMounts(local);
+    }
+
+    ItemStack removeTree(String id) {
+        var stack = ChairModuleItem.stack(detached(id));
+        var children = new TreeMap<String, ModuleInstance>();
+        for (String key : modules.keySet()) if (below(key,id))
+            children.put(key.substring(id.length()+1),detached(key));
+        if (!children.isEmpty()) {
+            stack.set(ModDataComponentTypes.CHAIR_ASSEMBLY,new WheelchairAssembly(Map.of(),children,2));
+            modules.keySet().removeIf(key -> below(key,id));
+        }
+        replaceModule(id,null);
+        return stack;
+    }
+
+    private boolean installTree(String id, ModuleInstance root, ItemStack stack) {
+        var tree = stack.get(ModDataComponentTypes.CHAIR_ASSEMBLY);
+        var pending = new TreeMap<String, ModuleInstance>();
+        pending.put(id,root);
+        if (tree != null) {
+            if (tree.modules().size() >= slotLimit) return false;
+            tree.modules().forEach((key,value) -> pending.put(id+"/"+key,value));
+        }
+        var previousSlots = new TreeMap<>(slots);
+        var previousModules = new TreeMap<>(modules);
+        for (var entry : pending.entrySet()) {
+            String key = entry.getKey();
+            var module = entry.getValue();
+            if (modules.containsKey(key) || !canInstall(key,module)) {
+                slots.clear(); slots.putAll(previousSlots);
+                modules.clear(); modules.putAll(previousModules);
+                return false;
+            }
+            modules.put(key,module);
+            createChildren(key,ChairCatalog.INSTANCE.definitions.get(module.type()));
+        }
+        pending.keySet().forEach(this::changed);
+        return true;
     }
 
     void replaceModule(String id, ModuleInstance next) {
@@ -211,6 +303,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             }
         }
         if (assembly.layoutVersion() < 2 && slots.containsKey("rear")) migrateRearMount(assembly.layoutVersion() == 0);
+        slotLimit = Math.max(assembly.slotLimit(),slots.size());
         initialized = true;
     }
     private void migrateRearMount(boolean expandedTemplate) {
@@ -230,7 +323,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         }
     }
 
-    WheelchairAssembly assembly() { return new WheelchairAssembly(slots, modules, 2); }
+    WheelchairAssembly assembly() { return new WheelchairAssembly(slots, modules, 2, slotLimit); }
     @Override public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         if (initialized) tag.put("Assembly", WheelchairAssembly.CODEC.encodeStart(registryAccess().createSerializationContext(NbtOps.INSTANCE), assembly()).getOrThrow());
@@ -245,9 +338,9 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         yBodyRot = getYRot();
         if (level().isClientSide || isRemoved()) return;
         if (!initialized) restore(ChairCatalog.INSTANCE.chassis);
-        float left = 0, right = 0;
+        SideDrive left = new SideDrive(), right = new SideDrive();
         int grounded = 0;
-        int motors = 0;
+        float boost = 0;
         boolean powered = battery() != null;
         for (var entry : slots.entrySet()) {
             String id = entry.getKey();
@@ -261,20 +354,25 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             var module = modules.get(id);
             var def = module == null ? null : ChairCatalog.INSTANCE.definitions.get(module.type());
             if (def == null) continue;
-            if (powered && module.enabled() && def.behavior().equals("motor")) motors++;
+            if (powered && module.enabled() && def.behavior().equals("motor")) boost += module.drive(def);
             if (!(def.behavior().equals("track") || def.behavior().equals("wheel"))) continue;
             var box = part.getBoundingBox();
             var contact = new AABB(box.minX, box.minY-.065, box.minZ, box.maxX, box.minY+.01, box.maxZ);
             if (!level().getBlockCollisions(this,contact).iterator().hasNext()) continue;
-            if (entry.getValue().position().x > 0) left = Math.max(left, def.speed());
-            if (entry.getValue().position().x < 0) right = Math.max(right, def.speed());
+            var mount = entry.getValue();
+            float yaw = def.behavior().equals("wheel") ? mount.yaw() + module.rotation() : 0;
+            if (mount.position().x > 0) left.add(module.drive(def),yaw);
+            if (mount.position().x < 0) right.add(module.drive(def),yaw);
             if (def.behavior().equals("track")) grounded++;
         }
-        if (motors > 0 && tickCount % 20 == 0)
+        if (boost > 0 && tickCount % 20 == 0)
             level().playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.BEACON_AMBIENT,
                 net.minecraft.sounds.SoundSource.BLOCKS, .15f, 1.5f);
-        float multiplier = 1 + motors * .25f;
-        entityData.set(LEFT,left * multiplier); entityData.set(RIGHT,right * multiplier);
+        float multiplier = 1 + boost;
+        entityData.set(DRIVE,new org.joml.Vector3f(
+            (left.meanLateral() + right.meanLateral()) * .5f * multiplier,
+            (left.meanForward() + right.meanForward()) * .5f * multiplier,
+            (left.meanForward() - right.meanForward()) * multiplier));
         entityData.set(GROUNDED_TRACKS, grounded);
         for (var job : List.copyOf(work.values())) advance(job, null);
         if (tickCount % 20 == 0) {
@@ -342,7 +440,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         var held = p.getItemInHand(hand);
         var installed = modules.get(id);
         boolean installing = installed == null;
-        if (!installing && p.isShiftKeyDown() && hasChildren(id)) { tell(p,"children"); return; }
+        if (!installing && p.isShiftKeyDown() && !p.isCreative() && hasChildren(id)) { tell(p,"children"); return; }
         if (!installing && !p.isShiftKeyDown()) { useModule(p, id, installed, held); return; }
         if (installing) {
             var module = held.get(ModDataComponentTypes.CHAIR_MODULE);
@@ -396,12 +494,11 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         if (job.installing) {
             var module = held.get(ModDataComponentTypes.CHAIR_MODULE);
             if (module == null || modules.containsKey(id) || !canInstall(id,module)) return;
-            replaceModule(id, module); held.consume(1, ctx.player());
+            if (!installTree(id,module,held)) { tell(ctx.player(),"invalid"); return; }
+            held.consume(1, ctx.player());
         } else {
-            if (hasChildren(id)) { tell(ctx.player(),"children"); return; }
-            var module = detached(id);
-            replaceModule(id,null);
-            if (module != null) give(ctx.player(), ChairModuleItem.stack(module));
+            if (!ctx.player().isCreative() && hasChildren(id)) { tell(ctx.player(),"children"); return; }
+            if (modules.containsKey(id)) give(ctx.player(),removeTree(id));
         }
         revision++;
         tell(ctx.player(), "done");
@@ -424,7 +521,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
                 modules.put(id, module.enabled(!module.enabled()));
                 if (behavior(module).equals("motor")) tell(p,module.enabled() ? "motor_off" : "motor_on");
             }
-            case "wheel" -> { tell(p, "tip.speed", ChairCatalog.INSTANCE.definitions.get(module.type()).speed()); return; }
+            case "wheel" -> { tell(p, "tip.speed", module.drive(ChairCatalog.INSTANCE.definitions.get(module.type()))); return; }
             case "track" -> { tell(p, "tip.track"); return; }
             case "battery" -> { tell(p, "charge", module.charge()); return; }
             case "cargo" -> {

@@ -74,7 +74,7 @@ final class ChairPreview {
                 var pos = spec.getAsJsonArray("position");
                 float size = spec.get("size").getAsFloat();
                 var point = new net.minecraft.world.phys.Vec3(pos.get(0).getAsDouble(),pos.get(1).getAsDouble(),pos.get(2).getAsDouble());
-                float heading = spec.get("yaw").getAsFloat();
+                float heading = spec.get("yaw").getAsFloat() + (entry.has("rotation") ? entry.get("rotation").getAsFloat() : 0);
                 if (draft != null && id.startsWith(selected + "/")) {
                     var previous = slots.getAsJsonObject(selected).getAsJsonObject("spec");
                     var before = previous.getAsJsonArray("position");

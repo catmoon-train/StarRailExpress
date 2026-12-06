@@ -21,6 +21,7 @@ public final class AutoMechanicRole extends NormalRole {
                 entry(ModItems.CHAIR_BUDGET_WHEEL, 25),
                 entry(ModItems.CHAIR_WHEEL, 50),
                 entry(ModItems.CHAIR_TRACK, 75),
+                entry(ModItems.CHAIR_BUDGET_SEAT, 25),
                 entry(ModItems.CHAIR_SEAT, 75),
                 entry(ModItems.CHAIR_LAMP, 50),
                 entry(ModItems.CHAIR_BATTERY, 75),

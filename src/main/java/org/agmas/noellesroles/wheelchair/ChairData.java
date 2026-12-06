@@ -33,7 +33,7 @@ public final class ChairData {
             Codec.STRING.fieldOf("behavior").forGetter(ModuleDefinition::behavior),
             ResourceLocation.CODEC.fieldOf("icon").forGetter(ModuleDefinition::icon),
             Codec.STRING.listOf().fieldOf("tags").forGetter(ModuleDefinition::tags),
-            Codec.intRange(0, 1000).fieldOf("weight").forGetter(ModuleDefinition::weight),
+            Codec.intRange(0, Integer.MAX_VALUE).fieldOf("weight").forGetter(ModuleDefinition::weight),
             Codec.intRange(0, 65535).optionalFieldOf("capacity", 0).forGetter(ModuleDefinition::capacity),
             Codec.floatRange(0, 4).optionalFieldOf("speed", 1f).forGetter(ModuleDefinition::speed),
             Codec.unboundedMap(Codec.STRING, SlotSpec.CODEC).optionalFieldOf("slots", Map.of()).forGetter(ModuleDefinition::slots),
@@ -42,7 +42,64 @@ public final class ChairData {
     }
 
     public record ModuleInstance(ResourceLocation type, int charge, boolean enabled, List<ItemStack> cargo, Optional<Integer> cargoLimit,
-                                 Optional<Map<String, SlotSpec>> mounts, int mountsVersion, Optional<ItemStack> ammunition) {
+                                 Optional<Map<String, SlotSpec>> mounts, int mountsVersion, Optional<ItemStack> ammunition, float rotation, Optional<Float> driveOverride) {
+        public ModuleInstance(ResourceLocation type,int charge,boolean enabled,List<ItemStack> cargo,Optional<Integer> cargoLimit,
+                              Optional<Map<String,SlotSpec>> mounts,int mountsVersion,Optional<ItemStack> ammunition) {
+            this(type,charge,enabled,cargo,cargoLimit,mounts,mountsVersion,ammunition,0,Optional.empty());
+        }
+        public float drive(ModuleDefinition def) {
+            return driveOverride.orElse(def.behavior().equals("motor") ? .25f : def.speed());
+        }
+        public Map<String,Float> properties(ModuleDefinition def) {
+            var values = new java.util.LinkedHashMap<String,Float>();
+            switch (def.behavior()) {
+                case "wheel","track" -> values.put("speed",drive(def));
+                case "motor" -> values.put("boost",drive(def));
+                case "cargo" -> values.put("capacity",(float)capacity(def));
+                case "battery" -> values.put("charge",(float)charge);
+            }
+            if (def.behavior().equals("motor") || def.behavior().equals("lamp")) values.put("enabled",enabled ? 1f : 0f);
+            values.put("rotation",rotation);
+            return values;
+        }
+        public ModuleInstance editProperties(ModuleDefinition def, Map<String,Float> values) {
+            if (!values.keySet().equals(properties(def).keySet())) throw new IllegalArgumentException();
+            float angle = rotation;
+            int power = charge;
+            boolean on = enabled;
+            var limit = cargoLimit;
+            var drive = driveOverride;
+            for (var entry : values.entrySet()) {
+                float v = entry.getValue();
+                if (!Float.isFinite(v)) throw new IllegalArgumentException();
+                switch (entry.getKey()) {
+                    case "speed","boost" -> {
+                        if (v<0 || v>4) throw new IllegalArgumentException();
+                        drive = Optional.of(v);
+                    }
+                    case "charge" -> {
+                        if (v<0 || v>def.capacity() || v!=(int)v) throw new IllegalArgumentException();
+                        power=(int)v;
+                    }
+                    case "capacity" -> {
+                        if (v<cargo.size() || v>54 || v!=(int)v) throw new IllegalArgumentException();
+                        limit=Optional.of((int)v);
+                    }
+                    case "enabled" -> {
+                        if (v!=0 && v!=1) throw new IllegalArgumentException();
+                        on=v==1;
+                    }
+                    case "rotation" -> {
+                        if (v < -180 || v > 180) throw new IllegalArgumentException();
+                        angle=v;
+                    }
+                }
+            }
+            return new ModuleInstance(type,power,on,cargo,limit,mounts,mountsVersion,ammunition,angle,drive);
+        }
+        public ModuleInstance rotate(float angle) {
+            return new ModuleInstance(type,charge,enabled,cargo,cargoLimit,mounts,mountsVersion,ammunition,angle,driveOverride);
+        }
         public ModuleInstance(ResourceLocation type, int charge, boolean enabled, List<ItemStack> cargo,
                               Optional<Integer> cargoLimit, Optional<Map<String,SlotSpec>> mounts) {
             this(type,charge,enabled,cargo,cargoLimit,mounts,1,Optional.empty());
@@ -60,7 +117,7 @@ public final class ChairData {
             return mounts.<SocketModule>map(slots -> () -> slots).orElse(definition);
         }
         ModuleInstance withMounts(Map<String,SlotSpec> slots) {
-            return new ModuleInstance(type,charge,enabled,cargo,cargoLimit,Optional.of(Map.copyOf(slots)),1,ammunition);
+            return new ModuleInstance(type,charge,enabled,cargo,cargoLimit,Optional.of(Map.copyOf(slots)),1,ammunition,rotation,driveOverride);
         }
         public ModuleInstance(ResourceLocation type, int charge, boolean enabled, List<ItemStack> cargo) {
             this(type, charge, enabled, cargo, Optional.empty());
@@ -75,15 +132,17 @@ public final class ChairData {
             Codec.intRange(0, 54).optionalFieldOf("cargo_limit").forGetter(ModuleInstance::cargoLimit),
             Codec.unboundedMap(Codec.STRING,SlotSpec.CODEC).optionalFieldOf("mounts").forGetter(ModuleInstance::mounts),
             Codec.intRange(0,1).optionalFieldOf("mounts_version",0).forGetter(ModuleInstance::mountsVersion),
-            ItemStack.CODEC.optionalFieldOf("ammunition").forGetter(ModuleInstance::ammunition)
+            ItemStack.CODEC.optionalFieldOf("ammunition").forGetter(ModuleInstance::ammunition),
+            Codec.floatRange(-180,180).optionalFieldOf("rotation",0f).forGetter(ModuleInstance::rotation),
+            Codec.floatRange(0,4).optionalFieldOf("drive_override").forGetter(ModuleInstance::driveOverride)
         ).apply(i, ModuleInstance::new));
         public ModuleInstance withAmmunition(ItemStack stack) {
             var round = stack.isEmpty() ? Optional.<ItemStack>empty() : Optional.of(stack.copyWithCount(1));
-            return new ModuleInstance(type, charge, enabled, cargo, cargoLimit, mounts, mountsVersion, round);
+            return new ModuleInstance(type, charge, enabled, cargo, cargoLimit, mounts, mountsVersion, round, rotation, driveOverride);
         }
-        public ModuleInstance charge(int value) { return new ModuleInstance(type, value, enabled, cargo, cargoLimit, mounts, mountsVersion, ammunition); }
-        public ModuleInstance enabled(boolean value) { return new ModuleInstance(type, charge, value, cargo, cargoLimit, mounts, mountsVersion, ammunition); }
-        public ModuleInstance cargo(List<ItemStack> value) { return new ModuleInstance(type, charge, enabled, value, cargoLimit, mounts, mountsVersion, ammunition); }
+        public ModuleInstance charge(int value) { return new ModuleInstance(type, value, enabled, cargo, cargoLimit, mounts, mountsVersion, ammunition, rotation, driveOverride); }
+        public ModuleInstance enabled(boolean value) { return new ModuleInstance(type, charge, value, cargo, cargoLimit, mounts, mountsVersion, ammunition, rotation, driveOverride); }
+        public ModuleInstance cargo(List<ItemStack> value) { return new ModuleInstance(type, charge, enabled, value, cargoLimit, mounts, mountsVersion, ammunition, rotation, driveOverride); }
     }
 
     public record Gate(int ticks, Optional<ResourceLocation> tool, String condition) {
@@ -101,7 +160,7 @@ public final class ChairData {
             Vec3.CODEC.fieldOf("position").forGetter(SlotSpec::position),
             Codec.floatRange(-360, 360).fieldOf("yaw").forGetter(SlotSpec::yaw),
             Codec.floatRange(0.12f, 1f).fieldOf("size").forGetter(SlotSpec::size),
-            Codec.intRange(0, 1000).fieldOf("load").forGetter(SlotSpec::load),
+            Codec.intRange(0, Integer.MAX_VALUE).fieldOf("load").forGetter(SlotSpec::load),
             Codec.STRING.listOf(0, 128).fieldOf("allow").forGetter(SlotSpec::allow),
             Codec.STRING.listOf(0, 128).optionalFieldOf("deny", List.of()).forGetter(SlotSpec::deny),
             Gate.CODEC.fieldOf("install").forGetter(SlotSpec::install),
@@ -116,12 +175,17 @@ public final class ChairData {
         }
     }
 
-    public record WheelchairAssembly(Map<String, SlotSpec> slots, Map<String, ModuleInstance> modules, int layoutVersion) implements SocketModule {
+    public record WheelchairAssembly(Map<String, SlotSpec> slots, Map<String, ModuleInstance> modules, int layoutVersion, int slotLimit) implements SocketModule {
+        public static final int DEFAULT_SLOT_LIMIT = 32;
+        public WheelchairAssembly(Map<String, SlotSpec> slots, Map<String, ModuleInstance> modules, int layoutVersion) {
+            this(slots,modules,layoutVersion,DEFAULT_SLOT_LIMIT);
+        }
         public WheelchairAssembly { slots = Map.copyOf(slots); modules = Map.copyOf(modules); }
         public static final Codec<WheelchairAssembly> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.unboundedMap(Codec.STRING, SlotSpec.CODEC).fieldOf("slots").forGetter(WheelchairAssembly::slots),
             Codec.unboundedMap(Codec.STRING, ModuleInstance.CODEC).optionalFieldOf("modules", Map.of()).forGetter(WheelchairAssembly::modules),
-            Codec.intRange(0, 2).optionalFieldOf("layout_version", 0).forGetter(WheelchairAssembly::layoutVersion)
+            Codec.intRange(0, 2).optionalFieldOf("layout_version", 0).forGetter(WheelchairAssembly::layoutVersion),
+            Codec.intRange(1,Integer.MAX_VALUE).optionalFieldOf("slot_limit",DEFAULT_SLOT_LIMIT).forGetter(WheelchairAssembly::slotLimit)
         ).apply(i, WheelchairAssembly::new));
     }
 }

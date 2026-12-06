@@ -127,6 +127,9 @@
     "defaultRequire": 1
   },
   "client": [
+    "ChairHoveredSlotAccessor",
+    "ChairCreativeTabAccessor",
+    "ChairCreativeSlotMixin",
     "client.GravityFlipPuppetRenderMixin",
     "client.general.RouletteDevilVisibilityMixin",
     "client.general.RouletteDevilDispatchMixin",

@@ -10,6 +10,14 @@ import org.lwjgl.glfw.GLFW;
 
 public final class ChairClient {
     private static final KeyMapping MANAGE = new KeyMapping("key.noellesroles.chair", GLFW.GLFW_KEY_KP_8, "key.categories.misc");
+    private static final java.util.Map<net.minecraft.world.item.Item,ChairData.ModuleInstance> templates=new java.util.HashMap<>();
+    public static net.minecraft.world.item.ItemStack catalogStack(net.minecraft.world.item.ItemStack stack) {
+        var module=templates.get(stack.getItem());
+        if (module==null) return stack;
+        var copy=stack.copy();
+        copy.set(org.agmas.noellesroles.ModDataComponentTypes.CHAIR_MODULE,module);
+        return copy;
+    }
     private static boolean opening;
     private static ChairCannon.Aim aim;
     public static boolean isAiming() { return aim != null; }
@@ -41,9 +49,43 @@ public final class ChairClient {
             }
         });
         ClientPlayNetworking.registerGlobalReceiver(ChairCannon.Aim.ID,(msg,ctx) -> aim = msg.part() < 0 ? null : msg);
+        ClientPlayNetworking.registerGlobalReceiver(CreativeModuleDefaults.Update.ID,(message,ctx) ->
+            templates.put(message.stack().getItem(),message.stack().get(org.agmas.noellesroles.ModDataComponentTypes.CHAIR_MODULE)));
         KeyBindingHelper.registerKeyBinding(MANAGE);
+        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((mc,screen,width,height) -> {
+            if (!(screen instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen)) return;
+            net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents.allowKeyPress(screen).register((current,key,scan,mods) -> {
+                if (!MANAGE.matches(key,scan) || mc.player == null || !mc.player.isCreative()) return true;
+                var slot=((org.agmas.noellesroles.mixin.ChairHoveredSlotAccessor)current).chairHoveredSlot();
+                if (slot == null || !slot.getItem().has(org.agmas.noellesroles.ModDataComponentTypes.CHAIR_MODULE)) return true;
+                boolean catalog=slot instanceof CreativeModuleSlot && CreativeModuleSlot.isCatalogTab();
+                var stack=slot.getItem();
+                int inventorySlot=-1;
+                if (!catalog) {
+                    for (var owned : mc.player.inventoryMenu.slots) {
+                        if (owned.container==mc.player.getInventory() && owned.getItem()==stack) {
+                            inventorySlot=owned.index;
+                            break;
+                        }
+                    }
+                    if (inventorySlot<0) return true;
+                }
+                mc.setScreen(new ChairScreen(current,stack,catalog,inventorySlot));
+                return false;
+            });
+        });
+        net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player,level,hand,target,hit) -> {
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            if (level.isClientSide && !player.isSpectator() && target instanceof WheelchairModuleEntity part && part.occupied()
+                && com.mojang.blaze3d.platform.InputConstants.isKeyDown(mc.getWindow().getWindow(),GLFW.GLFW_KEY_R)) {
+                mc.setScreen(new RotationScreen(part));
+                return net.minecraft.world.InteractionResult.FAIL;
+            }
+            return net.minecraft.world.InteractionResult.PASS;
+        });
         ClientPlayNetworking.registerGlobalReceiver(ChairGuide.ID, (guide, ctx) -> ChairGuide.client = guide);
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> {
+            templates.clear();
             aim = null;
             ChairGuide.client = new ChairGuide(java.util.Map.of(), java.util.Map.of());
         });
