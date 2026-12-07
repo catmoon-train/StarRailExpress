@@ -89,6 +89,14 @@ public class ReturnVigilanteRole extends NormalRole {
             REJOIN_DEATHS.values().removeIf(saved -> saved == level);
             for (ServerPlayer player : level.players()) {
                 ReturnVigilantePlayerComponent component = ReturnVigilantePlayerComponent.KEY.get(player);
+                // 复生身份只在本局有效：局末仍是义警时先变回返魂义警，再做统一清理。
+                SRERole role = game.getRole(player);
+                if (component.isReborn() && role != null
+                        && role.identifier().equals(TMMRoles.VIGILANTE.identifier())) {
+                    component.setRebornTransition(true);
+                    RoleUtils.changeRole(player, ModRoles.RETURN_VIGILANTE, true, false, false, false, true);
+                    component.setRebornTransition(false);
+                }
                 // 游戏结束立即回到自己的视角，不等待下一 tick 的组件清理。
                 component.releasePossession(player);
                 component.clearRestrictions();
