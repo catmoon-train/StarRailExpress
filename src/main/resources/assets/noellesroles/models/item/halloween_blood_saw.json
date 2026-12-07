@@ -1,4 +1,6 @@
 {
   "parent": "minecraft:item/handheld",
-  "textures": { "layer0": "minecraft:item/iron_axe" }
+  "textures": {
+    "layer0": "noellesroles:item/halloween_blood_saw"
+  }
 }

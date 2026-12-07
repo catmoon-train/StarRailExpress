@@ -1,3 +1,6 @@
 {
-  "parent": "minecraft:item/leather_leggings"
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "noellesroles:item/halloween_pumpkin_leggings"
+  }
 }

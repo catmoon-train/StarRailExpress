@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "minecraft:item/armor_stand"
+    "layer0": "noellesroles:item/ghost_art_effigy"
   }
 }

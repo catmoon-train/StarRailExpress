@@ -1,4 +1,6 @@
 {
   "parent": "minecraft:item/generated",
-  "textures": { "layer0": "minecraft:item/amethyst_shard" }
+  "textures": {
+    "layer0": "noellesroles:item/error_accelerator"
+  }
 }

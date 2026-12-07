@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "minecraft:item/echo_shard"
+    "layer0": "noellesroles:item/ghost_art_echo"
   }
 }

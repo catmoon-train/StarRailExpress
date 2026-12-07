@@ -1,4 +1,6 @@
 {
   "parent": "minecraft:item/generated",
-  "textures": { "layer0": "minecraft:item/fermented_spider_eye" }
+  "textures": {
+    "layer0": "noellesroles:item/halloween_heart"
+  }
 }
