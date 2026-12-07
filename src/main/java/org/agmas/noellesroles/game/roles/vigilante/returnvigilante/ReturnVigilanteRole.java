@@ -145,6 +145,23 @@ public class ReturnVigilanteRole extends NormalRole {
         }));
     }
 
+    /**
+     * 注册复活时的附身守卫。
+     *
+     * <p>必须放在其它复活否决监听之后：数组事件遇到首个否决就会短路，
+     * 这样只有复活确实放行时才会解除附身，不会误清掉被否决后的旁观视角。
+     * 返魂义警的职业数据跨复活保留，因此需要在这里主动断开。</p>
+     */
+    public static void registerRevivePossessionGuard() {
+        GameUtilityEvents.ALLOW_REVIVE.register((player, destination) -> {
+            if (player instanceof ServerPlayer sp) {
+                ReturnVigilantePlayerComponent.KEY.maybeGet(sp)
+                        .ifPresent(component -> component.releasePossession(sp));
+            }
+            return true;
+        });
+    }
+
     private static void onGameStarted(ServerLevel level) {
         initializeWaitingPlayers(level);
     }

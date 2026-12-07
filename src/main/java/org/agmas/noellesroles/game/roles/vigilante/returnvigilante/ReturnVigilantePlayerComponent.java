@@ -365,6 +365,11 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
     @Override
     public void serverTick() {
         if (!(player instanceof ServerPlayer sp) || sp.level().isClientSide()) return;
+        // 兜底：只要不再处于旁观者模式，就立刻结束附魂，避免复活后镜头仍粘在别人身上。
+        if (possessionTargetUuid != null && !sp.isSpectator()) {
+            releasePossession(sp);
+            return;
+        }
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(sp.level());
         if (!game.isRunning()) {
             releasePossession(sp);

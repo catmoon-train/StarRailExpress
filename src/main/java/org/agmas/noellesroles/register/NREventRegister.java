@@ -69,5 +69,8 @@ public class NREventRegister {
         org.agmas.noellesroles.game.night.NightEvent.register();
         org.agmas.noellesroles.game.MirrorReunionEndEgg.register();
         org.agmas.noellesroles.content.speaker.SpeakerPlayback.register();
+        // 返魂义警：复活否决链的最后一步，只有真的复活才断开附魂。
+        org.agmas.noellesroles.game.roles.vigilante.returnvigilante.ReturnVigilanteRole
+                .registerRevivePossessionGuard();
     }
 }
