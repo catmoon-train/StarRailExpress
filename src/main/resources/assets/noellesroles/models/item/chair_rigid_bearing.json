@@ -1,0 +1,77 @@
+{
+  "textures": {
+    "axle": "noellesroles:entity/wheelchair",
+    "particle": "#axle"
+  },
+  "elements": [
+    {
+      "name": "axle",
+      "from": [
+        1,
+        8,
+        8
+      ],
+      "to": [
+        15,
+        9,
+        9
+      ],
+      "faces": {
+        "up": {
+          "texture": "#axle",
+          "uv": [
+            8.25,
+            7.5,
+            11.75,
+            7.75
+          ]
+        },
+        "down": {
+          "texture": "#axle",
+          "uv": [
+            11.75,
+            7.5,
+            15.25,
+            7.75
+          ]
+        },
+        "west": {
+          "texture": "#axle",
+          "uv": [
+            8.0,
+            7.75,
+            8.25,
+            8.0
+          ]
+        },
+        "east": {
+          "texture": "#axle",
+          "uv": [
+            11.75,
+            7.75,
+            12.0,
+            8.0
+          ]
+        },
+        "north": {
+          "texture": "#axle",
+          "uv": [
+            8.25,
+            7.75,
+            11.75,
+            8.0
+          ]
+        },
+        "south": {
+          "texture": "#axle",
+          "uv": [
+            12.0,
+            7.75,
+            15.5,
+            8.0
+          ]
+        }
+      }
+    }
+  ]
+}

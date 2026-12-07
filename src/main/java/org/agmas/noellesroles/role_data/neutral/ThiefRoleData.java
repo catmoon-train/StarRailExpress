@@ -887,7 +887,7 @@ public class ThiefRoleData extends SimpleRoleData {
         if (stack.is(ModItems.POUNCE_GLOVE) || stack.is(ModItems.GRAPPLE_HOOK))
             return true;
         // 汽车修理工商店：模块化轮椅与各类部件
-        if (stack.is(ModItems.MODULAR_CHAIR)
+        if ((stack.getItem() instanceof org.agmas.noellesroles.wheelchair.ModularChairItem)
                 || stack.is(ModItems.CHAIR_BUDGET_WHEEL) || stack.is(ModItems.CHAIR_WHEEL)
                 || stack.is(ModItems.CHAIR_TRACK) || stack.is(ModItems.CHAIR_SEAT)
                 || stack.is(ModItems.CHAIR_LAMP) || stack.is(ModItems.CHAIR_BATTERY)
@@ -1165,7 +1165,7 @@ public class ThiefRoleData extends SimpleRoleData {
         if (stack.is(ModItems.PORTABLE_IDENTITY_SCANNER))
             return true;
         // 汽车修理工商店：模块化轮椅与各类部件
-        if (stack.is(ModItems.MODULAR_CHAIR)
+        if ((stack.getItem() instanceof org.agmas.noellesroles.wheelchair.ModularChairItem)
                 || stack.is(ModItems.CHAIR_BUDGET_WHEEL) || stack.is(ModItems.CHAIR_WHEEL)
                 || stack.is(ModItems.CHAIR_TRACK) || stack.is(ModItems.CHAIR_SEAT)
                 || stack.is(ModItems.CHAIR_LAMP) || stack.is(ModItems.CHAIR_BATTERY)

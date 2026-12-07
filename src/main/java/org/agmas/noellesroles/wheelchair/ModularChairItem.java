@@ -15,7 +15,9 @@ import java.util.List;
 import java.util.Map;
 
 public final class ModularChairItem extends Item {
-    public ModularChairItem() { super(new Properties().stacksTo(1)); }
+    private final boolean fourWheel;
+    public ModularChairItem() { this(false); }
+    public ModularChairItem(boolean fourWheel) { super(new Properties().stacksTo(1)); this.fourWheel=fourWheel; }
 
     public static boolean convert(WheelchairEntity original) {
         if (!(original.level() instanceof ServerLevel level) || !original.isAlive()
@@ -24,11 +26,19 @@ public final class ModularChairItem extends Item {
         var chassis = catalog.chassis;
         if (chassis == null) return false;
         var modules = new HashMap<>(chassis.modules());
-        for (var part : Map.of("body", "seat", "track_left", "wheel", "track_right", "wheel").entrySet()) {
+        for (var part : Map.of("body", "seat", "axle", "rigid_bearing").entrySet()) {
             var slot = chassis.slots().get(part.getKey());
             var type = Noellesroles.id(part.getValue());
             if (slot == null || !slot.accepts(type, catalog.definitions.get(type))) return false;
             modules.put(part.getKey(), new ChairData.ModuleInstance(type, 0, false, List.of()));
+        }
+        var axle=catalog.definitions.get(Noellesroles.id("rigid_bearing"));
+        var wheel=Noellesroles.id("wheel");
+        if (axle==null) return false;
+        for (String side : List.of("left","right")) {
+            var port=axle.slots().get(side);
+            if (port==null || !port.accepts(wheel,catalog.definitions.get(wheel))) return false;
+            modules.put("axle/"+side,new ChairData.ModuleInstance(wheel,0,false,List.of()));
         }
         var chair = ModEntities.MODULAR_CHAIR.create(level);
         if (chair == null) return false;
@@ -46,9 +56,9 @@ public final class ModularChairItem extends Item {
     @Override public void appendHoverText(net.minecraft.world.item.ItemStack stack, TooltipContext ctx,
             java.util.List<net.minecraft.network.chat.Component> tips, net.minecraft.world.item.TooltipFlag flag) {
         var assembly = stack.get(ModDataComponentTypes.CHAIR_ASSEMBLY);
-        var slots = assembly == null ? ChairGuide.client.slots() : assembly.slots();
+        var slots = assembly != null ? assembly.slots() : fourWheel ? ChairGuide.client.fourWheelSlots() : ChairGuide.client.slots();
         tips.add(net.minecraft.network.chat.Component.translatable("chair.tip.chassis",
-            assembly == null ? ChairGuide.client.installed() : assembly.modules().size(), slots.size()));
+            assembly != null ? assembly.modules().size() : fourWheel ? 0 : ChairGuide.client.installed(), slots.size()));
         slots.values().stream().sorted(java.util.Comparator.comparing(ChairData.SlotSpec::name)).forEach(slot ->
             tips.add(net.minecraft.network.chat.Component.translatable("chair.tip.slot", ChairGuide.name(slot.name()), slot.load())));
     }
@@ -65,7 +75,9 @@ public final class ModularChairItem extends Item {
         chair.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, player.getYRot(), 0);
         chair.yBodyRot = chair.yBodyRotO = chair.yHeadRot = chair.yHeadRotO = chair.getYRot();
         if (!level.noCollision(chair)) return InteractionResult.FAIL;
-        chair.restore(ctx.getItemInHand().getOrDefault(ModDataComponentTypes.CHAIR_ASSEMBLY, ChairCatalog.INSTANCE.chassis));
+        chair.setFourWheel(fourWheel);
+        chair.restore(ctx.getItemInHand().getOrDefault(ModDataComponentTypes.CHAIR_ASSEMBLY,
+            fourWheel ? ChairCatalog.INSTANCE.fourWheel : ChairCatalog.INSTANCE.chassis));
         chair.setVehicleLock(lockId);
         if (!level.addFreshEntity(chair)) return InteractionResult.FAIL;
         ctx.getItemInHand().consume(1, player);

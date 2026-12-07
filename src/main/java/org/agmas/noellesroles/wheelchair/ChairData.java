@@ -22,7 +22,11 @@ public final class ChairData {
         }
     }
 
-    public record ModuleDefinition(String behavior, ResourceLocation icon, List<String> tags, int weight, int capacity, float speed, Map<String, SlotSpec> slots, boolean inheritRules) implements SocketModule {
+    public record ModuleDefinition(String behavior, ResourceLocation icon, List<String> tags, int weight, int capacity, float speed, Map<String, SlotSpec> slots, boolean inheritRules, float mountSize) implements SocketModule {
+        public ModuleDefinition(String behavior, ResourceLocation icon, List<String> tags, int weight, int capacity, float speed,
+                                Map<String, SlotSpec> slots, boolean inheritRules) {
+            this(behavior,icon,tags,weight,capacity,speed,slots,inheritRules,.34f);
+        }
         public ModuleDefinition(String behavior, ResourceLocation icon, List<String> tags, int weight, int capacity) {
             this(behavior, icon, tags, weight, capacity, 1f, Map.of(), false);
         }
@@ -37,15 +41,16 @@ public final class ChairData {
             Codec.intRange(0, 65535).optionalFieldOf("capacity", 0).forGetter(ModuleDefinition::capacity),
             Codec.floatRange(0, 4).optionalFieldOf("speed", 1f).forGetter(ModuleDefinition::speed),
             Codec.unboundedMap(Codec.STRING, SlotSpec.CODEC).optionalFieldOf("slots", Map.of()).forGetter(ModuleDefinition::slots),
-            Codec.BOOL.optionalFieldOf("inherit_rules", false).forGetter(ModuleDefinition::inheritRules)
+            Codec.BOOL.optionalFieldOf("inherit_rules", false).forGetter(ModuleDefinition::inheritRules),
+            Codec.floatRange(Float.MIN_NORMAL,Float.MAX_VALUE).optionalFieldOf("mount_size",.34f).forGetter(ModuleDefinition::mountSize)
         ).apply(i, ModuleDefinition::new));
     }
 
     public record ModuleInstance(ResourceLocation type, int charge, boolean enabled, List<ItemStack> cargo, Optional<Integer> cargoLimit,
-                                 Optional<Map<String, SlotSpec>> mounts, int mountsVersion, Optional<ItemStack> ammunition, float rotation, Optional<Float> driveOverride) {
+                                 Optional<Map<String, SlotSpec>> mounts, int mountsVersion, Optional<ItemStack> ammunition, float rotation, Optional<Float> driveOverride, float steeringLimit, float steeringRate) {
         public ModuleInstance(ResourceLocation type,int charge,boolean enabled,List<ItemStack> cargo,Optional<Integer> cargoLimit,
                               Optional<Map<String,SlotSpec>> mounts,int mountsVersion,Optional<ItemStack> ammunition) {
-            this(type,charge,enabled,cargo,cargoLimit,mounts,mountsVersion,ammunition,0,Optional.empty());
+            this(type,charge,enabled,cargo,cargoLimit,mounts,mountsVersion,ammunition,0,Optional.empty(),35,4);
         }
         public float drive(ModuleDefinition def) {
             return driveOverride.orElse(def.behavior().equals("motor") ? .25f : def.speed());
@@ -59,12 +64,14 @@ public final class ChairData {
                 case "battery" -> values.put("charge",(float)charge);
             }
             if (def.behavior().equals("motor") || def.behavior().equals("lamp")) values.put("enabled",enabled ? 1f : 0f);
+            if (def.behavior().equals("hub_bearing")) values.put("steering_limit",steeringLimit);
+            if ((def.behavior().equals("hub_bearing") || def.behavior().equals("slew_bearing"))) values.put("steering_rate",steeringRate);
             values.put("rotation",rotation);
             return values;
         }
         public ModuleInstance editProperties(ModuleDefinition def, Map<String,Float> values) {
             if (!values.keySet().equals(properties(def).keySet())) throw new IllegalArgumentException();
-            float angle = rotation;
+            float angle = rotation, limitAngle = steeringLimit, rate = steeringRate;
             int power = charge;
             boolean on = enabled;
             var limit = cargoLimit;
@@ -89,16 +96,24 @@ public final class ChairData {
                         if (v!=0 && v!=1) throw new IllegalArgumentException();
                         on=v==1;
                     }
+                    case "steering_limit" -> {
+                        if (v<0 || v>180) throw new IllegalArgumentException();
+                        limitAngle=v;
+                    }
+                    case "steering_rate" -> {
+                        if (v<0 || v>180) throw new IllegalArgumentException();
+                        rate=v;
+                    }
                     case "rotation" -> {
                         if (v < -180 || v > 180) throw new IllegalArgumentException();
                         angle=v;
                     }
                 }
             }
-            return new ModuleInstance(type,power,on,cargo,limit,mounts,mountsVersion,ammunition,angle,drive);
+            return new ModuleInstance(type,power,on,cargo,limit,mounts,mountsVersion,ammunition,angle,drive,limitAngle,rate);
         }
         public ModuleInstance rotate(float angle) {
-            return new ModuleInstance(type,charge,enabled,cargo,cargoLimit,mounts,mountsVersion,ammunition,angle,driveOverride);
+            return new ModuleInstance(type,charge,enabled,cargo,cargoLimit,mounts,mountsVersion,ammunition,angle,driveOverride,steeringLimit,steeringRate);
         }
         public ModuleInstance(ResourceLocation type, int charge, boolean enabled, List<ItemStack> cargo,
                               Optional<Integer> cargoLimit, Optional<Map<String,SlotSpec>> mounts) {
@@ -107,7 +122,7 @@ public final class ChairData {
         public ModuleInstance(ResourceLocation type, int charge, boolean enabled, List<ItemStack> cargo, Optional<Integer> cargoLimit) {
             this(type,charge,enabled,cargo,cargoLimit,Optional.empty());
         }
-        SocketModule layout(ModuleDefinition definition) {
+        public SocketModule layout(ModuleDefinition definition) {
             if (mountsVersion == 0 && type.equals(org.agmas.noellesroles.Noellesroles.id("seat"))
                 && mounts.isPresent() && !mounts.get().containsKey("rear") && definition.slots().containsKey("rear")) {
                 var upgraded = new java.util.TreeMap<>(mounts.get());
@@ -116,8 +131,8 @@ public final class ChairData {
             }
             return mounts.<SocketModule>map(slots -> () -> slots).orElse(definition);
         }
-        ModuleInstance withMounts(Map<String,SlotSpec> slots) {
-            return new ModuleInstance(type,charge,enabled,cargo,cargoLimit,Optional.of(Map.copyOf(slots)),1,ammunition,rotation,driveOverride);
+        public ModuleInstance withMounts(Map<String,SlotSpec> slots) {
+            return new ModuleInstance(type,charge,enabled,cargo,cargoLimit,Optional.of(Map.copyOf(slots)),1,ammunition,rotation,driveOverride,steeringLimit,steeringRate);
         }
         public ModuleInstance(ResourceLocation type, int charge, boolean enabled, List<ItemStack> cargo) {
             this(type, charge, enabled, cargo, Optional.empty());
@@ -134,15 +149,17 @@ public final class ChairData {
             Codec.intRange(0,1).optionalFieldOf("mounts_version",0).forGetter(ModuleInstance::mountsVersion),
             ItemStack.CODEC.optionalFieldOf("ammunition").forGetter(ModuleInstance::ammunition),
             Codec.floatRange(-180,180).optionalFieldOf("rotation",0f).forGetter(ModuleInstance::rotation),
-            Codec.floatRange(0,4).optionalFieldOf("drive_override").forGetter(ModuleInstance::driveOverride)
+            Codec.floatRange(0,4).optionalFieldOf("drive_override").forGetter(ModuleInstance::driveOverride),
+            Codec.floatRange(0,180).optionalFieldOf("steering_limit",35f).forGetter(ModuleInstance::steeringLimit),
+            Codec.floatRange(0,180).optionalFieldOf("steering_rate",4f).forGetter(ModuleInstance::steeringRate)
         ).apply(i, ModuleInstance::new));
         public ModuleInstance withAmmunition(ItemStack stack) {
             var round = stack.isEmpty() ? Optional.<ItemStack>empty() : Optional.of(stack.copyWithCount(1));
-            return new ModuleInstance(type, charge, enabled, cargo, cargoLimit, mounts, mountsVersion, round, rotation, driveOverride);
+            return new ModuleInstance(type, charge, enabled, cargo, cargoLimit, mounts, mountsVersion, round, rotation, driveOverride, steeringLimit, steeringRate);
         }
-        public ModuleInstance charge(int value) { return new ModuleInstance(type, value, enabled, cargo, cargoLimit, mounts, mountsVersion, ammunition, rotation, driveOverride); }
-        public ModuleInstance enabled(boolean value) { return new ModuleInstance(type, charge, value, cargo, cargoLimit, mounts, mountsVersion, ammunition, rotation, driveOverride); }
-        public ModuleInstance cargo(List<ItemStack> value) { return new ModuleInstance(type, charge, enabled, value, cargoLimit, mounts, mountsVersion, ammunition, rotation, driveOverride); }
+        public ModuleInstance charge(int value) { return new ModuleInstance(type, value, enabled, cargo, cargoLimit, mounts, mountsVersion, ammunition, rotation, driveOverride, steeringLimit, steeringRate); }
+        public ModuleInstance enabled(boolean value) { return new ModuleInstance(type, charge, value, cargo, cargoLimit, mounts, mountsVersion, ammunition, rotation, driveOverride, steeringLimit, steeringRate); }
+        public ModuleInstance cargo(List<ItemStack> value) { return new ModuleInstance(type, charge, enabled, value, cargoLimit, mounts, mountsVersion, ammunition, rotation, driveOverride, steeringLimit, steeringRate); }
     }
 
     public record Gate(int ticks, Optional<ResourceLocation> tool, String condition) {
@@ -153,8 +170,24 @@ public final class ChairData {
         ).apply(i, Gate::new));
     }
 
+    public record SizeRange(float min,float max) {
+        public static final SizeRange ANY=new SizeRange(0,Float.MAX_VALUE);
+        private static final Codec<Float> BOUND=Codec.floatRange(0,Float.MAX_VALUE);
+        public static final Codec<SizeRange> CODEC=RecordCodecBuilder.<SizeRange>create(i -> i.group(
+            BOUND.optionalFieldOf("min",0f).forGetter(SizeRange::min),
+            BOUND.optionalFieldOf("max",Float.MAX_VALUE).forGetter(SizeRange::max)
+        ).apply(i,SizeRange::new)).validate(range -> range.min<=range.max
+            ? com.mojang.serialization.DataResult.success(range)
+            : com.mojang.serialization.DataResult.error(() -> "size_range.min exceeds max"));
+        boolean contains(float size) { return min<=size && size<=max; }
+    }
+
     public record SlotSpec(String name, Vec3 position, float yaw, float size, int load,
-                           List<String> allow, List<String> deny, Gate install, Gate remove) {
+                           List<String> allow, List<String> deny, Gate install, Gate remove, SizeRange sizeRange) {
+        public SlotSpec(String name, Vec3 position, float yaw, float size, int load,
+                        List<String> allow, List<String> deny, Gate install, Gate remove) {
+            this(name,position,yaw,size,load,allow,deny,install,remove,SizeRange.ANY);
+        }
         public static final Codec<SlotSpec> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("name").forGetter(SlotSpec::name),
             Vec3.CODEC.fieldOf("position").forGetter(SlotSpec::position),
@@ -164,10 +197,11 @@ public final class ChairData {
             Codec.STRING.listOf(0, 128).fieldOf("allow").forGetter(SlotSpec::allow),
             Codec.STRING.listOf(0, 128).optionalFieldOf("deny", List.of()).forGetter(SlotSpec::deny),
             Gate.CODEC.fieldOf("install").forGetter(SlotSpec::install),
-            Gate.CODEC.fieldOf("remove").forGetter(SlotSpec::remove)
+            Gate.CODEC.fieldOf("remove").forGetter(SlotSpec::remove),
+            SizeRange.CODEC.optionalFieldOf("size_range",SizeRange.ANY).forGetter(SlotSpec::sizeRange)
         ).apply(i, SlotSpec::new));
         public boolean accepts(ResourceLocation id, ModuleDefinition def) {
-            return def != null && def.weight <= load && allow.stream().anyMatch(s -> matches(s, id, def))
+            return def != null && sizeRange.contains(def.mountSize) && def.weight <= load && allow.stream().anyMatch(s -> matches(s, id, def))
                 && deny.stream().noneMatch(s -> matches(s, id, def));
         }
         private boolean matches(String rule, ResourceLocation id, ModuleDefinition def) {

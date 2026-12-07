@@ -23,6 +23,8 @@ final class ChairPreview {
     private final WheelchairEntityModel chassis = new WheelchairEntityModel(Minecraft.getInstance()
             .getEntityModels().bakeLayer(WheelchairEntityModel.SEAT));
     private final Map<String, Vector3f> markers = new LinkedHashMap<>();
+    ItemStack moduleRoot;
+    boolean fourWheel;
     float yaw = 32;
     float pitch = 14;
 
@@ -48,7 +50,7 @@ final class ChairPreview {
         var mc = Minecraft.getInstance();
         var pose = g.pose();
         var buffers = mc.renderBuffers().bufferSource();
-        float scale = Math.min(w / 2.3f, h / 1.85f);
+        float scale = Math.min(w / (fourWheel?3.6f:2.3f), h / (fourWheel?2.7f:1.85f));
         markers.clear();
         g.enableScissor(x, y, x + w, y + h);
         g.flush();
@@ -63,10 +65,15 @@ final class ChairPreview {
             pose.mulPose(Axis.YP.rotationDegrees(yaw));
             projection.set(pose.last().pose()).invert();
             pose.pushPose();
+            if (moduleRoot!=null) {
+                ChairModuleRenderer.draw(mc.getItemRenderer(),moduleRoot,.34f,0,pose,buffers,LightTexture.FULL_BRIGHT,mc.level);
+            } else {
             pose.mulPose(Axis.YP.rotationDegrees(180));
             pose.scale(-1, -1, 1);
+            chassis.showFourWheel(fourWheel);
             pose.translate(0, -1.501, 0);
             chassis.renderToBuffer(pose, buffers.getBuffer(chassis.renderType(TEXTURE)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, -1);
+            }
             pose.popPose();
             for (String id : slots.keySet()) {
                 var entry = slots.getAsJsonObject(id);

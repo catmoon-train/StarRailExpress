@@ -34,12 +34,15 @@ final class ChairScreen extends Screen {
     private ItemStack original;
     private boolean catalogDefault;
     private int inventorySlot;
-    private boolean propertiesMode;
+    private boolean propertiesMode, mountEditor;
+    private String mountOwner;
+    private JsonObject vehicleSlots;
+    private boolean editable() { return inventoryScreen!=null || view.editable(); }
     private JsonObject propertyValues;
     private ItemStack propertyIcon;
     private Component feedback = Component.empty();
     private List<String> choices = List.of();
-    private static final String[] FIELDS = {"name","position","yaw","size","load","allow","deny","install","remove"};
+    private static final String[] FIELDS = {"name","position","yaw","size","load","allow","deny","install","remove","size_range"};
 
     ChairScreen(ChairManagement.View view) {
         super(tr("title"));
@@ -62,9 +65,11 @@ final class ChairScreen extends Screen {
     }
     private static Component tr(String key, Object... args) { return Component.translatable("chair." + key, args); }
     void update(ChairManagement.View next) {
+        if (mountEditor) return;
         boolean reset = view == null || next.editable() != view.editable() || awaiting || (!advanced && next.revision() != base);
         var json = JsonParser.parseString(next.json()).getAsJsonObject();
         slotLimit = json.get("slotLimit").getAsInt();
+        preview.fourWheel=json.has("fourWheel") && json.get("fourWheel").getAsBoolean();
         slots = json.getAsJsonObject("slots");
         catalog = json.getAsJsonObject("catalog");
         view = next;
@@ -84,9 +89,10 @@ final class ChairScreen extends Screen {
         }
     }
     private void loadDraft() {
-        base = view.revision();
+        if (view!=null) base = view.revision();
         draft = slots.has(selected) ? slots.getAsJsonObject(selected).getAsJsonObject("spec").deepCopy()
             : JsonParser.parseString("{\"name\":\"slot\",\"position\":[0,0.5,0.48],\"yaw\":0,\"size\":0.34,\"load\":3,\"allow\":[],\"install\":{\"ticks\":40},\"remove\":{\"ticks\":60}}").getAsJsonObject();
+        if (!draft.has("size_range")) draft.add("size_range",new JsonObject());
         if (!draft.has("deny")) draft.add("deny",new JsonArray());
         var spec = SlotSpec.CODEC.parse(JsonOps.INSTANCE,draft).getOrThrow();
         var allowed = new ArrayList<String>();
@@ -98,7 +104,12 @@ final class ChairScreen extends Screen {
     }
     private void select(String id) { selected = id; loadDraft(); rebuildWidgets(); }
     private void send(String action, String id, String data) {
-        if (!view.editable() || awaiting || id.length()>48 || data.length()>4096) return;
+        if (!editable() || awaiting || id.length()>48 || data.length()>4096) return;
+        if (mountEditor) {
+            try { changeMount(id,action.equals("delete") ? null : JsonParser.parseString(data).getAsJsonObject()); }
+            catch (RuntimeException invalid) { minecraft.player.displayClientMessage(tr("invalid"),true); }
+            return;
+        }
         awaiting = true;
         ClientPlayNetworking.send(new ChairManagement.Request(entity,base,action,id,data));
     }
@@ -120,6 +131,7 @@ final class ChairScreen extends Screen {
         int x=pane+8, inner=right-x-8;
         fields.clear();
         if (propertiesMode) {
+            button(left+8,bottom-26,pane-left-16,tr("child_mounts"),this::openMountEditor);
             if (inventoryScreen==null) {
                 propertyValues=slots.getAsJsonObject(selected).getAsJsonObject("properties");
                 propertyIcon=new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(catalog.getAsJsonObject(installed()).get("icon").getAsString())));
@@ -133,7 +145,8 @@ final class ChairScreen extends Screen {
             if (!fields.isEmpty()) button(x,bottom-24,inner,tr("apply_properties"),this::saveProperties);
             return;
         }
-        button(x,top+6,inner,advanced?tr("modules"):tr("layout"),()->{
+        button(x,top+6,inner,mountEditor?tr("module_properties"):advanced?tr("modules"):tr("layout"),()->{
+            if (mountEditor) { leaveMountEditor(); rebuildWidgets(); return; }
             advanced=!advanced; loadDraft(); rebuildWidgets();
         });
         button(x,top+30,inner,ChairGuide.name(draft.get("name").getAsString()),()->{
@@ -141,10 +154,12 @@ final class ChairScreen extends Screen {
             if (!ids.isEmpty()) select(ids.get((ids.indexOf(selected)+1)%ids.size()));
         });
         if (advanced) {
-            int boxWidth=Math.min(74,(pane-left-20)/2);
-            var limitBox=box(left+8,bottom-24,boxWidth,Integer.toString(slotLimit),10);
-            if (view.editable()) button(left+12+boxWidth,bottom-24,pane-left-boxWidth-20,tr("apply_properties"),
-                () -> send("slot_limit","",limitBox.getValue()));
+            if (!mountEditor) {
+                int boxWidth=Math.min(74,(pane-left-20)/2);
+                var limitBox=box(left+8,bottom-24,boxWidth,Integer.toString(slotLimit),10);
+                if (view.editable()) button(left+12+boxWidth,bottom-24,pane-left-boxWidth-20,tr("apply_properties"),
+                    () -> send("slot_limit","",limitBox.getValue()));
+            }
             int col=(inner-4)/2;
             for(int i=0;i<FIELDS.length;i++){
                 String f=FIELDS[i];
@@ -152,11 +167,11 @@ final class ChairScreen extends Screen {
                         f.equals("name")?draft.get(f).getAsString():draft.get(f).toString(),2048);
                 fields.put(f,widget);
             }
-            if (!view.editable()) return;
+            if (!editable()) return;
             int third=inner/3;
             button(x,bottom-22,third,tr("new_mount"),()->{
                 int n=1;
-                String prefix = hasShiftDown() && !installed().isEmpty() ? selected + "/" : "";
+                String prefix = !mountEditor && hasShiftDown() && !installed().isEmpty() ? selected + "/" : "";
                 while(slots.has(prefix+"mount_"+n)) n++;
                 pendingSlot=prefix+"mount_"+n;
                 JsonObject fresh=draft.deepCopy(); fresh.addProperty("name",pendingSlot);
@@ -170,6 +185,95 @@ final class ChairScreen extends Screen {
         } else if (view.editable() && catalog.has(installed())) {
             button(x,bottom-24,inner,tr("module_properties"),()->{propertiesMode=true; rebuildWidgets();});
         }
+    }
+    private void openMountEditor() {
+        mountOwner=selected;
+        vehicleSlots=slots;
+        slots=new JsonObject();
+        if (inventoryScreen!=null) {
+            catalog=new JsonObject();
+            var module=original.get(org.agmas.noellesroles.ModDataComponentTypes.CHAIR_MODULE);
+            var def=ChairGuide.client.modules().get(module.type());
+            if (def!=null) module.layout(def).slots().forEach(this::addMount);
+        } else {
+            var owner=vehicleSlots.getAsJsonObject(mountOwner);
+            SlotSpec base=SlotSpec.CODEC.parse(JsonOps.INSTANCE,owner.get("spec")).getOrThrow();
+            float yaw=net.minecraft.util.Mth.wrapDegrees(base.yaw()+owner.get("rotation").getAsFloat());
+            SlotSpec from=new SlotSpec("",base.position(),yaw,base.size(),base.load(),base.allow(),base.deny(),base.install(),base.remove());
+            SlotSpec to=new SlotSpec("",net.minecraft.world.phys.Vec3.ZERO,0,base.size(),base.load(),base.allow(),base.deny(),base.install(),base.remove());
+            String prefix=mountOwner+"/";
+            for (String path : vehicleSlots.keySet()) {
+                if (!path.startsWith(prefix)) continue;
+                String key=path.substring(prefix.length());
+                if (key.contains("/")) continue;
+                var spec=SlotSpec.CODEC.parse(JsonOps.INSTANCE,vehicleSlots.getAsJsonObject(path).get("spec")).getOrThrow();
+                addMount(key,org.agmas.noellesroles.wheelchair.ModularWheelchairEntity.transform(spec,from,to,false));
+            }
+        }
+        preview.moduleRoot=propertyIcon;
+        mountEditor=advanced=true; propertiesMode=false;
+        select(slots.keySet().stream().findFirst().orElse(""));
+    }
+    private void addMount(String key,SlotSpec spec) {
+        var entry=new JsonObject();
+        entry.add("spec",SlotSpec.CODEC.encodeStart(JsonOps.INSTANCE,spec).getOrThrow());
+        slots.add(key,entry);
+    }
+    private void leaveMountEditor() {
+        mountEditor=advanced=false; propertiesMode=true;
+        preview.moduleRoot=null; slots=vehicleSlots; selected=mountOwner;
+        pendingSlot=null;
+        if (view!=null) loadDraft();
+    }
+    private void changeMount(String key,JsonObject json) {
+        if (!key.matches("[a-z0-9_-]{1,48}")) throw new IllegalArgumentException();
+        var spec=json==null ? null : SlotSpec.CODEC.parse(JsonOps.INSTANCE,json).getOrThrow();
+        var change=new JsonObject();
+        change.addProperty("key",key);
+        change.add("before",slots.has(key)?slots.getAsJsonObject(key).get("spec"):JsonNull.INSTANCE);
+        if (spec!=null) {
+            if (!(spec.position().lengthSqr()<=16) || spec.name().length()>64 ||
+                org.agmas.noellesroles.wheelchair.ModuleInteractionCondition.Registry.find(spec.install().condition())==null ||
+                org.agmas.noellesroles.wheelchair.ModuleInteractionCondition.Registry.find(spec.remove().condition())==null)
+                throw new IllegalArgumentException();
+            change.add("spec",SlotSpec.CODEC.encodeStart(JsonOps.INSTANCE,spec).getOrThrow());
+        }
+        if (inventoryScreen==null) {
+            String path=mountOwner+"/"+key;
+            if (path.length()>48 || change.toString().length()>4096) throw new IllegalArgumentException();
+            leaveMountEditor(); rebuildWidgets();
+            if (spec==null) send("delete",path,""); else send("child_mount",mountOwner,change.toString());
+            return;
+        }
+        if (!minecraft.player.isCreative()) return;
+        var component=org.agmas.noellesroles.ModDataComponentTypes.CHAIR_MODULE;
+        var module=original.get(component);
+        if (catalogDefault) {
+            var request=new JsonObject();
+            request.addProperty("item",BuiltInRegistries.ITEM.getKey(original.getItem()).toString());
+            request.add("mount",change);
+            if (request.toString().length()>4096) throw new IllegalArgumentException();
+            ClientPlayNetworking.send(new ChairManagement.Request(-1,0,"catalog_default","",request.toString()));
+            onClose(); return;
+        }
+        var slot=minecraft.player.inventoryMenu.getSlot(inventorySlot);
+        if (!ItemStack.matches(original,slot.getItem())) { minecraft.player.displayClientMessage(tr("stale"),true); return; }
+        var tree=original.get(org.agmas.noellesroles.ModDataComponentTypes.CHAIR_ASSEMBLY);
+        if (tree!=null && tree.modules().containsKey(key)) {
+            var child=tree.modules().get(key);
+            long weight=tree.modules().entrySet().stream().filter(e->e.getKey().equals(key)||e.getKey().startsWith(key+"/"))
+                .map(e->ChairGuide.client.modules().get(e.getValue().type())).mapToLong(def->def==null?Integer.MAX_VALUE:def.weight()).sum();
+            if (spec==null || weight>spec.load() || !spec.accepts(child.type(),ChairGuide.client.modules().get(child.type())))
+                throw new IllegalArgumentException();
+        }
+        var mounts=new TreeMap<>(module.layout(ChairGuide.client.modules().get(module.type())).slots());
+        if (spec==null) mounts.remove(key); else mounts.put(key,spec);
+        var stack=original.copy();
+        stack.set(component,module.withMounts(mounts)); slot.set(stack);
+        minecraft.gameMode.handleCreativeModeItemAdd(stack,inventorySlot);
+        original=stack.copy();
+        if (spec==null) slots.remove(key); else addMount(key,spec);
+        select(spec==null?slots.keySet().stream().findFirst().orElse(""):key);
     }
     private void saveProperties() {
         try {
@@ -226,11 +330,11 @@ final class ChairScreen extends Screen {
         if ((b==0 || b==1) && x>left && x<pane && y>top+24 && y<bottom-(advanced?40:18)) {
             String hit=preview.pick(x,y);
             if(hit!=null && !hit.equals(selected)) select(hit);
-            dragButton=advanced && view.editable() && hit!=null ? b : -1;
+            dragButton=advanced && editable() && hit!=null ? b : -1;
             dragging=true; return true;
         }
         int i=hovered(x,y);
-        if(b==0 && i>=0 && view.editable() && slots.has(selected)) {
+        if(b==0 && i>=0 && editable() && slots.has(selected)) {
             String id=choices.get(i);
             if(!id.equals(installed())) send(id.isEmpty()?"remove":"install",selected,id);
             return true;
@@ -272,7 +376,7 @@ final class ChairScreen extends Screen {
         return super.keyPressed(code,scan,mods);
     }
     @Override public void tick() {
-        if(inventoryScreen==null && !propertiesMode && ++ticks%10==0 && !awaiting) ClientPlayNetworking.send(new ChairManagement.Request(entity,base,"refresh","",""));
+        if(inventoryScreen==null && !mountEditor && !propertiesMode && ++ticks%10==0 && !awaiting) ClientPlayNetworking.send(new ChairManagement.Request(entity,base,"refresh","",""));
     }
     @Override public void onClose(){if(inventoryScreen!=null){minecraft.setScreen(inventoryScreen);return;} ClientPlayNetworking.send(new ChairManagement.Request(entity,base,"close","",""));super.onClose();}
     @Override public boolean isPauseScreen(){return false;}
@@ -300,13 +404,13 @@ final class ChairScreen extends Screen {
             g.drawString(font,feedback,left+8,bottom-18,0xffffaaaa);
             return;
         }
-        g.drawString(font,view.editable()?title:tr("readonly"),left+8,top+10,0xfff5e8c8);
+        g.drawString(font,mountEditor?tr("child_mounts"):editable()?title:tr("readonly"),left+8,top+10,0xfff5e8c8);
         int hover=hovered(mx,my);
         JsonObject geometry=draft;
         if(advanced) try { var valid=parsedDraft(); if(valid!=null)geometry=valid; }catch(RuntimeException ignored){}
         preview.render(g,left+2,top+22,pane-left-4,bottom-top-(advanced?76:42),slots,catalog,selected,geometry,
-                view.editable() && hover>=0?choices.get(hover):null);
-        if (advanced) g.drawString(font,tr("slot_limit",slots.size()),left+8,bottom-36,0xffddd4bb);
+                editable() && hover>=0?choices.get(hover):null);
+        if (advanced && !mountEditor) g.drawString(font,tr("slot_limit",slots.size()),left+8,bottom-36,0xffddd4bb);
         g.drawString(font,tr(advanced?"mount_gesture":"preview.gesture"),left+7,bottom-(advanced?50:15),0xffc6bba4);
         if(advanced){
             int col=(right-pane-20)/2;

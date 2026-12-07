@@ -111,6 +111,7 @@ public final class ChairManagement {
             slots.add(key, entry);
         });
         data.addProperty("slotLimit",chair.slotLimit());
+        data.addProperty("fourWheel",chair.isFourWheel());
         data.add("slots", slots);
         if ("open".equals(req.action) && target instanceof WheelchairModuleEntity part && chair.modules.containsKey(part.slot()))
             data.addProperty("selectedModule",part.slot());
@@ -129,6 +130,18 @@ public final class ChairManagement {
         var slot = chair.slots.get(id);
         var module = chair.modules.get(id);
         switch (req.action) {
+            case "child_mount" -> {
+                if (module==null) throw new IllegalArgumentException();
+                var change=JsonParser.parseString(req.value).getAsJsonObject();
+                String key=change.get("key").getAsString();
+                String path=id+"/"+key;
+                if (!key.matches("[a-z0-9_-]+") || path.length()>48) throw new IllegalArgumentException();
+                var local=SlotSpec.CODEC.parse(JsonOps.INSTANCE,change.get("spec")).getOrThrow();
+                var world=ModularWheelchairEntity.atMount(local,chair.oriented(id),
+                    ChairCatalog.INSTANCE.definitions.get(module.type()).inheritRules());
+                edit(chair,new Request(req.entity,req.revision,"slot",path,SlotSpec.CODEC.encodeStart(JsonOps.INSTANCE,world).getOrThrow().toString()));
+                return;
+            }
             case "slot" -> {
                 var spec = SlotSpec.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(req.value)).getOrThrow();
                 if (slot == null && chair.slots.size() >= chair.slotLimit() || spec.name().length() > 64 || !(spec.position().lengthSqr() <= 16)

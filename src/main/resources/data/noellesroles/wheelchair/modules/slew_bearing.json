@@ -1,0 +1,32 @@
+{
+  "behavior": "slew_bearing",
+  "icon": "noellesroles:chair_slew_bearing",
+  "tags": [
+    "running_gear",
+    "accessory",
+    "bearing"
+  ],
+  "weight": 1,
+  "slots": {
+    "axle": {
+      "name": "axle",
+      "position": [
+        0,
+        -0.14,
+        0
+      ],
+      "yaw": 0,
+      "size": 0.34,
+      "load": 32,
+      "allow": [
+        "*"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      }
+    }
+  }
+}

@@ -34,9 +34,16 @@ public class WheelchairEntityModel extends EntityModel<WheelchairEntity> {
         return buildLayer(false);
     }
     private final ModelPart bb_main;
+    private final ModelPart fourWheelFrame;
+    public void showFourWheel(boolean enabled) {
+        bb_main.visible = !enabled;
+        if (fourWheelFrame!=null) fourWheelFrame.visible=enabled;
+    }
 
 	public WheelchairEntityModel(ModelPart root) {
 		this.bb_main = root.getChild("bb_main");
+        fourWheelFrame=root.hasChild("four_wheel")?root.getChild("four_wheel"):null;
+        showFourWheel(false);
 	}
 
 	@SuppressWarnings("unused")
@@ -62,9 +69,9 @@ public class WheelchairEntityModel extends EntityModel<WheelchairEntity> {
 				.texOffs(0, 49).addBox(-7.0F, -6.0F, 0.0F, 1.0F, 5.0F, 1.0F, new CubeDeformation(0.0F))
 				.texOffs(4, 49).addBox(6.0F, -6.0F, 0.0F, 1.0F, 5.0F, 1.0F, new CubeDeformation(0.0F));
 		}
-		frame
-		.texOffs(32, 30).addBox(-7.0F, -4.0F, 0.0F, 14.0F, 1.0F, 1.0F, new CubeDeformation(0.0F))
-		.texOffs(0, 0).addBox(-5.0F, -6.0F, -7.0F, 10.0F, 2.0F, 13.0F, new CubeDeformation(0.0F));
+		if (wheels) frame
+		.texOffs(32, 30).addBox(-7.0F, -4.0F, 0.0F, 14.0F, 1.0F, 1.0F, new CubeDeformation(0.0F));
+		frame.texOffs(0, 0).addBox(-5.0F, -6.0F, -7.0F, 10.0F, 2.0F, 13.0F, new CubeDeformation(0.0F));
 		if (wheels) frame
 		.texOffs(0, 15).addBox(5.0F, -13.0F, -6.0F, 1.0F, 2.0F, 15.0F, new CubeDeformation(0.0F))
 		.texOffs(0, 32).addBox(-6.0F, -13.0F, -6.0F, 1.0F, 2.0F, 15.0F, new CubeDeformation(0.0F))
@@ -77,15 +84,23 @@ public class WheelchairEntityModel extends EntityModel<WheelchairEntity> {
 		if (wheels) bb_main.addOrReplaceChild("cube_r2", CubeListBuilder.create().texOffs(12, 49).addBox(0.0F, -1.0F, 0.0F, 1.0F, 5.0F, 1.0F, new CubeDeformation(0.0F))
 		.texOffs(8, 49).addBox(13.0F, -1.0F, 0.0F, 1.0F, 5.0F, 1.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(-7.0F, -3.0F, -1.0F, 1.5708F, 0.0F, 0.0F));
 
+        if (!wheels) {
+            var rails=CubeListBuilder.create().texOffs(0,0).addBox(-7,-6,-16,14,2,32)
+                .texOffs(0,16).addBox(-6,-4,-16,2,2,32)
+                .texOffs(0,16).addBox(4,-4,-16,2,2,32);
+            partdefinition.addOrReplaceChild("four_wheel",rails,PartPose.offset(0,24,0));
+        }
 		return LayerDefinition.create(meshdefinition, 64, 64);
 	}
 
 	@Override
 	public void setupAnim(WheelchairEntity entity, float f, float g, float h, float i, float j) {
+        showFourWheel(entity instanceof org.agmas.noellesroles.wheelchair.ModularWheelchairEntity chair && chair.isFourWheel());
 	}
 
 	@Override
 	public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int i, int j, int k) {
 		bb_main.render(poseStack, vertexConsumer, i, j, k);
+        if (fourWheelFrame!=null) fourWheelFrame.render(poseStack,vertexConsumer,i,j,k);
 	}
 }

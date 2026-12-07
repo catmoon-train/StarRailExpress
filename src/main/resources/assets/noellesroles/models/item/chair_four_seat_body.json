@@ -1,0 +1,142 @@
+{
+  "textures": {
+    "frame": "minecraft:block/polished_deepslate",
+    "steel": "minecraft:block/iron_block",
+    "joint": "minecraft:block/polished_andesite",
+    "particle": "#frame"
+  },
+  "elements": [
+    {
+      "name": "floor",
+      "from": [
+        -3,
+        6,
+        -9
+      ],
+      "to": [
+        19,
+        8,
+        24
+      ],
+      "faces": {
+        "up": {
+          "texture": "#frame"
+        },
+        "down": {
+          "texture": "#frame"
+        },
+        "west": {
+          "texture": "#frame"
+        },
+        "east": {
+          "texture": "#frame"
+        },
+        "north": {
+          "texture": "#frame"
+        },
+        "south": {
+          "texture": "#frame"
+        }
+      }
+    },
+    {
+      "name": "left sill",
+      "from": [
+        -3,
+        8,
+        -9
+      ],
+      "to": [
+        -2,
+        10,
+        24
+      ],
+      "faces": {
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "name": "right sill",
+      "from": [
+        18,
+        8,
+        -9
+      ],
+      "to": [
+        19,
+        10,
+        24
+      ],
+      "faces": {
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "name": "trunk lip",
+      "from": [
+        -3,
+        8,
+        -9
+      ],
+      "to": [
+        19,
+        12,
+        -8
+      ],
+      "faces": {
+        "up": {
+          "texture": "#joint"
+        },
+        "down": {
+          "texture": "#joint"
+        },
+        "west": {
+          "texture": "#joint"
+        },
+        "east": {
+          "texture": "#joint"
+        },
+        "north": {
+          "texture": "#joint"
+        },
+        "south": {
+          "texture": "#joint"
+        }
+      }
+    }
+  ]
+}

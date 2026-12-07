@@ -563,7 +563,7 @@ public class NRDeathEvents {
         ArrayList<ItemStack> itemsToTransfer = new ArrayList<>();
         for (int i = 0; i < victim.getInventory().getContainerSize(); i++) {
             ItemStack stack = victim.getInventory().getItem(i);
-            if (stack.is(ModItems.MODULAR_CHAIR)) {
+            if ((stack.getItem() instanceof org.agmas.noellesroles.wheelchair.ModularChairItem)) {
                 itemsToTransfer.add(stack.copy());
                 victim.getInventory().setItem(i, ItemStack.EMPTY);
             }

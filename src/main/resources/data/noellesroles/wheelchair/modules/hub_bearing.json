@@ -1,0 +1,60 @@
+{
+  "behavior": "hub_bearing",
+  "icon": "noellesroles:chair_hub_bearing",
+  "tags": [
+    "running_gear",
+    "accessory",
+    "bearing"
+  ],
+  "weight": 1,
+  "slots": {
+    "left": {
+      "name": "left",
+      "position": [
+        0.46,
+        0,
+        0
+      ],
+      "yaw": 0,
+      "size": 0.34,
+      "load": 32,
+      "allow": [
+        "#running_gear"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.25,
+        "max": 0.4
+      }
+    },
+    "right": {
+      "name": "right",
+      "position": [
+        -0.46,
+        0,
+        0
+      ],
+      "yaw": 0,
+      "size": 0.34,
+      "load": 32,
+      "allow": [
+        "#running_gear"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.25,
+        "max": 0.4
+      }
+    }
+  }
+}

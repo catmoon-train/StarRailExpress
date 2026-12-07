@@ -49,12 +49,21 @@ class ChairDataTest {
         try (var definition = new InputStreamReader(Objects.requireNonNull(getClass().getResourceAsStream(
                     "/data/noellesroles/wheelchair/modules/track.json")), StandardCharsets.UTF_8)) {
             var track = ModuleDefinition.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(definition)).getOrThrow();
-            var left = slots.get("track_left");
-            var right = slots.get("track_right");
-            assertTrue(left.accepts(trackId, track) && right.accepts(trackId, track));
-            assertFalse(slots.get("front").accepts(trackId, track));
-            assertEquals(left.position().x, -right.position().x);
-            assertEquals(0, left.position().y);
+            assertTrue(chassis().modules().isEmpty());
+            assertFalse(slots.get("axle").accepts(trackId,track));
+            for (String name : List.of("rigid_bearing","differential_bearing")) {
+                try (var reader = new InputStreamReader(Objects.requireNonNull(getClass().getResourceAsStream(
+                        "/data/noellesroles/wheelchair/modules/"+name+".json")),StandardCharsets.UTF_8)) {
+                    var axle=ModuleDefinition.CODEC.parse(JsonOps.INSTANCE,JsonParser.parseReader(reader)).getOrThrow();
+                    assertTrue(slots.get("axle").accepts(ResourceLocation.parse("noellesroles:"+name),axle));
+                    var left=axle.slots().get("left");
+                    var right=axle.slots().get("right");
+                    assertTrue(left.accepts(trackId,track) && right.accepts(trackId,track));
+                    assertEquals(left.position().x,-right.position().x);
+                    assertEquals(0,left.position().y);
+                }
+            }
+            assertFalse(slots.get("front").accepts(trackId,track));
             var modelPath = "/assets/" + track.icon().getNamespace() + "/models/item/" + track.icon().getPath() + ".json";
             try (var model = new InputStreamReader(Objects.requireNonNull(getClass().getResourceAsStream(modelPath)), StandardCharsets.UTF_8)) {
                 assertTrue(JsonParser.parseReader(model).getAsJsonObject().getAsJsonArray("elements").size() > 1);

@@ -281,13 +281,7 @@ public class WheelchairEntity extends Mob {
         }
 
         // --- 左右输入控制旋转（保留玩家左右操控轮椅的位置）---
-        if (player.xxa > 0)
-            deltaRotation -= 2.2f;
-        if (player.xxa < 0)
-            deltaRotation += 2.2f;
-        this.setYRot(this.getYRot() + deltaRotation);
-        this.yRotO = this.yBodyRot = this.yHeadRot = this.getYRot();
-        deltaRotation *= 0.8f;
+        steerRidden(player);
 
         // --- 耐久逻辑（完全保留原逻辑）---
         if (usesDurability()) {
@@ -320,6 +314,16 @@ public class WheelchairEntity extends Mob {
         // 更新速度效果标记
         this.hasSpeedEffect = player.hasEffect(MobEffects.MOVEMENT_SPEED)
                 && player.getEffect(MobEffects.MOVEMENT_SPEED).getAmplifier() >= 2;
+    }
+
+    protected void steerRidden(Player player) {
+        if (player.xxa > 0)
+            deltaRotation -= 2.2f;
+        if (player.xxa < 0)
+            deltaRotation += 2.2f;
+        this.setYRot(this.getYRot() + deltaRotation);
+        this.yRotO = this.yBodyRot = this.yHeadRot = this.getYRot();
+        deltaRotation *= 0.8f;
     }
 
     // ===== getRiddenInput：前进后退根据当前朝向移动（类似 Pig.getRiddenInput）=====

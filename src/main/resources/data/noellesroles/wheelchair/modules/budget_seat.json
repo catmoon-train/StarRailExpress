@@ -2,7 +2,7 @@
   "behavior": "seat",
   "icon": "noellesroles:chair_budget_seat",
   "tags": [
-    "body"
+    "seat"
   ],
   "weight": 1,
   "slots": {}

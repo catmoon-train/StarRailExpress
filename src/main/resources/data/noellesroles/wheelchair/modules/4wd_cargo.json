@@ -1,0 +1,10 @@
+{
+  "behavior": "cargo",
+  "icon": "noellesroles:chair_4wd_cargo",
+  "tags": [
+    "storage"
+  ],
+  "weight": 3,
+  "capacity": 6,
+  "mount_size": 0.48
+}

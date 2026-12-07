@@ -60,11 +60,33 @@ public final class CreativeModuleDefaults extends SavedData {
         var module=stack.get(component);
         var def=module==null ? null : ChairCatalog.INSTANCE.definitions.get(module.type());
         if (def==null) throw new IllegalArgumentException();
-        if (!module.properties(def).equals(values(json.getAsJsonObject("original")))) {
-            ModularWheelchairEntity.tell(player,"stale");
-            return;
+        if (json.has("mount")) {
+            var change=json.getAsJsonObject("mount");
+            String key=change.get("key").getAsString();
+            if (!key.matches("[a-z0-9_-]{1,48}")) throw new IllegalArgumentException();
+            var mounts=new TreeMap<>(module.layout(def).slots());
+            var ops=com.mojang.serialization.JsonOps.INSTANCE;
+            var codec=ChairData.SlotSpec.CODEC;
+            var previous=mounts.get(key);
+            var expected=change.get("before");
+            if (previous==null ? !expected.isJsonNull() : !codec.encodeStart(ops,previous).getOrThrow().equals(expected)) {
+                ModularWheelchairEntity.tell(player,"stale"); return;
+            }
+            if (change.has("spec")) {
+                var spec=codec.parse(ops,change.get("spec")).getOrThrow();
+                if (!(spec.position().lengthSqr()<=16) || spec.name().length()>64 ||
+                    ModuleInteractionCondition.Registry.find(spec.install().condition())==null ||
+                    ModuleInteractionCondition.Registry.find(spec.remove().condition())==null) throw new IllegalArgumentException();
+                mounts.put(key,spec);
+            } else mounts.remove(key);
+            stack.set(component,module.withMounts(mounts));
+        } else {
+            if (!module.properties(def).equals(values(json.getAsJsonObject("original")))) {
+                ModularWheelchairEntity.tell(player,"stale");
+                return;
+            }
+            stack.set(component,module.editProperties(def,values(json.getAsJsonObject("properties"))));
         }
-        stack.set(component,module.editProperties(def,values(json.getAsJsonObject("properties"))));
         data.templates.put(item,stack);
         data.setDirty();
         player.server.getPlayerList().getPlayers().forEach(p -> ServerPlayNetworking.send(p,new Update(stack)));

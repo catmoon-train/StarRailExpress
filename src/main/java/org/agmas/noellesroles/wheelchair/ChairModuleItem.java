@@ -33,8 +33,9 @@ public final class ChairModuleItem extends Item {
         var def = guide.modules().get(module.type());
         tips.add(Component.literal(module.type().toString()));
         if (def == null) return;
+        tips.add(Component.translatable("chair.tip.mount_size",def.mountSize()));
         tips.add(Component.translatable("chair.tip.weight", def.weight(), String.join(", ", def.tags())));
-        var compatible = java.util.stream.Stream.concat(guide.slots().values().stream(),
+        var compatible = java.util.stream.Stream.concat(java.util.stream.Stream.concat(guide.slots().values().stream(),guide.fourWheelSlots().values().stream()),
                 guide.modules().values().stream().filter(parent -> !parent.inheritRules())
                     .flatMap(parent -> parent.slots().values().stream())).filter(slot -> slot.accepts(module.type(), def))
             .map(slot -> ChairGuide.name(slot.name()).getString()).distinct().sorted().toList();

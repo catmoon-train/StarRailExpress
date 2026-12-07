@@ -1,0 +1,141 @@
+{
+  "textures": {
+    "frame": "minecraft:block/polished_deepslate",
+    "fabric": "minecraft:block/gray_wool",
+    "particle": "#fabric"
+  },
+  "elements": [
+    {
+      "name": "seat pan",
+      "from": [
+        3,
+        5,
+        2
+      ],
+      "to": [
+        13,
+        7,
+        14
+      ],
+      "faces": {
+        "up": {
+          "texture": "#frame"
+        },
+        "down": {
+          "texture": "#frame"
+        },
+        "west": {
+          "texture": "#frame"
+        },
+        "east": {
+          "texture": "#frame"
+        },
+        "north": {
+          "texture": "#frame"
+        },
+        "south": {
+          "texture": "#frame"
+        }
+      }
+    },
+    {
+      "name": "seat cushion",
+      "from": [
+        3,
+        7,
+        3
+      ],
+      "to": [
+        13,
+        9,
+        14
+      ],
+      "faces": {
+        "up": {
+          "texture": "#fabric"
+        },
+        "down": {
+          "texture": "#fabric"
+        },
+        "west": {
+          "texture": "#fabric"
+        },
+        "east": {
+          "texture": "#fabric"
+        },
+        "north": {
+          "texture": "#fabric"
+        },
+        "south": {
+          "texture": "#fabric"
+        }
+      }
+    },
+    {
+      "name": "back cushion",
+      "from": [
+        3,
+        8,
+        1
+      ],
+      "to": [
+        13,
+        17,
+        4
+      ],
+      "faces": {
+        "up": {
+          "texture": "#fabric"
+        },
+        "down": {
+          "texture": "#fabric"
+        },
+        "west": {
+          "texture": "#fabric"
+        },
+        "east": {
+          "texture": "#fabric"
+        },
+        "north": {
+          "texture": "#fabric"
+        },
+        "south": {
+          "texture": "#fabric"
+        }
+      }
+    },
+    {
+      "name": "head rest",
+      "from": [
+        5,
+        17,
+        1
+      ],
+      "to": [
+        11,
+        20,
+        4
+      ],
+      "faces": {
+        "up": {
+          "texture": "#fabric"
+        },
+        "down": {
+          "texture": "#fabric"
+        },
+        "west": {
+          "texture": "#fabric"
+        },
+        "east": {
+          "texture": "#fabric"
+        },
+        "north": {
+          "texture": "#fabric"
+        },
+        "south": {
+          "texture": "#fabric"
+        }
+      }
+    }
+  ]
+}

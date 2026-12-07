@@ -1,0 +1,131 @@
+{
+  "behavior": "vehicle_body",
+  "icon": "noellesroles:chair_four_seat_body",
+  "tags": [
+    "vehicle_body"
+  ],
+  "weight": 8,
+  "slots": {
+    "front_left_seat": {
+      "name": "front_left_seat",
+      "position": [
+        0.39,
+        0.14,
+        0.47
+      ],
+      "yaw": 0,
+      "size": 0.38,
+      "load": 32,
+      "allow": [
+        "#seat"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.36,
+        "max": 0.43
+      }
+    },
+    "front_right_seat": {
+      "name": "front_right_seat",
+      "position": [
+        -0.39,
+        0.14,
+        0.47
+      ],
+      "yaw": 0,
+      "size": 0.38,
+      "load": 32,
+      "allow": [
+        "#seat"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.36,
+        "max": 0.43
+      }
+    },
+    "rear_left_seat": {
+      "name": "rear_left_seat",
+      "position": [
+        0.39,
+        0.14,
+        -0.39
+      ],
+      "yaw": 0,
+      "size": 0.38,
+      "load": 32,
+      "allow": [
+        "#seat"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.36,
+        "max": 0.43
+      }
+    },
+    "rear_right_seat": {
+      "name": "rear_right_seat",
+      "position": [
+        -0.39,
+        0.14,
+        -0.39
+      ],
+      "yaw": 0,
+      "size": 0.38,
+      "load": 32,
+      "allow": [
+        "#seat"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.36,
+        "max": 0.43
+      }
+    },
+    "trunk": {
+      "name": "trunk",
+      "position": [
+        0,
+        0.14,
+        -0.94
+      ],
+      "yaw": 0,
+      "size": 0.48,
+      "load": 32,
+      "allow": [
+        "#storage"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.44,
+        "max": 0.55
+      }
+    }
+  },
+  "mount_size": 1.0
+}

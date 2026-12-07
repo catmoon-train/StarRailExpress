@@ -1,0 +1,109 @@
+{
+  "textures": {
+    "frame": "minecraft:block/polished_deepslate",
+    "steel": "minecraft:block/iron_block",
+    "joint": "minecraft:block/polished_andesite",
+    "particle": "#frame"
+  },
+  "elements": [
+    {
+      "name": "deck",
+      "from": [
+        1,
+        5,
+        -8
+      ],
+      "to": [
+        15,
+        7,
+        24
+      ],
+      "faces": {
+        "up": {
+          "texture": "#frame"
+        },
+        "down": {
+          "texture": "#frame"
+        },
+        "west": {
+          "texture": "#frame"
+        },
+        "east": {
+          "texture": "#frame"
+        },
+        "north": {
+          "texture": "#frame"
+        },
+        "south": {
+          "texture": "#frame"
+        }
+      }
+    },
+    {
+      "name": "left rail",
+      "from": [
+        2,
+        3,
+        -8
+      ],
+      "to": [
+        4,
+        5,
+        24
+      ],
+      "faces": {
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "name": "right rail",
+      "from": [
+        12,
+        3,
+        -8
+      ],
+      "to": [
+        14,
+        5,
+        24
+      ],
+      "faces": {
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "behavior": "seat",
+  "icon": "noellesroles:chair_4wd_seat",
+  "tags": [
+    "seat"
+  ],
+  "weight": 1,
+  "slots": {},
+  "mount_size": 0.38
+}
