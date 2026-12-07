@@ -63,6 +63,8 @@ import org.agmas.noellesroles.content.block.scene.WaterValveBlock;
 
 import java.awt.*;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.OptionalDouble;
 
 // 如果你想添加新的类型，本类请不要修改，请使用 interface TaskInstinctShowableInterface
@@ -140,8 +142,12 @@ public class TaskBlockOverlayRenderer {
     /** 仅供已通过距离剔除的候选调用，复用本次绘制的世界和相机位置。 */
     private static void renderVisibleBlockOverlay(WorldRenderContext context, BlockPos blockPos,
             Color color, float alpha, Level world, Vec3 cameraPos) {
-        BlockState state = world.getBlockState(blockPos);
-        AABB localAABB = getCombinedAABB(world, blockPos, state);
+        renderHighlightBounds(context, blockPos, getCombinedAABB(world, blockPos, world.getBlockState(blockPos)),
+                color, alpha, cameraPos);
+    }
+
+    private static void renderHighlightBounds(WorldRenderContext context, BlockPos blockPos,
+            AABB localAABB, Color color, float alpha, Vec3 cameraPos) {
 
         PoseStack matrices = context.matrixStack();
         matrices.pushPose();
@@ -412,140 +418,51 @@ public class TaskBlockOverlayRenderer {
             shouldDisplay[i] = shouldDisplay[i] && TaskInstinctManager.isTaskInstinctTypeShowable(i);
         }
 
-        // 遍历已收集的任务点：先沿用绘制入口的距离剔除，再读取实时方块状态。
-        for (var set : NoellesrolesClient.taskBlocks.entrySet()) {
-            var pos = set.getKey();
+        Map<BlockPos, TaskHighlightGroups.Highlight> visible = new LinkedHashMap<>();
+        for (var entry : NoellesrolesClient.taskBlocks.entrySet()) {
+            BlockPos pos = entry.getKey();
             if (TaskBlockOverlayVisibility.isOutsideDistance(pos.getX(), pos.getY(), pos.getZ(),
                     cameraPos.x, cameraPos.y, cameraPos.z, maxRenderDistance)) {
                 continue;
             }
-            int type = set.getValue();
-            BlockState block = renderContext.world().getBlockState(pos);
-            // 损坏修复点优先于类型开关，不能按 shouldDisplay 提前跳过。
-            if (isActiveSabotageRepairBlock(block)) {
-                TaskInstinctShowableInterface it = (TaskInstinctShowableInterface) block.getBlock();
-                java.awt.Color c = it.taskInstinctRenderColor(block, pos, player);
-                float alpha = c.getAlpha() / 255f;
-                renderVisibleBlockOverlay(renderContext, pos,
-                        c, alpha, world, cameraPos);
-                continue;
+            int type = entry.getValue();
+            BlockState state = world.getBlockState(pos);
+            Color color;
+            if (isActiveSabotageRepairBlock(state)) {
+                // 损坏修复点优先于类型开关。
+                color = ((TaskInstinctShowableInterface) state.getBlock()).taskInstinctRenderColor(state, pos, player);
+            } else {
+                color = switch (type) {
+                    case 1 -> shouldDisplay[type] ? Color.GREEN : null;
+                    case 2 -> shouldDisplay[type] ? new Color(234, 88, 88) : null;
+                    case 3 -> shouldDisplay[type] ? new Color(141, 234, 189) : null;
+                    case 4 -> shouldDisplay[type] ? new Color(0, 255, 220) : null;
+                    case 5 -> shouldDisplay[type] ? new Color(255, 242, 0) : null;
+                    case 6 -> shouldDisplay[type] ? new Color(255, 127, 39) : null;
+                    case 7 -> null;
+                    case 8, 11 -> shouldDisplay[type] ? new Color(255, 174, 201) : null;
+                    case 9 -> shouldDisplay[type] ? new Color(126, 255, 228) : null;
+                    case 10 -> shouldDisplay[type] ? new Color(121, 148, 255) : null;
+                    case 16 -> shouldDisplay[type] ? new Color(255, 165, 0) : null;
+                    case 17 -> shouldDisplay[type] ? new Color(192, 192, 192) : null;
+                    case 18 -> shouldDisplay[type] ? new Color(0, 150, 50) : null;
+                    case 19 -> shouldDisplay[type] ? new Color(180, 40, 40) : null;
+                    case 20 -> shouldDisplay[type] ? new Color(255, 255, 180) : null;
+                    case 21 -> shouldDisplay[type] ? new Color(173, 255, 47) : null;
+                    case 22 -> shouldDisplay[type] ? new Color(218, 165, 32) : null;
+                    case 24 -> isBellMeetingEnabled(renderContext) ? new Color(255, 215, 0) : null;
+                    default -> TaskInstinctManager.isTaskInstinctTypeShowable(type)
+                            && state.getBlock() instanceof TaskInstinctShowableInterface task
+                            && task.shouldRenderTaskInstinct(world, state, pos, player)
+                                    ? task.taskInstinctRenderColor(state, pos, player) : null;
+                };
             }
-            switch (type) { // 1: 食物 2: 水 3: 洗澡 4: 床 5: 跑步机 6: 讲台
-                case 1:
-                    if (shouldDisplay[type])
-                        renderVisibleBlockOverlay(renderContext, pos, Color.GREEN, 1f, world, cameraPos);
-                    break;
-                case 2:
-                    if (shouldDisplay[type])
-                        renderVisibleBlockOverlay(renderContext, pos, new Color(234, 88, 88), 1f,
-                                world, cameraPos);
-                    break;
-                case 3:
-                    if (shouldDisplay[type])
-                        renderVisibleBlockOverlay(renderContext, pos, new Color(141, 234, 189), 1f,
-                                world, cameraPos);
-                    break;
-                case 4:
-                    if (shouldDisplay[type])
-                        renderVisibleBlockOverlay(renderContext, pos, new Color(0, 255, 220), 1f,
-                                world, cameraPos);
-                    break;
-                case 5:
-                    if (shouldDisplay[type])
-                        renderVisibleBlockOverlay(renderContext, pos, new Color(255, 242, 0), 1f,
-                                world, cameraPos);
-                    break;
-                case 6:
-                    if (shouldDisplay[type])
-                        renderVisibleBlockOverlay(renderContext, pos,
-                                new Color(255, 127, 39), 1f,
-                                world, cameraPos);
-                    break;
-                case 7:
-                    break;
-                case 8:
-                    if (shouldDisplay[type])
-                        renderVisibleBlockOverlay(renderContext, pos,
-                                new Color(255, 174, 201), 1f,
-                                world, cameraPos);
-                    break;
-                case 9:
-                    if (shouldDisplay[type])
-                        renderVisibleBlockOverlay(renderContext, pos,
-                                new Color(126, 255, 228), 1f,
-                                world, cameraPos);
-                    break;
-                case 10:
-                    if (shouldDisplay[type])
-                        renderVisibleBlockOverlay(renderContext, pos,
-                                new Color(121, 148, 255), 1f,
-                                world, cameraPos);
-                    break;
-                case 11:
-                    if (shouldDisplay[type])
-                        renderVisibleBlockOverlay(renderContext, pos,
-                                new Color(255, 174, 201), 1f,
-                                world, cameraPos);
-                    break;
-                case 16:
-                    if (shouldDisplay[type])
-                        renderVisibleBlockOverlay(renderContext, pos,
-                                new Color(255, 165, 0), 1f, world, cameraPos);
-                    break;
-                case 17:
-                    if (shouldDisplay[type])
-                        renderVisibleBlockOverlay(renderContext, pos,
-                                new Color(192, 192, 192), 1f, world, cameraPos);
-                    break;
-                case 18:
-                    if (shouldDisplay[type])
-                        renderVisibleBlockOverlay(renderContext, pos,
-                                new Color(0, 150, 50), 1f, world, cameraPos);
-                    break;
-                case 19:
-                    if (shouldDisplay[type])
-                        renderVisibleBlockOverlay(renderContext, pos,
-                                new Color(180, 40, 40), 1f, world, cameraPos);
-                    break;
-                case 20:
-                    if (shouldDisplay[type])
-                        renderVisibleBlockOverlay(renderContext, pos,
-                                new Color(255, 255, 180), 1f, world, cameraPos);
-                    break;
-                case 21:
-                    if (shouldDisplay[type])
-                        renderVisibleBlockOverlay(renderContext, pos,
-                                new Color(173, 255, 47), 1f, world, cameraPos);
-                    break;
-                case 22:
-                    if (shouldDisplay[type])
-                        renderVisibleBlockOverlay(renderContext, pos,
-                                new Color(218, 165, 32), 1f, world, cameraPos);
-                    break;
-                case 24:
-                    if (isBellMeetingEnabled(renderContext)) {
-                        renderVisibleBlockOverlay(renderContext, pos,
-                                new Color(255, 215, 0), 1f, world, cameraPos);
-                    }
-                    break;
-                default:
-                    if (TaskInstinctManager.isTaskInstinctTypeShowable(type)) {
-                        if (block.getBlock() instanceof TaskInstinctShowableInterface it) {
-                            // 给我tmd老老实实的用api判断！！！！！！！！！！！！
-                            if (it.shouldRenderTaskInstinct(renderContext.world(), block, pos, player)) {
-                                java.awt.Color c = it.taskInstinctRenderColor(block, pos, player);
-                                float alpha = c.getAlpha() / 255f;
-                                renderVisibleBlockOverlay(renderContext, pos,
-                                        c, alpha, world, cameraPos);
-                            }
-                        }
-                    }
-                    break;
+            if (color != null && color.getAlpha() > 0 && !state.isAir()) {
+                visible.put(pos, new TaskHighlightGroups.Highlight(type, color, getCombinedAABB(world, pos, state)));
             }
         }
-        // 恢复渲染状态
-        // 统一提交线框和文字的批次
-        // Minecraft.getInstance().renderBuffers().bufferSource().endBatch();
+        TaskHighlightGroups.merge(visible, (origin, color, bounds) ->
+                renderHighlightBounds(renderContext, origin, bounds, color, color.getAlpha() / 255f, cameraPos));
     }
 
     private static boolean isActiveSabotageRepairBlock(BlockState state) {
