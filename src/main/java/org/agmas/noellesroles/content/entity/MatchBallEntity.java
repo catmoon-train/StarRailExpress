@@ -38,11 +38,14 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemCooldowns;
@@ -64,20 +67,20 @@ import java.util.List;
 /**
  * 比赛用球投掷物实体（3D 弹跳与滚动物理）：
  * <ul>
- *   <li>飞行首次命中玩家前：命中造成击退、短暂减速、所有技能冷却 +40%、无法使用物品 5 秒、造成虚拟伤害（基础 6 点）。</li>
- *   <li>触碰方块反弹/落地：变为「活球」继续按 3D 物理弹跳滚动 5 秒，前锋走近回收返还 50 金币，杀手踩碎直接消失且不返还。</li>
+ *   <li>飞行首次命中玩家前：命中造成击退、短暂减速、所有技能冷却 +40%、无法使用物品 5 秒、造成虚拟伤害（基础 6 点），随后同样成为滚动球。</li>
+ *   <li>触碰方块反弹/落地：变为滚动球继续按 3D 物理弹跳滚动 5 秒，前锋走近回收返还 50 金币，其他玩家右键滚动球可将其踩碎且不返还。</li>
  * </ul>
  */
 public class MatchBallEntity extends NoHeavyWaterInfluencedThrowableItemProjectile {
 
-    private static final EntityDataAccessor<Boolean> DATA_LIVE_BALL =
+    private static final EntityDataAccessor<Boolean> DATA_ROLLING_BALL =
             SynchedEntityData.defineId(MatchBallEntity.class, EntityDataSerializers.BOOLEAN);
 
     private static final int BASE_VIRTUAL_DAMAGE = 6;
-    private static final int LIVE_BALL_DURATION_TICKS = 5 * 20;
+    private static final int ROLLING_BALL_DURATION_TICKS = 5 * 20;
     private static final int RECOVER_REFUND_COINS = 50;
-    private static final double LIVE_BALL_PICKUP_RADIUS = 1.25D;
-    private static final DustParticleOptions LIVE_BALL_PARTICLE =
+    private static final double ROLLING_BALL_PICKUP_RADIUS = 1.25D;
+    private static final DustParticleOptions ROLLING_BALL_PARTICLE =
             new DustParticleOptions(new Vector3f(1.0F, 0.88F, 0.35F), 0.9F);
 
     public float rollAngle = 0.0F;
@@ -85,7 +88,7 @@ public class MatchBallEntity extends NoHeavyWaterInfluencedThrowableItemProjecti
     private float visualYaw = 0.0F;
 
     private int virtualDamage = BASE_VIRTUAL_DAMAGE;
-    private int liveBallTicks = 0;
+    private int rollingTicks = 0;
     private boolean hitPlayer = false;
 
     public MatchBallEntity(EntityType<? extends NoHeavyWaterInfluencedThrowableItemProjectile> entityType, Level world) {
@@ -100,15 +103,56 @@ public class MatchBallEntity extends NoHeavyWaterInfluencedThrowableItemProjecti
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
-        builder.define(DATA_LIVE_BALL, false);
+        builder.define(DATA_ROLLING_BALL, false);
     }
 
-    public boolean isLiveBall() {
-        return this.entityData.get(DATA_LIVE_BALL);
+    public boolean isRollingBall() {
+        return this.entityData.get(DATA_ROLLING_BALL);
     }
 
-    public void setLiveBall(boolean live) {
-        this.entityData.set(DATA_LIVE_BALL, live);
+    public void setRollingBall(boolean rolling) {
+        this.entityData.set(DATA_ROLLING_BALL, rolling);
+    }
+
+    @Override
+    public boolean isPickable() {
+        return isRollingBall();
+    }
+
+    /** 前锋之外任意阵营的玩家右键滚动球即可踩碎；前锋仍靠走近回收。 */
+    @Override
+    public InteractionResult interact(Player player, InteractionHand hand) {
+        if (!isRollingBall() || !(this.level() instanceof ServerLevel serverLevel)
+                || !(player instanceof ServerPlayer serverPlayer)
+                || !GameUtils.isPlayerAliveAndSurvival(player)) {
+            return InteractionResult.PASS;
+        }
+        SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(serverLevel);
+        if (gameWorld.isRole(player, ModRoles.STRIKER)) {
+            return InteractionResult.PASS;
+        }
+        stompRollingBall(serverLevel, serverPlayer);
+        return InteractionResult.CONSUME;
+    }
+
+    private void stompRollingBall(ServerLevel serverLevel, ServerPlayer player) {
+        serverLevel.playSound(null, getX(), getY(), getZ(),
+                SoundEvents.TURTLE_EGG_CRACK, SoundSource.PLAYERS, 0.9F, 0.9F);
+        serverLevel.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 0.15D, getZ(),
+                10, 0.2D, 0.15D, 0.2D, 0.03D);
+        serverLevel.sendParticles(ParticleTypes.CRIT, getX(), getY() + 0.15D, getZ(),
+                8, 0.2D, 0.15D, 0.2D, 0.05D);
+        player.displayClientMessage(
+                Component.translatable("message.noellesroles.striker.ball_stomped_killer")
+                        .withStyle(ChatFormatting.YELLOW),
+                true);
+        if (getOwner() instanceof ServerPlayer owner && owner.isAlive()) {
+            owner.displayClientMessage(
+                    Component.translatable("message.noellesroles.striker.ball_stomped_owner")
+                            .withStyle(ChatFormatting.RED),
+                    true);
+        }
+        this.discard();
     }
 
     public void setVirtualDamage(int damage) {
@@ -121,7 +165,7 @@ public class MatchBallEntity extends NoHeavyWaterInfluencedThrowableItemProjecti
 
     @Override
     protected boolean canHitEntity(Entity entity) {
-        return !isLiveBall() && entity != getOwner() && super.canHitEntity(entity);
+        return !isRollingBall() && entity != getOwner() && super.canHitEntity(entity);
     }
 
     private void handlePlayerHit(ServerLevel serverLevel, ServerPlayer victim) {
@@ -175,7 +219,9 @@ public class MatchBallEntity extends NoHeavyWaterInfluencedThrowableItemProjecti
                         .withStyle(ChatFormatting.RED),
                 true);
 
-        this.discard();
+        // 命中后不再直接碎裂：继续按滚动球存在 5 秒，其他玩家可以右键踩碎。
+        setRollingBall(true);
+        this.rollingTicks = ROLLING_BALL_DURATION_TICKS;
     }
 
     private void extendAllCooldowns(ServerLevel level, ServerPlayer victim, double percent) {
@@ -214,8 +260,8 @@ public class MatchBallEntity extends NoHeavyWaterInfluencedThrowableItemProjecti
         Vec3 prevPos = this.position();
         Vec3 preVel = this.getDeltaMovement();
 
-        // 飞行阶段（尚未落地成为活球）：射线扫掠检测玩家命中
-        if (this.level() instanceof ServerLevel serverLevel && !isLiveBall() && !this.hitPlayer) {
+        // 飞行阶段（尚未成为滚动球）：射线扫掠检测玩家命中
+        if (this.level() instanceof ServerLevel serverLevel && !isRollingBall() && !this.hitPlayer) {
             Vec3 nextPos = prevPos.add(preVel);
             EntityHitResult entityHit = ProjectileUtil.getEntityHitResult(
                     this,
@@ -294,30 +340,30 @@ public class MatchBallEntity extends NoHeavyWaterInfluencedThrowableItemProjecti
                     SoundEvents.SLIME_BLOCK_STEP, SoundSource.PLAYERS, volume, 1.15F);
         }
 
-        // 首次触碰任何方块后转为「活球」，同时继续保留 3D 弹跳/滚动物理
-        if (!this.level().isClientSide && !isLiveBall() && !this.hitPlayer
+        // 首次触碰任何方块后转为滚动球，同时继续保留 3D 弹跳/滚动物理
+        if (!this.level().isClientSide && !isRollingBall() && !this.hitPlayer
                 && (this.horizontalCollision || this.verticalCollision || this.onGround())) {
-            setLiveBall(true);
-            this.liveBallTicks = LIVE_BALL_DURATION_TICKS;
+            setRollingBall(true);
+            this.rollingTicks = ROLLING_BALL_DURATION_TICKS;
         }
 
-        if (isLiveBall()) {
+        if (isRollingBall()) {
             if (this.level() instanceof ServerLevel serverLevel) {
-                this.liveBallTicks--;
-                if (this.liveBallTicks <= 0) {
+                this.rollingTicks--;
+                if (this.rollingTicks <= 0) {
                     serverLevel.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.1D, getZ(),
                             6, 0.15D, 0.1D, 0.15D, 0.02D);
                     this.discard();
                     return;
                 }
 
-                if (this.liveBallTicks % 5 == 0) {
-                    serverLevel.sendParticles(LIVE_BALL_PARTICLE, getX(), getY() + 0.18D, getZ(),
+                if (this.rollingTicks % 5 == 0) {
+                    serverLevel.sendParticles(ROLLING_BALL_PARTICLE, getX(), getY() + 0.18D, getZ(),
                             2, 0.12D, 0.08D, 0.12D, 0.0D);
                 }
 
                 SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(serverLevel);
-                AABB area = this.getBoundingBox().inflate(LIVE_BALL_PICKUP_RADIUS);
+                AABB area = this.getBoundingBox().inflate(ROLLING_BALL_PICKUP_RADIUS);
                 List<ServerPlayer> nearby = serverLevel.getEntitiesOfClass(ServerPlayer.class, area,
                         GameUtils::isPlayerAliveAndSurvival);
                 nearby.sort(Comparator.comparingDouble(p -> p.distanceToSqr(this)));
@@ -333,25 +379,6 @@ public class MatchBallEntity extends NoHeavyWaterInfluencedThrowableItemProjecti
                                 true);
                         this.discard();
                         return;
-                    } else if (gameWorld.isKillerTeam(player)) {
-                        serverLevel.playSound(null, getX(), getY(), getZ(),
-                                SoundEvents.TURTLE_EGG_CRACK, SoundSource.PLAYERS, 0.9F, 0.9F);
-                        serverLevel.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 0.15D, getZ(),
-                                10, 0.2D, 0.15D, 0.2D, 0.03D);
-                        serverLevel.sendParticles(ParticleTypes.CRIT, getX(), getY() + 0.15D, getZ(),
-                                8, 0.2D, 0.15D, 0.2D, 0.05D);
-                        player.displayClientMessage(
-                                Component.translatable("message.noellesroles.striker.ball_stomped_killer")
-                                        .withStyle(ChatFormatting.YELLOW),
-                                true);
-                        if (getOwner() instanceof ServerPlayer owner && owner.isAlive()) {
-                            owner.displayClientMessage(
-                                    Component.translatable("message.noellesroles.striker.ball_stomped_owner")
-                                            .withStyle(ChatFormatting.RED),
-                                    true);
-                        }
-                        this.discard();
-                        return;
                     }
                 }
             }
@@ -364,8 +391,8 @@ public class MatchBallEntity extends NoHeavyWaterInfluencedThrowableItemProjecti
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("VirtualDamage", this.virtualDamage);
-        tag.putInt("LiveBallTicks", this.liveBallTicks);
-        tag.putBoolean("IsLiveBall", isLiveBall());
+        tag.putInt("RollingTicks", this.rollingTicks);
+        tag.putBoolean("IsRollingBall", isRollingBall());
     }
 
     @Override
@@ -374,7 +401,7 @@ public class MatchBallEntity extends NoHeavyWaterInfluencedThrowableItemProjecti
         if (tag.contains("VirtualDamage")) {
             this.virtualDamage = Math.max(BASE_VIRTUAL_DAMAGE, tag.getInt("VirtualDamage"));
         }
-        this.liveBallTicks = tag.getInt("LiveBallTicks");
-        setLiveBall(tag.getBoolean("IsLiveBall"));
+        this.rollingTicks = tag.contains("RollingTicks") ? tag.getInt("RollingTicks") : tag.getInt("LiveBallTicks");
+        setRollingBall(tag.contains("IsRollingBall") ? tag.getBoolean("IsRollingBall") : tag.getBoolean("IsLiveBall"));
     }
 }

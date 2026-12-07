@@ -31,8 +31,8 @@ import org.agmas.noellesroles.init.ModEntities;
 
 /**
  * 前锋专用「比赛用球」：按住右键拉栓蓄力，松手掷出，蓄得越久扔得越远。
- * 命中玩家造成击退、减速、技能冷却+40%、5秒禁用物品与虚拟伤害（9 + 每10%移速加1点）；
- * 未命中则落地变成持续5秒的「活球」。
+ * 命中玩家造成击退、减速、技能冷却+40%、5秒禁用物品与虚拟伤害（6 + 每10%移速加1点）；
+ * 命中或落空后均变成持续5秒的滚动球，其他玩家右键可将其踩碎。
  */
 public class MatchBallItem extends ChargeableThrowableItem {
     public static final int BASE_VIRTUAL_DAMAGE = 6;

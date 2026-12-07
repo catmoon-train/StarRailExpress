@@ -29,7 +29,8 @@ public final class AutoMechanicRole extends NormalRole {
         var entries = new ArrayList<>(moduleEntries());
         entries.addFirst(entry(ModItems.MODULAR_CHAIR, 150));
         entries.add(entry(ModItems.CHAIR_CANNON_SHELL, 75));
-        entries.add(entry(ModItems.WHEELCHAIR_WARRANTY, 50));
+        // 保修单固定在汽修工商店第一个位置。
+        entries.addFirst(entry(ModItems.WHEELCHAIR_WARRANTY, 50));
         return List.copyOf(entries);
     }
 
