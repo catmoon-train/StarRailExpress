@@ -16,11 +16,17 @@
 package io.wifi.starrailexpress.mixin.item;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import io.wifi.starrailexpress.index.TMMItems;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.BundleContents;
 import org.apache.commons.lang3.math.Fraction;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(BundleContents.Mutable.class)
 public class BundleContentsMixin {
@@ -34,5 +40,21 @@ public class BundleContentsMixin {
     @ModifyExpressionValue(method = "getMaxAmountToAdd", at = @At(value = "FIELD", target = "Lorg/apache/commons/lang3/math/Fraction;ONE:Lorg/apache/commons/lang3/math/Fraction;"))
     private Fraction modifyBundleMaxWeight(Fraction original) {
         return CUSTOM_BUNDLE_MAX_WEIGHT;
+    }
+
+    @Inject(method = "tryInsert", at = @At("HEAD"), cancellable = true)
+    private void denyBatInsert(ItemStack stack, CallbackInfoReturnable<Integer> cir) {
+        if (stack.is(TMMItems.BAT)) {
+            cir.setReturnValue(0);
+            cir.cancel();
+        }
+    }
+
+    @Inject(method = "tryTransfer", at = @At("HEAD"), cancellable = true)
+    private void denyBatTransfer(Slot slot, Player player, CallbackInfoReturnable<Integer> cir) {
+        if (slot.getItem().is(TMMItems.BAT)) {
+            cir.setReturnValue(0);
+            cir.cancel();
+        }
     }
 }
