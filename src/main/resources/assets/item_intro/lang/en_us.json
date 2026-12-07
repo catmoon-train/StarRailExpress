@@ -1,4 +1,6 @@
 {
+  "item.noellesroles.chair_lead_shot.desc": "Cannon ammunition. A hit applies a knockback strength of 10 and deals 20 damage. Players hit during a match take one hit under the match's gunshot rules.",
+  "item.noellesroles.wheelchair_lock.desc": "Hold an unpaired lock and right-click a wheelchair to lock it. Outside Creative mode, keep the matching lock in your inventory to operate a locked wheelchair. Hold the matching lock and sneak-right-click to unlock it.",
   "item.noellesroles.wheelchair_warranty.desc": "During a match, a living player with another role can right-click with the warranty to open their shop. Each player gets a selection of 1 to 3 modules that stays the same for the round. The warranty is reusable, and each module can be purchased any number of times.",
   "item.noellesroles.chair_budget_wheel.desc": "Hold the module and right-click a wheel mount to install it. Its speed multiplier is 0.75.",
   "item.noellesroles.chair_advanced_wheel.desc": "Hold the module and right-click a wheel mount to install it. Its speed multiplier is 1.25.",

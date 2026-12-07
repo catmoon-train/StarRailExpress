@@ -16,6 +16,7 @@
 package org.agmas.noellesroles;
 
 import net.minecraft.core.Registry;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -26,6 +27,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.UnaryOperator;
 
 public interface ModDataComponentTypes {
@@ -33,6 +35,8 @@ public interface ModDataComponentTypes {
          builder -> builder.persistent(org.agmas.noellesroles.wheelchair.ChairData.ModuleInstance.CODEC));
    DataComponentType<org.agmas.noellesroles.wheelchair.ChairData.WheelchairAssembly> CHAIR_ASSEMBLY = register("chair_assembly",
          builder -> builder.persistent(org.agmas.noellesroles.wheelchair.ChairData.WheelchairAssembly.CODEC));
+   DataComponentType<UUID> WHEELCHAIR_LOCK = register("wheelchair_lock",
+         builder -> builder.persistent(UUIDUtil.CODEC).networkSynchronized(UUIDUtil.STREAM_CODEC));
    DataComponentType<CompoundTag> COOKED = register("cooked", (tagBuilder) -> {
       return tagBuilder.persistent(CompoundTag.CODEC);
    });

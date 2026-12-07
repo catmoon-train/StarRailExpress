@@ -221,6 +221,8 @@ public class NRRulePredicateEvents {
                 "noellesroles:shisiye",
                 "noellesroles:signed_paper",
                 "noellesroles:wheelchair_warranty",
+                "noellesroles:wheelchair_lock",
+                "noellesroles:modular_wheelchair",
                 "noellesroles:mercenary_contract",
                 "noellesroles:diving_helmet",
                 "noellesroles:camera_helmet",
@@ -235,6 +237,9 @@ public class NRRulePredicateEvents {
                 "minecraft:written_book",
                 // 折扣券：可按 Q 丢出去（投资人/领袖的投资人权限由 DropRules 谓词单独收口）
                 "starrailexpress:discount_coupon"));
+        BuiltInRegistries.ITEM.entrySet().stream()
+                .filter(entry -> entry.getValue() instanceof org.agmas.noellesroles.wheelchair.ChairModuleItem)
+                .forEach(entry -> DropRules.canDropItem.add(entry.getKey().location().toString()));
     }
 
     private static void populateCanThrowItems() {

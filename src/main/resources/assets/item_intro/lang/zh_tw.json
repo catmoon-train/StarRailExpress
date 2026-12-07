@@ -1,4 +1,6 @@
 {
+  "item.noellesroles.chair_lead_shot.desc": "火炮彈藥，命中時施加強度 10 的擊退並造成 20 點傷害。對局中命中玩家時按槍擊規則結算一次。",
+  "item.noellesroles.wheelchair_lock.desc": "手持未配對的車鎖按右鍵點擊輪椅可上鎖。非創造模式玩家操作上鎖的輪椅時，物品欄須有配對的車鎖。手持對應車鎖潛行按右鍵即可解鎖。",
   "item.noellesroles.wheelchair_warranty.desc": "對局中，其他職業的存活玩家手持保修單按右鍵，可開啟自己的配件商店。每位玩家每局隨機抽取 1 至 3 種模組，同一局內貨源固定。保修單可重複使用，模組不限購買次數。",
   "item.noellesroles.chair_budget_wheel.desc": "手持模組右鍵點擊輪位即可安裝。速度係數為 0.75。",
   "item.noellesroles.chair_advanced_wheel.desc": "手持模組右鍵點擊輪位即可安裝。速度係數為 1.25。",

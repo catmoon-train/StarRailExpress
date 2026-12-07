@@ -37,6 +37,7 @@ public final class ModularChairItem extends Item {
         if (level.getBlockCollisions(chair, chair.getBoundingBox()).iterator().hasNext()) return false;
         // 由装配恢复逻辑展开座椅的挂点。
         chair.restore(new ChairData.WheelchairAssembly(chassis.slots(), modules, 0, chassis.slotLimit()));
+        chair.setVehicleLock(original.getVehicleLock());
         if (!level.addFreshEntity(chair)) return false;
         original.discard();
         return true;
@@ -56,6 +57,8 @@ public final class ModularChairItem extends Item {
         var level = ctx.getLevel();
         if (player == null || player.isSpectator()) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
+        var lockId = ctx.getItemInHand().get(ModDataComponentTypes.WHEELCHAIR_LOCK);
+        if (!WheelchairLockItem.requireAccess(player, lockId)) return InteractionResult.FAIL;
         var chair = ModEntities.MODULAR_CHAIR.create(level);
         if (chair == null) return InteractionResult.FAIL;
         BlockPos pos = ctx.getClickedPos().relative(ctx.getClickedFace());
@@ -63,6 +66,7 @@ public final class ModularChairItem extends Item {
         chair.yBodyRot = chair.yBodyRotO = chair.yHeadRot = chair.yHeadRotO = chair.getYRot();
         if (!level.noCollision(chair)) return InteractionResult.FAIL;
         chair.restore(ctx.getItemInHand().getOrDefault(ModDataComponentTypes.CHAIR_ASSEMBLY, ChairCatalog.INSTANCE.chassis));
+        chair.setVehicleLock(lockId);
         if (!level.addFreshEntity(chair)) return InteractionResult.FAIL;
         ctx.getItemInHand().consume(1, player);
         return InteractionResult.CONSUME;

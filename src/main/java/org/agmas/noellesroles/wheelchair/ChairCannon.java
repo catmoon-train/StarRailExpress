@@ -89,7 +89,7 @@ public final class ChairCannon {
     private static boolean valid(ServerPlayer player, WheelchairModuleEntity part) {
         return part != null && !part.isRemoved() && part.level() == player.level() && player.isAlive()
             && !player.isSpectator() && player.canInteractWithEntity(part,0) && player.hasLineOfSight(part) && part.chair() != null
-            && part.chair().isCannon(part);
+            && part.chair().isCannon(part) && part.chair().hasLockAccess(player);
     }
 
     static void endAim(ServerPlayer player) {
@@ -99,7 +99,7 @@ public final class ChairCannon {
     private static InteractionHand ammunitionHand(ServerPlayer player) {
         for (var hand : InteractionHand.values()) {
             var held = player.getItemInHand(hand);
-            if (held.is(ModItems.CHAIR_CANNON_SHELL) || held.is(Items.POTATO)) return hand;
+            if (held.is(ModItems.CHAIR_LEAD_SHOT) || held.is(ModItems.CHAIR_CANNON_SHELL) || held.is(Items.POTATO)) return hand;
         }
         return null;
     }
@@ -158,6 +158,10 @@ public final class ChairCannon {
             var potato = new CannonPotatoEntity(ModEntities.CANNON_POTATO,player.level());
             potato.setLaunchChair(part.chair());
             projectile = potato;
+        } else if (ammo.is(ModItems.CHAIR_LEAD_SHOT)) {
+            var leadShot = new CannonLeadShotEntity(ModEntities.CANNON_LEAD_SHOT, player.level());
+            leadShot.setLaunchChair(part.chair());
+            projectile = leadShot;
         } else if (ammo.is(ModItems.CHAIR_CANNON_SHELL)) {
             var grenade = new GrenadeEntity(TMMEntities.GRENADE,player.level());
             grenade.setLaunchChair(part.chair());

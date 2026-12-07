@@ -1,4 +1,6 @@
 {
+  "item.noellesroles.chair_lead_shot.desc": "火炮弹药，命中时施加强度 10 的击退并造成 20 点伤害。对局中命中玩家时按枪击规则结算一次。",
+  "item.noellesroles.wheelchair_lock.desc": "手持未配对的车锁右键轮椅可上锁。非创造玩家操作上锁的轮椅时，物品栏须有配对的车锁。手持对应车锁潜行右键可解锁。",
   "item.noellesroles.wheelchair_warranty.desc": "对局中，其他职业的存活玩家手持保修单右键，可打开自己的配件商店。每位玩家每局随机抽取 1 至 3 种模块，同一局内货源固定。保修单可重复使用，模块不限购买次数。",
   "item.noellesroles.chair_budget_wheel.desc": "手持模块右键轮位即可安装。速度系数为 0.75。",
   "item.noellesroles.chair_advanced_wheel.desc": "手持模块右键轮位即可安装。速度系数为 1.25。",

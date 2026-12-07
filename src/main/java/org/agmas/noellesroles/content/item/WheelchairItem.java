@@ -33,9 +33,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
+import org.agmas.noellesroles.ModDataComponentTypes;
 import org.agmas.noellesroles.content.entity.WheelchairEntity;
 import org.agmas.noellesroles.init.ModEntities;
 import org.agmas.noellesroles.init.ModItems;
+import org.agmas.noellesroles.wheelchair.WheelchairLockItem;
 
 import java.util.Objects;
 
@@ -71,13 +73,16 @@ public class WheelchairItem extends Item {
 
    public InteractionResult useOn(UseOnContext useOnContext) {
       Level level = useOnContext.getLevel();
-      if (useOnContext.getPlayer().getCooldowns().isOnCooldown(ModItems.WHEELCHAIR)) {
+      var player = useOnContext.getPlayer();
+      if (player == null || player.getCooldowns().isOnCooldown(ModItems.WHEELCHAIR)) {
          return InteractionResult.PASS;
       }
       if (!(level instanceof ServerLevel)) {
          return InteractionResult.SUCCESS;
       } else {
          ItemStack itemStack = useOnContext.getItemInHand();
+         var lockId = itemStack.get(ModDataComponentTypes.WHEELCHAIR_LOCK);
+         if (!WheelchairLockItem.requireAccess(player, lockId)) return InteractionResult.FAIL;
 
          BlockPos blockPos = useOnContext.getClickedPos();
          Direction direction = useOnContext.getClickedFace();
@@ -94,6 +99,7 @@ public class WheelchairItem extends Item {
                !Objects.equals(blockPos, blockPos2) && direction == Direction.UP);
          useOnContext.getPlayer().getCooldowns().addCooldown(ModItems.WHEELCHAIR, 40);
          if (we != null) {
+            we.setVehicleLock(lockId);
             we.setYRot(useOnContext.getPlayer().getYRot());
 
             we.durability = (itemStack.getMaxDamage() - itemStack.getDamageValue()) * 20;
@@ -125,6 +131,8 @@ public class WheelchairItem extends Item {
          return InteractionResultHolder.pass(itemStack);
       if (level.isClientSide)
          return InteractionResultHolder.success(itemStack);
+      var lockId = itemStack.get(ModDataComponentTypes.WHEELCHAIR_LOCK);
+      if (!WheelchairLockItem.requireAccess(player, lockId)) return InteractionResultHolder.fail(itemStack);
       EntityType<WheelchairEntity> entityType = ModEntities.WHEELCHAIR;
       player.getCooldowns().addCooldown(ModItems.WHEELCHAIR, 40);
       WheelchairEntity entity = entityType.create((ServerLevel) level);
@@ -134,6 +142,7 @@ public class WheelchairItem extends Item {
       } else {
          entity.setPos(player.getX(), player.getY(), player.getZ());
          entity.setYRot(player.getYRot());
+         entity.setVehicleLock(lockId);
          entity.durability = (itemStack.getMaxDamage() - itemStack.getDamageValue()) * 20;
          level.addFreshEntity(entity);
 

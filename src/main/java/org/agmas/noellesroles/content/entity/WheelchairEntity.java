@@ -18,10 +18,14 @@ package org.agmas.noellesroles.content.entity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
+import org.agmas.noellesroles.ModDataComponentTypes;
 import org.agmas.noellesroles.game.modes.ChairWheelRaceGame;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.utils.WheelchairEffectBlockHandler;
+import org.agmas.noellesroles.wheelchair.WheelchairLockItem;
+import org.jetbrains.annotations.Nullable;
 
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.index.TMMBlocks;
@@ -57,6 +61,8 @@ public class WheelchairEntity extends Mob {
     // ===== 同步数据：瘫痪时间 =====
     private static final EntityDataAccessor<Integer> DATA_STUN_TIME = SynchedEntityData.defineId(WheelchairEntity.class,
             EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Optional<UUID>> VEHICLE_LOCK = SynchedEntityData.defineId(
+            WheelchairEntity.class, EntityDataSerializers.OPTIONAL_UUID);
 
     @Override
     public boolean isPickable() {
@@ -101,6 +107,62 @@ public class WheelchairEntity extends Mob {
         super.defineSynchedData(builder);
         // 瘫痪时间同步
         builder.define(DATA_STUN_TIME, 0);
+        builder.define(VEHICLE_LOCK, Optional.empty());
+    }
+
+    public @Nullable UUID getVehicleLock() {
+        return entityData.get(VEHICLE_LOCK).orElse(null);
+    }
+
+    public void setVehicleLock(@Nullable UUID lockId) {
+        entityData.set(VEHICLE_LOCK, Optional.ofNullable(lockId));
+    }
+
+    public boolean hasLockAccess(Player player) {
+        return WheelchairLockItem.allows(player, getVehicleLock());
+    }
+
+    public boolean requireLockAccess(Player player) {
+        return WheelchairLockItem.requireAccess(player, getVehicleLock());
+    }
+
+    public InteractionResult interactLock(Player player, InteractionHand hand) {
+        ItemStack held = player.getItemInHand(hand);
+        if (!isAlive() || player.isSpectator() || !(held.getItem() instanceof WheelchairLockItem)) return InteractionResult.PASS;
+        UUID vehicleLock = getVehicleLock();
+        if (vehicleLock != null && !player.isShiftKeyDown()) return InteractionResult.PASS;
+        if (level().isClientSide) return InteractionResult.SUCCESS;
+
+        UUID itemLock = held.get(ModDataComponentTypes.WHEELCHAIR_LOCK);
+        if (vehicleLock == null) {
+            if (itemLock != null) {
+                player.displayClientMessage(Component.translatable("chair.lock.already_paired"), true);
+            } else {
+                UUID newLock = UUID.randomUUID();
+                held.set(ModDataComponentTypes.WHEELCHAIR_LOCK, newLock);
+                setVehicleLock(newLock);
+                player.displayClientMessage(Component.translatable("chair.lock.locked", WheelchairLockItem.label(newLock)), true);
+            }
+        } else if (vehicleLock.equals(itemLock) || player.isCreative()) {
+            if (vehicleLock.equals(itemLock)) held.remove(ModDataComponentTypes.WHEELCHAIR_LOCK);
+            setVehicleLock(null);
+            player.displayClientMessage(Component.translatable("chair.lock.unlocked"), true);
+        } else {
+            player.displayClientMessage(Component.translatable("chair.lock.required", WheelchairLockItem.label(vehicleLock)), true);
+        }
+        return InteractionResult.CONSUME;
+    }
+
+    protected void storeVehicleLock(ItemStack stack) {
+        UUID lockId = getVehicleLock();
+        if (lockId != null) stack.set(ModDataComponentTypes.WHEELCHAIR_LOCK, lockId);
+    }
+
+    public ItemStack packStandardWheelchair() {
+        ItemStack stack = new ItemStack(ModItems.WHEELCHAIR);
+        stack.setDamageValue(stack.getMaxDamage() - durability / 20);
+        storeVehicleLock(stack);
+        return stack;
     }
 
     @Override
@@ -139,11 +201,14 @@ public class WheelchairEntity extends Mob {
     public void addAdditionalSaveData(CompoundTag compoundTag) {
         super.addAdditionalSaveData(compoundTag);
         if (usesDurability()) compoundTag.putInt("Durability", this.durability);
+        UUID lockId = getVehicleLock();
+        if (lockId != null) compoundTag.putUUID("VehicleLock", lockId);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag compoundTag) {
         super.readAdditionalSaveData(compoundTag);
+        setVehicleLock(compoundTag.hasUUID("VehicleLock") ? compoundTag.getUUID("VehicleLock") : null);
         if (usesDurability() && compoundTag.contains("Durability")) {
             this.durability = compoundTag.getInt("Durability");
         }
@@ -159,6 +224,11 @@ public class WheelchairEntity extends Mob {
     // ===== tick：撞人逻辑不变 =====
     @Override
     public void tick() {
+        if (!level().isClientSide && getVehicleLock() != null) {
+            for (Entity passenger : getPassengers()) {
+                if (passenger instanceof Player player && !requireLockAccess(player)) player.stopRiding();
+            }
+        }
         super.tick();
         if (this.level().isClientSide)
             return;
@@ -342,6 +412,12 @@ public class WheelchairEntity extends Mob {
     // ===== 以下代码与原文完全相同，不改动 =====
 
     @Override
+    protected boolean canAddPassenger(Entity passenger) {
+        return (!(passenger instanceof Player player) || level().isClientSide || hasLockAccess(player))
+                && super.canAddPassenger(passenger);
+    }
+
+    @Override
     public void addPassenger(Entity passenger) {
         super.addPassenger(passenger);
         passenger.setYRot(this.getYRot());
@@ -349,8 +425,9 @@ public class WheelchairEntity extends Mob {
 
     @Override
     public LivingEntity getControllingPassenger() {
-        if (this.getRider() instanceof LivingEntity e)
-            return e;
+        Entity rider = getRider();
+        if (rider instanceof Player player && !level().isClientSide && !hasLockAccess(player)) return null;
+        if (rider instanceof LivingEntity living) return living;
         return null;
     }
 
@@ -429,13 +506,15 @@ public class WheelchairEntity extends Mob {
 
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        InteractionResult lockAction = interactLock(player, hand);
+        if (lockAction != InteractionResult.PASS) return lockAction;
         if (!isPlayerLookingAtLowerPart(player)) {
             return InteractionResult.PASS; // 准星未指向下方 1 格区域，拒绝交互
         }
+        if (!this.level().isClientSide && !requireLockAccess(player)) return InteractionResult.CONSUME;
         if (this.getPassengers().isEmpty() && player.isShiftKeyDown()) {
             if (!this.level().isClientSide) {
-                ItemStack wheelchairItem = new ItemStack(ModItems.WHEELCHAIR);
-                wheelchairItem.setDamageValue(wheelchairItem.getMaxDamage() - this.durability / 20);
+                ItemStack wheelchairItem = packStandardWheelchair();
                 player.getCooldowns().addCooldown(ModItems.WHEELCHAIR, 40);
                 if (!player.getInventory().add(wheelchairItem)) {
                     player.drop(wheelchairItem, false);

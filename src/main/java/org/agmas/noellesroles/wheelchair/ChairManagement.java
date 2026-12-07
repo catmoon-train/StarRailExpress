@@ -71,7 +71,7 @@ public final class ChairManagement {
         var chair = target instanceof WheelchairModuleEntity part ? part.chair() : target instanceof ModularWheelchairEntity c ? c : null;
         if ("rotate".equals(req.action)) {
             if (chair != null && chair.isAlive() && p.isAlive() && !p.isSpectator() && target instanceof WheelchairModuleEntity part && p.canInteractWithEntity(part,0)
-                && p.hasLineOfSight(part) && chair.modules.containsKey(part.slot())) {
+                && p.hasLineOfSight(part) && chair.modules.containsKey(part.slot()) && chair.requireLockAccess(p)) {
                 try {
                     float angle = Float.parseFloat(req.value);
                     if (Float.isFinite(angle)) chair.rotate(part.slot(),net.minecraft.util.Mth.wrapDegrees(angle));

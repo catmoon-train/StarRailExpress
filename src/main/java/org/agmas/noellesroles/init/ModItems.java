@@ -731,6 +731,7 @@ public class ModItems {
     public static final Item CHAIR_DOCK = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("dock", 0), "chair_dock", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_MOTOR = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("motor", 0), "chair_motor", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_CANNON_SHELL = register(new Item(new Item.Properties()), "chair_cannon_shell", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
+    public static final Item CHAIR_LEAD_SHOT = register(new Item(new Item.Properties()), "chair_lead_shot", TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_CANNON = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("cannon", 0), "chair_cannon", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_WHEEL = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("wheel", 0), "chair_wheel", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_BUDGET_WHEEL = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("budget_wheel", 0), "chair_budget_wheel", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
@@ -738,6 +739,8 @@ public class ModItems {
     public static final Item WHEELCHAIR_WARRANTY = register(
             new org.agmas.noellesroles.game.roles.innocence.auto_mechanic.WheelchairWarrantyItem(),
             "wheelchair_warranty", TMMItems.WHEELCHAIR_GROUP);
+    public static final Item WHEELCHAIR_LOCK = register(
+            new org.agmas.noellesroles.wheelchair.WheelchairLockItem(), "wheelchair_lock", TMMItems.WHEELCHAIR_GROUP);
     public static final Item WHEELCHAIR = register(
             new WheelchairItem(),
             "wheelchair", ROLE_ITEMS_GROUP);

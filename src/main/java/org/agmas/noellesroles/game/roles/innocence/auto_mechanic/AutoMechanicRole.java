@@ -10,6 +10,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.content.entity.WheelchairEntity;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModItems;
@@ -22,13 +23,20 @@ import java.util.List;
 public final class AutoMechanicRole extends NormalRole {
     public AutoMechanicRole(ResourceLocation id) {
         super(id, 0x537F9B, true, false, MoodType.REAL, TMMRoles.CIVILIAN.getMaxSprintTime(), false);
+        setPassiveIncome(true);
+    }
+
+    @Override
+    public List<ItemStack> getDefaultItems() {
+        return List.of(ModItems.WHEELCHAIR_LOCK.getDefaultInstance());
     }
 
     @Override
     public List<ShopEntry> getShopEntries() {
         var entries = new ArrayList<>(moduleEntries());
         entries.addFirst(entry(ModItems.MODULAR_CHAIR, 150));
-        entries.add(entry(ModItems.CHAIR_CANNON_SHELL, 75));
+        entries.add(entry(ModItems.CHAIR_LEAD_SHOT, 50));
+        entries.add(entry(ModItems.WHEELCHAIR_LOCK, 50));
         // 保修单固定在汽修工商店第一个位置。
         entries.addFirst(entry(ModItems.WHEELCHAIR_WARRANTY, 50));
         return List.copyOf(entries);
@@ -53,11 +61,13 @@ public final class AutoMechanicRole extends NormalRole {
     @Override
     public InteractionResult rightClickEntity(Player player, Entity target) {
         if (!(target instanceof WheelchairEntity wheelchair) || target instanceof ModularWheelchairEntity
+                || player.getMainHandItem().is(ModItems.WHEELCHAIR_LOCK)
                 || !player.isAlive() || !GameUtils.isGameRunning(player) || !GameUtils.isPlayerAliveAndSurvival(player)
                 || player.hasEffect(ModEffects.SKILL_BANED) || player.hasEffect(ModEffects.SKILL_FREEZED)) {
             return InteractionResult.PASS;
         }
         if (!player.level().isClientSide) {
+            if (!wheelchair.requireLockAccess(player)) return InteractionResult.CONSUME;
             if (!wheelchair.getPassengers().isEmpty()) {
                 player.displayClientMessage(Component.translatable("message.noellesroles.warranty.chair_occupied"), true);
             } else if (!ModularChairItem.convert(wheelchair)) {

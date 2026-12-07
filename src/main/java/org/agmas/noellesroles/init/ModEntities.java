@@ -488,6 +488,12 @@ public class ModEntities {
             EntityType.Builder.<org.agmas.noellesroles.wheelchair.CannonPotatoEntity>of(org.agmas.noellesroles.wheelchair.CannonPotatoEntity::new, MobCategory.MISC)
                     .sized(.25f,.25f).clientTrackingRange(4).updateInterval(2).build("cannon_potato"));
 
+    public static final EntityType<org.agmas.noellesroles.wheelchair.CannonLeadShotEntity> CANNON_LEAD_SHOT = Registry.register(
+            BuiltInRegistries.ENTITY_TYPE, Noellesroles.id("cannon_lead_shot"),
+            EntityType.Builder.<org.agmas.noellesroles.wheelchair.CannonLeadShotEntity>of(
+                    org.agmas.noellesroles.wheelchair.CannonLeadShotEntity::new, MobCategory.MISC)
+                    .sized(.25f, .25f).clientTrackingRange(4).updateInterval(2).build("cannon_lead_shot"));
+
     @SuppressWarnings("deprecation")
     public static final EntityType<TomatoProjectileEntity> TOMATO_PROJECTILE = Registry.register(
             BuiltInRegistries.ENTITY_TYPE,

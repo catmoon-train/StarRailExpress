@@ -415,6 +415,8 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
 
     @Override public InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (player.isSpectator() || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+        var lockAction = interactLock(player, hand);
+        if (lockAction != InteractionResult.PASS) return lockAction;
         if (level().isClientSide) return InteractionResult.SUCCESS;
         var eye = player.getEyePosition();
         var end = eye.add(player.getLookAngle().scale(player.entityInteractionRange()));
@@ -424,9 +426,10 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             interactSlot(serverPlayer,targeted.get(),hand);
             return InteractionResult.CONSUME;
         }
-        if (player.isShiftKeyDown() && getPassengers().isEmpty()) {
+        if (player.isShiftKeyDown() && getPassengers().isEmpty() && requireLockAccess(player)) {
             var stack = new ItemStack(ModItems.MODULAR_CHAIR);
             stack.set(ModDataComponentTypes.CHAIR_ASSEMBLY, assembly());
+            storeVehicleLock(stack);
             give(player, stack); discard();
         }
         return InteractionResult.CONSUME;
@@ -436,6 +439,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         String id = part.slot();
         var spec = slots.get(id);
         if (parts.get(id) != part || spec == null || !canOperate(p, part)) return;
+        if (interactLock(p, hand) != InteractionResult.PASS || !requireLockAccess(p)) return;
         if (work.containsKey(id)) { tell(p, "busy"); return; }
         var held = p.getItemInHand(hand);
         var installed = modules.get(id);
@@ -470,14 +474,16 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     }
     public void conditionInput(ServerPlayer player, String slot, String input) {
         var job = work.get(slot);
-        if (job != null && job.ctx.player() == player) advance(job, job.condition.input(job.ctx, input));
+        if (job != null && job.ctx.player() == player) {
+            advance(job, hasLockAccess(player) ? job.condition.input(job.ctx, input) : Result.CANCEL);
+        }
     }
     private void advance(Work job, Result result) {
         var ctx = job.ctx;
         String id = ctx.slot();
         var held = ctx.player().getItemInHand(ctx.hand());
         var part = parts.get(id);
-        if (part == null || !canOperate(ctx.player(), part) || !ItemStack.matches(held, job.held)
+        if (part == null || !canOperate(ctx.player(), part) || !hasLockAccess(ctx.player()) || !ItemStack.matches(held, job.held)
             || (!ctx.player().isCreative() && !toolMatches(ctx.player(), ctx.gate(), job.installing))) result = Result.CANCEL;
         int elapsed = tickCount - job.start;
         if (result == null) result = job.condition.tick(ctx, elapsed);
@@ -531,7 +537,8 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
                     give(p, cargo.removeLast().copy());
                 } else {
                     if (cargo.size() >= module.capacity(ChairCatalog.INSTANCE.definitions.get(module.type()))) { tell(p, "full"); return; }
-                    if (held.has(ModDataComponentTypes.CHAIR_MODULE) || held.has(ModDataComponentTypes.CHAIR_ASSEMBLY) || !held.getItem().canFitInsideContainerItems()) {
+                    if (held.has(ModDataComponentTypes.CHAIR_MODULE) || held.has(ModDataComponentTypes.CHAIR_ASSEMBLY)
+                            || WheelchairLockItem.matches(held, getVehicleLock()) || !held.getItem().canFitInsideContainerItems()) {
                         tell(p, "invalid"); return;
                     }
                     cargo.add(held.copy()); held.shrink(held.getCount());
