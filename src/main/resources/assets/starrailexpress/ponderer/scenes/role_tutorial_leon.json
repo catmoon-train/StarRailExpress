@@ -213,9 +213,9 @@
             "label": "ponder.starrailexpress.label.skill",
             "lines": [
               {
-                "en_us": "Passive · Survivor: when only 6 players remain, gain a Blue Herb: right-click to use instantly and refresh the combat kick.",
-                "zh_cn": "被动·幸存之人：当场上仅剩 6 位玩家时，获得蓝色草药：右键立即使用，可刷新格斗体术。",
-                "zh_tw": "被動·倖存之人：當場上僅剩 6 位玩家時，獲得藍色草藥：右鍵立即使用，可刷新格鬥體術。"
+                "en_us": "Passive · Survivor: when only 6 civilians remain, gain a Blue Herb: right-click to use instantly and refresh the combat kick.",
+                "zh_cn": "被动·幸存之人：当场上仅剩 6 位平民时，获得蓝色草药：右键立即使用，可刷新格斗体术。",
+                "zh_tw": "被動·倖存之人：當場上僅剩 6 位平民時，獲得藍色草藥：右鍵立即使用，可刷新格鬥體術。"
               }
             ]
           },
@@ -284,9 +284,9 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Passive · Survivor: when only 6 players remain, gain a Blue Herb: right-click to use instantly and refresh the combat kick.",
-            "zh_cn": "被动·幸存之人：当场上仅剩 6 位玩家时，获得蓝色草药：右键立即使用，可刷新格斗体术。",
-            "zh_tw": "被動·倖存之人：當場上僅剩 6 位玩家時，獲得藍色草藥：右鍵立即使用，可刷新格鬥體術。"
+            "en_us": "Passive · Survivor: when only 6 civilians remain, gain a Blue Herb: right-click to use instantly and refresh the combat kick.",
+            "zh_cn": "被动·幸存之人：当场上仅剩 6 位平民时，获得蓝色草药：右键立即使用，可刷新格斗体术。",
+            "zh_tw": "被動·倖存之人：當場上僅剩 6 位平民時，獲得藍色草藥：右鍵立即使用，可刷新格鬥體術。"
           },
           "point": [
             3.0,
@@ -355,9 +355,9 @@
             ],
             "lines": [
               {
-                "en_us": "When only 3 players remain, gain a Red Herb: hold right-click to shield yourself (does not stack).",
-                "zh_cn": "当场上仅剩 3 位玩家时，获得红色草药：长按右键使用，为自己套上一层护盾（不可叠加）。",
-                "zh_tw": "當場上僅剩 3 位玩家時，獲得紅色草藥：長按右鍵使用，為自己套上一層護盾（不可疊加）。"
+                "en_us": "When only 3 civilians remain, gain a Red Herb: hold right-click to shield yourself (does not stack).",
+                "zh_cn": "当场上仅剩 3 位平民时，获得红色草药：长按右键使用，为自己套上一层护盾（不可叠加）。",
+                "zh_tw": "當場上僅剩 3 位平民時，獲得紅色草藥：長按右鍵使用，為自己套上一層護盾（不可疊加）。"
               }
             ]
           }
@@ -409,9 +409,9 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "When only 3 players remain, gain a Red Herb: hold right-click to shield yourself (does not stack).",
-            "zh_cn": "当场上仅剩 3 位玩家时，获得红色草药：长按右键使用，为自己套上一层护盾（不可叠加）。",
-            "zh_tw": "當場上僅剩 3 位玩家時，獲得紅色草藥：長按右鍵使用，為自己套上一層護盾（不可疊加）。"
+            "en_us": "When only 3 civilians remain, gain a Red Herb: hold right-click to shield yourself (does not stack).",
+            "zh_cn": "当场上仅剩 3 位平民时，获得红色草药：长按右键使用，为自己套上一层护盾（不可叠加）。",
+            "zh_tw": "當場上僅剩 3 位平民時，獲得紅色草藥：長按右鍵使用，為自己套上一層護盾（不可疊加）。"
           },
           "point": [
             3.0,

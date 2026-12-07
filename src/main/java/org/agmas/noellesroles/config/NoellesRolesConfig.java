@@ -525,9 +525,9 @@ public class NoellesRolesConfig implements ConfigData {
     public double leonKickSlowSeconds = 2.5;
     /** Leon (里昂) - Combat skill (kick) reach in blocks */
     public double leonKickRange = 3.5;
-    /** Leon (里昂) - Alive player count threshold to grant the blue herb */
+    /** Leon (里昂) - Alive civilian count threshold to grant the blue herb */
     public int leonBlueHerbAtPlayers = 6;
-    /** Leon (里昂) - Alive player count threshold to grant the red herb */
+    /** Leon (里昂) - Alive civilian count threshold to grant the red herb */
     public int leonRedHerbAtPlayers = 3;
 
     /** 宿命的罪人 - 不同死因数量下限（&lt;=16 人时） */

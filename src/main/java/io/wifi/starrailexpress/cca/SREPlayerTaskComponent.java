@@ -155,6 +155,10 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
         SREGameWorldComponent gameWorldComponent = SREGameWorldComponent.KEY.get(this.player.level());
         if (!gameWorldComponent.isRunning() || !GameUtils.isPlayerAliveAndSurvivalIgnoreShitSplit(this.player))
             return;
+        // 狂躁症被移除后，乱码任务不应继续占用任务栏：按厨师跳过任务的方式刷新掉，只换任务不发奖励
+        if (this.tasks.containsKey(Task.MANIC) && !isManicPlayer()) {
+            skipManicTask();
+        }
         boolean shouldSync = false;
         // 原 FIELD ordinal=0 / AFTER 位于自减的首次 GETFIELD 后；保留先读取、再 hook、再写回的顺序。
         int previousNextTaskTimer = this.nextTaskTimer;
@@ -375,6 +379,32 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
         notifyNearbyTaskComplete(sp);
         this.sync();
         return true;
+    }
+
+    /**
+     * 跳过狂躁症乱码任务：与厨师「烹饪好的菜肴」的跳过任务一致，
+     * 只清空并重新生成任务，绝不发放任务完成奖励。
+     */
+    private void skipManicTask() {
+        if (!(this.player instanceof ServerPlayer sp)) {
+            return;
+        }
+        this.tasks.clear();
+        this.parallelTaskTypes.clear();
+        this.parallelTaskGenerated = false;
+        this.currentTaskAge = 0;
+        SceneTaskManager.clear(sp);
+        TrainTask task = this.generateTask();
+        if (task != null) {
+            this.tasks.put(task.getType(), task);
+            this.timesGotten.putIfAbsent(task.getType(), 1);
+            this.timesGotten.put(task.getType(), this.timesGotten.get(task.getType()) + 1);
+            if (this.playerMoodComponent != null) {
+                this.moodWhenTaskAssigned = this.playerMoodComponent.getMood();
+            }
+        }
+        TraitorAndModifiers.MANIC_TASK_COMPLETERS.remove(sp.getUUID());
+        this.sync();
     }
 
     private static void notifyNearbyTaskComplete(ServerPlayer completingPlayer) {

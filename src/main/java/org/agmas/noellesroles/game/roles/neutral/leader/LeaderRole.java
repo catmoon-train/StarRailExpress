@@ -50,6 +50,8 @@ public class LeaderRole extends CustomWinnerRole implements EggRoleInterface {
     public LeaderRole(ResourceLocation identifier, int color, boolean isInnocent, boolean canUseKiller,
             MoodType moodType, int maxSprintTime, boolean canSeeTime) {
         super(identifier, color, isInnocent, canUseKiller, moodType, maxSprintTime, canSeeTime);
+        // 其它职业无需击杀领袖即可完成结算（与黑白、轮盘恶魔一致）
+        setNotCountedInOtherRoleVictory(true);
     }
 
     /**

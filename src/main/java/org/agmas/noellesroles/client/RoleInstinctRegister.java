@@ -576,15 +576,14 @@ public class RoleInstinctRegister {
                     return TrueFalseAndCustomResult.pass();
                 });
 
-        // 芙兰朵露
+        // 芙兰朵露：看帕秋莉的专属颜色框并入本能，开本能透视时优先显示
         RoleInstinctEvents.OBSERVER_HIGHLIGHT_EVENT.register(THRedHouseRoles.FURANDORU_ID,
                 (client, viewer, target, isInstinctEnabled) -> {
-                    if (target instanceof Player targetPlayer) {
+                    if (isInstinctEnabled && target instanceof Player targetPlayer) {
                         var targetRole = SREClient.gameComponent.getRole(targetPlayer);
                         if (RoleUtils.compareRole(targetRole, THRedHouseRoles.PACHURI))
                             return TrueFalseAndCustomResult.custom(THRedHouseRoles.PACHURI.color());
-                        if (isInstinctEnabled)
-                            return TrueFalseAndCustomResult.custom(new Color(2, 224, 2).getRGB());
+                        return TrueFalseAndCustomResult.custom(new Color(2, 224, 2).getRGB());
                     }
                     return TrueFalseAndCustomResult.pass();
                 });

@@ -22,6 +22,7 @@ import org.jetbrains.annotations.NotNull;
 
 import io.wifi.starrailexpress.api.data.RoleDataContext;
 import io.wifi.starrailexpress.api.impl.SimpleRoleData;
+import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
@@ -34,8 +35,8 @@ import net.minecraft.world.item.ItemStack;
  * 里昂组件 —— 被动「幸存之人」。
  *
  * <p>
- * 作为那场危机的幸存者，里昂会在场上人数减少到特定阈值时获得救命草药：
- * 当存活玩家剩下 {@link NoellesRolesConfig#leonBlueHerbAtPlayers} 位时获得蓝色草药
+ * 作为那场危机的幸存者，里昂会在场上平民减少到特定阈值时获得救命草药：
+ * 当存活平民剩下 {@link NoellesRolesConfig#leonBlueHerbAtPlayers} 位时获得蓝色草药
  * （右键立即刷新格斗体术），当剩下 {@link NoellesRolesConfig#leonRedHerbAtPlayers} 位时
  * 获得红色草药（长按右键为自己套上一层不可叠加的护盾）。每种草药一局仅发放一次。
  */
@@ -60,7 +61,8 @@ public class LeonRoleData extends SimpleRoleData {
             return;
         }
 
-        long alive = GameUtils.getAlivePlayerCount(player.level());
+        // 按真实平民数统计：getAllegianceRole 不受伪装影响，好人方中立也不算平民
+        long alive = SREGameWorldComponent.KEY.get(player.level()).getAlivePlayerRoleTeamInfo().innocent;
 
         if (!blueHerbGiven && alive <= NoellesRolesConfig.HANDLER.instance().leonBlueHerbAtPlayers) {
             blueHerbGiven = true;
