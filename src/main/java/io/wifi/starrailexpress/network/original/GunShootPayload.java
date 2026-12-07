@@ -78,6 +78,7 @@ public record GunShootPayload(int target) implements CustomPacketPayload {
                 return;
             }
             ItemStack mainHandStack = player.getMainHandItem();
+            if (org.agmas.noellesroles.role_data.killer.SpellbreakerRoleData.blocksRoleItem(player, mainHandStack)) return;
             if (player.isSpectator()) {
                 return;
             }

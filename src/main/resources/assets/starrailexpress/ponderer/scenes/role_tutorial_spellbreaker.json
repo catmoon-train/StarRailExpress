@@ -127,14 +127,14 @@
             "label": "ponder.starrailexpress.label.skill",
             "lines": [
               {
-                "en_us": "Press G to unleash an anti-magic field: non-Killers within 50 blocks cannot use skills or open their inventory for 30s and gain a Wonderland filter.",
-                "zh_cn": "按G释放破法力场：50格内非杀手玩家30秒内无法使用技能或打开背包，并获得仙境滤镜。",
-                "zh_tw": "按G釋放破法力場：50格內非殺手玩家30秒內無法使用技能或打開背包，並獲得仙境濾鏡。"
+                "en_us": "Anti-Magic Field: For 30 seconds, players outside the Killer faction within 50 blocks cannot use skills or role items or open their inventory, and gain a Wonderland filter. Cooldown: 130 seconds.",
+                "zh_cn": "破法领域：50 格内的非杀手阵营玩家在 30 秒内无法使用技能和职业物品，也无法打开背包，并获得仙境滤镜。冷却 130 秒。",
+                "zh_tw": "破法領域：50 格內的非殺手陣營玩家在 30 秒內無法使用技能和職業物品，也無法打開背包，並獲得仙境濾鏡。冷卻 130 秒。"
               },
               {
-                "en_us": "Anti-Magic Potion: use on a player to make their next skill attempt fail and lock skills for 30s (45s duration).",
-                "zh_cn": "破法药剂：对玩家使用后使其下一次技能尝试失败，并进入30秒技能封禁,45s有效。",
-                "zh_tw": "破法藥劑：對玩家使用後使其下一次技能嘗試失敗，並進入30秒技能封禁,45s有效。"
+                "en_us": "Anti-Magic Potion: The target's next skill attempt within 80 seconds fails, disabling their skills and slowing them for 20 seconds.",
+                "zh_cn": "破法药剂：目标在 80 秒内的下一次技能会失败，随后被封禁技能并减速 20 秒。",
+                "zh_tw": "破法藥劑：目標在 80 秒內的下一次技能會失敗，隨後被封禁技能並減速 20 秒。"
               }
             ]
           },
@@ -187,9 +187,9 @@
             ],
             "lines": [
               {
-                "en_us": "Press G to unleash an anti-magic field: non-Killers within 50 blocks cannot use skills or open their inventory for 30s and gain a Wonderland filter.",
-                "zh_cn": "按G释放破法力场：50格内非杀手玩家30秒内无法使用技能或打开背包，并获得仙境滤镜。",
-                "zh_tw": "按G釋放破法力場：50格內非殺手玩家30秒內無法使用技能或打開背包，並獲得仙境濾鏡。"
+                "en_us": "Activate Anti-Magic Field to stop players outside the Killer faction from using skills or role items or opening their inventory.",
+                "zh_cn": "释放破法领域，使范围内的非杀手阵营玩家无法使用技能和职业物品，也无法打开背包。",
+                "zh_tw": "釋放破法領域，使範圍內的非殺手陣營玩家無法使用技能和職業物品，也無法打開背包。"
               }
             ]
           },
@@ -203,9 +203,9 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Press G to unleash an anti-magic field: non-Killers within 50 blocks cannot use skills or open their inventory for 30s and gain a Wonderland filter.",
-            "zh_cn": "按G释放破法力场：50格内非杀手玩家30秒内无法使用技能或打开背包，并获得仙境滤镜。",
-            "zh_tw": "按G釋放破法力場：50格內非殺手玩家30秒內無法使用技能或打開背包，並獲得仙境濾鏡。"
+            "en_us": "The field affects players within 50 blocks for 30 seconds and has a 130-second cooldown.",
+            "zh_cn": "破法领域影响 50 格内的玩家，效果持续 30 秒，技能冷却 130 秒。",
+            "zh_tw": "破法領域影響 50 格內的玩家，效果持續 30 秒，技能冷卻 130 秒。"
           },
           "point": [
             3.0,
@@ -282,9 +282,9 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Anti-Magic Potion: use on a player to make their next skill attempt fail and lock skills for 30s (45s duration).",
-            "zh_cn": "破法药剂：对玩家使用后使其下一次技能尝试失败，并进入30秒技能封禁,45s有效。",
-            "zh_tw": "破法藥劑：對玩家使用後使其下一次技能嘗試失敗，並進入30秒技能封禁,45s有效。"
+            "en_us": "Anti-Magic Potion: The target's next skill attempt within 80 seconds fails, disabling their skills and slowing them for 20 seconds.",
+            "zh_cn": "破法药剂：目标在 80 秒内的下一次技能会失败，随后被封禁技能并减速 20 秒。",
+            "zh_tw": "破法藥劑：目標在 80 秒內的下一次技能會失敗，隨後被封禁技能並減速 20 秒。"
           },
           "point": [
             3.0,
@@ -374,9 +374,9 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Silence Totem: throw a hidden totem; for 30s non-Killers within 6 blocks keep Slowness I and Blindness. Only one totem at a time.",
-            "zh_cn": "沉默图腾：投掷隐形图腾，30秒内使6格内非杀手玩家持续缓慢I与失明。同一时间只能存在一个图腾。",
-            "zh_tw": "沉默圖騰：投擲隱形圖騰，30秒內使6格內非殺手玩家持續緩慢I與失明。同一時間只能存在一個圖騰。"
+            "en_us": "Switch to your second skill to obtain one Silence Totem on a 90-second cooldown. It lasts up to 30 seconds and applies Slowness II and Blindness I within 8 blocks to players who cannot use Killer abilities. Only one usable or active totem at a time.",
+            "zh_cn": "切换到第二技能可领取一个沉默图腾，冷却 90 秒。图腾最多存在 30 秒，落地后使 8 格内不能使用杀手能力的玩家受到缓慢 II 和失明 I。同一时间只能持有或投放一个可用图腾。",
+            "zh_tw": "切換到第二技能可領取一個沉默圖騰，冷卻 90 秒。圖騰最多存在 30 秒，落地後使 8 格內不能使用殺手能力的玩家受到緩慢 II 和失明 I。同一時間只能持有或投放一個可用圖騰。"
           },
           "point": [
             3.0,

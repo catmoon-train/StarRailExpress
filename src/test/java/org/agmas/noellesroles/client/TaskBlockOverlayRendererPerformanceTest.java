@@ -39,15 +39,15 @@ class TaskBlockOverlayRendererPerformanceTest {
         String source = rendererSource();
         String render = between(source, "public static void render(WorldRenderContext renderContext)",
                 "private static boolean isActiveSabotageRepairBlock");
-        String loop = render.substring(render.indexOf("for (var set : NoellesrolesClient.taskBlocks.entrySet())"));
-        int stateRead = loop.indexOf("BlockState block = renderContext.world().getBlockState(pos);");
+        String loop = between(render, "for (var entry : NoellesrolesClient.taskBlocks.entrySet())", "TaskHighlightGroups.merge");
+        int stateRead = loop.indexOf("BlockState state = world.getBlockState(pos);");
         assertTrue(stateRead > 0);
         String beforeRead = compact(loop.substring(0, stateRead));
         assertTrue(beforeRead.contains("if (TaskBlockOverlayVisibility.isOutsideDistance(pos.getX(), pos.getY(), pos.getZ(), "
                 + "cameraPos.x, cameraPos.y, cameraPos.z, maxRenderDistance)) { continue; }"));
         assertFalse(beforeRead.contains("shouldDisplay["));
         assertFalse(beforeRead.contains("isTaskInstinctTypeShowable("));
-        assertEquals(stateRead + "BlockState block = ".length(), loop.indexOf("renderContext.world().getBlockState(pos)"));
+        assertEquals(stateRead + "BlockState state = ".length(), loop.indexOf("world.getBlockState(pos)"));
         assertTrue(render.contains("Vec3 cameraPos = renderContext.camera().getPosition();"));
         assertTrue(compact(render).contains("int maxRenderDistance = TaskBlockOverlayVisibility.maxDistanceSquared( "
                 + "SREClientConfig.instance().isUltraPerfMode());"));
@@ -66,14 +66,12 @@ class TaskBlockOverlayRendererPerformanceTest {
 
     @Test void activeRepairBlocksStillBypassTaskTypeAndCustomVisibilityGates() throws Exception {
         String source = rendererSource();
-        String loop = between(source, "for (var set : NoellesrolesClient.taskBlocks.entrySet())", "switch (type)");
-        String repairBranch = compact(loop.substring(loop.indexOf("if (isActiveSabotageRepairBlock(block))")));
+        String repairBranch = compact(between(source, "if (isActiveSabotageRepairBlock(state))", "} else {"));
         assertFalse(repairBranch.contains("shouldDisplay["));
         assertFalse(repairBranch.contains("isTaskInstinctTypeShowable("));
         assertFalse(repairBranch.contains("shouldRenderTaskInstinct("));
-        assertTrue(repairBranch.contains("it.taskInstinctRenderColor(block, pos, player)"));
-        assertTrue(repairBranch.contains("float alpha = c.getAlpha() / 255f;"));
-        assertTrue(repairBranch.contains("renderVisibleBlockOverlay(renderContext, pos, c, alpha, world, cameraPos); continue;"));
+        assertTrue(repairBranch.contains("taskInstinctRenderColor(state, pos, player)"));
+        assertTrue(source.contains("TaskHighlightGroups.merge(visible,"));
 
         String repairPredicate = compact(between(source, "private static boolean isActiveSabotageRepairBlock",
                 "private static boolean isBellMeetingEnabled"));

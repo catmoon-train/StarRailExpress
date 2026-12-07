@@ -160,6 +160,8 @@ public class ModEffects {
             new SimpleMobEffect(MobEffectCategory.HARMFUL, 0xFFFFFF));
     public static final Holder<MobEffect> USED_BANED = register("used_baned",
             new SimpleMobEffect(MobEffectCategory.HARMFUL, 0xFFFFFF));
+    public static final Holder<MobEffect> ROLE_ITEM_BANED = register("role_item_baned",
+            new SimpleMobEffect(MobEffectCategory.HARMFUL, 0x842EAA));
     public static final Holder<MobEffect> MOVEMENT_KEY_BLOCK = register("movement_key_block",
             new SimpleMobEffect(MobEffectCategory.HARMFUL, 0xFF8C00));
 

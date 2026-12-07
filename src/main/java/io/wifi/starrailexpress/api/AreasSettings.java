@@ -333,6 +333,10 @@ public class AreasSettings {
     @Category("event")
     public boolean halloweenEventEnabled = false;
 
+    /** 圣诞节活动，仅谋杀模式生效。 */
+    @Category("event")
+    public boolean christmasEventEnabled = false;
+
     /**
      * 万圣残月的固定生成坐标（脚底所在方块）。
      *

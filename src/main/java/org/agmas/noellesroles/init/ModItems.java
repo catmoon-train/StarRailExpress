@@ -52,6 +52,7 @@ import static io.wifi.starrailexpress.index.TMMItems.*;
 @SuppressWarnings("unchecked")
 
 public class ModItems {
+    private static final java.util.Set<Item> ROLE_ITEMS = new java.util.HashSet<>();
     public static final ItemRegistrar registrar = new ItemRegistrar(Noellesroles.MOD_ID);
 
     public static final Item GHOST_ART_VEIL = register(new GhostArtItem(GhostArt.VEIL), "ghost_art_veil", TOOLS_GROUP);
@@ -1736,8 +1737,20 @@ public class ModItems {
         allGroups[extraGroups.length] = NOELLESROLES_ALL_GROUP;
         var registeredItem = registrar.create(id, item, allGroups);
         TMMDescItems.introItems.add(registeredItem);
+        if (java.util.Arrays.asList(extraGroups).contains(ROLE_ITEMS_GROUP)) {
+            ROLE_ITEMS.add(registeredItem);
+        }
 
         return registeredItem;
+    }
+
+    public static boolean isRoleItem(net.minecraft.world.item.ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        Item item = stack.getItem();
+        return ROLE_ITEMS.contains(item) || item == SHERIFF_REVOLVER || item == PATROLLER_REVOLVER
+                || item == BANDIT_REVOLVER || item == EXECUTIONER_GUN || item == ZERO_ONE_FIVE_GUN
+                || item == NINJA_KNIFE || item == BARBARIAN_KNIFE || item == DESPERADO_KNIFE
+                || item == DESPERADO_GUN || item == STALKER_KNIFE || item == NIAOSHOU_SHOU_KNIFE;
     }
 
     public static void init() {

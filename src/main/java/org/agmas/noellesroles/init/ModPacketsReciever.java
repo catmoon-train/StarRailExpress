@@ -792,6 +792,7 @@ public class ModPacketsReciever {
         return;
       ItemStack mainHandItem = player.getMainHandItem();
       if (org.agmas.noellesroles.game.roles.innocence.decree.DecreeService.blocksUse(player, mainHandItem)) return;
+      if (org.agmas.noellesroles.role_data.killer.SpellbreakerRoleData.blocksRoleItem(player, mainHandItem)) return;
       if (org.agmas.noellesroles.content.item.TomatoItem.tryThrow(player)) {
         return;
       }

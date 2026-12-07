@@ -38,7 +38,17 @@ public class SilenceTotemItem extends ChargeableThrowableItem {
     @Override
     protected boolean canStartCharging(Level world, Player user, ItemStack stack, InteractionHand hand) {
         SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(world);
-        return gameWorld.isRunning() && GameUtils.isPlayerAliveAndSurvival(user);
+        return gameWorld.isRunning() && GameUtils.isPlayerAliveAndSurvival(user)
+                && (world.isClientSide || SpellbreakerRoleData.canThrowTotem(stack,
+                        RoleData.getNullable(SpellbreakerRoleData.class, user)));
+    }
+
+    @Override
+    public void releaseUsing(ItemStack stack, Level level, LivingEntity user, int remainingUseTicks) {
+        if (user instanceof Player player && canStartCharging(level, player, stack, player.getUsedItemHand())
+                && !SpellbreakerRoleData.blocksRoleItem(player, stack)) {
+            super.releaseUsing(stack, level, user, remainingUseTicks);
+        }
     }
 
     @Override
@@ -51,20 +61,13 @@ public class SilenceTotemItem extends ChargeableThrowableItem {
         if (!(user instanceof net.minecraft.server.level.ServerPlayer player)) {
             return;
         }
-        // 不再限制职业：任何存活玩家都能投掷沉默图腾；
-        // 破法者自己额外维护「当前在场的主动图腾」状态，其它职业跳过这部分即可。
         var component = RoleData.getNullable(SpellbreakerRoleData.class, player);
-        if (component != null) {
-            component.discardActiveTotem((net.minecraft.server.level.ServerLevel) level);
-        }
-
         SilenceTotemEntity totem = new SilenceTotemEntity(ModEntities.SILENCE_TOTEM, level);
         totem.setOwner(player);
         totem.setPosRaw(player.getX(), player.getEyeY() - 0.1, player.getZ());
         totem.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, velocity, 1.0F);
-        level.addFreshEntity(totem);
-        if (component != null) {
-            component.setActiveTotem(totem);
+        if (level.addFreshEntity(totem) && component != null) {
+            component.onTotemThrown(totem, stack);
         }
     }
 }

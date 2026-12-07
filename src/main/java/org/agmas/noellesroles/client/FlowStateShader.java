@@ -22,11 +22,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.EffectInstance;
 import net.minecraft.client.renderer.PostPass;
+import net.minecraft.world.entity.Pose;
 
 /**
  * Flow mode ("心流模式") post-processing shader:
  * When the player has the MEDITATE ("蹲下思考") task and crouches,
  * the surrounding world gradually darkens while keeping HUD and task info crisp.
+ * Prone/crawling ({@link Pose#SWIMMING}) never activates the effect.
  */
 public final class FlowStateShader {
     public static final FlowStateShader INSTANCE = new FlowStateShader();
@@ -47,7 +49,11 @@ public final class FlowStateShader {
     }
 
     public static boolean shouldActivate(LocalPlayer player) {
-        if (player == null || SREClient.isPlayerSpectator() || !player.isCrouching()) {
+        if (player == null || SREClient.isPlayerSpectator()) {
+            return false;
+        }
+        // 只有蹲下姿态才触发；趴下/匍匐用的是 SWIMMING 姿态，必须排除
+        if (player.getPose() != Pose.CROUCHING) {
             return false;
         }
         SREPlayerTaskComponent taskComponent = SREPlayerTaskComponent.KEY.get(player);
@@ -71,6 +77,12 @@ public final class FlowStateShader {
         }
         float dt = Math.min(0.1f, Math.max(0.0f, (now - lastUpdateNanos) / 1_000_000_000.0f));
         lastUpdateNanos = now;
+
+        // 趴下/匍匐时立即撤掉滤镜，避免从蹲下切换过去后还残留
+        if (player.getPose() == Pose.SWIMMING) {
+            flowIntensity = 0.0f;
+            return;
+        }
 
         if (shouldActivate(player)) {
             flowIntensity = Math.min(1.0f, flowIntensity + 0.7f * dt);

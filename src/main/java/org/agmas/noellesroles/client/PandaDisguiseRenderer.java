@@ -68,11 +68,21 @@ public class PandaDisguiseRenderer {
         panda.walkAnimation.position = player.walkAnimation.position;
         panda.walkAnimation.speedOld = player.walkAnimation.speedOld;
         panda.walkAnimation.speed = player.walkAnimation.speed;
-        // 复制本体的 tickCount，让熊猫模型的年龄类动画（头部摆动等）继续推进
-        panda.tickCount = player.tickCount;
-        // 吃竹子：让熊猫摆出吃竹子姿势（Panda#isEating 由同步数据 EAT_COUNTER 决定）。
-        // 这只熊猫从未入世界、不会自己 tick 递减，所以每帧显式设定/清零。
-        panda.eat(PandaState.isEating(player));
+        // 吃竹子：原版 PandaModel#setupAnim 只在 sitAmount > 0 时绘制进食姿势，
+        // 而 sitAmount / EAT_COUNTER 由 Panda#tick 推进；只 eat(true) 不会有任何表现。
+        boolean eating = PandaState.isEating(player);
+        if (panda.isEating() != eating) {
+            panda.eat(eating);
+        }
+        if (panda.isSitting() != eating) {
+            panda.sit(eating);
+        }
+        // 熊猫不入世界，Level 不会替它推进 tick；按玩家 tick 补一次，让坐姿插值、
+        // 进食计数与吃竹子粒子/音效按原版节奏推进（渲染帧率不影响动画速度）。
+        if (panda.tickCount != player.tickCount) {
+            panda.tickCount = player.tickCount;
+            panda.tick();
+        }
         panda.setDeltaMovement(0.0, 0.0, 0.0);
         // 刻意不复制玩家的隐身状态：黑白形态常带隐身（用来隐藏药水气泡），
         // 熊猫本体必须照常显示，否则伪装直接消失。
