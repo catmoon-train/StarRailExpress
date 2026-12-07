@@ -4037,6 +4037,9 @@ public class ModRoles {
 
     public static void init() {
         BounsRoles.init();
+        org.agmas.noellesroles.game.christmas.role.SantaRole.register();
+        org.agmas.noellesroles.game.christmas.role.GoblinRole.register();
+        org.agmas.noellesroles.game.christmas.role.ReindeerRole.register();
         org.agmas.noellesroles.game.roles.neutral.eagle.EagleRole.register();
         org.agmas.noellesroles.game.roles.neutral.investor.InvestorRole.register();
         INVESTOR.addTwoWayOpposingRole(LENDER);

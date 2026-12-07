@@ -673,6 +673,7 @@ public class NoellesrolesClient implements ClientModInitializer {
         DreadlordDreadClient.register();
         DreadlordClientFx.register();
         org.agmas.noellesroles.game.halloween.HalloweenClient.register();
+        org.agmas.noellesroles.game.christmas.ChristmasClient.register();
         CommonClientHudRenderer.registerRenderersEvent();
         WorldRenderEvents.AFTER_TRANSLUCENT.register((renderContext) -> {
             TaskBlockOverlayRenderer.render(renderContext);

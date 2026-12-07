@@ -1,4 +1,13 @@
 {
+  "item.noellesroles.christmas_festive_ornament.desc": "完成任务有45%概率获得，挂在圣诞树上可获得15金币并推进钟声进度。",
+  "item.noellesroles.christmas_wish_gift_box.desc": "由圣诞爷爷或驯鹿信使交给指定心愿目标。",
+  "item.noellesroles.christmas_public_gift_box.desc": "打开获得随机节日奖励。",
+  "item.noellesroles.christmas_prank_gift_box.desc": "捣蛋地精可放置假礼盒，打开后随机触发恶作剧。",
+  "item.noellesroles.christmas_coal_bomb_gift_box.desc": "打开后触发倒计时，若未及时解除便会被淘汰。",
+  "item.noellesroles.christmas_hot_cocoa.desc": "右键解除煤炭爆竹倒计时并恢复心情。",
+  "item.noellesroles.christmas_gingerbread_charm.desc": "在煤炭爆竹触发时自动消耗以免除淘汰。",
+  "item.noellesroles.christmas_sleigh_bell.desc": "右键获得5秒速度提升。",
+  "item.noellesroles.christmas_task_skip_ticket.desc": "右键跳过一个当前任务。" ,
   "item.noellesroles.wheelchair_warranty.desc": "对局中，其他职业的存活玩家手持保修单右键，可打开自己的配件商店。每位玩家每局随机抽取 1 至 3 种模块，同一局内货源固定。保修单可重复使用，模块不限购买次数。",
   "item.noellesroles.chair_budget_wheel.desc": "手持模块右键轮位即可安装。速度系数为 0.75。",
   "item.noellesroles.chair_advanced_wheel.desc": "手持模块右键轮位即可安装。速度系数为 1.25。",

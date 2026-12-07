@@ -1,4 +1,13 @@
 {
+  "item.noellesroles.christmas_festive_ornament.desc": "Earned with a 45% chance from tasks. Hang on a Christmas tree for 15 coins and chime progress.",
+  "item.noellesroles.christmas_wish_gift_box.desc": "Santa or Reindeer can deliver this gift to its designated recipient.",
+  "item.noellesroles.christmas_public_gift_box.desc": "Open for a random festive reward.",
+  "item.noellesroles.christmas_prank_gift_box.desc": "Goblin can place a fake gift that triggers random mischief when opened.",
+  "item.noellesroles.christmas_coal_bomb_gift_box.desc": "Opening starts a countdown. Disarm it in time to avoid elimination.",
+  "item.noellesroles.christmas_hot_cocoa.desc": "Right-click to disarm a coal bomb and restore mood.",
+  "item.noellesroles.christmas_gingerbread_charm.desc": "Automatically consumed to prevent elimination when a coal bomb goes off.",
+  "item.noellesroles.christmas_sleigh_bell.desc": "Right-click for a five-second speed boost.",
+  "item.noellesroles.christmas_task_skip_ticket.desc": "Right-click to skip a current task.",
   "item.noellesroles.wheelchair_warranty.desc": "During a match, a living player with another role can right-click with the warranty to open their shop. Each player gets a selection of 1 to 3 modules that stays the same for the round. The warranty is reusable, and each module can be purchased any number of times.",
   "item.noellesroles.chair_budget_wheel.desc": "Hold the module and right-click a wheel mount to install it. Its speed multiplier is 0.75.",
   "item.noellesroles.chair_advanced_wheel.desc": "Hold the module and right-click a wheel mount to install it. Its speed multiplier is 1.25.",
