@@ -28,7 +28,8 @@ public abstract class GhostArtContainerMixin {
         boolean relic = clicked.getItem() instanceof GhostWardRelicItem || carried.getItem() instanceof GhostWardRelicItem || swapped.getItem() instanceof GhostWardRelicItem;
         boolean bundleTransfer = (art || relic)
                 && (clicked.getItem() instanceof BundleItem || carried.getItem() instanceof BundleItem);
-        if ((art && menu != player.inventoryMenu) || bundleTransfer
+        boolean artThrow = art && action == ClickType.THROW && SackGhostItems.canDropArt(player);
+        if ((art && menu != player.inventoryMenu && !artThrow) || bundleTransfer
                 || ((art || relic) && action == ClickType.CLONE)
                 || (relic && !SackGhostItems.eligibleRelicCarrier(player) && action != ClickType.THROW)) ci.cancel();
     }
