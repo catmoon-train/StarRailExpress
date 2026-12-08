@@ -30,7 +30,6 @@ import io.wifi.starrailexpress.index.TMMSounds;
 import io.wifi.starrailexpress.index.tag.TMMItemTags;
 import io.wifi.starrailexpress.network.PacketTracker;
 import io.wifi.starrailexpress.util.BrokenGunDropUtils;
-import io.wifi.starrailexpress.game.modes.funny.SREDarkRoleGameMode;
 import io.wifi.starrailexpress.util.SREItemUtils;
 import io.wifi.starrailexpress.util.Scheduler;
 import io.wifi.starrailexpress.util.TrueFalseResult;
@@ -169,8 +168,7 @@ public record GunShootPayload(int target) implements CustomPacketPayload {
                 }
                 if (backfire) {
                     GameUtils.killPlayer(player, true, null, GameConstants.DeathReasons.BACKFIRE);
-                } else if ((shouldDropRevolver || shouldDropBrokenKillerGun)
-                        && !SREDarkRoleGameMode.usesDropOnlyGunPenalty(player, target)) {
+                } else if (shouldDropRevolver || shouldDropBrokenKillerGun) {
                     {
                         Scheduler.schedule(() -> {
                             {

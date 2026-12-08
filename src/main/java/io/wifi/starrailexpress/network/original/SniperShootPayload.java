@@ -15,8 +15,6 @@
 
 package io.wifi.starrailexpress.network.original;
 
-import io.wifi.starrailexpress.game.modes.funny.SREDarkRoleGameMode;
-
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREPlayerMoodComponent;
@@ -200,7 +198,7 @@ public record SniperShootPayload(Action action, int targetOrShooterId, @Nullable
                         }
                         if (backfire) {
                             GameUtils.killPlayer(player, true, null, GameConstants.DeathReasons.SNIPER_RIFLE_BACKFIRE);
-                        } else if (shouldDropRevolver && !SREDarkRoleGameMode.usesDropOnlyGunPenalty(player, target)) {
+                        } else if (shouldDropRevolver) {
                             Scheduler.schedule(() -> {
                                 {
                                     boolean flag = false;
