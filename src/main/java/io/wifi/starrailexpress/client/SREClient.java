@@ -666,8 +666,12 @@ public class SREClient implements ClientModInitializer {
 
                     boolean keycode = Minecraft.getInstance().options.keyShift.isDown();
                     if (client.screen != null || keycode) {
-                        SecurityCameraClientState.setSecurityMode(false);
-                        Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
+                        if (SecurityCameraClientState.isArenaViewer()) {
+                            SecurityCameraClientState.requestArenaExit();
+                        } else {
+                            SecurityCameraClientState.setSecurityMode(false);
+                            Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
+                        }
                     }
                 }
             }
@@ -872,6 +876,11 @@ public class SREClient implements ClientModInitializer {
             client.execute(io.wifi.starrailexpress.client.plush.ClientPlushPoseCache::syncSavedPoseToServer);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
+            if (SecurityCameraClientState.isArenaViewer()) {
+                SecurityCameraClientState.setSecurityMode(false);
+                SecurityCameraClientState.setArenaViewer(false);
+                client.options.setCameraType(CameraType.FIRST_PERSON);
+            }
             io.wifi.starrailexpress.client.plush.ClientPlushPoseCache.clear();
             FourthRoomClientState.clear();
             FourthRoomCameraDirector.clear();

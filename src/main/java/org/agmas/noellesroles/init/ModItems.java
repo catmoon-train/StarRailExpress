@@ -1605,6 +1605,9 @@ public class ModItems {
             new org.agmas.noellesroles.content.item.RivalLongbladeItem(
                     org.agmas.noellesroles.content.item.RivalLongbladeItem.createProperties()),
             "rival_longblade", ROLE_ITEMS_GROUP, WEAPONS_GROUP);
+    public static final Item RIVAL_BLADES_VIEWER = register(
+            new org.agmas.noellesroles.content.item.RivalBladesViewerItem(new Item.Properties().stacksTo(1)),
+            "rival_blades_viewer", TOOLS_GROUP);
 
     public static final Item STONE_SPEAR = register(
             new org.agmas.noellesroles.game.command_block.item.StoneSpearItem(

@@ -548,6 +548,7 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
                 amon.resumeAfterRefugee(entry.getValue());
         }
         suspendedAmons.clear();
+        org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesArena.restoreAfterRefugee(serverLevel);
         SREGameWorldComponent.KEY.get(level).sync();
         bodies.clear();
         ModEventsRegister.reJudgeSpectatorsPenalty(level);

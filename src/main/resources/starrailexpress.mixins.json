@@ -59,7 +59,9 @@
     "util.EntitySelectorMixin",
     "world.ChunkSerializerMixin",
     "world.SceneAssetDirtyMixin",
-    "server.ChunkMapInvoker"
+    "server.ChunkMapInvoker",
+    "server.ArenaViewerChunkMapMixin",
+    "server.ArenaViewerEntityTrackingMixin"
   ],
   "injectors": {
     "defaultRequire": 1

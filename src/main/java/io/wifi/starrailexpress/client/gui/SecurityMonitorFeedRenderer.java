@@ -77,6 +77,7 @@ public final class SecurityMonitorFeedRenderer {
         Minecraft minecraft = Minecraft.getInstance();
         boolean securityMode = SecurityCameraClientState.isInSecurityMode();
         boolean reporterMode = ReporterTerminalClient.isActive();
+        if (!reporterMode && SecurityCameraClientState.isArenaViewer()) return;
         if ((!securityMode && !reporterMode)
                 || !SREClientConfig.instance().enableSecurityCameraHUD
                 || minecraft.level == null || minecraft.player == null) {

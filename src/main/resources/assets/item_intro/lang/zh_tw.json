@@ -350,5 +350,6 @@
   "item.starrailexpress.anniversary_candy_white.desc": "週年慶糖果。食用後會緩緩升空變白，隨後長出小翅膀慢慢降落。",
   "item.starrailexpress.anniversary_candy_pink.desc": "週年慶糖果。食用後把自己炸上天，並炸死附近的玩家。",
   "item.noellesroles.rival_longblade.desc": "對立雙刃專屬長刀。\n對決期間擁有四段連招（橫斬 → 逆撩 → 空揮突進刺 → 終結劈）、右鍵格擋架勢，並在格擋瞬間或同時出刀時觸發拚刀 AB 角力。\n宿敵陣亡後自動退化為白板長刀。",
+  "item.noellesroles.rival_blades_viewer.desc": "鬥場開啟時，每名玩家會獲得一個觀戰器。\n右鍵觀看對決。\n觀戰時可用左鍵或右鍵在四個視角間切換，按潛行鍵或 Esc 退出。\n丟棄觀戰器或鬥場關閉時，觀戰器會消失。",
   "item.noellesroles.match_ball.desc": "前鋒專屬 3D 比賽用球，具有真實彈跳與滾動物理。命中玩家造成擊退、短暫減速、所有技能冷卻 +40%、5 秒無法使用物品，並造成 6 點基礎虛擬傷害（自身每擁有 10% 移速加成額外 +1 點傷害）。球在落空時會變成滾動的球，持續 5 秒：前鋒靠近可回收並返還 50 金幣，其它玩家右鍵滾動的球可以將其踩碎。"
 }

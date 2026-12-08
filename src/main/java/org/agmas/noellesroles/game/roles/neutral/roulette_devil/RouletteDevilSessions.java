@@ -21,11 +21,13 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.content.block_entity.DevilRouletteTableEntity;
 import org.agmas.noellesroles.game.minigame.roulette.RouletteItems;
@@ -68,6 +70,14 @@ public final class RouletteDevilSessions {
     public static boolean inDuel(UUID id) { return PLAYERS.containsKey(id); }
     public static boolean locked(UUID id) { return inDuel(id) && !BYPASS.contains(id); }
     public static boolean settlingDeath(UUID id) { return DEATHS.contains(id); }
+    public static boolean containsActiveRoom(ServerLevel level, Vec3 pos) {
+        for (Session s : PLAYERS.values()) {
+            if (s.entered && !s.closed && s.room.level == level && s.room.bounds.contains(pos)
+                    && !s.table.isRemoved() && s.table.isGameActive()) return true;
+        }
+        return false;
+    }
+
     public static boolean positionAllowed(ServerPlayer p, double x, double y, double z) {
         Session s = PLAYERS.get(p.getUUID());
         if (s == null) return true;

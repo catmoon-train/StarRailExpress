@@ -34,4 +34,7 @@ public interface ChunkMapInvoker {
 
     @Invoker("applyChunkTrackingView")
     void sre$applyChunkTrackingView(ServerPlayer player, ChunkTrackingView view);
+
+    @Invoker("updateChunkTracking")
+    void sre$updateChunkTracking(ServerPlayer player);
 }

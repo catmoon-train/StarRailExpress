@@ -31,6 +31,7 @@ import org.agmas.noellesroles.init.ModItems;
 public class ServerDropManager {
     public static boolean onDrop(ServerPlayer player, boolean dropAll) {
         ItemStack itemStack = player.getMainHandItem();
+        if (itemStack.is(ModItems.RIVAL_BLADES_VIEWER)) return true;
         if (!player.isCreative() && itemStack.is(ModItems.LOAN_CONTRACT)
                 && !LoanContractItem.canBeDroppedBy(itemStack, player.getUUID())) {
             return false;
