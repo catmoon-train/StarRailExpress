@@ -67,7 +67,7 @@ public class SRECustomRoleGameMode extends SREMurderGameMode {
     public void initializeGame(ServerLevel serverWorld, SREGameWorldComponent gameWorldComponent,
             List<ServerPlayer> players) {
         gameWorldComponent.clearRoleMap();
-        selectionTick = SREConfig.instance().customRoleModeForceSelectTime * 20;
+        selectionTick = getSelectionTicks(players.size());
         roleSelectTimeout = serverWorld.getGameTime() + selectionTick;
         ArrayList<ServerPlayer> unassignedPlayers = new ArrayList<>(players);
         for (ServerPlayer player : unassignedPlayers) {
@@ -129,6 +129,10 @@ public class SRECustomRoleGameMode extends SREMurderGameMode {
         int modifierRoleCount = (int) ((float) players.size()
                 * HarpyModLoaderConfig.HANDLER.instance().modifierMultiplier);
         assignModifiers(modifierRoleCount, serverWorld, gameWorldComponent, players);
+    }
+
+    protected int getSelectionTicks(int playerCount) {
+        return SREConfig.instance().customRoleModeForceSelectTime * 20;
     }
 
     public void getRolesAndAssignTeams(ServerLevel serverWorld, SREGameWorldComponent gameWorldComponent,

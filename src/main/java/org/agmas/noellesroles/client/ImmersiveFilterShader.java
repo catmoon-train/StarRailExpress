@@ -19,12 +19,16 @@ import io.wifi.starrailexpress.client.PostProcessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.PostPass;
+import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.material.FogType;
 import org.agmas.noellesroles.init.ModEffects;
 
+import java.util.List;
 import java.util.function.BooleanSupplier;
 
 public class ImmersiveFilterShader {
@@ -37,6 +41,7 @@ public class ImmersiveFilterShader {
     private static final ResourceLocation BACKROOMS_VHS_NOISE = ResourceLocation.withDefaultNamespace("textures/gui/shaders/vhs_noise.png");
 
     private PostProcessor post;
+    private PostProcessor artStylePost;
     private PostProcessor mirrorPost;
     private PostProcessor commandBlockFinalePost;
     private float totalTime = 0.0f;
@@ -46,6 +51,10 @@ public class ImmersiveFilterShader {
         if (post == null) {
             post = new PostProcessor();
             initPasses();
+        }
+        if (artStylePost == null) {
+            artStylePost = new PostProcessor();
+            initArtStylePasses(Minecraft.getInstance());
         }
         if (mirrorPost == null) {
             mirrorPost = new PostProcessor();
@@ -59,12 +68,14 @@ public class ImmersiveFilterShader {
 
     public void resize(int w, int h) {
         if (post != null) post.resize(w, h);
+        if (artStylePost != null) artStylePost.resize(w, h);
         if (mirrorPost != null) mirrorPost.resize(w, h);
         if (commandBlockFinalePost != null) commandBlockFinalePost.resize(w, h);
     }
 
     public void renderPostProcess(float partialTicks) {
         if (post != null) post.render(partialTicks);
+        if (artStylePost != null) artStylePost.renderAlways(partialTicks);
         if (mirrorPost != null) mirrorPost.renderAllowCreative(partialTicks);
         if (commandBlockFinalePost != null) commandBlockFinalePost.renderAlways(partialTicks);
     }
@@ -87,6 +98,66 @@ public class ImmersiveFilterShader {
                     () -> mc.getTextureManager().getTexture(BACKROOMS_VHS_NOISE).getId(), 256, 256);
         }
         addMadeInHeavenPass(mc);
+    }
+
+    private void initArtStylePasses(Minecraft mc) {
+        List<Holder<MobEffect>> group = List.of(
+                ModEffects.CARTOON_FILTER,
+                ModEffects.GUOFENG_FILTER,
+                ModEffects.INK_WASH_FILTER
+        );
+        addArtStylePass(mc, "cartoon_world", ModEffects.CARTOON_FILTER, group, 0.92f);
+        addArtStylePass(mc, "guofeng_landscape", ModEffects.GUOFENG_FILTER, group, 0.92f);
+        addArtStylePass(mc, "ink_wash", ModEffects.INK_WASH_FILTER, group, 0.94f);
+    }
+
+    /**
+     * 风格化滤镜 pass（作用于整个世界与手持/世界物品，包括创造与旁观模式）。
+     * 当同时拥有多种风格药水时，自动选择剩余时间最长的一种平滑生效，避免画面叠加冲突。
+     */
+    private void addArtStylePass(Minecraft mc, String passName, Holder<MobEffect> targetEffect,
+                                 List<Holder<MobEffect>> mutuallyExclusiveGroup, float defaultStrength) {
+        FilterFade fade = new FilterFade();
+        artStylePost.addSinglePassEntry(passName, pass -> process(mc.player, () -> {
+            LocalPlayer player = mc.player;
+            if (!player.hasEffect(targetEffect)) {
+                fade.update(0.0F);
+                if (fade.value() <= 0.01F) {
+                    fade.reset();
+                    return false;
+                }
+            } else {
+                boolean isWinner = isDominantEffect(player, targetEffect, mutuallyExclusiveGroup);
+                boolean darkOverlay = hasVanillaDarkOverlay(mc, player);
+                fade.update((isWinner && !darkOverlay) ? 1.0F : 0.0F);
+                if (fade.value() <= 0.01F) {
+                    return false;
+                }
+            }
+            totalTime += 0.016f;
+            var effect = pass.getEffect();
+            if (effect == null) return false;
+            setUniform(effect, "Strength", defaultStrength * fade.value());
+            setUniform(effect, "Time", totalTime);
+            return true;
+        }));
+    }
+
+    private static boolean isDominantEffect(LocalPlayer player, Holder<MobEffect> candidate,
+                                            List<Holder<MobEffect>> group) {
+        MobEffectInstance mine = player.getEffect(candidate);
+        if (mine == null) return false;
+        int myDur = mine.isInfiniteDuration() ? Integer.MAX_VALUE : mine.getDuration();
+        for (Holder<MobEffect> other : group) {
+            if (other == candidate) continue;
+            MobEffectInstance otherInst = player.getEffect(other);
+            if (otherInst == null) continue;
+            int otherDur = otherInst.isInfiniteDuration() ? Integer.MAX_VALUE : otherInst.getDuration();
+            if (otherDur > myDur) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private void addMadeInHeavenPass(Minecraft mc) {

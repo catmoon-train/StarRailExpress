@@ -120,6 +120,28 @@ class FactionCardForcingTest {
     }
 
     @Test
+    void registerRoleSetsBoostAndClearOrRefundCleansBothBoosts() {
+        ResourceLocation doctor = ResourceLocation.fromNamespaceAndPath("starrailexpress", "doctor");
+        io.wifi.starrailexpress.api.NormalRole stubDoctor = new io.wifi.starrailexpress.api.NormalRole(
+                doctor, 0x1E90FF, true, false, io.wifi.starrailexpress.api.SRERole.MoodType.REAL, 200, false);
+
+        FactionCardForcing.registerRole(PLAYER, FactionCardType.CUSTOM, stubDoctor);
+        FactionCardForcing.Pending pending = FactionCardForcing.pending(PLAYER);
+        assertNotNull(pending);
+        assertTrue(pending.roleTargeted());
+        assertEquals(doctor, pending.targetRole());
+        assertEquals(FactionCardForcing.DEFAULT_ROLE_BOOST_MULTIPLIER,
+                PlayerRoleWeightManager.getCardRoleBoost(PLAYER, doctor));
+
+        // 额外模拟一次 faction boost，验证 refund(null, ...) 与 clearAll 都会清理干净
+        PlayerRoleWeightManager.setCardFactionBoost(PLAYER, 1, 6.0F);
+        FactionCardForcing.refund(PLAYER, pending.targetRoleType(), null, FactionCardForcing.REFUND_MESSAGE_KEY);
+        assertFalse(FactionCardForcing.hasPending(PLAYER));
+        assertEquals(1.0F, PlayerRoleWeightManager.getCardRoleBoost(PLAYER, doctor));
+        assertEquals(1.0F, PlayerRoleWeightManager.getCardFactionBoost(PLAYER, 1));
+    }
+
+    @Test
     void cardRoleBoostIsSeparateFromTheFactionBoost() {
         UUID uuid = UUID.randomUUID();
         ResourceLocation doctor = ResourceLocation.fromNamespaceAndPath("starrailexpress", "doctor");

@@ -93,6 +93,18 @@ public final class StationAtmosphereClient {
         return intensity > 0.01f;
     }
 
+    /**
+     * 当前玩家是否处于空间站视觉范围内（供原版与 Iris 天空盒兼容路径共同判定）。
+     */
+    public static boolean isWithinStationRange() {
+        if (!isActive()) {
+            return false;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        return hubAnchorPos == null || mc.player == null
+                || mc.player.blockPosition().distSqr(hubAnchorPos) <= ACTIVE_RADIUS_SQ;
+    }
+
     public static float getIntensity() {
         return intensity;
     }

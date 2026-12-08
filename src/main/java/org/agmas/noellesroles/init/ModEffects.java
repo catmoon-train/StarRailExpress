@@ -517,6 +517,24 @@ public class ModEffects {
             new SimpleMobEffect(MobEffectCategory.NEUTRAL, 0xD9C86B));
 
     /**
+     * 风格化滤镜效果：卡通世界（灵动彩色手绘描边 + 柔萌色阶 + 星光点缀，覆盖世界与物品）
+     */
+    public static final Holder<MobEffect> CARTOON_FILTER = register("cartoon_filter",
+            new SimpleMobEffect(MobEffectCategory.NEUTRAL, 0xFF9DE6));
+
+    /**
+     * 风格化滤镜效果：古风山水画（青绿矿彩 + 宣纸肌理 + 松烟墨线与流岚）
+     */
+    public static final Holder<MobEffect> GUOFENG_FILTER = register("guofeng_filter",
+            new SimpleMobEffect(MobEffectCategory.NEUTRAL, 0x5EB8A2));
+
+    /**
+     * 风格化滤镜效果：黑白水墨画（墨分五色 + 宣纸飞白与湿墨晕染）
+     */
+    public static final Holder<MobEffect> INK_WASH_FILTER = register("ink_wash_filter",
+            new SimpleMobEffect(MobEffectCategory.NEUTRAL, 0xD4D1C8));
+
+    /**
      * 玩家隔离：看不见/听不见其他玩家
      */
     public static final Holder<MobEffect> PLAYER_ISOLATION = register("player_isolation",

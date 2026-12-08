@@ -87,6 +87,8 @@ public class VolunteerOpenDraftState {
     public final Map<UUID, Set<Integer>> cardReveals = new HashMap<>();
     /** 玩家 -> 被强制指定的职业在池中的下标（forcerole）。 */
     public final Map<UUID, Integer> forcedRoleReveals = new LinkedHashMap<>();
+    /** 玩家 -> 自定义指定角色卡目标在池中的下标（仅对该玩家明文高亮揭示，轮到其所在组时若未被人抢走则自动选定）。 */
+    public final Map<UUID, Integer> customCardRoleReveals = new LinkedHashMap<>();
     /** 玩家 -> 志愿职业 id。 */
     public final Map<UUID, String> volunteerRoleIds = new LinkedHashMap<>();
     /** 玩家 -> 志愿职业在池中的下标（-1 表示场上没有该职业）。 */
@@ -161,6 +163,43 @@ public class VolunteerOpenDraftState {
             int index = indexOfRole(forced);
             if (index >= 0) {
                 forcedRoleReveals.put(id, index);
+            }
+        }
+        initCustomCardTargets();
+    }
+
+    /** 纯状态单元测试构造函数：直接传入玩家顺序和海选池，不依赖服务端世界。 */
+    public static VolunteerOpenDraftState createForTest(List<UUID> order, List<RoleInstance> initialPool) {
+        return new VolunteerOpenDraftState(order, initialPool);
+    }
+
+    private VolunteerOpenDraftState(List<UUID> order, List<RoleInstance> initialPool) {
+        this.playerOrder.addAll(order);
+        this.totalPlayers = this.playerOrder.size();
+        this.pool.addAll(initialPool);
+        this.pickedBy = new UUID[this.pool.size()];
+        computePoolLayout(this.pool.size());
+        buildGroups();
+        this.phase = Phase.VOLUNTEER;
+        this.waitingForClients = false;
+        initCustomCardTargets();
+    }
+
+    /** 为使用自定义指定角色卡的玩家在一阶段预填志愿、记录池中位置并仅对其明文揭示。 */
+    void initCustomCardTargets() {
+        for (UUID id : playerOrder) {
+            ResourceLocation targetId = pendingTargetRoleId(id);
+            if (targetId == null) {
+                continue;
+            }
+            volunteerRoleIds.put(id, targetId.toString());
+            int idx = indexOfUnpickedRoleId(targetId);
+            if (idx < 0) {
+                idx = indexOfRoleId(targetId);
+            }
+            volunteerPoolIndex.put(id, idx);
+            if (idx >= 0) {
+                customCardRoleReveals.put(id, idx);
             }
         }
     }
@@ -332,6 +371,28 @@ public class VolunteerOpenDraftState {
             ServerPlayer sp = world.getServer().getPlayerList().getPlayer(id);
             if (sp != null) {
                 processPick(world, sp, forcedIndex);
+            }
+        }
+        // 自定义指定角色卡：轮到自己所在组时，若海选池里仍有未被人抢走的目标职业则自动锁定；
+        // 若池内无该职业或已被抢走，则立刻退卡，玩家本轮可继续自由手选。
+        for (UUID id : group) {
+            if (picks.containsKey(id)) {
+                continue;
+            }
+            SRERole target = FactionCardForcing.targetRole(id);
+            if (target == null) {
+                continue;
+            }
+            ServerPlayer sp = world.getServer().getPlayerList().getPlayer(id);
+            int targetIdx = indexOfUnpickedRole(target);
+            if (targetIdx >= 0) {
+                if (sp != null) {
+                    processPick(world, sp, targetIdx);
+                } else {
+                    applyPick(id, targetIdx, false);
+                }
+            } else {
+                FactionCardForcing.handleRoleFailure(sp, id);
             }
         }
         phaseStartTime = world.getGameTime();
@@ -618,8 +679,15 @@ public class VolunteerOpenDraftState {
                             index = forced;
                             randomMarker = false;
                         } else {
-                            index = randomFreeIndex();
-                            randomMarker = true;
+                            SRERole target = FactionCardForcing.targetRole(id);
+                            int customIdx = target == null ? -1 : indexOfUnpickedRole(target);
+                            if (customIdx >= 0) {
+                                index = customIdx;
+                                randomMarker = false;
+                            } else {
+                                index = randomFreeIndex();
+                                randomMarker = true;
+                            }
                         }
                         if (index < 0) {
                             picks.put(id, -1);
@@ -681,6 +749,10 @@ public class VolunteerOpenDraftState {
         if (forced != null) {
             map.put(forced, roleId(forced));
         }
+        Integer customReveal = currentCustomCardRevealIndex(id);
+        if (customReveal != null && customReveal >= 0 && customReveal < pool.size()) {
+            map.put(customReveal, roleId(customReveal));
+        }
         int myPick = pickIndexOf(id);
         if (myPick >= 0) {
             map.put(myPick, roleId(myPick));
@@ -692,7 +764,7 @@ public class VolunteerOpenDraftState {
      * 看到的「隐藏职业」下标。
      *
      * <p>
-     * 自己选中的那个、forcerole 指定给自己的那个、以及阵营卡额外揭示的那两个都可以看真名
+     * 自己选中的那个、forcerole 指定给自己的那个、自定义卡目标职业、以及阵营卡额外揭示的那两个都可以看真名
      * （与职业轮选里强制职业会以候选卡片的形式明文出现一致），其余揭晓出来的隐藏职业只显示「隐藏职业」。
      *
      * <p>
@@ -703,9 +775,13 @@ public class VolunteerOpenDraftState {
         Set<Integer> hidden = new LinkedHashSet<>();
         int myPick = pickIndexOf(id);
         Integer forced = forcedRoleReveals.get(id);
+        Integer customReveal = currentCustomCardRevealIndex(id);
         Set<Integer> cardSeen = cardReveals.getOrDefault(id, Set.of());
         for (Integer index : visibleRolesFor(id).keySet()) {
-            if (index == myPick || (forced != null && forced.equals(index)) || cardSeen.contains(index)) {
+            if (index == myPick
+                    || (forced != null && forced.equals(index))
+                    || (customReveal != null && customReveal.equals(index))
+                    || cardSeen.contains(index)) {
                 continue;
             }
             SRERole role = pool.get(index).role();
@@ -717,13 +793,17 @@ public class VolunteerOpenDraftState {
     }
 
     /**
-     * 需要「加粗 + 橙色」显示的额外揭示：阵营卡揭示的，以及 forcerole 指定的那个职业。
+     * 需要「加粗 + 橙色」显示的额外揭示：阵营卡揭示的、自定义卡目标职业、以及 forcerole 指定的那个职业。
      */
     public Set<Integer> highlightedRevealsFor(UUID id) {
         Set<Integer> set = new LinkedHashSet<>();
         Integer forced = forcedRoleReveals.get(id);
         if (forced != null) {
             set.add(forced);
+        }
+        Integer customReveal = currentCustomCardRevealIndex(id);
+        if (customReveal != null && customReveal >= 0 && customReveal < pool.size()) {
+            set.add(customReveal);
         }
         Set<Integer> cards = cardReveals.get(id);
         if (cards != null) {
@@ -765,14 +845,76 @@ public class VolunteerOpenDraftState {
         return role == null ? "" : role.identifier().toString();
     }
 
+    private static ResourceLocation pendingTargetRoleId(UUID id) {
+        FactionCardForcing.Pending pending = FactionCardForcing.pending(id);
+        return pending == null ? null : pending.targetRole();
+    }
+
     private int indexOfRole(SRERole role) {
+        return role == null ? -1 : indexOfRoleId(role.identifier());
+    }
+
+    private int indexOfRoleId(ResourceLocation targetId) {
+        if (targetId == null) {
+            return -1;
+        }
         for (int i = 0; i < pool.size(); i++) {
             SRERole r = pool.get(i).role();
-            if (r != null && r.identifier().equals(role.identifier())) {
+            if (r != null && r.identifier().equals(targetId)) {
                 return i;
             }
         }
         return -1;
+    }
+
+    /** 查询海选池中尚未被任何人选中的指定职业下标，找不到返回 {@code -1}。 */
+    public int indexOfUnpickedRole(SRERole role) {
+        return role == null ? -1 : indexOfUnpickedRoleId(role.identifier());
+    }
+
+    /** 查询海选池中尚未被任何人选中的指定职业 ID 下标，找不到返回 {@code -1}。 */
+    public int indexOfUnpickedRoleId(ResourceLocation targetId) {
+        if (targetId == null) {
+            return -1;
+        }
+        for (int i = 0; i < pool.size(); i++) {
+            if (i < pickedBy.length && pickedBy[i] != null) {
+                continue;
+            }
+            SRERole r = pool.get(i).role();
+            if (r != null && r.identifier().equals(targetId)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private Integer currentCustomCardRevealIndex(UUID id) {
+        ResourceLocation targetId = pendingTargetRoleId(id);
+        if (targetId != null) {
+            int unpicked = indexOfUnpickedRoleId(targetId);
+            if (unpicked >= 0) {
+                return unpicked;
+            }
+        }
+        return customCardRoleReveals.get(id);
+    }
+
+    /** 尝试为持有自定义指定角色卡的玩家自动锁定海选池中未被人抢走的目标职业；失败返回 {@code -1}。 */
+    public int resolveAutoPickForCustomCard(UUID id) {
+        if (id == null || picks.containsKey(id)) {
+            return -1;
+        }
+        ResourceLocation targetId = pendingTargetRoleId(id);
+        if (targetId == null) {
+            return -1;
+        }
+        int targetIdx = indexOfUnpickedRoleId(targetId);
+        if (targetIdx < 0) {
+            return -1;
+        }
+        applyPick(id, targetIdx, false);
+        return targetIdx;
     }
 
     /**

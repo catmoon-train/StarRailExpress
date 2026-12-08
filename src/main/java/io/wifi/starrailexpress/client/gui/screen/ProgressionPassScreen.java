@@ -336,14 +336,16 @@ public class ProgressionPassScreen extends Screen {
     }
 
     private void renderSummaryCards(GuiGraphics g, int startX, int y) {
-        int cardW = (panelW - 72) / 3;
-        renderSummaryCard(g, startX, y, cardW, Component.translatable("sre.pass.total_exp").getString(),
-                String.valueOf(progression.totalExperience), 0xFF61D0FF);
-        renderSummaryCard(g, startX + cardW + 12, y, cardW, Component.translatable("sre.pass.coin_reward").getString(),
-                String.valueOf(progression.claimedCoinRewards), 0xFFFFD166);
-        renderSummaryCard(g, startX + cardW * 2 + 24, y, cardW,
+        int cardW = (panelW - 60) / 2;
+        long doneCount = progression.activeQuests.stream()
+                .filter(q -> q.rewarded || q.progress >= Math.max(1, q.target))
+                .count();
+        renderSummaryCard(g, startX, y, cardW,
                 Component.translatable("sre.pass.loot_count").getString(),
                 String.valueOf(progression.claimedLootRewards), 0xFFCDB4FF);
+        renderSummaryCard(g, startX + cardW + 12, y, cardW,
+                Component.translatable("sre.pass.name").getString(),
+                doneCount + " / " + progression.activeQuests.size(), 0xFF61D0FF);
     }
 
     private void renderSummaryCard(GuiGraphics g, int x, int y, int w, String label, String value, int accent) {

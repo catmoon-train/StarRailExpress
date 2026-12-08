@@ -17,8 +17,11 @@ package io.wifi.starrailexpress.backpack;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.SREConfig;
+import io.wifi.starrailexpress.api.LooseEndRole;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.event.OnGameTrueStarted;
@@ -40,8 +43,10 @@ import org.agmas.harpymodloader.SREDisableManager;
 import org.agmas.harpymodloader.modded_murder.ForceTeamInfo;
 import org.agmas.harpymodloader.modded_murder.PlayerRoleWeightManager;
 import org.agmas.harpymodloader.modded_murder.ForceTeamInfo.ForceTeamType;
+import org.agmas.noellesroles.game.roles.special.variant_loose_end.VariantLooseEndRole;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -58,12 +63,17 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public final class BackpackManager {
     public static final String PART = "backpack";
+    public static final UUID CUSTOM_CARD_CATALOG_UUID = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    public static final String CUSTOM_CARD_CATALOG_KEY = "custom_card_role_pool_catalog";
     private static final Gson GSON = new GsonBuilder().create();
     private static final long FLUSH_INTERVAL_MS = 5_000L;
     private static final long FLUSH_TIMEOUT_MS = 4_000L;
     private static final long EXTERNAL_REFRESH_INTERVAL_MS = 15_000L;
+    private static final long CATALOG_SYNC_INTERVAL_MS = 60_000L;
     private static long nextExternalRefreshAt;
     private static Entry externalRefreshEntry;
+    private static volatile long nextCatalogSyncAt = 0L;
+    private static volatile String lastPublishedCatalogFingerprint = "";
     private static final Map<UUID, Entry> ENTRIES = new ConcurrentHashMap<>();
 
     private BackpackManager() {
@@ -72,11 +82,14 @@ public final class BackpackManager {
     public static void registerEvents() {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> onJoin(handler.getPlayer()));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> onDisconnect(handler.getPlayer()));
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> publishCustomCardCatalogIfChanged(true));
         ServerTickEvents.END_SERVER_TICK.register(BackpackManager::tick);
         ServerLifecycleEvents.SERVER_STOPPING.register(BackpackManager::flushAllBlocking);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             ENTRIES.clear();
             FactionCardForcing.clearAll();
+            lastPublishedCatalogFingerprint = "";
+            nextCatalogSyncAt = 0L;
         });
         // 阵营卡统一结算的安全网：正式开局时职业已分完，任何模式漏掉的待生效卡都按实际职业兑现或退款
         OnGameTrueStarted.EVENT.register(FactionCardForcing::settlePending);
@@ -224,11 +237,26 @@ public final class BackpackManager {
     }
 
     /** 与运行期启用状态无关的那部分过滤（可缓存）。 */
-    private static boolean isStructurallySelectable(SRERole role) {
+    public static boolean isStructurallySelectable(SRERole role) {
         if (role == null || role.isOtherModeRole()) {
             return false;
         }
-        return !Harpymodloader.VANNILA_ROLES.contains(role);
+        if (Harpymodloader.VANNILA_ROLES.contains(role) || Harpymodloader.SPECIAL_ROLES.contains(role)) {
+            return false;
+        }
+        if (role instanceof LooseEndRole || VariantLooseEndRole.isVariant(role)) {
+            return false;
+        }
+        if (role.isEventNeutral() || role.hasRoundEvent()) {
+            return false;
+        }
+        if (role.defaultMaxCount == 0 || (role.spawnInfo != null && role.spawnInfo.maxSpawn == 0)) {
+            return false;
+        }
+        if (role.defaultEnableChance == 0 || (role.spawnInfo != null && role.spawnInfo.enableChance == 0)) {
+            return false;
+        }
+        return true;
     }
     /**
      * 统一的「使用一张卡」入口：{@code consumed} 是被扣掉的那张卡，{@code target} 是本局要强制的目标阵营。
@@ -248,7 +276,8 @@ public final class BackpackManager {
         if (target == null || !target.isSelectableTarget()) {
             return ActivateResult.NEEDS_TARGET;
         }
-        if (PlayerRoleWeightManager.ForcePlayerTeam.containsKey(player.getUUID())) {
+        if (PlayerRoleWeightManager.ForcePlayerTeam.containsKey(player.getUUID())
+                || FactionCardForcing.hasPending(player.getUUID())) {
             return ActivateResult.ALREADY_ACTIVE;
         }
         if (FactionCardCooldown.isOnCooldown(entry.state, consumed)) {
@@ -489,6 +518,9 @@ public final class BackpackManager {
 
     private static void tick(MinecraftServer server) {
         long now = System.currentTimeMillis();
+        if (isDatabaseEnabled() && now >= nextCatalogSyncAt) {
+            publishCustomCardCatalogIfChanged(false);
+        }
         ServerPlayer refreshPlayer = null;
         Entry refreshCandidate = null;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
@@ -514,6 +546,39 @@ public final class BackpackManager {
             externalRefreshEntry = refreshCandidate;
             reloadFromDatabase(refreshPlayer, refreshCandidate, true);
         }
+    }
+
+    private static void publishCustomCardCatalogIfChanged(boolean force) {
+        long now = System.currentTimeMillis();
+        nextCatalogSyncAt = now + CATALOG_SYNC_INTERVAL_MS;
+        if (!isDatabaseEnabled()) {
+            return;
+        }
+        List<String> ids = new ArrayList<>(selectableRoleIds());
+        ids.sort(Comparator.naturalOrder());
+        int configuredCount = SREConfig.instance().customCardDailyRoleCount;
+        int dailyCount = configuredCount > 0 ? configuredCount : CustomCardRolePool.DEFAULT_SIZE;
+        String fingerprint = dailyCount + "|" + String.join(",", ids);
+        if (!force && fingerprint.equals(lastPublishedCatalogFingerprint)) {
+            return;
+        }
+        JsonObject payload = new JsonObject();
+        JsonArray array = new JsonArray();
+        for (String id : ids) {
+            array.add(id);
+        }
+        payload.add("selectableRoleIds", array);
+        payload.addProperty("dailyRoleCount", dailyCount);
+        payload.addProperty("updatedAt", now);
+        String json = GSON.toJson(payload);
+        MysqlPlayerDataStore.saveBatchAsync(CUSTOM_CARD_CATALOG_UUID, Map.of(CUSTOM_CARD_CATALOG_KEY, json), now)
+                .whenComplete((success, throwable) -> {
+                    if (throwable != null) {
+                        SRE.LOGGER.warn("Failed to publish custom card role catalog", throwable);
+                    } else if (Boolean.TRUE.equals(success)) {
+                        lastPublishedCatalogFingerprint = fingerprint;
+                    }
+                });
     }
 
     private static void flushAsync(ServerPlayer player, Entry entry) {
