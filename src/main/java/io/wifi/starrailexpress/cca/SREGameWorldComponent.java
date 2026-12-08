@@ -62,6 +62,7 @@ import org.agmas.noellesroles.api.time.TimeRewindPlayback;
 import org.agmas.noellesroles.api.time.TimeRewind;
 import org.agmas.noellesroles.game.roles.killer.manipulator.InControlCCA;
 import org.agmas.noellesroles.init.ModEffects;
+import org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesArena;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.role.anime.AnimeRoles;
 import org.agmas.noellesroles.utils.RoleUtils;
@@ -926,7 +927,7 @@ public class SREGameWorldComponent implements AutoSyncedComponent, ServerTicking
             return;
         SREGameWorldComponent gameWorldComponent = SREGameWorldComponent.KEY.get(player.level());
         // 领域位于地图外（咒术师在负 Z，愚者/祈月者在正 Z），不能按地图高度、水域等规则处死。
-        if (ModEffects.isInAnyDomain(player)) {
+        if (ModEffects.isInAnyDomain(player) || RivalBladesArena.protectsFighter(player)) {
             gameCCA.playerBannedBlockTime.remove(player.getUUID());
             perPlayerDarknessTime.remove(player.getUUID());
             return;

@@ -62,6 +62,7 @@ public abstract class KeyBindingMixin {
             return false;
         }
         if (!SREClient.isPlayerCreative() && this.same(options.keyDrop)) {
+            if (player.getMainHandItem().is(ModItems.RIVAL_BLADES_VIEWER)) return false;
             InteractionResult result = RoleMethodDispatcher.callOnDropItem(player, player.getMainHandItem());
             if (result == InteractionResult.CONSUME || result == InteractionResult.FAIL
                     || result == InteractionResult.CONSUME_PARTIAL) {

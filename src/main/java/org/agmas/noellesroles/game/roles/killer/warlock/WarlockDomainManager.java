@@ -40,6 +40,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.init.ModEffects;
 
 import java.util.ArrayList;
@@ -329,6 +330,13 @@ public final class WarlockDomainManager {
         if (domain != null) {
             end(domain, server, false);
         }
+    }
+
+    public static boolean containsActiveDomain(ServerLevel level, Vec3 pos) {
+        for (ActiveDomain domain : ACTIVE.values()) {
+            if (domain.level == level) return domainBounds().contains(pos);
+        }
+        return false;
     }
 
     public static boolean isInDomain(UUID playerUuid) {

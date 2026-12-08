@@ -162,6 +162,7 @@ public class RicesRoleRhapsody {
     private static void registerEvents() {
         org.agmas.noellesroles.game.economy.MoneyFlowEvents.register();
         org.agmas.noellesroles.game.penalty.NonParticipantPenaltyManager.register();
+        org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesArenaViewer.register();
     }
 
     /**

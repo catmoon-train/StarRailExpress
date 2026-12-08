@@ -261,6 +261,7 @@ public class RivalBladesRole extends CustomWinnerRole {
             return;
         }
         registered = true;
+        RivalBladesArena.register();
         // 左轮手枪的切枪冷却完全由双刃规则接管（穿透原版枪械冷却门禁）
         RivalBladeSwapGuard.register();
 
@@ -471,7 +472,7 @@ public class RivalBladesRole extends CustomWinnerRole {
         sp.setDeltaMovement(0.0, 0.0, 0.0);
         sp.fallDistance = 0.0F;
         sp.clearFire();
-        GameUtils.teleportBackToRoom(sp);
+        if (!RivalBladesArena.returnToDuel(sp, sp.serverLevel())) GameUtils.teleportBackToRoom(sp);
         sp.hurtMarked = true;
 
         SREArmorPlayerComponent armor = SREArmorPlayerComponent.KEY.get(sp);
@@ -507,6 +508,7 @@ public class RivalBladesRole extends CustomWinnerRole {
         if (level == null) {
             return;
         }
+        RivalBladesArena.closeRound(level);
         RivalBladeClashManager.clearAll();
         LAST_WORLD_TICK.remove(level.dimension().location());
 
@@ -594,8 +596,16 @@ public class RivalBladesRole extends CustomWinnerRole {
                         RivalBladesRules.initialShields(startingCount), true);
                 giveInitialLongblade(self);
             }
-            if (playCameraIntro) {
-                playOpeningCinematic(self, partner, data.side);
+        }
+        if (playCameraIntro) {
+            // 先把双方都送入场，再读取双方的坐标生成镜头。
+            for (int i = 0; i + 1 < blades.size(); i += 2) {
+                RivalBladesArena.enterPair(blades.get(i), blades.get(i + 1));
+            }
+            for (int i = 0; i < blades.size(); i++) {
+                ServerPlayer self = blades.get(i);
+                int partnerIndex = i ^ 1;
+                playOpeningCinematic(self, partnerIndex < blades.size() ? blades.get(partnerIndex) : null, i % 2);
             }
         }
         syncAll(level);
@@ -649,7 +659,8 @@ public class RivalBladesRole extends CustomWinnerRole {
 
         // 视野拉高：升到玩家上空俯瞰
         Vec3 lookHigh = anchor.add(0.0D, 0.20D, 0.0D);
-        Vec3 camHigh = anchor.add(sideSelf.scale(-0.55D)).add(0.0D, 7.6D, 0.0D);
+        double lift = RivalBladesArena.contains(self.serverLevel(), self.position()) ? 5.5D : 7.6D;
+        Vec3 camHigh = anchor.add(sideSelf.scale(-0.55D)).add(0.0D, lift, 0.0D);
 
         List<AdvancedCameraNode> nodes = List.of(
                 new AdvancedCameraNode(0, 16, camA, lookA, null, null, 40.0F),
@@ -705,6 +716,7 @@ public class RivalBladesRole extends CustomWinnerRole {
         }
         bindOneSide(a, b, side & 1, startingCount);
         bindOneSide(b, a, (side + 1) & 1, startingCount);
+        if (GameUtils.isGameStarted) RivalBladesArena.enterPair(a, b);
         syncAll(level);
     }
 
@@ -861,11 +873,13 @@ public class RivalBladesRole extends CustomWinnerRole {
             p.stopRiding();
             p.setDeltaMovement(0.0, 0.0, 0.0);
             p.fallDistance = 0.0F;
-            if (targetLevel != null && anchor.contains("X")) {
-                p.teleportTo(targetLevel, anchor.getDouble("X"), anchor.getDouble("Y"), anchor.getDouble("Z"),
-                        Set.of(), anchor.getFloat("Yaw"), anchor.getFloat("Pitch"));
-            } else {
-                GameUtils.teleportBackToRoom(p);
+            if (!RivalBladesArena.returnToDuel(p, targetLevel != null ? targetLevel : p.serverLevel())) {
+                if (targetLevel != null && anchor.contains("X")) {
+                    p.teleportTo(targetLevel, anchor.getDouble("X"), anchor.getDouble("Y"), anchor.getDouble("Z"),
+                            Set.of(), anchor.getFloat("Yaw"), anchor.getFloat("Pitch"));
+                } else {
+                    GameUtils.teleportBackToRoom(p);
+                }
             }
             p.setGameMode(GameType.byId(d.refugee.returnGameType()));
             d.refugeeReturn = new CompoundTag();
@@ -1091,6 +1105,7 @@ public class RivalBladesRole extends CustomWinnerRole {
                     RivalBladesRules.initialShields(startingCount), true);
             giveInitialLongblade(blade);
         }
+        RivalBladesArena.enterPair(self, candidate);
 
         self.displayClientMessage(
                 Component.translatable("message.noellesroles.rival_blades.pair_repaired")
@@ -1269,6 +1284,7 @@ public class RivalBladesRole extends CustomWinnerRole {
         // 决胜演出：死者身上爆发死亡粒子，胜者身边放出礼花与光柱，并广播一次全局胜利声光
         int winnerColor = data.side == 1 ? RivalBladesRules.COLOR_AZURE : RivalBladesRules.COLOR_CRIMSON;
         RivalBladeFx.victory(level, winner, loserPos != null ? loserPos : winner.position(), winnerColor);
+        RivalBladesArena.leaveWinner(winner);
 
         sendFactionScreen(winner, true);
     }

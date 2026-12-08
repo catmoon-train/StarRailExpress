@@ -21,20 +21,17 @@ import io.wifi.starrailexpress.api.impl.SimpleRoleData;
 import io.wifi.starrailexpress.api.RoleSkill.RoleSkillContext;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.AllowPlayerDeathWithKiller;
-import io.wifi.starrailexpress.event.AllowSpectatorPlayerInAreas;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.game.roles.innocence.fool.TarotAssemblyManager;
-import org.agmas.noellesroles.game.roles.innocence.fool.TarotAssemblySceneBuilder;
 import org.agmas.noellesroles.role.ModRoles;
 import org.jetbrains.annotations.NotNull;
 import java.util.*;
@@ -73,6 +70,8 @@ public class FoolRoleData extends SimpleRoleData {
     // ==================== 会议状态 ====================
     /** 当前是否正在塔罗会中 */
     public boolean inMeeting = false;
+    /** 主持人展开塔罗会时的服务端世界；不随主持人跨维度或存档迁移。 */
+    public transient ServerLevel meetingLevel;
 
     public boolean isExited = false;
 
@@ -129,23 +128,10 @@ public class FoolRoleData extends SimpleRoleData {
 
     public static void useSkill(RoleSkillContext context) {
         ServerPlayer player = context.player();
-        org.agmas.noellesroles.game.roles.innocence.fool.TarotAssemblyManager.startAssembly(player);
+        TarotAssemblyManager.startAssembly(player);
     }
 
     static {
-        AllowSpectatorPlayerInAreas.EVENT.register((p) -> {
-            if (TarotAssemblyManager.havingMeeting) {
-                final double PADDING = 10;
-                double x_min = TarotAssemblyManager.MEETING_X - TarotAssemblySceneBuilder.HALL_HALF_WIDTH - PADDING;
-                double x_max = TarotAssemblyManager.MEETING_X + TarotAssemblySceneBuilder.HALL_HALF_WIDTH + PADDING;
-                double y_min = TarotAssemblyManager.MEETING_Y - TarotAssemblySceneBuilder.ROOM_HEIGHT - PADDING;
-                double y_max = TarotAssemblyManager.MEETING_Y + TarotAssemblySceneBuilder.ROOM_HEIGHT + PADDING;
-                double z_min = TarotAssemblyManager.MEETING_Z - TarotAssemblySceneBuilder.HALL_HALF_LENGTH - PADDING;
-                double z_max = TarotAssemblyManager.MEETING_Z + TarotAssemblySceneBuilder.HALL_HALF_LENGTH + PADDING;
-                return new AABB(new Vec3(x_min, y_min, z_min), new Vec3(x_max, y_max, z_max)).contains(p.position());
-            }
-            return false;
-        });
         AllowPlayerDeathWithKiller.EVENT.register((player, killer, deathReason) -> {
             SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(player.level());
             if (killer == null)
@@ -188,6 +174,7 @@ public class FoolRoleData extends SimpleRoleData {
         starterGunGranted = false;
         protectionSource = null;
         inMeeting = false;
+        meetingLevel = null;
         meetingStartTick = 0;
         meetingEndTick = 0;
         voteInProgress = false;

@@ -51,6 +51,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.role.ModRoles;
+import org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesArenaViewer;
 import org.jetbrains.annotations.Nullable;
 
 import java.awt.*;
@@ -167,6 +168,7 @@ public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinc
             player.displayClientMessage(Component.literal("此监控器未连接任何摄像头").withStyle(ChatFormatting.RED), true);
             return false;
         }
+        RivalBladesArenaViewer.stopViewing(player);
 
         currentMonitorPos = monitorPos;
         cycleToNextCamera(player, cameraPositions);
@@ -254,10 +256,8 @@ public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinc
     }
 
     public static void exitSecurityMode(net.minecraft.server.level.ServerPlayer player) {
-        BlockPos cam = getCurrentCameraPos();
-        if (cam != null) {
-            SecurityCameraChunkTickets.untrackForPlayer((ServerLevel) player.level(), player, cam);
-        }
+        if (RivalBladesArenaViewer.stopViewing(player)) return;
+        leaveCameraTracking(player);
         currentCameraPos = null;
         currentCameraOffset = null;
         currentMonitorPos = null; // 清除监控控制台位置
@@ -266,11 +266,15 @@ public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinc
         player.displayClientMessage(Component.literal("已退出监控模式").withStyle(ChatFormatting.RED), true);
 
         // 发送网络包到客户端以更新视角
-        // 退出监控：把自己从红外线扫描仪的观察者名册里摘掉
-        org.agmas.noellesroles.game.roles.innocence.central_control.CentralControlRole
-                .onCameraViewStopped(player);
+        // 退出监控模式后通知客户端。
         PacketTracker.sendToClient(player,
                 new SecurityCameraModePayload(false, BlockPos.ZERO, BlockPos.ZERO, currentYaw, -1));
+    }
+
+    /** 斗场观战与普通监控都使用区块追踪；切换时只解除当前玩家的普通监控登记。 */
+    public static void leaveCameraTracking(net.minecraft.server.level.ServerPlayer player) {
+        SecurityCameraChunkTickets.untrackForPlayer(player.serverLevel(), player, null);
+        org.agmas.noellesroles.game.roles.innocence.central_control.CentralControlRole.onCameraViewStopped(player);
     }
 
     @Nullable

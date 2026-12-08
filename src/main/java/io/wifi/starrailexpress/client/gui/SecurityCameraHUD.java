@@ -53,7 +53,7 @@ public class SecurityCameraHUD {
         boolean isBroken = false;
 
         // 记者终端看的是玩家视角，与监控器的损坏状态无关
-        if (!reporterMode) {
+        if (!reporterMode && !SecurityCameraClientState.isArenaViewer()) {
             if (SREMonitorWorldComponent.KEY.get(minecraft.level).isBroken()) {
                 renderRawColorBackground(guiGraphics, screenWidth, screenHeight, java.awt.Color.BLACK.getRGB());
                 isBroken = true;
@@ -94,28 +94,22 @@ public class SecurityCameraHUD {
     private static void renderCameraInfo(GuiGraphics guiGraphics, int screenWidth, int screenHeight) {
         Minecraft minecraft = Minecraft.getInstance();
         Font font = minecraft.font;
-
-        String cameraInfo;
+        Component cameraInfo;
         if (ReporterTerminalClient.isActive()) {
             String targetName = ReporterTerminalClient.currentTargetName();
-            if (targetName.isEmpty()) {
-                return;
-            }
-            cameraInfo = "TARGET: " + targetName;
+            if (targetName.isEmpty()) return;
+            cameraInfo = Component.literal("TARGET: " + targetName);
+        } else if (SecurityCameraClientState.isArenaViewer()) {
+            cameraInfo = Component.translatable("hud.noellesroles.rival_blades.viewer.angle",
+                    SecurityCameraClientState.lastCameraId + 1);
         } else {
             BlockPos cameraPos = SecurityCameraClientState.getCurrentCameraPos();
-            if (cameraPos == null) {
-                return;
-            }
-            cameraInfo = "CAM: X=" + cameraPos.getX() + " Y=" + cameraPos.getY() + " Z=" + cameraPos.getZ();
+            if (cameraPos == null) return;
+            cameraInfo = Component.literal("CAM: X=" + cameraPos.getX() + " Y=" + cameraPos.getY() + " Z=" + cameraPos.getZ());
         }
 
-        int textWidth = font.width(cameraInfo);
-        int x = (screenWidth - textWidth) / 2;
-        int y = 18; // 在HUD下方显示信息
-
-        guiGraphics.drawString(font, Component.literal(cameraInfo).withStyle(ChatFormatting.GOLD), x, y, 0xFFFFFFFF,
-                false);
+        int x = (screenWidth - font.width(cameraInfo)) / 2;
+        guiGraphics.drawString(font, cameraInfo.copy().withStyle(ChatFormatting.GOLD), x, 18, 0xFFFFFFFF, false);
 
         // 绘制一个简单的摄像头图标
         renderCameraIcon(guiGraphics, screenWidth / 2 + HUD_WIDTH / 2 - 15, 15);
@@ -135,6 +129,9 @@ public class SecurityCameraHUD {
 
         MutableComponent exitHint = ReporterTerminalClient.isActive()
                 ? Component.translatable("screen.starrailexpress.reporter_terminal.exit")
+                : SecurityCameraClientState.isArenaViewer()
+                        ? Component.translatable("hud.noellesroles.rival_blades.viewer.controls",
+                                Component.keybind("key.attack"), Component.keybind("key.use"), Component.keybind("key.sneak"))
                 : Component.translatable("screen.starrailexpress.security_monitor.exit",
                         Component.keybind("key.sneak"));
         int textWidth = font.width(exitHint);
@@ -147,6 +144,7 @@ public class SecurityCameraHUD {
 
     public static void renderCameraFeed(GuiGraphics guiGraphics, int screenWidth, int screenHeight) {
         boolean reporterMode = ReporterTerminalClient.isActive();
+        if (!reporterMode && SecurityCameraClientState.isArenaViewer()) return;
         if (!(SecurityCameraClientState.isInSecurityMode() || reporterMode)
                 || !SREClientConfig.instance().enableSecurityCameraHUD) {
             return;
