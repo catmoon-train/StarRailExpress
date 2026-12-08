@@ -148,6 +148,8 @@ public final class SkyboxRenderer {
                 shader.safeGetUniform("SreSharpen").set(style.sharpen());
                 shader.safeGetUniform("SreNebula").set(style.nebula());
                 shader.safeGetUniform("SreGlow").set(style.glow());
+                shader.safeGetUniform("SreBlur").set(style.blur());
+                shader.safeGetUniform("SreHaze").set(style.haze());
                 BufferBuilder buf = Tesselator.getInstance()
                         .begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
                 buildSphere(buf, radius, true);
@@ -197,11 +199,13 @@ public final class SkyboxRenderer {
      *               {@code POSITION_COLOR}，供主城星空 Shader 按方向程序化生成
      */
     private static void buildSphere(BufferBuilder buf, float radius, boolean withUv) {
+        // 纬度带从北极一直铺到南极：i=0 的 theta0 正好是 +90°，i=LAT-1 的 theta1 是 -90°。
+        // 早先用的 (i+0.5)/LAT 让两极各缺了 3.75° 的球冠，抬头看天顶就是一个黑洞。
         for (int i = 0; i < LAT_SEGMENTS; i++) {
-            double theta0 = Math.PI * (0.5 - (i + 0.5) / LAT_SEGMENTS);
-            double theta1 = Math.PI * (0.5 - (i + 1.5) / LAT_SEGMENTS);
-            float v0 = (i + 0.5F) / LAT_SEGMENTS;
-            float v1 = (i + 1.5F) / LAT_SEGMENTS;
+            double theta0 = Math.PI * (0.5 - (double) i / LAT_SEGMENTS);
+            double theta1 = Math.PI * (0.5 - (double) (i + 1) / LAT_SEGMENTS);
+            float v0 = (float) i / LAT_SEGMENTS;
+            float v1 = (float) (i + 1) / LAT_SEGMENTS;
             float sinT0 = (float) Math.sin(theta0);
             float cosT0 = (float) Math.cos(theta0);
             float sinT1 = (float) Math.sin(theta1);

@@ -20,25 +20,25 @@ import net.minecraft.resources.ResourceLocation;
 public enum SkyboxType {
 
     /** 不显示天空盒（等价于未启用）。 */
-    NONE(null, false, new Style(0f, 0f, 0f)),
+    NONE(null, false, new Style(0f, 0f, 0f, 0f, 0f)),
     /** 像素夜空：黑底上的像素点星空。 */
-    PIXEL_NIGHT("stars", false, new Style(0.35f, 0f, 0.15f)),
+    PIXEL_NIGHT("stars", false, new Style(0.30f, 0f, 0.15f, 0.40f, 0.25f)),
     /** 银河：细密星点。 */
-    GALAXY("stars_far", false, new Style(0.30f, 0.15f, 0.20f)),
+    GALAXY("stars_far", false, new Style(0.25f, 0.15f, 0.20f, 0.70f, 0.35f)),
     /** 红蓝星云。 */
-    STAR_CLOUD("star_cloud", false, new Style(0.25f, 0.35f, 0.28f)),
+    STAR_CLOUD("star_cloud", false, new Style(0.12f, 0.35f, 0.28f, 1.00f, 0.45f)),
     /** 紫色星云。 */
-    PURPLE_SKY("purple_sky", false, new Style(0.25f, 0.35f, 0.28f)),
+    PURPLE_SKY("purple_sky", false, new Style(0.12f, 0.35f, 0.28f, 1.00f, 0.45f)),
     /** 幽匿深蓝星云。 */
-    SCULK_SKY("sculk_sky", false, new Style(0.25f, 0.32f, 0.25f)),
+    SCULK_SKY("sculk_sky", false, new Style(0.12f, 0.32f, 0.25f, 1.00f, 0.45f)),
     /** 毒绿星云。 */
-    POISON_CLOUD("poison_cloud", false, new Style(0.25f, 0.32f, 0.25f)),
+    POISON_CLOUD("poison_cloud", false, new Style(0.12f, 0.32f, 0.25f, 1.00f, 0.45f)),
     /** 太极图。 */
-    YINYANG("yinyang", false, new Style(0.35f, 0f, 0.10f)),
+    YINYANG("yinyang", false, new Style(0.25f, 0f, 0.10f, 0.50f, 0.15f)),
     /** 纯白天空。 */
-    WHITE("white", false, new Style(0.20f, 0f, 0.05f)),
+    WHITE("white", false, new Style(0.15f, 0f, 0.05f, 0.35f, 0.10f)),
     /** 空间站星空：主城那套程序化深空银河（银河带、星云、流星），无贴图。 */
-    STATION_STARFIELD(null, true, new Style(0f, 0f, 0f));
+    STATION_STARFIELD(null, true, new Style(0f, 0f, 0f, 0f, 0f));
 
     /** 贴图宽度（像素）。贴图统一压到这个尺寸以控制模组体积。 */
     public static final int TEXTURE_WIDTH = 1024;
@@ -55,8 +55,13 @@ public enum SkyboxType {
      *                必须用连续 fbm —— 早先用「方向 hash 网格」做星点，
      *                在天顶方向被压缩后变成一片规则纱窗
      * @param glow    辉光强度：亮处向四周扩散，让星点与星云有通透感
+     * @param blur    去块低通强度：贴图放大 6 倍后，一个 texel 的边界在屏幕上
+     *                宽约 7 像素（就是那些方块）。用 1 个 texel 半径的低通
+     *                把这条边界化成平滑过渡，方块感消失，代价是轻微变糊
+     * @param haze    大气雾强度：越靠近地平线越浓、天顶最通透。既做出纵深，
+     *                也顺手盖住地平线附近最糊的那一圈
      */
-    public record Style(float sharpen, float nebula, float glow) {
+    public record Style(float sharpen, float nebula, float glow, float blur, float haze) {
     }
 
     /** 贴图文件名（不含目录与扩展名）；贴图型才有。 */

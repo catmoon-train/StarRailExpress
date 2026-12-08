@@ -7,6 +7,10 @@ uniform vec2 SreTexel;
 uniform float Time;
 // 锐化强度：找回被放大约 6 倍的插值抹掉的边缘
 uniform float SreSharpen;
+// 去块低通强度：抹平 texel 边界在屏幕上留下的方块
+uniform float SreBlur;
+// 大气雾强度：越靠近地平线越浓，天顶最通透
+uniform float SreHaze;
 // 噪声细节强度：给星云补上贴图分辨率给不了的絮状结构
 uniform float SreNebula;
 // 亮处扩散的辉光强度
@@ -52,6 +56,21 @@ vec3 sampleBicubic(sampler2D tex, vec2 uv, vec2 texSize) {
     result += texture(tex, vec2(p12.x, p3.y)).rgb * w12.x * w3.y;
     result += texture(tex, vec2(p3.x, p3.y)).rgb * w3.x * w3.y;
     return result;
+}
+
+// 9 采样高斯模糊（权重：中心 4 / 正交 2 / 对角 1）。
+// 有效半径约 1.4 个 texel，也就是屏幕上近 10 像素 —— 足以把 texel 边界彻底化开。
+vec3 sampleSoftBlur(sampler2D tex, vec2 uv, vec2 texel) {
+    vec3 c = texture(tex, uv).rgb * 4.0;
+    c += (texture(tex, uv + vec2(texel.x, 0.0)).rgb
+        + texture(tex, uv - vec2(texel.x, 0.0)).rgb
+        + texture(tex, uv + vec2(0.0, texel.y)).rgb
+        + texture(tex, uv - vec2(0.0, texel.y)).rgb) * 2.0;
+    c += texture(tex, uv + vec2(texel.x, texel.y)).rgb
+        + texture(tex, uv - vec2(texel.x, texel.y)).rgb
+        + texture(tex, uv + vec2(texel.x, -texel.y)).rgb
+        + texture(tex, uv - vec2(texel.x, -texel.y)).rgb;
+    return c / 16.0;
 }
 
 float hash31(vec3 p) {
@@ -102,21 +121,31 @@ void main() {
     // 细节层在欠采样区逐步淡出
     float detail = clamp(1.0 - (footprint - 0.35) / 0.5, 0.0, 1.0);
 
-    // 放大区用三次插值：平滑渐变，而不是一块块的马赛克
-    vec3 col = footprint > 0.75
-        ? texture(Sampler0, texCoord).rgb
-        : sampleBicubic(Sampler0, texCoord, texSize);
-
-    // 1) 高频增强：用「bicubic 与线性采样的差」做对比度增强。
-    // 这里不能用邻域 unsharp mask —— 它的采样半径是 1 个 texel，
-    // 而贴图被放大了 6 倍，那样等于把每个 texel 的边界都勾出来，屏幕上就成了方格。
-    if (SreSharpen > 0.001 && detail > 0.001) {
-        vec3 lin = texture(Sampler0, texCoord).rgb;
-        col += (col - lin) * SreSharpen * detail;
+    vec3 col;
+    if (footprint > 0.75) {
+        // 欠采样区（天顶/赤道）：线性即可，三次插值只会把闪烁放大
+        col = texture(Sampler0, texCoord).rgb;
+    } else if (SreBlur >= 0.999) {
+        // 纯低通模式：只求平滑，不要锐度
+        col = sampleSoftBlur(Sampler0, texCoord, SreTexel);
+    } else {
+        // 1) 三次插值基础 + 高频增强。
+        // 高频增强用「bicubic 与线性采样的差」；这里不能用邻域 unsharp mask ——
+        // 它的采样半径是 1 个 texel，而贴图被放大了 6 倍，
+        // 那样等于把每个 texel 的边界都勾出来，屏幕上就成了方格。
+        vec3 sharp = sampleBicubic(Sampler0, texCoord, texSize);
+        if (SreSharpen > 0.001 && detail > 0.001) {
+            vec3 lin = texture(Sampler0, texCoord).rgb;
+            sharp += (sharp - lin) * SreSharpen * detail;
+        }
+        sharp = max(sharp, vec3(0.0));
+        // 2) 去块低通：把 texel 边界在屏幕上留下的硬边抹平
+        vec3 soft = sampleSoftBlur(Sampler0, texCoord, SreTexel);
+        col = mix(sharp, soft, SreBlur);
     }
     col = max(col, vec3(0.0));
 
-    // 2) 噪声细节层：给星云补上贴图分辨率给不了的絮状结构。
+    // 3) 噪声细节层：给星云补上贴图分辨率给不了的絮状结构。
     // 用连续 fbm 而不是星点网格，所以不会出现网格状条纹。
     if (SreNebula > 0.001) {
         vec3 dir = normalize(vDir);
@@ -138,6 +167,15 @@ void main() {
         halo *= 0.25;
         float lum = dot(halo, vec3(0.299, 0.587, 0.114));
         col += max(halo - lum * 0.75, vec3(0.0)) * SreGlow;
+    }
+
+    // 4) 大气雾：越靠近地平线越浓、天顶最通透。
+    // 既给天空做出纵深，也顺手把地平线附近最糊的那一圈盖住。
+    if (SreHaze > 0.001) {
+        vec3 hazeDir = normalize(vDir);
+        float h = 1.0 - abs(hazeDir.y);
+        float amount = pow(h, 2.5) * SreHaze;
+        col = mix(col, vec3(0.055, 0.075, 0.13), amount);
     }
 
     // 天空盒按不透明处理：即使贴图带透明通道也强制 alpha=1，避免露出清屏色。

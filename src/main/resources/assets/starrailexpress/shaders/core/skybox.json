@@ -11,6 +11,8 @@
     {"name": "Time", "type": "float", "count": 1, "values": [0]},
     {"name": "SreTexel", "type": "float", "count": 2, "values": [0.0009765625, 0.001953125]},
     {"name": "SreSharpen", "type": "float", "count": 1, "values": [0]},
+    {"name": "SreBlur", "type": "float", "count": 1, "values": [0]},
+    {"name": "SreHaze", "type": "float", "count": 1, "values": [0]},
     {"name": "SreNebula", "type": "float", "count": 1, "values": [0]},
     {"name": "SreGlow", "type": "float", "count": 1, "values": [0]}
   ]
