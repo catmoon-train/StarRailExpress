@@ -4,11 +4,14 @@ import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.game.christmas.ChristmasConfig;
 import org.agmas.noellesroles.game.christmas.ChristmasRuntime;
 import org.agmas.noellesroles.game.christmas.role.SantaHandler;
+import org.agmas.noellesroles.init.ModBlocks;
 
 import java.util.*;
 
@@ -31,13 +34,40 @@ public final class ChristmasTreeManager {
         initialized = true;
         var areas = AreasWorldComponent.KEY.get(level);
         var playArea = areas.getPlayArea();
-        for (var p : config.trees(areas.mapName)) {
-            if (positions.size() >= tier.activeTrees) break;
-            BlockPos pos = new BlockPos(p.x(), p.y(), p.z());
-            if (level.isOutsideBuildHeight(pos) || !level.getWorldBorder().isWithinBounds(pos)
-                    || (playArea != null && !playArea.contains(Vec3.atCenterOf(pos)))) continue;
-            positions.add(pos);
+
+        // 圣诞地图启用时，地图里放置的「圣诞树原木」就是圣诞树交互坐标。
+        if (ChristmasRuntime.isChristmasMap(areas.mapName, areas.areasSettings)) {
+            positions.addAll(findTreeLogs(playArea));
         }
+        // 没有放置原木时回退到 christmas.json 中的坐标配置。
+        if (positions.isEmpty()) {
+            for (var p : config.trees(areas.mapName)) {
+                if (positions.size() >= tier.activeTrees) break;
+                BlockPos pos = new BlockPos(p.x(), p.y(), p.z());
+                if (level.isOutsideBuildHeight(pos) || !level.getWorldBorder().isWithinBounds(pos)
+                        || (playArea != null && !playArea.contains(Vec3.atCenterOf(pos)))) continue;
+                positions.add(pos);
+            }
+        }
+    }
+
+    /** 扫描游玩区内所有圣诞树原木，作为圣诞树坐标。 */
+    private List<BlockPos> findTreeLogs(AABB playArea) {
+        if (playArea == null) return List.of();
+        List<BlockPos> found = new ArrayList<>();
+        int minX = Mth.floor(playArea.minX), maxX = Mth.floor(playArea.maxX);
+        int minY = Mth.floor(playArea.minY), maxY = Mth.floor(playArea.maxY);
+        int minZ = Mth.floor(playArea.minZ), maxZ = Mth.floor(playArea.maxZ);
+        for (int x = minX; x <= maxX; x++) {
+            for (int y = minY; y <= maxY; y++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    BlockPos pos = new BlockPos(x, y, z);
+                    if (level.isOutsideBuildHeight(pos) || !level.getWorldBorder().isWithinBounds(pos)) continue;
+                    if (level.getBlockState(pos).is(ModBlocks.CHRISTMAS_TREE_LOG)) found.add(pos);
+                }
+            }
+        }
+        return found;
     }
     public InteractionResult interact(ServerPlayer player, BlockPos pos) {
         if (!positions.contains(pos)) return InteractionResult.PASS;
