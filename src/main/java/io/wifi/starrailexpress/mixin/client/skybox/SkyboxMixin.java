@@ -29,7 +29,13 @@ public abstract class SkyboxMixin {
             // 已经被别的 Mixin 取消（例如结算演出），不要再画天空盒
             return;
         }
-        if (SkyboxRenderer.render(modelView, projection, camera)) {
+        if (!SkyboxRenderer.isActive()) {
+            return;
+        }
+        // 原版 renderSky 的第一条指令就是 fogCallback.run()（设置天空雾）。
+        // 我们取消整个原版方法，所以必须在这里补上，否则天空雾会丢失。
+        fogSetup.run();
+        if (SkyboxRenderer.render(modelView, projection, camera, partialTick)) {
             ci.cancel();
         }
     }

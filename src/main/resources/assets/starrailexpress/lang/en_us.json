@@ -4185,6 +4185,7 @@
   "sre.map_helper.settings.skyboxType.POISON_CLOUD": "Poison nebula",
   "sre.map_helper.settings.skyboxType.YINYANG": "Yin-yang",
   "sre.map_helper.settings.skyboxType.WHITE": "Plain white",
+  "sre.map_helper.settings.skyboxType.STATION_STARFIELD": "Station starfield",
   "sre.map_helper.settings.initialItems": "Initial items",
   "sre.map_helper.settings.initialItems.@tooltip": "Format: itemID;count",
   "sre.map_helper.settings.fallToDeathHeight": "Lethal fall height",

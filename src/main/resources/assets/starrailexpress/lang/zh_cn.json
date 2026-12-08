@@ -4185,6 +4185,7 @@
   "sre.map_helper.settings.skyboxType.POISON_CLOUD": "毒雾星云",
   "sre.map_helper.settings.skyboxType.YINYANG": "太极",
   "sre.map_helper.settings.skyboxType.WHITE": "纯白",
+  "sre.map_helper.settings.skyboxType.STATION_STARFIELD": "空间站星空",
   "sre.map_helper.settings.initialItems": "初始物品",
   "sre.map_helper.settings.initialItems.@tooltip": "格式：物品ID;物品数量",
   "sre.map_helper.settings.fallToDeathHeight": "致死跌落高度",
