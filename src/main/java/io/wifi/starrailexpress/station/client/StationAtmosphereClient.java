@@ -129,8 +129,6 @@ public final class StationAtmosphereClient {
         try {
             skyShader.safeGetUniform("Time").set(time);
             skyShader.safeGetUniform("Intensity").set(intensity);
-            // 星空天幕的球心固定在世界原点：显式写回，避免被天空盒路径改成的摄像机位置污染
-            skyShader.safeGetUniform("CameraPos").set(0.0f, 0.0f, 0.0f);
             RenderSystem.setShader(() -> skyShader);
 
             BufferBuilder buf = Tesselator.getInstance().begin(

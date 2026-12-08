@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexSorting;
 
 import io.wifi.starrailexpress.api.AreasSettings;
 import io.wifi.starrailexpress.client.SREClient;
@@ -18,7 +19,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * 地图天空盒渲染器。
@@ -81,12 +81,18 @@ public final class SkyboxRenderer {
         // 球面必须整个落在远裁剪面之内，否则会被裁掉；留 10% 余量。
         float far = mc.gameRenderer.getDepthFar();
         float radius = Math.max(1.0F, far * 0.9F);
-        Vec3 cam = camera.getPosition();
 
         RenderSystem.getModelViewStack().pushMatrix();
-        RenderSystem.getModelViewStack().identity().mul(modelView);
+        // 只取视图矩阵的旋转部分（去掉平移），顶点改用「相对摄像机」的坐标：
+        // 顶点数值只有几十，float 精度绰绰有余，不会因世界坐标过大而抖动。
+        Matrix4f rotOnly = new Matrix4f(modelView);
+        rotOnly.m03(0.0F);
+        rotOnly.m13(0.0F);
+        rotOnly.m23(0.0F);
+        RenderSystem.getModelViewStack().identity().mul(rotOnly);
         RenderSystem.applyModelViewMatrix();
-        RenderSystem.setProjectionMatrix(projection);
+        // 与原版一致：透视投影 + 按到原点距离排序
+        RenderSystem.setProjectionMatrix(projection, VertexSorting.DISTANCE_TO_ORIGIN);
         // 与原版天空一致：只写颜色不写深度，深度测试保持开启。
         // 这样无论天空在地形之前还是之后绘制，被地形遮挡的部分都会正确显示地形。
         RenderSystem.depthMask(false);
@@ -104,16 +110,16 @@ public final class SkyboxRenderer {
                 float time = level == null ? 0.0F : (level.getGameTime() + partialTick) * 0.05F;
                 shader.safeGetUniform("Time").set(time);
                 shader.safeGetUniform("Intensity").set(1.0F);
-                // 球心在摄像机上：星场方向要按摄像机位置算，否则会随玩家移动而偏移
-                shader.safeGetUniform("CameraPos").set((float) cam.x, (float) cam.y, (float) cam.z);
+                // 顶点就是「以摄像机为中心的球面点」，station_sky 取 normalize(Position) 当作方向，
+                // 所以星场天然固定在世界方向上，不会跟着视线一起转。
                 BufferBuilder buf = Tesselator.getInstance()
                         .begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-                buildSphere(buf, cam, radius, false);
+                buildSphere(buf, radius, false);
                 BufferUploader.drawWithShader(buf.buildOrThrow());
             } else {
                 BufferBuilder buf = Tesselator.getInstance()
                         .begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-                buildSphere(buf, cam, radius, true);
+                buildSphere(buf, radius, true);
                 BufferUploader.drawWithShader(buf.buildOrThrow());
             }
         } finally {
@@ -153,10 +159,13 @@ public final class SkyboxRenderer {
      * <p>方向约定：北（-Z）对应 u=0.5，向东（+X）递增，
      * 于是屏幕从左到右与 u 同向，贴图不会左右镜像。
      *
+     * <p>顶点是「以摄像机为中心」的球面点（不含摄像机世界坐标）：
+     * 视图矩阵已经去掉了平移，只保留旋转，所以顶点数值很小、float 精度足够。
+     *
      * @param withUv true 输出 {@code POSITION_TEX} 与 equirect UV；false 输出
      *               {@code POSITION_COLOR}，供主城星空 Shader 按方向程序化生成
      */
-    private static void buildSphere(BufferBuilder buf, Vec3 cam, float radius, boolean withUv) {
+    private static void buildSphere(BufferBuilder buf, float radius, boolean withUv) {
         for (int i = 0; i < LAT_SEGMENTS; i++) {
             double theta0 = Math.PI * (0.5 - (i + 0.5) / LAT_SEGMENTS);
             double theta1 = Math.PI * (0.5 - (i + 1.5) / LAT_SEGMENTS);
@@ -183,15 +192,15 @@ public final class SkyboxRenderer {
                 float z01 = (float) -Math.cos(phi0) * cosT1;
 
                 if (withUv) {
-                    buf.addVertex(cam.x + x00 * radius, cam.y + sinT0 * radius, cam.z + z00 * radius).setUv(u0, v0);
-                    buf.addVertex(cam.x + x10 * radius, cam.y + sinT0 * radius, cam.z + z10 * radius).setUv(u1, v0);
-                    buf.addVertex(cam.x + x11 * radius, cam.y + sinT1 * radius, cam.z + z11 * radius).setUv(u1, v1);
-                    buf.addVertex(cam.x + x01 * radius, cam.y + sinT1 * radius, cam.z + z01 * radius).setUv(u0, v1);
+                    buf.addVertex(x00 * radius, sinT0 * radius, z00 * radius).setUv(u0, v0);
+                    buf.addVertex(x10 * radius, sinT0 * radius, z10 * radius).setUv(u1, v0);
+                    buf.addVertex(x11 * radius, sinT1 * radius, z11 * radius).setUv(u1, v1);
+                    buf.addVertex(x01 * radius, sinT1 * radius, z01 * radius).setUv(u0, v1);
                 } else {
-                    buf.addVertex(cam.x + x00 * radius, cam.y + sinT0 * radius, cam.z + z00 * radius).setColor(1.0F, 1.0F, 1.0F, 1.0F);
-                    buf.addVertex(cam.x + x10 * radius, cam.y + sinT0 * radius, cam.z + z10 * radius).setColor(1.0F, 1.0F, 1.0F, 1.0F);
-                    buf.addVertex(cam.x + x11 * radius, cam.y + sinT1 * radius, cam.z + z11 * radius).setColor(1.0F, 1.0F, 1.0F, 1.0F);
-                    buf.addVertex(cam.x + x01 * radius, cam.y + sinT1 * radius, cam.z + z01 * radius).setColor(1.0F, 1.0F, 1.0F, 1.0F);
+                    buf.addVertex(x00 * radius, sinT0 * radius, z00 * radius).setColor(1.0F, 1.0F, 1.0F, 1.0F);
+                    buf.addVertex(x10 * radius, sinT0 * radius, z10 * radius).setColor(1.0F, 1.0F, 1.0F, 1.0F);
+                    buf.addVertex(x11 * radius, sinT1 * radius, z11 * radius).setColor(1.0F, 1.0F, 1.0F, 1.0F);
+                    buf.addVertex(x01 * radius, sinT1 * radius, z01 * radius).setColor(1.0F, 1.0F, 1.0F, 1.0F);
                 }
             }
         }
