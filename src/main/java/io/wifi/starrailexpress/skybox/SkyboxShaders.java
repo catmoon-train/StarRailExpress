@@ -25,6 +25,7 @@ public final class SkyboxShaders {
                 SRE.id("skybox"),
                 DefaultVertexFormat.POSITION_COLOR,
                 loaded -> skyboxShader = loaded));
+        ShaderPackSkybox.register();
     }
 
     /**

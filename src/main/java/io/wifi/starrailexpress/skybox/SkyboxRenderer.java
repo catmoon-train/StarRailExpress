@@ -67,6 +67,17 @@ public final class SkyboxRenderer {
     }
 
     /**
+     * 忽略 Iris 光影开关，仅按游戏状态与地图配置返回当前激活的天空盒类型（供 Iris 兼容管线使用）。
+     */
+    @Nullable
+    public static SkyboxType currentActiveTypeIgnoringIris() {
+        if (!isGameStarted()) {
+            return null;
+        }
+        return currentType();
+    }
+
+    /**
      * 游戏是否已经开始。
      *
      * <p>用 CCA 里同步到客户端的 {@code gameStatus} 判定（与服务端
@@ -141,42 +152,7 @@ public final class SkyboxRenderer {
         try {
             // 全部程序化：把该类型的参数写进 shader（配色、银河带、星点密度、流星强度等）
             float time = level == null ? 0.0F : (level.getGameTime() + partialTick) * 0.05F;
-            shader.safeGetUniform("Time").set(time);
-            shader.safeGetUniform("Intensity").set(1.0F);
-            shader.safeGetUniform("SreVoidA")
-                    .set((float) style.voidA().x, (float) style.voidA().y, (float) style.voidA().z);
-            shader.safeGetUniform("SreVoidB")
-                    .set((float) style.voidB().x, (float) style.voidB().y, (float) style.voidB().z);
-            shader.safeGetUniform("SreNebA")
-                    .set((float) style.nebA().x, (float) style.nebA().y, (float) style.nebA().z);
-            shader.safeGetUniform("SreNebB")
-                    .set((float) style.nebB().x, (float) style.nebB().y, (float) style.nebB().z);
-            shader.safeGetUniform("SreNebC")
-                    .set((float) style.nebC().x, (float) style.nebC().y, (float) style.nebC().z);
-            shader.safeGetUniform("SreHaloColor")
-                    .set((float) style.haloColor().x, (float) style.haloColor().y, (float) style.haloColor().z);
-            shader.safeGetUniform("SreBandDir")
-                    .set((float) style.bandDir().x, (float) style.bandDir().y, (float) style.bandDir().z);
-            shader.safeGetUniform("SreParams0")
-                    .set(style.bandWidth(), style.bandStr(), style.nebScale(), style.nebStr());
-            shader.safeGetUniform("SreParams1")
-                    .set(style.starScale(), style.starDens(), style.starBright(), style.haloStr());
-            shader.safeGetUniform("SreMeteorStr").set(style.meteorStr());
-            // 渲染模式：0 = 深空银河，1 = 云隙光，2 = 黑洞
-            shader.safeGetUniform("SreMode").set(style.mode(), 0.0F, 0.0F, 0.0F);
-            if (style.mode() > 1.5F) {
-                // 黑洞模式：SreParams2 = (-, -, 引力透镜强度, 光子环强度)
-                shader.safeGetUniform("SreParams2").set(0.0F, 0.0F, style.taiji(), style.meteorStr());
-            } else {
-                shader.safeGetUniform("SreParams2").set(0.0F, 0.0F, 0.0F, 0.0F);
-            }
-            // 太极图案：只在 mode = 4 时启用，其值是缩放（0.5~3 之间比较合适）。
-            // 不能用「taiji > 0」当开关 —— 黑洞 / 东方快车模式会复用这个数值做别的用途。
-            if (style.mode() > 3.5F) {
-                shader.safeGetUniform("SreTaiji").set(1.0F, style.taiji(), 0.0F, 0.0F);
-            } else {
-                shader.safeGetUniform("SreTaiji").set(0.0F, 1.6F, 0.0F, 0.0F);
-            }
+            applyStyleUniforms(shader, style, time, 1.0F);
             // 顶点是「以摄像机为中心的球面点」，shader 取 normalize(Position) 当方向，
             // 所以星场天然固定在世界方向上，不会跟着视线一起转。
             BufferBuilder buf = Tesselator.getInstance()
@@ -190,6 +166,48 @@ public final class SkyboxRenderer {
             RenderSystem.applyModelViewMatrix();
         }
         return true;
+    }
+
+    /**
+     * 将 {@link SkyboxType.Style} 的全部程序化天空参数写入给定着色器（原版天空盒与 Iris 兼容天空盒共用）。
+     */
+    public static void applyStyleUniforms(ShaderInstance shader, SkyboxType.Style style, float time, float intensity) {
+        shader.safeGetUniform("Time").set(time);
+        shader.safeGetUniform("Intensity").set(intensity);
+        shader.safeGetUniform("SreVoidA")
+                .set((float) style.voidA().x, (float) style.voidA().y, (float) style.voidA().z);
+        shader.safeGetUniform("SreVoidB")
+                .set((float) style.voidB().x, (float) style.voidB().y, (float) style.voidB().z);
+        shader.safeGetUniform("SreNebA")
+                .set((float) style.nebA().x, (float) style.nebA().y, (float) style.nebA().z);
+        shader.safeGetUniform("SreNebB")
+                .set((float) style.nebB().x, (float) style.nebB().y, (float) style.nebB().z);
+        shader.safeGetUniform("SreNebC")
+                .set((float) style.nebC().x, (float) style.nebC().y, (float) style.nebC().z);
+        shader.safeGetUniform("SreHaloColor")
+                .set((float) style.haloColor().x, (float) style.haloColor().y, (float) style.haloColor().z);
+        shader.safeGetUniform("SreBandDir")
+                .set((float) style.bandDir().x, (float) style.bandDir().y, (float) style.bandDir().z);
+        shader.safeGetUniform("SreParams0")
+                .set(style.bandWidth(), style.bandStr(), style.nebScale(), style.nebStr());
+        shader.safeGetUniform("SreParams1")
+                .set(style.starScale(), style.starDens(), style.starBright(), style.haloStr());
+        shader.safeGetUniform("SreMeteorStr").set(style.meteorStr());
+        // 渲染模式：0 = 深空银河，1 = 云隙光，2 = 黑洞，3 = 东方快车夜雪，4 = 太极
+        shader.safeGetUniform("SreMode").set(style.mode(), 0.0F, 0.0F, 0.0F);
+        if (style.mode() > 1.5F) {
+            // 黑洞及其之后的模式额外参数：SreParams2 = (-, -, 引力透镜/图案强度, 光子环强度)
+            shader.safeGetUniform("SreParams2").set(0.0F, 0.0F, style.taiji(), style.meteorStr());
+        } else {
+            shader.safeGetUniform("SreParams2").set(0.0F, 0.0F, 0.0F, 0.0F);
+        }
+        // 太极图案：只在 mode = 4 时启用，其值是缩放（0.5~3 之间比较合适）。
+        // 不能用「taiji > 0」当开关 —— 黑洞 / 东方快车模式会复用这个数值做别的用途。
+        if (style.mode() > 3.5F) {
+            shader.safeGetUniform("SreTaiji").set(1.0F, style.taiji(), 0.0F, 0.0F);
+        } else {
+            shader.safeGetUniform("SreTaiji").set(0.0F, 1.6F, 0.0F, 0.0F);
+        }
     }
 
     /**
