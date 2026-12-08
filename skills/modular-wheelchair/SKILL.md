@@ -16,6 +16,7 @@ description: 在 StarRailExpress 中开发和排查模块化轮椅。适用于�
 | 增加拆装条件 | `ModuleInteractionCondition.Registry`、`interactSlot`、`advance`、`conditionInput` | 在槽位的 `install` 或 `remove` 指定条件。按任务隔离进度，处理完成和取消；由服务端在提交时复核手持物、目标与装配。 |
 | 改 GUI 或修复点击 | `ChairManagement`、`client/ChairScreen`、`client/ChairPreview`、`WheelchairModuleEntity.worldAnchor`、`client/ChairModuleRenderer` | 服务端用当前底盘姿态定位交互实体，客户端用同帧插值后的底盘姿态绘制模块，两者共用挂点变换。用仅左侧安装模块的新车分别检查静止点选与行驶转弯时的外观。 |
 | 调整驱动或光照 | `ModularWheelchairEntity.tick`、`getRiddenSpeed`、`tickRidden`；[工作灯光源入口](../../src/main/java/org/agmas/noellesroles/client/DynamiclightsEntry.java) | 轮子与履带按接地状态分侧贡献速度，均值决定推进、差值决定偏转。只调工作灯范围时优先检查 `WORK_LAMP_RADIUS` 和 `WORK_LAMP_DEPTH`。 |
+| 改乘坐、驾驶或击杀归属 | [乘坐、驾驶与击杀归属](../../docs/模块化轮椅开发指南.md)；`WheelchairEntity.seatCapacity`、`ModularWheelchairEntity.getControllingPassenger`、`ChairCannon` | 可乘坐数量按已安装的座位模块计算；驾驶者为首位上车者或车锁持有者；轮椅武器造成的死亡记在开火者名下。 |
 
 ## 保持装配行为一致
 

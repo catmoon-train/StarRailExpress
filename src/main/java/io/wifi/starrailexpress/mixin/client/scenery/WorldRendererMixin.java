@@ -46,7 +46,9 @@ public abstract class WorldRendererMixin {
     @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V"))
     public void tmm$disableSky(LevelRenderer instance, Matrix4f matrix4f, Matrix4f projectionMatrix, float tickDelta,
             Camera camera, boolean thickFog, Runnable fogCallback, Operation<Void> original) {
-        if (!SREClient.isTrainMoving())
+        // 天空盒与「列车是否在移动」无关：地图配置开了天空盒，就一定要画出来。
+        // 进了 renderSky 之后会被 SkyboxMixin 接管并取消原版天空，所以这里不会多画一遍原版天空。
+        if (!SREClient.isTrainMoving() || io.wifi.starrailexpress.skybox.SkyboxRenderer.isActive())
             original.call(instance, matrix4f, projectionMatrix, tickDelta, camera, thickFog, fogCallback);
     }
 

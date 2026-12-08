@@ -5,8 +5,8 @@
   "item.noellesroles.christmas_wish_gift_box.desc": "由圣诞爷爷或驯鹿信使交给指定心愿目标。",
   "item.noellesroles.christmas_public_gift_box.desc": "打开获得随机节日奖励。",
   "item.noellesroles.christmas_prank_gift_box.desc": "捣蛋地精可放置假礼盒，打开后随机触发恶作剧。",
-  "item.noellesroles.christmas_coal_bomb_gift_box.desc": "打开后触发倒计时，若未及时解除便会被淘汰。",
-  "item.noellesroles.christmas_hot_cocoa.desc": "右键解除煤炭爆竹倒计时并恢复心情。",
+  "item.noellesroles.christmas_coal_bomb_gift_box.desc": "拆开后身上会多出一颗煤炭爆竹，若未及时拆掉便会被淘汰。",
+  "item.noellesroles.christmas_hot_cocoa.desc": "右键拆掉身上的煤炭爆竹并恢复心情。",
   "item.noellesroles.christmas_gingerbread_charm.desc": "在煤炭爆竹触发时自动消耗以免除淘汰。",
   "item.noellesroles.christmas_sleigh_bell.desc": "右键获得5秒速度提升。",
   "item.noellesroles.christmas_task_skip_ticket.desc": "右键跳过一个当前任务。" ,
@@ -352,5 +352,6 @@
   "item.starrailexpress.anniversary_candy_white.desc": "周年庆糖果。食用后会缓缓升空变白，随后长出小翅膀慢慢降落。",
   "item.starrailexpress.anniversary_candy_pink.desc": "周年庆糖果。食用后把自己炸上天，并炸死附近的玩家。",
   "item.noellesroles.rival_longblade.desc": "对立双刃专属长刀。\n对决期间拥有四段连招（横斩 → 逆撩 → 空挥突进刺 → 终结劈）、右键格挡架势，并在格挡瞬间或同时出刀时触发拼刀 AB 角力。\n宿敌阵亡后自动退化为白板长刀。",
+  "item.noellesroles.rival_blades_viewer.desc": "斗场开启时，每名玩家会获得一个观战器。\n右键观看对决。\n观战时可用左键或右键在四个视角间切换，按潜行键或 Esc 退出。\n丢弃观战器或斗场关闭时，观战器会消失。",
   "item.noellesroles.match_ball.desc": "前锋专属 3D 比赛用球，具有真实弹跳与滚动物理。命中玩家造成击退、短暂减速、所有技能冷却 +40%、5 秒无法使用物品，并造成 6 点基础虚拟伤害（自身每拥有 10% 移速加成额外 +1 点伤害）。球在落空时会变成滚动的球，持续 5 秒：前锋靠近可回收并返还 50 金币，其它玩家右键滚动的球可以将其踩碎。"
 }

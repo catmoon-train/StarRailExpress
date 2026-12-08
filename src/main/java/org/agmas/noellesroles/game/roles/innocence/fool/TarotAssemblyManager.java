@@ -40,6 +40,8 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.entity.EntityTypeTest;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.content.effects.GravityFlipEntityHandler;
 import org.agmas.noellesroles.content.entity.PuppeteerBodyEntity;
 import org.agmas.noellesroles.init.ModEffects;
@@ -74,6 +76,23 @@ public class TarotAssemblyManager {
     public static final double MEETING_Y = 200;
     public static final double MEETING_X = 0.0;
     public static final double MEETING_Z = 20000.0;
+    private static final int SPECTATOR_PADDING = 10;
+    private static final AABB SPECTATOR_BOUNDS = new AABB(MEETING_X, MEETING_Y, MEETING_Z,
+            MEETING_X, MEETING_Y, MEETING_Z).inflate(
+                    TarotAssemblySceneBuilder.HALL_HALF_WIDTH + SPECTATOR_PADDING,
+                    TarotAssemblySceneBuilder.ROOM_HEIGHT + SPECTATOR_PADDING,
+                    TarotAssemblySceneBuilder.HALL_HALF_LENGTH + SPECTATOR_PADDING);
+
+    public static boolean containsActiveMeeting(ServerLevel level, Vec3 pos) {
+        if (!SPECTATOR_BOUNDS.contains(pos)) return false;
+        long now = GameUtils.getTicksFromGameStart(level);
+        for (ServerPlayer host : level.getServer().getPlayerList().getPlayers()) {
+            FoolRoleData data = RoleData.getNullable(FoolRoleData.class, host);
+            if (data != null && data.inMeeting && data.meetingLevel == level && now < data.meetingEndTick
+                    && !host.hasDisconnected()) return true;
+        }
+        return false;
+    }
 
     /**
      * 是否处于塔罗会会议区。
@@ -153,9 +172,11 @@ public class TarotAssemblyManager {
         int cooldownTicks = isAlive ? COOLDOWN_ALIVE_TICKS : COOLDOWN_DEAD_TICKS;
         comp.tarotCooldownEndTick = currentTick + cooldownTicks;
 
+        ServerLevel serverLevel = fool.serverLevel();
         havingMeeting = true;
         // 标记进入会议
         comp.inMeeting = true;
+        comp.meetingLevel = serverLevel;
         comp.meetingStartTick = currentTick;
         comp.voteInProgress = false;
         comp.meetingEndTick = currentTick + MEETING_DURATION_TICKS;
@@ -166,7 +187,6 @@ public class TarotAssemblyManager {
         comp.voteEligibleParticipants.clear();
         comp.meetingVotes.clear();
 
-        ServerLevel serverLevel = (ServerLevel) fool.level();
         ensureMeetingScene(serverLevel);
 
         // 向所有塔罗会成员发送Title提示
@@ -368,6 +388,7 @@ public class TarotAssemblyManager {
         }
         havingMeeting = false;
         comp.inMeeting = false;
+        comp.meetingLevel = null;
         comp.meetingStartTick = 0;
         comp.voteInProgress = false;
         comp.meetingEndTick = 0;

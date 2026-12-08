@@ -32,6 +32,8 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesArenaViewer.Control;
+import org.agmas.noellesroles.init.ModItems;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -64,6 +66,8 @@ public final class SecurityCameraClientState {
     private static final int LOOK_REPORT_INTERVAL_TICKS = 2;
 
     private static boolean isInSecurityMode = false;
+    private static boolean arenaViewer;
+    private static boolean arenaExitRequested;
     private static BlockPos currentCameraPos = null;
     /** 监控台自身的绝对位置（服务端已把绑定时的相对偏移加回去了）。 */
     private static BlockPos currentMonitorPos = null;
@@ -133,9 +137,8 @@ public final class SecurityCameraClientState {
     }
 
     public static boolean onEarlyKeyPress(int key, int scanCode, int action, int modifiers) {
-        if (!isInSecurityMode())
-            return false;
-        if (action != GLFW.GLFW_PRESS)
+        if (handleArenaControl(key, scanCode, action, false)) return true;
+        if (!isInSecurityMode() || action != GLFW.GLFW_PRESS)
             return false;
         var options = Minecraft.getInstance().options;
         // ESC 键退出监控模式 - 发送退出请求到服务端
@@ -159,6 +162,40 @@ public final class SecurityCameraClientState {
         return false;
     }
 
+    public static boolean handleArenaControl(int key, int scanCode, int action, boolean mouse) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.screen != null || client.player == null || !ClientPlayNetworking.canSend(Control.ID)) return false;
+        var options = client.options;
+        boolean spectatorHasViewer = client.player.isSpectator()
+                && client.player.getInventory().contains(stack -> stack.is(ModItems.RIVAL_BLADES_VIEWER));
+        if ((isArenaViewer() || spectatorHasViewer)
+                && (mouse ? options.keyUse.matchesMouse(key) : options.keyUse.matches(key, scanCode))) {
+            if (action == GLFW.GLFW_PRESS && !arenaExitRequested) ClientPlayNetworking.send(new Control(Control.NEXT));
+            return true;
+        }
+        if (isArenaViewer() && (mouse ? options.keyAttack.matchesMouse(key) : options.keyAttack.matches(key, scanCode))) {
+            if (action == GLFW.GLFW_PRESS && !arenaExitRequested) ClientPlayNetworking.send(new Control(Control.PREVIOUS));
+            return true;
+        }
+        if (spectatorHasViewer && (mouse ? options.keyDrop.matchesMouse(key) : options.keyDrop.matches(key, scanCode))) {
+            if (action == GLFW.GLFW_PRESS) ClientPlayNetworking.send(new Control(Control.DROP));
+            return true;
+        }
+        if (isArenaViewer() && (mouse ? options.keyShift.matchesMouse(key)
+                : key == GLFW.GLFW_KEY_ESCAPE || options.keyShift.matches(key, scanCode))) {
+            if (action == GLFW.GLFW_PRESS) requestArenaExit();
+            return true;
+        }
+        return false;
+    }
+
+    public static void requestArenaExit() {
+        if (!arenaExitRequested && ClientPlayNetworking.canSend(SecurityCameraExitRequestPayload.ID)) {
+            arenaExitRequested = true;
+            ClientPlayNetworking.send(new SecurityCameraExitRequestPayload());
+        }
+    }
+
     public static boolean setupCameraMod(Camera camera, BlockGetter level, Entity entity,
             boolean detached, boolean thirdPersonReverse, float partialTick) {
 
@@ -174,9 +211,9 @@ public final class SecurityCameraClientState {
 
         // 基础角度来自摄像头方块的朝向；动态模块在此基础上叠加玩家自己转出来的偏移。
         float targetYaw = currentYaw;
-        float targetPitch = 0.0F;
+        float targetPitch = arenaViewer ? 20.0F : 0.0F;
 
-        if (level != null) {
+        if (!arenaViewer && level != null) {
             BlockState cameraState = level.getBlockState(cameraPos);
             if (cameraState.getBlock() instanceof CameraBlock) {
                 Direction cameraFacing = cameraState.getValue(CameraBlock.FACING);
@@ -253,7 +290,7 @@ public final class SecurityCameraClientState {
      * @return 是否真的改变了视角
      */
     public static boolean applyMouseLookToDynamicModule(float yawDelta, float pitchDelta) {
-        if (!isInSecurityMode())
+        if (!isInSecurityMode() || arenaViewer)
             return false;
         BlockPos cameraPos = getCurrentCameraPos();
         if (cameraPos == null)
@@ -336,6 +373,15 @@ public final class SecurityCameraClientState {
 
     public static boolean isInSecurityMode() {
         return isInSecurityMode;
+    }
+
+    public static boolean isArenaViewer() {
+        return isInSecurityMode && arenaViewer;
+    }
+
+    public static void setArenaViewer(boolean arena) {
+        if (!arena || !arenaViewer) arenaExitRequested = false;
+        arenaViewer = arena;
     }
 
     public static BlockPos getCurrentCameraPos() {

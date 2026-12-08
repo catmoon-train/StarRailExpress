@@ -1,6 +1,15 @@
 {
   "item.noellesroles.chair_lead_shot.desc": "火炮彈藥，命中時施加強度 10 的擊退並造成 20 點傷害。對局中命中玩家時按槍擊規則結算一次。",
   "item.noellesroles.wheelchair_lock.desc": "手持未配對的車鎖按右鍵點擊輪椅可上鎖。非創造模式玩家操作上鎖的輪椅時，物品欄須有配對的車鎖。手持對應車鎖潛行按右鍵即可解鎖。",
+  "item.noellesroles.christmas_festive_ornament.desc": "完成任務有45%概率獲得，掛在聖誕樹上可獲得15金幣並推進鐘聲進度。",
+  "item.noellesroles.christmas_wish_gift_box.desc": "由聖誕爺爺或馴鹿信使交給指定心願目標。",
+  "item.noellesroles.christmas_public_gift_box.desc": "打開獲得隨機節日獎勵。",
+  "item.noellesroles.christmas_prank_gift_box.desc": "搗蛋地精可放置假禮盒，打開後隨機觸發惡作劇。",
+  "item.noellesroles.christmas_coal_bomb_gift_box.desc": "拆開後身上會多出一顆煤炭爆竹，若未及時拆掉便會被淘汰。",
+  "item.noellesroles.christmas_hot_cocoa.desc": "右鍵拆掉身上的煤炭爆竹並恢復心情。",
+  "item.noellesroles.christmas_gingerbread_charm.desc": "在煤炭爆竹觸發時自動消耗以免除淘汰。",
+  "item.noellesroles.christmas_sleigh_bell.desc": "右鍵獲得5秒速度提升。",
+  "item.noellesroles.christmas_task_skip_ticket.desc": "右鍵跳過一個當前任務。",
   "item.noellesroles.wheelchair_warranty.desc": "對局中，其他職業的存活玩家手持保修單按右鍵，可開啟自己的配件商店。每位玩家每局隨機抽取 1 至 3 種模組，同一局內貨源固定。保修單可重複使用，模組不限購買次數。",
   "item.noellesroles.chair_budget_wheel.desc": "手持模組右鍵點擊輪位即可安裝。速度係數為 0.75。",
   "item.noellesroles.chair_advanced_wheel.desc": "手持模組右鍵點擊輪位即可安裝。速度係數為 1.25。",
@@ -341,5 +350,6 @@
   "item.starrailexpress.anniversary_candy_white.desc": "週年慶糖果。食用後會緩緩升空變白，隨後長出小翅膀慢慢降落。",
   "item.starrailexpress.anniversary_candy_pink.desc": "週年慶糖果。食用後把自己炸上天，並炸死附近的玩家。",
   "item.noellesroles.rival_longblade.desc": "對立雙刃專屬長刀。\n對決期間擁有四段連招（橫斬 → 逆撩 → 空揮突進刺 → 終結劈）、右鍵格擋架勢，並在格擋瞬間或同時出刀時觸發拚刀 AB 角力。\n宿敵陣亡後自動退化為白板長刀。",
+  "item.noellesroles.rival_blades_viewer.desc": "鬥場開啟時，每名玩家會獲得一個觀戰器。\n右鍵觀看對決。\n觀戰時可用左鍵或右鍵在四個視角間切換，按潛行鍵或 Esc 退出。\n丟棄觀戰器或鬥場關閉時，觀戰器會消失。",
   "item.noellesroles.match_ball.desc": "前鋒專屬 3D 比賽用球，具有真實彈跳與滾動物理。命中玩家造成擊退、短暫減速、所有技能冷卻 +40%、5 秒無法使用物品，並造成 6 點基礎虛擬傷害（自身每擁有 10% 移速加成額外 +1 點傷害）。球在落空時會變成滾動的球，持續 5 秒：前鋒靠近可回收並返還 50 金幣，其它玩家右鍵滾動的球可以將其踩碎。"
 }

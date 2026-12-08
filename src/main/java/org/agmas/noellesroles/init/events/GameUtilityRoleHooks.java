@@ -5,14 +5,21 @@ import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREPlayerPsychoComponent;
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
+import io.wifi.starrailexpress.event.AllowSpectatorPlayerInAreas;
 import io.wifi.starrailexpress.event.GameUtilityEvents;
 import io.wifi.starrailexpress.game.GameConstants;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.game.roles.innocence.fool.TarotAssemblyManager;
 import org.agmas.noellesroles.game.roles.killer.manipulator.InControlCCA;
 import org.agmas.noellesroles.game.roles.killer.warlock.WarlockDomainManager;
+import org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesArena;
+import org.agmas.noellesroles.game.roles.neutral.roulette_devil.RouletteDevilSessions;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role_data.innocence.AdventurerRoleData;
 import org.agmas.noellesroles.role_data.killer.ExecutionerRoleData;
@@ -45,6 +52,7 @@ public final class GameUtilityRoleHooks {
     public static void register() {
         if (registered) return;
         registered = true;
+        AllowSpectatorPlayerInAreas.EVENT.register(GameUtilityRoleHooks::allowSpectatingInActiveDomain);
         GameUtilityEvents.BEFORE_INITIALIZE.register(PlayerResetHooks::beforeInitialize);
         GameUtilityEvents.AFTER_RESET.register(PlayerResetHooks::afterReset);
         GameUtilityEvents.BEFORE_KILL.register(GameUtilityRoleHooks::environmentalImmunity);
@@ -58,6 +66,24 @@ public final class GameUtilityRoleHooks {
         GameUtilityEvents.BEFORE_KILL.register((victim, body, killer, reason, force) ->
                 reason == null || victim == null || !DOMAIN_IMMUNE.contains(reason)
                         || !WarlockDomainManager.isInDomain(victim.getUUID()));
+    }
+
+    private static boolean allowSpectatingInActiveDomain(Player player) {
+        if (!(player instanceof ServerPlayer spectator) || !spectator.isSpectator()) return false;
+        ServerLevel level = spectator.serverLevel();
+        if (isInActiveSpectatorDomain(level, spectator.position())) return true;
+
+        Entity camera = spectator.getCamera();
+        return camera != spectator && camera.level() == level && camera.isAlive()
+                && level.getEntity(camera.getId()) == camera
+                && isInActiveSpectatorDomain(level, camera.position());
+    }
+
+    private static boolean isInActiveSpectatorDomain(ServerLevel level, Vec3 pos) {
+        return RivalBladesArena.contains(level, pos)
+                || RouletteDevilSessions.containsActiveRoom(level, pos)
+                || WarlockDomainManager.containsActiveDomain(level, pos)
+                || TarotAssemblyManager.containsActiveMeeting(level, pos);
     }
 
     /**

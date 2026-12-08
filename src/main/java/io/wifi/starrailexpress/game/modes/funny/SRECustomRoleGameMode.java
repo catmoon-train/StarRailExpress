@@ -103,12 +103,32 @@ public class SRECustomRoleGameMode extends SREMurderGameMode {
         }
         getRolesAndAssignTeams(serverWorld, gameWorldComponent, unassignedPlayers);
         gameWorldComponent.syncRoles();
+        if (!deferModifiersUntilRoleSelected()) {
+            assignModifiersForRound(serverWorld, gameWorldComponent, players);
+            Harpymodloader.FORCED_MODDED_MODIFIER.clear();
+        }
+        Harpymodloader.FORCED_MODDED_ROLE.clear();
+        FactionCardForcing.settleRound(serverWorld);
+    }
+
+    /**
+     * 修饰符分配时机。
+     *
+     * <p>默认在开局就分配（此时玩家还是占位职业）。职业要等选择阶段结束才落定的模式
+     * （如黑暗自选）覆盖为 {@code true}，改为等职业全部确定后再分配，
+     * 这样「仅限某职业 / 互斥 / 阵营限制 / 绑定职业」这些判定才会基于玩家真正的职业，
+     * 与职业轮选模式 {@code completeRoleSelection} 的时机一致。
+     */
+    protected boolean deferModifiersUntilRoleSelected() {
+        return false;
+    }
+
+    /** 按配置的修饰符倍率给在场玩家分配修饰符。 */
+    protected void assignModifiersForRound(ServerLevel serverWorld, SREGameWorldComponent gameWorldComponent,
+            List<ServerPlayer> players) {
         int modifierRoleCount = (int) ((float) players.size()
                 * HarpyModLoaderConfig.HANDLER.instance().modifierMultiplier);
         assignModifiers(modifierRoleCount, serverWorld, gameWorldComponent, players);
-        Harpymodloader.FORCED_MODDED_ROLE.clear();
-        Harpymodloader.FORCED_MODDED_MODIFIER.clear();
-        FactionCardForcing.settleRound(serverWorld);
     }
 
     protected int getSelectionTicks(int playerCount) {
@@ -274,6 +294,11 @@ public class SRECustomRoleGameMode extends SREMurderGameMode {
                 ModdedRoleAssigned.EVENT.invoker().assignModdedRole(p, role);
             }
             ServerPlayNetworking.send(p, new CloseUiPayload());
+        }
+        if (deferModifiersUntilRoleSelected()) {
+            // 职业已全部落定，这时才分配修饰符，判定依据是玩家真正的职业
+            assignModifiersForRound(serverWorld, gameWorldComponent, players);
+            Harpymodloader.FORCED_MODDED_MODIFIER.clear();
         }
         GameUtils.recordPlayerStats(serverWorld, gameWorldComponent, new ArrayList<>(serverWorld.players()));
         int SAFE_TIME_COOLDOWN = SREConfig.instance().safeTimeCooldown * 20;

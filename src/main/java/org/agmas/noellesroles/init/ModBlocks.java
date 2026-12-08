@@ -37,6 +37,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.content.block.*;
 import org.agmas.noellesroles.content.block_entity.*;
+import org.agmas.noellesroles.game.christmas.ChristmasTreeLogBlock;
 
 import static io.wifi.starrailexpress.index.TMMBlocks.DARK_STEEL;
 
@@ -122,6 +123,11 @@ public interface ModBlocks {
             BLOCK_CREATIVE_GROUP, ModSceneBlocks.SCENE_CREATIVE_GROUP);
     BlockEntityType<IdentityScannerBlockEntity> IDENTITY_SCANNER_BLOCK_ENTITY = blockEntityRegistrar.create(
             "identity_scanner", BlockEntityType.Builder.of(IdentityScannerBlockEntity::new, IDENTITY_SCANNER));
+
+    /** 圣诞树原木：云杉木材质，圣诞地图中作为圣诞树交互点，可被地图扫描。 */
+    Block CHRISTMAS_TREE_LOG = registerBlockMultiTab("christmas_tree_log",
+            new ChristmasTreeLogBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SPRUCE_LOG)),
+            BLOCK_CREATIVE_GROUP, ModSceneBlocks.SCENE_CREATIVE_GROUP);
 
     private static BlockBehaviour.Properties chefTrayProperties() {
         return BlockBehaviour.Properties.of()

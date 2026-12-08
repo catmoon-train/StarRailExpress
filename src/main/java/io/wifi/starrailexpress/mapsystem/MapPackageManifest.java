@@ -399,6 +399,7 @@ public final class MapPackageManifest {
         if (s.mapStatusBar == null) s.mapStatusBar = io.wifi.starrailexpress.game.data.MapStatusBarType.NONE;
         if (s.weather == null) s.weather = AreasSettings.MinecraftWeather.clear;
         if (s.fogShape == null) s.fogShape = AreasSettings.FogShape.SPHERE;
+        if (s.skyboxType == null) s.skyboxType = io.wifi.starrailexpress.skybox.SkyboxType.PIXEL_NIGHT;
         if (s.sceneInsideSound == null) s.sceneInsideSound = AreasSettings.BackgroundAmbienceSound.train;
         if (s.sceneOutsideSound == null) s.sceneOutsideSound = AreasSettings.BackgroundAmbienceSound.train;
         if (s.meetingVoteProcessor == null) s.meetingVoteProcessor = AreasSettings.VoteResultProcessor.GLOWING;

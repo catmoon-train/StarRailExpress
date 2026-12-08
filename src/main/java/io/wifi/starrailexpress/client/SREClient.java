@@ -549,6 +549,7 @@ public class SREClient implements ClientModInitializer {
         BlockEntityRenderers.register(SREDisplayBlocks.ENTITY_DISPLAY_BLOCK_ENTITY,
                 io.wifi.starrailexpress.client.render.block_entity.EntityDisplayBlockEntityRenderer::new);
         io.wifi.starrailexpress.station.StationClient.initialize();
+        io.wifi.starrailexpress.skybox.SkyboxShaders.register();
 
         AmbienceUtil.registerBackgroundAmbience(
                 new BackgroundAmbience(TMMSounds.AMBIENT_PSYCHO_DRONE,
@@ -666,8 +667,12 @@ public class SREClient implements ClientModInitializer {
 
                     boolean keycode = Minecraft.getInstance().options.keyShift.isDown();
                     if (client.screen != null || keycode) {
-                        SecurityCameraClientState.setSecurityMode(false);
-                        Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
+                        if (SecurityCameraClientState.isArenaViewer()) {
+                            SecurityCameraClientState.requestArenaExit();
+                        } else {
+                            SecurityCameraClientState.setSecurityMode(false);
+                            Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
+                        }
                     }
                 }
             }
@@ -872,6 +877,11 @@ public class SREClient implements ClientModInitializer {
             client.execute(io.wifi.starrailexpress.client.plush.ClientPlushPoseCache::syncSavedPoseToServer);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
+            if (SecurityCameraClientState.isArenaViewer()) {
+                SecurityCameraClientState.setSecurityMode(false);
+                SecurityCameraClientState.setArenaViewer(false);
+                client.options.setCameraType(CameraType.FIRST_PERSON);
+            }
             io.wifi.starrailexpress.client.plush.ClientPlushPoseCache.clear();
             FourthRoomClientState.clear();
             FourthRoomCameraDirector.clear();

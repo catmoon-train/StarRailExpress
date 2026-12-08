@@ -77,15 +77,28 @@ public class SREDarkRoleGameMode extends SRECustomRoleGameMode {
         super(id);
     }
 
+    /**
+     * 黑暗自选：职业要等抢选阶段结束才落定，修饰符必须放在职业确定之后再分配。
+     *
+     * <p>否则 {@code assignModifiers} 里的 {@code canAssignModifierToPlayer} 读到的还是占位职业
+     * {@code CUSTOM_PENDING}，「仅限某职业 / 互斥 / 阵营白名单 / 绑定职业」这些判定
+     * 对玩家真正的职业不会生效；绑定职业的修饰符也不会补发。
+     * 时机与职业轮选模式的 {@code completeRoleSelection} 保持一致。
+     */
     @Override
-    public void initializeGame(ServerLevel world, SREGameWorldComponent game, List<ServerPlayer> players) {
-        super.initializeGame(world, game, players);
+    protected boolean deferModifiersUntilRoleSelected() {
+        return true;
+    }
+
+    @Override
+    protected void assignModifiersForRound(ServerLevel world, SREGameWorldComponent game, List<ServerPlayer> players) {
+        super.assignModifiersForRound(world, game, players);
         var modifiers = WorldModifierComponent.KEY.get(world);
         for (ServerPlayer player : players) {
             if (!modifiers.isModifier(player, SEModifiers.UNYIELDING)) continue;
             modifiers.removeModifier(player.getUUID(), SEModifiers.UNYIELDING, false);
 
-            // 待选职业属于特殊中立，分配不屈时可能已获得二级体力提升。
+            // 中立职业分到不屈时会获得二级体力提升，移除词条时也要清掉这个效果。
             var boost = player.getEffect(ModEffects.STAMINA_BOOST);
             if (boost != null && boost.getAmplifier() == 1 && boost.getDuration() == 10_000_000) {
                 player.removeEffect(ModEffects.STAMINA_BOOST);

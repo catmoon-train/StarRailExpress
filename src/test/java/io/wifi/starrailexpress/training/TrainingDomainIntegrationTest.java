@@ -15,7 +15,7 @@ class TrainingDomainIntegrationTest {
         String world = source("io/wifi/starrailexpress/cca/SREGameWorldComponent.java");
         String detection = world.substring(world.indexOf("public static void playerEnvironmentDetection("),
                 world.indexOf("public static boolean isInDarkness("));
-        int domain = detection.indexOf("if (ModEffects.isInAnyDomain(player))");
+        int domain = detection.indexOf("if (ModEffects.isInAnyDomain(player) || RivalBladesArena.protectsFighter(player))");
         assertTrue(domain >= 0);
         assertTrue(domain < detection.indexOf("player.getZ() >= 19000"));
         assertTrue(domain < detection.indexOf("checkPlayerIsOutOfAreas(player, areas)"));
@@ -25,6 +25,19 @@ class TrainingDomainIntegrationTest {
         assertTrue(exempt.contains("return;"));
         assertFalse(detection.contains("TarotAssemblyManager.havingMeeting"));
         assertTrue(detection.contains("GameUtils.forceKillPlayer"));
+    }
+
+    @Test void spectatorMapClampUsesOnlyCurrentDomainAndLevel() throws Exception {
+        String hooks = source("org/agmas/noellesroles/init/events/GameUtilityRoleHooks.java");
+        assertTrue(hooks.contains("AllowSpectatorPlayerInAreas.EVENT.register"));
+        assertTrue(hooks.contains("!spectator.isSpectator()"));
+        assertTrue(hooks.contains("camera.level() == level"));
+        assertTrue(hooks.contains("level.getEntity(camera.getId()) == camera"));
+        for (String venue : new String[]{"RivalBladesArena.contains(level, pos)",
+                "RouletteDevilSessions.containsActiveRoom(level, pos)", "WarlockDomainManager.containsActiveDomain(level, pos)",
+                "TarotAssemblyManager.containsActiveMeeting(level, pos)"}) {
+            assertTrue(hooks.contains(venue), venue);
+        }
     }
 
     @Test void membershipCoversMarkAndAuthoritativeDomainRecords() throws Exception {

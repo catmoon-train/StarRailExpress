@@ -104,6 +104,10 @@ public class MouseHandlerMixin {
     @Inject(method = "onPress", at = @At("HEAD"), cancellable = true)
     public void TMM$onPress(long window, int button, int action, int mods, CallbackInfo ci) {
         Minecraft client = Minecraft.getInstance();
+        if (SecurityCameraClientState.handleArenaControl(button, -1, action, true)) {
+            ci.cancel();
+            return;
+        }
         // 记者终端页面：左键 / 右键切换正在查看的摄像头盔玩家
         if (client != null && client.screen == null && action == GLFW.GLFW_PRESS
                 && io.wifi.starrailexpress.client.ReporterTerminalClient.isActive()

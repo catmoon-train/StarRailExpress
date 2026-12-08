@@ -107,10 +107,26 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     public ModularWheelchairEntity(EntityType<? extends Mob> type, Level level) { super(type, level); }
     @Override public boolean usesDurability() { return false; }
 
-    @Override protected boolean canAddPassenger(Entity passenger) {
-        if (passenger instanceof Player player && !level().isClientSide && !hasLockAccess(player)) return false;
-        return level().isClientSide || getPassengers().size()<modules.values().stream()
-            .filter(module -> behavior(module).equals("seat")).count();
+    /** 可乘坐人数等于已安装的座位模块数量，没有座位时不能载人。 */
+    @Override protected int seatCapacity() {
+        int seats = 0;
+        for (var module : modules.values()) if (behavior(module).equals("seat")) seats++;
+        return seats;
+    }
+
+    /**
+     * 驾驶者判定：有车锁时只有持锁的乘客可以驾驶，没有车锁时由首位上车的乘客驾驶。
+     * 其余乘客的输入不会驱动车辆。
+     */
+    @Override public LivingEntity getControllingPassenger() {
+        if (getVehicleLock() != null) {
+            for (Entity passenger : getPassengers())
+                if (passenger instanceof Player player && player.isAlive() && hasLockAccess(player)) return player;
+            return null;
+        }
+        Entity rider = getRider();
+        if (rider instanceof LivingEntity living && living.isAlive()) return living;
+        return null;
     }
 
     private final Map<UUID,String> passengerSeats=new HashMap<>();
@@ -120,12 +136,26 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         if (!hasPassenger(passenger)) return;
         var coords=entityData.get(SEAT_ANCHORS).getCompound(passenger.getStringUUID());
         var anchor=new net.minecraft.world.phys.Vec3(coords.getDouble("x"),coords.getDouble("y"),coords.getDouble("z"));
+        if (coords.isEmpty()) {
+            // 锚点还没同步时：服务端用该乘客自己的座位挂点兜底，客户端保持原位等待同步，
+            // 否则多名乘客会在同一 tick 全部被摆到车体原点。
+            var spec=level().isClientSide ? null : slots.get(passengerSeats.getOrDefault(passenger.getStringUUID(),""));
+            if (spec==null) return;
+            anchor=spec.position();
+        }
         var pos = WheelchairModuleEntity.worldAnchor(position(),getYRot(),anchor);
         move.accept(passenger,pos.x,pos.y - .5,pos.z);
     }
 
     private boolean hasSeat() {
         return modules.values().stream().anyMatch(module -> behavior(module).equals("seat"));
+    }
+
+    /** 找出一个还没人坐的座位，没有空位时返回空串。 */
+    private String freeSeat() {
+        for (var entry : modules.entrySet())
+            if (behavior(entry.getValue()).equals("seat") && !passengerSeats.containsValue(entry.getKey())) return entry.getKey();
+        return "";
     }
 
     private static String parent(String path) {
@@ -377,9 +407,9 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         var occupants=new HashMap<String,UUID>();
         for (var rider : List.copyOf(getPassengers())) {
             var uuid=rider.getUUID();
-            String seat=passengerSeats.getOrDefault(uuid,riddenSeat);
-            if (!modules.containsKey(seat) || !behavior(modules.get(seat)).equals("seat") || occupants.containsKey(seat)) {
-                if (passengerSeats.containsKey(uuid)) { rider.stopRiding(); continue; }
+            String seat=passengerSeats.getOrDefault(uuid,"");
+            if (seat.isEmpty() || !modules.containsKey(seat) || !behavior(modules.get(seat)).equals("seat") || occupants.containsKey(seat)) {
+                // 座位被拆下或被占用时改用空余座位，没有空位才下车。
                 seat=modules.entrySet().stream().filter(e -> behavior(e.getValue()).equals("seat") && !occupants.containsKey(e.getKey()))
                     .map(Map.Entry::getKey).findFirst().orElse("");
             }
@@ -388,9 +418,10 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             occupants.put(seat,uuid);
         }
         passengerSeats.keySet().retainAll(occupants.values());
-        riddenSeat=getRider()==null ? "" : passengerSeats.getOrDefault(getRider().getUUID(),"");
+        var controller=getControllingPassenger();
+        riddenSeat=controller==null ? "" : passengerSeats.getOrDefault(controller.getUUID(),"");
         var anchors=new CompoundTag();
-        var driver=getControllingPassenger() instanceof Player p && !isStunned() ? p : null;
+        var driver=controller instanceof Player p && !isStunned() ? p : null;
         float steer=driver==null ? 0 : -driver.xxa;
         float throttle=driver==null ? 0 : driver.zza;
 
@@ -526,6 +557,14 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             interactSlot(serverPlayer,targeted.get(),hand);
             return InteractionResult.CONSUME;
         }
+        if (!player.isShiftKeyDown() && player.getItemInHand(hand).isEmpty() && requireLockAccess(player)) {
+            // 直接点击车体时坐进空余座位，车上可按座位模块数量乘坐多人。
+            String seat=freeSeat();
+            if (!seat.isEmpty() && player.getVehicle()!=this && player.startRiding(this,true)) {
+                passengerSeats.put(player.getUUID(),seat);
+                return InteractionResult.CONSUME;
+            }
+        }
         if (player.isShiftKeyDown() && getPassengers().isEmpty() && requireLockAccess(player)) {
             var stack = new ItemStack(isFourWheel()?ModItems.FOUR_WHEEL_CHASSIS:ModItems.MODULAR_CHAIR);
             stack.set(ModDataComponentTypes.CHAIR_ASSEMBLY, assembly());
@@ -618,7 +657,16 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         switch (behavior(module)) {
             case "cannon" -> { ChairCannon.begin(p,parts.get(id)); return; }
             case "seat" -> {
-                if (!passengerSeats.containsValue(id) && p.startRiding(this)) passengerSeats.put(p.getUUID(),id);
+                if (p.getVehicle()==this) {
+                    // 已在车上：换到另一个空座位，保持原有上车次序不变。
+                    if (passengerSeats.containsValue(id)) { tell(p,"seat_full"); return; }
+                    passengerSeats.put(p.getUUID(),id);
+                    return;
+                }
+                if (passengerSeats.containsValue(id)) { tell(p,"seat_full"); return; }
+                if (getPassengers().size()>=seatCapacity()) { tell(p,"seat_full"); return; }
+                // 容量与座位由本类自行校验，因此使用强制上车，避开原版单乘客限制。
+                if (p.startRiding(this,true)) passengerSeats.put(p.getUUID(),id);
                 return;
             }
             case "dock" -> { tell(p,"tip."+behavior(module)); return; }

@@ -59,11 +59,22 @@ RoleData实例类：可以extends SimpleRoleData，或是 implements RoleData
 - **多语言同步**：`zh_cn.json` 修改后，对应的 `en_us.json` 等语言文件要同步更新，保持内容一致。
 
 - **阵营首句格式**：介绍正文第一句话必须是且只能是“xx阵营”，换行后写明阵营关系：
-  - 杀手方中立：`中立阵营` 换行 `与杀手一同获胜`
-  - 偏好中立：`中立阵营` 换行 `与平民一同获胜`
-  - 独立胜利中立：`中立阵营` 换行 `拥有独立胜利条件`
+  - 杀手方中立（只依附杀手）：`中立阵营` 换行 `与杀手一同获胜`
+  - 偏好中立 / 好人方中立（只依附平民）：`中立阵营` 换行 `与平民一同获胜`
+  - 特殊中立（不绑定具体阵营，依附任意一方）：`中立阵营` 换行 `依附任意一方获胜`
+  - 独立胜利中立（有自己的独立胜利条件）：`中立阵营` 换行 `拥有独立胜利条件`
   - 命令方块事件职业：`xx阵营` 换行 `仅由命令方块事件产生。`
   - 文案中的“乘客阵营”统一写作“平民阵营”。
+
+- **先分清四种中立再写文案**（写错会让玩家误判自己的胜负）：
+  - **杀手方中立**（`RoleTeam.NEUTRAL_KILLER` → `setNeutralForKiller(true)`）：**只**依附杀手一方获胜，文案写“与杀手一同获胜”。
+  - **偏好中立 / 好人方中立**（`RoleTeam.NEUTRAL_INNOCENT` → `setNeutralForInnocent(true)`）：**只**依附平民一方获胜，文案写“与平民一同获胜”。
+  - **特殊中立**（`RoleTeam.NEUTRAL_SPECIAL` → `setSpecialNeutral(true)`）：**不绑定具体阵营**，依附任意一方（本局谁赢就跟谁，通常还要叠加自己的条件）；
+    它**不会影响对局最终结果**（`checkWin` 不返回 `CUSTOM`，`CustomWinnerClass` 里也没有它的分支）。文案写“依附任意一方获胜”，**不要**写“拥有独立胜利条件”。
+  - **独立胜利中立**（`RoleTeam.NEUTRAL_INDEPENDENT_WIN`）：**有自己独立的胜利条件**，可以改写对局结果
+    （`checkWin` 返回 `WinStatus.CUSTOM` / `RoleUtils.customWinnerWin(...)`）。文案写“拥有独立胜利条件”。
+  - 判定入口：`SRERole#isIndependentWinNeutral()`；U 键分类只看 `RoleTeam.NEUTRAL_INDEPENDENT_WIN.matches(role)`，
+    与文案无关。详见 `docs/AI必读/AI创建新职业攻略.md` 的「中立阵营的四种细分」。
 
 - **逐句换行**：介绍文案中每句话之间用 `\n` 换行分隔，即每句话单独成行（一个语义完整的句子占一行，不要靠逗号把多句话挤在同一行）。
 

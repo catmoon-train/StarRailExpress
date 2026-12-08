@@ -487,6 +487,9 @@ public class MapManager {
         if (settings.fogShape == null) {
             settings.fogShape = AreasSettings.FogShape.SPHERE;
         }
+        if (settings.skyboxType == null) {
+            settings.skyboxType = io.wifi.starrailexpress.skybox.SkyboxType.PIXEL_NIGHT;
+        }
         if (settings.sceneOutsideSound == null) {
             settings.sceneOutsideSound = AreasSettings.BackgroundAmbienceSound.train;
         }

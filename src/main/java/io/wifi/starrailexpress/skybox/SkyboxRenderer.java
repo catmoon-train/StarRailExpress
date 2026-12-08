@@ -1,0 +1,252 @@
+package io.wifi.starrailexpress.skybox;
+
+import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexSorting;
+
+import io.wifi.starrailexpress.api.AreasSettings;
+import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.client.SREClient;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.ShaderInstance;
+
+/**
+ * 地图天空盒渲染器。
+ *
+ * <p>把一张 2:1 等距柱状投影全景贴图贴到以摄像机为中心的球面内侧，取代原版天空
+ * （原版的太阳、月亮、星星都会因为画在球面之前而被遮住）。
+ *
+ * <p>是否启用、启用哪一种，都由地图配置 {@link AreasSettings#skyboxEnabled} 与
+ * {@link AreasSettings#skyboxType} 决定；这里每帧现读，不缓存设置对象。
+ */
+public final class SkyboxRenderer {
+
+    /** 球面细分数：经向（水平）与纬向（垂直）。 */
+    private static final int LON_SEGMENTS = 48;
+    private static final int LAT_SEGMENTS = 24;
+
+    /** 「已开始」的滞回标记，避免 gameStatus 抖动导致天空盒闪烁。 */
+    private static boolean startedLatch = false;
+
+    private SkyboxRenderer() {
+    }
+
+    /**
+     * 当前是否应当绘制天空盒。
+     *
+     * <p>三个条件都要满足：
+     * <ol>
+     * <li>游戏已经开始（{@code gameStatus} 不是「未开始」）；</li>
+     * <li>地图配置里启用了天空盒；</li>
+     * <li>对应 Shader 已经就绪：Iris 光影包开启时自定义 Shader 不可用，
+     * 此时按「没有天空盒」处理，避免出现半黑的天空。</li>
+     * </ol>
+     */
+    public static boolean isActive() {
+        var game = SREClient.gameComponent;
+        var comp = SREClient.areaComponent;
+        AreasSettings settings = comp == null ? null : comp.areasSettings;
+        SkyboxType type = settings == null ? null : settings.skyboxType;
+        boolean enabled = settings != null && settings.skyboxEnabled;
+        var status = game == null ? null : game.getGameStatus();
+        boolean started = isGameStarted();
+        boolean shaderReady = SkyboxShaders.getSkyboxShader() != null;
+        if (!enabled || !started || type == null || type == SkyboxType.NONE) {
+            return false;
+        }
+        return shaderReady;
+    }
+
+    /**
+     * 游戏是否已经开始。
+     *
+     * <p>用 CCA 里同步到客户端的 {@code gameStatus} 判定（与服务端
+     * {@code GameUtils.isGameStarted} 的时机基本一致），这样多人服务器上也能用。
+     *
+     * <p>只有「未开始」（{@code INACTIVE}）和「等待开局」（{@code STARTING}）算没开始：
+     * 初始化中、进行中、结算中玩家都已经身处该地图，天空盒应当生效。
+     *
+     * <p>这里带了滞回：客户端偶尔会收到乱序的同步包，让状态在
+     * {@code ACTIVE} 与 {@code STARTING} 之间来回跳，进而让天空盒闪烁。
+     * 所以一旦进入「进行中」就保持生效，只有明确回到 {@code INACTIVE} 才复位。
+     */
+    private static boolean isGameStarted() {
+        var game = SREClient.gameComponent;
+        if (game == null) {
+            return false;
+        }
+        var status = game.getGameStatus();
+        if (status == SREGameWorldComponent.GameStatus.INACTIVE) {
+            startedLatch = false;
+        } else if (status != SREGameWorldComponent.GameStatus.STARTING) {
+            startedLatch = true;
+        }
+        return startedLatch;
+    }
+
+    /**
+     * 渲染当前地图的天空盒。
+     *
+     * @param modelView   当前视图矩阵（LevelRenderer 传入）
+     * @param projection  当前投影矩阵
+     * @param camera      当前摄像机
+     * @param partialTick 客户端插值 tick
+     * @return true 表示天空盒已接管天空，调用方应当取消原版天空渲染
+     */
+    public static boolean render(Matrix4f modelView, Matrix4f projection, Camera camera, float partialTick) {
+        SkyboxType type = currentType();
+        if (type == null) {
+            return false;
+        }
+        ShaderInstance shader = SkyboxShaders.getSkyboxShader();
+        if (shader == null) {
+            return false;
+        }
+
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        // 球面必须整个落在远裁剪面之内，否则会被裁掉；留 10% 余量。
+        float far = mc.gameRenderer.getDepthFar();
+        float radius = Math.max(1.0F, far * 0.9F);
+
+        RenderSystem.getModelViewStack().pushMatrix();
+        // 只取视图矩阵的旋转部分（去掉平移），顶点改用「相对摄像机」的坐标：
+        // 顶点数值只有几十，float 精度绰绰有余，不会因世界坐标过大而抖动。
+        Matrix4f rotOnly = new Matrix4f(modelView);
+        rotOnly.m03(0.0F);
+        rotOnly.m13(0.0F);
+        rotOnly.m23(0.0F);
+        RenderSystem.getModelViewStack().identity().mul(rotOnly);
+        RenderSystem.applyModelViewMatrix();
+        // 与原版一致：透视投影 + 按到原点距离排序
+        RenderSystem.setProjectionMatrix(projection, VertexSorting.DISTANCE_TO_ORIGIN);
+        // 与原版天空一致：只写颜色不写深度，深度测试保持开启。
+        // 这样无论天空在地形之前还是之后绘制，被地形遮挡的部分都会正确显示地形。
+        RenderSystem.depthMask(false);
+        RenderSystem.enableDepthTest();
+        RenderSystem.disableCull();
+        RenderSystem.disableBlend();
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        SkyboxType.Style style = type.getStyle();
+        RenderSystem.setShader(() -> shader);
+        try {
+            // 全部程序化：把该类型的参数写进 shader（配色、银河带、星点密度、流星强度等）
+            float time = level == null ? 0.0F : (level.getGameTime() + partialTick) * 0.05F;
+            shader.safeGetUniform("Time").set(time);
+            shader.safeGetUniform("Intensity").set(1.0F);
+            shader.safeGetUniform("SreVoidA")
+                    .set((float) style.voidA().x, (float) style.voidA().y, (float) style.voidA().z);
+            shader.safeGetUniform("SreVoidB")
+                    .set((float) style.voidB().x, (float) style.voidB().y, (float) style.voidB().z);
+            shader.safeGetUniform("SreNebA")
+                    .set((float) style.nebA().x, (float) style.nebA().y, (float) style.nebA().z);
+            shader.safeGetUniform("SreNebB")
+                    .set((float) style.nebB().x, (float) style.nebB().y, (float) style.nebB().z);
+            shader.safeGetUniform("SreNebC")
+                    .set((float) style.nebC().x, (float) style.nebC().y, (float) style.nebC().z);
+            shader.safeGetUniform("SreHaloColor")
+                    .set((float) style.haloColor().x, (float) style.haloColor().y, (float) style.haloColor().z);
+            shader.safeGetUniform("SreBandDir")
+                    .set((float) style.bandDir().x, (float) style.bandDir().y, (float) style.bandDir().z);
+            shader.safeGetUniform("SreParams0")
+                    .set(style.bandWidth(), style.bandStr(), style.nebScale(), style.nebStr());
+            shader.safeGetUniform("SreParams1")
+                    .set(style.starScale(), style.starDens(), style.starBright(), style.haloStr());
+            shader.safeGetUniform("SreMeteorStr").set(style.meteorStr());
+            // 渲染模式：0 = 深空银河，1 = 云隙光，2 = 黑洞
+            shader.safeGetUniform("SreMode").set(style.mode(), 0.0F, 0.0F, 0.0F);
+            if (style.mode() > 1.5F) {
+                // 黑洞模式：SreParams2 = (-, -, 引力透镜强度, 光子环强度)
+                shader.safeGetUniform("SreParams2").set(0.0F, 0.0F, style.taiji(), style.meteorStr());
+            } else {
+                shader.safeGetUniform("SreParams2").set(0.0F, 0.0F, 0.0F, 0.0F);
+            }
+            // 太极图案：只在 mode = 4 时启用，其值是缩放（0.5~3 之间比较合适）。
+            // 不能用「taiji > 0」当开关 —— 黑洞 / 东方快车模式会复用这个数值做别的用途。
+            if (style.mode() > 3.5F) {
+                shader.safeGetUniform("SreTaiji").set(1.0F, style.taiji(), 0.0F, 0.0F);
+            } else {
+                shader.safeGetUniform("SreTaiji").set(0.0F, 1.6F, 0.0F, 0.0F);
+            }
+            // 顶点是「以摄像机为中心的球面点」，shader 取 normalize(Position) 当方向，
+            // 所以星场天然固定在世界方向上，不会跟着视线一起转。
+            BufferBuilder buf = Tesselator.getInstance()
+                    .begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            buildSphere(buf, radius);
+            BufferUploader.drawWithShader(buf.buildOrThrow());
+        } finally {
+            RenderSystem.enableCull();
+            RenderSystem.depthMask(true);
+            RenderSystem.getModelViewStack().popMatrix();
+            RenderSystem.applyModelViewMatrix();
+        }
+        return true;
+    }
+
+    /**
+     * 读取当前地图配置里指定的天空盒类型。
+     *
+     * @return null 表示未启用天空盒（或类型为空），此时应保留原版天空
+     */
+    @Nullable
+    private static SkyboxType currentType() {
+        var comp = SREClient.areaComponent;
+        if (comp == null || comp.areasSettings == null) {
+            return null;
+        }
+        AreasSettings settings = comp.areasSettings;
+        if (!settings.skyboxEnabled) {
+            return null;
+        }
+        SkyboxType type = settings.skyboxType;
+        return type == null || type == SkyboxType.NONE ? null : type;
+    }
+
+    /**
+     * 生成球面网格。
+     *
+     * <p>顶点是「以摄像机为中心」的球面点（不含摄像机世界坐标）：
+     * 视图矩阵已经去掉了平移，只保留旋转，所以顶点数值很小、float 精度足够。
+     * 顶点色只用到 alpha（整体强度），颜色由 shader 按方向实时计算。
+     */
+    private static void buildSphere(BufferBuilder buf, float radius) {
+        // 纬度带从北极一直铺到南极：i=0 的 theta0 正好是 +90°，i=LAT-1 的 theta1 是 -90°。
+        // 早先用的 (i+0.5)/LAT 让两极各缺了 3.75° 的球冠，抬头看天顶就是一个黑洞。
+        for (int i = 0; i < LAT_SEGMENTS; i++) {
+            double theta0 = Math.PI * (0.5 - (double) i / LAT_SEGMENTS);
+            double theta1 = Math.PI * (0.5 - (double) (i + 1) / LAT_SEGMENTS);
+            float sinT0 = (float) Math.sin(theta0);
+            float cosT0 = (float) Math.cos(theta0);
+            float sinT1 = (float) Math.sin(theta1);
+            float cosT1 = (float) Math.cos(theta1);
+
+            for (int j = 0; j < LON_SEGMENTS; j++) {
+                double phi0 = 2.0 * Math.PI * j / LON_SEGMENTS;
+                double phi1 = 2.0 * Math.PI * (j + 1) / LON_SEGMENTS;
+
+                float x00 = (float) Math.sin(phi0) * cosT0;
+                float z00 = (float) -Math.cos(phi0) * cosT0;
+                float x10 = (float) Math.sin(phi1) * cosT0;
+                float z10 = (float) -Math.cos(phi1) * cosT0;
+                float x11 = (float) Math.sin(phi1) * cosT1;
+                float z11 = (float) -Math.cos(phi1) * cosT1;
+                float x01 = (float) Math.sin(phi0) * cosT1;
+                float z01 = (float) -Math.cos(phi0) * cosT1;
+
+                buf.addVertex(x00 * radius, sinT0 * radius, z00 * radius).setColor(1.0F, 1.0F, 1.0F, 1.0F);
+                buf.addVertex(x10 * radius, sinT0 * radius, z10 * radius).setColor(1.0F, 1.0F, 1.0F, 1.0F);
+                buf.addVertex(x11 * radius, sinT1 * radius, z11 * radius).setColor(1.0F, 1.0F, 1.0F, 1.0F);
+                buf.addVertex(x01 * radius, sinT1 * radius, z01 * radius).setColor(1.0F, 1.0F, 1.0F, 1.0F);
+            }
+        }
+    }
+}
