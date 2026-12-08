@@ -134,7 +134,7 @@ public static SRERole PROGRAMMER = TMMRoles.registerRole(new ProgrammerRole(
 | `setCanSeeCoin(boolean)` | 是否看得见金币（**默认就是 true**，杀手/买东西的职业一般不用写；非杀手要发钱才写） |
 | `setCanUseInstinctAndNightVision(boolean)` / `setInstinctType(...)` / `setBeSeenInstinctType(...)` | 直觉/夜视 |
 | `setVigilanteTeam(true)` / `setSpecialVigilante(true)` / `setSpecialPolice(true)` | 警长阵营相关 |
-| `setNeutrals(true)` / `setNeutralForKiller(...)` / `setNeutralForInnocent(...)` | 中立阵营 |
+| `setNeutrals(true)` / `setNeutralForKiller(...)` / `setNeutralForInnocent(...)` | 中立阵营（中立阵营里还分「依附型」和「独立胜利」，选错会让文案与实际胜负不符，见 §2.6） |
 | `setCanPickUpRevolver(boolean)` | 能否捡起地上的枪 |
 | `setTaskReward(int, int, ItemStack...)` / `setKillExtraCoinAwards(int)` | 任务奖励 / 击杀额外金币 |
 | `setPassiveIncome(int)` / `setCanAutoAddMoney(boolean)` / `setInitialCoinCount(int)` | 收入相关 |
@@ -160,6 +160,39 @@ public static SRERole PROGRAMMER = TMMRoles.registerRole(new ProgrammerRole(
 @Override public ResourceLocation getPsychoSkin(Player player, boolean isSlim) // 疯狂状态皮肤
 @Override public void onPsychoOver(Player player, SREPlayerPsychoComponent c) // 疯狂状态结束
 ```
+
+### 2.6 特殊中立 vs 独立胜利中立：先分清，再写文案
+
+两类中立在 U 键页都显示「中立阵营」，但**胜负逻辑完全不同**；写错文案会让玩家以为自己能独立赢下这局。
+
+| | 特殊中立（依附型） | 独立胜利中立 |
+| --- | --- | --- |
+| 构造 | `RoleTeam.NEUTRAL_SPECIAL`（`NormalRole` 构造器自动 `setSpecialNeutral(true)`） | `RoleTeam.NEUTRAL_INDEPENDENT_WIN` / `RoleType.INDEPENDENT_WIN_NEUTRAL` |
+| 判定入口 | `isIndependentWinNeutral()` 为 **false**（`SRERole.java:1337-1343` 明确排除特殊中立） | `isIndependentWinNeutral()` 为 **true** |
+| 是否影响对局结果 | **不会**：`checkWin` 不返回 `CUSTOM`，`CustomWinnerClass` 里也没有它的分支，胜负仍由杀手 / 平民 / 其它自定义职业决定 | **会**：`checkWin` 达成条件返回 `WinStatus.CUSTOM`，或直接 `RoleUtils.customWinnerWin(...)` |
+| 胜利姿势 | 依附获胜：跟阵营（`winWithKiller()` / `winWithInnocent()`），或在 `didPlayerWin` 里「本局有胜者就算赢」 | 独立获胜：自己满足条件即单独获胜 |
+| 介绍文案第 2 行 | `依附任意一方获胜`（依附对象明确就写具体对象） | `拥有独立胜利条件` |
+| 心情旗帜 | 用阵营通用旗帜（`mood_neu_special` / `mood_good_neu` / `mood_jester`） | 可做专属旗帜，见 `docs/独立胜利中立心情旗帜.md` |
+
+参考实现：
+
+- **特殊中立（依附）**：`InvestorRole`（有胜者时只要活着就算赢）、`LeaderRole`（随追随者获胜，注释写明「仅依附，不独立宣布」）。
+- **独立胜利中立**：`PumpkinSpiritRole`（`RoleType.INDEPENDENT_WIN_NEUTRAL` + `checkWin` 返回 `CUSTOM` + `PumpkinSpiritHandler` 里 `RoleUtils.customWinnerWin`）。
+- **反面教材**：圣诞节的圣诞爷爷用 `RoleTeam.NEUTRAL_SPECIAL`，`checkWin` 恒返回 `NOT_MODIFY`，
+  只能靠 `didPlayerWin` 在「本局已有胜者」时按投递完成度搭伙获胜 —— 文案必须写「依附任意一方获胜」，
+  写「拥有独立胜利条件」是错的（`docs/christmas.md` 有完整说明）。
+
+坑：
+
+1. `checkWin` 只对**存活玩家**调用（`CustomWinnerClass.checkWinnerBuiltin`），死了就再也触发不了独立胜利。
+2. `didPlayerWin` 的返回值会**整体覆盖**阵营默认判定
+   （`SREMurderGameMode.isPlayerTheWinner`：`isWinner = cwr.didPlayerWin(player, isWinner, winStatus)`），
+   想「追加胜利」不要写成替换。
+3. U 键分类只按 `RoleTeam.NEUTRAL_INDEPENDENT_WIN.matches(role)` 判定，**与文案无关**：
+   领袖、蜜蜂家族的文案写的是「与追随者一同获胜」，但代码上仍是独立胜利中立；
+   反过来文案写了「拥有独立胜利条件」也不代表代码就是独立胜利中立 —— **一切以构造器里的 `RoleTeam` 为准**。
+4. `setCustomMoodFlag` 只是「任意职业都能挂旗帜」的兜底手段，别拿它替代阵营选择：
+   特殊中立应当使用阵营通用旗帜。
 
 ---
 

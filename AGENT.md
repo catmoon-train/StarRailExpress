@@ -62,8 +62,18 @@ RoleData实例类：可以extends SimpleRoleData，或是 implements RoleData
   - 杀手方中立：`中立阵营` 换行 `与杀手一同获胜`
   - 偏好中立：`中立阵营` 换行 `与平民一同获胜`
   - 独立胜利中立：`中立阵营` 换行 `拥有独立胜利条件`
+  - 特殊中立（依附型中立，不会改写对局结果）：`中立阵营` 换行 `依附任意一方获胜`（依附对象明确时写具体对象，如 `依附杀手一方获胜`）
   - 命令方块事件职业：`xx阵营` 换行 `仅由命令方块事件产生。`
   - 文案中的“乘客阵营”统一写作“平民阵营”。
+
+- **先分清「特殊中立」和「独立胜利中立」再写文案**（写错会让玩家误判自己的胜负）：
+  - **特殊中立**（`RoleTeam.NEUTRAL_SPECIAL` → `setSpecialNeutral(true)`）：**不会影响对局最终结果**，
+    主要是依附获胜——依附某一阵营（`winWithKiller()` / `winWithInnocent()`），
+    或在 `didPlayerWin` 里“本局有胜者就算赢”。文案写“依附任意一方获胜”，**不要**写“拥有独立胜利条件”。
+  - **独立胜利中立**（`RoleTeam.NEUTRAL_INDEPENDENT_WIN`）：**有自己独立的胜利条件**，
+    可以改写对局结果（`checkWin` 返回 `WinStatus.CUSTOM` / `RoleUtils.customWinnerWin(...)`）。文案写“拥有独立胜利条件”。
+  - 判定入口：`SRERole#isIndependentWinNeutral()`；U 键分类只看 `RoleTeam.NEUTRAL_INDEPENDENT_WIN.matches(role)`，
+    与文案无关。详见 `docs/AI必读/AI创建新职业攻略.md` 的「特殊中立 vs 独立胜利中立」。
 
 - **逐句换行**：介绍文案中每句话之间用 `\n` 换行分隔，即每句话单独成行（一个语义完整的句子占一行，不要靠逗号把多句话挤在同一行）。
 

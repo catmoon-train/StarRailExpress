@@ -30,12 +30,17 @@
 
 `config/christmas-online.json` 默认禁用数据库同步，启用 `enabled` 并配置现有 MySQL 连接池后使用共享表前缀加 `christmas_earnings`，独立于万圣节账本。世界 `christmas-online` 目录保存待确认收益。网站端读取该表需独立接入。
 
-## 心情旗帜
+## 胜负判定
 
-圣诞爷爷使用专属心情旗帜，贴图位于 `assets/noellesroles/textures/gui/sprites/hud/mood_christmas_santa.png`（14×17），
-美术规范沿用 `docs/独立胜利中立心情旗帜.md`：以 `mood_neu.png` 为底板逐像素照抄轮廓，侧边蓝灰色阶替换为
-职业主题色 `0xD83939` 派生的色阶，脸部为白色帽檐 + 红色眼睛 + 白色胡子。
+圣诞爷爷是**特殊中立**（`RoleTeam.NEUTRAL_SPECIAL`），不是独立胜利中立：
 
-圣诞爷爷属于特殊中立（`RoleTeam.NEUTRAL_SPECIAL`），不在「独立胜利中立」白名单内，因此走
-`SRERole#setCustomMoodFlag("noellesroles:hud/mood_christmas_santa")` 接入（见该文档 §3.2.1）。
-U 键职业介绍页会使用这面旗帜；圣诞爷爷的心情类型为 `MoodType.NONE`，局内左上角不显示心情图标。
+- `SantaRole#checkWin` 恒返回 `NOT_MODIFY`，不会触发 `WinStatus.CUSTOM`，**不能自己宣布赢下这局**；
+  `CustomWinnerClass` 里也没有圣诞节的分支。
+- 胜负由 `SantaRole#didPlayerWin` 决定：本局已经分出胜负（`WinStatus` 不是 `NONE` / `NOT_MODIFY`）时，
+  只要愿望清单上的礼物全部送达，就算他获胜，**依附本局的胜方（杀手方或平民方都可以）**；
+  本局没人获胜或清单没送完则不获胜。死亡后依然按已完成的进度计算。
+- 因此介绍文案写「依附任意一方获胜」，不要写「拥有独立胜利条件」。
+- 阵营首句格式见 `AGENT.md`；`SpecialNeutral` 与「独立胜利中立」的区别见
+  `docs/AI必读/AI创建新职业攻略.md` 的「特殊中立 vs 独立胜利中立」。
+
+心情图标沿用阵营通用旗帜（特殊中立 → `mood_neu_special`），不单独制作专属旗帜。
