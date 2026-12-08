@@ -67,7 +67,7 @@ public enum SkyboxType {
     WHITE(new Style(
             new Vec3(0.82, 0.85, 0.90), new Vec3(0.94, 0.96, 1.00),
             Vec3.ZERO, Vec3.ZERO, Vec3.ZERO,
-            Vec3.ONE, new Vec3(0.42, 0.58, -0.70),
+            new Vec3(1.0, 1.0, 1.0), new Vec3(0.42, 0.58, -0.70),
             7.5f, 0.0f, 3.6f, 0.0f,
             58.0f, 0.93f, 0.0f, 0.0f,
             0.0f)),
@@ -75,10 +75,18 @@ public enum SkyboxType {
     YINYANG(new Style(
             new Vec3(0.02, 0.02, 0.03), new Vec3(0.96, 0.96, 0.96),
             Vec3.ZERO, Vec3.ZERO, Vec3.ZERO,
-            Vec3.ONE, new Vec3(0.42, 0.58, -0.70),
+            new Vec3(1.0, 1.0, 1.0), new Vec3(0.42, 0.58, -0.70),
             7.5f, 0.0f, 3.6f, 0.0f,
             58.0f, 0.93f, 0.0f, 0.0f,
             0.0f, 1.7f)),
+    /** 云隙光：黄昏时分的云层，低角度的暖光源照亮云海，云缝里露出星空。 */
+    CLOUD_GLOW(new Style(
+            new Vec3(0.055, 0.060, 0.078), new Vec3(0.016, 0.021, 0.038),
+            new Vec3(0.050, 0.060, 0.080), new Vec3(0.78, 0.62, 0.34), new Vec3(0.10, 0.12, 0.18),
+            new Vec3(0.60, 0.45, 0.22), new Vec3(0.80, 0.10, -0.59),
+            5.0f, 1.15f, 3.2f, 1.05f,
+            58.0f, 0.93f, 0.85f, 0.0f,
+            0.0f, 0.0f, 1.0f)),
     /** 空间站星空：主城那套深空银河（银河带、星云、流星），参数与主城完全一致。 */
     STATION_STARFIELD(new Style(
             new Vec3(0.010, 0.014, 0.032), new Vec3(0.020, 0.036, 0.078),
@@ -108,6 +116,7 @@ public enum SkyboxType {
      * @param haloStr    赤道光晕强度
      * @param meteorStr  流星强度（0 = 没有流星）
      * @param taiji      太极图案缩放；0 = 不用太极（常规星空），&gt;0 则用解析式太极图案
+     * @param mode       渲染模式：0 = 深空银河，1 = 云隙光（黄昏云层 + 暖光源）
      */
     public record Style(
             Vec3 voidA, Vec3 voidB,
@@ -115,7 +124,7 @@ public enum SkyboxType {
             Vec3 haloColor, Vec3 bandDir,
             float bandWidth, float bandStr, float nebScale, float nebStr,
             float starScale, float starDens, float starBright, float haloStr,
-            float meteorStr, float taiji) {
+            float meteorStr, float taiji, float mode) {
 
         /** 常规星空（无太极图案）。 */
         public Style(Vec3 voidA, Vec3 voidB,
@@ -126,7 +135,19 @@ public enum SkyboxType {
                 float meteorStr) {
             this(voidA, voidB, nebA, nebB, nebC, haloColor, bandDir,
                     bandWidth, bandStr, nebScale, nebStr,
-                    starScale, starDens, starBright, haloStr, meteorStr, 0.0F);
+                    starScale, starDens, starBright, haloStr, meteorStr, 0.0F, 0.0F);
+        }
+
+        /** 带太极图案的星空。 */
+        public Style(Vec3 voidA, Vec3 voidB,
+                Vec3 nebA, Vec3 nebB, Vec3 nebC,
+                Vec3 haloColor, Vec3 bandDir,
+                float bandWidth, float bandStr, float nebScale, float nebStr,
+                float starScale, float starDens, float starBright, float haloStr,
+                float meteorStr, float taiji) {
+            this(voidA, voidB, nebA, nebB, nebC, haloColor, bandDir,
+                    bandWidth, bandStr, nebScale, nebStr,
+                    starScale, starDens, starBright, haloStr, meteorStr, taiji, 0.0F);
         }
     }
 

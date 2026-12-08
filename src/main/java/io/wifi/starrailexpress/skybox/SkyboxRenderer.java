@@ -136,6 +136,8 @@ public final class SkyboxRenderer {
             shader.safeGetUniform("SreParams1")
                     .set(style.starScale(), style.starDens(), style.starBright(), style.haloStr());
             shader.safeGetUniform("SreMeteorStr").set(style.meteorStr());
+            // 渲染模式：0 = 深空银河，1 = 云隙光
+            shader.safeGetUniform("SreMode").set(style.mode(), 0.0F, 0.0F, 0.0F);
             // 太极图案：>0 时启用，其值是缩放（0.5~3 之间比较合适）
             if (style.taiji() > 0.0F) {
                 shader.safeGetUniform("SreTaiji").set(1.0F, style.taiji(), 0.0F, 0.0F);

@@ -4184,6 +4184,7 @@
   "sre.map_helper.settings.skyboxType.SCULK_SKY": "幽匿星雲",
   "sre.map_helper.settings.skyboxType.POISON_CLOUD": "毒霧星雲",
   "sre.map_helper.settings.skyboxType.YINYANG": "太極",
+  "sre.map_helper.settings.skyboxType.CLOUD_GLOW": "雲隙光",
   "sre.map_helper.settings.skyboxType.WHITE": "純白",
   "sre.map_helper.settings.skyboxType.STATION_STARFIELD": "空間站星空",
   "sre.map_helper.settings.initialItems": "初始物品",

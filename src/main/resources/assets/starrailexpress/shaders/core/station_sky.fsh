@@ -19,6 +19,8 @@ uniform vec4 SreParams1;    // x=星点频率 y=星点密度 z=星点亮度 w=�
 uniform float SreMeteorStr; // 流星强度
 // 太极图案：x=启用(0/1) y=缩放 z=旋转(弧度) w=边缘柔化
 uniform vec4 SreTaiji;
+// 模式：x=0 星空，x=1 云隙光
+uniform vec4 SreMode;
 
 in vec3 vDir;
 in vec4 vColor;
@@ -110,6 +112,42 @@ void main() {
     }
 
     // 深邃午夜宇宙底色（上天顶到下深空全包裹，彻底消除地平线断层）
+    // 云隙光：低角度的光源照亮云层，云缝里露出星空。
+    // 参数复用：SreBandDir = 光源方向，SreParams0 = (光晕锐度, 光晕强度, 云频率, 云量)，
+    // SreNebA = 云的暗色，SreNebB = 云被照亮的颜色，SreHaloColor = 暖光晕色。
+    if (SreMode.x > 0.5 && SreMode.x < 1.5) {
+        float drift = Time * 0.008;
+        vec3 sunDir = normalize(SreBandDir);
+        float sun = max(dot(dir, sunDir), 0.0);
+        float halo = pow(sun, max(SreParams0.x, 0.5)) * SreParams0.y;
+
+        // 两层 fbm 叠出云层
+        float c1 = fbm(dir * SreParams0.z + vec3(drift, 0.0, drift * 0.7));
+        float c2 = fbm(dir * (SreParams0.z * 2.3) - vec3(0.0, drift * 0.9, 0.0));
+        float cloud = clamp((c1 * 0.78 + c2 * 0.32 - 0.30) * 2.8 * SreParams0.w, 0.0, 1.0);
+        // 靠近光源的地方云被照薄
+        cloud *= 1.0 - clamp(halo * 1.5, 0.0, 0.88);
+
+        // 星空只在云缝里露出来
+        float clear = 1.0 - cloud;
+        vec3 stars = vec3(0.0);
+        stars += starLayer(dir, SreParams1.x, SreParams1.y, 4.5) * 1.0 * SreParams1.z;
+        stars += starLayer(dir + vec3(0.17, 0.41, 0.29), SreParams1.x * 1.81, SreParams1.y, 5.5) * 0.76 * SreParams1.z;
+
+        float zen = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
+        vec3 col = mix(SreVoidA, SreVoidB, zen) + stars * clear;
+
+        // 云：被光源照到的那部分染成暖色
+        vec3 cloudCol = mix(SreNebA, SreNebB, clamp(halo * 1.7, 0.0, 1.0));
+        col = mix(col, cloudCol, cloud);
+
+        // 光源本体与外圈光晕
+        col += SreNebB * pow(sun, 90.0) * 1.8;
+        col += SreHaloColor * halo * 0.55;
+        fragColor = vec4(col * ColorModulator.rgb, 1.0);
+        return;
+    }
+
     float bandWidth = SreParams0.x;
     float bandStr = SreParams0.y;
     float nebScale = SreParams0.z;
