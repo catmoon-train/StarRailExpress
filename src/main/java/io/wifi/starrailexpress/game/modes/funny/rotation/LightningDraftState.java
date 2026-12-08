@@ -308,6 +308,10 @@ public class LightningDraftState {
                 return -1;
             if (b_force)
                 return 1;
+            boolean a_customRole = FactionCardForcing.hasRoleTarget(a.getUUID());
+            boolean b_customRole = FactionCardForcing.hasRoleTarget(b.getUUID());
+            if (a_customRole != b_customRole)
+                return a_customRole ? -1 : 1;
             return -Integer.compare(a_team, b_team);
         });
         playerOrder.clear();

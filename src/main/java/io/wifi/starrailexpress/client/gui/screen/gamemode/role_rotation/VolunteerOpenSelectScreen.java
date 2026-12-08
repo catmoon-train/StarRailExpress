@@ -19,6 +19,7 @@ import io.wifi.starrailexpress.client.ui.SRETheme;
 import io.wifi.starrailexpress.SREClientConfig;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
+import io.wifi.starrailexpress.backpack.BackpackManager;
 import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.client.gui.SREPanelStyle;
 import io.wifi.starrailexpress.client.gui.screen.WithParentScreenPauseScreen;
@@ -242,8 +243,8 @@ public class VolunteerOpenSelectScreen extends Screen {
     private void refreshRoleList() {
         filteredRoles.clear();
         List<SRERole> all = new ArrayList<>(Noellesroles.getAllRolesSorted(false));
-        // 排除其它模式职业（游客/职业待定/超级亡命徒/土块/寻找者等）
-        all.removeIf(r -> r == null || r.isOtherModeRole());
+        // 排除不可选职业（其它模式 / 原版特殊 / 亡命徒 / 事件 / 伴生或召唤专用职业等）
+        all.removeIf(r -> !BackpackManager.isStructurallySelectable(r));
         // 按「大阵营 + 中立细分」统一排序（与 U 键介绍一致）：
         // 平民 → 警长 → 杀手 → 中立（偏好 → 杀手方 → 事件 → 特殊 → 独立胜利）
         all.sort(java.util.Comparator.comparingInt(io.wifi.starrailexpress.api.RoleTeam::factionDisplayOrder));

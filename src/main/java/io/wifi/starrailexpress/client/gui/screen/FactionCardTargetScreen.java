@@ -17,6 +17,7 @@ package io.wifi.starrailexpress.client.gui.screen;
 
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
+import io.wifi.starrailexpress.backpack.BackpackManager;
 import io.wifi.starrailexpress.backpack.CustomCardRolePool;
 import io.wifi.starrailexpress.backpack.PendingCardState;
 import io.wifi.starrailexpress.client.data.ClientPlayerDataCache;
@@ -130,8 +131,7 @@ public class FactionCardTargetScreen extends Screen {
         // 服务端那份还没到（刚进服 / 刚刷新）：按同样的算法本地推
         List<String> candidates = new ArrayList<>();
         for (SRERole role : TMMRoles.ROLES.values()) {
-            if (role != null && !role.isOtherModeRole() && !org.agmas.harpymodloader.Harpymodloader.VANNILA_ROLES
-                    .contains(role)) {
+            if (BackpackManager.isStructurallySelectable(role)) {
                 candidates.add(role.identifier().toString());
             }
         }

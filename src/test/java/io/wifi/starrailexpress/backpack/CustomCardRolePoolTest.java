@@ -141,4 +141,22 @@ class CustomCardRolePoolTest {
         assertEquals(first, second);
         assertFalse(CustomCardRolePool.build(ALICE, 19_000L, candidates(80), 30).isEmpty());
     }
+
+    @Test
+    void goldenVectorsForCrossLanguageParity() {
+        long aliceSeed = CustomCardRolePool.seedFor(ALICE, 19_000L);
+        List<String> alicePool = CustomCardRolePool.build(ALICE, 19_000L, candidates(40), 10);
+        long bobSeed = CustomCardRolePool.seedFor(BOB, 20_400L);
+        List<String> bobPool = CustomCardRolePool.build(BOB, 20_400L, candidates(60), 30);
+
+        System.out.println("GOLDEN_ALICE_SEED=" + aliceSeed);
+        System.out.println("GOLDEN_ALICE_POOL=" + String.join(",", alicePool));
+        System.out.println("GOLDEN_BOB_SEED=" + bobSeed);
+        System.out.println("GOLDEN_BOB_POOL=" + String.join(",", bobPool));
+
+        assertEquals(10, alicePool.size());
+        assertEquals(30, bobPool.size());
+        assertEquals(aliceSeed, CustomCardRolePool.seedFor(ALICE, 19_000L));
+        assertEquals(bobSeed, CustomCardRolePool.seedFor(BOB, 20_400L));
+    }
 }

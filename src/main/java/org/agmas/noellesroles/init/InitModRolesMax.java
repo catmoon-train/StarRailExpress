@@ -23,6 +23,7 @@ import io.wifi.starrailexpress.api.EggRoleInterface;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.api.TouhouRoleInterface;
+import io.wifi.starrailexpress.backpack.BackpackManager;
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.roster.RoleRosterManager;
@@ -32,6 +33,7 @@ import net.minecraft.server.level.ServerPlayer;
 import org.agmas.harpymodloader.Harpymodloader;
 import org.agmas.harpymodloader.SREDisableManager;
 import org.agmas.harpymodloader.events.GameInitializeEvent;
+import org.agmas.harpymodloader.modded_murder.PlayerRoleWeightManager;
 import org.agmas.harpymodloader.modded_murder.RoleAssignmentManager;
 import org.agmas.harpymodloader.modifiers.EggModifier;
 import org.agmas.harpymodloader.modifiers.HMLModifiers;
@@ -342,9 +344,37 @@ public class InitModRolesMax {
 
             applySpecialVigilanteRoles(serverLevel, players_count, config, random, currentMap);
 
+            // 自定义指定角色卡目标：让通过池子限制且地图兼容的指定角色进入本局候选池（ROLE_MAX >= 1），
+            // 配合 RoleAssignmentPool 的 20x 权重抬升生效；禁用与地图不兼容仍严格拦截。
+            ensureCustomCardTargetRolesAvailable(currentMap, areasSettings);
+
             // 地图强制职业/修饰符：放在最后应用，覆盖上面全部概率判定结果
             applyMapForcedSettings(areasSettings);
         });
+    }
+
+    private static void ensureCustomCardTargetRolesAvailable(String currentMap, AreasSettings areasSettings) {
+        var boosts = PlayerRoleWeightManager.cardRoleBoosts();
+        if (boosts.isEmpty()) {
+            return;
+        }
+        for (ResourceLocation roleId : boosts.keySet()) {
+            SRERole role = TMMRoles.getRole(roleId);
+            if (role == null || !BackpackManager.isSelectableForCustomCard(role)) {
+                continue;
+            }
+            if (!role.canSpawnInMap(currentMap, areasSettings)) {
+                continue;
+            }
+            if (role.spawnInfo != null && !role.spawnInfo.map.isEmpty()
+                    && !role.spawnInfo.map.contains(currentMap)) {
+                continue;
+            }
+            int currentMax = Harpymodloader.ROLE_MAX.getOrDefault(role.identifier(), 0);
+            if (currentMax <= 0) {
+                Harpymodloader.setRoleMaximum(role, 1);
+            }
+        }
     }
 
     /**

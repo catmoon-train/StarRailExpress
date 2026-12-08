@@ -186,6 +186,7 @@ public final class FactionCardForcing {
         }
         UUID uuid = player.getUUID();
         PENDING.remove(uuid);
+        PlayerRoleWeightManager.clearCardFactionBoost(uuid);
         PlayerRoleWeightManager.clearCardRoleBoost(uuid);
         BackpackManager.sendPendingCard(player);
     }
