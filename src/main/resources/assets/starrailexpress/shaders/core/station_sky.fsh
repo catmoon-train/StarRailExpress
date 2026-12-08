@@ -4,6 +4,22 @@ uniform float Time;
 uniform float Intensity;
 uniform vec4 ColorModulator;
 
+// ── 可调参数 ──
+// 主城与地图天空盒共用同一套算法，只是这些参数不同：
+// 主城用下面的默认值，地图天空盒由 Java 侧按类型写入。
+uniform vec3 SreVoidA;      // 深空底色（地平线方向）
+uniform vec3 SreVoidB;      // 深空底色（天顶方向）
+uniform vec3 SreNebA;       // 星云主色
+uniform vec3 SreNebB;       // 星云辅色
+uniform vec3 SreNebC;       // 星云第三色
+uniform vec3 SreHaloColor;  // 赤道光晕色
+uniform vec3 SreBandDir;    // 银河带方向
+uniform vec4 SreParams0;    // x=银河带宽度 y=银河带强度 z=星云噪声频率 w=星云强度
+uniform vec4 SreParams1;    // x=星点频率 y=星点密度 z=星点亮度 w=光晕强度
+uniform float SreMeteorStr; // 流星强度
+// 太极图案：x=启用(0/1) y=缩放 z=旋转(弧度) w=边缘柔化
+uniform vec4 SreTaiji;
+
 in vec3 vDir;
 in vec4 vColor;
 
@@ -66,28 +82,65 @@ void main() {
     }
     vec3 dir = normalize(vDir);
 
+    // 太极图案：把经典的太极图按等距柱状投影卷到球面上。
+    // 纯解析式计算，不采样任何贴图，所以放大后也不会有像素感。
+    if (SreTaiji.x > 0.5) {
+        float ang = atan(dir.z, dir.x) + SreTaiji.z;
+        // u 覆盖水平 360°、v 覆盖垂直 180°，两者每单位都是 180°，比例正好 1:1
+        float u = ang / PI;
+        float v = asin(clamp(dir.y, -1.0, 1.0)) / (PI * 0.5);
+        vec2 p = vec2(u, v) / max(SreTaiji.y, 0.05);
+        float r = length(p);
+        float aa = max(fwidth(r), 0.002) * (1.0 + SreTaiji.w * 40.0);
+
+        // 大圆内按 S 曲线分黑白：上半偏左、下半偏右为白
+        float white = ((p.y > 0.0) != (p.x > 0.0)) ? 1.0 : 0.0;
+        // 右上小圆挖黑、左下小圆补白
+        float d1 = length(p - vec2(0.5, 0.0));
+        float d2 = length(p - vec2(-0.5, 0.0));
+        white = mix(white, 0.0, 1.0 - smoothstep(0.5 - aa, 0.5 + aa, d1));
+        white = mix(white, 1.0, 1.0 - smoothstep(0.5 - aa, 0.5 + aa, d2));
+        // 大圆边缘柔化
+        float inCircle = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, r);
+
+        vec3 c = mix(SreVoidA, SreVoidB, white);
+        c = mix(SreVoidA, c, inCircle);
+        fragColor = vec4(c * ColorModulator.rgb, 1.0);
+        return;
+    }
+
     // 深邃午夜宇宙底色（上天顶到下深空全包裹，彻底消除地平线断层）
+    float bandWidth = SreParams0.x;
+    float bandStr = SreParams0.y;
+    float nebScale = SreParams0.z;
+    float nebStr = SreParams0.w;
+    float starScale = SreParams1.x;
+    float starDens = SreParams1.y;
+    float starBright = SreParams1.z;
+    float haloStr = SreParams1.w;
+
     float zenith = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
-    vec3 deepVoid = mix(vec3(0.010, 0.014, 0.032), vec3(0.020, 0.036, 0.078), zenith);
+    vec3 deepVoid = mix(SreVoidA, SreVoidB, zenith);
 
     // 斜贯天幕的星穹银河带与银蓝星云尘埃
-    float bandCoord = dot(dir, normalize(vec3(0.42, 0.58, -0.70)));
-    float galaxyBand = exp(-bandCoord * bandCoord * 7.5);
-    float neb1 = fbm(dir * 3.6 + vec3(Time * 0.008, 0.0, -Time * 0.006));
-    float neb2 = fbm(dir * 7.2 + vec3(4.2, -Time * 0.005, 1.9));
-    vec3 nebulaCol = vec3(0.11, 0.24, 0.44) * (galaxyBand * neb1 * 1.15)
-                   + vec3(0.24, 0.48, 0.72) * (galaxyBand * pow(neb2, 2.0) * 0.85)
-                   + vec3(0.22, 0.16, 0.46) * (pow(neb1, 2.2) * 0.42);
+    float bandCoord = dot(dir, normalize(SreBandDir));
+    float galaxyBand = exp(-bandCoord * bandCoord * bandWidth) * bandStr;
+    float neb1 = fbm(dir * nebScale + vec3(Time * 0.008, 0.0, -Time * 0.006));
+    float neb2 = fbm(dir * (nebScale * 2.0) + vec3(4.2, -Time * 0.005, 1.9));
+    vec3 nebulaCol = SreNebA * (galaxyBand * neb1 * 1.15)
+                   + SreNebB * (galaxyBand * pow(neb2, 2.0) * 0.85)
+                   + SreNebC * (pow(neb1, 2.2) * 0.42);
+    nebulaCol *= nebStr;
 
     // 三层不同尺度的闪耀恒星群
     vec3 stars = vec3(0.0);
-    stars += starLayer(dir, 58.0, 0.91, 4.5) * 1.15;
-    stars += starLayer(dir + vec3(0.17, 0.41, 0.29), 105.0, 0.88, 5.5) * 0.88;
-    stars += starLayer(dir + vec3(0.63, 0.11, 0.77), 165.0, 0.85, 6.2) * 0.55;
+    stars += starLayer(dir, starScale, starDens, 4.5) * 1.00 * starBright;
+    stars += starLayer(dir + vec3(0.17, 0.41, 0.29), starScale * 1.81, starDens, 5.5) * 0.76 * starBright;
+    stars += starLayer(dir + vec3(0.63, 0.11, 0.77), starScale * 2.84, starDens, 6.2) * 0.48 * starBright;
 
     // 轨道赤道微光晕
-    float orbitHalo = exp(-abs(dir.y) * 9.5) * 0.18;
-    vec3 haloCol = vec3(0.32, 0.68, 0.96) * orbitHalo;
+    float orbitHalo = exp(-abs(dir.y) * 9.5) * haloStr;
+    vec3 haloCol = SreHaloColor * orbitHalo;
 
     // 周期性划过星空的流星轨迹
     vec3 meteor = vec3(0.0);
@@ -111,7 +164,7 @@ void main() {
             vec3 closest = normalize(mix(tail, head, proj));
             float angDist = length(dir - closest);
             float streak = exp(-angDist * 260.0) * proj * sin(life * 3.14159265);
-            meteor = vec3(0.82, 0.95, 1.0) * streak * 1.4;
+            meteor = vec3(0.82, 0.95, 1.0) * streak * 1.4 * SreMeteorStr;
         }
     }
 

@@ -23,7 +23,7 @@ public final class SkyboxShaders {
     public static void register() {
         CoreShaderRegistrationCallback.EVENT.register(context -> context.register(
                 SRE.id("skybox"),
-                DefaultVertexFormat.POSITION_TEX,
+                DefaultVertexFormat.POSITION_COLOR,
                 loaded -> skyboxShader = loaded));
     }
 

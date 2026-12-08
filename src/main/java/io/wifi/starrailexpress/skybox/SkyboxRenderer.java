@@ -14,12 +14,10 @@ import com.mojang.blaze3d.vertex.VertexSorting;
 import io.wifi.starrailexpress.api.AreasSettings;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.client.SREClient;
-import io.wifi.starrailexpress.station.client.StationShaders;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.resources.ResourceLocation;
 
 /**
  * 地图天空盒渲染器。
@@ -55,7 +53,7 @@ public final class SkyboxRenderer {
             return false;
         }
         SkyboxType type = currentType();
-        return type != null && shaderFor(type) != null;
+        return type != null && SkyboxShaders.getSkyboxShader() != null;
     }
 
     /**
@@ -67,12 +65,6 @@ public final class SkyboxRenderer {
     private static boolean isGameStarted() {
         var game = SREClient.gameComponent;
         return game != null && game.getGameStatus() == SREGameWorldComponent.GameStatus.ACTIVE;
-    }
-
-    /** 按类型取对应 Shader；程序化型复用主城的星空 Shader。 */
-    @Nullable
-    private static ShaderInstance shaderFor(SkyboxType type) {
-        return type.isProcedural() ? StationShaders.getSkyShader() : SkyboxShaders.getSkyboxShader();
     }
 
     /**
@@ -89,10 +81,8 @@ public final class SkyboxRenderer {
         if (type == null) {
             return false;
         }
-        boolean procedural = type.isProcedural();
-        ShaderInstance shader = shaderFor(type);
-        ResourceLocation texture = type.getTextureLocation();
-        if (shader == null || (!procedural && texture == null)) {
+        ShaderInstance shader = SkyboxShaders.getSkyboxShader();
+        if (shader == null) {
             return false;
         }
 
@@ -121,40 +111,43 @@ public final class SkyboxRenderer {
         RenderSystem.disableBlend();
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         SkyboxType.Style style = type.getStyle();
-        if (!procedural) {
-            RenderSystem.setShaderTexture(0, texture);
-        }
         RenderSystem.setShader(() -> shader);
         try {
-            if (procedural) {
-                // 主城的深空银河：全强度常亮，不做「靠近才淡入」的判定
-                float time = level == null ? 0.0F : (level.getGameTime() + partialTick) * 0.05F;
-                shader.safeGetUniform("Time").set(time);
-                shader.safeGetUniform("Intensity").set(1.0F);
-                // 顶点就是「以摄像机为中心的球面点」，station_sky 取 normalize(Position) 当作方向，
-                // 所以星场天然固定在世界方向上，不会跟着视线一起转。
-                BufferBuilder buf = Tesselator.getInstance()
-                        .begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-                buildSphere(buf, radius, false);
-                BufferUploader.drawWithShader(buf.buildOrThrow());
+            // 全部程序化：把该类型的参数写进 shader（配色、银河带、星点密度、流星强度等）
+            float time = level == null ? 0.0F : (level.getGameTime() + partialTick) * 0.05F;
+            shader.safeGetUniform("Time").set(time);
+            shader.safeGetUniform("Intensity").set(1.0F);
+            shader.safeGetUniform("SreVoidA")
+                    .set((float) style.voidA().x, (float) style.voidA().y, (float) style.voidA().z);
+            shader.safeGetUniform("SreVoidB")
+                    .set((float) style.voidB().x, (float) style.voidB().y, (float) style.voidB().z);
+            shader.safeGetUniform("SreNebA")
+                    .set((float) style.nebA().x, (float) style.nebA().y, (float) style.nebA().z);
+            shader.safeGetUniform("SreNebB")
+                    .set((float) style.nebB().x, (float) style.nebB().y, (float) style.nebB().z);
+            shader.safeGetUniform("SreNebC")
+                    .set((float) style.nebC().x, (float) style.nebC().y, (float) style.nebC().z);
+            shader.safeGetUniform("SreHaloColor")
+                    .set((float) style.haloColor().x, (float) style.haloColor().y, (float) style.haloColor().z);
+            shader.safeGetUniform("SreBandDir")
+                    .set((float) style.bandDir().x, (float) style.bandDir().y, (float) style.bandDir().z);
+            shader.safeGetUniform("SreParams0")
+                    .set(style.bandWidth(), style.bandStr(), style.nebScale(), style.nebStr());
+            shader.safeGetUniform("SreParams1")
+                    .set(style.starScale(), style.starDens(), style.starBright(), style.haloStr());
+            shader.safeGetUniform("SreMeteorStr").set(style.meteorStr());
+            // 太极图案：>0 时启用，其值是缩放（0.5~3 之间比较合适）
+            if (style.taiji() > 0.0F) {
+                shader.safeGetUniform("SreTaiji").set(1.0F, style.taiji(), 0.0F, 0.0F);
             } else {
-                // 画质增强：锐化 + 程序化星点 + 辉光。
-                // 贴图被压到 1024x512 后在屏幕上要放大近 6 倍，光靠插值必然糊；
-                // 这三项在 shader 里把丢失的边缘与高频细节补回来，不增加任何体积。
-                float time = level == null ? 0.0F : (level.getGameTime() + partialTick) * 0.05F;
-                shader.safeGetUniform("Time").set(time);
-                shader.safeGetUniform("SreTexel")
-                        .set(1.0F / SkyboxType.TEXTURE_WIDTH, 1.0F / SkyboxType.TEXTURE_HEIGHT);
-                shader.safeGetUniform("SreSharpen").set(style.sharpen());
-                shader.safeGetUniform("SreNebula").set(style.nebula());
-                shader.safeGetUniform("SreGlow").set(style.glow());
-                shader.safeGetUniform("SreBlur").set(style.blur());
-                shader.safeGetUniform("SreHaze").set(style.haze());
-                BufferBuilder buf = Tesselator.getInstance()
-                        .begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-                buildSphere(buf, radius, true);
-                BufferUploader.drawWithShader(buf.buildOrThrow());
+                shader.safeGetUniform("SreTaiji").set(0.0F, 1.6F, 0.0F, 0.0F);
             }
+            // 顶点是「以摄像机为中心的球面点」，shader 取 normalize(Position) 当方向，
+            // 所以星场天然固定在世界方向上，不会跟着视线一起转。
+            BufferBuilder buf = Tesselator.getInstance()
+                    .begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            buildSphere(buf, radius);
+            BufferUploader.drawWithShader(buf.buildOrThrow());
         } finally {
             RenderSystem.enableCull();
             RenderSystem.depthMask(true);
@@ -186,26 +179,16 @@ public final class SkyboxRenderer {
     /**
      * 生成球面网格。
      *
-     * <p>UV 采用 equirect 映射：u 沿经向、v 从天顶（贴图顶部）到天底（贴图底部）。
-     * u 允许超出 [0,1]，靠纹理的 REPEAT 绕回，因此经度接缝处不会出现横向拉伸。
-     *
-     * <p>方向约定：北（-Z）对应 u=0.5，向东（+X）递增，
-     * 于是屏幕从左到右与 u 同向，贴图不会左右镜像。
-     *
      * <p>顶点是「以摄像机为中心」的球面点（不含摄像机世界坐标）：
      * 视图矩阵已经去掉了平移，只保留旋转，所以顶点数值很小、float 精度足够。
-     *
-     * @param withUv true 输出 {@code POSITION_TEX} 与 equirect UV；false 输出
-     *               {@code POSITION_COLOR}，供主城星空 Shader 按方向程序化生成
+     * 顶点色只用到 alpha（整体强度），颜色由 shader 按方向实时计算。
      */
-    private static void buildSphere(BufferBuilder buf, float radius, boolean withUv) {
+    private static void buildSphere(BufferBuilder buf, float radius) {
         // 纬度带从北极一直铺到南极：i=0 的 theta0 正好是 +90°，i=LAT-1 的 theta1 是 -90°。
         // 早先用的 (i+0.5)/LAT 让两极各缺了 3.75° 的球冠，抬头看天顶就是一个黑洞。
         for (int i = 0; i < LAT_SEGMENTS; i++) {
             double theta0 = Math.PI * (0.5 - (double) i / LAT_SEGMENTS);
             double theta1 = Math.PI * (0.5 - (double) (i + 1) / LAT_SEGMENTS);
-            float v0 = (float) i / LAT_SEGMENTS;
-            float v1 = (float) (i + 1) / LAT_SEGMENTS;
             float sinT0 = (float) Math.sin(theta0);
             float cosT0 = (float) Math.cos(theta0);
             float sinT1 = (float) Math.sin(theta1);
@@ -214,8 +197,6 @@ public final class SkyboxRenderer {
             for (int j = 0; j < LON_SEGMENTS; j++) {
                 double phi0 = 2.0 * Math.PI * j / LON_SEGMENTS;
                 double phi1 = 2.0 * Math.PI * (j + 1) / LON_SEGMENTS;
-                float u0 = 0.5F + (float) j / LON_SEGMENTS;
-                float u1 = 0.5F + (float) (j + 1) / LON_SEGMENTS;
 
                 float x00 = (float) Math.sin(phi0) * cosT0;
                 float z00 = (float) -Math.cos(phi0) * cosT0;
@@ -226,17 +207,10 @@ public final class SkyboxRenderer {
                 float x01 = (float) Math.sin(phi0) * cosT1;
                 float z01 = (float) -Math.cos(phi0) * cosT1;
 
-                if (withUv) {
-                    buf.addVertex(x00 * radius, sinT0 * radius, z00 * radius).setUv(u0, v0);
-                    buf.addVertex(x10 * radius, sinT0 * radius, z10 * radius).setUv(u1, v0);
-                    buf.addVertex(x11 * radius, sinT1 * radius, z11 * radius).setUv(u1, v1);
-                    buf.addVertex(x01 * radius, sinT1 * radius, z01 * radius).setUv(u0, v1);
-                } else {
-                    buf.addVertex(x00 * radius, sinT0 * radius, z00 * radius).setColor(1.0F, 1.0F, 1.0F, 1.0F);
-                    buf.addVertex(x10 * radius, sinT0 * radius, z10 * radius).setColor(1.0F, 1.0F, 1.0F, 1.0F);
-                    buf.addVertex(x11 * radius, sinT1 * radius, z11 * radius).setColor(1.0F, 1.0F, 1.0F, 1.0F);
-                    buf.addVertex(x01 * radius, sinT1 * radius, z01 * radius).setColor(1.0F, 1.0F, 1.0F, 1.0F);
-                }
+                buf.addVertex(x00 * radius, sinT0 * radius, z00 * radius).setColor(1.0F, 1.0F, 1.0F, 1.0F);
+                buf.addVertex(x10 * radius, sinT0 * radius, z10 * radius).setColor(1.0F, 1.0F, 1.0F, 1.0F);
+                buf.addVertex(x11 * radius, sinT1 * radius, z11 * radius).setColor(1.0F, 1.0F, 1.0F, 1.0F);
+                buf.addVertex(x01 * radius, sinT1 * radius, z01 * radius).setColor(1.0F, 1.0F, 1.0F, 1.0F);
             }
         }
     }
