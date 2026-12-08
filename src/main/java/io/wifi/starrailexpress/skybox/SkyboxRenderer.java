@@ -20,8 +20,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
 
 /**
  * 地图天空盒渲染器。
@@ -125,12 +123,6 @@ public final class SkyboxRenderer {
         SkyboxType.Style style = type.getStyle();
         if (!procedural) {
             RenderSystem.setShaderTexture(0, texture);
-            if (style.nearest()) {
-                // 像素画内容用最近邻放大：保留硬边，比线性插值清晰。
-                // 只改放大过滤，缩小仍走线性，避免远处出现摩尔纹。
-                RenderSystem.activeTexture(GL13.GL_TEXTURE0);
-                RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-            }
         }
         RenderSystem.setShader(() -> shader);
         try {
@@ -154,7 +146,7 @@ public final class SkyboxRenderer {
                 shader.safeGetUniform("SreTexel")
                         .set(1.0F / SkyboxType.TEXTURE_WIDTH, 1.0F / SkyboxType.TEXTURE_HEIGHT);
                 shader.safeGetUniform("SreSharpen").set(style.sharpen());
-                shader.safeGetUniform("SreStars").set(style.stars());
+                shader.safeGetUniform("SreNebula").set(style.nebula());
                 shader.safeGetUniform("SreGlow").set(style.glow());
                 BufferBuilder buf = Tesselator.getInstance()
                         .begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);

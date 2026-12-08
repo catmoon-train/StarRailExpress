@@ -7,8 +7,8 @@ uniform vec2 SreTexel;
 uniform float Time;
 // 锐化强度：找回被放大约 6 倍的插值抹掉的边缘
 uniform float SreSharpen;
-// 程序化星点强度（与贴图分辨率无关的清晰细节）
-uniform float SreStars;
+// 噪声细节强度：给星云补上贴图分辨率给不了的絮状结构
+uniform float SreNebula;
 // 亮处扩散的辉光强度
 uniform float SreGlow;
 
@@ -17,47 +17,116 @@ in vec3 vDir;
 
 out vec4 fragColor;
 
+// 9 采样双三次插值（Catmull-Rom）。
+// 贴图被放大约 6 倍后，双线性插值会留下明显的方块状（每个 texel 一个块），
+// 换成三次插值后这些台阶被抹平，看起来是平滑的渐变而不是马赛克。
+vec3 sampleBicubic(sampler2D tex, vec2 uv, vec2 texSize) {
+    vec2 samplePos = uv * texSize;
+    vec2 texPos1 = floor(samplePos - 0.5) + 0.5;
+    vec2 f = samplePos - texPos1;
+    vec2 f2 = f * f;
+    vec2 f3 = f2 * f;
+
+    // Catmull-Rom 权重：四个权重之和恒为 1（可手算验证），因此不会改变整体亮度。
+    // 之前用的那组 f2-3f+2 / 1-2f2+f3 权重和并不为 1，会把颜色整体放大并产生过冲。
+    vec2 w0 = -0.5 * f3 + f2 - 0.5 * f;
+    vec2 w1 = 1.5 * f3 - 2.5 * f2 + 1.0;
+    vec2 w2 = -1.5 * f3 + 2.0 * f2 + 0.5 * f;
+    vec2 w3 = 0.5 * f3 - 0.5 * f2;
+
+    vec2 w12 = w1 + w2;
+    vec2 offset12 = w2 / (w1 + w2);
+
+    vec2 p0 = (texPos1 - 1.0) / texSize;
+    vec2 p12 = (texPos1 + offset12) / texSize;
+    vec2 p3 = (texPos1 + 2.0) / texSize;
+
+    vec3 result = vec3(0.0);
+    result += texture(tex, vec2(p0.x, p0.y)).rgb * w0.x * w0.y;
+    result += texture(tex, vec2(p12.x, p0.y)).rgb * w12.x * w0.y;
+    result += texture(tex, vec2(p3.x, p0.y)).rgb * w3.x * w0.y;
+    result += texture(tex, vec2(p0.x, p12.y)).rgb * w0.x * w12.y;
+    result += texture(tex, vec2(p12.x, p12.y)).rgb * w12.x * w12.y;
+    result += texture(tex, vec2(p3.x, p12.y)).rgb * w3.x * w12.y;
+    result += texture(tex, vec2(p0.x, p3.y)).rgb * w0.x * w3.y;
+    result += texture(tex, vec2(p12.x, p3.y)).rgb * w12.x * w3.y;
+    result += texture(tex, vec2(p3.x, p3.y)).rgb * w3.x * w3.y;
+    return result;
+}
+
 float hash31(vec3 p) {
     p = fract(p * vec3(0.1031, 0.1030, 0.0973));
     p += dot(p, p.yxz + 33.33);
     return fract((p.x + p.y) * p.z);
 }
 
-vec3 starLayer(vec3 dir, float scale, float density, float sizePow) {
-    vec3 grid = dir * scale;
-    vec3 cell = floor(grid);
-    vec3 f = fract(grid) - 0.5;
-    float seed = hash31(cell);
-    if (seed < density) return vec3(0.0);
-    vec3 jitter = vec3(hash31(cell + 1.3), hash31(cell + 2.7), hash31(cell + 4.1)) - 0.5;
-    float dist = length(f - jitter * 0.52);
-    float core = pow(clamp(1.0 - dist * 2.8, 0.0, 1.0), sizePow);
-    float twinkle = 0.62 + 0.38 * sin(Time * (1.2 + seed * 3.8) + seed * 57.0);
-    vec3 tint = mix(vec3(0.68, 0.88, 1.0), vec3(0.98, 0.94, 0.84), fract(seed * 19.7));
-    return tint * core * twinkle;
+// 连续的三维值噪声：用来给星云加絮状结构。
+// 注意不能用「方向 hash 网格」做星点——那在天顶方向会被极度压缩成规则纱窗。
+float valueNoise3(vec3 x) {
+    vec3 i = floor(x);
+    vec3 f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+    float n000 = hash31(i);
+    float n100 = hash31(i + vec3(1.0, 0.0, 0.0));
+    float n010 = hash31(i + vec3(0.0, 1.0, 0.0));
+    float n110 = hash31(i + vec3(1.0, 1.0, 0.0));
+    float n001 = hash31(i + vec3(0.0, 0.0, 1.0));
+    float n101 = hash31(i + vec3(1.0, 0.0, 1.0));
+    float n011 = hash31(i + vec3(0.0, 1.0, 1.0));
+    float n111 = hash31(i + vec3(1.0, 1.0, 1.0));
+    return mix(
+        mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),
+        mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y),
+        f.z
+    );
+}
+
+float fbm(vec3 p) {
+    float v = 0.0;
+    float a = 0.5;
+    for (int i = 0; i < 4; i++) {
+        v += a * valueNoise3(p);
+        p = p * 2.06 + vec3(11.3, 7.1, 19.7);
+        a *= 0.5;
+    }
+    return v;
 }
 
 void main() {
-    vec3 col = texture(Sampler0, texCoord).rgb;
+    vec2 texSize = 1.0 / SreTexel;
 
-    // 1) 锐化：贴图被放大约 6 倍，插值把边缘抹平了，用 unsharp mask 找回一部分
-    if (SreSharpen > 0.001) {
-        vec3 blur = texture(Sampler0, texCoord + vec2(SreTexel.x, 0.0)).rgb
-                  + texture(Sampler0, texCoord - vec2(SreTexel.x, 0.0)).rgb
-                  + texture(Sampler0, texCoord + vec2(0.0, SreTexel.y)).rgb
-                  + texture(Sampler0, texCoord - vec2(0.0, SreTexel.y)).rgb;
-        col += (col - blur * 0.25) * SreSharpen;
+    // 屏幕上一个像素覆盖多少贴图 texel。equirect 在天顶与赤道方向是欠采样的
+    // （一个屏幕像素盖住好几个 texel），那里做三次插值只会把闪烁放大。
+    vec2 px = vec2(dFdx(texCoord.x), dFdy(texCoord.y));
+    float footprint = max(abs(px.x) * texSize.x, abs(px.y) * texSize.y);
+    // 细节层在欠采样区逐步淡出
+    float detail = clamp(1.0 - (footprint - 0.35) / 0.5, 0.0, 1.0);
+
+    // 放大区用三次插值：平滑渐变，而不是一块块的马赛克
+    vec3 col = footprint > 0.75
+        ? texture(Sampler0, texCoord).rgb
+        : sampleBicubic(Sampler0, texCoord, texSize);
+
+    // 1) 高频增强：用「bicubic 与线性采样的差」做对比度增强。
+    // 这里不能用邻域 unsharp mask —— 它的采样半径是 1 个 texel，
+    // 而贴图被放大了 6 倍，那样等于把每个 texel 的边界都勾出来，屏幕上就成了方格。
+    if (SreSharpen > 0.001 && detail > 0.001) {
+        vec3 lin = texture(Sampler0, texCoord).rgb;
+        col += (col - lin) * SreSharpen * detail;
     }
     col = max(col, vec3(0.0));
 
-    // 2) 程序化星点：分辨率无关的清晰细节，压住贴图的糊
-    if (SreStars > 0.001) {
+    // 2) 噪声细节层：给星云补上贴图分辨率给不了的絮状结构。
+    // 用连续 fbm 而不是星点网格，所以不会出现网格状条纹。
+    if (SreNebula > 0.001) {
         vec3 dir = normalize(vDir);
-        vec3 stars = vec3(0.0);
-        stars += starLayer(dir, 58.0, 0.93, 4.5) * 1.15;
-        stars += starLayer(dir + vec3(0.17, 0.41, 0.29), 105.0, 0.90, 5.5) * 0.85;
-        stars += starLayer(dir + vec3(0.63, 0.11, 0.77), 165.0, 0.88, 6.2) * 0.55;
-        col += stars * SreStars;
+        float n1 = fbm(dir * 5.5 + vec3(Time * 0.006, 0.0, Time * 0.004));
+        float n2 = fbm(dir * 13.0 - vec3(0.0, Time * 0.005, 0.0));
+        float grain = (n1 - 0.5) * 0.75 + (n2 - 0.5) * 0.25;
+        // 只提亮暗部、压住高光，避免把星云糊成一片
+        float lum = dot(col, vec3(0.299, 0.587, 0.114));
+        float weight = 1.0 - smoothstep(0.25, 0.85, lum);
+        col += grain * SreNebula * weight * vec3(0.86, 0.92, 1.0);
     }
 
     // 3) 辉光：亮处向四周扩散，让星点与星云有通透感和体积感
