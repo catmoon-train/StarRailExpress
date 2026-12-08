@@ -1,9 +1,9 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "wrap": "minecraft:block/red_wool",
-    "ribbon": "minecraft:block/gold_block",
-    "particle": "minecraft:block/red_wool"
+    "wrap": "noellesroles:item/christmas_gift_box_wrap",
+    "ribbon": "noellesroles:item/christmas_gift_box_ribbon",
+    "particle": "noellesroles:item/christmas_gift_box_wrap"
   },
   "elements": [
     {
