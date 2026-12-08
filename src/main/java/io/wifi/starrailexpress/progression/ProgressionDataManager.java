@@ -171,6 +171,7 @@ public final class ProgressionDataManager {
         if (isWinner) {
             PlayerSkinEconomyManager.addCoinNum(player, 20);
             getEntry(player.getUUID()).state.claimedCoinRewards += 20;
+            MysqlPlayerDataStore.addSkinEconomyDeltaAsync(player.getUUID(), 20, 0, System.currentTimeMillis());
         }
         increment(player, ProgressionObjectives.PLAY_MATCH, null, 1);
         if (isWinner) {
@@ -508,20 +509,31 @@ public final class ProgressionDataManager {
             return;
         }
         Entry entry = getEntry(player.getUUID());
+        if (isDatabaseEnabled() && !entry.loaded) {
+            if (entry.pendingIncrements.size() < 256) {
+                entry.pendingIncrements.add(new PendingIncrement(type, key, amount));
+            }
+            return;
+        }
         ensureQuests(player, entry);
         boolean changed = false;
         List<PassQuest> completed = new ArrayList<>();
         for (PassQuest quest : entry.state.activeQuests) {
-            if (quest.rewarded || quest.progress >= Math.max(1, quest.target)) {
+            if (quest.rewarded) {
+                continue;
+            }
+            int effectiveTarget = Math.max(1, quest.target);
+            if (quest.progress >= effectiveTarget) {
+                completed.add(quest);
                 continue;
             }
             String objective = ProgressionObjectives.normalize(quest.objectiveType);
             if (!objective.equals(type) || !ProgressionObjectives.keyMatches(quest.objectiveKey, key)) {
                 continue;
             }
-            quest.progress = Math.min(Math.max(1, quest.target), quest.progress + amount);
+            quest.progress = Math.min(effectiveTarget, quest.progress + amount);
             changed = true;
-            if (quest.progress >= quest.target) {
+            if (quest.progress >= effectiveTarget) {
                 completed.add(quest);
             }
         }
@@ -533,6 +545,8 @@ public final class ProgressionDataManager {
     }
 
     private static void grantQuestRewards(ServerPlayer player, Entry entry, List<PassQuest> completed) {
+        int totalCoinDelta = 0;
+        int totalLootDelta = 0;
         for (PassQuest quest : completed) {
             if (quest.rewarded) {
                 continue;
@@ -542,10 +556,12 @@ public final class ProgressionDataManager {
             if (quest.rewardCoins > 0) {
                 PlayerSkinEconomyManager.addCoinNum(player, quest.rewardCoins);
                 entry.state.claimedCoinRewards += quest.rewardCoins;
+                totalCoinDelta += quest.rewardCoins;
             }
             if (quest.rewardLoot > 0) {
                 PlayerSkinEconomyManager.addLootChance(player, quest.rewardLoot);
                 entry.state.claimedLootRewards += quest.rewardLoot;
+                totalLootDelta += quest.rewardLoot;
             }
             if (quest.rewardCard != null && quest.rewardCard != FactionCardType.NONE) {
                 BackpackManager.addCard(player, quest.rewardCard, 1);
@@ -555,6 +571,10 @@ public final class ProgressionDataManager {
                     quest.rewardExperience,
                     quest.rewardCoins,
                     quest.rewardLoot));
+        }
+        if ((totalCoinDelta > 0 || totalLootDelta > 0) && isDatabaseEnabled()) {
+            MysqlPlayerDataStore.addSkinEconomyDeltaAsync(
+                    player.getUUID(), totalCoinDelta, totalLootDelta, System.currentTimeMillis());
         }
         markDirty(player, entry);
     }
@@ -567,16 +587,24 @@ public final class ProgressionDataManager {
         int previousLevel = entry.state.level;
         entry.state.experience += amount;
         entry.state.totalExperience += amount;
+        int levelCoinDelta = 0;
+        int levelLootDelta = 0;
         while (entry.state.experience >= entry.state.getExperienceForNextLevel()) {
             entry.state.experience -= entry.state.getExperienceForNextLevel();
             entry.state.level++;
             int coinReward = 20 + entry.state.level * 2;
             PlayerSkinEconomyManager.addCoinNum(player, coinReward);
             entry.state.claimedCoinRewards += coinReward;
+            levelCoinDelta += coinReward;
             if (entry.state.level % 5 == 0) {
                 PlayerSkinEconomyManager.addLootChance(player, 1);
                 entry.state.claimedLootRewards++;
+                levelLootDelta += 1;
             }
+        }
+        if ((levelCoinDelta > 0 || levelLootDelta > 0) && isDatabaseEnabled()) {
+            MysqlPlayerDataStore.addSkinEconomyDeltaAsync(
+                    player.getUUID(), levelCoinDelta, levelLootDelta, System.currentTimeMillis());
         }
         markDirty(player, entry);
         if (previousLevel < NameTagInventoryComponent.JUNIOR_NAME_TAG_MAX_LEVEL
@@ -589,9 +617,7 @@ public final class ProgressionDataManager {
         if (!isActive()) {
             return;
         }
-        if (grantPendingQuestRewards(player, entry)) {
-            return;
-        }
+        grantPendingQuestRewards(player, entry);
         long now = System.currentTimeMillis();
         boolean changed = refreshDailyIfNeeded(entry, now, false);
         changed = refreshWeeklyIfNeeded(entry, now, false) || changed;
@@ -684,6 +710,10 @@ public final class ProgressionDataManager {
     }
 
     private static void reloadFromDatabase(ServerPlayer player, Entry entry) {
+        reloadFromDatabase(player, entry, false);
+    }
+
+    private static void reloadFromDatabase(ServerPlayer player, Entry entry, boolean mergeLocal) {
         if (!isDatabaseEnabled() || entry.loadInFlight) {
             return;
         }
@@ -703,21 +733,35 @@ public final class ProgressionDataManager {
                             SRE.LOGGER.warn("Failed to load progression part for {}", player.getUUID(), throwable);
                             return;
                         }
+                        ProgressionState localSnapshot = mergeLocal ? entry.state.normalized() : null;
+                        boolean hadLocalDirty = mergeLocal && entry.dirty;
                         MysqlPlayerDataStore.SyncRecord progressRecord = records.get(PART);
                         if (progressRecord != null && progressRecord.payload() != null && !progressRecord.payload().isBlank()) {
-                            entry.state = fromJson(progressRecord.payload());
+                            ProgressionState loadedState = fromJson(progressRecord.payload());
+                            entry.state = mergeLocal ? mergeStates(loadedState, localSnapshot) : loadedState;
                             entry.updatedAt = Math.max(entry.updatedAt, progressRecord.updatedAt());
-                            entry.dirty = false;
+                            entry.dirty = hadLocalDirty;
                         }
                         MysqlPlayerDataStore.SyncRecord taskRecord = records.get(TASKS_PART);
                         if ((entry.state.activeQuests == null || entry.state.activeQuests.isEmpty())
                                 && taskRecord != null && taskRecord.payload() != null && !taskRecord.payload().isBlank()) {
                             applyTaskDefinitions(entry.state, taskRecord.payload());
-                        }
-                        if (isActive()) {
-                            ensureQuests(player, entry);
+                            if (mergeLocal && localSnapshot != null) {
+                                entry.state = mergeStates(entry.state, localSnapshot);
+                                entry.dirty = true;
+                            }
                         }
                         entry.loaded = true;
+                        if (isActive()) {
+                            ensureQuests(player, entry);
+                            if (!entry.pendingIncrements.isEmpty()) {
+                                List<PendingIncrement> queued = new ArrayList<>(entry.pendingIncrements);
+                                entry.pendingIncrements.clear();
+                                for (PendingIncrement pending : queued) {
+                                    increment(player, pending.type(), pending.key(), pending.amount());
+                                }
+                            }
+                        }
                         send(player, entry);
                         BackpackManager.migrateIfNeeded(player);
                         NameTagInventoryComponent.KEY.get(player).sync();
@@ -728,7 +772,9 @@ public final class ProgressionDataManager {
     private static void onDisconnect(ServerPlayer player) {
         Entry entry = ENTRIES.get(player.getUUID());
         if (entry != null) {
-            flushAsync(player, entry);
+            if (entry.loaded && entry.dirty) {
+                flushAsync(player, entry);
+            }
             ENTRIES.remove(player.getUUID(), entry);
         }
     }
@@ -768,7 +814,10 @@ public final class ProgressionDataManager {
                         if (throwable != null) {
                             SRE.LOGGER.warn("Failed to save progression part for {}", player.getUUID(), throwable);
                         } else {
-                            reloadFromDatabase(player, entry);
+                            MinecraftServer server = player.getServer();
+                            if (server != null) {
+                                server.execute(() -> reloadFromDatabase(player, entry, true));
+                            }
                         }
                     }
                 });
@@ -820,7 +869,7 @@ public final class ProgressionDataManager {
         return payloads;
     }
 
-    private static ProgressionState fromJson(String json) {
+    static ProgressionState fromJson(String json) {
         try {
             JsonElement root = JsonParser.parseString(json);
             if (root != null && root.isJsonObject()) {
@@ -828,12 +877,92 @@ public final class ProgressionDataManager {
                 if (object.has("lv") && !object.has("level")) {
                     return fromCompactProgress(object);
                 }
+                ProgressionState state = GSON.fromJson(object, ProgressionState.class);
+                ProgressionState normalized = state == null ? ProgressionState.createDefault() : state.normalized();
+                reconcileCompactOverlay(normalized, object);
+                return normalized;
             }
             ProgressionState state = GSON.fromJson(json, ProgressionState.class);
             return state == null ? ProgressionState.createDefault() : state.normalized();
         } catch (RuntimeException exception) {
             return ProgressionState.createDefault();
         }
+    }
+
+    private static void reconcileCompactOverlay(ProgressionState state, JsonObject object) {
+        int compactTotalXp = intValue(object, "txp", state.totalExperience);
+        int compactLevel = Math.max(1, intValue(object, "lv", state.level));
+        if (compactTotalXp > state.totalExperience
+                || (compactTotalXp == state.totalExperience && compactLevel > state.level)) {
+            state.totalExperience = compactTotalXp;
+            state.level = compactLevel;
+            state.experience = intValue(object, "xp", state.experience);
+        }
+        state.claimedCoinRewards = Math.max(state.claimedCoinRewards, intValue(object, "ccr", 0));
+        state.claimedLootRewards = Math.max(state.claimedLootRewards, intValue(object, "clr", 0));
+        if (object.has("ct") && !state.activeQuests.isEmpty()) {
+            applyCompactProgress(state.activeQuests, object.get("ct"), true, true);
+        }
+    }
+
+    /** 合并远端（如网站领取）与本地未落库进度，保留更高进度、经验与任意一端的 rewarded 标记。 */
+    static ProgressionState mergeStates(ProgressionState remote, ProgressionState local) {
+        ProgressionState base = remote == null ? ProgressionState.createDefault() : remote.normalized();
+        if (local == null) {
+            return base;
+        }
+        ProgressionState loc = local.normalized();
+        if (loc.totalExperience > base.totalExperience
+                || (loc.totalExperience == base.totalExperience && loc.level > base.level)
+                || (loc.totalExperience == base.totalExperience && loc.level == base.level && loc.experience > base.experience)) {
+            base.totalExperience = loc.totalExperience;
+            base.level = loc.level;
+            base.experience = loc.experience;
+        }
+        base.claimedCoinRewards = Math.max(base.claimedCoinRewards, loc.claimedCoinRewards);
+        base.claimedLootRewards = Math.max(base.claimedLootRewards, loc.claimedLootRewards);
+
+        boolean sameDailyWindow = isSameRefreshWindow(base.lastQuestRefreshTime, loc.lastQuestRefreshTime, DAILY_REFRESH_INTERVAL_MS);
+        boolean sameWeeklyWindow = isSameRefreshWindow(base.lastWeeklyRefreshTime, loc.lastWeeklyRefreshTime, WEEKLY_REFRESH_INTERVAL_MS);
+        if (sameDailyWindow && loc.mapPlayCounts != null) {
+            for (var mapEntry : loc.mapPlayCounts.entrySet()) {
+                if (mapEntry.getKey() != null && mapEntry.getValue() != null) {
+                    base.mapPlayCounts.merge(mapEntry.getKey(), mapEntry.getValue(), Math::max);
+                }
+            }
+        }
+        if (base.activeQuests.isEmpty() && !loc.activeQuests.isEmpty()) {
+            base.activeQuests.addAll(loc.activeQuests);
+            return base;
+        }
+        for (PassQuest targetQuest : base.activeQuests) {
+            if (targetQuest == null || targetQuest.id == null) {
+                continue;
+            }
+            if (targetQuest.category == QuestCategory.DAILY && !sameDailyWindow) {
+                continue;
+            }
+            if (targetQuest.category == QuestCategory.WEEKLY && !sameWeeklyWindow) {
+                continue;
+            }
+            for (PassQuest localQuest : loc.activeQuests) {
+                if (localQuest == null || localQuest.category != targetQuest.category || !targetQuest.id.equals(localQuest.id)) {
+                    continue;
+                }
+                int maxTarget = Math.max(1, targetQuest.target);
+                targetQuest.progress = Math.min(maxTarget, Math.max(targetQuest.progress, localQuest.progress));
+                targetQuest.rewarded = targetQuest.rewarded || localQuest.rewarded;
+                break;
+            }
+        }
+        return base;
+    }
+
+    private static boolean isSameRefreshWindow(long a, long b, long intervalMs) {
+        if (a <= 0L || b <= 0L) {
+            return true;
+        }
+        return (a / intervalMs) == (b / intervalMs);
     }
 
     private static ProgressionState fromCompactProgress(JsonObject object) {
@@ -851,6 +980,9 @@ public final class ProgressionDataManager {
             if (parsed != null && parsed.activeQuests != null) {
                 state.activeQuests = parsed.normalized().activeQuests;
             }
+        }
+        if (object.has("ct") && !state.activeQuests.isEmpty()) {
+            applyCompactProgress(state.activeQuests, object.get("ct"), true, true);
         }
         return state.normalized();
     }
@@ -900,6 +1032,11 @@ public final class ProgressionDataManager {
     }
 
     private static void applyCompactProgress(List<PassQuest> quests, JsonElement compact, boolean includesRewarded) {
+        applyCompactProgress(quests, compact, includesRewarded, false);
+    }
+
+    private static void applyCompactProgress(List<PassQuest> quests, JsonElement compact, boolean includesRewarded,
+            boolean monotonic) {
         if (compact == null || !compact.isJsonArray()) {
             return;
         }
@@ -911,10 +1048,13 @@ public final class ProgressionDataManager {
                 continue;
             }
             PassQuest quest = quests.get(questIndex);
-            quest.progress = values.get(index + 1).getAsInt();
-            quest.target = Math.max(1, values.get(index + 2).getAsInt());
+            int nextProgress = values.get(index + 1).getAsInt();
+            int nextTarget = Math.max(1, values.get(index + 2).getAsInt());
+            quest.target = nextTarget;
+            quest.progress = monotonic ? Math.min(nextTarget, Math.max(quest.progress, nextProgress)) : nextProgress;
             if (includesRewarded) {
-                quest.rewarded = values.get(index + 3).getAsInt() == 1;
+                boolean nextRewarded = values.get(index + 3).getAsInt() == 1;
+                quest.rewarded = monotonic ? (quest.rewarded || nextRewarded) : nextRewarded;
             }
         }
     }
@@ -1038,9 +1178,13 @@ public final class ProgressionDataManager {
         return value == null || value.isBlank() ? null : value;
     }
 
+    private record PendingIncrement(String type, String key, int amount) {
+    }
+
     private static final class Entry {
         private final UUID playerUuid;
         private ProgressionState state = ProgressionState.createDefault();
+        private final List<PendingIncrement> pendingIncrements = new ArrayList<>();
         private volatile boolean online;
         private volatile boolean dirty;
         private volatile boolean loaded;

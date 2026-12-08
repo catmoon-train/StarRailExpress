@@ -57,6 +57,7 @@ public final class MysqlPlayerDataStore {
     private static final Map<UUID, CompletableFuture<Boolean>> BATCH_UPLOADS = new ConcurrentHashMap<>();
     private static final Map<RecordKey, Long> KNOWN_REVISIONS = new ConcurrentHashMap<>();
     private static final Map<UUID, CompletableFuture<Boolean>> EQUIPPED_UPLOADS = new ConcurrentHashMap<>();
+    private static final Map<UUID, CompletableFuture<Boolean>> ECONOMY_DELTA_UPLOADS = new ConcurrentHashMap<>();
 
     private MysqlPlayerDataStore() {
     }
@@ -279,6 +280,66 @@ public final class MysqlPlayerDataStore {
             return true;
         } catch (SQLException exception) {
             handleSqlFailure("上传装备皮肤", playerUuid, exception);
+            return false;
+        }
+    }
+
+    /** 以原子 JSON_SET 增量持久化游戏内获得的金币与抽奖次数，避免本地快照覆盖网站解锁或余额。 */
+    public static CompletableFuture<Boolean> addSkinEconomyDeltaAsync(UUID playerUuid, int coinDelta, int lootDelta,
+            long updatedAt) {
+        if (playerUuid == null || (coinDelta <= 0 && lootDelta <= 0) || dataSource == null) {
+            return CompletableFuture.completedFuture(false);
+        }
+        int safeCoinDelta = Math.max(0, coinDelta);
+        int safeLootDelta = Math.max(0, lootDelta);
+        CompletableFuture<Boolean> next = ECONOMY_DELTA_UPLOADS.compute(playerUuid, (uuid, previous) -> {
+            CompletableFuture<?> ready = previous == null ? CompletableFuture.completedFuture(null)
+                    : previous.handle((result, failure) -> null);
+            return ready.thenApplyAsync(
+                    ignored -> addSkinEconomyDelta(uuid, safeCoinDelta, safeLootDelta, updatedAt),
+                    EXECUTOR);
+        });
+        next.whenComplete((result, failure) -> ECONOMY_DELTA_UPLOADS.remove(playerUuid, next));
+        return trackWrite(next);
+    }
+
+    private static boolean addSkinEconomyDelta(UUID playerUuid, int coinDelta, int lootDelta, long updatedAt) {
+        HikariDataSource source = dataSource;
+        if (source == null || isFastFailActive()) {
+            return false;
+        }
+        String sql = "INSERT INTO " + tableName
+                + " (player_uuid, data_key, payload_json, updated_at, record_version, created_at, updated_by) "
+                + "VALUES (?, 'skins', JSON_OBJECT('coinNum', ?, 'lootChance', ?, 'version', ?), ?, 1, ?, ?) "
+                + "ON DUPLICATE KEY UPDATE "
+                + "payload_json = JSON_SET("
+                + "IF(JSON_VALID(payload_json), payload_json, JSON_OBJECT()), "
+                + "'$.coinNum', GREATEST(0, COALESCE(CAST(JSON_UNQUOTE(JSON_EXTRACT(payload_json, '$.coinNum')) AS SIGNED), 0) + ?), "
+                + "'$.lootChance', GREATEST(0, COALESCE(CAST(JSON_UNQUOTE(JSON_EXTRACT(payload_json, '$.lootChance')) AS SIGNED), 0) + ?), "
+                + "'$.version', ?), "
+                + "updated_at = GREATEST(updated_at, VALUES(updated_at)), "
+                + "updated_by = VALUES(updated_by), record_version = record_version + 1";
+        try (Connection connection = source.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setQueryTimeout(getStatementTimeoutSeconds());
+            statement.setString(1, playerUuid.toString());
+            statement.setInt(2, coinDelta);
+            statement.setInt(3, lootDelta);
+            statement.setLong(4, updatedAt);
+            statement.setLong(5, updatedAt);
+            statement.setLong(6, updatedAt);
+            statement.setString(7, GAME_SERVER_WRITER);
+            statement.setInt(8, coinDelta);
+            statement.setInt(9, lootDelta);
+            statement.setLong(10, updatedAt);
+            statement.executeUpdate();
+            KNOWN_REVISIONS.remove(new RecordKey(playerUuid, "skins"));
+            TrafficRecorder.sql("INSERT", tableName).text(sql).param(playerUuid.toString())
+                    .param(GAME_SERVER_WRITER).numbers(8).record();
+            clearFastFail();
+            return true;
+        } catch (SQLException exception) {
+            handleSqlFailure("原子写入任务经济增量", playerUuid, exception);
             return false;
         }
     }
