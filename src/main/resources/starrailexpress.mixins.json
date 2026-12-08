@@ -148,6 +148,7 @@
     "client.scenery.ClientWorldMixin",
     "client.scenery.WorldRendererMixin",
     "client.scenery.CreativeNoFogMixin",
+    "client.skybox.SkyboxMixin",
     "client.texture.BreakingItemParticleMixin",
     "client.texture.SpriteSourcesAccessor",
     "client.ui.InGameHudMixin",

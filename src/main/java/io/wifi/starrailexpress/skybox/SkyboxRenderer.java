@@ -1,0 +1,151 @@
+package io.wifi.starrailexpress.skybox;
+
+import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
+
+import io.wifi.starrailexpress.api.AreasSettings;
+import io.wifi.starrailexpress.client.SREClient;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * 地图天空盒渲染器。
+ *
+ * <p>把一张 2:1 等距柱状投影全景贴图贴到以摄像机为中心的球面内侧，取代原版天空
+ * （原版的太阳、月亮、星星都会因为画在球面之前而被遮住）。
+ *
+ * <p>是否启用、启用哪一种，都由地图配置 {@link AreasSettings#skyboxEnabled} 与
+ * {@link AreasSettings#skyboxType} 决定；这里每帧现读，不缓存设置对象。
+ */
+public final class SkyboxRenderer {
+
+    /** 球面细分数：经向（水平）与纬向（垂直）。 */
+    private static final int LON_SEGMENTS = 48;
+    private static final int LAT_SEGMENTS = 24;
+
+    private SkyboxRenderer() {
+    }
+
+    /**
+     * 渲染当前地图的天空盒。
+     *
+     * @param modelView  当前视图矩阵（LevelRenderer 传入）
+     * @param projection 当前投影矩阵
+     * @param camera     当前摄像机
+     * @return true 表示天空盒已接管天空，调用方应当取消原版天空渲染
+     */
+    public static boolean render(Matrix4f modelView, Matrix4f projection, Camera camera) {
+        SkyboxType type = currentType();
+        if (type == null) {
+            return false;
+        }
+        ShaderInstance shader = SkyboxShaders.getSkyboxShader();
+        ResourceLocation texture = type.getTextureLocation();
+        if (shader == null || texture == null) {
+            return false;
+        }
+
+        Minecraft mc = Minecraft.getInstance();
+        // 球面必须整个落在远裁剪面之内，否则会被裁掉；留 10% 余量。
+        float far = mc.gameRenderer.getDepthFar();
+        float radius = Math.max(1.0F, far * 0.9F);
+        Vec3 cam = camera.getPosition();
+
+        RenderSystem.getModelViewStack().pushMatrix();
+        RenderSystem.getModelViewStack().identity().mul(modelView);
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.setProjectionMatrix(projection);
+        // 与原版天空一致：只写颜色不写深度，深度测试保持开启。
+        // 这样无论天空在地形之前还是之后绘制，被地形遮挡的部分都会正确显示地形。
+        RenderSystem.depthMask(false);
+        RenderSystem.enableDepthTest();
+        RenderSystem.disableCull();
+        RenderSystem.disableBlend();
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        RenderSystem.setShaderTexture(0, texture);
+        RenderSystem.setShader(() -> shader);
+        try {
+            BufferBuilder buf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+            buildSphere(buf, cam, radius);
+            BufferUploader.drawWithShader(buf.buildOrThrow());
+        } finally {
+            RenderSystem.enableCull();
+            RenderSystem.depthMask(true);
+            RenderSystem.getModelViewStack().popMatrix();
+            RenderSystem.applyModelViewMatrix();
+        }
+        return true;
+    }
+
+    /**
+     * 读取当前地图配置里指定的天空盒类型。
+     *
+     * @return null 表示未启用天空盒（或类型为空），此时应保留原版天空
+     */
+    @Nullable
+    private static SkyboxType currentType() {
+        var comp = SREClient.areaComponent;
+        if (comp == null || comp.areasSettings == null) {
+            return null;
+        }
+        AreasSettings settings = comp.areasSettings;
+        if (!settings.skyboxEnabled) {
+            return null;
+        }
+        SkyboxType type = settings.skyboxType;
+        return type == null || type == SkyboxType.NONE ? null : type;
+    }
+
+    /**
+     * 生成球面网格。
+     *
+     * <p>UV 采用 equirect 映射：u 沿经向、v 从天顶（贴图顶部）到天底（贴图底部）。
+     * u 允许超出 [0,1]，靠纹理的 REPEAT 绕回，因此经度接缝处不会出现横向拉伸。
+     *
+     * <p>方向约定：北（-Z）对应 u=0.5，向东（+X）递增，
+     * 于是屏幕从左到右与 u 同向，贴图不会左右镜像。
+     */
+    private static void buildSphere(BufferBuilder buf, Vec3 cam, float radius) {
+        for (int i = 0; i < LAT_SEGMENTS; i++) {
+            double theta0 = Math.PI * (0.5 - (i + 0.5) / LAT_SEGMENTS);
+            double theta1 = Math.PI * (0.5 - (i + 1.5) / LAT_SEGMENTS);
+            float v0 = (i + 0.5F) / LAT_SEGMENTS;
+            float v1 = (i + 1.5F) / LAT_SEGMENTS;
+            float sinT0 = (float) Math.sin(theta0);
+            float cosT0 = (float) Math.cos(theta0);
+            float sinT1 = (float) Math.sin(theta1);
+            float cosT1 = (float) Math.cos(theta1);
+
+            for (int j = 0; j < LON_SEGMENTS; j++) {
+                double phi0 = 2.0 * Math.PI * j / LON_SEGMENTS;
+                double phi1 = 2.0 * Math.PI * (j + 1) / LON_SEGMENTS;
+                float u0 = 0.5F + (float) j / LON_SEGMENTS;
+                float u1 = 0.5F + (float) (j + 1) / LON_SEGMENTS;
+
+                float x00 = (float) Math.sin(phi0) * cosT0;
+                float z00 = (float) -Math.cos(phi0) * cosT0;
+                float x10 = (float) Math.sin(phi1) * cosT0;
+                float z10 = (float) -Math.cos(phi1) * cosT0;
+                float x11 = (float) Math.sin(phi1) * cosT1;
+                float z11 = (float) -Math.cos(phi1) * cosT1;
+                float x01 = (float) Math.sin(phi0) * cosT1;
+                float z01 = (float) -Math.cos(phi0) * cosT1;
+
+                buf.addVertex(cam.x + x00 * radius, cam.y + sinT0 * radius, cam.z + z00 * radius).setUv(u0, v0);
+                buf.addVertex(cam.x + x10 * radius, cam.y + sinT0 * radius, cam.z + z10 * radius).setUv(u1, v0);
+                buf.addVertex(cam.x + x11 * radius, cam.y + sinT1 * radius, cam.z + z11 * radius).setUv(u1, v1);
+                buf.addVertex(cam.x + x01 * radius, cam.y + sinT1 * radius, cam.z + z01 * radius).setUv(u0, v1);
+            }
+        }
+    }
+}

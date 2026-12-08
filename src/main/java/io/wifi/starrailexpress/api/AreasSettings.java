@@ -25,6 +25,7 @@ import io.wifi.starrailexpress.api.AreasSettingUtils.StoreableAABB;
 import io.wifi.starrailexpress.api.AreasSettingUtils.StoreableBlockPos;
 import io.wifi.starrailexpress.api.AreasSettingUtils.StoreableVec3;
 import io.wifi.starrailexpress.game.data.MapStatusBarType;
+import io.wifi.starrailexpress.skybox.SkyboxType;
 import io.wifi.starrailexpress.util.TrueFalseResult;
 
 /**
@@ -225,6 +226,15 @@ public class AreasSettings {
     // 天气循环配置（默认关闭）
     @Category("visual")
     public boolean weatherCycle = false;
+
+    // ==================== skybox ====================
+    /** 是否启用天空盒（默认不启用）。不启用时地图使用原版天空，不会有天空盒。 */
+    @Category("skybox")
+    public boolean skyboxEnabled = false;
+
+    /** 天空盒类型，仅在 {@link #skyboxEnabled} 为 true 时生效。 */
+    @Category("skybox")
+    public SkyboxType skyboxType = SkyboxType.PIXEL_NIGHT;
 
     // ==================== sound ====================
     @Category("sound")
