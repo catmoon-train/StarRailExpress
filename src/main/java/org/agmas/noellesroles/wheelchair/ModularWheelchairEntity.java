@@ -137,9 +137,11 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         var coords=entityData.get(SEAT_ANCHORS).getCompound(passenger.getStringUUID());
         var anchor=new net.minecraft.world.phys.Vec3(coords.getDouble("x"),coords.getDouble("y"),coords.getDouble("z"));
         if (coords.isEmpty()) {
-            // 锚点尚未同步时退回该乘客自己的座位挂点，避免瞬移到车体原点。
-            var spec=slots.get(passengerSeats.getOrDefault(passenger.getStringUUID(),""));
-            if (spec!=null) anchor=spec.position();
+            // 锚点还没同步时：服务端用该乘客自己的座位挂点兜底，客户端保持原位等待同步，
+            // 否则多名乘客会在同一 tick 全部被摆到车体原点。
+            var spec=level().isClientSide ? null : slots.get(passengerSeats.getOrDefault(passenger.getStringUUID(),""));
+            if (spec==null) return;
+            anchor=spec.position();
         }
         var pos = WheelchairModuleEntity.worldAnchor(position(),getYRot(),anchor);
         move.accept(passenger,pos.x,pos.y - .5,pos.z);
