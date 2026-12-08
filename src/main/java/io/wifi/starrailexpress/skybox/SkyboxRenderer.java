@@ -12,6 +12,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
 
 import io.wifi.starrailexpress.api.AreasSettings;
+import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.station.client.StationShaders;
 import net.minecraft.client.Camera;
@@ -41,12 +42,31 @@ public final class SkyboxRenderer {
     /**
      * 当前是否应当绘制天空盒。
      *
-     * <p>除了配置本身，还要求对应 Shader 已经就绪：Iris 光影包开启时自定义 Shader 不可用，
-     * 此时按「没有天空盒」处理，避免出现半黑的天空。
+     * <p>三个条件都要满足：
+     * <ol>
+     * <li>游戏已经开始（{@code gameStatus == ACTIVE}）：准备区、大厅、选图、结算阶段都保持原版天空；</li>
+     * <li>地图配置里启用了天空盒；</li>
+     * <li>对应 Shader 已经就绪：Iris 光影包开启时自定义 Shader 不可用，
+     * 此时按「没有天空盒」处理，避免出现半黑的天空。</li>
+     * </ol>
      */
     public static boolean isActive() {
+        if (!isGameStarted()) {
+            return false;
+        }
         SkyboxType type = currentType();
         return type != null && shaderFor(type) != null;
+    }
+
+    /**
+     * 游戏是否已经开始。
+     *
+     * <p>用 CCA 里同步到客户端的 {@code gameStatus} 判定（与服务端
+     * {@code GameUtils.isGameStarted} 的时机基本一致），这样多人服务器上也能用。
+     */
+    private static boolean isGameStarted() {
+        var game = SREClient.gameComponent;
+        return game != null && game.getGameStatus() == SREGameWorldComponent.GameStatus.ACTIVE;
     }
 
     /** 按类型取对应 Shader；程序化型复用主城的星空 Shader。 */
