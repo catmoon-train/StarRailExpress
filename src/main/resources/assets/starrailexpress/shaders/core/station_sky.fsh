@@ -1,5 +1,8 @@
 #version 150
 
+// GLSL ES 3.00（#version 150）没有内置的 PI 常量，必须自己定义
+#define SRE_PI 3.1415926535897932
+
 uniform float Time;
 uniform float Intensity;
 uniform vec4 ColorModulator;
@@ -89,8 +92,8 @@ void main() {
     if (SreTaiji.x > 0.5) {
         float ang = atan(dir.z, dir.x) + SreTaiji.z;
         // u 覆盖水平 360°、v 覆盖垂直 180°，两者每单位都是 180°，比例正好 1:1
-        float u = ang / PI;
-        float v = asin(clamp(dir.y, -1.0, 1.0)) / (PI * 0.5);
+        float u = ang / SRE_PI;
+        float v = asin(clamp(dir.y, -1.0, 1.0)) / (SRE_PI * 0.5);
         vec2 p = vec2(u, v) / max(SreTaiji.y, 0.05);
         float r = length(p);
         float aa = max(fwidth(r), 0.002) * (1.0 + SreTaiji.w * 40.0);
@@ -111,7 +114,6 @@ void main() {
         return;
     }
 
-    // 深邃午夜宇宙底色（上天顶到下深空全包裹，彻底消除地平线断层）
     // 云隙光：低角度的光源照亮云层，云缝里露出星空。
     // 参数复用：SreBandDir = 光源方向，SreParams0 = (光晕锐度, 光晕强度, 云频率, 云量)，
     // SreNebA = 云的暗色，SreNebB = 云被照亮的颜色，SreHaloColor = 暖光晕色。
@@ -148,6 +150,7 @@ void main() {
         return;
     }
 
+    // 深邃午夜宇宙底色（上天顶到下深空全包裹，彻底消除地平线断层）
     float bandWidth = SreParams0.x;
     float bandStr = SreParams0.y;
     float nebScale = SreParams0.z;
