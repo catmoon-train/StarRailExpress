@@ -61,6 +61,19 @@ public class SREDarkRoleGameMode extends SRECustomRoleGameMode {
         super(id);
     }
 
+    /**
+     * 黑暗自选：职业要等抢选阶段结束才落定，修饰符必须放在职业确定之后再分配。
+     *
+     * <p>否则 {@code assignModifiers} 里的 {@code canAssignModifierToPlayer} 读到的还是占位职业
+     * {@code CUSTOM_PENDING}，「仅限某职业 / 互斥 / 阵营白名单 / 绑定职业」这些判定
+     * 对玩家真正的职业不会生效；绑定职业的修饰符也不会补发。
+     * 时机与职业轮选模式的 {@code completeRoleSelection} 保持一致。
+     */
+    @Override
+    protected boolean deferModifiersUntilRoleSelected() {
+        return true;
+    }
+
     @Override
     public void getRolesAndAssignTeams(ServerLevel world, SREGameWorldComponent game, ArrayList<ServerPlayer> players) {
         super.getRolesAndAssignTeams(world, game, players);
@@ -121,6 +134,7 @@ public class SREDarkRoleGameMode extends SRECustomRoleGameMode {
                 for (UUID chooser : names.keySet()) {
                     if (targets.containsKey(chooser)) continue;
                     var options = availableTargets(chooser);
+                    if (options.isEmpty()) continue;
                     targets.put(chooser, options.get(world.random.nextInt(options.size())));
                 }
                 shown.clear();
@@ -131,6 +145,11 @@ public class SREDarkRoleGameMode extends SRECustomRoleGameMode {
                 if (pickingTargets && target != null || !pickingTargets && assigned.containsKey(target)) continue;
                 if (left <= 0) {
                     var options = availableRoles(target);
+                    if (options.isEmpty()) {
+                        // 该阵营的池子已被抢空：兜底给平民，避免越界崩溃
+                        assign(world, target, TMMRoles.CIVILIAN);
+                        continue;
+                    }
                     assign(world, target, options.get(world.random.nextInt(options.size())));
                     continue;
                 }
