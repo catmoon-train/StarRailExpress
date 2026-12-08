@@ -4186,6 +4186,7 @@
   "sre.map_helper.settings.skyboxType.YINYANG": "Yin-yang",
   "sre.map_helper.settings.skyboxType.CLOUD_GLOW": "Cloud gap light",
   "sre.map_helper.settings.skyboxType.BLACK_HOLE": "Black hole",
+  "sre.map_helper.settings.skyboxType.ORIENT_EXPRESS": "Orient Express",
   "sre.map_helper.settings.skyboxType.WHITE": "Plain white",
   "sre.map_helper.settings.skyboxType.STATION_STARFIELD": "Station starfield",
   "sre.map_helper.settings.initialItems": "Initial items",

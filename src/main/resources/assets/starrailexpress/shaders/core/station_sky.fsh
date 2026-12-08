@@ -254,6 +254,68 @@ void main() {
         return;
     }
 
+    // 东方快车夜雪：雪原 + 极光 + 弯月 + 地平线上远处列车/车站的暖光。
+    // 参数按模式解释：
+    //   SreParams0 = (极光强度, 极光帘幕频率, 雪原起伏频率, 地平线暖光强度)
+    //   SreParams1 = (星点频率, 星点密度, 星点亮度, 雪原亮度)
+    //   SreParams2 = (月亮角半径, 月亮亮度, -, -)
+    //   SreVoidA/B = 地平线色 / 天顶色   SreNebA/B = 极光两色
+    //   SreNebC = 列车暖光色              SreHaloColor = 月亮色
+    if (SreMode.x > 2.5 && SreMode.x < 3.5) {
+        vec3 moonDir = normalize(SreBandDir);
+        float zen = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
+        float horizon = 1.0 - abs(dir.y);
+
+        // 夜空底色：地平线方向偏冷，天顶是深蓝
+        vec3 col = mix(SreVoidA, SreVoidB, zen);
+        // 远处列车 / 车站的暖光在地平线上晕开
+        col += SreNebC * pow(horizon, 7.0) * SreParams0.w;
+
+        // 星空（地平线以下看不见）
+        float ns = SreParams1.x;
+        float nd = SreParams1.y;
+        float nb = SreParams1.z;
+        vec3 stars = starLayer(dir, ns, nd, 4.5) * 1.0 * nb
+                   + starLayer(dir + vec3(0.17, 0.41, 0.29), ns * 1.81, nd, 5.5) * 0.76 * nb
+                   + starLayer(dir + vec3(0.63, 0.11, 0.77), ns * 2.84, nd, 6.2) * 0.48 * nb;
+        col += stars * smoothstep(-0.02, 0.18, dir.y);
+
+        // 极光：两道缓慢流动的帘幕
+        float curtain = fbm(vec3(atan(dir.z, dir.x) * SreParams0.y + Time * 0.03, dir.y * 5.0, Time * 0.01));
+        float b1 = (dir.y - 0.40) / 0.22;
+        float b2 = (dir.y - 0.64) / 0.14;
+        float aur = curtain * (exp(-b1 * b1) * 0.95 + exp(-b2 * b2) * 0.65);
+        aur = aur * aur * SreParams0.x;
+        col += mix(SreNebA, SreNebB, clamp(curtain * 1.5, 0.0, 1.0)) * aur;
+
+        // 弯月：一个圆减去一个偏移的圆
+        float aa = 0.0025;
+        float mAng = acos(clamp(dot(dir, moonDir), -1.0, 1.0));
+        float mR = max(SreParams2.x, 0.001);
+        float disc = 1.0 - smoothstep(mR - aa, mR + aa, mAng);
+        vec3 side = normalize(cross(moonDir, vec3(0.0, 1.0, 0.0)) + vec3(1e-5));
+        vec3 offDir = normalize(moonDir + side * 0.42);
+        float offAng = acos(clamp(dot(dir, offDir), -1.0, 1.0));
+        float cut = 1.0 - smoothstep(mR * 0.9 - aa, mR * 0.9 + aa, offAng);
+        col += SreHaloColor * disc * (1.0 - cut) * SreParams2.y;
+
+        // 下半球：雪原（起伏的雪丘 + 远处山脊剪影 + 被列车灯光染暖）
+        if (dir.y < 0.03) {
+            float t = clamp(-dir.y, 0.0, 1.0);
+            float bump = fbm(dir * SreParams0.z);
+            float ridgeN = fbm(vec3(dir.x * 3.0, 7.3, dir.z * 3.0));
+            float ridgeH = 0.030 + ridgeN * 0.028;
+            float inRidge = 1.0 - smoothstep(ridgeH - 0.005, ridgeH + 0.005, t);
+            vec3 snow = mix(SreVoidA, SreNebC, pow(1.0 - t, 4.0)) * (0.65 + 0.7 * bump);
+            snow *= SreParams1.w;
+            snow = mix(snow, vec3(0.030, 0.040, 0.060), inRidge * 0.85);
+            // 注意：smoothstep 的 edge0 必须小于 edge1，否则是 GLSL 未定义行为
+            col = mix(col, snow, 1.0 - smoothstep(-0.01, 0.03, dir.y));
+        }
+        fragColor = vec4(col * ColorModulator.rgb, 1.0);
+        return;
+    }
+
     // 深邃午夜宇宙底色（上天顶到下深空全包裹，彻底消除地平线断层）
     float bandWidth = SreParams0.x;
     float bandStr = SreParams0.y;

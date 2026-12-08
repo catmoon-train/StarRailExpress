@@ -4186,6 +4186,7 @@
   "sre.map_helper.settings.skyboxType.YINYANG": "太极",
   "sre.map_helper.settings.skyboxType.CLOUD_GLOW": "云隙光",
   "sre.map_helper.settings.skyboxType.BLACK_HOLE": "黑洞",
+  "sre.map_helper.settings.skyboxType.ORIENT_EXPRESS": "东方快车",
   "sre.map_helper.settings.skyboxType.WHITE": "纯白",
   "sre.map_helper.settings.skyboxType.STATION_STARFIELD": "空间站星空",
   "sre.map_helper.settings.initialItems": "初始物品",
