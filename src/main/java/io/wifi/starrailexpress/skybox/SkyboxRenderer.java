@@ -20,6 +20,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL13;
 
 /**
  * 地图天空盒渲染器。
@@ -120,8 +122,15 @@ public final class SkyboxRenderer {
         RenderSystem.disableCull();
         RenderSystem.disableBlend();
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        SkyboxType.Style style = type.getStyle();
         if (!procedural) {
             RenderSystem.setShaderTexture(0, texture);
+            if (style.nearest()) {
+                // 像素画内容用最近邻放大：保留硬边，比线性插值清晰。
+                // 只改放大过滤，缩小仍走线性，避免远处出现摩尔纹。
+                RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+                RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+            }
         }
         RenderSystem.setShader(() -> shader);
         try {
@@ -137,6 +146,16 @@ public final class SkyboxRenderer {
                 buildSphere(buf, radius, false);
                 BufferUploader.drawWithShader(buf.buildOrThrow());
             } else {
+                // 画质增强：锐化 + 程序化星点 + 辉光。
+                // 贴图被压到 1024x512 后在屏幕上要放大近 6 倍，光靠插值必然糊；
+                // 这三项在 shader 里把丢失的边缘与高频细节补回来，不增加任何体积。
+                float time = level == null ? 0.0F : (level.getGameTime() + partialTick) * 0.05F;
+                shader.safeGetUniform("Time").set(time);
+                shader.safeGetUniform("SreTexel")
+                        .set(1.0F / SkyboxType.TEXTURE_WIDTH, 1.0F / SkyboxType.TEXTURE_HEIGHT);
+                shader.safeGetUniform("SreSharpen").set(style.sharpen());
+                shader.safeGetUniform("SreStars").set(style.stars());
+                shader.safeGetUniform("SreGlow").set(style.glow());
                 BufferBuilder buf = Tesselator.getInstance()
                         .begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
                 buildSphere(buf, radius, true);
