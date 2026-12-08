@@ -22,6 +22,8 @@ public final class SantaRole extends CustomWinnerRole {
         setCanPickUpRevolver(false);
         setPassiveIncome(false);
         setRoleData(SantaData::new);
+        // 专属心情旗帜：按《独立胜利中立心情旗帜》的美术规范绘制，14x17，U 键介绍页与局内心情图标同时生效。
+        setCustomMoodFlag("noellesroles:hud/mood_christmas_santa");
         setDefaultMax(1);
         setCanSetSpawnInfoInConfig(false);
         setCanBeRandomedByOtherRoles(false);

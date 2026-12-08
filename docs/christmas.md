@@ -29,3 +29,13 @@
 ## 局外雪花铃铛
 
 `config/christmas-online.json` 默认禁用数据库同步，启用 `enabled` 并配置现有 MySQL 连接池后使用共享表前缀加 `christmas_earnings`，独立于万圣节账本。世界 `christmas-online` 目录保存待确认收益。网站端读取该表需独立接入。
+
+## 心情旗帜
+
+圣诞爷爷使用专属心情旗帜，贴图位于 `assets/noellesroles/textures/gui/sprites/hud/mood_christmas_santa.png`（14×17），
+美术规范沿用 `docs/独立胜利中立心情旗帜.md`：以 `mood_neu.png` 为底板逐像素照抄轮廓，侧边蓝灰色阶替换为
+职业主题色 `0xD83939` 派生的色阶，脸部为白色帽檐 + 红色眼睛 + 白色胡子。
+
+圣诞爷爷属于特殊中立（`RoleTeam.NEUTRAL_SPECIAL`），不在「独立胜利中立」白名单内，因此走
+`SRERole#setCustomMoodFlag("noellesroles:hud/mood_christmas_santa")` 接入（见该文档 §3.2.1）。
+U 键职业介绍页会使用这面旗帜；圣诞爷爷的心情类型为 `MoodType.NONE`，局内左上角不显示心情图标。
