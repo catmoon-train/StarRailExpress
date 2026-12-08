@@ -104,9 +104,12 @@ vec3 diskSample(vec3 ray, vec3 center, vec3 diskN, vec3 basisX, vec3 basisY,
     }
     float s = (r - rIn) / max(rOut - rIn, 1e-4);
 
-    // 盘内方位角 + 旋涡 → 螺旋纹理
-    float ang = atan(dot(q, basisY), dot(q, basisX)) + s * 5.0 + time * 0.12;
-    float tex = fbm(vec3(cos(ang) * 2.2, sin(ang) * 2.2, s * 3.5));
+    // 螺旋 + 径向内落（物质不断坠向视界），形成流动的涡流
+    float ang = atan(dot(q, basisY), dot(q, basisX)) + s * 5.0 + time * 0.30;
+    float tex = fbm(vec3(cos(ang) * 2.2, sin(ang) * 2.2, s * 3.5 - time * 0.05));
+    // 更细的一层丝缕
+    float tex2 = fbm(vec3(cos(ang * 1.7) * 5.0, sin(ang * 1.7) * 5.0, s * 8.0 - time * 0.09));
+    tex = tex * 0.62 + tex2 * 0.38;
 
     // 温度：内侧蓝白（温度高），外侧橙红
     vec3 c = mix(SreNebA, SreNebB, pow(s, 0.65));
@@ -120,7 +123,9 @@ vec3 diskSample(vec3 ray, vec3 center, vec3 diskN, vec3 basisX, vec3 basisY,
     b *= clamp(0.45 / abs(dn), 0.0, 2.2);
 
     // 螺旋纹理
-    b *= mix(1.0, 0.5 + 1.0 * tex, texAmount);
+    b *= mix(1.0, 0.45 + 0.95 * tex, texAmount);
+    // 软压缩高光：别把丝状细节烧成一片纯白
+    b = b / (1.0 + 0.28 * b);
     return c * b;
 }
 
@@ -132,7 +137,9 @@ void main() {
 
     // 太极图案：把经典的太极图按等距柱状投影卷到球面上。
     // 纯解析式计算，不采样任何贴图，所以放大后也不会有像素感。
-    if (SreTaiji.x > 0.5) {
+    // 注意：必须用独立的 mode 判定（4 = 太极），不能用 SreTaiji.x 当开关 ——
+    // 黑洞 / 东方快车模式会复用 taiji 这个数值做别的用途。
+    if (SreMode.x > 3.5 && SreMode.x < 4.5) {
         float ang = atan(dir.z, dir.x) + SreTaiji.z;
         // u 覆盖水平 360°、v 覆盖垂直 180°，两者每单位都是 180°，比例正好 1:1
         float u = ang / SRE_PI;
@@ -220,9 +227,13 @@ void main() {
         vec3 by = cross(D, bx);
         vec3 N = normalize(D * cos(tilt) + by * sin(tilt));
 
-        // 背景深空 + 星点；靠近黑洞时背景被透镜压缩并增亮
+        // 背景深空 + 星云 + 星点；靠近黑洞时背景被透镜压缩并增亮
         float zen = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
         vec3 col = mix(SreVoidA, SreVoidB, zen);
+        // 背景星云：黑洞周围不该是一片死黑
+        float neb1 = fbm(dir * 2.6 + vec3(Time * 0.008, 0.0, -Time * 0.006));
+        float neb2 = fbm(dir * 6.2 + vec3(4.2, -Time * 0.005, 1.9));
+        col += SreNebC * (neb1 * neb1 * 0.85 + pow(neb2, 3.0) * 0.45);
         float bend = clamp(1.0 - theta / (rh * 7.0), 0.0, 1.0);
         vec3 lensed = normalize(mix(dir, D, bend * bend * 0.6));
         vec3 stars = starLayer(lensed, starScale, 0.93, 4.5)
@@ -235,20 +246,24 @@ void main() {
         vec3 diskL = diskSample(dirP, D, N, bx, by, rIn, rOut, diskStr, diskTex, Time);
 
         if (theta < rh) {
-            // 视界内部：只有被透镜抬起来的盘弧可见，其余是纯粹的黑
-            col = diskL;
+            // 视界内部：纯粹的黑，一点光都不漏
+            col = vec3(0.0);
         } else {
             col += disk;
-            col += diskL * 0.85;
+            // 被引力弯折到视界另一侧的盘弧：远处被压缩到视界附近的一圈，
+            // 不加限制的话它会变成「第二片独立的盘」
+            float arcX = (theta - rh * 1.35) / (rh * 0.85);
+            float arcMask = exp(-arcX * arcX);
+            col += diskL * 1.35 * arcMask;
             // 爱因斯坦环：视界外一圈被压缩增亮的天空
             // 注意：这里必须用 x*x 而不是 pow(x, 2.0) —— pow 的底数为负时是 GLSL 未定义行为
             float erX = (theta - rh * 1.25) / (rh * 0.55);
             float er = exp(-erX * erX);
-            col += SreNebC * er * lensStr * 0.8;
+            col += SreHaloColor * er * lensStr * 0.6;
             // 光子环：紧贴视界边缘的极亮细环
-            float prX = (theta - rh * 1.03) / (rh * 0.11);
+            float prX = (theta - rh * 1.03) / (rh * 0.075);
             float pr = exp(-prX * prX);
-            col += SreHaloColor * pr * ringStr * 2.4;
+            col += SreHaloColor * pr * ringStr * 3.0;
         }
         fragColor = vec4(col * ColorModulator.rgb, 1.0);
         return;
@@ -268,8 +283,8 @@ void main() {
 
         // 夜空底色：地平线方向偏冷，天顶是深蓝
         vec3 col = mix(SreVoidA, SreVoidB, zen);
-        // 远处列车 / 车站的暖光在地平线上晕开
-        col += SreNebC * pow(horizon, 7.0) * SreParams0.w;
+        // 远处列车 / 车站的暖光：宽而柔的过渡（指数太高会在地平线留下一条硬边横带）
+        col += SreNebC * pow(horizon, 3.0) * SreParams0.w;
 
         // 星空（地平线以下看不见）
         float ns = SreParams1.x;
@@ -280,13 +295,18 @@ void main() {
                    + starLayer(dir + vec3(0.63, 0.11, 0.77), ns * 2.84, nd, 6.2) * 0.48 * nb;
         col += stars * smoothstep(-0.02, 0.18, dir.y);
 
-        // 极光：两道缓慢流动的帘幕
-        float curtain = fbm(vec3(atan(dir.z, dir.x) * SreParams0.y + Time * 0.03, dir.y * 5.0, Time * 0.01));
-        float b1 = (dir.y - 0.40) / 0.22;
-        float b2 = (dir.y - 0.64) / 0.14;
-        float aur = curtain * (exp(-b1 * b1) * 0.95 + exp(-b2 * b2) * 0.65);
+        // 极光：沿水平方向蜿蜒的垂直帘幕（飘带状），而不是固定高度的横条
+        // 注意：噪声输入必须用连续的 dir，不能用 atan(dir.z, dir.x) ——
+        // atan 在 ±π（正后方）处跳变，噪声函数对这个跳变不连续，
+        // 会在天球上拼出一条竖直接缝。
+        float wave = fbm(dir * SreParams0.y + vec3(0.0, Time * 0.015, 0.0)) * 0.62 + 0.20;
+        float dY = dir.y - wave;
+        float curtain = exp(-dY * dY * 22.0);
+        // 帘幕内部的竖直丝纹
+        float strands = fbm(dir * 5.0 + vec3(0.0, -Time * 0.045, 0.0));
+        float aur = curtain * (0.40 + 0.95 * strands);
         aur = aur * aur * SreParams0.x;
-        col += mix(SreNebA, SreNebB, clamp(curtain * 1.5, 0.0, 1.0)) * aur;
+        col += mix(SreNebA, SreNebB, clamp(strands * 1.5, 0.0, 1.0)) * aur;
 
         // 弯月：一个圆减去一个偏移的圆
         float aa = 0.0025;
@@ -306,7 +326,7 @@ void main() {
             float ridgeN = fbm(vec3(dir.x * 3.0, 7.3, dir.z * 3.0));
             float ridgeH = 0.030 + ridgeN * 0.028;
             float inRidge = 1.0 - smoothstep(ridgeH - 0.005, ridgeH + 0.005, t);
-            vec3 snow = mix(SreVoidA, SreNebC, pow(1.0 - t, 4.0)) * (0.65 + 0.7 * bump);
+            vec3 snow = mix(SreVoidA, SreNebC * 0.55, pow(1.0 - t, 2.4)) * (0.65 + 0.7 * bump);
             snow *= SreParams1.w;
             snow = mix(snow, vec3(0.030, 0.040, 0.060), inRidge * 0.85);
             // 注意：smoothstep 的 edge0 必须小于 edge1，否则是 GLSL 未定义行为

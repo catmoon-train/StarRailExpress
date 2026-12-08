@@ -34,6 +34,9 @@ public final class SkyboxRenderer {
     private static final int LON_SEGMENTS = 48;
     private static final int LAT_SEGMENTS = 24;
 
+    /** 「已开始」的滞回标记，避免 gameStatus 抖动导致天空盒闪烁。 */
+    private static boolean startedLatch = false;
+
     private SkyboxRenderer() {
     }
 
@@ -42,18 +45,25 @@ public final class SkyboxRenderer {
      *
      * <p>三个条件都要满足：
      * <ol>
-     * <li>游戏已经开始（{@code gameStatus == ACTIVE}）：准备区、大厅、选图、结算阶段都保持原版天空；</li>
+     * <li>游戏已经开始（{@code gameStatus} 不是「未开始」）；</li>
      * <li>地图配置里启用了天空盒；</li>
      * <li>对应 Shader 已经就绪：Iris 光影包开启时自定义 Shader 不可用，
      * 此时按「没有天空盒」处理，避免出现半黑的天空。</li>
      * </ol>
      */
     public static boolean isActive() {
-        if (!isGameStarted()) {
+        var game = SREClient.gameComponent;
+        var comp = SREClient.areaComponent;
+        AreasSettings settings = comp == null ? null : comp.areasSettings;
+        SkyboxType type = settings == null ? null : settings.skyboxType;
+        boolean enabled = settings != null && settings.skyboxEnabled;
+        var status = game == null ? null : game.getGameStatus();
+        boolean started = isGameStarted();
+        boolean shaderReady = SkyboxShaders.getSkyboxShader() != null;
+        if (!enabled || !started || type == null || type == SkyboxType.NONE) {
             return false;
         }
-        SkyboxType type = currentType();
-        return type != null && SkyboxShaders.getSkyboxShader() != null;
+        return shaderReady;
     }
 
     /**
@@ -61,10 +71,26 @@ public final class SkyboxRenderer {
      *
      * <p>用 CCA 里同步到客户端的 {@code gameStatus} 判定（与服务端
      * {@code GameUtils.isGameStarted} 的时机基本一致），这样多人服务器上也能用。
+     *
+     * <p>只有「未开始」（{@code INACTIVE}）和「等待开局」（{@code STARTING}）算没开始：
+     * 初始化中、进行中、结算中玩家都已经身处该地图，天空盒应当生效。
+     *
+     * <p>这里带了滞回：客户端偶尔会收到乱序的同步包，让状态在
+     * {@code ACTIVE} 与 {@code STARTING} 之间来回跳，进而让天空盒闪烁。
+     * 所以一旦进入「进行中」就保持生效，只有明确回到 {@code INACTIVE} 才复位。
      */
     private static boolean isGameStarted() {
         var game = SREClient.gameComponent;
-        return game != null && game.getGameStatus() == SREGameWorldComponent.GameStatus.ACTIVE;
+        if (game == null) {
+            return false;
+        }
+        var status = game.getGameStatus();
+        if (status == SREGameWorldComponent.GameStatus.INACTIVE) {
+            startedLatch = false;
+        } else if (status != SREGameWorldComponent.GameStatus.STARTING) {
+            startedLatch = true;
+        }
+        return startedLatch;
     }
 
     /**
@@ -144,8 +170,9 @@ public final class SkyboxRenderer {
             } else {
                 shader.safeGetUniform("SreParams2").set(0.0F, 0.0F, 0.0F, 0.0F);
             }
-            // 太极图案：>0 时启用，其值是缩放（0.5~3 之间比较合适）
-            if (style.taiji() > 0.0F) {
+            // 太极图案：只在 mode = 4 时启用，其值是缩放（0.5~3 之间比较合适）。
+            // 不能用「taiji > 0」当开关 —— 黑洞 / 东方快车模式会复用这个数值做别的用途。
+            if (style.mode() > 3.5F) {
                 shader.safeGetUniform("SreTaiji").set(1.0F, style.taiji(), 0.0F, 0.0F);
             } else {
                 shader.safeGetUniform("SreTaiji").set(0.0F, 1.6F, 0.0F, 0.0F);
