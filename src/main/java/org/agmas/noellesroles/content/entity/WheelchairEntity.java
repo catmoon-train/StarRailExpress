@@ -417,8 +417,16 @@ public class WheelchairEntity extends Mob {
 
     @Override
     protected boolean canAddPassenger(Entity passenger) {
-        return (!(passenger instanceof Player player) || level().isClientSide || hasLockAccess(player))
-                && super.canAddPassenger(passenger);
+        if (passenger instanceof Player player && !level().isClientSide && !hasLockAccess(player)) return false;
+        // 原版 Entity#canAddPassenger 只允许一名乘客，这里改为按座位容量判断。
+        return level().isClientSide || getPassengers().size() < seatCapacity();
+    }
+
+    /**
+     * 可乘坐人数。普通轮椅只有一个座位，模块化轮椅按已安装的座位模块数量计算。
+     */
+    protected int seatCapacity() {
+        return 1;
     }
 
     @Override

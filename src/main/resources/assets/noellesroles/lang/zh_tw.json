@@ -156,6 +156,7 @@
   "chair.module.tip": "%s · 電量 %s · 貨物 %s 組",
   "chair.empty_first": "請先拆下模組，再收起車體。",
   "chair.busy": "有人正在操作這個掛點。",
+  "chair.seat_full": "座位不足或已被占用。",
   "chair.incompatible": "該模組無法安裝在 %s。",
   "chair.tool": "所需工具：%s",
   "chair.empty_hand": "請潛行並空手拆卸模組。",

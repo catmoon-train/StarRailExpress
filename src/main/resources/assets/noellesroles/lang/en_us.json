@@ -159,6 +159,7 @@
   "chair.module.tip": "%s · Charge %s · Cargo stacks %s",
   "chair.empty_first": "Remove the modules before packing up.",
   "chair.busy": "This mount is in use.",
+  "chair.seat_full": "No free seat left.",
   "chair.incompatible": "This module does not fit %s.",
   "chair.tool": "Required tool: %s",
   "chair.empty_hand": "Use an empty hand to remove this module.",
