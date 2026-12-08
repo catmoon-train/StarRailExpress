@@ -2,6 +2,14 @@
 
 仅在谋杀模式地图启用。地图 `settings` 中设置 `"christmasEventEnabled": true`；默认关闭。世界根目录首次开局自动生成 `christmas.json`，每局重新读取。
 
+打开这个开关的地图就**自带 `CHRISTMAS` 地图特征标签**（与「小游戏任务地图」同理，由 `SRERole#getMapFeatures` 从
+`christmasEventEnabled` 派生），因此：
+
+- 圣诞爷爷、捣蛋地精、驯鹿信使**只在这类地图刷新**（三者都声明了 `setSpecialMapRole(CHRISTMAS)`）；
+- 活动运行时与三个职业的刷新条件共用 `ChristmasRuntime.isChristmasMap(mapId, settings)`，
+  不会出现「活动在跑但职业没刷」的半残状态；
+- 地图作者**不需要**再手动勾选「地图特征标签 → 圣诞地图」（手动加也 harmless，重复判定不会出错）。
+
 ## 地图布置
 
 在配置中填写地图已有圣诞树的交互方块坐标（不是自动建造树），以及可选的礼盒生成坐标（需要有可站立的地面及空方块）。例如：

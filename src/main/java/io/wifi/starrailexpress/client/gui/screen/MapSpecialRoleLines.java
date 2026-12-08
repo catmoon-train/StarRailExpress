@@ -51,7 +51,8 @@ public final class MapSpecialRoleLines {
             MapSpecialFeatures.MAP_STATUS_BAR,
             MapSpecialFeatures.HORSE,
             MapSpecialFeatures.LAB,
-            MapSpecialFeatures.LASER
+            MapSpecialFeatures.LASER,
+            MapSpecialFeatures.CHRISTMAS
     };
 
     /**

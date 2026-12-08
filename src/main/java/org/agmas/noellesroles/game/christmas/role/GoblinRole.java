@@ -19,7 +19,9 @@ public final class GoblinRole extends NormalRole {
         setDefaultMax(1);
         setCanSetSpawnInfoInConfig(false);
         setCanBeRandomedByOtherRoles(false);
-        setCanSpawnInMap((map, settings) -> settings != null && settings.christmasEventEnabled);
+        setCanSpawnInMap((map, settings) -> org.agmas.noellesroles.game.christmas.ChristmasRuntime.isChristmasMap(map, settings));
+        // 仅「圣诞地图」刷新：打开 christmasEventEnabled 的地图自带 CHRISTMAS 特性标签。
+        setSpecialMapRole(io.wifi.starrailexpress.api.AreasSettingUtils.MapSpecialFeatures.CHRISTMAS);
     }
     public static GoblinRole register() {
         if (ROLE == null) { ROLE = new GoblinRole(); TMMRoles.registerRole(ROLE); }

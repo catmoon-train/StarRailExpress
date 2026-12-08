@@ -45,7 +45,9 @@ public class AreasSettingUtils {
         /** 仅攻城手地图生成（攻城手） */
         SIEGE,
         /** 仅激光装置地图生成（场景方块「激光轰击中心」相关职业） */
-        LASER
+        LASER,
+        /** 仅圣诞节地图生成（圣诞爷爷 / 捣蛋地精 / 驯鹿信使） */
+        CHRISTMAS
     }
 
     public static class StoreableAABB {

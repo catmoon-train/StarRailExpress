@@ -2505,6 +2505,10 @@ public abstract class SRERole extends SREAbstractInfoClass {
         if (settings.minigameQuestEnabled) {
             result.add(MapSpecialFeatures.MINIGAME_QUEST);
         }
+        // 打开圣诞节活动开关的地图自带「圣诞地图」特性标签（与小游戏任务地图同理，无需手动勾选）
+        if (settings.christmasEventEnabled) {
+            result.add(MapSpecialFeatures.CHRISTMAS);
+        }
         if (settings.customMapFeatures != null)
             result.addAll(settings.customMapFeatures);
         return result;

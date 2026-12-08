@@ -1,5 +1,7 @@
 package org.agmas.noellesroles.game.christmas;
 
+import io.wifi.starrailexpress.api.AreasSettingUtils.MapSpecialFeatures;
+import io.wifi.starrailexpress.api.AreasSettings;
 import io.wifi.starrailexpress.api.RoleTeam;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
@@ -62,10 +64,22 @@ public final class ChristmasRuntime {
 
     public static Session session(ServerLevel level) { return SESSIONS.get(level); }
 
+    /**
+     * 圣诞地图判定：地图设置里打开 {@code christmasEventEnabled}（圣诞节活动总开关）即算「圣诞地图」。
+     * <p>
+     * 该开关同时会让地图自带 {@link MapSpecialFeatures#CHRISTMAS} 特性标签
+     * （见 {@code SRERole#getMapFeatures}，与小游戏任务地图同理），因此地图作者不需要再手动勾选标签。
+     * 活动运行时与三个圣诞节职业的刷新条件共用本判定，避免出现「活动在跑但职业没刷」这类半残状态。
+     */
+    public static boolean isChristmasMap(String mapId, AreasSettings settings) {
+        if (settings == null || !settings.christmasEventEnabled) return false;
+        return SRERole.getMapFeatures(mapId, settings).contains(MapSpecialFeatures.CHRISTMAS);
+    }
+
     public static boolean isMapEnabled(Level level) {
         if (level == null) return false;
         var areas = AreasWorldComponent.KEY.get(level).areasSettings;
-        return areas != null && areas.christmasEventEnabled
+        return isChristmasMap(AreasWorldComponent.KEY.get(level).mapName, areas)
                 && SREGameWorldComponent.KEY.get(level).gameMode instanceof SREMurderGameMode;
     }
 
