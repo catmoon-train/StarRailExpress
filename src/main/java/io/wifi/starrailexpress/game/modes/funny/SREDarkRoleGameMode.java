@@ -32,9 +32,9 @@ import java.util.*;
  * 黑暗自选模式
  * 己方阵营	对方阵营	己方胜利条件(不影响对方)
  * 好人	好人	随好人获胜
- * 好人	狼人	两人独立获胜
+ * 好人	狼人	随狼人获胜
  * 好人	中立	随该中立获胜
- * 狼人	好人	两人独立获胜
+ * 狼人	好人	随狼人获胜
  * 狼人	狼人	随狼人获胜
  * 狼人	中立	两人独立获胜
  * 中立	好人	自己原有的获胜条件
@@ -314,7 +314,7 @@ public class SREDarkRoleGameMode extends SRECustomRoleGameMode {
 
     private void applyRoles(ServerLevel world) {
         var roles = CustomRoleGameModeWorldComponent.KEY.get(world);
-        for (var entry : assigned.entrySet()) {
+        for (var entry : rolesForGameStart(world).entrySet()) {
             UUID target = entry.getKey();
             SRERole role = entry.getValue();
             if (world.getPlayerByUUID(target) instanceof ServerPlayer player) {
@@ -325,6 +325,37 @@ public class SREDarkRoleGameMode extends SRECustomRoleGameMode {
                 SRERoleWorldComponent.KEY.get(world).addRole(target, role, false);
             }
         }
+    }
+
+    private Map<UUID, SRERole> rolesForGameStart(ServerLevel world) {
+        List<UUID> guards = new ArrayList<>();
+        List<UUID> partners = new ArrayList<>();
+        for (ServerPlayer player : world.getPlayers(GameUtils::isPlayerAliveAndSurvivalIgnoreShitSplit)) {
+            UUID id = player.getUUID();
+            SRERole role = assigned.get(id);
+            SRERole targetRole = assigned.get(targets.get(id));
+            if (role == null || targetRole == null) continue;
+            if (role.isVigilanteTeam() && targetRole.winWithKiller()) {
+                guards.add(id);
+            } else if (role.isInnocent() && followsInnocentVictory(role, targetRole)) {
+                partners.add(id);
+            }
+        }
+        if (guards.isEmpty() || partners.isEmpty()) return assigned;
+
+        // 海选记录仍用于提示与结算，只交换实际发放的职业。
+        Map<UUID, SRERole> startingRoles = new HashMap<>(assigned);
+        while (!guards.isEmpty() && !partners.isEmpty()) {
+            UUID guard = guards.remove(world.random.nextInt(guards.size()));
+            SRERole guardRole = assigned.get(guard);
+            var candidates = partners.stream().filter(id -> !guardRole.equals(assigned.get(id))).toList();
+            if (candidates.isEmpty()) continue;
+            UUID partner = candidates.get(world.random.nextInt(candidates.size()));
+            partners.remove(partner);
+            startingRoles.put(guard, assigned.get(partner));
+            startingRoles.put(partner, guardRole);
+        }
+        return startingRoles;
     }
 
     private void closePickMenus(ServerLevel world) {
@@ -377,7 +408,7 @@ public class SREDarkRoleGameMode extends SRECustomRoleGameMode {
         if (neutral(own)) goal = "original";
         else if (pairVictory(chooser)) goal = "pair";
         else if (neutral(other)) goal = "neutral";
-        else goal = own.winWithKiller() ? "killer" : "innocent";
+        else goal = followsKillerVictory(own, other) ? "killer" : "innocent";
         var message = Component.translatable("gui.sre.dark_pick.goal." + goal,
                 names.get(target), RoleUtils.getRoleOrModifierNameWithColor(other));
         if (neutral(own)) message.append(" ").append(own.getGoal());
@@ -391,7 +422,15 @@ public class SREDarkRoleGameMode extends SRECustomRoleGameMode {
     private boolean pairVictory(UUID chooser) {
         SRERole own = assigned.get(chooser);
         SRERole other = assigned.get(targets.get(chooser));
-        return own.winWithKiller() && !other.winWithKiller() || own.winWithInnocent() && other.winWithKiller();
+        return own.winWithKiller() && neutral(other);
+    }
+
+    private static boolean followsKillerVictory(SRERole own, SRERole other) {
+        return own.winWithKiller() && !neutral(other) || own.winWithInnocent() && other.winWithKiller();
+    }
+
+    private static boolean followsInnocentVictory(SRERole own, SRERole other) {
+        return own.winWithInnocent() && other.winWithInnocent();
     }
 
     @Override
@@ -408,8 +447,7 @@ public class SREDarkRoleGameMode extends SRECustomRoleGameMode {
                 .map(Player::getUUID).toList();
         if (proposedStatus == WinStatus.KILLERS) {
             // 独立狼死亡后，目标仍能替它达成条件。
-            boolean pending = targets.entrySet().stream().anyMatch(entry -> assigned.get(entry.getKey()).winWithKiller()
-                    && pairVictory(entry.getKey())
+            boolean pending = targets.entrySet().stream().anyMatch(entry -> pairVictory(entry.getKey())
                     && (alive.contains(entry.getKey()) || alive.contains(entry.getValue())));
             if (pending) {
                 var pairs = pairWinners(alive, Set.of());
@@ -444,8 +482,8 @@ public class SREDarkRoleGameMode extends SRECustomRoleGameMode {
     private boolean factionWinner(UUID chooser, WinStatus status) {
         SRERole own = assigned.get(chooser);
         SRERole other = assigned.get(targets.get(chooser));
-        return (status == WinStatus.TIME || status == WinStatus.PASSENGERS) && own.winWithInnocent() && other.winWithInnocent()
-                || status == WinStatus.KILLERS && own.winWithKiller() && other.winWithKiller();
+        return (status == WinStatus.TIME || status == WinStatus.PASSENGERS) && followsInnocentVictory(own, other)
+                || status == WinStatus.KILLERS && followsKillerVictory(own, other);
     }
 
     private Set<UUID> pairWinners(List<UUID> alive, Set<UUID> ordinaryWinners) {
