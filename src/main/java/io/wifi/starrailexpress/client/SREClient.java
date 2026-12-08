@@ -313,6 +313,7 @@ public class SREClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         net.minecraft.client.gui.screens.MenuScreens.register(DarkPickMenu.TYPE, DarkPickScreen::new);
+        DarkPickScreen.registerReceiver();
         ((io.wifi.starrailexpress.client.sound.AsyncNarrator) narrator).initialize();
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING
                 .register(client -> narrator.destroy());
@@ -1323,6 +1324,11 @@ public class SREClient implements ClientModInitializer {
             net.exmo.sre.camera.client.AdvancedCameraDirector.tick(client);
             net.exmo.sre.planecrash.client.PlaneCrashClientEffects.tick();
             io.wifi.starrailexpress.client.gui.OpeningPresentationCoordinator.tick(client);
+            if (client.screen == null && client.player != null
+                    && client.player.containerMenu instanceof DarkPickMenu menu) {
+                client.setScreen(new DarkPickScreen(menu, client.player.getInventory(),
+                        Component.translatable(DarkPickMenu.TITLE)));
+            }
             if (SREClient.gameComponent == null)
                 return;
 

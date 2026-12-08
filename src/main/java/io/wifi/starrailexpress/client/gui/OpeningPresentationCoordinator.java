@@ -15,6 +15,8 @@
 
 package io.wifi.starrailexpress.client.gui;
 
+import io.wifi.starrailexpress.client.gui.screen.gamemode.custom_role.DarkPickScreen;
+
 import io.wifi.starrailexpress.client.gui.screen.MapSelectorScreen;
 import io.wifi.starrailexpress.client.gui.screen.MapVoteResultScreen;
 import io.wifi.starrailexpress.client.gui.screen.MapVoteScreen;
@@ -143,6 +145,10 @@ public final class OpeningPresentationCoordinator {
     }
 
     private static void tickDeparture(Minecraft client, boolean voteGui, boolean rotationReady) {
+        if (client.screen instanceof DarkPickScreen) {
+            departure.clear();
+            return;
+        }
         if (voteGui) {
             float cover = client.screen instanceof MapVoteScreen vote ? vote.guiCoverAmount() : 1.0F;
             // 结果页只跟发车倒计时铺黑，不要因为游戏已开始就提前盖住。
@@ -244,7 +250,8 @@ public final class OpeningPresentationCoordinator {
      * the chat must NOT pause welcome: it simply continues.
      */
     public static boolean shouldWaitForWelcome() {
-        return RoleRotationCache.canReOpen()
+        return Minecraft.getInstance().screen instanceof DarkPickScreen
+                || RoleRotationCache.canReOpen()
                 || AdvancedCameraDirector.isPresentationActive()
                 || (departure.isVisible() && !departure.isReleasing());
     }

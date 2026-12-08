@@ -17,13 +17,22 @@ package org.agmas.noellesroles.init;
 
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.cca.SREPlayerMoodComponent;
 import io.wifi.starrailexpress.cca.SREPlayerPsychoComponent;
 import io.wifi.starrailexpress.event.OnTeammateKilledTeammate;
+import io.wifi.starrailexpress.event.OnPlayerDeathWithKiller;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.TeamKillViolationHandler;
+import io.wifi.starrailexpress.game.modes.funny.SREDarkRoleGameMode;
+import io.wifi.starrailexpress.index.TMMItems;
+import io.wifi.starrailexpress.index.tag.TMMItemTags;
+import io.wifi.starrailexpress.network.original.GunDropPayload;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import io.wifi.starrailexpress.api.data.RoleData;
 import org.agmas.noellesroles.config.NoellesRolesConfig;
 import org.agmas.noellesroles.role_data.killer.BloodFeudistRoleData;
@@ -39,6 +48,14 @@ public class XiaoNaoHandler {
 
     public static void registerEvent() {
         TeamKillViolationHandler.registerEvent();
+        OnPlayerDeathWithKiller.FINAL_EVENT.register((victim, killer, reason) -> {
+            if (!(killer instanceof ServerPlayer shooter) || killer == victim || shooter.isCreative()
+                    || !GameUtils.isPlayerAliveAndSurvival(shooter)) return;
+            if (SREDarkRoleGameMode.hasDropOnlyPenalty(shooter)
+                    || (SREDarkRoleGameMode.usesDropOnlyGunPenalty(shooter, victim) && isGunDeath(reason))) {
+                dropGunWithPickupDelay(shooter);
+            }
+        });
         OnTeammateKilledTeammate.EVENT.register((victim, killer, isInnocent, deathReason) -> {
             if (io.wifi.starrailexpress.training.TrainingRules.suppressFriendlyPenalty(victim)) return;
             if (killer == null)
@@ -49,6 +66,10 @@ public class XiaoNaoHandler {
             final SREGameWorldComponent gameWorldComponent = SREGameWorldComponent.KEY.get(victim.level());
             if (GameUtils.isPlayerAliveAndSurvival(killer)) {
                 if (isInnocent) {
+                    if (SREDarkRoleGameMode.hasDropOnlyPenalty(killer)
+                            || (SREDarkRoleGameMode.usesDropOnlyGunPenalty(killer, victim) && isGunDeath(deathReason))) {
+                        return;
+                    }
                     // 复制了好人能力的克隆仍是杀手：双方任一为实际杀手，都不算好人误杀。
                     // 注意用「真实阵营」判定：隐藏身份为杀手阵营的职业（魔术师）真实仍是平民，
                     // 不能在这里被一刀切豁免，必须继续走到下方 canBeXiaonao / canXiaonao，
@@ -145,6 +166,40 @@ public class XiaoNaoHandler {
                 }
             }
         });
+    }
+
+    private static boolean isGunDeath(ResourceLocation reason) {
+        return reason.equals(GameConstants.DeathReasons.REVOLVER)
+                || reason.equals(GameConstants.DeathReasons.GUN_SHOT)
+                || reason.equals(GameConstants.DeathReasons.DERRINGER)
+                || reason.equals(GameConstants.DeathReasons.SNIPER_RIFLE)
+                || reason.equals(GameConstants.DeathReasons.ZERO_ONE_FIVE)
+                || reason.equals(GameConstants.DeathReasons.SHORT_SHOTGUN)
+                || reason.equals(GameConstants.DeathReasons.EXECUTE)
+                || BuiltInRegistries.ITEM.getOptional(reason)
+                        .map(item -> isGun(item.getDefaultInstance())).orElse(false);
+    }
+
+    private static boolean isGun(ItemStack stack) {
+        return stack.is(TMMItemTags.GUNS) || stack.is(TMMItems.SNIPER_RIFLE) || stack.is(ModItems.SHORT_SHOTGUN);
+    }
+
+    private static void dropGunWithPickupDelay(ServerPlayer shooter) {
+        var inventory = shooter.getInventory();
+        int slot = inventory.selected;
+        if (!isGun(inventory.getItem(slot))) {
+            for (slot = 0; slot < inventory.getContainerSize(); slot++) {
+                if (isGun(inventory.getItem(slot))) break;
+            }
+            if (slot == inventory.getContainerSize()) return;
+        }
+        var drop = shooter.drop(TMMItems.REVOLVER.getDefaultInstance(), false, false);
+        if (drop == null) return;
+        inventory.removeItem(slot, 1);
+        drop.setPickUpDelay(60 * 20);
+        drop.setThrower(shooter);
+        ServerPlayNetworking.send(shooter, new GunDropPayload());
+        SREPlayerMoodComponent.KEY.get(shooter).setMood(0);
     }
 
     public static boolean isXiaoNaoReason(ResourceLocation deathReason) {

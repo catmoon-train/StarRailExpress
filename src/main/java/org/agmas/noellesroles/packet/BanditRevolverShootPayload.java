@@ -15,6 +15,8 @@
 
 package org.agmas.noellesroles.packet;
 
+import io.wifi.starrailexpress.game.modes.funny.SREDarkRoleGameMode;
+
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
@@ -92,7 +94,8 @@ public record BanditRevolverShootPayload(int target) implements CustomPacketPayl
                         // 狂暴期间也跳过损坏掉枪，避免绕过免掉枪效果。
                         boolean shouldDropBrokenKillerGun = !ExecutionerRoleData.isInFrenzy(player)
                                 && BrokenGunDropUtils.shouldBreakKillerGunOnGunKill(game, player, target, mainHandStack);
-                        if (shouldDrop || shouldDropBrokenKillerGun) {
+                        if ((shouldDrop || shouldDropBrokenKillerGun)
+                                && !SREDarkRoleGameMode.usesDropOnlyGunPenalty(player, target)) {
                             {
                                 if (player.getMainHandItem().is(TMMItemTags.GUNS)) {
                                     player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
