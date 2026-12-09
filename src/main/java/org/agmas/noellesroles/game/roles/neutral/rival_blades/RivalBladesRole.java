@@ -808,6 +808,44 @@ public class RivalBladesRole extends CustomWinnerRole {
     }
 
     /**
+     * 清空背包，只保留「白板长刀」以及开局发到的钥匙与信件。
+     *
+     * <p>
+     * 决胜结算与阵营抉择都必须走这里，否则背包里会残留不该有的道具：
+     * <ul>
+     * <li>胜出到选阵营之间，玩家可能捡到宿敌死亡掉落（粘液弹 / 燃烧弹 / 手雷 / 左轮）；</li>
+     * <li>换职业、重连补发、难民压制回位等流程会重跑初始物品，可能塞回别的道具；</li>
+     * <li>胜出后不再发放任何战术道具，背包里只应该剩下一把白板长刀。</li>
+     * </ul>
+     * 钥匙与信件是开局就该带在身上的通行凭证，清包时原样留下（连同钥匙上的房间名 Lore）。
+     * </p>
+     */
+    private static void clearToBlankLongblade(ServerPlayer player) {
+        // 先备份要保留的物品：clearContent 之后钥匙上的 Lore 会一起丢失
+        List<ItemStack> keep = new ArrayList<>();
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack stack = player.getInventory().getItem(i);
+            if (!stack.isEmpty() && isKeptAfterWin(stack)) {
+                keep.add(stack.copy());
+            }
+        }
+        player.getInventory().clearContent();
+        for (ItemStack stack : keep) {
+            if (!MCItemsUtils.insertStackInFreeSlot(player, stack)) {
+                player.drop(stack, false);
+            }
+        }
+        // 白板长刀：清包后背包里必然没有长刀，这里按白板形态补发一把
+        giveBlankLongblade(player);
+        player.inventoryMenu.broadcastChanges();
+    }
+
+    /** 胜出清包时需要保留下来的物品：开局钥匙与开局信件。 */
+    private static boolean isKeptAfterWin(ItemStack stack) {
+        return stack.is(TMMItems.KEY) || stack.is(TMMItems.LETTER);
+    }
+
+    /**
      * 战斗技能是否已随对局时间解锁（用于技能可见性/HUD）：仅在决斗阶段按阶位判断。
      * 与各技能 handler 内的 {@code unlockedTier} 门槛保持一致。
      */
@@ -1259,11 +1297,9 @@ public class RivalBladesRole extends CustomWinnerRole {
         data.parryCooldownUntil = 0L;
 
         // 清空全部道具与状态，仅保留白板长刀
-        winner.getInventory().clearContent();
         // 直接发白板长刀：{@code INITIAL_ITEMS_MAP} 里登记的是觉醒形态，
         // 用它发完再替换会多一步，而且一旦替换漏掉就会出现「胜出后还拿着觉醒刀」。
-        giveBlankLongblade(winner);
-        winner.inventoryMenu.broadcastChanges();
+        clearToBlankLongblade(winner);
         winner.removeEffect(MobEffects.GLOWING);
 
         // 胜出后不保留护盾，仅把虚拟血量回满到无盾上限
@@ -1375,9 +1411,12 @@ public class RivalBladesRole extends CustomWinnerRole {
                     : "message.noellesroles.rival_blades.chose_neutral";
             player.displayClientMessage(Component.translatable(key).withStyle(ChatFormatting.GREEN), false);
         }
-        // 抉择阵营后再兜一次白板刀：有些流程（换职业、重连补发、难民压制回位）会重跑初始物品，
-        // 把白板换回觉醒形态；这里保证「只要进入 WON_DECIDED 就一定拿着白板长刀」。
-        giveBlankLongblade(player);
+        // 选完阵营后背包只保留白板长刀：
+        // 1) 有些流程（换职业、重连补发、难民压制回位）会重跑初始物品，把白板换回觉醒形态；
+        // 2) 胜出到选阵营之间玩家可能捡到宿敌死亡掉落；
+        // 这里统一清干净，保证「胜出并选完阵营」之后身上只有白板长刀，
+        // 也不会再由任何技能 / tick 补发战术道具。
+        clearToBlankLongblade(player);
         player.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 1.0F, 1.0F);
         data.sync();
         syncAll(player.serverLevel());

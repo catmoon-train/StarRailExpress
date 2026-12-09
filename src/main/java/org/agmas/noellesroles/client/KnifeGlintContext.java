@@ -31,6 +31,9 @@ public final class KnifeGlintContext {
         boolean fake = stack.getItem() instanceof FakeKnifeItem;
         boolean knife = stack.getItem() instanceof KnifeItem;
         if (!knife && !fake) return null;
+        // 低心情（错乱）时玩家手上的物品会被换成随机替身，替身并不是他真正握着的刀。
+        // 替身一旦带上平民刀的阵营光效，观察者就能凭光效直接读出对方阵营，必须屏蔽。
+        if (!isRealHeldItem(held.player, stack)) return Boolean.FALSE;
         SRERole role = SREGameWorldComponent.KEY.get(held.player.level()).getRole(held.player);
         RoleTeam team = RoleTeam.of(role);
         // 隐藏在杀手阵营的职业真实阵营虽是平民/中立，判定上仍按杀手处理，不显示光泽。
@@ -41,5 +44,14 @@ public final class KnifeGlintContext {
             default -> false;
         });
         return KnifeGlintRules.foil(knife, fake, eligible);
+    }
+
+    /**
+     * 渲染中的物品是否就是该玩家真正握在手里的那件。
+     *
+     * <p>错乱替身、事件替换的手持物都与真实手持物不是同一个实例，据此把它们排除在阵营光效之外。</p>
+     */
+    private static boolean isRealHeldItem(Player player, ItemStack stack) {
+        return stack == player.getMainHandItem() || stack == player.getOffhandItem();
     }
 }
