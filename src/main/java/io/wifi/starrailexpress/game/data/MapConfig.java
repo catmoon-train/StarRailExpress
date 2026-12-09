@@ -52,6 +52,13 @@ public class MapConfig {
         @SerializedName("canSelect")
         public boolean canSelect = true;
 
+        /**
+         * 地图被抽入投票图池的权重（支持一位小数）。不填时默认为 100，
+         * 数值越低越不容易出现在投票候选中。仅在随机抽取候选（mapRandomCount >= 0）时生效。
+         */
+        @SerializedName("probability")
+        public double probability = 100.0D;
+
         @SerializedName("description")
         public String description;
 
@@ -109,6 +116,14 @@ public class MapConfig {
                 }
             }
             return 0xFFFFFFFF; // 默认白色
+        }
+
+        /** 返回按一位小数归一化后的抽取权重；非法或负数视为 0（永不抽中）。 */
+        public double getProbability() {
+            if (!Double.isFinite(probability) || probability < 0.0D) {
+                return 0.0D;
+            }
+            return Math.round(probability * 10.0D) / 10.0D;
         }
 
         public boolean isSupportedGameMode(String gameModePath) {

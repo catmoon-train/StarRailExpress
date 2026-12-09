@@ -633,6 +633,8 @@ public final class MapPackageRepository {
         for (int i = 0; i < list.size(); i++) {
             MapConfig.MapEntry existing = list.get(i);
             if (existing != null && manifest.id.equals(existing.id)) {
+                // 概率只由 train_vote_maps.json 维护，地图包同步不应覆盖玩家设置。
+                updated.probability = existing.probability;
                 list.set(i, updated);
                 replaced = true;
                 break;

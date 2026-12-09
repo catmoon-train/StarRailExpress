@@ -17,6 +17,7 @@
       "displayName": "gui.sre.map_selector.random",              // [必填] 显示名(支持翻译键)
       "maxcount": 100,                                           // [可选] 最大玩家数, -1 表示无限制
       "canSelect": true,                                         // [可选] 是否可选, 默认 true
+      "probability": 100.0,                                      // [可选] 选入投票图池的权重, 默认 100.0, 支持一位小数
       "description": "gui.sre.map_selector.random.desc",         // [可选] 描述(支持翻译键)
       "color": "0xFF4CC9F0",                                     // [可选] 颜色, ARGB 格式
       "gameModes": [],                                           // [可选] 支持的游戏模式, 空列表 = 所有模式
@@ -39,6 +40,7 @@
 
       // --- 显示 ---
       "canSelect": true,                                         // [可选] 投票界面是否可选, 默认 true
+      "probability": 20.5,                                       // [可选] 选入投票图池的权重, 默认 100.0, 支持一位小数
       "color": "0xFFF72585",                                     // [可选] UI 中显示的颜色 (AARRGGBB)
 
       // --- 模式限制 ---
@@ -111,6 +113,8 @@
   ]
 }
 ```
+
+**关于 `probability`（投票权重）**：它是地图被抽入投票图池的权重，不是最终得票率。不填默认为 `100.0`（各图权重相同），支持一位小数；数值越低越不容易出现在投票候选中，填 `0` 则不会被随机抽中。只有在配置 `mapRandomCount >= 0`（即从图池中随机抽取若干张）时才会生效；`mapRandomCount = -1` 时所有可选地图都会进入投票，权重不影响结果。若全部候选权重都是 `0`，会退化为等概率抽取。
 
 ## 第 2 层：地图实例配置
 **文件路径：** `<world>/train_maps/<mapName>.json`（支持子目录，如 `<world>/train_maps/season1/ice.json`，此时 id 为 `season1/ice`）

@@ -128,7 +128,7 @@
     "text.autoconfig.starrailexpress.option.forensicShowDeathOrder": "Autopsy shows death order (requires multiple corpses)",
     "text.autoconfig.starrailexpress.option.forensicShowDragMark": "Autopsy shows whether the corpse was moved",
     "text.autoconfig.starrailexpress.option.forensicDoorMark": "When checking a door, show whether it was forced open with a crowbar / lockpick",
-    "text.autoconfig.starrailexpress.option.mapRandomCount.@Tooltip": "Set to -1 to disable.",
+    "text.autoconfig.starrailexpress.option.mapRandomCount.@Tooltip": "Set to -1 to include every selectable map; set to >=0 to randomly draw that many maps using the probability weights in train_vote_maps.json.",
     "text.autoconfig.starrailexpress.option.mapRandomCount": "Number of random maps shown for map selection",
     "text.autoconfig.starrailexpress.option.allowRandomChooseMapNotInMapConfig": "Allow \"random map\" to pick maps not in the \"voteable map config\"",
     "text.autoconfig.starrailexpress.option.minigameTaskParallelMode": "Minigame task parallel mode: does not crowd out default task refreshes",

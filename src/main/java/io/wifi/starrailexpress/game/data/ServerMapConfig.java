@@ -35,6 +35,8 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 
 public class ServerMapConfig {
     private static final Gson gson = new Gson();
@@ -93,11 +95,50 @@ public class ServerMapConfig {
             cache_maps = a;
             return a;
         }
-        Collections.shuffle(a);
-        int take = Math.min(countLimit, a.size());
-        List<MapEntry> mapEntries = take <= 0 ? new ArrayList<>() : a.subList(0, take);
+        List<MapEntry> mapEntries = selectWeightedMaps(a, countLimit, ThreadLocalRandom.current());
         cache_maps = mapEntries;
         return mapEntries;
+    }
+
+    /**
+     * 按每张地图的 {@code probability} 权重不放回抽取投票候选，权重越高越容易被选入图池。
+     * 所有权重均为 0（或非法）时退化为等概率抽取，避免候选为空。
+     */
+    static List<MapEntry> selectWeightedMaps(List<MapEntry> candidates, int count, Random random) {
+        ArrayList<MapEntry> pool = new ArrayList<>(candidates);
+        int take = Math.min(count, pool.size());
+        if (take <= 0) {
+            return new ArrayList<>();
+        }
+
+        // 概率最多保留一位小数，换算成整数后累加可避免浮点误差。
+        ArrayList<Long> weights = new ArrayList<>(pool.size());
+        long total = 0L;
+        for (MapEntry entry : pool) {
+            long weight = Math.round(Math.min(entry.getProbability(), 1_000_000.0D) * 10.0D);
+            weights.add(weight);
+            total += weight;
+        }
+        if (total <= 0L) {
+            Collections.shuffle(pool, random);
+            return new ArrayList<>(pool.subList(0, take));
+        }
+
+        ArrayList<MapEntry> picked = new ArrayList<>(take);
+        for (int i = 0; i < take; i++) {
+            long roll = (long) (random.nextDouble() * total);
+            int index = weights.size() - 1;
+            for (int j = 0; j < weights.size(); j++) {
+                roll -= weights.get(j);
+                if (roll < 0L) {
+                    index = j;
+                    break;
+                }
+            }
+            picked.add(pool.remove(index));
+            total -= weights.remove(index);
+        }
+        return picked;
     }
 
     /** 按可选中状态、人数区间、游戏模式支持情况过滤地图列表。 */

@@ -129,7 +129,7 @@
   "text.autoconfig.starrailexpress.option.forensicShowDeathOrder": "尸检显示死亡顺序（需多具尸体）",
   "text.autoconfig.starrailexpress.option.forensicShowDragMark": "尸检显示尸体是否被移动过",
   "text.autoconfig.starrailexpress.option.forensicDoorMark": "看门时显示是否被撬棍/开锁器强行打开过",
-  "text.autoconfig.starrailexpress.option.mapRandomCount.@Tooltip": "设置为 -1 禁用",
+  "text.autoconfig.starrailexpress.option.mapRandomCount.@Tooltip": "设置为 -1 时所有可选地图都会进入投票；设置为 >=0 时，按 train_vote_maps.json 中的 probability 权重随机抽取对应数量的地图。",
   "text.autoconfig.starrailexpress.option.mapRandomCount": "地图选择显示的随机数量",
   "text.autoconfig.starrailexpress.option.allowRandomChooseMapNotInMapConfig": "允许“随机选择地图”时选择不在“可投票地图配置”中的地图",
   "text.autoconfig.starrailexpress.option.minigameTaskParallelMode": "小游戏任务并列模式：不会挤占默认任务刷新",
