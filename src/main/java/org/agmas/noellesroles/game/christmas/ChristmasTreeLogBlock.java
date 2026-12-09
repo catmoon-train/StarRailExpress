@@ -4,7 +4,7 @@ import io.wifi.starrailexpress.content.block.api.TaskInstinctShowableInterface;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.awt.Color;
@@ -15,7 +15,7 @@ import java.awt.Color;
  * <p>作为地图可放置方块，参与地图扫描（{@link TaskInstinctShowableInterface}），
  * 并在圣诞地图开启时由 {@code ChristmasTreeManager} 作为圣诞树交互坐标收录。
  */
-public final class ChristmasTreeLogBlock extends Block implements TaskInstinctShowableInterface {
+public final class ChristmasTreeLogBlock extends RotatedPillarBlock implements TaskInstinctShowableInterface {
     /** 自定义任务点类型，需 >= 12。 */
     public static final int TASK_INSTINCT_ID = 27;
 
