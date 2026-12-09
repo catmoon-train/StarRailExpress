@@ -7,19 +7,38 @@ import static org.agmas.noellesroles.wheelchair.ChairData.*;
 
 /** Resolves moving joints over the saved, chassis-relative mounting layout. */
 final class BearingKinematics {
-    private record Frame(Vec3 rest, Vec3 pivot, float turn, String slew, boolean steered, AxleTransmission transmission, float signal, float restYaw) {
+    private record Frame(Vec3 rest, Vec3 pivot, float turn, String slew, boolean steered, AxleTransmission transmission, float signal, float restYaw,float offsetYaw) {
         Vec3 point(Vec3 p) {
-            return p.subtract(rest).yRot((float)Math.toRadians(-turn)).add(pivot);
+            return p.subtract(rest).yRot((float)Math.toRadians(-offsetYaw)).add(pivot);
         }
     }
-    private static final Frame ROOT = new Frame(Vec3.ZERO,Vec3.ZERO,0,"",false,AxleTransmission.RIGID,0,0);
+    private static final Frame ROOT = new Frame(Vec3.ZERO,Vec3.ZERO,0,"",false,AxleTransmission.RIGID,0,0,0);
     private final Map<String,Frame> frames = new HashMap<>();
     private final Map<String,Float> angles = new HashMap<>();
     private final Map<String,Float> torques = new HashMap<>();
     private final Map<String,Float> nextTorques = new HashMap<>();
 
-    void begin() { frames.clear(); restHeadings.clear(); nextTorques.clear(); }
+    private final Map<String,Float> trackedHeadings=new HashMap<>();
+    private final Map<String,Float> trackingOffsets=new HashMap<>();
+    SlotSpec directChildPose(String id,SlotSpec spec,float chassisYaw,Map<String,Float> targets,Map<String,ModuleInstance> modules) {
+        int slash=id.lastIndexOf('/');
+        if (slash<0) return spec;
+        String joint=id.substring(0,slash);
+        if (!targets.containsKey(joint)) return spec;
+        var frame=frames.get(joint);
+        float offset=trackingOffsets.computeIfAbsent(joint,key -> {
+            float rest=chassisYaw+heading(key);
+            float current=trackedHeadings.getOrDefault(key,rest);
+            float next=Mth.approachDegrees(current,targets.get(key),modules.get(key).steeringRate());
+            trackedHeadings.put(key,Mth.wrapDegrees(next));
+            return Mth.wrapDegrees(next-rest);
+        });
+        var position=spec.position().subtract(frame.pivot).yRot((float)Math.toRadians(-offset)).add(frame.pivot);
+        return new SlotSpec(spec.name(),position,Mth.wrapDegrees(spec.yaw()+offset),spec.size(),spec.load(),spec.allow(),spec.deny(),spec.install(),spec.remove(),spec.sizeRange());
+    }
+    void begin() { trackingOffsets.clear(); frames.clear(); restHeadings.clear(); nextTorques.clear(); }
     void finish() {
+        trackedHeadings.keySet().retainAll(trackingOffsets.keySet());
         angles.keySet().retainAll(frames.keySet());
         torques.clear();
         torques.putAll(nextTorques);
@@ -59,8 +78,8 @@ final class BearingKinematics {
             steered=false;
         }
         frames.put(id,new Frame(rest.position(),pivot,turn,slew,steered,AxleTransmission.forBehavior(kind),signal,
-            rest.yaw()+(module==null?0:module.rotation())));
-        return new SlotSpec(rest.name(),pivot,Mth.wrapDegrees(rest.yaw()+turn),rest.size(),rest.load(),
+            rest.yaw()+(module==null?0:module.rotation()),kind.equals("hub_bearing")?parent.turn:turn));
+        return new SlotSpec(rest.name(),pivot,Mth.wrapDegrees(rest.yaw()+(kind.equals("hub_bearing")?parent.turn:turn)),rest.size(),rest.load(),
             rest.allow(),rest.deny(),rest.install(),rest.remove(),rest.sizeRange());
     }
     float differential(String id) { return frames.get(id).signal; }

@@ -61,7 +61,8 @@
       "size": 0.34,
       "load": 128,
       "allow": [
-        "#vehicle_body"
+        "#vehicle_body",
+        "#slew_mount"
       ],
       "install": {
         "ticks": 40
@@ -70,7 +71,7 @@
         "ticks": 60
       },
       "size_range": {
-        "min": 0.8,
+        "min": 0.34,
         "max": 1.2
       }
     }

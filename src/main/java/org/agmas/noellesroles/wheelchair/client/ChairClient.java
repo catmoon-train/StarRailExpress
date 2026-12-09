@@ -18,6 +18,8 @@ public final class ChairClient {
         copy.set(org.agmas.noellesroles.ModDataComponentTypes.CHAIR_MODULE,module);
         return copy;
     }
+    private static boolean holdingBearing;
+    private static int bearingVehicle=-1;
     private static boolean opening;
     private static ChairCannon.Aim aim;
     public static boolean isAiming() { return aim != null; }
@@ -90,6 +92,12 @@ public final class ChairClient {
             ChairGuide.client = new ChairGuide(java.util.Map.of(), java.util.Map.of());
         });
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            int vehicle=mc.player!=null && mc.player.getVehicle() instanceof ModularWheelchairEntity chair ? chair.getId() : -1;
+            boolean hold=vehicle>=0 && mc.screen==null && net.minecraft.client.gui.screens.Screen.hasAltDown();
+            if (vehicle>=0 && (hold!=holdingBearing || vehicle!=bearingVehicle))
+                ClientPlayNetworking.send(new ChairManagement.Request(vehicle,0,"bearing_hold","",hold?"1":"0"));
+            holdingBearing=hold;
+            bearingVehicle=vehicle;
             while (MANAGE.consumeClick()) {
                 if (mc.screen == null && mc.player != null && (mc.player.isCreative() || mc.player.isSpectator())
                     && mc.hitResult instanceof EntityHitResult hit

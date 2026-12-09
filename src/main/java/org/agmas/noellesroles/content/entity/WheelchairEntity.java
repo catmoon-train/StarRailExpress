@@ -224,7 +224,7 @@ public class WheelchairEntity extends Mob {
     // ===== tick：撞人逻辑不变 =====
     @Override
     public void tick() {
-        if (!level().isClientSide && getVehicleLock() != null) {
+        if (passengerNeedsKey() && !level().isClientSide && getVehicleLock() != null) {
             for (Entity passenger : getPassengers()) {
                 if (passenger instanceof Player player && !requireLockAccess(player)) player.stopRiding();
             }
@@ -417,7 +417,7 @@ public class WheelchairEntity extends Mob {
 
     @Override
     protected boolean canAddPassenger(Entity passenger) {
-        if (passenger instanceof Player player && !level().isClientSide && !hasLockAccess(player)) return false;
+        if (passengerNeedsKey() && passenger instanceof Player player && !level().isClientSide && !hasLockAccess(player)) return false;
         // 原版 Entity#canAddPassenger 只允许一名乘客，这里改为按座位容量判断。
         return level().isClientSide || getPassengers().size() < seatCapacity();
     }
@@ -425,6 +425,8 @@ public class WheelchairEntity extends Mob {
     /**
      * 可乘坐人数。普通轮椅只有一个座位，模块化轮椅按已安装的座位模块数量计算。
      */
+    protected boolean passengerNeedsKey() { return true; }
+
     protected int seatCapacity() {
         return 1;
     }

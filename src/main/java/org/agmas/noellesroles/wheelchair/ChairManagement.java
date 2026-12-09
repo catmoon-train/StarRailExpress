@@ -56,6 +56,11 @@ public final class ChairManagement {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> viewers.remove(handler.player));
     }
     private static void handle(ServerPlayer p, Request req) {
+        if ("bearing_hold".equals(req.action)) {
+            if (p.getVehicle() instanceof ModularWheelchairEntity chair && chair.getId()==req.entity)
+                chair.holdBearing(p,"1".equals(req.value));
+            return;
+        }
         if (req.action.equals("fire") || req.action.equals("leave_aim")) {
             ChairCannon.input(p,req.entity,req.action.equals("fire"));
             return;

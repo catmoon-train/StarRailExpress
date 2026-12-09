@@ -4,7 +4,8 @@
   "tags": [
     "running_gear",
     "accessory",
-    "bearing"
+    "bearing",
+    "slew_mount"
   ],
   "weight": 1,
   "slots": {
@@ -12,7 +13,7 @@
       "name": "axle",
       "position": [
         0,
-        -0.14,
+        0.14,
         0
       ],
       "yaw": 0,
