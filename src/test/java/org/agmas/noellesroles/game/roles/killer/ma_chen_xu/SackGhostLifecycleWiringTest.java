@@ -49,6 +49,18 @@ class SackGhostLifecycleWiringTest {
         assertTrue(items.contains("maintainWards(level, round)"));
     }
 
+    @Test void droppedGhostArtsGoThroughVanillaDropSoTheItemLeavesInventory() throws Exception {
+        String role = source("game/roles/killer/ma_chen_xu/SackGhostRole.java");
+        String drop = role.substring(role.indexOf("onDropItem("), role.indexOf("public void onDeath("));
+        assertTrue(drop.contains("GhostArtItem"));
+        assertTrue(drop.contains("InteractionResult.SUCCESS"));
+        assertFalse(drop.contains("setCount(0)"));
+        assertFalse(drop.contains("InteractionResult.FAIL"));
+        String mixin = source("mixin/roles/ma_chen_xu/GhostArtDropMixin.java");
+        assertTrue(mixin.contains("dropped.discard()"));
+        assertTrue(mixin.contains("discardOnDrop(owner, stack)"));
+    }
+
     @Test void echoReturnBypassesItsCooldownWithoutStartingAnotherOne() throws Exception {
         String role = source("role_data/killer/MaChenXuRoleData.java");
         String use = role.substring(role.indexOf("public boolean useArt("), role.indexOf("public double drainSan("));

@@ -706,6 +706,11 @@ public class TraitorAndModifiers {
                 if (LoversComponent.KEY.get(victim).isLover())
                     return;
 
+                // 与常规小脑惩罚一致：拥有起义军的玩家职业若豁免被小脑，击杀他的平民不受反伤。
+                SRERole victimRole = gameWorld.getRole(victim);
+                if (victimRole != null && victimRole.canBeXiaonao(victim, killer, reason))
+                    return;
+
                 // 检查击杀者是否是平民阵营
                 if (isCivilianTeam(gameWorld, killer)) {
                     // 标记killer正在接受惩罚，防止递归
