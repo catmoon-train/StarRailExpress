@@ -35,4 +35,15 @@ class KnifeGlintRulesTest {
                 Path.of("src/main/java/org/agmas/noellesroles/client/KnifeGlintContext.java"));
         assertTrue(context.contains("!role.isHidingAsKillerTeam()"));
     }
+
+    @Test void substitutedHeldItemsNeverShowFactionGlint() throws Exception {
+        // 低心情错乱时手上的物品会被换成随机替身，替身不得带平民刀的阵营光效，
+        // 否则观察者能凭光效直接读出对方阵营。
+        String context = Files.readString(
+                Path.of("src/main/java/org/agmas/noellesroles/client/KnifeGlintContext.java"));
+        assertTrue(context.contains("isRealHeldItem"));
+        assertTrue(context.contains("stack == player.getMainHandItem()"));
+        assertTrue(context.contains("stack == player.getOffhandItem()"));
+        assertTrue(context.indexOf("isRealHeldItem(held.player, stack)") < context.indexOf("getRole(held.player)"));
+    }
 }
