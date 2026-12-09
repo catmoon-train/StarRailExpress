@@ -17,7 +17,7 @@ public final class SantaRole extends CustomWinnerRole {
     public static SantaRole ROLE;
 
     private SantaRole() {
-        super(ID, 0xD83939, RoleTeam.NEUTRAL_SPECIAL, MoodType.NONE, Integer.MAX_VALUE, true);
+        super(ID, 0xD83939, RoleTeam.NEUTRAL_SPECIAL, MoodType.FAKE, Integer.MAX_VALUE, true);
         notCountedInOtherRoleVictory = true;
         setCanPickUpRevolver(false);
         setPassiveIncome(false);

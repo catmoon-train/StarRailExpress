@@ -44,6 +44,9 @@ public final class ShaderPackSkybox {
     private static Field renderTargetsField;
     @Nullable
     private static Method getOpaqueDepthMethod;
+    /** Iris 1.8+ 的 getDepthTextureNoTranslucents() 返回 DepthTexture 对象，而非纹理 id。 */
+    @Nullable
+    private static Method depthTextureIdMethod;
 
     private ShaderPackSkybox() {
     }
@@ -152,11 +155,17 @@ public final class ShaderPackSkybox {
                         cls = cls.getSuperclass();
                     }
                 }
+                if (renderTargetsField != null) {
+                    getOpaqueDepthMethod = renderTargetsField.getType()
+                            .getMethod("getDepthTextureNoTranslucents");
+                    getOpaqueDepthMethod.setAccessible(true);
+                }
             } catch (Throwable ignored) {
                 renderTargetsField = null;
+                getOpaqueDepthMethod = null;
             }
         }
-        if (renderTargetsField == null) {
+        if (renderTargetsField == null || getOpaqueDepthMethod == null) {
             return -1;
         }
         try {
@@ -164,13 +173,20 @@ public final class ShaderPackSkybox {
             if (targets == null) {
                 return -1;
             }
-            if (getOpaqueDepthMethod == null) {
-                getOpaqueDepthMethod = targets.getClass().getMethod("getDepthTextureNoTranslucents");
-                getOpaqueDepthMethod.setAccessible(true);
-            }
             Object result = getOpaqueDepthMethod.invoke(targets);
+            // 旧版 Iris 直接返回纹理 id，新版返回 DepthTexture 对象。
             if (result instanceof Integer id) {
                 return id;
+            }
+            if (result != null) {
+                if (depthTextureIdMethod == null) {
+                    depthTextureIdMethod = result.getClass().getMethod("getTextureId");
+                    depthTextureIdMethod.setAccessible(true);
+                }
+                Object id = depthTextureIdMethod.invoke(result);
+                if (id instanceof Integer textureId) {
+                    return textureId;
+                }
             }
         } catch (Throwable ignored) {
         }

@@ -104,7 +104,13 @@ public final class SantaHandler {
         stack.shrink(1); d.issued.remove(target.getUUID()); d.packed=d.issued.size(); d.update();
         GiftLootRules.reward(target); SREPlayerMoodComponent.KEY.get(target).setMood(1f); SREPlayerShopComponent.KEY.get(target).addToBalance(30);
         ChristmasRuntime.reward(santa,5);
-        if (d.progress.won()) for (ServerPlayer p:sender.serverLevel().players()) p.playNotifySound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_CHIME.value(),net.minecraft.sounds.SoundSource.PLAYERS,.8f,1f);
+        // 每次成功送达都给送礼者与收礼者一个提示音；全部送达时仍保留全场胜利音。
+        if (d.progress.won()) {
+            for (ServerPlayer p:sender.serverLevel().players()) p.playNotifySound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_CHIME.value(),net.minecraft.sounds.SoundSource.PLAYERS,.8f,1f);
+        } else {
+            sender.playNotifySound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_CHIME.value(),net.minecraft.sounds.SoundSource.PLAYERS,.8f,1f);
+            target.playNotifySound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_CHIME.value(),net.minecraft.sounds.SoundSource.PLAYERS,.8f,1f);
+        }
         return true;
     }
     /** 心愿礼盒被掉包后释放打包容量，原心愿仍然待投递。 */
