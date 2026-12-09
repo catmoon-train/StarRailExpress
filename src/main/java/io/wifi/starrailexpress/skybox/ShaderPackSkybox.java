@@ -128,6 +128,8 @@ public final class ShaderPackSkybox {
                 }
             }
 
+            // 与无光影球面路径一致，避免沿用光影合成 pass 残留的 ColorModulator 让天空整体偏暗。
+            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
             RenderSystem.setShader(() -> shader);
             BufferBuilder quad = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
             quad.addVertex(-1, -1, 0);
