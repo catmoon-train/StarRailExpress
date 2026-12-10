@@ -45,9 +45,9 @@ import java.util.function.Predicate;
 public class ClientAbilityHandler {
     /**
      * 长按技能键 / 切换技能键呼出轮盘所需的按住时长。
-     * 原 180ms，提速 20% 后为 144ms（= 180 / 1.2），轮盘弹出更快。
+     * 0.5 秒（500ms）。
      */
-    private static final long WHEEL_HOLD_THRESHOLD_MS = 144L;
+    private static final long WHEEL_HOLD_THRESHOLD_MS = 500L;
 
     private static boolean unifiedSkillHeld;
     private static int heldSlot = -1;
