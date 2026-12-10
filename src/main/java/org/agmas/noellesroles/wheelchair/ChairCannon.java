@@ -80,6 +80,8 @@ public final class ChairCannon {
 
     static void begin(ServerPlayer player, WheelchairModuleEntity part) {
         if (!valid(player,part) || sessions.values().stream().anyMatch(session -> session.part == part)) return;
+        ChairGrapple.endAim(player);
+        ChairShockGun.endAim(player);
         var session = new Session(part);
         sessions.put(player,session);
         session.sync(player);

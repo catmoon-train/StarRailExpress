@@ -109,11 +109,23 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     }
     private final WheelCommand leftWheel=new WheelCommand(), rightWheel=new WheelCommand();
     private final org.joml.Vector3f otherDriveVelocity=new org.joml.Vector3f();
+    /** 抓钩牵引速度，车体局部坐标：x 为横向，y 为前进方向。 */
+    private final org.joml.Vector3f grapplePull=new org.joml.Vector3f();
     private void resetDrive() {
         rollingVelocity.zero();
         otherDriveVelocity.zero();
+        grapplePull.zero();
         leftWheel.reset();
         rightWheel.reset();
+    }
+    /** 世界坐标的牵引方向；由抓钩会话每 tick 写入。 */
+    void setGrapplePull(net.minecraft.world.phys.Vec3 worldVelocity) {
+        float yaw=(float)Math.toRadians(getYRot());
+        float rightX=(float)Math.cos(yaw), rightZ=(float)Math.sin(yaw);
+        float forwardX=-(float)Math.sin(yaw), forwardZ=(float)Math.cos(yaw);
+        grapplePull.set(
+            (float)(worldVelocity.x*rightX+worldVelocity.z*rightZ),
+            (float)(worldVelocity.x*forwardX+worldVelocity.z*forwardZ),0);
     }
     private final Map<UUID,Float> frozenYaw=new HashMap<>();
 
@@ -148,7 +160,8 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         otherDriveVelocity.lerp(target,response);
         rollingVelocity.set(otherDriveVelocity)
             .fma((leftWheel.value+rightWheel.value)*.5f,axle)
-            .fma((leftWheel.value-rightWheel.value)*.5f,entityData.get(DIFFERENTIAL));
+            .fma((leftWheel.value-rightWheel.value)*.5f,entityData.get(DIFFERENTIAL))
+            .add(grapplePull);
         if (rollingVelocity.lengthSquared()<1e-7f) rollingVelocity.zero();
         float turn=entityData.get(STEERING)==2 ? 0 : net.minecraft.util.Mth.clamp(
             (float)Math.toDegrees(rollingVelocity.z*super.getRiddenSpeed(player)),-32f,32f);
@@ -603,7 +616,8 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
                 if (module.enabled() && (behavior(module).equals("lamp") || behavior(module).equals("motor"))) {
                     var power = battery();
                     if (power == null) modules.put(id, module.enabled(false));
-                    else modules.put(power, modules.get(power).charge(modules.get(power).charge() - 1));
+                    else if (!isUnlimitedBattery(modules.get(power)))
+                        modules.put(power, modules.get(power).charge(modules.get(power).charge() - 1));
                 }
             }
         }
@@ -611,6 +625,9 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     private static String behavior(ModuleInstance module) {
         var def = ChairCatalog.INSTANCE.definitions.get(module.type());
         return def == null ? "" : def.behavior();
+    }
+    private static boolean isUnlimitedBattery(ModuleInstance module) {
+        return module != null && module.type().equals(org.agmas.noellesroles.Noellesroles.id("creative_battery"));
     }
     boolean hasPoweredMotor() {
         return battery() != null && modules.values().stream().anyMatch(m -> m.enabled() && behavior(m).equals("motor"));
@@ -620,6 +637,16 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             if (behavior(e.getValue()).equals("battery") && e.getValue().charge() > 0) return e.getKey();
         return null;
     }
+    /** 从车体电池取电，创造电池不消耗。返回实际取得的电量。 */
+    int drainBattery(int amount) {
+        String slot = battery();
+        if (slot == null || amount <= 0) return 0;
+        var module = modules.get(slot);
+        if (isUnlimitedBattery(module)) return amount;
+        int taken = Math.min(amount, module.charge());
+        if (taken > 0) modules.put(slot, module.charge(module.charge() - taken));
+        return taken;
+    }
     static void tell(Player p, String key, Object... args) { p.displayClientMessage(Component.translatable("chair." + key, args), true); }
     private static void give(Player p, ItemStack stack) {
         p.getInventory().placeItemBackInInventory(stack);
@@ -627,14 +654,22 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
 
     @Override public void addPassenger(Entity passenger) {
         super.addPassenger(passenger);
-        if (passenger instanceof ServerPlayer player) ChairCannon.endAim(player);
+        if (passenger instanceof ServerPlayer player) {
+            ChairCannon.endAim(player);
+            ChairGrapple.endAim(player);
+            ChairShockGun.endAim(player);
+        }
     }
 
     @Override public void removePassenger(Entity passenger) {
         super.removePassenger(passenger);
         if (getPassengers().isEmpty()) { resetDrive(); }
         frozenYaw.remove(passenger.getUUID());
-        if (passenger instanceof ServerPlayer player) ChairCannon.endAim(player);
+        if (passenger instanceof ServerPlayer player) {
+            ChairCannon.endAim(player);
+            ChairGrapple.endAim(player);
+            ChairShockGun.endAim(player);
+        }
     }
 
     @Override public InteractionResult mobInteract(Player player, InteractionHand hand) {
@@ -744,13 +779,18 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         tell(ctx.player(), "done");
     }
     boolean isCannon(WheelchairModuleEntity part) {
+        return isModule(part, "cannon");
+    }
+    boolean isModule(WheelchairModuleEntity part, String expected) {
         var module = modules.get(part.slot());
-        return parts.get(part.slot()) == part && module != null && behavior(module).equals("cannon");
+        return parts.get(part.slot()) == part && module != null && behavior(module).equals(expected);
     }
 
     private void useModule(ServerPlayer p, String id, ModuleInstance module, ItemStack held) {
         switch (behavior(module)) {
             case "cannon" -> { ChairCannon.begin(p,parts.get(id)); return; }
+            case "grapple" -> { ChairGrapple.begin(p,parts.get(id)); return; }
+            case "shock_gun" -> { ChairShockGun.begin(p,parts.get(id)); return; }
             case "seat" -> {
                 if (p.getVehicle()==this) {
                     // 已在车上：换到另一个空座位，保持原有上车次序不变。

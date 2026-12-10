@@ -1,0 +1,60 @@
+{
+  "textures": {
+    "particle": "minecraft:block/emerald_block",
+    "dark": "minecraft:block/polished_deepslate",
+    "iron": "minecraft:block/iron_block",
+    "glow": "minecraft:block/emerald_block"
+  },
+  "display": {
+    "gui": {
+      "rotation": [22, 35, 0],
+      "scale": [1.8, 1.8, 1.8]
+    },
+    "fixed": {
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1]
+    },
+    "thirdperson_righthand": {
+      "rotation": [70, 0, 0],
+      "scale": [0.65, 0.65, 0.65]
+    }
+  },
+  "elements": [
+    {
+      "from": [5.5, 5, 6],
+      "to": [10.5, 10.5, 9.5],
+      "faces": {
+        "down": {"texture": "#dark"}, "up": {"texture": "#dark"},
+        "north": {"texture": "#dark"}, "south": {"texture": "#dark"},
+        "west": {"texture": "#dark"}, "east": {"texture": "#dark"}
+      }
+    },
+    {
+      "from": [5.4, 6, 5.9],
+      "to": [10.6, 6.6, 9.6],
+      "faces": {
+        "down": {"texture": "#iron"}, "up": {"texture": "#iron"},
+        "north": {"texture": "#iron"}, "south": {"texture": "#iron"},
+        "west": {"texture": "#iron"}, "east": {"texture": "#iron"}
+      }
+    },
+    {
+      "from": [6, 10.5, 7],
+      "to": [7, 11, 8],
+      "faces": {
+        "down": {"texture": "#glow"}, "up": {"texture": "#glow"},
+        "north": {"texture": "#glow"}, "south": {"texture": "#glow"},
+        "west": {"texture": "#glow"}, "east": {"texture": "#glow"}
+      }
+    },
+    {
+      "from": [9, 10.5, 7],
+      "to": [10, 11, 8],
+      "faces": {
+        "down": {"texture": "#glow"}, "up": {"texture": "#glow"},
+        "north": {"texture": "#glow"}, "south": {"texture": "#glow"},
+        "west": {"texture": "#glow"}, "east": {"texture": "#glow"}
+      }
+    }
+  ]
+}

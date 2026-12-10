@@ -61,7 +61,7 @@ public final class ChairData {
                 case "wheel","track" -> values.put("speed",drive(def));
                 case "motor" -> values.put("boost",drive(def));
                 case "cargo" -> values.put("capacity",(float)capacity(def));
-                case "battery" -> values.put("charge",(float)charge);
+                case "battery", "shock_gun" -> values.put("charge",(float)charge);
             }
             if (def.behavior().equals("motor") || def.behavior().equals("lamp")) values.put("enabled",enabled ? 1f : 0f);
             if (def.behavior().equals("hub_bearing")) values.put("steering_limit",steeringLimit);
@@ -85,7 +85,8 @@ public final class ChairData {
                         drive = Optional.of(v);
                     }
                     case "charge" -> {
-                        if (v<0 || v>def.capacity() || v!=(int)v) throw new IllegalArgumentException();
+                        float chargeLimit = def.behavior().equals("shock_gun") ? 100 : def.capacity();
+                        if (v<0 || v>chargeLimit || v!=(int)v) throw new IllegalArgumentException();
                         power=(int)v;
                     }
                     case "capacity" -> {

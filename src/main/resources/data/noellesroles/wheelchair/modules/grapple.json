@@ -1,0 +1,8 @@
+{
+  "behavior": "grapple",
+  "icon": "noellesroles:chair_grapple",
+  "tags": [
+    "wepon"
+  ],
+  "weight": 3
+}

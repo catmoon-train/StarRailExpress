@@ -1,0 +1,9 @@
+{
+  "behavior": "battery",
+  "icon": "noellesroles:chair_creative_battery",
+  "tags": [
+    "power"
+  ],
+  "weight": 2,
+  "capacity": 65535
+}

@@ -1,0 +1,51 @@
+{
+  "textures": {
+    "particle": "minecraft:block/lapis_block",
+    "metal": "minecraft:block/polished_deepslate",
+    "trim": "minecraft:block/iron_block",
+    "coil": "minecraft:block/lapis_block"
+  },
+  "display": {
+    "gui": {
+      "rotation": [22, 35, 0],
+      "scale": [1.8, 1.8, 1.8]
+    },
+    "fixed": {
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1]
+    },
+    "thirdperson_righthand": {
+      "rotation": [70, 0, 0],
+      "scale": [0.65, 0.65, 0.65]
+    }
+  },
+  "elements": [
+    {
+      "from": [5, 5, 5],
+      "to": [11, 8, 11],
+      "faces": {
+        "up": {"texture": "#metal"}, "down": {"texture": "#metal"},
+        "north": {"texture": "#metal"}, "south": {"texture": "#metal"},
+        "east": {"texture": "#metal"}, "west": {"texture": "#metal"}
+      }
+    },
+    {
+      "from": [6, 8, 6],
+      "to": [10, 11, 11],
+      "faces": {
+        "up": {"texture": "#coil"}, "down": {"texture": "#coil"},
+        "north": {"texture": "#coil"}, "south": {"texture": "#coil"},
+        "east": {"texture": "#coil"}, "west": {"texture": "#coil"}
+      }
+    },
+    {
+      "from": [7, 9, 10],
+      "to": [9, 10, 15],
+      "faces": {
+        "up": {"texture": "#trim"}, "down": {"texture": "#trim"},
+        "north": {"texture": "#trim"}, "south": {"texture": "#trim"},
+        "east": {"texture": "#trim"}, "west": {"texture": "#trim"}
+      }
+    }
+  ]
+}

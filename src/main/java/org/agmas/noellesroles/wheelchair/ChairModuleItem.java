@@ -44,10 +44,14 @@ public final class ChairModuleItem extends Item {
             tips.add(Component.translatable("chair.tip.slot",ChairGuide.name(child.name()),child.load()));
         if (def.behavior().equals("wheel") || def.behavior().equals("track")) tips.add(Component.translatable("chair.tip.speed",module.drive(def)));
         switch (def.behavior()) {
-            case "battery" -> tips.add(Component.translatable("chair.tip.power", module.charge(), def.capacity()));
+            case "battery" -> {
+                if (module.type().equals(Noellesroles.id("creative_battery"))) tips.add(Component.translatable("chair.tip.creative_battery"));
+                else tips.add(Component.translatable("chair.tip.power", module.charge(), def.capacity()));
+            }
+            case "shock_gun" -> tips.add(Component.translatable("chair.tip.shock_gun", module.charge()));
             case "cargo" -> tips.add(Component.translatable("chair.tip.storage", module.cargo().size(), module.capacity(def)));
             case "seat" -> { if (!def.slots().isEmpty()) tips.add(Component.translatable("chair.tip.seat")); }
-            case "lamp", "track", "motor", "dock", "cannon" -> tips.add(Component.translatable("chair.tip." + def.behavior()));
+            case "lamp", "track", "motor", "dock", "cannon", "grapple" -> tips.add(Component.translatable("chair.tip." + def.behavior()));
         }
     }
 }

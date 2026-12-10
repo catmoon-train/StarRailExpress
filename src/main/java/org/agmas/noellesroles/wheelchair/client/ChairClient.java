@@ -22,7 +22,9 @@ public final class ChairClient {
     private static int bearingVehicle=-1;
     private static final float CHAIR_VIEW_YAW_LIMIT=30.0F;
     private static boolean opening;
-    private static ChairCannon.Aim aim;
+    private record AimState(int part, byte tool, long cooldownEnd, boolean attached, int charge,
+                            net.minecraft.world.item.ItemStack round, long loadStart) {}
+    private static AimState aim;
 
     private static void applyChairViewLock(net.minecraft.client.Minecraft mc) {
         var player=mc.player;
@@ -51,12 +53,29 @@ public final class ChairClient {
             if (mc.screen != null || mc.options.hideGui || mc.level == null) return;
             if (isAiming()) {
                 int x = g.guiWidth()/2, y = g.guiHeight()/2+14;
-                var status = aim.round().isEmpty() ? net.minecraft.network.chat.Component.translatable("chair.cannon_empty")
-                    : net.minecraft.network.chat.Component.translatable("chair.cannon_loaded",aim.round().getHoverName());
+                net.minecraft.network.chat.Component status;
+                int fill = -1;
+                if (aim.tool() < 0) {
+                    status = aim.round().isEmpty() ? net.minecraft.network.chat.Component.translatable("chair.cannon_empty")
+                        : net.minecraft.network.chat.Component.translatable("chair.cannon_loaded",aim.round().getHoverName());
+                    if (aim.loadStart() >= 0) {
+                        long elapsed = mc.level.getGameTime() - aim.loadStart();
+                        fill = (int)Math.clamp(elapsed,0L,(long)ChairCannon.LOAD_TICKS) * 64 / ChairCannon.LOAD_TICKS;
+                    }
+                } else {
+                    long remain = aim.cooldownEnd() - mc.level.getGameTime();
+                    int seconds = (int)Math.max(0, (remain + 19) / 20);
+                    if (aim.tool() == org.agmas.noellesroles.wheelchair.ChairToolAim.GRAPPLE) {
+                        status = aim.attached() ? net.minecraft.network.chat.Component.translatable("chair.grapple_attached")
+                            : remain > 0 ? net.minecraft.network.chat.Component.translatable("chair.grapple_cd", seconds)
+                            : net.minecraft.network.chat.Component.translatable("chair.grapple_ready");
+                    } else {
+                        status = remain > 0 ? net.minecraft.network.chat.Component.translatable("chair.shock_cd", seconds)
+                            : net.minecraft.network.chat.Component.translatable("chair.shock_ready", aim.charge());
+                    }
+                }
                 g.drawCenteredString(mc.font,status,x,y,0xfff4dc);
-                if (aim.loadStart() >= 0) {
-                    long elapsed = mc.level.getGameTime() - aim.loadStart();
-                    int fill = (int)Math.clamp(elapsed,0L,(long)ChairCannon.LOAD_TICKS) * 64 / ChairCannon.LOAD_TICKS;
+                if (fill >= 0) {
                     g.fill(x-32,y+12,x+32,y+16,0xff403b36);
                     g.fill(x-32,y+12,x-32+fill,y+16,0xffffcc68);
                 }
@@ -67,7 +86,11 @@ public final class ChairClient {
                 g.drawCenteredString(mc.font,part.description(),g.guiWidth()/2,g.guiHeight()/2+14,0xfff4dc);
             }
         });
-        ClientPlayNetworking.registerGlobalReceiver(ChairCannon.Aim.ID,(msg,ctx) -> aim = msg.part() < 0 ? null : msg);
+        ClientPlayNetworking.registerGlobalReceiver(ChairCannon.Aim.ID,(msg,ctx) -> aim = msg.part() < 0 ? null
+            : new AimState(msg.part(), (byte)-1, -1L, false, 0, msg.round(), msg.loadStart()));
+        ClientPlayNetworking.registerGlobalReceiver(org.agmas.noellesroles.wheelchair.ChairToolAim.State.ID,(msg,ctx) ->
+            aim = msg.part() < 0 ? null : new AimState(msg.part(), msg.tool(), msg.cooldownEnd(),
+                msg.attached(), msg.charge(), net.minecraft.world.item.ItemStack.EMPTY, -1L));
         ClientPlayNetworking.registerGlobalReceiver(CreativeModuleDefaults.Update.ID,(message,ctx) ->
             templates.put(message.stack().getItem(),message.stack().get(org.agmas.noellesroles.ModDataComponentTypes.CHAIR_MODULE)));
         KeyBindingHelper.registerKeyBinding(MANAGE);

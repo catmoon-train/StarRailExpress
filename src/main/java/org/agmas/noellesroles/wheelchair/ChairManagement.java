@@ -32,6 +32,9 @@ public final class ChairManagement {
     private static final Map<ServerPlayer, UUID> viewers = new WeakHashMap<>();
     public static void register() {
         ChairCannon.register();
+        ChairToolAim.register();
+        ChairGrapple.register();
+        ChairShockGun.register();
         CreativeModuleDefaults.register();
         net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
             var stack = player.getItemInHand(hand);
@@ -62,7 +65,19 @@ public final class ChairManagement {
             return;
         }
         if (req.action.equals("fire") || req.action.equals("leave_aim")) {
-            ChairCannon.input(p,req.entity,req.action.equals("fire"));
+            boolean fire = req.action.equals("fire");
+            var target = p.level().getEntity(req.entity);
+            String behavior = "";
+            if (target instanceof WheelchairModuleEntity part && part.chair() != null) {
+                var module = part.chair().modules.get(part.slot());
+                var def = module == null ? null : ChairCatalog.INSTANCE.definitions.get(module.type());
+                behavior = def == null ? "" : def.behavior();
+            }
+            switch (behavior) {
+                case "grapple" -> ChairGrapple.input(p, req.entity, fire);
+                case "shock_gun" -> ChairShockGun.input(p, req.entity, fire);
+                default -> ChairCannon.input(p, req.entity, fire);
+            }
             return;
         }
         if ("catalog_default".equals(req.action)) {
@@ -164,7 +179,9 @@ public final class ChairManagement {
                 var def = ChairCatalog.INSTANCE.definitions.get(type);
                 if (slot == null || !chair.canInstall(id,type) || (module != null && module.type().equals(type))) throw new IllegalArgumentException();
                 if (module != null) chair.spawnAtLocation(ChairModuleItem.stack(chair.detached(id)));
-                chair.replaceModule(id, new ModuleInstance(type, def.behavior().equals("battery") ? def.capacity() : 0, false, List.of()));
+                int initialCharge = def.behavior().equals("battery") ? def.capacity()
+                    : def.behavior().equals("shock_gun") ? 100 : 0;
+                chair.replaceModule(id, new ModuleInstance(type, initialCharge, false, List.of()));
             }
             case "remove" -> {
                 if (module == null) throw new IllegalArgumentException();
