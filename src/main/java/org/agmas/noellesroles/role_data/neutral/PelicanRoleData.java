@@ -242,13 +242,8 @@ public class PelicanRoleData extends SimpleRoleData {
     }
 
     public void checkWinCondition() {
-        if (eatenCount >= requiredEaten && requiredEaten > 0) {
-            if (player.level() instanceof ServerLevel serverLevel) {
-                RoleUtils.customWinnerWin(serverLevel,
-                        GameUtils.WinStatus.CUSTOM,
-                        ModRoles.PELICAN_ID.getPath(),
-                        OptionalInt.of(ModRoles.PELICAN.color()));
-            }
+        if (player instanceof ServerPlayer serverPlayer) {
+            checkPelicanVictory(serverPlayer.serverLevel());
         }
     }
 
