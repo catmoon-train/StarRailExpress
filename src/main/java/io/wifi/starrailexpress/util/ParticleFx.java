@@ -15,8 +15,10 @@
 
 package io.wifi.starrailexpress.util;
 
+import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.network.PacketTracker;
 import io.wifi.starrailexpress.network.packet.CustomParticleS2CPayload;
+import io.wifi.starrailexpress.network.traffic.TrafficOptimization;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -100,8 +102,19 @@ public final class ParticleFx {
     // CustomParticleS2CPayload（id + 原点 + 时长 + 参数），形状由客户端按 id 生成（客户端逐点
     // addParticle 不走网络）。客户端处理器注册见 CustomParticleHandlers。
 
-    /** 自定义特效的广播半径（格）。 */
+    /** 自定义特效的广播半径（格）。现值 64，「启动流量优化」开启后可由配置收窄。 */
     public static final double CUSTOM_FX_RANGE = 64.0D;
+
+    /**
+     * 当前生效的自定义特效广播半径（格）。
+     *
+     * <p>「启动流量优化」关闭时返回 {@link #CUSTOM_FX_RANGE}（现状 64 格）；
+     * 开启后返回配置值，配置为 0 时同样回落到 64 格。
+     */
+    public static double customFxRange() {
+        int configured = TrafficOptimization.particleRange();
+        return configured > 0 ? configured : CUSTOM_FX_RANGE;
+    }
 
     /** 发送一条自定义形状特效，持续时长交给客户端处理器自定。 */
     public static void sendCustom(ServerLevel level, ResourceLocation id, Vec3 origin) {
@@ -136,7 +149,8 @@ public final class ParticleFx {
         }
         // 先看有没有人要看，避免白建包
         List<ServerPlayer> targets = new ArrayList<>();
-        double rangeSqr = CUSTOM_FX_RANGE * CUSTOM_FX_RANGE;
+        double range = customFxRange();
+        double rangeSqr = range * range;
         for (ServerPlayer player : level.players()) {
             if (player.distanceToSqr(center) <= rangeSqr) {
                 targets.add(player);
@@ -149,5 +163,105 @@ public final class ParticleFx {
         for (ServerPlayer player : targets) {
             PacketTracker.sendToClient(player, payload);
         }
+    }
+
+    // ==================================================================
+    // 持续特效：服务端只发一次包，客户端按 tick 本地渲染
+    //
+    // 既有做法（参考本仓库的烟雾弹 ServerSmokeAreaManager / CustomAreaParticlePayload
+    // 与 EchoHuntFxClient）：对于「每 tick / 每 N tick 持续播放」的场景，服务端重复广播
+    // 原版粒子包是纯带宽浪费——包一旦产生就必须发给每位 32 格内的玩家。
+    // 改成服务端只在效果开始时发一个自定义粒子包，形状与持续渲染全部由客户端本地完成。
+    // ==================================================================
+
+    /** 通用持续粒子的自定义粒子 id。 */
+    public static final ResourceLocation PERSISTENT_FX_ID = SRE.id("persistent_fx");
+
+    /** 持续特效模式：在目标实体的位置生成。 */
+    public static final int MODE_AT_PLAYER = 0;
+    /** 持续特效模式：在固定点生成。 */
+    public static final int MODE_AT_POINT = 1;
+    /** 持续特效模式：在目标实体上方缓慢上升。 */
+    public static final int MODE_RISE = 2;
+    /** 持续特效模式：绕目标实体螺旋上升。 */
+    public static final int MODE_HELIX = 3;
+    /** 持续特效模式：沿目标实体的视线方向喷射。 */
+    public static final int MODE_LOOK = 4;
+
+    /** 持续特效种类：带颜色的 Dust。 */
+    public static final int KIND_DUST = 0;
+    /** 持续特效种类：末地棒。 */
+    public static final int KIND_END_ROD = 1;
+    /** 持续特效种类：火焰。 */
+    public static final int KIND_FLAME = 2;
+    /** 持续特效种类：营火烟雾。 */
+    public static final int KIND_SMOKE = 3;
+    /** 持续特效种类：小型火焰。 */
+    public static final int KIND_SMALL_FLAME = 4;
+    /** 持续特效种类：灵魂火。 */
+    public static final int KIND_SOUL_FIRE = 5;
+    /** 持续特效种类：七彩尘（客户端按时间循环色相）。 */
+    public static final int KIND_RAINBOW_DUST = 6;
+
+    /** 持续特效参数槽位数量。 */
+    public static final int PERSISTENT_FX_PARAM_COUNT = 6;
+
+    /**
+     * 打包持续特效的渲染参数。
+     *
+     * @param mode     模式（{@link #MODE_*}）
+     * @param entityId 目标实体 id（跟随类模式有效；客户端每 tick 用它查实体当前位置）
+     * @param kind     粒子种类（{@link #KIND_*}）
+     * @param hue      颜色色相 0~360，负数表示用默认色
+     * @param perTick  客户端每 tick 生成的颗粒数
+     * @param spread   散布半径（格）
+     */
+    public static float[] packPersistent(int mode, int entityId, int kind, float hue, int perTick, double spread) {
+        return new float[] {
+                mode,
+                entityId,
+                kind,
+                hue,
+                Math.max(0F, perTick),
+                (float) Math.max(0D, spread)
+        };
+    }
+
+    /** 打包持续特效的渲染参数（默认色）。 */
+    public static float[] packPersistent(int mode, int entityId, int kind, int perTick, double spread) {
+        return packPersistent(mode, entityId, kind, -1F, perTick, spread);
+    }
+
+    /**
+     * 发送一个跟随玩家的持续特效：服务端只发这一个包，客户端按 tick 在该玩家位置本地渲染。
+     *
+     * @param player        效果跟随的玩家（同时决定包的接收者筛选中心）
+     * @param durationTicks 客户端持续渲染时长（tick）
+     * @param params        见 {@link #packPersistent}
+     */
+    public static void sendPersistentFollow(ServerPlayer player, int durationTicks, float[] params) {
+        if (player == null || player.serverLevel() == null) {
+            return;
+        }
+        float[] full = new float[PERSISTENT_FX_PARAM_COUNT];
+        System.arraycopy(params, 0, full, 0, Math.min(params.length, PERSISTENT_FX_PARAM_COUNT));
+        // 实体 id 由服务端填：客户端每 tick 用它查实体当前位置。
+        full[1] = player.getId();
+        sendCustom(player.serverLevel(), PERSISTENT_FX_ID, player.position(), durationTicks, full);
+    }
+
+    /**
+     * 发送一个固定在某个位置的持续特效：服务端只发这一个包，客户端按 tick 在该点本地渲染。
+     *
+     * @param level         世界
+     * @param origin        效果中心
+     * @param durationTicks 客户端持续渲染时长（tick）
+     * @param params        见 {@link #packPersistent}
+     */
+    public static void sendPersistentAt(ServerLevel level, Vec3 origin, int durationTicks, float[] params) {
+        if (level == null || origin == null) {
+            return;
+        }
+        sendCustom(level, PERSISTENT_FX_ID, origin, durationTicks, params);
     }
 }

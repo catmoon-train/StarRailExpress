@@ -43,6 +43,14 @@ public abstract class CCASyncSatMixin<C extends Component>  {
     @SuppressWarnings("unchecked")
     ComponentKey<C> key = (ComponentKey<C>) (Object) this;
     if (predicate.shouldSyncWith(player)) {
+        // 「启动流量优化」：CCA 组件同步的最小间隔节流。
+        // CCA 的同步包写的是组件当前完整状态，跳过中间几次不会丢信息，
+        // 客户端最终会拿到最新状态（最多滞后一个间隔）。
+        // 间隔为 0（默认）或总开关关闭时完全放行，行为与优化前一致。
+        if (!io.wifi.starrailexpress.network.traffic.TrafficOptimization.allowCcaSync(key, player.getId())) {
+            ci.cancel();
+            return;
+        }
         RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), player.serverLevel().registryAccess());
         writer.writeSyncPacket(buf, player);
         CustomPacketPayload payload = provider.toComponentPacket(key, predicate.isRequiredOnClient(), buf);
@@ -61,6 +69,9 @@ public abstract class CCASyncSatMixin<C extends Component>  {
                             true,
                             stats.playerStatsFor(player.getName().getString()));
                 }
+                // 上报出站字节，供带宽预算守护判断当前出站速率。
+                io.wifi.starrailexpress.network.traffic.TrafficOptimization.meter()
+                        .record(buf.readableBytes(), 1);
 
                 PacketSender var10000 = ServerPlayNetworking.getSender(player);
                 Objects.requireNonNull(buf);

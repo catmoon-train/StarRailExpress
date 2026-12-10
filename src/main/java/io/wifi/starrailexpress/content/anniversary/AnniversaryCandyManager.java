@@ -21,6 +21,7 @@ import io.wifi.starrailexpress.content.anniversary.AnniversaryCandySyncPayload.P
 import io.wifi.starrailexpress.event.ItemGameplayEvents;
 import io.wifi.starrailexpress.event.OnGameTrueStarted;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.network.traffic.TrafficFx;
 import io.wifi.starrailexpress.util.ParticleFx;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -236,6 +237,9 @@ public final class AnniversaryCandyManager {
         }
         state.bleedTicks = 60;
         dirtySync = true;
+        // 流血尘：服务端只发一次包，客户端按 tick 本地渲染（持续 60 tick）
+        ParticleFx.sendPersistentFollow(player, 60,
+                ParticleFx.packPersistent(ParticleFx.MODE_AT_PLAYER, 0, ParticleFx.KIND_DUST, 350F, 2, 0.25D));
 
         ServerLevel level = player.serverLevel();
         level.playSound(null, player.blockPosition(), SoundEvents.SHEEP_SHEAR, SoundSource.PLAYERS, 1.2F, 0.6F);
@@ -276,12 +280,17 @@ public final class AnniversaryCandyManager {
         switch (type) {
             case RED -> {
                 state.redFireTicks = 160; // 8秒喷火
+                // 持续特效：服务端只发一次包，火焰吐息由客户端按 tick 本地渲染
+                ParticleFx.sendPersistentFollow(eater, 160,
+                        ParticleFx.packPersistent(ParticleFx.MODE_LOOK, 0, ParticleFx.KIND_FLAME, 3, 0.35D));
                 level.playSound(null, eater.blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 1.0F, 1.0F);
                 eater.displayClientMessage(Component.translatable("message.starrailexpress.candy.eat_red")
                         .withStyle(ChatFormatting.RED), true);
             }
             case ORANGE -> {
                 state.orangeGlowTicks = 400; // 20秒
+                ParticleFx.sendPersistentFollow(eater, 400,
+                        ParticleFx.packPersistent(ParticleFx.MODE_RISE, 0, ParticleFx.KIND_END_ROD, 1, 0.45D));
                 level.playSound(null, eater.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.9F, 1.4F);
                 eater.displayClientMessage(Component.translatable("message.starrailexpress.candy.eat_orange")
                         .withStyle(ChatFormatting.GOLD), true);
@@ -290,6 +299,8 @@ public final class AnniversaryCandyManager {
                 state.yellowSprintTicks = 400; // 20秒
                 eater.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 400, 2, false, true, true));
                 eater.setSprinting(true);
+                ParticleFx.sendPersistentFollow(eater, 400,
+                        ParticleFx.packPersistent(ParticleFx.MODE_AT_PLAYER, 0, ParticleFx.KIND_DUST, 55F, 2, 0.25D));
                 level.playSound(null, eater.blockPosition(), SoundEvents.BREEZE_JUMP, SoundSource.PLAYERS, 0.9F, 1.2F);
                 eater.displayClientMessage(Component.translatable("message.starrailexpress.candy.eat_yellow")
                         .withStyle(ChatFormatting.YELLOW), true);
@@ -307,6 +318,8 @@ public final class AnniversaryCandyManager {
             }
             case CYAN -> {
                 state.cyanRainbowTicks = 1200; // 60秒
+                ParticleFx.sendPersistentFollow(eater, 1200,
+                        ParticleFx.packPersistent(ParticleFx.MODE_AT_PLAYER, 0, ParticleFx.KIND_RAINBOW_DUST, 2, 0.35D));
                 level.playSound(null, eater.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.1F, 1.2F);
                 eater.displayClientMessage(Component.translatable("message.starrailexpress.candy.eat_cyan")
                         .withStyle(ChatFormatting.AQUA), true);
@@ -319,6 +332,8 @@ public final class AnniversaryCandyManager {
             }
             case PURPLE -> {
                 state.purpleHeliTicks = 700; // 35秒
+                ParticleFx.sendPersistentFollow(eater, 700,
+                        ParticleFx.packPersistent(ParticleFx.MODE_HELIX, 0, ParticleFx.KIND_DUST, 280F, 1, 0.7D));
                 level.playSound(null, eater.blockPosition(), SoundEvents.ELYTRA_FLYING, SoundSource.PLAYERS, 0.85F, 1.4F);
                 eater.displayClientMessage(Component.translatable("message.starrailexpress.candy.eat_purple")
                         .withStyle(ChatFormatting.DARK_PURPLE), true);
@@ -335,6 +350,8 @@ public final class AnniversaryCandyManager {
                 state.whiteAscendTicks = 90; // 4.5秒渐白升天，之后长出小翅膀并缓降
                 state.whiteWingsTicks = 0;
                 eater.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 90, 0, false, false, true));
+                ParticleFx.sendPersistentFollow(eater, 90,
+                        ParticleFx.packPersistent(ParticleFx.MODE_RISE, 0, ParticleFx.KIND_END_ROD, 2, 0.4D));
                 level.playSound(null, eater.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.1F, 1.25F);
                 level.playSound(null, eater.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.85F, 1.2F);
                 eater.displayClientMessage(Component.translatable("message.starrailexpress.candy.eat_white")
@@ -422,10 +439,8 @@ public final class AnniversaryCandyManager {
 
             if (state.bleedTicks > 0) {
                 state.bleedTicks--;
-                if (tickCounter % 5 == 0) {
-                    player.serverLevel().sendParticles(BLOOD_DUST,
-                            player.getX(), player.getY() + 0.9, player.getZ(), 8, 0.25, 0.25, 0.25, 0.02);
-                }
+                // 流血尘改为「服务端只发一次包、客户端本地渲染」（见 triggerHandSeverDeath），
+                // 这里不再每 tick 广播原版粒子包。
                 if (state.bleedTicks == 0) {
                     ROUND_TAKEN_COUNT.remove(uuid);
                     GameUtils.killPlayer(player, true, null, CANDY_GREED_DEATH);
@@ -446,22 +461,12 @@ public final class AnniversaryCandyManager {
             if (state.yellowSprintTicks > 0) {
                 state.yellowSprintTicks--;
                 player.setSprinting(true);
-                if (tickCounter % 3 == 0) {
-                    player.serverLevel().sendParticles(YELLOW_DUST,
-                            player.getX(), player.getY() + 0.25, player.getZ(), 4, 0.25, 0.15, 0.25, 0.01);
-                }
+                // 冲刺黄尘改为客户端本地渲染（见 applyCandyEffect 的 YELLOW 分支）。
             }
 
             if (state.cyanRainbowTicks > 0) {
                 state.cyanRainbowTicks--;
-                if (tickCounter % 6 == 0) {
-                    float hue = ((tickCounter * 4) % 360) / 360.0F;
-                    int rgb = Mth.hsvToRgb(hue, 0.9F, 1.0F);
-                    Vector3f col = new Vector3f(((rgb >> 16) & 0xFF) / 255.0F,
-                            ((rgb >> 8) & 0xFF) / 255.0F, (rgb & 0xFF) / 255.0F);
-                    player.serverLevel().sendParticles(new DustParticleOptions(col, 1.05F),
-                            player.getX(), player.getY() + 1.0, player.getZ(), 3, 0.35, 0.5, 0.35, 0.01);
-                }
+                // 彩虹尘改为客户端本地渲染（见 applyCandyEffect 的 CYAN 分支）。
             }
 
             if (state.blueEspInvertTicks > 0) {
@@ -470,23 +475,13 @@ public final class AnniversaryCandyManager {
 
             if (state.purpleHeliTicks > 0) {
                 state.purpleHeliTicks--;
-                if (tickCounter % 3 == 0) {
-                    double ang = (tickCounter * 0.7) % (Math.PI * 2.0);
-                    player.serverLevel().sendParticles(PURPLE_DUST,
-                            player.getX() + Math.cos(ang) * 0.7,
-                            player.getY() + 1.75,
-                            player.getZ() + Math.sin(ang) * 0.7,
-                            2, 0.05, 0.05, 0.05, 0.01);
-                }
+                // 螺旋紫尘改为客户端本地渲染（见 applyCandyEffect 的 PURPLE 分支）。
             }
 
             if (state.whiteAscendTicks > 0) {
                 state.whiteAscendTicks--;
                 ServerLevel level = player.serverLevel();
-                if (tickCounter % 3 == 0) {
-                    level.sendParticles(ParticleTypes.END_ROD,
-                            player.getX(), player.getY() + 0.8, player.getZ(), 4, 0.4, 0.6, 0.4, 0.02);
-                }
+                // 升天白棒改为客户端本地渲染（见 applyCandyEffect 的 WHITE 分支）。
                 if (tickCounter % 18 == 0) {
                     level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
                             SoundSource.PLAYERS, 0.9F, 1.35F);
@@ -564,13 +559,8 @@ public final class AnniversaryCandyManager {
         Vec3 eye = eater.getEyePosition();
         Vec3 look = eater.getLookAngle().normalize();
 
-        if (tickCounter % 2 == 0) {
-            // 沿视线的一段火焰：合并成一个包，散布参数覆盖整段，不再逐点发包。
-            Vec3 end = eye.add(look.scale(5 * 0.78D));
-            ParticleFx.segment(level, ParticleTypes.FLAME,
-                    eye.add(0.0D, -0.15D, 0.0D), end.add(0.0D, -0.15D, 0.0D),
-                    10, 0.05D, 0.03D);
-        }
+        // 火焰吐息已改为「服务端只发一次包、客户端本地渲染」（见 applyCandyEffect 的 RED 分支），
+        // 这里不再每 2 tick 广播原版粒子包。
         if (tickCounter % 20 == 0) {
             level.playSound(null, eater.blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 0.75F, 1.15F);
         }
@@ -641,9 +631,9 @@ public final class AnniversaryCandyManager {
 
     private static void tickOrangeFlashAura(ServerPlayer eater, ActiveState state) {
         ServerLevel level = eater.serverLevel();
-        if (tickCounter % 4 == 0) {
-            level.sendParticles(ParticleTypes.END_ROD,
-                    eater.getX(), eater.getY() + 1.1, eater.getZ(), 2, 0.45, 0.55, 0.45, 0.01);
+        if (TrafficFx.allowContinuousFx(tickCounter, 4)) {
+            // 橙色闪光已改为「服务端只发一次包、客户端本地渲染」（见 applyCandyEffect 的 ORANGE 分支），
+            // 这里不再每 4 tick 广播原版粒子包。
         }
         if (tickCounter % 4 != 0) {
             return;

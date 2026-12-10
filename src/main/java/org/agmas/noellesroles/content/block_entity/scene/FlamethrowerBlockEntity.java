@@ -17,6 +17,7 @@ package org.agmas.noellesroles.content.block_entity.scene;
 
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.network.traffic.TrafficFx;
 import io.wifi.starrailexpress.util.ParticleFx;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -69,7 +70,7 @@ public class FlamethrowerBlockEntity extends BlockEntity {
         }
 
         // 点火嘴小火苗（每 2 tick 一个包）
-        if (serverLevel.getGameTime() % 2 == 0) {
+        if (TrafficFx.allowContinuousFx(serverLevel.getGameTime(), 2)) {
             ParticleFx.burst(serverLevel, ParticleTypes.SMALL_FLAME,
                     pos.getX() + 0.5 + dir.getStepX() * 0.5,
                     pos.getY() + 0.5,
@@ -82,6 +83,7 @@ public class FlamethrowerBlockEntity extends BlockEntity {
         }
 
         // 火焰柱 + 灼烧范围：整条火柱合并成 2 个包（FLAME / LAVA 各一个）
+        // 「启动流量优化」开启时可按配置的频率除数降低火柱的刷新频率（原为每 tick）。
         AABB flame = flameBox(pos, dir);
         double mid = (RANGE + 1) * 0.5D;
         double beamX = pos.getX() + 0.5 + dir.getStepX() * mid;
@@ -89,10 +91,12 @@ public class FlamethrowerBlockEntity extends BlockEntity {
         double beamY = pos.getY() + 0.5;
         double spreadX = Math.abs(dir.getStepX()) * mid * 0.5 + 0.35;
         double spreadZ = Math.abs(dir.getStepZ()) * mid * 0.5 + 0.35;
-        ParticleFx.burst(serverLevel, ParticleTypes.FLAME, beamX, beamY, beamZ,
-                RANGE * 3, spreadX, 0.25, spreadZ, 0.02);
-        ParticleFx.burst(serverLevel, ParticleTypes.LAVA, beamX, beamY, beamZ,
-                RANGE, spreadX, 0.25, spreadZ, 0.0);
+        if (TrafficFx.allowContinuousFx(serverLevel.getGameTime(), 1)) {
+            ParticleFx.burst(serverLevel, ParticleTypes.FLAME, beamX, beamY, beamZ,
+                    RANGE * 3, spreadX, 0.25, spreadZ, 0.02);
+            ParticleFx.burst(serverLevel, ParticleTypes.LAVA, beamX, beamY, beamZ,
+                    RANGE, spreadX, 0.25, spreadZ, 0.0);
+        }
         if (serverLevel.getGameTime() % 8 == 0) {
             serverLevel.playSound(null, pos, SoundEvents.FIRE_AMBIENT, SoundSource.BLOCKS, 1.0F, 0.8F);
         }

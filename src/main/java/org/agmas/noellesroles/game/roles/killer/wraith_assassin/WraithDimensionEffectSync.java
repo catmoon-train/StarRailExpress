@@ -32,7 +32,7 @@ import java.util.Map;
 
 public final class WraithDimensionEffectSync {
     private static final int REFRESH_INTERVAL = 10;
-    private static final int SYNC_DURATION = 40;
+    private static final int SYNC_DURATION = 240;
     private static final Map<String, Boolean> HAD_EFFECT = new HashMap<>();
 
     private WraithDimensionEffectSync() {

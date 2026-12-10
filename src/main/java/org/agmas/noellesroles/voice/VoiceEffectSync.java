@@ -15,6 +15,7 @@
 
 package org.agmas.noellesroles.voice;
 
+import io.wifi.starrailexpress.network.traffic.TrafficOptimization;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.Holder;
 import net.minecraft.network.protocol.game.ClientboundRemoveMobEffectPacket;
@@ -53,6 +54,25 @@ public final class VoiceEffectSync {
     /** 下发到客户端的效果时长，需明显大于刷新间隔以避免闪断。 */
     private static final int SYNC_DURATION = 40;
 
+    /**
+     * 当前生效的刷新间隔（tick）。
+     *
+     * <p>「启动流量优化」开启后可用配置项 {@code trafficVoiceEffectIntervalTicks} 拉长刷新间隔；
+     * 下发时长随之按比例延长，保证客户端效果不闪断（功能不关闭，只是刷新变慢）。
+     */
+    private static int refreshInterval() {
+        return TrafficOptimization.enabled() ? TrafficOptimization.voiceEffectIntervalTicks() : REFRESH_INTERVAL;
+    }
+
+    /** 当前生效的下发时长（tick）。始终显著大于刷新间隔。 */
+    private static int syncDuration() {
+        if (!TrafficOptimization.enabled()) {
+            return SYNC_DURATION;
+        }
+        int interval = TrafficOptimization.voiceEffectIntervalTicks();
+        return Math.max(SYNC_DURATION, interval * 4);
+    }
+
     /** 需要同步给其它玩家的"说话者侧"语音效果。 */
     private static final Holder<MobEffect>[] SYNCED_EFFECTS = effects();
 
@@ -75,7 +95,8 @@ public final class VoiceEffectSync {
     }
 
     private static void onServerTick(MinecraftServer server) {
-        if (server.overworld().getGameTime() % REFRESH_INTERVAL != 0) {
+        int interval = refreshInterval();
+        if (server.overworld().getGameTime() % interval != 0) {
             return;
         }
 
@@ -98,7 +119,7 @@ public final class VoiceEffectSync {
                     mask |= (1 << i);
                     // 隐藏粒子/图标，仅作为信息载体广播给其他客户端。
                     MobEffectInstance hidden = new MobEffectInstance(
-                            effect, SYNC_DURATION, instance.getAmplifier(), false, false, false);
+                            effect, syncDuration(), instance.getAmplifier(), false, false, false);
                     ClientboundUpdateMobEffectPacket update =
                             new ClientboundUpdateMobEffectPacket(speaker.getId(), hidden, false);
                     broadcastExcept(players, speaker, update);

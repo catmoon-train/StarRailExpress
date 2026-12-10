@@ -141,6 +141,29 @@ public class SREEventRegister {
     }
 
     public static void registerServerLifecycleEvents() {
+        // 「启动流量优化」：服务端启动时按配置覆盖视距 / 模拟距离。
+        // 用的是原版公开 API（PlayerList#setViewDistance / setSimulationDistance），
+        // 不改动原版追踪与区块算法，只改参数；配置为 0 表示完全不干预。
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> {
+            int viewDistance = io.wifi.starrailexpress.network.traffic.TrafficOptimization.viewDistance();
+            int simulationDistance =
+                    io.wifi.starrailexpress.network.traffic.TrafficOptimization.simulationDistance();
+            if (viewDistance <= 0 && simulationDistance <= 0) {
+                return;
+            }
+            try {
+                if (viewDistance > 0) {
+                    server.getPlayerList().setViewDistance(viewDistance);
+                    SRE.LOGGER.info("[流量优化] 服务端视距已设置为 {} 区块", viewDistance);
+                }
+                if (simulationDistance > 0) {
+                    server.getPlayerList().setSimulationDistance(simulationDistance);
+                    SRE.LOGGER.info("[流量优化] 服务端模拟距离已设置为 {} 区块", simulationDistance);
+                }
+            } catch (Throwable throwable) {
+                SRE.LOGGER.error("[流量优化] 设置视距/模拟距离失败，沿用 server.properties 的设置", throwable);
+            }
+        });
         // 赞助者 plush 右键打开介绍 GUI 的交互拦截（只需注册一次）
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             SRE.LOGGER.info("[CONFIG] Sync configs to {}", handler.getPlayer().getName().getString());

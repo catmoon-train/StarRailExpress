@@ -35,6 +35,19 @@ import java.util.Map;
 public final class ArsonistOverviewChunks {
     public static final int MAX_RADIUS = 32;
     public static final int MAX_SNAPSHOTS = 512;
+
+    /**
+     * 本次预览实际允许的区块快照数量上限。
+     *
+     * <p>「启动流量优化」的配置项 {@code trafficChunkPreviewLimit} 控制它（默认 128）。
+     * 每个 {@code ClientboundLevelChunkWithLightPacket} 约 50~150 KB，一次预览 512 个
+     * 就是 25~75 MB 的瞬时突发——这是模组代码内最大的单点突发流量，必须限量。
+     * 区块按「距中心由近及远」排序，被截断时保留的是玩家最需要看清的近处区块。
+     */
+    private static int snapshotLimit() {
+        int configured = io.wifi.starrailexpress.network.traffic.TrafficOptimization.chunkPreviewLimit();
+        return Math.max(1, Math.min(MAX_SNAPSHOTS, configured));
+    }
     private static final Logger LOGGER = LoggerFactory.getLogger(ArsonistOverviewChunks.class);
     private static final Map<ServerPlayer, Preview> ACTIVE = new IdentityHashMap<>();
     private static boolean registered;
@@ -116,11 +129,12 @@ public final class ArsonistOverviewChunks {
         List<ClientboundLevelChunkWithLightPacket> packets = new ArrayList<>();
         int unavailable = 0;
         int omitted = 0;
+        int limit = snapshotLimit();
         for (ChunkPos pos : candidates) {
             LevelChunk chunk = level.getChunkSource().getChunkNow(pos.x, pos.z);
             if (chunk == null) {
                 unavailable++;
-            } else if (packets.size() < MAX_SNAPSHOTS) {
+            } else if (packets.size() < limit) {
                 packets.add(snapshot(level, chunk));
             } else {
                 omitted++;
@@ -134,6 +148,9 @@ public final class ArsonistOverviewChunks {
             LOGGER.warn("纵火犯俯瞰预览不完整：发送 {}，未加载 FULL {}，超过快照上限 {}，范围裁剪 {}；不额外加载区块",
                     packets.size(), unavailable, omitted, clipped);
         }
+        // 区块包是全服最大的单点突发流量：按每包 ~100 KB 估算上报，供带宽预算守护判断。
+        io.wifi.starrailexpress.network.traffic.TrafficOptimization.meter()
+                .record((long) packets.size() * 100_000L, packets.size());
         Map<Long, ClientboundLevelChunkWithLightPacket> sharedBackups = new HashMap<>();
         List<ChunkPos> previewPositions = packets.stream().map(packet -> new ChunkPos(packet.getX(), packet.getZ())).toList();
         for (ServerPlayer viewer : viewers) {

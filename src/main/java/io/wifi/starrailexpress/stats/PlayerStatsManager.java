@@ -21,6 +21,7 @@ import io.wifi.starrailexpress.SREConfig;
 import io.wifi.starrailexpress.game.data.PlayerStatsData;
 import io.wifi.starrailexpress.network.PlayerDataPartSyncPayload;
 import io.wifi.starrailexpress.network.PlayerStatsSyncPayload;
+import io.wifi.starrailexpress.network.traffic.TrafficOptimization;
 import io.wifi.starrailexpress.util.PlayerStatsSerializer;
 import net.exmo.sre.sync.MysqlPlayerDataStore;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -187,6 +188,12 @@ public final class PlayerStatsManager {
                 pullDatabase(player, entry);
             }
             if (entry.clientDirty && now - entry.lastClientSyncTime >= SAVE_INTERVAL_MS) {
+                // 「启动流量优化」：统计快照可配置最小下发间隔（tick）。
+                // 默认 0 = 不限，沿用原本的 5 秒节流。
+                int statsInterval = TrafficOptimization.statsSyncIntervalTicks();
+                if (statsInterval > 0 && now - entry.lastClientSyncTime < statsInterval * 50L) {
+                    continue;
+                }
                 sendSnapshot(player, entry);
             }
         }
@@ -276,6 +283,8 @@ public final class PlayerStatsManager {
         String json = PlayerStatsSerializer.toJson(entry.stats, entry.updatedAt);
         ServerPlayNetworking.send(player, new PlayerStatsSyncPayload(entry.stats.getPlayerUuid(), json));
         ServerPlayNetworking.send(player, new PlayerDataPartSyncPayload(entry.stats.getPlayerUuid(), "stats", json, entry.updatedAt));
+        // 上报出站字节：统计快照一次要发两份 JSON 载荷。
+        TrafficOptimization.meter().record((long) json.length() * 2L, 2);
         entry.clientDirty = false;
         entry.lastClientSyncTime = System.currentTimeMillis();
     }

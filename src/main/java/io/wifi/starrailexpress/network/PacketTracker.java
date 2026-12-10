@@ -15,6 +15,7 @@
 
 package io.wifi.starrailexpress.network;
 
+import io.wifi.starrailexpress.network.traffic.TrafficOptimization;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -37,6 +38,9 @@ public class PacketTracker {
 
     /** 向单个玩家发送数据包。 */
     public static <T extends CustomPacketPayload> void sendToClient(ServerPlayer player, T payload) {
+        // 上报出站字节，供带宽预算守护判断当前出站速率。
+        // 测量走的是真实 codec 编码长度，不影响 /tmm:netstats 的诊断计数。
+        TrafficOptimization.meter().record(NetworkUtils.measurePayloadSizeQuiet(payload), 1);
         ServerPlayNetworking.send(player, payload);
     }
 
@@ -45,6 +49,11 @@ public class PacketTracker {
         // 先物化一次：Iterable 可能只能遍历一次，也避免边发边取。
         List<ServerPlayer> targets = new ArrayList<>();
         players.forEach(targets::add);
+        if (targets.isEmpty()) {
+            return;
+        }
+        long size = NetworkUtils.measurePayloadSizeQuiet(payload);
+        TrafficOptimization.meter().record(size * targets.size(), targets.size());
         for (ServerPlayer player : targets) {
             ServerPlayNetworking.send(player, payload);
         }

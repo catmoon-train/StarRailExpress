@@ -15,6 +15,7 @@ import io.wifi.starrailexpress.event.GameplayExtensionEvents;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.index.TMMItems;
+import io.wifi.starrailexpress.network.traffic.TrafficOptimization;
 import io.wifi.starrailexpress.util.ParticleFx;
 import io.wifi.starrailexpress.util.ShopEntry;
 import io.wifi.starrailexpress.util.SRENetworkMessageUtils;
@@ -221,7 +222,14 @@ public final class EagleRole extends CustomWinnerRole {
             level.playSound(null, eagle.blockPosition(), SoundEvents.FIRE_AMBIENT,
                     SoundSource.PLAYERS, 1.0F, 0.8F);
         }
-        ParticleFx.sendCustom(level, FLAME_FX, origin, 1, eagle.getYRot(), eagle.getXRot(), (float) FLAME_RANGE);
+        // 每 tick 推一个自定义形状粒子包给 64 格内全体玩家，是本职业最大的带宽开销。
+        // 「启动流量优化」开启后按配置的频率除数降频；下发时长同步拉长，
+        // 客户端按 duration 连续渲染，视觉上不会出现闪断。
+        int fxDivisor = Math.max(1, TrafficOptimization.particleFrequencyDivisor());
+        if (level.getGameTime() % fxDivisor == 0L) {
+            ParticleFx.sendCustom(level, FLAME_FX, origin, fxDivisor,
+                    eagle.getYRot(), eagle.getXRot(), (float) FLAME_RANGE);
+        }
 
         for (ServerPlayer target : level.players()) {
             UUID id = target.getUUID();

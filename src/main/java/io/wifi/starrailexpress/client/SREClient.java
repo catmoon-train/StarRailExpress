@@ -632,6 +632,9 @@ public class SREClient implements ClientModInitializer {
                 io.wifi.starrailexpress.network.packet.CustomParticleS2CPayload.ID,
                 (payload, context) -> context.client().execute(
                         () -> io.wifi.starrailexpress.client.particle.CustomParticleHandlers.dispatch(payload)));
+        // 通用持续特效：服务端只在效果开始时发一个包，客户端按 tick 本地渲染
+        io.wifi.starrailexpress.client.particle.CustomParticleHandlers.PersistentRenderer
+                .register(io.wifi.starrailexpress.util.ParticleFx.PERSISTENT_FX_ID);
 
         // Item tooltips
         TMMItemTooltips.addTooltips();

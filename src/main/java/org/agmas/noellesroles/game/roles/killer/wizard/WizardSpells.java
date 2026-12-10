@@ -16,6 +16,7 @@
 package org.agmas.noellesroles.game.roles.killer.wizard;
 
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.util.ParticleFx;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -67,12 +68,16 @@ public final class WizardSpells {
 
         Set<UUID> hit = new HashSet<>();
         Vec3 pos = start;
+        int trailPoints = 0;
+        Vec3 trailEnd = start;
         for (double traveled = 0; traveled <= range; traveled += step) {
             pos = start.add(dir.scale(traveled));
             // 暗影轨迹：稀疏的灵魂火与黑烟，低调而非张扬——谋杀应当悄无声息
+            // 按项目的「一次一包、count=N」规范（见 AGENT.md 粒子发包），
+            // 整条轨迹合并成一个包，而不是每格两个包。
             if (traveled % 1.0 < step) {
-                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, pos.x, pos.y, pos.z, 1, 0.0, 0.0, 0.0, 0.0);
-                level.sendParticles(ParticleTypes.SMOKE, pos.x, pos.y, pos.z, 1, 0.02, 0.02, 0.02, 0.0);
+                trailPoints++;
+                trailEnd = pos;
             }
             // 命中玩家（贯穿，命中即死）
             for (Player p : level.players()) {
@@ -106,6 +111,13 @@ public final class WizardSpells {
 
         // 用低沉的灵魂气音取代张扬的烈焰咆哮，并压低音量——不再向全场宣告杀手位置
         level.playSound(null, sp.blockPosition(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 0.5f, 0.7f);
+        // 整条暗影轨迹合并成两个包（灵魂火 + 黑烟），取代原来每格两个包的写法。
+        if (trailPoints > 0) {
+            ParticleFx.segment(level, ParticleTypes.SOUL_FIRE_FLAME, start, trailEnd,
+                    trailPoints, 0.02D, 0.0D);
+            ParticleFx.segment(level, ParticleTypes.SMOKE, start, trailEnd,
+                    trailPoints, 0.02D, 0.0D);
+        }
         level.sendParticles(ParticleTypes.SMOKE, pos.x, pos.y, pos.z, 8, 0.2, 0.2, 0.2, 0.02);
     }
 
@@ -123,11 +135,13 @@ public final class WizardSpells {
         double radius = config().wizardFireballRadius;
         double step = 0.5;
 
-        // 飞行（穿墙）：每步留下火焰，遇到玩家附近即引爆
+        // 飞行（穿墙）：遇到玩家附近即引爆。
+        // 飞行轨迹的火焰合并成一个包（原来每 0.5 格一个包，range=20 时是 40 个包）。
         Vec3 detonation = start.add(dir.scale(range));
+        int flightPoints = 0;
         for (double traveled = 0; traveled <= range; traveled += step) {
             Vec3 pos = start.add(dir.scale(traveled));
-            level.sendParticles(ParticleTypes.FLAME, pos.x, pos.y, pos.z, 3, 0.1, 0.1, 0.1, 0.0);
+            flightPoints++;
             boolean found = false;
             for (Player p : level.players()) {
                 if (p == sp || !GameUtils.isPlayerAliveAndSurvival(p)) {
@@ -143,6 +157,10 @@ public final class WizardSpells {
                 break;
             }
         }
+        if (flightPoints > 0) {
+            ParticleFx.segment(level, ParticleTypes.FLAME, start, detonation,
+                    flightPoints * 3, 0.1D, 0.0D);
+        }
 
         explode(level, detonation, radius, sp, comp);
     }
@@ -150,15 +168,15 @@ public final class WizardSpells {
     private static void explode(ServerLevel level, Vec3 center, double radius, ServerPlayer caster,
                                 WizardRoleData comp) {
         // “九环”火焰环 + 大爆炸粒子
+        // 按项目的「一次一包、count=N」规范（见 AGENT.md 粒子发包）：九环共 162 个点
+        // 合并成一个包（原来 162 个包同 tick 喷出），视觉上退化为中心高斯团。
+        int ringPoints = 0;
         for (int ring = 1; ring <= 9; ring++) {
-            double r = radius * ring / 9.0;
-            int points = 8 + ring * 2;
-            for (int i = 0; i < points; i++) {
-                double angle = (Math.PI * 2 * i) / points;
-                double x = center.x + Math.cos(angle) * r;
-                double z = center.z + Math.sin(angle) * r;
-                level.sendParticles(ParticleTypes.FLAME, x, center.y, z, 1, 0.0, 0.05, 0.0, 0.01);
-            }
+            ringPoints += 8 + ring * 2;
+        }
+        if (ringPoints > 0) {
+            ParticleFx.burst(level, ParticleTypes.FLAME, center.x, center.y, center.z,
+                    ringPoints, radius * 0.55D, 0.15D, radius * 0.55D, 0.01D);
         }
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y, center.z, 1, 0, 0, 0, 0);
         level.playSound(null, BlockPos.containing(center), SoundEvents.GENERIC_EXPLODE.value(),

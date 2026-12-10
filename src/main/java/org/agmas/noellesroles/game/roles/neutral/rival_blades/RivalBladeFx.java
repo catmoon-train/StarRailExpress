@@ -107,19 +107,16 @@ public final class RivalBladeFx {
                 32, 0.35D, 0.75D, 0.35D, 0.03D);
 
         // 胜者身边的礼花：彩色爆炸粒子 + 光柱
+        // 按项目的「一次一包、count=N」规范（见 AGENT.md 粒子发包）：整圈礼花合并成两个包，
+        // 取代原来每步两个包（18 步 = 36 个包同 tick 喷出）。
         Vec3 up = winner.position().add(0.0D, 2.0D, 0.0D);
         int steps = 18;
-        for (int i = 0; i < steps; i++) {
-            double angle = Math.PI * 2.0D * i / steps;
-            double radius = 1.35D;
-            level.sendParticles(ParticleTypes.FIREWORK,
-                    up.x + Math.cos(angle) * radius, up.y + 0.15D, up.z + Math.sin(angle) * radius,
-                    3, 0.1D, 0.25D, 0.1D, 0.06D);
-            level.sendParticles(ParticleTypes.END_ROD,
-                    up.x + Math.cos(angle) * radius * 0.6D, up.y + 0.9D,
-                    up.z + Math.sin(angle) * radius * 0.6D,
-                    1, 0.02D, 0.35D, 0.02D, 0.02D);
-        }
+        level.sendParticles(ParticleTypes.FIREWORK,
+                up.x, up.y + 0.15D, up.z,
+                steps * 3, 1.35D, 0.25D, 1.35D, 0.06D);
+        level.sendParticles(ParticleTypes.END_ROD,
+                up.x, up.y + 0.9D, up.z,
+                steps, 0.85D, 0.35D, 0.85D, 0.02D);
         level.sendParticles(ParticleTypes.FLAME, winner.getX(), winner.getY() + 0.2D, winner.getZ(),
                 36, 0.5D, 0.15D, 0.5D, 0.02D);
         level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, winner.getX(), winner.getY() + 1.2D, winner.getZ(),

@@ -28,6 +28,7 @@ import io.wifi.starrailexpress.customblock.CustomBlock;
 import io.wifi.starrailexpress.customblock.CustomBlockLoader;
 import io.wifi.starrailexpress.content.block_entity.*;
 import io.wifi.starrailexpress.game.GameUtils.BlockEntityInfo;
+import io.wifi.starrailexpress.network.traffic.TrafficOptimization;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -78,6 +79,8 @@ public class ServerTaskInfoClasses {
         int progress = 0;
         private AreasWorldComponent area;
         int count = 0;
+        /** 上次已广播的进度百分比；数值未变化时不重复推送 ActionBar。 */
+        private int lastReportedPercent = -1;
         private ServerLevel serverWorld;
         public boolean shouldStartGame = true;
         private GameMode gameMode;
@@ -225,18 +228,24 @@ public class ServerTaskInfoClasses {
                 return true;
             }
 
-            if (count % 10 == 1) {
+            // 进度条：间隔可配（0 = 保持原来的每 10 tick 一次），且百分比数值未变化时不再重复推送。
+            int actionBarInterval = TrafficOptimization.actionBarIntervalTicks();
+            int effectiveInterval = actionBarInterval > 0 ? actionBarInterval : 10;
+            if (count % effectiveInterval == 1) {
                 if (SREConfig.instance().verboseTrainResetLogs) {
                     SRE.LOGGER.info("RESETING MAP: {}/{}", this.progress, this.totalProgress);
                 }
-                this.serverWorld.players().forEach((p) -> {
-                    p.displayClientMessage(
-                            Component
-                                    .translatable("message.sre.reseting",
-                                            String.format("%.0f", (this.progress / (float) this.totalProgress) * 100))
-                                    .withStyle(ChatFormatting.YELLOW),
-                            true);
-                });
+                int percent = (int) ((this.progress / (float) this.totalProgress) * 100);
+                if (percent != this.lastReportedPercent) {
+                    this.lastReportedPercent = percent;
+                    this.serverWorld.players().forEach((p) -> {
+                        p.displayClientMessage(
+                                Component
+                                        .translatable("message.sre.reseting", String.format("%d", percent))
+                                        .withStyle(ChatFormatting.YELLOW),
+                                true);
+                    });
+                }
             }
             this.resetBlock();
 
@@ -288,6 +297,8 @@ public class ServerTaskInfoClasses {
         int progress = 0;
         int totalProgress = 0;
         int count = 0;
+        /** 上次已广播的进度百分比；数值未变化时不重复推送 ActionBar。 */
+        private int lastReportedPercent = -1;
         private ServerLevel world;
         private GameMode gameMode;
         public boolean shouldStartGame = true;
@@ -522,16 +533,22 @@ public class ServerTaskInfoClasses {
             }
             this.resetBlock();
 
-            if (count % 10 == 1) {
+            // 进度条：间隔可配（0 = 保持原来的每 10 tick 一次），且百分比数值未变化时不再重复推送。
+            int actionBarInterval = TrafficOptimization.actionBarIntervalTicks();
+            int effectiveInterval = actionBarInterval > 0 ? actionBarInterval : 10;
+            if (count % effectiveInterval == 1) {
                 // 1s
-                this.world.players().forEach((p) -> {
-                    p.displayClientMessage(
-                            Component
-                                    .translatable("message.sre.reseting",
-                                            String.format("%.0f", (this.progress / (float) this.totalProgress) * 100))
-                                    .withStyle(ChatFormatting.GOLD),
-                            true);
-                });
+                int percent = (int) ((this.progress / (float) this.totalProgress) * 100);
+                if (percent != this.lastReportedPercent) {
+                    this.lastReportedPercent = percent;
+                    this.world.players().forEach((p) -> {
+                        p.displayClientMessage(
+                                Component
+                                        .translatable("message.sre.reseting", String.format("%d", percent))
+                                        .withStyle(ChatFormatting.GOLD),
+                                true);
+                    });
+                }
             }
             if (this.progress >= this.totalProgress) {
                 return true;

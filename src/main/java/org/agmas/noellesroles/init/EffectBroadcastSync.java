@@ -54,7 +54,7 @@ public final class EffectBroadcastSync {
     private static final int REFRESH_INTERVAL = 10;
 
     /** 下发到客户端的效果时长，需明显大于刷新间隔以避免闪断。 */
-    private static final int SYNC_DURATION = 40;
+    private static final int SYNC_DURATION = 240;
 
     /** 需要广播的效果。 */
     private static final List<Holder<MobEffect>> SYNCED = new ArrayList<>();

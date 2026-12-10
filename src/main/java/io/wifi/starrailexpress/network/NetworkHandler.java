@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.network;
+import io.wifi.starrailexpress.network.traffic.TrafficOptimization;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -22,15 +23,20 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 public class NetworkHandler {
     // 优化：减少发送距离从96格到64格，减少网络占用
-    private static final int NETWORK_RANGE = 64;
-    private static final int NETWORK_RANGE_SQUARED = NETWORK_RANGE * NETWORK_RANGE;
-    
+    // 「启动流量优化」开启后，该半径可由配置项 trafficBroadcastRange 进一步收窄。
+    private static final int DEFAULT_NETWORK_RANGE = 64;
+
     public static void sendToNearBy(Level world, BlockPos pos, CustomPacketPayload toSend) {
         if (world instanceof ServerLevel) {
             ServerLevel serverWorld = (ServerLevel) world;
+            int range = TrafficOptimization.broadcastRange();
+            if (range <= 0) {
+                range = DEFAULT_NETWORK_RANGE;
+            }
+            int rangeSquared = range * range;
 
             serverWorld.getServer().getPlayerList().getPlayers().stream()
-                    .filter(p -> p.distanceToSqr(pos.getX(), pos.getY(), pos.getZ()) < NETWORK_RANGE_SQUARED)
+                    .filter(p -> p.distanceToSqr(pos.getX(), pos.getY(), pos.getZ()) < rangeSquared)
                     .forEach(p -> PacketTracker.sendToClient(p, toSend));
         }
     }

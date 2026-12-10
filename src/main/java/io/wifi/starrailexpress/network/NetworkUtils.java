@@ -71,6 +71,20 @@ public final class NetworkUtils {
      * 与载荷类型 ResourceLocation，两者合计是固定的几十字节。
      */
     public static long measurePayloadSize(CustomPacketPayload payload, NetworkStatistics stats) {
+        return measurePayloadSize(payload, stats, true);
+    }
+
+    /**
+     * 只测量字节数，不影响 {@link NetworkStatistics} 的「已测量 / 回退估算」计数。
+     *
+     * <p>供带宽预算守护使用：它需要在不启动 {@code /tmm:netstats} 记录会话的情况下
+     * 拿到真实的载荷体积，那套计数是给诊断用的，不应被这里污染。
+     */
+    public static long measurePayloadSizeQuiet(CustomPacketPayload payload) {
+        return measurePayloadSize(payload, NetworkStatistics.getInstance(), false);
+    }
+
+    private static long measurePayloadSize(CustomPacketPayload payload, NetworkStatistics stats, boolean count) {
         try {
             ByteBuf buffer = ENCODE_BUFFER.get();
             buffer.clear();
@@ -79,7 +93,9 @@ public final class NetworkUtils {
             RegistryFriendlyByteBuf friendly = new RegistryFriendlyByteBuf(buffer, stats.resolveRegistryAccess());
             if (encode(payload, friendly)) {
                 long size = buffer.readableBytes();
-                stats.countMeasuredSize();
+                if (count) {
+                    stats.countMeasuredSize();
+                }
                 if (buffer.capacity() > REUSE_CAPACITY_LIMIT) {
                     // 刚写过一个很大的包，别把大缓冲区长期挂在线程上。
                     dropCachedBuffer();
@@ -90,7 +106,9 @@ public final class NetworkUtils {
             // 复用缓冲区可能已被写坏，丢弃后下次重新申请。
             dropCachedBuffer();
         }
-        stats.countFallbackSize();
+        if (count) {
+            stats.countFallbackSize();
+        }
         return FALLBACK_SIZE;
     }
 

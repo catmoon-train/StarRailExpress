@@ -56,7 +56,7 @@ public final class DisguiseEffectSync {
     private static final int REFRESH_INTERVAL = 20;
 
     /** 下发到客户端的效果时长，需明显大于刷新间隔以避免闪断。 */
-    private static final int SYNC_DURATION = 40;
+    private static final int SYNC_DURATION = 240;
 
     /** 记录上一次已广播伪装效果的玩家，便于在效果消失时下发移除包。 */
     public static final Map<UUID, Boolean> HAD_DISGUISE = new HashMap<>();

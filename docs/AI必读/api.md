@@ -1457,6 +1457,32 @@ RoleDisguiseResolver.Flags flags = RoleDisguiseResolver.resolve(clientPlayer);
 
 想知道某次伪装实际多大，用 `/sre:disguise query <player>` —— 它会把投影后的外观 NBT 字节数一起打出来。
 
+### 优化模式下的发包变化 / Traffic optimization mode
+
+服务端配置里的「流量优化」（`SREConfig` 的 `network` 分类）总开关打开后，模组自身的发包行为会发生下列变化。
+**总开关关闭时下面所有条目一律不生效**，发包次数与包体字节与本文其余章节描述的完全一致。
+逐项说明与推荐值见 `docs/traffic-optimization.md`。
+
+| 场景 | 常态 | 优化模式 |
+| --- | --- | --- |
+| 模组邻近广播（`NetworkHandler.sendToNearBy`） | 64 格内全体 | 半径可配（`trafficBroadcastRange`） |
+| 自定义形状粒子（`ParticleFx.sendCustom`） | 64 格内全体 | 半径可配（`trafficParticleRange`） |
+| 原版粒子包（`ServerLevel#sendParticles`） | 原版 32 格裁剪 | 额外可配闸门（`trafficParticleSendRange`）；`overrideLimiter=true` 的单玩家路径不受影响 |
+| 持续型场景/职业粒子 | 每 2~6 tick 一个原版粒子包 | 频率除数门控（`trafficParticleFrequencyDivisor`），或**服务端只发一次包、客户端本地渲染**（糖果光环等已常驻改造） |
+| 一次性爆发特效 | 逐点循环发包（40~291 个/次） | 一次一包、`count=N`（`AGENT.md` 粒子发包规范的强制要求） |
+| 隐藏药水效果广播（8 个同步器） | 每 10~20 tick 向 N−1 人续期 | 发送层统一节流（`trafficEffectSyncIntervalTicks`），下发时长 40→240 tick 保证不闪断 |
+| ActionBar / 标题 / 字幕 | 每次调用即发 | 按「玩家 + 频道」最小间隔（`trafficActionBarIntervalTicks` 等） |
+| 地图重置进度条 | 每 10 tick 全体，百分比重复推送 | 间隔可配 + **百分比数值未变化则跳过**（diff 语义）；「100%」收尾消息必发 |
+| CCA 组件同步 | 变更即发 | 可配最小间隔（`trafficCcaSyncIntervalTicks`）；同步包写的是组件完整状态，跳过中间次不丢信息 |
+| 玩家统计快照 | 每 5 秒两份 JSON | 可配最小间隔（`trafficStatsSyncIntervalTicks`） |
+| 结算画面快照 | 每 tick 2 片 × 24000 字符 | 每 tick 片数可配（`trafficSettlementFragmentsPerTick`） |
+| 只读区块预览 | 单次最多 512 个区块包 | 单玩家上限可配（`trafficChunkPreviewLimit`），按距中心由近及远保留 |
+| 服务端视距 / 模拟距离 | 跟随 `server.properties` | 启动时可配覆盖（`trafficViewDistance` / `trafficSimulationDistance`），0 = 完全不干预 |
+
+超出 `trafficBandwidthBudgetKbps` 时按优先级分级降级：
+**游戏状态类消息永不丢弃**，界面/装饰类消息降频，粒子与进度提示优先暂停。
+降级信号全局一致，不区分单个玩家。
+
 ### 客户端开销 / Client cost
 
 伪装是逐帧渲染的东西，所以这条路径按「常见情况最便宜」来设计：

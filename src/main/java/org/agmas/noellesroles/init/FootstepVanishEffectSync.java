@@ -47,7 +47,7 @@ public final class FootstepVanishEffectSync {
     private static final int REFRESH_INTERVAL = 10;
 
     /** 下发到客户端的效果时长，需明显大于刷新间隔以避免闪断。 */
-    private static final int SYNC_DURATION = 40;
+    private static final int SYNC_DURATION = 240;
 
     /** 记录上一次已广播脚步消失效果的玩家，便于在效果消失时下发移除包。 */
     private static final Map<UUID, Boolean> HAD_EFFECT = new HashMap<>();

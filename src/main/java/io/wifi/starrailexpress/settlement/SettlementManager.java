@@ -7,6 +7,7 @@ import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.replay.*;
 import io.wifi.starrailexpress.cca.*;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.network.traffic.TrafficOptimization;
 import io.wifi.starrailexpress.stats.PlayerStats;
 import io.wifi.starrailexpress.stats.PlayerStatsManager;
 import org.agmas.noellesroles.utils.RoleUtils;
@@ -284,11 +285,18 @@ public final class SettlementManager {
                 }
                 if (viewer.state.tick(snapshot.durationTicks())) { finish(server,viewer,false); continue; }
                 if (built && viewer.state.phase() == SettlementState.Phase.LOADING && !viewer.teleported) {
-                    // 每名观众每 tick 最多 2 片，不能在大局结束时突发数 MB 网络流量。
-                    int end = Math.min(fragments.size(),viewer.fragment+2);
+                    // 每名观众每 tick 最多 N 片（N 可配），不能在大局结束时突发数 MB 网络流量。
+                    // 结算快照单片约 24000 字符，是全服最大的单点出站流量来源。
+                    int perTick = TrafficOptimization.settlementFragmentsPerTick();
+                    int end = Math.min(fragments.size(),viewer.fragment+perTick);
+                    int sending = end - viewer.fragment;
                     for (; viewer.fragment<end; viewer.fragment++) ServerPlayNetworking.send(player,
                             new SettlementPayload(session,SettlementPayload.SNAPSHOT,viewer.fragment,
                                     fragments.size(),fragments.get(viewer.fragment)));
+                    if (sending > 0) {
+                        TrafficOptimization.meter().record((long) sending * SETTLEMENT_FRAGMENT_ESTIMATED_BYTES,
+                                sending);
+                    }
                     if (viewer.fragment < fragments.size()) continue;
                     player.removeVehicle(); player.setCamera(player);
                     player.setGameMode(GameType.SPECTATOR);
@@ -310,8 +318,10 @@ public final class SettlementManager {
         }
     }
 
-    private static boolean stagePinned;
-    private static Vec3 seat() { return new Vec3(snapshot.x()+0.5,snapshot.y()+1,snapshot.z()-10.5); }
+    /** 单片结算快照的估算字节数（实际是 24000 字符的 JSON 文本）。 */
+    private static final int SETTLEMENT_FRAGMENT_ESTIMATED_BYTES = 24_000;
+
+    private static boolean stagePinned;    private static Vec3 seat() { return new Vec3(snapshot.x()+0.5,snapshot.y()+1,snapshot.z()-10.5); }
     private static void send(ServerPlayer player,int action,String data) {
         if (ServerPlayNetworking.canSend(player,SettlementPayload.ID))
             ServerPlayNetworking.send(player,new SettlementPayload(session,action,0,0,data));

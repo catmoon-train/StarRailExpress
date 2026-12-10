@@ -17,6 +17,7 @@ package org.agmas.noellesroles.content.block_entity.scene;
 
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.network.traffic.TrafficFx;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -57,9 +58,11 @@ public class IncineratorBlockEntity extends BlockEntity {
         BlockPos mouth = pos.relative(facing);
         Vec3 center = new Vec3(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
 
-        // 炉口火焰
-        serverLevel.sendParticles(ParticleTypes.FLAME,
-                mouth.getX() + 0.5, mouth.getY() + 0.3, mouth.getZ() + 0.5, 3, 0.2, 0.2, 0.2, 0.01);
+        // 炉口火焰（原为每 tick 一个包；「启动流量优化」可按频率除数降低刷新频率）
+        if (TrafficFx.allowContinuousFx(serverLevel.getGameTime(), 1)) {
+            serverLevel.sendParticles(ParticleTypes.FLAME,
+                    mouth.getX() + 0.5, mouth.getY() + 0.3, mouth.getZ() + 0.5, 3, 0.2, 0.2, 0.2, 0.01);
+        }
 
         // 炉口内的玩家：烧死
         List<Player> inMouth = serverLevel.getEntitiesOfClass(Player.class, new AABB(mouth),

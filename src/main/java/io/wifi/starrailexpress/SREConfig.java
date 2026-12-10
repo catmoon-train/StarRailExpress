@@ -639,6 +639,121 @@ public class SREConfig implements ConfigData {
     @Tooltip(count = 2)
     public ArrayList<String> skillCastAnnounceBlacklist = new ArrayList<>();
 
+    // ==================================================================
+    // 流量优化（服务端专属，不下发客户端）
+    //
+    // 总开关关闭时，下面所有子项一律不生效，服务器行为与优化前完全一致；
+    // 子项默认值也全部等于"优化前"的现状值，方便管理员只改想改的那一项。
+    // ==================================================================
+
+    /** 启动流量优化总开关。开启后大幅收敛模组自身产生的出站流量。 */
+    @ConfigEntry.Category(value = "network")
+    @Tooltip(count = 3)
+    public boolean trafficOptimizationEnabled = false;
+
+    /** 模组邻近广播（技能/提示/特效同步）的半径，单位格。 */
+    @ConfigEntry.Category(value = "network")
+    @Tooltip(count = 2)
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 128)
+    public int trafficBroadcastRange = 64;
+
+    /** 自定义形状粒子（服务端发 id、客户端渲染）的广播半径，单位格。 */
+    @ConfigEntry.Category(value = "network")
+    @Tooltip(count = 2)
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 128)
+    public int trafficParticleRange = 64;
+
+    /** 原版粒子包只发给该半径内的玩家；0 表示不裁剪（保持原版全服下发）。 */
+    @ConfigEntry.Category(value = "network")
+    @Tooltip(count = 2)
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 128)
+    public int trafficParticleSendRange = 0;
+
+    /** ActionBar（屏幕下方横条）最小发送间隔，单位 tick；0 表示不限。 */
+    @ConfigEntry.Category(value = "network")
+    @Tooltip(count = 2)
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 1200)
+    public int trafficActionBarIntervalTicks = 0;
+
+    /** 标题（屏幕中央大字）最小发送间隔，单位 tick；0 表示不限。 */
+    @ConfigEntry.Category(value = "network")
+    @Tooltip(count = 2)
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 1200)
+    public int trafficTitleIntervalTicks = 0;
+
+    /** 字幕最小发送间隔，单位 tick；0 表示不限。 */
+    @ConfigEntry.Category(value = "network")
+    @Tooltip(count = 2)
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 1200)
+    public int trafficSubtitleIntervalTicks = 0;
+
+    /** CCA 组件同步（角色属性、背包、状态等）的最小发送间隔，单位 tick；0 表示不限。 */
+    @ConfigEntry.Category(value = "network")
+    @Tooltip(count = 2)
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 1200)
+    public int trafficCcaSyncIntervalTicks = 0;
+
+    /** 玩家统计快照的最小下发间隔，单位 tick；0 表示不限。 */
+    @ConfigEntry.Category(value = "network")
+    @Tooltip(count = 2)
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 1200)
+    public int trafficStatsSyncIntervalTicks = 0;
+
+    /** 语音药水效果的跨玩家同步间隔，单位 tick；数值越大越省带宽。 */
+    @ConfigEntry.Category(value = "network")
+    @Tooltip(count = 2)
+    @ConfigEntry.BoundedDiscrete(min = 5, max = 600)
+    public int trafficVoiceEffectIntervalTicks = 10;
+
+    /** 服务端视距（区块）。0 表示完全不干预，沿用 server.properties 的设置。 */
+    @ConfigEntry.Category(value = "network")
+    @Tooltip(count = 2)
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 32)
+    public int trafficViewDistance = 0;
+
+    /** 服务端模拟距离（区块）。0 表示完全不干预。 */
+    @ConfigEntry.Category(value = "network")
+    @Tooltip(count = 2)
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 32)
+    public int trafficSimulationDistance = 0;
+
+    /** 出站带宽预算，单位 Kbps；0 表示不限制。超出后按优先级自动降级。 */
+    @ConfigEntry.Category(value = "network")
+    @Tooltip(count = 3)
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 100000)
+    public int trafficBandwidthBudgetKbps = 0;
+
+    /** 只读区块预览（纵火犯剧情）单玩家一次预览的区块数量上限。 */
+    @ConfigEntry.Category(value = "network")
+    @Tooltip(count = 2)
+    @ConfigEntry.BoundedDiscrete(min = 16, max = 512)
+    public int trafficChunkPreviewLimit = 128;
+
+    /**
+     * 隐藏药水效果跨玩家同步的刷新间隔，单位 tick。
+     * 模组有 8 个「隐藏效果广播器」会把效果同步给除自己以外的所有人，
+     * 它们原本每 10 tick 无条件重发一次，60 人时是最大的包数放大源。
+     */
+    @ConfigEntry.Category(value = "network")
+    @Tooltip(count = 3)
+    @ConfigEntry.BoundedDiscrete(min = 5, max = 600)
+    public int trafficEffectSyncIntervalTicks = 10;
+
+    /** 结算画面快照的下发速度：每 tick 每观众最多几片。 */
+    @ConfigEntry.Category(value = "network")
+    @Tooltip(count = 2)
+    @ConfigEntry.BoundedDiscrete(min = 1, max = 8)
+    public int trafficSettlementFragmentsPerTick = 2;
+
+    /**
+     * 高频粒子特效的频率除数：把「每 tick 发」的粒子改成「每 N tick 发」。
+     * 1 表示保持现状（不改变频率）；2 表示减半；4 表示降到四分之一。
+     */
+    @ConfigEntry.Category(value = "network")
+    @Tooltip(count = 3)
+    @ConfigEntry.BoundedDiscrete(min = 1, max = 10)
+    public int trafficParticleFrequencyDivisor = 1;
+
     public static boolean isUltraPerfMode() {
         return SREClientConfig.instance().ultraPerfMode;
     }
@@ -650,6 +765,8 @@ public class SREConfig implements ConfigData {
      */
     public void reload() {
         HANDLER.load();
+        // 流量优化快照随之刷新：改完配置重载一次即可生效，不必重启服务器。
+        io.wifi.starrailexpress.network.traffic.TrafficOptimization.reload();
     }
 
     /**

@@ -22,6 +22,7 @@ import io.wifi.starrailexpress.cca.SREAbilityPlayerComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.OnPlayerDeath;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.network.traffic.TrafficFx;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -402,12 +403,15 @@ public class StrikerRoleData extends SimpleRoleData {
         if (now % 2 == 0) {
             ServerLevel level = sp.serverLevel();
             Vec3 prev = this.lastTrailPos != null ? this.lastTrailPos : currentPos;
-            for (int i = 1; i <= 3; i++) {
-                double t = i / 3.0D;
-                double px = prev.x + (currentPos.x - prev.x) * t;
-                double py = prev.y + (currentPos.y - prev.y) * t + 0.25D;
-                double pz = prev.z + (currentPos.z - prev.z) * t;
-                level.sendParticles(PASS_TRAIL_PARTICLE, px, py, pz, 1, 0.06D, 0.04D, 0.06D, 0.0D);
+            // 原本沿轨迹插 3 个点、各发 1 个包（每 2 tick 3 个包）。
+            // 按项目既定的「一次一包、count=N」约定（见 AGENT.md 粒子发包规范），
+            // 这里合并成 1 个包：位置取轨迹中点、count=3，视觉上退化为高斯团，
+            // 但包数降到三分之一；「启动流量优化」还可再按频率除数降低刷新频率。
+            double px = prev.x + (currentPos.x - prev.x) * 0.5D;
+            double py = prev.y + (currentPos.y - prev.y) * 0.5D + 0.25D;
+            double pz = prev.z + (currentPos.z - prev.z) * 0.5D;
+            if (TrafficFx.allowContinuousFx(now, 2)) {
+                level.sendParticles(PASS_TRAIL_PARTICLE, px, py, pz, 3, 0.12D, 0.08D, 0.12D, 0.0D);
             }
             this.lastTrailPos = currentPos;
         } else if (this.lastTrailPos == null) {

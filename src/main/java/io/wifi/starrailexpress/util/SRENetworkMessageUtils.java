@@ -17,6 +17,9 @@ package io.wifi.starrailexpress.util;
 
 import io.wifi.starrailexpress.content.command.NarratorCommand;
 import io.wifi.starrailexpress.network.packet.ShowCustomNewspaperPacket;
+import io.wifi.starrailexpress.network.traffic.TrafficOptimization;
+import io.wifi.starrailexpress.network.traffic.TrafficPriority;
+import io.wifi.starrailexpress.network.traffic.TrafficThrottle;
 import net.exmo.sre.subtitle.SubtitleCommand;
 import net.exmo.sre.subtitle.SubtitleS2CPayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -45,15 +48,27 @@ public class SRENetworkMessageUtils {
     }
 
     public static void sendTitle(ServerPlayer target, Component message) {
+        if (!allowThrottle(target, "title", TrafficOptimization.titleIntervalTicks())) {
+            return;
+        }
         target.connection.send(new ClientboundSetTitleTextPacket(message));
+        TrafficOptimization.meter().recordVanillaPackets(1, 40);
     }
 
     public static void sendSubtitle(ServerPlayer target, Component message) {
+        if (!allowThrottle(target, "subtitle", TrafficOptimization.subtitleIntervalTicks())) {
+            return;
+        }
         target.connection.send(new ClientboundSetSubtitleTextPacket(message));
+        TrafficOptimization.meter().recordVanillaPackets(1, 40);
     }
 
     public static void sendTitleTime(ServerPlayer target, int fadeIn, int stay, int fadeOut) {
+        if (!allowThrottle(target, "titletime", TrafficOptimization.titleIntervalTicks())) {
+            return;
+        }
         target.connection.send(new ClientboundSetTitlesAnimationPacket(fadeIn, stay, fadeOut));
+        TrafficOptimization.meter().recordVanillaPackets(1, 20);
     }
 
     public static void sendBroadcast(ServerPlayer target, Component message) {
@@ -65,7 +80,42 @@ public class SRENetworkMessageUtils {
     }
 
     public static void sendActionbar(ServerPlayer target, Component message) {
+        if (!allowThrottle(target, "actionbar", TrafficOptimization.actionBarIntervalTicks())) {
+            return;
+        }
         target.displayClientMessage(message, true);
+        TrafficOptimization.meter().recordVanillaPackets(1, 50);
+    }
+
+    /**
+     * 按「目标玩家 + 频道」做最小发送间隔节流。
+     *
+     * <p>间隔为 0（默认）或总开关关闭时一律放行，行为与优化前完全一致。
+     * 带宽超预算时，装饰类消息会被额外暂停。
+     *
+     * @return true 表示允许发送
+     */
+    private static boolean allowThrottle(ServerPlayer target, String channel, int intervalTicks) {
+        if (target == null) {
+            return false;
+        }
+        if (TrafficOptimization.guard().shouldDrop(TrafficPriority.P2_DECORATIVE)) {
+            return false;
+        }
+        if (intervalTicks <= 0) {
+            return true;
+        }
+        String key = channel + ':' + target.getUUID();
+        TrafficThrottle throttle = switch (channel) {
+            case "title", "titletime" -> TrafficOptimization.titleThrottle();
+            case "subtitle" -> TrafficOptimization.subtitleThrottle();
+            default -> TrafficOptimization.actionBarThrottle();
+        };
+        if (!throttle.allow(key, intervalTicks)) {
+            return false;
+        }
+        throttle.markSent(key);
+        return true;
     }
 
     /** 简单发送字幕给单个玩家（CENTER 模式） */

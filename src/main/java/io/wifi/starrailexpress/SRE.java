@@ -161,6 +161,8 @@ public class SRE extends StarRailExpressID implements ModInitializer {
         NoellesRolesConfig.HANDLER.nothing();
         SpawnInfoConfig.HANDLER.nothing();
         StupidExpressConfig.HANDLER.nothing();
+        // 流量优化的配置快照：配置加载完成后再读一次，之后热路径只读 volatile 字段。
+        io.wifi.starrailexpress.network.traffic.TrafficOptimization.reload();
     }
 
     public static void initConstants() {

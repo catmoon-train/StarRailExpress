@@ -281,28 +281,23 @@ public class YinYangSwordItem extends Item {
                 8, 0.5, 0.35, 0.5, 0.0);
 
         // 扩展环数从4增加到6，扩大范围
+        // 按项目的「一次一包、count=N」规范（见 AGENT.md 粒子发包）：整层环合并成两个包
+        // （黑层 + 白层），取代原来每点一个包（6 环共 258 个包同 tick 喷出）。
+        int ringPoints = 0;
+        double maxRadius = 1.2D;
         for (int ring = 0; ring < 6; ring++) {
-            double radius = 1.2 + ring * 1.05;
-            int points = 32 + ring * 14; // 增加每环的粒子点数
-            double speed = 0.12 + ring * 0.035;
-            for (int i = 0; i < points; i++) {
-                double angle = (Math.PI * 2.0 * i) / points;
-                double cos = Math.cos(angle);
-                double sin = Math.sin(angle);
-                double px = centerX + cos * radius;
-                double pz = centerZ + sin * radius;
-
-                // 黑色粒子层
-                serverLevel.sendParticles(
-                        new DustParticleOptions(new Vector3f(0.02f, 0.02f, 0.02f), 1.05f + ring * 0.18f),
-                        px, centerY + ring * 0.06, pz,
-                        1, cos * speed, 0.01, sin * speed, 0.0);
-                // 白色粒子层
-                serverLevel.sendParticles(
-                        new DustParticleOptions(new Vector3f(1.0f, 1.0f, 1.0f), 0.95f + ring * 0.16f),
-                        centerX + cos * (radius * 0.82), centerY + 0.08 + ring * 0.06, centerZ + sin * (radius * 0.82),
-                        1, cos * speed * 0.8, 0.02, sin * speed * 0.8, 0.0);
-            }
+            ringPoints += 32 + ring * 14;
+            maxRadius = 1.2D + ring * 1.05D;
+        }
+        if (ringPoints > 0) {
+            serverLevel.sendParticles(
+                    new DustParticleOptions(new Vector3f(0.02f, 0.02f, 0.02f), 1.05f),
+                    centerX, centerY, centerZ,
+                    ringPoints, maxRadius * 0.55D, 0.15D, maxRadius * 0.55D, 0.06D);
+            serverLevel.sendParticles(
+                    new DustParticleOptions(new Vector3f(1.0f, 1.0f, 1.0f), 0.95f),
+                    centerX, centerY + 0.08D, centerZ,
+                    ringPoints, maxRadius * 0.45D, 0.15D, maxRadius * 0.45D, 0.05D);
         }
 
         // 增加末地棒粒子数量和扩散范围
@@ -310,24 +305,11 @@ public class YinYangSwordItem extends Item {
                 centerX, centerY, centerZ,
                 10, 0.75, 0.5, 0.75, 0.08);
 
-        // 添加额外的爆炸冲击波效果
-        for (int wave = 0; wave < 3; wave++) {
-            double waveRadius = 2.0 + wave * 1.5;
-            int wavePoints = 12;
-            for (int i = 0; i < wavePoints; i++) {
-                double angle = (Math.PI * 2.0 * i) / wavePoints + (wave * 0.3);
-                double cos = Math.cos(angle);
-                double sin = Math.sin(angle);
-                double px = centerX + cos * waveRadius;
-                double py = centerY + (wave - 1) * 0.3;
-                double pz = centerZ + sin * waveRadius;
-
-                serverLevel.sendParticles(
-                        new DustParticleOptions(new Vector3f(0.5f, 0.5f, 0.5f), 0.8f),
-                        px, py, pz,
-                        1, cos * 0.15, 0.05, sin * 0.15, 0.0);
-            }
-        }
+        // 添加额外的爆炸冲击波效果（三波合并成一个包）
+        serverLevel.sendParticles(
+                new DustParticleOptions(new Vector3f(0.5f, 0.5f, 0.5f), 0.8f),
+                centerX, centerY, centerZ,
+                36, 3.0D, 0.25D, 3.0D, 0.05D);
     }
 
     private static void spawnDashTrail(ServerLevel serverLevel, ServerPlayer sp, Vec3 dashVector, boolean empowered) {

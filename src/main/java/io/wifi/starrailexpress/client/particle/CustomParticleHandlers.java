@@ -18,10 +18,14 @@ package io.wifi.starrailexpress.client.particle;
 import io.wifi.starrailexpress.network.packet.CustomParticleS2CPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -113,5 +117,222 @@ public final class CustomParticleHandlers {
             out[i] = params.get(i);
         }
         return out;
+    }
+
+    // ==================================================================
+    // 通用持续特效渲染器
+    //
+    // 既有做法（参考本仓库的烟雾弹 ServerSmokeAreaManager / CustomAreaParticlePayload
+    // 与 EchoHuntFxClient）：服务端只在效果开始时发一个自定义粒子包，形状与持续渲染
+    // 全部由客户端本地完成（客户端逐点 addParticle 不走网络）。
+    //
+    // 这一个通用处理器覆盖全部「跟随实体 / 固定点」的持续特效，服务端只需在效果开始时
+    // 调用 {@code ParticleFx.sendPersistentFollow / sendPersistentAt} 一次即可。
+    // ==================================================================
+
+    /** 通用持续粒子效果。 */
+    public static final class PersistentRenderer {
+
+        /** 模式：在目标实体的位置生成。 */
+        public static final int MODE_AT_PLAYER = 0;
+        /** 模式：在固定点生成。 */
+        public static final int MODE_AT_POINT = 1;
+        /** 模式：在目标实体上方缓慢上升。 */
+        public static final int MODE_RISE = 2;
+        /** 模式：绕目标实体螺旋上升。 */
+        public static final int MODE_HELIX = 3;
+        /** 模式：沿目标实体的视线方向喷射。 */
+        public static final int MODE_LOOK = 4;
+
+        /** 种类：带颜色的 Dust。 */
+        public static final int KIND_DUST = 0;
+        /** 种类：末地棒。 */
+        public static final int KIND_END_ROD = 1;
+        /** 种类：火焰。 */
+        public static final int KIND_FLAME = 2;
+        /** 种类：营火烟雾。 */
+        public static final int KIND_SMOKE = 3;
+        /** 种类：小型火焰。 */
+        public static final int KIND_SMALL_FLAME = 4;
+        /** 种类：灵魂火。 */
+        public static final int KIND_SOUL_FIRE = 5;
+        /** 种类：七彩尘。 */
+        public static final int KIND_RAINBOW_DUST = 6;
+
+        /** 一个正在播放的持续特效。 */
+        private static final class Fx {
+            final int mode;
+            final int entityId;
+            final int kind;
+            final float hue;
+            final int perTick;
+            final double spread;
+            final Vec3 anchor;
+            int remaining;
+            int age;
+
+            Fx(int mode, int entityId, int kind, float hue, int perTick, double spread, Vec3 anchor, int remaining) {
+                this.mode = mode;
+                this.entityId = entityId;
+                this.kind = kind;
+                this.hue = hue;
+                this.perTick = perTick;
+                this.spread = spread;
+                this.anchor = anchor;
+                this.remaining = remaining;
+            }
+        }
+
+        private static final Map<Integer, Fx> ACTIVE = new HashMap<>();
+        private static int nextId = 1;
+
+        private PersistentRenderer() {
+        }
+
+        /** 注册通用持续特效处理器与 tick 渲染。 */
+        public static void register(ResourceLocation id) {
+            register(id, true);
+        }
+
+        /** 注册通用持续特效处理器；{@code withTick} 为 false 时只注册处理器不接管 tick。 */
+        public static synchronized void register(ResourceLocation id, boolean withTick) {
+            CustomParticleHandlers.register(id, (level, origin, durationTicks, params) -> {
+                if (params.length < 6 || level == null) {
+                    return;
+                }
+                int mode = (int) params[0];
+                int entityId = (int) params[1];
+                int kind = (int) params[2];
+                float hue = params[3];
+                int perTick = Math.max(0, (int) params[4]);
+                double spread = params[5];
+                int duration = durationTicks > 0 ? durationTicks : 40;
+                int slot = nextId++;
+                ACTIVE.put(slot, new Fx(mode, entityId, kind, hue, perTick, spread,
+                        origin == null ? Vec3.ZERO : origin, duration));
+            });
+            if (withTick) {
+                net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK
+                        .register(PersistentRenderer::tick);
+                net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT
+                        .register((handler, client) -> ACTIVE.clear());
+            }
+        }
+
+        private static void tick(Minecraft client) {
+            if (ACTIVE.isEmpty()) {
+                return;
+            }
+            ClientLevel level = client.level;
+            if (level == null) {
+                ACTIVE.clear();
+                return;
+            }
+            Iterator<Fx> iterator = ACTIVE.values().iterator();
+            while (iterator.hasNext()) {
+                Fx fx = iterator.next();
+                if (--fx.remaining <= 0) {
+                    iterator.remove();
+                    continue;
+                }
+                fx.age++;
+                render(level, fx);
+            }
+        }
+
+        private static void render(ClientLevel level, Fx fx) {
+            int count = fx.perTick;
+            if (count <= 0) {
+                return;
+            }
+            Vec3 center;
+            Vec3 look = null;
+            if (fx.mode == MODE_AT_POINT) {
+                center = fx.anchor;
+            } else {
+                var entity = level.getEntity(fx.entityId);
+                if (entity == null) {
+                    return;
+                }
+                center = entity.position();
+                if (fx.mode == MODE_LOOK && entity instanceof net.minecraft.world.entity.Entity en) {
+                    look = en.getLookAngle().normalize();
+                }
+            }
+            for (int i = 0; i < count; i++) {
+                double dx = level.random.nextDouble() * 2.0D - 1.0D;
+                double dy = level.random.nextDouble() * 2.0D - 1.0D;
+                double dz = level.random.nextDouble() * 2.0D - 1.0D;
+                double x = center.x + dx * fx.spread;
+                double y = center.y;
+                double z = center.z + dz * fx.spread;
+                switch (fx.mode) {
+                    case MODE_RISE -> y = center.y + fx.age * 0.08D + dy * fx.spread * 0.5D;
+                    case MODE_HELIX -> {
+                        double angle = fx.age * 0.35D;
+                        double radius = fx.spread <= 0 ? 0.7D : fx.spread;
+                        x = center.x + Math.cos(angle) * radius;
+                        z = center.z + Math.sin(angle) * radius;
+                        y = center.y + 1.2D + Math.sin(fx.age * 0.2D) * 0.4D;
+                    }
+                    case MODE_LOOK -> {
+                        if (look == null) {
+                            break;
+                        }
+                        double t = 0.6D + (i / (double) Math.max(1, count)) * 3.5D;
+                        Vec3 p = center.add(look.scale(t));
+                        x = p.x + dx * 0.12D;
+                        y = p.y - 0.15D + dy * 0.12D;
+                        z = p.z + dz * 0.12D;
+                    }
+                    default -> y = center.y + 0.9D + dy * fx.spread * 0.5D;
+                }
+                spawn(level, fx.kind, fx.hue, x, y, z, dx, dy, dz);
+            }
+        }
+
+        private static void spawn(ClientLevel level, int kind, float hue, double x, double y, double z,
+                double dx, double dy, double dz) {
+            // 注意：1.21.1 的 Level#addParticle 没有独立的 speed 参数，
+            // 8 参重载的第 2 个参数是 alwaysRender（这里固定 false，交给客户端按距离剔除）。
+            switch (kind) {
+                case KIND_END_ROD -> level.addParticle(ParticleTypes.END_ROD, false, x, y, z,
+                        dx * 0.05D, dy * 0.05D, dz * 0.05D);
+                case KIND_FLAME -> level.addParticle(ParticleTypes.FLAME, false, x, y, z,
+                        dx * 0.05D, dy * 0.05D, dz * 0.05D);
+                case KIND_SMOKE -> level.addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, false, x, y, z,
+                        dx * 0.08D, dy * 0.08D, dz * 0.08D);
+                case KIND_SMALL_FLAME -> level.addParticle(ParticleTypes.SMALL_FLAME, false, x, y, z,
+                        dx * 0.04D, dy * 0.04D, dz * 0.04D);
+                case KIND_SOUL_FIRE -> level.addParticle(ParticleTypes.SOUL_FIRE_FLAME, false, x, y, z,
+                        dx * 0.05D, dy * 0.05D, dz * 0.05D);
+                case KIND_RAINBOW_DUST -> {
+                    float h = (System.currentTimeMillis() % 3600L) / 3600.0F;
+                    int rgb = net.minecraft.util.Mth.hsvToRgb(h, 0.9F, 1.0F);
+                    level.addParticle(dust(((rgb >> 16) & 0xFF) / 255.0F, ((rgb >> 8) & 0xFF) / 255.0F,
+                            (rgb & 0xFF) / 255.0F), false, x, y, z, dx * 0.15D, dy * 0.15D, dz * 0.15D);
+                }
+                default -> {
+                    if (hue >= 0F) {
+                        float h = (hue % 360F) / 360.0F;
+                        int rgb = net.minecraft.util.Mth.hsvToRgb(h, 0.9F, 1.0F);
+                        level.addParticle(dust(((rgb >> 16) & 0xFF) / 255.0F, ((rgb >> 8) & 0xFF) / 255.0F,
+                                (rgb & 0xFF) / 255.0F), false, x, y, z,
+                                dx * 0.15D, dy * 0.15D, dz * 0.15D);
+                    } else {
+                        level.addParticle(DEFAULT_DUST, false, x, y, z,
+                                dx * 0.15D, dy * 0.15D, dz * 0.15D);
+                    }
+                }
+            }
+        }
+
+        /** 默认的 Dust 颜色（淡白）。 */
+        private static final DustParticleOptions DEFAULT_DUST =
+                new DustParticleOptions(new Vector3f(0.85F, 0.85F, 0.85F), 1.0F);
+
+        private static DustParticleOptions dust(float r, float g, float b) {
+            return new DustParticleOptions(new Vector3f(r, g, b), 1.0F);
+        }
     }
 }
