@@ -1,4 +1,5 @@
 {
+  "item.noellesroles.rest.desc": "夜雀音遊高分獎勵道具，可丟出給其他玩家。右鍵使用使自身半徑5格內的其他玩家持續失明並失去透視（不包括使用者），持續10秒。",
   "item.noellesroles.chair_lead_shot.desc": "火炮彈藥，命中時施加強度 10 的擊退並造成 20 點傷害。對局中命中玩家時按槍擊規則結算一次。",
   "item.noellesroles.wheelchair_lock.desc": "手持未配對的車鎖按右鍵點擊輪椅可上鎖。非創造模式玩家操作上鎖的輪椅時，物品欄須有配對的車鎖。手持對應車鎖潛行按右鍵即可解鎖。",
   "item.noellesroles.christmas_festive_ornament.desc": "完成任務有45%概率獲得，掛在聖誕樹上可獲得15金幣並推進鐘聲進度。",

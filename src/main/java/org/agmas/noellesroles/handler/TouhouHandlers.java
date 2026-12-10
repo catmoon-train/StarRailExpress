@@ -293,7 +293,7 @@ public class TouhouHandlers {
         int choice = RANDOM.nextInt(1, 4);
         /*
          * ├─ 1. 获得一份烤八目海鳗，可丢出，食用可以获得夜视。
-         * ├─ 2. 使自身半径5格内持续失明和失去透视，持续10s。
+         * ├─ 2. 获得一个休止符，右键使用使自身半径5格内持续失明和失去透视（不包括使用者），持续10s。
          * └─ 3. 获得速度2，持续30s。
          */
         if (choice == 1) {
@@ -305,19 +305,9 @@ public class TouhouHandlers {
         } else if (choice == 2) {
 
           player.displayClientMessage(
-              Component.translatable("skill.noellesroles.mystia.self.blindness", score).withStyle(ChatFormatting.AQUA),
+              Component.translatable("skill.noellesroles.mystia.rest", score).withStyle(ChatFormatting.AQUA),
               true);
-          for (ServerPlayer p : player.serverLevel().players()) {
-            if (p.isSpectator() || p.isCreative())
-              continue;
-            if (p.equals(player))
-              continue;
-            p.addEffect(ModEffects.of(ModEffects.NO_INSTINCT, 10 * 20, 1, false, false, true));
-            p.addEffect(ModEffects.of(MobEffects.BLINDNESS, 10 * 20, 1, false, false, true));
-            p.addEffect(ModEffects.of(MobEffects.DARKNESS, 10 * 20, 1, false, false, true));
-            p.displayClientMessage(
-                Component.translatable("skill.noellesroles.mystia.blindness").withStyle(ChatFormatting.RED), true);
-          }
+          RoleUtils.insertOrDropItem(player, FunnyItems.REST.getDefaultInstance());
         } else if (choice == 3) {
           player.displayClientMessage(
               Component.translatable("skill.noellesroles.mystia.self.speed", score).withStyle(ChatFormatting.AQUA),

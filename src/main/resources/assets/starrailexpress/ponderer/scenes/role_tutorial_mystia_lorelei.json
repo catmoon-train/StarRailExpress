@@ -328,9 +328,9 @@
             "label": "ponder.starrailexpress.label.vision",
             "lines": [
               {
-                "en_us": "├─ 2. Within 5 blocks of yourself, everyone is continuously blinded and loses see-through (not including yourself) for 10s.",
-                "zh_cn": "├─ 2. 使自身半径5格内持续失明和失去透视（不包括自己），持续10s。",
-                "zh_tw": "├─ 2. 使自身半徑5格內持續失明和失去透視（不包括自己），持續10s。"
+                "en_us": "├─ 2. Gain a rest note; right-click to blind players within 5 blocks and remove their see-through (excluding yourself) for 10s.",
+                "zh_cn": "├─ 2. 获得一个休止符，右键使用使自身半径5格内持续失明和失去透视（不包括使用者），持续10s。",
+                "zh_tw": "├─ 2. 獲得一個休止符，右鍵使用使自身半徑5格內持續失明和失去透視（不包括使用者），持續10s。"
               }
             ]
           }
@@ -339,9 +339,9 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "├─ 2. Within 5 blocks of yourself, everyone is continuously blinded and loses see-through (not including yourself) for 10s.",
-            "zh_cn": "├─ 2. 使自身半径5格内持续失明和失去透视（不包括自己），持续10s。",
-            "zh_tw": "├─ 2. 使自身半徑5格內持續失明和失去透視（不包括自己），持續10s。"
+            "en_us": "├─ 2. Gain a rest note; right-click to blind players within 5 blocks and remove their see-through (excluding yourself) for 10s.",
+            "zh_cn": "├─ 2. 获得一个休止符，右键使用使自身半径5格内持续失明和失去透视（不包括使用者），持续10s。",
+            "zh_tw": "├─ 2. 獲得一個休止符，右鍵使用使自身半徑5格內持續失明和失去透視（不包括使用者），持續10s。"
           },
           "point": [
             3.0,

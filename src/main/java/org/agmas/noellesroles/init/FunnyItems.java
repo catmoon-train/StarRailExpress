@@ -57,6 +57,10 @@ public class FunnyItems {
     public static final Item COOKED_HAIMAN = register(
             new CookedHaimanItem(new Item.Properties().stacksTo(1).food(Foods.TROPICAL_FISH)),
             "cooked_haiman");
+    // 休止符 - 右键使自身半径5格内其他玩家失明并失去透视10秒
+    public static final Item REST = register(
+            new RestItem(new Item.Properties().stacksTo(16)),
+            "rest");
     // 彩虹马蹄铁 - 召唤海曼彩虹马从天而降
     public static final Item RAINBOW_HORSESHOE = register(
             new RainbowHorseshoeItem(new Item.Properties().stacksTo(1)),
