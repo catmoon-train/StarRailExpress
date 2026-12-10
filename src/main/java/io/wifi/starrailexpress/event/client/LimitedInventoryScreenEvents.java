@@ -32,6 +32,7 @@ import net.minecraft.client.gui.GuiGraphics;
  *     <li>{@link #INIT_TAIL} —— {@code init()} 末尾（原 TAIL 注入）</li>
  *     <li>{@link #RENDER} —— {@code render()} 开头（原 HEAD 注入）</li>
  *     <li>{@link #RENDER_TAIL} —— {@code render()} 末尾（原 TAIL 注入）</li>
+ *     <li>{@link #MOUSE_CLICKED} —— {@code mouseClicked()} 开头（返回 true 可消费点击）</li>
  * </ul>
  *
  * <p>职业相关的背包界面扩展优先使用 {@link io.wifi.starrailexpress.api.SRERole#setInventoryScreenExtensionFactory}
@@ -73,6 +74,19 @@ public final class LimitedInventoryScreenEvents {
                 }
             });
 
+    /**
+     * {@code mouseClicked()} 开头触发。返回 true 表示本次点击已被消费，背包不再处理。
+     */
+    public static final Event<MouseClicked> MOUSE_CLICKED = createArrayBacked(MouseClicked.class,
+            listeners -> (screen, mouseX, mouseY, button) -> {
+                for (MouseClicked listener : listeners) {
+                    if (listener.onMouseClicked(screen, mouseX, mouseY, button)) {
+                        return true;
+                    }
+                }
+                return false;
+            });
+
     private LimitedInventoryScreenEvents() {
     }
 
@@ -84,5 +98,10 @@ public final class LimitedInventoryScreenEvents {
     @FunctionalInterface
     public interface Render {
         void onRender(LimitedInventoryScreen screen, GuiGraphics graphics, int mouseX, int mouseY, float delta);
+    }
+
+    @FunctionalInterface
+    public interface MouseClicked {
+        boolean onMouseClicked(LimitedInventoryScreen screen, double mouseX, double mouseY, int button);
     }
 }

@@ -19,6 +19,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.client.gui.screen.ingame.LimitedInventoryScreen;
 import io.wifi.starrailexpress.client.ui.SRETheme;
 import io.wifi.starrailexpress.client.ui.UiSurface;
 import io.wifi.starrailexpress.event.client.LimitedInventoryScreenEvents;
@@ -32,18 +33,28 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
+import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.client.screen.RoleIntroduceScreen;
 import org.agmas.noellesroles.utils.RoleUtils;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class InventoryIntroductionRenderer {
+   /** 最近一帧绘制出的卡片命中区；每帧重算，避免窗口缩放后错位。 */
+   private final List<IntroCard> hitboxes = new ArrayList<>();
+
+   private record IntroCard(Object target, int x, int y, int w, int h) {
+   }
+
    public static void register() {
       ResourceLocation phase = Noellesroles.id("inventory_introduction");
       LimitedInventoryScreenEvents.RENDER_TAIL.addPhaseOrdering(Event.DEFAULT_PHASE, phase);
       InventoryIntroductionRenderer renderer = new InventoryIntroductionRenderer();
       LimitedInventoryScreenEvents.RENDER_TAIL.register(phase,
             (screen, context, mouseX, mouseY, delta) -> renderer.render(context, mouseX, mouseY, delta));
+      LimitedInventoryScreenEvents.MOUSE_CLICKED.register(renderer::mouseClicked);
    }
 
    private float getScale(int height) {
@@ -57,6 +68,7 @@ public class InventoryIntroductionRenderer {
    }
 
    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
+      hitboxes.clear();
       LocalPlayer player = Minecraft.getInstance().player;
       if (player == null) {
          return;
@@ -99,6 +111,7 @@ public class InventoryIntroductionRenderer {
          int cardX = 8;
          int cardY = 8;
          int accentColor = 0xFF000000 | (role.color() != 0 ? role.color() : SRETheme.BRASS);
+         hitboxes.add(new IntroCard(role, cardX, cardY, cardW, cardH));
 
          renderUnifiedCard(context, cardX, cardY, cardW, cardH, accentColor, cardY + padY + titleStep);
 
@@ -142,6 +155,7 @@ public class InventoryIntroductionRenderer {
                   break;
                }
                int accentColor = 0xFF000000 | (modifier.color() != 0 ? modifier.color() : SRETheme.AMBER);
+               hitboxes.add(new IntroCard(modifier, cardX, cardY, cardW, cardH));
 
                renderUnifiedCard(context, cardX, cardY, cardW, cardH, accentColor,
                      infoLines.isEmpty() ? -1 : cardY + padY + titleStep);
@@ -158,6 +172,29 @@ public class InventoryIntroductionRenderer {
             }
          }
       }
+   }
+
+   /** 左键点中职业/修饰符卡片时，打开 U 键职业介绍页并定位到对应条目。 */
+   public boolean mouseClicked(LimitedInventoryScreen screen, double mouseX, double mouseY, int button) {
+      if (button != 0) {
+         return false;
+      }
+      for (IntroCard card : hitboxes) {
+         if (mouseX < card.x() || mouseX >= card.x() + card.w()
+               || mouseY < card.y() || mouseY >= card.y() + card.h()) {
+            continue;
+         }
+         if (card.target() instanceof SRERole role) {
+            RoleIntroduceScreen.openOn(role, screen);
+            return true;
+         }
+         if (card.target() instanceof SREModifier modifier) {
+            RoleIntroduceScreen.openOn(modifier, screen);
+            return true;
+         }
+         return false;
+      }
+      return false;
    }
 
    private static void renderUnifiedCard(GuiGraphics context, int x, int y, int w, int h, int accentColor,

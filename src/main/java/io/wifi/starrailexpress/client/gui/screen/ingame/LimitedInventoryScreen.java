@@ -972,6 +972,10 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
             editBox.setFocused(false);
             this.setFocused(null);
         }
+        if (echoPanel == null && LimitedInventoryScreenEvents.MOUSE_CLICKED.invoker()
+                .onMouseClicked(this, mouseX, mouseY, button)) {
+            return true;
+        }
         return super.mouseClicked(mouseX, mouseY, button);
     }
 

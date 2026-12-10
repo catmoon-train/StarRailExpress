@@ -159,6 +159,8 @@ public class RoleIntroduceScreen extends Screen {
     public static final int BACK_INDEX = 0;
     /** 一级菜单中「中立阵营」所在下标。 */
     public static final int NEUTRAL_CATEGORY_INDEX = 4;
+    /** 一级菜单中「修饰符」所在下标。 */
+    public static final int MODIFIER_CATEGORY_INDEX = 5;
     /** 一级菜单中「赞助者」所在下标。 */
     public static final int SPONSOR_CATEGORY_INDEX = 10;
 
@@ -358,10 +360,24 @@ public class RoleIntroduceScreen extends Screen {
     }
     /** 从信件等入口打开，并停在这个职业上。用全部模式，避免本局过滤把隐藏池职业丢掉。 */
     public static void openOn(SRERole role) {
-        RoleIntroduceScreen screen = new RoleIntroduceScreen();
+        openOn(role, null);
+    }
+
+    /** 打开职业介绍并停在指定职业上，返回时回到 {@code parent}。 */
+    public static void openOn(SRERole role, Screen parent) {
+        RoleIntroduceScreen screen = new RoleIntroduceScreen(parent);
         screen.selectedRole = role;
         screen.currentMode = IntroductionGameMode.ALL;
         screen.selectedCategoryIndex = categoryFor(role);
+        Minecraft.getInstance().setScreen(screen);
+    }
+
+    /** 打开职业介绍的「修饰符」栏目并停在指定修饰符上，返回时回到 {@code parent}。 */
+    public static void openOn(SREModifier modifier, Screen parent) {
+        RoleIntroduceScreen screen = new RoleIntroduceScreen(parent);
+        screen.selectedRole = modifier;
+        screen.currentMode = IntroductionGameMode.ALL;
+        screen.selectedCategoryIndex = MODIFIER_CATEGORY_INDEX;
         Minecraft.getInstance().setScreen(screen);
     }
 
@@ -399,6 +415,10 @@ public class RoleIntroduceScreen extends Screen {
     }
     private void ensurePinnedVisible() {
         if (!(selectedRole instanceof SRERole role)) {
+            int idx = selectedRole == null ? -1 : filteredItems.indexOf(selectedRole);
+            if (idx >= 0) {
+                listScrollOffset = Mth.clamp(idx * (CARD_H + CARD_SPACING), 0, maxListScroll);
+            }
             return;
         }
         if (indexOfSelected(role) < 0) {
