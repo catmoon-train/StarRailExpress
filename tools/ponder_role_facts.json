@@ -10645,7 +10645,7 @@
      "按下技能键下蛋（20秒冷却，最多可下超过胜利目标2个的蛋）。",
      "蛋的10格半径范围内（y轴方向为3格）无法再次下蛋。",
      "其它玩家可以通过在布谷鸟蛋的三格范围内蹲下看向布谷鸟蛋来破坏它的蛋。",
-     "如果游戏结束时，场上蛋的数量大于等于总人数的3/8-1（最低为4），则布谷鸟胜利。（无论布谷鸟是否存活，优先级大于纵火犯和年兽胜利小于其它独立胜利中立）"
+     "如果游戏结束时，场上蛋的数量大于等于总人数的3/8-1（最低为4），则布谷鸟胜利。（无论布谷鸟是否存活，优先级大于无我无妄和年兽胜利，小于其它独立胜利中立）"
     ],
     "en_us": [
      "Neutral team",
@@ -10655,7 +10655,7 @@
      "Press the skill key to lay an egg (20s cooldown; may lay up to 2 more than the win target).",
      "No egg may be laid within 10 blocks of another (3 on the Y axis).",
      "Other players can destroy an egg by sneaking and looking at it within 3 blocks.",
-     "If, when the game ends, the number of eggs on the field is at least total players*3/8-1 (min 4), the Cuckoo wins. (Regardless of whether the Cuckoo lives; priority above Arsonist and Nian Beast, below other independent Neutrals.)"
+     "If, when the game ends, the number of eggs on the field is at least total players*3/8-1 (min 4), the Cuckoo wins. (Regardless of whether the Cuckoo lives; priority above the Anatman/Asatya joint win and the Nian Beast, below other independent Neutrals.)"
     ],
     "zh_tw": [
      "中立陣營",
@@ -10665,7 +10665,7 @@
      "按下技能鍵下蛋（20秒冷卻，最多可下超過勝利目標2個的蛋）。",
      "蛋的10格半徑範圍內（y軸方向為3格）無法再次下蛋。",
      "其他玩家可以通過在布穀鳥蛋的三格範圍內蹲下看向布穀鳥蛋來破壞它的蛋。",
-     "如果遊戲結束時，場上蛋的數量大於等於總人數的3/8-1（最低為4），則布穀鳥勝利。（無論布穀鳥是否存活，優先順序大於縱火犯和年獸勝利小於其他獨立勝利中立）"
+     "如果遊戲結束時，場上蛋的數量大於等於總人數的3/8-1（最低為4），則布穀鳥勝利。（無論布穀鳥是否存活，優先順序大於無我無妄和年獸勝利，小於其他獨立勝利中立）"
     ]
    },
    "color": 13150780,

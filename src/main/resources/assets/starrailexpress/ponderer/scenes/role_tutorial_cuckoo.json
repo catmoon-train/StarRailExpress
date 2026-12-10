@@ -516,9 +516,9 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "If, when the game ends, the number of eggs on the field is at least total players*3/8-1 (min 4), the Cuckoo wins. (Regardless of whether the Cuckoo lives; priority above Arsonist and Nian Beast, below other independent Neutrals.)",
-            "zh_cn": "如果游戏结束时，场上蛋的数量大于等于总人数的3/8-1（最低为4），则布谷鸟胜利。（无论布谷鸟是否存活，优先级大于纵火犯和年兽胜利小于其它独立胜利中立）",
-            "zh_tw": "如果遊戲結束時，場上蛋的數量大於等於總人數的3/8-1（最低為4），則布穀鳥勝利。（無論布穀鳥是否存活，優先順序大於縱火犯和年獸勝利小於其他獨立勝利中立）"
+            "en_us": "If, when the game ends, the number of eggs on the field is at least total players*3/8-1 (min 4), the Cuckoo wins. (Regardless of whether the Cuckoo lives; priority above the Anatman/Asatya joint win and the Nian Beast, below other independent Neutrals.)",
+            "zh_cn": "如果游戏结束时，场上蛋的数量大于等于总人数的3/8-1（最低为4），则布谷鸟胜利。（无论布谷鸟是否存活，优先级大于无我无妄和年兽胜利，小于其它独立胜利中立）",
+            "zh_tw": "如果遊戲結束時，場上蛋的數量大於等於總人數的3/8-1（最低為4），則布穀鳥勝利。（無論布穀鳥是否存活，優先順序大於無我無妄和年獸勝利，小於其他獨立勝利中立）"
           },
           "point": [
             3.0,

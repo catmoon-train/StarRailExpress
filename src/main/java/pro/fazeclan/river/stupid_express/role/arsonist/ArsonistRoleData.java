@@ -40,7 +40,6 @@ import org.agmas.noellesroles.game.moment.MomentType;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.component.DeathPenaltyComponent;
 import org.agmas.noellesroles.init.NRSounds;
-import org.agmas.noellesroles.role_data.neutral.CuckooRoleData;
 import org.agmas.noellesroles.utils.RoleUtils;
 import org.jetbrains.annotations.Nullable;
 import pro.fazeclan.river.stupid_express.StupidExpress;
@@ -566,10 +565,8 @@ public class ArsonistRoleData extends SimpleFlamethrowerState implements RoleDat
         if (introTicks > 0) return;
         reset(false);
         won = true;
-        if (!CuckooRoleData.checkCuckooVictory(owner.serverLevel())) {
-            RoleUtils.customWinnerWin(owner.serverLevel(), GameUtils.WinStatus.CUSTOM,
-                    "arsonist", java.util.OptionalInt.of(pro.fazeclan.river.stupid_express.constants.SERoles.ARSONIST.color()));
-        }
+        RoleUtils.customWinnerWin(owner.serverLevel(), GameUtils.WinStatus.CUSTOM,
+                "arsonist", java.util.OptionalInt.of(pro.fazeclan.river.stupid_express.constants.SERoles.ARSONIST.color()));
     }
 
     /** 失败、提前死亡或换职业时恢复本次死者；胜利及整局结束只解除限制，不复活对手。 */

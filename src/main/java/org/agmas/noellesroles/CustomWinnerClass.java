@@ -205,15 +205,6 @@ public class CustomWinnerClass {
             deferred = WinStatus.NONE;
         }
 
-        // 布谷鸟胜利：在常规结局和年兽/纵火犯胜利时判定，优先级大于纵火犯和年兽
-        if (winStatus.equals(WinStatus.PASSENGERS) || winStatus.equals(WinStatus.KILLERS)
-                || winStatus.equals(WinStatus.TIME)
-                || winStatus.equals(WinStatus.NIAN_SHOU)) {
-            if (CuckooRoleData.checkCuckooVictory(serverLevel)) {
-                return WinStatus.CUSTOM;
-            }
-        }
-
         // 老鹰解锁技能后锁局：必须亲自烧死所有计入独立胜利的玩家，
         // 解锁后仍存活的老鹰在场时，常规阵营结局与时间结算都不能结束游戏。
         if (org.agmas.noellesroles.game.roles.neutral.eagle.EagleRole.isSettlementLocked(serverLevel)
@@ -223,7 +214,7 @@ public class CustomWinnerClass {
         }
 
         // 纵火犯时刻锁局（参考鹈鹕）：与鹈鹕同在 checkWinnerBuiltin 这一层，
-        // 放在布谷鸟之后以保留「布谷鸟优先于纵火犯」，同时早于后续会把普通结算
+        // 早于布谷鸟判定，避免布谷鸟抢走纵火犯的胜利；同时早于后续会把普通结算
         // 改写成独立胜利、甚至直接 customWinnerWin -> stopGame 绕过事件链的分支。
         if (pro.fazeclan.river.stupid_express.role.arsonist.ArsonistWinChecker
                 .isSettlementLocked(serverLevel)
@@ -241,6 +232,15 @@ public class CustomWinnerClass {
                 return customRoleWin;
             }
             deferred = CommandBlockWinPriority.defer(deferred, customRoleWin);
+        }
+
+        // 布谷鸟胜利：低于其它独立胜利中立（含纵火犯），高于无我无妄联合胜利与年兽。
+        if (winStatus.equals(WinStatus.PASSENGERS) || winStatus.equals(WinStatus.KILLERS)
+                || winStatus.equals(WinStatus.TIME)
+                || winStatus.equals(WinStatus.NIAN_SHOU)) {
+            if (CuckooRoleData.checkCuckooVictory(serverLevel)) {
+                return WinStatus.CUSTOM;
+            }
         }
 
         // 无我与无妄联合独立胜利：存活到最后（乘客/时间/杀手胜利结算），
