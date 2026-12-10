@@ -39,6 +39,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         super.defineSynchedData(builder);
         builder.define(FOUR_WHEEL,false);
         builder.define(SEAT_ANCHORS,new CompoundTag());
+        builder.define(VIEW_LOCKS,new CompoundTag());
         builder.define(DRIVER_ID,-1); builder.define(AXLE_FORWARD,new org.joml.Vector3f()); builder.define(STEERING,0); builder.define(PIVOT,new org.joml.Vector3f()); builder.define(DIFFERENTIAL,new org.joml.Vector3f());
         builder.define(GROUNDED_TRACKS, 0); builder.define(DRIVE, new org.joml.Vector3f());
     }
@@ -193,6 +194,11 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     private final Map<UUID,String> passengerSeats=new HashMap<>();
     private static final EntityDataAccessor<CompoundTag> SEAT_ANCHORS=
         SynchedEntityData.defineId(ModularWheelchairEntity.class,EntityDataSerializers.COMPOUND_TAG);
+    private static final EntityDataAccessor<CompoundTag> VIEW_LOCKS=
+        SynchedEntityData.defineId(ModularWheelchairEntity.class,EntityDataSerializers.COMPOUND_TAG);
+    public boolean isViewLockedFor(Player player) {
+        return entityData.get(VIEW_LOCKS).getBoolean(player.getStringUUID());
+    }
     @Override protected void positionRider(Entity passenger, MoveFunction move) {
         if (!hasPassenger(passenger)) return;
         var coords=entityData.get(SEAT_ANCHORS).getCompound(passenger.getStringUUID());
@@ -506,15 +512,22 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         }
         bearings.begin();
         Map<String,Float> lookTargets=new HashMap<>();
+        CompoundTag viewLocks=new CompoundTag();
         for (var passenger:getPassengers()) if (passenger instanceof Player rider) {
-            for (String joint=parent(passengerSeats.getOrDefault(rider.getUUID(),"")); !joint.isEmpty(); joint=parent(joint)) {
+            String seat=passengerSeats.getOrDefault(rider.getUUID(),"");
+            boolean bearingCut=false;
+            for (String joint=parent(seat); !joint.isEmpty(); joint=parent(joint)) {
                 var ancestor=modules.get(joint);
                 if (ancestor!=null && behavior(ancestor).equals("slew_bearing")) {
+                    bearingCut=true;
                     float target=frozenYaw.getOrDefault(rider.getUUID(),rider.getYRot());
                     if (rider==controller) lookTargets.put(joint,target);
                     else lookTargets.putIfAbsent(joint,target);
                     break;
                 }
+            }
+            if (!bearingCut && !seat.isEmpty() && modules.containsKey(seat)) {
+                viewLocks.putBoolean(rider.getStringUUID(),true);
             }
         }
         int grounded = 0;
@@ -571,6 +584,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             if (def.behavior().equals("track")) grounded++;
         }
         entityData.set(SEAT_ANCHORS,anchors);
+        if (!viewLocks.equals(entityData.get(VIEW_LOCKS))) entityData.set(VIEW_LOCKS,viewLocks);
         bearings.finish();
         entityData.set(STEERING,steeringMode);
 
