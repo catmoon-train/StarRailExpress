@@ -42,9 +42,9 @@ import java.util.UUID;
 /**
  * 摘星者「星之权杖」/「星之引力」召唤的追踪星星。
  * <p>
- * 星星升到目标头顶后俯冲追击目标，命中即用死因 {@link GameConstants.DeathReasons#STAR}（"星星"）击杀，
- * 撞方块或寿命耗尽即消散。只有摘星者自己能看到这颗星星（客户端渲染器按召唤者 UUID 过滤），
- * 但粒子与音效是服务端广播的，受害者能看到星星砸下来的光。
+ * 星星升到目标头顶后俯冲追击目标，命中即按普通击杀结算（死因 {@link GameConstants.DeathReasons#STAR}
+ * "星星"，护盾可以抵挡），撞方块或寿命耗尽即消散。只有摘星者自己能看到这颗星星
+ * （客户端渲染器按召唤者 UUID 过滤），但粒子与音效是服务端广播的，受害者能看到星星砸下来的光。
  */
 public class StarProjectileEntity extends Entity {
 
@@ -268,7 +268,7 @@ public class StarProjectileEntity extends Entity {
                     continue;
                 }
                 hitAny = true;
-                GameUtils.forceKillPlayer(victim, true, killer, GameConstants.DeathReasons.STAR);
+                GameUtils.killPlayer(victim, true, killer, GameConstants.DeathReasons.STAR);
             }
             // 权杖只要命中玩家（不论是否真的击杀）→ 召唤者进入 20 秒原版物品冷却
             if (hitAny && killer != null) {
