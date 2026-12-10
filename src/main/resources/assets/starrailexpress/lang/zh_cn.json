@@ -2876,6 +2876,7 @@
   "replay.event.blackout.end": "停电结束",
   "replay.event.blackout.start": "停电开始",
   "replay.event.custom.event": "自定义事件: %s",
+  "replay.event.decree.cast": "%s 颁布了 %s",
   "replay.event.door.close": "%s 关闭了门",
   "replay.event.door.lock": "%s 锁定了门",
   "replay.event.door.open": "%s 打开了门",

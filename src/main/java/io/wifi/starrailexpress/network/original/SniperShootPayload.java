@@ -122,7 +122,15 @@ public record SniperShootPayload(Action action, int targetOrShooterId, @Nullable
                     if (SniperRifleItem.getAmmoCount(mainHandStack) <= 0)
                         return;
 
-                    if (!player.isCreative()) {
+                    // 先取目标，才能判断这一枪是不是只打掉了亡灵。
+                    Entity hitEntity = player.serverLevel().getEntity(payload.targetOrShooterId());
+                    // 狙击枪同样能摧毁亡灵（枪械全量支持，不再只认左轮）；只打掉亡灵时不进入冷却。
+                    boolean killedUndead = UndeadEntity.destroyByGun(hitEntity, player, 200.0D);
+
+                    if (killedUndead) {
+                        // 打掉亡灵不算「打中人」：清掉冷却（含客户端自己的冷却光圈），可以接着打。
+                        player.getCooldowns().removeCooldown(mainHandStack.getItem());
+                    } else if (!player.isCreative()) {
                         player.getCooldowns().addCooldown(mainHandStack.getItem(),
                                 GameConstants.ITEM_COOLDOWNS.getOrDefault(mainHandStack.getItem(), 0));
                     }
@@ -147,14 +155,9 @@ public record SniperShootPayload(Action action, int targetOrShooterId, @Nullable
                     }
 
                     // 处理实体命中
-                    Entity hitEntity = player.serverLevel().getEntity(payload.targetOrShooterId());
                     if (org.agmas.noellesroles.game.command_block.CommandBlockCracks.isCrack(hitEntity)
                             && player.distanceTo(hitEntity) <= 200.0D) {
                         org.agmas.noellesroles.game.command_block.CommandBlockCracks.tryShatterWithWeapon(player, hitEntity);
-                    }
-                    // 狙击枪同样能摧毁亡灵（枪械全量支持，不再只认左轮）。
-                    if (hitEntity instanceof UndeadEntity undead && player.distanceTo(undead) <= 200.0D) {
-                        undead.shotByGun(player);
                     }
                     if (hitEntity instanceof io.wifi.starrailexpress.traindummy.TrainDummyEntity dummy
                             && dummy.canReceiveHits() && dummy.distanceTo(player) < 200.0) {

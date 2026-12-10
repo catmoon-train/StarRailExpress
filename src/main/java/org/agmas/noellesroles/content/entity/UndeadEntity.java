@@ -529,14 +529,36 @@ public class UndeadEntity extends PathfinderMob implements IsTargetObject {
 
     /**
      * 被任意枪械命中：直接摧毁该亡灵（任意持枪玩家均可击杀）。
-     * 由 {@code UndeadGunPayloadMixin} 等射击入口调用，绕过常规伤害免疫。
+     * 由各射击入口（{@code GunShootPayload}、狙击枪、强盗左轮等）调用，绕过常规伤害免疫。
+     *
+     * @return 是否确实摧毁了一只亡灵；调用方据此判断这一枪该不该让枪械进入冷却
      */
-    public void shotByGun(ServerPlayer shooter) {
+    public boolean shotByGun(ServerPlayer shooter) {
         if (level() instanceof ServerLevel serverLevel) {
             serverLevel.playSound(null, blockPosition(), SoundEvents.ZOMBIE_DEATH,
                     SoundSource.HOSTILE, 1.0f, 0.7f);
             disappear(serverLevel, false);
+            return true;
         }
+        return false;
+    }
+
+    /**
+     * 枪械命中亡灵的统一入口：目标在射程内时直接摧毁。
+     *
+     * <p>
+     * 亡灵不是「打中人」，被枪械打掉不消耗枪械冷却，因此各射击入口都用本方法的返回值
+     * 决定是否跳过冷却写入，避免出现「打掉亡灵反而要等冷却」的荒唐手感。
+     * </p>
+     *
+     * @return 是否打掉了一只亡灵
+     */
+    public static boolean destroyByGun(Entity target, ServerPlayer shooter, double maxRange) {
+        if (target instanceof UndeadEntity undead && !undead.isRemoved()
+                && undead.distanceToSqr(shooter) <= maxRange * maxRange) {
+            return undead.shotByGun(shooter);
+        }
+        return false;
     }
 
     /**

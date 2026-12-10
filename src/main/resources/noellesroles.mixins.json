@@ -110,7 +110,6 @@
     "roles.tailor.TailorCooldownPenaltyMixin",
     "roles.thief.ThiefsHonorMixin",
     "roles.trapper.TrapperTrapGunPayloadMixin",
-    "roles.undead_lord.UndeadGunPayloadMixin",
     "roles.veteran.VeteranKnifeLeftClickMixin",
     "roles.writter.WrittenBookMixin",
     "scene.SnowballWarmthMixin",

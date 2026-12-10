@@ -945,6 +945,7 @@ public final class CustomItemRuntime {
         }
 
         ServerPlayer victim = null;
+        boolean killedUndead = false;
         if (hit instanceof EntityHitResult entityHit && entityHit.getEntity() instanceof ServerPlayer target
                 && isValidTarget(shooter, target)) {
             victim = target;
@@ -965,11 +966,11 @@ public final class CustomItemRuntime {
             }
         } else if (hit instanceof EntityHitResult undeadHit
                 && undeadHit.getEntity() instanceof org.agmas.noellesroles.content.entity.UndeadEntity undead) {
-            // 自定义枪械同样能摧毁亡灵，与模组自带手枪保持一致。
-            undead.shotByGun(shooter);
+            // 自定义枪械同样能摧毁亡灵，与模组自带手枪保持一致；打掉亡灵不消耗枪械冷却。
+            killedUndead = undead.shotByGun(shooter);
         }
 
-        if (!autoMode) {
+        if (!autoMode && !killedUndead) {
             applyCooldown(shooter, stack, data.shotCooldownTicks);
         }
         return victim;

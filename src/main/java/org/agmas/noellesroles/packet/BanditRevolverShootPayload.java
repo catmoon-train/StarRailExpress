@@ -77,6 +77,7 @@ public record BanditRevolverShootPayload(int target) implements CustomPacketPayl
                         TMMSounds.ITEM_REVOLVER_CLICK, SoundSource.PLAYERS, 0.5F,
                         1.0F + player.getRandom().nextFloat() * 0.1F - 0.05F);
 
+                boolean killedUndead = false;
                 if (var6 instanceof Player) {
                     Player target = (Player) var6;
                     if ((double) target.distanceTo(player) < (double) 30) {
@@ -118,14 +119,15 @@ public record BanditRevolverShootPayload(int target) implements CustomPacketPayl
                 } else if (var6 instanceof UndeadEntity undead
                         && (double) undead.distanceTo(player) < (double) 30) {
                     // 强盗左轮走的独立射击包，同样需要能打掉亡灵，行为与左轮一致。
-                    undead.shotByGun(player);
+                    // 打掉亡灵不算「打中人」，这一枪不进入冷却。
+                    killedUndead = undead.shotByGun(player);
                 }
 
                 player.level().playSound((Player) null, player.getX(), player.getEyeY(), player.getZ(),
                         TMMSounds.ITEM_REVOLVER_SHOOT, SoundSource.PLAYERS, 5.0F,
                         0.7F + player.getRandom().nextFloat() * 0.1F - 0.05F);
 
-                if (!player.isCreative()) {
+                if (!killedUndead && !player.isCreative()) {
                     if (ExecutionerRoleData.isInFrenzy(player)) {
                         player.getCooldowns().addCooldown(ModItems.BANDIT_REVOLVER, 20 * 5);
                     }else{

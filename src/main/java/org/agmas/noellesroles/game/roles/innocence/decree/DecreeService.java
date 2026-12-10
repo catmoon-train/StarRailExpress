@@ -28,6 +28,7 @@ import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.packet.DecreeC2SPacket;
 import org.agmas.noellesroles.packet.DecreeS2CPacket;
 import org.agmas.noellesroles.role.ModRoles;
+import org.agmas.noellesroles.utils.ReplayEventLog;
 
 import java.util.*;
 
@@ -178,8 +179,17 @@ public final class DecreeService {
         if (previous != null) end(previous);
         Domain domain = new Domain(caster, decree);
         DOMAINS.put(caster.getUUID(), domain);
+        // 事件回放：记录「xxx 颁布了 xxx」，方便复盘谁在什么时候封了哪条律令。
+        recordCast(caster, decree);
         updateViewers(domain, true);
         tickEffects(caster.serverLevel());
+    }
+
+    /** 事件回放：律令颁布记录，玩家占位符统一带职业着色。 */
+    private static void recordCast(ServerPlayer caster, Decree decree) {
+        ReplayEventLog.record("replay.event.decree.cast",
+                ReplayEventLog.player(caster),
+                Component.translatable(decree.translationKey()));
     }
 
     private static void tick(ServerLevel level) {

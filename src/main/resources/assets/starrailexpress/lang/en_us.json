@@ -2876,6 +2876,7 @@
   "replay.event.blackout.end": "Blackout ended",
   "replay.event.blackout.start": "Blackout started",
   "replay.event.custom.event": "Custom event: %s",
+  "replay.event.decree.cast": "%s decreed %s",
   "replay.event.door.close": "%s closed the door",
   "replay.event.door.lock": "%s locked the door",
   "replay.event.door.open": "%s opened the door",

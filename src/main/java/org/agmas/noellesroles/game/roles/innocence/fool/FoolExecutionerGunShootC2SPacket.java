@@ -77,8 +77,10 @@ public record FoolExecutionerGunShootC2SPacket(int targetId) implements CustomPa
                     && dummy.canReceiveHits() && dummy.distanceTo(shooter) < 70.0) {
                 dummy.showHit(shooter);
             } else if (aimed instanceof UndeadEntity undead && undead.distanceTo(shooter) < 70.0) {
-                // 处刑枪同样能摧毁亡灵。
-                undead.shotByGun(shooter);
+                // 处刑枪同样能摧毁亡灵；打掉亡灵不算「打中人」，这一枪不消耗枪械冷却。
+                if (undead.shotByGun(shooter)) {
+                    shooter.getCooldowns().removeCooldown(mainHandStack.getItem());
+                }
             }
 
             if (target != null) {

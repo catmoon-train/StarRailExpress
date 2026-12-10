@@ -17,6 +17,11 @@
 - 领主亡灵不应用以上近距 / 出生点追击约束，现有号令和感染行为不变。
 - 黑夜与其他独立活动亡灵沿用普通近战：每 30 tick、接触 1.6 格内造成 2 点伤害，安全期免伤；不注入感染，不额外改为即死攻击。
 
+## 枪械命中
+
+- 枪械命中任意来源的亡灵即让它消散，统一入口是 `UndeadEntity.destroyByGun(target, shooter, range)`，射程由各枪械自己给出（左轮 30 格、狙击枪 200 格、处刑枪 70 格）。
+- 打掉亡灵不算「打中人」：这一枪不写入枪械冷却，可以立刻接着开枪。左轮家族、强盗左轮、狙击枪、015、处刑枪与自定义枪械都遵守这条规则；狙击枪 / 处刑枪这类客户端自带冷却光圈的枪械由服务端主动清除冷却（`removeCooldown` 会同步回客户端）。
+
 ## 存档
 
 - 新增 `UndeadSource`（`LORD / HALLOWEEN / NIGHT / WILD`）、`SpawnAnchorX/Y/Z` 和 `ReturningToAnchor`；保留原 `OwnerUUID / SkinUUID / RemainingLifetime / Halloween`。
