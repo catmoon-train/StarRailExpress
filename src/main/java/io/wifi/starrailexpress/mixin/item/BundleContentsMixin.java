@@ -16,7 +16,7 @@
 package io.wifi.starrailexpress.mixin.item;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import io.wifi.starrailexpress.index.TMMItems;
+import io.wifi.starrailexpress.util.SREItemUtils;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -44,7 +44,7 @@ public class BundleContentsMixin {
 
     @Inject(method = "tryInsert", at = @At("HEAD"), cancellable = true)
     private void denyBatInsert(ItemStack stack, CallbackInfoReturnable<Integer> cir) {
-        if (stack.is(TMMItems.BAT)) {
+        if (SREItemUtils.isBatLike(stack)) {
             cir.setReturnValue(0);
             cir.cancel();
         }
@@ -52,7 +52,7 @@ public class BundleContentsMixin {
 
     @Inject(method = "tryTransfer", at = @At("HEAD"), cancellable = true)
     private void denyBatTransfer(Slot slot, Player player, CallbackInfoReturnable<Integer> cir) {
-        if (slot.getItem().is(TMMItems.BAT)) {
+        if (SREItemUtils.isBatLike(slot.getItem())) {
             cir.setReturnValue(0);
             cir.cancel();
         }

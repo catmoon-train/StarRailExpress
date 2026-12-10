@@ -97,6 +97,23 @@ public class SREItemUtils {
         return result;
     }
 
+    /**
+     * 是否为「球棒类」物品。
+     *
+     * <p>覆盖所有球棒：{@code trainmurdermystery:bat}（球棒）、{@code noellesroles:fake_bat}（假球棒）、
+     * {@code wathe:bat}，以及其它任何继承 {@link io.wifi.starrailexpress.content.item.BatItem} 的物品；
+     * 同时兼容数据标签 {@code starrailexpress:held_like_bat}，方便整合包自行扩展。
+     *
+     * <p>收纳袋禁止收纳此类物品（见 {@code BundleItemMixin} / {@code BundleContentsMixin}）。
+     */
+    public static boolean isBatLike(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return false;
+        }
+        return stack.getItem() instanceof io.wifi.starrailexpress.content.item.BatItem
+                || stack.is(io.wifi.starrailexpress.index.tag.TMMItemTags.HELD_LIKE_BAT_ITEMS);
+    }
+
     public static boolean hasItem(Player player, Predicate<ItemStack> predicate) {
         int result = player.getInventory().clearOrCountMatchingItems(predicate, 0,
                 player.inventoryMenu.getCraftSlots());

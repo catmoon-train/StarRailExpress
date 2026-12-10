@@ -2611,6 +2611,7 @@
   "menu.sre.wiki": "WIKI",
   "message.block.starrailexpress.remote_redstone.info": "此处获得的红石信号将会传递到->[%s]",
   "message.block.starrailexpress.remote_redstone.info.none": "无目标",
+  "message.bundle.no_bat": "收纳袋不能收纳球棒",
   "message.custom_task.added": "§a[任务]§r 新任务：%s",
   "message.custom_task.completed": "§a[任务]§r 已完成：%s",
   "message.death_reason.null": "很抱歉，无法获取到你的死亡信息。这可能出现了一些错误。",

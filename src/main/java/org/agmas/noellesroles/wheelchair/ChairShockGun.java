@@ -58,7 +58,7 @@ public final class ChairShockGun {
 
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
-            long now = server.getGameTime();
+            long now = server.overworld().getGameTime();
             recharges.entrySet().removeIf(entry -> {
                 Recharge charge = entry.getValue();
                 var module = charge.chair().modules.get(charge.slot());

@@ -36,7 +36,7 @@ public final class ChairToolAim {
         public Type<State> type() { return ID; }
     }
 
-    public static final State CLOSED = new State(-1, -1, -1L, false, 0);
+    public static final State CLOSED = new State(-1, (byte) -1, -1L, false, 0);
 
     public static void register() {
         PayloadTypeRegistry.playS2C().register(State.ID, State.CODEC);

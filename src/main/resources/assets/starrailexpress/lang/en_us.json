@@ -2611,6 +2611,7 @@
   "menu.sre.wiki": "WIKI",
   "message.block.starrailexpress.remote_redstone.info": "Redstone signal received here will be forwarded to -> [%s]",
   "message.block.starrailexpress.remote_redstone.info.none": "No target",
+  "message.bundle.no_bat": "A storage bag cannot hold a bat",
   "message.custom_task.added": "§a[Task]§r New task: %s",
   "message.custom_task.completed": "§a[Task]§r Completed: %s",
   "message.death_reason.null": "Sorry, your death cause could not be retrieved. An error may have occurred.",
