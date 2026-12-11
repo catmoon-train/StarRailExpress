@@ -891,7 +891,8 @@ public class ThiefRoleData extends SimpleRoleData {
                 || stack.is(ModItems.CHAIR_BUDGET_WHEEL) || stack.is(ModItems.CHAIR_WHEEL)
                 || stack.is(ModItems.CHAIR_TRACK) || stack.is(ModItems.CHAIR_SEAT)
                 || stack.is(ModItems.CHAIR_LAMP) || stack.is(ModItems.CHAIR_BATTERY)
-                || stack.is(ModItems.CHAIR_DOCK) || stack.is(ModItems.CHAIR_MOTOR)
+                || stack.is(ModItems.CHAIR_DOCK) || stack.is(ModItems.CHAIR_DOCK_EXTENDED)
+                || stack.is(ModItems.CHAIR_MOTOR)
                 || stack.is(ModItems.CHAIR_CARGO) || stack.is(ModItems.CHAIR_CANNON)
                 || stack.is(ModItems.CHAIR_CANNON_SHELL))
             return true;
@@ -1169,7 +1170,8 @@ public class ThiefRoleData extends SimpleRoleData {
                 || stack.is(ModItems.CHAIR_BUDGET_WHEEL) || stack.is(ModItems.CHAIR_WHEEL)
                 || stack.is(ModItems.CHAIR_TRACK) || stack.is(ModItems.CHAIR_SEAT)
                 || stack.is(ModItems.CHAIR_LAMP) || stack.is(ModItems.CHAIR_BATTERY)
-                || stack.is(ModItems.CHAIR_DOCK) || stack.is(ModItems.CHAIR_MOTOR)
+                || stack.is(ModItems.CHAIR_DOCK) || stack.is(ModItems.CHAIR_DOCK_EXTENDED)
+                || stack.is(ModItems.CHAIR_MOTOR)
                 || stack.is(ModItems.CHAIR_CARGO) || stack.is(ModItems.CHAIR_CANNON)
                 || stack.is(ModItems.CHAIR_CANNON_SHELL))
             return true;

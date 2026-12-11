@@ -108,6 +108,8 @@
   "chair.module.noellesroles.seat": "基础座位",
   "item.noellesroles.chair_dock": "双槽扩展坞",
   "chair.module.noellesroles.dock": "双槽扩展坞",
+  "item.noellesroles.chair_dock_extended": "延长双槽扩展坞",
+  "chair.module.noellesroles.dock_extended": "延长双槽扩展坞",
   "item.noellesroles.chair_motor": "电机",
   "chair.module.noellesroles.motor": "电机",
   "item.noellesroles.chair_cannon": "火炮",

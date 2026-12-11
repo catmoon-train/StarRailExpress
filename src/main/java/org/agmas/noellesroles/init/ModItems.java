@@ -732,6 +732,7 @@ public class ModItems {
     public static final Item CHAIR_SEAT = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("seat", 0), "chair_seat", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_BUDGET_SEAT = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("budget_seat", 0), "chair_budget_seat", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_DOCK = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("dock", 0), "chair_dock", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
+    public static final Item CHAIR_DOCK_EXTENDED = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("dock_extended", 0), "chair_dock_extended", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_HUB_BEARING = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("hub_bearing", 0), "chair_hub_bearing", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_SLEW_BEARING = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("slew_bearing", 0), "chair_slew_bearing", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_RIGID_BEARING = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("rigid_bearing", 0), "chair_rigid_bearing", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);

@@ -108,6 +108,8 @@
   "chair.module.noellesroles.seat": "Seat",
   "item.noellesroles.chair_dock": "Expansion Dock",
   "chair.module.noellesroles.dock": "Expansion Dock",
+  "item.noellesroles.chair_dock_extended": "Extended Expansion Dock",
+  "chair.module.noellesroles.dock_extended": "Extended Expansion Dock",
   "item.noellesroles.chair_motor": "Motor",
   "chair.module.noellesroles.motor": "Motor",
   "item.noellesroles.chair_cannon": "Grenade Cannon",
