@@ -222,5 +222,7 @@
   "skill.intro.role.eagle": "Press the skill key to breathe an 8-block cone of flame, 2 blocks wide at the base; press again to stop. Victims catch fire and die after 1 second of accumulated burning, then every 1.5 seconds after that. The skill has no cooldown and is available only after unlocking.",
   "skill.intro.role.eagle.simple": "Toggle a cone of flame and burn targets down over time.",
   "skill.intro.role.investor": "Right-click a stock to open the market page and trade at the current buy/sell prices. Coin and Game Coin markets are independent, with a 2-unit buy cap per stock per round; the Game Coin page disappears on maps without minigame task points.",
+  "skill.noellesroles.scatterer.reform.desc": "Move along walls or ceilings and switch forms in your inventory. Press the skill key again to reform where you aim and kill one enemy near the landing spot.",
+  "skill.noellesroles.scatterer.echo.desc": "After 3 seconds, create a harmless double for 10 seconds that mimics your actions with a 3-second delay.",
   "skill.intro.role.investor.simple": "Right-click stocks to trade in two markets."
 }

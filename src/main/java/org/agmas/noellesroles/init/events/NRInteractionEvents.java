@@ -394,5 +394,6 @@ public class NRInteractionEvents {
     private static void registerOtherEvents() {
         // 漫游者事件
         org.agmas.noellesroles.role_data.neutral.WayfarerRoleData.registerEvents();
+        org.agmas.noellesroles.role_data.killer.ScattererRoleData.registerGlobalEvents();
     }
 }

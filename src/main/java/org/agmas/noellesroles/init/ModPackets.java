@@ -53,6 +53,8 @@ public class ModPackets {
     public static final CustomPacketPayload.Type<ImitatorSwitchSlotC2SPacket> IMITATOR_SWITCH_SLOT_PACKET = ImitatorSwitchSlotC2SPacket.TYPE;
 
     public static void registerPackets() {
+        ScattererFormC2SPayload.register();
+        org.agmas.noellesroles.game.roles.killer.scatterer.ScattererInput.register();
         PayloadTypeRegistry.playC2S().register(
                 org.agmas.noellesroles.packet.StringerLinkC2SPayload.ID,
                 org.agmas.noellesroles.packet.StringerLinkC2SPayload.CODEC);

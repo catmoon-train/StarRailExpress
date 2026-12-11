@@ -248,6 +248,15 @@ public class ModItems {
     public static final Item FAKE_GRENADE = register(
             new FakeGrenadeItem(new Item.Properties().stacksTo(1)),
             "fake_grenade", WEAPONS_GROUP);
+    public static final Item SCATTER_DECOY = register(
+            new ScattererItem(new Item.Properties().stacksTo(1), ScattererItem.Kind.DECOY),
+            "scatter_decoy", ROLE_ITEMS_GROUP, WEAPONS_GROUP);
+    public static final Item SCATTER_BURST = register(
+            new ScattererItem(new Item.Properties().stacksTo(1), ScattererItem.Kind.BURST),
+            "scatter_burst", ROLE_ITEMS_GROUP, WEAPONS_GROUP);
+    public static final Item SCATTER_CORE = register(
+            new ScattererItem(new Item.Properties().stacksTo(1), ScattererItem.Kind.CORE),
+            "scatter_core", ROLE_ITEMS_GROUP, TOOLS_GROUP);
 
     public static final Item FAKE_LOCKPICK = register(
             new FakeLockpickItem(new Item.Properties().stacksTo(1)),

@@ -872,5 +872,7 @@
   "game.win.star.generic": "%s claimed the victory this round.",
   "announcement.star.win.chair_wheel_race": "Wheelchair race champion!",
   "announcement.star.win.echo_freight": "Echo Freight finished",
-  "game.win.star.echo_freight": "Echo Freight has concluded for this round."
+  "game.win.star.echo_freight": "Echo Freight has concluded for this round.",
+  "announcement.star.role.scatterer": "Scatterer",
+  "announcement.star.goals.scatterer": "Use scattering and reforming to eliminate every Civilian in the confusion."
 }

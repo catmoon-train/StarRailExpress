@@ -921,5 +921,7 @@
   "game.win.star.generic": "%s 取得了本局的胜利。",
   "announcement.star.win.chair_wheel_race": "轮椅竞速冠军诞生！",
   "announcement.star.win.echo_freight": "回声托运站结束",
-  "game.win.star.echo_freight": "回声托运站本局已结束。"
+  "game.win.star.echo_freight": "回声托运站本局已结束。",
+  "announcement.star.role.scatterer": "散相客",
+  "announcement.star.goals.scatterer": "利用散相与重组，在混乱中消灭所有平民。"
 }
