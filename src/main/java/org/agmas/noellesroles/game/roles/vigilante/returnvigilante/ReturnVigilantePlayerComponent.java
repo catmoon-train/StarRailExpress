@@ -383,7 +383,10 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
             Entity target = sp.serverLevel().getPlayerByUUID(possessionTargetUuid);
             if (!(target instanceof ServerPlayer targetPlayer)
                     || !GameUtils.isPlayerAliveAndSurvival(targetPlayer)) {
-                releasePossession(sp);
+                // 附身对象死亡或失效：立刻随机跟随下一名仍在场上的玩家；没有可用目标时才回到自己视角。
+                if (!possessRandom(sp)) {
+                    releasePossession(sp);
+                }
                 return;
             }
             if (sp.getCamera() != targetPlayer) {
