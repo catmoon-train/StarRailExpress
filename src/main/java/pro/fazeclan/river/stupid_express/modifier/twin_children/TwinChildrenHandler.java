@@ -434,7 +434,7 @@ public final class TwinChildrenHandler {
         }
 
         refreshStackedCollision(lower, upper);
-        syncStackedRide(lower, remounted);
+        syncStackedRide(lower);
         if (remounted) {
             // 重新成为叠体的双方必须重新下发反重力状态（另一人可能刚踩过反重力方块）。
             GravityFlipManager.syncFlipState(lower);
@@ -456,18 +456,22 @@ public final class TwinChildrenHandler {
      * Vanilla never tells a player-vehicle that it has passengers, and tracker
      * interpolation of the rider fights {@code positionRider}. Keep the lower
      * twin's client informed; do not teleport the rider.
+     *
+     * <p>Only the vehicle's own client gets a manual packet. Vanilla's entity
+     * tracker already sends the passenger update to every viewer that actually
+     * tracks {@code lower} when {@code startRiding}/{@code stopRiding} ran.
+     * Re-broadcasting to the whole player list instead makes clients that do
+     * not track the vehicle drop the packet ("Received passengers for unknown
+     * entity"), and makes tracking clients run {@code ejectPassengers()} +
+     * {@code startRiding(...)} again against possibly stale riding state. That
+     * desync is what makes a twin stand straight back up after sitting down.
      */
-    private static void syncStackedRide(ServerPlayer lower, boolean remounted) {
+    private static void syncStackedRide(ServerPlayer lower) {
         positionStackedRider(lower);
-        ClientboundSetPassengersPacket passengers = new ClientboundSetPassengersPacket(lower);
-        lower.connection.send(passengers);
-        if (remounted) {
-            for (ServerPlayer viewer : lower.server.getPlayerList().getPlayers()) {
-                if (viewer != lower) {
-                    viewer.connection.send(passengers);
-                }
-            }
+        if (lower.hasDisconnected()) {
+            return;
         }
+        lower.connection.send(new ClientboundSetPassengersPacket(lower));
     }
 
     private static void removePair(ServerPlayer player, boolean removeModifiers) {
@@ -543,12 +547,17 @@ public final class TwinChildrenHandler {
      * Vanilla only syncs a vehicle's passenger list to the players tracking
      * that entity, so a server-initiated dismount never reaches the vehicle's
      * own client and it keeps rendering the rider on the attachment point.
+     *
+     * <p>Only that vehicle client needs the manual correction. Sending the
+     * packet to every player on the server makes clients which do not track
+     * the vehicle drop it, and re-runs {@code ejectPassengers()} on clients
+     * that do, which can strip a rider that has just sat back down.
      */
     private static void broadcastPassengerList(ServerPlayer vehicle) {
-        ClientboundSetPassengersPacket packet = new ClientboundSetPassengersPacket(vehicle);
-        for (ServerPlayer viewer : vehicle.server.getPlayerList().getPlayers()) {
-            viewer.connection.send(packet);
+        if (vehicle.hasDisconnected()) {
+            return;
         }
+        vehicle.connection.send(new ClientboundSetPassengersPacket(vehicle));
     }
 
     private static boolean isAlivePlayer(ServerPlayer player) {
