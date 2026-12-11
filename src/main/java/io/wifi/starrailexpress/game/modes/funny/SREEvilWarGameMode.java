@@ -1003,7 +1003,13 @@ public class SREEvilWarGameMode extends WTLooseEndsGameMode {
                     }
                     player.addItem(stolen);
                     return true;
-                }).cooldownSeconds(30).showOnHud(true).announceToSelf().build());
+                }).cooldownSeconds(30).showOnHud(true).announceToSelf()
+                        // 这是邪恶战争专属技能：其它模式下不可见，因此不会走默认技能 HUD
+                        // （技能轮盘、切换键、技能切换界面也一并过滤）。
+                        .visibleWhen(player -> {
+                            var game = SREGameWorldComponent.KEY.get(player.level());
+                            return game != null && game.getGameMode() instanceof SREEvilWarGameMode;
+                        }).build());
     }
 
     /** 返回视线范围内、距离不超过 range 的最准目标玩家（用于文文偷取） */
