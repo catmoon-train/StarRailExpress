@@ -41,10 +41,10 @@ public class ClientSkinCache {
     public static ConcurrentHashMap<UUID, String> displayTags = new ConcurrentHashMap<>();
 
     public static MutableComponent somePrefix(UUID target) {
-        if (displayTags.contains(target)) {
-            return Component.literal(displayTags.get(target));
-        }
-        return null;
+        String tag = displayTags.get(target);
+        if (tag == null || tag.isBlank()) return null;
+        if (!net.minecraft.client.resources.language.I18n.exists(tag)) return null;
+        return Component.literal(Component.translatable(tag).getString()).append(" ");
     }
 
     public static PlayerInfo getCachedPlayerInfo(UUID uid) {

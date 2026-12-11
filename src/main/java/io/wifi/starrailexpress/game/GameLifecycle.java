@@ -18,7 +18,6 @@ package io.wifi.starrailexpress.game;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -36,7 +35,6 @@ import org.agmas.noellesroles.content.item.RadioItem;
 import org.agmas.noellesroles.game.roles.innocence.hoan_meirin.HoanMeirinFistPunchHandler;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModItems;
-import org.agmas.noellesroles.packet.NameTagSyncPayload;
 import org.agmas.noellesroles.utils.LocalDateData;
 
 import io.wifi.starrailexpress.SRE;
@@ -378,22 +376,11 @@ final class GameLifecycle {
         serverWorld.getServer().setDifficulty(Difficulty.PEACEFUL, true);
 
         // dismount all players as it can cause issues
-        Map<UUID, String> nameTagMap = new HashMap<>();
         for (ServerPlayer player : serverWorld.players()) {
-            NameTagInventoryComponent nameTagInventoryComponent = NameTagInventoryComponent.KEY.get(player);
-            String effectiveNameTag = nameTagInventoryComponent.getEffectiveNameTag();
-            if (effectiveNameTag != null && !effectiveNameTag.isEmpty()) {
-                nameTagMap.put(player.getUUID(), effectiveNameTag);
-            }
             player.removeVehicle();
             resetPlayer(player);
         }
-        if (SREConfig.instance().isItemSkinEnabled) {
-            NameTagSyncPayload payload = new NameTagSyncPayload(nameTagMap);
-            for (ServerPlayer player : players) {
-                ServerPlayNetworking.send(player, payload);
-            }
-        }
+        NameTagInventoryComponent.broadcastEquipped(serverWorld.getServer());
         // teleport players to play area
 
         // teleport non playing players

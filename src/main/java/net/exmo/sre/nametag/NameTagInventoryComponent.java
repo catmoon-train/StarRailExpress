@@ -204,6 +204,21 @@ public class NameTagInventoryComponent implements RoleComponent {
         KEY.sync(this.player);
     }
 
+    /** 把在线玩家当前佩戴的称号广播给所有客户端，供瞄准 HUD 按名字显示。 */
+    public static void broadcastEquipped(net.minecraft.server.MinecraftServer server) {
+        if (server == null || !SREConfig.instance().isItemSkinEnabled) return;
+        Map<java.util.UUID, String> equipped = new HashMap<>();
+        for (ServerPlayer online : server.getPlayerList().getPlayers()) {
+            String tag = KEY.get(online).getEffectiveNameTag();
+            if (tag != null && !tag.isBlank()) equipped.put(online.getUUID(), tag);
+        }
+        org.agmas.noellesroles.packet.NameTagSyncPayload payload =
+                new org.agmas.noellesroles.packet.NameTagSyncPayload(equipped);
+        for (ServerPlayer online : server.getPlayerList().getPlayers()) {
+            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(online, payload);
+        }
+    }
+
     /**
      * 添加名片
      */

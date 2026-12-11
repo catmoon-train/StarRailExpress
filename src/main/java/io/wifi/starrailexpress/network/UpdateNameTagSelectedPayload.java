@@ -50,6 +50,7 @@ public record UpdateNameTagSelectedPayload(String nameTag) implements CustomPack
                 if (!nameTagComponent.nameTags.contains(payload.nameTag()))
                     return;
                 nameTagComponent.setCurrentNameTag(payload.nameTag());
+                NameTagInventoryComponent.broadcastEquipped(context.player().getServer());
             });
         });
     }

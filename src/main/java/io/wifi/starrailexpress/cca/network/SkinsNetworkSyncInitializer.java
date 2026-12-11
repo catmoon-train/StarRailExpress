@@ -101,6 +101,7 @@ public class SkinsNetworkSyncInitializer {
                 nameTagInventoryComponent.syncFromLinkedServer();
                 nameTagInventoryComponent.sync();
             }
+            NameTagInventoryComponent.broadcastEquipped(player.getServer());
         } catch (Exception e) {
             logger.error("初始化玩家 {} 的皮肤网络同步时出错", player.getName().getString(), e);
         }
