@@ -28,8 +28,8 @@ public final class PlayerMotionManager {
     private static final double LINEAR_SPEED = 0.85D;
     /** 蹬墙反跳的水平初速度，参考飓风装置甩出玩家的速度。 */
     private static final double BOUNCE_HORIZONTAL_IMPULSE = 1.5D;
-    /** 蹬墙反跳的向上初速度，参考飓风装置甩出玩家的速度。 */
-    private static final double BOUNCE_UPWARD_IMPULSE = 0.5D;
+    /** 蹬墙反跳的向上初速度，参考飓风装置甩出玩家的速度（已对半下调）。 */
+    private static final double BOUNCE_UPWARD_IMPULSE = 0.25D;
     /** 蹬墙反跳的判定时间：4 秒。 */
     private static final int BOUNCE_WINDOW_TICKS = 4 * 20;
     /** 单次位移的最大 tick 数，防止异常卡住。 */
@@ -255,7 +255,7 @@ public final class PlayerMotionManager {
             }
             bounceTicks = 0;
             mode = Mode.BOUNCE;
-            // 与飓风装置一致：恢复原版重力，给一次水平+向上的瞬时速度，并同步给客户端。
+            // 恢复原版重力，给一次水平+向上的瞬时速度，并同步给客户端（水平对齐飓风装置，向上已减半）。
             player.setNoGravity(originalNoGravity);
             double upward = flipped ? -BOUNCE_UPWARD_IMPULSE : BOUNCE_UPWARD_IMPULSE;
             player.setDeltaMovement(bounceHorizontal.x * BOUNCE_HORIZONTAL_IMPULSE, upward,
