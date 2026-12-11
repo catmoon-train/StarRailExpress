@@ -1,0 +1,78 @@
+package io.wifi.starrailexpress.skybox;
+
+import org.junit.jupiter.api.Test;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * 光影（Iris）下的天空盒兼容契约。
+ *
+ * <p>背景：SRE 深度雾（{@code shader_pack_fog.fsh}）会把「深度 = 1（天空）」的像素整片涂成雾色。
+ * 光影路径如果先画天空盒再画雾，这层雾就会把地图天空盒（例如「银河」）整片盖住，
+ * 表现就是「这个天空盒不支持光影」；原版路径的天空盒球面不吃雾，两者行为必须一致。
+ */
+class SkyboxShaderPackCompatTest {
+
+    private static final Path JAVA = Path.of("src/main/java");
+    private static final Path SHADERS = Path.of("src/main/resources/assets/starrailexpress/shaders/core");
+
+    @Test
+    void irisPathDrawsFogBeforeSkybox() throws Exception {
+        String mixin = Files.readString(JAVA.resolve(
+                "io/wifi/starrailexpress/mixin/compat/iris/IrisShaderPackFogMixin.java"));
+        int fog = mixin.indexOf("ShaderPackFog.render(");
+        int skybox = mixin.indexOf("ShaderPackSkybox.render(");
+        assertTrue(fog > 0, "光影路径必须补画 SRE 深度雾");
+        assertTrue(skybox > 0, "光影路径必须补画天空盒");
+        assertTrue(fog < skybox,
+                "光影路径必须先画雾、再画天空盒：深度雾会把天空整片涂成雾色，先画天空盒会被盖住");
+    }
+
+    @Test
+    void depthFogFullyCoversSkyPixels() throws Exception {
+        String fog = Files.readString(SHADERS.resolve("shader_pack_fog.fsh"));
+        assertTrue(fog.contains("float amount = 1.0;"),
+                "深度雾在天空（depth >= 1）处必须是整片雾色，天空盒只能画在它之后");
+    }
+
+    @Test
+    void everySkyboxTypeIsServedByTheShaderPackPipeline() throws Exception {
+        String pipeline = Files.readString(JAVA.resolve(
+                "io/wifi/starrailexpress/skybox/ShaderPackSkybox.java"));
+        assertTrue(pipeline.contains("currentActiveTypeIgnoringIris()"),
+                "光影路径必须复用地图当前天空盒类型，否则「银河」这类地图天空盒在光影下不会出现");
+        assertTrue(pipeline.contains("applyStyleUniforms"),
+                "光影路径必须复用与原版路径相同的程序化天空参数");
+    }
+
+    @Test
+    void everySkyboxTypeHasProceduralStyle() {
+        for (SkyboxType type : SkyboxType.values()) {
+            if (type == SkyboxType.NONE) {
+                assertTrue(type.getStyle() == null, "NONE 不应有天空参数");
+                continue;
+            }
+            SkyboxType.Style style = type.getStyle();
+            assertNotNull(style, type + " 缺少程序化天空参数，原版与光影路径都会画不出来");
+            assertTrue(style.mode() >= 0.0F && style.mode() <= 4.0F, type + " 的渲染模式超出着色器支持范围");
+        }
+        // 用户报障的类型：银河
+        assertNotNull(SkyboxType.GALAXY.getStyle(), "银河必须有程序化天空参数");
+    }
+
+    @Test
+    void bothShaderPathsImplementEverySkyboxMode() throws Exception {
+        String vanilla = Files.readString(SHADERS.resolve("station_sky.fsh"));
+        String iris = Files.readString(SHADERS.resolve("iris_skybox.fsh"));
+        for (String source : new String[]{vanilla, iris}) {
+            assertTrue(source.contains("SreMode"), "着色器必须按模式分支渲染");
+            assertTrue(source.contains("SreTaiji"), "着色器必须支持太极图案");
+            assertTrue(source.contains("starLayer"), "着色器必须支持程序化星点");
+            assertTrue(source.contains("fbm"), "着色器必须支持程序化星云");
+        }
+    }
+}

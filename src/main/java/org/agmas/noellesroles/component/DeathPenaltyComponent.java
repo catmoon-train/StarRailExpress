@@ -59,6 +59,39 @@ public class DeathPenaltyComponent implements RoleComponent, ServerTickingCompon
      */
     public boolean stickyPenalty = false;
 
+    /**
+     * 仅服务端：整局死亡惩罚生效前，「常规死亡惩罚」的快照。
+     *
+     * <p>整局死亡惩罚是<b>叠加</b>在常规惩罚之上的，而不是替换它：
+     * 旁观者（已死亡）本身带有一条死亡惩罚（镜头 / 位置 / 禁言限制），
+     * 如果整局惩罚把这条限制清掉，玩家用指令切换「参与 / 不参与」就会把死亡惩罚直接解除掉。
+     *
+     * <p>解除整局惩罚时按这份快照还原，旁观者的死亡惩罚才能继续生效。
+     */
+    private boolean regularSnapshotValid = false;
+    private long regularExpiry = 0;
+    private Vec3 regularPos = null;
+    private UUID regularCamera = null;
+    private boolean regularChatHidden = false;
+    private boolean regularMorePenalty = true;
+
+    /**
+     * 刷新「常规死亡惩罚」快照：记录当前限制与常规期限。
+     *
+     * <p>整局惩罚期间常规惩罚仍可能被更新（例如旁观者再次死亡时补发惩罚），
+     * 快照必须跟着更新，否则解除整局惩罚会还原出一条过期的惩罚。
+     *
+     * @param regularExpiry 常规惩罚的期限（绝对 tick，负数表示无限）
+     */
+    private void refreshRegularSnapshot(long regularExpiry) {
+        this.regularSnapshotValid = true;
+        this.regularExpiry = regularExpiry;
+        this.regularPos = this.limitPos;
+        this.regularCamera = this.limitCameraUUID;
+        this.regularChatHidden = this.chatHidden;
+        this.regularMorePenalty = this.morePenalty;
+    }
+
     // 客户端+服务端
     public Vec3 limitPos = null;
 
@@ -182,24 +215,24 @@ public class DeathPenaltyComponent implements RoleComponent, ServerTickingCompon
      * 仅服务端有效。
      */
     public void setPenaltyWithPositionLimit(long durationTicks, Vec3 pos, boolean morePenalty) {
-        // 整局死亡惩罚期间不接受其它惩罚覆盖
-        if (this.stickyPenalty) {
-            return;
-        }
         if (!(player instanceof ServerPlayer sp)) {
             return;
         }
-        if (durationTicks < 0) {
-            this.penaltyExpiry = -1;
-        } else {
-            this.penaltyExpiry = SRE.getTicksFromGameStart() + durationTicks;
-        }
+        long expiry = durationTicks < 0 ? -1 : SRE.getTicksFromGameStart() + durationTicks;
         if (pos != null) {
             this.limitPos = pos;
             sp.teleportTo(pos.x, pos.y, pos.z);
         }
         this.limitCameraUUID = null;
         this.morePenalty = morePenalty;
+        if (this.stickyPenalty) {
+            // 整局惩罚期间：常规惩罚的限制照旧生效，期限由整局惩罚接管为无限；
+            // 常规期限记进快照，解除整局惩罚时还原。
+            this.penaltyExpiry = -1;
+            refreshRegularSnapshot(expiry);
+        } else {
+            this.penaltyExpiry = expiry;
+        }
         sync();
     }
 
@@ -213,39 +246,36 @@ public class DeathPenaltyComponent implements RoleComponent, ServerTickingCompon
      * 仅服务端有效。
      */
     public void setPenaltyWithCameraLimit(long durationTicks, Entity cameraEntity, boolean morePenalty) {
-        // 整局死亡惩罚期间不接受其它惩罚覆盖
-        if (this.stickyPenalty) {
-            return;
-        }
         if (!(player instanceof ServerPlayer sp)) {
             return;
         }
-        if (durationTicks < 0) {
-            this.penaltyExpiry = -1;
-        } else {
-            this.penaltyExpiry = SRE.getTicksFromGameStart() + durationTicks;
-        }
+        long expiry = durationTicks < 0 ? -1 : SRE.getTicksFromGameStart() + durationTicks;
         if (cameraEntity != null) {
             this.limitCameraUUID = cameraEntity.getUUID();
             sp.setCamera(cameraEntity);
         }
         this.limitPos = null;
         this.morePenalty = morePenalty;
+        if (this.stickyPenalty) {
+            // 同上：整局惩罚只接管期限，不吃掉镜头限制。
+            this.penaltyExpiry = -1;
+            refreshRegularSnapshot(expiry);
+        } else {
+            this.penaltyExpiry = expiry;
+        }
         sync();
     }
 
     public void setPenalty(long durationTicks, boolean morePenalty) {
-        // 整局死亡惩罚期间不接受其它惩罚覆盖
-        if (this.stickyPenalty) {
-            return;
-        }
         this.morePenalty = morePenalty;
-        if (durationTicks < 0) {
+        long expiry = durationTicks < 0 ? -1 : SRE.getTicksFromGameStart() + durationTicks;
+        if (this.stickyPenalty) {
+            // 同上：整局惩罚只接管期限。
             this.penaltyExpiry = -1;
-            sync();
-            return;
+            refreshRegularSnapshot(expiry);
+        } else {
+            this.penaltyExpiry = expiry;
         }
-        this.penaltyExpiry = SRE.getTicksFromGameStart() + durationTicks;
         sync();
     }
 
@@ -280,6 +310,60 @@ public class DeathPenaltyComponent implements RoleComponent, ServerTickingCompon
             this.stickyPenalty = false;
             this.init();
         }
+    }
+
+    /**
+     * 设置 / 取消「整局死亡惩罚」，但<b>保留玩家原有的常规死亡惩罚</b>。
+     *
+     * <p>与 {@link #setStickyPenalty(boolean)} 的区别：整局惩罚是叠加在常规惩罚之上的，
+     * 施加时不清空镜头 / 位置 / 禁言限制，解除时按快照把常规惩罚还原回来，而不是直接清空。
+     *
+     * <p>「未参与本局游戏」用的就是这一套：旁观者（已死亡）本来带着一条死亡惩罚，
+     * 如果整局惩罚把限制清掉，玩家用 {@code /tmm:participate} 切换参与 / 不参与状态时，
+     * 死亡惩罚就会被「结束」——这不符合预期，所以这里必须保留并还原。
+     *
+     * <p>仅服务端有效。
+     *
+     * @param sticky true = 施加整局惩罚，false = 解除并还原常规惩罚
+     */
+    public void setStickyPenaltyKeepingRegular(boolean sticky) {
+        if (player.level().isClientSide) {
+            return;
+        }
+        if (sticky) {
+            if (this.stickyPenalty) {
+                return;
+            }
+            // 快照常规惩罚：解除整局惩罚时按它还原。
+            refreshRegularSnapshot(this.penaltyExpiry);
+            this.stickyPenalty = true;
+            this.penaltyExpiry = -1;
+            this.morePenalty = true;
+            // 刻意不清空 limitPos / limitCameraUUID / chatHidden：
+            // 旁观者的死亡惩罚限制要继续生效，不能因为切换参与状态被抹掉。
+            sync();
+            return;
+        }
+        if (!this.stickyPenalty) {
+            return;
+        }
+        this.stickyPenalty = false;
+        if (!this.regularSnapshotValid) {
+            // 没有快照（例如整局惩罚是别处施加的）：退回旧行为，直接清空。
+            this.init();
+            return;
+        }
+        this.regularSnapshotValid = false;
+        this.penaltyExpiry = this.regularExpiry;
+        this.limitPos = this.regularPos;
+        this.limitCameraUUID = this.regularCamera;
+        this.chatHidden = this.regularChatHidden;
+        this.morePenalty = this.regularMorePenalty;
+        // 还原后没有镜头限制时，把镜头还回自己，避免停在别人的视角上。
+        if (this.limitCameraUUID == null && player instanceof ServerPlayer sp) {
+            sp.setCamera(sp);
+        }
+        sync();
     }
 
     /**
@@ -338,6 +422,8 @@ public class DeathPenaltyComponent implements RoleComponent, ServerTickingCompon
         if (this.stickyPenalty) {
             return;
         }
+        // 惩罚被清空，快照同时作废：否则之后解除整局惩罚会还原出一条早就该消失的旧惩罚。
+        this.regularSnapshotValid = false;
         this.penaltyExpiry = 0;
         if (!player.level().isClientSide) {
             if (limitCameraUUID != null) {
