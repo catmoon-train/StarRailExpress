@@ -350,6 +350,7 @@ public class ModRoles {
     public static final ResourceLocation IMITATOR_ID = Noellesroles.id("imitator");
     public static final ResourceLocation NOSTALGIST_ID = Noellesroles.id("nostalgist");
     public static final ResourceLocation WRAITH_ASSASSIN_ID = Noellesroles.id("wraith_assassin");
+    public static final ResourceLocation SCATTERER_ID = Noellesroles.id("scatterer");
 
     // 中立阵营
     public static final ResourceLocation STALKER_ID = Noellesroles.id("stalker");
@@ -3732,6 +3733,10 @@ public class ModRoles {
             TMMRoles.CIVILIAN.getMaxSprintTime(),
             false)).setCanSeeCoin(true).setDefaultMax(0);
 
+    public static SRERole SCATTERER = TMMRoles.registerRole(
+            new org.agmas.noellesroles.game.roles.killer.scatterer.ScattererRole(SCATTERER_ID))
+            .setRoleData(ScattererRoleData::new).setCanSeeCoin(true).setDefaultMax(1);
+
     public static SRERole BLOOD_FEUDIST = TMMRoles.registerRole(new NormalRole(
             BLOOD_FEUDIST_ID, // 角色 ID
             new Color(178, 34, 34).getRGB(), // 暗红色 - 代表复仇与愤怒
@@ -4276,6 +4281,7 @@ public class ModRoles {
         DREAM.setAddedVersion("4.3");
         EMBALMER.setAddedVersion("4.3");
         SKINCRAWLER.setAddedVersion("4.3");
+        SCATTERER.setAddedVersion("4.5");
         PHANTOM_MUSICIAN.setAddedVersion("4.3");
     }
 }

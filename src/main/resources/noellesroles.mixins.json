@@ -62,6 +62,9 @@
     "PlayerClimbStateMixin",
     "LimpTravelMixin",
     "ScoutClimbTravelMixin",
+    "roles.scatterer.ScattererMovePacketMixin",
+    "roles.scatterer.ScattererDimensionsMixin",
+    "roles.scatterer.ScattererCopyMenuMixin",
     "client.general.GhostStatePlayerRenderer",
     "fake_steve.FakeSteveServerInputMixin",
     "item.SealedArtifactEatMixin",
@@ -126,6 +129,9 @@
     "defaultRequire": 1
   },
   "client": [
+    "client.scatterer.ScattererCameraMixin",
+    "client.scatterer.ScattererEntityRenderMixin",
+    "client.scatterer.ScattererGameRenderMixin",
     "ChairHoveredSlotAccessor",
     "ChairCreativeTabAccessor",
     "ChairCreativeSlotMixin",

@@ -1,0 +1,7 @@
+{
+  "targets": ["scatterer_swap"],
+  "passes": [
+    {"name": "scatterer_possession", "intarget": "minecraft:main", "outtarget": "scatterer_swap"},
+    {"name": "blit", "intarget": "scatterer_swap", "outtarget": "minecraft:main"}
+  ]
+}

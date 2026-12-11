@@ -69,6 +69,7 @@ import org.agmas.noellesroles.role_data.innocence.ReturnTravelerRoleData;
 import org.agmas.noellesroles.role_data.innocence.RiftWalkerRoleData;
 import org.agmas.noellesroles.role_data.innocence.SaltedFishRoleData;
 import org.agmas.noellesroles.role_data.killer.BloodFeudistRoleData;
+import org.agmas.noellesroles.role_data.killer.ScattererRoleData;
 import org.agmas.noellesroles.role_data.killer.DIORoleData;
 import org.agmas.noellesroles.role_data.killer.DelayerRoleData;
 import org.agmas.noellesroles.role_data.killer.EmbalmerRoleData;
@@ -1460,6 +1461,17 @@ public class ModRolesInitialEventRegister {
                             .ifPresent(BloodFeudistRoleData::toggleEffects);
                     return true;
                 }).toggleable(true).build());
+
+        // 散相客的残响是独立的第二技能，借相选择走背包控件。
+        RoleSkill.register(ModRoles.SCATTERER,
+                RoleSkill.skill(ScattererRoleData.SKILL, "skill.noellesroles.scatterer.reform",
+                        context -> RoleData.getOptional(ScattererRoleData.class, context.player())
+                                .map(data -> data.useSkill(context.player())).orElse(false))
+                        .showOnHud(true).initialCooldownSeconds(20).recordReplay().build(),
+                RoleSkill.skill(SRE.id("scatterer_echo"), "skill.noellesroles.scatterer.echo",
+                        context -> RoleData.getOptional(ScattererRoleData.class, context.player())
+                                .map(data -> data.useEcho(context.player())).orElse(false))
+                        .showOnHud(true).cooldownSeconds(35).recordReplay().build());
 
         // 钟表匠技能注册：削减他人回合时间
         RoleSkill.register(ModRoles.CLOCKMAKER, RoleSkill.skill(

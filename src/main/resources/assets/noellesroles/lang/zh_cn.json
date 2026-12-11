@@ -2572,6 +2572,19 @@
   "item.noellesroles.fake_bat": "假球棒",
   "item.noellesroles.fake_psycho_mode": "假疯狂模式",
   "item.noellesroles.fake_grenade": "假手雷",
+  "item.noellesroles.scatter_decoy": "空壳模具刀",
+  "item.noellesroles.scatter_burst": "留形扣",
+  "item.noellesroles.scatter_core": "补形针",
+  "screen.noellesroles.scatterer.form.self": "默认",
+  "screen.noellesroles.scatterer.form.bat": "蝙蝠",
+  "screen.noellesroles.scatterer.form.pig": "猪",
+  "screen.noellesroles.scatterer.form.corpse": "尸体",
+  "screen.noellesroles.scatterer.form.no_target": "没有可用目标",
+  "screen.noellesroles.scatterer.form.player": "%s（%s/%s）",
+  "message.noellesroles.scatterer.core_limit": "补形针购买次数已达上限（%s次）。",
+  "death_reason.noellesroles.scatterer_reform": "散相重组",
+  "death_reason.noellesroles.scatterer_possessed": "灵魂夺身",
+  "role.noellesroles.scatterer": "散相客",
   "item.noellesroles.fake_lockpick": "假开锁器",
   "item.noellesroles.fake_crowbar": "假撬棍",
   "hud.creeper.ignite": "按下 %s 花费300金币引燃自身",
@@ -6101,5 +6114,7 @@
   "message.noellesroles.striker.ball_stomped_owner": "你的比赛用球被踩碎了！",
   "message.noellesroles.striker.bypassed_player": "经过 %s！移速 +%s%%，持续时间 +1.5s",
   "message.noellesroles.striker.positioning_ended": "「跑位」已结束，开始计算 60 秒冷却",
-  "message.noellesroles.auto_mechanic.chairs_inherited": "你继承了 %s 留下的改装轮椅。"
+  "message.noellesroles.auto_mechanic.chairs_inherited": "你继承了 %s 留下的改装轮椅。",
+  "skill.noellesroles.scatterer.reform": "散相 / 重组",
+  "skill.noellesroles.scatterer.echo": "残响"
 }
