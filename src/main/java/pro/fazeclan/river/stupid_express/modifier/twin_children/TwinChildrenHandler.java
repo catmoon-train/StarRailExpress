@@ -377,7 +377,11 @@ public final class TwinChildrenHandler {
             // 反重力时检查头顶方块的下表面，正常重力时检查脚下方块的上表面，且不做穿方块传送。
             ServerPlayer survivor = lower != null && isAlivePlayer(lower) ? lower
                     : upper != null && isAlivePlayer(upper) ? upper : null;
-            boolean survivorFlipped = survivor != null && GravityFlipEffect.isFlipped(survivor);
+            // 不能在这里现场查 isFlipped：下方双生子刚被击杀就变旁观者，
+            // isFlippedRaw 会因 !isAlive/isSpectator 失效；若 raw 状态本来就只在下方
+            // 玩家身上，上方玩家也失去联动来源。必须用叠合期间缓存的方向，
+            // 否则跳过落位、removeHalfScale 会把倒立的上方玩家顶进天花板。
+            boolean survivorFlipped = pair.flippedWhileStacked;
             boolean wasStacked = TwinChildrenHandler.isStackedLower(lower)
                     && lower.getFirstPassenger() == upper;
             dismount(lower, upper);
@@ -434,6 +438,10 @@ public final class TwinChildrenHandler {
         }
 
         refreshStackedCollision(lower, upper);
+        // 双方都存活且确认叠合时记下重力方向，供一方死亡后的落位使用。
+        // 此刻下方玩家尚未死亡，isFlipped 能同时反映自己与同伴的 raw 状态。
+        pair.flippedWhileStacked = GravityFlipEffect.isFlipped(lower)
+                || GravityFlipEffect.isFlipped(upper);
         syncStackedRide(lower);
         if (remounted) {
             // 重新成为叠体的双方必须重新下发反重力状态（另一人可能刚踩过反重力方块）。
@@ -606,6 +614,11 @@ public final class TwinChildrenHandler {
         private final UUID upper;
         /** 见 {@link #separate(Pair, MinecraftServer)} 与 {@link #updateMount}。 */
         private volatile boolean separated;
+        /**
+         * 叠合期间最近一次确认的重力方向。一方死亡后会变旁观者，
+         * {@code GravityFlipEffect.isFlipped} 当场查询会失效，落位必须用这个提前缓存的值。
+         */
+        private volatile boolean flippedWhileStacked;
 
         private Pair(UUID lower, UUID upper) {
             this.lower = lower;
