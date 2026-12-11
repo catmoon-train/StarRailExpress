@@ -123,6 +123,7 @@
     "client.LocalPlayerSkinMixin",
     "client.MinecraftProfileAccessor",
     "client.StationSkyMixin",
+    "client.FlashlightLightEngineMixin",
     "client.TrueDarknessLightmapTextureManagerMixin",
     "client.hakoniwa.HakoniwaEntityCullMixin",
     "client.hakoniwa.HakoniwaRenderChunkRegionMixin",
