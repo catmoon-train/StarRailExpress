@@ -136,6 +136,9 @@ public final class MapEditorClient {
     private static MapEditorNetwork.MapOverlapConflictS2CPayload pendingConflict = null;
     private static String statusBanner = "";
     private static long statusBannerUntilMs = 0L;
+    private static boolean operationBusy;
+    private static String operationStatus = "";
+    static boolean operationBusy() { return operationBusy; }
 
     private static ToolMode toolMode = ToolMode.GIZMO_MOVE;
     private static AxisLock axisLock = AxisLock.FREE;
@@ -167,6 +170,13 @@ public final class MapEditorClient {
 
         ClientPlayNetworking.registerGlobalReceiver(MapEditorNetwork.MapEditorStateS2CPayload.ID, (payload, ctx) ->
                 ctx.client().execute(() -> applyState(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(MapEditorNetwork.OperationStatus.ID, (payload, ctx) ->
+                ctx.client().execute(() -> {
+                    operationBusy = payload.busy();
+                    operationStatus = payload.message();
+                    showBanner(operationStatus);
+                    if (ctx.client().screen instanceof MapEditorWorkbenchScreen wb) wb.onDataUpdated();
+                }));
         ClientPlayNetworking.registerGlobalReceiver(MapEditorNetwork.MapPackageListS2CPayload.ID, (payload, ctx) ->
                 ctx.client().execute(() -> {
                     mapList = payload.maps() != null ? List.copyOf(payload.maps()) : List.of();
@@ -265,6 +275,8 @@ public final class MapEditorClient {
         manifest = null;
         mapList = List.of();
         pendingConflict = null;
+        operationBusy = false;
+        operationStatus = "";
         cancelGrab();
     }
 
@@ -367,6 +379,7 @@ public final class MapEditorClient {
     }
 
     public static String statusBanner() {
+        if (operationBusy) return operationStatus;
         return System.currentTimeMillis() <= statusBannerUntilMs ? statusBanner : "";
     }
 

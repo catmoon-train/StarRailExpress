@@ -101,6 +101,8 @@ public final class FastMapPaster {
      * 读取完成后在后台线程完成字符串调色板编码与稀疏段打包。
      */
     public static CompletableFuture<MapBlockPayload> captureRegionAsync(ServerLevel level, BoundingBox box) {
+        try { MapTerrain.check(level, box); }
+        catch (RuntimeException error) { return CompletableFuture.failedFuture(error); }
         CompletableFuture<MapBlockPayload> future = new CompletableFuture<>();
         CaptureJob job = new CaptureJob(level, box, future);
         ACTIVE_JOBS.add(job);
@@ -113,11 +115,18 @@ public final class FastMapPaster {
         private final CompletableFuture<MapBlockPayload> future;
         private final int sizeX, sizeY, sizeZ;
         private final List<ChunkPos> chunks = new ArrayList<>();
-        private final List<CapturedBlock> capturedBlocks = new ArrayList<>();
+        private final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<int[]> capturedSections = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+        private final it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap<BlockState> paletteIndices = new it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap<>();
+        private final List<BlockState> states = new ArrayList<>();
         private final List<MapBlockPayload.BlockEntityEntry> capturedBEs = new ArrayList<>();
         private int chunkCursor = 0;
 
-        private record CapturedBlock(int lx, int ly, int lz, BlockState state) {
+        private int intern(BlockState state) {
+            int index = paletteIndices.getInt(state);
+            if (index != 0) return index;
+            states.add(state);
+            paletteIndices.put(state, states.size());
+            return states.size();
         }
 
         private CaptureJob(ServerLevel level, BoundingBox box, CompletableFuture<MapBlockPayload> future) {
@@ -176,8 +185,11 @@ public final class FastMapPaster {
                                 int rz = wz & 15;
                                 for (int wx = xStart; wx <= xEnd; wx++) {
                                     BlockState state = section.getBlockState(wx & 15, ry, rz);
+                                    int lx = wx - box.minX();
                                     if (!state.isAir()) {
-                                        capturedBlocks.add(new CapturedBlock(wx - box.minX(), ly, lz, state));
+                                        long key = packSec(lx >> 4, ly >> 4, lz >> 4);
+                                        var indices = capturedSections.computeIfAbsent(key, k -> new int[MapBlockPayload.SECTION_VOLUME]);
+                                        indices[MapBlockPayload.localIndex(lx & 15, ly & 15, lz & 15)] = intern(state);
                                     }
                                     if (state.hasBlockEntity()) {
                                         mutablePos.set(wx, wy, wz);
@@ -202,19 +214,20 @@ public final class FastMapPaster {
                 }
 
                 if (chunkCursor >= chunks.size()) {
-                    // 把耗时的调色板字符串化与稀疏段构建交给后台线程
-                    List<CapturedBlock> blocksRef = capturedBlocks;
-                    List<MapBlockPayload.BlockEntityEntry> beRef = capturedBEs;
                     MapAsyncExecutor.runAsync(() -> {
                         try {
-                            MapBlockPayload.Builder builder = new MapBlockPayload.Builder(sizeX, sizeY, sizeZ);
-                            for (CapturedBlock cb : blocksRef) {
-                                builder.setBlock(cb.lx, cb.ly, cb.lz, BlockStateSerializer.encode(cb.state));
+                            var palette = new ArrayList<String>(states.size() + 1);
+                            palette.add(MapBlockPayload.AIR_SPEC);
+                            for (BlockState state : states) palette.add(BlockStateSerializer.encode(state));
+                            var sections = new ArrayList<MapBlockPayload.Section>(capturedSections.size());
+                            for (var entry : capturedSections.long2ObjectEntrySet()) {
+                                long key = entry.getLongKey();
+                                sections.add(new MapBlockPayload.Section((int) (key >>> 40), (int) (key & 0xFFFFF),
+                                        (int) ((key >>> 20) & 0xFFFFF), entry.getValue()));
                             }
-                            for (MapBlockPayload.BlockEntityEntry be : beRef) {
-                                builder.addBlockEntity(be.lx(), be.ly(), be.lz(), be.nbt());
-                            }
-                            future.complete(builder.build());
+                            sections.sort(java.util.Comparator.comparingInt((MapBlockPayload.Section s) -> s.sx)
+                                    .thenComparingInt(s -> s.sz).thenComparingInt(s -> s.sy));
+                            future.complete(new MapBlockPayload(sizeX, sizeY, sizeZ, palette, sections, capturedBEs));
                         } catch (Throwable t) {
                             future.completeExceptionally(t);
                         }
@@ -244,6 +257,8 @@ public final class FastMapPaster {
             future.complete(new PasteStats(0, 0, 0, 0, 0L));
             return future;
         }
+        try { MapTerrain.check(level, MapTerrain.bounds(targetOrigin, payload.sizeX, payload.sizeY, payload.sizeZ)); }
+        catch (RuntimeException error) { return CompletableFuture.failedFuture(error); }
         // 在后台线程预解析调色板并构建按局部段键索引的 O(1) 查找表
         MapAsyncExecutor.supplyAsync(() -> preparePlan(payload)).whenComplete((plan, err) -> {
             if (err != null) {
@@ -474,6 +489,7 @@ public final class FastMapPaster {
                                 if (oldBE != null) {
                                     Clearable.tryClear(oldBE);
                                     chunk.removeBlockEntity(mutablePos);
+                                    modified = true;
                                 }
                             }
 
@@ -507,17 +523,16 @@ public final class FastMapPaster {
             for (MapBlockPayload.BlockEntityEntry entry : pendingBEs) {
                 BlockPos dstPos = origin.offset(entry.lx(), entry.ly(), entry.lz());
                 BlockState dstState = chunk.getBlockState(dstPos);
-                if (!dstState.hasBlockEntity()) continue;
+                if (!dstState.hasBlockEntity()) throw new IllegalStateException("地图方块实体和目标方块不匹配: " + dstPos);
                 CompoundTag tag = entry.nbt().copy();
                 tag.putInt("x", dstPos.getX());
                 tag.putInt("y", dstPos.getY());
                 tag.putInt("z", dstPos.getZ());
                 BlockEntity be = BlockEntity.loadStatic(dstPos, dstState, tag, level.registryAccess());
-                if (be != null) {
-                    chunk.setBlockEntity(be);
-                    be.setChanged();
-                    blockEntitiesRestored++;
-                }
+                if (be == null) throw new IllegalStateException("地图方块实体加载失败: " + dstPos);
+                chunk.setBlockEntity(be);
+                be.setChanged();
+                blockEntitiesRestored++;
             }
 
             // 批量更新光照

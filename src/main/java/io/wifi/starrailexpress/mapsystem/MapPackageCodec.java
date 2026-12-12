@@ -72,29 +72,27 @@ public final class MapPackageCodec {
     private MapPackageCodec() {
     }
 
+    record Encoded(byte[] bytes, String sha256) {}
+
     public static byte[] encode(MapPackageManifest manifest, MapBlockPayload blocks) throws IOException {
-        if (manifest == null) {
-            throw new IOException("Map manifest cannot be null");
-        }
-        manifest.ensureDefaults();
-        boolean hasBlocks = blocks != null && !blocks.isEmpty();
+        return encodeWithHash(manifest, blocks).bytes();
+    }
+
+    static Encoded encodeWithHash(MapPackageManifest manifest, MapBlockPayload blocks) throws IOException {
+        byte[] raw = blocks != null && !blocks.isEmpty() ? encodeBlockPayload(blocks) : null;
+        if (raw != null && raw.length > MAX_BLOCKS_BYTES) throw new IOException("Block volume too large: " + raw.length);
+        return encodeFrames(manifest, raw == null ? 0 : raw.length, raw == null ? null : deflate(raw, 6));
+    }
+
+    private static Encoded encodeFrames(MapPackageManifest manifest, int rawBlockLength, byte[] blocksCompressed) throws IOException {
+        if (manifest == null) throw new IOException("Map manifest cannot be null");
+        boolean hasBlocks = blocksCompressed != null;
         int flags = hasBlocks ? FLAG_HAS_BLOCKS : 0;
-
-        byte[] manifestRaw = MapPackageManifest.toJson(manifest).getBytes(StandardCharsets.UTF_8);
-        if (manifestRaw.length > MAX_MANIFEST_BYTES) {
-            throw new IOException("Manifest too large: " + manifestRaw.length);
-        }
+        byte[] manifestRaw = MapPackageManifest.toJson(manifest.ensureDefaults()).getBytes(StandardCharsets.UTF_8);
+        if (manifestRaw.length > MAX_MANIFEST_BYTES) throw new IOException("Manifest too large: " + manifestRaw.length);
         byte[] manifestCompressed = deflate(manifestRaw, 6);
-
-        byte[] blocksRaw = null;
-        byte[] blocksCompressed = null;
-        if (hasBlocks) {
-            blocksRaw = encodeBlockPayload(blocks);
-            if (blocksRaw.length > MAX_BLOCKS_BYTES) {
-                throw new IOException("Block volume too large: " + blocksRaw.length);
-            }
-            blocksCompressed = deflate(blocksRaw, 6);
-        }
+        if (manifestCompressed.length > MAX_MANIFEST_BYTES || hasBlocks && blocksCompressed.length > MAX_BLOCKS_BYTES)
+            throw new IOException("Compressed map frame too large");
 
         // SHA-256 over the compressed payload frames (deterministic integrity check)
         MessageDigest md = sha256Digest();
@@ -117,12 +115,12 @@ public final class MapPackageCodec {
             data.write(manifestCompressed);
 
             if (hasBlocks) {
-                data.writeInt(blocksRaw.length);
+                data.writeInt(rawBlockLength);
                 data.writeInt(blocksCompressed.length);
                 data.write(blocksCompressed);
             }
         }
-        return out.toByteArray();
+        return new Encoded(out.toByteArray(), HexFormat.of().formatHex(hashBytes));
     }
 
     public static MapPackage decode(byte[] bytes) throws IOException {
@@ -182,25 +180,35 @@ public final class MapPackageCodec {
         return new Header(version, flags, hash, manifestRawLen, manifestCompressedLen);
     }
 
+    record ImportFrames(MapPackage pkg, int blockLength, byte[] compressedBlocks) {
+        Encoded encodeManifest(MapPackageManifest manifest) throws IOException {
+            return encodeFrames(manifest, blockLength, compressedBlocks);
+        }
+    }
+
+    static ImportFrames readImportFrames(Path file) throws IOException {
+        try (var data = new DataInputStream(new BufferedInputStream(Files.newInputStream(file), 32768))) {
+            return readFrames(data, true);
+        }
+    }
+
     private static MapPackage decodeStream(DataInputStream data, boolean verifyHash) throws IOException {
+        return readFrames(data, verifyHash).pkg();
+    }
+
+    private static ImportFrames readFrames(DataInputStream data, boolean verifyHash) throws IOException {
         Header header = readHeader(data);
         byte[] manifestCompressed = readExact(data, header.manifestCompressedLen, MAX_MANIFEST_BYTES);
-        byte[] manifestRaw = inflate(manifestCompressed, header.manifestRawLen);
-        MapPackageManifest manifest = MapPackageManifest.fromJson(new String(manifestRaw, StandardCharsets.UTF_8));
-
-        MapBlockPayload blocks = null;
+        int blocksRawLen = 0;
         byte[] blocksCompressed = null;
         if ((header.flags & FLAG_HAS_BLOCKS) != 0) {
-            int blocksRawLen = data.readInt();
+            blocksRawLen = data.readInt();
             int blocksCompressedLen = data.readInt();
-            if (blocksRawLen < 0 || blocksRawLen > MAX_BLOCKS_BYTES
-                    || blocksCompressedLen < 0 || blocksCompressedLen > MAX_BLOCKS_BYTES) {
+            if (blocksRawLen <= 0 || blocksRawLen > MAX_BLOCKS_BYTES || blocksCompressedLen <= 0)
                 throw new IOException("Invalid block frame length");
-            }
             blocksCompressed = readExact(data, blocksCompressedLen, MAX_BLOCKS_BYTES);
-            byte[] blocksRaw = inflate(blocksCompressed, blocksRawLen);
-            blocks = decodeBlockPayload(blocksRaw);
         }
+        if (data.read() != -1) throw new IOException("Unexpected bytes after map package");
 
         if (verifyHash) {
             MessageDigest md = sha256Digest();
@@ -213,7 +221,10 @@ public final class MapPackageCodec {
                 throw new IOException("Map package integrity check failed (SHA-256 mismatch)");
             }
         }
-        return new MapPackage(manifest, blocks, HexFormat.of().formatHex(header.hash));
+        var manifest = MapPackageManifest.fromJson(new String(inflate(manifestCompressed, header.manifestRawLen), StandardCharsets.UTF_8));
+        var blocks = blocksCompressed == null ? null : decodeBlockPayload(inflate(blocksCompressed, blocksRawLen));
+        if (blocks != null) manifest.blockSize = new MapPackageManifest.IntPos(blocks.sizeX, blocks.sizeY, blocks.sizeZ);
+        return new ImportFrames(new MapPackage(manifest, blocks, HexFormat.of().formatHex(header.hash)), blocksRawLen, blocksCompressed);
     }
 
     // ======================== Block Payload Encoding ========================
@@ -301,9 +312,8 @@ public final class MapPackageCodec {
             int sizeX = data.readInt();
             int sizeY = data.readInt();
             int sizeZ = data.readInt();
-            if (sizeX < 0 || sizeY < 0 || sizeZ < 0) {
-                throw new IOException("Negative map dimensions");
-            }
+            try { MapTerrain.bounds(net.minecraft.core.BlockPos.ZERO, sizeX, sizeY, sizeZ); }
+            catch (RuntimeException e) { throw new IOException("Invalid block dimensions", e); }
 
             int paletteSize = data.readInt();
             if (paletteSize < 1 || paletteSize > MAX_PALETTE_SIZE) {
@@ -319,10 +329,14 @@ public final class MapPackageCodec {
                 throw new IOException("Invalid section count: " + sectionCount);
             }
             List<MapBlockPayload.Section> sections = new ArrayList<>(sectionCount);
+            var sectionKeys = new java.util.HashSet<Long>();
             for (int i = 0; i < sectionCount; i++) {
                 int sx = data.readShort();
                 int sy = data.readShort();
                 int sz = data.readShort();
+                if (sx < 0 || sy < 0 || sz < 0 || sx * 16 >= sizeX || sy * 16 >= sizeY || sz * 16 >= sizeZ
+                        || !sectionKeys.add(((long) sx << 32) | ((long) sy << 16) | sz))
+                    throw new IOException("Invalid or duplicated block section");
                 int mode = data.readUnsignedByte();
                 if (mode == MODE_UNIFORM) {
                     int idx = readVarInt(data);
@@ -373,10 +387,14 @@ public final class MapPackageCodec {
                 throw new IOException("Invalid block entity count: " + beCount);
             }
             List<MapBlockPayload.BlockEntityEntry> blockEntities = new ArrayList<>(beCount);
+            var entityPositions = new java.util.HashSet<Long>();
             for (int i = 0; i < beCount; i++) {
                 int lx = data.readInt();
                 int ly = data.readInt();
                 int lz = data.readInt();
+                if (lx < 0 || ly < 0 || lz < 0 || lx >= sizeX || ly >= sizeY || lz >= sizeZ
+                        || !entityPositions.add(net.minecraft.core.BlockPos.asLong(lx, ly, lz)))
+                    throw new IOException("Invalid or duplicated block entity position");
                 int nbtLen = data.readInt();
                 if (nbtLen < 0 || nbtLen > MAX_BE_NBT_BYTES) {
                     throw new IOException("Invalid block entity NBT length: " + nbtLen);
@@ -389,6 +407,8 @@ public final class MapPackageCodec {
                     }
                 }
             }
+            if (data.read() != -1 || !MapBlockPayload.AIR_SPEC.equals(palette.getFirst()))
+                throw new IOException("Invalid block frame or missing air palette index");
             return new MapBlockPayload(sizeX, sizeY, sizeZ, palette, sections, blockEntities);
         }
     }
