@@ -481,12 +481,10 @@ public final class Agent47Role extends CustomWinnerRole {
             return InteractionResultHolder.fail(stack);
         }
 
-        int pickIndex = agent47.getRandom().nextInt(data.hiddenTargets.size());
-        UUID revealedId = data.hiddenTargets.remove(pickIndex);
-        if (!data.explicitTargets.contains(revealedId)) {
-            data.explicitTargets.add(revealedId);
+        UUID revealedId = revealRandomHiddenTarget(agent47);
+        if (revealedId == null) {
+            return InteractionResultHolder.fail(stack);
         }
-        data.sync();
 
         if (!agent47.isCreative()) {
             stack.shrink(1);
@@ -501,6 +499,29 @@ public final class Agent47Role extends CustomWinnerRole {
                         .withStyle(ChatFormatting.GOLD),
                 true);
         return InteractionResultHolder.consume(stack);
+    }
+
+    /**
+     * 随机把一个隐藏目标转为明确目标。
+     *
+     * <p>情报道具与「领袖招募代号47为追随者」共用这一份逻辑，避免两处逻辑走偏。</p>
+     *
+     * @param agent47 代号47玩家
+     * @return 被揭示的目标 UUID；没有隐藏目标（或没有代号47数据）时返回 {@code null}
+     */
+    @Nullable
+    public static UUID revealRandomHiddenTarget(ServerPlayer agent47) {
+        Agent47RoleData data = data(agent47);
+        if (data == null || data.hiddenTargets.isEmpty()) {
+            return null;
+        }
+        int pickIndex = agent47.getRandom().nextInt(data.hiddenTargets.size());
+        UUID revealedId = data.hiddenTargets.remove(pickIndex);
+        if (!data.explicitTargets.contains(revealedId)) {
+            data.explicitTargets.add(revealedId);
+        }
+        data.sync();
+        return revealedId;
     }
 
     @Nullable

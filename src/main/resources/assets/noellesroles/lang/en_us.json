@@ -6231,5 +6231,9 @@
   "message.noellesroles.lead_actor.no_director": "No living Director to teleport to!",
   "message.noellesroles.lead_actor.teleported_to_director": "Teleported to the Director!",
   "message.noellesroles.leader.director_bonus_follower": "As the Leader's follower, you gain 100 coins and %s random Films; your Lead Actor gains permanent Speed I!",
-  "message.noellesroles.leader.director_bonus": "You recruited the Director and received a Knife and a One-Time Revolver!"
+  "message.noellesroles.leader.director_bonus": "You recruited the Director and received a Knife and a One-Time Revolver!",
+  "message.noellesroles.leader.agent47_target_revealed": "One of your hidden targets is now an explicit target: %s",
+  "message.noellesroles.leader.agent47_no_hidden_target": "You have no hidden target to reveal right now.",
+  "message.noellesroles.leader.agent47_bonus_follower": "As the Leader's follower, you gained a knife!",
+  "message.noellesroles.leader.agent47_bonus": "You recruited Agent 47 and received a knife!"
 }

@@ -38,6 +38,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.content.item.FilmItem;
+import org.agmas.noellesroles.game.roles.neutral.agent47.Agent47Role;
 import org.agmas.noellesroles.game.roles.neutral.director.DirectorOpeningManager;
 import org.agmas.noellesroles.game.roles.neutral.director.DirectorRole;
 import org.agmas.noellesroles.game.roles.neutral.director.DirectorWeaponType;
@@ -226,6 +227,7 @@ public final class LeaderFollowerEffects {
 
             case "rival_blades" -> applyRivalBlades(leader, follower);
             case "director" -> applyDirector(leader, follower);
+            case "agent47" -> applyAgent47(leader, follower);
             default -> applyGeneric(leader, follower);
         }
     }
@@ -627,6 +629,40 @@ public final class LeaderFollowerEffects {
         leader.displayClientMessage(
                 Component.translatable("message.noellesroles.leader.director_bonus"),
                 false);
+    }
+
+    /** 追随者：代号47——代号47的一个随机隐藏目标立即转为明确目标，领袖与追随者各获得一把刀。 */
+    private static void applyAgent47(ServerPlayer leader, ServerPlayer follower) {
+        UUID revealed = Agent47Role.revealRandomHiddenTarget(follower);
+        giveKnife(leader);
+        giveKnife(follower);
+        if (revealed != null) {
+            ServerPlayer revealedPlayer = follower.serverLevel().getServer().getPlayerList().getPlayer(revealed);
+            Component targetName = revealedPlayer != null
+                    ? revealedPlayer.getName()
+                    : Component.literal(revealed.toString());
+            follower.displayClientMessage(
+                    Component.translatable("message.noellesroles.leader.agent47_target_revealed", targetName),
+                    false);
+        } else {
+            follower.displayClientMessage(
+                    Component.translatable("message.noellesroles.leader.agent47_no_hidden_target"),
+                    false);
+        }
+        follower.displayClientMessage(
+                Component.translatable("message.noellesroles.leader.agent47_bonus_follower"),
+                false);
+        leader.displayClientMessage(
+                Component.translatable("message.noellesroles.leader.agent47_bonus"),
+                false);
+    }
+
+    /** 发一把刀：背包满时掉在脚下 */
+    private static void giveKnife(ServerPlayer player) {
+        ItemStack knife = TMMItems.KNIFE.getDefaultInstance();
+        if (!RoleUtils.insertStackInFreeSlot(player, knife)) {
+            spawnAtFeet(player, knife);
+        }
     }
 
     /** 在玩家脚下生成物品（背包满时的兜底） */
