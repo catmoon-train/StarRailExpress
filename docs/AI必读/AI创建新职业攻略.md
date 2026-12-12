@@ -41,6 +41,7 @@
 | ⑦ 网络包 | `packet/XxxC2SPacket.java` + 注册 `init/ModPackets.java` + 接收 `init/ModPacketsReciever.java` | 按需 |
 | ⑧ 客户端界面 | `client/screen/XxxScreen.java`；打开方式二选一：**纯客户端回调**（阴谋之书页那种，零网络包）或 `utils/OpenScreenManager.java`（统一的打开简单UI payload，避免注册新的包）+ `client/ClientOpenScreenManager.java`（**见 §7**） | 按需 |
 | ⑨ 翻译键 | 三处语言文件（见 §8） | ✅ |
+| ⑩ 标记为测试中职业 | 职业类构造器里 `TestRoleHelper.markAsTestRole(this);` | ✅ |
 | ⑩ 编译 | `./gradlew compileJava --offline` 或 `./gradlew build --offline` | ✅ |
 
 > 特殊刷新池 / 自定义胜利：继承 `EggRole` / `TouhouRole` / `CustomWinnerRole`，或直接 `implements EggRoleInterface` / `TouhouRoleInterface` / `CustomWinnerRoleInterface`（**接口说明见 §12**）。
@@ -589,6 +590,9 @@ ServerPlayNetworking.registerGlobalReceiver(XxxC2SPacket.ID,
 | `screen.<命名空间>.<屏幕>.*` | `assets/noellesroles/lang/zh_cn.json` | 界面标题/提示（本项目界面统一放 noellesroles 语言文件） |
 | `message.noellesroles.<职业>.*` | 同上 | 运行时提示 |
 | `skill.noellesroles.<职业>.<技能>` | 同上 | 技能名 |
+| `screen.roleintroduce.flag.test_role` | 同上 | 「测试中职业」标签的显示名（由 `TestRoleHelper` 自动挂标签，一般不用手写） |
+| `screen.roleintroduce.test_role.badge` | 同上 | 介绍页顶部红色标记「(测试中职业)」 |
+| `screen.roleintroduce.test_role.tip` | 同上 | 鼠标悬停红色标记时的提醒文案 |
 
 **归位规则（重要）**：所有**职业名称 / 职业目标 / 职业胜利标语**（`announcement.star.role.*`、`announcement.star.goals.*`、`announcement.star.win.*`、`game.win.star.*`）
 统一写在 `assets/role_name_goals/lang/<语言>.json`，**不要**写在 `assets/noellesroles/lang/`。
@@ -619,6 +623,38 @@ ServerPlayNetworking.registerGlobalReceiver(XxxC2SPacket.ID,
 - 文案里出现**字面百分号**要写 `%%`（例：`"只有2%%的概率刷新"`）；`%s` 占位符照常写。请不要使用%d，而是使用%s + 代码端`String.format("%d", 数值)`。
 - 全部面向玩家的文本都用 `Component.translatable(key, args...)`，**禁止硬编码字符串**。
 - 三语齐全（`zh_cn` / `zh_tw` / `en_us`）是本项目规范；若某次任务只要求中文，请显式确认，别默认只写一半。请一定写中文翻译！
+
+---
+
+## 9.1 标记为「测试中职业」
+
+**所有新加入的职业均应当使用此方法将其标记为测试中职业。**
+
+工具类：`org.agmas.noellesroles.utils.TestRoleHelper`。在职业类的构造器里写一句：
+
+```java
+import org.agmas.noellesroles.utils.TestRoleHelper;
+
+public XxxRole(ResourceLocation id, ...) {
+    super(id, ...);
+    // Xxx 是新加入的职业，标记为测试中职业
+    TestRoleHelper.markAsTestRole(this);
+}
+```
+
+标记之后自动获得：
+
+| 表现 | 位置 | 说明 |
+| --- | --- | --- |
+| 「测试中职业」标签 | U 键介绍页的分类筛选 / 简介页「标签」栏 | flag 名 `test_role`，显示名 `screen.roleintroduce.flag.test_role` |
+| 红色「(测试中职业)」 | U 键介绍页**顶部**职业名左侧 | 悬停显示提醒文案（`screen.roleintroduce.test_role.tip`） |
+
+> 左侧列表里的职业名**不**加这个标记，只有点开某个职业后、上方中侧显示的职业名才有。
+
+常用方法：
+
+- `TestRoleHelper.markAsTestRole(SRERole)`：标记并挂上标签；
+- `TestRoleHelper.isTestRole(SREAbstractInfoClass)`：判断是否为测试中职业。
 
 ---
 

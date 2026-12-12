@@ -80,6 +80,7 @@ RoleData实例类：可以extends SimpleRoleData，或是 implements RoleData
   - 独立胜利中立：`中立阵营` 换行 `拥有独立胜利条件`
   - 命令方块事件职业：`xx阵营` 换行 `仅由命令方块事件产生。`
   - 文案中的“乘客阵营”统一写作“平民阵营”。
+  - **普通杀手阵营 / 平民阵营职业不写阵营关系行**：`与杀手一同获胜` 只属于**杀手方中立**；杀手阵营（如散相客）第一行 `杀手阵营` 之后直接写机制内容。
 
 - **逐句换行**：介绍文案中每句话之间用 `\n` 换行分隔，即每句话单独成行（一个语义完整的句子占一行，不要靠逗号把多句话挤在同一行）。
 
@@ -88,6 +89,26 @@ RoleData实例类：可以extends SimpleRoleData，或是 implements RoleData
   ⑤ 商店与专属道具 → ⑥ 胜利条件 → ⑦ 风险提示。禁止只写一句功能概述。
 
 
+
+# 测试中职业
+
+**所有新加入的职业均应当使用此方法将其标记为测试中职业。**
+
+```java
+public XxxRole(ResourceLocation id, ...) {
+    super(id, ...);
+    // Xxx 是新加入的职业，标记为测试中职业
+    TestRoleHelper.markAsTestRole(this);   // org.agmas.noellesroles.utils.TestRoleHelper
+}
+```
+
+标记之后自动获得：
+
+- 「测试中职业」标签（flag `test_role`，显示名 `screen.roleintroduce.flag.test_role`），U 键介绍页可按它筛选；
+- U 键介绍页顶部职业名左侧显示红色的「(测试中职业)」，鼠标悬停显示提醒文案（`screen.roleintroduce.test_role.tip`）；左侧列表的职业名不加该标记。
+
+判断方法：`TestRoleHelper.isTestRole(SREAbstractInfoClass)`。
+已标记：`odm_scout`、`agent47`、`navigator`、`director`、`lead_actor`、`southern_cockroach`、`scatterer`。
 
 # 粒子与特效（服务端发包）
 

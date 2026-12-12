@@ -51,6 +51,7 @@ import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.utils.ReplayEventLog;
 import org.agmas.noellesroles.utils.RoleUtils;
+import org.agmas.noellesroles.utils.TestRoleHelper;
 import org.jetbrains.annotations.NotNull;
 import pro.fazeclan.river.stupid_express.StupidExpress;
 
@@ -77,6 +78,8 @@ public class NavigatorRole extends NormalRole {
 
     public NavigatorRole(ResourceLocation identifier) {
         super(identifier, new Color(43, 76, 126).getRGB(), false, true, MoodType.FAKE, Integer.MAX_VALUE, true);
+        // 迷航者是新加入的职业，标记为测试中职业
+        TestRoleHelper.markAsTestRole(this);
     }
 
     @Override

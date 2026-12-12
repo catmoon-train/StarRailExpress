@@ -5661,5 +5661,7 @@
   "message.sre.door_mode.director.team_lock": "[暗影频道] 队友 %s 锁死了第 %s 关的房门！",
   "message.sre.door_mode.director.team_event": "[暗影频道] 队友 %s 在第 %s 关触发了专属灾变！",
   "message.sre.door_mode.director.assist_reward": "✦ 暗影连携助攻！队友重创了 %s，你获得 +%s 恶念金币！",
-  "message.sre.door_mode.director.combo_hit": "✦ 你借助队友 %s 的灾变布控成功命中了猎物！"
+  "message.sre.door_mode.director.combo_hit": "✦ 你借助队友 %s 的灾变布控成功命中了猎物！",
+  "sre.custom_role.test_role": "测试中职业",
+  "sre.custom_role.hint.test_role": "开启后：U 键职业介绍页的职业名左侧会显示红色「(测试中职业)」，并自动挂上「测试中职业」标签"
 }

@@ -6771,5 +6771,13 @@
   "message.noellesroles.biohazard.commando_awakened": "%s 保留主战火器，觉醒为【先锋突击兵】（无限备弹+全伤强化）！",
   "message.noellesroles.biohazard.mutation_wave": "【病原突变潮 #%s】僵局突进！全体感染体恢复护盾并额外获得+30怒气！",
   "message.noellesroles.biohazard.crowd_armor_triggered": "【集火硬化甲壳】触发！3秒内枪械伤害减免30%并削弱击退！",
-  "message.noellesroles.biohazard.shutdown_bounty": "终结高危感染体悬赏：+%s 金币！"
+  "message.noellesroles.biohazard.shutdown_bounty": "终结高危感染体悬赏：+%s 金币！",
+  "gui.noellesroles.speaker.track.director": "导演",
+  "message.noellesroles.leader.agent47_target_revealed": "你的一个隐藏目标已转为明确目标：%s",
+  "message.noellesroles.leader.agent47_no_hidden_target": "你当前没有隐藏目标可以转为明确目标。",
+  "message.noellesroles.leader.agent47_bonus_follower": "作为领袖的追随者，你获得了一把刀！",
+  "message.noellesroles.leader.agent47_bonus": "你招募了代号47，获得了一把刀！",
+  "screen.roleintroduce.flag.test_role": "测试中职业",
+  "screen.roleintroduce.test_role.badge": "(测试中职业)",
+  "screen.roleintroduce.test_role.tip": "此职业为新加入的职业，bug与稳定性未知，若不想让它影响游戏体验，建议将其ban掉。若在游玩时遇到bug，请及时向开发者反馈。"
 }

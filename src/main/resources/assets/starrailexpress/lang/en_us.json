@@ -5519,5 +5519,7 @@
   "message.sre.door_mode.director.team_lock": "[Director Net] %s locked Room %s!",
   "message.sre.door_mode.director.team_event": "[Director Net] %s triggered a hazard in Room %s!",
   "message.sre.door_mode.director.assist_reward": "✦ Director Assist! Ally hit %s after your setup (+%s Malice Gold)!",
-  "message.sre.door_mode.director.combo_hit": "✦ Combo hit off %s's room setup!"
+  "message.sre.door_mode.director.combo_hit": "✦ Combo hit off %s's room setup!",
+  "sre.custom_role.test_role": "Test Role",
+  "sre.custom_role.hint.test_role": "When enabled, the U-key role page shows a red \"(Test Role)\" badge to the left of the role name and adds the matching tag"
 }

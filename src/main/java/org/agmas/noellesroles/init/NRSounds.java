@@ -114,6 +114,9 @@ public class NRSounds {
     public static final SoundEvent MUSIC_DISC_PIGSTEP_CUT = registrar.create("music_disc.pigstep_cut");
     public static final SoundEvent MUSIC_DISC_LUPINUS = registrar.create("music_disc.lupinus");
 
+    // 导演开幕时刻主题曲 / 音响曲目「导演」
+    public static final SoundEvent MUSIC_DIRECTOR = registrar.create("noellesroles.director");
+
     public static void initialize() {
         registrar.registerEntries();
     }

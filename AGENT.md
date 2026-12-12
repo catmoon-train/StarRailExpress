@@ -83,6 +83,8 @@ RoleData实例类：可以extends SimpleRoleData，或是 implements RoleData
   - 独立胜利中立（有自己的独立胜利条件）：`中立阵营` 换行 `拥有独立胜利条件`
   - 命令方块事件职业：`xx阵营` 换行 `仅由命令方块事件产生。`
   - 文案中的“乘客阵营”统一写作“平民阵营”。
+  - **普通杀手阵营 / 平民阵营职业不写阵营关系行**：`与杀手一同获胜` 这句话只属于**杀手方中立**（`setNeutralForKiller(true)`）。
+    杀手阵营（如散相客）第一行写 `杀手阵营` 后，第二行直接写本职业的机制内容，不要写“与杀手一同获胜”。
 
 - **先分清四种中立再写文案**（写错会让玩家误判自己的胜负）：
   - **杀手方中立**（`RoleTeam.NEUTRAL_KILLER` → `setNeutralForKiller(true)`）：**只**依附杀手一方获胜，文案写“与杀手一同获胜”。
@@ -103,6 +105,34 @@ RoleData实例类：可以extends SimpleRoleData，或是 implements RoleData
   禁止出现「功能简介式」的一句话概括（例如只写「扑倒吸取金币长大，产卵后可在死亡时复活」这种没有操作细节的句子）。
 
 
+
+# 测试中职业
+
+**所有新加入的职业均应当使用此方法将其标记为测试中职业。**
+
+在职业类的构造器里写一句即可（`org.agmas.noellesroles.utils.TestRoleHelper`）：
+
+```java
+public XxxRole(ResourceLocation id, ...) {
+    super(id, ...);
+    // Xxx 是新加入的职业，标记为测试中职业
+    TestRoleHelper.markAsTestRole(this);
+}
+```
+
+标记之后自动获得两处表现：
+
+- **「测试中职业」标签**（flag `test_role`，显示名走 `screen.roleintroduce.flag.test_role`）：U 键职业介绍页的分类筛选可以按它过滤，职业简介页的「标签」栏里也会列出它；
+- **U 键介绍页顶部的红色标记**：选中职业后，顶部（显示职业名的那一行）职业名左侧自动显示红色的「(测试中职业)」，鼠标悬停在它上面会显示提醒文案（翻译键 `screen.roleintroduce.test_role.tip`）。左侧列表里的职业名**不**加这个标记。
+
+常用方法：
+
+| 方法 | 说明 |
+| --- | --- |
+| `TestRoleHelper.markAsTestRole(SRERole)` | 把职业标记为测试中职业（自动挂上 `test_role` 标签），返回传入的职业 |
+| `TestRoleHelper.isTestRole(SREAbstractInfoClass)` | 判断该职业 / 修饰符是否为测试中职业 |
+
+> 已经标记的职业：`odm_scout`、`agent47`、`navigator`、`director`、`lead_actor`、`southern_cockroach`、`scatterer`。
 
 # 粒子发包（服务端）
 

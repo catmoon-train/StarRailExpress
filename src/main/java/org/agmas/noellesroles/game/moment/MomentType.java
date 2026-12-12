@@ -81,8 +81,8 @@ public enum MomentType {
      * 与音乐裁决和其它时刻保持一致。</p>
      */
     FAKE_STEVE("fake_steve", null, null, 1.0F, SoundSource.MASTER, 10, 20),
-    /** 导演开幕时刻：持续三分半钟，可被亡命徒时刻插队暂停。 */
-    DIRECTOR_OPENING("director_opening", null,
+    /** 导演开幕时刻：持续三分半钟，可被亡命徒时刻插队暂停；开幕期间循环播放导演主题曲。 */
+    DIRECTOR_OPENING("director_opening", NRSounds.MUSIC_DIRECTOR,
             new Cue(SoundEvents.BELL_RESONATE, SoundSource.MASTER, 1.0F, 1.0F),
             1.0F, SoundSource.MASTER, 10, 20);
 
