@@ -5158,5 +5158,7 @@
   "screen.noellesroles.train_departure.direction.forward": "Facing: forward (model faces travel direction)",
   "screen.noellesroles.train_departure.direction.reverse": "Facing: reverse (model rotated 180°, route unchanged)",
   "screen.noellesroles.train_departure.speed": "Speed (blocks/second, 1-60)",
-  "block.starrailexpress.start_crystal": "Starlight Start Crystal"
+  "block.starrailexpress.start_crystal": "Starlight Start Crystal",
+  "sre.custom_role.test_role": "Test Role",
+  "sre.custom_role.hint.test_role": "When enabled, the U-key role page shows a red \"(Test Role)\" badge to the left of the role name and adds the matching tag"
 }

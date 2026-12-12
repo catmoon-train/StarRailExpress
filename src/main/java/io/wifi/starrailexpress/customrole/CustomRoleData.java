@@ -70,6 +70,13 @@ public class CustomRoleData {
     @SerializedName("customMoodFlag")
     public String customMoodFlag = "";
 
+    /**
+     * 是否为「测试中职业」：标记后 U 键职业介绍页会在职业名左侧显示红色「(测试中职业)」，
+     * 并自动挂上「测试中职业」标签；对应 {@code TestRoleHelper#markAsTestRole}。
+     */
+    @SerializedName("testRole")
+    public boolean testRole = false;
+
     /** 隐藏阵营：空串表示使用真实阵营；否则为 INNOCENT / KILLER / NEUTRAL，对应 {@code SRERole#setHiddenTeam}。 */
     @SerializedName("hiddenTeam")
     public String hiddenTeam = "";

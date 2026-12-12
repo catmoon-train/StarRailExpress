@@ -1,4 +1,4 @@
-﻿{
+{
   "command.sre.rolepool.applied": "已把職業池 %s 寫入職業名單（%s 個職業）。",
   "command.sre.rolepool.empty": "沒有可用的職業池。",
   "command.sre.rolepool.list_entry": "%s：%s（共 %s 個職業）",
@@ -4026,7 +4026,7 @@
   "sre.map_editor.workbench.export": "匯出完整地圖",
   "sre.map_editor.workbench.save_apply": "儲存並套用",
   "sre.map_editor.workbench.save_exit": "儲存並離開",
-  "sre.map_editor.workbench.invalid_coordinates": "目標 X、Y、Z 必須都是整數。" ,
+  "sre.map_editor.workbench.invalid_coordinates": "目標 X、Y、Z 必須都是整數。",
   "sre.map_editor.tool.move": "移動",
   "sre.map_editor.tool.resize": "縮放",
   "sre.map_editor.tool.rotate": "旋轉",
@@ -5207,5 +5207,7 @@
   "screen.noellesroles.train_departure.direction.forward": "車頭朝向：正向（模型朝行駛方向）",
   "screen.noellesroles.train_departure.direction.reverse": "車頭朝向：反向（模型旋轉180°，線路不變）",
   "screen.noellesroles.train_departure.speed": "行駛速度（格/秒，1~60）",
-  "block.starrailexpress.start_crystal": "星穹啟程水晶"
+  "block.starrailexpress.start_crystal": "星穹啟程水晶",
+  "sre.custom_role.test_role": "測試中職業",
+  "sre.custom_role.hint.test_role": "開啟後：U 鍵職業介紹頁的職業名左側會顯示紅色「(測試中職業)」，並自動掛上「測試中職業」標籤"
 }

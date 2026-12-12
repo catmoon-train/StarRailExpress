@@ -66,6 +66,7 @@ import org.agmas.noellesroles.client.RoleInstinctRegister;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.utils.FlagUtils;
 import org.agmas.noellesroles.utils.RoleUtils;
+import org.agmas.noellesroles.utils.TestRoleHelper;
 import org.jetbrains.annotations.NotNull;
 import pro.fazeclan.river.stupid_express.modifier.lovers.LoversWinCheckEvent;
 
@@ -426,6 +427,10 @@ public class CustomRoleLoader {
         role.addFlag("inner.custom_role");
         // 作者自定义标签：挂成 flags，介绍页的分类筛选与 inner.* 语义都跟着生效
         FlagUtils.applyCustomFlags(role, data.tags);
+        // 测试中职业：介绍页职业名左侧显示红色「(测试中职业)」，并自动挂上同名标签
+        if (data.testRole) {
+            TestRoleHelper.markAsTestRole(role);
+        }
         if (data.canUseInstinct) {
             role.setCanUseInstinctAndNightVision(true);
 

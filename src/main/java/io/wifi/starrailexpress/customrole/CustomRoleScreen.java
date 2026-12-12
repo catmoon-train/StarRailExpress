@@ -246,6 +246,10 @@ public class CustomRoleScreen extends CustomEditorScreen {
                         hint(PREFIX + ".hint.custom_mood_flag"),
                         value -> data.customMoodFlag = value == null ? "" : value.trim()));
 
+        // 测试中职业：介绍页职业名左侧会显示红色「(测试中职业)」，并自动挂上同名标签
+        r = cluster(r, null,
+                toggleCell(PREFIX + ".test_role", data.testRole, value -> data.testRole = value, false));
+
         // 心情值(san)上限：默认 1.0，可设 0~1 或更高；setMaxMood 内部已夹取为 >=0
         r = numRow(r, PREFIX + ".label.mood_max", String.valueOf(data.moodMax), 80,
                 PREFIX + ".hint.mood_max_default", value -> {

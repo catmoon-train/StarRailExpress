@@ -4026,7 +4026,7 @@
   "sre.map_editor.workbench.export": "导出完整地图",
   "sre.map_editor.workbench.save_apply": "保存并应用",
   "sre.map_editor.workbench.save_exit": "保存并退出",
-  "sre.map_editor.workbench.invalid_coordinates": "目标 X、Y、Z 必须都是整数。" ,
+  "sre.map_editor.workbench.invalid_coordinates": "目标 X、Y、Z 必须都是整数。",
   "sre.map_editor.tool.move": "移动",
   "sre.map_editor.tool.resize": "缩放",
   "sre.map_editor.tool.rotate": "旋转",
@@ -5236,5 +5236,7 @@
   "game.win.star.wheelchair_war.extracted": "轮椅大战 · 撤离成功",
   "game.win.star.wheelchair_war.subtitle": "共有 %s 名轮椅工程师成功带出战利品",
   "game.win.star.wheelchair_war.none": "轮椅大战 · 无人撤离",
-  "game.win.star.wheelchair_war.none_subtitle": "所有参赛者均未能携带战利品撤离"
+  "game.win.star.wheelchair_war.none_subtitle": "所有参赛者均未能携带战利品撤离",
+  "sre.custom_role.test_role": "测试中职业",
+  "sre.custom_role.hint.test_role": "开启后：U 键职业介绍页的职业名左侧会显示红色「(测试中职业)」，并自动挂上「测试中职业」标签"
 }
