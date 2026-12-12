@@ -119,6 +119,14 @@ public class MonokumaRoleData extends SimpleRoleData {
     /** 右键AOE蓄力计时器（>0 表示正在蓄力） */
     public int aoeChargeTimer = 0;
 
+    /**
+     * 蓄力定身是否由本职业挂上。
+     *
+     * <p>「移动封印」这个效果黑白自己也会用（吃竹子时定身），所以必须单独记一份账：
+     * 只有本职业为蓄力挂上去的，才由蓄力负责回收，避免误伤其它来源的定身。
+     */
+    private boolean chargeFreezeApplied = false;
+
     /** 冲刺动画计时器（客户端模型使用） */
     public int dashAnimTimer = 0;
 
@@ -172,6 +180,8 @@ public class MonokumaRoleData extends SimpleRoleData {
             removeScaleModifier(sp, EAT_BAMBOO_SCALE);
             removeScaleModifier(sp, SMALL_BEAR_SCALE);
             sp.removeEffect(ModEffects.MOVE_BANED);
+            // 蓄力定身也要收回（转职 / 死亡 / 局结束时可能正卡在蓄力中）
+            clearChargeFreeze(sp);
         }
         this.phase = 0;
         this.frenzyTimer = 0;
@@ -375,6 +385,10 @@ public class MonokumaRoleData extends SimpleRoleData {
     private void transformToMonokuma() {
         if (!(player instanceof ServerPlayer sp))
             return;
+        // 狂暴前奏结束：蓄力一定随之结束，立刻解除定身并清掉蓄力计时器，
+        // 否则移动封印会残留到自然到期，且残留的 aoeChargeTimer 会让阴阳剑再也蓄不了力。
+        aoeChargeTimer = 0;
+        clearChargeFreeze(sp);
         kill_count = 0;
         var psychocca = SREPlayerPsychoComponent.KEY.get(player);
         psychocca.stopPsychoAndRefreshPsychoCount(true);
@@ -532,6 +546,44 @@ public class MonokumaRoleData extends SimpleRoleData {
         }
     }
 
+    // ==================== 蓄力定身 ====================
+
+    /**
+     * 开始一次蓄力（右键阴阳剑时调用）。
+     *
+     * <p>「起计时」与「挂定身」放在同一个方法里，保证不会出现计时已经开始、定身却还没挂上的空窗。
+     */
+    public void beginCharge(ServerPlayer sp) {
+        aoeChargeTimer = YinYangSwordItem.CHARGE_TIME;
+        applyChargeFreeze(sp);
+    }
+
+    /**
+     * 蓄力期间挂上定身（站着不动）。
+     *
+     * <p>用项目自己的「移动封印」而不是原版「缓慢」：原版 {@code LivingEntity} 只在服务端应用效果的
+     * 属性修饰符，客户端拿不到，「缓慢 255」在客户端是无效的；而移动封印由
+     * {@code MobEffectKeyMixin} 在客户端屏蔽移动按键，玩家是真的站住不动。
+     */
+    private void applyChargeFreeze(ServerPlayer sp) {
+        YinYangSwordItem.applyChargeFreeze(sp);
+        chargeFreezeApplied = true;
+    }
+
+    /**
+     * 解除蓄力定身。
+     *
+     * <p>只有本职业为蓄力挂上去的才回收（见 {@link #chargeFreezeApplied}），
+     * 不会误伤吃竹子等其它来源的「移动封印」。
+     */
+    private void clearChargeFreeze(ServerPlayer sp) {
+        if (!chargeFreezeApplied) {
+            return;
+        }
+        chargeFreezeApplied = false;
+        YinYangSwordItem.clearChargeFreeze(sp);
+    }
+
     // ==================== Tick ====================
 
     @Override
@@ -574,11 +626,16 @@ public class MonokumaRoleData extends SimpleRoleData {
             // AOE 蓄力计时 → 自动释放
             if (aoeChargeTimer > 0) {
                 YinYangSwordItem.spawnChargeParticles(sp, aoeChargeTimer);
+                // 每 tick 续期定身：保证「站着不动」覆盖整个前摇，
+                // 也不会因为效果先到期而出现最后几帧还能动的情况。
+                applyChargeFreeze(sp);
                 aoeChargeTimer--;
                 this.sync();
                 if (aoeChargeTimer <= 0) {
                     YinYangSwordItem.releaseAOE(sp);
                     aoeChargeTimer = 0;
+                    // 蓄力结束立刻解除定身（冲刺在 releaseAOE 内已经执行）
+                    clearChargeFreeze(sp);
                     this.sync();
                 }
             }

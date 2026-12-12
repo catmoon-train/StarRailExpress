@@ -30,7 +30,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -39,6 +38,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.role_data.neutral.MonokumaRoleData;
 import org.joml.Vector3f;
 
@@ -79,15 +79,9 @@ public class YinYangSwordItem extends Item {
         // 启动蓄力计时器（在 MonokumaRoleData 中管理）
         var comp = RoleData.getNullable(MonokumaRoleData.class, sp);
         if (comp != null && comp.phase == 2 && comp.aoeChargeTimer <= 0) {
-            comp.aoeChargeTimer = CHARGE_TIME;
+            // 起计时 + 挂定身是同一个动作，避免出现「已经在计时但还没定身」的空窗
+            comp.beginCharge(sp);
             comp.sync();
-
-            // 蓄力开始时给予缓慢效果(255级,1秒)
-            user.addEffect(new MobEffectInstance(
-                    MobEffects.MOVEMENT_SLOWDOWN,
-                    20, // 1秒
-                    254, // 等级255 (实际等级=显示等级-1)
-                    true, false, true));
 
             // 蓄力开始音效
             world.playSound(null, sp.getX(), sp.getY(), sp.getZ(),
@@ -95,6 +89,35 @@ public class YinYangSwordItem extends Item {
         }
 
         return InteractionResultHolder.consume(stack);
+    }
+
+    /** 蓄力定身的持续时间（tick）：= 蓄力时长 + 一点余量，让最后一帧也不会溜出去。 */
+    private static final int FREEZE_DURATION = CHARGE_TIME + 6;
+
+    /**
+     * 蓄力期间定身（站着不动）。
+     *
+     * <p>只使用项目自己的 {@link ModEffects#MOVE_BANED}（移动封印）：
+     * 客户端由 {@code MobEffectKeyMixin} 屏蔽跳跃 / 前后左右 / 潜行 / 下蹲键，玩家是真的站住不动；
+     * 服务端不依赖原版缓慢，因为原版 {@code LivingEntity} 只在服务端应用效果的属性修饰符
+     * （{@code onEffectAdded} / {@code onEffectUpdated} 里都有 {@code isClientSide()} 判断），
+     * 拿「缓慢 255」当保险在客户端是无效的。
+     *
+     * <p><b>续期规则</b>：原版 {@code MobEffectInstance#update} 里「低等级不能覆盖高等级」——
+     * 只有等级更高才会替换，等级相同才比时长。所以这里固定用同一个等级 + 同一个时长刷新，
+     * 不会被别的同等级效果缩短，也不会有任何多余的状态抖动。
+     */
+    public static void applyChargeFreeze(ServerPlayer sp) {
+        sp.addEffect(new MobEffectInstance(ModEffects.MOVE_BANED, FREEZE_DURATION, 0, true, true, false));
+    }
+
+    /**
+     * 蓄力结束（或被打断）时解除定身。
+     *
+     * <p>这里只摘「移动封印」，不动任何其它效果。
+     */
+    public static void clearChargeFreeze(ServerPlayer sp) {
+        sp.removeEffect(ModEffects.MOVE_BANED);
     }
 
     /**
