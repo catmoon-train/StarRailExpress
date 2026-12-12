@@ -38,9 +38,9 @@ public class PacketTracker {
 
     /** 向单个玩家发送数据包。 */
     public static <T extends CustomPacketPayload> void sendToClient(ServerPlayer player, T payload) {
-        // 上报出站字节，供带宽预算守护判断当前出站速率。
-        // 测量走的是真实 codec 编码长度，不影响 /tmm:netstats 的诊断计数。
-        TrafficOptimization.meter().record(NetworkUtils.measurePayloadSizeQuiet(payload), 1);
+        if (TrafficOptimization.isMeteringActive()) {
+            TrafficOptimization.meter().record(NetworkUtils.measurePayloadSizeQuiet(payload), 1);
+        }
         ServerPlayNetworking.send(player, payload);
     }
 
@@ -52,8 +52,10 @@ public class PacketTracker {
         if (targets.isEmpty()) {
             return;
         }
-        long size = NetworkUtils.measurePayloadSizeQuiet(payload);
-        TrafficOptimization.meter().record(size * targets.size(), targets.size());
+        if (TrafficOptimization.isMeteringActive()) {
+            long size = NetworkUtils.measurePayloadSizeQuiet(payload);
+            TrafficOptimization.meter().record(size * targets.size(), targets.size());
+        }
         for (ServerPlayer player : targets) {
             ServerPlayNetworking.send(player, payload);
         }

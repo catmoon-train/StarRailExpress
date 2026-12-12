@@ -15,64 +15,42 @@
 
 package io.wifi.starrailexpress.network.traffic;
 
-import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.SREConfig;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.server.MinecraftServer;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * 「启动流量优化」的静态门面。
- *
- * <p><b>设计要点</b>：所有读取方法在总开关关闭时一律返回「现状语义」的值，
- * 因此调用方不需要写 {@code if (启用)} 分支——关掉开关时行为与优化前逐字节一致。
- *
- * <p>配置读取发生在启动与配置重载时（{@link #reload()}），之后只读 volatile 字段。
- * 热路径（每包、每 tick）上因此只有一次 volatile 读，与
- * {@code io.wifi.starrailexpress.network.NetworkStatistics#isRecording()} 同量级。
- */
+/** 流量优化总门面：热路径仅读 volatile 字段，总开关关闭时零额外序列化或节流损耗。 */
 public final class TrafficOptimization {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("SRE/Traffic");
 
-    // ===== 内置默认值，全部等于「优化前」的现状值 =====
-
-    /** 邻近广播半径（格）。现状：{@code NetworkHandler} 硬编码 64。 */
     public static final int DEFAULT_BROADCAST_RANGE = 64;
-    /** 自定义形状粒子广播半径（格）。现状：{@code ParticleFx.CUSTOM_FX_RANGE} 硬编码 64。 */
     public static final int DEFAULT_PARTICLE_RANGE = 64;
-    /** 原版粒子接收者裁剪半径（格）。现状：不裁剪。 */
     public static final int DEFAULT_PARTICLE_SEND_RANGE = 0;
-    /** ActionBar 最小发送间隔（tick）。现状：不限。 */
     public static final int DEFAULT_ACTION_BAR_INTERVAL = 0;
-    /** 标题/字幕最小发送间隔（tick）。现状：不限。 */
     public static final int DEFAULT_TITLE_INTERVAL = 0;
-    /** CCA 组件同步最小发送间隔（tick）。现状：不限。 */
     public static final int DEFAULT_CCA_SYNC_INTERVAL = 0;
-    /** 玩家统计快照最小下发间隔（tick）。现状：不限。 */
     public static final int DEFAULT_STATS_SYNC_INTERVAL = 0;
-    /** 语音效果跨玩家同步间隔（tick）。现状：10。 */
-    public static final int DEFAULT_VOICE_EFFECT_INTERVAL = 10;
-    /** 服务端视距（区块）。现状：0 = 完全不干预，沿用 server.properties。 */
+    /** 隐藏药水状态由源头变更即时广播，关闭优化时稳态保活默认 40 tick。 */
+    public static final int DEFAULT_EFFECT_SYNC_INTERVAL = 40;
+    public static final int DEFAULT_VOICE_EFFECT_INTERVAL = 40;
+    public static final int EFFECT_SYNC_MIN_INTERVAL = 5;
+    public static final int EFFECT_SYNC_MAX_INTERVAL = 600;
     public static final int DEFAULT_VIEW_DISTANCE = 0;
-    /** 服务端模拟距离（区块）。现状：0 = 完全不干预。 */
     public static final int DEFAULT_SIMULATION_DISTANCE = 0;
-    /** 出站带宽预算（Kbps）。现状：0 = 不限流。 */
     public static final int DEFAULT_BANDWIDTH_BUDGET_KBPS = 0;
-    /** 区块预览单玩家上限（个）。现状：128。 */
-    public static final int DEFAULT_CHUNK_PREVIEW_LIMIT = 128;
-    /** 隐藏效果跨玩家同步间隔（tick）。现状：10。 */
-    public static final int DEFAULT_EFFECT_SYNC_INTERVAL = 10;
-    /** 隐藏效果续期间隔的上限（tick）：下发时长 240 tick 的一半，保证客户端效果不闪断。 */
-    public static final int EFFECT_SYNC_MAX_INTERVAL = 120;
-    /** 结算快照每 tick 每观众片数上限。现状：2。 */
+    /** 优化前 ArsonistOverviewChunks.MAX_SNAPSHOTS 原值为 512。 */
+    public static final int DEFAULT_CHUNK_PREVIEW_LIMIT = 512;
     public static final int DEFAULT_SETTLEMENT_FRAGMENTS = 2;
-    /** 高频粒子频率除数。现状：1（不改变频率）。 */
     public static final int DEFAULT_PARTICLE_FREQUENCY_DIVISOR = 1;
-
-    // ===== volatile 快照 =====
 
     private static volatile boolean enabled = false;
     private static volatile int broadcastRange = DEFAULT_BROADCAST_RANGE;
@@ -91,39 +69,72 @@ public final class TrafficOptimization {
     private static volatile int effectSyncIntervalTicks = DEFAULT_EFFECT_SYNC_INTERVAL;
     private static volatile int settlementFragmentsPerTick = DEFAULT_SETTLEMENT_FRAGMENTS;
     private static volatile int particleFrequencyDivisor = DEFAULT_PARTICLE_FREQUENCY_DIVISOR;
+    private static volatile @Nullable MinecraftServer activeServer;
+
+    private static final OutboundTrafficMeter METER = new OutboundTrafficMeter();
+    private static final TrafficBudgetGuard GUARD = new TrafficBudgetGuard(METER);
+    private static final CcaSyncCoalescer CCA_COALESCER = new CcaSyncCoalescer();
+    private static final UiMessageCoalescer UI_COALESCER = new UiMessageCoalescer();
+    private static final AtomicBoolean HOOKS_REGISTERED = new AtomicBoolean(false);
 
     private TrafficOptimization() {
     }
 
-    /**
-     * 从 {@link SREConfig} 读入一份新的快照。
-     *
-     * <p>在服务端启动（配置加载完成之后）与配置重载时调用。读配置失败时保持旧快照不变，
-     * 不把异常抛给调用方——流量优化只是"锦上添花"，不应该因为它把整个服务器拖垮。
-     */
+    public static void registerLifecycleHooks() {
+        if (!HOOKS_REGISTERED.compareAndSet(false, true)) {
+            return;
+        }
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            HiddenEffectBroadcaster.tick(server);
+            CCA_COALESCER.tick(server);
+            UI_COALESCER.tick(server);
+        });
+        EntityTrackingEvents.START_TRACKING.register(HiddenEffectBroadcaster::onStartTracking);
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            HiddenEffectBroadcaster.onPlayerDisconnect(handler.player);
+            if (handler.player != null) {
+                CCA_COALESCER.onPlayerDisconnect(handler.player.getUUID());
+                UI_COALESCER.onPlayerDisconnect(handler.player.getUUID());
+            }
+        });
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> activeServer = server);
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            activeServer = null;
+            HiddenEffectBroadcaster.clear();
+            CCA_COALESCER.clear();
+            UI_COALESCER.clear();
+            METER.reset();
+        });
+    }
+
+    public static void attachServer(@Nullable MinecraftServer server) {
+        activeServer = server;
+    }
+
     public static void reload() {
         try {
             SREConfig config = SREConfig.instance();
             if (config == null) {
                 return;
             }
-            enabled = config.trafficOptimizationEnabled;
-            broadcastRange = positiveOr(config.trafficBroadcastRange, DEFAULT_BROADCAST_RANGE);
-            particleRange = positiveOr(config.trafficParticleRange, DEFAULT_PARTICLE_RANGE);
-            particleSendRange = Math.max(0, config.trafficParticleSendRange);
-            actionBarIntervalTicks = Math.max(0, config.trafficActionBarIntervalTicks);
-            titleIntervalTicks = Math.max(0, config.trafficTitleIntervalTicks);
-            subtitleIntervalTicks = Math.max(0, config.trafficSubtitleIntervalTicks);
-            ccaSyncIntervalTicks = Math.max(0, config.trafficCcaSyncIntervalTicks);
-            statsSyncIntervalTicks = Math.max(0, config.trafficStatsSyncIntervalTicks);
-            voiceEffectIntervalTicks = positiveOr(config.trafficVoiceEffectIntervalTicks, DEFAULT_VOICE_EFFECT_INTERVAL);
-            viewDistance = Math.max(0, config.trafficViewDistance);
-            simulationDistance = Math.max(0, config.trafficSimulationDistance);
-            bandwidthBudgetKbps = Math.max(0, config.trafficBandwidthBudgetKbps);
-            chunkPreviewLimit = positiveOr(config.trafficChunkPreviewLimit, DEFAULT_CHUNK_PREVIEW_LIMIT);
-            effectSyncIntervalTicks = positiveOr(config.trafficEffectSyncIntervalTicks, DEFAULT_EFFECT_SYNC_INTERVAL);
-            settlementFragmentsPerTick = Math.max(1, config.trafficSettlementFragmentsPerTick);
-            particleFrequencyDivisor = Math.max(1, config.trafficParticleFrequencyDivisor);
+            applySnapshot(
+                    config.trafficOptimizationEnabled,
+                    config.trafficBroadcastRange,
+                    config.trafficParticleRange,
+                    config.trafficParticleSendRange,
+                    config.trafficActionBarIntervalTicks,
+                    config.trafficTitleIntervalTicks,
+                    config.trafficSubtitleIntervalTicks,
+                    config.trafficCcaSyncIntervalTicks,
+                    config.trafficStatsSyncIntervalTicks,
+                    config.trafficVoiceEffectIntervalTicks,
+                    config.trafficViewDistance,
+                    config.trafficSimulationDistance,
+                    config.trafficBandwidthBudgetKbps,
+                    config.trafficChunkPreviewLimit,
+                    config.trafficEffectSyncIntervalTicks,
+                    config.trafficSettlementFragmentsPerTick,
+                    config.trafficParticleFrequencyDivisor);
             if (enabled) {
                 LOGGER.info("[流量优化] 已启用：广播半径={} 粒子裁剪半径={} 粒子频率除数={} ActionBar间隔={} 标题/字幕间隔={} "
                                 + "CCA间隔={} 统计间隔={} 隐藏效果间隔={} 语音间隔={} 视距={} 模拟距离={} 带宽预算={}Kbps "
@@ -140,216 +151,183 @@ public final class TrafficOptimization {
         }
     }
 
+    static void applySnapshot(
+            boolean isEnabled,
+            int cfgBroadcastRange,
+            int cfgParticleRange,
+            int cfgParticleSendRange,
+            int cfgActionBarInterval,
+            int cfgTitleInterval,
+            int cfgSubtitleInterval,
+            int cfgCcaSyncInterval,
+            int cfgStatsSyncInterval,
+            int cfgVoiceEffectInterval,
+            int cfgViewDistance,
+            int cfgSimulationDistance,
+            int cfgBandwidthBudgetKbps,
+            int cfgChunkPreviewLimit,
+            int cfgEffectSyncInterval,
+            int cfgSettlementFragments,
+            int cfgParticleDivisor) {
+        enabled = isEnabled;
+        broadcastRange = positiveOr(cfgBroadcastRange, DEFAULT_BROADCAST_RANGE);
+        particleRange = positiveOr(cfgParticleRange, DEFAULT_PARTICLE_RANGE);
+        particleSendRange = Math.max(0, cfgParticleSendRange);
+        actionBarIntervalTicks = Math.max(0, cfgActionBarInterval);
+        titleIntervalTicks = Math.max(0, cfgTitleInterval);
+        subtitleIntervalTicks = Math.max(0, cfgSubtitleInterval);
+        ccaSyncIntervalTicks = Math.max(0, cfgCcaSyncInterval);
+        statsSyncIntervalTicks = Math.max(0, cfgStatsSyncInterval);
+        voiceEffectIntervalTicks = clampInterval(positiveOr(cfgVoiceEffectInterval, 10));
+        viewDistance = Math.max(0, cfgViewDistance);
+        simulationDistance = Math.max(0, cfgSimulationDistance);
+        bandwidthBudgetKbps = Math.max(0, cfgBandwidthBudgetKbps);
+        chunkPreviewLimit = positiveOr(cfgChunkPreviewLimit, DEFAULT_CHUNK_PREVIEW_LIMIT);
+        effectSyncIntervalTicks = clampInterval(positiveOr(cfgEffectSyncInterval, 10));
+        settlementFragmentsPerTick = Math.max(1, cfgSettlementFragments);
+        particleFrequencyDivisor = Math.max(1, cfgParticleDivisor);
+
+        if (!isMeteringActive()) {
+            METER.reset();
+        }
+        MinecraftServer server = activeServer;
+        if (server != null) {
+            server.execute(() -> {
+                CCA_COALESCER.tick(server);
+                UI_COALESCER.tick(server);
+            });
+        }
+    }
+
+    static void resetForTest() {
+        enabled = false;
+        broadcastRange = DEFAULT_BROADCAST_RANGE;
+        particleRange = DEFAULT_PARTICLE_RANGE;
+        particleSendRange = DEFAULT_PARTICLE_SEND_RANGE;
+        actionBarIntervalTicks = DEFAULT_ACTION_BAR_INTERVAL;
+        titleIntervalTicks = DEFAULT_TITLE_INTERVAL;
+        subtitleIntervalTicks = DEFAULT_TITLE_INTERVAL;
+        ccaSyncIntervalTicks = DEFAULT_CCA_SYNC_INTERVAL;
+        statsSyncIntervalTicks = DEFAULT_STATS_SYNC_INTERVAL;
+        voiceEffectIntervalTicks = DEFAULT_VOICE_EFFECT_INTERVAL;
+        viewDistance = DEFAULT_VIEW_DISTANCE;
+        simulationDistance = DEFAULT_SIMULATION_DISTANCE;
+        bandwidthBudgetKbps = DEFAULT_BANDWIDTH_BUDGET_KBPS;
+        chunkPreviewLimit = DEFAULT_CHUNK_PREVIEW_LIMIT;
+        effectSyncIntervalTicks = DEFAULT_EFFECT_SYNC_INTERVAL;
+        settlementFragmentsPerTick = DEFAULT_SETTLEMENT_FRAGMENTS;
+        particleFrequencyDivisor = DEFAULT_PARTICLE_FREQUENCY_DIVISOR;
+        CCA_COALESCER.clear();
+        UI_COALESCER.clear();
+        METER.reset();
+    }
+
     private static int positiveOr(int value, int fallback) {
         return value > 0 ? value : fallback;
     }
 
-    // ===== 读取接口（关闭总开关时返回现状语义） =====
+    private static int clampInterval(int value) {
+        return Math.max(EFFECT_SYNC_MIN_INTERVAL, Math.min(EFFECT_SYNC_MAX_INTERVAL, value));
+    }
 
-    /** 总开关是否开启。热路径上直接读 volatile。 */
     public static boolean enabled() {
         return enabled;
     }
 
-    /** 邻近广播半径（格）。关闭总开关时为现状的 64。 */
+    public static boolean isMeteringActive() {
+        return enabled && bandwidthBudgetKbps > 0;
+    }
+
     public static int broadcastRange() {
         return enabled ? broadcastRange : DEFAULT_BROADCAST_RANGE;
     }
 
-    /** 自定义形状粒子广播半径（格）。关闭总开关时为现状的 64。 */
     public static int particleRange() {
         return enabled ? particleRange : DEFAULT_PARTICLE_RANGE;
     }
 
-    /** 原版粒子接收者裁剪半径（格）；0 = 不裁剪。关闭总开关时为 0（不裁剪）。 */
     public static int particleSendRange() {
         return enabled ? particleSendRange : DEFAULT_PARTICLE_SEND_RANGE;
     }
 
-    /** ActionBar 最小发送间隔（tick）；0 = 不限。关闭总开关时为 0。 */
     public static int actionBarIntervalTicks() {
         return enabled ? actionBarIntervalTicks : DEFAULT_ACTION_BAR_INTERVAL;
     }
 
-    /** 标题最小发送间隔（tick）；0 = 不限。关闭总开关时为 0。 */
     public static int titleIntervalTicks() {
         return enabled ? titleIntervalTicks : DEFAULT_TITLE_INTERVAL;
     }
 
-    /** 字幕最小发送间隔（tick）；0 = 不限。关闭总开关时为 0。 */
     public static int subtitleIntervalTicks() {
         return enabled ? subtitleIntervalTicks : DEFAULT_TITLE_INTERVAL;
     }
 
-    /** CCA 组件同步最小发送间隔（tick）；0 = 不限。关闭总开关时为 0。 */
     public static int ccaSyncIntervalTicks() {
         return enabled ? ccaSyncIntervalTicks : DEFAULT_CCA_SYNC_INTERVAL;
     }
 
-    /** 玩家统计快照最小下发间隔（tick）；0 = 不限。关闭总开关时为 0。 */
     public static int statsSyncIntervalTicks() {
         return enabled ? statsSyncIntervalTicks : DEFAULT_STATS_SYNC_INTERVAL;
     }
 
-    /** 语音效果跨玩家同步间隔（tick）。关闭总开关时为现状的 10。 */
     public static int voiceEffectIntervalTicks() {
         return enabled ? voiceEffectIntervalTicks : DEFAULT_VOICE_EFFECT_INTERVAL;
     }
 
-    /** 服务端视距（区块）；0 = 不干预。关闭总开关时为 0。 */
     public static int viewDistance() {
         return enabled ? viewDistance : DEFAULT_VIEW_DISTANCE;
     }
 
-    /** 服务端模拟距离（区块）；0 = 不干预。关闭总开关时为 0。 */
     public static int simulationDistance() {
         return enabled ? simulationDistance : DEFAULT_SIMULATION_DISTANCE;
     }
 
-    /** 出站带宽预算（Kbps）；0 = 不限流。关闭总开关时为 0。 */
     public static int bandwidthBudgetKbps() {
         return enabled ? bandwidthBudgetKbps : DEFAULT_BANDWIDTH_BUDGET_KBPS;
     }
 
-    /** 区块预览单玩家上限（个）。关闭总开关时为现状的 128。 */
     public static int chunkPreviewLimit() {
         return enabled ? chunkPreviewLimit : DEFAULT_CHUNK_PREVIEW_LIMIT;
     }
 
-    /** 隐藏药水效果跨玩家同步间隔（tick）。关闭总开关时为现状的 10。 */
     public static int effectSyncIntervalTicks() {
-        if (!enabled) {
-            return DEFAULT_EFFECT_SYNC_INTERVAL;
-        }
-        // 安全钳制：各广播器下发给客户端的效果时长是 240 tick（12 秒），
-        // 续期间隔超过它的一半时客户端效果会在两次续期之间到期（表现为闪断）。
-        return Math.min(effectSyncIntervalTicks, EFFECT_SYNC_MAX_INTERVAL);
+        return enabled ? effectSyncIntervalTicks : DEFAULT_EFFECT_SYNC_INTERVAL;
     }
 
-    /**
-     * 隐藏效果续期包的<b>节流窗口</b>（tick）；0 = 不节流。
-     *
-     * <p><b>与 {@link #effectSyncIntervalTicks()} 的区别</b>：后者是「广播器多久刷新一次」
-     * （关闭总开关时也要保持现状的 10 tick），而节流窗口是「流量优化」这项功能本身引入的
-     * <b>发送层拦截</b>。总开关关闭时它必须完全旁路，否则即使没开优化，
-     * 同一个广播里也只有第一个接收者能收到包（伪装、描边、语音等隐藏效果会大面积失效）。
-     *
-     * @return 总开关关闭时为 0（不节流）；开启时为配置的隐藏效果同步间隔
-     */
-    public static int hiddenEffectThrottleIntervalTicks() {
-        if (!enabled) {
-            return 0;
-        }
-        return Math.min(effectSyncIntervalTicks, EFFECT_SYNC_MAX_INTERVAL);
-    }
-
-    /**
-     * 隐藏效果下发时长（tick）。
-     *
-     * <p>必须显著大于刷新间隔，否则两次刷新之间客户端的效果会到期消失（表现为「闪断」）。
-     * 这里取间隔的 6 倍并保证至少 120 tick（6 秒）。
-     */
     public static int effectSyncDurationTicks() {
-        int interval = effectSyncIntervalTicks();
-        return Math.max(120, interval * 6);
+        return effectSyncDurationTicks(effectSyncIntervalTicks());
     }
 
-    /** 结算快照每 tick 每观众片数上限。关闭总开关时为现状的 2。 */
+    public static int effectSyncDurationTicks(int intervalTicks) {
+        return Math.max(240, Math.min(2400, Math.max(EFFECT_SYNC_MIN_INTERVAL, intervalTicks) * 4));
+    }
+
     public static int settlementFragmentsPerTick() {
         return enabled ? settlementFragmentsPerTick : DEFAULT_SETTLEMENT_FRAGMENTS;
     }
 
-    /** 高频粒子频率除数；1 表示不改变频率。关闭总开关时为 1。 */
     public static int particleFrequencyDivisor() {
         return enabled ? particleFrequencyDivisor : DEFAULT_PARTICLE_FREQUENCY_DIVISOR;
     }
 
-    /**
-     * 当前服务器 tick（用于节流器的时间基准）。
-     *
-     * <p>服务端未启动时返回 0；此时节流器会因为"上一次发送 tick = 0"而误判，
-     * 但客户端/未启动阶段本来也不会有服务端发包，所以没有实际影响。
-     */
     public static int currentTick() {
-        var server = SRE.SERVER;
+        MinecraftServer server = activeServer;
         return server == null ? 0 : server.getTickCount();
     }
 
-    // ===== 全局服务单例 =====
-
-    private static final OutboundTrafficMeter METER = new OutboundTrafficMeter();
-    private static final TrafficBudgetGuard GUARD = new TrafficBudgetGuard(METER);
-    private static final TrafficThrottle ACTION_BAR_THROTTLE = new TrafficThrottle();
-    private static final TrafficThrottle TITLE_THROTTLE = new TrafficThrottle();
-    private static final TrafficThrottle SUBTITLE_THROTTLE = new TrafficThrottle();
-    private static final TrafficThrottle STATS_THROTTLE = new TrafficThrottle();
-    private static final TrafficThrottle CCA_THROTTLE = new TrafficThrottle();
-
-    /** 出站流量计量器。 */
     public static OutboundTrafficMeter meter() {
         return METER;
     }
 
-    /** 带宽预算守护。 */
     public static TrafficBudgetGuard guard() {
         return GUARD;
     }
 
-    /** ActionBar 节流器。 */
-    public static TrafficThrottle actionBarThrottle() {
-        return ACTION_BAR_THROTTLE;
+    public static CcaSyncCoalescer ccaCoalescer() {
+        return CCA_COALESCER;
     }
 
-    /** 标题节流器。 */
-    public static TrafficThrottle titleThrottle() {
-        return TITLE_THROTTLE;
-    }
-
-    /** 字幕节流器。 */
-    public static TrafficThrottle subtitleThrottle() {
-        return SUBTITLE_THROTTLE;
-    }
-
-    /** 玩家统计快照节流器。 */
-    public static TrafficThrottle statsThrottle() {
-        return STATS_THROTTLE;
-    }
-
-    /** CCA 组件同步节流器。 */
-    public static TrafficThrottle ccaThrottle() {
-        return CCA_THROTTLE;
-    }
-
-    /** CCA 组件同步记录：(组件 identity, 玩家实体 id) → 上次同步的 tick。 */
-    private static final Map<Long, Long> CCA_SYNC_TICKS = new ConcurrentHashMap<>();
-
-    /**
-     * CCA 组件同步的最小间隔判定。
-     *
-     * <p>CCA 的组件同步包写的是组件的<b>当前完整状态</b>（不是增量），因此跳过中间的
-     * 若干次同步不会丢信息——客户端最终会拿到最新状态，只是滞后最多一个间隔。
-     *
-     * <p>间隔为 0（默认）或总开关关闭时一律放行，行为与优化前完全一致。
-     *
-     * @param componentKey 组件 key（用 identity 区分）
-     * @param entityId     目标玩家的实体 id
-     * @return true 表示允许本次同步
-     */
-    public static boolean allowCcaSync(Object componentKey, int entityId) {
-        int interval = ccaSyncIntervalTicks();
-        if (interval <= 0) {
-            return true;
-        }
-        long key = (long) System.identityHashCode(componentKey) * 1000003L + entityId;
-        int now = currentTick();
-        Long last = CCA_SYNC_TICKS.get(key);
-        if (last != null) {
-            long elapsed = now - last;
-            if (elapsed < interval) {
-                return false;
-            }
-        }
-        CCA_SYNC_TICKS.put(key, (long) now);
-        return true;
+    public static UiMessageCoalescer uiCoalescer() {
+        return UI_COALESCER;
     }
 }
