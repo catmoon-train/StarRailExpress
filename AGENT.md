@@ -106,6 +106,34 @@ RoleData实例类：可以extends SimpleRoleData，或是 implements RoleData
 
 
 
+# 测试中职业
+
+**所有新加入的职业均应当使用此方法将其标记为测试中职业。**
+
+在职业类的构造器里写一句即可（`org.agmas.noellesroles.utils.TestRoleHelper`）：
+
+```java
+public XxxRole(ResourceLocation id, ...) {
+    super(id, ...);
+    // Xxx 是新加入的职业，标记为测试中职业
+    TestRoleHelper.markAsTestRole(this);
+}
+```
+
+标记之后自动获得两处表现：
+
+- **「测试中职业」标签**（flag `test_role`，显示名走 `screen.roleintroduce.flag.test_role`）：U 键职业介绍页的分类筛选可以按它过滤，职业简介页的「标签」栏里也会列出它；
+- **U 键介绍页顶部的红色标记**：选中职业后，顶部（显示职业名的那一行）职业名左侧自动显示红色的「(测试中职业)」，鼠标悬停在它上面会显示提醒文案（翻译键 `screen.roleintroduce.test_role.tip`）。左侧列表里的职业名**不**加这个标记。
+
+常用方法：
+
+| 方法 | 说明 |
+| --- | --- |
+| `TestRoleHelper.markAsTestRole(SRERole)` | 把职业标记为测试中职业（自动挂上 `test_role` 标签），返回传入的职业 |
+| `TestRoleHelper.isTestRole(SREAbstractInfoClass)` | 判断该职业 / 修饰符是否为测试中职业 |
+
+> 已经标记的职业：`odm_scout`、`agent47`、`navigator`、`director`、`lead_actor`、`southern_cockroach`、`scatterer`。
+
 # 粒子发包（服务端）
 
 `ServerLevel.sendParticles(...)` 每次调用都会构造**一个** `ClientboundLevelParticlesPacket`，发给 32 格内**每个**玩家；包里的 `count` 参数才是"这次生成几颗粒子"，不额外增加包体积。

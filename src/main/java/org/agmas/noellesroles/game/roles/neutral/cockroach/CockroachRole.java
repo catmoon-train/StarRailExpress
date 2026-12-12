@@ -23,6 +23,7 @@ import org.agmas.noellesroles.content.item.CockroachFireworkItem;
 import org.agmas.noellesroles.game.fake_steve.CowardiceFakeSteveControl;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role_data.neutral.CockroachRoleData;
+import org.agmas.noellesroles.utils.TestRoleHelper;
 
 import java.util.List;
 
@@ -39,6 +40,8 @@ public final class CockroachRole extends CustomWinnerRole {
         setCanAutoAddMoney(false);
         setInitialCoinCount(0);
         setCanUseInstinctAndNightVision(false);
+        // 南方大蟑螂是新加入的职业，标记为测试中职业
+        TestRoleHelper.markAsTestRole(this);
     }
 
     public static CockroachRoleData data(Player player) {

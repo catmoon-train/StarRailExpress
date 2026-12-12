@@ -26,6 +26,7 @@ import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role_data.neutral.DirectorRoleData;
+import org.agmas.noellesroles.utils.TestRoleHelper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -44,6 +45,8 @@ public class DirectorRole extends CustomWinnerRole {
     public DirectorRole(ResourceLocation identifier, int color, boolean isInnocent, boolean canUseKiller,
             MoodType moodType, int maxSprintTime, boolean canSeeTime) {
         super(identifier, color, isInnocent, canUseKiller, moodType, maxSprintTime, canSeeTime);
+        // 导演是新加入的职业，标记为测试中职业
+        TestRoleHelper.markAsTestRole(this);
     }
 
     @Override

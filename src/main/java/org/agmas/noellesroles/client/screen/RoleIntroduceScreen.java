@@ -69,6 +69,7 @@ import org.agmas.noellesroles.init.RoleShopHandler;
 import org.agmas.noellesroles.utils.FlagUtils;
 import org.agmas.noellesroles.utils.MCItemsUtils;
 import org.agmas.noellesroles.utils.RoleUtils;
+import org.agmas.noellesroles.utils.TestRoleHelper;
 import org.agmas.noellesroles.utils.VersionComparator;
 import org.joml.Matrix4f;
 
@@ -2750,13 +2751,31 @@ public class RoleIntroduceScreen extends Screen {
                 RoleUtils.getRoleOrModifierOrItemName(selectedRole));
         int nameX = bIconX + bIconSize + 5;
         int nameMaxW = isPonderButtonVisible() ? getPonderButtonX() - nameX - 4 : rightX + rightW - PANEL_PAD - nameX;
+        // 「测试中职业」标记：显示在职业名左侧，鼠标悬停给出提醒文案
+        boolean testRole = TestRoleHelper.isTestRole(selectedRole instanceof SREAbstractInfoClass info ? info : null);
+        Component testBadge = Component.translatable("screen.roleintroduce.test_role.badge")
+                .withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
+        if (testRole) {
+            nameLine = Component.empty()
+                    .append(testBadge)
+                    .append(Component.literal(" "))
+                    .append(nameLine);
+        }
         Component displayName = substrByWidth(nameLine, Math.max(16, nameMaxW));
-        g.drawString(font, displayName, nameX, panelY + (BANNER_H - font.lineHeight) / 2, 0xFFFFFF, true);
+        int nameY = panelY + (BANNER_H - font.lineHeight) / 2;
+        g.drawString(font, displayName, nameX, nameY, 0xFFFFFF, true);
+
+        if (testRole) {
+            int badgeW = font.width(testBadge) + font.width(" ");
+            if (isInRect(mouseX, mouseY, nameX, nameY, badgeW, font.lineHeight)) {
+                g.renderTooltip(font, Component.translatable("screen.roleintroduce.test_role.tip"), mouseX, mouseY);
+            }
+        }
 
         if (isItemDisabled(selectedRole)) {
             int nameWidth = font.width(displayName);
             g.drawString(font, Component.translatable("screen.roleintroduce.disabled").withStyle(ChatFormatting.RED),
-                    nameX + nameWidth + 5, panelY + (BANNER_H - font.lineHeight) / 2, 0xFFFFFF, true);
+                    nameX + nameWidth + 5, nameY, 0xFFFFFF, true);
         }
 
         renderPonderButton(g, mouseX, mouseY);

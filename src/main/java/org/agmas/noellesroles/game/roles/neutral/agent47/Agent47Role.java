@@ -50,6 +50,7 @@ import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role_data.neutral.Agent47RoleData;
 import org.agmas.noellesroles.utils.MoneyUtils;
 import org.agmas.noellesroles.utils.RoleUtils;
+import org.agmas.noellesroles.utils.TestRoleHelper;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -92,6 +93,8 @@ public final class Agent47Role extends CustomWinnerRole {
         setCustomMoodFlag("noellesroles:hud/mood_agent47");
         setTaskReward(3, 1, ModItems.SILENCED_REVOLVER.getDefaultInstance());
         setTaskRewardMessage("message.noellesroles.agent47.revolver_received");
+        // 代号47是新加入的职业，标记为测试中职业
+        TestRoleHelper.markAsTestRole(this);
     }
 
     @Nullable

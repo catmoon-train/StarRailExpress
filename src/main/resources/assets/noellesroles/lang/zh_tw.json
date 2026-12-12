@@ -6273,5 +6273,8 @@
   "message.noellesroles.leader.agent47_target_revealed": "你的其中一個隱藏目標已轉為明確目標：%s",
   "message.noellesroles.leader.agent47_no_hidden_target": "你目前沒有隱藏目標可以轉為明確目標。",
   "message.noellesroles.leader.agent47_bonus_follower": "作為領袖的追隨者，你獲得了一把刀！",
-  "message.noellesroles.leader.agent47_bonus": "你招募了代號47，獲得了一把刀！"
+  "message.noellesroles.leader.agent47_bonus": "你招募了代號47，獲得了一把刀！",
+  "screen.roleintroduce.flag.test_role": "測試中職業",
+  "screen.roleintroduce.test_role.badge": "(測試中職業)",
+  "screen.roleintroduce.test_role.tip": "此職業為新加入的職業，bug與穩定性未知，若不想讓它影響遊戲體驗，建議將其ban掉。若在遊玩時遇到bug，請及時向開發者反饋。"
 }

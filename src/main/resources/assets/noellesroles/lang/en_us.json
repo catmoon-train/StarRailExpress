@@ -6235,5 +6235,8 @@
   "message.noellesroles.leader.agent47_target_revealed": "One of your hidden targets is now an explicit target: %s",
   "message.noellesroles.leader.agent47_no_hidden_target": "You have no hidden target to reveal right now.",
   "message.noellesroles.leader.agent47_bonus_follower": "As the Leader's follower, you gained a knife!",
-  "message.noellesroles.leader.agent47_bonus": "You recruited Agent 47 and received a knife!"
+  "message.noellesroles.leader.agent47_bonus": "You recruited Agent 47 and received a knife!",
+  "screen.roleintroduce.flag.test_role": "Test Role",
+  "screen.roleintroduce.test_role.badge": "(Test Role)",
+  "screen.roleintroduce.test_role.tip": "This role was just added: bugs and stability are unknown. If you do not want it to affect your gameplay, consider banning it. If you run into a bug, please report it to the developers."
 }

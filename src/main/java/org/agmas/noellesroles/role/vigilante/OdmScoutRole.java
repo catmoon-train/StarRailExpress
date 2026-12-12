@@ -48,6 +48,7 @@ import org.agmas.noellesroles.packet.OdmScoutInputC2SPacket;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role_data.vigilante.OdmScoutRoleData;
 import org.agmas.noellesroles.utils.RoleUtils;
+import org.agmas.noellesroles.utils.TestRoleHelper;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -77,6 +78,8 @@ public class OdmScoutRole extends NormalRole {
     public OdmScoutRole(ResourceLocation identifier, int color, boolean isInnocent, boolean canUseKiller,
             SRERole.MoodType moodType, int maxSprintTime, boolean canSeeTime) {
         super(identifier, color, isInnocent, canUseKiller, moodType, maxSprintTime, canSeeTime);
+        // 微型调查兵是新加入的职业，标记为测试中职业
+        TestRoleHelper.markAsTestRole(this);
     }
 
     @Override

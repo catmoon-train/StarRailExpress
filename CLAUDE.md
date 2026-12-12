@@ -90,6 +90,26 @@ RoleData实例类：可以extends SimpleRoleData，或是 implements RoleData
 
 
 
+# 测试中职业
+
+**所有新加入的职业均应当使用此方法将其标记为测试中职业。**
+
+```java
+public XxxRole(ResourceLocation id, ...) {
+    super(id, ...);
+    // Xxx 是新加入的职业，标记为测试中职业
+    TestRoleHelper.markAsTestRole(this);   // org.agmas.noellesroles.utils.TestRoleHelper
+}
+```
+
+标记之后自动获得：
+
+- 「测试中职业」标签（flag `test_role`，显示名 `screen.roleintroduce.flag.test_role`），U 键介绍页可按它筛选；
+- U 键介绍页顶部职业名左侧显示红色的「(测试中职业)」，鼠标悬停显示提醒文案（`screen.roleintroduce.test_role.tip`）；左侧列表的职业名不加该标记。
+
+判断方法：`TestRoleHelper.isTestRole(SREAbstractInfoClass)`。
+已标记：`odm_scout`、`agent47`、`navigator`、`director`、`lead_actor`、`southern_cockroach`、`scatterer`。
+
 # 粒子与特效（服务端发包）
 
 `ServerLevel.sendParticles(...)` 每次调用都会构造**一个** `ClientboundLevelParticlesPacket`，发给 32 格内**每个**玩家；包里的 `count` 才是"这次生成几颗粒子"，不额外增加包体积。**禁止在循环里反复调用 `sendParticles` 凑粒子数**，需要 N 颗就传 `count = N`：
