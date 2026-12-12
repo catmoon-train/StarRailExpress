@@ -243,8 +243,11 @@ public class VolunteerOpenSelectScreen extends Screen {
     private void refreshRoleList() {
         filteredRoles.clear();
         List<SRERole> all = new ArrayList<>(Noellesroles.getAllRolesSorted(false));
-        // 排除不可选职业（其它模式 / 原版特殊 / 亡命徒 / 事件 / 伴生或召唤专用职业等）
-        all.removeIf(r -> !BackpackManager.isStructurallySelectable(r));
+        // 排除不可选职业（其它模式 / 原版特殊 / 亡命徒 / 事件职业等）。
+        // 注意：这里用 isDraftSelectable 而不是 isStructurallySelectable——
+        // 后者会连带排除「自然刷新上限为 0」的伴生职业（飞行员 / 诡客 / 摘星者 等），
+        // 而海选是玩家主动点选，候选池应当收录全部职业。
+        all.removeIf(r -> !BackpackManager.isDraftSelectable(r));
         // 按「大阵营 + 中立细分」统一排序（与 U 键介绍一致）：
         // 平民 → 警长 → 杀手 → 中立（偏好 → 杀手方 → 事件 → 特殊 → 独立胜利）
         all.sort(java.util.Comparator.comparingInt(io.wifi.starrailexpress.api.RoleTeam::factionDisplayOrder));

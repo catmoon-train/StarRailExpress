@@ -227,6 +227,23 @@ public final class TrafficOptimization {
     }
 
     /**
+     * 隐藏效果续期包的<b>节流窗口</b>（tick）；0 = 不节流。
+     *
+     * <p><b>与 {@link #effectSyncIntervalTicks()} 的区别</b>：后者是「广播器多久刷新一次」
+     * （关闭总开关时也要保持现状的 10 tick），而节流窗口是「流量优化」这项功能本身引入的
+     * <b>发送层拦截</b>。总开关关闭时它必须完全旁路，否则即使没开优化，
+     * 同一个广播里也只有第一个接收者能收到包（伪装、描边、语音等隐藏效果会大面积失效）。
+     *
+     * @return 总开关关闭时为 0（不节流）；开启时为配置的隐藏效果同步间隔
+     */
+    public static int hiddenEffectThrottleIntervalTicks() {
+        if (!enabled) {
+            return 0;
+        }
+        return Math.min(effectSyncIntervalTicks, EFFECT_SYNC_MAX_INTERVAL);
+    }
+
+    /**
      * 隐藏效果下发时长（tick）。
      *
      * <p>必须显著大于刷新间隔，否则两次刷新之间客户端的效果会到期消失（表现为「闪断」）。

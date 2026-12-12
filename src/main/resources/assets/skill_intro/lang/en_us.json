@@ -224,5 +224,7 @@
   "skill.intro.role.investor": "Right-click a stock to open the market page and trade at the current buy/sell prices. Coin and Game Coin markets are independent, with a 2-unit buy cap per stock per round; the Game Coin page disappears on maps without minigame task points.",
   "skill.noellesroles.scatterer.reform.desc": "Move along walls or ceilings and switch forms in your inventory. Press the skill key again to reform where you aim and kill one enemy near the landing spot.",
   "skill.noellesroles.scatterer.echo.desc": "After 3 seconds, create a harmless double for 10 seconds that mimics your actions with a 3-second delay.",
+  "skill.intro.role.scatterer": "Scatter along floors, walls and ceilings, switch form, then pick your landing spot and reform to kill the enemy nearest it.\nEcho sends out a harmless double; the shop's Form Lock lets you leave your body and take over an enemy, and the Reform Needle blocks one fatal attack.",
+  "skill.intro.role.scatterer.simple": "Scatter, borrow a form, and choose where to reform. Use Echo to create a double.",
   "skill.intro.role.investor.simple": "Right-click stocks to trade in two markets."
 }

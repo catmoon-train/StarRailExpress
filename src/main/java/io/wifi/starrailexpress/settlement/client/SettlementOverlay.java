@@ -135,8 +135,22 @@ public final class SettlementOverlay {
         var mvp=SettlementClient.byId.get(SettlementClient.snapshot().mvp());
         if(mvp==null||fade<.01f) return;
         int w=layout.width(),h=layout.height(),edge=Math.max(4,Math.round(5*layout.ui()));
-        float ui=layout.ui();var poster=SettlementPresentation.heroLayout(w,h);
+        float ui=layout.ui();
+        // GuiGraphics 的 scissor 是一个栈：enableScissor 压栈、disableScissor 出栈，
+        // 栈已空时再出栈会抛 IllegalStateException("Scissor stack underflow")。
+        // 这里用 try/finally 保证「压一次就一定出一次」，中途抛异常也不会让栈失衡。
         g.enableScissor(edge,edge,w-edge,h-edge);
+        try {
+            drawMvpContent(g,mvp,ui,fade,time,w,h,edge);
+        } finally {
+            g.disableScissor();
+        }
+    }
+
+    /** MVP 海报内容（在 scissor 裁剪范围内绘制）。 */
+    private static void drawMvpContent(GuiGraphics g,SettlementClient.ActorState mvp,float ui,float fade,double time,
+            int w,int h,int edge) {
+        var poster=SettlementPresentation.heroLayout(w,h);
         g.fill(edge,edge,w-edge,h-edge,tint(0xFF101E28,fade));
         int top=(int)(h*.145),bottom=(int)(h*.91);
         g.fill(edge,top,w-edge,bottom,tint(0xFFB92140,fade));
@@ -176,7 +190,6 @@ public final class SettlementOverlay {
             text(g,Component.translatable("settlement.starrailexpress.hud."+keys[i]),left,
                     (int)copy.statLabels().y(),col,.72f*ui,tint(PAPER,a*.8f),false);
         }
-        g.disableScissor();
     }
 
     private static void drawCaption(GuiGraphics g,SettlementPresentation.Layout layout,double time) {

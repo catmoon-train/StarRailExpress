@@ -152,15 +152,19 @@ public class ExecutionerRoleData extends SimpleRoleData {
         if (VariantLooseEndRole.isVariant(t_role)) {
             return false;
         }
-        if (t_role.isInnocent() && !RoleUtils.compareRole(t_role, ModRoles.MAGICIAN)) {
+        boolean isMagician = RoleUtils.compareRole(t_role, ModRoles.MAGICIAN);
+        if (t_role.isInnocent() && !isMagician) {
+            return false;
+        }
+        // 魔术师可以被锁定，但优先级最低（见 {@link #assignRandomTarget(boolean)}）。
+        // 这一判定必须放在「场上还有平民/警长」的分支之前：
+        // 否则魔术师会被那个分支连带排除，导致刽子手永远锁不上魔术师。
+        if (isMagician) {
             return false;
         }
         AlivePlayerRoleTeamInfo info = SREGameWorldComponent.KEY.get(level).getAlivePlayerRoleTeamInfo();
         if (info.hasInnocentAndVigilante()) {
             return true;
-        }
-        if (RoleUtils.compareRole(t_role, ModRoles.MAGICIAN)) {
-            return false;
         }
         if (t_role.isNeutrals() && !t_role.isNeutralForKiller()) {
             return false;
@@ -230,7 +234,10 @@ public class ExecutionerRoleData extends SimpleRoleData {
         if (gameWorldComponent == null)
             return false;
         List<Player> eligibleTargets = new ArrayList<>();
-        List<Player> nonMeatballTargets = new ArrayList<>();
+        // 锁定优先级：普通目标 > 肉汁 > 魔术师（魔术师优先级最低，最后才会被锁定）。
+        List<Player> normalTargets = new ArrayList<>();
+        List<Player> meatballTargets = new ArrayList<>();
+        List<Player> magicianTargets = new ArrayList<>();
         var lovercca = LoversComponent.KEY.get(player);
         Player mylover = null;
         if (lovercca.isLover()) {
@@ -256,17 +263,32 @@ public class ExecutionerRoleData extends SimpleRoleData {
             if (role != null
                     && !judgeRole(player.level(), role)) { // 只考虑平民、中立阵营
                 eligibleTargets.add(p);
-                // 肉汁最后才选（除非场上只剩肉汁）
+                // 肉汁次优先，魔术师优先级最低：只有普通目标都选完了才会轮到它们
                 if (!RoleUtils.compareRole(role, ModRoles.MEATBALL)) {
-                    nonMeatballTargets.add(p);
+                    if (!RoleUtils.compareRole(role, ModRoles.MAGICIAN)) {
+                        normalTargets.add(p);
+                    } else {
+                        magicianTargets.add(p);
+                    }
+                } else {
+                    meatballTargets.add(p);
                 }
             }
         }
-        if (bindNewOne && target != null && nonMeatballTargets.isEmpty() && !eligibleTargets.isEmpty()) {
+        if (bindNewOne && target != null && normalTargets.isEmpty() && !eligibleTargets.isEmpty()) {
             return false;
         }
-        // 优先从非肉汁玩家中随机选择；如果没有非肉汁目标，才从全体（只剩肉汁）中选
-        List<Player> selectionPool = nonMeatballTargets.isEmpty() ? eligibleTargets : nonMeatballTargets;
+        // 优先级：普通目标 → 肉汁 → 魔术师；只有前一级全空时才退到下一级。
+        List<Player> selectionPool;
+        if (!normalTargets.isEmpty()) {
+            selectionPool = normalTargets;
+        } else if (!meatballTargets.isEmpty()) {
+            selectionPool = meatballTargets;
+        } else if (!magicianTargets.isEmpty()) {
+            selectionPool = magicianTargets;
+        } else {
+            selectionPool = eligibleTargets;
+        }
         if (!selectionPool.isEmpty()) {
             Collections.shuffle(selectionPool);
             this.target = selectionPool.getFirst().getUUID();

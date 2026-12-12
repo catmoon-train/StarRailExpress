@@ -258,6 +258,37 @@ public final class BackpackManager {
         }
         return true;
     }
+
+    /**
+     * 「志愿海选」一阶段的可选职业判定。
+     *
+     * <p><b>与 {@link #isStructurallySelectable} 的唯一差别</b>：不排除「自然刷新上限为 0」的职业。
+     *
+     * <p>{@code setDefaultMax(0)} / {@code setDefaultEnableChance(0)} 表示的是
+     * <b>自然刷新</b>的上限（这类职业平时只能随主职业一起出现，例如飞行员、诡客、摘星者），
+     * 而不是「不可被玩家选中」。海选是玩家主动点选，候选池应当收录<b>全部职业</b>，
+     * 否则这些职业在这一阶段根本搜不到、也志愿不了。
+     *
+     * <p>其它模式职业、原版特殊职业、亡命徒与命令方块事件职业仍然排除（它们本来就不是职业池的一员）。
+     *
+     * @param role 职业
+     * @return 是否可以出现在海选候选池里
+     */
+    public static boolean isDraftSelectable(SRERole role) {
+        if (role == null || role.isOtherModeRole()) {
+            return false;
+        }
+        if (Harpymodloader.VANNILA_ROLES.contains(role) || Harpymodloader.SPECIAL_ROLES.contains(role)) {
+            return false;
+        }
+        if (role instanceof LooseEndRole || VariantLooseEndRole.isVariant(role)) {
+            return false;
+        }
+        if (role.isEventNeutral() || role.hasRoundEvent()) {
+            return false;
+        }
+        return true;
+    }
     /**
      * 统一的「使用一张卡」入口：{@code consumed} 是被扣掉的那张卡，{@code target} 是本局要强制的目标阵营。
      *
