@@ -589,7 +589,8 @@ public final class BlockInteractionHintHud {
         if (block instanceof CellarBlock) {
             return "open_door";
         }
-        if (block instanceof StoveBlock || block instanceof TrashCanBlock || block instanceof WaterValveBlock) {
+        if (block instanceof StoveBlock || block instanceof TrashCanBlock || block instanceof WaterValveBlock
+                || block instanceof org.agmas.noellesroles.game.christmas.ChristmasTreeLogBlock) {
             return "interact";
         }
         // 实体交互面板、任务方块：点得到，但具体做什么取决于配置 / 身份，

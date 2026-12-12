@@ -17,6 +17,7 @@ package io.wifi.starrailexpress.mixin.client.anniversary;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -24,7 +25,6 @@ import io.wifi.starrailexpress.content.anniversary.AnniversaryCandySyncPayload.P
 import io.wifi.starrailexpress.content.anniversary.client.AnniversaryCandyClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -52,21 +52,6 @@ public abstract class AnniversaryCandyPlayerRenderMixin {
             "(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;"
                     + "Lnet/minecraft/client/renderer/MultiBufferSource;I)V";
 
-    @Unique
-    private static final ThreadLocal<LivingEntity> SRE$CANDY_ENTITY = new ThreadLocal<>();
-
-    @Inject(method = "render" + RENDER_DESC, at = @At("HEAD"))
-    private void sre$captureEntity(LivingEntity entity, float entityYaw, float partialTicks,
-            PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
-        SRE$CANDY_ENTITY.set(entity);
-    }
-
-    @Inject(method = "render" + RENDER_DESC, at = @At("RETURN"))
-    private void sre$releaseEntity(LivingEntity entity, float entityYaw, float partialTicks,
-            PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
-        SRE$CANDY_ENTITY.remove();
-    }
-
     @WrapOperation(
             method = "render" + RENDER_DESC,
             at = @At(
@@ -74,8 +59,8 @@ public abstract class AnniversaryCandyPlayerRenderMixin {
                     target = "Lnet/minecraft/client/model/EntityModel;renderToBuffer("
                             + "Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V"))
     private void sre$applyCandyTint(EntityModel<?> instance, PoseStack poseStack, VertexConsumer buffer,
-            int packedLight, int packedOverlay, int color, Operation<Void> original) {
-        LivingEntity entity = SRE$CANDY_ENTITY.get();
+            int packedLight, int packedOverlay, int color, Operation<Void> original,
+            @Local(argsOnly = true) LivingEntity entity) {
         int outColor = color;
         int outLight = packedLight;
         if (entity instanceof Player player) {

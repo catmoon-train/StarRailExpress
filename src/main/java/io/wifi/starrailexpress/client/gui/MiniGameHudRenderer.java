@@ -26,6 +26,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
+import pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient;
 
 public class MiniGameHudRenderer {
     
@@ -53,7 +54,8 @@ public class MiniGameHudRenderer {
             return;
         // 小游戏任务计数（金色），渲染在普通任务列表下方。
         // 代币（货币）改到金币显示旁边渲染，见 HudStoreRenderer / StoreRenderer。
-        SREPlayerMinigameTaskComponent minigameTask = SREPlayerMinigameTaskComponent.KEY.get(player);
+        SREPlayerMinigameTaskComponent minigameTask = SREPlayerMinigameTaskComponent.KEY
+                .get(SplitPersonalityControlClient.resolveBodyPlayer(player));
         if (minigameTask != null) {
             tickMinigameNotice(minigameTask);
             int lineY = 6 + 10 * HudMoodRenderer.renderers.size() + 8;

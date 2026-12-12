@@ -134,6 +134,9 @@ public class BipedEntityModelMixin<T extends LivingEntity> {
 
     @Unique
     private boolean isHoldingBat(T entity) {
+        if (entity.isSwimming() || entity.isFallFlying() || entity.isSleeping() || entity.isVisuallyCrawling()) {
+            return false;
+        }
         ItemStack stack = entity.getMainHandItem();
         if (entity instanceof Player player) {
             stack = noellesroles$resolve(player, stack, true);

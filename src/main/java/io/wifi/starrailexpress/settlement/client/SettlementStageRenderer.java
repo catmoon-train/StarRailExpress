@@ -59,11 +59,18 @@ public final class SettlementStageRenderer {
         setPose(model,actor,time,0,true);
         float entrance=(float)SettlementPresentation.easeOut((time-206)/15);
         float salute=(float)(SettlementPresentation.smooth((time-211)/8)*(1-SettlementPresentation.smooth((time-246)/15)));
-        model.body.yRot=-.20f*entrance;model.body.xRot=.025f*salute;
-        model.head.yRot=.16f*entrance;model.head.xRot=-.04f+.08f*salute;
-        model.rightArm.xRot=-.12f-1.87f*salute;model.rightArm.zRot=.10f+.23f*salute;
-        model.rightArm.yRot=-.13f*salute;
-        model.leftArm.xRot=-.35f*entrance;model.leftArm.zRot=-.25f*entrance;
+        if (actor.fact.killer()) {
+            model.body.yRot = -.24f * entrance;
+            model.head.yRot = .22f * entrance; model.head.xRot = .04f * entrance;
+            model.rightArm.xRot = -.96f * entrance; model.rightArm.yRot = -.34f * entrance; model.rightArm.zRot = .20f * entrance;
+            model.leftArm.xRot = .18f * entrance; model.leftArm.zRot = -.16f * entrance;
+        } else {
+            model.body.yRot=-.20f*entrance;model.body.xRot=.025f*salute;
+            model.head.yRot=.16f*entrance;model.head.xRot=-.04f+.08f*salute;
+            model.rightArm.xRot=-.12f-1.87f*salute;model.rightArm.zRot=.10f+.23f*salute;
+            model.rightArm.yRot=-.13f*salute;
+            model.leftArm.xRot=-.35f*entrance;model.leftArm.zRot=-.25f*entrance;
+        }
         model.leftLeg.xRot=.025f;model.rightLeg.xRot=-.025f;
         model.hat.copyFrom(model.head);model.jacket.copyFrom(model.body);
         model.leftSleeve.copyFrom(model.leftArm);model.rightSleeve.copyFrom(model.rightArm);
@@ -148,8 +155,10 @@ public final class SettlementStageRenderer {
             setPose(model, actor, time, action, mvp);
             float dark=actor.blackness;
             boolean focus=mvp || Objects.equals(actor.fact.id(),frame.primary()) || action>0;
-            float brightness=focus?1f:(float)(1-frame.detail()*.16);
-            int r=(int)((255-38*dark)*brightness),g=(int)((255-41*dark)*brightness),b=(int)((255-45*dark)*brightness);
+            float brightness=focus?1f:(float)(0.80-frame.detail()*.12);
+            float tintR = focus ? 1f : .90f;
+            float tintG = focus ? 1f : .94f;
+            int r=(int)((255-38*dark)*brightness*tintR),g=(int)((255-41*dark)*brightness*tintG),b=(int)((255-45*dark)*brightness);
             int tint=0xFF000000|r<<16|g<<8|b;
             renderActor(pose, buffer, model, actor, skin, tint, mvp, partial, true);
             pose.popPose();
@@ -157,8 +166,8 @@ public final class SettlementStageRenderer {
             if(actor.fact.winner() && time<SettlementPresentation.ENTRANCE_END+18) {
                 float alpha=(float)(1-SettlementClient.smooth((time-SettlementPresentation.ENTRANCE_END-2)/16));
                 VertexConsumer lines = buffer.getBuffer(RenderType.lines());
-                line(pose, lines, x - .22, y + 1.45, z, x - .4, 12.8, z, .8f, .72f, .52f, alpha);
-                line(pose, lines, x + .22, y + 1.45, z, x + .4, 12.8, z, .8f, .72f, .52f, alpha);
+                line(pose, lines, x - .22, y + 1.45, z, x - .4, 12.8, z, .92f, .78f, .46f, alpha);
+                line(pose, lines, x + .22, y + 1.45, z, x + .4, 12.8, z, .92f, .78f, .46f, alpha);
             }
             // 皮肤专属的获胜者特效（本体不区分是哪款皮肤）
             if (settlementSkin != null && actor.fact.winner()) {
@@ -169,6 +178,14 @@ public final class SettlementStageRenderer {
                             snapshot.mvpSkin(), error);
                 }
             }
+        }
+        if (settlementSkin == null) {
+            SettlementClient.ActorState focusActor = SettlementClient.byId.get(frame.primary());
+            if (focusActor == null) focusActor = SettlementClient.byId.get(snapshot.mvp());
+            double fx = focusActor != null ? focusActor.x : 0.0;
+            double fz = focusActor != null ? focusActor.z : 0.0;
+            SettlementBackdropRenderer.renderAtmosphere(pose, buffer, frame, fx, fz);
+            buffer.endBatch(SettlementPaperRenderType.GLOW);
         }
         pose.popPose();
         buffer.endBatch();
@@ -234,8 +251,9 @@ public final class SettlementStageRenderer {
         double celebrationAt=SettlementPresentation.ENTRANCE_END+6;
         float ceremony=(float)SettlementClient.smooth((time-celebrationAt-actor.order%5)/16);
         float wave=(float)Math.sin((time-celebrationAt)*.14+phase);
+        float breath=(float)Math.sin(time*.085+phase);
         float celebration = (float) (1 - SettlementClient.smooth((SettlementPresentation.stageTime(time) - 205) / 65));
-        model.head.xRot = -.035f; model.head.yRot = (float) Math.sin(time * .025 + phase) * .05f;
+        model.head.xRot = -.035f + breath * .018f; model.head.yRot = (float) Math.sin(time * .025 + phase) * .05f;
         model.leftArm.zRot = -.08f; model.rightArm.zRot = .08f;
         if (!actor.fact.winner()) {
             // 尸体四肢缓慢停摆；不再有“坐在舞台上”的待机姿势。
@@ -246,22 +264,54 @@ public final class SettlementStageRenderer {
             model.leftArm.zRot = -.35f + tumble; model.rightArm.zRot = .35f - tumble;
             model.leftLeg.xRot = .18f + tumble; model.rightLeg.xRot = -.18f - tumble;
         } else if (actor.fact.killer()) {
-            model.head.xRot += .04f * ceremony;
-            model.body.yRot = -.08f * ceremony;
-            model.leftArm.xRot = -.18f * ceremony; model.rightArm.xRot = -.26f * ceremony;
-            model.leftArm.yRot = .08f * ceremony; model.rightArm.yRot = -.08f * ceremony;
-            model.leftArm.zRot = -.10f * ceremony; model.rightArm.zRot = .12f * ceremony;
+            if (mvp) {
+                model.body.yRot = -.26f * ceremony;
+                model.head.yRot = .22f * ceremony;
+                model.head.xRot = (.05f + breath * .02f) * ceremony;
+                model.rightArm.xRot = (-.96f + breath * .045f) * ceremony;
+                model.rightArm.yRot = (-.36f + (float) Math.sin(time * .06) * .06f) * ceremony;
+                model.rightArm.zRot = .20f * ceremony;
+                model.leftArm.xRot = .20f * ceremony;
+                model.leftArm.zRot = -.14f * ceremony;
+                model.rightLeg.xRot = -.06f * ceremony;
+                model.leftLeg.xRot = .06f * ceremony;
+            } else if ((actor.order & 1) == 0) {
+                model.body.yRot = .14f * ceremony;
+                model.head.yRot = -.10f * ceremony;
+                model.leftArm.xRot = (-.75f + breath * .02f) * ceremony;
+                model.leftArm.yRot = .42f * ceremony;
+                model.rightArm.xRot = (-.78f + breath * .02f) * ceremony;
+                model.rightArm.yRot = -.38f * ceremony;
+            } else {
+                model.body.yRot = -.18f * ceremony;
+                model.head.yRot = .16f * ceremony;
+                model.rightArm.xRot = (-.42f + breath * .03f) * ceremony;
+                model.rightArm.zRot = .18f * ceremony;
+                model.leftArm.xRot = -.12f * ceremony;
+                model.leftArm.zRot = -.12f * ceremony;
+            }
         } else if (neutralRole(actor)) {
             float bow=(float)Math.sin(SettlementClient.smooth((time-celebrationAt-actor.order%4*2)/45)*Math.PI)*ceremony;
-            model.body.xRot = .42f * bow; model.head.xRot = .08f * bow;
-            model.leftArm.xRot = model.rightArm.xRot = -.18f * bow;
+            model.body.xRot = .42f * bow; model.head.xRot = .08f * bow + breath * .018f;
+            model.body.yRot = -.12f * ceremony * (1.0f - bow);
+            model.rightArm.xRot = (-0.88f * bow) + (-0.28f + breath * .03f) * (1.0f - bow) * ceremony;
+            model.rightArm.yRot = -0.52f * bow;
+            model.leftArm.zRot = (-0.52f * bow) - 0.14f * ceremony;
+            model.leftArm.xRot = -0.22f * bow;
         } else {
-            model.rightArm.xRot = (-.12f - 2.05f * celebration) * ceremony;
-            model.rightArm.zRot = (.12f + (.12f + wave * .12f) * celebration) * ceremony;
+            float cheer = celebration * ceremony;
+            float idle = (1.0f - celebration) * ceremony;
+            model.rightArm.xRot = (-.12f - 1.95f * cheer) + (-.38f + breath * .03f) * idle;
+            model.rightArm.zRot = (.12f + (.12f + wave * .12f) * cheer) + .10f * idle;
             model.head.zRot = (float) Math.sin(phase) * .035f * ceremony;
+            model.body.xRot = breath * .015f * ceremony;
             if (mvp) {
-                model.leftArm.xRot = -.48f * ceremony; model.leftArm.zRot = -.2f * ceremony;
-                model.body.yRot = -.08f * ceremony;
+                model.leftArm.xRot = (-.48f * cheer) + (.16f * idle);
+                model.leftArm.zRot = (-.20f * cheer) - (.22f * idle);
+                model.body.yRot = -.10f * ceremony;
+            } else {
+                model.leftArm.xRot = -.10f * ceremony + breath * .02f;
+                model.leftArm.zRot = -.12f * ceremony;
             }
         }
         if (actor.fact.winner() && action>0 && actor.actionEvent!=null) {

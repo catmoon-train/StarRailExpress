@@ -30,6 +30,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.init.ModEffects;
 
 import java.util.Collection;
 
@@ -83,6 +84,10 @@ public final class BackpackCommand {
 
     private static int open(CommandSourceStack source) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
+        if (!player.isCreative() && player.hasEffect(ModEffects.INVENTORY_BANED)) {
+            source.sendFailure(Component.translatable("effect.noellesroles.inventory_baned.desc"));
+            return 0;
+        }
         // 开屏前重发一次背包分区，保证客户端展示的是最新计数
         BackpackManager.resend(player);
         ServerPlayNetworking.send(player, new OpenBackpackScreenPayload());

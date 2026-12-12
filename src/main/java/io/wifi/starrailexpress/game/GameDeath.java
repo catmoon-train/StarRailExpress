@@ -19,6 +19,7 @@ import io.wifi.starrailexpress.cca.SREPlayerPsychoComponent;
 import io.wifi.starrailexpress.compat.TrainVoicePlugin;
 import io.wifi.starrailexpress.content.entity.PlayerBodyEntity;
 import io.wifi.starrailexpress.event.GameUtilityEvents;
+import io.wifi.starrailexpress.game.modes.funny.SREDarkRoleGameMode;
 import io.wifi.starrailexpress.index.TMMEntities;
 import io.wifi.starrailexpress.progression.ProgressionDataManager;
 import net.exmo.sre.meeting.MeetingManager;
@@ -159,6 +160,7 @@ final class GameDeath {
 
     static void revivePlayerToItsRoom(ServerPlayer player) {
         if (!io.wifi.starrailexpress.event.GameUtilityEvents.ALLOW_REVIVE.invoker().allow(player, null)) return;
+        SREDarkRoleGameMode.clearFollowVictory(player);
         DeathPenaltyComponent.KEY.get(player).clear();
         DefibrillatorComponent.KEY.get(player).clear();
         // 部分复活路径不销毁尸体，解除旧尸体不可交互标记。
@@ -181,6 +183,7 @@ final class GameDeath {
 
     static void revivePlayer(ServerPlayer player, double x, double y, double z) {
         if (!io.wifi.starrailexpress.event.GameUtilityEvents.ALLOW_REVIVE.invoker().allow(player, new Vec3(x, y, z))) return;
+        SREDarkRoleGameMode.clearFollowVictory(player);
         DeathPenaltyComponent.KEY.get(player).clear();
         DefibrillatorComponent.KEY.get(player).clear();
         PlayerBodyEntity body = DefibrillatorComponent.findPlayerBodyEntity(player);

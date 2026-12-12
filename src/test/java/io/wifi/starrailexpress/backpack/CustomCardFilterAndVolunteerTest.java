@@ -86,6 +86,51 @@ class CustomCardFilterAndVolunteerTest {
         assertFalse(BackpackManager.isStructurallySelectable(variantLooseEnd));
     }
 
+    @Test
+    void priorityDrawRespectsCountsAndOccupiedSlotsWithoutRandomMisses() throws Exception {
+        NormalRole wanted = makeNormalRole("card_priority");
+        NormalRole ordinary = makeNormalRole("ordinary");
+        NormalRole oversized = makeNormalRole("oversized");
+        oversized.setOccupiedRoleCount(2);
+        var weights = new org.agmas.harpymodloader.WeightedUtil<>(java.util.Map.<SRERole, Float>of(
+                wanted, 0.001f, ordinary, 1000f, oversized, 1000f));
+        var counts = new java.util.HashMap<>(java.util.Map.of(wanted.identifier(), 1,
+                ordinary.identifier(), 2, oversized.identifier(), 1));
+        var ctor = org.agmas.harpymodloader.modded_murder.RoleAssignmentPool.class.getDeclaredConstructor(
+                String.class, org.agmas.harpymodloader.WeightedUtil.class, java.util.Map.class, boolean.class);
+        ctor.setAccessible(true);
+        var pool = ctor.newInstance("test", weights, counts, false);
+        var field = pool.getClass().getDeclaredField("cardRequests");
+        field.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        var requests = (java.util.Map<ResourceLocation, Integer>) field.get(pool);
+        requests.put(oversized.identifier(), 1);
+        requests.put(wanted.identifier(), 2);
+        assertEquals(List.of(wanted), pool.selectRoles(1));
+        assertEquals(0, counts.get(wanted.identifier()));
+        assertEquals(List.of(ordinary), pool.selectRoles(1));
+        assertEquals(List.of(oversized), pool.selectRoles(2));
+    }
+
+    @Test
+    void cardTargetNeedsCompanionsAndRejectsOppositionInEitherDirection() {
+        NormalRole wanted = makeNormalRole("wanted");
+        NormalRole companion = makeNormalRole("companion");
+        NormalRole opposing = makeNormalRole("opposing");
+        wanted.addOccupationRole(companion);
+        assertFalse(FactionCardForcing.hasLegalRoleRelations(wanted, List.of(wanted)));
+        assertTrue(FactionCardForcing.hasLegalRoleRelations(wanted, List.of(wanted, companion)));
+        opposing.opposingRoles.add(wanted);
+        assertFalse(FactionCardForcing.hasLegalRoleRelations(wanted, List.of(wanted, companion, opposing)));
+        opposing.opposingRoles.clear();
+        companion.opposingRoles.add(opposing);
+        assertFalse(FactionCardForcing.hasLegalRoleRelations(wanted, List.of(wanted, companion, opposing)));
+        companion.opposingRoles.clear();
+        wanted.addOccupationRole(wanted);
+        assertFalse(FactionCardForcing.hasLegalRoleRelations(wanted, List.of(wanted, companion)));
+        assertTrue(FactionCardForcing.hasLegalRoleRelations(wanted, List.of(wanted, wanted, companion)));
+    }
+
     // ==================== 海选模式（VolunteerOpenDraftState）适配 ====================
 
     @Test

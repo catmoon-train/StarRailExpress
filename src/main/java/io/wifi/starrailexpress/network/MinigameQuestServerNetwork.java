@@ -24,6 +24,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.agmas.noellesroles.client.scene.SceneEventManager;
+import pro.fazeclan.river.stupid_express.modifier.split_personality.cca.SplitPersonalityComponent;
 
 /**
  * 小游戏任务点方块 — 服务端网络处理
@@ -63,16 +64,17 @@ public class MinigameQuestServerNetwork {
             ServerPlayNetworking.Context context) {
         ServerPlayer player = context.player();
         player.getServer().execute(() -> {
+            ServerPlayer actor = SplitPersonalityComponent.resolveBodyActor(player);
             BlockPos pos = payload.pos();
             // 玩法交互不加权限，但必须在场（原来可以从任意距离上报完成）
-            if (!EditorGuard.isNear(player, pos)) {
+            if (!EditorGuard.isNear(actor, pos)) {
                 return;
             }
-            BlockEntity be = player.level().getBlockEntity(pos);
+            BlockEntity be = actor.level().getBlockEntity(pos);
             if (be instanceof MinigameQuestBlockEntity questBe) {
                 // 破坏任务触发点：启动破坏任务（含冷却检查）
-                if (questBe.isSabotageTrigger() && player.level() instanceof net.minecraft.server.level.ServerLevel level) {
-                    var role = io.wifi.starrailexpress.cca.SREGameWorldComponent.KEY.get(level).getRole(player);
+                if (questBe.isSabotageTrigger() && actor.level() instanceof net.minecraft.server.level.ServerLevel level) {
+                    var role = io.wifi.starrailexpress.cca.SREGameWorldComponent.KEY.get(level).getRole(actor);
                     if (role == null || (!role.isKiller() && !role.canUseSabotage())) {
                         return;
                     }
@@ -87,17 +89,17 @@ public class MinigameQuestServerNetwork {
                     SceneEventManager.startSabotage(level,
                             questBe.getSabotageDuration() * 20);
                     // 破坏任务开启：写入事件回放，记录开启者（小游戏任务点/镶板完成触发）。
-                    ReplayEventLog.record("replay.event.sabotage.started", ReplayEventLog.player(player));
+                    ReplayEventLog.record("replay.event.sabotage.started", ReplayEventLog.player(actor));
                     level.playSound(null, pos, net.minecraft.sounds.SoundEvents.ELDER_GUARDIAN_CURSE,
                             net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);
                     return;
                 }
 
                 // 统一完成标识：blockEvent(type=1, data=0)
-                player.level().blockEvent(pos, questBe.getBlockState().getBlock(), 1, 0);
+                actor.level().blockEvent(pos, questBe.getBlockState().getBlock(), 1, 0);
                 questBe.setChanged();
                 // 完成反馈：在方块处显示庆祝粒子 + 音效
-                if (player.level() instanceof net.minecraft.server.level.ServerLevel level) {
+                if (actor.level() instanceof net.minecraft.server.level.ServerLevel level) {
                     double cx = pos.getX() + 0.5;
                     double cy = pos.getY() + 0.5;
                     double cz = pos.getZ() + 0.5;
@@ -111,9 +113,9 @@ public class MinigameQuestServerNetwork {
                             net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 1.2F);
                 }
                 // 小游戏任务系统：若该方块正是玩家被指派的目标，则发放游戏代币
-                if (io.wifi.starrailexpress.cca.AreasWorldComponent.KEY.get(player.level()).areasSettings.minigameQuestEnabled) {
-                    io.wifi.starrailexpress.cca.SREPlayerMinigameTaskComponent.KEY.get(player)
-                            .onMinigameBlockCompleted(player, pos,
+                if (io.wifi.starrailexpress.cca.AreasWorldComponent.KEY.get(actor.level()).areasSettings.minigameQuestEnabled) {
+                    io.wifi.starrailexpress.cca.SREPlayerMinigameTaskComponent.KEY.get(actor)
+                            .onMinigameBlockCompleted(actor, pos,
                                     io.wifi.starrailexpress.game.GameConstants.MINIGAME_TASK_TOKEN_REWARD,
                                     questBe.getMinigameId());
                 }

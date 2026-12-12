@@ -53,8 +53,17 @@ public record SettlementSnapshot(String dimension, double x, double y, double z,
     }
 
     public record Actor(UUID id, String name, String role, int color, boolean winner, boolean dead,
-                        boolean killer, int kills, int tasks) {
-        public int score() { return kills + (killer ? 0 : tasks); }
+                        boolean killer, int kills, int tasks, int skills, int purchases, boolean survived) {
+        public Actor(UUID id, String name, String role, int color, boolean winner, boolean dead,
+                     boolean killer, int kills, int tasks) {
+            this(id, name, role, color, winner, dead, killer, kills, tasks, 0, 0, winner && !dead);
+        }
+
+        public int survivalPoints() { return survived ? 2 : 0; }
+        public int skillPoints() { return skills / 2; }
+        public int score() {
+            return kills * 3 + (killer ? 0 : tasks * 2) + skillPoints() + purchases + survivalPoints();
+        }
     }
 
     /** textJson 保留原回放的翻译键、职业和事件说明；item 是事件涉及的物品 ID（可为空）。 */

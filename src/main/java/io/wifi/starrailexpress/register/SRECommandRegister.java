@@ -134,6 +134,7 @@ public class SRECommandRegister {
             StopCommand.register(dispatcher);
             GameUtilsCommand.register(dispatcher, registryAccess);
             io.wifi.starrailexpress.station.StationCommand.register(dispatcher);
+            io.wifi.starrailexpress.game.modes.funny.wheelchair_war.WheelchairWarCommand.register(dispatcher);
         }));
     }
 }

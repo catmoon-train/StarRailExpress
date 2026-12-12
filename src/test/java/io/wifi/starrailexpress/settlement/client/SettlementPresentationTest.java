@@ -224,16 +224,18 @@ class SettlementPresentationTest {
             var poster=heroLayout(size[0],size[1]);
             float ui=layout(size[0],size[1],true,false,1).ui();
             var copy=heroText(poster,ui);
-            var rows=List.of(copy.award(),copy.name(),copy.role(),copy.stats(),copy.statLabels(),copy.victory());
+            var rows=List.of(copy.award(),copy.name(),copy.role(),copy.score(),copy.breakdown(),copy.victory());
             for(int i=0;i<rows.size();i++) {
                 assertTrue(poster.info().grow(.001).contains(rows.get(i)),"文字轨道越出信息区");
                 assertFalse(rows.get(i).overlaps(poster.portrait()),"放大文字不能盖住 MVP 人像");
                 for(int j=i+1;j<rows.size();j++) assertFalse(rows.get(i).overlaps(rows.get(j)),"职业/姓名/统计/胜负不能重叠");
             }
-            assertTrue(copy.roleScale()>=1.19f*ui,"窄屏职业名也必须比旧 .9 倍明显放大");
-            assertTrue(copy.victoryScale()>=1.34f*ui,"获胜文案不再使用旧 .82 倍小字");
+            assertTrue(copy.roleScale()>=1.04f*ui,"窄屏职业名也必须可读");
+            assertTrue(copy.victoryScale()>=1.04f*ui,"获胜文案不能缩成旧小字");
+            assertTrue(copy.scoreScale()>=2.4f*ui,"最终得分必须明显大于明细文字");
             assertTrue(copy.roleScale()*9<=copy.role().h()+.001);
             assertTrue(copy.victoryScale()*9<=copy.victory().h()+.001);
+            assertTrue(copy.scoreScale()*9<=copy.score().h()+.001);
             assertTrue(copy.victory().w()>0&&copy.victory().h()>0,"窄屏不能隐藏阵营获胜文字");
         }
     }
@@ -242,9 +244,7 @@ class SettlementPresentationTest {
         var poster=heroLayout(854,480);
         float ui=layout(854,480,true,false,1).ui();
         var copy=heroText(poster,ui);
-        assertEquals(1.55f*ui,copy.roleScale(),.001);
-        assertEquals(1.55f*ui,copy.victoryScale(),.001);
-        assertTrue(copy.victory().y()>copy.statLabels().bottom());
+        assertTrue(copy.scoreScale()>=3.5f*ui);
     }
 
     @Test void closeupScreenIsLowWideAndCompletelyRetractsForGroupShots() {

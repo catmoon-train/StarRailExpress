@@ -126,7 +126,9 @@ public class SREPlayerShopComponent implements RoleComponent, ServerTickingCompo
 
     @Override
     public boolean shouldSyncWith(ServerPlayer player) {
-        return this.player == player;
+        return this.player == player
+                || pro.fazeclan.river.stupid_express.modifier.split_personality.cca.SplitPersonalityComponent
+                        .isMergedPartnerViewingMain(this.player, player);
     }
 
     private boolean suppressIncome;

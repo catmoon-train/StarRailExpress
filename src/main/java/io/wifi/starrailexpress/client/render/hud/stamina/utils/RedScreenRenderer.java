@@ -126,6 +126,11 @@ public class RedScreenRenderer {
      * @param intensity  最大强度（0.0-1.0）
      */
     public static void triggerScreenEdgeEffect(int color, long durationMs, float intensity) {
+        if ((color & 0x00FFFFFF) == 0xFF0000 && durationMs >= 450L
+                && io.wifi.starrailexpress.client.cinematic.CinematicFeelClient.isEnabled()) {
+            io.wifi.starrailexpress.client.cinematic.CinematicFeelClient.onKillConfirmed(intensity);
+            return;
+        }
         generalScreenEffectStartTime = System.currentTimeMillis();
         generalScreenEffectColor = color;
         generalScreenEffectIntensity = intensity;

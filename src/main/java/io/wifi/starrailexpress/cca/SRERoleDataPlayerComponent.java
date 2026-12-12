@@ -55,6 +55,10 @@ public class SRERoleDataPlayerComponent
 
     @Override
     public boolean shouldSyncWith(ServerPlayer p) {
+        if (pro.fazeclan.river.stupid_express.modifier.split_personality.cca.SplitPersonalityComponent
+                .isMergedPartnerViewingMain(this.player, p)) {
+            return true;
+        }
         if (roleData != null) {
             return (initSync && p == player) || roleData.shouldSyncWith(p);
         }
@@ -168,6 +172,17 @@ public class SRERoleDataPlayerComponent
     public void syncTo(ServerPlayer p) {
         initSync = false;
         KEY.syncWith(p, player.asComponentProvider());
+    }
+
+    /** 向合体副人格发送一次完整的职业数据初始化 + 当前状态包。 */
+    public void syncFullToPartner(ServerPlayer partner) {
+        if (partner == null || player.level().isClientSide || roleData == null) {
+            return;
+        }
+        initSync = true;
+        KEY.syncWith(partner, player.asComponentProvider());
+        initSync = false;
+        KEY.syncWith(partner, player.asComponentProvider());
     }
 
     /**

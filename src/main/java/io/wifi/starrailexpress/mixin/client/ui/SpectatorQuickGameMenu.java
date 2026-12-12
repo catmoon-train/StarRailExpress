@@ -16,6 +16,7 @@
 package io.wifi.starrailexpress.mixin.client.ui;
 
 import io.wifi.starrailexpress.client.gui.screen.ingame.GameMenuEntries;
+import io.wifi.starrailexpress.client.gui.widget.SreButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -69,15 +70,13 @@ public abstract class SpectatorQuickGameMenu extends Screen {
         sre$menuSelections.clear();
         sre$menuButton = null;
 
-        sre$menuButton = org.agmas.noellesroles.client.widget.custom_button.ModernButton
-                .builder(Component.translatable("screen.limited_inventory.button.menu"), (btn) -> {
+        sre$menuButton = SreButton.create(Component.translatable("screen.limited_inventory.button.menu"), (btn) -> {
                     sre$toggleViewMenu(!this.sre$isMenuOpen);
                 })
                 .bounds(width - SRE$MENU_BUTTON_WIDTH,
                         height - SRE$MENU_BUTTON_HEIGHT,
                         SRE$MENU_BUTTON_WIDTH,
                         SRE$MENU_BUTTON_HEIGHT)
-                .accentColor(new java.awt.Color(34, 177, 76).getRGB())
                 .build();
         this.addRenderableWidget(sre$menuButton);
 

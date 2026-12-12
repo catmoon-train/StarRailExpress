@@ -93,6 +93,9 @@ public class GrenadeEntity extends NoHeavyWaterInfluencedThrowableItemProjectile
                     this.getX(), this.getY() + .1f, this.getZ(), 100, 0, 0, 0, 1f);
 
             Vec3 explosionPos = this.position();
+            io.wifi.starrailexpress.game.modes.funny.wheelchair_war.WheelchairWarRuinManager.onExplosion(
+                    world, explosionPos, EXPLOSION_RADIUS + 0.5,
+                    io.wifi.starrailexpress.game.modes.funny.wheelchair_war.WheelchairWarRuinManager.UnlockCause.GRENADE);
 
             // 空间多层采样：在5个深度层进行爆炸检测，模拟3D空间爆炸波传播
             // 层间距 0.5 格，覆盖 ±1.0 格垂直范围（配合 4 格半径形成球形覆盖）

@@ -316,5 +316,16 @@ public class SREPayloadRegister {
 
         // 通用"自定义形状粒子"包：服务端发 id + 原点 + 参数，客户端按 id 生成形状
         PayloadTypeRegistry.playS2C().register(CustomParticleS2CPayload.ID, CustomParticleS2CPayload.CODEC);
+
+        // 轮椅大战模式数据包
+        PayloadTypeRegistry.playS2C().register(
+                io.wifi.starrailexpress.game.modes.funny.wheelchair_war.WheelchairWarTeamSyncPayload.ID,
+                io.wifi.starrailexpress.game.modes.funny.wheelchair_war.WheelchairWarTeamSyncPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(
+                io.wifi.starrailexpress.game.modes.funny.wheelchair_war.WheelchairWarStashSyncPayload.ID,
+                io.wifi.starrailexpress.game.modes.funny.wheelchair_war.WheelchairWarStashSyncPayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                io.wifi.starrailexpress.game.modes.funny.wheelchair_war.WheelchairWarStashActionPayload.ID,
+                io.wifi.starrailexpress.game.modes.funny.wheelchair_war.WheelchairWarStashActionPayload.CODEC);
     }
 }

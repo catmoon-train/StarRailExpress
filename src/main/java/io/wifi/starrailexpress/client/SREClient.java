@@ -207,6 +207,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
+import pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient;
 import pro.fazeclan.river.stupid_express.modifier.refugee.cca.RefugeeComponent;
 
 public class SREClient implements ClientModInitializer {
@@ -245,6 +246,13 @@ public class SREClient implements ClientModInitializer {
     public static boolean hideLocalOffHandItemInLayer = false;
     public static final Map<UUID, Boolean> PLAYER_PSYCHO_CACHE = new ConcurrentHashMap<>();
     public static boolean localPlayerPsychoActive = false;
+
+    private static void updatePsychoCache(UUID id, boolean active) {
+        Boolean previous = PLAYER_PSYCHO_CACHE.get(id);
+        if (previous == null || previous != active) {
+            PLAYER_PSYCHO_CACHE.put(id, active);
+        }
+    }
     private static ItemStack prevMainHandSnapshot = ItemStack.EMPTY;
     private static ItemStack prevOffHandSnapshot = ItemStack.EMPTY;
     private static int prevSelectedHotbarSlot = -1;
@@ -333,6 +341,8 @@ public class SREClient implements ClientModInitializer {
         io.wifi.starrailexpress.client.disguise.EntityDisguiseClient.registerClient();
         io.wifi.starrailexpress.hat.HatEquipmentApi.registerDefaultOwnerResolvers();
         io.wifi.starrailexpress.client.pet.PetClientDriver.register();
+        io.wifi.starrailexpress.client.cinematic.CinematicFeelClient.register();
+        io.wifi.starrailexpress.client.command.CinematicDemoClientCommand.register();
         // 皮肤页「仅显示 3D 皮肤」的资源探测兜底：附属模组会自己显式登记，
         // 但主模组 / 其它内容模组自带的 geo 皮肤没人登记，这里扫一遍
         // assets/*/geo/**.geo.json 把文件名当皮肤 ID 收集起来。
@@ -639,7 +649,7 @@ public class SREClient implements ClientModInitializer {
         // Item tooltips
         TMMItemTooltips.addTooltips();
         AllowOtherCameraType.EVENT.register((original, localPlayer) -> {
-            if (SecurityCameraClientState.isInSecurityMode()) {
+            if (SecurityCameraClientState.isInSecurityMode() && !SecurityCameraClientState.isArenaViewer()) {
                 return AllowOtherCameraType.ReturnCameraType.THIRD_PERSON_BACK;
             }
             return AllowOtherCameraType.ReturnCameraType.NO_CHANGE;
@@ -765,12 +775,10 @@ public class SREClient implements ClientModInitializer {
                 }
                 updateHudApiCache(client);
                 localPlayerPsychoActive = SREPlayerPsychoComponent.KEY.get(player).getPsychoTicks() > 0;
-                PLAYER_PSYCHO_CACHE.put(player.getUUID(), localPlayerPsychoActive);
-                if (client.level != null) {
-                    for (Player levelPlayer : client.level.players()) {
-                        PLAYER_PSYCHO_CACHE.put(levelPlayer.getUUID(),
-                                SREPlayerPsychoComponent.KEY.get(levelPlayer).getPsychoTicks() > 0);
-                    }
+                updatePsychoCache(player.getUUID(), localPlayerPsychoActive);
+                for (Player levelPlayer : client.level.players()) {
+                    if (levelPlayer == player) continue;
+                    updatePsychoCache(levelPlayer.getUUID(), SREPlayerPsychoComponent.KEY.get(levelPlayer).getPsychoTicks() > 0);
                 }
                 ItemStack mainHand = player.getMainHandItem();
                 ItemStack offHand = player.getOffhandItem();
@@ -880,11 +888,7 @@ public class SREClient implements ClientModInitializer {
             client.execute(io.wifi.starrailexpress.client.plush.ClientPlushPoseCache::syncSavedPoseToServer);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
-            if (SecurityCameraClientState.isArenaViewer()) {
-                SecurityCameraClientState.setSecurityMode(false);
-                SecurityCameraClientState.setArenaViewer(false);
-                client.options.setCameraType(CameraType.FIRST_PERSON);
-            }
+            if (SecurityCameraClientState.isArenaViewer()) SecurityCameraClientState.clearView();
             io.wifi.starrailexpress.client.plush.ClientPlushPoseCache.clear();
             FourthRoomClientState.clear();
             FourthRoomCameraDirector.clear();
@@ -937,6 +941,8 @@ public class SREClient implements ClientModInitializer {
                 if (!(entity instanceof Player shooter))
                     return;
 
+                io.wifi.starrailexpress.client.cinematic.CinematicFeelClient.onGunFire(shooter);
+
                 if (shooter.getId() == client.player.getId()
                         && client.options.getCameraType() == CameraType.FIRST_PERSON)
                     return;
@@ -972,6 +978,7 @@ public class SREClient implements ClientModInitializer {
             RoundTextRenderer.startWelcome(announcementText, payload.killers(), payload.targets());
         });
         ClientPlayNetworking.registerGlobalReceiver(AnnounceEndingPayload.ID, (payload, context) -> {
+            context.client().execute(io.wifi.starrailexpress.client.cinematic.CinematicFeelClient::onRoundFinishing);
             RoundTextRenderer.startEnd();
             final var gameComponent = SREClient.gameComponent;
             if (gameComponent != null) {
@@ -1019,6 +1026,16 @@ public class SREClient implements ClientModInitializer {
                 }
             });
         });
+        ClientPlayNetworking.registerGlobalReceiver(
+                io.wifi.starrailexpress.game.modes.funny.wheelchair_war.WheelchairWarTeamSyncPayload.ID,
+                (payload, context) -> context.client().execute(() ->
+                        io.wifi.starrailexpress.game.modes.funny.wheelchair_war.client.WheelchairWarClientState
+                                .update(payload.active(), payload.teams())));
+        ClientPlayNetworking.registerGlobalReceiver(
+                io.wifi.starrailexpress.game.modes.funny.wheelchair_war.WheelchairWarStashSyncPayload.ID,
+                (payload, context) -> context.client().execute(() ->
+                        io.wifi.starrailexpress.game.modes.funny.wheelchair_war.client.WheelchairWarStashScreen
+                                .handleSync(payload)));
         ClientPlayNetworking.registerGlobalReceiver(OnGameFinishedPayload.TYPE, (payload, context) -> {
             MapStatusBarClientState.set(MapStatusBarType.NONE, 20, 20);
             io.wifi.starrailexpress.client.gui.OpeningPresentationCoordinator.clear();
@@ -1275,8 +1292,6 @@ public class SREClient implements ClientModInitializer {
             }
             FourthRoomCameraDirector.renderOverlay(guiGraphics);
             net.exmo.sre.camera.client.AdvancedCameraDirector.renderOverlay(guiGraphics);
-            // 亡命徒登场演出：与运镜同步的血色滤镜
-            org.agmas.noellesroles.client.RefugeeDesperadoClientFx.renderOverlay(guiGraphics, deltaTick);
         });
         // 路径点在世界空间中的信标光柱：HudRenderCallback 只能画屏幕边缘指示器，
         // 世界内标记必须接进世界渲染事件，否则"局内看不到标点"。
@@ -1285,9 +1300,10 @@ public class SREClient implements ClientModInitializer {
                 return;
             }
             var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-            WaypointHUD.renderWorldBeacons(context.matrixStack(), buffers, context.camera().getPosition(),
-                    context.tickCounter().getGameTimeDeltaPartialTick(false));
-            buffers.endBatch(WaypointHUD.BEAM_RENDER_TYPE);
+            if (WaypointHUD.renderWorldBeaconsIfVisible(context.matrixStack(), buffers, context.camera().getPosition(),
+                    context.tickCounter().getGameTimeDeltaPartialTick(false))) {
+                buffers.endBatch(WaypointHUD.BEAM_RENDER_TYPE);
+            }
         });
         // Run map rules inside the project's frame lifecycle so text remains visible
         // while a Letter is held.
@@ -1458,8 +1474,9 @@ public class SREClient implements ClientModInitializer {
         if (cachedPlayerSpectatingOrCreative) {
             return true;
         }
-        if (cachedPlayerRole != null && cached_player != null) {
-            return cachedPlayerRole.haveInstinctNightVision(cached_player);
+        Player body = SplitPersonalityControlClient.resolveBodyPlayer(cached_player);
+        if (cachedPlayerRole != null && body != null) {
+            return cachedPlayerRole.haveInstinctNightVision(body);
         }
         return false;
     }
@@ -1687,20 +1704,21 @@ public class SREClient implements ClientModInitializer {
 
     public static boolean isInstinctEnabled() {
         final var player = Minecraft.getInstance().player;
+        final var body = SplitPersonalityControlClient.resolveBodyPlayer(player);
         var override = io.wifi.starrailexpress.event.client.ClientGameplayEvents.INSTINCT_OVERRIDE.invoker()
-                .query(player);
+                .query(body);
         if (!override.isPass()) {
             return override.isTrue();
         }
         boolean canUseInstinct = isKiller();
-        if (SREClient.gameComponent != null) {
-            var role = SREClient.gameComponent.getRole(player);
+        if (SREClient.gameComponent != null && body != null) {
+            var role = SREClient.gameComponent.getRole(body);
             if (role != null) {
-                canUseInstinct = role.canUseInstinct(player);
+                canUseInstinct = role.canUseInstinct(body);
             }
         }
-        boolean t = isHoldSpecialItem.test(player);
-        if (player.isSpectator() || player.isCreative())
+        boolean t = body != null && isHoldSpecialItem.test(body);
+        if (body == null || body.isSpectator() || body.isCreative())
             t = false;
         return (isInstinctToggleEnabled
                 && ((canUseInstinct && isPlayerAliveAndInSurvival()) || isPlayerSpectatingOrCreative()))
@@ -1736,9 +1754,10 @@ public class SREClient implements ClientModInitializer {
         cachedPlayerSpectatingOrCreative = GameUtils.isPlayerSpectatingOrCreative(player);
         cachedPlayerCreative = player != null && player.isCreative();
         cachedPlayerSpectator = player != null && player.isSpectator();
-        cachedPlayerRole = gameComponent != null && player != null ? gameComponent.getRole(player) : null;
+        Player bodyPlayer = SplitPersonalityControlClient.resolveBodyPlayer(player);
+        cachedPlayerRole = gameComponent != null && bodyPlayer != null ? gameComponent.getRole(bodyPlayer) : null;
         cachedUseTrainHud = !isInLobby && trainComponent != null && trainComponent.hasHud();
-        cachedKiller = gameComponent != null && player != null && gameComponent.canUseKillerFeatures(player);
+        cachedKiller = gameComponent != null && bodyPlayer != null && gameComponent.canUseKillerFeatures(bodyPlayer);
         cachedShowDebugHud = isInLobby || (cachedPlayerCreative);
         cachedRenderVanillaHud = false;
 

@@ -108,9 +108,13 @@ public final class ClientPetCache {
         if (entry == null || !entry.hasPet()) {
             return "";
         }
-        SREClientConfig config = SREClientConfig.instance();
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player != null && minecraft.player.getUUID().equals(uuid)) {
+        boolean local = minecraft.player != null && minecraft.player.getUUID().equals(uuid);
+        if (!local && !entry.shared()) {
+            return "";
+        }
+        SREClientConfig config = SREClientConfig.instance();
+        if (local) {
             // 自己的随从：除非本地配置要求全隐藏，否则一直可见
             return config.hideAllPets ? "" : entry.skinId();
         }
@@ -124,9 +128,6 @@ public final class ClientPetCache {
             return "";
         }
         // 他人的随从：必须公开 + 游戏未开始（含开局淡入的 STARTING 阶段）
-        if (!entry.shared()) {
-            return "";
-        }
         return isLobbyPhase(minecraft) ? entry.skinId() : "";
     }
 

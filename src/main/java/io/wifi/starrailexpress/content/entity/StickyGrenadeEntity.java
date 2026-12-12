@@ -192,6 +192,9 @@ public class StickyGrenadeEntity extends NoHeavyWaterInfluencedThrowableItemProj
     private void explode() {
         if (!(this.level() instanceof ServerLevel world)) return;
         Vec3 explosionPos = this.position();
+        io.wifi.starrailexpress.game.modes.funny.wheelchair_war.WheelchairWarRuinManager.onExplosion(
+                world, explosionPos, EXPLOSION_RADIUS + 0.5,
+                io.wifi.starrailexpress.game.modes.funny.wheelchair_war.WheelchairWarRuinManager.UnlockCause.STICKY_GRENADE);
 
         world.playSound(null, this.blockPosition(), TMMSounds.ITEM_GRENADE_EXPLODE,
                 SoundSource.PLAYERS, 5f, 1f + this.getRandom().nextFloat() * .1f - .05f);

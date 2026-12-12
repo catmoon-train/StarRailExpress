@@ -26,6 +26,7 @@ import org.joml.Vector3f;
 
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -183,7 +184,8 @@ public final class CustomParticleHandlers {
             }
         }
 
-        private static final Map<Integer, Fx> ACTIVE = new HashMap<>();
+        private static final int MAX_ACTIVE = 256;
+        private static final Map<Integer, Fx> ACTIVE = new LinkedHashMap<>();
         private static int nextId = 1;
 
         private PersistentRenderer() {
@@ -208,6 +210,13 @@ public final class CustomParticleHandlers {
                 double spread = params[5];
                 int duration = durationTicks > 0 ? durationTicks : 40;
                 int slot = nextId++;
+                if (ACTIVE.size() >= MAX_ACTIVE) {
+                    Iterator<Integer> it = ACTIVE.keySet().iterator();
+                    if (it.hasNext()) {
+                        it.next();
+                        it.remove();
+                    }
+                }
                 ACTIVE.put(slot, new Fx(mode, entityId, kind, hue, perTick, spread,
                         origin == null ? Vec3.ZERO : origin, duration));
             });
@@ -246,6 +255,7 @@ public final class CustomParticleHandlers {
                 return;
             }
             Vec3 center;
+            Vec3 eye = null;
             Vec3 look = null;
             if (fx.mode == MODE_AT_POINT) {
                 center = fx.anchor;
@@ -256,6 +266,7 @@ public final class CustomParticleHandlers {
                 }
                 center = entity.position();
                 if (fx.mode == MODE_LOOK && entity instanceof net.minecraft.world.entity.Entity en) {
+                    eye = en.getEyePosition();
                     look = en.getLookAngle().normalize();
                 }
             }
@@ -276,13 +287,13 @@ public final class CustomParticleHandlers {
                         y = center.y + 1.2D + Math.sin(fx.age * 0.2D) * 0.4D;
                     }
                     case MODE_LOOK -> {
-                        if (look == null) {
+                        if (look == null || eye == null) {
                             break;
                         }
                         double t = 0.6D + (i / (double) Math.max(1, count)) * 3.5D;
-                        Vec3 p = center.add(look.scale(t));
+                        Vec3 p = eye.add(look.scale(t));
                         x = p.x + dx * 0.12D;
-                        y = p.y - 0.15D + dy * 0.12D;
+                        y = p.y - 0.10D + dy * 0.12D;
                         z = p.z + dz * 0.12D;
                     }
                     default -> y = center.y + 0.9D + dy * fx.spread * 0.5D;

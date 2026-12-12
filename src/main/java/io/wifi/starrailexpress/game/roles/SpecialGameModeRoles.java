@@ -20,6 +20,7 @@ import io.wifi.starrailexpress.api.InstinctType;
 import io.wifi.starrailexpress.api.NormalRole;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
+import io.wifi.starrailexpress.game.modes.funny.wheelchair_war.WheelchairEngineerRole;
 import org.agmas.noellesroles.game.roles.special.dirt.DirtRole;
 import org.agmas.noellesroles.game.roles.special.ghost_loose_end.GhostLooseEnd;
 import org.agmas.noellesroles.game.roles.special.super_loose_end.SuperLooseEnd;
@@ -113,6 +114,20 @@ public class SpecialGameModeRoles {
       .setDefaultMax(0)
       .setCanBeRandomedByOtherRoles(false)
       .setNeutrals(true).setOtherModeRole(true);
+
+  /**
+   * 职业：轮椅工程师（仅轮椅大战模式生成）
+   */
+  public static final SRERole WHEELCHAIR_ENGINEER = TMMRoles.registerRole(new WheelchairEngineerRole(
+      SRE.id("wheelchair_engineer")))
+      .setCanSeeCoin(true)
+      .setCanSeeTime(true)
+      .setCanUseInstinctAndNightVision(true)
+      .setCanAutoAddMoney(true)
+      .setDefaultMax(0)
+      .setCanBeRandomedByOtherRoles(false)
+      .setNeutrals(true)
+      .setOtherModeRole(true);
 
   public static SRERole registerRole(SRERole role) {
     return TMMRoles.registerRole(role);

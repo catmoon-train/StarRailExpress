@@ -370,6 +370,16 @@ public class SREDarkRoleGameMode extends SRECustomRoleGameMode {
         super.finalizeGame(world, game);
     }
 
+    public static void clearFollowVictory(ServerPlayer player) {
+        if (player == null) return;
+        if (SREGameWorldComponent.KEY.get(player.serverLevel()).getGameMode() instanceof SREDarkRoleGameMode dark
+                && dark.roleSelectTimeout < 0) {
+            dark.targets.remove(player.getUUID());
+            var comp = CustomRoleGameModeTeamsPlayerComponent.KEY.get(player);
+            if (comp.getDarkGoal() != null) comp.setDarkGoal(null);
+        }
+    }
+
     public static boolean hasDropOnlyPenalty(Player player) {
         if (!GameUtils.isGameRunning(player)) return false;
         var game = SREGameWorldComponent.KEY.get(player.level());
@@ -420,9 +430,11 @@ public class SREDarkRoleGameMode extends SRECustomRoleGameMode {
     }
 
     private boolean pairVictory(UUID chooser) {
+        UUID target = targets.get(chooser);
+        if (target == null) return false;
         SRERole own = assigned.get(chooser);
-        SRERole other = assigned.get(targets.get(chooser));
-        return own.winWithKiller() && neutral(other);
+        SRERole other = assigned.get(target);
+        return own != null && other != null && own.winWithKiller() && neutral(other);
     }
 
     private static boolean followsKillerVictory(SRERole own, SRERole other) {
@@ -480,8 +492,11 @@ public class SREDarkRoleGameMode extends SRECustomRoleGameMode {
     }
 
     private boolean factionWinner(UUID chooser, WinStatus status) {
+        UUID target = targets.get(chooser);
+        if (target == null) return false;
         SRERole own = assigned.get(chooser);
-        SRERole other = assigned.get(targets.get(chooser));
+        SRERole other = assigned.get(target);
+        if (own == null || other == null) return false;
         return (status == WinStatus.TIME || status == WinStatus.PASSENGERS) && followsInnocentVictory(own, other)
                 || status == WinStatus.KILLERS && followsKillerVictory(own, other);
     }
@@ -503,7 +518,7 @@ public class SREDarkRoleGameMode extends SRECustomRoleGameMode {
         for (ServerPlayer player : world.players()) {
             UUID id = player.getUUID();
             if (!assigned.containsKey(id)) continue;
-            if (neutral(assigned.get(id))) {
+            if (!targets.containsKey(id) || neutral(assigned.get(id))) {
                 if (super.isPlayerWinning(world, player, game.getRole(player), end, game)) result.add(id);
             } else if (factionWinner(id, end.getWinStatus())) {
                 result.add(id);

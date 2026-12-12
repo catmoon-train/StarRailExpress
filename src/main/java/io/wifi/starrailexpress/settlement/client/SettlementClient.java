@@ -98,7 +98,7 @@ public final class SettlementClient {
      * 旧版在这里冻结成 DONE 并立刻交还画面，镜头还停在舞台座位上方，露出的就是黑箱内部
      * ——地平线还在、地形全黑。
      */
-    private static boolean leaving, hideSampleValid;
+    private static boolean leaving, hideSampleValid, localPreview;
     /** {@link #vacate()} 之后为真：演出不再接管世界，画面由原版世界逐帧重建。 */
     private static boolean vacated;
     /** 离场后区块是否已重建、光照是否已稳定；确认前保持压黑，不显示半成品世界。 */
@@ -285,8 +285,8 @@ public final class SettlementClient {
         if (dimension != null && !dimension.equals(currentDimension)) { clear(); return; }
         boolean running = SREGameWorldComponent.KEY.get(mc.level).isRunning();
         if (!running) seenIdle = true;
-        if ((seenIdle && running) || MapVotingComponent.KEY.get(mc.level).isVotingActive()
-                || age > (snapshot == null ? 1200 : snapshot.durationTicks() + 1200)) {
+        if (!localPreview && ((seenIdle && running) || MapVotingComponent.KEY.get(mc.level).isVotingActive()
+                || age > (snapshot == null ? 1200 : snapshot.durationTicks() + 1200))) {
             clear(); return;
         }
         if (phase == Phase.DONE) {
@@ -368,6 +368,10 @@ public final class SettlementClient {
             if (holding) send(SettlementRequest.RELEASE);
             holdTicks = 0; holding = false;
         }
+        if (localPreview && ((holding && holdTicks >= SettlementSnapshot.HOLD_TICKS) || playTick >= snapshot.durationTicks())) {
+            clear();
+            return;
+        }
         if (playTick >= snapshot.durationTicks()) {
             if (holding) send(SettlementRequest.RELEASE);
             holding = false; holdTicks = 0;
@@ -430,6 +434,7 @@ public final class SettlementClient {
     }
 
     private static void send(int action) {
+        if (localPreview) return;
         if (session != null && ClientPlayNetworking.canSend(SettlementRequest.ID))
             ClientPlayNetworking.send(new SettlementRequest(session, action));
     }
@@ -545,7 +550,7 @@ public final class SettlementClient {
         fragments = null; received = stable = age = playTick = holdTicks = 0;
         finishTicks = finishedAge = 0;
         teleported = holding = parsing = false; eventIndex = -1;
-        leaving = vacated = worldReady = hideSampleValid = false;
+        leaving = vacated = worldReady = hideSampleValid = localPreview = false;
         vacateTicks = settleFrames = 0;
         oldCamera = null; oldPosition = smoothPosition = null; oldCameraType = null;
         title = eventText = Component.empty(); actors.clear(); byId.clear();
@@ -597,6 +602,67 @@ public final class SettlementClient {
 
     public static double cameraFov(float partialTick) { return smoothFov; }
     public static float cameraRoll(float partialTick) { return (float)smoothRoll; }
+
+    /** 本地预览重构后的午夜列车聚光灯结算舞台（纯客户端演出，无服务端网络请求）。 */
+    public static void startLocalPreview(boolean asKillerMvp) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return;
+        clear();
+        UUID selfId = mc.player.getUUID();
+        String selfName = mc.player.getGameProfile().getName();
+        String mvpRole = asKillerMvp ? "wathe:killer" : "wathe:vigilante";
+        String mateRole = asKillerMvp ? "wathe:killer" : "wathe:civilian";
+        int mvpColor = asKillerMvp ? 0xD9384E : 0x56A8E8;
+        UUID mate1 = UUID.nameUUIDFromBytes("sre_preview_mate_1".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        UUID mate2 = UUID.nameUUIDFromBytes("sre_preview_mate_2".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        UUID loser1 = UUID.nameUUIDFromBytes("sre_preview_loser_1".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        UUID loser2 = UUID.nameUUIDFromBytes("sre_preview_loser_2".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+        List<SettlementSnapshot.Actor> previewActors = List.of(
+                new SettlementSnapshot.Actor(selfId, selfName, mvpRole, mvpColor, true, false, asKillerMvp, asKillerMvp ? 4 : 1, asKillerMvp ? 0 : 3, 4, 2, true),
+                new SettlementSnapshot.Actor(mate1, "Harpy_A", mateRole, mvpColor, true, false, asKillerMvp, asKillerMvp ? 2 : 0, 2, 2, 1, true),
+                new SettlementSnapshot.Actor(mate2, "Express_B", mateRole, mvpColor, true, true, asKillerMvp, 1, 1, 0, 0, false),
+                new SettlementSnapshot.Actor(loser1, "Passenger_C", "wathe:civilian", 0x62C370, false, true, false, 0, 2, 0, 0, false),
+                new SettlementSnapshot.Actor(loser2, "Passenger_D", "wathe:civilian", 0x62C370, false, true, false, 0, 1, 0, 0, false)
+        );
+        List<SettlementSnapshot.Event> previewEvents = List.of(
+                new SettlementSnapshot.Event(12000L, "STORE_BUY", selfId, null, Component.Serializer.toJson(Component.literal("采购了关键装备"), mc.level.registryAccess()), mvpRole, null, "wathe:knife"),
+                new SettlementSnapshot.Event(48000L, "SKILL_RELEASE", mate1, selfId, Component.Serializer.toJson(Component.literal("在车厢展开关键行动"), mc.level.registryAccess()), mateRole, mvpRole, null),
+                new SettlementSnapshot.Event(86000L, "PLAYER_KILL", selfId, loser1, Component.Serializer.toJson(Component.literal("锁定胜局的致命一击"), mc.level.registryAccess()), mvpRole, "wathe:civilian", "wathe:knife")
+        );
+        String winTitle = asKillerMvp ? "杀手阵营获胜" : "乘客阵营获胜";
+        double stageY = Math.max(mc.player.getY() + 96.0, mc.level.getMaxBuildHeight() - 32.0);
+        SettlementSnapshot previewSnapshot = new SettlementSnapshot(
+                mc.level.dimension().location().toString(),
+                mc.player.getX(), stageY, mc.player.getZ(),
+                Component.Serializer.toJson(Component.literal(winTitle), mc.level.registryAccess()),
+                selfId, previewActors, previewEvents, SettlementSnapshot.DEFAULT_SKIN);
+
+        session = UUID.randomUUID();
+        oldCamera = mc.getCameraEntity();
+        oldCameraType = mc.options.getCameraType();
+        oldHideGui = mc.options.hideGui;
+        Camera camera = mc.gameRenderer.getMainCamera();
+        oldPosition = camera.getPosition();
+        oldYaw = camera.getYRot();
+        oldPitch = camera.getXRot();
+        dimension = mc.level.dimension().location().toString();
+        localPreview = true;
+        active = true;
+        performing = true;
+        snapshot = previewSnapshot;
+        title = Component.literal(winTitle);
+        arrange(previewSnapshot);
+        for (var actor : actors) actor.initialRole = actor.role;
+        phase = Phase.PLAYING;
+        playTick = 0;
+        eventIndex = -1;
+        lastCameraFrame = 0;
+        mc.options.hideGui = true;
+        mc.getSoundManager().stop();
+        SettlementAudio.cue("INTRO");
+        SettlementAudio.playSettlementMusic(true);
+    }
 
     /** 只说明当前机位是否由结算接管；交还窗口（FINISHING/DONE）一律为假。 */
     public static boolean ownsCamera() {

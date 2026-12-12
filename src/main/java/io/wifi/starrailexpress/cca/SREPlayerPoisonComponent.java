@@ -127,10 +127,12 @@ public class SREPlayerPoisonComponent implements RoleComponent, ServerTickingCom
     }
 
     public void sync_with_all() {
-        for (var p : this.player.getServer().getPlayerList().getPlayers()) {
+        var players = this.player.getServer().getPlayerList().getPlayers();
+        for (var p : players) {
             KEY.syncWith(p, this.player.asComponentProvider());
         }
-        KEY.sync(this.player);
+        // The global pass already covers the normal tracking recipients.
+        if (!players.contains(this.player)) KEY.sync(this.player);
     }
 
     public boolean checkIsGameRunning() {

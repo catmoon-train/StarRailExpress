@@ -170,6 +170,10 @@ public class ExtraSlotComponent implements RoleComponent, ServerTickingComponent
 
     @Override
     public boolean shouldSyncWith(ServerPlayer sp) {
+        if (pro.fazeclan.river.stupid_express.modifier.split_personality.cca.SplitPersonalityComponent
+                .isMergedPartnerViewingMain(this.player, sp)) {
+            return true;
+        }
         // 没有槽位数据时只同步给本人：CCA 在开始追踪 / 玩家登录时会对每个组件无脑 sync，
         // 本组件挂在所有玩家身上，不门控就是「玩家数 × 观察者数」个空包。
         return this.syncGate.shouldSyncWith(sp, isDefaultSyncState());

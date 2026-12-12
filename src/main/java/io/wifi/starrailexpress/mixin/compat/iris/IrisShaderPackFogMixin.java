@@ -3,6 +3,11 @@ package io.wifi.starrailexpress.mixin.compat.iris;
 import io.wifi.starrailexpress.client.render.ShaderPackFog;
 import io.wifi.starrailexpress.skybox.ShaderPackSkybox;
 import net.irisshaders.iris.uniforms.CapturedRenderingState;
+import net.irisshaders.iris.targets.RenderTargets;
+import net.minecraft.client.Minecraft;
+import org.agmas.noellesroles.client.FlashlightBeamRenderer;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -13,6 +18,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Pseudo
 @Mixin(targets = "net.irisshaders.iris.pipeline.IrisRenderingPipeline", remap = false)
 public abstract class IrisShaderPackFogMixin {
+    @Shadow @Final private RenderTargets renderTargets;
+
     @Inject(method = "beginLevelRendering", at = @At("HEAD"))
     private void sre$resetFog(CallbackInfo ci) {
         ShaderPackFog.beginFrame();
@@ -21,6 +28,9 @@ public abstract class IrisShaderPackFogMixin {
     @Inject(method = "finalizeLevelRendering", at = @At("RETURN"))
     private void sre$applyFog(CallbackInfo ci) {
         var state = CapturedRenderingState.INSTANCE;
+        FlashlightBeamRenderer.render(Minecraft.getInstance().gameRenderer.getMainCamera(),
+                state.getGbufferProjection(), state.getGbufferModelView(),
+                renderTargets.getDepthTextureNoHand().getTextureId());
         // 顺序很重要：先画雾，再画天空盒。
         //
         // SRE 深度雾会把「深度 = 1（天空）」的像素整片涂成雾色（见 shader_pack_fog.fsh），

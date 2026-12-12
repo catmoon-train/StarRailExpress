@@ -37,7 +37,9 @@ public interface RoleComponent extends AutoSyncedComponent {
 
     @Override
     default boolean shouldSyncWith(ServerPlayer player) {
-        return this.getPlayer() == player;
+        return this.getPlayer() == player
+                || pro.fazeclan.river.stupid_express.modifier.split_personality.cca.SplitPersonalityComponent
+                        .isMergedPartnerViewingMain(this.getPlayer(), player);
     }
 
     default void writeToRewindNbt(CompoundTag tag, HolderLookup.Provider registryLookup) {

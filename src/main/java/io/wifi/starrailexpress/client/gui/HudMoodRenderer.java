@@ -34,6 +34,7 @@ import net.minecraft.world.entity.player.Player;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.client.FlowStateShader;
 import org.jetbrains.annotations.NotNull;
+import pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient;
 
 import java.util.*;
 
@@ -101,6 +102,7 @@ public class HudMoodRenderer {
     public static void renderHud(@NotNull Player player, Font textRenderer, FakeGuiGraphics context,
             DeltaTracker tickCounter) {
         hudBottom = 6;
+        player = SplitPersonalityControlClient.resolveBodyPlayer(player);
         SREGameWorldComponent gameWorldComponent = SREClient.gameComponent;
         if (gameWorldComponent == null || !gameWorldComponent.isRunning() || !SREClient.isPlayerAliveAndInSurvival()
                 || !gameWorldComponent.getGameMode().hasMood())

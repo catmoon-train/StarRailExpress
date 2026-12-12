@@ -79,6 +79,8 @@ public class AccessorySettingsScreen extends Screen {
             ItemSkinManager.SkinTypes.HAT,
             "backpack",
             "hand_accessory",
+            "costume",
+            "psycho_armor",
             ItemSkinManager.SkinTypes.PET,
             ItemSkinManager.SkinTypes.HANDCUFFS,
             ItemSkinManager.SkinTypes.LOCK,

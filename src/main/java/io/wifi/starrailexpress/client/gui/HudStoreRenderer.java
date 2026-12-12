@@ -25,7 +25,9 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.NotNull;
+import pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,13 +38,14 @@ public class HudStoreRenderer {
 
     public static void renderHud(Font renderer, @NotNull LocalPlayer player, @NotNull FakeGuiGraphics context,
             float delta) {
-        SREGameWorldComponent gameWorldComponent = SREGameWorldComponent.KEY.get(player.level());
-        SRERole role = gameWorldComponent.getRole(player);
+        Player body = SplitPersonalityControlClient.resolveBodyPlayer(player);
+        SREGameWorldComponent gameWorldComponent = SREGameWorldComponent.KEY.get(body.level());
+        SRERole role = gameWorldComponent.getRole(body);
         if (role == null) {
             return;
         }
         if (role.canSeeCoin()) {
-            int balance = SREPlayerShopComponent.KEY.get(player).balance;
+            int balance = SREPlayerShopComponent.KEY.get(body).balance;
             if (view.getTarget() != balance) {
                 offsetDelta = balance > view.getTarget() ? .6f : -.6f;
                 view.setTarget(balance);
@@ -60,7 +63,7 @@ public class HudStoreRenderer {
             offsetDelta = Mth.lerp(delta / 16, offsetDelta, 0f);
 
             // 小游戏代币（货币）：显示在金币左边同一水平线
-            SREPlayerMinigameTaskComponent minigameTask = SREPlayerMinigameTaskComponent.KEY.get(player);
+            SREPlayerMinigameTaskComponent minigameTask = SREPlayerMinigameTaskComponent.KEY.get(body);
             if (minigameTask != null && minigameTask.getTokens() > 0) {
                 Component tokenText = Component.translatable("hud.sre.game_token",
                         ShopEntry.Currency.MINIGAME_TOKEN.amountText(minigameTask.getTokens()));
@@ -72,7 +75,7 @@ public class HudStoreRenderer {
             }
         } else {
             // 小游戏代币（货币）：无金币时显示在右上角
-            SREPlayerMinigameTaskComponent minigameTask = SREPlayerMinigameTaskComponent.KEY.get(player);
+            SREPlayerMinigameTaskComponent minigameTask = SREPlayerMinigameTaskComponent.KEY.get(body);
             if (minigameTask != null && minigameTask.getTokens() > 0) {
                 Component tokenText = Component.translatable("hud.sre.game_token",
                         ShopEntry.Currency.MINIGAME_TOKEN.amountText(minigameTask.getTokens()));

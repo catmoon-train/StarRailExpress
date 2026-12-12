@@ -107,14 +107,11 @@ public class SREPlayerPsychoComponent implements RoleComponent, ServerTickingCom
 
     @Override
     public void clientTick() {
+        if (this.psychoTicks <= 0) return;
         if (!checkIsGameRunning()) {
-            if (this.psychoTicks > 0)
-                this.psychoTicks = -1;
+            this.psychoTicks = -1;
             return;
         }
-
-        if (this.psychoTicks <= 0)
-            return;
         if (this.psychoTicks > 1) {
             if (this.player.isSpectator()) {
                 this.psychoTicks = -1;

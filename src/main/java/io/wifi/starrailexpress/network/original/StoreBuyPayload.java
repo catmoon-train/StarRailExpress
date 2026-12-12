@@ -18,6 +18,8 @@ package io.wifi.starrailexpress.network.original;
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.server.level.ServerPlayer;
+import pro.fazeclan.river.stupid_express.modifier.split_personality.cca.SplitPersonalityComponent;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -36,7 +38,8 @@ public record StoreBuyPayload(int index) implements CustomPacketPayload {
     public static class Receiver implements ServerPlayNetworking.PlayPayloadHandler<StoreBuyPayload> {
         @Override
         public void receive(@NotNull StoreBuyPayload payload, ServerPlayNetworking.@NotNull Context context) {
-            SREPlayerShopComponent.KEY.get(context.player()).tryBuy(payload.index());
+            ServerPlayer actor = SplitPersonalityComponent.resolveBodyActor(context.player());
+            SREPlayerShopComponent.KEY.get(actor).tryBuy(payload.index());
         }
     }
 }

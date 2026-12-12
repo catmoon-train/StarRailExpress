@@ -345,6 +345,27 @@ public class VolunteerOpenDraftState {
 
     public void startOpenPhase(ServerLevel world) {
         phase = Phase.OPEN;
+        // Reserve actual instances before any group can take them; admin requests keep precedence.
+        List<SRERole> roster = pool.stream().map(RoleInstance::role).toList();
+        List<RoleInstance> available = new ArrayList<>(pool);
+        for (UUID id : playerOrder) {
+            Integer index = forcedRoleReveals.get(id);
+            if (index != null && pickedBy[index] == null) {
+                applyPick(id, index, false);
+                available.remove(pool.get(index));
+            }
+        }
+        for (UUID id : playerOrder.stream().sorted().toList()) {
+            if (picks.containsKey(id) || !FactionCardForcing.hasRoleTarget(id)) continue;
+            RoleInstance match = FactionCardForcing.findAvailableTarget(id, available, roster, world, totalPlayers);
+            if (match == null) {
+                ServerPlayer player = world.getServer().getPlayerList().getPlayer(id);
+                if (player != null) FactionCardForcing.handleRoleFailure(player, id);
+                continue;
+            }
+            applyPick(id, pool.indexOf(match), false);
+            available.remove(match);
+        }
         groupIndex = -1;
         advanceGroup(world);
     }
@@ -371,28 +392,6 @@ public class VolunteerOpenDraftState {
             ServerPlayer sp = world.getServer().getPlayerList().getPlayer(id);
             if (sp != null) {
                 processPick(world, sp, forcedIndex);
-            }
-        }
-        // 自定义指定角色卡：轮到自己所在组时，若海选池里仍有未被人抢走的目标职业则自动锁定；
-        // 若池内无该职业或已被抢走，则立刻退卡，玩家本轮可继续自由手选。
-        for (UUID id : group) {
-            if (picks.containsKey(id)) {
-                continue;
-            }
-            SRERole target = FactionCardForcing.targetRole(id);
-            if (target == null) {
-                continue;
-            }
-            ServerPlayer sp = world.getServer().getPlayerList().getPlayer(id);
-            int targetIdx = indexOfUnpickedRole(target);
-            if (targetIdx >= 0) {
-                if (sp != null) {
-                    processPick(world, sp, targetIdx);
-                } else {
-                    applyPick(id, targetIdx, false);
-                }
-            } else {
-                FactionCardForcing.handleRoleFailure(sp, id);
             }
         }
         phaseStartTime = world.getGameTime();
@@ -679,15 +678,8 @@ public class VolunteerOpenDraftState {
                             index = forced;
                             randomMarker = false;
                         } else {
-                            SRERole target = FactionCardForcing.targetRole(id);
-                            int customIdx = target == null ? -1 : indexOfUnpickedRole(target);
-                            if (customIdx >= 0) {
-                                index = customIdx;
-                                randomMarker = false;
-                            } else {
-                                index = randomFreeIndex();
-                                randomMarker = true;
-                            }
+                            index = randomFreeIndex();
+                            randomMarker = true;
                         }
                         if (index < 0) {
                             picks.put(id, -1);

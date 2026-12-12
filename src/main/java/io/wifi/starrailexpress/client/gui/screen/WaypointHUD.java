@@ -253,12 +253,19 @@ public class WaypointHUD {
      */
     public static void renderWorldBeacons(PoseStack poseStack, MultiBufferSource bufferSource,
             Vec3 cameraPos, float partialTick) {
-        if (mc.player == null || mc.level == null) {
-            return;
+        renderWorldBeaconsIfVisible(poseStack, bufferSource, cameraPos, partialTick);
+    }
+
+    /** 返回本次是否提交了光柱，由世界阶段决定是否刷新对应缓冲。 */
+    public static boolean renderWorldBeaconsIfVisible(PoseStack poseStack, MultiBufferSource bufferSource,
+            Vec3 cameraPos, float partialTick) {
+        if (waypoints.isEmpty() || mc.player == null || mc.level == null) {
+            return false;
         }
         if (SREClientConfig.instance().disableWaypoints) {
-            return;
+            return false;
         }
+        boolean rendered = false;
         boolean globalVisible = waypointsVisible;
         long gameTime = mc.level.getGameTime();
         for (WaypointMarker marker : waypoints) {
@@ -278,7 +285,9 @@ public class WaypointHUD {
             BeaconRenderer.renderBeaconBeam(poseStack, bufferSource, BEAM_LOCATION, partialTick, 1.0F,
                     gameTime, 0, (int) marker.beamHeight, marker.color.getRGB(), 0.2F, 0.25F);
             poseStack.popPose();
+            rendered = true;
         }
+        return rendered;
     }
 
     private static void renderBeaconBeam(PoseStack poseStack, MultiBufferSource multiBufferSource, float f, long l,

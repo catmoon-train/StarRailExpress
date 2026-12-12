@@ -131,6 +131,13 @@ final class GameLifecycle {
         }
         isStartingGame = true;
         AreasWorldComponent areas = AreasWorldComponent.KEY.get(world);
+        if (gameMode.usesProceduralMap()) {
+            var proceduralTask = gameMode.createProceduralMapTask(world, areas, time);
+            if (proceduralTask != null) {
+                serverTaskQueue.add(proceduralTask);
+                return;
+            }
+        }
         var applied = io.wifi.starrailexpress.mapsystem.MapPackageLoader.activeState(world)
                 .filter(state -> state.mapId().equals(areas.mapName));
         if (applied.isEmpty() && !(areas.mapName == null ? MapManager.loadRandomMap(world) : MapManager.loadMap(world, areas.mapName))) {

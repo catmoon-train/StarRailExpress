@@ -140,6 +140,9 @@ public class SRE extends StarRailExpressID implements ModInitializer {
         initSkinsNetworkSync();
         SpecialGameModeRoles.init();
         SpecialGameModeModifiers.init();
+        io.wifi.starrailexpress.game.modes.funny.wheelchair_war.WheelchairWarStashManager.registerEvents();
+        io.wifi.starrailexpress.game.modes.funny.wheelchair_war.WheelchairWarRuinManager.registerEvents();
+        io.wifi.starrailexpress.game.modes.funny.wheelchair_war.SREWheelchairWarGameMode.registerEvents();
 
     }
 

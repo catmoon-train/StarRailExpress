@@ -21,23 +21,34 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
+import java.util.ArrayList;
+import java.util.List;
+
 public class NetworkHandler {
     // 优化：减少发送距离从96格到64格，减少网络占用
     // 「启动流量优化」开启后，该半径可由配置项 trafficBroadcastRange 进一步收窄。
     private static final int DEFAULT_NETWORK_RANGE = 64;
 
     public static void sendToNearBy(Level world, BlockPos pos, CustomPacketPayload toSend) {
-        if (world instanceof ServerLevel) {
-            ServerLevel serverWorld = (ServerLevel) world;
+        if (world instanceof ServerLevel serverWorld) {
             int range = TrafficOptimization.broadcastRange();
             if (range <= 0) {
                 range = DEFAULT_NETWORK_RANGE;
             }
-            int rangeSquared = range * range;
+            double rangeSquared = (double) range * range;
+            double cx = pos.getX() + 0.5D;
+            double cy = pos.getY() + 0.5D;
+            double cz = pos.getZ() + 0.5D;
 
-            serverWorld.getServer().getPlayerList().getPlayers().stream()
-                    .filter(p -> p.distanceToSqr(pos.getX(), pos.getY(), pos.getZ()) < rangeSquared)
-                    .forEach(p -> PacketTracker.sendToClient(p, toSend));
+            List<ServerPlayer> targets = new ArrayList<>();
+            for (ServerPlayer player : serverWorld.players()) {
+                if (player.distanceToSqr(cx, cy, cz) < rangeSquared) {
+                    targets.add(player);
+                }
+            }
+            if (!targets.isEmpty()) {
+                PacketTracker.sendToClients(targets, toSend);
+            }
         }
     }
 

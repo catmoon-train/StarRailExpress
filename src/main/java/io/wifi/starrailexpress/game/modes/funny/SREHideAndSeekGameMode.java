@@ -319,6 +319,9 @@ public class SREHideAndSeekGameMode extends SREMurderGameMode {
                         role.isInnocent() &&
                         role != TMMRoles.CIVILIAN);
 
+        for (RoleAssignmentPool pool : List.of(killerPool, vigilantePool, neutralsPool, civilianPool)) {
+            pool.prioritizeCards(players);
+        }
         List<RoleInstance> expandedRoles = getAllRoles(killerCount, vigilanteCount, neutralsCount, players.size(),
                 forcedRoles.size(), killerPool,
                 neutralsPool, vigilantePool, civilianPool, false);
@@ -361,6 +364,19 @@ public class SREHideAndSeekGameMode extends SREMurderGameMode {
                         (existing, replacement) -> existing, // 如果键重复，保留第一个值
                         LinkedHashMap::new));
         var hashMap = new LinkedHashMap<>(collect);
+        List<SRERole> roster = new ArrayList<>(roleAssignments.values());
+        expandedRoles.forEach(instance -> roster.add(instance.role()));
+        for (ServerPlayer player : unassignedPlayers.stream().sorted(java.util.Comparator.comparing(ServerPlayer::getUUID)).toList()) {
+            RoleInstance match = FactionCardForcing.findAvailableTarget(player.getUUID(), hashMap.keySet(), roster, serverWorld, players.size());
+            if (match == null) {
+                FactionCardForcing.handleRoleFailure(player, player.getUUID());
+                continue;
+            }
+            hashMap.remove(match);
+            roleAssignments.put(player, match.role());
+            unassignedPlayers.remove(player);
+            ProgressionDataManager.onRoleAssigned(player, match.role());
+        }
         {
             var roleSelectors = new HashMap<Integer, RoleWeightedUtil>();
             {

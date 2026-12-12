@@ -110,5 +110,7 @@ public class CameraMixin {
         if (org.agmas.noellesroles.client.CommandBlockFinaleClient.isActive()) {
             org.agmas.noellesroles.client.CommandBlockFinaleClient.applyRoll(this.rotation, tickDelta);
         }
+        io.wifi.starrailexpress.client.cinematic.CinematicFeelClient.applyCamera(
+                (Camera) (Object) this, this.rotation, thirdPerson, tickDelta);
     }
 }

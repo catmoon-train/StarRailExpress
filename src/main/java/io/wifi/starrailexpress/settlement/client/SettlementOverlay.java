@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
+import io.wifi.starrailexpress.settlement.SettlementSnapshot;
 import net.minecraft.resources.ResourceLocation;
 import org.agmas.noellesroles.utils.RoleUtils;
 import java.util.ArrayList;
@@ -21,7 +22,7 @@ import java.util.Locale;
 
 /** GameRenderer 尾部唯一绘制点；漫画分镜不依赖可被取消的普通 HUD。 */
 public final class SettlementOverlay {
-    private static final int INK=0xFF171719, PAPER=0xFFE6DCC5, SURFACE=0xFFB8AA8C, RED=0xFF6C2323, MUTED=0xFF413C32;
+    private static final int INK=0xFF090B10, PAPER=0xFFF0E6D2, SURFACE=0xFF10141E, RED=0xFFB92140, MUTED=0xFF96A0B0, GOLD=0xFFC89B4B;
     private static final SettlementNameplateLayout nameplates=new SettlementNameplateLayout();
     static void clear() { nameplates.clear(); }
     private SettlementOverlay() { }
@@ -85,14 +86,14 @@ public final class SettlementOverlay {
         if(!poster) {
             g.fill(0,0,w,edge,SURFACE);g.fill(0,h-edge,w,h,SURFACE);
             g.fill(0,edge,edge,h-edge,SURFACE);g.fill(w-edge,edge,w,h-edge,SURFACE);
-            g.renderOutline(edge,edge,w-edge*2,h-edge*2,INK);
-            // 深纸色信息带与浅色文字分开定义，压暗大面积底色而不连带压暗字幕。
+            g.renderOutline(edge,edge,w-edge*2,h-edge*2,GOLD);
+            // 深色院线信息带与香槟金文字分开定义，保持暗场聚光灯舞台的质感统一。
             g.fill(edge+1,edge+1,w-edge-1,Math.round(25*ui),SURFACE);
             text(g,Component.translatable("settlement.starrailexpress.comic.running"),margin,Math.round(11*ui),
                     w-margin*2,.72f*ui,MUTED,false);
             Component chapter=Component.translatable(frame.closing()?"settlement.starrailexpress.comic.next":"settlement.starrailexpress.comic.issue");
-            text(g,chapter,w-Math.round(150*ui)-margin,Math.round(11*ui),Math.round(150*ui),.72f*ui,INK,true);
-            g.fill(margin,Math.round(25*ui),w-margin,Math.round(25*ui)+1,0x332F3432);
+            text(g,chapter,w-Math.round(150*ui)-margin,Math.round(11*ui),Math.round(150*ui),.72f*ui,PAPER,true);
+            g.fill(margin,Math.round(25*ui),w-margin,Math.round(25*ui)+1,0x55C89B4B);
         }
 
         speedLines(g,w,h,(float)frame.impact(),ui);
@@ -124,7 +125,7 @@ public final class SettlementOverlay {
             int pw=Math.min(w-margin*2,Math.round(264*ui)),ph=Math.round(72*ui),x=(w-pw)/2,y=(h-ph)/2;
             paperPanel(g,x,y,pw,ph,fade,ui);
             text(g,Component.translatable("settlement.starrailexpress.hud.curtain_call").withStyle(ChatFormatting.BOLD),
-                    x+10,y+Math.round(17*ui),pw-20,1.55f*ui,tint(INK,fade),true);
+                    x+10,y+Math.round(17*ui),pw-20,1.55f*ui,tint(PAPER,fade),true);
             text(g,Component.translatable("settlement.starrailexpress.comic.next"),x+10,y+Math.round(45*ui),pw-20,.8f*ui,tint(MUTED,fade),true);
         }
         float black=(float)Math.max(1-SettlementClient.smooth(time/28),SettlementClient.smooth((time-snapshot.durationTicks()+20)/20));
@@ -135,60 +136,71 @@ public final class SettlementOverlay {
         var mvp=SettlementClient.byId.get(SettlementClient.snapshot().mvp());
         if(mvp==null||fade<.01f) return;
         int w=layout.width(),h=layout.height(),edge=Math.max(4,Math.round(5*layout.ui()));
-        float ui=layout.ui();
-        // GuiGraphics 的 scissor 是一个栈：enableScissor 压栈、disableScissor 出栈，
-        // 栈已空时再出栈会抛 IllegalStateException("Scissor stack underflow")。
-        // 这里用 try/finally 保证「压一次就一定出一次」，中途抛异常也不会让栈失衡。
-        g.enableScissor(edge,edge,w-edge,h-edge);
-        try {
-            drawMvpContent(g,mvp,ui,fade,time,w,h,edge);
-        } finally {
-            g.disableScissor();
-        }
+        float ui=layout.ui();var poster=SettlementPresentation.heroLayout(w,h);
+        withScissor(g, edge, edge, w - edge, h - edge, () -> {
+            g.fill(edge, edge, w - edge, h - edge, tint(0xFF101E28, fade));
+            int top = (int) (h * .145), bottom = (int) (h * .91);
+            g.fill(edge, top, w - edge, bottom, tint(0xFFB92140, fade));
+            g.fillGradient(edge, top, w - edge, bottom, tint(0x006B1930, 0), tint(0xFF6B1930, fade * .45f));
+            text(g, Component.translatable("settlement.starrailexpress.hero.banner"), Math.round(w * .055f), Math.round(h * .175f),
+                    Math.round(w * .72f), .82f * ui, tint(PAPER, fade * .8f), false);
+            // 确定性的印刷网点，避免随机闪烁和高频动画噪点。
+            int step = Math.max(8, Math.round(11 * ui));
+            for (int y = top + step * 3; y < bottom; y += step)
+                for (int x = w / 2; x < w - edge; x += step)
+                    if ((x / step + y / step) % 3 == 0) g.fill(x, y, x + 1, y + 1, tint(PAPER, fade * .14f));
+            g.fill(Math.round(w * .055f), top - 2, Math.round(w * .29f), top, tint(PAPER, fade));
+            text(g, Component.translatable("settlement.starrailexpress.comic.running"), Math.round(w * .055f), Math.round(h * .066f),
+                    Math.round(w * .62f), .82f * ui, tint(PAPER, fade * .8f), false);
+            g.flush();
+            SettlementHeroRenderer.render(g, mvp, poster.portrait(), time, fade, ui);
+            var copy = SettlementPresentation.heroText(poster, ui);
+            text(g, Component.translatable("settlement.starrailexpress.hero.award").withStyle(ChatFormatting.BOLD),
+                    (int) copy.award().x(), (int) copy.award().y(), (int) copy.award().w(),
+                    (poster.stacked() ? .82f : 1.15f) * ui, tint(PAPER, fade), false);
+            labelText(g, mvp.fact.name(), (int) copy.name().x(), (int) copy.name().y(), (int) copy.name().w(),
+                    (poster.stacked() ? .95f : 1.25f) * ui, tint(PAPER, fade));
+            ResourceLocation role = ResourceLocation.tryParse(mvp.fact.role());
+            String roleName = role == null ? Component.translatable("settlement.starrailexpress.unknown_role").getString() : RoleUtils.getRoleName(role).getString();
+            text(g, Component.literal(roleName).withStyle(ChatFormatting.BOLD), (int) copy.role().x(), (int) copy.role().y(),
+                    (int) copy.role().w(), copy.roleScale(), tint(PAPER, fade), false);
+            double count = SettlementPresentation.easeOut((time - 222) / 30);
+            int shown = Math.max(0, (int) Math.round(mvp.fact.score() * count));
+            text(g, Component.literal(Integer.toString(shown)).withStyle(ChatFormatting.BOLD),
+                    (int) copy.score().x(), (int) copy.score().y(), (int) copy.score().w(), copy.scoreScale(), tint(PAPER, fade), false);
+            text(g, Component.translatable("settlement.starrailexpress.hud.score"),
+                    (int) copy.score().x(), (int) (copy.score().bottom() - 9 * ui), (int) copy.score().w(), .62f * ui, tint(PAPER, fade * .75f), false);
+            drawBreakdown(g, mvp.fact, copy.breakdown(), ui, fade, time);
+            text(g, Component.literal(SettlementClient.title().getString()).withStyle(ChatFormatting.BOLD),
+                    (int) copy.victory().x(), (int) copy.victory().y(), (int) copy.victory().w(), copy.victoryScale(), tint(PAPER, fade), false);
+        });
     }
 
-    /** MVP 海报内容（在 scissor 裁剪范围内绘制）。 */
-    private static void drawMvpContent(GuiGraphics g,SettlementClient.ActorState mvp,float ui,float fade,double time,
-            int w,int h,int edge) {
-        var poster=SettlementPresentation.heroLayout(w,h);
-        g.fill(edge,edge,w-edge,h-edge,tint(0xFF101E28,fade));
-        int top=(int)(h*.145),bottom=(int)(h*.91);
-        g.fill(edge,top,w-edge,bottom,tint(0xFFB92140,fade));
-        g.fillGradient(edge,top,w-edge,bottom,tint(0x006B1930,0),tint(0xFF6B1930,fade*.45f));
-        text(g,Component.translatable("settlement.starrailexpress.hero.banner"),Math.round(w*.055f),Math.round(h*.175f),
-                Math.round(w*.72f),.82f*ui,tint(PAPER,fade*.8f),false);
-        // 确定性的印刷网点，避免随机闪烁和高频动画噪点。
-        int step=Math.max(8,Math.round(11*ui));
-        for(int y=top+step*3;y<bottom;y+=step) for(int x=w/2;x<w-edge;x+=step)
-            if((x/step+y/step)%3==0) g.fill(x,y,x+1,y+1,tint(PAPER,fade*.14f));
-        g.fill(Math.round(w*.055f),top-2,Math.round(w*.29f),top,tint(PAPER,fade));
-        text(g,Component.translatable("settlement.starrailexpress.comic.running"),Math.round(w*.055f),Math.round(h*.066f),
-                Math.round(w*.62f),.82f*ui,tint(PAPER,fade*.8f),false);
-        g.flush();
-        SettlementHeroRenderer.render(g,mvp,poster.portrait(),time,fade,ui);
-        var r=poster.info();var copy=SettlementPresentation.heroText(poster,ui);
-        int x=(int)r.x(),y=(int)r.y(),width=(int)r.w(),statsY=(int)copy.stats().y();
-        if(poster.stacked()) g.fill(x-6,y-6,x+width+6,(int)r.bottom()+2,tint(0xFF101E28,fade*.93f));
-        text(g,Component.translatable("settlement.starrailexpress.hero.award").withStyle(ChatFormatting.BOLD),
-                (int)copy.award().x(),(int)copy.award().y(),(int)copy.award().w(),
-                (poster.stacked()?1f:2.65f)*ui,tint(PAPER,fade),false);
-        labelText(g,mvp.fact.name(),(int)copy.name().x(),(int)copy.name().y(),(int)copy.name().w(),
-                (poster.stacked()?1.05f:1.7f)*ui,tint(PAPER,fade));
-        ResourceLocation role=ResourceLocation.tryParse(mvp.fact.role());
-        String roleName=role==null?Component.translatable("settlement.starrailexpress.unknown_role").getString():RoleUtils.getRoleName(role).getString();
-        text(g,Component.literal(roleName).withStyle(ChatFormatting.BOLD),(int)copy.role().x(),(int)copy.role().y(),
-                (int)copy.role().w(),copy.roleScale(),tint(PAPER,fade),false);
-        if(!poster.stacked()) g.fill(x,statsY-Math.round(10*ui),x+width,statsY-Math.round(9*ui),tint(PAPER,fade*.45f));
-        text(g,Component.literal(SettlementClient.title().getString()).withStyle(ChatFormatting.BOLD),
-                (int)copy.victory().x(),(int)copy.victory().y(),(int)copy.victory().w(),copy.victoryScale(),tint(PAPER,fade),false);
-        int[] values={mvp.fact.score(),mvp.fact.kills(),mvp.fact.tasks()};String[] keys={"score","kills","tasks"};
-        int col=width/3;double count=SettlementPresentation.easeOut((time-222)/30);
-        for(int i=0;i<3;i++) {
-            int left=x+i*col;float a=fade*(float)SettlementPresentation.smooth((time-218-i*4)/10);
-            text(g,Component.literal(Long.toString(Math.round(values[i]*count))).withStyle(ChatFormatting.BOLD),left,statsY,col,
-                    (poster.stacked()?1.35f:2.1f)*ui,tint(PAPER,a),false);
-            text(g,Component.translatable("settlement.starrailexpress.hud."+keys[i]),left,
-                    (int)copy.statLabels().y(),col,.72f*ui,tint(PAPER,a*.8f),false);
+    private static void drawBreakdown(GuiGraphics g, SettlementSnapshot.Actor fact, SettlementPresentation.Rect area,
+                                      float ui, float fade, double time) {
+        record Line(String key, int points) { }
+        Line[] lines = {
+                new Line("kills", fact.kills() * 3),
+                new Line("tasks", fact.killer() ? 0 : fact.tasks() * 2),
+                new Line("skills", fact.skillPoints()),
+                new Line("purchases", fact.purchases()),
+                new Line("survival", fact.survivalPoints())
+        };
+        int shown = 0;
+        for (Line line : lines) if (line.points > 0) shown++;
+        if (shown == 0) return;
+        int row = Math.max(8, (int) (area.h() / Math.max(1, (shown + 1) / 2)));
+        int col = (int) (area.w() / 2);
+        int index = 0;
+        for (Line line : lines) {
+            if (line.points <= 0) continue;
+            int column = index % 2, rowIndex = index / 2;
+            int x = (int) area.x() + column * col;
+            int y = (int) area.y() + rowIndex * row;
+            float alpha = fade * (float) SettlementPresentation.smooth((time - 226 - index * 3) / 8);
+            text(g, Component.translatable("settlement.starrailexpress.hud.bonus." + line.key(), line.points),
+                    x, y, col - 4, .62f * ui, tint(PAPER, alpha * .9f), false);
+            index++;
         }
     }
 
@@ -210,10 +222,17 @@ public final class SettlementOverlay {
         var lines=SettlementClient.captionLines();
         double age=time-320-index*snapshot.eventTicks();
         double scroll=SettlementPresentation.scroll(age,snapshot.eventTicks(),lines.size()*12*ui,visible);
-        g.enableScissor(x+pad,top,x+w-pad,top+visible);
-        g.pose().pushPose();g.pose().translate(x+pad,top-scroll,0);g.pose().scale(ui,ui,1);
-        for(int i=0;i<lines.size();i++) g.drawString(Minecraft.getInstance().font,lines.get(i),0,i*12,PAPER,false);
-        g.pose().popPose();g.disableScissor();
+        withScissor(g, x + pad, top, x + w - pad, top + visible, () -> {
+            g.pose().pushPose();
+            try {
+                g.pose().translate(x + pad, top - scroll, 0);
+                g.pose().scale(ui, ui, 1);
+                for (int i = 0; i < lines.size(); i++)
+                    g.drawString(Minecraft.getInstance().font, lines.get(i), 0, i * 12, PAPER, false);
+            } finally {
+                g.pose().popPose();
+            }
+        });
         float progress=(float)(time-320)/Math.max(1,snapshot.events().size()*snapshot.eventTicks());
         g.fill(x,y+h-1,x+Math.round(w*Mth.clamp(progress,0,1)),y+h,RED);
     }
@@ -228,23 +247,23 @@ public final class SettlementOverlay {
         if(!identities.isEmpty()) {
             g.fill(x,y,x+w,y+h,0xE3252C29);
             int col=w/identities.size(),pad=Math.round(7*ui);
-            g.enableScissor(x,y,x+w,y+h);
-            for(int i=0;i<identities.size();i++) {
-                var actor=SettlementClient.byId.get(identities.get(i));
-                if(actor==null) continue;
-                int left=x+i*col,nameW=(int)(col*.51)-pad;
-                int roleColor=0xFF000000|SettlementCaption.readableColor(actor.fact.color()&0xFFFFFF);
-                if(i>0) g.fill(left,y+Math.round(4*ui),left+1,y+h-Math.round(4*ui),0x556F796E);
-                g.fill(left+Math.round(3*ui),y+Math.round(5*ui),left+Math.round(4*ui),y+h-Math.round(5*ui),roleColor);
-                String name=(actor.fact.id().equals(snapshot.mvp())?"MVP · ":"")
-                        +(SettlementClient.isDeathMarked(actor)?"× ":"")+actor.fact.name();
-                int baseline=y+Math.round(5*ui);
-                labelText(g,name,left+pad,baseline,nameW,.78f*ui,PAPER);
-                ResourceLocation role=ResourceLocation.tryParse(actor.role);
-                String roleName=role==null?Component.translatable("settlement.starrailexpress.unknown_role").getString():RoleUtils.getRoleName(role).getString();
-                labelText(g,roleName,left+pad+nameW,baseline,col-nameW-pad*2,.78f*ui,roleColor);
-            }
-            g.disableScissor();
+            withScissor(g, x, y, x + w, y + h, () -> {
+                for (int i = 0; i < identities.size(); i++) {
+                    var actor = SettlementClient.byId.get(identities.get(i));
+                    if (actor == null) continue;
+                    int left = x + i * col, nameW = (int) (col * .51) - pad;
+                    int roleColor = 0xFF000000 | SettlementCaption.readableColor(actor.fact.color() & 0xFFFFFF);
+                    if (i > 0) g.fill(left, y + Math.round(4 * ui), left + 1, y + h - Math.round(4 * ui), 0x556F796E);
+                    g.fill(left + Math.round(3 * ui), y + Math.round(5 * ui), left + Math.round(4 * ui), y + h - Math.round(5 * ui), roleColor);
+                    String name = (actor.fact.id().equals(snapshot.mvp()) ? "MVP · " : "")
+                            + (SettlementClient.isDeathMarked(actor) ? "× " : "") + actor.fact.name();
+                    int baseline = y + Math.round(5 * ui);
+                    labelText(g, name, left + pad, baseline, nameW, .78f * ui, PAPER);
+                    ResourceLocation role = ResourceLocation.tryParse(actor.role);
+                    String roleName = role == null ? Component.translatable("settlement.starrailexpress.unknown_role").getString() : RoleUtils.getRoleName(role).getString();
+                    labelText(g, roleName, left + pad + nameW, baseline, col - nameW - pad * 2, .78f * ui, roleColor);
+                }
+            });
         }
         if(SettlementStageRenderer.labelsAt!=SettlementClient.tick() || SettlementStageRenderer.labelsWidth!=layout.width()
                 || SettlementStageRenderer.labelsHeight!=layout.height()) return;
@@ -286,15 +305,15 @@ public final class SettlementOverlay {
         g.fill(x+shift,y+shift,x+w+shift,y+h+shift,tint(INK,alpha*.20f));
         g.fill(x,y+cut,x+w,y+h,tint(SURFACE,alpha*.98f));
         g.fill(x,y,x+w-cut,y+cut,tint(SURFACE,alpha*.98f));
-        g.fill(x,y,x+w-cut,y+1,tint(INK,alpha*.75f));
-        g.fill(x,y,x+2,y+h,tint(INK,alpha*.85f));
-        g.fill(x,y+h-2,x+w,y+h,tint(INK,alpha*.80f));
-        g.fill(x+w-1,y+cut,x+w,y+h,tint(INK,alpha*.65f));
+        g.fill(x,y,x+w-cut,y+1,tint(GOLD,alpha*.85f));
+        g.fill(x,y,x+2,y+h,tint(RED,alpha*.90f));
+        g.fill(x,y+h-2,x+w,y+h,tint(GOLD,alpha*.75f));
+        g.fill(x+w-1,y+cut,x+w,y+h,tint(GOLD,alpha*.65f));
         g.flush();RenderSystem.disableDepthTest();RenderSystem.depthMask(false);
         RenderSystem.enableBlend();RenderSystem.defaultBlendFunc();RenderSystem.setShader(GameRenderer::getPositionColorShader);
         BufferBuilder bevel=Tesselator.getInstance().begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_COLOR);
         quad(bevel,g.pose().last().pose(),x+w-cut,y,x+w-cut,y+cut,x+w,y+cut,x+w-cut,y,tint(SURFACE,alpha*.98f));
-        quad(bevel,g.pose().last().pose(),x+w-cut,y,x+w-cut-1,y+1,x+w-1,y+cut+1,x+w,y+cut,tint(INK,alpha*.75f));
+        quad(bevel,g.pose().last().pose(),x+w-cut,y,x+w-cut-1,y+1,x+w-1,y+cut+1,x+w,y+cut,tint(GOLD,alpha*.85f));
         BufferUploader.drawWithShader(bevel.buildOrThrow());
         int step = Math.max(4, Math.round(6 * ui)), dot = Math.max(1, Math.round(ui));
         // 网点只放在卡片右侧的小三角内，固定采样，不随帧随机闪烁。
@@ -320,8 +339,8 @@ public final class SettlementOverlay {
         Matrix4f m = g.pose().last().pose();
         quad(b, m, 0, 0, 0, h, side - skew, h, side + skew, 0, INK);
         quad(b, m, w - side - skew, 0, w - side + skew, h, w, h, w, 0, INK);
-        quad(b, m, side + skew - 3, 0, side - skew - 3, h, side - skew, h, side + skew, 0, PAPER);
-        quad(b, m, w - side - skew, 0, w - side + skew, h, w - side + skew + 3, h, w - side - skew + 3, 0, PAPER);
+        quad(b, m, side + skew - 3, 0, side - skew - 3, h, side - skew, h, side + skew, 0, GOLD);
+        quad(b, m, w - side - skew, 0, w - side + skew, h, w - side + skew + 3, h, w - side - skew + 3, 0, GOLD);
         BufferUploader.drawWithShader(b.buildOrThrow());
     }
 
@@ -362,6 +381,25 @@ public final class SettlementOverlay {
 
     private static int tint(int color, float alpha) {
         return Math.round(Mth.clamp(alpha, 0, 1) * 255) << 24 | color & 0xFFFFFF;
+    }
+
+    private static void withScissor(GuiGraphics g, int minX, int minY, int maxX, int maxY, Runnable body) {
+        if (maxX <= minX || maxY <= minY) return;
+        g.flush();
+        var win = Minecraft.getInstance().getWindow();
+        double scale = win.getGuiScale();
+        int fbH = win.getHeight();
+        int sx = (int) (minX * scale);
+        int sy = (int) (fbH - maxY * scale);
+        int sw = Math.max(0, (int) ((maxX - minX) * scale));
+        int sh = Math.max(0, (int) ((maxY - minY) * scale));
+        RenderSystem.enableScissor(sx, sy, sw, sh);
+        try {
+            body.run();
+        } finally {
+            g.flush();
+            RenderSystem.disableScissor();
+        }
     }
 
     private static void text(GuiGraphics g, Component text, int x, int y, int width, float preferredScale,

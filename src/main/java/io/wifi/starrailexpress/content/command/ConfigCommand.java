@@ -261,6 +261,9 @@ public class ConfigCommand {
                             getConfigDescription(configName, entryName)),
                     true);
             handler.save();
+            if (handler == SREConfig.HANDLER) {
+                io.wifi.starrailexpress.network.traffic.TrafficOptimization.reload();
+            }
         } catch (Exception e) {
             throw createSimpleSyntaxException("Cannot change config entry! " + e.getClass().getSimpleName()
                     + ": " + e.getMessage());

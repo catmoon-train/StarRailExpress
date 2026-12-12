@@ -28,6 +28,7 @@ import net.exmo.sre.record.client.MatchRecordsScreen;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
+import io.wifi.starrailexpress.client.gui.widget.SreButton;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.agmas.noellesroles.client.screen.GameManagementScreen;
@@ -202,7 +203,7 @@ public class GameMenuEntries {
         int startY = height - menuMargin - menuButtonHeight - 2;
         for (MenuEntry entry : entries(minecraft, parent, toggleViewMenu)) {
             startY -= (menuButtonHeight + 2);
-            menuSelections.add(Button.builder(entry.label(), entry.action())
+            menuSelections.add(SreButton.create(entry.label(), entry.action())
                     .bounds(width - menuMargin - menuButtonWidth, startY, menuButtonWidth, menuButtonHeight)
                     .build());
         }

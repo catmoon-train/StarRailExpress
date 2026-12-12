@@ -21,10 +21,17 @@ import io.wifi.starrailexpress.client.DeathCinematicClient;
 import io.wifi.starrailexpress.client.ReviveCinematicClient;
 import io.wifi.starrailexpress.client.gui.ScopeOverlayRenderer;
 import io.wifi.starrailexpress.util.AdventureUsable;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Abilities;
+import net.minecraft.world.level.GameType;
+import org.agmas.noellesroles.client.RefugeeDesperadoClientFx;
+import pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -41,10 +48,29 @@ public class GameRendererMixin {
     @Final
     Minecraft minecraft;
 
+    // 世界已绘制且 GUI 投影已就绪；隐藏普通 HUD 时原版仍会调用 Gui.render。
+    @WrapOperation(method = "render", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/Gui;render(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V"))
+    private void sre$renderRefugeeFilter(Gui gui, GuiGraphics graphics, DeltaTracker delta, Operation<Void> original) {
+        RefugeeDesperadoClientFx.renderOverlay(graphics, delta);
+        io.wifi.starrailexpress.client.cinematic.CinematicFeelClient.renderWorldOverlay(graphics, delta);
+        original.call(gui, graphics, delta);
+    }
+
     @WrapOperation(method = "shouldRenderBlockOutline", at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/player/Abilities;mayBuild:Z"))
     public boolean useOnBlock(Abilities instance, Operation<Boolean> original) {
+        if (SplitPersonalityControlClient.isSecondControllingMain(this.minecraft))
+            return true;
         if (this.minecraft.getCameraEntity() instanceof LivingEntity entity && entity.getMainHandItem().getItem() instanceof AdventureUsable)
             return true;
+        return original.call(instance);
+    }
+
+    @WrapOperation(method = "renderItemInHand", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;getPlayerMode()Lnet/minecraft/world/level/GameType;"))
+    private GameType sre$showFirstPersonHandWhenSplitMerged(MultiPlayerGameMode instance, Operation<GameType> original) {
+        if (SplitPersonalityControlClient.isSecondMerged(this.minecraft)) {
+            return GameType.ADVENTURE;
+        }
         return original.call(instance);
     }
 
@@ -74,7 +100,9 @@ public class GameRendererMixin {
         double fov = cir.getReturnValue();
         if (bobbing) fov = io.wifi.starrailexpress.event.client.ClientGameplayEvents.WORLD_FOV
                 .invoker().modify(minecraft.player, fov, partialTick);
-        cir.setReturnValue(ReviveCinematicClient.modifyFov(fov));
+        double finalFov = ReviveCinematicClient.modifyFov(fov)
+                + io.wifi.starrailexpress.client.cinematic.CinematicFeelClient.getFovOffset(partialTick);
+        cir.setReturnValue(finalFov);
     }
 
     @Inject(method = "bobView", at = @At("HEAD"), cancellable = true)

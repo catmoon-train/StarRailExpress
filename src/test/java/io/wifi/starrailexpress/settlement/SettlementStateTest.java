@@ -62,7 +62,7 @@ class SettlementStateTest {
         UUID id = UUID.randomUUID();
         var killer = new SettlementSnapshot.Actor(id,"a","killer",0,true,false,true,3,99);
         var passenger = new SettlementSnapshot.Actor(id,"a","civilian",0,true,false,false,2,4);
-        assertEquals(3,killer.score()); assertEquals(6,passenger.score());
+        assertEquals(11,killer.score()); assertEquals(16,passenger.score());
         var events = java.util.stream.IntStream.range(0,2000)
                 .mapToObj(n -> new SettlementSnapshot.Event(n,"TASK_COMPLETE",id,null,"{}",null,null,null)).toList();
         var snapshot = new SettlementSnapshot("minecraft:overworld",-100000,0,0,"{}",id,List.of(killer),events);

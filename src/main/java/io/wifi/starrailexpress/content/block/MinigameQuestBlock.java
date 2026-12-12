@@ -50,6 +50,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import org.jetbrains.annotations.Nullable;
+import pro.fazeclan.river.stupid_express.modifier.split_personality.cca.SplitPersonalityComponent;
 
 import java.awt.*;
 
@@ -226,6 +227,14 @@ public class MinigameQuestBlock extends BaseEntityBlock
 
     @Override
     public boolean shouldRenderTaskInstinct(Level level, BlockState state, BlockPos pos, Player player) {
+        // 不可导入客户端类：通过公共组件将合体副人格解析为主人格后再判定任务透视
+        SplitPersonalityComponent spc = SplitPersonalityComponent.KEY.maybeGet(player).orElse(null);
+        if (spc != null && spc.isMerged() && spc.isSecondPersonality() && spc.getMainPersonality() != null && level != null) {
+            Player main = level.getPlayerByUUID(spc.getMainPersonality());
+            if (main != null) {
+                player = main;
+            }
+        }
 
         // 小游戏任务点(14/15)：仅在玩家有待办小游戏任务、该点本局未被使用、
         // 且该点的 minigameId 与玩家指派的目标类型匹配（或无指定目标）时才金色透视

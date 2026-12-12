@@ -168,6 +168,8 @@ public final class SecurityCameraClientState {
         var options = client.options;
         boolean spectatorHasViewer = client.player.isSpectator()
                 && client.player.getInventory().contains(stack -> stack.is(ModItems.RIVAL_BLADES_VIEWER));
+        if (isArenaViewer() && (mouse ? options.keyTogglePerspective.matchesMouse(key)
+                : options.keyTogglePerspective.matches(key, scanCode))) return true;
         if ((isArenaViewer() || spectatorHasViewer)
                 && (mouse ? options.keyUse.matchesMouse(key) : options.keyUse.matches(key, scanCode))) {
             if (action == GLFW.GLFW_PRESS && !arenaExitRequested) ClientPlayNetworking.send(new Control(Control.NEXT));
@@ -194,6 +196,16 @@ public final class SecurityCameraClientState {
             arenaExitRequested = true;
             ClientPlayNetworking.send(new SecurityCameraExitRequestPayload());
         }
+    }
+
+    public static void clearView() {
+        setSecurityMode(false);
+        setArenaViewer(false);
+        currentMonitorPos = null;
+        currentCameraPos = null;
+        currentYaw = 0.0F;
+        resetViewOffset();
+        lastCameraId = -1;
     }
 
     public static boolean setupCameraMod(Camera camera, BlockGetter level, Entity entity,

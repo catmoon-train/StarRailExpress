@@ -196,6 +196,22 @@ public abstract class GameMode {
     }
 
     /**
+     * 是否使用程序化地图生成（启用时在开局截断原地图加载与重置流程）。
+     */
+    public boolean usesProceduralMap() {
+        return false;
+    }
+
+    /**
+     * 创建程序化地图构建任务（在 {@link #usesProceduralMap()} 为 true 时由开局流程调度）。
+     */
+    @Nullable
+    public io.wifi.starrailexpress.game.ServerTaskInfoClasses.ServerTaskInfo createProceduralMapTask(
+            ServerLevel world, AreasWorldComponent areas, int time) {
+        return null;
+    }
+
+    /**
      * 在游戏开始initializeGame后触发，在OnGameStarted前触发
      * 
      * @param serverWorld

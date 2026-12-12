@@ -17,6 +17,7 @@ package io.wifi.starrailexpress.mixin.client.restrictions;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.client.SecurityCameraClientState;
 import io.wifi.starrailexpress.event.AllowOtherCameraType;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.rules.RoleVisibilityRules;
@@ -36,6 +37,8 @@ public class GameOptionsMixin {
 
     @ModifyReturnValue(method = "getCameraType", at = @At("RETURN"))
     public CameraType getPerspective(CameraType original) {
+        // 斗场只临时覆盖渲染视角，不写入原选项，也不把结果留在限制规则的缓存里。
+        if (SecurityCameraClientState.isArenaViewer()) return CameraType.THIRD_PERSON_BACK;
         if (SREClient.isInLobby) {
             return original;
         }

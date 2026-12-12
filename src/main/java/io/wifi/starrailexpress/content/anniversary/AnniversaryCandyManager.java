@@ -21,7 +21,6 @@ import io.wifi.starrailexpress.content.anniversary.AnniversaryCandySyncPayload.P
 import io.wifi.starrailexpress.event.ItemGameplayEvents;
 import io.wifi.starrailexpress.event.OnGameTrueStarted;
 import io.wifi.starrailexpress.game.GameUtils;
-import io.wifi.starrailexpress.network.traffic.TrafficFx;
 import io.wifi.starrailexpress.util.ParticleFx;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -631,10 +630,6 @@ public final class AnniversaryCandyManager {
 
     private static void tickOrangeFlashAura(ServerPlayer eater, ActiveState state) {
         ServerLevel level = eater.serverLevel();
-        if (TrafficFx.allowContinuousFx(tickCounter, 4)) {
-            // 橙色闪光已改为「服务端只发一次包、客户端本地渲染」（见 applyCandyEffect 的 ORANGE 分支），
-            // 这里不再每 4 tick 广播原版粒子包。
-        }
         if (tickCounter % 4 != 0) {
             return;
         }

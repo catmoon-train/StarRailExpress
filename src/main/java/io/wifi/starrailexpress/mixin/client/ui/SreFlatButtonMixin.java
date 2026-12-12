@@ -3,18 +3,10 @@
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 package io.wifi.starrailexpress.mixin.client.ui;
 
+import io.wifi.starrailexpress.client.gui.anim.GuiAnim;
 import io.wifi.starrailexpress.client.ui.SRETheme;
 import io.wifi.starrailexpress.client.ui.UiSurface;
 import net.minecraft.client.Minecraft;
@@ -27,6 +19,7 @@ import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -35,15 +28,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * 统一 SRE 自定义 GUI 里的普通按钮外观为「扁平黄铜 HUD 卡片按钮」
- * （深炭灰底 {@code #242424} + 1px 暗铜色描边 + 明亮黄铜文字）。
- *
- * <p>
- * 主菜单、暂停菜单以及所有原版 {@code net.minecraft.*} 界面保持原版按钮贴图不变；
- * 仅对 SRE 自身 GUI 屏幕内的标准 {@link Button} / {@link CycleButton} 生效，
- * 不干预带自定义渲染的按钮子类（如头像、图标、商店卡片等）。
- */
+/** 将游戏界面中的标准按钮统一为扁平黄铜主题，并以同一缓动呈现悬停状态。 */
 @Mixin(AbstractButton.class)
 public abstract class SreFlatButtonMixin extends AbstractWidget {
 
@@ -54,6 +39,9 @@ public abstract class SreFlatButtonMixin extends AbstractWidget {
     @Shadow
     public abstract void renderString(GuiGraphics guiGraphics, Font font, int color);
 
+    @Unique
+    private float sre$hoverProgress;
+
     @Inject(method = "renderWidget", at = @At("HEAD"), cancellable = true)
     private void sre$renderFlatHudButton(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick,
             CallbackInfo ci) {
@@ -62,28 +50,31 @@ public abstract class SreFlatButtonMixin extends AbstractWidget {
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft == null || !sre$isCustomSreGuiScreen(minecraft.screen)) {
+        if (minecraft == null || !sre$isStyledScreen(minecraft.screen)) {
             return;
         }
 
         boolean hovered = this.active && this.isHoveredOrFocused();
+        sre$hoverProgress = GuiAnim.toggle(sre$hoverProgress, hovered, 12f, GuiAnim.frameDeltaSeconds());
         int fill = !this.active ? SRETheme.SURFACE_TOP
-                : (hovered ? SRETheme.CARD_BG_HOVER : SRETheme.CARD_BG);
+                : SRETheme.blendColors(SRETheme.CARD_BG, SRETheme.CARD_BG_HOVER, sre$hoverProgress);
         int border = !this.active ? SRETheme.CARD_BORDER
-                : (hovered ? SRETheme.BRASS : SRETheme.BORDER);
+                : SRETheme.blendColors(SRETheme.BORDER, SRETheme.BRASS, sre$hoverProgress);
         UiSurface.card(guiGraphics, this.getX(), this.getY(), this.getWidth(), this.getHeight(),
                 fill, border, UiSurface.RADIUS_ROW);
-
         int textColor = !this.active ? SRETheme.MUTED
-                : (hovered ? SRETheme.BRASS_BRIGHT : SRETheme.TEXT);
+                : SRETheme.blendColors(SRETheme.TEXT, SRETheme.BRASS_BRIGHT, sre$hoverProgress);
         this.renderString(guiGraphics, minecraft.font, textColor);
         ci.cancel();
     }
 
     @Unique
-    private static boolean sre$isCustomSreGuiScreen(Screen screen) {
-        if (screen == null || screen instanceof TitleScreen || screen instanceof PauseScreen) {
+    private static boolean sre$isStyledScreen(Screen screen) {
+        if (screen == null || screen instanceof TitleScreen) {
             return false;
+        }
+        if (screen instanceof PauseScreen || screen instanceof InventoryScreen) {
+            return true;
         }
         String name = screen.getClass().getName();
         if (name.equals("net.exmo.sre.loading.StarRailExpressTitleScreen")) {

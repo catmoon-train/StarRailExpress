@@ -40,6 +40,7 @@ import org.agmas.noellesroles.client.NoellesrolesClient;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
+import pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -233,7 +234,7 @@ public abstract class LimitedHandledScreen<T extends AbstractContainerMenu> exte
         List<Component> name = new ArrayList<>();
         name.add(tooltips.getFirst());
         tooltips.removeFirst();
-        ItemCooldowns cooldowns = minecraft.player.getCooldowns();
+        ItemCooldowns cooldowns = SplitPersonalityControlClient.resolveBodyPlayer(minecraft.player).getCooldowns();
         // 自定义列车物品的冷却键是它专属的那一把（不是共用的注册物品），
         // 冷却条目本身仍然在原版这张表里
         net.minecraft.world.item.Item cooldownKey = io.wifi.starrailexpress.customitem.CustomItemCooldownKeys
@@ -659,6 +660,16 @@ public abstract class LimitedHandledScreen<T extends AbstractContainerMenu> exte
             }
         }
 
+        if (SplitPersonalityControlClient.isMainControlledBySecond(this.minecraft)) {
+            return;
+        }
+        if (SplitPersonalityControlClient.isSecondMerged(this.minecraft)) {
+            if (SplitPersonalityControlClient.isSecondControllingMain(this.minecraft)) {
+                SplitPersonalityControlClient.sendInventoryClick(slotId, button, actionType);
+            }
+            return;
+        }
+
         this.minecraft.gameMode.handleInventoryMouseClick(this.handler.containerId, slotId, button, actionType,
                 this.minecraft.player);
     }
@@ -709,7 +720,7 @@ public abstract class LimitedHandledScreen<T extends AbstractContainerMenu> exte
 
     @Override
     public void removed() {
-        if (this.minecraft.player != null) {
+        if (this.minecraft.player != null && !SplitPersonalityControlClient.isSecondMerged(this.minecraft)) {
             this.handler.removed(this.minecraft.player);
         }
     }
@@ -769,8 +780,14 @@ public abstract class LimitedHandledScreen<T extends AbstractContainerMenu> exte
                             continue;
                         }
                     }
-                    this.minecraft.gameMode.handleInventoryMouseClick(
-                            this.handler.containerId, target.index, 0, ClickType.PICKUP, this.minecraft.player);
+                    if (SplitPersonalityControlClient.isSecondMerged(this.minecraft)) {
+                        if (SplitPersonalityControlClient.isSecondControllingMain(this.minecraft)) {
+                            SplitPersonalityControlClient.sendInventoryClick(target.index, 0, ClickType.PICKUP);
+                        }
+                    } else {
+                        this.minecraft.gameMode.handleInventoryMouseClick(
+                                this.handler.containerId, target.index, 0, ClickType.PICKUP, this.minecraft.player);
+                    }
                 }
             }
         }

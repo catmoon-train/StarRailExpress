@@ -19,21 +19,52 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.client.gui.screen.BackpackScreen;
+import io.wifi.starrailexpress.client.gui.screen.ingame.LimitedHandledScreen;
 import io.wifi.starrailexpress.client.gui.screen.ingame.LimitedInventoryScreen;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.player.LocalPlayer;
+import org.agmas.noellesroles.init.ModEffects;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Minecraft.class)
 public abstract class MinecraftClientMixin {
     @Shadow
     @Nullable
     public LocalPlayer player;
+
+    @Inject(method = "setScreen", at = @At("HEAD"), cancellable = true)
+    private void sre$blockSealedInventory(Screen screen, CallbackInfo ci) {
+        if (!sre$isInventorySealed(screen)) return;
+        // 服务端打开容器时，客户端菜单可能已经安装，不能只拦截画面。
+        if (player.containerMenu != player.inventoryMenu) player.closeContainer();
+        ci.cancel();
+    }
+
+    @Inject(method = "tick", at = @At("HEAD"))
+    private void sre$closeSealedInventory(CallbackInfo ci) {
+        Minecraft client = (Minecraft) (Object) this;
+        if (!sre$isInventorySealed(client.screen)) return;
+        if (client.screen instanceof BackpackScreen) {
+            client.setScreen(null);
+        } else {
+            client.screen.onClose();
+        }
+    }
+
+    private boolean sre$isInventorySealed(Screen screen) {
+        return (screen instanceof AbstractContainerScreen<?> || screen instanceof LimitedHandledScreen<?>
+                || screen instanceof BackpackScreen)
+                && player != null && !player.isCreative() && player.hasEffect(ModEffects.INVENTORY_BANED);
+    }
 
     @WrapOperation(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;setScreen(Lnet/minecraft/client/gui/screens/Screen;)V", ordinal = 1))
     private void tmm$replaceInventoryScreenWithLimitedInventoryScreen(Minecraft instance, Screen screen,

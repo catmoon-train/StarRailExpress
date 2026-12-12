@@ -228,10 +228,9 @@ public class ServerTaskInfoClasses {
                 return true;
             }
 
-            // 进度条：间隔可配（0 = 保持原来的每 10 tick 一次），且百分比数值未变化时不再重复推送。
             int actionBarInterval = TrafficOptimization.actionBarIntervalTicks();
             int effectiveInterval = actionBarInterval > 0 ? actionBarInterval : 10;
-            if (count % effectiveInterval == 1) {
+            if (effectiveInterval <= 1 || count % effectiveInterval == 1) {
                 if (SREConfig.instance().verboseTrainResetLogs) {
                     SRE.LOGGER.info("RESETING MAP: {}/{}", this.progress, this.totalProgress);
                 }
@@ -533,10 +532,9 @@ public class ServerTaskInfoClasses {
             }
             this.resetBlock();
 
-            // 进度条：间隔可配（0 = 保持原来的每 10 tick 一次），且百分比数值未变化时不再重复推送。
             int actionBarInterval = TrafficOptimization.actionBarIntervalTicks();
             int effectiveInterval = actionBarInterval > 0 ? actionBarInterval : 10;
-            if (count % effectiveInterval == 1) {
+            if (effectiveInterval <= 1 || count % effectiveInterval == 1) {
                 // 1s
                 int percent = (int) ((this.progress / (float) this.totalProgress) * 100);
                 if (percent != this.lastReportedPercent) {

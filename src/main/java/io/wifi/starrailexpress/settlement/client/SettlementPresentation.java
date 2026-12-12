@@ -35,8 +35,8 @@ public final class SettlementPresentation {
     }
     public record Layout(int width, int height, float ui, Rect safe, Rect caption, Rect identity, Rect data, boolean stacked) { }
     public record HeroLayout(Rect portrait, Rect info, boolean stacked) { }
-    public record HeroText(Rect award, Rect name, Rect role, Rect stats, Rect statLabels, Rect victory,
-                           float roleScale, float victoryScale) { }
+    public record HeroText(Rect award, Rect name, Rect role, Rect score, Rect breakdown, Rect victory,
+                           float roleScale, float victoryScale, float scoreScale) { }
     public record Motion(double windup, double hit, double recover) { }
     public record Bounds(double x0, double y0, double z0, double x1, double y1, double z1) {
         public Bounds union(Bounds b) {
@@ -172,23 +172,27 @@ public final class SettlementPresentation {
                 new Rect(width*.055,height*.25,width*.36,height*.64),false);
     }
 
-    /** 职业与胜负文案占独立轨道；窄屏也保留获胜文字，字号扩大后不会挤到贡献统计。 */
+    /** 最终分数独占大字轨道，明细放在分数下方，避免和姓名、职业挤在同一行。 */
     public static HeroText heroText(HeroLayout poster, float ui) {
-        Rect r=poster.info();
+        Rect r = poster.info();
         if (poster.stacked()) {
-            Rect role=new Rect(r.x+r.w*.52,r.y+r.h*.15,r.w*.48,r.h*.14);
-            Rect victory=new Rect(r.x,r.y+r.h*.76,r.w,r.h*.20);
-            return new HeroText(new Rect(r.x,r.y,r.w,r.h*.13),
-                    new Rect(r.x,r.y+r.h*.15,r.w*.48,r.h*.14),role,
-                    new Rect(r.x,r.y+r.h*.36,r.w,r.h*.22),new Rect(r.x,r.y+r.h*.59,r.w,r.h*.12),victory,
-                    (float)Math.min(1.20*ui,role.h/9),(float)Math.min(1.35*ui,victory.h/9));
+            Rect role = new Rect(r.x, r.y + r.h * .22, r.w, r.h * .13);
+            Rect score = new Rect(r.x, r.y + r.h * .37, r.w, r.h * .28);
+            Rect victory = new Rect(r.x, r.y + r.h * .86, r.w, r.h * .13);
+            return new HeroText(new Rect(r.x, r.y, r.w, r.h * .10),
+                    new Rect(r.x, r.y + r.h * .11, r.w, r.h * .10), role, score,
+                    new Rect(r.x, r.y + r.h * .66, r.w, r.h * .18), victory,
+                    (float) Math.min(1.12 * ui, role.h / 9), (float) Math.min(1.12 * ui, victory.h / 9),
+                    (float) Math.min(3.2 * ui, score.h / 9));
         }
-        Rect role=new Rect(r.x,r.y+r.h*.40,r.w,r.h*.15);
-        Rect victory=new Rect(r.x,r.y+r.h*.91,r.w,r.h*.09);
-        return new HeroText(new Rect(r.x,r.y,r.w,r.h*.19),
-                new Rect(r.x,r.y+r.h*.26,r.w,r.h*.12),role,
-                new Rect(r.x,r.y+r.h*.65,r.w,r.h*.15),new Rect(r.x,r.y+r.h*.80,r.w,r.h*.07),victory,
-                (float)Math.min(1.55*ui,role.h/9),(float)Math.min(1.55*ui,victory.h/9));
+        Rect role = new Rect(r.x, r.y + r.h * .30, r.w, r.h * .10);
+        Rect score = new Rect(r.x, r.y + r.h * .42, r.w, r.h * .24);
+        Rect victory = new Rect(r.x, r.y + r.h * .90, r.w, r.h * .09);
+        return new HeroText(new Rect(r.x, r.y, r.w, r.h * .12),
+                new Rect(r.x, r.y + r.h * .15, r.w, r.h * .12), role, score,
+                new Rect(r.x, r.y + r.h * .68, r.w, r.h * .18), victory,
+                (float) Math.min(1.35 * ui, role.h / 9), (float) Math.min(1.25 * ui, victory.h / 9),
+                (float) Math.min(4.6 * ui, score.h / 9));
     }
 
     /** 近景屏风只在纵向升起，位置不依赖当前焦点，切换人物不再拖动整块背板。 */

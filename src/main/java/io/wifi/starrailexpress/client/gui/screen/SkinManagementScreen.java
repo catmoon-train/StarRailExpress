@@ -85,7 +85,7 @@ public class SkinManagementScreen extends Screen {
 
         /** 背部 / 手部饰品走帽子同款网格，皮肤类型由页签 id 决定。 */
         boolean isAccessoryTab() {
-            return "backpack".equals(id) || "hand_accessory".equals(id);
+            return "backpack".equals(id) || "hand_accessory".equals(id) || "costume".equals(id) || "psycho_armor".equals(id);
         }
 
         /** 音乐盒同样只是一组可装配的皮肤，复用卡片网格。 */
@@ -235,6 +235,8 @@ public class SkinManagementScreen extends Screen {
                 Component.translatable("screen.sre.skins.hat_title"), Items.LEATHER_HELMET));
         addAccessoryTab("backpack", "screen.sre.skins.backpack", Items.LEATHER_CHESTPLATE);
         addAccessoryTab("hand_accessory", "screen.sre.skins.hand_accessory", Items.LEATHER);
+        addAccessoryTab("costume", "screen.sre.skins.costume", Items.LEATHER_LEGGINGS);
+        addAccessoryTab("psycho_armor", "screen.sre.skins.psycho_armor", Items.NETHERITE_CHESTPLATE);
         // 音乐盒标签（曲目由内容模组注册，没有音乐盒皮肤时不显示）
         if (ItemSkinManager.getSkins().containsKey(ItemSkinManager.SkinTypes.MUSIC_BOX)) {
             categories.add(new CategoryTabData(ItemSkinManager.SkinTypes.MUSIC_BOX,

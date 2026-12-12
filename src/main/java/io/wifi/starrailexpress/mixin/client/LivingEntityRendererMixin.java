@@ -15,6 +15,7 @@
 
 package io.wifi.starrailexpress.mixin.client;
 
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -49,31 +50,19 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
         super(ctx);
     }
 
-    @WrapOperation(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/layers/RenderLayer;render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/Entity;FFFFFF)V"))
-    public void tmm$noFeaturesOnPsycho(
-            RenderLayer<T, M> instance, PoseStack matrixStack, MultiBufferSource vertexConsumerProvider, int i, X t,
-            float limbAngle,
-            float limbDistance,
-            float tickDelta,
-            float animationProgress,
-            float headYaw,
-            float headPitch, Operation<Void> original,
-            T livingEntity) {
-        boolean isHiddenHim = livingEntity instanceof Player player
-                && player.isInvisible()
-                && player.level() != null
+    @WrapWithCondition(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/layers/RenderLayer;render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/Entity;FFFFFF)V"))
+    private boolean tmm$allowFeatureLayer(RenderLayer<T, M> layer, PoseStack poses, MultiBufferSource buffers,
+            int light, X renderedEntity, float limbAngle, float limbDistance, float tickDelta,
+            float animationProgress, float headYaw, float headPitch, T livingEntity) {
+        if (!(livingEntity instanceof Player player)) return true;
+        // 隐身 HIM 连手持层也隐藏；必须先于手持层快速放行。
+        if (player.isInvisible() && player.level() != null
                 && io.wifi.starrailexpress.cca.SREGameWorldComponent.KEY.get(player.level())
-                        .isRole(player, org.agmas.noellesroles.role.ModRoles.HIM);
-        if (isHiddenHim) {
-            return;
-        }
-        boolean isPsycho = livingEntity instanceof Player player
-                && SREClient.PLAYER_PSYCHO_CACHE.getOrDefault(player.getUUID(), false);
-        boolean isItemRenderer = instance instanceof ItemInHandLayer<?, ?>;
-        if (!isPsycho || isItemRenderer) {
-            original.call(instance, matrixStack, vertexConsumerProvider, i, t, limbAngle, limbDistance, tickDelta,
-                    animationProgress, headYaw, headPitch);
-        }
+                        .isRole(player, org.agmas.noellesroles.role.ModRoles.HIM)) return false;
+        return layer instanceof ItemInHandLayer<?, ?>
+                || layer instanceof io.wifi.starrailexpress.client.render.PsychoVisibleRenderLayer
+                || "io.sre.skins.client.cosmetics.CosmeticLayer".equals(layer.getClass().getName())
+                || !SREClient.PLAYER_PSYCHO_CACHE.getOrDefault(player.getUUID(), false);
     }
 
     @Inject(method = "isEntityUpsideDown", at = @At("HEAD"), cancellable = true)

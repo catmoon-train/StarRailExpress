@@ -23,13 +23,15 @@ import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.util.PlayerStaminaGetter;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
+import pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient;
 /**
  * 客户端使用
  * StaminaProvider
  */
 public class StaminaProvider {
     public float getCurrentStamina(Player clientPlayerEntity) {
-        if (!clientPlayerEntity.level().isClientSide
+        clientPlayerEntity = SplitPersonalityControlClient.resolveBodyPlayer(clientPlayerEntity);
+        if (clientPlayerEntity == null || !clientPlayerEntity.level().isClientSide
                 || !(clientPlayerEntity instanceof PlayerStaminaGetter provider))
             return 0;
         if (!GameUtils.isGameRunning(clientPlayerEntity))
@@ -40,6 +42,7 @@ public class StaminaProvider {
     }
 
     public float getMaxStamina(Player player) {
+        player = SplitPersonalityControlClient.resolveBodyPlayer(player);
         if (player == null || player.level() == null) {
             return 0;
         }

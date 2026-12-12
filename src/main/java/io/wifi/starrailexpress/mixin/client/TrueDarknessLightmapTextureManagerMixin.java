@@ -61,10 +61,16 @@ public abstract class TrueDarknessLightmapTextureManagerMixin {
         if (client.player != null && world != null) {
             if (SREClient.isPlayerSpectatingOrCreative() && !client.player.isCreative()) {
                 return original.call(instance, new Vector3f(.8f, .8f, .8f), 0.75f);
-            } else
-                return original.call(instance, new Vector3f(.8f, .8f, .8f),
-                        Mth.lerp(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false),
-                                SREClient.prevInstinctLightLevel, SREClient.instinctLightLevel));
+            } else {
+                float amount = Mth.lerp(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false),
+                        SREClient.prevInstinctLightLevel, SREClient.instinctLightLevel);
+                if (io.wifi.starrailexpress.client.cinematic.CinematicFeelClient.isEnabled()
+                        && io.wifi.starrailexpress.client.cinematic.BlackoutCinematicClient.hasLightModulation()) {
+                    return io.wifi.starrailexpress.client.cinematic.BlackoutCinematicClient.applyLightmap(
+                            instance, new Vector3f(.8f, .8f, .8f), amount, original);
+                }
+                return original.call(instance, new Vector3f(.8f, .8f, .8f), amount);
+            }
         }
 
         return original.call(instance, other, t);

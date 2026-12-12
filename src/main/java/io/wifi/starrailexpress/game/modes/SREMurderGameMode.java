@@ -452,6 +452,11 @@ public class SREMurderGameMode extends GameMode {
      */
     public static List<RoleInstance> getAllRoles(int killerCount, int vigilanteCount, int neutralsCount, int playerSize,
             int forcedRoleSize, List<SRERole> forcedRoles) {
+        return getAllRoles(killerCount, vigilanteCount, neutralsCount, playerSize, forcedRoleSize, forcedRoles, List.of());
+    }
+
+    private static List<RoleInstance> getAllRoles(int killerCount, int vigilanteCount, int neutralsCount, int playerSize,
+            int forcedRoleSize, List<SRERole> forcedRoles, List<ServerPlayer> players) {
         // 警长池是限量池（每个职业默认只有 1 个名额），必须让警卫可重复抽取才能填满警长名额。
         // 必须在建池前设置：RoleAssignmentPool 会把 ROLE_MAX 快照进自己的 countMap，
         // 建池之后再改全局 ROLE_MAX 对本次分配无效；InitModRolesMax 每局也会把它重设回 1。
@@ -492,6 +497,9 @@ public class SREMurderGameMode extends GameMode {
         // 如果开启 civilian 进池，设置最大数量为 1
         if (enableCivilianInPool) {
             Harpymodloader.setRoleMaximum(TMMRoles.CIVILIAN.getIdentifier(), 1);
+        }
+        for (RoleAssignmentPool pool : List.of(killerPool, vigilantePool, neutralsPool, civilianPool)) {
+            pool.prioritizeCards(players);
         }
         return getAllRoles(killerCount, vigilanteCount, neutralsCount, playerSize, forcedRoleSize, killerPool,
                 neutralsPool, vigilantePool, civilianPool, true, forcedRoles);
@@ -619,6 +627,11 @@ public class SREMurderGameMode extends GameMode {
 
         // 展开关联角色
         List<RoleInstance> roleInstantList = new ArrayList<>();
+        // Put requested roles first for opposing-role resolution, and last for ordinary
+        // companion replacement (below). The existing rules still decide conflicts.
+        java.util.function.Predicate<SRERole> requested = r -> List.of(killerPool, vigilantePool, neutralsPool, civilianPool)
+                .stream().anyMatch(pool -> pool.isCardRequested(r));
+        allRoles.sort(Comparator.comparing((SRERole r) -> !requested.test(r)));
 
         for (SRERole role : allRoles) {
             roleInstantList.add(new RoleInstance(UUID.randomUUID(), role));
@@ -630,6 +643,7 @@ public class SREMurderGameMode extends GameMode {
                 vigilantePool, civilianPool, false, maxDepth);
         List<RoleInstance> resultRoleInstances = newRoleInstantList;
         if (haveOccupationRoles) {
+            newRoleInstantList.sort(Comparator.comparing(instance -> requested.test(instance.role())));
             resultRoleInstances = RoleAssignmentManager.expandWithCompanionRoles(newRoleInstantList);
         }
         int needCivilian = (playerSize - forcedRoleSize) - resultRoleInstances.size();
@@ -668,7 +682,7 @@ public class SREMurderGameMode extends GameMode {
         // 处理强制分配的角色，减少对应角色类型的数量需求
         for (Map.Entry<UUID, SRERole> entry : forcedRolesMap.entrySet()) {
             Player player = serverWorld.getPlayerByUUID(entry.getKey());
-            if (player != null) {
+            if (player != null && players.contains(player)) {
                 SRERole role = entry.getValue();
                 if (role != null) {
                     forcedRoles.add(role);
@@ -694,7 +708,7 @@ public class SREMurderGameMode extends GameMode {
         neutralsCount = Math.max(0, neutralsCount);
 
         List<RoleInstance> expandedRoles = getAllRoles(killerCount, vigilanteCount, neutralsCount, players.size(),
-                forcedRolesMap.size(), forcedRoles);
+                forcedRoles.size(), forcedRoles, players);
 
         RandomSource random = serverWorld.random;
         // 第五步：为未分配的玩家分配角色
@@ -734,6 +748,21 @@ public class SREMurderGameMode extends GameMode {
                         (existing, replacement) -> existing, // 如果键重复，保留第一个值
                         LinkedHashMap::new));
         var hashMap = new LinkedHashMap<>(collect);
+        // Reserve the actual, already expanded role instances before faction/random assignment.
+        var finalRoster = new ArrayList<SRERole>(forcedRoles);
+        expandedRoles.forEach(instance -> finalRoster.add(instance.role()));
+        for (ServerPlayer player : unassignedPlayers.stream().sorted(Comparator.comparing(ServerPlayer::getUUID)).toList()) {
+            RoleInstance match = FactionCardForcing.findAvailableTarget(player.getUUID(), hashMap.keySet(), finalRoster, serverWorld, players.size());
+            if (match == null) {
+                FactionCardForcing.handleRoleFailure(player, player.getUUID());
+                continue;
+            }
+            hashMap.remove(match);
+            roleAssignments.put(player, match.role());
+            unassignedPlayers.remove(player);
+            forcedRolesMap.put(player.getUUID(), match.role()); // protect against final vigilante fallback
+            ProgressionDataManager.onRoleAssigned(player, match.role());
+        }
         {
             var roleSelectors = new HashMap<Integer, RoleWeightedUtil>();
             {
@@ -860,11 +889,7 @@ public class SREMurderGameMode extends GameMode {
     }
 
     /**
-     * 同上，但把「抽的是哪个职业」也带进去。
-     *
-     * <p>
-     * 持有自定义卡并指定了这个职业的玩家会额外乘上定向加成（{@link FactionCardForcing}），
-     * 于是「谁拿到这个职业」明显偏向持卡人，而抽取本身仍然是随机的——抽不到就在局末结算时退卡。
+     * Legacy weighted selection for remaining players after exact card reservations.
      */
     public static Player pickPlayerWithProgressBias(ServerLevel serverWorld, List<ServerPlayer> unassignedPlayers,
             int selectedRoleType, SRERole role) {

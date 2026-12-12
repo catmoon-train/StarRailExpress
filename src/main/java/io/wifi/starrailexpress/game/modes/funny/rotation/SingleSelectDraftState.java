@@ -134,6 +134,11 @@ public class SingleSelectDraftState {
             Harpymodloader.setRoleMaximum(TMMRoles.CIVILIAN.getIdentifier(), 1);
         }
 
+        List<ServerPlayer> participants = world.players().stream()
+                .filter(p -> playerOrder.containsKey(p.getUUID())).toList();
+        for (RoleAssignmentPool pool : List.of(killerPool, vigilantePool, neutralsPool, civilianPool)) {
+            pool.prioritizeCards(participants);
+        }
         List<RoleInstance> baseRoles = SREMurderGameMode.getAllRoles(killerCount, vigilanteCount, neutralsCount,
                 totalPlayers + 5, 0, killerPool, neutralsPool, vigilantePool, civilianPool, true);
 
@@ -143,6 +148,20 @@ public class SingleSelectDraftState {
             }
         }
 
+        List<RoleInstance> available = new ArrayList<>(baseRoles);
+        List<SRERole> roster = baseRoles.stream().map(RoleInstance::role).toList();
+        for (UUID id : playerOrder.keySet().stream().sorted().toList()) {
+            if (Harpymodloader.FORCED_MODDED_ROLE.containsKey(id)) continue;
+            RoleInstance match = FactionCardForcing.findAvailableTarget(id, available, roster, world, totalPlayers);
+            if (match == null) {
+                ServerPlayer player = world.getServer().getPlayerList().getPlayer(id);
+                if (player != null) FactionCardForcing.handleRoleFailure(player, id);
+                continue;
+            }
+            selectedRoles.put(id, match.role());
+            available.remove(match);
+            rolePool.remove(match.role());
+        }
         initializeCardTracking(world);
     }
 
@@ -322,10 +341,7 @@ public class SingleSelectDraftState {
         isSelecting = true;
         confirmCountdown = -1;
         roundStartTime = world.getGameTime();
-        UUID firstPlayer = findPlayerByRotationIndex(currentRotationIndex);
-        if (firstPlayer != null) {
-            prepareCandidatesForPlayer(firstPlayer);
-        }
+        advanceToNextPlayer(world);
     }
 
     private void advanceToNextPlayer(ServerLevel world) {
@@ -597,6 +613,8 @@ public class SingleSelectDraftState {
         for (ServerPlayer player : serverWorld.players()) {
             UUID uuid = player.getUUID();
             SRERole role = selectedRoles.get(uuid);
+            var pending = FactionCardForcing.pending(uuid);
+            if (pending != null && pending.roleTargeted() && FactionCardForcing.matchesDelivered(pending, role)) continue;
             if (role != null && role.isInnocent() && !role.canUseKiller() && !role.isVigilanteTeam()
                     && !role.isNeutrals() && !isSpecialCivilianRole(role)) {
                 civilianPlayers.add(player);

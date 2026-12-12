@@ -86,7 +86,9 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
 
     @Override
     public boolean shouldSyncWith(ServerPlayer player) {
-        return player == this.player;
+        return player == this.player
+                || pro.fazeclan.river.stupid_express.modifier.split_personality.cca.SplitPersonalityComponent
+                        .isMergedPartnerViewingMain(this.player, player);
     }
 
     /** 防止重复注册场景任务回调。 */

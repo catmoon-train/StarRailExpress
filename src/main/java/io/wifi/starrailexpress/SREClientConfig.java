@@ -162,6 +162,10 @@ public class SREClientConfig implements ConfigData {
     @ConfigEntry.Gui.Tooltip
     public boolean blockInteractionHint = true; // 准心右侧显示本模组可交互方块的右键提示
 
+    @Category("style")
+    @ConfigEntry.Gui.Tooltip
+    public boolean cinematicFeel = true; // Phase 1 全局电影感表现增强（落地缓冲/顿帧/暗角/绝杀推镜）
+
     public boolean enableSecurityCameraHUD = true; // 启用安全摄像头HUD显示
     public boolean welcome_voice = false;
 

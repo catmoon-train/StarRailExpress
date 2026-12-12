@@ -283,8 +283,9 @@ public final class PlayerStatsManager {
         String json = PlayerStatsSerializer.toJson(entry.stats, entry.updatedAt);
         ServerPlayNetworking.send(player, new PlayerStatsSyncPayload(entry.stats.getPlayerUuid(), json));
         ServerPlayNetworking.send(player, new PlayerDataPartSyncPayload(entry.stats.getPlayerUuid(), "stats", json, entry.updatedAt));
-        // 上报出站字节：统计快照一次要发两份 JSON 载荷。
-        TrafficOptimization.meter().record((long) json.length() * 2L, 2);
+        if (TrafficOptimization.isMeteringActive()) {
+            TrafficOptimization.meter().record((long) json.length() * 2L, 2);
+        }
         entry.clientDirty = false;
         entry.lastClientSyncTime = System.currentTimeMillis();
     }

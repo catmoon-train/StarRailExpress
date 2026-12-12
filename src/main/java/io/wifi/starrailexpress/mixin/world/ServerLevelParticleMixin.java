@@ -21,7 +21,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -62,21 +61,22 @@ public abstract class ServerLevelParticleMixin {
             require = 0)
     private void sre$cullDistantParticleRecipient(ServerPlayer player, boolean overrideLimiter,
             double x, double y, double z, Packet<?> packet, CallbackInfoReturnable<Boolean> cir) {
-        // 调用方明确要求「无视距离发给这个人」时不干预。
-        if (overrideLimiter) {
+        if (overrideLimiter || !TrafficOptimization.enabled() || player == null) {
             return;
         }
-        // 带宽超预算：粒子属于装饰性消息，优先暂停。
         if (TrafficOptimization.guard().shouldDrop(TrafficPriority.P2_DECORATIVE)) {
             cir.setReturnValue(false);
             return;
         }
         int range = TrafficOptimization.particleSendRange();
-        if (range <= 0 || player == null) {
+        if (range <= 0) {
             return;
         }
         BlockPos playerPos = player.blockPosition();
-        if (!playerPos.closerToCenterThan(new Vec3(x, y, z), range)) {
+        double dx = (playerPos.getX() + 0.5D) - x;
+        double dy = (playerPos.getY() + 0.5D) - y;
+        double dz = (playerPos.getZ() + 0.5D) - z;
+        if (dx * dx + dy * dy + dz * dz >= (double) range * range) {
             cir.setReturnValue(false);
         }
     }
@@ -90,7 +90,7 @@ public abstract class ServerLevelParticleMixin {
             require = 0)
     private void sre$countSentParticle(ServerPlayer player, boolean overrideLimiter,
             double x, double y, double z, Packet<?> packet, CallbackInfoReturnable<Boolean> cir) {
-        if (cir.getReturnValueZ()) {
+        if (cir.getReturnValueZ() && TrafficOptimization.isMeteringActive()) {
             TrafficOptimization.meter().recordVanillaPackets(1, ESTIMATED_PACKET_BYTES);
         }
     }

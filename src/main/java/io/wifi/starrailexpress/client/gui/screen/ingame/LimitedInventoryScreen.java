@@ -39,6 +39,7 @@ import io.wifi.starrailexpress.util.ShopEntry;
 import io.wifi.starrailexpress.client.gui.widget.SreButton;
 import io.wifi.starrailexpress.training.client.TrainingClient;
 import io.wifi.utils.client.betterrender.FakeGuiGraphics;
+import pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -83,6 +84,7 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
     private static final int SHOP_TOP_SAFE_Y = 22;
 
     public final LocalPlayer player;
+    public final Player bodyPlayer;
 
     /** 本次打开背包时创建的职业扩展实例（每次打开新建；resize/reinit 复用同一实例）。 */
     private RoleInventoryScreenExtension roleExtension = null;
@@ -91,8 +93,19 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
     private SreButton trainingButton;
 
     public LimitedInventoryScreen(@NotNull LocalPlayer player) {
-        super(player.inventoryMenu, player.getInventory(), Component.empty());
+        this(player, SplitPersonalityControlClient.resolveBodyPlayer(player));
+    }
+
+    private LimitedInventoryScreen(@NotNull LocalPlayer player, @NotNull Player bodyPlayer) {
+        super(bodyPlayer.inventoryMenu, bodyPlayer.getInventory(), Component.empty());
         this.player = player;
+        this.bodyPlayer = bodyPlayer;
+    }
+
+    private boolean canOperateSharedBody() {
+        return !SplitPersonalityControlClient.isMainControlledBySecond(this.minecraft)
+                && (!SplitPersonalityControlClient.isSecondMerged(this.minecraft)
+                        || SplitPersonalityControlClient.isSecondControllingMain(this.minecraft));
     }
 
     public Button menuButton = null;
@@ -174,7 +187,7 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
         if (SREClient.gameComponent == null) {
             return null;
         }
-        return SREClient.gameComponent.getRole(this.player);
+        return SREClient.gameComponent.getRole(this.bodyPlayer);
     }
 
     /** 当前背包界面的职业是否附带了页面技能扩展（用于其它扩展/提示自动避让）。 */
@@ -282,15 +295,17 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
     }
 
     public List<ShopEntry> getShopEntries() {
-        final var player = Minecraft.getInstance().player;
+        if (!canOperateSharedBody())
+            return List.of();
+        final var body = SplitPersonalityControlClient.resolveBodyPlayer(Minecraft.getInstance().player);
         var gameWorldComponent = SREClient.gameComponent;
         if (gameWorldComponent == null)
             return List.of();
         if (SREClient.gameComponent != null && SREClient.isPlayerAliveAndInSurvival()) {
-            final var role = gameWorldComponent.getRole(player);
+            final var role = gameWorldComponent.getRole(body);
             if (role == null)
                 return List.of();
-            return getRoleShopEntries(role, player);
+            return getRoleShopEntries(role, body);
         }
         return List.of();
     }
@@ -331,7 +346,7 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
         }
         echoPanel = null;
         var initRole = getCurrentRole();
-        if (roleExtension == null && initRole != null) {
+        if (canOperateSharedBody() && roleExtension == null && initRole != null) {
             roleExtension = initRole.createInventoryScreenExtension();
         }
         LimitedInventoryScreenEvents.INIT.invoker().onInit(this);
@@ -345,12 +360,12 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
         shopCurrentPage = 0;
 
         List<ShopEntry> entries = getShopEntries();
-        List<ShopEntryDisplayItem> displayAbleEntries = ShopEntryDisplayItem.transferArrayList(entries, player);
+        List<ShopEntryDisplayItem> displayAbleEntries = ShopEntryDisplayItem.transferArrayList(entries, this.bodyPlayer);
 
         if (!displayAbleEntries.isEmpty()) {
             final var gameComponent = SREClient.gameComponent;
             if (gameComponent != null) {
-                final var role = gameComponent.getRole(player);
+                final var role = gameComponent.getRole(this.bodyPlayer);
                 if (role != null && role.getAddChild() != null) {
                     role.getAddChild().accept(this);
                 }
@@ -1041,7 +1056,7 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
 
         SRERole role = getCurrentRole();
         boolean canSeeCoin = role != null && role.canSeeCoin();
-        var minigameTask = io.wifi.starrailexpress.cca.SREPlayerMinigameTaskComponent.KEY.get(this.player);
+        var minigameTask = io.wifi.starrailexpress.cca.SREPlayerMinigameTaskComponent.KEY.get(this.bodyPlayer);
         int tokenCount = minigameTask != null ? minigameTask.getTokens() : 0;
         int headerW = 0;
         if (canSeeCoin) {
@@ -1282,10 +1297,10 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
             basePrice = io.wifi.starrailexpress.shop.client.ShopPriceClientCache.overrideBasePrice(this.index,
                     liveEntry.stack(), basePrice);
             int effectivePrice = basePrice;
-            final var clientPlayer = Minecraft.getInstance().player;
-            if (clientPlayer != null) {
+            final var bodyPlayer = SplitPersonalityControlClient.resolveBodyPlayer(Minecraft.getInstance().player);
+            if (bodyPlayer != null) {
                 // 价格键按物品栈区分（自定义列车物品用其自定义 id），与服务端结算、本地条目一致
-                effectivePrice = DynamicShopComponent.KEY.get(clientPlayer)
+                effectivePrice = DynamicShopComponent.KEY.get(bodyPlayer)
                         .effectivePrice(liveEntry.stack(), basePrice);
             }
             // 价格按条目货币类型显示：数字 + 该货币的字形（字形码位由 ShopEntry.Currency.iconText() 提供）
@@ -1294,8 +1309,8 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
                     : liveEntry.currency();
             // 折扣券预览：玩家背包里有折扣券、且该商品以金币结算时，显示券面折扣 + 原价，并提示购买将消耗一张券。
             // 折后价与服务端结算保持同一算法（applyDiscount，向下取整），保证显示价 = 实际扣费价。
-            ItemStack coupon = currency == ShopEntry.Currency.MONEY && clientPlayer != null
-                    ? io.wifi.starrailexpress.content.item.DiscountCouponItem.findBestCoupon(clientPlayer)
+            ItemStack coupon = currency == ShopEntry.Currency.MONEY && bodyPlayer != null
+                    ? io.wifi.starrailexpress.content.item.DiscountCouponItem.findBestCoupon(bodyPlayer)
                     : null;
             int couponRate = coupon == null ? 100
                     : io.wifi.starrailexpress.content.item.DiscountCouponItem.getDiscount(coupon);

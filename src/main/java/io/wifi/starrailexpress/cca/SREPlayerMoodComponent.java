@@ -77,6 +77,10 @@ public class SREPlayerMoodComponent implements RoleComponent, ServerTickingCompo
 
     @Override
     public boolean shouldSyncWith(ServerPlayer player) {
+        if (pro.fazeclan.river.stupid_express.modifier.split_personality.cca.SplitPersonalityComponent
+                .isMergedPartnerViewingMain(this.player, player)) {
+            return true;
+        }
         var gameWorldComponent = SREGameWorldComponent.KEY.get(player.level());
         if (gameWorldComponent.isRunning()) {
             var role = gameWorldComponent.getRole(player);

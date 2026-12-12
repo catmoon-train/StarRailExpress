@@ -248,6 +248,12 @@ public class SREReceiverRegister {
 
                     executeDialogueCommand(context, line.command, line.runsOnServer());
                 });
+
+        ServerPlayNetworking.registerGlobalReceiver(
+                io.wifi.starrailexpress.game.modes.funny.wheelchair_war.WheelchairWarStashActionPayload.ID,
+                (payload, context) -> context.server().execute(() ->
+                        io.wifi.starrailexpress.game.modes.funny.wheelchair_war.WheelchairWarStashManager
+                                .handleAction(context.player(), payload)));
     }
 
     /** 把全部地图的启用状态广播给所有在线玩家（比重发 MapIntroSyncPayload 便宜得多）。 */

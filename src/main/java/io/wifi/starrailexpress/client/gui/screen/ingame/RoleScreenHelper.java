@@ -20,6 +20,8 @@ import io.wifi.starrailexpress.client.SREClient;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.player.Player;
+import pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient;
 
 import java.awt.Point;
 import java.util.Comparator;
@@ -49,12 +51,13 @@ public class RoleScreenHelper<T> {
 
     /** 共享头像候选门禁；非玩家条目与暂未加载的玩家资料保持原有行为。 */
     public boolean isSkillTargetEntry(T entry) {
+        Player body = SplitPersonalityControlClient.resolveBodyPlayer(player);
         java.util.UUID id = entry instanceof java.util.UUID uuid ? uuid
                 : entry instanceof net.minecraft.client.multiplayer.PlayerInfo info ? info.getProfile().getId()
                 : entry instanceof net.minecraft.world.entity.player.Player target ? target.getUUID() : null;
-        var target = id == null ? null : player.level().getPlayerByUUID(id);
-        return target == null || io.wifi.starrailexpress.event.TargetingEvents.ALLOW_SKILL_TARGET
-                .invoker().allow(player, target);
+        var target = id == null ? null : body.level().getPlayerByUUID(id);
+        return target == null || (target != body && io.wifi.starrailexpress.event.TargetingEvents.ALLOW_SKILL_TARGET
+                .invoker().allow(body, target));
     }
 
     /**
@@ -72,7 +75,8 @@ public class RoleScreenHelper<T> {
             BiConsumer<GuiGraphics, Point> extraDrawer,
             Supplier<List<T>> entriesSupplier) {
         this(player, widgetCreator, textProvider, extraDrawer, entriesSupplier,
-                (p) -> SREClient.gameComponent != null && SREClient.gameComponent.isRole(p, role));
+                (p) -> SREClient.gameComponent != null
+                        && SREClient.gameComponent.isRole(SplitPersonalityControlClient.resolveBodyPlayer(p), role));
     }
 
     /**
