@@ -2782,7 +2782,7 @@
   "message.gamemode.evil_war.tip.role.boom_maniac": "你獲得2組煙花火箭，用弩發射煙花無冷卻",
   "message.gamemode.evil_war.tip.role.silencer": "你額外獲得500金幣",
   "message.gamemode.evil_war.tip.role.gangsters": "你獲得4個C4",
-  "message.gamemode.evil_war.tip.role.watcher": "你獲得狙擊槍與一組馬格南子彈",
+  "message.gamemode.evil_war.tip.role.watcher": "你的姿態切換冷卻縮短為5秒（普通模式為30秒），且每次切換到寧靜姿態都會恢復1層護盾",
   "message.gamemode.evil_war.tip.role.youlu": "你額外獲得200金幣",
   "message.gamemode.evil_war.tip.role.dream": "你獲得常駐速度2與急迫2",
   "message.gamemode.evil_war.tip.role.skincrawler": "你的皮膚可額外抵擋2次槍擊",

@@ -2772,7 +2772,7 @@
   "message.gamemode.evil_war.tip.role.boom_maniac": "You gain 2 stacks of firework rockets; launching fireworks from a crossbow has no cooldown",
   "message.gamemode.evil_war.tip.role.silencer": "You gain an extra 500 coins",
   "message.gamemode.evil_war.tip.role.gangsters": "You gain 4 C4 charges",
-  "message.gamemode.evil_war.tip.role.watcher": "You gain a sniper rifle and a stack of magnum rounds",
+  "message.gamemode.evil_war.tip.role.watcher": "Your stance toggle cooldown is reduced to 5s (30s in normal modes), and switching to the Calm stance restores 1 shield layer",
   "message.gamemode.evil_war.tip.role.youlu": "You gain an extra 200 coins",
   "message.gamemode.evil_war.tip.role.dream": "You have permanent Speed II and Haste II",
   "message.gamemode.evil_war.tip.role.skincrawler": "Your skin can block 2 extra gunshots",
