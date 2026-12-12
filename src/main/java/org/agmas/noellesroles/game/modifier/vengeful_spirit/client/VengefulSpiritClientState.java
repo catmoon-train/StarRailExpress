@@ -31,11 +31,16 @@ public final class VengefulSpiritClientState {
     private static volatile boolean possessing;
     private static volatile UUID targetUuid;
     private static volatile String targetName = "";
+    private static boolean registered;
 
     private VengefulSpiritClientState() {
     }
 
     public static void register() {
+        if (registered) {
+            return;
+        }
+        registered = true;
         ClientPlayNetworking.registerGlobalReceiver(VengefulSpiritStateS2CPacket.ID,
                 (payload, context) -> context.client().execute(() -> apply(payload)));
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> clear());

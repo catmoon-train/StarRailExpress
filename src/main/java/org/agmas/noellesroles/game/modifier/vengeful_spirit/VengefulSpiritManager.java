@@ -18,6 +18,7 @@ package org.agmas.noellesroles.game.modifier.vengeful_spirit;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.OnPlayerDeathWithKiller;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.network.PacketTracker;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -132,6 +133,8 @@ public final class VengefulSpiritManager {
     /**
      * 把附身状态同步给怨灵客户端，供屏幕中央下方的 HUD 提示使用。
      *
+     * <p>只在附身状态变化时发包（触发时一次、解除时一次），不做每 tick 推送。
+     *
      * @param target 为 null 表示已解除附身
      */
     private static void syncPossessing(@Nullable ServerPlayer spirit, @Nullable ServerPlayer target) {
@@ -140,12 +143,16 @@ public final class VengefulSpiritManager {
         }
         if (target == null) {
             SYNCED_TARGET.remove(spirit.getUUID());
-            ServerPlayNetworking.send(spirit, new VengefulSpiritStateS2CPacket(false, null, ""));
+            if (ServerPlayNetworking.canSend(spirit, VengefulSpiritStateS2CPacket.ID)) {
+                PacketTracker.sendToClient(spirit, new VengefulSpiritStateS2CPacket(false, null, ""));
+            }
             return;
         }
         SYNCED_TARGET.put(spirit.getUUID(), target.getUUID());
-        ServerPlayNetworking.send(spirit,
-                new VengefulSpiritStateS2CPacket(true, target.getUUID(), target.getName().getString()));
+        if (ServerPlayNetworking.canSend(spirit, VengefulSpiritStateS2CPacket.ID)) {
+            PacketTracker.sendToClient(spirit,
+                    new VengefulSpiritStateS2CPacket(true, target.getUUID(), target.getName().getString()));
+        }
     }
 
     public static void registerEvents() {
