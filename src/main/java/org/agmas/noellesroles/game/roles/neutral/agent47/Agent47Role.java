@@ -1,0 +1,781 @@
+package org.agmas.noellesroles.game.roles.neutral.agent47;
+
+import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.api.CustomWinnerRole;
+import io.wifi.starrailexpress.api.NormalRole;
+import io.wifi.starrailexpress.api.RoleSkill;
+import io.wifi.starrailexpress.api.SRERole;
+import io.wifi.starrailexpress.api.TMMRoles;
+import io.wifi.starrailexpress.api.data.RoleData;
+import io.wifi.starrailexpress.cca.SREGameRoundEndComponent;
+import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.cca.SREPlayerPsychoComponent;
+import io.wifi.starrailexpress.content.item.SleepingBagManager;
+import io.wifi.starrailexpress.event.OnGameTrueStarted;
+import io.wifi.starrailexpress.event.OnPlayerDeath;
+import io.wifi.starrailexpress.event.OnPlayerDeathWithKiller;
+import io.wifi.starrailexpress.game.DiscountShopEntry;
+import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.game.GameUtils.WinStatus;
+import io.wifi.starrailexpress.game.KillerKnifeShopEntry;
+import io.wifi.starrailexpress.game.ShopContent;
+import io.wifi.starrailexpress.index.TMMItems;
+import io.wifi.starrailexpress.morph.MorphApi;
+import io.wifi.starrailexpress.morph.MorphAppearance;
+import io.wifi.starrailexpress.util.ShopEntry;
+import io.wifi.starrailexpress.util.Scheduler;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.game.economy.MoneyFlow;
+import org.agmas.noellesroles.game.roles.innocence.magician.MagicianDisguiseHelper;
+import org.agmas.noellesroles.init.ModEffects;
+import org.agmas.noellesroles.init.ModItems;
+import org.agmas.noellesroles.role.ModRoles;
+import org.agmas.noellesroles.role_data.neutral.Agent47RoleData;
+import org.agmas.noellesroles.utils.MoneyUtils;
+import org.agmas.noellesroles.utils.RoleUtils;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.OptionalInt;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+public final class Agent47Role extends CustomWinnerRole {
+    public static final int THEME_COLOR = 0xB81D24;
+    public static final ResourceLocation DEATH_REASON_MISKILL_CIVILIAN = Noellesroles.id("agent47_miskill_civilian");
+    public static final ResourceLocation SKILL_STUN_ID = Noellesroles.id("agent47_stun");
+    public static final ResourceLocation SKILL_STEAL_ID = Noellesroles.id("agent47_steal");
+
+    public static final int KILL_TARGET_REWARD = 150;
+    public static final int MISKILL_PENALTY = 200;
+    public static final int STUN_DURATION_TICKS = 10 * 20;
+    public static final int STUN_COOLDOWN_SECONDS = 60;
+    public static final int STEAL_COOLDOWN_SECONDS = 100;
+    private static final double SKILL_RANGE = 4.0D;
+
+    private static final Map<UUID, Long> STUNNED_UNTIL = new ConcurrentHashMap<>();
+    private static final ThreadLocal<Boolean> SHOP_BUILDING = ThreadLocal.withInitial(() -> Boolean.FALSE);
+    private static boolean registered = false;
+
+    public Agent47Role(ResourceLocation id) {
+        super(id, THEME_COLOR, NormalRole.RoleType.INDEPENDENT_WIN_NEUTRAL, SRERole.MoodType.FAKE,
+                Integer.MAX_VALUE, true);
+        setRoleData(Agent47RoleData::new);
+        setNeutrals(true);
+        setCanSeeCoin(true);
+        setCanUseInstinctAndNightVision(true);
+        setKillExtraCoinAwards(0);
+        setCustomMoodFlag("noellesroles:hud/mood_agent47");
+        setTaskReward(3, 1, ModItems.SILENCED_REVOLVER.getDefaultInstance());
+        setTaskRewardMessage("message.noellesroles.agent47.revolver_received");
+    }
+
+    @Nullable
+    public static Agent47RoleData data(@Nullable Player player) {
+        return player == null ? null : RoleData.getNullable(Agent47RoleData.class, player);
+    }
+
+    public static boolean isAgent47(@Nullable Player player) {
+        return player != null && player.level() != null
+                && SREGameWorldComponent.KEY.get(player.level()).getRole(player) instanceof Agent47Role;
+    }
+
+    public static void register() {
+        if (registered) {
+            return;
+        }
+        registered = true;
+
+        // 一次注册双技能：主技能击晕（60s），副技能潜行+技能键窃取（100s）
+        RoleSkill.register(ModRoles.AGENT47,
+                RoleSkill.skill(SKILL_STUN_ID, "skill.noellesroles.agent47.stun", Agent47Role::useStunSkill)
+                        .cooldownSeconds(STUN_COOLDOWN_SECONDS)
+                        .showOnHud(true)
+                        .recordReplay()
+                        .noAnnouncement()
+                        .build(),
+                RoleSkill.skill(SKILL_STEAL_ID, "skill.noellesroles.agent47.steal", Agent47Role::useStealSkill)
+                        .cooldownSeconds(STEAL_COOLDOWN_SECONDS)
+                        .shifted(true)
+                        .showOnHud(true)
+                        .recordReplay()
+                        .noAnnouncement()
+                        .build());
+
+        OnGameTrueStarted.EVENT.register(level -> {
+            STUNNED_UNTIL.clear();
+            for (ServerPlayer player : level.players()) {
+                if (isAgent47(player) && GameUtils.isPlayerAliveAndSurvival(player)) {
+                    Agent47RoleData data = data(player);
+                    if (data != null && !data.initialized) {
+                        initializeTargets(player, data);
+                    }
+                }
+            }
+        });
+
+        OnPlayerDeathWithKiller.EVENT.register((victim, killer, deathReason) -> {
+            if (victim != null) {
+                STUNNED_UNTIL.remove(victim.getUUID());
+            }
+            if (!(victim instanceof ServerPlayer victimSp) || !(victim.level() instanceof ServerLevel level)) {
+                return;
+            }
+            handlePlayerKilled(level, victimSp, killer instanceof ServerPlayer sp ? sp : null);
+        });
+
+        OnPlayerDeath.EVENT.register((victim, deathReason) -> {
+            if (victim != null) {
+                STUNNED_UNTIL.remove(victim.getUUID());
+            }
+            if (!(victim instanceof ServerPlayer victimSp) || !(victim.level() instanceof ServerLevel level)) {
+                return;
+            }
+            reassignTargetAcrossAgents(level, victimSp.getUUID());
+        });
+    }
+
+    public static void tick(ServerPlayer agent47, Agent47RoleData data) {
+        if (!GameUtils.isGameStarted || !isAgent47(agent47) || !GameUtils.isPlayerAliveAndSurvival(agent47)) {
+            return;
+        }
+        if (!data.initialized) {
+            initializeTargets(agent47, data);
+            return;
+        }
+
+        ServerLevel level = agent47.serverLevel();
+        if (agent47.tickCount % 10 == 0) {
+            boolean changed = false;
+            boolean invincibleReplaced = false;
+
+            for (int i = data.explicitTargets.size() - 1; i >= 0; i--) {
+                UUID targetId = data.explicitTargets.get(i);
+                ServerPlayer target = level.getServer().getPlayerList().getPlayer(targetId);
+                boolean invincible = target != null && target.hasEffect(ModEffects.INVINCIBLE);
+                if (!isEligibleTarget(agent47, target)) {
+                    data.explicitTargets.remove(i);
+                    addReplacementTarget(agent47, data, true);
+                    changed = true;
+                    if (invincible) {
+                        invincibleReplaced = true;
+                    }
+                }
+            }
+
+            for (int i = data.hiddenTargets.size() - 1; i >= 0; i--) {
+                UUID targetId = data.hiddenTargets.get(i);
+                ServerPlayer target = level.getServer().getPlayerList().getPlayer(targetId);
+                boolean invincible = target != null && target.hasEffect(ModEffects.INVINCIBLE);
+                if (!isEligibleTarget(agent47, target)) {
+                    data.hiddenTargets.remove(i);
+                    addReplacementTarget(agent47, data, false);
+                    changed = true;
+                    if (invincible) {
+                        invincibleReplaced = true;
+                    }
+                }
+            }
+
+            if (changed) {
+                data.sync();
+                if (invincibleReplaced) {
+                    agent47.displayClientMessage(
+                            Component.translatable("message.noellesroles.agent47.target_invincible_replaced")
+                                    .withStyle(ChatFormatting.YELLOW),
+                            true);
+                }
+            }
+        }
+
+        if (data.hasMetKillGoal() && isSleepingOnBed(agent47)) {
+            RoleUtils.customWinnerWin(level, WinStatus.CUSTOM, ModRoles.AGENT47_ID.getPath(),
+                    OptionalInt.of(ModRoles.AGENT47.color()));
+        }
+    }
+
+    private static void initializeTargets(ServerPlayer agent47, Agent47RoleData data) {
+        ServerLevel level = agent47.serverLevel();
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
+        int startingCount = game.getStartingPlayerCount();
+        if (startingCount <= 0) {
+            startingCount = level.getPlayers(GameUtils::isPlayerAliveAndSurvival).size();
+        }
+        int total = Math.max(1, startingCount / 6);
+        int explicitQuota = (total + 1) / 2;
+        int hiddenQuota = total / 2;
+
+        data.explicitTargets.clear();
+        data.hiddenTargets.clear();
+        data.requiredKills = total;
+        data.killedTargets = 0;
+        data.initialized = true;
+
+        List<ServerPlayer> candidates = collectCandidates(agent47, data);
+        java.util.Collections.shuffle(candidates);
+
+        int idx = 0;
+        for (int i = 0; i < explicitQuota && idx < candidates.size(); i++) {
+            data.explicitTargets.add(candidates.get(idx++).getUUID());
+        }
+        for (int i = 0; i < hiddenQuota && idx < candidates.size(); i++) {
+            data.hiddenTargets.add(candidates.get(idx++).getUUID());
+        }
+        data.sync();
+    }
+
+    private static void handlePlayerKilled(ServerLevel level, ServerPlayer victim, @Nullable ServerPlayer killer) {
+        if (killer != null && isAgent47(killer) && !killer.getUUID().equals(victim.getUUID())
+                && GameUtils.isPlayerAliveAndSurvival(killer)) {
+            Agent47RoleData data = data(killer);
+            if (data != null) {
+                boolean wasExplicit = data.explicitTargets.remove(victim.getUUID());
+                boolean wasHidden = data.hiddenTargets.remove(victim.getUUID());
+                if (wasExplicit || wasHidden) {
+                    if (wasExplicit) {
+                        addReplacementTarget(killer, data, true);
+                    }
+                    if (wasHidden) {
+                        addReplacementTarget(killer, data, false);
+                    }
+                    data.killedTargets++;
+                    data.sync();
+
+                    MoneyFlow.recordIncome(killer, MoneyFlow.IncomeType.KILL, KILL_TARGET_REWARD);
+                    MoneyUtils.addToBalance(killer, KILL_TARGET_REWARD);
+
+                    if (data.hasMetKillGoal()) {
+                        killer.displayClientMessage(
+                                Component.translatable("message.noellesroles.agent47.goal_completed",
+                                        KILL_TARGET_REWARD)
+                                        .withStyle(ChatFormatting.GOLD),
+                                true);
+                    } else {
+                        killer.displayClientMessage(
+                                Component.translatable("message.noellesroles.agent47.kill_target_reward",
+                                        KILL_TARGET_REWARD, data.killedTargets, data.requiredKills)
+                                        .withStyle(ChatFormatting.GREEN),
+                                true);
+                    }
+                } else {
+                    int balance = MoneyUtils.getBalance(killer);
+                    if (balance >= MISKILL_PENALTY) {
+                        MoneyUtils.cost(killer, MISKILL_PENALTY);
+                        killer.displayClientMessage(
+                                Component.translatable("message.noellesroles.agent47.miskill_penalty",
+                                        MISKILL_PENALTY)
+                                        .withStyle(ChatFormatting.RED),
+                                true);
+                    } else {
+                        killer.displayClientMessage(
+                                Component.translatable("message.noellesroles.agent47.miskill_death")
+                                        .withStyle(ChatFormatting.DARK_RED),
+                                true);
+                        Scheduler.schedule(() -> {
+                            if (GameUtils.isPlayerAliveAndSurvival(killer)) {
+                                GameUtils.forceKillPlayer(killer, true, null, DEATH_REASON_MISKILL_CIVILIAN);
+                            }
+                        }, 1);
+                    }
+                }
+            }
+        }
+
+        // 若目标是其他途径（或由他人击杀）死亡，仍需补充同类型目标
+        reassignTargetAcrossAgents(level, victim.getUUID());
+    }
+
+    private static void reassignTargetAcrossAgents(ServerLevel level, UUID deadId) {
+        for (ServerPlayer player : level.players()) {
+            if (!isAgent47(player) || !GameUtils.isPlayerAliveAndSurvival(player)) {
+                continue;
+            }
+            Agent47RoleData data = data(player);
+            if (data == null || !data.initialized) {
+                continue;
+            }
+            boolean removedExplicit = data.explicitTargets.remove(deadId);
+            boolean removedHidden = data.hiddenTargets.remove(deadId);
+            if (removedExplicit) {
+                addReplacementTarget(player, data, true);
+            }
+            if (removedHidden) {
+                addReplacementTarget(player, data, false);
+            }
+            if (removedExplicit || removedHidden) {
+                data.sync();
+            }
+        }
+    }
+
+    private static boolean addReplacementTarget(ServerPlayer agent47, Agent47RoleData data, boolean explicit) {
+        List<ServerPlayer> candidates = collectCandidates(agent47, data);
+        if (candidates.isEmpty()) {
+            return false;
+        }
+        ServerPlayer picked = candidates.get(agent47.getRandom().nextInt(candidates.size()));
+        if (explicit) {
+            data.explicitTargets.add(picked.getUUID());
+        } else {
+            data.hiddenTargets.add(picked.getUUID());
+        }
+        return true;
+    }
+
+    private static List<ServerPlayer> collectCandidates(ServerPlayer agent47, Agent47RoleData data) {
+        List<ServerPlayer> candidates = new ArrayList<>();
+        for (ServerPlayer other : agent47.serverLevel().players()) {
+            if (other == agent47 || data.isAnyTarget(other.getUUID())) {
+                continue;
+            }
+            if (isEligibleTarget(agent47, other)) {
+                candidates.add(other);
+            }
+        }
+        return candidates;
+    }
+
+    private static boolean isEligibleTarget(ServerPlayer agent47, @Nullable ServerPlayer target) {
+        if (target == null || target == agent47) {
+            return false;
+        }
+        if (target.level() != agent47.level()) {
+            return false;
+        }
+        if (!GameUtils.isPlayerAliveAndSurvival(target)) {
+            return false;
+        }
+        return !target.hasEffect(ModEffects.INVINCIBLE);
+    }
+
+    public static boolean useStunSkill(RoleSkill.RoleSkillContext ctx) {
+        ServerPlayer agent47 = ctx.player();
+        if (agent47.isSpectator() || !GameUtils.isGameStarted || !isAgent47(agent47)
+                || !GameUtils.isPlayerAliveAndSurvival(agent47)) {
+            return false;
+        }
+        ServerPlayer target = resolveAimTarget(agent47, ctx.target());
+        if (target == null) {
+            agent47.displayClientMessage(
+                    Component.translatable("message.noellesroles.agent47.no_target")
+                            .withStyle(ChatFormatting.RED),
+                    true);
+            return false;
+        }
+        if (!isFacingBack(agent47, target)) {
+            agent47.displayClientMessage(
+                    Component.translatable("message.noellesroles.agent47.not_behind_target")
+                            .withStyle(ChatFormatting.RED),
+                    true);
+            return false;
+        }
+
+        target.addEffect(new MobEffectInstance(ModEffects.MOVE_BANED, STUN_DURATION_TICKS, 0, false, false, true));
+        target.addEffect(new MobEffectInstance(ModEffects.TURN_BANED, STUN_DURATION_TICKS, 0, false, false, true));
+        target.addEffect(new MobEffectInstance(ModEffects.USED_BANED, STUN_DURATION_TICKS, 0, false, false, true));
+        target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, STUN_DURATION_TICKS, 0, false, false, true));
+        STUNNED_UNTIL.put(target.getUUID(), agent47.serverLevel().getGameTime() + STUN_DURATION_TICKS);
+
+        agent47.serverLevel().playSound(null, target.getX(), target.getEyeY(), target.getZ(),
+                SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 0.9F, 0.7F);
+        target.displayClientMessage(
+                Component.translatable("message.noellesroles.agent47.stunned_victim")
+                        .withStyle(ChatFormatting.RED),
+                true);
+        agent47.displayClientMessage(
+                Component.translatable("message.noellesroles.agent47.stun_success", target.getName())
+                        .withStyle(ChatFormatting.GREEN),
+                true);
+        return true;
+    }
+
+    public static boolean useStealSkill(RoleSkill.RoleSkillContext ctx) {
+        ServerPlayer agent47 = ctx.player();
+        if (agent47.isSpectator() || !GameUtils.isGameStarted || !isAgent47(agent47)
+                || !GameUtils.isPlayerAliveAndSurvival(agent47)) {
+            return false;
+        }
+        Agent47RoleData data = data(agent47);
+        if (data == null) {
+            return false;
+        }
+        ServerPlayer target = resolveAimTarget(agent47, ctx.target());
+        if (target == null) {
+            agent47.displayClientMessage(
+                    Component.translatable("message.noellesroles.agent47.no_target")
+                            .withStyle(ChatFormatting.RED),
+                    true);
+            return false;
+        }
+        if (!isStunned(target)) {
+            agent47.displayClientMessage(
+                    Component.translatable("message.noellesroles.agent47.target_not_stunned")
+                            .withStyle(ChatFormatting.RED),
+                    true);
+            return false;
+        }
+
+        swapSkins(agent47, target);
+        ItemStack stolenItem = stealRandomShopEntry(agent47, data, target);
+
+        agent47.serverLevel().playSound(null, agent47.getX(), agent47.getEyeY(), agent47.getZ(),
+                SoundEvents.ARMOR_EQUIP_LEATHER.value(), SoundSource.PLAYERS, 0.8F, 1.1F);
+
+        if (stolenItem != null && !stolenItem.isEmpty()) {
+            agent47.displayClientMessage(
+                    Component.translatable("message.noellesroles.agent47.steal_success_with_item",
+                            target.getName(), stolenItem.getHoverName())
+                            .withStyle(ChatFormatting.GOLD),
+                    true);
+        } else {
+            agent47.displayClientMessage(
+                    Component.translatable("message.noellesroles.agent47.steal_skin_only",
+                            target.getName())
+                            .withStyle(ChatFormatting.AQUA),
+                    true);
+        }
+        return true;
+    }
+
+    public static InteractionResultHolder<ItemStack> useIntel(Player player, ItemStack stack) {
+        if (!(player instanceof ServerPlayer agent47)) {
+            return InteractionResultHolder.fail(stack);
+        }
+        if (!GameUtils.isGameStarted || !isAgent47(agent47) || !GameUtils.isPlayerAliveAndSurvival(agent47)) {
+            agent47.displayClientMessage(
+                    Component.translatable("message.noellesroles.agent47.not_agent47")
+                            .withStyle(ChatFormatting.RED),
+                    true);
+            return InteractionResultHolder.fail(stack);
+        }
+        Agent47RoleData data = data(agent47);
+        if (data == null || data.hiddenTargets.isEmpty()) {
+            agent47.displayClientMessage(
+                    Component.translatable("message.noellesroles.agent47.no_hidden_target")
+                            .withStyle(ChatFormatting.YELLOW),
+                    true);
+            return InteractionResultHolder.fail(stack);
+        }
+
+        int pickIndex = agent47.getRandom().nextInt(data.hiddenTargets.size());
+        UUID revealedId = data.hiddenTargets.remove(pickIndex);
+        if (!data.explicitTargets.contains(revealedId)) {
+            data.explicitTargets.add(revealedId);
+        }
+        data.sync();
+
+        if (!agent47.isCreative()) {
+            stack.shrink(1);
+        }
+        agent47.serverLevel().playSound(null, agent47.getX(), agent47.getEyeY(), agent47.getZ(),
+                SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 0.9F, 1.0F);
+
+        ServerPlayer revealedPlayer = agent47.serverLevel().getServer().getPlayerList().getPlayer(revealedId);
+        Component targetName = revealedPlayer != null ? revealedPlayer.getName() : Component.literal(revealedId.toString());
+        agent47.displayClientMessage(
+                Component.translatable("message.noellesroles.agent47.intel_revealed", targetName)
+                        .withStyle(ChatFormatting.GOLD),
+                true);
+        return InteractionResultHolder.consume(stack);
+    }
+
+    @Nullable
+    private static ServerPlayer resolveAimTarget(ServerPlayer agent47, @Nullable UUID hintedTarget) {
+        if (hintedTarget != null) {
+            ServerPlayer candidate = agent47.serverLevel().getServer().getPlayerList().getPlayer(hintedTarget);
+            if (candidate != null && candidate != agent47 && candidate.level() == agent47.level()
+                    && GameUtils.isPlayerAliveAndSurvival(candidate)
+                    && candidate.distanceTo(agent47) <= SKILL_RANGE
+                    && agent47.hasLineOfSight(candidate)) {
+                return candidate;
+            }
+        }
+        HitResult hit = ProjectileUtil.getHitResultOnViewVector(agent47,
+                entity -> entity instanceof ServerPlayer sp
+                        && sp != agent47
+                        && GameUtils.isPlayerAliveAndSurvival(sp),
+                SKILL_RANGE);
+        if (hit instanceof EntityHitResult ehr && ehr.getEntity() instanceof ServerPlayer target) {
+            return target;
+        }
+        return null;
+    }
+
+    private static boolean isFacingBack(ServerPlayer attacker, ServerPlayer target) {
+        Vec3 toAttacker = new Vec3(attacker.getX() - target.getX(), 0.0D, attacker.getZ() - target.getZ());
+        if (toAttacker.lengthSqr() < 1.0E-4D) {
+            return true;
+        }
+        Vec3 targetLook = Vec3.directionFromRotation(0.0F, target.getYRot());
+        Vec3 horizontalLook = new Vec3(targetLook.x, 0.0D, targetLook.z);
+        if (horizontalLook.lengthSqr() < 1.0E-4D) {
+            return false;
+        }
+        return horizontalLook.normalize().dot(toAttacker.normalize()) < 0.0D;
+    }
+
+    private static boolean isStunned(ServerPlayer target) {
+        Long until = STUNNED_UNTIL.get(target.getUUID());
+        if (until == null || until <= target.serverLevel().getGameTime()) {
+            return false;
+        }
+        return target.hasEffect(ModEffects.MOVE_BANED);
+    }
+
+    private static void swapSkins(ServerPlayer first, ServerPlayer second) {
+        MorphAppearance firstAppearance = MorphApi.getAppearance(first);
+        MorphAppearance secondAppearance = MorphApi.getAppearance(second);
+        applyAppearance(first, second, secondAppearance);
+        applyAppearance(second, first, firstAppearance);
+    }
+
+    private static void applyAppearance(ServerPlayer receiver, ServerPlayer sourceOwner,
+            MorphAppearance sourceAppearance) {
+        if (sourceAppearance.isNone()) {
+            MorphApi.morphToPlayer(receiver, sourceOwner.getUUID());
+        } else if (sourceAppearance.isPlayer() && sourceAppearance.targetPlayer() != null) {
+            MorphApi.morphToPlayer(receiver, sourceAppearance.targetPlayer());
+        } else if (sourceAppearance.isTexture() && sourceAppearance.texture() != null) {
+            MorphApi.morphToTexture(receiver, sourceAppearance.texture(), sourceAppearance.slim());
+        }
+    }
+
+    @Nullable
+    private static ItemStack stealRandomShopEntry(ServerPlayer agent47, Agent47RoleData data, ServerPlayer target) {
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(agent47.level());
+        SRERole sourceRole = game.getRole(target);
+        if (sourceRole == null) {
+            return null;
+        }
+        if (ModRoles.MAGICIAN_ID.equals(sourceRole.identifier())) {
+            sourceRole = MagicianDisguiseHelper.resolveDisguisedRole(target);
+        }
+        if (sourceRole == null) {
+            return null;
+        }
+
+        List<ShopEntry> rawEntries = getStaticEntriesForRole(sourceRole);
+        if (rawEntries.isEmpty()) {
+            return null;
+        }
+
+        Set<Item> ownedItems = new HashSet<>();
+        for (ShopEntry existing : ShopContent.getShopEntries(ModRoles.AGENT47, agent47)) {
+            if (existing != null && !existing.stack().isEmpty()) {
+                ownedItems.add(existing.stack().getItem());
+            }
+        }
+
+        List<Integer> validIndices = new ArrayList<>();
+        for (int i = 0; i < rawEntries.size(); i++) {
+            ShopEntry entry = rawEntries.get(i);
+            if (!isCopyableShopEntry(sourceRole, entry)) {
+                continue;
+            }
+            if (ownedItems.contains(entry.stack().getItem())) {
+                continue;
+            }
+            validIndices.add(i);
+        }
+        if (validIndices.isEmpty()) {
+            return null;
+        }
+
+        int chosenIndex = validIndices.get(agent47.getRandom().nextInt(validIndices.size()));
+        data.stolenShopEntries.add(new Agent47RoleData.StolenShopRef(sourceRole.identifier(), chosenIndex));
+        data.sync();
+        return rawEntries.get(chosenIndex).stack().copy();
+    }
+
+    private static List<ShopEntry> getStaticEntriesForRole(SRERole role) {
+        if (Boolean.TRUE.equals(SHOP_BUILDING.get())) {
+            return List.of();
+        }
+        SHOP_BUILDING.set(Boolean.TRUE);
+        try {
+            List<ShopEntry> entries = ShopContent.getShopEntries(role, null);
+            return entries == null ? List.of() : entries;
+        } catch (Throwable t) {
+            SRE.LOGGER.debug("Agent47 skipped reading shop entries for {}", role.identifier(), t);
+            return List.of();
+        } finally {
+            SHOP_BUILDING.set(Boolean.FALSE);
+        }
+    }
+
+    /**
+     * 判断商店条目是否可以安全复制：
+     * 排除一切依赖目标职业 RoleData 的条目，以及所有非标准通用疯狂模式。
+     */
+    private static boolean isCopyableShopEntry(SRERole sourceRole, @Nullable ShopEntry entry) {
+        if (entry == null || entry.stack() == null || entry.stack().isEmpty()) {
+            return false;
+        }
+        Class<?> entryClass = entry.getClass();
+        boolean standardEntry = entryClass == ShopEntry.class
+                || entryClass == KillerKnifeShopEntry.class
+                || entryClass == DiscountShopEntry.class
+                || entryClass.getEnclosingClass() == ShopContent.class;
+        if (!standardEntry) {
+            return false;
+        }
+        if (entry.stack().is(TMMItems.PSYCHO_MODE)) {
+            return entryClass.getEnclosingClass() == ShopContent.class && !usesRoleSpecificPsycho(sourceRole);
+        }
+        return true;
+    }
+
+    private static boolean usesRoleSpecificPsycho(SRERole role) {
+        Class<?> roleClass = role.getClass();
+        return isOverriddenOnRole(roleClass, "onPsychoStart", Player.class, SREPlayerPsychoComponent.class)
+                || isOverriddenOnRole(roleClass, "onPsychoOver", Player.class, SREPlayerPsychoComponent.class)
+                || isOverriddenOnRole(roleClass, "onPsychoGiveItem", Player.class, SREPlayerPsychoComponent.class)
+                || isOverriddenOnRole(roleClass, "getPsychoSupportedWeapons", Player.class)
+                || isOverriddenOnRole(roleClass, "isPsychoSupportedWeapon", Player.class, ItemStack.class);
+    }
+
+    private static boolean isOverriddenOnRole(Class<?> roleClass, String methodName, Class<?>... paramTypes) {
+        try {
+            Method m = roleClass.getMethod(methodName, paramTypes);
+            return m.getDeclaringClass() != SRERole.class;
+        } catch (NoSuchMethodException e) {
+            return false;
+        }
+    }
+
+    @Override
+    public List<ShopEntry> getShopEntries(@Nullable Player player) {
+        List<ShopEntry> entries = new ArrayList<>();
+        entries.add(new ShopEntry(TMMItems.SNIPER_RIFLE.getDefaultInstance(), 350, ShopEntry.Type.WEAPON));
+        entries.add(new ShopEntry(TMMItems.MAGNUM_BULLET.getDefaultInstance(), 50, ShopEntry.Type.WEAPON));
+        entries.add(new ShopEntry(TMMItems.LOCKPICK.getDefaultInstance(), 50, ShopEntry.Type.TOOL));
+        entries.add(new ShopEntry(ModItems.INTEL.getDefaultInstance(), 150, ShopEntry.Type.TOOL));
+
+        if (player == null || Boolean.TRUE.equals(SHOP_BUILDING.get())) {
+            return entries;
+        }
+        Agent47RoleData data = data(player);
+        if (data == null || data.stolenShopEntries.isEmpty()) {
+            return entries;
+        }
+
+        SHOP_BUILDING.set(Boolean.TRUE);
+        try {
+            for (Agent47RoleData.StolenShopRef ref : data.stolenShopEntries) {
+                SRERole sourceRole = TMMRoles.ROLES.get(ref.roleId());
+                if (sourceRole == null) {
+                    continue;
+                }
+                List<ShopEntry> roleEntries = ShopContent.getShopEntries(sourceRole, null);
+                if (roleEntries == null || ref.entryIndex() < 0 || ref.entryIndex() >= roleEntries.size()) {
+                    continue;
+                }
+                ShopEntry original = roleEntries.get(ref.entryIndex());
+                if (isCopyableShopEntry(sourceRole, original)) {
+                    entries.add(new SafeCopiedShopEntry(original));
+                }
+            }
+        } catch (Throwable t) {
+            SRE.LOGGER.debug("Agent47 failed to append stolen shop entries", t);
+        } finally {
+            SHOP_BUILDING.set(Boolean.FALSE);
+        }
+        return entries;
+    }
+
+    private static boolean isSleepingOnBed(Player player) {
+        return player.isSleeping() && !SleepingBagManager.isLying(player);
+    }
+
+    @Override
+    public WinStatus checkWin(ServerPlayer player, WinStatus winStatus) {
+        if (!isAgent47(player) || !GameUtils.isPlayerAliveAndSurvival(player)) {
+            return WinStatus.NOT_MODIFY;
+        }
+        Agent47RoleData data = data(player);
+        if (data != null && data.hasMetKillGoal() && isSleepingOnBed(player)) {
+            return WinStatus.CUSTOM;
+        }
+        return WinStatus.NOT_MODIFY;
+    }
+
+    @Override
+    public boolean didPlayerWin(ServerPlayer player, boolean original, WinStatus status) {
+        if (!isAgent47(player)) {
+            return original;
+        }
+        Agent47RoleData data = data(player);
+        if (data == null || !data.hasMetKillGoal()) {
+            return original;
+        }
+        var roundEnd = SREGameRoundEndComponent.KEY.get(player.level());
+        return original || (status == WinStatus.CUSTOM && roundEnd != null
+                && identifier().getPath().equals(roundEnd.CustomWinnerID));
+    }
+
+    private static final class SafeCopiedShopEntry extends ShopEntry {
+        private final ShopEntry delegate;
+
+        private SafeCopiedShopEntry(@NotNull ShopEntry delegate) {
+            super(delegate.stack() == null ? ItemStack.EMPTY : delegate.stack().copy(),
+                    delegate.price(), delegate.type(), delegate.currency(), delegate.weight());
+            this.delegate = delegate;
+            if (delegate.getFailedMessage() != null) {
+                setFailedMessage(delegate.getFailedMessage());
+            }
+        }
+
+        @Override
+        public boolean canDisplay(@NotNull Player player) {
+            try {
+                return delegate.canDisplay(player);
+            } catch (Throwable t) {
+                return false;
+            }
+        }
+
+        @Override
+        public boolean canBuy(@NotNull Player player) {
+            if (!super.canBuy(player)) {
+                return false;
+            }
+            try {
+                return delegate.canBuy(player);
+            } catch (Throwable t) {
+                return false;
+            }
+        }
+
+        @Override
+        public boolean onBuy(@NotNull Player player) {
+            try {
+                return delegate.onBuy(player);
+            } catch (Throwable t) {
+                return false;
+            }
+        }
+    }
+}
