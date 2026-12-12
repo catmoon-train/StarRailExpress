@@ -536,10 +536,12 @@ public class MapManager {
      */
     public static boolean loadMap(ServerLevel serverWorld, String mapName) {
         // 优先加载统一压缩地图包 (.sremap)，不存在时无缝回退旧版 train_maps/*.json
-        if (io.wifi.starrailexpress.mapsystem.MapPackageLoader.tryLoadPackageConfigSync(serverWorld, mapName, null)) {
-            return true;
+        if (io.wifi.starrailexpress.mapsystem.MapPackageRepository.hasPackage(serverWorld.getServer(), mapName)) {
+            return io.wifi.starrailexpress.mapsystem.MapPackageLoader.tryLoadPackageConfigSync(serverWorld, mapName, null);
         }
-        return loadLegacyJsonMap(serverWorld, mapName);
+        if (!loadLegacyJsonMap(serverWorld, mapName)) return false;
+        io.wifi.starrailexpress.mapsystem.MapPackageLoader.clearDimension(serverWorld);
+        return true;
     }
 
     /** 兼容旧版 train_maps/*.json 的加载实现。 */

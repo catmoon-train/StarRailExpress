@@ -24,15 +24,19 @@ import io.wifi.starrailexpress.client.ui.SRETheme;
 import io.wifi.starrailexpress.mapsystem.MapPackageManifest;
 import io.wifi.starrailexpress.mapsystem.MapPackageRepository;
 import io.wifi.starrailexpress.mapsystem.editor.MapEditorNetwork;
+import io.wifi.starrailexpress.mapsystem.editor.MapEditorNetwork.ActionType;
+import io.wifi.starrailexpress.mapsystem.editor.MapEditorNetwork.MapEditorActionC2SPayload;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -75,7 +79,16 @@ public class MapEditorWorkbenchScreen extends Screen implements InvNoMoveScreen 
     private int leftContentH = 0;
     private final List<ScrollEntry> leftEntries = new ArrayList<>();
 
-    private String selectedMapPackageId = "";
+    private String selectedMapPackageId = MapEditorClient.isActive() ? MapEditorClient.state().mapId() : "";
+    private final List<ScrollEntry> inspectorEntries = new ArrayList<>();
+    private final List<InspectorLine> inspectorLines = new ArrayList<>();
+    private record InspectorLine(FormattedCharSequence text, int y, int color) {}
+    private int inspectorScroll, inspectorEnd;
+    private boolean scrollInspector;
+    private String draftTarget, awaitingEditId;
+    private BlockPos draftDefault;
+    private long waitingUntil;
+    private boolean packageRequestPending;
     private EditBox originXBox, originYBox, originZBox, mapIdInputBox, importFileBox;
     private EditBox fillBlockBox, replaceFromBox, replaceToBox;
     private EditBox inspX, inspY, inspZ, inspX2, inspY2, inspZ2, inspYaw, inspPitch, inspLabelBox;
@@ -87,22 +100,49 @@ public class MapEditorWorkbenchScreen extends Screen implements InvNoMoveScreen 
     public MapEditorWorkbenchScreen() {
         super(Component.translatable("sre.map_editor.workbench.title"));
     }
-
     public void onDataUpdated() {
+        packageRequestPending = false;
+        waitingUntil = 0;
+        if (awaitingEditId != null && MapEditorClient.isActive()
+                && awaitingEditId.equals(MapEditorClient.state().mapId())) {
+            leftTab = LeftTab.OUTLINER;
+            awaitingEditId = null;
+        }
         pendingRebuild = true;
     }
 
     private void requestRebuild() {
-        pendingRebuild = true;
+        if (!isUiBusy()) pendingRebuild = true;
+    }
+
+    private boolean isUiBusy() {
+        if (MapEditorClient.operationBusy()) return true;
+        if (packageRequestPending && System.currentTimeMillis() >= waitingUntil) {
+            packageRequestPending = false;
+            waitingUntil = 0;
+            MapEditorClient.showBanner("等待服务端反馈超时；请先确认操作结果，再重试。");
+            pendingRebuild = true;
+        }
+        return packageRequestPending;
+    }
+
+    private void sendPackage(MapEditorActionC2SPayload action) {
+        if (isUiBusy()) return;
+        MapEditorClient.send(action);
+        packageRequestPending = true;
+        waitingUntil = System.currentTimeMillis() + 30000L;
+        MapEditorClient.showBanner("请求已发送，正在等待服务端处理…");
     }
 
     @Override
     protected void init() {
         clearWidgets();
         leftEntries.clear();
+        inspectorEntries.clear();
+        inspectorLines.clear();
 
-        panelW = Mth.clamp((int) (width * 0.92F), 360, 740);
-        panelH = Mth.clamp((int) (height * 0.86F), 250, 440);
+        panelW = Math.min(Math.max(1, width), Mth.clamp((int) (width * 0.92F), 360, 740));
+        panelH = Math.min(Math.max(1, height), Mth.clamp((int) (height * 0.86F), 250, 440));
         panelX = (width - panelW) / 2;
         panelY = (height - panelH) / 2;
 
@@ -128,6 +168,7 @@ public class MapEditorWorkbenchScreen extends Screen implements InvNoMoveScreen 
                         if (leftTab != tab) {
                             leftTab = tab;
                             leftScroll = 0;
+                            inspectorScroll = 0;
                             requestRebuild();
                         }
                     }));
@@ -135,18 +176,31 @@ public class MapEditorWorkbenchScreen extends Screen implements InvNoMoveScreen 
         }
 
         bodyTop = tabY + 24;
-        bodyH = Math.max(80, panelY + panelH - PAD - bodyTop);
+        bodyH = Math.max(1, panelY + panelH - PAD - bodyTop);
+        int innerWidth = Math.max(2, panelW - PAD * 2 - GAP);
         leftX = panelX + PAD;
-        leftW = Mth.clamp((int) ((panelW - PAD * 2 - GAP) * 0.37F), 130, 260);
+        leftW = Mth.clamp((int) (innerWidth * 0.37F), 1, innerWidth - 1);
         rightX = leftX + leftW + GAP;
-        rightW = panelX + panelW - PAD - rightX;
+        rightW = Math.max(1, panelX + panelW - PAD - rightX);
 
         switch (leftTab) {
             case OUTLINER -> buildOutliner();
             case BLOCKS -> buildBlockToolsLeft();
             case PACKAGES -> buildPackagesLeft();
         }
+        scrollInspector = leftTab == LeftTab.PACKAGES || MapEditorClient.pendingConflict() != null;
+        int firstInspectorWidget = children().size();
+        inspectorEnd = inspectorTop();
         buildInspectorRight();
+        if (scrollInspector) {
+            for (var child : children().subList(firstInspectorWidget, children().size())) {
+                if (child instanceof AbstractWidget widget) {
+                    inspectorEntries.add(new ScrollEntry(widget, widget.getY() - inspectorTop()));
+                    inspectorEnd = Math.max(inspectorEnd, widget.getY() + widget.getHeight());
+                }
+            }
+            layoutInspector();
+        }
         clampLeftScroll();
     }
 
@@ -156,7 +210,7 @@ public class MapEditorWorkbenchScreen extends Screen implements InvNoMoveScreen 
 
         // Row 1: 6 工具切换
         MapEditorClient.ToolMode[] tools = MapEditorClient.ToolMode.values();
-        int toolW = Math.max(44, (availW - (tools.length - 1) * 3) / tools.length);
+        int toolW = Math.max(1, (availW - (tools.length - 1) * 3) / tools.length);
         for (MapEditorClient.ToolMode mode : tools) {
             String lbl = (MapEditorClient.toolMode() == mode ? "▶ " : "") + mode.fallbackName;
             addRenderableWidget(SreButton.create(Component.literal(lbl), b -> {
@@ -170,8 +224,7 @@ public class MapEditorWorkbenchScreen extends Screen implements InvNoMoveScreen 
         int y2 = y + 23;
         int bx = panelX + PAD;
         var st = MapEditorClient.state();
-        int bw6 = Math.max(50, (availW - 5 * 3) / 6);
-
+        int bw6 = Math.max(1, (availW - 5 * 3) / 6);
         addRenderableWidget(SreButton.create(Component.literal("轴:" + MapEditorClient.axisLock().label), b -> {
             MapEditorClient.setAxisLock(MapEditorClient.axisLock().next());
             requestRebuild();
@@ -307,8 +360,8 @@ public class MapEditorWorkbenchScreen extends Screen implements InvNoMoveScreen 
                     MapEditorNetwork.ActionType.BLOCK_PASTE, "", "", "",
                     bp.getX(), bp.getY(), bp.getZ(), 0, 0, 0, 0f, 0f, 0));
         });
-        y = addLeftButton(y, w, "清空选区 (空气)", () ->
-                MapEditorClient.send(MapEditorNetwork.MapEditorActionC2SPayload.simple(MapEditorNetwork.ActionType.BLOCK_CLEAR)));
+        y = addLeftButton(y, w, "清空选区 (空气)", () -> confirm("将当前选区内的方块替换为空气？", () ->
+                MapEditorClient.send(MapEditorActionC2SPayload.simple(ActionType.BLOCK_CLEAR))));
         y += 6;
         y = addLeftButton(y, w, "将选区设为打包/游玩范围", () ->
                 MapEditorClient.send(MapEditorNetwork.MapEditorActionC2SPayload.simple(MapEditorNetwork.ActionType.EXPAND_PASTE_BOUNDS)));
@@ -323,7 +376,8 @@ public class MapEditorWorkbenchScreen extends Screen implements InvNoMoveScreen 
         int y = 0;
         int w = leftW - 10;
         y = addLeftButton(y, w, "↻ 刷新地图列表", () ->
-                MapEditorClient.send(MapEditorNetwork.MapEditorActionC2SPayload.simple(MapEditorNetwork.ActionType.REQUEST_MAP_LIST)));
+                sendPackage(MapEditorActionC2SPayload.simple(ActionType.REQUEST_MAP_LIST)));
+        y = addLeftButton(y, w, "+ 新建地图 / 导入文件", () -> selectPackage(""));
 
         for (MapPackageRepository.MapSummary s : MapEditorClient.mapList()) {
             String badge = switch (s.source()) {
@@ -332,21 +386,23 @@ public class MapEditorWorkbenchScreen extends Screen implements InvNoMoveScreen 
                 case LEGACY_JSON -> "[旧JSON]";
             };
             String prefix = s.id().equals(selectedMapPackageId) ? "● " : "";
-            String sizeStr = s.fileSize() > 0 ? String.format(Locale.ROOT, " %.0fK", s.fileSize() / 1024.0) : "";
-            y = addLeftButton(y, w, prefix + badge + " " + s.id() + sizeStr, () -> {
-                selectedMapPackageId = s.id();
-                requestRebuild();
-            });
+            y = addLeftButton(y, w, prefix + badge + " " + s.id(), () -> selectPackage(s.id()));
         }
         leftContentH = y + 4;
+    }
+
+    private void selectPackage(String id) {
+        selectedMapPackageId = id;
+        inspectorScroll = 0;
+        requestRebuild();
     }
 
     // ======================== Right Pane: Inspector ========================
 
     private void buildInspectorRight() {
         int x = rightX + 6;
-        int y = bodyTop + 18;
-        int w = rightW - 12;
+        int y = inspectorTop();
+        int w = Math.max(1, rightW - 12);
 
         if (MapEditorClient.pendingConflict() != null) {
             buildConflictInspector(x, y, w, MapEditorClient.pendingConflict());
@@ -366,17 +422,21 @@ public class MapEditorWorkbenchScreen extends Screen implements InvNoMoveScreen 
     /** 检测到两张地图重叠时展示的交互式冲突处理面板（防止覆盖并允许保存/清除旧地图）。 */
     private void buildConflictInspector(int x, int y, int w,
                                         MapEditorNetwork.MapOverlapConflictS2CPayload c) {
-        y += 28; // 给冲突提示文案预留两行显示空间
+        y = inspectorText(y, w, "目标：" + c.requestedMapId() + " @ " + c.requestedOrigin().toShortString(), SRETheme.TEXT);
+        String oldMaps = String.join(", ", c.conflictingMapIds());
+        y = inspectorText(y, w, "重叠地图：" + oldMaps, SREPanelStyle.RED) + 4;
 
         addRenderableWidget(SreButton.create(
                 Component.literal("① 保存旧地图到 .sremap 并清除方块后继续 (推荐)"),
-                b -> resolveConflict(c, "SAVE_AND_CLEAR", c.requestedOrigin()))
+                b -> confirm("保存并清除这些地图的世界方块？ " + oldMaps,
+                        () -> resolveConflict(c, "SAVE_AND_CLEAR", c.requestedOrigin())))
                 .bounds(x, y, w, 24).build());
         y += 28;
 
         addRenderableWidget(SreButton.create(
                 Component.literal("② 直接清除旧地图方块（不保存）后继续"),
-                b -> resolveConflict(c, "CLEAR_NO_SAVE", c.requestedOrigin()))
+                b -> confirm("不保存，直接清除这些地图的世界方块？ " + oldMaps,
+                        () -> resolveConflict(c, "CLEAR_NO_SAVE", c.requestedOrigin())))
                 .bounds(x, y, w, 24).build());
         y += 28;
 
@@ -391,7 +451,8 @@ public class MapEditorWorkbenchScreen extends Screen implements InvNoMoveScreen 
         int half = (w - 4) / 2;
         addRenderableWidget(SreButton.create(
                 Component.literal("④ 强制覆盖放置"),
-                b -> resolveConflict(c, "FORCE", c.requestedOrigin()))
+                b -> confirm("覆盖重叠地图的方块？ " + oldMaps,
+                        () -> resolveConflict(c, "FORCE", c.requestedOrigin())))
                 .bounds(x, y, half, 22).build());
 
         addRenderableWidget(SreButton.create(
@@ -404,134 +465,251 @@ public class MapEditorWorkbenchScreen extends Screen implements InvNoMoveScreen 
     }
 
     private void resolveConflict(MapEditorNetwork.MapOverlapConflictS2CPayload c, String policy, BlockPos origin) {
+        if (MapEditorClient.pendingConflict() != c || isUiBusy()) return;
+        inspectorScroll = 0;
         MapEditorClient.clearPendingConflict();
-        MapEditorClient.send(new MapEditorNetwork.MapEditorActionC2SPayload(
-                MapEditorNetwork.ActionType.RESOLVE_CONFLICT, c.requestedMapId(), policy, "",
+        sendPackage(new MapEditorActionC2SPayload(ActionType.RESOLVE_CONFLICT, c.requestedMapId(), policy, "",
                 origin.getX(), origin.getY(), origin.getZ(), 0, 0, 0, 0f, 0f, c.forEditMode() ? 1 : 0));
         leftTab = c.forEditMode() ? LeftTab.OUTLINER : LeftTab.PACKAGES;
-        requestRebuild();
+        awaitingEditId = c.forEditMode() ? c.requestedMapId() : null;
+        if (!c.forEditMode()) requestRebuild();
     }
 
     private void buildPackagesInspector(int x, int y, int w) {
+        List<MapPackageRepository.MapSummary> maps = MapEditorClient.mapList();
+        MapPackageRepository.MapSummary summary = maps.stream()
+                .filter(map -> map.id().equals(selectedMapPackageId)).findFirst().orElse(null);
         String currentId = !selectedMapPackageId.isBlank() ? selectedMapPackageId
                 : (MapEditorClient.isActive() ? MapEditorClient.state().mapId() : "new_map");
+        BlockPos playerPos = playerBlockPos();
+        BlockPos defaultOrigin = summary != null
+                ? new BlockPos(summary.originX(), summary.originY(), summary.originZ()) : playerPos;
+        boolean sameDraft = currentId.equals(draftTarget) && draftDefault != null;
+        int ox = sameDraft ? draftDefault.getX() : defaultOrigin.getX();
+        int oy = sameDraft ? draftDefault.getY() : defaultOrigin.getY();
+        int oz = sameDraft ? draftDefault.getZ() : defaultOrigin.getZ();
+        String oldId = sameDraft && mapIdInputBox != null ? mapIdInputBox.getValue() : currentId;
+        String oldX = sameDraft && originXBox != null ? originXBox.getValue() : String.valueOf(ox);
+        String oldY = sameDraft && originYBox != null ? originYBox.getValue() : String.valueOf(oy);
+        String oldZ = sameDraft && originZBox != null ? originZBox.getValue() : String.valueOf(oz);
+        draftTarget = currentId;
+        draftDefault = defaultOrigin;
 
-        mapIdInputBox = makeBox(x, y, w, 20, 128, currentId, "地图 ID（如 my_train）");
+        y = inspectorText(y, w, MapEditorClient.isActive()
+                ? "当前编辑：" + MapEditorClient.state().mapId() + "（现有地图）"
+                : "操作模式：选择现有地图编辑，或明确新建空白地图。", SREPanelStyle.GOLD);
+        if (summary != null) {
+            String source = switch (summary.source()) {
+                case WORLD_PACKAGE -> "本世界 .sremap 地图包";
+                case GLOBAL_PACKAGE -> "全局共享 .sremap 地图包";
+                case LEGACY_JSON -> "旧版 JSON 配置";
+            };
+            y = inspectorText(y, w, summary.displayName() + "  ·  " + summary.id(), SRETheme.TEXT);
+            y = inspectorText(y, w, "来源：" + source, SRETheme.TEXT);
+            y = inspectorText(y, w, "地形：" + (summary.hasBlocks() ? "包含方块地形" : "无地形，仅配置数据"), SRETheme.TEXT);
+            y = inspectorText(y, w, "尺寸：" + (summary.sizeX() > 0 && summary.sizeY() > 0 && summary.sizeZ() > 0
+                    ? summary.sizeX() + " × " + summary.sizeY() + " × " + summary.sizeZ() : "无地形尺寸"), SRETheme.TEXT);
+            y = inspectorText(y, w, "文件：" + formatBytes(summary.fileSize()), SRETheme.TEXT);
+            y = inspectorText(y, w, "包原点：(" + summary.originX() + ", " + summary.originY() + ", " + summary.originZ() + ")", SRETheme.TEXT);
+            if (summary.source() == MapPackageRepository.MapSource.LEGACY_JSON) {
+                y = inspectorText(y, w, "旧 JSON 只有配置；编辑、应用或导出会先读取原世界模板。", SREPanelStyle.RED);
+            } else if (!summary.hasBlocks()) {
+                y = inspectorText(y, w, "此文件仅含配置，不能还原地形。", 0xFFFFC66D);
+            }
+        } else {
+            y = inspectorText(y, w, selectedMapPackageId.isBlank()
+                    ? "未选中地图包：输入 ID 可编辑已有包，或新建空白地图。"
+                    : "列表中没有该地图包；可用此 ID 新建地图。", SRETheme.TEXT);
+        }
+        y = inspectorText(y, w, "定点坐标默认使用包原点；只有定点操作会采用下面的坐标。", 0xFFFFC66D) + 3;
+
+        mapIdInputBox = makeBox(x, y, w, 20, 128, oldId, "地图 ID（如 my_train）");
         addRenderableWidget(mapIdInputBox);
-        y += 26;
-
-        BlockPos pPos = playerBlockPos();
-        int third = (w - 8) / 3;
-        originXBox = makeBox(x, y, third, 20, 16, String.valueOf(pPos.getX()), "目标 X");
-        originYBox = makeBox(x + third + 4, y, third, 20, 16, String.valueOf(pPos.getY()), "目标 Y");
-        originZBox = makeBox(x + (third + 4) * 2, y, w - (third + 4) * 2, 20, 16, String.valueOf(pPos.getZ()), "目标 Z");
+        y += 25;
+        int third = Math.max(1, (w - 8) / 3);
+        originXBox = makeBox(x, y, third, 20, 16, oldX, "目标 X");
+        originYBox = makeBox(x + third + 4, y, third, 20, 16, oldY, "目标 Y");
+        originZBox = makeBox(x + (third + 4) * 2, y, Math.max(1, w - (third + 4) * 2), 20, 16, oldZ, "目标 Z");
         addRenderableWidget(originXBox);
         addRenderableWidget(originYBox);
         addRenderableWidget(originZBox);
-        y += 26;
-
-        int half = (w - 4) / 2;
-        addRenderableWidget(SreButton.create(Component.literal("按配置坐标放下并编辑"), b -> {
-            String id = mapIdInputBox.getValue().trim();
-            if (id.isEmpty()) return;
-            MapEditorClient.send(new MapEditorNetwork.MapEditorActionC2SPayload(
-                    MapEditorNetwork.ActionType.START_EDIT, id, "", "",
-                    0, 0, 0, 0, 0, 0, 0f, 0f, 0));
-            leftTab = LeftTab.OUTLINER;
-            requestRebuild();
-        }).bounds(x, y, half, 22).build());
-
-        addRenderableWidget(SreButton.create(Component.literal("在此坐标新建并编辑"), b -> {
-            String id = mapIdInputBox.getValue().trim();
-            if (id.isEmpty()) return;
-            MapEditorClient.send(new MapEditorNetwork.MapEditorActionC2SPayload(
-                    MapEditorNetwork.ActionType.CREATE_NEW_MAP, id, "", "",
-                    parseD(originXBox, pPos.getX()), parseD(originYBox, pPos.getY()), parseD(originZBox, pPos.getZ()),
-                    0, 0, 0, 0f, 0f, 1));
-            leftTab = LeftTab.OUTLINER;
-            requestRebuild();
-        }).bounds(x + half + 4, y, w - half - 4, 22).build());
-        y += 26;
-
-        addRenderableWidget(SreButton.create(Component.literal("异步定点加载并还原"), b -> {
-            String id = mapIdInputBox.getValue().trim();
-            if (id.isEmpty()) return;
-            MapEditorClient.send(new MapEditorNetwork.MapEditorActionC2SPayload(
-                    MapEditorNetwork.ActionType.LOAD_MAP_AT, id, "paste", "",
-                    parseD(originXBox, pPos.getX()), parseD(originYBox, pPos.getY()), parseD(originZBox, pPos.getZ()),
-                    0, 0, 0, 0f, 0f, 1));
-        }).bounds(x, y, half, 22).build());
-
-        addRenderableWidget(SreButton.create(Component.literal("获取地图编辑杖 / 切创造"), b ->
-                MapEditorClient.send(MapEditorNetwork.MapEditorActionC2SPayload.simple(
-                        MapEditorNetwork.ActionType.GIVE_EDITOR_WAND)))
-                .bounds(x + half + 4, y, w - half - 4, 22).build());
-        y += 26;
-
-        addRenderableWidget(SreButton.create(Component.literal("保存旧地图数据 (.sremap)"), b -> {
-            String id = mapIdInputBox.getValue().trim();
-            if (id.isEmpty()) return;
-            MapEditorClient.send(MapEditorNetwork.MapEditorActionC2SPayload.target(
-                    MapEditorNetwork.ActionType.SAVE_PLACED_MAP, id));
-        }).bounds(x, y, half, 22).build());
-
-        addRenderableWidget(SreButton.create(Component.literal("清除旧地图世界方块"), b -> {
-            String id = mapIdInputBox.getValue().trim();
-            if (id.isEmpty()) return;
-            MapEditorClient.send(new MapEditorNetwork.MapEditorActionC2SPayload(
-                    MapEditorNetwork.ActionType.CLEAR_PLACED_MAP, id, "", "", 0, 0, 0, 0, 0, 0, 0f, 0f, 0));
-        }).bounds(x + half + 4, y, w - half - 4, 22).build());
-        y += 26;
-
-        addRenderableWidget(SreButton.create(Component.literal("导出到全局共享 (跨世界)"), b -> {
-            String id = mapIdInputBox.getValue().trim();
-            if (id.isEmpty()) return;
-            MapEditorClient.send(new MapEditorNetwork.MapEditorActionC2SPayload(
-                    MapEditorNetwork.ActionType.EXPORT_MAP, id, "", "", 0, 0, 0, 0, 0, 0, 0f, 0f, 1));
-        }).bounds(x, y, half, 22).build());
-
-        addRenderableWidget(SreButton.create(Component.literal("旧版地图迁移 / 清理旧缓存"), b -> {
-            String id = mapIdInputBox.getValue().trim();
-            if (id.isEmpty()) return;
-            MapEditorClient.send(new MapEditorNetwork.MapEditorActionC2SPayload(
-                    MapEditorNetwork.ActionType.MIGRATE_LEGACY, id, "", "", 0, 0, 0, 0, 0, 0, 0f, 0f, 0));
-        }).bounds(x + half + 4, y, w - half - 4, 22).build());
-        y += 26;
-
-        addRenderableWidget(SreButton.create(Component.literal("保存并清空退出编辑"), b ->
-                MapEditorClient.send(new MapEditorNetwork.MapEditorActionC2SPayload(
-                        MapEditorNetwork.ActionType.STOP_EDIT_AND_CLEAR, "", "", "", 0, 0, 0, 0, 0, 0, 0f, 0f, 1)))
-                .bounds(x, y, half, 22).build());
-
-        addRenderableWidget(SreButton.create(Component.literal("安全清理旧版 JSON/缓存"), b -> {
-            String id = mapIdInputBox.getValue().trim();
-            if (id.isEmpty()) return;
-            MapEditorClient.send(MapEditorNetwork.MapEditorActionC2SPayload.target(
-                    MapEditorNetwork.ActionType.CLEANUP_LEGACY_DATA, id));
-        }).bounds(x + half + 4, y, w - half - 4, 22).build());
-        y += 28;
-
-        importFileBox = makeBox(x, y, w, 20, 128, "", "待导入文件名（map_imports/ 或全局 sre_maps/ 的 .sremap/.json）");
-        addRenderableWidget(importFileBox);
         y += 24;
 
-        addRenderableWidget(SreButton.create(Component.literal("导入到此坐标 (覆盖)"), b -> {
-            String file = importFileBox.getValue().trim();
+        int half = Math.max(1, (w - 4) / 2);
+        addInspectorButton(x, y, half, 22, "打开已有地图并编辑", () -> {
             String id = mapIdInputBox.getValue().trim();
-            if (file.isEmpty() || id.isEmpty()) return;
-            MapEditorClient.send(new MapEditorNetwork.MapEditorActionC2SPayload(
-                    MapEditorNetwork.ActionType.IMPORT_MAP, id, file, "force",
-                    parseD(originXBox, pPos.getX()), parseD(originYBox, pPos.getY()), parseD(originZBox, pPos.getZ()),
-                    0, 0, 0, 0f, 0f, 1));
-        }).bounds(x, y, half, 22).build());
+            if (id.isEmpty()) return;
+            awaitingEditId = id;
+            leftTab = LeftTab.OUTLINER;
+            sendPackage(new MapEditorActionC2SPayload(ActionType.START_EDIT, id, "", "",
+                    0, 0, 0, 0, 0, 0, 0f, 0f, 0));
+        });
+        addInspectorButton(x + half + 4, y, w - half - 4, 22, "新建空白地图并编辑", () -> {
+            String id = mapIdInputBox.getValue().trim();
+            if (id.isEmpty() || packageExists(id)) {
+                MapEditorClient.showBanner("新地图 ID 已存在；请使用新 ID，或打开现有地图编辑。");
+                return;
+            }
+            sendAt(ActionType.CREATE_NEW_MAP, id);
+        });
+        y += 25;
 
-        addRenderableWidget(SreButton.create(Component.literal("全部地图规则 (AreasSettings)"), b -> {
-            Minecraft.getInstance().setScreen(new MapBuildHelperScreen(playerBlockPos(), 3));
-        }).bounds(x + half + 4, y, w - half - 4, 22).build());
+        addInspectorButton(x, y, half, 22, ui("apply_default"), () -> {
+            String id = mapIdInputBox.getValue().trim();
+            if (!id.isEmpty()) confirm("按地图配置原点还原并应用 " + id + "？",
+                    () -> sendPackage(MapEditorActionC2SPayload.target(ActionType.LOAD_MAP_AT, id)));
+        });
+        addInspectorButton(x + half + 4, y, w - half - 4, 22, ui("apply_at"), () -> {
+            String id = mapIdInputBox.getValue().trim();
+            if (!id.isEmpty()) sendAt(ActionType.LOAD_MAP_AT, id);
+        });
+        y += 25;
+
+        addInspectorButton(x, y, half, 22, "保存旧地图数据 (.sremap)", () -> {
+            String id = mapIdInputBox.getValue().trim();
+            if (!id.isEmpty()) sendPackage(MapEditorActionC2SPayload.target(ActionType.SAVE_PLACED_MAP, id));
+        });
+        addInspectorButton(x + half + 4, y, w - half - 4, 22, "确认后清除世界方块", () -> {
+            String id = mapIdInputBox.getValue().trim();
+            if (!id.isEmpty()) confirm("清除地图 " + id + " 占用的世界方块？此操作不可撤销。",
+                    () -> sendPackage(new MapEditorActionC2SPayload(ActionType.CLEAR_PLACED_MAP, id, "", "",
+                            0, 0, 0, 0, 0, 0, 0f, 0f, 0)));
+        });
+        y += 25;
+
+        addInspectorButton(x, y, half, 22, ui("export"), () -> {
+            String id = mapIdInputBox.getValue().trim();
+            if (!id.isEmpty()) confirm("导出地图 " + id + " 到全局共享目录并允许覆盖同名文件？编辑中的地图会先保存。",
+                    () -> sendPackage(new MapEditorActionC2SPayload(ActionType.EXPORT_MAP, id, "", "force",
+                            0, 0, 0, 0, 0, 0, 0f, 0f, 1)));
+        });
+        addInspectorButton(x + half + 4, y, w - half - 4, 22, "迁移旧版 / 清理缓存", () -> {
+            String id = mapIdInputBox.getValue().trim();
+            if (!id.isEmpty()) sendPackage(MapEditorActionC2SPayload.target(ActionType.MIGRATE_LEGACY, id));
+        });
+        y += 25;
+
+        if (MapEditorClient.isActive()) {
+            addInspectorButton(x, y, half, 22, ui("save_apply"), () -> saveAction("apply"));
+            addInspectorButton(x + half + 4, y, w - half - 4, 22, ui("save_exit"), () -> saveAction("exit"));
+            y += 25;
+            addInspectorButton(x, y, half, 22, "确认后保存并清空退出", () -> confirm(
+                    "保存编辑地图并清除其世界方块？此操作不可撤销。",
+                    () -> sendPackage(new MapEditorActionC2SPayload(ActionType.STOP_EDIT_AND_CLEAR,
+                            "", "", "", 0, 0, 0, 0, 0, 0, 0f, 0f, 1))));
+        } else {
+            addInspectorButton(x, y, half, 22, "保存并清空退出编辑", () ->
+                    MapEditorClient.showBanner("当前没有进行中的地图编辑。"));
+        }
+        addInspectorButton(x + half + 4, y, w - half - 4, 22, "清理旧版 JSON / 缓存", () -> {
+            String id = mapIdInputBox.getValue().trim();
+            if (!id.isEmpty()) confirm("删除 " + id + " 的旧版 JSON 及缓存？请先确认完整地图包可以正常应用。",
+                    () -> sendPackage(MapEditorActionC2SPayload.target(ActionType.CLEANUP_LEGACY_DATA, id)));
+        });
+        y += 25;
+
+        String previousImport = importFileBox != null ? importFileBox.getValue() : "";
+        importFileBox = makeBox(x, y, w, 20, 128, previousImport, "待导入文件名（map_imports/ 或全局 sre_maps/）");
+        addRenderableWidget(importFileBox);
+        y += 22;
+        y = inspectorText(y, w, "普通导入不覆盖同 ID 地图；确认覆盖需再通过原版确认框。", 0xFFFFC66D);
+        addInspectorButton(x, y, w, 22, "预览待导入文件", () -> {
+            String filename = importFileBox.getValue().trim();
+            if (!filename.isEmpty()) sendPackage(new MapEditorActionC2SPayload(ActionType.PREVIEW_IMPORT,
+                    "", filename, "", 0, 0, 0, 0, 0, 0, 0f, 0f, 0));
+        });
+        y += 25;
+        int importY = y;
+        addInspectorButton(x, importY, half, 22, "导入（不覆盖）", () -> importPackage(false));
+        addInspectorButton(x + half + 4, importY, w - half - 4, 22, "确认覆盖导入…", () -> confirm(
+                "明确覆盖 ID 为 " + mapIdInputBox.getValue().trim() + " 的现有地图包？",
+                () -> importPackage(true)));
+        y = importY + 25;
+        addInspectorButton(x, y, w, 22, "全部地图规则 (AreasSettings)", () ->
+                Minecraft.getInstance().setScreen(new MapBuildHelperScreen(playerBlockPos(), 3)));
     }
 
+    private static String ui(String key) {
+        return Component.translatable("sre.map_editor.workbench." + key).getString();
+    }
+
+    private void saveAction(String action) {
+        sendPackage(new MapEditorActionC2SPayload(ActionType.SAVE_AND_PACK, "", action, "", 0, 0, 0, 0, 0, 0, 0f, 0f, 0));
+    }
+
+    private void sendAt(ActionType action, String id) {
+        final BlockPos origin;
+        try {
+            origin = new BlockPos(Integer.parseInt(originXBox.getValue().trim()),
+                    Integer.parseInt(originYBox.getValue().trim()), Integer.parseInt(originZBox.getValue().trim()));
+        } catch (NumberFormatException e) {
+            MapEditorClient.showBanner(ui("invalid_coordinates"));
+            return;
+        }
+        Runnable send = () -> sendPackage(new MapEditorActionC2SPayload(action, id, "paste", "",
+                origin.getX(), origin.getY(), origin.getZ(), 0, 0, 0, 0f, 0f, 1));
+        if (action == ActionType.LOAD_MAP_AT) confirm("在 " + origin.toShortString() + " 还原并应用 " + id + "？目标区域方块将被替换。", send);
+        else send.run();
+    }
+
+    private void importPackage(boolean overwrite) {
+        String file = importFileBox.getValue().trim();
+        String id = mapIdInputBox.getValue().trim();
+        if (file.isEmpty() || id.isEmpty()) return;
+        sendPackage(new MapEditorActionC2SPayload(ActionType.IMPORT_MAP, id, file, overwrite ? "force" : "",
+                0, 0, 0, 0, 0, 0, 0f, 0f, 0));
+    }
+
+    private boolean packageExists(String id) {
+        return MapEditorClient.mapList().stream().anyMatch(map -> map.id().equals(id))
+                || MapEditorClient.isActive() && MapEditorClient.state().mapId().equals(id);
+    }
+
+    private void addInspectorButton(int x, int y, int w, int h, String label, Runnable action) {
+        addRenderableWidget(SreButton.create(Component.literal(label), button -> {
+            if (leftTab == LeftTab.PACKAGES && isUiBusy()) return;
+            action.run();
+        }).bounds(x, y, Math.max(1, w), h).build());
+    }
+
+    private int inspectorText(int y, int w, String text, int color) {
+        for (FormattedCharSequence line : font.split(Component.literal(text), Math.max(1, w))) {
+            inspectorLines.add(new InspectorLine(line, y, color));
+            y += font.lineHeight;
+        }
+        return y + 1;
+    }
+
+    private int inspectorTop() {
+        return bodyTop + 18;
+    }
+
+    private void layoutInspector() {
+        int contentHeight = Math.max(0, inspectorEnd - inspectorTop());
+        inspectorScroll = Mth.clamp(inspectorScroll, 0, Math.max(0, contentHeight - Math.max(1, bodyH - 24)));
+        for (ScrollEntry entry : inspectorEntries) {
+            entry.widget.setY(inspectorTop() + entry.relY - inspectorScroll);
+        }
+    }
+
+    private static String formatBytes(long bytes) {
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024L * 1024L) return String.format(Locale.ROOT, "%.1f KB", bytes / 1024.0);
+        return String.format(Locale.ROOT, "%.2f MB", bytes / (1024.0 * 1024.0));
+    }
+
+    private void confirm(String message, Runnable confirmed) {
+        Screen parent = this;
+        Minecraft.getInstance().setScreen(new ConfirmScreen(accepted -> {
+            Minecraft.getInstance().setScreen(parent);
+            if (accepted && !isUiBusy()) confirmed.run();
+        }, Component.literal("请确认"), Component.literal(message),
+                Component.literal("确认"), Component.translatable("gui.cancel")));
+    }
+
+
     private void buildBlockInspector(int x, int y, int w) {
-        fillBlockBox = makeBox(x, y, w, 20, 128, "minecraft:stone", "填充方块 ID（如 minecraft:oak_planks）");
+        fillBlockBox = makeBox(x, y, w, 20, 128, "minecraft:stone", "填充方块 ID");
         addRenderableWidget(fillBlockBox);
         y += 24;
         addRenderableWidget(SreButton.create(Component.literal("填充选区 (支持撤回)"), b -> {
@@ -779,32 +957,67 @@ public class MapEditorWorkbenchScreen extends Screen implements InvNoMoveScreen 
         }
 
         for (var child : children()) {
-            if (child instanceof AbstractWidget w && !isLeftEntry(w)) {
-                w.render(g, mouseX, mouseY, partial);
+            if (child instanceof AbstractWidget widget && !isLeftEntry(widget) && !isInspectorEntry(widget)) {
+                widget.render(g, mouseX, mouseY, partial);
             }
         }
-
         g.enableScissor(leftX + 1, bodyTop + 1, leftX + leftW - 1, bodyTop + bodyH - 1);
         for (ScrollEntry entry : leftEntries) {
-            entry.widget.render(g, mouseX, mouseY, partial);
+            if (entry.widget.getY() + entry.widget.getHeight() > bodyTop
+                    && entry.widget.getY() < bodyTop + bodyH) {
+                entry.widget.render(g, mouseX, mouseY, partial);
+            }
         }
         g.disableScissor();
 
         String banner = MapEditorClient.statusBanner();
-        if (!banner.isEmpty()) {
-            g.drawString(font, banner, rightX + 6, bodyTop + bodyH - 13, 0xFFFFB870, false);
+        String stateStatus = MapEditorClient.state() != null ? MapEditorClient.state().statusMessage() : "";
+        String visibleStatus = isUiBusy() ? "处理中… " + (stateStatus.isBlank() ? banner : stateStatus)
+                : (!banner.isBlank() ? banner : stateStatus);
+        if (!visibleStatus.isBlank()) {
+            g.drawString(font, font.plainSubstrByWidth(visibleStatus, Math.max(1, rightW - 12)),
+                    rightX + 6, bodyTop + bodyH - 13, isUiBusy() ? 0xFFFFC66D : 0xFFFFB870, false);
+        }
+        if (scrollInspector) {
+            g.enableScissor(rightX + 1, bodyTop + 1, rightX + rightW - 1, bodyTop + bodyH - 1);
+            for (InspectorLine line : inspectorLines) {
+                int lineY = line.y() - inspectorScroll;
+                if (lineY >= bodyTop + 17 && lineY < bodyTop + bodyH - 12) {
+                    g.drawString(font, line.text(), rightX + 6, lineY, line.color(), false);
+                }
+            }
+            for (ScrollEntry entry : inspectorEntries) {
+                if (entry.widget.getY() + entry.widget.getHeight() > bodyTop
+                        && entry.widget.getY() < bodyTop + bodyH) {
+                    entry.widget.render(g, mouseX, mouseY, partial);
+                }
+            }
+            g.disableScissor();
         }
     }
 
-    private boolean isLeftEntry(AbstractWidget w) {
-        for (ScrollEntry e : leftEntries) {
-            if (e.widget == w) return true;
+    private boolean isLeftEntry(AbstractWidget widget) {
+        for (ScrollEntry entry : leftEntries) {
+            if (entry.widget == widget) return true;
+        }
+        return false;
+    }
+
+    private boolean isInspectorEntry(AbstractWidget widget) {
+        for (ScrollEntry entry : inspectorEntries) {
+            if (entry.widget == widget) return true;
         }
         return false;
     }
 
     @Override
     public boolean mouseScrolled(double mx, double my, double hx, double vy) {
+        if (scrollInspector && mx >= rightX && mx <= rightX + rightW && my >= bodyTop && my <= bodyTop + bodyH) {
+            int max = Math.max(0, inspectorEnd - inspectorTop() - Math.max(1, bodyH - 24));
+            inspectorScroll = Mth.clamp(inspectorScroll - (int) (vy * 22), 0, max);
+            layoutInspector();
+            return true;
+        }
         if (mx >= leftX && mx <= leftX + leftW && my >= bodyTop && my <= bodyTop + bodyH) {
             int max = Math.max(0, leftContentH - (bodyH - 8));
             leftScroll = Mth.clamp(leftScroll - (int) (vy * 22), 0, max);
@@ -815,17 +1028,19 @@ public class MapEditorWorkbenchScreen extends Screen implements InvNoMoveScreen 
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        // 避免点中视口外被裁剪的左侧滚动项
         for (ScrollEntry entry : leftEntries) {
-            if (entry.widget.isMouseOver(mx, my) && (my < bodyTop || my > bodyTop + bodyH)) {
-                return false;
-            }
+            if (entry.widget.isMouseOver(mx, my)
+                    && (mx < leftX || mx > leftX + leftW || my < bodyTop || my > bodyTop + bodyH)) return false;
+        }
+        for (ScrollEntry entry : inspectorEntries) {
+            if (entry.widget.isMouseOver(mx, my)
+                    && (mx < rightX || mx > rightX + rightW || my < bodyTop || my > bodyTop + bodyH)) return false;
         }
         return super.mouseClicked(mx, my, button);
     }
 
     private void clampLeftScroll() {
-        int max = Math.max(0, leftContentH - (bodyH - 8));
+        int max = Math.max(0, leftContentH - Math.max(1, bodyH - 8));
         leftScroll = Mth.clamp(leftScroll, 0, max);
     }
 

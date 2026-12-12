@@ -103,6 +103,8 @@ final class GameLifecycle {
     public static void startGame(ServerLevel world, GameMode gameMode, int time) {
         if (SRE.isLobby || isStartingGame)
             return;
+        if (io.wifi.starrailexpress.mapsystem.editor.MapOperationLock.isBusy(world)
+                || io.wifi.starrailexpress.mapsystem.editor.MapEditSessionManager.isEditing(world)) return;
         if (SREGameWorldComponent.KEY.get(world).isRunning()) {
             return;
         }
@@ -129,11 +131,13 @@ final class GameLifecycle {
         }
         isStartingGame = true;
         AreasWorldComponent areas = AreasWorldComponent.KEY.get(world);
-        if (areas.mapName == null) {
-            MapManager.loadRandomMap(world);
-        } else {
-            // 重新加载当前地图配置，确保获取最新配置
-            MapManager.loadMap(world, areas.mapName);
+        var applied = io.wifi.starrailexpress.mapsystem.MapPackageLoader.activeState(world)
+                .filter(state -> state.mapId().equals(areas.mapName));
+        if (applied.isEmpty() && !(areas.mapName == null ? MapManager.loadRandomMap(world) : MapManager.loadMap(world, areas.mapName))) {
+            SRE.LOGGER.error("无法加载地图 {}，已取消开局", areas.mapName);
+            isStartingGame = false;
+            clearForcedReadyPlayers();
+            return;
         }
         MapResetManager.loadArea(world);
         if (areas.areasSettings.noReset) {

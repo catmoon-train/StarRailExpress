@@ -45,6 +45,34 @@ public final class MapEditSession {
     public String mapId;
     public BlockPos origin;
     public MapPackageManifest draft;
+    /** 所属维度及实际方块体；与点位范围和冲突检测范围分开。 */
+    public String terrainDimension;
+    public MapPackageManifest.IntPos terrainOrigin;
+    public MapPackageManifest.IntPos terrainSize;
+    public net.minecraft.world.phys.Vec3 previousPosition;
+    public float previousYaw;
+    public float previousPitch;
+    public net.minecraft.world.level.GameType previousGameType;
+    public transient java.util.UUID editor;
+
+    public void bindTerrain(String dimension, net.minecraft.world.level.levelgen.structure.BoundingBox box) {
+        terrainDimension = dimension;
+        terrainOrigin = new MapPackageManifest.IntPos(box.minX(), box.minY(), box.minZ());
+        terrainSize = new MapPackageManifest.IntPos(box.getXSpan(), box.getYSpan(), box.getZSpan());
+    }
+
+    public net.minecraft.world.level.levelgen.structure.BoundingBox terrainBox(String dimension) {
+        if (!dimension.equals(terrainDimension) || terrainSize == null || terrainOrigin == null)
+            throw new IllegalStateException("地图方块范围未核实，请先用方块选区确认打包范围");
+        return io.wifi.starrailexpress.mapsystem.MapTerrain.bounds(terrainOrigin.toBlockPos(), terrainSize.x, terrainSize.y, terrainSize.z);
+    }
+
+    public boolean acknowledgeSave(int savedRevision) {
+        if (revision != savedRevision) return false;
+        dirtyMeta = dirtyBlocks = false;
+        dirtyBlockCount = 0;
+        return true;
+    }
     public String selectedId = "area:playArea";
     public boolean dirtyMeta = false;
     public boolean dirtyBlocks = false;
@@ -91,8 +119,15 @@ public final class MapEditSession {
         public MapPackageManifest.IntPos selPos2;
         public long lastModifiedEpochMs;
         public MapPackageManifest draft;
+        public String terrainDimension;
+        public MapPackageManifest.IntPos terrainOrigin;
+        public MapPackageManifest.IntPos terrainSize;
+        public MapPackageManifest.Vec3Data previousPosition;
+        public float previousYaw;
+        public String previousGameType;
+        public float previousPitch;
+        public String editorUuid;
     }
-
     public MapEditSession(String mapId, BlockPos origin, MapPackageManifest worldSpaceDraft) {
         this.mapId = mapId;
         this.origin = origin == null ? BlockPos.ZERO : origin.immutable();
@@ -192,10 +227,18 @@ public final class MapEditSession {
         ps.selPos1 = this.selPos1 != null ? MapPackageManifest.IntPos.from(this.selPos1) : null;
         ps.selPos2 = this.selPos2 != null ? MapPackageManifest.IntPos.from(this.selPos2) : null;
         ps.lastModifiedEpochMs = this.lastModifiedEpochMs;
+        ps.terrainDimension = terrainDimension;
+        ps.terrainOrigin = terrainOrigin;
+        ps.terrainSize = terrainSize;
+        ps.previousPosition = previousPosition == null ? null
+                : new MapPackageManifest.Vec3Data(previousPosition.x, previousPosition.y, previousPosition.z);
+        ps.previousYaw = previousYaw;
+        ps.previousPitch = previousPitch;
+        ps.previousGameType = previousGameType == null ? null : previousGameType.getName();
+        ps.editorUuid = editor == null ? null : editor.toString();
         ps.draft = this.draft.copy();
         return ps;
     }
-
     public static MapEditSession fromPersistedState(PersistedState ps) {
         if (ps == null || ps.mapId == null || ps.mapId.isBlank()) {
             return null;
@@ -211,6 +254,23 @@ public final class MapEditSession {
         s.selPos1 = ps.selPos1 != null ? ps.selPos1.toBlockPos() : null;
         s.selPos2 = ps.selPos2 != null ? ps.selPos2.toBlockPos() : null;
         s.lastModifiedEpochMs = ps.lastModifiedEpochMs;
+        s.terrainDimension = ps.terrainDimension;
+        s.terrainOrigin = ps.terrainOrigin;
+        s.terrainSize = ps.terrainSize;
+        if (ps.previousPosition != null) {
+            s.previousPosition = new net.minecraft.world.phys.Vec3(
+                    ps.previousPosition.x, ps.previousPosition.y, ps.previousPosition.z);
+        }
+        s.previousYaw = ps.previousYaw;
+        s.previousPitch = ps.previousPitch;
+        if (ps.previousGameType != null) {
+            try { s.previousGameType = net.minecraft.world.level.GameType.valueOf(ps.previousGameType.toUpperCase(java.util.Locale.ROOT)); }
+            catch (IllegalArgumentException ignored) { s.previousGameType = null; }
+        }
+        if (ps.editorUuid != null) {
+            try { s.editor = java.util.UUID.fromString(ps.editorUuid); }
+            catch (IllegalArgumentException ignored) { s.editor = null; }
+        }
         return s;
     }
 
