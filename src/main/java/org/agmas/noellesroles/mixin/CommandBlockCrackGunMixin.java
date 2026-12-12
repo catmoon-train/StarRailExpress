@@ -1,6 +1,6 @@
 package org.agmas.noellesroles.mixin;
 
-import org.agmas.noellesroles.game.command_block.CommandBlockCracks;
+import org.agmas.noellesroles.utils.WeaponDestructibleTargets;
 
 import io.wifi.starrailexpress.network.original.GunShootPayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -18,8 +18,8 @@ public class CommandBlockCrackGunMixin {
             CallbackInfo ci) {
         ServerPlayer player = context.player();
         var target = player.serverLevel().getEntity(payload.target());
-        if (!CommandBlockCracks.tryShatter(player, target) && payload.target() < 0) {
-            CommandBlockCracks.tryShatter(player, CommandBlockCracks.alongLook(player, 20.0D));
+        if (!WeaponDestructibleTargets.tryDestroyWithGun(player, target) && payload.target() < 0) {
+            WeaponDestructibleTargets.tryDestroyWithGun(player, WeaponDestructibleTargets.alongLook(player, 20.0D));
         }
     }
 }

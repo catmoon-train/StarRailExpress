@@ -6,21 +6,13 @@ import java.util.List;
 
 import org.agmas.noellesroles.content.entity.CommandBlockCrackEntity;
 import org.agmas.noellesroles.init.ModEntities;
+import org.agmas.noellesroles.utils.WeaponDestructibleTargets;
 
-import io.wifi.starrailexpress.api.hit.HitPriority;
-import io.wifi.starrailexpress.api.hit.HitType;
-import io.wifi.starrailexpress.api.hit.SREHitManager;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
-import io.wifi.starrailexpress.content.item.api.SREItemProperties;
 import io.wifi.starrailexpress.index.TMMItems;
-import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TieredItem;
-import net.minecraft.world.item.MaceItem;
 import io.wifi.starrailexpress.cca.SREPlayerTaskComponent;
 import io.wifi.starrailexpress.game.GameUtils;
-import io.wifi.starrailexpress.index.tag.TMMItemTags;
 import io.wifi.starrailexpress.util.SRENetworkMessageUtils;
 import io.wifi.starrailexpress.util.Scheduler;
 import net.minecraft.core.BlockPos;
@@ -34,12 +26,12 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 任务点旁边的裂缝。每 75 到 112.5 秒只刷一道，并挑一块能站的空位。
@@ -52,6 +44,8 @@ public final class CommandBlockCracks {
     /** 刚刷出来时全场高亮的时长。 */
     public static final int HIGHLIGHT_TICKS = 5 * 20;
 
+    private static final AtomicBoolean HANDLER_REGISTERED = new AtomicBoolean(false);
+
     private CommandBlockCracks() {
     }
 
@@ -59,38 +53,29 @@ public final class CommandBlockCracks {
         return MIN_DELAY + level.random.nextInt(MAX_DELAY - MIN_DELAY + 1);
     }
 
-    public static void registerAim() {
-        SREHitManager.registerTargetFilter((entity, attacker, type) -> {
-            if (type == HitType.GUN && isCrack(entity)) {
-                return HitPriority.FALLBACK;
+    public static void registerDestructibleHandler() {
+        if (!HANDLER_REGISTERED.compareAndSet(false, true)) {
+            return;
+        }
+        WeaponDestructibleTargets.register(new WeaponDestructibleTargets.Handler() {
+            @Override
+            public boolean matches(Entity entity) {
+                return isOwnCrack(entity);
             }
-            return null;
-        });
-        AttackEntityCallback.EVENT.register((attacker, world, hand, target, hit) -> {
-            if (!isCrack(target)) {
-                return InteractionResult.PASS;
+
+            @Override
+            public boolean tryDestroy(ServerPlayer attacker, Entity target) {
+                return tryShatterCrackOnly(attacker, target);
             }
-            ItemStack stack = attacker.getItemInHand(hand);
-            // 枪械仍由射击包结算，不能用左键敲击替代开枪。
-            if (!isMeleeWeapon(stack) || attacker.getCooldowns().isOnCooldown(stack.getItem())) {
-                return InteractionResult.FAIL;
-            }
-            if (attacker instanceof ServerPlayer player && player.distanceTo(target) <= 4.0D
-                    && player.getAttackStrengthScale(0.5F) >= 0.9F) {
-                if (tryShatterWithWeapon(player, target)) {
-                    player.resetAttackStrengthTicker();
-                    if (stack.isDamageableItem() && !player.isCreative()) {
-                        stack.hurtAndBreak(1, player, hand == net.minecraft.world.InteractionHand.MAIN_HAND
-                                ? net.minecraft.world.entity.EquipmentSlot.MAINHAND
-                                : net.minecraft.world.entity.EquipmentSlot.OFFHAND);
-                    }
-                }
-            }
-            return InteractionResult.SUCCESS;
         });
     }
 
-    public static boolean isCrack(Entity entity) {
+    public static void registerAim() {
+        registerDestructibleHandler();
+        WeaponDestructibleTargets.registerAim();
+    }
+
+    public static boolean isOwnCrack(Entity entity) {
         if (entity == null || entity.isRemoved()) {
             return false;
         }
@@ -101,8 +86,12 @@ public final class CommandBlockCracks {
         return name != null && TAG.equals(name.getString());
     }
 
+    public static boolean isCrack(Entity entity) {
+        return isOwnCrack(entity) || WeaponDestructibleTargets.isTarget(entity);
+    }
+
     public static boolean isVisibleCrack(Entity entity) {
-        return entity instanceof CommandBlockCrackEntity && isCrack(entity);
+        return entity instanceof CommandBlockCrackEntity && isOwnCrack(entity);
     }
 
     /** 刷新前清除已有裂缝，再只刷一道。没有合适空位就返回 false，由调用方过一会儿再试。 */
@@ -143,24 +132,22 @@ public final class CommandBlockCracks {
     }
     /** 普通近战武器；物品和攻击接口共同识别，避免空手或任务道具击碎裂缝。 */
     public static boolean isMeleeWeapon(ItemStack stack) {
-        return !stack.isEmpty() && !stack.is(TMMItemTags.GUNS)
-                && (stack.getItem() instanceof SREItemProperties.TrainWeapon
-                        || stack.getItem() instanceof SREItemProperties.LeftClickHurtable
-                        || stack.getItem() instanceof TieredItem
-                        || stack.getItem() instanceof MaceItem
-                        || stack.is(TMMItems.BAT) || stack.is(TMMItems.NUNCHUCK)
-                        || stack.is(org.agmas.noellesroles.init.ModItems.BATON));
+        return WeaponDestructibleTargets.isMeleeWeapon(stack);
     }
 
     /** 手枪入口保留物品检查；其它武器通过各自命中入口调用通用结算。 */
     public static boolean tryShatter(ServerPlayer shooter, Entity target) {
-        return shooter != null && shooter.getMainHandItem().is(TMMItemTags.GUNS)
-                && tryShatterWithWeapon(shooter, target);
+        return WeaponDestructibleTargets.tryDestroyWithGun(shooter, target);
+    }
+
+    /** 统一武器摧毁入口：优先走通用注册表，兼容直接调用。 */
+    public static boolean tryShatterWithWeapon(ServerPlayer shooter, Entity target) {
+        return WeaponDestructibleTargets.tryDestroyWithWeapon(shooter, target);
     }
 
     /** 好人阵营的武器可击碎裂缝；移除成功后只结算一次破坏进度。 */
-    public static boolean tryShatterWithWeapon(ServerPlayer shooter, Entity target) {
-        if (shooter == null || !isCrack(target) || target.level() != shooter.level()
+    private static boolean tryShatterCrackOnly(ServerPlayer shooter, Entity target) {
+        if (shooter == null || !isOwnCrack(target) || target.level() != shooter.level()
                 || !GameUtils.isPlayerAliveAndSurvival(shooter)
                 || Error404Role.isHighDimension(shooter)
                 || shooter.hasEffect(org.agmas.noellesroles.init.ModEffects.USED_BANED)
@@ -186,29 +173,12 @@ public final class CommandBlockCracks {
     }
 
     public static Entity alongLook(ServerPlayer player, double range) {
-        if (player == null) {
-            return null;
-        }
-        HitResult hit = ProjectileUtil.getHitResultOnViewVector(player, CommandBlockCracks::isCrack, (float) range);
-        if (hit instanceof EntityHitResult entityHit && isCrack(entityHit.getEntity())) {
-            return entityHit.getEntity();
-        }
-        return null;
+        return WeaponDestructibleTargets.alongLook(player, range);
     }
 
     /** 裂缝比当前准星目标更近时，让手枪打到裂缝，而不是穿过它打到后面的人。 */
     public static HitResult prefer(Player user, HitResult current, float range) {
-        if (user == null) {
-            return current;
-        }
-        HitResult crack = ProjectileUtil.getHitResultOnViewVector(user, CommandBlockCracks::isCrack, range);
-        if (!(crack instanceof EntityHitResult crackHit) || !isCrack(crackHit.getEntity())) {
-            return current;
-        }
-        if (!(current instanceof EntityHitResult currentHit)) {
-            return crack;
-        }
-        return crackHit.getEntity().distanceToSqr(user) < currentHit.getEntity().distanceToSqr(user) ? crack : current;
+        return WeaponDestructibleTargets.prefer(user, current, range);
     }
 
     public static void discard(ServerLevel level) {
@@ -217,7 +187,7 @@ public final class CommandBlockCracks {
         }
         List<Entity> found = new ArrayList<>();
         for (Entity entity : level.getAllEntities()) {
-            if (isCrack(entity)) {
+            if (isOwnCrack(entity)) {
                 found.add(entity);
             }
         }
@@ -228,7 +198,7 @@ public final class CommandBlockCracks {
 
     private static void discardNear(ServerLevel level, Vec3 at) {
         List<Entity> found = new ArrayList<>();
-        for (Entity entity : level.getEntities((Entity) null, new AABB(at, at).inflate(1.2D), CommandBlockCracks::isCrack)) {
+        for (Entity entity : level.getEntities((Entity) null, new AABB(at, at).inflate(1.2D), CommandBlockCracks::isOwnCrack)) {
             found.add(entity);
         }
         for (Entity entity : found) {
