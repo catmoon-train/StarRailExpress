@@ -22,6 +22,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.roles.killer.manipulator.InControlCCA;
 import pro.fazeclan.river.stupid_express.StupidExpress;
 import pro.fazeclan.river.stupid_express.modifier.split_personality.cca.SplitPersonalityComponent;
 
@@ -71,6 +72,11 @@ public class SplitPersonalityPackets {
     public static void registerPayloadTypes() {
         PayloadTypeRegistry.playC2S().register(SplitPersonalityChoicePayload.ID, SplitPersonalityChoicePayload.CODEC);
         PayloadTypeRegistry.playS2C().register(SplitPersonalityChoicePayload.ID, SplitPersonalityChoicePayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(SplitPersonalityMoveC2SPacket.ID, SplitPersonalityMoveC2SPacket.CODEC);
+        PayloadTypeRegistry.playC2S().register(SplitPersonalityInteractC2SPacket.ID,
+                SplitPersonalityInteractC2SPacket.CODEC);
+        PayloadTypeRegistry.playS2C().register(SplitPersonalityInventorySyncS2CPacket.ID,
+                SplitPersonalityInventorySyncS2CPacket.CODEC);
     }
 
     /**
@@ -111,6 +117,34 @@ public class SplitPersonalityPackets {
                 } else {
                     mainC.setSecondPersonalityChoice(choice);
                     secondC.setSecondPersonalityChoice(choice);
+                }
+            });
+        });
+
+        ServerPlayNetworking.registerGlobalReceiver(SplitPersonalityMoveC2SPacket.ID, (payload, context) -> {
+            context.server().execute(() -> {
+                ServerPlayer sender = context.player();
+                ServerPlayer host = SplitPersonalityComponent.resolveBodyActor(sender);
+                if (host == sender) {
+                    return;
+                }
+                InControlCCA cca = InControlCCA.KEY.get(host);
+                if (cca.isControlledBy(sender.getUUID()) && cca.isSplitPersonalityControl()) {
+                    cca.applyPredictedMove(host, payload);
+                }
+            });
+        });
+
+        ServerPlayNetworking.registerGlobalReceiver(SplitPersonalityInteractC2SPacket.ID, (payload, context) -> {
+            context.server().execute(() -> {
+                ServerPlayer sender = context.player();
+                ServerPlayer host = SplitPersonalityComponent.resolveBodyActor(sender);
+                if (host == sender) {
+                    return;
+                }
+                InControlCCA cca = InControlCCA.KEY.get(host);
+                if (cca.isControlledBy(sender.getUUID()) && cca.isSplitPersonalityControl()) {
+                    cca.handleRemoteInteract(host, payload);
                 }
             });
         });

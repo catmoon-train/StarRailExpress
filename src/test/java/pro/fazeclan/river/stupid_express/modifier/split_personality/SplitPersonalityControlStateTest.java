@@ -1,12 +1,21 @@
 package pro.fazeclan.river.stupid_express.modifier.split_personality;
 
 import io.netty.buffer.Unpooled;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.packet.ManipulatorControlInputC2SPacket;
 import org.agmas.noellesroles.packet.RemoteControlActionC2SPacket;
 import org.agmas.noellesroles.packet.RemoteControlActionC2SPacket.Action;
 import org.agmas.noellesroles.packet.RemoteControlHostSyncS2CPacket;
 import org.junit.jupiter.api.Test;
+import pro.fazeclan.river.stupid_express.modifier.split_personality.cca.SplitPersonalityComponent;
+import pro.fazeclan.river.stupid_express.network.SplitPersonalityInteractC2SPacket;
+import pro.fazeclan.river.stupid_express.network.SplitPersonalityMoveC2SPacket;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -105,5 +114,82 @@ class SplitPersonalityControlStateTest {
         String sreConfig = Files.readString(Path.of(
                 "src/main/java/io/wifi/starrailexpress/SREConfig.java"));
         assertTrue(sreConfig.contains("public int splitPersonalityMax = 1;"));
+    }
+
+    @Test
+    void newSplitPersonalityPacketsRoundTripAccurately() {
+        SplitPersonalityMoveC2SPacket movePkt = new SplitPersonalityMoveC2SPacket(
+                42, 12.25, 65.0, -18.5, 0.24, -0.0784, -0.15, 91.5f, -12.25f,
+                ManipulatorControlInputC2SPacket.BIT_FORWARD | ManipulatorControlInputC2SPacket.BIT_JUMP,
+                6, true, false, true);
+        FriendlyByteBuf moveBuf = new FriendlyByteBuf(Unpooled.buffer());
+        movePkt.write(moveBuf);
+        assertEquals(movePkt, SplitPersonalityMoveC2SPacket.read(moveBuf));
+
+        SplitPersonalityInteractC2SPacket useBlock = SplitPersonalityInteractC2SPacket.useBlock(
+                InteractionHand.MAIN_HAND,
+                new BlockHitResult(new Vec3(1.2, 65.5, -3.4), Direction.NORTH, new BlockPos(1, 65, -4), true),
+                45.0f, -10.0f);
+        FriendlyByteBuf blockBuf = new FriendlyByteBuf(Unpooled.buffer());
+        useBlock.write(blockBuf);
+        assertEquals(useBlock, SplitPersonalityInteractC2SPacket.read(blockBuf));
+
+        SplitPersonalityInteractC2SPacket useEntity = SplitPersonalityInteractC2SPacket.useEntity(
+                99, InteractionHand.OFF_HAND, new Vec3(0.1, 1.2, -0.3), -120.0f, 5.0f);
+        FriendlyByteBuf entityBuf = new FriendlyByteBuf(Unpooled.buffer());
+        useEntity.write(entityBuf);
+        assertEquals(useEntity, SplitPersonalityInteractC2SPacket.read(entityBuf));
+
+        SplitPersonalityInteractC2SPacket useItem = SplitPersonalityInteractC2SPacket.useItem(
+                InteractionHand.MAIN_HAND, 15.0f, 30.0f);
+        FriendlyByteBuf itemBuf = new FriendlyByteBuf(Unpooled.buffer());
+        useItem.write(itemBuf);
+        assertEquals(useItem, SplitPersonalityInteractC2SPacket.read(itemBuf));
+
+        SplitPersonalityInteractC2SPacket invClick = SplitPersonalityInteractC2SPacket.inventoryClick(
+                37, 1, ClickType.SWAP);
+        FriendlyByteBuf invBuf = new FriendlyByteBuf(Unpooled.buffer());
+        invClick.write(invBuf);
+        assertEquals(invClick, SplitPersonalityInteractC2SPacket.read(invBuf));
+
+        RemoteControlHostSyncS2CPacket hostSync14 = new RemoteControlHostSyncS2CPacket(
+                10.5, 64.0, -23.75, 0.12, -0.08, -0.21, 180.25f, 12.5f,
+                true, false, 7, 123, true, 185.5f);
+        FriendlyByteBuf sync14Buf = new FriendlyByteBuf(Unpooled.buffer());
+        hostSync14.write(sync14Buf);
+        assertEquals(hostSync14, RemoteControlHostSyncS2CPacket.read(sync14Buf));
+    }
+
+    @Test
+    void splitPersonalityContractsHoldAcrossServerAndClient() throws Exception {
+        assertEquals(20, SplitPersonalityComponent.SWITCH_DEBOUNCE_TICKS);
+        assertEquals(1200, SplitPersonalityComponent.AUTO_SWITCH_TICKS);
+
+        String remoteControlMixin = Files.readString(Path.of(
+                "src/main/java/org/agmas/noellesroles/mixin/roles/manipulator/ServerGamePacketListenerRemoteControlMixin.java"));
+        assertTrue(remoteControlMixin.contains("isSameThread()"));
+
+        String uiRedirectMixin = Files.readString(Path.of(
+                "src/main/java/pro/fazeclan/river/stupid_express/mixin/modifier/split_personality/SplitPersonalityUiRedirectMixin.java"));
+        assertTrue(uiRedirectMixin.contains("isSameThread()"));
+
+        String manipulatorKeyMixin = Files.readString(Path.of(
+                "src/main/java/org/agmas/noellesroles/mixin/client/roles/manipulator/KeyBindingMixin.java"));
+        assertTrue(manipulatorKeyMixin.contains("!isControlling.isSplitPersonalityControl()"));
+
+        String playerBodyHud = Files.readString(Path.of(
+                "src/main/java/org/agmas/noellesroles/client/hud/PlayerBodyHud.java"));
+        assertFalse(playerBodyHud.contains("if (worldModifierComponent.isModifier(player, SEModifiers.SPLIT_PERSONALITY))"));
+
+        String minigameQuestBlock = Files.readString(Path.of(
+                "src/main/java/io/wifi/starrailexpress/content/block/MinigameQuestBlock.java"));
+        assertFalse(minigameQuestBlock.contains("import net.minecraft.client."));
+
+        String nrMixins = Files.readString(Path.of("src/main/resources/noellesroles.mixins.json"));
+        assertTrue(nrMixins.contains("client.roles.manipulator.RemotePlayerControlMixin"));
+
+        String seMixins = Files.readString(Path.of("src/main/resources/stupid_express.mixins.json"));
+        assertTrue(seMixins.contains("modifier.split_personality.SplitPersonalityUiRedirectMixin"));
+        assertTrue(seMixins.contains("modifier.split_personality.SplitPersonalityOpenMenuMixin"));
     }
 }

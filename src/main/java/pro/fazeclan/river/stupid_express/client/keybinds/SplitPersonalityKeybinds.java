@@ -90,6 +90,28 @@ public class SplitPersonalityKeybinds {
             return;
         }
 
+        if (!component.isMerged()) {
+            return;
+        }
+
+        if (!component.isCurrentlyActive()) {
+            player.displayClientMessage(
+                    Component.translatable("msg.stupid_express.split_personality.lose_control")
+                            .withStyle(ChatFormatting.RED),
+                    true);
+            return;
+        }
+
+        int elapsed = component.getBaseTickCounter() - component.getLastSwitchTick();
+        if (elapsed < SplitPersonalityComponent.SWITCH_DEBOUNCE_TICKS) {
+            double secondsLeft = (SplitPersonalityComponent.SWITCH_DEBOUNCE_TICKS - elapsed) / 20.0;
+            player.displayClientMessage(
+                    Component.translatable("msg.stupid_express.split_personality.cooldown",
+                            String.format("%.1f", secondsLeft)).withStyle(ChatFormatting.RED),
+                    true);
+            return;
+        }
+
         // 发送切换请求到服务器
         // 服务器会验证冷却时间和其他条件
         SplitPersonalityClientPackets.sendSwitchPacket();

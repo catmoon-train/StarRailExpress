@@ -15,16 +15,25 @@
 
 package pro.fazeclan.river.stupid_express.modifier.split_personality;
 
+import io.wifi.starrailexpress.api.SRERole;
+import io.wifi.starrailexpress.api.TMMRoles;
+import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
+import io.wifi.starrailexpress.content.item.api.SREItemProperties;
 import io.wifi.starrailexpress.event.AllowPlayerDeath;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.game.modes.funny.SREDarkRoleGameMode;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.harpymodloader.events.ModdedRoleAssigned;
 import org.agmas.noellesroles.game.roles.killer.manipulator.InControlCCA;
+import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.utils.RoleUtils;
 import pro.fazeclan.river.stupid_express.StupidExpress;
 import pro.fazeclan.river.stupid_express.constants.SEModifiers;
@@ -127,13 +136,16 @@ public class SplitPersonalityHandler {
 
         ChoiceType mainChoice = mainComp.getMainPersonalityChoice();
         ChoiceType secondChoice = mainComp.getSecondPersonalityChoice();
+        ResourceLocation secondOriginalRoleId = mainComp.getSecondOriginalRoleId();
         SplitPersonalityComponent secondComp = SplitPersonalityComponent.KEY.get(secondPlayer);
 
         // 1. 双方均选择「奉献」 -> 分裂出第二人格身体，双方均复活并拥有 60 秒临时生命
         if (mainChoice == ChoiceType.SACRIFICE && secondChoice == ChoiceType.SACRIFICE) {
             splitBodyToMainLocation(mainPlayer, secondPlayer);
+            copyInventoryForTempRevive(mainPlayer, secondPlayer);
             revivePlayer(mainPlayer, mainComp);
             revivePlayer(secondPlayer, secondComp);
+            restoreSecondOriginalRoleIfNeeded(secondPlayer, secondOriginalRoleId);
 
             mainComp.setDeath(false);
             secondComp.setDeath(false);
@@ -146,7 +158,26 @@ public class SplitPersonalityHandler {
             return false;
         }
 
-        // 其余三种情况均结束双重人格状态
+        // 3. 第一人格「奉献」，第二人格「欺骗」 -> 第二人格分裂出独立身体并继承资产复活，第一人格死亡
+        if (mainChoice == ChoiceType.SACRIFICE && secondChoice == ChoiceType.BETRAY) {
+            splitBodyToMainLocation(mainPlayer, secondPlayer);
+            transferInventoryAndBalanceForBetray(mainPlayer, secondPlayer);
+            resetSplitComponent(mainPlayer);
+            resetSplitComponent(secondPlayer);
+            revivePlayer(secondPlayer, secondComp);
+            restoreSecondOriginalRoleIfNeeded(secondPlayer, secondOriginalRoleId);
+            secondPlayer.displayClientMessage(
+                    Component.translatable("msg.stupid_express.split_personality.revive")
+                            .withStyle(ChatFormatting.GREEN),
+                    true);
+            mainPlayer.displayClientMessage(
+                    Component.translatable("msg.stupid_express.split_personality.donatedied")
+                            .withStyle(ChatFormatting.RED),
+                    true);
+            return true;
+        }
+
+        // 其余两种情况均结束双重人格状态
         resetSplitComponent(mainPlayer);
         resetSplitComponent(secondPlayer);
 
@@ -167,21 +198,6 @@ public class SplitPersonalityHandler {
             return false;
         }
 
-        // 3. 第一人格「奉献」，第二人格「欺骗」 -> 第二人格分裂出独立身体并复活，第一人格死亡
-        if (mainChoice == ChoiceType.SACRIFICE && secondChoice == ChoiceType.BETRAY) {
-            splitBodyToMainLocation(mainPlayer, secondPlayer);
-            revivePlayer(secondPlayer, secondComp);
-            secondPlayer.displayClientMessage(
-                    Component.translatable("msg.stupid_express.split_personality.revive")
-                            .withStyle(ChatFormatting.GREEN),
-                    true);
-            mainPlayer.displayClientMessage(
-                    Component.translatable("msg.stupid_express.split_personality.donatedied")
-                            .withStyle(ChatFormatting.RED),
-                    true);
-            return true;
-        }
-
         // 4. 双方均选择「欺骗」 -> 双双死亡
         Component bothDieMsg = Component.translatable("msg.stupid_express.split_personality.liebothdie")
                 .withStyle(ChatFormatting.RED);
@@ -190,6 +206,81 @@ public class SplitPersonalityHandler {
         secondPlayer.setGameMode(GameType.ADVENTURE);
         GameUtils.killPlayer(secondPlayer, false, null, StupidExpress.id("split_personality"));
         return true;
+    }
+
+    private static void restoreSecondOriginalRoleIfNeeded(ServerPlayer secondPlayer, ResourceLocation savedRoleId) {
+        if (savedRoleId == null) {
+            return;
+        }
+        SRERole savedRole = TMMRoles.ROLES.get(savedRoleId);
+        if (savedRole == null) {
+            return;
+        }
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(secondPlayer.level());
+        SRERole current = game.getRole(secondPlayer);
+        if (current == null || !savedRoleId.equals(current.identifier())) {
+            RoleUtils.changeRole(secondPlayer, savedRole, false, false, false, false, true);
+        } else {
+            io.wifi.starrailexpress.cca.SRERoleDataPlayerComponent.KEY.get(secondPlayer).init();
+        }
+    }
+
+    private static boolean isUncopyableContractItem(ItemStack stack) {
+        return stack.isEmpty()
+                || stack.is(ModItems.LOAN_CONTRACT)
+                || stack.getItem() instanceof SREItemProperties.DropAndClearItem;
+    }
+
+    private static void copyInventoryForTempRevive(ServerPlayer from, ServerPlayer to) {
+        var fromInv = from.getInventory();
+        var toInv = to.getInventory();
+        toInv.clearContent();
+        for (int i = 0; i < fromInv.items.size(); i++) {
+            ItemStack s = fromInv.items.get(i);
+            if (!isUncopyableContractItem(s)) {
+                toInv.items.set(i, s.copy());
+            }
+        }
+        for (int i = 0; i < fromInv.armor.size(); i++) {
+            ItemStack s = fromInv.armor.get(i);
+            if (!isUncopyableContractItem(s)) {
+                toInv.armor.set(i, s.copy());
+            }
+        }
+        for (int i = 0; i < fromInv.offhand.size(); i++) {
+            ItemStack s = fromInv.offhand.get(i);
+            if (!isUncopyableContractItem(s)) {
+                toInv.offhand.set(i, s.copy());
+            }
+        }
+        toInv.selected = fromInv.selected;
+        to.inventoryMenu.broadcastChanges();
+    }
+
+    private static void transferInventoryAndBalanceForBetray(ServerPlayer from, ServerPlayer to) {
+        var fromInv = from.getInventory();
+        var toInv = to.getInventory();
+        toInv.clearContent();
+        for (int i = 0; i < fromInv.items.size(); i++) {
+            toInv.items.set(i, fromInv.items.get(i).copy());
+        }
+        for (int i = 0; i < fromInv.armor.size(); i++) {
+            toInv.armor.set(i, fromInv.armor.get(i).copy());
+        }
+        for (int i = 0; i < fromInv.offhand.size(); i++) {
+            toInv.offhand.set(i, fromInv.offhand.get(i).copy());
+        }
+        toInv.selected = fromInv.selected;
+        fromInv.clearContent();
+        from.inventoryMenu.broadcastChanges();
+        to.inventoryMenu.broadcastChanges();
+
+        var fromShop = SREPlayerShopComponent.KEY.get(from);
+        var toShop = SREPlayerShopComponent.KEY.get(to);
+        if (fromShop != null && toShop != null && fromShop.balance > 0) {
+            toShop.addToBalance(fromShop.balance);
+            fromShop.setBalance(0);
+        }
     }
 
     private static void splitBodyToMainLocation(ServerPlayer mainPlayer, ServerPlayer secondPlayer) {
@@ -245,6 +336,7 @@ public class SplitPersonalityHandler {
         if (player.gameMode.getGameModeForPlayer() == GameType.SPECTATOR) {
             player.setGameMode(GameType.ADVENTURE);
         }
+        SREDarkRoleGameMode.clearFollowVictory(player);
         player.setCamera(player);
     }
 

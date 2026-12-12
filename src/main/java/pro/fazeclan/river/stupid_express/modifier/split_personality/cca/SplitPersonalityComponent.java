@@ -21,11 +21,15 @@ import io.wifi.starrailexpress.game.GameUtils;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.ServerTickRateManager;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemCooldowns;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
@@ -38,9 +42,11 @@ import pro.fazeclan.river.stupid_express.StupidExpress;
 import pro.fazeclan.river.stupid_express.constants.SEModifiers;
 import pro.fazeclan.river.stupid_express.network.SplitBackCamera;
 import pro.fazeclan.river.stupid_express.network.SplitPersonalityHotbarS2CPacket;
+import pro.fazeclan.river.stupid_express.network.SplitPersonalityInventorySyncS2CPacket;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -58,6 +64,7 @@ public class SplitPersonalityComponent implements RoleComponent, ServerTickingCo
             .getOrCreate(StupidExpress.id("split_personality"), SplitPersonalityComponent.class);
 
     public static final int AUTO_SWITCH_TICKS = 1200; // 60 秒
+    public static final int SWITCH_DEBOUNCE_TICKS = 20; // 1 秒防抖
 
     public enum ChoiceType {
         NONE, // 未选择
@@ -95,8 +102,12 @@ public class SplitPersonalityComponent implements RoleComponent, ServerTickingCo
 
     private boolean isDeath = false;
 
-    // 上次同步给第二人格的快捷栏哈希（避免无变化时发包）
+    // 副人格开局原始职业 ID（合体期间沿用主人格职业，分裂时恢复自身职业）
+    private ResourceLocation secondOriginalRoleId = null;
+
+    // 上次同步给第二人格的完整背包/冷却哈希（避免无变化时发包）
     private int lastHotbarStateHash = 0;
+    private int lastInventorySyncHash = 0;
 
     public SplitPersonalityComponent(Player player) {
         this.player = player;
@@ -221,6 +232,76 @@ public class SplitPersonalityComponent implements RoleComponent, ServerTickingCo
         return isMerged() && currentActivePerson != null && currentActivePerson.equals(secondPersonality);
     }
 
+    public ResourceLocation getSecondOriginalRoleId() {
+        return secondOriginalRoleId;
+    }
+
+    public void setSecondOriginalRoleId(ResourceLocation roleId) {
+        this.secondOriginalRoleId = roleId;
+        pendingImportantSync = true;
+    }
+
+    public static boolean isMergedSecondControlling(Player player) {
+        if (player == null) {
+            return false;
+        }
+        SplitPersonalityComponent spc = KEY.maybeGet(player).orElse(null);
+        return spc != null && spc.isSecondPersonality() && spc.isSecondControllingMain();
+    }
+
+    /**
+     * 若发送者是合体期间正在掌控身体的第二人格，则映射为宿主体第一人格；否则返回原玩家。
+     */
+    public static ServerPlayer resolveBodyActor(ServerPlayer sender) {
+        if (sender == null || !(sender.level() instanceof net.minecraft.server.level.ServerLevel level)) {
+            return sender;
+        }
+        SplitPersonalityComponent spc = KEY.maybeGet(sender).orElse(null);
+        if (spc != null && spc.isSecondPersonality() && spc.isSecondControllingMain()) {
+            UUID mainId = spc.getMainPersonality();
+            if (mainId != null) {
+                ServerPlayer mainPlayer = level.getServer().getPlayerList().getPlayer(mainId);
+                if (mainPlayer != null) {
+                    return mainPlayer;
+                }
+            }
+        }
+        return sender;
+    }
+
+    /**
+     * 若宿主体第一人格当前正由第二人格掌控，则返回在线的第二人格；否则返回宿主体本身。
+     */
+    public static ServerPlayer resolveActiveController(ServerPlayer bodyPlayer) {
+        if (bodyPlayer == null || !(bodyPlayer.level() instanceof net.minecraft.server.level.ServerLevel level)) {
+            return bodyPlayer;
+        }
+        SplitPersonalityComponent spc = KEY.maybeGet(bodyPlayer).orElse(null);
+        if (spc != null && spc.isMainPersonality() && spc.isSecondControllingMain()) {
+            UUID secondId = spc.getSecondPersonality();
+            if (secondId != null) {
+                ServerPlayer secondPlayer = level.getServer().getPlayerList().getPlayer(secondId);
+                if (secondPlayer != null) {
+                    return secondPlayer;
+                }
+            }
+        }
+        return bodyPlayer;
+    }
+
+    /**
+     * 判断 {@code componentOwner} 是否为合体中的主人格且 {@code viewer} 是其合体副人格。
+     * 用于将主人格的身体组件状态自动同步给副人格客户端。
+     */
+    public static boolean isMergedPartnerViewingMain(Player componentOwner, ServerPlayer viewer) {
+        if (componentOwner == null || viewer == null || componentOwner == viewer) {
+            return false;
+        }
+        SplitPersonalityComponent spc = KEY.maybeGet(componentOwner).orElse(null);
+        return spc != null && spc.isMerged() && spc.isMainPersonality()
+                && spc.secondPersonality != null && spc.secondPersonality.equals(viewer.getUUID());
+    }
+
     public void setMainPersonalityChoice(ChoiceType choice) {
         this.mainPersonalityChoice = choice;
         sync();
@@ -262,7 +343,10 @@ public class SplitPersonalityComponent implements RoleComponent, ServerTickingCo
                 return false;
             }
         }
-        return isCurrentlyActive();
+        if (!isCurrentlyActive()) {
+            return false;
+        }
+        return (baseTickCounter - lastSwitchTick) >= SWITCH_DEBOUNCE_TICKS;
     }
 
     @Override
@@ -280,13 +364,15 @@ public class SplitPersonalityComponent implements RoleComponent, ServerTickingCo
             return;
         }
         if (!canSwitch()) {
-            int ticksLeft = AUTO_SWITCH_TICKS - (baseTickCounter - lastSwitchTick);
-            if (ticksLeft > 0) {
-                double secondsLeft = ticksLeft / 20.0;
-                serverPlayer.displayClientMessage(
-                        Component.translatable("msg.stupid_express.split_personality.cooldown",
-                                String.format("%.1f", secondsLeft)).withStyle(ChatFormatting.RED),
-                        true);
+            if (isCurrentlyActive()) {
+                int ticksLeft = SWITCH_DEBOUNCE_TICKS - (baseTickCounter - lastSwitchTick);
+                if (ticksLeft > 0) {
+                    double secondsLeft = ticksLeft / 20.0;
+                    serverPlayer.displayClientMessage(
+                            Component.translatable("msg.stupid_express.split_personality.cooldown",
+                                    String.format("%.1f", secondsLeft)).withStyle(ChatFormatting.RED),
+                            true);
+                }
             }
             return;
         }
@@ -319,6 +405,7 @@ public class SplitPersonalityComponent implements RoleComponent, ServerTickingCo
         mainComp.sync();
         secondComp.sync();
         sendHotbarToSecond(mainPlayer, secondPlayer, true);
+        sendInventoryAndCooldownsToSecond(mainPlayer, secondPlayer, true);
     }
 
     /**
@@ -386,7 +473,9 @@ public class SplitPersonalityComponent implements RoleComponent, ServerTickingCo
         this.isDeath = false;
         this.lastSyncTick = 0;
         this.pendingImportantSync = false;
+        this.secondOriginalRoleId = null;
         this.lastHotbarStateHash = 0;
+        this.lastInventorySyncHash = 0;
         sync();
     }
 
@@ -440,6 +529,11 @@ public class SplitPersonalityComponent implements RoleComponent, ServerTickingCo
         } else {
             this.baseTickCounter = 0;
         }
+        if (tag.contains("second_original_role")) {
+            this.secondOriginalRoleId = ResourceLocation.tryParse(tag.getString("second_original_role"));
+        } else {
+            this.secondOriginalRoleId = null;
+        }
         this.lastSyncTick = this.baseTickCounter;
         this.pendingImportantSync = false;
     }
@@ -460,6 +554,9 @@ public class SplitPersonalityComponent implements RoleComponent, ServerTickingCo
         tag.putBoolean("is_death", this.isDeath);
         tag.putInt("temp_revival_start_tick", this.temporaryRevivalStartTick);
         tag.putInt("base_tick_counter", this.baseTickCounter);
+        if (this.secondOriginalRoleId != null) {
+            tag.putString("second_original_role", this.secondOriginalRoleId.toString());
+        }
     }
 
     @Override
@@ -556,6 +653,7 @@ public class SplitPersonalityComponent implements RoleComponent, ServerTickingCo
             }
 
             sendHotbarToSecond(sp, secondPlayer, false);
+            sendInventoryAndCooldownsToSecond(sp, secondPlayer, false);
 
             int ticksSinceLastSync = baseTickCounter - lastSyncTick;
             if (needsSync || ticksSinceLastSync >= 40) {
@@ -579,10 +677,13 @@ public class SplitPersonalityComponent implements RoleComponent, ServerTickingCo
             if (sp.getCamera() != mainPlayer) {
                 sp.setCamera(mainPlayer);
             }
-            // 若偏离过远（例如刚分配或跨区），将旁观实体拉回主体附近确保区块与语音一致
-            if (sp.serverLevel() != mainPlayer.serverLevel() || sp.distanceToSqr(mainPlayer) > 256.0) {
+            // 同维度每 tick 无声对齐旁观服务端坐标，避免 teleportTo 干扰客户端镜头，同时保证距离校验/容器/语音精准
+            if (sp.serverLevel() != mainPlayer.serverLevel()) {
                 sp.teleportTo(mainPlayer.serverLevel(), mainPlayer.getX(), mainPlayer.getY(), mainPlayer.getZ(),
                         sp.getYRot(), sp.getXRot());
+            } else if (sp.distanceToSqr(mainPlayer) > 0.01) {
+                sp.absMoveTo(mainPlayer.getX(), mainPlayer.getY(), mainPlayer.getZ(), sp.getYRot(), sp.getXRot());
+                sp.serverLevel().getChunkSource().move(sp);
             }
 
             if (needsSync) {
@@ -603,6 +704,47 @@ public class SplitPersonalityComponent implements RoleComponent, ServerTickingCo
             lastHotbarStateHash = hash;
             ServerPlayNetworking.send(secondPlayer,
                     new SplitPersonalityHotbarS2CPacket(mainPlayer.getInventory().selected, items));
+        }
+    }
+
+    public void sendInventoryAndCooldownsToSecond(ServerPlayer mainPlayer, ServerPlayer secondPlayer, boolean force) {
+        int hash = mainPlayer.getInventory().selected * 31;
+        List<ItemStack> allItems = new ArrayList<>(SplitPersonalityInventorySyncS2CPacket.TOTAL_SLOTS);
+        for (int i = 0; i < 36; i++) {
+            ItemStack stack = mainPlayer.getInventory().getItem(i);
+            allItems.add(stack);
+            hash = hash * 31 + ItemStack.hashItemAndComponents(stack);
+        }
+        for (int i = 0; i < 4; i++) {
+            ItemStack armor = mainPlayer.getInventory().armor.get(i);
+            allItems.add(armor);
+            hash = hash * 31 + ItemStack.hashItemAndComponents(armor);
+        }
+        ItemStack offhand = mainPlayer.getInventory().offhand.get(0);
+        allItems.add(offhand);
+        hash = hash * 31 + ItemStack.hashItemAndComponents(offhand);
+
+        ItemCooldowns cooldowns = mainPlayer.getCooldowns();
+        List<SplitPersonalityInventorySyncS2CPacket.CooldownEntry> cdEntries = new ArrayList<>();
+        int tickCount = cooldowns.tickCount;
+        boolean periodicCooldownResync = false;
+        for (Map.Entry<Item, ItemCooldowns.CooldownInstance> e : cooldowns.cooldowns.entrySet()) {
+            int remaining = e.getValue().endTime - tickCount;
+            if (remaining > 0) {
+                ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(e.getKey());
+                cdEntries.add(new SplitPersonalityInventorySyncS2CPacket.CooldownEntry(itemId, remaining));
+                hash = hash * 31 + itemId.hashCode();
+                hash = hash * 31 + e.getValue().endTime;
+                if (remaining % 20 == 0) {
+                    periodicCooldownResync = true;
+                }
+            }
+        }
+
+        if (force || periodicCooldownResync || hash != lastInventorySyncHash) {
+            lastInventorySyncHash = hash;
+            ServerPlayNetworking.send(secondPlayer,
+                    new SplitPersonalityInventorySyncS2CPacket(mainPlayer.getInventory().selected, allItems, cdEntries));
         }
     }
 
