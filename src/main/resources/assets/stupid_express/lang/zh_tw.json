@@ -20,6 +20,7 @@
   "item.stupid_express.large_oil_can.tooltip": "一次性消耗品；右鍵遙控投擲，落地後為4.5格內其他玩家澆油；冷卻60秒",
   "item.stupid_express.large_oil_can.control": "大油罐：WASD/視角操控，空格上升，潛行下降；落地澆油",
   "entity.stupid_express.large_oil_can": "大油罐",
+  "entity.stupid_express.twin_children_seat": "雙子座椅",
   "item.stupid_express.lighter": "打火機",
   "item.stupid_express.lighter.tooltip": "打火機沒有冷卻，給其他存活玩家中的80%%澆上汽油後即可右鍵點火\n人數不足時第一次右鍵只會收到警告，3秒內再次右鍵會點火失敗燒死自己\n點火成功後會點燃所有被澆油的玩家，並開啟80秒的縱火犯時刻",
   "item.stupid_express.lighter.used": "你點燃了已標記的玩家，縱火時刻開始。",

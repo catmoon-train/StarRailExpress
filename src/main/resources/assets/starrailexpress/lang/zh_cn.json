@@ -4963,6 +4963,8 @@
   "entity.starrailexpress.train_dummy.shield_layers": "假人当前拥有 %s 层护盾",
   "entity.starrailexpress.train_dummy.timed_shield": "假人当前拥有 %s 层限时护盾，护盾倒计时：%s",
   "entity.starrailexpress.train_dummy.weak_shield": "假人当前拥有 %s 层弱效护盾，护盾倒计时：%s，可格挡的死因：%s",
+  "entity.trainmurdermystery.custom_throwable": "自定义投掷物",
+  "entity.trainmurdermystery.zipline_rider": "索道乘坐者",
   "screen.starrailexpress.train_dummy.title": "列车假人",
   "screen.starrailexpress.train_dummy.skin": "假人皮肤归属",
   "screen.starrailexpress.train_dummy.corpse": "死亡变尸体",
