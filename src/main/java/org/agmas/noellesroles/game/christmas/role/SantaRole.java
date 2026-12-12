@@ -7,8 +7,10 @@ import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.util.ShopEntry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.game.christmas.ChristmasItems;
+import org.agmas.noellesroles.game.christmas.ChristmasRuntime;
 
 import java.util.List;
 
@@ -25,8 +27,7 @@ public final class SantaRole extends CustomWinnerRole {
         setDefaultMax(1);
         setCanSetSpawnInfoInConfig(false);
         setCanBeRandomedByOtherRoles(false);
-        setCanSpawnInMap((map, settings) -> org.agmas.noellesroles.game.christmas.ChristmasRuntime.isChristmasMap(map, settings));
-        // 仅「圣诞地图」刷新：打开 christmasEventEnabled 的地图自带 CHRISTMAS 特性标签。
+        setCanSpawnInMap((map, settings) -> ChristmasRuntime.isChristmasMap(map, settings));
         setSpecialMapRole(io.wifi.starrailexpress.api.AreasSettingUtils.MapSpecialFeatures.CHRISTMAS);
     }
 
@@ -37,13 +38,24 @@ public final class SantaRole extends CustomWinnerRole {
 
     @Override public boolean canBeRandomed() { return false; }
 
-    @Override public List<ShopEntry> getShopEntries(net.minecraft.world.entity.player.Player player) {
-        int price = player instanceof ServerPlayer p && org.agmas.noellesroles.game.christmas.ChristmasRuntime.session(p.serverLevel()) != null ? org.agmas.noellesroles.game.christmas.ChristmasRuntime.session(p.serverLevel()).tier.santaQuickPackCost : 30;
-        return List.of(new ShopEntry(new ItemStack(ChristmasItems.WISH_GIFT_BOX), price, ShopEntry.Type.TOOL) {
-            @Override public boolean onBuy(net.minecraft.world.entity.player.Player buyer) {
-                return buyer instanceof ServerPlayer p && SantaHandler.pack(p, true);
-            }
-        });
+    @Override
+    public List<ShopEntry> getShopEntries(Player player) {
+        int quickCost = player instanceof ServerPlayer p && ChristmasRuntime.session(p.serverLevel()) != null
+                ? ChristmasRuntime.session(p.serverLevel()).tier.santaQuickPackCost : 30;
+        int surpriseCost = Math.max(15, quickCost - 10);
+        return List.of(
+                new ShopEntry(new ItemStack(ChristmasItems.WISH_GIFT_BOX), quickCost, ShopEntry.Type.TOOL) {
+                    @Override public boolean onBuy(Player buyer) {
+                        return buyer instanceof ServerPlayer p && SantaHandler.pack(p, true);
+                    }
+                },
+                new ShopEntry(new ItemStack(ChristmasItems.SURPRISE_GIFT_BOX), surpriseCost, ShopEntry.Type.TOOL) {
+                    @Override public boolean onBuy(Player buyer) {
+                        return buyer instanceof ServerPlayer p && SantaHandler.packSurprise(p);
+                    }
+                },
+                ChristmasRoleRules.shop(ID, ChristmasItems.PARTY_BELL, 25)
+        );
     }
 
     @Override public GameUtils.WinStatus checkWin(ServerPlayer player, GameUtils.WinStatus original) {

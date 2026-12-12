@@ -64,13 +64,6 @@ public final class ChristmasRuntime {
 
     public static Session session(ServerLevel level) { return SESSIONS.get(level); }
 
-    /**
-     * 圣诞地图判定：地图设置里打开 {@code christmasEventEnabled}（圣诞节活动总开关）即算「圣诞地图」。
-     * <p>
-     * 该开关同时会让地图自带 {@link MapSpecialFeatures#CHRISTMAS} 特性标签
-     * （见 {@code SRERole#getMapFeatures}，与小游戏任务地图同理），因此地图作者不需要再手动勾选标签。
-     * 活动运行时与三个圣诞节职业的刷新条件共用本判定，避免出现「活动在跑但职业没刷」这类半残状态。
-     */
     public static boolean isChristmasMap(String mapId, AreasSettings settings) {
         if (settings == null || !settings.christmasEventEnabled) return false;
         return SRERole.getMapFeatures(mapId, settings).contains(MapSpecialFeatures.CHRISTMAS);
@@ -113,7 +106,6 @@ public final class ChristmasRuntime {
         OnGameStarted.EVENT.register(ChristmasRuntime::start);
         OnTrainAreaHaveReseted.EVENT.register(level -> {
             Session session = session(level);
-            // 开局事件后同一 tick 还会发出地图初始化通知，不能清掉新局。
             if (session == null || session.started != level.getGameTime()) clear(level);
         });
         ServerWorldEvents.UNLOAD.register((server, level) -> clear(level));
@@ -132,12 +124,18 @@ public final class ChristmasRuntime {
             Session session = session(serverPlayer.serverLevel());
             InteractionResult result = session.gifts.interact(serverPlayer, hit.getBlockPos());
             if (result != InteractionResult.PASS) return result;
-            result = session.trees.interact(serverPlayer, hit.getBlockPos());
-            if (result != InteractionResult.PASS) return result;
+            // ChristmasTreeLogBlock 自身已覆写 useItemOn/useWithoutItem；此处仅兼容配置在 christmas.json 中的非方块树坐标。
+            if (!(level.getBlockState(hit.getBlockPos()).getBlock() instanceof ChristmasTreeLogBlock)
+                    && session.trees.hasConfiguredTree(hit.getBlockPos())) {
+                result = session.trees.interact(serverPlayer, hit.getBlockPos());
+                if (result != InteractionResult.PASS) return result;
+            }
             ItemStack stack = serverPlayer.getMainHandItem();
             boolean coal = stack.is(ChristmasItems.COAL_BOMB_GIFT_BOX);
-            if ((coal || stack.is(ChristmasItems.PRANK_GIFT_BOX)) && session.gifts.place(serverPlayer, hit.getBlockPos().relative(hit.getDirection()), coal)) {
-                stack.shrink(1); return InteractionResult.CONSUME;
+            if ((coal || stack.is(ChristmasItems.PRANK_GIFT_BOX))
+                    && session.gifts.place(serverPlayer, hit.getBlockPos().relative(hit.getDirection()), coal)) {
+                stack.shrink(1);
+                return InteractionResult.CONSUME;
             }
             return InteractionResult.PASS;
         });
@@ -150,7 +148,6 @@ public final class ChristmasRuntime {
         SRERole goblin = TMMRoles.ROLES.get(GoblinRole.ID);
         SRERole reindeer = TMMRoles.ROLES.get(ReindeerRole.ID);
         SRERole santa = TMMRoles.ROLES.get(SantaRole.ID);
-        // 先保证每种职业至多一个，即使其他职业选择流程预先放入了活动职业。
         keepUnique(roles, goblin, TMMRoles.KILLER);
         keepUnique(roles, reindeer, TMMRoles.CIVILIAN);
         keepUnique(roles, santa, TMMRoles.CIVILIAN);
@@ -216,12 +213,14 @@ public final class ChristmasRuntime {
             GoblinHandler.tick(level);
             ReindeerHandler.tick(level);
             session.bombs.tick();
+            ChristmasFx.tick(level);
         }
         if (level.getGameTime() % 20 == 0) ChristmasNetwork.sync(level);
     }
 
     public static void clear(ServerLevel level) {
         STARTING.remove(level);
+        ChristmasFx.clear(level);
         Session session = SESSIONS.remove(level);
         if (session == null) return;
         session.gifts.clear();

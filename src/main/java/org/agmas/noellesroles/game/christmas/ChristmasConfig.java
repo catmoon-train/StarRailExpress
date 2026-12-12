@@ -19,11 +19,14 @@ import java.util.function.Consumer;
 public final class ChristmasConfig {
     private static final Logger LOGGER = LoggerFactory.getLogger(ChristmasConfig.class);
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    public TierConfig small = new TierConfig(1,8,4,600,4,2,500,30,1,30,500,4,60,130,2,1300,80,800,8,240,600,70,10,60);
-    public TierConfig medium = new TierConfig(2,15,7,600,6,3,360,25,2,36,360,7,50,115,3,1000,70,600,10,180,480,80,12,75);
-    public TierConfig large = new TierConfig(3,22,10,600,8,4,280,20,2,40,240,10,45,100,4,800,64,440,12,140,400,90,15,90);
+    public TierConfig small = new TierConfig(1, 8, 4, 600, 4, 2, 200, 30, 2, 30, 500, 4, 60, 130, 2, 1300, 80, 800, 8, 240, 600, 70, 10, 60);
+    public TierConfig medium = new TierConfig(2, 15, 7, 600, 6, 3, 180, 25, 3, 36, 360, 7, 50, 115, 3, 1000, 70, 600, 10, 180, 480, 80, 12, 75);
+    public TierConfig large = new TierConfig(3, 22, 10, 600, 8, 4, 160, 20, 3, 40, 240, 10, 45, 100, 4, 800, 64, 440, 12, 140, 400, 90, 15, 90);
     public int giftBellPoints = 2;
     public int treeCooldownTicks = 100;
+    public int treeWishCooldownTicks = 900;
+    public int santaCheerTarget = 100;
+    public int goblinTreeTrapCooldownTicks = 700;
     public int giftLifetimeTicks = 1200;
     public List<Position> treePositions = new ArrayList<>();
     public List<Position> giftPositions = new ArrayList<>();
@@ -42,7 +45,6 @@ public final class ChristmasConfig {
                 return defaults;
             }
             JsonObject json = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
-            // 嵌套档位的部分配置也应继承对应档位（而非小档位）的默认值。
             JsonObject defaults = GSON.toJsonTree(new ChristmasConfig()).getAsJsonObject();
             for (String name : List.of("small", "medium", "large")) {
                 if (!json.has(name) || !json.get(name).isJsonObject()) continue;
@@ -85,6 +87,9 @@ public final class ChristmasConfig {
         large = validateTier(large, defaults.large, "large", warn);
         giftBellPoints = bounded(giftBellPoints, 0, 1000, defaults.giftBellPoints, "giftBellPoints", warn);
         treeCooldownTicks = bounded(treeCooldownTicks, 1, 72000, defaults.treeCooldownTicks, "treeCooldownTicks", warn);
+        treeWishCooldownTicks = bounded(treeWishCooldownTicks, 20, 72000, defaults.treeWishCooldownTicks, "treeWishCooldownTicks", warn);
+        santaCheerTarget = bounded(santaCheerTarget, 20, 1000, defaults.santaCheerTarget, "santaCheerTarget", warn);
+        goblinTreeTrapCooldownTicks = bounded(goblinTreeTrapCooldownTicks, 20, 72000, defaults.goblinTreeTrapCooldownTicks, "goblinTreeTrapCooldownTicks", warn);
         giftLifetimeTicks = bounded(giftLifetimeTicks, 20, 72000, defaults.giftLifetimeTicks, "giftLifetimeTicks", warn);
         treePositions = clean(treePositions);
         giftPositions = clean(giftPositions);
@@ -139,7 +144,7 @@ public final class ChristmasConfig {
         public int goblinSwapCooldownTicks, goblinMaxActivePranks, goblinPrankPrice, goblinCoalBombPrice, goblinCoalBombMaxPerRound, goblinCoalBombCooldownTicks, goblinCoalBombFuseTicks, goblinStealCooldownTicks;
         public double reindeerSenseRadius;
         public int reindeerDisarmCooldownTicks, reindeerDashCooldownTicks, reindeerDashDurationTicks, bellBaseReward, bellRoundCap;
-        public TierConfig() { this(1,8,4,600,4,2,500,30,1,30,500,4,60,130,2,1300,80,800,8,240,600,70,10,60); }
+        public TierConfig() { this(1,8,4,600,4,2,200,30,2,30,500,4,60,130,2,1300,80,800,8,240,600,70,10,60); }
         public TierConfig(int trees,int ornaments,int gifts,int giftCooldown,int deliveries,int visible,int pack,int quick,int bag,int escape,int swap,int pranks,int prankPrice,int bombPrice,int bombMax,int bombCooldown,int fuse,int steal,double radius,int disarm,int dash,int duration,int base,int cap) {
             activeTrees=trees; chimeOrnamentThreshold=ornaments; chimeGiftSpawnCount=gifts; publicGiftCooldownTicks=giftCooldown;
             santaTargetDeliveries=deliveries; santaVisibleWishlistCount=visible; santaPackCooldownTicks=pack; santaQuickPackCost=quick; santaBagCapacity=bag; santaEscapeInvulnTicks=escape;

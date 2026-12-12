@@ -96,7 +96,7 @@ public final class GoblinHandler {
         }
         if (!StealRules.canTransfer(!choices.isEmpty(), goblin.getInventory().getFreeSlot() >= 0, data.cooldown)) return false;
         ItemStack source = choices.get(goblin.getRandom().nextInt(choices.size()));
-        ItemStack moved = source.is(ChristmasItems.WISH_GIFT_BOX) || source.is(ChristmasItems.PUBLIC_GIFT_BOX) ? new ItemStack(ChristmasItems.PRANK_GIFT_BOX) : source.copyWithCount(1);
+        ItemStack moved = source.is(ChristmasItems.WISH_GIFT_BOX) || source.is(ChristmasItems.SURPRISE_GIFT_BOX) || source.is(ChristmasItems.PUBLIC_GIFT_BOX) ? new ItemStack(ChristmasItems.PRANK_GIFT_BOX) : source.copyWithCount(1);
         if (!goblin.getInventory().add(moved) || !moved.isEmpty()) return false;
         SantaHandler.giftStolen(target, source);
         source.shrink(1);

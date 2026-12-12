@@ -130,6 +130,15 @@ public final class GiftBoxManager {
         if (gift.real && isRole(player, "christmas_goblin") && player.isShiftKeyDown()) {
             return GoblinHandler.swap(player, pos) ? InteractionResult.CONSUME : InteractionResult.FAIL;
         }
+        if (!gift.real && player.getMainHandItem().is(ChristmasItems.DEFUSER)) {
+            player.getMainHandItem().shrink(1);
+            gifts.remove(pos);
+            gift.discard();
+            io.wifi.starrailexpress.cca.SREPlayerShopComponent.KEY.get(player).addToBalance(25);
+            ChristmasRuntime.reward(player, 5);
+            player.level().playSound(null, pos, net.minecraft.sounds.SoundEvents.SHEEP_SHEAR, net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.2f);
+            return InteractionResult.CONSUME;
+        }
         if (!gift.real && isRole(player, "christmas_reindeer")) {
             return ReindeerHandler.disarm(player, pos) ? InteractionResult.CONSUME : InteractionResult.FAIL;
         }
@@ -138,6 +147,7 @@ public final class GiftBoxManager {
         if (gift.real) GiftLootRules.reward(player);
         else if (gift.coal) ChristmasRuntime.session(level).bombs.arm(player, gift.owner);
         else {
+            ChristmasFx.playTrickPop(level, Vec3.atCenterOf(pos).add(0, 0.4, 0));
             GiftLootRules.prank(player);
             ServerPlayer owner = gift.owner == null ? null : level.getServer().getPlayerList().getPlayer(gift.owner);
             if (owner != null) ChristmasRuntime.reward(owner,3);

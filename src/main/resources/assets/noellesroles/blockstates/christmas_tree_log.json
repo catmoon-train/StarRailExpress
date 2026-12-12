@@ -1,5 +1,40 @@
 {
   "variants": {
-    "": { "model": "noellesroles:block/christmas_tree_log" }
+    "part=0": {
+      "model": "noellesroles:block/christmas_tree_lower"
+    },
+    "part=1": {
+      "model": "noellesroles:block/christmas_tree_part_empty"
+    },
+    "part=2": {
+      "model": "noellesroles:block/christmas_tree_part_empty"
+    },
+    "part=3": {
+      "model": "noellesroles:block/christmas_tree_part_empty"
+    },
+    "part=4": {
+      "model": "noellesroles:block/christmas_tree_part_empty"
+    },
+    "part=5": {
+      "model": "noellesroles:block/christmas_tree_part_empty"
+    },
+    "part=6": {
+      "model": "noellesroles:block/christmas_tree_part_empty"
+    },
+    "part=7": {
+      "model": "noellesroles:block/christmas_tree_part_empty"
+    },
+    "part=8": {
+      "model": "noellesroles:block/christmas_tree_part_empty"
+    },
+    "part=9": {
+      "model": "noellesroles:block/christmas_tree_part_empty"
+    },
+    "part=10": {
+      "model": "noellesroles:block/christmas_tree_upper"
+    },
+    "part=11": {
+      "model": "noellesroles:block/christmas_tree_part_empty"
+    }
   }
 }
