@@ -97,7 +97,7 @@ public final class ScattererPossessionPost {
     }
 
     private static void fallback(int stage, float intensity, float darkness, float approach, float blink, float aspect) {
-        if (stage != 3) darkness = intensity * (stage == 2 ? .17F : .055F);
+        if (stage != 3) darkness = intensity * (stage == 2 ? .18F : .065F);
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
@@ -111,15 +111,23 @@ public final class ScattererPossessionPost {
         RenderSystem.applyModelViewMatrix();
         try {
             BufferBuilder out = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
-            v(out, -1, -1, 0, 0, 0, darkness); v(out, 1, -1, 0, 0, 0, darkness); v(out, 1, 1, 0, 0, 0, darkness);
-            v(out, -1, -1, 0, 0, 0, darkness); v(out, 1, 1, 0, 0, 0, darkness); v(out, -1, 1, 0, 0, 0, darkness);
-            float sx = Mth.lerp(approach, .08F, .33F) / aspect, sy = Mth.lerp(approach, .035F, .17F) * blink;
-            for (int side : stage == 3 ? new int[]{-1, 1} : new int[0]) {
-                float cx = side * Mth.lerp(approach, .15F, .52F) / aspect;
-                ellipse(out, cx, sx * 1.2F, sy * 1.65F, .42F, .035F, .075F, darkness * .29F);
-                ellipse(out, cx, sx, sy, .93F, .26F, .21F, darkness);
-                ellipse(out, cx + sx * .07F, sx * .26F, sy * .91F, .35F, .015F, .045F, darkness);
-                ellipse(out, cx + sx * .09F, sx * .11F, sy * .8F, .04F, .004F, .012F, darkness);
+            quad(out, -1, -1, 1, 1, 0, 0, 0, darkness);
+            if (stage != 3) {
+                // Iris 光影回退路径：四角体素阶梯暗角括号
+                float er = stage == 2 ? .55F : .14F, eg = stage == 2 ? .08F : .68F, eb = stage == 2 ? .14F : .64F;
+                float ea = intensity * .22F;
+                for (int sx : new int[]{-1, 1}) {
+                    for (int sy : new int[]{-1, 1}) {
+                        quad(out, sx * .96F, sy * .96F, sx * .76F, sy * .90F, er, eg, eb, ea);
+                        quad(out, sx * .96F, sy * .96F, sx * .92F, sy * .68F, er, eg, eb, ea);
+                    }
+                }
+            } else {
+                float sx = Mth.lerp(approach, .08F, .33F) / aspect, sy = Mth.lerp(approach, .035F, .17F) * blink;
+                for (int side : new int[]{-1, 1}) {
+                    float cx = side * Mth.lerp(approach, .15F, .52F) / aspect;
+                    voxelEye(out, cx, sx, sy, darkness);
+                }
             }
             BufferUploader.drawWithShader(out.buildOrThrow());
         } finally {
@@ -129,13 +137,25 @@ public final class ScattererPossessionPost {
         }
     }
 
-    private static void ellipse(BufferBuilder out, float cx, float sx, float sy, float r, float g, float b, float a) {
-        for (int i = 0; i < 32; i++) {
-            float phi = i * Mth.TWO_PI / 32, next = (i + 1) * Mth.TWO_PI / 32;
-            v(out, cx, .08F, r, g, b, a);
-            v(out, cx + Mth.cos(phi) * sx, .08F + Mth.sin(phi) * sy, r, g, b, a);
-            v(out, cx + Mth.cos(next) * sx, .08F + Mth.sin(next) * sy, r, g, b, a);
+    private static void voxelEye(BufferBuilder out, float cx, float sx, float sy, float a) {
+        int steps = 7;
+        for (int i = -steps; i <= steps; i++) {
+            float u = i / (float) steps;
+            float x0 = cx + (i - 0.5F) * (sx / steps);
+            float x1 = cx + (i + 0.5F) * (sx / steps);
+            float h = sy * (1F - Math.abs(u) * 0.72F);
+            quad(out, x0, .08F - h * 1.35F, x1, .08F + h * 1.35F, .42F, .035F, .075F, a * .32F);
+            quad(out, x0, .08F - h, x1, .08F + h, .93F, .26F, .21F, a);
         }
+        quad(out, cx + sx * .04F - sx * .22F, .08F - sy * .85F, cx + sx * .04F + sx * .22F, .08F + sy * .85F, .52F, .04F, .09F, a);
+        quad(out, cx + sx * .06F - sx * .10F, .08F - sy * .70F, cx + sx * .06F + sx * .10F, .08F + sy * .70F, .04F, .004F, .012F, a);
+    }
+
+    private static void quad(BufferBuilder out, float x0, float y0, float x1, float y1, float r, float g, float b, float a) {
+        float lx = Math.min(x0, x1), rx = Math.max(x0, x1);
+        float by = Math.min(y0, y1), ty = Math.max(y0, y1);
+        v(out, lx, by, r, g, b, a); v(out, rx, by, r, g, b, a); v(out, rx, ty, r, g, b, a);
+        v(out, lx, by, r, g, b, a); v(out, rx, ty, r, g, b, a); v(out, lx, ty, r, g, b, a);
     }
 
     private static void v(BufferBuilder out, float x, float y, float r, float g, float b, float a) {

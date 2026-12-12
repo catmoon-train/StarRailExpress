@@ -3,6 +3,7 @@ package org.agmas.noellesroles.mixin.roles.scatterer;
 import net.minecraft.network.protocol.PacketUtils;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.network.protocol.game.ServerboundSwingPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import org.agmas.noellesroles.role_data.killer.ScattererRoleData;
@@ -21,6 +22,17 @@ public abstract class ScattererMovePacketMixin {
         PacketUtils.ensureRunningOnSameThread(packet, (ServerGamePacketListenerImpl)(Object)this, player.serverLevel());
         var data = ScattererRoleData.get(player);
         if (ScattererRoleData.possessed(player) || data != null && data.moving()) ci.cancel();
+    }
+
+    @Inject(method = "handleAnimate", at = @At("HEAD"), cancellable = true)
+    private void scatterer$shadowSwing(ServerboundSwingPacket packet, CallbackInfo ci) {
+        PacketUtils.ensureRunningOnSameThread(packet, (ServerGamePacketListenerImpl)(Object)this, player.serverLevel());
+        if (ScattererRoleData.possessed(player)) { ci.cancel(); return; }
+        var data = ScattererRoleData.get(player);
+        if (data != null && data.shadow()) {
+            data.tryPossessByAim(player);
+            ci.cancel();
+        }
     }
 
     @Inject(method = "handlePlayerAction", at = @At("HEAD"), cancellable = true)

@@ -68,6 +68,7 @@ public final class ScattererRoleScreenExtension implements RoleInventoryScreenEx
         ScattererRoleData data = game != null && game.isRunning() && game.isRole(screen.player, ModRoles.SCATTERER)
                 && SREClient.isPlayerAliveAndInSurvival() ? RoleData.getNullable(ScattererRoleData.class, screen.player) : null;
         boolean visible = data != null && !screen.isMenuOpen;
+        boolean enabled = visible && data.canChooseForm();
         if (visible && !data.getUnlocked().equals(unlocked)) {
             UUID prior = targets.isEmpty() ? null : targets.get(selected);
             unlocked = Map.copyOf(data.getUnlocked());
@@ -79,13 +80,26 @@ public final class ScattererRoleScreenExtension implements RoleInventoryScreenEx
             selected = prior == null ? 0 : Math.max(0, targets.indexOf(prior));
             updateTargetLabel();
         }
-        for (Button widget : widgets) {
+        for (int i = 0; i < widgets.size(); i++) {
+            Button widget = widgets.get(i);
             widget.visible = visible;
-            widget.active = visible;
+            widget.active = enabled;
+            if (i < FORMS.length) {
+                Component name = Component.translatable(KEY + FORMS[i]);
+                widget.setMessage(visible && data.displayedForm() == i ? name.copy().withStyle(net.minecraft.ChatFormatting.AQUA) : name);
+            }
         }
         if (targetButton != null) {
-            targetButton.active = visible && !targets.isEmpty();
-            previousTarget.active = nextTarget.active = visible && targets.size() > 1;
+            targetButton.active = enabled && !targets.isEmpty();
+            previousTarget.active = nextTarget.active = enabled && targets.size() > 1;
+            if (!targets.isEmpty() && visible && data.displayedForm() == 4
+                    && java.util.Objects.equals(targets.get(selected), data.displayedFace())) {
+                targetButton.setMessage(Component.translatable(KEY + "player",
+                        unlocked.get(targets.get(selected)), selected + 1, targets.size())
+                        .withStyle(net.minecraft.ChatFormatting.AQUA));
+            } else {
+                updateTargetLabel();
+            }
         }
     }
 

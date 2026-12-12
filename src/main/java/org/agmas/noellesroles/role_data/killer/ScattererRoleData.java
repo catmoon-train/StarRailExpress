@@ -2,6 +2,7 @@ package org.agmas.noellesroles.role_data.killer;
 
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.anticheat.ClickAntiCheat;
+import io.wifi.starrailexpress.api.RoleSkill;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.api.data.RoleDataContext;
 import io.wifi.starrailexpress.api.impl.SimpleRoleData;
@@ -17,18 +18,19 @@ import io.wifi.starrailexpress.index.TMMItems;
 import io.wifi.starrailexpress.morph.MorphApi;
 import io.wifi.starrailexpress.plush.PlushEquipmentIdentity;
 import io.wifi.starrailexpress.training.TrainingRules;
-import io.wifi.starrailexpress.util.ParticleFx;
 import net.exmo.sre.meeting.MeetingManager;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.player.*;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -51,6 +53,7 @@ import org.agmas.noellesroles.game.roles.killer.scatterer.ScattererMotion;
 import org.agmas.noellesroles.game.roles.killer.scatterer.ScattererVisuals;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModItems;
+import org.agmas.noellesroles.packet.ScattererSyncS2CPayload;
 import org.agmas.noellesroles.role.ModRoles;
 import org.jetbrains.annotations.Nullable;
 
@@ -73,16 +76,17 @@ public final class ScattererRoleData extends SimpleRoleData {
     private static final class Purchase { int count; long nextCore; }
     private Phase phase = Phase.HUMAN;
     private long deadline, readyAt, inputAt = -100, lastHit = -100, nextPossess;
+    private int totalDuration = 1;
     public int corePurchasedCount;
-    private int form, hits;
+    private int form, hits, lastSeq, buttons, pendingJump;
     private float side, forward, yaw, pitch;
-    private double fall;
-    private Direction surface;
+    private ScattererMotion.State motionState;
     private Vec3 anchor, safe, reformPoint;
-    private float anchorYaw, anchorPitch;
     private ServerLevel activeLevel;
     private boolean morph, oldGravity;
     private UUID borrowedTarget;
+    private int preferredForm;
+    private UUID preferredFace;
     private final Map<UUID, String> unlocked = new LinkedHashMap<>();
     private final Set<UUID> copiedBodies = new HashSet<>();
     private final PoseFrame[] history = new PoseFrame[DELAY + 1];
@@ -106,8 +110,16 @@ public final class ScattererRoleData extends SimpleRoleData {
     public static int coreCooldown(int count) { return ScattererNeedleRules.cooldownSeconds(count); }
     public static int coreLimit(int count) { return ScattererNeedleRules.purchaseLimit(count); }
     public Map<UUID, String> getUnlocked() { return Collections.unmodifiableMap(unlocked); }
+    public Phase phase() { return phase; }
     public boolean moving() { return phase != Phase.HUMAN; }
     public boolean shadow() { return phase == Phase.SHADOW; }
+    public int activeForm() { return form; }
+    public boolean isImmobileForm() { return phase == Phase.COLLAPSED || (phase == Phase.SCATTER && form == 3); }
+    public int displayedForm() { return phase == Phase.HUMAN || phase == Phase.TRANSITION ? preferredForm : form; }
+    public @Nullable UUID displayedFace() { return phase == Phase.HUMAN || phase == Phase.TRANSITION ? preferredFace : borrowedTarget; }
+    public boolean canChooseForm() { return phase == Phase.HUMAN || phase == Phase.SCATTER || phase == Phase.TRANSITION; }
+    public static double landingRange(Player p) { return 5.5 + tier(p); }
+
     public int hitboxForm() {
         return switch (phase) {
             case SCATTER -> form;
@@ -276,19 +288,37 @@ public final class ScattererRoleData extends SimpleRoleData {
         if (!canAct(p)) return false;
         if (phase == Phase.HUMAN) {
             if (now(p) < readyAt || GameUtils.getTicksFromGameStart(p.level()) < 400) return false;
-            if (!ScattererMotion.standing(p, p.position())) return false;
+            Vec3 startPos = ScattererMotion.resolveStartPos(p);
+            if (startPos == null) return false;
+            if (startPos.distanceToSqr(p.position()) > 1e-6) sendPosition(p, startPos, p.getYRot(), p.getXRot());
             enter(p, Phase.TRANSITION, 12);
-            ScattererVisuals.send(p, 14, p.position(), 12);
+            ScattererVisuals.send(p, 14, startPos, 12);
             return true;
         }
         if (phase != Phase.SCATTER) return false;
-        Vec3 point = p.isShiftKeyDown() || form == 3 ? null : landing(p);
-        if (point == null) { finish(p, true, COOLDOWNS[tier(p)]); return true; }
+        if (p.isShiftKeyDown()) {
+            finish(p, true, COOLDOWNS[tier(p)]);
+            return true;
+        }
+        Vec3 point = ScattererMotion.findLanding(p, yaw, pitch, landingRange(p));
+        if (point == null) {
+            if (form == 3) {
+                finish(p, true, COOLDOWNS[tier(p)]);
+                return true;
+            }
+            p.displayClientMessage(Component.translatable("message.noellesroles.scatterer.invalid_landing")
+                    .withStyle(ChatFormatting.YELLOW), true);
+            p.playNotifySound(SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.PLAYERS, 0.35F, 0.7F);
+            return false;
+        }
         reformPoint = point;
         phase = Phase.REFORMING;
+        totalDuration = 20;
         deadline = now(p) + 20;
         p.stopUsingItem();
         warn(p, point, 2);
+        sync();
+        sendSync(p, now(p));
         return true;
     }
 
@@ -299,13 +329,19 @@ public final class ScattererRoleData extends SimpleRoleData {
         if (choices.isEmpty()) return false;
         echoModel = choices.get(p.getRandom().nextInt(choices.size()));
         echoEnds = now(p) + DELAY + 200;
+        SREAbilityPlayerComponent.KEY.get(p).selectSkill(0, RoleSkill.getSelectableDefinitions(ModRoles.SCATTERER, p));
         return true;
     }
 
     public boolean useDecoy(ServerPlayer p) {
         if (!canAct(p) || phase != Phase.SCATTER || form == 3) return false;
-        Vec3 point = landing(p);
-        if (point == null) return false;
+        Vec3 point = ScattererMotion.findLanding(p, yaw, pitch, landingRange(p));
+        if (point == null) {
+            p.displayClientMessage(Component.translatable("message.noellesroles.scatterer.invalid_landing")
+                    .withStyle(ChatFormatting.YELLOW), true);
+            p.playNotifySound(SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.PLAYERS, 0.35F, 0.7F);
+            return false;
+        }
         warn(p, point, 3);
         return true;
     }
@@ -332,9 +368,17 @@ public final class ScattererRoleData extends SimpleRoleData {
         else SREPlayerPsychoComponent.KEY.get(p).setArmour(0);
     }
 
+    public void tryPossessByAim(ServerPlayer p) {
+        if (!canAct(p) || !shadow() || possessed != null || now(p) < nextPossess || deadline - now(p) < DELAY) return;
+        Vec3 look = Vec3.directionFromRotation(pitch, yaw);
+        ServerPlayer target = ScattererMotion.findPossessTarget(p, look, 3.4,
+                other -> other instanceof ServerPlayer sp && enemy(p, sp) && !possessed(sp));
+        if (target != null) possess(p, target);
+    }
+
     private void possess(ServerPlayer p, ServerPlayer target) {
         if (!canAct(p) || possessed != null || now(p) < nextPossess || deadline - now(p) < DELAY
-                || p.distanceToSqr(target) > 9 || !enemy(p, target) || !p.hasLineOfSight(target) || possessed(target)
+                || p.distanceToSqr(target) > 12.25 || !enemy(p, target) || possessed(target)
                 || !AllowPlayerControlled.EVENT.invoker().allowControlled(p, target)) return;
         target.stopRiding();
         target.stopUsingItem();
@@ -346,6 +390,9 @@ public final class ScattererRoleData extends SimpleRoleData {
         possessionEnd = now(p) + DELAY;
         POSSESSIONS.put(target.getUUID(), this);
         ScattererVisuals.send(target, 7, targetOrigin, DELAY);
+        if (ScattererMotion.inside(p, targetOrigin)) movePreservingLook(p, targetOrigin);
+        motionState = ScattererMotion.State.at(targetOrigin);
+        ScattererVisuals.send(p, 15, targetOrigin, DELAY + 10);
     }
 
     private void releaseTarget(boolean restore) {
@@ -355,6 +402,9 @@ public final class ScattererRoleData extends SimpleRoleData {
         POSSESSIONS.remove(target.getUUID(), this);
         if (restore && active(target)) target.connection.teleport(target.getX(), target.getY(), target.getZ(), targetYaw, targetPitch);
         ScattererVisuals.send(target, 8, target.position(), 0);
+        if (player instanceof ServerPlayer owner && owner.level() == target.level() && shadow() && now(owner) < deadline) {
+            ScattererVisuals.send(owner, 6, owner.position(), (int) (deadline - now(owner)));
+        }
     }
 
     private void tickPossession(ServerPlayer p, long tick) {
@@ -362,18 +412,15 @@ public final class ScattererRoleData extends SimpleRoleData {
         ServerPlayer target = possessed;
         if (!enemy(p, target) || target.isRemoved() || p.getServer().getPlayerList().getPlayer(target.getUUID()) != target) { releaseTarget(false); return; }
         if (tick >= possessionEnd) {
+            Vec3 origin = targetOrigin;
             releaseTarget(true);
             nextPossess = tick + 10;
+            ScattererVisuals.send(p, 4, origin, 28, 2);
             GameUtils.killPlayer(target, true, p, POSSESSED);
             return;
         }
-        int elapsed = (int) (DELAY - (possessionEnd - tick));
-        if (elapsed % 3 == 0) {
-            float y = targetYaw + (float) Math.sin(elapsed * .34) * (18 + elapsed * 1.25F);
-            float x = Mth.clamp(targetPitch + (float) Math.cos(elapsed * .31) * (12 + elapsed * .5F), -85, 85);
-            sendPosition(target, targetOrigin, y, x);
-            ParticleFx.burst(p.serverLevel(), ParticleTypes.LARGE_SMOKE, targetOrigin.x, targetOrigin.y + 1.2, targetOrigin.z,
-                    7, .33, .55, .33, .015);
+        if (target.position().distanceToSqr(targetOrigin) > 0.0016) {
+            movePreservingLook(target, targetOrigin);
         }
     }
 
@@ -383,9 +430,16 @@ public final class ScattererRoleData extends SimpleRoleData {
     }
 
     public void requestForm(int requested, @Nullable UUID target) {
-        if (!(player instanceof ServerPlayer p) || !canAct(p) || phase != Phase.SCATTER || requested < 0 || requested > 4
-                || (requested == form && Objects.equals(target, borrowedTarget))
-                || requested == 4 && (target == null || !unlocked.containsKey(target) || !ScattererMotion.standing(p, p.position()))) return;
+        if (!(player instanceof ServerPlayer p) || !canAct(p) || !canChooseForm() || requested < 0 || requested > 4
+                || requested == 4 && (target == null || !unlocked.containsKey(target))) return;
+        if (phase != Phase.SCATTER) {
+            preferredForm = requested;
+            preferredFace = requested == 4 ? target : null;
+            sync();
+            return;
+        }
+        if (requested == form && Objects.equals(target, borrowedTarget)) return;
+        if (requested == 4 ? !ScattererMotion.standing(p, p.position()) : !ScattererMotion.canFit(p, requested)) return;
         clearBorrow(p);
         form = requested;
         borrowedTarget = requested == 4 ? target : null;
@@ -445,29 +499,32 @@ public final class ScattererRoleData extends SimpleRoleData {
 
     private void enter(ServerPlayer p, Phase next, int duration) {
         phase = next;
+        totalDuration = Math.max(1, duration);
         activeLevel = p.serverLevel();
         deadline = now(p) + duration;
         anchor = safe = p.position();
         oldGravity = p.isNoGravity();
-        anchorYaw = yaw = p.getYRot();
-        anchorPitch = pitch = p.getXRot();
+        yaw = p.getYRot();
+        pitch = p.getXRot();
         forward = side = 0;
+        lastSeq = buttons = pendingJump = 0;
         inputAt = -100;
-        fall = 0;
-        surface = null;
+        motionState = ScattererMotion.State.at(p.position());
         p.setNoGravity(true);
         p.setDeltaMovement(Vec3.ZERO);
         p.stopUsingItem();
         p.refreshDimensions();
         sync();
+        sendSync(p, now(p));
     }
 
     private void collapse(ServerPlayer p) {
         if (moving()) {
             clearBorrow(p);
             phase = Phase.COLLAPSED;
+            totalDuration = 600;
             deadline = now(p) + 600;
-            fall = 0;
+            motionState = ScattererMotion.State.at(p.position());
             p.setDeltaMovement(Vec3.ZERO);
             p.refreshDimensions();
             sync();
@@ -482,6 +539,8 @@ public final class ScattererRoleData extends SimpleRoleData {
         releaseTarget(true);
         if (!changed) return;
         phase = Phase.HUMAN;
+        totalDuration = 1;
+        motionState = null;
         clearBorrow(p);
         p.setNoGravity(oldGravity);
         p.setDeltaMovement(Vec3.ZERO);
@@ -492,7 +551,8 @@ public final class ScattererRoleData extends SimpleRoleData {
             Vec3 returnPos = wasShadow ? anchor : ScattererMotion.standing(p, p.position()) ? p.position() : safe;
             if (!ScattererMotion.standing(p, returnPos)) returnPos = recoverPosition(p, returnPos);
             if (returnPos != null) {
-                sendPosition(p, returnPos, wasShadow ? anchorYaw : yaw, wasShadow ? anchorPitch : pitch);
+                if (wasShadow) movePreservingLook(p, returnPos);
+                else sendPosition(p, returnPos, yaw, pitch);
             } else GameUtils.teleportBackToRoom(p);
         }
         activeLevel = null;
@@ -514,12 +574,14 @@ public final class ScattererRoleData extends SimpleRoleData {
         return null;
     }
 
-    public void input(float localSide, float localForward, float lookYaw, float lookPitch) {
+    public void input(int seq, float localSide, float localForward, byte inputButtons, float lookYaw, float lookPitch) {
         if (player instanceof ServerPlayer p && moving() && !possessed(p) && Float.isFinite(lookYaw) && Float.isFinite(lookPitch)) {
-            if (inputAt == now(p)) return;
+            lastSeq = seq;
             inputAt = now(p);
             side = Float.isFinite(localSide) ? Mth.clamp(localSide, -1, 1) : 0;
             forward = Float.isFinite(localForward) ? Mth.clamp(localForward, -1, 1) : 0;
+            buttons = inputButtons & 3;
+            pendingJump |= (inputButtons & ScattererMotion.BUTTON_JUMP);
             yaw = Mth.wrapDegrees(lookYaw);
             pitch = Mth.clamp(lookPitch, -90, 90);
         }
@@ -530,6 +592,32 @@ public final class ScattererRoleData extends SimpleRoleData {
         p.fallDistance = 0;
         p.connection.teleport(point.x, point.y, point.z, yaw, pitch);
         p.setYHeadRot(yaw);
+    }
+
+    private static void movePreservingLook(ServerPlayer p, Vec3 point) {
+        p.setDeltaMovement(Vec3.ZERO);
+        p.fallDistance = 0;
+        p.connection.teleport(point.x, point.y, point.z, 0, 0,
+                EnumSet.of(net.minecraft.world.entity.RelativeMovement.Y_ROT, net.minecraft.world.entity.RelativeMovement.X_ROT));
+    }
+
+    private void sendSync(ServerPlayer p, long tick) {
+        Vec3 pos = motionState != null ? motionState.pos() : p.position();
+        Vec3 vel = motionState != null ? motionState.vel() : Vec3.ZERO;
+        byte surf = motionState != null && motionState.surface() != null ? (byte) motionState.surface().ordinal() : (byte) -1;
+        int flags = 0;
+        if (shadow() && SREPlayerPsychoComponent.KEY.get(p).getArmour() > 0) flags |= 1;
+        if (shadow() && possessed != null) {
+            flags |= 2;
+            int elapsed = Mth.clamp((int) (DELAY - (possessionEnd - tick)), 0, DELAY);
+            flags |= (elapsed & 63) << 2;
+        }
+        short rem = (short) Mth.clamp((int) Math.max(0, deadline - tick), 0, Short.MAX_VALUE);
+        short tot = (short) Mth.clamp(totalDuration, 1, Short.MAX_VALUE);
+        ServerPlayNetworking.send(p, new ScattererSyncS2CPayload(
+                lastSeq, pos.x, pos.y, pos.z,
+                (float) vel.x, (float) vel.y, (float) vel.z,
+                surf, (byte) flags, rem, tot));
     }
 
     @Override public void serverTick() {
@@ -551,31 +639,54 @@ public final class ScattererRoleData extends SimpleRoleData {
         if (tick >= deadline) {
             if (phase == Phase.TRANSITION) {
                 phase = Phase.SCATTER;
-                deadline = tick + DURATIONS[tier(p)];
+                totalDuration = DURATIONS[tier(p)];
+                deadline = tick + totalDuration;
                 p.refreshDimensions();
                 sync();
                 sendForm(p);
+                if (preferredForm != 0) requestForm(preferredForm, preferredFace);
+                sendSync(p, tick);
             } else if (phase == Phase.REFORMING) doReform(p);
             else finish(p, true, phase == Phase.COLLAPSED ? 1200 : phase == Phase.SHADOW ? 0 : COOLDOWNS[tier(p)]);
             return;
         }
+        if (shadow() && possessed != null) {
+            Vec3 point = possessed.position();
+            if (ScattererMotion.inside(p, point) && p.position().distanceToSqr(point) > 1e-6) movePreservingLook(p, point);
+            motionState = ScattererMotion.State.at(p.position());
+            p.setYHeadRot(yaw);
+            p.setYBodyRot(yaw);
+            sendSync(p, tick);
+            return;
+        }
         boolean canMove = tick - inputAt <= 5 && canAct(p);
+        int stepButtons = canMove ? ((buttons & ~ScattererMotion.BUTTON_JUMP) | pendingJump) : 0;
+        pendingJump = 0;
+
+        if (phase == Phase.SCATTER && form == 3 && (stepButtons & ScattererMotion.BUTTON_JUMP) != 0 && canMove) {
+            requestForm(0, null);
+        }
+
         if (phase == Phase.SCATTER || phase == Phase.COLLAPSED || shadow()) {
-            var move = ScattererMotion.step(p, form, shadow(), phase == Phase.COLLAPSED || form == 3,
-                    canMove ? side : 0, canMove ? forward : 0, yaw, pitch, surface, fall);
-            surface = move.surface();
-            fall = move.fall();
-            if (!shadow() && ScattererMotion.standing(p, move.point())) safe = move.point();
-            if (move.point().distanceToSqr(p.position()) > 1e-8 || tick % 5 == 0) {
+            if (motionState == null) motionState = ScattererMotion.State.at(p.position());
+            var move = ScattererMotion.step(p, form, shadow(), isImmobileForm(),
+                    canMove ? side : 0, canMove ? forward : 0, stepButtons, yaw, pitch, motionState);
+            motionState = move;
+            if (!shadow() && ScattererMotion.standing(p, move.pos())) safe = move.pos();
+            if (move.pos().distanceToSqr(p.position()) > 1e-8) {
+                p.setPos(move.pos());
                 p.setDeltaMovement(Vec3.ZERO);
                 p.fallDistance = 0;
-                p.connection.teleport(move.point().x, move.point().y, move.point().z, 0, 0,
-                        EnumSet.of(net.minecraft.world.entity.RelativeMovement.Y_ROT, net.minecraft.world.entity.RelativeMovement.X_ROT));
+                p.connection.resetPosition();
+                p.serverLevel().getChunkSource().move(p);
             }
             p.setYRot(yaw);
             p.setXRot(pitch);
             p.setYHeadRot(yaw);
             p.setYBodyRot(yaw);
+            sendSync(p, tick);
+        } else if (tick % 2 == 0) {
+            sendSync(p, tick);
         }
     }
 
@@ -604,16 +715,10 @@ public final class ScattererRoleData extends SimpleRoleData {
                 && other.getBoundingBox().intersects(new AABB(point.x - .58, point.y, point.z - .58, point.x + .58, point.y + 1.7, point.z + .58))
                 && visible(p, point.add(0, .5, 0), other.getBoundingBox().getCenter()))
                 .min(Comparator.comparingDouble(other -> other.distanceToSqr(point))).orElse(null);
+        ScattererVisuals.send(p, 4, point, target != null ? 28 : 18, target != null ? 1 : 0);
         if (target != null) GameUtils.killPlayer(target, true, p, REFORM);
     }
-    private Vec3 landing(ServerPlayer p) {
-        Vec3 eye = p.getEyePosition();
-        var hit = p.level().clip(new ClipContext(eye, eye.add(Vec3.directionFromRotation(pitch, yaw).scale(5 + tier(p))),
-                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
-        if (hit.getType() != HitResult.Type.BLOCK || hit.getDirection() != Direction.UP) return null;
-        Vec3 point = hit.getLocation().add(0, .035, 0);
-        return ScattererMotion.standing(p, point) ? point : null;
-    }
+
     private static boolean visible(ServerPlayer p, Vec3 start, Vec3 end) {
         return p.level().clip(new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getType() == HitResult.Type.MISS;
     }
@@ -631,7 +736,10 @@ public final class ScattererRoleData extends SimpleRoleData {
     @Override public void writeToSyncNbt(CompoundTag tag, HolderLookup.Provider provider) {
         tag.putInt("phase", phase.ordinal());
         tag.putInt("form", form);
+        tag.putInt("preferredForm", preferredForm);
         tag.putInt("purchases", corePurchasedCount);
+        UUID face = displayedFace();
+        if (face != null) tag.putUUID("activeFace", face);
         ListTag list = new ListTag();
         unlocked.forEach((uuid, name) -> { CompoundTag row = new CompoundTag(); row.putUUID("id", uuid); row.putString("name", name); list.add(row); });
         tag.put("faces", list);
@@ -640,7 +748,15 @@ public final class ScattererRoleData extends SimpleRoleData {
         if (!player.level().isClientSide()) return;
         phase = Phase.values()[Mth.clamp(tag.getInt("phase"), 0, Phase.values().length - 1)];
         form = Mth.clamp(tag.getInt("form"), 0, 4);
+        preferredForm = Mth.clamp(tag.getInt("preferredForm"), 0, 4);
         corePurchasedCount = tag.getInt("purchases");
+        UUID face = tag.hasUUID("activeFace") ? tag.getUUID("activeFace") : null;
+        if (phase == Phase.HUMAN || phase == Phase.TRANSITION) {
+            preferredFace = face;
+            borrowedTarget = null;
+        } else {
+            borrowedTarget = face;
+        }
         unlocked.clear();
         ListTag list = tag.getList("faces", 10);
         for (int i = 0; i < list.size(); i++) {

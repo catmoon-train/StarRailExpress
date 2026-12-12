@@ -51,6 +51,9 @@ public final class ScattererItem extends Item {
         if (!success) {
             return InteractionResultHolder.fail(stack);
         }
+        if (kind == Kind.BURST && !player.isCreative()) {
+            player.getCooldowns().addCooldown(this, 120 * 20);
+        }
         if (!player.isCreative()) {
             stack.shrink(1);
         }

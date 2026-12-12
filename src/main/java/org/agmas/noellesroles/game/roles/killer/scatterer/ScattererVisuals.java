@@ -21,9 +21,13 @@ public final class ScattererVisuals {
 
     /** 广播散相状态或场景演出；附身视效仅发给作为 owner 的目标。 */
     public static void send(ServerPlayer owner, int mode, Vec3 point, int ticks) {
+        send(owner, mode, point, ticks, 0);
+    }
+
+    public static void send(ServerPlayer owner, int mode, Vec3 point, int ticks, int extra) {
         if (owner == null || point == null) return;
-        float[] params = encode(owner.getId(), owner.getUUID(), owner.getYRot(), owner.getXRot(), mode);
-        if (mode == 0 || mode == 1 || mode >= 5 && mode <= 14) {
+        float[] params = encode(owner.getId(), owner.getUUID(), owner.getYRot(), owner.getXRot(), mode, extra);
+        if (mode == 0 || mode == 1 || mode == 4 || mode >= 5 && mode <= 15) {
             var payload = new CustomParticleS2CPayload(List.of(CustomParticleS2CPayload.Entry.at(
                     FX, point.x, point.y, point.z, ticks, params)));
             if (mode == 7 || mode == 8) {
@@ -46,15 +50,16 @@ public final class ScattererVisuals {
     public static void sendEcho(ServerPlayer owner, UUID model, Vec3 point, float yaw, float pitch, int flags) {
         if (owner == null || model == null || point == null) return;
         ParticleFx.sendCustom(owner.serverLevel(), ECHO, point, 0,
-                encode(owner.getId(), model, yaw, pitch, flags & 7));
+                encode(owner.getId(), model, yaw, pitch, flags & 7, 0));
     }
 
-    // 每个分片均为可由 float 精确表示的整数；不把 UUID 位模式强制解释成可能的 NaN。
-    private static float[] encode(int owner, UUID skin, float yaw, float pitch, int mode) {
+    // 所有分片严格保持在 IEEE-754 float 24-bit 精确整数尾数范围内（<= 16,777,215）。
+    public static float[] encode(int owner, UUID skin, float yaw, float pitch, int mode, int extra) {
         int y = Math.round(yaw * 512 / 360) & 511;
         int p = Math.round((Math.clamp(pitch, -90F, 90F) + 90) * 511 / 180);
+        int packed = (mode & 15) | y << 4 | p << 13 | (extra & 3) << 22;
         long hi = skin.getMostSignificantBits(), lo = skin.getLeastSignificantBits();
-        return new float[] {owner, mode | y << 4 | p << 13,
+        return new float[] {owner, packed,
                 hi & 0x3FFFFF, hi >>> 22 & 0x3FFFFF, hi >>> 44,
                 lo & 0x3FFFFF, lo >>> 22 & 0x3FFFFF, lo >>> 44};
     }
@@ -66,4 +71,5 @@ public final class ScattererVisuals {
 
     public static float yaw(int packed) { return (packed >>> 4 & 511) * 360F / 512; }
     public static float pitch(int packed) { return (packed >>> 13 & 511) * 180F / 511 - 90F; }
+    public static int extra(int packed) { return packed >>> 22 & 3; }
 }
