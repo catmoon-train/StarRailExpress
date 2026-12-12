@@ -193,6 +193,9 @@ public class ModPackets {
         PayloadTypeRegistry.playC2S().register(BroadcasterC2SPacket.ID, BroadcasterC2SPacket.CODEC);
         PayloadTypeRegistry.playC2S().register(TerminalCommandC2SPacket.ID, TerminalCommandC2SPacket.CODEC);
         PayloadTypeRegistry.playC2S().register(NinjaAbilityC2SPacket.ID, NinjaAbilityC2SPacket.CODEC);
+        // 怨灵：附身状态同步（S2C，客户端接收器在 VengefulSpiritClientState）
+        PayloadTypeRegistry.playS2C().register(VengefulSpiritStateS2CPacket.ID,
+                VengefulSpiritStateS2CPacket.CODEC);
         // 下界合金矛：客户端左键直刺
         PayloadTypeRegistry.playC2S().register(
                 org.agmas.noellesroles.packet.SpearStabC2SPacket.ID,

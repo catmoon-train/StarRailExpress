@@ -19,6 +19,7 @@ import io.wifi.starrailexpress.customrole.CustomRoleHud;
 import org.agmas.noellesroles.client.hud.modifiers.LoversHud;
 import org.agmas.noellesroles.client.hud.modifiers.RefugeeHud;
 import org.agmas.noellesroles.client.hud.modifiers.ShitSplitHud;
+import org.agmas.noellesroles.client.hud.modifiers.VengefulSpiritHud;
 import org.agmas.noellesroles.client.hud.roles.*;
 
 public class OtherRolesHudRegister {
@@ -64,6 +65,7 @@ public class OtherRolesHudRegister {
         VultureHud.register();
         WaterGhostHud.register();
         RefugeeHud.register();
+        VengefulSpiritHud.register();
         LoversHud.register();
         BroadcasterHud.register();
         ImitatorHud.register();

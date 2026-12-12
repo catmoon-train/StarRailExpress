@@ -20,10 +20,14 @@ import io.wifi.starrailexpress.event.OnPlayerDeathWithKiller;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
+import org.agmas.noellesroles.packet.VengefulSpiritStateS2CPacket;
 import org.agmas.noellesroles.role.TraitorAndModifiers;
 import org.agmas.noellesroles.voice.NoellesrolesVoiceChatPlugin;
 import org.jetbrains.annotations.Nullable;
@@ -48,6 +52,8 @@ public final class VengefulSpiritManager {
     private static final AtomicBoolean REGISTERED = new AtomicBoolean(false);
     /** spiritUuid -> killerTargetUuid */
     private static final ConcurrentHashMap<UUID, UUID> POSSESSING_TARGET = new ConcurrentHashMap<>();
+    /** spiritUuid -> 已同步给该客户端的附身目标UUID（用于清理失效状态） */
+    private static final ConcurrentHashMap<UUID, UUID> SYNCED_TARGET = new ConcurrentHashMap<>();
 
     private VengefulSpiritManager() {
     }
@@ -67,9 +73,18 @@ public final class VengefulSpiritManager {
         return targetUuid.equals(POSSESSING_TARGET.get(spiritUuid));
     }
 
-    public static void clearAll() {
+    public static void clearAll(@Nullable MinecraftServer server) {
+        if (server != null) {
+            for (UUID spiritUuid : POSSESSING_TARGET.keySet()) {
+                ServerPlayer spirit = server.getPlayerList().getPlayer(spiritUuid);
+                if (spirit != null) {
+                    syncPossessing(spirit, null);
+                }
+            }
+        }
         POSSESSING_TARGET.keySet().forEach(NoellesrolesVoiceChatPlugin::resetSpiritVoiceGroup);
         POSSESSING_TARGET.clear();
+        SYNCED_TARGET.clear();
     }
 
     public static void removePlayer(UUID uuid) {
@@ -87,6 +102,50 @@ public final class VengefulSpiritManager {
             return true;
         });
         POSSESSING_TARGET.remove(uuid);
+    }
+
+    /**
+     * 玩家重置时调用：把受影响的怨灵客户端状态一并清掉。
+     *
+     * @param player 被重置的玩家（可能是怨灵本人，也可能是被附身的目标）
+     */
+    public static void removePlayer(Player player) {
+        if (player == null) {
+            return;
+        }
+        UUID uuid = player.getUUID();
+        var server = player.level().getServer();
+        if (server != null) {
+            for (Map.Entry<UUID, UUID> entry : POSSESSING_TARGET.entrySet()) {
+                if (!uuid.equals(entry.getKey()) && !uuid.equals(entry.getValue())) {
+                    continue;
+                }
+                ServerPlayer spirit = server.getPlayerList().getPlayer(entry.getKey());
+                if (spirit != null) {
+                    syncPossessing(spirit, null);
+                }
+            }
+        }
+        removePlayer(uuid);
+    }
+
+    /**
+     * 把附身状态同步给怨灵客户端，供屏幕中央下方的 HUD 提示使用。
+     *
+     * @param target 为 null 表示已解除附身
+     */
+    private static void syncPossessing(@Nullable ServerPlayer spirit, @Nullable ServerPlayer target) {
+        if (spirit == null) {
+            return;
+        }
+        if (target == null) {
+            SYNCED_TARGET.remove(spirit.getUUID());
+            ServerPlayNetworking.send(spirit, new VengefulSpiritStateS2CPacket(false, null, ""));
+            return;
+        }
+        SYNCED_TARGET.put(spirit.getUUID(), target.getUUID());
+        ServerPlayNetworking.send(spirit,
+                new VengefulSpiritStateS2CPacket(true, target.getUUID(), target.getName().getString()));
     }
 
     public static void registerEvents() {
@@ -114,6 +173,7 @@ public final class VengefulSpiritManager {
                     ServerPlayer spirit = victim.getServer().getPlayerList().getPlayer(spiritUuid);
                     if (spirit != null) {
                         spirit.setCamera(spirit);
+                        syncPossessing(spirit, null);
                         spirit.displayClientMessage(
                                 Component.translatable("message.noellesroles.vengeful_spirit.target_died")
                                         .withStyle(ChatFormatting.GRAY),
@@ -135,6 +195,8 @@ public final class VengefulSpiritManager {
                     POSSESSING_TARGET.put(victimUuid, kp.getUUID());
                     NoellesrolesVoiceChatPlugin.resetSpiritVoiceGroup(victimUuid);
                     sp.setCamera(kp);
+                    // 怨灵触发修饰符并附身在击杀者身上：同步给客户端以显示 HUD 提示
+                    syncPossessing(sp, kp);
                     sp.displayClientMessage(
                             Component.translatable("message.noellesroles.vengeful_spirit.possess_start",
                                     kp.getDisplayName())
@@ -145,6 +207,19 @@ public final class VengefulSpiritManager {
         });
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
+            // 清理已失效的附身同步（目标死亡、玩家重置、游戏结束等路径可能绕过下面的分支）
+            if (!SYNCED_TARGET.isEmpty()) {
+                SYNCED_TARGET.entrySet().removeIf(entry -> {
+                    if (POSSESSING_TARGET.containsKey(entry.getKey())) {
+                        return false;
+                    }
+                    ServerPlayer spirit = server.getPlayerList().getPlayer(entry.getKey());
+                    if (spirit != null) {
+                        syncPossessing(spirit, null);
+                    }
+                    return true;
+                });
+            }
             if (POSSESSING_TARGET.isEmpty()) {
                 return;
             }
@@ -160,6 +235,7 @@ public final class VengefulSpiritManager {
                     POSSESSING_TARGET.remove(spiritUuid);
                     NoellesrolesVoiceChatPlugin.resetSpiritVoiceGroup(spiritUuid);
                     spirit.setCamera(spirit);
+                    syncPossessing(spirit, null);
                     continue;
                 }
                 if (!gameWorld.isRunning()) {
@@ -175,6 +251,7 @@ public final class VengefulSpiritManager {
                     if (modifiers != null) {
                         modifiers.removeModifier(spiritUuid, TraitorAndModifiers.VENGEFUL_SPIRIT);
                     }
+                    syncPossessing(spirit, null);
                     spirit.displayClientMessage(
                             Component.translatable("message.noellesroles.vengeful_spirit.revived")
                                     .withStyle(ChatFormatting.YELLOW),
@@ -188,6 +265,7 @@ public final class VengefulSpiritManager {
                     POSSESSING_TARGET.remove(spiritUuid);
                     NoellesrolesVoiceChatPlugin.resetSpiritVoiceGroup(spiritUuid);
                     spirit.setCamera(spirit);
+                    syncPossessing(spirit, null);
                     spirit.displayClientMessage(
                             Component.translatable("message.noellesroles.vengeful_spirit.target_died")
                                     .withStyle(ChatFormatting.GRAY),

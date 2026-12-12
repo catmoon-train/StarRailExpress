@@ -5934,6 +5934,8 @@
   "message.noellesroles.vengeful_spirit.target_died": "【怨灵】附身目标已死亡，你已回归死亡频道。",
   "message.noellesroles.vengeful_spirit.revived": "【怨灵】你已复活，脱离附身目标并移除怨灵修饰符。",
   "message.noellesroles.vengeful_spirit.chat_format": "[怨灵] %s: %s",
+  "gui.noellesroles.vengeful_spirit.possess": "你已触发怨灵修饰符，当前正在附身 %s",
+  "gui.noellesroles.vengeful_spirit.possess.chat": "你说的话仅 %s 能够听见",
   "effect.noellesroles.dreadlord_dread": "惧意",
   "item.noellesroles.rival_longblade": "对立长刀",
   "item.noellesroles.rival_longblade.blank": "白板长刀",

@@ -462,7 +462,7 @@ public class TraitorAndModifiers {
             LAST_GASP_TRIGGER_GAME_TIME.remove(player.getUUID());
             LAST_GASP_KILLER.remove(player.getUUID());
             LAST_GASP_DEATH_REASON.remove(player.getUUID());
-            VengefulSpiritManager.removePlayer(player.getUUID());
+            VengefulSpiritManager.removePlayer(player);
             REBEL_TRIGGERED.remove(player.getUUID());
             DESPERATE_FAITH_ACTIVATED.remove(player.getUUID());
             LAST_GIVE_COIN_TIME.remove(player.getUUID());
@@ -742,7 +742,7 @@ public class TraitorAndModifiers {
             LAST_STINGY_REFUND_TIME.clear();
             LAST_MANIC_TRIGGER_TIME.clear();
             MANIC_TASK_COMPLETERS.clear();
-            VengefulSpiritManager.clearAll();
+            VengefulSpiritManager.clearAll(level.getServer());
         });
 
         // 游戏结束时重置
