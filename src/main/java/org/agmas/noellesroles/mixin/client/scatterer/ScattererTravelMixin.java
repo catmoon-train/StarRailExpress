@@ -16,7 +16,7 @@ public abstract class ScattererTravelMixin {
     private void scatterer$onlyServerMovement(Vec3 movement, CallbackInfo ci) {
         if (!((Object) this instanceof LocalPlayer player)) return;
         var data = ScattererRoleData.get(player);
-        if (data != null && data.moving()) {
+        if (data != null && (data.moving() || data.isCorpseInHuman())) {
             player.setDeltaMovement(Vec3.ZERO);
             ci.cancel();
         }

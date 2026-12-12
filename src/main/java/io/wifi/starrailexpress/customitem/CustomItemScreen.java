@@ -857,6 +857,15 @@ public class CustomItemScreen extends CustomEditorScreen {
                 } catch (Exception ignored) {
                 }
             });
+        } else if (minecraft.getConnection() != null) {
+            io.wifi.starrailexpress.client.network.ContentSyncClient.submitSave(
+                    io.wifi.starrailexpress.synccontent.ContentChannel.CUSTOM_ITEM,
+                    config.toJson(),
+                    (ok, msg) -> {
+                        if (!ok) {
+                            showMessage(Component.literal("[CustomItem] " + msg));
+                        }
+                    });
         }
         originalId = data.id;
         showMessage(Component.translatable(PREFIX + ".saved", data.id));

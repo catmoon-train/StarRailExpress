@@ -145,9 +145,7 @@ public final class MapPackageLoader {
         }
         MapPackageCodec.MapPackage pkg = pkgOpt.get();
         BlockPos origin = resolveTargetOrigin(pkg.manifest(), customOrigin, normalized);
-        if (!normalized.equals(pkg.manifest().id) || !pkg.hasBlocks()) return false;
-        try { MapTerrain.checkOutsideLobby(level, MapTerrain.bounds(origin, pkg.blocks().sizeX, pkg.blocks().sizeY, pkg.blocks().sizeZ)); }
-        catch (RuntimeException error) { return false; }
+        if (!normalized.equals(pkg.manifest().id)) return false;
         applyManifestToWorld(level, pkg, origin);
         return true;
     }
@@ -190,7 +188,6 @@ public final class MapPackageLoader {
                 return placePackageAsync(level, normalized, pkg, origin, showProgress);
             }
             if (customOrigin != null) return CompletableFuture.completedFuture(LoadResult.fail(normalized, "仅配置模式不能重定位"));
-            if (pkg.hasBlocks()) MapTerrain.checkOutsideLobby(level, MapTerrain.bounds(origin, pkg.blocks().sizeX, pkg.blocks().sizeY, pkg.blocks().sizeZ));
             applyManifestToWorld(level, pkg, origin);
             broadcastTaskPoints(level);
             return CompletableFuture.completedFuture(new LoadResult(true, normalized, origin, false, null, "已载入地图配置 " + normalized));
@@ -356,6 +353,7 @@ public final class MapPackageLoader {
         areas.availableMinigameIds.addAll(worldManifest.availableMinigameIds);
         areas.sabotageMinigameIds.clear();
         areas.sabotageMinigameIds.addAll(worldManifest.sabotageMinigameIds);
+        net.exmo.sre.npc.runtime.NpcRuntimeManager.setManifestSpawns(level, worldManifest.npcSpawns);
     }
 
     private static void broadcastTaskPoints(ServerLevel level) {

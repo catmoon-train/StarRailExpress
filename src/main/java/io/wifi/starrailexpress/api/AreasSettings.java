@@ -178,6 +178,18 @@ public class AreasSettings {
     @Category("action")
     public boolean minigameQuestEnabled = false;
 
+    @Category("action")
+    public boolean minigameInMoodTasks = true;
+
+    @Category("action")
+    public boolean minigameOnlyTasks = false;
+
+    @Category("action")
+    public int minigameTaskTokenReward = -1;
+
+    @Category("action")
+    public int minigameMoodExtraCoins = -1;
+
     // 重力modifier（默认0）
     @Category("action")
     public double gravityModifier = 0;
@@ -199,6 +211,28 @@ public class AreasSettings {
     @Category("visual")
     public boolean sandEnabled = false;
 
+    // 自定义地图环境粒子（留空保持原有雪花/沙尘默认行为）
+    @Category("visual")
+    public String mapParticleId = "";
+
+    @Category("visual")
+    public int mapParticleCount = 120;
+
+    @Category("visual")
+    public float mapParticleRange = 20.0f;
+
+    @Category("visual")
+    public float mapParticleSpeedX = 0.0f;
+
+    @Category("visual")
+    public float mapParticleSpeedY = -0.05f;
+
+    @Category("visual")
+    public float mapParticleSpeedZ = 0.0f;
+
+    @Category("visual")
+    public boolean mapParticleRequireSky = true;
+
     // 雾气效果配置（默认启用）
     @Category("visual")
     public boolean fogEnabled = true;
@@ -210,6 +244,10 @@ public class AreasSettings {
     // 雾气形状（SPHERE 或 CYLINDER），默认 SPHERE，仅在 fogEnabled 启用时生效
     @Category("visual")
     public FogShape fogShape = FogShape.SPHERE;
+
+    // 自定义雾气颜色（十六进制 RGB，如 #2A3B4C，留空使用默认雾色）
+    @Category("visual")
+    public String fogColor = "";
 
     // 天气配置（默认晴天）
     @Category("visual")

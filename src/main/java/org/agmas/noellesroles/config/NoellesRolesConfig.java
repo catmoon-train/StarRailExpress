@@ -653,6 +653,12 @@ public class NoellesRolesConfig implements ConfigData {
     public int godfatherMaxLoadedBullets = 3;
     public int mafiaRecruitRange = 16;
 
+    /** Chalk Master - Color unlock skill cooldown in seconds */
+    public int chalkMasterColorCooldownSeconds = 60;
+
+    /** Guard - Portable camera shop price */
+    public int guardPortableCameraPrice = 150;
+
     /**
      * (Client Side) Welcome Voice - Play welcome voice
      */

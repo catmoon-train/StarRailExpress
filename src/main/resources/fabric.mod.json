@@ -44,6 +44,7 @@
       "org.agmas.noellesroles.voice.VoiceEffectsOpenALPlugin",
       "org.agmas.noellesroles.voice.BeepRobotVoicechatPlugin",
       "org.agmas.noellesroles.voice.VoiceExtraEffectsPlugin",
+      "org.agmas.noellesroles.voice.DreamerVoicechatPlugin",
       "pro.fazeclan.river.stupid_express.StupidExpressVoiceChatPlugin",
       "io.wifi.starrailexpress.compat.TrainVoicePlugin"
     ],

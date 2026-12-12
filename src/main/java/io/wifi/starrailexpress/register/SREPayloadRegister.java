@@ -75,6 +75,9 @@ public class SREPayloadRegister {
         PayloadTypeRegistry.playS2C().register(
                 io.wifi.starrailexpress.network.packet.MobRiotStateS2CPacket.ID,
                 io.wifi.starrailexpress.network.packet.MobRiotStateS2CPacket.CODEC);
+        PayloadTypeRegistry.playS2C().register(
+                io.wifi.starrailexpress.game.modes.doors.network.DoorStateS2CPayload.ID,
+                io.wifi.starrailexpress.game.modes.doors.network.DoorStateS2CPayload.CODEC);
 
         PayloadTypeRegistry.playS2C().register(SyncRoomToPlayerPayload.ID, SyncRoomToPlayerPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(SyncRoomToPlayerPayload.ID, SyncRoomToPlayerPayload.CODEC);
@@ -125,6 +128,7 @@ public class SREPayloadRegister {
         PayloadTypeRegistry.playS2C().register(SecurityCameraModePayload.ID, SecurityCameraModePayload.CODEC);
         PayloadTypeRegistry.playS2C().register(ShowStatsPayload.ID, ShowStatsPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(PlayerStatsSyncPayload.ID, PlayerStatsSyncPayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(RequestPlayerStatsPayload.ID, RequestPlayerStatsPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(PlayerDataPartSyncPayload.ID, PlayerDataPartSyncPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(ProgressionQuestToastPayload.ID, ProgressionQuestToastPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(ItemPickupToastPayload.ID, ItemPickupToastPayload.CODEC);
@@ -225,6 +229,7 @@ public class SREPayloadRegister {
                 net.exmo.sre.client.chat.OpenChatDialoguePayload.CODEC);
         PayloadTypeRegistry.playC2S().register(net.exmo.sre.client.chat.ChatDialogueAdvancePayload.ID,
                 net.exmo.sre.client.chat.ChatDialogueAdvancePayload.CODEC);
+        net.exmo.sre.npc.network.NpcPayloads.registerPayloads();
 
         // Subtitle 字幕报幕
         PayloadTypeRegistry.playS2C().register(net.exmo.sre.subtitle.SubtitleS2CPayload.ID,
@@ -291,7 +296,42 @@ public class SREPayloadRegister {
                 RoleRotationSelectC2SPacket.CODEC);
         PayloadTypeRegistry.playC2S().register(RoleRotationConfirmC2SPacket.TYPE,
                 RoleRotationConfirmC2SPacket.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                io.wifi.starrailexpress.network.packet.RoleRotationRerollC2SPacket.TYPE,
+                io.wifi.starrailexpress.network.packet.RoleRotationRerollC2SPacket.CODEC);
         PayloadTypeRegistry.playS2C().register(RoleRotationSyncS2CPacket.TYPE, RoleRotationSyncS2CPacket.CODEC);
+
+        // BP 禁选 / 传包 / 白象抢牌 / 暗标竞拍 / 双身份潜伏数据包
+        PayloadTypeRegistry.playC2S().register(
+                io.wifi.starrailexpress.network.packet.BanPickSubmitC2SPacket.TYPE,
+                io.wifi.starrailexpress.network.packet.BanPickSubmitC2SPacket.CODEC);
+        PayloadTypeRegistry.playS2C().register(
+                io.wifi.starrailexpress.network.packet.BanPickSyncS2CPacket.TYPE,
+                io.wifi.starrailexpress.network.packet.BanPickSyncS2CPacket.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                io.wifi.starrailexpress.network.packet.PassThePackPickC2SPacket.TYPE,
+                io.wifi.starrailexpress.network.packet.PassThePackPickC2SPacket.CODEC);
+        PayloadTypeRegistry.playS2C().register(
+                io.wifi.starrailexpress.network.packet.PassThePackSyncS2CPacket.TYPE,
+                io.wifi.starrailexpress.network.packet.PassThePackSyncS2CPacket.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                io.wifi.starrailexpress.network.packet.WhiteElephantActionC2SPacket.TYPE,
+                io.wifi.starrailexpress.network.packet.WhiteElephantActionC2SPacket.CODEC);
+        PayloadTypeRegistry.playS2C().register(
+                io.wifi.starrailexpress.network.packet.WhiteElephantSyncS2CPacket.TYPE,
+                io.wifi.starrailexpress.network.packet.WhiteElephantSyncS2CPacket.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                io.wifi.starrailexpress.network.packet.BlindAuctionBidC2SPacket.TYPE,
+                io.wifi.starrailexpress.network.packet.BlindAuctionBidC2SPacket.CODEC);
+        PayloadTypeRegistry.playS2C().register(
+                io.wifi.starrailexpress.network.packet.BlindAuctionSyncS2CPacket.TYPE,
+                io.wifi.starrailexpress.network.packet.BlindAuctionSyncS2CPacket.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                io.wifi.starrailexpress.network.packet.DualPocketLockC2SPacket.TYPE,
+                io.wifi.starrailexpress.network.packet.DualPocketLockC2SPacket.CODEC);
+        PayloadTypeRegistry.playS2C().register(
+                io.wifi.starrailexpress.network.packet.DualPocketSyncS2CPacket.TYPE,
+                io.wifi.starrailexpress.network.packet.DualPocketSyncS2CPacket.CODEC);
 
         // 志愿海选模式数据包
         PayloadTypeRegistry.playC2S().register(
@@ -327,5 +367,7 @@ public class SREPayloadRegister {
         PayloadTypeRegistry.playC2S().register(
                 io.wifi.starrailexpress.game.modes.funny.wheelchair_war.WheelchairWarStashActionPayload.ID,
                 io.wifi.starrailexpress.game.modes.funny.wheelchair_war.WheelchairWarStashActionPayload.CODEC);
+
+        PayloadTypeRegistry.playS2C().register(OpenStationScreenPayload.ID, OpenStationScreenPayload.CODEC);
     }
 }

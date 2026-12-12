@@ -859,6 +859,16 @@ public class ModEntities {
                     .trackRangeBlocks(96)
                     .trackedUpdateRate(1)
                     .build());
+
+    public static final EntityType<PortableCameraEntity> PORTABLE_CAMERA = Registry.register(
+            BuiltInRegistries.ENTITY_TYPE,
+            Noellesroles.id("portable_camera"),
+            EntityType.Builder.of(PortableCameraEntity::new, MobCategory.MISC)
+                    .sized(0.45F, 0.45F)
+                    .clientTrackingRange(128)
+                    .updateInterval(20)
+                    .noSave()
+                    .build("portable_camera"));
     /**
      * 初始化实体
      * 注册实体属性（LivingEntity 需要）

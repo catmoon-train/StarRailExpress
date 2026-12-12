@@ -677,7 +677,7 @@ public class RoleIntroduceScreen extends Screen {
                 if ((GameUtils.isPlayerAliveAndSurvival(this.minecraft.player)
                         || DeathPenaltyComponent.hasStrictPenalty(this.minecraft.player))) {
                     // 未似不可见
-                    if (WorldModifierComponent.isHiddenModifier(mod))
+                    if (SREClient.modifierComponent.isHiddenForPlayer(this.minecraft.player.getUUID(), mod))
                         yield false;
                 }
                 yield SREClient.modifierComponent.isModifier(minecraft.player, mod);
@@ -2168,6 +2168,10 @@ public class RoleIntroduceScreen extends Screen {
                     return false;
                 if ((selectedRole instanceof AreasSettings))
                     return false;
+                if (selectedRole instanceof io.wifi.starrailexpress.customrole.CustomNormalRole customRole
+                        && customRole.hasStory()) {
+                    return true;
+                }
                 String key = "star.story." + getObjectType(selectedRole) + "." + getObjectPath(selectedRole);
                 return Language.getInstance().has(key);
             }
@@ -2175,6 +2179,17 @@ public class RoleIntroduceScreen extends Screen {
             @Override
             protected void prepareLines() {
                 lines.clear();
+                if (selectedRole instanceof io.wifi.starrailexpress.customrole.CustomNormalRole customRole
+                        && customRole.hasStory()) {
+                    for (String paragraph : customRole.getRawStory().split("\n", -1)) {
+                        if (paragraph.isEmpty()) {
+                            lines.add(FormattedCharSequence.EMPTY);
+                        } else {
+                            lines.addAll(font.split(Component.literal(paragraph).withStyle(ChatFormatting.WHITE), textW));
+                        }
+                    }
+                    return;
+                }
                 String key = "star.story." + getObjectType(selectedRole) + "." + getObjectPath(selectedRole);
                 if (Language.getInstance().has(key))
                     lines.addAll(font.split(Component.translatable(key).withStyle(ChatFormatting.WHITE), textW));

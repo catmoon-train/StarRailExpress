@@ -3,6 +3,7 @@ package io.wifi.starrailexpress.client.cinematic;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CinematicSpringsTest {
@@ -86,5 +87,14 @@ class CinematicSpringsTest {
             assertTrue(p0 >= 0.14f && p0 <= 1.01f, "Pulse out of range: " + p0);
             assertTrue(p1 >= 0.14f && p1 <= 1.01f, "Staggered pulse out of range: " + p1);
         }
+    }
+
+    @Test
+    void blackoutVisionDarkeningExemptsKillersAndSpectatorsExceptDuringPreview() {
+        assertTrue(CinematicSprings.shouldExemptBlackoutVisionDarkening(true, false, false, 0));
+        assertTrue(CinematicSprings.shouldExemptBlackoutVisionDarkening(false, true, false, 0));
+        assertTrue(CinematicSprings.shouldExemptBlackoutVisionDarkening(false, false, true, 0));
+        assertFalse(CinematicSprings.shouldExemptBlackoutVisionDarkening(false, false, false, 0));
+        assertFalse(CinematicSprings.shouldExemptBlackoutVisionDarkening(true, true, true, 12));
     }
 }

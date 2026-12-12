@@ -5,18 +5,29 @@ import io.wifi.starrailexpress.network.packet.CustomParticleS2CPayload;
 import io.wifi.starrailexpress.util.ParticleFx;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.Noellesroles;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.function.ToIntFunction;
 
 /** 散相客视觉入口：服务端只发一个自定义形状包，形状由客户端生成。 */
 public final class ScattererVisuals {
     public static final ResourceLocation FX = Noellesroles.id("scatterer_voxels");
     public static final ResourceLocation ECHO = Noellesroles.id("scatterer_echo");
+    private static volatile ToIntFunction<Player> clientHitboxResolver = p -> -1;
 
     private ScattererVisuals() {
+    }
+
+    public static void setClientHitboxResolver(ToIntFunction<Player> resolver) {
+        clientHitboxResolver = resolver != null ? resolver : p -> -1;
+    }
+
+    public static int resolveClientHitbox(Player player) {
+        return clientHitboxResolver.applyAsInt(player);
     }
 
     /** 广播散相状态或场景演出；附身视效仅发给作为 owner 的目标。 */
@@ -39,6 +50,13 @@ public final class ScattererVisuals {
         } else {
             ParticleFx.sendCustom(owner.serverLevel(), FX, point, ticks, params);
         }
+    }
+
+    public static void sendToViewer(ServerPlayer viewer, ServerPlayer owner, int mode, Vec3 point, int ticks, int extra) {
+        if (viewer == null || owner == null || point == null) return;
+        float[] params = encode(owner.getId(), owner.getUUID(), owner.getYRot(), owner.getXRot(), mode, extra);
+        PacketTracker.sendToClient(viewer, new CustomParticleS2CPayload(List.of(CustomParticleS2CPayload.Entry.at(
+                FX, point.x, point.y, point.z, ticks, params))));
     }
 
     /** 发送已由服务端延迟的一拍重演；客户端只负责插值，不重复延迟。 */

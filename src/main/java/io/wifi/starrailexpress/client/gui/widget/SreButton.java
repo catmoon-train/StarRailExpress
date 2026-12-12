@@ -15,6 +15,7 @@
 
 package io.wifi.starrailexpress.client.gui.widget;
 
+import io.wifi.starrailexpress.client.gui.anim.GuiAnim;
 import io.wifi.starrailexpress.client.gui.screen.EditorLayout;
 import io.wifi.starrailexpress.client.gui.screen.mapui.MapUiGraphics;
 import io.wifi.starrailexpress.client.ui.SRETheme;
@@ -53,8 +54,15 @@ import net.minecraft.network.chat.Component;
 @Environment(EnvType.CLIENT)
 public class SreButton extends Button {
 
+    public enum Style {
+        DEFAULT,
+        PRIMARY,
+        ACCENT
+    }
+
     /** 创建时给的字体（测量文字宽度用）；没给就取客户端字体。 */
     private final Font explicitFont;
+    private Style style = Style.DEFAULT;
     /**
      * 按钮<b>自带</b>的说明文字（不是「悬停看全文」那一条）。
      *
@@ -67,6 +75,7 @@ public class SreButton extends Button {
     private boolean tooltipOwned;
     private boolean appliedClipped;
     private Component appliedExtra;
+    protected float hoverProgress;
 
     public SreButton(Component message, OnPress onPress) {
         this(null, message, onPress);
@@ -75,6 +84,11 @@ public class SreButton extends Button {
     public SreButton(Font font, Component message, OnPress onPress) {
         super(0, 0, 120, EditorLayout.WIDGET_H, message, onPress, DEFAULT_NARRATION);
         this.explicitFont = font;
+    }
+
+    public SreButton setStyle(Style style) {
+        this.style = style == null ? Style.DEFAULT : style;
+        return this;
     }
 
     /** 测量用的字体：优先用创建时给的，没给就取客户端的。 */
@@ -180,11 +194,29 @@ public class SreButton extends Button {
         // 地图工具那边不会逐处调 refreshTooltip，这里兜一次（状态没变时是纯比较，很便宜）
         refreshTooltip();
         boolean hovered = isActive() && isHoveredOrFocused();
-        int fill = !isActive() ? SRETheme.SURFACE_TOP
-                : (hovered ? SRETheme.CARD_BG_HOVER : SRETheme.CARD_BG);
-        int border = !isActive() ? SRETheme.CARD_BORDER
-                : (hovered ? SRETheme.BRASS : SRETheme.BORDER);
-        UiSurface.card(g, getX(), getY(), getWidth(), getHeight(), fill, border, UiSurface.RADIUS_ROW);
+        hoverProgress = GuiAnim.toggle(hoverProgress, hovered, 12f, GuiAnim.frameDeltaSeconds());
+        int fill;
+        int border;
+        if (!isActive()) {
+            fill = SRETheme.SURFACE_TOP;
+            border = SRETheme.CARD_BORDER;
+        } else if (style == Style.PRIMARY) {
+            fill = SRETheme.blendColors(0xFF28663B, 0xFF33824B, hoverProgress);
+            border = SRETheme.blendColors(SRETheme.GREEN, SRETheme.BRASS_BRIGHT, hoverProgress);
+        } else if (style == Style.ACCENT) {
+            int baseFill = SRETheme.blendColors(SRETheme.CARD_BG, SRETheme.GOLD, 0.35F);
+            int hoverFill = SRETheme.blendColors(SRETheme.CARD_BG, SRETheme.GOLD, 0.50F);
+            fill = SRETheme.blendColors(baseFill, hoverFill, hoverProgress);
+            border = SRETheme.blendColors(SRETheme.GOLD, SRETheme.BRASS_BRIGHT, hoverProgress);
+        } else {
+            fill = SRETheme.blendColors(SRETheme.CARD_BG, SRETheme.CARD_BG_HOVER, hoverProgress);
+            border = SRETheme.blendColors(SRETheme.BORDER, SRETheme.BRASS, hoverProgress);
+        }
+        UiSurface.buttonCard(g, getX(), getY(), getWidth(), getHeight(), fill, border, hoverProgress, isActive());
+        if (style == Style.PRIMARY && isActive() && getWidth() >= 10 && getHeight() >= 8) {
+            g.fill(getX() + UiSurface.RADIUS_ROW, getY() + 1, getX() + getWidth() - UiSurface.RADIUS_ROW, getY() + 2,
+                    SRETheme.blendColors(0x55FFFFFF, 0x99FFFFFF, hoverProgress));
+        }
         Font font = sreFont();
         if (font != null) {
             renderString(g, font, SRETheme.TEXT);
@@ -205,9 +237,19 @@ public class SreButton extends Button {
             return;
         }
         String shown = MapUiGraphics.clip(font, full.getString(), textLimit());
-        int textColor = !isActive() ? SRETheme.MUTED
-                : (isHoveredOrFocused() ? SRETheme.BRASS_BRIGHT : SRETheme.TEXT);
-        UiText.drawCentered(g, font, Component.literal(shown), getX() + getWidth() / 2,
+        int textColor;
+        Component rendered = Component.literal(shown);
+        if (!isActive()) {
+            textColor = SRETheme.MUTED;
+        } else if (style == Style.PRIMARY) {
+            textColor = 0xFFFFFFFF;
+            rendered = Component.literal(shown).withStyle(s -> s.withBold(true));
+        } else if (style == Style.ACCENT) {
+            textColor = SRETheme.TITLE;
+        } else {
+            textColor = SRETheme.blendColors(SRETheme.TEXT, SRETheme.BRASS_BRIGHT, hoverProgress);
+        }
+        UiText.drawCentered(g, font, rendered, getX() + getWidth() / 2,
                 getY() + (getHeight() - 8) / 2, textColor);
     }
 
@@ -235,6 +277,7 @@ public class SreButton extends Button {
         private int y;
         private int w = 150;
         private int h = EditorLayout.WIDGET_H;
+        private Style style = Style.DEFAULT;
 
         private SreButtonBuilder(Component message, OnPress onPress) {
             this.message = message;
@@ -261,12 +304,28 @@ public class SreButton extends Button {
             return this;
         }
 
+        public SreButtonBuilder style(Style style) {
+            this.style = style == null ? Style.DEFAULT : style;
+            return this;
+        }
+
+        public SreButtonBuilder primary() {
+            this.style = Style.PRIMARY;
+            return this;
+        }
+
+        public SreButtonBuilder accent() {
+            this.style = Style.ACCENT;
+            return this;
+        }
+
         public SreButton build() {
             SreButton button = new SreButton(message, onPress);
             button.setX(x);
             button.setY(y);
             button.setWidth(w);
             button.setHeight(h);
+            button.setStyle(style);
             button.refreshTooltip();
             return button;
         }

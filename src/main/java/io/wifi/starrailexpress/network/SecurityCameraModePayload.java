@@ -25,22 +25,77 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
-public record SecurityCameraModePayload(boolean enable, BlockPos cameraPos, BlockPos monitorPos, float yaw,
-        int cameraId, boolean arenaViewer) implements CustomPacketPayload {
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+public record SecurityCameraModePayload(
+        boolean enable,
+        BlockPos cameraPos,
+        BlockPos monitorPos,
+        float yaw,
+        int cameraId,
+        boolean arenaViewer,
+        int portableEntityId,
+        double exactX,
+        double exactY,
+        double exactZ,
+        float pitch,
+        boolean hasMonitorFeed) implements CustomPacketPayload {
     public SecurityCameraModePayload(boolean enable, BlockPos cameraPos, BlockPos monitorPos, float yaw, int cameraId) {
-        this(enable, cameraPos, monitorPos, yaw, cameraId, false);
+        this(enable, cameraPos, monitorPos, yaw, cameraId, false, -1, 0.0D, 0.0D, 0.0D, 0.0F, true);
+    }
+
+    public SecurityCameraModePayload(boolean enable, BlockPos cameraPos, BlockPos monitorPos, float yaw,
+            int cameraId, boolean arenaViewer) {
+        this(enable, cameraPos, monitorPos, yaw, cameraId, arenaViewer, -1, 0.0D, 0.0D, 0.0D, 0.0F, !arenaViewer);
+    }
+
+    public static SecurityCameraModePayload portable(int entityId, BlockPos blockPos,
+            @Nullable BlockPos monitorPos, Vec3 eyePos, float yaw, float pitch, int cameraId) {
+        return new SecurityCameraModePayload(
+                true,
+                blockPos,
+                monitorPos != null ? monitorPos : BlockPos.ZERO,
+                yaw,
+                cameraId,
+                false,
+                entityId,
+                eyePos.x,
+                eyePos.y,
+                eyePos.z,
+                pitch,
+                monitorPos != null);
     }
 
     public static final Type<SecurityCameraModePayload> ID = new Type<>(ResourceLocation.fromNamespaceAndPath("starrailexpress", "security_camera_mode"));
-    public static final StreamCodec<FriendlyByteBuf, SecurityCameraModePayload> CODEC = StreamCodec.composite(
-            ByteBufCodecs.BOOL, SecurityCameraModePayload::enable,
-            BlockPos.STREAM_CODEC, SecurityCameraModePayload::cameraPos,
-            BlockPos.STREAM_CODEC, SecurityCameraModePayload::monitorPos,
-            ByteBufCodecs.FLOAT, SecurityCameraModePayload::yaw,
-            ByteBufCodecs.VAR_INT, SecurityCameraModePayload::cameraId,
-            ByteBufCodecs.BOOL, SecurityCameraModePayload::arenaViewer,
-            SecurityCameraModePayload::new
-    );
+    public static final StreamCodec<FriendlyByteBuf, SecurityCameraModePayload> CODEC = StreamCodec.of(
+            (buf, payload) -> {
+                buf.writeBoolean(payload.enable());
+                BlockPos.STREAM_CODEC.encode(buf, payload.cameraPos());
+                BlockPos.STREAM_CODEC.encode(buf, payload.monitorPos());
+                buf.writeFloat(payload.yaw());
+                buf.writeVarInt(payload.cameraId());
+                buf.writeBoolean(payload.arenaViewer());
+                buf.writeVarInt(payload.portableEntityId());
+                buf.writeDouble(payload.exactX());
+                buf.writeDouble(payload.exactY());
+                buf.writeDouble(payload.exactZ());
+                buf.writeFloat(payload.pitch());
+                buf.writeBoolean(payload.hasMonitorFeed());
+            },
+            buf -> new SecurityCameraModePayload(
+                    buf.readBoolean(),
+                    BlockPos.STREAM_CODEC.decode(buf),
+                    BlockPos.STREAM_CODEC.decode(buf),
+                    buf.readFloat(),
+                    buf.readVarInt(),
+                    buf.readBoolean(),
+                    buf.readVarInt(),
+                    buf.readDouble(),
+                    buf.readDouble(),
+                    buf.readDouble(),
+                    buf.readFloat(),
+                    buf.readBoolean()));
 
     @Override
     public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
@@ -57,8 +112,15 @@ public record SecurityCameraModePayload(boolean enable, BlockPos cameraPos, Bloc
                 if (payload.enable()) {
                     // 进入监控模式
                     SecurityCameraClientState.setCurrentCameraPos(payload.cameraPos());
-                    // 监控台自身位置：小窗相机的基准点，已由服务端算过相对偏移
-                    SecurityCameraClientState.setCurrentMonitorPos(payload.monitorPos());
+                    // 监控台自身位置：小窗相机的基准点，已由服务端算过相对偏移；无监控台时不启用小窗
+                    SecurityCameraClientState.setCurrentMonitorPos(payload.hasMonitorFeed() ? payload.monitorPos() : null);
+                    SecurityCameraClientState.setPortableCamera(
+                            payload.portableEntityId(),
+                            payload.portableEntityId() >= 0
+                                    ? new Vec3(payload.exactX(), payload.exactY(), payload.exactZ())
+                                    : null,
+                            payload.pitch());
+                    SecurityCameraClientState.setHasMonitorFeed(payload.hasMonitorFeed());
                     SecurityCameraClientState.setSecurityMode(true);
                     // 设置初始视角角度
                     SecurityCameraClientState.setCurrentYaw(payload.yaw());

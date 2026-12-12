@@ -56,6 +56,8 @@ public class NunchuckItem extends Item {
                     entity -> (entity instanceof Player player && GameUtils.isPlayerAliveAndSurvival(player))
                             || (entity instanceof io.wifi.starrailexpress.traindummy.TrainDummyEntity dummy
                                     && dummy.canReceiveHits())
+                            || (entity instanceof net.exmo.sre.npc.entity.SreNpcEntity npc
+                                    && npc.canReceiveHits())
                             || org.agmas.noellesroles.game.command_block.CommandBlockCracks.isCrack(entity),
                     4.0F);
             int targetId = hit instanceof EntityHitResult entityHit ? entityHit.getEntity().getId() : -1;

@@ -297,13 +297,34 @@ public class SmallDoorBlock extends DoorPartBlock {
     }
 
     @Override
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
+        VoxelShape override = io.wifi.starrailexpress.event.GameplayExtensionEvents.DOOR_COLLISION.invoker()
+                .get(state, world, pos, context);
+        if (override != null) {
+            return override;
+        }
+        if (state.getValue(OPEN)) {
+            if (!shouldHaveCollisionShapeWhenOpen(state, world, pos, context)) {
+                return net.minecraft.world.phys.shapes.Shapes.empty();
+            }
+            // 无上下文声学射线在开门时也必须拿到真实敞开后的门扇碰撞盒，避免关闭门板阻断 Sound Physics 传声
+            return this.getDoorPartsShape(state);
+        }
+        return this.getShape(state, world, pos, context);
+    }
+
+    protected VoxelShape getDoorPartsShape(BlockState state) {
+        boolean lower = state.getValue(HALF) == DoubleBlockHalf.LOWER;
+        boolean open = state.getValue(OPEN);
+        return SHAPES[state.getValue(FACING).get2DDataValue() + (lower ? 0 : 4) + (open ? 8 : 0)];
+    }
+
+    @Override
     protected VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
         if (context.equals(CollisionContext.empty())) {
             return this.getShape(state);
         }
-        boolean lower = state.getValue(HALF) == DoubleBlockHalf.LOWER;
-        boolean open = state.getValue(OPEN);
-        return SHAPES[state.getValue(FACING).get2DDataValue() + (lower ? 0 : 4) + (open ? 8 : 0)];
+        return this.getDoorPartsShape(state);
     }
 
     @Override

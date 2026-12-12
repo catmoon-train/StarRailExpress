@@ -15,6 +15,7 @@
 
 package io.wifi.starrailexpress.compat;
 
+import io.wifi.starrailexpress.client.gui.CrosshairRenderer;
 import net.minecraft.world.entity.Entity;
 
 import java.util.function.Consumer;
@@ -24,11 +25,13 @@ public class CrosshairaddonsCompat {
     public static Consumer<Entity> CLIENT_ATTACK_HOOK;
 
     public static void onAttack(Entity target) {
+        CrosshairRenderer.triggerHitmarker(false);
         if (CLIENT_ATTACK_HOOK != null) {
             CLIENT_ATTACK_HOOK.accept(target);
         }
     }
 
     public static void arrowHit() {
+        CrosshairRenderer.triggerHitmarker(false);
     }
 }

@@ -102,6 +102,11 @@ public class SecurityCameraHUD {
         } else if (SecurityCameraClientState.isArenaViewer()) {
             cameraInfo = Component.translatable("hud.noellesroles.rival_blades.viewer.angle",
                     SecurityCameraClientState.lastCameraId + 1);
+        } else if (SecurityCameraClientState.isPortableCamera()) {
+            BlockPos cameraPos = SecurityCameraClientState.getCurrentCameraPos();
+            if (cameraPos == null) return;
+            cameraInfo = Component.translatable("hud.noellesroles.portable_camera.info",
+                    cameraPos.getX(), cameraPos.getY(), cameraPos.getZ());
         } else {
             BlockPos cameraPos = SecurityCameraClientState.getCurrentCameraPos();
             if (cameraPos == null) return;
@@ -144,7 +149,7 @@ public class SecurityCameraHUD {
 
     public static void renderCameraFeed(GuiGraphics guiGraphics, int screenWidth, int screenHeight) {
         boolean reporterMode = ReporterTerminalClient.isActive();
-        if (!reporterMode && SecurityCameraClientState.isArenaViewer()) return;
+        if (!reporterMode && (SecurityCameraClientState.isArenaViewer() || !SecurityCameraClientState.hasMonitorFeed())) return;
         if (!(SecurityCameraClientState.isInSecurityMode() || reporterMode)
                 || !SREClientConfig.instance().enableSecurityCameraHUD) {
             return;

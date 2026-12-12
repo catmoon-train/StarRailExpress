@@ -26,6 +26,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import org.joml.Matrix4f;
@@ -41,11 +42,16 @@ public final class ReplayBoardService {
     private static final int FINISH_HOLD_TICKS = 60;
     /** 每 tick 视口向下移动的行数（约每行 1 秒，便于阅读）。 */
     private static final double SCROLL_SPEED_ROWS_PER_TICK = 0.05D;
+    /** 区块尚未加载时等待的最大 tick 数（10 分钟），超时自动放弃避免长期挂起。 */
+    private static final int MAX_WAITING_TICKS = 20 * 60 * 10;
     private static final float DISPLAY_VIEW_RANGE = 0.6F;
     private static final double TEXT_OFFSET = 0.58D;
     private static final String NAME_PREFIX = "SRE Replay Screen:";
     private static final String LEGACY_NAME_PREFIX = "SRE Replay Screen: ";
+    private static final String REPLAY_ENTITY_TAG = "sre_replay_screen";
+    private static final String REPLAY_SCREEN_TAG_PREFIX = "sre_replay_screen:";
     private static final Map<String, ScrollAnimation> ACTIVE_ANIMATIONS = new HashMap<>();
+    private static final Map<String, List<Display.TextDisplay>> ACTIVE_DISPLAYS = new HashMap<>();
 
     private ReplayBoardService() {
     }
@@ -94,20 +100,103 @@ public final class ReplayBoardService {
         List<Component> lines = manager.generateScreenReplayLines(SCREEN_MAX_REPLAY_LINES);
         ScrollAnimation animation = new ScrollAnimation(entry, lines);
         ACTIVE_ANIMATIONS.put(animationKey(level, entry.id()), animation);
-        animation.tick(level);
+        if (isScreenEntityTicking(level, entry)) {
+            animation.tick(level);
+        }
         return true;
+    }
+
+    public static int clearScreen(ServerLevel currentLevel, String id) {
+        ReplayBoardSavedData data = ReplayBoardSavedData.get(currentLevel);
+        Optional<ReplayBoardSavedData.ReplayScreenEntry> found = data.getScreen(id);
+        if (found.isEmpty()) {
+            return 0;
+        }
+        ReplayBoardSavedData.ReplayScreenEntry entry = found.get();
+        ServerLevel screenLevel = currentLevel.getServer().getLevel(entry.dimension());
+        if (screenLevel == null) {
+            return 0;
+        }
+        return clearTextDisplay(screenLevel, entry);
+    }
+
+    public static int purgeAllLegacyDisplays(ServerLevel level) {
+        int removed = 0;
+        for (ReplayBoardSavedData.ReplayScreenEntry entry : ReplayBoardSavedData.get(level).screens().values()) {
+            ServerLevel target = level.getServer().getLevel(entry.dimension());
+            if (target != null) {
+                removed += clearTextDisplay(target, entry);
+            }
+        }
+        List<Display.TextDisplay> legacy = new ArrayList<>();
+        level.getAllEntities().forEach(entity -> {
+            if (entity instanceof Display.TextDisplay td && isReplayDisplayEntity(td)) {
+                legacy.add(td);
+            }
+        });
+        for (Display.TextDisplay td : legacy) {
+            if (!td.isRemoved()) {
+                td.discard();
+                removed++;
+            }
+        }
+        return removed;
+    }
+
+    public static void onEntityLoad(Entity entity, ServerLevel level) {
+        // 旧存档区块内历史残留并写盘的 TextDisplay 加载时立即清理，避免 2000+ 堆叠实体重现
+        if (!(entity instanceof Display.TextDisplay) || entity instanceof ReplayTextDisplay) {
+            return;
+        }
+        if (isReplayDisplayEntity(entity)) {
+            entity.discard();
+        }
+    }
+
+    public static void reset() {
+        for (ScrollAnimation animation : ACTIVE_ANIMATIONS.values()) {
+            animation.discardAll();
+        }
+        ACTIVE_ANIMATIONS.clear();
+        for (List<Display.TextDisplay> displays : ACTIVE_DISPLAYS.values()) {
+            for (Display.TextDisplay display : displays) {
+                if (display != null && !display.isRemoved()) {
+                    display.discard();
+                }
+            }
+        }
+        ACTIVE_DISPLAYS.clear();
     }
 
     public static void tick(MinecraftServer server) {
         Iterator<Map.Entry<String, ScrollAnimation>> iterator = ACTIVE_ANIMATIONS.entrySet().iterator();
         while (iterator.hasNext()) {
             Map.Entry<String, ScrollAnimation> entry = iterator.next();
-            ServerLevel level = server.getLevel(entry.getValue().screen.dimension());
-            if (level == null || entry.getValue().isDone()) {
+            ScrollAnimation anim = entry.getValue();
+            ServerLevel level = server.getLevel(anim.screen.dimension());
+            if (level == null) {
+                anim.discardAll();
                 iterator.remove();
                 continue;
             }
-            entry.getValue().tick(level);
+            if (anim.isDone()) {
+                if (!anim.aborted) {
+                    List<Display.TextDisplay> retained = new ArrayList<>();
+                    for (Display.TextDisplay d : anim.active.values()) {
+                        if (d != null && d.isAlive()) {
+                            retained.add(d);
+                        }
+                    }
+                    if (!retained.isEmpty()) {
+                        ACTIVE_DISPLAYS.put(entry.getKey(), retained);
+                    }
+                } else {
+                    anim.discardAll();
+                }
+                iterator.remove();
+                continue;
+            }
+            anim.tick(level);
         }
     }
 
@@ -128,33 +217,81 @@ public final class ReplayBoardService {
         return origin.offset(0, heightOffset, widthOffset);
     }
 
-    private static void clearTextDisplay(ServerLevel level, ReplayBoardSavedData.ReplayScreenEntry entry) {
-        ACTIVE_ANIMATIONS.remove(animationKey(level, entry.id()));
+    private static int clearTextDisplay(ServerLevel level, ReplayBoardSavedData.ReplayScreenEntry entry) {
+        int removed = 0;
+        String key = animationKey(level, entry.id());
+        ScrollAnimation activeAnim = ACTIVE_ANIMATIONS.remove(key);
+        if (activeAnim != null) {
+            removed += activeAnim.discardAll();
+        }
+        List<Display.TextDisplay> tracked = ACTIVE_DISPLAYS.remove(key);
+        if (tracked != null) {
+            for (Display.TextDisplay display : tracked) {
+                if (display != null && !display.isRemoved()) {
+                    display.discard();
+                    removed++;
+                }
+            }
+        }
         UUID entityId = entry.lastTextDisplay();
         if (entityId != null) {
             Entity entity = level.getEntity(entityId);
-            if (entity != null) {
+            if (entity != null && !entity.isRemoved()) {
                 entity.discard();
+                removed++;
             }
         }
-        String screenName = displayName(entry.id());
-        String legacyScreenName = legacyDisplayName(entry.id());
-        AABB screenBounds = textCleanupBounds(entry);
-        List<Entity> oldDisplays = new ArrayList<>();
-        level.getAllEntities().forEach(entity -> {
-            if (!(entity instanceof Display.TextDisplay)) {
-                return;
+        BlockPos center = screenCenterPos(entry);
+        if (level.areEntitiesLoaded(ChunkPos.asLong(center))) {
+            String screenName = displayName(entry.id());
+            String legacyScreenName = legacyDisplayName(entry.id());
+            String screenTag = REPLAY_SCREEN_TAG_PREFIX + entry.id();
+            AABB screenBounds = textCleanupBounds(entry);
+            List<Display.TextDisplay> oldDisplays = level.getEntitiesOfClass(Display.TextDisplay.class, screenBounds);
+            for (Display.TextDisplay td : oldDisplays) {
+                if (td.isRemoved()) {
+                    continue;
+                }
+                String customName = td.getCustomName() == null ? "" : td.getCustomName().getString();
+                if (td instanceof ReplayTextDisplay
+                        || td.getTags().contains(REPLAY_ENTITY_TAG)
+                        || td.getTags().contains(screenTag)
+                        || screenName.equals(customName)
+                        || legacyScreenName.equals(customName)
+                        || customName.startsWith(NAME_PREFIX)) {
+                    td.discard();
+                    removed++;
+                }
             }
-            String customName = entity.getCustomName() == null ? "" : entity.getCustomName().getString();
-            if (screenName.equals(customName) || legacyScreenName.equals(customName)
-                    || screenBounds.contains(entity.position())) {
-                oldDisplays.add(entity);
-            }
-        });
-        for (Entity entity : oldDisplays) {
-            entity.discard();
         }
         ReplayBoardSavedData.get(level).updateLastTextDisplay(entry.id(), null);
+        return removed;
+    }
+
+    public static boolean isReplayDisplayEntity(Entity entity) {
+        if (!(entity instanceof Display.TextDisplay)) {
+            return false;
+        }
+        if (entity.getTags().contains(REPLAY_ENTITY_TAG)) {
+            return true;
+        }
+        Component customName = entity.getCustomName();
+        return customName != null && customName.getString().startsWith(NAME_PREFIX);
+    }
+
+    public static BlockPos screenCenterPos(ReplayBoardSavedData.ReplayScreenEntry entry) {
+        BlockPos origin = entry.origin();
+        int halfW = entry.width() / 2;
+        int halfH = entry.height() / 2;
+        if (normalize(entry.direction()).getAxis() == Direction.Axis.Z) {
+            return origin.offset(halfW, halfH, 0);
+        }
+        return origin.offset(0, halfH, halfW);
+    }
+
+    private static boolean isScreenEntityTicking(ServerLevel level, ReplayBoardSavedData.ReplayScreenEntry entry) {
+        BlockPos center = screenCenterPos(entry);
+        return level.areEntitiesLoaded(ChunkPos.asLong(center)) && level.isPositionEntityTicking(center);
     }
 
     private static Direction normalize(Direction direction) {
@@ -208,6 +345,9 @@ public final class ReplayBoardService {
 
     private static Display.TextDisplay spawnLine(ServerLevel level, ReplayBoardSavedData.ReplayScreenEntry entry,
             Component text, double row, int visibleRows) {
+        if (!isScreenEntityTicking(level, entry)) {
+            return null;
+        }
         Display.TextDisplay display = new ReplayTextDisplay(EntityType.TEXT_DISPLAY, level);
         display.setText(text);
         display.setNoGravity(true);
@@ -221,7 +361,14 @@ public final class ReplayBoardService {
         positionLine(display, entry, row, visibleRows);
         display.setCustomName(Component.literal(displayName(entry.id())).withStyle(ChatFormatting.GRAY));
         display.setCustomNameVisible(false);
-        level.addFreshEntity(display);
+        display.addTag(REPLAY_ENTITY_TAG);
+        display.addTag(REPLAY_SCREEN_TAG_PREFIX + entry.id());
+        boolean added = level.addFreshEntity(display);
+        // 区块未完整激活时 addFreshEntity 会立刻触发 UNLOADED_TO_CHUNK，绝不能继续保留引用
+        if (!added || !display.isAlive() || display.isRemoved()) {
+            display.discard();
+            return null;
+        }
         return display;
     }
 
@@ -266,7 +413,10 @@ public final class ReplayBoardService {
         private double scroll;
         private int initialHold = INITIAL_HOLD_TICKS;
         private int finishHold;
+        private int waitingTicks;
+        private boolean startedRender;
         private boolean reachedBottom;
+        private boolean aborted;
 
         private ScrollAnimation(ReplayBoardSavedData.ReplayScreenEntry screen, List<Component> lines) {
             this.screen = screen;
@@ -277,7 +427,32 @@ public final class ReplayBoardService {
             return Math.max(0.0D, lines.size() - (double) visibleRows);
         }
 
+        private int discardAll() {
+            int count = 0;
+            for (Display.TextDisplay display : active.values()) {
+                if (display != null && !display.isRemoved()) {
+                    display.discard();
+                    count++;
+                }
+            }
+            active.clear();
+            return count;
+        }
+
         private void tick(ServerLevel level) {
+            if (!isScreenEntityTicking(level, screen)) {
+                if (!startedRender) {
+                    waitingTicks++;
+                    if (waitingTicks >= MAX_WAITING_TICKS) {
+                        aborted = true;
+                    }
+                } else {
+                    discardAll();
+                    aborted = true;
+                }
+                return;
+            }
+            startedRender = true;
             int visibleRows = visibleRows(screen);
             double maxScroll = maxScroll(visibleRows);
             if (initialHold > 0) {
@@ -304,7 +479,7 @@ public final class ReplayBoardService {
                 int index = entry.getKey();
                 Display.TextDisplay display = entry.getValue();
                 if (index < lo || index > hi || display == null || !display.isAlive()) {
-                    if (display != null && display.isAlive()) {
+                    if (display != null && !display.isRemoved()) {
                         display.discard();
                     }
                     iterator.remove();
@@ -319,6 +494,9 @@ public final class ReplayBoardService {
                 Display.TextDisplay display = active.get(index);
                 if (display == null || !display.isAlive()) {
                     display = spawnLine(level, screen, lines.get(index), row, visibleRows);
+                    if (display == null) {
+                        break;
+                    }
                     active.put(index, display);
                     ReplayBoardSavedData.get(level).updateLastTextDisplay(screen.id(), display.getUUID());
                 } else {
@@ -328,13 +506,19 @@ public final class ReplayBoardService {
         }
 
         private boolean isDone() {
-            return reachedBottom && finishHold > FINISH_HOLD_TICKS;
+            return aborted || (reachedBottom && finishHold > FINISH_HOLD_TICKS);
         }
     }
 
     private static final class ReplayTextDisplay extends Display.TextDisplay {
         private ReplayTextDisplay(EntityType<?> entityType, Level level) {
             super(entityType, level);
+        }
+
+        @Override
+        public boolean shouldBeSaved() {
+            // 防止区块卸载或停服时把临时回放文本实体写入 .mca 导致跨局残留堆叠
+            return false;
         }
     }
 }

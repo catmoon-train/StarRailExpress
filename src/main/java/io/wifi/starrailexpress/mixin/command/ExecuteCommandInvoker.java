@@ -58,6 +58,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.Collections;
+import java.util.Locale;
 
 @Mixin(ExecuteCommand.class)
 public abstract class ExecuteCommandInvoker {
@@ -174,7 +175,7 @@ public abstract class ExecuteCommandInvoker {
                 Commands.argument("status", StringArgumentType.string()).suggests((a, ctx) -> {
                   String inp = ctx.getRemainingLowerCase();
                   for (var status : GameStatus.values()) {
-                    if (status.name().startsWith(inp)) {
+                    if (status.name().toLowerCase(Locale.ROOT).startsWith(inp)) {
                       ctx.suggest(status.name());
                     }
                   }
@@ -186,7 +187,7 @@ public abstract class ExecuteCommandInvoker {
                   var gamecca = SREGameWorldComponent.KEY.get(ctx.getSource().getLevel());
                   GameStatus trueStatus = null;
                   for (var s : GameStatus.values()) {
-                    if (s.name().toLowerCase().equals(status)) {
+                    if (s.name().equalsIgnoreCase(status)) {
                       trueStatus = s;
                     }
                   }
@@ -314,6 +315,9 @@ public abstract class ExecuteCommandInvoker {
                         ctx -> DisguiseQuery.isMorphedAsTexture(
                             EntityArgument.getPlayer(ctx, "target_player"),
                             ResourceLocationArgument.getId(ctx, "texture"))))));
+
+    io.wifi.starrailexpress.content.command.misc.SreExecuteConditionals.register(
+        commandNode, literalArgumentBuilder, isIf, buildContext, ExecuteCommandInvoker::sre$addConditional);
 
     cir.setReturnValue(literalArgumentBuilder);
   }

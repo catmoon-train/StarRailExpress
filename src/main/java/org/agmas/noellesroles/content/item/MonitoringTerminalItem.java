@@ -26,6 +26,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
@@ -37,13 +39,13 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import org.agmas.noellesroles.content.entity.PortableCameraEntity;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class MonitoringTerminalItem extends Item implements AdventureUsable {
     private static final String MONITOR_POS_FATHER = "monitor_pos";
-    private static int stackIdx = 0;
 
     public MonitoringTerminalItem(Properties properties) {
         super(properties);
@@ -101,8 +103,35 @@ public class MonitoringTerminalItem extends Item implements AdventureUsable {
             return InteractionResultHolder.consume(stack);
         }
 
+        if (!(player instanceof ServerPlayer serverPlayer) || !(level instanceof ServerLevel serverLevel)) {
+            return InteractionResultHolder.fail(stack);
+        }
+
+        List<SecurityMonitorBlock.CameraTarget> targets = new ArrayList<>();
+        BlockPos firstValidMonitorPos = null;
         ArrayList<BlockPos> monitorPoses = getBoundMonitorPos(stack);
-        if (monitorPoses == null || monitorPoses.isEmpty()) {
+        if (monitorPoses != null) {
+            for (BlockPos monitorPos : monitorPoses) {
+                if (monitorPos == null) {
+                    continue;
+                }
+                if (level.getBlockEntity(monitorPos) instanceof SecurityMonitorBlockEntity monitorEntity) {
+                    if (firstValidMonitorPos == null) {
+                        firstValidMonitorPos = monitorPos;
+                    }
+                    for (BlockPos offset : monitorEntity.getCameraPositions()) {
+                        targets.add(new SecurityMonitorBlock.CameraTarget.Fixed(
+                                monitorPos, monitorPos.offset(offset)));
+                    }
+                }
+            }
+        }
+        for (PortableCameraEntity portable : SecurityMonitorBlock.collectPortableCameras(
+                serverLevel, serverPlayer.getUUID())) {
+            targets.add(new SecurityMonitorBlock.CameraTarget.Portable(portable, firstValidMonitorPos));
+        }
+
+        if (targets.isEmpty()) {
             player.displayClientMessage(
                     Component.translatable("message.item.noellesroles.monitoring_terminal.please_bind")
                             .withStyle(ChatFormatting.RED),
@@ -110,23 +139,10 @@ public class MonitoringTerminalItem extends Item implements AdventureUsable {
             return InteractionResultHolder.fail(stack);
         }
 
-        if (!(player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)) {
-            return InteractionResultHolder.fail(stack);
-        }
-        if (stackIdx < 0)
-            stackIdx = 0;
-        if (stackIdx >= monitorPoses.size())
-            stackIdx = 0;
-        BlockPos monitorPos = monitorPoses.get(stackIdx);
-        stackIdx++;
-        boolean opened = SecurityMonitorBlock.openMonitorRemotely(serverPlayer, monitorPos);
+        boolean opened = SecurityMonitorBlock.openCameraSequence(serverPlayer, targets);
         if (!opened) {
             return InteractionResultHolder.fail(stack);
         }
-
-//        if (SRE.REPLAY_MANAGER != null) {
-//            SRE.REPLAY_MANAGER.recordItemUse(player.getUUID(), BuiltInRegistries.ITEM.getKey(this));
-//        }
         return InteractionResultHolder.consume(stack);
     }
 

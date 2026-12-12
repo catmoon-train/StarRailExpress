@@ -15,6 +15,11 @@
 
 package io.wifi.starrailexpress.client.gui.screen.gamemode.role_rotation;
 
+import io.wifi.starrailexpress.client.gui.screen.gamemode.draft.BanPickScreen;
+import io.wifi.starrailexpress.client.gui.screen.gamemode.draft.BlindAuctionScreen;
+import io.wifi.starrailexpress.client.gui.screen.gamemode.draft.PassThePackScreen;
+import io.wifi.starrailexpress.client.gui.screen.gamemode.draft.WhiteElephantScreen;
+import io.wifi.starrailexpress.content.vote.client.SpecialDraftClientCache;
 import io.wifi.starrailexpress.content.vote.client.VolunteerOpenCache;
 import net.minecraft.client.gui.screens.Screen;
 
@@ -28,10 +33,15 @@ public final class RoleSelectionScreenFactory {
     }
 
     public static Screen create() {
-        if (VolunteerOpenCache.isVolunteerOpenMode()) {
-            return new VolunteerOpenSelectScreen();
-        }
-        return new RoleRotationScreen();
+        return switch (SpecialDraftClientCache.activeType()) {
+            case BAN_PICK -> new BanPickScreen();
+            case PASS_THE_PACK -> new PassThePackScreen();
+            case WHITE_ELEPHANT -> new WhiteElephantScreen();
+            case BLIND_AUCTION -> new BlindAuctionScreen();
+            case NONE -> VolunteerOpenCache.isVolunteerOpenMode()
+                    ? new VolunteerOpenSelectScreen()
+                    : new RoleRotationScreen();
+        };
     }
 
     /**
@@ -46,7 +56,7 @@ public final class RoleSelectionScreenFactory {
      * 职业轮选保持原有行为（本来就是运镜期间直接进界面）。
      */
     public static boolean canShowNow() {
-        if (VolunteerOpenCache.isVolunteerOpenMode()) {
+        if (VolunteerOpenCache.isVolunteerOpenMode() || SpecialDraftClientCache.isActive()) {
             return !net.exmo.sre.camera.client.AdvancedCameraDirector.isPresentationActive();
         }
         return true;

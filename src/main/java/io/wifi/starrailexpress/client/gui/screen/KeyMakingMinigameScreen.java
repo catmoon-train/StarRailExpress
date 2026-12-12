@@ -15,6 +15,9 @@
 
 package io.wifi.starrailexpress.client.gui.screen;
 
+import io.wifi.starrailexpress.client.ui.SRETheme;
+import io.wifi.starrailexpress.client.ui.UiSurface;
+import io.wifi.starrailexpress.client.ui.UiText;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -111,7 +114,7 @@ public class KeyMakingMinigameScreen extends Screen {
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(guiGraphics, mouseX, mouseY, partialTick);
+        super.render(guiGraphics, mouseX, mouseY, partialTick);
 
         int centerX = this.width / 2;
         int centerY = this.height / 2;
@@ -129,24 +132,26 @@ public class KeyMakingMinigameScreen extends Screen {
         guiGraphics.pose().translate(-centerX, -centerY, 0);
 
         MinigameUI.panel(guiGraphics, panelLeft, panelTop, panelRight, panelBottom, 22);
-        guiGraphics.drawCenteredString(this.font, this.title, centerX, panelTop + 7, MinigameUI.WHITE);
-        guiGraphics.drawCenteredString(this.font,
+        UiText.drawCentered(guiGraphics, this.font, this.title, centerX, panelTop + 7, MinigameUI.TITLE);
+        UiText.drawCentered(guiGraphics, this.font,
                 Component.translatable("screen.starrailexpress.key_making_progress", hitCount, REQUIRED_HITS),
-                centerX, centerY - 36, MinigameUI.WHITE);
+                centerX, centerY - 40, MinigameUI.BODY);
 
         int barWidth = 230;
         int barHeight = 12;
         int barX = centerX - barWidth / 2;
-        int barY = centerY - 4;
+        int barY = centerY - 6;
 
-        MinigameUI.roundRect(guiGraphics, barX - 2, barY - 2, barX + barWidth + 2, barY + barHeight + 2, 8, 0xFF3A4A60);
-        MinigameUI.roundRect(guiGraphics, barX, barY, barX + barWidth, barY + barHeight, 6, MinigameUI.PANEL_DARK);
+        MinigameUI.subCard(guiGraphics, barX - 3, barY - 3, barX + barWidth + 3, barY + barHeight + 3);
+        UiSurface.roundRect(guiGraphics, barX, barY, barX + barWidth, barY + barHeight,
+                UiSurface.RADIUS_ROW, SRETheme.SCREEN_BOTTOM);
 
         // 命中区：成功瞬间高亮闪一下，平时轻微呼吸
-        float zoneGlow = flashTicks > 0 ? 1f : 0.6f + 0.25f * MinigameUI.pulse(uiTicks, 0.2f);
+        float zoneGlow = flashTicks > 0 ? 1f : 0.65f + 0.25f * MinigameUI.pulse(uiTicks, 0.2f);
         int zoneStart = barX + Math.round((targetCenter - ZONE_HALF_WIDTH) * barWidth);
         int zoneEnd = barX + Math.round((targetCenter + ZONE_HALF_WIDTH) * barWidth);
-        MinigameUI.roundRect(guiGraphics, zoneStart, barY, zoneEnd, barY + barHeight, 6, MinigameUI.withAlpha(MinigameUI.GREEN, zoneGlow));
+        MinigameUI.roundRect(guiGraphics, zoneStart, barY, zoneEnd, barY + barHeight,
+                UiSurface.RADIUS_ROW, MinigameUI.withAlpha(MinigameUI.GREEN, zoneGlow));
 
         // 指针 + 发光头
         int markerX = barX + Math.round(markerPos * barWidth);
@@ -154,11 +159,18 @@ public class KeyMakingMinigameScreen extends Screen {
         guiGraphics.fill(markerX - 1, barY - 7, markerX + 1, barY + barHeight + 6, MinigameUI.RED);
         MinigameUI.filledCircle(guiGraphics, markerX, barY - 8, 3, MinigameUI.RED);
 
-        guiGraphics.drawCenteredString(this.font,
-                Component.translatable("screen.starrailexpress.key_making_hint"),
-                centerX, centerY + 34, MinigameUI.MUTED);
-        guiGraphics.pose().popPose();
+        // 进度圆点指示
+        int dotStartX = centerX - (REQUIRED_HITS - 1) * 14 / 2;
+        int dotY = centerY + 20;
+        for (int i = 0; i < REQUIRED_HITS; i++) {
+            int dotColor = i < hitCount ? MinigameUI.GREEN
+                    : (i == hitCount ? MinigameUI.GOLD : MinigameUI.CARD_BORDER);
+            MinigameUI.filledCircle(guiGraphics, dotStartX + i * 14, dotY, 3, dotColor);
+        }
 
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
+        UiText.drawCentered(guiGraphics, this.font,
+                Component.translatable("screen.starrailexpress.key_making_hint"),
+                centerX, centerY + 38, MinigameUI.MUTED);
+        guiGraphics.pose().popPose();
     }
 }

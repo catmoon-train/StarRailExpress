@@ -377,6 +377,7 @@ public interface TMMItems {
         ChargeableItemRegistry.register(TMMItems.GRENADE, new GrenadeChargeableItem());
         ChargeableItemRegistry.register(TMMItems.STICKY_GRENADE, new GrenadeChargeableItem());
         WatheBridgerItems.initialize();
+        io.wifi.starrailexpress.game.modes.doors.item.DoorItems.init();
         sreRegistrar.registerEntries();
         SREItems.init();
     }

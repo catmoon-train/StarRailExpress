@@ -15,6 +15,7 @@
 
 package io.wifi.starrailexpress.client.gui.widget;
 
+import io.wifi.starrailexpress.client.gui.anim.GuiAnim;
 import io.wifi.starrailexpress.client.gui.screen.mapui.MapUiGraphics;
 import io.wifi.starrailexpress.client.ui.SRETheme;
 import io.wifi.starrailexpress.client.ui.UiSurface;
@@ -168,11 +169,12 @@ public class SreSwitchButton extends SreButton {
     protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         refreshTooltip();
         boolean hovered = isActive() && isHoveredOrFocused();
+        hoverProgress = GuiAnim.toggle(hoverProgress, hovered, 12f, GuiAnim.frameDeltaSeconds());
         int fill = !isActive() ? SRETheme.SURFACE_TOP
-                : (hovered ? SRETheme.CARD_BG_HOVER : SRETheme.CARD_BG);
+                : SRETheme.blendColors(SRETheme.CARD_BG, SRETheme.CARD_BG_HOVER, hoverProgress);
         int border = !isActive() ? SRETheme.CARD_BORDER
-                : (hovered ? SRETheme.BRASS : SRETheme.BORDER);
-        UiSurface.card(g, getX(), getY(), getWidth(), getHeight(), fill, border, UiSurface.RADIUS_ROW);
+                : SRETheme.blendColors(SRETheme.BORDER, SRETheme.BRASS, hoverProgress);
+        UiSurface.buttonCard(g, getX(), getY(), getWidth(), getHeight(), fill, border, hoverProgress, isActive());
         Font font = sreFont();
         if (font != null) {
             renderString(g, font, SRETheme.TEXT);

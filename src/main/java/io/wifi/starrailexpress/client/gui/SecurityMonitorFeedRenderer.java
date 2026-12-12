@@ -83,8 +83,9 @@ public final class SecurityMonitorFeedRenderer {
                 || minecraft.level == null || minecraft.player == null) {
             return;
         }
-        if (securityMode && SecurityCameraClientState.getCurrentMonitorPos() == null
-                && SecurityCameraClientState.getCurrentCameraPos() == null) {
+        if (securityMode && (!SecurityCameraClientState.hasMonitorFeed()
+                || (SecurityCameraClientState.getCurrentMonitorPos() == null
+                        && SecurityCameraClientState.getCurrentCameraPos() == null))) {
             return;
         }
         if (reporterMode && ReporterTerminalClient.targetCount() == 0) {

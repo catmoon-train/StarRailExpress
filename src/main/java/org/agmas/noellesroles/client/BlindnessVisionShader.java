@@ -52,17 +52,18 @@ public final class BlindnessVisionShader {
 
         Minecraft client = Minecraft.getInstance();
         post = new PostProcessor();
-        PostProcessor.PostPassEntry entry = post.addSinglePassEntry("blindness_vision", this::preparePass);
-        if (entry != null) {
-            entry.getInPass().addAuxAsset("DepthSampler", () -> {
-                int id = client.getMainRenderTarget().getDepthTextureId();
-                GlStateManager._bindTexture(id);
-                GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-                GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-                GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL14.GL_TEXTURE_COMPARE_MODE, GL11.GL_NONE);
-                return id;
-            }, client.getMainRenderTarget().width, client.getMainRenderTarget().height);
-        }
+        post.addLazySinglePassEntry(
+                "blindness_vision",
+                () -> client.player != null && client.player.hasEffect(ModEffects.BLIND_VISION),
+                pass -> pass.addAuxAsset("DepthSampler", () -> {
+                    int id = client.getMainRenderTarget().getDepthTextureId();
+                    GlStateManager._bindTexture(id);
+                    GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+                    GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+                    GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL14.GL_TEXTURE_COMPARE_MODE, GL11.GL_NONE);
+                    return id;
+                }, client.getMainRenderTarget().width, client.getMainRenderTarget().height),
+                this::preparePass);
     }
 
     private boolean preparePass(PostPass pass) {
@@ -139,27 +140,22 @@ public final class BlindnessVisionShader {
         }
     }
 
-    public void renderPostProcess(float partialTicks) {
-        renderPostProcess(partialTicks, false);
+    public boolean renderPostProcess(float partialTicks) {
+        return renderPostProcess(partialTicks, false);
     }
 
-    public void renderPostProcess(float partialTicks, boolean handOnly) {
+    public boolean renderPostProcess(float partialTicks, boolean handOnly) {
+        initPostProcessor();
         if (post == null) {
-            return;
+            return false;
         }
         passMode = handOnly ? 1.0f : 0.0f;
-        Minecraft client = Minecraft.getInstance();
-        if (client.player == null || client.level == null) {
-            return;
-        }
-        for (PostProcessor.PostPassEntry entry : post.passEntries) {
-            if (entry.getInPass() == null || entry.getOutPass() == null
-                    || entry.getInProcessor() != null && !entry.getInProcessor().apply(entry.getInPass())
-                    || entry.getOutProcessor() != null && !entry.getOutProcessor().apply(entry.getOutPass())) {
-                continue;
-            }
-            entry.getInPass().process(partialTicks);
-            entry.getOutPass().process(partialTicks);
+        return post.renderAndReportAlways(partialTicks);
+    }
+
+    public void clearPostProcessor() {
+        if (post != null) {
+            post.close();
         }
     }
 

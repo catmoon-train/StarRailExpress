@@ -112,12 +112,15 @@ public class MinigameQuestServerNetwork {
                     level.playSound(null, pos, net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP,
                             net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 1.2F);
                 }
-                // 小游戏任务系统：若该方块正是玩家被指派的目标，则发放游戏代币
-                if (io.wifi.starrailexpress.cca.AreasWorldComponent.KEY.get(actor.level()).areasSettings.minigameQuestEnabled) {
+                // 小游戏任务系统：优先结算 Mood 小游戏任务，未命中再回退独立小游戏任务
+                int tokenReward = io.wifi.starrailexpress.cca.SREPlayerMinigameTaskComponent
+                        .getMinigameTokenReward(actor.level());
+                boolean completedMoodMinigame = io.wifi.starrailexpress.cca.SREPlayerTaskComponent.KEY.get(actor)
+                        .completeMinigameTask(actor, pos, tokenReward, questBe.getMinigameId());
+                if (!completedMoodMinigame
+                        && io.wifi.starrailexpress.cca.AreasWorldComponent.KEY.get(actor.level()).areasSettings.minigameQuestEnabled) {
                     io.wifi.starrailexpress.cca.SREPlayerMinigameTaskComponent.KEY.get(actor)
-                            .onMinigameBlockCompleted(actor, pos,
-                                    io.wifi.starrailexpress.game.GameConstants.MINIGAME_TASK_TOKEN_REWARD,
-                                    questBe.getMinigameId());
+                            .onMinigameBlockCompleted(actor, pos, tokenReward, questBe.getMinigameId());
                 }
             }
         });

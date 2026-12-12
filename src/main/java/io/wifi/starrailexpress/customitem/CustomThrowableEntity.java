@@ -342,6 +342,18 @@ public class CustomThrowableEntity extends NoHeavyWaterInfluencedThrowableItemPr
                  io.wifi.starrailexpress.traindummy.TrainDummyCombat.applyLethal(dummy, attacker, dummyReason);
              }
          }
+         for (net.exmo.sre.npc.entity.SreNpcEntity npc : serverLevel.getEntitiesOfClass(
+                 net.exmo.sre.npc.entity.SreNpcEntity.class,
+                 new net.minecraft.world.phys.AABB(center, center).inflate(radius),
+                 net.exmo.sre.npc.entity.SreNpcEntity::canReceiveHits)) {
+             if (npc.position().distanceTo(center) > radius) {
+                 continue;
+             }
+             CustomItemRuntime.applyEffects(npc, data.throwHitEffects);
+             if (dummyReason != null) {
+                 npc.killByWeapon(attacker, dummyReason);
+             }
+         }
         if (data.throwExplode) {
             explode(serverLevel, center, targets, data);
         }

@@ -22,5 +22,6 @@ public enum AgentMode {
     STALK,
     HUNT,
     ASSIMILATE,
+    FLEE,
     RECOVER
 }

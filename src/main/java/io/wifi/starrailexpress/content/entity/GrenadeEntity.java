@@ -152,6 +152,10 @@ public class GrenadeEntity extends NoHeavyWaterInfluencedThrowableItemProjectile
                     io.wifi.starrailexpress.traindummy.TrainDummyCombat.applyLethal(dummy, attacker,
                             GameConstants.DeathReasons.GRENADE);
                 }
+                if (entity instanceof net.exmo.sre.npc.entity.SreNpcEntity npc
+                        && npc.canReceiveHits()) {
+                    npc.killByWeapon(attacker, GameConstants.DeathReasons.GRENADE);
+                }
                 if (entity instanceof PuppeteerBodyEntity puppeteerBodyEntity) {
                     puppeteerBodyEntity.playerHurt(attacker);
                 }
@@ -268,6 +272,17 @@ public class GrenadeEntity extends NoHeavyWaterInfluencedThrowableItemProjectile
                     continue;
                 }
                 affected.add(dummy);
+            }
+            if (entity instanceof net.exmo.sre.npc.entity.SreNpcEntity npc
+                    && npc.canReceiveHits()) {
+                double distance = Math.sqrt(npc.distanceToSqr(center));
+                if (distance / diameter > 1.0) {
+                    continue;
+                }
+                if (computeSpatialVisibility(level, center, npc) < MIN_VISIBILITY_THRESHOLD) {
+                    continue;
+                }
+                affected.add(npc);
             }
         }
 

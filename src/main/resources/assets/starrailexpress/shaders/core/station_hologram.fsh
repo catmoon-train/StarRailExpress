@@ -35,13 +35,13 @@ void main() {
     float alpha = vColor.a;
 
     if (EffectMode < 0.5) {
-        // Mode 0: 悬浮电子屏（扫描线 + 细密矩阵格 + 四角脉冲框 + 扫光条）
-        float scanline = 0.88 + 0.12 * sin(uv.y * 190.0 - Time * 4.5);
+        // Mode 0: 悬浮电子屏（柔和微纹 + 磨砂深蓝灰底色 + 细腻四角脉冲框）
+        float scanline = 0.95 + 0.05 * sin(uv.y * 130.0 - Time * 2.0);
         vec2 gridCell = abs(fract(uv * vec2(22.0, 12.0)) - 0.5);
         float gridLine = smoothstep(0.47, 0.5, max(gridCell.x, gridCell.y));
 
-        float sweepPos = fract(-Time * 0.22);
-        float sweep = exp(-abs(uv.y - sweepPos) * 28.0) * 0.45;
+        float sweepPos = fract(-Time * 0.16);
+        float sweep = exp(-abs(uv.y - sweepPos) * 28.0) * 0.22;
 
         float borderDist = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
         float outerRim = smoothstep(0.032, 0.008, borderDist);
@@ -52,16 +52,16 @@ void main() {
         float corner = step(max(cDist.x, cDist.y), 0.14) * smoothstep(0.018, 0.004, min(cDist.x, cDist.y));
 
         // Top header bar
-        float header = smoothstep(0.76, 0.78, uv.y) * 0.22;
+        float header = smoothstep(0.76, 0.78, uv.y) * 0.18;
 
-        vec3 baseBg = mix(vec3(0.06, 0.09, 0.14), PrimaryColor * 0.28, 0.42);
+        vec3 baseBg = mix(vec3(0.04, 0.065, 0.105), PrimaryColor * 0.22, 0.34);
         col = baseBg * scanline
-            + PrimaryColor * (gridLine * 0.18 + sweep + innerRim * 0.65)
-            + SecondaryColor * (outerRim * 0.95 + corner * 0.85 + header);
+            + PrimaryColor * (gridLine * 0.12 + sweep + innerRim * 0.52)
+            + SecondaryColor * (outerRim * 0.82 + corner * 0.72 + header);
 
         float vignette = smoothstep(0.0, 0.08, uv.x) * smoothstep(0.0, 0.08, 1.0 - uv.x)
                        * smoothstep(0.0, 0.08, uv.y) * smoothstep(0.0, 0.08, 1.0 - uv.y);
-        alpha *= clamp(0.58 + outerRim * 0.38 + corner * 0.32 + sweep * 0.35 + vignette * 0.14, 0.0, 0.96);
+        alpha *= clamp(0.72 + outerRim * 0.26 + corner * 0.22 + sweep * 0.22 + vignette * 0.14, 0.0, 0.96);
 
     } else if (EffectMode < 1.5) {
         // Mode 1: 观影厅巨型星空投影屏幕（4 频道切换：星穹奇点 / 列车跃迁 / 量子脉冲 / 极光星云）

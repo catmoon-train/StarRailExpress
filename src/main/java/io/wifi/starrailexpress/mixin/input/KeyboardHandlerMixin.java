@@ -37,6 +37,10 @@ public abstract class KeyboardHandlerMixin {
             ci.cancel();
             return;
         }
+        if (org.agmas.noellesroles.client.ZhangAngelLampClient.onKeyPress(key, scanCode, action)) {
+            ci.cancel();
+            return;
+        }
         if (SecurityCameraClientState.onEarlyKeyPress(key, scanCode, action, modifiers)) {
             ci.cancel();
         }

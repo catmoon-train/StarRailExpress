@@ -18,14 +18,13 @@ public abstract class ScattererCopyMenuMixin {
         if (player.level().isClientSide()) return;
         if (ScattererRoleData.possessed(player)) { ci.cancel(); return; }
         var data = ScattererRoleData.get(player);
-        if (data == null || !data.moving()) return;
         AbstractContainerMenu menu = (AbstractContainerMenu)(Object)this;
         ItemStack clicked = slot >= 0 && slot < menu.slots.size() ? menu.getSlot(slot).getItem() : ItemStack.EMPTY;
         ItemStack carried = menu.getCarried();
         ItemStack swap = action == ClickType.SWAP && button >= 0 && button < player.getInventory().getContainerSize()
                 ? player.getInventory().getItem(button) : ItemStack.EMPTY;
         if (!(ScattererRoleData.isCopy(clicked) || ScattererRoleData.isCopy(carried) || ScattererRoleData.isCopy(swap))) return;
-        if (menu != player.inventoryMenu || clicked.getItem() instanceof BundleItem || carried.getItem() instanceof BundleItem
+        if (data == null || menu != player.inventoryMenu || clicked.getItem() instanceof BundleItem || carried.getItem() instanceof BundleItem
                 || action == ClickType.THROW || action == ClickType.CLONE || action == ClickType.QUICK_CRAFT) ci.cancel();
     }
 }

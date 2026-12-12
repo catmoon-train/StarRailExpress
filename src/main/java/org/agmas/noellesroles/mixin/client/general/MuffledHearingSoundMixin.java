@@ -30,16 +30,22 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(SoundEngine.class)
 public abstract class MuffledHearingSoundMixin {
     @Shadow @Final private ChannelAccess channelAccess;
+    @org.spongepowered.asm.mixin.Unique
+    private boolean noellesroles$wasFilteringActive;
 
     @Inject(method = "destroy", at = @At("HEAD"))
     private void noellesroles$resetOpenALFilter(CallbackInfo ci) {
+        noellesroles$wasFilteringActive = false;
         MuffledHearingClientHandle.resetOpenALState();
     }
 
     @Inject(method = "tickNonPaused", at = @At("HEAD"))
     private void noellesroles$refreshMuffledHearing(CallbackInfo ci) {
-        // Also run while the effect is inactive. This immediately removes a
-        // filter left on a source when the potion expires or is cleared.
+        boolean filteringActive = MuffledHearingClientHandle.isFilteringActive();
+        if (!filteringActive && !noellesroles$wasFilteringActive) {
+            return;
+        }
+        noellesroles$wasFilteringActive = filteringActive;
         channelAccess.executeOnChannels(channels -> channels.forEach(channel -> {
             if (channel instanceof MuffledHearingChannelAccess access) {
                 access.noellesroles$applyMuffledHearing();

@@ -53,6 +53,7 @@ public class SREGameModes {
     // Author: canyuesama (catmoon233)
     public static final ResourceLocation FOURTH_ROOM_ID = SRE.canyueId("fourth_room");
     public static final ResourceLocation MOB_RIOT_MODE_ID = SRE.canyueId("mob_riot");
+    public static final ResourceLocation DOOR_MODE_ID = SRE.canyueId("door_mode");
     public static final ResourceLocation WHEELCHAIR_WAR_MODE_ID = SRE.id("wheelchair_war");
 
     // Author: xiao_hei_hand
@@ -65,6 +66,15 @@ public class SREGameModes {
 
     // Role Rotation Mode (haiman)
     public static final ResourceLocation ROLE_ROTATION_MODE_ID = SRE.haimanId("role_rotation");
+
+    // Dark Role Rotation Mode (canyuesama): hides picked roles in left player list
+    public static final ResourceLocation DARK_ROLE_ROTATION_MODE_ID = SRE.canyueId("dark_role_rotation");
+    public static final ResourceLocation BAN_PICK_DRAFT_MODE_ID = SRE.canyueId("ban_pick_draft");
+    public static final ResourceLocation PASS_THE_PACK_MODE_ID = SRE.canyueId("pass_the_pack");
+    public static final ResourceLocation WHITE_ELEPHANT_MODE_ID = SRE.canyueId("white_elephant_draft");
+    public static final ResourceLocation BLIND_AUCTION_MODE_ID = SRE.canyueId("blind_auction_draft");
+    public static final ResourceLocation DUAL_POCKET_MODE_ID = SRE.canyueId("dual_pocket");
+    public static final ResourceLocation RISKY_REROLL_ROTATION_MODE_ID = SRE.canyueId("risky_reroll_rotation");
 
     // Role Rotation Single Select Mode (haiman)
     public static final ResourceLocation ROLE_ROTATION_SINGLE_SELECT_MODE_ID = SRE
@@ -117,6 +127,8 @@ public class SREGameModes {
     public static final GameMode WHEELCHAR_GAME_MODE = registerGameMode(new ChairWheelRaceGame());
     public static final GameMode WHEELCHAIR_WAR_MODE = registerGameMode(new SREWheelchairWarGameMode(WHEELCHAIR_WAR_MODE_ID));
     public static final GameMode MOB_RIOT_MODE = registerGameMode(new SREMobRiotGameMode(MOB_RIOT_MODE_ID));
+    public static final GameMode DOOR_MODE = registerGameMode(
+            new io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode(DOOR_MODE_ID));
 
     // written by xiao_hei_hand
     public static final GameMode ANT_WAR_MODE = registerGameMode(new SREAntWarGameMode(ANT_WAR_MODE_ID));
@@ -131,6 +143,23 @@ public class SREGameModes {
     // Role Rotation Mode
     public static final GameMode ROLE_ROTATION_MODE = registerGameMode(
             new SRERoleRotationGameMode(ROLE_ROTATION_MODE_ID));
+
+    // Dark Role Rotation Mode
+    public static final GameMode DARK_ROLE_ROTATION_MODE = registerGameMode(
+            new SRERoleRotationGameMode(DARK_ROLE_ROTATION_MODE_ID, true));
+
+    public static final GameMode BAN_PICK_DRAFT_MODE = registerGameMode(
+            new SREBanPickDraftGameMode(BAN_PICK_DRAFT_MODE_ID));
+    public static final GameMode PASS_THE_PACK_MODE = registerGameMode(
+            new SREPassThePackGameMode(PASS_THE_PACK_MODE_ID));
+    public static final GameMode WHITE_ELEPHANT_MODE = registerGameMode(
+            new SREWhiteElephantGameMode(WHITE_ELEPHANT_MODE_ID));
+    public static final GameMode BLIND_AUCTION_MODE = registerGameMode(
+            new SREBlindAuctionGameMode(BLIND_AUCTION_MODE_ID));
+    public static final GameMode DUAL_POCKET_MODE = registerGameMode(
+            new SREDualPocketGameMode(DUAL_POCKET_MODE_ID));
+    public static final GameMode RISKY_REROLL_ROTATION_MODE = registerGameMode(
+            new SRERoleRotationGameMode(RISKY_REROLL_ROTATION_MODE_ID, false, true));
 
     // Role Rotation Single Select Mode
     public static final GameMode ROLE_ROTATION_SINGLE_SELECT_MODE = registerGameMode(

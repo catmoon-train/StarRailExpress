@@ -7,11 +7,14 @@ import io.wifi.starrailexpress.game.modes.funny.volunteer.VolunteerOpenDraftStat
 import io.wifi.starrailexpress.game.utils.RoleInstance;
 import io.wifi.starrailexpress.progression.ProgressionState.FactionCardType;
 import net.minecraft.resources.ResourceLocation;
+import org.agmas.harpymodloader.modded_murder.RoleAssignmentManager;
 import org.agmas.noellesroles.game.roles.special.variant_loose_end.VariantLooseEndRole;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -187,5 +190,79 @@ class CustomCardFilterAndVolunteerTest {
         assertEquals(-1, takenState.indexOfUnpickedRole(targetRole));
         assertEquals(-1, takenState.resolveAutoPickForCustomCard(ALICE));
         assertEquals(-1, takenState.pickIndexOf(ALICE));
+    }
+
+    @Test
+    void volunteerDraftReservesCustomTargetBeforeOpenPicksSoOthersCannotSnatchIt() {
+        NormalRole detective = makeNormalRole("detective");
+        NormalRole chef = makeNormalRole("chef");
+
+        FactionCardForcing.registerRole(ALICE, FactionCardType.CUSTOM, detective);
+
+        List<RoleInstance> pool = List.of(
+                new RoleInstance(UUID.randomUUID(), chef),
+                new RoleInstance(UUID.randomUUID(), detective));
+        VolunteerOpenDraftState state = VolunteerOpenDraftState.createForTest(List.of(BOB, ALICE), pool);
+        state.reserveCustomCardsForTest();
+
+        assertEquals(1, state.pickIndexOf(ALICE));
+        assertEquals(ALICE, state.pickedBy[1]);
+        assertEquals(-1, state.indexOfUnpickedRole(detective));
+    }
+
+    @Test
+    void volunteerDraftForceFillPreservesCustomTargetBeforeRandomFill() {
+        NormalRole detective = makeNormalRole("detective");
+        NormalRole chef = makeNormalRole("chef");
+
+        FactionCardForcing.registerRole(ALICE, FactionCardType.CUSTOM, detective);
+
+        List<RoleInstance> pool = List.of(
+                new RoleInstance(UUID.randomUUID(), chef),
+                new RoleInstance(UUID.randomUUID(), detective));
+        VolunteerOpenDraftState state = VolunteerOpenDraftState.createForTest(List.of(BOB, ALICE), pool);
+        state.forceFillRemaining();
+
+        assertEquals(1, state.pickIndexOf(ALICE));
+        assertEquals(0, state.pickIndexOf(BOB));
+        assertEquals(VolunteerOpenDraftState.Phase.CONFIRM, state.phase);
+    }
+
+    @Test
+    void companionExpansionProtectsRequestedRolesOverOrdinaryRoles() {
+        NormalRole main = makeNormalRole("main_with_companion");
+        NormalRole companion = makeNormalRole("companion_slot");
+        NormalRole protectedTarget = makeNormalRole("protected_target");
+        NormalRole ordinary = makeNormalRole("ordinary_slot");
+        main.addOccupationRole(companion);
+
+        List<RoleInstance> list = new ArrayList<>(List.of(
+                new RoleInstance(UUID.randomUUID(), main),
+                new RoleInstance(UUID.randomUUID(), protectedTarget),
+                new RoleInstance(UUID.randomUUID(), ordinary)));
+
+        List<RoleInstance> expanded = RoleAssignmentManager.expandWithCompanionRoles(
+                list, Set.of(protectedTarget.identifier()));
+        List<SRERole> roles = expanded.stream().map(RoleInstance::role).toList();
+
+        assertTrue(roles.contains(protectedTarget));
+        assertTrue(roles.contains(companion));
+        assertFalse(roles.contains(ordinary));
+    }
+
+    @Test
+    void opposingRoleRemovalKeepsEarlierProtectedRoleOnOneWayDeclaration() {
+        NormalRole protectedRole = makeNormalRole("protected_first");
+        NormalRole laterOpposing = makeNormalRole("later_opposing");
+        laterOpposing.opposingRoles.add(protectedRole);
+
+        List<RoleInstance> result = RoleAssignmentManager.removeOpposingJobs(
+                List.of(
+                        new RoleInstance(UUID.randomUUID(), protectedRole),
+                        new RoleInstance(UUID.randomUUID(), laterOpposing)),
+                null, null, null, null, false, 0);
+        List<SRERole> roles = result.stream().map(RoleInstance::role).toList();
+
+        assertEquals(List.of(protectedRole), roles);
     }
 }

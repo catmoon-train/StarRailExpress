@@ -23,6 +23,7 @@ import io.wifi.starrailexpress.cca.CustomItemHitMarkerComponent;
 import io.wifi.starrailexpress.cca.ExtraSlotComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREPlayerMoodComponent;
+import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import io.wifi.starrailexpress.content.item.api.SREItemProperties;
 import io.wifi.starrailexpress.customitem.CustomItemData.TargetMode;
 import io.wifi.starrailexpress.custommodifier.CustomModifierLoader;
@@ -42,6 +43,7 @@ import io.wifi.starrailexpress.rules.DropRules;
 import io.wifi.starrailexpress.util.SkinUtils;
 import org.agmas.noellesroles.utils.ReplayEventLog;
 import net.fabricmc.api.EnvType;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
@@ -155,8 +157,18 @@ public final class CustomItemRuntime {
             return InteractionResultHolder.pass(stack);
         });
 
-        // 自动枪械状态机 + 手铐结算 + 过期数据清理
+        // 自动枪械状态机 + 手铐结算 + 被动效果与手持指令 + 过期数据清理
         ServerTickEvents.END_SERVER_TICK.register(CustomItemRuntime::tickServer);
+
+        // 掉落物高亮（glowOnDrop）
+        ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+            if (entity instanceof net.minecraft.world.entity.item.ItemEntity itemEntity) {
+                CustomItemData data = CustomItemLoader.getData(itemEntity.getItem());
+                if (data != null && data.glowOnDrop) {
+                    itemEntity.setGlowingTag(true);
+                }
+            }
+        });
 
         // 空手右键被铐玩家：按「能被什么阵营 / 职业 / 修饰符取下」的配置取下手铐
         UseEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
@@ -457,11 +469,18 @@ public final class CustomItemRuntime {
 
     /** 使用限制不满足时向玩家提示并返回 false；满足时返回 true。 */
     public static boolean ensureCanUse(ServerPlayer player, CustomItemData data) {
-        if (canUse(player, data)) {
-            return true;
+        if (!canUse(player, data)) {
+            player.displayClientMessage(Component.translatable("sre.custom_item.use_denied"), true);
+            return false;
         }
-        player.displayClientMessage(Component.translatable("sre.custom_item.use_denied"), true);
-        return false;
+        if (data.requireCoins > 0) {
+            SREPlayerShopComponent shop = SREPlayerShopComponent.KEY.get(player);
+            if (shop.balance < data.requireCoins) {
+                player.displayClientMessage(Component.translatable("sre.custom_item.insufficient_coins", data.requireCoins), true);
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -550,7 +569,7 @@ public final class CustomItemRuntime {
 
     // ==================== 基础道具 ====================
 
-    /** 基础道具：右键执行指令 + 冷却 + 是否消耗。 */
+    /** 基础道具：右键执行指令 + 通用反馈 + 冷却 + 是否消耗。 */
     public static void executeBasic(ServerPlayer player, ItemStack stack, CustomItemData data) {
         if (!ensureCanUse(player, data)) {
             return;
@@ -559,8 +578,69 @@ public final class CustomItemRuntime {
             return;
         }
         CustomItemLoader.executeCommands(data.commands, player);
+        applyCommonUseFeedback(player, data);
         applyCooldown(player, stack, data.cooldownTicks);
         consumeItem(player, stack, data.consumeItem);
+    }
+
+    /** 潜行（Shift+右键）触发扩展功能。 */
+    public static void executeSneakUse(ServerPlayer player, ItemStack stack, CustomItemData data) {
+        if (!ensureCanUse(player, data) || isOnCooldown(player, stack)) {
+            return;
+        }
+        CustomItemLoader.executeCommands(data.sneakCommands, player);
+        applyCommonUseFeedback(player, data);
+        applyCooldown(player, stack, data.sneakCooldownTicks);
+        consumeItem(player, stack, data.sneakConsumeItem);
+    }
+
+    /** 右键玩家扩展交互。 */
+    public static void executeEntityInteract(ServerPlayer player, ItemStack stack, CustomItemData data, Player target) {
+        if (!ensureCanUse(player, data) || isOnCooldown(player, stack) || !(target instanceof ServerPlayer serverTarget)) {
+            return;
+        }
+        String targetName = serverTarget.getGameProfile().getName();
+        List<String> resolved = new ArrayList<>();
+        if (data.entityInteractCommands != null) {
+            for (String cmd : data.entityInteractCommands) {
+                if (cmd != null && !cmd.isBlank()) {
+                    resolved.add(cmd.replace("<target>", targetName));
+                }
+            }
+        }
+        CustomItemLoader.executeCommands(resolved, player, serverTarget);
+        applyCommonUseFeedback(player, data);
+        applyCooldown(player, stack, data.entityInteractCooldownTicks);
+        consumeItem(player, stack, data.entityInteractConsumeItem);
+    }
+
+    /** 通用使用反馈：音效、单包粒子、心情(san)增减与金币增减。 */
+    public static void applyCommonUseFeedback(ServerPlayer player, CustomItemData data) {
+        if (player == null || data == null) {
+            return;
+        }
+        if (data.useSound != null && !data.useSound.isBlank()) {
+            SoundEvent se = resolveSound(data.useSound, null);
+            if (se != null) {
+                player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
+                        se, SoundSource.PLAYERS, data.useSoundVolume, data.useSoundPitch);
+            }
+        }
+        if (data.useParticle != null && !data.useParticle.isBlank() && data.useParticleCount > 0) {
+            ParticleOptions po = resolveParticle(data.useParticle, null);
+            if (po != null) {
+                player.serverLevel().sendParticles(po,
+                        player.getX(), player.getY() + 1.0D, player.getZ(),
+                        data.useParticleCount, 0.35D, 0.45D, 0.35D, 0.04D);
+            }
+        }
+        if (data.moodDelta != 0.0F) {
+            SREPlayerMoodComponent mood = SREPlayerMoodComponent.KEY.get(player);
+            mood.setMood(mood.getMood() + data.moodDelta);
+        }
+        if (data.coinDelta != 0) {
+            SREPlayerShopComponent.KEY.get(player).addToBalance(data.coinDelta);
+        }
     }
 
     // ==================== 蓄力道具 ====================
@@ -593,6 +673,7 @@ public final class CustomItemRuntime {
 
         // 使用者自身指令
         CustomItemLoader.executeCommands(data.selfCommands, player);
+        applyCommonUseFeedback(player, data);
 
         // 对其它玩家作用
         boolean hitAnyone = false;
@@ -824,8 +905,9 @@ public final class CustomItemRuntime {
         return true;
     }
 
-    /** 自动射击状态机 + 手铐类结算。 */
+    /** 自动射击状态机 + 手铐类结算 + 被动手持/背包效果。 */
     private static void tickServer(MinecraftServer server) {
+        tickPassiveEffectsAndCommands(server);
         tickCuffs(server);
         if (AUTO_FIRES.isEmpty()) {
             return;
@@ -927,47 +1009,66 @@ public final class CustomItemRuntime {
 
         // 射线是否允许穿过屏障：开启后与狙击枪一致，忽略屏障类方块继续向后命中
         // 亡灵与玩家同级参与射线拾取（见 UndeadEntity#isGunTarget），保证自定义枪械也能打掉亡灵。
-        java.util.function.Predicate<Entity> gunTargets = entity -> (isValidTarget(shooter, entity)
-                || org.agmas.noellesroles.content.entity.UndeadEntity.isGunTarget(entity))
-                && io.wifi.starrailexpress.event.TargetingEvents.ALLOW_GUN_TARGET.invoker().allow(shooter, entity);
-        HitResult hit = data.tracerThroughBarrier
-                ? io.wifi.starrailexpress.util.SniperProjectileUtil.getSniperHitResult(shooter, gunTargets, data.gunRange)
-                : ProjectileUtil.getHitResultOnViewVector(shooter, gunTargets, data.gunRange);
-
-        // 弹道射线：是否显示 / 样式完全由物品自身配置决定，不受服务端总开关影响
-        if (data.showTracer) {
-            Entity hitEntity = hit instanceof EntityHitResult entityHit ? entityHit.getEntity() : null;
-            if (data.tracerStyle() == CustomItemData.TracerStyle.SNIPER) {
-                GunTracers.broadcastSniper(shooter, hitEntity, data.gunRange);
-            } else {
-                GunTracers.broadcast(shooter, hitEntity, data.gunRange, true);
-            }
-        }
-
+        int maxPierce = Math.max(1, data.maxPierceTargets);
+        Set<Integer> hitEntityIds = new java.util.HashSet<>();
         ServerPlayer victim = null;
         boolean killedUndead = false;
-        if (hit instanceof EntityHitResult entityHit && entityHit.getEntity() instanceof ServerPlayer target
-                && isValidTarget(shooter, target)) {
-            victim = target;
-            handleGunHit(shooter, victim, stack, data, autoMode);
-            applyDistanceRules(shooter, victim, data);
-        } else if (hit instanceof EntityHitResult dummyHit
-                && dummyHit.getEntity() instanceof io.wifi.starrailexpress.traindummy.TrainDummyEntity dummy
-                && dummy.canReceiveHits()) {
-            if (data.knockbackOnHit) {
-                dummy.invulnerableTime = 0;
-                dummy.hurt(dummy.damageSources().playerAttack(shooter), 1.0F);
+        for (int pierce = 0; pierce < maxPierce; pierce++) {
+            java.util.function.Predicate<Entity> gunTargets = entity -> !hitEntityIds.contains(entity.getId())
+                    && (isValidTarget(shooter, entity)
+                            || org.agmas.noellesroles.content.entity.UndeadEntity.isGunTarget(entity))
+                    && io.wifi.starrailexpress.event.TargetingEvents.ALLOW_GUN_TARGET.invoker().allow(shooter, entity);
+            HitResult hit = data.tracerThroughBarrier
+                    ? io.wifi.starrailexpress.util.SniperProjectileUtil.getSniperHitResult(shooter, gunTargets, data.gunRange)
+                    : ProjectileUtil.getHitResultOnViewVector(shooter, gunTargets, data.gunRange);
+
+            if (pierce == 0 && data.showTracer) {
+                Entity hitEntity = hit instanceof EntityHitResult entityHit ? entityHit.getEntity() : null;
+                if (data.tracerStyle() == CustomItemData.TracerStyle.SNIPER) {
+                    GunTracers.broadcastSniper(shooter, hitEntity, data.gunRange);
+                } else {
+                    GunTracers.broadcast(shooter, hitEntity, data.gunRange, true);
+                }
             }
-            if (data.lethalOnRayHit || data.lethalOnFinal) {
-                io.wifi.starrailexpress.traindummy.TrainDummyCombat.applyLethal(dummy, shooter,
-                        parseDeathReason(data.lethalDeathReason, GameConstants.DeathReasons.REVOLVER));
-            } else {
-                dummy.showHit(shooter);
+
+            if (!(hit instanceof EntityHitResult entityHit)) {
+                break;
             }
-        } else if (hit instanceof EntityHitResult undeadHit
-                && undeadHit.getEntity() instanceof org.agmas.noellesroles.content.entity.UndeadEntity undead) {
-            // 自定义枪械同样能摧毁亡灵，与模组自带手枪保持一致；打掉亡灵不消耗枪械冷却。
-            killedUndead = undead.shotByGun(shooter);
+            Entity targetEntity = entityHit.getEntity();
+            hitEntityIds.add(targetEntity.getId());
+            if (targetEntity instanceof ServerPlayer target && isValidTarget(shooter, target)) {
+                if (victim == null) {
+                    victim = target;
+                }
+                handleGunHit(shooter, target, stack, data, autoMode);
+                applyDistanceRules(shooter, target, data);
+            } else if (targetEntity instanceof io.wifi.starrailexpress.traindummy.TrainDummyEntity dummy
+                    && dummy.canReceiveHits()) {
+                if (data.knockbackOnHit) {
+                    dummy.invulnerableTime = 0;
+                    dummy.hurt(dummy.damageSources().playerAttack(shooter), 1.0F);
+                }
+                if (data.lethalOnRayHit || data.lethalOnFinal) {
+                    io.wifi.starrailexpress.traindummy.TrainDummyCombat.applyLethal(dummy, shooter,
+                            parseDeathReason(data.lethalDeathReason, GameConstants.DeathReasons.REVOLVER));
+                } else {
+                    dummy.showHit(shooter);
+                }
+            } else if (targetEntity instanceof net.exmo.sre.npc.entity.SreNpcEntity npc
+                    && npc.canReceiveHits()) {
+                if (data.knockbackOnHit) {
+                    npc.invulnerableTime = 0;
+                    npc.hurt(npc.damageSources().playerAttack(shooter), 1.0F);
+                }
+                if (data.lethalOnRayHit || data.lethalOnFinal) {
+                    npc.killByWeapon(shooter, parseDeathReason(data.lethalDeathReason, GameConstants.DeathReasons.REVOLVER));
+                }
+            } else if (targetEntity instanceof org.agmas.noellesroles.content.entity.UndeadEntity undead) {
+                // 自定义枪械同样能摧毁亡灵，与模组自带手枪保持一致；打掉亡灵不消耗枪械冷却。
+                if (undead.shotByGun(shooter)) {
+                    killedUndead = true;
+                }
+            }
         }
 
         if (!autoMode && !killedUndead) {
@@ -980,6 +1081,9 @@ public final class CustomItemRuntime {
             boolean autoMode) {
         // 被枪械击中的玩家执行的指令（<attacker> = 开枪的玩家）
         CustomItemLoader.executeCommands(data.hitCommands, victim, shooter);
+        if (data.gunHitEffects != null && !data.gunHitEffects.isEmpty()) {
+            applyEffects(victim, data.gunHitEffects);
+        }
 
         // 击退：1 点原版伤害
         if (data.knockbackOnHit) {
@@ -1130,7 +1234,7 @@ public final class CustomItemRuntime {
 
     // ==================== 特殊原版物品 ====================
 
-    /** 特殊原版物品右键：执行指令 + 冷却。 */
+    /** 特殊原版物品右键：执行指令 + 通用反馈 + 冷却。 */
     public static void useVanillaWeapon(ServerPlayer player, ItemStack stack, CustomItemData data) {
         if (!ensureCanUse(player, data)) {
             return;
@@ -1139,6 +1243,7 @@ public final class CustomItemRuntime {
             return;
         }
         CustomItemLoader.executeCommands(data.weaponRightClickCommands, player);
+        applyCommonUseFeedback(player, data);
         applyCooldown(player, stack, data.weaponRightClickCooldownTicks);
     }
 
@@ -1184,6 +1289,9 @@ public final class CustomItemRuntime {
         if (damaged) {
             attacker.setLastHurtByMob(target);
             target.setLastHurtByMob(attacker);
+            if (data.lifestealVirtualHealth > 0) {
+                DreamHealthComponent.KEY.get(attacker).addHealth(data.lifestealVirtualHealth);
+            }
             // 耐久：每次成功命中消耗 1 点（与 dream 铁斧一致），耗尽即碎裂（此后不再处理冷却）
             if (consumeDurability(attacker, stack, data, 1)) {
                 return false;
@@ -1211,6 +1319,7 @@ public final class CustomItemRuntime {
             FoodDrinkGlowComponent.playerEat(player, stack);
         }
         CustomItemLoader.executeCommands(data.eatCommands, player);
+        applyCommonUseFeedback(player, data);
         applyCooldown(player, stack, data.eatCooldownTicks);
     }
 
@@ -1703,6 +1812,9 @@ public final class CustomItemRuntime {
         if (entity instanceof io.wifi.starrailexpress.traindummy.TrainDummyEntity dummy) {
             return dummy.canReceiveHits();
         }
+        if (entity instanceof net.exmo.sre.npc.entity.SreNpcEntity npc) {
+            return npc.canReceiveHits();
+        }
         return entity instanceof ServerPlayer player && player != shooter && !player.isSpectator();
     }
 
@@ -1908,6 +2020,7 @@ public final class CustomItemRuntime {
         entity.setItem(stack.copyWithCount(1));
         entity.shootFromRotation(user, user.getXRot(), user.getYRot(), 0.0F, throwVelocity(chargeRatio), 1.0F);
         user.level().addFreshEntity(entity);
+        applyCommonUseFeedback(user, data);
 
         // 耐久：每次投出算一次使用（耗尽时物品已碎裂）
         if (consumeDurability(user, stack, data, 1)) {
@@ -2010,6 +2123,57 @@ public final class CustomItemRuntime {
             }
         }
         return ItemStack.EMPTY;
+    }
+
+    /** 手持或背包中的被动药水效果与手持周期指令。 */
+    private static void tickPassiveEffectsAndCommands(MinecraftServer server) {
+        if (!CustomItemLoader.hasAny()) {
+            return;
+        }
+        long tick = server.getTickCount();
+        boolean effectTick = (tick % 20L) == 0L;
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (player.isSpectator()) {
+                continue;
+            }
+            CustomItemData mainData = CustomItemLoader.getData(player.getMainHandItem());
+            CustomItemData offData = CustomItemLoader.getData(player.getOffhandItem());
+            if (mainData != null) {
+                if (effectTick && mainData.holdEffects != null && !mainData.holdEffects.isEmpty()) {
+                    applyPassiveEffects(player, mainData.holdEffects);
+                }
+                if (mainData.holdTickCommands != null && !mainData.holdTickCommands.isEmpty()
+                        && (tick % Math.max(1, mainData.holdTickInterval)) == 0L) {
+                    CustomItemLoader.executeCommands(mainData.holdTickCommands, player);
+                }
+            }
+            if (offData != null && offData != mainData) {
+                if (effectTick && offData.holdEffects != null && !offData.holdEffects.isEmpty()) {
+                    applyPassiveEffects(player, offData.holdEffects);
+                }
+                if (offData.holdTickCommands != null && !offData.holdTickCommands.isEmpty()
+                        && (tick % Math.max(1, offData.holdTickInterval)) == 0L) {
+                    CustomItemLoader.executeCommands(offData.holdTickCommands, player);
+                }
+            }
+            if (effectTick) {
+                for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+                    CustomItemData invData = CustomItemLoader.getData(player.getInventory().getItem(i));
+                    if (invData != null && invData.inventoryEffects != null && !invData.inventoryEffects.isEmpty()) {
+                        applyPassiveEffects(player, invData.inventoryEffects);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void applyPassiveEffects(ServerPlayer player, List<CustomItemData.EffectData> effects) {
+        for (CustomItemData.EffectData eff : effectList(effects)) {
+            Holder<MobEffect> holder = resolveEffect(eff.effectId);
+            if (holder != null) {
+                player.addEffect(new MobEffectInstance(holder, 45, Math.max(0, eff.amplifier), true, false, true));
+            }
+        }
     }
 
     /** 清理某个玩家的运行时状态。 */

@@ -15,6 +15,8 @@
 
 package io.wifi.starrailexpress.client.gui.screen;
 
+import io.wifi.starrailexpress.client.ui.UiSurface;
+import io.wifi.starrailexpress.client.ui.UiText;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -121,6 +123,10 @@ public class LockpickMinigameScreen extends Screen {
     private LockPickWidget lockPick;
     private int curIdx = 0;
     private int unlockingIdx = 0;
+    private int lockStartX;
+    private int lockStartY;
+    private int lockAreaW;
+    private int lockAreaH;
 
     public LockpickMinigameScreen(BlockPos questPos, Runnable onSuccess) {
         super(Component.translatable("screen.starrailexpress.lockpick_minigame"));
@@ -140,8 +146,10 @@ public class LockpickMinigameScreen extends Screen {
         while ((width < totalPixels * pixelSize || height < lockHeight * pixelSize) && pixelSize > 1)
             --pixelSize;
 
-        int lockStartX = width / 2 - totalPixels * pixelSize / 2;
-        int lockStartY = height / 2 - lockHeight * pixelSize / 2;
+        lockStartX = width / 2 - totalPixels * pixelSize / 2;
+        lockStartY = height / 2 - lockHeight * pixelSize / 2;
+        lockAreaW = totalPixels * pixelSize;
+        lockAreaH = lockHeight * pixelSize;
         int lockCoreStartX = lockStartX + 2 * pixelSize;
         int lockCoreStartY = lockStartY + 2 * pixelSize;
 
@@ -171,13 +179,50 @@ public class LockpickMinigameScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        MinigameUI.dim(guiGraphics, this.width, this.height);
+        if (lockAreaW <= 0 || lockAreaH <= 0) {
+            return;
+        }
+        int boxX = lockStartX - 12;
+        int boxY = lockStartY - 8;
+        int boxW = lockAreaW + 24;
+        int boxH = lockAreaH + 16;
+        UiSurface.panel(guiGraphics, boxX, boxY, boxW, boxH);
+
+        int headerW = Math.max(boxW, 240);
+        int headerX = this.width / 2 - headerW / 2;
+        int headerY = Math.max(6, boxY - 30);
+        MinigameUI.panel(guiGraphics, headerX, headerY, headerX + headerW, headerY + 22, 22);
+        UiText.drawCentered(guiGraphics, this.font, this.title, this.width / 2, headerY + 7, MinigameUI.TITLE);
+    }
+
+    @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         animations.forEach(animation -> animation.renderUpdate(partialTick));
         animations.removeIf(AbstractAnimation::isFinished);
-        guiGraphics.drawCenteredString(this.font,
+
+        int footY = Math.min(this.height - 34, lockStartY + lockAreaH + 18);
+        int dotStartX = this.width / 2 - (LOCK_LENGTH - 1) * 14 / 2;
+        for (int i = 0; i < LOCK_LENGTH; i++) {
+            boolean unlocked = isPinUnlocked(i);
+            int color = unlocked ? MinigameUI.GREEN : (i == curIdx ? MinigameUI.GOLD : MinigameUI.CARD_BORDER);
+            MinigameUI.filledCircle(guiGraphics, dotStartX + i * 14, footY, 3, color);
+        }
+
+        UiText.drawCentered(guiGraphics, this.font,
                 Component.translatable("screen.starrailexpress.lockpick_hint"),
-                width / 2, height - pixelSize * 2, 0xFFFFFFFF);
+                this.width / 2, Math.min(this.height - 16, footY + 12), MinigameUI.MUTED);
+    }
+
+    private boolean isPinUnlocked(int idx) {
+        for (int i = 0; i < unlockingIdx; i++) {
+            if (idx == simulatedLock.getSeriesUnlockIdx(i)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override

@@ -124,7 +124,7 @@ public final class SplitPersonalityInventoryScreenExtension {
                 int panelW = 112;
                 int panelH = 112;
                 UiSurface.card(guiGraphics, panelX, panelY, panelW, panelH,
-                        0xD818181A, SRETheme.BORDER, UiSurface.RADIUS_CARD);
+                        SRETheme.withAlpha(SRETheme.SURFACE_TOP, 0xD8), SRETheme.BORDER, UiSurface.RADIUS_CARD);
                 guiGraphics.fill(panelX + 1, panelY + 3, panelX + 3, panelY + panelH - 3, SRETheme.GOLD);
                 guiGraphics.drawCenteredString(client.font, titleText, panelX + panelW / 2, panelY + 8, SRETheme.GOLD);
                 guiGraphics.fill(panelX + 6, panelY + 21, panelX + panelW - 6, panelY + 22, SRETheme.ROW_SEPARATOR);
@@ -133,7 +133,7 @@ public final class SplitPersonalityInventoryScreenExtension {
                 int centerX = screen.width / 2;
                 int centerY = screen.height / 2;
                 UiSurface.card(guiGraphics, centerX - 114, centerY + 24, 228, 104,
-                        0xC818181A, SRETheme.BORDER, UiSurface.RADIUS_CARD);
+                        SRETheme.withAlpha(SRETheme.SURFACE_TOP, 0xC8), SRETheme.BORDER, UiSurface.RADIUS_CARD);
                 guiGraphics.drawCenteredString(client.font, titleText, centerX, centerY + 30, 0xFFFF00);
 
                 MutableComponent hintText = Component.translatable("or_2_argu",

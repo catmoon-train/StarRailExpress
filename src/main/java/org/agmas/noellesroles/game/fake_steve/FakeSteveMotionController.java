@@ -16,6 +16,7 @@
 package org.agmas.noellesroles.game.fake_steve;
 
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
@@ -34,8 +35,9 @@ import org.agmas.noellesroles.packet.FakeSteveControlS2CPacket;
  */
 public final class FakeSteveMotionController {
     private static final int LEASE_TICKS = 10;
-    private static final double ROUTE_CORRIDOR_RADIUS = 2.25D;
-    private static final double MAX_CLIENT_STEP = 1.50D;
+    private static final double ROUTE_CORRIDOR_RADIUS = 3.5D;
+    private static final double MAX_CLIENT_STEP = 1.65D;
+    private static final boolean CARPET_LOADED = FabricLoader.getInstance().isModLoaded("carpet-dummy-player");
 
     private FakeSteveMotionController() {
     }
@@ -55,9 +57,16 @@ public final class FakeSteveMotionController {
         state.movePitch = targetPitch;
         state.motionSprint = sprint;
         state.motionCrouch = crouch;
+        boolean moving = Math.abs(forward) > 1.0E-3F || Math.abs(strafe) > 1.0E-3F;
+        double anchorX = routePoint != null && moving ? routePoint.getX() + 0.5D : player.getX();
+        double anchorZ = routePoint != null && moving ? routePoint.getZ() + 0.5D : player.getZ();
         state.motionLease = new FakeSteveMotionPolicy.Lease(++state.motionSequence,
-                state.moveExpiresAtTick, player.getX(), player.getZ(),
+                state.moveExpiresAtTick, anchorX, anchorZ,
                 ROUTE_CORRIDOR_RADIUS, MAX_CLIENT_STEP);
+        if (CARPET_LOADED && CarpetFakeBridge.drive(player, state.moveForward, state.moveStrafe,
+                jump, sprint, crouch, targetYaw, targetPitch)) {
+            return;
+        }
         ServerPlayNetworking.send(player, new FakeSteveControlS2CPacket(
                 state.motionSequence, LEASE_TICKS, forward, strafe, jump, sprint,
                 crouch, targetYaw, targetPitch, true));
@@ -82,6 +91,10 @@ public final class FakeSteveMotionController {
         state.motionSprint = false;
         state.motionCrouch = false;
         state.motionLease = null;
+        if (CARPET_LOADED && CarpetFakeBridge.clear(player)) {
+            ++state.motionSequence;
+            return;
+        }
         ServerPlayNetworking.send(player, new FakeSteveControlS2CPacket(
                 ++state.motionSequence, 0, 0.0F, 0.0F,
                 false, false, false, player.getYRot(), player.getXRot(), false));
@@ -99,6 +112,9 @@ public final class FakeSteveMotionController {
         if (!state.moveActive || now > state.moveExpiresAtTick) {
             state.moveActive = false;
             state.motionLease = null;
+            if (CARPET_LOADED) {
+                CarpetFakeBridge.clear(player);
+            }
         }
     }
 
@@ -135,5 +151,45 @@ public final class FakeSteveMotionController {
             case START_SPRINTING, STOP_SPRINTING, PRESS_SHIFT_KEY, RELEASE_SHIFT_KEY -> true;
             default -> false;
         };
+    }
+
+    /** 仅在安装 carpet-dummy-player 时由类加载器按需加载，避免无客户端假人的服务端动作冻结。 */
+    private static final class CarpetFakeBridge {
+        static boolean drive(ServerPlayer player, float forward, float strafe,
+                boolean jump, boolean sprint, boolean crouch,
+                float targetYaw, float targetPitch) {
+            if (!(player instanceof carpetdummy.patches.EntityPlayerMPFake)) {
+                return false;
+            }
+            float yaw = FakeSteveMotionPolicy.turnToward(player.getYRot(), targetYaw);
+            player.setYRot(yaw);
+            player.setYHeadRot(yaw);
+            player.setXRot(FakeSteveMotionPolicy.turnToward(player.getXRot(), targetPitch));
+            var pack = ((carpetdummy.fakes.ServerPlayerInterface) player).getActionPack();
+            var local = FakeSteveMotionPolicy.reframe(forward, strafe, targetYaw, yaw);
+            boolean moving = Math.abs(local.forward()) > 1.0E-3F || Math.abs(local.strafe()) > 1.0E-3F;
+            if (!moving) {
+                pack.stopMovement();
+            } else {
+                pack.setForward(local.forward());
+                pack.setStrafing(local.strafe());
+                pack.setSneaking(crouch);
+                pack.setSprinting(sprint && !crouch && local.forward() >= 0.75F);
+            }
+            player.setJumping(jump);
+            if (jump && player.onGround() && !player.isInWater()) {
+                player.jumpFromGround();
+            }
+            return true;
+        }
+
+        static boolean clear(ServerPlayer player) {
+            if (!(player instanceof carpetdummy.patches.EntityPlayerMPFake)) {
+                return false;
+            }
+            ((carpetdummy.fakes.ServerPlayerInterface) player).getActionPack().stopMovement();
+            player.setJumping(false);
+            return true;
+        }
     }
 }

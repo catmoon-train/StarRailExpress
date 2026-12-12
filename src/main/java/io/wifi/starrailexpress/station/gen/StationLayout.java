@@ -1,29 +1,28 @@
 package io.wifi.starrailexpress.station.gen;
 
+import io.wifi.starrailexpress.index.TMMBlocks;
 import io.wifi.starrailexpress.station.StationBlocks;
 import io.wifi.starrailexpress.station.block.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import org.agmas.noellesroles.content.block.DevilRouletteTable;
+import org.agmas.noellesroles.content.block.LotteryMachineBlock;
+import org.agmas.noellesroles.content.block.VendingMachinesBlock;
+import org.agmas.noellesroles.content.block.scene.TrainTimetableBlock;
+import org.agmas.noellesroles.content.block.scene.TreadmillMachineBlock;
+import org.agmas.noellesroles.content.block.scene.WeightliftingBenchBlock;
+import org.agmas.noellesroles.init.ModBlocks;
+import org.agmas.noellesroles.init.ModSceneBlocks;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 「终末星空列车 / THE ENDLESS STAR TRAIN」精雕灰白科幻空间站蓝图生成器。
- *
- * <p>重点强化：
- * <ul>
- *     <li><b>中央大厅启程水晶 + 浑天仪双核心</b>：南侧阶梯祭坛放置巨型可自定义指令的「星穹启程水晶」，正中矗立全息星象浑天仪，上方覆盖 8 道 3 格宽雕花拱肋玻璃穹顶与天际线尖塔。</li>
- *     <li><b>真实游戏回放影厅</b>：北侧观影厅配备 21×9 IMAX 游戏回放巨幕（自动对接 SRE {@code ReplayBoardService}），4 排面向正北银幕的阶梯座椅 + 扶手 + 中央步梯。</li>
- *     <li><b>游戏管理室替换东南传送舱</b>：集中配置「地图投票」「职业轮换管理」「自动开局」「结束游戏」「局数重置」「参战切换」等 6 台高交互终端。</li>
- *     <li><b>全部传送阵严格接地</b>：统一采用 {@code placeGroundedWarpPad} 嵌地基座，杜绝任何悬空传送点。</li>
- *     <li><b>豪华 7 格宽流线型终末星空列车</b>：多段倾斜车头、转向架轮组、可步入内舱座椅与顶灯。</li>
- * </ul>
- */
 public final class StationLayout {
 
     public static final int MIN_X = -104;
@@ -109,9 +108,6 @@ public final class StationLayout {
         }
     }
 
-    /**
-     * 雕花 Art Deco 科幻尖塔（用于中央穹顶外圈扶壁、主入口与各功能舱外角天际线）。
-     */
     private void buildSpire(int rx, int rz, int baseY, int topY) {
         for (int y = baseY; y <= topY; y++) {
             int progress = y - baseY;
@@ -138,9 +134,6 @@ public final class StationLayout {
         }
     }
 
-    /**
-     * 建造正交全封闭加压玻璃连廊（3 格底座龙骨 + 瓷白发光甲板 + 拱形玻璃顶 + 周期钛钢拱肋 + 隐形照明）。
-     */
     private void buildPressurizedTube(int x0, int z0, int x1, int z1, int halfW, int roofH, boolean mainTube) {
         boolean alongZ = Math.abs(z1 - z0) >= Math.abs(x1 - x0);
         int start = alongZ ? Math.min(z0, z1) : Math.min(x0, x1);
@@ -156,11 +149,11 @@ public final class StationLayout {
 
                 set(x, -3, z, StationPalette.TECH_TRIM);
                 set(x, -2, z, StationPalette.ANDESITE);
-                set(x, -1, z, StationPalette.LIGHT_GRAY);
+                set(x, -1, z, StationPalette.ANTHRACITE);
 
                 if (aw == halfW) {
                     set(x, 0, z, StationPalette.TECH_TRIM);
-                    set(x, 1, z, StationPalette.TECH_PANEL);
+                    set(x, 1, z, StationPalette.ANTHRACITE);
                     for (int y = 2; y <= roofH - 1; y++) {
                         if (isRib) {
                             set(x, y, z, (y == 3) ? StationPalette.LIGHT_STRIP : StationPalette.TECH_TRIM);
@@ -172,17 +165,18 @@ public final class StationLayout {
                 } else {
                     BlockState floor;
                     if (aw == halfW - 1) {
-                        floor = mainTube ? StationPalette.LIGHT_STRIP : StationPalette.TECH_PANEL;
+                        floor = mainTube ? StationPalette.ANTHRACITE_TILES : StationPalette.TECH_TRIM;
                     } else if (aw == 0) {
-                        floor = mainTube ? StationPalette.PURE_WHITE : StationPalette.DIORITE;
+                        floor = mainTube ? (Math.abs(p) % 4 == 0 ? StationPalette.GOLD_TRIM : StationPalette.SLATE_BLUE)
+                                : StationPalette.SLATE_BLUE;
                     } else {
-                        floor = (aw % 2 == 0) ? StationPalette.HULL_WHITE : StationPalette.LIGHT_GRAY;
+                        floor = (aw % 2 == 0) ? StationPalette.HULL_WHITE : StationPalette.TECH_PANEL;
                     }
                     set(x, 0, z, floor);
 
                     int localH = (aw == halfW - 1) ? roofH : roofH + 1;
                     for (int y = 1; y < localH; y++) {
-                        set(x, y, z, (aw == 0 && y == localH - 1 && Math.abs(p) % 4 == 0)
+                        set(x, y, z, (aw == 0 && y == localH - 1 && Math.abs(p) % 5 == 0)
                                 ? StationPalette.LIGHT_15 : StationPalette.AIR);
                     }
                     if (isRib) {
@@ -195,10 +189,13 @@ public final class StationLayout {
         }
     }
 
-    /**
-     * 建造双层叠级拱顶加压八边形功能舱室（带外角装饰尖塔与内部采光天窗）。
-     */
     private void buildPressurizedModule(int cx, int cz, int halfW, int halfD, int chamfer, int wallH, boolean panoramicSide) {
+        buildThemedModule(cx, cz, halfW, halfD, chamfer, wallH, panoramicSide,
+                StationPalette.HULL_WHITE, StationPalette.SLATE_BLUE, StationPalette.LIGHT_STRIP);
+    }
+
+    private void buildThemedModule(int cx, int cz, int halfW, int halfD, int chamfer, int wallH, boolean panoramicSide,
+                                   BlockState floorBase, BlockState floorAccent, BlockState trimAccent) {
         for (int dx = -halfW; dx <= halfW; dx++) {
             for (int dz = -halfD; dz <= halfD; dz++) {
                 int ax = Math.abs(dx);
@@ -210,7 +207,7 @@ public final class StationLayout {
 
                 set(cx + dx, -3, cz + dz, StationPalette.TECH_TRIM);
                 set(cx + dx, -2, cz + dz, StationPalette.ANDESITE);
-                set(cx + dx, -1, cz + dz, StationPalette.LIGHT_GRAY);
+                set(cx + dx, -1, cz + dz, StationPalette.ANTHRACITE);
 
                 if (onWall) {
                     boolean cornerFrame = (ax >= halfW - 1 && az >= halfD - chamfer)
@@ -218,27 +215,29 @@ public final class StationLayout {
                     set(cx + dx, 0, cz + dz, StationPalette.TECH_TRIM);
                     for (int y = 1; y <= wallH; y++) {
                         if (cornerFrame) {
-                            set(cx + dx, y, cz + dz, (y == 4 || y == wallH - 1)
-                                    ? StationPalette.LIGHT_STRIP : StationPalette.TECH_TRIM);
+                            set(cx + dx, y, cz + dz, (y == 4 || y == wallH - 1) ? trimAccent : StationPalette.TECH_TRIM);
                         } else if (y == 1) {
-                            set(cx + dx, y, cz + dz, StationPalette.TECH_PANEL);
+                            set(cx + dx, y, cz + dz, StationPalette.ANTHRACITE);
                         } else if (y == wallH) {
                             set(cx + dx, y, cz + dz, StationPalette.TECH_TRIM);
                         } else if (panoramicSide && y >= 2 && y <= wallH - 2 && (Math.abs(dx + dz) % 4 != 0)) {
                             set(cx + dx, y, cz + dz, StationPalette.DOME_GLASS);
                         } else {
-                            set(cx + dx, y, cz + dz, (y == wallH - 1) ? StationPalette.LIGHT_STRIP : StationPalette.HULL_WHITE);
+                            set(cx + dx, y, cz + dz, (y == wallH - 1) ? trimAccent : StationPalette.TECH_PANEL);
                         }
                     }
                     set(cx + dx, wallH + 1, cz + dz, StationPalette.TECH_PANEL);
                 } else {
+                    boolean outerBand = (ax == halfW - 1 || az == halfD - 1 || ax + az == halfW + halfD - chamfer - 1);
                     boolean rimStrip = (ax == halfW - 2 || az == halfD - 2 || ax + az == halfW + halfD - chamfer - 3);
-                    if (rimStrip) {
-                        set(cx + dx, 0, cz + dz, StationPalette.LIGHT_STRIP);
+                    if (outerBand) {
+                        set(cx + dx, 0, cz + dz, StationPalette.ANTHRACITE_TILES);
+                    } else if (rimStrip) {
+                        set(cx + dx, 0, cz + dz, trimAccent);
                     } else if (((dx + dz) & 3) == 0) {
-                        set(cx + dx, 0, cz + dz, StationPalette.DIORITE);
+                        set(cx + dx, 0, cz + dz, floorAccent);
                     } else {
-                        set(cx + dx, 0, cz + dz, StationPalette.HULL_WHITE);
+                        set(cx + dx, 0, cz + dz, floorBase);
                     }
 
                     boolean tier2 = (ax <= halfW - 3 && az <= halfD - 3 && ax + az <= halfW + halfD - chamfer - 5);
@@ -246,7 +245,7 @@ public final class StationLayout {
                     int ceilingY = innerSkylight ? wallH + 3 : (tier2 ? wallH + 2 : wallH + 1);
 
                     for (int y = 1; y < ceilingY; y++) {
-                        if (y == ceilingY - 1 && Math.abs(dx) % 4 == 0 && Math.abs(dz) % 4 == 0) {
+                        if (y == ceilingY - 1 && Math.abs(dx) % 5 == 0 && Math.abs(dz) % 5 == 0) {
                             set(cx + dx, y, cz + dz, StationPalette.LIGHT_15);
                         } else {
                             set(cx + dx, y, cz + dz, StationPalette.AIR);
@@ -257,14 +256,13 @@ public final class StationLayout {
                         set(cx + dx, ceilingY, cz + dz, rib ? StationPalette.TECH_TRIM : StationPalette.DOME_GLASS);
                     } else if (tier2) {
                         boolean cove = (ax == halfW - 4 || az == halfD - 4);
-                        set(cx + dx, ceilingY, cz + dz, cove ? StationPalette.LIGHT_STRIP : StationPalette.TECH_PANEL);
+                        set(cx + dx, ceilingY, cz + dz, cove ? trimAccent : StationPalette.TECH_PANEL);
                     } else {
                         set(cx + dx, ceilingY, cz + dz, StationPalette.TECH_TRIM);
                     }
                 }
             }
         }
-        // 4 个切角外缘天际线细塔尖
         buildSpire(cx - (halfW - 1), cz - (halfD - chamfer), 1, wallH + 4);
         buildSpire(cx + (halfW - 1), cz - (halfD - chamfer), 1, wallH + 4);
         buildSpire(cx - (halfW - 1), cz + (halfD - chamfer), 1, wallH + 4);
@@ -277,7 +275,7 @@ public final class StationLayout {
                 int x = alongZ ? cx + s : cx + t;
                 int z = alongZ ? cz + t : cz + s;
                 boolean edge = Math.abs(s) == halfSpan;
-                set(x, 0, z, edge ? StationPalette.LIGHT_STRIP : StationPalette.HULL_WHITE);
+                set(x, 0, z, edge ? StationPalette.WARM_BRASS : StationPalette.HULL_WHITE);
                 for (int y = 1; y <= height; y++) {
                     if (edge && Math.abs(t) <= 1) {
                         set(x, y, z, (y == 3 || y == height) ? StationPalette.LIGHT_STRIP : StationPalette.TECH_TRIM);
@@ -299,7 +297,7 @@ public final class StationLayout {
                 if (center) {
                     set(rx, ry + 1, rz, flowering ? StationPalette.FLOWERING_AZALEA : StationPalette.AZALEA);
                     set(rx, ry + 2, rz, StationPalette.AIR);
-                    set(rx, ry + 3, rz, StationPalette.PEARLESCENT);
+                    set(rx, ry + 3, rz, StationPalette.VERDANT_LIGHT);
                 } else {
                     set(rx + dx, ry + 1, rz + dz, StationPalette.DOME_GLASS);
                     set(rx + dx, ry + 2, rz + dz, StationPalette.DOME_GLASS);
@@ -313,11 +311,18 @@ public final class StationLayout {
                                String title, String subtitle, List<String> lines,
                                float width, float height, float offsetY,
                                int style, int channel, String action) {
+        addHoloScreen(rx, ry, rz, facing, title, subtitle, lines, width, height, offsetY, style, channel, action, "");
+    }
+
+    private void addHoloScreen(int rx, int ry, int rz, Direction facing,
+                               String title, String subtitle, List<String> lines,
+                               float width, float height, float offsetY,
+                               int style, int channel, String action, String infoSource) {
         set(rx, ry, rz, StationBlocks.HOLO_SCREEN.defaultBlockState()
                 .setValue(HoloScreenBlock.FACING, facing));
         entitySetups.add(new EntitySetup(rx, ry, rz, (origin, pos, entity) -> {
             if (entity instanceof HoloScreenBlockEntity be) {
-                be.configure(title, subtitle, lines, width, height, offsetY, style, channel, action);
+                be.configure(title, subtitle, lines, width, height, offsetY, style, channel, action, infoSource);
             }
         }));
     }
@@ -331,20 +336,8 @@ public final class StationLayout {
         }));
     }
 
-    /**
-     * 严密接地传送阵放置器：始终在 floorY 铺设 3×3 实体镶边基座，在 floorY+1 放传送阵并清理上方空间，杜绝任何悬空传送点。
-     */
     private void placeGroundedWarpPad(int rx, int floorY, int rz, StationZone destination, float radius, int colorMode) {
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                boolean corner = Math.abs(dx) == 1 && Math.abs(dz) == 1;
-                boolean center = (dx == 0 && dz == 0);
-                set(rx + dx, floorY, rz + dz, center ? StationPalette.LIGHT_STRIP
-                        : (corner ? StationPalette.TECH_TRIM : StationPalette.TECH_PANEL));
-                set(rx + dx, floorY + 1, rz + dz, StationPalette.AIR);
-                set(rx + dx, floorY + 2, rz + dz, StationPalette.AIR);
-            }
-        }
+        prepareWarpBase(rx, floorY, rz);
         set(rx, floorY + 1, rz, StationBlocks.WARP_PAD.defaultBlockState());
         entitySetups.add(new EntitySetup(rx, floorY + 1, rz, (origin, pos, entity) -> {
             if (entity instanceof WarpPadBlockEntity be) {
@@ -354,13 +347,36 @@ public final class StationLayout {
         }));
     }
 
+    private void placeMultiZoneWarpPad(int rx, int floorY, int rz, int initialZoneIndex, float radius, int colorMode) {
+        prepareWarpBase(rx, floorY, rz);
+        set(rx, floorY + 1, rz, StationBlocks.WARP_PAD.defaultBlockState());
+        entitySetups.add(new EntitySetup(rx, floorY + 1, rz, (origin, pos, entity) -> {
+            if (entity instanceof WarpPadBlockEntity be) {
+                be.configureMultiZone(origin, initialZoneIndex, radius, colorMode);
+            }
+        }));
+    }
+
+    private void prepareWarpBase(int rx, int floorY, int rz) {
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                boolean corner = Math.abs(dx) == 1 && Math.abs(dz) == 1;
+                boolean center = (dx == 0 && dz == 0);
+                set(rx + dx, floorY, rz + dz, center ? StationPalette.LIGHT_STRIP
+                        : (corner ? StationPalette.TECH_TRIM : StationPalette.ANTHRACITE));
+                set(rx + dx, floorY + 1, rz + dz, StationPalette.AIR);
+                set(rx + dx, floorY + 2, rz + dz, StationPalette.AIR);
+            }
+        }
+    }
+
     private void addStartCrystal(int rx, int floorY, int rz, String command, String label, String sublabel) {
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 boolean corner = Math.abs(dx) == 1 && Math.abs(dz) == 1;
                 boolean center = (dx == 0 && dz == 0);
                 set(rx + dx, floorY, rz + dz, center ? StationPalette.GOLD_TRIM
-                        : (corner ? StationPalette.TECH_TRIM : StationPalette.PURE_WHITE));
+                        : (corner ? StationPalette.TECH_TRIM : StationPalette.WARM_BRASS));
                 set(rx + dx, floorY + 1, rz + dz, StationPalette.AIR);
                 set(rx + dx, floorY + 2, rz + dz, StationPalette.AIR);
             }
@@ -384,19 +400,79 @@ public final class StationLayout {
         }));
     }
 
+    // 多方块必须显式写入所有部件，因为分片放置使用 setBlock 不会触发 setPlacedBy
+    private void placeDevilRouletteSet(int cx, int floorY, int cz, Direction facing) {
+        for (DevilRouletteTable.TablePart part : DevilRouletteTable.TablePart.values()) {
+            int dx = switch (part) {
+                case NORTH_WEST, WEST, SOUTH_WEST -> -1;
+                case NORTH, CENTER, SOUTH -> 0;
+                case NORTH_EAST, EAST, SOUTH_EAST -> 1;
+            };
+            int dz = switch (part) {
+                case NORTH_WEST, NORTH, NORTH_EAST -> -1;
+                case WEST, CENTER, EAST -> 0;
+                case SOUTH_WEST, SOUTH, SOUTH_EAST -> 1;
+            };
+            set(cx + dx, floorY, cz + dz, StationPalette.ANTHRACITE_TILES);
+            set(cx + dx, floorY + 1, cz + dz, ModBlocks.DEVIL_ROULETTE_TABLE.defaultBlockState()
+                    .setValue(DevilRouletteTable.FACING, facing)
+                    .setValue(DevilRouletteTable.PART, part));
+        }
+        int sx = facing.getStepX() * 2;
+        int sz = facing.getStepZ() * 2;
+        set(cx + sx, floorY + 1, cz + sz, StationPalette.redLeatherCouch(facing.getOpposite()));
+        set(cx - sx, floorY + 1, cz - sz, StationPalette.brownLeatherCouch(facing));
+    }
+
+    private void placeLotteryMachine(int rx, int floorY, int rz, Direction facing) {
+        BlockState base = ModBlocks.LOTTERY_MACHINE_BLOCK.defaultBlockState()
+                .setValue(LotteryMachineBlock.FACING, facing);
+        set(rx, floorY + 1, rz, base.setValue(LotteryMachineBlock.HALF, DoubleBlockHalf.LOWER));
+        set(rx, floorY + 2, rz, base.setValue(LotteryMachineBlock.HALF, DoubleBlockHalf.UPPER));
+    }
+
+    private void placeVendingMachine(int rx, int floorY, int rz, Direction facing) {
+        BlockState base = ModBlocks.VENDING_MACHINES_BLOCK.defaultBlockState()
+                .setValue(VendingMachinesBlock.FACING, facing);
+        set(rx, floorY + 1, rz, base.setValue(VendingMachinesBlock.HALF, DoubleBlockHalf.LOWER));
+        set(rx, floorY + 2, rz, base.setValue(VendingMachinesBlock.HALF, DoubleBlockHalf.UPPER));
+    }
+
+    private void placeTrainTimetable(int anchorX, int anchorY, int anchorZ, Direction facing) {
+        for (int part = 0; part < 6; part++) {
+            BlockPos off = TrainTimetableBlock.partOffset(facing, part);
+            set(anchorX + off.getX(), anchorY + off.getY(), anchorZ + off.getZ(),
+                    ModSceneBlocks.TRAIN_TIMETABLE.defaultBlockState()
+                            .setValue(TrainTimetableBlock.FACING, facing)
+                            .setValue(TrainTimetableBlock.PART, part));
+        }
+    }
+
+    private void placeTreadmill(int footX, int floorY, int footZ, Direction facing) {
+        BlockState base = ModSceneBlocks.TREADMILL.defaultBlockState().setValue(TreadmillMachineBlock.FACING, facing);
+        set(footX, floorY + 1, footZ, base.setValue(TreadmillMachineBlock.PART, BedPart.FOOT));
+        set(footX + facing.getStepX(), floorY + 1, footZ + facing.getStepZ(),
+                base.setValue(TreadmillMachineBlock.PART, BedPart.HEAD));
+    }
+
+    private void placeWeightliftingBench(int footX, int floorY, int footZ, Direction facing) {
+        BlockState base = ModSceneBlocks.WEIGHTLIFTING_BENCH.defaultBlockState()
+                .setValue(WeightliftingBenchBlock.FACING, facing);
+        set(footX, floorY + 1, footZ, base.setValue(WeightliftingBenchBlock.PART, BedPart.FOOT));
+        set(footX + facing.getStepX(), floorY + 1, footZ + facing.getStepZ(),
+                base.setValue(WeightliftingBenchBlock.PART, BedPart.HEAD));
+    }
+
     // ==================== 主构建流程 ====================
 
     private void generateAll() {
-        // 1. 正交全封闭加压管廊网络
         buildOrthogonalTubeNetwork();
 
-        // 2. 中轴 4 大核心区
         buildCentralDomeHall();
         buildMainEntranceAtrium();
         buildTrainHangarAndTrain();
         buildCinemaHall();
 
-        // 3. 左右 4 对功能翼区（东南侧已替换为「游戏管理室」）
         buildArchives();
         buildChessRoom();
         buildTutorialZone();
@@ -406,10 +482,7 @@ public final class StationLayout {
         buildDining();
         buildGameManagementRoom();
 
-        // 4. 开启全部气闸通道
         carveAllAirlocks();
-
-        // 5. 外围高架星轨、北侧空间站巨环与天体背景
         buildOrbitalSpaceBackground();
     }
 
@@ -474,9 +547,8 @@ public final class StationLayout {
         int cz = 0;
         int R = 26;
 
-        // 1. 承重龙骨与精美镶嵌纹样瓷白地坪 (消除单调平地)
         for (int y = -3; y <= -1; y++) {
-            fillDisc(cx, y, cz, R, y == -3 ? StationPalette.TECH_TRIM : StationPalette.ANDESITE);
+            fillDisc(cx, y, cz, R, y == -3 ? StationPalette.TECH_TRIM : StationPalette.ANTHRACITE);
         }
         for (int dx = -R; dx <= R; dx++) {
             for (int dz = -R; dz <= R; dz++) {
@@ -488,13 +560,15 @@ public final class StationLayout {
                 if (ad >= 25) {
                     tile = StationPalette.TECH_TRIM;
                 } else if (ad == 23 || ad == 17) {
-                    tile = StationPalette.LIGHT_STRIP;
+                    tile = StationPalette.ANTHRACITE_TILES;
                 } else if (ad == 20 || ad == 13) {
-                    tile = StationPalette.TECH_TRIM;
-                } else if (spoke && ad >= 8) {
+                    tile = StationPalette.SLATE_BLUE;
+                } else if (ad == 10) {
+                    tile = StationPalette.WARM_BRASS;
+                } else if (spoke && ad >= 9) {
                     tile = StationPalette.LIGHT_STRIP;
                 } else if (((dx / 2 + dz / 2) & 1) == 0) {
-                    tile = StationPalette.PURE_WHITE;
+                    tile = StationPalette.TECH_PANEL;
                 } else {
                     tile = StationPalette.HULL_WHITE;
                 }
@@ -507,15 +581,13 @@ public final class StationLayout {
             }
         }
 
-        // 2. 中央双阶梯神圣星象台座 (R = 8, ry = 1..3)
-        fillDisc(cx, 1, cz, 8, StationPalette.PURE_WHITE);
-        fillRing(cx, 1, cz, 7, 8, StationPalette.LIGHT_STRIP);
-        fillRing(cx, 1, cz, 9, 9, StationPalette.QUARTZ_SLAB_BOTTOM);
+        fillDisc(cx, 1, cz, 8, StationPalette.SLATE_BLUE);
+        fillRing(cx, 1, cz, 7, 8, StationPalette.ANTHRACITE_TILES);
+        fillRing(cx, 1, cz, 9, 9, StationPalette.WHITE_HULL_SLAB_BOTTOM);
         fillDisc(cx, 2, cz, 4, StationPalette.TECH_PANEL);
         fillRing(cx, 2, cz, 3, 4, StationPalette.GOLD_TRIM);
         fillDisc(cx, 3, cz, 2, StationPalette.TECH_TRIM);
 
-        // 3. 环形外墙与 8 座外圈 Art Deco 扶壁尖塔
         for (int dx = -R; dx <= R; dx++) {
             for (int dz = -R; dz <= R; dz++) {
                 double d = Math.hypot(dx, dz);
@@ -532,14 +604,13 @@ public final class StationLayout {
                     } else if (y == 8) {
                         set(dx, y, dz, StationPalette.LIGHT_STRIP);
                     } else if (isPillar) {
-                        set(dx, y, dz, StationPalette.TECH_PANEL);
+                        set(dx, y, dz, StationPalette.ANTHRACITE);
                     } else {
                         set(dx, y, dz, StationPalette.DOME_GLASS);
                     }
                 }
             }
         }
-        // 8 个 45° 方位外扶壁尖塔，增强空间站天际线立体感
         for (int i = 0; i < 8; i++) {
             double ang = Math.toRadians(22.5 + i * 45.0);
             int sx = (int) Math.round(Math.cos(ang) * (R + 1));
@@ -547,7 +618,6 @@ public final class StationLayout {
             buildSpire(sx, sz, 1, 16);
         }
 
-        // 4. 宏伟测地线加压玻璃穹顶（加厚 3 格宽雕花经纬主拱肋 + 双环天窗）
         for (int dx = -R; dx <= R; dx++) {
             for (int dz = -R; dz <= R; dz++) {
                 double d = Math.hypot(dx, dz);
@@ -580,7 +650,6 @@ public final class StationLayout {
                 }
             }
         }
-        // 低空均匀补光点
         for (int gx = -18; gx <= 18; gx += 6) {
             for (int gz = -18; gz <= 18; gz += 6) {
                 if (gx * gx + gz * gz <= 21 * 21) {
@@ -589,77 +658,81 @@ public final class StationLayout {
             }
         }
 
-        // 5. 中心巨型星象浑天仪 + 南侧入口正前方「星穹启程水晶（开始游戏控制核心）」
         addArmillary(0, 4, 0, 3.8f, 9.2f, HoloArmillaryBlockEntity.MODE_CENTRAL_ARMILLARY,
                 "终末星象核心 · ASTRAL CORE");
 
-        addStartCrystal(0, 1, 12, "tmm:votemap",
-                "✦ 星穹启程水晶 · 开始游戏 ✦",
-                "右键水晶启动游戏投票 · /sre:station crystal 可改指令");
+        addStartCrystal(0, 1, 12, "sre:station startvote",
+                "✦ 星穹启程水晶 · 投票发车 ✦",
+                "右键发起「模式 → 地图」投票 · /sre:station crystal 可改指令");
 
-        // 6. 封闭式玻璃生态培养舱
         buildBioPod(-19, 1, -19, true);
         buildBioPod(19, 1, -19, false);
         buildBioPod(-19, 1, 19, false);
         buildBioPod(19, 1, 19, true);
 
-        // 7. 4 个严密接地的斜向传送阵 (floorY = 0, pad 在 ry = 1，绝对不悬空！)
         placeGroundedWarpPad(-13, 0, -13, StationZone.ARCHIVES, 1.9f, WarpPadBlockEntity.COLOR_CYAN);
-        placeGroundedWarpPad(13, 0, -13, StationZone.CHESS_ROOM, 1.9f, WarpPadBlockEntity.COLOR_CYAN);
+        placeGroundedWarpPad(13, 0, -13, StationZone.CHESS_ROOM, 1.9f, WarpPadBlockEntity.COLOR_GOLD);
         placeGroundedWarpPad(-13, 0, 13, StationZone.SHOP, 1.9f, WarpPadBlockEntity.COLOR_SILVER);
         placeGroundedWarpPad(13, 0, 13, StationZone.GAME_MANAGEMENT, 1.9f, WarpPadBlockEntity.COLOR_VIOLET);
 
-        // 8. 大厅导览悬浮屏 & 控制台
-        addHoloScreen(0, 1, -15, Direction.NORTH,
-                "✦ 北向 · 游戏回放观影厅 ✦",
-                "ASTRAL REPLAY CINEMA",
-                List.of("前方直达巨幕游戏回放观影厅", "左右连廊通往档案库与棋牌室"),
-                4.8f, 2.3f, 2.5f, HoloScreenBlockEntity.STYLE_SILVER_SIGN, 0, "directory");
+        // 全站 12 区自由选址主跃迁阵
+        placeMultiZoneWarpPad(-10, 0, 18, StationZone.CINEMA.ordinal(), 1.9f, WarpPadBlockEntity.COLOR_CYAN);
+        placeMultiZoneWarpPad(10, 0, 18, StationZone.TRAIN_PLATFORM.ordinal(), 1.9f, WarpPadBlockEntity.COLOR_GOLD);
 
-        addTerminal(-5, 1, 14, Direction.SOUTH, "空间站导览台", "全站 12 分区快捷目录", "directory", 0x66E5FF);
-        addTerminal(5, 1, 14, Direction.SOUTH, "参战状态切换", "一键加入或退出下局游戏", "gm_participate", 0x99F0FF);
+        // 实时战局总览大屏
+        addHoloScreen(0, 1, -15, Direction.SOUTH,
+                "✦ 终末星空列车 · 实时战局总览 ✦",
+                "✦ 实时调度中心 · LIVE DISPATCH ✦",
+                List.of("正在同步服务器在线与模式状态..."),
+                7.2f, 3.2f, 2.8f, HoloScreenBlockEntity.STYLE_CYAN_HUD, 0, "directory", "hub_overview");
+
+        addTerminal(-4, 1, 14, Direction.SOUTH, "模式&地图投票", "一键发起模式与地图双段投票", "mode_vote", 0xFFD984);
+        addTerminal(4, 1, 14, Direction.SOUTH, "参战状态切换", "一键加入或退出下局游戏", "gm_participate", 0x7CEBFF);
+        addTerminal(-7, 1, 16, Direction.SOUTH, "空间站导览台", "全站 12 分区快捷目录", "directory", 0x66E5FF);
+        addTerminal(7, 1, 16, Direction.SOUTH, "历史战绩回放库", "查询过往对局记录与战报", "match_records", 0x9EEBFF);
     }
 
     private void buildMainEntranceAtrium() {
         int cz = 38;
-        buildPressurizedModule(0, cz, 13, 9, 3, 10, true);
+        buildThemedModule(0, cz, 13, 9, 3, 10, true,
+                StationPalette.HULL_WHITE, StationPalette.SLATE_BLUE, StationPalette.LIGHT_STRIP);
 
-        fillBox(-4, 0, 30, 4, 0, 46, StationPalette.PURE_WHITE);
-        fillBox(-5, 0, 30, -5, 0, 46, StationPalette.LIGHT_STRIP);
-        fillBox(5, 0, 30, 5, 0, 46, StationPalette.LIGHT_STRIP);
+        fillBox(-4, 0, 30, 4, 0, 46, StationPalette.TECH_PANEL);
+        fillBox(-5, 0, 30, -5, 0, 46, StationPalette.WARM_BRASS);
+        fillBox(5, 0, 30, 5, 0, 46, StationPalette.WARM_BRASS);
         for (int side : new int[]{-7, 7}) {
             buildSpire(side, cz - 2, 1, 13);
         }
 
-        addHoloScreen(0, 1, cz + 1, Direction.SOUTH,
+        addHoloScreen(0, 1, cz - 5, Direction.SOUTH,
                 "终末星空列车 · THE ENDLESS STAR TRAIN",
-                "— 与星同行，驶向终末的旅途 —",
-                List.of("欢迎登临星穹空间站 · 前方直达启程水晶", "在这里，开启属于你的旅程"),
-                8.4f, 3.0f, 5.2f, HoloScreenBlockEntity.STYLE_CYAN_HUD, 0, "directory");
+                "✦ 实时调度中心 · LIVE DISPATCH ✦",
+                List.of("欢迎登临星穹空间站 · 前方直达启程水晶"),
+                8.8f, 3.4f, 4.6f, HoloScreenBlockEntity.STYLE_AMBER_GOLD, 0, "directory", "hub_overview");
 
-        addTerminal(-6, 1, cz + 3, Direction.SOUTH, "入站导览员", "查看全站 12 分区快捷目录", "directory", 0x66E5FF);
-        addTerminal(6, 1, cz + 3, Direction.SOUTH, "航行引导终端", "新手操作与机制说明", "tutorial_info", 0xA3F4FF);
+        addTerminal(-5, 1, cz + 3, Direction.SOUTH, "入站导览台", "查看全站 12 分区快捷目录", "directory", 0x66E5FF);
+        addTerminal(5, 1, cz + 3, Direction.SOUTH, "乘车指南特刊", "阅读《空间站乘车与模式指南》", "newspaper_guide", 0xFFE38C);
+        addTerminal(-8, 1, cz + 2, Direction.SOUTH, "参战/观战切换", "切换是否参与下一局游戏", "gm_participate", 0x78F0C4);
+        addTerminal(8, 1, cz + 2, Direction.SOUTH, "历史战绩库", "打开全局战绩与往期回放", "match_records", 0xA3F4FF);
     }
 
     private void buildTrainHangarAndTrain() {
-        // 1. 停靠库底盘 (X ∈ [-58, +58], Z ∈ [53, 71]) + 延伸接驳外环轨道 (X ∈ [-94, +94])
         for (int x = -94; x <= 94; x++) {
             for (int z = 53; z <= 70; z++) {
                 set(x, -3, z, StationPalette.TECH_TRIM);
                 set(x, -2, z, StationPalette.ANDESITE);
-                set(x, -1, z, StationPalette.LIGHT_GRAY);
+                set(x, -1, z, StationPalette.ANTHRACITE);
                 if (z >= 59) {
                     set(x, 0, z, (z == 64) ? StationPalette.DEEPSLATE : StationPalette.ANDESITE);
                 } else {
-                    BlockState top = (z == 58) ? StationPalette.LIGHT_STRIP
-                            : (z == 53 ? StationPalette.TECH_TRIM : StationPalette.HULL_WHITE);
+                    BlockState top = (z == 58) ? StationPalette.WARM_BRASS
+                            : (z == 53 ? StationPalette.TECH_TRIM : StationPalette.TECH_PANEL);
                     set(x, 0, z, top);
                 }
             }
             set(x, 1, 64, StationPalette.RAIL);
         }
 
-        // 2. 拱形玻璃太空停靠库屋顶 (X ∈ [-58, +58], Z ∈ [53, 70], 拱顶高达 ry = 13)
         for (int x = -58; x <= 58; x++) {
             boolean rib = (Math.abs(x) % 8 == 0);
             boolean endCap = (Math.abs(x) == 58);
@@ -684,11 +757,9 @@ public final class StationLayout {
                 }
             }
         }
-        // 库门两侧标识尖塔
         buildSpire(-58, 53, 1, 14);
         buildSpire(58, 53, 1, 14);
 
-        // 月台安全屏蔽门 (PSD) 与登车口
         for (int x = -48; x <= 48; x++) {
             if (Math.abs(x) <= 5 || (Math.abs(x) >= 21 && Math.abs(x) <= 23) || (Math.abs(x) >= 33 && Math.abs(x) <= 35)) {
                 continue;
@@ -703,22 +774,25 @@ public final class StationLayout {
         buildBioPod(-50, 1, 56, true);
         buildBioPod(50, 1, 56, true);
 
-        // 3. 豪华 7 格宽流线型「终末星空列车」 (X ∈ [-48, +48], Z = 61..67, 铁轨 Z = 64)
         buildLuxuryStarTrain(-48, 48, 64);
 
-        addHoloScreen(0, 1, 56, Direction.NORTH,
-                "终末星空列车 · 1号星轨停靠库",
-                "THE ENDLESS STAR TRAIN — HANGAR 01",
-                List.of("豪华双端流线型 001 次列阵待命", "右键屏幕查询列车跃迁与发车状态"),
-                5.8f, 2.6f, 2.6f, HoloScreenBlockEntity.STYLE_SILVER_SIGN, 0, "train_info");
+        // 月台实时列车与地图池总览大屏（避开 (0,1,56) 传送落点）
+        addHoloScreen(0, 1, 54, Direction.SOUTH,
+                "终末星空列车 · 1号星轨月台",
+                "THE ENDLESS STAR TRAIN — 列车图池调度",
+                List.of("正在读取可用候选地图与当前模式..."),
+                6.8f, 3.0f, 3.0f, HoloScreenBlockEntity.STYLE_CYAN_HUD, 0, "train_info", "map_catalog");
 
-        addTerminal(-8, 1, 56, Direction.SOUTH, "星轨调度终端", "查询列车运行状态", "train_info", 0x66E5FF);
-        placeGroundedWarpPad(8, 0, 56, StationZone.CENTRAL_HALL, 1.8f, WarpPadBlockEntity.COLOR_CYAN);
+        // 3x2 列车时刻表与自动售货机
+        placeTrainTimetable(-10, 3, 54, Direction.SOUTH);
+        placeVendingMachine(14, 0, 54, Direction.SOUTH);
+
+        addTerminal(-15, 1, 56, Direction.SOUTH, "地图机关图鉴", "浏览全地图结构与特色机制", "map_intro", 0x66E5FF);
+        addTerminal(-6, 1, 56, Direction.SOUTH, "地图轮换池", "查看当前启用的地图轮换列表", "map_rotation", 0x8CE8FF);
+        addTerminal(6, 1, 56, Direction.SOUTH, "线路概率详情", "输出当前模式可用地图与权重", "train_info", 0xFFE38C);
+        placeGroundedWarpPad(10, 0, 56, StationZone.CENTRAL_HALL, 1.8f, WarpPadBlockEntity.COLOR_CYAN);
     }
 
-    /**
-     * 豪华 7 格宽流线型双头星穹列车：斜切阶梯鼻锥、深灰转向架轮组、可步入客舱座椅与灯带。
-     */
     private void buildLuxuryStarTrain(int startX, int endX, int centerZ) {
         for (int x = startX; x <= endX; x++) {
             int ax = Math.abs(x);
@@ -727,7 +801,6 @@ public final class StationLayout {
             Direction outDir = x >= 0 ? Direction.EAST : Direction.WEST;
             Direction inDir = outDir.getOpposite();
 
-            // 转向架轮组与底盘龙骨 (ry = 1..2)
             set(x, 1, centerZ, StationPalette.DEEPSLATE);
             set(x, 1, centerZ - 1, StationPalette.TECH_TRIM);
             set(x, 1, centerZ + 1, StationPalette.TECH_TRIM);
@@ -742,13 +815,12 @@ public final class StationLayout {
                         set(x, y, centerZ + dz, (Math.abs(dz) == 2 || y == 6) ? StationPalette.TECH_TRIM : StationPalette.AIR);
                     }
                 }
-                set(x, 2, centerZ, StationPalette.DIORITE);
+                set(x, 2, centerZ, StationPalette.ANTHRACITE);
                 continue;
             }
 
             if (isNose) {
-                // 36..48 (13 格流线型渐缩鼻锥，含前照灯、倾斜挡风玻璃与阶梯整流罩)
-                int dist = ax - 36; // 0..12
+                int dist = ax - 36;
                 int halfW = dist >= 10 ? 1 : (dist >= 6 ? 2 : 3);
                 int topY = dist >= 11 ? 3 : (dist >= 8 ? 4 : (dist >= 4 ? 5 : 6));
                 for (int dz = -halfW; dz <= halfW; dz++) {
@@ -756,21 +828,20 @@ public final class StationLayout {
                     set(x, 2, centerZ + dz, StationPalette.TECH_TRIM);
                     for (int y = 3; y <= topY; y++) {
                         if (dist >= 11 && y == 3 && Math.abs(dz) <= 1) {
-                            set(x, y, centerZ + dz, dz == 0 ? StationPalette.SEA_LANTERN : StationPalette.LIGHT_STRIP);
+                            set(x, y, centerZ + dz, dz == 0 ? StationPalette.OCHRE_LIGHT : StationPalette.LIGHT_STRIP);
                         } else if (y == 3 && side) {
-                            set(x, y, centerZ + dz, StationPalette.LIGHT_STRIP);
+                            set(x, y, centerZ + dz, StationPalette.WARM_BRASS);
                         } else if (y == 4 && dist >= 4 && dist <= 9) {
                             set(x, y, centerZ + dz, StationPalette.TINTED_GLASS);
                         } else if (y == topY && dist >= 3) {
                             set(x, y, centerZ + dz, dist % 2 == 0
-                                    ? StationPalette.quartzStairs(inDir) : StationPalette.QUARTZ_SLAB_BOTTOM);
+                                    ? StationPalette.anthraciteStairs(inDir) : StationPalette.ANTHRACITE_SLAB_BOTTOM);
                         } else {
                             set(x, y, centerZ + dz, side ? StationPalette.TECH_PANEL : StationPalette.TECH_TRIM);
                         }
                     }
                 }
             } else {
-                // 7 格宽豪华客厢 (dz ∈ [-3, +3])
                 boolean isDoor = (ax == 3 || ax == 4 || ax == 22 || ax == 23);
                 for (int dz = -3; dz <= 3; dz++) {
                     int adz = Math.abs(dz);
@@ -778,25 +849,28 @@ public final class StationLayout {
                     boolean edgeFloor = (adz == 2);
 
                     set(x, 2, centerZ + dz, outerWall ? StationPalette.TECH_TRIM
-                            : (dz == 0 ? StationPalette.PURE_WHITE : StationPalette.DIORITE));
+                            : (dz == 0 ? StationPalette.BLUE_CARPET : StationPalette.EBONY_HERRINGBONE));
 
                     if (outerWall) {
                         if (isDoor && dz == -3) {
-                            // 面向北侧月台的登车大门
                             set(x, 3, centerZ + dz, StationPalette.AIR);
                             set(x, 4, centerZ + dz, StationPalette.AIR);
                             set(x, 5, centerZ + dz, StationPalette.LIGHT_STRIP);
                         } else {
                             boolean isWindow = (ax % 3 != 0);
-                            set(x, 3, centerZ + dz, (ax % 4 == 0) ? StationPalette.LIGHT_STRIP : StationPalette.TECH_PANEL);
+                            set(x, 3, centerZ + dz, (ax % 4 == 0) ? StationPalette.WARM_BRASS : StationPalette.ANTHRACITE);
                             set(x, 4, centerZ + dz, isWindow ? StationPalette.DOME_GLASS : StationPalette.TECH_TRIM);
                             set(x, 5, centerZ + dz, StationPalette.HULL_WHITE);
                         }
-                        set(x, 6, centerZ + dz, StationPalette.QUARTZ_SLAB_BOTTOM);
+                        set(x, 6, centerZ + dz, StationPalette.ANTHRACITE_SLAB_BOTTOM);
                     } else if (edgeFloor) {
-                        // 车厢内部沙发展位与靠窗空间
                         if (!isDoor && ax % 4 == 1) {
-                            set(x, 3, centerZ + dz, StationPalette.whiteCouch(dz < 0 ? Direction.SOUTH : Direction.NORTH));
+                            BlockState seat = (x >= 0)
+                                    ? StationPalette.blueCouch(dz < 0 ? Direction.SOUTH : Direction.NORTH)
+                                    : StationPalette.beigeLeatherCouch(dz < 0 ? Direction.SOUTH : Direction.NORTH);
+                            set(x, 3, centerZ + dz, seat);
+                        } else if (!isDoor && ax % 4 == 2) {
+                            set(x, 3, centerZ + dz, StationPalette.COFFEE_TABLE);
                         } else {
                             set(x, 3, centerZ + dz, StationPalette.AIR);
                         }
@@ -804,29 +878,30 @@ public final class StationLayout {
                         set(x, 5, centerZ + dz, StationPalette.AIR);
                         set(x, 6, centerZ + dz, StationPalette.TECH_PANEL);
                     } else {
-                        // 中央走道 + 发光车顶灯带
                         set(x, 3, centerZ + dz, StationPalette.AIR);
                         set(x, 4, centerZ + dz, StationPalette.AIR);
                         set(x, 5, centerZ + dz, (dz == 0 && ax % 3 == 0) ? StationPalette.LIGHT_15 : StationPalette.AIR);
-                        set(x, 6, centerZ + dz, (dz == 0) ? StationPalette.PEARLESCENT : StationPalette.PURE_WHITE);
-                        set(x, 7, centerZ + dz, StationPalette.QUARTZ_SLAB_BOTTOM);
+                        set(x, 6, centerZ + dz, (dz == 0) ? StationPalette.OCHRE_LIGHT : StationPalette.TECH_PANEL);
+                        set(x, 7, centerZ + dz, StationPalette.WHITE_HULL_SLAB_BOTTOM);
                     }
                 }
             }
         }
+        // 列车内互动终端
+        addTerminal(0, 3, centerZ + 1, Direction.NORTH, "乘务航行特刊", "阅读《终末星空列车风物志》", "newspaper_lore", 0xFFE38C);
+        addTerminal(-19, 3, centerZ + 1, Direction.NORTH, "地图图鉴终端", "预览本列车即将驶往的地图", "map_intro", 0x66E5FF);
     }
 
     private void buildCinemaHall() {
         int cx = 0;
         int cz = -52;
-        buildPressurizedModule(cx, cz, 20, 13, 6, 12, false);
+        buildThemedModule(cx, cz, 20, 13, 6, 12, false,
+                StationPalette.ANTHRACITE_TILES, StationPalette.SLATE_BLUE, StationPalette.WARM_BRASS);
 
-        // 1. 北墙 IMAX 黑色防反光回放银幕 (X ∈ [-11, +11], Y ∈ [1, 11], Z = -63)，留出 21×9 供 ReplayBoardService 绘制回放！
         fillBox(-12, 1, cz - 12, 12, 12, cz - 12, StationPalette.TECH_TRIM);
         fillBox(-10, 2, cz - 11, 10, 10, cz - 11, StationPalette.BLACK_MATTE);
-        // 银幕四周边框发光框线
         for (int x = -11; x <= 11; x++) {
-            set(x, 1, cz - 11, StationPalette.LIGHT_STRIP);
+            set(x, 1, cz - 11, StationPalette.WARM_BRASS);
             set(x, 11, cz - 11, StationPalette.LIGHT_STRIP);
         }
         for (int y = 2; y <= 10; y++) {
@@ -834,35 +909,31 @@ public final class StationLayout {
             set(11, y, cz - 11, StationPalette.LIGHT_STRIP);
         }
 
-        // 2. 修复后的 4 排整齐阶梯影院座椅（全部面向 NORTH 正对回放巨幕！）
-        // 清理座椅区避免旧块干扰
         fillBox(-13, 1, cz - 5, 13, 8, cz + 7, StationPalette.AIR);
         for (int row = 0; row < 4; row++) {
-            int tierZ = cz - 3 + row * 3; // -55, -52, -49, -46
-            int tierTopY = row + 1;       // 1, 2, 3, 4
+            int tierZ = cz - 3 + row * 3;
+            int tierTopY = row + 1;
             for (int zOff = 0; zOff < 3; zOff++) {
                 int z = tierZ + zOff;
                 for (int x = -12; x <= 12; x++) {
                     int ax = Math.abs(x);
-                    // 实心垫高台阶底座（直到 ry = 0）
                     for (int y = 1; y <= tierTopY; y++) {
-                        set(x, y, z, (y == tierTopY && ax <= 2) ? StationPalette.PURE_WHITE : StationPalette.TECH_PANEL);
+                        set(x, y, z, (y == tierTopY && ax <= 1) ? StationPalette.ANTHRACITE : StationPalette.TECH_TRIM);
                     }
                     if (ax == 2) {
-                        // 中央走廊两侧发光引导线
-                        set(x, tierTopY, z, StationPalette.LIGHT_STRIP);
+                        set(x, tierTopY, z, (zOff == 1) ? StationPalette.OCHRE_LIGHT : StationPalette.WARM_BRASS);
                     } else if (ax <= 1) {
-                        // 中央整齐步梯（面向 NORTH 向上爬升，即 SOUTH 上去？从南门走入向北下坡，故台阶朝 SOUTH 使高处在南）
                         if (zOff == 2 && row < 3) {
-                            set(x, tierTopY + 1, z, StationPalette.quartzStairs(Direction.SOUTH));
+                            set(x, tierTopY + 1, z, StationPalette.anthraciteStairs(Direction.SOUTH));
+                        } else {
+                            set(x, tierTopY + 1, z, StationPalette.RED_CARPET);
                         }
                     } else {
-                        // 影院座位放置于每排中格 (zOff == 1)，楼梯朝向 SOUTH 即靠背在南、玩家面朝 NORTH 看巨幕！
                         if (zOff == 1) {
                             if (ax == 3 || ax == 12) {
-                                set(x, tierTopY + 1, z, StationPalette.QUARTZ_SLAB_BOTTOM); // 排端扶手
+                                set(x, tierTopY + 1, z, StationPalette.ANTHRACITE_SLAB_BOTTOM);
                             } else {
-                                set(x, tierTopY + 1, z, StationPalette.quartzStairs(Direction.SOUTH));
+                                set(x, tierTopY + 1, z, StationPalette.redLeatherCouch(Direction.SOUTH));
                             }
                         }
                     }
@@ -870,200 +941,218 @@ public final class StationLayout {
             }
         }
 
-        // 3. 银幕前控制台（右键播放 SRE 游戏回放）与南前厅接地传送阵
         addHoloScreen(0, 1, cz - 8, Direction.SOUTH,
                 "✦ 星穹战局回放巨幕 · REPLAY IMAX ✦",
-                "右键屏幕或下方终端 · 播放本局游戏完整回放",
-                List.of("支持 /sre:replay_screen show station_cinema", "对局结束后亦会自动在本巨幕滚屏播放"),
-                6.4f, 2.2f, 2.0f, HoloScreenBlockEntity.STYLE_CYAN_HUD, 0, "replay_show");
+                "上局战报摘要 · LAST MATCH SUMMARY",
+                List.of("右键屏幕重播本局回放 · 对局结束亦会自动播放"),
+                6.8f, 2.6f, 2.0f, HoloScreenBlockEntity.STYLE_AMBER_GOLD, 0, "replay_show", "last_match");
 
-        addTerminal(5, 1, cz - 8, Direction.SOUTH, "游戏回放控制台", "右键在巨幕播放战局回放", "replay_show", 0x66E5FF);
-        placeGroundedWarpPad(-6, 0, cz + 9, StationZone.CENTRAL_HALL, 1.8f, WarpPadBlockEntity.COLOR_CYAN);
+        addTerminal(6, 1, cz - 8, Direction.SOUTH, "巨幕回放播放", "右键在巨幕播放本局战局回放", "replay_show", 0x66E5FF);
+        addTerminal(9, 1, cz - 8, Direction.SOUTH, "清空巨幕字幕", "一键清理巨幕上的回放文本", "replay_clear", 0xFF9F7A);
+        addTerminal(-6, 1, cz - 8, Direction.SOUTH, "全局历史战绩库", "打开所有历史对局列表与回放", "match_records", 0xFFE38C);
+        placeGroundedWarpPad(-8, 0, cz + 9, StationZone.CENTRAL_HALL, 1.8f, WarpPadBlockEntity.COLOR_CYAN);
     }
 
     private void buildArchives() {
         int cx = -64;
         int cz = -38;
-        buildPressurizedModule(cx, cz, 14, 11, 4, 10, true);
+        buildThemedModule(cx, cz, 14, 11, 4, 10, true,
+                StationPalette.SLATE_BLUE, StationPalette.EBONY_HERRINGBONE, StationPalette.LIGHT_STRIP);
 
-        fillDisc(cx, 0, cz, 5, StationPalette.TECH_TRIM);
-        fillRing(cx, 0, cz, 4, 5, StationPalette.LIGHT_STRIP);
+        fillDisc(cx, 0, cz, 5, StationPalette.ANTHRACITE_TILES);
+        fillRing(cx, 0, cz, 4, 5, StationPalette.WARM_BRASS);
 
         for (int dx = -10; dx <= 10; dx++) {
             if (Math.abs(dx) > 3) {
                 for (int y = 1; y <= 6; y++) {
                     set(cx + dx, y, cz - 9, (y == 4) ? StationPalette.LIGHT_STRIP
-                            : (dx % 3 == 0 ? StationPalette.TECH_TRIM : StationPalette.CHISELED_BOOKSHELF));
+                            : (dx % 3 == 0 ? StationPalette.EBONY_BOOKSHELF : StationPalette.CHISELED_BOOKSHELF));
                 }
             }
         }
-        for (int sx : new int[]{-7, 7}) {
-            for (int sz : new int[]{-3, 3}) {
-                set(cx + sx, 1, cz + sz, StationPalette.BAR_TABLE);
-                set(cx + sx, 2, cz + sz, StationPalette.END_ROD);
-                set(cx + sx - 1, 1, cz + sz, StationPalette.BAR_STOOL);
-                set(cx + sx + 1, 1, cz + sz, StationPalette.BAR_STOOL);
-            }
+        for (int sx : new int[]{-8, 8}) {
+            set(cx + sx, 1, cz, StationPalette.COFFEE_TABLE);
+            set(cx + sx, 2, cz, StationPalette.END_ROD);
+            set(cx + sx, 1, cz - 2, StationPalette.greenCouch(Direction.SOUTH));
+            set(cx + sx, 1, cz + 2, StationPalette.greenCouch(Direction.NORTH));
         }
 
-        addArmillary(cx, 1, cz, 1.45f, 3.0f, HoloArmillaryBlockEntity.MODE_ARCHIVE_GLOBE, "星象数字档案球");
+        addArmillary(cx, 1, cz, 1.45f, 3.3f, HoloArmillaryBlockEntity.MODE_ARCHIVE_GLOBE, "星象数字档案球");
         addHoloScreen(cx, 1, cz - 7, Direction.SOUTH,
                 "星穹档案库 · ARCHIVES",
-                "全服职业轮换池 & 数据图鉴",
-                List.of("右键屏幕查阅职业轮换列表", "左侧终端可检索个人生涯统计"),
-                5.0f, 2.5f, 2.2f, HoloScreenBlockEntity.STYLE_CYAN_HUD, 0, "roster");
-        addTerminal(cx - 4, 1, cz - 6, Direction.SOUTH, "生涯档案终端", "查看玩家统计面板", "stats", 0x66E5FF);
-        placeGroundedWarpPad(cx + 5, 0, cz + 6, StationZone.CENTRAL_HALL, 1.7f, WarpPadBlockEntity.COLOR_CYAN);
+                "全服职业图鉴 & 轮换池总览",
+                List.of("正在读取全服职业与修饰符统计..."),
+                6.2f, 2.8f, 2.5f, HoloScreenBlockEntity.STYLE_CYAN_HUD, 0, "roster", "roster_summary");
+
+        addTerminal(cx - 5, 1, cz - 6, Direction.SOUTH, "全职业百科图鉴", "浏览全职业技能与 Ponder 演示", "role_intro", 0x66E5FF);
+        addTerminal(cx + 5, 1, cz - 6, Direction.SOUTH, "历史战绩档案", "查询全服历史对局与回放", "match_records", 0xFFE38C);
+        addTerminal(cx - 5, 1, cz + 6, Direction.NORTH, "生涯统计终端", "查看个人生涯胜率与数据", "stats", 0x7CEBFF);
+        addTerminal(cx + 5, 1, cz + 6, Direction.NORTH, "职业轮换表", "查看本服当前启用的职业池", "roster", 0xA8F2FF);
+        placeGroundedWarpPad(cx + 9, 0, cz + 6, StationZone.CENTRAL_HALL, 1.7f, WarpPadBlockEntity.COLOR_CYAN);
     }
 
     private void buildChessRoom() {
         int cx = 64;
         int cz = -38;
-        buildPressurizedModule(cx, cz, 14, 11, 4, 10, true);
+        buildThemedModule(cx, cz, 14, 11, 4, 10, true,
+                StationPalette.EBONY_HERRINGBONE, StationPalette.ANTHRACITE_TILES, StationPalette.WARM_BRASS);
 
-        fillDisc(cx, 0, cz, 5, StationPalette.TECH_TRIM);
-        fillRing(cx, 0, cz, 4, 5, StationPalette.GOLD_TRIM);
+        fillDisc(cx, 0, cz, 4, StationPalette.ANTHRACITE_TILES);
+        fillRing(cx, 0, cz, 3, 4, StationPalette.GOLD_TRIM);
 
-        for (int sx : new int[]{-7, 7}) {
-            for (int sz : new int[]{-4, 4}) {
-                set(cx + sx, 1, cz + sz, StationPalette.BAR_TABLE);
-                set(cx + sx, 2, cz + sz, StationPalette.END_ROD);
-                set(cx + sx - 1, 1, cz + sz, StationPalette.BAR_STOOL);
-                set(cx + sx + 1, 1, cz + sz, StationPalette.BAR_STOOL);
-                set(cx + sx, 1, cz + sz - 1, StationPalette.BAR_STOOL);
-                set(cx + sx, 1, cz + sz + 1, StationPalette.BAR_STOOL);
-            }
-        }
+        // 东西对称 2 套完整可交互「恶魔轮盘赌桌」+ 南北对战座椅
+        placeDevilRouletteSet(cx - 7, 0, cz, Direction.SOUTH);
+        placeDevilRouletteSet(cx + 7, 0, cz, Direction.SOUTH);
+        // 抽奖机
+        placeLotteryMachine(cx - 8, 0, cz - 7, Direction.SOUTH);
 
-        addArmillary(cx, 1, cz, 1.45f, 3.2f, HoloArmillaryBlockEntity.MODE_CHANDELIER_HALO, "星芒光环吊灯");
+        addArmillary(cx, 1, cz, 1.35f, 3.5f, HoloArmillaryBlockEntity.MODE_CHANDELIER_HALO, "星芒对弈光环");
         addHoloScreen(cx, 1, cz - 7, Direction.SOUTH,
-                "星穹棋牌室 · LOUNGE & CHESS",
-                "全景星空对弈与战术休整舱",
-                List.of("现代光环对弈桌全天开放", "右键确认当前娱乐室状态"),
-                5.0f, 2.5f, 2.2f, HoloScreenBlockEntity.STYLE_SILVER_SIGN, 0, "chess_hint");
-        addTerminal(cx + 4, 1, cz - 6, Direction.SOUTH, "棋牌引导终端", "对弈规则与状态提示", "chess_hint", 0xFFE38C);
-        placeGroundedWarpPad(cx - 5, 0, cz + 6, StationZone.CENTRAL_HALL, 1.7f, WarpPadBlockEntity.COLOR_CYAN);
+                "星穹棋牌室 · ROULETTE & LOUNGE",
+                "实景恶魔轮盘对战 & 战术推理俱乐部",
+                List.of("坐上两侧座椅后右键赌桌中心即可开始对局", "左侧配备星穹抽奖机与推理练习终端"),
+                5.8f, 2.6f, 2.3f, HoloScreenBlockEntity.STYLE_AMBER_GOLD, 0, "roulette_guide");
+
+        addTerminal(cx + 5, 1, cz - 6, Direction.SOUTH, "恶魔轮盘规则", "查看坐席与开局操作说明", "roulette_guide", 0xFFE38C);
+        addTerminal(cx - 4, 1, cz - 6, Direction.SOUTH, "阵营推理练习", "打开阵营身份推理笔记面板", "role_guess", 0xFFB088);
+        placeGroundedWarpPad(cx - 6, 0, cz + 7, StationZone.CENTRAL_HALL, 1.7f, WarpPadBlockEntity.COLOR_GOLD);
     }
 
     private void buildTutorialZone() {
         int cx = -64;
         int cz = 0;
-        buildPressurizedModule(cx, cz, 14, 11, 4, 10, true);
+        buildThemedModule(cx, cz, 14, 11, 4, 10, true,
+                StationPalette.TECH_PANEL, StationPalette.SLATE_BLUE, StationPalette.LIGHT_STRIP);
 
-        fillDisc(cx, 0, cz, 5, StationPalette.DIORITE);
-        fillRing(cx, 0, cz, 4, 5, StationPalette.LIGHT_STRIP);
+        fillDisc(cx, 0, cz, 4, StationPalette.SLATE_BLUE);
+        fillRing(cx, 0, cz, 3, 4, StationPalette.LIGHT_STRIP);
 
         addHoloScreen(cx, 1, cz - 8, Direction.SOUTH,
-                "教程区 · TRAINING & GUIDE",
-                "新手快速上手 & 全站空间导览",
-                List.of("1. 右键任意终端呼出对应功能", "2. 站在量子法阵潜行即可跨区跃迁", "3. 右键中央启程水晶开启对局"),
-                9.2f, 4.2f, 3.2f, HoloScreenBlockEntity.STYLE_CYAN_HUD, 0, "tutorial_info");
+                "教程与实训中心 · TRAINING & GUIDE",
+                "全职业百科 · 指令速查 · 体能热身器材",
+                List.of("1. 右键「全职业百科」可预览各角色机制与 Ponder 演示",
+                        "2. 两侧实装可互动「跑步机」与「举重卧推架」",
+                        "3. 右键「乘车指南报纸」快速掌握全部发车与投票玩法"),
+                9.2f, 4.0f, 3.2f, HoloScreenBlockEntity.STYLE_TEAL_MINT, 0, "role_intro");
 
-        for (int x = -4; x <= 4; x++) {
-            set(cx + x, 1, cz - 5, Math.abs(x) % 2 == 0 ? StationPalette.TECH_TRIM : StationPalette.TECH_PANEL);
-            if (Math.abs(x) <= 2) {
-                set(cx + x, 2, cz - 5, StationPalette.DOME_GLASS);
-            }
-        }
-        buildBioPod(cx - 10, 1, cz - 4, true);
+        // 真实 3D 跑步机与举重小游戏卧推架
+        placeTreadmill(cx - 8, 0, cz - 2, Direction.NORTH);
+        placeWeightliftingBench(cx + 8, 0, cz - 2, Direction.NORTH);
+        buildBioPod(cx - 10, 1, cz + 5, true);
 
-        addTerminal(cx - 3, 1, cz + 2, Direction.EAST, "新手教学终端", "点击打开全站传送目录", "tutorial_info", 0x66E5FF);
-        addTerminal(cx + 3, 1, cz + 2, Direction.WEST, "职业轮换表", "查看本服可用职业池", "roster", 0x9EEBFF);
-        placeGroundedWarpPad(cx, 0, cz + 6, StationZone.CENTRAL_HALL, 1.7f, WarpPadBlockEntity.COLOR_CYAN);
+        addTerminal(cx - 4, 1, cz - 3, Direction.SOUTH, "全职业百科图鉴", "含角色详情与 Ponder 动画演示", "role_intro", 0x66E5FF);
+        addTerminal(cx + 4, 1, cz - 3, Direction.SOUTH, "乘车指南报纸", "打开《星穹空间站乘车与模式指南》", "newspaper_guide", 0xFFE38C);
+        addTerminal(cx - 5, 1, cz + 2, Direction.EAST, "指令速查手册", "打开分类指令说明与一键复制", "command_manual", 0x7FF5D4);
+        addTerminal(cx + 5, 1, cz + 2, Direction.WEST, "职业轮换表", "查看本服当前启用的职业池", "roster", 0x9EEBFF);
+        placeGroundedWarpPad(cx, 0, cz + 8, StationZone.CENTRAL_HALL, 1.7f, WarpPadBlockEntity.COLOR_CYAN);
     }
 
     private void buildQuestsZone() {
         int cx = 64;
         int cz = 0;
-        buildPressurizedModule(cx, cz, 14, 11, 4, 10, true);
+        buildThemedModule(cx, cz, 14, 11, 4, 10, true,
+                StationPalette.SLATE_BLUE, StationPalette.ANTHRACITE_TILES, StationPalette.VIOLET_GLASS);
 
-        fillDisc(cx, 0, cz, 5, StationPalette.DIORITE);
+        fillDisc(cx, 0, cz, 5, StationPalette.ANTHRACITE_TILES);
         fillRing(cx, 0, cz, 4, 5, StationPalette.VIOLET_GLASS);
 
         addHoloScreen(cx, 1, cz - 8, Direction.SOUTH,
-                "任务区 · MISSION CONTROL",
-                "星穹通行证 · 每日委托与悬赏",
-                List.of("右键屏幕开启通行证/阵营卡面板", "中央星图仪实时同步任务脉冲"),
-                9.2f, 4.2f, 3.2f, HoloScreenBlockEntity.STYLE_VIOLET_WARP, 2, "progression");
+                "任务与通行证中枢 · MISSION CONTROL",
+                "星穹通行证 · 每日/周常委托 · 阵营卡",
+                List.of("右键屏幕打开图形化通行证与任务领取界面", "下方终端可实时速查个人等级、任务进度与阵营卡库存"),
+                9.0f, 3.8f, 3.2f, HoloScreenBlockEntity.STYLE_VIOLET_WARP, 2, "progression");
 
-        addArmillary(cx, 1, cz, 1.3f, 2.8f, HoloArmillaryBlockEntity.MODE_MISSION_SPHERE, "任务星图核心");
+        addArmillary(cx, 1, cz, 1.3f, 2.9f, HoloArmillaryBlockEntity.MODE_MISSION_SPHERE, "任务星图核心");
         buildBioPod(cx + 10, 1, cz - 4, false);
-        addTerminal(cx - 4, 1, cz + 3, Direction.EAST, "通行证与任务", "查看每日任务与阵营卡", "progression", 0x9B7BFF);
-        addTerminal(cx + 4, 1, cz + 3, Direction.WEST, "生涯统计台", "查看战绩与积分", "stats", 0x66E5FF);
-        placeGroundedWarpPad(cx, 0, cz + 6, StationZone.CENTRAL_HALL, 1.7f, WarpPadBlockEntity.COLOR_VIOLET);
+        addTerminal(cx - 4, 1, cz + 3, Direction.EAST, "通行证与任务", "打开星穹通行证面板", "progression", 0x9B7BFF);
+        addTerminal(cx + 4, 1, cz + 3, Direction.WEST, "个人任务速查", "在聊天栏汇总等级与任务完成度", "quest_summary", 0xFFD984);
+        addTerminal(cx - 5, 1, cz - 4, Direction.SOUTH, "生涯统计台", "查看战绩与积分面板", "stats", 0x66E5FF);
+        placeGroundedWarpPad(cx, 0, cz + 8, StationZone.CENTRAL_HALL, 1.7f, WarpPadBlockEntity.COLOR_VIOLET);
     }
 
     private void buildLounge() {
         int cx = -64;
         int cz = 38;
-        buildPressurizedModule(cx, cz, 14, 11, 4, 10, true);
+        buildThemedModule(cx, cz, 14, 11, 4, 10, true,
+                StationPalette.WARM_KHAKI, StationPalette.HULL_WHITE, StationPalette.OCHRE_LIGHT);
 
-        fillBox(cx - 6, 1, cz - 4, cx + 6, 1, cz + 4, StationPalette.LIGHT_GRAY_CARPET);
-        fillBox(cx - 3, 1, cz - 2, cx + 3, 1, cz + 2, StationPalette.WHITE_CARPET);
+        fillBox(cx - 6, 1, cz - 4, cx + 6, 1, cz + 4, StationPalette.CYAN_CARPET);
+        fillBox(cx - 2, 1, cz - 4, cx + 2, 1, cz + 4, StationPalette.LIGHT_GRAY_CARPET);
 
-        for (int sx : new int[]{-5, 5}) {
+        for (int sx : new int[]{-6, 6}) {
             set(cx + sx, 1, cz, StationPalette.COFFEE_TABLE);
             set(cx + sx, 2, cz, StationPalette.END_ROD);
-            set(cx + sx, 1, cz - 2, StationPalette.whiteCouch(Direction.SOUTH));
-            set(cx + sx, 1, cz + 2, StationPalette.whiteCouch(Direction.NORTH));
+            set(cx + sx, 1, cz - 2, StationPalette.beigeLeatherCouch(Direction.SOUTH));
+            set(cx + sx, 1, cz + 2, StationPalette.blueCouch(Direction.NORTH));
         }
         buildBioPod(cx - 10, 1, cz - 5, true);
         buildBioPod(cx - 10, 1, cz + 5, false);
 
         addHoloScreen(cx, 1, cz - 7, Direction.SOUTH,
                 "星穹休息区 · ASTRAL LOUNGE",
-                "全景太空观景与重力舒缓舱",
-                List.of("右键屏幕开启重力舒缓恢复", "左侧玻璃生态舱全自动循环供氧"),
-                5.2f, 2.5f, 2.2f, HoloScreenBlockEntity.STYLE_SILVER_SIGN, 0, "lounge_relax");
-        addTerminal(cx, 1, cz + 6, Direction.NORTH, "舒缓场控制台", "开启恢复与缓降氛围场", "lounge_relax", 0xB8F5FF);
+                "全景太空观景 · 零重力舒缓体验舱",
+                List.of("右键屏幕或终端一键切换「零重力轻盈漂浮」", "提供《航行特刊》报纸、客户端显示设置与指令手册"),
+                6.0f, 2.6f, 2.3f, HoloScreenBlockEntity.STYLE_SILVER_SIGN, 0, "lounge_relax");
+
+        addTerminal(cx - 4, 1, cz + 6, Direction.NORTH, "零重力开关", "开启/关闭 45s 轻盈漫步舒缓场", "lounge_relax", 0xB8F5FF);
+        addTerminal(cx, 1, cz + 6, Direction.NORTH, "航行特刊报纸", "阅读《终末星空列车 · 航行特刊》", "newspaper_lore", 0xFFE38C);
+        addTerminal(cx + 4, 1, cz + 6, Direction.NORTH, "客户端设置", "调整视角、音效与本能亮度选项", "client_settings", 0x9EEBFF);
         placeGroundedWarpPad(cx + 8, 0, cz - 5, StationZone.CENTRAL_HALL, 1.6f, WarpPadBlockEntity.COLOR_SILVER);
     }
 
     private void buildShop() {
         int cx = -32;
         int cz = 38;
-        buildPressurizedModule(cx, cz, 12, 10, 3, 9, true);
+        buildThemedModule(cx, cz, 12, 10, 3, 9, true,
+                StationPalette.HULL_WHITE, StationPalette.WARM_BRASS, StationPalette.WARM_BRASS);
 
-        fillBox(cx - 6, 0, cz - 5, cx + 6, 0, cz + 5, StationPalette.PURE_WHITE);
-        fillRing(cx, 0, cz, 4, 5, StationPalette.LIGHT_STRIP);
+        fillBox(cx - 6, 0, cz - 5, cx + 6, 0, cz + 5, StationPalette.TECH_PANEL);
+        fillRing(cx, 0, cz, 4, 5, StationPalette.WARM_BRASS);
 
-        for (int x = -7; x <= 7; x++) {
+        for (int x = -6; x <= 6; x++) {
             set(cx + x, 1, cz - 6, StationPalette.TECH_TRIM);
             set(cx + x, 2, cz - 6, StationPalette.DOME_GLASS);
-            set(cx + x, 3, cz - 6, (x % 2 == 0) ? StationPalette.PEARLESCENT : StationPalette.TECH_PANEL);
-            if (Math.abs(x) <= 5) {
-                set(cx + x, 1, cz - 3, StationPalette.TECH_PANEL);
+            set(cx + x, 3, cz - 6, (x % 2 == 0) ? StationPalette.OCHRE_LIGHT : StationPalette.ANTHRACITE);
+            if (Math.abs(x) <= 4) {
+                set(cx + x, 1, cz - 3, StationPalette.ANTHRACITE);
             }
         }
+        placeLotteryMachine(cx - 7, 0, cz - 5, Direction.SOUTH);
+        placeVendingMachine(cx + 7, 0, cz - 5, Direction.SOUTH);
 
         addHoloScreen(cx, 1, cz - 5, Direction.SOUTH,
-                "兑换商店 · STAR EXCHANGE",
-                "外观皮肤 · 场外行囊 · 道具兑换",
-                List.of("右键屏幕打开皮肤管理界面", "下方 3 台终端分别对应不同服务"),
-                5.4f, 2.5f, 3.2f, HoloScreenBlockEntity.STYLE_CYAN_HUD, 0, "skins");
+                "星穹兑换展厅 · STAR EXCHANGE",
+                "皮肤外观 · 抽奖机 · 售货机 · 行囊",
+                List.of("两侧实装「星穹抽奖机」与「自动售货机」", "下方终端可打开外观皮肤、行囊与个人金币资产"),
+                5.8f, 2.6f, 3.2f, HoloScreenBlockEntity.STYLE_AMBER_GOLD, 0, "skins");
 
-        addTerminal(cx - 4, 1, cz - 2, Direction.SOUTH, "皮肤兑换台", "打开列车外观管理", "skins", 0x66E5FF);
+        addTerminal(cx - 4, 1, cz - 2, Direction.SOUTH, "皮肤兑换台", "打开列车外观管理界面", "skins", 0x66E5FF);
         addTerminal(cx, 1, cz - 2, Direction.SOUTH, "星穹行囊台", "打开场外背包与阵营卡", "backpack", 0xFFE38C);
-        addTerminal(cx + 4, 1, cz - 2, Direction.SOUTH, "战绩兑换台", "查看个人统计数据", "stats", 0x99F0FF);
+        addTerminal(cx + 4, 1, cz - 2, Direction.SOUTH, "个人钱包速查", "查询星穹金币与抽奖券余额", "wallet_info", 0x99F0FF);
     }
 
     private void buildDining() {
         int cx = 32;
         int cz = 38;
-        buildPressurizedModule(cx, cz, 12, 10, 3, 9, true);
+        buildThemedModule(cx, cz, 12, 10, 3, 9, true,
+                StationPalette.WARM_KHAKI, StationPalette.EBONY_HERRINGBONE, StationPalette.OCHRE_LIGHT);
 
-        fillBox(cx - 6, 0, cz - 5, cx + 6, 0, cz + 5, StationPalette.PURE_WHITE);
-        fillRing(cx, 0, cz, 4, 5, StationPalette.LIGHT_STRIP);
+        fillBox(cx - 6, 0, cz - 5, cx + 6, 0, cz + 5, StationPalette.EBONY_HERRINGBONE);
+        fillRing(cx, 0, cz, 4, 5, StationPalette.WARM_BRASS);
 
         for (int x = -6; x <= 6; x++) {
-            set(cx + x, 1, cz - 6, StationPalette.TECH_TRIM);
-            set(cx + x, 2, cz - 6, StationPalette.QUARTZ_SLAB_BOTTOM);
-            set(cx + x, 3, cz - 7, (x % 2 == 0) ? StationPalette.PEARLESCENT : StationPalette.DOME_GLASS);
-            if (Math.abs(x) % 2 == 0 && Math.abs(x) <= 5) {
+            set(cx + x, 1, cz - 6, StationPalette.EBONY_PLANKS);
+            set(cx + x, 2, cz - 6, StationPalette.WHITE_HULL_SLAB_BOTTOM);
+            set(cx + x, 3, cz - 7, (x % 2 == 0) ? StationPalette.OCHRE_LIGHT : StationPalette.DOME_GLASS);
+            if (Math.abs(x) % 2 == 0 && Math.abs(x) <= 4) {
                 set(cx + x, 1, cz - 4, StationPalette.BAR_STOOL);
             }
         }
-        for (int tx : new int[]{-5, 5}) {
+        set(cx - 4, 2, cz - 6, TMMBlocks.FOOD_PLATTER.defaultBlockState());
+        set(cx + 4, 2, cz - 6, TMMBlocks.DRINK_TRAY.defaultBlockState());
+        placeVendingMachine(cx + 7, 0, cz - 5, Direction.SOUTH);
+
+        for (int tx : new int[]{-6, 6}) {
             set(cx + tx, 1, cz + 4, StationPalette.BAR_TABLE);
             set(cx + tx, 2, cz + 4, StationPalette.END_ROD);
             set(cx + tx - 1, 1, cz + 4, StationPalette.BAR_STOOL);
@@ -1072,47 +1161,49 @@ public final class StationLayout {
 
         addHoloScreen(cx, 1, cz - 7, Direction.SOUTH,
                 "星穹餐饮区 · GALAXY BISTRO",
-                "能量特调饮品 & 航行补给站",
-                List.of("右键屏幕获取「液态星云拿铁」", "回复饱食度并获得短时移速加成"),
-                5.4f, 2.5f, 3.4f, HoloScreenBlockEntity.STYLE_SILVER_SIGN, 0, "dining_serve");
-        addTerminal(cx - 2, 1, cz - 5, Direction.SOUTH, "自动调饮机", "点击领取星穹能量特调", "dining_serve", 0xFFE38C);
-        addTerminal(cx + 2, 1, cz - 5, Direction.SOUTH, "星际菜单终端", "查看全站服务分布", "directory", 0x66E5FF);
+                "星云特调饮品 & 冰椰补给站",
+                List.of("右键领取特调饮品增益并附赠「星穹冰椰特饮🥥」", "右侧配有自动售货机与休闲高脚吧台"),
+                5.6f, 2.5f, 3.4f, HoloScreenBlockEntity.STYLE_AMBER_GOLD, 0, "dining_serve");
+
+        addTerminal(cx - 2, 1, cz - 5, Direction.SOUTH, "自动调饮吧台", "领取星穹特调与冰椰特饮", "dining_serve", 0xFFE38C);
+        addTerminal(cx + 2, 1, cz - 5, Direction.SOUTH, "航行特刊报纸", "边品尝特饮边阅读列车特刊", "newspaper_lore", 0x66E5FF);
     }
 
-    /**
-     * 东南角替换为「游戏管理室 / GAME MANAGEMENT」（原传送舱位置）。
-     */
     private void buildGameManagementRoom() {
         int cx = 64;
         int cz = 38;
-        buildPressurizedModule(cx, cz, 14, 11, 4, 10, true);
+        buildThemedModule(cx, cz, 14, 11, 4, 10, true,
+                StationPalette.ANTHRACITE_TILES, StationPalette.SLATE_BLUE, StationPalette.LIGHT_STRIP);
 
-        fillDisc(cx, 0, cz, 6, StationPalette.TECH_PANEL);
+        fillDisc(cx, 0, cz, 6, StationPalette.ANTHRACITE);
         fillRing(cx, 0, cz, 5, 6, StationPalette.LIGHT_STRIP);
 
-        // 主控操作台底座弧形条带
         for (int x = -8; x <= 8; x++) {
-            set(cx + x, 1, cz - 6, Math.abs(x) % 2 == 0 ? StationPalette.TECH_TRIM : StationPalette.TECH_PANEL);
+            set(cx + x, 1, cz - 6, Math.abs(x) % 2 == 0 ? StationPalette.TECH_TRIM : StationPalette.ANTHRACITE);
         }
 
-        // 游戏管理总览全息屏
         addHoloScreen(cx, 1, cz - 7, Direction.SOUTH,
                 "✦ 游戏管理室 · GAME CONTROL ✦",
-                "管理员集中调控中枢 & 参战开关",
-                List.of("前排终端：地图投票 · 职业池管理 · 自动开局", "后排终端：强制停局 · 局数重置 · 参战切换"),
-                8.2f, 3.2f, 3.3f, HoloScreenBlockEntity.STYLE_CYAN_HUD, 0, "gm_votemap");
+                "管理员集中调控中枢 · 实时遥测",
+                List.of("正在同步投票、自动开局与轮换池状态..."),
+                8.8f, 3.5f, 3.3f, HoloScreenBlockEntity.STYLE_CYAN_HUD, 0, "gm_panel", "game_control");
 
-        // 6 台高集成度游戏管理控制终端
-        addTerminal(cx - 6, 1, cz - 4, Direction.SOUTH, "开启地图投票", "执行 /tmm:votemap (OP)", "gm_votemap", 0x66E5FF);
-        addTerminal(cx - 2, 1, cz - 4, Direction.SOUTH, "职业轮换管理", "打开管理员职业池配置 (OP)", "gm_roster_admin", 0x8F75FF);
-        addTerminal(cx + 2, 1, cz - 4, Direction.SOUTH, "自动开局开关", "切换 15s 自动倒计时 (OP)", "gm_autostart", 0x66FFB8);
-        addTerminal(cx + 6, 1, cz - 4, Direction.SOUTH, "终止当前对局", "执行 /tmm:stop (OP)", "gm_stop", 0xFF7B7B);
+        // 前排控场终端：双段投票 / 直接地图投票 / 职业池投票 / 轮换随机刷新(78职/30修) / 轮换编辑
+        addTerminal(cx - 7, 1, cz - 4, Direction.SOUTH, "模式+地图投票", "启动两段式模式与地图投票 (OP)", "gm_mode_vote", 0xFFD984);
+        addTerminal(cx - 4, 1, cz - 4, Direction.SOUTH, "直接地图投票", "执行 /tmm:votemap (OP)", "gm_votemap", 0x66E5FF);
+        addTerminal(cx - 1, 1, cz - 4, Direction.SOUTH, "职业池投票", "开启发车前职业池投票 (OP)", "gm_pool_vote", 0xA88BFF);
+        addTerminal(cx + 2, 1, cz - 4, Direction.SOUTH, "随机78职/30修", "一键随机刷新并启用轮换 (OP)", "gm_roster_random", 0x66FFB8);
+        addTerminal(cx + 5, 1, cz - 4, Direction.SOUTH, "职业轮换编辑", "打开管理员职业池编辑 GUI (OP)", "gm_roster_admin", 0x8F75FF);
+        addTerminal(cx + 8, 1, cz - 4, Direction.SOUTH, "工作日/周末切换", "一键开启或禁用职业轮换限制 (OP)", "gm_roster_toggle", 0x7FE3FF);
 
-        addTerminal(cx - 4, 1, cz + 4, Direction.NORTH, "重置下局参数", "执行 /tmm:round reset (OP)", "gm_round_reset", 0xFFE38C);
-        addTerminal(cx + 4, 1, cz + 4, Direction.NORTH, "参战状态切换", "所有玩家可切换参与/观战", "gm_participate", 0x66E5FF);
+        // 后排控场终端：图形管理面板 / 自动开局 / 投票暂停开关 / 终止对局 / 参战切换
+        addTerminal(cx - 7, 1, cz + 4, Direction.NORTH, "图形管理总台", "打开全功能游戏管理界面 (OP)", "gm_panel", 0x66E5FF);
+        addTerminal(cx - 4, 1, cz + 4, Direction.NORTH, "自动开局开关", "切换 15s 自动开局倒计时 (OP)", "gm_autostart", 0x66FFB8);
+        addTerminal(cx - 1, 1, cz + 4, Direction.NORTH, "投票暂停/恢复", "切换地图投票系统暂停状态 (OP)", "gm_vote_pause_toggle", 0xFFE38C);
+        addTerminal(cx + 3, 1, cz + 4, Direction.NORTH, "终止当前对局", "执行 /tmm:stop 强制停局 (OP)", "gm_stop", 0xFF7B7B);
+        addTerminal(cx + 6, 1, cz + 4, Direction.NORTH, "参战状态切换", "所有玩家可切换参与/观战", "gm_participate", 0x99F0FF);
 
-        // 严密接地返回中央大厅的传送阵
-        placeGroundedWarpPad(cx, 0, cz + 5, StationZone.CENTRAL_HALL, 1.8f, WarpPadBlockEntity.COLOR_CYAN);
+        placeGroundedWarpPad(cx, 0, cz + 7, StationZone.CENTRAL_HALL, 1.8f, WarpPadBlockEntity.COLOR_CYAN);
     }
 
     private void buildOrbitalSpaceBackground() {
@@ -1125,7 +1216,7 @@ public final class StationLayout {
             }
             for (int dx = -1; dx <= 1; dx++) {
                 set(rx + dx, -1, rz, StationPalette.TECH_TRIM);
-                set(rx + dx, 0, rz, dx == 0 ? StationPalette.LIGHT_STRIP : StationPalette.TECH_PANEL);
+                set(rx + dx, 0, rz, dx == 0 ? StationPalette.LIGHT_STRIP : StationPalette.ANTHRACITE);
             }
             set(rx, 1, rz, StationPalette.RAIL);
             if (deg % 14 == 0) {
@@ -1139,7 +1230,7 @@ public final class StationLayout {
             int ry = 8 + (int) Math.round(Math.sin(rad) * 30);
             int rz = -74;
             fillBox(rx - 1, ry - 1, rz - 1, rx + 1, ry + 1, rz + 1,
-                    deg % 9 == 0 ? StationPalette.LIGHT_STRIP : StationPalette.TECH_PANEL);
+                    deg % 9 == 0 ? StationPalette.WARM_BRASS : StationPalette.TECH_TRIM);
         }
 
         int mx = -86, my = 22, mz = -64, mr = 10;
@@ -1177,7 +1268,7 @@ public final class StationLayout {
             int rx = sx + (int) Math.round(Math.cos(rad) * 9);
             int rz = sz + (int) Math.round(Math.sin(rad) * 9);
             int ry = sy + (int) Math.round(Math.cos(rad) * 2);
-            set(rx, ry, rz, a % 30 == 0 ? StationPalette.SEA_LANTERN : StationPalette.WHITE_PANE);
+            set(rx, ry, rz, a % 30 == 0 ? StationPalette.OCHRE_LIGHT : StationPalette.WHITE_PANE);
         }
     }
 }

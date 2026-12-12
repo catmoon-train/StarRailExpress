@@ -66,6 +66,10 @@ public class GameMenuEntries {
         entries.add(new MenuEntry(Component.translatable("screen.limited_inventory.menu.task_instinct_choices"), (btn)->{
             TaskInstinctManager.showTaskInstinctChoices(parent);
         }));
+        entries.add(new MenuEntry(Component.translatable("screen.limited_inventory.menu.crosshair_studio"), (btn) -> {
+            minecraft.setScreen(new io.wifi.starrailexpress.client.gui.screen.crosshair.CrosshairEditorScreen(parent));
+            toggleViewMenu.accept(false);
+        }));
         // 抽卡页面 —— 已禁用
         // entries.add(new MenuEntry(Component.translatable("screen.limited_inventory.menu.loot_screen"), (btn) -> {
         //     if (LotteryManager.getInstance().getLotteryPools().isEmpty())
@@ -146,6 +150,10 @@ public class GameMenuEntries {
         
         entries.add(new MenuEntry(Component.translatable("screen.limited_inventory.menu.task_instinct_choices"), (btn)->{
             TaskInstinctManager.showTaskInstinctChoices(parent);
+        }));
+        entries.add(new MenuEntry(Component.translatable("screen.limited_inventory.menu.crosshair_studio"), (btn) -> {
+            minecraft.setScreen(new io.wifi.starrailexpress.client.gui.screen.crosshair.CrosshairEditorScreen(parent));
+            toggleViewMenu.accept(false);
         }));
         // 邮箱管理已移除：邮箱系统迁移至网站端。
         if (minecraft.player.hasPermissions(2)) {

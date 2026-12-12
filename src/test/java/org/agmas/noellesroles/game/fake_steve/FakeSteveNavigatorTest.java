@@ -339,6 +339,43 @@ class FakeSteveNavigatorTest {
                 "一格外的目标不应展开几十个节点：" + nearResult.visited());
     }
 
+    @Test
+    void longCorridorRetainsSegmentedAnchorWaypoints() {
+        GridWorld world = new GridWorld();
+        BlockPos start = new BlockPos(0, 0, 0);
+        BlockPos goal = new BlockPos(0, 0, 20);
+        world.corridor(start, goal);
+
+        var result = FakeSteveNavigator.search(searchWorld(world, FakeSteveNavRules.PERMISSIVE),
+                start, goal, false);
+        assertTrue(result.reached());
+        assertFalse(result.path().isEmpty());
+        assertEquals(goal, result.path().peekLast());
+        BlockPos prev = start;
+        for (BlockPos wp : result.path()) {
+            int span = Math.max(Math.abs(wp.getX() - prev.getX()), Math.abs(wp.getZ() - prev.getZ()));
+            assertTrue(span <= 4, "长走廊分段跨度不得超过 4 格: " + prev + " -> " + wp);
+            prev = wp;
+        }
+    }
+
+    @Test
+    void adjacentCompartmentsSeparatedByWallRouteThroughCorridorDoor() {
+        GridWorld world = new GridWorld();
+        for (int x = 0; x <= 8; x++) {
+            world.open(new BlockPos(x, 0, 0));
+            world.open(new BlockPos(x, 0, 2));
+        }
+        world.open(new BlockPos(8, 0, 1));
+
+        BlockPos start = new BlockPos(0, 0, 0);
+        BlockPos goal = new BlockPos(0, 0, 2);
+        var result = FakeSteveNavigator.search(searchWorld(world, FakeSteveNavRules.PERMISSIVE),
+                start, goal, false);
+        assertTrue(result.reached(), "隔墙绕走廊 18 格的相邻包厢应能完整搜通");
+        assertEquals(goal, result.path().peekLast());
+    }
+
     /** 危险邻居（岩浆/火）加固定代价，让 A* 愿意绕开而不是擦着走。 */
     @Test
     void dangerousNeighbourAddsCost() {

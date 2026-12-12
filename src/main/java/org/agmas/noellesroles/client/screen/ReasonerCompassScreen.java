@@ -49,8 +49,10 @@ public class ReasonerCompassScreen extends Screen {
     private static final int ROLE_WIDGET_H = 24;
     private static final int ROLE_SPACING_X = 6;
     private static final int ROLE_SPACING_Y = 4;
-    /** RAED_BOOK 是服务端枚举的 typo，对应翻译键 task.read_book。 */
-    private static final Map<String, String> TASK_NAME_FIX = Map.of("RAED_BOOK", "READ_BOOK");
+    /** RAED_BOOK 是服务端枚举的 typo，对应翻译键 task.read_book；MINIGAME 在列表中使用无参翻译键。 */
+    private static final Map<String, String> TASK_NAME_FIX = Map.of(
+            "RAED_BOOK", "READ_BOOK",
+            "MINIGAME", "MINIGAME_ANY");
 
     private final ReasonerOpenScreenS2CPacket payload;
     private EditBox aliveCountInput;

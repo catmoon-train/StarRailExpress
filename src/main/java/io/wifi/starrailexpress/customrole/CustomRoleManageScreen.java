@@ -100,6 +100,10 @@ public class CustomRoleManageScreen extends CustomContentManageScreen<CustomRole
     protected void saveConfig(MinecraftServer server) {
         if (config != null) {
             config.savePreferWorldPath(server);
+            if (server == null && minecraft != null && minecraft.getConnection() != null) {
+                io.wifi.starrailexpress.client.network.ContentSyncClient.submitSave(
+                        io.wifi.starrailexpress.synccontent.ContentChannel.CUSTOM_ROLE, config.toJson(), null);
+            }
         }
     }
 

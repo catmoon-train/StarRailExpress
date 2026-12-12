@@ -194,7 +194,11 @@ public class SansRenderer {
 
     private void initSanityPostProcess() {
         Minecraft mc = Minecraft.getInstance();
-        m_post.addSinglePassEntry("insanity", pass -> {
+        m_post.addLazySinglePassEntry("insanity",
+                () -> mc.player != null && m_cap != null
+                        && (m_cap.getMood() <= .35f || SREPlayerPsychoComponent.KEY.get(mc.player).psychoTicks > 0),
+                null,
+                pass -> {
             return processPlayer(mc.player, cap -> {
                 int psychoTicks = SREPlayerPsychoComponent.KEY.get(mc.player).psychoTicks;
                 if (psychoTicks > 0 && SREClient.localPlayerPsychoActive) {
@@ -599,11 +603,18 @@ public class SansRenderer {
         return m_post;
     }
 
-    public void renderPostProcess(float partialTicks) {
+    public boolean renderPostProcess(float partialTicks) {
+        initPostProcessor();
         if (m_post == null)
-            return;
+            return false;
 
-        m_post.render(partialTicks);
+        return m_post.renderAndReport(partialTicks);
+    }
+
+    public void clearPostProcessor() {
+        if (m_post != null) {
+            m_post.close();
+        }
     }
 
     public void resize(int w, int h) {

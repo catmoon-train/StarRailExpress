@@ -103,15 +103,18 @@ public class SingleSelectDraftState {
         vigilanteCount = Math.max(0, vigilanteCount);
         neutralsCount = Math.max(0, neutralsCount);
 
+        if (vigilanteCount > 0) {
+            Harpymodloader.setRoleMaximum(ModRoles.SHERIFF_ID, 100);
+        }
         HarpyModLoaderConfig config = HarpyModLoaderConfig.HANDLER.instance();
         boolean enableCivilianInPool = config.enableCivilianInPool;
 
         RoleAssignmentPool killerPool = RoleAssignmentPool.create("Killer",
                 role -> !Harpymodloader.VANNILA_ROLES.contains(role) &&
                         !role.isOtherModeRole() &&
+                        !role.isNeutrals() && !role.isNeutralForKiller() &&
                         role.canUseKiller() &&
                         !role.isInnocent() &&
-                        role.isAutoReset() &&
                         role != TMMRoles.CIVILIAN);
         RoleAssignmentPool vigilantePool = RoleAssignmentPool.create("Vigilante",
                 role -> !Harpymodloader.VANNILA_ROLES.contains(role) &&
@@ -150,8 +153,10 @@ public class SingleSelectDraftState {
 
         List<RoleInstance> available = new ArrayList<>(baseRoles);
         List<SRERole> roster = baseRoles.stream().map(RoleInstance::role).toList();
-        for (UUID id : playerOrder.keySet().stream().sorted().toList()) {
-            if (Harpymodloader.FORCED_MODDED_ROLE.containsKey(id)) continue;
+        for (int idx = 1; idx <= totalPlayers; idx++) {
+            UUID id = findPlayerByRotationIndex(idx);
+            if (id == null || Harpymodloader.FORCED_MODDED_ROLE.containsKey(id)
+                    || !FactionCardForcing.hasRoleTarget(id)) continue;
             RoleInstance match = FactionCardForcing.findAvailableTarget(id, available, roster, world, totalPlayers);
             if (match == null) {
                 ServerPlayer player = world.getServer().getPlayerList().getPlayer(id);
@@ -159,6 +164,7 @@ public class SingleSelectDraftState {
                 continue;
             }
             selectedRoles.put(id, match.role());
+            randomChoosers.add(id);
             available.remove(match);
             rolePool.remove(match.role());
         }

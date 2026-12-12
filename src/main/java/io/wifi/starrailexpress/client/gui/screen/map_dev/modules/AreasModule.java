@@ -15,9 +15,12 @@
 
 package io.wifi.starrailexpress.client.gui.screen.map_dev.modules;
 
+import io.wifi.starrailexpress.cca.AreasWorldComponent;
+import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.client.gui.SREPanelStyle;
 import io.wifi.starrailexpress.client.gui.widget.SreButton;
 import io.wifi.starrailexpress.client.gui.screen.map_dev.*;
+import io.wifi.starrailexpress.content.command.argument.MapLoadArgumentType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.core.BlockPos;
@@ -110,21 +113,50 @@ public class AreasModule implements TabModule {
 
     // ==================== 区域 Apply 按钮 ====================
     y = bindEndY;
+    int tpW = 46;
+    int tpGap = 4;
     for (String cmd : AREA_KEYS) {
       Component areaName = Component.translatable("sre.area." + cmd);
+      String tpTarget = switch (cmd) {
+        case "playArea" -> "play";
+        case "resetTemplateArea" -> "template";
+        case "resetPasteArea" -> "paste";
+        default -> null;
+      };
+      int applyW = tpTarget != null ? Math.max(40, fullWidth - tpW - tpGap) : fullWidth;
 
       SreButton applyBtn = SreButton.create(
           Component.translatable("sre.map_helper.area.apply", areaName),
-          b -> applyArea(cmd, ctx)) // 提取为独立方法
-          .bounds(leftX, y, fullWidth, btnHeight)
-
+          b -> applyArea(cmd, ctx))
+          .bounds(leftX, y, applyW, btnHeight)
           .build();
       placements.add(new WidgetPlacement(applyBtn, y));
+
+      if (tpTarget != null) {
+        SreButton tpBtn = SreButton.create(
+            Component.translatable("sre.map_helper.tp.btn"),
+            b -> teleportToArea(tpTarget, ctx))
+            .bounds(leftX + fullWidth - tpW, y, tpW, btnHeight)
+            .build();
+        placements.add(new WidgetPlacement(tpBtn, y));
+      }
 
       y += btnHeight + smallGap;
     }
     // 每次 init 都注册一遍：整屏重建时界面会先清空钩子列表，所以不会累积重复项
     ctx.registerCloseHook(this::saveData);
+  }
+
+  private void teleportToArea(String tpTarget, ModuleContext ctx) {
+    if (ctx.screen() instanceof MapBuildHelperScreen helper) {
+      helper.teleportToRegion(tpTarget);
+      return;
+    }
+    AreasWorldComponent areas = SREClient.areaComponent;
+    String mapName = areas == null || areas.mapName == null ? "" : areas.mapName.trim();
+    if (!mapName.isEmpty()) {
+      ctx.sendAndClose("tmm:switchmap tp " + MapLoadArgumentType.escapeIfRequired(mapName) + " " + tpTarget);
+    }
   }
 
   private void saveData() {

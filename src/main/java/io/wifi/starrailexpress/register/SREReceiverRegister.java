@@ -38,6 +38,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.UUID;
 
 /**
  * 服务端网络包接收器注册，从 {@link SRE#onInitialize()} 中按类别剥离归一化而来。
@@ -112,6 +113,16 @@ public class SREReceiverRegister {
                 io.wifi.starrailexpress.synccontent.ContentRequestC2SPayload.TYPE,
                 (payload, context) -> context.server().execute(() -> io.wifi.starrailexpress.synccontent.ContentSyncServer
                         .serve(context.player(), payload.channel(), payload.hash())));
+        // 自定义内容差分同步：客户端核对条目指纹后仅请求不一致的条目
+        ServerPlayNetworking.registerGlobalReceiver(
+                io.wifi.starrailexpress.synccontent.ContentDiffRequestC2SPayload.TYPE,
+                (payload, context) -> context.server().execute(() -> io.wifi.starrailexpress.synccontent.ContentSyncServer
+                        .serveDiff(context.player(), payload.channel(), payload.manifestHash(), payload.missingIds())));
+        // 远程保存自定义内容（OP 管理权限，支持局域网与独立服务器）
+        ServerPlayNetworking.registerGlobalReceiver(
+                io.wifi.starrailexpress.synccontent.ContentEditC2SPayload.TYPE,
+                (payload, context) -> context.server().execute(() -> io.wifi.starrailexpress.synccontent.ContentEditServer
+                        .receive(context.player(), payload)));
         ServerPlayNetworking.registerGlobalReceiver(NoteEditPayload.ID, new NoteEditPayload.Receiver());
         ServerPlayNetworking.registerGlobalReceiver(RequestOpenClueArchivePayload.ID,
                 new RequestOpenClueArchivePayload.Receiver());
@@ -151,6 +162,11 @@ public class SREReceiverRegister {
         SREVolunteerGameMode.registerServerPacketRecievers();
         // 志愿海选模式
         io.wifi.starrailexpress.game.modes.funny.SREVolunteerOpenSelectGameMode.registerServerPacketRecievers();
+        io.wifi.starrailexpress.game.modes.funny.SREBanPickDraftGameMode.registerServerPacketRecievers();
+        io.wifi.starrailexpress.game.modes.funny.SREPassThePackGameMode.registerServerPacketRecievers();
+        io.wifi.starrailexpress.game.modes.funny.SREWhiteElephantGameMode.registerServerPacketRecievers();
+        io.wifi.starrailexpress.game.modes.funny.SREBlindAuctionGameMode.registerServerPacketRecievers();
+        io.wifi.starrailexpress.game.modes.funny.SREDualPocketGameMode.registerServerPacketRecievers();
 
         // 职业轮换系统：管理员编辑名单
         ServerPlayNetworking.registerGlobalReceiver(io.wifi.starrailexpress.network.RoleRosterUpdatePayload.ID,
@@ -210,43 +226,29 @@ public class SREReceiverRegister {
 
         // Mailbox receivers 已移除：邮箱系统迁移至网站端。
 
-        // Chat Dialogue advance handler
+        // Chat Dialogue advance handler (server-authoritative session manager)
         ServerPlayNetworking.registerGlobalReceiver(
-                net.exmo.sre.client.chat.ChatDialogueAdvancePayload.ID, (payload, context) -> {
-                    var mgr = net.exmo.sre.client.chat.ChatDialogueManager
-                            .getInstance(context.player().getServer());
-                    var data = mgr.get(payload.dialogueId());
-                    if (data == null)
-                        return;
-                    int idx = payload.lineIndex();
-                    if (idx < 0 || idx >= data.lines.size())
-                        return;
-                    var line = data.lines.get(idx);
+                net.exmo.sre.client.chat.ChatDialogueAdvancePayload.ID, (payload, context) ->
+                        context.server().execute(() ->
+                                net.exmo.sre.npc.runtime.NpcDialogueSessionManager.handleAdvance(
+                                        context.player(), payload)));
+        net.exmo.sre.npc.network.NpcPayloads.registerServerReceivers();
 
-                    if (payload.choiceIndex() >= 0) {
-                        if (!line.hasChoices())
+        ServerPlayNetworking.registerGlobalReceiver(
+                io.wifi.starrailexpress.network.RequestPlayerStatsPayload.ID,
+                (payload, context) -> {
+                    ServerPlayer player = context.player();
+                    context.server().execute(() -> {
+                        UUID targetUuid = payload.targetPlayerUuid();
+                        if (targetUuid == null) {
                             return;
-                        int choiceIndex = payload.choiceIndex();
-                        if (choiceIndex < 0 || choiceIndex >= line.choices.size())
-                            return;
-
-                        var choice = line.choices.get(choiceIndex);
-                        executeDialogueCommand(context, choice.command, choice.runsOnServer());
-
-                        if (choice.opensDialogue()) {
-                            var nextDialogue = mgr.get(choice.nextDialogue);
-                            if (nextDialogue != null) {
-                                net.exmo.sre.client.chat.OpenChatDialoguePayload.sendToPlayer(
-                                        context.player(), nextDialogue, payload.focusEntityId());
-                            } else {
-                                SRE.LOGGER.warn("[SRE-Chat] Missing next dialogue '{}' from '{}' line {} choice {}",
-                                        choice.nextDialogue, payload.dialogueId(), idx, choiceIndex);
-                            }
                         }
-                        return;
-                    }
-
-                    executeDialogueCommand(context, line.command, line.runsOnServer());
+                        if (!player.getUUID().equals(targetUuid) && !player.hasPermissions(2)) {
+                            return;
+                        }
+                        io.wifi.starrailexpress.stats.PlayerStatsManager.handleClientRequest(
+                                player, targetUuid, payload.knownUpdatedAt());
+                    });
                 });
 
         ServerPlayNetworking.registerGlobalReceiver(
@@ -282,22 +284,10 @@ public class SREReceiverRegister {
         boolean includeAll = includeAllRequested && player.hasPermissions(2);
         java.util.List<io.wifi.starrailexpress.network.MapDisplayInfo> maps = io.wifi.starrailexpress.network.MapIntroData
                 .get(player.server, includeAll);
-        for (io.wifi.starrailexpress.network.MapIntroSyncPayload payload : io.wifi.starrailexpress.network.MapIntroSyncPayload
+        for (io.wifi.starrailexpress.network.MapIntroSyncPayload chunkPayload : io.wifi.starrailexpress.network.MapIntroSyncPayload
                 .chunk(maps)) {
-            ServerPlayNetworking.send(player, payload);
+            ServerPlayNetworking.send(player, chunkPayload);
         }
-    }
-
-    private static void executeDialogueCommand(ServerPlayNetworking.Context context, String command,
-            boolean runOnServer) {
-        if (!runOnServer || command == null || command.isBlank())
-            return;
-        context.player().getServer().getCommands()
-                .performPrefixedCommand(
-                        context.player().createCommandSourceStack()
-                                .withPermission(2)
-                                .withSuppressedOutput(),
-                        command);
     }
 
     private static void joinVoice(JoinSpecGroupPayload payload, ServerPlayNetworking.Context context) {

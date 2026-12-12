@@ -21,6 +21,7 @@ import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.SREConfig;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
+import io.wifi.starrailexpress.backpack.FactionCardForcing;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREPlayerMoodComponent;
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
@@ -92,7 +93,8 @@ public class SRERoleRotationSingleSelectGameMode extends SREMurderGameMode {
         // 保底
         final var random = new Random(world.getGameTime());
         for (var p : players) {
-            if (PlayerRoleWeightManager.ForcePlayerTeam.containsKey(p.getUUID()))
+            if (PlayerRoleWeightManager.ForcePlayerTeam.containsKey(p.getUUID())
+                    || FactionCardForcing.hasPending(p.getUUID()))
                 continue;
             var manager = PlayerRoleWeightManager.playerWeights.get(p.getUUID());
             if (manager != null) {

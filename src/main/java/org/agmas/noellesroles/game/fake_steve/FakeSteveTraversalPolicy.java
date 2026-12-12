@@ -17,6 +17,29 @@ final class FakeSteveTraversalPolicy {
         return dx * dx + dz * dz <= 0.48D * 0.48D && Math.abs(dy) <= 0.6D;
     }
 
+    static boolean reachedWaypoint(double dx, double dy, double dz, boolean intermediate) {
+        if (!intermediate) {
+            return reached(dx, dy, dz);
+        }
+        return dx * dx + dz * dz <= 0.62D * 0.62D && Math.abs(dy) <= 0.65D;
+    }
+
+    static boolean passedSegment(double bodyX, double bodyZ,
+            double wpX, double wpZ, double nextX, double nextZ) {
+        double segX = nextX - wpX;
+        double segZ = nextZ - wpZ;
+        double segLenSqr = segX * segX + segZ * segZ;
+        if (segLenSqr < 1.0E-4D) {
+            return false;
+        }
+        double relX = bodyX - wpX;
+        double relZ = bodyZ - wpZ;
+        double proj = (relX * segX + relZ * segZ) / segLenSqr;
+        double cross = relX * segZ - relZ * segX;
+        double perpSqr = (cross * cross) / segLenSqr;
+        return proj >= -0.05D && proj <= 1.15D && perpSqr <= 0.85D * 0.85D;
+    }
+
     static boolean repath(boolean empty, boolean invalid, boolean movedGoal,
             long now, long nextSearch) {
         return now >= nextSearch && (empty || invalid || movedGoal);

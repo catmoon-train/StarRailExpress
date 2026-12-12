@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.Locale;
+import java.util.UUID;
 import java.util.function.Function;
 
 /** 仅为结算补全缺失的公开事件文本，不改动原回放的格式化与筛选规则。 */
@@ -46,20 +47,48 @@ public final class SettlementEventText {
         };
     }
 
-    /** 购买物品去掉数量后缀；其他事件维持既有 itemUsed 取值方式。 */
+    /** 购买物品去掉数量后缀；其他事件维持既有 itemUsed 取值方式，raw 为空时从事件数据回退非纯数字的合法 ID。 */
     public static String item(ReplayTimelineEvent event, GameReplayData.ReplayEvent raw) {
         if (event.type() == ReplayEventTypes.EventType.STORE_BUY) {
             ResourceLocation id = parsePurchase(itemUsed(event, raw), message(event, raw)).itemId();
             return id == null ? null : id.toString();
         }
-        String item = raw == null ? null : raw.itemUsed;
-        return item == null || item.isBlank() || "minecraft:air".equals(item) ? null : item;
+        String item = raw == null ? data(event, "itemUsed") : raw.itemUsed;
+        if (item == null || item.isBlank() || "minecraft:air".equals(item) || "unknown".equals(item)) return null;
+        if (raw == null && nonNegativeInteger(item) != null) return null;
+        if (raw == null && ResourceLocation.tryParse(item) == null) return null;
+        return item;
     }
 
     static boolean needsFallback(Component text, String type, String legacyType) {
         if (text == null) return true;
         String value = text.getString().strip();
-        return value.isBlank() || value.equals(type) || value.equals(legacyType);
+        return value.isBlank() || value.equals(type) || value.equals(legacyType)
+                || "sre.replay.event.null".equals(value) || "[事件无法显示]".equals(value);
+    }
+
+    /** 客户端文本Json缺失或反序列化为空时，按事件类型与参与者生成本地化兜底。 */
+    public static Component clientFallback(SettlementSnapshot.Event event,
+                                           Function<UUID, Component> actorLookup,
+                                           Function<ResourceLocation, Component> itemLookup) {
+        if (event == null) return Component.empty();
+        String type = event.type() == null ? "" : event.type();
+        String key = fallbackKey(type);
+        Component actor = event.source() == null ? null : actorLookup.apply(event.source());
+        if (actor == null || actor.getString().isBlank()) actor = Component.translatable(PREFIX + "unknown_player");
+        Component target = event.target() == null ? null : actorLookup.apply(event.target());
+        if (target == null || target.getString().isBlank()) target = Component.translatable(PREFIX + "unknown_player");
+        ResourceLocation itemId = event.item() == null || event.item().isBlank() ? null : ResourceLocation.tryParse(event.item());
+        if ("STORE_BUY".equals(type)) {
+            return Component.translatable(key, actor, itemName(itemId, itemLookup));
+        }
+        return switch (type) {
+            case "ITEM_USED", "SKILL_USED", "SKILL_RELEASE" -> Component.translatable(key, actor, itemName(itemId, itemLookup));
+            case "PLAYER_KILL", "PLAYER_POISONED", "ROPE_PULL" -> Component.translatable(key, actor, target);
+            case "TRAP_TRIGGERED" -> Component.translatable(key, target, actor);
+            default -> Component.translatable(key,
+                    key.equals(PREFIX + "generic") && event.source() == null ? target : actor);
+        };
     }
 
     static String fallbackKey(String type) {

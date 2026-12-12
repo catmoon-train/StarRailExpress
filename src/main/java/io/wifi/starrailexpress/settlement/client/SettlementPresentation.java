@@ -82,15 +82,23 @@ public final class SettlementPresentation {
         };
     }
 
-    /** 只预编排关键镜头，所有事件仍按原时间线播放；镜头间隔至少 40 tick。 */
+    /** 只预编排关键镜头，所有事件仍按原时间线播放；镜头间隔至少 40 tick，且优先保底最帅高潮事件。 */
     public static List<Cue> cues(SettlementSnapshot snapshot) {
         List<Cue> result = new ArrayList<>();
+        int climaxIdx = SettlementComic.selectFeature(snapshot, null).climaxEventIndex();
         int last = -1000;
         for (int i = 0; i < snapshot.events().size(); i++) {
             var event = snapshot.events().get(i);
             Category category = category(event.type());
             int tick = SettlementSnapshot.INTRO_TICKS + i * snapshot.eventTicks();
-            if ((category != Category.CONFLICT && category != Category.CHANGE) || tick - last < 40) continue;
+            if (category != Category.CONFLICT && category != Category.CHANGE) continue;
+            boolean isClimax = i == climaxIdx;
+            if (tick - last < 40) {
+                if (!isClimax || result.isEmpty()) continue;
+                int prevLast = result.size() >= 2 ? result.get(result.size() - 2).tick() : -1000;
+                if (tick - prevLast < 40) continue;
+                result.remove(result.size() - 1);
+            }
             // 优先聚焦仍站立的胜者，后台目标最多作为第二构图点，不飞向空中的尸体。
             UUID primary = winner(snapshot, event.source()) ? event.source()
                     : winner(snapshot, event.target()) ? event.target() : snapshot.mvp();
@@ -141,8 +149,12 @@ public final class SettlementPresentation {
         double detail = time < 320 ? hero : .94;
         UUID primary = snapshot.mvp(), secondary = null;
         Category category = Category.STORY;
-        double impact = pulse(time,ENTRANCE_END,13)*.45 + pulse(time,18,16)*.90;
-        double orbit = -.13*(1-smooth((stageTime(time)-18)/65));
+        double impact = pulse(time,ENTRANCE_END,13)*.55 + pulse(time,18,16)*.90;
+        double st = stageTime(time);
+        double orbit = time < POSTER_TICKS ? -.14
+                : time < SettlementSnapshot.INTRO_TICKS
+                ? -.21 * (1 - smooth(st / 58)) + .055 * smooth((st - 28) / 36) * (1 - smooth((st - 132) / 56))
+                : 0;
         double roll = -.018*hero;
         // 二分查找，不在每帧遍历大量回放。
         int low = 0, high = cues.size();
@@ -244,7 +256,7 @@ public final class SettlementPresentation {
     /** 以八个包围盒角点在机位基底中的范围拟合取景；道具、皇冠和双臂均由调用方纳入包围盒。 */
     public static Camera camera(Bounds bounds, Layout layout, Frame frame) {
         double aspect = layout.width/(double)layout.height;
-        double pitch = lerp(frame.detail, .17, -.018), yaw = frame.orbit;
+        double pitch = lerp(frame.detail, .055, -.020), yaw = frame.orbit;
         Vector3d forward = new Vector3d(Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
         Vector3d right = new Vector3d(forward).cross(0,1,0).normalize();
         Vector3d up = new Vector3d(right).cross(forward).normalize();
@@ -258,7 +270,7 @@ public final class SettlementPresentation {
         }
         // 取消大片职业面板预留，人物更充分填充实际安全画格。
         double safeW=layout.safe.w/layout.width*.90, safeH=layout.safe.h/layout.height*.86;
-        double fov=lerp(frame.detail,46,32), tan=Math.tan(Math.toRadians(fov/2));
+        double fov=lerp(frame.detail,40,30), tan=Math.tan(Math.toRadians(fov/2));
         double distance=Math.max(3.3,depth+Math.max(extentX/(tan*aspect*safeW),extentY/(tan*safeH)));
         double maxDistance=Math.min(14.0,(center.z+13.5)/forward.z);
         if (distance > maxDistance) {
@@ -270,6 +282,32 @@ public final class SettlementPresentation {
         double sy=(layout.safe.cy()/layout.height-.5)*2*distance*tan;
         Vector3d look=new Vector3d(center).fma(-sx,right).fma(sy,up);
         Vector3d eye=new Vector3d(look).fma(-distance,forward);
+        if (eye.y < SettlementBackdropRenderer.FLOOR_Y + .25) {
+            double minPitch = Math.asin(clamp((SettlementBackdropRenderer.FLOOR_Y + .25 - center.y) / Math.max(.5, distance), -.5, .5));
+            pitch = Math.max(pitch, minPitch + .04);
+            forward = new Vector3d(Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
+            right = new Vector3d(forward).cross(0,1,0).normalize();
+            up = new Vector3d(right).cross(forward).normalize();
+            extentX=0; extentY=0; depth=0;
+            for (Vector3d corner : bounds.corners()) {
+                Vector3d d=corner.sub(center);
+                extentX=Math.max(extentX,Math.abs(d.dot(right)));
+                extentY=Math.max(extentY,Math.abs(d.dot(up)));
+                depth=Math.max(depth,Math.abs(d.dot(forward)));
+            }
+            tan = Math.tan(Math.toRadians(fov/2));
+            distance = Math.max(3.3,depth+Math.max(extentX/(tan*aspect*safeW),extentY/(tan*safeH)));
+            maxDistance = Math.min(14.0,(center.z+13.5)/forward.z);
+            if (distance > maxDistance) {
+                distance=maxDistance;
+                tan=Math.max(extentX/(Math.max(.5,distance-depth)*aspect*safeW),extentY/(Math.max(.5,distance-depth)*safeH));
+                fov=Math.min(128,Math.toDegrees(2*Math.atan(tan))); tan=Math.tan(Math.toRadians(fov/2));
+            }
+            sx=(layout.safe.cx()/layout.width-.5)*2*distance*tan*aspect;
+            sy=(layout.safe.cy()/layout.height-.5)*2*distance*tan;
+            look=new Vector3d(center).fma(-sx,right).fma(sy,up);
+            eye=new Vector3d(look).fma(-distance,forward);
+        }
         return new Camera(eye,look,fov,frame.roll);
     }
 

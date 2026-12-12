@@ -3,12 +3,14 @@ package io.wifi.starrailexpress.settlement.client;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
+import io.wifi.starrailexpress.SRE;
 import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.ShaderInstance;
-import io.wifi.starrailexpress.SRE;
+import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
 
@@ -27,6 +29,12 @@ final class SettlementHeroRenderer {
 
     static void render(GuiGraphics g, SettlementClient.ActorState actor, SettlementPresentation.Rect rect,
                        double time, float alpha, float ui) {
+        render(g, actor, rect, time, alpha, ui, SettlementComic.PortraitStyle.HEROIC, ItemStack.EMPTY);
+    }
+
+    static void render(GuiGraphics g, SettlementClient.ActorState actor, SettlementPresentation.Rect rect,
+                       double time, float alpha, float ui,
+                       SettlementComic.PortraitStyle style, ItemStack portraitItem) {
         if (shader==null || alpha<.01f) return;
         g.flush();
         Minecraft mc=Minecraft.getInstance();
@@ -45,13 +53,16 @@ final class SettlementHeroRenderer {
             } else if (target.width!=width||target.height!=height) target.resize(width,height,Minecraft.ON_OSX);
             RenderSystem.disableScissor();RenderSystem.depthMask(true);RenderSystem.colorMask(true,true,true,true);
             target.clear(Minecraft.ON_OSX);target.bindWrite(true);
-            float vertical=(float)(2.4-.13*SettlementPresentation.easeOut((time-212)/14));
+            double local = Math.max(0, time - 202);
+            double zoomIn = SettlementPresentation.easeOut((local - 10) / 14);
+            double strikePush = SettlementPresentation.pulse(local, 17, 10) * .12;
+            float vertical = (float) (2.42 - .16 * zoomIn - strikePush);
             float halfWidth=vertical*width/height/2;
             RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(-halfWidth,halfWidth,-vertical/2,vertical/2,.05f,20),VertexSorting.ORTHOGRAPHIC_Z);
             RenderSystem.getModelViewStack().identity().mul(new Matrix4f().lookAt(0,1.16f,-6,0,1.16f,0,0,1,0));
             RenderSystem.applyModelViewMatrix();RenderSystem.setShaderColor(1,1,1,1);
             RenderSystem.enableDepthTest();RenderSystem.enableBlend();RenderSystem.defaultBlendFunc();
-            SettlementStageRenderer.renderPortrait(new PoseStack(),buffers,actor,time);
+            SettlementStageRenderer.renderPortrait(new PoseStack(),buffers,actor,time,style,portraitItem);
             buffers.endBatch();
         } finally {
             RenderSystem.getModelViewStack().popMatrix();RenderSystem.applyModelViewMatrix();
@@ -69,6 +80,10 @@ final class SettlementHeroRenderer {
         drawTexture(g,rect.x()+slide+4*ui,rect.y()+5*ui,rect.w(),rect.h());
         shader.safeGetUniform("Opacity").set(alpha);shader.safeGetUniform("Shadow").set(0f);
         drawTexture(g,rect.x()+slide,rect.y(),rect.w(),rect.h());
+        // 显式还原默认 GUI 着色器与深度开关，防止后续 MVP 海报文本渲染受自定义 shader 污染。
+        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        RenderSystem.setShaderColor(1,1,1,1);
+        RenderSystem.disableDepthTest();
     }
 
     private static void drawTexture(GuiGraphics g,double x,double y,double w,double h) {
@@ -78,7 +93,7 @@ final class SettlementHeroRenderer {
         b.addVertex(m,(float)x,(float)(y+h),0).setUv(0,0).setColor(-1);
         b.addVertex(m,(float)(x+w),(float)(y+h),0).setUv(1,0).setColor(-1);
         b.addVertex(m,(float)(x+w),(float)y,0).setUv(1,1).setColor(-1);
-        b.addVertex(m,(float)x,(float)y,0).setUv(0,1).setColor(-1);
+        b.addVertex(m,(float)(x),(float)y,0).setUv(0,1).setColor(-1);
         BufferUploader.drawWithShader(b.buildOrThrow());
     }
 

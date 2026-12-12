@@ -46,6 +46,16 @@ public final class MapSystemCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("sre:map")
                 .requires(source -> source.hasPermission(2))
+                .then(Commands.literal("gui").executes(ctx -> {
+                    ServerPlayer player = ctx.getSource().getPlayer();
+                    if (player == null) {
+                        ctx.getSource().sendFailure(Component.literal("该命令需要由玩家执行"));
+                        return 0;
+                    }
+                    net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(
+                            player, new MapEditorNetwork.OpenWorkbenchS2CPayload());
+                    return 1;
+                }))
                 .then(Commands.literal("tool").executes(ctx -> {
                     ServerPlayer player = ctx.getSource().getPlayer();
                     if (player == null) {
@@ -60,6 +70,7 @@ public final class MapSystemCommand {
                         .then(Commands.literal("list").executes(ctx -> executePlacedList(ctx.getSource())))
                         .then(Commands.literal("save")
                                 .then(Commands.argument("mapName", MapLoadArgumentType.string())
+                                        .suggests(MapLoadArgumentType.SUGGESTIONS)
                                         .executes(ctx -> {
                                             MapEditSessionManager.savePlacedMapAsync(ctx.getSource().getLevel(),
                                                     ctx.getSource().getPlayer(), StringArgumentType.getString(ctx, "mapName"));
@@ -67,6 +78,7 @@ public final class MapSystemCommand {
                                         })))
                         .then(Commands.literal("clear")
                                 .then(Commands.argument("mapName", MapLoadArgumentType.string())
+                                        .suggests(MapLoadArgumentType.SUGGESTIONS)
                                         .executes(ctx -> {
                                             MapEditSessionManager.clearPlacedMapAsync(ctx.getSource().getLevel(),
                                                     ctx.getSource().getPlayer(), StringArgumentType.getString(ctx, "mapName"), false);
@@ -81,11 +93,13 @@ public final class MapSystemCommand {
                 .then(Commands.literal("cleanup_legacy")
                         .requires(s -> s.hasPermission(3))
                         .then(Commands.argument("mapName", MapLoadArgumentType.string())
+                                .suggests(MapLoadArgumentType.SUGGESTIONS)
                                 .executes(ctx -> executeCleanupLegacy(ctx.getSource(), StringArgumentType.getString(ctx, "mapName")))))
                 .then(Commands.literal("list").executes(ctx -> executeList(ctx.getSource())))
                 .then(Commands.literal("pack")
                         .requires(s -> s.hasPermission(3))
                         .then(Commands.argument("mapName", MapLoadArgumentType.string())
+                                .suggests(MapLoadArgumentType.SUGGESTIONS)
                                 .executes(ctx -> executePack(ctx.getSource(), StringArgumentType.getString(ctx, "mapName"), false, false))
                                 .then(Commands.literal("force")
                                         .executes(ctx -> executePack(ctx.getSource(), StringArgumentType.getString(ctx, "mapName"), true, false))
@@ -93,6 +107,7 @@ public final class MapSystemCommand {
                                                 .executes(ctx -> executePack(ctx.getSource(), StringArgumentType.getString(ctx, "mapName"), true, true))))))
                 .then(Commands.literal("load")
                         .then(Commands.argument("mapName", MapLoadArgumentType.string())
+                                .suggests(MapLoadArgumentType.SUGGESTIONS)
                                 .executes(ctx -> executeLoad(ctx.getSource(), StringArgumentType.getString(ctx, "mapName"), null, true))
                                 .then(Commands.literal("config_only")
                                         .executes(ctx -> executeLoad(ctx.getSource(), StringArgumentType.getString(ctx, "mapName"), null, false)))
@@ -105,6 +120,7 @@ public final class MapSystemCommand {
                 .then(Commands.literal("export")
                         .requires(s -> s.hasPermission(3))
                         .then(Commands.argument("mapName", MapLoadArgumentType.string())
+                                .suggests(MapLoadArgumentType.SUGGESTIONS)
                                 .executes(ctx -> executeExport(ctx.getSource(), StringArgumentType.getString(ctx, "mapName"), true))
                                 .then(Commands.literal("global")
                                         .executes(ctx -> executeExport(ctx.getSource(), StringArgumentType.getString(ctx, "mapName"), true)))
@@ -115,6 +131,7 @@ public final class MapSystemCommand {
                         .then(Commands.argument("filename", StringArgumentType.string())
                                 .then(Commands.literal("as")
                                         .then(Commands.argument("mapName", MapLoadArgumentType.string())
+                                                .suggests(MapLoadArgumentType.SUGGESTIONS)
                                                 .executes(ctx -> executeImport(ctx.getSource(),
                                                         StringArgumentType.getString(ctx, "filename"),
                                                         StringArgumentType.getString(ctx, "mapName"), null, false))
@@ -135,6 +152,7 @@ public final class MapSystemCommand {
                 .then(Commands.literal("migrate")
                         .requires(s -> s.hasPermission(3))
                         .then(Commands.argument("mapName", MapLoadArgumentType.string())
+                                .suggests(MapLoadArgumentType.SUGGESTIONS)
                                 .executes(ctx -> executeMigrate(ctx.getSource(), StringArgumentType.getString(ctx, "mapName")))))
                 .then(Commands.literal("migrate_all")
                         .requires(s -> s.hasPermission(3))
@@ -142,6 +160,7 @@ public final class MapSystemCommand {
                 .then(Commands.literal("edit")
                         .then(Commands.literal("start")
                                 .then(Commands.argument("mapName", MapLoadArgumentType.string())
+                                        .suggests(MapLoadArgumentType.SUGGESTIONS)
                                         .executes(ctx -> executeEditStart(ctx.getSource(),
                                                 StringArgumentType.getString(ctx, "mapName"), null, MapEditSessionManager.ConflictPolicy.PROMPT))
                                         .then(Commands.literal("save_clear_old")
@@ -176,6 +195,7 @@ public final class MapSystemCommand {
                                     return 1;
                                 })
                                 .then(Commands.argument("mapName", MapLoadArgumentType.string())
+                                        .suggests(MapLoadArgumentType.SUGGESTIONS)
                                         .executes(ctx -> {
                                             MapEditSessionManager.saveAndPack(ctx.getSource().getLevel(), ctx.getSource().getPlayer(),
                                                     StringArgumentType.getString(ctx, "mapName"), false);

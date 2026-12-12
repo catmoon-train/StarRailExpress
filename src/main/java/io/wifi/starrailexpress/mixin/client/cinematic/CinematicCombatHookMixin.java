@@ -27,6 +27,7 @@ public class CinematicCombatHookMixin {
         }
         boolean validTarget = (target instanceof Player targetPlayer && GameUtils.isPlayerAliveAndSurvival(targetPlayer))
                 || (target instanceof TrainDummyEntity dummy && dummy.canReceiveHits())
+                || (target instanceof net.exmo.sre.npc.entity.SreNpcEntity npc && npc.canReceiveHits())
                 || (target instanceof PuppeteerBodyEntity);
         if (validTarget) {
             CinematicFeelClient.onMeleeHit(target);

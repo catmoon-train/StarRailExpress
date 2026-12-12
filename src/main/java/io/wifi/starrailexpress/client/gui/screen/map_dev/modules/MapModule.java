@@ -59,7 +59,7 @@ public class MapModule implements TabModule {
                     String name = mapNameBox.getValue().trim();
                     if (!name.isEmpty())
                         ctx.sendOnly("sre:area_manager map save " + ctx.quoteCommandArgument(name) + " force");
-                }).bounds(rightX, row1, layout.columnWidth(2, gap), bh).build(), row1));
+                }).bounds(rightX, row1, layout.columnWidth(2, gap), bh).primary().build(), row1));
 
         int row2 = row1 + bh + gap;
         placements.add(new WidgetPlacement(

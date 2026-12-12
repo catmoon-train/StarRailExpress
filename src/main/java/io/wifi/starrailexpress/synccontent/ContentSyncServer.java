@@ -17,19 +17,17 @@ package io.wifi.starrailexpress.synccontent;
 
 import io.wifi.starrailexpress.SRE;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.LevelResource;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
-import java.util.EnumMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * 自定义内容同步的服务端协调器：**先发哈希，按需发全文**。
@@ -60,15 +58,12 @@ public final class ContentSyncServer {
     /** 单个通道压缩后的合理上限，超过视为配置异常，拒绝下发。 */
     public static final int MAX_COMPRESSED_BYTES = 16 * 1024 * 1024;
 
-    /** 通道 → 已缓存的（内容, 哈希）。配置重载时清空。 */
-    private static final Map<ContentChannel, CachedContent> CACHE = new EnumMap<>(ContentChannel.class);
+    /** 通道 → 已缓存的规范化快照（全文、通道哈希、条目指纹清单）。配置重载时清空。 */
+    private static final Map<ContentChannel, ContentEntryManifest.Snapshot> CACHE = new EnumMap<>(ContentChannel.class);
 
     /** 上一次广播的握手与其所在刻，用于去掉同一刻内内容相同的重复广播。 */
     private static ContentHandshakeS2CPayload lastBroadcast;
     private static long lastBroadcastTick = Long.MIN_VALUE;
-
-    private record CachedContent(String json, String hash) {
-    }
 
     private ContentSyncServer() {
     }
@@ -85,23 +80,39 @@ public final class ContentSyncServer {
         CACHE.clear();
     }
 
-    private static synchronized CachedContent contentOf(ContentChannel channel, MinecraftServer server) {
-        CachedContent cached = CACHE.get(channel);
+    private static synchronized ContentEntryManifest.Snapshot contentOf(ContentChannel channel, MinecraftServer server) {
+        ContentEntryManifest.Snapshot cached = CACHE.get(channel);
         if (cached != null) {
             return cached;
         }
-        String json = readConfig(server, channel);
-        CachedContent fresh = new CachedContent(json, json.isEmpty() ? "" : SyncCodec.hash(channel, json));
+        String rawJson = readConfig(server, channel);
+        ContentEntryManifest.Snapshot fresh = ContentEntryManifest.buildSnapshot(channel, rawJson);
         CACHE.put(channel, fresh);
         return fresh;
     }
 
-    /** 读该通道在服务端存档里的配置文件（不存在 / 读取失败都当作空内容）。 */
+    /** 读该通道在服务端存档与已启用数据包里的有效配置（不存在 / 为空都当作空内容）。 */
     private static String readConfig(MinecraftServer server, ContentChannel channel) {
         if (server == null) {
             return "";
         }
         try {
+            if (channel == ContentChannel.CUSTOM_ITEM) {
+                var merged = io.wifi.starrailexpress.customcontent.DatapackCustomContentScanner.loadEffectiveItems(server);
+                Path worldFile = server.getWorldPath(LevelResource.ROOT).resolve(channel.fileName());
+                if ((merged.items == null || merged.items.isEmpty()) && !Files.isRegularFile(worldFile)) {
+                    return "";
+                }
+                return merged.toJson();
+            }
+            if (channel == ContentChannel.CUSTOM_ROLE) {
+                var merged = io.wifi.starrailexpress.customcontent.DatapackCustomContentScanner.loadEffectiveRoles(server);
+                Path worldFile = server.getWorldPath(LevelResource.ROOT).resolve(channel.fileName());
+                if ((merged.roles == null || merged.roles.isEmpty()) && !Files.isRegularFile(worldFile)) {
+                    return "";
+                }
+                return merged.toJson();
+            }
             Path path = server.getWorldPath(LevelResource.ROOT).resolve(channel.fileName());
             if (!Files.isRegularFile(path)) {
                 return "";
@@ -153,22 +164,23 @@ public final class ContentSyncServer {
 
     private static ContentHandshakeS2CPayload buildHandshake(MinecraftServer server) {
         Map<String, String> hashes = new LinkedHashMap<>();
+        Map<String, Map<String, String>> manifests = new LinkedHashMap<>();
         // 按 LOAD_ORDER（被依赖的通道在前）发送：客户端据此顺序应用，职业 / 修饰符的注册才看得到
         // 已经就绪的自定义物品索引
         for (ContentChannel channel : ContentChannel.LOAD_ORDER) {
-            hashes.put(channel.id(), contentOf(channel, server).hash());
+            ContentEntryManifest.Snapshot snap = contentOf(channel, server);
+            hashes.put(channel.id(), snap.channelHash());
+            if (channel.supportsEntryDiff() && !snap.fingerprints().isEmpty()) {
+                manifests.put(channel.id(), snap.fingerprints());
+            }
         }
-        return new ContentHandshakeS2CPayload(ContentChannel.PROTOCOL_VERSION, hashes);
+        return new ContentHandshakeS2CPayload(ContentChannel.PROTOCOL_VERSION, hashes, manifests);
     }
 
     // ==================== 按需下发 ====================
 
     /**
      * 处理客户端的完整内容请求。
-     *
-     * <p>
-     * 请求里带的哈希与当前内容不一致（客户端拿的是旧哈希）时也照发——客户端会以内容为准，
-     * 这样不会因为一次竞态把客户端卡在旧数据上。
      */
     public static void serve(ServerPlayer player, String channelId, String requestedHash) {
         if (player == null) {
@@ -183,34 +195,87 @@ public final class ContentSyncServer {
         if (server == null) {
             return;
         }
-        CachedContent content = contentOf(channel, server);
-        String json = content.json();
+        ContentEntryManifest.Snapshot content = contentOf(channel, server);
+        String json = content.canonicalChannelJson();
         if (json.isEmpty()) {
-            // 内容为空：服务端已知哈希为 ""，客户端不会来请求；走到了也直接回一个空块。
             ServerPlayNetworking.send(player, new ContentDataS2CPayload(channel.id(), "", 0, 1, new byte[0]));
             return;
         }
+        byte[] compressed = compressWithinLimit(json, channel.fileName(), player);
+        if (compressed == null) {
+            return;
+        }
+        int chunks = sendDeflatedChunks(compressed, (idx, total, part) ->
+                ServerPlayNetworking.send(player, new ContentDataS2CPayload(channel.id(), content.channelHash(), idx, total, part)));
+        SRE.LOGGER.debug("[ContentSync] Sent {} full ({} bytes json / {} bytes deflate / {} chunk(s)) to {}",
+                channel.id(), json.length(), compressed.length, chunks, player.getName().getString());
+    }
+
+    /**
+     * 处理客户端的差分请求：仅打包并压缩客户端缺失/指纹不同的条目。
+     */
+    public static void serveDiff(ServerPlayer player, String channelId, String manifestHash, List<String> missingIds) {
+        if (player == null || missingIds == null || missingIds.isEmpty()) {
+            return;
+        }
+        ContentChannel channel = ContentChannel.byId(channelId);
+        if (channel == null || !channel.supportsEntryDiff()) {
+            return;
+        }
+        MinecraftServer server = player.getServer();
+        if (server == null) {
+            return;
+        }
+        ContentEntryManifest.Snapshot snap = contentOf(channel, server);
+        Map<String, String> subset = new LinkedHashMap<>();
+        for (String rawId : missingIds) {
+            if (rawId == null || rawId.isBlank()) continue;
+            String normId = rawId.trim().toLowerCase(Locale.ROOT);
+            String entryJson = snap.entryJsonById().get(normId);
+            if (entryJson != null) {
+                subset.put(normId, entryJson);
+            }
+        }
+        String diffJson = ContentEntryManifest.encodeDiffEntries(subset);
+        byte[] compressed = compressWithinLimit(diffJson, channel.id() + "-diff", player);
+        if (compressed == null) {
+            return;
+        }
+        int chunks = sendDeflatedChunks(compressed, (idx, total, part) ->
+                ServerPlayNetworking.send(player,
+                        new ContentDiffDataS2CPayload(channel.id(), snap.channelHash(), idx, total, part)));
+        SRE.LOGGER.debug("[ContentSync] Sent {} diff ({}/{} entries, {} bytes deflate / {} chunk(s)) to {}",
+                channel.id(), subset.size(), snap.entryJsonById().size(), compressed.length, chunks, player.getName().getString());
+    }
+
+    @FunctionalInterface
+    private interface ChunkSender {
+        void send(int chunkIndex, int totalChunks, byte[] part);
+    }
+
+    @Nullable
+    private static byte[] compressWithinLimit(String json, String label, ServerPlayer player) {
         byte[] compressed;
         try {
             compressed = SyncCodec.deflate(json);
         } catch (IOException e) {
-            SRE.LOGGER.error("[ContentSync] Failed to compress {} for {}", channel.fileName(), player.getName().getString(), e);
-            return;
+            SRE.LOGGER.error("[ContentSync] Failed to compress {} for {}", label, player.getName().getString(), e);
+            return null;
         }
         if (compressed.length > MAX_COMPRESSED_BYTES) {
-            SRE.LOGGER.error("[ContentSync] {} is too large after compression ({} bytes), refused",
-                    channel.fileName(), compressed.length);
-            return;
+            SRE.LOGGER.error("[ContentSync] {} is too large after compression ({} bytes), refused", label, compressed.length);
+            return null;
         }
+        return compressed;
+    }
+
+    private static int sendDeflatedChunks(byte[] compressed, ChunkSender sender) {
         int totalChunks = Math.max(1, (compressed.length + MAX_CHUNK_BYTES - 1) / MAX_CHUNK_BYTES);
         for (int i = 0; i < totalChunks; i++) {
             int from = i * MAX_CHUNK_BYTES;
             int to = Math.min(from + MAX_CHUNK_BYTES, compressed.length);
-            byte[] part = Arrays.copyOfRange(compressed, from, to);
-            ServerPlayNetworking.send(player,
-                    new ContentDataS2CPayload(channel.id(), content.hash(), i, totalChunks, part));
+            sender.send(i, totalChunks, Arrays.copyOfRange(compressed, from, to));
         }
-        SRE.LOGGER.debug("[ContentSync] Sent {} ({} bytes json / {} bytes deflate / {} chunk(s)) to {}",
-                channel.id(), json.length(), compressed.length, totalChunks, player.getName().getString());
+        return totalChunks;
     }
 }

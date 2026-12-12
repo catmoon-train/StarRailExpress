@@ -7,10 +7,6 @@ import com.mojang.math.Axis;
 import io.wifi.starrailexpress.client.util.ClientSkinCache;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.Minecraft;
-import org.joml.Matrix4f;
-import org.joml.Vector4f;
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.LightTexture;
@@ -19,13 +15,18 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.client.resources.PlayerSkin;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import org.joml.Vector4f;
 
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /** 不创建假玩家、不调用实体渲染器、setupAnim 或职业姿态钩子；仅直接绘制独立 PlayerModel。 */
@@ -36,6 +37,9 @@ public final class SettlementStageRenderer {
     static final List<Label> labels = new ArrayList<>();
     private static Matrix4f viewProjection;
     static int labelsAt = -1000, labelsWidth, labelsHeight;
+    private static boolean irisChecked;
+    private static Object irisApiInstance;
+    private static Method irisShadowMethod;
     static void clearLabels() { labels.clear(); labelsAt = -1000; }
     private SettlementStageRenderer() { }
 
@@ -49,41 +53,138 @@ public final class SettlementStageRenderer {
         }
     }
 
-    /** 海报只绘制本局 MVP，既不投影舞台标签，也不调用职业实体渲染钩子。 */
-    static void renderPortrait(PoseStack pose,MultiBufferSource buffer,SettlementClient.ActorState actor,double time) {
+    /** Iris 阴影通道使用太阳视角矩阵，必须跳过舞台投影以免覆盖主相机的头顶名签坐标。 */
+    private static boolean isIrisShadowPass() {
+        if (!irisChecked) {
+            irisChecked = true;
+            for (String clsName : new String[]{"net.irisshaders.iris.api.v0.IrisApi", "net.coderbot.iris.api.v0.IrisApi"}) {
+                try {
+                    Class<?> cls = Class.forName(clsName);
+                    irisApiInstance = cls.getMethod("getInstance").invoke(null);
+                    irisShadowMethod = cls.getMethod("isRenderingShadowPass");
+                    break;
+                } catch (ReflectiveOperationException ignored) { }
+            }
+        }
+        if (irisApiInstance == null || irisShadowMethod == null) return false;
+        try {
+            return Boolean.TRUE.equals(irisShadowMethod.invoke(irisApiInstance));
+        } catch (ReflectiveOperationException ignored) {
+            return false;
+        }
+    }
+
+    static void renderPortrait(PoseStack pose, MultiBufferSource buffer, SettlementClient.ActorState actor, double time) {
+        renderPortrait(pose, buffer, actor, time, SettlementComic.PortraitStyle.HEROIC, ItemStack.EMPTY);
+    }
+
+    /** 海报只绘制本局 MVP：按决胜风格驱动连续多段动作（蓄势→爆发→收势→呼吸凝视）。 */
+    static void renderPortrait(PoseStack pose, MultiBufferSource buffer, SettlementClient.ActorState actor,
+                               double time, SettlementComic.PortraitStyle style, ItemStack portraitItem) {
         Minecraft mc=Minecraft.getInstance();ensureModels(mc);
         var info=ClientSkinCache.getCachedPlayerInfo(actor.fact.id());
         if(info==null && mc.getConnection()!=null) info=mc.getConnection().getPlayerInfo(actor.fact.id());
         PlayerSkin skin=info==null?DefaultPlayerSkin.get(actor.fact.id()):info.getSkin();
         PlayerModel<Player> model=skin.model()==PlayerSkin.Model.SLIM?slim:wide;
         setPose(model,actor,time,0,true);
-        float entrance=(float)SettlementPresentation.easeOut((time-206)/15);
-        float salute=(float)(SettlementPresentation.smooth((time-211)/8)*(1-SettlementPresentation.smooth((time-246)/15)));
-        if (actor.fact.killer()) {
-            model.body.yRot = -.24f * entrance;
-            model.head.yRot = .22f * entrance; model.head.xRot = .04f * entrance;
-            model.rightArm.xRot = -.96f * entrance; model.rightArm.yRot = -.34f * entrance; model.rightArm.zRot = .20f * entrance;
-            model.leftArm.xRot = .18f * entrance; model.leftArm.zRot = -.16f * entrance;
-        } else {
-            model.body.yRot=-.20f*entrance;model.body.xRot=.025f*salute;
-            model.head.yRot=.16f*entrance;model.head.xRot=-.04f+.08f*salute;
-            model.rightArm.xRot=-.12f-1.87f*salute;model.rightArm.zRot=.10f+.23f*salute;
-            model.rightArm.yRot=-.13f*salute;
-            model.leftArm.xRot=-.35f*entrance;model.leftArm.zRot=-.25f*entrance;
+        double local = Math.max(0, time - 202);
+        float entrance = (float) SettlementPresentation.easeOut(local / 15);
+        float breath = (float) Math.sin(local * 0.085);
+        float sway = (float) Math.sin(local * 0.045);
+        SettlementComic.PortraitStyle s = style == null ? SettlementComic.PortraitStyle.HEROIC : style;
+        switch (s) {
+            case BLADE -> {
+                float wind = (float) (SettlementPresentation.smooth(local / 10) * (1 - SettlementPresentation.smooth((local - 14) / 3)));
+                float slash = (float) SettlementPresentation.easeOut((local - 15) / 5);
+                float sheathe = (float) SettlementPresentation.smooth((local - 36) / 22);
+                model.body.yRot = -.52f * wind + (-.52f * (1 - slash) + .36f * slash) * (1 - wind) * (1 - sheathe * .45f);
+                model.body.xRot = .18f * wind + .05f * slash * (1 - sheathe) + breath * .022f;
+                model.head.yRot = .36f * entrance - .18f * slash * (1 - sheathe) + sway * .05f;
+                model.head.xRot = .10f * wind - .06f * slash + breath * .02f;
+                model.rightArm.xRot = .55f * wind + (-1.92f * slash * (1 - sheathe * .42f)) + breath * .05f;
+                model.rightArm.yRot = -.22f * slash - .25f * sheathe;
+                model.rightArm.zRot = .42f * slash * (1 - sheathe * .35f);
+                model.leftArm.xRot = .32f * slash - .22f * sheathe + breath * .025f;
+                model.leftArm.zRot = -.26f * entrance;
+                model.leftLeg.xRot = .20f * entrance;
+                model.rightLeg.xRot = -.22f * entrance;
+            }
+            case GUN -> {
+                float draw = (float) SettlementPresentation.easeOut(local / 14);
+                float recoil = (float) SettlementPresentation.pulse(local, 15, 9);
+                model.body.yRot = -.32f * draw + sway * .03f;
+                model.body.xRot = -.09f * recoil + breath * .02f;
+                model.head.yRot = .28f * draw + sway * .04f;
+                model.head.xRot = -.07f * recoil + breath * .022f;
+                model.head.zRot = -.05f * draw;
+                model.rightArm.xRot = -1.48f * draw - .42f * recoil + breath * .04f;
+                model.rightArm.yRot = -.24f * draw;
+                model.rightArm.zRot = .12f * recoil;
+                model.leftArm.xRot = -.42f * draw + breath * .025f;
+                model.leftArm.zRot = -.28f * draw;
+                model.leftLeg.xRot = .14f * draw;
+                model.rightLeg.xRot = -.16f * draw;
+            }
+            case THROWABLE -> {
+                double tossAngle = SettlementPresentation.clamp(local / 20, 0, 1) * Math.PI;
+                float toss = (float) Math.sin(tossAngle);
+                float settle = (float) SettlementPresentation.smooth((local - 20) / 14);
+                float juggle = (float) Math.sin(Math.max(0, local - 22) * .15) * .12f * (float) (1 - SettlementPresentation.smooth((local - 64) / 36));
+                model.body.yRot = -.24f * entrance + sway * .04f;
+                model.body.zRot = -.05f * toss;
+                model.head.yRot = .20f * entrance + sway * .05f;
+                model.head.zRot = .08f * settle;
+                model.rightArm.xRot = (-1.10f * entrance - 1.32f * toss) * (1 - settle * .45f) + juggle;
+                model.rightArm.yRot = -.22f * settle;
+                model.rightArm.zRot = .18f * entrance;
+                model.leftArm.xRot = .28f * entrance + breath * .02f;
+                model.leftArm.zRot = -.22f * entrance;
+                model.leftLeg.xRot = .10f * entrance;
+                model.rightLeg.xRot = -.12f * entrance;
+            }
+            case ARCANE -> {
+                float gather = (float) (SettlementPresentation.smooth(local / 12) * (1 - SettlementPresentation.smooth((local - 16) / 4)));
+                float unfold = (float) SettlementPresentation.easeOut((local - 16) / 14);
+                float hover = (float) Math.sin(local * .09) * .06f;
+                model.body.yRot = -.18f * entrance + sway * .04f;
+                model.body.xRot = .12f * gather - .06f * unfold + breath * .02f;
+                model.head.yRot = .16f * entrance + sway * .04f;
+                model.head.xRot = .12f * gather - .15f * unfold + breath * .025f;
+                model.rightArm.xRot = -.95f * gather - 1.72f * unfold + hover;
+                model.rightArm.zRot = -.32f * gather + .52f * unfold;
+                model.leftArm.xRot = -.95f * gather - 1.32f * unfold - hover;
+                model.leftArm.zRot = .32f * gather - .48f * unfold;
+                model.leftLeg.xRot = .08f * unfold;
+                model.rightLeg.xRot = -.10f * unfold;
+            }
+            case HEROIC -> {
+                float salute = (float) (SettlementPresentation.smooth((local - 10) / 8) * (1 - SettlementPresentation.smooth((local - 48) / 16)));
+                model.body.yRot = -.22f * entrance + sway * .035f;
+                model.body.xRot = .03f * salute + breath * .02f;
+                model.head.yRot = .18f * entrance + sway * .04f;
+                model.head.xRot = -.04f + .08f * salute + breath * .02f;
+                model.rightArm.xRot = -.22f * entrance - 1.90f * salute + breath * .04f;
+                model.rightArm.zRot = .12f + .26f * salute;
+                model.rightArm.yRot = -.14f * salute;
+                model.leftArm.xRot = -.38f * entrance + breath * .025f;
+                model.leftArm.zRot = -.28f * entrance;
+                model.leftLeg.xRot = .12f * entrance;
+                model.rightLeg.xRot = -.14f * entrance;
+            }
         }
-        model.leftLeg.xRot=.025f;model.rightLeg.xRot=-.025f;
         model.hat.copyFrom(model.head);model.jacket.copyFrom(model.body);
         model.leftSleeve.copyFrom(model.leftArm);model.rightSleeve.copyFrom(model.rightArm);
         model.leftPants.copyFrom(model.leftLeg);model.rightPants.copyFrom(model.rightLeg);
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees((float)(18-30*SettlementPresentation.easeOut((time-206)/18))));
+        double turnDeg = 22 - 34 * SettlementPresentation.easeOut(local / 18) + Math.sin(local * 0.045) * 4.5;
+        pose.mulPose(Axis.YP.rotationDegrees((float) turnDeg));
         pose.scale(-1,-1,1);pose.translate(0,-1.501,0);
-        renderActor(pose,buffer,model,actor,skin,0xFFFFFFFF,true,0,false);
+        renderActor(pose,buffer,model,actor,skin,0xFFFFFFFF,true,0,false,portraitItem);
         pose.popPose();
     }
 
     static void render(WorldRenderContext context) {
-        if (!SettlementClient.isPlaying()) return;
+        if (!SettlementClient.isPlaying() || isIrisShadowPass()) return;
         if (SettlementClient.snapshot() == null || context.matrixStack() == null) return;
         Minecraft mc = Minecraft.getInstance();
         ensureModels(mc);
@@ -93,6 +194,8 @@ public final class SettlementStageRenderer {
         float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
         double time = SettlementClient.clock(partial);
         var frame = SettlementClient.presentation(partial);
+        float climaxBoost = (float) SettlementClient.climaxStrength(partial);
+        int accentRgb = SettlementClient.activeAccentRgb(partial);
         labels.clear(); labelsAt = SettlementClient.tick();
         labelsWidth=mc.getWindow().getGuiScaledWidth(); labelsHeight=mc.getWindow().getGuiScaledHeight();
         // 与实际顶点着色器使用相同的投影/视图链，不用固定站高猜测名签位置。
@@ -105,7 +208,7 @@ public final class SettlementStageRenderer {
         // 皮肤布景：本体只按 ID 查注册表，具体画什么由皮肤实现决定。
         SettlementSkin settlementSkin = SettlementSkins.byId(snapshot.mvpSkin());
         if (settlementSkin == null) {
-            SettlementBackdropRenderer.render(pose,buffer,frame);
+            SettlementBackdropRenderer.render(pose,buffer,frame,climaxBoost);
             buffer.endBatch(SettlementPaperRenderType.PAPER);
         }
         if (settlementSkin != null) {
@@ -160,7 +263,7 @@ public final class SettlementStageRenderer {
             float tintG = focus ? 1f : .94f;
             int r=(int)((255-38*dark)*brightness*tintR),g=(int)((255-41*dark)*brightness*tintG),b=(int)((255-45*dark)*brightness);
             int tint=0xFF000000|r<<16|g<<8|b;
-            renderActor(pose, buffer, model, actor, skin, tint, mvp, partial, true);
+            renderActor(pose, buffer, model, actor, skin, tint, mvp, partial, true, ItemStack.EMPTY);
             pose.popPose();
 
             if(actor.fact.winner() && time<SettlementPresentation.ENTRANCE_END+18) {
@@ -184,7 +287,7 @@ public final class SettlementStageRenderer {
             if (focusActor == null) focusActor = SettlementClient.byId.get(snapshot.mvp());
             double fx = focusActor != null ? focusActor.x : 0.0;
             double fz = focusActor != null ? focusActor.z : 0.0;
-            SettlementBackdropRenderer.renderAtmosphere(pose, buffer, frame, fx, fz);
+            SettlementBackdropRenderer.renderAtmosphere(pose, buffer, frame, fx, fz, accentRgb, climaxBoost);
             buffer.endBatch(SettlementPaperRenderType.GLOW);
         }
         pose.popPose();
@@ -194,7 +297,7 @@ public final class SettlementStageRenderer {
     /** 先画双腿，再让整个上半身绕腰部联动；不能只旋转 body 这个独立方块。 */
     private static void renderActor(PoseStack pose, MultiBufferSource buffer, PlayerModel<Player> model,
                                     SettlementClient.ActorState actor, PlayerSkin skin, int tint,
-                                    boolean mvp, float partial, boolean stage) {
+                                    boolean mvp, float partial, boolean stage, ItemStack overrideItem) {
         VertexConsumer vertices = buffer.getBuffer(RenderType.entityTranslucent(skin.texture()));
         for (var part : java.util.List.of(model.leftLeg, model.rightLeg, model.leftPants, model.rightPants))
             part.render(pose, vertices, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, tint);
@@ -208,14 +311,14 @@ public final class SettlementStageRenderer {
             part.render(pose, vertices, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, tint);
         if(stage) captureLabel(pose,model,actor,mvp);
         if(mvp) SettlementCrown.render(pose,buffer,model.head);
-        renderHeldItem(pose,buffer,model,actor,partial,stage);
+        renderHeldItem(pose,buffer,model,actor,partial,stage,overrideItem);
         pose.popPose();
     }
 
-    /** 默认握持职业/商店道具；舞台事件动作期间优先展示该事件物品。 */
+    /** 默认握持职业/商店道具；舞台事件动作期间优先展示该事件物品；海报支持展示决胜武器。 */
     private static void renderHeldItem(PoseStack pose, MultiBufferSource buffer, PlayerModel<Player> model,
-                                       SettlementClient.ActorState actor, float partial, boolean stage) {
-        var stack = actor.heldItem;
+                                       SettlementClient.ActorState actor, float partial, boolean stage, ItemStack overrideItem) {
+        var stack = (overrideItem != null && !overrideItem.isEmpty()) ? overrideItem : actor.heldItem;
         var event = actor.actionEvent;
         double action = Math.max(0, 1 - (SettlementClient.tick() + partial - actor.actionAt) / 22);
         if (stage && action > 0 && event != null && event.item() != null
@@ -320,6 +423,7 @@ public final class SettlementStageRenderer {
             var semantic=SettlementPresentation.action(event.type());
             var motion=SettlementPresentation.motion(semantic,time-actor.actionAt);
             float gesture=(float)motion.hit(),windup=(float)motion.windup();
+            var tpl = SettlementComic.matchTemplate(event, actor.fact.killer(), null);
             if (source) {
                 var target=SettlementClient.byId.get(event.target());
                 float direction=target==null?0:(float)SettlementPresentation.clamp((target.x-actor.x)*.18,-.5,.5);
@@ -328,24 +432,39 @@ public final class SettlementStageRenderer {
                     case PURCHASE -> { model.head.xRot+=.20f*gesture; model.rightArm.xRot=-.95f*gesture; model.rightArm.yRot=-.18f*gesture; }
                     case INTERACT -> { model.head.xRot+=.10f*gesture; model.rightArm.xRot=-.55f*gesture; }
                     case STRIKE -> {
-                        model.rightArm.xRot=.55f*windup-1.85f*gesture;
-                        model.body.yRot-=.16f*windup;model.body.yRot+=(.28f+direction*.35f)*gesture;
-                        model.head.xRot-=.04f*windup;model.leftArm.xRot=-.35f*gesture;
+                        if (tpl.portraitStyle == SettlementComic.PortraitStyle.GUN) {
+                            model.body.yRot -= .24f * gesture;
+                            model.body.xRot -= .08f * gesture;
+                            model.rightArm.xRot = -1.52f * (windup + gesture) - .35f * gesture;
+                            model.rightArm.yRot = -.16f * gesture;
+                            model.head.yRot += .22f * gesture;
+                        } else if (tpl.motif == SettlementComic.Motif.PIERCE_LANCE) {
+                            model.body.yRot = -.32f * windup + .36f * gesture;
+                            model.body.xRot = .12f * gesture;
+                            model.rightArm.xRot = -1.62f * gesture + .45f * windup;
+                            model.leftArm.xRot = .30f * gesture;
+                        } else {
+                            model.rightArm.xRot=.62f*windup-1.95f*gesture;
+                            model.rightArm.zRot=.32f*gesture;
+                            model.body.yRot-=.22f*windup;model.body.yRot+=(.34f+direction*.35f)*gesture;
+                            model.body.xRot+=.08f*gesture;
+                            model.head.xRot-=.04f*windup;model.leftArm.xRot=-.42f*gesture;
+                        }
                     }
                     case THROW -> {
                         model.rightArm.xRot=-2.45f*windup-1.45f*gesture;model.rightArm.zRot=.28f*(windup+gesture);
                         model.body.yRot-=.20f*windup;model.body.yRot+=.26f*gesture;
                     }
                     case CAST -> {
-                        model.rightArm.xRot=-.6f*windup-1.25f*gesture;model.leftArm.xRot=-.65f*gesture;
-                        model.rightArm.yRot=-.25f*gesture;model.body.xRot=.04f*gesture;
+                        model.rightArm.xRot=-.65f*windup-1.35f*gesture;model.leftArm.xRot=-.78f*gesture;
+                        model.rightArm.yRot=-.28f*gesture;model.leftArm.zRot=-.35f*gesture;model.body.xRot=.06f*gesture;
                     }
-                    case TRANSFORM -> { model.body.yRot+=.28f*gesture; model.head.xRot-=.12f*gesture; }
+                    case TRANSFORM -> { model.body.yRot+=.32f*gesture; model.head.xRot-=.16f*gesture; model.rightArm.xRot=-.85f*gesture; }
                     case STILL -> { }
                 }
             } else if (SettlementPresentation.category(event.type())==SettlementPresentation.Category.CONFLICT) {
-                model.body.xRot-=.09f*gesture; model.head.xRot+=.15f*gesture;
-                model.leftArm.zRot-=.12f*gesture; model.rightArm.zRot+=.12f*gesture;
+                model.body.xRot-=.14f*gesture; model.head.xRot+=.22f*gesture;
+                model.leftArm.zRot-=.20f*gesture; model.rightArm.zRot+=.20f*gesture;
             }
         }
         // 外套/袖口/裤腿/帽子必须跟随手工关键帧，而不是 setupAnim 遗留状态。

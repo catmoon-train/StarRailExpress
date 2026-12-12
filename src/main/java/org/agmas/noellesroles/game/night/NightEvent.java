@@ -13,6 +13,7 @@ import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.modes.SREMurderGameMode;
 import io.wifi.starrailexpress.game.modes.funny.SRERoleRotationGameMode;
 import io.wifi.starrailexpress.game.modes.funny.SRERoleRotationSingleSelectGameMode;
+import io.wifi.starrailexpress.game.modes.funny.draft.AbstractInteractiveDraftGameMode;
 import io.wifi.starrailexpress.game.modes.funny.SREVolunteerOpenSelectGameMode;
 import io.wifi.starrailexpress.index.SREDataComponentTypes;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -137,7 +138,8 @@ public final class NightEvent {
 
     private static boolean defersEquipment(GameMode mode) {
         return mode instanceof SRERoleRotationGameMode || mode instanceof SRERoleRotationSingleSelectGameMode
-                || mode instanceof SREVolunteerOpenSelectGameMode;
+                || mode instanceof SREVolunteerOpenSelectGameMode
+                || mode instanceof AbstractInteractiveDraftGameMode;
     }
 
     private static void prepare(ServerLevel level, SREGameWorldComponent game, List<ServerPlayer> players) {

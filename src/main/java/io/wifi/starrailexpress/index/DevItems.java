@@ -76,6 +76,14 @@ public class DevItems {
             new io.wifi.starrailexpress.traindummy.TrainDummyToolItem(
                     new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)),
             "train_dummy_tool");
+    public static Item NPC_TOOL = register(
+            new net.exmo.sre.npc.item.NpcEditorToolItem(
+                    new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)),
+            "npc_tool");
+    public static Item DIALOGUE_TOOL = register(
+            new net.exmo.sre.npc.item.DialogueToolItem(
+                    new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)),
+            "dialogue_tool");
     @SuppressWarnings("unchecked")
     public static Item register(Item item, String id) {
         // Create the identifier for the item.

@@ -918,5 +918,17 @@
   "game.win.star.lead_actor": "The Lead Actor has finished every performance.",
   "announcement.star.role.daywalker": "Daywalker",
   "announcement.star.goals.daywalker": "Chase the end of time.",
-  "announcement.star.win.daywalker": "Daywalker wins!"
+  "announcement.star.win.daywalker": "Daywalker wins!",
+  "announcement.star.role.bio_human": "Biohazard Survivor",
+  "announcement.star.goals.bio_human": "Use firearms, knockback, and train barricades to survive or eliminate every infected!",
+  "announcement.star.role.bio_ghost_hunter": "Ghost Hunter",
+  "announcement.star.goals.bio_ghost_hunter": "Wield the Ghost Bat and heavy shields to permanently execute the infected horde!",
+  "announcement.star.role.bio_infected": "Biohazard Infected",
+  "announcement.star.goals.bio_infected": "Infect all humans and build Rage to evolve; beware permanent melee knife executions!",
+  "announcement.star.role.bio_terminator": "Apex Terminator",
+  "announcement.star.goals.bio_terminator": "Lead the outbreak with overwhelming shields and breach every survivor stronghold!",
+  "announcement.star.role.chalk_master": "Chalk Master",
+  "announcement.star.goals.chalk_master": "Leave your colorful marks and chalk traps across every corner of the train.",
+  "announcement.star.modifier.dreamer": "Dreamer",
+  "announcement.star.modifier.noellesroles.dreamer": "Dreamer"
 }

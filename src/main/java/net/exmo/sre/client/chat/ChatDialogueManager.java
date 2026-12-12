@@ -168,10 +168,64 @@ public class ChatDialogueManager {
     }
 
     public ChatDialogueData get(String id) {
-        return dialogues.get(id);
+        return dialogues.get(sanitizeId(id));
     }
 
     public Map<String, ChatDialogueData> getAll() {
         return Collections.unmodifiableMap(dialogues);
+    }
+
+    public Path getDialogueDir() {
+        return dialogueDir;
+    }
+
+    public static String sanitizeId(String raw) {
+        if (raw == null) return "";
+        String cleaned = raw.trim().toLowerCase(java.util.Locale.ROOT)
+                .replaceAll("[^a-z0-9_\\-]", "_")
+                .replaceAll("_+", "_");
+        while (cleaned.startsWith("_") || cleaned.startsWith("-")) {
+            cleaned = cleaned.substring(1);
+        }
+        return cleaned;
+    }
+
+    public boolean saveDialogue(MinecraftServer server, ChatDialogueData data) {
+        if (server == null || data == null) return false;
+        if (dialogueDir == null) {
+            dialogueDir = server.getWorldPath(DIALOGUE_DIR).resolve(Paths.get("chat_dialogues"));
+        }
+        data.id = sanitizeId(data.id);
+        if (data.id.isEmpty()) return false;
+        data.normalize();
+        data.stripClientRuntimeFields();
+        try {
+            Files.createDirectories(dialogueDir);
+            Path file = dialogueDir.resolve(data.id + ".json");
+            Files.writeString(file, ChatDialogueData.GSON.toJson(data), StandardCharsets.UTF_8);
+            dialogues.put(data.id, data);
+            validateBranchTargets();
+            return true;
+        } catch (IOException e) {
+            SRE.LOGGER.error("[SRE-Chat] Failed to save dialogue '{}'", data.id, e);
+            return false;
+        }
+    }
+
+    public boolean deleteDialogue(MinecraftServer server, String rawId) {
+        if (server == null) return false;
+        String id = sanitizeId(rawId);
+        if (id.isEmpty()) return false;
+        if (dialogueDir == null) {
+            dialogueDir = server.getWorldPath(DIALOGUE_DIR).resolve(Paths.get("chat_dialogues"));
+        }
+        dialogues.remove(id);
+        Path file = dialogueDir.resolve(id + ".json");
+        try {
+            return Files.deleteIfExists(file);
+        } catch (IOException e) {
+            SRE.LOGGER.error("[SRE-Chat] Failed to delete dialogue '{}'", id, e);
+            return false;
+        }
     }
 }

@@ -189,6 +189,8 @@ public class CustomRoleScreen extends CustomEditorScreen {
                 value -> data.goals = value);
         r = textRow(r, PREFIX + ".label.description", data.description, LIMIT_TEXT,
                 PREFIX + ".hint.description", value -> data.description = value);
+        r = textRow(r, PREFIX + ".label.story", data.story, LIMIT_COMMAND,
+                PREFIX + ".hint.story", value -> data.story = value);
 
         // 自定义标签：挂成运行时职业的 flags，介绍页就能按它筛选
         r = lines(r, PREFIX + ".label.tags", data.tags, LIMIT_ID, PREFIX + ".hint.tags", null,
@@ -230,6 +232,15 @@ public class CustomRoleScreen extends CustomEditorScreen {
         r = cluster(r, null,
                 toggleCell(PREFIX + ".is_innocent", data.isInnocent, value -> data.isInnocent = value, false),
                 toggleCell(PREFIX + ".can_use_killer", data.canUseKiller, value -> data.canUseKiller = value, false));
+
+        r = numRow(r, PREFIX + ".label.initial_coin_count", String.valueOf(data.initialCoinCount), 80,
+                PREFIX + ".hint.minus_one_no_change", value -> {
+                    try {
+                        int parsed = Integer.parseInt(value);
+                        data.initialCoinCount = parsed < 0 ? -1 : Math.min(1_000_000, parsed);
+                    } catch (Exception ignored) {
+                    }
+                });
 
         // 心情类型：真实 / 伪装（按钮文字就地刷新，不用重建）
         r = cluster(r, PREFIX + ".label.mood",
@@ -441,13 +452,6 @@ public class CustomRoleScreen extends CustomEditorScreen {
                 triCell(PREFIX + ".environmental_immune", data.environmentalImmune,
                         value -> data.environmentalImmune = value, false),
                 triCell(PREFIX + ".no_coin_system", data.noCoinSystem, value -> data.noCoinSystem = value, false));
-        r = numRow(r, PREFIX + ".label.initial_coin_count", String.valueOf(data.initialCoinCount), 80,
-                PREFIX + ".hint.minus_one_no_change", value -> {
-                    try {
-                        data.initialCoinCount = Integer.parseInt(value);
-                    } catch (Exception ignored) {
-                    }
-                });
         r = cluster(r, null,
                 triCell(PREFIX + ".cannot_earn_coin_from_kills", data.cannotEarnCoinFromKills,
                         value -> data.cannotEarnCoinFromKills = value, false));
@@ -1060,6 +1064,8 @@ public class CustomRoleScreen extends CustomEditorScreen {
         String name = task.name().toLowerCase(java.util.Locale.ROOT);
         if ("raed_book".equals(name)) {
             name = "read_book"; // 枚举名是历史拼写，语言文件里的键是 read_book
+        } else if ("minigame".equals(name)) {
+            name = "minigame_any";
         }
         String key = "task." + name;
         return net.minecraft.locale.Language.getInstance().has(key)
@@ -1500,6 +1506,15 @@ public class CustomRoleScreen extends CustomEditorScreen {
                 } catch (Exception ignored) {
                 }
             });
+        } else if (minecraft != null && minecraft.getConnection() != null) {
+            io.wifi.starrailexpress.client.network.ContentSyncClient.submitSave(
+                    io.wifi.starrailexpress.synccontent.ContentChannel.CUSTOM_ROLE,
+                    config.toJson(),
+                    (ok, msg) -> {
+                        if (!ok && minecraft.player != null) {
+                            minecraft.player.displayClientMessage(Component.literal("[CustomRole] " + msg), false);
+                        }
+                    });
         }
         if (minecraft.player != null) {
             minecraft.player.displayClientMessage(

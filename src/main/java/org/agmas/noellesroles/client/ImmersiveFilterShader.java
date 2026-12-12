@@ -81,33 +81,45 @@ public class ImmersiveFilterShader {
         if (commandBlockFinalePost != null) commandBlockFinalePost.resize(w, h);
     }
 
-    public void renderPostProcess(float partialTicks) {
-        if (post != null) post.render(partialTicks);
-        if (mirrorPost != null) mirrorPost.renderAllowCreative(partialTicks);
-        if (commandBlockFinalePost != null) commandBlockFinalePost.renderAlways(partialTicks);
+    public boolean renderPostProcess(float partialTicks) {
+        initPostProcessor();
+        boolean ran = false;
+        if (post != null) ran |= post.renderAndReport(partialTicks);
+        if (mirrorPost != null) ran |= mirrorPost.renderAndReportAllowCreative(partialTicks);
+        if (commandBlockFinalePost != null) ran |= commandBlockFinalePost.renderAndReportAlways(partialTicks);
+        return ran;
     }
 
     /** 在世界深度清空前执行，借助 DepthSampler 计算几何轮廓与景深云岚。 */
-    public void renderArtStyleWorld(float partialTicks) {
-        if (artStylePost == null) return;
+    public boolean renderArtStyleWorld(float partialTicks) {
+        initPostProcessor();
+        if (artStylePost == null) return false;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null) return;
+        if (mc.player == null || mc.level == null) return false;
         artHandPass = 0.0f;
         totalTime += 0.016f;
         artProjection.set(mc.gameRenderer.getProjectionMatrix(mc.options.fov().get()));
         artProjection.invert(artProjectionInverse);
-        artStylePost.renderAlways(partialTicks);
+        return artStylePost.renderAndReportAlways(partialTicks);
     }
 
     /** 在第一人称手部渲染完成后执行，仅对前景手持物品像素着色描边。 */
-    public void renderArtStyleHand(float partialTicks) {
-        if (artStylePost == null) return;
+    public boolean renderArtStyleHand(float partialTicks) {
+        initPostProcessor();
+        if (artStylePost == null) return false;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null) return;
+        if (mc.player == null || mc.level == null) return false;
         artHandPass = 1.0f;
         artProjection.set(mc.gameRenderer.getProjectionMatrix(mc.options.fov().get()));
         artProjection.invert(artProjectionInverse);
-        artStylePost.renderAlways(partialTicks);
+        return artStylePost.renderAndReportAlways(partialTicks);
+    }
+
+    public void clearPostProcessor() {
+        if (post != null) post.close();
+        if (artStylePost != null) artStylePost.close();
+        if (mirrorPost != null) mirrorPost.close();
+        if (commandBlockFinalePost != null) commandBlockFinalePost.close();
     }
 
     private boolean process(LocalPlayer player, BooleanSupplier action) {
@@ -116,17 +128,12 @@ public class ImmersiveFilterShader {
 
     private void initPasses() {
         Minecraft mc = Minecraft.getInstance();
-        addPass(mc, "fairyland", ModEffects.FAIRYLAND_FILTER, 0.65f);
-        var afterlife = addPass(mc, "afterlife", ModEffects.AFTERLIFE_FILTER, 0.8f);
-        if (afterlife != null) {
-            bindAfterlifeTextures(mc, afterlife.getInPass());
-        }
-        addPass(mc, "dreamcore", ModEffects.DREAMCORE_FILTER, 0.7f);
-        var backrooms = addPass(mc, "backrooms", ModEffects.BACKROOMS_FILTER, 1.0f);
-        if (backrooms != null) {
-            backrooms.getInPass().addAuxAsset("VhsNoiseSampler",
-                    () -> mc.getTextureManager().getTexture(BACKROOMS_VHS_NOISE).getId(), 256, 256);
-        }
+        addPass(mc, "fairyland", ModEffects.FAIRYLAND_FILTER, 0.65f, null);
+        addPass(mc, "afterlife", ModEffects.AFTERLIFE_FILTER, 0.8f, pass -> bindAfterlifeTextures(mc, pass));
+        addDreamcorePass(mc);
+        addPass(mc, "backrooms", ModEffects.BACKROOMS_FILTER, 1.0f,
+                pass -> pass.addAuxAsset("VhsNoiseSampler",
+                        () -> mc.getTextureManager().getTexture(BACKROOMS_VHS_NOISE).getId(), 256, 256));
         addMadeInHeavenPass(mc);
     }
 
@@ -148,44 +155,45 @@ public class ImmersiveFilterShader {
     private void addArtStylePass(Minecraft mc, String passName, Holder<MobEffect> targetEffect,
                                  List<Holder<MobEffect>> mutuallyExclusiveGroup, float defaultStrength) {
         FilterFade fade = new FilterFade();
-        PostProcessor.PostPassEntry entry = artStylePost.addSinglePassEntry(passName, pass -> process(mc.player, () -> {
-            LocalPlayer player = mc.player;
-            if (artHandPass < 0.5f) {
-                if (!player.hasEffect(targetEffect)) {
-                    fade.update(0.0F);
-                    if (fade.value() <= 0.01F) {
-                        fade.reset();
+        artStylePost.addLazySinglePassEntry(
+                passName,
+                () -> mc.player != null && (mc.player.hasEffect(targetEffect) || fade.value() > 0.01F),
+                pass -> pass.addAuxAsset("DepthSampler", () -> {
+                    int id = mc.getMainRenderTarget().getDepthTextureId();
+                    GlStateManager._bindTexture(id);
+                    GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+                    GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+                    GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL14.GL_TEXTURE_COMPARE_MODE, GL11.GL_NONE);
+                    return id;
+                }, mc.getMainRenderTarget().width, mc.getMainRenderTarget().height),
+                pass -> process(mc.player, () -> {
+                    LocalPlayer player = mc.player;
+                    if (artHandPass < 0.5f) {
+                        if (!player.hasEffect(targetEffect)) {
+                            fade.update(0.0F);
+                            if (fade.value() <= 0.01F) {
+                                fade.reset();
+                                return false;
+                            }
+                        } else {
+                            boolean isWinner = isDominantEffect(player, targetEffect, mutuallyExclusiveGroup);
+                            boolean darkOverlay = hasVanillaDarkOverlay(mc, player);
+                            fade.update((isWinner && !darkOverlay) ? 1.0F : 0.0F);
+                            if (fade.value() <= 0.01F) {
+                                return false;
+                            }
+                        }
+                    } else if (fade.value() <= 0.01F) {
                         return false;
                     }
-                } else {
-                    boolean isWinner = isDominantEffect(player, targetEffect, mutuallyExclusiveGroup);
-                    boolean darkOverlay = hasVanillaDarkOverlay(mc, player);
-                    fade.update((isWinner && !darkOverlay) ? 1.0F : 0.0F);
-                    if (fade.value() <= 0.01F) {
-                        return false;
-                    }
-                }
-            } else if (fade.value() <= 0.01F) {
-                return false;
-            }
-            EffectInstance effect = pass.getEffect();
-            if (effect == null) return false;
-            setUniform(effect, "Strength", defaultStrength * fade.value());
-            setUniform(effect, "Time", totalTime);
-            setUniform(effect, "HandPass", artHandPass);
-            setUniform(effect, "ProjectionInv", artProjectionInverse);
-            return true;
-        }));
-        if (entry != null) {
-            entry.getInPass().addAuxAsset("DepthSampler", () -> {
-                int id = mc.getMainRenderTarget().getDepthTextureId();
-                GlStateManager._bindTexture(id);
-                GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-                GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-                GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL14.GL_TEXTURE_COMPARE_MODE, GL11.GL_NONE);
-                return id;
-            }, mc.getMainRenderTarget().width, mc.getMainRenderTarget().height);
-        }
+                    EffectInstance effect = pass.getEffect();
+                    if (effect == null) return false;
+                    setUniform(effect, "Strength", defaultStrength * fade.value());
+                    setUniform(effect, "Time", totalTime);
+                    setUniform(effect, "HandPass", artHandPass);
+                    setUniform(effect, "ProjectionInv", artProjectionInverse);
+                    return true;
+                }));
     }
 
     private static boolean isDominantEffect(LocalPlayer player, Holder<MobEffect> candidate,
@@ -206,7 +214,10 @@ public class ImmersiveFilterShader {
     }
 
     private void addMadeInHeavenPass(Minecraft mc) {
-        post.addSinglePassEntry("made_in_heaven", pass -> process(mc.player, () -> {
+        post.addLazySinglePassEntry("made_in_heaven",
+                () -> PriestHeavenClient.shaderStrength() > 0.01f,
+                null,
+                pass -> process(mc.player, () -> {
             float want = PriestHeavenClient.shaderStrength();
             if (want <= 0.01f) {
                 return false;
@@ -222,29 +233,81 @@ public class ImmersiveFilterShader {
         }));
     }
 
-    private PostProcessor.PostPassEntry addPass(Minecraft mc, String passName,
-            Holder<MobEffect> effectHolder, float defaultStrength) {
+    private void addDreamcorePass(Minecraft mc) {
         FilterFade fade = new FilterFade();
-        return post.addSinglePassEntry(passName, pass -> process(mc.player, () -> {
-            LocalPlayer player = mc.player;
-            if (!player.hasEffect(effectHolder)) {
-                fade.reset();
-                return false;
-            }
-            boolean vanillaOverlay = hasVanillaDarkOverlay(mc, player);
-            fade.update(vanillaOverlay ? 0.0F : 1.0F);
-            if (fade.value() <= 0.01F) {
-                return false;
-            }
-            totalTime += 0.016f;
-            var effect = pass.getEffect();
-            if (effect == null) return false;
-            setUniform(effect, "Strength", defaultStrength * fade.value());
-            setUniform(effect, "Time", totalTime);
-            setUniform(effect, "EffectTime", totalTime);
-            setUniform(effect, "Darkness", 0.0f);
-            return true;
-        }));
+        post.addLazySinglePassEntry(
+                "dreamcore",
+                () -> {
+                    LocalPlayer player = mc.player;
+                    float dreamWeight = org.agmas.noellesroles.client.dream.TrueDreamClient.getDreamShaderWeight();
+                    boolean active = player != null && (player.hasEffect(ModEffects.DREAMCORE_FILTER) || dreamWeight > 0.01F);
+                    if (!active) {
+                        fade.reset();
+                    }
+                    return active;
+                },
+                null,
+                pass -> process(mc.player, () -> {
+                    LocalPlayer player = mc.player;
+                    float dreamWeight = org.agmas.noellesroles.client.dream.TrueDreamClient.getDreamShaderWeight();
+                    boolean hasEffect = player.hasEffect(ModEffects.DREAMCORE_FILTER);
+                    if (!hasEffect && dreamWeight <= 0.01F) {
+                        fade.reset();
+                        return false;
+                    }
+                    boolean vanillaOverlay = hasVanillaDarkOverlay(mc, player);
+                    fade.update(hasEffect && !vanillaOverlay ? 1.0F : 0.0F);
+                    float strength = Math.max(0.7f * fade.value(),
+                            vanillaOverlay ? 0.0F : 0.78f * dreamWeight);
+                    if (strength <= 0.01F) {
+                        return false;
+                    }
+                    totalTime += 0.016f;
+                    var effect = pass.getEffect();
+                    if (effect == null) return false;
+                    setUniform(effect, "Strength", strength);
+                    setUniform(effect, "Time", totalTime);
+                    setUniform(effect, "EffectTime", totalTime);
+                    setUniform(effect, "Darkness", 0.0f);
+                    return true;
+                }));
+    }
+
+    private PostProcessor.PostPassEntry addPass(Minecraft mc, String passName,
+            Holder<MobEffect> effectHolder, float defaultStrength,
+            java.util.function.Consumer<PostPass> onCreate) {
+        FilterFade fade = new FilterFade();
+        return post.addLazySinglePassEntry(
+                passName,
+                () -> {
+                    LocalPlayer player = mc.player;
+                    if (player == null || !player.hasEffect(effectHolder)) {
+                        fade.reset();
+                        return false;
+                    }
+                    return true;
+                },
+                onCreate,
+                pass -> process(mc.player, () -> {
+                    LocalPlayer player = mc.player;
+                    if (!player.hasEffect(effectHolder)) {
+                        fade.reset();
+                        return false;
+                    }
+                    boolean vanillaOverlay = hasVanillaDarkOverlay(mc, player);
+                    fade.update(vanillaOverlay ? 0.0F : 1.0F);
+                    if (fade.value() <= 0.01F) {
+                        return false;
+                    }
+                    totalTime += 0.016f;
+                    var effect = pass.getEffect();
+                    if (effect == null) return false;
+                    setUniform(effect, "Strength", defaultStrength * fade.value());
+                    setUniform(effect, "Time", totalTime);
+                    setUniform(effect, "EffectTime", totalTime);
+                    setUniform(effect, "Darkness", 0.0f);
+                    return true;
+                }));
     }
 
     private static boolean hasVanillaDarkOverlay(Minecraft mc, LocalPlayer player) {
@@ -278,7 +341,10 @@ public class ImmersiveFilterShader {
     }
 
     private void addCommandBlockFinalePass(Minecraft mc, PostProcessor target) {
-        target.addSinglePassEntry("command_block_finale", pass -> process(mc.player, () -> {
+        target.addLazySinglePassEntry("command_block_finale",
+                () -> CommandBlockFinaleClient.isActive(),
+                null,
+                pass -> process(mc.player, () -> {
             float partial = mc.getTimer().getGameTimeDeltaPartialTick(false);
             CommandBlockFinaleClient.ShaderState state = CommandBlockFinaleClient.computeShaderState(partial);
             if (!state.active()) {
@@ -317,7 +383,10 @@ public class ImmersiveFilterShader {
     }
 
     private void addMirrorReunionPass(Minecraft mc, PostProcessor target) {
-        target.addSinglePassEntry("mirror_reunion", pass -> process(mc.player, () -> {
+        target.addLazySinglePassEntry("mirror_reunion",
+                () -> mirrorStrength > 0.01f || MirrorReunionSceneManager.INSTANCE.getFilterStrength() > 0.01f,
+                null,
+                pass -> process(mc.player, () -> {
             float want = MirrorReunionSceneManager.INSTANCE.getFilterStrength();
             if (want > mirrorStrength) {
                 mirrorStrength = Math.min(want, mirrorStrength + 0.07f);

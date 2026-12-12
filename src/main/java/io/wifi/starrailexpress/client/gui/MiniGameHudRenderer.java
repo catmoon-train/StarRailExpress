@@ -98,38 +98,42 @@ public class MiniGameHudRenderer {
 
     private static void renderMinigameTaskHud(Font textRenderer, FakeGuiGraphics context,
             SREPlayerMinigameTaskComponent minigameTask, int lineY) {
-        Component title;
-        if (minigameTask.hasPendingTask()) {
-            var targetMg = minigameTask.getTargetMinigame();
-            if (targetMg != null) {
-                title = Component.translatable("hud.sre.minigame_task_specific", targetMg.displayName());
-            } else {
-                title = Component.translatable("hud.sre.minigame_task_any");
-            }
-        } else {
-            title = Component.translatable("hud.sre.minigame_task_any");
-        }
+        boolean hasPending = minigameTask.hasPendingTask();
         boolean hasNotice = minigameNoticeTicks > 0 && minigameNoticeText != null;
-        int titleWidth = textRenderer.width(title);
-        int noticeWidth = hasNotice ? textRenderer.width(minigameNoticeText) : 0;
+        if (!hasPending && !hasNotice) {
+            return;
+        }
         int x = 22;
         int y = lineY;
-
         float noticeProgress = hasNotice ? minigameNoticeTicks / (float) MINIGAME_NOTICE_DURATION : 0f;
         float pulse = hasNotice ? 0.5f + 0.5f * Mth.sin((MINIGAME_NOTICE_DURATION - minigameNoticeTicks) * 0.35f) : 0f;
+        int trackWidth;
 
-        int titleAlpha = hasNotice ? 0xFF : 0xDD;
-        context.drawString(textRenderer, title, x, y, (titleAlpha << 24) | (MINIGAME_GOLD & 0x00FFFFFF), false);
+        if (hasPending) {
+            var targetMg = minigameTask.getTargetMinigame();
+            Component title = targetMg != null
+                    ? Component.translatable("hud.sre.minigame_task_specific", targetMg.displayName())
+                    : Component.translatable("hud.sre.minigame_task_any");
+            int titleWidth = textRenderer.width(title);
+            int noticeWidth = hasNotice ? textRenderer.width(minigameNoticeText) : 0;
+            int titleAlpha = hasNotice ? 0xFF : 0xDD;
+            context.drawString(textRenderer, title, x, y, (titleAlpha << 24) | (MINIGAME_GOLD & 0x00FFFFFF), false);
 
-        if (hasNotice) {
+            if (hasNotice) {
+                int noticeAlpha = (int) (Mth.clamp(noticeProgress * 1.8f, 0.0f, 1.0f) * (190 + 45 * pulse));
+                int noticeX = x + titleWidth + 8;
+                context.drawString(textRenderer, "·", x + titleWidth + 3, y, noticeAlpha << 24 | 0x00FFF2BF, false);
+                context.drawString(textRenderer, minigameNoticeText, noticeX, y,
+                        noticeAlpha << 24 | (MINIGAME_TEXT_SOFT & 0x00FFFFFF), false);
+            }
+            trackWidth = Math.max(titleWidth, Math.min(titleWidth + 8 + noticeWidth, 174));
+        } else {
             int noticeAlpha = (int) (Mth.clamp(noticeProgress * 1.8f, 0.0f, 1.0f) * (190 + 45 * pulse));
-            int noticeX = x + titleWidth + 8;
-            context.drawString(textRenderer, "·", x + titleWidth + 3, y, noticeAlpha << 24 | 0x00FFF2BF, false);
-            context.drawString(textRenderer, minigameNoticeText, noticeX, y,
-                    noticeAlpha << 24 | (MINIGAME_TEXT_SOFT & 0x00FFFFFF), false);
+            context.drawString(textRenderer, minigameNoticeText, x, y,
+                    noticeAlpha << 24 | (MINIGAME_GOLD & 0x00FFFFFF), false);
+            trackWidth = Math.min(textRenderer.width(minigameNoticeText), 174);
         }
 
-        int trackWidth = Math.max(titleWidth, Math.min(titleWidth + 8 + noticeWidth, 174));
         int trackAlpha = hasNotice ? (int) ((0.35f + 0.25f * pulse) * 255) : 0x33;
         context.fill(x, y + textRenderer.lineHeight + 1, x + trackWidth, y + textRenderer.lineHeight + 2,
                 (trackAlpha << 24) | (MINIGAME_TRACK & 0x00FFFFFF));

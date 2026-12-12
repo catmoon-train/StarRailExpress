@@ -61,6 +61,7 @@ public class NREventRegister {
 
         // 注册入梦药水效果处理
         org.agmas.noellesroles.content.effects.DreamEffectHandler.register();
+        org.agmas.noellesroles.game.modifier.dreamer.DreamerModifierHandler.register();
 
         // 注册疫使胜利检测
         org.agmas.noellesroles.game.roles.neutral.infected.InfectedWinChecker.registerEvent();
@@ -75,5 +76,6 @@ public class NREventRegister {
                 .registerRevivePossessionGuard();
         org.agmas.noellesroles.game.roles.killer.navigator.NavigatorRole.registerEvents();
         org.agmas.noellesroles.game.roles.neutral.director.DirectorEventHandler.register();
+        org.agmas.noellesroles.game.roles.innocence.chalk_master.ChalkMarkServerManager.registerEvents();
     }
 }

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "starrailexpress:block/npc_spawn_block"
+    }
+  }
+}

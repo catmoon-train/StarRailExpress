@@ -18,6 +18,7 @@ pluginManagement {
         'sre-server-optimizer' : '../sre-server-optimizer',
         'sre-startup'          : '../sre-startup',
         'cy-dungeon'           : '../cy-dungeon',
+        'function-editer'      : '../function-editer',
 ].each { name, path ->
     def moduleDir = file(path)
     if (moduleDir.isDirectory()) {

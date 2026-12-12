@@ -26,6 +26,7 @@ import org.agmas.harpymodloader.modded_murder.ForceTeamInfo;
 import org.agmas.harpymodloader.modded_murder.PlayerRoleWeightManager;
 import org.agmas.harpymodloader.modded_murder.RoleAssignmentPool;
 import org.agmas.harpymodloader.modded_murder.ForceTeamInfo.ForceTeamType;
+import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.utils.RoleUtils;
 
 import io.wifi.starrailexpress.SRE;
@@ -34,10 +35,12 @@ import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.backpack.FactionCardForcing;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.game.modes.SREMurderGameMode;
+import io.wifi.starrailexpress.game.modes.funny.draft.DraftRoleConstraints;
 import io.wifi.starrailexpress.game.roles.SpecialGameModeRoles;
 import io.wifi.starrailexpress.game.utils.RoleInstance;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -47,6 +50,7 @@ public class LightningDraftState {
     public static HashMap<UUID, Integer> PLAYER_SORT_WEIGHT = new HashMap<>();
     public static final Random random = new Random();
     public static final int PLAYER_SELECT_COUNT = 3;
+    public static final int MAX_REROLLS = 4;
     /** 第一轮（首次见到候选职业）的固定选择时限，单位 tick */
     public static final int FIRST_ROUND_TIME_LIMIT = 10 * 20;
     public final List<ServerPlayer> allPlayers;
@@ -76,6 +80,7 @@ public class LightningDraftState {
     // ===== 最终确认阶段 =====
     public boolean confirmRequired = false; // 是否要求每位玩家手动点击确认
     public final Set<UUID> confirmedPlayers = new HashSet<>(); // 已手动确认的玩家
+    public final Map<UUID, Integer> rerollCounts = new HashMap<>(); // 代价重随已使用次数
 
     // ===== 卡片追踪 =====
     private final Map<Integer, Integer> cardUsedCount = new HashMap<>();
@@ -134,34 +139,42 @@ public class LightningDraftState {
      *                                 志愿海选模式不需要：海选池的大小应当正好等于玩家人数）。
      */
     public void initializeRolePool(ServerLevel world, boolean addReplaceableCivilians) {
+        initializeRolePool(world, addReplaceableCivilians, Set.of());
+    }
+
+    public void initializeRolePool(ServerLevel world, boolean addReplaceableCivilians,
+            Set<ResourceLocation> bannedRoleIds) {
         rolePool.clear();
         canReplaceRole.clear();
+        Set<ResourceLocation> banned = bannedRoleIds == null ? Set.of() : bannedRoleIds;
 
         int killerCount = Math.max(1, RoleCountManager.getKillerCount(totalPlayers));
         int vigilanteCount = Math.max(0, RoleCountManager.getVigilanteCount(totalPlayers));
         int neutralsCount = Math.max(0, RoleCountManager.getNeutralCount(totalPlayers));
 
+        if (vigilanteCount > 0) {
+            Harpymodloader.setRoleMaximum(ModRoles.SHERIFF_ID, 100);
+        }
         HarpyModLoaderConfig config = HarpyModLoaderConfig.HANDLER.instance();
         boolean enableCivilianInPool = config.enableCivilianInPool;
+        if (enableCivilianInPool) {
+            Harpymodloader.setRoleMaximum(TMMRoles.CIVILIAN.getIdentifier(), 1);
+        }
 
         RoleAssignmentPool killerPool = RoleAssignmentPool.create("Killer",
-                role -> !Harpymodloader.VANNILA_ROLES.contains(role) &&
-                        !role.isOtherModeRole() &&
+                role -> DraftRoleConstraints.isAllowedInMainDraftPool(role, world, totalPlayers, banned) &&
                         role.canUseKiller() && !role.isNeutrals() && !role.isNeutralForKiller() &&
                         !role.isInnocent() &&
                         role != TMMRoles.CIVILIAN);
         RoleAssignmentPool vigilantePool = RoleAssignmentPool.create("Vigilante",
-                role -> !Harpymodloader.VANNILA_ROLES.contains(role) &&
-                        role.isVigilanteTeam() &&
-                        !role.isOtherModeRole());
+                role -> DraftRoleConstraints.isAllowedInMainDraftPool(role, world, totalPlayers, banned) &&
+                        role.isVigilanteTeam());
         RoleAssignmentPool neutralsPool = RoleAssignmentPool.create("Neutrals",
-                role -> !Harpymodloader.VANNILA_ROLES.contains(role) &&
-                        !role.isOtherModeRole() &&
+                role -> DraftRoleConstraints.isAllowedInMainDraftPool(role, world, totalPlayers, banned) &&
                         ((!role.canUseKiller() && !role.isInnocent()) || role.isNeutrals()) &&
                         role != TMMRoles.CIVILIAN);
         RoleAssignmentPool civilianPool = RoleAssignmentPool.create("Civilian",
-                role -> !Harpymodloader.VANNILA_ROLES.contains(role) &&
-                        !role.isOtherModeRole() &&
+                role -> DraftRoleConstraints.isAllowedInMainDraftPool(role, world, totalPlayers, banned) &&
                         !role.isVigilanteTeam() &&
                         !role.canUseKiller() &&
                         !role.isNeutrals() &&
@@ -198,11 +211,17 @@ public class LightningDraftState {
                     break;
             }
         }
+        killerCount = Math.max(0, killerCount);
+        vigilanteCount = Math.max(0, vigilanteCount);
+        neutralsCount = Math.max(0, neutralsCount);
 
-        List<RoleInstance> baseRoles = SREMurderGameMode.getAllRoles(
-                killerCount, vigilanteCount, neutralsCount,
-                totalPlayers, forceRoleCount,
-                killerPool, neutralsPool, vigilantePool, civilianPool, true, forcedRoles);
+        List<RoleInstance> baseRoles = DraftRoleConstraints.sanitizePostExpandPool(
+                SREMurderGameMode.getAllRoles(
+                        killerCount, vigilanteCount, neutralsCount,
+                        totalPlayers, forceRoleCount,
+                        killerPool, neutralsPool, vigilantePool, civilianPool, true, forcedRoles),
+                banned,
+                r -> DraftRoleConstraints.isAllowedByMapAndLobby(r, world, totalPlayers));
 
         for (RoleInstance inst : baseRoles) {
             if (inst.role() != null) {
@@ -214,7 +233,9 @@ public class LightningDraftState {
             List<SRERole> roster = rolePool.stream().map(RoleInstance::role).toList();
             // Keep administrator instances reserved ahead of card instances.
             List<RoleInstance> available = new ArrayList<>(baseRoles);
-            for (ServerPlayer player : allPlayers.stream().sorted(java.util.Comparator.comparing(ServerPlayer::getUUID)).toList()) {
+            List<ServerPlayer> shuffledForCards = new ArrayList<>(allPlayers);
+            Collections.shuffle(shuffledForCards, random);
+            for (ServerPlayer player : shuffledForCards) {
                 UUID id = player.getUUID();
                 if (Harpymodloader.FORCED_MODDED_ROLE.containsKey(id) || !FactionCardForcing.hasRoleTarget(id)) continue;
                 RoleInstance match = FactionCardForcing.findAvailableTarget(id, available, roster, world, totalPlayers);
@@ -223,6 +244,8 @@ public class LightningDraftState {
                     continue;
                 }
                 selectedRoles.put(id, match.role());
+                // 预留锁定的自定义卡玩家在左侧列表中保持暗显示，避免开局剧透
+                randomChoosers.add(id);
                 available.remove(match);
                 rolePool.remove(match);
                 remainingPlayerCount--;
@@ -230,9 +253,13 @@ public class LightningDraftState {
         }
         // 生成可替换职业列表（志愿海选模式不往池子里额外添加平民职业）
         if (addReplaceableCivilians) {
+            List<SRERole> baseRoleList = rolePool.stream().map(RoleInstance::role).toList();
             List<SRERole> replaceableTypes = new ArrayList<>(civilianPool.selectRoles(PLAYER_SELECT_COUNT - 1,
-                    role -> role.canBeRandomed(world)
-                            && role.opposingRoles.isEmpty() && !isSpecialInnocent(role)));
+                    role -> DraftRoleConstraints.isAllowedAsRandomBackup(role, world, totalPlayers)
+                            && !DraftRoleConstraints.isLinkedRole(role)
+                            && !DraftRoleConstraints.conflictsWithAny(role, baseRoleList)
+                            && !isSpecialInnocent(role)
+                            && !banned.contains(role.identifier())));
             int size = replaceableTypes.size();
             for (int i = 0; i < PLAYER_SELECT_COUNT - 1 - size; i++) {
                 replaceableTypes.add(TMMRoles.CIVILIAN);
@@ -415,10 +442,15 @@ public class LightningDraftState {
             if (forcedRole != null) {
                 Optional<RoleInstance> match = remainingDrawn.stream()
                         .filter(ri -> ri.role() == forcedRole).findFirst();
-                match.ifPresent(ri -> {
-                    candidateMap.get(playerId).add(ri);
-                    remainingDrawn.remove(ri);
-                });
+                if (match.isPresent()) {
+                    candidateMap.get(playerId).add(match.get());
+                    remainingDrawn.remove(match.get());
+                } else {
+                    rolePool.stream()
+                            .filter(ri -> ri.role() == forcedRole && !lockedInstanceIds.contains(ri.uuid()))
+                            .findFirst()
+                            .ifPresent(ri -> candidateMap.get(playerId).add(ri));
+                }
             }
         }
 
@@ -531,6 +563,68 @@ public class LightningDraftState {
             finishRound(world);
         }
         return true;
+    }
+
+    public boolean rerollCandidates(ServerLevel world, UUID playerUuid) {
+        boolean ok = rerollCandidatesCore(playerUuid);
+        if (ok && world != null) {
+            ServerPlayer player = world.getServer().getPlayerList().getPlayer(playerUuid);
+            if (player != null) {
+                RoleUtils.playSound(player, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.MASTER, 1.0f, 1.25f);
+            }
+        }
+        return ok;
+    }
+
+    public boolean rerollCandidatesCore(UUID playerUuid) {
+        if (!isSelecting || !roundCandidates.containsKey(playerUuid))
+            return false;
+        int used = rerollCounts.getOrDefault(playerUuid, 0);
+        if (used >= MAX_REROLLS)
+            return false;
+        List<RoleInstance> oldCandidates = roundCandidates.get(playerUuid);
+        if (oldCandidates == null)
+            return false;
+        Set<UUID> oldIds = new HashSet<>();
+        for (RoleInstance ri : oldCandidates) {
+            lockedInstanceIds.remove(ri.uuid());
+            oldIds.add(ri.uuid());
+        }
+        List<RoleInstance> unlocked = new ArrayList<>();
+        for (RoleInstance ri : rolePool) {
+            if (!lockedInstanceIds.contains(ri.uuid()) && !oldIds.contains(ri.uuid())) {
+                unlocked.add(ri);
+            }
+        }
+        if (unlocked.isEmpty()) {
+            // 池中已无其它可换候选时恢复旧锁且不扣除重随次数
+            for (RoleInstance ri : oldCandidates) {
+                lockedInstanceIds.add(ri.uuid());
+            }
+            return false;
+        }
+        Collections.shuffle(unlocked, random);
+        int targetSize = Math.min(PLAYER_SELECT_COUNT, unlocked.size());
+        List<RoleInstance> nextCandidates = new ArrayList<>(unlocked.subList(0, targetSize));
+        for (RoleInstance ri : nextCandidates) {
+            lockedInstanceIds.add(ri.uuid());
+        }
+        roundCandidates.put(playerUuid, nextCandidates);
+        rerollCounts.put(playerUuid, used + 1);
+        return true;
+    }
+
+    public Map<UUID, Integer> getRemainingRerollsMap() {
+        Map<UUID, Integer> map = new LinkedHashMap<>();
+        for (UUID id : playerOrder) {
+            int used = rerollCounts.getOrDefault(id, 0);
+            map.put(id, Math.max(0, MAX_REROLLS - used));
+        }
+        return map;
+    }
+
+    public Map<UUID, Integer> getUsedRerollsMap() {
+        return new LinkedHashMap<>(rerollCounts);
     }
 
     private void finishRound(ServerLevel world) {

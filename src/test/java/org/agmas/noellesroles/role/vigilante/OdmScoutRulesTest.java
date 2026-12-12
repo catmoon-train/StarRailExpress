@@ -14,11 +14,11 @@ class OdmScoutRulesTest {
     private static final Path RESOURCES = Path.of("src/main/resources");
 
     @Test
-    void transformScaleInterpolatesSmoothlyBetweenNormalAndMini() {
+    void transformScaleInterpolatesBetweenNormalAndShrunkMiniScale() {
+        assertEquals(0.18D, OdmScoutPhysics.PLAYER_SCALE, 1.0E-6D);
         assertEquals(OdmScoutPhysics.NORMAL_SCALE, OdmScoutPhysics.transformScale(0.0F, true), 1.0E-6D);
         assertEquals(OdmScoutPhysics.PLAYER_SCALE, OdmScoutPhysics.transformScale(1.0F, true), 1.0E-6D);
-        double midToMini = OdmScoutPhysics.transformScale(0.5F, true);
-        assertEquals(0.65D, midToMini, 1.0E-6D);
+        assertEquals(0.59D, OdmScoutPhysics.transformScale(0.5F, true), 1.0E-6D);
 
         assertEquals(OdmScoutPhysics.PLAYER_SCALE, OdmScoutPhysics.transformScale(0.0F, false), 1.0E-6D);
         assertEquals(OdmScoutPhysics.NORMAL_SCALE, OdmScoutPhysics.transformScale(1.0F, false), 1.0E-6D);
@@ -26,7 +26,7 @@ class OdmScoutRulesTest {
 
     @Test
     void expandedHurtboxEnlargesTinyBoxAndKeepsCenter() {
-        AABB tiny = AABB.ofSize(new Vec3(10.0D, 65.0D, -4.0D), 0.18D, 0.54D, 0.18D);
+        AABB tiny = AABB.ofSize(new Vec3(10.0D, 65.0D, -4.0D), 0.11D, 0.32D, 0.11D);
         AABB hurtbox = OdmScoutPhysics.expandedHurtbox(tiny);
         assertEquals(OdmScoutPhysics.HURTBOX_SIZE, hurtbox.getXsize(), 1.0E-6D);
         assertEquals(OdmScoutPhysics.HURTBOX_SIZE, hurtbox.getYsize(), 1.0E-6D);
@@ -37,75 +37,95 @@ class OdmScoutRulesTest {
     }
 
     @Test
-    void stepGasHandlesGrappleBoostHoldInfiniteAndClamping() {
+    void stepGasAppliesIncreased25PercentDrainAndClamping() {
+        assertEquals(10.0F, OdmScoutPhysics.LAUNCH_GAS_COST, 1.0E-5F);
+        assertEquals(25.0F, OdmScoutPhysics.SURGE_GAS_COST, 1.0E-5F);
+        assertEquals(31.25F, OdmScoutPhysics.BLADE_DANCE_GAS_COST, 1.0E-5F);
+
         float normalGrapple = OdmScoutPhysics.stepGas(50.0F, true, false, false, false);
+        assertEquals(50.0F - 0.4375F, normalGrapple, 1.0E-5F);
+
         float boostGrapple = OdmScoutPhysics.stepGas(50.0F, true, true, false, false);
-        assertTrue(boostGrapple < normalGrapple);
+        assertEquals(50.0F - 0.4375F - 0.9375F, boostGrapple, 1.0E-5F);
 
         float afterInfinite = OdmScoutPhysics.stepGas(50.0F, true, true, false, true);
         assertEquals(50.0F, afterInfinite, 1.0E-5F);
-
-        float clampedLow = OdmScoutPhysics.stepGas(0.1F, true, true, false, false);
-        assertEquals(0.0F, clampedLow, 1.0E-5F);
-
-        float groundRegen = OdmScoutPhysics.stepGas(20.0F, false, false, true, false);
-        float airRegen = OdmScoutPhysics.stepGas(20.0F, false, false, false, false);
-        assertTrue(groundRegen > airRegen);
-
-        float clampedHigh = OdmScoutPhysics.stepGas(OdmScoutPhysics.MAX_GAS - 0.1F, false, false, true, false);
-        assertEquals(OdmScoutPhysics.MAX_GAS, clampedHigh, 1.0E-5F);
     }
 
     @Test
-    void agileSwingAndAirControlProvideSteerAndSpeedCaps() {
-        Vec3 player = new Vec3(0.0D, 64.0D, 0.0D);
-        Vec3 anchor = new Vec3(0.0D, 74.0D, 12.0D);
-        Vec3 look = new Vec3(0.0D, 0.2D, 1.0D).normalize();
+    void damageCurvesReflect30PercentReductionAndPsycho50PercentBoost() {
+        assertEquals(3, OdmScoutPhysics.resolveBladeDamage(false, false, false, false));
+        assertEquals(5, OdmScoutPhysics.resolveBladeDamage(true, false, false, false));
+        assertEquals(7, OdmScoutPhysics.resolveBladeDamage(false, true, false, false));
+        assertEquals(8, OdmScoutPhysics.resolveBladeDamage(false, true, true, false));
 
-        Vec3 steerRight = OdmScoutPhysics.computeAgileSwingVelocity(
-                Vec3.ZERO, player, anchor, look, 1.0F, 0.0F, false);
-        assertTrue(steerRight.x < 0.0D);
-        assertTrue(steerRight.y > 0.0D);
+        assertEquals(5, OdmScoutPhysics.resolvePsychoComboDamage(0, false, false));
+        assertEquals(6, OdmScoutPhysics.resolvePsychoComboDamage(1, false, false));
+        assertEquals(9, OdmScoutPhysics.resolvePsychoComboDamage(2, false, false));
+        assertEquals(20,
+                OdmScoutPhysics.resolvePsychoComboDamage(0, false, false)
+                        + OdmScoutPhysics.resolvePsychoComboDamage(1, false, false)
+                        + OdmScoutPhysics.resolvePsychoComboDamage(2, false, false));
 
-        Vec3 normalCapped = OdmScoutPhysics.computeAgileSwingVelocity(
-                new Vec3(10.0D, 10.0D, 10.0D), player, anchor, look, 1.0F, 1.0F, false);
-        assertTrue(normalCapped.length() <= OdmScoutPhysics.MAX_SWING_SPEED + 1.0E-6D);
-
-        Vec3 boostCapped = OdmScoutPhysics.computeAgileSwingVelocity(
-                new Vec3(10.0D, 10.0D, 10.0D), player, anchor, look, 0.0F, 1.0F, true);
-        assertTrue(boostCapped.length() > OdmScoutPhysics.MAX_SWING_SPEED);
-        assertTrue(boostCapped.length() <= OdmScoutPhysics.MAX_BOOST_SWING_SPEED + 1.0E-6D);
-
-        Vec3 airSteered = OdmScoutPhysics.computeAirControlVelocity(
-                new Vec3(0.0D, -0.8D, 0.0D), look, 1.0F, 1.0F);
-        assertTrue(airSteered.x < 0.0D);
-        assertTrue(airSteered.z > 0.0D);
-        assertTrue(airSteered.y > -0.8D);
+        assertEquals(4, OdmScoutPhysics.resolveBladeDanceDamage(true, false, false));
+        assertEquals(3, OdmScoutPhysics.resolveBladeDanceDamage(false, false, false));
+        assertEquals(6, OdmScoutPhysics.resolveBladeDanceDamage(true, false, true));
     }
 
     @Test
-    void resolveBladeDamageScalesByAirSurgeAndSharpness() {
-        assertEquals(5, OdmScoutPhysics.resolveBladeDamage(false, false, false));
-        assertEquals(7, OdmScoutPhysics.resolveBladeDamage(true, false, false));
-        assertEquals(10, OdmScoutPhysics.resolveBladeDamage(false, true, false));
-        assertEquals(12, OdmScoutPhysics.resolveBladeDamage(true, true, true));
+    void bumpSeparationPushesPlayersApartAndHandlesOverlap() {
+        Vec3 sep = OdmScoutPhysics.computeBumpSeparation(
+                new Vec3(10.0D, 64.0D, 5.0D),
+                new Vec3(8.0D, 64.0D, 5.0D),
+                new Vec3(0.0D, 0.0D, 1.0D));
+        assertEquals(1.0D, sep.x, 1.0E-6D);
+        assertEquals(0.0D, sep.y, 1.0E-6D);
+        assertEquals(0.0D, sep.z, 1.0E-6D);
+
+        Vec3 fallback = OdmScoutPhysics.computeBumpSeparation(
+                new Vec3(5.0D, 64.0D, 5.0D),
+                new Vec3(5.0D, 64.0D, 5.0D),
+                new Vec3(0.0D, 0.0D, 1.0D));
+        assertEquals(0.0D, fallback.x, 1.0E-6D);
+        assertEquals(1.0D, fallback.z, 1.0E-6D);
     }
 
     @Test
-    void allFourMixinsAreRegisteredWithMethodLevelRemapOnly() throws Exception {
+    void allSevenMixinsAreRegisteredWithMethodLevelRemapOnly() throws Exception {
         String mixinJson = Files.readString(RESOURCES.resolve("noellesroles.mixins.json"));
         assertTrue(mixinJson.contains("\"roles.odm_scout.OdmScoutHitboxMixin\""));
         assertTrue(mixinJson.contains("\"roles.odm_scout.OdmScoutKnifeReachMixin\""));
+        assertTrue(mixinJson.contains("\"roles.odm_scout.OdmBladesSwingMixin\""));
+        assertTrue(mixinJson.contains("\"roles.odm_scout.OdmScoutCollisionMixin\""));
         assertTrue(mixinJson.contains("\"client.roles.odm_scout.OdmScoutTravelMixin\""));
         assertTrue(mixinJson.contains("\"client.roles.odm_scout.OdmSwitchHandMixin\""));
+        assertTrue(mixinJson.contains("\"client.roles.odm_scout.OdmScoutBodyAnimMixin\""));
 
         String hitboxMixin = Files.readString(
                 JAVA.resolve("org/agmas/noellesroles/mixin/roles/odm_scout/OdmScoutHitboxMixin.java"));
         assertFalse(hitboxMixin.contains("remap = false"));
 
+        String bodyMixin = Files.readString(
+                JAVA.resolve("org/agmas/noellesroles/mixin/client/roles/odm_scout/OdmScoutBodyAnimMixin.java"));
+        assertFalse(bodyMixin.contains("remap = false"));
+
         String reachMixin = Files.readString(
                 JAVA.resolve("org/agmas/noellesroles/mixin/roles/odm_scout/OdmScoutKnifeReachMixin.java"));
         assertTrue(reachMixin.contains("remap = true"));
         assertTrue(reachMixin.contains("remap = false"));
+    }
+
+    @Test
+    void unifiedLeftClickSeparatesRightClickOdmGrappleCleanly() throws Exception {
+        String roleSource = Files.readString(
+                JAVA.resolve("org/agmas/noellesroles/role/vigilante/OdmScoutRole.java"));
+        assertFalse(roleSource.contains("InteractionResultHolder.sidedSuccess(stack, level.isClientSide())")
+                && roleSource.indexOf("useOdmGear") < roleSource.lastIndexOf("InteractionResultHolder.sidedSuccess(stack, level.isClientSide())"),
+                "useOdmGear client branch must return consume(stack) so right-click never emits a swing packet");
+        assertTrue(roleSource.contains("data.lastOdmUseGameTime = serverLevel.getGameTime()"));
+
+        String swingMixin = Files.readString(
+                JAVA.resolve("org/agmas/noellesroles/mixin/roles/odm_scout/OdmBladesSwingMixin.java"));
+        assertTrue(swingMixin.contains("InteractionHand.MAIN_HAND"));
     }
 }

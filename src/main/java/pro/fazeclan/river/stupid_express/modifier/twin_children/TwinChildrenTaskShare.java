@@ -112,6 +112,10 @@ public final class TwinChildrenTaskShare {
             component.parallelTaskTypes.clear();
         }
         component.sync();
+        if (toComplete instanceof SREPlayerTaskComponent.MinigameTask mt) {
+            SREPlayerTaskComponent.applyMinigameMoodRewards(partner, partner.blockPosition(),
+                    SREPlayerMinigameTaskComponent.getMinigameTokenReward(partner.level()), mt.getMinigameId());
+        }
     }
 
     private static void completeMinigameTaskIfPresent(ServerPlayer partner) {
@@ -120,7 +124,7 @@ public final class TwinChildrenTaskShare {
             return;
         }
         minigame.onMinigameBlockCompleted(partner, partner.blockPosition(),
-                GameConstants.MINIGAME_TASK_TOKEN_REWARD, minigame.targetMinigameId);
+                SREPlayerMinigameTaskComponent.getMinigameTokenReward(partner.level()), minigame.targetMinigameId);
     }
 
     private static void clearSceneTask(ServerPlayer partner, Task taskType) {

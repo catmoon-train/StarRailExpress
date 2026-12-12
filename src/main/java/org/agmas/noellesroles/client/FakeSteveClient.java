@@ -121,7 +121,6 @@ public final class FakeSteveClient {
         }
         input.jumping = motion.jump;
         input.shiftKeyDown = motion.crouch;
-        client.player.setSprinting(motion.sprint);
         client.player.setYRot(FakeSteveMotionPolicy.turnToward(
                 client.player.getYRot(), motion.targetYaw));
         client.player.setYHeadRot(client.player.getYRot());
@@ -129,6 +128,9 @@ public final class FakeSteveClient {
                 client.player.getXRot(), motion.targetPitch));
         var local = FakeSteveMotionPolicy.reframe(motion.forward, motion.strafe,
                 motion.targetYaw, client.player.getYRot());
+        boolean canSprint = motion.sprint && !motion.crouch && local.forward() >= 0.75F
+                && Math.abs(Mth.wrapDegrees(motion.targetYaw - client.player.getYRot())) <= 50.0F;
+        client.player.setSprinting(canSprint);
         input.forwardImpulse = local.forward();
         input.leftImpulse = local.strafe();
         input.up = local.forward() > 0.0F;

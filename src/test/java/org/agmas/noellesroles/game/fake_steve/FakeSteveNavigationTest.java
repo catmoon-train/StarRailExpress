@@ -130,6 +130,41 @@ class FakeSteveNavigationTest {
     }
 
     @Test
+    void passedSegmentSkipsOvershotAndBehindWaypoints() {
+        assertTrue(FakeSteveTraversalPolicy.passedSegment(0.8, 0.2, 0.5, 0.5, 4.5, 0.5));
+        assertTrue(FakeSteveTraversalPolicy.passedSegment(2.0, 0.6, 0.5, 0.5, 4.5, 0.5));
+        assertFalse(FakeSteveTraversalPolicy.passedSegment(-1.5, 0.5, 0.5, 0.5, 4.5, 0.5));
+        assertTrue(FakeSteveTraversalPolicy.reachedWaypoint(0.55, 0.0, 0.1, true));
+        assertFalse(FakeSteveTraversalPolicy.reachedWaypoint(0.55, 0.0, 0.1, false));
+    }
+
+    @Test
+    void highSpeedLeaseAcceptsContinuousProgressToRouteAnchor() {
+        double anchorX = 4.5;
+        double anchorZ = 0.5;
+        var lease = new FakeSteveMotionPolicy.Lease(1L, 100L, anchorX, anchorZ, 3.5D, 1.65D);
+        double x = -1.0;
+        for (int step = 0; step < 10; step++) {
+            double nextX = x + 0.45;
+            assertTrue(FakeSteveMotionPolicy.accepts(lease, 10L + step, x, 0.5, nextX, 0.5),
+                    "Speed II 沿路线推进不应被租约误杀: step=" + step);
+            x = nextX;
+        }
+    }
+
+    @Test
+    void fleeTriggersModeAndHuntPreemptsFlee() {
+        var brain = new FakeSteveBrain();
+        var flee = brain.tick(new FakeSteveBrain.PerceptionSnapshot(
+                2, false, false, false, false, false, false, true, false, true));
+        assertEquals(AgentMode.FLEE, flee.mode());
+        assertTrue(flee.followTarget());
+        var hunt = brain.tick(new FakeSteveBrain.PerceptionSnapshot(
+                2, false, false, false, false, false, false, true, true, true));
+        assertEquals(AgentMode.HUNT, hunt.mode());
+    }
+
+    @Test
     void turningCameraDoesNotRotateWorldSpaceMovement() {
         for (float desired : new float[] {0, 90, -90, 179}) {
             for (float current : new float[] {0, 45, -90, -179}) {

@@ -24,6 +24,7 @@ import io.wifi.starrailexpress.network.PacketTracker;
 import io.wifi.starrailexpress.network.SecurityCameraModePayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -49,13 +50,20 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.agmas.noellesroles.content.entity.PortableCameraEntity;
+import org.agmas.noellesroles.init.ModEntities;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesArenaViewer;
 import org.jetbrains.annotations.Nullable;
 
 import java.awt.*;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinctShowableInterface {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -72,6 +80,22 @@ public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinc
     // public static float currentPitch = 0.0f; // 记录当前视角的pitch偏移量
 
     public static int lastCameraId = -1;
+
+    private static final Map<UUID, PlayerCameraSession> PLAYER_SESSIONS = new ConcurrentHashMap<>();
+
+    private static final class PlayerCameraSession {
+        int cycleIndex = -1;
+        @Nullable
+        UUID viewingPortableCameraUuid;
+    }
+
+    public sealed interface CameraTarget permits CameraTarget.Fixed, CameraTarget.Portable {
+        record Fixed(BlockPos monitorPos, BlockPos cameraPos) implements CameraTarget {
+        }
+
+        record Portable(PortableCameraEntity entity, @Nullable BlockPos monitorPos) implements CameraTarget {
+        }
+    }
 
     public SecurityMonitorBlock(BlockBehaviour.Properties settings) {
         super(settings);
@@ -155,25 +179,112 @@ public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinc
         }
     }
 
-    public static boolean openMonitorRemotely(net.minecraft.server.level.ServerPlayer player, BlockPos monitorPos) {
+    public static List<PortableCameraEntity> collectPortableCameras(ServerLevel level, @Nullable UUID preferOwner) {
+        List<PortableCameraEntity> list = new ArrayList<>(
+                level.getEntities(ModEntities.PORTABLE_CAMERA, entity -> !entity.isRemoved()));
+        list.sort(Comparator
+                .comparing((PortableCameraEntity cam) -> preferOwner == null
+                        || cam.getOwnerUuid().map(preferOwner::equals).orElse(false) ? 0 : 1)
+                .thenComparingInt(PortableCameraEntity::getId));
+        return list;
+    }
+
+    public static boolean openMonitorRemotely(ServerPlayer player, BlockPos monitorPos) {
         Level world = player.level();
+        if (!(world instanceof ServerLevel serverLevel)) {
+            return false;
+        }
         BlockEntity blockEntity = world.getBlockEntity(monitorPos);
         if (!(blockEntity instanceof SecurityMonitorBlockEntity monitorEntity)) {
             player.displayClientMessage(Component.literal("绑定的监控器不存在或已损坏").withStyle(ChatFormatting.RED), true);
             return false;
         }
 
-        List<BlockPos> cameraPositions = monitorEntity.getCameraPositions();
-        if (cameraPositions.isEmpty()) {
+        List<CameraTarget> targets = new ArrayList<>();
+        for (BlockPos offset : monitorEntity.getCameraPositions()) {
+            targets.add(new CameraTarget.Fixed(monitorPos, AddBlockPosOffset(monitorPos, offset)));
+        }
+        for (PortableCameraEntity portable : collectPortableCameras(serverLevel, player.getUUID())) {
+            targets.add(new CameraTarget.Portable(portable, monitorPos));
+        }
+        if (targets.isEmpty()) {
             player.displayClientMessage(Component.literal("此监控器未连接任何摄像头").withStyle(ChatFormatting.RED), true);
+            return false;
+        }
+        return openCameraSequence(player, targets);
+    }
+
+    public static boolean openCameraSequence(ServerPlayer player, List<CameraTarget> targets) {
+        if (targets.isEmpty() || !(player.level() instanceof ServerLevel serverLevel)) {
             return false;
         }
         RivalBladesArenaViewer.stopViewing(player);
 
-        currentMonitorPos = monitorPos;
-        cycleToNextCamera(player, cameraPositions);
-        enterSecurityMode(player);
-        return true;
+        PlayerCameraSession session = PLAYER_SESSIONS.computeIfAbsent(player.getUUID(), id -> new PlayerCameraSession());
+        int nextIndex = (session.cycleIndex + 1) % targets.size();
+        session.cycleIndex = nextIndex;
+        CameraTarget target = targets.get(nextIndex);
+
+        if (target instanceof CameraTarget.Fixed fixed) {
+            session.viewingPortableCameraUuid = null;
+            BlockPos cameraPos = fixed.cameraPos();
+            BlockPos monitorPos = fixed.monitorPos();
+            currentMonitorPos = monitorPos;
+            currentCameraPos = cameraPos;
+            lastCameraId = nextIndex;
+            float baseYaw = 0.0F;
+            BlockState blockState = serverLevel.getBlockState(cameraPos);
+            if (blockState.getBlock() instanceof CameraBlock) {
+                Direction cameraFacing = blockState.getValue(CameraBlock.FACING);
+                baseYaw = getBaseYawFromDirection(cameraFacing);
+                player.displayClientMessage(Component.literal("切换到摄像头 " + (nextIndex + 1) +
+                        ": X=" + cameraPos.getX() + ", Y=" + cameraPos.getY() +
+                        ", Z=" + cameraPos.getZ() + ", 方向=" + cameraFacing.getName())
+                        .withStyle(ChatFormatting.AQUA),
+                        true);
+            } else {
+                player.displayClientMessage(Component.literal("切换到摄像头 " + (nextIndex + 1) +
+                        ": X=" + cameraPos.getX() + ", Y=" + cameraPos.getY() +
+                        ", Z=" + cameraPos.getZ()).withStyle(ChatFormatting.AQUA), true);
+            }
+            currentYaw = baseYaw;
+            ServerPlayNetworking.send(player,
+                    new SecurityCameraModePayload(true, cameraPos, monitorPos, baseYaw, nextIndex));
+            org.agmas.noellesroles.game.roles.innocence.central_control.CentralControlRole
+                    .onCameraViewed(player, cameraPos);
+            SecurityCameraChunkTickets.trackForPlayer(serverLevel, player, cameraPos);
+            return true;
+        }
+
+        if (target instanceof CameraTarget.Portable portable) {
+            PortableCameraEntity camera = portable.entity();
+            if (camera.isRemoved()) {
+                return false;
+            }
+            session.viewingPortableCameraUuid = camera.getUUID();
+            BlockPos blockPos = camera.blockPosition();
+            currentMonitorPos = portable.monitorPos();
+            currentCameraPos = blockPos;
+            currentYaw = camera.getCameraYaw();
+            lastCameraId = nextIndex;
+            org.agmas.noellesroles.game.roles.innocence.central_control.CentralControlRole
+                    .onCameraViewStopped(player);
+            SecurityCameraChunkTickets.trackForPlayer(serverLevel, player, blockPos);
+            ServerPlayNetworking.send(player, SecurityCameraModePayload.portable(
+                    camera.getId(),
+                    blockPos,
+                    portable.monitorPos(),
+                    camera.getCameraEyePos(),
+                    camera.getCameraYaw(),
+                    camera.getCameraPitch(),
+                    nextIndex));
+            player.displayClientMessage(
+                    Component.translatable("message.noellesroles.portable_camera.switched",
+                            blockPos.getX(), blockPos.getY(), blockPos.getZ()).withStyle(ChatFormatting.AQUA),
+                    true);
+            return true;
+        }
+        return false;
     }
 
     public static void cycleToNextCamera(Player player, List<BlockPos> cameraPositions) {
@@ -257,6 +368,7 @@ public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinc
 
     public static void exitSecurityMode(net.minecraft.server.level.ServerPlayer player) {
         if (RivalBladesArenaViewer.stopViewing(player)) return;
+        PLAYER_SESSIONS.remove(player.getUUID());
         leaveCameraTracking(player);
         currentCameraPos = null;
         currentCameraOffset = null;
@@ -269,6 +381,52 @@ public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinc
         // 退出监控模式后通知客户端。
         PacketTracker.sendToClient(player,
                 new SecurityCameraModePayload(false, BlockPos.ZERO, BlockPos.ZERO, currentYaw, -1));
+    }
+
+    public static void exitViewersOfPortableCamera(ServerLevel level, UUID cameraUuid) {
+        if (level == null || cameraUuid == null) {
+            return;
+        }
+        List<ServerPlayer> viewers = new ArrayList<>();
+        for (var entry : PLAYER_SESSIONS.entrySet()) {
+            if (cameraUuid.equals(entry.getValue().viewingPortableCameraUuid)) {
+                ServerPlayer player = level.getServer().getPlayerList().getPlayer(entry.getKey());
+                if (player != null && player.level() == level) {
+                    viewers.add(player);
+                } else {
+                    PLAYER_SESSIONS.remove(entry.getKey());
+                }
+            }
+        }
+        for (ServerPlayer viewer : viewers) {
+            exitSecurityMode(viewer);
+        }
+    }
+
+    public static void clearAllSessions(ServerLevel level) {
+        if (level == null) {
+            return;
+        }
+        List<ServerPlayer> viewers = new ArrayList<>();
+        for (UUID uuid : new ArrayList<>(PLAYER_SESSIONS.keySet())) {
+            ServerPlayer player = level.getServer().getPlayerList().getPlayer(uuid);
+            if (player != null && player.level() == level) {
+                viewers.add(player);
+            } else {
+                PLAYER_SESSIONS.remove(uuid);
+            }
+        }
+        for (ServerPlayer viewer : viewers) {
+            exitSecurityMode(viewer);
+        }
+    }
+
+    public static void onPlayerDisconnect(ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+        PLAYER_SESSIONS.remove(player.getUUID());
+        leaveCameraTracking(player);
     }
 
     /** 斗场观战与普通监控都使用区块追踪；切换时只解除当前玩家的普通监控登记。 */

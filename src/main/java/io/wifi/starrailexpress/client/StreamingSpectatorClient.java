@@ -132,8 +132,11 @@ public final class StreamingSpectatorClient {
 
         int screenHeight = client.getWindow().getGuiScaledHeight();
         Player target = targetUuid == null ? null : client.level.getPlayerByUUID(targetUuid);
+        boolean viewportShifted = window.getGuiScaledWidth() < screenWidth - 2;
         guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(-(double) screenWidth / 4d, 0, 0);
+        if (viewportShifted) {
+            guiGraphics.pose().translate(-(double) screenWidth / 4d, 0, 0);
+        }
         renderSidebar(guiGraphics, font, screenWidth, screenHeight, target);
         guiGraphics.pose().popPose();
         renderTargetHotbar(guiGraphics, font, screenWidth, screenHeight);
@@ -193,8 +196,11 @@ public final class StreamingSpectatorClient {
                     wrapWidth, GOLD_MUTED, 0, 1.0F);
         }
 
-        // 黑色背景（全高）
-        guiGraphics.fill(0, 0, panelWidth, screenHeight, 0xFF000000);
+        // 黑金半透明磨砂侧边栏与 1px 铜金边线
+        guiGraphics.fillGradient(0, 0, panelWidth, screenHeight, 0xCC14100B, 0xDE080604);
+        guiGraphics.fill(panelWidth, 0, panelWidth + 3, screenHeight, PANEL_SHADOW);
+        guiGraphics.fill(panelWidth - 1, 0, panelWidth, screenHeight, PANEL_BORDER);
+        guiGraphics.fill(0, 0, Math.max(0, panelWidth - 1), 2, 0xAAFFDA76);
 
         // 绘制文本
         int y = margin;

@@ -25,38 +25,75 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class SmallDoorAnimations {
+  public static float mechanicalPlugProgress(float t) {
+    if (t <= 0.0f) {
+      return 0.0f;
+    }
+    if (t >= 1.0f) {
+      return 1.0f;
+    }
+    if (t < 0.15f) {
+      float u = t / 0.15f;
+      return 0.08f * u * u;
+    }
+    if (t < 0.78f) {
+      float u = (t - 0.15f) / 0.63f;
+      float s = u * u * (3.0f - 2.0f * u);
+      return 0.08f + 0.84f * s;
+    }
+    float u = (t - 0.78f) / 0.22f;
+    float eased = 1.0f - (1.0f - u) * (1.0f - u);
+    return 0.92f + 0.08f * eased;
+  }
+
   public static final AnimationDefinition OPEN = AnimationDefinition.Builder.withLength(1f)
       .addAnimation("Door",
           new AnimationChannel(AnimationChannel.Targets.POSITION,
-              new Keyframe(0.1f, KeyframeAnimations.posVec(0f, 0f, 0f),
-                  Interpolations.EASE_OUT_EXPO),
-              new Keyframe(0.7f, KeyframeAnimations.posVec(14f, 0f, 0f),
-                  Interpolations.EASE_OUT_EXPO)))
+              new Keyframe(0.05f, KeyframeAnimations.posVec(0f, 0f, 0f),
+                  Interpolations.EASE_OUT_CUBIC),
+              new Keyframe(0.18f, KeyframeAnimations.posVec(1.4f, 0f, 0f),
+                  Interpolations.EASE_IN_OUT_CUBIC),
+              new Keyframe(0.68f, KeyframeAnimations.posVec(12.8f, 0f, 0f),
+                  Interpolations.EASE_OUT_QUARTIC),
+              new Keyframe(0.88f, KeyframeAnimations.posVec(14f, 0f, 0f),
+                  Interpolations.EASE_OUT_CUBIC)))
       .build();
   public static final AnimationDefinition CLOSE = AnimationDefinition.Builder.withLength(1f)
       .addAnimation("Door",
           new AnimationChannel(AnimationChannel.Targets.POSITION,
-              new Keyframe(0.1f, KeyframeAnimations.posVec(14f, 0f, 0f),
-                  Interpolations.EASE_OUT_EXPO),
-              new Keyframe(0.7f, KeyframeAnimations.posVec(0f, 0f, 0f),
-                  Interpolations.EASE_OUT_EXPO)))
+              new Keyframe(0.05f, KeyframeAnimations.posVec(14f, 0f, 0f),
+                  Interpolations.EASE_OUT_CUBIC),
+              new Keyframe(0.18f, KeyframeAnimations.posVec(12.8f, 0f, 0f),
+                  Interpolations.EASE_IN_OUT_CUBIC),
+              new Keyframe(0.68f, KeyframeAnimations.posVec(1.4f, 0f, 0f),
+                  Interpolations.EASE_OUT_QUARTIC),
+              new Keyframe(0.88f, KeyframeAnimations.posVec(0f, 0f, 0f),
+                  Interpolations.EASE_OUT_CUBIC)))
       .build();
 
   public static final AnimationDefinition UP_OPEN = AnimationDefinition.Builder.withLength(1f)
       .addAnimation("UpDoor",
           new AnimationChannel(AnimationChannel.Targets.POSITION,
-              new Keyframe(0.1f, KeyframeAnimations.posVec(0f, 0f, 0f),
-                  Interpolations.EASE_OUT_EXPO),
-              new Keyframe(0.7f, KeyframeAnimations.posVec(0f, 30f, 0f),
-                  Interpolations.EASE_OUT_EXPO)))
+              new Keyframe(0.05f, KeyframeAnimations.posVec(0f, 0f, 0f),
+                  Interpolations.EASE_OUT_CUBIC),
+              new Keyframe(0.18f, KeyframeAnimations.posVec(0f, 3.0f, 0f),
+                  Interpolations.EASE_IN_OUT_CUBIC),
+              new Keyframe(0.68f, KeyframeAnimations.posVec(0f, 27.6f, 0f),
+                  Interpolations.EASE_OUT_QUARTIC),
+              new Keyframe(0.88f, KeyframeAnimations.posVec(0f, 30f, 0f),
+                  Interpolations.EASE_OUT_CUBIC)))
       .build();
   public static final AnimationDefinition UP_CLOSE = AnimationDefinition.Builder.withLength(1f)
       .addAnimation("UpDoor",
           new AnimationChannel(AnimationChannel.Targets.POSITION,
-              new Keyframe(0.1f, KeyframeAnimations.posVec(0f, 30f, 0f),
-                  Interpolations.EASE_OUT_EXPO),
-              new Keyframe(0.7f, KeyframeAnimations.posVec(0f, 0f, 0f),
-                  Interpolations.EASE_OUT_EXPO)))
+              new Keyframe(0.05f, KeyframeAnimations.posVec(0f, 30f, 0f),
+                  Interpolations.EASE_OUT_CUBIC),
+              new Keyframe(0.18f, KeyframeAnimations.posVec(0f, 27.6f, 0f),
+                  Interpolations.EASE_IN_OUT_CUBIC),
+              new Keyframe(0.68f, KeyframeAnimations.posVec(0f, 3.0f, 0f),
+                  Interpolations.EASE_OUT_QUARTIC),
+              new Keyframe(0.88f, KeyframeAnimations.posVec(0f, 0f, 0f),
+                  Interpolations.EASE_OUT_CUBIC)))
       .build();
   // 开关门动态生成动画（1/4圆弧，修正凹凸性，加速版）
   public static final AnimationDefinition PLANE_OPEN;
@@ -71,11 +108,11 @@ public class SmallDoorAnimations {
     List<Keyframe> openKeyframes = new ArrayList<>();
     for (int i = 0; i < keyframeCount; i++) {
       float t = i / (float) (keyframeCount - 1); // 0..1
-      float angle = (float) (Math.PI / 2 * t); // 0 到 90度
+      float eased = mechanicalPlugProgress(t);
+      float angle = (float) (Math.PI / 2 * eased); // 0 到 90度（气动解锁→中段推进→终端阻尼缓冲）
       // 修正凹凸性：先向外 (Z) 再向右 (X)
       float x = startX + (endX - startX) * (float) (1 - Math.cos(angle));
       float z = startZ + (endZ - startZ) * (float) Math.sin(angle);
-      // 测试：t=0.5时，x≈0.2929*endX≈4.1，z≈0.7071*endZ≈4.95 → 先向外后向右
       Vector3f pos = KeyframeAnimations.posVec(x, 0f, z);
       float time = i * (duration / (keyframeCount - 1));
       openKeyframes.add(new Keyframe(time, pos, Interpolations.LINEAR));

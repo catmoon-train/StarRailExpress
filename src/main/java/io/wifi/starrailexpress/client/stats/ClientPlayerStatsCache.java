@@ -15,35 +15,62 @@
 
 package io.wifi.starrailexpress.client.stats;
 
-import io.wifi.starrailexpress.SRE;
-import io.wifi.starrailexpress.game.data.PlayerStatsData;
+import io.wifi.starrailexpress.network.PlayerStatsSyncPayload;
 import io.wifi.starrailexpress.stats.PlayerStats;
-import io.wifi.starrailexpress.util.PlayerStatsSerializer;
 
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class ClientPlayerStatsCache {
-    private static final Map<UUID, PlayerStats> STATS = new ConcurrentHashMap<>();
+    private static final Map<UUID, CachedEntry> STATS = new ConcurrentHashMap<>();
 
     private ClientPlayerStatsCache() {
     }
 
     public static PlayerStats getOrEmpty(UUID playerUuid) {
-        return STATS.computeIfAbsent(playerUuid, PlayerStats::new);
+        return STATS.computeIfAbsent(playerUuid, CachedEntry::new).stats;
     }
 
-    public static void update(UUID playerUuid, String json) {
-        try {
-            PlayerStatsData data = PlayerStatsSerializer.fromJson(json);
-            getOrEmpty(playerUuid).replaceWith(data);
-        } catch (RuntimeException exception) {
-            SRE.LOGGER.error("Failed to apply synced stats for {}", playerUuid, exception);
+    public static void update(PlayerStatsSyncPayload payload) {
+        if (payload == null || payload.playerUuid() == null) {
+            return;
         }
+        CachedEntry entry = STATS.computeIfAbsent(payload.playerUuid(), CachedEntry::new);
+        if (entry.updatedAt > payload.updatedAt() && payload.updatedAt() > 0L) {
+            return;
+        }
+        payload.applyTo(entry.stats);
+        entry.updatedAt = Math.max(0L, payload.updatedAt());
+        entry.lastSyncedMs = System.currentTimeMillis();
+    }
+
+    public static long getUpdatedAt(UUID playerUuid) {
+        CachedEntry entry = playerUuid == null ? null : STATS.get(playerUuid);
+        return entry == null ? -1L : entry.updatedAt;
+    }
+
+    public static boolean hasSnapshot(UUID playerUuid) {
+        return getUpdatedAt(playerUuid) >= 0L;
+    }
+
+    public static boolean wasRecentlySynced(UUID playerUuid, long windowMs) {
+        CachedEntry entry = playerUuid == null ? null : STATS.get(playerUuid);
+        return entry != null && entry.updatedAt >= 0L
+                && (System.currentTimeMillis() - entry.lastSyncedMs) < windowMs;
     }
 
     public static void clear() {
         STATS.clear();
+    }
+
+    private static final class CachedEntry {
+        private final PlayerStats stats;
+        private volatile long updatedAt = -1L;
+        private volatile long lastSyncedMs = 0L;
+
+        private CachedEntry(UUID playerUuid) {
+            this.stats = new PlayerStats(playerUuid);
+        }
     }
 }

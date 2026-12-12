@@ -988,6 +988,17 @@ public class ModEffects {
     public static final Holder<MobEffect> GLITCH = register("glitch",
             new SimpleMobEffect(MobEffectCategory.HARMFUL, 0xE23CFF));
 
+    /**
+     * 真实梦境：间歇迷糊后沉浸在客户端幻境，外界躯体躺卧在床或地上。
+     */
+    public static final Holder<MobEffect> TRUE_DREAM = register("true_dream",
+            new SimpleMobEffect(MobEffectCategory.HARMFUL, 0x7B5CFF) {
+                @Override
+                public void onEffectEnded(ServerPlayer player) {
+                    org.agmas.noellesroles.content.effects.TrueDreamManager.onEffectEnded(player);
+                }
+            });
+
     /** 视野迷雾：根据效果等级计算雾的可见距离（格）。1 级=2 格，每升 1 级多看 3 格。 */
     public static float getVisionFogDistance(int amplifier) {
         return 2.0f + Math.max(0, amplifier) * 3.0f;
@@ -1256,6 +1267,7 @@ public class ModEffects {
         });
         StatusAilmentHandler.register();
         DeathReactionHandler.register();
+        org.agmas.noellesroles.content.effects.TrueDreamManager.register();
         // 把说话者侧的语音效果（重金属/回响）同步给所有客户端，
         // 否则听者客户端查不到说话者的效果，OpenAL 语音处理无法生效。
         org.agmas.noellesroles.voice.VoiceEffectSync.init();

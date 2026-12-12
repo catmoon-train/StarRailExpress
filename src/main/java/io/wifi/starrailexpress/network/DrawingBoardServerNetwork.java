@@ -1,25 +1,17 @@
-/*
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 package io.wifi.starrailexpress.network;
 
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.content.item.DrawingBoardItem;
 import io.wifi.starrailexpress.util.DrawingBoardRecognizer;
+import io.wifi.starrailexpress.util.drawing.DrawingBoardCustomConfig;
+import io.wifi.starrailexpress.util.drawing.DrawingBoardPalette;
+import io.wifi.starrailexpress.util.drawing.DrawingBoardTemplateExtractor;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
@@ -27,38 +19,50 @@ import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.content.item.TimeStopClock;
 import org.agmas.noellesroles.init.ModItems;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * 画板的服务端网络处理
- * 只在服务端加载，负责注册服务端处理器
  */
 public class DrawingBoardServerNetwork {
 
-    /**
-     * Play C2S payload types. Receivers are registered separately in {@link #register()}.
-     */
     public static void registerPayloadTypes() {
-        PayloadTypeRegistry.playC2S().register(DrawingBoardPayload.DrawBoardSavePayload.TYPE, DrawingBoardPayload.DrawBoardSavePayload.CODEC);
-        PayloadTypeRegistry.playC2S().register(DrawingBoardPayload.DrawBoardRecognizePayload.TYPE, DrawingBoardPayload.DrawBoardRecognizePayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                DrawingBoardPayload.DrawBoardSavePayload.TYPE,
+                DrawingBoardPayload.DrawBoardSavePayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                DrawingBoardPayload.DrawBoardRecognizePayload.TYPE,
+                DrawingBoardPayload.DrawBoardRecognizePayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                DrawingBoardPayload.DrawBoardAdminActionPayload.TYPE,
+                DrawingBoardPayload.DrawBoardAdminActionPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(
+                DrawingBoardPayload.DrawBoardRegistrySyncPayload.TYPE,
+                DrawingBoardPayload.DrawBoardRegistrySyncPayload.CODEC);
     }
 
-    /**
-     * 服务端初始化：注册处理器
-     */
     public static void register() {
-        // 服务端处理器：客户端保存画板数据
+        DrawingBoardRecognizer.getInstance().loadCustomConfig();
+
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            List<DrawingBoardCustomConfig.CustomEntry> entries = DrawingBoardRecognizer.getInstance().getActiveCustomEntries();
+            if (!entries.isEmpty()) {
+                sender.sendPacket(toSyncPayload(entries));
+            }
+        });
+
         ServerPlayNetworking.registerGlobalReceiver(DrawingBoardPayload.DrawBoardSavePayload.TYPE, (payload, context) -> {
             ServerPlayer player = context.player();
-
-            // 找到玩家手中的画板
             ItemStack stack = findDrawingBoardInHands(player);
-            if (stack.isEmpty()) return;
-
-            // 保存像素数据（长度为客户端上报：不足 256 直接丢弃，避免越界抛异常踢掉玩家）
-            byte[][] pixels = new byte[16][16];
+            if (stack.isEmpty()) {
+                return;
+            }
             byte[] data = payload.pixels();
             if (data == null || data.length < 256) {
                 return;
             }
+            byte[][] pixels = new byte[16][16];
             for (int i = 0; i < 256; i++) {
                 pixels[i / 16][i % 16] = data[i];
             }
@@ -66,30 +70,34 @@ public class DrawingBoardServerNetwork {
             DrawingBoardItem.setSelectedColor(stack, payload.selectedColor());
         });
 
-        // 服务端处理器：客户端请求识别并消耗画板
         ServerPlayNetworking.registerGlobalReceiver(DrawingBoardPayload.DrawBoardRecognizePayload.TYPE, (payload, context) -> {
             ServerPlayer player = context.player();
-
-            // 找到玩家手中的画板
             ItemStack stack = findDrawingBoardInHands(player);
-            if (stack.isEmpty()) return;
+            if (stack.isEmpty()) {
+                return;
+            }
 
-            // 获取游戏世界组件
             SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(player.level());
 
-            // 使用客户端发送的识别结果（包含保底机制）
             int category = payload.category();
+            if (payload.itemId() != null && !payload.itemId().isBlank()) {
+                ResourceLocation rl = ResourceLocation.tryParse(payload.itemId());
+                if (rl != null) {
+                    int byId = DrawingBoardRecognizer.getCategoryForItemId(rl);
+                    if (byId != DrawingBoardRecognizer.UNKNOWN) {
+                        category = byId;
+                    }
+                }
+            }
+
             boolean recognized = category != DrawingBoardRecognizer.UNKNOWN;
+            boolean alreadyDrawn = recognized && gameWorld != null && gameWorld.isRunning()
+                    && gameWorld.isCategoryDrawn(category);
 
-            // 检查该类别是否已被画出（仅游戏进行中时限制本局唯一性）
-            boolean alreadyDrawn = recognized && gameWorld != null && gameWorld.isRunning() && gameWorld.isCategoryDrawn(category);
-
-            // 如果识别成功，消耗画板并给予对应物品
             if (recognized && !alreadyDrawn) {
                 Item item = DrawingBoardRecognizer.getItemForCategory(category);
                 if (item != null) {
                     ItemStack itemStack = new ItemStack(item);
-                    // 非创造模式下，先检查快捷栏是否有空间
                     if (!player.getAbilities().instabuild) {
                         boolean hotbarFull = true;
                         for (int i = 0; i < 9; i++) {
@@ -99,60 +107,118 @@ public class DrawingBoardServerNetwork {
                             }
                         }
                         if (hotbarFull) {
-                            // 快捷栏满了，不消耗画板也不给予物品
-                            context.player().displayClientMessage(
-                                    net.minecraft.network.chat.Component.translatable(
-                                            "starrailexpress.drawing_board.recognize.inventory_full"
-                                    ),
-                                    true // actionbar
-                            );
+                            player.displayClientMessage(
+                                    Component.translatable("starrailexpress.drawing_board.recognize.inventory_full"),
+                                    true);
                             return;
                         }
-                        // 如果是时停钟，则只能使用一次
-                        if (itemStack.getItem() == ModItems.TIME_STOP_CLOCK){
+                        if (itemStack.getItem() == ModItems.TIME_STOP_CLOCK) {
                             itemStack.setDamageValue(TimeStopClock.MAX_DURABILITY - 1);
                         }
-                        // 给予物品到快捷栏
                         player.getInventory().add(itemStack);
-                        // 消耗画板之前再次确认画板还在手中
                         ItemStack boardToConsume = findDrawingBoardInHands(player);
-                        if (boardToConsume.isEmpty()) return;
+                        if (boardToConsume.isEmpty()) {
+                            return;
+                        }
                         boardToConsume.shrink(1);
                     } else {
-                        // 创造模式直接给予物品
                         player.getInventory().add(itemStack);
                     }
-                    // 标记该类别已被画出
                     if (gameWorld != null) {
                         gameWorld.markCategoryDrawn(category);
                     }
-                    // actionbar 提示识别成功并给出物品
-                    context.player().displayClientMessage(
-                            net.minecraft.network.chat.Component.translatable(
-                                    "starrailexpress.drawing_board.recognize.success_with",
-                                    itemStack.getDisplayName()
-                            ),
-                            true // actionbar
-                    );
+                    player.displayClientMessage(
+                            Component.translatable("starrailexpress.drawing_board.recognize.success_with",
+                                    itemStack.getDisplayName()),
+                            true);
                 }
             } else if (alreadyDrawn) {
-                // 该物品已在本局中被画出，提示识别失败
-                context.player().displayClientMessage(
-                        net.minecraft.network.chat.Component.translatable(
-                                "starrailexpress.drawing_board.recognize.already_drawn"
-                        ),
-                        true // actionbar
-                );
+                player.displayClientMessage(
+                        Component.translatable("starrailexpress.drawing_board.recognize.already_drawn"),
+                        true);
             } else {
-                // actionbar 提示识别失败
-                context.player().displayClientMessage(
-                        net.minecraft.network.chat.Component.translatable(
-                                "starrailexpress.drawing_board.recognize.fail"
-                        ),
-                        true // actionbar
-                );
+                player.displayClientMessage(
+                        Component.translatable("starrailexpress.drawing_board.recognize.fail"),
+                        true);
             }
         });
+
+        ServerPlayNetworking.registerGlobalReceiver(DrawingBoardPayload.DrawBoardAdminActionPayload.TYPE,
+                (payload, context) -> {
+                    ServerPlayer player = context.player();
+                    context.server().execute(() -> handleAdminAction(player, payload));
+                });
+    }
+
+    private static void handleAdminAction(ServerPlayer player, DrawingBoardPayload.DrawBoardAdminActionPayload payload) {
+        if (!player.hasPermissions(2)) {
+            return;
+        }
+        String action = payload.action();
+        DrawingBoardRecognizer recognizer = DrawingBoardRecognizer.getInstance();
+
+        if ("reload".equals(action)) {
+            recognizer.reloadAllTemplates();
+            broadcastSync(player.server);
+            return;
+        }
+
+        ResourceLocation itemId = ResourceLocation.tryParse(payload.itemId() == null ? "" : payload.itemId().trim());
+        if (itemId == null) {
+            return;
+        }
+
+        if ("remove".equals(action)) {
+            if (recognizer.removeCustomItem(itemId)) {
+                DrawingBoardCustomConfig.save(recognizer.getActiveCustomEntries());
+                broadcastSync(player.server);
+            }
+            return;
+        }
+
+        byte[][] pattern = null;
+        if (payload.customPixels() != null && payload.customPixels().length >= 256) {
+            pattern = DrawingBoardPalette.createEmptyCanvas();
+            for (int i = 0; i < 256; i++) {
+                pattern[i / 16][i % 16] = payload.customPixels()[i];
+            }
+        }
+
+        if ("add_default".equals(action)) {
+            // 服务端优先自行提取模组内置贴图；若专用服务端缺少原版客户端贴图，则回退使用管理员端提取的默认模版
+            List<byte[][]> serverExtracted = DrawingBoardTemplateExtractor.extractTemplates(itemId, null);
+            if (!serverExtracted.isEmpty()) {
+                recognizer.registerOrUpdateCustomItem(itemId, null, false);
+            } else {
+                recognizer.registerOrUpdateCustomItem(itemId, pattern, false);
+            }
+            DrawingBoardCustomConfig.save(recognizer.getActiveCustomEntries());
+            broadcastSync(player.server);
+        } else if ("add_custom".equals(action) && pattern != null) {
+            recognizer.registerOrUpdateCustomItem(itemId, pattern, payload.overrideDefault());
+            DrawingBoardCustomConfig.save(recognizer.getActiveCustomEntries());
+            broadcastSync(player.server);
+        }
+    }
+
+    private static void broadcastSync(MinecraftServer server) {
+        if (server == null) {
+            return;
+        }
+        DrawingBoardPayload.DrawBoardRegistrySyncPayload payload =
+                toSyncPayload(DrawingBoardRecognizer.getInstance().getActiveCustomEntries());
+        for (ServerPlayer online : server.getPlayerList().getPlayers()) {
+            ServerPlayNetworking.send(online, payload);
+        }
+    }
+
+    private static DrawingBoardPayload.DrawBoardRegistrySyncPayload toSyncPayload(
+            List<DrawingBoardCustomConfig.CustomEntry> entries) {
+        List<DrawingBoardPayload.SyncedCustomEntry> synced = new ArrayList<>(entries.size());
+        for (DrawingBoardCustomConfig.CustomEntry e : entries) {
+            synced.add(new DrawingBoardPayload.SyncedCustomEntry(e.itemId, e.customPatternHex, e.overrideDefault));
+        }
+        return new DrawingBoardPayload.DrawBoardRegistrySyncPayload(synced);
     }
 
     private static ItemStack findDrawingBoardInHands(ServerPlayer player) {

@@ -54,9 +54,17 @@ public class HoloScreenBlockEntityRenderer implements BlockEntityRenderer<HoloSc
                 primary = new float[]{0.56f, 0.44f, 1.0f};
                 secondary = new float[]{0.62f, 0.92f, 1.0f};
             }
+            case HoloScreenBlockEntity.STYLE_AMBER_GOLD -> {
+                primary = new float[]{0.94f, 0.76f, 0.42f};
+                secondary = new float[]{0.99f, 0.95f, 0.86f};
+            }
+            case HoloScreenBlockEntity.STYLE_TEAL_MINT -> {
+                primary = new float[]{0.26f, 0.84f, 0.76f};
+                secondary = new float[]{0.90f, 0.98f, 0.96f};
+            }
             default -> {
-                primary = new float[]{0.28f, 0.85f, 1.0f};
-                secondary = new float[]{0.90f, 0.96f, 1.0f};
+                primary = new float[]{0.28f, 0.82f, 0.96f};
+                secondary = new float[]{0.92f, 0.96f, 1.0f};
             }
         }
 
@@ -88,26 +96,33 @@ public class HoloScreenBlockEntityRenderer implements BlockEntityRenderer<HoloSc
 
     private static void renderTextOverlay(PoseStack poseStack, MultiBufferSource bufferSource,
                                           HoloScreenBlockEntity be, float halfW, float halfH, int style) {
-        float titleScale = Math.max(0.016f, Math.min(0.055f, halfH * 0.0155f));
-        float subScale = titleScale * 0.66f;
-        float bodyScale = titleScale * 0.58f;
+        List<String> lines = be.getLines();
+        float titleScale = Math.max(0.016f, Math.min(0.050f, halfH * 0.0145f));
+        float subScale = titleScale * 0.68f;
+        float densityFactor = lines.size() > 4 ? Math.max(0.74f, 4.2f / lines.size()) : 1.0f;
+        float bodyScale = titleScale * 0.58f * densityFactor;
 
-        int titleColor = (style == HoloScreenBlockEntity.STYLE_SILVER_SIGN) ? 0xFFF2F7FF : 0xFF8EF4FF;
-        int subColor = 0xFFD9E6F7;
-        int bodyColor = 0xFFEAF3FF;
+        int titleColor = switch (style) {
+            case HoloScreenBlockEntity.STYLE_SILVER_SIGN -> 0xFFF2F7FF;
+            case HoloScreenBlockEntity.STYLE_AMBER_GOLD -> 0xFFFFE4A3;
+            case HoloScreenBlockEntity.STYLE_TEAL_MINT -> 0xFFA6F7E8;
+            default -> 0xFF9DF0FF;
+        };
+        int subColor = (style == HoloScreenBlockEntity.STYLE_AMBER_GOLD) ? 0xFFF7ECD2 : 0xFFD9E6F7;
+        int bodyColor = 0xFFECF4FF;
 
-        float topY = halfH * 0.68f;
+        float topY = halfH * 0.72f;
         StationRenderHelper.drawCenteredText(poseStack, bufferSource, be.getTitle(), topY, titleScale, titleColor);
 
         if (!be.getSubtitle().isEmpty()) {
             StationRenderHelper.drawCenteredText(poseStack, bufferSource, be.getSubtitle(),
-                    topY - halfH * 0.28f, subScale, subColor);
+                    topY - halfH * 0.25f, subScale, subColor);
         }
 
-        List<String> lines = be.getLines();
         if (!lines.isEmpty() && style != HoloScreenBlockEntity.STYLE_COSMIC_CINEMA) {
-            float startY = topY - halfH * 0.62f;
-            float step = Math.min(0.32f, (halfH * 1.1f) / Math.max(1, lines.size()));
+            float startY = topY - halfH * 0.52f;
+            float availableH = halfH * 1.18f;
+            float step = Math.min(0.32f, availableH / Math.max(1, lines.size()));
             for (int i = 0; i < lines.size(); i++) {
                 StationRenderHelper.drawCenteredText(poseStack, bufferSource, lines.get(i),
                         startY - i * step, bodyScale, bodyColor);

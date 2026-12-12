@@ -48,6 +48,7 @@ public class NRCommandRegister {
         PurpleMonsterCommand.register();
         VirtualHealthCommand.register();
         MirrorReunionEndEggCommand.register();
+        TrueDreamCommand.register();
         DraftPriorityCommand.register();
         MagicianDisguiseCommand.register();
 

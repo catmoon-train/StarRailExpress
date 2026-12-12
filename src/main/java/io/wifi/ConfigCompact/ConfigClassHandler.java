@@ -54,6 +54,8 @@ public class ConfigClassHandler<T extends ConfigData> {
         // ✅ 可以安全引用 Screen，因为整个类已是 CLIENT-only
         public net.minecraft.client.gui.screens.Screen generateScreen(Screen parent) {
             // SpawnInfoGuiProvider.register(AutoConfig.getGuiRegistry(type));
+            io.wifi.ConfigCompact.config_gui_provider.CrosshairStudioGuiProvider
+                    .register(AutoConfig.getGuiRegistry(type));
             GenericMapGuiProvider.register(AutoConfig.getGuiRegistry(type));
             GenericEnumGuiProvider.register(AutoConfig.getGuiRegistry(type));
             return AutoConfig.getConfigScreen(type, parent).get();

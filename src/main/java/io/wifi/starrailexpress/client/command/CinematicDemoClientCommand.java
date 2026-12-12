@@ -46,6 +46,10 @@ public final class CinematicDemoClientCommand {
                         .executes(ctx -> previewBlackout(ctx.getSource())))
                 .then(ClientCommandManager.literal("otherworld")
                         .executes(ctx -> previewOtherworld(ctx.getSource())))
+                .then(ClientCommandManager.literal("join")
+                        .executes(ctx -> previewJoin(ctx.getSource())))
+                .then(ClientCommandManager.literal("crosshair")
+                        .executes(ctx -> openCrosshairStudio(ctx.getSource())))
                 .then(ClientCommandManager.literal("settlement")
                         .executes(ctx -> previewSettlement(ctx.getSource(), true))
                         .then(ClientCommandManager.literal("killer")
@@ -133,6 +137,19 @@ public final class CinematicDemoClientCommand {
         SackGhostRealmFx.triggerPreview(90);
         source.sendFeedback(Component.literal("已预览 4.5 秒【里世界】演出：径向空间撕裂波纹进场 + OpenAL 低通闷音 + 坍缩退出")
                 .withStyle(ChatFormatting.DARK_PURPLE));
+        return 1;
+    }
+
+    private static int previewJoin(FabricClientCommandSource source) {
+        ensureEnabledWithHint(source);
+        net.exmo.sre.loading.WorldJoinProgressHud.triggerPreview();
+        source.sendFeedback(Component.literal("已预览：顶部悬浮星轨进服进度条").withStyle(ChatFormatting.GOLD));
+        return 1;
+    }
+
+    private static int openCrosshairStudio(FabricClientCommandSource source) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        mc.tell(() -> mc.setScreen(new io.wifi.starrailexpress.client.gui.screen.crosshair.CrosshairEditorScreen(null)));
         return 1;
     }
 

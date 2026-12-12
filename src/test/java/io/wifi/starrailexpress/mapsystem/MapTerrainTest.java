@@ -105,4 +105,40 @@ class MapTerrainTest {
         rewritten[rewritten.length - 1] ^= 1;
         assertThrows(java.io.IOException.class, () -> MapPackageCodec.decode(rewritten));
     }
+
+    @Test
+    void expandedTerrainBoundsPersistInSessionAndRegistry(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        var initialOrigin = new BlockPos(100, 64, 100);
+        var manifest = new MapPackageManifest().ensureDefaults();
+        var session = new io.wifi.starrailexpress.mapsystem.editor.MapEditSession(
+                "expand_test", initialOrigin, manifest.resolveToWorld(initialOrigin));
+        session.bindTerrain("minecraft:overworld", MapTerrain.bounds(initialOrigin, 32, 16, 32));
+
+        var expanded = BoundingBox.fromCorners(new BlockPos(80, 50, 90), new BlockPos(160, 100, 170));
+        session.bindTerrain("minecraft:overworld", expanded);
+        session.origin = new BlockPos(expanded.minX(), expanded.minY(), expanded.minZ());
+        session.draft.defaultOrigin = MapPackageManifest.IntPos.from(session.origin);
+        session.draft.blockSize = new MapPackageManifest.IntPos(expanded.getXSpan(), expanded.getYSpan(), expanded.getZSpan());
+        session.draft.resetPasteArea = new MapPackageManifest.BoxData(
+                expanded.minX(), expanded.minY(), expanded.minZ(), expanded.maxX(), expanded.maxY(), expanded.maxZ());
+        session.draft.playArea = session.draft.resetPasteArea.copy();
+        session.draft.resetTemplateArea = session.draft.resetPasteArea.copy();
+
+        var draftFile = dir.resolve("expand_test.draft.json");
+        session.saveDraftTo(draftFile);
+        var restored = io.wifi.starrailexpress.mapsystem.editor.MapEditSession.loadDraftFrom(draftFile);
+        assertEquals(expanded, restored.terrainBox("minecraft:overworld"));
+        assertEquals(session.origin, restored.origin);
+
+        try {
+            var bounds = MapPlacementRegistry.computeWorldBounds(restored.draft, restored.origin).minmax(AABB.of(expanded));
+            MapPlacementRegistry.registerExact(null, "minecraft:overworld", "expand_test",
+                    restored.origin, bounds, expanded, true, false);
+            var rec = MapPlacementRegistry.get("minecraft:overworld", "expand_test");
+            assertNotNull(rec);
+            assertEquals(expanded, rec.exactBox());
+        } finally {
+            MapPlacementRegistry.clearInMemory();
+        }
+    }
 }

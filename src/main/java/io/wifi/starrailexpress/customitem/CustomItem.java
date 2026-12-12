@@ -81,6 +81,12 @@ public class CustomItem extends Item implements SREItemProperties.LeftClickHurta
                 && !CustomItemRuntime.ensureCanUse(serverPlayer, data)) {
             return InteractionResultHolder.fail(stack);
         }
+        if (data.enableSneakUse && player.isShiftKeyDown()) {
+            if (!world.isClientSide() && player instanceof ServerPlayer serverPlayer) {
+                CustomItemRuntime.executeSneakUse(serverPlayer, stack, data);
+            }
+            return InteractionResultHolder.consume(stack);
+        }
         switch (data.kind()) {
             case BASIC -> {
                 // 没有任何可用行为（没配指令 / 冷却 / 消耗），或正在冷却中：不给反馈（不摆臂）
@@ -193,8 +199,24 @@ public class CustomItem extends Item implements SREItemProperties.LeftClickHurta
     public InteractionResult interactLivingEntity(ItemStack stack, Player user, LivingEntity entity,
             InteractionHand hand) {
         CustomItemData data = CustomItemLoader.getData(stack);
-        if (data == null || data.kind() != CustomItemData.Kind.CUFF) {
+        if (data == null) {
             return InteractionResult.PASS;
+        }
+        if (data.kind() != CustomItemData.Kind.CUFF) {
+            if (!data.enableEntityInteract || !(entity instanceof Player)) {
+                return InteractionResult.PASS;
+            }
+            if (user.level().isClientSide()) {
+                return InteractionResult.SUCCESS;
+            }
+            if (!(user instanceof ServerPlayer serverPlayer) || !(entity instanceof Player target)) {
+                return InteractionResult.PASS;
+            }
+            if (!CustomItemRuntime.ensureCanUse(serverPlayer, data) || CustomItemRuntime.isOnCooldown(serverPlayer, stack)) {
+                return InteractionResult.FAIL;
+            }
+            CustomItemRuntime.executeEntityInteract(serverPlayer, stack, data, target);
+            return InteractionResult.SUCCESS;
         }
         if (user.level().isClientSide()) {
             // 客户端只负责挥手反馈，实际铐人在服务端做；目标不是玩家就不给反馈（服务端也不会做事）
@@ -414,6 +436,12 @@ public class CustomItem extends Item implements SREItemProperties.LeftClickHurta
     @Override
     public int getBarColor(ItemStack stack) {
         return CustomItemRuntime.durabilityBarColor(stack);
+    }
+
+    @Override
+    public boolean isFoil(ItemStack stack) {
+        CustomItemData data = CustomItemLoader.getData(stack);
+        return (data != null && data.enchantmentGlint) || super.isFoil(stack);
     }
 
     // ==================== tooltip ====================

@@ -15,10 +15,10 @@
 
 package io.wifi.starrailexpress.synccontent;
 
-import io.wifi.starrailexpress.SRE;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * 同步请求（客户端 → 服务端）：本地缓存未命中，请求该通道的完整内容。
@@ -29,7 +29,8 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  */
 public record ContentRequestC2SPayload(String channel, String hash) implements CustomPacketPayload {
 
-    public static final Type<ContentRequestC2SPayload> TYPE = new Type<>(SRE.id("content_request"));
+    public static final Type<ContentRequestC2SPayload> TYPE = new Type<>(
+            ResourceLocation.fromNamespaceAndPath("starrailexpress", "content_request"));
     public static final StreamCodec<FriendlyByteBuf, ContentRequestC2SPayload> CODEC = StreamCodec
             .ofMember(ContentRequestC2SPayload::write, ContentRequestC2SPayload::read);
 

@@ -53,6 +53,7 @@ import io.wifi.starrailexpress.event.OnGameTrueStarted;
 import io.wifi.starrailexpress.event.OnGameStarted;
 import io.wifi.starrailexpress.game.modes.funny.SRERoleRotationGameMode;
 import io.wifi.starrailexpress.game.modes.funny.SRERoleRotationSingleSelectGameMode;
+import io.wifi.starrailexpress.game.modes.funny.draft.AbstractInteractiveDraftGameMode;
 import io.wifi.starrailexpress.game.modes.funny.SREVolunteerOpenSelectGameMode;
 import io.wifi.starrailexpress.event.OnKillPlayerTriggered;
 import io.wifi.starrailexpress.event.OnPlayerDeathWithKiller;
@@ -359,7 +360,8 @@ public final class CommandBlockDirector {
         GameMode mode = SREGameWorldComponent.KEY.get(level).getGameMode();
         return mode instanceof SRERoleRotationGameMode
                 || mode instanceof SRERoleRotationSingleSelectGameMode
-                || mode instanceof SREVolunteerOpenSelectGameMode;
+                || mode instanceof SREVolunteerOpenSelectGameMode
+                || mode instanceof AbstractInteractiveDraftGameMode;
     }
 
     private static void beginIntro(ServerLevel level) {

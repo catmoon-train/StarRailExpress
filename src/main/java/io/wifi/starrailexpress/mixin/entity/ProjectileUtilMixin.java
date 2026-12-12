@@ -41,7 +41,9 @@ public class ProjectileUtilMixin {
         Entity closestEntity = null;
         Predicate<Entity> widened = candidate -> predicate.test(candidate)
                 || candidate instanceof io.wifi.starrailexpress.traindummy.TrainDummyEntity dummy
-                        && dummy.canReceiveHits();
+                        && dummy.canReceiveHits()
+                || candidate instanceof net.exmo.sre.npc.entity.SreNpcEntity npc
+                        && npc.canReceiveHits();
         for (Entity candidate : level.getEntities(entity, aABB, widened)) {
             // 镜像副本只存在于客户端世界，服务端根本没有它们的 id：一旦被拾取并把 id 发给服务端，
             // 服务端按 id 查实体会得到 null，下游逻辑解引用就会崩溃。所以这里直接跳过。

@@ -48,6 +48,10 @@ public class CustomItemConfig {
 
     private static CustomItemConfig instance;
 
+    public String toJson() {
+        return GSON.toJson(this);
+    }
+
     public static CustomItemConfig getInstance() {
         if (instance == null) {
             instance = new CustomItemConfig();

@@ -74,7 +74,7 @@ import java.util.function.Predicate;
  */
 final class FakeSteveNavigator {
     /** 单次搜索的节点预算上限。原版是「最大距离 × 最大访问节点比率」，这里给硬上界兜底。 */
-    private static final int MAX_VISITED = 2048;
+    private static final int MAX_VISITED = 2560;
     /**
      * 每格水平距离折算的节点预算。
      *
@@ -92,11 +92,13 @@ final class FakeSteveNavigator {
     /** 垂直搜索半径的硬上限。 */
     private static final double HARD_VERTICAL_RADIUS = 32.0D;
     /** 查找边距 {@code n}：在「最大距离」之外额外放宽的格数。 */
-    private static final double SEARCH_MARGIN = 16.0D;
-    /** 最大路径距离相对直线距离的倍数：允许绕远 60%，再多就不值得找了。 */
-    private static final double DETOUR_FACTOR = 1.6D;
-    /** 最大路径距离的附加余量，保证「贴脸目标」也有足够余量绕过一格厚的墙。 */
-    private static final double DETOUR_SLACK = 8.0D;
+    private static final double SEARCH_MARGIN = 24.0D;
+    /** 最大路径距离相对直线距离的倍数：放宽以支持包厢绕走廊跨墙寻路。 */
+    private static final double DETOUR_FACTOR = 2.5D;
+    /** 最大路径距离的附加余量，保证跨墙绕走廊的目标不被提前剪掉。 */
+    private static final double DETOUR_SLACK = 28.0D;
+    /** 共线合并最大跨度，避免单段过长触发运行时校验罚站。 */
+    private static final int MAX_SIMPLIFY_SPAN = 4;
     /** 需要伪人自己动手开的门，每跨一格加收的代价。 */
     static final double DOOR_OPEN_COST = 1.5D;
     /**
@@ -167,7 +169,9 @@ final class FakeSteveNavigator {
      * 需要显式给起点，否则只能为了测试造一个假玩家。
      */
     static Result search(SearchWorld world, BlockPos start, BlockPos goal, boolean explicitTarget) {
-        BlockPos from = world.normalize(start);
+        BlockPos from = world.mover != null && start.equals(world.origin())
+                ? world.normalizeOrigin(world.mover.position(), start)
+                : world.normalize(start);
         BlockPos destination = world.normalize(goal);
         world.prepare(from, destination, explicitTarget);
         var result = FakeStevePathSearch.find(from, arrival(world, destination),
@@ -358,7 +362,10 @@ final class FakeSteveNavigator {
             BlockPos previous = kept.get(kept.size() - 1);
             BlockPos current = nodes.get(i);
             BlockPos next = nodes.get(i + 1);
-            if (collinear(previous, current, next) && !world.preserveNode(current)) continue;
+            int span = Math.max(Math.abs(current.getX() - previous.getX()),
+                    Math.abs(current.getZ() - previous.getZ()));
+            if (collinear(previous, current, next) && !world.preserveNode(current)
+                    && current.getY() == previous.getY() && span < MAX_SIMPLIFY_SPAN) continue;
             kept.add(current);
         }
         kept.add(nodes.get(nodes.size() - 1));
@@ -529,6 +536,31 @@ final class FakeSteveNavigator {
          * （原版起点算法的第三步）。加这一步是因为 AI 提交的坐标常常正好落在墙角里：
          * 中心格是墙，但斜角那格完全能站，旧实现会直接放弃整次寻路。
          */
+        BlockPos normalizeOrigin(Vec3 exactPos, BlockPos pos) {
+            if (standable(pos)) return pos.immutable();
+            BlockPos best = null;
+            double bestDist = Double.MAX_VALUE;
+            boolean bestClear = false;
+            for (int dy : new int[] {0, 1, -1}) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        BlockPos candidate = pos.offset(dx, dy, dz);
+                        if (!standable(candidate)) continue;
+                        Vec3 pt = point(candidate);
+                        double dist = pt.distanceToSqr(exactPos);
+                        boolean clearPath = corridor(exactPos, pt);
+                        if (dist + 1.0E-4D < bestDist
+                                || (Math.abs(dist - bestDist) <= 1.0E-4D && clearPath && !bestClear)) {
+                            best = candidate.immutable();
+                            bestDist = dist;
+                            bestClear = clearPath;
+                        }
+                    }
+                }
+            }
+            return best != null ? best : normalize(pos);
+        }
+
         BlockPos normalize(BlockPos pos) {
             for (int dy : new int[] {0, 1, -1, -2}) {
                 BlockPos candidate = pos.offset(0, dy, 0);
@@ -821,15 +853,25 @@ final class FakeSteveNavigator {
             if (grid != null) return true;
             double dy = to.y - from.y;
             double length = from.distanceTo(to);
-            if (length > 8.0D || Math.abs(dy) > 3.1D) return false;
+            if (length > 10.0D || Math.abs(dy) > 3.1D) return false;
             int samples = Math.max(1, (int) Math.ceil(length * 4.0D));
-            double travelY = Math.max(from.y, to.y);
+            double minY = Math.min(from.y, to.y);
+            double maxY = Math.max(from.y, to.y);
             for (int i = 0; i <= samples; i++) {
                 double t = (double) i / samples;
                 double x = from.x + (to.x - from.x) * t;
                 double z = from.z + (to.z - from.z) * t;
-                if (!clear(box(x, travelY, z))) return false;
-                BlockPos support = BlockPos.containing(x, travelY, z);
+                double lerpY = from.y + dy * t;
+                BlockPos cell = BlockPos.containing(x, lerpY + 0.25D, z);
+                double surfaceY = standingY(cell);
+                double sampleY = (surfaceY >= minY - 0.1D && surfaceY <= maxY + 0.65D)
+                        ? Math.max(lerpY, surfaceY)
+                        : lerpY;
+                if (dy > 0.1D && t <= 0.35D) {
+                    sampleY = Math.min(sampleY, from.y + 0.35D);
+                }
+                if (!clear(box(x, sampleY, z))) return false;
+                BlockPos support = BlockPos.containing(x, sampleY, z);
                 if (!water(support) && !climbable(support) && !hasSupportWithin(support, 3)) {
                     return false;
                 }

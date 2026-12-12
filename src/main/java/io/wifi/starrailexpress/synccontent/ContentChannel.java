@@ -40,7 +40,7 @@ import java.util.Set;
 public enum ContentChannel {
 
     /** 自定义职业（sre_custom_roles.json）。 */
-    CUSTOM_ROLE("custom_role", 1, "sre_custom_roles.json"),
+    CUSTOM_ROLE("custom_role", 2, "sre_custom_roles.json"),
     /**
      * 自定义修饰符（sre_custom_modifiers.json）。
      *
@@ -55,7 +55,7 @@ public enum ContentChannel {
     CUSTOM_BLOCK("custom_block", 1, "sre_custom_blocks.json");
 
     /** 当前全部通道共用的协议版本（握手包里带上，仅用于排查）。 */
-    public static final int PROTOCOL_VERSION = 1;
+    public static final int PROTOCOL_VERSION = 2;
 
     /**
      * 通道的加载顺序：<b>被依赖的通道排在前面</b>。
@@ -96,6 +96,29 @@ public enum ContentChannel {
     /** 服务端存档根目录 / 客户端 config 目录下的配置文件名。 */
     public String fileName() {
         return fileName;
+    }
+
+    /** 是否支持按单条目指纹做差分同步与客户端增量缓存。 */
+    public boolean supportsEntryDiff() {
+        return this == CUSTOM_ITEM || this == CUSTOM_ROLE;
+    }
+
+    /** 支持按条目差分时的根 JSON 数组字段名。 */
+    public String rootArrayKey() {
+        return switch (this) {
+            case CUSTOM_ITEM -> "items";
+            case CUSTOM_ROLE -> "roles";
+            default -> "";
+        };
+    }
+
+    /** 支持按条目差分时的条目唯一主键字段名。 */
+    public String entryIdField() {
+        return switch (this) {
+            case CUSTOM_ITEM -> "id";
+            case CUSTOM_ROLE -> "englishId";
+            default -> "";
+        };
     }
 
     /**

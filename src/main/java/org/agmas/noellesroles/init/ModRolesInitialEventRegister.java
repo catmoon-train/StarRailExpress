@@ -143,6 +143,7 @@ public class ModRolesInitialEventRegister {
         LeatherPigRoleData.registerEvents();
         TomatoHeadRoleData.registerEvents();
         PhantomSpiritRoleData.registerEvents();
+        ZhangAngelRoleData.registerEvents();
         BarbarianRoleData.registerEvents();
         // 欧拉一拳（不限职业，按玩家 UUID 维护连打状态）
         OraPunchManager.registerEvents();
@@ -151,9 +152,9 @@ public class ModRolesInitialEventRegister {
         ModdedRoleAssigned.EVENT.register((player, role) -> {
             SREAbilityPlayerComponent abilityPlayerComponent = (SREAbilityPlayerComponent) SREAbilityPlayerComponent.KEY
                     .get(player);
-            // 通用：设置职业的初始金币数（未配置则不改变，默认 -1）
+            // 通用：设置职业的初始金币数（未配置则不改变，默认 -1）；自定义职业已在 CustomNormalRole.onInit 中应用，避免覆盖开局指令对余额的调整
             int initialCoin = role.getInitialCoinCount();
-            if (initialCoin >= 0) {
+            if (initialCoin >= 0 && !(role instanceof io.wifi.starrailexpress.customrole.CustomNormalRole)) {
                 SREPlayerShopComponent.KEY.get(player).setBalance(initialCoin);
             }
             if (role.identifier().equals(ModRoles.BARTENDER.identifier())) {
@@ -1371,6 +1372,20 @@ public class ModRolesInitialEventRegister {
                         context -> org.agmas.noellesroles.game.roles.neutral.chef.ChefRole.switchTrayMode(context))
                         .modeSwitch(true).announceToSelf(false).showOnHud(false).build());
 
+        RoleSkill.register(ModRoles.CHALK_MASTER,
+                RoleSkill.skill(SRE.id("chalk_master_unlock"),
+                        "skill.noellesroles.chalk_master.unlock_color",
+                        org.agmas.noellesroles.game.roles.innocence.chalk_master.ChalkMasterRole::unlockColorSkill)
+                        .cooldownSeconds(org.agmas.noellesroles.config.NoellesRolesConfig.HANDLER.instance().chalkMasterColorCooldownSeconds)
+                        .showOnHud(true)
+                        .recordReplay()
+                        .build(),
+                RoleSkill.skill(SRE.id("chalk_master_switch_color"),
+                        "skill.noellesroles.chalk_master.switch_color",
+                        context -> org.agmas.noellesroles.game.roles.innocence.chalk_master.ChalkMasterRole
+                                .switchColorSkill(context.player()))
+                        .shifted(true).modeSwitch(true).announceToSelf(false).showOnHud(false).build());
+
         // ==================== 葬仪技能注册：普通按 G 使用技能，按技能切换键(Y) 切换模式 ====================
         RoleSkill.register(ModRoles.MORTICIAN_BODYMAKER,
                 RoleSkill.skill(SRE.id("mortician_bodymaker_ability"),
@@ -1639,6 +1654,14 @@ public class ModRolesInitialEventRegister {
                         })
                         .cooldownSeconds(1)
                         .withTarget()
+                        .showOnHud(true).announceToSelf(false).build(),
+                RoleSkill.skill(ZhangAngelRoleData.MERGE_SKILL_ID, "skill.noellesroles.zhang_angel.merge_electricity",
+                        context -> {
+                            var data = RoleData.getNullable(ZhangAngelRoleData.class, context.player());
+                            return data != null && data.useMergeElectricity(context);
+                        })
+                        .cooldownSeconds(ZhangAngelRoleData.MERGE_COOLDOWN_SECONDS)
+                        .toggleable(true)
                         .showOnHud(true).announceToSelf(false).build());
 
         // 出题人不适用于统一的技能注册：其需要不同的触发方式但这个api不兼容。
@@ -2332,20 +2355,13 @@ public class ModRolesInitialEventRegister {
                         .recordReplay()
                         .build());
 
-        // 微型调查兵：瓦斯突袭 + 回旋刃舞
+        // 微型调查兵：全局击杀冷却与碰撞事件 + 瓦斯突袭技能（回旋刃舞改为 Shift+左键）
+        org.agmas.noellesroles.role.vigilante.OdmScoutRole.registerEvents();
         RoleSkill.register(ModRoles.ODM_SCOUT,
                 RoleSkill.skill(SRE.id("odm_scout_gas_surge"),
                         "skill.noellesroles.odm_scout.gas_surge",
                         org.agmas.noellesroles.role.vigilante.OdmScoutRole::triggerGasSurge)
                         .cooldownSeconds(8)
-                        .showOnHud(true)
-                        .recordReplay()
-                        .announceToSelf(false)
-                        .build(),
-                RoleSkill.skill(SRE.id("odm_scout_blade_dance"),
-                        "skill.noellesroles.odm_scout.blade_dance",
-                        org.agmas.noellesroles.role.vigilante.OdmScoutRole::triggerBladeDance)
-                        .cooldownSeconds(18)
                         .showOnHud(true)
                         .recordReplay()
                         .announceToSelf(false)

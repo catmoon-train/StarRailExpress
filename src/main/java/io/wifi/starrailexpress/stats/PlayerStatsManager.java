@@ -19,7 +19,6 @@ import com.google.gson.JsonSyntaxException;
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.SREConfig;
 import io.wifi.starrailexpress.game.data.PlayerStatsData;
-import io.wifi.starrailexpress.network.PlayerDataPartSyncPayload;
 import io.wifi.starrailexpress.network.PlayerStatsSyncPayload;
 import io.wifi.starrailexpress.network.traffic.TrafficOptimization;
 import io.wifi.starrailexpress.util.PlayerStatsSerializer;
@@ -49,9 +48,12 @@ public final class PlayerStatsManager {
     private static final String DATABASE_KEY = "stats";
     private static final String STATS_DIR = "play_stats";
     private static final long SAVE_INTERVAL_MS = 5_000L;
+    private static final long PLAYTIME_SAVE_INTERVAL_MS = 30_000L;
+    private static final long DEFAULT_PULL_COOLDOWN_MS = 1_000L;
     private static final long DATABASE_LOAD_RETRY_MS = 15_000L;
     private static final long DATABASE_FLUSH_TIMEOUT_MS = 4_000L;
     private static final Map<UUID, Entry> STATS = new ConcurrentHashMap<>();
+    private static final Map<UUID, PullThrottle> VIEWER_PULL_THROTTLE = new ConcurrentHashMap<>();
     /** 训练只写内存沙箱，不读取/覆盖正式统计，也不推送数据库。 */
     private static final io.wifi.starrailexpress.training.TrainingStatsSandbox TRAINING_STATS = new io.wifi.starrailexpress.training.TrainingStatsSandbox();
 
@@ -63,7 +65,11 @@ public final class PlayerStatsManager {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> onPlayerDisconnect(handler.getPlayer()));
         ServerTickEvents.END_SERVER_TICK.register(PlayerStatsManager::tick);
         ServerLifecycleEvents.SERVER_STOPPING.register(PlayerStatsManager::flushAllLocalBlocking);
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> { STATS.clear(); TRAINING_STATS.clear(); });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            STATS.clear();
+            VIEWER_PULL_THROTTLE.clear();
+            TRAINING_STATS.clear();
+        });
     }
 
     public static PlayerStats get(ServerPlayer player) {
@@ -85,6 +91,31 @@ public final class PlayerStatsManager {
         if (entry == null) {
             return;
         }
+        sendSnapshot(viewer, entry);
+    }
+
+    /** 处理客户端按需拉取请求：带限流保护与 updatedAt 版本比对，数据未变更时跳过下发。 */
+    public static void handleClientRequest(ServerPlayer viewer, UUID targetUuid, long knownUpdatedAt) {
+        if (!SREConfig.instance().isStatsEnabled || viewer == null || targetUuid == null) {
+            return;
+        }
+        Entry entry = STATS.get(targetUuid);
+        if (entry == null) {
+            return;
+        }
+        if (viewer.getUUID().equals(targetUuid)) {
+            entry.clientHasRequested = true;
+        }
+        if (knownUpdatedAt >= 0L && entry.updatedAt <= knownUpdatedAt) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        long cooldownMs = Math.max(DEFAULT_PULL_COOLDOWN_MS, TrafficOptimization.statsSyncIntervalTicks() * 50L);
+        PullThrottle prev = VIEWER_PULL_THROTTLE.get(viewer.getUUID());
+        if (prev != null && targetUuid.equals(prev.targetUuid) && now - prev.lastPullMs < cooldownMs) {
+            return;
+        }
+        VIEWER_PULL_THROTTLE.put(viewer.getUUID(), new PullThrottle(targetUuid, now));
         sendSnapshot(viewer, entry);
     }
 
@@ -126,28 +157,34 @@ public final class PlayerStatsManager {
 
     private static Entry newEntry(UUID playerUuid) {
         Entry entry = new Entry(new PlayerStats(playerUuid));
-        entry.stats.setDirtyListener(() -> markDirty(entry));
+        entry.stats.setDirtyListener(() -> markDirty(entry, true));
+        entry.stats.setPlayTimeDirtyListener(() -> markDirty(entry, false));
         return entry;
     }
 
-    private static void markDirty(Entry entry) {
+    private static void markDirty(Entry entry, boolean important) {
         long now = System.currentTimeMillis();
         entry.updatedAt = Math.max(now, entry.updatedAt + 1L);
         entry.localDirty = true;
         entry.databaseDirty = true;
-        entry.clientDirty = true;
+        if (important) {
+            entry.importantLocalDirty = true;
+            entry.importantDatabaseDirty = true;
+        }
     }
 
     private static void onPlayerJoin(ServerPlayer player) {
         if (io.wifi.starrailexpress.training.TrainingRules.isTrainingWorld(player.level())) return;
         Entry entry = STATS.computeIfAbsent(player.getUUID(), PlayerStatsManager::newEntry);
         entry.online = true;
+        entry.clientHasRequested = false;
+        entry.lastSyncSentVersion = -1L;
         loadLocal(entry);
-        sendSnapshot(player, entry);
         pullDatabase(player, entry);
     }
 
     private static void onPlayerDisconnect(ServerPlayer player) {
+        VIEWER_PULL_THROTTLE.remove(player.getUUID());
         if (io.wifi.starrailexpress.training.TrainingRules.isTrainingWorld(player.level())) return;
         Entry entry = STATS.get(player.getUUID());
         if (entry == null) {
@@ -175,26 +212,19 @@ public final class PlayerStatsManager {
             if (!isOnlineEntry(entry)) {
                 continue;
             }
+            long localInterval = entry.importantLocalDirty ? SAVE_INTERVAL_MS : PLAYTIME_SAVE_INTERVAL_MS;
             if (entry.localDirty && !entry.localSaveInFlight
-                    && now - entry.lastLocalSaveTime >= SAVE_INTERVAL_MS) {
+                    && now - entry.lastLocalSaveTime >= localInterval) {
                 saveLocalAsync(entry);
             }
+            long dbInterval = entry.importantDatabaseDirty ? SAVE_INTERVAL_MS : PLAYTIME_SAVE_INTERVAL_MS;
             if (entry.databaseDirty && !entry.databaseSaveInFlight
-                    && now - entry.lastDatabaseSaveTime >= SAVE_INTERVAL_MS) {
+                    && now - entry.lastDatabaseSaveTime >= dbInterval) {
                 saveDatabaseAsync(player, entry, false);
             }
             if (isDatabaseEnabled() && !entry.databaseLoaded && !entry.databaseLoadInFlight
                     && now - entry.lastDatabaseLoadAttempt >= DATABASE_LOAD_RETRY_MS) {
                 pullDatabase(player, entry);
-            }
-            if (entry.clientDirty && now - entry.lastClientSyncTime >= SAVE_INTERVAL_MS) {
-                // 「启动流量优化」：统计快照可配置最小下发间隔（tick）。
-                // 默认 0 = 不限，沿用原本的 5 秒节流。
-                int statsInterval = TrafficOptimization.statsSyncIntervalTicks();
-                if (statsInterval > 0 && now - entry.lastClientSyncTime < statsInterval * 50L) {
-                    continue;
-                }
-                sendSnapshot(player, entry);
             }
         }
     }
@@ -213,8 +243,9 @@ public final class PlayerStatsManager {
             entry.updatedAt = data != null && data.getUpdatedAt() > 0L ? data.getUpdatedAt() : fileTime;
             entry.lastPersistedUpdatedAt = entry.updatedAt;
             entry.localDirty = false;
+            entry.importantLocalDirty = false;
             entry.databaseDirty = false;
-            entry.clientDirty = false;
+            entry.importantDatabaseDirty = false;
             SRE.LOGGER.info("Loaded player stats for {} from local storage", entry.stats.getPlayerUuid());
         } catch (IOException | JsonSyntaxException exception) {
             SRE.LOGGER.error("Failed to load local stats for {}", entry.stats.getPlayerUuid(), exception);
@@ -263,12 +294,16 @@ public final class PlayerStatsManager {
                 entry.stats.replaceWith(data);
                 entry.updatedAt = Math.max(entry.updatedAt, databaseUpdatedAt);
                 entry.localDirty = true;
+                entry.importantLocalDirty = true;
                 entry.databaseDirty = false;
-                entry.clientDirty = true;
+                entry.importantDatabaseDirty = false;
                 saveLocalAsync(entry);
-                sendSnapshot(player, entry);
+                if (entry.clientHasRequested && entry.updatedAt > entry.lastSyncSentVersion) {
+                    sendSnapshot(player, entry);
+                }
             } else if (entry.updatedAt > databaseUpdatedAt) {
                 entry.databaseDirty = true;
+                entry.importantDatabaseDirty = true;
             }
         } catch (JsonSyntaxException exception) {
             entry.databaseLoaded = false;
@@ -280,14 +315,14 @@ public final class PlayerStatsManager {
         if (!SREConfig.instance().isStatsEnabled) {
             return;
         }
-        String json = PlayerStatsSerializer.toJson(entry.stats, entry.updatedAt);
-        ServerPlayNetworking.send(player, new PlayerStatsSyncPayload(entry.stats.getPlayerUuid(), json));
-        ServerPlayNetworking.send(player, new PlayerDataPartSyncPayload(entry.stats.getPlayerUuid(), "stats", json, entry.updatedAt));
-        if (TrafficOptimization.isMeteringActive()) {
-            TrafficOptimization.meter().record((long) json.length() * 2L, 2);
+        PlayerStatsSyncPayload payload = PlayerStatsSyncPayload.fromStats(entry.stats, entry.updatedAt);
+        ServerPlayNetworking.send(player, payload);
+        if (player.getUUID().equals(entry.stats.getPlayerUuid())) {
+            entry.lastSyncSentVersion = entry.updatedAt;
         }
-        entry.clientDirty = false;
-        entry.lastClientSyncTime = System.currentTimeMillis();
+        if (TrafficOptimization.isMeteringActive()) {
+            TrafficOptimization.meter().record(payload.encodedSizeBytes(), 1);
+        }
     }
 
     private static void saveLocalAsync(Entry entry) {
@@ -296,6 +331,7 @@ public final class PlayerStatsManager {
         }
         entry.localSaveInFlight = true;
         entry.localDirty = false;
+        entry.importantLocalDirty = false;
         entry.lastLocalSaveTime = System.currentTimeMillis();
         long updatedAt = entry.updatedAt;
         String json = PlayerStatsSerializer.toJson(entry.stats, updatedAt);
@@ -319,6 +355,7 @@ public final class PlayerStatsManager {
             long updatedAt = entry.updatedAt;
             writeLocal(entry, PlayerStatsSerializer.toJson(entry.stats, updatedAt), updatedAt);
             entry.localDirty = false;
+            entry.importantLocalDirty = false;
             entry.lastLocalSaveTime = System.currentTimeMillis();
         } catch (IOException exception) {
             SRE.LOGGER.error("Failed to flush local stats for {}", entry.stats.getPlayerUuid(), exception);
@@ -360,6 +397,7 @@ public final class PlayerStatsManager {
         }
         entry.databaseSaveInFlight = true;
         entry.databaseDirty = false;
+        entry.importantDatabaseDirty = false;
         entry.lastDatabaseSaveTime = System.currentTimeMillis();
         long updatedAt = Math.max(1L, entry.updatedAt);
         String json = PlayerStatsSerializer.toJson(entry.stats, updatedAt);
@@ -419,8 +457,11 @@ public final class PlayerStatsManager {
         private volatile boolean databaseLoaded;
         private volatile boolean databaseLoadInFlight;
         private volatile boolean localDirty;
+        private volatile boolean importantLocalDirty;
         private volatile boolean databaseDirty;
-        private volatile boolean clientDirty;
+        private volatile boolean importantDatabaseDirty;
+        private volatile boolean clientHasRequested;
+        private volatile long lastSyncSentVersion = -1L;
         private volatile boolean localSaveInFlight;
         private volatile boolean databaseSaveInFlight;
         private volatile boolean forceDatabaseFlushPending;
@@ -430,10 +471,12 @@ public final class PlayerStatsManager {
         private volatile long lastLocalSaveTime;
         private volatile long lastDatabaseSaveTime;
         private volatile long lastDatabaseLoadAttempt;
-        private volatile long lastClientSyncTime;
 
         private Entry(PlayerStats stats) {
             this.stats = stats;
         }
+    }
+
+    private record PullThrottle(UUID targetUuid, long lastPullMs) {
     }
 }

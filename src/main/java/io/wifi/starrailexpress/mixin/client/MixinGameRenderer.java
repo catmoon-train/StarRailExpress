@@ -15,7 +15,8 @@
 
 package io.wifi.starrailexpress.mixin.client;
 
-import io.wifi.starrailexpress.client.SansRenderer;
+import io.wifi.starrailexpress.client.post.PostProcessController;
+import io.wifi.starrailexpress.client.post.PostProcessStage;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.renderer.GameRenderer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -23,25 +24,34 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import static io.wifi.starrailexpress.client.SansRenderer.instance;
-
 @Mixin(GameRenderer.class)
 public abstract class MixinGameRenderer {
+    @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;clear(IZ)V"))
+    private void sre$renderWorldDepthPost(DeltaTracker deltaTracker, CallbackInfo ci) {
+        @SuppressWarnings("resource")
+        GameRenderer renderer = (GameRenderer) (Object) this;
+        if (renderer != null && renderer.getMinecraft().level != null) {
+            PostProcessController.renderStage(
+                    PostProcessStage.WORLD_DEPTH,
+                    renderer.getMinecraft(),
+                    deltaTracker.getGameTimeDeltaPartialTick(true));
+        }
+    }
+
     @Inject(method = "render", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;bindWrite(Z)V"))
     private void render(DeltaTracker deltaTracker, boolean bl, CallbackInfo ci) {
         @SuppressWarnings("resource")
         GameRenderer renderer = (GameRenderer) (Object) this;
-
         if (renderer != null && bl && renderer.getMinecraft().level != null) {
-            SansRenderer gui = instance;
-            gui.initPostProcessor();
-            gui.renderPostProcess(deltaTracker.getGameTimeDeltaPartialTick(true));
+            PostProcessController.renderStage(
+                    PostProcessStage.AFTER_LEVEL,
+                    renderer.getMinecraft(),
+                    deltaTracker.getGameTimeDeltaPartialTick(true));
         }
     }
 
     @Inject(method = "resize(II)V", at = @At("TAIL"))
     private void resize(int pWidth, int pHeight, CallbackInfo ci) {
-        if (instance != null)
-            instance.resize(pWidth, pHeight);
+        PostProcessController.resize(pWidth, pHeight);
     }
 }

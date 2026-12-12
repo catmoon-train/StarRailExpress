@@ -97,6 +97,7 @@ public class FakeSteveAi {
     /** 固定优先级调度，每次只允许一个行为提交移动意图。 */
     static void tick(ServerLevel level, ServerPlayer body, FakeSteveAgentState state) {
         long now = level.getGameTime();
+        state.aimTarget = null;
         SRERole role = SREGameWorldComponent.KEY.get(level).getRole(body);
         boolean psycho = role != null && SREPlayerPsychoComponent.KEY.get(body).inPsycho();
         boolean derringer = findDerringerSlot(body) >= 0;
@@ -159,7 +160,9 @@ public class FakeSteveAi {
                 return;
             }
         }
-        boolean huntReady = prey != null && (berserk || armed && isOpportunity(level, body, prey, true));
+        boolean huntReady = prey != null && (berserk || state.knifeChargeTarget != null
+                || state.aimTarget != null || armed && isOpportunity(level, body, prey, true));
+        boolean fleeReady = !berserk && shouldFlee(level, body, false);
         ServerPlayer isolated = !berserk ? isolatedTarget(level, body) : null;
         if (isolated != null && isolated.getUUID().equals(state.unreachableTarget)
                 && now < state.unreachableTargetUntil) isolated = null;
@@ -170,18 +173,22 @@ public class FakeSteveAi {
         var intent = state.brain.tick(new FakeSteveBrain.PerceptionSnapshot(state.tickStep, false,
                 state.pendingEngagement, focus != null, targetLooking, backstab,
                 isolated != null, !berserk && now >= state.patrolUntilTick
-                        && FakeSteveTaskPlanner.hasCompletableTask(body, state), huntReady));
+                        && FakeSteveTaskPlanner.hasCompletableTask(body, state), huntReady, fleeReady));
         state.pendingEngagement = false;
         setMode(state, intent.mode(), now);
         if (state.mode == AgentMode.HUNT && prey != null) {
             pursue(level, body, state, prey, 0.26D);
             return;
         }
+        if (state.mode == AgentMode.FLEE) {
+            flee(level, body, state);
+            return;
+        }
         if (state.mode == AgentMode.STARE && focus != null) {
-            if (now - state.modeStartedTick > 160L) {
+            if (now - state.modeStartedTick > 45L) {
                 clearFocus(state);
                 state.brain.disengage();
-                state.nextSocialTick = now + 200L;
+                state.nextSocialTick = now + 240L;
                 setMode(state, AgentMode.DISGUISE_IDLE, now);
             } else {
                 lookAt(body, state, focus.getEyePosition());
@@ -189,16 +196,22 @@ public class FakeSteveAi {
             }
         }
         if (state.mode == AgentMode.STALK && focus != null) {
-            if (intent.attack() && backstabAssimilate(body, focus)) {
+            if (now - state.modeStartedTick > 160L) {
+                clearFocus(state);
+                state.brain.disengage();
+                state.nextSocialTick = now + 260L;
+                setMode(state, AgentMode.DISGUISE_IDLE, now);
+            } else if (intent.attack() && backstabAssimilate(body, focus)) {
                 clearFocus(state);
                 state.brain.disengage();
                 setMode(state, AgentMode.RECOVER, now);
                 state.nextDecisionTick = now + 40L;
                 idleHold(level, body, state, now);
+                return;
             } else {
-                pursue(level, body, state, focus, 0.22D);
+                stalkTarget(level, body, state, focus);
+                return;
             }
-            return;
         }
         if (state.mode == AgentMode.ASSIMILATE && isolated != null) {
             if (!isolated.getUUID().equals(state.focusTarget)) state.assimilationTicks = 0;
@@ -213,17 +226,34 @@ public class FakeSteveAi {
                 }
             } else {
                 state.assimilationTicks = 0;
-                follow(level, body, isolated.blockPosition(), state, 0.18D);
+                follow(level, body, isolated.blockPosition(), state, 0.20D);
             }
             return;
         }
         state.assimilationTicks = 0;
-        if (!berserk && shouldFlee(level, body, false)) {
-            flee(level, body, state);
-            return;
+        if (state.mode == AgentMode.DISGUISE_TASK) {
+            if (FakeSteveTaskPlanner.tick(level, body, state)) return;
+            setMode(state, AgentMode.DISGUISE_IDLE, now);
         }
-        if (state.mode == AgentMode.DISGUISE_TASK && FakeSteveTaskPlanner.tick(level, body, state)) return;
         patrol(level, body, state, now, berserk);
+    }
+
+    private static void stalkTarget(ServerLevel level, ServerPlayer body, FakeSteveAgentState state,
+            ServerPlayer focus) {
+        state.aimTarget = focus.getEyePosition();
+        if (body.distanceToSqr(focus) <= 25.0D) {
+            Vec3 look = focus.getLookAngle();
+            Vec3 horiz = new Vec3(look.x, 0.0D, look.z);
+            if (horiz.lengthSqr() > 1.0E-4D) {
+                BlockPos behindPos = FakeSteveNavigator.normalize(level,
+                        BlockPos.containing(focus.position().subtract(horiz.normalize().scale(1.35D))));
+                if (FakeSteveNavigator.standable(level, behindPos)) {
+                    follow(level, body, behindPos, state, 0.22D);
+                    return;
+                }
+            }
+        }
+        pursue(level, body, state, focus, 0.22D);
     }
 
     private static void setMode(FakeSteveAgentState state, AgentMode mode, long now) {
@@ -249,25 +279,45 @@ public class FakeSteveAi {
         }
     }
 
-    /** 普通巡逻目的地保持到抵达、超时或确认不可达，而非每几秒随机掉头。 */
+    /** 普通巡逻目的地保持到抵达、超时或确认不可达，抵达后自然驻足观察再切换下一个目的区。 */
     private static void patrol(ServerLevel level, ServerPlayer body, FakeSteveAgentState state,
             long now, boolean hurried) {
-        setMode(state, AgentMode.DISGUISE_IDLE, now);
         boolean arrived = state.pathGoal != null
-                && body.distanceToSqr(FakeSteveNavigator.point(level, state.pathGoal)) < 1.0D;
+                && body.distanceToSqr(FakeSteveNavigator.point(level, state.pathGoal)) < 1.5D;
         if (arrived) {
+            recordVisitedGoal(state, state.pathGoal);
             state.lastWanderGoal = state.pathGoal;
             state.pathGoal = null;
             state.path.clear();
-            state.nextDecisionTick = now + (hurried ? 2 : 15 + Math.floorMod(body.getId(), 20));
+            state.dwellUntilTick = now + (hurried ? 4L
+                    : 30L + Math.floorMod(body.getId() * 17 + (int) now, 40));
+            state.nextDecisionTick = state.dwellUntilTick;
             state.patrolUntilTick = now;
         }
+        if (state.pathGoal == null && now < state.dwellUntilTick) {
+            if (!hurried) {
+                ServerPlayer nearby = level.players().stream()
+                        .filter(p -> p != body && isEngageable(p))
+                        .filter(p -> p.distanceToSqr(body) <= 81.0D && visible(body, p))
+                        .min(Comparator.comparingDouble(body::distanceToSqr)).orElse(null);
+                if (nearby != null && Math.floorMod(now + body.getId(), 80) < 40) {
+                    lookAt(body, state, nearby.getEyePosition());
+                    return;
+                }
+            }
+            idleHold(level, body, state, now);
+            return;
+        }
         if (state.pathGoal == null && now >= state.nextDecisionTick) {
-            state.pathGoal = wanderGoal(level, body, state);
-            state.nextDecisionTick = now + 40L;
+            state.pathGoal = selectPurposefulGoal(level, body, state, hurried);
             state.patrolUntilTick = now + 400L;
             state.modeStartedTick = now;
-            if (state.pathGoal != null) state.lastWanderGoal = state.pathGoal;
+            if (state.pathGoal != null) {
+                state.lastWanderGoal = state.pathGoal;
+                state.nextDecisionTick = now + 40L;
+            } else {
+                state.nextDecisionTick = now + 20L;
+            }
         }
         if (state.pathGoal != null && now - state.modeStartedTick > 600L) {
             state.unreachableGoals.put(state.pathGoal, now + 200L);
@@ -277,6 +327,24 @@ public class FakeSteveAi {
         }
         if (state.pathGoal != null) follow(level, body, state.pathGoal, state, hurried ? 0.24D : 0.16D);
         else idleHold(level, body, state, now);
+    }
+
+    static void recordVisitedGoal(FakeSteveAgentState state, BlockPos pos) {
+        if (pos == null) return;
+        BlockPos immutable = pos.immutable();
+        state.recentWanderGoals.removeIf(p -> p.closerThan(immutable, 3.0D));
+        while (state.recentWanderGoals.size() >= 8) {
+            state.recentWanderGoals.removeFirst();
+        }
+        state.recentWanderGoals.addLast(immutable);
+    }
+
+    static boolean isRecentlyVisited(FakeSteveAgentState state, BlockPos pos) {
+        if (pos == null) return false;
+        for (BlockPos recent : state.recentWanderGoals) {
+            if (recent.closerThan(pos, 4.5D)) return true;
+        }
+        return false;
     }
 
     /** 失心症只复用新导航，不触发伪人的凝视、感染和攻击。 */
@@ -514,7 +582,16 @@ public class FakeSteveAi {
 
     private static boolean isOpportunity(ServerLevel level, ServerPlayer body, ServerPlayer target, boolean armed) {
         return FakeSteveKillerPolicy.isKillOpportunity(witnessed(level, body, target, false) ? 1 : 0,
-                otherLivingHumansNear(level, target, 12.0) + 1, armed);
+                effectiveNearbyHumans(level, body, target) + 1, armed);
+    }
+
+    private static int effectiveNearbyHumans(ServerLevel level, ServerPlayer body, ServerPlayer target) {
+        return (int) level.players().stream().filter(p -> p != body && p != target)
+                .filter(FakeSteveAi::isHuman)
+                .filter(FakeSteveAi::isEngageable)
+                .filter(p -> (p.distanceToSqr(target) <= 256.0D && (visible(p, target) || visible(p, body)))
+                        || (Math.abs(p.getY() - target.getY()) <= 1.8D && p.distanceToSqr(target) <= 30.25D))
+                .count();
     }
 
     private static void commitPrey(FakeSteveAgentState state, ServerPlayer prey, long now) {
@@ -522,57 +599,150 @@ public class FakeSteveAi {
         state.committedUntilTick = now + PREY_COMMIT_TICKS;
     }
 
-    /** 从任务区域、历史活动区域和附近地面中挑选真正可达的巡逻目的地。 */
+    private record ScoredGoal(BlockPos pos, double score) {
+    }
+
     private static BlockPos wanderGoal(ServerLevel level, ServerPlayer body, FakeSteveAgentState state) {
+        return selectPurposefulGoal(level, body, state, true);
+    }
+
+    /** 基于侦察区、房间与设施 POI、社交距离和前向轨迹挑选真正有目的且可达的跨区目的地。 */
+    private static BlockPos selectPurposefulGoal(ServerLevel level, ServerPlayer body,
+            FakeSteveAgentState state, boolean hurried) {
         long now = level.getGameTime();
         state.unreachableGoals.entrySet().removeIf(entry -> entry.getValue() <= now);
-        List<BlockPos> candidates = new ArrayList<>();
+        List<ScoredGoal> raw = new ArrayList<>();
+        SRERole selfRole = SREGameWorldComponent.KEY.get(level).getRole(body);
+        boolean scoutHumans = hurried || (selfRole != null && selfRole.canUseKiller())
+                || livingFakesNear(level, body, 64.0D) >= 2;
+
+        if (scoutHumans) {
+            for (ServerPlayer human : level.players()) {
+                if (!isHuman(human) || !isEngageable(human) || !isPrey(level, human)) continue;
+                double d2 = body.distanceToSqr(human);
+                if (d2 > 64.0D * 64.0D) continue;
+                int crowd = otherLivingHumansNear(level, human, 10.0D);
+                int idx = Math.floorMod(body.getId() + human.getId(), 4);
+                Direction dir = Direction.from2DDataValue(idx);
+                BlockPos probe = human.blockPosition().relative(dir, 7);
+                raw.add(new ScoredGoal(probe, 5.0D + crowd * 10.0D + Math.sqrt(d2) * 0.4D));
+            }
+        }
+        try {
+            var areas = AreasWorldComponent.KEY.get(level);
+            if (areas != null && areas.getRoomPositions() != null) {
+                for (Vec3 roomPos : areas.getRoomPositions().values()) {
+                    BlockPos pos = BlockPos.containing(roomPos);
+                    double dist = Math.sqrt(body.distanceToSqr(roomPos));
+                    if (dist >= 12.0D && dist <= 56.0D) {
+                        raw.add(new ScoredGoal(pos, 18.0D + dist * 0.5D
+                                + Math.floorMod(pos.hashCode() ^ body.getId() ^ (int) (now / 240L), 14)));
+                    }
+                }
+            }
+        } catch (RuntimeException ignored) {
+        }
         if (GameUtils.taskBlocks != null) {
             for (BlockPos pos : GameUtils.taskBlocks.keySet()) {
-                if (body.distanceToSqr(Vec3.atCenterOf(pos)) > 48.0D * 48.0D) continue;
+                double dist = Math.sqrt(body.distanceToSqr(Vec3.atCenterOf(pos)));
+                if (dist < 12.0D || dist > 56.0D) continue;
                 for (Direction direction : Direction.Plane.HORIZONTAL) {
                     BlockPos stand = FakeSteveNavigator.normalize(level, pos.relative(direction));
                     if (FakeSteveNavigator.standable(level, stand)) {
-                        candidates.add(stand);
+                        raw.add(new ScoredGoal(stand, 20.0D + dist * 0.45D
+                                + Math.floorMod(stand.hashCode() ^ body.getId() ^ (int) (now / 200L), 16)));
                         break;
                     }
                 }
             }
         }
-        if (level.dimension().equals(state.trailDimension)) {
+        if (!hurried) {
+            for (ServerPlayer p : level.players()) {
+                if (p == body || !isHuman(p) || !isEngageable(p)) continue;
+                double d2 = body.distanceToSqr(p);
+                if (d2 > 52.0D * 52.0D) continue;
+                for (Direction dir : Direction.Plane.HORIZONTAL) {
+                    BlockPos stand = p.blockPosition().relative(dir, 7);
+                    double s2 = stand.distSqr(p.blockPosition());
+                    if (FakeSteveWanderPolicy.isSocialStand(s2)) {
+                        raw.add(new ScoredGoal(stand, 26.0D + Math.sqrt(d2) * 0.4D));
+                        break;
+                    }
+                }
+            }
+        }
+        if (level.dimension().equals(state.trailDimension) && !state.trail.isEmpty()) {
             int stride = Math.max(1, state.trail.size() / 16);
-            for (int i = 0; i < state.trail.size(); i += stride) candidates.add(state.trail.get(i));
+            for (int i = 0; i < state.trail.size(); i += stride) {
+                BlockPos tp = state.trail.get(i);
+                double dist = Math.sqrt(body.distanceToSqr(Vec3.atCenterOf(tp)));
+                if (dist >= 12.0D && dist <= 52.0D) {
+                    raw.add(new ScoredGoal(tp, 55.0D + Math.abs(dist - 22.0D) * 0.5D));
+                }
+            }
         }
-        for (int i = 0; i < 16; i++) {
-            candidates.add(body.blockPosition().offset(level.random.nextInt(25) - 12, 0,
-                    level.random.nextInt(25) - 12));
+        double yawRad = Math.toRadians(body.getYRot());
+        for (int i = 0; i < 6; i++) {
+            double offsetAngle = yawRad + Math.toRadians((level.random.nextDouble() - 0.5D) * 110.0D);
+            double range = 10.0D + level.random.nextDouble() * 12.0D;
+            BlockPos probe = BlockPos.containing(
+                    body.getX() - Math.sin(offsetAngle) * range,
+                    body.getY(),
+                    body.getZ() + Math.cos(offsetAngle) * range);
+            raw.add(new ScoredGoal(probe, 65.0D + i * 2.0D));
         }
-        // 候选点先用一次「便宜的」站立判定筛掉，再按距离排序取最近的几个。
-        // 注意这里不能对每个候选都跑一次完整 A*：旧实现最多会连跑 4 次全量搜索，
-        // 每次都要读上万次方块状态，是伪人 AI 最贵的一条路径。
-        List<BlockPos> ordered = candidates.stream()
-                .map(pos -> FakeSteveNavigator.normalize(level, pos)).distinct()
-                .filter(pos -> body.distanceToSqr(Vec3.atCenterOf(pos)) >= 9.0D
-                        && body.distanceToSqr(Vec3.atCenterOf(pos)) <= 48.0D * 48.0D)
-                .filter(pos -> state.unreachableGoals.getOrDefault(pos, 0L) <= now)
-                .filter(pos -> state.lastWanderGoal == null || !pos.closerThan(state.lastWanderGoal, 3))
-                .filter(pos -> FakeSteveNavigator.standable(level, pos))
-                .sorted(Comparator.comparingDouble(pos -> Math.abs(body.distanceToSqr(Vec3.atCenterOf(pos)) - 144)
-                        + Math.floorMod(pos.hashCode() ^ body.getId() ^ (int) (now / 200), 80)))
-                .limit(3).toList();
-        // 共享同一个 SearchWorld：候选之间大量方块重叠，缓存可以复用，
-        // 也让「失败的候选」不会重复付出整份方块读取成本。
+        for (int i = 0; i < 10; i++) {
+            BlockPos probe = body.blockPosition().offset(
+                    level.random.nextInt(41) - 20, 0, level.random.nextInt(41) - 20);
+            raw.add(new ScoredGoal(probe, 80.0D + i));
+        }
+
         FakeSteveNavigator.SearchWorld world = new FakeSteveNavigator.SearchWorld(level, body);
+        BlockPos found = trySearchPurposefulCandidates(level, body, state, world, raw, 64.0D, 56.0D * 56.0D, 4, now);
+        if (found != null) {
+            return found;
+        }
+        // 封闭小房间兜底：外围 8 格以上全被锁门阻断时，允许室内 3~8 格近距巡游。
+        for (int i = 0; i < 6; i++) {
+            BlockPos probe = body.blockPosition().offset(
+                    level.random.nextInt(15) - 7, 0, level.random.nextInt(15) - 7);
+            raw.add(new ScoredGoal(probe, 90.0D + i));
+        }
+        return trySearchPurposefulCandidates(level, body, state, world, raw, 9.0D, 64.0D, 2, now);
+    }
+
+    private static BlockPos trySearchPurposefulCandidates(ServerLevel level, ServerPlayer body,
+            FakeSteveAgentState state, FakeSteveNavigator.SearchWorld world, List<ScoredGoal> raw,
+            double minDistSqr, double maxDistSqr, int limit, long now) {
+        java.util.Map<BlockPos, Double> uniqueBest = new java.util.HashMap<>();
+        for (ScoredGoal sg : raw) {
+            BlockPos norm = FakeSteveNavigator.normalize(level, sg.pos());
+            double d2 = body.distanceToSqr(Vec3.atCenterOf(norm));
+            if (d2 < minDistSqr || d2 >= maxDistSqr) continue;
+            if (state.unreachableGoals.getOrDefault(norm, 0L) > now) continue;
+            if (state.lastWanderGoal != null && norm.closerThan(state.lastWanderGoal, 3)) continue;
+            if (isRecentlyVisited(state, norm)) continue;
+            if (!FakeSteveNavigator.standable(level, norm)) continue;
+            uniqueBest.merge(norm, sg.score(), Math::min);
+        }
+        List<BlockPos> ordered = uniqueBest.entrySet().stream()
+                .sorted(java.util.Map.Entry.comparingByValue())
+                .limit(limit)
+                .map(java.util.Map.Entry::getKey)
+                .toList();
         for (BlockPos candidate : ordered) {
-            FakeSteveNavigator.Result result =
-                    FakeSteveNavigator.search(world, candidate, false);
-            if (result.reached()) {
+            FakeSteveNavigator.Result result = FakeSteveNavigator.search(world, candidate, false);
+            boolean usefulRelay = !result.path().isEmpty()
+                    && FakeSteveNavigator.point(level, result.path().peekLast())
+                            .distanceTo(Vec3.atCenterOf(candidate)) + 6.0D
+                            < body.position().distanceTo(Vec3.atCenterOf(candidate));
+            if (result.reached() || usefulRelay) {
                 state.path.clear();
                 state.path.addAll(result.path());
-                state.pathReached = true;
+                state.pathReached = result.reached();
                 state.pathSearchVisited = result.visited();
                 state.plannedGoal = candidate;
-                state.nextPathTick = now + 30;
+                state.nextPathTick = now + 30L;
                 state.navigationNode = null;
                 state.pathFailureCount = 0;
                 return candidate;
@@ -624,8 +794,8 @@ public class FakeSteveAi {
                             && !target.getUUID().equals(state.knifeChargeTarget)) {
                 cancelKnifeCharge(body, state);
             }
-            if (body.distanceToSqr(target) <= FakeSteveKillerPolicy.MELEE_RANGE_SQR
-                    && behind(body, target) && unseen) {
+            if (unseen && visible(body, target) && body.distanceToSqr(target) <= 18.0D) {
+                state.aimTarget = target.getEyePosition();
                 if (state.knifeChargeTarget == null) {
                     state.knifeChargeTarget = target.getUUID();
                     state.knifeChargedAtTick = now + 8L;
@@ -638,12 +808,11 @@ public class FakeSteveAi {
                     if (!body.isUsingItem()) {
                         body.startUsingItem(InteractionHand.MAIN_HAND);
                     }
-                    lookAt(body, state, target.getEyePosition());
-                    return STRIKE_BUSY;
+                    return STRIKE_NONE;
                 }
-                if (!FakeSteveKillerPolicy.canStrikeWithKnife(now, state.knifeChargedAtTick)) {
-                    lookAt(body, state, target.getEyePosition());
-                    return STRIKE_BUSY;
+                if (!FakeSteveKillerPolicy.canStrikeWithKnife(now, state.knifeChargedAtTick)
+                        || body.distanceToSqr(target) > FakeSteveKillerPolicy.MELEE_RANGE_SQR) {
+                    return STRIKE_NONE;
                 }
                 select(body, knife);
                 if (body.getCooldowns().isOnCooldown(body.getMainHandItem().getItem())) {
@@ -680,6 +849,10 @@ public class FakeSteveAi {
         }
         select(body, slot);
         if (!faces(body, target, FakeSteveKillerPolicy.GUN_AIM_COSINE)) {
+            state.aimTarget = target.getEyePosition();
+            if (distance > 6.0D) {
+                return STRIKE_NONE;
+            }
             lookAt(body, state, target.getEyePosition());
             return STRIKE_BUSY;
         }

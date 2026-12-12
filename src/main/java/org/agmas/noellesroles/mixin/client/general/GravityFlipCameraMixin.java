@@ -50,6 +50,11 @@ public abstract class GravityFlipCameraMixin {
         if (client.player != null && GravityFlipEffect.isFlipped(client.player)) {
             matrix.rotateZ((float) Math.PI);
         }
+        float dreamRoll = org.agmas.noellesroles.client.dream.TrueDreamClient.getCameraRollRadians(
+                client.getTimer().getGameTimeDeltaPartialTick(false));
+        if (Math.abs(dreamRoll) > 1.0E-4F) {
+            matrix.rotateZ(dreamRoll);
+        }
         return matrix;
     }
 }

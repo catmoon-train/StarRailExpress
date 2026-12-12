@@ -29,9 +29,13 @@ import io.wifi.starrailexpress.cca.DynamicShopComponent;
 import io.wifi.starrailexpress.cca.ParticipationComponent;
 import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.client.gui.StoreRenderer;
+import io.wifi.starrailexpress.client.gui.anim.GuiAnim;
+import io.wifi.starrailexpress.client.stats.ClientPlayerStatsCache;
 import io.wifi.starrailexpress.client.ui.SRETheme;
 import io.wifi.starrailexpress.client.ui.UiSurface;
+import io.wifi.starrailexpress.client.ui.UiText;
 import io.wifi.starrailexpress.client.util.ClientSkinCache;
+import io.wifi.starrailexpress.stats.PlayerStats;
 import io.wifi.starrailexpress.event.client.LimitedInventoryScreenEvents;
 import io.wifi.starrailexpress.game.ShopContent;
 import io.wifi.starrailexpress.network.original.StoreBuyPayload;
@@ -157,6 +161,7 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
      * 复用同一个包装实例绘制信息行；界面渲染时不在 Gui.render 帧内，FakeGuiGraphics 会直接透传给真实 GuiGraphics。
      */
     private FakeGuiGraphics fakeGraphics = null;
+    private float waitingAvatarHover = 0.0F;
 
     // 右上角：参与 / 不参与本局游戏切换按钮
     private Button participationButton = null;
@@ -173,6 +178,28 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
 
     private int panelTop() {
         return (this.height - scaled(PANEL_H)) / 2;
+    }
+
+    private int waitingAvatarX() {
+        return panelLeft() + scaled(HEAD_CX - HEAD_SIZE / 2);
+    }
+
+    private int waitingAvatarY() {
+        return panelTop() + scaled(HEAD_CY - HEAD_SIZE / 2);
+    }
+
+    private int waitingAvatarSize() {
+        return scaled(HEAD_SIZE);
+    }
+
+    private boolean isMouseOverWaitingAvatar(double mouseX, double mouseY) {
+        if (isGameActive() || echoPanel != null || this.player == null) {
+            return false;
+        }
+        int x = waitingAvatarX();
+        int y = waitingAvatarY();
+        int size = waitingAvatarSize();
+        return mouseX >= x && mouseX < x + size && mouseY >= y && mouseY < y + size;
     }
 
     /**
@@ -706,7 +733,7 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
             renderExtraInventoryPanel(context);
             renderOpenMenuBackdrop(context);
         } else {
-            renderWaitingPanel(context);
+            renderWaitingPanel(context, mouseX, mouseY);
         }
     }
 
@@ -829,17 +856,29 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
     }
 
     /** 绘制等待面板背景；菜单按钮与真实快捷栏槽位由各自的原生组件绘制。 */
-    private void renderWaitingPanel(GuiGraphics context) {
+    private void renderWaitingPanel(GuiGraphics context, int mouseX, int mouseY) {
         int px = panelLeft();
         int py = panelTop();
         context.blit(WAITED_INVENTORY_2_TEXTURE, px, py, scaled(PANEL_W), scaled(PANEL_H),
                 0, 0, PANEL_W, PANEL_H, 256, 256);
 
-        // 顶部左格：玩家头像
+        // 顶部左格：玩家头像（大厅模式悬停高亮并支持点击进入统计页）
+        int headX = waitingAvatarX();
+        int headY = waitingAvatarY();
+        int headSize = waitingAvatarSize();
         PlayerInfo info = ClientSkinCache.getCachedPlayerInfo(player.getUUID());
         if (info != null && info.getSkin().texture() != null) {
-            PlayerFaceRenderer.draw(context, info.getSkin().texture(),
-                    px + scaled(HEAD_CX - HEAD_SIZE / 2), py + scaled(HEAD_CY - HEAD_SIZE / 2), scaled(HEAD_SIZE));
+            PlayerFaceRenderer.draw(context, info.getSkin().texture(), headX, headY, headSize);
+        }
+        boolean avatarHovered = isMouseOverWaitingAvatar(mouseX, mouseY);
+        waitingAvatarHover = GuiAnim.toggle(waitingAvatarHover, avatarHovered, 12.0F, GuiAnim.frameDeltaSeconds());
+        if (waitingAvatarHover > 0.01F) {
+            int tintAlpha = Math.round(waitingAvatarHover * 38.0F);
+            int borderAlpha = Math.round(waitingAvatarHover * 235.0F);
+            UiSurface.roundRect(context, headX, headY, headX + headSize, headY + headSize,
+                    UiSurface.RADIUS_CHIP, SRETheme.withAlpha(SRETheme.BRASS, tintAlpha));
+            UiSurface.roundBorder(context, headX - 1, headY - 1, headX + headSize + 1, headY + headSize + 1,
+                    UiSurface.RADIUS_CHIP, 1, SRETheme.withAlpha(SRETheme.BRASS_BRIGHT, borderAlpha));
         }
 
         // 顶部右格：玩家名（参与状态由覆盖在下方的切换按钮承担，由原生组件绘制）
@@ -987,6 +1026,16 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
             editBox.setFocused(false);
             this.setFocused(null);
         }
+        if (button == org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT && isMouseOverWaitingAvatar(mouseX, mouseY)) {
+            if (this.minecraft != null) {
+                this.minecraft.getSoundManager().play(
+                        net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                                net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                this.minecraft.setScreen(new io.wifi.starrailexpress.client.gui.screen.PlayerStatsScreen(
+                        this.player.getUUID(), this));
+            }
+            return true;
+        }
         if (echoPanel == null && LimitedInventoryScreenEvents.MOUSE_CLICKED.invoker()
                 .onMouseClicked(this, mouseX, mouseY, button)) {
             return true;
@@ -1026,8 +1075,61 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
 
         renderTopRightUnifiedCard(context, delta);
         this.drawMouseoverTooltip(context, mouseX, mouseY);
+        if (isMouseOverWaitingAvatar(mouseX, mouseY)) {
+            renderWaitingAvatarTooltip(context, mouseX, mouseY);
+        }
 
         LimitedInventoryScreenEvents.RENDER_TAIL.invoker().onRender(this, context, mouseX, mouseY, delta);
+    }
+
+    /** 大厅模式鼠标悬停头像时浮现「最近统计信息」提示卡（零额外发包，有缓存才附带简报）。 */
+    private void renderWaitingAvatarTooltip(GuiGraphics context, int mouseX, int mouseY) {
+        Component header = UiText.of("screen.limited_inventory.avatar.stats_title");
+        Component actionHint = UiText.of("screen.limited_inventory.avatar.stats_hint");
+        Component summaryLine = null;
+        if (ClientPlayerStatsCache.hasSnapshot(this.player.getUUID())) {
+            PlayerStats cached = ClientPlayerStatsCache.getOrEmpty(this.player.getUUID());
+            int games = cached.getTotalGamesPlayed();
+            double wr = games > 0 ? (double) cached.getTotalWins() / games * 100.0 : 0.0;
+            summaryLine = Component.translatable("screen.limited_inventory.avatar.stats_summary",
+                    games, String.format("%.1f%%", wr), cached.getTotalMvps());
+        }
+
+        int padX = 8;
+        int padY = 6;
+        int textW = Math.max(this.font.width(header), this.font.width(actionHint));
+        if (summaryLine != null) {
+            textW = Math.max(textW, this.font.width(summaryLine));
+        }
+        int lineStep = this.font.lineHeight + 3;
+        int lineCount = summaryLine != null ? 3 : 2;
+        int tipW = textW + padX * 2 + 4;
+        int tipH = padY * 2 + lineCount * lineStep - 3;
+
+        int tipX = mouseX + 10;
+        int tipY = mouseY + 10;
+        if (tipX + tipW > this.width - 4) {
+            tipX = Math.max(4, mouseX - tipW - 10);
+        }
+        if (tipY + tipH > this.height - 4) {
+            tipY = Math.max(4, mouseY - tipH - 10);
+        }
+
+        context.pose().pushPose();
+        context.pose().translate(0, 0, 300.0F);
+        UiSurface.card(context, tipX, tipY, tipW, tipH,
+                SRETheme.withAlpha(SRETheme.SURFACE_TOP, 0xF2), SRETheme.BRASS, UiSurface.RADIUS_CARD);
+        context.fill(tipX + 2, tipY + 3, tipX + 4, tipY + tipH - 3, SRETheme.BRASS);
+        int textX = tipX + padX + 2;
+        int textY = tipY + padY;
+        UiText.draw(context, this.font, header, textX, textY, SRETheme.TITLE);
+        textY += lineStep;
+        if (summaryLine != null) {
+            UiText.draw(context, this.font, summaryLine, textX, textY, SRETheme.TEXT);
+            textY += lineStep;
+        }
+        UiText.draw(context, this.font, actionHint, textX, textY, SRETheme.MUTED);
+        context.pose().popPose();
     }
 
     /** 右上角统一卡片：将金币、代币与信息行收拢到一块与左上角职业卡风格一致的半透明卡片中。 */
@@ -1082,7 +1184,8 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
             int cardX = this.width - 8 - cardW;
             int cardY = 8;
 
-            UiSurface.card(context, cardX, cardY, cardW, cardH, 0xD818181A, SRETheme.BORDER, UiSurface.RADIUS_CARD);
+            UiSurface.card(context, cardX, cardY, cardW, cardH,
+                    SRETheme.withAlpha(SRETheme.SURFACE_TOP, 0xD8), SRETheme.BORDER, UiSurface.RADIUS_CARD);
             context.fill(cardX + cardW - 3, cardY + 3, cardX + cardW - 1, cardY + cardH - 3, SRETheme.BRASS);
             if (hasHeader && !wrappedLines.isEmpty()) {
                 int dividerY = cardY + padY + headerH;
@@ -1121,6 +1224,20 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
     @Override
     protected void onMouseClick(Slot slot, int slotId, int button, net.minecraft.world.inventory.ClickType type) {
         if (echoPanel != null) return;
+        if (button == org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT
+                && type == net.minecraft.world.inventory.ClickType.PICKUP
+                && this.handler.getCarried().isEmpty()
+                && slot != null && slot.hasItem()
+                && slot.getItem().getItem() instanceof org.agmas.noellesroles.wheelchair.ModularChairItem) {
+            if (this.minecraft != null && this.minecraft.player != null
+                    && slot.container == this.minecraft.player.getInventory()) {
+                this.minecraft.getSoundManager().play(
+                        net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                                net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                org.agmas.noellesroles.wheelchair.client.ChairClient.openFromInventory(this, slot.index);
+            }
+            return;
+        }
         if (button == org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT
                 && type == net.minecraft.world.inventory.ClickType.PICKUP
                 && this.handler.getCarried().isEmpty()

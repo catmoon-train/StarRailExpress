@@ -15,6 +15,7 @@
 
 package io.wifi.starrailexpress.content.vote.client;
 
+import io.wifi.starrailexpress.client.gui.screen.gamemode.draft.SpecialDraftScreen;
 import io.wifi.starrailexpress.client.gui.screen.gamemode.role_rotation.RoleRotationScreen;
 import io.wifi.starrailexpress.network.packet.RoleRotationSyncS2CPacket;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -32,7 +33,8 @@ public class RoleRotationClientReceiver {
                 RoleRotationCache.updateFromPacket(payload);
 
                 if (RoleRotationCache.isSelecting() || RoleRotationCache.getConfirmCountdown() > 0) {
-                    if ((mc.screen == null) || mc.screen instanceof ChatScreen || mc.screen instanceof PauseScreen) {
+                    if ((mc.screen == null) || mc.screen instanceof ChatScreen || mc.screen instanceof PauseScreen
+                            || (mc.screen instanceof SpecialDraftScreen && !SpecialDraftClientCache.isActive())) {
                         mc.setScreen(new RoleRotationScreen());
                     }
                 } else {

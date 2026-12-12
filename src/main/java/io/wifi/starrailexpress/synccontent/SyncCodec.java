@@ -58,6 +58,19 @@ public final class SyncCodec {
         return SceneAssetCodec.isValidHash(hash);
     }
 
+    /** 单条自定义内容的 32 位十六进制指纹（128-bit 截断 SHA-256）。 */
+    public static String entryFingerprint(ContentChannel channel, String entryId, String canonicalEntryJson) {
+        String id = entryId == null ? "" : entryId.trim().toLowerCase(java.util.Locale.ROOT);
+        String body = canonicalEntryJson == null ? "" : canonicalEntryJson;
+        byte[] raw = (channel.id() + "/" + channel.protocolVersion() + "/entry/" + id + "\n" + body)
+                .getBytes(StandardCharsets.UTF_8);
+        return SceneAssetCodec.sha256(raw).substring(0, 32);
+    }
+
+    public static boolean isValidEntryFingerprint(String fp) {
+        return fp != null && fp.matches("[0-9a-f]{32}");
+    }
+
     /** UTF-8 文本 → deflate 压缩字节。 */
     public static byte[] deflate(String text) throws IOException {
         return deflate((text == null ? "" : text).getBytes(StandardCharsets.UTF_8));

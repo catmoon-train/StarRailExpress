@@ -21,6 +21,8 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundEngine;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.client.dream.TrueDreamClient;
 import org.agmas.noellesroles.init.ModEffects;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -41,16 +43,19 @@ public class PlayerIsolationSoundMixin {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer self = mc.player;
         if (self == null || mc.level == null) return;
-        if (!self.hasEffect(ModEffects.PLAYER_ISOLATION)) return;
+        boolean dreamImmersed = TrueDreamClient.isImmersed();
+        if (dreamImmersed && TrueDreamClient.isPlayingDreamSound()) return;
+        if (!self.hasEffect(ModEffects.PLAYER_ISOLATION) && !dreamImmersed) return;
 
         double sx = sound.getX();
         double sy = sound.getY();
         double sz = sound.getZ();
 
-        // 与自身的距离：本人发出的声音（脚步/受伤/吃东西等）保留，避免隔离时听不到自己的脚步。
-        double dxSelf = sx - self.getX();
-        double dySelf = sy - self.getY();
-        double dzSelf = sz - self.getZ();
+        // 与自身（或梦境化身）的距离：本人发出的声音保留，避免隔离时听不到自己的脚步。
+        Vec3 listenerPos = TrueDreamClient.getActiveListenerPos(self);
+        double dxSelf = sx - listenerPos.x;
+        double dySelf = sy - listenerPos.y;
+        double dzSelf = sz - listenerPos.z;
         double selfDistSqr = dxSelf * dxSelf + dySelf * dySelf + dzSelf * dzSelf;
         boolean nearSelf = selfDistSqr <= NL$SELF_RADIUS_SQR;
 

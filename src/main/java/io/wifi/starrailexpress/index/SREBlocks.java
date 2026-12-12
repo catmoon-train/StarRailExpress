@@ -186,6 +186,14 @@ public interface SREBlocks {
       .create("custom_block", net.minecraft.world.level.block.entity.BlockEntityType.Builder
           .of(io.wifi.starrailexpress.customblock.CustomBlockEntity::new, CUSTOM_BLOCK));
 
+  Block NPC_SPAWN_BLOCK = registerOpBlock("npc_spawn_block",
+      new net.exmo.sre.npc.block.NpcSpawnBlock(net.exmo.sre.npc.block.NpcSpawnBlock.defaultProperties()),
+      new net.minecraft.world.item.Item.Properties().rarity(Rarity.EPIC));
+
+  net.minecraft.world.level.block.entity.BlockEntityType<net.exmo.sre.npc.block.NpcSpawnBlockEntity> NPC_SPAWN_BLOCK_ENTITY = customBlockEntityRegistrar
+      .create("npc_spawn_block", net.minecraft.world.level.block.entity.BlockEntityType.Builder
+          .of(net.exmo.sre.npc.block.NpcSpawnBlockEntity::new, NPC_SPAWN_BLOCK));
+
   static void initialize() {
     Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, SPACE_AIR_CREATIVE_GROUP, FabricItemGroup.builder()
         .title(Component.translatable("item_group.starrailexpress.space_air"))

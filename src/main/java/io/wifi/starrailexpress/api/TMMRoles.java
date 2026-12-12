@@ -114,6 +114,7 @@ public class TMMRoles {
         ROLES_BY_PATH.remove(role.identifier.getPath());
         ROLES.remove(role.identifier());
         EVENT_ROLES.remove(role);
+        CACHE.MAFIA_ROLES.remove(role);
         return true;
     }
 

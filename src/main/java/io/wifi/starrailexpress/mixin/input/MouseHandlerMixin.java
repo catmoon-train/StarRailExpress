@@ -65,6 +65,15 @@ public class MouseHandlerMixin {
         if (SecurityCameraClientState.isInSecurityMode()) {
             turnSecurityCameraByMouse();
             ci.cancel();
+            return;
+        }
+        if (org.agmas.noellesroles.client.ZhangAngelLampClient.isLocalMerged()) {
+            double dx = this.accumulatedDX;
+            double dy = this.accumulatedDY;
+            this.accumulatedDX = 0.0D;
+            this.accumulatedDY = 0.0D;
+            org.agmas.noellesroles.client.ZhangAngelLampClient.turnCamera(dx, dy);
+            ci.cancel();
         }
     }
 
@@ -105,6 +114,10 @@ public class MouseHandlerMixin {
     public void TMM$onPress(long window, int button, int action, int mods, CallbackInfo ci) {
         Minecraft client = Minecraft.getInstance();
         if (SecurityCameraClientState.handleArenaControl(button, -1, action, true)) {
+            ci.cancel();
+            return;
+        }
+        if (org.agmas.noellesroles.client.ZhangAngelLampClient.onMousePress(button, action)) {
             ci.cancel();
             return;
         }

@@ -93,7 +93,8 @@ public class ClientAbilityHandler {
         Player body = bodyPlayer(client);
         SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(client.level);
         SRERole role = gameWorld.getRole(body);
-        boolean hasUnified = RoleSkill.hasUnifiedSkills(role);
+        boolean hasUnified = RoleSkill.hasUnifiedSkills(role)
+                && !org.agmas.noellesroles.game.fake_steve.FakeSteveDirector.isReplaced(body);
 
         // ── 技能键：短按直接释放，长按呼出释放轮盘 ─────────────────────────
         boolean abilityDown = NoellesrolesClient.abilityBind.isDown();

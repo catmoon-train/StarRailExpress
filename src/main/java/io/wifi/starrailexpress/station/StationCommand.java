@@ -90,6 +90,12 @@ public final class StationCommand {
                                 .suggests(ZONE_SUGGESTIONS)
                                 .executes(ctx -> teleportToZone(ctx.getSource(),
                                         StringArgumentType.getString(ctx, "zone")))))
+                .then(Commands.literal("startvote")
+                        .requires(source -> source.hasPermission(2))
+                        .executes(ctx -> {
+                            ServerPlayer caller = ctx.getSource().getEntity() instanceof ServerPlayer sp ? sp : null;
+                            return StationModeVoteService.startModeThenMapVote(ctx.getSource(), caller) ? 1 : 0;
+                        }))
                 .then(Commands.literal("crystal")
                         .requires(source -> source.hasPermission(2))
                         .then(Commands.literal("setcommand")

@@ -1,102 +1,34 @@
-/*
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 package io.wifi.starrailexpress.util;
 
-import io.wifi.utils.ai.SimpleKNN;
+import io.wifi.starrailexpress.util.drawing.DrawingBoardCustomConfig;
+import io.wifi.starrailexpress.util.drawing.DrawingBoardPalette;
+import io.wifi.starrailexpress.util.drawing.DrawingBoardTemplateExtractor;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 
 /**
- * 画板图像识别器
- * 基于 SimpleKNN 识别 16x16 像素图案，匹配到模组物品
+ * 画板图像识别器（程序化默认贴图提取 + 多模态形状/轮廓/色彩融合）。
  */
 public class DrawingBoardRecognizer {
 
     private static DrawingBoardRecognizer instance;
-    private final SimpleKNN knn;
-    // 存储每个类别的代表pattern，用于像素级校验
-    private final Map<Integer, byte[][]> categoryPatterns = new HashMap<>();
-    // 存储每个类别pattern的有效颜色数量（归一化后，排除背景白色）
-    private final Map<Integer, Integer> categoryEffectiveColorCount = new HashMap<>();
 
-    // 物品类别定义（与翻译键对应）
     public static final int UNKNOWN = -1;
 
-    // ==================== 像素验证结果类 ====================
-    /**
-     * 像素验证结果，包含验证状态和超标程度
-     */
-    private static class PixelValidationResult {
-        final boolean passed;                    // 是否通过验证
-        final double extraPixelRatio;             // 透明超标程度（超过阈值的比例）
-        final double missingPixelRatio;           // 遗漏超标程度（超过阈值的比例）
-
-        PixelValidationResult(boolean passed, double extraPixelRatio, double missingPixelRatio) {
-            this.passed = passed;
-            this.extraPixelRatio = extraPixelRatio;
-            this.missingPixelRatio = missingPixelRatio;
-        }
-    }
-
-    /**
-     * 识别结果类，包含识别结果和提示信息
-     */
-    public static class RecognizeResult {
-        public final int category;
-        public final int closestCategory;  // 最接近的类别（用于提示）
-        public final String hint;            // 提示文本
-        public final int voteCount;          // 得票数
-        public final int totalVotes;         // 总投票权重
-        public final double similarity;     // 相似程度，0.0-100.0
-
-        public RecognizeResult(int category, int closestCategory, String hint, int voteCount, int totalVotes) {
-            this(category, closestCategory, hint, voteCount, totalVotes, 0.0);
-        }
-
-        public RecognizeResult(int category) {
-            this(category, category, "", 0, 0, 0.0);
-        }
-
-        public RecognizeResult(int category, int closestCategory, String hint) {
-            this(category, closestCategory, hint, 0, 0, 0.0);
-        }
-
-        public RecognizeResult(int category, int closestCategory, String hint, int voteCount, int totalVotes, double similarity) {
-            this.category = category;
-            this.closestCategory = closestCategory;
-            this.hint = hint;
-            this.voteCount = voteCount;
-            this.totalVotes = totalVotes;
-            this.similarity = similarity;
-        }
-
-        public RecognizeResult(int category, double similarity) {
-            this(category, category, "", 0, 0, similarity);
-        }
-    }
-
-    // 物品类别ID
+    // 保留全部固有物品类别 ID，确保现有数据组件/本局去重/语言键兼容
     public static final int KNIFE = 0;
     public static final int CROWBAR = 1;
     public static final int FIRECRACKER = 2;
@@ -143,9306 +75,1097 @@ public class DrawingBoardRecognizer {
     public static final int TIME_STOP_CLOCK = 44;
     public static final int SHISYE = 45;
     public static final int PROBLEM_SET = 46;
-
     public static final int POISON_VIAL = 47;
-
-    // 回形针 - noellesroles
     public static final int PAPERCLIP = 48;
-    // 诱饵弹 - noellesroles
     public static final int DECOY_GRENADE = 49;
 
-    // 类别数量
     public static final int CATEGORY_COUNT = 49;
+    private static final int CUSTOM_ID_BASE = 100;
 
-    // 物品ID到Minecraft物品的映射
-    private static final Map<Integer, Item> CATEGORY_TO_ITEM = new HashMap<>();
-
-    static {
-        // 初始化物品映射 - trainmurdermystery
-        CATEGORY_TO_ITEM.put(KNIFE, findItem("trainmurdermystery", "knife"));
-        CATEGORY_TO_ITEM.put(CROWBAR, findItem("trainmurdermystery", "crowbar"));
-        CATEGORY_TO_ITEM.put(FIRECRACKER, findItem("trainmurdermystery", "firecracker"));
-        CATEGORY_TO_ITEM.put(REVOLVER, findItem("trainmurdermystery", "revolver"));
-        CATEGORY_TO_ITEM.put(NOTE, findItem("trainmurdermystery", "note"));
-        CATEGORY_TO_ITEM.put(BODY_BAG, findItem("trainmurdermystery", "body_bag"));
-        CATEGORY_TO_ITEM.put(DEFENSE_VIAL, findItem("trainmurdermystery", "defense_vial"));
-        CATEGORY_TO_ITEM.put(POISON_VIAL, findItem("trainmurdermystery", "poison_vial"));
-
-        // noellesroles 物品
-        CATEGORY_TO_ITEM.put(ANTIDOTE, findItem("noellesroles", "antidote"));
-        CATEGORY_TO_ITEM.put(TOXIN, findItem("noellesroles", "toxin"));
-        CATEGORY_TO_ITEM.put(CATALYST, findItem("noellesroles", "catalyst"));
-        CATEGORY_TO_ITEM.put(BOTTLE_OF_WATER, findItem("noellesroles", "a_bottle_of_water"));
-        CATEGORY_TO_ITEM.put(LINGSHI, findItem("noellesroles", "lingshi"));  // 一包零食
-        CATEGORY_TO_ITEM.put(KUNAI, findItem("noellesroles", "ninja_knife"));
-        CATEGORY_TO_ITEM.put(SHURIKEN, findItem("noellesroles", "ninja_shuriken"));
-        CATEGORY_TO_ITEM.put(HANDCUFFS, findItem("noellesroles", "handcuffs"));
-        CATEGORY_TO_ITEM.put(NIGHT_VISION, findItem("noellesroles", "night_vision_glasses"));
-        CATEGORY_TO_ITEM.put(DIVING_HELMET, findItem("noellesroles", "diving_helmet"));
-        CATEGORY_TO_ITEM.put(DIVING_BOOTS, findItem("noellesroles", "diving_boots"));
-        CATEGORY_TO_ITEM.put(MASTER_KEY_P, findItem("noellesroles", "master_key_p"));  // 乘务员钥匙
-        CATEGORY_TO_ITEM.put(DEFIBRILLATOR, findItem("noellesroles", "defibrillator"));
-        CATEGORY_TO_ITEM.put(BOXING_GLOVE, findItem("noellesroles", "boxing_glove"));
-        CATEGORY_TO_ITEM.put(ANTIDOTE_REAGENT, findItem("noellesroles", "antidote_reagent"));
-        CATEGORY_TO_ITEM.put(SMOKE_GRENADE, findItem("noellesroles", "smoke_grenade"));
-        CATEGORY_TO_ITEM.put(FLASH_GRENADE, findItem("noellesroles", "flash_grenade"));
-        CATEGORY_TO_ITEM.put(REPAIR_TOOL, findItem("noellesroles", "reinforcement"));
-        CATEGORY_TO_ITEM.put(SCREWDRIVER, findItem("noellesroles", "screwdriver"));
-        CATEGORY_TO_ITEM.put(ALARM_TRAP, findItem("noellesroles", "alarm_trap"));
-        CATEGORY_TO_ITEM.put(DELIVERY_BOX, findItem("noellesroles", "delivery_box"));
-        CATEGORY_TO_ITEM.put(HALLUCINATION, findItem("noellesroles", "hallucination_bottle"));
-        CATEGORY_TO_ITEM.put(MINT_CANDIES, findItem("noellesroles", "mint_candies"));
-        CATEGORY_TO_ITEM.put(WHEELCHAIR, findItem("noellesroles", "wheelchair"));
-        CATEGORY_TO_ITEM.put(SHORT_SHOTGUN, findItem("noellesroles", "short_shotgun"));
-        CATEGORY_TO_ITEM.put(BATON, findItem("noellesroles", "baton"));
-        CATEGORY_TO_ITEM.put(RADIO, findItem("noellesroles", "radio"));
-        CATEGORY_TO_ITEM.put(MONITORING_TERMINAL, findItem("noellesroles", "monitoring_terminal"));
-        CATEGORY_TO_ITEM.put(LOCK, findItem("noellesroles", "lock"));
-        CATEGORY_TO_ITEM.put(POCKET_WATCH, findItem("noellesroles", "pocket_watch"));
-        CATEGORY_TO_ITEM.put(VITAMIN, findItem("noellesroles", "alchemist_buff_potion"));
-        CATEGORY_TO_ITEM.put(FIRE_AXE, findItem("noellesroles", "fire_axe"));
-        CATEGORY_TO_ITEM.put(THROWING_KNIFE, findItem("noellesroles", "throwing_knife"));
-        CATEGORY_TO_ITEM.put(ROPE, findItem("noellesroles", "rope"));
-        CATEGORY_TO_ITEM.put(EXTINGUISHER, findItem("noellesroles", "extinguisher"));
-        CATEGORY_TO_ITEM.put(PASSBOOK, findItem("noellesroles", "passbook"));
-        CATEGORY_TO_ITEM.put(TIME_STOP_CLOCK, findItem("noellesroles", "time_stop_clock"));
-        CATEGORY_TO_ITEM.put(SHISYE, findItem("noellesroles", "shisiye"));
-        CATEGORY_TO_ITEM.put(PROBLEM_SET, findItem("noellesroles", "problem_set"));
-        CATEGORY_TO_ITEM.put(PAPERCLIP, findItem("noellesroles", "noell_paperclip"));  // 回形针
-        CATEGORY_TO_ITEM.put(DECOY_GRENADE, findItem("noellesroles", "decoy_grenade"));  // 诱饵弹
+    public record CandidateScore(int category, ResourceLocation itemId, double similarity) {
     }
 
-    private static Item findItem(String modId, String itemName) {
-        try {
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(modId, itemName);
-            return BuiltInRegistries.ITEM.get(id);
-        } catch (Exception e) {
-            return null;
+    public static class RecognizeResult {
+        public final int category;
+        public final int closestCategory;
+        public final String hint;
+        public final int voteCount;
+        public final int totalVotes;
+        public final double similarity;
+        public final @Nullable ResourceLocation itemId;
+        public final List<CandidateScore> topCandidates;
+
+        public RecognizeResult(int category, int closestCategory, String hint, int voteCount, int totalVotes) {
+            this(category, closestCategory, hint, voteCount, totalVotes, 0.0, null, List.of());
+        }
+
+        public RecognizeResult(int category) {
+            this(category, category, "", 0, 0, 0.0, null, List.of());
+        }
+
+        public RecognizeResult(int category, int closestCategory, String hint) {
+            this(category, closestCategory, hint, 0, 0, 0.0, null, List.of());
+        }
+
+        public RecognizeResult(int category, int closestCategory, String hint, int voteCount, int totalVotes,
+                double similarity) {
+            this(category, closestCategory, hint, voteCount, totalVotes, similarity, null, List.of());
+        }
+
+        public RecognizeResult(int category, int closestCategory, String hint, int voteCount, int totalVotes,
+                double similarity, @Nullable ResourceLocation itemId, List<CandidateScore> topCandidates) {
+            this.category = category;
+            this.closestCategory = closestCategory;
+            this.hint = hint;
+            this.voteCount = voteCount;
+            this.totalVotes = totalVotes;
+            this.similarity = similarity;
+            this.itemId = itemId;
+            this.topCandidates = topCandidates == null ? List.of() : List.copyOf(topCandidates);
+        }
+
+        public RecognizeResult(int category, double similarity) {
+            this(category, category, "", 0, 0, similarity, null, List.of());
         }
     }
 
-    private DrawingBoardRecognizer() {
-        this.knn = new SimpleKNN(3);  // K=3，每个算法最多3票
-        initializeTrainingData();
-        initializeMoreTrainingVariants();
-        computeCategoryColorCounts();
+    private static final class CategoryEntry {
+        final int categoryId;
+        final ResourceLocation itemId;
+        final boolean builtIn;
+        boolean customAdded;
+        @Nullable
+        Item cachedItem;
+        byte[][] primaryPattern = DrawingBoardPalette.createEmptyCanvas();
+        final List<PreparedTemplate> templates = new ArrayList<>();
+
+        CategoryEntry(int categoryId, ResourceLocation itemId, boolean builtIn) {
+            this.categoryId = categoryId;
+            this.itemId = itemId;
+            this.builtIn = builtIn;
+        }
     }
 
-    public static DrawingBoardRecognizer getInstance() {
+    private static final Map<Integer, ResourceLocation> BUILTIN_SPECS = new LinkedHashMap<>();
+    private static final Map<Integer, CategoryEntry> ENTRIES_BY_ID = new LinkedHashMap<>();
+    private static final Map<ResourceLocation, Integer> ID_TO_CATEGORY = new LinkedHashMap<>();
+
+    static {
+        registerBuiltInSpec(KNIFE, "trainmurdermystery", "knife");
+        registerBuiltInSpec(CROWBAR, "trainmurdermystery", "crowbar");
+        registerBuiltInSpec(FIRECRACKER, "trainmurdermystery", "firecracker");
+        registerBuiltInSpec(REVOLVER, "trainmurdermystery", "revolver");
+        registerBuiltInSpec(NOTE, "trainmurdermystery", "note");
+        registerBuiltInSpec(BODY_BAG, "trainmurdermystery", "body_bag");
+        registerBuiltInSpec(DEFENSE_VIAL, "trainmurdermystery", "defense_vial");
+        registerBuiltInSpec(POISON_VIAL, "trainmurdermystery", "poison_vial");
+
+        registerBuiltInSpec(ANTIDOTE, "noellesroles", "antidote");
+        registerBuiltInSpec(TOXIN, "noellesroles", "toxin");
+        registerBuiltInSpec(CATALYST, "noellesroles", "catalyst");
+        registerBuiltInSpec(BOTTLE_OF_WATER, "noellesroles", "a_bottle_of_water");
+        registerBuiltInSpec(LINGSHI, "noellesroles", "lingshi");
+        registerBuiltInSpec(KUNAI, "noellesroles", "ninja_knife");
+        registerBuiltInSpec(SHURIKEN, "noellesroles", "ninja_shuriken");
+        registerBuiltInSpec(HANDCUFFS, "noellesroles", "handcuffs");
+        registerBuiltInSpec(NIGHT_VISION, "noellesroles", "night_vision_glasses");
+        registerBuiltInSpec(DIVING_HELMET, "noellesroles", "diving_helmet");
+        registerBuiltInSpec(DIVING_BOOTS, "noellesroles", "diving_boots");
+        registerBuiltInSpec(MASTER_KEY_P, "noellesroles", "master_key_p");
+        registerBuiltInSpec(DEFIBRILLATOR, "noellesroles", "defibrillator");
+        registerBuiltInSpec(BOXING_GLOVE, "noellesroles", "boxing_glove");
+        registerBuiltInSpec(ANTIDOTE_REAGENT, "noellesroles", "antidote_reagent");
+        registerBuiltInSpec(SMOKE_GRENADE, "noellesroles", "smoke_grenade");
+        registerBuiltInSpec(FLASH_GRENADE, "noellesroles", "flash_grenade");
+        registerBuiltInSpec(REPAIR_TOOL, "noellesroles", "reinforcement");
+        registerBuiltInSpec(SCREWDRIVER, "noellesroles", "screwdriver");
+        registerBuiltInSpec(ALARM_TRAP, "noellesroles", "alarm_trap");
+        registerBuiltInSpec(DELIVERY_BOX, "noellesroles", "delivery_box");
+        registerBuiltInSpec(HALLUCINATION, "noellesroles", "hallucination_bottle");
+        registerBuiltInSpec(MINT_CANDIES, "noellesroles", "mint_candies");
+        registerBuiltInSpec(WHEELCHAIR, "noellesroles", "wheelchair");
+        registerBuiltInSpec(SHORT_SHOTGUN, "noellesroles", "short_shotgun");
+        registerBuiltInSpec(BATON, "noellesroles", "baton");
+        registerBuiltInSpec(RADIO, "noellesroles", "radio");
+        registerBuiltInSpec(MONITORING_TERMINAL, "noellesroles", "monitoring_terminal");
+        registerBuiltInSpec(LOCK, "noellesroles", "lock");
+        registerBuiltInSpec(POCKET_WATCH, "noellesroles", "pocket_watch");
+        registerBuiltInSpec(VITAMIN, "noellesroles", "alchemist_buff_potion");
+        registerBuiltInSpec(FIRE_AXE, "noellesroles", "fire_axe");
+        registerBuiltInSpec(THROWING_KNIFE, "noellesroles", "throwing_knife");
+        registerBuiltInSpec(ROPE, "noellesroles", "rope");
+        registerBuiltInSpec(EXTINGUISHER, "noellesroles", "extinguisher");
+        registerBuiltInSpec(PASSBOOK, "noellesroles", "passbook");
+        registerBuiltInSpec(TIME_STOP_CLOCK, "noellesroles", "time_stop_clock");
+        registerBuiltInSpec(SHISYE, "noellesroles", "shisiye");
+        registerBuiltInSpec(PROBLEM_SET, "noellesroles", "problem_set");
+        registerBuiltInSpec(PAPERCLIP, "noellesroles", "noell_paperclip");
+        registerBuiltInSpec(DECOY_GRENADE, "noellesroles", "decoy_grenade");
+    }
+
+    private static void registerBuiltInSpec(int categoryId, String ns, String path) {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(ns, path);
+        BUILTIN_SPECS.put(categoryId, id);
+    }
+
+    private DrawingBoardTemplateExtractor.AssetStreamProvider assetProvider =
+            DrawingBoardTemplateExtractor.defaultBuiltInProvider();
+    private final List<DrawingBoardCustomConfig.CustomEntry> activeCustomEntries = new ArrayList<>();
+    private int nextCustomCategoryId = CUSTOM_ID_BASE;
+
+    private DrawingBoardRecognizer() {
+        reloadAllTemplates(false);
+    }
+
+    public static synchronized DrawingBoardRecognizer getInstance() {
         if (instance == null) {
             instance = new DrawingBoardRecognizer();
         }
         return instance;
     }
 
-    private void initializeTrainingData() {
-        // 添加各种物品的训练样本，并存储代表pattern用于像素级校验
-        // 刀
-        byte[][] knife = createKnifePattern();
-        addTemplate(knife, KNIFE);
-        addTemplate(createKnifePattern2(), KNIFE);
-        categoryPatterns.put(KNIFE, knife);
-
-        // 撬棍
-        byte[][] crowbar = createCrowbarPattern();
-        addTemplate(crowbar, CROWBAR);
-        addTemplate(createCrowbarPattern2(), CROWBAR);
-        categoryPatterns.put(CROWBAR, crowbar);
-
-        // 鞭炮
-        byte[][] firecracker = createFirecrackerPattern();
-        addTemplate(firecracker, FIRECRACKER);
-        addTemplate(createFirecrackerPattern2(), FIRECRACKER);
-        categoryPatterns.put(FIRECRACKER, firecracker);
-
-        // 左轮手枪
-        byte[][] revolver = createRevolverPattern();
-        addTemplate(revolver, REVOLVER);
-        addTemplate(createRevolverPattern2(), REVOLVER);
-        categoryPatterns.put(REVOLVER, revolver);
-
-        // 便签
-        byte[][] note = createNotePattern();
-        addTemplate(note, NOTE);
-        addTemplate(createNotePattern2(), NOTE);
-        categoryPatterns.put(NOTE, note);
-
-        // 裹尸袋
-        byte[][] bodyBag = createBodyBagPattern();
-        addTemplate(bodyBag, BODY_BAG);
-        addTemplate(createBodyBagPattern2(), BODY_BAG);
-        categoryPatterns.put(BODY_BAG, bodyBag);
-
-        // 防御药剂
-        byte[][] defenseVial = createDefenseVialPattern();
-        addTemplate(defenseVial, DEFENSE_VIAL);
-        categoryPatterns.put(DEFENSE_VIAL, defenseVial);
-
-        // 毒药瓶
-        byte[][] poisonVial = createPoisonVialPattern();
-        addTemplate(poisonVial, POISON_VIAL);
-        categoryPatterns.put(POISON_VIAL, poisonVial);
-
-        // 解药
-        byte[][] antidote = createAntidotePattern();
-        addTemplate(antidote, ANTIDOTE);
-        addTemplate(createAntidotePattern2(), ANTIDOTE);
-        categoryPatterns.put(ANTIDOTE, antidote);
-
-        // 毒针
-        byte[][] toxin = createToxinPattern();
-        addTemplate(toxin, TOXIN);
-        addTemplate(createToxinPattern2(), TOXIN);
-        categoryPatterns.put(TOXIN, toxin);
-
-        // 催化剂
-        byte[][] catalyst = createCatalystPattern();
-        addTemplate(catalyst, CATALYST);
-        addTemplate(createCatalystPattern2(), CATALYST);
-        categoryPatterns.put(CATALYST, catalyst);
-
-        // 一杯水
-        byte[][] bottle = createBottlePattern();
-        addTemplate(bottle, BOTTLE_OF_WATER);
-        addTemplate(createBottlePattern2(), BOTTLE_OF_WATER);
-        categoryPatterns.put(BOTTLE_OF_WATER, bottle);
-
-        // 一包零食
-        byte[][] lingshi = createLingshiPattern();
-        addTemplate(lingshi, LINGSHI);
-        addTemplate(createLingshiPattern2(), LINGSHI);
-        categoryPatterns.put(LINGSHI, lingshi);
-
-        // 苦无
-        byte[][] kunai = createKunaiPattern();
-        addTemplate(kunai, KUNAI);
-        addTemplate(createKunaiPattern2(), KUNAI);
-        categoryPatterns.put(KUNAI, kunai);
-
-        // 手里剑
-        byte[][] shuriken = createShurikenPattern();
-        addTemplate(shuriken, SHURIKEN);
-        addTemplate(createShurikenPattern2(), SHURIKEN);
-        categoryPatterns.put(SHURIKEN, shuriken);
-
-        // 手铐
-        byte[][] handcuffs = createHandcuffsPattern();
-        addTemplate(handcuffs, HANDCUFFS);
-        addTemplate(createHandcuffsPattern2(), HANDCUFFS);
-        categoryPatterns.put(HANDCUFFS, handcuffs);
-
-        // 夜视仪
-        byte[][] nightVision = createNightVisionPattern();
-        addTemplate(nightVision, NIGHT_VISION);
-        addTemplate(createNightVisionPattern2(), NIGHT_VISION);
-        categoryPatterns.put(NIGHT_VISION, nightVision);
-
-        // 潜水头盔
-        byte[][] divingHelmet = createDivingHelmetPattern();
-        addTemplate(divingHelmet, DIVING_HELMET);
-        addTemplate(createDivingHelmetPattern2(), DIVING_HELMET);
-        categoryPatterns.put(DIVING_HELMET, divingHelmet);
-
-        // 潜水靴
-        byte[][] divingBoots = createDivingBootsPattern();
-        addTemplate(divingBoots, DIVING_BOOTS);
-        addTemplate(createDivingBootsPattern2(), DIVING_BOOTS);
-        categoryPatterns.put(DIVING_BOOTS, divingBoots);
-
-        // 乘务员钥匙
-        byte[][] masterKey = createMasterKeyPPattern();
-        addTemplate(masterKey, MASTER_KEY_P);
-        addTemplate(createMasterKeyPPattern2(), MASTER_KEY_P);
-        categoryPatterns.put(MASTER_KEY_P, masterKey);
-
-        // 心脏起搏器
-        byte[][] defib = createDefibrillatorPattern();
-        addTemplate(defib, DEFIBRILLATOR);
-        addTemplate(createDefibrillatorPattern2(), DEFIBRILLATOR);
-        categoryPatterns.put(DEFIBRILLATOR, defib);
-
-        // 拳套
-        byte[][] boxingGlove = createBoxingGlovePattern();
-        addTemplate(boxingGlove, BOXING_GLOVE);
-        addTemplate(createBoxingGlovePattern2(), BOXING_GLOVE);
-        categoryPatterns.put(BOXING_GLOVE, boxingGlove);
-
-        // 验毒试剂
-        byte[][] antidoteReagent = createAntidoteReagentPattern();
-        addTemplate(antidoteReagent, ANTIDOTE_REAGENT);
-        addTemplate(createAntidoteReagentPattern2(), ANTIDOTE_REAGENT);
-        categoryPatterns.put(ANTIDOTE_REAGENT, antidoteReagent);
-
-        // 烟雾弹
-        byte[][] smokeGrenade = createSmokeGrenadePattern();
-        addTemplate(smokeGrenade, SMOKE_GRENADE);
-        addTemplate(createSmokeGrenadePattern2(), SMOKE_GRENADE);
-        categoryPatterns.put(SMOKE_GRENADE, smokeGrenade);
-
-        // 闪光弹
-        byte[][] flashGrenade = createFlashGrenadePattern();
-        addTemplate(flashGrenade, FLASH_GRENADE);
-        addTemplate(createFlashGrenadePattern2(), FLASH_GRENADE);
-        categoryPatterns.put(FLASH_GRENADE, flashGrenade);
-
-        // 维修工具
-        byte[][] repairTool = createRepairToolPattern();
-        addTemplate(repairTool, REPAIR_TOOL);
-        addTemplate(createRepairToolPattern2(), REPAIR_TOOL);
-        categoryPatterns.put(REPAIR_TOOL, repairTool);
-
-        // 螺丝刀
-        byte[][] screwdriver = createScrewdriverPattern();
-        addTemplate(screwdriver, SCREWDRIVER);
-        addTemplate(createScrewdriverPattern2(), SCREWDRIVER);
-        categoryPatterns.put(SCREWDRIVER, screwdriver);
-
-        // 警报陷阱
-        byte[][] alarmTrap = createAlarmTrapPattern();
-        addTemplate(alarmTrap, ALARM_TRAP);
-        addTemplate(createAlarmTrapPattern2(), ALARM_TRAP);
-        categoryPatterns.put(ALARM_TRAP, alarmTrap);
-
-        // 邮件
-        byte[][] deliveryBox = createDeliveryBoxPattern();
-        addTemplate(deliveryBox, DELIVERY_BOX);
-        addTemplate(createDeliveryBoxPattern2(), DELIVERY_BOX);
-        categoryPatterns.put(DELIVERY_BOX, deliveryBox);
-
-        // 迷幻瓶
-        byte[][] hallucination = createHallucinationPattern();
-        addTemplate(hallucination, HALLUCINATION);
-        addTemplate(createHallucinationPattern2(), HALLUCINATION);
-        categoryPatterns.put(HALLUCINATION, hallucination);
-
-        // 薄荷糖
-        byte[][] mintCandies = createMintCandiesPattern();
-        addTemplate(mintCandies, MINT_CANDIES);
-        addTemplate(createMintCandiesPattern2(), MINT_CANDIES);
-        categoryPatterns.put(MINT_CANDIES, mintCandies);
-
-
-
-        // 轮椅
-        byte[][] wheelchair = createWheelchairPattern();
-        addTemplate(wheelchair, WHEELCHAIR);
-        addTemplate(createWheelchairPattern2(), WHEELCHAIR);
-        categoryPatterns.put(WHEELCHAIR, wheelchair);
-
-        // 短管霰弹枪
-        byte[][] shotgun = createShortShotgunPattern();
-        addTemplate(shotgun, SHORT_SHOTGUN);
-        addTemplate(createShortShotgunPattern2(), SHORT_SHOTGUN);
-        categoryPatterns.put(SHORT_SHOTGUN, shotgun);
-
-        // 警棍
-        byte[][] baton = createBatonPattern();
-        addTemplate(baton, BATON);
-        addTemplate(createBatonPattern2(), BATON);
-        categoryPatterns.put(BATON, baton);
-
-        // 对讲机
-        byte[][] radio = createRadioPattern();
-        addTemplate(radio, RADIO);
-        addTemplate(createRadioPattern2(), RADIO);
-        categoryPatterns.put(RADIO, radio);
-
-        // 远程监控终端
-        byte[][] monitor = createMonitoringTerminalPattern();
-        addTemplate(monitor, MONITORING_TERMINAL);
-        addTemplate(createMonitoringTerminalPattern2(), MONITORING_TERMINAL);
-        categoryPatterns.put(MONITORING_TERMINAL, monitor);
-
-        // 锁
-        byte[][] lock = createLockPattern();
-        addTemplate(lock, LOCK);
-        addTemplate(createLockPattern2(), LOCK);
-        categoryPatterns.put(LOCK, lock);
-
-        // 怀表
-        byte[][] pocketWatch = createPocketWatchPattern();
-        addTemplate(pocketWatch, POCKET_WATCH);
-        addTemplate(createPocketWatchPattern2(), POCKET_WATCH);
-        categoryPatterns.put(POCKET_WATCH, pocketWatch);
-
-        // 维生素
-        byte[][] vitamin = createVitaminPattern();
-        addTemplate(vitamin, VITAMIN);
-        addTemplate(createVitaminPattern2(), VITAMIN);
-        categoryPatterns.put(VITAMIN, vitamin);
-
-        // 消防斧
-        byte[][] fireAxe = createFireAxePattern();
-        addTemplate(fireAxe, FIRE_AXE);
-        addTemplate(createFireAxePattern2(), FIRE_AXE);
-        categoryPatterns.put(FIRE_AXE, fireAxe);
-
-        // 飞刀
-        byte[][] throwingKnife = createThrowingKnifePattern();
-        addTemplate(throwingKnife, THROWING_KNIFE);
-        addTemplate(createThrowingKnifePattern2(), THROWING_KNIFE);
-        categoryPatterns.put(THROWING_KNIFE, throwingKnife);
-
-        // 绳索
-        byte[][] rope = createRopePattern();
-        addTemplate(rope, ROPE);
-        addTemplate(createRopePattern2(), ROPE);
-        categoryPatterns.put(ROPE, rope);
-
-        // 灭火器
-        byte[][] extinguisher = createExtinguisherPattern();
-        addTemplate(extinguisher, EXTINGUISHER);
-        addTemplate(createExtinguisherPattern2(), EXTINGUISHER);
-        categoryPatterns.put(EXTINGUISHER, extinguisher);
-
-        // 存折
-        byte[][] passbook = createPassbookPattern();
-        addTemplate(passbook, PASSBOOK);
-        addTemplate(createPassbookPattern2(), PASSBOOK);
-        categoryPatterns.put(PASSBOOK, passbook);
-
-        // 时停钟
-        byte[][] timeStopClock = createTimeStopClockPattern();
-        addTemplate(timeStopClock, TIME_STOP_CLOCK);
-        addTemplate(createTimeStopClockPattern2(), TIME_STOP_CLOCK);
-        categoryPatterns.put(TIME_STOP_CLOCK, timeStopClock);
-
-        // 十四夜
-        byte[][] shisiye = createShisiyePattern();
-        addTemplate(shisiye, SHISYE);
-        addTemplate(createShisiyePattern2(), SHISYE);
-        categoryPatterns.put(SHISYE, shisiye);
-
-        // 习题集
-        byte[][] problemSet = createProblemSetPattern();
-        addTemplate(problemSet, PROBLEM_SET);
-        addTemplate(createProblemSetPattern2(), PROBLEM_SET);
-        categoryPatterns.put(PROBLEM_SET, problemSet);
-
-        // 回形针
-        byte[][] paperclip = createPaperclipPattern();
-        addTemplate(paperclip, PAPERCLIP);
-        addTemplate(createPaperclipPattern2(), PAPERCLIP);
-        categoryPatterns.put(PAPERCLIP, paperclip);
-
-        // 诱饵弹
-        byte[][] decoyGrenade = createDecoyGrenadePattern();
-        addTemplate(decoyGrenade, DECOY_GRENADE);
-        addTemplate(createDecoyGrenadePattern2(), DECOY_GRENADE);
-        categoryPatterns.put(DECOY_GRENADE, decoyGrenade);
+    /**
+     * 仅供单元测试/离线验证注入内置资源读取器并重建全部模版。
+     */
+    public synchronized void setAssetProviderForTesting(DrawingBoardTemplateExtractor.AssetStreamProvider provider) {
+        this.assetProvider = provider != null ? provider : DrawingBoardTemplateExtractor.defaultBuiltInProvider();
+        reloadAllTemplates(false);
     }
 
-    /**
-     * 添加更多训练样本变体，放宽识别要求
-     */
-    private void initializeMoreTrainingVariants() {
-        // 添加更多变体的方法 - 使用旋转、缩放偏移等
-
-        // 回形针 - 更多变体
-        addTemplate(createPaperclipPattern3(), PAPERCLIP);
-
-        // 诱饵弹 - 更多变体
-        addTemplate(createDecoyGrenadePattern3(), DECOY_GRENADE);
+    public synchronized void reloadAllTemplates() {
+        reloadAllTemplates(true);
     }
 
-    // ==================== 物品图案生成方法 ====================
+    private synchronized void reloadAllTemplates(boolean loadDiskConfig) {
+        ENTRIES_BY_ID.clear();
+        ID_TO_CATEGORY.clear();
+        nextCustomCategoryId = CUSTOM_ID_BASE;
 
-    /**
-     * 创建一个16x16的空画布，所有像素初始化为背景白色(16)
-     */
-    private byte[][] createEmptyCanvas() {
-        byte[][] canvas = new byte[16][16];
-        for (int y = 0; y < 16; y++) {
-            for (int x = 0; x < 16; x++) {
-                canvas[y][x] = (byte) COLOR_BACKGROUND_WHITE;
+        for (Map.Entry<Integer, ResourceLocation> spec : BUILTIN_SPECS.entrySet()) {
+            int id = spec.getKey();
+            ResourceLocation itemId = spec.getValue();
+            CategoryEntry entry = new CategoryEntry(id, itemId, true);
+            entry.cachedItem = resolveRegisteredItem(itemId);
+            populateDefaultTemplates(entry);
+            ENTRIES_BY_ID.put(id, entry);
+            ID_TO_CATEGORY.put(itemId, id);
+        }
+
+        if (loadDiskConfig) {
+            applyCustomEntries(DrawingBoardCustomConfig.load(), false);
+        } else if (!activeCustomEntries.isEmpty()) {
+            applyCustomEntries(new ArrayList<>(activeCustomEntries), false);
+        }
+    }
+
+    public synchronized void loadCustomConfig() {
+        applyCustomEntries(DrawingBoardCustomConfig.load(), false);
+    }
+
+    public synchronized void applyCustomEntries(List<DrawingBoardCustomConfig.CustomEntry> entries, boolean persist) {
+        // 先恢复内置条目初始状态并移除旧的纯自定义条目
+        List<Integer> toRemove = new ArrayList<>();
+        for (CategoryEntry entry : ENTRIES_BY_ID.values()) {
+            if (!entry.builtIn) {
+                toRemove.add(entry.categoryId);
+            } else {
+                entry.customAdded = false;
+                populateDefaultTemplates(entry);
             }
         }
-        return canvas;
+        for (int id : toRemove) {
+            CategoryEntry removed = ENTRIES_BY_ID.remove(id);
+            if (removed != null) {
+                ID_TO_CATEGORY.remove(removed.itemId);
+            }
+        }
+        nextCustomCategoryId = CUSTOM_ID_BASE;
+        activeCustomEntries.clear();
+
+        if (entries != null) {
+            for (DrawingBoardCustomConfig.CustomEntry ce : entries) {
+                if (ce == null || !ce.enabled || ce.itemId == null || ce.itemId.isBlank()) {
+                    continue;
+                }
+                ResourceLocation rl = ResourceLocation.tryParse(ce.itemId.trim());
+                if (rl == null) {
+                    continue;
+                }
+                byte[][] customPattern = DrawingBoardCustomConfig.decodePattern(ce.customPatternHex);
+                applySingleEntry(rl, customPattern, ce.overrideDefault);
+                activeCustomEntries.add(new DrawingBoardCustomConfig.CustomEntry(
+                        rl.toString(), true, ce.customPatternHex, ce.overrideDefault));
+            }
+        }
+
+        if (persist) {
+            DrawingBoardCustomConfig.save(activeCustomEntries);
+        }
     }
-
-    // 刀 - 左下至右上对角线，柄在左下
-            private byte[][] createKnifePattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[2][11] = 11;
-        p[2][12] = 11;
-        p[2][13] = 11;
-        p[2][14] = 11;
-        p[3][9] = 11;
-        p[3][10] = 11;
-        p[3][11] = 11;
-        p[3][12] = 11;
-        p[3][13] = 11;
-        p[4][8] = 11;
-        p[4][9] = 11;
-        p[4][10] = 11;
-        p[4][11] = 11;
-        p[4][12] = 11;
-        p[5][7] = 11;
-        p[5][8] = 11;
-        p[5][9] = 11;
-        p[5][10] = 11;
-        p[5][11] = 11;
-        p[6][6] = 11;
-        p[6][7] = 11;
-        p[6][8] = 11;
-        p[6][9] = 11;
-        p[6][10] = 11;
-        p[7][5] = 11;
-        p[7][6] = 11;
-        p[7][7] = 11;
-        p[7][8] = 11;
-        p[7][9] = 11;
-        p[8][4] = 11;
-        p[8][5] = 11;
-        p[8][6] = 11;
-        p[8][7] = 11;
-        p[8][8] = 11;
-        p[9][3] = 11;
-        p[9][4] = 11;
-        p[9][5] = 11;
-        p[9][6] = 11;
-        p[9][7] = 11;
-        p[10][4] = 11;
-        p[10][5] = 11;
-        p[11][3] = 15;
-        p[11][4] = 15;
-        p[12][2] = 15;
-        p[12][3] = 15;
-        p[13][1] = 15;
-        p[13][2] = 15;
-        p[14][0] = 15;
-        p[14][1] = 15;
-        return p;
-    }
-
-
-            private byte[][] createKnifePattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[2][4] = 10;
-        p[2][3] = 10;
-        p[3][6] = 10;
-        p[3][5] = 10;
-        p[3][4] = 10;
-        p[3][3] = 11;
-        p[3][2] = 10;
-        p[4][7] = 10;
-        p[4][6] = 11;
-        p[4][5] = 11;
-        p[4][4] = 11;
-        p[4][3] = 11;
-        p[5][8] = 10;
-        p[5][7] = 11;
-        p[5][6] = 11;
-        p[5][5] = 11;
-        p[5][4] = 10;
-        p[6][9] = 10;
-        p[6][8] = 11;
-        p[6][7] = 1;
-        p[6][6] = 10;
-        p[6][5] = 10;
-        p[7][10] = 10;
-        p[7][9] = 11;
-        p[7][8] = 1;
-        p[7][7] = 10;
-        p[7][6] = 10;
-        p[8][11] = 10;
-        p[8][10] = 11;
-        p[8][9] = 1;
-        p[8][8] = 10;
-        p[8][7] = 10;
-        p[9][12] = 10;
-        p[9][11] = 11;
-        p[9][10] = 11;
-        p[9][9] = 10;
-        p[9][8] = 10;
-        p[10][11] = 10;
-        p[10][10] = 10;
-        p[11][12] = 12;
-        p[11][11] = 12;
-        p[12][13] = 12;
-        p[12][12] = 12;
-        p[13][14] = 12;
-        p[13][13] = 12;
-        p[14][15] = 12;
-        p[14][14] = 12;
-        p[14][13] = 12;
-        return p;
-    }
-
-    // 撬棍 - J顺时针旋转180度 (即反J，├形状，柄在下)
-            private byte[][] createCrowbarPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[0][8] = 10;
-        p[0][9] = 10;
-        p[0][10] = 10;
-        p[1][7] = 10;
-        p[1][8] = 11;
-        p[1][9] = 11;
-        p[1][10] = 10;
-        p[1][11] = 10;
-        p[2][6] = 10;
-        p[2][7] = 10;
-        p[2][9] = 11;
-        p[2][11] = 10;
-        p[2][12] = 10;
-        p[3][6] = 10;
-        p[3][8] = 11;
-        p[3][11] = 10;
-        p[3][12] = 10;
-        p[4][10] = 10;
-        p[4][11] = 10;
-        p[5][10] = 10;
-        p[5][11] = 10;
-        p[6][9] = 10;
-        p[6][10] = 10;
-        p[7][8] = 10;
-        p[7][9] = 10;
-        p[8][7] = 10;
-        p[8][8] = 11;
-        p[9][6] = 10;
-        p[9][7] = 11;
-        p[10][5] = 10;
-        p[10][6] = 10;
-        p[11][4] = 10;
-        p[11][5] = 10;
-        p[12][3] = 10;
-        p[12][4] = 10;
-        p[13][2] = 10;
-        p[13][3] = 10;
-        return p;
-    }
-
-
-            private byte[][] createCrowbarPattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[0][7] = 10;
-        p[0][6] = 10;
-        p[1][8] = 10;
-        p[1][7] = 11;
-        p[1][6] = 11;
-        p[1][5] = 10;
-        p[1][4] = 10;
-        p[2][9] = 10;
-        p[2][8] = 10;
-        p[2][6] = 11;
-        p[2][3] = 10;
-        p[3][9] = 10;
-        p[3][7] = 10;
-        p[3][3] = 10;
-        p[5][5] = 10;
-        p[6][6] = 10;
-        p[7][7] = 10;
-        p[7][6] = 10;
-        p[8][8] = 10;
-        p[8][7] = 11;
-        p[9][9] = 10;
-        p[9][8] = 11;
-        p[10][10] = 10;
-        p[10][9] = 10;
-        p[11][10] = 10;
-        p[12][11] = 10;
-        return p;
-    }
-
-            private byte[][] createFirecrackerPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[2][9] = 10;
-        p[2][10] = 10;
-        p[2][11] = 10;
-        p[3][5] = 10;
-        p[3][8] = 10;
-        p[3][12] = 10;
-        p[4][6] = 10;
-        p[4][7] = 10;
-        p[4][13] = 10;
-        p[5][8] = 12;
-        p[5][9] = 12;
-        p[5][10] = 12;
-        p[5][13] = 10;
-        p[6][7] = 12;
-        p[6][8] = 8;
-        p[6][9] = 8;
-        p[6][10] = 8;
-        p[6][11] = 12;
-        p[6][12] = 10;
-        p[7][6] = 12;
-        p[7][7] = 12;
-        p[7][8] = 8;
-        p[7][9] = 15;
-        p[7][10] = 10;
-        p[7][11] = 10;
-        p[7][12] = 12;
-        p[8][5] = 12;
-        p[8][6] = 2;
-        p[8][7] = 12;
-        p[8][8] = 8;
-        p[8][9] = 15;
-        p[8][10] = 15;
-        p[8][11] = 8;
-        p[8][12] = 12;
-        p[9][4] = 12;
-        p[9][5] = 12;
-        p[9][6] = 2;
-        p[9][7] = 12;
-        p[9][8] = 12;
-        p[9][9] = 8;
-        p[9][10] = 8;
-        p[9][11] = 12;
-        p[10][3] = 12;
-        p[10][4] = 2;
-        p[10][5] = 12;
-        p[10][6] = 12;
-        p[10][7] = 2;
-        p[10][8] = 12;
-        p[10][9] = 12;
-        p[10][10] = 12;
-        p[11][3] = 12;
-        p[11][4] = 2;
-        p[11][5] = 12;
-        p[11][6] = 12;
-        p[11][7] = 12;
-        p[11][8] = 2;
-        p[11][9] = 12;
-        p[12][3] = 12;
-        p[12][4] = 12;
-        p[12][5] = 2;
-        p[12][6] = 12;
-        p[12][7] = 12;
-        p[12][8] = 12;
-        p[13][4] = 12;
-        p[13][5] = 12;
-        p[13][6] = 2;
-        p[13][7] = 12;
-        p[14][5] = 12;
-        p[14][6] = 12;
-        return p;
-    }
-
-
-            private byte[][] createFirecrackerPattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[2][6] = 10;
-        p[2][5] = 10;
-        p[2][4] = 10;
-        p[3][10] = 10;
-        p[3][7] = 10;
-        p[3][3] = 10;
-        p[4][9] = 10;
-        p[4][8] = 10;
-        p[4][2] = 10;
-        p[5][7] = 12;
-        p[5][6] = 12;
-        p[5][5] = 12;
-        p[5][2] = 10;
-        p[6][8] = 12;
-        p[6][7] = 10;
-        p[6][6] = 15;
-        p[6][5] = 15;
-        p[6][4] = 12;
-        p[6][3] = 10;
-        p[7][9] = 12;
-        p[7][8] = 12;
-        p[7][7] = 15;
-        p[7][6] = 12;
-        p[7][5] = 10;
-        p[7][4] = 10;
-        p[7][3] = 12;
-        p[8][10] = 12;
-        p[8][9] = 12;
-        p[8][8] = 10;
-        p[8][7] = 15;
-        p[8][6] = 12;
-        p[8][5] = 12;
-        p[8][4] = 10;
-        p[8][3] = 12;
-        p[9][11] = 12;
-        p[9][10] = 12;
-        p[9][9] = 8;
-        p[9][8] = 10;
-        p[9][7] = 12;
-        p[9][6] = 10;
-        p[9][5] = 10;
-        p[9][4] = 12;
-        p[9][3] = 12;
-        p[10][12] = 12;
-        p[10][11] = 12;
-        p[10][10] = 12;
-        p[10][9] = 10;
-        p[10][8] = 12;
-        p[10][7] = 12;
-        p[10][6] = 12;
-        p[10][5] = 12;
-        p[11][12] = 12;
-        p[11][11] = 12;
-        p[11][10] = 10;
-        p[11][9] = 12;
-        p[11][8] = 12;
-        p[11][7] = 12;
-        p[11][6] = 12;
-        p[12][12] = 12;
-        p[12][11] = 12;
-        p[12][10] = 12;
-        p[12][9] = 12;
-        p[12][8] = 12;
-        p[12][7] = 12;
-        p[13][11] = 12;
-        p[13][10] = 12;
-        p[13][9] = 12;
-        p[13][8] = 12;
-        return p;
-    }
-
-    // 左轮手枪 - 右下至左上，柄在右下
-            private byte[][] createRevolverPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[0][5] = 10;
-        p[0][6] = 10;
-        p[1][4] = 10;
-        p[1][5] = 11;
-        p[1][6] = 10;
-        p[1][7] = 10;
-        p[2][4] = 10;
-        p[2][5] = 10;
-        p[2][6] = 11;
-        p[2][7] = 10;
-        p[3][5] = 10;
-        p[3][6] = 10;
-        p[3][7] = 11;
-        p[3][8] = 10;
-        p[4][5] = 10;
-        p[4][6] = 11;
-        p[4][7] = 11;
-        p[4][8] = 11;
-        p[4][9] = 10;
-        p[5][5] = 10;
-        p[5][6] = 10;
-        p[5][7] = 11;
-        p[5][8] = 11;
-        p[5][9] = 11;
-        p[5][10] = 10;
-        p[6][6] = 10;
-        p[6][7] = 10;
-        p[6][8] = 11;
-        p[6][9] = 10;
-        p[6][10] = 10;
-        p[6][11] = 10;
-        p[6][12] = 10;
-        p[7][6] = 10;
-        p[7][7] = 10;
-        p[7][8] = 10;
-        p[7][9] = 10;
-        p[7][10] = 11;
-        p[7][11] = 10;
-        p[8][6] = 10;
-        p[8][8] = 10;
-        p[8][9] = 11;
-        p[8][10] = 10;
-        p[9][7] = 10;
-        p[9][8] = 10;
-        p[9][9] = 10;
-        p[9][10] = 10;
-        p[10][8] = 15;
-        p[10][9] = 15;
-        p[10][10] = 15;
-        p[11][6] = 15;
-        p[11][7] = 15;
-        p[11][8] = 15;
-        p[11][9] = 15;
-        p[11][10] = 15;
-        p[12][5] = 15;
-        p[12][6] = 15;
-        p[12][7] = 15;
-        p[12][8] = 15;
-        p[12][9] = 15;
-        p[12][10] = 15;
-        p[13][5] = 15;
-        p[13][6] = 15;
-        p[13][7] = 15;
-        p[13][8] = 15;
-        p[13][9] = 15;
-        p[14][6] = 15;
-        p[14][7] = 15;
-        p[14][8] = 15;
-        return p;
-    }
-
-
-            private byte[][] createRevolverPattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[1][10] = 10;
-        p[1][9] = 10;
-        p[2][11] = 10;
-        p[2][10] = 11;
-        p[2][9] = 10;
-        p[2][8] = 10;
-        p[3][10] = 10;
-        p[3][9] = 10;
-        p[3][8] = 10;
-        p[4][9] = 10;
-        p[4][8] = 11;
-        p[4][7] = 10;
-        p[5][9] = 11;
-        p[5][8] = 1;
-        p[5][7] = 11;
-        p[5][6] = 10;
-        p[6][10] = 10;
-        p[6][9] = 10;
-        p[6][8] = 11;
-        p[6][7] = 11;
-        p[6][6] = 11;
-        p[7][9] = 10;
-        p[7][8] = 10;
-        p[7][7] = 10;
-        p[8][8] = 10;
-        p[8][5] = 10;
-        p[9][6] = 10;
-        p[11][7] = 12;
-        p[11][6] = 12;
-        p[12][9] = 12;
-        p[12][8] = 12;
-        p[12][7] = 12;
-        p[12][6] = 12;
-        p[13][10] = 12;
-        p[13][9] = 12;
-        p[13][8] = 12;
-        p[13][7] = 12;
-        p[14][9] = 12;
-        p[14][8] = 12;
-        return p;
-    }
-
-            private byte[][] createNotePattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[1][6] = 10;
-        p[1][7] = 10;
-        p[1][8] = 10;
-        p[2][5] = 10;
-        p[2][6] = 11;
-        p[2][7] = 11;
-        p[2][8] = 10;
-        p[2][9] = 0;
-        p[3][3] = 12;
-        p[3][4] = 10;
-        p[3][5] = 11;
-        p[3][6] = 11;
-        p[3][7] = 10;
-        p[3][8] = 10;
-        p[3][9] = 12;
-        p[3][10] = 12;
-        p[3][11] = 12;
-        p[3][12] = 12;
-        p[4][3] = 12;
-        p[4][4] = 0;
-        p[4][5] = 10;
-        p[4][6] = 10;
-        p[4][7] = 10;
-        p[4][8] = 0;
-        p[4][9] = 15;
-        p[4][10] = 15;
-        p[4][11] = 12;
-        p[4][12] = 12;
-        p[4][13] = 12;
-        p[5][3] = 12;
-        p[5][4] = 12;
-        p[5][5] = 15;
-        p[5][6] = 15;
-        p[5][7] = 0;
-        p[5][8] = 0;
-        p[5][9] = 15;
-        p[5][10] = 15;
-        p[5][11] = 15;
-        p[5][12] = 15;
-        p[5][13] = 12;
-        p[6][4] = 12;
-        p[6][5] = 15;
-        p[6][6] = 15;
-        p[6][7] = 15;
-        p[6][8] = 15;
-        p[6][9] = 15;
-        p[6][10] = 15;
-        p[6][11] = 15;
-        p[6][12] = 15;
-        p[6][13] = 12;
-        p[7][4] = 12;
-        p[7][5] = 15;
-        p[7][6] = 15;
-        p[7][7] = 15;
-        p[7][8] = 15;
-        p[7][9] = 15;
-        p[7][10] = 15;
-        p[7][11] = 15;
-        p[7][12] = 15;
-        p[7][13] = 12;
-        p[8][4] = 12;
-        p[8][5] = 15;
-        p[8][6] = 15;
-        p[8][7] = 15;
-        p[8][8] = 15;
-        p[8][9] = 15;
-        p[8][10] = 15;
-        p[8][11] = 15;
-        p[8][12] = 15;
-        p[8][13] = 12;
-        p[9][4] = 12;
-        p[9][5] = 15;
-        p[9][6] = 15;
-        p[9][7] = 15;
-        p[9][8] = 15;
-        p[9][9] = 15;
-        p[9][10] = 15;
-        p[9][11] = 15;
-        p[9][12] = 15;
-        p[9][13] = 12;
-        p[10][3] = 12;
-        p[10][4] = 15;
-        p[10][5] = 15;
-        p[10][6] = 15;
-        p[10][7] = 15;
-        p[10][8] = 15;
-        p[10][9] = 15;
-        p[10][10] = 15;
-        p[10][11] = 15;
-        p[10][12] = 12;
-        p[11][3] = 12;
-        p[11][4] = 15;
-        p[11][5] = 15;
-        p[11][6] = 15;
-        p[11][7] = 15;
-        p[11][8] = 15;
-        p[11][9] = 15;
-        p[11][10] = 15;
-        p[11][11] = 15;
-        p[11][12] = 12;
-        p[12][2] = 12;
-        p[12][3] = 15;
-        p[12][4] = 15;
-        p[12][5] = 15;
-        p[12][6] = 15;
-        p[12][7] = 15;
-        p[12][8] = 15;
-        p[12][9] = 15;
-        p[12][10] = 12;
-        p[12][11] = 12;
-        p[13][2] = 12;
-        p[13][3] = 12;
-        p[13][4] = 12;
-        p[13][5] = 12;
-        p[13][6] = 12;
-        p[13][7] = 12;
-        p[13][8] = 12;
-        p[13][9] = 12;
-        p[13][10] = 12;
-        return p;
-    }
-
-
-            private byte[][] createNotePattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[1][9] = 10;
-        p[2][9] = 10;
-        p[2][8] = 10;
-        p[2][7] = 10;
-        p[3][12] = 12;
-        p[3][10] = 10;
-        p[3][9] = 10;
-        p[3][6] = 12;
-        p[3][5] = 12;
-        p[3][4] = 12;
-        p[3][3] = 12;
-        p[4][12] = 12;
-        p[4][6] = 10;
-        p[4][5] = 10;
-        p[4][4] = 12;
-        p[4][3] = 12;
-        p[4][2] = 12;
-        p[5][12] = 12;
-        p[5][11] = 10;
-        p[5][10] = 10;
-        p[5][9] = 12;
-        p[5][6] = 12;
-        p[5][5] = 10;
-        p[5][4] = 10;
-        p[5][3] = 10;
-        p[5][2] = 12;
-        p[6][11] = 12;
-        p[6][10] = 11;
-        p[6][9] = 11;
-        p[6][8] = 10;
-        p[6][7] = 12;
-        p[6][6] = 12;
-        p[6][5] = 10;
-        p[6][4] = 10;
-        p[6][3] = 10;
-        p[6][2] = 12;
-        p[7][11] = 10;
-        p[7][10] = 10;
-        p[7][9] = 11;
-        p[7][8] = 11;
-        p[7][7] = 11;
-        p[7][6] = 10;
-        p[7][5] = 10;
-        p[7][4] = 10;
-        p[7][3] = 10;
-        p[7][2] = 12;
-        p[8][11] = 10;
-        p[8][10] = 10;
-        p[8][9] = 10;
-        p[8][8] = 11;
-        p[8][7] = 11;
-        p[8][6] = 11;
-        p[8][5] = 11;
-        p[8][4] = 10;
-        p[8][3] = 10;
-        p[8][2] = 12;
-        p[9][11] = 10;
-        p[9][10] = 10;
-        p[9][9] = 15;
-        p[9][8] = 15;
-        p[9][7] = 15;
-        p[9][6] = 15;
-        p[9][5] = 15;
-        p[9][4] = 11;
-        p[9][3] = 12;
-        p[9][2] = 12;
-        p[10][12] = 10;
-        p[10][11] = 11;
-        p[10][10] = 11;
-        p[10][9] = 15;
-        p[10][8] = 15;
-        p[10][7] = 15;
-        p[10][6] = 15;
-        p[10][5] = 15;
-        p[10][4] = 10;
-        p[10][3] = 12;
-        p[11][12] = 10;
-        p[11][11] = 10;
-        p[11][10] = 15;
-        p[11][9] = 15;
-        p[11][8] = 15;
-        p[11][7] = 11;
-        p[11][6] = 11;
-        p[11][5] = 10;
-        p[11][4] = 10;
-        p[11][3] = 10;
-        p[12][13] = 12;
-        p[12][12] = 10;
-        p[12][11] = 10;
-        p[12][10] = 10;
-        p[12][9] = 11;
-        p[12][8] = 11;
-        p[12][7] = 11;
-        p[12][6] = 10;
-        p[12][5] = 10;
-        p[12][4] = 10;
-        p[13][13] = 12;
-        p[13][12] = 12;
-        p[13][11] = 12;
-        p[13][10] = 12;
-        p[13][9] = 12;
-        p[13][8] = 10;
-        p[13][7] = 10;
-        p[13][6] = 10;
-        p[13][5] = 10;
-        return p;
-    }
-
-            private byte[][] createBodyBagPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[1][8] = 15;
-        p[1][9] = 15;
-        p[1][10] = 15;
-        p[2][6] = 15;
-        p[2][7] = 15;
-        p[2][8] = 5;
-        p[2][9] = 5;
-        p[2][10] = 5;
-        p[2][11] = 15;
-        p[3][4] = 15;
-        p[3][5] = 15;
-        p[3][6] = 5;
-        p[3][7] = 5;
-        p[3][8] = 5;
-        p[3][9] = 5;
-        p[3][10] = 5;
-        p[3][11] = 5;
-        p[3][12] = 15;
-        p[4][2] = 15;
-        p[4][3] = 15;
-        p[4][4] = 5;
-        p[4][5] = 5;
-        p[4][6] = 5;
-        p[4][7] = 5;
-        p[4][8] = 5;
-        p[4][9] = 5;
-        p[4][10] = 5;
-        p[4][11] = 5;
-        p[4][12] = 5;
-        p[4][13] = 15;
-        p[5][1] = 15;
-        p[5][2] = 5;
-        p[5][3] = 5;
-        p[5][4] = 1;
-        p[5][5] = 5;
-        p[5][6] = 1;
-        p[5][7] = 5;
-        p[5][8] = 5;
-        p[5][9] = 5;
-        p[5][10] = 1;
-        p[5][11] = 5;
-        p[5][12] = 5;
-        p[5][13] = 5;
-        p[5][14] = 15;
-        p[6][1] = 15;
-        p[6][2] = 5;
-        p[6][3] = 5;
-        p[6][4] = 5;
-        p[6][5] = 1;
-        p[6][6] = 5;
-        p[6][7] = 5;
-        p[6][8] = 5;
-        p[6][9] = 1;
-        p[6][10] = 5;
-        p[6][11] = 1;
-        p[6][12] = 1;
-        p[6][13] = 1;
-        p[6][14] = 5;
-        p[6][15] = 15;
-        p[7][1] = 15;
-        p[7][2] = 5;
-        p[7][3] = 1;
-        p[7][4] = 5;
-        p[7][5] = 5;
-        p[7][6] = 1;
-        p[7][7] = 5;
-        p[7][8] = 5;
-        p[7][9] = 5;
-        p[7][10] = 1;
-        p[7][11] = 1;
-        p[7][12] = 5;
-        p[7][13] = 5;
-        p[7][14] = 5;
-        p[7][15] = 15;
-        p[8][1] = 15;
-        p[8][2] = 5;
-        p[8][3] = 5;
-        p[8][4] = 1;
-        p[8][5] = 5;
-        p[8][6] = 5;
-        p[8][7] = 1;
-        p[8][8] = 1;
-        p[8][9] = 2;
-        p[8][10] = 5;
-        p[8][11] = 5;
-        p[8][12] = 15;
-        p[8][13] = 15;
-        p[8][14] = 5;
-        p[8][15] = 15;
-        p[9][2] = 15;
-        p[9][3] = 5;
-        p[9][4] = 15;
-        p[9][5] = 1;
-        p[9][6] = 5;
-        p[9][7] = 5;
-        p[9][8] = 5;
-        p[9][9] = 5;
-        p[9][10] = 2;
-        p[9][11] = 15;
-        p[9][12] = 15;
-        p[9][13] = 5;
-        p[9][14] = 5;
-        p[9][15] = 15;
-        p[10][3] = 15;
-        p[10][4] = 5;
-        p[10][5] = 15;
-        p[10][6] = 5;
-        p[10][7] = 5;
-        p[10][8] = 15;
-        p[10][9] = 15;
-        p[10][10] = 2;
-        p[10][11] = 5;
-        p[10][12] = 5;
-        p[10][13] = 15;
-        p[10][14] = 15;
-        p[11][4] = 15;
-        p[11][5] = 5;
-        p[11][6] = 15;
-        p[11][7] = 15;
-        p[11][8] = 15;
-        p[11][9] = 8;
-        p[11][10] = 8;
-        p[11][11] = 15;
-        p[11][12] = 15;
-        p[12][5] = 15;
-        p[12][6] = 5;
-        p[12][7] = 15;
-        p[12][8] = 8;
-        p[12][9] = 15;
-        p[12][10] = 8;
-        p[12][11] = 15;
-        p[13][6] = 15;
-        p[13][7] = 8;
-        p[13][8] = 15;
-        p[13][9] = 8;
-        p[13][10] = 15;
-        p[14][6] = 15;
-        p[14][7] = 15;
-        p[14][8] = 8;
-        p[14][9] = 15;
-        p[15][7] = 15;
-        p[15][8] = 15;
-        return p;
-    }
-
-
-            private byte[][] createBodyBagPattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[1][7] = 12;
-        p[1][6] = 12;
-        p[1][5] = 12;
-        p[2][9] = 12;
-        p[2][8] = 12;
-        p[2][7] = 10;
-        p[2][6] = 10;
-        p[2][5] = 10;
-        p[2][4] = 12;
-        p[3][11] = 12;
-        p[3][10] = 12;
-        p[3][9] = 10;
-        p[3][8] = 10;
-        p[3][7] = 10;
-        p[3][6] = 10;
-        p[3][5] = 10;
-        p[3][4] = 10;
-        p[3][3] = 12;
-        p[4][13] = 12;
-        p[4][12] = 12;
-        p[4][11] = 10;
-        p[4][10] = 10;
-        p[4][9] = 10;
-        p[4][8] = 10;
-        p[4][7] = 10;
-        p[4][6] = 10;
-        p[4][5] = 10;
-        p[4][4] = 10;
-        p[4][3] = 10;
-        p[4][2] = 12;
-        p[5][14] = 12;
-        p[5][13] = 10;
-        p[5][12] = 10;
-        p[5][11] = 11;
-        p[5][10] = 10;
-        p[5][9] = 11;
-        p[5][8] = 10;
-        p[5][7] = 10;
-        p[5][6] = 10;
-        p[5][5] = 11;
-        p[5][4] = 10;
-        p[5][3] = 10;
-        p[5][2] = 10;
-        p[5][1] = 12;
-        p[6][14] = 12;
-        p[6][13] = 10;
-        p[6][12] = 10;
-        p[6][11] = 10;
-        p[6][10] = 11;
-        p[6][9] = 10;
-        p[6][8] = 10;
-        p[6][7] = 10;
-        p[6][6] = 11;
-        p[6][5] = 10;
-        p[6][4] = 11;
-        p[6][3] = 11;
-        p[6][2] = 11;
-        p[6][1] = 10;
-        p[6][0] = 12;
-        p[7][13] = 10;
-        p[7][12] = 11;
-        p[7][11] = 10;
-        p[7][10] = 10;
-        p[7][9] = 11;
-        p[7][8] = 10;
-        p[7][7] = 10;
-        p[7][6] = 10;
-        p[7][5] = 11;
-        p[7][4] = 11;
-        p[7][3] = 10;
-        p[7][2] = 10;
-        p[7][1] = 10;
-        p[7][0] = 12;
-        p[8][14] = 12;
-        p[8][13] = 10;
-        p[8][12] = 10;
-        p[8][11] = 11;
-        p[8][10] = 10;
-        p[8][9] = 10;
-        p[8][8] = 11;
-        p[8][7] = 11;
-        p[8][6] = 12;
-        p[8][5] = 10;
-        p[8][4] = 10;
-        p[8][3] = 12;
-        p[8][2] = 12;
-        p[8][1] = 10;
-        p[8][0] = 12;
-        p[9][13] = 12;
-        p[9][12] = 10;
-        p[9][11] = 12;
-        p[9][10] = 11;
-        p[9][9] = 10;
-        p[9][8] = 10;
-        p[9][7] = 10;
-        p[9][6] = 10;
-        p[9][5] = 12;
-        p[9][4] = 12;
-        p[9][3] = 12;
-        p[9][2] = 10;
-        p[9][1] = 10;
-        p[9][0] = 12;
-        p[10][12] = 12;
-        p[10][11] = 10;
-        p[10][10] = 12;
-        p[10][9] = 10;
-        p[10][8] = 10;
-        p[10][7] = 12;
-        p[10][6] = 12;
-        p[10][5] = 12;
-        p[10][4] = 10;
-        p[10][3] = 10;
-        p[10][2] = 12;
-        p[10][1] = 12;
-        p[11][11] = 12;
-        p[11][10] = 10;
-        p[11][9] = 12;
-        p[11][8] = 12;
-        p[11][7] = 12;
-        p[11][6] = 11;
-        p[11][5] = 10;
-        p[11][4] = 12;
-        p[11][3] = 12;
-        p[12][10] = 12;
-        p[12][9] = 10;
-        p[12][8] = 12;
-        p[12][7] = 11;
-        p[12][6] = 12;
-        p[12][5] = 10;
-        p[12][4] = 12;
-        p[13][9] = 12;
-        p[13][8] = 10;
-        p[13][7] = 12;
-        p[13][6] = 10;
-        p[13][5] = 12;
-        p[14][9] = 12;
-        p[14][8] = 12;
-        p[14][7] = 10;
-        p[14][6] = 12;
-        p[15][8] = 12;
-        p[15][7] = 12;
-        return p;
-    }
-
-    private byte[][] createDefenseVialPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[2][6] = 15;
-        p[2][7] = 15;
-        p[2][8] = 15;
-        p[2][9] = 15;
-        p[3][5] = 10;
-        p[3][6] = 15;
-        p[3][7] = 15;
-        p[3][8] = 15;
-        p[3][9] = 15;
-        p[3][10] = 10;
-        p[4][5] = 10;
-        p[4][6] = 10;
-        p[4][7] = 10;
-        p[4][8] = 10;
-        p[4][9] = 10;
-        p[4][10] = 10;
-        p[5][6] = 10;
-        p[5][7] = 15;
-        p[5][8] = 15;
-        p[5][9] = 10;
-        p[6][6] = 10;
-        p[6][9] = 10;
-        p[7][6] = 10;
-        p[7][7] = 14;
-        p[7][8] = 14;
-        p[7][9] = 10;
-        p[8][6] = 10;
-        p[8][7] = 14;
-        p[8][8] = 14;
-        p[8][9] = 10;
-        p[9][6] = 10;
-        p[9][7] = 14;
-        p[9][8] = 14;
-        p[9][9] = 10;
-        p[10][6] = 10;
-        p[10][7] = 14;
-        p[10][8] = 14;
-        p[10][9] = 10;
-        p[11][6] = 10;
-        p[11][7] = 14;
-        p[11][8] = 14;
-        p[11][9] = 10;
-        p[12][6] = 10;
-        p[12][7] = 14;
-        p[12][8] = 14;
-        p[12][9] = 10;
-        p[13][6] = 10;
-        p[13][7] = 14;
-        p[13][8] = 14;
-        p[13][9] = 10;
-        p[14][7] = 10;
-        p[14][8] = 10;
-        return p;
-    }
-
-
-        private byte[][] createAntidotePattern() {
-        byte[][] p = createEmptyCanvas();
-        p[0][3] = 1;
-        p[0][4] = 1;
-        p[1][2] = 1;
-        p[1][3] = 1;
-        p[2][1] = 1;
-        p[2][2] = 1;
-        p[3][0] = 1;
-        p[3][1] = 1;
-        p[3][3] = 1;
-        p[3][6] = 1;
-        p[4][0] = 1;
-        p[4][4] = 1;
-        p[4][5] = 1;
-        p[4][7] = 1;
-        p[5][4] = 1;
-        p[5][8] = 1;
-        p[6][3] = 1;
-        p[6][4] = 10;
-        p[6][5] = 7;
-        p[6][6] = 7;
-        p[6][7] = 7;
-        p[6][8] = 7;
-        p[6][9] = 1;
-        p[7][4] = 1;
-        p[7][5] = 10;
-        p[7][6] = 10;
-        p[7][7] = 7;
-        p[7][8] = 1;
-        p[7][9] = 7;
-        p[7][10] = 1;
-        p[8][5] = 1;
-        p[8][6] = 10;
-        p[8][7] = 10;
-        p[8][8] = 7;
-        p[8][9] = 1;
-        p[8][10] = 7;
-        p[8][11] = 1;
-        p[9][6] = 1;
-        p[9][7] = 14;
-        p[9][8] = 10;
-        p[9][9] = 7;
-        p[9][10] = 7;
-        p[9][11] = 7;
-        p[9][12] = 1;
-        p[10][7] = 1;
-        p[10][8] = 14;
-        p[10][9] = 10;
-        p[10][10] = 10;
-        p[10][11] = 10;
-        p[11][8] = 1;
-        p[11][9] = 14;
-        p[11][10] = 1;
-        p[11][11] = 10;
-        p[12][9] = 1;
-        p[12][12] = 10;
-        p[13][13] = 10;
-        p[14][14] = 7;
-        return p;
-    }
-
-        private byte[][] createAntidotePattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[0][12] = 1;
-        p[0][11] = 1;
-        p[1][13] = 1;
-        p[1][12] = 1;
-        p[2][14] = 1;
-        p[2][13] = 1;
-        p[3][15] = 1;
-        p[3][14] = 1;
-        p[3][12] = 1;
-        p[3][9] = 1;
-        p[4][15] = 1;
-        p[4][11] = 1;
-        p[4][10] = 1;
-        p[4][8] = 1;
-        p[5][11] = 1;
-        p[5][7] = 1;
-        p[6][12] = 1;
-        p[6][11] = 10;
-        p[6][10] = 7;
-        p[6][9] = 7;
-        p[6][8] = 7;
-        p[6][7] = 7;
-        p[6][6] = 1;
-        p[7][11] = 1;
-        p[7][10] = 10;
-        p[7][9] = 10;
-        p[7][8] = 7;
-        p[7][7] = 1;
-        p[7][6] = 7;
-        p[7][5] = 1;
-        p[8][10] = 1;
-        p[8][9] = 10;
-        p[8][8] = 10;
-        p[8][7] = 7;
-        p[8][6] = 1;
-        p[8][5] = 7;
-        p[8][4] = 1;
-        p[9][9] = 1;
-        p[9][8] = 14;
-        p[9][7] = 10;
-        p[9][6] = 7;
-        p[9][5] = 7;
-        p[9][4] = 7;
-        p[9][3] = 1;
-        p[10][8] = 1;
-        p[10][7] = 14;
-        p[10][6] = 10;
-        p[10][5] = 10;
-        p[10][4] = 10;
-        p[11][7] = 1;
-        p[11][6] = 14;
-        p[11][5] = 1;
-        p[11][4] = 10;
-        p[12][6] = 1;
-        p[12][3] = 10;
-        p[13][2] = 10;
-        p[14][1] = 7;
-        return p;
-    }
-
-        private byte[][] createToxinPattern() {
-        byte[][] p = createEmptyCanvas();
-        p[0][3] = 1;
-        p[0][4] = 1;
-        p[1][2] = 1;
-        p[1][3] = 1;
-        p[2][1] = 1;
-        p[2][2] = 1;
-        p[3][0] = 1;
-        p[3][1] = 1;
-        p[3][3] = 1;
-        p[3][6] = 1;
-        p[4][0] = 1;
-        p[4][4] = 1;
-        p[4][5] = 1;
-        p[4][7] = 1;
-        p[5][4] = 1;
-        p[5][8] = 1;
-        p[6][3] = 1;
-        p[6][4] = 12;
-        p[6][5] = 2;
-        p[6][6] = 2;
-        p[6][7] = 2;
-        p[6][8] = 2;
-        p[6][9] = 1;
-        p[7][4] = 1;
-        p[7][5] = 12;
-        p[7][6] = 2;
-        p[7][7] = 2;
-        p[7][8] = 1;
-        p[7][9] = 2;
-        p[7][10] = 1;
-        p[8][5] = 1;
-        p[8][6] = 12;
-        p[8][7] = 2;
-        p[8][8] = 2;
-        p[8][9] = 1;
-        p[8][10] = 2;
-        p[8][11] = 1;
-        p[9][6] = 1;
-        p[9][7] = 12;
-        p[9][8] = 2;
-        p[9][9] = 2;
-        p[9][10] = 2;
-        p[9][11] = 2;
-        p[9][12] = 1;
-        p[10][7] = 1;
-        p[10][8] = 12;
-        p[10][9] = 12;
-        p[10][10] = 12;
-        p[10][11] = 10;
-        p[11][8] = 1;
-        p[11][9] = 12;
-        p[11][10] = 1;
-        p[11][11] = 10;
-        p[12][9] = 1;
-        p[12][12] = 10;
-        p[13][13] = 10;
-        p[14][14] = 12;
-        return p;
-    }
-
-        private byte[][] createToxinPattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[0][12] = 1;
-        p[0][11] = 1;
-        p[1][13] = 1;
-        p[1][12] = 1;
-        p[2][14] = 1;
-        p[2][13] = 1;
-        p[3][15] = 1;
-        p[3][14] = 1;
-        p[3][12] = 1;
-        p[3][9] = 1;
-        p[4][15] = 1;
-        p[4][11] = 1;
-        p[4][10] = 1;
-        p[4][8] = 1;
-        p[5][11] = 1;
-        p[5][7] = 1;
-        p[6][12] = 1;
-        p[6][11] = 12;
-        p[6][10] = 2;
-        p[6][9] = 2;
-        p[6][8] = 2;
-        p[6][7] = 2;
-        p[6][6] = 1;
-        p[7][11] = 1;
-        p[7][10] = 12;
-        p[7][9] = 2;
-        p[7][8] = 2;
-        p[7][7] = 1;
-        p[7][6] = 2;
-        p[7][5] = 1;
-        p[8][10] = 1;
-        p[8][9] = 12;
-        p[8][8] = 2;
-        p[8][7] = 2;
-        p[8][6] = 1;
-        p[8][5] = 2;
-        p[8][4] = 1;
-        p[9][9] = 1;
-        p[9][8] = 12;
-        p[9][7] = 2;
-        p[9][6] = 2;
-        p[9][5] = 2;
-        p[9][4] = 2;
-        p[9][3] = 1;
-        p[10][8] = 1;
-        p[10][7] = 12;
-        p[10][6] = 12;
-        p[10][5] = 12;
-        p[10][4] = 10;
-        p[11][7] = 1;
-        p[11][6] = 12;
-        p[11][5] = 1;
-        p[11][4] = 10;
-        p[12][6] = 1;
-        p[12][3] = 10;
-        p[13][2] = 10;
-        p[14][1] = 12;
-        return p;
-    }
-
-        private byte[][] createCatalystPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[2][6] = 15;
-        p[2][7] = 15;
-        p[2][8] = 15;
-        p[2][9] = 15;
-        p[3][5] = 10;
-        p[3][6] = 15;
-        p[3][7] = 15;
-        p[3][8] = 15;
-        p[3][9] = 15;
-        p[3][10] = 10;
-        p[4][5] = 10;
-        p[4][6] = 10;
-        p[4][7] = 10;
-        p[4][8] = 10;
-        p[4][9] = 10;
-        p[4][10] = 10;
-        p[5][6] = 10;
-        p[5][7] = 15;
-        p[5][8] = 15;
-        p[5][9] = 10;
-        p[6][6] = 10;
-        p[6][9] = 10;
-        p[7][6] = 10;
-        p[7][7] = 7;
-        p[7][8] = 7;
-        p[7][9] = 10;
-        p[8][6] = 10;
-        p[8][7] = 13;
-        p[8][8] = 7;
-        p[8][9] = 10;
-        p[9][6] = 10;
-        p[9][7] = 7;
-        p[9][8] = 13;
-        p[9][9] = 10;
-        p[10][6] = 10;
-        p[10][7] = 13;
-        p[10][8] = 7;
-        p[10][9] = 10;
-        p[11][6] = 10;
-        p[11][7] = 7;
-        p[11][8] = 13;
-        p[11][9] = 10;
-        p[12][6] = 10;
-        p[12][7] = 13;
-        p[12][8] = 13;
-        p[12][9] = 10;
-        p[13][6] = 10;
-        p[13][7] = 13;
-        p[13][8] = 13;
-        p[13][9] = 10;
-        p[14][7] = 10;
-        p[14][8] = 10;
-        return p;
-    }
-
-
-        private byte[][] createCatalystPattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[2][9] = 10;
-        p[2][8] = 10;
-        p[2][7] = 10;
-        p[2][6] = 10;
-        p[3][10] = 10;
-        p[3][9] = 12;
-        p[3][8] = 12;
-        p[3][7] = 12;
-        p[3][6] = 12;
-        p[3][5] = 10;
-        p[4][10] = 11;
-        p[4][9] = 11;
-        p[4][8] = 11;
-        p[4][7] = 10;
-        p[4][6] = 10;
-        p[4][5] = 10;
-        p[5][9] = 10;
-        p[5][8] = 12;
-        p[5][7] = 12;
-        p[6][9] = 10;
-        p[6][6] = 10;
-        p[7][9] = 10;
-        p[7][8] = 7;
-        p[7][7] = 7;
-        p[7][6] = 10;
-        p[8][9] = 10;
-        p[8][8] = 10;
-        p[8][7] = 10;
-        p[8][6] = 11;
-        p[9][9] = 11;
-        p[9][8] = 10;
-        p[9][7] = 10;
-        p[9][6] = 11;
-        p[10][9] = 11;
-        p[10][8] = 10;
-        p[10][7] = 10;
-        p[10][6] = 11;
-        p[11][9] = 11;
-        p[11][8] = 10;
-        p[11][7] = 10;
-        p[11][6] = 10;
-        p[12][9] = 11;
-        p[12][8] = 10;
-        p[12][7] = 14;
-        p[12][6] = 10;
-        p[13][9] = 10;
-        p[13][8] = 14;
-        p[13][7] = 14;
-        p[13][6] = 10;
-        p[14][8] = 10;
-        p[14][7] = 10;
-        return p;
-    }
-
-            private byte[][] createBottlePattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[2][4] = 10;
-        p[2][5] = 10;
-        p[2][6] = 10;
-        p[2][7] = 10;
-        p[2][8] = 10;
-        p[2][9] = 10;
-        p[2][10] = 10;
-        p[2][11] = 10;
-        p[3][3] = 10;
-        p[3][12] = 10;
-        p[4][3] = 10;
-        p[4][4] = 10;
-        p[4][11] = 10;
-        p[4][12] = 10;
-        p[5][3] = 10;
-        p[5][5] = 10;
-        p[5][6] = 10;
-        p[5][7] = 10;
-        p[5][8] = 10;
-        p[5][9] = 10;
-        p[5][10] = 10;
-        p[5][12] = 10;
-        p[6][3] = 10;
-        p[6][5] = 4;
-        p[6][6] = 4;
-        p[6][7] = 4;
-        p[6][8] = 4;
-        p[6][9] = 4;
-        p[6][10] = 4;
-        p[6][12] = 10;
-        p[7][3] = 10;
-        p[7][4] = 4;
-        p[7][5] = 11;
-        p[7][6] = 11;
-        p[7][7] = 4;
-        p[7][8] = 4;
-        p[7][9] = 4;
-        p[7][10] = 4;
-        p[7][11] = 4;
-        p[7][12] = 10;
-        p[8][3] = 10;
-        p[8][4] = 4;
-        p[8][5] = 11;
-        p[8][6] = 4;
-        p[8][7] = 4;
-        p[8][8] = 4;
-        p[8][9] = 4;
-        p[8][10] = 4;
-        p[8][11] = 4;
-        p[8][12] = 10;
-        p[9][3] = 10;
-        p[9][4] = 4;
-        p[9][5] = 4;
-        p[9][6] = 4;
-        p[9][7] = 4;
-        p[9][8] = 4;
-        p[9][9] = 4;
-        p[9][10] = 4;
-        p[9][11] = 4;
-        p[9][12] = 10;
-        p[10][3] = 10;
-        p[10][4] = 4;
-        p[10][5] = 4;
-        p[10][6] = 4;
-        p[10][7] = 4;
-        p[10][8] = 4;
-        p[10][9] = 4;
-        p[10][10] = 10;
-        p[10][11] = 4;
-        p[10][12] = 10;
-        p[11][3] = 10;
-        p[11][4] = 4;
-        p[11][5] = 4;
-        p[11][6] = 4;
-        p[11][7] = 4;
-        p[11][8] = 4;
-        p[11][9] = 10;
-        p[11][10] = 10;
-        p[11][11] = 4;
-        p[11][12] = 10;
-        p[12][3] = 10;
-        p[12][4] = 4;
-        p[12][5] = 4;
-        p[12][6] = 4;
-        p[12][7] = 4;
-        p[12][8] = 4;
-        p[12][9] = 10;
-        p[12][10] = 4;
-        p[12][11] = 4;
-        p[12][12] = 10;
-        p[13][4] = 10;
-        p[13][5] = 4;
-        p[13][6] = 4;
-        p[13][7] = 4;
-        p[13][8] = 4;
-        p[13][9] = 4;
-        p[13][10] = 4;
-        p[13][11] = 10;
-        p[14][5] = 10;
-        p[14][6] = 10;
-        p[14][7] = 10;
-        p[14][8] = 10;
-        p[14][9] = 10;
-        p[14][10] = 10;
-        return p;
-    }
-
-
-            private byte[][] createBottlePattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[2][11] = 11;
-        p[2][10] = 1;
-        p[2][9] = 11;
-        p[2][8] = 11;
-        p[2][7] = 11;
-        p[2][6] = 11;
-        p[2][5] = 11;
-        p[2][4] = 11;
-        p[3][10] = 11;
-        p[3][9] = 11;
-        p[3][8] = 11;
-        p[3][7] = 11;
-        p[3][6] = 11;
-        p[3][5] = 11;
-        p[4][12] = 11;
-        p[4][3] = 10;
-        p[5][12] = 11;
-        p[5][11] = 11;
-        p[5][10] = 11;
-        p[5][9] = 11;
-        p[5][8] = 11;
-        p[5][7] = 11;
-        p[5][6] = 10;
-        p[5][5] = 10;
-        p[5][4] = 10;
-        p[5][3] = 10;
-        p[6][12] = 1;
-        p[6][10] = 10;
-        p[6][9] = 11;
-        p[6][8] = 11;
-        p[6][7] = 11;
-        p[6][6] = 10;
-        p[6][5] = 10;
-        p[6][3] = 10;
-        p[7][12] = 11;
-        p[7][11] = 10;
-        p[7][10] = 11;
-        p[7][9] = 11;
-        p[7][8] = 4;
-        p[7][7] = 4;
-        p[7][6] = 10;
-        p[7][5] = 9;
-        p[7][4] = 10;
-        p[7][3] = 10;
-        p[8][12] = 11;
-        p[8][11] = 10;
-        p[8][10] = 11;
-        p[8][9] = 11;
-        p[8][8] = 10;
-        p[8][7] = 10;
-        p[8][6] = 10;
-        p[8][5] = 10;
-        p[8][4] = 10;
-        p[8][3] = 10;
-        p[9][12] = 11;
-        p[9][11] = 10;
-        p[9][10] = 10;
-        p[9][9] = 4;
-        p[9][8] = 10;
-        p[9][7] = 10;
-        p[9][6] = 10;
-        p[9][5] = 10;
-        p[9][4] = 10;
-        p[9][3] = 10;
-        p[10][12] = 11;
-        p[10][11] = 10;
-        p[10][10] = 4;
-        p[10][9] = 10;
-        p[10][8] = 4;
-        p[10][7] = 4;
-        p[10][6] = 4;
-        p[10][5] = 10;
-        p[10][4] = 4;
-        p[10][3] = 10;
-        p[11][12] = 11;
-        p[11][11] = 10;
-        p[11][10] = 4;
-        p[11][9] = 10;
-        p[11][8] = 4;
-        p[11][7] = 10;
-        p[11][6] = 10;
-        p[11][5] = 10;
-        p[11][4] = 10;
-        p[11][3] = 10;
-        p[12][12] = 11;
-        p[12][11] = 4;
-        p[12][10] = 4;
-        p[12][9] = 4;
-        p[12][8] = 4;
-        p[12][7] = 4;
-        p[12][6] = 10;
-        p[12][5] = 10;
-        p[12][4] = 4;
-        p[12][3] = 10;
-        p[13][12] = 11;
-        p[13][11] = 10;
-        p[13][10] = 4;
-        p[13][9] = 4;
-        p[13][8] = 4;
-        p[13][7] = 4;
-        p[13][6] = 10;
-        p[13][5] = 4;
-        p[13][4] = 10;
-        p[13][3] = 10;
-        p[14][10] = 10;
-        p[14][9] = 10;
-        p[14][8] = 10;
-        p[14][7] = 10;
-        p[14][6] = 10;
-        p[14][5] = 10;
-        p[15][9] = 10;
-        p[15][8] = 10;
-        p[15][7] = 10;
-        p[15][6] = 10;
-        return p;
-    }
-
-                private byte[][] createLingshiPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[2][3] = 5;
-        p[2][4] = 5;
-        p[2][5] = 5;
-        p[2][6] = 5;
-        p[2][7] = 5;
-        p[2][8] = 5;
-        p[2][9] = 5;
-        p[2][10] = 5;
-        p[2][11] = 5;
-        p[2][12] = 5;
-        p[3][3] = 5;
-        p[3][4] = 5;
-        p[3][5] = 5;
-        p[3][6] = 5;
-        p[3][7] = 5;
-        p[3][8] = 5;
-        p[3][9] = 5;
-        p[3][10] = 2;
-        p[3][11] = 2;
-        p[3][12] = 5;
-        p[4][3] = 5;
-        p[4][4] = 5;
-        p[4][5] = 5;
-        p[4][6] = 2;
-        p[4][7] = 2;
-        p[4][8] = 5;
-        p[4][9] = 5;
-        p[4][10] = 5;
-        p[4][11] = 5;
-        p[4][12] = 5;
-        p[5][3] = 5;
-        p[5][4] = 5;
-        p[5][5] = 2;
-        p[5][6] = 1;
-        p[5][7] = 2;
-        p[5][8] = 2;
-        p[5][9] = 2;
-        p[5][10] = 2;
-        p[5][11] = 5;
-        p[6][4] = 5;
-        p[6][5] = 2;
-        p[6][6] = 1;
-        p[6][7] = 2;
-        p[6][8] = 1;
-        p[6][9] = 2;
-        p[6][10] = 2;
-        p[6][11] = 5;
-        p[7][4] = 5;
-        p[7][5] = 2;
-        p[7][6] = 2;
-        p[7][7] = 1;
-        p[7][8] = 2;
-        p[7][9] = 1;
-        p[7][10] = 2;
-        p[7][11] = 5;
-        p[8][4] = 5;
-        p[8][5] = 2;
-        p[8][6] = 1;
-        p[8][7] = 1;
-        p[8][8] = 2;
-        p[8][9] = 2;
-        p[8][10] = 5;
-        p[8][11] = 5;
-        p[9][3] = 5;
-        p[9][4] = 5;
-        p[9][5] = 5;
-        p[9][6] = 2;
-        p[9][7] = 2;
-        p[9][8] = 5;
-        p[9][9] = 5;
-        p[9][10] = 5;
-        p[9][11] = 5;
-        p[10][3] = 5;
-        p[10][4] = 5;
-        p[10][5] = 5;
-        p[10][6] = 5;
-        p[10][7] = 5;
-        p[10][8] = 5;
-        p[10][9] = 5;
-        p[10][10] = 5;
-        p[10][11] = 5;
-        p[10][12] = 5;
-        p[11][3] = 5;
-        p[11][4] = 5;
-        p[11][5] = 5;
-        p[11][6] = 5;
-        p[11][7] = 5;
-        p[11][8] = 5;
-        p[11][9] = 5;
-        p[11][10] = 5;
-        p[11][11] = 5;
-        p[11][12] = 5;
-        p[12][3] = 5;
-        p[12][4] = 5;
-        p[12][5] = 5;
-        p[12][6] = 5;
-        p[12][7] = 5;
-        p[12][8] = 5;
-        p[12][9] = 5;
-        p[12][10] = 5;
-        p[12][11] = 5;
-        p[12][12] = 5;
-        p[13][3] = 5;
-        p[13][4] = 5;
-        p[13][5] = 5;
-        p[13][6] = 5;
-        p[13][7] = 5;
-        p[13][8] = 5;
-        p[13][9] = 5;
-        p[13][10] = 5;
-        p[13][11] = 5;
-        p[13][12] = 5;
-        return p;
-    }
-
-
-                private byte[][] createLingshiPattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[2][12] = 13;
-        p[2][11] = 13;
-        p[2][10] = 13;
-        p[2][9] = 10;
-        p[2][8] = 13;
-        p[2][7] = 13;
-        p[2][6] = 13;
-        p[2][5] = 13;
-        p[2][4] = 8;
-        p[2][3] = 10;
-        p[3][12] = 15;
-        p[3][11] = 15;
-        p[3][10] = 5;
-        p[3][9] = 15;
-        p[3][8] = 5;
-        p[3][7] = 5;
-        p[3][6] = 15;
-        p[3][5] = 13;
-        p[3][4] = 15;
-        p[3][3] = 10;
-        p[4][12] = 10;
-        p[4][11] = 15;
-        p[4][10] = 10;
-        p[4][9] = 2;
-        p[4][8] = 8;
-        p[4][7] = 8;
-        p[4][6] = 8;
-        p[4][5] = 11;
-        p[4][4] = 13;
-        p[4][3] = 12;
-        p[5][12] = 13;
-        p[5][11] = 15;
-        p[5][10] = 11;
-        p[5][9] = 10;
-        p[5][8] = 11;
-        p[5][7] = 10;
-        p[5][6] = 11;
-        p[5][5] = 12;
-        p[5][4] = 13;
-        p[6][11] = 11;
-        p[6][10] = 11;
-        p[6][9] = 15;
-        p[6][8] = 10;
-        p[6][7] = 15;
-        p[6][6] = 12;
-        p[6][5] = 12;
-        p[6][4] = 13;
-        p[7][11] = 11;
-        p[7][10] = 8;
-        p[7][9] = 5;
-        p[7][8] = 13;
-        p[7][7] = 8;
-        p[7][6] = 8;
-        p[7][5] = 11;
-        p[7][4] = 13;
-        p[8][11] = 5;
-        p[8][10] = 15;
-        p[8][9] = 5;
-        p[8][8] = 13;
-        p[8][7] = 13;
-        p[8][6] = 5;
-        p[8][5] = 5;
-        p[8][4] = 8;
-        p[9][12] = 5;
-        p[9][11] = 13;
-        p[9][10] = 15;
-        p[9][9] = 15;
-        p[9][8] = 15;
-        p[9][7] = 15;
-        p[9][6] = 15;
-        p[9][5] = 13;
-        p[9][4] = 13;
-        p[10][12] = 12;
-        p[10][11] = 13;
-        p[10][10] = 11;
-        p[10][9] = 15;
-        p[10][8] = 15;
-        p[10][7] = 13;
-        p[10][6] = 15;
-        p[10][5] = 15;
-        p[10][4] = 15;
-        p[10][3] = 8;
-        p[11][12] = 12;
-        p[11][11] = 8;
-        p[11][10] = 15;
-        p[11][9] = 15;
-        p[11][8] = 15;
-        p[11][7] = 15;
-        p[11][6] = 13;
-        p[11][5] = 15;
-        p[11][4] = 13;
-        p[11][3] = 8;
-        p[12][12] = 5;
-        p[12][11] = 13;
-        p[12][10] = 8;
-        p[12][9] = 13;
-        p[12][8] = 13;
-        p[12][7] = 13;
-        p[12][6] = 13;
-        p[12][5] = 13;
-        p[12][4] = 11;
-        p[12][3] = 10;
-        p[13][12] = 13;
-        p[13][11] = 13;
-        p[13][10] = 8;
-        p[13][9] = 8;
-        p[13][8] = 12;
-        p[13][7] = 12;
-        p[13][6] = 12;
-        p[13][5] = 13;
-        p[13][4] = 8;
-        p[13][3] = 13;
-        return p;
-    }
-
-            private byte[][] createKunaiPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[1][12] = 10;
-        p[1][13] = 10;
-        p[1][14] = 10;
-        p[2][11] = 10;
-        p[2][12] = 10;
-        p[2][13] = 10;
-        p[2][14] = 10;
-        p[3][10] = 10;
-        p[3][11] = 10;
-        p[3][12] = 10;
-        p[3][13] = 10;
-        p[3][14] = 10;
-        p[4][9] = 10;
-        p[4][10] = 10;
-        p[4][11] = 10;
-        p[4][12] = 10;
-        p[4][13] = 10;
-        p[5][8] = 10;
-        p[5][9] = 10;
-        p[5][10] = 10;
-        p[5][11] = 10;
-        p[5][12] = 10;
-        p[6][7] = 10;
-        p[6][8] = 10;
-        p[6][9] = 11;
-        p[6][10] = 10;
-        p[6][11] = 10;
-        p[7][7] = 10;
-        p[7][8] = 11;
-        p[7][9] = 10;
-        p[7][10] = 10;
-        p[8][6] = 10;
-        p[8][7] = 10;
-        p[8][8] = 10;
-        p[8][9] = 10;
-        p[9][6] = 10;
-        p[9][7] = 10;
-        p[10][5] = 10;
-        p[10][6] = 10;
-        p[11][4] = 10;
-        p[11][5] = 10;
-        p[12][3] = 10;
-        p[12][4] = 10;
-        p[13][2] = 10;
-        p[13][4] = 10;
-        p[14][2] = 10;
-        p[14][4] = 10;
-        p[15][3] = 10;
-        return p;
-    }
-
-
-            private byte[][] createKunaiPattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[0][1] = 10;
-        p[1][2] = 10;
-        p[1][1] = 10;
-        p[2][4] = 12;
-        p[2][3] = 10;
-        p[2][2] = 10;
-        p[2][1] = 10;
-        p[3][5] = 10;
-        p[3][4] = 10;
-        p[3][3] = 10;
-        p[3][2] = 10;
-        p[4][6] = 10;
-        p[4][5] = 10;
-        p[4][4] = 10;
-        p[4][3] = 10;
-        p[5][7] = 10;
-        p[5][6] = 10;
-        p[5][5] = 10;
-        p[5][4] = 10;
-        p[6][8] = 10;
-        p[6][7] = 10;
-        p[6][6] = 11;
-        p[6][5] = 10;
-        p[6][4] = 12;
-        p[7][8] = 10;
-        p[7][7] = 11;
-        p[7][6] = 10;
-        p[7][5] = 12;
-        p[8][8] = 10;
-        p[8][7] = 10;
-        p[8][6] = 10;
-        p[9][9] = 10;
-        p[9][8] = 10;
-        p[10][10] = 10;
-        p[10][9] = 10;
-        p[11][11] = 10;
-        p[11][10] = 10;
-        p[12][13] = 10;
-        p[12][12] = 10;
-        p[12][11] = 10;
-        p[13][13] = 10;
-        p[13][11] = 10;
-        p[14][13] = 10;
-        p[14][11] = 10;
-        p[15][12] = 10;
-        return p;
-    }
-
-            private byte[][] createShurikenPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[1][11] = 0;
-        p[1][12] = 0;
-        p[2][1] = 0;
-        p[2][2] = 0;
-        p[2][3] = 0;
-        p[2][10] = 0;
-        p[2][11] = 1;
-        p[2][12] = 0;
-        p[3][1] = 0;
-        p[3][2] = 1;
-        p[3][3] = 0;
-        p[3][4] = 0;
-        p[3][5] = 0;
-        p[3][9] = 0;
-        p[3][10] = 0;
-        p[3][11] = 10;
-        p[3][12] = 0;
-        p[4][2] = 0;
-        p[4][3] = 10;
-        p[4][4] = 1;
-        p[4][5] = 1;
-        p[4][6] = 0;
-        p[4][8] = 0;
-        p[4][9] = 1;
-        p[4][10] = 1;
-        p[4][11] = 1;
-        p[4][12] = 0;
-        p[5][3] = 0;
-        p[5][4] = 10;
-        p[5][5] = 1;
-        p[5][6] = 1;
-        p[5][7] = 0;
-        p[5][8] = 0;
-        p[5][9] = 1;
-        p[5][10] = 10;
-        p[5][11] = 0;
-        p[6][4] = 0;
-        p[6][5] = 10;
-        p[6][6] = 1;
-        p[6][7] = 1;
-        p[6][8] = 1;
-        p[6][9] = 10;
-        p[6][10] = 11;
-        p[6][11] = 0;
-        p[7][5] = 0;
-        p[7][6] = 1;
-        p[7][7] = 0;
-        p[7][8] = 0;
-        p[7][9] = 0;
-        p[7][10] = 0;
-        p[8][4] = 0;
-        p[8][5] = 10;
-        p[8][6] = 1;
-        p[8][7] = 0;
-        p[8][8] = 1;
-        p[8][9] = 0;
-        p[9][4] = 0;
-        p[9][5] = 1;
-        p[9][6] = 10;
-        p[9][7] = 0;
-        p[9][8] = 10;
-        p[9][9] = 10;
-        p[9][10] = 0;
-        p[10][3] = 0;
-        p[10][4] = 1;
-        p[10][5] = 10;
-        p[10][6] = 0;
-        p[10][8] = 0;
-        p[10][9] = 10;
-        p[10][10] = 10;
-        p[10][11] = 0;
-        p[11][2] = 0;
-        p[11][3] = 1;
-        p[11][4] = 1;
-        p[11][5] = 0;
-        p[11][9] = 0;
-        p[11][10] = 11;
-        p[11][11] = 1;
-        p[11][12] = 0;
-        p[12][2] = 0;
-        p[12][3] = 1;
-        p[12][4] = 0;
-        p[12][10] = 0;
-        p[12][11] = 0;
-        p[12][12] = 0;
-        p[13][2] = 0;
-        p[13][3] = 11;
-        p[13][4] = 0;
-        p[14][2] = 0;
-        p[14][3] = 0;
-        return p;
-    }
-
-
-            private byte[][] createShurikenPattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[2][4] = 1;
-        p[3][13] = 1;
-        p[3][4] = 11;
-        p[4][12] = 10;
-        p[4][11] = 1;
-        p[4][10] = 1;
-        p[4][6] = 1;
-        p[4][5] = 1;
-        p[4][4] = 1;
-        p[5][11] = 10;
-        p[5][10] = 1;
-        p[5][9] = 1;
-        p[5][6] = 1;
-        p[5][5] = 10;
-        p[6][10] = 12;
-        p[6][9] = 1;
-        p[6][8] = 1;
-        p[6][7] = 1;
-        p[6][6] = 10;
-        p[6][5] = 11;
-        p[7][9] = 1;
-        p[8][10] = 10;
-        p[8][9] = 1;
-        p[8][7] = 1;
-        p[9][10] = 1;
-        p[9][9] = 12;
-        p[9][7] = 10;
-        p[9][6] = 10;
-        p[10][11] = 1;
-        p[10][10] = 10;
-        p[10][6] = 10;
-        p[10][5] = 10;
-        p[11][12] = 1;
-        p[11][11] = 1;
-        p[11][5] = 11;
-        p[11][4] = 1;
-        p[12][12] = 1;
-        p[13][12] = 10;
-        return p;
-    }
-
-            private byte[][] createHandcuffsPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[1][7] = 0;
-        p[1][8] = 0;
-        p[2][6] = 10;
-        p[2][7] = 10;
-        p[2][8] = 10;
-        p[2][9] = 10;
-        p[3][6] = 10;
-        p[3][7] = 0;
-        p[3][8] = 0;
-        p[3][9] = 0;
-        p[3][10] = 10;
-        p[4][5] = 10;
-        p[4][6] = 0;
-        p[4][10] = 0;
-        p[4][11] = 10;
-        p[5][4] = 0;
-        p[5][5] = 10;
-        p[5][6] = 0;
-        p[5][10] = 0;
-        p[5][11] = 10;
-        p[6][4] = 0;
-        p[6][5] = 11;
-        p[6][6] = 11;
-        p[6][7] = 0;
-        p[6][9] = 0;
-        p[6][10] = 10;
-        p[6][11] = 11;
-        p[6][12] = 0;
-        p[7][3] = 0;
-        p[7][4] = 11;
-        p[7][5] = 11;
-        p[7][6] = 11;
-        p[7][7] = 0;
-        p[7][9] = 0;
-        p[7][10] = 11;
-        p[7][11] = 11;
-        p[7][12] = 10;
-        p[7][13] = 0;
-        p[8][2] = 0;
-        p[8][3] = 10;
-        p[8][6] = 10;
-        p[8][7] = 10;
-        p[8][8] = 0;
-        p[8][9] = 10;
-        p[8][12] = 10;
-        p[8][13] = 11;
-        p[8][14] = 0;
-        p[9][2] = 0;
-        p[9][7] = 10;
-        p[9][8] = 10;
-        p[9][13] = 11;
-        p[9][14] = 0;
-        p[10][2] = 0;
-        p[10][7] = 10;
-        p[10][8] = 10;
-        p[10][13] = 10;
-        p[10][14] = 0;
-        p[11][2] = 0;
-        p[11][3] = 10;
-        p[11][6] = 10;
-        p[11][7] = 10;
-        p[11][8] = 10;
-        p[11][9] = 10;
-        p[11][12] = 10;
-        p[11][13] = 0;
-        p[12][3] = 0;
-        p[12][4] = 10;
-        p[12][5] = 10;
-        p[12][6] = 0;
-        p[12][7] = 0;
-        p[12][8] = 0;
-        p[12][9] = 0;
-        p[12][10] = 10;
-        p[12][11] = 10;
-        p[12][12] = 10;
-        p[12][13] = 0;
-        p[13][4] = 0;
-        p[13][5] = 0;
-        p[13][10] = 0;
-        p[13][11] = 0;
-        p[13][12] = 0;
-        return p;
-    }
-
-
-            private byte[][] createHandcuffsPattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[1][7] = 10;
-        p[2][9] = 12;
-        p[2][8] = 10;
-        p[2][7] = 10;
-        p[2][6] = 10;
-        p[3][9] = 10;
-        p[3][8] = 10;
-        p[3][7] = 10;
-        p[3][6] = 10;
-        p[3][5] = 10;
-        p[4][10] = 10;
-        p[4][9] = 10;
-        p[4][6] = 10;
-        p[4][5] = 10;
-        p[5][11] = 12;
-        p[5][10] = 10;
-        p[5][9] = 12;
-        p[5][5] = 12;
-        p[5][4] = 12;
-        p[6][11] = 11;
-        p[6][10] = 11;
-        p[6][9] = 11;
-        p[6][8] = 10;
-        p[6][6] = 10;
-        p[6][5] = 10;
-        p[6][4] = 11;
-        p[6][3] = 10;
-        p[7][12] = 10;
-        p[7][11] = 11;
-        p[7][10] = 11;
-        p[7][9] = 11;
-        p[7][8] = 10;
-        p[7][6] = 11;
-        p[7][5] = 11;
-        p[7][4] = 11;
-        p[7][3] = 11;
-        p[8][13] = 10;
-        p[8][12] = 11;
-        p[8][9] = 10;
-        p[8][8] = 10;
-        p[8][7] = 10;
-        p[8][6] = 10;
-        p[8][5] = 10;
-        p[8][3] = 10;
-        p[8][2] = 11;
-        p[9][13] = 11;
-        p[9][12] = 10;
-        p[9][8] = 10;
-        p[9][7] = 10;
-        p[9][2] = 11;
-        p[9][1] = 10;
-        p[10][13] = 12;
-        p[10][7] = 10;
-        p[10][2] = 10;
-        p[10][1] = 12;
-        p[11][13] = 10;
-        p[11][12] = 10;
-        p[11][8] = 10;
-        p[11][7] = 10;
-        p[11][2] = 10;
-        p[12][12] = 10;
-        p[12][11] = 10;
-        p[12][10] = 10;
-        p[12][9] = 10;
-        p[12][8] = 10;
-        p[12][7] = 10;
-        p[12][6] = 10;
-        p[12][5] = 10;
-        p[12][4] = 10;
-        p[12][3] = 10;
-        p[12][2] = 12;
-        p[13][11] = 10;
-        p[13][10] = 10;
-        p[13][5] = 10;
-        p[13][4] = 10;
-        p[13][3] = 12;
-        return p;
-    }
-
-            private byte[][] createNightVisionPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[3][1] = 0;
-        p[3][2] = 0;
-        p[3][13] = 0;
-        p[3][14] = 0;
-        p[4][1] = 0;
-        p[4][2] = 0;
-        p[4][13] = 0;
-        p[4][14] = 0;
-        p[5][1] = 0;
-        p[5][2] = 0;
-        p[5][13] = 0;
-        p[5][14] = 0;
-        p[6][1] = 0;
-        p[6][2] = 0;
-        p[6][13] = 0;
-        p[6][14] = 0;
-        p[7][1] = 0;
-        p[7][2] = 0;
-        p[7][13] = 0;
-        p[7][14] = 0;
-        p[8][1] = 0;
-        p[8][2] = 0;
-        p[8][3] = 0;
-        p[8][4] = 0;
-        p[8][5] = 0;
-        p[8][6] = 0;
-        p[8][7] = 0;
-        p[8][8] = 0;
-        p[8][9] = 0;
-        p[8][10] = 0;
-        p[8][11] = 0;
-        p[8][12] = 0;
-        p[8][13] = 0;
-        p[8][14] = 0;
-        p[9][1] = 4;
-        p[9][2] = 0;
-        p[9][3] = 0;
-        p[9][4] = 0;
-        p[9][5] = 0;
-        p[9][6] = 0;
-        p[9][7] = 0;
-        p[9][8] = 0;
-        p[9][9] = 0;
-        p[9][10] = 0;
-        p[9][11] = 0;
-        p[9][12] = 0;
-        p[9][13] = 0;
-        p[9][14] = 4;
-        p[10][1] = 4;
-        p[10][2] = 4;
-        p[10][3] = 4;
-        p[10][4] = 4;
-        p[10][5] = 4;
-        p[10][6] = 4;
-        p[10][7] = 4;
-        p[10][8] = 4;
-        p[10][9] = 4;
-        p[10][10] = 4;
-        p[10][11] = 4;
-        p[10][12] = 4;
-        p[10][13] = 4;
-        p[10][14] = 4;
-        p[11][1] = 0;
-        p[11][2] = 0;
-        p[11][3] = 0;
-        p[11][4] = 0;
-        p[11][5] = 0;
-        p[11][6] = 0;
-        p[11][7] = 0;
-        p[11][8] = 0;
-        p[11][9] = 0;
-        p[11][10] = 0;
-        p[11][11] = 0;
-        p[11][12] = 0;
-        p[11][13] = 0;
-        p[11][14] = 0;
-        return p;
-    }
-
-
-            private byte[][] createNightVisionPattern2() {
-        byte[][] p = createEmptyCanvas();
-        // 眼镜框 - 黑色
-        p[4][13] = 0;
-        p[4][14] = 0;
-        p[5][1] = 0;
-        p[5][2] = 0;
-        p[5][13] = 0;
-        p[5][14] = 0;
-        p[6][1] = 0;
-        p[6][2] = 0;
-        p[6][13] = 0;
-        p[6][14] = 0;
-        p[7][1] = 0;
-        p[7][2] = 0;
-        p[7][13] = 0;
-        p[7][14] = 0;
-        p[8][1] = 0;
-        p[8][2] = 0;
-        p[8][13] = 0;
-        p[8][14] = 0;
-        // 镜腿 - 黑色
-        p[9][1] = 0;
-        p[9][2] = 0;
-        p[9][3] = 0;
-        p[9][4] = 0;
-        p[9][5] = 0;
-        p[9][6] = 0;
-        p[9][7] = 0;
-        p[9][8] = 0;
-        p[9][9] = 0;
-        p[9][10] = 0;
-        p[9][11] = 0;
-        p[9][12] = 0;
-        p[9][13] = 0;
-        p[9][14] = 0;
-        // 镜片 - 蓝色（用户要求偏向4号蓝色）
-        p[5][3] = 4;
-        p[5][4] = 4;
-        p[5][5] = 4;
-        p[5][6] = 4;
-        p[5][7] = 4;
-        p[5][8] = 4;
-        p[5][9] = 4;
-        p[5][10] = 4;
-        p[5][11] = 4;
-        p[5][12] = 4;
-        p[6][3] = 4;
-        p[6][4] = 4;
-        p[6][5] = 4;
-        p[6][6] = 4;
-        p[6][7] = 4;
-        p[6][8] = 4;
-        p[6][9] = 4;
-        p[6][10] = 4;
-        p[6][11] = 4;
-        p[6][12] = 4;
-        p[7][3] = 4;
-        p[7][4] = 4;
-        p[7][5] = 4;
-        p[7][6] = 4;
-        p[7][7] = 4;
-        p[7][8] = 4;
-        p[7][9] = 4;
-        p[7][10] = 4;
-        p[7][11] = 4;
-        p[7][12] = 4;
-        // 下边框 - 黑色
-        p[10][1] = 0;
-        p[10][2] = 0;
-        p[10][3] = 0;
-        p[10][4] = 0;
-        p[10][5] = 0;
-        p[10][6] = 0;
-        p[10][7] = 0;
-        p[10][8] = 0;
-        p[10][9] = 0;
-        p[10][10] = 0;
-        p[10][11] = 0;
-        p[10][12] = 0;
-        p[10][13] = 0;
-        p[10][14] = 0;
-        return p;
-    }
-
-            private byte[][] createDivingHelmetPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[3][5] = 7;
-        p[3][6] = 7;
-        p[3][7] = 7;
-        p[3][8] = 7;
-        p[3][9] = 7;
-        p[3][10] = 7;
-        p[4][4] = 7;
-        p[4][5] = 1;
-        p[4][6] = 10;
-        p[4][7] = 7;
-        p[4][8] = 7;
-        p[4][9] = 10;
-        p[4][10] = 7;
-        p[4][11] = 7;
-        p[5][3] = 7;
-        p[5][4] = 1;
-        p[5][5] = 7;
-        p[5][6] = 10;
-        p[5][7] = 7;
-        p[5][8] = 7;
-        p[5][9] = 10;
-        p[5][10] = 7;
-        p[5][11] = 7;
-        p[5][12] = 7;
-        p[6][3] = 7;
-        p[6][4] = 7;
-        p[6][5] = 7;
-        p[6][6] = 10;
-        p[6][7] = 10;
-        p[6][8] = 10;
-        p[6][9] = 10;
-        p[6][10] = 7;
-        p[6][11] = 7;
-        p[6][12] = 7;
-        p[7][2] = 7;
-        p[7][3] = 7;
-        p[7][4] = 7;
-        p[7][5] = 7;
-        p[7][6] = 7;
-        p[7][7] = 7;
-        p[7][8] = 7;
-        p[7][9] = 7;
-        p[7][10] = 7;
-        p[7][11] = 7;
-        p[7][12] = 7;
-        p[7][13] = 7;
-        p[8][2] = 7;
-        p[8][3] = 0;
-        p[8][4] = 7;
-        p[8][5] = 7;
-        p[8][6] = 0;
-        p[8][7] = 0;
-        p[8][8] = 0;
-        p[8][9] = 0;
-        p[8][10] = 7;
-        p[8][11] = 7;
-        p[8][12] = 0;
-        p[8][13] = 7;
-        p[9][2] = 7;
-        p[9][3] = 0;
-        p[9][4] = 7;
-        p[9][5] = 7;
-        p[9][6] = 0;
-        p[9][7] = 0;
-        p[9][8] = 0;
-        p[9][9] = 0;
-        p[9][10] = 7;
-        p[9][11] = 7;
-        p[9][12] = 0;
-        p[9][13] = 7;
-        p[10][2] = 7;
-        p[10][3] = 7;
-        p[10][4] = 7;
-        p[10][5] = 7;
-        p[10][6] = 0;
-        p[10][7] = 0;
-        p[10][8] = 0;
-        p[10][9] = 0;
-        p[10][10] = 7;
-        p[10][11] = 7;
-        p[10][12] = 7;
-        p[10][13] = 7;
-        p[11][4] = 7;
-        p[11][5] = 7;
-        p[11][6] = 7;
-        p[11][7] = 7;
-        p[11][8] = 7;
-        p[11][9] = 7;
-        p[11][10] = 7;
-        p[11][11] = 7;
-        p[12][6] = 7;
-        p[12][7] = 7;
-        p[12][8] = 7;
-        p[12][9] = 7;
-        return p;
-    }
-
-
-            private byte[][] createDivingHelmetPattern2() {
-        byte[][] p = createEmptyCanvas();
-        // 头盔顶部 - 深绿色（用户要求偏向13号深绿色）
-        p[3][10] = 13;
-        p[3][9] = 13;
-        p[3][8] = 13;
-        p[3][7] = 13;
-        p[3][6] = 13;
-        p[3][5] = 13;
-        // 头盔主体
-        p[4][11] = 13;
-        p[4][10] = 13;
-        p[4][9] = 13;
-        p[4][8] = 13;
-        p[4][7] = 13;
-        p[4][6] = 13;
-        p[4][5] = 13;
-        p[4][4] = 13;
-        p[5][12] = 13;
-        p[5][11] = 13;
-        p[5][10] = 13;
-        p[5][9] = 13;
-        p[5][8] = 13;
-        p[5][7] = 13;
-        p[5][6] = 13;
-        p[5][5] = 13;
-        p[5][4] = 13;
-        p[5][3] = 13;
-        p[6][12] = 13;
-        p[6][11] = 13;
-        p[6][10] = 13;
-        p[6][9] = 13;
-        p[6][8] = 13;
-        p[6][7] = 13;
-        p[6][6] = 13;
-        p[6][5] = 13;
-        p[6][4] = 13;
-        p[6][3] = 13;
-        // 头盔侧面装饰
-        p[7][13] = 13;
-        p[7][12] = 13;
-        p[7][11] = 13;
-        p[7][10] = 13;
-        p[7][9] = 10;
-        p[7][8] = 10;
-        p[7][7] = 10;
-        p[7][6] = 10;
-        p[7][5] = 13;
-        p[7][4] = 13;
-        p[7][3] = 13;
-        p[7][2] = 13;
-        // 头盔下半部分
-        p[8][13] = 13;
-        p[8][11] = 13;
-        p[8][10] = 10;
-        p[8][5] = 10;
-        p[8][4] = 13;
-        p[8][3] = 0;
-        p[8][2] = 13;
-        p[9][13] = 13;
-        p[9][12] = 0;
-        p[9][11] = 13;
-        p[9][10] = 10;
-        p[9][9] = 0;
-        p[9][8] = 0;
-        p[9][7] = 0;
-        p[9][6] = 0;
-        p[9][5] = 10;
-        p[9][4] = 13;
-        p[9][3] = 0;
-        p[9][2] = 13;
-        p[10][13] = 13;
-        p[10][12] = 13;
-        p[10][11] = 13;
-        p[10][10] = 10;
-        p[10][9] = 0;
-        p[10][8] = 0;
-        p[10][7] = 0;
-        p[10][6] = 0;
-        p[10][5] = 10;
-        p[10][4] = 13;
-        p[10][3] = 13;
-        p[10][2] = 13;
-        p[11][11] = 13;
-        p[11][10] = 13;
-        p[11][9] = 13;
-        p[11][8] = 10;
-        p[11][7] = 10;
-        p[11][6] = 13;
-        p[11][5] = 13;
-        p[11][4] = 13;
-        p[12][9] = 13;
-        p[12][8] = 13;
-        p[12][7] = 13;
-        p[12][6] = 13;
-        return p;
-    }
-
-            private byte[][] createDivingBootsPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[3][2] = 12;
-        p[3][3] = 12;
-        p[3][4] = 12;
-        p[3][5] = 12;
-        p[3][6] = 12;
-        p[3][9] = 12;
-        p[3][10] = 12;
-        p[3][11] = 12;
-        p[3][12] = 12;
-        p[3][13] = 12;
-        p[4][2] = 12;
-        p[4][3] = 8;
-        p[4][4] = 8;
-        p[4][5] = 8;
-        p[4][6] = 12;
-        p[4][9] = 12;
-        p[4][10] = 8;
-        p[4][11] = 8;
-        p[4][12] = 8;
-        p[4][13] = 12;
-        p[5][3] = 12;
-        p[5][4] = 8;
-        p[5][5] = 8;
-        p[5][6] = 12;
-        p[5][9] = 12;
-        p[5][10] = 8;
-        p[5][11] = 8;
-        p[5][12] = 12;
-        p[6][3] = 12;
-        p[6][4] = 8;
-        p[6][5] = 8;
-        p[6][6] = 12;
-        p[6][9] = 12;
-        p[6][10] = 8;
-        p[6][11] = 8;
-        p[6][12] = 12;
-        p[7][3] = 12;
-        p[7][4] = 8;
-        p[7][5] = 8;
-        p[7][6] = 12;
-        p[7][9] = 12;
-        p[7][10] = 8;
-        p[7][11] = 8;
-        p[7][12] = 12;
-        p[8][3] = 12;
-        p[8][4] = 8;
-        p[8][5] = 8;
-        p[8][6] = 12;
-        p[8][9] = 12;
-        p[8][10] = 8;
-        p[8][11] = 8;
-        p[8][12] = 12;
-        p[9][2] = 12;
-        p[9][3] = 8;
-        p[9][4] = 8;
-        p[9][5] = 8;
-        p[9][6] = 12;
-        p[9][9] = 12;
-        p[9][10] = 8;
-        p[9][11] = 8;
-        p[9][12] = 8;
-        p[9][13] = 12;
-        p[10][1] = 12;
-        p[10][2] = 8;
-        p[10][3] = 8;
-        p[10][4] = 8;
-        p[10][5] = 8;
-        p[10][6] = 12;
-        p[10][9] = 12;
-        p[10][10] = 8;
-        p[10][11] = 8;
-        p[10][12] = 8;
-        p[10][13] = 8;
-        p[10][14] = 12;
-        p[11][1] = 12;
-        p[11][2] = 8;
-        p[11][3] = 8;
-        p[11][4] = 8;
-        p[11][5] = 8;
-        p[11][6] = 12;
-        p[11][9] = 12;
-        p[11][10] = 8;
-        p[11][11] = 8;
-        p[11][12] = 8;
-        p[11][13] = 8;
-        p[11][14] = 12;
-        p[12][1] = 12;
-        p[12][2] = 12;
-        p[12][3] = 12;
-        p[12][4] = 12;
-        p[12][5] = 12;
-        p[12][6] = 12;
-        p[12][9] = 12;
-        p[12][10] = 12;
-        p[12][11] = 12;
-        p[12][12] = 12;
-        p[12][13] = 12;
-        p[12][14] = 12;
-        return p;
-    }
-
-
-            private byte[][] createDivingBootsPattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[3][13] = 12;
-        p[3][12] = 12;
-        p[3][11] = 12;
-        p[3][10] = 12;
-        p[3][9] = 12;
-        p[3][6] = 12;
-        p[3][5] = 12;
-        p[3][4] = 12;
-        p[3][3] = 12;
-        p[4][13] = 12;
-        p[4][12] = 10;
-        p[4][11] = 15;
-        p[4][10] = 8;
-        p[4][6] = 12;
-        p[4][5] = 10;
-        p[4][4] = 8;
-        p[4][3] = 8;
-        p[5][12] = 12;
-        p[5][11] = 12;
-        p[5][10] = 12;
-        p[5][6] = 12;
-        p[5][5] = 12;
-        p[5][4] = 12;
-        p[6][12] = 12;
-        p[6][11] = 8;
-        p[6][10] = 12;
-        p[6][6] = 12;
-        p[6][5] = 8;
-        p[6][4] = 12;
-        p[7][12] = 12;
-        p[7][11] = 8;
-        p[7][10] = 12;
-        p[7][6] = 12;
-        p[7][5] = 8;
-        p[7][4] = 12;
-        p[8][12] = 12;
-        p[8][11] = 12;
-        p[8][10] = 12;
-        p[8][6] = 12;
-        p[8][5] = 12;
-        p[8][4] = 12;
-        p[9][13] = 12;
-        p[9][12] = 12;
-        p[9][11] = 12;
-        p[9][10] = 12;
-        p[9][6] = 12;
-        p[9][5] = 12;
-        p[9][4] = 12;
-        p[9][3] = 12;
-        p[10][14] = 12;
-        p[10][13] = 8;
-        p[10][12] = 15;
-        p[10][11] = 8;
-        p[10][10] = 12;
-        p[10][6] = 12;
-        p[10][5] = 12;
-        p[10][4] = 8;
-        p[10][3] = 8;
-        p[10][2] = 8;
-        p[11][14] = 12;
-        p[11][13] = 12;
-        p[11][12] = 12;
-        p[11][11] = 12;
-        p[11][10] = 12;
-        p[11][5] = 12;
-        p[11][4] = 12;
-        p[11][3] = 12;
-        p[11][2] = 12;
-        p[12][14] = 12;
-        return p;
-    }
-
-                private byte[][] createMasterKeyPPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[1][7] = 15;
-        p[1][8] = 15;
-        p[2][6] = 15;
-        p[2][7] = 8;
-        p[2][8] = 8;
-        p[2][9] = 15;
-        p[3][5] = 15;
-        p[3][6] = 8;
-        p[3][7] = 15;
-        p[3][8] = 15;
-        p[3][9] = 8;
-        p[3][10] = 15;
-        p[4][5] = 15;
-        p[4][6] = 8;
-        p[4][7] = 15;
-        p[4][8] = 11;
-        p[4][9] = 15;
-        p[4][10] = 8;
-        p[4][11] = 15;
-        p[5][6] = 15;
-        p[5][7] = 11;
-        p[5][8] = 15;
-        p[5][9] = 15;
-        p[5][10] = 8;
-        p[5][11] = 15;
-        p[6][5] = 15;
-        p[6][6] = 8;
-        p[6][7] = 11;
-        p[6][8] = 8;
-        p[6][9] = 8;
-        p[6][10] = 15;
-        p[6][11] = 11;
-        p[7][4] = 15;
-        p[7][5] = 8;
-        p[7][6] = 15;
-        p[7][7] = 11;
-        p[7][8] = 15;
-        p[7][9] = 15;
-        p[7][11] = 11;
-        p[8][3] = 15;
-        p[8][4] = 8;
-        p[8][5] = 15;
-        p[8][8] = 11;
-        p[8][9] = 11;
-        p[8][10] = 11;
-        p[8][11] = 15;
-        p[8][12] = 15;
-        p[8][13] = 15;
-        p[9][2] = 15;
-        p[9][3] = 8;
-        p[9][4] = 15;
-        p[9][10] = 15;
-        p[9][11] = 8;
-        p[9][12] = 8;
-        p[9][13] = 8;
-        p[9][14] = 15;
-        p[10][1] = 15;
-        p[10][2] = 8;
-        p[10][3] = 8;
-        p[10][4] = 15;
-        p[10][10] = 15;
-        p[10][11] = 8;
-        p[10][12] = 15;
-        p[10][13] = 15;
-        p[10][14] = 8;
-        p[10][15] = 15;
-        p[11][1] = 15;
-        p[11][2] = 15;
-        p[11][3] = 15;
-        p[11][4] = 8;
-        p[11][5] = 15;
-        p[11][10] = 15;
-        p[11][11] = 8;
-        p[11][12] = 8;
-        p[11][13] = 15;
-        p[11][14] = 8;
-        p[11][15] = 15;
-        p[12][4] = 15;
-        p[12][5] = 15;
-        p[12][11] = 15;
-        p[12][12] = 8;
-        p[12][13] = 8;
-        p[12][14] = 8;
-        p[12][15] = 15;
-        p[13][12] = 15;
-        p[13][13] = 15;
-        p[13][14] = 15;
-        return p;
-    }
-
-
-                private byte[][] createMasterKeyPPattern2() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[1][7] = 15;
-        p[1][8] = 15;
-        p[2][6] = 15;
-        p[2][7] = 5;
-        p[2][8] = 5;
-        p[2][9] = 15;
-        p[3][5] = 15;
-        p[3][6] = 5;
-        p[3][7] = 15;
-        p[3][8] = 15;
-        p[3][9] = 5;
-        p[3][10] = 15;
-        p[4][5] = 15;
-        p[4][6] = 5;
-        p[4][7] = 15;
-        p[4][8] = 11;
-        p[4][9] = 15;
-        p[4][10] = 5;
-        p[4][11] = 15;
-        p[5][6] = 15;
-        p[5][7] = 11;
-        p[5][8] = 15;
-        p[5][9] = 15;
-        p[5][10] = 5;
-        p[5][11] = 15;
-        p[6][5] = 15;
-        p[6][6] = 5;
-        p[6][7] = 11;
-        p[6][8] = 5;
-        p[6][9] = 5;
-        p[6][10] = 15;
-        p[6][11] = 11;
-        p[7][4] = 15;
-        p[7][5] = 5;
-        p[7][6] = 15;
-        p[7][7] = 11;
-        p[7][8] = 15;
-        p[7][9] = 15;
-        p[7][11] = 11;
-        p[8][3] = 15;
-        p[8][4] = 5;
-        p[8][5] = 15;
-        p[8][8] = 11;
-        p[8][9] = 11;
-        p[8][10] = 11;
-        p[8][11] = 15;
-        p[8][12] = 15;
-        p[8][13] = 15;
-        p[9][2] = 15;
-        p[9][3] = 5;
-        p[9][4] = 15;
-        p[9][10] = 15;
-        p[9][11] = 5;
-        p[9][12] = 5;
-        p[9][13] = 5;
-        p[9][14] = 15;
-        p[10][1] = 15;
-        p[10][2] = 5;
-        p[10][3] = 5;
-        p[10][4] = 15;
-        p[10][10] = 15;
-        p[10][11] = 5;
-        p[10][12] = 15;
-        p[10][13] = 15;
-        p[10][14] = 5;
-        p[10][15] = 15;
-        p[11][1] = 15;
-        p[11][2] = 15;
-        p[11][3] = 15;
-        p[11][4] = 5;
-        p[11][5] = 15;
-        p[11][10] = 15;
-        p[11][11] = 5;
-        p[11][12] = 5;
-        p[11][13] = 15;
-        p[11][14] = 5;
-        p[11][15] = 15;
-        p[12][4] = 15;
-        p[12][5] = 15;
-        p[12][11] = 15;
-        p[12][12] = 5;
-        p[12][13] = 5;
-        p[12][14] = 5;
-        p[12][15] = 15;
-        p[13][12] = 15;
-        p[13][13] = 15;
-        p[13][14] = 15;
-        return p;
-    }
-
-
-            private byte[][] createDefibrillatorPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[1][3] = 0;
-        p[1][4] = 0;
-        p[1][10] = 10;
-        p[1][11] = 10;
-        p[2][2] = 0;
-        p[2][5] = 0;
-        p[2][8] = 10;
-        p[2][9] = 10;
-        p[2][12] = 10;
-        p[3][1] = 0;
-        p[3][2] = 0;
-        p[3][6] = 10;
-        p[3][7] = 10;
-        p[3][13] = 10;
-        p[4][1] = 0;
-        p[4][2] = 0;
-        p[4][5] = 0;
-        p[4][13] = 10;
-        p[5][1] = 0;
-        p[5][2] = 0;
-        p[5][5] = 0;
-        p[5][12] = 10;
-        p[6][4] = 0;
-        p[6][11] = 10;
-        p[7][4] = 0;
-        p[7][9] = 0;
-        p[7][10] = 0;
-        p[7][11] = 0;
-        p[7][12] = 0;
-        p[8][3] = 0;
-        p[8][8] = 0;
-        p[8][9] = 10;
-        p[8][10] = 10;
-        p[8][11] = 10;
-        p[8][12] = 10;
-        p[8][13] = 0;
-        p[9][2] = 10;
-        p[9][3] = 0;
-        p[9][7] = 0;
-        p[9][8] = 10;
-        p[9][9] = 1;
-        p[9][10] = 10;
-        p[9][11] = 10;
-        p[9][12] = 10;
-        p[9][13] = 10;
-        p[9][14] = 0;
-        p[10][2] = 0;
-        p[10][3] = 0;
-        p[10][7] = 0;
-        p[10][8] = 1;
-        p[10][9] = 10;
-        p[10][10] = 0;
-        p[10][11] = 0;
-        p[10][12] = 10;
-        p[10][13] = 10;
-        p[10][14] = 0;
-        p[11][2] = 0;
-        p[11][3] = 0;
-        p[11][7] = 0;
-        p[11][8] = 10;
-        p[11][9] = 10;
-        p[11][10] = 0;
-        p[11][11] = 0;
-        p[11][12] = 10;
-        p[11][13] = 10;
-        p[11][14] = 0;
-        p[12][7] = 0;
-        p[12][8] = 10;
-        p[12][9] = 10;
-        p[12][10] = 10;
-        p[12][11] = 10;
-        p[12][12] = 10;
-        p[12][13] = 10;
-        p[12][14] = 0;
-        p[13][8] = 0;
-        p[13][9] = 10;
-        p[13][10] = 10;
-        p[13][11] = 10;
-        p[13][12] = 10;
-        p[13][13] = 0;
-        p[14][9] = 0;
-        p[14][10] = 0;
-        p[14][11] = 0;
-        p[14][12] = 0;
-        return p;
-    }
-
-
-            private byte[][] createDefibrillatorPattern2() {
-        byte[][] p = createEmptyCanvas();
-        // 心脏起搏器主体 - 整体偏灰
-        p[1][11] = 10;
-        p[1][5] = 10;
-        p[1][4] = 10;
-        p[2][13] = 10;
-        p[2][7] = 10;
-        p[2][6] = 10;
-        p[3][14] = 10;
-        p[3][9] = 10;
-        p[3][8] = 10;
-        p[3][2] = 10;
-        p[4][14] = 10;
-        p[4][2] = 10;
-        p[5][10] = 10;
-        p[6][11] = 10;
-        p[7][11] = 10;
-        p[7][3] = 10;
-        p[8][12] = 10;
-        p[8][6] = 10;
-        p[8][5] = 10;
-        p[8][4] = 10;
-        p[8][3] = 10;
-        p[8][2] = 10;
-        p[9][13] = 10;
-        p[9][12] = 10;
-        p[9][7] = 10;
-        p[9][6] = 1;
-        p[9][5] = 10;
-        p[9][4] = 10;
-        p[9][3] = 10;
-        p[9][2] = 10;
-        p[9][1] = 10;
-        p[10][12] = 10;
-        p[10][7] = 1;
-        p[10][6] = 10;
-        p[10][3] = 10;
-        p[10][2] = 10;
-        p[11][8] = 10;
-        p[11][7] = 10;
-        p[11][6] = 10;
-        p[11][3] = 10;
-        p[11][2] = 10;
-        p[11][1] = 10;
-        p[12][7] = 10;
-        p[12][6] = 10;
-        p[12][5] = 10;
-        p[12][4] = 10;
-        p[12][3] = 10;
-        p[12][2] = 10;
-        p[13][6] = 10;
-        p[13][5] = 10;
-        p[13][4] = 10;
-        p[13][3] = 10;
-        p[13][2] = 10;
-        p[14][6] = 10;
-        p[14][5] = 10;
-        p[14][3] = 10;
-        return p;
-    }
-
-            private byte[][] createBoxingGlovePattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[2][5] = 15;
-        p[2][6] = 15;
-        p[2][7] = 15;
-        p[3][3] = 15;
-        p[3][4] = 15;
-        p[3][5] = 8;
-        p[3][6] = 8;
-        p[3][7] = 15;
-        p[3][8] = 15;
-        p[3][9] = 15;
-        p[4][2] = 15;
-        p[4][3] = 15;
-        p[4][4] = 8;
-        p[4][5] = 8;
-        p[4][6] = 15;
-        p[4][7] = 8;
-        p[4][8] = 8;
-        p[4][9] = 8;
-        p[4][10] = 15;
-        p[5][2] = 15;
-        p[5][3] = 8;
-        p[5][4] = 8;
-        p[5][5] = 15;
-        p[5][6] = 8;
-        p[5][7] = 8;
-        p[5][8] = 8;
-        p[5][9] = 8;
-        p[5][10] = 8;
-        p[5][11] = 15;
-        p[6][2] = 15;
-        p[6][3] = 8;
-        p[6][4] = 15;
-        p[6][5] = 8;
-        p[6][6] = 8;
-        p[6][7] = 8;
-        p[6][8] = 8;
-        p[6][9] = 8;
-        p[6][10] = 8;
-        p[6][11] = 8;
-        p[6][12] = 15;
-        p[7][3] = 15;
-        p[7][4] = 15;
-        p[7][5] = 8;
-        p[7][6] = 8;
-        p[7][7] = 8;
-        p[7][8] = 8;
-        p[7][9] = 8;
-        p[7][10] = 8;
-        p[7][11] = 8;
-        p[7][12] = 12;
-        p[7][13] = 15;
-        p[8][4] = 15;
-        p[8][5] = 12;
-        p[8][6] = 8;
-        p[8][7] = 12;
-        p[8][8] = 8;
-        p[8][9] = 8;
-        p[8][10] = 12;
-        p[8][11] = 15;
-        p[8][12] = 8;
-        p[8][13] = 8;
-        p[8][14] = 15;
-        p[9][4] = 15;
-        p[9][5] = 12;
-        p[9][6] = 15;
-        p[9][7] = 12;
-        p[9][8] = 8;
-        p[9][9] = 15;
-        p[9][10] = 8;
-        p[9][11] = 12;
-        p[9][12] = 15;
-        p[9][13] = 8;
-        p[9][14] = 15;
-        p[10][3] = 15;
-        p[10][4] = 12;
-        p[10][5] = 15;
-        p[10][7] = 15;
-        p[10][8] = 8;
-        p[10][9] = 8;
-        p[10][10] = 15;
-        p[10][11] = 8;
-        p[10][12] = 12;
-        p[10][13] = 8;
-        p[10][14] = 15;
-        p[11][3] = 15;
-        p[11][4] = 15;
-        p[11][8] = 15;
-        p[11][9] = 8;
-        p[11][10] = 8;
-        p[11][11] = 15;
-        p[11][12] = 12;
-        p[11][13] = 15;
-        p[11][14] = 15;
-        p[12][8] = 15;
-        p[12][9] = 8;
-        p[12][10] = 15;
-        p[12][11] = 8;
-        p[12][12] = 15;
-        p[12][13] = 12;
-        p[12][14] = 15;
-        p[13][9] = 15;
-        p[13][10] = 15;
-        p[13][11] = 15;
-        p[13][12] = 15;
-        p[13][13] = 15;
-        return p;
-    }
-
-
-            private byte[][] createBoxingGlovePattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[2][10] = 8;
-        p[2][9] = 8;
-        p[2][8] = 12;
-        p[3][12] = 8;
-        p[3][11] = 8;
-        p[3][10] = 12;
-        p[3][9] = 12;
-        p[3][8] = 8;
-        p[3][7] = 8;
-        p[3][6] = 12;
-        p[4][13] = 13;
-        p[4][12] = 8;
-        p[4][10] = 8;
-        p[4][9] = 8;
-        p[4][8] = 13;
-        p[4][7] = 13;
-        p[4][6] = 13;
-        p[4][5] = 8;
-        p[5][13] = 8;
-        p[5][12] = 12;
-        p[5][11] = 8;
-        p[5][10] = 12;
-        p[5][9] = 8;
-        p[5][8] = 8;
-        p[5][7] = 13;
-        p[5][6] = 13;
-        p[5][5] = 13;
-        p[5][4] = 8;
-        p[6][13] = 12;
-        p[6][12] = 12;
-        p[6][11] = 12;
-        p[6][10] = 8;
-        p[6][9] = 8;
-        p[6][8] = 13;
-        p[6][7] = 13;
-        p[6][6] = 13;
-        p[6][5] = 8;
-        p[6][4] = 8;
-        p[6][3] = 13;
-        p[7][12] = 12;
-        p[7][11] = 12;
-        p[7][10] = 8;
-        p[7][9] = 8;
-        p[7][8] = 8;
-        p[7][7] = 8;
-        p[7][6] = 8;
-        p[7][5] = 8;
-        p[7][4] = 13;
-        p[7][3] = 12;
-        p[7][2] = 8;
-        p[8][11] = 8;
-        p[8][10] = 12;
-        p[8][9] = 8;
-        p[8][8] = 12;
-        p[8][7] = 8;
-        p[8][6] = 13;
-        p[8][5] = 12;
-        p[8][4] = 12;
-        p[8][3] = 8;
-        p[8][1] = 12;
-        p[9][11] = 8;
-        p[9][10] = 12;
-        p[9][9] = 12;
-        p[9][8] = 12;
-        p[9][7] = 12;
-        p[9][6] = 12;
-        p[9][5] = 13;
-        p[9][4] = 12;
-        p[9][3] = 12;
-        p[9][2] = 8;
-        p[9][1] = 12;
-        p[10][12] = 8;
-        p[10][11] = 12;
-        p[10][10] = 12;
-        p[10][8] = 12;
-        p[10][7] = 8;
-        p[10][5] = 12;
-        p[10][4] = 8;
-        p[10][3] = 12;
-        p[10][2] = 12;
-        p[10][1] = 12;
-        p[11][12] = 12;
-        p[11][11] = 12;
-        p[11][7] = 12;
-        p[11][6] = 12;
-        p[11][5] = 12;
-        p[11][4] = 12;
-        p[11][3] = 12;
-        p[11][2] = 12;
-        p[11][1] = 12;
-        p[12][7] = 12;
-        p[12][6] = 12;
-        p[12][5] = 12;
-        p[12][3] = 12;
-        p[12][2] = 12;
-        p[12][1] = 12;
-        p[13][8] = 12;
-        p[13][7] = 12;
-        p[13][6] = 12;
-        p[13][5] = 12;
-        p[13][4] = 12;
-        p[13][3] = 12;
-        p[13][2] = 12;
-        return p;
-    }
-
-            private byte[][] createAntidoteReagentPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[2][6] = 15;
-        p[2][7] = 15;
-        p[2][8] = 15;
-        p[2][9] = 15;
-        p[3][5] = 10;
-        p[3][6] = 15;
-        p[3][7] = 15;
-        p[3][8] = 15;
-        p[3][9] = 15;
-        p[3][10] = 10;
-        p[4][5] = 10;
-        p[4][6] = 10;
-        p[4][7] = 10;
-        p[4][8] = 10;
-        p[4][9] = 10;
-        p[4][10] = 10;
-        p[5][6] = 10;
-        p[5][7] = 15;
-        p[5][8] = 15;
-        p[5][9] = 10;
-        p[6][6] = 10;
-        p[6][9] = 10;
-        p[7][6] = 10;
-        p[7][7] = 9;
-        p[7][8] = 9;
-        p[7][9] = 10;
-        p[8][6] = 10;
-        p[8][7] = 9;
-        p[8][8] = 9;
-        p[8][9] = 10;
-        p[9][6] = 10;
-        p[9][7] = 9;
-        p[9][8] = 9;
-        p[9][9] = 10;
-        p[10][6] = 10;
-        p[10][7] = 9;
-        p[10][8] = 9;
-        p[10][9] = 10;
-        p[11][6] = 10;
-        p[11][7] = 9;
-        p[11][8] = 9;
-        p[11][9] = 10;
-        p[12][6] = 10;
-        p[12][7] = 9;
-        p[12][8] = 9;
-        p[12][9] = 10;
-        p[13][6] = 10;
-        p[13][7] = 9;
-        p[13][8] = 9;
-        p[13][9] = 10;
-        p[14][7] = 10;
-        p[14][8] = 10;
-        return p;
-    }
-
-
-            private byte[][] createAntidoteReagentPattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[2][9] = 10;
-        p[2][8] = 10;
-        p[2][7] = 10;
-        p[2][6] = 10;
-        p[3][10] = 10;
-        p[3][9] = 12;
-        p[3][8] = 12;
-        p[3][7] = 12;
-        p[3][6] = 12;
-        p[3][5] = 10;
-        p[4][10] = 11;
-        p[4][9] = 11;
-        p[4][8] = 11;
-        p[4][7] = 10;
-        p[4][6] = 10;
-        p[4][5] = 10;
-        p[5][9] = 10;
-        p[5][8] = 12;
-        p[5][7] = 12;
-        p[6][9] = 10;
-        p[6][6] = 10;
-        p[7][9] = 10;
-        p[7][8] = 9;
-        p[7][7] = 9;
-        p[7][6] = 10;
-        p[8][9] = 10;
-        p[8][7] = 10;
-        p[8][6] = 11;
-        p[9][9] = 11;
-        p[9][8] = 10;
-        p[9][6] = 11;
-        p[10][9] = 11;
-        p[10][8] = 12;
-        p[10][7] = 10;
-        p[10][6] = 11;
-        p[11][9] = 11;
-        p[11][8] = 12;
-        p[11][7] = 12;
-        p[11][6] = 10;
-        p[12][9] = 11;
-        p[12][8] = 12;
-        p[12][6] = 10;
-        p[13][9] = 10;
-        p[13][6] = 10;
-        p[14][8] = 10;
-        p[14][7] = 10;
-        return p;
-    }
-
-            private byte[][] createPoisonVialPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[2][6] = 15;
-        p[2][7] = 15;
-        p[2][8] = 15;
-        p[2][9] = 15;
-        p[3][5] = 10;
-        p[3][6] = 15;
-        p[3][7] = 15;
-        p[3][8] = 15;
-        p[3][9] = 15;
-        p[3][10] = 10;
-        p[4][5] = 10;
-        p[4][6] = 10;
-        p[4][7] = 10;
-        p[4][8] = 10;
-        p[4][9] = 10;
-        p[4][10] = 10;
-        p[5][6] = 10;
-        p[5][7] = 15;
-        p[5][8] = 15;
-        p[5][9] = 10;
-        p[6][6] = 10;
-        p[6][9] = 10;
-        p[7][6] = 10;
-        p[7][7] = 2;
-        p[7][8] = 2;
-        p[7][9] = 10;
-        p[8][6] = 10;
-        p[8][7] = 2;
-        p[8][8] = 2;
-        p[8][9] = 10;
-        p[9][6] = 10;
-        p[9][7] = 2;
-        p[9][8] = 2;
-        p[9][9] = 10;
-        p[10][6] = 10;
-        p[10][7] = 2;
-        p[10][8] = 2;
-        p[10][9] = 10;
-        p[11][6] = 10;
-        p[11][7] = 2;
-        p[11][8] = 2;
-        p[11][9] = 10;
-        p[12][6] = 10;
-        p[12][7] = 2;
-        p[12][8] = 2;
-        p[12][9] = 10;
-        p[13][6] = 10;
-        p[13][7] = 2;
-        p[13][8] = 2;
-        p[13][9] = 10;
-        p[14][7] = 10;
-        p[14][8] = 10;
-        return p;
-    }
-
-
-            private byte[][] createSmokeGrenadePattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[0][7] = 15;
-        p[0][8] = 15;
-        p[0][9] = 15;
-        p[0][10] = 15;
-        p[0][11] = 15;
-        p[1][6] = 15;
-        p[1][7] = 15;
-        p[1][8] = 10;
-        p[1][9] = 5;
-        p[1][10] = 15;
-        p[1][11] = 15;
-        p[1][12] = 15;
-        p[2][5] = 15;
-        p[2][6] = 15;
-        p[2][7] = 10;
-        p[2][8] = 15;
-        p[2][9] = 5;
-        p[2][10] = 5;
-        p[2][11] = 15;
-        p[2][12] = 15;
-        p[2][13] = 15;
-        p[3][5] = 15;
-        p[3][6] = 11;
-        p[3][7] = 15;
-        p[3][8] = 15;
-        p[3][9] = 15;
-        p[3][10] = 5;
-        p[3][11] = 10;
-        p[3][14] = 15;
-        p[4][4] = 15;
-        p[4][5] = 15;
-        p[4][6] = 11;
-        p[4][7] = 15;
-        p[4][8] = 15;
-        p[4][9] = 15;
-        p[4][10] = 15;
-        p[4][11] = 10;
-        p[4][14] = 15;
-        p[5][3] = 15;
-        p[5][4] = 15;
-        p[5][5] = 11;
-        p[5][6] = 15;
-        p[5][7] = 15;
-        p[5][8] = 15;
-        p[5][9] = 15;
-        p[5][10] = 5;
-        p[5][11] = 15;
-        p[5][12] = 15;
-        p[5][13] = 15;
-        p[6][3] = 15;
-        p[6][4] = 11;
-        p[6][5] = 15;
-        p[6][6] = 15;
-        p[6][7] = 15;
-        p[6][8] = 15;
-        p[6][9] = 5;
-        p[6][10] = 15;
-        p[6][11] = 15;
-        p[7][2] = 15;
-        p[7][3] = 15;
-        p[7][4] = 11;
-        p[7][5] = 15;
-        p[7][6] = 15;
-        p[7][7] = 15;
-        p[7][8] = 5;
-        p[7][9] = 15;
-        p[7][10] = 15;
-        p[8][2] = 15;
-        p[8][3] = 10;
-        p[8][4] = 15;
-        p[8][5] = 15;
-        p[8][6] = 15;
-        p[8][7] = 15;
-        p[8][8] = 5;
-        p[8][9] = 15;
-        p[9][3] = 15;
-        p[9][4] = 15;
-        p[9][5] = 15;
-        p[9][6] = 15;
-        p[9][7] = 5;
-        p[9][8] = 15;
-        p[9][9] = 15;
-        p[10][2] = 15;
-        p[10][3] = 10;
-        p[10][4] = 10;
-        p[10][5] = 15;
-        p[10][6] = 15;
-        p[10][7] = 15;
-        p[10][8] = 15;
-        p[11][2] = 15;
-        p[11][3] = 15;
-        p[11][4] = 10;
-        p[11][5] = 11;
-        p[11][6] = 11;
-        p[11][7] = 15;
-        p[12][2] = 15;
-        p[12][3] = 15;
-        p[12][4] = 15;
-        p[12][5] = 15;
-        p[12][6] = 10;
-        p[12][7] = 10;
-        p[13][3] = 15;
-        p[13][4] = 15;
-        p[13][5] = 15;
-        p[13][6] = 15;
-        p[14][4] = 15;
-        p[14][5] = 15;
-        return p;
-    }
-
-
-            private byte[][] createSmokeGrenadePattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[0][7] = 12;
-        p[0][6] = 12;
-        p[1][8] = 10;
-        p[1][7] = 10;
-        p[1][6] = 12;
-        p[1][5] = 12;
-        p[1][4] = 12;
-        p[1][3] = 12;
-        p[2][9] = 12;
-        p[2][8] = 10;
-        p[2][7] = 12;
-        p[2][6] = 12;
-        p[2][5] = 12;
-        p[2][4] = 12;
-        p[2][3] = 12;
-        p[3][9] = 12;
-        p[3][8] = 12;
-        p[3][7] = 12;
-        p[3][6] = 12;
-        p[3][5] = 10;
-        p[3][4] = 10;
-        p[4][10] = 12;
-        p[4][9] = 12;
-        p[4][8] = 12;
-        p[4][7] = 12;
-        p[4][6] = 12;
-        p[4][5] = 12;
-        p[4][4] = 10;
-        p[4][3] = 12;
-        p[5][10] = 12;
-        p[5][9] = 12;
-        p[5][8] = 12;
-        p[5][7] = 12;
-        p[5][6] = 12;
-        p[5][5] = 10;
-        p[5][4] = 12;
-        p[5][3] = 12;
-        p[5][2] = 12;
-        p[6][11] = 12;
-        p[6][10] = 12;
-        p[6][9] = 12;
-        p[6][8] = 12;
-        p[6][7] = 12;
-        p[6][6] = 10;
-        p[6][5] = 12;
-        p[6][4] = 12;
-        p[7][11] = 12;
-        p[7][10] = 12;
-        p[7][9] = 12;
-        p[7][8] = 12;
-        p[7][7] = 10;
-        p[7][6] = 12;
-        p[7][5] = 12;
-        p[8][12] = 12;
-        p[8][11] = 12;
-        p[8][10] = 12;
-        p[8][9] = 12;
-        p[8][8] = 12;
-        p[8][7] = 10;
-        p[8][6] = 12;
-        p[9][12] = 12;
-        p[9][11] = 12;
-        p[9][10] = 12;
-        p[9][9] = 12;
-        p[9][8] = 10;
-        p[9][7] = 12;
-        p[9][6] = 12;
-        p[10][12] = 10;
-        p[10][11] = 10;
-        p[10][10] = 12;
-        p[10][9] = 12;
-        p[10][8] = 12;
-        p[10][7] = 12;
-        p[11][12] = 12;
-        p[11][11] = 10;
-        p[11][10] = 11;
-        p[11][9] = 11;
-        p[11][8] = 12;
-        p[12][13] = 12;
-        p[12][12] = 12;
-        p[12][11] = 12;
-        p[12][10] = 12;
-        p[12][9] = 10;
-        p[12][8] = 10;
-        p[13][12] = 12;
-        p[13][11] = 12;
-        p[13][10] = 10;
-        p[13][9] = 12;
-        p[14][11] = 15;
-        p[14][10] = 12;
-        return p;
-    }
-
-            private byte[][] createFlashGrenadePattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[2][11] = 0;
-        p[2][12] = 0;
-        p[3][10] = 0;
-        p[3][11] = 0;
-        p[3][12] = 0;
-        p[3][13] = 0;
-        p[4][8] = 15;
-        p[4][9] = 15;
-        p[4][10] = 15;
-        p[4][11] = 0;
-        p[4][14] = 0;
-        p[5][7] = 7;
-        p[5][8] = 15;
-        p[5][9] = 15;
-        p[5][10] = 15;
-        p[5][11] = 15;
-        p[5][13] = 0;
-        p[5][14] = 0;
-        p[6][6] = 7;
-        p[6][7] = 7;
-        p[6][8] = 7;
-        p[6][9] = 15;
-        p[6][10] = 15;
-        p[6][11] = 15;
-        p[6][13] = 0;
-        p[7][5] = 7;
-        p[7][6] = 7;
-        p[7][7] = 7;
-        p[7][8] = 7;
-        p[7][9] = 7;
-        p[7][10] = 15;
-        p[7][12] = 0;
-        p[8][4] = 15;
-        p[8][5] = 15;
-        p[8][6] = 7;
-        p[8][7] = 7;
-        p[8][8] = 7;
-        p[8][9] = 7;
-        p[9][3] = 15;
-        p[9][4] = 15;
-        p[9][5] = 15;
-        p[9][6] = 15;
-        p[9][7] = 7;
-        p[9][8] = 7;
-        p[10][2] = 15;
-        p[10][3] = 15;
-        p[10][4] = 15;
-        p[10][5] = 15;
-        p[10][6] = 15;
-        p[10][7] = 15;
-        p[11][2] = 15;
-        p[11][3] = 15;
-        p[11][4] = 15;
-        p[11][5] = 15;
-        p[11][6] = 15;
-        p[12][3] = 15;
-        p[12][4] = 15;
-        p[12][5] = 15;
-        p[13][4] = 15;
-        return p;
-    }
-
-
-            private byte[][] createFlashGrenadePattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[3][4] = 12;
-        p[4][6] = 10;
-        p[4][5] = 12;
-        p[5][8] = 10;
-        p[5][7] = 12;
-        p[5][6] = 12;
-        p[5][5] = 10;
-        p[5][4] = 12;
-        p[6][9] = 12;
-        p[6][8] = 10;
-        p[6][7] = 11;
-        p[6][6] = 12;
-        p[6][5] = 12;
-        p[6][4] = 12;
-        p[7][10] = 12;
-        p[7][9] = 10;
-        p[7][8] = 11;
-        p[7][7] = 11;
-        p[7][6] = 10;
-        p[8][11] = 12;
-        p[8][10] = 11;
-        p[8][9] = 11;
-        p[8][8] = 11;
-        p[8][7] = 10;
-        p[8][6] = 10;
-        p[9][12] = 12;
-        p[9][11] = 12;
-        p[9][10] = 10;
-        p[9][9] = 10;
-        p[9][8] = 10;
-        p[9][7] = 10;
-        p[10][12] = 12;
-        p[10][11] = 10;
-        p[10][10] = 12;
-        p[10][9] = 12;
-        p[10][8] = 12;
-        p[11][11] = 12;
-        p[11][10] = 10;
-        return p;
-    }
-
-            private byte[][] createRepairToolPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[2][10] = 10;
-        p[2][11] = 10;
-        p[3][9] = 10;
-        p[3][10] = 10;
-        p[4][9] = 10;
-        p[4][13] = 10;
-        p[5][9] = 10;
-        p[5][10] = 10;
-        p[5][12] = 10;
-        p[5][13] = 10;
-        p[6][8] = 15;
-        p[6][9] = 10;
-        p[6][10] = 10;
-        p[6][11] = 10;
-        p[6][12] = 10;
-        p[7][7] = 10;
-        p[7][8] = 15;
-        p[7][9] = 15;
-        p[8][6] = 10;
-        p[8][7] = 10;
-        p[8][8] = 10;
-        p[9][5] = 15;
-        p[9][6] = 15;
-        p[9][7] = 10;
-        p[10][2] = 10;
-        p[10][3] = 10;
-        p[10][4] = 10;
-        p[10][5] = 10;
-        p[10][6] = 15;
-        p[11][1] = 10;
-        p[11][2] = 10;
-        p[11][4] = 10;
-        p[11][5] = 10;
-        p[12][1] = 10;
-        p[12][5] = 10;
-        p[13][4] = 10;
-        p[13][5] = 10;
-        p[14][3] = 10;
-        p[14][4] = 10;
-        return p;
-    }
-
-
-            private byte[][] createRepairToolPattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[2][5] = 10;
-        p[2][4] = 10;
-        p[3][6] = 10;
-        p[3][5] = 10;
-        p[3][2] = 10;
-        p[4][5] = 12;
-        p[4][2] = 10;
-        p[4][1] = 10;
-        p[5][5] = 12;
-        p[5][3] = 12;
-        p[5][2] = 10;
-        p[6][6] = 10;
-        p[6][3] = 10;
-        p[7][8] = 12;
-        p[8][9] = 12;
-        p[8][8] = 12;
-        p[9][10] = 12;
-        p[9][9] = 12;
-        p[10][13] = 10;
-        p[10][12] = 12;
-        p[10][10] = 12;
-        p[11][14] = 10;
-        p[11][13] = 10;
-        p[11][11] = 12;
-        p[12][14] = 10;
-        p[12][11] = 10;
-        p[12][10] = 12;
-        p[13][12] = 12;
-        p[13][11] = 10;
-        p[14][12] = 12;
-        return p;
-    }
-
-            private byte[][] createScrewdriverPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[1][13] = 11;
-        p[1][14] = 11;
-        p[2][12] = 11;
-        p[2][13] = 10;
-        p[2][14] = 10;
-        p[3][11] = 11;
-        p[3][12] = 10;
-        p[3][13] = 10;
-        p[4][10] = 11;
-        p[4][11] = 10;
-        p[4][12] = 10;
-        p[5][9] = 11;
-        p[5][10] = 10;
-        p[5][11] = 10;
-        p[6][8] = 11;
-        p[6][9] = 10;
-        p[6][10] = 10;
-        p[7][5] = 15;
-        p[7][6] = 15;
-        p[7][7] = 10;
-        p[7][8] = 10;
-        p[7][9] = 10;
-        p[8][5] = 15;
-        p[8][6] = 15;
-        p[8][7] = 15;
-        p[8][8] = 10;
-        p[9][4] = 15;
-        p[9][5] = 15;
-        p[9][6] = 15;
-        p[9][7] = 15;
-        p[9][8] = 15;
-        p[10][3] = 15;
-        p[10][4] = 15;
-        p[10][5] = 15;
-        p[10][6] = 15;
-        p[10][7] = 15;
-        p[10][8] = 15;
-        p[11][2] = 15;
-        p[11][3] = 15;
-        p[11][4] = 15;
-        p[11][5] = 15;
-        p[11][6] = 15;
-        p[12][1] = 15;
-        p[12][2] = 15;
-        p[12][3] = 15;
-        p[12][4] = 15;
-        p[12][5] = 15;
-        p[13][1] = 15;
-        p[13][2] = 15;
-        p[13][3] = 15;
-        p[13][4] = 15;
-        p[14][2] = 15;
-        p[14][3] = 15;
-        return p;
-    }
-
-
-            private byte[][] createScrewdriverPattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[1][2] = 11;
-        p[1][1] = 11;
-        p[2][3] = 11;
-        p[2][2] = 10;
-        p[2][1] = 10;
-        p[3][4] = 11;
-        p[3][3] = 10;
-        p[3][2] = 10;
-        p[4][5] = 11;
-        p[4][4] = 10;
-        p[4][3] = 10;
-        p[5][6] = 11;
-        p[5][5] = 10;
-        p[5][4] = 10;
-        p[6][7] = 11;
-        p[6][6] = 10;
-        p[6][5] = 10;
-        p[7][10] = 12;
-        p[7][9] = 12;
-        p[7][8] = 10;
-        p[7][7] = 10;
-        p[7][6] = 10;
-        p[8][10] = 12;
-        p[8][9] = 12;
-        p[8][8] = 12;
-        p[8][7] = 10;
-        p[9][11] = 12;
-        p[9][10] = 12;
-        p[9][9] = 12;
-        p[9][8] = 12;
-        p[9][7] = 12;
-        p[10][12] = 12;
-        p[10][11] = 12;
-        p[10][10] = 12;
-        p[10][9] = 12;
-        p[10][8] = 12;
-        p[10][7] = 12;
-        p[11][13] = 12;
-        p[11][12] = 12;
-        p[11][11] = 12;
-        p[11][10] = 12;
-        p[11][9] = 12;
-        p[12][14] = 12;
-        p[12][13] = 12;
-        p[12][12] = 12;
-        p[12][11] = 12;
-        p[12][10] = 12;
-        p[13][14] = 12;
-        p[13][13] = 12;
-        p[13][12] = 12;
-        p[13][11] = 12;
-        p[14][13] = 12;
-        p[14][12] = 12;
-        return p;
-    }
-
-            private byte[][] createAlarmTrapPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[8][5] = 2;
-        p[8][6] = 2;
-        p[8][7] = 2;
-        p[8][8] = 2;
-        p[8][9] = 2;
-        p[8][10] = 2;
-        p[9][4] = 2;
-        p[9][5] = 2;
-        p[9][6] = 2;
-        p[9][7] = 2;
-        p[9][8] = 2;
-        p[9][9] = 2;
-        p[9][10] = 2;
-        p[9][11] = 2;
-        p[10][3] = 2;
-        p[10][4] = 2;
-        p[10][5] = 2;
-        p[10][6] = 2;
-        p[10][7] = 2;
-        p[10][8] = 2;
-        p[10][9] = 2;
-        p[10][10] = 2;
-        p[10][11] = 2;
-        p[10][12] = 2;
-        p[11][1] = 15;
-        p[11][2] = 15;
-        p[11][3] = 15;
-        p[11][4] = 15;
-        p[11][5] = 15;
-        p[11][6] = 15;
-        p[11][7] = 15;
-        p[11][8] = 15;
-        p[11][9] = 15;
-        p[11][10] = 15;
-        p[11][11] = 15;
-        p[11][12] = 15;
-        p[11][13] = 15;
-        p[11][14] = 15;
-        p[12][1] = 15;
-        p[12][2] = 10;
-        p[12][3] = 10;
-        p[12][4] = 10;
-        p[12][5] = 10;
-        p[12][6] = 10;
-        p[12][7] = 10;
-        p[12][8] = 10;
-        p[12][9] = 10;
-        p[12][10] = 10;
-        p[12][11] = 10;
-        p[12][12] = 10;
-        p[12][13] = 10;
-        p[12][14] = 15;
-        p[13][1] = 15;
-        p[13][2] = 15;
-        p[13][3] = 15;
-        p[13][4] = 15;
-        p[13][5] = 15;
-        p[13][6] = 15;
-        p[13][7] = 15;
-        p[13][8] = 15;
-        p[13][9] = 15;
-        p[13][10] = 15;
-        p[13][11] = 15;
-        p[13][12] = 15;
-        p[13][13] = 15;
-        p[13][14] = 15;
-        return p;
-    }
-
-
-            private byte[][] createAlarmTrapPattern2() {
-        byte[][] p = createEmptyCanvas();
-        // 警报陷阱 - 上半圆形的部分应该是2号红色
-        p[9][10] = 2;
-        p[9][9] = 2;
-        p[9][8] = 2;
-        p[9][7] = 2;
-        p[9][6] = 2;
-        p[9][5] = 2;
-        p[10][11] = 2;
-        p[10][10] = 2;
-        p[10][9] = 2;
-        p[10][8] = 2;
-        p[10][7] = 2;
-        p[10][6] = 2;
-        p[10][5] = 2;
-        // 底部主体 - 棕色
-        p[11][12] = 10;
-        p[11][11] = 10;
-        p[11][10] = 10;
-        p[11][9] = 10;
-        p[11][8] = 10;
-        p[11][7] = 10;
-        p[11][6] = 10;
-        p[11][5] = 10;
-        p[11][4] = 10;
-        p[12][15] = 10;
-        p[12][14] = 10;
-        p[13][14] = 10;
-        p[13][13] = 10;
-        p[13][12] = 10;
-        p[13][11] = 10;
-        p[13][10] = 10;
-        p[13][9] = 10;
-        p[13][8] = 10;
-        p[13][7] = 10;
-        p[13][6] = 10;
-        p[13][5] = 10;
-        p[13][4] = 10;
-        p[13][3] = 10;
-        p[13][2] = 10;
-        p[13][1] = 10;
-        p[14][9] = 10;
-        return p;
-    }
-
-            private byte[][] createDeliveryBoxPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[2][1] = 15;
-        p[2][2] = 15;
-        p[2][3] = 15;
-        p[2][4] = 15;
-        p[2][5] = 15;
-        p[2][6] = 15;
-        p[2][7] = 15;
-        p[2][8] = 15;
-        p[2][9] = 15;
-        p[2][10] = 15;
-        p[2][11] = 15;
-        p[2][12] = 15;
-        p[2][13] = 15;
-        p[2][14] = 15;
-        p[3][0] = 15;
-        p[3][1] = 5;
-        p[3][2] = 5;
-        p[3][3] = 5;
-        p[3][4] = 5;
-        p[3][5] = 5;
-        p[3][6] = 5;
-        p[3][7] = 5;
-        p[3][8] = 5;
-        p[3][9] = 5;
-        p[3][10] = 5;
-        p[3][11] = 5;
-        p[3][12] = 5;
-        p[3][13] = 5;
-        p[3][14] = 5;
-        p[3][15] = 15;
-        p[4][0] = 15;
-        p[4][1] = 15;
-        p[4][2] = 5;
-        p[4][3] = 5;
-        p[4][4] = 5;
-        p[4][5] = 5;
-        p[4][6] = 5;
-        p[4][7] = 5;
-        p[4][8] = 5;
-        p[4][9] = 5;
-        p[4][10] = 5;
-        p[4][11] = 5;
-        p[4][12] = 5;
-        p[4][13] = 5;
-        p[4][14] = 15;
-        p[4][15] = 15;
-        p[5][0] = 15;
-        p[5][1] = 5;
-        p[5][2] = 15;
-        p[5][3] = 5;
-        p[5][4] = 5;
-        p[5][5] = 5;
-        p[5][6] = 5;
-        p[5][7] = 5;
-        p[5][8] = 5;
-        p[5][9] = 5;
-        p[5][10] = 5;
-        p[5][11] = 5;
-        p[5][12] = 5;
-        p[5][13] = 15;
-        p[5][14] = 5;
-        p[5][15] = 15;
-        p[6][0] = 15;
-        p[6][1] = 5;
-        p[6][2] = 5;
-        p[6][3] = 15;
-        p[6][4] = 5;
-        p[6][5] = 5;
-        p[6][6] = 2;
-        p[6][7] = 2;
-        p[6][8] = 2;
-        p[6][9] = 2;
-        p[6][10] = 5;
-        p[6][11] = 5;
-        p[6][12] = 15;
-        p[6][13] = 5;
-        p[6][14] = 5;
-        p[6][15] = 15;
-        p[7][0] = 15;
-        p[7][1] = 5;
-        p[7][2] = 5;
-        p[7][3] = 5;
-        p[7][4] = 15;
-        p[7][5] = 15;
-        p[7][6] = 2;
-        p[7][7] = 15;
-        p[7][8] = 15;
-        p[7][9] = 2;
-        p[7][10] = 15;
-        p[7][11] = 15;
-        p[7][12] = 5;
-        p[7][13] = 5;
-        p[7][14] = 5;
-        p[7][15] = 15;
-        p[8][0] = 15;
-        p[8][1] = 5;
-        p[8][2] = 5;
-        p[8][3] = 5;
-        p[8][4] = 5;
-        p[8][5] = 5;
-        p[8][6] = 2;
-        p[8][7] = 2;
-        p[8][8] = 2;
-        p[8][9] = 2;
-        p[8][10] = 5;
-        p[8][11] = 5;
-        p[8][12] = 5;
-        p[8][13] = 5;
-        p[8][14] = 5;
-        p[8][15] = 15;
-        p[9][0] = 15;
-        p[9][1] = 5;
-        p[9][2] = 5;
-        p[9][3] = 5;
-        p[9][4] = 5;
-        p[9][5] = 5;
-        p[9][6] = 5;
-        p[9][7] = 5;
-        p[9][8] = 5;
-        p[9][9] = 5;
-        p[9][10] = 5;
-        p[9][11] = 5;
-        p[9][12] = 5;
-        p[9][13] = 5;
-        p[9][14] = 5;
-        p[9][15] = 15;
-        p[10][0] = 15;
-        p[10][1] = 5;
-        p[10][2] = 5;
-        p[10][3] = 5;
-        p[10][4] = 5;
-        p[10][5] = 5;
-        p[10][6] = 5;
-        p[10][7] = 5;
-        p[10][8] = 5;
-        p[10][9] = 5;
-        p[10][10] = 5;
-        p[10][11] = 5;
-        p[10][12] = 5;
-        p[10][13] = 5;
-        p[10][14] = 5;
-        p[10][15] = 15;
-        p[11][0] = 15;
-        p[11][1] = 5;
-        p[11][2] = 5;
-        p[11][3] = 5;
-        p[11][4] = 5;
-        p[11][5] = 5;
-        p[11][6] = 5;
-        p[11][7] = 5;
-        p[11][8] = 5;
-        p[11][9] = 5;
-        p[11][10] = 5;
-        p[11][11] = 5;
-        p[11][12] = 5;
-        p[11][13] = 5;
-        p[11][14] = 5;
-        p[11][15] = 15;
-        p[12][0] = 15;
-        p[12][1] = 5;
-        p[12][2] = 5;
-        p[12][3] = 5;
-        p[12][4] = 5;
-        p[12][5] = 5;
-        p[12][6] = 5;
-        p[12][7] = 5;
-        p[12][8] = 5;
-        p[12][9] = 5;
-        p[12][10] = 5;
-        p[12][11] = 5;
-        p[12][12] = 5;
-        p[12][13] = 5;
-        p[12][14] = 5;
-        p[12][15] = 15;
-        p[13][0] = 15;
-        p[13][1] = 15;
-        p[13][2] = 15;
-        p[13][3] = 15;
-        p[13][4] = 15;
-        p[13][5] = 15;
-        p[13][6] = 15;
-        p[13][7] = 15;
-        p[13][8] = 15;
-        p[13][9] = 15;
-        p[13][10] = 15;
-        p[13][11] = 15;
-        p[13][12] = 15;
-        p[13][13] = 15;
-        p[13][14] = 15;
-        p[13][15] = 15;
-        return p;
-    }
-
-
-            private byte[][] createDeliveryBoxPattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[2][14] = 12;
-        p[2][13] = 12;
-        p[2][12] = 12;
-        p[2][11] = 12;
-        p[2][10] = 12;
-        p[2][9] = 12;
-        p[2][8] = 12;
-        p[2][7] = 12;
-        p[2][6] = 12;
-        p[2][5] = 12;
-        p[2][4] = 12;
-        p[2][3] = 12;
-        p[2][2] = 12;
-        p[2][1] = 12;
-        p[3][15] = 12;
-        p[3][14] = 10;
-        p[3][13] = 10;
-        p[3][12] = 10;
-        p[3][11] = 10;
-        p[3][10] = 10;
-        p[3][9] = 10;
-        p[3][8] = 10;
-        p[3][7] = 10;
-        p[3][6] = 10;
-        p[3][5] = 10;
-        p[3][4] = 10;
-        p[3][3] = 10;
-        p[3][2] = 10;
-        p[3][1] = 10;
-        p[3][0] = 12;
-        p[4][15] = 12;
-        p[4][14] = 12;
-        p[4][13] = 10;
-        p[4][12] = 10;
-        p[4][11] = 10;
-        p[4][10] = 10;
-        p[4][9] = 10;
-        p[4][8] = 10;
-        p[4][7] = 10;
-        p[4][6] = 10;
-        p[4][5] = 10;
-        p[4][4] = 10;
-        p[4][3] = 11;
-        p[4][2] = 11;
-        p[4][1] = 12;
-        p[4][0] = 12;
-        p[5][15] = 12;
-        p[5][14] = 10;
-        p[5][13] = 12;
-        p[5][12] = 10;
-        p[5][11] = 10;
-        p[5][10] = 10;
-        p[5][9] = 10;
-        p[5][8] = 10;
-        p[5][7] = 10;
-        p[5][6] = 10;
-        p[5][5] = 11;
-        p[5][4] = 11;
-        p[5][3] = 11;
-        p[5][2] = 12;
-        p[5][1] = 10;
-        p[5][0] = 12;
-        p[6][15] = 12;
-        p[6][14] = 10;
-        p[6][13] = 10;
-        p[6][12] = 12;
-        p[6][11] = 10;
-        p[6][10] = 10;
-        p[6][9] = 15;
-        p[6][8] = 12;
-        p[6][7] = 12;
-        p[6][6] = 12;
-        p[6][5] = 10;
-        p[6][4] = 10;
-        p[6][3] = 12;
-        p[6][2] = 10;
-        p[6][1] = 10;
-        p[6][0] = 12;
-        p[7][15] = 12;
-        p[7][14] = 11;
-        p[7][13] = 10;
-        p[7][12] = 10;
-        p[7][11] = 12;
-        p[7][10] = 12;
-        p[7][9] = 12;
-        p[7][8] = 12;
-        p[7][7] = 12;
-        p[7][6] = 12;
-        p[7][5] = 12;
-        p[7][4] = 12;
-        p[7][3] = 10;
-        p[7][2] = 10;
-        p[7][1] = 10;
-        p[7][0] = 12;
-        p[8][15] = 12;
-        p[8][14] = 11;
-        p[8][13] = 11;
-        p[8][12] = 10;
-        p[8][11] = 10;
-        p[8][10] = 10;
-        p[8][9] = 12;
-        p[8][8] = 12;
-        p[8][7] = 12;
-        p[8][6] = 12;
-        p[8][5] = 11;
-        p[8][4] = 10;
-        p[8][3] = 11;
-        p[8][2] = 10;
-        p[8][1] = 10;
-        p[8][0] = 12;
-        p[9][15] = 12;
-        p[9][14] = 11;
-        p[9][13] = 11;
-        p[9][12] = 10;
-        p[9][11] = 10;
-        p[9][10] = 10;
-        p[9][9] = 10;
-        p[9][8] = 10;
-        p[9][7] = 10;
-        p[9][6] = 10;
-        p[9][5] = 10;
-        p[9][4] = 10;
-        p[9][3] = 10;
-        p[9][2] = 10;
-        p[9][1] = 10;
-        p[9][0] = 12;
-        p[10][15] = 12;
-        p[10][14] = 10;
-        p[10][13] = 10;
-        p[10][12] = 11;
-        p[10][11] = 10;
-        p[10][10] = 10;
-        p[10][9] = 10;
-        p[10][8] = 10;
-        p[10][7] = 10;
-        p[10][6] = 10;
-        p[10][5] = 10;
-        p[10][4] = 10;
-        p[10][3] = 10;
-        p[10][2] = 10;
-        p[10][1] = 10;
-        p[10][0] = 12;
-        p[11][15] = 12;
-        p[11][14] = 10;
-        p[11][13] = 10;
-        p[11][12] = 10;
-        p[11][11] = 11;
-        p[11][10] = 11;
-        p[11][9] = 10;
-        p[11][8] = 10;
-        p[11][7] = 10;
-        p[11][6] = 10;
-        p[11][5] = 10;
-        p[11][4] = 10;
-        p[11][3] = 10;
-        p[11][2] = 10;
-        p[11][1] = 10;
-        p[11][0] = 12;
-        p[12][15] = 12;
-        p[12][14] = 10;
-        p[12][13] = 10;
-        p[12][12] = 10;
-        p[12][11] = 10;
-        p[12][10] = 11;
-        p[12][9] = 11;
-        p[12][8] = 11;
-        p[12][7] = 10;
-        p[12][6] = 10;
-        p[12][5] = 10;
-        p[12][4] = 10;
-        p[12][3] = 10;
-        p[12][2] = 10;
-        p[12][1] = 10;
-        p[12][0] = 12;
-        p[13][15] = 12;
-        p[13][14] = 12;
-        p[13][13] = 12;
-        p[13][12] = 12;
-        p[13][11] = 12;
-        p[13][10] = 12;
-        p[13][9] = 12;
-        p[13][8] = 12;
-        p[13][7] = 12;
-        p[13][6] = 12;
-        p[13][5] = 12;
-        p[13][4] = 12;
-        p[13][3] = 12;
-        p[13][2] = 12;
-        p[13][1] = 12;
-        p[13][0] = 12;
-        return p;
-    }
-
-            private byte[][] createHallucinationPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[1][10] = 7;
-        p[1][12] = 5;
-        p[1][13] = 5;
-        p[2][9] = 7;
-        p[2][11] = 7;
-        p[2][12] = 9;
-        p[2][13] = 9;
-        p[2][14] = 5;
-        p[3][8] = 7;
-        p[3][9] = 7;
-        p[3][10] = 9;
-        p[3][11] = 9;
-        p[3][12] = 9;
-        p[3][13] = 7;
-        p[3][14] = 5;
-        p[4][7] = 9;
-        p[4][8] = 9;
-        p[4][9] = 9;
-        p[4][10] = 9;
-        p[4][11] = 9;
-        p[4][12] = 7;
-        p[4][13] = 7;
-        p[5][5] = 9;
-        p[5][6] = 9;
-        p[5][7] = 7;
-        p[5][8] = 7;
-        p[5][9] = 7;
-        p[5][10] = 9;
-        p[5][11] = 9;
-        p[6][3] = 9;
-        p[6][4] = 9;
-        p[6][5] = 7;
-        p[6][6] = 7;
-        p[6][7] = 7;
-        p[6][8] = 7;
-        p[6][9] = 7;
-        p[6][10] = 7;
-        p[6][11] = 9;
-        p[6][12] = 9;
-        p[7][2] = 9;
-        p[7][3] = 7;
-        p[7][4] = 7;
-        p[7][5] = 7;
-        p[7][6] = 7;
-        p[7][7] = 7;
-        p[7][8] = 7;
-        p[7][9] = 7;
-        p[7][10] = 7;
-        p[7][11] = 7;
-        p[7][12] = 9;
-        p[8][2] = 5;
-        p[8][3] = 5;
-        p[8][4] = 5;
-        p[8][5] = 7;
-        p[8][6] = 7;
-        p[8][7] = 7;
-        p[8][8] = 5;
-        p[8][9] = 5;
-        p[8][10] = 7;
-        p[8][11] = 7;
-        p[8][12] = 9;
-        p[9][2] = 5;
-        p[9][3] = 7;
-        p[9][4] = 7;
-        p[9][5] = 5;
-        p[9][6] = 5;
-        p[9][7] = 7;
-        p[9][8] = 7;
-        p[9][9] = 5;
-        p[9][10] = 7;
-        p[9][11] = 9;
-        p[10][2] = 5;
-        p[10][3] = 5;
-        p[10][4] = 7;
-        p[10][5] = 7;
-        p[10][6] = 7;
-        p[10][7] = 7;
-        p[10][8] = 5;
-        p[10][9] = 7;
-        p[10][10] = 9;
-        p[11][2] = 9;
-        p[11][3] = 7;
-        p[11][4] = 5;
-        p[11][5] = 7;
-        p[11][6] = 7;
-        p[11][7] = 5;
-        p[11][8] = 7;
-        p[11][9] = 5;
-        p[11][10] = 9;
-        p[12][2] = 9;
-        p[12][3] = 9;
-        p[12][4] = 5;
-        p[12][5] = 7;
-        p[12][6] = 5;
-        p[12][7] = 5;
-        p[12][8] = 7;
-        p[12][9] = 9;
-        p[13][3] = 9;
-        p[13][4] = 9;
-        p[13][5] = 9;
-        p[13][6] = 9;
-        p[13][7] = 9;
-        p[13][8] = 9;
-        p[13][9] = 9;
-        return p;
-    }
-
-
-            private byte[][] createHallucinationPattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[2][4] = 11;
-        p[2][3] = 10;
-        p[2][2] = 10;
-        p[2][1] = 11;
-        p[3][6] = 11;
-        p[3][5] = 10;
-        p[3][4] = 10;
-        p[3][3] = 10;
-        p[3][2] = 10;
-        p[4][8] = 11;
-        p[4][7] = 11;
-        p[4][6] = 11;
-        p[4][5] = 10;
-        p[4][4] = 10;
-        p[4][3] = 10;
-        p[4][2] = 11;
-        p[5][9] = 11;
-        p[5][8] = 1;
-        p[5][7] = 1;
-        p[5][6] = 1;
-        p[5][5] = 11;
-        p[5][4] = 10;
-        p[6][12] = 11;
-        p[6][11] = 11;
-        p[6][10] = 1;
-        p[6][9] = 1;
-        p[6][8] = 1;
-        p[6][7] = 1;
-        p[6][6] = 1;
-        p[6][5] = 1;
-        p[6][4] = 11;
-        p[6][3] = 10;
-        p[7][13] = 11;
-        p[7][12] = 1;
-        p[7][11] = 1;
-        p[7][10] = 1;
-        p[7][9] = 1;
-        p[7][8] = 11;
-        p[7][7] = 1;
-        p[7][6] = 1;
-        p[7][5] = 1;
-        p[7][4] = 1;
-        p[7][3] = 11;
-        p[8][13] = 11;
-        p[8][12] = 11;
-        p[8][11] = 11;
-        p[8][10] = 11;
-        p[8][9] = 11;
-        p[8][8] = 11;
-        p[8][7] = 11;
-        p[8][6] = 1;
-        p[8][5] = 1;
-        p[8][4] = 1;
-        p[8][3] = 10;
-        p[9][13] = 11;
-        p[9][12] = 11;
-        p[9][11] = 11;
-        p[9][10] = 11;
-        p[9][9] = 11;
-        p[9][8] = 11;
-        p[9][7] = 11;
-        p[9][6] = 1;
-        p[9][5] = 1;
-        p[9][4] = 11;
-        p[10][13] = 11;
-        p[10][12] = 11;
-        p[10][11] = 11;
-        p[10][10] = 11;
-        p[10][9] = 11;
-        p[10][8] = 1;
-        p[10][7] = 1;
-        p[10][6] = 1;
-        p[10][5] = 11;
-        p[11][13] = 10;
-        p[11][12] = 11;
-        p[11][11] = 11;
-        p[11][10] = 11;
-        p[11][9] = 11;
-        p[11][8] = 11;
-        p[11][7] = 1;
-        p[11][6] = 1;
-        p[11][5] = 10;
-        p[12][13] = 10;
-        p[12][12] = 10;
-        p[12][11] = 11;
-        p[12][10] = 11;
-        p[12][9] = 11;
-        p[12][8] = 15;
-        p[12][7] = 1;
-        p[12][6] = 11;
-        p[13][12] = 10;
-        p[13][11] = 10;
-        p[13][10] = 10;
-        p[13][9] = 11;
-        p[13][8] = 11;
-        p[13][7] = 11;
-        p[13][6] = 11;
-        return p;
-    }
-
-    // 薄荷糖 - 白色部分不变，其余为3号绿色
-            private byte[][] createMintCandiesPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[2][5] = 3;
-        p[2][6] = 3;
-        p[2][7] = 3;
-        p[2][8] = 3;
-        p[2][9] = 3;
-        p[2][10] = 3;
-        p[3][4] = 3;
-        p[3][5] = 3;
-        p[3][6] = 3;
-        p[3][7] = 1;
-        p[3][8] = 3;
-        p[3][9] = 3;
-        p[3][10] = 3;
-        p[3][11] = 3;
-        p[4][3] = 3;
-        p[4][4] = 3;
-        p[4][5] = 3;
-        p[4][6] = 3;
-        p[4][7] = 3;
-        p[4][8] = 1;
-        p[4][9] = 1;
-        p[4][10] = 3;
-        p[4][11] = 3;
-        p[4][12] = 3;
-        p[5][2] = 3;
-        p[5][3] = 3;
-        p[5][4] = 3;
-        p[5][5] = 1;
-        p[5][6] = 3;
-        p[5][7] = 3;
-        p[5][8] = 3;
-        p[5][9] = 1;
-        p[5][10] = 1;
-        p[5][11] = 3;
-        p[5][12] = 3;
-        p[5][13] = 3;
-        p[6][2] = 3;
-        p[6][3] = 3;
-        p[6][4] = 3;
-        p[6][5] = 1;
-        p[6][6] = 3;
-        p[6][7] = 3;
-        p[6][8] = 3;
-        p[6][9] = 3;
-        p[6][10] = 3;
-        p[6][11] = 3;
-        p[6][12] = 3;
-        p[6][13] = 3;
-        p[7][2] = 3;
-        p[7][3] = 3;
-        p[7][4] = 3;
-        p[7][5] = 1;
-        p[7][6] = 1;
-        p[7][7] = 3;
-        p[7][8] = 3;
-        p[7][9] = 3;
-        p[7][10] = 3;
-        p[7][11] = 3;
-        p[7][12] = 3;
-        p[7][13] = 3;
-        p[8][2] = 3;
-        p[8][3] = 3;
-        p[8][4] = 3;
-        p[8][5] = 3;
-        p[8][6] = 3;
-        p[8][7] = 3;
-        p[8][8] = 3;
-        p[8][9] = 3;
-        p[8][10] = 3;
-        p[8][11] = 3;
-        p[8][12] = 3;
-        p[8][13] = 3;
-        p[9][2] = 3;
-        p[9][3] = 3;
-        p[9][4] = 3;
-        p[9][5] = 3;
-        p[9][6] = 3;
-        p[9][7] = 3;
-        p[9][8] = 3;
-        p[9][9] = 3;
-        p[9][10] = 3;
-        p[9][11] = 3;
-        p[9][12] = 3;
-        p[9][13] = 3;
-        p[10][2] = 3;
-        p[10][3] = 3;
-        p[10][4] = 3;
-        p[10][5] = 3;
-        p[10][6] = 3;
-        p[10][7] = 3;
-        p[10][8] = 3;
-        p[10][9] = 3;
-        p[10][10] = 3;
-        p[10][11] = 3;
-        p[10][12] = 3;
-        p[10][13] = 3;
-        p[11][3] = 3;
-        p[11][4] = 3;
-        p[11][5] = 3;
-        p[11][6] = 3;
-        p[11][7] = 3;
-        p[11][8] = 3;
-        p[11][9] = 3;
-        p[11][10] = 3;
-        p[11][11] = 3;
-        p[11][12] = 3;
-        p[12][4] = 3;
-        p[12][5] = 3;
-        p[12][6] = 3;
-        p[12][7] = 3;
-        p[12][8] = 3;
-        p[12][9] = 3;
-        p[12][10] = 3;
-        p[12][11] = 3;
-        p[13][5] = 3;
-        p[13][6] = 3;
-        p[13][7] = 3;
-        p[13][8] = 3;
-        p[13][9] = 3;
-        p[13][10] = 3;
-        return p;
-    }
-
-
-            private byte[][] createMintCandiesPattern2() {
-        byte[][] p = createEmptyCanvas();
-        // 薄荷糖 - 白色部分不变，其余为3号绿色
-        p[2][9] = 3; p[2][6] = 3;
-        p[3][10] = 3; p[3][9] = 3; p[3][8] = 3; p[3][7] = 3; p[3][6] = 3; p[3][5] = 3;
-        p[4][11] = 3; p[4][10] = 3; p[4][9] = 3; p[4][8] = 1; p[4][7] = 1; p[4][6] = 1; p[4][5] = 3; p[4][4] = 3;
-        p[5][12] = 3; p[5][11] = 3; p[5][10] = 1; p[5][9] = 3; p[5][8] = 1; p[5][7] = 1; p[5][6] = 3; p[5][5] = 3; p[5][4] = 3; p[5][3] = 3;
-        p[6][13] = 3; p[6][12] = 3; p[6][11] = 3; p[6][10] = 3; p[6][9] = 3; p[6][8] = 1; p[6][7] = 3; p[6][6] = 3; p[6][5] = 3; p[6][4] = 1; p[6][3] = 3; p[6][2] = 3;
-        p[7][12] = 3; p[7][11] = 3; p[7][10] = 3; p[7][9] = 1; p[7][8] = 3; p[7][7] = 3; p[7][6] = 3; p[7][5] = 1; p[7][4] = 1; p[7][3] = 3;
-        p[8][12] = 3; p[8][11] = 3; p[8][10] = 1; p[8][9] = 3; p[8][8] = 3; p[8][7] = 3; p[8][6] = 1; p[8][5] = 3; p[8][4] = 3; p[8][3] = 3;
-        p[9][13] = 3; p[9][12] = 3; p[9][11] = 3; p[9][10] = 3; p[9][9] = 3; p[9][8] = 3; p[9][7] = 1; p[9][6] = 3; p[9][5] = 3; p[9][4] = 3; p[9][3] = 3; p[9][2] = 3;
-        p[10][12] = 3; p[10][11] = 3; p[10][10] = 3; p[10][9] = 3; p[10][8] = 1; p[10][7] = 3; p[10][6] = 3; p[10][5] = 3; p[10][4] = 3; p[10][3] = 3;
-        p[11][11] = 3; p[11][10] = 3; p[11][9] = 1; p[11][8] = 1; p[11][7] = 1; p[11][6] = 3;
-        p[12][10] = 3; p[12][9] = 3; p[12][8] = 3; p[12][7] = 3; p[12][6] = 3; p[12][5] = 3;
-        p[13][9] = 3; p[13][6] = 3;
-        return p;
-    }
-
-    
-
-            private byte[][] createWheelchairPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[2][4] = 0;
-        p[2][5] = 0;
-        p[2][6] = 0;
-        p[2][7] = 0;
-        p[2][8] = 0;
-        p[2][9] = 0;
-        p[2][10] = 0;
-        p[2][11] = 0;
-        p[3][4] = 0;
-        p[3][5] = 0;
-        p[3][6] = 0;
-        p[3][7] = 0;
-        p[3][8] = 0;
-        p[3][9] = 0;
-        p[3][10] = 0;
-        p[3][11] = 0;
-        p[4][3] = 10;
-        p[4][4] = 0;
-        p[4][5] = 0;
-        p[4][6] = 0;
-        p[4][7] = 0;
-        p[4][8] = 0;
-        p[4][9] = 0;
-        p[4][10] = 0;
-        p[4][11] = 0;
-        p[4][12] = 10;
-        p[5][3] = 10;
-        p[5][4] = 0;
-        p[5][5] = 0;
-        p[5][6] = 0;
-        p[5][7] = 0;
-        p[5][8] = 0;
-        p[5][9] = 0;
-        p[5][10] = 0;
-        p[5][11] = 0;
-        p[5][12] = 10;
-        p[6][3] = 10;
-        p[6][4] = 0;
-        p[6][5] = 0;
-        p[6][6] = 0;
-        p[6][7] = 0;
-        p[6][8] = 0;
-        p[6][9] = 0;
-        p[6][10] = 0;
-        p[6][11] = 0;
-        p[6][12] = 10;
-        p[7][3] = 10;
-        p[7][4] = 0;
-        p[7][5] = 0;
-        p[7][6] = 0;
-        p[7][7] = 0;
-        p[7][8] = 0;
-        p[7][9] = 0;
-        p[7][10] = 0;
-        p[7][11] = 0;
-        p[7][12] = 10;
-        p[8][3] = 10;
-        p[8][4] = 0;
-        p[8][5] = 0;
-        p[8][6] = 0;
-        p[8][7] = 0;
-        p[8][8] = 0;
-        p[8][9] = 0;
-        p[8][10] = 0;
-        p[8][11] = 0;
-        p[8][12] = 10;
-        p[9][2] = 0;
-        p[9][3] = 10;
-        p[9][4] = 0;
-        p[9][5] = 0;
-        p[9][6] = 0;
-        p[9][7] = 0;
-        p[9][8] = 0;
-        p[9][9] = 0;
-        p[9][10] = 0;
-        p[9][11] = 0;
-        p[9][12] = 10;
-        p[9][13] = 0;
-        p[10][2] = 0;
-        p[10][3] = 10;
-        p[10][4] = 0;
-        p[10][5] = 0;
-        p[10][6] = 0;
-        p[10][7] = 0;
-        p[10][8] = 0;
-        p[10][9] = 0;
-        p[10][10] = 0;
-        p[10][11] = 0;
-        p[10][12] = 10;
-        p[10][13] = 0;
-        p[11][2] = 0;
-        p[11][3] = 10;
-        p[11][4] = 10;
-        p[11][5] = 10;
-        p[11][6] = 10;
-        p[11][7] = 10;
-        p[11][8] = 10;
-        p[11][9] = 10;
-        p[11][10] = 10;
-        p[11][11] = 10;
-        p[11][12] = 10;
-        p[11][13] = 0;
-        p[12][2] = 0;
-        p[12][13] = 0;
-        p[13][2] = 0;
-        p[13][13] = 0;
-        return p;
-    }
-
-
-            private byte[][] createWheelchairPattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[0][9] = 10;
-        p[0][8] = 10;
-        p[1][9] = 10;
-        p[1][8] = 10;
-        p[2][9] = 10;
-        p[2][8] = 10;
-        p[3][12] = 10;
-        p[3][11] = 10;
-        p[3][10] = 10;
-        p[3][9] = 12;
-        p[3][8] = 12;
-        p[3][7] = 12;
-        p[3][6] = 12;
-        p[3][3] = 12;
-        p[4][7] = 10;
-        p[4][6] = 10;
-        p[4][5] = 10;
-        p[4][4] = 10;
-        p[5][7] = 10;
-        p[5][6] = 10;
-        p[5][5] = 10;
-        p[5][4] = 10;
-        p[6][7] = 10;
-        p[6][6] = 10;
-        p[6][5] = 10;
-        p[6][4] = 10;
-        p[7][12] = 11;
-        p[7][11] = 11;
-        p[7][7] = 10;
-        p[7][6] = 10;
-        p[7][5] = 10;
-        p[7][4] = 10;
-        p[7][3] = 12;
-        p[7][2] = 12;
-        p[8][3] = 11;
-        p[9][4] = 11;
-        p[9][3] = 11;
-        p[11][11] = 10;
-        p[12][15] = 10;
-        p[12][14] = 10;
-        p[12][13] = 10;
-        p[12][12] = 10;
-        p[12][7] = 11;
-        p[12][6] = 10;
-        p[13][15] = 12;
-        p[13][14] = 10;
-        p[13][13] = 10;
-        p[13][12] = 10;
-        return p;
-    }
-
-            private byte[][] createShortShotgunPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[1][3] = 10;
-        p[2][2] = 10;
-        p[2][3] = 10;
-        p[2][4] = 10;
-        p[3][3] = 10;
-        p[3][4] = 15;
-        p[3][5] = 10;
-        p[4][4] = 15;
-        p[4][5] = 15;
-        p[4][6] = 10;
-        p[5][5] = 15;
-        p[5][6] = 15;
-        p[5][7] = 10;
-        p[6][6] = 15;
-        p[6][7] = 10;
-        p[6][8] = 10;
-        p[7][6] = 15;
-        p[7][7] = 15;
-        p[7][8] = 10;
-        p[7][9] = 10;
-        p[8][7] = 15;
-        p[8][8] = 15;
-        p[8][9] = 10;
-        p[8][10] = 10;
-        p[8][12] = 11;
-        p[8][13] = 11;
-        p[9][6] = 10;
-        p[9][8] = 10;
-        p[9][9] = 10;
-        p[9][10] = 10;
-        p[9][11] = 15;
-        p[9][14] = 11;
-        p[9][15] = 11;
-        p[10][5] = 10;
-        p[10][7] = 10;
-        p[10][9] = 10;
-        p[10][10] = 15;
-        p[10][11] = 15;
-        p[10][12] = 15;
-        p[11][5] = 10;
-        p[11][8] = 10;
-        p[11][9] = 15;
-        p[11][10] = 15;
-        p[11][11] = 15;
-        p[11][12] = 10;
-        p[12][6] = 10;
-        p[12][7] = 10;
-        p[12][8] = 10;
-        p[12][10] = 15;
-        p[12][11] = 10;
-        p[12][12] = 10;
-        p[12][13] = 15;
-        p[13][11] = 10;
-        p[13][12] = 10;
-        p[13][13] = 15;
-        p[14][11] = 15;
-        p[14][12] = 15;
-        return p;
-    }
-
-
-            private byte[][] createShortShotgunPattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[2][12] = 10;
-        p[2][11] = 10;
-        p[3][12] = 12;
-        p[3][11] = 10;
-        p[3][10] = 10;
-        p[4][11] = 10;
-        p[4][10] = 10;
-        p[4][9] = 10;
-        p[5][10] = 12;
-        p[5][9] = 10;
-        p[5][8] = 10;
-        p[6][9] = 12;
-        p[6][8] = 10;
-        p[6][7] = 10;
-        p[7][9] = 12;
-        p[7][8] = 12;
-        p[7][7] = 10;
-        p[7][6] = 10;
-        p[8][8] = 12;
-        p[8][7] = 12;
-        p[8][6] = 10;
-        p[8][5] = 10;
-        p[9][7] = 10;
-        p[9][6] = 12;
-        p[9][5] = 10;
-        p[9][4] = 10;
-        p[10][6] = 12;
-        p[10][5] = 12;
-        p[10][4] = 12;
-        p[11][7] = 10;
-        p[11][6] = 12;
-        p[11][5] = 12;
-        p[11][4] = 10;
-        p[12][5] = 12;
-        p[12][4] = 10;
-        p[12][3] = 10;
-        p[13][4] = 10;
-        p[13][3] = 10;
-        return p;
-    }
-
-            private byte[][] createBatonPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[1][13] = 0;
-        p[1][14] = 0;
-        p[2][12] = 0;
-        p[2][13] = 0;
-        p[3][11] = 0;
-        p[3][12] = 0;
-        p[4][10] = 0;
-        p[4][11] = 0;
-        p[5][9] = 0;
-        p[5][10] = 0;
-        p[6][8] = 0;
-        p[6][9] = 0;
-        p[7][7] = 0;
-        p[7][8] = 0;
-        p[8][4] = 0;
-        p[8][6] = 0;
-        p[8][7] = 0;
-        p[9][5] = 10;
-        p[9][6] = 10;
-        p[10][4] = 10;
-        p[10][5] = 10;
-        p[10][6] = 0;
-        p[11][3] = 0;
-        p[11][4] = 0;
-        p[11][6] = 0;
-        p[11][7] = 0;
-        p[12][2] = 0;
-        p[12][3] = 0;
-        p[12][7] = 0;
-        p[12][8] = 0;
-        p[13][1] = 0;
-        p[13][2] = 0;
-        p[14][1] = 0;
-        p[14][2] = 0;
-        return p;
-    }
-
-
-            private byte[][] createBatonPattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[1][2] = 12;
-        p[1][1] = 12;
-        p[2][3] = 12;
-        p[2][2] = 12;
-        p[3][4] = 12;
-        p[3][3] = 12;
-        p[4][5] = 12;
-        p[4][4] = 12;
-        p[5][6] = 12;
-        p[5][5] = 12;
-        p[6][7] = 12;
-        p[6][6] = 12;
-        p[7][8] = 12;
-        p[7][7] = 12;
-        p[8][9] = 12;
-        p[8][8] = 12;
-        p[9][10] = 12;
-        p[9][9] = 12;
-        p[10][11] = 10;
-        p[10][10] = 12;
-        p[11][11] = 12;
-        p[11][9] = 12;
-        p[12][9] = 12;
-        return p;
-    }
-
-            private byte[][] createRadioPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[0][10] = 0;
-        p[1][6] = 0;
-        p[1][7] = 0;
-        p[1][8] = 0;
-        p[1][10] = 0;
-        p[2][4] = 10;
-        p[2][5] = 10;
-        p[2][7] = 0;
-        p[2][10] = 0;
-        p[3][4] = 10;
-        p[3][5] = 0;
-        p[3][6] = 0;
-        p[3][7] = 0;
-        p[3][8] = 0;
-        p[3][9] = 0;
-        p[3][10] = 0;
-        p[4][4] = 0;
-        p[4][5] = 10;
-        p[4][6] = 10;
-        p[4][7] = 10;
-        p[4][8] = 10;
-        p[4][9] = 10;
-        p[4][10] = 0;
-        p[5][4] = 0;
-        p[5][5] = 0;
-        p[5][6] = 0;
-        p[5][7] = 0;
-        p[5][8] = 0;
-        p[5][9] = 0;
-        p[5][10] = 0;
-        p[6][4] = 0;
-        p[6][5] = 7;
-        p[6][6] = 7;
-        p[6][7] = 7;
-        p[6][8] = 7;
-        p[6][9] = 7;
-        p[6][10] = 0;
-        p[7][4] = 0;
-        p[7][5] = 7;
-        p[7][6] = 11;
-        p[7][7] = 11;
-        p[7][8] = 11;
-        p[7][9] = 7;
-        p[7][10] = 0;
-        p[8][4] = 0;
-        p[8][5] = 7;
-        p[8][6] = 7;
-        p[8][7] = 7;
-        p[8][8] = 7;
-        p[8][9] = 7;
-        p[8][10] = 0;
-        p[9][4] = 0;
-        p[9][5] = 0;
-        p[9][6] = 0;
-        p[9][7] = 0;
-        p[9][8] = 0;
-        p[9][9] = 0;
-        p[9][10] = 0;
-        p[10][5] = 0;
-        p[10][6] = 10;
-        p[10][7] = 10;
-        p[10][8] = 10;
-        p[10][9] = 0;
-        p[11][5] = 0;
-        p[11][6] = 0;
-        p[11][7] = 0;
-        p[11][8] = 0;
-        p[11][9] = 0;
-        p[12][5] = 0;
-        p[12][6] = 10;
-        p[12][7] = 10;
-        p[12][8] = 10;
-        p[12][9] = 0;
-        p[13][5] = 0;
-        p[13][6] = 0;
-        p[13][7] = 0;
-        p[13][8] = 0;
-        p[13][9] = 0;
-        return p;
-    }
-
-
-            private byte[][] createRadioPattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[1][5] = 12;
-        p[2][8] = 12;
-        p[2][5] = 12;
-        p[3][10] = 12;
-        p[3][5] = 12;
-        p[4][11] = 12;
-        p[4][10] = 12;
-        p[5][11] = 12;
-        p[6][11] = 12;
-        p[6][10] = 10;
-        p[6][9] = 10;
-        p[6][8] = 10;
-        p[6][7] = 10;
-        p[6][6] = 10;
-        p[7][10] = 10;
-        p[7][9] = 11;
-        p[7][8] = 11;
-        p[7][7] = 11;
-        p[7][6] = 10;
-        p[8][10] = 12;
-        p[8][9] = 10;
-        p[8][8] = 10;
-        p[8][7] = 10;
-        p[8][6] = 10;
-        p[9][8] = 12;
-        p[10][10] = 12;
-        p[10][6] = 12;
-        p[12][9] = 12;
-        p[12][8] = 12;
-        p[12][6] = 12;
-        p[13][10] = 12;
-        p[13][9] = 12;
-        p[13][8] = 12;
-        p[13][6] = 12;
-        return p;
-    }
-
-            private byte[][] createMonitoringTerminalPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[0][5] = 0;
-        p[1][5] = 0;
-        p[2][5] = 0;
-        p[3][5] = 11;
-        p[3][6] = 11;
-        p[3][7] = 11;
-        p[3][8] = 11;
-        p[3][9] = 11;
-        p[3][10] = 11;
-        p[3][11] = 11;
-        p[4][4] = 11;
-        p[4][5] = 11;
-        p[4][6] = 14;
-        p[4][7] = 14;
-        p[4][8] = 14;
-        p[4][9] = 14;
-        p[4][10] = 14;
-        p[4][11] = 11;
-        p[4][12] = 11;
-        p[5][4] = 11;
-        p[5][5] = 14;
-        p[5][6] = 0;
-        p[5][7] = 0;
-        p[5][8] = 0;
-        p[5][9] = 0;
-        p[5][10] = 0;
-        p[5][11] = 14;
-        p[5][12] = 11;
-        p[6][4] = 11;
-        p[6][5] = 14;
-        p[6][6] = 0;
-        p[6][7] = 0;
-        p[6][8] = 0;
-        p[6][9] = 0;
-        p[6][10] = 0;
-        p[6][11] = 14;
-        p[6][12] = 11;
-        p[7][4] = 11;
-        p[7][5] = 14;
-        p[7][6] = 0;
-        p[7][7] = 0;
-        p[7][8] = 0;
-        p[7][9] = 0;
-        p[7][10] = 0;
-        p[7][11] = 14;
-        p[7][12] = 11;
-        p[8][4] = 11;
-        p[8][5] = 14;
-        p[8][6] = 0;
-        p[8][7] = 0;
-        p[8][8] = 0;
-        p[8][9] = 0;
-        p[8][10] = 0;
-        p[8][11] = 14;
-        p[8][12] = 11;
-        p[9][4] = 11;
-        p[9][5] = 14;
-        p[9][6] = 0;
-        p[9][7] = 0;
-        p[9][8] = 0;
-        p[9][9] = 0;
-        p[9][10] = 0;
-        p[9][11] = 14;
-        p[9][12] = 11;
-        p[10][4] = 11;
-        p[10][5] = 11;
-        p[10][6] = 14;
-        p[10][7] = 14;
-        p[10][8] = 14;
-        p[10][9] = 14;
-        p[10][10] = 14;
-        p[10][11] = 11;
-        p[10][12] = 11;
-        p[11][4] = 11;
-        p[11][5] = 11;
-        p[11][6] = 14;
-        p[11][7] = 11;
-        p[11][8] = 11;
-        p[11][9] = 11;
-        p[11][10] = 11;
-        p[11][11] = 11;
-        p[11][12] = 11;
-        p[12][4] = 11;
-        p[12][5] = 14;
-        p[12][6] = 11;
-        p[12][7] = 14;
-        p[12][8] = 11;
-        p[12][9] = 11;
-        p[12][10] = 14;
-        p[12][11] = 11;
-        p[12][12] = 11;
-        p[13][4] = 11;
-        p[13][5] = 11;
-        p[13][6] = 14;
-        p[13][7] = 11;
-        p[13][8] = 11;
-        p[13][9] = 11;
-        p[13][10] = 14;
-        p[13][11] = 11;
-        p[13][12] = 11;
-        p[14][5] = 11;
-        p[14][6] = 11;
-        p[14][7] = 11;
-        p[14][8] = 11;
-        p[14][9] = 11;
-        p[14][10] = 11;
-        p[14][11] = 11;
-        return p;
-    }
-
-
-            private byte[][] createMonitoringTerminalPattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[3][10] = 10;
-        p[3][8] = 1;
-        p[3][5] = 1;
-        p[4][11] = 1;
-        p[4][10] = 11;
-        p[4][9] = 10;
-        p[4][8] = 10;
-        p[4][7] = 11;
-        p[4][6] = 10;
-        p[4][5] = 10;
-        p[4][4] = 15;
-        p[5][11] = 11;
-        p[5][4] = 10;
-        p[5][3] = 11;
-        p[6][11] = 10;
-        p[6][10] = 12;
-        p[6][9] = 12;
-        p[6][8] = 12;
-        p[6][7] = 12;
-        p[6][6] = 12;
-        p[6][4] = 10;
-        p[7][11] = 10;
-        p[7][9] = 12;
-        p[7][8] = 12;
-        p[7][7] = 12;
-        p[7][6] = 12;
-        p[7][4] = 10;
-        p[8][11] = 10;
-        p[8][4] = 10;
-        p[9][11] = 11;
-        p[9][8] = 12;
-        p[9][4] = 10;
-        p[10][11] = 15;
-        p[10][10] = 11;
-        p[10][9] = 11;
-        p[10][8] = 11;
-        p[10][7] = 11;
-        p[10][6] = 11;
-        p[10][5] = 11;
-        p[10][4] = 1;
-        p[11][11] = 11;
-        p[11][10] = 11;
-        p[11][9] = 11;
-        p[11][8] = 15;
-        p[11][7] = 1;
-        p[11][6] = 15;
-        p[11][5] = 10;
-        p[11][4] = 1;
-        p[12][11] = 11;
-        p[12][10] = 11;
-        p[12][9] = 10;
-        p[12][8] = 11;
-        p[12][7] = 1;
-        p[12][6] = 11;
-        p[12][5] = 10;
-        p[12][4] = 11;
-        p[12][3] = 11;
-        p[13][11] = 11;
-        p[13][10] = 1;
-        p[13][9] = 11;
-        p[13][8] = 1;
-        p[13][7] = 1;
-        p[13][6] = 1;
-        p[13][5] = 11;
-        p[13][4] = 1;
-        p[14][10] = 11;
-        p[14][9] = 11;
-        p[14][8] = 11;
-        p[14][7] = 11;
-        p[14][6] = 11;
-        p[14][5] = 11;
-        p[14][4] = 11;
-        return p;
-    }
-
-        private byte[][] createLockPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[1][5] = 11;
-        p[1][6] = 10;
-        p[1][7] = 10;
-        p[1][8] = 10;
-        p[1][9] = 10;
-        p[1][10] = 10;
-        p[2][4] = 10;
-        p[2][5] = 10;
-        p[2][6] = 10;
-        p[2][7] = 10;
-        p[2][8] = 10;
-        p[2][9] = 10;
-        p[2][10] = 10;
-        p[2][11] = 10;
-        p[3][3] = 11;
-        p[3][4] = 10;
-        p[3][5] = 10;
-        p[3][10] = 10;
-        p[3][11] = 10;
-        p[3][12] = 10;
-        p[4][3] = 10;
-        p[4][4] = 10;
-        p[4][11] = 10;
-        p[4][12] = 10;
-        p[5][3] = 10;
-        p[5][4] = 10;
-        p[5][11] = 10;
-        p[5][12] = 10;
-        p[6][3] = 10;
-        p[6][4] = 10;
-        p[6][11] = 10;
-        p[6][12] = 10;
-        p[7][2] = 10;
-        p[7][3] = 10;
-        p[7][4] = 10;
-        p[7][5] = 10;
-        p[7][6] = 10;
-        p[7][7] = 10;
-        p[7][8] = 10;
-        p[7][9] = 10;
-        p[7][10] = 10;
-        p[7][11] = 10;
-        p[7][12] = 10;
-        p[7][13] = 10;
-        p[8][2] = 10;
-        p[8][3] = 10;
-        p[8][4] = 10;
-        p[8][5] = 11;
-        p[8][6] = 11;
-        p[8][7] = 10;
-        p[8][8] = 10;
-        p[8][9] = 10;
-        p[8][10] = 10;
-        p[8][11] = 10;
-        p[8][12] = 10;
-        p[8][13] = 10;
-        p[9][2] = 10;
-        p[9][3] = 10;
-        p[9][4] = 10;
-        p[9][5] = 0;
-        p[9][6] = 0;
-        p[9][7] = 10;
-        p[9][8] = 10;
-        p[9][9] = 0;
-        p[9][10] = 0;
-        p[9][11] = 10;
-        p[9][12] = 10;
-        p[9][13] = 10;
-        p[10][2] = 10;
-        p[10][3] = 11;
-        p[10][4] = 11;
-        p[10][5] = 10;
-        p[10][6] = 0;
-        p[10][7] = 0;
-        p[10][8] = 0;
-        p[10][9] = 0;
-        p[10][10] = 10;
-        p[10][11] = 11;
-        p[10][12] = 10;
-        p[10][13] = 10;
-        p[11][2] = 10;
-        p[11][3] = 11;
-        p[11][4] = 11;
-        p[11][5] = 11;
-        p[11][6] = 10;
-        p[11][7] = 0;
-        p[11][8] = 0;
-        p[11][9] = 10;
-        p[11][10] = 11;
-        p[11][11] = 11;
-        p[11][12] = 10;
-        p[11][13] = 10;
-        p[12][2] = 10;
-        p[12][3] = 11;
-        p[12][4] = 11;
-        p[12][5] = 10;
-        p[12][6] = 10;
-        p[12][7] = 10;
-        p[12][8] = 10;
-        p[12][9] = 10;
-        p[12][10] = 11;
-        p[12][11] = 10;
-        p[12][12] = 10;
-        p[12][13] = 10;
-        p[13][2] = 10;
-        p[13][3] = 10;
-        p[13][4] = 10;
-        p[13][5] = 10;
-        p[13][6] = 10;
-        p[13][7] = 10;
-        p[13][8] = 10;
-        p[13][9] = 11;
-        p[13][10] = 10;
-        p[13][11] = 10;
-        p[13][12] = 10;
-        p[13][13] = 10;
-        p[14][2] = 10;
-        p[14][3] = 10;
-        p[14][4] = 10;
-        p[14][5] = 10;
-        p[14][6] = 10;
-        p[14][7] = 10;
-        p[14][8] = 11;
-        p[14][9] = 10;
-        p[14][10] = 10;
-        p[14][11] = 10;
-        p[14][12] = 10;
-        p[15][4] = 10;
-        p[15][5] = 10;
-        p[15][6] = 11;
-        p[15][7] = 11;
-        p[15][8] = 10;
-        p[15][9] = 10;
-        p[15][10] = 10;
-        p[15][11] = 10;
-        return p;
-    }
-
-
-        private byte[][] createLockPattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[1][10] = 11;
-        p[1][9] = 10;
-        p[1][8] = 10;
-        p[1][7] = 10;
-        p[1][6] = 10;
-        p[1][5] = 10;
-        p[2][11] = 10;
-        p[2][10] = 10;
-        p[2][9] = 12;
-        p[2][8] = 12;
-        p[2][7] = 10;
-        p[2][6] = 12;
-        p[2][5] = 10;
-        p[2][4] = 10;
-        p[3][12] = 11;
-        p[3][11] = 10;
-        p[3][10] = 12;
-        p[3][5] = 10;
-        p[3][4] = 10;
-        p[3][3] = 10;
-        p[4][12] = 10;
-        p[4][11] = 10;
-        p[4][4] = 10;
-        p[4][3] = 10;
-        p[5][12] = 10;
-        p[5][11] = 10;
-        p[5][4] = 12;
-        p[5][3] = 10;
-        p[6][4] = 12;
-        p[7][13] = 12;
-        p[7][12] = 10;
-        p[7][11] = 10;
-        p[7][10] = 12;
-        p[7][9] = 10;
-        p[7][8] = 10;
-        p[7][7] = 10;
-        p[7][6] = 12;
-        p[7][5] = 12;
-        p[7][4] = 10;
-        p[7][3] = 10;
-        p[7][2] = 12;
-        p[8][13] = 12;
-        p[8][12] = 10;
-        p[8][11] = 10;
-        p[8][10] = 11;
-        p[8][9] = 11;
-        p[8][8] = 10;
-        p[8][7] = 10;
-        p[8][6] = 10;
-        p[8][5] = 10;
-        p[8][4] = 10;
-        p[8][3] = 10;
-        p[8][2] = 12;
-        p[9][13] = 12;
-        p[9][12] = 10;
-        p[9][11] = 10;
-        p[9][8] = 10;
-        p[9][7] = 10;
-        p[9][4] = 10;
-        p[9][3] = 10;
-        p[9][2] = 12;
-        p[10][13] = 12;
-        p[10][12] = 11;
-        p[10][11] = 11;
-        p[10][10] = 10;
-        p[10][5] = 10;
-        p[10][4] = 11;
-        p[10][3] = 10;
-        p[10][2] = 12;
-        p[11][13] = 10;
-        p[11][12] = 11;
-        p[11][11] = 11;
-        p[11][10] = 11;
-        p[11][9] = 10;
-        p[11][6] = 10;
-        p[11][5] = 11;
-        p[11][4] = 11;
-        p[11][3] = 10;
-        p[11][2] = 10;
-        p[12][13] = 10;
-        p[12][12] = 11;
-        p[12][11] = 11;
-        p[12][10] = 10;
-        p[12][9] = 10;
-        p[12][8] = 10;
-        p[12][7] = 10;
-        p[12][6] = 10;
-        p[12][5] = 11;
-        p[12][4] = 10;
-        p[12][3] = 10;
-        p[12][2] = 12;
-        p[13][13] = 10;
-        p[13][12] = 10;
-        p[13][11] = 10;
-        p[13][10] = 10;
-        p[13][9] = 10;
-        p[13][8] = 10;
-        p[13][7] = 10;
-        p[13][6] = 11;
-        p[13][5] = 10;
-        p[13][4] = 10;
-        p[13][3] = 10;
-        p[13][2] = 12;
-        p[14][13] = 12;
-        p[14][12] = 10;
-        p[14][11] = 10;
-        p[14][10] = 10;
-        p[14][9] = 10;
-        p[14][8] = 10;
-        p[14][7] = 11;
-        p[14][6] = 10;
-        p[14][5] = 10;
-        p[14][4] = 10;
-        p[14][3] = 10;
-        p[15][11] = 10;
-        p[15][10] = 10;
-        p[15][9] = 11;
-        p[15][8] = 11;
-        p[15][7] = 10;
-        p[15][6] = 10;
-        p[15][5] = 10;
-        p[15][4] = 10;
-        return p;
-    }
-
-            private byte[][] createPocketWatchPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[1][4] = 5;
-        p[1][6] = 8;
-        p[1][7] = 8;
-        p[1][8] = 8;
-        p[2][2] = 5;
-        p[2][3] = 5;
-        p[2][5] = 5;
-        p[2][6] = 5;
-        p[2][7] = 8;
-        p[3][1] = 5;
-        p[3][6] = 8;
-        p[3][7] = 8;
-        p[3][8] = 8;
-        p[4][0] = 5;
-        p[4][4] = 8;
-        p[4][5] = 8;
-        p[4][6] = 5;
-        p[4][7] = 5;
-        p[4][8] = 5;
-        p[4][9] = 8;
-        p[4][10] = 8;
-        p[5][0] = 5;
-        p[5][3] = 8;
-        p[5][4] = 5;
-        p[5][5] = 5;
-        p[5][6] = 4;
-        p[5][7] = 4;
-        p[5][8] = 4;
-        p[5][9] = 5;
-        p[5][10] = 5;
-        p[5][11] = 8;
-        p[6][0] = 5;
-        p[6][3] = 8;
-        p[6][4] = 5;
-        p[6][5] = 4;
-        p[6][6] = 4;
-        p[6][7] = 4;
-        p[6][8] = 4;
-        p[6][9] = 8;
-        p[6][10] = 5;
-        p[6][11] = 8;
-        p[7][0] = 5;
-        p[7][2] = 8;
-        p[7][3] = 5;
-        p[7][4] = 0;
-        p[7][5] = 0;
-        p[7][6] = 4;
-        p[7][7] = 4;
-        p[7][8] = 8;
-        p[7][9] = 4;
-        p[7][10] = 4;
-        p[7][11] = 5;
-        p[7][12] = 8;
-        p[8][2] = 8;
-        p[8][3] = 5;
-        p[8][4] = 0;
-        p[8][5] = 0;
-        p[8][6] = 0;
-        p[8][7] = 8;
-        p[8][8] = 4;
-        p[8][9] = 4;
-        p[8][10] = 4;
-        p[8][11] = 5;
-        p[8][12] = 8;
-        p[9][2] = 8;
-        p[9][3] = 5;
-        p[9][4] = 0;
-        p[9][5] = 0;
-        p[9][6] = 0;
-        p[9][7] = 0;
-        p[9][8] = 5;
-        p[9][9] = 4;
-        p[9][10] = 4;
-        p[9][11] = 5;
-        p[9][12] = 8;
-        p[10][3] = 8;
-        p[10][4] = 5;
-        p[10][5] = 0;
-        p[10][6] = 0;
-        p[10][7] = 0;
-        p[10][8] = 0;
-        p[10][9] = 5;
-        p[10][10] = 5;
-        p[10][11] = 8;
-        p[11][3] = 8;
-        p[11][4] = 5;
-        p[11][5] = 5;
-        p[11][6] = 0;
-        p[11][7] = 0;
-        p[11][8] = 0;
-        p[11][9] = 5;
-        p[11][10] = 5;
-        p[11][11] = 8;
-        p[12][4] = 8;
-        p[12][5] = 8;
-        p[12][6] = 5;
-        p[12][7] = 5;
-        p[12][8] = 5;
-        p[12][9] = 8;
-        p[12][10] = 8;
-        p[13][6] = 8;
-        p[13][7] = 8;
-        p[13][8] = 8;
-        return p;
-    }
-
-
-            private byte[][] createPocketWatchPattern2() {
-        byte[][] p = createEmptyCanvas();
-        // 怀表 - 外壳橙色(8号)和黄色(5号)，内心圆形表盘蓝色(4号)
-        p[1][11] = 8;
-        p[1][9] = 5;
-        p[1][8] = 5;
-        p[1][7] = 5;
-        p[2][13] = 8;
-        p[2][12] = 8;
-        p[2][10] = 8;
-        p[2][9] = 8;
-        p[2][8] = 5;
-        p[3][14] = 8;
-        p[3][9] = 5;
-        p[3][8] = 5;
-        p[3][7] = 5;
-        p[4][15] = 8;
-        p[4][11] = 5;
-        p[4][10] = 5;
-        p[4][9] = 8;
-        p[4][8] = 8;
-        p[4][7] = 8;
-        p[4][6] = 5;
-        p[4][5] = 5;
-        p[5][15] = 8;
-        p[5][12] = 5;
-        p[5][11] = 8;
-        p[5][10] = 8;
-        p[5][6] = 8;
-        p[5][5] = 8;
-        p[5][4] = 5;
-        p[6][15] = 8;
-        p[6][12] = 5;
-        p[6][11] = 8;
-        p[6][9] = 4;  // 蓝色表盘
-        p[6][8] = 4;
-        p[6][7] = 4;
-        p[6][6] = 5;
-        p[6][5] = 8;
-        p[6][4] = 5;
-        p[7][15] = 8;
-        p[7][13] = 5;
-        p[7][12] = 8;
-        p[7][8] = 4;  // 蓝色表盘
-        p[7][7] = 5;
-        p[7][6] = 4;
-        p[7][4] = 5;
-        p[7][3] = 5;
-        p[8][13] = 5;
-        p[8][12] = 8;
-        p[8][8] = 8;
-        p[8][7] = 4;  // 蓝色表盘
-        p[8][6] = 4;
-        p[8][5] = 4;
-        p[8][4] = 5;
-        p[8][3] = 5;
-        p[9][13] = 5;
-        p[9][12] = 8;
-        p[9][7] = 5;
-        p[9][6] = 4;  // 蓝色表盘
-        p[9][5] = 4;
-        p[9][4] = 4;
-        p[9][3] = 5;
-        p[10][12] = 5;
-        p[10][11] = 8;
-        p[10][6] = 4;  // 蓝色表盘
-        p[10][5] = 4;
-        p[10][4] = 5;
-        p[11][12] = 5;
-        p[11][11] = 5;
-        p[11][10] = 5;
-        p[11][6] = 5;
-        p[11][5] = 5;
-        p[11][4] = 5;
-        p[12][11] = 5;
-        p[12][10] = 5;
-        p[12][9] = 5;
-        p[12][8] = 5;
-        p[12][7] = 5;
-        p[12][6] = 5;
-        p[12][5] = 5;
-        p[13][9] = 8;
-        p[13][8] = 8;
-        p[13][7] = 8;
-        return p;
-    }
-
-            private byte[][] createVitaminPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[0][4] = 0;
-        p[0][5] = 0;
-        p[0][6] = 0;
-        p[0][7] = 0;
-        p[0][8] = 0;
-        p[0][9] = 0;
-        p[0][10] = 0;
-        p[0][11] = 0;
-        p[1][3] = 0;
-        p[1][4] = 11;
-        p[1][5] = 10;
-        p[1][6] = 11;
-        p[1][7] = 10;
-        p[1][8] = 11;
-        p[1][9] = 10;
-        p[1][10] = 11;
-        p[1][11] = 10;
-        p[1][12] = 0;
-        p[2][3] = 0;
-        p[2][4] = 11;
-        p[2][5] = 10;
-        p[2][6] = 11;
-        p[2][7] = 10;
-        p[2][8] = 11;
-        p[2][9] = 10;
-        p[2][10] = 11;
-        p[2][11] = 10;
-        p[2][12] = 0;
-        p[3][3] = 0;
-        p[3][4] = 0;
-        p[3][5] = 0;
-        p[3][6] = 0;
-        p[3][7] = 0;
-        p[3][8] = 0;
-        p[3][9] = 0;
-        p[3][10] = 0;
-        p[3][11] = 0;
-        p[3][12] = 0;
-        p[4][4] = 0;
-        p[4][5] = 11;
-        p[4][6] = 11;
-        p[4][7] = 11;
-        p[4][8] = 11;
-        p[4][9] = 11;
-        p[4][10] = 11;
-        p[4][11] = 0;
-        p[5][3] = 10;
-        p[5][4] = 11;
-        p[5][5] = 11;
-        p[5][6] = 11;
-        p[5][7] = 11;
-        p[5][8] = 11;
-        p[5][9] = 11;
-        p[5][10] = 11;
-        p[5][11] = 11;
-        p[5][12] = 10;
-        p[6][2] = 10;
-        p[6][3] = 11;
-        p[6][4] = 11;
-        p[6][5] = 11;
-        p[6][6] = 11;
-        p[6][7] = 11;
-        p[6][8] = 11;
-        p[6][9] = 11;
-        p[6][10] = 11;
-        p[6][11] = 11;
-        p[6][12] = 11;
-        p[6][13] = 10;
-        p[7][2] = 10;
-        p[7][3] = 5;
-        p[7][4] = 5;
-        p[7][5] = 5;
-        p[7][6] = 8;
-        p[7][7] = 8;
-        p[7][8] = 8;
-        p[7][9] = 8;
-        p[7][10] = 5;
-        p[7][11] = 5;
-        p[7][12] = 5;
-        p[7][13] = 10;
-        p[8][2] = 10;
-        p[8][3] = 5;
-        p[8][4] = 5;
-        p[8][5] = 5;
-        p[8][6] = 8;
-        p[8][7] = 5;
-        p[8][8] = 5;
-        p[8][9] = 8;
-        p[8][10] = 5;
-        p[8][11] = 5;
-        p[8][12] = 5;
-        p[8][13] = 10;
-        p[9][2] = 10;
-        p[9][3] = 5;
-        p[9][4] = 5;
-        p[9][5] = 5;
-        p[9][6] = 8;
-        p[9][7] = 5;
-        p[9][8] = 5;
-        p[9][9] = 5;
-        p[9][10] = 5;
-        p[9][11] = 5;
-        p[9][12] = 5;
-        p[9][13] = 10;
-        p[10][2] = 10;
-        p[10][3] = 5;
-        p[10][4] = 5;
-        p[10][5] = 5;
-        p[10][6] = 8;
-        p[10][7] = 5;
-        p[10][8] = 5;
-        p[10][9] = 8;
-        p[10][10] = 5;
-        p[10][11] = 5;
-        p[10][12] = 5;
-        p[10][13] = 10;
-        p[11][2] = 10;
-        p[11][3] = 5;
-        p[11][4] = 5;
-        p[11][5] = 5;
-        p[11][6] = 8;
-        p[11][7] = 8;
-        p[11][8] = 8;
-        p[11][9] = 8;
-        p[11][10] = 5;
-        p[11][11] = 5;
-        p[11][12] = 5;
-        p[11][13] = 10;
-        p[12][2] = 10;
-        p[12][3] = 11;
-        p[12][4] = 11;
-        p[12][5] = 11;
-        p[12][6] = 11;
-        p[12][7] = 11;
-        p[12][8] = 11;
-        p[12][9] = 11;
-        p[12][10] = 11;
-        p[12][11] = 11;
-        p[12][12] = 11;
-        p[12][13] = 10;
-        p[13][2] = 10;
-        p[13][3] = 11;
-        p[13][4] = 11;
-        p[13][5] = 11;
-        p[13][6] = 11;
-        p[13][7] = 11;
-        p[13][8] = 11;
-        p[13][9] = 11;
-        p[13][10] = 11;
-        p[13][11] = 11;
-        p[13][12] = 11;
-        p[13][13] = 10;
-        p[14][3] = 10;
-        p[14][4] = 10;
-        p[14][5] = 10;
-        p[14][6] = 10;
-        p[14][7] = 10;
-        p[14][8] = 10;
-        p[14][9] = 10;
-        p[14][10] = 10;
-        p[14][11] = 10;
-        p[14][12] = 10;
-        return p;
-    }
-
-
-            private byte[][] createVitaminPattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[1][11] = 12;
-        p[1][10] = 10;
-        p[1][9] = 11;
-        p[1][8] = 11;
-        p[1][7] = 11;
-        p[1][6] = 10;
-        p[1][5] = 11;
-        p[1][4] = 10;
-        p[2][10] = 10;
-        p[2][9] = 11;
-        p[2][8] = 10;
-        p[2][7] = 11;
-        p[2][6] = 10;
-        p[2][5] = 11;
-        p[2][4] = 10;
-        p[4][10] = 11;
-        p[4][9] = 10;
-        p[4][8] = 11;
-        p[4][7] = 10;
-        p[4][6] = 10;
-        p[4][5] = 10;
-        p[5][12] = 10;
-        p[5][11] = 11;
-        p[5][10] = 11;
-        p[5][9] = 11;
-        p[5][8] = 11;
-        p[5][7] = 11;
-        p[5][6] = 11;
-        p[5][5] = 11;
-        p[5][4] = 11;
-        p[5][3] = 10;
-        p[6][13] = 10;
-        p[6][12] = 11;
-        p[6][11] = 11;
-        p[6][10] = 11;
-        p[6][9] = 11;
-        p[6][8] = 11;
-        p[6][7] = 11;
-        p[6][6] = 11;
-        p[6][5] = 11;
-        p[6][4] = 11;
-        p[6][3] = 11;
-        p[6][2] = 10;
-        p[7][13] = 10;
-        p[7][12] = 12;
-        p[7][11] = 13;
-        p[7][10] = 13;
-        p[7][9] = 8;
-        p[7][8] = 8;
-        p[7][7] = 8;
-        p[7][6] = 8;
-        p[7][5] = 13;
-        p[7][4] = 13;
-        p[7][3] = 13;
-        p[7][2] = 10;
-        p[8][13] = 10;
-        p[8][12] = 12;
-        p[8][11] = 13;
-        p[8][10] = 13;
-        p[8][9] = 8;
-        p[8][8] = 13;
-        p[8][7] = 13;
-        p[8][6] = 8;
-        p[8][5] = 13;
-        p[8][4] = 13;
-        p[8][3] = 13;
-        p[8][2] = 10;
-        p[9][13] = 10;
-        p[9][12] = 12;
-        p[9][11] = 13;
-        p[9][10] = 13;
-        p[9][9] = 8;
-        p[9][8] = 13;
-        p[9][7] = 13;
-        p[9][6] = 13;
-        p[9][5] = 13;
-        p[9][4] = 13;
-        p[9][3] = 13;
-        p[9][2] = 10;
-        p[10][13] = 10;
-        p[10][12] = 12;
-        p[10][11] = 13;
-        p[10][10] = 13;
-        p[10][9] = 8;
-        p[10][8] = 13;
-        p[10][7] = 13;
-        p[10][6] = 8;
-        p[10][5] = 13;
-        p[10][4] = 13;
-        p[10][3] = 13;
-        p[10][2] = 10;
-        p[11][13] = 10;
-        p[11][12] = 12;
-        p[11][11] = 13;
-        p[11][10] = 13;
-        p[11][9] = 8;
-        p[11][8] = 8;
-        p[11][7] = 8;
-        p[11][6] = 8;
-        p[11][5] = 13;
-        p[11][4] = 13;
-        p[11][3] = 13;
-        p[11][2] = 10;
-        p[12][13] = 10;
-        p[12][12] = 11;
-        p[12][11] = 10;
-        p[12][10] = 11;
-        p[12][9] = 11;
-        p[12][8] = 10;
-        p[12][7] = 10;
-        p[12][6] = 11;
-        p[12][5] = 11;
-        p[12][4] = 11;
-        p[12][3] = 10;
-        p[12][2] = 10;
-        p[13][12] = 10;
-        p[13][11] = 10;
-        p[13][10] = 11;
-        p[13][9] = 11;
-        p[13][8] = 10;
-        p[13][7] = 10;
-        p[13][6] = 11;
-        p[13][5] = 11;
-        p[13][4] = 11;
-        p[13][3] = 10;
-        return p;
-    }
-
-            private byte[][] createFireAxePattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[1][9] = 12;
-        p[1][10] = 12;
-        p[2][8] = 12;
-        p[2][9] = 1;
-        p[2][10] = 1;
-        p[2][11] = 12;
-        p[3][7] = 12;
-        p[3][8] = 1;
-        p[3][9] = 2;
-        p[3][10] = 2;
-        p[3][11] = 12;
-        p[4][6] = 12;
-        p[4][7] = 1;
-        p[4][8] = 2;
-        p[4][9] = 2;
-        p[4][10] = 2;
-        p[4][11] = 12;
-        p[4][12] = 12;
-        p[5][6] = 12;
-        p[5][7] = 1;
-        p[5][8] = 2;
-        p[5][9] = 2;
-        p[5][10] = 2;
-        p[5][11] = 2;
-        p[5][12] = 12;
-        p[6][7] = 12;
-        p[6][8] = 12;
-        p[6][9] = 12;
-        p[6][10] = 2;
-        p[6][11] = 2;
-        p[6][12] = 2;
-        p[6][13] = 12;
-        p[7][8] = 8;
-        p[7][9] = 8;
-        p[7][10] = 12;
-        p[7][11] = 2;
-        p[7][12] = 2;
-        p[7][13] = 12;
-        p[8][7] = 8;
-        p[8][8] = 8;
-        p[8][9] = 8;
-        p[8][11] = 12;
-        p[8][12] = 12;
-        p[9][6] = 8;
-        p[9][7] = 8;
-        p[9][8] = 8;
-        p[10][5] = 8;
-        p[10][6] = 8;
-        p[10][7] = 8;
-        p[11][4] = 15;
-        p[11][5] = 15;
-        p[11][6] = 8;
-        p[12][3] = 15;
-        p[12][4] = 15;
-        p[12][5] = 15;
-        p[13][2] = 15;
-        p[13][3] = 15;
-        p[13][4] = 15;
-        p[14][2] = 15;
-        p[14][3] = 15;
-        return p;
-    }
-
-
-            private byte[][] createFireAxePattern2() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[1][9] = 12;
-        p[1][10] = 12;
-        p[2][8] = 12;
-        p[2][9] = 1;
-        p[2][10] = 1;
-        p[2][11] = 12;
-        p[3][7] = 12;
-        p[3][8] = 1;
-        p[3][9] = 2;
-        p[3][10] = 2;
-        p[3][11] = 12;
-        p[4][6] = 12;
-        p[4][7] = 1;
-        p[4][8] = 2;
-        p[4][9] = 2;
-        p[4][10] = 2;
-        p[4][11] = 12;
-        p[4][12] = 12;
-        p[5][6] = 12;
-        p[5][7] = 1;
-        p[5][8] = 2;
-        p[5][9] = 2;
-        p[5][10] = 2;
-        p[5][11] = 2;
-        p[5][12] = 12;
-        p[6][7] = 12;
-        p[6][8] = 12;
-        p[6][9] = 12;
-        p[6][10] = 2;
-        p[6][11] = 2;
-        p[6][12] = 2;
-        p[6][13] = 12;
-        p[7][8] = 5;
-        p[7][9] = 5;
-        p[7][10] = 12;
-        p[7][11] = 2;
-        p[7][12] = 2;
-        p[7][13] = 12;
-        p[8][7] = 5;
-        p[8][8] = 5;
-        p[8][9] = 5;
-        p[8][11] = 12;
-        p[8][12] = 12;
-        p[9][6] = 5;
-        p[9][7] = 5;
-        p[9][8] = 5;
-        p[10][5] = 5;
-        p[10][6] = 5;
-        p[10][7] = 5;
-        p[11][4] = 15;
-        p[11][5] = 15;
-        p[11][6] = 5;
-        p[12][3] = 15;
-        p[12][4] = 15;
-        p[12][5] = 15;
-        p[13][2] = 15;
-        p[13][3] = 15;
-        p[13][4] = 15;
-        p[14][2] = 15;
-        p[14][3] = 15;
-        return p;
-    }
-
-
-        private byte[][] createThrowingKnifePattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[1][13] = 10;
-        p[1][14] = 10;
-        p[2][12] = 10;
-        p[2][13] = 11;
-        p[2][14] = 10;
-        p[3][11] = 10;
-        p[3][12] = 11;
-        p[3][13] = 10;
-        p[4][10] = 10;
-        p[4][11] = 11;
-        p[4][12] = 10;
-        p[5][8] = 10;
-        p[5][9] = 10;
-        p[5][10] = 11;
-        p[5][11] = 10;
-        p[6][7] = 10;
-        p[6][8] = 11;
-        p[6][9] = 11;
-        p[6][10] = 10;
-        p[7][6] = 10;
-        p[7][7] = 11;
-        p[7][8] = 10;
-        p[7][9] = 11;
-        p[7][10] = 10;
-        p[8][3] = 15;
-        p[8][5] = 10;
-        p[8][6] = 11;
-        p[8][7] = 10;
-        p[8][8] = 11;
-        p[8][9] = 10;
-        p[9][2] = 15;
-        p[9][3] = 15;
-        p[9][5] = 10;
-        p[9][6] = 10;
-        p[9][7] = 11;
-        p[9][8] = 10;
-        p[10][2] = 15;
-        p[10][3] = 15;
-        p[10][4] = 15;
-        p[10][5] = 10;
-        p[10][6] = 10;
-        p[10][7] = 10;
-        p[11][3] = 15;
-        p[11][4] = 15;
-        p[11][5] = 15;
-        p[12][2] = 15;
-        p[12][3] = 15;
-        p[12][4] = 15;
-        p[12][5] = 15;
-        p[12][6] = 15;
-        p[12][7] = 15;
-        p[13][1] = 15;
-        p[13][2] = 15;
-        p[13][3] = 15;
-        p[13][5] = 15;
-        p[13][6] = 15;
-        p[14][2] = 15;
-        return p;
-    }
-
-
-        private byte[][] createThrowingKnifePattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[1][2] = 12;
-        p[1][1] = 12;
-        p[2][3] = 10;
-        p[2][2] = 11;
-        p[2][1] = 12;
-        p[3][4] = 10;
-        p[3][3] = 11;
-        p[3][2] = 10;
-        p[4][5] = 10;
-        p[4][4] = 11;
-        p[4][3] = 10;
-        p[5][7] = 12;
-        p[5][6] = 10;
-        p[5][5] = 11;
-        p[5][4] = 10;
-        p[6][8] = 10;
-        p[6][7] = 11;
-        p[6][6] = 11;
-        p[6][5] = 10;
-        p[7][9] = 10;
-        p[7][8] = 11;
-        p[7][7] = 10;
-        p[7][6] = 11;
-        p[7][5] = 12;
-        p[8][10] = 12;
-        p[8][9] = 11;
-        p[8][8] = 10;
-        p[8][7] = 11;
-        p[8][6] = 10;
-        p[9][12] = 12;
-        p[9][10] = 12;
-        p[9][9] = 10;
-        p[9][8] = 11;
-        p[9][7] = 10;
-        p[10][13] = 12;
-        p[10][12] = 12;
-        p[10][11] = 12;
-        p[10][10] = 12;
-        p[10][9] = 12;
-        p[10][8] = 12;
-        p[11][12] = 12;
-        p[11][11] = 12;
-        p[11][10] = 12;
-        p[12][13] = 12;
-        p[12][12] = 12;
-        p[12][11] = 12;
-        p[12][10] = 12;
-        p[12][9] = 12;
-        p[13][14] = 12;
-        p[13][13] = 12;
-        p[13][12] = 12;
-        p[14][13] = 12;
-        return p;
-    }
-
-        private byte[][] createRopePattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[0][11] = 15;
-        p[0][12] = 15;
-        p[1][9] = 15;
-        p[1][10] = 15;
-        p[1][11] = 8;
-        p[1][12] = 8;
-        p[1][13] = 15;
-        p[1][14] = 15;
-        p[2][8] = 15;
-        p[2][9] = 15;
-        p[2][10] = 8;
-        p[2][11] = 0;
-        p[2][12] = 0;
-        p[2][13] = 8;
-        p[2][14] = 15;
-        p[2][15] = 15;
-        p[3][8] = 15;
-        p[3][9] = 8;
-        p[3][10] = 0;
-        p[3][11] = 8;
-        p[3][12] = 15;
-        p[3][13] = 12;
-        p[3][14] = 8;
-        p[3][15] = 15;
-        p[4][7] = 15;
-        p[4][8] = 8;
-        p[4][9] = 12;
-        p[4][10] = 8;
-        p[4][11] = 12;
-        p[4][12] = 12;
-        p[4][13] = 12;
-        p[4][14] = 8;
-        p[4][15] = 15;
-        p[5][6] = 15;
-        p[5][7] = 15;
-        p[5][8] = 15;
-        p[5][9] = 8;
-        p[5][10] = 12;
-        p[5][11] = 12;
-        p[5][13] = 12;
-        p[5][14] = 8;
-        p[5][15] = 15;
-        p[6][5] = 15;
-        p[6][6] = 15;
-        p[6][7] = 15;
-        p[6][8] = 15;
-        p[6][9] = 15;
-        p[6][10] = 8;
-        p[6][11] = 8;
-        p[6][12] = 12;
-        p[6][13] = 8;
-        p[6][14] = 15;
-        p[7][5] = 15;
-        p[7][6] = 8;
-        p[7][7] = 8;
-        p[7][8] = 15;
-        p[7][9] = 15;
-        p[7][10] = 15;
-        p[7][11] = 15;
-        p[7][12] = 15;
-        p[7][13] = 15;
-        p[8][3] = 15;
-        p[8][4] = 15;
-        p[8][5] = 15;
-        p[8][6] = 15;
-        p[8][7] = 15;
-        p[8][8] = 8;
-        p[8][9] = 15;
-        p[8][10] = 15;
-        p[8][11] = 15;
-        p[8][12] = 15;
-        p[9][2] = 15;
-        p[9][3] = 8;
-        p[9][4] = 8;
-        p[9][5] = 15;
-        p[9][6] = 15;
-        p[9][7] = 15;
-        p[9][8] = 8;
-        p[9][9] = 8;
-        p[9][10] = 15;
-        p[10][1] = 15;
-        p[10][2] = 8;
-        p[10][3] = 15;
-        p[10][4] = 15;
-        p[10][5] = 15;
-        p[10][6] = 15;
-        p[10][7] = 15;
-        p[10][8] = 15;
-        p[10][9] = 15;
-        p[10][10] = 15;
-        p[11][1] = 15;
-        p[11][2] = 8;
-        p[11][3] = 15;
-        p[11][4] = 8;
-        p[11][5] = 8;
-        p[11][6] = 15;
-        p[11][7] = 15;
-        p[11][8] = 15;
-        p[11][9] = 15;
-        p[12][0] = 15;
-        p[12][1] = 8;
-        p[12][2] = 15;
-        p[12][3] = 15;
-        p[12][4] = 15;
-        p[12][5] = 15;
-        p[12][6] = 8;
-        p[12][7] = 15;
-        p[13][0] = 15;
-        p[13][1] = 8;
-        p[13][2] = 15;
-        p[13][3] = 15;
-        p[13][4] = 15;
-        p[13][5] = 8;
-        p[13][6] = 15;
-        p[13][7] = 15;
-        p[14][0] = 15;
-        p[14][1] = 8;
-        p[14][2] = 8;
-        p[14][3] = 8;
-        p[14][4] = 8;
-        p[14][5] = 15;
-        p[14][6] = 15;
-        p[15][1] = 15;
-        p[15][2] = 15;
-        p[15][3] = 15;
-        p[15][4] = 15;
-        return p;
-    }
-
-
-        private byte[][] createRopePattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[0][4] = 12;
-        p[0][3] = 12;
-        p[1][6] = 12;
-        p[1][5] = 12;
-        p[1][4] = 10;
-        p[1][3] = 10;
-        p[1][2] = 12;
-        p[1][1] = 12;
-        p[2][7] = 12;
-        p[2][6] = 10;
-        p[2][5] = 10;
-        p[2][4] = 12;
-        p[2][3] = 12;
-        p[2][2] = 10;
-        p[2][1] = 12;
-        p[2][0] = 12;
-        p[3][7] = 12;
-        p[3][6] = 10;
-        p[3][5] = 12;
-        p[3][4] = 10;
-        p[3][3] = 12;
-        p[3][2] = 12;
-        p[3][1] = 10;
-        p[3][0] = 12;
-        p[4][8] = 12;
-        p[4][7] = 10;
-        p[4][6] = 12;
-        p[4][5] = 10;
-        p[4][4] = 12;
-        p[4][3] = 12;
-        p[4][2] = 12;
-        p[4][1] = 10;
-        p[4][0] = 12;
-        p[5][9] = 12;
-        p[5][8] = 12;
-        p[5][7] = 12;
-        p[5][6] = 10;
-        p[5][5] = 12;
-        p[5][4] = 12;
-        p[5][2] = 12;
-        p[5][1] = 10;
-        p[5][0] = 12;
-        p[6][10] = 12;
-        p[6][9] = 12;
-        p[6][8] = 12;
-        p[6][7] = 12;
-        p[6][6] = 12;
-        p[6][5] = 10;
-        p[6][4] = 10;
-        p[6][3] = 12;
-        p[6][2] = 10;
-        p[6][1] = 12;
-        p[7][10] = 12;
-        p[7][9] = 10;
-        p[7][8] = 10;
-        p[7][7] = 12;
-        p[7][6] = 12;
-        p[7][5] = 12;
-        p[7][4] = 12;
-        p[7][3] = 12;
-        p[7][2] = 12;
-        p[7][1] = 12;
-        p[8][12] = 12;
-        p[8][11] = 12;
-        p[8][10] = 12;
-        p[8][9] = 12;
-        p[8][8] = 12;
-        p[8][7] = 10;
-        p[8][6] = 12;
-        p[8][5] = 12;
-        p[8][4] = 12;
-        p[8][3] = 12;
-        p[9][13] = 12;
-        p[9][12] = 10;
-        p[9][11] = 10;
-        p[9][10] = 12;
-        p[9][9] = 12;
-        p[9][8] = 12;
-        p[9][7] = 12;
-        p[9][6] = 12;
-        p[9][5] = 12;
-        p[10][14] = 12;
-        p[10][13] = 10;
-        p[10][12] = 12;
-        p[10][11] = 12;
-        p[10][10] = 12;
-        p[10][9] = 12;
-        p[10][8] = 12;
-        p[10][7] = 12;
-        p[10][6] = 12;
-        p[10][5] = 12;
-        p[11][14] = 12;
-        p[11][13] = 12;
-        p[11][12] = 12;
-        p[11][11] = 10;
-        p[11][10] = 10;
-        p[11][9] = 12;
-        p[11][8] = 12;
-        p[11][7] = 12;
-        p[11][6] = 12;
-        p[12][15] = 12;
-        p[12][14] = 12;
-        p[12][13] = 12;
-        p[12][12] = 12;
-        p[12][11] = 12;
-        p[12][10] = 12;
-        p[12][9] = 10;
-        p[12][8] = 12;
-        p[13][15] = 12;
-        p[13][14] = 10;
-        p[13][13] = 12;
-        p[13][12] = 12;
-        p[13][11] = 12;
-        p[13][10] = 10;
-        p[13][9] = 12;
-        p[13][8] = 12;
-        p[14][15] = 12;
-        p[14][14] = 12;
-        p[14][13] = 10;
-        p[14][12] = 10;
-        p[14][11] = 10;
-        p[14][10] = 12;
-        p[14][9] = 12;
-        p[15][14] = 12;
-        p[15][13] = 12;
-        p[15][12] = 12;
-        p[15][11] = 12;
-        return p;
-    }
-
-            private byte[][] createExtinguisherPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[1][8] = 10;
-        p[1][9] = 11;
-        p[1][10] = 11;
-        p[2][7] = 10;
-        p[2][8] = 11;
-        p[2][9] = 11;
-        p[3][6] = 10;
-        p[3][7] = 10;
-        p[3][8] = 10;
-        p[3][9] = 10;
-        p[3][10] = 10;
-        p[4][5] = 10;
-        p[4][6] = 10;
-        p[4][7] = 12;
-        p[4][8] = 12;
-        p[4][9] = 12;
-        p[4][10] = 10;
-        p[5][5] = 10;
-        p[5][6] = 12;
-        p[5][7] = 2;
-        p[5][8] = 2;
-        p[5][9] = 2;
-        p[5][10] = 12;
-        p[6][5] = 10;
-        p[6][6] = 12;
-        p[6][7] = 2;
-        p[6][8] = 2;
-        p[6][9] = 2;
-        p[6][10] = 12;
-        p[7][5] = 10;
-        p[7][6] = 12;
-        p[7][7] = 2;
-        p[7][8] = 2;
-        p[7][9] = 2;
-        p[7][10] = 12;
-        p[8][4] = 10;
-        p[8][5] = 10;
-        p[8][6] = 12;
-        p[8][7] = 2;
-        p[8][8] = 2;
-        p[8][9] = 2;
-        p[8][10] = 12;
-        p[9][0] = 10;
-        p[9][2] = 10;
-        p[9][3] = 10;
-        p[9][4] = 10;
-        p[9][6] = 12;
-        p[9][7] = 2;
-        p[9][8] = 2;
-        p[9][9] = 2;
-        p[9][10] = 12;
-        p[10][0] = 10;
-        p[10][1] = 10;
-        p[10][2] = 10;
-        p[10][3] = 10;
-        p[10][6] = 12;
-        p[10][7] = 2;
-        p[10][8] = 2;
-        p[10][9] = 2;
-        p[10][10] = 12;
-        p[11][6] = 12;
-        p[11][7] = 2;
-        p[11][8] = 2;
-        p[11][9] = 2;
-        p[11][10] = 12;
-        p[12][6] = 12;
-        p[12][7] = 2;
-        p[12][8] = 2;
-        p[12][9] = 2;
-        p[12][10] = 12;
-        p[13][6] = 12;
-        p[13][7] = 2;
-        p[13][8] = 2;
-        p[13][9] = 2;
-        p[13][10] = 12;
-        p[14][6] = 12;
-        p[14][7] = 2;
-        p[14][8] = 2;
-        p[14][9] = 2;
-        p[14][10] = 12;
-        p[15][7] = 12;
-        p[15][8] = 12;
-        p[15][9] = 12;
-        return p;
-    }
-
-
-            private byte[][] createExtinguisherPattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[1][7] = 10;
-        p[1][6] = 11;
-        p[1][5] = 11;
-        p[2][8] = 10;
-        p[2][7] = 11;
-        p[2][6] = 11;
-        p[3][9] = 12;
-        p[3][8] = 10;
-        p[3][7] = 10;
-        p[3][6] = 10;
-        p[3][5] = 10;
-        p[4][10] = 10;
-        p[4][9] = 12;
-        p[4][8] = 12;
-        p[4][7] = 12;
-        p[4][6] = 12;
-        p[4][5] = 12;
-        p[5][10] = 12;
-        p[5][9] = 12;
-        p[5][8] = 12;
-        p[5][7] = 2;
-        p[5][6] = 2;
-        p[5][5] = 12;
-        p[6][10] = 12;
-        p[6][9] = 12;
-        p[6][8] = 2;
-        p[6][7] = 2;
-        p[6][6] = 2;
-        p[6][5] = 12;
-        p[7][10] = 12;
-        p[7][9] = 12;
-        p[7][8] = 2;
-        p[7][7] = 2;
-        p[7][6] = 2;
-        p[7][5] = 12;
-        p[8][11] = 10;
-        p[8][10] = 12;
-        p[8][9] = 12;
-        p[8][8] = 2;
-        p[8][7] = 2;
-        p[8][6] = 2;
-        p[8][5] = 12;
-        p[9][15] = 10;
-        p[9][13] = 10;
-        p[9][12] = 10;
-        p[9][11] = 12;
-        p[9][9] = 12;
-        p[9][8] = 2;
-        p[9][7] = 2;
-        p[9][6] = 2;
-        p[9][5] = 12;
-        p[10][15] = 10;
-        p[10][14] = 10;
-        p[10][13] = 12;
-        p[10][12] = 10;
-        p[10][9] = 12;
-        p[10][8] = 2;
-        p[10][7] = 2;
-        p[10][6] = 2;
-        p[10][5] = 2;
-        p[11][9] = 12;
-        p[11][8] = 2;
-        p[11][7] = 2;
-        p[11][6] = 2;
-        p[11][5] = 2;
-        p[12][9] = 12;
-        p[12][8] = 2;
-        p[12][7] = 2;
-        p[12][6] = 2;
-        p[12][5] = 12;
-        p[13][9] = 12;
-        p[13][8] = 10;
-        p[13][7] = 10;
-        p[13][6] = 11;
-        p[13][5] = 10;
-        p[14][9] = 12;
-        p[14][8] = 12;
-        p[14][7] = 12;
-        p[14][6] = 12;
-        p[14][5] = 12;
-        p[15][8] = 12;
-        p[15][7] = 12;
-        p[15][6] = 12;
-        return p;
-    }
-
-        private byte[][] createPassbookPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[1][7] = 11;
-        p[1][8] = 11;
-        p[2][6] = 11;
-        p[2][7] = 1;
-        p[2][8] = 1;
-        p[2][9] = 11;
-        p[3][5] = 11;
-        p[3][6] = 1;
-        p[3][7] = 1;
-        p[3][8] = 1;
-        p[3][9] = 1;
-        p[3][10] = 11;
-        p[4][4] = 11;
-        p[4][5] = 1;
-        p[4][6] = 1;
-        p[4][7] = 1;
-        p[4][8] = 1;
-        p[4][9] = 1;
-        p[4][10] = 1;
-        p[4][11] = 11;
-        p[5][3] = 11;
-        p[5][4] = 1;
-        p[5][5] = 1;
-        p[5][6] = 1;
-        p[5][7] = 1;
-        p[5][8] = 1;
-        p[5][9] = 1;
-        p[5][10] = 1;
-        p[5][11] = 1;
-        p[5][12] = 11;
-        p[6][3] = 11;
-        p[6][4] = 11;
-        p[6][5] = 1;
-        p[6][6] = 1;
-        p[6][7] = 1;
-        p[6][8] = 1;
-        p[6][9] = 1;
-        p[6][10] = 1;
-        p[6][11] = 11;
-        p[6][12] = 11;
-        p[7][2] = 11;
-        p[7][3] = 1;
-        p[7][4] = 11;
-        p[7][5] = 1;
-        p[7][6] = 1;
-        p[7][7] = 1;
-        p[7][8] = 1;
-        p[7][9] = 1;
-        p[7][10] = 1;
-        p[7][11] = 11;
-        p[7][12] = 1;
-        p[7][13] = 11;
-        p[8][2] = 11;
-        p[8][3] = 1;
-        p[8][4] = 1;
-        p[8][5] = 11;
-        p[8][6] = 1;
-        p[8][7] = 1;
-        p[8][8] = 1;
-        p[8][9] = 1;
-        p[8][10] = 11;
-        p[8][11] = 1;
-        p[8][12] = 1;
-        p[8][13] = 11;
-        p[9][2] = 11;
-        p[9][3] = 1;
-        p[9][4] = 1;
-        p[9][5] = 1;
-        p[9][6] = 11;
-        p[9][7] = 1;
-        p[9][8] = 1;
-        p[9][9] = 11;
-        p[9][10] = 1;
-        p[9][11] = 1;
-        p[9][12] = 1;
-        p[9][13] = 11;
-        p[10][2] = 11;
-        p[10][3] = 1;
-        p[10][4] = 1;
-        p[10][5] = 1;
-        p[10][6] = 1;
-        p[10][7] = 11;
-        p[10][8] = 11;
-        p[10][9] = 1;
-        p[10][10] = 1;
-        p[10][11] = 1;
-        p[10][12] = 1;
-        p[10][13] = 11;
-        p[11][2] = 11;
-        p[11][3] = 1;
-        p[11][4] = 1;
-        p[11][5] = 1;
-        p[11][6] = 11;
-        p[11][7] = 1;
-        p[11][8] = 1;
-        p[11][9] = 11;
-        p[11][10] = 1;
-        p[11][11] = 1;
-        p[11][12] = 1;
-        p[11][13] = 11;
-        p[12][2] = 11;
-        p[12][3] = 1;
-        p[12][4] = 1;
-        p[12][5] = 11;
-        p[12][6] = 1;
-        p[12][7] = 1;
-        p[12][8] = 1;
-        p[12][9] = 1;
-        p[12][10] = 11;
-        p[12][11] = 1;
-        p[12][12] = 1;
-        p[12][13] = 11;
-        p[13][2] = 11;
-        p[13][3] = 11;
-        p[13][4] = 11;
-        p[13][5] = 1;
-        p[13][6] = 1;
-        p[13][7] = 1;
-        p[13][8] = 1;
-        p[13][9] = 1;
-        p[13][10] = 1;
-        p[13][11] = 11;
-        p[13][12] = 11;
-        p[13][13] = 11;
-        p[14][3] = 11;
-        p[14][4] = 11;
-        p[14][5] = 11;
-        p[14][6] = 11;
-        p[14][7] = 11;
-        p[14][8] = 11;
-        p[14][9] = 11;
-        p[14][10] = 11;
-        p[14][11] = 11;
-        p[14][12] = 11;
-        return p;
-    }
-
-
-        private byte[][] createPassbookPattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[1][8] = 11;
-        p[1][7] = 11;
-        p[2][9] = 11;
-        p[2][8] = 1;
-        p[2][7] = 1;
-        p[2][6] = 11;
-        p[3][10] = 11;
-        p[3][9] = 1;
-        p[3][8] = 1;
-        p[3][7] = 1;
-        p[3][6] = 1;
-        p[3][5] = 11;
-        p[4][11] = 11;
-        p[4][10] = 15;
-        p[4][9] = 1;
-        p[4][8] = 1;
-        p[4][7] = 1;
-        p[4][6] = 1;
-        p[4][5] = 15;
-        p[4][4] = 11;
-        p[5][12] = 10;
-        p[5][11] = 15;
-        p[5][10] = 15;
-        p[5][9] = 15;
-        p[5][8] = 1;
-        p[5][7] = 1;
-        p[5][6] = 15;
-        p[5][5] = 15;
-        p[5][4] = 15;
-        p[5][3] = 10;
-        p[6][12] = 10;
-        p[6][11] = 11;
-        p[6][10] = 15;
-        p[6][9] = 15;
-        p[6][8] = 15;
-        p[6][7] = 15;
-        p[6][6] = 15;
-        p[6][5] = 15;
-        p[6][4] = 11;
-        p[6][3] = 10;
-        p[7][13] = 10;
-        p[7][12] = 15;
-        p[7][11] = 11;
-        p[7][10] = 11;
-        p[7][9] = 1;
-        p[7][8] = 1;
-        p[7][7] = 1;
-        p[7][6] = 1;
-        p[7][5] = 11;
-        p[7][4] = 11;
-        p[7][3] = 15;
-        p[7][2] = 10;
-        p[8][13] = 10;
-        p[8][12] = 15;
-        p[8][11] = 15;
-        p[8][10] = 11;
-        p[8][9] = 15;
-        p[8][8] = 1;
-        p[8][7] = 1;
-        p[8][6] = 15;
-        p[8][5] = 11;
-        p[8][4] = 15;
-        p[8][3] = 15;
-        p[8][2] = 10;
-        p[9][13] = 10;
-        p[9][12] = 15;
-        p[9][11] = 1;
-        p[9][10] = 15;
-        p[9][9] = 11;
-        p[9][8] = 15;
-        p[9][7] = 15;
-        p[9][6] = 11;
-        p[9][5] = 15;
-        p[9][4] = 1;
-        p[9][3] = 15;
-        p[9][2] = 10;
-        p[10][13] = 10;
-        p[10][12] = 15;
-        p[10][11] = 1;
-        p[10][10] = 15;
-        p[10][9] = 15;
-        p[10][8] = 11;
-        p[10][7] = 11;
-        p[10][6] = 15;
-        p[10][5] = 15;
-        p[10][4] = 1;
-        p[10][3] = 15;
-        p[10][2] = 10;
-        p[11][13] = 10;
-        p[11][12] = 15;
-        p[11][11] = 15;
-        p[11][10] = 15;
-        p[11][9] = 11;
-        p[11][8] = 1;
-        p[11][7] = 1;
-        p[11][6] = 11;
-        p[11][5] = 15;
-        p[11][4] = 15;
-        p[11][3] = 15;
-        p[11][2] = 10;
-        p[12][13] = 10;
-        p[12][12] = 11;
-        p[12][11] = 15;
-        p[12][10] = 11;
-        p[12][9] = 1;
-        p[12][8] = 1;
-        p[12][7] = 1;
-        p[12][6] = 1;
-        p[12][5] = 11;
-        p[12][4] = 15;
-        p[12][3] = 11;
-        p[12][2] = 10;
-        p[13][13] = 10;
-        p[13][12] = 10;
-        p[13][11] = 11;
-        p[13][10] = 15;
-        p[13][9] = 15;
-        p[13][8] = 15;
-        p[13][7] = 15;
-        p[13][6] = 15;
-        p[13][5] = 15;
-        p[13][4] = 11;
-        p[13][3] = 10;
-        p[13][2] = 10;
-        p[14][12] = 10;
-        p[14][11] = 10;
-        p[14][10] = 10;
-        p[14][9] = 10;
-        p[14][8] = 10;
-        p[14][7] = 10;
-        p[14][6] = 10;
-        p[14][5] = 10;
-        p[14][4] = 10;
-        p[14][3] = 10;
-        return p;
-    }
-
-        private byte[][] createTimeStopClockPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[0][7] = 10;
-        p[0][8] = 10;
-        p[0][9] = 10;
-        p[1][6] = 10;
-        p[1][10] = 10;
-        p[2][5] = 5;
-        p[2][6] = 10;
-        p[2][7] = 5;
-        p[2][10] = 10;
-        p[3][4] = 5;
-        p[3][7] = 10;
-        p[3][8] = 10;
-        p[3][9] = 10;
-        p[4][3] = 5;
-        p[4][6] = 5;
-        p[4][8] = 10;
-        p[5][2] = 5;
-        p[5][7] = 10;
-        p[5][8] = 10;
-        p[5][9] = 10;
-        p[5][10] = 10;
-        p[6][2] = 5;
-        p[6][6] = 10;
-        p[6][7] = 1;
-        p[6][10] = 0;
-        p[6][11] = 10;
-        p[7][1] = 5;
-        p[7][5] = 10;
-        p[7][6] = 0;
-        p[7][7] = 1;
-        p[7][8] = 1;
-        p[7][9] = 0;
-        p[7][10] = 1;
-        p[7][11] = 1;
-        p[7][12] = 10;
-        p[8][1] = 5;
-        p[8][4] = 10;
-        p[8][5] = 1;
-        p[8][6] = 1;
-        p[8][7] = 0;
-        p[8][8] = 1;
-        p[8][9] = 0;
-        p[8][10] = 1;
-        p[8][11] = 1;
-        p[8][12] = 1;
-        p[8][13] = 10;
-        p[9][1] = 5;
-        p[9][4] = 10;
-        p[9][5] = 1;
-        p[9][6] = 1;
-        p[9][7] = 2;
-        p[9][8] = 0;
-        p[9][9] = 1;
-        p[9][10] = 1;
-        p[9][11] = 0;
-        p[9][12] = 0;
-        p[9][13] = 10;
-        p[10][1] = 5;
-        p[10][4] = 10;
-        p[10][5] = 1;
-        p[10][6] = 2;
-        p[10][7] = 1;
-        p[10][8] = 1;
-        p[10][9] = 0;
-        p[10][10] = 1;
-        p[10][11] = 1;
-        p[10][12] = 1;
-        p[10][13] = 10;
-        p[11][1] = 5;
-        p[11][5] = 2;
-        p[11][6] = 1;
-        p[11][7] = 0;
-        p[11][9] = 2;
-        p[11][10] = 0;
-        p[11][11] = 1;
-        p[11][12] = 10;
-        p[12][1] = 5;
-        p[12][5] = 12;
-        p[12][6] = 0;
-        p[12][7] = 2;
-        p[12][9] = 1;
-        p[12][10] = 1;
-        p[12][11] = 10;
-        p[13][1] = 5;
-        p[13][4] = 5;
-        p[13][6] = 12;
-        p[13][7] = 10;
-        p[13][8] = 10;
-        p[13][9] = 10;
-        p[13][10] = 10;
-        p[14][2] = 5;
-        p[14][3] = 5;
-        return p;
-    }
-
-
-        private byte[][] createTimeStopClockPattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[2][9] = 10;
-        p[2][5] = 10;
-        p[3][8] = 10;
-        p[3][7] = 10;
-        p[3][6] = 10;
-        p[4][7] = 10;
-        p[5][8] = 10;
-        p[5][7] = 10;
-        p[5][6] = 10;
-        p[5][5] = 10;
-        p[6][9] = 10;
-        p[6][8] = 15;
-        p[6][7] = 10;
-        p[6][6] = 11;
-        p[6][5] = 10;
-        p[6][4] = 10;
-        p[7][10] = 10;
-        p[7][9] = 11;
-        p[7][8] = 1;
-        p[7][7] = 1;
-        p[7][6] = 10;
-        p[7][5] = 11;
-        p[7][4] = 10;
-        p[7][3] = 10;
-        p[8][11] = 10;
-        p[8][10] = 1;
-        p[8][9] = 1;
-        p[8][8] = 11;
-        p[8][7] = 11;
-        p[8][6] = 11;
-        p[8][5] = 1;
-        p[8][4] = 1;
-        p[8][3] = 10;
-        p[9][11] = 10;
-        p[9][10] = 10;
-        p[9][9] = 15;
-        p[9][8] = 10;
-        p[9][7] = 10;
-        p[9][6] = 11;
-        p[9][5] = 1;
-        p[9][4] = 11;
-        p[9][3] = 10;
-        p[9][2] = 12;
-        p[10][11] = 10;
-        p[10][10] = 10;
-        p[10][9] = 11;
-        p[10][8] = 1;
-        p[10][7] = 11;
-        p[10][6] = 11;
-        p[10][5] = 1;
-        p[10][4] = 15;
-        p[10][3] = 10;
-        p[11][10] = 12;
-        p[11][9] = 10;
-        p[11][8] = 11;
-        p[11][7] = 11;
-        p[11][6] = 11;
-        p[11][5] = 11;
-        p[11][4] = 11;
-        p[11][3] = 10;
-        p[12][10] = 12;
-        p[12][9] = 10;
-        p[12][8] = 10;
-        p[12][7] = 11;
-        p[12][6] = 15;
-        p[12][5] = 11;
-        p[12][4] = 10;
-        p[13][15] = 10;
-        p[13][9] = 12;
-        p[13][8] = 10;
-        p[13][7] = 10;
-        p[13][6] = 10;
-        p[13][5] = 10;
-        return p;
-    }
-
-        private byte[][] createShisiyePattern() {
-        byte[][] p = createEmptyCanvas();
-        // 十四夜 - 碗的颜色是4号蓝色，内容物椭圆形的部分是白色(1号)和5号黄色
-        // 碗顶部
-        p[6][4] = 4;
-        p[6][5] = 4;
-        p[6][6] = 4;
-        p[6][7] = 4;
-        p[6][8] = 4;
-        p[6][9] = 4;
-        p[6][10] = 4;
-        p[6][11] = 4;
-        p[7][3] = 4;
-        p[7][4] = 4;
-        p[7][5] = 4;
-        p[7][6] = 4;
-        p[7][7] = 4;
-        p[7][8] = 4;
-        p[7][9] = 4;
-        p[7][10] = 4;
-        p[7][11] = 4;
-        p[7][12] = 4;
-        // 碗身 - 内容物（白色和黄色）
-        p[8][2] = 4;
-        p[8][3] = 4;
-        p[8][4] = 4;
-        p[8][5] = 4;
-        p[8][6] = 1;  // 白色
-        p[8][7] = 5;  // 黄色
-        p[8][8] = 5;  // 黄色
-        p[8][9] = 5;  // 黄色
-        p[8][10] = 1;  // 白色
-        p[8][11] = 4;
-        p[8][12] = 4;
-        p[8][13] = 4;
-        p[9][2] = 4;
-        p[9][3] = 4;
-        p[9][4] = 4;
-        p[9][5] = 4;
-        p[9][6] = 5;  // 黄色
-        p[9][7] = 5;  // 黄色
-        p[9][8] = 1;  // 白色
-        p[9][9] = 1;  // 白色
-        p[9][10] = 5;  // 黄色
-        p[9][11] = 5;  // 黄色
-        p[9][12] = 4;
-        p[9][13] = 4;
-        p[10][2] = 4;
-        p[10][3] = 4;
-        p[10][4] = 4;
-        p[10][5] = 4;
-        p[10][6] = 5;  // 黄色
-        p[10][7] = 5;  // 黄色
-        p[10][8] = 1;  // 白色
-        p[10][9] = 1;  // 白色
-        p[10][10] = 5;  // 黄色
-        p[10][11] = 4;
-        p[10][12] = 4;
-        p[10][13] = 4;
-        // 碗底部
-        p[11][3] = 4;
-        p[11][4] = 4;
-        p[11][5] = 4;
-        p[11][6] = 4;
-        p[11][7] = 4;
-        p[11][8] = 4;
-        p[11][9] = 4;
-        p[11][10] = 4;
-        p[11][11] = 4;
-        p[11][12] = 4;
-        p[12][4] = 4;
-        p[12][5] = 4;
-        p[12][6] = 4;
-        p[12][7] = 4;
-        p[12][8] = 4;
-        p[12][9] = 4;
-        p[12][10] = 4;
-        p[12][11] = 4;
-        p[13][5] = 4;
-        p[13][6] = 4;
-        p[13][7] = 4;
-        p[13][8] = 4;
-        p[13][9] = 4;
-        p[13][10] = 4;
-        return p;
-    }
-
-        private byte[][] createShisiyePattern2() {
-        byte[][] p = createEmptyCanvas();
-        // 十四夜 - 碗的颜色是4号蓝色，内容物椭圆形的部分是白色(1号)和5号黄色
-        p[6][11] = 4;
-        p[6][10] = 4;
-        p[6][9] = 4;
-        p[6][8] = 4;
-        p[6][7] = 4;
-        p[6][6] = 4;
-        p[6][5] = 4;
-        p[6][4] = 4;
-        p[7][12] = 4;
-        p[7][11] = 4;
-        p[7][10] = 4;
-        p[7][9] = 4;
-        p[7][8] = 4;
-        p[7][7] = 4;
-        p[7][6] = 4;
-        p[7][5] = 4;
-        p[7][4] = 4;
-        p[7][3] = 4;
-        p[8][13] = 4;
-        p[8][12] = 4;
-        p[8][11] = 4;
-        p[8][10] = 4;
-        p[8][9] = 1;  // 白色
-        p[8][8] = 5;  // 黄色
-        p[8][7] = 5;  // 黄色
-        p[8][6] = 5;  // 黄色
-        p[8][5] = 1;  // 白色
-        p[8][4] = 4;
-        p[8][3] = 4;
-        p[8][2] = 4;
-        p[9][13] = 4;
-        p[9][12] = 4;
-        p[9][11] = 5;  // 黄色
-        p[9][10] = 5;  // 黄色
-        p[9][9] = 1;  // 白色
-        p[9][8] = 1;  // 白色
-        p[9][7] = 5;  // 黄色
-        p[9][6] = 5;  // 黄色
-        p[9][5] = 5;  // 黄色
-        p[9][4] = 4;
-        p[9][3] = 4;
-        p[9][2] = 4;
-        p[10][13] = 4;
-        p[10][12] = 4;
-        p[10][11] = 4;
-        p[10][10] = 4;
-        p[10][9] = 5;  // 黄色
-        p[10][8] = 5;  // 黄色
-        p[10][7] = 1;  // 白色
-        p[10][6] = 1;  // 白色
-        p[10][5] = 5;  // 黄色
-        p[10][4] = 4;
-        p[10][3] = 4;
-        p[10][2] = 4;
-        p[11][12] = 4;
-        p[11][11] = 4;
-        p[11][10] = 4;
-        p[11][9] = 4;
-        p[11][8] = 4;
-        p[11][7] = 4;
-        p[11][6] = 4;
-        p[11][5] = 4;
-        p[11][4] = 4;
-        p[11][3] = 4;
-        p[12][11] = 4;
-        p[12][10] = 4;
-        p[12][9] = 4;
-        p[12][8] = 4;
-        p[12][7] = 4;
-        p[12][6] = 4;
-        p[12][5] = 4;
-        p[12][4] = 4;
-        p[13][10] = 4;
-        p[13][9] = 4;
-        p[13][8] = 4;
-        p[13][7] = 4;
-        p[13][6] = 4;
-        p[13][5] = 4;
-        return p;
-    }
-
-        private byte[][] createProblemSetPattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[2][1] = 13;
-        p[2][2] = 13;
-        p[2][3] = 13;
-        p[2][4] = 13;
-        p[2][5] = 13;
-        p[2][6] = 13;
-        p[2][7] = 13;
-        p[2][8] = 13;
-        p[2][9] = 13;
-        p[2][11] = 13;
-        p[2][12] = 13;
-        p[2][13] = 13;
-        p[2][14] = 13;
-        p[2][15] = 13;
-        p[3][1] = 13;
-        p[3][9] = 13;
-        p[3][11] = 13;
-        p[3][12] = 3;
-        p[3][13] = 3;
-        p[3][14] = 3;
-        p[3][15] = 13;
-        p[4][1] = 13;
-        p[4][3] = 13;
-        p[4][4] = 13;
-        p[4][5] = 13;
-        p[4][6] = 13;
-        p[4][7] = 13;
-        p[4][8] = 3;
-        p[4][9] = 13;
-        p[4][11] = 13;
-        p[4][12] = 3;
-        p[4][13] = 3;
-        p[4][14] = 3;
-        p[4][15] = 13;
-        p[5][1] = 13;
-        p[5][3] = 3;
-        p[5][4] = 3;
-        p[5][5] = 3;
-        p[5][6] = 3;
-        p[5][7] = 3;
-        p[5][8] = 3;
-        p[5][9] = 13;
-        p[5][11] = 13;
-        p[5][12] = 13;
-        p[5][13] = 13;
-        p[5][14] = 13;
-        p[5][15] = 13;
-        p[6][1] = 13;
-        p[6][3] = 3;
-        p[6][4] = 3;
-        p[6][5] = 3;
-        p[6][6] = 3;
-        p[6][7] = 3;
-        p[6][8] = 3;
-        p[6][9] = 13;
-        p[6][11] = 13;
-        p[6][15] = 13;
-        p[7][1] = 13;
-        p[7][3] = 13;
-        p[7][4] = 13;
-        p[7][5] = 13;
-        p[7][6] = 13;
-        p[7][7] = 13;
-        p[7][8] = 3;
-        p[7][9] = 13;
-        p[7][11] = 13;
-        p[7][15] = 13;
-        p[8][1] = 13;
-        p[8][3] = 3;
-        p[8][4] = 3;
-        p[8][5] = 3;
-        p[8][6] = 3;
-        p[8][7] = 3;
-        p[8][8] = 3;
-        p[8][9] = 13;
-        p[8][11] = 13;
-        p[8][15] = 13;
-        p[9][1] = 13;
-        p[9][3] = 3;
-        p[9][4] = 3;
-        p[9][5] = 3;
-        p[9][6] = 3;
-        p[9][7] = 3;
-        p[9][8] = 3;
-        p[9][9] = 13;
-        p[9][11] = 13;
-        p[9][15] = 13;
-        p[10][1] = 13;
-        p[10][3] = 13;
-        p[10][4] = 13;
-        p[10][5] = 13;
-        p[10][6] = 13;
-        p[10][7] = 13;
-        p[10][8] = 3;
-        p[10][9] = 13;
-        p[10][11] = 13;
-        p[10][15] = 13;
-        p[11][1] = 13;
-        p[11][3] = 3;
-        p[11][4] = 3;
-        p[11][5] = 3;
-        p[11][6] = 3;
-        p[11][7] = 3;
-        p[11][8] = 3;
-        p[11][9] = 13;
-        p[11][11] = 13;
-        p[11][15] = 13;
-        p[12][1] = 13;
-        p[12][3] = 3;
-        p[12][4] = 3;
-        p[12][5] = 3;
-        p[12][6] = 3;
-        p[12][7] = 3;
-        p[12][8] = 3;
-        p[12][9] = 13;
-        p[12][11] = 13;
-        p[12][12] = 13;
-        p[12][13] = 13;
-        p[12][14] = 13;
-        p[12][15] = 13;
-        p[13][1] = 13;
-        p[13][2] = 13;
-        p[13][3] = 13;
-        p[13][4] = 13;
-        p[13][5] = 13;
-        p[13][6] = 13;
-        p[13][7] = 13;
-        p[13][8] = 13;
-        p[13][9] = 13;
-        p[13][12] = 13;
-        p[13][13] = 13;
-        p[13][14] = 13;
-        p[14][13] = 13;
-        return p;
-    }
-
-
-        private byte[][] createProblemSetPattern2() {
-        byte[][] p = createEmptyCanvas();
-        // 习题集 - 整体应该是13号深绿色和3号绿色
-        p[2][14] = 13;
-        p[2][13] = 13;
-        p[2][12] = 13;
-        p[2][11] = 13;
-        p[2][10] = 13;
-        p[2][9] = 13;
-        p[2][8] = 13;
-        p[2][7] = 13;
-        p[2][6] = 13;
-        p[2][4] = 3;
-        p[2][3] = 3;
-        p[2][2] = 3;
-        p[2][1] = 13;
-        p[3][14] = 13;
-        p[3][6] = 13;
-        p[3][4] = 3;
-        p[3][3] = 3;
-        p[3][2] = 3;
-        p[3][1] = 13;
-        p[4][14] = 13;
-        p[4][12] = 3;
-        p[4][11] = 3;
-        p[4][10] = 3;
-        p[4][9] = 3;
-        p[4][8] = 3;
-        p[4][7] = 3;
-        p[4][6] = 13;
-        p[4][4] = 3;
-        p[4][3] = 3;
-        p[4][2] = 3;
-        p[4][1] = 13;
-        p[5][14] = 13;
-        p[5][12] = 3;
-        p[5][11] = 3;
-        p[5][10] = 3;
-        p[5][9] = 3;
-        p[5][8] = 3;
-        p[5][7] = 3;
-        p[5][6] = 13;
-        p[5][4] = 13;
-        p[5][1] = 13;
-        p[6][14] = 13;
-        p[6][12] = 13;
-        p[6][11] = 13;
-        p[6][10] = 13;
-        p[6][9] = 13;
-        p[6][8] = 13;
-        p[6][7] = 3;
-        p[6][6] = 13;
-        p[6][4] = 13;
-        p[6][1] = 13;
-        p[7][14] = 13;
-        p[7][12] = 3;
-        p[7][11] = 3;
-        p[7][10] = 3;
-        p[7][9] = 3;
-        p[7][8] = 3;
-        p[7][7] = 3;
-        p[7][6] = 13;
-        p[7][4] = 13;
-        p[7][1] = 13;
-        p[8][14] = 14;
-        p[8][12] = 10;
-        p[8][11] = 10;
-        p[8][10] = 10;
-        p[8][9] = 10;
-        p[8][8] = 10;
-        p[8][7] = 10;
-        p[8][6] = 14;
-        p[8][4] = 14;
-        p[8][1] = 14;
-        p[9][14] = 14;
-        p[9][12] = 11;
-        p[9][11] = 11;
-        p[9][10] = 11;
-        p[9][9] = 11;
-        p[9][8] = 11;
-        p[9][7] = 10;
-        p[9][6] = 14;
-        p[9][4] = 14;
-        p[9][1] = 14;
-        p[10][14] = 14;
-        p[10][12] = 10;
-        p[10][11] = 10;
-        p[10][10] = 10;
-        p[10][9] = 10;
-        p[10][8] = 10;
-        p[10][7] = 10;
-        p[10][6] = 14;
-        p[10][4] = 14;
-        p[10][1] = 14;
-        p[11][14] = 14;
-        p[11][12] = 10;
-        p[11][11] = 10;
-        p[11][10] = 10;
-        p[11][9] = 10;
-        p[11][8] = 10;
-        p[11][7] = 10;
-        p[11][6] = 14;
-        p[11][4] = 14;
-        p[11][1] = 14;
-        p[12][14] = 14;
-        p[12][12] = 11;
-        p[12][11] = 11;
-        p[12][10] = 11;
-        p[12][9] = 11;
-        p[12][8] = 11;
-        p[12][7] = 10;
-        p[12][6] = 14;
-        p[12][4] = 14;
-        p[12][3] = 14;
-        p[12][2] = 14;
-        p[13][14] = 14;
-        p[13][13] = 14;
-        p[13][12] = 14;
-        p[13][11] = 14;
-        p[13][10] = 14;
-        p[13][9] = 14;
-        p[13][8] = 10;
-        p[13][7] = 14;
-        p[13][6] = 14;
-        p[13][3] = 14;
-        return p;
-    }
-
-    // ==================== 回形针图案 ====================
-    // 回形针 - U形弯曲的金属线
-            private byte[][] createPaperclipPattern() {
-        byte[][] p = createEmptyCanvas();
-        p[2][7] = 10;
-        p[2][8] = 10;
-        p[2][9] = 10;
-        p[3][6] = 10;
-        p[3][10] = 10;
-        p[4][5] = 10;
-        p[4][8] = 10;
-        p[4][9] = 10;
-        p[4][11] = 10;
-        p[5][5] = 10;
-        p[5][7] = 10;
-        p[5][9] = 10;
-        p[5][11] = 10;
-        p[6][5] = 10;
-        p[6][7] = 10;
-        p[6][9] = 10;
-        p[6][11] = 10;
-        p[7][5] = 10;
-        p[7][7] = 10;
-        p[7][9] = 10;
-        p[7][11] = 10;
-        p[8][5] = 10;
-        p[8][7] = 10;
-        p[8][9] = 10;
-        p[8][11] = 10;
-        p[9][5] = 10;
-        p[9][7] = 10;
-        p[9][9] = 10;
-        p[9][11] = 10;
-        p[10][5] = 10;
-        p[10][7] = 10;
-        p[10][9] = 10;
-        p[10][11] = 10;
-        p[11][7] = 10;
-        p[11][9] = 10;
-        p[11][11] = 10;
-        p[12][7] = 10;
-        p[12][9] = 10;
-        p[12][11] = 10;
-        p[13][7] = 10;
-        p[13][11] = 10;
-        p[14][8] = 10;
-        p[14][9] = 10;
-        p[14][10] = 10;
-        return p;
-    }
-
-            private byte[][] createPaperclipPattern2() {
-        byte[][] p = createEmptyCanvas();
-        p[2][8] = 10;
-        p[2][7] = 10;
-        p[2][6] = 10;
-        p[3][9] = 10;
-        p[3][5] = 10;
-        p[4][10] = 10;
-        p[4][7] = 10;
-        p[4][6] = 10;
-        p[4][4] = 10;
-        p[5][10] = 10;
-        p[5][8] = 10;
-        p[5][6] = 10;
-        p[5][4] = 10;
-        p[6][10] = 10;
-        p[6][8] = 10;
-        p[6][6] = 10;
-        p[6][4] = 10;
-        p[7][10] = 10;
-        p[7][8] = 10;
-        p[7][6] = 10;
-        p[7][4] = 10;
-        p[8][10] = 10;
-        p[8][8] = 10;
-        p[8][6] = 10;
-        p[8][4] = 10;
-        p[9][10] = 10;
-        p[9][8] = 10;
-        p[9][6] = 10;
-        p[9][4] = 10;
-        p[10][10] = 10;
-        p[10][8] = 10;
-        p[10][6] = 10;
-        p[10][4] = 10;
-        p[11][8] = 10;
-        p[11][6] = 10;
-        p[11][4] = 10;
-        p[12][8] = 10;
-        p[12][6] = 10;
-        p[12][4] = 10;
-        p[13][8] = 10;
-        p[13][4] = 10;
-        p[14][7] = 10;
-        p[14][6] = 10;
-        p[14][5] = 10;
-        return p;
-    }
-
-    private byte[][] createPaperclipPattern3() {
-        byte[][] p = createEmptyCanvas();
-        // 回形针的简化U形结构
-        // 右侧垂直部分
-        for (int y = 5; y < 10; y++) p[y][10] = 10;
-        // 顶部水平部分
-        for (int x = 5; x < 11; x++) p[5][x] = 10;
-        // 左侧垂直部分
-        for (int y = 5; y < 10; y++) p[y][5] = 10;
-        // 底部水平部分
-        for (int x = 5; x < 11; x++) p[10][x] = 10;
-        return p;
-    }
-
-    // ==================== 诱饵弹图案 ====================
-    // 诱饵弹 - 蛋形手雷形状（整体偏灰色）
-    private byte[][] createDecoyGrenadePattern() {
-        
-        byte[][] p = createEmptyCanvas();
-        p[2][11] = 10;
-        p[2][12] = 10;
-        p[3][9] = 15;
-        p[3][10] = 15;
-        p[3][11] = 10;
-        p[3][12] = 10;
-        p[3][13] = 10;
-        p[4][8] = 2;
-        p[4][9] = 8;
-        p[4][10] = 15;
-        p[4][11] = 15;
-        p[4][12] = 10;
-        p[4][13] = 10;
-        p[4][14] = 10;
-        p[5][7] = 2;
-        p[5][8] = 10;
-        p[5][9] = 8;
-        p[5][10] = 8;
-        p[5][11] = 15;
-        p[5][13] = 10;
-        p[5][14] = 10;
-        p[6][6] = 2;
-        p[6][7] = 10;
-        p[6][8] = 10;
-        p[6][9] = 10;
-        p[6][10] = 8;
-        p[6][11] = 2;
-        p[6][14] = 10;
-        p[7][5] = 2;
-        p[7][6] = 10;
-        p[7][7] = 10;
-        p[7][8] = 10;
-        p[7][9] = 10;
-        p[7][10] = 2;
-        p[7][13] = 10;
-        p[7][14] = 10;
-        p[8][4] = 15;
-        p[8][5] = 8;
-        p[8][6] = 8;
-        p[8][7] = 10;
-        p[8][8] = 10;
-        p[8][9] = 2;
-        p[8][12] = 10;
-        p[8][13] = 10;
-        p[9][3] = 15;
-        p[9][4] = 15;
-        p[9][5] = 15;
-        p[9][6] = 8;
-        p[9][7] = 8;
-        p[9][8] = 2;
-        p[9][11] = 10;
-        p[9][12] = 10;
-        p[10][2] = 15;
-        p[10][3] = 15;
-        p[10][4] = 15;
-        p[10][5] = 15;
-        p[10][6] = 15;
-        p[10][7] = 15;
-        p[10][10] = 10;
-        p[10][11] = 10;
-        p[11][3] = 15;
-        p[11][4] = 15;
-        p[11][5] = 15;
-        p[11][6] = 15;
-        p[12][4] = 15;
-        p[12][5] = 15;
-        return p;
-    }
-
-
-    private byte[][] createDecoyGrenadePattern2() {
-        byte[][] p = createEmptyCanvas();
-        // 诱饵弹 - 整体偏灰色
-        p[4][4] = 10;
-        p[4][5] = 10;
-        p[4][6] = 10;
-        p[4][7] = 10;
-        p[4][8] = 10;
-        p[4][9] = 10;
-        p[4][10] = 10;
-        p[4][11] = 10;
-        p[5][3] = 10;
-        p[5][4] = 10;
-        p[5][5] = 10;
-        p[5][6] = 10;
-        p[5][7] = 10;
-        p[5][8] = 10;
-        p[5][9] = 10;
-        p[5][10] = 10;
-        p[5][11] = 10;
-        p[5][12] = 10;
-        p[6][3] = 10;
-        p[6][4] = 10;
-        p[6][5] = 10;
-        p[6][6] = 10;
-        p[6][7] = 10;
-        p[6][8] = 10;
-        p[6][9] = 10;
-        p[6][10] = 10;
-        p[6][11] = 10;
-        p[6][12] = 10;
-        p[7][4] = 10;
-        p[7][5] = 10;
-        p[7][6] = 10;
-        p[7][7] = 10;
-        p[7][8] = 10;
-        p[7][9] = 10;
-        p[7][10] = 10;
-        p[7][11] = 10;
-        p[8][5] = 10;
-        p[8][6] = 10;
-        p[8][7] = 10;
-        p[8][8] = 10;
-        p[8][9] = 10;
-        p[8][10] = 10;
-        p[8][11] = 10;
-        p[9][6] = 10;
-        p[9][7] = 10;
-        p[9][8] = 10;
-        p[9][9] = 10;
-        p[9][10] = 10;
-        p[9][11] = 10;
-        p[10][7] = 10;
-        p[10][8] = 10;
-        p[10][9] = 10;
-        p[10][10] = 10;
-        p[10][11] = 10;
-        p[11][8] = 10;
-        p[11][9] = 10;
-        p[11][10] = 10;
-        p[11][11] = 10;
-        return p;
-    }
-
-    private byte[][] createDecoyGrenadePattern3() {
-        byte[][] p = createEmptyCanvas();
-        // 诱饵弹 - 整体偏灰色（紧凑型）
-        p[5][6] = 10;
-        p[5][7] = 10;
-        p[5][8] = 10;
-        p[5][9] = 10;
-        p[6][5] = 10;
-        p[6][6] = 10;
-        p[6][7] = 10;
-        p[6][8] = 10;
-        p[6][9] = 10;
-        p[6][10] = 10;
-        p[7][4] = 10;
-        p[7][5] = 10;
-        p[7][6] = 10;
-        p[7][7] = 10;
-        p[7][8] = 10;
-        p[7][9] = 10;
-        p[7][10] = 10;
-        p[7][11] = 10;
-        p[8][4] = 10;
-        p[8][5] = 10;
-        p[8][6] = 10;
-        p[8][7] = 10;
-        p[8][8] = 10;
-        p[8][9] = 10;
-        p[8][10] = 10;
-        p[8][11] = 10;
-        p[9][5] = 10;
-        p[9][6] = 10;
-        p[9][7] = 10;
-        p[9][8] = 10;
-        p[9][9] = 10;
-        p[9][10] = 10;
-        p[10][6] = 10;
-        p[10][7] = 10;
-        p[10][8] = 10;
-        p[10][9] = 10;
-        p[11][7] = 10;
-        p[11][8] = 10;
-        return p;
-    }
-
-    // ==================== 颜色常量定义 ====================
-    // 调色板索引（与 DrawingBoardScreen.PALETTE 对应）
-    private static final int COLOR_BLACK = 0;
-    // 调色盘白色（id=1）- 允许被识别
-    private static final int COLOR_PALETTE_WHITE = 1;
-    // 背景白色（id=16）- 纯白色，不被识别，视为透明
-    private static final int COLOR_BACKGROUND_WHITE = 16;
-    private static final int COLOR_WHITE = COLOR_PALETTE_WHITE; // 保持兼容性
-    private static final int COLOR_RED = 2;
-    private static final int COLOR_GREEN = 3;
-    private static final int COLOR_BLUE = 4;
-    private static final int COLOR_YELLOW = 5;
-    private static final int COLOR_GRAY = 10;
-    private static final int COLOR_LIGHT_GRAY = 11;
-    private static final int COLOR_DARK_RED = 12;
-    private static final int COLOR_DARK_GREEN = 13;
-    private static final int COLOR_DARK_BLUE = 14;
-    private static final int COLOR_BROWN = 15;
-
-    // ==================== 识别方法 ====================
 
     /**
-     * 识别 16x16 像素数据 - 使用多算法融合
+     * 代码快速注册入口：只需传入物品 ID，自动程序化提取默认贴图模版。
      */
-    public int recognize(byte[][] pixels) {
-        RecognizeResult result = recognizeWithHint(pixels);
-        return result.category;
+    public synchronized int registerItem(ResourceLocation itemId) {
+        if (itemId == null) {
+            return UNKNOWN;
+        }
+        return applySingleEntry(itemId, null, false);
     }
 
-    // ==================== 新识别算法：形状优先、颜色宽松、容忍位置/大小偏差 ====================
+    public synchronized int registerItem(Item item) {
+        if (item == null || item == Items.AIR) {
+            return UNKNOWN;
+        }
+        ResourceLocation key = BuiltInRegistries.ITEM.getKey(item);
+        return registerItem(key);
+    }
 
-    /** 模板：一个类别的某个参考图案（预处理后） */
-    private static final class Template {
-        final int category;
+    public synchronized int registerOrUpdateCustomItem(ResourceLocation itemId, byte @Nullable [][] customPattern,
+            boolean overrideDefault) {
+        if (itemId == null) {
+            return UNKNOWN;
+        }
+        int catId = applySingleEntry(itemId, customPattern, overrideDefault);
+        if (catId == UNKNOWN) {
+            return UNKNOWN;
+        }
+        String hex = customPattern != null ? DrawingBoardCustomConfig.encodePattern(customPattern) : null;
+        activeCustomEntries.removeIf(e -> itemId.toString().equals(e.itemId));
+        activeCustomEntries.add(new DrawingBoardCustomConfig.CustomEntry(itemId.toString(), true, hex, overrideDefault));
+        return catId;
+    }
+
+    public synchronized boolean removeCustomItem(ResourceLocation itemId) {
+        if (itemId == null) {
+            return false;
+        }
+        boolean removedFromConfig = activeCustomEntries.removeIf(e -> itemId.toString().equals(e.itemId));
+        Integer existingId = ID_TO_CATEGORY.get(itemId);
+        if (existingId != null) {
+            CategoryEntry entry = ENTRIES_BY_ID.get(existingId);
+            if (entry != null) {
+                if (entry.builtIn) {
+                    entry.customAdded = false;
+                    populateDefaultTemplates(entry);
+                } else {
+                    ENTRIES_BY_ID.remove(existingId);
+                    ID_TO_CATEGORY.remove(itemId);
+                }
+                return true;
+            }
+        }
+        return removedFromConfig;
+    }
+
+    public synchronized List<DrawingBoardCustomConfig.CustomEntry> getActiveCustomEntries() {
+        List<DrawingBoardCustomConfig.CustomEntry> copy = new ArrayList<>(activeCustomEntries.size());
+        for (DrawingBoardCustomConfig.CustomEntry e : activeCustomEntries) {
+            copy.add(new DrawingBoardCustomConfig.CustomEntry(e.itemId, e.enabled, e.customPatternHex, e.overrideDefault));
+        }
+        return copy;
+    }
+
+    private int applySingleEntry(ResourceLocation itemId, byte @Nullable [][] customPattern, boolean overrideDefault) {
+        Integer existingId = ID_TO_CATEGORY.get(itemId);
+        CategoryEntry entry;
+        if (existingId != null) {
+            entry = ENTRIES_BY_ID.get(existingId);
+        } else {
+            int allocatedId = allocateCategoryId(itemId);
+            entry = new CategoryEntry(allocatedId, itemId, false);
+            entry.cachedItem = resolveRegisteredItem(itemId);
+            ENTRIES_BY_ID.put(allocatedId, entry);
+            ID_TO_CATEGORY.put(itemId, allocatedId);
+        }
+
+        if (overrideDefault && customPattern != null) {
+            entry.templates.clear();
+            entry.primaryPattern = DrawingBoardPalette.copyCanvas(customPattern);
+            addPreparedTemplate(entry, customPattern);
+            entry.customAdded = true;
+            return entry.categoryId;
+        }
+
+        populateDefaultTemplates(entry);
+        if (customPattern != null) {
+            if (entry.templates.isEmpty()) {
+                entry.primaryPattern = DrawingBoardPalette.copyCanvas(customPattern);
+            }
+            addPreparedTemplate(entry, customPattern);
+            entry.customAdded = true;
+        } else if (!entry.builtIn) {
+            entry.customAdded = true;
+        }
+        return entry.categoryId;
+    }
+
+    private int allocateCategoryId(ResourceLocation itemId) {
+        // 尽量保证同 ID 确定性分配，避免碰撞
+        int candidate = nextCustomCategoryId;
+        while (ENTRIES_BY_ID.containsKey(candidate)) {
+            candidate++;
+        }
+        nextCustomCategoryId = candidate + 1;
+        return candidate;
+    }
+
+    private void populateDefaultTemplates(CategoryEntry entry) {
+        entry.templates.clear();
+        Item item = entry.cachedItem != null ? entry.cachedItem : resolveRegisteredItem(entry.itemId);
+        entry.cachedItem = item;
+        List<byte[][]> extracted = DrawingBoardTemplateExtractor.extractTemplates(entry.itemId, item, assetProvider);
+        if (!extracted.isEmpty()) {
+            entry.primaryPattern = DrawingBoardPalette.copyCanvas(extracted.get(0));
+            for (byte[][] pattern : extracted) {
+                addPreparedTemplate(entry, pattern);
+            }
+        } else {
+            entry.primaryPattern = DrawingBoardPalette.createEmptyCanvas();
+        }
+    }
+
+    private void addPreparedTemplate(CategoryEntry entry, byte[][] pattern) {
+        PreparedTemplate pt = new PreparedTemplate(entry.categoryId, entry.itemId, pattern);
+        if (pt.count > 0) {
+            entry.templates.add(pt);
+        }
+    }
+
+    private static volatile boolean registriesUnavailable = false;
+
+    private static @Nullable Item resolveRegisteredItem(ResourceLocation itemId) {
+        if (registriesUnavailable) {
+            return null;
+        }
+        try {
+            if (BuiltInRegistries.ITEM.containsKey(itemId)) {
+                Item item = BuiltInRegistries.ITEM.get(itemId);
+                return item == Items.AIR ? null : item;
+            }
+        } catch (Throwable ignored) {
+            // 离线单元测试环境 BuiltInRegistries 未引导时静默跳过
+            registriesUnavailable = true;
+        }
+        return null;
+    }
+
+    // ==================== 预处理特征与多模态识别 ====================
+
+    private static final class ShapeGrid {
         final boolean[][] mask = new boolean[16][16];
-        final boolean[][] dilated = new boolean[16][16];
+        final boolean[][] filledMask = new boolean[16][16];
         final int[][] color = new int[16][16];
+        final double[][] edt = new double[16][16];
+        final double[][] filledEdt = new double[16][16];
+        final double[] hog = new double[8];
+        final double[] colorHist = new double[16];
         int count;
+        int filledCount;
+        int holeCount;
         int x0 = 16, y0 = 16, x1 = -1, y1 = -1;
+        int distinctChromaticColors;
 
-        Template(int category, byte[][] pattern) {
-            this.category = category;
+        ShapeGrid(byte[][] raw) {
+            boolean[] seenColor = new boolean[16];
             for (int y = 0; y < 16; y++) {
                 for (int x = 0; x < 16; x++) {
-                    int c = pattern[y][x] & 0xFF;
-                    if (c != COLOR_BACKGROUND_WHITE) {
+                    int c = raw[y][x] & 0xFF;
+                    if (c != DrawingBoardPalette.BACKGROUND_WHITE) {
+                        int norm = c < 16 ? c : 0;
                         mask[y][x] = true;
-                        color[y][x] = normalizeColor(c);
+                        color[y][x] = norm;
                         count++;
-                        x0 = Math.min(x0, x); x1 = Math.max(x1, x);
-                        y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+                        x0 = Math.min(x0, x);
+                        x1 = Math.max(x1, x);
+                        y0 = Math.min(y0, y);
+                        y1 = Math.max(y1, y);
+                        colorHist[norm] += 1.0;
+                        if (!DrawingBoardPalette.isAchromatic(norm)) {
+                            seenColor[norm] = true;
+                        }
+                    } else {
+                        color[y][x] = DrawingBoardPalette.BACKGROUND_WHITE;
                     }
                 }
             }
-            dilate(mask, dilated);
+            for (int i = 0; i < 16; i++) {
+                if (seenColor[i]) {
+                    distinctChromaticColors++;
+                }
+                if (count > 0) {
+                    colorHist[i] /= count;
+                }
+            }
+            buildClosedSilhouette();
+            computeEdt(mask, edt);
+            computeEdt(filledMask, filledEdt);
+            computeHog(mask, hog);
         }
-    }
 
-    private final List<Template> templates = new ArrayList<>();
-
-    /** 注册一个参考图案（同时加入旧的KNN，保持兼容） */
-    private void addTemplate(byte[][] pattern, int category) {
-        knn.addSample(SimpleKNN.matrixToFeature(pattern), category);
-        Template t = new Template(category, pattern);
-        if (t.count > 0) {
-            templates.add(t);
-        }
-    }
-
-    private static void dilate(boolean[][] src, boolean[][] dst) {
-        for (int y = 0; y < 16; y++) {
-            for (int x = 0; x < 16; x++) {
-                boolean v = false;
-                for (int dy = -1; dy <= 1 && !v; dy++) {
-                    for (int dx = -1; dx <= 1; dx++) {
-                        int yy = y + dy, xx = x + dx;
-                        if (yy >= 0 && yy < 16 && xx >= 0 && xx < 16 && src[yy][xx]) { v = true; break; }
+        private void buildClosedSilhouette() {
+            boolean[][] outside = new boolean[16][16];
+            ArrayDeque<int[]> q = new ArrayDeque<>();
+            for (int y = 0; y < 16; y++) {
+                for (int x = 0; x < 16; x++) {
+                    if ((x == 0 || x == 15 || y == 0 || y == 15) && !mask[y][x] && !outside[y][x]) {
+                        outside[y][x] = true;
+                        q.add(new int[] { x, y });
                     }
                 }
-                dst[y][x] = v;
             }
-        }
-    }
-
-    /** 颜色相似度：相同=1，同色系=0.7，其它=0.4（颜色只做加分/小幅扣分，不作为硬条件） */
-    private static double colorSimilarity(int a, int b) {
-        if (a == b) return 1.0;
-        return (colorFamily(a) == colorFamily(b)) ? 0.7 : 0.4;
-    }
-
-    private static int colorFamily(int c) {
-        switch (c) {
-            case COLOR_BLACK: case COLOR_PALETTE_WHITE: case COLOR_LIGHT_GRAY: case COLOR_GRAY: return 0; // 无彩色
-            case COLOR_RED: case COLOR_DARK_RED: case COLOR_BROWN: case COLOR_YELLOW: return 1;           // 暖色
-            case COLOR_GREEN: case COLOR_DARK_GREEN: return 2;
-            case COLOR_BLUE: case COLOR_DARK_BLUE: return 3;
-            default: return 4;
-        }
-    }
-
-    /** 输入图案：掩码 + 规范化颜色 + 包围盒 */
-    private static final class Shape {
-        final boolean[][] mask = new boolean[16][16];
-        final int[][] color = new int[16][16];
-        int count, x0 = 16, y0 = 16, x1 = -1, y1 = -1;
-    }
-
-    private Shape buildShape(byte[][] pixels) {
-        Shape s = new Shape();
-        for (int y = 0; y < 16; y++) {
-            for (int x = 0; x < 16; x++) {
-                int c = pixels[y][x] & 0xFF;
-                if (c != COLOR_BACKGROUND_WHITE) {
-                    s.mask[y][x] = true;
-                    s.color[y][x] = normalizeColor(c);
-                    s.count++;
-                    s.x0 = Math.min(s.x0, x); s.x1 = Math.max(s.x1, x);
-                    s.y0 = Math.min(s.y0, y); s.y1 = Math.max(s.y1, y);
+            int[] dx = { -1, 1, 0, 0 };
+            int[] dy = { 0, 0, -1, 1 };
+            while (!q.isEmpty()) {
+                int[] p = q.removeFirst();
+                for (int d = 0; d < 4; d++) {
+                    int nx = p[0] + dx[d];
+                    int ny = p[1] + dy[d];
+                    if (nx >= 0 && nx < 16 && ny >= 0 && ny < 16 && !mask[ny][nx] && !outside[ny][nx]) {
+                        outside[ny][nx] = true;
+                        q.add(new int[] { nx, ny });
+                    }
                 }
             }
-        }
-        return s;
-    }
 
-    /**
-     * 把输入图案按 (scaleX, scaleY) 缩放后，使其包围盒中心对齐模板包围盒中心，再平移 (jx, jy)，
-     * 然后与模板比较，返回综合得分 0..1
-     */
-    private double scoreTransformed(Shape in, Template t, double sx, double sy, int jx, int jy) {
-        boolean[][] m = new boolean[16][16];
-        int[][] col = new int[16][16];
-        double icx = (in.x0 + in.x1) / 2.0, icy = (in.y0 + in.y1) / 2.0;
-        double tcx = (t.x0 + t.x1) / 2.0, tcy = (t.y0 + t.y1) / 2.0;
-        int cnt = 0;
-        for (int y = in.y0; y <= in.y1; y++) {
-            for (int x = in.x0; x <= in.x1; x++) {
-                if (!in.mask[y][x]) continue;
-                int nx = (int) Math.round(tcx + (x - icx) * sx) + jx;
-                int ny = (int) Math.round(tcy + (y - icy) * sy) + jy;
-                if (nx < 0 || nx >= 16 || ny < 0 || ny >= 16) continue;
-                if (!m[ny][nx]) cnt++;
-                m[ny][nx] = true;
-                col[ny][nx] = in.color[y][x];
-            }
-        }
-        if (cnt == 0) return 0.0;
-        boolean[][] md = new boolean[16][16];
-        dilate(m, md);
-
-        int inHit = 0;        // 输入像素落在模板附近
-        int tHit = 0;         // 模板像素被输入覆盖
-        double colorSum = 0;  // 命中位置的颜色相似度
-        int colorN = 0;
-        for (int y = 0; y < 16; y++) {
-            for (int x = 0; x < 16; x++) {
-                if (m[y][x] && t.dilated[y][x]) {
-                    inHit++;
-                    // 取3x3邻域内模板颜色里最相似的
-                    double best = 0;
-                    for (int dy = -1; dy <= 1; dy++) {
-                        for (int dx = -1; dx <= 1; dx++) {
-                            int yy = y + dy, xx = x + dx;
-                            if (yy >= 0 && yy < 16 && xx >= 0 && xx < 16 && t.mask[yy][xx]) {
-                                best = Math.max(best, colorSimilarity(col[y][x], t.color[yy][xx]));
+            // 统计内部闭合孔洞数量，并生成闭合剪影 filledMask
+            boolean[][] visitedHole = new boolean[16][16];
+            for (int y = 0; y < 16; y++) {
+                for (int x = 0; x < 16; x++) {
+                    if (!outside[y][x]) {
+                        filledMask[y][x] = true;
+                        filledCount++;
+                        if (!mask[y][x] && !visitedHole[y][x]) {
+                            holeCount++;
+                            ArrayDeque<int[]> hq = new ArrayDeque<>();
+                            visitedHole[y][x] = true;
+                            hq.add(new int[] { x, y });
+                            while (!hq.isEmpty()) {
+                                int[] cur = hq.removeFirst();
+                                for (int d = 0; d < 4; d++) {
+                                    int nx = cur[0] + dx[d];
+                                    int ny = cur[1] + dy[d];
+                                    if (nx >= 0 && nx < 16 && ny >= 0 && ny < 16
+                                            && !outside[ny][nx] && !mask[ny][nx] && !visitedHole[ny][nx]) {
+                                        visitedHole[ny][nx] = true;
+                                        hq.add(new int[] { nx, ny });
+                                    }
+                                }
                             }
                         }
                     }
-                    colorSum += best;
-                    colorN++;
-                }
-                if (t.mask[y][x] && md[y][x]) tHit++;
-            }
-        }
-        double precision = (double) inHit / cnt;
-        double recall = (double) tHit / t.count;
-        if (precision + recall <= 0) return 0.0;
-        double f = 2 * precision * recall / (precision + recall);
-        double sizeRatio = (double) Math.min(cnt, t.count) / Math.max(cnt, t.count);
-        double colorScore = colorN > 0 ? colorSum / colorN : 0.4;
-        // 形状为主，大小次之，颜色只占小权重
-        return f * (0.80 + 0.20 * Math.sqrt(sizeRatio)) * (0.85 + 0.15 * colorScore);
-    }
-
-    private double scoreTemplate(Shape in, Template t) {
-        double iw = in.x1 - in.x0 + 1, ih = in.y1 - in.y0 + 1;
-        double tw = t.x1 - t.x0 + 1, th = t.y1 - t.y0 + 1;
-        double stretchX = tw / iw, stretchY = th / ih;
-        double uniform = Math.min(stretchX, stretchY);
-        double best = 0;
-        // 原始大小 / 等比缩放 / 拉伸 三种尺度，各自允许 ±1 像素平移
-        double[][] scales = { {1, 1}, {uniform, uniform}, {stretchX, stretchY} };
-        for (double[] sc : scales) {
-            for (int jy = -1; jy <= 1; jy++) {
-                for (int jx = -1; jx <= 1; jx++) {
-                    best = Math.max(best, scoreTransformed(in, t, sc[0], sc[1], jx, jy));
                 }
             }
         }
-        return best;
     }
 
-    // 判定阈值
-    private static final double ACCEPT_SCORE = 0.60;   // 直接识别成功的最低得分
-    private static final double ACCEPT_MARGIN = 0.03;  // 与第二名类别的最小差距
-    private static final double SURE_SCORE = 0.78;     // 得分足够高时无视差距
-    private static final double HINT_SCORE = 0.35;     // 低于此值视为完全画不像
-    private static final int MIN_PIXELS = 4;           // 最少需要的像素数
+    private static final class PreparedTemplate {
+        final int category;
+        final ResourceLocation itemId;
+        final byte[][] raw;
+        final ShapeGrid grid;
+        final int count;
 
-    /**
-     * 带提示信息的识别方法（重写）：
-     * 以形状为主进行匹配，容忍位置、大小、少量多余/缺失像素，颜色仅小幅影响得分。
-     */
-    public RecognizeResult recognizeWithHint(byte[][] pixels) {
-        if (pixels == null || pixels.length != 16 || pixels[0].length != 16) {
-            return new RecognizeResult(UNKNOWN);
+        PreparedTemplate(int category, ResourceLocation itemId, byte[][] raw) {
+            this.category = category;
+            this.itemId = itemId;
+            this.raw = DrawingBoardPalette.copyCanvas(raw);
+            this.grid = new ShapeGrid(this.raw);
+            this.count = this.grid.count;
         }
-        Shape in = buildShape(pixels);
-        if (in.count == 0) {
-            return new RecognizeResult(UNKNOWN);
-        }
+    }
 
-        // 与参考图案几乎一致，直接通过
-        int exactMatch = checkExactMatch(normalizeColors(pixels));
-        if (exactMatch != UNKNOWN) {
-            return new RecognizeResult(exactMatch, exactMatch, "", 0, 0, 100.0);
-        }
-        if (in.count < MIN_PIXELS) {
-            return new RecognizeResult(UNKNOWN, UNKNOWN, "starrailexpress.drawing_board.hint.out_of_range", 0, 0, 0.0);
-        }
+    private record PoseVariant(ShapeGrid grid, double poseWeight) {
+    }
 
-        // 每个类别取其所有参考图案中的最高分
-        Map<Integer, Double> best = new HashMap<>();
-        for (Template t : templates) {
-            double sc = scoreTemplate(in, t);
-            best.merge(t.category, sc, Math::max);
-        }
+    private record AlignmentScore(double shapeScore, double colorScore) {
+    }
 
-        int bestCat = UNKNOWN;
-        double bestScore = 0, secondScore = 0;
-        for (Map.Entry<Integer, Double> e : best.entrySet()) {
-            double v = e.getValue();
-            if (v > bestScore) {
-                secondScore = bestScore;
-                bestScore = v;
-                bestCat = e.getKey();
-            } else if (v > secondScore) {
-                secondScore = v;
+    private static void computeEdt(boolean[][] mask, double[][] outEdt) {
+        List<int[]> pts = new ArrayList<>();
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                if (mask[y][x]) {
+                    pts.add(new int[] { x, y });
+                }
             }
         }
-
-        double similarity = Math.max(0.0, Math.min(100.0, bestScore * 100.0));
-        if (bestCat == UNKNOWN || bestScore < HINT_SCORE) {
-            return new RecognizeResult(UNKNOWN, UNKNOWN, "starrailexpress.drawing_board.hint.out_of_range", 0, 0, similarity);
+        if (pts.isEmpty()) {
+            for (int y = 0; y < 16; y++) {
+                Arrays.fill(outEdt[y], 16.0);
+            }
+            return;
         }
-        double margin = bestScore - secondScore;
-        boolean accepted = bestScore >= SURE_SCORE || (bestScore >= ACCEPT_SCORE && margin >= ACCEPT_MARGIN);
-        if (accepted) {
-            return new RecognizeResult(bestCat, bestCat, "", 0, 0, 100.0);
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                if (mask[y][x]) {
+                    outEdt[y][x] = 0.0;
+                    continue;
+                }
+                int minD2 = Integer.MAX_VALUE;
+                for (int[] p : pts) {
+                    int dx = x - p[0];
+                    int dy = y - p[1];
+                    int d2 = dx * dx + dy * dy;
+                    if (d2 < minD2) {
+                        minD2 = d2;
+                    }
+                }
+                outEdt[y][x] = Math.sqrt(minD2);
+            }
         }
-        return new RecognizeResult(UNKNOWN, bestCat, generateHintMessage(bestCat), 0, 0, similarity);
     }
 
-    /**
-     * 生成提示信息
-     * @param closestCategory 最接近的类别
-     * @return 提示文本
-     */
-    private String generateHintMessage(int closestCategory) {
-        if (closestCategory == -1) {
-            return "";
+    private static void computeHog(boolean[][] mask, double[] hog) {
+        Arrays.fill(hog, 0.0);
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                double left = (x > 0 && mask[y][x - 1]) ? 1.0 : 0.0;
+                double right = (x < 15 && mask[y][x + 1]) ? 1.0 : 0.0;
+                double up = (y > 0 && mask[y - 1][x]) ? 1.0 : 0.0;
+                double down = (y < 15 && mask[y + 1][x]) ? 1.0 : 0.0;
+                double gx = right - left;
+                double gy = down - up;
+                double mag = Math.hypot(gx, gy);
+                if (mag > 1e-4) {
+                    double angle = Math.atan2(gy, gx);
+                    if (angle < 0) {
+                        angle += Math.PI;
+                    }
+                    int bin = Math.min(7, (int) Math.floor(angle / Math.PI * 8.0));
+                    hog[bin] += mag;
+                }
+            }
         }
-        return "starrailexpress.drawing_board.hint.closest_category";
+        double norm = 0.0;
+        for (double v : hog) {
+            norm += v * v;
+        }
+        norm = Math.sqrt(norm);
+        if (norm > 1e-6) {
+            for (int i = 0; i < 8; i++) {
+                hog[i] /= norm;
+            }
+        }
     }
 
-    /**
-     * 获取最接近类别的翻译键
-     * @param closestCategory 最接近的类别
-     * @return 翻译键
-     */
-    public static String getClosestCategoryTranslationKey(int closestCategory) {
-        return "starrailexpress.drawing_board.hint.category_" + closestCategory;
+    private static double cosineSimilarity(double[] a, double[] b) {
+        double dot = 0.0, na = 0.0, nb = 0.0;
+        for (int i = 0; i < a.length; i++) {
+            dot += a[i] * b[i];
+            na += a[i] * a[i];
+            nb += b[i] * b[i];
+        }
+        if (na < 1e-8 || nb < 1e-8) {
+            return 0.5;
+        }
+        return Math.max(0.0, Math.min(1.0, dot / (Math.sqrt(na) * Math.sqrt(nb))));
     }
 
-    /**
-     * 获取最近匹配的类别（不进行严格阈值校验），用于保底机制
-     */
+    // ==================== 识别入口 ====================
+
+    private static final double ACCEPT_SCORE = 0.57;
+    private static final double ACCEPT_MARGIN = 0.035;
+    private static final double SURE_SCORE = 0.74;
+    private static final double HINT_SCORE = 0.34;
+    private static final int MIN_PIXELS = 4;
+
+    public int recognize(byte[][] pixels) {
+        return recognizeWithHint(pixels).category;
+    }
+
     public int getClosestCategory(byte[][] pixels) {
         return recognizeWithHint(pixels).closestCategory;
     }
 
-    /**
-     * 计算颜色错误率（在pattern有色位置上，输入颜色与pattern不匹配的比例，考虑颜色互通）
-     * @param input 输入像素矩阵（已规范化）
-     * @param label 识别的类别
-     * @return 颜色错误率（0.0 - 1.0），-1表示无法计算
-     */
-    private double calculateColorMismatchRatio(byte[][] input, int label) {
-        byte[][] pattern = categoryPatterns.get(label);
-        if (pattern == null) {
-            return 0.0; // 没有pattern数据，默认通过
+    public synchronized RecognizeResult recognizeWithHint(byte[][] pixels) {
+        if (pixels == null || pixels.length != 16 || pixels[0] == null || pixels[0].length != 16) {
+            return new RecognizeResult(UNKNOWN);
         }
 
-        int coloredCount = 0;      // pattern中有色位置总数
-        int mismatchCount = 0;      // 颜色不匹配的数量（考虑互通）
+        ShapeGrid rawGrid = new ShapeGrid(pixels);
+        if (rawGrid.count == 0) {
+            return new RecognizeResult(UNKNOWN);
+        }
+        if (rawGrid.count < MIN_PIXELS) {
+            return new RecognizeResult(UNKNOWN, UNKNOWN, "starrailexpress.drawing_board.hint.out_of_range",
+                    0, 0, 0.0, null, List.of());
+        }
 
-        for (int y = 0; y < 16; y++) {
-            for (int x = 0; x < 16; x++) {
-                int patternColor = pattern[y][x] & 0xFF;
-                int inputColor = input[y][x] & 0xFF;
+        // 1. 精确匹配快速通道（<= 4 格差异直接判定 100%）
+        int exactCat = checkExactMatch(pixels);
+        if (exactCat != UNKNOWN) {
+            ResourceLocation exactId = getItemIdForCategory(exactCat);
+            return new RecognizeResult(exactCat, exactCat, "", 0, 0, 100.0, exactId,
+                    List.of(new CandidateScore(exactCat, exactId, 100.0)));
+        }
 
-                // 判断是否为透明/背景色（仅背景白色ID视为透明）
-                boolean patternIsTransparent = patternColor == COLOR_BACKGROUND_WHITE;
-                boolean inputIsTransparent = inputColor == COLOR_BACKGROUND_WHITE;
+        // 2. 构建多姿态候选（原图、左右镜像、±90°、±45°）
+        List<PoseVariant> poses = buildPoseVariants(pixels, rawGrid);
 
-                if (!patternIsTransparent && !inputIsTransparent) {
-                    coloredCount++;
-                    // 检查颜色是否兼容（考虑颜色互通）
-                    if (!areColorsCompatible(patternColor, inputColor)) {
-                        mismatchCount++;
+        // 3. 逐类别计算最佳形状分与色彩分
+        Map<Integer, AlignmentScore> categoryBest = new LinkedHashMap<>();
+        for (CategoryEntry entry : ENTRIES_BY_ID.values()) {
+            if (entry.templates.isEmpty()) {
+                continue;
+            }
+            AlignmentScore bestForCat = new AlignmentScore(0.0, 0.0);
+            double bestCombinedProbe = -1.0;
+            for (PreparedTemplate tpl : entry.templates) {
+                for (PoseVariant pose : poses) {
+                    AlignmentScore sc = scorePoseAgainstTemplate(pose, tpl);
+                    double probe = sc.shapeScore * 0.82 + sc.colorScore * 0.18;
+                    if (probe > bestCombinedProbe) {
+                        bestCombinedProbe = probe;
+                        bestForCat = sc;
+                    }
+                }
+            }
+            categoryBest.put(entry.categoryId, bestForCat);
+        }
+
+        if (categoryBest.isEmpty()) {
+            return new RecognizeResult(UNKNOWN, UNKNOWN, "starrailexpress.drawing_board.hint.out_of_range",
+                    0, 0, 0.0, null, List.of());
+        }
+
+        // 4. 同形簇自适应色彩消歧：形状高度相近时提高颜色权重，单色简笔画时放宽颜色权重
+        double maxPureShape = 0.0;
+        for (AlignmentScore sc : categoryBest.values()) {
+            if (sc.shapeScore > maxPureShape) {
+                maxPureShape = sc.shapeScore;
+            }
+        }
+        int nearShapeCompetitors = 0;
+        for (AlignmentScore sc : categoryBest.values()) {
+            if (maxPureShape - sc.shapeScore < 0.075 && sc.shapeScore > 0.45) {
+                nearShapeCompetitors++;
+            }
+        }
+
+        boolean playerUsedColor = rawGrid.distinctChromaticColors > 0;
+        double colorWeight;
+        if (!playerUsedColor && nearShapeCompetitors <= 1) {
+            colorWeight = 0.08;
+        } else if (nearShapeCompetitors >= 2) {
+            colorWeight = playerUsedColor ? 0.36 : 0.24;
+        } else {
+            colorWeight = 0.18;
+        }
+        double shapeWeight = 1.0 - colorWeight;
+
+        List<CandidateScore> ranked = new ArrayList<>(categoryBest.size());
+        for (Map.Entry<Integer, AlignmentScore> e : categoryBest.entrySet()) {
+            AlignmentScore sc = e.getValue();
+            double total = sc.shapeScore * shapeWeight + sc.colorScore * colorWeight;
+            ResourceLocation itemId = getItemIdForCategory(e.getKey());
+            ranked.add(new CandidateScore(e.getKey(), itemId, total));
+        }
+        ranked.sort(Comparator.comparingDouble(CandidateScore::similarity).reversed());
+
+        CandidateScore top1 = ranked.get(0);
+        CandidateScore top2 = ranked.size() > 1 ? ranked.get(1) : null;
+        double bestScore = top1.similarity();
+        double secondScore = top2 != null ? top2.similarity() : 0.0;
+        double margin = bestScore - secondScore;
+
+        List<CandidateScore> top3 = new ArrayList<>(3);
+        for (int i = 0; i < Math.min(3, ranked.size()); i++) {
+            CandidateScore cs = ranked.get(i);
+            top3.add(new CandidateScore(cs.category(), cs.itemId(), toDisplayPercent(cs.similarity())));
+        }
+
+        double displaySim = toDisplayPercent(bestScore);
+        if (bestScore < HINT_SCORE) {
+            return new RecognizeResult(UNKNOWN, UNKNOWN, "starrailexpress.drawing_board.hint.out_of_range",
+                    0, 0, displaySim, null, top3);
+        }
+
+        boolean accepted = bestScore >= SURE_SCORE || (bestScore >= ACCEPT_SCORE && margin >= ACCEPT_MARGIN);
+        if (accepted) {
+            return new RecognizeResult(top1.category(), top1.category(), "", 0, 0,
+                    Math.max(85.0, displaySim), top1.itemId(), top3);
+        }
+
+        String hintKey;
+        AlignmentScore top1Parts = categoryBest.get(top1.category());
+        if (nearShapeCompetitors >= 2 && top1Parts != null && top1Parts.colorScore < 0.72) {
+            hintKey = "starrailexpress.drawing_board.hint.need_color";
+        } else if (bestScore < 0.52) {
+            hintKey = "starrailexpress.drawing_board.hint.refine_shape";
+        } else {
+            hintKey = "starrailexpress.drawing_board.hint.closest_category";
+        }
+        return new RecognizeResult(UNKNOWN, top1.category(), hintKey, 0, 0, displaySim, top1.itemId(), top3);
+    }
+
+    private static double toDisplayPercent(double score) {
+        return Math.max(0.0, Math.min(100.0, score * 100.0));
+    }
+
+    private static List<PoseVariant> buildPoseVariants(byte[][] pixels, ShapeGrid rawGrid) {
+        List<PoseVariant> list = new ArrayList<>(6);
+        list.add(new PoseVariant(rawGrid, 1.00));
+
+        byte[][] flipped = flipHorizontal(pixels);
+        if (!Arrays.deepEquals(flipped, pixels)) {
+            list.add(new PoseVariant(new ShapeGrid(flipped), 0.985));
+        }
+
+        byte[][] rot90 = rotate90(pixels, true);
+        list.add(new PoseVariant(new ShapeGrid(rot90), 0.94));
+        byte[][] rot270 = rotate90(pixels, false);
+        list.add(new PoseVariant(new ShapeGrid(rot270), 0.94));
+
+        byte[][] rot45 = rotateByAngle(pixels, 45.0);
+        if (countForeground(rot45) >= MIN_PIXELS) {
+            list.add(new PoseVariant(new ShapeGrid(rot45), 0.935));
+        }
+        byte[][] rotNeg45 = rotateByAngle(pixels, -45.0);
+        if (countForeground(rotNeg45) >= MIN_PIXELS) {
+            list.add(new PoseVariant(new ShapeGrid(rotNeg45), 0.935));
+        }
+        return list;
+    }
+
+    private AlignmentScore scorePoseAgainstTemplate(PoseVariant pose, PreparedTemplate tpl) {
+        ShapeGrid in = pose.grid;
+        ShapeGrid t = tpl.grid;
+
+        double iw = in.x1 - in.x0 + 1;
+        double ih = in.y1 - in.y0 + 1;
+        double tw = t.x1 - t.x0 + 1;
+        double th = t.y1 - t.y0 + 1;
+
+        double stretchX = tw / iw;
+        double stretchY = th / ih;
+        double uniform = Math.min(stretchX, stretchY);
+
+        // 限制各向异性拉伸比，避免长条形和圆形互相误判
+        double clampedSx = stretchX;
+        double clampedSy = stretchY;
+        if (clampedSx / clampedSy > 1.45) {
+            clampedSx = clampedSy * 1.45;
+        } else if (clampedSy / clampedSx > 1.45) {
+            clampedSy = clampedSx * 1.45;
+        }
+
+        double inAspect = iw / ih;
+        double tplAspect = tw / th;
+        double aspectRatio = Math.max(inAspect / tplAspect, tplAspect / inAspect);
+        double aspectPenalty = aspectRatio <= 1.45 ? 1.0 : Math.max(0.68, 1.0 - (aspectRatio - 1.45) * 0.16);
+
+        double[][] scales = {
+                { 1.0, 1.0 },
+                { uniform, uniform },
+                { clampedSx, clampedSy }
+        };
+
+        double hogSim = cosineSimilarity(in.hog, t.hog);
+        double globalColorSim = globalColorSimilarity(in.colorHist, t.colorHist);
+
+        double bestCombined = -1.0;
+        AlignmentScore bestScore = new AlignmentScore(0.0, 0.0);
+
+        for (double[] sc : scales) {
+            for (int jy = -1; jy <= 1; jy++) {
+                for (int jx = -1; jx <= 1; jx++) {
+                    AlignmentScore cur = evaluateTransformed(
+                            in, t, sc[0], sc[1], jx, jy, hogSim, globalColorSim, aspectPenalty, pose.poseWeight);
+                    double probe = cur.shapeScore * 0.8 + cur.colorScore * 0.2;
+                    if (probe > bestCombined) {
+                        bestCombined = probe;
+                        bestScore = cur;
                     }
                 }
             }
         }
-
-        if (coloredCount == 0) {
-            return 0.0; // 没有有色位置，默认通过
-        }
-
-        return (double) mismatchCount / coloredCount;
+        return bestScore;
     }
 
-    /**
-     * 像素级校验：检查输入是否符合pattern的约束
-     * - pattern中透明位置被画上颜色的比例不超过50%
-     * - pattern中有色位置被画成透明的比例不超过50%
-     * - 如果原始位置校验失败，允许将pattern向四个方向偏移1-2像素后再次校验
-     * @param input 输入像素矩阵（原始）
-     * @param label 识别的类别
-     * @return PixelValidationResult 验证结果
-     */
-    private PixelValidationResult validatePixelConstraints(byte[][] input, int label) {
-        byte[][] pattern = categoryPatterns.get(label);
-        if (pattern == null) {
-            return new PixelValidationResult(true, 0, 0); // 没有pattern数据，默认通过
-        }
+    private static AlignmentScore evaluateTransformed(ShapeGrid in, ShapeGrid t, double sx, double sy,
+            int jx, int jy, double hogSim, double globalColorSim, double aspectPenalty, double poseWeight) {
+        boolean[][] m = new boolean[16][16];
+        boolean[][] mf = new boolean[16][16];
+        int[][] col = new int[16][16];
 
-        // 记录所有偏移中的最大超标程度
-        double maxExtraPixelRatio = 0.0;
-        double maxMissingPixelRatio = 0.0;
+        double icx = (in.x0 + in.x1) * 0.5;
+        double icy = (in.y0 + in.y1) * 0.5;
+        double tcx = (t.x0 + t.x1) * 0.5;
+        double tcy = (t.y0 + t.y1) * 0.5;
 
-        // 先尝试原始位置校验
-        PixelValidationResult result = validatePixelConstraintsAtOffset(input, pattern, 0, 0);
-        if (result.passed) {
-            return result;
-        }
-        maxExtraPixelRatio = Math.max(maxExtraPixelRatio, result.extraPixelRatio);
-        maxMissingPixelRatio = Math.max(maxMissingPixelRatio, result.missingPixelRatio);
-
-        // 原始位置校验失败，尝试四个方向的偏移
-        for (int offset = 1; offset <= 2; offset++) {
-            // 左
-            result = validatePixelConstraintsAtOffset(input, pattern, -offset, 0);
-            if (result.passed) {
-                return result;
-            }
-            maxExtraPixelRatio = Math.max(maxExtraPixelRatio, result.extraPixelRatio);
-            maxMissingPixelRatio = Math.max(maxMissingPixelRatio, result.missingPixelRatio);
-            // 右
-            result = validatePixelConstraintsAtOffset(input, pattern, offset, 0);
-            if (result.passed) {
-                return result;
-            }
-            maxExtraPixelRatio = Math.max(maxExtraPixelRatio, result.extraPixelRatio);
-            maxMissingPixelRatio = Math.max(maxMissingPixelRatio, result.missingPixelRatio);
-            // 上
-            result = validatePixelConstraintsAtOffset(input, pattern, 0, -offset);
-            if (result.passed) {
-                return result;
-            }
-            maxExtraPixelRatio = Math.max(maxExtraPixelRatio, result.extraPixelRatio);
-            maxMissingPixelRatio = Math.max(maxMissingPixelRatio, result.missingPixelRatio);
-            // 下
-            result = validatePixelConstraintsAtOffset(input, pattern, 0, offset);
-            if (result.passed) {
-                return result;
-            }
-            maxExtraPixelRatio = Math.max(maxExtraPixelRatio, result.extraPixelRatio);
-            maxMissingPixelRatio = Math.max(maxMissingPixelRatio, result.missingPixelRatio);
-            // 左上
-            result = validatePixelConstraintsAtOffset(input, pattern, -offset, -offset);
-            if (result.passed) {
-                return result;
-            }
-            maxExtraPixelRatio = Math.max(maxExtraPixelRatio, result.extraPixelRatio);
-            maxMissingPixelRatio = Math.max(maxMissingPixelRatio, result.missingPixelRatio);
-            // 右上
-            result = validatePixelConstraintsAtOffset(input, pattern, offset, -offset);
-            if (result.passed) {
-                return result;
-            }
-            maxExtraPixelRatio = Math.max(maxExtraPixelRatio, result.extraPixelRatio);
-            maxMissingPixelRatio = Math.max(maxMissingPixelRatio, result.missingPixelRatio);
-            // 左下
-            result = validatePixelConstraintsAtOffset(input, pattern, -offset, offset);
-            if (result.passed) {
-                return result;
-            }
-            maxExtraPixelRatio = Math.max(maxExtraPixelRatio, result.extraPixelRatio);
-            maxMissingPixelRatio = Math.max(maxMissingPixelRatio, result.missingPixelRatio);
-            // 右下
-            result = validatePixelConstraintsAtOffset(input, pattern, offset, offset);
-            if (result.passed) {
-                return result;
-            }
-            maxExtraPixelRatio = Math.max(maxExtraPixelRatio, result.extraPixelRatio);
-            maxMissingPixelRatio = Math.max(maxMissingPixelRatio, result.missingPixelRatio);
-        }
-
-        return new PixelValidationResult(false, maxExtraPixelRatio, maxMissingPixelRatio);
-    }
-
-    /**
-     * 在指定偏移量下校验像素约束
-     * @param input 输入像素矩阵
-     * @param pattern pattern矩阵
-     * @param xOffset 水平偏移量（负数向左，正数向右）
-     * @param yOffset 垂直偏移量（负数向上，正数向下）
-     * @return PixelValidationResult 验证结果，包含通过状态和超标程度
-     */
-    private PixelValidationResult validatePixelConstraintsAtOffset(byte[][] input, byte[][] pattern, int xOffset, int yOffset) {
-        // 透明阈值：pattern中透明位置被画上颜色的比例不超过此值
-        final double EXTRA_PIXEL_THRESHOLD = 0.50;
-        // 遗漏阈值：pattern中有色位置被画成透明的比例不超过此值
-        final double MISSING_PIXEL_THRESHOLD = 0.50;
-        // 颜色错误阈值：有色位置颜色错误（考虑互通）的比例不超过此值
-        final double COLOR_MISMATCH_THRESHOLD = 0.40;
-
-        int patternTransparentCount = 0; // pattern中透明位置总数
-        int extraColorCount = 0;          // pattern中透明位置被画上颜色的数量
-
-        int patternColoredCount = 0;      // pattern中有色位置总数
-        int missingColorCount = 0;         // pattern中有色位置被画成透明的数量
-        int colorMismatchCount = 0;       // 颜色不匹配的数量（考虑互通）
-
-        for (int y = 0; y < 16; y++) {
-            for (int x = 0; x < 16; x++) {
-                // 计算pattern中的对应位置（应用偏移）
-                int patternX = x - xOffset;
-                int patternY = y - yOffset;
-
-                // 边界检查：超出范围视为透明
-                if (patternX < 0 || patternX >= 16 || patternY < 0 || patternY >= 16) {
-                    // 超出边界的pattern位置算作透明
-                    int inputColor = input[y][x] & 0xFF;
-                    boolean inputIsTransparent = inputColor == 16;
-                    patternTransparentCount++;
-                    if (!inputIsTransparent) {
-                        extraColorCount++;
-                    }
+        int cnt = 0;
+        int filledCnt = 0;
+        for (int y = in.y0; y <= in.y1; y++) {
+            for (int x = in.x0; x <= in.x1; x++) {
+                if (!in.filledMask[y][x]) {
                     continue;
                 }
-
-                int patternColor = pattern[patternY][patternX] & 0xFF;
-                int inputColor = input[y][x] & 0xFF;
-
-                // 判断是否为透明/背景色（仅背景白色ID视为透明）
-                boolean patternIsTransparent = patternColor == COLOR_BACKGROUND_WHITE;
-                boolean inputIsTransparent = inputColor == COLOR_BACKGROUND_WHITE;
-
-                if (patternIsTransparent) {
-                    patternTransparentCount++;
-                    // pattern是透明的，但输入画上了颜色
-                    if (!inputIsTransparent) {
-                        extraColorCount++;
+                int nx = (int) Math.round(tcx + (x - icx) * sx) + jx;
+                int ny = (int) Math.round(tcy + (y - icy) * sy) + jy;
+                if (nx < 0 || nx >= 16 || ny < 0 || ny >= 16) {
+                    continue;
+                }
+                if (!mf[ny][nx]) {
+                    mf[ny][nx] = true;
+                    filledCnt++;
+                }
+                if (in.mask[y][x]) {
+                    if (!m[ny][nx]) {
+                        cnt++;
                     }
-                } else {
-                    patternColoredCount++;
-                    // pattern是有色的，但输入画成了透明
-                    if (inputIsTransparent) {
-                        missingColorCount++;
-                    } else {
-                        // 检查颜色是否正确（考虑颜色组互通）
-                        if (!areColorsCompatible(patternColor, inputColor)) {
-                            colorMismatchCount++;
+                    m[ny][nx] = true;
+                    col[ny][nx] = in.color[y][x];
+                }
+            }
+        }
+        if (cnt == 0) {
+            return new AlignmentScore(0.0, 0.0);
+        }
+
+        double[][] mEdt = new double[16][16];
+        computeEdt(m, mEdt);
+
+        // 1. 双向高斯软距离得分（前景掩码）
+        final double invTwoSigma2 = 1.0 / (2.0 * 0.98 * 0.98);
+        double inSoftHit = 0.0;
+        double tSoftHit = 0.0;
+        double colorSum = 0.0;
+        int colorN = 0;
+
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                if (m[y][x]) {
+                    double d = t.edt[y][x];
+                    inSoftHit += Math.exp(-(d * d) * invTwoSigma2);
+                    double bestCol = 0.0;
+                    for (int dy = -1; dy <= 1; dy++) {
+                        for (int dx = -1; dx <= 1; dx++) {
+                            int yy = y + dy;
+                            int xx = x + dx;
+                            if (yy >= 0 && yy < 16 && xx >= 0 && xx < 16 && t.mask[yy][xx]) {
+                                bestCol = Math.max(bestCol, DrawingBoardPalette.colorSimilarityLab(col[y][x], t.color[yy][xx]));
+                            }
+                        }
+                    }
+                    if (bestCol > 0.0) {
+                        colorSum += bestCol;
+                        colorN++;
+                    }
+                }
+                if (t.mask[y][x]) {
+                    double d = mEdt[y][x];
+                    tSoftHit += Math.exp(-(d * d) * invTwoSigma2);
+                }
+            }
+        }
+
+        double precRaw = inSoftHit / cnt;
+        double recRaw = tSoftHit / t.count;
+        double fRaw = (precRaw + recRaw > 1e-8) ? (2.0 * precRaw * recRaw / (precRaw + recRaw)) : 0.0;
+
+        // 2. 闭合轮廓剪影得分（解决玩家只画外轮廓、内部留背景白的情况）
+        double fSil = 0.0;
+        if (filledCnt > 0 && t.filledCount > 0) {
+            double[][] mfEdt = new double[16][16];
+            computeEdt(mf, mfEdt);
+            double silInHit = 0.0;
+            double silTHit = 0.0;
+            for (int y = 0; y < 16; y++) {
+                for (int x = 0; x < 16; x++) {
+                    if (mf[y][x]) {
+                        double d = t.filledEdt[y][x];
+                        silInHit += Math.exp(-(d * d) * invTwoSigma2);
+                    }
+                    if (t.filledMask[y][x]) {
+                        double d = mfEdt[y][x];
+                        silTHit += Math.exp(-(d * d) * invTwoSigma2);
+                    }
+                }
+            }
+            double precSil = silInHit / filledCnt;
+            double recSil = silTHit / t.filledCount;
+            fSil = (precSil + recSil > 1e-8) ? (2.0 * precSil * recSil / (precSil + recSil)) : 0.0;
+        }
+
+        double baseShape = Math.max(fRaw, fSil * 0.96);
+
+        // 3. 密度一致性：抑制用一大块全填色糊弄细线条物品
+        double sizeRatio = (double) Math.min(cnt, t.count) / Math.max(cnt, t.count);
+        double densityFactor = fSil > fRaw ? (0.86 + 0.14 * Math.sqrt((double) Math.min(filledCnt, t.filledCount) / Math.max(filledCnt, t.filledCount)))
+                : (0.82 + 0.18 * Math.sqrt(sizeRatio));
+
+        double structureFactor = 0.88 + 0.12 * hogSim;
+        double shapeScore = baseShape * densityFactor * structureFactor * aspectPenalty * poseWeight;
+
+        double localColor = colorN > 0 ? colorSum / colorN : 0.25;
+        double colorScore = localColor * 0.70 + globalColorSim * 0.30;
+        return new AlignmentScore(Math.min(1.0, shapeScore), Math.min(1.0, colorScore));
+    }
+
+    private static double globalColorSimilarity(double[] histA, double[] histB) {
+        double sum = 0.0;
+        for (int i = 0; i < 16; i++) {
+            if (histA[i] <= 1e-6) {
+                continue;
+            }
+            double best = 0.0;
+            for (int j = 0; j < 16; j++) {
+                if (histB[j] > 1e-6) {
+                    double sim = DrawingBoardPalette.colorSimilarityLab(i, j);
+                    best += histB[j] * sim;
+                }
+            }
+            sum += histA[i] * best;
+        }
+        return Math.max(0.0, Math.min(1.0, sum));
+    }
+
+    private int checkExactMatch(byte[][] inputPixels) {
+        int bestCategory = UNKNOWN;
+        int bestDiff = Integer.MAX_VALUE;
+        for (CategoryEntry entry : ENTRIES_BY_ID.values()) {
+            for (PreparedTemplate tpl : entry.templates) {
+                int diff = 0;
+                byte[][] pat = tpl.raw;
+                for (int y = 0; y < 16 && diff <= 4; y++) {
+                    for (int x = 0; x < 16 && diff <= 4; x++) {
+                        int pc = pat[y][x] & 0xFF;
+                        int ic = inputPixels[y][x] & 0xFF;
+                        boolean pBg = (pc == DrawingBoardPalette.BACKGROUND_WHITE);
+                        boolean iBg = (ic == DrawingBoardPalette.BACKGROUND_WHITE);
+                        if (pBg && iBg) {
+                            continue;
+                        }
+                        if (pBg != iBg) {
+                            diff++;
+                        } else if (DrawingBoardPalette.colorSimilarityLab(pc, ic) < 0.72) {
+                            diff++;
                         }
                     }
                 }
+                if (diff <= 4 && diff < bestDiff) {
+                    bestDiff = diff;
+                    bestCategory = entry.categoryId;
+                }
             }
         }
-
-        // 计算实际超标程度
-        double extraPixelRatio = 0.0;  // 透明超标程度（超出阈值的部分）
-        double missingPixelRatio = 0.0; // 遗漏超标程度（超出阈值的部分）
-        boolean passed = true;
-
-        // 检查透明位置被占领的比例
-        if (patternTransparentCount > 0) {
-            double actualExtraRatio = (double) extraColorCount / patternTransparentCount;
-            if (actualExtraRatio > EXTRA_PIXEL_THRESHOLD) {
-                extraPixelRatio = actualExtraRatio - EXTRA_PIXEL_THRESHOLD;
-                passed = false;
-            }
-        }
-
-        // 检查有色位置变成透明的比例
-        if (patternColoredCount > 0) {
-            double actualMissingRatio = (double) missingColorCount / patternColoredCount;
-            if (actualMissingRatio > MISSING_PIXEL_THRESHOLD) {
-                missingPixelRatio = actualMissingRatio - MISSING_PIXEL_THRESHOLD;
-                passed = false;
-            }
-        }
-
-        // 检查颜色不匹配的比例（考虑颜色互通）
-        if (patternColoredCount > 0) {
-            double colorMismatchRatio = (double) colorMismatchCount / patternColoredCount;
-            if (colorMismatchRatio > COLOR_MISMATCH_THRESHOLD) {
-                return new PixelValidationResult(false, 0, 0);
-            }
-        }
-
-        return new PixelValidationResult(passed, extraPixelRatio, missingPixelRatio);
+        return bestCategory;
     }
 
-    /**
-     * 颜色规范化：将相近颜色统一，放宽识别限制
-     * - 灰色和淡灰色互通
-     * - 蓝色和深蓝色互通
-     * - 红色和深红色互通
-     * - 绿色和深绿色互通
-     * - 调色盘白色保持不变
-     */
-    private byte[][] normalizeColors(byte[][] pixels) {
-        byte[][] result = createEmptyCanvas();
-        
+    private static byte[][] flipHorizontal(byte[][] src) {
+        byte[][] out = DrawingBoardPalette.createEmptyCanvas();
         for (int y = 0; y < 16; y++) {
             for (int x = 0; x < 16; x++) {
-                int color = pixels[y][x] & 0xFF;
-                int normalized = color;
-                
-
-                // 灰色 -> 淡灰色
-                if (color == COLOR_GRAY) {
-                    normalized = COLOR_LIGHT_GRAY;
-                }
-                // 深红色 -> 棕色
-                else if (color == COLOR_DARK_RED) {
-                    normalized = COLOR_BROWN;
-                }
-                // 深蓝色 -> 蓝色
-                else if (color == COLOR_DARK_BLUE) {
-                    normalized = COLOR_BLUE;
-                }
-                // 深绿色 -> 绿色
-                else if (color == COLOR_DARK_GREEN) {
-                    normalized = COLOR_GREEN;
-                }
-                // 白色保持不变
-                
-                result[y][x] = (byte) normalized;
+                out[y][15 - x] = src[y][x];
             }
         }
-        
-        return result;
+        return out;
     }
 
-    /**
-     * 归一化单个颜色值（颜色互通规则）
-     */
-    private static int normalizeColor(int color) {
-        if (color == COLOR_GRAY) return COLOR_LIGHT_GRAY;
-        if (color == COLOR_DARK_RED) return COLOR_BROWN;
-        if (color == COLOR_DARK_BLUE) return COLOR_BLUE;
-        if (color == COLOR_DARK_GREEN) return COLOR_GREEN;
-        return color;
-    }
-
-    /**
-     * 统计画布中有效颜色数量（归一化后，排除背景白色16）
-     */
-    private static int countEffectiveColors(byte[][] canvas) {
-        Set<Integer> colors = new HashSet<>();
+    private static byte[][] rotate90(byte[][] src, boolean cw) {
+        byte[][] out = DrawingBoardPalette.createEmptyCanvas();
         for (int y = 0; y < 16; y++) {
             for (int x = 0; x < 16; x++) {
-                int color = canvas[y][x] & 0xFF;
-                if (color != COLOR_BACKGROUND_WHITE) {
-                    colors.add(normalizeColor(color));
+                if (cw) {
+                    out[x][15 - y] = src[y][x];
+                } else {
+                    out[15 - x][y] = src[y][x];
                 }
             }
         }
-        return colors.size();
+        return out;
     }
 
-    /**
-     * 预计算每个类别pattern的有效颜色数量
-     */
-    private void computeCategoryColorCounts() {
-        for (Map.Entry<Integer, byte[][]> entry : categoryPatterns.entrySet()) {
-            int category = entry.getKey();
-            byte[][] pattern = entry.getValue();
-            int count = countEffectiveColors(pattern);
-            categoryEffectiveColorCount.put(category, count);
+    private static byte[][] rotateByAngle(byte[][] src, double deg) {
+        double rad = Math.toRadians(deg);
+        double cos = Math.cos(rad);
+        double sin = Math.sin(rad);
+        byte[][] out = DrawingBoardPalette.createEmptyCanvas();
+        double cx = 7.5;
+        double cy = 7.5;
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                double dx = x - cx;
+                double dy = y - cy;
+                int sx = (int) Math.round(cx + dx * cos + dy * sin);
+                int sy = (int) Math.round(cy - dx * sin + dy * cos);
+                if (sx >= 0 && sx < 16 && sy >= 0 && sy < 16) {
+                    out[y][x] = src[sy][sx];
+                }
+            }
         }
+        return out;
     }
 
-    /**
-     * 根据类别获取对应的 Minecraft 物品
-     */
-    public static Item getItemForCategory(int category) {
-        return CATEGORY_TO_ITEM.get(category);
+    private static int countForeground(byte[][] pixels) {
+        int cnt = 0;
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                if ((pixels[y][x] & 0xFF) != DrawingBoardPalette.BACKGROUND_WHITE) {
+                    cnt++;
+                }
+            }
+        }
+        return cnt;
     }
 
-    /**
-     * 获取类别翻译键
-     */
+    // ==================== 静态及实例查询 API ====================
+
+    public static @Nullable Item getItemForCategory(int category) {
+        CategoryEntry entry = ENTRIES_BY_ID.get(category);
+        if (entry == null) {
+            return null;
+        }
+        if (entry.cachedItem == null) {
+            entry.cachedItem = resolveRegisteredItem(entry.itemId);
+        }
+        return entry.cachedItem;
+    }
+
+    public static @Nullable ResourceLocation getItemIdForCategory(int category) {
+        CategoryEntry entry = ENTRIES_BY_ID.get(category);
+        return entry != null ? entry.itemId : null;
+    }
+
+    public static int getCategoryForItemId(@Nullable ResourceLocation itemId) {
+        if (itemId == null) {
+            return UNKNOWN;
+        }
+        Integer id = ID_TO_CATEGORY.get(itemId);
+        return id != null ? id : UNKNOWN;
+    }
+
+    public static boolean isCustomEntry(int category) {
+        CategoryEntry entry = ENTRIES_BY_ID.get(category);
+        return entry != null && (!entry.builtIn || entry.customAdded);
+    }
+
+    public static boolean isBuiltInCategory(int category) {
+        CategoryEntry entry = ENTRIES_BY_ID.get(category);
+        return entry != null && entry.builtIn;
+    }
+
+    public static Component getCategoryDisplayName(int category) {
+        Item item = getItemForCategory(category);
+        if (item != null) {
+            return item.getDescription();
+        }
+        ResourceLocation id = getItemIdForCategory(category);
+        if (category >= CUSTOM_ID_BASE && id != null) {
+            return Component.literal(id.toString());
+        }
+        return Component.translatable(getClosestCategoryTranslationKey(category));
+    }
+
+    public static String getClosestCategoryTranslationKey(int closestCategory) {
+        return "starrailexpress.drawing_board.hint.category_" + closestCategory;
+    }
+
     public static String getTranslationKey(int category) {
-        if (category == UNKNOWN) return "starrailexpress.drawing_board.recognize.unknown";
+        if (category == UNKNOWN) {
+            return "starrailexpress.drawing_board.recognize.unknown";
+        }
         return "starrailexpress.drawing_board.recognize.item_" + category;
     }
 
@@ -9451,117 +1174,18 @@ public class DrawingBoardRecognizer {
     }
 
     public static int getCategoryCount() {
-        return CATEGORY_COUNT;
+        return ENTRIES_BY_ID.size();
     }
 
-    /**
-     * 获取指定类别的代表图案（16x16字节数组）
-     * 返回深拷贝
-     * @param category 类别ID
-     * @return 图案字节数组，若不存在则返回null
-     */
-    public byte[][] getPatternForCategory(int category) {
-        byte[][] original = categoryPatterns.get(category);
-        if (original == null) return null;
-        byte[][] copy = createEmptyCanvas();
-        for (int y = 0; y < 16; y++) {
-            System.arraycopy(original[y], 0, copy[y], 0, 16);
+    public synchronized byte @Nullable [][] getPatternForCategory(int category) {
+        CategoryEntry entry = ENTRIES_BY_ID.get(category);
+        if (entry == null) {
+            return null;
         }
-        return copy;
+        return DrawingBoardPalette.copyCanvas(entry.primaryPattern);
     }
 
-    /**
-     * 获取所有已定义pattern的类别ID列表
-     * @return 类别ID数组
-     */
-    public int[] getAvailableCategories() {
-        return categoryPatterns.keySet().stream().mapToInt(Integer::intValue).toArray();
-    }
-
-    /**
-     * 检查两个颜色是否兼容（属于同一颜色组）
-     * 颜色组互通规则：
-     * - 灰色(8) <-> 淡灰色(7)
-     * - 深红色(1) <-> 棕色(3)
-     * - 深蓝色(11) <-> 蓝色(4)
-     * - 深绿色(2) <-> 绿色(13)
-     */
-    private boolean areColorsCompatible(int color1, int color2) {
-        // 规范化两个颜色
-        int norm1 = normalizeColorGroup(color1);
-        int norm2 = normalizeColorGroup(color2);
-        return norm1 == norm2;
-    }
-
-    /**
-     * 将颜色规范化到颜色组
-     */
-    private int normalizeColorGroup(int color) {
-        // 灰色 -> 淡灰色
-        if (color == COLOR_GRAY) {
-            return COLOR_LIGHT_GRAY;
-        }
-        // 深红色 -> 棕色
-        if (color == COLOR_DARK_RED) {
-            return COLOR_BROWN;
-        }
-        // 深蓝色 -> 蓝色
-        if (color == COLOR_DARK_BLUE) {
-            return COLOR_BLUE;
-        }
-        // 深绿色 -> 绿色
-        if (color == COLOR_DARK_GREEN) {
-            return COLOR_GREEN;
-        }
-        return color;
-    }
-
-    /**
-     * 精确匹配检查：将用户画的图案与所有存储的pattern逐一比对
-     * 如果像素色彩和位置完全一致（至多允许4个像素差异），直接返回匹配的类别
-     * @param normalizedPixels 经过颜色规范化后的输入像素
-     * @return 匹配的类别ID，如果不匹配则返回 UNKNOWN
-     */
-    private int checkExactMatch(byte[][] normalizedPixels) {
-        int bestCategory = UNKNOWN;
-        int bestDiff = Integer.MAX_VALUE;
-
-        for (Map.Entry<Integer, byte[][]> entry : categoryPatterns.entrySet()) {
-            int category = entry.getKey();
-            byte[][] pattern = entry.getValue();
-            int differences = 0;
-
-            for (int y = 0; y < 16 && differences <= 4; y++) {
-                for (int x = 0; x < 16 && differences <= 4; x++) {
-                    int patternColor = pattern[y][x] & 0xFF;
-                    int inputColor = normalizedPixels[y][x] & 0xFF;
-
-                    boolean patternIsTransparent = (patternColor == COLOR_BACKGROUND_WHITE);
-                    boolean inputIsTransparent = (inputColor == COLOR_BACKGROUND_WHITE);
-
-                    if (patternIsTransparent && inputIsTransparent) {
-                        // 双方都是透明背景，一致，跳过
-                        continue;
-                    }
-
-                    if (patternIsTransparent != inputIsTransparent) {
-                        // 一方透明、另一方着色：差异
-                        differences++;
-                    } else {
-                        // 双方都着色：检查颜色是否兼容
-                        if (!areColorsCompatible(patternColor, inputColor)) {
-                            differences++;
-                        }
-                    }
-                }
-            }
-
-            if (differences <= 4 && differences < bestDiff) {
-                bestDiff = differences;
-                bestCategory = category;
-            }
-        }
-
-        return bestCategory;
+    public synchronized int[] getAvailableCategories() {
+        return ENTRIES_BY_ID.keySet().stream().mapToInt(Integer::intValue).toArray();
     }
 }

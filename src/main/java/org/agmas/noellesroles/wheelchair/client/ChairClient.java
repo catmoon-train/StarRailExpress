@@ -22,6 +22,25 @@ public final class ChairClient {
     private static int bearingVehicle=-1;
     private static final float CHAIR_VIEW_YAW_LIMIT=30.0F;
     private static boolean opening;
+    private static net.minecraft.client.gui.screens.Screen pendingParent;
+
+    public static void openFromInventory(net.minecraft.client.gui.screens.Screen parent, int menuSlotIndex) {
+        opening = true;
+        pendingParent = parent;
+        ClientPlayNetworking.send(new ChairManagement.Request(-100 - menuSlotIndex, 0, "open", "", ""));
+    }
+
+    private static int findPlayerInventoryMenuSlot(net.minecraft.world.entity.player.Player player, net.minecraft.world.inventory.Slot slot) {
+        if (slot instanceof CreativeModuleSlot || slot.container != player.getInventory()) return -1;
+        var stack = slot.getItem();
+        if (stack.isEmpty()) return -1;
+        for (var owned : player.inventoryMenu.slots) {
+            if (owned == slot || (owned.container == player.getInventory() && owned.getItem() == stack)) {
+                return owned.index;
+            }
+        }
+        return -1;
+    }
     private record AimState(int part, byte tool, long cooldownEnd, boolean attached, int charge,
                             net.minecraft.world.item.ItemStack round, long loadStart) {}
     private static AimState aim;
@@ -95,6 +114,22 @@ public final class ChairClient {
             templates.put(message.stack().getItem(),message.stack().get(org.agmas.noellesroles.ModDataComponentTypes.CHAIR_MODULE)));
         KeyBindingHelper.registerKeyBinding(MANAGE);
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((mc,screen,width,height) -> {
+            if (screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen
+                    || screen instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen) {
+                net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.allowMouseClick(screen).register((current, mouseX, mouseY, button) -> {
+                    if (button != GLFW.GLFW_MOUSE_BUTTON_RIGHT || mc.player == null) return true;
+                    if (!(current instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> container)
+                            || !container.getMenu().getCarried().isEmpty()) return true;
+                    var slot = ((org.agmas.noellesroles.mixin.ChairHoveredSlotAccessor) current).chairHoveredSlot();
+                    if (slot == null || !slot.hasItem() || !(slot.getItem().getItem() instanceof ModularChairItem)) return true;
+                    int menuSlot = findPlayerInventoryMenuSlot(mc.player, slot);
+                    if (menuSlot < 0) return true;
+                    mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                            net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                    openFromInventory(current, menuSlot);
+                    return false;
+                });
+            }
             if (!(screen instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen)) return;
             net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents.allowKeyPress(screen).register((current,key,scan,mods) -> {
                 if (!MANAGE.matches(key,scan) || mc.player == null || !mc.player.isCreative()) return true;
@@ -140,10 +175,11 @@ public final class ChairClient {
             bearingVehicle=vehicle;
             applyChairViewLock(mc);
             while (MANAGE.consumeClick()) {
-                if (mc.screen == null && mc.player != null && (mc.player.isCreative() || mc.player.isSpectator())
+                if (mc.screen == null && mc.player != null
                     && mc.hitResult instanceof EntityHitResult hit
                     && (hit.getEntity() instanceof ModularWheelchairEntity || hit.getEntity() instanceof WheelchairModuleEntity)) {
                     opening = true;
+                    pendingParent = null;
                     ClientPlayNetworking.send(new ChairManagement.Request(hit.getEntity().getId(), 0, "open", "", ""));
                 }
             }
@@ -151,10 +187,15 @@ public final class ChairClient {
         ClientPlayNetworking.registerGlobalReceiver(ChairManagement.View.ID, (view, ctx) -> {
             var mc = ctx.client();
             if (mc.screen instanceof ChairScreen screen && screen.entity == view.entity()) {
-                if (view.json().isEmpty()) mc.setScreen(null);
+                if (view.json().isEmpty()) mc.setScreen(screen.parentScreen());
                 else screen.update(view);
-            } else if (opening && !view.json().isEmpty() && mc.screen == null) mc.setScreen(new ChairScreen(view));
+            } else if (opening && !view.json().isEmpty() && (pendingParent == null ? mc.screen == null : mc.screen == pendingParent)) {
+                var parent = pendingParent;
+                pendingParent = null;
+                mc.setScreen(new ChairScreen(parent, view));
+            }
             opening = false;
+            if (view.json().isEmpty()) pendingParent = null;
         });
     }
 }

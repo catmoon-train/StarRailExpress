@@ -193,6 +193,10 @@ public class ModPackets {
         // 时间回溯的客户端镜头/后处理触发包。
         PayloadTypeRegistry.playS2C().register(TimeRewindVisualS2CPacket.ID,
                 TimeRewindVisualS2CPacket.CODEC);
+        PayloadTypeRegistry.playS2C().register(TrueDreamStateS2CPacket.ID,
+                TrueDreamStateS2CPacket.CODEC);
+        PayloadTypeRegistry.playC2S().register(TrueDreamActionC2SPacket.ID,
+                TrueDreamActionC2SPacket.CODEC);
         PayloadTypeRegistry.playS2C().register(ProblemScreenOpenC2SPacket.ID,
                 ProblemScreenOpenC2SPacket.CODEC);
         PayloadTypeRegistry.playC2S().register(ExecutionerSelectTargetC2SPacket.ID,
@@ -397,6 +401,18 @@ public class ModPackets {
         PayloadTypeRegistry.playS2C().register(
                 io.wifi.starrailexpress.synccontent.ContentDataS2CPayload.TYPE,
                 io.wifi.starrailexpress.synccontent.ContentDataS2CPayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                io.wifi.starrailexpress.synccontent.ContentEditC2SPayload.TYPE,
+                io.wifi.starrailexpress.synccontent.ContentEditC2SPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(
+                io.wifi.starrailexpress.synccontent.ContentEditAckS2CPayload.TYPE,
+                io.wifi.starrailexpress.synccontent.ContentEditAckS2CPayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                io.wifi.starrailexpress.synccontent.ContentDiffRequestC2SPayload.TYPE,
+                io.wifi.starrailexpress.synccontent.ContentDiffRequestC2SPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(
+                io.wifi.starrailexpress.synccontent.ContentDiffDataS2CPayload.TYPE,
+                io.wifi.starrailexpress.synccontent.ContentDiffDataS2CPayload.CODEC);
 
         // 注册物品展示 ui网络包
         PayloadTypeRegistry.playS2C().register(DisplayItemS2CPacket.ID, DisplayItemS2CPacket.CODEC);
@@ -629,5 +645,16 @@ public class ModPackets {
         ServerPlayNetworking.registerGlobalReceiver(OdmScoutInputC2SPacket.ID,
                 (payload, context) -> context.server().execute(() ->
                         org.agmas.noellesroles.role.vigilante.OdmScoutRole.handleInput(context.player(), payload)));
+
+        // 张天使：融入电中（附身灯操作与状态广播）
+        PayloadTypeRegistry.playC2S().register(ZhangAngelLampActionC2SPacket.ID, ZhangAngelLampActionC2SPacket.CODEC);
+        PayloadTypeRegistry.playS2C().register(ZhangAngelLampStateS2CPacket.ID, ZhangAngelLampStateS2CPacket.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(ZhangAngelLampActionC2SPacket.ID,
+                (payload, context) -> context.server().execute(() ->
+                        org.agmas.noellesroles.role_data.neutral.ZhangAngelRoleData
+                                .handleLampActionPacket(context.player(), payload.action())));
+
+        PayloadTypeRegistry.playC2S().register(ChalkDrawC2SPacket.ID, ChalkDrawC2SPacket.CODEC);
+        PayloadTypeRegistry.playS2C().register(ChalkMarkSyncS2CPacket.ID, ChalkMarkSyncS2CPacket.CODEC);
     }
 }

@@ -119,23 +119,16 @@ public class InGameHudMixin {
 
     @WrapMethod(method = "renderCrosshair")
     private void tmm$renderHud(GuiGraphics context, DeltaTracker tickCounter, Operation<Void> original) {
-        // 运镜动画期间、以及记者终端视角里都不绘制准星。
+        // 运镜动画期间、结算演出期间、以及记者终端视角里都不绘制准星。
         if (AdvancedCameraDirector.shouldHideHudForCamera()
                 || ReporterTerminalClient.isActive()
                 || DeathCinematicClient.shouldHideHud()
-                || org.agmas.noellesroles.client.CommandBlockFinaleClient.isActive()) {
-            return;
-        }
-        if (SREClient.isInLobby) {
-            original.call(context, tickCounter);
-            return;
-        }
-        if (SREClient.shouldRenderVanillaHud()) {
-            original.call(context, tickCounter);
+                || org.agmas.noellesroles.client.CommandBlockFinaleClient.isActive()
+                || io.wifi.starrailexpress.settlement.client.SettlementClient.isPlaying()) {
             return;
         }
 
-        // 因为wathe资源包的缘故，原版的攻击指示器基本上坏的
+        // 因为wathe资源包的缘故，原版的攻击指示器与低填充十字图集易产生伪影，统一走几何矢量准星
         LocalPlayer player = this.minecraft.player;
         if (player == null)
             return;

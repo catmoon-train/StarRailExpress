@@ -15,10 +15,10 @@
 
 package io.wifi.starrailexpress.synccontent;
 
-import io.wifi.starrailexpress.SRE;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * 同步数据（服务端 → 客户端）：一个通道的完整内容，**deflate 压缩后按字节传输**。
@@ -34,7 +34,8 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 public record ContentDataS2CPayload(String channel, String hash, int chunkIndex, int totalChunks, byte[] data)
         implements CustomPacketPayload {
 
-    public static final Type<ContentDataS2CPayload> TYPE = new Type<>(SRE.id("content_data"));
+    public static final Type<ContentDataS2CPayload> TYPE = new Type<>(
+            ResourceLocation.fromNamespaceAndPath("starrailexpress", "content_data"));
     public static final StreamCodec<FriendlyByteBuf, ContentDataS2CPayload> CODEC = StreamCodec
             .ofMember(ContentDataS2CPayload::write, ContentDataS2CPayload::read);
 

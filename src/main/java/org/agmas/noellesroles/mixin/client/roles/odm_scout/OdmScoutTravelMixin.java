@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 /**
- * 客户端立体机动零延迟物理驱动：挂索摆荡接管牵引与切向转向，小型模式空中保留灵活气动微操。
+ * 客户端立体机动零延迟物理驱动：小型或疯魔模式下穿戴胸口装置时接管钢索牵引与空中转向。
  */
 @Mixin(LivingEntity.class)
 public class OdmScoutTravelMixin {
@@ -28,11 +28,11 @@ public class OdmScoutTravelMixin {
         if (!(self instanceof Player player) || player.level() == null || !player.level().isClientSide()) {
             return input;
         }
-        if (!OdmScoutRole.isOdmScout(player)) {
+        if (!OdmScoutRole.canUseOdmGear(player)) {
             return input;
         }
         OdmScoutRoleData data = RoleData.getNullable(OdmScoutRoleData.class, player);
-        if (data == null || !data.miniMode || data.transformTicks > 0) {
+        if (data == null) {
             return input;
         }
 

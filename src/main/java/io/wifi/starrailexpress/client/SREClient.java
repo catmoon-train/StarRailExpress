@@ -85,6 +85,7 @@ import io.wifi.starrailexpress.client.gui.screen.gamemode.role_rotation.RoleRota
 import io.wifi.starrailexpress.client.model.GeneralModelLoadingPlugin;
 import io.wifi.starrailexpress.client.model.TMMModelLayers;
 import io.wifi.starrailexpress.client.render.block_entity.FourthRoomTableBlockEntityRenderer;
+import io.wifi.starrailexpress.client.render.block_entity.MinigameQuestBlockEntityRenderer;
 import io.wifi.starrailexpress.client.render.block_entity.PlaneSmallDoorBlockEntityRenderer;
 import io.wifi.starrailexpress.client.render.block_entity.PlateBlockEntityRenderer;
 import io.wifi.starrailexpress.client.render.block_entity.SmallDoorBlockEntityRenderer;
@@ -258,10 +259,10 @@ public class SREClient implements ClientModInitializer {
     private static int prevSelectedHotbarSlot = -1;
 
     public static KeyMapping instinctKeybind;
-    public static KeyMapping statsKeybind; // 新增统计面板热键
     public static KeyMapping skinsKeybind; // 新增皮肤管理热键
     public static KeyMapping manageWaypointsKeybind; // 路径点管理 GUI 热键（默认未绑定）
     public static KeyMapping deleteLookedWaypointKeybind; // 看向删除路径点热键（默认未绑定）
+    public static KeyMapping dualPocketKeybind; // 双身份潜伏切卡热键
     public static boolean isInstinctToggleEnabled = false; // 新增变量用于跟踪切换状态
     public static boolean prevInstinctKeyDown = false; // 用于检测按键按下事件
     public static float prevInstinctLightLevel = -.04f;
@@ -341,6 +342,7 @@ public class SREClient implements ClientModInitializer {
         io.wifi.starrailexpress.client.disguise.EntityDisguiseClient.registerClient();
         io.wifi.starrailexpress.hat.HatEquipmentApi.registerDefaultOwnerResolvers();
         io.wifi.starrailexpress.client.pet.PetClientDriver.register();
+        io.wifi.starrailexpress.client.post.PostProcessController.initialize();
         io.wifi.starrailexpress.client.cinematic.CinematicFeelClient.register();
         io.wifi.starrailexpress.client.command.CinematicDemoClientCommand.register();
         // 皮肤页「仅显示 3D 皮肤」的资源探测兜底：附属模组会自己显式登记，
@@ -424,6 +426,9 @@ public class SREClient implements ClientModInitializer {
                 io.wifi.starrailexpress.client.render.entity.PurpleMonsterSecondRenderer::new);
         EntityRendererRegistry.register(io.wifi.starrailexpress.traindummy.TrainDummyEntity.TYPE,
                 context -> new io.wifi.starrailexpress.client.render.entity.TrainDummyRenderer(context, false));
+        EntityRendererRegistry.register(net.exmo.sre.npc.entity.SreNpcEntity.TYPE,
+                net.exmo.sre.npc.client.SreNpcRenderer::new);
+        net.exmo.sre.npc.client.NpcWorldOverlayRenderer.register();
         net.exmo.sre.planecrash.client.PlaneCrashFakeFlames.register();
 
         // Register entity model layers
@@ -549,6 +554,7 @@ public class SREClient implements ClientModInitializer {
         BlockEntityRenderers.register(TMMBlockEntities.HORN, HornBlockEntityRenderer::new);
         BlockEntityRenderers.register(TMMBlockEntities.ZIPLINE, ZiplineBlockEntityRenderer::new);
         BlockEntityRenderers.register(TMMBlockEntities.FOURTH_ROOM_TABLE, FourthRoomTableBlockEntityRenderer::new);
+        BlockEntityRenderers.register(TMMBlockEntities.MINIGAME_QUEST, MinigameQuestBlockEntityRenderer::new);
         // 展示方块：方块本体不渲染，内容全部由这两个渲染器按原版展示实体的规则画
         BlockEntityRenderers.register(SREDisplayBlocks.TEXT_DISPLAY_BLOCK_ENTITY,
                 io.wifi.starrailexpress.client.render.block_entity.TextDisplayBlockEntityRenderer::new);
@@ -589,6 +595,7 @@ public class SREClient implements ClientModInitializer {
             moodComponent = null;
             timeComponent = null;
             io.wifi.starrailexpress.anticheat.ClickAntiCheatClient.clear();
+            io.wifi.starrailexpress.game.modes.doors.client.DoorHudRenderer.reset();
             WaypointHUD.resetForNewGame();
         });
         // 公平性选项由 LockedOptionInstanceMixin 在构造、读写与按钮层统一锁定。
@@ -615,6 +622,10 @@ public class SREClient implements ClientModInitializer {
                 io.wifi.starrailexpress.network.packet.MobRiotStateS2CPacket.ID,
                 (payload, context) -> context.client().execute(() ->
                         io.wifi.starrailexpress.client.gui.MobRiotHudRenderer.update(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(
+                io.wifi.starrailexpress.game.modes.doors.network.DoorStateS2CPayload.ID,
+                (payload, context) -> context.client().execute(() ->
+                        io.wifi.starrailexpress.game.modes.doors.client.DoorHudRenderer.update(payload)));
         ClientPlayNetworking.registerGlobalReceiver(io.wifi.starrailexpress.network.ClickLockoutPayload.TYPE,
                 (payload, context) -> io.wifi.starrailexpress.anticheat.ClickAntiCheatClient
                         .applyLockout(payload.remainingMillis()));
@@ -683,8 +694,13 @@ public class SREClient implements ClientModInitializer {
                         if (SecurityCameraClientState.isArenaViewer()) {
                             SecurityCameraClientState.requestArenaExit();
                         } else {
-                            SecurityCameraClientState.setSecurityMode(false);
+                            SecurityCameraClientState.clearView();
                             Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
+                            if (ClientPlayNetworking.canSend(
+                                    io.wifi.starrailexpress.network.SecurityCameraExitRequestPayload.ID)) {
+                                ClientPlayNetworking.send(
+                                        new io.wifi.starrailexpress.network.SecurityCameraExitRequestPayload());
+                            }
                         }
                     }
                 }
@@ -873,6 +889,7 @@ public class SREClient implements ClientModInitializer {
         // 连接刚建立（还没登录、没收到服务端任何数据）就清一次：严格意义上的「进服前」，
         // 保证上一台服务器 / 单机残留的自定义内容不会参与这次连接的渲染与判定
         ClientPlayConnectionEvents.INIT.register((handler, client) -> {
+            ClientPlayerStatsCache.clear();
             ClientPlayerDataCache.clear();
             io.wifi.starrailexpress.client.plush.ClientPlushPoseCache.clear();
             clearCustomContentCaches();
@@ -900,6 +917,8 @@ public class SREClient implements ClientModInitializer {
             ClientPlayerStatsCache.clear();
             ClientPlayerDataCache.clear();
             RoleRotationCache.clear();
+            io.wifi.starrailexpress.content.vote.client.SpecialDraftClientCache.clear();
+            io.wifi.starrailexpress.content.vote.client.DualPocketClientCache.clear();
             io.wifi.starrailexpress.client.gui.OpeningPresentationCoordinator.clear();
             // 清理自定义内容（职业 / 修饰符 / 列车物品 / 方块）客户端缓存，
             // 与进服前走同一段逻辑，保证两边不会漏项
@@ -987,7 +1006,13 @@ public class SREClient implements ClientModInitializer {
         });
         ClientPlayNetworking.registerGlobalReceiver(TaskCompletePayload.ID, new TaskCompletePayload.Receiver());
         ClientPlayNetworking.registerGlobalReceiver(PlayerStatsSyncPayload.ID, (payload, context) -> context.client()
-                .execute(() -> ClientPlayerStatsCache.update(payload.playerUuid(), payload.json())));
+                .execute(() -> {
+                    ClientPlayerStatsCache.update(payload);
+                    if (context.client().screen instanceof PlayerStatsScreen statsScreen
+                            && statsScreen.getTargetPlayerUuid().equals(payload.playerUuid())) {
+                        statsScreen.onStatsUpdated();
+                    }
+                }));
         ClientPlayNetworking.registerGlobalReceiver(PlayerDataPartSyncPayload.ID,
                 (payload, context) -> context.client().execute(() -> ClientPlayerDataCache.update(payload.playerUuid(),
                         payload.part(), payload.json(), payload.updatedAt())));
@@ -1112,6 +1137,28 @@ public class SREClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(io.wifi.starrailexpress.network.OpenBackpackScreenPayload.ID,
                 (payload, context) -> context.client().execute(() -> context.client()
                         .setScreen(new io.wifi.starrailexpress.client.gui.screen.BackpackScreen((Screen) null))));
+        // 画板：客户端原版内置包兜底（仅读内置包，绕过外部材质包覆盖）与自定义条目同步
+        io.wifi.starrailexpress.util.drawing.DrawingBoardTemplateExtractor.setVanillaFallbackProvider((namespace, relPath) -> {
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            if (mc == null || mc.getVanillaPackResources() == null) {
+                return null;
+            }
+            var sup = mc.getVanillaPackResources().getResource(
+                    net.minecraft.server.packs.PackType.CLIENT_RESOURCES,
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(namespace, relPath));
+            return sup != null ? sup.get() : null;
+        });
+        ClientPlayNetworking.registerGlobalReceiver(
+                io.wifi.starrailexpress.network.DrawingBoardPayload.DrawBoardRegistrySyncPayload.TYPE,
+                (payload, context) -> context.client().execute(() -> {
+                    java.util.List<io.wifi.starrailexpress.util.drawing.DrawingBoardCustomConfig.CustomEntry> entries =
+                            new java.util.ArrayList<>(payload.entries().size());
+                    for (var se : payload.entries()) {
+                        entries.add(new io.wifi.starrailexpress.util.drawing.DrawingBoardCustomConfig.CustomEntry(
+                                se.itemId(), true, se.customPatternHex(), se.overrideDefault()));
+                    }
+                    io.wifi.starrailexpress.util.DrawingBoardRecognizer.getInstance().applyCustomEntries(entries, false);
+                }));
         ClientPlayNetworking.registerGlobalReceiver(io.wifi.starrailexpress.network.RoleRosterSyncPayload.ID,
                 (payload, context) -> io.wifi.starrailexpress.client.data.ClientRoleRosterCache.update(payload.json()));
         ClientPlayNetworking.registerGlobalReceiver(io.wifi.starrailexpress.sponsor.SponsorListPayload.ID,
@@ -1171,6 +1218,7 @@ public class SREClient implements ClientModInitializer {
         VolunteerModeClientReceiver.register();
         // 志愿海选模式网络包
         io.wifi.starrailexpress.content.vote.client.VolunteerOpenClientReceiver.register();
+        io.wifi.starrailexpress.content.vote.client.SpecialDraftClientReceiver.register();
         // Chat Dialogue
         ClientPlayNetworking.registerGlobalReceiver(
                 net.exmo.sre.client.chat.OpenChatDialoguePayload.ID, (payload, context) -> {
@@ -1179,11 +1227,18 @@ public class SREClient implements ClientModInitializer {
                                 .fromJson(
                                         payload.dialogueJson(),
                                         net.exmo.sre.client.chat.ChatDialogueData.class);
-                        context.client().setScreen(
-                                new net.exmo.sre.client.chat.ChatDialogueScreen(
-                                        data, payload.targetEntityId()));
+                        if (context.client().screen instanceof net.exmo.sre.client.chat.ChatDialogueScreen open
+                                && data != null && data.clientStartLine != null
+                                && data.id != null && data.id.equals(open.getDialogueId())) {
+                            open.applyServerUpdate(data);
+                        } else {
+                            context.client().setScreen(
+                                    new net.exmo.sre.client.chat.ChatDialogueScreen(
+                                            data, payload.targetEntityId()));
+                        }
                     });
                 });
+        net.exmo.sre.npc.client.NpcClientNetwork.register();
 
         // 高级相机轨道
         ClientPlayNetworking.registerGlobalReceiver(
@@ -1236,18 +1291,17 @@ public class SREClient implements ClientModInitializer {
                 GLFW.GLFW_KEY_LEFT_ALT,
                 "category.starrailexpress.keybinds"));
 
-        // Register stats keybind
-        statsKeybind = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-                "key.starrailexpress.stats",
-                InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_O, // 默认热键 'O'
-                "category.starrailexpress.keybinds"));
-
         // Register skins keybind
         skinsKeybind = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.starrailexpress.skins",
                 InputConstants.Type.KEYSYM,
                 GLFW.GLFW_KEY_N, // 默认热键 'N'
+                "category.starrailexpress.keybinds"));
+
+        dualPocketKeybind = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.starrailexpress.dual_pocket",
+                InputConstants.Type.KEYSYM,
+                GLFW.GLFW_KEY_V,
                 "category.starrailexpress.keybinds"));
 
         // 路径点管理 GUI（默认未绑定，OP 在按键设置里自行绑定）
@@ -1361,16 +1415,15 @@ public class SREClient implements ClientModInitializer {
             if (SREClient.gameComponent == null)
                 return;
 
-            if (statsKeybind.consumeClick()) {
-
-                if (SREClient.gameComponent.fade <= 0) {
-                    if (client.screen instanceof PlayerStatsScreen) {
-                        client.setScreen(null);
-                    } else {
-                        client.setScreen(new PlayerStatsScreen(client.player.getUUID()));
-                    }
+            io.wifi.starrailexpress.content.vote.client.DualPocketClientCache.tickTimer();
+            while (dualPocketKeybind != null && dualPocketKeybind.consumeClick()) {
+                if (client.screen instanceof io.wifi.starrailexpress.client.gui.screen.gamemode.draft.DualPocketScreen) {
+                    client.setScreen(null);
+                } else if (client.screen == null
+                        && io.wifi.starrailexpress.content.vote.client.DualPocketClientCache.isAvailable()) {
+                    client.setScreen(
+                            new io.wifi.starrailexpress.client.gui.screen.gamemode.draft.DualPocketScreen());
                 }
-
             }
 
             if (skinsKeybind.consumeClick()) {
@@ -1416,7 +1469,8 @@ public class SREClient implements ClientModInitializer {
                     ? io.wifi.starrailexpress.content.vote.client.VolunteerOpenCache.canSelect()
                     : RoleRotationCache.getWasMyTurn();
             boolean isRotationActive = RoleRotationCache.canReOpen()
-                    || io.wifi.starrailexpress.content.vote.client.VolunteerOpenCache.canReOpen();
+                    || io.wifi.starrailexpress.content.vote.client.VolunteerOpenCache.canReOpen()
+                    || io.wifi.starrailexpress.content.vote.client.SpecialDraftClientCache.isActive();
 
             // 检测轮到自己选职业的音效
             // 志愿海选不在这里播：那边由服务端在推进分组时给该组所有成员统一下发，
@@ -1431,6 +1485,12 @@ public class SREClient implements ClientModInitializer {
                     .canShowNow();
             if (volunteerOpen && !canShowRoleSelect
                     && client.screen instanceof io.wifi.starrailexpress.client.gui.screen.gamemode.role_rotation.VolunteerOpenSelectScreen) {
+                client.setScreen(null);
+            }
+
+            if (!io.wifi.starrailexpress.content.vote.client.SpecialDraftClientCache.isActive()
+                    && client.screen instanceof io.wifi.starrailexpress.client.gui.screen.gamemode.draft.SpecialDraftScreen
+                    && !(client.screen instanceof io.wifi.starrailexpress.client.gui.screen.gamemode.draft.DualPocketScreen)) {
                 client.setScreen(null);
             }
 
@@ -1656,7 +1716,8 @@ public class SREClient implements ClientModInitializer {
                 || target instanceof ItemEntity
                 || target instanceof PuppeteerBodyEntity
                 || target instanceof FirecrackerEntity
-                || target instanceof Display.BlockDisplay;
+                || target instanceof Display.BlockDisplay
+                || target instanceof org.agmas.noellesroles.content.entity.PortableCameraEntity;
     }
 
     /**

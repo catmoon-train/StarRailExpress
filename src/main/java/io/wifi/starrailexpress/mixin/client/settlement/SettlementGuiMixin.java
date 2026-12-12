@@ -7,8 +7,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** 关闭原版及挂在 Gui.render 上的普通 HUD；结算叠层在 GameRenderer 尾部另画一次。 */
-@Mixin(value = Gui.class, priority = 2500)
+/** 关闭原版及挂在 Gui.render 上的普通 HUD；在 GuiRenderMixin 开启帧批次前取消以免文本缓存串扰。 */
+@Mixin(value = Gui.class, priority = 500)
 public abstract class SettlementGuiMixin {
     /**
      * 只有演出还在接管画面时才取消 HUD。

@@ -821,10 +821,40 @@ public class RoleShopHandler {
             BANDIT_SHOP.add(new ShopEntry(ModItems.DECOY_GRENADE.getDefaultInstance(), 15, ShopEntry.Type.TOOL));
         }
 
-        // 保安商店：远程监控台 - 150金币
+        // 保安商店：远程监控台 - 75金币；随身摄像头 - 默认150金币（每局限购1个）
         {
             var GUARD_SHOP = new java.util.ArrayList<ShopEntry>();
-            GUARD_SHOP.add(new ShopEntry(ModItems.MONITORING_TERMINAL.getDefaultInstance(), 150, ShopEntry.Type.TOOL));
+            GUARD_SHOP.add(new ShopEntry(ModItems.MONITORING_TERMINAL.getDefaultInstance(), 75, ShopEntry.Type.TOOL));
+            int portableCameraPrice = Math.max(0, NoellesRolesConfig.HANDLER.instance().guardPortableCameraPrice);
+            GUARD_SHOP.add(new ShopEntry(ModItems.PORTABLE_CAMERA.getDefaultInstance(), portableCameraPrice,
+                    ShopEntry.Type.TOOL) {
+                @Override
+                public boolean canBuy(@NotNull Player player) {
+                    var data = RoleData.getNullable(org.agmas.noellesroles.role_data.vigilante.GuardRoleData.class,
+                            player);
+                    if (data == null || data.portableCameraPurchased) {
+                        this.setFailedMessage(
+                                Component.translatable("message.noellesroles.guard.portable_camera_limit"));
+                        return false;
+                    }
+                    return super.canBuy(player);
+                }
+
+                @Override
+                public boolean onBuy(@NotNull Player player) {
+                    var data = RoleData.getNullable(org.agmas.noellesroles.role_data.vigilante.GuardRoleData.class,
+                            player);
+                    if (data == null || data.portableCameraPurchased) {
+                        return false;
+                    }
+                    if (!super.onBuy(player)) {
+                        return false;
+                    }
+                    data.portableCameraPurchased = true;
+                    data.sync();
+                    return true;
+                }
+            });
             ShopContent.customEntries.put(ModRoles.GUARD.getIdentifier(), GUARD_SHOP);
         }
 

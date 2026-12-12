@@ -21,6 +21,7 @@ public class WarpPadBlockEntity extends BlockEntity {
     public static final int COLOR_CYAN = 0;
     public static final int COLOR_VIOLET = 1;
     public static final int COLOR_SILVER = 2;
+    public static final int COLOR_GOLD = 3;
 
     private String targetLabel = "中央大厅";
     private int targetX = 0;

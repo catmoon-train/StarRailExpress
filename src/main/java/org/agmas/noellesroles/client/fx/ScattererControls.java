@@ -19,7 +19,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
-/** 客户端输入发送、确定性移动预测重放及便捷换相控制。 */
+/** 客户端输入发送、确定性移动预测重放、残响计数递减与假尸体破壳快捷键。 */
 public final class ScattererControls {
     private static final int MAX_HISTORY = 32;
 
@@ -37,10 +37,13 @@ public final class ScattererControls {
     private static Vec3 visualOffset = Vec3.ZERO;
     private static Vec3 prevVisualOffset = Vec3.ZERO;
     private static int remainingTicks;
+    private static int prevRemainingTicks;
     private static int totalTicks = 1;
     private static boolean shadowArmour = true;
     private static boolean possessing;
     private static float possessProgress;
+    private static float prevPossessProgress;
+    private static int corpseExitThrottle;
 
     private ScattererControls() {}
 
@@ -68,6 +71,17 @@ public final class ScattererControls {
                 return;
             }
             var data = ScattererRoleData.get(p);
+            if (data != null && !client.isPaused()) {
+                data.tickClientCounters();
+            }
+            if (corpseExitThrottle > 0) corpseExitThrottle--;
+            if (data != null && data.isCorpseInHuman() && client.screen == null && client.options.keyJump.isDown()
+                    && corpseExitThrottle == 0 && ClientPlayNetworking.canSend(ScattererFormC2SPayload.ID)) {
+                corpseExitThrottle = 6;
+                ClientPlayNetworking.send(new ScattererFormC2SPayload(0, null));
+                p.playSound(SoundEvents.AMETHYST_CLUSTER_STEP, 0.4F, 1.35F);
+            }
+
             if (data == null || !data.moving() || ScattererRoleData.possessed(p)
                     || !ClientPlayNetworking.canSend(ScattererInput.TYPE)) {
                 resetState();
@@ -80,6 +94,10 @@ public final class ScattererControls {
                 visualOffset = prevVisualOffset = Vec3.ZERO;
                 HISTORY.clear();
             }
+
+            prevRemainingTicks = remainingTicks;
+            if (remainingTicks > 0) remainingTicks--;
+            prevPossessProgress = possessProgress;
 
             prevVisualOffset = visualOffset;
             visualOffset = visualOffset.lengthSqr() < 1e-6 ? Vec3.ZERO : visualOffset.scale(0.62);
@@ -101,24 +119,16 @@ public final class ScattererControls {
 
             if (movable) {
                 if (predictedState == null) predictedState = ScattererMotion.State.at(p.position());
-                int form = data.activeForm();
                 boolean shadow = data.shadow();
-                boolean immobile = data.isImmobileForm();
+                boolean immobile = phase == ScattererRoleData.Phase.COLLAPSED;
 
-                // 假尸体按空格本地先做破壳起跳感，权威切换由服务端回包完成。
-                int stepButtons = buttons;
-                if (phase == ScattererRoleData.Phase.SCATTER && form == 3 && (buttons & ScattererMotion.BUTTON_JUMP) != 0) {
-                    immobile = false;
-                    form = 0;
-                }
-
-                predictedState = ScattererMotion.step(p, form, shadow, immobile,
-                        side, forward, stepButtons, p.getYRot(), p.getXRot(), predictedState);
+                predictedState = ScattererMotion.step(p, 0, shadow, immobile,
+                        side, forward, buttons, p.getYRot(), p.getXRot(), predictedState);
                 applyPredictedPos(p, predictedState.pos());
 
                 if (HISTORY.size() >= MAX_HISTORY) HISTORY.pollFirst();
-                HISTORY.addLast(new PendingFrame(seq, side, forward, (byte) stepButtons,
-                        p.getYRot(), p.getXRot(), form, shadow, immobile));
+                HISTORY.addLast(new PendingFrame(seq, side, forward, (byte) buttons,
+                        p.getYRot(), p.getXRot(), 0, shadow, immobile));
             } else {
                 predictedState = ScattererMotion.State.at(p.position());
                 HISTORY.clear();
@@ -133,11 +143,11 @@ public final class ScattererControls {
         predictedState = null;
         HISTORY.clear();
         visualOffset = prevVisualOffset = Vec3.ZERO;
-        remainingTicks = 0;
+        remainingTicks = prevRemainingTicks = 0;
         totalTicks = 1;
         shadowArmour = true;
         possessing = false;
-        possessProgress = 0;
+        possessProgress = prevPossessProgress = 0;
     }
 
     private static void applyPredictedPos(Player p, Vec3 nextPos) {
@@ -150,10 +160,12 @@ public final class ScattererControls {
 
     private static void handleSync(Minecraft mc, ScattererSyncS2CPayload msg) {
         remainingTicks = Math.max(0, msg.remainingTicks());
+        if (Math.abs(prevRemainingTicks - remainingTicks) > 2) prevRemainingTicks = remainingTicks;
         totalTicks = Math.max(1, msg.totalTicks());
         shadowArmour = (msg.flags() & 1) != 0;
         possessing = (msg.flags() & 2) != 0;
         possessProgress = Mth.clamp(((msg.flags() >>> 2) & 63) / 60F, 0F, 1F);
+        if (!possessing) prevPossessProgress = 0;
 
         var p = mc.player;
         if (p == null) return;
@@ -228,14 +240,20 @@ public final class ScattererControls {
     }
 
     public static int remainingTicks() { return remainingTicks; }
+    public static float interpolatedRemainingTicks(float partial) {
+        return Mth.lerp(partial, prevRemainingTicks, remainingTicks);
+    }
     public static int totalTicks() { return totalTicks; }
     public static boolean hasShadowArmour() { return shadowArmour; }
     public static boolean isPossessing() { return possessing; }
     public static float possessProgress() { return possessProgress; }
+    public static float interpolatedPossessProgress(float partial) {
+        return Mth.lerp(partial, prevPossessProgress, possessProgress);
+    }
 
     public static List<FormOption> buildFormOptions(ScattererRoleData data) {
         List<FormOption> list = new ArrayList<>();
-        list.add(new FormOption(0, null, "default"));
+        list.add(new FormOption(0, null, "self"));
         list.add(new FormOption(1, null, "bat"));
         list.add(new FormOption(2, null, "pig"));
         list.add(new FormOption(3, null, "corpse"));
@@ -262,22 +280,5 @@ public final class ScattererControls {
     public static int cycleIndex(int current, int size, int step) {
         if (size <= 0) return 0;
         return Math.floorMod(current + step, size);
-    }
-
-    public static void cycleForm(double scrollDelta) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || Math.abs(scrollDelta) < 1e-4) return;
-        var data = ScattererRoleData.get(mc.player);
-        if (data == null || !data.canChooseForm() || !ClientPlayNetworking.canSend(ScattererFormC2SPayload.ID)) return;
-
-        List<FormOption> options = buildFormOptions(data);
-        if (options.size() <= 1) return;
-        int cur = currentOptionIndex(options, data.displayedForm(), data.displayedFace());
-        int step = scrollDelta > 0 ? -1 : 1;
-        FormOption next = options.get(cycleIndex(cur, options.size(), step));
-        if (next.form() == data.displayedForm() && Objects.equals(next.face(), data.displayedFace())) return;
-
-        ClientPlayNetworking.send(new ScattererFormC2SPayload(next.form(), next.face()));
-        mc.player.playSound(SoundEvents.AMETHYST_CLUSTER_STEP, 0.35F, 1.35F);
     }
 }

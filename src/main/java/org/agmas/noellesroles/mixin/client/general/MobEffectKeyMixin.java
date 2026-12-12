@@ -36,9 +36,24 @@ public abstract class MobEffectKeyMixin {
 
     @Unique
     private boolean shouldSuppressKey() {
+        final var instance = Minecraft.getInstance();
+        if (instance != null && instance.player != null
+                && org.agmas.noellesroles.client.dream.TrueDreamClient.isImmersed()) {
+            final var options = instance.options;
+            if (this.same(options.keyDrop)
+                    || this.same(options.keySwapOffhand) || this.same(options.keyPickItem)
+                    || this.same(options.keyInventory) || this.same(options.keyTogglePerspective)
+                    || this.same(NoellesrolesClient.abilityBind)) {
+                return true;
+            }
+            for (KeyMapping hotbar : options.keyHotbarSlots) {
+                if (this.same(hotbar)) {
+                    return true;
+                }
+            }
+        }
         if (SRE.isLobby)
             return false;
-        final var instance = Minecraft.getInstance();
         if (instance == null)
             return false;
         final LocalPlayer player = instance.player;

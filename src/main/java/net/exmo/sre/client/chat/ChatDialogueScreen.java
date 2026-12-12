@@ -71,9 +71,9 @@ public class ChatDialogueScreen extends Screen {
     private static final long SLIDE_OUT_DURATION_MS = 280;
 
     // ── 数据 ──────────────────────────────────────────────────────────
-    private final ChatDialogueData dialogue;
+    private ChatDialogueData dialogue;
     private final int focusEntityId;
-    private final List<ChatDialogueData.DialogueLine> lines;
+    private List<ChatDialogueData.DialogueLine> lines;
 
     // ── 状态 ──────────────────────────────────────────────────────────
     private int currentLine = 0;
@@ -107,6 +107,26 @@ public class ChatDialogueScreen extends Screen {
         this.dialogue = dialogue;
         this.focusEntityId = focusEntityId;
         this.lines = dialogue.lines;
+        if (dialogue.clientStartLine != null && dialogue.clientStartLine >= 0 && dialogue.clientStartLine < this.lines.size()) {
+            this.currentLine = dialogue.clientStartLine;
+        }
+    }
+
+    public String getDialogueId() {
+        return dialogue != null ? dialogue.id : "";
+    }
+
+    /** 服务端在同一次会话中刷新后续行与选项锁定状态，不重播入场滑入动画。 */
+    public void applyServerUpdate(ChatDialogueData updated) {
+        if (updated == null) return;
+        this.dialogue = updated;
+        this.lines = updated.lines != null ? updated.lines : List.of();
+        int start = updated.clientStartLine != null ? updated.clientStartLine : 0;
+        this.currentLine = Math.max(0, Math.min(Math.max(0, this.lines.size() - 1), start));
+        this.selectedChoiceIndex = 0;
+        this.closingAnim = false;
+        this.renderedChoiceBounds.clear();
+        this.lineStartTime = Util.getMillis();
     }
 
     // ─────────────────────────────────────────────────────────────────
@@ -329,24 +349,32 @@ public class ChatDialogueScreen extends Screen {
                             optionY + 14);
                     renderedChoiceBounds.add(bounds);
 
-                    boolean hovered = bounds.contains(mouseX, mouseY);
-                    boolean selected = i == selectedChoiceIndex;
-                    int bgColor = selected
+                    boolean locked = Boolean.TRUE.equals(choice.clientLocked);
+                    boolean hovered = !locked && bounds.contains(mouseX, mouseY);
+                    boolean selected = !locked && i == selectedChoiceIndex;
+                    int bgColor = locked
+                            ? ((int) (35 * slideProgress) << 24) | 0x121418
+                            : selected
                             ? ((int) (125 * slideProgress) << 24) | 0x193552
                             : hovered
                             ? ((int) (85 * slideProgress) << 24) | 0x14263B
                             : ((int) (45 * slideProgress) << 24) | 0x11161F;
-                    int choiceBorderColor = selected
+                    int choiceBorderColor = locked
+                            ? ((int) (60 * slideProgress) << 24) | 0x262C36
+                            : selected
                             ? ((int) (180 * slideProgress) << 24) | 0x5AB7FF
                             : ((int) (90 * slideProgress) << 24) | 0x30465C;
-                    int choiceColor = ((int) (230 * slideProgress) << 24) | (selected ? 0xF5FAFF : 0xC8D4E3);
+                    int choiceColor = locked
+                            ? ((int) (190 * slideProgress) << 24) | 0x778899
+                            : ((int) (230 * slideProgress) << 24) | (selected ? 0xF5FAFF : 0xC8D4E3);
 
                     g.fill(bounds.x1(), bounds.y1(), bounds.x2(), bounds.y2(), bgColor);
                     g.fill(bounds.x1(), bounds.y1(), bounds.x2(), bounds.y1() + 1, choiceBorderColor);
                     g.fill(bounds.x1(), bounds.y2() - 1, bounds.x2(), bounds.y2(), choiceBorderColor);
                     g.fill(bounds.x1(), bounds.y1(), bounds.x1() + 1, bounds.y2(), choiceBorderColor);
                     g.fill(bounds.x2() - 1, bounds.y1(), bounds.x2(), bounds.y2(), choiceBorderColor);
-                    g.drawString(this.font, (i + 1) + ". " + choice.text,
+                    String label = formatChoiceLabel(i, choice);
+                    g.drawString(this.font, label,
                             panelX + TEXT_PAD_X, optionY,
                             choiceColor, false);
                 }
@@ -455,10 +483,21 @@ public class ChatDialogueScreen extends Screen {
             runClientCommand(line.command);
         }
 
-        // 通知服务端当前行推进（用于执行绑定的 command）
-        ClientPlayNetworking.send(ChatDialogueAdvancePayload.advance(dialogue.id, currentLine));
+        // 通知服务端当前行推进（用于执行绑定的 command / 函数 / 交易 / 物品奖惩）
+        ClientPlayNetworking.send(ChatDialogueAdvancePayload.select(dialogue.id, currentLine, -1, focusEntityId));
 
-        // 推进到下一行
+        if ("OPEN_TRADE".equals(line.actionType) || "BRIBE_WITNESS".equals(line.actionType)) {
+            startClosing();
+            return;
+        }
+
+        // 推进到下一行或指定跳转行
+        if (line.nextLine >= 0 && line.nextLine < lines.size()) {
+            currentLine = line.nextLine;
+            lineStartTime = now;
+            selectedChoiceIndex = 0;
+            return;
+        }
         currentLine++;
         if (currentLine >= lines.size()) {
             startClosing();
@@ -474,6 +513,9 @@ public class ChatDialogueScreen extends Screen {
         }
 
         ChatDialogueData.DialogueChoice choice = line.choices.get(selectedChoiceIndex);
+        if (Boolean.TRUE.equals(choice.clientLocked)) {
+            return;
+        }
         if (!choice.runsOnServer()) {
             runClientCommand(choice.command);
         }
@@ -483,7 +525,8 @@ public class ChatDialogueScreen extends Screen {
         renderedChoiceBounds.clear();
         selectedChoiceIndex = 0;
 
-        if (choice.opensDialogue()) {
+        if ("OPEN_TRADE".equals(choice.actionType) || "BRIBE_WITNESS".equals(choice.actionType)
+                || choice.opensDialogue()) {
             startClosing();
             return;
         }
@@ -495,6 +538,22 @@ public class ChatDialogueScreen extends Screen {
         }
 
         startClosing();
+    }
+
+    private static String formatChoiceLabel(int index, ChatDialogueData.DialogueChoice choice) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(index + 1).append(". ").append(choice.text);
+        if (choice.costCoins > 0) sb.append(" [-").append(choice.costCoins).append("金币]");
+        if (choice.rewardCoins > 0) sb.append(" [+").append(choice.rewardCoins).append("金币]");
+        if (choice.costItems != null && !choice.costItems.isEmpty()) sb.append(" [交付物品]");
+        if (choice.rewardItems != null && !choice.rewardItems.isEmpty()) sb.append(" [获得物品]");
+        if ("OPEN_TRADE".equals(choice.actionType)) sb.append(" [交易]");
+        if (Boolean.TRUE.equals(choice.clientLocked)) {
+            String reason = choice.clientLockReason != null && !choice.clientLockReason.isEmpty()
+                    ? choice.clientLockReason : "未满足条件";
+            sb.append(" [").append(reason).append("]");
+        }
+        return sb.toString();
     }
 
     private void startClosing() {

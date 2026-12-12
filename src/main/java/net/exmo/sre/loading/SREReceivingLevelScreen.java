@@ -20,7 +20,6 @@ import net.fabricmc.api.Environment;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.ReceivingLevelScreen;
-import net.minecraft.network.chat.Component;
 
 import java.util.function.BooleanSupplier;
 
@@ -46,6 +45,13 @@ public class SREReceivingLevelScreen extends ReceivingLevelScreen {
     @Override
     protected void init() {
         SreUiStyle.registerLoadingBackground();
+        WorldJoinProgressHud.onScreenOpen();
+    }
+
+    @Override
+    public void removed() {
+        super.removed();
+        WorldJoinProgressHud.onScreenClosed();
     }
 
     @Override
@@ -75,24 +81,13 @@ public class SREReceivingLevelScreen extends ReceivingLevelScreen {
         int h = this.height;
         long now = Util.getMillis();
 
-        float enterAlpha = LoadingFx.smoothstep((now - createdAt) / (float) ENTER_MS);
-
-
-        SreUiStyle.renderLoadingBackdrop(g, w, h, delta, enterAlpha);
-
-        int half = Math.min(w / 3, 320);
-        int cx = w / 2;
-        int railY = h - 70;
-        float phase = (now % 2600L) / 2600.0F;
-        LoadingFx.drawComet(g, cx - half, cx + half, railY, phase, enterAlpha);
-
-        String text = Component.translatable("loading.world.generating").getString() + ".".repeat(ellipsis);
-        g.drawString(font, text, cx - font.width(text) / 2, railY - 16,
-                LoadingFx.withAlpha(0xC8B898, enterAlpha), false);
+        WorldJoinProgressHud.sampleFromScreen(delta);
+        SreUiStyle.renderLoadingBackdropTranslucent(g, w, h, delta, WorldJoinProgressHud.getCurrentBackdropAlpha());
+        WorldJoinProgressHud.renderScreenOverlay(g, this.font, w, h, now, ellipsis);
     }
 
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
-        g.fill(0, 0, width, height, 0xFF000000);
+        // 保持透明以透出后方渐显的三维世界，不绘制额外实色遮罩
     }
 }

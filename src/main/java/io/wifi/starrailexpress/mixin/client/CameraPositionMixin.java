@@ -62,6 +62,10 @@ public abstract class CameraPositionMixin {
             ci.cancel();
             return;
         }
+        if (org.agmas.noellesroles.client.ZhangAngelLampClient.setupCamera((Camera) (Object) this, blockGetter, f)) {
+            ci.cancel();
+            return;
+        }
         if (SecurityCameraClientState.setupCameraMod((Camera) (Object) this, blockGetter, entity, bl, bl2, f)) {
             ci.cancel();
         }

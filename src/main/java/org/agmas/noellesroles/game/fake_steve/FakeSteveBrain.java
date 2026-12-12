@@ -41,6 +41,13 @@ public final class FakeSteveBrain {
             return intent(false, true, false, false, false, false);
         }
 
+        if (snapshot.fleeTriggered()) {
+            armed = false;
+            lookAwayTicks = 0;
+            mode = AgentMode.FLEE;
+            return intent(false, true, false, false, false, false);
+        }
+
         if (snapshot.engagementTriggered()) {
             armed = true;
             lookAwayTicks = 0;
@@ -100,7 +107,16 @@ public final class FakeSteveBrain {
             boolean engagementTriggered, boolean focusValid,
             boolean targetLookingAtFake, boolean safeBackstab,
             boolean assimilationReady, boolean taskAvailable,
-            boolean huntReady) {
+            boolean huntReady, boolean fleeTriggered) {
+        public PerceptionSnapshot(int elapsedTicks, boolean recovering,
+                boolean engagementTriggered, boolean focusValid,
+                boolean targetLookingAtFake, boolean safeBackstab,
+                boolean assimilationReady, boolean taskAvailable,
+                boolean huntReady) {
+            this(elapsedTicks, recovering, engagementTriggered, focusValid,
+                    targetLookingAtFake, safeBackstab, assimilationReady,
+                    taskAvailable, huntReady, false);
+        }
     }
 
     public record BrainIntent(AgentMode mode, boolean holdPosition,

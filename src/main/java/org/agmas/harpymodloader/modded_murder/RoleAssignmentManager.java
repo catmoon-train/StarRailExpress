@@ -16,11 +16,14 @@
 package org.agmas.harpymodloader.modded_murder;
 
 import io.wifi.starrailexpress.api.SRERole;
+import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.game.modes.SREMurderGameMode;
 import io.wifi.starrailexpress.game.utils.RoleInstance;
+import net.minecraft.resources.ResourceLocation;
 import org.agmas.harpymodloader.Harpymodloader;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
@@ -70,7 +73,7 @@ public class RoleAssignmentManager {
             List<SRERole> companionRoles,
             List<SRERole> companedRoles,
             int tryLevel) {
-        return tryRemoveRoleAndGet(companion, expandedRoles, companionRoles, companedRoles, tryLevel) != null;
+        return tryRemoveRoleAndGet(companion, expandedRoles, companionRoles, companedRoles, tryLevel, Set.of()) != null;
     }
 
     /** 与 {@link #tryRemoveARole} 相同的匹配规则，但返回被移除的职业，便于统计释放的槽位数。 */
@@ -78,7 +81,8 @@ public class RoleAssignmentManager {
             List<RoleInstance> expandedRoles,
             List<SRERole> companionRoles,
             List<SRERole> companedRoles,
-            int tryLevel) {
+            int tryLevel,
+            Set<ResourceLocation> protectedRoleIds) {
         if (expandedRoles == null || expandedRoles.isEmpty()) {
             return null;
         }
@@ -94,6 +98,9 @@ public class RoleAssignmentManager {
         }
         for (SRERole r : companedRoles) {
             excludedIdentifiers.add(r.getIdentifier());
+        }
+        if (protectedRoleIds != null && !protectedRoleIds.isEmpty()) {
+            excludedIdentifiers.addAll(protectedRoleIds);
         }
 
         // 使用迭代器显式遍历，找到第一个匹配项后立即移除并返回
@@ -136,14 +143,15 @@ public class RoleAssignmentManager {
     private static int removeRolesForCompanion(SRERole companion,
             List<RoleInstance> expandedRoles,
             List<SRERole> companionRoles,
-            List<SRERole> companedRoles) {
+            List<SRERole> companedRoles,
+            Set<ResourceLocation> protectedRoleIds) {
         int slotsToFree = Math.max(1, companion.getOccupiedRoleCount());
         int freed = 0;
         while (freed < slotsToFree) {
             boolean removed = false;
             for (int tryLevel = 0; tryLevel <= 3 && !removed; tryLevel++) {
                 SRERole removedRole = tryRemoveRoleAndGet(companion, expandedRoles, companionRoles, companedRoles,
-                        tryLevel);
+                        tryLevel, protectedRoleIds);
                 if (removedRole != null) {
                     freed += Math.max(0, removedRole.getOccupiedRoleCount());
                     removed = true;
@@ -151,6 +159,23 @@ public class RoleAssignmentManager {
             }
             if (!removed) {
                 break;
+            }
+        }
+        // 全池只剩受保护职业时放开保护重试，保证总槽位数守恒
+        if (freed < slotsToFree && protectedRoleIds != null && !protectedRoleIds.isEmpty()) {
+            while (freed < slotsToFree) {
+                boolean removed = false;
+                for (int tryLevel = 0; tryLevel <= 3 && !removed; tryLevel++) {
+                    SRERole removedRole = tryRemoveRoleAndGet(companion, expandedRoles, companionRoles, companedRoles,
+                            tryLevel, Set.of());
+                    if (removedRole != null) {
+                        freed += Math.max(0, removedRole.getOccupiedRoleCount());
+                        removed = true;
+                    }
+                }
+                if (!removed) {
+                    break;
+                }
             }
         }
         return freed;
@@ -166,6 +191,12 @@ public class RoleAssignmentManager {
      */
     public static List<RoleInstance> expandWithCompanionRoles(
             List<RoleInstance> roles) {
+        return expandWithCompanionRoles(roles, Set.of());
+    }
+
+    public static List<RoleInstance> expandWithCompanionRoles(
+            List<RoleInstance> roles, Set<ResourceLocation> protectedRoleIds) {
+        Set<ResourceLocation> safeProtected = protectedRoleIds == null ? Set.of() : protectedRoleIds;
         List<RoleInstance> oldRoles = new ArrayList<>(roles);
         List<RoleInstance> expandedRoles = new ArrayList<>(roles);
         List<SRERole> companionRoles = new ArrayList<>();
@@ -184,7 +215,8 @@ public class RoleAssignmentManager {
                     continue;
                 }
                 int slotsToFree = Math.max(1, companion.getOccupiedRoleCount());
-                int freed = removeRolesForCompanion(companion, expandedRoles, companionRoles, companedRoles);
+                int freed = removeRolesForCompanion(companion, expandedRoles, companionRoles, companedRoles,
+                        safeProtected);
                 if (freed < slotsToFree) {
                     Harpymodloader.LOGGER.error(
                             "Unable to remove enough roles for linked role {} (freed {} / need {})!",
@@ -224,13 +256,19 @@ public class RoleAssignmentManager {
         }
         List<SRERole> new_all_roles = new ArrayList<>(all_roles);
 
-        for (var role : all_roles) {
-            if (!new_all_roles.contains(role))
+        for (int i = 0; i < all_roles.size(); i++) {
+            SRERole role = all_roles.get(i);
+            if (role == null || !new_all_roles.contains(role))
                 continue;
-            for (var oprole : role.opposingRoles) {
-                if (new_all_roles.contains(oprole)) {
-                    int roleType = oprole.getRoleType();
-                    while (new_all_roles.remove(oprole)) {
+            // 双向对立检测：靠前职业（含自定义卡请求）保留，移除其后的冲突职业
+            for (int j = i + 1; j < all_roles.size(); j++) {
+                SRERole other = all_roles.get(j);
+                if (other == null || other.equals(role) || !new_all_roles.contains(other)) {
+                    continue;
+                }
+                if (role.opposingRoles.contains(other) || other.opposingRoles.contains(role)) {
+                    int roleType = other.getRoleType();
+                    while (new_all_roles.remove(other)) {
                         // -1: Unknown - 1: Innocent - 2: Neturals but not for killer - 3: Neturals for
                         // killer - 4: Killer - 5: Vigilante
                         switch (roleType) {
@@ -271,9 +309,69 @@ public class RoleAssignmentManager {
         int all = killer + civilian + neutrals + neturals_for_killer + vigilante;
         if (all == 0)
             return all_role_instances;
-        all_role_instances.addAll(SREMurderGameMode.getAllRoles(killer, vigilante, neutrals + neturals_for_killer, all,
+        List<RoleInstance> redrawn = SREMurderGameMode.getAllRoles(killer, vigilante, neutrals + neturals_for_killer, all,
                 0, killerPool, neutralsPool, vigilantePool, civilianPool, haveOccupationRoles, List.of(),
-                maxDepth - 1));
+                maxDepth - 1);
+        for (RoleInstance ri : redrawn) {
+            SRERole r = ri.role();
+            if (r == null) {
+                continue;
+            }
+            if (!conflictsWithExisting(r, new_all_roles)) {
+                all_role_instances.add(ri);
+                new_all_roles.add(r);
+            } else {
+                SRERole replacement = drawNonConflicting(r, new_all_roles,
+                        killerPool, neutralsPool, vigilantePool, civilianPool);
+                all_role_instances.add(new RoleInstance(UUID.randomUUID(), replacement));
+                new_all_roles.add(replacement);
+            }
+        }
         return all_role_instances;
+    }
+
+    private static boolean conflictsWithExisting(SRERole candidate, Collection<SRERole> existing) {
+        if (candidate == null || existing == null || existing.isEmpty()) {
+            return false;
+        }
+        List<SRERole> candidateGroup = new ArrayList<>();
+        candidateGroup.add(candidate);
+        candidateGroup.addAll(Harpymodloader.getOccupationRoles(candidate));
+        for (SRERole base : existing) {
+            if (base == null) {
+                continue;
+            }
+            List<SRERole> existingGroup = new ArrayList<>();
+            existingGroup.add(base);
+            existingGroup.addAll(Harpymodloader.getOccupationRoles(base));
+            for (SRERole c : candidateGroup) {
+                if (c == null) continue;
+                for (SRERole x : existingGroup) {
+                    if (x == null) continue;
+                    if (c.opposingRoles.contains(x) || x.opposingRoles.contains(c)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private static SRERole drawNonConflicting(SRERole original, Collection<SRERole> existing,
+            RoleAssignmentPool killerPool, RoleAssignmentPool neutralsPool,
+            RoleAssignmentPool vigilantePool, RoleAssignmentPool civilianPool) {
+        int roleType = original.getRoleType();
+        RoleAssignmentPool primary = switch (roleType) {
+            case 4 -> killerPool;
+            case 5 -> vigilantePool;
+            case 2, 3 -> neutralsPool;
+            default -> civilianPool;
+        };
+        SRERole drawn = primary == null ? null
+                : primary.selectRole(r -> !conflictsWithExisting(r, existing));
+        if (drawn == null && primary != civilianPool && civilianPool != null) {
+            drawn = civilianPool.selectRole(r -> !conflictsWithExisting(r, existing));
+        }
+        return drawn != null ? drawn : TMMRoles.CIVILIAN;
     }
 }

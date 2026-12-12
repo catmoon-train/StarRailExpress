@@ -376,6 +376,27 @@ public class MapManager {
             if (jsonObject.has("sandEnabled")) {
                 settings.sandEnabled = jsonObject.get("sandEnabled").getAsBoolean();
             }
+            if (jsonObject.has("mapParticleId") && jsonObject.get("mapParticleId").isJsonPrimitive()) {
+                settings.mapParticleId = jsonObject.get("mapParticleId").getAsString();
+            }
+            if (jsonObject.has("mapParticleCount")) {
+                settings.mapParticleCount = jsonObject.get("mapParticleCount").getAsInt();
+            }
+            if (jsonObject.has("mapParticleRange")) {
+                settings.mapParticleRange = jsonObject.get("mapParticleRange").getAsFloat();
+            }
+            if (jsonObject.has("mapParticleSpeedX")) {
+                settings.mapParticleSpeedX = jsonObject.get("mapParticleSpeedX").getAsFloat();
+            }
+            if (jsonObject.has("mapParticleSpeedY")) {
+                settings.mapParticleSpeedY = jsonObject.get("mapParticleSpeedY").getAsFloat();
+            }
+            if (jsonObject.has("mapParticleSpeedZ")) {
+                settings.mapParticleSpeedZ = jsonObject.get("mapParticleSpeedZ").getAsFloat();
+            }
+            if (jsonObject.has("mapParticleRequireSky")) {
+                settings.mapParticleRequireSky = jsonObject.get("mapParticleRequireSky").getAsBoolean();
+            }
             if (jsonObject.has("fogEnabled")) {
                 settings.fogEnabled = jsonObject.get("fogEnabled").getAsBoolean();
             }
@@ -385,6 +406,9 @@ public class MapManager {
             if (jsonObject.has("fogShape")) {
                 settings.fogShape = AreasSettings.FogShape
                         .valueOf(jsonObject.get("fogShape").getAsString().toUpperCase());
+            }
+            if (jsonObject.has("fogColor") && jsonObject.get("fogColor").isJsonPrimitive()) {
+                settings.fogColor = jsonObject.get("fogColor").getAsString();
             }
             if (jsonObject.has("weather")) {
                 settings.weather = AreasSettings.MinecraftWeather
@@ -421,6 +445,18 @@ public class MapManager {
             }
             if (jsonObject.has("minigameQuestEnabled")) {
                 settings.minigameQuestEnabled = jsonObject.get("minigameQuestEnabled").getAsBoolean();
+            }
+            if (jsonObject.has("minigameInMoodTasks")) {
+                settings.minigameInMoodTasks = jsonObject.get("minigameInMoodTasks").getAsBoolean();
+            }
+            if (jsonObject.has("minigameOnlyTasks")) {
+                settings.minigameOnlyTasks = jsonObject.get("minigameOnlyTasks").getAsBoolean();
+            }
+            if (jsonObject.has("minigameTaskTokenReward")) {
+                settings.minigameTaskTokenReward = jsonObject.get("minigameTaskTokenReward").getAsInt();
+            }
+            if (jsonObject.has("minigameMoodExtraCoins")) {
+                settings.minigameMoodExtraCoins = jsonObject.get("minigameMoodExtraCoins").getAsInt();
             }
             if (jsonObject.has("planeCrashEventEnabled")) {
                 settings.planeCrashEventEnabled = jsonObject.get("planeCrashEventEnabled").getAsBoolean();
@@ -487,6 +523,12 @@ public class MapManager {
         if (settings.fogShape == null) {
             settings.fogShape = AreasSettings.FogShape.SPHERE;
         }
+        if (settings.mapParticleId == null) {
+            settings.mapParticleId = "";
+        }
+        if (settings.fogColor == null) {
+            settings.fogColor = "";
+        }
         if (settings.skyboxType == null) {
             settings.skyboxType = io.wifi.starrailexpress.skybox.SkyboxType.PIXEL_NIGHT;
         }
@@ -535,9 +577,12 @@ public class MapManager {
      * @return 是否成功加载
      */
     public static boolean loadMap(ServerLevel serverWorld, String mapName) {
-        // 优先加载统一压缩地图包 (.sremap)，不存在时无缝回退旧版 train_maps/*.json
+        // 优先加载统一压缩地图包 (.sremap)，失败或不存在时回退旧版 train_maps/*.json
         if (io.wifi.starrailexpress.mapsystem.MapPackageRepository.hasPackage(serverWorld.getServer(), mapName)) {
-            return io.wifi.starrailexpress.mapsystem.MapPackageLoader.tryLoadPackageConfigSync(serverWorld, mapName, null);
+            if (io.wifi.starrailexpress.mapsystem.MapPackageLoader.tryLoadPackageConfigSync(serverWorld, mapName, null)) {
+                return true;
+            }
+            SRE.LOGGER.warn("Failed to load .sremap package '{}' via MapManager.loadMap, falling back to legacy JSON", mapName);
         }
         if (!loadLegacyJsonMap(serverWorld, mapName)) return false;
         io.wifi.starrailexpress.mapsystem.MapPackageLoader.clearDimension(serverWorld);

@@ -17,6 +17,7 @@ public abstract class RouletteDevilVisibilityMixin {
             at = @At("HEAD"), cancellable = true)
     private void noellesroles$hideRouletteDevil(AbstractClientPlayer player, float yaw, float partialTick,
             PoseStack poses, MultiBufferSource buffers, int light, CallbackInfo ci) {
-        if (RouletteDevilClient.suppressPlayer(player)) ci.cancel();
+        if (RouletteDevilClient.suppressPlayer(player)
+                || org.agmas.noellesroles.client.ZhangAngelLampClient.shouldHidePlayer(player)) ci.cancel();
     }
 }

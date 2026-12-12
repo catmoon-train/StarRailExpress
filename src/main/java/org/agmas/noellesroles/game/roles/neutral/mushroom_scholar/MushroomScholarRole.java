@@ -3,6 +3,7 @@ package org.agmas.noellesroles.game.roles.neutral.mushroom_scholar;
 import io.wifi.starrailexpress.api.NormalRole;
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.cca.SREPlayerMinigameTaskComponent;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.util.ShopEntry;
 import net.minecraft.core.BlockPos;
@@ -150,6 +151,9 @@ public class MushroomScholarRole extends NormalRole {
     }
 
     private static boolean sleepTaskEnabled(Level level) {
+        if (SREPlayerMinigameTaskComponent.isOnlyMinigameTaskModeActive(level)) {
+            return false;
+        }
         AreasWorldComponent areas = AreasWorldComponent.KEY.get(level);
         return areas.areasSettings == null || areas.areasSettings.disabledTasks == null
                 || !areas.areasSettings.disabledTasks.contains("sleep");

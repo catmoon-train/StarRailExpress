@@ -199,7 +199,8 @@ public class InventoryIntroductionRenderer {
 
    private static void renderUnifiedCard(GuiGraphics context, int x, int y, int w, int h, int accentColor,
          int dividerY) {
-      UiSurface.card(context, x, y, w, h, 0xD818181A, SRETheme.BORDER, UiSurface.RADIUS_CARD);
+      UiSurface.card(context, x, y, w, h, SRETheme.withAlpha(SRETheme.SURFACE_TOP, 0xD8), SRETheme.BORDER,
+            UiSurface.RADIUS_CARD);
       context.fill(x + 1, y + 3, x + 3, y + h - 3, accentColor);
       if (dividerY > y && dividerY < y + h) {
          context.fill(x + 6, dividerY, x + w - 6, dividerY + 1, SRETheme.ROW_SEPARATOR);

@@ -16,6 +16,9 @@
 package io.wifi.starrailexpress.client.gui.screen;
 
 import com.mojang.math.Axis;
+import io.wifi.starrailexpress.client.ui.SRETheme;
+import io.wifi.starrailexpress.client.ui.UiSurface;
+import io.wifi.starrailexpress.client.ui.UiText;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -47,7 +50,7 @@ public class PhysicalQuestMinigameScreen extends Screen {
     private static final int H = 270;
     private static final int HEADER_H = 24;
     private static final int WHITE = MinigameUI.WHITE;
-    private static final int YELLOW = 0xFFFFD166;
+    private static final int YELLOW = MinigameUI.GOLD;
     private static final int GREEN = MinigameUI.GREEN;
     private static final int INTRO_TICKS = 7;
 
@@ -226,6 +229,11 @@ public class PhysicalQuestMinigameScreen extends Screen {
     // ==================== render ====================
 
     @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        MinigameUI.dim(g, this.width, this.height);
+    }
+
+    @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
         int l = left(), t = top();
@@ -239,7 +247,7 @@ public class PhysicalQuestMinigameScreen extends Screen {
         g.pose().translate(-cx, -cy, 0);
 
         MinigameUI.panel(g, l, t, l + W, t + H, HEADER_H);
-        g.drawCenteredString(font, title, width / 2, t + 8, WHITE);
+        UiText.drawCentered(g, font, title, width / 2, t + 8, MinigameUI.TITLE);
 
         switch (kind) {
             case EXTINGUISH -> renderExtinguish(g, l, t, mouseX, mouseY);
@@ -252,8 +260,9 @@ public class PhysicalQuestMinigameScreen extends Screen {
 
         // success overlay (outside scale transform)
         if (successTicks >= 0) {
-            g.fill(l, t, l + W, t + H, 0xAA102414);
-            g.drawCenteredString(font, Component.translatable("minigame.starrailexpress.common.done"),
+            UiSurface.roundRect(g, l, t, l + W, t + H, UiSurface.RADIUS_CARD, 0xB8120E0B);
+            UiSurface.card(g, l + 105, t + 108, W - 210, 48, SRETheme.SURFACE_TOP, GREEN);
+            UiText.drawCentered(g, font, Component.translatable("minigame.starrailexpress.common.done"),
                     width / 2, t + 128, GREEN);
         }
     }
@@ -270,6 +279,7 @@ public class PhysicalQuestMinigameScreen extends Screen {
         MinigameUI.filledCircle(g, fcx, fcy + (int)(12*base), (int)(9*base), 0xFFFFF5E0);
 
         // 灭火器 5x 放大
+        MinigameUI.subCard(g, l + 318, t + 88, l + 382, t + 152);
         ItemStack ext = new ItemStack(ModItems.EXTINGUISHER);
         int exX = l + 326, exY = t + 96;
         g.pose().pushPose();
@@ -277,7 +287,8 @@ public class PhysicalQuestMinigameScreen extends Screen {
         g.pose().scale(5f, 5f, 1f);
         g.renderItem(ext, -8, -8);
         g.pose().popPose();
-        g.drawString(font, Component.translatable("item.noellesroles.extinguisher"), exX - 4, exY + 52, 0x99AABBCC);
+        UiText.draw(g, font, Component.translatable("item.noellesroles.extinguisher"),
+                exX - 4, exY + 58, MinigameUI.MUTED);
 
         if (extinguisherHeld) {
             g.pose().pushPose();
@@ -294,47 +305,52 @@ public class PhysicalQuestMinigameScreen extends Screen {
             }
         }
         MinigameUI.progressBar(g, l + 100, t + 232, 230, 10, fireSize, 0xFFFF6B22);
-        g.drawString(font, Component.translatable("minigame.starrailexpress.extinguish.hint"),
-                l + 100, t + 250, 0xFF8899AA);
+        UiText.draw(g, font, Component.translatable("minigame.starrailexpress.extinguish.hint"),
+                l + 100, t + 248, MinigameUI.MUTED);
     }
 
     // ==================== 弹球 ====================
 
     private void renderPachinko(GuiGraphics g, int l, int t) {
-        g.drawString(font, score + " / 20", l + 20, t + 40, YELLOW);
+        UiText.draw(g, font, UiText.literal(score + " / 20"), l + 20, t + 38, YELLOW);
         int pegCx = l + 140; // 阻碍物区域中心在左侧
         // 画弧线
-        drawArcLine(g, pegCx - 48, t + 110, pegCx + 48, t + 110, 16, 0x4488AACC);
-        drawArcLine(g, pegCx - 96, t + 150, pegCx + 96, t + 150, 20, 0x4488AACC);
-        drawArcLine(g, pegCx - 144, t + 190, pegCx + 144, t + 190, 24, 0x4488AACC);
-        // 阻碍物
+        int arcColor = MinigameUI.withAlpha(MinigameUI.GOLD, 0.25f);
+        drawArcLine(g, pegCx - 48, t + 110, pegCx + 48, t + 110, 16, arcColor);
+        drawArcLine(g, pegCx - 96, t + 150, pegCx + 96, t + 150, 20, arcColor);
+        drawArcLine(g, pegCx - 144, t + 190, pegCx + 144, t + 190, 24, arcColor);
+        // 阻碍物（黄铜铆钉）
         for (int[] peg : PEGS) {
             int px = pegCx + peg[0] * 48;
             int py = t + 72 + peg[1] * 40;
-            MinigameUI.filledCircle(g, px, py, 8, 0xFF526170);
-            MinigameUI.ring(g, px, py, 8, 1, 0xFF7A8FA0);
+            MinigameUI.filledCircle(g, px, py, 8, MinigameUI.CARD);
+            MinigameUI.ring(g, px, py, 8, 1, MinigameUI.BORDER);
+            MinigameUI.filledCircle(g, px - 2, py - 2, 2, MinigameUI.TITLE);
         }
         // 得分区
         int[] scores = {5,10,15,15,10,5};
         for (int i = 0; i < scores.length; i++) {
             int sx = l + 30 + i * 58;
             int sy = t + 238;
-            g.fill(sx, sy, sx + 48, sy + 20, 0xCC283040);
-            g.drawCenteredString(font, Component.literal(String.valueOf(scores[i])), sx + 24, sy + 6, YELLOW);
+            boolean highScore = scores[i] >= 15;
+            MinigameUI.badge(g, sx, sy, sx + 48, sy + 20,
+                    MinigameUI.SUB_CARD, highScore ? MinigameUI.GOLD : MinigameUI.CARD_BORDER);
+            UiText.drawCentered(g, font, Component.literal(String.valueOf(scores[i])),
+                    sx + 24, sy + 6, highScore ? MinigameUI.TITLE : MinigameUI.GOLD);
         }
         // 发射管（右侧，不重叠）
         int tubeX = l + W - 68;
-        g.fill(tubeX - 5, t + 56, tubeX + 5, t + 215, 0xFF3C4652);
-        g.renderOutline(tubeX - 5, t + 56, 10, 159, 0xFF5A6A80);
+        UiSurface.card(g, tubeX - 6, t + 56, 12, 159, MinigameUI.SUB_CARD, MinigameUI.BORDER, UiSurface.RADIUS_ROW);
         // 拉杆
         int handleTop = (int)(t + 80 + plunger * 100);
-        g.fill(tubeX - 4, handleTop, tubeX + 4, handleTop + 26, 0xFFB58B4A);
-        g.fill(tubeX - 9, handleTop - 3, tubeX + 9, handleTop, 0xFFD4A85C);
+        g.fill(tubeX - 4, handleTop, tubeX + 4, handleTop + 26, MinigameUI.BORDER);
+        g.fill(tubeX - 9, handleTop - 3, tubeX + 9, handleTop, MinigameUI.GOLD);
         if (!ballActive) {
-            MinigameUI.filledCircle(g, tubeX, t + 68, 10, 0xFFE8F0F8);
-            MinigameUI.ring(g, tubeX, t + 68, 10, 1, 0xFFC0D0E0);
+            MinigameUI.filledCircle(g, tubeX, t + 68, 10, 0xFFEDEDED);
+            MinigameUI.ring(g, tubeX, t + 68, 10, 1, MinigameUI.GOLD);
         } else {
-            MinigameUI.filledCircle(g, Math.round(bx), Math.round(by), 10, 0xFFE8F0F8);
+            MinigameUI.filledCircle(g, Math.round(bx), Math.round(by), 10, 0xFFEDEDED);
+            MinigameUI.ring(g, Math.round(bx), Math.round(by), 10, 1, MinigameUI.GOLD);
         }
     }
 
@@ -357,8 +373,9 @@ public class PhysicalQuestMinigameScreen extends Screen {
     // ==================== 调酒 ====================
 
     private void renderMixDrink(GuiGraphics g, int l, int t) {
-        g.drawString(font, Component.translatable("minigame.starrailexpress.mix_drink.desk"),
-                l + 30, t + 195, 0xFF8899AA);
+        MinigameUI.subCard(g, l + 18, t + 190, l + 162, t + 242);
+        UiText.draw(g, font, Component.translatable("minigame.starrailexpress.mix_drink.desk"),
+                l + 28, t + 194, MinigameUI.MUTED);
 
         for (DragItem item : ingredients) {
             if (!item.used) {
@@ -369,7 +386,9 @@ public class PhysicalQuestMinigameScreen extends Screen {
         // 调酒杯（可拖拽跟随鼠标）
         int cX = (int) cupX, cY = (int) cupY;
         drawCocktailGlass(g, cX, cY, shakeCount >= 3 ? 0x88FFFF60 : 0x00000000);
-        if (cupHeld) g.renderOutline(cX - 2, cY - 2, 52, 62, 0x66FFFFFF);
+        if (cupHeld) {
+            UiSurface.roundBorder(g, cX - 2, cY - 2, cX + 50, cY + 60, UiSurface.RADIUS_ROW, 1, MinigameUI.GOLD);
+        }
 
         // 高脚杯
         int gX = l + 345, gY = t + 116;
@@ -381,7 +400,8 @@ public class PhysicalQuestMinigameScreen extends Screen {
             int liquidH = Math.round(p * 22);
             g.fill(gX + 10, gY + 44 - liquidH, gX + 22, gY + 44, 0xCCFFD040);
         }
-        g.drawCenteredString(font, shakeCount + " / 3", cX + 22, cY - 14, YELLOW);
+        UiText.drawCentered(g, font, UiText.literal(shakeCount + " / 3"), cX + 24, cY - 14,
+                shakeCount >= 3 ? GREEN : YELLOW);
 
         if (dragging != null) {
             g.renderItem(dragging.stack, (int) lastMouseX - 8, (int) lastMouseY - 8);
@@ -389,13 +409,13 @@ public class PhysicalQuestMinigameScreen extends Screen {
     }
 
     private void drawCocktailGlass(GuiGraphics g, int x, int y, int liquid) {
-        g.fill(x, y, x + 48, y + 4, 0xFFD0D8E0);
-        g.fill(x + 2, y + 4, x + 46, y + 8, 0xFFD0D8E0);
+        g.fill(x, y, x + 48, y + 4, 0xFFE6DEC8);
+        g.fill(x + 2, y + 4, x + 46, y + 8, 0xFFE6DEC8);
         for (int row = 0; row < 46; row++) {
             int inset = 2 + row * 10 / 46;
-            g.fill(x + inset, y + 8 + row, x + 48 - inset, y + 8 + row + 1, 0x44D0D8E0);
+            g.fill(x + inset, y + 8 + row, x + 48 - inset, y + 8 + row + 1, 0x44E6DEC8);
         }
-        g.fill(x + 18, y + 54, x + 30, y + 58, 0xFFB0B8C0);
+        g.fill(x + 18, y + 54, x + 30, y + 58, 0xFFC8BCA6);
         if (liquid != 0) {
             // 液体限制在杯壁内
             for (int row = 20; row < 40; row++) {
@@ -406,14 +426,14 @@ public class PhysicalQuestMinigameScreen extends Screen {
     }
 
     private void drawWineGlass(GuiGraphics g, int x, int y) {
-        g.fill(x + 10, y, x + 22, y + 3, 0xFFE8EEF8);
-        g.fill(x + 12, y + 3, x + 20, y + 5, 0xFFE8EEF8);
+        g.fill(x + 10, y, x + 22, y + 3, 0xFFF0E8DA);
+        g.fill(x + 12, y + 3, x + 20, y + 5, 0xFFF0E8DA);
         for (int row = 0; row < 34; row++) {
             int inset = 12 - row * 5 / 34;
-            g.fill(x + inset, y + 5 + row, x + 32 - inset, y + 5 + row + 1, 0x33E8EEF8);
+            g.fill(x + inset, y + 5 + row, x + 32 - inset, y + 5 + row + 1, 0x33F0E8DA);
         }
-        g.fill(x + 14, y + 39, x + 18, y + 44, 0xFFD0D8E0);
-        g.fill(x + 10, y + 44, x + 22, y + 46, 0xFFD0D8E0);
+        g.fill(x + 14, y + 39, x + 18, y + 44, 0xFFD8CEBC);
+        g.fill(x + 10, y + 44, x + 22, y + 46, 0xFFD8CEBC);
     }
 
     // ==================== 打气 ====================
@@ -439,27 +459,22 @@ public class PhysicalQuestMinigameScreen extends Screen {
         MinigameUI.filledCircle(g, bcx - (int)(cr*0.28f), bcy - (int)(cr*0.28f), (int)(cr*0.2f), 0x44FFFFFF);
         g.fill(bcx - 4, bcy + cr, bcx + 4, bcy + cr + 10, 0xFF9A3A5A);
 
-        // 打气筒：正T把手 + 稍矮矩形气筒
+        // 打气筒：正T把手 + 稍矮矩形气筒（黄铜材质）
         int pTop = (int)(t + PUMP_TOP);
         int pBot = (int)(t + PUMP_BOT);
         int pX = l + 248;
         int pW = 40;
         int pMid = pX + pW / 2;
-        // 气筒身（矮矩形）
-        g.fill(pX, pTop + 28, pX + pW, pBot, 0xFF3A4452);
-        g.renderOutline(pX, pTop + 28, pW, pBot - pTop - 28, 0xFF5A6A80);
-        // T把手
+        UiSurface.card(g, pX, pTop + 28, pW, pBot - pTop - 28, MinigameUI.CARD, MinigameUI.BORDER, UiSurface.RADIUS_ROW);
         int hY = (int) pumpHandleY;
         int barW = pW + 16;
-        g.fill(pMid - barW/2, hY, pMid + barW/2, hY + 10, 0xFFD8E0E8);
-        // 连杆（T的竖线）
-        g.fill(pMid - 3, hY + 10, pMid + 3, pTop + 28, 0xFFB8C0C8);
-        // 气管
-        g.fill(pX - 14, pTop + 44, pX, pTop + 50, 0xFF6A7A90);
+        UiSurface.card(g, pMid - barW / 2, hY, barW, 10, MinigameUI.GOLD, MinigameUI.TITLE, UiSurface.RADIUS_CHIP);
+        g.fill(pMid - 3, hY + 10, pMid + 3, pTop + 28, MinigameUI.BORDER);
+        g.fill(pX - 14, pTop + 44, pX, pTop + 50, MinigameUI.CARD_BORDER);
 
         MinigameUI.progressBar(g, l + 90, t + 232, 220, 10, balloon, 0xFFFF5C8A);
-        g.drawString(font, Component.translatable("minigame.starrailexpress.balloon.hint"),
-                l + 90, t + 250, 0xFF8899AA);
+        UiText.draw(g, font, Component.translatable("minigame.starrailexpress.balloon.hint"),
+                l + 90, t + 248, MinigameUI.MUTED);
     }
 
     // ==================== 投球 ====================
@@ -469,12 +484,9 @@ public class PhysicalQuestMinigameScreen extends Screen {
         g.pose().pushPose();
         g.pose().translate(l + 70, t + 150, 0);
         g.pose().mulPose(Axis.ZP.rotationDegrees(-45));
-        // 桶底
         g.fill(-45, -32, 45, -28, 0xFFB08048);
-        // 桶身（加深内部）
         g.fill(-45, -28, 45, 32, 0xFF8A5A32);
         g.renderOutline(-45, -28, 90, 60, 0xFFB08048);
-        // 桶沿
         g.fill(-50, -36, 50, -30, 0xFFC09058);
         g.pose().popPose();
 
@@ -485,8 +497,8 @@ public class PhysicalQuestMinigameScreen extends Screen {
         g.fill(basketX, basketY + 6, basketX + 4, basketY + 48, 0xFF6A4A2A);
         g.fill(basketX + 56, basketY + 6, basketX + 60, basketY + 48, 0xFF6A4A2A);
         g.fill(basketX + 4, basketY + 42, basketX + 56, basketY + 48, 0xFF6A4A2A);
-        g.drawString(font, Component.translatable("minigame.starrailexpress.throw_ball.basket"),
-                basketX + 8, basketY - 14, 0xFF8899AA);
+        UiText.draw(g, font, Component.translatable("minigame.starrailexpress.throw_ball.basket"),
+                basketX + 8, basketY - 14, MinigameUI.MUTED);
 
         // 鸟球
         float rx = birdHeld ? mx : birdX;

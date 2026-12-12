@@ -960,5 +960,17 @@
   "announcement.star.win.lead_actor": "主演获胜！",
   "announcement.star.win.odm_scout": "杀手胜利！",
   "announcement.star.win.navigator": "杀手胜利！",
-  "game.win.star.lead_actor": "主演已完成全部演绎。"
+  "game.win.star.lead_actor": "主演已完成全部演绎。",
+  "announcement.star.role.bio_human": "生化幸存者",
+  "announcement.star.goals.bio_human": "利用枪械减速击退与车厢防线，撑过倒计时或消灭全部母体！",
+  "announcement.star.role.bio_ghost_hunter": "幽灵猎手",
+  "announcement.star.goals.bio_ghost_hunter": "手握幽灵长棍与高额护盾，近战处决所有来犯的感染者！",
+  "announcement.star.role.bio_infected": "母体感染者",
+  "announcement.star.goals.bio_infected": "撕裂人类防线并将他们同化；积攒怒气进化高阶暴君，小心人类近战处决！",
+  "announcement.star.role.bio_terminator": "深渊终结者",
+  "announcement.star.goals.bio_terminator": "率领感染者狂潮强拆掩体，彻底吞噬所有幸存人类与幽灵猎手！",
+  "announcement.star.role.chalk_master": "粉笔大师",
+  "announcement.star.goals.chalk_master": "用缤纷的色彩与粉笔陷阱主宰列车上的每一寸空间。",
+  "announcement.star.modifier.dreamer": "梦者",
+  "announcement.star.modifier.noellesroles.dreamer": "梦者"
 }

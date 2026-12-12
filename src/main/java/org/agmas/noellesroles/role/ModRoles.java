@@ -239,6 +239,7 @@ public class ModRoles {
     public static final ResourceLocation PSYCHOLOGIST_ID = Noellesroles.id("psychologist");
     public static final ResourceLocation PHOTOGRAPHER_ID = Noellesroles.id("photographer");
     public static final ResourceLocation PAINTER_ID = Noellesroles.id("painter");
+    public static final ResourceLocation CHALK_MASTER_ID = Noellesroles.id("chalk_master");
     public static ResourceLocation ELF_ID = Noellesroles.id("elf");
     public static ResourceLocation WIND_YAOSE_ID = Noellesroles.id("wind_yaose");
     public static ResourceLocation CHEF_ID = Noellesroles.id("chef");
@@ -1141,6 +1142,7 @@ public class ModRoles {
             .setCanPickUpRevolver(true)
             .setCanAutoAddMoney(false)
             .setVigilanteTeam(true)
+            .setRoleData(org.agmas.noellesroles.role_data.vigilante.GuardRoleData::new)
             .setDefaultMax(1)
             .setCanSetSpawnInfoInConfig(false);
 
@@ -2956,6 +2958,12 @@ public class ModRoles {
             .setDefaultEnableNeededPlayerCount(12)
             .setDefaultEnableChance(5000);
 
+    public static SRERole CHALK_MASTER = TMMRoles.registerRole(
+            new org.agmas.noellesroles.game.roles.innocence.chalk_master.ChalkMasterRole(CHALK_MASTER_ID))
+            .setRoleData(org.agmas.noellesroles.role_data.innocence.ChalkMasterRoleData::new)
+            .setCanSeeCoin(true)
+            .setDefaultMax(1);
+
     // 杀手阵营角色
     /**
      * 阴谋家角色
@@ -4223,6 +4231,12 @@ public class ModRoles {
         ModRoles.NAVIGATOR.addOpposingRole(ModRoles.CONDUCTOR);
         ModRoles.NAVIGATOR.addOccupationRole(ModRoles.CONDUCTOR);
 
+        // 粉笔大师与文学类职业（画家、记者、作家）及厨师互斥
+        ModRoles.CHALK_MASTER.addTwoWayOpposingRole(ModRoles.PAINTER);
+        ModRoles.CHALK_MASTER.addTwoWayOpposingRole(ModRoles.AWESOME_BINGLUS);
+        ModRoles.CHALK_MASTER.addTwoWayOpposingRole(BounsRoles.WRITER);
+        ModRoles.CHALK_MASTER.addTwoWayOpposingRole(ModRoles.CHEF);
+
         RoleSkill.register(ModRoles.THE_FOOL, FoolRoleData::useSkill);
 
         // 初始化叛徒职业和新修饰符
@@ -4387,5 +4401,6 @@ public class ModRoles {
         SKINCRAWLER.setAddedVersion("4.3");
         SCATTERER.setAddedVersion("4.5");
         PHANTOM_MUSICIAN.setAddedVersion("4.3");
+        CHALK_MASTER.setAddedVersion("4.5");
     }
 }

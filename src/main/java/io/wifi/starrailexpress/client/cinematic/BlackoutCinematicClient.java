@@ -1,7 +1,10 @@
 package io.wifi.starrailexpress.client.cinematic;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import io.wifi.starrailexpress.api.SRERole;
+import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREWorldBlackoutComponent;
+import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.index.TMMProperties;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -16,10 +19,12 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
+import pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -73,7 +78,34 @@ public final class BlackoutCinematicClient {
         return blackoutActive;
     }
 
+    public static boolean shouldExemptVisionDarkening(boolean actualKillerTeam, boolean canIgnoreBlackout,
+            boolean creativeOrSpectator, int currentPreviewTicks) {
+        return CinematicSprings.shouldExemptBlackoutVisionDarkening(
+                actualKillerTeam, canIgnoreBlackout, creativeOrSpectator, currentPreviewTicks);
+    }
+
+    public static boolean isLocalPlayerExemptFromDarkening(Minecraft mc) {
+        if (mc == null || mc.player == null || mc.level == null) {
+            return true;
+        }
+        Player body = SplitPersonalityControlClient.resolveBodyPlayer(mc.player);
+        if (body == null) {
+            body = mc.player;
+        }
+        SREGameWorldComponent gameComponent = SREClient.gameComponent != null
+                ? SREClient.gameComponent
+                : SREGameWorldComponent.KEY.get(mc.level);
+        SRERole role = gameComponent != null ? gameComponent.getRole(body) : null;
+        boolean actualKillerTeam = role != null && role.isActualKillerTeam();
+        boolean canIgnoreBlackout = role != null && role.canIgnoreBlackout(body);
+        boolean creativeOrSpectator = body.isCreative() || body.isSpectator();
+        return shouldExemptVisionDarkening(actualKillerTeam, canIgnoreBlackout, creativeOrSpectator, previewTicks);
+    }
+
     public static boolean hasLightModulation() {
+        if (isLocalPlayerExemptFromDarkening(Minecraft.getInstance())) {
+            return false;
+        }
         if (blackoutActive) {
             return true;
         }
@@ -239,7 +271,7 @@ public final class BlackoutCinematicClient {
     }
 
     public static float getFovOffset() {
-        if (!blackoutActive) {
+        if (!blackoutActive || isLocalPlayerExemptFromDarkening(Minecraft.getInstance())) {
             return 0f;
         }
         long elapsed = System.currentTimeMillis() - tripStartMs;
@@ -247,7 +279,7 @@ public final class BlackoutCinematicClient {
     }
 
     public static float currentAudioMuffle() {
-        if (!blackoutActive) {
+        if (!blackoutActive || isLocalPlayerExemptFromDarkening(Minecraft.getInstance())) {
             return 0f;
         }
         long elapsed = System.currentTimeMillis() - tripStartMs;
@@ -258,11 +290,11 @@ public final class BlackoutCinematicClient {
         return 0.72f * (1.0f - t) * (1.0f - t);
     }
 
-    /** 在世界光照贴图阶段融入跳闸闪烁与停电应急压暗（仅作用于正常游玩的客户端）。 */
+    /** 在世界光照贴图阶段融入跳闸闪烁与停电应急压暗（豁免杀手与无视停电职业）。 */
     public static Vector3f applyLightmap(Vector3f instance, Vector3fc other, float baseAmount,
                                          Operation<Vector3f> original) {
         Vector3f result = original.call(instance, other, baseAmount);
-        if (!CinematicFeelClient.isEnabled()) {
+        if (!CinematicFeelClient.isEnabled() || isLocalPlayerExemptFromDarkening(Minecraft.getInstance())) {
             return result;
         }
         long now = System.currentTimeMillis();
@@ -296,7 +328,8 @@ public final class BlackoutCinematicClient {
 
     /** 跳闸瞬间的微弱电弧闪与停电期间极淡（<= 5.5%）的应急红环境边缘呼吸。 */
     public static void renderOverlay(GuiGraphics g, int w, int h) {
-        if (!blackoutActive || !CinematicFeelClient.isEnabled()) {
+        if (!blackoutActive || !CinematicFeelClient.isEnabled()
+                || isLocalPlayerExemptFromDarkening(Minecraft.getInstance())) {
             return;
         }
         long now = System.currentTimeMillis();

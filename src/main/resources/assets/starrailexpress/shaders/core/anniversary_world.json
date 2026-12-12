@@ -9,9 +9,9 @@
     {"name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},
     {"name": "ColorModulator", "type": "float", "count": 4, "values": [1,1,1,1]},
     {"name": "Time", "type": "float", "count": 1, "values": [0]},
-    {"name": "CameraPos", "type": "float", "count": 3, "values": [0,4,12]},
-    {"name": "HeadlampPos", "type": "float", "count": 3, "values": [0,1.6,-16]},
+    {"name": "CameraPos", "type": "float", "count": 3, "values": [-10.4,3.8,11.8]},
+    {"name": "HeadlampPos", "type": "float", "count": 3, "values": [0,1.98,-15.95]},
     {"name": "CosmicProgress", "type": "float", "count": 1, "values": [0]},
-    {"name": "WormholePos", "type": "float", "count": 3, "values": [0,3.4,-44]}
+    {"name": "WormholePos", "type": "float", "count": 3, "values": [1.6,3.8,-48.0]}
   ]
 }

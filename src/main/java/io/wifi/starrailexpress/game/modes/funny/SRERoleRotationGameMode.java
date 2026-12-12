@@ -19,6 +19,7 @@ import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.SREConfig;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
+import io.wifi.starrailexpress.backpack.FactionCardForcing;
 import io.wifi.starrailexpress.cca.SREGameTimeComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREPlayerMoodComponent;
@@ -29,10 +30,13 @@ import io.wifi.starrailexpress.event.OnGameTrueStarted;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.modes.SREMurderGameMode;
+import io.wifi.starrailexpress.game.modes.funny.draft.DraftRoleConstraints;
 import io.wifi.starrailexpress.game.modes.funny.rotation.LightningDraftState;
 import io.wifi.starrailexpress.game.modes.funny.rotation.RotationVoiceMute;
 import io.wifi.starrailexpress.game.roles.SpecialGameModeRoles;
+import io.wifi.starrailexpress.game.utils.RoleInstance;
 import io.wifi.starrailexpress.network.packet.RoleRotationConfirmC2SPacket;
+import io.wifi.starrailexpress.network.packet.RoleRotationRerollC2SPacket;
 import io.wifi.starrailexpress.network.packet.RoleRotationSelectC2SPacket;
 import io.wifi.starrailexpress.network.packet.RoleRotationSyncS2CPacket;
 import io.wifi.starrailexpress.network.CloseUiPayload;
@@ -46,12 +50,18 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 
 import org.agmas.harpymodloader.Harpymodloader;
+import org.agmas.harpymodloader.SREDisableManager;
+import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.harpymodloader.config.HarpyModLoaderConfig;
 import org.agmas.harpymodloader.events.ModdedRoleAssigned;
+import org.agmas.harpymodloader.events.ModifierAssigned;
 import org.agmas.harpymodloader.modded_murder.PlayerRoleWeightManager;
 import org.agmas.harpymodloader.modded_murder.ForceTeamInfo.ForceTeamType;
+import org.agmas.harpymodloader.modifiers.SREModifier;
+import org.agmas.noellesroles.game.modifier.NRModifiers;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.utils.RoleUtils;
+import pro.fazeclan.river.stupid_express.constants.SEModifiers;
 
 import java.util.*;
 import io.wifi.starrailexpress.game.RoundOverrides;
@@ -59,12 +69,32 @@ import io.wifi.starrailexpress.game.RoundOverrides;
 public class SRERoleRotationGameMode extends SREMurderGameMode {
 
     private static final int ROTATION_SAFE_TIME = 5 * 60 * 20;
+    private final boolean hideSelectedRoles;
+    protected final boolean rerollEnabled;
     private boolean isInRotationPhase = false;
     private long rotationTimeout = -1;
     private LightningDraftState draftState;
 
     public SRERoleRotationGameMode(ResourceLocation identifier) {
+        this(identifier, false, false);
+    }
+
+    public SRERoleRotationGameMode(ResourceLocation identifier, boolean hideSelectedRoles) {
+        this(identifier, hideSelectedRoles, false);
+    }
+
+    public SRERoleRotationGameMode(ResourceLocation identifier, boolean hideSelectedRoles, boolean rerollEnabled) {
         super(identifier, 10, 3);
+        this.hideSelectedRoles = hideSelectedRoles;
+        this.rerollEnabled = rerollEnabled;
+    }
+
+    public boolean isHideSelectedRoles() {
+        return hideSelectedRoles;
+    }
+
+    public boolean isRerollEnabled() {
+        return rerollEnabled;
     }
 
     @Override
@@ -100,10 +130,26 @@ public class SRERoleRotationGameMode extends SREMurderGameMode {
                 }
             });
         });
+        ServerPlayNetworking.registerGlobalReceiver(RoleRotationRerollC2SPacket.TYPE, (packet, context) -> {
+            context.player().server.execute(() -> {
+                ServerPlayer player = context.player();
+                if (player.level() instanceof ServerLevel serverLevel) {
+                    var gameMode = SREGameWorldComponent.getInstance(serverLevel).getGameMode();
+                    if (gameMode instanceof SRERoleRotationGameMode rotationMode) {
+                        rotationMode.handlePlayerReroll(player);
+                    }
+                }
+            });
+        });
     }
 
     @Override
     public void initializeGame(ServerLevel world, SREGameWorldComponent gameComp, List<ServerPlayer> players) {
+        startRotationDraft(world, gameComp, players, Set.of());
+    }
+
+    protected void startRotationDraft(ServerLevel world, SREGameWorldComponent gameComp,
+            List<ServerPlayer> players, Set<ResourceLocation> bannedRoleIds) {
         gameComp.clearRoleMap(false);
         SREGameTimeComponent.KEY.get(world).setTimeFrozen(true);
         for (ServerPlayer p : players) {
@@ -122,7 +168,8 @@ public class SRERoleRotationGameMode extends SREMurderGameMode {
         // 保底
         final var random = new Random(world.getGameTime());
         for (var p : players) {
-            if (PlayerRoleWeightManager.ForcePlayerTeam.containsKey(p.getUUID()))
+            if (PlayerRoleWeightManager.ForcePlayerTeam.containsKey(p.getUUID())
+                    || FactionCardForcing.hasPending(p.getUUID()))
                 continue;
             var manager = PlayerRoleWeightManager.playerWeights.get(p.getUUID());
             if (manager != null) {
@@ -136,7 +183,7 @@ public class SRERoleRotationGameMode extends SREMurderGameMode {
         }
         // 初始化闪电轮抽
         draftState = new LightningDraftState(new ArrayList<>(players));
-        draftState.initializeRolePool(world);
+        draftState.initializeRolePool(world, true, bannedRoleIds);
         draftState.assignRotationOrder();
         draftState.startNextRound(world);
 
@@ -145,22 +192,95 @@ public class SRERoleRotationGameMode extends SREMurderGameMode {
         broadcastSync(world);
     }
 
+    protected boolean shouldHideSelectedRoles() {
+        return hideSelectedRoles;
+    }
+
+    public static RoleRotationSyncS2CPacket buildSyncPacketForReceiver(LightningDraftState state, UUID receiver,
+            boolean hideSelectedRoles) {
+        return buildSyncPacketForReceiver(state, receiver, hideSelectedRoles, false);
+    }
+
+    public static RoleRotationSyncS2CPacket buildSyncPacketForReceiver(LightningDraftState state, UUID receiver,
+            boolean hideSelectedRoles, boolean rerollEnabled) {
+        Map<UUID, Integer> remaining = rerollEnabled ? state.getRemainingRerollsMap() : Map.of();
+        Map<UUID, Integer> used = rerollEnabled ? state.getUsedRerollsMap() : Map.of();
+        if (!hideSelectedRoles) {
+            return new RoleRotationSyncS2CPacket(
+                    state.isSelecting,
+                    state.currentRoundIndex,
+                    state.totalPlayers,
+                    state.confirmCountdown,
+                    state.perPlayerTimeLimit,
+                    state.roundStartTime,
+                    state.playerOrder,
+                    state.getSelectedRolesAsStrings(),
+                    state.randomChoosers,
+                    state.getRoundCandidatesAsStrings(),
+                    state.confirmRequired,
+                    state.confirmedPlayers,
+                    false,
+                    rerollEnabled,
+                    remaining,
+                    used);
+        }
+        Map<UUID, String> filteredSelected = new LinkedHashMap<>();
+        for (Map.Entry<UUID, SRERole> entry : state.selectedRoles.entrySet()) {
+            if (entry.getKey().equals(receiver) && entry.getValue() != null) {
+                filteredSelected.put(entry.getKey(), entry.getValue().identifier().toString());
+            } else {
+                filteredSelected.put(entry.getKey(), "");
+            }
+        }
+        Set<UUID> filteredRandomChoosers = (receiver != null && state.randomChoosers.contains(receiver))
+                ? Set.of(receiver)
+                : Set.of();
+        // 保留本轮所有玩家 key 供左侧高亮“正在选”，但隐藏其他人的候选职业列表
+        Map<UUID, List<String>> filteredCandidates = new LinkedHashMap<>();
+        for (Map.Entry<UUID, List<RoleInstance>> entry : state.roundCandidates.entrySet()) {
+            if (entry.getKey().equals(receiver)) {
+                filteredCandidates.put(entry.getKey(),
+                        entry.getValue().stream().map(ri -> ri.role().identifier().toString()).toList());
+            } else {
+                filteredCandidates.put(entry.getKey(), List.of());
+            }
+        }
+        Map<UUID, Integer> filteredRemaining = (rerollEnabled && receiver != null && remaining.containsKey(receiver))
+                ? Map.of(receiver, remaining.get(receiver))
+                : Map.of();
+        Map<UUID, Integer> filteredUsed = (rerollEnabled && receiver != null && used.containsKey(receiver))
+                ? Map.of(receiver, used.get(receiver))
+                : Map.of();
+        return new RoleRotationSyncS2CPacket(
+                state.isSelecting,
+                state.currentRoundIndex,
+                state.totalPlayers,
+                state.confirmCountdown,
+                state.perPlayerTimeLimit,
+                state.roundStartTime,
+                state.playerOrder,
+                filteredSelected,
+                filteredRandomChoosers,
+                filteredCandidates,
+                state.confirmRequired,
+                state.confirmedPlayers,
+                true,
+                rerollEnabled,
+                filteredRemaining,
+                filteredUsed);
+    }
+
     private void broadcastSync(ServerLevel world) {
-        RoleRotationSyncS2CPacket packet = new RoleRotationSyncS2CPacket(
-                draftState.isSelecting,
-                draftState.currentRoundIndex,
-                draftState.totalPlayers,
-                draftState.confirmCountdown,
-                draftState.perPlayerTimeLimit,
-                draftState.roundStartTime,
-                draftState.playerOrder,
-                draftState.getSelectedRolesAsStrings(),
-                draftState.randomChoosers,
-                draftState.getRoundCandidatesAsStrings(),
-                draftState.confirmRequired,
-                draftState.confirmedPlayers);
+        boolean hide = shouldHideSelectedRoles();
+        if (!hide) {
+            RoleRotationSyncS2CPacket packet = buildSyncPacketForReceiver(draftState, null, false, rerollEnabled);
+            for (ServerPlayer p : world.players()) {
+                ServerPlayNetworking.send(p, packet);
+            }
+            return;
+        }
         for (ServerPlayer p : world.players()) {
-            ServerPlayNetworking.send(p, packet);
+            ServerPlayNetworking.send(p, buildSyncPacketForReceiver(draftState, p.getUUID(), true, rerollEnabled));
         }
     }
 
@@ -176,6 +296,14 @@ public class SRERoleRotationGameMode extends SREMurderGameMode {
         if (!isInRotationPhase || draftState == null)
             return;
         if (draftState.confirm(player.getUUID())) {
+            broadcastSync(player.serverLevel());
+        }
+    }
+
+    private void handlePlayerReroll(ServerPlayer player) {
+        if (!rerollEnabled || !isInRotationPhase || draftState == null)
+            return;
+        if (draftState.rerollCandidates(player.serverLevel(), player.getUUID())) {
             broadcastSync(player.serverLevel());
         }
     }
@@ -257,6 +385,7 @@ public class SRERoleRotationGameMode extends SREMurderGameMode {
 
     private void finishRotationPhase(ServerLevel world, SREGameWorldComponent gameComp) {
         Map<UUID, SRERole> finalRoles = new HashMap<>(draftState.selectedRoles);
+        Map<UUID, Integer> rerollCountsSnapshot = rerollEnabled ? new HashMap<>(draftState.rerollCounts) : Map.of();
         // 无论轮选以何种路径结束（确认倒计时归零 / 总超时强制收尾 / 最后一名选完），
         // 都向客户端广播一次“轮选已结束”的终态同步，避免 isSelecting/confirmCountdown
         // 在客户端残留，冻结角色公布 welcome 或把轮选界面反复顶出。
@@ -265,7 +394,7 @@ public class SRERoleRotationGameMode extends SREMurderGameMode {
         broadcastSync(world);
         isInRotationPhase = false;
         draftState = null;
-        completeRoleSelection(world, gameComp, finalRoles);
+        completeRoleSelection(world, gameComp, finalRoles, rerollCountsSnapshot);
 
         world.players().forEach(p -> {
             SREPlayerMoodComponent mood = SREPlayerMoodComponent.KEY.get(p);
@@ -282,7 +411,7 @@ public class SRERoleRotationGameMode extends SREMurderGameMode {
     }
 
     private void completeRoleSelection(ServerLevel world, SREGameWorldComponent gameComp,
-            Map<UUID, SRERole> selectedRoles) {
+            Map<UUID, SRERole> selectedRoles, Map<UUID, Integer> rerollCounts) {
         SRERoleWorldComponent roleComp = SRERoleWorldComponent.KEY.get(world);
         // 轮选阶段结束：解除全员禁言（svc 语音恢复）
         RotationVoiceMute.clear(world);
@@ -325,8 +454,64 @@ public class SRERoleRotationGameMode extends SREMurderGameMode {
 
         int modifierCount = (int) (alive.size() * HarpyModLoaderConfig.HANDLER.instance().modifierMultiplier);
         assignModifiers(modifierCount, world, gameComp, alive);
+        if (rerollEnabled && !rerollCounts.isEmpty()) {
+            applyHiddenRerollPenalties(world, gameComp, alive, rerollCounts);
+        }
         GameUtils.recordPlayerStats(world, gameComp, new ArrayList<>(world.players()));
         SRE.REPLAY_MANAGER.updateReplayInitialRoles(alive, gameComp.getRoles());
+    }
+
+    private void applyHiddenRerollPenalties(ServerLevel world, SREGameWorldComponent gameComp,
+            List<ServerPlayer> alive, Map<UUID, Integer> rerollCounts) {
+        List<SREModifier> pool = List.of(
+                NRModifiers.FRAIL,
+                NRModifiers.TAXED,
+                NRModifiers.HOARSE,
+                SEModifiers.PARANOID,
+                NRModifiers.COWARDICE,
+                NRModifiers.HUNGRY);
+        WorldModifierComponent modifierComp = WorldModifierComponent.KEY.get(world);
+        Random random = new Random(world.getGameTime() ^ 0x5DEECE66DL);
+        boolean changed = false;
+        for (ServerPlayer player : alive) {
+            int count = rerollCounts.getOrDefault(player.getUUID(), 0);
+            if (count <= 0)
+                continue;
+            SRERole role = gameComp.getRole(player);
+            List<SREModifier> candidates = new ArrayList<>();
+            Set<SREModifier> existing = modifierComp.getModifiers(player.getUUID());
+            for (SREModifier mod : pool) {
+                if (!DraftRoleConstraints.isModifierAllowedInMapAndLobby(mod, world, alive.size()))
+                    continue;
+                if (existing.contains(mod))
+                    continue;
+                if (role != null && !RoleUtils.isModifierApplicable(mod, role))
+                    continue;
+                boolean conflicts = existing.stream().anyMatch(
+                        e -> e == mod || mod.opposingModifiers.contains(e) || e.opposingModifiers.contains(mod));
+                if (!conflicts) {
+                    candidates.add(mod);
+                }
+            }
+            Collections.shuffle(candidates, random);
+            int applied = 0;
+            for (SREModifier mod : candidates) {
+                if (applied >= count)
+                    break;
+                Set<SREModifier> current = modifierComp.getModifiers(player.getUUID());
+                boolean conflicts = current.stream().anyMatch(
+                        e -> e == mod || mod.opposingModifiers.contains(e) || e.opposingModifiers.contains(mod));
+                if (conflicts)
+                    continue;
+                modifierComp.addHiddenModifier(player.getUUID(), mod, false);
+                ModifierAssigned.EVENT.invoker().assignModifier(player, mod);
+                applied++;
+                changed = true;
+            }
+        }
+        if (changed) {
+            modifierComp.syncNow();
+        }
     }
 
     @Override

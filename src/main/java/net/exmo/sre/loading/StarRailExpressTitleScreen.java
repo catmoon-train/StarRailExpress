@@ -178,8 +178,8 @@ public class StarRailExpressTitleScreen extends Screen {
     private final List<MenuEntry> menuEntries = new ArrayList<>();
     private MenuEntry trainingEntry;
 
-    // ── 前景 2D 金色星尘 ─────────────────────────────────────────────
-    private static final int DUST_COUNT = 12;
+    // ── 前景 2D 星穹微星芒与金青微尘 ─────────────────────────────────
+    private static final int DUST_COUNT = 18;
     private final float[] dustPhase = new float[DUST_COUNT];
     private final float[] dustSpeed = new float[DUST_COUNT];
     private final float[] dustYNorm = new float[DUST_COUNT];
@@ -623,18 +623,32 @@ public class StarRailExpressTitleScreen extends Screen {
     }
 
     private void renderForegroundGoldDust(GuiGraphics g, float intensity) {
-        float pxOff = -this.parallaxX * 14.0F;
-        float pyOff = -this.parallaxY * 9.0F;
         float surge = this.warpAmount * 1.6F;
         for (int i = 0; i < DUST_COUNT; i++) {
-            float xNorm = (this.dustPhase[i] + this.sceneTime * (this.dustSpeed[i] * (1.0F + surge))) % 1.0F;
-            float x = xNorm * (this.width + 24) - 12 + pxOff;
-            float y = this.dustYNorm[i] * this.height + Mth.sin(this.sceneTime * 1.1F + i * 1.7F) * 14.0F + pyOff;
+            boolean near = (i % 3 == 0);
+            float depthScale = near ? 1.45F : 0.78F;
+            float pxOff = -this.parallaxX * (11.0F * depthScale);
+            float pyOff = -this.parallaxY * (7.5F * depthScale);
+
+            float xNorm = (this.dustPhase[i] + this.sceneTime * (this.dustSpeed[i] * depthScale * (1.0F + surge))) % 1.0F;
+            int x = Math.round(xNorm * (this.width + 24) - 12 + pxOff);
+            int y = Math.round(this.dustYNorm[i] * this.height + Mth.sin(this.sceneTime * 1.1F + i * 1.7F) * 14.0F + pyOff);
             float twinkle = 0.35F + 0.65F * Mth.sin(this.sceneTime * (1.8F + (i % 4) * 0.4F) + i * 2.1F);
-            int a = Mth.clamp((int) (twinkle * 95.0F * intensity), 0, 255);
-            int sz = (i % 5 == 0) ? 2 : 1;
-            int col = (i % 4 == 0) ? 0x9EE2FF : 0xF5D27A;
-            g.fill((int) x, (int) y, (int) x + sz, (int) y + sz, (a << 24) | col);
+            int baseAlpha = Mth.clamp((int) (twinkle * (near ? 128.0F : 84.0F) * intensity), 0, 255);
+            int col = (i % 4 == 0) ? 0x9EE8FF : 0xFFF0C2;
+
+            if (near) {
+                int coreCol = (baseAlpha << 24) | col;
+                int armCol = ((baseAlpha * 2 / 5) << 24) | col;
+                g.fill(x, y, x + 1, y + 1, coreCol);
+                g.fill(x - 1, y, x, y + 1, armCol);
+                g.fill(x + 1, y, x + 2, y + 1, armCol);
+                g.fill(x, y - 1, x + 1, y, armCol);
+                g.fill(x, y + 1, x + 1, y + 2, armCol);
+            } else {
+                int sz = (i % 5 == 0) ? 2 : 1;
+                g.fill(x, y, x + sz, y + sz, (baseAlpha << 24) | col);
+            }
         }
     }
 

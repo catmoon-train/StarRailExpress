@@ -20,8 +20,15 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.wifi.starrailexpress.cca.SREPlayerMinigameTaskComponent;
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
+import io.wifi.starrailexpress.client.gui.anim.GuiAnim;
+import io.wifi.starrailexpress.client.gui.screen.MinigameUI;
+import io.wifi.starrailexpress.client.gui.screen.mapui.MapUiGraphics;
+import io.wifi.starrailexpress.client.ui.SRETheme;
+import io.wifi.starrailexpress.client.ui.UiSurface;
+import io.wifi.starrailexpress.client.ui.UiText;
 import io.wifi.starrailexpress.util.ShopEntry;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.entity.ItemRenderer;
@@ -33,6 +40,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -41,7 +49,8 @@ import org.jspecify.annotations.NonNull;
 import pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
@@ -50,15 +59,37 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 public class VendingMachinesGui extends AbstractPixelScreen {
-    private static final int MAX_PANEL_WIDTH = 300;
-    private static final int MAX_PANEL_HEIGHT = 208;
+    private static final int MAX_PANEL_WIDTH = 344;
+    private static final int MAX_PANEL_HEIGHT = 236;
+    private static final int HEADER_HEIGHT = 26;
+    private static final int FOOTER_HEIGHT = 20;
+    private static final int PANEL_PAD = 10;
+    private static final int SECTION_GAP = 8;
+
     private static final int GRID_COLUMNS = 5;
     private static final int DEFAULT_VISIBLE_ROWS = 3;
-    private static final int SLOT_GAP = 6;
-    private static final int MIN_SLOT_SIZE = 16;
-    private static final int MAX_SLOT_SIZE = 28;
-    private static final int KNOB_ANIMATION_TICKS = 10;
-    private static final int DROP_FALL_ANIMATION_TICKS = 24;
+    private static final int COL_GAP = 6;
+    private static final int ROW_GAP = 12;
+    private static final int MIN_SLOT_SIZE = 18;
+    private static final int MAX_SLOT_SIZE = 26;
+
+    private static final float OPEN_ANIM_MS = 280.0f;
+    private static final float KNOB_ANIM_DURATION = 0.38f;
+    private static final float DROP_FALL_DURATION = 0.46f;
+    private static final float COLLECT_ANIM_DURATION = 0.26f;
+    private static final float PREVIEW_POP_DURATION = 0.22f;
+    private static final float HOVER_SPEED = 12.0f;
+    private static final long PURCHASE_MESSAGE_DURATION_MS = 2800L;
+
+    private static final Component TITLE_COMPONENT = UiText.of("VENDING MACHINE")
+            .copy().withStyle(ChatFormatting.BOLD);
+    private static final Component BUY_LABEL = UiText.of("BUY");
+    private static final Component COLLECT_LABEL = UiText.of("Collect");
+    private static final Component PICK_HINT = UiText.of("screen.vending_machine.click_to_pick");
+    private static final Component KNOB_TOOLTIP = Component.translatableWithFallback(
+            "gui.vendingmachine.knob.tooltip", "点击购买选中商品");
+    private static final Component COLLECT_TOOLTIP = Component.translatableWithFallback(
+            "gui.vendingmachine.collect.tooltip", "点击收集商品");
 
     // Reserved texture layers (safe to replace with real textures later).
     private static final ResourceLocation LAYER_BG_TEXTURE = ResourceLocation.fromNamespaceAndPath("noellesroles",
@@ -74,13 +105,14 @@ public class VendingMachinesGui extends AbstractPixelScreen {
 
     private final List<VendingGoods> goods = new ArrayList<>();
     private final DroppedItem droppedItem = new DroppedItem();
+    private final Map<Long, String> purchaseMessages = new LinkedHashMap<>();
 
-    private Predicate<VendingGoods> purchaseCheck = goods -> {
+    private Predicate<VendingGoods> purchaseCheck = item -> {
         Player body = SplitPersonalityControlClient.resolveBodyPlayer(Minecraft.getInstance().player);
         if (body == null) {
             return false;
         }
-        return goods.currency.getBalance(body) >= goods.price;
+        return item.currency.getBalance(body) >= item.price;
     };
     private BiConsumer<ItemStack, Integer> onPurchaseTriggered = (stack, price) -> {
     };
@@ -88,11 +120,17 @@ public class VendingMachinesGui extends AbstractPixelScreen {
     };
 
     private BlockPos blockPos;
+    private VendingGoods pendingPurchaseGoods;
 
     private int panelLeft;
     private int panelTop;
     private int panelWidth;
     private int panelHeight;
+
+    private int shelfX;
+    private int shelfY;
+    private int shelfW;
+    private int shelfH;
 
     private int gridLeft;
     private int gridTop;
@@ -101,8 +139,14 @@ public class VendingMachinesGui extends AbstractPixelScreen {
     private int visibleRows = DEFAULT_VISIBLE_ROWS;
     private int slotSize = 22;
 
+    private int scrollTrackX;
+    private int scrollTrackTop;
+    private int scrollTrackHeight;
+
     private int controlLeft;
-    private int controlWidth = 98;
+    private int controlTop;
+    private int controlWidth;
+    private int controlHeight;
     private int previewX;
     private int previewY;
     private int previewSize;
@@ -110,8 +154,11 @@ public class VendingMachinesGui extends AbstractPixelScreen {
     private int knobCenterX;
     private int knobCenterY;
     private int knobRadius = 16;
-    private int knobAnimationTick = KNOB_ANIMATION_TICKS;
 
+    private int dropZoneX;
+    private int dropZoneY;
+    private int dropZoneW;
+    private int dropZoneH;
     private int dropSlotX;
     private int dropSlotY;
     private int dropSlotSize;
@@ -125,20 +172,22 @@ public class VendingMachinesGui extends AbstractPixelScreen {
     private boolean hasKnobLayerTexture;
     private boolean hasDropSlotLayerTexture;
 
-    // 悬停状态跟踪
+    private long openAtMs = 0L;
+    private float knobAnimElapsed = KNOB_ANIM_DURATION;
+    private float collectAnimElapsed = COLLECT_ANIM_DURATION;
+    private float previewPopElapsed = PREVIEW_POP_DURATION;
+    private float dropReadyElapsed = 0.0f;
+
+    private float[] slotHoverAnim = new float[0];
+    private float knobHoverAnim = 0.0f;
+    private float dropSlotHoverAnim = 0.0f;
+    private float scrollbarHoverAnim = 0.0f;
+
     private boolean isKnobHovered = false;
     private boolean isDropSlotHovered = false;
+    private boolean isScrollbarHovered = false;
+    private boolean draggingScrollbar = false;
     private int hoveredGoodsIndex = -1;
-
-    // Collect点击效果
-    private int collectClickAnimation = 0;
-    private static final int COLLECT_CLICK_DURATION = 8;
-    private long lastCollectClickTime = 0;
-
-    // 购买信息提示
-    private Map<Long, String> purchaseMessages = new HashMap<>();
-    private static final int PURCHASE_MESSAGE_DURATION = 3000; // 3秒
-    private static final int PURCHASE_MESSAGE_Y_POS = 50; // 屏幕上方位置
 
     public VendingMachinesGui(Map<ItemStack, Integer> vendingItems) {
         this(Component.translatable("Vending Machine"), vendingItems);
@@ -186,9 +235,7 @@ public class VendingMachinesGui extends AbstractPixelScreen {
                         ShopEntry.Currency.MONEY));
             }
         }
-        this.selectedIndex = this.goods.isEmpty() ? -1 : 0;
-        this.scrollRows = 0;
-        clampScrollRows();
+        onGoodsUpdated();
     }
 
     public final void setGoods(List<ShopEntry> vendingItems) {
@@ -201,14 +248,20 @@ public class VendingMachinesGui extends AbstractPixelScreen {
                 this.goods.add(new VendingGoods(entry.stack().copy(), Math.max(0, entry.price()), entry.currency()));
             }
         }
+        onGoodsUpdated();
+    }
+
+    private void onGoodsUpdated() {
         this.selectedIndex = this.goods.isEmpty() ? -1 : 0;
         this.scrollRows = 0;
+        this.slotHoverAnim = new float[this.goods.size()];
+        this.previewPopElapsed = 0.0f;
         clampScrollRows();
     }
 
     public void setPurchaseCheck(BiPredicate<ItemStack, Integer> purchaseCheck) {
         if (purchaseCheck != null) {
-            this.purchaseCheck = goods -> purchaseCheck.test(goods.stack, goods.price);
+            this.purchaseCheck = item -> purchaseCheck.test(item.stack, item.price);
         }
     }
 
@@ -225,18 +278,20 @@ public class VendingMachinesGui extends AbstractPixelScreen {
     }
 
     @Override
-    public boolean keyPressed(int i, int j, int k) {
-
-        if (Minecraft.getInstance().options.keyInventory.matches(i, j)) {
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (Minecraft.getInstance().options.keyInventory.matches(keyCode, scanCode)) {
             onClose();
             return true;
         }
-        return super.keyPressed(i, j, k);
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override
     protected void init() {
         super.init();
+        if (this.openAtMs == 0L) {
+            this.openAtMs = System.currentTimeMillis();
+        }
         rebuildLayout();
         this.hasBgLayerTexture = hasTexture(LAYER_BG_TEXTURE);
         this.hasMachineLayerTexture = hasTexture(LAYER_MACHINE_TEXTURE);
@@ -248,58 +303,68 @@ public class VendingMachinesGui extends AbstractPixelScreen {
     @Override
     public void tick() {
         super.tick();
-        if (this.knobAnimationTick < KNOB_ANIMATION_TICKS) {
-            this.knobAnimationTick++;
-        }
-        updateDropAnimation();
-
-        // 更新Collect点击动画
-        if (collectClickAnimation > 0) {
-            collectClickAnimation--;
-        }
-
-        // 清理过期的购买提示信息
         cleanupExpiredPurchaseMessages();
     }
 
     @Override
+    public void renderBackground(@NonNull GuiGraphics guiGraphics, int mouseX, int mouseY, float delta) {
+        MinigameUI.dim(guiGraphics, this.width, this.height);
+    }
+
+    @Override
     public void render(@NonNull GuiGraphics guiGraphics, int mouseX, int mouseY, float delta) {
-        this.renderBackground(guiGraphics, mouseX, mouseY, delta);
         super.render(guiGraphics, mouseX, mouseY, delta);
-        renderLayerBackground(guiGraphics);
-        renderLayerMachineBase(guiGraphics);
-        renderLayerGoodsSlots(guiGraphics, mouseX, mouseY);
-        renderLayerFrontOverlay(guiGraphics);
-        renderLayerControl(guiGraphics, delta);
-        renderLayerDropZone(guiGraphics, delta);
-        renderLayerText(guiGraphics, mouseX, mouseY);
 
-        // 渲染tooltip
-        renderTooltips(guiGraphics, mouseX, mouseY);
+        float dt = GuiAnim.frameDeltaSeconds();
+        advanceAnimations(dt);
 
-        // 渲染购买信息提示
+        float slideY = getOpenSlideY();
+        int adjMouseY = Math.round(mouseY - slideY);
+        updateHoverStates(mouseX, adjMouseY, dt);
+
+        guiGraphics.pose().pushPose();
+        guiGraphics.pose().translate(0.0f, slideY, 0.0f);
+
+        renderOptionalBackgroundLayer(guiGraphics);
+        renderMachinePanel(guiGraphics);
+        renderHeaderAndBalance(guiGraphics);
+        renderGoodsShelf(guiGraphics);
+        renderControlPanel(guiGraphics);
+        renderDropZone(guiGraphics);
+        renderFooterStatus(guiGraphics);
+
+        guiGraphics.pose().popPose();
+
         renderPurchaseMessages(guiGraphics);
-
-        // 渲染玩家金钱
-        renderPlayerMoney(guiGraphics);
+        renderTooltips(guiGraphics, mouseX, mouseY);
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        double adjY = mouseY - getOpenSlideY();
         if (button == 0) {
-            if (isInsideDropSlot(mouseX, mouseY) && this.droppedItem.phase == DropPhase.READY_TO_COLLECT) {
+            if (isInsideDropSlot(mouseX, adjY) && this.droppedItem.phase == DropPhase.READY_TO_COLLECT) {
                 collectDroppedItem();
                 return true;
             }
 
-            if (isInsideKnob(mouseX, mouseY)) {
+            if (isInsideKnob(mouseX, adjY)) {
                 onKnobPressed();
                 return true;
             }
 
-            int goodsIndex = getGoodsIndexAt(mouseX, mouseY);
+            if (getMaxScrollRows() > 0 && isInsideScrollbarTrack(mouseX, adjY)) {
+                this.draggingScrollbar = true;
+                updateScrollFromMouseY(adjY);
+                return true;
+            }
+
+            int goodsIndex = getGoodsIndexAt(mouseX, adjY);
             if (goodsIndex >= 0) {
-                this.selectedIndex = goodsIndex;
+                if (this.selectedIndex != goodsIndex) {
+                    this.selectedIndex = goodsIndex;
+                    this.previewPopElapsed = 0.0f;
+                }
                 playClickSound();
                 return true;
             }
@@ -308,10 +373,21 @@ public class VendingMachinesGui extends AbstractPixelScreen {
     }
 
     @Override
-    public void mouseMoved(double mouseX, double mouseY) {
-        // 更新悬停状态
-        isKnobHovered = isInsideKnob(mouseX, mouseY);
-        isDropSlotHovered = isInsideDropSlot(mouseX, mouseY);
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (button == 0 && this.draggingScrollbar) {
+            this.draggingScrollbar = false;
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (button == 0 && this.draggingScrollbar && getMaxScrollRows() > 0) {
+            updateScrollFromMouseY(mouseY - getOpenSlideY());
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 
     @Override
@@ -320,7 +396,8 @@ public class VendingMachinesGui extends AbstractPixelScreen {
         if (maxScroll <= 0) {
             return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
         }
-        if (isInsideGoodsArea(mouseX, mouseY)) {
+        double adjY = mouseY - getOpenSlideY();
+        if (isInsideRect(mouseX, adjY, this.shelfX, this.shelfY, this.shelfW, this.shelfH)) {
             if (verticalAmount > 0) {
                 this.scrollRows--;
             } else if (verticalAmount < 0) {
@@ -338,291 +415,446 @@ public class VendingMachinesGui extends AbstractPixelScreen {
     }
 
     private void rebuildLayout() {
-        this.panelWidth = Math.min(MAX_PANEL_WIDTH, this.width - 16);
-        this.panelHeight = Math.min(MAX_PANEL_HEIGHT, this.height - 16);
+        int rawW = Math.min(MAX_PANEL_WIDTH, this.width - 16);
+        int rawH = Math.min(MAX_PANEL_HEIGHT, this.height - 16);
+        this.panelWidth = Math.max(220, (rawW / 4) * 4);
+        this.panelHeight = Math.max(176, (rawH / 4) * 4);
         this.panelLeft = (this.width - this.panelWidth) / 2;
         this.panelTop = (this.height - this.panelHeight) / 2;
 
-        this.gridLeft = this.panelLeft + 14;
-        this.gridTop = this.panelTop + 18;
-        this.gridWidth = this.panelWidth - this.controlWidth - 30;
+        int bodyTop = this.panelTop + HEADER_HEIGHT + 6;
+        int bodyBottom = this.panelTop + this.panelHeight - FOOTER_HEIGHT - 4;
+        int bodyHeight = Math.max(100, bodyBottom - bodyTop);
 
-        int reservedBottomSpace = 56;
-        int availableGridHeight = this.panelHeight - 18 - reservedBottomSpace;
+        this.controlWidth = clampInt((int) (this.panelWidth * 0.32f), 94, 114);
+        this.controlLeft = this.panelLeft + this.panelWidth - PANEL_PAD - this.controlWidth;
+        this.controlTop = bodyTop;
+        this.controlHeight = bodyHeight;
 
-        int widthLimitedSize = (this.gridWidth - SLOT_GAP * (GRID_COLUMNS - 1)) / GRID_COLUMNS;
-        int heightLimitedSize = (availableGridHeight - SLOT_GAP * (DEFAULT_VISIBLE_ROWS - 1)) / DEFAULT_VISIBLE_ROWS;
+        this.shelfX = this.panelLeft + PANEL_PAD;
+        this.shelfY = bodyTop;
+        this.shelfW = this.controlLeft - SECTION_GAP - this.shelfX;
+
+        int scrollReserve = UiSurface.SCROLL_WIDTH + 6;
+        int shelfInnerPadX = 8;
+        int shelfInnerPadTop = 8;
+        int shelfInnerPadBottom = 10;
+
+        int availGridW = Math.max(96, this.shelfW - shelfInnerPadX * 2 - scrollReserve);
+        int minDropZoneH = 44;
+        int maxShelfH = Math.max(76, bodyHeight - minDropZoneH - 6);
+        int availGridH = maxShelfH - shelfInnerPadTop - shelfInnerPadBottom;
+
+        int widthLimitedSize = (availGridW - COL_GAP * (GRID_COLUMNS - 1)) / GRID_COLUMNS;
+        int heightLimitedSize = (availGridH - ROW_GAP * (DEFAULT_VISIBLE_ROWS - 1)) / DEFAULT_VISIBLE_ROWS;
         this.slotSize = clampInt(Math.min(widthLimitedSize, heightLimitedSize), MIN_SLOT_SIZE, MAX_SLOT_SIZE);
 
         this.visibleRows = DEFAULT_VISIBLE_ROWS;
-        if ((this.slotSize <= MIN_SLOT_SIZE) && heightLimitedSize < MIN_SLOT_SIZE) {
+        if (heightLimitedSize < MIN_SLOT_SIZE) {
             this.visibleRows = 2;
+            int twoRowSize = (availGridH - ROW_GAP) / 2;
+            this.slotSize = clampInt(Math.min(widthLimitedSize, twoRowSize), MIN_SLOT_SIZE, MAX_SLOT_SIZE);
         }
 
-        this.gridHeight = this.slotSize * this.visibleRows + SLOT_GAP * (this.visibleRows - 1);
+        this.gridWidth = this.slotSize * GRID_COLUMNS + COL_GAP * (GRID_COLUMNS - 1);
+        this.gridHeight = this.slotSize * this.visibleRows + ROW_GAP * (this.visibleRows - 1);
+        this.gridLeft = this.shelfX + (this.shelfW - scrollReserve - this.gridWidth) / 2;
+        this.gridTop = this.shelfY + shelfInnerPadTop;
+        this.shelfH = shelfInnerPadTop + this.gridHeight + shelfInnerPadBottom;
 
-        this.controlLeft = this.panelLeft + this.panelWidth - this.controlWidth;
-        this.previewSize = Math.min(42, this.slotSize + 14);
+        this.scrollTrackX = this.shelfX + this.shelfW - UiSurface.SCROLL_WIDTH - 5;
+        this.scrollTrackTop = this.gridTop;
+        this.scrollTrackHeight = this.gridHeight;
+
+        this.dropZoneX = this.shelfX;
+        this.dropZoneY = this.shelfY + this.shelfH + 6;
+        this.dropZoneW = this.shelfW;
+        this.dropZoneH = Math.max(36, bodyBottom - this.dropZoneY);
+
+        this.dropSlotSize = clampInt(this.dropZoneH - 12, 26, 36);
+        this.dropSlotX = this.dropZoneX + 12;
+        this.dropSlotY = this.dropZoneY + (this.dropZoneH - this.dropSlotSize) / 2;
+
+        this.previewSize = clampInt(this.controlWidth - 44, 34, 42);
         this.previewX = this.controlLeft + (this.controlWidth - this.previewSize) / 2;
-        this.previewY = this.panelTop + 26;
+        this.previewY = this.controlTop + 10;
 
-        this.knobRadius = 16;
+        this.knobRadius = 15;
         this.knobCenterX = this.controlLeft + this.controlWidth / 2;
-        this.knobCenterY = this.previewY + this.previewSize + 44;
-
-        this.dropSlotSize = this.slotSize + 10;
-        this.dropSlotX = this.gridLeft + this.gridWidth / 2 - this.dropSlotSize / 2;
-        this.dropSlotY = this.gridTop + this.gridHeight + 10;
+        int labelBottomLimit = this.controlTop + this.controlHeight - 18;
+        this.knobCenterY = Math.min(labelBottomLimit - this.knobRadius,
+                this.previewY + this.previewSize + 36 + this.knobRadius);
 
         clampScrollRows();
     }
 
-    private void renderLayerBackground(GuiGraphics guiGraphics) {
-        guiGraphics.fill(0, 0, this.width, this.height, 0xD0101010);
+    private void advanceAnimations(float dt) {
+        if (this.knobAnimElapsed < KNOB_ANIM_DURATION) {
+            this.knobAnimElapsed = Math.min(KNOB_ANIM_DURATION, this.knobAnimElapsed + dt);
+        }
+        if (this.collectAnimElapsed < COLLECT_ANIM_DURATION) {
+            this.collectAnimElapsed = Math.min(COLLECT_ANIM_DURATION, this.collectAnimElapsed + dt);
+        }
+        if (this.previewPopElapsed < PREVIEW_POP_DURATION) {
+            this.previewPopElapsed = Math.min(PREVIEW_POP_DURATION, this.previewPopElapsed + dt);
+        }
+        updateDropAnimation(dt);
+    }
+
+    private void updateHoverStates(int mouseX, int mouseY, float dt) {
+        this.isKnobHovered = isInsideKnob(mouseX, mouseY);
+        this.isDropSlotHovered = isInsideDropSlot(mouseX, mouseY);
+        this.isScrollbarHovered = getMaxScrollRows() > 0 && isInsideScrollbarTrack(mouseX, mouseY);
+        this.hoveredGoodsIndex = getGoodsIndexAt(mouseX, mouseY);
+
+        this.knobHoverAnim = GuiAnim.toggle(this.knobHoverAnim, this.isKnobHovered, HOVER_SPEED, dt);
+        this.dropSlotHoverAnim = GuiAnim.toggle(this.dropSlotHoverAnim, this.isDropSlotHovered, HOVER_SPEED, dt);
+        this.scrollbarHoverAnim = GuiAnim.toggle(this.scrollbarHoverAnim,
+                this.isScrollbarHovered || this.draggingScrollbar, HOVER_SPEED, dt);
+
+        if (this.slotHoverAnim.length != this.goods.size()) {
+            this.slotHoverAnim = new float[this.goods.size()];
+        }
+        for (int i = 0; i < this.slotHoverAnim.length; i++) {
+            this.slotHoverAnim[i] = GuiAnim.toggle(this.slotHoverAnim[i], i == this.hoveredGoodsIndex, HOVER_SPEED, dt);
+        }
+    }
+
+    private float getOpenProgress() {
+        if (this.openAtMs <= 0L) {
+            return 1.0f;
+        }
+        return GuiAnim.openBezier((System.currentTimeMillis() - this.openAtMs) / OPEN_ANIM_MS);
+    }
+
+    private float getOpenSlideY() {
+        return (1.0f - getOpenProgress()) * 16.0f;
+    }
+
+    private void renderOptionalBackgroundLayer(GuiGraphics guiGraphics) {
         if (this.hasBgLayerTexture) {
             blitLayer(guiGraphics, LAYER_BG_TEXTURE, this.panelLeft, this.panelTop, this.panelWidth, this.panelHeight);
         }
     }
 
-    private void renderLayerMachineBase(GuiGraphics guiGraphics) {
-        guiGraphics.fill(this.panelLeft, this.panelTop, this.panelLeft + this.panelWidth,
-                this.panelTop + this.panelHeight, 0xFF1F2328);
-        guiGraphics.fill(this.panelLeft + 2, this.panelTop + 2, this.panelLeft + this.panelWidth - 2,
-                this.panelTop + this.panelHeight - 2, 0xFF2A2F36);
-
-        int splitX = this.controlLeft - 8;
-        guiGraphics.fill(splitX, this.panelTop + 8, splitX + 2, this.panelTop + this.panelHeight - 8, 0x80202020);
+    private void renderMachinePanel(GuiGraphics guiGraphics) {
+        MinigameUI.panel(guiGraphics, this.panelLeft, this.panelTop,
+                this.panelLeft + this.panelWidth, this.panelTop + this.panelHeight, HEADER_HEIGHT);
 
         if (this.hasMachineLayerTexture) {
-            blitLayer(guiGraphics, LAYER_MACHINE_TEXTURE, this.panelLeft, this.panelTop, this.panelWidth,
-                    this.panelHeight);
+            blitLayer(guiGraphics, LAYER_MACHINE_TEXTURE, this.panelLeft, this.panelTop,
+                    this.panelWidth, this.panelHeight);
         }
     }
 
-    private void renderLayerGoodsSlots(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+    private void renderHeaderAndBalance(GuiGraphics guiGraphics) {
+        int titleY = this.panelTop + (HEADER_HEIGHT - this.font.lineHeight) / 2;
+        int rightEdge = this.panelLeft + this.panelWidth - PANEL_PAD;
+
+        Player body = this.minecraft != null
+                ? SplitPersonalityControlClient.resolveBodyPlayer(this.minecraft.player)
+                : null;
+        if (body != null) {
+            int balance = SREPlayerShopComponent.KEY.get(body).balance;
+            int tokens = SREPlayerMinigameTaskComponent.KEY.get(body).getTokens();
+
+            Component moneyText = ShopEntry.Currency.MONEY.formatAmount(balance);
+            Component tokenText = ShopEntry.Currency.MINIGAME_TOKEN.formatAmount(tokens);
+
+            int chipH = 16;
+            int chipY = this.panelTop + (HEADER_HEIGHT - chipH) / 2;
+
+            int tokenW = this.font.width(tokenText) + 10;
+            int tokenX = rightEdge - tokenW;
+            UiSurface.card(guiGraphics, tokenX, chipY, tokenW, chipH,
+                    SRETheme.CARD_BG, SRETheme.CARD_BORDER, UiSurface.RADIUS_CHIP);
+            UiText.drawCentered(guiGraphics, this.font, tokenText,
+                    tokenX + tokenW / 2, chipY + (chipH - this.font.lineHeight) / 2 + 1,
+                    ShopEntry.Currency.MINIGAME_TOKEN.color());
+
+            int moneyW = this.font.width(moneyText) + 10;
+            int moneyX = tokenX - 4 - moneyW;
+            UiSurface.card(guiGraphics, moneyX, chipY, moneyW, chipH,
+                    SRETheme.CARD_BG, SRETheme.CARD_BORDER, UiSurface.RADIUS_CHIP);
+            UiText.drawCentered(guiGraphics, this.font, moneyText,
+                    moneyX + moneyW / 2, chipY + (chipH - this.font.lineHeight) / 2 + 1,
+                    ShopEntry.Currency.MONEY.color());
+
+            rightEdge = moneyX - 8;
+        }
+
+        int maxTitleW = Math.max(40, rightEdge - (this.panelLeft + PANEL_PAD));
+        String clippedTitle = MapUiGraphics.clip(this.font, TITLE_COMPONENT.getString(), maxTitleW);
+        UiText.draw(guiGraphics, this.font,
+                Component.literal(clippedTitle).withStyle(ChatFormatting.BOLD),
+                this.panelLeft + PANEL_PAD, titleY + 1, SRETheme.TITLE);
+    }
+
+    private void renderGoodsShelf(GuiGraphics guiGraphics) {
+        UiSurface.card(guiGraphics, this.shelfX, this.shelfY, this.shelfW, this.shelfH,
+                SRETheme.SURFACE_BOTTOM_ALT, SRETheme.CARD_BORDER, UiSurface.RADIUS_CARD);
+
         int startIndex = this.scrollRows * GRID_COLUMNS;
         int endExclusive = Math.min(this.goods.size(), startIndex + this.visibleRows * GRID_COLUMNS);
-
-        // 更新悬停的商品索引
-        hoveredGoodsIndex = -1;
 
         for (int index = startIndex; index < endExclusive; index++) {
             int displayIndex = index - startIndex;
             int row = displayIndex / GRID_COLUMNS;
             int col = displayIndex % GRID_COLUMNS;
 
-            int slotX = this.gridLeft + col * (this.slotSize + SLOT_GAP);
-            int slotY = this.gridTop + row * (this.slotSize + SLOT_GAP);
+            int slotX = this.gridLeft + col * (this.slotSize + COL_GAP);
+            int slotY = this.gridTop + row * (this.slotSize + ROW_GAP);
 
-            boolean hovered = isInsideRect(mouseX, mouseY, slotX, slotY, this.slotSize, this.slotSize);
             boolean selected = index == this.selectedIndex;
+            float hover = index < this.slotHoverAnim.length ? this.slotHoverAnim[index] : 0.0f;
 
-            // 记录悬停的商品索引
-            if (hovered) {
-                hoveredGoodsIndex = index;
+            int baseFill = selected ? SRETheme.SELECTED_TOP : SRETheme.CARD_BG;
+            int targetFill = selected
+                    ? SRETheme.blendColors(SRETheme.SELECTED_TOP, SRETheme.CARD_BG_HOVER, 0.35f)
+                    : SRETheme.CARD_BG_HOVER;
+            int fill = SRETheme.blendColors(baseFill, targetFill, hover);
+
+            int baseBorder = selected ? SRETheme.BRASS : SRETheme.CARD_BORDER;
+            int targetBorder = selected ? SRETheme.BRASS_BRIGHT : SRETheme.BORDER;
+            int border = SRETheme.blendColors(baseBorder, targetBorder, hover);
+
+            UiSurface.card(guiGraphics, slotX, slotY, this.slotSize, this.slotSize,
+                    fill, border, UiSurface.RADIUS_ROW);
+
+            if (selected) {
+                guiGraphics.fill(slotX + 3, slotY + 1, slotX + this.slotSize - 3, slotY + 2, SRETheme.BRASS_BRIGHT);
             }
 
-            // 悬停效果颜色
-            int slotColor = selected ? 0xFF5A7090 : hovered ? 0xFF697587 : 0xFF343D4A;
-            int innerColor = hovered ? 0xFF2D333B : 0xFF1D232B;
-
-            guiGraphics.fill(slotX, slotY, slotX + this.slotSize, slotY + this.slotSize, slotColor);
-            guiGraphics.fill(slotX + 1, slotY + 1, slotX + this.slotSize - 1, slotY + this.slotSize - 1, innerColor);
-
-            VendingGoods goods = this.goods.get(index);
+            VendingGoods item = this.goods.get(index);
             int itemX = slotX + (this.slotSize - 16) / 2;
             int itemY = slotY + (this.slotSize - 16) / 2;
-            guiGraphics.renderItem(goods.stack, itemX, itemY);
-            int goodStackCounts = goods.stack.getCount();
+            guiGraphics.renderItem(item.stack, itemX, itemY);
 
-            float textScale = 0.75f;
+            int count = item.stack.getCount();
+            if (count > 1) {
+                float countScale = 0.72f;
+                String countText = String.valueOf(count);
+                guiGraphics.pose().pushPose();
+                guiGraphics.pose().scale(countScale, countScale, 1.0f);
+                UiText.drawOutlined(guiGraphics, this.font, UiText.literal(countText),
+                        (int) ((slotX + this.slotSize - 2) / countScale) - this.font.width(countText),
+                        (int) ((slotY + this.slotSize - 2) / countScale) - this.font.lineHeight,
+                        SRETheme.BODY);
+                guiGraphics.pose().popPose();
+            }
+
+            boolean affordable = canAfford(item);
+            int priceColor = affordable ? item.currency.color() : SRETheme.RED;
+            float priceScale = 0.56f;
+            Component priceText = formatPrice(item);
 
             guiGraphics.pose().pushPose();
-            guiGraphics.pose().scale(textScale, textScale, 1);
-
-            String goodStackCountsText = String.valueOf(goodStackCounts);
-            guiGraphics.drawString(this.font, goodStackCountsText,
-                    (int) ((slotX + this.slotSize) / textScale) - font.width(goodStackCountsText) - 2,
-                    (int) ((slotY + this.slotSize) / textScale) - font.lineHeight - 2,
-                    java.awt.Color.WHITE.getRGB(),
-                    false);
-
+            guiGraphics.pose().scale(priceScale, priceScale, 1.0f);
+            int px = (int) ((slotX + this.slotSize / 2.0f) / priceScale) - this.font.width(priceText) / 2;
+            int py = (int) ((slotY + this.slotSize + 2) / priceScale);
+            UiText.draw(guiGraphics, this.font, priceText, px, py, priceColor);
             guiGraphics.pose().popPose();
-
-            textScale = 0.5f;
-
-            guiGraphics.pose().pushPose();
-            guiGraphics.pose().scale(textScale, textScale, 1);
-
-            Component priceText = formatPrice(goods);
-            int slotTextX = (int) ((slotX + this.slotSize / 2) / textScale) - font.width(priceText) / 2;
-            int slotTextY = (int) ((slotY + this.slotSize) / textScale) + 2;
-            guiGraphics.drawString(this.font, priceText,
-                    slotTextX,
-                    slotTextY,
-                    goods.currency.color(),
-                    false);
-            guiGraphics.pose().popPose();
-
         }
 
         if (getMaxScrollRows() > 0) {
-            int trackX = this.gridLeft + this.gridWidth + 2;
-            int trackTop = this.gridTop;
-            int trackBottom = this.gridTop + this.gridHeight;
-            guiGraphics.fill(trackX, trackTop, trackX + 4, trackBottom, 0xFF222831);
-
-            int thumbHeight = Math.max(12, this.gridHeight / (getMaxScrollRows() + this.visibleRows));
-            int range = Math.max(1, this.gridHeight - thumbHeight);
-            int thumbY = trackTop + range * this.scrollRows / Math.max(1, getMaxScrollRows());
-            guiGraphics.fill(trackX, thumbY, trackX + 4, thumbY + thumbHeight, 0xFF8FA7C8);
+            int maxScroll = getMaxScrollRows();
+            int totalRows = getTotalRows();
+            int thumbH = Math.max(minScrollbarThumb(),
+                    (this.scrollTrackHeight * this.visibleRows) / Math.max(1, totalRows));
+            int range = Math.max(1, this.scrollTrackHeight - thumbH);
+            int thumbY = this.scrollTrackTop + (range * this.scrollRows) / Math.max(1, maxScroll);
+            UiSurface.scrollbar(guiGraphics, this.scrollTrackX, this.scrollTrackTop, this.scrollTrackHeight,
+                    thumbY, thumbH, this.scrollbarHoverAnim > 0.2f);
         }
-    }
 
-    private void renderLayerFrontOverlay(GuiGraphics guiGraphics) {
-        guiGraphics.fill(this.gridLeft - 4, this.gridTop - 4,
-                this.gridLeft + this.gridWidth + 6, this.gridTop + this.gridHeight + 4, 0x22000000);
         if (this.hasForegroundLayerTexture) {
-            blitLayer(guiGraphics, LAYER_FOREGROUND_TEXTURE, this.panelLeft, this.panelTop, this.panelWidth,
-                    this.panelHeight);
+            blitLayer(guiGraphics, LAYER_FOREGROUND_TEXTURE, this.panelLeft, this.panelTop,
+                    this.panelWidth, this.panelHeight);
         }
     }
 
-    private void renderLayerControl(GuiGraphics guiGraphics, float delta) {
-        guiGraphics.fill(this.controlLeft, this.panelTop + 10, this.panelLeft + this.panelWidth - 10,
-                this.panelTop + this.panelHeight - 10, 0x44303030);
+    private int minScrollbarThumb() {
+        return Math.min(20, this.scrollTrackHeight / 2);
+    }
 
-        guiGraphics.fill(this.previewX, this.previewY, this.previewX + this.previewSize,
-                this.previewY + this.previewSize, 0xFF38404C);
-        guiGraphics.fill(this.previewX + 1, this.previewY + 1, this.previewX + this.previewSize - 1,
-                this.previewY + this.previewSize - 1, 0xFF1E242C);
+    private void renderControlPanel(GuiGraphics guiGraphics) {
+        UiSurface.card(guiGraphics, this.controlLeft, this.controlTop, this.controlWidth, this.controlHeight,
+                SRETheme.SURFACE_BOTTOM_ALT, SRETheme.CARD_BORDER, UiSurface.RADIUS_CARD);
+
+        UiSurface.card(guiGraphics, this.previewX, this.previewY, this.previewSize, this.previewSize,
+                SRETheme.CARD_BG, isSelectedIndexValid() ? SRETheme.BORDER : SRETheme.CARD_BORDER,
+                UiSurface.RADIUS_CARD);
 
         if (isSelectedIndexValid()) {
             VendingGoods selected = this.goods.get(this.selectedIndex);
-            if (selected.stack != null) {
-                guiGraphics.renderItem(selected.stack,
-                        this.previewX + (this.previewSize - 16) / 2,
-                        this.previewY + (this.previewSize - 16) / 2);
+            float popT = clampFloat(this.previewPopElapsed / PREVIEW_POP_DURATION, 0.0f, 1.0f);
+            float popScale = popT < 1.0f ? lerp(0.86f, 1.0f, GuiAnim.easeOutBack(popT)) : 1.0f;
 
-                int goodStackCounts = selected.stack.getCount();
+            float centerX = this.previewX + this.previewSize / 2.0f;
+            float centerY = this.previewY + this.previewSize / 2.0f;
+            guiGraphics.pose().pushPose();
+            guiGraphics.pose().translate(centerX, centerY, 0.0f);
+            guiGraphics.pose().scale(popScale, popScale, 1.0f);
+            guiGraphics.renderItem(selected.stack, -8, -8);
+            guiGraphics.pose().popPose();
 
-                float textScale = 1f;
-                String goodStackCountsText = String.valueOf(goodStackCounts);
-                guiGraphics.drawString(this.font, goodStackCountsText,
-                        (int) ((this.previewX + this.previewSize) / textScale) - font.width(goodStackCountsText) - 2,
-                        (int) ((this.previewY + this.previewSize) / textScale) - font.lineHeight - 2,
-                        java.awt.Color.WHITE.getRGB(),
-                        false);
-
-
-                Component priceText = formatPrice(selected);
-                int slotTextX = (int) ((this.previewX + this.previewSize / 2) / textScale) - font.width(priceText) / 2;
-                int slotTextY = (int) ((this.previewY + this.previewSize) / textScale) + 4;
-                guiGraphics.drawString(this.font, priceText,
-                        slotTextX,
-                        slotTextY,
-                        selected.currency.color(),
-                        false);
+            int count = selected.stack.getCount();
+            if (count > 1) {
+                String countText = String.valueOf(count);
+                UiText.drawOutlined(guiGraphics, this.font, UiText.literal(countText),
+                        this.previewX + this.previewSize - this.font.width(countText) - 3,
+                        this.previewY + this.previewSize - this.font.lineHeight - 1,
+                        SRETheme.BODY);
             }
+
+            int infoY = this.previewY + this.previewSize + 5;
+            String itemName = MapUiGraphics.clip(this.font, selected.stack.getHoverName().getString(),
+                    this.controlWidth - 10);
+            UiText.drawCentered(guiGraphics, this.font, UiText.literal(itemName),
+                    this.controlLeft + this.controlWidth / 2, infoY, SRETheme.BODY);
+
+            boolean affordable = canAfford(selected);
+            Component priceText = formatPrice(selected);
+            UiText.drawCentered(guiGraphics, this.font, priceText,
+                    this.controlLeft + this.controlWidth / 2, infoY + this.font.lineHeight + 2,
+                    affordable ? selected.currency.color() : SRETheme.RED);
         }
 
-        float knobAngle = getKnobAngle(delta);
-        renderKnob(guiGraphics, knobAngle);
+        renderKnob(guiGraphics, getKnobAngle());
 
-        // 渲染悬停效果
-        renderHoverEffects(guiGraphics);
+        int buyLabelColor = isSelectedIndexValid()
+                ? SRETheme.blendColors(SRETheme.TEXT, SRETheme.BRASS_BRIGHT, this.knobHoverAnim)
+                : SRETheme.MUTED;
+        UiText.drawCentered(guiGraphics, this.font, BUY_LABEL,
+                this.knobCenterX, this.knobCenterY + this.knobRadius + 5, buyLabelColor);
     }
 
     private void renderKnob(GuiGraphics guiGraphics, float angle) {
+        boolean readyToBuy = isSelectedIndexValid()
+                && this.droppedItem.phase == DropPhase.NONE
+                && canAfford(this.goods.get(this.selectedIndex));
+
+        if (this.knobHoverAnim > 0.02f) {
+            int haloAlpha = Math.round(this.knobHoverAnim * (readyToBuy ? 56.0f : 30.0f));
+            UiSurface.circle(guiGraphics, this.knobCenterX, this.knobCenterY, this.knobRadius + 3,
+                    SRETheme.withAlpha(readyToBuy ? SRETheme.BRASS_BRIGHT : SRETheme.GOLD_DIM, haloAlpha));
+        }
+
         PoseStack poseStack = guiGraphics.pose();
         poseStack.pushPose();
         poseStack.translate(this.knobCenterX, this.knobCenterY, 0.0f);
         poseStack.mulPose(Axis.ZP.rotationDegrees(angle));
-        poseStack.translate(-this.knobRadius, -this.knobRadius, 0.0f);
 
         if (this.hasKnobLayerTexture) {
+            poseStack.translate(-this.knobRadius, -this.knobRadius, 0.0f);
             guiGraphics.blit(
                     LAYER_KNOB_TEXTURE,
-                    0,
-                    0,
-                    this.knobRadius * 2,
-                    this.knobRadius * 2,
-                    0,
-                    0,
-                    this.knobRadius * 2,
-                    this.knobRadius * 2,
-                    this.knobRadius * 2,
-                    this.knobRadius * 2);
+                    0, 0,
+                    this.knobRadius * 2, this.knobRadius * 2,
+                    0, 0,
+                    this.knobRadius * 2, this.knobRadius * 2,
+                    this.knobRadius * 2, this.knobRadius * 2);
         } else {
-            // 基础旋钮颜色
-            int knobColor = isKnobHovered ? 0xFF6A6A6A : 0xFF4A4A4A;
-            int innerColor = isKnobHovered ? 0xFF3A3A3A : 0xFF2A2A2A;
-            int highlightColor = isKnobHovered ? 0xFFFFFFFF : 0xFFE5E5E5;
+            int outerRing = readyToBuy
+                    ? SRETheme.blendColors(SRETheme.BORDER, SRETheme.BRASS_BRIGHT, this.knobHoverAnim)
+                    : SRETheme.blendColors(SRETheme.BRONZE, SRETheme.GOLD_DIM, this.knobHoverAnim * 0.5f);
+            int innerDisc = SRETheme.blendColors(SRETheme.CARD_BG, SRETheme.CARD_BG_HOVER, this.knobHoverAnim);
+            int pointerColor = readyToBuy
+                    ? SRETheme.blendColors(SRETheme.GOLD, SRETheme.BRASS_BRIGHT, this.knobHoverAnim)
+                    : SRETheme.MUTED;
 
-            guiGraphics.fill(0, 0, this.knobRadius * 2, this.knobRadius * 2, knobColor);
-            guiGraphics.fill(3, 3, this.knobRadius * 2 - 3, this.knobRadius * 2 - 3, innerColor);
-            guiGraphics.fill(this.knobRadius - 1, 5, this.knobRadius + 1, this.knobRadius + 2, highlightColor);
+            UiSurface.circle(guiGraphics, 0, 0, this.knobRadius, outerRing);
+            UiSurface.circle(guiGraphics, 0, 0, this.knobRadius - 2, innerDisc);
+            guiGraphics.fill(-1, -(this.knobRadius - 4), 2, -2, pointerColor);
+            UiSurface.circle(guiGraphics, 0, 0, 2, outerRing);
         }
 
         poseStack.popPose();
     }
 
-    private void renderLayerDropZone(GuiGraphics guiGraphics, float delta) {
-        // 背景色根据悬停状态变化
-        int bgColor = isDropSlotHovered ? 0xFF4F5762 : 0xFF2F3742;
-        int innerColor = isDropSlotHovered ? 0xFF242830 : 0xFF141820;
+    private void renderDropZone(GuiGraphics guiGraphics) {
+        boolean ready = this.droppedItem.phase == DropPhase.READY_TO_COLLECT;
+        boolean falling = this.droppedItem.phase == DropPhase.FALLING;
 
-        // 应用Collect点击动画效果
-        float collectScale = 1.0f;
-        int collectAlpha = 255;
-        if (collectClickAnimation > 0) {
-            float progress = (float) collectClickAnimation / COLLECT_CLICK_DURATION;
-            collectScale = 1.0f + 0.1f * (1.0f - progress);
-            collectAlpha = (int) (255 * (0.7f + 0.3f * progress));
+        float collectT = clampFloat(this.collectAnimElapsed / COLLECT_ANIM_DURATION, 0.0f, 1.0f);
+        boolean animatingCollect = collectT < 1.0f;
+
+        int barBorder = ready
+                ? SRETheme.blendColors(SRETheme.BORDER, SRETheme.GREEN,
+                        0.45f + 0.35f * MinigameUI.pulse(this.dropReadyElapsed, 3.9f))
+                : SRETheme.CARD_BORDER;
+        UiSurface.card(guiGraphics, this.dropZoneX, this.dropZoneY, this.dropZoneW, this.dropZoneH,
+                SRETheme.SURFACE_BOTTOM_ALT, barBorder, UiSurface.RADIUS_CARD);
+
+        int slotX = this.dropSlotX;
+        int slotY = this.dropSlotY;
+        int slotSz = this.dropSlotSize;
+
+        if (animatingCollect) {
+            float pop = 1.0f + 0.10f * (float) Math.sin(collectT * Math.PI);
+            int scaled = Math.round(this.dropSlotSize * pop);
+            int cx = this.dropSlotX + this.dropSlotSize / 2;
+            int cy = this.dropSlotY + this.dropSlotSize / 2;
+            slotX = cx - scaled / 2;
+            slotY = cy - scaled / 2;
+            slotSz = scaled;
+
+            int glowAlpha = Math.round((1.0f - collectT) * 90.0f);
+            UiSurface.card(guiGraphics, slotX - 2, slotY - 2, slotSz + 4, slotSz + 4,
+                    SRETheme.withAlpha(SRETheme.BRASS_BRIGHT, glowAlpha), SRETheme.TRANSPARENT, UiSurface.RADIUS_CARD);
         }
 
-        // 渲染背景（带动画缩放）
-        if (collectClickAnimation > 0) {
-            int centerX = this.dropSlotX + this.dropSlotSize / 2;
-            int centerY = this.dropSlotY + this.dropSlotSize / 2;
-            int scaledWidth = (int) (this.dropSlotSize * collectScale);
-            int scaledHeight = (int) (this.dropSlotSize * collectScale);
-            int scaledX = centerX - scaledWidth / 2;
-            int scaledY = centerY - scaledHeight / 2;
+        int slotFill = SRETheme.blendColors(SRETheme.SURFACE_TOP, SRETheme.CARD_BG_HOVER,
+                ready ? Math.max(this.dropSlotHoverAnim, 0.25f) : this.dropSlotHoverAnim * 0.6f);
+        int slotBorder = ready
+                ? SRETheme.blendColors(SRETheme.GREEN, SRETheme.BRASS_BRIGHT, this.dropSlotHoverAnim)
+                : SRETheme.blendColors(SRETheme.CARD_BORDER, SRETheme.BORDER, this.dropSlotHoverAnim);
 
-            // 动画背景色
-            int animBgColor = (collectAlpha << 24) | (bgColor & 0x00FFFFFF);
-            int animInnerColor = (collectAlpha << 24) | (innerColor & 0x00FFFFFF);
-
-            guiGraphics.fill(scaledX, scaledY, scaledX + scaledWidth, scaledY + scaledHeight, animBgColor);
-            guiGraphics.fill(scaledX + 1, scaledY + 1, scaledX + scaledWidth - 1, scaledY + scaledHeight - 1,
-                    animInnerColor);
-        } else {
-            guiGraphics.fill(this.dropSlotX, this.dropSlotY, this.dropSlotX + this.dropSlotSize,
-                    this.dropSlotY + this.dropSlotSize, bgColor);
-            guiGraphics.fill(this.dropSlotX + 1, this.dropSlotY + 1, this.dropSlotX + this.dropSlotSize - 1,
-                    this.dropSlotY + this.dropSlotSize - 1, innerColor);
-        }
+        UiSurface.buttonCard(guiGraphics, slotX, slotY, slotSz, slotSz,
+                slotFill, slotBorder, ready ? this.dropSlotHoverAnim : 0.0f, ready || this.isDropSlotHovered);
 
         if (this.hasDropSlotLayerTexture) {
             guiGraphics.blit(
                     LAYER_DROP_SLOT_TEXTURE,
-                    this.dropSlotX,
-                    this.dropSlotY,
-                    this.dropSlotSize,
-                    this.dropSlotSize,
-                    0,
-                    0,
-                    this.dropSlotSize,
-                    this.dropSlotSize,
-                    this.dropSlotSize,
-                    this.dropSlotSize);
+                    slotX, slotY,
+                    slotSz, slotSz,
+                    0, 0,
+                    slotSz, slotSz,
+                    slotSz, slotSz);
         }
 
-        renderDroppedItem3D(guiGraphics, delta);
+        int textX = this.dropSlotX + this.dropSlotSize + 10;
+        int textMaxW = Math.max(40, this.dropZoneX + this.dropZoneW - textX - 8);
+        int labelY = this.dropZoneY + (this.dropZoneH - this.font.lineHeight * 2 - 2) / 2;
+
+        int collectLabelColor = ready ? SRETheme.GREEN : SRETheme.TEXT;
+        UiText.draw(guiGraphics, this.font, COLLECT_LABEL, textX, labelY, collectLabelColor);
+
+        Component subHint;
+        int subColor;
+        if (ready) {
+            subHint = PICK_HINT;
+            subColor = SRETheme.GREEN;
+        } else if (falling && !this.droppedItem.stack.isEmpty()) {
+            subHint = this.droppedItem.stack.getHoverName();
+            subColor = SRETheme.BRASS_BRIGHT;
+        } else if (isSelectedIndexValid()) {
+            subHint = this.goods.get(this.selectedIndex).stack.getHoverName();
+            subColor = SRETheme.MUTED;
+        } else {
+            subHint = Component.empty();
+            subColor = SRETheme.MUTED;
+        }
+        if (!subHint.getString().isEmpty()) {
+            String clippedSub = MapUiGraphics.clip(this.font, subHint.getString(), textMaxW);
+            UiText.draw(guiGraphics, this.font, UiText.literal(clippedSub),
+                    textX, labelY + this.font.lineHeight + 3, subColor);
+        }
+
+        renderDroppedItem3D(guiGraphics);
     }
 
-    private void renderDroppedItem3D(GuiGraphics guiGraphics, float delta) {
+    private void renderDroppedItem3D(GuiGraphics guiGraphics) {
         if (this.droppedItem.phase == DropPhase.NONE || this.droppedItem.stack.isEmpty() || this.minecraft == null) {
             return;
         }
@@ -633,17 +865,16 @@ public class VendingMachinesGui extends AbstractPixelScreen {
         float spin = this.droppedItem.spinY;
 
         if (this.droppedItem.phase == DropPhase.READY_TO_COLLECT) {
-            float time = this.droppedItem.tick + delta;
-            renderY += (float) Math.sin(time * 0.2f) * 1.5f;
-            spin = time * 20.0f;
-            renderScale = this.droppedItem.scale * 0.95f;
+            renderY += (float) Math.sin(this.dropReadyElapsed * 3.8f) * 1.4f;
+            spin = this.dropReadyElapsed * 105.0f;
+            renderScale = this.droppedItem.scale * 0.96f;
         }
 
         PoseStack pose = guiGraphics.pose();
         pose.pushPose();
         pose.translate(renderX, renderY, 160.0f);
         pose.scale(renderScale, renderScale, renderScale);
-        pose.mulPose(Axis.XP.rotationDegrees(24.0f));
+        pose.mulPose(Axis.XP.rotationDegrees(22.0f));
         pose.mulPose(Axis.YP.rotationDegrees(spin));
 
         ItemRenderer itemRenderer = Minecraft.getInstance().getItemRenderer();
@@ -659,82 +890,73 @@ public class VendingMachinesGui extends AbstractPixelScreen {
                 0xF000F0,
                 OverlayTexture.NO_OVERLAY,
                 model);
+        guiGraphics.flush();
         pose.popPose();
     }
 
-    private void renderLayerText(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        Component title = Component.translatable("VENDING MACHINE");
-        guiGraphics.drawString(this.font, title,
-                this.panelLeft + 10,
-                this.panelTop + 8,
-                0xFFEAEAEA,
-                false);
+    private void renderFooterStatus(GuiGraphics guiGraphics) {
+        int dividerY = this.panelTop + this.panelHeight - FOOTER_HEIGHT;
+        UiSurface.divider(guiGraphics, this.panelLeft + 1, dividerY, this.panelWidth - 2);
 
-        Component buyLabel = Component.translatable("BUY");
-        guiGraphics.drawString(this.font, buyLabel,
-                this.knobCenterX - this.font.width(buyLabel) / 2,
-                this.knobCenterY + this.knobRadius + 6,
-                0xFFE9E9E9,
-                false);
+        int textY = dividerY + (FOOTER_HEIGHT - this.font.lineHeight) / 2 + 1;
+        int leftX = this.panelLeft + PANEL_PAD;
+        int rightX = this.panelLeft + this.panelWidth - PANEL_PAD;
 
-        Component dropLabel = Component.translatable("Collect");
-        guiGraphics.drawString(this.font, dropLabel,
-                this.dropSlotX + this.dropSlotSize / 2 - this.font.width(dropLabel) / 2,
-                this.dropSlotY + this.dropSlotSize + 4,
-                0xFFB8C6DC,
-                false);
+        int reservedRight = 0;
+        if (this.droppedItem.phase == DropPhase.READY_TO_COLLECT) {
+            reservedRight = this.font.width(PICK_HINT) + 10;
+            UiText.drawRight(guiGraphics, this.font, PICK_HINT, rightX, textY, SRETheme.GREEN);
+        }
 
         VendingGoods infoGoods = null;
-        int hoveredIndex = getGoodsIndexAt(mouseX, mouseY);
-        if (hoveredIndex >= 0 && hoveredIndex < this.goods.size()) {
-            infoGoods = this.goods.get(hoveredIndex);
+        if (this.hoveredGoodsIndex >= 0 && this.hoveredGoodsIndex < this.goods.size()) {
+            infoGoods = this.goods.get(this.hoveredGoodsIndex);
         } else if (isSelectedIndexValid()) {
             infoGoods = this.goods.get(this.selectedIndex);
         }
 
         if (infoGoods != null) {
-            String name = infoGoods.stack.getHoverName().getString();
-            String text = name + "  " + formatPrice(infoGoods).getString();
-            guiGraphics.drawString(this.font, text,
-                    this.panelLeft + 10,
-                    this.panelTop + this.panelHeight - this.font.lineHeight - 8,
-                    0xFFD9E6F5,
-                    false);
-        }
-
-        if (this.droppedItem.phase == DropPhase.READY_TO_COLLECT) {
-            Component hint = Component.translatable("screen.vending_machine.click_to_pick");
-            guiGraphics.drawString(this.font, hint,
-                    this.panelLeft + this.panelWidth - this.font.width(hint) - 10,
-                    this.panelTop + this.panelHeight - this.font.lineHeight - 8,
-                    0xFF95F28A,
-                    false);
+            String summary = infoGoods.stack.getHoverName().getString() + " · " + formatPrice(infoGoods).getString();
+            int maxLeftW = Math.max(40, rightX - leftX - reservedRight);
+            String clipped = MapUiGraphics.clip(this.font, summary, maxLeftW);
+            int color = canAfford(infoGoods) ? SRETheme.TEXT : SRETheme.RED;
+            UiText.draw(guiGraphics, this.font, UiText.literal(clipped), leftX, textY, color);
         }
     }
 
-    private void updateDropAnimation() {
+    private void updateDropAnimation(float dt) {
         if (this.droppedItem.phase == DropPhase.FALLING) {
-            this.droppedItem.tick++;
-            float progress = clampFloat((float) this.droppedItem.tick / DROP_FALL_ANIMATION_TICKS, 0.0f, 1.0f);
-            float easedX = easeOutCubic(progress);
+            this.droppedItem.elapsed += dt;
+            float progress = clampFloat(this.droppedItem.elapsed / DROP_FALL_DURATION, 0.0f, 1.0f);
+            float easedX = GuiAnim.easeOutCubic(progress);
+
+            float yProgress;
+            if (progress < 0.82f) {
+                float p = progress / 0.82f;
+                yProgress = p * p;
+            } else {
+                float bounceT = (progress - 0.82f) / 0.18f;
+                yProgress = 1.0f - 0.12f * (float) Math.sin(bounceT * Math.PI);
+            }
 
             this.droppedItem.x = lerp(this.droppedItem.startX, this.droppedItem.endX, easedX);
-            this.droppedItem.y = this.droppedItem.startY
-                    + (this.droppedItem.endY - this.droppedItem.startY) * progress * progress;
-            this.droppedItem.scale = lerp(8.0f, 15.0f + this.slotSize * 0.4f, clampFloat(progress * 2.2f, 0.0f, 1.0f));
-            this.droppedItem.spinY = 540.0f * progress;
+            this.droppedItem.y = lerp(this.droppedItem.startY, this.droppedItem.endY, yProgress);
+            float targetScale = 15.0f + this.slotSize * 0.35f;
+            this.droppedItem.scale = lerp(8.0f, targetScale, GuiAnim.easeOutCubic(clampFloat(progress * 1.8f, 0.0f, 1.0f)));
+            this.droppedItem.spinY = 540.0f * GuiAnim.easeOutCubic(progress);
 
             if (progress >= 1.0f) {
                 this.droppedItem.phase = DropPhase.READY_TO_COLLECT;
-                this.droppedItem.tick = 0;
+                this.droppedItem.x = this.droppedItem.endX;
+                this.droppedItem.y = this.droppedItem.endY;
+                this.droppedItem.scale = targetScale;
+                this.dropReadyElapsed = 0.0f;
                 playDropReadySound();
             }
         } else if (this.droppedItem.phase == DropPhase.READY_TO_COLLECT) {
-            this.droppedItem.tick++;
+            this.dropReadyElapsed += dt;
         }
     }
-
-    private static VendingGoods cache_selected = null;
 
     private void onKnobPressed() {
         if (!isSelectedIndexValid()) {
@@ -746,7 +968,7 @@ public class VendingMachinesGui extends AbstractPixelScreen {
             return;
         }
 
-        this.knobAnimationTick = 0;
+        this.knobAnimElapsed = 0.0f;
         playClickSound();
 
         VendingGoods selected = this.goods.get(this.selectedIndex);
@@ -758,11 +980,10 @@ public class VendingMachinesGui extends AbstractPixelScreen {
             return;
         }
 
-        cache_selected = selected;
+        this.pendingPurchaseGoods = selected;
         ClientPlayNetworking.send(new VendingMachinesBuyC2SPacket(blockPos,
                 BuiltInRegistries.ITEM.getKey(purchaseStack.getItem()).toString(), this.selectedIndex));
         this.onPurchaseTriggered.accept(purchaseStack.copy(), selected.price);
-
     }
 
     private void startDropAnimationForSelection(VendingGoods selected) {
@@ -776,12 +997,12 @@ public class VendingMachinesGui extends AbstractPixelScreen {
         this.droppedItem.startX = startX;
         this.droppedItem.startY = startY;
         this.droppedItem.endX = this.dropSlotX + this.dropSlotSize / 2.0f;
-        this.droppedItem.endY = this.dropSlotY + this.dropSlotSize / 2.0f - 2.0f;
+        this.droppedItem.endY = this.dropSlotY + this.dropSlotSize / 2.0f - 1.0f;
         this.droppedItem.x = startX;
         this.droppedItem.y = startY;
         this.droppedItem.scale = 8.0f;
         this.droppedItem.spinY = 0.0f;
-        this.droppedItem.tick = 0;
+        this.droppedItem.elapsed = 0.0f;
         this.droppedItem.phase = DropPhase.FALLING;
     }
 
@@ -790,16 +1011,10 @@ public class VendingMachinesGui extends AbstractPixelScreen {
             return;
         }
 
-        // 启动Collect点击动画
-        this.collectClickAnimation = COLLECT_CLICK_DURATION;
-        this.lastCollectClickTime = System.currentTimeMillis();
-
+        this.collectAnimElapsed = 0.0f;
         this.onCollectDroppedItem.accept(this.droppedItem.stack.copy());
         this.droppedItem.clear();
         playCollectSound();
-
-        // 添加粒子效果
-        spawnCollectParticles();
     }
 
     private int getGoodsIndexAt(double mouseX, double mouseY) {
@@ -809,8 +1024,8 @@ public class VendingMachinesGui extends AbstractPixelScreen {
 
         for (int row = 0; row < this.visibleRows; row++) {
             for (int col = 0; col < GRID_COLUMNS; col++) {
-                int slotX = this.gridLeft + col * (this.slotSize + SLOT_GAP);
-                int slotY = this.gridTop + row * (this.slotSize + SLOT_GAP);
+                int slotX = this.gridLeft + col * (this.slotSize + COL_GAP);
+                int slotY = this.gridTop + row * (this.slotSize + ROW_GAP);
                 if (!isInsideRect(mouseX, mouseY, slotX, slotY, this.slotSize, this.slotSize)) {
                     continue;
                 }
@@ -832,7 +1047,7 @@ public class VendingMachinesGui extends AbstractPixelScreen {
         if (visibleRow < 0 || visibleRow >= this.visibleRows) {
             return this.previewX + this.previewSize / 2.0f;
         }
-        return this.gridLeft + col * (this.slotSize + SLOT_GAP) + this.slotSize / 2.0f;
+        return this.gridLeft + col * (this.slotSize + COL_GAP) + this.slotSize / 2.0f;
     }
 
     private float getSlotCenterY(int index) {
@@ -840,12 +1055,24 @@ public class VendingMachinesGui extends AbstractPixelScreen {
         if (visibleRow < 0 || visibleRow >= this.visibleRows) {
             return this.previewY + this.previewSize / 2.0f;
         }
-        return this.gridTop + visibleRow * (this.slotSize + SLOT_GAP) + this.slotSize / 2.0f;
+        return this.gridTop + visibleRow * (this.slotSize + ROW_GAP) + this.slotSize / 2.0f;
     }
 
-    private float getKnobAngle(float partialTick) {
-        float progress = clampFloat((this.knobAnimationTick + partialTick) / KNOB_ANIMATION_TICKS, 0.0f, 1.0f);
-        return -110.0f * (float) Math.sin(progress * Math.PI);
+    private float getKnobAngle() {
+        if (this.knobAnimElapsed >= KNOB_ANIM_DURATION) {
+            return 0.0f;
+        }
+        float t = clampFloat(this.knobAnimElapsed / KNOB_ANIM_DURATION, 0.0f, 1.0f);
+        if (t < 0.35f) {
+            float p = GuiAnim.easeOutCubic(t / 0.35f);
+            return -120.0f * p;
+        }
+        float back = GuiAnim.easeOutBack((t - 0.35f) / 0.65f);
+        return -120.0f * (1.0f - back);
+    }
+
+    private boolean canAfford(VendingGoods item) {
+        return item != null && this.purchaseCheck.test(item);
     }
 
     private boolean isInsideGoodsArea(double mouseX, double mouseY) {
@@ -854,6 +1081,21 @@ public class VendingMachinesGui extends AbstractPixelScreen {
 
     private boolean isInsideDropSlot(double mouseX, double mouseY) {
         return isInsideRect(mouseX, mouseY, this.dropSlotX, this.dropSlotY, this.dropSlotSize, this.dropSlotSize);
+    }
+
+    private boolean isInsideScrollbarTrack(double mouseX, double mouseY) {
+        return isInsideRect(mouseX, mouseY, this.scrollTrackX - 2, this.scrollTrackTop,
+                UiSurface.SCROLL_WIDTH + 4, this.scrollTrackHeight);
+    }
+
+    private void updateScrollFromMouseY(double mouseY) {
+        int maxScroll = getMaxScrollRows();
+        if (maxScroll <= 0 || this.scrollTrackHeight <= 0) {
+            return;
+        }
+        float ratio = clampFloat((float) ((mouseY - this.scrollTrackTop) / this.scrollTrackHeight), 0.0f, 1.0f);
+        this.scrollRows = Math.round(ratio * maxScroll);
+        clampScrollRows();
     }
 
     private boolean isInsideKnob(double mouseX, double mouseY) {
@@ -866,8 +1108,8 @@ public class VendingMachinesGui extends AbstractPixelScreen {
         return this.selectedIndex >= 0 && this.selectedIndex < this.goods.size();
     }
 
-    private Component formatPrice(VendingGoods goods) {
-        return goods.currency.formatAmount(goods.price);
+    private Component formatPrice(VendingGoods item) {
+        return item.currency.formatAmount(item.price);
     }
 
     private int getTotalRows() {
@@ -914,34 +1156,8 @@ public class VendingMachinesGui extends AbstractPixelScreen {
     private void playCollectSound() {
         Minecraft client = Minecraft.getInstance();
         if (client != null) {
-            // 播放更丰富的收集音效
             client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.ITEM_PICKUP, 1.2F, 1.0F));
-            // 添加第二个音效层增加层次感
             client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8F, 1.3F));
-        }
-    }
-
-    /**
-     * 生成Collect时的粒子效果
-     */
-    private void spawnCollectParticles() {
-        if (this.minecraft == null || this.minecraft.level == null) {
-            return;
-        }
-
-        // 在收集槽位置生成粒子
-        // double centerX = this.dropSlotX + this.dropSlotSize / 2.0;
-        // double centerY = this.dropSlotY + this.dropSlotSize / 2.0;
-
-        // 生成多个粒子
-        for (int i = 0; i < 8; i++) {
-            // double angle = (Math.PI * 2 * i) / 8;
-            // double distance = 8.0 + Math.random() * 12.0;
-            // double particleX = centerX + Math.cos(angle) * distance;
-            // double particleY = centerY + Math.sin(angle) * distance;
-
-            // 发送粒子生成数据包到服务端（如果需要的话）
-            // 这里可以根据需要添加粒子生成逻辑
         }
     }
 
@@ -961,93 +1177,95 @@ public class VendingMachinesGui extends AbstractPixelScreen {
         return from + (to - from) * progress;
     }
 
-    private static float easeOutCubic(float progress) {
-        float inverse = 1.0f - progress;
-        return 1.0f - inverse * inverse * inverse;
-    }
-
-    /**
-     * 渲染悬停效果
-     */
-    private void renderHoverEffects(GuiGraphics guiGraphics) {
-        // 可以在这里添加额外的悬停视觉效果
-        if (isKnobHovered) {
-            // 旋钮悬停时的发光效果
-            guiGraphics.fill(this.knobCenterX - this.knobRadius - 2, this.knobCenterY - this.knobRadius - 2,
-                    this.knobCenterX + this.knobRadius + 2, this.knobCenterY + this.knobRadius + 2, 0x40FFFFFF);
-        }
-
-        if (isDropSlotHovered) {
-            // 收集槽悬停时的边框效果
-            guiGraphics.renderOutline(this.dropSlotX - 1, this.dropSlotY - 1,
-                    this.dropSlotSize + 2, this.dropSlotSize + 2, 0xFFAAAAAA);
-
-            // 添加脉冲效果当准备好收集时
-            if (this.droppedItem.phase == DropPhase.READY_TO_COLLECT) {
-                long currentTime = System.currentTimeMillis();
-                float pulse = (float) (Math.sin((currentTime - lastCollectClickTime) * 0.01) * 0.3 + 0.7);
-                int pulseColor = (int) (255 * pulse) << 24 | 0x00FFAA00;
-                guiGraphics.fill(this.dropSlotX - 2, this.dropSlotY - 2,
-                        this.dropSlotX + this.dropSlotSize + 2, this.dropSlotY + this.dropSlotSize + 2, pulseColor);
-            }
-        }
-
-        // Collect点击动画效果
-        if (collectClickAnimation > 0) {
-            float progress = (float) collectClickAnimation / COLLECT_CLICK_DURATION;
-            int pulseIntensity = (int) (100 * progress);
-            int pulseColor = (pulseIntensity << 24) | 0x00FFFF88;
-
-            guiGraphics.fill(this.dropSlotX - 3, this.dropSlotY - 3,
-                    this.dropSlotX + this.dropSlotSize + 3, this.dropSlotY + this.dropSlotSize + 3, pulseColor);
-        }
-    }
-
-    /**
-     * 渲染tooltip
-     */
     private void renderTooltips(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        // 渲染旋钮tooltip
-        if (isKnobHovered) {
-            Component tooltip = Component.translatableWithFallback("gui.vendingmachine.knob.tooltip", "点击购买选中商品");
-            renderTooltip(guiGraphics, tooltip, mouseX, mouseY);
+        if (this.isKnobHovered) {
+            guiGraphics.renderTooltip(this.font, KNOB_TOOLTIP, mouseX, mouseY);
+            return;
         }
 
-        // 渲染收集槽tooltip
-        if (isDropSlotHovered && this.droppedItem.phase == DropPhase.READY_TO_COLLECT) {
-            Component tooltip = Component.translatableWithFallback("gui.vendingmachine.collect.tooltip", "点击收集商品");
-            renderTooltip(guiGraphics, tooltip, mouseX, mouseY);
+        if (this.isDropSlotHovered && this.droppedItem.phase == DropPhase.READY_TO_COLLECT) {
+            guiGraphics.renderTooltip(this.font, COLLECT_TOOLTIP, mouseX, mouseY);
+            return;
         }
 
-        // 渲染商品tooltip
-        if (hoveredGoodsIndex >= 0 && hoveredGoodsIndex < this.goods.size()) {
-            VendingGoods goods = this.goods.get(hoveredGoodsIndex);
-            if (goods != null && !goods.stack.isEmpty()) {
-                // 使用Minecraft原生的物品tooltip渲染
-                guiGraphics.renderTooltip(this.font, goods.stack, mouseX, mouseY);
+        if (this.hoveredGoodsIndex >= 0 && this.hoveredGoodsIndex < this.goods.size()) {
+            VendingGoods hoveredItem = this.goods.get(this.hoveredGoodsIndex);
+            if (hoveredItem != null && !hoveredItem.stack.isEmpty()) {
+                guiGraphics.renderTooltip(this.font, hoveredItem.stack, mouseX, mouseY);
             }
         }
     }
 
-    /**
-     * 渲染自定义tooltip
-     */
-    private void renderTooltip(GuiGraphics guiGraphics, Component text, int x, int y) {
-        int tooltipWidth = this.font.width(text);
-        int tooltipHeight = this.font.lineHeight + 4;
+    public void addPurchaseMessage(String key) {
+        if ("noellesroles.bought_item".equals(key) && this.pendingPurchaseGoods != null) {
+            startDropAnimationForSelection(this.pendingPurchaseGoods);
+            this.pendingPurchaseGoods = null;
+        }
+        long timestamp = System.currentTimeMillis();
+        while (this.purchaseMessages.containsKey(timestamp)) {
+            timestamp++;
+        }
+        this.purchaseMessages.put(timestamp, key);
+    }
 
-        // 背景
-        guiGraphics.fill(x + 8, y - 12, x + tooltipWidth + 16, y - 12 + tooltipHeight, 0xF0100010);
-        guiGraphics.fill(x + 9, y - 11, x + tooltipWidth + 15, y - 11 + tooltipHeight - 2, 0xF0100010);
+    private void cleanupExpiredPurchaseMessages() {
+        long currentTime = System.currentTimeMillis();
+        Iterator<Map.Entry<Long, String>> it = this.purchaseMessages.entrySet().iterator();
+        while (it.hasNext()) {
+            if (currentTime - it.next().getKey() > PURCHASE_MESSAGE_DURATION_MS) {
+                it.remove();
+            }
+        }
+    }
 
-        // 边框
-        guiGraphics.fill(x + 8, y - 12, x + tooltipWidth + 16, y - 11, 0xFF505050);
-        guiGraphics.fill(x + 8, y - 12 + tooltipHeight - 1, x + tooltipWidth + 16, y - 12 + tooltipHeight, 0xFF505050);
-        guiGraphics.fill(x + 8, y - 12, x + 9, y - 12 + tooltipHeight, 0xFF505050);
-        guiGraphics.fill(x + tooltipWidth + 15, y - 12, x + tooltipWidth + 16, y - 12 + tooltipHeight, 0xFF505050);
+    private void renderPurchaseMessages(GuiGraphics guiGraphics) {
+        if (this.purchaseMessages.isEmpty()) {
+            return;
+        }
+        long currentTime = System.currentTimeMillis();
+        int baseY = Math.max(10, this.panelTop - 26);
+        int messageIndex = 0;
 
-        // 文本
-        guiGraphics.drawString(this.font, text, x + 12, y - 10, 0xFFFFFF);
+        for (Map.Entry<Long, String> entry : this.purchaseMessages.entrySet()) {
+            long ageMs = currentTime - entry.getKey();
+            if (ageMs < 0 || ageMs >= PURCHASE_MESSAGE_DURATION_MS) {
+                continue;
+            }
+
+            float inT = GuiAnim.easeOutCubic(clampFloat(ageMs / 200.0f, 0.0f, 1.0f));
+            float outT = ageMs > PURCHASE_MESSAGE_DURATION_MS - 350L
+                    ? clampFloat((PURCHASE_MESSAGE_DURATION_MS - ageMs) / 350.0f, 0.0f, 1.0f)
+                    : 1.0f;
+            float alpha = Math.min(inT, outT);
+            int alphaByte = GuiAnim.alphaOf(alpha);
+            if (alphaByte <= 4) {
+                continue;
+            }
+
+            String key = entry.getValue();
+            Component message = UiText.of(key);
+            int textWidth = this.font.width(message);
+            int bgWidth = textWidth + 20;
+            int bgHeight = this.font.lineHeight + 8;
+
+            int yOffset = Math.round((1.0f - inT) * 6.0f - (1.0f - outT) * 4.0f);
+            int xPos = this.width / 2 - bgWidth / 2;
+            int yPos = baseY - messageIndex * (bgHeight + 4) + yOffset;
+
+            boolean isSuccess = "noellesroles.bought_item".equals(key);
+            int statusColor = isSuccess ? SRETheme.GREEN : SRETheme.RED;
+
+            int fill = SRETheme.withAlpha(SRETheme.SURFACE_TOP, Math.round(alpha * 235));
+            int border = SRETheme.withAlpha(SRETheme.BORDER, alphaByte);
+            UiSurface.card(guiGraphics, xPos, yPos, bgWidth, bgHeight, fill, border, UiSurface.RADIUS_ROW);
+            guiGraphics.fill(xPos + 2, yPos + 3, xPos + 4, yPos + bgHeight - 3,
+                    SRETheme.withAlpha(statusColor, alphaByte));
+
+            UiText.draw(guiGraphics, this.font, message, xPos + 10, yPos + 4,
+                    SRETheme.withAlpha(SRETheme.TEXT, alphaByte));
+
+            messageIndex++;
+        }
     }
 
     private static final class VendingGoods {
@@ -1078,113 +1296,14 @@ public class VendingMachinesGui extends AbstractPixelScreen {
         private float y;
         private float scale;
         private float spinY;
-        private int tick;
+        private float elapsed;
         private DropPhase phase = DropPhase.NONE;
 
         private void clear() {
             this.stack = ItemStack.EMPTY;
             this.phase = DropPhase.NONE;
-            this.tick = 0;
+            this.elapsed = 0.0f;
             this.spinY = 0.0f;
         }
-    }
-
-    /**
-     * 添加购买提示信息
-     */
-    public void addPurchaseMessage(String key) {
-        if (key.equals("noellesroles.bought_item")) {
-            if (cache_selected != null) {
-                startDropAnimationForSelection(cache_selected);
-            }
-        }
-        long timestamp = System.currentTimeMillis();
-        this.purchaseMessages.put(timestamp, key);
-    }
-
-    /**
-     * 清理过期的购买提示信息
-     */
-    private void cleanupExpiredPurchaseMessages() {
-        long currentTime = System.currentTimeMillis();
-        this.purchaseMessages.entrySet().removeIf(entry -> currentTime - entry.getKey() > PURCHASE_MESSAGE_DURATION);
-    }
-
-    /**
-     * 渲染购买信息提示
-     */
-    private void renderPurchaseMessages(GuiGraphics guiGraphics) {
-        long currentTime = System.currentTimeMillis();
-        int messageIndex = 0;
-
-        for (Map.Entry<Long, String> entry : this.purchaseMessages.entrySet()) {
-            long timestamp = entry.getKey();
-            var message = Component.translatable(entry.getValue());
-
-            // 计算透明度（随时间递减）
-            float age = (currentTime - timestamp) / (float) PURCHASE_MESSAGE_DURATION;
-            float alpha = 1.0f - age; // 从1.0降到0.0
-
-            if (alpha <= 0)
-                continue;
-
-            // 计算位置（支持多个消息堆叠显示）
-            int yPos = PURCHASE_MESSAGE_Y_POS + (messageIndex * 25);
-            int xPos = this.width / 2;
-
-            // 渲染带背景的消息
-            int textWidth = this.font.width(message);
-            int bgWidth = textWidth + 16;
-            int bgHeight = this.font.lineHeight + 8;
-
-            // 背景颜色（带透明度）
-            int bgColor = ((int) (alpha * 200) << 24) | 0x000000; // 黑色背景
-            int borderColor = ((int) (alpha * 255) << 24) | 0xAAAAAA; // 灰色边框
-
-            // 绘制背景
-            guiGraphics.fill(xPos - bgWidth / 2, yPos, xPos + bgWidth / 2, yPos + bgHeight, bgColor);
-            guiGraphics.fill(xPos - bgWidth / 2, yPos, xPos + bgWidth / 2, yPos + 1, borderColor);
-            guiGraphics.fill(xPos - bgWidth / 2, yPos + bgHeight - 1, xPos + bgWidth / 2, yPos + bgHeight, borderColor);
-            guiGraphics.fill(xPos - bgWidth / 2, yPos, xPos - bgWidth / 2 + 1, yPos + bgHeight, borderColor);
-            guiGraphics.fill(xPos + bgWidth / 2 - 1, yPos, xPos + bgWidth / 2, yPos + bgHeight, borderColor);
-
-            // 绘制文本（带透明度）
-            int textColor = ((int) (alpha * 255) << 24) | 0xFFFFFF; // 白色文本
-            guiGraphics.drawString(this.font, message,
-                    xPos - textWidth / 2, yPos + 4, textColor, false);
-
-            messageIndex++;
-        }
-    }
-
-    /**
-     * 渲染玩家金钱显示
-     */
-    private void renderPlayerMoney(GuiGraphics guiGraphics) {
-        if (this.minecraft == null || this.minecraft.player == null) {
-            return;
-        }
-
-        Player body = SplitPersonalityControlClient.resolveBodyPlayer(this.minecraft.player);
-        if (body == null) {
-            return;
-        }
-        int balance = SREPlayerShopComponent.KEY.get(body).balance;
-        int tokens = SREPlayerMinigameTaskComponent.KEY.get(body).getTokens();
-
-        Component moneyText = ShopEntry.Currency.MONEY.formatAmount(balance);
-        Component tokenText = ShopEntry.Currency.MINIGAME_TOKEN.formatAmount(tokens);
-
-        int textWidth = Math.max(this.font.width(moneyText), this.font.width(tokenText));
-        int xPos = this.width - textWidth - 10;
-        int yPos = 10;
-
-        int bgWidth = textWidth + 12;
-        int bgHeight = this.font.lineHeight * 2 + 9;
-        guiGraphics.fill(xPos - 6, yPos - 3, xPos + bgWidth - 6, yPos + bgHeight - 3, 0xA0000000);
-
-        guiGraphics.drawString(this.font, moneyText, xPos, yPos, ShopEntry.Currency.MONEY.color(), false);
-        guiGraphics.drawString(this.font, tokenText, xPos, yPos + this.font.lineHeight + 3,
-                ShopEntry.Currency.MINIGAME_TOKEN.color(), false);
     }
 }

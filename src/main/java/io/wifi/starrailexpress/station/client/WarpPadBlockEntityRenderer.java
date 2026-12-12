@@ -37,6 +37,10 @@ public class WarpPadBlockEntityRenderer implements BlockEntityRenderer<WarpPadBl
                 primary = new float[]{0.75f, 0.85f, 1.0f};
                 secondary = new float[]{1.0f, 1.0f, 1.0f};
             }
+            case WarpPadBlockEntity.COLOR_GOLD -> {
+                primary = new float[]{0.94f, 0.76f, 0.42f};
+                secondary = new float[]{1.0f, 0.95f, 0.84f};
+            }
             default -> {
                 primary = new float[]{0.25f, 0.86f, 1.0f};
                 secondary = new float[]{0.92f, 0.97f, 1.0f};

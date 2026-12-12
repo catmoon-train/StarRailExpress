@@ -79,7 +79,8 @@ public final class OpeningPresentationCoordinator {
             return;
         }
         boolean voteGui = isVoteResultScreen(client.screen);
-        boolean rotationReady = RoleRotationCache.canReOpen();
+        boolean rotationReady = RoleRotationCache.canReOpen()
+                || io.wifi.starrailexpress.content.vote.client.SpecialDraftClientCache.isActive();
         boolean cameraIntro = AdvancedCameraDirector.isPresentationActive();
         if (cameraIntro && voteGui) {
             leaveVoteGui(client, true, rotationReady);
@@ -87,7 +88,8 @@ public final class OpeningPresentationCoordinator {
         }
         tickDeparture(client, voteGui, rotationReady);
         voteGui = isVoteResultScreen(client.screen);
-        rotationReady = RoleRotationCache.canReOpen();
+        rotationReady = RoleRotationCache.canReOpen()
+                || io.wifi.starrailexpress.content.vote.client.SpecialDraftClientCache.isActive();
         if (state == State.WAITING_FOR_PRESENTATION) {
             if (mapId == null)
                 mapId = currentMapId(client);
@@ -199,6 +201,7 @@ public final class OpeningPresentationCoordinator {
         return mapId == null || MapIntroClientCache.isRefreshPending()
                 || System.currentTimeMillis() < eligibleAfter
                 || RoleRotationCache.isSelecting() || RoleRotationCache.getConfirmCountdown() > 0
+                || io.wifi.starrailexpress.content.vote.client.SpecialDraftClientCache.isActive()
                 || !game.isRunning() || game.getFade() > 0
                 || (client.screen != null && !voteGui);
     }
@@ -252,6 +255,7 @@ public final class OpeningPresentationCoordinator {
     public static boolean shouldWaitForWelcome() {
         return Minecraft.getInstance().screen instanceof DarkPickScreen
                 || RoleRotationCache.canReOpen()
+                || io.wifi.starrailexpress.content.vote.client.SpecialDraftClientCache.isActive()
                 || AdvancedCameraDirector.isPresentationActive()
                 || (departure.isVisible() && !departure.isReleasing());
     }

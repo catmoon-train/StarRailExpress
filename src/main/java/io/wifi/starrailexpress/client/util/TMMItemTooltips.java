@@ -26,17 +26,23 @@ import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemCooldowns;
 import net.minecraft.world.item.ItemStack;
 
+import io.wifi.starrailexpress.index.TMMDescItems;
 import org.agmas.noellesroles.init.FunnyItems;
 import org.agmas.noellesroles.init.ModItems;
+import org.agmas.noellesroles.role_data.killer.ScattererRoleData;
 import org.agmas.noellesroles.utils.RoleUtils;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class TMMItemTooltips {
@@ -102,6 +108,106 @@ public class TMMItemTooltips {
 
             addShopRoleTooltip(itemStack, tooltipList);
         });
+    }
+
+    /** 为漏接悬停介绍的物品补全 .tooltip / .desc 文本，并为补形针追加当前对局限额与冷却。 */
+    public static void appendFallbackTooltip(@NotNull ItemStack itemStack, List<Component> tooltipList) {
+        if (itemStack.isEmpty() || tooltipList.isEmpty()) return;
+        Item item = itemStack.getItem();
+        int insertAt = findFooterInsertIndex(tooltipList);
+
+        if (itemStack.is(ModItems.SCATTER_CORE) && Minecraft.getInstance().player != null) {
+            ScattererRoleData data = ScattererRoleData.get(Minecraft.getInstance().player);
+            if (data != null) {
+                int limit = ScattererRoleData.coreLimit(ScattererRoleData.matchSize(Minecraft.getInstance().player));
+                int cd = (data.clientCoreCooldownTicks() + 19) / 20;
+                Component status = cd > 0
+                        ? Component.translatable("item.noellesroles.scatter_core.status_cd",
+                                data.corePurchasedCount, limit, cd).withStyle(ChatFormatting.AQUA)
+                        : Component.translatable("item.noellesroles.scatter_core.status",
+                                data.corePurchasedCount, limit).withStyle(ChatFormatting.AQUA);
+                tooltipList.add(insertAt, status);
+                insertAt++;
+            }
+        }
+
+        if (!TMMDescItems.introItems.contains(item)) return;
+        Language lang = Language.getInstance();
+        String tooltipKey = item.getDescriptionId() + ".tooltip";
+        if (lang.has(tooltipKey)) {
+            String raw = lang.getOrDefault(tooltipKey);
+            if (!raw.contains("%")) {
+                List<Component> lines = TextUtils.getTooltipForItem(item,
+                        Style.EMPTY.withItalic(false).withColor(REGULAR_TOOLTIP_COLOR));
+                if (!lines.isEmpty() && !containsTooltipText(tooltipList, lines.getFirst().getString())) {
+                    tooltipList.addAll(insertAt, lines);
+                }
+            }
+            return;
+        }
+
+        String descKey = item.getDescriptionId() + ".desc";
+        if (lang.has(descKey) && !hasCustomDescriptionLine(tooltipList)) {
+            Minecraft mc = Minecraft.getInstance();
+            String raw = lang.getOrDefault(descKey);
+            if (!raw.isBlank() && mc.font != null) {
+                List<Component> extra = new ArrayList<>();
+                for (String para : raw.split("\\n")) {
+                    if (para.isBlank()) continue;
+                    for (FormattedCharSequence seq : mc.font.split(Component.literal(para), 190)) {
+                        StringBuilder sb = new StringBuilder();
+                        seq.accept((idx, style, cp) -> { sb.appendCodePoint(cp); return true; });
+                        extra.add(Component.literal(sb.toString())
+                                .withStyle(Style.EMPTY.withItalic(false).withColor(REGULAR_TOOLTIP_COLOR)));
+                    }
+                }
+                if (!extra.isEmpty()) tooltipList.addAll(insertAt, extra);
+            }
+        }
+    }
+
+    private static int findFooterInsertIndex(List<Component> tooltipList) {
+        for (int i = 1; i < tooltipList.size(); i++) {
+            if (tooltipList.get(i).getContents() instanceof TranslatableContents tc) {
+                String k = tc.getKey();
+                if (k.startsWith("tooltip.starrailexpress.item.") || k.startsWith("item.modifiers.")) {
+                    return i;
+                }
+            }
+        }
+        return tooltipList.size();
+    }
+
+    private static boolean containsTooltipText(List<Component> tooltipList, String needle) {
+        String trimmed = needle == null ? "" : needle.trim();
+        if (trimmed.isEmpty()) return false;
+        for (int i = 1; i < tooltipList.size(); i++) {
+            if (tooltipList.get(i).getString().trim().equals(trimmed)) return true;
+        }
+        return false;
+    }
+
+    private static boolean hasCustomDescriptionLine(List<Component> tooltipList) {
+        for (int i = 1; i < tooltipList.size(); i++) {
+            Component line = tooltipList.get(i);
+            if (line.getString().isBlank()) continue;
+            if (line.getContents() instanceof TranslatableContents tc) {
+                String k = tc.getKey();
+                if (k.equals("starrailexpress.tip.can_thrown")
+                        || k.equals("tip.cooldown")
+                        || k.equals("item.starrailexpress.limited_inventory.cooldown")
+                        || k.startsWith("tooltip.starrailexpress.item.")
+                        || k.startsWith("item.modifiers.")
+                        || k.equals("item.durability")
+                        || k.startsWith("attribute.")
+                        || k.equals("item.noellesroles.scatter_core.status")
+                        || k.equals("item.noellesroles.scatter_core.status_cd")) {
+                    continue;
+                }
+            }
+            return true;
+        }
+        return false;
     }
 
     private static final int MAX_ROLES_IN_TOOLTIP = 10;

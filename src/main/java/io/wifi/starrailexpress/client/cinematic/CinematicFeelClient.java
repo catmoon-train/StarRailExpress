@@ -196,6 +196,9 @@ public final class CinematicFeelClient {
         handSwayY = 0f;
         prevSprintVignette = 0f;
         sprintVignette = 0f;
+        SpectatorCameraDirector.clear();
+        io.wifi.starrailexpress.client.gui.CrosshairRenderer.reset();
+        net.exmo.sre.loading.WorldJoinProgressHud.reset();
         landingStartMs = 0L;
         landingStrength = 0f;
         handInteractStartMs = 0L;
@@ -343,6 +346,7 @@ public final class CinematicFeelClient {
             return;
         }
         lastMeleeTriggerMs = now;
+        io.wifi.starrailexpress.client.gui.CrosshairRenderer.triggerHitmarker(false);
         meleeStartMs = now;
         meleeRollSign = -meleeRollSign;
         hitstopUntilMs = now + MELEE_HITSTOP_MS;
@@ -411,6 +415,7 @@ public final class CinematicFeelClient {
         killStartMs = now;
         killIntensity = Mth.clamp(intensity <= 0f ? 0.85f : intensity, 0.35f, 1.0f);
         killSlashDir = -killSlashDir;
+        io.wifi.starrailexpress.client.gui.CrosshairRenderer.triggerHitmarker(true);
 
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
@@ -488,7 +493,11 @@ public final class CinematicFeelClient {
         float finisherFov = CinematicSprings.fovPunch(now - finisherStartMs, FINISHER_DURATION_MS, -5.8f);
         float blackoutFov = BlackoutCinematicClient.getFovOffset();
         float otherworldFov = CinematicSprings.fovPunch(now - otherworldTransStartMs, 480L, otherworldTransFovPeak);
-        return Mth.clamp(meleeFov + gunFov + killFov + finisherFov + blackoutFov + otherworldFov, -9.5f, 5.5f);
+        float spectatorFov = SpectatorCameraDirector.getFovOffset(partialTick);
+        float joinSettleFov = net.exmo.sre.loading.WorldJoinProgressHud.getFovOffset();
+        return Mth.clamp(
+                meleeFov + gunFov + killFov + finisherFov + blackoutFov + otherworldFov + spectatorFov + joinSettleFov,
+                -9.5f, 5.5f);
     }
 
     public static boolean shouldAffectHand(@Nullable AbstractClientPlayer player) {

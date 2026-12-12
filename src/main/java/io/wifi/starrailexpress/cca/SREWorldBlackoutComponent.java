@@ -16,6 +16,7 @@
 package io.wifi.starrailexpress.cca;
 
 import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.index.TMMProperties;
@@ -42,18 +43,21 @@ import org.jetbrains.annotations.NotNull;
 import org.ladysnake.cca.api.v3.component.ComponentKey;
 import org.ladysnake.cca.api.v3.component.ComponentRegistry;
 import org.ladysnake.cca.api.v3.component.sync.AutoSyncedComponent;
+import org.ladysnake.cca.api.v3.component.tick.ClientTickingComponent;
 import org.ladysnake.cca.api.v3.component.tick.ServerTickingComponent;
 import org.ladysnake.cca.api.v3.util.CheckEnvironment;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class SREWorldBlackoutComponent implements AutoSyncedComponent, ServerTickingComponent {
+public class SREWorldBlackoutComponent implements AutoSyncedComponent, ServerTickingComponent, ClientTickingComponent {
     public static final ComponentKey<SREWorldBlackoutComponent> KEY = ComponentRegistry.getOrCreate(SRE.id("blackout"),
             SREWorldBlackoutComponent.class);
     private final Level world;
     public final List<BlackoutDetails> blackouts = new ArrayList<>();
     public int blackOutRemainingTicks = 0;
+    public int blackOutAvgRemainingTicks = 0;
+    public int blackOutInitialAvgTicks = 0;
     /** 只同步本局黑夜标记；地图灯光原值单独保存，修电不能提前解除。 */
     private boolean nightEventActive;
     private final java.util.Map<BlockPos, NightLight> nightLights = new java.util.LinkedHashMap<>();
@@ -68,6 +72,8 @@ public class SREWorldBlackoutComponent implements AutoSyncedComponent, ServerTic
         nightEventActive = true;
         enforceNightLights();
         blackOutRemainingTicks = 20;
+        blackOutAvgRemainingTicks = 0;
+        blackOutInitialAvgTicks = 0;
         sync();
     }
 
@@ -77,6 +83,8 @@ public class SREWorldBlackoutComponent implements AutoSyncedComponent, ServerTic
         nightEventActive = false;
         restoreNightLights();
         blackOutRemainingTicks = 0;
+        blackOutAvgRemainingTicks = 0;
+        blackOutInitialAvgTicks = 0;
         sync();
     }
 
@@ -127,8 +135,47 @@ public class SREWorldBlackoutComponent implements AutoSyncedComponent, ServerTic
             detail.end(this.world);
         this.blackouts.clear();
         this.blackOutRemainingTicks = 0;
+        this.blackOutAvgRemainingTicks = 0;
+        this.blackOutInitialAvgTicks = 0;
 
         sync();
+    }
+
+    public static final class BlackoutTimeMath {
+        private BlackoutTimeMath() {}
+
+        public static int computeAverageTicks(long totalTicks, int count) {
+            if (count <= 0) {
+                return 0;
+            }
+            return (int) Math.round((double) totalTicks / count);
+        }
+    }
+
+    public static int computeAverageTicks(long totalTicks, int count) {
+        return BlackoutTimeMath.computeAverageTicks(totalTicks, count);
+    }
+
+    private void recalculateRemainingTicks(boolean resetInitial) {
+        if (this.blackouts.isEmpty()) {
+            this.blackOutRemainingTicks = 0;
+            this.blackOutAvgRemainingTicks = 0;
+            this.blackOutInitialAvgTicks = 0;
+            return;
+        }
+        int maxTicks = 0;
+        long totalTicks = 0;
+        for (BlackoutDetails detail : this.blackouts) {
+            maxTicks = Math.max(maxTicks, detail.time);
+            totalTicks += detail.time;
+        }
+        this.blackOutRemainingTicks = maxTicks;
+        this.blackOutAvgRemainingTicks = computeAverageTicks(totalTicks, this.blackouts.size());
+        if (resetInitial) {
+            this.blackOutInitialAvgTicks = this.blackOutAvgRemainingTicks;
+        } else {
+            this.blackOutInitialAvgTicks = Math.max(this.blackOutInitialAvgTicks, this.blackOutAvgRemainingTicks);
+        }
     }
 
     @Override
@@ -148,6 +195,7 @@ public class SREWorldBlackoutComponent implements AutoSyncedComponent, ServerTic
         }
         this.blackOutRemainingTicks = 0;
         if (!this.blackouts.isEmpty()) {
+            long totalTicks = 0;
             for (int i = 0; i < this.blackouts.size(); i++) {
                 BlackoutDetails detail = this.blackouts.get(i);
                 detail.tick(this.world);
@@ -157,11 +205,36 @@ public class SREWorldBlackoutComponent implements AutoSyncedComponent, ServerTic
                     i--;
                 } else {
                     this.blackOutRemainingTicks = Math.max(this.blackOutRemainingTicks, detail.time);
+                    totalTicks += detail.time;
                 }
             }
             if (this.blackouts.isEmpty()) {
                 this.blackOutRemainingTicks = 0;
+                this.blackOutAvgRemainingTicks = 0;
+                this.blackOutInitialAvgTicks = 0;
                 sync();
+            } else {
+                this.blackOutAvgRemainingTicks = computeAverageTicks(totalTicks, this.blackouts.size());
+                // 每秒校准客户端，避免灯具恢复、中途加灯或身份变化产生倒计时漂移
+                if (this.world.getGameTime() % 20 == 0) {
+                    sync();
+                }
+            }
+        }
+    }
+
+    @Override
+    public void clientTick() {
+        if (nightEventActive || SREGameTimeComponent.KEY.get(this.world).isTimeFrozen()) {
+            return;
+        }
+        if (this.blackOutRemainingTicks > 0) {
+            this.blackOutRemainingTicks--;
+        }
+        if (this.blackOutAvgRemainingTicks > 0) {
+            this.blackOutAvgRemainingTicks--;
+            if (this.blackOutAvgRemainingTicks <= 0) {
+                this.blackOutInitialAvgTicks = 0;
             }
         }
     }
@@ -185,6 +258,7 @@ public class SREWorldBlackoutComponent implements AutoSyncedComponent, ServerTic
      */
     public boolean triggerBlackout(BlockPos center, int distance, boolean haveSound, int duration) {
         if (nightEventActive) return false;
+        boolean wasEmpty = this.blackouts.isEmpty();
         for (var pos : GameUtils.resetPoints) {
             if (pos.distSqr(center) > distance * distance)
                 continue;
@@ -200,8 +274,8 @@ public class SREWorldBlackoutComponent implements AutoSyncedComponent, ServerTic
                     state.getValue(BlockStateProperties.LIT));
             detail.init(this.world);
             this.blackouts.add(detail);
-            this.blackOutRemainingTicks = Math.max(this.blackOutRemainingTicks, detail.time);
         }
+        recalculateRemainingTicks(wasEmpty);
         if (haveSound)
             playBlackoutSound();
 
@@ -211,6 +285,7 @@ public class SREWorldBlackoutComponent implements AutoSyncedComponent, ServerTic
 
     public boolean triggerBlackout(boolean haveSound, int duration) {
         if (nightEventActive) return false;
+        boolean wasEmpty = this.blackouts.isEmpty();
 
         for (var pos : GameUtils.resetPoints) {
             BlockState state = this.world.getBlockState(pos);
@@ -225,8 +300,8 @@ public class SREWorldBlackoutComponent implements AutoSyncedComponent, ServerTic
                     state.getValue(BlockStateProperties.LIT));
             detail.init(this.world);
             this.blackouts.add(detail);
-            this.blackOutRemainingTicks = Math.max(this.blackOutRemainingTicks, detail.time);
         }
+        recalculateRemainingTicks(wasEmpty);
         if (haveSound)
             playBlackoutSound();
         sync();
@@ -297,6 +372,14 @@ public class SREWorldBlackoutComponent implements AutoSyncedComponent, ServerTic
         tag.putBoolean("nightEvent", nightEventActive);
     }
 
+    public boolean canSeeBlackoutTimer(Player player) {
+        if (player == null) {
+            return false;
+        }
+        SRERole role = SREGameWorldComponent.KEY.get(this.world).getRole(player);
+        return role != null && role.isKillerTeam();
+    }
+
     public void readFromSyncNbt(CompoundTag tag, HolderLookup.Provider registryLookup) {
         nightEventActive = tag.getBoolean("nightEvent");
         if (tag.contains("bt")) {
@@ -304,12 +387,17 @@ public class SREWorldBlackoutComponent implements AutoSyncedComponent, ServerTic
         } else {
             blackOutRemainingTicks = 0;
         }
-
+        blackOutAvgRemainingTicks = tag.contains("bavg") ? tag.getInt("bavg") : 0;
+        blackOutInitialAvgTicks = tag.contains("binit") ? tag.getInt("binit") : 0;
     }
 
     public void writeToSyncNbtWithPlayer(CompoundTag tag, HolderLookup.Provider registryLookup,
             ServerPlayer recipient) {
         writeToSyncNbt(tag, registryLookup);
+        if (canSeeBlackoutTimer(recipient)) {
+            tag.putInt("bavg", blackOutAvgRemainingTicks);
+            tag.putInt("binit", blackOutInitialAvgTicks);
+        }
     }
 
     @Override
@@ -345,6 +433,7 @@ public class SREWorldBlackoutComponent implements AutoSyncedComponent, ServerTic
             detail.init(this.world);
             this.blackouts.add(detail);
         }
+        recalculateRemainingTicks(true);
 
     }
 

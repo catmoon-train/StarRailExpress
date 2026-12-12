@@ -178,5 +178,6 @@
   "effect.noellesroles.domain_sanctuary.desc": "你不會被拉入除愚者會議以外的任何領域。",
   "effect.noellesroles.dreadlord_dread.desc": "精神持續流失；你會頻繁變換外觀，名字顯示為 ????，其他玩家會不由自主地看向你。",
   "effect.noellesroles.roulette_devil_dread.desc": "你看向的玩家會持續損失心情值，距離較近且視線沒有遮擋時才會生效；假心情不受影響。",
-  "effect.stupid_express.extinguisher_immunity.desc": "短期內不會被澆汽油或點燃，已經著火的玩家也會停止燃燒。"
+  "effect.stupid_express.extinguisher_immunity.desc": "短期內不會被澆汽油或點燃，已經著火的玩家也會停止燃燒。",
+  "effect.noellesroles.true_dream.desc": "真實夢境：持有者會間歇性地陷入隱藏狀態的夢境，最長持續1分30秒，且無法看到剩餘時間；外界看來本體只是躺在床或地上。夢中所有人物與事件均係本地幻象且真假難辨，受到驚嚇刺激或點擊識破夢中異常破綻可加速脫離夢境；夢境即將破碎時會耳鳴並視野漸漸模糊，最終在床上猛然大口喘氣驚醒。"
 }

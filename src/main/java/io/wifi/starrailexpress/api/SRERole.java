@@ -2446,6 +2446,11 @@ public abstract class SRERole extends SREAbstractInfoClass {
     }
 
     public boolean canSpawnInMap(String mapId, AreasSettings areasSettings) {
+        if (io.wifi.starrailexpress.cca.SREPlayerMinigameTaskComponent.isOnlyMinigameTaskModeActive(areasSettings)
+                && io.wifi.starrailexpress.cca.SREPlayerMinigameTaskComponent
+                        .isRoleExcludedInMinigameOnlyMode(this.identifier)) {
+            return false;
+        }
         if (canSpawnInMapPredicate != null && !canSpawnInMapPredicate.test(mapId, areasSettings)) {
             return false;
         }

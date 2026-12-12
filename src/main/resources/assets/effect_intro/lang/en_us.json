@@ -178,5 +178,6 @@
   "effect.noellesroles.domain_sanctuary.desc": "You cannot be pulled into any domain.",
   "effect.noellesroles.dreadlord_dread.desc": "Your sanity steadily drains, your appearance keeps scrambling, your name tag shows ????, and other players are forced to look at you.",
   "effect.noellesroles.roulette_devil_dread.desc": "Players you look at steadily lose sanity if they are close enough and nothing blocks your view; those with locked or immune sanity are unaffected.",
-  "effect.stupid_express.extinguisher_immunity.desc": "For a short time you cannot be doused in gasoline or ignited, and existing fire stops burning."
+  "effect.stupid_express.extinguisher_immunity.desc": "For a short time you cannot be doused in gasoline or ignited, and existing fire stops burning.",
+  "effect.noellesroles.true_dream.desc": "True Dream: Periodically pulls the holder into a hidden dream lasting up to 90 seconds with no visible timer while their real body sleeps on a bed or the floor. Shocking stimuli or spotting and clicking anomalies inside the dream accelerate waking; right before shattering, tinnitus and progressive blur set in until you gasp awake in bed."
 }

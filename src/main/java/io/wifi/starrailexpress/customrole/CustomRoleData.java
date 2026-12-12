@@ -27,6 +27,10 @@ public class CustomRoleData {
     @SerializedName("englishId")
     public String englishId = "";
 
+    /** 来源标记（如 {@code world} 或 {@code datapack:<pack>/<path>}）。 */
+    @SerializedName("sourcePack")
+    public String sourcePack = "";
+
     @SerializedName("displayName")
     public String displayName = "";
 
@@ -35,6 +39,9 @@ public class CustomRoleData {
 
     @SerializedName("description")
     public String description = "";
+
+    @SerializedName("story")
+    public String story = "";
 
     /**
      * 自定义标签（可多个）。
@@ -331,6 +338,256 @@ public class CustomRoleData {
     // ============ 游戏结束自动执行指令 ============
     @SerializedName("gameEndCommands")
     public List<String> gameEndCommands = new ArrayList<>();
+
+    // ============ 生命周期 / 事件触发指令 ============
+    @SerializedName("onStartCommands")
+    public List<String> onStartCommands = new ArrayList<>();
+
+    @SerializedName("onKillCommands")
+    public List<String> onKillCommands = new ArrayList<>();
+
+    @SerializedName("onDeathCommands")
+    public List<String> onDeathCommands = new ArrayList<>();
+
+    @SerializedName("onTaskFinishCommands")
+    public List<String> onTaskFinishCommands = new ArrayList<>();
+
+    @SerializedName("passiveTickInterval")
+    public int passiveTickInterval = 0;
+
+    @SerializedName("passiveTickCommands")
+    public List<String> passiveTickCommands = new ArrayList<>();
+
+    @SerializedName("enableRightClickPlayer")
+    public boolean enableRightClickPlayer = false;
+
+    @SerializedName("rightClickPlayerCooldownTicks")
+    public int rightClickPlayerCooldownTicks = 100;
+
+    @SerializedName("rightClickPlayerMaxRange")
+    public double rightClickPlayerMaxRange = 4.0D;
+
+    @SerializedName("rightClickPlayerCommands")
+    public List<String> rightClickPlayerCommands = new ArrayList<>();
+
+    // ============ 击杀 / 尸体 / 属性与额外虚拟血量 ============
+    @SerializedName("killHealMood")
+    public float killHealMood = 0.0F;
+
+    @SerializedName("killResetSkillCooldown")
+    public boolean killResetSkillCooldown = false;
+
+    @SerializedName("killReduceCooldownSeconds")
+    public int killReduceCooldownSeconds = 0;
+
+    @SerializedName("vaporizeKilledBody")
+    public boolean vaporizeKilledBody = false;
+
+    @SerializedName("vaporizeOwnBodyOnDeath")
+    public boolean vaporizeOwnBodyOnDeath = false;
+
+    @SerializedName("canGetBodyItems")
+    public Boolean canGetBodyItems = null;
+
+    @SerializedName("playerScale")
+    public double playerScale = 1.0D;
+
+    @SerializedName("movementSpeedMultiplier")
+    public double movementSpeedMultiplier = 1.0D;
+
+    @SerializedName("jumpStrengthMultiplier")
+    public double jumpStrengthMultiplier = 1.0D;
+
+    @SerializedName("bonusVirtualMaxHealth")
+    public int bonusVirtualMaxHealth = 0;
+
+    // ============ 单技能附加消耗与限制（会向有效技能列表同步） ============
+    @SerializedName("abilityCostCoins")
+    public int abilityCostCoins = 0;
+
+    @SerializedName("abilityCostMood")
+    public float abilityCostMood = 0.0F;
+
+    @SerializedName("abilityMaxUsesPerRound")
+    public int abilityMaxUsesPerRound = -1;
+
+    @SerializedName("abilityCastSound")
+    public String abilityCastSound = "";
+
+    @SerializedName("abilityFunctionId")
+    public String abilityFunctionId = "";
+
+    @SerializedName("abilityDelayedFunctionId")
+    public String abilityDelayedFunctionId = "";
+
+    @SerializedName("abilityRequireTarget")
+    public boolean abilityRequireTarget = false;
+
+    @SerializedName("abilityMaxTargetRange")
+    public double abilityMaxTargetRange = 12.0D;
+
+    @SerializedName("abilityRequireSneak")
+    public boolean abilityRequireSneak = false;
+
+    @SerializedName("abilityToggleable")
+    public boolean abilityToggleable = false;
+
+    @SerializedName("abilityToggleOffCommands")
+    public List<String> abilityToggleOffCommands = new ArrayList<>();
+
+    @SerializedName("abilityToggleOffFunctionId")
+    public String abilityToggleOffFunctionId = "";
+
+    @SerializedName("abilityAnnounceCast")
+    public boolean abilityAnnounceCast = false;
+
+    @SerializedName("abilityCastParticle")
+    public String abilityCastParticle = "";
+
+    @SerializedName("abilityCastParticleCount")
+    public int abilityCastParticleCount = 16;
+
+    @SerializedName("abilityGrantTimedArmorLayers")
+    public int abilityGrantTimedArmorLayers = 0;
+
+    @SerializedName("abilityGrantTimedArmorSeconds")
+    public int abilityGrantTimedArmorSeconds = 0;
+
+    // ============ 数据包 .mcfunction 直接绑定（支持 1.21.1 $ 宏变量） ============
+    @SerializedName("onStartFunction")
+    public String onStartFunction = "";
+
+    @SerializedName("onKillFunction")
+    public String onKillFunction = "";
+
+    @SerializedName("onDeathFunction")
+    public String onDeathFunction = "";
+
+    @SerializedName("onTaskFinishFunction")
+    public String onTaskFinishFunction = "";
+
+    @SerializedName("passiveTickFunction")
+    public String passiveTickFunction = "";
+
+    @SerializedName("rightClickPlayerFunction")
+    public String rightClickPlayerFunction = "";
+
+    @SerializedName("leftClickPlayerFunction")
+    public String leftClickPlayerFunction = "";
+
+    @SerializedName("onPsychoStartFunction")
+    public String onPsychoStartFunction = "";
+
+    @SerializedName("onPsychoOverFunction")
+    public String onPsychoOverFunction = "";
+
+    @SerializedName("onShieldBrokenFunction")
+    public String onShieldBrokenFunction = "";
+
+    @SerializedName("onDeathPreventedFunction")
+    public String onDeathPreventedFunction = "";
+
+    @SerializedName("gameEndFunction")
+    public String gameEndFunction = "";
+
+    // ============ 护盾、免死图腾、疯狂与破盾钩子 ============
+    @SerializedName("initialArmor")
+    public int initialArmor = 0;
+
+    @SerializedName("initialArmorBartenderVisible")
+    public boolean initialArmorBartenderVisible = true;
+
+    @SerializedName("initialTimedArmor")
+    public int initialTimedArmor = 0;
+
+    @SerializedName("initialTimedArmorSeconds")
+    public int initialTimedArmorSeconds = 0;
+
+    @SerializedName("preventDeathCharges")
+    public int preventDeathCharges = 0;
+
+    @SerializedName("preventDeathTimedArmorSeconds")
+    public int preventDeathTimedArmorSeconds = 3;
+
+    @SerializedName("preventDeathSound")
+    public String preventDeathSound = "minecraft:item.totem.use";
+
+    @SerializedName("onDeathPreventedCommands")
+    public List<String> onDeathPreventedCommands = new ArrayList<>();
+
+    @SerializedName("onShieldBrokenCommands")
+    public List<String> onShieldBrokenCommands = new ArrayList<>();
+
+    @SerializedName("onPsychoStartCommands")
+    public List<String> onPsychoStartCommands = new ArrayList<>();
+
+    @SerializedName("onPsychoOverCommands")
+    public List<String> onPsychoOverCommands = new ArrayList<>();
+
+    // ============ 武器限制、命中钩子、左键交互、拾取过滤与回合事件 ============
+    @SerializedName("canUseGun")
+    public Boolean canUseGun = null;
+
+    @SerializedName("canUseDerringer")
+    public Boolean canUseDerringer = null;
+
+    @SerializedName("canUseKnife")
+    public Boolean canUseKnife = null;
+
+    @SerializedName("cannotAppearInCommandBlockEvent")
+    public Boolean cannotAppearInCommandBlockEvent = null;
+
+    @SerializedName("onGunHitCommands")
+    public List<String> onGunHitCommands = new ArrayList<>();
+
+    @SerializedName("onGunHitFunction")
+    public String onGunHitFunction = "";
+
+    @SerializedName("onKnifeHitCommands")
+    public List<String> onKnifeHitCommands = new ArrayList<>();
+
+    @SerializedName("onKnifeHitFunction")
+    public String onKnifeHitFunction = "";
+
+    @SerializedName("enableLeftClickPlayer")
+    public boolean enableLeftClickPlayer = false;
+
+    @SerializedName("leftClickPlayerCancelAttack")
+    public boolean leftClickPlayerCancelAttack = true;
+
+    @SerializedName("leftClickPlayerCooldownTicks")
+    public int leftClickPlayerCooldownTicks = 40;
+
+    @SerializedName("leftClickPlayerCommands")
+    public List<String> leftClickPlayerCommands = new ArrayList<>();
+
+    @SerializedName("pickupWhitelistOnly")
+    public boolean pickupWhitelistOnly = false;
+
+    @SerializedName("pickupWhitelistItems")
+    public List<String> pickupWhitelistItems = new ArrayList<>();
+
+    @SerializedName("pickupBlacklistItems")
+    public List<String> pickupBlacklistItems = new ArrayList<>();
+
+    @SerializedName("roundEventChance")
+    public int roundEventChance = 0;
+
+    @SerializedName("roundEventStartCommands")
+    public List<String> roundEventStartCommands = new ArrayList<>();
+
+    @SerializedName("roundEventStartFunction")
+    public String roundEventStartFunction = "";
+
+    @SerializedName("roundEventEndCommands")
+    public List<String> roundEventEndCommands = new ArrayList<>();
+
+    @SerializedName("roundEventEndFunction")
+    public String roundEventEndFunction = "";
+
+    // ============ 多被动模块（RolePassive 注册） ============
+    @SerializedName("passiveModules")
+    public List<PassiveModuleData> passiveModules = new ArrayList<>();
 
     // ============ 职业技能名称与切换 ============
     @SerializedName("abilityName")
@@ -762,34 +1019,260 @@ public class CustomRoleData {
 
         @SerializedName("gameEndCommands")
         public List<String> gameEndCommands = new ArrayList<>(); // 游戏结束执行指令
+
+        @SerializedName("costCoins")
+        public int costCoins = 0;
+
+        @SerializedName("costMood")
+        public float costMood = 0.0F;
+
+        @SerializedName("maxUsesPerRound")
+        public int maxUsesPerRound = -1;
+
+        @SerializedName("castSound")
+        public String castSound = "";
+
+        @SerializedName("functionId")
+        public String functionId = "";
+
+        @SerializedName("delayedFunctionId")
+        public String delayedFunctionId = "";
+
+        @SerializedName("requireTarget")
+        public boolean requireTarget = false;
+
+        @SerializedName("maxTargetRange")
+        public double maxTargetRange = 12.0D;
+
+        @SerializedName("requireSneak")
+        public boolean requireSneak = false;
+
+        @SerializedName("toggleable")
+        public boolean toggleable = false;
+
+        @SerializedName("toggleOffCommands")
+        public List<String> toggleOffCommands = new ArrayList<>();
+
+        @SerializedName("toggleOffFunctionId")
+        public String toggleOffFunctionId = "";
+
+        @SerializedName("announceCast")
+        public boolean announceCast = false;
+
+        @SerializedName("castParticle")
+        public String castParticle = "";
+
+        @SerializedName("castParticleCount")
+        public int castParticleCount = 16;
+
+        @SerializedName("grantTimedArmorLayers")
+        public int grantTimedArmorLayers = 0;
+
+        @SerializedName("grantTimedArmorSeconds")
+        public int grantTimedArmorSeconds = 0;
+    }
+
+    /**
+     * 独立被动触发模块（注册到 {@code RolePassive}）。
+     */
+    public static class PassiveModuleData {
+        @SerializedName("name")
+        public String name = "";
+
+        @SerializedName("intervalTicks")
+        public int intervalTicks = 20;
+
+        @SerializedName("requireAlive")
+        public boolean requireAlive = true;
+
+        @SerializedName("commands")
+        public List<String> commands = new ArrayList<>();
+
+        @SerializedName("functionId")
+        public String functionId = "";
+    }
+
+    private static boolean hasSkillAction(SkillData sd) {
+        if (sd == null) return false;
+        return (sd.commands != null && !sd.commands.isEmpty())
+                || (sd.delayedCommands != null && !sd.delayedCommands.isEmpty())
+                || (sd.functionId != null && !sd.functionId.isBlank())
+                || (sd.delayedFunctionId != null && !sd.delayedFunctionId.isBlank())
+                || sd.grantTimedArmorLayers > 0;
     }
 
     /**
      * 返回实际生效的技能列表（供 HUD 显示名称与加载器注册使用）。
-     * - 启用切换技能：遍历 skillModules，跳过没有任何指令的空模块。
+     * - 启用切换技能：遍历 skillModules，跳过没有任何动作的空模块。
      * - 否则：由旧版单技能字段（ability*）合成一个技能。
      */
     public List<SkillData> getEffectiveSkills() {
         List<SkillData> result = new ArrayList<>();
         if (enableSkillSwitch && !skillModules.isEmpty()) {
             for (SkillData sd : skillModules) {
-                if (sd.commands.isEmpty() && sd.delayedCommands.isEmpty())
-                    continue;
+                if (!hasSkillAction(sd)) continue;
                 result.add(sd);
             }
         } else {
-            if (!abilitySkillCommands.isEmpty() || !abilityDelayedCommands.isEmpty()) {
-                SkillData sd = new SkillData();
-                sd.name = abilityName;
-                sd.commands = abilitySkillCommands;
-                sd.cooldownSeconds = abilityCooldownSeconds;
-                sd.initialCooldownSeconds = abilityInitialCooldownSeconds;
-                sd.delaySeconds = abilityDelaySeconds;
-                sd.delayedCommands = abilityDelayedCommands;
+            SkillData sd = new SkillData();
+            sd.name = abilityName;
+            sd.commands = abilitySkillCommands;
+            sd.cooldownSeconds = abilityCooldownSeconds;
+            sd.initialCooldownSeconds = abilityInitialCooldownSeconds;
+            sd.delaySeconds = abilityDelaySeconds;
+            sd.delayedCommands = abilityDelayedCommands;
+            sd.costCoins = abilityCostCoins;
+            sd.costMood = abilityCostMood;
+            sd.maxUsesPerRound = abilityMaxUsesPerRound;
+            sd.castSound = abilityCastSound;
+            sd.functionId = abilityFunctionId;
+            sd.delayedFunctionId = abilityDelayedFunctionId;
+            sd.requireTarget = abilityRequireTarget;
+            sd.maxTargetRange = abilityMaxTargetRange;
+            sd.requireSneak = abilityRequireSneak;
+            sd.toggleable = abilityToggleable;
+            sd.toggleOffCommands = abilityToggleOffCommands;
+            sd.toggleOffFunctionId = abilityToggleOffFunctionId;
+            sd.announceCast = abilityAnnounceCast;
+            sd.castParticle = abilityCastParticle;
+            sd.castParticleCount = abilityCastParticleCount;
+            sd.grantTimedArmorLayers = abilityGrantTimedArmorLayers;
+            sd.grantTimedArmorSeconds = abilityGrantTimedArmorSeconds;
+            if (hasSkillAction(sd)) {
                 result.add(sd);
             }
         }
         return result;
+    }
+
+    /** 数值边界收敛与空字段兜底。 */
+    public void sanitize() {
+        englishId = englishId == null ? "" : englishId.trim().toLowerCase(java.util.Locale.ROOT);
+        sourcePack = sourcePack == null ? "" : sourcePack.trim();
+        displayName = displayName == null ? "" : displayName;
+        goals = goals == null ? "" : goals;
+        description = description == null ? "" : description;
+        story = story == null ? "" : story;
+        colorR = Math.max(0, Math.min(255, colorR));
+        colorG = Math.max(0, Math.min(255, colorG));
+        colorB = Math.max(0, Math.min(255, colorB));
+        moodType = (moodType == null || moodType.isBlank()) ? "REAL" : moodType.trim().toUpperCase(java.util.Locale.ROOT);
+        hiddenTeam = hiddenTeam == null ? "" : hiddenTeam.trim().toUpperCase(java.util.Locale.ROOT);
+        customMoodFlag = customMoodFlag == null ? "" : customMoodFlag.trim();
+        moodMax = Math.max(0.0F, moodMax);
+        playerScale = Math.max(0.4D, Math.min(2.5D, playerScale));
+        movementSpeedMultiplier = Math.max(0.2D, Math.min(3.0D, movementSpeedMultiplier));
+        jumpStrengthMultiplier = Math.max(0.2D, Math.min(3.0D, jumpStrengthMultiplier));
+        bonusVirtualMaxHealth = Math.max(0, Math.min(200, bonusVirtualMaxHealth));
+        initialArmor = Math.max(0, Math.min(20, initialArmor));
+        initialTimedArmor = Math.max(0, Math.min(20, initialTimedArmor));
+        initialTimedArmorSeconds = Math.max(0, initialTimedArmorSeconds);
+        preventDeathCharges = Math.max(0, Math.min(99, preventDeathCharges));
+        preventDeathTimedArmorSeconds = Math.max(0, Math.min(600, preventDeathTimedArmorSeconds));
+        preventDeathSound = preventDeathSound == null ? "" : preventDeathSound.trim();
+        leftClickPlayerCooldownTicks = Math.max(0, leftClickPlayerCooldownTicks);
+        rightClickPlayerCooldownTicks = Math.max(0, rightClickPlayerCooldownTicks);
+        rightClickPlayerMaxRange = Math.max(0.5D, rightClickPlayerMaxRange);
+        abilityMaxTargetRange = Math.max(1.0D, abilityMaxTargetRange);
+        abilityCastParticleCount = Math.max(1, Math.min(200, abilityCastParticleCount));
+        abilityGrantTimedArmorLayers = Math.max(0, Math.min(20, abilityGrantTimedArmorLayers));
+        abilityGrantTimedArmorSeconds = Math.max(0, abilityGrantTimedArmorSeconds);
+        roundEventChance = Math.max(0, Math.min(10000, roundEventChance));
+        initialCoinCount = initialCoinCount < 0 ? -1 : Math.min(1_000_000, initialCoinCount);
+        neutralKillCoin = Math.max(0, Math.min(1_000_000, neutralKillCoin));
+        tags = tags == null ? new ArrayList<>() : tags;
+        initialEffects = initialEffects == null ? new ArrayList<>() : initialEffects;
+        initialItems = initialItems == null ? new ArrayList<>() : initialItems;
+        instinctModes = instinctModes == null ? new ArrayList<>() : instinctModes;
+        abilitySkillCommands = abilitySkillCommands == null ? new ArrayList<>() : abilitySkillCommands;
+        abilityDelayedCommands = abilityDelayedCommands == null ? new ArrayList<>() : abilityDelayedCommands;
+        abilityToggleOffCommands = abilityToggleOffCommands == null ? new ArrayList<>() : abilityToggleOffCommands;
+        gameEndCommands = gameEndCommands == null ? new ArrayList<>() : gameEndCommands;
+        onStartCommands = onStartCommands == null ? new ArrayList<>() : onStartCommands;
+        onKillCommands = onKillCommands == null ? new ArrayList<>() : onKillCommands;
+        onDeathCommands = onDeathCommands == null ? new ArrayList<>() : onDeathCommands;
+        onTaskFinishCommands = onTaskFinishCommands == null ? new ArrayList<>() : onTaskFinishCommands;
+        passiveTickCommands = passiveTickCommands == null ? new ArrayList<>() : passiveTickCommands;
+        rightClickPlayerCommands = rightClickPlayerCommands == null ? new ArrayList<>() : rightClickPlayerCommands;
+        onDeathPreventedCommands = onDeathPreventedCommands == null ? new ArrayList<>() : onDeathPreventedCommands;
+        onShieldBrokenCommands = onShieldBrokenCommands == null ? new ArrayList<>() : onShieldBrokenCommands;
+        onPsychoStartCommands = onPsychoStartCommands == null ? new ArrayList<>() : onPsychoStartCommands;
+        onPsychoOverCommands = onPsychoOverCommands == null ? new ArrayList<>() : onPsychoOverCommands;
+        onGunHitCommands = onGunHitCommands == null ? new ArrayList<>() : onGunHitCommands;
+        onKnifeHitCommands = onKnifeHitCommands == null ? new ArrayList<>() : onKnifeHitCommands;
+        leftClickPlayerCommands = leftClickPlayerCommands == null ? new ArrayList<>() : leftClickPlayerCommands;
+        pickupWhitelistItems = pickupWhitelistItems == null ? new ArrayList<>() : pickupWhitelistItems;
+        pickupBlacklistItems = pickupBlacklistItems == null ? new ArrayList<>() : pickupBlacklistItems;
+        roundEventStartCommands = roundEventStartCommands == null ? new ArrayList<>() : roundEventStartCommands;
+        roundEventEndCommands = roundEventEndCommands == null ? new ArrayList<>() : roundEventEndCommands;
+        passiveModules = passiveModules == null ? new ArrayList<>() : passiveModules;
+        skillModules = skillModules == null ? new ArrayList<>() : skillModules;
+        shopEntries = shopEntries == null ? new ArrayList<>() : shopEntries;
+        taskRewardItems = taskRewardItems == null ? new ArrayList<>() : taskRewardItems;
+        onStartFunction = nonNull(onStartFunction);
+        onKillFunction = nonNull(onKillFunction);
+        onDeathFunction = nonNull(onDeathFunction);
+        onTaskFinishFunction = nonNull(onTaskFinishFunction);
+        passiveTickFunction = nonNull(passiveTickFunction);
+        rightClickPlayerFunction = nonNull(rightClickPlayerFunction);
+        leftClickPlayerFunction = nonNull(leftClickPlayerFunction);
+        onPsychoStartFunction = nonNull(onPsychoStartFunction);
+        onPsychoOverFunction = nonNull(onPsychoOverFunction);
+        onShieldBrokenFunction = nonNull(onShieldBrokenFunction);
+        onDeathPreventedFunction = nonNull(onDeathPreventedFunction);
+        onGunHitFunction = nonNull(onGunHitFunction);
+        onKnifeHitFunction = nonNull(onKnifeHitFunction);
+        roundEventStartFunction = nonNull(roundEventStartFunction);
+        roundEventEndFunction = nonNull(roundEventEndFunction);
+        gameEndFunction = nonNull(gameEndFunction);
+        abilityFunctionId = nonNull(abilityFunctionId);
+        abilityDelayedFunctionId = nonNull(abilityDelayedFunctionId);
+        abilityToggleOffFunctionId = nonNull(abilityToggleOffFunctionId);
+        abilityCastParticle = nonNull(abilityCastParticle);
+        abilityCastSound = nonNull(abilityCastSound);
+        for (SkillData sd : skillModules) {
+            if (sd == null) continue;
+            sd.name = sd.name == null ? "" : sd.name;
+            sd.commands = sd.commands == null ? new ArrayList<>() : sd.commands;
+            sd.delayedCommands = sd.delayedCommands == null ? new ArrayList<>() : sd.delayedCommands;
+            sd.gameEndCommands = sd.gameEndCommands == null ? new ArrayList<>() : sd.gameEndCommands;
+            sd.toggleOffCommands = sd.toggleOffCommands == null ? new ArrayList<>() : sd.toggleOffCommands;
+            sd.functionId = nonNull(sd.functionId);
+            sd.delayedFunctionId = nonNull(sd.delayedFunctionId);
+            sd.toggleOffFunctionId = nonNull(sd.toggleOffFunctionId);
+            sd.castParticle = nonNull(sd.castParticle);
+            sd.castSound = nonNull(sd.castSound);
+            sd.maxTargetRange = Math.max(1.0D, sd.maxTargetRange);
+            sd.castParticleCount = Math.max(1, Math.min(200, sd.castParticleCount));
+            sd.grantTimedArmorLayers = Math.max(0, Math.min(20, sd.grantTimedArmorLayers));
+            sd.grantTimedArmorSeconds = Math.max(0, sd.grantTimedArmorSeconds);
+        }
+        for (PassiveModuleData pm : passiveModules) {
+            if (pm == null) continue;
+            pm.name = pm.name == null ? "" : pm.name;
+            pm.intervalTicks = Math.max(1, pm.intervalTicks);
+            pm.commands = pm.commands == null ? new ArrayList<>() : pm.commands;
+            pm.functionId = nonNull(pm.functionId);
+        }
+    }
+
+    private static String nonNull(String s) {
+        return s == null ? "" : s.trim();
+    }
+
+    public CustomRoleData copy() {
+        try {
+            com.google.gson.Gson gson = new com.google.gson.Gson();
+            CustomRoleData cloned = gson.fromJson(gson.toJson(this), CustomRoleData.class);
+            if (cloned != null) {
+                cloned.sanitize();
+                return cloned;
+            }
+        } catch (Exception ignored) {
+        }
+        CustomRoleData fallback = new CustomRoleData();
+        fallback.sanitize();
+        return fallback;
     }
 
     public String getFullIdentifier() {

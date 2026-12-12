@@ -42,5 +42,6 @@ public abstract class LocalPlayerMixin extends AbstractClientPlayer {
             return;
         }
         SecurityCameraClientState.modifyInputUpdate(instance, (LocalPlayer) (Object) this);
+        org.agmas.noellesroles.client.ZhangAngelLampClient.modifyInputUpdate(instance);
     }
 }

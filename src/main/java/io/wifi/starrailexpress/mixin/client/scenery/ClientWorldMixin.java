@@ -15,6 +15,8 @@
 
 package io.wifi.starrailexpress.mixin.client.scenery;
 
+import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.api.AreasSettings;
 import io.wifi.starrailexpress.cca.SREGameTimeComponent;
 import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.index.SREBlocks;
@@ -29,8 +31,13 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.item.Item;
@@ -40,15 +47,19 @@ import net.minecraft.world.level.storage.WritableLevelData;
 import net.minecraft.world.phys.Vec3;
 
 import org.agmas.noellesroles.init.ModBlocks;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
@@ -95,6 +106,13 @@ public abstract class ClientWorldMixin extends Level {
     private static final int SRE_SAND_UPDATE_INTERVAL = 3; // 每3tick更新一次
     private static final int SRE_SAND_PARTICLES_PER_TICK = 500; // 粒子数量（比雪花更密集）
 
+    @Unique
+    private static int sre_customParticleFrameCount = 0;
+    @Unique
+    private static String sre_cachedParticleSpec = null;
+    @Unique
+    private static ParticleOptions sre_cachedParticleOptions = null;
+
     @SuppressWarnings("rawtypes")
     @Inject(method = "<init>", at = @At("TAIL"))
     public void tmm$addCustomBlockMarkers(ClientPacketListener networkHandler, ClientLevel.ClientLevelData properties,
@@ -119,10 +137,14 @@ public abstract class ClientWorldMixin extends Level {
         MARKER_PARTICLE_ITEMS.add(TMMBlocks.MINIGAME_QUEST_PANEL.asItem());
         // 太空空气默认不渲染，只有手持它时才画出屏障粒子
         MARKER_PARTICLE_ITEMS.add(SREBlocks.SPACE_AIR.asItem());
+        MARKER_PARTICLE_ITEMS.add(SREBlocks.NPC_SPAWN_BLOCK.asItem());
     }
 
     @Inject(method = "tick", at = @At("TAIL"))
     public void tmm$addSnowflakes(BooleanSupplier shouldKeepTicking, CallbackInfo ci) {
+        if (SREClient.areaComponent != null && sre_resolveCustomParticle(SREClient.areaComponent.areasSettings) != null) {
+            return;
+        }
         // 第1级过滤：快速检查所有条件（零开销）
         // 雪花效果依赖列车移动、下雪启用和地图配置
         if (SREClient.getTrainComponent() == null || !SREClient.isTrainMoving() ||
@@ -179,6 +201,9 @@ public abstract class ClientWorldMixin extends Level {
 
     @Inject(method = "tick", at = @At("TAIL"))
     public void tmm$addSandstorm(BooleanSupplier shouldKeepTicking, CallbackInfo ci) {
+        if (SREClient.areaComponent != null && sre_resolveCustomParticle(SREClient.areaComponent.areasSettings) != null) {
+            return;
+        }
         // 第1级过滤：快速检查所有条件
         if (SREClient.getTrainComponent() == null || (!SREClient.isTrainMoving()
                 ||
@@ -227,5 +252,146 @@ public abstract class ClientWorldMixin extends Level {
                         playerVel.z());
             }
         }
+    }
+
+    @Inject(method = "tick", at = @At("TAIL"))
+    public void sre$addCustomMapParticles(BooleanSupplier shouldKeepTicking, CallbackInfo ci) {
+        if (SRE.isLobby || SREClient.areaComponent == null) {
+            return;
+        }
+        AreasSettings settings = SREClient.areaComponent.areasSettings;
+        ParticleOptions particle = sre_resolveCustomParticle(settings);
+        if (particle == null) {
+            return;
+        }
+        sre_customParticleFrameCount++;
+        if (sre_customParticleFrameCount % 3 != 0) {
+            return;
+        }
+        LocalPlayer player = this.minecraft.player;
+        if (player == null) {
+            return;
+        }
+        int count = Mth.clamp(settings.mapParticleCount, 1, 600);
+        float range = Mth.clamp(settings.mapParticleRange, 2.0f, 64.0f);
+        float halfY = Math.max(2.0f, range * 0.5f);
+        double vx = Float.isFinite(settings.mapParticleSpeedX) ? settings.mapParticleSpeedX : 0.0;
+        double vy = Float.isFinite(settings.mapParticleSpeedY) ? settings.mapParticleSpeedY : 0.0;
+        double vz = Float.isFinite(settings.mapParticleSpeedZ) ? settings.mapParticleSpeedZ : 0.0;
+        boolean requireSky = settings.mapParticleRequireSky;
+        RandomSource random = player.getRandom();
+        double px = player.getX();
+        double py = player.getY();
+        double pz = player.getZ();
+        for (int i = 0; i < count; i++) {
+            double x = px + (random.nextFloat() * 2.0f - 1.0f) * range;
+            double y = py + (random.nextFloat() * 2.0f - 1.0f) * halfY;
+            double z = pz + (random.nextFloat() * 2.0f - 1.0f) * range;
+            if (!requireSky || this.canSeeSky(BlockPos.containing(x, y, z))) {
+                this.addParticle(particle, x, y, z, vx, vy, vz);
+            }
+        }
+    }
+
+    @Unique
+    @Nullable
+    private static ParticleOptions sre_resolveCustomParticle(@Nullable AreasSettings settings) {
+        if (settings == null || settings.mapParticleId == null) {
+            return null;
+        }
+        String spec = settings.mapParticleId.trim();
+        if (spec.isEmpty()) {
+            sre_cachedParticleSpec = "";
+            sre_cachedParticleOptions = null;
+            return null;
+        }
+        if (spec.equals(sre_cachedParticleSpec)) {
+            return sre_cachedParticleOptions;
+        }
+        ParticleOptions parsed = sre_parseParticleSpec(spec);
+        sre_cachedParticleSpec = spec;
+        sre_cachedParticleOptions = parsed;
+        return parsed;
+    }
+
+    @Unique
+    @Nullable
+    private static ParticleOptions sre_parseParticleSpec(String spec) {
+        try {
+            String[] parts = spec.split("\\s+");
+            if (parts.length == 0) {
+                return null;
+            }
+            String head = parts[0].toLowerCase(Locale.ROOT);
+            if ("dust".equals(head) || "minecraft:dust".equals(head)) {
+                return sre_parseDustParticle(parts);
+            }
+            if (parts.length != 1) {
+                return null;
+            }
+            ResourceLocation id = ResourceLocation.tryParse(parts[0]);
+            if (id == null) {
+                return null;
+            }
+            ParticleType<?> type = BuiltInRegistries.PARTICLE_TYPE.getOptional(id).orElse(null);
+            return type instanceof ParticleOptions options ? options : null;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    @Unique
+    @Nullable
+    private static ParticleOptions sre_parseDustParticle(String[] parts) {
+        if (parts.length == 2 || parts.length == 3) {
+            Vector3f rgb = sre_parseHexColor(parts[1]);
+            if (rgb == null) {
+                return null;
+            }
+            float scale = 1.0f;
+            if (parts.length == 3) {
+                scale = Mth.clamp(Float.parseFloat(parts[2]), 0.1f, 4.0f);
+            }
+            return new DustParticleOptions(rgb, scale);
+        }
+        if (parts.length == 4 || parts.length == 5) {
+            float r = Float.parseFloat(parts[1]);
+            float g = Float.parseFloat(parts[2]);
+            float b = Float.parseFloat(parts[3]);
+            if (r > 1.0f || g > 1.0f || b > 1.0f) {
+                r /= 255.0f;
+                g /= 255.0f;
+                b /= 255.0f;
+            }
+            float scale = parts.length == 5 ? Mth.clamp(Float.parseFloat(parts[4]), 0.1f, 4.0f) : 1.0f;
+            return new DustParticleOptions(
+                    new Vector3f(Mth.clamp(r, 0.0f, 1.0f), Mth.clamp(g, 0.0f, 1.0f), Mth.clamp(b, 0.0f, 1.0f)),
+                    scale);
+        }
+        return null;
+    }
+
+    @Unique
+    @Nullable
+    private static Vector3f sre_parseHexColor(String raw) {
+        String s = raw.trim();
+        if (s.startsWith("#")) {
+            s = s.substring(1);
+        } else if (s.startsWith("0x") || s.startsWith("0X")) {
+            s = s.substring(2);
+        }
+        if (s.length() != 6) {
+            return null;
+        }
+        for (int i = 0; i < 6; i++) {
+            if (Character.digit(s.charAt(i), 16) < 0) {
+                return null;
+            }
+        }
+        int rgb = Integer.parseUnsignedInt(s, 16);
+        return new Vector3f(
+                ((rgb >> 16) & 0xFF) / 255.0f,
+                ((rgb >> 8) & 0xFF) / 255.0f,
+                (rgb & 0xFF) / 255.0f);
     }
 }

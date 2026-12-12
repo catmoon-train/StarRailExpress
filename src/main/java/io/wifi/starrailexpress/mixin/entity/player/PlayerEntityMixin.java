@@ -132,7 +132,14 @@ public abstract class PlayerEntityMixin extends LivingEntity implements PlayerSt
             float speedModifier = 1.0f;
 
             SREPlayerMoodComponent srePlayerMoodComponent = SREPlayerMoodComponent.KEY.get(player);
-            if (srePlayerMoodComponent.isLowerThanDepressed()) {
+            SREGameWorldComponent doorGameCheck = SREGameWorldComponent.KEY.get(player.level());
+            boolean isDoorSurvivor = doorGameCheck != null && doorGameCheck.isRunning()
+                    && doorGameCheck.getGameMode() instanceof io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode
+                    && !doorGameCheck.isKillerTeam(player);
+            if (isDoorSurvivor) {
+                speedModifier *= io.wifi.starrailexpress.game.modes.doors.DoorSanityHandler
+                        .getEffectiveSpeedMultiplier(player, srePlayerMoodComponent.getMood());
+            } else if (srePlayerMoodComponent.isLowerThanDepressed()) {
                 speedModifier *= 0.8f;
             } else if (srePlayerMoodComponent.isHigherThanAngry()) {
                 speedModifier *= 1.2f;
@@ -189,6 +196,13 @@ public abstract class PlayerEntityMixin extends LivingEntity implements PlayerSt
                 float maxStaminaMultiplier = ModEffects.getStaminaCapacityMultiplier(player);
                 float maxSprintTimeWithEffects = maxSprintTime * maxStaminaMultiplier;
                 float staminaRecoveryRate = 0.4f * ModEffects.getStaminaRecoveryMultiplier(player);
+                if (gameComponent.getGameMode() instanceof io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode
+                        && !gameComponent.isKillerTeam(player)) {
+                    SREPlayerMoodComponent doorMood = SREPlayerMoodComponent.KEY.get(player);
+                    if (doorMood != null && doorMood.getMood() < io.wifi.starrailexpress.game.modes.doors.DoorSanityHandler.SAN_PANIC_THRESHOLD) {
+                        staminaRecoveryRate *= 0.5f;
+                    }
+                }
 
                 if (this.isSprinting()) {
                     sprintingTicks = Math.max(sprintingTicks - 1, 0);

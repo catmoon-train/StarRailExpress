@@ -1,0 +1,2154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101513">
+<link rel="icon" href="data:,">
+<title>StarRailExpress — The Last Car</title>
+<style>
+:root{color-scheme:dark;--paper:#e4e0cf;--muted:#a19f90;--line:#c3b9a634;--oxide:#6e0b0f;--blood:#a11218}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:#000;color:var(--paper)}
+body{font-family:Georgia,'Times New Roman','Songti SC',SimSun,serif}
+button{font:inherit}
+#lobby{min-height:100svh;display:flex;flex-direction:column;background:#101513;isolation:isolate;position:relative;overflow:hidden;padding:0 clamp(22px,5.6vw,108px)}
+#lobby:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;background:repeating-linear-gradient(0deg,#edf4df02 0 1px,transparent 1px 3px)}
+header,footer,.index,.tech,.cue,.play,.fig,.num,.alert,.meta{font-family:'Courier New',monospace;text-transform:uppercase}
+header,footer{display:flex;align-items:center;justify-content:space-between;position:relative}
+header{height:clamp(62px,10vh,98px);border-bottom:1px solid var(--line);font-size:10px;letter-spacing:.15em}
+.brand{font-family:Georgia,serif;letter-spacing:-.03em;font-size:clamp(19px,1.8vw,28px);text-transform:none;display:flex;align-items:center;gap:12px}
+.brand svg{width:37px;height:29px;color:#d4ccb7}
+.archive{color:#b4b3a5;display:flex;align-items:center;gap:13px}
+.archive i{width:6px;height:6px;background:#a11218;transform:rotate(45deg)}
+main{position:relative;margin:auto 0;display:grid;align-items:center;min-height:min(65vh,690px)}
+#engraving{position:absolute;height:100%;width:78%;right:-6.3%;top:0;z-index:-1}
+.copy{position:relative;width:min(47%,640px);padding:4vh 0}
+.index,.tech,.cue,.fig,.meta{font-size:10px;letter-spacing:.18em}
+.index{display:flex;align-items:center;color:#c2b9a4;gap:13px;margin:0 0 3.2vh}
+.index:before{content:'';width:33px;height:2px;background:#a11218}
+.series{margin:0;position:relative;font-size:clamp(80px,min(9.7vw,16vh),180px);font-weight:normal;line-height:.83;letter-spacing:-.075em;text-shadow:0 2px 20px #11191455}
+.series span{display:block}
+.series em{font-weight:normal}
+.series b{font-size:.46em;letter-spacing:0;font-weight:normal;color:#a11218;margin-left:.12em}
+.dek{margin:3.3vh 0 0;border-left:1px solid #9a403b;padding-left:13px;font-size:clamp(13px,1.14vw,18px);letter-spacing:.10em;color:#cecbbc;line-height:1.55}
+.cue{display:block;margin-top:8px;font-size:9px;letter-spacing:.10em;color:#979d90}
+.actions{display:flex;gap:18px;align-items:center;margin-top:3.7vh}
+.play{cursor:pointer;display:flex;align-items:center;gap:15px;justify-content:center;min-height:49px;min-width:156px;padding:0 19px;border:1px solid #9e3539;background:linear-gradient(110deg,#6e0b0f,#4c070a);box-shadow:inset 0 0 0 3px #3d090c;color:#f7e5d4;letter-spacing:.16em;font-size:12px}
+.play:hover,.play:focus-visible{background:linear-gradient(110deg,#8b1116,#6e0b0f);outline:1px solid #dab5a0;outline-offset:3px}
+.play:disabled{opacity:.68;cursor:progress}
+.play svg{width:12px}
+.tech{color:#b8b7a9;font-size:9px;line-height:1.8}
+.fig{position:absolute;bottom:2%;right:0;color:#a7ad9e;font-size:9px;text-align:right}
+.fig i{color:#a11218;font-style:normal}
+.data{border-block:1px solid var(--line);min-height:76px;display:grid;grid-template-columns:repeat(3,1fr) 1.05fr;align-items:center;gap:10px;padding:12px 0}
+.meta{color:#999d8f;font-size:9px}
+.val{display:block;margin-top:6px;color:#d0ccbd;font:17px Georgia,serif;letter-spacing:.035em;text-transform:none}
+.ident{justify-self:end;text-align:right;color:#b1ad9a}
+.barcode{height:19px;width:116px;margin:0 0 5px auto;opacity:.63;background:repeating-linear-gradient(90deg,#c3beac 0px 2px,transparent 2px 4px,#c3beac 4px 5px,transparent 5px 8px,#c3beac 8px 12px,transparent 12px 15px,#c3beac 15px 16px,transparent 16px 21px)}
+footer{min-height:52px;color:#999d90;font-size:9px;letter-spacing:.13em;gap:16px}
+.alert{font-size:10px;letter-spacing:.08em}
+#status{color:#e2af97;font:12px/1.5 system-ui;max-width:360px}
+#status:empty{display:none}
+#film{display:none;position:fixed;inset:0;background:black;align-items:center;justify-content:center;overflow:hidden}
+#screen{width:min(100vw,239vh);height:min(100vh,41.841vw);position:relative;background:black;overflow:hidden}
+#screen canvas{display:block;width:100%;height:100%}
+#credits{position:absolute;inset:0;display:grid;place-content:center;text-align:center;opacity:0;pointer-events:none}
+#credits strong{font:normal clamp(27px,6.6vw,116px)/1 Georgia,serif;letter-spacing:.17em;padding-left:.17em;color:#a11218;text-shadow:0 0 28px rgba(255,30,30,.42)}
+#credits small{font-size:clamp(10px,1vw,16px);letter-spacing:.38em;margin-top:2.5vh;color:#6e0b0f}
+#clock{position:absolute;right:9px;bottom:6px;font:10px monospace;color:#999}
+.playing #lobby{display:none}
+.playing #film{display:flex;cursor:none}
+@media(max-width:700px){
+  #lobby{padding:0 6vw}main{min-height:64vh}.copy{width:78%;padding:4vh 0}.series{font-size:clamp(74px,18vw,110px)}
+  #engraving{width:109%;height:72%;right:-23%;top:4%;opacity:.78}.archive{font-size:8px;letter-spacing:.08em}
+  .dek{background:linear-gradient(90deg,#101513a0,transparent)}.fig{right:-2%;bottom:3%;font-size:7px}
+  .data{min-height:62px;grid-template-columns:1fr 1fr 1fr}.meta{font-size:8px}.val{font-size:13px}.data .ident{display:none}
+  footer{min-height:44px;font-size:8px}.tech,.cue{font-size:8px}.play{min-width:134px;min-height:44px}.actions{gap:10px}.alert{font-size:9px}.index{font-size:8px}
+}
+@media(max-height:500px) and (min-aspect-ratio:3/2){
+  header{height:40px}main{min-height:0}.copy{padding:10px 0}.series{font-size:14vh}.data{min-height:42px;padding:5px 0}
+  footer{min-height:25px}.actions{margin-top:10px}.play{min-height:32px}.index{margin-bottom:10px}
+}
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+    "rapier": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.17.3/rapier.es.js",
+    "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.39.6/build/index.js"
+  }
+}
+</script>
+</head>
+<body>
+<section id="lobby">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 42 30" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+        <path d="M1 22h12L28 5h12M1 17h10L25 1h9M4 27h11L30 10h10M23 23h12m-9-5h13"/>
+      </svg>
+      StarRailExpress
+    </div>
+    <div class="archive"><i></i> NIGHT SERVICE &nbsp;/&nbsp; CASE ARCHIVE</div>
+  </header>
+  <main>
+    <canvas id="engraving" aria-label="铜版画风格的末节列车驶入雨雾"></canvas>
+    <div class="copy">
+      <p class="index">CASE FILE &nbsp;№ 013</p>
+      <h1 class="series"><span>The <em>Last</em></span><span>Car<b>.</b></span></h1>
+      <p class="dek">午夜 23:57，末节车厢从内部反锁。<span class="cue">A 45-SECOND TRAIN MURDER MYSTERY IN EIGHT MOVEMENTS</span></p>
+      <div class="actions">
+        <button id="play" class="play">
+          <svg viewBox="0 0 12 14" fill="currentColor"><path d="M1 1l10 6-10 6z"/></svg>
+          <span>播放短片</span>
+        </button>
+        <span class="tech">00:45 SEC<br>STEREO SOUND</span>
+      </div>
+      <p id="status" role="status"></p>
+    </div>
+    <div class="fig"><i>FIG. 01</i> &nbsp; / &nbsp; SEALED CARRIAGE 07</div>
+  </main>
+  <div class="data">
+    <div class="meta">Route<span class="val">StarRail Night Express</span></div>
+    <div class="meta">Carriage<span class="val">07 &nbsp;/&nbsp; 末节车厢</span></div>
+    <div class="meta">Format<span class="val">2.39:1 &nbsp; Scope</span></div>
+    <div class="ident meta"><div class="barcode"></div>SRE — 013 / 045</div>
+  </div>
+  <footer>
+    <span>STAR RAIL MOTION PICTURES</span>
+    <span class="alert">含短暂闪光、物理碎裂与突发音效 · 建议佩戴耳机</span>
+  </footer>
+</section>
+<section id="film" aria-label="StarRailExpress 悬疑列车谋杀案短片">
+  <div id="screen">
+    <div id="credits"><strong>THE LAST CAR</strong><small>下一站：终点 · 凶手仍在车上</small></div>
+    <span id="clock"></span>
+  </div>
+</section>
+
+<script>
+// Procedural drypoint engraving for the sealed midnight carriage 07 & 06.
+(() => {
+  const el = document.querySelector('#engraving');
+  function draw() {
+    const w = el.clientWidth, h = el.clientHeight;
+    if (!w || !h) return;
+    const d = Math.min(devicePixelRatio, 1.6);
+    el.width = w * d;
+    el.height = h * d;
+    const c = el.getContext('2d');
+    c.scale(d * w / 960, d * h / 620);
+    let seed = 71244;
+    const r = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296);
+    const line = (a, b, color, width = 1) => { c.strokeStyle = color; c.lineWidth = width; c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke(); };
+    const poly = (pts, fill, edge) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (edge) { c.strokeStyle = edge; c.lineWidth = 1; c.stroke(); } };
+    const oval = (x, y, rx, ry, fill) => { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); c.fill(); };
+
+    const halo = c.createRadialGradient(636, 285, 30, 636, 285, 460);
+    halo.addColorStop(0, '#67756b73');
+    halo.addColorStop(.63, '#35463c74');
+    halo.addColorStop(1, '#10151300');
+    c.fillStyle = halo;
+    c.fillRect(0, 0, 960, 620);
+
+    for (let i = 0; i < 8000; i++) {
+      const x = r() * 960, y = r() * 620;
+      oval(x, y, r() * 1.3 + .14, r() * .63 + .15, `rgba(182,185,158,${r() * .12 * Math.sin(Math.PI * x / 960) * Math.sin(Math.PI * y / 620)})`);
+    }
+    for (let i = 0; i < 143; i++) {
+      const x = r() * 960, base = 379 + r() * 28, size = 10 + r() * 46;
+      poly([[x, base - size], [x - size * .23, base], [x + size * .22, base]], '#18221e66');
+    }
+    for (let i = 0; i < 4; i++) {
+      const x = 168 + i * i * 35, y = 355 - i * i * 8;
+      line([x, y], [x + 1, 388], '#58675b5c', 2);
+      line([x - 12, y + 7], [x + 13, y + 7], '#58675b6c');
+      if (i) {
+        c.strokeStyle = '#65746944';
+        c.beginPath();
+        c.moveTo(168 + (i - 1) ** 2 * 35, 355 - (i - 1) ** 2 * 8 + 7);
+        c.quadraticCurveTo(x - 25, y + 27, x, y + 7);
+        c.stroke();
+      }
+    }
+    const P = (x, y, z) => { const k = 1 / (1 + z * .098); return [90 + (627 + x * 89 - 90) * k, 366 + (503 - y * 94 - x * 10 - 366) * k]; };
+    const face = (p, f, s) => poly(p.map(v => P(...v)), f, s);
+    const ln = (a, b, col, lw) => line(P(...a), P(...b), col, lw);
+    const quad = (a, b, y, Y, z, Z, col, ed) => face([[a, y, z], [b, y, Z], [b, Y, Z], [a, Y, z]], col, ed);
+
+    for (let j = 46; j >= -3; j--) { const z = j * .89; quad(-2.2, 2.1, -.23, -.23, z, z + .23, '#46504875', '#63716642'); }
+    for (const x of [-.98, 1]) { quad(x, x + .095, -.17, -.17, -4, 52, '#81877988'); ln([x, -.12, -4], [x, -.12, 53], '#abb3a288', 1.8); }
+    for (let j = 0; j < 600; j++) { const z = r() * 35 - 3, x = r() * 7 - 3.5; ln([x, -.24, z], [x + .06 + r() * .12, -.24, z + .05], '#b0b7a12d'); }
+
+    const S = '#9ba99a99';
+    function car(z, L, n) {
+      quad(-1.32, -1.32, .68, 2.84, z, z + L, '#45554b', S);
+      quad(-1.36, -1.36, .74, 1.16, z, z + L, '#38463d', S);
+      quad(-1.34, -1.34, 1.43, 2.62, z, z + L, '#293b33', S);
+      for (const y of [.72, .78, 1.15, 1.23, 1.41, 1.47, 2.62, 2.69, 2.80]) ln([-1.38, y, z], [-1.38, y, z + L], S);
+      for (let j = 0; j < 112; j++) { const a = r() * L; ln([-1.35, .8 + r() * .36, z + a], [-1.35, 1.12 + r() * .07, z + a + .02], '#a2ac9629'); }
+      for (let i = 0; i < 9; i++) {
+        const a = z + .35 + i * (L - .55) / 9, b = a + (L - .55) / 9 * .80;
+        quad(-1.38, -1.38, 1.54, 2.54, a, b, '#111f19', '#a5ac98bb');
+        const lit = n === '07' && i === 3;
+        quad(-1.39, -1.39, 1.62, 2.47, a + .05, b - .06, lit ? '#7b8977' : (i % 3 === 0 ? '#697967' : '#435b4c'));
+        if (lit) {
+          const [sx, sy] = P(-1.39, 1.98, (a + b) * .5);
+          const k = 1 / (1 + (a + b) * .049);
+          c.fillStyle = '#0d1512dd';
+          c.fillRect(sx - 9 * k, sy - 16 * k, 18 * k, 12 * k);
+          c.fillRect(sx - 12 * k, sy - 4 * k, 24 * k, 22 * k);
+        }
+        for (let j = 0; j < 16; j++) {
+          const v = a + .06 + r() * Math.max(.05, b - a - .16);
+          ln([-1.40, 1.68 + r() * .4, v], [-1.40, 2.40, v + .03], `rgba(182,193,166,${r() * .26})`);
+        }
+        ln([-1.4, 2.26, a], [-1.4, 2.26, b], '#c0c5ae99');
+        ln([-1.39, .77, a - .05], [-1.39, 2.66, a - .05], '#aeb5a27f');
+        for (let k = 0; k < 8; k++) { const [x, y] = P(-1.4, .85 + k * .21, a - .07); oval(x, y, .9, .9, '#c4c6b09c'); }
+      }
+      quad(-1.22, -1.22, .39, .68, z + .02, z + L - .05, '#141e18', S);
+      for (const a of [z + 1, z + 1.85, z + L - 1.6, z + L - 2.45]) {
+        const [x, y] = P(-1.07, .27, a), k = 1 / (1 + a * .098);
+        oval(x, y, 13 * k, 26 * k, '#0b120f');
+        oval(x, y, 8 * k, 17 * k, '#5e6a58');
+        oval(x, y, 5 * k, 12 * k, '#19241d');
+      }
+      quad(-1.32, -1.32, .4, .52, z + .56, z + L - .56, '#2c3930', S);
+      const roof = [];
+      for (let i = 0; i <= 26; i++) {
+        const a = i / 26 * Math.PI, x = -1.38 * Math.cos(a), y = 2.78 + .54 * Math.sin(a);
+        roof.push([x, y]);
+        if (i) {
+          const [xx, yy] = roof[i - 1];
+          face([[xx, yy, z], [x, y, z], [x, y, z + L], [xx, yy, z + L]], `rgb(${65 + Math.round(30 * Math.sin(a))},${78 + Math.round(30 * Math.sin(a))},${69 + Math.round(29 * Math.sin(a))})`);
+          ln([x, y, z], [x, y, z + L], '#b9bea54a', .65);
+        }
+      }
+      for (let j = 0; j < 15; j++) { const a = z + j * L / 15; for (let k = 1; k < roof.length; k++) ln([...roof[k - 1], a], [...roof[k], a], '#29392faa', 1.1); }
+      face([[-1.32, .71, z], [1.32, .71, z], ...roof.slice().reverse().map(v => [...v, z])], '#334239', S);
+      for (let j = 0; j < 290; j++) { const x = r() * 2.52 - 1.26, y = .75 + r() * 2.02; ln([x, y, z], [x + .015, y + .04 + r() * .17, z], '#aeb89f2c', .7); }
+      for (const y of [.78, 1, 1.1, 2.7, 2.75]) ln([-1.31, y, z], [1.31, y, z], '#97a58c77');
+      quad(-.54, .55, .72, 2.69, z - .012, z - .012, '#1c2a23', '#bec1aa');
+      quad(-.39, .40, 1.57, 2.45, z - .03, z - .03, '#718173', '#bfc4ad');
+      quad(-.34, .35, 1.63, 2.38, z - .04, z - .04, '#1b2c25');
+      for (let j = 0; j < 25; j++) { const x = r() * .62 - .30, y = 1.65 + r() * .57; ln([x, y, z - .05], [x + .04, y + .1, z - .05], '#899d8b53'); }
+      for (const s of [-1, 1]) {
+        quad(s * .71, s * 1.17, 1.67, 2.54, z - .02, z - .02, '#14231c', '#a0aa94');
+        ln([s * .93, 1.7, z - .02], [s * .93, 2.5, z - .02], '#929e8888');
+        const [x, y] = P(s * 1.05, 1.4, z - .04), k = 1 / (1 + z * .098);
+        oval(x, y, 16 * k, 16 * k, 'rgba(161,18,24,0.20)');
+        oval(x, y, 7 * k, 6 * k, '#141a14');
+        oval(x, y, 3.8 * k, 3.2 * k, '#a11218');
+        ln([s * 1.19, 1.52, z - .05], [s * 1.19, .76, z - .05], S, 2);
+      }
+      quad(-.40, .41, 2.78, 3.06, z - .02, z - .02, '#17271e', '#aab69e');
+      const [tx, ty] = P(0, 2.83, z - .04);
+      c.textAlign = 'center';
+      c.fillStyle = '#c3c4aa';
+      c.font = `${17 / (1 + z * .098)}px Georgia`;
+      c.fillText(n, tx, ty);
+      quad(-1.31, 1.32, .55, .75, z - .07, z - .07, '#1c2821', S);
+      for (const y of [.25, .39, .52]) quad(-.54, .54, y, y + .056, z - .27, z - .27, '#677463', S);
+    }
+    car(12.45, 12, '06');
+    car(.0, 12, '07');
+
+    for (let j = 0; j < 1000; j++) { const x = 200 + r() * 730, y = 62 + r() * 472; line([x, y], [x - 1 - r() * 2, y + 2 + r() * 10], `rgba(194,204,182,${r() * .085})`, .7); }
+    const ink = '#9ba49182';
+    for (const [x, y, s, k] of [[225, 124, 1, 1], [909, 124, -1, 1], [909, 527, -1, -1]]) { line([x, y], [x + 13 * s, y], ink); line([x, y], [x, y + 13 * k], ink); }
+    line([744, 168], [791, 117], ink);
+    line([791, 117], [873, 117], ink);
+    c.fillStyle = '#a1aa99';
+    c.textAlign = 'left';
+    c.font = '11px monospace';
+    c.fillText('PLATE / 07 · CASE 013', 793, 109);
+    const fade = c.createLinearGradient(0, 0, 340, 0);
+    fade.addColorStop(0, '#101513');
+    fade.addColorStop(1, '#10151300');
+    c.fillStyle = fade;
+    c.fillRect(0, 0, 340, 620);
+  }
+  new ResizeObserver(draw).observe(el);
+  draw();
+})();
+</script>
+
+<script type="module">
+const SHOW_DEBUG_TIME = false, DARK_BLOOD = '#6E0B0F', BLOOD = '#A11218', HOT_RED = '#FF1E1E';
+
+function makeCar(T, scene, R, world) {
+  const pi = Math.PI, V = (x, y, z) => new T.Vector3(x, y, z), TAU = 2 * pi;
+  let seed = 0x97e401;
+  const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+
+  function canvas(w, h, draw, pixel = false) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    draw(c.getContext('2d'), w, h);
+    const tex = new T.CanvasTexture(c);
+    tex.colorSpace = T.SRGBColorSpace;
+    if (pixel) {
+      tex.magFilter = T.NearestFilter;
+      tex.minFilter = T.NearestFilter;
+      tex.generateMipmaps = false;
+    } else {
+      tex.anisotropy = 4;
+    }
+    return tex;
+  }
+
+  // Continuous 256x256 micro-grain normal map.
+  const size = 256, heights = new Float32Array(size * size);
+  for (let i = 0; i < heights.length; i++) heights[i] = rnd() * 0.43 + 0.12 * Math.sin(TAU * (i % size) * 39 / size);
+  const normalData = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const i = 4 * (y * size + x), h = (a, b) => heights[(a & 255) + 256 * (b & 255)];
+    const v = V(h(x - 1, y) - h(x + 1, y), h(x, y - 1) - h(x, y + 1), 1).normalize();
+    normalData[i] = (v.x + 1) * 127.5; normalData[i + 1] = (v.y + 1) * 127.5; normalData[i + 2] = (v.z + 1) * 127.5; normalData[i + 3] = 255;
+  }
+  const micro = new T.DataTexture(normalData, size, size);
+  micro.wrapS = micro.wrapT = T.RepeatWrapping;
+  micro.magFilter = T.LinearFilter; micro.minFilter = T.LinearMipmapLinearFilter;
+  micro.generateMipmaps = true; micro.needsUpdate = true;
+
+  const mat = (color, roughness = .65, metalness = .1, opts = {}) => new T.MeshStandardMaterial({ color, roughness, metalness, ...opts });
+  const grain = n => ({ normalMap: micro, normalScale: new T.Vector2(n, n) });
+
+  const enamelMap = canvas(256, 256, (c, w, h) => {
+    c.fillStyle = '#c5cbbe'; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 7200; i++) { c.fillStyle = rnd() > .49 ? 'rgba(235,235,216,.12)' : 'rgba(38,48,44,.09)'; c.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 3, 1); }
+    for (let i = 0; i < 52; i++) { c.fillStyle = 'rgba(72,62,48,.09)'; c.fillRect(rnd() * w, rnd() * h, .5 + rnd() * 1.5, 2 + rnd() * 23); }
+  });
+  enamelMap.wrapS = enamelMap.wrapT = T.RepeatWrapping;
+
+  const paint = mat(0x455854, .58, .16, { map: enamelMap, ...grain(.18) });
+  const panel = mat(0x1f2d2c, .56, .22, { map: enamelMap, ...grain(.24) });
+  const darkCeiling = mat(0x242d2c, .76, .12, { map: enamelMap, ...grain(.22) });
+  const brass = mat(0x8e7446, .38, .65, grain(.11));
+  const alloy = mat(0x4c5553, .42, .56, grain(.14));
+  const darkIron = mat(0x141a1b, .50, .45, grain(.18));
+  const wood = mat(0x32211a, .48, .12, { map: enamelMap, ...grain(.20) });
+  const steel = mat(0xb2bcc0, .20, .90, grain(.08));
+
+  const clothMap = canvas(256, 256, (c, w, h) => {
+    c.fillStyle = '#253f37'; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 256; i += 2) { c.fillStyle = i % 6 ? 'rgba(13,22,19,.24)' : 'rgba(95,122,106,.20)'; c.fillRect(i, 0, 1, h); c.fillRect(0, i, w, 1); }
+    for (let k = -8; k < 12; k++) for (let j = 0; j < 16; j++) {
+      const x = k * 32 + (j % 2) * 16, y = j * 16;
+      c.strokeStyle = 'rgba(15,28,23,.58)'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 9, y); c.lineTo(x, y + 5); c.lineTo(x + 9, y); c.stroke();
+    }
+    for (let i = 0; i < 4000; i++) { c.fillStyle = rnd() > .6 ? 'rgba(128,150,136,.14)' : 'rgba(10,16,14,.16)'; c.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 3, 1); }
+  });
+  clothMap.wrapS = clothMap.wrapT = T.RepeatWrapping; clothMap.repeat.set(2, 2);
+
+  const cloth = mat(0x1b332d, .85, .02, { map: clothMap, ...grain(.48) });
+  const velvetCurtain = mat(0x112320, .90, .01, { map: clothMap, ...grain(.40), side: T.DoubleSide });
+  const welt = mat(0x23302b, .82, .03);
+  const hide = mat(0x26201a, .64, .08, { map: enamelMap, ...grain(.36) });
+  const linenMat = mat(0x837e70, .92, .01, { map: clothMap, ...grain(.22) });
+
+  const staticCar = new T.Group();
+  staticCar.name = 'StarRailExpress | Carriage 07';
+  scene.add(staticCar);
+
+  const buckets = new Map(), tmp = new T.Object3D();
+  let parent = staticCar;
+
+  function applyWarp(g, amp = 0.0042) {
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      const bow = Math.sin(z * 0.45 + 0.4) * amp + Math.cos(x * 1.4 + z * 0.8) * amp * 0.45;
+      pos.setX(i, x + bow * (0.4 + 0.6 * Math.min(1, Math.abs(y) / 2.34)));
+      pos.setY(i, y + Math.sin(z * 0.52) * amp * 0.6);
+    }
+    g.computeVertexNormals();
+    return g;
+  }
+
+  function emit(g, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1, warp = 0) {
+    tmp.position.set(x, y, z); tmp.rotation.set(rx, ry, rz); tmp.scale.set(sx, sy, sz);
+    tmp.updateMatrix(); g.applyMatrix4(tmp.matrix);
+    if (warp > 0) applyWarp(g, warp);
+    if (g.index) { const o = g; g = g.toNonIndexed(); o.dispose(); }
+    g.clearGroups();
+    if (!buckets.has(m)) buckets.set(m, []);
+    buckets.get(m).push(g);
+  }
+
+  function flush(cast = true, recv = true) {
+    for (const [m, gs] of buckets) {
+      const g = mergeGeometries(gs, false);
+      const mesh = new T.Mesh(g, m);
+      mesh.castShadow = cast && !m.transparent;
+      mesh.receiveShadow = recv;
+      parent.add(mesh);
+      for (const q of gs) q.dispose();
+    }
+    buckets.clear();
+  }
+
+  const box = (x, y, z, w, h, d, m, rx = 0, ry = 0, rz = 0, warp = 0) => emit(new T.BoxGeometry(w, h, d, warp ? 8 : 1, warp ? 4 : 1, warp ? 24 : 1), m, x, y, z, rx, ry, rz, 1, 1, 1, warp);
+  const orb = (x, y, z, a, b, c, m, rx = 0, ry = 0, rz = 0) => emit(new T.SphereGeometry(1, 16, 12), m, x, y, z, rx, ry, rz, a, b, c);
+  function rod(x, y, z, X, Y, Z, r, m, r2 = r, s = 10) {
+    const a = V(x, y, z), b = V(X, Y, Z), axis = b.sub(a), len = axis.length();
+    const g = new T.CylinderGeometry(r2, r, len, s);
+    g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0, 1, 0), axis.normalize()));
+    emit(g, m, (x + X) / 2, (y + Y) / 2, (z + Z) / 2);
+  }
+  function contour(p, x, y, w, h, r) {
+    const l = x - w / 2, b = y - h / 2, R = l + w, u = b + h;
+    r = Math.min(w / 2, h / 2, r);
+    p.moveTo(l + r, b); p.lineTo(R - r, b); p.quadraticCurveTo(R, b, R, b + r);
+    p.lineTo(R, u - r); p.quadraticCurveTo(R, u, R - r, u);
+    p.lineTo(l + r, u); p.quadraticCurveTo(l, u, l, u - r);
+    p.lineTo(l, b + r); p.quadraticCurveTo(l, b, l + r, b); p.closePath();
+    return p;
+  }
+  const rect = (w, h, r) => contour(new T.Shape(), 0, 0, w, h, r);
+  function extrusion(shape, d, b = 0) {
+    const g = new T.ExtrudeGeometry(shape, { depth: d, curveSegments: 5, bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelSegments: 2 });
+    g.translate(0, 0, -d / 2);
+    return g;
+  }
+  const slab = (x, y, z, w, h, d, r, m, rx = 0, ry = 0, rz = 0, b = .008) => emit(extrusion(rect(w, h, r), d, b), m, x, y, z, rx, ry, rz);
+  function ring(x, y, z, w, h, r, l, d, m, ry = 0) {
+    const sh = rect(w, h, r);
+    sh.holes.push(contour(new T.Path(), 0, 0, w - 2 * l, h - 2 * l, Math.max(.006, r - l)));
+    emit(extrusion(sh, d, .002), m, x, y, z, 0, ry);
+  }
+  function turn(x, y, z, profile, m, a = 1, b = 1, rx = 0, rz = 0) {
+    emit(new T.LatheGeometry(profile.map(([r, h]) => new T.Vector2(r, h)), 28), m, x, y, z, rx, 0, rz, a, 1, b);
+  }
+
+  // Enamel murder-mystery signage atlas.
+  const labels = [
+    ['STARRAIL EXPRESS', 'NIGHT SLEEPER   •   EST. 1904'],
+    ['CARRIAGE 07', 'SEALED IN TRANSIT'],
+    ['BLACKWATER', 'VIA ASHFORD   ·   DEP 23:40'],
+    ['EMERGENCY CORD', 'SEAL BROKEN   ·   DO NOT PULL'],
+    ['VESTIBULE', 'LOCKED FROM INSIDE'],
+    ['CASE 013', 'MANIFEST: 13 BOARDED'],
+    ['EMERGENCY', 'LAST CAR — NO PASSAGE'],
+    ['23:57  ›  ██████', 'FINAL STOP   •   UNLISTED']
+  ];
+  const signage = canvas(1024, 512, (c) => {
+    labels.forEach(([a, b], i) => {
+      const x = (i % 2) * 512, y = (i >> 1) * 128;
+      c.save(); c.translate(x, y);
+      c.fillStyle = i === 6 ? '#531b1d' : '#1b2827';
+      c.fillRect(0, 0, 512, 128);
+      c.strokeStyle = '#b4a985'; c.lineWidth = 2; c.strokeRect(7, 7, 498, 114);
+      c.lineWidth = 1; c.strokeRect(12, 12, 488, 104);
+      c.textAlign = 'center'; c.fillStyle = '#e5dcc2';
+      c.font = `bold ${a.length > 13 ? 36 : 44}px Georgia,serif`;
+      c.fillText(a, 256, 64, 460);
+      c.fillStyle = '#c2b38e'; c.font = '18px monospace'; c.fillText(b, 256, 96);
+      for (const X of [20, 492]) for (const Y of [20, 108]) {
+        c.beginPath(); c.arc(X, Y, 3.8, 0, TAU); c.fill(); c.fillStyle = '#9b8f74';
+      }
+      c.restore();
+    });
+  });
+  const ink = mat(0xffffff, .52, .14, { map: signage });
+  function sign(i, x, y, z, w, h, ang = 0) {
+    const g = new T.PlaneGeometry(w, h), uv = g.attributes.uv;
+    for (let j = 0; j < uv.count; j++) uv.setXY(j, (i % 2 + .004 + uv.getX(j) * .992) / 2, 1 - ((i >> 1) + .01 + (1 - uv.getY(j)) * .98) / 4);
+    emit(g, ink, x, y, z, 0, ang);
+  }
+
+  // Narrowed aisle runner carpet (x = -0.38..+0.38) + wet bootprints.
+  const floorTex = canvas(448, 1920, (c, w, h) => {
+    c.fillStyle = '#363834'; c.fillRect(0, 0, w, h);
+    for (let j = 0; j < 28; j++) {
+      const v = 34 + Math.floor(rnd() * 16);
+      c.fillStyle = `rgb(${v + 3},${v + 4},${v + 2})`;
+      c.fillRect(j * 16, 0, 15, h);
+      c.fillStyle = 'rgba(185,180,164,.10)'; c.fillRect(j * 16 + 1, 0, 1, h);
+      for (let y = (j * 171) % 288; y < h; y += 288) c.fillRect(j * 16, y, 15, 1);
+    }
+    for (let i = 0; i < 24000; i++) {
+      c.fillStyle = rnd() > .52 ? 'rgba(196,192,178,.09)' : 'rgba(6,12,11,.15)';
+      c.fillRect(rnd() * w, rnd() * h, .4 + rnd(), 2 + rnd() * 14);
+    }
+    // Deep-teal & oxidized-gold woven aisle runner carpet (narrowed corridor).
+    c.fillStyle = '#152522'; c.fillRect(162, 20, 124, h - 40);
+    c.fillStyle = '#5c4d32'; c.fillRect(164, 20, 4, h - 40); c.fillRect(280, 20, 4, h - 40);
+    c.strokeStyle = 'rgba(148,125,78,.32)'; c.lineWidth = 2;
+    for (let y = 36; y < h - 40; y += 36) {
+      c.beginPath(); c.moveTo(224, y - 12); c.lineTo(252, y); c.lineTo(224, y + 12); c.lineTo(196, y); c.closePath(); c.stroke();
+    }
+    for (const z of [-3, -1, 1, 3, 5]) for (const s of [-1, 1]) {
+      const x = w * (.5 + s * .30), y = (z + 6) * h / 12;
+      c.save(); c.translate(x, y); c.scale(1, .83);
+      const g = c.createRadialGradient(0, 0, 13, 0, 0, 114);
+      g.addColorStop(0, 'rgba(6,10,9,.88)'); g.addColorStop(.63, 'rgba(14,18,16,.52)'); g.addColorStop(1, 'transparent');
+      c.fillStyle = g; c.fillRect(-115, -115, 230, 230); c.restore();
+    }
+    for (let step = 0; step < 12; step++) {
+      const bz = 0.72 - step * 0.56, bx = 0.25 - Math.min(1, step / 4) * 0.17 + (step % 2 ? -0.06 : 0.06);
+      const px = (bx / 2.8 + 0.5) * w, py = (1 - (bz + 6) / 12) * h;
+      const fade = Math.max(0.10, 0.44 - step * 0.025);
+      c.save(); c.translate(px, py); c.rotate(step % 2 ? 0.08 : -0.06);
+      c.fillStyle = `rgba(12, 8, 9, ${fade})`;
+      c.beginPath(); c.ellipse(0, -8, 6.5, 13, 0, 0, TAU); c.fill();
+      c.beginPath(); c.ellipse(0, 10, 5.5, 7.5, 0, 0, TAU); c.fill();
+      c.restore();
+    }
+    for (const x of [160, 288]) { c.fillStyle = '#6e5e3f'; c.fillRect(x, 0, 2, h); c.fillStyle = '#242723'; c.fillRect(x + 2, 0, 2, h); }
+  });
+  const floorMat = mat(0xffffff, .68, .12, { map: floorTex, ...grain(.36) });
+  emit(new T.PlaneGeometry(2.8, 12, 8, 24), floorMat, 0, .002, 0, -pi / 2, 0, 0, 1, 1, 1, .002);
+  box(0, -.071, 0, 2.8, .14, 12, darkIron, 0, 0, 0, .003);
+
+  const sconceMat = mat(0xf0b872, .3, .05, { emissive: 0xd99b52, emissiveIntensity: 1.15 });
+  const stationZ = [-5, -3, -1, 1, 3, 5];
+  for (const s of [-1, 1]) {
+    const wall = contour(new T.Shape(), 0, 1.18, 12, 2.36, .02);
+    for (const z of stationZ) wall.holes.push(contour(new T.Path(), z, 1.56, 1.46, .84, .10));
+    emit(extrusion(wall, .044), paint, s * 1.378, 0, 0, 0, -pi / 2, 0, 1, 1, 1, .0035);
+    for (const z of stationZ) {
+      ring(s * 1.352, 1.56, z, 1.56, .94, .14, .046, .026, darkIron, -pi / 2);
+      ring(s * 1.331, 1.56, z, 1.515, .90, .12, .026, .014, alloy, -pi / 2);
+      slab(s * 1.335, .57, z, 1.89, .88, .023, .052, panel, 0, -pi / 2);
+      ring(s * 1.314, .57, z, 1.75, .72, .045, .009, .011, alloy, -pi / 2);
+      box(s * 1.315, 1.10, z, .085, .029, 1.61, brass);
+      box(s * 1.302, 1.07, z, .102, .033, 1.64, wood);
+      for (const d of [-.79, .79]) for (const y of [1.20, 1.90]) orb(s * 1.325, y, z + d, .009, .014, .014, brass);
+
+      // Thick pleated velvet curtains flanking each window bay.
+      rod(s * 1.32, 1.93, z - .82, s * 1.32, 1.93, z + .82, .008, brass);
+      for (const sideCurt of [-1, 1]) {
+        const cz = z + sideCurt * .68;
+        box(s * 1.29, 1.52, cz, .065, .78, .22, velvetCurtain);
+        box(s * 1.27, 1.52, cz - sideCurt * .04, .045, .78, .07, velvetCurtain);
+        box(s * 1.28, 1.46, cz - sideCurt * .02, .068, .018, .18, brass);
+      }
+    }
+    box(s * 1.302, .083, 0, .09, .13, 11.98, darkIron);
+    box(s * 1.325, 1.96, 0, .055, .032, 11.96, wood);
+
+    // Heavy enclosed upper sleeping-berth / luggage soffit cabinets squeezing upper headroom to x = +/-0.76, y = 1.94..2.32.
+    box(s * 1.05, 2.13, 0, .58, .38, 11.86, panel, 0, 0, 0, .002);
+    box(s * .765, 1.955, 0, .05, .045, 11.86, wood);
+    box(s * .755, 2.13, 0, .022, .30, 11.84, wood);
+    for (let z = -5.5; z <= 5.5; z += 1.0) {
+      box(s * .745, 2.13, z, .024, .36, .045, darkIron);
+      box(s * .74, 1.99, z + .45, .018, .036, .024, brass);
+    }
+    // Exposed dark-iron overhead brake/steam pipes & hanging leather grab-straps along aisle edge.
+    rod(s * .66, 2.18, -5.85, s * .66, 2.18, 5.85, .018, darkIron);
+    for (const gz of [-4.5, -2.5, -0.5, 1.5, 3.5]) {
+      rod(s * .66, 2.18, gz, s * .66, 1.94, gz, .009, hide);
+      ring(s * .66, 1.85, gz, .065, .14, .025, .012, .016, hide, pi / 2);
+      box(s * .66, 1.93, gz, .024, .024, .024, brass);
+    }
+
+    for (const z of [-4, -2, 0, 2, 4]) {
+      box(s * 1.343, 1.52, z, .032, .94, .079, creamOrPanel());
+      sign((Math.abs(z) + Number(s > 0)) % 4, s * 1.323, 1.56, z, .34, .09, -s * pi / 2);
+      // Art-Deco wall sconces on window mullions.
+      slab(s * 1.325, 1.76, z, .06, .14, .022, .012, brass, 0, -s * pi / 2);
+      rod(s * 1.31, 1.74, z, s * 1.25, 1.77, z, .009, brass);
+      turn(s * 1.25, 1.82, z, [[0, -.04], [.034, -.03], [.042, .01], [.028, .04], [0, .045]], sconceMat);
+    }
+  }
+  function creamOrPanel() { return mat(0x6c7570, .64, .14); }
+
+  // Lowered dark ceiling (y = 2.34) + heavy transverse bulkhead arches every 1.5m protruding down to y = 2.10.
+  box(0, 2.37, 0, 2.69, .06, 12, darkCeiling, 0, 0, 0, .004);
+  for (const az of [-5.25, -3.75, -2.25, -0.75, 0.75, 2.25, 3.75, 5.25]) {
+    box(0, 2.22, az, 2.56, .24, .11, wood);
+    box(0, 2.10, az, 2.56, .028, .125, darkIron);
+    for (const s of [-1, 1]) {
+      box(s * 1.14, 2.02, az, .32, .16, .09, wood, 0, 0, s * .42);
+      for (const rx of [-.65, -.25, .25, .65]) orb(rx, 2.10, az + .055, .011, .011, .008, brass);
+    }
+  }
+  for (const x of [-.34, .34]) box(x, 2.33, 0, .022, .024, 11.94, darkIron);
+
+  // Overhead brass emergency pull-cord + snapped dangling cord near Seat 07-A.
+  rod(.72, 2.04, -5.85, .72, 2.04, 0.90, .004, brass);
+  rod(.72, 2.04, 1.35, .72, 2.04, 5.85, .004, brass);
+  rod(.72, 2.04, 0.90, .71, 1.72, 0.98, .004, mat(BLOOD, .6, .1));
+  rod(.71, 1.72, 0.98, .73, 1.52, 1.04, .004, mat(BLOOD, .6, .1));
+  turn(.73, 1.50, 1.04, [[0, -.02], [.014, -.015], [.011, .015], [0, .02]], brass);
+
+  // Semi-transparent wired vestibule glass looking into Car 06 & swaying gangway.
+  const wireGlass = canvas(256, 256, (c, w, h) => {
+    c.clearRect(0, 0, w, h);
+    c.fillStyle = 'rgba(22,38,42,0.44)'; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < w; i += 6) { c.fillStyle = `rgba(186,200,198,${.06 + rnd() * .10})`; c.fillRect(i, 0, 1, h); }
+    c.strokeStyle = 'rgba(11,24,24,.68)'; c.lineWidth = 1.5;
+    for (let j = -256; j < 512; j += 29) { c.beginPath(); c.moveTo(j, 0); c.lineTo(j + 256, 256); c.moveTo(j + 256, 0); c.lineTo(j, 256); c.stroke(); }
+    c.textAlign = 'center'; c.font = 'bold 68px Georgia, serif';
+    c.strokeStyle = 'rgba(13,28,32,.75)'; c.lineWidth = 2; c.strokeText('07', 128, 154);
+    c.fillStyle = 'rgba(222,224,208,.75)'; c.fillText('07', 127, 153);
+    c.strokeStyle = 'rgba(218,222,210,.52)'; c.lineWidth = 1; c.strokeRect(56, 86, 144, 82);
+  });
+  const vestibule = mat(0x9cb1b6, .24, .18, { map: wireGlass, transparent: true, opacity: .64, side: T.DoubleSide });
+  const frostedDivider = mat(0x6e8484, .38, .10, { transparent: true, opacity: .38, side: T.DoubleSide });
+
+  for (const s of [-1, 1]) {
+    const z = s * 5.95, f = -s;
+    for (const k of [-1, 1]) {
+      box(k * .96, 1.18, z, .88, 2.36, .075, panel);
+      slab(k * .95, 1.35, z + f * .045, .72, 1.56, .035, .065, paint);
+      ring(k * .945, 1.36, z + f * .075, .62, 1.44, .045, .012, .008, alloy);
+      box(k * .545, 1.08, z + f * .068, .058, 2.16, .065, alloy);
+    }
+    box(0, 2.22, z, 1.12, .30, .08, paint); box(0, 2.08, z + f * .047, 1.12, .07, .095, alloy);
+    box(0, .61, z, .99, 1.22, .06, wood);
+    box(-.43, 1.66, z, .14, .92, .06, wood);
+    box(.43, 1.66, z, .14, .92, .06, wood);
+    box(0, 2.04, z, .99, .18, .06, wood);
+    ring(0, 1.62, z + f * .077, .66, .65, .085, .038, .03, brass);
+    emit(new T.PlaneGeometry(.587, .58), vestibule, 0, 1.62, z + f * .01, 0, s < 0 ? 0 : pi);
+    ring(0, .565, z + f * .078, .77, .71, .06, .021, .015, alloy);
+    sign(4, 0, 1.175, z + f * .09, .5, .122, s < 0 ? 0 : pi);
+    sign(5, .94, 1.52, z + f * .101, .58, .145, s < 0 ? 0 : pi);
+    sign(2, 0, 2.22, z + f * .047, .85, .19, s < 0 ? 0 : pi);
+    slab(-.383, 1.017, z + f * .082, .075, .25, .033, .021, brass);
+    rod(-.381, 1.069, z + f * .106, -.381, 1.069, z + f * .17, .023, brass);
+    rod(-.381, 1.069, z + f * .17, -.237, 1.069, z + f * .17, .021, brass);
+    for (let j = 0; j < 6; j++) box(.94, .82 + j * .026, z + f * .083, .38, .012, .025, darkIron);
+    for (let j = 0; j < 7; j++) box(0, .014, z + f * (.02 + j * .028), 1, .023, .012, alloy);
+  }
+  const rearGlow = mat(0xc78259, .3, .04, { emissive: 0xf09150, emissiveIntensity: .8 });
+  slab(-.95, 1.88, -5.848, .23, .074, .028, .018, rearGlow);
+  sign(6, -.95, 1.72, -5.847, .46, .115);
+  sign(7, 1.295, 1.90, .98, .78, .18, -pi / 2);
+
+  // Connecting bellows gangway & Car 06 corridor silhouette.
+  for (let i = 0; i < 6; i++) ring(0, 1.18, -6.08 - i * .21, 1.14, 2.05, .10, .08, .09, darkIron);
+  box(0, 0, -6.65, 1.12, .06, 1.32, alloy);
+  box(0, .01, -10.65, 2.6, .08, 6.7, darkIron);
+  box(0, 2.36, -10.65, 2.6, .08, 6.7, darkIron);
+  for (const s of [-1, 1]) {
+    box(s * 1.32, 1.18, -10.65, .08, 2.34, 6.7, panel);
+    for (const cz of [-8.8, -10.8, -12.8]) {
+      slab(s * .85, .50, cz, .76, .52, .08, .06, cloth, -pi / 2);
+      slab(s * .85, .85, cz + .26, .76, .76, .08, .06, cloth, .1);
+    }
+  }
+  const car6Light = new T.PointLight(0xd99b52, 1.4, 5.2, 2);
+  car6Light.position.set(0, 2.15, -10.5);
+  scene.add(car6Light);
+  turn(0, 2.24, -10.5, [[0, -.09], [.09, -.07], [.12, 0], [0, .03]], sconceMat);
+
+  // Narrowed corridor (~0.80m aisle) & tall high-backed enclosed sleeper booths (y up to 1.48m + partitions up to 1.94m).
+  for (const z of [-3, -1, 1, 3, 5]) for (const s of [-1, 1]) {
+    const x = s * .85;
+    slab(x, .035, z, .55, .40, .041, .045, darkIron, -pi / 2);
+    box(x, .239, z, .28, .39, .24, darkIron);
+    slab(x, .417, z, .78, .58, .071, .085, wood, -pi / 2);
+    slab(x, .50, z, .76, .55, .084, .085, cloth, -pi / 2, 0, 0, .024);
+    slab(x, .455, z, .77, .56, .018, .079, welt, -pi / 2);
+    // Tall high-backed booth seat rising to y=1.48m.
+    slab(x, .94, z + .294, .80, 1.02, .069, .065, wood, .08);
+    slab(x, .95, z + .242, .76, .96, .085, .055, cloth, .08, 0, 0, .018);
+    turn(x, 1.44, z + .29, [[0, -.36], [.046, -.34], [.054, -.25], [.049, 0], [.054, .25], [.046, .34], [0, .36]], hide, 1, 1.18, 0, pi / 2);
+    for (let j = -3; j <= 3; j++) {
+      const X = x + j * .10;
+      rod(X, .505, z + .14, X, 1.38, z + .22, .0052, welt);
+    }
+    for (const k of [-1, 1]) {
+      const X = x + .39 * k;
+      rod(X, .43, z + .19, X, .774, z + .19, .018, alloy);
+      rod(X, .545, z - .17, X, .729, z - .17, .014, alloy);
+      rod(X, .729, z - .17, X, .774, z + .19, .021, brass);
+      slab(X, .76, z - .003, .046, .352, .033, .022, wood, -pi / 2 - .09);
+    }
+  }
+  // Heavy booth partition walls (z = -4, -2, 0, 2, 4; x = +/-0.44..+/-1.34) + floor-to-ceiling stanchion poles + threshold curtains.
+  for (const z of [-4, -2, 0, 2, 4]) for (const s of [-1, 1]) {
+    box(s * .89, .74, z, .90, 1.48, .055, wood);
+    box(s * .89, .74, z, .78, 1.24, .068, panel);
+    ring(s * .89, 1.71, z, .84, .44, .03, .035, .045, wood);
+    emit(new T.PlaneGeometry(.76, .36), frostedDivider, s * .89, 1.71, z);
+    rod(s * .43, 0, z, s * .43, 2.34, z, .018, brass);
+    // Partially drawn threshold curtain squeezing aisle entrance.
+    box(s * .52, 1.08, z + .055, .18, 1.66, .045, velvetCurtain);
+    box(s * .51, .92, z + .055, .19, .022, .055, brass);
+  }
+
+  // Hero & bay tables + murder-mystery props.
+  const tableShadeMat = mat(0x284539, .35, .15, { emissive: 0x3a644b, emissiveIntensity: .35, side: T.DoubleSide });
+  function addTableLamp(tx, ty, tz) {
+    turn(tx, ty, tz, [[0, 0], [.058, 0], [.042, .025], [.016, .04], [.014, .22], [.024, .24], [0, .25]], brass);
+    turn(tx, ty + .21, tz, [[.045, .11], [.105, .02], [.112, 0], [.098, 0], [.042, .09]], tableShadeMat);
+    orb(tx, ty + .20, tz, .024, .032, .024, sconceMat);
+  }
+  // 1. Hero Side Table (x=1.05, y=0.74, z=0.30)
+  slab(1.05, .74, .30, .56, .48, .028, .045, wood, -pi / 2, 0, 0, .005);
+  box(1.05, .723, .30, .54, .014, .46, brass);
+  slab(1.05, .756, .30, .38, .36, .003, .01, linenMat, -pi / 2, 0, 0, .001);
+  rod(1.30, .725, .14, 1.00, .45, .14, .014, alloy);
+  rod(1.30, .725, .46, 1.00, .45, .46, .014, alloy);
+  addTableLamp(1.16, .756, .16);
+  const stainMat = mat(0x16090a, .18, .05, { transparent: true, opacity: .78 });
+  emit(new T.RingGeometry(.026, .042, 24), stainMat, 1.10, .758, .37, -pi / 2);
+  const crystal = new T.MeshPhysicalMaterial({ color: 0xb9cccb, roughness: .09, metalness: .05, transparent: true, opacity: .55, side: T.DoubleSide });
+  turn(1.12, .788, .36, [[0, -.042], [.032, -.042], [.030, -.033], [.027, -.031], [.034, .048], [.031, .048], [.024, -.027], [0, -.027]], crystal, 1, 1, pi / 2 - .12, .45);
+  const vialMat = new T.MeshPhysicalMaterial({ color: 0x163829, roughness: .16, metalness: .08, transparent: true, opacity: .82 });
+  const corkMat = mat(0x7c6142, .92, .01);
+  turn(1.00, .774, .21, [[0, -.028], [.016, -.028], [.016, .012], [.009, .022], [.011, .029], [.008, .029], [.007, .018], [0, .016]], vialMat, 1, 1, pi / 2, -.62);
+  turn(.95, .765, .17, [[0, -.007], [.008, -.007], [.010, .007], [0, .007]], corkMat, 1, 1, .3, 1.2);
+  const watchTex = canvas(128, 128, (c) => {
+    c.fillStyle = '#e5dcc2'; c.beginPath(); c.arc(64, 64, 60, 0, TAU); c.fill();
+    c.strokeStyle = '#3d3324'; c.lineWidth = 4; c.stroke();
+    for (let i = 0; i < 12; i++) { const a = i * TAU / 12; c.beginPath(); c.moveTo(64 + Math.cos(a) * 44, 64 + Math.sin(a) * 44); c.lineTo(64 + Math.cos(a) * 53, 64 + Math.sin(a) * 53); c.stroke(); }
+    c.strokeStyle = '#141414'; c.lineWidth = 3.5; c.beginPath(); c.moveTo(64, 64); c.lineTo(54, 34); c.stroke();
+    c.lineWidth = 2.5; c.beginPath(); c.moveTo(64, 64); c.lineTo(44, 22); c.stroke();
+    c.fillStyle = DARK_BLOOD; c.beginPath(); c.arc(64, 64, 4, 0, TAU); c.fill();
+  });
+  turn(.98, .760, .40, [[0, -.004], [.030, -.004], [.032, .004], [0, .004]], brass);
+  emit(new T.CircleGeometry(.027, 24), mat(0xffffff, .3, .1, { map: watchTex }), .98, .765, .40, -pi / 2);
+  turn(.95, .784, .40, [[0, -.002], [.028, -.002], [.028, .002], [0, .002]], brass, 1, 1, 0, -1.25);
+
+  // 2. Opposite Bay Table (z = -1.70, x = -1.05) + Gladstone bag + newspaper + teacup + notebook.
+  slab(-1.05, .74, -1.70, .54, .46, .028, .045, wood, -pi / 2, 0, 0, .005);
+  box(-1.05, .723, -1.70, .52, .014, .44, brass);
+  addTableLamp(-1.16, .756, -1.82);
+  turn(-1.02, .76, -1.62, [[0, 0], [.045, 0], [.050, .01], [0, .012]], creamOrPanel());
+  turn(-1.02, .768, -1.62, [[0, 0], [.028, 0], [.036, .045], [0, .046]], creamOrPanel());
+  box(-.96, .762, -1.76, .14, .018, .19, hide, 0, .24, 0);
+  slab(-.86, .61, -1.05, .36, .18, .19, .04, hide, 0, .35, 0);
+  box(-.86, .72, -1.05, .34, .024, .03, brass, 0, .35, 0);
+  const newsTex = canvas(256, 256, (c) => {
+    c.fillStyle = '#cfc8b4'; c.fillRect(0, 0, 256, 256);
+    c.fillStyle = '#252623'; c.fillRect(14, 16, 228, 22);
+    c.fillStyle = '#cfc8b4'; c.font = 'bold 13px Georgia'; c.fillText('MIDNIGHT CHRONICLE', 42, 31);
+    c.fillStyle = '#2a2b28'; c.font = 'bold 17px Georgia'; c.fillText('CAR 07 SEALED', 22, 62);
+    for (let y = 78; y < 236; y += 11) { c.fillStyle = 'rgba(42,43,40,.65)'; c.fillRect(20, y, 96, 4); c.fillRect(132, y, 102, 4); }
+  });
+  emit(new T.PlaneGeometry(.34, .26), mat(0xffffff, .92, 0, { map: newsTex, side: T.DoubleSide }), -.85, .56, -2.96, -pi / 2 + .06, .3, 0);
+
+  // 3. Foreground Bay Table (z = 2.30, x = 1.05) + bowler hat + leaning umbrella + puddle.
+  slab(1.05, .74, 2.30, .54, .46, .028, .045, wood, -pi / 2, 0, 0, .005);
+  box(1.05, .723, 2.30, .52, .014, .44, brass);
+  addTableLamp(1.16, .756, 2.42);
+  turn(.86, .56, 2.95, [[0, 0], [.145, .004], [.102, .02], [.100, .095], [.072, .125], [0, .13]], darkIron);
+  rod(-.46, .02, 2.86, -.54, .82, 2.98, .011, darkIron);
+  rod(-.54, .82, 2.98, -.51, .90, 3.01, .011, wood);
+  emit(new T.CircleGeometry(.095, 20), mat(0x0b1212, .08, .2, { transparent: true, opacity: .65 }), -.45, .004, 2.86, -pi / 2);
+
+  // Far exterior marsh backdrop + passing 3D trackside scenery.
+  const horizon = canvas(1536, 256, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#2a3d47'); g.addColorStop(.52, '#647274'); g.addColorStop(.67, '#45575a'); g.addColorStop(1, '#142022');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    for (let j = 0; j < 3; j++) {
+      c.beginPath(); c.moveTo(0, h);
+      for (let i = 0; i <= w; i += 3) {
+        const v = i / w * TAU;
+        c.lineTo(i, 137 + 10 * j + Math.sin(v * 3 + j) * 3 + Math.sin(v * 7 + j) * 1.8 + Math.sin(v * 19) * .8 - rnd() * (j + 1) * 1.7);
+      }
+      c.lineTo(w, h); c.fillStyle = ['#475b5e', '#3a4c4f', '#293a3c'][j]; c.fill();
+    }
+    for (let i = 0; i < 2000; i++) { c.fillStyle = 'rgba(205,210,198,.05)'; c.fillRect(rnd() * w, 165 + rnd() * 55, 1 + rnd() * 19, .5); }
+  });
+  horizon.wrapS = T.RepeatWrapping; horizon.repeat.x = 2;
+  const farMarsh = new T.MeshBasicMaterial({ map: horizon, color: 0x808c90, fog: true });
+  for (const s of [-1, 1]) emit(new T.PlaneGeometry(280, 54), farMarsh, s * 62, 2, 0, 0, -s * pi / 2);
+  flush(false, false);
+
+  const trackside = [];
+  const pineMat = mat(0x0b1416, .95, 0), poleMat = mat(0x141d20, .6, .4);
+  const amberLamp = mat(0xffa040, .2, 0, { emissive: 0xff8c28, emissiveIntensity: 3.2 });
+  const redSignal = mat(0x8a0d12, .2, 0, { emissive: HOT_RED, emissiveIntensity: 3.5 });
+  for (let i = 0; i < 12; i++) {
+    const g = new T.Group(), side = i % 2 ? 1 : -1;
+    parent = g;
+    if (i % 3 === 0) {
+      rod(0, -1, 0, 0, 5.2, 0, .065, poleMat);
+      box(-.4 * side, 3.8, 0, .9, .06, .06, poleMat);
+      orb(-.75 * side, 3.8, 0, .07, .07, .07, i % 6 === 0 ? redSignal : amberLamp);
+    } else {
+      const h = 3.2 + rnd() * 3.5;
+      rod(0, -.5, 0, 0, h, 0, .08, pineMat, .02, 7);
+      turn(0, h * .35, 0, [[0, h * .65], [.7 + rnd() * .4, 0], [0, 0]], pineMat);
+    }
+    flush(false, false);
+    g.position.set(side * (4.2 + (i % 3) * 1.4), 0, -24 + i * 4);
+    scene.add(g);
+    trackside.push({ g, baseZ: -24 + i * 4 });
+  }
+
+  // Dynamic murder clues: crimson-tipped dagger + brass compartment key 07.
+  const dagger = new T.Group();
+  dagger.name = 'Murder Clues | Crimson-tipped dagger';
+  dagger.position.set(.82, .768, .32); dagger.rotation.set(0, .38, 0);
+  scene.add(dagger); parent = dagger;
+  turn(0, 0, -.085, [[0, -.02], [.009, -.016], [.007, 0], [.007, .055], [.010, .062], [0, .064]], brass, 1, 1, pi / 2);
+  box(0, 0, -.015, .042, .006, .008, brass);
+  box(0, 0, .046, .013, .0028, .112, steel);
+  const smearMat = mat(DARK_BLOOD, .22, .12);
+  box(0, .0016, .088, .011, .0012, .048, smearMat);
+  orb(0, 0, .112, .006, .0016, .018, smearMat);
+  flush(true, true);
+
+  const brassKey = new T.Group();
+  brassKey.name = 'Murder Clues | Compartment 07 key';
+  brassKey.position.set(.84, .765, .19); brassKey.rotation.set(0, -.52, 0);
+  scene.add(brassKey); parent = brassKey;
+  turn(0, 0, -.026, [[.011, -.003], [.014, 0], [.011, .003]], brass, 1, 1, 0, 0);
+  rod(0, 0, -.013, 0, 0, .034, .0028, brass);
+  box(.006, 0, .025, .011, .003, .012, brass);
+  box(.006, 0, .015, .007, .003, .005, brass);
+  slab(-.012, 0, -.044, .024, .014, .003, .003, smearMat, -pi / 2);
+  flush(true, true);
+
+  // Stylized noir blocky / voxel character textures (pixel-shaded NearestFilter, zero painted eyes/mouth).
+  const voxelTex = (baseHex, accentHex, seamHex) => canvas(64, 64, (c) => {
+    c.fillStyle = baseHex; c.fillRect(0, 0, 64, 64);
+    for (let y = 0; y < 64; y += 4) for (let x = 0; x < 64; x += 4) {
+      const n = rnd();
+      c.fillStyle = n > .68 ? accentHex : (n < .22 ? seamHex : baseHex);
+      c.fillRect(x, y, 4, 4);
+    }
+    c.fillStyle = seamHex;
+    c.fillRect(30, 0, 4, 64);
+  }, true);
+  const vCoatTex = voxelTex('#1f2528', '#293135', '#131719');
+  const vTrouserTex = voxelTex('#181c1e', '#202629', '#101315');
+  const vSkinTex = voxelTex('#252725', '#2b2d2a', '#1b1d1b');
+  const vFeltTex = voxelTex('#1b1c1f', '#24262a', '#111214');
+  const vBootTex = voxelTex('#191715', '#23201d', '#0f0e0c');
+
+  const vCoat = mat(0xffffff, .86, .03, { map: vCoatTex });
+  const vLapel = mat(0x2d3336, .74, .04);
+  const vTrouser = mat(0xffffff, .88, .02, { map: vTrouserTex });
+  const vSkin = mat(0xffffff, .84, .02, { map: vSkinTex });
+  const vFelt = mat(0xffffff, .92, .02, { map: vFeltTex });
+  const vBoot = mat(0xffffff, .38, .18, { map: vBootTex });
+  const vShirt = mat(0xb8b2a2, .85, .01);
+
+  // Stylized Minecraft/voxel-proportioned noir blocky character builder.
+  function buildBlockyPerson(targetGroup, seated, hasCane = false) {
+    parent = targetGroup;
+    if (seated) {
+      // Blocky trouser thighs, knees, shins & multi-block Oxford boots.
+      for (const k of [-1, 1]) {
+        const lx = k * .108;
+        box(lx, .56, -.10, .165, .165, .36, vTrouser, .05);
+        box(lx, .32, -.30, .155, .38, .16, vTrouser, -.04);
+        // Boot sole welt, heel, upper & toe cap.
+        box(lx, .025, -.35, .17, .032, .24, vBoot);
+        box(lx, .055, -.28, .16, .045, .09, vBoot);
+        box(lx, .085, -.34, .16, .095, .20, vBoot);
+      }
+      // Inner torso block + slightly proud layered trench coat jacket + waist belt + brass buckle + draped coat flaps.
+      box(0, .96, .02, .38, .56, .22, vCoat);
+      box(0, .94, .02, .42, .58, .25, vCoat);
+      box(0, .62, .02, .44, .22, .28, vCoat);
+      // Horizontal waist belt & brass buckle block.
+      box(0, .86, .02, .435, .065, .265, vLapel);
+      box(0, .86, -.116, .065, .072, .024, brass);
+      // Shoulder epaulets & raised notched lapels.
+      for (const k of [-1, 1]) {
+        box(k * .17, 1.245, .02, .12, .025, .16, vLapel);
+        box(k * .13, 1.255, .02, .018, .018, .018, brass);
+        box(k * .10, 1.12, -.115, .095, .25, .028, vLapel, 0, k * .15, -k * .24);
+      }
+      // Thick upturned voxel collar blocks hugging neck.
+      box(0, 1.28, .09, .26, .12, .045, vLapel);
+      box(-.125, 1.28, .01, .045, .12, .20, vLapel);
+      box(.125, 1.28, .01, .045, .12, .20, vLapel);
+      // Right blocky upper arm & forearm resting on lap.
+      box(.255, 1.07, -.03, .135, .29, .14, vCoat, .35, 0, -.12);
+      box(.215, .84, -.21, .128, .25, .13, vCoat, 1.05, 0, .28);
+      box(.16, .72, -.30, .09, .08, .10, vSkin);
+      // Left blocky upper arm, angled forearm, shirt cuff & articulated blocky hand holding ticket.
+      box(-.26, 1.07, -.02, .138, .28, .14, vCoat, .28, 0, .22);
+      box(-.34, .88, -.10, .132, .24, .13, vCoat, .72, .25, .48);
+      box(-.40, .83, -.14, .105, .045, .105, vShirt, .72, .25, .48);
+      box(-.42, .815, -.155, .085, .090, .075, vSkin, .2, 0, .25);
+      // Articulated blocky thumb + curled finger grip blocks around ticket edge.
+      box(-.445, .795, -.125, .032, .045, .030, vSkin, .4, 0, -.3);
+      box(-.458, .785, -.165, .034, .052, .062, vSkin, .5, 0, .35);
+      // Featureless blocky head + recessed jaw shadow + stepped blocky noir fedora tilted forward.
+      box(0, 1.29, .01, .14, .09, .14, vSkin);
+      box(0, 1.44, -.01, .25, .25, .25, vSkin);
+      // Fedora brim slab, satin ribbon & pinched crown block (tilted forward rx=0.09 to cast sharp shadow across upper face).
+      box(0, 1.56, -.02, .39, .025, .42, vFelt, .09, 0, 0);
+      box(0, 1.59, -.02, .27, .032, .29, darkIron, .09, 0, 0);
+      box(0, 1.64, -.025, .255, .10, .275, vFelt, .09, 0, 0);
+      box(-.09, 1.66, -.03, .06, .08, .22, vCoat, .09, 0, 0);
+      box(.09, 1.66, -.03, .06, .08, .22, vCoat, .09, 0, 0);
+    } else {
+      // Standing tall blocky trench-coated stalker with cane (visible only during blackout).
+      for (const k of [-1, 1]) {
+        const lx = k * .105;
+        box(lx, .42, 0, .165, .72, .17, vTrouser);
+        box(lx, .035, -.035, .175, .07, .24, vBoot);
+      }
+      box(0, .94, 0, .44, .54, .27, vCoat);
+      box(0, 1.20, 0, .42, .62, .25, vCoat);
+      box(0, 1.12, 0, .435, .065, .265, vLapel);
+      box(0, 1.12, -.136, .065, .072, .024, brass);
+      for (const k of [-1, 1]) box(k * .10, 1.38, -.13, .095, .28, .028, vLapel, 0, k * .15, -k * .24);
+      box(0, 1.53, .08, .26, .12, .045, vLapel);
+      box(-.125, 1.53, 0, .045, .12, .20, vLapel);
+      box(.125, 1.53, 0, .045, .12, .20, vLapel);
+      for (const k of [-1, 1]) {
+        box(k * .275, 1.22, -.01, .14, .58, .15, vCoat, .06, 0, k * .04);
+        box(k * .28, .88, -.03, .105, .10, .11, vSkin);
+      }
+      if (hasCane) {
+        box(-.29, .45, -.04, .028, .86, .028, darkIron);
+        box(-.29, .89, -.05, .036, .034, .11, brass);
+      }
+      box(0, 1.55, 0, .14, .09, .14, vSkin);
+      box(0, 1.71, -.01, .26, .26, .26, vSkin);
+      box(0, 1.83, -.02, .40, .026, .43, vFelt, .08, 0, 0);
+      box(0, 1.86, -.02, .27, .032, .29, darkIron, .08, 0, 0);
+      box(0, 1.91, -.025, .26, .10, .28, vFelt, .08, 0, 0);
+    }
+    flush(true, true);
+  }
+
+  const person = new T.Group();
+  person.name = 'The victim | Seat 07-A';
+  person.position.set(.76, 0, .97);
+  scene.add(person);
+  buildBlockyPerson(person, true, false);
+
+  const aisleKiller = new T.Group();
+  aisleKiller.name = 'The stalker | Blackout silhouette';
+  aisleKiller.position.set(.02, 0, -2.20);
+  aisleKiller.rotation.y = pi;
+  scene.add(aisleKiller);
+  buildBlockyPerson(aisleKiller, false, true);
+  aisleKiller.visible = false;
+
+  // Two crisp tiny HOT_RED voxel eye cubes deeply shadowed under fedora brim (35.25-35.50s only).
+  const eyes = new T.Group();
+  eyes.name = 'Eyes | HOT_RED voxel close-up cue';
+  person.add(eyes); eyes.visible = false; parent = eyes;
+  const eyeMat = mat(0x140305, .95, 0, { emissive: HOT_RED, emissiveIntensity: 4.8 });
+  for (const s of [-1, 1]) box(s * .048, 1.48, -.136, .024, .013, .008, eyeMat);
+  flush(false, false);
+
+  // Ticket (curved PlaneGeometry, procedural Canvas 2D).
+  const ticketTex = canvas(920, 520, (c, w, h) => {
+    c.fillStyle = '#ddc294'; c.fillRect(0, 0, w, h);
+    const g = c.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, '#edd5a3'); g.addColorStop(.49, '#ccb78e'); g.addColorStop(.51, '#e3cda4'); g.addColorStop(1, '#b8976f');
+    c.fillStyle = g; c.fillRect(5, 5, w - 10, h - 10);
+    c.fillStyle = DARK_BLOOD; c.fillRect(22, 20, 876, 8);
+    c.fillStyle = '#333b35'; c.fillRect(24, 30, 872, 77);
+    c.fillStyle = '#f0d7a4'; c.font = 'bold 39px Georgia, serif'; c.fillText('STARRAIL EXPRESS', 47, 80);
+    c.font = '21px monospace'; c.fillText('CAR 07   /   SINGLE', 605, 73);
+    c.strokeStyle = '#423729'; c.lineWidth = 3; c.strokeRect(23, 22, 874, 476);
+    c.beginPath(); c.moveTo(50, 283); c.lineTo(726, 283); c.stroke();
+    c.fillStyle = '#463621'; c.font = '23px monospace'; c.fillText('DEPARTURE       23:40  /  GATE 03', 53, 157);
+    c.font = 'bold 60px Georgia'; c.fillText('BLACKWATER', 50, 240);
+    c.font = '23px monospace'; c.fillText('DESTINATION', 52, 328);
+    c.font = 'bold 54px Georgia'; c.fillText('ASHFORD', 51, 397);
+    c.fillStyle = DARK_BLOOD; c.fillRect(48, 350, 342, 54);
+    for (let i = 0; i < 36; i++) {
+      c.strokeStyle = rnd() > .37 ? 'rgba(85,9,13,.85)' : 'rgba(135,19,24,.76)';
+      c.lineWidth = 2 + rnd() * 8;
+      c.beginPath(); const y = 352 + rnd() * 49;
+      c.moveTo(41 + rnd() * 18, y);
+      c.bezierCurveTo(125, y - 6, 260, 350 + rnd() * 48, 378 + rnd() * 20, y - 4 + rnd() * 13);
+      c.stroke();
+    }
+    c.font = '21px monospace'; c.fillStyle = '#463621'; c.fillText('SEAT  07-A    |    PASSENGER № 13', 52, 463);
+    c.save(); c.translate(655, 366); c.rotate(-.16);
+    c.strokeStyle = DARK_BLOOD; c.fillStyle = DARK_BLOOD; c.lineWidth = 4;
+    c.beginPath(); c.ellipse(0, 0, 66, 34, 0, 0, TAU); c.stroke();
+    c.font = 'bold 22px Georgia'; c.fillText('PUNCHED', -54, 8); c.restore();
+    const sm = c.createRadialGradient(710, 445, 2, 710, 445, 28);
+    sm.addColorStop(0, 'rgba(110,11,15,.72)'); sm.addColorStop(1, 'rgba(110,11,15,0)');
+    c.fillStyle = sm; c.fillRect(680, 415, 60, 60);
+    c.save(); c.translate(819, 455); c.rotate(-pi / 2); c.fillStyle = '#8c2824';
+    c.font = 'bold 40px monospace'; c.fillText('№ 013  •  07-A', 0, 0); c.restore();
+    c.setLineDash([9, 7]); c.beginPath(); c.moveTo(755, 23); c.lineTo(755, 497); c.stroke(); c.setLineDash([]);
+    for (let i = 0; i < 21000; i++) {
+      c.fillStyle = rnd() < .6 ? 'rgba(78,56,35,.11)' : 'rgba(250,229,185,.14)';
+      c.fillRect(rnd() * w, rnd() * h, rnd() * 3 + 1, 1);
+    }
+    for (const x of [0, w]) {
+      c.save(); c.globalCompositeOperation = 'destination-out';
+      for (const y of [139, 381]) { c.beginPath(); c.arc(x, y, 14, 0, TAU); c.fill(); }
+      c.restore();
+    }
+  });
+  const paper = mat(0xffffff, .91, .01, { map: ticketTex, side: T.DoubleSide, alphaTest: .5, emissive: 0x5b4831, emissiveMap: ticketTex, emissiveIntensity: .24 });
+  const tg = new T.PlaneGeometry(.23, .13, 12, 4), tp = tg.attributes.position;
+  for (let i = 0; i < tp.count; i++) tp.setZ(i, .003 * Math.cos(tp.getX(i) * 22) + .0015 * Math.sin(tp.getY(i) * 30));
+  tg.computeVertexNormals();
+  paper.onBeforeCompile = s => {
+    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `vec2 paperUV=vMapUv;if(!gl_FrontFacing)paperUV.x=1.-paperUV.x;diffuseColor*=texture2D(map,paperUV);`);
+  };
+  const ticket = new T.Mesh(tg, paper);
+  ticket.name = 'Ticket | 07-A Passenger 13';
+  ticket.position.set(.34, .80, .83);
+  ticket.castShadow = true; ticket.receiveShadow = true;
+  scene.add(ticket);
+
+  // Layered glistening DARK_BLOOD blocky drip/soak plates on left upturned collar & lapel.
+  const wetMat = new T.MeshPhysicalMaterial({ color: DARK_BLOOD, roughness: .12, metalness: .05, clearcoat: 1.0, clearcoatRoughness: .05 });
+  const wet = new T.Group();
+  person.add(wet); parent = wet;
+  box(-.132, 1.29, -.02, .052, .09, .14, wetMat);
+  box(-.115, 1.20, -.09, .055, .10, .035, wetMat);
+  box(-.105, 1.11, -.11, .035, .09, .025, wetMat);
+  box(-.092, 1.04, -.12, .018, .06, .018, wetMat);
+  flush(false, true);
+
+  const thread = new T.Group();
+  scene.add(thread);
+  thread.position.set(.58, .011, 1.10);
+  parent = thread;
+  const fibers = mat(BLOOD, .76, .01, { emissive: DARK_BLOOD, emissiveIntensity: .46 });
+  const curve = new T.CatmullRomCurve3([[0, .35, 0], [-.012, .23, -.014], [-.04, .10, -.026], [-.086, 0, -.035], [-.142, 0, -.087], [-.174, 0, -.047], [-.201, 0, -.050]].map(p => V(...p)));
+  emit(new T.TubeGeometry(curve, 24, .0036, 5, false), fibers);
+  flush(false, false);
+  wet.visible = thread.visible = false;
+
+  // Lowered caged hanging ceiling lamps (pivot y = 2.32, shade y = 2.07) + volumetric dust cones.
+  const lamps = [], bulbs = [], radiance = { value: 1 }, alarm = { value: 0 };
+  const opal = new T.ShaderMaterial({
+    uniforms: { radiance, alarm },
+    vertexShader: `varying vec3 n;varying vec3 v;varying vec2 uv0;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-mv.xyz;uv0=uv;gl_Position=projectionMatrix*mv;}`,
+    fragmentShader: `varying vec3 n;varying vec3 v;varying vec2 uv0;uniform float radiance;uniform float alarm;void main(){float rim=pow(1.-abs(dot(normalize(n),normalize(v))),2.);float flute=.94+.06*cos(uv0.x*251.327);vec3 c=mix(vec3(.20,.17,.13),vec3(3.1,2.20,1.35),clamp(radiance,0.,1.))*flute*(1.-.44*rim);c+=vec3(.18,.01,.004)*alarm;gl_FragColor=vec4(c,1.);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`
+  });
+  const coneMat = new T.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
+    uniforms: { radiance, alarm },
+    vertexShader: `varying vec3 n;varying vec3 v;varying float h;void main(){h=uv.y;vec4 mv=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-mv.xyz;gl_Position=projectionMatrix*mv;}`,
+    fragmentShader: `varying vec3 n;varying vec3 v;varying float h;uniform float radiance;uniform float alarm;void main(){float f=pow(abs(dot(normalize(n),normalize(v))),1.8);float fade=smoothstep(0.,.65,h)*(1.-smoothstep(.88,1.,h));vec3 col=mix(vec3(.4,.02,.01)*alarm,vec3(.95,.72,.42)*radiance,clamp(radiance,0.,1.));gl_FragColor=vec4(col,f*fade*(.052*radiance+.020*alarm));
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`
+  });
+  const coneGeom = new T.ConeGeometry(.74, 1.65, 20, 1, true);
+  coneGeom.translate(0, -.825, 0);
+  for (const z of [-4.6, -1.55, 1.55, 4.6]) {
+    const pivot = new T.Group();
+    pivot.position.set(0, 2.32, z);
+    scene.add(pivot); parent = pivot;
+    turn(0, 0, 0, [[.003, -.012], [.122, -.012], [.13, 0], [.101, .009]], brass);
+    rod(0, -.013, 0, 0, -.091, 0, .024, darkIron);
+    turn(0, -.082, 0, [[.153, -.061], [.156, -.051], [.144, -.037], [.09, -.02], [.062, -.01], [.027, 0]], brass);
+    turn(0, -.082, 0, [[0, -.147], [.041, -.145], [.099, -.126], [.138, -.098], [.149, -.068], [.148, -.057]], opal);
+    turn(0, -.082, 0, [[.139, -.089], [.147, -.086], [.149, -.08]], brass);
+    // Protective dark-iron lamp cage ribs.
+    for (let c = 0; c < 4; c++) {
+      const a = c * pi / 2;
+      rod(Math.cos(a) * .15, -.14, Math.sin(a) * .15, Math.cos(a) * .06, -.25, Math.sin(a) * .06, .005, darkIron);
+    }
+    flush(false, false);
+    const light = new T.PointLight(0xffba73, 3.4, 4.5, 2);
+    light.position.y = -.28;
+    pivot.add(light);
+    const cone = new T.Mesh(coneGeom, coneMat);
+    cone.position.y = -.26;
+    pivot.add(cone);
+    bulbs.push(light);
+    lamps.push({ pivot, z });
+  }
+
+  // Atmospheric dust motes floating inside carriage.
+  const dustCount = 180, dPos = new Float32Array(dustCount * 3), dSeed = new Float32Array(dustCount);
+  for (let i = 0; i < dustCount; i++) {
+    dPos[i * 3] = (rnd() - .5) * 1.9;
+    dPos[i * 3 + 1] = .25 + rnd() * 1.8;
+    dPos[i * 3 + 2] = (rnd() - .5) * 11.2;
+    dSeed[i] = rnd() * TAU;
+  }
+  const dustGeom = new T.BufferGeometry();
+  dustGeom.setAttribute('position', new T.BufferAttribute(dPos, 3));
+  dustGeom.setAttribute('aSeed', new T.BufferAttribute(dSeed, 1));
+  const dustTime = { value: 0 };
+  const dustMat = new T.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+    uniforms: { tm: dustTime, radiance, alarm },
+    vertexShader: `uniform float tm;attribute float aSeed;varying float alpha;void main(){vec3 p=position;p.x+=sin(tm*.32+aSeed)*.06;p.y+=cos(tm*.26+aSeed*1.3)*.05;p.z+=sin(tm*.21+aSeed*.7)*.08;vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(12./max(.3,-mv.z),1.5,5.5);alpha=.25+.22*sin(tm*1.4+aSeed*3.);}`,
+    fragmentShader: `varying float alpha;uniform float radiance,alarm;void main(){float d=length(gl_PointCoord-.5)*2.;float a=smoothstep(1.,.15,d)*alpha*(.35+.65*radiance);vec3 col=mix(vec3(.55,.68,.72),vec3(.95,.78,.56),radiance)+vec3(.6,.04,.04)*alarm;gl_FragColor=vec4(col,a*.36);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`
+  });
+  const dust = new T.Points(dustGeom, dustMat);
+  dust.frustumCulled = false;
+  scene.add(dust);
+
+  // Ultra-low ambient + directional rim + sweeping storm SpotLight for deep chiaroscuro.
+  const sky = new T.HemisphereLight(0x28404a, 0x060808, .08); scene.add(sky);
+
+  const windowRim = new T.DirectionalLight(0x9bc4d6, .95);
+  windowRim.position.set(5.2, 3.4, .4);
+  windowRim.castShadow = true;
+  windowRim.shadow.mapSize.set(1024, 1024);
+  windowRim.shadow.camera.near = 1; windowRim.shadow.camera.far = 12;
+  windowRim.shadow.camera.left = -4.5; windowRim.shadow.camera.right = 4.5;
+  windowRim.shadow.camera.top = 3.5; windowRim.shadow.camera.bottom = -2.5;
+  windowRim.shadow.bias = -.0008;
+  scene.add(windowRim);
+
+  const sweepSpot = new T.SpotLight(0x9ac6dc, 8.8, 16, .55, .65, 1.5);
+  sweepSpot.position.set(5.4, 2.5, 3.5);
+  sweepSpot.target.position.set(0, 1.0, .6);
+  sweepSpot.castShadow = true;
+  sweepSpot.shadow.mapSize.set(1024, 1024);
+  sweepSpot.shadow.bias = -.0007;
+  scene.add(sweepSpot, sweepSpot.target);
+
+  const tableLampLight = new T.PointLight(0xffb060, 1.4, 2.1, 2);
+  tableLampLight.position.set(1.16, .94, .16);
+  scene.add(tableLampLight);
+
+  const rear = new T.PointLight(0xffaa64, 1.5, 3.5, 2); rear.position.set(-.94, 1.88, -5.69); scene.add(rear);
+  const red = new T.PointLight(0xff200e, 0, 8.6, 1.55); red.position.set(.85, 1.92, -5.60); scene.add(red);
+  const redLens = mat(0x6e0b0f, .29, .18, { emissive: 0xff270d, emissiveIntensity: .05 });
+  parent = staticCar;
+  slab(.85, 1.92, -5.846, .19, .128, .04, .05, darkIron);
+  orb(.85, 1.92, -5.80, .073, .052, .044, redLens);
+  flush(false, false);
+
+  // Rapier static colliders matching tightened seats (x = +/-0.85) & hero table (x = 1.05).
+  if (R && world) {
+    const hull = world.createRigidBody(R.RigidBodyDesc.fixed());
+    const cub = (x, y, z, w, h, d) => world.createCollider(R.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(x, y, z), hull);
+    cub(0, -.09, 0, 3.48, .18, 12.85);
+    cub(1.05, .725, .30, .56, .03, .48);
+    for (const z of [-3, -1, 1, 3, 5]) for (const s of [-1, 1]) {
+      cub(s * .85, .485, z, .78, .14, .58);
+      cub(s * .85, .94, z + .29, .80, 1.02, .09);
+    }
+  }
+
+  function pose(t) {
+    const u = Math.max(0, Math.min(1, (t - 32.2) / 2.2));
+    return Math.sin(t * .64 + .7) * .016 + Math.sin(t * 1.17) * .004 - .24 * u * u * (3 - 2 * u);
+  }
+
+  function updateLight(t, normal = 1, emergency = 0, tension = 0) {
+    dustTime.value = t;
+    const n = Math.max(0, normal), e = Math.max(0, emergency), j = Math.max(0, Math.min(1, tension));
+    const hum = 1 - .017 * Math.pow(.5 + .5 * Math.sin(t * 44), 5);
+    const stutter = Math.pow(.5 + .5 * Math.sin(13.71 * t + 2.6 * Math.sin(t * 4.4)), 10);
+    radiance.value = n * hum;
+    alarm.value = e;
+    for (let i = 0; i < bulbs.length; i++) bulbs[i].intensity = 3.4 * n * hum * (1 - .055 * j * (1 + Math.sin(t * 17 + i * 2)));
+    tableLampLight.intensity = 1.4 * n * hum;
+    tableShadeMat.emissiveIntensity = .35 * n * hum;
+    sconceMat.emissiveIntensity = 1.15 * n * hum;
+    car6Light.intensity = 1.4 * n * (1 - .5 * stutter);
+    rear.intensity = 1.15 * n * (1 - (.24 + .66 * j) * stutter);
+    rearGlow.emissiveIntensity = rear.intensity;
+    red.intensity = e * (9.5 + .8 * Math.sin(t * 2.7));
+    redLens.emissiveIntensity = .01 + e * 3.1;
+    sky.intensity = .015 + .07 * n;
+    windowRim.intensity = .05 + .92 * n;
+
+    const cycle = (t * 6.2) % 24;
+    const sweepZ = 6.0 - cycle;
+    sweepSpot.position.z = sweepZ;
+    sweepSpot.target.position.z = sweepZ - 1.2;
+    sweepSpot.intensity = Math.max(0, 1 - Math.abs(sweepZ - 1) / 7.5) * (6.5 + 3.2 * n);
+
+    for (const item of trackside) {
+      const z = ((item.baseZ + t * 6.2 + 24) % 48 + 48) % 48 - 24;
+      item.g.position.z = z;
+    }
+  }
+
+  updateLight(0, 1, 0, 0);
+  return { person, aisleKiller, eyes, ticket, dagger, brassKey, lamps, red, wet, thread, updateLight, pose };
+}
+
+function makeWindows(T, scene, R, world, car, renderer) {
+  const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), sat = x => Math.max(0, Math.min(1, x));
+  const cues = { palmFaint: 9.40, breath: 10.95, palmMain: 11.10, ghost: 11.45, crack: 21.50, crackEnd: 25.90, shatter: 26.00, reveal: 31.80, revealEnd: 37.50 };
+  const glass = new T.Group(), vista = new T.Group();
+  scene.add(vista, glass);
+
+  let seed = 34177;
+  const rand = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296);
+  const dataTex = (data, w, h) => {
+    const a = new T.DataTexture(data, w, h, T.RGBAFormat);
+    a.minFilter = a.magFilter = T.LinearFilter;
+    a.needsUpdate = true;
+    return a;
+  };
+
+  // Procedural 220x256 bloody handprint.
+  const pw = 220, ph = 256, ink = new Uint8Array(pw * ph * 4);
+  const pads = [[.49, .34, .25, .24, .14], [.29, .49, .103, .15, -.35], [.70, .30, .10, .15, .4]];
+  const fingers = [[.25, .48, .12, .65, .056], [.32, .52, .245, .85, .047], [.445, .55, .42, .94, .051], [.565, .55, .605, .908, .048], [.675, .5, .77, .788, .042]];
+  for (const [a, b, c, d, r] of fingers) {
+    const ang = -Math.atan2(c - a, d - b);
+    for (let j = 0; j < 3; j++) { const k = (j + .52) / 3; pads.push([a + (c - a) * k, b + (d - b) * k, r * (1 - .055 * j), Math.hypot(c - a, d - b) / 5.5, ang]); }
+  }
+  for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
+    const u = (x + .5) / pw, v = (y + .5) / ph;
+    let mark = 0, haze = 0;
+    for (let k = 0; k < pads.length; k++) {
+      const [a, b, rx, ry, ang] = pads[k], c = Math.cos(ang), s = Math.sin(ang), dx = u - a, dy = v - b;
+      const X = (dx * c + dy * s) / rx, Y = (-dx * s + dy * c) / ry, D = X * X + Y * Y;
+      if (D > 1.8) continue;
+      const rim = sat((1 - D) * 4);
+      const ridge = Math.cos((Math.hypot(X + .17 + .085 * Math.sin(2.4 * Y), Y * .88 - .23) * rx * 980 + 1.6 * Math.sin(Y * 1.7)));
+      const pressure = sat((1.1 - D) * 2.5) * (.64 + .36 * Math.cos(X * 2.7 - Y));
+      let fold = 1;
+      if (k < 3) fold = .45 + .55 * sat(Math.min(Math.abs(v - .34 - .13 * Math.sin(u * 6)), Math.abs(v - .49 + .40 * (u - .36) ** 2 - .25 * (u - .45))) * 145);
+      mark = Math.max(mark, rim * pressure * fold * (.18 + .82 * sat(.48 + .84 * ridge)));
+      haze = Math.max(haze, sat(1 - D * .76));
+    }
+    const i = (y * pw + x) * 4;
+    ink[i] = 255 * mark * (rand() > .036 ? .82 + .18 * rand() : .15);
+    ink[i + 1] = 255 * haze; ink[i + 2] = rand() * 255; ink[i + 3] = 255;
+  }
+  const pad = document.createElement('canvas'); pad.width = pw; pad.height = ph;
+  pad.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(ink), pw, ph), 0, 0);
+  const palmTex = new T.CanvasTexture(pad); palmTex.flipY = false;
+
+  // Voronoi cells + radial branching SDF crack field.
+  const W = 1.46, H = .84, sites = [], polys = [];
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) sites.push([((i + .16 + .68 * rand()) / 4 - .5) * W, ((j + .16 + .68 * rand()) / 4 - .5) * H]);
+  const rect = [[-W / 2, -H / 2], [W / 2, -H / 2], [W / 2, H / 2], [-W / 2, H / 2]];
+  for (const site of sites) {
+    let p = rect;
+    for (const b of sites) {
+      if (b === site) continue;
+      const nx = b[0] - site[0], ny = b[1] - site[1], d = (nx * (b[0] + site[0]) + ny * (b[1] + site[1])) * .5, q = [];
+      for (let i = 0; i < p.length; i++) {
+        const a = p[i], e = p[(i + 1) % p.length], da = a[0] * nx + a[1] * ny - d, db = e[0] * nx + e[1] * ny - d;
+        if (da <= 0) q.push(a);
+        if ((da <= 0) !== (db <= 0)) { const t = da / (da - db); q.push([a[0] + (e[0] - a[0]) * t, a[1] + (e[1] - a[1]) * t]); }
+      }
+      p = q;
+    }
+    polys.push(p);
+  }
+  const fw = 512, fh = 316, fract = new Uint8Array(fw * fh * 4);
+  fract.fill(255);
+  function seam(a, b, arrival, until, weight) {
+    const ax = (a[0] / W + .5) * fw, ay = (a[1] / H + .5) * fh, bx = (b[0] / W + .5) * fw, by = (b[1] / H + .5) * fh, dx = bx - ax, dy = by - ay;
+    for (let y = Math.max(0, Math.floor(Math.min(ay, by) - 11)); y < Math.min(fh, Math.ceil(Math.max(ay, by) + 11)); y++)
+      for (let x = Math.max(0, Math.floor(Math.min(ax, bx) - 11)); x < Math.min(fw, Math.ceil(Math.max(ax, bx) + 11)); x++) {
+        const h = sat(((x + .5 - ax) * dx + (y + .5 - ay) * dy) / (dx * dx + dy * dy || 1));
+        const d = Math.min(255, Math.round(Math.hypot(x + .5 - ax - h * dx, y + .5 - ay - h * dy) * 23));
+        const i = (y * fw + x) * 4;
+        if (d < fract[i]) { fract[i] = d; fract[i + 1] = sat(arrival + (until - arrival) * h) * 255; fract[i + 2] = weight * 255; }
+      }
+  }
+  const unique = new Set(), verts = new Map(), edges = [];
+  const vid = p => { const key = p.map(n => Math.round(n * 1e5)).join('/'); if (!verts.has(key)) verts.set(key, { p, d: Infinity }); return verts.get(key); };
+  for (const poly of polys) for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    if ((Math.abs(Math.abs(a[0]) - W / 2) < 1e-6 && Math.abs(a[0] - b[0]) < 1e-6) || (Math.abs(Math.abs(a[1]) - H / 2) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6)) continue;
+    const key = [a, b].map(p => p.map(n => Math.round(n * 1e5)).join('/')).sort().join(':');
+    if (unique.has(key)) continue;
+    unique.add(key);
+    edges.push([vid(a), vid(b), Math.hypot(b[0] - a[0], b[1] - a[1])]);
+  }
+  [...verts.values()].sort((a, b) => Math.hypot(a.p[0] - .10, a.p[1] - .02) - Math.hypot(b.p[0] - .10, b.p[1] - .02))[0].d = 0;
+  for (let k = 0; k < verts.size; k++) for (const [a, b, d] of edges) { a.d = Math.min(a.d, b.d + d); b.d = Math.min(b.d, a.d + d); }
+  const far = Math.max(...[...verts.values()].map(v => v.d));
+  for (const [a, b] of edges) {
+    seam(a.p, b.p, a.d / far, b.d / far, .96);
+    if (rand() > .36) {
+      const h = .25 + .45 * rand(), x = a.p[0] * (1 - h) + b.p[0] * h, y = a.p[1] * (1 - h) + b.p[1] * h;
+      const s = (a.d * (1 - h) + b.d * h) / far, c = [x + (rand() - .5) * .13, y + (rand() - .5) * .11], e = [c[0] + (c[0] - x) * .6 + .02, c[1] + (c[1] - y) * .8];
+      seam([x, y], c, s, s + .045, .53); seam(c, e, s + .045, s + .075, .34);
+    }
+  }
+  const start = [(rand() - .5) * .11, (rand() - .5) * .10];
+  for (let i = 0; i < 8; i++) {
+    const ang = (i + .28 * rand()) * Math.PI / 4;
+    let a = start;
+    for (let j = 1; j <= 6; j++) {
+      const d = j * .13, turn = ang + (rand() - .5) * .14, b = [start[0] + Math.cos(turn) * d, start[1] + Math.sin(turn) * d];
+      seam(a, b, (j - 1) / 7, j / 7, .96);
+      if (j === 3 || j === 4) { const br = ang + (rand() > .5 ? .54 : -.61); seam(b, [b[0] + Math.cos(br) * .13, b[1] + Math.sin(br) * .13], j / 7, (j + 1.4) / 7, .51); }
+      a = b;
+    }
+  }
+
+  const crackTex = dataTex(fract, fw, fh);
+  // HalfFloatType preserves HDR reflection range for pmndrs/postprocessing Bloom & ACES.
+  const target = new T.WebGLRenderTarget(2, 2, { type: T.HalfFloatType, depthBuffer: true, generateMipmaps: false });
+  target.texture.generateMipmaps = false;
+  const projection = new T.Matrix4(), clock = { value: 0 }, palm = { value: 0 }, breath = { value: 0 }, crack = { value: -1 }, reveal = { value: 0 };
+  const U = { tm: clock, handAmt: palm, fogAmt: breath, progress: crack, reveal, mirrorProj: { value: projection }, refl: { value: target.texture }, hand: { value: palmTex }, fault: { value: crackTex } };
+
+  const vtx = `varying vec3 wp;varying vec2 st;void main(){vec4 w=modelMatrix*vec4(position,1.);wp=w.xyz;st=uv;gl_Position=projectionMatrix*viewMatrix*w;}`;
+  const land = `uniform float tm;float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}float hills(float x){return sin(x*.7)*.047+sin(x*1.63+.8)*.026+sin(x*4.3)*.008;}
+  float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
+  float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<3;i++){s+=a*vnoise(p);p=mat2(.8,-.6,.6,.8)*p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
+  vec3 outside(vec3 ro,vec3 rd){float dx=max(abs(rd.x),.08),sy=rd.y/dx,sz=rd.z/dx,side=sign(rd.x),t=tm*6.2;
+    float farZ=(ro.z+sz*105.+t)*.037+side*2.,sky=clamp(sy*.74+.48,0.,1.);vec3 c=mix(vec3(.07,.11,.14),vec3(.012,.024,.052),sky);
+    float cloud=sin(farZ*.95+sy*8.)*.5+.5*sin(farZ*2.6-sy*5.);c+=.011*cloud;
+    c=mix(c,vec3(.038,.062,.082),1.-smoothstep(-.006,.006,sy-hills(farZ)-.028));float mid=(ro.z+sz*48.+t)*.074;
+    c=mix(c,vec3(.021,.036,.050),1.-smoothstep(-.005,.005,sy-hills(mid)*.85+.015));
+    float z=ro.z+sz*22.+t,cell=floor(z/2.5),n=hash(vec2(cell,side)),xz=abs(fract(z/2.5)-.5),py=sy+(ro.y-1.6)/22.;float tree=.04+n*.26-xz*(.51+.23*n)+.016*sin(py*74.+n);c=mix(c,vec3(.011,.024,.029),1.-smoothstep(-.009,.009,py-tree));
+    float front=ro.z+sz*11.+t,pz=fract(front/24.)*24.-12.,yy=ro.y+sy*11.;float steel=(1.-smoothstep(.055,.105,abs(pz)))*(1.-smoothstep(4.6,4.7,yy));c=mix(c,vec3(.012,.019,.025),steel);
+    float cable=abs(yy-(4.53-.48*sin(3.14159*abs(pz)/24.)));c=mix(c,vec3(.018,.028,.031),.7*(1.-smoothstep(.012,.036,cable)));
+    vec2 gl=vec2(pz-.24,yy-3.68);float lamp=exp(-length(gl)*5.)+.58*exp(-abs(gl.x)*2.-abs(gl.y)*24.);c+=vec3(.74,.295,.073)*lamp;
+    float row=fract((z+4.3)/4.3)-.5;float lamps=(1.-smoothstep(.09,.2,abs(row)))*exp(-abs(py+.022)*210.)*step(.40,n);c+=lamps*vec3(.20,.117,.054);return max(c,vec3(.001));}`;
+  // Linear HDR output for pmndrs/postprocessing EffectComposer (tone mapping runs at tail).
+  const finish = `\n}`;
+
+  const backMat = new T.ShaderMaterial({
+    side: T.DoubleSide, depthWrite: false, uniforms: { tm: clock }, vertexShader: vtx,
+    fragmentShader: `varying vec3 wp;${land}void main(){gl_FragColor=vec4(outside(cameraPosition,normalize(wp-cameraPosition)),1.);${finish}`
+  });
+  for (const side of [-1, 1]) {
+    const sky = new T.Mesh(new T.PlaneGeometry(90, 32), backMat);
+    sky.rotation.y = -Math.PI / 2; sky.position.set(side * 4.0, 2, 0); sky.renderOrder = -2; vista.add(sky);
+  }
+
+  const paneMat = new T.ShaderMaterial({
+    side: T.DoubleSide, uniforms: U, vertexShader: vtx,
+    fragmentShader: `varying vec2 st;varying vec3 wp;uniform mat4 mirrorProj;uniform sampler2D refl,hand,fault;uniform float handAmt,fogAmt,progress,reveal;${land}
+    vec4 drops(vec2 p,vec2 freq,float speed,float salt){vec2 s=p*freq;s.x+=salt;float col=floor(s.x),n=hash(vec2(col,salt));s.y+=tm*speed+n*13.+.115*sin(tm*speed*5.+n*31.);vec2 id=floor(s);float h=hash(id+salt);vec2 q=fract(s)-.5;q.x-=(h-.5)*.53+.047*sin(s.y*4.+n*9.);q.y+=.16;vec2 e=q*vec2(4.6,6.6);float r=dot(e,e);float bead=(1.-smoothstep(.22,1.,r))*smoothstep(.16,.45,h),trail=(1.-smoothstep(.012,.078,abs(q.x)))*smoothstep(.02,.18,q.y)*(1.-smoothstep(.25,.65,q.y))*.65;return vec4(e*bead,trail+bead*.5,bead*(.35+.65*max(0.,-e.x+e.y)));}
+    void main(){vec3 ray=normalize(wp-cameraPosition);float right=step(.0,wp.x),hero=right*(1.-step(.74,abs(wp.z-1.))),nearby=right*(1.-step(.74,abs(wp.z+1.)));vec2 p=vec2(wp.z,wp.y);
+    vec4 d=drops(p,vec2(6.6,2.7),.38,4.)+drops(p,vec2(15.,6.5),.24,17.)*.64+drops(p,vec2(37.,17.),0.,45.)*.34;
+    vec3 k=texture2D(fault,st).rgb;
+    float show=hero*smoothstep(k.g-.018,k.g+.016,progress);
+    vec2 texel=vec2(1./512.,1./316.);
+    vec2 cGrad=vec2(texture2D(fault,st+vec2(texel.x,0.)).r-texture2D(fault,st-vec2(texel.x,0.)).r,texture2D(fault,st+vec2(0.,texel.y)).r-texture2D(fault,st-vec2(0.,texel.y)).r);
+    vec3 refr=ray;refr.zy+=d.xy*.018+cGrad*show*k.b*.085;
+    vec3 c=outside(cameraPosition,normalize(refr))*vec3(.86,.95,1.02);float F=.17+.66*pow(1.-abs(ray.x),3.);
+    vec4 pr=mirrorProj*vec4(wp,1.);vec2 uv=pr.xy/max(.001,pr.w)*.5+.5;float inFrame=step(0.,min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y)))*step(.001,pr.w);
+    vec3 rr=texture2D(refl,clamp(uv+d.xy*.0024+cGrad*show*.009,.001,.999)).rgb;
+    c=mix(c,rr,right*inFrame*clamp(F+.20+.23*(hero+nearby*reveal),0.,.85));c+=d.w*vec3(.049,.074,.095)+d.z*vec3(.005,.011,.014);
+    if(hero>.5){vec2 hp=(st-vec2(.52,.46))/vec2(.49,.85)+.5;hp.x+=(hp.y-.5)*.10;vec4 imprint=texture2D(hand,clamp(hp,0.,1.));float within=step(0.,min(min(hp.x,hp.y),min(1.-hp.x,1.-hp.y)));imprint.rg*=within;
+    vec2 f=(st-vec2(.52+.023*sin(tm*.9),.48+.034*cos(tm*.64)))*vec2(2.35,1.57);float drift=.84+.16*sin(st.x*14.+st.y*10.-tm*1.6);float fog=exp(-dot(f,f)*3.6)*fogAmt*drift;
+    c=mix(c,vec3(.18,.28,.25),clamp(fog*(.57-.4*imprint.g*handAmt)-d.z*.08,0.,.6));c=mix(c,vec3(.18,.006,.009),clamp(imprint.r*handAmt,0.,.93));c+=vec3(.88,.016,.016)*pow(imprint.r,2.)*handAmt*(.85+.15*imprint.b);
+    float core=smoothstep(.065,.0,k.r);
+    float fresh=exp(-max(0.,progress-k.g)*7.5);
+    float glint=clamp(dot(normalize(vec2(-cGrad.x,-cGrad.y)+.0001),normalize(vec2(.6,.8))),0.,1.)*(1.-smoothstep(.03,.12,k.r));
+    float centerMask=exp(-length(st-vec2(.54,.50))*4.6);
+    float wispN=fbm(st*vec2(14.,9.)+vec2(fbm(st*8.-tm*.35),tm*.28));
+    float wisps=exp(-k.r*7.5)*smoothstep(.42,.82,wispN)*centerMask;
+    vec3 seamCol=mix(vec3(.22,.008,.012),vec3(1.85,.09,.09),fresh)*(core*(.45+F*.75))+vec3(.55,.72,.80)*glint*.55+wisps*vec3(.38,.010,.014);
+    c+=show*k.b*seamCol;}
+    float rim=min(min(st.x,1.-st.x)*1.46,min(st.y,1.-st.y)*.84);c*=.75+.25*smoothstep(.002,.021,rim);c+=vec3(.034,.051,.056)*exp(-rim*125.);gl_FragColor=vec4(c,1.);${finish}`
+  });
+
+  const pg = new T.PlaneGeometry(W, H);
+  let heroPane;
+  for (const side of [-1, 1]) for (let z = -5; z <= 5; z += 2) {
+    const mesh = new T.Mesh(pg, paneMat);
+    mesh.rotation.y = -Math.PI / 2; mesh.position.set(side * 1.38, 1.56, z);
+    glass.add(mesh);
+    if (side === 1 && z === 1) heroPane = mesh;
+  }
+
+  // Matching blocky voxel reflection-only shadow figure leaning behind the victim (6 frames at 11.45s).
+  const shadow = new T.Group(), shade = new T.MeshBasicMaterial({ color: 0x090d12 });
+  const shBox = (x, y, z, w, h, d, rx = 0) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), shade); m.position.set(x, y, z); m.rotation.x = rx; shadow.add(m); };
+  shBox(0, 1.05, 0, .44, .62, .26);
+  shBox(0, 1.38, 0, .28, .12, .22);
+  shBox(0, 1.54, -.01, .26, .26, .26);
+  shBox(0, 1.66, -.02, .40, .026, .43, .08);
+  shBox(0, 1.72, -.025, .26, .11, .28, .08);
+  scene.add(shadow); shadow.visible = false;
+
+  const mirror = new T.PerspectiveCamera(), eye = V(), dir = V(), up = V(), clip = new T.Plane(), clip4 = new T.Vector4(), q = new T.Vector4(), dim = new T.Vector2();
+  let broken = false, cluesReleased = false, paper = null, daggerBody = null, keyBody = null, inPass = false;
+
+  function reflect(t, camera) {
+    if (inPass || !camera.isPerspectiveCamera) return;
+    renderer.getDrawingBufferSize(dim);
+    const s = Math.min(.44, 740 / Math.max(1, dim.x), 450 / Math.max(1, dim.y));
+    const w = Math.max(1, Math.floor(dim.x * s)), h = Math.max(1, Math.floor(dim.y * s));
+    if (target.width !== w || target.height !== h) target.setSize(w, h);
+    camera.updateWorldMatrix(true, false); camera.getWorldPosition(eye); camera.getWorldDirection(dir);
+    up.set(0, 1, 0).transformDirection(camera.matrixWorld);
+    eye.x = 2 * 1.38 - eye.x; dir.x = -dir.x; up.x = -up.x;
+    mirror.position.copy(eye); mirror.up.copy(up); mirror.lookAt(dir.add(eye));
+    mirror.near = camera.near; mirror.far = camera.far; mirror.layers.mask = camera.layers.mask;
+    mirror.updateMatrixWorld(); mirror.projectionMatrix.copy(camera.projectionMatrix);
+    clip.normal.set(-1, 0, 0); clip.constant = 1.379; clip.applyMatrix4(mirror.matrixWorldInverse);
+    clip4.set(clip.normal.x, clip.normal.y, clip.normal.z, clip.constant);
+    const e = mirror.projectionMatrix.elements;
+    q.set((Math.sign(clip4.x) + e[8]) / e[0], (Math.sign(clip4.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]);
+    const denom = clip4.dot(q);
+    if (Math.abs(denom) > 1e-5) { clip4.multiplyScalar(2 / denom); e[2] = clip4.x; e[6] = clip4.y; e[10] = clip4.z + 1; e[14] = clip4.w; }
+    mirror.projectionMatrixInverse.copy(mirror.projectionMatrix).invert();
+    projection.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse);
+
+    const old = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), mip = renderer.getActiveMipmapLevel();
+    const xr = renderer.xr.enabled, auto = renderer.shadowMap.autoUpdate, yaw = car.person.rotation.y;
+    const gv = glass.visible, vv = vista.visible, mv = mistGroup.visible, kv = car.aisleKiller.visible;
+    inPass = true;
+    try {
+      glass.visible = vista.visible = mistGroup.visible = car.aisleKiller.visible = false;
+      const linger = t >= cues.reveal && t < cues.revealEnd;
+      if (linger) car.person.rotation.y = car.pose(Math.max(0, t - .45));
+      shadow.visible = t >= cues.ghost && t < cues.ghost + 6 / 24;
+      shadow.position.set(.52, 0, .58);
+      renderer.xr.enabled = false; renderer.shadowMap.autoUpdate = false;
+      renderer.setRenderTarget(target); renderer.clear(); renderer.render(scene, mirror);
+    } finally {
+      renderer.setRenderTarget(old, face, mip);
+      renderer.xr.enabled = xr; renderer.shadowMap.autoUpdate = auto;
+      car.person.rotation.y = yaw; car.person.updateWorldMatrix(false, true);
+      shadow.visible = false; glass.visible = gv; vista.visible = vv; mistGroup.visible = mv; car.aisleKiller.visible = kv;
+      inPass = false;
+    }
+  }
+
+  // Dual-layer wispy volumetric FBM crimson mist + sparkling micro-splinters.
+  const mistGroup = new T.Group();
+  mistGroup.visible = false;
+  scene.add(mistGroup);
+
+  const mistAge = { value: 0 }, mistScale = { value: 500 };
+  const fbmGlsl = `float hash2(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+    float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash2(i),hash2(i+vec2(1.,0.)),f.x),mix(hash2(i+vec2(0.,1.)),hash2(i+vec2(1.,1.)),f.x),f.y);}
+    float fbm3(vec2 p){float s=0.,a=.5;for(int i=0;i<3;i++){s+=a*vn(p);p=mat2(.8,-.6,.6,.8)*p*2.05+vec2(2.3,5.7);a*=.5;}return s;}`;
+
+  function makeCloudBuffer(n, minSz, maxSz, spdMin, spdMax) {
+    const g = new T.BufferGeometry(), pos = [], vel = [], sz = [], sd = [];
+    for (let i = 0; i < n; i++) {
+      pos.push(1.377, 1.56 + (rand() - .5) * .64, 1 + (rand() - .5) * 1.18);
+      vel.push(-(spdMin + (spdMax - spdMin) * rand()), .02 + (rand() - .5) * .26, (rand() - .5) * .46);
+      sz.push(minSz + rand() * (maxSz - minSz));
+      sd.push(rand() * 100);
+    }
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute('speed', new T.Float32BufferAttribute(vel, 3));
+    g.setAttribute('size', new T.Float32BufferAttribute(sz, 1));
+    g.setAttribute('aSeed', new T.Float32BufferAttribute(sd, 1));
+    return g;
+  }
+
+  const darkMistMat = new T.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: T.NormalBlending,
+    uniforms: { age: mistAge, scalePx: mistScale },
+    vertexShader: `uniform float age,scalePx;attribute vec3 speed;attribute float size,aSeed;varying float strength,vSeed;void main(){vec3 p=position+speed*(1.-exp(-age*1.1));p.y+=.018*age*age;vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(size*(1.+age*.95)*scalePx/max(.14,-mv.z),4.,140.);strength=smoothstep(0.,.12,age)*exp(-age*.92)*.34;vSeed=aSeed;}`,
+    fragmentShader: `varying float strength,vSeed;uniform float age;${fbmGlsl}void main(){vec2 d=gl_PointCoord*2.-1.;float ang=vSeed+age*.35;mat2 rot=mat2(cos(ang),-sin(ang),sin(ang),cos(ang));vec2 q=rot*d;float n=fbm3(q*2.4+vec2(vSeed,age*.4));float mask=smoothstep(1.05,.18,length(d)+(.5-n)*.65)*smoothstep(.26,.78,n);vec3 col=mix(vec3(.24,.016,.027),vec3(.54,.055,.075),n);gl_FragColor=vec4(col,mask*strength);${finish}`
+  });
+  const darkMist = new T.Points(makeCloudBuffer(72, .08, .22, .10, .46), darkMistMat);
+  darkMist.frustumCulled = false; darkMist.renderOrder = 4; mistGroup.add(darkMist);
+
+  const glintMistMat = new T.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+    uniforms: { age: mistAge, scalePx: mistScale },
+    vertexShader: `uniform float age,scalePx;attribute vec3 speed;attribute float size,aSeed;varying float strength,vSeed;void main(){vec3 p=position+speed*(1.-exp(-age*1.45));p.y-=.06*age*age;vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(size*(1.+age*.35)*scalePx/max(.14,-mv.z),2.,12.);strength=exp(-age*1.45)*.58;vSeed=aSeed;}`,
+    fragmentShader: `varying float strength,vSeed;uniform float age;${fbmGlsl}void main(){vec2 d=gl_PointCoord*2.-1.;float n=fbm3(d*3.2+vSeed);float a=max(0.,exp(-dot(d,d)*5.5)*(.35+.65*n)-.04);gl_FragColor=vec4(1.05,.05,.06,a*strength);${finish}`
+  });
+  const glintMist = new T.Points(makeCloudBuffer(72, .012, .036, .18, .66), glintMistMat);
+  glintMist.frustumCulled = false; glintMist.renderOrder = 5; mistGroup.add(glintMist);
+
+  const splinterMat = new T.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+    uniforms: { age: mistAge, scalePx: mistScale },
+    vertexShader: `uniform float age,scalePx;attribute vec3 speed;attribute float size,aSeed;varying float strength,vSeed;void main(){vec3 p=position+speed*age;p.y-=.75*age*age;vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(size*scalePx/max(.14,-mv.z),1.5,9.);strength=exp(-age*.85)*(.4+.6*abs(sin(age*14.+aSeed)));vSeed=aSeed;}`,
+    fragmentShader: `varying float strength,vSeed;void main(){vec2 d=gl_PointCoord*2.-1.;float a=max(0.,1.-abs(d.x)*1.8-abs(d.y)*1.2);gl_FragColor=vec4(.75,.92,.98,a*strength*.85);${finish}`
+  });
+  const splinters = new T.Points(makeCloudBuffer(28, .009, .024, .35, 1.15), splinterMat);
+  splinters.frustumCulled = false; splinters.renderOrder = 6; mistGroup.add(splinters);
+
+  const shards = [], shardGroup = new T.Group();
+  scene.add(shardGroup);
+  const shardMat = new T.MeshPhysicalMaterial({ color: 0x7398a0, metalness: .12, roughness: .06, clearcoat: 1.0, clearcoatRoughness: .04, transparent: true, opacity: .56, side: T.DoubleSide, depthWrite: false });
+  const edgeMat = new T.LineBasicMaterial({ color: 0x3b5860, transparent: true, opacity: .28 });
+
+  function shatter() {
+    if (broken) return;
+    broken = true;
+    heroPane.visible = false;
+    for (let k = 0; k < polys.length; k++) {
+      const p = polys[k], cz = p.reduce((s, a) => s + a[0], 0) / p.length, cy = p.reduce((s, a) => s + a[1], 0) / p.length;
+      const xyz = [], ix = [], n = p.length;
+      if (k === 4) {
+        const fixed = new T.BufferGeometry(), pos = [], uv = [], tri = [];
+        for (const [z, y] of p) { pos.push(1.38, 1.56 + y, 1 + z); uv.push(.5 + z / W, .5 + y / H); }
+        for (let i = 1; i < n - 1; i++) tri.push(0, i, i + 1);
+        fixed.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+        fixed.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+        fixed.setIndex(tri);
+        glass.add(new T.Mesh(fixed, paneMat));
+        continue;
+      }
+      for (const dep of [-.006, .006]) for (const [z, y] of p) xyz.push(dep, y - cy, z - cz);
+      for (let i = 1; i < n - 1; i++) ix.push(0, i, i + 1, n, n + i + 1, n + i);
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n; ix.push(i, n + i, n + j, i, n + j, j); }
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
+      g.setIndex(ix); g.computeVertexNormals();
+      const obj = new T.Mesh(g, shardMat);
+      const lineG = new T.BufferGeometry().setFromPoints(p.map(([z, y]) => V(-.007, y - cy, z - cz)));
+      obj.add(new T.LineLoop(lineG, edgeMat));
+      obj.position.set(1.38, 1.56 + cy, 1 + cz);
+      shardGroup.add(obj);
+
+      const catchWind = k === 1 || k === 5 || k === 9;
+      const b = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(obj.position.x, obj.position.y, obj.position.z).setGravityScale(.065 + .023 * rand()).setLinearDamping(.17).setAngularDamping(.23).setCcdEnabled(true));
+      const hull = R.ColliderDesc.convexHull(new Float32Array(xyz));
+      if (!hull) throw Error('Degenerate pane cell ' + k);
+      world.createCollider(hull.setDensity(55).setFriction(.48).setRestitution(.22), b);
+      const mass = b.mass();
+      b.applyImpulse({ x: mass * (catchWind ? .035 + .045 * rand() : .20 + .65 * rand()), y: mass * (.035 + .28 * rand() + cy * .30), z: mass * (cz * .70 + (rand() - .5) * .16) }, true);
+      b.setAngvel({ x: (rand() - .5) * 2.4, y: (rand() - .5) * 3.2, z: (rand() - .5) * 2.2 }, true);
+      shards.push({ obj, b, catchWind });
+    }
+  }
+
+  const quat = new T.Quaternion(), offset = V(), parentQ = new T.Quaternion();
+
+  function releaseClues() {
+    if (cluesReleased) return;
+    cluesReleased = true;
+    const d = car.dagger, k = car.brassKey;
+    d.updateWorldMatrix(true, false); d.getWorldPosition(offset); d.getWorldQuaternion(quat);
+    daggerBody = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(offset.x, offset.y, offset.z).setRotation(quat).setGravityScale(.92).setLinearDamping(.15).setAngularDamping(.22).setCcdEnabled(true));
+    world.createCollider(R.ColliderDesc.cuboid(.018, .010, .11).setMass(.18).setRestitution(.25).setFriction(.42), daggerBody);
+    daggerBody.setLinvel({ x: -.62, y: .16, z: .08 }, true);
+    daggerBody.setAngvel({ x: 1.8, y: 4.5, z: -3.2 }, true);
+
+    k.updateWorldMatrix(true, false); k.getWorldPosition(offset); k.getWorldQuaternion(quat);
+    keyBody = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(offset.x, offset.y, offset.z).setRotation(quat).setGravityScale(.95).setLinearDamping(.15).setAngularDamping(.22).setCcdEnabled(true));
+    world.createCollider(R.ColliderDesc.cuboid(.016, .008, .042).setMass(.06).setRestitution(.28).setFriction(.45), keyBody);
+    keyBody.setLinvel({ x: -.52, y: .18, z: -.12 }, true);
+    keyBody.setAngvel({ x: -2.4, y: 5.2, z: 2.8 }, true);
+  }
+
+  function releaseTicket() {
+    if (paper) return;
+    const m = car.ticket;
+    m.updateWorldMatrix(true, false); m.getWorldPosition(offset); m.getWorldQuaternion(quat);
+    paper = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(offset.x, offset.y, offset.z).setRotation(quat).setGravityScale(.13).setLinearDamping(.30).setAngularDamping(.7).setCcdEnabled(true));
+    world.createCollider(R.ColliderDesc.cuboid(.115, .065, .0024).setMass(.009).setRestitution(.13).setFriction(.54), paper);
+    paper.setLinvel({ x: -.11, y: .10, z: -.065 }, true);
+    paper.setAngvel({ x: .9, y: -.5, z: .7 }, true);
+  }
+
+  function physicsStep(dt, t) {
+    if (!(dt > 0)) return;
+    const a = t - cues.shatter;
+    if (broken && a > .09 && a < 1.55) {
+      for (const { b, catchWind } of shards) {
+        if (catchWind) b.applyImpulse({ x: -1.55 * b.mass() * dt * Math.sin((a - .09) / 1.46 * Math.PI), y: 0, z: 0 }, true);
+      }
+    }
+    if (!paper || paper.isSleeping()) return;
+    const p = paper.translation();
+    if (p.y < .095) return;
+    const v = paper.linvel(), s = t - 32.8, imp = paper.mass() * dt, flutter = Math.sin(s * 5.5 + .6 * Math.sin(s * 2.3));
+    paper.applyImpulse({ x: imp * (-.12 + .32 * flutter - v.x * .46), y: imp * (.09 + .18 * Math.cos(s * 4.5) - v.y * .49), z: imp * (.18 * Math.cos(s * 3.1) - v.z * .45) }, true);
+    paper.applyTorqueImpulse({ x: imp * (.006 * flutter), y: imp * .0024 * Math.sin(s * 3.2), z: imp * .004 * Math.cos(s * 5.1) }, true);
+  }
+
+  function sync() {
+    for (const { obj, b } of shards) { obj.position.copy(b.translation()); obj.quaternion.copy(b.rotation()); }
+    if (daggerBody) { car.dagger.position.copy(daggerBody.translation()); car.dagger.quaternion.copy(daggerBody.rotation()); }
+    if (keyBody) { car.brassKey.position.copy(keyBody.translation()); car.brassKey.quaternion.copy(keyBody.rotation()); }
+    if (paper) {
+      const o = car.ticket;
+      o.position.copy(paper.translation()); o.quaternion.copy(paper.rotation());
+      if (o.parent && o.parent !== scene) {
+        o.parent.worldToLocal(o.position);
+        o.parent.getWorldQuaternion(parentQ);
+        o.quaternion.premultiply(parentQ.invert());
+      }
+    }
+  }
+
+  const smooth = x => { x = sat(x); return x * x * (3 - 2 * x); };
+  function update(t, dt, camera) {
+    clock.value = t;
+    const faint = t >= cues.palmFaint && t < cues.palmFaint + 4 / 24 ? .22 : 0;
+    const mainPalm = 1.25 * smooth((t - cues.palmMain) / .30) * (1 - smooth((t - 12.25) / 2.05)) * (.90 + .10 * Math.sin(t * 7));
+    palm.value = Math.max(faint, mainPalm);
+    breath.value = .62 * smooth((t - cues.breath) / .78) * (.76 + .24 * Math.cos((t - cues.breath) * 1.9));
+    crack.value = t < cues.crack ? -1 : Math.min(1.04, (t - cues.crack) / Math.max(.15, cues.crackEnd - cues.crack));
+    reveal.value = smooth((t - cues.reveal) / .26) * (1 - smooth((t - cues.revealEnd) / .3));
+    mistGroup.visible = broken && t >= cues.shatter && t < cues.shatter + 3.8;
+    if (mistGroup.visible) {
+      mistAge.value = t - cues.shatter;
+      renderer.getDrawingBufferSize(dim);
+      mistScale.value = dim.y * (camera && camera.projectionMatrix ? camera.projectionMatrix.elements[5] * .5 : 1);
+    }
+  }
+
+  return { update, reflect, shatter, sync, releaseClues, releaseTicket, physicsStep };
+}
+
+// Cinema-grade pmndrs/postprocessing HDR pipeline (NormalPass + SSAO + VolFog + DepthOfField + MipmapBloom + CA + Grade + ACES + Vignette + Noise).
+function makePrint(T, PP, renderer, scene, camera) {
+  const {
+    EffectComposer, RenderPass, NormalPass, EffectPass,
+    SSAOEffect, DepthOfFieldEffect, BloomEffect, ChromaticAberrationEffect,
+    ToneMappingEffect, VignetteEffect, NoiseEffect,
+    Effect, EffectAttribute, BlendFunction, ToneMappingMode
+  } = PP;
+
+  const invVP = new T.Matrix4(), vp = new T.Matrix4(), redPos = new T.Vector3(), eye = new T.Vector3();
+
+  class VolFogEffect extends Effect {
+    constructor() {
+      super('VolFogEffect', `
+        uniform mat4 inverseVP;
+        uniform vec3 eye;
+        uniform vec3 beacon;
+        uniform float red;
+        uniform float gate;
+        void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
+          vec4 h = inverseVP * vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
+          vec3 p = h.xyz / h.w;
+          vec3 delta = p - eye;
+          float len = min(length(delta), 12.0);
+          vec3 ray = normalize(delta + 1e-6);
+          vec3 mist = vec3(0.0);
+          float extinction = 0.0;
+          for (int i = 0; i < 6; i++) {
+            vec3 s = eye + ray * len * (float(i) + 0.5) / 6.0;
+            float den = exp(-max(s.y, 0.0) * 1.15) * (0.62 + 0.16 * sin(s.z * 3.0 + s.x * 4.0 + gate * 0.25));
+            vec3 b = s - beacon;
+            float e = 1.0 / (1.0 + 4.8 * dot(b, b));
+            float m = len * 0.011 * den;
+            extinction += m;
+            mist += m * (vec3(0.06, 0.11, 0.11) + red * vec3(5.6, 0.04, 0.02) * e);
+          }
+          outputColor = vec4(inputColor.rgb * exp(-extinction) + mist, inputColor.a);
+        }`, {
+        blendFunction: BlendFunction.NORMAL,
+        attributes: EffectAttribute.DEPTH,
+        uniforms: new Map([
+          ['inverseVP', new T.Uniform(invVP)],
+          ['eye', new T.Uniform(eye)],
+          ['beacon', new T.Uniform(redPos)],
+          ['red', new T.Uniform(0)],
+          ['gate', new T.Uniform(0)]
+        ])
+      });
+    }
+  }
+
+  class FilmGradeEffect extends Effect {
+    constructor() {
+      super('FilmGradeEffect', `
+        uniform float time;
+        uniform float fade;
+        uniform float flash;
+        float hash12(vec2 p) {
+          vec3 h = fract(vec3(p.xyx) * 0.1031);
+          h += dot(h, h.yzx + 33.33);
+          return fract((h.x + h.y) * h.z);
+        }
+        void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
+          vec3 c = inputColor.rgb;
+          float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+          float redSignal = smoothstep(0.03, 0.36, c.r - max(c.g, c.b));
+          c = mix(vec3(l), c, mix(0.68, 1.08, redSignal));
+          c += vec3(-0.004, 0.005, 0.006) * (1.0 - smoothstep(0.04, 0.42, l));
+          c = max(c, 0.0);
+          c += vec3(0.65, 0.02, 0.015) * flash;
+          float fr = floor(time * 24.0);
+          float gateFlicker = 0.985 + 0.015 * hash12(vec2(fr, 11.3));
+          outputColor = vec4(c * gateFlicker * fade, inputColor.a);
+        }`, {
+        blendFunction: BlendFunction.NORMAL,
+        attributes: EffectAttribute.NONE,
+        uniforms: new Map([
+          ['time', new T.Uniform(0)],
+          ['fade', new T.Uniform(1)],
+          ['flash', new T.Uniform(0)]
+        ])
+      });
+    }
+  }
+
+  const composer = new EffectComposer(renderer, { frameBufferType: T.HalfFloatType });
+  const renderPass = new RenderPass(scene, camera);
+  const normalPass = new NormalPass(scene, camera);
+
+  const ssaoEffect = new SSAOEffect(camera, normalPass.texture, {
+    blendFunction: BlendFunction.MULTIPLY,
+    samples: 11, rings: 4,
+    worldDistanceThreshold: 22, worldDistanceFalloff: 6,
+    worldProximityThreshold: .65, worldProximityFalloff: .25,
+    luminanceInfluence: .55, radius: .14, intensity: 2.1, bias: .025,
+    color: new T.Color(0x04090a), resolutionScale: .5
+  });
+  const volFogEffect = new VolFogEffect();
+  const dofEffect = new DepthOfFieldEffect(camera, {
+    focusDistance: 3.0, focusRange: 1.75, bokehScale: 4.2, resolutionScale: .5
+  });
+  const bloomEffect = new BloomEffect({
+    mipmapBlur: true, luminanceThreshold: .72, luminanceSmoothing: .28,
+    intensity: 1.15, radius: .78, levels: 6
+  });
+  const caEffect = new ChromaticAberrationEffect({
+    offset: new T.Vector2(.0014, .0008), radialModulation: true, modulationOffset: .22
+  });
+  const gradeEffect = new FilmGradeEffect();
+  const toneMappingEffect = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
+  const vignetteEffect = new VignetteEffect({ offset: .26, darkness: .70 });
+  const noiseEffect = new NoiseEffect({ blendFunction: BlendFunction.SOFT_LIGHT });
+  noiseEffect.blendMode.opacity.value = .24;
+
+  composer.addPass(renderPass);
+  composer.addPass(normalPass);
+  composer.addPass(new EffectPass(camera, ssaoEffect, volFogEffect));
+  composer.addPass(new EffectPass(camera, dofEffect, bloomEffect));
+  composer.addPass(new EffectPass(camera, caEffect, gradeEffect, toneMappingEffect, vignetteEffect, noiseEffect));
+
+  return {
+    resize(w, h) {
+      composer.setSize(w, h, false);
+    },
+    draw(_scene, t, dt, focus, red, beacon, fade, flash) {
+      camera.updateMatrixWorld(true);
+      vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      invVP.copy(vp).invert();
+      camera.getWorldPosition(eye);
+      redPos.copy(beacon);
+
+      volFogEffect.uniforms.get('red').value = red;
+      volFogEffect.uniforms.get('gate').value = t;
+      dofEffect.cocMaterial.focusDistance = focus;
+      gradeEffect.uniforms.get('time').value = t;
+      gradeEffect.uniforms.get('fade').value = fade;
+      gradeEffect.uniforms.get('flash').value = flash;
+
+      composer.render(dt);
+    },
+    dispose() {
+      composer.dispose();
+    }
+  };
+}
+
+// 45-second procedural Web Audio soundtrack synced strictly to AudioContext clock.
+const flashCues = [3.80, 9.40, 11.00, 11.95, 13.10, 14.60, 16.60, 20.10, 23.80, 26.00, 29.00, 32.30, 35.25, 37.55, 37.98, 38.42, 38.85, 39.25, 39.50];
+
+function soundReel(ac, zero) {
+  const master = ac.createGain(), gate = ac.createGain(), limit = ac.createDynamicsCompressor();
+  limit.threshold.value = -12; limit.ratio.value = 5; limit.attack.value = .003; limit.release.value = .13;
+  master.gain.value = .78;
+  master.connect(limit).connect(gate).connect(ac.destination);
+
+  const at = s => zero + s;
+  const noise = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate), samples = noise.getChannelData(0);
+  let q = 30007;
+  for (let i = 0; i < samples.length; i++) { q = (Math.imul(1664525, q) + 1013904223) >>> 0; samples[i] = q / 2147483648 - 1; }
+
+  for (const a of [12.65, 35.00]) {
+    gate.gain.setValueAtTime(1, at(a - .004));
+    gate.gain.linearRampToValueAtTime(0, at(a));
+    gate.gain.setValueAtTime(0, at(a + .2499));
+    gate.gain.linearRampToValueAtTime(1, at(a + .251));
+  }
+  gate.gain.setValueAtTime(1, at(44.00));
+  gate.gain.linearRampToValueAtTime(0, at(44.85));
+
+  function note(t, d, vol, opts = {}) {
+    const { hz = 60, to = hz, wave = 'sine', type, cut = 1000, Q = .7, pan = 0, panTo = pan, a = .005, hold = 0, bandEnd = cut } = opts;
+    const s = wave === 'noise' ? ac.createBufferSource() : ac.createOscillator(), e = ac.createGain(), p = ac.createStereoPanner();
+    if (wave === 'noise') { s.buffer = noise; s.loop = true; }
+    else { s.type = wave; s.frequency.setValueAtTime(hz, at(t)); s.frequency.exponentialRampToValueAtTime(Math.max(10, to), at(t + d)); }
+    let node = s;
+    if (type) {
+      const f = ac.createBiquadFilter();
+      f.type = type; f.frequency.setValueAtTime(cut, at(t));
+      f.frequency.exponentialRampToValueAtTime(Math.max(20, bandEnd), at(t + d));
+      f.Q.value = Q; s.connect(f); node = f;
+    }
+    node.connect(e).connect(p).connect(master);
+    p.pan.setValueAtTime(pan, at(t)); p.pan.linearRampToValueAtTime(panTo, at(t + d));
+    e.gain.setValueAtTime(0, at(t));
+    e.gain.linearRampToValueAtTime(vol, at(t + a));
+    e.gain.setValueAtTime(vol, at(t + a + hold));
+    e.gain.exponentialRampToValueAtTime(.000008, at(t + d));
+    s.start(at(t), ...(wave === 'noise' ? [(t * .47) % 2.9] : []));
+    s.stop(at(t + d + .005));
+  }
+
+  note(0, 44.6, .112, { wave: 'noise', type: 'bandpass', cut: 2300, bandEnd: 1500, Q: .72, pan: -.43, a: 1.2, hold: 41.2 });
+  note(.02, 44.58, .08, { wave: 'noise', type: 'highpass', cut: 3600, pan: .61, a: .8, hold: 41.5 });
+  note(0, 39.55, .13, { wave: 'noise', type: 'lowpass', cut: 132, Q: .9, a: .4, hold: 38.4 });
+  note(.01, 39.50, .036, { hz: 52, to: 49, a: .7, hold: 37.9 });
+
+  for (let t = .08, n = 0; t < 39.2; t += 1.6, n++) {
+    const v = .11 + .10 * Math.min(1, t / 12);
+    note(t, .155, v, { hz: 68 - (n % 4) * 3, to: 55, type: 'bandpass', cut: 63, Q: .9, pan: -.25 });
+    note(t + .106, .09, v * .45, { wave: 'noise', type: 'bandpass', cut: 290, Q: 1.8, pan: .35 });
+  }
+
+  for (const t of flashCues) note(t, .038, .045, { hz: 1800, wave: 'square', type: 'bandpass', cut: 1800, Q: 7, pan: .38, a: .002 });
+  for (const t of [9.10, 11.15]) for (let i = 0; i < 3; i++) note(t, .46, .018 / (i + 1), { wave: 'noise', type: 'bandpass', cut: 1320 + 940 * i, bandEnd: 1660 + 880 * i, Q: 12, pan: .63, a: .39 });
+
+  for (const [j, t] of [12.905, 13.22, 13.68, 14.12].entries()) {
+    for (const [i, f] of [800, 1200, 2500].entries()) {
+      note(t, .26 + .11 * (j % 2), .054 / (1 + i * .7), { wave: 'noise', type: 'bandpass', cut: f, bandEnd: f * (.91 + j * .04), Q: 5 + i, pan: -.64 + j * .32, panTo: -.41 + j * .34, a: .065 });
+    }
+  }
+
+  note(16.60, .28, .42, { hz: 62, to: 36, a: .004 });
+  note(16.62, .12, .18, { wave: 'noise', type: 'bandpass', cut: 420, Q: 1.5, a: .004 });
+  note(16.98, .16, .11, { hz: 2840, to: 2620, type: 'bandpass', cut: 2800, Q: 6, pan: .22, a: .002 });
+  note(17.22, .14, .085, { hz: 3920, to: 3710, type: 'bandpass', cut: 3900, Q: 8, pan: .16, a: .002 });
+  note(17.54, .11, .055, { hz: 4510, to: 4280, type: 'bandpass', cut: 4400, Q: 9, pan: .18, a: .002 });
+
+  for (let b = 18.80; b < 37.49; b += 60 / (62 + 38 * Math.min(1, (b - 18.80) / 18.70))) {
+    for (const [lag, g] of [[0, .22], [.22, .13]]) {
+      const d = Math.min(.19, 37.5 - b - lag);
+      if (d > .015) {
+        note(b + lag, d, g, { hz: 50, to: 45, a: .012 });
+        note(b + lag, d, g * .44, { hz: 43, to: 40, a: .012 });
+      }
+    }
+  }
+
+  note(26.00, .08, .52, { wave: 'noise', type: 'highpass', cut: 4000, a: .001 });
+  note(26.015, .35, .56, { hz: 80, to: 32 });
+  for (let i = 0; i < 13; i++) {
+    note(26.028 + i * i * .005, .09 + (i % 3) * .06, .062 / (1 + i * .12), { hz: 1800 + ((i * 631) % 5300), to: 1480 + ((i * 631) % 5300), pan: Math.sin(i * 2) * .7, a: .002 });
+  }
+  note(29.00, .12, .22, { hz: 74, to: 42, a: .003 });
+  note(29.01, .07, .14, { wave: 'noise', type: 'highpass', cut: 3800, a: .002 });
+
+  note(32.80, .64, .041, { wave: 'noise', type: 'bandpass', cut: 2500, Q: 3, a: .26, pan: .31 });
+
+  note(35.251, .39, .68, { hz: 38, to: 31, a: .004 });
+  note(35.251, .066, .31, { wave: 'noise', type: 'bandpass', cut: 4100, Q: 6, a: .001, pan: -.15 });
+
+  for (const [i, h] of [440, 443].entries()) {
+    note(39.80, 4.20, .048, { hz: h, to: h * .973, type: 'lowpass', cut: 700, bandEnd: 330, a: 1.50, hold: .20, pan: .38 + i * .12 });
+  }
+}
+
+const clamp = x => Math.min(1, Math.max(0, x)), mix = (a, b, k) => a + (b - a) * k;
+const ease = (a, b, t) => { const u = clamp((t - a) / (b - a)); return u * u * (3 - 2 * u); };
+
+function makeDirector(T, SimplexNoise, camera, base, hand, kick, car) {
+  const noise = new SimplexNoise({
+    random: (() => { let seed = 70; return () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296); })()
+  });
+  const V = (a, b, c) => new T.Vector3(a, b, c), p = V(0, 0, 0), aim = V(0, 0, 0), matrix = new T.Matrix4(), up = V(0, 1, 0), wp = V(0, 0, 0), wf = V(0, 0, 0), dp = V(0, 0, 0);
+  function blend(out, a, b, k) { out.set(mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)); }
+
+  return function frame(t) {
+    let focus = 3, fov = 40, roll = 0, shot = 0;
+    const face = t >= 35.25 && t < 35.50;
+    const tension = ease(0, 37.5, t);
+
+    car.eyes.visible = face;
+    car.wet.visible = t >= 31.8;
+    car.aisleKiller.visible = t >= 11.02 && t < 12.58;
+    car.thread.visible = (t >= 14.00 && t < 14.90) || (t >= 32.00 && t < 32.90);
+    car.person.rotation.y = car.pose(t);
+
+    if (t < 5.5) {
+      // 1. ESTABLISH: Low tight-corridor dolly through ceiling arches, caged lamps & curtains (x in [-0.10, -0.04]).
+      shot = 0;
+      const k = ease(.15, 5.5, t);
+      blend(p, [-.10, .56, 5.75], [-.04, .92, 3.05], k);
+      blend(aim, [.02, 1.24, -5.8], [.06, 1.20, -3.2], k);
+      focus = mix(5.2, 3.8, k);
+      fov = mix(44, 40, k);
+    } else if (t < 11.0) {
+      // 2. THE CRIME SCENE: Corridor crane down from opposite side (clearing z=2 booth wall cleanly) onto ticket hand.
+      shot = 1;
+      const k = ease(5.5, 10.7, t);
+      blend(p, [-.34, 1.72, 3.20], [-.22, 1.16, 1.72], k);
+      blend(aim, [.45, .96, .84], [.38, .88, .84], k);
+      roll = 2.2 * k;
+      fov = mix(40, 38, k);
+      focus = mix(2.75, 1.10, ease(6.8, 9.8, t));
+    } else if (t < 16.5) {
+      // 3. THE BLACKOUT: Whip-pan to hero pane (6-frame shadow & handprint), pullback revealing aisleKiller in red fog, then low glide over carpet.
+      shot = 2;
+      const whip = ease(11.0, 11.42, t);
+      const back = ease(11.80, 12.55, t);
+      const low = ease(12.75, 16.5, t);
+      blend(p, [-.22, 1.16, 1.72], [.22, 1.42, 1.56], whip);
+      if (back > 0) blend(p, [.22, 1.42, 1.56], [-.02, 1.22, 2.15], back);
+      if (low > 0) blend(p, [-.02, 1.22, 2.15], [.16, .46, 1.48], low);
+
+      blend(aim, [.38, .88, .84], [1.38, 1.56, 1.05], whip);
+      if (back > 0) aim.set(mix(1.38, .02, back), mix(1.56, 1.26, back), mix(1.05, -2.20, back));
+      if (low > 0) aim.set(mix(.02, .54, low), mix(1.26, .26, low), mix(-2.20, 1.05, low));
+
+      roll = 2.2 - 4.2 * whip + 2.0 * back;
+      fov = mix(38, 44, back) - 4 * low;
+      focus = back < .5 ? 1.35 : mix(4.2, 1.25, low);
+    } else if (t < 21.5) {
+      // 4. THE EVIDENCE: Inside hero bay (z in [0.3, 1.65]): lamp/watch/dagger -> floor track -> crane up to pane.
+      shot = 3;
+      car.dagger.getWorldPosition(dp);
+      const drop = ease(16.60, 18.25, t);
+      const crane = ease(19.00, 21.50, t);
+      blend(p, [-.34, 1.08, .92], [.08, .26, .88], drop);
+      if (crane > 0) blend(p, [.08, .26, .88], [-.32, 1.24, 1.28], crane);
+      aim.set(mix(.92, dp.x, drop), mix(.80, dp.y, drop), mix(.28, dp.z, drop));
+      if (crane > 0) aim.set(mix(aim.x, 1.38, crane), mix(aim.y, 1.56, crane), mix(aim.z, 1.00, crane));
+      fov = mix(36, 34, drop);
+      focus = p.distanceTo(aim);
+    } else if (t < 26.0) {
+      // 5. THE CRACK: Hitchcock dolly zoom (34 -> 46 deg) onto SDF optical cracks + rack-focus round-trip.
+      shot = 4;
+      const k = ease(21.5, 26.0, t);
+      const rack = ease(22.6, 23.5, t) * (1 - ease(23.9, 24.8, t));
+      blend(p, [-.32, 1.24, 1.28], [.66, 1.54, 1.26], k);
+      blend(aim, [1.38, 1.56, 1.00], [1.38, 1.56, 1.00], k);
+      p.y -= rack * .18; aim.y -= rack * .45; aim.x -= rack * .48;
+      fov = mix(34, 46, k);
+      focus = mix(p.distanceTo(wp.set(1.38, 1.56, 1)), p.distanceTo(car.ticket.position), rack);
+    } else if (t < 31.8) {
+      // 6. THE SHATTER: 22-deg arc orbit inside z in (0,2) around shards & dual-layer FBM mist at 0.35x speed.
+      shot = 5;
+      const k = ease(26.0, 31.6, t), angle = (-12 + 22 * k) * Math.PI / 180, r = mix(1.42, 1.72, k);
+      p.set(1.38 - Math.cos(angle) * r, mix(1.52, .90, k), 1.0 + Math.sin(angle) * r + .12);
+      aim.set(1.22, mix(1.50, .86, ease(26.4, 30.2, t)), .96);
+      fov = mix(44, 36, k);
+      focus = p.distanceTo(aim);
+      roll = -2.2 * k;
+    } else if (t < 37.5) {
+      // 7. THE REVEAL: Diagonal frontal rise clearing z=0 booth -> 0.25s HOT_RED voxel-eye close-up -> wide -> ticket.
+      if (t < 36.05) {
+        shot = 6;
+        const k = ease(31.8, 35.0, t);
+        blend(p, [-.22, .56, -1.05], [.18, 1.38, -.25], k);
+        blend(aim, [.70, .92, .92], [.76, 1.46, .95], k);
+        focus = p.distanceTo(aim); fov = mix(40, 34, k);
+        if (face) { shot = 7; p.set(.76, 1.50, .48); aim.set(.76, 1.49, .97); focus = .34; fov = 35; }
+        else if (t >= 35.50) { shot = 8; p.set(-.28, 1.56, -.85); aim.set(.72, 1.15, .95); fov = 45; focus = 2.25; }
+      } else {
+        shot = 9;
+        const k = ease(36.05, 37.35, t);
+        car.ticket.getWorldPosition(wp);
+        car.ticket.getWorldQuaternion(cameraQuat);
+        wf.set(0, 1, 0).applyQuaternion(cameraQuat);
+        const n = V(0, 0, 1).applyQuaternion(cameraQuat);
+        if (n.y < 0) n.negate();
+        p.copy(wp).addScaledVector(n, mix(.58, .255, k));
+        p.y = Math.max(.16, p.y);
+        aim.copy(wp);
+        focus = p.distanceTo(aim); fov = 36;
+        up.copy(wf);
+        if (Math.abs(n.dot(up)) > .97) up.set(0, 0, -1);
+      }
+    } else {
+      // 8. THE LAST CAR: Rapid linear pullback down the tight 12m corridor (FOV 38->52, Dutch 0->8).
+      shot = 10;
+      const k = clamp((t - 37.5) / 2.1);
+      blend(p, [.01, 1.24, -5.10], [-.08, .96, 5.85], k);
+      aim.set(-.02, 1.34, -5.96);
+      fov = mix(38, 52, k);
+      roll = 8 * k;
+      focus = mix(.80, 8.8, k);
+    }
+
+    base.position.copy(p);
+    matrix.lookAt(p, aim, up);
+    base.quaternion.setFromRotationMatrix(matrix);
+    base.rotateZ(roll * Math.PI / 180);
+    up.set(0, 1, 0);
+
+    const a = mix(.002, .012, tension) * (shot === 9 ? .28 : 1);
+    const j = n => noise.noise(t * .93, n * 12.37);
+    hand.position.set(j(1) * a, j(2) * a, j(3) * a * .6);
+    hand.rotation.set(j(4) * a * .64, j(5) * a * .61, j(6) * a * .40);
+
+    let s = 0;
+    for (const [e, v] of [[11.0, .14], [16.6, .42], [26.015, 1.0], [29.0, .40], [35.251, .68], [37.5, .38]]) {
+      if (t >= e) s += Math.exp(-15 * (t - e)) * v;
+    }
+    kick.position.set(Math.sin(t * 86) * s * .026, Math.cos(t * 67) * s * .025, Math.sin(t * 108) * s * .018);
+    kick.rotation.z = Math.sin(t * 75) * s * .02;
+
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+    base.updateMatrixWorld(true);
+    return { focus, shot, tension };
+  };
+}
+
+const button = document.querySelector('#play'), statusText = document.querySelector('#status'), screenEl = document.querySelector('#screen'), credits = document.querySelector('#credits'), clock = document.querySelector('#clock');
+let mergeGeometries, cameraQuat;
+
+button.addEventListener('click', async () => {
+  if (button.disabled) return;
+  button.disabled = true;
+  button.lastElementChild.textContent = '准备放映';
+  statusText.textContent = '正在装入胶片 · 首次播放需连接 CDN';
+  let ac, renderer, world, grade, ended = false, obs, visibility;
+
+  function clean() {
+    obs?.disconnect();
+    if (visibility) document.removeEventListener('visibilitychange', visibility);
+    ac?.close().catch(() => {});
+    world?.free(); world = null;
+    grade?.dispose(); grade = null;
+    renderer?.dispose(); renderer?.domElement.remove();
+  }
+
+  function fail(e) {
+    if (ended) return;
+    ended = true;
+    console.error(e);
+    clean();
+    document.body.classList.remove('playing');
+    button.disabled = false;
+    button.lastElementChild.textContent = '重新装片';
+    statusText.textContent = '未能开始放映。请确认 CDN 可访问、浏览器已启用 WebGL 2 和硬件加速，再重试。';
+  }
+
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    await ac.resume();
+    const [T, { default: R }, g, { SimplexNoise }, PP] = await Promise.all([
+      import('three'),
+      import('rapier'),
+      import('three/addons/utils/BufferGeometryUtils.js'),
+      import('three/addons/math/SimplexNoise.js'),
+      import('postprocessing')
+    ]);
+    mergeGeometries = g.mergeGeometries;
+    await R.init();
+
+    renderer = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', alpha: false });
+    renderer.outputColorSpace = T.SRGBColorSpace;
+    renderer.toneMapping = T.NoToneMapping;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); fail(new Error('WebGL context lost')); }, { once: true });
+    screenEl.prepend(renderer.domElement);
+
+    world = new R.World({ x: 0, y: -9.81, z: 0 });
+    world.timestep = 1 / 120;
+    const scene = new T.Scene();
+    scene.background = new T.Color(0x060b0c);
+    scene.fog = new T.FogExp2(0x060b0c, 0.088);
+
+    const base = new T.Group(), hand = new T.Group(), kick = new T.Group(), camera = new T.PerspectiveCamera(40, 2.39, .025, 52);
+    scene.add(base); base.add(hand); hand.add(kick); kick.add(camera);
+    cameraQuat = new T.Quaternion();
+
+    const car = makeCar(T, scene, R, world);
+    const fx = makeWindows(T, scene, R, world, car, renderer);
+    grade = makePrint(T, PP, renderer, scene, camera);
+    const direct = makeDirector(T, SimplexNoise, camera, base, hand, kick, car);
+
+    const V = (x, y, z) => ({ x, y, z }), identity = { x: 0, y: 0, z: 0, w: 1 };
+    const pendulums = car.lamps.map(({ pivot, z }, i) => {
+      const pin = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(0, 2.32, z));
+      const shade = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(0, 2.32, z).setCanSleep(false));
+      world.createCollider(R.ColliderDesc.ball(.065).setTranslation(0, -.17, 0).setSensor(true).setDensity(16), shade);
+      world.createImpulseJoint(R.JointData.fixed(V(0, 0, 0), identity, V(0, 0, 0), identity), pin, shade, true);
+      return { pin, shade, pivot, angle: 0, velocity: 0, i };
+    });
+
+    function stepLamps(dt, t) {
+      for (const l of pendulums) {
+        const tension = ease(0, 37.5, t);
+        const stiff = mix(.02, .06, tension) * 850;
+        const target = Math.sin(t * 1.76 + l.i * .58) * (.035 + .042 * tension) + (t > 37.5 ? .68 * Math.sin((t - 37.5) * 7.2) * Math.exp(-1.1 * (t - 37.5)) : 0);
+        l.velocity = (l.velocity + dt * stiff * (target - l.angle)) / (1 + dt * 3.1 + dt * dt * stiff);
+        l.angle += dt * l.velocity;
+        l.pin.setNextKinematicRotation({ x: 0, y: 0, z: Math.sin(l.angle / 2), w: Math.cos(l.angle / 2) });
+      }
+    }
+
+    let scale = 1, lastResize = -2;
+    function resize() {
+      const w = Math.min(innerWidth, innerHeight * 2.39), d = Math.min(devicePixelRatio, 1.5, 1920 / w);
+      const rw = Math.max(2, Math.round(w * d * scale)), rh = Math.max(2, Math.round(rw / 2.39));
+      renderer.setSize(rw, rh, false);
+      grade.resize(rw, rh);
+    }
+    resize();
+    obs = new ResizeObserver(resize);
+    obs.observe(screenEl);
+
+    let cluesDropped = false, broken = false, dropped = false, acc = 0, physTime = 0;
+    function image(t, dt) {
+      while (physTime < t - 1e-8) {
+        const d = Math.min(t - physTime, 1 / 60), mid = physTime + d * .5;
+        if (!cluesDropped && mid >= 16.65) { fx.releaseClues(); cluesDropped = true; }
+        if (!broken && mid >= 26.00) { fx.shatter(); broken = true; }
+        if (!dropped && mid >= 32.80) { fx.releaseTicket(); dropped = true; }
+        acc += d * (mid >= 26.00 && mid < 29.00 ? .35 : 1);
+        while (acc >= world.timestep) {
+          stepLamps(world.timestep, mid);
+          fx.physicsStep(world.timestep, mid);
+          world.step();
+          acc -= world.timestep;
+        }
+        physTime += d;
+      }
+      fx.sync();
+      for (const l of pendulums) { const q = l.shade.rotation(); l.pivot.quaternion.set(q.x, q.y, q.z, q.w); }
+
+      const { focus, shot, tension } = direct(t);
+      let red = t >= 11.0 && t < 12.6 ? .78 : 0;
+      for (const e of flashCues) if (t >= e && t < e + .26) red = Math.max(red, (e < 11.0 ? .61 : 1) * Math.exp(-(t - e) * 16));
+      if (t >= 31.8 && t < 37.5) red += .12 + .08 * Math.sin(t * 2);
+
+      const normal = (t >= 11.0 && t < 12.6) ? 0 : (t >= 37.5 ? Math.max(0, 1 - (t - 37.5) / 2.1) : 1);
+      car.updateLight(t, normal, red, tension);
+      fx.update(t, dt, camera);
+      fx.reflect(t, camera);
+
+      const fade = ease(.30, 2.20, t) * (1 - ease(39.42, 39.60, t));
+      const flash = t >= 29.00 && t < 29.00 + 2 / 24 ? 1 : 0;
+      grade.draw(scene, t, dt, focus, red, car.red.position, fade, flash, shot);
+    }
+
+    direct(0); car.updateLight(0, 1, 0, 0);
+    await renderer.compileAsync(scene, camera);
+    image(0, 1 / 60);
+    renderer.getContext().finish();
+    statusText.textContent = '';
+    document.body.classList.add('playing');
+
+    const zero = ac.currentTime + .09;
+    soundReel(ac, zero);
+    visibility = () => { if (!ended) (document.hidden ? ac.suspend() : ac.resume()).catch(fail); };
+    document.addEventListener('visibilitychange', visibility);
+
+    let last = 0;
+    function roll() {
+      try {
+        if (ended) return;
+        const t = Math.max(0, ac.currentTime - zero), dt = t - last;
+        last = t;
+        if (t >= 45) {
+          ended = true;
+          credits.style.opacity = 0;
+          clock.textContent = '';
+          screenEl.dataset.state = 'ended';
+          clean();
+          return;
+        }
+        if (t < 39.60) {
+          if (t - lastResize > 2) {
+            const next = dt > .020 ? Math.max(.422, scale * .75) : Math.min(1, scale / .75);
+            if (next !== scale) { scale = next; lastResize = t; resize(); }
+          }
+          image(t, Math.max(.001, dt));
+        } else {
+          renderer.domElement.style.visibility = 'hidden';
+          credits.style.opacity = ease(41.10, 41.95, t) * (1 - ease(43.95, 44.60, t));
+          credits.lastElementChild.style.opacity = ease(42.05, 42.45, t) * (1 - ease(43.80, 44.35, t));
+        }
+        if (SHOW_DEBUG_TIME) clock.textContent = t.toFixed(2);
+        requestAnimationFrame(roll);
+      } catch (e) { fail(e); }
+    }
+    screenEl.dataset.state = 'running';
+    requestAnimationFrame(roll);
+  } catch (e) { fail(e); }
+});
+</script>
+</body>
+</html>

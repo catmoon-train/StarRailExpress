@@ -42,6 +42,10 @@ public class CustomRoleConfig {
 
     private static CustomRoleConfig instance;
 
+    public String toJson() {
+        return GSON.toJson(this);
+    }
+
     public static CustomRoleConfig getInstance() {
         if (instance == null) {
             instance = new CustomRoleConfig();

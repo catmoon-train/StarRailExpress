@@ -215,7 +215,7 @@ public final class StationAtmosphereClient {
         pose.translate(0.0, 9.5, 0.0);
         pose.mulPose(Axis.YP.rotationDegrees(time * 8.0f));
         StationRenderHelper.drawRingXZ(pose, consumers, 26.2f, 0.24f, 64,
-                0.35f, 0.85f, 1.0f, 0.34f * intensity);
+                0.35f, 0.82f, 0.96f, 0.24f * intensity);
         pose.popPose();
 
         // 2. 穹顶顶部观星天窗环 (R = 7.6, Y = +26.2)
@@ -223,16 +223,16 @@ public final class StationAtmosphereClient {
         pose.translate(0.0, 26.2, 0.0);
         pose.mulPose(Axis.YP.rotationDegrees(-time * 14.0f));
         StationRenderHelper.drawRingXZ(pose, consumers, 7.6f, 0.22f, 48,
-                0.68f, 0.92f, 1.0f, 0.52f * intensity);
+                0.72f, 0.90f, 1.0f, 0.36f * intensity);
         pose.popPose();
 
-        // 3. 穹顶内旋转双子能量光环（缓慢升沉）
+        // 3. 穹顶内旋转双子能量光环（柔和香槟星金呼应中央浑天仪）
         float breathY = 20.5f + Mth.sin(time * 0.9f) * 1.1f;
         pose.pushPose();
         pose.translate(0.0, breathY, 0.0);
         pose.mulPose(Axis.YP.rotationDegrees(time * 11.0f));
         StationRenderHelper.drawRingXZ(pose, consumers, 15.8f, 0.16f, 56,
-                0.45f, 0.78f, 1.0f, 0.32f * intensity);
+                0.95f, 0.82f, 0.52f, 0.26f * intensity);
         pose.popPose();
 
         // 4. 列车停靠库东西两端气闸能量封锁环 (X = ±55, Z = +63, Y = +4.5)
@@ -242,7 +242,7 @@ public final class StationAtmosphereClient {
             pose.mulPose(Axis.ZP.rotationDegrees(90.0f));
             pose.mulPose(Axis.YP.rotationDegrees(time * 24.0f));
             StationRenderHelper.drawRingXZ(pose, consumers, 4.6f, 0.18f, 32,
-                    0.35f, 0.88f, 1.0f, 0.42f * intensity);
+                    0.38f, 0.84f, 0.98f, 0.30f * intensity);
             pose.popPose();
         }
 

@@ -833,6 +833,15 @@ public class RoleInstinctRegister {
                     // 未触发黑警时刻：看所有人为黑警颜色（浅黑）
                     return TrueFalseAndCustomResult.custom(LicensedVillainRoleData.LICENSED_VILLAIN_COLOR);
                 });
+
+        // 保安：随身摄像头在保安眼中始终高亮（青色）
+        RoleInstinctEvents.OBSERVER_HIGHLIGHT_EVENT.register(ModRoles.GUARD_ID,
+                (client, viewer, target, isInstinctEnabled) -> {
+                    if (target instanceof org.agmas.noellesroles.content.entity.PortableCameraEntity) {
+                        return TrueFalseAndCustomResult.custom(0x00E5FF);
+                    }
+                    return TrueFalseAndCustomResult.pass();
+                });
     }
 
     /**

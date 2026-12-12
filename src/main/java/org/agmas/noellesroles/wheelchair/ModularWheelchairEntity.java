@@ -25,11 +25,11 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     private final Map<String, WheelchairModuleEntity> parts = new HashMap<>();
     private final Map<String, Work> work = new HashMap<>();
     int revision;
-    private int slotLimit = WheelchairAssembly.DEFAULT_SLOT_LIMIT;
-    int slotLimit() { return slotLimit; }
+    private final ChairAssemblyState assemblyState = new ChairAssemblyState(
+        slots, modules, this::isFourWheel, this::changed, () -> { if (!hasSeat()) ejectPassengers(); });
+    int slotLimit() { return assemblyState.slotLimit(); }
     void setSlotLimit(int limit) {
-        if (limit < 1 || limit < slots.size()) throw new IllegalArgumentException();
-        slotLimit = limit;
+        assemblyState.setSlotLimit(limit);
         revision++;
     }
     private static final EntityDataAccessor<Integer> GROUNDED_TRACKS = SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.INT);
@@ -246,222 +246,78 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         return "";
     }
 
-    private static String parent(String path) {
-        int separator = path.lastIndexOf('/');
-        return separator < 0 ? "" : path.substring(0, separator);
-    }
+    private static String parent(String path) { return ChairAssemblyState.parent(path); }
 
-    private static boolean below(String path, String root) { return path.startsWith(root + "/"); }
+    private static boolean below(String path, String root) { return ChairAssemblyState.below(path, root); }
 
-    boolean hasChildren(String path) {
-        return modules.keySet().stream().anyMatch(key -> below(key, path));
-    }
+    boolean hasChildren(String path) { return assemblyState.hasChildren(path); }
 
-    long weight(String path) {
-        return modules.entrySet().stream().filter(e -> e.getKey().equals(path) || below(e.getKey(), path))
-            .map(e -> ChairCatalog.INSTANCE.definitions.get(e.getValue().type()))
-            .mapToLong(def -> def == null ? 1001 : def.weight()).sum();
-    }
+    long weight(String path) { return assemblyState.weight(path); }
 
     public static SlotSpec transform(SlotSpec child, SlotSpec before, SlotSpec after, boolean inherit) {
-        float turn = after.yaw() - before.yaw();
-        var point = child.position().subtract(before.position()).yRot((float)Math.toRadians(-turn)).add(after.position());
-        return new SlotSpec(child.name(), point, net.minecraft.util.Mth.wrapDegrees(child.yaw() + turn),
-            child.size(), child.load(), inherit ? after.allow() : child.allow(), inherit ? after.deny() : child.deny(),
-            child.install(), child.remove(),child.sizeRange());
+        return ChairAssemblyState.transform(child, before, after, inherit);
     }
 
     static SlotSpec atMount(SlotSpec child, SlotSpec mount, boolean inherit) {
-        var origin = new SlotSpec("", net.minecraft.world.phys.Vec3.ZERO, 0, mount.size(), mount.load(),
-            mount.allow(), mount.deny(), mount.install(), mount.remove());
-        return transform(child,origin,mount,inherit);
+        return ChairAssemblyState.atMount(child, mount, inherit);
     }
 
-    SlotSpec oriented(String id) {
-        var s = slots.get(id);
-        var m = modules.get(id);
-        return new SlotSpec(s.name(),s.position(),net.minecraft.util.Mth.wrapDegrees(s.yaw()+m.rotation()),s.size(),s.load(),s.allow(),s.deny(),s.install(),s.remove(),s.sizeRange());
-    }
+    SlotSpec oriented(String id) { return assemblyState.oriented(id); }
 
-    void rotate(String id,float angle) {
-        var before = oriented(id);
-        modules.put(id,modules.get(id).rotate(angle));
-        var after = oriented(id);
-        for (String key : slots.keySet()) if (below(key,id)) {
-            slots.put(key,transform(slots.get(key),before,after,false));
-            changed(key);
-        }
-        changed(id);
-    }
-
-    private void createChildren(String id, ModuleDefinition def) {
-        var mount = oriented(id);
-        modules.get(id).layout(def).attachSlots(slots,id + "/",child -> atMount(child,mount,def.inheritRules()));
-    }
+    void rotate(String id,float angle) { assemblyState.rotate(id, angle); }
 
     boolean canInstall(String id, net.minecraft.resources.ResourceLocation type) {
-        return canInstall(id,new ModuleInstance(type,0,false,List.of()));
+        return assemblyState.canInstall(id, type);
     }
 
-    private boolean canInstall(String id, ModuleInstance module) {
-        var type = module.type();
-        var mount = slots.get(id);
-        var def = ChairCatalog.INSTANCE.definitions.get(type);
-        if (mount == null || !mount.accepts(type, def) || hasChildren(id)) return false;
-        long oldSlots = slots.keySet().stream().filter(k -> below(k,id)).count();
-        var children = module.layout(def).slots();
-        if (slots.size() - oldSlots + children.size() > slotLimit ||
-            children.keySet().stream().anyMatch(k -> !k.matches("[a-z0-9_-]+") || id.length()+1+k.length()>48)) return false;
-        long delta = def.weight() - weight(id);
-        for (String key = parent(id); !key.isEmpty(); key = parent(key))
-            if (weight(key) + delta > slots.get(key).load()) return false;
-        return true;
+    boolean canInstall(String id, ModuleInstance module) {
+        return assemblyState.canInstall(id, module, false);
     }
 
-    ModuleInstance detached(String id) {
-        var module = modules.get(id);
-        var mount = oriented(id);
-        var origin = new SlotSpec("", net.minecraft.world.phys.Vec3.ZERO, 0, mount.size(), mount.load(),
-            mount.allow(), mount.deny(), mount.install(), mount.remove());
-        var local = new TreeMap<String,SlotSpec>();
-        slots.forEach((key,spec) -> {
-            if (parent(key).equals(id)) local.put(key.substring(id.length()+1),transform(spec,mount,origin,false));
-        });
-        return module.withMounts(local);
+    boolean canInstall(String id, ModuleInstance module, boolean ignoreRules) {
+        return assemblyState.canInstall(id, module, ignoreRules);
     }
 
-    ItemStack removeTree(String id) {
-        var stack = ChairModuleItem.stack(detached(id));
-        var children = new TreeMap<String, ModuleInstance>();
-        for (String key : modules.keySet()) if (below(key,id))
-            children.put(key.substring(id.length()+1),detached(key));
-        if (!children.isEmpty()) {
-            stack.set(ModDataComponentTypes.CHAIR_ASSEMBLY,new WheelchairAssembly(Map.of(),children,2));
-            modules.keySet().removeIf(key -> below(key,id));
-        }
-        replaceModule(id,null);
-        return stack;
-    }
+    ModuleInstance detached(String id) { return assemblyState.detached(id); }
+
+    ItemStack copyTree(String id) { return assemblyState.copyTree(id); }
+
+    ItemStack removeTree(String id) { return assemblyState.removeTree(id); }
+
+    void removeTreeSilent(String id) { assemblyState.removeTreeSilent(id); }
 
     private boolean installTree(String id, ModuleInstance root, ItemStack stack) {
-        var tree = stack.get(ModDataComponentTypes.CHAIR_ASSEMBLY);
-        var pending = new TreeMap<String, ModuleInstance>();
-        pending.put(id,root);
-        if (tree != null) {
-            if (tree.modules().size() >= slotLimit) return false;
-            tree.modules().forEach((key,value) -> pending.put(id+"/"+key,value));
-        }
-        var previousSlots = new TreeMap<>(slots);
-        var previousModules = new TreeMap<>(modules);
-        for (var entry : pending.entrySet()) {
-            String key = entry.getKey();
-            var module = entry.getValue();
-            if (modules.containsKey(key) || !canInstall(key,module)) {
-                slots.clear(); slots.putAll(previousSlots);
-                modules.clear(); modules.putAll(previousModules);
-                return false;
-            }
-            modules.put(key,module);
-            createChildren(key,ChairCatalog.INSTANCE.definitions.get(module.type()));
-        }
-        pending.keySet().forEach(this::changed);
-        return true;
+        return assemblyState.installTree(id, root, stack, false);
+    }
+
+    boolean installTree(String id, ModuleInstance root, ItemStack stack, boolean ignoreRules) {
+        return assemblyState.installTree(id, root, stack, ignoreRules);
     }
 
     void replaceModule(String id, ModuleInstance next) {
-        if (hasChildren(id) || next != null && !canInstall(id,next)) throw new IllegalArgumentException();
-        for (String key : List.copyOf(slots.keySet())) if (below(key,id)) {
-            slots.remove(key);
-            changed(key);
-        }
-        if (next == null) modules.remove(id);
-        else {
-            modules.put(id,next);
-            createChildren(id, ChairCatalog.INSTANCE.definitions.get(next.type()));
-        }
-        changed(id);
-        if (!hasSeat()) ejectPassengers();
+        assemblyState.replaceModule(id, next, false);
+    }
+
+    void replaceModule(String id, ModuleInstance next, boolean ignoreRules) {
+        assemblyState.replaceModule(id, next, ignoreRules);
     }
 
     void updateSlot(String id, SlotSpec spec) {
-        String ownerId = parent(id);
-        if (!ownerId.isEmpty()) {
-            var owner = modules.get(ownerId);
-            if (owner == null) throw new IllegalArgumentException();
-            var definition = ChairCatalog.INSTANCE.definitions.get(owner.type());
-            if (definition != null && definition.inheritRules()) {
-                var mount = slots.get(ownerId);
-                spec = new SlotSpec(spec.name(),spec.position(),spec.yaw(),spec.size(),spec.load(),
-                    mount.allow(),mount.deny(),spec.install(),spec.remove(),spec.sizeRange());
-            }
-        }
-        if (weight(id) > spec.load()) throw new IllegalArgumentException();
-        var previous = slots.get(id);
-        if (previous != null) {
-            var replacements = new TreeMap<String, SlotSpec>();
-            replacements.put(id,spec);
-            for (String key : slots.keySet()) if (below(key,id)) {
-                String owner = parent(key);
-                var def = ChairCatalog.INSTANCE.definitions.get(modules.get(owner).type());
-                var child = transform(slots.get(key), slots.get(owner), replacements.get(owner), def != null && def.inheritRules());
-                var attached = modules.get(key);
-                if (attached != null && !child.accepts(attached.type(), ChairCatalog.INSTANCE.definitions.get(attached.type())))
-                    throw new IllegalArgumentException();
-                replacements.put(key, child);
-            }
-            replacements.forEach((key,value) -> { slots.put(key,value); changed(key); });
-        } else slots.put(id,spec);
+        assemblyState.updateSlot(id, spec, false);
+    }
+
+    void updateSlot(String id, SlotSpec spec, boolean ignoreRules) {
+        assemblyState.updateSlot(id, spec, ignoreRules);
     }
 
     void restore(WheelchairAssembly assembly) {
         clearAttachments();
         revision++;
-        slots.clear();
-        assembly.attachSlots(slots,"",java.util.function.UnaryOperator.identity());
-        modules.clear(); modules.putAll(assembly.modules());
-        if (assembly.layoutVersion() == 0) {
-            // Legacy chairs had an integral seat. Preserve their wheels and custom attachments.
-            if (assembly != ChairCatalog.INSTANCE.chassis && !slots.containsKey("body") && ChairCatalog.INSTANCE.chassis.slots().containsKey("body")) {
-                slots.put("body", ChairCatalog.INSTANCE.chassis.slots().get("body"));
-                modules.put("body", new ModuleInstance(org.agmas.noellesroles.Noellesroles.id("seat"),0,false,List.of()));
-            }
-            for (var entry : new TreeMap<>(modules).entrySet()) {
-                var def = ChairCatalog.INSTANCE.definitions.get(entry.getValue().type());
-                if (def != null && slots.containsKey(entry.getKey())) createChildren(entry.getKey(), def);
-            }
-            if (modules.containsKey("body") && behavior(modules.get("body")).equals("seat")) {
-                for (String side : List.of("left","right")) if (slots.containsKey(side)) {
-                    slots.put("body/"+side,slots.remove(side));
-                    if (modules.containsKey(side)) modules.put("body/"+side,modules.remove(side));
-                }
-            }
-        }
-        if (assembly.layoutVersion() < 2 && slots.containsKey("rear")) migrateRearMount(assembly.layoutVersion() == 0);
-        slotLimit = Math.max(assembly.slotLimit(),slots.size());
-        var body=slots.get("body");
-        if (!isFourWheel() && body!=null && body.allow().equals(List.of("#body"))) {
-            slots.put("body",new SlotSpec("seat_mount",body.position(),body.yaw(),body.size(),body.load(),List.of("#seat"),body.deny(),body.install(),body.remove(),body.sizeRange()));
-        }
+        assemblyState.restore(assembly);
         initialized = true;
     }
-    private void migrateRearMount(boolean expandedTemplate) {
-        var seat = modules.get("body");
-        if (seat == null || !behavior(seat).equals("seat")) {
-            // Keep occupied legacy racks accessible until the owner removes their contents.
-            if (!modules.containsKey("rear")) slots.remove("rear");
-            return;
-        }
-        if ((!expandedTemplate && slots.containsKey("body/rear")) || modules.containsKey("body/rear") || hasChildren("body/rear")
-            || weight("body") + weight("rear") > slots.get("body").load()) return;
-        // Stored mount coordinates are chassis-relative, including those of nested docks.
-        for (String old : List.copyOf(slots.keySet())) {
-            if (!old.equals("rear") && !below(old,"rear")) continue;
-            slots.put("body/" + old, slots.remove(old));
-            if (modules.containsKey(old)) modules.put("body/" + old, modules.remove(old));
-        }
-    }
 
-    WheelchairAssembly assembly() { return new WheelchairAssembly(slots, modules, 2, slotLimit); }
+    WheelchairAssembly assembly() { return assemblyState.assembly(); }
     @Override public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("FourWheel",isFourWheel());

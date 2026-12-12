@@ -846,6 +846,10 @@ public class ModItems {
             new org.agmas.noellesroles.content.item.MonitoringTerminalItem(
                     new Item.Properties().stacksTo(1)),
             "monitoring_terminal", TOOLS_GROUP);
+    public static final Item PORTABLE_CAMERA = register(
+            new org.agmas.noellesroles.content.item.PortableCameraItem(
+                    new Item.Properties().stacksTo(1)),
+            "portable_camera", TOOLS_GROUP);
     /**
      * 记者终端
      * - 图标沿用远程监控终端的材质，手持时不渲染模型（INVISIBLE_ITEMS）
@@ -1794,6 +1798,36 @@ public class ModItems {
     public static final Item FILM = register(
             new FilmItem(new Item.Properties().stacksTo(1)),
             "film", ROLE_ITEMS_GROUP, TOOLS_GROUP);
+
+    public static final Item CHALK_NORMAL = register(
+            new ChalkItem(org.agmas.noellesroles.game.roles.innocence.chalk_master.ChalkType.NORMAL,
+                    new Item.Properties().durability(org.agmas.noellesroles.game.roles.innocence.chalk_master.ChalkType.NORMAL.maxDurability())),
+            org.agmas.noellesroles.game.roles.innocence.chalk_master.ChalkType.NORMAL.itemId(), ROLE_ITEMS_GROUP, TOOLS_GROUP);
+
+    public static final Item CHALK_FORBID = register(
+            new ChalkItem(org.agmas.noellesroles.game.roles.innocence.chalk_master.ChalkType.FORBID,
+                    new Item.Properties().durability(org.agmas.noellesroles.game.roles.innocence.chalk_master.ChalkType.FORBID.maxDurability())),
+            org.agmas.noellesroles.game.roles.innocence.chalk_master.ChalkType.FORBID.itemId(), ROLE_ITEMS_GROUP, TOOLS_GROUP);
+
+    public static final Item CHALK_SPEED = register(
+            new ChalkItem(org.agmas.noellesroles.game.roles.innocence.chalk_master.ChalkType.SPEED,
+                    new Item.Properties().durability(org.agmas.noellesroles.game.roles.innocence.chalk_master.ChalkType.SPEED.maxDurability())),
+            org.agmas.noellesroles.game.roles.innocence.chalk_master.ChalkType.SPEED.itemId(), ROLE_ITEMS_GROUP, TOOLS_GROUP);
+
+    public static final Item CHALK_DARKNESS = register(
+            new ChalkItem(org.agmas.noellesroles.game.roles.innocence.chalk_master.ChalkType.DARKNESS,
+                    new Item.Properties().durability(org.agmas.noellesroles.game.roles.innocence.chalk_master.ChalkType.DARKNESS.maxDurability())),
+            org.agmas.noellesroles.game.roles.innocence.chalk_master.ChalkType.DARKNESS.itemId(), ROLE_ITEMS_GROUP, TOOLS_GROUP);
+
+    public static final Item CHALK_NIGHT_VISION = register(
+            new ChalkItem(org.agmas.noellesroles.game.roles.innocence.chalk_master.ChalkType.NIGHT_VISION,
+                    new Item.Properties().durability(org.agmas.noellesroles.game.roles.innocence.chalk_master.ChalkType.NIGHT_VISION.maxDurability())),
+            org.agmas.noellesroles.game.roles.innocence.chalk_master.ChalkType.NIGHT_VISION.itemId(), ROLE_ITEMS_GROUP, TOOLS_GROUP);
+
+    public static final Item CHALK_DASH = register(
+            new ChalkItem(org.agmas.noellesroles.game.roles.innocence.chalk_master.ChalkType.DASH,
+                    new Item.Properties().durability(org.agmas.noellesroles.game.roles.innocence.chalk_master.ChalkType.DASH.maxDurability())),
+            org.agmas.noellesroles.game.roles.innocence.chalk_master.ChalkType.DASH.itemId(), ROLE_ITEMS_GROUP, TOOLS_GROUP);
 
     public static Item register(Item item, String id, ResourceKey<CreativeModeTab>... extraGroups) {
         ResourceKey<CreativeModeTab>[] allGroups = java.util.Arrays.copyOf(extraGroups, extraGroups.length + 1);

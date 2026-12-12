@@ -27,6 +27,7 @@ import io.wifi.starrailexpress.client.gui.screen.map_dev.MapBuildHelperScreen;
 import io.wifi.starrailexpress.client.gui.screen.maprotation.MapRotationScreen;
 import io.wifi.starrailexpress.client.gui.screen.roster.RoleRosterEditScreen;
 import io.wifi.starrailexpress.client.gui.screen.roster.RoleRosterViewScreen;
+import io.wifi.starrailexpress.client.gui.vscode.SreVsCodeWorkbenchScreen;
 import io.wifi.starrailexpress.client.gui.widget.SwitchState;
 import io.wifi.starrailexpress.client.ui.SRETheme;
 import io.wifi.starrailexpress.content.command.MapVoteCommand;
@@ -457,7 +458,7 @@ public final class ManageCatalog {
         out.add(label("screen.game_manage.section.content", SRETheme.MUTED));
         out.add(new ManageEntry.Nav(tr("screen.game_manage.nav.custom_role"), ManageCatalog::customRoleManage));
         out.add(new ManageEntry.Nav(tr("screen.game_manage.nav.custom_item"),
-                () -> new CustomItemManageScreen(() -> new CustomItemScreen())));
+                () -> new SreVsCodeWorkbenchScreen(SreVsCodeWorkbenchScreen.Domain.ITEM)));
         out.add(new ManageEntry.Nav(tr("screen.game_manage.nav.custom_block"),
                 () -> new CustomBlockManageScreen(() -> new CustomBlockScreen())));
         out.add(new ManageEntry.Nav(tr("screen.game_manage.nav.custom_modifier"),
@@ -568,7 +569,7 @@ public final class ManageCatalog {
 
     /** 自定义职业的入口（列表 → 编辑器）。 */
     private static Screen customRoleManage() {
-        return new CustomRoleManageScreen(() -> new CustomRoleScreen());
+        return new SreVsCodeWorkbenchScreen(SreVsCodeWorkbenchScreen.Domain.ROLE);
     }
 
     /**

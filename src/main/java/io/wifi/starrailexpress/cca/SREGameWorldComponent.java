@@ -898,10 +898,12 @@ public class SREGameWorldComponent implements AutoSyncedComponent, ServerTicking
                     }
                 }
 
-                // Update total play time for active players
-                for (ServerPlayer player : serverWorld.players()) {
-                    if (GameUtils.isPlayerAliveAndSurvival(player)) {
-                        io.wifi.starrailexpress.stats.PlayerStatsManager.get(player).addPlayTime(1);
+                // Update total play time for active players (batched once per second to reduce dirty churn)
+                if (serverWorld.getGameTime() % 20 == 0) {
+                    for (ServerPlayer player : serverWorld.players()) {
+                        if (GameUtils.isPlayerAliveAndSurvival(player)) {
+                            io.wifi.starrailexpress.stats.PlayerStatsManager.get(player).addPlayTime(20);
+                        }
                     }
                 }
                 if (gameMode == null) {

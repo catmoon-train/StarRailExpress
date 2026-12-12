@@ -82,7 +82,7 @@ class FakeSteveControlAndInfectionTest {
         String dispatch = read("client/ClientAbilityHandler.java");
         int handler = dispatch.indexOf("public static void handler(Minecraft client)");
         int fakeSteve = dispatch.indexOf("FakeSteveClient.handleAbilityKey(client, true)", handler);
-        int originalSkill = dispatch.indexOf("SplitPersonalityControlClient", handler);
+        int originalSkill = dispatch.indexOf("isBlockedSplitObserver", handler);
         assertTrue(handler >= 0);
         assertTrue(fakeSteve > handler);
         assertTrue(fakeSteve < originalSkill);
@@ -90,11 +90,11 @@ class FakeSteveControlAndInfectionTest {
         assertTrue(key.indexOf("FakeSteveDirector.isReplaced(player)") < key.indexOf("player.hasEffect(ModEffects.SKILL_BANED)"));
         String receiver = between(read("init/ModPacketsReciever.java"),
                 "registerGlobalReceiver(ModPackets.ABILITY_PACKET", "registerGlobalReceiver(ModPackets.INSANE_KILLER_ABILITY_PACKET");
-        assertTrue(receiver.indexOf("FakeSteveDirector.handleAbilityInput(context.player())")
-                < receiver.indexOf("context.player().hasEffect(ModEffects.SAFE_TIME)"));
+        assertTrue(receiver.indexOf("FakeSteveDirector.handleAbilityInput(actor)")
+                < receiver.indexOf("actor.hasEffect(ModEffects.SAFE_TIME)"));
         assertTrue(receiver.contains("payload.phase() == RoleSkill.Phase.PRESS"));
         // 统一技能包：伪人被替换时先拦截（不再往下走原职业的技能逻辑）
-        assertTrue(receiver.contains("org.agmas.noellesroles.game.fake_steve.FakeSteveDirector.isReplaced(context.player())"));
+        assertTrue(receiver.contains("org.agmas.noellesroles.game.fake_steve.FakeSteveDirector.isReplaced(actor)"));
         String director = read("game/fake_steve/FakeSteveDirector.java");
         String manual = between(director, "private static void applyManualControl(", "public static int pendingEvents(");
         for (String effect : new String[] {"MOVE_BANED", "TURN_BANED", "USED_BANED", "INVENTORY_BANED"}) {

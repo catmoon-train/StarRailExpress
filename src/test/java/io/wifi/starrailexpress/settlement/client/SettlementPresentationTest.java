@@ -338,4 +338,17 @@ class SettlementPresentationTest {
         assertEquals(0,curtainOpen(POSTER_TICKS),"海报收完才允许揭幕");
         assertTrue(curtainOpen(POSTER_TICKS+30)>0);
     }
+
+    @Test void climaxCueReplacesClosePredecessorWhilePreservingMinimumSpacing() {
+        List<SettlementSnapshot.Event> events=new ArrayList<>();
+        // 第 0 个事件触发冲突切镜（tick=320），第 1 个事件间隔 30 tick < 40，但是全场最帅高潮（太刀 MVP 击杀）
+        events.add(new SettlementSnapshot.Event(1000,"ARMOR_BREAK",OTHER,null,"{}",null,null,null));
+        events.add(new SettlementSnapshot.Event(2000,"PLAYER_KILL",MVP,OTHER,"{}",null,null,"noellesroles:katana"));
+        events.add(new SettlementSnapshot.Event(3000,"TASK_COMPLETE",OTHER,null,"{}",null,null,null));
+        var s=snapshot(events);
+        var cues=cues(s);
+        assertEquals(1,cues.size());
+        assertEquals(SettlementSnapshot.INTRO_TICKS+s.eventTicks(),cues.get(0).tick());
+        for(int i=1;i<cues.size();i++) assertTrue(cues.get(i).tick()-cues.get(i-1).tick()>=40);
+    }
 }

@@ -18,6 +18,7 @@ package io.wifi.starrailexpress.game.modes.funny.volunteer;
 import io.wifi.starrailexpress.SREConfig;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
+import io.wifi.starrailexpress.backpack.FactionCardForcing;
 import io.wifi.starrailexpress.game.modes.SREMurderGameMode;
 import io.wifi.starrailexpress.game.utils.RoleInstance;
 import net.minecraft.server.level.ServerLevel;
@@ -36,8 +37,10 @@ import java.util.stream.Collectors;
 public class VolunteerDraftState {
 
     private final List<ServerPlayer> players;
+    private final Set<UUID> participantIds = new HashSet<>();
     private final int volunteerCount;
     private final Map<UUID, List<SRERole>> candidatePool = new HashMap<>();
+    private final Map<UUID, SRERole> reservedCustomRoles = new LinkedHashMap<>();
     public final Map<UUID, List<Integer>> submittedPreferences = new HashMap<>();
     private final Map<UUID, SRERole> finalAssignment = new LinkedHashMap<>();
     public final Set<UUID> submittedPlayers = new HashSet<>();
@@ -61,6 +64,9 @@ public class VolunteerDraftState {
 
     public VolunteerDraftState(List<ServerPlayer> players, ServerLevel world) {
         this.players = new ArrayList<>(players);
+        for (ServerPlayer p : players) {
+            this.participantIds.add(p.getUUID());
+        }
         this.world = world;
         this.random = new Random(world.getGameTime());
         this.volunteerCount = SREConfig.instance().volunteerModeVolunteerCount;
@@ -71,21 +77,46 @@ public class VolunteerDraftState {
         phaseStartTime = world.getGameTime();
     }
 
+    /** 纯状态单元测试构造函数：直接传入玩家、职业池与自定义卡预留结果。 */
+    public static VolunteerDraftState createForTest(List<UUID> playerIds, List<SRERole> pool,
+            Map<UUID, SRERole> reserved, int volunteerCount) {
+        return new VolunteerDraftState(playerIds, pool, reserved, volunteerCount);
+    }
+
+    private VolunteerDraftState(List<UUID> playerIds, List<SRERole> pool,
+            Map<UUID, SRERole> reserved, int volunteerCount) {
+        this.players = new ArrayList<>();
+        this.participantIds.addAll(playerIds);
+        this.world = null;
+        this.random = new Random(0L);
+        this.volunteerCount = Math.max(2, volunteerCount);
+        this.globalRolePool.addAll(pool);
+        if (reserved != null) {
+            this.reservedCustomRoles.putAll(reserved);
+        }
+        for (UUID pid : playerIds) {
+            this.candidatePool.put(pid, new ArrayList<>(pool));
+        }
+    }
+
     private void initializePools(ServerLevel world) {
         int total = players.size();
         int killerCount = Math.max(1, RoleCountManager.getKillerCount(total));
         int vigilanteCount = Math.max(0, RoleCountManager.getVigilanteCount(total));
         int neutralsCount = Math.max(0, RoleCountManager.getNeutralCount(total));
 
+        if (vigilanteCount > 0) {
+            Harpymodloader.setRoleMaximum(ModRoles.SHERIFF_ID, 100);
+        }
         HarpyModLoaderConfig config = HarpyModLoaderConfig.HANDLER.instance();
         boolean enableCivilianInPool = config.enableCivilianInPool;
 
         RoleAssignmentPool killerPool = RoleAssignmentPool.create("Killer",
                 role -> !Harpymodloader.VANNILA_ROLES.contains(role) &&
                         !role.isOtherModeRole() &&
+                        !role.isNeutrals() && !role.isNeutralForKiller() &&
                         role.canUseKiller() &&
                         !role.isInnocent() &&
-                        role.isAutoReset() &&
                         role != TMMRoles.CIVILIAN);
         RoleAssignmentPool vigilantePool = RoleAssignmentPool.create("Vigilante",
                 role -> !Harpymodloader.VANNILA_ROLES.contains(role) &&
@@ -109,6 +140,10 @@ public class VolunteerDraftState {
             Harpymodloader.setRoleMaximum(TMMRoles.CIVILIAN.getIdentifier(), 1);
         }
 
+        for (RoleAssignmentPool pool : List.of(killerPool, vigilantePool, neutralsPool, civilianPool)) {
+            pool.prioritizeCards(players);
+        }
+
         List<RoleInstance> baseRoles = SREMurderGameMode.getAllRoles(
                 killerCount, vigilanteCount, neutralsCount,
                 total, 0,
@@ -122,6 +157,23 @@ public class VolunteerDraftState {
             globalRolePool.add(TMMRoles.CIVILIAN);
         }
         sortNeutralsByFaction(globalRolePool);
+
+        List<RoleInstance> available = new ArrayList<>(baseRoles);
+        List<ServerPlayer> shuffledForCards = new ArrayList<>(players);
+        Collections.shuffle(shuffledForCards, random);
+        for (ServerPlayer player : shuffledForCards) {
+            UUID pid = player.getUUID();
+            if (Harpymodloader.FORCED_MODDED_ROLE.containsKey(pid) || !FactionCardForcing.hasRoleTarget(pid)) {
+                continue;
+            }
+            RoleInstance match = FactionCardForcing.findAvailableTarget(pid, available, globalRolePool, world, total);
+            if (match == null) {
+                FactionCardForcing.handleRoleFailure(player, pid);
+                continue;
+            }
+            reservedCustomRoles.put(pid, match.role());
+            available.remove(match);
+        }
     }
 
     /**
@@ -189,9 +241,16 @@ public class VolunteerDraftState {
             }
 
             List<SRERole> chosen = new ArrayList<>();
-            // 先从 underLimit 中随机选择，至多 volunteerCount 个
+            SRERole reserved = reservedCustomRoles.get(pid);
+            if (reserved != null) {
+                chosen.add(reserved);
+                roleUsage.merge(reserved.identifier().toString(), 1, Integer::sum);
+                underLimit.remove(reserved);
+                overLimit.remove(reserved);
+            }
+            // 先从 underLimit 中随机选择，补足至多 volunteerCount 个
             Collections.shuffle(underLimit, random);
-            int takeFromUnder = Math.min(volunteerCount, underLimit.size());
+            int takeFromUnder = Math.min(volunteerCount - chosen.size(), underLimit.size());
             for (int i = 0; i < takeFromUnder; i++) {
                 SRERole r = underLimit.get(i);
                 chosen.add(r);
@@ -259,9 +318,9 @@ public class VolunteerDraftState {
         submittedPreferences.put(playerId, new ArrayList<>(orderedPreferences));
         submittedPlayers.add(playerId);
         manuallySubmitted.add(playerId); // 标记手动提交
-        if (submittedPlayers.size() >= players.size()) {
+        if (submittedPlayers.size() >= participantIds.size()) {
             phase = Phase.ADJUST;
-            phaseStartTime = world.getGameTime();
+            phaseStartTime = world == null ? 0L : world.getGameTime();
             return true;
         }
         return false;
@@ -274,18 +333,34 @@ public class VolunteerDraftState {
             capacity.merge(role.identifier().toString(), 1, Integer::sum);
         }
 
+        // 先兑现自定义指定角色卡预留，避免在志愿匹配中被高权重玩家抢走
+        for (Map.Entry<UUID, SRERole> entry : reservedCustomRoles.entrySet()) {
+            UUID pid = entry.getKey();
+            SRERole role = entry.getValue();
+            if (role == null || !participantIds.contains(pid)) {
+                continue;
+            }
+            String rid = role.identifier().toString();
+            if (capacity.getOrDefault(rid, 0) > 0) {
+                finalAssignment.put(pid, role);
+                capacity.merge(rid, -1, Integer::sum);
+            }
+        }
+
         // 分阶段：手动提交玩家优先匹配
         List<UUID> manualPlayers = new ArrayList<>(manuallySubmitted);
         manualPlayers.retainAll(submittedPlayers); // 确保只包含已提交者
+        manualPlayers.removeAll(finalAssignment.keySet());
         matchPhase(manualPlayers, capacity);
 
         // 剩余名额用于自动提交玩家
         List<UUID> autoPlayers = new ArrayList<>(submittedPlayers);
         autoPlayers.removeAll(manuallySubmitted);
+        autoPlayers.removeAll(finalAssignment.keySet());
         matchPhase(autoPlayers, capacity);
 
         phase = Phase.RESULT;
-        phaseStartTime = world.getGameTime();
+        phaseStartTime = world == null ? 0L : world.getGameTime();
     }
 
     /**
@@ -472,15 +547,17 @@ public class VolunteerDraftState {
 
     // 玩家退出处理：移除该玩家所有数据，若剩余玩家均已提交则直接进入 ADJUST
     public boolean removePlayer(UUID playerId) {
+        participantIds.remove(playerId);
+        reservedCustomRoles.remove(playerId);
         candidatePool.remove(playerId);
 
         manuallySubmitted.remove(playerId);
         submittedPreferences.remove(playerId);
         submittedPlayers.remove(playerId);
         players.removeIf(p -> p.getUUID().equals(playerId));
-        if (phase == Phase.COMMIT && !players.isEmpty() && submittedPlayers.size() == players.size()) {
+        if (phase == Phase.COMMIT && !participantIds.isEmpty() && submittedPlayers.size() == participantIds.size()) {
             phase = Phase.ADJUST;
-            phaseStartTime = world.getGameTime();
+            phaseStartTime = world == null ? 0L : world.getGameTime();
             return true;
         }
         return false;

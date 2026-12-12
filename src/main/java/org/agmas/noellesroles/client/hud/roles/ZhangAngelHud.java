@@ -36,7 +36,7 @@ public final class ZhangAngelHud {
     public static void register() {
         RoleHudRenderCallback.EVENT.register(ModRoles.ZHANG_ANGEL_ID, (guiGraphics, deltaTracker) -> {
             Minecraft client = Minecraft.getInstance();
-            if (client.player == null) {
+            if (client.player == null || client.level == null) {
                 return;
             }
             var dataOpt = RoleData.getOptional(ZhangAngelRoleData.class, client.player);
@@ -62,6 +62,21 @@ public final class ZhangAngelHud {
                         swallowLeft - STEALTH_GAP - font.width(stealthText), y, 0xAAAAAA, true);
             }
             guiGraphics.drawString(font, swallowText, swallowLeft, y, 0xFFFFFF, true);
+
+            if (data.isMergedInLamp()) {
+                long remainTicks = Math.max(0L, data.getMergeEndGameTime() - client.level.getGameTime());
+                String remainSec = String.format(java.util.Locale.ROOT, "%.1f", remainTicks / 20.0);
+                Component mergedText = Component.translatable("hud.noellesroles.zhang_angel.merged_status",
+                        remainSec, data.getManualToggleCount(), ZhangAngelRoleData.MANUAL_TOGGLES_PER_CHARGE)
+                        .withStyle(ChatFormatting.AQUA);
+                int statusY = y - font.lineHeight - 2;
+                guiGraphics.drawString(font, mergedText, right - font.width(mergedText), statusY, 0xFFFFFF, true);
+
+                Component hintText = Component.translatable("hud.noellesroles.zhang_angel.merged_hint")
+                        .withStyle(ChatFormatting.GRAY);
+                int hintY = statusY - font.lineHeight - 2;
+                guiGraphics.drawString(font, hintText, right - font.width(hintText), hintY, 0xCCCCCC, true);
+            }
         });
     }
 }

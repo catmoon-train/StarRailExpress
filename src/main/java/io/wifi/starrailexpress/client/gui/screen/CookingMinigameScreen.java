@@ -15,6 +15,7 @@
 
 package io.wifi.starrailexpress.client.gui.screen;
 
+import io.wifi.starrailexpress.client.ui.UiText;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -39,7 +40,7 @@ public class CookingMinigameScreen extends Screen {
     // 食材类型对应的 buff 纹理 (来自 noellesroles:textures/gui/cooking/buff{id}.png)
     private static final int[] FOOD_BUFF_IDS = { 1, 4, -1, 7, 6 };
     private static final int[] FOOD_COLORS = {
-            0xFF4ACB73, 0xFF4A8BFF, 0xFFFF6B6B, 0xFFFFD700, 0xFFAA66FF
+            MinigameUI.GREEN, MinigameUI.BLUE, MinigameUI.RED, MinigameUI.GOLD, 0xFFB078E0
     };
 
     private static final ResourceLocation PAN_TEXTURE = ResourceLocation.fromNamespaceAndPath(
@@ -133,22 +134,26 @@ public class CookingMinigameScreen extends Screen {
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(guiGraphics, mouseX, mouseY, partialTick);
         super.render(guiGraphics, mouseX, mouseY, partialTick);
 
         if (foodTextures == null) return;
 
         // 顶部目标 HUD 卡片：目标图标 + 进度
-        int cardW = 116;
+        int cardW = 140;
+        int cardH = FOOD_SIZE + 16;
         int cardX = this.width / 2 - cardW / 2;
         int cardY = 8;
-        MinigameUI.panel(guiGraphics, cardX, cardY, cardX + cardW, cardY + FOOD_SIZE + 14, 0);
-        int iconX = cardX + 10;
-        int iconY = cardY + 7;
+        MinigameUI.panel(guiGraphics, cardX, cardY, cardX + cardW, cardY + cardH, 0);
+        MinigameUI.subCard(guiGraphics, cardX + 6, cardY + 5, cardX + 6 + FOOD_SIZE + 6, cardY + 5 + FOOD_SIZE + 6);
+        int iconX = cardX + 9;
+        int iconY = cardY + 8;
         guiGraphics.blit(foodTextures[targetType], iconX, iconY, 0, 0, FOOD_SIZE, FOOD_SIZE, FOOD_SIZE, FOOD_SIZE);
-        guiGraphics.drawString(this.font,
+        int textX = iconX + FOOD_SIZE + 9;
+        UiText.draw(guiGraphics, this.font,
                 Component.translatable("screen.starrailexpress.cooking_count", caughtCount, TARGET_COUNT),
-                iconX + FOOD_SIZE + 8, iconY + (FOOD_SIZE - 8) / 2, FOOD_COLORS[targetType]);
+                textX, iconY + 2, FOOD_COLORS[targetType]);
+        MinigameUI.progressBar(guiGraphics, textX, iconY + 15, cardW - FOOD_SIZE - 26, 6,
+                caughtCount / (float) TARGET_COUNT, FOOD_COLORS[targetType]);
 
         // 掉落食材
         for (FoodItem food : foods) {
@@ -156,16 +161,16 @@ public class CookingMinigameScreen extends Screen {
                     (int) food.x, (int) food.y, 0, 0, FOOD_SIZE, FOOD_SIZE, FOOD_SIZE, FOOD_SIZE);
         }
 
-        // 平底锅（带柔和接住高亮）
+        // 平底锅（带柔和黄铜接住高亮）
         int panY = this.height - 42;
         float glow = MinigameUI.pulse(uiTicks, 0.18f);
         MinigameUI.roundRect(guiGraphics, (int) panX, panY - 3, (int) panX + PAN_WIDTH, panY,
-                2, MinigameUI.withAlpha(0xFFFFC46B, 0.25f + 0.2f * glow));
+                2, MinigameUI.withAlpha(MinigameUI.AMBER, 0.25f + 0.2f * glow));
         guiGraphics.blit(PAN_TEXTURE, (int) panX, panY, 0, 0,
                 PAN_WIDTH, 14, PAN_WIDTH, 14);
 
         // 操作提示
-        guiGraphics.drawCenteredString(this.font,
+        UiText.drawCentered(guiGraphics, this.font,
                 Component.translatable("screen.starrailexpress.cooking_hint"),
                 this.width / 2, this.height - 15, MinigameUI.MUTED);
     }

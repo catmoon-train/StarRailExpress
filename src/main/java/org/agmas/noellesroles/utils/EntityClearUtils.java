@@ -15,6 +15,7 @@
 
 package org.agmas.noellesroles.utils;
 
+import io.wifi.starrailexpress.content.block.SecurityMonitorBlock;
 import io.wifi.starrailexpress.content.entity.GrenadeEntity;
 import io.wifi.starrailexpress.content.entity.NoteEntity;
 import io.wifi.starrailexpress.content.entity.PlayerBodyEntity;
@@ -46,6 +47,7 @@ public class EntityClearUtils {
             LockEntityManager.getInstance().resetLockEntities();
             clearCuckooEggs(serverLevel);
             CuckooEggData.reset();
+            clearPortableCameras(serverLevel);
         });
         OnGameEnd.EVENT.register((world, gameWorldComponent) -> {
             var component = NecromancerComponent.KEY.get(world);
@@ -59,7 +61,19 @@ public class EntityClearUtils {
             CakeMakerRoleData.removeAllCakeEntities(world);
             // 清除竹子投掷实体（含钉在墙上的）与竹枪延伸体
             clearBambooEntities(world);
+            clearPortableCameras(world);
         });
+    }
+
+    /** 游戏结束或开局重置时清除所有随身摄像头实体并退出监控会话。 */
+    private static void clearPortableCameras(ServerLevel world) {
+        try {
+            SecurityMonitorBlock.clearAllSessions(world);
+            for (PortableCameraEntity camera : world.getEntities(ModEntities.PORTABLE_CAMERA, entity -> true)) {
+                camera.remove(Entity.RemovalReason.DISCARDED);
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     /** 游戏结束时清除竹子投掷实体（含钉在墙上的）与竹枪延伸体。 */
@@ -77,6 +91,9 @@ public class EntityClearUtils {
 
     /** 换图 / 清场时应当被清除的游戏残留实体（上一局的尸体、掉落物、投掷物、彩虹马等）。 */
     public static boolean shouldClearOnReset(Entity entity) {
+        if (entity instanceof net.exmo.sre.npc.entity.SreNpcEntity npc) {
+            return !npc.isPersistentLobby();
+        }
         if (THIbarakiKasenRole.isWolf(entity)) {
             return true;
         }
@@ -119,6 +136,7 @@ public class EntityClearUtils {
                 entity instanceof io.wifi.starrailexpress.content.entity.AbstractPurpleMonsterEntity ||
                 entity instanceof KuiXiPuppetEntity ||
                 entity instanceof NoteEntity ||
+                entity instanceof PortableCameraEntity ||
                 entity instanceof NoHeavyWaterInfluencedThrowableProjectile ||
                 entity instanceof DevilRouletteTableEntity.TableTextDisplay ||
                 entity instanceof DevilRouletteTableEntity.TableItemDisplay ||

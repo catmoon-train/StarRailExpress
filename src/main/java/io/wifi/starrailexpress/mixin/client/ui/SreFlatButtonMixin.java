@@ -60,8 +60,8 @@ public abstract class SreFlatButtonMixin extends AbstractWidget {
                 : SRETheme.blendColors(SRETheme.CARD_BG, SRETheme.CARD_BG_HOVER, sre$hoverProgress);
         int border = !this.active ? SRETheme.CARD_BORDER
                 : SRETheme.blendColors(SRETheme.BORDER, SRETheme.BRASS, sre$hoverProgress);
-        UiSurface.card(guiGraphics, this.getX(), this.getY(), this.getWidth(), this.getHeight(),
-                fill, border, UiSurface.RADIUS_ROW);
+        UiSurface.buttonCard(guiGraphics, this.getX(), this.getY(), this.getWidth(), this.getHeight(),
+                fill, border, sre$hoverProgress, this.active);
         int textColor = !this.active ? SRETheme.MUTED
                 : SRETheme.blendColors(SRETheme.TEXT, SRETheme.BRASS_BRIGHT, sre$hoverProgress);
         this.renderString(guiGraphics, minecraft.font, textColor);
@@ -70,14 +70,17 @@ public abstract class SreFlatButtonMixin extends AbstractWidget {
 
     @Unique
     private static boolean sre$isStyledScreen(Screen screen) {
-        if (screen == null || screen instanceof TitleScreen) {
+        if (screen == null || screen instanceof TitleScreen || screen instanceof PauseScreen) {
             return false;
         }
-        if (screen instanceof PauseScreen || screen instanceof InventoryScreen) {
+        if (screen instanceof InventoryScreen) {
             return true;
         }
         String name = screen.getClass().getName();
-        if (name.equals("net.exmo.sre.loading.StarRailExpressTitleScreen")) {
+        if (name.equals("net.exmo.sre.loading.StarRailExpressTitleScreen")
+                || name.equals("io.wifi.ConfigCompact.ui.SettingMenuScreen")
+                || name.equals("io.wifi.ConfigCompact.ui.ClientUtilScreen")
+                || name.equals("io.wifi.starrailexpress.client.gui.screen.WithParentScreenPauseScreen$FeedbackSubScreen")) {
             return false;
         }
         return name.startsWith("io.wifi.")

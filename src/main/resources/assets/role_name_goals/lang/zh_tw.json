@@ -960,5 +960,17 @@
   "announcement.star.win.lead_actor": "主演獲勝！",
   "announcement.star.win.odm_scout": "殺手勝利！",
   "announcement.star.win.navigator": "殺手勝利！",
-  "game.win.star.lead_actor": "主演已完成全部演繹。"
+  "game.win.star.lead_actor": "主演已完成全部演繹。",
+  "announcement.star.role.bio_human": "生化倖存者",
+  "announcement.star.goals.bio_human": "利用槍械減速擊退與車廂防線，撐過倒數或消滅全部母體！",
+  "announcement.star.role.bio_ghost_hunter": "幽靈獵手",
+  "announcement.star.goals.bio_ghost_hunter": "手握幽靈長棍與高額護盾，近戰處決所有來犯的感染者！",
+  "announcement.star.role.bio_infected": "母體感染者",
+  "announcement.star.goals.bio_infected": "撕裂人類防線並將他們同化；積攢怒氣進化高階暴君，小心人類近戰處決！",
+  "announcement.star.role.bio_terminator": "深淵終結者",
+  "announcement.star.goals.bio_terminator": "率領感染者狂潮強拆掩體，徹底吞噬所有倖存人類與幽靈獵手！",
+  "announcement.star.role.chalk_master": "粉筆大師",
+  "announcement.star.goals.chalk_master": "用繽紛的色彩與粉筆陷阱主宰列車上的每一吋空間。",
+  "announcement.star.modifier.dreamer": "夢者",
+  "announcement.star.modifier.noellesroles.dreamer": "夢者"
 }

@@ -132,6 +132,9 @@ public class ServerPlayerEntityMixin {
             if (target instanceof PuppeteerBodyEntity puppeteerBodyEntity) {
                 puppeteerBodyEntity.playerHurt(self);
             }
+            if (target instanceof net.exmo.sre.npc.entity.SreNpcEntity npc && npc.canReceiveHits()) {
+                npc.killByWeapon(self, GameConstants.DeathReasons.BAT);
+            }
             CrosshairaddonsCompat.onAttack(target);
             self.level().playSound(null, self.blockPosition(), TMMSounds.ITEM_BAT_HIT, SoundSource.PLAYERS, 3f, 1f);
             ci.cancel();
@@ -149,6 +152,14 @@ public class ServerPlayerEntityMixin {
             }
             if (target instanceof PuppeteerBodyEntity puppeteerBodyEntity) {
                 puppeteerBodyEntity.playerHurt(self);
+            }
+            if (target instanceof net.exmo.sre.npc.entity.SreNpcEntity npc) {
+                if (npc.canReceiveHits()) {
+                    npc.killByWeapon(self, GameConstants.DeathReasons.GENERIC);
+                } else {
+                    ci.cancel();
+                    return;
+                }
             }
             // self.level().playSound(null, self.blockPosition(), TMMSounds.ITEM_BAT_HIT,
             // SoundSource.PLAYERS, 3f, 1f);

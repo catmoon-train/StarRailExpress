@@ -455,7 +455,7 @@ public class SREMurderGameMode extends GameMode {
         return getAllRoles(killerCount, vigilanteCount, neutralsCount, playerSize, forcedRoleSize, forcedRoles, List.of());
     }
 
-    private static List<RoleInstance> getAllRoles(int killerCount, int vigilanteCount, int neutralsCount, int playerSize,
+    public static List<RoleInstance> getAllRoles(int killerCount, int vigilanteCount, int neutralsCount, int playerSize,
             int forcedRoleSize, List<SRERole> forcedRoles, List<ServerPlayer> players) {
         // 警长池是限量池（每个职业默认只有 1 个名额），必须让警卫可重复抽取才能填满警长名额。
         // 必须在建池前设置：RoleAssignmentPool 会把 ROLE_MAX 快照进自己的 countMap，
@@ -644,7 +644,19 @@ public class SREMurderGameMode extends GameMode {
         List<RoleInstance> resultRoleInstances = newRoleInstantList;
         if (haveOccupationRoles) {
             newRoleInstantList.sort(Comparator.comparing(instance -> requested.test(instance.role())));
-            resultRoleInstances = RoleAssignmentManager.expandWithCompanionRoles(newRoleInstantList);
+            Set<ResourceLocation> protectedRoleIds = new HashSet<>();
+            for (RoleInstance inst : newRoleInstantList) {
+                SRERole r = inst.role();
+                if (r != null && requested.test(r)) {
+                    protectedRoleIds.add(r.identifier());
+                    for (SRERole comp : Harpymodloader.getOccupationRoles(r)) {
+                        if (comp != null) {
+                            protectedRoleIds.add(comp.identifier());
+                        }
+                    }
+                }
+            }
+            resultRoleInstances = RoleAssignmentManager.expandWithCompanionRoles(newRoleInstantList, protectedRoleIds);
         }
         int needCivilian = (playerSize - forcedRoleSize) - resultRoleInstances.size();
         if (needCivilian > 0) {
@@ -720,7 +732,8 @@ public class SREMurderGameMode extends GameMode {
         }
         // 保底
         for (var p : players) {
-            if (PlayerRoleWeightManager.ForcePlayerTeam.containsKey(p.getUUID()))
+            if (PlayerRoleWeightManager.ForcePlayerTeam.containsKey(p.getUUID())
+                    || FactionCardForcing.hasPending(p.getUUID()))
                 continue;
             var manager = PlayerRoleWeightManager.playerWeights.get(p.getUUID());
             if (manager != null) {
@@ -751,7 +764,9 @@ public class SREMurderGameMode extends GameMode {
         // Reserve the actual, already expanded role instances before faction/random assignment.
         var finalRoster = new ArrayList<SRERole>(forcedRoles);
         expandedRoles.forEach(instance -> finalRoster.add(instance.role()));
-        for (ServerPlayer player : unassignedPlayers.stream().sorted(Comparator.comparing(ServerPlayer::getUUID)).toList()) {
+        List<ServerPlayer> shuffledForCards = new ArrayList<>(unassignedPlayers);
+        Collections.shuffle(shuffledForCards);
+        for (ServerPlayer player : shuffledForCards) {
             RoleInstance match = FactionCardForcing.findAvailableTarget(player.getUUID(), hashMap.keySet(), finalRoster, serverWorld, players.size());
             if (match == null) {
                 FactionCardForcing.handleRoleFailure(player, player.getUUID());

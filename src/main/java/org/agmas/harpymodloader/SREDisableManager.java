@@ -19,6 +19,7 @@ import io.wifi.ConfigCompact.ui.RoleManageConfigUI;
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
+import io.wifi.starrailexpress.cca.SREPlayerMinigameTaskComponent;
 import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.client.data.ClientRoleRosterCache;
 import io.wifi.starrailexpress.roster.RoleRosterManager;
@@ -52,6 +53,10 @@ public class SREDisableManager {
             return true;
         if (FabricLoader.getInstance().getEnvironmentType().equals(EnvType.CLIENT)) {
             if (SREClient.areaComponent != null) {
+                if (SREPlayerMinigameTaskComponent.isOnlyMinigameTaskModeActive(SREClient.areaComponent.areasSettings)
+                        && SREPlayerMinigameTaskComponent.isRoleExcludedInMinigameOnlyMode(role.identifier())) {
+                    return true;
+                }
                 if (areaDisabledRoles(SREClient.areaComponent).contains(role.identifier().toString()))
                     return true;
             }
@@ -78,6 +83,10 @@ public class SREDisableManager {
         }
         if (SRE.SERVER != null) {
             var cca = AreasWorldComponent.KEY.get(SRE.SERVER.overworld());
+            if (SREPlayerMinigameTaskComponent.isOnlyMinigameTaskModeActive(cca.areasSettings)
+                    && SREPlayerMinigameTaskComponent.isRoleExcludedInMinigameOnlyMode(role.identifier())) {
+                return true;
+            }
             if (areaDisabledRoles(cca).contains(role.identifier().toString())) {
                 return true;
             }
@@ -91,8 +100,14 @@ public class SREDisableManager {
     }
 
     public static boolean isModifierDisabled(SREModifier modifier) {
+        if (modifier == null)
+            return true;
         if (FabricLoader.getInstance().getEnvironmentType().equals(EnvType.CLIENT)) {
             if (SREClient.areaComponent != null) {
+                if (SREPlayerMinigameTaskComponent.isOnlyMinigameTaskModeActive(SREClient.areaComponent.areasSettings)
+                        && SREPlayerMinigameTaskComponent.isModifierExcludedInMinigameOnlyMode(modifier.identifier())) {
+                    return true;
+                }
                 if (areaDisabledModifiers(SREClient.areaComponent).contains(modifier.identifier().toString()))
                     return true;
             }
@@ -120,6 +135,10 @@ public class SREDisableManager {
 
         if (SRE.SERVER != null) {
             var cca = AreasWorldComponent.KEY.get(SRE.SERVER.overworld());
+            if (SREPlayerMinigameTaskComponent.isOnlyMinigameTaskModeActive(cca.areasSettings)
+                    && SREPlayerMinigameTaskComponent.isModifierExcludedInMinigameOnlyMode(modifier.identifier())) {
+                return true;
+            }
             if (areaDisabledModifiers(cca).contains(modifier.identifier().toString())) {
                 return true;
             }

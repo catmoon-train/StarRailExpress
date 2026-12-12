@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 
 import java.util.List;
 
@@ -169,12 +170,31 @@ public final class StationGenerator {
         }
 
         if (job.clearMode) {
+            cleanupStationReplayEntities(job);
             job.source.sendSuccess(() -> Component.literal("✦ 已清空「终末星空列车」空间站所在区域。"), false);
             job.phase = Phase.DONE;
             activeJob = null;
         } else {
+            cleanupStationReplayEntities(job);
             job.phase = Phase.PLACE_BLOCKS;
             job.source.sendSuccess(() -> Component.literal("✦ 区域清理完成，开始构建灰白科幻空间站主体..."), false);
+        }
+    }
+
+    private static void cleanupStationReplayEntities(Job job) {
+        ReplayBoardService.clearScreen(job.level, "station_cinema");
+        AABB bounds = new AABB(
+                job.origin.getX() + StationLayout.MIN_X,
+                job.origin.getY() + StationLayout.MIN_Y,
+                job.origin.getZ() + StationLayout.MIN_Z,
+                job.origin.getX() + StationLayout.MAX_X + 1.0,
+                job.origin.getY() + StationLayout.MAX_Y + 1.0,
+                job.origin.getZ() + StationLayout.MAX_Z + 1.0);
+        for (net.minecraft.world.entity.Display.TextDisplay td :
+                job.level.getEntitiesOfClass(net.minecraft.world.entity.Display.TextDisplay.class, bounds)) {
+            if (ReplayBoardService.isReplayDisplayEntity(td)) {
+                td.discard();
+            }
         }
     }
 

@@ -194,6 +194,8 @@ public final class MapEditorClient {
                         openWorkbench();
                     }
                 }));
+        ClientPlayNetworking.registerGlobalReceiver(MapEditorNetwork.OpenWorkbenchS2CPayload.ID, (payload, ctx) ->
+                ctx.client().execute(MapEditorClient::openWorkbench));
 
         io.wifi.starrailexpress.mapsystem.item.MapEditorWandItem.onRightClickClient = () -> {
             if (grabbing) {

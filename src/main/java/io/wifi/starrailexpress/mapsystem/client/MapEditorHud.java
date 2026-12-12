@@ -16,6 +16,7 @@
 package io.wifi.starrailexpress.mapsystem.client;
 
 import io.wifi.starrailexpress.client.ui.SRETheme;
+import io.wifi.starrailexpress.client.ui.UiSurface;
 import io.wifi.utils.client.betterrender.FakeGuiGraphics;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -85,19 +86,20 @@ public final class MapEditorHud {
         int pw = Math.min(maxW, g.guiWidth() - 16);
         int px = 8;
         int py = 8;
-        int ph = lines.size() * 11 + 10;
+        int ph = lines.size() * 11 + 12;
 
-        // 复古列车面板三步绘制：渐变底 + 棕金边框 + 顶部亮线
-        g.fillGradient(px, py, px + pw, py + ph, 0xD81A1008, 0xD820140A);
-        g.renderOutline(px, py, pw, ph, SRETheme.BORDER);
-        g.fill(px + 1, py + 1, px + pw - 1, py + 2, 0x33FFE8C0);
+        UiSurface.card(g, px, py, pw, ph, SRETheme.SURFACE_TOP_SOFT, SRETheme.BORDER, UiSurface.RADIUS_CARD);
+        if (lines.size() > 1) {
+            UiSurface.divider(g, px + 6, py + 16, pw - 12);
+        }
 
         int y = py + 6;
-        for (Line line : lines) {
+        for (int i = 0; i < lines.size(); i++) {
+            Line line = lines.get(i);
             g.enableScissor(px + 6, y, px + pw - 6, y + 11);
             g.drawString(font, line.text, px + 6, y, line.color, false);
             g.disableScissor();
-            y += 11;
+            y += (i == 0 && lines.size() > 1) ? 13 : 11;
         }
     }
 

@@ -138,7 +138,7 @@ dependencies {
     modRuntimeOnly("org.anarres:jcpp:${jcpp_version}")
     modRuntimeOnly fileTree(dir: 'runtime_mods', include: '*.jar')
     // 整合包补丁独立发布，仅在对应兄弟模块已检出时加载到开发运行时，不嵌入核心 JAR。
-    ['sre-pack-compat', 'sre-pokemon-compat', 'sre-startup', 'cy-dungeon'].each { module ->
+    ['sre-pack-compat', 'sre-pokemon-compat', 'sre-startup', 'cy-dungeon', 'function-editer'].each { module ->
         if (rootProject.findProject(":${module}") != null) {
             runtimeOnly project(path: ":${module}", configuration: 'namedElements')
         }

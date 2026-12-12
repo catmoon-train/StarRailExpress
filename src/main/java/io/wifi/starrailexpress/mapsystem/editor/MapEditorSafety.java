@@ -8,8 +8,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.concurrent.CompletableFuture;
@@ -19,33 +22,59 @@ import java.util.function.Consumer;
 final class MapEditorSafety {
     private MapEditorSafety() {}
 
+    private record TeleportTarget(Vec3 pos, float yaw, float pitch, boolean shouldFly) {}
+
+    static boolean hasNonAirBlocks(ServerLevel level, BoundingBox box) {
+        if (level == null || box == null) return false;
+        int yStart = Math.max(box.minY(), level.getMinBuildHeight());
+        int yEnd = Math.min(box.maxY(), level.getMaxBuildHeight() - 1);
+        if (yStart > yEnd) return false;
+        int minChunkX = box.minX() >> 4;
+        int maxChunkX = box.maxX() >> 4;
+        int minChunkZ = box.minZ() >> 4;
+        int maxChunkZ = box.maxZ() >> 4;
+        int minSecY = yStart >> 4;
+        int maxSecY = yEnd >> 4;
+
+        for (int cx = minChunkX; cx <= maxChunkX; cx++) {
+            int xStart = Math.max(box.minX(), cx << 4);
+            int xEnd = Math.min(box.maxX(), (cx << 4) + 15);
+            for (int cz = minChunkZ; cz <= maxChunkZ; cz++) {
+                LevelChunk chunk = level.getChunk(cx, cz);
+                LevelChunkSection[] sections = chunk.getSections();
+                int zStart = Math.max(box.minZ(), cz << 4);
+                int zEnd = Math.min(box.maxZ(), (cz << 4) + 15);
+                for (int secY = minSecY; secY <= maxSecY; secY++) {
+                    int secIdx = chunk.getSectionIndexFromSectionY(secY);
+                    if (secIdx < 0 || secIdx >= sections.length) continue;
+                    LevelChunkSection section = sections[secIdx];
+                    if (section == null || section.hasOnlyAir()) continue;
+                    int syStart = Math.max(yStart, secY << 4);
+                    int syEnd = Math.min(yEnd, (secY << 4) + 15);
+                    for (int wy = syStart; wy <= syEnd; wy++) {
+                        int ry = wy & 15;
+                        for (int wz = zStart; wz <= zEnd; wz++) {
+                            int rz = wz & 15;
+                            for (int wx = xStart; wx <= xEnd; wx++) {
+                                if (!section.getBlockState(wx & 15, ry, rz).isAir()) {
+                                    return true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     static void preparePlayer(ServerLevel level, ServerPlayer player, MapEditSession session) {
         if (player == null || player.isRemoved() || player.serverLevel() != level || !player.hasPermissions(2))
             throw new IllegalStateException("请以有权限的在线玩家进入地图编辑");
         if (session.editor != null && !session.editor.equals(player.getUUID()))
             throw new IllegalStateException("该地图已有编辑者，请等待其退出");
         var box = requireTerrain(session, level);
-        var spawn = session.draft.spectatorSpawnPos;
-        BlockPos landing = spawn == null ? null : BlockPos.containing(spawn.x, spawn.y, spawn.z);
-        if (landing == null || !safeAt(level, box, landing)) {
-            BlockPos center = box.getCenter();
-            landing = null;
-            for (int radius = 0; radius <= 12 && landing == null; radius++) {
-                for (int dx = -radius; dx <= radius && landing == null; dx++) {
-                    int dz = radius - Math.abs(dx);
-                    for (int z : dz == 0 ? new int[]{0} : new int[]{-dz, dz}) {
-                        int x = center.getX() + dx, zz = center.getZ() + z;
-                        if (x < box.minX() || x > box.maxX() || zz < box.minZ() || zz > box.maxZ()) continue;
-                        for (int y = box.maxY() - 1; y > box.minY(); y--) {
-                            BlockPos candidate = new BlockPos(x, y, zz);
-                            if (safeAt(level, box, candidate)) { landing = candidate; break; }
-                        }
-                        if (landing != null) break;
-                    }
-                }
-            }
-        }
-        if (landing == null) throw new IllegalStateException("目标地形内找不到安全落脚点，未进入编辑");
+        TeleportTarget target = resolveTeleportTarget(level, box, session.draft, player.getYRot(), player.getXRot());
         if (session.editor == null) {
             session.editor = player.getUUID();
             session.previousPosition = player.position();
@@ -55,17 +84,95 @@ final class MapEditorSafety {
         }
         player.setGameMode(GameType.CREATIVE);
         MapEditSessionManager.giveEditorWandIfMissing(player);
-        player.teleportTo(level, landing.getX() + .5, landing.getY(), landing.getZ() + .5,
-                spawn == null ? player.getYRot() : spawn.yaw, spawn == null ? player.getXRot() : spawn.pitch);
+        applyTeleport(level, player, target);
+    }
+
+    static void teleportEditorToMap(ServerLevel level, ServerPlayer player, MapEditSession session) {
+        if (player == null || player.isRemoved() || player.serverLevel() != level || !player.hasPermissions(2))
+            throw new IllegalStateException("请以有权限的在线玩家传送到地图");
+        var box = requireTerrain(session, level);
+        TeleportTarget target = resolveTeleportTarget(level, box, session.draft, player.getYRot(), player.getXRot());
+        applyTeleport(level, player, target);
+    }
+
+    private static void applyTeleport(ServerLevel level, ServerPlayer player, TeleportTarget target) {
+        if (target.shouldFly()) {
+            player.getAbilities().mayfly = true;
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+        }
+        player.setDeltaMovement(Vec3.ZERO);
+        player.fallDistance = 0f;
+        player.teleportTo(level, target.pos().x, target.pos().y, target.pos().z, target.yaw(), target.pitch());
+    }
+
+    private static TeleportTarget resolveTeleportTarget(ServerLevel level, BoundingBox box,
+            MapPackageManifest draft, float fallbackYaw, float fallbackPitch) {
+        if (draft != null && draft.spectatorSpawnPos != null) {
+            var spawn = draft.spectatorSpawnPos;
+            Vec3 pos = new Vec3(spawn.x, spawn.y, spawn.z);
+            if (isNearBox(box, pos) && canStandOrHover(level, pos)) {
+                boolean fly = !hasSturdyFloor(level, BlockPos.containing(pos.x, pos.y, pos.z));
+                return new TeleportTarget(pos, spawn.yaw, spawn.pitch, fly);
+            }
+        }
+        if (draft != null && draft.roomPositions != null) {
+            for (var room : draft.roomPositions.values()) {
+                if (room == null) continue;
+                Vec3 pos = room.toVec3();
+                if (isNearBox(box, pos) && canStandOrHover(level, pos)) {
+                    boolean fly = !hasSturdyFloor(level, BlockPos.containing(pos.x, pos.y, pos.z));
+                    return new TeleportTarget(pos, fallbackYaw, fallbackPitch, fly);
+                }
+            }
+        }
+        BlockPos center = box.getCenter();
+        for (int radius = 0; radius <= 12; radius++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                int dz = radius - Math.abs(dx);
+                for (int z : dz == 0 ? new int[]{0} : new int[]{-dz, dz}) {
+                    int x = center.getX() + dx, zz = center.getZ() + z;
+                    if (x < box.minX() || x > box.maxX() || zz < box.minZ() || zz > box.maxZ()) continue;
+                    for (int y = box.maxY(); y > box.minY(); y--) {
+                        BlockPos candidate = new BlockPos(x, y, zz);
+                        if (safeAt(level, box, candidate)) {
+                            return new TeleportTarget(new Vec3(candidate.getX() + 0.5, candidate.getY(), candidate.getZ() + 0.5),
+                                    fallbackYaw, fallbackPitch, false);
+                        }
+                    }
+                }
+            }
+        }
+        Vec3 centerPos = new Vec3(center.getX() + 0.5, center.getY(), center.getZ() + 0.5);
+        double y = canStandOrHover(level, centerPos) ? center.getY()
+                : Math.min(level.getMaxBuildHeight() - 2, box.maxY() + 2);
+        return new TeleportTarget(new Vec3(center.getX() + 0.5, y, center.getZ() + 0.5),
+                fallbackYaw, fallbackPitch, true);
+    }
+
+    private static boolean isNearBox(BoundingBox box, Vec3 pos) {
+        return pos.x >= box.minX() && pos.x <= box.maxX() + 1.0
+                && pos.z >= box.minZ() && pos.z <= box.maxZ() + 1.0
+                && pos.y >= box.minY() && pos.y <= box.maxY() + 2.0;
+    }
+
+    private static boolean canStandOrHover(ServerLevel level, Vec3 pos) {
+        BlockPos bp = BlockPos.containing(pos.x, pos.y, pos.z);
+        return bp.getY() > level.getMinBuildHeight() && bp.getY() + 1 < level.getMaxBuildHeight()
+                && !level.getBlockState(bp).blocksMotion()
+                && !level.getBlockState(bp.above()).blocksMotion();
+    }
+
+    private static boolean hasSturdyFloor(ServerLevel level, BlockPos pos) {
+        var floorPos = pos.below();
+        var floor = level.getBlockState(floorPos);
+        return floor.isFaceSturdy(level, floorPos, Direction.UP) && floor.getFluidState().isEmpty()
+                && !floor.is(Blocks.MAGMA_BLOCK) && !floor.is(Blocks.CACTUS);
     }
 
     private static boolean safeAt(ServerLevel level, BoundingBox box, BlockPos pos) {
-        if (!box.isInside(pos) || pos.getY() >= box.maxY() || pos.getY() <= level.getMinBuildHeight()) return false;
-        var floorPos = pos.below();
-        var floor = level.getBlockState(floorPos);
-        return level.isEmptyBlock(pos) && level.isEmptyBlock(pos.above())
-                && floor.isFaceSturdy(level, floorPos, Direction.UP) && floor.getFluidState().isEmpty()
-                && !floor.is(Blocks.MAGMA_BLOCK) && !floor.is(Blocks.CACTUS);
+        if (!box.isInside(pos) || pos.getY() > box.maxY() || pos.getY() <= level.getMinBuildHeight()) return false;
+        return level.isEmptyBlock(pos) && level.isEmptyBlock(pos.above()) && hasSturdyFloor(level, pos);
     }
 
     static void returnPlayer(ServerLevel level, MapEditSession session) {
@@ -81,7 +188,7 @@ final class MapEditorSafety {
 
     static BoundingBox requireTerrain(MapEditSession session, ServerLevel level) {
         var box = session.terrainBox(level.dimension().location().toString());
-        MapTerrain.checkOutsideLobby(level, box);
+        MapTerrain.check(level, box);
         return box;
     }
 
@@ -91,6 +198,15 @@ final class MapEditorSafety {
         if (box == null) throw new IllegalStateException("地图 " + id + " 缺少精确地形登记，拒绝破坏性操作");
         MapTerrain.checkOutsideLobby(level, box);
         return box;
+    }
+
+    static void openExistingInPlace(ServerLevel level, ServerPlayer player, String id,
+            MapPackageManifest worldManifest, BlockPos origin, BoundingBox box,
+            boolean fromPackage, Consumer<MapEditSession> activate) {
+        MapTerrain.check(level, box);
+        var session = new MapEditSession(id, origin, worldManifest);
+        session.bindTerrain(level.dimension().location().toString(), box);
+        enter(level, player, session, activate, fromPackage);
     }
 
     static CompletableFuture<MapPackageRepository.OperationResult> deployAndEdit(ServerLevel level, ServerPlayer player,
@@ -104,7 +220,6 @@ final class MapEditorSafety {
         MapEditorFlow.broadcast(level, player, true, "正在还原 " + id + "：" + box);
         return FastMapPaster.pastePayloadAsync(level, pkg.blocks(), origin, true).thenApplyAsync(stats -> {
             if (stats == null) throw new IllegalStateException("地形还原失败");
-            MapPackageLoader.applyManifestToWorld(level, pkg, origin);
             enter(level, player, session, activate, true);
             return MapPackageRepository.OperationResult.ok(id, "已进入地图编辑区 " + id, 0);
         }, level.getServer());

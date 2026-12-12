@@ -59,7 +59,11 @@ public final class ReplayScreenCommand {
                                 .executes(ReplayScreenCommand::setDefault)))
                 .then(Commands.literal("show")
                         .then(Commands.argument("id", StringArgumentType.word())
-                                .executes(ReplayScreenCommand::show))));
+                                .executes(ReplayScreenCommand::show)))
+                .then(Commands.literal("clear")
+                        .executes(ReplayScreenCommand::clearAll)
+                        .then(Commands.argument("id", StringArgumentType.word())
+                                .executes(ReplayScreenCommand::clearOne))));
     }
 
     private static int create(CommandContext<CommandSourceStack> context) {
@@ -130,6 +134,21 @@ public final class ReplayScreenCommand {
             return 0;
         }
         context.getSource().sendSuccess(() -> Component.literal("Showing replay on screen '" + id + "'.")
+                .withStyle(ChatFormatting.GREEN), true);
+        return 1;
+    }
+
+    private static int clearOne(CommandContext<CommandSourceStack> context) {
+        String id = StringArgumentType.getString(context, "id");
+        int count = ReplayBoardService.clearScreen(context.getSource().getLevel(), id);
+        context.getSource().sendSuccess(() -> Component.literal("Cleared " + count + " replay display(s) on screen '" + id + "'.")
+                .withStyle(ChatFormatting.GREEN), true);
+        return 1;
+    }
+
+    private static int clearAll(CommandContext<CommandSourceStack> context) {
+        int count = ReplayBoardService.purgeAllLegacyDisplays(context.getSource().getLevel());
+        context.getSource().sendSuccess(() -> Component.literal("Cleared " + count + " replay display entity(s).")
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }

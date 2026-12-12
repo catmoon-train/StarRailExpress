@@ -343,7 +343,7 @@ public class SREVolunteerOpenSelectGameMode extends SREMurderGameMode {
 
     private void forceFinishDraft(ServerLevel world, SREGameWorldComponent gameComp) {
         if (draftState != null) {
-            draftState.forceFillRemaining();
+            draftState.forceFillRemaining(world);
             draftState.confirmCountdown = -1;
         }
         finishDraftPhase(world, gameComp);

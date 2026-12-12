@@ -55,6 +55,7 @@ public final class PlayerStats {
     private final Map<ResourceLocation, RoleStats> roleStats = new HashMap<>();
     private transient Runnable dirtyListener = () -> {
     };
+    private transient Runnable playTimeDirtyListener;
 
     public PlayerStats(UUID playerUuid) {
         this.playerUuid = playerUuid;
@@ -69,8 +70,20 @@ public final class PlayerStats {
         } : dirtyListener;
     }
 
+    void setPlayTimeDirtyListener(Runnable playTimeDirtyListener) {
+        this.playTimeDirtyListener = playTimeDirtyListener;
+    }
+
     private void markDirty() {
         dirtyListener.run();
+    }
+
+    private void markPlayTimeDirty() {
+        if (playTimeDirtyListener != null) {
+            playTimeDirtyListener.run();
+        } else {
+            dirtyListener.run();
+        }
     }
 
     public void replaceWith(PlayerStatsData data) {
@@ -125,6 +138,62 @@ public final class PlayerStats {
         });
     }
 
+    /** 应用网络同步来的二进制快照，不触发服务端持久化脏标记。 */
+    public void applySyncedSnapshot(
+            long totalPlayTime,
+            int totalGamesPlayed, int totalKills, int totalDeaths, int totalWins, int totalLosses,
+            int totalTeamKills, int totalLoversWins, int totalMvps,
+            int totalCivilianGames, int totalCivilianWins, int totalCivilianKills, int totalCivilianDeaths,
+            int totalKillerGames, int totalKillerWins, int totalKillerKills, int totalKillerDeaths,
+            int totalNeutralGames, int totalNeutralWins, int totalNeutralKills, int totalNeutralDeaths,
+            int totalSheriffGames, int totalSheriffWins, int totalSheriffKills, int totalSheriffDeaths,
+            Map<ResourceLocation, int[]> roles) {
+        this.totalPlayTime = totalPlayTime;
+        this.totalGamesPlayed = totalGamesPlayed;
+        this.totalKills = totalKills;
+        this.totalDeaths = totalDeaths;
+        this.totalWins = totalWins;
+        this.totalLosses = totalLosses;
+        this.totalTeamKills = totalTeamKills;
+        this.totalLoversWins = totalLoversWins;
+        this.totalMvps = totalMvps;
+        this.totalCivilianGames = totalCivilianGames;
+        this.totalCivilianWins = totalCivilianWins;
+        this.totalCivilianKills = totalCivilianKills;
+        this.totalCivilianDeaths = totalCivilianDeaths;
+        this.totalKillerGames = totalKillerGames;
+        this.totalKillerWins = totalKillerWins;
+        this.totalKillerKills = totalKillerKills;
+        this.totalKillerDeaths = totalKillerDeaths;
+        this.totalNeutralGames = totalNeutralGames;
+        this.totalNeutralWins = totalNeutralWins;
+        this.totalNeutralKills = totalNeutralKills;
+        this.totalNeutralDeaths = totalNeutralDeaths;
+        this.totalSheriffGames = totalSheriffGames;
+        this.totalSheriffWins = totalSheriffWins;
+        this.totalSheriffKills = totalSheriffKills;
+        this.totalSheriffDeaths = totalSheriffDeaths;
+
+        this.roleStats.clear();
+        if (roles == null) {
+            return;
+        }
+        roles.forEach((id, vals) -> {
+            if (id == null || vals == null || vals.length < 7) {
+                return;
+            }
+            RoleStats rs = new RoleStats();
+            rs.timesPlayed = vals[0];
+            rs.killsAsRole = vals[1];
+            rs.deathsAsRole = vals[2];
+            rs.winsAsRole = vals[3];
+            rs.lossesAsRole = vals[4];
+            rs.teamKillsAsRole = vals[5];
+            rs.mvpsAsRole = vals[6];
+            this.roleStats.put(id, rs);
+        });
+    }
+
     public long getTotalPlayTime() {
         return totalPlayTime;
     }
@@ -135,8 +204,11 @@ public final class PlayerStats {
     }
 
     public void addPlayTime(long ticks) {
+        if (ticks == 0L) {
+            return;
+        }
         totalPlayTime += ticks;
-        markDirty();
+        markPlayTimeDirty();
     }
 
     public int getTotalGamesPlayed() {

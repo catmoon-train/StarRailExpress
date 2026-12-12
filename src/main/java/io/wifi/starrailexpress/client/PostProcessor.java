@@ -16,7 +16,8 @@
 package io.wifi.starrailexpress.client;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.pipeline.TextureTarget;
+import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.client.post.PostProcessController;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.PostPass;
 import org.joml.Matrix4f;
@@ -24,20 +25,18 @@ import org.joml.Matrix4f;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 public class PostProcessor {
     private float m_time;
-    private final RenderTarget m_swapBuffer;
     private final Matrix4f m_orthoMat = new Matrix4f();
     public final List<PostPassEntry> passEntries = new ArrayList<>();
+    private int lastWidth;
+    private int lastHeight;
 
     public PostProcessor() {
-        Minecraft mc = Minecraft.getInstance();
-        m_swapBuffer = new TextureTarget(mc.getMainRenderTarget().width, mc.getMainRenderTarget().height, false,
-                Minecraft.ON_OSX);
-        m_swapBuffer.setClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-        updateOrthoMatrix();
     }
 
     public float getTime() {
@@ -46,92 +45,225 @@ public class PostProcessor {
 
     public PostPassEntry addPassEntry(String in, String out, Function<PostPass, Boolean> inProcessor,
             Function<PostPass, Boolean> outProcessor) {
-        Minecraft mc = Minecraft.getInstance();
-        PostPass inPass;
-        PostPass outPass;
-        try {
-            inPass = new PostPass(mc.getResourceManager(), in, mc.getMainRenderTarget(), m_swapBuffer, true);
-            inPass.setOrthoMatrix(m_orthoMat);
-        } catch (IOException e) {
-            e.printStackTrace();
-            return null;
-        }
-        try {
-            outPass = new PostPass(mc.getResourceManager(), out, m_swapBuffer, mc.getMainRenderTarget(), true);
-            outPass.setOrthoMatrix(m_orthoMat);
-        } catch (IOException e) {
-            e.printStackTrace();
-            return null;
-        }
-        PostPassEntry entry = new PostPassEntry(inPass, outPass, inProcessor, outProcessor);
+        PostPassEntry entry = new PostPassEntry(in, out, null, null, inProcessor, outProcessor);
         passEntries.add(entry);
         return entry;
     }
 
     public PostPassEntry addSinglePassEntry(String in, Function<PostPass, Boolean> inProcessor) {
-        return addPassEntry(in, "blit", inProcessor, null);
+        return addLazySinglePassEntry(in, null, null, inProcessor);
+    }
+
+    public PostPassEntry addLazySinglePassEntry(String in, BooleanSupplier activeCheck,
+            Consumer<PostPass> passInitializer, Function<PostPass, Boolean> inProcessor) {
+        PostPassEntry entry = new PostPassEntry(in, null, activeCheck, passInitializer, inProcessor, null);
+        passEntries.add(entry);
+        return entry;
     }
 
     public void render(float partialTicks) {
-        render(partialTicks, false, false);
+        renderAndReport(partialTicks, false, false);
     }
 
     public void renderAllowCreative(float partialTicks) {
-        render(partialTicks, true, false);
+        renderAndReport(partialTicks, true, false);
     }
 
     public void renderAlways(float partialTicks) {
-        render(partialTicks, true, true);
+        renderAndReport(partialTicks, true, true);
     }
 
-    private void render(float partialTicks, boolean allowCreative, boolean allowSpectator) {
+    public boolean renderAndReport(float partialTicks) {
+        return renderAndReport(partialTicks, false, false);
+    }
+
+    public boolean renderAndReportAllowCreative(float partialTicks) {
+        return renderAndReport(partialTicks, true, false);
+    }
+
+    public boolean renderAndReportAlways(float partialTicks) {
+        return renderAndReport(partialTicks, true, true);
+    }
+
+    private boolean renderAndReport(float partialTicks, boolean allowCreative, boolean allowSpectator) {
         m_time += partialTicks;
 
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || (!allowSpectator && mc.player.isSpectator())
-                || (!allowCreative && mc.player.isCreative()))
-            return;
-
-        for (PostPassEntry entry : passEntries) {
-            if (entry.getInPass() == null || entry.getOutPass() == null ||
-                    entry.getInProcessor() != null && !entry.getInProcessor().apply(entry.getInPass()) ||
-                    entry.getOutProcessor() != null && !entry.getOutProcessor().apply(entry.getOutPass()))
-                continue;
-
-            entry.getInPass().process(partialTicks);
-            entry.getOutPass().process(partialTicks);
+        if (mc.level == null || mc.player == null
+                || (!allowSpectator && mc.player.isSpectator())
+                || (!allowCreative && mc.player.isCreative())) {
+            return false;
         }
+
+        RenderTarget main = mc.getMainRenderTarget();
+        if (main == null) {
+            return false;
+        }
+        boolean ranAny = false;
+        for (PostPassEntry entry : passEntries) {
+            if (entry.failed) {
+                continue;
+            }
+            if (entry.activeCheck != null && !entry.activeCheck.getAsBoolean()) {
+                continue;
+            }
+            if (!entry.ensureCompiled(mc, main)) {
+                continue;
+            }
+            if (entry.getInProcessor() != null && !entry.getInProcessor().apply(entry.getInPass())) {
+                continue;
+            }
+            if (entry.useSharedBlit()) {
+                try {
+                    entry.updateOrtho(main);
+                    entry.getInPass().process(partialTicks);
+                    PostProcessController.blitSharedSwapToMain(mc, main, partialTicks);
+                    ranAny = true;
+                } catch (Exception e) {
+                    entry.disable(e);
+                }
+            } else if (entry.getOutPass() != null
+                    && (entry.getOutProcessor() == null || entry.getOutProcessor().apply(entry.getOutPass()))) {
+                entry.updateOrtho(main);
+                entry.getInPass().process(partialTicks);
+                entry.getOutPass().process(partialTicks);
+                ranAny = true;
+            }
+        }
+        return ranAny;
     }
 
     public void updateOrthoMatrix() {
         Minecraft mc = Minecraft.getInstance();
-        m_orthoMat.setOrtho(0.0f, (float) mc.getMainRenderTarget().width, 0.0f, (float) mc.getMainRenderTarget().height,
-                .1f, 1000.0f);
+        RenderTarget main = mc.getMainRenderTarget();
+        if (main == null) {
+            return;
+        }
+        m_orthoMat.setOrtho(0.0f, (float) main.width, 0.0f, (float) main.height, .1f, 1000.0f);
         for (PostPassEntry entry : passEntries) {
-            entry.getInPass().setOrthoMatrix(m_orthoMat);
-            entry.getOutPass().setOrthoMatrix(m_orthoMat);
+            if (entry.m_in != null) {
+                entry.m_in.setOrthoMatrix(m_orthoMat);
+            }
+            if (entry.m_out != null) {
+                entry.m_out.setOrthoMatrix(m_orthoMat);
+            }
         }
     }
 
     public void resize(int w, int h) {
-        if (m_swapBuffer != null) {
-            m_swapBuffer.resize(w, h, false);
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        if (lastWidth != w || lastHeight != h) {
+            lastWidth = w;
+            lastHeight = h;
+            // 窗口尺寸变化时释放依赖尺寸的 PostPass，下次激活按新尺寸惰性重建（避免 AuxSize 过期）
+            for (PostPassEntry entry : passEntries) {
+                if (entry.passInitializer != null) {
+                    entry.closePasses();
+                }
+            }
         }
         updateOrthoMatrix();
     }
 
+    public void close() {
+        for (PostPassEntry entry : passEntries) {
+            entry.closePasses();
+            entry.failed = false;
+        }
+    }
+
     public class PostPassEntry {
+        private final String inName;
+        private final String outName;
+        private final BooleanSupplier activeCheck;
+        private final Consumer<PostPass> passInitializer;
         private PostPass m_in;
         private PostPass m_out;
-        private Function<PostPass, Boolean> m_inProcessor;
-        private Function<PostPass, Boolean> m_outProcessor;
+        private final Function<PostPass, Boolean> m_inProcessor;
+        private final Function<PostPass, Boolean> m_outProcessor;
+        private boolean failed;
 
         public PostPassEntry(PostPass in, PostPass out, Function<PostPass, Boolean> inProcessor,
                 Function<PostPass, Boolean> outProcessor) {
-            m_in = in;
-            m_out = out;
-            m_inProcessor = inProcessor;
-            m_outProcessor = outProcessor;
+            this.inName = null;
+            this.outName = null;
+            this.activeCheck = null;
+            this.passInitializer = null;
+            this.m_in = in;
+            this.m_out = out;
+            this.m_inProcessor = inProcessor;
+            this.m_outProcessor = outProcessor;
+        }
+
+        private PostPassEntry(String inName, String outName, BooleanSupplier activeCheck,
+                Consumer<PostPass> passInitializer, Function<PostPass, Boolean> inProcessor,
+                Function<PostPass, Boolean> outProcessor) {
+            this.inName = inName;
+            this.outName = outName;
+            this.activeCheck = activeCheck;
+            this.passInitializer = passInitializer;
+            this.m_inProcessor = inProcessor;
+            this.m_outProcessor = outProcessor;
+        }
+
+        boolean useSharedBlit() {
+            return outName == null || "blit".equals(outName);
+        }
+
+        boolean ensureCompiled(Minecraft mc, RenderTarget main) {
+            if (failed) {
+                return false;
+            }
+            if (m_in != null && (useSharedBlit() || m_out != null)) {
+                return true;
+            }
+            if (inName == null) {
+                return false;
+            }
+            try {
+                RenderTarget swap = PostProcessController.ensureSharedSwapTarget(main);
+                m_in = new PostPass(mc.getResourceManager(), inName, main, swap, true);
+                if (passInitializer != null) {
+                    passInitializer.accept(m_in);
+                }
+                if (!useSharedBlit()) {
+                    m_out = new PostPass(mc.getResourceManager(), outName, swap, main, true);
+                }
+                updateOrtho(main);
+                return true;
+            } catch (IOException | RuntimeException e) {
+                disable(e);
+                return false;
+            }
+        }
+
+        void updateOrtho(RenderTarget main) {
+            m_orthoMat.setOrtho(0.0f, (float) main.width, 0.0f, (float) main.height, .1f, 1000.0f);
+            if (m_in != null) {
+                m_in.setOrthoMatrix(m_orthoMat);
+            }
+            if (m_out != null) {
+                m_out.setOrthoMatrix(m_orthoMat);
+            }
+        }
+
+        void closePasses() {
+            if (m_in != null) {
+                m_in.close();
+                m_in = null;
+            }
+            if (m_out != null) {
+                m_out.close();
+                m_out = null;
+            }
+        }
+
+        void disable(Exception error) {
+            closePasses();
+            failed = true;
+            SRE.LOGGER.warn("PostPass {} disabled until resource reload", inName, error);
         }
 
         public PostPass getInPass() {

@@ -5,6 +5,9 @@ import io.wifi.starrailexpress.api.RoleSkill.RoleSkillContext;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.cca.SREPlayerPsychoComponent;
+import io.wifi.starrailexpress.event.CanCollideWith;
+import io.wifi.starrailexpress.event.OnPlayerDeathWithKiller;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.ShopContent;
 import io.wifi.starrailexpress.traindummy.TrainDummyCombat;
@@ -12,6 +15,7 @@ import io.wifi.starrailexpress.traindummy.TrainDummyEntity;
 import io.wifi.starrailexpress.util.ParticleFx;
 import io.wifi.starrailexpress.util.SREItemUtils;
 import io.wifi.starrailexpress.util.ShopEntry;
+import io.wifi.starrailexpress.util.TrueFalseResult;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -27,8 +31,10 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemLore;
@@ -51,14 +57,16 @@ import org.agmas.noellesroles.utils.RoleUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
 
 /**
  * 微型调查兵（杀手阵营低概率职业）：
- * 平时为正常人形伪装，使用开关播放动画变身为 0.30 倍小型立体机动模式；
- * 依靠高机动双钢索、双刃与技能扣除目标虚拟生命，小型模式下被攻击时受击判定大幅扩大。
+ * 平时为正常人形伪装，使用开关动画切换至 0.18 倍小型立体机动模式（装置穿于胸口）；
+ * 右键双刃武器发射钢索，左键连斩/Shift+左键回旋刃舞扣除虚拟生命（击杀后进入 20 秒击杀冷却）；
+ * 疯魔模式下恢复正常体型、无实体碰撞、无击杀冷却、伤害 +50% 并可打出三段连招。
  */
 public class OdmScoutRole extends NormalRole {
     public static final ResourceLocation DEATH_REASON = Noellesroles.id("odm_blades");
@@ -69,14 +77,58 @@ public class OdmScoutRole extends NormalRole {
     public static final int GAS_REFILL_PRICE = 80;
     public static final int SHARP_BLADE_PRICE = 100;
     public static final int SWITCH_COOLDOWN_TICKS = 80;
-    public static final int BLADE_MISS_COOLDOWN_TICKS = 9;
-    public static final int BLADE_HIT_COOLDOWN_TICKS = 14;
+    public static final int BLADE_MISS_COOLDOWN_TICKS = 8;
+    public static final int BLADE_HIT_COOLDOWN_TICKS = 12;
     public static final double BLADE_SLASH_RANGE = 3.8D;
     public static final double BLADE_DANCE_RANGE = 3.8D;
+
+    private static boolean eventsRegistered;
 
     public OdmScoutRole(ResourceLocation identifier, int color, boolean isInnocent, boolean canUseKiller,
             SRERole.MoodType moodType, int maxSprintTime, boolean canSeeTime) {
         super(identifier, color, isInnocent, canUseKiller, moodType, maxSprintTime, canSeeTime);
+    }
+
+    /** 注册一次性的全局死亡冷却监听与玩家碰撞解除监听。 */
+    public static void registerEvents() {
+        if (eventsRegistered) {
+            return;
+        }
+        eventsRegistered = true;
+
+        OnPlayerDeathWithKiller.EVENT.register((victim, killer, deathReason) -> {
+            if (!(killer instanceof ServerPlayer sk) || victim == killer) {
+                return;
+            }
+            if (!DEATH_REASON.equals(deathReason) || !isOdmScout(sk)) {
+                return;
+            }
+            if (isPsychoActive(sk) || sk.isCreative()) {
+                return;
+            }
+            OdmScoutRoleData data = RoleData.getNullable(OdmScoutRoleData.class, sk);
+            if (data != null) {
+                data.setBladeCooldown(sk, OdmScoutPhysics.KILL_COOLDOWN_TICKS);
+            }
+        });
+
+        CanCollideWith.PLAYER.register((player, other) -> {
+            if (shouldBypassPlayerCollision(player) || shouldBypassPlayerCollision(other)) {
+                return TrueFalseResult.FALSE;
+            }
+            return TrueFalseResult.PASS;
+        });
+    }
+
+    private static boolean shouldBypassPlayerCollision(@Nullable Entity entity) {
+        if (!isOdmScout(entity)) {
+            return false;
+        }
+        if (isPsychoActive(entity)) {
+            return true;
+        }
+        OdmScoutRoleData data = RoleData.getNullable(OdmScoutRoleData.class, (Player) entity);
+        return data != null && data.miniMode;
     }
 
     @Override
@@ -103,7 +155,11 @@ public class OdmScoutRole extends NormalRole {
             data.stopGrapple(sp, false);
             data.miniMode = false;
             data.transformTicks = 0;
+            data.psychoActive = false;
             data.removeScale(sp);
+            unequipChestGear(sp, data);
+        } else if (sp.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.ODM_GEAR)) {
+            sp.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
         }
         SREItemUtils.clearItem(sp, ModItems.ODM_SWITCH);
         SREItemUtils.clearItem(sp, ModItems.ODM_GEAR);
@@ -179,6 +235,83 @@ public class OdmScoutRole extends NormalRole {
         return shop;
     }
 
+    // ───────────────────────── 疯魔（Psycho）特异化 ─────────────────────────
+
+    @Override
+    public List<Item> getPsychoSupportedWeapons(Player player) {
+        return List.of(ModItems.ODM_BLADES);
+    }
+
+    @Override
+    public boolean isPsychoSupportedWeapon(Player player, ItemStack stack) {
+        return !stack.isEmpty() && stack.is(ModItems.ODM_BLADES);
+    }
+
+    @Override
+    public boolean onPsychoGiveItem(Player player, SREPlayerPsychoComponent psychoComponent) {
+        if (player instanceof ServerPlayer sp) {
+            OdmScoutRoleData data = RoleData.getNullable(OdmScoutRoleData.class, sp);
+            if (data != null) {
+                equipChestGear(sp, data);
+            }
+            if (countInventoryItem(sp, ModItems.ODM_BLADES) <= 0) {
+                RoleUtils.insertOrDropItem(sp, new ItemStack(ModItems.ODM_BLADES));
+            }
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean shouldClearGrantedPsychoWeapon(Player player, Item weapon) {
+        return false;
+    }
+
+    @Override
+    public void onPsychoStart(Player player, SREPlayerPsychoComponent psychoComponent) {
+        if (!(player instanceof ServerPlayer sp)) {
+            return;
+        }
+        OdmScoutRoleData data = RoleData.getNullable(OdmScoutRoleData.class, sp);
+        if (data == null) {
+            return;
+        }
+        data.onPsychoEnter(sp);
+        equipChestGear(sp, data);
+        if (countInventoryItem(sp, ModItems.ODM_BLADES) <= 0) {
+            RoleUtils.insertOrDropItem(sp, new ItemStack(ModItems.ODM_BLADES));
+        }
+        sp.inventoryMenu.broadcastChanges();
+        sp.displayClientMessage(Component.translatable("message.noellesroles.odm_scout.psycho_start")
+                .withStyle(ChatFormatting.DARK_RED), true);
+    }
+
+    @Override
+    public void onPsychoOver(Player player, SREPlayerPsychoComponent psychoComponent) {
+        if (!(player instanceof ServerPlayer sp)) {
+            return;
+        }
+        OdmScoutRoleData data = RoleData.getNullable(OdmScoutRoleData.class, sp);
+        if (data == null) {
+            return;
+        }
+        data.onPsychoExit(sp);
+        if (data.miniMode) {
+            equipChestGear(sp, data);
+            if (countInventoryItem(sp, ModItems.ODM_BLADES) <= 0) {
+                RoleUtils.insertOrDropItem(sp, new ItemStack(ModItems.ODM_BLADES));
+            }
+            setSwitchGlint(sp, true);
+        } else {
+            unequipChestGear(sp, data);
+            SREItemUtils.clearItem(sp, ModItems.ODM_BLADES);
+            setSwitchGlint(sp, false);
+        }
+        sp.inventoryMenu.broadcastChanges();
+    }
+
+    // ───────────────────────── 状态与装备判定 ─────────────────────────
+
     /** 双端判定实体是否为存活中的微型调查兵。 */
     public static boolean isOdmScout(@Nullable Entity entity) {
         if (!(entity instanceof Player player) || player.level() == null) {
@@ -191,14 +324,68 @@ public class OdmScoutRole extends NormalRole {
         return game != null && game.isRole(player, ModRoles.ODM_SCOUT);
     }
 
-    /** 是否已开启（或正在切换至）小型立体机动模式——仅在此状态下放大受击判定。 */
-    public static boolean isTinyOdmActive(@Nullable Entity entity) {
+    /** 双端判定是否正处于疯魔特异态。 */
+    public static boolean isPsychoActive(@Nullable Entity entity) {
         if (!isOdmScout(entity)) {
+            return false;
+        }
+        SREPlayerPsychoComponent psycho = SREPlayerPsychoComponent.KEY.get((Player) entity);
+        return psycho != null && psycho.getPsychoTicks() > 0;
+    }
+
+    /** 是否已开启小型立体机动模式（疯魔态下恢复正常体型，不再放大受击盒）。 */
+    public static boolean isTinyOdmActive(@Nullable Entity entity) {
+        if (!isOdmScout(entity) || isPsychoActive(entity)) {
             return false;
         }
         OdmScoutRoleData data = RoleData.getNullable(OdmScoutRoleData.class, (Player) entity);
         return data != null && (data.miniMode || (data.transformTicks > 0 && data.transformToMini));
     }
+
+    /** 胸口是否装备了立体机动装置。 */
+    public static boolean hasChestOdmGear(@Nullable Player player) {
+        return player != null && player.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.ODM_GEAR);
+    }
+
+    /** 双端判定是否具备使用胸口立体机动装置发射钢索/空中微操的条件。 */
+    public static boolean canUseOdmGear(@Nullable Player player) {
+        if (!isOdmScout(player) || !hasChestOdmGear(player)) {
+            return false;
+        }
+        OdmScoutRoleData data = RoleData.getNullable(OdmScoutRoleData.class, player);
+        return data != null && data.transformTicks == 0 && (data.miniMode || isPsychoActive(player));
+    }
+
+    private static void equipChestGear(ServerPlayer sp, OdmScoutRoleData data) {
+        ItemStack chest = sp.getItemBySlot(EquipmentSlot.CHEST);
+        if (!chest.is(ModItems.ODM_GEAR)) {
+            data.savedChestItem = chest.isEmpty() ? ItemStack.EMPTY : chest.copy();
+            sp.setItemSlot(EquipmentSlot.CHEST, new ItemStack(ModItems.ODM_GEAR));
+        }
+        SREItemUtils.clearItem(sp, ModItems.ODM_GEAR);
+    }
+
+    private static void unequipChestGear(ServerPlayer sp, OdmScoutRoleData data) {
+        if (sp.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.ODM_GEAR)) {
+            sp.setItemSlot(EquipmentSlot.CHEST,
+                    data.savedChestItem.isEmpty() ? ItemStack.EMPTY : data.savedChestItem.copy());
+        }
+        data.savedChestItem = ItemStack.EMPTY;
+        SREItemUtils.clearItem(sp, ModItems.ODM_GEAR);
+    }
+
+    private static int countInventoryItem(ServerPlayer sp, Item item) {
+        int count = 0;
+        for (int i = 0; i < sp.getInventory().getContainerSize(); i++) {
+            ItemStack s = sp.getInventory().getItem(i);
+            if (s.is(item)) {
+                count += s.getCount();
+            }
+        }
+        return count;
+    }
+
+    // ───────────────────────── 开关变身 ─────────────────────────
 
     /** 右键立体机动开关：播放动画并切换正常人形 / 小型立体机动模式。 */
     public static InteractionResultHolder<ItemStack> useOdmSwitch(Level level, Player player, InteractionHand hand) {
@@ -207,6 +394,11 @@ public class OdmScoutRole extends NormalRole {
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
         }
         if (!GameUtils.isPlayerAliveAndSurvival(sp) || !isOdmScout(sp)) {
+            return InteractionResultHolder.fail(stack);
+        }
+        if (isPsychoActive(sp)) {
+            sp.displayClientMessage(Component.translatable("message.noellesroles.odm_scout.psycho_locked")
+                    .withStyle(ChatFormatting.RED), true);
             return InteractionResultHolder.fail(stack);
         }
         if (sp.getCooldowns().isOnCooldown(ModItems.ODM_SWITCH)) {
@@ -245,22 +437,22 @@ public class OdmScoutRole extends NormalRole {
         return sp.serverLevel().noCollision(sp, normalBox);
     }
 
-    /** 开关动画结束时完成模式切换与装备同步。 */
+    /** 开关动画结束时完成模式切换、胸口穿戴立体机动与双刃同步。 */
     public static void finishTransform(ServerPlayer sp, OdmScoutRoleData data, boolean toMini) {
         data.miniMode = toMini;
         if (toMini) {
             data.ensureMiniScale(sp);
-            SREItemUtils.clearItem(sp, ModItems.ODM_GEAR);
-            SREItemUtils.clearItem(sp, ModItems.ODM_BLADES);
-            RoleUtils.insertOrDropItem(sp, new ItemStack(ModItems.ODM_GEAR));
-            RoleUtils.insertOrDropItem(sp, new ItemStack(ModItems.ODM_BLADES));
+            equipChestGear(sp, data);
+            if (countInventoryItem(sp, ModItems.ODM_BLADES) <= 0) {
+                RoleUtils.insertOrDropItem(sp, new ItemStack(ModItems.ODM_BLADES));
+            }
             setSwitchGlint(sp, true);
             sp.displayClientMessage(Component.translatable("message.noellesroles.odm_scout.mode_mini")
                     .withStyle(ChatFormatting.GREEN), true);
         } else {
             data.stopGrapple(sp, false);
             data.removeScale(sp);
-            SREItemUtils.clearItem(sp, ModItems.ODM_GEAR);
+            unequipChestGear(sp, data);
             SREItemUtils.clearItem(sp, ModItems.ODM_BLADES);
             setSwitchGlint(sp, false);
             sp.displayClientMessage(Component.translatable("message.noellesroles.odm_scout.mode_normal")
@@ -279,18 +471,25 @@ public class OdmScoutRole extends NormalRole {
         }
     }
 
-    /** 右键立体机动装置：32 格双钢索瞬发锚定，支持空中随时换锚与空射脱索。 */
+    // ───────────────────────── 立体机动发射与突袭 ─────────────────────────
+
+    /** 右键双刃武器触发胸口立体机动装置：32 格双钢索瞬发锚定，空射脱索。 */
     public static InteractionResultHolder<ItemStack> useOdmGear(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (!(player instanceof ServerPlayer sp) || !(level instanceof ServerLevel serverLevel)) {
-            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+            return InteractionResultHolder.consume(stack);
         }
         if (!GameUtils.isPlayerAliveAndSurvival(sp) || !isOdmScout(sp)) {
             return InteractionResultHolder.fail(stack);
         }
         OdmScoutRoleData data = RoleData.getNullable(OdmScoutRoleData.class, sp);
-        if (data == null || !data.miniMode || data.transformTicks > 0) {
+        if (data == null || data.transformTicks > 0 || (!data.miniMode && !isPsychoActive(sp))) {
             sp.displayClientMessage(Component.translatable("message.noellesroles.odm_scout.need_mini_mode")
+                    .withStyle(ChatFormatting.RED), true);
+            return InteractionResultHolder.fail(stack);
+        }
+        if (!hasChestOdmGear(sp)) {
+            sp.displayClientMessage(Component.translatable("message.noellesroles.odm_scout.need_chest_gear")
                     .withStyle(ChatFormatting.RED), true);
             return InteractionResultHolder.fail(stack);
         }
@@ -302,6 +501,7 @@ public class OdmScoutRole extends NormalRole {
                 ClipContext.Fluid.NONE, sp));
         if (hit.getType() == HitResult.Type.MISS) {
             if (data.grappling) {
+                data.lastOdmUseGameTime = serverLevel.getGameTime();
                 data.stopGrapple(sp, true);
                 serverLevel.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.CHAIN_PLACE,
                         SoundSource.PLAYERS, 0.7F, 1.35F);
@@ -331,12 +531,12 @@ public class OdmScoutRole extends NormalRole {
         Vec3 leftAnchor = resolveSideAnchor(serverLevel, sp, eye, centerHit, right.scale(-0.6D), right.scale(-0.35D));
         Vec3 rightAnchor = resolveSideAnchor(serverLevel, sp, eye, centerHit, right.scale(0.6D), right.scale(0.35D));
 
+        data.lastOdmUseGameTime = serverLevel.getGameTime();
         data.startGrapple(sp, leftAnchor, rightAnchor);
         serverLevel.playSound(null, eye.x, eye.y, eye.z, SoundEvents.CROSSBOW_SHOOT,
                 SoundSource.PLAYERS, 0.85F, 1.45F);
         serverLevel.playSound(null, centerHit.x, centerHit.y, centerHit.z, SoundEvents.CHAIN_PLACE,
                 SoundSource.PLAYERS, 0.7F, 1.25F);
-        sp.swing(hand, true);
         return InteractionResultHolder.consume(stack);
     }
 
@@ -353,15 +553,20 @@ public class OdmScoutRole extends NormalRole {
         return centerHit.add(fallbackOffset);
     }
 
-    /** 技能 1（瓦斯突袭）：高速喷射突进并赋予 4 秒旋风利刃强化。 */
+    /** 唯一主动技能（瓦斯突袭）：高速喷射突进并赋予 4 秒旋风利刃强化。 */
     public static boolean triggerGasSurge(RoleSkillContext ctx) {
         ServerPlayer sp = ctx.player();
         if (!GameUtils.isPlayerAliveAndSurvival(sp) || !isOdmScout(sp)) {
             return false;
         }
         OdmScoutRoleData data = RoleData.getNullable(OdmScoutRoleData.class, sp);
-        if (data == null || !data.miniMode || data.transformTicks > 0) {
+        if (data == null || data.transformTicks > 0 || (!data.miniMode && !isPsychoActive(sp))) {
             sp.displayClientMessage(Component.translatable("message.noellesroles.odm_scout.need_mini_mode")
+                    .withStyle(ChatFormatting.RED), true);
+            return false;
+        }
+        if (!hasChestOdmGear(sp)) {
+            sp.displayClientMessage(Component.translatable("message.noellesroles.odm_scout.need_chest_gear")
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
@@ -380,44 +585,98 @@ public class OdmScoutRole extends NormalRole {
         return true;
     }
 
-    /** 技能 2（回旋刃舞）：消耗瓦斯原地/空中释放两段 360° 范围虚拟伤害斩击。 */
-    public static boolean triggerBladeDance(RoleSkillContext ctx) {
-        ServerPlayer sp = ctx.player();
+    // ───────────────────────── 左键斩杀、Shift+左键刃舞与疯魔连招 ─────────────────────────
+
+    /**
+     * 调查兵团双刃统一左键入口（由 {@code onServerAttack} 与挥手包共享，同 tick 去重）。
+     * 不写入原版 ItemCooldown，确保 20 秒击杀冷却绝不阻断右键立体机动。
+     */
+    public static void handleBladeLeftClick(ServerPlayer sp, @Nullable Entity directTarget) {
         if (!GameUtils.isPlayerAliveAndSurvival(sp) || !isOdmScout(sp)) {
-            return false;
+            return;
         }
         OdmScoutRoleData data = RoleData.getNullable(OdmScoutRoleData.class, sp);
-        if (data == null || !data.miniMode || data.transformTicks > 0) {
-            sp.displayClientMessage(Component.translatable("message.noellesroles.odm_scout.need_mini_mode")
+        boolean psycho = isPsychoActive(sp);
+        if (data == null || data.transformTicks > 0 || (!data.miniMode && !psycho)) {
+            return;
+        }
+
+        long now = sp.level().getGameTime();
+        if (directTarget == null) {
+            if (now - data.lastOdmUseGameTime <= 2L) {
+                return;
+            }
+            if (now - data.lastDirectAttackGameTime <= 1L) {
+                return;
+            }
+        } else {
+            data.lastDirectAttackGameTime = now;
+        }
+        if (data.lastSwingGameTime == now) {
+            return;
+        }
+        data.lastSwingGameTime = now;
+
+        if (!psycho && data.isOnBladeCooldown(now)) {
+            int remainSec = data.getBladeCooldownRemainingSeconds(now);
+            if (remainSec > 1) {
+                sp.displayClientMessage(Component.translatable(
+                        "message.noellesroles.odm_scout.kill_cooldown", String.format("%d", remainSec))
+                        .withStyle(ChatFormatting.RED), true);
+            }
+            return;
+        }
+        if (psycho && !sp.isShiftKeyDown() && data.isOnPsychoSwingCooldown(now)) {
+            return;
+        }
+
+        if (sp.isShiftKeyDown()) {
+            tryShiftBladeDance(sp, data, psycho, now);
+            return;
+        }
+
+        if (psycho) {
+            executePsychoCombo(sp, data, directTarget);
+            return;
+        }
+
+        executeNormalBladeSlash(sp, data, directTarget);
+    }
+
+    private static void tryShiftBladeDance(ServerPlayer sp, OdmScoutRoleData data, boolean psycho, long now) {
+        if (data.isOnBladeDanceCooldown(now)) {
+            sp.displayClientMessage(Component.translatable(
+                    "message.noellesroles.odm_scout.dance_cooldown",
+                    String.format("%d", data.getBladeDanceCooldownRemainingSeconds(now)))
                     .withStyle(ChatFormatting.RED), true);
-            return false;
+            return;
         }
         if (data.infiniteGasTicks <= 0 && data.gas < OdmScoutPhysics.BLADE_DANCE_GAS_COST) {
             sp.displayClientMessage(Component.translatable("message.noellesroles.odm_scout.no_gas")
                     .withStyle(ChatFormatting.RED), true);
-            return false;
+            return;
         }
-        data.startBladeDance();
-        return true;
+        int cd = psycho ? OdmScoutPhysics.BLADE_DANCE_COOLDOWN_TICKS / 2 : OdmScoutPhysics.BLADE_DANCE_COOLDOWN_TICKS;
+        data.startBladeDance(sp, cd);
     }
 
-    /** 执行一轮回旋刃舞脉冲斩击（由 OdmScoutRoleData 在第 1 / 第 7 tick 调用）。 */
-    public static void performBladeDancePulse(ServerPlayer sp, OdmScoutRoleData data) {
-        if (!GameUtils.isPlayerAliveAndSurvival(sp) || !data.miniMode) {
+    /** 执行一轮 Shift+左键回旋刃舞脉冲斩击。 */
+    public static void performBladeDancePulse(ServerPlayer sp, OdmScoutRoleData data, boolean firstPulse) {
+        boolean psycho = isPsychoActive(sp);
+        if (!GameUtils.isPlayerAliveAndSurvival(sp) || (!data.miniMode && !psycho)) {
             return;
         }
         ServerLevel level = sp.serverLevel();
         Vec3 center = sp.getBoundingBox().getCenter();
         Vec3 look = sp.getViewVector(1.0F).normalize();
         ParticleFx.sendCustom(level, BLADE_DANCE_FX, center, 10,
-                (float) look.x, (float) look.y, (float) look.z);
+                (float) look.x, (float) look.y, (float) look.z, psycho ? 1.0F : 0.0F);
         level.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP,
                 SoundSource.PLAYERS, 1.0F, 1.35F);
         level.playSound(null, sp.getX(), sp.getY(), sp.getZ(), NRSounds.KATANA_PARRY_2,
                 SoundSource.PLAYERS, 0.85F, 1.25F);
 
-        int dmg = OdmScoutPhysics.BLADE_DANCE_TICK_DAMAGE
-                + (data.sharpBladeTicks > 0 ? OdmScoutPhysics.SHARP_BLADE_BONUS : 0);
+        int dmg = OdmScoutPhysics.resolveBladeDanceDamage(firstPulse, data.sharpBladeTicks > 0, psycho);
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
 
         for (ServerPlayer target : level.players()) {
@@ -447,97 +706,167 @@ public class OdmScoutRole extends NormalRole {
 
         AABB dummyBox = sp.getBoundingBox().inflate(BLADE_DANCE_RANGE);
         for (TrainDummyEntity dummy : level.getEntitiesOfClass(TrainDummyEntity.class, dummyBox)) {
-            if (dummy.canReceiveHits() && center.distanceToSqr(dummy.getBoundingBox().getCenter()) <= BLADE_DANCE_RANGE * BLADE_DANCE_RANGE) {
+            if (dummy.canReceiveHits()
+                    && center.distanceToSqr(dummy.getBoundingBox().getCenter()) <= BLADE_DANCE_RANGE * BLADE_DANCE_RANGE) {
                 TrainDummyCombat.applyVirtualDamage(dummy, sp, dmg, DEATH_REASON, false, false);
             }
         }
     }
 
-    /** 右键调查兵团双刃：扣除目标虚拟生命（地面 5 / 空中 7 / 突袭强化 10）。 */
-    public static InteractionResultHolder<ItemStack> useOdmBlades(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (!(player instanceof ServerPlayer sp) || !(level instanceof ServerLevel serverLevel)) {
-            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
-        }
-        if (!GameUtils.isPlayerAliveAndSurvival(sp) || !isOdmScout(sp)) {
-            return InteractionResultHolder.fail(stack);
-        }
-        OdmScoutRoleData data = RoleData.getNullable(OdmScoutRoleData.class, sp);
-        if (data == null || !data.miniMode || data.transformTicks > 0) {
-            sp.displayClientMessage(Component.translatable("message.noellesroles.odm_scout.need_mini_mode")
-                    .withStyle(ChatFormatting.RED), true);
-            return InteractionResultHolder.fail(stack);
-        }
-        if (sp.getCooldowns().isOnCooldown(ModItems.ODM_BLADES)) {
-            return InteractionResultHolder.fail(stack);
-        }
-
+    private static void executeNormalBladeSlash(ServerPlayer sp, OdmScoutRoleData data,
+            @Nullable Entity directTarget) {
+        ServerLevel serverLevel = sp.serverLevel();
         Vec3 look = sp.getViewVector(1.0F).normalize();
         boolean aerial = !sp.onGround() || sp.getDeltaMovement().lengthSqr() >= 0.16D;
         if (!sp.onGround()) {
-            Vec3 lunge = sp.getDeltaMovement().scale(0.55D).add(look.scale(0.55D));
+            Vec3 lunge = sp.getDeltaMovement().scale(0.55D).add(look.scale(0.50D));
             sp.setDeltaMovement(lunge);
             sp.hurtMarked = true;
             sp.fallDistance = 0.0F;
+            sp.connection.send(new ClientboundSetEntityMotionPacket(sp));
         }
 
+        boolean surgeActive = data.surgeBuffTicks > 0;
+        float slashStyle = surgeActive ? 2.0F : data.nextSlashStyleParity();
         Vec3 slashCenter = sp.getEyePosition().add(look.scale(1.1D));
         ParticleFx.sendCustom(serverLevel, SLASH_FX, slashCenter, 8,
-                (float) look.x, (float) look.y, (float) look.z);
+                (float) look.x, (float) look.y, (float) look.z, slashStyle);
         serverLevel.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP,
                 SoundSource.PLAYERS, 0.9F, 1.25F);
         serverLevel.playSound(null, sp.getX(), sp.getY(), sp.getZ(), NRSounds.KATANA_PARRY_2,
                 SoundSource.PLAYERS, 0.7F, 1.35F);
 
-        Entity target = findBladeSlashTarget(sp, serverLevel, look);
-        executeVirtualBladeStrike(sp, data, target, aerial);
-        sp.swing(hand, true);
-        return InteractionResultHolder.consume(stack);
+        Entity target = resolveDirectOrConeTarget(sp, serverLevel, look, directTarget, BLADE_SLASH_RANGE);
+        if (target == null) {
+            if (!sp.isCreative()) {
+                data.setBladeCooldown(sp, BLADE_MISS_COOLDOWN_TICKS);
+            }
+            return;
+        }
+
+        int damage = OdmScoutPhysics.resolveBladeDamage(aerial, surgeActive, data.sharpBladeTicks > 0, false);
+        boolean hit = applyVirtualBladeDamage(sp, target, damage, 0.35D);
+
+        if (hit) {
+            if (surgeActive) {
+                data.surgeBuffTicks = 0;
+                data.sync();
+                serverLevel.playSound(null, sp.getX(), sp.getY(), sp.getZ(),
+                        NRSounds.KATANA_PARRY_1, SoundSource.PLAYERS, 1.0F, 1.4F);
+            }
+            if (!sp.onGround()) {
+                Vec3 vel = sp.getDeltaMovement();
+                sp.setDeltaMovement(vel.x, Math.max(vel.y, 0.34D), vel.z);
+                sp.hurtMarked = true;
+                sp.fallDistance = 0.0F;
+                sp.connection.send(new ClientboundSetEntityMotionPacket(sp));
+            }
+            if (!sp.isCreative()) {
+                data.setBladeCooldown(sp, BLADE_HIT_COOLDOWN_TICKS);
+            }
+        } else if (!sp.isCreative()) {
+            data.setBladeCooldown(sp, BLADE_MISS_COOLDOWN_TICKS);
+        }
     }
 
-    /** 左键直接挥砍到玩家或假人时复用虚拟生命斩击。 */
-    public static void tryMeleeBladeHit(Player attacker, Entity targetEntity) {
-        if (!(attacker instanceof ServerPlayer sp) || targetEntity == null) {
-            return;
-        }
-        if (!GameUtils.isPlayerAliveAndSurvival(sp) || !isOdmScout(sp)) {
-            return;
-        }
-        OdmScoutRoleData data = RoleData.getNullable(OdmScoutRoleData.class, sp);
-        if (data == null || !data.miniMode || data.transformTicks > 0) {
-            return;
-        }
-        if (sp.getCooldowns().isOnCooldown(ModItems.ODM_BLADES)) {
-            return;
-        }
-        if (sp.distanceToSqr(targetEntity) > BLADE_SLASH_RANGE * BLADE_SLASH_RANGE) {
-            return;
-        }
-        if (targetEntity instanceof ServerPlayer target) {
-            SREGameWorldComponent game = SREGameWorldComponent.KEY.get(sp.level());
-            if (target == sp || !GameUtils.isPlayerAliveAndSurvival(target)
-                    || (game != null && game.isKillerTeam(target))) {
-                return;
-            }
-        } else if (!(targetEntity instanceof TrainDummyEntity dummy && dummy.canReceiveHits())) {
-            return;
+    /** 疯魔模式三段左键连招：横斩(5) -> 交叉突刺(6) -> 旋风重劈群攻(9)。 */
+    private static void executePsychoCombo(ServerPlayer sp, OdmScoutRoleData data, @Nullable Entity directTarget) {
+        ServerLevel serverLevel = sp.serverLevel();
+        Vec3 look = sp.getViewVector(1.0F).normalize();
+        int step = Math.floorMod(data.psychoComboStep, 3);
+        boolean surgeActive = data.surgeBuffTicks > 0;
+        int damage = OdmScoutPhysics.resolvePsychoComboDamage(step, surgeActive, data.sharpBladeTicks > 0);
+
+        if (step == 1) {
+            Vec3 dash = look.scale(0.85D).add(0.0D, 0.08D, 0.0D);
+            sp.setDeltaMovement(dash);
+            sp.hurtMarked = true;
+            sp.fallDistance = 0.0F;
+            sp.connection.send(new ClientboundSetEntityMotionPacket(sp));
         }
 
-        Vec3 look = sp.getViewVector(1.0F).normalize();
-        ParticleFx.sendCustom(sp.serverLevel(), SLASH_FX, sp.getEyePosition().add(look.scale(1.0D)), 8,
-                (float) look.x, (float) look.y, (float) look.z);
-        sp.serverLevel().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP,
-                SoundSource.PLAYERS, 0.9F, 1.25F);
-        boolean aerial = !sp.onGround() || sp.getDeltaMovement().lengthSqr() >= 0.16D;
-        executeVirtualBladeStrike(sp, data, targetEntity, aerial);
+        Vec3 slashCenter = sp.getEyePosition().add(look.scale(1.25D));
+        if (step == 2) {
+            ParticleFx.sendCustom(serverLevel, BLADE_DANCE_FX, slashCenter, 10,
+                    (float) look.x, (float) look.y, (float) look.z, 1.0F);
+        } else {
+            ParticleFx.sendCustom(serverLevel, SLASH_FX, slashCenter, 8,
+                    (float) look.x, (float) look.y, (float) look.z, 3.0F + step);
+        }
+        serverLevel.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP,
+                SoundSource.PLAYERS, 1.0F, 1.05F + step * 0.15F);
+        serverLevel.playSound(null, sp.getX(), sp.getY(), sp.getZ(),
+                step == 2 ? NRSounds.KATANA_PARRY_1 : NRSounds.KATANA_PARRY_2,
+                SoundSource.PLAYERS, 0.85F, 1.25F);
+
+        boolean anyHit = false;
+        if (step == 2) {
+            List<Entity> targets = findSweepTargets(sp, serverLevel, look, 4.2D);
+            for (Entity t : targets) {
+                if (applyVirtualBladeDamage(sp, t, damage, 0.65D)) {
+                    anyHit = true;
+                }
+            }
+        } else {
+            Entity target = resolveDirectOrConeTarget(sp, serverLevel, look, directTarget, 4.0D);
+            if (target != null) {
+                anyHit = applyVirtualBladeDamage(sp, target, damage, step == 1 ? 0.45D : 0.30D);
+            }
+        }
+
+        if (anyHit) {
+            if (surgeActive) {
+                data.surgeBuffTicks = 0;
+            }
+            data.advancePsychoCombo(sp);
+            int nextCd = step == 2 ? 10 : 6;
+            data.setPsychoSwingCooldown(sp, nextCd);
+        } else {
+            data.resetPsychoCombo();
+            data.setPsychoSwingCooldown(sp, 6);
+        }
+    }
+
+    private static boolean applyVirtualBladeDamage(ServerPlayer attacker, Entity targetEntity,
+            int damage, double knockback) {
+        if (targetEntity instanceof ServerPlayer target) {
+            boolean hit = DreamHealthComponent.KEY.get(target).hurt(attacker, damage, DEATH_REASON);
+            if (hit && GameUtils.isPlayerAliveAndSurvival(target)) {
+                SpecialWeaponHitFeedback.hit(attacker, target);
+                SpecialWeaponHitFeedback.knockback(target, knockback,
+                        attacker.getX() - target.getX(), attacker.getZ() - target.getZ());
+            }
+            return hit;
+        }
+        if (targetEntity instanceof TrainDummyEntity dummy && dummy.canReceiveHits()) {
+            return TrainDummyCombat.applyVirtualDamage(dummy, attacker, damage, DEATH_REASON, false, false);
+        }
+        return false;
     }
 
     @Nullable
-    private static Entity findBladeSlashTarget(ServerPlayer attacker, ServerLevel level, Vec3 look) {
+    private static Entity resolveDirectOrConeTarget(ServerPlayer attacker, ServerLevel level, Vec3 look,
+            @Nullable Entity directTarget, double range) {
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
+        if (directTarget != null && attacker.distanceToSqr(directTarget) <= range * range) {
+            if (directTarget instanceof ServerPlayer tp && tp != attacker
+                    && GameUtils.isPlayerAliveAndSurvival(tp)
+                    && (game == null || !game.isKillerTeam(tp))) {
+                return tp;
+            }
+            if (directTarget instanceof TrainDummyEntity dummy && dummy.canReceiveHits()) {
+                return dummy;
+            }
+        }
+        return findBladeSlashTarget(attacker, level, look, range);
+    }
+
+    @Nullable
+    private static Entity findBladeSlashTarget(ServerPlayer attacker, ServerLevel level, Vec3 look, double range) {
         Vec3 eye = attacker.getEyePosition();
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
         Entity best = null;
-        double bestDistSq = BLADE_SLASH_RANGE * BLADE_SLASH_RANGE;
+        double bestDistSq = range * range;
 
         for (ServerPlayer candidate : level.players()) {
             if (candidate == attacker || !GameUtils.isPlayerAliveAndSurvival(candidate)) {
@@ -553,7 +882,7 @@ public class OdmScoutRole extends NormalRole {
             }
             double dist = Math.sqrt(distSq);
             Vec3 dir = dist > 1.0E-4D ? targetCenter.subtract(eye).scale(1.0D / dist) : look;
-            if (dist > 1.7D && dir.dot(look) < 0.42D) {
+            if (dist > 1.7D && dir.dot(look) < 0.40D) {
                 continue;
             }
             BlockHitResult wall = level.clip(new ClipContext(eye, targetCenter, ClipContext.Block.COLLIDER,
@@ -568,7 +897,7 @@ public class OdmScoutRole extends NormalRole {
 
         if (best == null) {
             for (TrainDummyEntity dummy : level.getEntitiesOfClass(TrainDummyEntity.class,
-                    attacker.getBoundingBox().inflate(BLADE_SLASH_RANGE))) {
+                    attacker.getBoundingBox().inflate(range))) {
                 if (!dummy.canReceiveHits()) {
                     continue;
                 }
@@ -582,51 +911,45 @@ public class OdmScoutRole extends NormalRole {
         return best;
     }
 
-    private static void executeVirtualBladeStrike(ServerPlayer attacker, OdmScoutRoleData data,
-            @Nullable Entity targetEntity, boolean aerial) {
-        if (targetEntity == null) {
-            if (!attacker.isCreative()) {
-                attacker.getCooldowns().addCooldown(ModItems.ODM_BLADES, BLADE_MISS_COOLDOWN_TICKS);
+    private static List<Entity> findSweepTargets(ServerPlayer attacker, ServerLevel level, Vec3 look, double range) {
+        Vec3 eye = attacker.getEyePosition();
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
+        List<Entity> out = new ArrayList<>();
+        double rangeSq = range * range;
+
+        for (ServerPlayer candidate : level.players()) {
+            if (candidate == attacker || !GameUtils.isPlayerAliveAndSurvival(candidate)) {
+                continue;
             }
-            return;
+            if (game != null && game.isKillerTeam(candidate)) {
+                continue;
+            }
+            Vec3 center = candidate.getBoundingBox().getCenter();
+            double distSq = eye.distanceToSqr(center);
+            if (distSq > rangeSq) {
+                continue;
+            }
+            double dist = Math.sqrt(distSq);
+            Vec3 dir = dist > 1.0E-4D ? center.subtract(eye).scale(1.0D / dist) : look;
+            if (dist > 2.2D && dir.dot(look) < 0.25D) {
+                continue;
+            }
+            BlockHitResult wall = level.clip(new ClipContext(eye, center, ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, attacker));
+            if (wall.getType() == HitResult.Type.BLOCK
+                    && wall.getLocation().distanceToSqr(eye) + 0.15D < distSq) {
+                continue;
+            }
+            out.add(candidate);
         }
 
-        boolean surgeActive = data.surgeBuffTicks > 0;
-        boolean sharpActive = data.sharpBladeTicks > 0;
-        int damage = OdmScoutPhysics.resolveBladeDamage(aerial, surgeActive, sharpActive);
-        boolean hit = false;
-
-        if (targetEntity instanceof ServerPlayer target) {
-            hit = DreamHealthComponent.KEY.get(target).hurt(attacker, damage, DEATH_REASON);
-            if (hit && GameUtils.isPlayerAliveAndSurvival(target)) {
-                SpecialWeaponHitFeedback.hit(attacker, target);
-                SpecialWeaponHitFeedback.knockback(target, 0.35D,
-                        attacker.getX() - target.getX(), attacker.getZ() - target.getZ());
+        for (TrainDummyEntity dummy : level.getEntitiesOfClass(TrainDummyEntity.class,
+                attacker.getBoundingBox().inflate(range))) {
+            if (dummy.canReceiveHits() && eye.distanceToSqr(dummy.getBoundingBox().getCenter()) <= rangeSq) {
+                out.add(dummy);
             }
-        } else if (targetEntity instanceof TrainDummyEntity dummy) {
-            hit = TrainDummyCombat.applyVirtualDamage(dummy, attacker, damage, DEATH_REASON, false, false);
         }
-
-        if (hit) {
-            if (surgeActive) {
-                data.surgeBuffTicks = 0;
-                data.sync();
-                attacker.serverLevel().playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(),
-                        NRSounds.KATANA_PARRY_1, SoundSource.PLAYERS, 1.0F, 1.4F);
-            }
-            if (!attacker.onGround()) {
-                Vec3 vel = attacker.getDeltaMovement();
-                attacker.setDeltaMovement(vel.x, Math.max(vel.y, 0.34D), vel.z);
-                attacker.hurtMarked = true;
-                attacker.fallDistance = 0.0F;
-                attacker.connection.send(new ClientboundSetEntityMotionPacket(attacker));
-            }
-            if (!attacker.isCreative()) {
-                attacker.getCooldowns().addCooldown(ModItems.ODM_BLADES, BLADE_HIT_COOLDOWN_TICKS);
-            }
-        } else if (!attacker.isCreative()) {
-            attacker.getCooldowns().addCooldown(ModItems.ODM_BLADES, BLADE_MISS_COOLDOWN_TICKS);
-        }
+        return out;
     }
 
     /** 接收客户端挂索脱索、空格加压与空中微喷状态。 */
@@ -640,8 +963,10 @@ public class OdmScoutRole extends NormalRole {
         }
     }
 
+    // ───────────────────────── 小型模式受击扩大 ─────────────────────────
+
     /**
-     * 仅在小型立体机动模式下放大受击判定：常规射线/近战未命中时，对路径周围的微型调查兵应用大幅扩展的受击盒。
+     * 仅在非疯魔的小型立体机动模式下放大受击判定。
      */
     @Nullable
     public static EntityHitResult findExpandedHit(Level level, Entity shooter, Vec3 start, Vec3 end,
@@ -688,7 +1013,7 @@ public class OdmScoutRole extends NormalRole {
         return bestEntity != null ? new EntityHitResult(bestEntity, bestPos) : null;
     }
 
-    /** 近战刀目标补检：仅在目标处于小型立体机动模式时扩展至宽范围。 */
+    /** 近战刀目标补检：仅在目标处于非疯魔的小型立体机动模式时扩展至宽范围。 */
     @Nullable
     public static EntityHitResult findExtendedKnifeTarget(Player user, double range) {
         if (user == null || user.level() == null) {

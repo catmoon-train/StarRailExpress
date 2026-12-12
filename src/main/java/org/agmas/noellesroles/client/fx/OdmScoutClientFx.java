@@ -5,12 +5,15 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.client.particle.CustomParticleHandlers;
+import io.wifi.starrailexpress.client.ui.SRETheme;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import io.wifi.utils.client.betterrender.FakeGuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -27,13 +30,80 @@ import org.agmas.noellesroles.role.vigilante.OdmScoutRole;
 import org.agmas.noellesroles.role_data.vigilante.OdmScoutRoleData;
 import org.joml.Vector3f;
 
-/** 微型调查兵客户端特效：双钢索 3D 渲染、变身蒸汽、白烟尾迹、旋转刀光、瓦斯 HUD 与零延迟操作同步。 */
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** 微型调查兵客户端特效：3D 发光刀光与钢索渲染、高速气流尾迹、SRE 黄铜 HUD 与操控同步。 */
 @Environment(EnvType.CLIENT)
 public final class OdmScoutClientFx {
-    private static final Vector3f SLASH_OUTER_COLOR = new Vector3f(0.82F, 0.96F, 1.0F);
-    private static final Vector3f SLASH_CORE_COLOR = new Vector3f(1.0F, 1.0F, 1.0F);
     private static final Vector3f SWITCH_CYAN_COLOR = new Vector3f(0.48F, 0.96F, 0.92F);
-    private static final Vector3f SWITCH_STEEL_COLOR = new Vector3f(0.85F, 0.90F, 0.95F);
+    private static final double SLASH_ARC_LIFE_TICKS = 6.5D;
+    private static final double RING_LIFE_TICKS = 8.5D;
+    private static final int MAX_SLIPSTREAM_POINTS = 10;
+
+    private static final List<SlashArcFx> SLASH_ARCS = new ArrayList<>();
+    private static final List<RingFx> RING_EFFECTS = new ArrayList<>();
+    private static final Map<UUID, SlipstreamTrail> SLIPSTREAMS = new HashMap<>();
+    private static final Map<UUID, SwingParityState> SWING_PARITIES = new HashMap<>();
+
+    private record SlashArcFx(
+            Vec3 origin,
+            Vec3 forward,
+            Vec3 right,
+            Vec3 up,
+            double radius,
+            double sweepRad,
+            double tiltA,
+            double tiltB,
+            boolean doubleCross,
+            double bornGameTime,
+            double lifeTicks,
+            float outerR,
+            float outerG,
+            float outerB,
+            float coreR,
+            float coreG,
+            float coreB) {
+    }
+
+    private record RingFx(
+            Vec3 origin,
+            double startRadius,
+            double endRadius,
+            double tilt,
+            double spinSpeed,
+            boolean doubleRing,
+            double bornGameTime,
+            double lifeTicks,
+            float outerR,
+            float outerG,
+            float outerB,
+            float coreR,
+            float coreG,
+            float coreB) {
+    }
+
+    private record SlipstreamSample(Vec3 left, Vec3 right, long tick, boolean psycho) {
+    }
+
+    private static final class SlipstreamTrail {
+        final Deque<SlipstreamSample> samples = new ArrayDeque<>(MAX_SLIPSTREAM_POINTS + 1);
+        long lastTick;
+    }
+
+    private static final class SwingParityState {
+        int lastSwingTime;
+        int parity;
+    }
+
+    private record StatusBadge(String text, int borderColor, int textColor) {
+    }
 
     private static boolean registered;
     private static boolean prevDetach;
@@ -41,6 +111,7 @@ public final class OdmScoutClientFx {
     private static boolean prevJumpDown;
     private static int clientAirHopCooldown;
     private static int inputKeepalive;
+    private static float displayedGas = OdmScoutPhysics.MAX_GAS;
 
     private OdmScoutClientFx() {
     }
@@ -57,79 +128,192 @@ public final class OdmScoutClientFx {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.level == null || client.isPaused()) {
+                if (client.level == null) {
+                    clearClientVisualState();
+                }
                 return;
             }
             tickWorldSmoke(client.level);
             tickLocalControls(client);
         });
 
-        RoleHudRenderCallback.EVENT.register(ModRoles.ODM_SCOUT_ID, (graphics, deltaTracker) -> {
-            Minecraft client = Minecraft.getInstance();
-            Player player = client.player;
-            if (player == null || !SREClient.isPlayerAliveAndInSurvival()) {
-                return;
+        RoleHudRenderCallback.EVENT.register(ModRoles.ODM_SCOUT_ID, OdmScoutClientFx::renderOdmHud);
+    }
+
+    /** 记录并返回玩家当前第一人称左键挥斩的奇偶方向（+1 / -1）。 */
+    public static int resolveClientSlashSign(Player player) {
+        if (!player.swinging) {
+            return 1;
+        }
+        SwingParityState state = SWING_PARITIES.computeIfAbsent(player.getUUID(), id -> new SwingParityState());
+        if (player.swingTime < state.lastSwingTime || (player.swingTime == 0 && state.lastSwingTime != 0)) {
+            state.parity ^= 1;
+        }
+        state.lastSwingTime = player.swingTime;
+        return state.parity == 0 ? 1 : -1;
+    }
+
+    private static void renderOdmHud(FakeGuiGraphics graphics, net.minecraft.client.DeltaTracker deltaTracker) {
+        Minecraft client = Minecraft.getInstance();
+        Player player = client.player;
+        if (player == null || !SREClient.isPlayerAliveAndInSurvival()) {
+            return;
+        }
+        OdmScoutRoleData data = RoleData.getNullable(OdmScoutRoleData.class, player);
+        if (data == null) {
+            return;
+        }
+
+        Font font = client.font;
+        int screenWidth = client.getWindow().getGuiScaledWidth();
+        int screenHeight = client.getWindow().getGuiScaledHeight();
+        int baseY = screenHeight - 92;
+
+        if (data.transformTicks > 0) {
+            float progress = 1.0F - Mth.clamp(data.transformTicks / (float) OdmScoutPhysics.TRANSFORM_TICKS, 0.0F, 1.0F);
+            int cardW = 136;
+            int cardH = 24;
+            int x0 = screenWidth / 2 - cardW / 2;
+            int y0 = baseY - cardH;
+            drawBrassCard(graphics, x0, y0, cardW, cardH, SRETheme.BORDER);
+
+            Component title = Component.translatable(data.transformToMini
+                    ? "message.noellesroles.odm_scout.hud_transform_mini"
+                    : "message.noellesroles.odm_scout.hud_transform_normal");
+            graphics.drawString(font, title, screenWidth / 2 - font.width(title) / 2, y0 + 4, 0xFF99FFE8, true);
+
+            int barW = cardW - 14;
+            int barX = x0 + 7;
+            int barY = y0 + 15;
+            graphics.fill(barX, barY, barX + barW, barY + 4, 0xFF120E0B);
+            int fillW = Math.round(barW * progress);
+            if (fillW > 0) {
+                graphics.fill(barX, barY, barX + fillW, barY + 4, 0xFF56F0D8);
+                graphics.fill(barX, barY, barX + fillW, barY + 1, 0xFFAEFFF0);
             }
-            OdmScoutRoleData data = RoleData.getNullable(OdmScoutRoleData.class, player);
-            if (data == null) {
-                return;
+            return;
+        }
+
+        boolean psycho = data.psychoActive || OdmScoutRole.isPsychoActive(player);
+        if (!data.miniMode && !psycho) {
+            displayedGas = OdmScoutPhysics.MAX_GAS;
+            Component label = Component.translatable("message.noellesroles.odm_scout.hud_normal");
+            int textW = font.width(label);
+            int cardW = Math.max(128, textW + 16);
+            int cardH = 16;
+            int x0 = screenWidth / 2 - cardW / 2;
+            int y0 = baseY - cardH;
+            drawBrassCard(graphics, x0, y0, cardW, cardH, SRETheme.CARD_BORDER);
+            graphics.drawString(font, label, screenWidth / 2 - textW / 2, y0 + 4, SRETheme.BRASS, true);
+            return;
+        }
+
+        displayedGas = Mth.lerp(0.25F, displayedGas, Mth.clamp(data.gas, 0.0F, OdmScoutPhysics.MAX_GAS));
+        float ratio = Mth.clamp(displayedGas / OdmScoutPhysics.MAX_GAS, 0.0F, 1.0F);
+        int pct = Math.round(Mth.clamp(data.gas / OdmScoutPhysics.MAX_GAS, 0.0F, 1.0F) * 100.0F);
+
+        int cardW = 142;
+        int cardH = 26;
+        int x0 = screenWidth / 2 - cardW / 2;
+        int y0 = baseY - cardH;
+        int cardBorder = psycho ? 0xFFB0343F : (data.grappling ? 0xFF4CAEC8 : SRETheme.BORDER);
+        drawBrassCard(graphics, x0, y0, cardW, cardH, cardBorder);
+
+        String modeText = psycho ? "疯魔连招" : (data.grappling ? "钢索牵引" : "小型机动");
+        int modeColor = psycho ? 0xFFFF8C96 : (data.grappling ? 0xFF9DF2FF : SRETheme.TITLE);
+        graphics.drawString(font, modeText, x0 + 6, y0 + 4, modeColor, true);
+
+        if (psycho) {
+            int pipStartX = x0 + 6 + font.width(modeText) + 5;
+            int pipY = y0 + 6;
+            int activeStep = Math.floorMod(data.psychoComboStep, 3);
+            for (int i = 0; i < 3; i++) {
+                int px = pipStartX + i * 7;
+                boolean filledPip = i <= activeStep;
+                graphics.fill(px, pipY, px + 5, pipY + 5, 0xFF140B0C);
+                graphics.fill(px + 1, pipY + 1, px + 4, pipY + 4,
+                        filledPip ? (i == 2 ? 0xFFFFD166 : 0xFFFF5E78) : 0xFF3E2226);
             }
+        }
 
-            int screenWidth = client.getWindow().getGuiScaledWidth();
-            int screenHeight = client.getWindow().getGuiScaledHeight();
-            int barWidth = 104;
-            int barHeight = 6;
-            int x = screenWidth / 2 - barWidth / 2;
-            int y = screenHeight - 54;
+        String pctText = pct + "%";
+        int pctColor = ratio < 0.25F ? SRETheme.RED : (data.infiniteGasTicks > 0 ? 0xFF7DF9FF : SRETheme.BODY);
+        graphics.drawString(font, pctText, x0 + cardW - 6 - font.width(pctText), y0 + 4, pctColor, true);
 
-            if (data.transformTicks > 0) {
-                float progress = 1.0F - Mth.clamp(data.transformTicks / (float) OdmScoutPhysics.TRANSFORM_TICKS, 0.0F, 1.0F);
-                int filled = Math.round(barWidth * progress);
-                graphics.fill(x - 1, y - 1, x + barWidth + 1, y + barHeight + 1, 0xAA0D1418);
-                if (filled > 0) {
-                    graphics.fill(x, y, x + filled, y + barHeight, 0xFF66FFE0);
-                }
-                Component label = Component.translatable(data.transformToMini
-                        ? "message.noellesroles.odm_scout.hud_transform_mini"
-                        : "message.noellesroles.odm_scout.hud_transform_normal");
-                graphics.drawString(client.font, label, screenWidth / 2 - client.font.width(label) / 2, y - 10,
-                        0xFF99FFE8, true);
-                return;
+        int barW = cardW - 12;
+        int barX = x0 + 6;
+        int barY = y0 + 16;
+        int barH = 5;
+        graphics.fill(barX - 1, barY - 1, barX + barW + 1, barY + barH + 1, 0xFF110D0A);
+        int fillW = Math.round(barW * ratio);
+        int fillColor = psycho ? 0xFFE6536C
+                : (data.infiniteGasTicks > 0 ? 0xFF5CEBFF : (ratio < 0.25F ? SRETheme.RED : 0xFF7AD7F0));
+        int highlightColor = psycho ? 0xFFFFA8B8
+                : (data.infiniteGasTicks > 0 ? 0xFFC9FBFF : (ratio < 0.25F ? 0xFFFFAAAA : 0xFFD9F7FF));
+        if (fillW > 0) {
+            graphics.fill(barX, barY, barX + fillW, barY + barH, fillColor);
+            graphics.fill(barX, barY, barX + fillW, barY + 1, highlightColor);
+        }
+        for (int q = 1; q <= 3; q++) {
+            int tickX = barX + (barW * q) / 4;
+            graphics.fill(tickX, barY, tickX + 1, barY + barH, 0x55120E0B);
+        }
+
+        List<StatusBadge> badges = new ArrayList<>(4);
+        if (data.bladeCooldownTicks > 20) {
+            int secs = Math.max(1, Mth.ceil(data.bladeCooldownTicks / 20.0F));
+            badges.add(new StatusBadge(
+                    Component.translatable("message.noellesroles.odm_scout.hud_kill_cd", String.format("%d", secs)).getString(),
+                    SRETheme.RED, 0xFFFFA6A2));
+        }
+        if (data.bladeDanceCooldownTicks > 0) {
+            int secs = Math.max(1, Mth.ceil(data.bladeDanceCooldownTicks / 20.0F));
+            badges.add(new StatusBadge(
+                    Component.translatable("message.noellesroles.odm_scout.hud_dance_cd", String.format("%d", secs)).getString(),
+                    SRETheme.BLUE, 0xFFAEDFFF));
+        }
+        if (data.surgeBuffTicks > 0) {
+            int secs = Math.max(1, Math.round(data.surgeBuffTicks / 20.0F));
+            badges.add(new StatusBadge(
+                    Component.translatable("message.noellesroles.odm_scout.hud_surge_buff", String.format("%d", secs)).getString(),
+                    SRETheme.BRASS, SRETheme.BRASS_BRIGHT));
+        }
+        if (data.sharpBladeTicks > 0) {
+            int secs = Math.max(1, Math.round(data.sharpBladeTicks / 20.0F));
+            badges.add(new StatusBadge(
+                    Component.translatable("message.noellesroles.odm_scout.hud_sharp_buff", String.format("%d", secs)).getString(),
+                    SRETheme.AMBER, 0xFFFFE599));
+        }
+        if (!badges.isEmpty()) {
+            drawStatusRow(graphics, font, screenWidth / 2, y0 - 16, badges);
+        }
+    }
+
+    private static void drawBrassCard(FakeGuiGraphics graphics, int x, int y, int w, int h, int borderColor) {
+        graphics.fill(x, y, x + w, y + h, SRETheme.SURFACE_TOP_SOFT);
+        graphics.fill(x, y, x + w, y + 1, borderColor);
+        graphics.fill(x, y + h - 1, x + w, y + h, borderColor);
+        graphics.fill(x, y, x + 1, y + h, borderColor);
+        graphics.fill(x + w - 1, y, x + w, y + h, borderColor);
+        graphics.fill(x + 1, y + 1, x + w - 1, y + 2, SRETheme.BEVEL_TOP);
+    }
+
+    private static void drawStatusRow(FakeGuiGraphics graphics, Font font, int centerX, int y, List<StatusBadge> badges) {
+        int totalW = 0;
+        int gap = 4;
+        for (int i = 0; i < badges.size(); i++) {
+            totalW += font.width(badges.get(i).text()) + 10;
+            if (i + 1 < badges.size()) {
+                totalW += gap;
             }
-
-            if (!data.miniMode) {
-                Component label = Component.translatable("message.noellesroles.odm_scout.hud_normal");
-                graphics.drawString(client.font, label, screenWidth / 2 - client.font.width(label) / 2, y - 6,
-                        0xFFD8E4EA, true);
-                return;
-            }
-
-            float ratio = Mth.clamp(data.gas / OdmScoutPhysics.MAX_GAS, 0.0F, 1.0F);
-            int filled = Math.round(barWidth * ratio);
-            int fillColor = data.infiniteGasTicks > 0 ? 0xFF7DF9FF : (ratio < 0.25F ? 0xFFFF6B6B : 0xFFB8F2FF);
-
-            graphics.fill(x - 1, y - 1, x + barWidth + 1, y + barHeight + 1, 0xAA0D1418);
-            if (filled > 0) {
-                graphics.fill(x, y, x + filled, y + barHeight, fillColor);
-            }
-
-            Component label = data.grappling
-                    ? Component.translatable("message.noellesroles.odm_scout.hud_grappling",
-                            String.format("%d", Math.round(ratio * 100.0F)))
-                    : Component.translatable("message.noellesroles.odm_scout.hud_gas",
-                            String.format("%d", Math.round(ratio * 100.0F)));
-            graphics.drawString(client.font, label, screenWidth / 2 - client.font.width(label) / 2, y - 10,
-                    0xFFE6FAFF, true);
-
-            if (data.surgeBuffTicks > 0 || data.sharpBladeTicks > 0) {
-                String key = data.surgeBuffTicks > 0
-                        ? "message.noellesroles.odm_scout.hud_surge_buff"
-                        : "message.noellesroles.odm_scout.hud_sharp_buff";
-                int secs = Math.max(1, Math.round((data.surgeBuffTicks > 0 ? data.surgeBuffTicks : data.sharpBladeTicks) / 20.0F));
-                Component buffLabel = Component.translatable(key, String.format("%d", secs));
-                graphics.drawString(client.font, buffLabel, screenWidth / 2 - client.font.width(buffLabel) / 2,
-                        y - 20, 0xFFFFE57F, true);
-            }
-        });
+        }
+        int curX = centerX - totalW / 2;
+        for (StatusBadge badge : badges) {
+            int w = font.width(badge.text()) + 10;
+            drawBrassCard(graphics, curX, y, w, 13, badge.borderColor());
+            graphics.drawString(font, badge.text(), curX + 5, y + 3, badge.textColor(), true);
+            curX += w + gap;
+        }
     }
 
     private static void tickLocalControls(Minecraft client) {
@@ -137,12 +321,12 @@ public final class OdmScoutClientFx {
             clientAirHopCooldown--;
         }
         Player player = client.player;
-        if (player == null || !OdmScoutRole.isOdmScout(player)) {
+        if (player == null || !OdmScoutRole.canUseOdmGear(player)) {
             resetControls();
             return;
         }
         OdmScoutRoleData data = RoleData.getNullable(OdmScoutRoleData.class, player);
-        if (data == null || !data.miniMode || data.transformTicks > 0) {
+        if (data == null) {
             resetControls();
             return;
         }
@@ -191,7 +375,15 @@ public final class OdmScoutClientFx {
         inputKeepalive = 0;
     }
 
+    private static void clearClientVisualState() {
+        SLASH_ARCS.clear();
+        RING_EFFECTS.clear();
+        SLIPSTREAMS.clear();
+        SWING_PARITIES.clear();
+    }
+
     private static void tickWorldSmoke(ClientLevel level) {
+        long now = level.getGameTime();
         for (Player player : level.players()) {
             if (!OdmScoutRole.isOdmScout(player)) {
                 continue;
@@ -202,20 +394,38 @@ public final class OdmScoutClientFx {
             }
             if (data.transformTicks > 0) {
                 double angle = (player.tickCount * 0.7D) % (Math.PI * 2.0D);
-                double r = 0.45D;
+                double r = 0.42D;
                 Vec3 center = player.position().add(0.0D, player.getBbHeight() * 0.5D, 0.0D);
                 level.addParticle(ParticleTypes.CLOUD,
                         center.x + Math.cos(angle) * r, center.y, center.z + Math.sin(angle) * r,
                         0.0D, 0.03D, 0.0D);
-                level.addParticle(new DustParticleOptions(SWITCH_CYAN_COLOR, 0.8F),
-                        center.x - Math.cos(angle) * r, center.y + 0.1D, center.z - Math.sin(angle) * r,
+                level.addParticle(new DustParticleOptions(SWITCH_CYAN_COLOR, 0.75F),
+                        center.x - Math.cos(angle) * r, center.y + 0.08D, center.z - Math.sin(angle) * r,
                         0.0D, 0.02D, 0.0D);
                 continue;
             }
-            if (!data.miniMode) {
+            boolean psycho = data.psychoActive || OdmScoutRole.isPsychoActive(player);
+            boolean activeMode = data.miniMode || psycho;
+            if (!activeMode) {
                 continue;
             }
             boolean boostActive = data.boostSmokeTicks > 0 || (data.grappling && data.boostHolding);
+            double speedSq = player.getDeltaMovement().lengthSqr();
+            if (data.grappling || boostActive || data.bladeDanceTicks > 0 || speedSq > 0.20D) {
+                Vec3 hipCenter = player.position().add(0.0D, Math.max(0.18D, player.getBbHeight() * 0.48D), 0.0D);
+                double yawRad = Math.toRadians(player.yBodyRot);
+                Vec3 right = new Vec3(-Math.cos(yawRad), 0.0D, -Math.sin(yawRad));
+                double hipHalf = Math.max(0.14D, player.getBbWidth() * 0.65D);
+                SlipstreamTrail trail = SLIPSTREAMS.computeIfAbsent(player.getUUID(), id -> new SlipstreamTrail());
+                trail.lastTick = now;
+                trail.samples.addLast(new SlipstreamSample(
+                        hipCenter.subtract(right.scale(hipHalf)),
+                        hipCenter.add(right.scale(hipHalf)),
+                        now, psycho));
+                while (trail.samples.size() > MAX_SLIPSTREAM_POINTS) {
+                    trail.samples.removeFirst();
+                }
+            }
             if (!data.grappling && !boostActive) {
                 continue;
             }
@@ -224,14 +434,25 @@ public final class OdmScoutClientFx {
             }
             Vec3 back = player.getViewVector(1.0F).scale(-0.25D);
             Vec3 waist = player.position().add(0.0D, player.getBbHeight() * 0.48D, 0.0D).add(back);
-            int count = boostActive ? 3 : 1;
+            int count = boostActive ? 2 : 1;
             for (int i = 0; i < count; i++) {
-                double ox = (level.random.nextDouble() - 0.5D) * 0.16D;
-                double oy = (level.random.nextDouble() - 0.5D) * 0.12D;
-                double oz = (level.random.nextDouble() - 0.5D) * 0.16D;
+                double ox = (level.random.nextDouble() - 0.5D) * 0.14D;
+                double oy = (level.random.nextDouble() - 0.5D) * 0.10D;
+                double oz = (level.random.nextDouble() - 0.5D) * 0.14D;
                 level.addParticle(boostActive ? ParticleTypes.POOF : ParticleTypes.CLOUD,
                         waist.x + ox, waist.y + oy, waist.z + oz,
-                        back.x * 0.28D, -0.01D, back.z * 0.28D);
+                        back.x * 0.25D, -0.01D, back.z * 0.25D);
+            }
+        }
+
+        Iterator<Map.Entry<UUID, SlipstreamTrail>> it = SLIPSTREAMS.entrySet().iterator();
+        while (it.hasNext()) {
+            SlipstreamTrail trail = it.next().getValue();
+            while (!trail.samples.isEmpty() && now - trail.samples.peekFirst().tick() > 10L) {
+                trail.samples.removeFirst();
+            }
+            if (trail.samples.isEmpty() && now - trail.lastTick > 10L) {
+                it.remove();
             }
         }
     }
@@ -248,106 +469,150 @@ public final class OdmScoutClientFx {
         Vec3 upRef = Math.abs(forward.y) > 0.92D ? new Vec3(1.0D, 0.0D, 0.0D) : new Vec3(0.0D, 1.0D, 0.0D);
         Vec3 right = forward.cross(upRef).normalize();
         Vec3 localUp = right.cross(forward).normalize();
+        int style = params.length >= 4 ? Math.round(params[3]) : 0;
 
         level.addParticle(ParticleTypes.SWEEP_ATTACK, origin.x, origin.y, origin.z, 0.0D, 0.0D, 0.0D);
+        for (int i = 0; i < 4; i++) {
+            double ang = level.random.nextDouble() * Math.PI * 2.0D;
+            level.addParticle(style == 2 ? ParticleTypes.ENCHANTED_HIT : ParticleTypes.CRIT,
+                    origin.x + (right.x * Math.cos(ang) + localUp.x * Math.sin(ang)) * 0.45D,
+                    origin.y + (right.y * Math.cos(ang) + localUp.y * Math.sin(ang)) * 0.45D,
+                    origin.z + (right.z * Math.cos(ang) + localUp.z * Math.sin(ang)) * 0.45D,
+                    forward.x * 0.14D, forward.y * 0.14D, forward.z * 0.14D);
+        }
 
-        int points = 18;
-        double radius = 1.65D;
-        for (int arc = 0; arc < 2; arc++) {
-            double tilt = arc == 0 ? 0.55D : -0.55D;
-            Vec3 planeSide = right.scale(Math.cos(tilt)).add(localUp.scale(Math.sin(tilt))).normalize();
-            for (int i = 0; i <= points; i++) {
-                double angle = -Math.PI * 0.45D + (Math.PI * 0.90D) * i / points;
-                Vec3 pos = origin
-                        .add(forward.scale(Math.cos(angle) * radius * 0.85D))
-                        .add(planeSide.scale(Math.sin(angle) * radius));
-                level.addParticle(
-                        new DustParticleOptions(i % 2 == 0 ? SLASH_CORE_COLOR : SLASH_OUTER_COLOR, 0.8F),
-                        pos.x, pos.y, pos.z, 0.0D, 0.0D, 0.0D);
+        double born = level.getGameTime();
+        switch (style) {
+            case 2 -> SLASH_ARCS.add(new SlashArcFx(
+                    origin, forward, right, localUp, 2.25D, Math.PI * 1.08D,
+                    0.56D, -0.56D, true, born, SLASH_ARC_LIFE_TICKS,
+                    0.48F, 0.95F, 1.00F, 1.00F, 1.00F, 1.00F));
+            case 3 -> SLASH_ARCS.add(new SlashArcFx(
+                    origin, forward, right, localUp, 2.15D, Math.PI * 1.15D,
+                    0.32D, -0.40D, false, born, SLASH_ARC_LIFE_TICKS,
+                    1.00F, 0.16F, 0.24F, 1.00F, 0.90F, 0.72F));
+            case 4 -> SLASH_ARCS.add(new SlashArcFx(
+                    origin, forward, right, localUp, 2.35D, Math.PI * 1.18D,
+                    0.62D, -0.62D, true, born, SLASH_ARC_LIFE_TICKS,
+                    1.00F, 0.20F, 0.14F, 1.00F, 0.94F, 0.76F));
+            default -> {
+                double tilt = style == 1 ? -0.48D : 0.48D;
+                SLASH_ARCS.add(new SlashArcFx(
+                        origin, forward, right, localUp, 1.75D, Math.PI * 0.98D,
+                        tilt, -tilt * 0.75D, true, born, SLASH_ARC_LIFE_TICKS,
+                        0.58F, 0.88F, 1.00F, 1.00F, 1.00F, 1.00F));
             }
         }
     }
 
     private static void paintSwitchBurst(ClientLevel level, Vec3 origin, int durationTicks, float[] params) {
         boolean toMini = params.length == 0 || params[0] > 0.5F;
-        int ringPoints = 24;
-        double radius = toMini ? 0.75D : 1.05D;
-        for (int i = 0; i < ringPoints; i++) {
-            double angle = (Math.PI * 2.0D) * i / ringPoints;
-            double vx = Math.cos(angle) * 0.14D;
-            double vz = Math.sin(angle) * 0.14D;
+        double born = level.getGameTime();
+        RING_EFFECTS.add(new RingFx(
+                origin,
+                toMini ? 1.15D : 0.35D,
+                toMini ? 0.28D : 1.35D,
+                0.15D,
+                0.45D,
+                false,
+                born,
+                8.0D,
+                0.35F, 0.92F, 0.90F,
+                0.95F, 1.00F, 1.00F));
+
+        int cloudCount = 12;
+        double radius = toMini ? 0.55D : 0.85D;
+        for (int i = 0; i < cloudCount; i++) {
+            double angle = (Math.PI * 2.0D) * i / cloudCount;
             level.addParticle(ParticleTypes.CLOUD,
                     origin.x + Math.cos(angle) * radius * 0.35D,
                     origin.y,
                     origin.z + Math.sin(angle) * radius * 0.35D,
-                    vx, 0.04D, vz);
-            level.addParticle(new DustParticleOptions(i % 2 == 0 ? SWITCH_CYAN_COLOR : SWITCH_STEEL_COLOR, 0.85F),
-                    origin.x + Math.cos(angle) * radius * 0.55D,
-                    origin.y + 0.15D,
-                    origin.z + Math.sin(angle) * radius * 0.55D,
-                    0.0D, 0.03D, 0.0D);
+                    Math.cos(angle) * 0.12D, 0.035D, Math.sin(angle) * 0.12D);
         }
     }
 
     private static void paintBladeDance(ClientLevel level, Vec3 origin, int durationTicks, float[] params) {
+        boolean psycho = params.length >= 4 && params[3] > 0.5F;
         level.addParticle(ParticleTypes.SWEEP_ATTACK, origin.x, origin.y, origin.z, 0.0D, 0.0D, 0.0D);
-        int points = 32;
-        double radius = 3.2D;
-        for (int ring = 0; ring < 2; ring++) {
-            double tilt = ring == 0 ? 0.28D : -0.28D;
-            for (int i = 0; i < points; i++) {
-                double a = (Math.PI * 2.0D) * i / points;
-                double px = origin.x + Math.cos(a) * radius;
-                double py = origin.y + Math.sin(a) * radius * tilt;
-                double pz = origin.z + Math.sin(a) * radius;
-                level.addParticle(
-                        new DustParticleOptions(i % 2 == 0 ? SLASH_CORE_COLOR : SLASH_OUTER_COLOR, 0.95F),
-                        px, py, pz, 0.0D, 0.0D, 0.0D);
-            }
+        for (int i = 0; i < 6; i++) {
+            double ang = (Math.PI * 2.0D) * i / 6.0D;
+            level.addParticle(ParticleTypes.ENCHANTED_HIT,
+                    origin.x + Math.cos(ang) * 1.4D, origin.y + 0.15D, origin.z + Math.sin(ang) * 1.4D,
+                    Math.cos(ang) * 0.18D, 0.04D, Math.sin(ang) * 0.18D);
         }
+        RING_EFFECTS.add(new RingFx(
+                origin,
+                1.65D,
+                psycho ? 3.95D : 3.45D,
+                0.24D,
+                0.85D,
+                true,
+                level.getGameTime(),
+                RING_LIFE_TICKS,
+                psycho ? 1.00F : 0.55F, psycho ? 0.18F : 0.90F, psycho ? 0.24F : 1.00F,
+                1.00F, psycho ? 0.92F : 1.00F, psycho ? 0.72F : 1.00F));
     }
 
     public static void renderWorld(WorldRenderContext context) {
         Minecraft client = Minecraft.getInstance();
         if (client.level == null) {
+            clearClientVisualState();
             return;
         }
         float partial = client.getTimer().getGameTimeDeltaPartialTick(false);
-        Vec3 cameraPos = context.camera().getPosition();
-        PoseStack matrices = context.matrixStack();
+        double now = client.level.getGameTime() + partial;
 
-        boolean anyGrappling = false;
+        SLASH_ARCS.removeIf(arc -> now - arc.bornGameTime() >= arc.lifeTicks());
+        RING_EFFECTS.removeIf(ring -> now - ring.bornGameTime() >= ring.lifeTicks());
+
+        List<Player> grapplingPlayers = new ArrayList<>();
         for (Player player : client.level.players()) {
             if (!OdmScoutRole.isOdmScout(player)) {
                 continue;
             }
             OdmScoutRoleData data = RoleData.getNullable(OdmScoutRoleData.class, player);
-            if (data != null && data.miniMode && data.grappling) {
-                anyGrappling = true;
-                break;
+            if (data != null && (data.miniMode || data.psychoActive || OdmScoutRole.isPsychoActive(player))
+                    && data.grappling) {
+                grapplingPlayers.add(player);
             }
         }
-        if (!anyGrappling) {
+
+        if (grapplingPlayers.isEmpty() && SLASH_ARCS.isEmpty() && RING_EFFECTS.isEmpty() && SLIPSTREAMS.isEmpty()) {
             return;
         }
 
-        WeaponTrailImmediateDraw.drawLines(3.0F,
-                consumer -> drawAllCables(client, matrices, cameraPos, partial, consumer, true));
-        WeaponTrailImmediateDraw.drawLines(1.15F,
-                consumer -> drawAllCables(client, matrices, cameraPos, partial, consumer, false));
+        Vec3 cameraPos = context.camera().getPosition();
+        PoseStack matrices = context.matrixStack();
+
+        WeaponTrailImmediateDraw.drawLines(3.6F, consumer ->
+                drawAllEffects(client, matrices, cameraPos, partial, now, grapplingPlayers, consumer, true));
+        WeaponTrailImmediateDraw.drawLines(1.25F, consumer ->
+                drawAllEffects(client, matrices, cameraPos, partial, now, grapplingPlayers, consumer, false));
     }
 
-    private static void drawAllCables(Minecraft client, PoseStack matrices, Vec3 cameraPos, float partial,
-            VertexConsumer consumer, boolean outerGlow) {
-        for (Player player : client.level.players()) {
-            if (!OdmScoutRole.isOdmScout(player)) {
-                continue;
-            }
-            OdmScoutRoleData data = RoleData.getNullable(OdmScoutRoleData.class, player);
-            if (data == null || !data.miniMode || !data.grappling) {
-                continue;
-            }
+    private static void drawAllEffects(Minecraft client, PoseStack matrices, Vec3 cameraPos, float partial,
+            double now, List<Player> grapplingPlayers, VertexConsumer consumer, boolean outerGlow) {
+        matrices.pushPose();
+        matrices.translate(-cameraPos.x, -cameraPos.y, -cameraPos.z);
+        PoseStack.Pose pose = matrices.last();
 
+        drawAllCables(client, pose, partial, grapplingPlayers, consumer, outerGlow);
+        drawSlipstreams(pose, consumer, outerGlow);
+        drawSlashArcs(pose, now, consumer, outerGlow);
+        drawRingEffects(pose, now, consumer, outerGlow);
+
+        matrices.popPose();
+    }
+
+    private static void drawAllCables(Minecraft client, PoseStack.Pose pose, float partial,
+            List<Player> grapplingPlayers, VertexConsumer consumer, boolean outerGlow) {
+        for (Player player : grapplingPlayers) {
+            OdmScoutRoleData data = RoleData.getNullable(OdmScoutRoleData.class, player);
+            if (data == null) {
+                continue;
+            }
+            boolean psycho = data.psychoActive || OdmScoutRole.isPsychoActive(player);
             Vec3 interpPos = player.getPosition(partial);
             float bodyYaw = Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot);
             double yawRad = Math.toRadians(bodyYaw);
@@ -365,31 +630,172 @@ public final class OdmScoutClientFx {
             Vec3 leftEnd = new Vec3(data.leftAnchorX, data.leftAnchorY, data.leftAnchorZ);
             Vec3 rightEnd = new Vec3(data.rightAnchorX, data.rightAnchorY, data.rightAnchorZ);
 
-            float r = outerGlow ? 0.55F : 0.94F;
-            float g = outerGlow ? 0.72F : 0.97F;
-            float b = outerGlow ? 0.88F : 1.00F;
-            float alpha = outerGlow ? 0.35F : 0.92F;
+            float r = outerGlow ? (psycho ? 0.90F : 0.52F) : (psycho ? 1.00F : 0.95F);
+            float g = outerGlow ? (psycho ? 0.22F : 0.78F) : (psycho ? 0.86F : 0.98F);
+            float b = outerGlow ? (psycho ? 0.28F : 0.94F) : (psycho ? 0.88F : 1.00F);
+            float alpha = outerGlow ? 0.34F : 0.94F;
 
-            matrices.pushPose();
-            matrices.translate(-cameraPos.x, -cameraPos.y, -cameraPos.z);
-            drawCableSegment(matrices.last(), consumer, leftStart, leftEnd, r, g, b, alpha);
-            drawCableSegment(matrices.last(), consumer, rightStart, rightEnd, r, g, b, alpha);
-            matrices.popPose();
+            drawSegmentedCable(pose, consumer, leftStart, leftEnd, r, g, b, alpha);
+            drawSegmentedCable(pose, consumer, rightStart, rightEnd, r, g, b, alpha);
+            drawAnchorSpark(pose, consumer, leftEnd, outerGlow, psycho);
+            drawAnchorSpark(pose, consumer, rightEnd, outerGlow, psycho);
         }
     }
 
-    private static void drawCableSegment(PoseStack.Pose pose, VertexConsumer consumer, Vec3 start, Vec3 end,
+    private static void drawSegmentedCable(PoseStack.Pose pose, VertexConsumer consumer, Vec3 start, Vec3 end,
             float r, float g, float b, float alpha) {
         Vec3 delta = end.subtract(start);
-        if (delta.lengthSqr() < 1.0E-4D) {
+        double dist = delta.length();
+        if (dist < 1.0E-4D) {
+            return;
+        }
+        int segs = 6;
+        double sag = Math.min(0.32D, dist * 0.012D);
+        Vec3 prev = start;
+        for (int i = 1; i <= segs; i++) {
+            double t = i / (double) segs;
+            double sagY = -Math.sin(t * Math.PI) * sag;
+            Vec3 next = start.add(delta.scale(t)).add(0.0D, sagY, 0.0D);
+            addLine(pose, consumer, prev, next, r, g, b, alpha, r, g, b, alpha);
+            prev = next;
+        }
+    }
+
+    private static void drawAnchorSpark(PoseStack.Pose pose, VertexConsumer consumer, Vec3 anchor,
+            boolean outerGlow, boolean psycho) {
+        double size = outerGlow ? 0.16D : 0.09D;
+        float r = psycho ? 1.00F : (outerGlow ? 0.58F : 1.00F);
+        float g = psycho ? (outerGlow ? 0.35F : 0.92F) : (outerGlow ? 0.92F : 1.00F);
+        float b = psycho ? (outerGlow ? 0.30F : 0.80F) : 1.00F;
+        float a = outerGlow ? 0.42F : 0.95F;
+        addLine(pose, consumer, anchor.add(-size, 0.0D, 0.0D), anchor.add(size, 0.0D, 0.0D), r, g, b, a, r, g, b, a);
+        addLine(pose, consumer, anchor.add(0.0D, -size, 0.0D), anchor.add(0.0D, size, 0.0D), r, g, b, a, r, g, b, a);
+        addLine(pose, consumer, anchor.add(0.0D, 0.0D, -size), anchor.add(0.0D, 0.0D, size), r, g, b, a, r, g, b, a);
+    }
+
+    private static void drawSlipstreams(PoseStack.Pose pose, VertexConsumer consumer, boolean outerGlow) {
+        if (SLIPSTREAMS.isEmpty()) {
+            return;
+        }
+        for (SlipstreamTrail trail : SLIPSTREAMS.values()) {
+            if (trail.samples.size() < 2) {
+                continue;
+            }
+            SlipstreamSample[] pts = trail.samples.toArray(SlipstreamSample[]::new);
+            int n = pts.length;
+            for (int i = 0; i < n - 1; i++) {
+                float f0 = i / (float) (n - 1);
+                float f1 = (i + 1) / (float) (n - 1);
+                boolean psycho = pts[i + 1].psycho();
+                float r = outerGlow ? (psycho ? 0.98F : 0.65F) : 1.00F;
+                float g = outerGlow ? (psycho ? 0.25F : 0.90F) : (psycho ? 0.88F : 1.00F);
+                float b = outerGlow ? (psycho ? 0.30F : 1.00F) : (psycho ? 0.82F : 1.00F);
+                float baseA = outerGlow ? 0.26F : 0.62F;
+                addLine(pose, consumer, pts[i].left(), pts[i + 1].left(), r, g, b, f0 * baseA, r, g, b, f1 * baseA);
+                addLine(pose, consumer, pts[i].right(), pts[i + 1].right(), r, g, b, f0 * baseA, r, g, b, f1 * baseA);
+            }
+        }
+    }
+
+    private static void drawSlashArcs(PoseStack.Pose pose, double now, VertexConsumer consumer, boolean outerGlow) {
+        for (SlashArcFx arc : SLASH_ARCS) {
+            double age = now - arc.bornGameTime();
+            double linear = Mth.clamp(age / 1.8D, 0.0D, 1.0D);
+            double head = 1.0D - Math.pow(1.0D - linear, 2.0D);
+            double tail = Math.max(0.0D, head - 0.62D);
+            if (age > 1.8D) {
+                tail += (head - tail) * Mth.clamp((age - 1.8D) / (arc.lifeTicks() - 1.8D), 0.0D, 1.0D);
+            }
+            float fade = (float) Math.pow(1.0D - Mth.clamp(age / arc.lifeTicks(), 0.0D, 1.0D), 0.6D);
+            float r = outerGlow ? arc.outerR() : arc.coreR();
+            float g = outerGlow ? arc.outerG() : arc.coreG();
+            float b = outerGlow ? arc.outerB() : arc.coreB();
+            float baseA = fade * (outerGlow ? 0.42F : 0.96F);
+
+            drawSingleArcRibbon(pose, consumer, arc, arc.tiltA(), tail, head, r, g, b, baseA, outerGlow ? 1.0D : 0.94D);
+            if (arc.doubleCross()) {
+                drawSingleArcRibbon(pose, consumer, arc, arc.tiltB(), tail, head, r, g, b, baseA * 0.88F,
+                        outerGlow ? 0.94D : 0.88D);
+            }
+        }
+    }
+
+    private static void drawSingleArcRibbon(PoseStack.Pose pose, VertexConsumer consumer, SlashArcFx arc, double tilt,
+            double tail, double head, float r, float g, float b, float baseA, double radiusMul) {
+        if (head - tail < 1.0E-3D) {
+            return;
+        }
+        Vec3 planeSide = arc.right().scale(Math.cos(tilt)).add(arc.up().scale(Math.sin(tilt))).normalize();
+        int segs = 14;
+        double rad = arc.radius() * radiusMul;
+        for (int i = 0; i < segs; i++) {
+            double u0 = i / (double) segs;
+            double u1 = (i + 1) / (double) segs;
+            double t0 = tail + (head - tail) * u0;
+            double t1 = tail + (head - tail) * u1;
+            Vec3 p0 = arcPoint(arc.origin(), arc.forward(), planeSide, arc.sweepRad(), rad, t0);
+            Vec3 p1 = arcPoint(arc.origin(), arc.forward(), planeSide, arc.sweepRad(), rad, t1);
+            float a0 = baseA * (0.10F + 0.90F * (float) u0);
+            float a1 = baseA * (0.10F + 0.90F * (float) u1);
+            addLine(pose, consumer, p0, p1, r, g, b, a0, r, g, b, a1);
+        }
+    }
+
+    private static Vec3 arcPoint(Vec3 origin, Vec3 forward, Vec3 side, double sweepRad, double rad, double t) {
+        double angle = -sweepRad * 0.5D + sweepRad * t;
+        return origin.add(forward.scale(Math.cos(angle) * rad * 0.88D)).add(side.scale(Math.sin(angle) * rad));
+    }
+
+    private static void drawRingEffects(PoseStack.Pose pose, double now, VertexConsumer consumer, boolean outerGlow) {
+        for (RingFx ring : RING_EFFECTS) {
+            double age = now - ring.bornGameTime();
+            double progress = Mth.clamp(age / ring.lifeTicks(), 0.0D, 1.0D);
+            double eased = 1.0D - Math.pow(1.0D - progress, 2.0D);
+            double rad = Mth.lerp(eased, ring.startRadius(), ring.endRadius());
+            float fade = (float) Math.pow(1.0D - progress, 0.55D);
+            float r = outerGlow ? ring.outerR() : ring.coreR();
+            float g = outerGlow ? ring.outerG() : ring.coreG();
+            float b = outerGlow ? ring.outerB() : ring.coreB();
+            float alpha = fade * (outerGlow ? 0.38F : 0.94F);
+            double spinOffset = age * ring.spinSpeed();
+
+            drawTiltedRing(pose, consumer, ring.origin(), rad, ring.tilt(), spinOffset, r, g, b, alpha);
+            if (ring.doubleRing()) {
+                drawTiltedRing(pose, consumer, ring.origin(), rad * 0.84D, -ring.tilt(), -spinOffset * 1.15D,
+                        r, g, b, alpha * 0.85F);
+            }
+        }
+    }
+
+    private static void drawTiltedRing(PoseStack.Pose pose, VertexConsumer consumer, Vec3 origin, double rad,
+            double tilt, double spinOffset, float r, float g, float b, float alpha) {
+        int segs = 28;
+        Vec3 prev = null;
+        for (int i = 0; i <= segs; i++) {
+            double a = (Math.PI * 2.0D) * i / segs + spinOffset;
+            Vec3 cur = new Vec3(
+                    origin.x + Math.cos(a) * rad,
+                    origin.y + Math.sin(a) * rad * tilt,
+                    origin.z + Math.sin(a) * rad);
+            if (prev != null) {
+                addLine(pose, consumer, prev, cur, r, g, b, alpha, r, g, b, alpha);
+            }
+            prev = cur;
+        }
+    }
+
+    private static void addLine(PoseStack.Pose pose, VertexConsumer consumer, Vec3 from, Vec3 to,
+            float r0, float g0, float b0, float a0, float r1, float g1, float b1, float a1) {
+        Vec3 delta = to.subtract(from);
+        if (delta.lengthSqr() < 1.0E-7D) {
             return;
         }
         Vec3 normal = delta.normalize();
-        consumer.addVertex(pose, (float) start.x, (float) start.y, (float) start.z)
-                .setColor(r, g, b, alpha)
+        consumer.addVertex(pose, (float) from.x, (float) from.y, (float) from.z)
+                .setColor(r0, g0, b0, a0)
                 .setNormal(pose, (float) normal.x, (float) normal.y, (float) normal.z);
-        consumer.addVertex(pose, (float) end.x, (float) end.y, (float) end.z)
-                .setColor(r, g, b, alpha)
+        consumer.addVertex(pose, (float) to.x, (float) to.y, (float) to.z)
+                .setColor(r1, g1, b1, a1)
                 .setNormal(pose, (float) normal.x, (float) normal.y, (float) normal.z);
     }
 }

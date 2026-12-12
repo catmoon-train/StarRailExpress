@@ -248,6 +248,29 @@ public final class UiSurface {
         }
     }
 
+    /** 轻黄铜按钮卡片：圆角纯色底 + 1px 描边 + 内侧顶高光/底暗线 + 悬停四角点缀。 */
+    public static void buttonCard(GuiGraphics g, int x, int y, int w, int h, int fill, int border,
+            float hoverProgress, boolean active) {
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        card(g, x, y, w, h, fill, border, RADIUS_ROW);
+        if (!active || w < 10 || h < 8) {
+            return;
+        }
+        float clampedHover = Mth.clamp(hoverProgress, 0.0F, 1.0F);
+        int topHighlight = SRETheme.blendColors(SRETheme.BEVEL_TOP, SRETheme.BEVEL_TOP_HOVER, clampedHover);
+        g.fill(x + RADIUS_ROW, y + 1, x + w - RADIUS_ROW, y + 2, topHighlight);
+        g.fill(x + RADIUS_ROW, y + h - 2, x + w - RADIUS_ROW, y + h - 1, SRETheme.BEVEL_BOTTOM);
+        if (clampedHover > 0.05F && w >= 16 && h >= 12) {
+            int cornerColor = SRETheme.withAlpha(SRETheme.CORNER_ACCENT, Math.round(clampedHover * 220.0F));
+            g.fill(x + 2, y + 2, x + 3, y + 3, cornerColor);
+            g.fill(x + w - 3, y + 2, x + w - 2, y + 3, cornerColor);
+            g.fill(x + 2, y + h - 3, x + 3, y + h - 2, cornerColor);
+            g.fill(x + w - 3, y + h - 3, x + w - 2, y + h - 2, cornerColor);
+        }
+    }
+
     /** 卡片（自定义底 / 描边 / 圆角），适配 HUD 批处理通道 {@link FakeGuiGraphics}。 */
     public static void card(FakeGuiGraphics g, int x, int y, int w, int h, int fill, int border, int radius) {
         if (w <= 0 || h <= 0) {

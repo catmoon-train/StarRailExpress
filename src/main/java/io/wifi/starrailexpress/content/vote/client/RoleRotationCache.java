@@ -28,6 +28,8 @@ public class RoleRotationCache {
     private static int totalPlayerCount = 0;
     private static int confirmCountdown = -1; // 确认阶段倒计时（tick）
     private static boolean confirmRequired = false; // 确认阶段是否要求手动确认
+    private static boolean hideSelectedRoles = false; // 不光明轮抽：隐藏左侧已选职业
+    private static boolean rerollEnabled = false; // 代价重随轮抽：允许重随候选职业
     private static int perPlayerTimeLimit = 0; // 每个玩家的选择时限（tick）
     private static long roundStartGameTime = 0; // 服务端本轮开始时的世界游戏时间（tick）
 
@@ -38,6 +40,8 @@ public class RoleRotationCache {
     private static final Set<UUID> randomChoosers = new HashSet<>();
     private static final Set<UUID> confirmedPlayers = new HashSet<>(); // 已手动确认的玩家
     private static final Map<UUID, List<String>> roundCandidates = new LinkedHashMap<>(); // 本轮玩家 -> 候选角色ID列表
+    private static final Map<UUID, Integer> remainingRerolls = new LinkedHashMap<>();
+    private static final Map<UUID, Integer> usedRerolls = new LinkedHashMap<>();
 
     // ==================== 缓存辅助 ====================
     private static UUID localPlayerUuid = null; // 本地玩家 UUID
@@ -50,6 +54,8 @@ public class RoleRotationCache {
         totalPlayerCount = packet.totalPlayerCount();
         confirmCountdown = packet.confirmCountdown();
         confirmRequired = packet.confirmRequired();
+        hideSelectedRoles = packet.hideSelectedRoles();
+        rerollEnabled = packet.rerollEnabled();
         perPlayerTimeLimit = packet.perPlayerTimeLimit();
         roundStartGameTime = packet.roundStartTime();
 
@@ -76,6 +82,11 @@ public class RoleRotationCache {
         // 本轮候选映射
         roundCandidates.clear();
         roundCandidates.putAll(packet.roundCandidates());
+
+        remainingRerolls.clear();
+        remainingRerolls.putAll(packet.remainingRerolls());
+        usedRerolls.clear();
+        usedRerolls.putAll(packet.usedRerolls());
 
         // 本地玩家 UUID（动态获取，以防切换账号）
         Minecraft mc = Minecraft.getInstance();
@@ -112,6 +123,22 @@ public class RoleRotationCache {
 
     public static boolean isConfirmRequired() {
         return confirmRequired;
+    }
+
+    public static boolean isHideSelectedRoles() {
+        return hideSelectedRoles;
+    }
+
+    public static boolean isRerollEnabled() {
+        return rerollEnabled;
+    }
+
+    public static int getMyRemainingRerolls() {
+        return localPlayerUuid != null ? remainingRerolls.getOrDefault(localPlayerUuid, 0) : 0;
+    }
+
+    public static int getMyUsedRerolls() {
+        return localPlayerUuid != null ? usedRerolls.getOrDefault(localPlayerUuid, 0) : 0;
     }
 
     public static Set<UUID> getConfirmedPlayers() {
@@ -215,7 +242,11 @@ public class RoleRotationCache {
         isSelecting = false;
         confirmCountdown = -1;
         confirmRequired = false;
+        hideSelectedRoles = false;
+        rerollEnabled = false;
         confirmedPlayers.clear();
+        remainingRerolls.clear();
+        usedRerolls.clear();
         // 注意：不要在这里顺带清理志愿海选模式的状态。
         // 有些地图在开局（选职业之前）就会播一段开场运镜，此时这个方法也会被调用；
         // 一旦清掉志愿海选的状态，界面就再也打不开了。
@@ -229,6 +260,8 @@ public class RoleRotationCache {
         totalPlayerCount = 0;
         confirmCountdown = -1;
         confirmRequired = false;
+        hideSelectedRoles = false;
+        rerollEnabled = false;
         perPlayerTimeLimit = 0;
         roundStartGameTime = 0;
         playerOrder.clear();
@@ -237,9 +270,13 @@ public class RoleRotationCache {
         randomChoosers.clear();
         confirmedPlayers.clear();
         roundCandidates.clear();
+        remainingRerolls.clear();
+        usedRerolls.clear();
         localPlayerUuid = null;
         wasMyTurn = false;
         VolunteerOpenCache.clear();
+        SpecialDraftClientCache.clear();
+        DualPocketClientCache.clear();
         final var mc = Minecraft.getInstance();
         if (mc.screen instanceof RoleRotationScreen) {
             mc.setScreen(null);

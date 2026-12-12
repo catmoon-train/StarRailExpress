@@ -1839,6 +1839,16 @@ public class ModPacketsReciever {
         (payload, context) -> context.server().execute(() ->
             org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladeSwapGuard
                 .handleSwapReport(resolveActor(context), payload.kind())));
+
+    ServerPlayNetworking.registerGlobalReceiver(org.agmas.noellesroles.packet.ChalkDrawC2SPacket.ID,
+        (payload, context) -> context.server().execute(() ->
+            org.agmas.noellesroles.game.roles.innocence.chalk_master.ChalkMarkServerManager
+                .handlePacket(resolveActor(context), payload)));
+
+    ServerPlayNetworking.registerGlobalReceiver(TrueDreamActionC2SPacket.ID,
+        (payload, context) -> context.server().execute(() ->
+            org.agmas.noellesroles.content.effects.TrueDreamManager
+                .handleClientAction(resolveActor(context), payload)));
   }
 
   private static boolean isChefCookableFood(ItemStack food) {

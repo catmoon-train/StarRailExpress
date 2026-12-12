@@ -161,6 +161,21 @@ public final class CustomThrowableAreas {
                 area.stayTicksByPlayer.put(uuid, 0);
                 CustomItemRuntime.applyEffects(dummy, area.effects);
             }
+            for (net.exmo.sre.npc.entity.SreNpcEntity npc : area.level.getEntitiesOfClass(
+                    net.exmo.sre.npc.entity.SreNpcEntity.class, dummyBox,
+                    net.exmo.sre.npc.entity.SreNpcEntity::canReceiveHits)) {
+                UUID uuid = npc.getUUID();
+                if (!insidePlanar(area, npc.position())) {
+                    area.stayTicksByPlayer.remove(uuid);
+                    continue;
+                }
+                int stay = area.stayTicksByPlayer.merge(uuid, 1, Integer::sum);
+                if (stay < area.stayTicks) {
+                    continue;
+                }
+                area.stayTicksByPlayer.put(uuid, 0);
+                CustomItemRuntime.applyEffects(npc, area.effects);
+            }
         }
     }
 

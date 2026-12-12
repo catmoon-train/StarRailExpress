@@ -45,7 +45,7 @@ public final class FlowStateShader {
             return;
         }
         post = new PostProcessor();
-        post.addSinglePassEntry("flow_state", this::preparePass);
+        post.addLazySinglePassEntry("flow_state", () -> flowIntensity > 0.002f, null, this::preparePass);
     }
 
     public static boolean shouldActivate(LocalPlayer player) {
@@ -115,25 +115,27 @@ public final class FlowStateShader {
         }
     }
 
-    public void renderPostProcess(float partialTicks) {
+    public boolean renderPostProcess(float partialTicks) {
         Minecraft client = Minecraft.getInstance();
         if (client.player == null || client.level == null) {
             flowIntensity = 0.0f;
             lastUpdateNanos = 0L;
-            return;
+            return false;
         }
         updateIntensity(client.player);
-        if (post == null || flowIntensity <= 0.002f) {
-            return;
+        if (flowIntensity <= 0.002f) {
+            return false;
         }
-        for (PostProcessor.PostPassEntry entry : post.passEntries) {
-            if (entry.getInPass() == null || entry.getOutPass() == null
-                    || entry.getInProcessor() != null && !entry.getInProcessor().apply(entry.getInPass())
-                    || entry.getOutProcessor() != null && !entry.getOutProcessor().apply(entry.getOutPass())) {
-                continue;
-            }
-            entry.getInPass().process(partialTicks);
-            entry.getOutPass().process(partialTicks);
+        initPostProcessor();
+        if (post == null) {
+            return false;
+        }
+        return post.renderAndReportAlways(partialTicks);
+    }
+
+    public void clearPostProcessor() {
+        if (post != null) {
+            post.close();
         }
     }
 

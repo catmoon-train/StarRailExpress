@@ -112,6 +112,12 @@ public class SettingMenuScreen extends Screen {
                     bbtn, COLUMN_COUNT, gridLayout.newCellSettings().paddingTop(50));
         }
         {
+            var bbtn = this.openScreenButton(Component.translatable("screen.starrailexpress.settings.crosshair"),
+                    () -> new io.wifi.starrailexpress.client.gui.screen.crosshair.CrosshairEditorScreen(this));
+            bbtn.setWidth(WIDE_BUTTON_WIDTH);
+            rowHelper.addChild(bbtn, COLUMN_COUNT);
+        }
+        {
             var bbtn = this.openScreenButton(Component.translatable("screen.starrailexpress.client_utils"),
                     () -> (new ClientUtilScreen(this)));
             if (!showSettings)

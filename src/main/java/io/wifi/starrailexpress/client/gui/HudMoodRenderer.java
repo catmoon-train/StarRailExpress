@@ -483,12 +483,7 @@ public class HudMoodRenderer {
 
         public boolean tick(SREPlayerTaskComponent.TrainTask present, float delta) {
             if (present != null) {
-                Component taskNameComponent;
-                if (present.getType() == SREPlayerTaskComponent.Task.CUSTOM) {
-                    taskNameComponent = Component.literal(present.getName());
-                } else {
-                    taskNameComponent = Component.translatable("task." + present.getName());
-                }
+                Component taskNameComponent = SREPlayerTaskComponent.getTaskDisplayComponent(present);
                 this.text = Component.translatable("task." + (SREClient.isKiller() ? "fake" : "feel"))
                         .append(taskNameComponent);
             }

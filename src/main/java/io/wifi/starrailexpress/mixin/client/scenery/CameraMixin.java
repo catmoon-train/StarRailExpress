@@ -112,5 +112,7 @@ public class CameraMixin {
         }
         io.wifi.starrailexpress.client.cinematic.CinematicFeelClient.applyCamera(
                 (Camera) (Object) this, this.rotation, thirdPerson, tickDelta);
+        io.wifi.starrailexpress.client.cinematic.SpectatorCameraDirector.applyCamera(
+                (Camera) (Object) this, this.rotation, thirdPerson, tickDelta);
     }
 }

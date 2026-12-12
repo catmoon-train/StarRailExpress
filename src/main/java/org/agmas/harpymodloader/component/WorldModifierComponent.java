@@ -57,7 +57,77 @@ public class WorldModifierComponent implements AutoSyncedComponent, ServerTickin
     private static final byte MODE_FULL = 0;
     private static final byte MODE_DIFF = 1;
     private final Level world;
-    public ConcurrentHashMap<UUID, Set<SREModifier>> modifiers = new ConcurrentHashMap<>();
+    public final Store store = new Store();
+    public ConcurrentHashMap<UUID, Set<SREModifier>> modifiers = store.modifiers;
+    // 单局按玩家粒度的隐藏修饰符：生效但不向存活玩家展示（如代价重随的负面修饰符）
+    public final ConcurrentHashMap<UUID, Set<SREModifier>> hiddenModifiers = store.hiddenModifiers;
+
+    public static final class Store {
+        public final ConcurrentHashMap<UUID, Set<SREModifier>> modifiers = new ConcurrentHashMap<>();
+        public final ConcurrentHashMap<UUID, Set<SREModifier>> hiddenModifiers = new ConcurrentHashMap<>();
+
+        public boolean isModifier(UUID uuid, SREModifier modifier) {
+            Set<SREModifier> set = this.modifiers.get(uuid);
+            return set != null && set.contains(modifier);
+        }
+
+        public boolean isHiddenForPlayer(UUID uuid, SREModifier modifier) {
+            if (modifier == null)
+                return false;
+            if (modifier.isFlag("inner.hidden"))
+                return true;
+            Set<SREModifier> hidden = this.hiddenModifiers.get(uuid);
+            return hidden != null && hidden.contains(modifier);
+        }
+
+        public boolean addModifier(UUID player, SREModifier modifier) {
+            if (modifier == null)
+                return false;
+            synchronized (this.modifiers) {
+                return this.modifiers.computeIfAbsent(player, k -> ConcurrentHashMap.newKeySet()).add(modifier);
+            }
+        }
+
+        public boolean addHiddenModifier(UUID player, SREModifier modifier) {
+            if (modifier == null)
+                return false;
+            synchronized (this.modifiers) {
+                boolean addedMod = this.modifiers.computeIfAbsent(player, k -> ConcurrentHashMap.newKeySet()).add(modifier);
+                boolean addedHidden = this.hiddenModifiers.computeIfAbsent(player, k -> ConcurrentHashMap.newKeySet()).add(modifier);
+                return addedMod || addedHidden;
+            }
+        }
+
+        public boolean removeModifier(UUID player, SREModifier modifier) {
+            synchronized (this.modifiers) {
+                boolean changed = false;
+                Set<SREModifier> pp = this.modifiers.get(player);
+                if (pp != null && pp.remove(modifier))
+                    changed = true;
+                Set<SREModifier> hidden = this.hiddenModifiers.get(player);
+                if (hidden != null && hidden.remove(modifier)) {
+                    changed = true;
+                    if (hidden.isEmpty())
+                        this.hiddenModifiers.remove(player);
+                }
+                return changed;
+            }
+        }
+
+        public void clearAll() {
+            synchronized (this.modifiers) {
+                this.modifiers.clear();
+                this.hiddenModifiers.clear();
+            }
+        }
+
+        public ArrayList<SREModifier> getDisplayableModifiers(UUID uuid) {
+            Set<SREModifier> raw = this.modifiers.get(uuid);
+            ArrayList<SREModifier> list = new ArrayList<>(raw != null ? raw : Set.of());
+            list.removeIf(mod -> isHiddenForPlayer(uuid, mod));
+            return list;
+        }
+    }
 
     public static final Set<SREModifier> EMPTY_SET = Set.of();
     // 自上次发包以来真正发生过变更的玩家UUID，差异包只包含这些玩家
@@ -80,7 +150,7 @@ public class WorldModifierComponent implements AutoSyncedComponent, ServerTickin
      * 把本tick内积累的差异统一广播给世界内所有玩家。没有任何改动时不发包。
      */
     private void flushPendingDiff() {
-        if (this.world.isClientSide)
+        if (this.world == null || this.world.isClientSide)
             return;
         synchronized (this.modifiers) {
             if (!this.syncPending || this.dirtyUuids.isEmpty()) {
@@ -127,6 +197,14 @@ public class WorldModifierComponent implements AutoSyncedComponent, ServerTickin
         return this.modifiers.computeIfAbsent(uuid, key -> ConcurrentHashMap.newKeySet());
     }
 
+    private Set<SREModifier> getOrCreateHiddenModifiers(UUID uuid) {
+        return this.hiddenModifiers.computeIfAbsent(uuid, key -> ConcurrentHashMap.newKeySet());
+    }
+
+    public boolean isHiddenForPlayer(UUID uuid, SREModifier modifier) {
+        return this.store.isHiddenForPlayer(uuid, modifier);
+    }
+
     public List<UUID> getAllWithModifier(SREModifier modifier) {
         List<UUID> ret = new ArrayList<>();
         this.modifiers.forEach((uuid, playerModifier) -> {
@@ -145,6 +223,12 @@ public class WorldModifierComponent implements AutoSyncedComponent, ServerTickin
                 for (UUID player : players) {
                     modifiers.put(player, ConcurrentHashMap.newKeySet());
                     modifiers.get(player).addAll(newModifiers);
+                    Set<SREModifier> hidden = hiddenModifiers.get(player);
+                    if (hidden != null) {
+                        hidden.retainAll(newModifiers);
+                        if (hidden.isEmpty())
+                            hiddenModifiers.remove(player);
+                    }
                     this.dirtyUuids.add(player);
                 }
             }
@@ -160,6 +244,12 @@ public class WorldModifierComponent implements AutoSyncedComponent, ServerTickin
                 {
                     modifiers.put(player, ConcurrentHashMap.newKeySet());
                     modifiers.get(player).addAll(newModifiers);
+                    Set<SREModifier> hidden = hiddenModifiers.get(player);
+                    if (hidden != null) {
+                        hidden.retainAll(newModifiers);
+                        if (hidden.isEmpty())
+                            hiddenModifiers.remove(player);
+                    }
                     this.dirtyUuids.add(player);
                 }
             }
@@ -180,13 +270,13 @@ public class WorldModifierComponent implements AutoSyncedComponent, ServerTickin
     public void clearAll() {
         synchronized (this.modifiers) {
             this.dirtyUuids.addAll(this.modifiers.keySet());
-            this.modifiers.clear();
+            this.dirtyUuids.addAll(this.hiddenModifiers.keySet());
+            this.store.clearAll();
         }
     }
 
     public void removeModifier(UUID player, SREModifier modifier, boolean sync) {
-        Set<SREModifier> pp = this.modifiers.get(player);
-        if (pp != null && pp.remove(modifier)) {
+        if (this.store.removeModifier(player, modifier)) {
             this.dirtyUuids.add(player);
         }
         if (sync)
@@ -223,6 +313,20 @@ public class WorldModifierComponent implements AutoSyncedComponent, ServerTickin
         if (player == null)
             return;
         this.addModifier(player.getUUID(), modifier);
+    }
+
+    public void addHiddenModifier(UUID player, SREModifier modifier, boolean sync) {
+        if (this.store.addHiddenModifier(player, modifier)) {
+            this.dirtyUuids.add(player);
+            if (sync)
+                this.sync();
+        }
+    }
+
+    public void addHiddenModifier(Player player, SREModifier modifier) {
+        if (player == null)
+            return;
+        this.addHiddenModifier(player.getUUID(), modifier, true);
     }
 
     public void addModifier(UUID player, SREModifier modifier) {
@@ -263,7 +367,7 @@ public class WorldModifierComponent implements AutoSyncedComponent, ServerTickin
      * 请求一次同步。真正的发包推迟到serverTick执行，同一tick内的多次调用会合并成一次差异广播。
      */
     public void sync() {
-        if (this.world.isClientSide)
+        if (this.world == null || this.world.isClientSide)
             return;
         synchronized (this.modifiers) {
             if (this.dirtyUuids.isEmpty())
@@ -277,7 +381,7 @@ public class WorldModifierComponent implements AutoSyncedComponent, ServerTickin
      * （sync()在有dirty时走差异，全量重发才能兜底补发）。
      */
     public void forceSyncAll() {
-        if (this.world.isClientSide)
+        if (this.world == null || this.world.isClientSide)
             return;
         try {
             KEY.sync(this.world);
@@ -298,7 +402,10 @@ public class WorldModifierComponent implements AutoSyncedComponent, ServerTickin
                 buf.writeVarInt(this.dirtyUuids.size());
                 for (UUID uuid : this.dirtyUuids) {
                     Set<SREModifier> set = this.modifiers.get(uuid);
-                    writeEntry(buf, uuid, set == null ? Collections.emptySet() : set);
+                    Set<SREModifier> hidden = this.hiddenModifiers.get(uuid);
+                    writeEntry(buf, uuid,
+                            set == null ? Collections.emptySet() : set,
+                            hidden == null ? Collections.emptySet() : hidden);
                 }
             } else {
                 // 全量快照：新玩家加入/重生/换维度时由CCA触发，等价于旧版的整表覆盖
@@ -310,8 +417,11 @@ public class WorldModifierComponent implements AutoSyncedComponent, ServerTickin
                 }
                 buf.writeVarInt(count);
                 for (Map.Entry<UUID, Set<SREModifier>> entry : this.modifiers.entrySet()) {
-                    if (!entry.getValue().isEmpty())
-                        writeEntry(buf, entry.getKey(), entry.getValue());
+                    if (!entry.getValue().isEmpty()) {
+                        Set<SREModifier> hidden = this.hiddenModifiers.get(entry.getKey());
+                        writeEntry(buf, entry.getKey(), entry.getValue(),
+                                hidden == null ? Collections.emptySet() : hidden);
+                    }
                 }
             }
         }
@@ -330,6 +440,7 @@ public class WorldModifierComponent implements AutoSyncedComponent, ServerTickin
         final int entryCount = buf.readVarInt();
         if (mode == MODE_FULL) {
             this.modifiers.clear();
+            this.hiddenModifiers.clear();
         }
         for (int i = 0; i < entryCount; i++) {
             UUID uuid = buf.readUUID();
@@ -341,20 +452,45 @@ public class WorldModifierComponent implements AutoSyncedComponent, ServerTickin
                     set.add(modifier);
                 }
             }
+            int hiddenCount = buf.readVarInt();
+            HashSet<SREModifier> hiddenSet = new HashSet<>();
+            for (int j = 0; j < hiddenCount; j++) {
+                SREModifier modifier = modifiersById.get(buf.readResourceLocation());
+                if (modifier != null && set.contains(modifier)) {
+                    hiddenSet.add(modifier);
+                }
+            }
             if (set.isEmpty()) {
                 // 空条目 = 该玩家已没有任何modifier，删除键保持与全量覆盖一致
                 this.modifiers.remove(uuid);
+                this.hiddenModifiers.remove(uuid);
             } else {
                 this.modifiers.put(uuid, set);
+                if (hiddenSet.isEmpty()) {
+                    this.hiddenModifiers.remove(uuid);
+                } else {
+                    this.hiddenModifiers.put(uuid, hiddenSet);
+                }
             }
         }
     }
 
-    private static void writeEntry(RegistryFriendlyByteBuf buf, UUID uuid, Collection<SREModifier> set) {
+    private static void writeEntry(RegistryFriendlyByteBuf buf, UUID uuid,
+            Collection<SREModifier> set, Collection<SREModifier> hiddenSet) {
         buf.writeUUID(uuid);
         buf.writeVarInt(set.size());
         for (SREModifier modifier : set) {
             buf.writeResourceLocation(modifier.identifier());
+        }
+        List<SREModifier> activeHidden = new ArrayList<>();
+        for (SREModifier hidden : hiddenSet) {
+            if (set.contains(hidden)) {
+                activeHidden.add(hidden);
+            }
+        }
+        buf.writeVarInt(activeHidden.size());
+        for (SREModifier hidden : activeHidden) {
+            buf.writeResourceLocation(hidden.identifier());
         }
     }
 
@@ -384,9 +520,7 @@ public class WorldModifierComponent implements AutoSyncedComponent, ServerTickin
     }
 
     public ArrayList<SREModifier> getDisplayableModifiers(Player player) {
-        var modifiers = new ArrayList<SREModifier>(this.getModifiers(player.getUUID()));
-        modifiers.removeIf(WorldModifierComponent::isHiddenModifier);
-        return modifiers;
+        return this.store.getDisplayableModifiers(player.getUUID());
     }
 
     public static boolean isHiddenModifier(SREModifier modifier) {
@@ -404,7 +538,7 @@ public class WorldModifierComponent implements AutoSyncedComponent, ServerTickin
     }
 
     public void syncNow() {
-        if (this.world.isClientSide)
+        if (this.world == null || this.world.isClientSide)
             return;
         sync();
         flushPendingDiff();

@@ -382,6 +382,18 @@ public class SREConfig implements ConfigData {
     public boolean minigameTaskParallelMode = true;
     // 轮换模式下小游戏任务完成时的额外金币奖励
     public int minigameRotationCoinBonus = 0;
+    // 仅刷新小游戏任务：开启后常规任务仅刷出小游戏任务，并自动禁用依赖普通/特殊任务的职业与修饰符
+    @Tooltip
+    @ConfigSync(shouldSync = true)
+    public boolean minigameOnlyTasks = false;
+    // 完成小游戏任务发放的游戏代币数量
+    @Tooltip
+    @ConfigSync(shouldSync = true)
+    public int minigameTaskTokenReward = 2;
+    // 小游戏作为 Mood 任务完成时在基础任务金币之外额外奖励的金币
+    @Tooltip
+    @ConfigSync(shouldSync = true)
+    public int minigameMoodExtraCoins = 25;
     public int moneyPerKill = 100;
     public int grenadeMoneyPerKill = 80;
     public int grenadeMaxMoneyReward = 375;

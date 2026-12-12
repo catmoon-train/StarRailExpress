@@ -3,19 +3,19 @@ package org.agmas.noellesroles.role.vigilante;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** 微型调查兵的开关缩放、丝滑立体机动物理、瓦斯与虚拟生命伤害数值。 */
+/** 微型调查兵的开关缩放、丝滑立体机动物理、瓦斯消耗、碰撞分离与虚拟生命伤害数值。 */
 public final class OdmScoutPhysics {
-    public static final double PLAYER_SCALE = 0.30D;
+    public static final double PLAYER_SCALE = 0.18D;
     public static final double NORMAL_SCALE = 1.00D;
     public static final int TRANSFORM_TICKS = 16;
 
     public static final float MAX_GAS = 100.0F;
-    public static final float LAUNCH_GAS_COST = 8.0F;
-    public static final float AIR_HOP_GAS_COST = 8.0F;
-    public static final float SURGE_GAS_COST = 20.0F;
-    public static final float BLADE_DANCE_GAS_COST = 25.0F;
-    public static final float GRAPPLE_GAS_DRAIN_PER_TICK = 0.35F;
-    public static final float BOOST_HOLD_EXTRA_DRAIN = 0.75F;
+    public static final float LAUNCH_GAS_COST = 10.0F;
+    public static final float AIR_HOP_GAS_COST = 10.0F;
+    public static final float SURGE_GAS_COST = 25.0F;
+    public static final float BLADE_DANCE_GAS_COST = 31.25F;
+    public static final float GRAPPLE_GAS_DRAIN_PER_TICK = 0.4375F;
+    public static final float BOOST_HOLD_EXTRA_DRAIN = 0.9375F;
     public static final float GROUND_GAS_REGEN_PER_TICK = 1.4F;
     public static final float AIR_GAS_REGEN_PER_TICK = 0.65F;
 
@@ -31,11 +31,16 @@ public final class OdmScoutPhysics {
     public static final double AIR_CONTROL_ACCEL = 0.085D;
     public static final double AIR_MAX_HORIZONTAL = 0.72D;
 
-    public static final int BLADE_BASE_DAMAGE = 5;
-    public static final int BLADE_AERIAL_DAMAGE = 7;
-    public static final int BLADE_SURGE_DAMAGE = 10;
-    public static final int BLADE_DANCE_TICK_DAMAGE = 5;
-    public static final int SHARP_BLADE_BONUS = 2;
+    public static final int BLADE_BASE_DAMAGE = 3;
+    public static final int BLADE_AERIAL_DAMAGE = 5;
+    public static final int BLADE_SURGE_DAMAGE = 7;
+    public static final int BLADE_DANCE_FIRST_DAMAGE = 4;
+    public static final int BLADE_DANCE_SECOND_DAMAGE = 3;
+    public static final int SHARP_BLADE_BONUS = 1;
+    public static final float PSYCHO_DAMAGE_MULTIPLIER = 1.5F;
+
+    public static final int KILL_COOLDOWN_TICKS = 20 * 20;
+    public static final int BLADE_DANCE_COOLDOWN_TICKS = 12 * 20;
 
     public static final double HURTBOX_SIZE = 2.6D;
     public static final double HURTBOX_SEARCH_PAD = 1.6D;
@@ -45,7 +50,7 @@ public final class OdmScoutPhysics {
     private OdmScoutPhysics() {
     }
 
-    /** 开关变身时的三次缓动体型插值（1.0 ↔ 0.30）。 */
+    /** 开关变身时的三次缓动体型插值（1.0 ↔ 0.18）。 */
     public static double transformScale(float progress, boolean toMini) {
         double t = Math.max(0.0D, Math.min(1.0D, progress));
         double smooth = t * t * (3.0D - 2.0D * t);
@@ -148,9 +153,51 @@ public final class OdmScoutPhysics {
         return new Vec3(vx, vy, vz);
     }
 
-    /** 按空中/突袭/强化刀片状态计算单次双刃虚拟生命伤害。 */
-    public static int resolveBladeDamage(boolean aerialOrFast, boolean surgeBuff, boolean sharpBuff) {
+    /** 按空中/突袭/刀片强化/疯魔状态计算双刃单次虚拟生命伤害。 */
+    public static int resolveBladeDamage(boolean aerialOrFast, boolean surgeBuff,
+            boolean sharpBuff, boolean psychoActive) {
         int base = surgeBuff ? BLADE_SURGE_DAMAGE : (aerialOrFast ? BLADE_AERIAL_DAMAGE : BLADE_BASE_DAMAGE);
-        return base + (sharpBuff ? SHARP_BLADE_BONUS : 0);
+        int raw = base + (sharpBuff ? SHARP_BLADE_BONUS : 0);
+        return psychoActive ? Math.round(raw * PSYCHO_DAMAGE_MULTIPLIER) : raw;
+    }
+
+    /** 疯魔模式三段连招伤害：横斩 5 -> 交叉突刺 6 -> 旋风重劈 9（带突袭 +3，刀片强化 +2）。 */
+    public static int resolvePsychoComboDamage(int comboStep, boolean surgeBuff, boolean sharpBuff) {
+        int base = switch (Math.floorMod(comboStep, 3)) {
+            case 0 -> 5;
+            case 1 -> 6;
+            default -> 9;
+        };
+        if (surgeBuff) {
+            base += 3;
+        }
+        if (sharpBuff) {
+            base += 2;
+        }
+        return base;
+    }
+
+    /** Shift+左键回旋刃舞两段脉冲虚拟生命伤害。 */
+    public static int resolveBladeDanceDamage(boolean firstPulse, boolean sharpBuff, boolean psychoActive) {
+        int base = firstPulse ? BLADE_DANCE_FIRST_DAMAGE : BLADE_DANCE_SECOND_DAMAGE;
+        int raw = base + (sharpBuff ? SHARP_BLADE_BONUS : 0);
+        return psychoActive ? Math.round(raw * PSYCHO_DAMAGE_MULTIPLIER) : raw;
+    }
+
+    /** 计算玩家碰撞时「把自身推离对方」的水平单位向量。 */
+    public static Vec3 computeBumpSeparation(Vec3 selfPos, Vec3 otherPos, Vec3 fallbackDir) {
+        double dx = selfPos.x - otherPos.x;
+        double dz = selfPos.z - otherPos.z;
+        double len = Math.hypot(dx, dz);
+        if (len > 1.0E-4D) {
+            return new Vec3(dx / len, 0.0D, dz / len);
+        }
+        double fx = fallbackDir.x;
+        double fz = fallbackDir.z;
+        double flen = Math.hypot(fx, fz);
+        if (flen > 1.0E-4D) {
+            return new Vec3(fx / flen, 0.0D, fz / flen);
+        }
+        return new Vec3(1.0D, 0.0D, 0.0D);
     }
 }

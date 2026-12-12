@@ -58,6 +58,12 @@ public final class RolePassive {
         PASSIVES.put(role, List.of(definitions));
     }
 
+    public static void unregister(ResourceLocation role) {
+        if (role != null) {
+            PASSIVES.remove(role);
+        }
+    }
+
     public static List<Definition> getDefinitions(SRERole role) {
         return role == null ? List.of() : PASSIVES.getOrDefault(role.identifier(), List.of());
     }

@@ -20,12 +20,15 @@ import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import net.minecraft.commands.SharedSuggestionProvider;
+import io.wifi.starrailexpress.game.MapManager;
+import net.minecraft.commands.CommandSourceStack;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 
 public class MapLoadArgumentType  implements ArgumentType<String> {
@@ -80,10 +83,31 @@ public class MapLoadArgumentType  implements ArgumentType<String> {
     }
 
 
+    public static final SuggestionProvider<CommandSourceStack> SUGGESTIONS =
+            (context, builder) -> suggestMaps(context.getSource(), builder);
+
+    public static CompletableFuture<Suggestions> suggestMaps(CommandSourceStack source, SuggestionsBuilder builder) {
+        if (source == null) return Suggestions.empty();
+        String remaining = builder.getRemaining();
+        String lowerRemaining = remaining.toLowerCase(Locale.ROOT);
+        String query = (lowerRemaining.startsWith("\"") || lowerRemaining.startsWith("'"))
+                ? lowerRemaining.substring(1) : lowerRemaining;
+        for (String mapId : MapManager.getAvailableMaps(source.getLevel(), true)) {
+            if (mapId == null || mapId.isBlank()) continue;
+            String escaped = escapeIfRequired(mapId);
+            String lowerId = mapId.toLowerCase(Locale.ROOT);
+            if (query.isEmpty() || lowerId.startsWith(query) || lowerId.contains(query)
+                    || escaped.toLowerCase(Locale.ROOT).startsWith(lowerRemaining)) {
+                builder.suggest(escaped);
+            }
+        }
+        return builder.buildFuture();
+    }
+
     @Override
     public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-        return context.getSource() instanceof SharedSuggestionProvider
-                ? SharedSuggestionProvider.suggest(getExamples(), builder)
+        return context.getSource() instanceof CommandSourceStack css
+                ? suggestMaps(css, builder)
                 : Suggestions.empty();
     }
 

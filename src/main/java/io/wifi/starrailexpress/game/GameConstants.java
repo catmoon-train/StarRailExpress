@@ -99,6 +99,8 @@ public class GameConstants {
     public static float MOOD_GAIN = 0.5f;
     // 完成一个小游戏任务（指定方块）发放的游戏代币数量（降频后翻倍补偿）
     public static int MINIGAME_TASK_TOKEN_REWARD = 2;
+    // 小游戏作为 Mood 任务完成时，在 civilianTaskReward 基础上额外奖励的金币
+    public static int MINIGAME_MOOD_EXTRA_COINS = 25;
     // 小游戏任务轮换模式下全局任务刷新冷却的减缓系数（+15% 冷却时长）
     public static float MINIGAME_ROTATION_REFRESH_SLOWDOWN = 1.15f;
     // 小游戏任务轮换模式：刷新多少个普通任务后轮换到小游戏任务（随机下限/上限）

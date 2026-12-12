@@ -18,6 +18,7 @@ public final class ModularChairItem extends Item {
     private final boolean fourWheel;
     public ModularChairItem() { this(false); }
     public ModularChairItem(boolean fourWheel) { super(new Properties().stacksTo(1)); this.fourWheel=fourWheel; }
+    public boolean isFourWheel() { return fourWheel; }
 
     public static boolean convert(WheelchairEntity original) {
         if (!(original.level() instanceof ServerLevel level) || !original.isAlive()
@@ -61,6 +62,7 @@ public final class ModularChairItem extends Item {
             assembly != null ? assembly.modules().size() : fourWheel ? 0 : ChairGuide.client.installed(), slots.size()));
         slots.values().stream().sorted(java.util.Comparator.comparing(ChairData.SlotSpec::name)).forEach(slot ->
             tips.add(net.minecraft.network.chat.Component.translatable("chair.tip.slot", ChairGuide.name(slot.name()), slot.load())));
+        tips.add(net.minecraft.network.chat.Component.translatable("chair.tip.open_gunsmith").withStyle(net.minecraft.ChatFormatting.GOLD));
     }
     @Override public InteractionResult useOn(UseOnContext ctx) {
         var player = ctx.getPlayer();

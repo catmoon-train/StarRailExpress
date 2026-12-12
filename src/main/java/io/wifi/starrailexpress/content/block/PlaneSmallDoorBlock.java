@@ -90,6 +90,11 @@ public class PlaneSmallDoorBlock extends SmallDoorBlock {
     }
 
     @Override
+    protected VoxelShape getDoorPartsShape(BlockState state) {
+        return this.getShape(state, null, null, CollisionContext.empty());
+    }
+
+    @Override
     protected VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
         boolean open = state.getValue(OPEN);
         boolean lower = state.getValue(HALF) == DoubleBlockHalf.LOWER;

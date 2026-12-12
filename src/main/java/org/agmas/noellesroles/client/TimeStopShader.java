@@ -85,7 +85,12 @@ public class TimeStopShader {
         Minecraft mc = Minecraft.getInstance();
 
         // 时间停止着色器
-        m_post.addSinglePassEntry("timestop", pass -> processPlayer(mc.player, () -> {
+        m_post.addLazySinglePassEntry("timestop",
+                () -> mc.player != null && (mc.player.hasEffect(ModEffects.TIME_STOP)
+                        || mc.player.hasEffect(ModEffects.TIME_STOP_FILTER)
+                        || timeStopProgress > 0.01f || stopAmount > 0.01f),
+                null,
+                pass -> processPlayer(mc.player, () -> {
             // 真·时停 或 纯视觉的时停滤镜（滞时鬼回溯）任一存在都渲染同款灰白滤镜
             if (!mc.player.hasEffect(ModEffects.TIME_STOP) && !mc.player.hasEffect(ModEffects.TIME_STOP_FILTER))
                 return false;
@@ -183,7 +188,12 @@ public class TimeStopShader {
         }));
 
         // 黑屏监控着色器
-        m_post.addSinglePassEntry("black", pass -> processPlayer(mc.player, () -> {
+        m_post.addLazySinglePassEntry("black",
+                () -> mc.player != null && (mc.player.hasEffect(ModEffects.BLACK_MONITOR)
+                        || MirrorReunionSceneManager.INSTANCE.wantsBlackMonitor()
+                        || blackScreenStrength > 0.01f),
+                null,
+                pass -> processPlayer(mc.player, () -> {
             boolean want = mc.player.hasEffect(ModEffects.BLACK_MONITOR)
                     || MirrorReunionSceneManager.INSTANCE.wantsBlackMonitor();
             if (MirrorReunionSceneManager.INSTANCE.wantsBlackMonitor()) {
@@ -239,7 +249,10 @@ public class TimeStopShader {
         }));
 
         // 水墨风着色器
-        m_post.addSinglePassEntry("monokuma_ink", pass -> processPlayer(mc.player, () -> {
+        m_post.addLazySinglePassEntry("monokuma_ink",
+                () -> mc.player != null && (mc.player.hasEffect(ModEffects.MONOKUMA_FRENZY) || inkStrength > 0.01f),
+                null,
+                pass -> processPlayer(mc.player, () -> {
             if (mc.player == null)
                 return false;
 
@@ -275,7 +288,12 @@ public class TimeStopShader {
         }));
 
         // 时间回溯恍惚滤镜（滞时鬼回溯时全场触发）
-        m_post.addSinglePassEntry("time_rewind", pass -> processPlayer(mc.player, () -> {
+        m_post.addLazySinglePassEntry("time_rewind",
+                () -> mc.player != null && (TimeRewindClientEffect.isActive()
+                        || mc.player.hasEffect(ModEffects.TIME_REWIND_DAZE)
+                        || rewindStrength > 0.01f),
+                null,
+                pass -> processPlayer(mc.player, () -> {
             if (mc.player == null)
                 return false;
 
@@ -310,7 +328,12 @@ public class TimeStopShader {
         }));
 
         // 怀旧者里世界灰白滤镜（由 NOSTALGIST_BACKWORLD 药水效果驱动的独立着色器）
-        m_post.addSinglePassEntry("nostalgist_gray", pass -> processPlayer(mc.player, () -> {
+        m_post.addLazySinglePassEntry("nostalgist_gray",
+                () -> mc.player != null && (mc.player.hasEffect(ModEffects.NOSTALGIST_BACKWORLD)
+                        || YouluFreeCamClient.isActive()
+                        || nostalgistGray > 0.01f),
+                null,
+                pass -> processPlayer(mc.player, () -> {
             totalTime += 0.016f;
 
             boolean active = mc.player.hasEffect(ModEffects.NOSTALGIST_BACKWORLD) || YouluFreeCamClient.isActive();
@@ -338,17 +361,23 @@ public class TimeStopShader {
         }));
     }
 
-    public void renderPostProcess(float partialTicks) {
+    public boolean renderPostProcess(float partialTicks) {
+        initPostProcessor();
         if (m_post == null)
-            return;
+            return false;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && (mc.player.hasEffect(ModEffects.BLACK_MONITOR)
                 || MirrorReunionSceneManager.INSTANCE.wantsBlackMonitor()
                 || blackScreenStrength > 0.01f)) {
-            m_post.renderAllowCreative(partialTicks);
-            return;
+            return m_post.renderAndReportAllowCreative(partialTicks);
         }
-        m_post.render(partialTicks);
+        return m_post.renderAndReport(partialTicks);
+    }
+
+    public void clearPostProcessor() {
+        if (m_post != null) {
+            m_post.close();
+        }
     }
 
     public void reset() {

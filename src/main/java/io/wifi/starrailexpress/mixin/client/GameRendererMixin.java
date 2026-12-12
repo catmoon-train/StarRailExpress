@@ -54,6 +54,9 @@ public class GameRendererMixin {
     private void sre$renderRefugeeFilter(Gui gui, GuiGraphics graphics, DeltaTracker delta, Operation<Void> original) {
         RefugeeDesperadoClientFx.renderOverlay(graphics, delta);
         io.wifi.starrailexpress.client.cinematic.CinematicFeelClient.renderWorldOverlay(graphics, delta);
+        if (!io.wifi.starrailexpress.SREClientConfig.instance().disableCustomLoadingScreen) {
+            net.exmo.sre.loading.WorldJoinProgressHud.renderHudOverlay(graphics, delta);
+        }
         original.call(gui, graphics, delta);
     }
 

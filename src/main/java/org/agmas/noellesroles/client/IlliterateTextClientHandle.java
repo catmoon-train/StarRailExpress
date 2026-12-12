@@ -98,6 +98,7 @@ public final class IlliterateTextClientHandle {
                 || screen instanceof GenericMessageScreen
                 || screen instanceof StarRailExpressTitleScreen
                 || screen instanceof SettingMenuScreen
+                || screen instanceof io.wifi.starrailexpress.client.gui.screen.crosshair.CrosshairEditorScreen
                 || screen instanceof RoleIntroduceScreen
                 || screen instanceof FilterSelectionScreen
                 || screen instanceof SocialInteractionsScreen

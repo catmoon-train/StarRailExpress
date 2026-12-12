@@ -15,9 +15,9 @@
 
 package io.wifi.starrailexpress.client.gui.screen;
 
-import net.minecraft.ChatFormatting;
+import io.wifi.starrailexpress.client.gui.widget.SreButton;
+import io.wifi.starrailexpress.client.ui.UiText;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -33,7 +33,9 @@ public class MathMinigameScreen extends Screen {
 
     private static final int REQUIRED_CORRECT = 5;
     private static final int MAX_WRONG = 5;
-    private static final int BUTTON_WIDTH = 100;
+    private static final int CARD_W = 276;
+    private static final int CARD_H = 180;
+    private static final int BUTTON_WIDTH = 104;
     private static final int BUTTON_HEIGHT = 20;
 
     private final Runnable onSuccess;
@@ -47,6 +49,14 @@ public class MathMinigameScreen extends Screen {
     public MathMinigameScreen(BlockPos questPos, Runnable onSuccess) {
         super(Component.translatable("screen.math_solver.title"));
         this.onSuccess = onSuccess;
+    }
+
+    private int cardLeft() {
+        return this.width / 2 - CARD_W / 2;
+    }
+
+    private int cardTop() {
+        return this.height / 2 - CARD_H / 2;
     }
 
     @Override
@@ -80,17 +90,16 @@ public class MathMinigameScreen extends Screen {
         if (currentProblem == null || failed) return;
 
         int buttonX = this.width / 2;
-        int buttonY = this.height / 2 - 20;
+        int buttonY = cardTop() + 88;
         var opts = currentProblem.getOptions();
 
         for (int i = 0; i < opts.size(); i++) {
             final int idx = i + 1;
-            Button btn = Button.builder(Component.literal(opts.get(i)), b -> onSelect(idx))
-                    .pos(buttonX + (i % 2 == 1 ? 10 : -BUTTON_WIDTH - 10),
-                            buttonY + (BUTTON_HEIGHT + 5) * (i / 2))
-                    .size(BUTTON_WIDTH, BUTTON_HEIGHT)
-                    .build();
-            addRenderableWidget(btn);
+            addRenderableWidget(SreButton.create(Component.literal(opts.get(i)), b -> onSelect(idx))
+                    .bounds(buttonX + (i % 2 == 1 ? 8 : -BUTTON_WIDTH - 8),
+                            buttonY + (BUTTON_HEIGHT + 6) * (i / 2),
+                            BUTTON_WIDTH, BUTTON_HEIGHT)
+                    .build());
         }
     }
 
@@ -112,61 +121,58 @@ public class MathMinigameScreen extends Screen {
     private void showFailed() {
         clearWidgets();
         int cx = this.width / 2;
-        int cy = this.height / 2;
+        int top = cardTop();
 
-        Button retryBtn = Button.builder(
+        addRenderableWidget(SreButton.create(
                 Component.translatable("screen.math_solver.try_again"),
                 b -> restart())
-                .pos(cx - BUTTON_WIDTH / 2, cy - BUTTON_HEIGHT - 5)
-                .size(BUTTON_WIDTH, BUTTON_HEIGHT)
-                .build();
-        addRenderableWidget(retryBtn);
+                .bounds(cx - BUTTON_WIDTH / 2, top + 86, BUTTON_WIDTH, BUTTON_HEIGHT)
+                .build());
 
-        Button closeBtn = Button.builder(
+        addRenderableWidget(SreButton.create(
                 Component.translatable("screen.math_solver.failed_close"),
                 b -> onClose())
-                .pos(cx - BUTTON_WIDTH / 2, cy + 5)
-                .size(BUTTON_WIDTH, BUTTON_HEIGHT)
-                .build();
-        addRenderableWidget(closeBtn);
+                .bounds(cx - BUTTON_WIDTH / 2, top + 114, BUTTON_WIDTH, BUTTON_HEIGHT)
+                .build());
     }
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(guiGraphics, mouseX, mouseY, partialTick);
-
-        // 居中圆角卡片作为题面背板
-        int cardW = 260;
-        int cardH = 150;
-        int cardX = this.width / 2 - cardW / 2;
-        int cardY = this.height / 2 - cardH / 2 - 10;
-        MinigameUI.panel(guiGraphics, cardX, cardY, cardX + cardW, cardY + cardH, 0);
-
-        if (failed) {
-            Component failText = Component.translatable("screen.math_solver.failed")
-                    .withStyle(ChatFormatting.RED);
-            guiGraphics.drawCenteredString(this.font, failText, this.width / 2, this.height / 2 - 40, 0x888888);
-        } else {
-            guiGraphics.drawCenteredString(this.font,
-                    Component.translatable("screen.starrailexpress.math_progress", correctCount, REQUIRED_CORRECT),
-                    this.width / 2, 30, 0xFFFFFF);
-            guiGraphics.drawCenteredString(this.font,
-                    Component.translatable("screen.starrailexpress.math_wrong", wrongCount, MAX_WRONG),
-                    this.width / 2, 42, 0xFF8888);
-        }
-
         super.render(guiGraphics, mouseX, mouseY, partialTick);
 
-        if (!failed && currentProblem != null) {
-            guiGraphics.drawCenteredString(this.font,
-                    Component.literal(currentProblem.getQuestion()),
-                    this.width / 2, this.height / 2 - 60, 0xFFD700);
+        int cardX = cardLeft();
+        int cardY = cardTop();
+        UiText.drawCentered(guiGraphics, this.font, this.title, this.width / 2, cardY + 8, MinigameUI.TITLE);
+
+        if (failed) {
+            UiText.drawCentered(guiGraphics, this.font,
+                    Component.translatable("screen.math_solver.failed"),
+                    this.width / 2, cardY + 52, MinigameUI.RED);
+        } else {
+            if (currentProblem != null) {
+                UiText.drawCentered(guiGraphics, this.font,
+                        Component.literal(currentProblem.getQuestion()),
+                        this.width / 2, cardY + 52, MinigameUI.TITLE);
+            }
+            MinigameUI.progressBar(guiGraphics, cardX + 18, cardY + 144, CARD_W - 36, 7,
+                    correctCount / (float) REQUIRED_CORRECT, MinigameUI.GREEN);
+            UiText.draw(guiGraphics, this.font,
+                    Component.translatable("screen.starrailexpress.math_progress", correctCount, REQUIRED_CORRECT),
+                    cardX + 18, cardY + 157, MinigameUI.GOLD);
+            UiText.drawRight(guiGraphics, this.font,
+                    Component.translatable("screen.starrailexpress.math_wrong", wrongCount, MAX_WRONG),
+                    cardX + CARD_W - 18, cardY + 157, wrongCount > 0 ? MinigameUI.RED : MinigameUI.MUTED);
         }
     }
 
     @Override
     public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        // 透明背景
+        int cardX = cardLeft();
+        int cardY = cardTop();
+        MinigameUI.panel(guiGraphics, cardX, cardY, cardX + CARD_W, cardY + CARD_H, 24);
+        if (!failed) {
+            MinigameUI.subCard(guiGraphics, cardX + 14, cardY + 34, cardX + CARD_W - 14, cardY + 78);
+        }
     }
 
     @Override

@@ -15,26 +15,37 @@
 
 package io.wifi.starrailexpress.customrole;
 
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.SREConfig;
 import io.wifi.starrailexpress.api.InstinctType;
+import io.wifi.starrailexpress.api.RolePassive;
 import io.wifi.starrailexpress.api.RoleTeam;
 import io.wifi.starrailexpress.api.RoleSkill;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.api.AreasSettingUtils.MapSpecialFeatures;
 import io.wifi.starrailexpress.api.AreasSettings;
+import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.cca.DynamicShopComponent;
 import io.wifi.starrailexpress.cca.SREAbilityPlayerComponent;
+import io.wifi.starrailexpress.cca.SREArmorPlayerComponent;
 import io.wifi.starrailexpress.cca.SREGameRoundEndComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREMonitorWorldComponent;
+import io.wifi.starrailexpress.cca.SREPlayerMoodComponent;
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import io.wifi.starrailexpress.cca.SREPlayerTaskComponent;
 import io.wifi.starrailexpress.cca.SREWorldBlackoutComponent;
+import io.wifi.starrailexpress.customcontent.CustomContentValidator;
+import io.wifi.starrailexpress.customcontent.DatapackCustomContentScanner;
+import io.wifi.starrailexpress.customitem.CustomItemLoader;
 import io.wifi.starrailexpress.customrole.CustomRoleData.EffectEntry;
 import io.wifi.starrailexpress.customrole.CustomRoleData.InstinctModeData;
 import io.wifi.starrailexpress.event.OnGameEnd;
+import io.wifi.starrailexpress.event.OnPlayerDeathWithBody;
+import io.wifi.starrailexpress.event.OnShieldBroken;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.GameUtils.WinStatus;
@@ -46,6 +57,7 @@ import io.wifi.starrailexpress.util.TrueFalseAndCustomResult;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -79,8 +91,14 @@ import java.util.function.Function;
  */
 public class CustomRoleLoader {
 
+    public record ReloadReport(int added, int updated, int removed, int unchanged, List<String> errors) {}
+
+    private static final Gson FINGERPRINT_GSON = new GsonBuilder().disableHtmlEscaping().create();
     private static final Map<String, CustomRoleData> loadedRoles = new HashMap<>();
     private static final Map<String, SRERole> registeredRoles = new HashMap<>();
+    private static final Map<String, String> roleFingerprints = new HashMap<>();
+    private static int lastItemGeneration = -1;
+    private static ReloadReport lastReloadReport = new ReloadReport(0, 0, 0, 0, List.of());
     // 自定义职业的本能透视配置
     private static final Map<String, Integer> instinctMaxRanges = new HashMap<>(); // englishId -> maxBlocksSquared（看别人）
     private static final Map<String, Integer> instinctBeSeenMaxRanges = new HashMap<>(); // englishId ->
@@ -98,6 +116,8 @@ public class CustomRoleLoader {
     private static boolean instinctHandlerRegistered = false;
     private static boolean gameEndHandlerRegistered = false;
     private static boolean factionFriendlyFireHandlerRegistered = false;
+    private static boolean killedBodyVaporizeHandlerRegistered = false;
+    private static boolean shieldBrokenHandlerRegistered = false;
 
     // 游戏结束时自动执行的指令：englishRoleId -> 指令列表
     private static final Map<String, List<String>> gameEndCommandsByRoleId = new HashMap<>();
@@ -105,85 +125,174 @@ public class CustomRoleLoader {
     // 自定义胜利条件数据：englishRoleId -> CustomRoleData（用于运行时的胜利判定）
     private static final Map<String, CustomRoleData> customWinDataMap = new HashMap<>();
 
+    public static ReloadReport getLastReloadReport() {
+        return lastReloadReport;
+    }
+
     /**
-     * 重新加载所有自定义职业
+     * 增量 Diff 重新加载所有自定义职业（保留未变更职业的 SRERole 实例，减少全服重建开销）。
      */
-    public static void reload(MinecraftServer server) {
-        // 清除旧数据
-        initialCooldownMap.clear();
-        gameEndCommandsByRoleId.clear();
-        customWinDataMap.clear();
-        // 先清除旧的自定义职业
-        List<SRERole> toRemove = new ArrayList<>();
-        for (var entry : TMMRoles.ROLES.entrySet()) {
-            if (entry.getValue() instanceof CustomNormalRole || "customrole".equals(entry.getKey().getNamespace())) {
-                toRemove.add(entry.getValue());
-                // 同时清除已注册的技能，避免 re-register 时报 "already registered"
-                RoleSkill.unregister(entry.getKey());
-                // 清除 INITIAL_ITEMS_MAP 中的条目
-                org.agmas.noellesroles.init.RoleInitialItems.INITIAL_ITEMS_MAP.remove(entry.getValue());
-            }
+    public static ReloadReport reload(MinecraftServer server) {
+        if (server == null) {
+            return lastReloadReport;
         }
-        // 在移除旧自定义职业前，先清理其它职业/修饰符对它的关联引用，
-        // 否则重载后旧 SRERole 实例会残留在 relatedRoles/opposingRoles/occupationRoles 中，
-        // 导致 postInit 重新绑定时出现重复，表现为“其它相关职业”出现两个相同的自定义职业。
-        for (var entry : toRemove) {
-            {
-                removeRoleReferences(entry);
-            }
-        }
-        for (SRERole key : toRemove) {
-            TMMRoles.unregisterCustomRole(key);
-        }
-        registeredRoles.clear();
-        loadedRoles.clear();
-        instinctMaxRanges.clear();
-        instinctBeSeenMaxRanges.clear();
-        instinctSameColor.clear();
-        instinctUnlimitedTeammate.clear();
-        instinctModeDataMap.clear();
-        skillDisplayNames.clear();
-
-        // 从服务器世界目录加载配置
-        var level = server.overworld();
-        var worldPath = level.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT);
-        CustomRoleConfig config = CustomRoleConfig.loadFromFile(worldPath);
-
-        // world 存档目录没有配置时，使用空配置（不从 config 目录回退）
-        if (config == null || config.roles == null || config.roles.isEmpty()) {
+        CustomRoleConfig config = DatapackCustomContentScanner.loadEffectiveRoles(server);
+        if (config == null || config.roles == null) {
             config = new CustomRoleConfig();
-            config.roles = new java.util.ArrayList<>();
+            config.roles = new ArrayList<>();
         }
 
-        for (CustomRoleData data : config.roles) {
+        Map<String, CustomRoleData> incoming = new LinkedHashMap<>();
+        List<String> errors = new ArrayList<>();
+        for (CustomRoleData raw : config.roles) {
+            if (raw == null) continue;
+            CustomRoleData data = raw.copy();
+            data.sanitize();
+            if (data.englishId.isBlank()) {
+                errors.add("Skipped custom role with blank englishId");
+                continue;
+            }
+            var vr = CustomContentValidator.validateRole(data);
+            for (String w : vr.warnings()) {
+                SRE.LOGGER.warn("[CustomRole] Role '{}' warning: {}", data.englishId, w);
+            }
+            if (!vr.valid()) {
+                String msg = "Invalid role '" + data.englishId + "': " + String.join("; ", vr.errors());
+                errors.add(msg);
+                SRE.LOGGER.error("[CustomRole] {}", msg);
+                continue;
+            }
+            if (incoming.containsKey(data.englishId)) {
+                errors.add("Duplicated englishId in effective config: " + data.englishId);
+                continue;
+            }
+            incoming.put(data.englishId, data);
+        }
+
+        int currentItemGen = CustomItemLoader.getGeneration();
+        boolean itemsChanged = currentItemGen != lastItemGeneration;
+        int added = 0, updated = 0, removed = 0, unchanged = 0;
+
+        for (String oldId : new ArrayList<>(registeredRoles.keySet())) {
+            if (!incoming.containsKey(oldId)) {
+                unloadSingleRole(oldId);
+                removed++;
+            }
+        }
+
+        for (Map.Entry<String, CustomRoleData> entry : incoming.entrySet()) {
+            String id = entry.getKey();
+            CustomRoleData data = entry.getValue();
+            String fp = FINGERPRINT_GSON.toJson(data);
+            if (!itemsChanged && registeredRoles.containsKey(id) && fp.equals(roleFingerprints.get(id))) {
+                loadedRoles.put(id, data);
+                unchanged++;
+                continue;
+            }
+            boolean existed = registeredRoles.containsKey(id);
+            if (existed) {
+                unloadSingleRole(id);
+            }
             try {
                 SRERole role = createRole(data);
                 var result = TMMRoles.registerCustomRole(role);
                 if (result == null) {
+                    errors.add("Duplicated role path: " + data.englishId);
                     server.getPlayerList().broadcastSystemMessage(
                             Component.translatable("sre.custom_role.error.duplicated", data.displayName, data.englishId)
                                     .withStyle(ChatFormatting.RED),
                             false);
                     continue;
                 }
-                registeredRoles.put(data.englishId, role);
-                loadedRoles.put(data.englishId, data);
-
-                SRE.LOGGER.info("[CustomRole] Registered custom role: {}", data.englishId);
+                registeredRoles.put(id, role);
+                loadedRoles.put(id, data);
+                roleFingerprints.put(id, fp);
+                if (existed) updated++; else added++;
             } catch (Exception e) {
-                SRE.LOGGER.error("[CustomRole] Failed to register custom role: {}", data.englishId, e);
+                errors.add("Failed to register '" + id + "': " + e.getMessage());
+                SRE.LOGGER.error("[CustomRole] Failed to register custom role: {}", id, e);
             }
         }
+
+        lastItemGeneration = currentItemGen;
+        lastReloadReport = new ReloadReport(added, updated, removed, unchanged, errors);
+
+        if (added + updated + removed > 0 || !initialCooldownHandlerRegistered) {
+            TMMRoles.refreshVersionTags();
+            HMLModifiers.refreshVersionTags();
+            registerClientInstinctHandler();
+            postInit();
+        }
+
+        SRE.LOGGER.info("[CustomRole] Incremental reload: added={}, updated={}, removed={}, unchanged={}, errors={}",
+                added, updated, removed, unchanged, errors.size());
+        return lastReloadReport;
+    }
+
+    /** 单职业快速热更新：无需全量重载其他未改职业。 */
+    public static boolean upsertSingleRole(MinecraftServer server, CustomRoleData raw) {
+        if (raw == null) return false;
+        CustomRoleData data = raw.copy();
+        data.sanitize();
+        if (data.englishId.isBlank() || !CustomContentValidator.validateRole(data).valid()) {
+            return false;
+        }
+        unloadSingleRole(data.englishId);
+        SRERole role = createRole(data);
+        if (TMMRoles.registerCustomRole(role) == null) {
+            return false;
+        }
+        registeredRoles.put(data.englishId, role);
+        loadedRoles.put(data.englishId, data);
+        roleFingerprints.put(data.englishId, FINGERPRINT_GSON.toJson(data));
         TMMRoles.refreshVersionTags();
         HMLModifiers.refreshVersionTags();
-
-        // 注册本能透视事件处理器（仅客户端，通过内部类避免服务端加载客户端类，仅首次注册）
         registerClientInstinctHandler();
-
-        // 处理互斥、绑定生成、地图限制等（postInit 需要所有角色已注册）
         postInit();
+        return true;
+    }
 
-        SRE.LOGGER.info("[CustomRole] Loaded {} custom roles", config.roles.size());
+    /** 单职业热卸载。 */
+    public static boolean removeSingleRole(MinecraftServer server, String englishId) {
+        if (englishId == null || englishId.isBlank()) return false;
+        String id = englishId.trim().toLowerCase(Locale.ROOT);
+        boolean existed = registeredRoles.containsKey(id);
+        unloadSingleRole(id);
+        if (existed) {
+            TMMRoles.refreshVersionTags();
+            HMLModifiers.refreshVersionTags();
+            postInit();
+        }
+        return existed;
+    }
+
+    private static void unloadSingleRole(String englishId) {
+        if (englishId == null || englishId.isBlank()) return;
+        String id = englishId.trim().toLowerCase(Locale.ROOT);
+        ResourceLocation roleId = ResourceLocation.fromNamespaceAndPath("customrole", id);
+        SRERole role = registeredRoles.remove(id);
+        if (role == null) {
+            role = TMMRoles.ROLES.get(roleId);
+        }
+        RoleSkill.unregister(roleId);
+        RolePassive.unregister(roleId);
+        if (role != null) {
+            org.agmas.noellesroles.init.RoleInitialItems.INITIAL_ITEMS_MAP.remove(role);
+            removeRoleReferences(role);
+            TMMRoles.unregisterCustomRole(role);
+        }
+        loadedRoles.remove(id);
+        roleFingerprints.remove(id);
+        instinctMaxRanges.remove(id);
+        instinctBeSeenMaxRanges.remove(id);
+        instinctSameColor.remove(id);
+        instinctUnlimitedTeammate.remove(id);
+        instinctModeDataMap.remove(id);
+        customWinDataMap.remove(id);
+        gameEndCommandsByRoleId.remove(id);
+        String skillPrefix = id + "_ability_";
+        skillDisplayNames.keySet().removeIf(k -> k.getPath().startsWith(skillPrefix));
+        initialCooldownMap.keySet().removeIf(k -> k.getPath().startsWith(skillPrefix));
     }
 
     /**
@@ -258,6 +367,7 @@ public class CustomRoleLoader {
                 toRemove.add(entry.getValue());
                 removedRoles.add(entry.getValue());
                 RoleSkill.unregister(entry.getKey());
+                RolePassive.unregister(entry.getKey());
                 org.agmas.noellesroles.init.RoleInitialItems.INITIAL_ITEMS_MAP.remove(entry.getValue());
             }
         }
@@ -265,6 +375,7 @@ public class CustomRoleLoader {
         for (var entry : registeredRoles.entrySet()) {
             ResourceLocation roleId = ResourceLocation.fromNamespaceAndPath("customrole", entry.getKey());
             RoleSkill.unregister(roleId);
+            RolePassive.unregister(roleId);
         }
         // 在移除旧自定义职业前，先清理其它职业/修饰符对它的关联引用，
         // 否则重载后旧 SRERole 实例会残留在 relatedRoles/opposingRoles/occupationRoles 中，
@@ -275,6 +386,8 @@ public class CustomRoleLoader {
         toRemove.forEach(role -> TMMRoles.unregisterCustomRole(role));
         registeredRoles.clear();
         loadedRoles.clear();
+        roleFingerprints.clear();
+        lastItemGeneration = -1;
         instinctMaxRanges.clear();
         instinctBeSeenMaxRanges.clear();
         instinctSameColor.clear();
@@ -399,10 +512,15 @@ public class CustomRoleLoader {
         // 创建商店
         List<ShopEntry> shop = createShopEntries(data);
 
-        // 创建角色（使用 CustomNormalRole 以支持自定义商店）
+        // 创建角色（使用 CustomNormalRole 以支持自定义商店与生命周期扩展）
         SRERole role = new CustomNormalRole(id, color, data.isInnocent, data.canUseKiller,
                 mood, maxSprintTime, data.canSeeTime,
                 effects.isEmpty() ? new ArrayList<>() : effects, shop);
+        role.setRoleData(CustomNormalRoleState::new);
+        if (data.canGetBodyItems != null) {
+            role.setCanGetBodyItems(data.canGetBodyItems);
+        }
+        registerKilledBodyVaporizeHandlerIfNeeded();
 
         // 自定义心情旗帜：留空时沿用按阵营分派的通用旗帜
         if (data.customMoodFlag != null && !data.customMoodFlag.isBlank())
@@ -597,8 +715,7 @@ public class CustomRoleLoader {
         if (data.environmentalImmune != null)
             role.setEnvironmentalImmunity(data.environmentalImmune);
 
-        if (data.initialCoinCount >= 0)
-            role.setInitialCoinCount(data.initialCoinCount);
+        role.setInitialCoinCount(data.initialCoinCount >= 0 ? data.initialCoinCount : -1);
         if (data.noCoinSystem != null)
             role.setNoCoinSystem(data.noCoinSystem);
         if (data.cannotEarnCoinFromKills != null)
@@ -684,6 +801,54 @@ public class CustomRoleLoader {
             role.setCanIncreaseSurvivingInnocents(data.canIncreaseSurvivingInnocents);
         if (data.canIncreaseSurvivingKillers != null)
             role.setCanIncreaseSurvivingKillers(data.canIncreaseSurvivingKillers);
+        if (data.cannotAppearInCommandBlockEvent != null)
+            role.setCannotAppearInCommandBlockEvent(data.cannotAppearInCommandBlockEvent);
+
+        // 回合随机事件（万分比 0..10000）
+        boolean hasRoundStart = (data.roundEventStartCommands != null && !data.roundEventStartCommands.isEmpty())
+                || (data.roundEventStartFunction != null && !data.roundEventStartFunction.isBlank());
+        boolean hasRoundEnd = (data.roundEventEndCommands != null && !data.roundEventEndCommands.isEmpty())
+                || (data.roundEventEndFunction != null && !data.roundEventEndFunction.isBlank());
+        if (data.roundEventChance > 0 && (hasRoundStart || hasRoundEnd)) {
+            final List<String> startCmds = new ArrayList<>(safeList(data.roundEventStartCommands));
+            final String startFn = data.roundEventStartFunction;
+            final List<String> endCmds = new ArrayList<>(safeList(data.roundEventEndCommands));
+            final String endFn = data.roundEventEndFunction;
+            role.setEventEnableChance(
+                    level -> executeLevelCommandsAndFunction(level, startCmds, startFn),
+                    level -> executeLevelCommandsAndFunction(level, endCmds, endFn),
+                    Math.min(10000, data.roundEventChance));
+        }
+
+        // 多被动模块（RolePassive 注册）
+        if (data.passiveModules != null && !data.passiveModules.isEmpty()) {
+            List<RolePassive.Definition> pDefs = new ArrayList<>();
+            for (int pi = 0; pi < data.passiveModules.size(); pi++) {
+                CustomRoleData.PassiveModuleData pm = data.passiveModules.get(pi);
+                if (pm == null) continue;
+                boolean hasPassiveAction = (pm.commands != null && !pm.commands.isEmpty())
+                        || (pm.functionId != null && !pm.functionId.isBlank());
+                if (!hasPassiveAction) continue;
+                final List<String> pCmds = new ArrayList<>(safeList(pm.commands));
+                final String pFn = pm.functionId == null ? "" : pm.functionId.trim();
+                final boolean reqAlive = pm.requireAlive;
+                ResourceLocation passiveId = ResourceLocation.fromNamespaceAndPath(
+                        id.getNamespace(), id.getPath() + "_passive_" + pi);
+                String nameKey = (pm.name == null || pm.name.isBlank())
+                        ? "passive.sre.custom_role." + pi : pm.name;
+                pDefs.add(RolePassive.passive(passiveId, nameKey, Math.max(1, pm.intervalTicks), player -> {
+                    if (reqAlive && !GameUtils.isPlayerAliveAndSurvival(player)) {
+                        return;
+                    }
+                    CustomNormalRole.runCommandsAndFunction(pCmds, pFn, player, Map.of());
+                }));
+            }
+            if (!pDefs.isEmpty()) {
+                RolePassive.register(role, pDefs.toArray(new RolePassive.Definition[0]));
+            }
+        }
+
+        registerShieldBrokenHandlerIfNeeded();
 
         // 互斥和绑定生成（需要在所有角色注册完成后处理，这里只存储引用）
         // 这些将在 postInit 中处理
@@ -710,7 +875,7 @@ public class CustomRoleLoader {
             }
         }
 
-        // 技能（支持单技能 / 多技能切换）
+        // 技能（支持单技能 / 多技能切换 / 目标选取 / 潜行技能 / 开关技能 / 粒子与定时护盾 / 数据包 .mcfunction）
         if (data.enableAbility) {
             List<CustomRoleData.SkillData> skills = data.getEffectiveSkills();
             String skillNs = role.identifier().getNamespace();
@@ -718,65 +883,164 @@ public class CustomRoleLoader {
             List<RoleSkill.Definition> skillDefs = new ArrayList<>();
             for (int si = 0; si < skills.size(); si++) {
                 final CustomRoleData.SkillData sd = skills.get(si);
-                SRE.LOGGER.info("[CustomRole] Registering skill module #{} '{}' for role {} (commands={}, delayed={})",
-                        si, sd.name, data.englishId, sd.commands.size(), sd.delayedCommands.size());
-                final List<String> commands = new ArrayList<>(sd.commands);
-                final List<String> delayedCommands = new ArrayList<>(sd.delayedCommands);
+                SRE.LOGGER.info("[CustomRole] Registering skill module #{} '{}' for role {} (commands={}, fn='{}')",
+                        si, sd.name, data.englishId, sd.commands.size(), sd.functionId);
+                final List<String> commands = new ArrayList<>(safeList(sd.commands));
+                final List<String> delayedCommands = new ArrayList<>(safeList(sd.delayedCommands));
+                final List<String> toggleOffCommands = new ArrayList<>(safeList(sd.toggleOffCommands));
+                final String functionId = sd.functionId == null ? "" : sd.functionId.trim();
+                final String delayedFunctionId = sd.delayedFunctionId == null ? "" : sd.delayedFunctionId.trim();
+                final String toggleOffFunctionId = sd.toggleOffFunctionId == null ? "" : sd.toggleOffFunctionId.trim();
                 final int cooldownSeconds = sd.cooldownSeconds;
                 final int delaySeconds = sd.delaySeconds;
+                final int costCoins = Math.max(0, sd.costCoins);
+                final float costMood = Math.max(0.0F, sd.costMood);
+                final int maxUsesPerRound = sd.maxUsesPerRound;
+                final String castSound = sd.castSound == null ? "" : sd.castSound.trim();
+                final String castParticle = sd.castParticle == null ? "" : sd.castParticle.trim();
+                final int castParticleCount = Math.max(1, Math.min(200, sd.castParticleCount));
+                final int shieldLayers = Math.max(0, Math.min(20, sd.grantTimedArmorLayers));
+                final int shieldSeconds = Math.max(0, sd.grantTimedArmorSeconds);
+                final boolean requireTarget = sd.requireTarget;
+                final double maxTargetRangeSq = sd.maxTargetRange > 0 ? sd.maxTargetRange * sd.maxTargetRange : -1.0D;
+                final boolean toggleable = sd.toggleable;
+                final String skillLabel = sd.name == null ? "" : sd.name;
 
                 ResourceLocation customSkillId = ResourceLocation.fromNamespaceAndPath(
                         skillNs, skillPath + "_ability_" + si);
-                // 记录「技能 id -> 模块显示名」，供 HUD / 切换提示精确显示当前选中的技能名
-                skillDisplayNames.put(customSkillId,
-                        sd.name == null ? "" : sd.name);
-                skillDefs.add(RoleSkill.skill(
+                final String toggleKey = customSkillId.toString();
+                skillDisplayNames.put(customSkillId, skillLabel);
+                RoleSkill.Builder builder = RoleSkill.skill(
                         customSkillId,
-                        sd.name == null || sd.name.isEmpty() ? "skill.sre.custom_role.ability" : sd.name,
+                        skillLabel.isEmpty() ? "skill.sre.custom_role.ability" : skillLabel,
                         context -> {
                             ServerPlayer player = context.player();
-                            // 死亡/旁观者不能使用技能；若角色设置了 canUseSkillWhileSpectator 则允许旁观者释放
                             if (player.isSpectator() && !role.canUseSkillWhileSpectator()) {
                                 return false;
                             }
                             SREAbilityPlayerComponent ability = SREAbilityPlayerComponent.KEY.get(player);
 
+                            if (toggleable && !context.skillReady()) {
+                                CustomNormalRoleState state = RoleData.getNullable(CustomNormalRoleState.class, player);
+                                if (state != null && state.activeToggles.remove(toggleKey)) {
+                                    state.sync();
+                                    CustomNormalRole.runCommandsAndFunction(
+                                            toggleOffCommands, toggleOffFunctionId, player, Map.of("<skill>", skillLabel));
+                                    return true;
+                                }
+                            }
+
                             if (ability.cooldown > 0) {
                                 return false;
                             }
 
-                            // 执行即时指令（支持 @a @p @r @s 选择器）
-                            for (String cmd : commands) {
-                                executeConfiguredCommand(cmd, player);
+                            ServerPlayer targetPlayer = null;
+                            if (requireTarget) {
+                                targetPlayer = context.getTargetAsPlayer();
+                                if (targetPlayer == null || (maxTargetRangeSq > 0 && player.distanceToSqr(targetPlayer) > maxTargetRangeSq)) {
+                                    context.displayNoTargetMessage();
+                                    return false;
+                                }
                             }
 
-                            // 延迟执行指令
-                            if (!delayedCommands.isEmpty() && delaySeconds > 0) {
+                            if (costCoins > 0) {
+                                SREPlayerShopComponent shopComp = SREPlayerShopComponent.KEY.get(player);
+                                if (shopComp.balance < costCoins) {
+                                    player.displayClientMessage(Component.translatable("sre.custom_role.skill.no_coins", costCoins), true);
+                                    return false;
+                                }
+                            }
+                            if (costMood > 0.0F) {
+                                SREPlayerMoodComponent moodComp = SREPlayerMoodComponent.KEY.get(player);
+                                if (moodComp.getMood() < costMood) {
+                                    player.displayClientMessage(Component.translatable("sre.custom_role.skill.no_mood"), true);
+                                    return false;
+                                }
+                            }
+
+                            if (costCoins > 0) {
+                                SREPlayerShopComponent.KEY.get(player).addToBalance(-costCoins);
+                            }
+                            if (costMood > 0.0F) {
+                                SREPlayerMoodComponent moodComp = SREPlayerMoodComponent.KEY.get(player);
+                                moodComp.setMood(moodComp.getMood() - costMood);
+                            }
+                            if (toggleable) {
+                                CustomNormalRoleState state = RoleData.getNullable(CustomNormalRoleState.class, player);
+                                if (state != null) {
+                                    state.activeToggles.add(toggleKey);
+                                    state.sync();
+                                }
+                            }
+                            if (!castSound.isEmpty()) {
+                                ResourceLocation soundRl = ResourceLocation.tryParse(castSound);
+                                if (soundRl != null) {
+                                    BuiltInRegistries.SOUND_EVENT.getOptional(soundRl).ifPresent(se ->
+                                            player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
+                                                    se, SoundSource.PLAYERS, 1.0F, 1.0F));
+                                }
+                            }
+                            if (!castParticle.isEmpty()) {
+                                ResourceLocation pRl = ResourceLocation.tryParse(castParticle);
+                                if (pRl != null) {
+                                    BuiltInRegistries.PARTICLE_TYPE.getOptional(pRl).ifPresent(pt -> {
+                                        if (pt instanceof ParticleOptions opts) {
+                                            player.serverLevel().sendParticles(opts, player.getX(), player.getY() + 1.0D,
+                                                    player.getZ(), castParticleCount, 0.35D, 0.45D, 0.35D, 0.05D);
+                                        }
+                                    });
+                                }
+                            }
+                            if (shieldLayers > 0 && shieldSeconds > 0) {
+                                SREArmorPlayerComponent.KEY.get(player).addTimedArmor(
+                                        shieldLayers, shieldSeconds * 20, true, data.initialArmorBartenderVisible);
+                            }
+
+                            Map<String, String> tokens = targetPlayer != null
+                                    ? Map.of("<target>", targetPlayer.getGameProfile().getName(), "<skill>", skillLabel)
+                                    : Map.of("<skill>", skillLabel);
+
+                            CustomNormalRole.runCommandsAndFunction(commands, functionId, player, tokens);
+
+                            if ((!delayedCommands.isEmpty() || !delayedFunctionId.isEmpty()) && delaySeconds > 0) {
                                 final UUID playerUuid = player.getUUID();
                                 final ServerLevel level = player.serverLevel();
                                 GameUtils.serverTaskQueue
                                         .add(new ServerTaskInfoClasses.SchedulerTask(delaySeconds * 20, () -> {
-                                            ServerPlayer target = level.getServer().getPlayerList()
+                                            ServerPlayer delayedTarget = level.getServer().getPlayerList()
                                                     .getPlayer(playerUuid);
-                                            if (target == null
-                                                    || !GameUtils.isPlayerAliveAndSurvivalIgnoreShitSplit(target))
+                                            if (delayedTarget == null
+                                                    || !GameUtils.isPlayerAliveAndSurvivalIgnoreShitSplit(delayedTarget))
                                                 return;
-                                            for (String cmd : delayedCommands) {
-                                                executeConfiguredCommand(cmd, target);
-                                            }
+                                            CustomNormalRole.runCommandsAndFunction(
+                                                    delayedCommands, delayedFunctionId, delayedTarget, tokens);
                                         }));
                             }
 
                             return true;
                         }).cooldownSeconds(cooldownSeconds)
-                        .recordName(Component.literal(sd.name)).build());
+                        .recordName(Component.literal(skillLabel));
+                if (maxUsesPerRound > 0) {
+                    builder.charges(maxUsesPerRound);
+                }
+                if (sd.requireTarget) {
+                    builder.withTarget(true);
+                }
+                if (sd.requireSneak) {
+                    builder.shifted(true);
+                }
+                if (sd.toggleable) {
+                    builder.toggleable(true);
+                }
+                if (sd.announceCast) {
+                    builder.announceToSelf(true);
+                }
+                skillDefs.add(builder.build());
 
-                // 存储技能初始冷却（游戏开始后首次分配角色时按技能分别应用）
                 if (sd.initialCooldownSeconds > 0) {
                     initialCooldownMap.put(customSkillId, sd.initialCooldownSeconds * 20);
                 }
             }
-            // 收集齐所有技能模块后，一次性注册（避免 RoleSkill.register 覆盖式 put 丢掉前面的技能）
             if (!skillDefs.isEmpty()) {
                 RoleSkill.register(role, skillDefs.toArray(new RoleSkill.Definition[0]));
             }
@@ -795,7 +1059,7 @@ public class CustomRoleLoader {
                 allGameEnd.addAll(mod.gameEndCommands);
             }
         }
-        if (!allGameEnd.isEmpty()) {
+        if (!allGameEnd.isEmpty() || (data.gameEndFunction != null && !data.gameEndFunction.isBlank())) {
             gameEndCommandsByRoleId.put(data.englishId, allGameEnd);
             registerGameEndHandlerIfNeeded();
         }
@@ -828,10 +1092,65 @@ public class CustomRoleLoader {
                 key = key.substring(key.lastIndexOf('/') + 1); // 去掉路径前缀
             }
             List<String> cmds = gameEndCommandsByRoleId.get(key);
-            if (cmds == null)
+            CustomRoleData cd = loadedRoles.get(key);
+            String fn = cd != null ? cd.gameEndFunction : "";
+            if ((cmds == null || cmds.isEmpty()) && (fn == null || fn.isBlank()))
                 continue;
-            for (String cmd : cmds) {
-                executeConfiguredCommand(cmd, player);
+            CustomNormalRole.runCommandsAndFunction(cmds, fn, player, Map.of());
+        }
+    }
+
+    private static void registerShieldBrokenHandlerIfNeeded() {
+        if (shieldBrokenHandlerRegistered) {
+            return;
+        }
+        shieldBrokenHandlerRegistered = true;
+        OnShieldBroken.EVENT.register((victim, killer) -> {
+            if (!(victim instanceof ServerPlayer sp) || sp.level().isClientSide()) {
+                return;
+            }
+            SRERole role = SREGameWorldComponent.KEY.get(sp.level()).getRole(sp);
+            if (role instanceof CustomNormalRole) {
+                CustomRoleData cd = getCustomRoleData(role.identifier().getPath());
+                if (cd != null && ((cd.onShieldBrokenCommands != null && !cd.onShieldBrokenCommands.isEmpty())
+                        || (cd.onShieldBrokenFunction != null && !cd.onShieldBrokenFunction.isBlank()))) {
+                    String killerName = killer != null ? killer.getGameProfile().getName() : "";
+                    CustomNormalRole.runCommandsAndFunction(
+                            cd.onShieldBrokenCommands, cd.onShieldBrokenFunction, sp, Map.of("<killer>", killerName));
+                }
+            }
+        });
+    }
+
+    private static void executeLevelCommandsAndFunction(ServerLevel level, List<String> cmds, String fnId) {
+        if (level == null || level.getServer() == null) return;
+        MinecraftServer server = level.getServer();
+        if (cmds != null) {
+            for (String raw : cmds) {
+                if (raw == null || raw.isBlank()) continue;
+                String cmd = raw.trim().startsWith("/") ? raw.trim().substring(1) : raw.trim();
+                if (cmd.isBlank()) continue;
+                try {
+                    server.getCommands().performPrefixedCommand(
+                            server.createCommandSourceStack().withPermission(SREConfig.instance().customRolePermission)
+                                    .withSuppressedOutput().withLevel(level),
+                            cmd);
+                } catch (Exception e) {
+                    SRE.LOGGER.warn("[CustomRole] Level command '{}' failed: {}", cmd, e.getMessage());
+                }
+            }
+        }
+        if (fnId != null && !fnId.isBlank()) {
+            ResourceLocation rl = ResourceLocation.tryParse(fnId.trim());
+            if (rl != null) {
+                try {
+                    server.getCommands().performPrefixedCommand(
+                            server.createCommandSourceStack().withPermission(SREConfig.instance().customRolePermission)
+                                    .withSuppressedOutput().withLevel(level),
+                            "function " + rl);
+                } catch (Exception e) {
+                    SRE.LOGGER.warn("[CustomRole] Level function '{}' failed: {}", rl, e.getMessage());
+                }
             }
         }
     }
@@ -840,15 +1159,13 @@ public class CustomRoleLoader {
      * 后期处理：设置互斥、绑定生成、地图限制等
      */
     public static void postInit() {
-        CustomRoleConfig config = CustomRoleConfig.getInstance();
-
-        for (CustomRoleData data : config.roles) {
+        for (CustomRoleData data : new ArrayList<>(loadedRoles.values())) {
             SRERole role = registeredRoles.get(data.englishId);
             if (role == null)
                 continue;
 
             // 双向互斥
-            for (String oppId : data.twoWayOpposingJobs) {
+            for (String oppId : safeList(data.twoWayOpposingJobs)) {
                 SRERole oppRole = findRole(oppId);
                 if (oppRole != null) {
                     role.addTwoWayOpposingRole(oppRole);
@@ -856,7 +1173,7 @@ public class CustomRoleLoader {
             }
 
             // 单向互斥
-            for (String oppId : data.opposingJobs) {
+            for (String oppId : safeList(data.opposingJobs)) {
                 SRERole oppRole = findRole(oppId);
                 if (oppRole != null) {
                     role.addOpposingRole(oppRole);
@@ -867,17 +1184,17 @@ public class CustomRoleLoader {
             if (data.clearOccupationRoles) {
                 role.clearOccupationRole();
             }
-            for (String removeId : data.removeOccupationRoles) {
+            for (String removeId : safeList(data.removeOccupationRoles)) {
                 SRERole other = findRole(removeId);
                 if (other != null) {
                     role.removeOccupationRole(other);
                 }
             }
 
-            // 绑定生成
-            for (String bindId : data.bindWithRoles) {
+            // 绑定生成（去重，避免增量重载重复添加到 ArrayList）
+            for (String bindId : safeList(data.bindWithRoles)) {
                 SRERole bindRole = findRole(bindId);
-                if (bindRole != null) {
+                if (bindRole != null && !role.occupationRoles.contains(bindRole)) {
                     Harpymodloader.addOccupationRole(role, bindRole);
                 }
             }
@@ -958,14 +1275,43 @@ public class CustomRoleLoader {
     }
 
     private static SRERole findRole(String roleId) {
-        // Try as ResourceLocation
-        ResourceLocation id;
-        if (roleId.contains(":")) {
-            id = ResourceLocation.parse(roleId);
-        } else {
-            id = SRE.id(roleId);
+        if (roleId == null || roleId.isBlank()) {
+            return null;
         }
-        return TMMRoles.ROLES.get(id);
+        String trimmed = roleId.trim();
+        ResourceLocation parsed = ResourceLocation.tryParse(trimmed);
+        if (parsed != null) {
+            SRERole exact = TMMRoles.ROLES.get(parsed);
+            if (exact != null) {
+                return exact;
+            }
+            SRERole byParsedPath = TMMRoles.getRoleByPath(parsed.getPath());
+            if (byParsedPath != null) {
+                return byParsedPath;
+            }
+        }
+        String path = trimmed.contains(":") ? trimmed.substring(trimmed.indexOf(':') + 1) : trimmed;
+        String lowerPath = path.toLowerCase(Locale.ROOT);
+        SRERole byPath = TMMRoles.getRoleByPath(lowerPath);
+        if (byPath != null) {
+            return byPath;
+        }
+        SRERole custom = TMMRoles.ROLES.get(ResourceLocation.fromNamespaceAndPath("customrole", lowerPath));
+        if (custom != null) {
+            return custom;
+        }
+        SRERole sre = TMMRoles.ROLES.get(SRE.id(lowerPath));
+        if (sre != null) {
+            return sre;
+        }
+        for (SRERole candidate : TMMRoles.ROLES.values()) {
+            if (candidate != null && candidate.identifier() != null
+                    && (candidate.identifier().toString().equalsIgnoreCase(trimmed)
+                            || candidate.identifier().getPath().equalsIgnoreCase(path))) {
+                return candidate;
+            }
+        }
+        return null;
     }
 
     /** 按「完整 id 或路径」查找修饰符。 */
@@ -1675,13 +2021,45 @@ public class CustomRoleLoader {
         return entry.cooldownSeconds >= 0 ? entry.cooldownSeconds : defaultCooldownSeconds(entry.type);
     }
 
-    private static void executeConfiguredCommand(String cmd, net.minecraft.world.entity.player.Player player) {
+    private static void registerKilledBodyVaporizeHandlerIfNeeded() {
+        if (killedBodyVaporizeHandlerRegistered) {
+            return;
+        }
+        killedBodyVaporizeHandlerRegistered = true;
+        OnPlayerDeathWithBody.EVENT.register((victim, killer, reason, body) -> {
+            if (killer == null || body == null || killer.level().isClientSide()) {
+                return;
+            }
+            SRERole role = SREGameWorldComponent.KEY.get(killer.level()).getRole(killer);
+            if (role instanceof CustomNormalRole) {
+                CustomRoleData cd = getCustomRoleData(role.identifier().getPath());
+                if (cd != null && cd.vaporizeKilledBody) {
+                    body.discard();
+                }
+            }
+        });
+    }
+
+    public static void executeConfiguredCommand(String cmd, net.minecraft.world.entity.player.Player player) {
+        executeConfiguredCommand(cmd, player, Map.of());
+    }
+
+    public static void executeConfiguredCommand(String cmd, net.minecraft.world.entity.player.Player player,
+            Map<String, String> extraTokens) {
         if (!(player instanceof ServerPlayer serverPlayer) || serverPlayer.getServer() == null || cmd == null
                 || cmd.isBlank()) {
             return;
         }
 
-        String processed = processCommandSelectors(cmd
+        String raw = cmd;
+        if (extraTokens != null && !extraTokens.isEmpty()) {
+            for (Map.Entry<String, String> entry : extraTokens.entrySet()) {
+                if (entry.getKey() != null && entry.getValue() != null) {
+                    raw = raw.replace(entry.getKey(), entry.getValue());
+                }
+            }
+        }
+        String processed = processCommandSelectors(raw
                 .replace("<player>", serverPlayer.getGameProfile().getName())
                 .replace("~ ~ ~", String.format("%.1f %.1f %.1f",
                         serverPlayer.getX(), serverPlayer.getY(), serverPlayer.getZ())),

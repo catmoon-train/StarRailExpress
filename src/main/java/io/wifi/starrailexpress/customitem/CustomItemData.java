@@ -18,7 +18,6 @@ package io.wifi.starrailexpress.customitem;
 import com.google.gson.Gson;
 import com.google.gson.annotations.SerializedName;
 import io.wifi.starrailexpress.api.RoleTeam;
-import io.wifi.starrailexpress.game.GameConstants;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
@@ -42,12 +41,18 @@ public class CustomItemData {
 
     /** 默认枪械开火音效（左轮手枪开火）。 */
     public static final String DEFAULT_FIRE_SOUND = "starrailexpress:item.revolver.shoot";
+    public static final String DEFAULT_LETHAL_DEATH_REASON = "starrailexpress:revolver_shot";
+    public static final String DEFAULT_KILL_DEATH_REASON = "starrailexpress:general_attack";
 
     // ==================== 基础数据 ====================
 
     /** 物品编号（英文，供指令 {@code /sre:give item <id>} 获取）。 */
     @SerializedName("id")
     public String id = "";
+
+    /** 来源标记（如 {@code world} 或 {@code datapack:<pack>/<path>}）。 */
+    @SerializedName("sourcePack")
+    public String sourcePack = "";
 
     /** 物品显示名称。 */
     @SerializedName("displayName")
@@ -113,6 +118,87 @@ public class CustomItemData {
     /** 是否手持时不可见（与项目内「大侦探的笔记」「占卜师的水晶球」同类效果）。 */
     @SerializedName("invisibleInHand")
     public boolean invisibleInHand = false;
+
+    /** 最大堆叠数量（1..64；有耐久或枪械弹药时强制为 1）。 */
+    @SerializedName("maxStackSize")
+    public int maxStackSize = 1;
+
+    /** 是否显示附魔光效。 */
+    @SerializedName("enchantmentGlint")
+    public boolean enchantmentGlint = false;
+
+    /** 掉落物是否发光高亮。 */
+    @SerializedName("glowOnDrop")
+    public boolean glowOnDrop = false;
+
+    /** 通用使用音效 / 音量 / 音调。 */
+    @SerializedName("useSound")
+    public String useSound = "";
+
+    @SerializedName("useSoundVolume")
+    public float useSoundVolume = 1.0F;
+
+    @SerializedName("useSoundPitch")
+    public float useSoundPitch = 1.0F;
+
+    /** 通用使用粒子效果与单次粒子数量。 */
+    @SerializedName("useParticle")
+    public String useParticle = "";
+
+    @SerializedName("useParticleCount")
+    public int useParticleCount = 12;
+
+    /** 使用后心情(san)值变化（-1.0 ~ 1.0）。 */
+    @SerializedName("moodDelta")
+    public float moodDelta = 0.0F;
+
+    /** 使用前所需最低金币数；与使用后金币变化量（可正可负）。 */
+    @SerializedName("requireCoins")
+    public int requireCoins = 0;
+
+    @SerializedName("coinDelta")
+    public int coinDelta = 0;
+
+    /** 主/副手持有时被动生效的药水效果。 */
+    @SerializedName("holdEffects")
+    public List<EffectData> holdEffects = new ArrayList<>();
+
+    /** 放在背包（任意栏位）时被动生效的药水效果。 */
+    @SerializedName("inventoryEffects")
+    public List<EffectData> inventoryEffects = new ArrayList<>();
+
+    /** 手持周期指令触发间隔（tick）与指令列表。 */
+    @SerializedName("holdTickInterval")
+    public int holdTickInterval = 20;
+
+    @SerializedName("holdTickCommands")
+    public List<String> holdTickCommands = new ArrayList<>();
+
+    /** 潜行（Shift+右键）第二功能。 */
+    @SerializedName("enableSneakUse")
+    public boolean enableSneakUse = false;
+
+    @SerializedName("sneakCommands")
+    public List<String> sneakCommands = new ArrayList<>();
+
+    @SerializedName("sneakCooldownTicks")
+    public int sneakCooldownTicks = 0;
+
+    @SerializedName("sneakConsumeItem")
+    public boolean sneakConsumeItem = false;
+
+    /** 右键玩家触发（非手铐类专用扩展交互）。 */
+    @SerializedName("enableEntityInteract")
+    public boolean enableEntityInteract = false;
+
+    @SerializedName("entityInteractCommands")
+    public List<String> entityInteractCommands = new ArrayList<>();
+
+    @SerializedName("entityInteractCooldownTicks")
+    public int entityInteractCooldownTicks = 0;
+
+    @SerializedName("entityInteractConsumeItem")
+    public boolean entityInteractConsumeItem = false;
 
     /** 物品性质（单选）。 */
     @SerializedName("kind")
@@ -262,7 +348,14 @@ public class CustomItemData {
      * 这种情况服务端 {@code executeBasic} 什么都不做，所以客户端不该摆臂。
      */
     public boolean basicDoesNothing() {
-        return (commands == null || commands.isEmpty()) && cooldownTicks <= 0 && !consumeItem;
+        return (commands == null || commands.isEmpty())
+                && cooldownTicks <= 0
+                && !consumeItem
+                && moodDelta == 0.0F
+                && coinDelta == 0
+                && (useSound == null || useSound.isBlank())
+                && (useParticle == null || useParticle.isBlank())
+                && !enableSneakUse;
     }
 
     // ==================== 性质：蓄力道具 ====================
@@ -453,7 +546,7 @@ public class CustomItemData {
 
     /** 命中致死使用的死亡原因（默认「左轮手枪」）。 */
     @SerializedName("lethalDeathReason")
-    public String lethalDeathReason = GameConstants.DeathReasons.REVOLVER.toString();
+    public String lethalDeathReason = DEFAULT_LETHAL_DEATH_REASON;
 
     /**
      * 旧字段「命中是否致死」（只用于兼容老配置，不再写回 JSON）。
@@ -509,6 +602,14 @@ public class CustomItemData {
     @SerializedName("fireButton")
     public String fireButton = FireButton.RIGHT.name();
 
+    /** 枪械最大穿透目标数（1 = 不穿透，>1 可穿透多个目标）。 */
+    @SerializedName("maxPierceTargets")
+    public int maxPierceTargets = 1;
+
+    /** 枪械命中目标时附加的药水效果。 */
+    @SerializedName("gunHitEffects")
+    public List<EffectData> gunHitEffects = new ArrayList<>();
+
     // ==================== 性质：特殊原版物品 ====================
 
     /** 原版攻击速度（写入攻击速度属性修饰）。 */
@@ -552,7 +653,7 @@ public class CustomItemData {
 
     /** 削减至 0 时使用的死亡原因。 */
     @SerializedName("killDeathReason")
-    public String killDeathReason = GameConstants.DeathReasons.GENERAL_ATTACK.toString();
+    public String killDeathReason = DEFAULT_KILL_DEATH_REASON;
 
     /** 被该物品攻击的玩家执行的指令。 */
     @SerializedName("victimCommands")
@@ -561,6 +662,10 @@ public class CustomItemData {
     /** 攻击者左键命中玩家时，攻击者执行的指令。 */
     @SerializedName("attackerHitCommands")
     public List<String> attackerHitCommands = new ArrayList<>();
+
+    /** 左键命中造成伤害时，为攻击者恢复的虚拟血量。 */
+    @SerializedName("lifestealVirtualHealth")
+    public int lifestealVirtualHealth = 0;
 
     // ==================== 性质：食物道具 ====================
 
@@ -1014,6 +1119,9 @@ public class CustomItemData {
             id = "";
         }
         id = id.trim().toLowerCase();
+        if (sourcePack == null) {
+            sourcePack = "";
+        }
         if (displayName == null) {
             displayName = "";
         }
@@ -1126,7 +1234,7 @@ public class CustomItemData {
         useOnlyTeams = safeList(useOnlyTeams);
         useOnlyTeams.removeIf(team -> team == null || team.isBlank());
         if (lethalDeathReason == null || lethalDeathReason.isBlank()) {
-            lethalDeathReason = GameConstants.DeathReasons.REVOLVER.toString();
+            lethalDeathReason = DEFAULT_LETHAL_DEATH_REASON;
         }
         // 老配置的「命中是否致死」= 触发最终效果时致死：并入 lethalOnFinal（两个新开关都关着时才迁移）
         if (legacyLethalOnHit != null) {
@@ -1136,10 +1244,32 @@ public class CustomItemData {
             legacyLethalOnHit = null;
         }
         if (killDeathReason == null || killDeathReason.isBlank()) {
-            killDeathReason = GameConstants.DeathReasons.GENERAL_ATTACK.toString();
+            killDeathReason = DEFAULT_KILL_DEATH_REASON;
         }
 
         cooldownTicks = clamp(cooldownTicks, 0, 20 * 60 * 10);
+        maxStackSize = clamp(maxStackSize, 1, 64);
+        if (useSound == null) useSound = "";
+        useSound = useSound.trim();
+        useSoundVolume = (float) clampDouble(useSoundVolume, 0.0D, 4.0D);
+        useSoundPitch = (float) clampDouble(useSoundPitch, 0.5D, 2.0D);
+        if (useParticle == null) useParticle = "";
+        useParticle = useParticle.trim();
+        useParticleCount = clamp(useParticleCount, 0, 100);
+        moodDelta = (float) clampDouble(moodDelta, -1.0D, 1.0D);
+        requireCoins = clamp(requireCoins, 0, 100000);
+        coinDelta = clamp(coinDelta, -100000, 100000);
+        if (holdEffects == null) holdEffects = new ArrayList<>();
+        if (inventoryEffects == null) inventoryEffects = new ArrayList<>();
+        holdTickInterval = clamp(holdTickInterval, 1, 12000);
+        holdTickCommands = safeList(holdTickCommands);
+        sneakCommands = safeList(sneakCommands);
+        sneakCooldownTicks = clamp(sneakCooldownTicks, 0, 12000);
+        entityInteractCommands = safeList(entityInteractCommands);
+        entityInteractCooldownTicks = clamp(entityInteractCooldownTicks, 0, 12000);
+        maxPierceTargets = clamp(maxPierceTargets, 1, 16);
+        if (gunHitEffects == null) gunHitEffects = new ArrayList<>();
+        lifestealVirtualHealth = clamp(lifestealVirtualHealth, 0, 100);
         chargeTicks = clamp(chargeTicks, 1, 20 * 60 * 10);
         coneAngle = clampDouble(coneAngle, 1.0, 360.0);
         range = clampDouble(range, 0.0, 256.0);

@@ -16,8 +16,15 @@
 package io.wifi.starrailexpress.client.network;
 
 import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.customcontent.CustomContentReload;
 import io.wifi.starrailexpress.synccontent.ContentChannel;
 import io.wifi.starrailexpress.synccontent.ContentDataS2CPayload;
+import io.wifi.starrailexpress.synccontent.ContentDiffDataS2CPayload;
+import io.wifi.starrailexpress.synccontent.ContentDiffRequestC2SPayload;
+import io.wifi.starrailexpress.synccontent.ContentEditAckS2CPayload;
+import io.wifi.starrailexpress.synccontent.ContentEditC2SPayload;
+import io.wifi.starrailexpress.synccontent.ContentEntryCache;
+import io.wifi.starrailexpress.synccontent.ContentEntryManifest;
 import io.wifi.starrailexpress.synccontent.ContentHandshakeS2CPayload;
 import io.wifi.starrailexpress.synccontent.ContentRequestC2SPayload;
 import io.wifi.starrailexpress.synccontent.SyncCodec;
@@ -25,7 +32,14 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.storage.LevelResource;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BiConsumer;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -36,6 +50,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -72,14 +87,23 @@ public final class ContentSyncClient {
     }
 
     private static final Path CACHE_ROOT = FabricLoader.getInstance().getConfigDir().resolve("sre_sync_cache");
+    private static final ContentEntryCache ENTRY_CACHE = new ContentEntryCache(CACHE_ROOT.resolve("entries"));
 
     private static final Map<ContentChannel, Applier> APPLIERS = new EnumMap<>(ContentChannel.class);
     /** 本次会话已应用的哈希（含空内容的 ""）。 */
     private static final Map<ContentChannel, String> APPLIED_HASHES = new EnumMap<>(ContentChannel.class);
     /** 本次会话已应用的内容（供各系统查询，等价于旧的 getSyncedJson()）。 */
     private static final Map<ContentChannel, String> APPLIED_JSON = new EnumMap<>(ContentChannel.class);
-    /** 正在接收的分块：key = 通道 + 哈希。 */
+    /** 等待差分同步回包的服务端指纹清单。 */
+    private static final Map<ContentChannel, PendingManifest> PENDING_MANIFESTS = new EnumMap<>(ContentChannel.class);
+    /** 正在接收的整通道分块：key = 通道 + 哈希。 */
     private static final Map<String, Assembly> ASSEMBLIES = new HashMap<>();
+    /** 正在接收的差分分块：key = 通道 + manifestHash。 */
+    private static final Map<String, Assembly> DIFF_ASSEMBLIES = new HashMap<>();
+    private static final AtomicLong EDIT_REQ_SEQ = new AtomicLong(1L);
+    private static final Map<Long, BiConsumer<Boolean, String>> PENDING_SAVE_ACKS = new ConcurrentHashMap<>();
+
+    private record PendingManifest(String channelHash, LinkedHashMap<String, String> fingerprints) {}
 
     private ContentSyncClient() {
     }
@@ -96,12 +120,91 @@ public final class ContentSyncClient {
 
     // ==================== 注册 ====================
 
-    /** 注册三个同步包的接收器（客户端初始化时调用一次）。 */
+    /** 注册四个同步包的接收器（客户端初始化时调用一次）。 */
     public static void register() {
         ClientPlayNetworking.registerGlobalReceiver(ContentHandshakeS2CPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> handleHandshake(payload)));
         ClientPlayNetworking.registerGlobalReceiver(ContentDataS2CPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> handleData(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(ContentDiffDataS2CPayload.TYPE, (payload, context) ->
+                context.client().execute(() -> handleDiffData(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(ContentEditAckS2CPayload.TYPE, (payload, context) ->
+                context.client().execute(() -> handleEditAck(payload)));
+    }
+
+    private static void handleEditAck(ContentEditAckS2CPayload payload) {
+        BiConsumer<Boolean, String> cb = PENDING_SAVE_ACKS.remove(payload.requestId());
+        if (cb != null) {
+            cb.accept(payload.success(), payload.message());
+        }
+    }
+
+    /** 保存自定义内容（单人本地写入+重载；联机/局域网 OP 客户端分块发包到服务端保存并联动重载）。 */
+    public static void submitSave(ContentChannel channel, String json, @Nullable BiConsumer<Boolean, String> callback) {
+        Minecraft mc = Minecraft.getInstance();
+        String safeJson = json == null ? "{}" : json;
+        if (channel.supportsEntryDiff()) {
+            ENTRY_CACHE.ingestChannelJson(channel, safeJson);
+        }
+        MinecraftServer singleplayer = mc.getSingleplayerServer();
+        if (singleplayer != null) {
+            try {
+                Path target = singleplayer.getWorldPath(LevelResource.ROOT).resolve(channel.fileName());
+                Files.createDirectories(target.getParent());
+                Files.writeString(target, safeJson, StandardCharsets.UTF_8);
+                singleplayer.execute(() -> {
+                    try {
+                        CustomContentReload.withDependents(singleplayer, channel);
+                    } catch (Exception e) {
+                        SRE.LOGGER.error("[ContentSync] Local reload failed for {}", channel.id(), e);
+                    }
+                });
+                if (callback != null) {
+                    callback.accept(true, "Saved & reloaded locally");
+                }
+            } catch (Exception e) {
+                if (callback != null) {
+                    callback.accept(false, e.getMessage());
+                }
+            }
+            return;
+        }
+        if (mc.getConnection() != null) {
+            if (mc.player == null || !mc.player.hasPermissions(2)) {
+                if (callback != null) {
+                    callback.accept(false, "Requires OP permission (>= 2)");
+                }
+                return;
+            }
+            try {
+                byte[] compressed = SyncCodec.deflate(safeJson);
+                List<byte[]> chunks = ContentEditC2SPayload.splitChunks(compressed);
+                long reqId = EDIT_REQ_SEQ.getAndIncrement();
+                if (callback != null) {
+                    PENDING_SAVE_ACKS.put(reqId, callback);
+                }
+                for (int i = 0; i < chunks.size(); i++) {
+                    ClientPlayNetworking.send(new ContentEditC2SPayload(reqId, channel.id(), i, chunks.size(), chunks.get(i)));
+                }
+            } catch (Exception e) {
+                if (callback != null) {
+                    callback.accept(false, e.getMessage());
+                }
+            }
+            return;
+        }
+        try {
+            Path fallback = FabricLoader.getInstance().getConfigDir().resolve(channel.fileName());
+            Files.createDirectories(fallback.getParent());
+            Files.writeString(fallback, safeJson, StandardCharsets.UTF_8);
+            if (callback != null) {
+                callback.accept(true, "Saved to client config");
+            }
+        } catch (Exception e) {
+            if (callback != null) {
+                callback.accept(false, e.getMessage());
+            }
+        }
     }
 
     /** 注册某通道的应用回调（各系统的客户端网络类在自己 register() 里调用）。 */
@@ -143,8 +246,27 @@ public final class ContentSyncClient {
             }
             String cached = readCache(channel, hash);
             if (cached != null) {
+                if (channel.supportsEntryDiff()) {
+                    ENTRY_CACHE.ingestChannelJson(channel, cached);
+                }
                 apply(channel, hash, cached);
                 continue;
+            }
+            Map<String, String> manifest = payload.entryFingerprints().get(channel.id());
+            if (channel.supportsEntryDiff() && manifest != null && !manifest.isEmpty()) {
+                seedEntryCacheIfEmpty(channel);
+                String assembled = ENTRY_CACHE.assembleIfComplete(channel, manifest);
+                if (assembled != null) {
+                    apply(channel, hash, assembled, true);
+                    continue;
+                }
+                List<String> missing = ENTRY_CACHE.findMissingIds(channel, manifest);
+                if (!missing.isEmpty() && missing.size() < manifest.size()
+                        && missing.size() <= ContentDiffRequestC2SPayload.MAX_IDS_PER_REQUEST) {
+                    PENDING_MANIFESTS.put(channel, new PendingManifest(hash, new LinkedHashMap<>(manifest)));
+                    ClientPlayNetworking.send(new ContentDiffRequestC2SPayload(channel.id(), hash, missing));
+                    continue;
+                }
             }
             ClientPlayNetworking.send(new ContentRequestC2SPayload(channel.id(), hash));
         }
@@ -188,21 +310,66 @@ public final class ContentSyncClient {
             return;
         }
         String key = channel.id() + "@" + hash;
-        Assembly assembly = ASSEMBLIES.get(key);
-        if (assembly == null || assembly.chunks.length != payload.totalChunks()) {
-            assembly = new Assembly(payload.totalChunks());
-            ASSEMBLIES.put(key, assembly);
+        String json = receiveChunkedJson(ASSEMBLIES, key, payload.chunkIndex(), payload.totalChunks(), payload.data());
+        if (json != null) {
+            PENDING_MANIFESTS.remove(channel);
+            apply(channel, hash, json, true);
         }
-        int index = payload.chunkIndex();
-        if (index < 0 || index >= assembly.chunks.length || assembly.chunks[index] != null) {
+    }
+
+    private static void handleDiffData(ContentDiffDataS2CPayload payload) {
+        ContentChannel channel = ContentChannel.byId(payload.channel());
+        if (channel == null || !channel.supportsEntryDiff() || !APPLIERS.containsKey(channel)) {
             return;
         }
-        assembly.chunks[index] = payload.data();
+        String manifestHash = payload.manifestHash() == null ? "" : payload.manifestHash();
+        String diffJson = receiveChunkedJson(DIFF_ASSEMBLIES, channel.id() + "@diff@" + manifestHash,
+                payload.chunkIndex(), payload.totalChunks(), payload.data());
+        if (diffJson == null) {
+            return;
+        }
+        try {
+            Map<String, String> decoded = ContentEntryManifest.decodeDiffEntries(channel, diffJson);
+            ENTRY_CACHE.putEntries(channel, decoded);
+        } catch (Exception e) {
+            SRE.LOGGER.error("[ContentSync] Failed to decode diff entries for {}", channel.id(), e);
+        }
+        PendingManifest pending = PENDING_MANIFESTS.remove(channel);
+        if (pending == null) {
+            return;
+        }
+        String assembled = ENTRY_CACHE.assembleIfComplete(channel, pending.fingerprints());
+        if (assembled != null) {
+            apply(channel, pending.channelHash(), assembled, true);
+        } else {
+            // 若服务端在传输期间重载导致条目变化，兜底拉取一次完整通道内容
+            ClientPlayNetworking.send(new ContentRequestC2SPayload(channel.id(), manifestHash));
+        }
+    }
+
+    @Nullable
+    private static String receiveChunkedJson(Map<String, Assembly> map, String key,
+                                             int index, int totalChunks, byte[] data) {
+        if (totalChunks <= 1) {
+            if (data == null || data.length == 0) {
+                return "";
+            }
+            return inflate(data);
+        }
+        Assembly assembly = map.get(key);
+        if (assembly == null || assembly.chunks.length != totalChunks) {
+            assembly = new Assembly(totalChunks);
+            map.put(key, assembly);
+        }
+        if (index < 0 || index >= assembly.chunks.length || assembly.chunks[index] != null) {
+            return null;
+        }
+        assembly.chunks[index] = data;
         assembly.received++;
         if (assembly.received < assembly.chunks.length) {
-            return;
+            return null;
         }
-        ASSEMBLIES.remove(key);
+        map.remove(key);
         int total = 0;
         for (byte[] chunk : assembly.chunks) {
             total += chunk.length;
@@ -213,9 +380,31 @@ public final class ContentSyncClient {
             System.arraycopy(chunk, 0, merged, offset, chunk.length);
             offset += chunk.length;
         }
-        String json = inflate(merged);
-        if (json != null) {
-            apply(channel, hash, json, true);
+        return inflate(merged);
+    }
+
+    private static void seedEntryCacheIfEmpty(ContentChannel channel) {
+        if (!ENTRY_CACHE.isEmpty(channel)) {
+            return;
+        }
+        Path dir = channelCacheDir(channel);
+        if (Files.isDirectory(dir)) {
+            try (Stream<Path> stream = Files.list(dir)) {
+                stream.filter(Files::isRegularFile).forEach(file -> {
+                    try {
+                        ENTRY_CACHE.ingestChannelJson(channel, Files.readString(file, StandardCharsets.UTF_8));
+                    } catch (IOException ignored) {
+                    }
+                });
+            } catch (IOException ignored) {
+            }
+        }
+        Path localCopy = FabricLoader.getInstance().getConfigDir().resolve(channel.fileName());
+        if (Files.isRegularFile(localCopy)) {
+            try {
+                ENTRY_CACHE.ingestChannelJson(channel, Files.readString(localCopy, StandardCharsets.UTF_8));
+            } catch (IOException ignored) {
+            }
         }
     }
 
@@ -269,6 +458,9 @@ public final class ContentSyncClient {
         APPLIED_JSON.put(channel, content);
         if (persist && hash != null && !hash.isEmpty()) {
             writeCache(channel, hash, content);
+            if (channel.supportsEntryDiff()) {
+                ENTRY_CACHE.ingestChannelJson(channel, content);
+            }
         }
         return true;
     }
@@ -392,11 +584,18 @@ public final class ContentSyncClient {
     public static void clearSession() {
         APPLIED_HASHES.clear();
         APPLIED_JSON.clear();
+        PENDING_MANIFESTS.clear();
         ASSEMBLIES.clear();
+        DIFF_ASSEMBLIES.clear();
+        for (BiConsumer<Boolean, String> cb : PENDING_SAVE_ACKS.values()) {
+            cb.accept(false, "Disconnected");
+        }
+        PENDING_SAVE_ACKS.clear();
     }
 
     /** 清掉全部本地缓存（调试 / 排障用）。 */
     public static void clearDiskCache() {
+        ENTRY_CACHE.clearAll();
         try {
             if (!Files.isDirectory(CACHE_ROOT)) {
                 return;

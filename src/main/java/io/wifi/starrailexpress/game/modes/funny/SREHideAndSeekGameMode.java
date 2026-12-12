@@ -336,7 +336,8 @@ public class SREHideAndSeekGameMode extends SREMurderGameMode {
         }
         // 保底
         for (var p : players) {
-            if (PlayerRoleWeightManager.ForcePlayerTeam.containsKey(p.getUUID()))
+            if (PlayerRoleWeightManager.ForcePlayerTeam.containsKey(p.getUUID())
+                    || FactionCardForcing.hasPending(p.getUUID()))
                 continue;
             var manager = PlayerRoleWeightManager.playerWeights.get(p.getUUID());
             if (manager != null) {
@@ -366,7 +367,9 @@ public class SREHideAndSeekGameMode extends SREMurderGameMode {
         var hashMap = new LinkedHashMap<>(collect);
         List<SRERole> roster = new ArrayList<>(roleAssignments.values());
         expandedRoles.forEach(instance -> roster.add(instance.role()));
-        for (ServerPlayer player : unassignedPlayers.stream().sorted(java.util.Comparator.comparing(ServerPlayer::getUUID)).toList()) {
+        List<ServerPlayer> shuffledForCards = new ArrayList<>(unassignedPlayers);
+        Collections.shuffle(shuffledForCards);
+        for (ServerPlayer player : shuffledForCards) {
             RoleInstance match = FactionCardForcing.findAvailableTarget(player.getUUID(), hashMap.keySet(), roster, serverWorld, players.size());
             if (match == null) {
                 FactionCardForcing.handleRoleFailure(player, player.getUUID());

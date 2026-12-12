@@ -3,13 +3,22 @@ package io.wifi.starrailexpress.station.block;
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.replay.board.ReplayBoardService;
 import io.wifi.starrailexpress.cca.AutoStartComponent;
+import io.wifi.starrailexpress.cca.MapVotingComponent;
 import io.wifi.starrailexpress.cca.ParticipationComponent;
+import io.wifi.starrailexpress.content.vote.RolePoolVote;
+import io.wifi.starrailexpress.game.voting.MapVotingManager;
 import io.wifi.starrailexpress.network.OpenBackpackScreenPayload;
 import io.wifi.starrailexpress.network.OpenProgressionScreenPayload;
 import io.wifi.starrailexpress.network.OpenRoleRosterScreenPayload;
 import io.wifi.starrailexpress.network.OpenSkinScreenPaylod;
+import io.wifi.starrailexpress.network.OpenStationScreenPayload;
 import io.wifi.starrailexpress.network.ShowStatsPayload;
+import io.wifi.starrailexpress.roster.RoleRosterManager;
+import io.wifi.starrailexpress.station.StationInfoService;
+import io.wifi.starrailexpress.station.StationModeVoteService;
 import io.wifi.starrailexpress.station.gen.StationZone;
+import net.exmo.sre.record.MatchRecordService;
+import net.exmo.sre.record.MatchRecordStore;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -25,10 +34,15 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 
-/**
- * 空间站大厅功能方块统一交互调度器（悬浮屏与科幻控制台共用）。
- */
+import java.util.concurrent.ThreadLocalRandom;
+
 public final class StationActions {
+
+    private static final String[] SPACE_DRINKS = {
+            "液态星云拿铁",
+            "极光冰薄荷苏打",
+            "琥珀星尘冷萃"
+    };
 
     private StationActions() {
     }
@@ -68,6 +82,75 @@ public final class StationActions {
                 ServerPlayNetworking.send(player, new OpenRoleRosterScreenPayload(false));
                 return true;
             }
+            case "mode_vote" -> {
+                playTechChime(player, 1.38f);
+                StationModeVoteService.startModeThenMapVote(
+                        player.createCommandSourceStack().withPermission(4), player);
+                return true;
+            }
+            case "role_intro" -> {
+                playTechChime(player, 1.35f);
+                sendStationScreen(player, "role_intro", "全职业百科图鉴");
+                return true;
+            }
+            case "map_intro" -> {
+                playTechChime(player, 1.35f);
+                sendStationScreen(player, "map_intro", "全地图机关详情");
+                return true;
+            }
+            case "map_rotation" -> {
+                playTechChime(player, 1.3f);
+                sendStationScreen(player, "map_rotation", "地图轮换池");
+                return true;
+            }
+            case "role_guess" -> {
+                playTechChime(player, 1.25f);
+                sendStationScreen(player, "role_guess", "阵营身份推理笔记");
+                return true;
+            }
+            case "command_manual" -> {
+                playTechChime(player, 1.3f);
+                sendStationScreen(player, "command_manual", "列车指令速查手册");
+                return true;
+            }
+            case "client_settings" -> {
+                playTechChime(player, 1.25f);
+                sendStationScreen(player, "client_settings", "客户端显示与音效设置");
+                return true;
+            }
+            case "match_records" -> {
+                playTechChime(player, 1.3f);
+                if (MatchRecordStore.isAvailable()) {
+                    MatchRecordService.openListWindow(player, 0, 0);
+                } else {
+                    player.displayClientMessage(
+                            Component.literal("✦ [星穹战绩库] 当前未连接全局数据库，已为您打开个人生涯统计面板。")
+                                    .withStyle(ChatFormatting.YELLOW),
+                            false);
+                    ServerPlayNetworking.send(player, new ShowStatsPayload(player.getUUID()));
+                }
+                return true;
+            }
+            case "newspaper_guide" -> {
+                playTechChime(player, 1.4f);
+                StationInfoService.sendBeginnerGuideNewspaper(player);
+                return true;
+            }
+            case "newspaper_lore" -> {
+                playTechChime(player, 1.35f);
+                StationInfoService.sendStationLoreNewspaper(player);
+                return true;
+            }
+            case "quest_summary" -> {
+                playTechChime(player, 1.28f);
+                StationInfoService.sendPlayerProgressionSummary(player);
+                return true;
+            }
+            case "wallet_info" -> {
+                playTechChime(player, 1.32f);
+                StationInfoService.sendPlayerWalletSummary(player);
+                return true;
+            }
             case "replay_show" -> {
                 playTechChime(player, 1.3f);
                 if (SRE.REPLAY_MANAGER == null) {
@@ -90,6 +173,34 @@ public final class StationActions {
                 }
                 return true;
             }
+            case "replay_clear" -> {
+                playTechChime(player, 1.1f);
+                int cleared = ReplayBoardService.clearScreen(player.serverLevel(), "station_cinema");
+                player.displayClientMessage(
+                        Component.literal("✦ [星穹回放厅] 已清理巨幕回放文本实体 (" + cleared + " 个)。")
+                                .withStyle(ChatFormatting.AQUA),
+                        true);
+                return true;
+            }
+            case "gm_mode_vote" -> {
+                if (!requireOp(player)) return true;
+                playTechChime(player, 1.4f);
+                StationModeVoteService.startModeThenMapVote(
+                        player.createCommandSourceStack().withPermission(4), player);
+                return true;
+            }
+            case "gm_pool_vote" -> {
+                if (!requireOp(player)) return true;
+                playTechChime(player, 1.35f);
+                if (RolePoolVote.isRunning()) {
+                    player.displayClientMessage(
+                            Component.literal("✦ [职业池投票] 当前已有职业池投票正在进行中。").withStyle(ChatFormatting.YELLOW),
+                            true);
+                } else {
+                    runPlayerCommand(player, "tmm:votemap pool");
+                }
+                return true;
+            }
             case "gm_votemap" -> {
                 if (!requireOp(player)) return true;
                 playTechChime(player, 1.4f);
@@ -100,6 +211,44 @@ public final class StationActions {
                 if (!requireOp(player)) return true;
                 playTechChime(player, 1.35f);
                 ServerPlayNetworking.send(player, new OpenRoleRosterScreenPayload(true));
+                return true;
+            }
+            case "gm_roster_random" -> {
+                if (!requireOp(player)) return true;
+                playTechChime(player, 1.42f);
+                RoleRosterManager.setEnabled(true);
+                RoleRosterManager.randomRoster(78, 30, false);
+                broadcast(player.getServer(), Component.literal("✦ [职业轮换] ")
+                        .withStyle(ChatFormatting.AQUA)
+                        .append(Component.literal("管理员已一键刷新轮换池（78 职业 / 30 修饰符）。").withStyle(ChatFormatting.WHITE)));
+                return true;
+            }
+            case "gm_roster_toggle" -> {
+                if (!requireOp(player)) return true;
+                playTechChime(player, 1.25f);
+                boolean next = !RoleRosterManager.isEnabled();
+                RoleRosterManager.setEnabled(next);
+                broadcast(player.getServer(), Component.literal("✦ [职业轮换] ")
+                        .withStyle(ChatFormatting.AQUA)
+                        .append(Component.literal(next ? "已切换为「工作日轮换限制模式」" : "已切换为「周末全职业开放模式」")
+                                .withStyle(next ? ChatFormatting.GREEN : ChatFormatting.GOLD)));
+                return true;
+            }
+            case "gm_vote_pause_toggle" -> {
+                if (!requireOp(player)) return true;
+                playTechChime(player, 1.2f);
+                MapVotingManager manager = MapVotingManager.getInstance();
+                boolean nextPaused = !manager.isVotingSystemPaused();
+                manager.setVotingSystemPaused(nextPaused);
+                player.displayClientMessage(
+                        Component.literal("✦ [投票系统] 已切换为：" + (nextPaused ? "§c已暂停投票" : "§a正常开放投票")),
+                        true);
+                return true;
+            }
+            case "gm_panel" -> {
+                if (!requireOp(player)) return true;
+                playTechChime(player, 1.35f);
+                sendStationScreen(player, "game_manage", "全局游戏管理面板");
                 return true;
             }
             case "gm_stop" -> {
@@ -126,7 +275,7 @@ public final class StationActions {
                 playTechChime(player, 1.4f);
                 boolean joined = ParticipationComponent.KEY.get(player.serverLevel()).toggleParticipating(player);
                 player.displayClientMessage(
-                        Component.literal("✦ [参战状态] 当前已切换为：" + (joined ? "§a参与下局游戏" : "§e暂不参与（观战）")),
+                        Component.literal("✦ [参战状态] 当前已切换为：" + (joined ? "§a参与下局游戏" : "§e暂不参与（观战，注意长时间旁观可能被清理）")),
                         true);
                 return true;
             }
@@ -137,45 +286,77 @@ public final class StationActions {
             }
             case "dining_serve" -> {
                 playTechChime(player, 1.55f);
+                String drink = SPACE_DRINKS[ThreadLocalRandom.current().nextInt(SPACE_DRINKS.length)];
                 player.getFoodData().eat(6, 0.8f);
-                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20 * 30, 0, false, false, true));
+                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20 * 35, 0, false, false, true));
                 player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 20 * 8, 0, false, false, true));
+                boolean gotCoco = StationInfoService.giveCoconutIfAbsent(player);
                 spawnParticles(player, ParticleTypes.END_ROD, 16);
                 player.displayClientMessage(
-                        Component.literal("✦ [星穹餐饮区] 已为您调制「液态星云拿铁」，能量与移速已补充！").withStyle(ChatFormatting.AQUA),
+                        Component.literal("✦ [星穹餐饮区] 已为您调制「" + drink + "」，能量与移速已补充！"
+                                + (gotCoco ? "（附赠 1 枚可食用「星穹冰椰特饮🥥」）" : ""))
+                                .withStyle(ChatFormatting.AQUA),
                         false);
                 return true;
             }
             case "lounge_relax" -> {
                 playTechChime(player, 1.1f);
-                player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 20 * 10, 0, false, false, true));
-                player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 20 * 8, 0, false, false, true));
-                spawnParticles(player, ParticleTypes.SNOWFLAKE, 18);
-                player.displayClientMessage(
-                        Component.literal("✦ [星穹休息区] 重力舒缓场已开启，祝您旅途惬意。").withStyle(ChatFormatting.WHITE),
-                        false);
+                if (player.hasEffect(MobEffects.SLOW_FALLING)) {
+                    player.removeEffect(MobEffects.SLOW_FALLING);
+                    player.removeEffect(MobEffects.JUMP);
+                    player.displayClientMessage(
+                            Component.literal("✦ [星穹休息区] 已恢复标准人工重力。").withStyle(ChatFormatting.GRAY),
+                            true);
+                } else {
+                    player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 20 * 12, 0, false, false, true));
+                    player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 20 * 45, 0, false, false, true));
+                    player.addEffect(new MobEffectInstance(MobEffects.JUMP, 20 * 45, 1, false, false, true));
+                    spawnParticles(player, ParticleTypes.SNOWFLAKE, 20);
+                    player.displayClientMessage(
+                            Component.literal("✦ [星穹休息区] 零重力舒缓场已开启（45s 轻盈漫步 · 再次点击可关闭）。")
+                                    .withStyle(ChatFormatting.AQUA),
+                            true);
+                }
                 return true;
             }
-            case "chess_hint" -> {
+            case "chess_hint", "roulette_guide" -> {
                 playTechChime(player, 1.28f);
                 spawnParticles(player, ParticleTypes.END_ROD, 10);
-                player.displayClientMessage(
-                        Component.literal("✦ [棋牌室] 欢迎来到星穹对弈大厅，可与同伴在圆桌落座休整、交流战术。").withStyle(ChatFormatting.AQUA),
-                        false);
+                player.sendSystemMessage(Component.literal("§6════════ ✦ 棋牌娱乐室 · 恶魔轮盘对战指南 ✦ ════════"));
+                player.sendSystemMessage(Component.literal("§f1. 两名玩家分别坐上同一张轮盘赌桌南北或东西两侧的「对战座椅」。"));
+                player.sendSystemMessage(Component.literal("§f2. 坐好后§b右键赌桌中心§f登记就绪；双方皆就绪后再次右键中心即可开始对局。"));
+                player.sendSystemMessage(Component.literal("§7提示：本区还设有星穹抽奖机与「阵营身份推理笔记」练习终端。"));
                 return true;
             }
             case "train_info" -> {
                 player.level().playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_BELL.value(),
                         SoundSource.BLOCKS, 0.8f, 1.2f);
-                player.displayClientMessage(
-                        Component.literal("✦ [终末星空列车] 正在 1 号星轨月台待命 · 跃迁引擎预热中，随时准备驶向下一片星域。")
-                                .withStyle(ChatFormatting.AQUA),
-                        false);
+                StationInfoService.sendMapPoolDetailChat(player);
                 return true;
             }
             default -> {
                 return false;
             }
+        }
+    }
+
+    private static void sendStationScreen(ServerPlayer player, String screenId, String fallbackName) {
+        if (ServerPlayNetworking.canSend(player, OpenStationScreenPayload.ID)) {
+            ServerPlayNetworking.send(player, new OpenStationScreenPayload(screenId));
+        } else {
+            player.displayClientMessage(
+                    Component.literal("✦ 您的客户端尚未同步「" + fallbackName + "」快捷通道，请通过 ESC/背包菜单打开。")
+                            .withStyle(ChatFormatting.GRAY),
+                    true);
+        }
+    }
+
+    private static void broadcast(MinecraftServer server, Component msg) {
+        if (server == null) {
+            return;
+        }
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            player.sendSystemMessage(msg);
         }
     }
 
@@ -198,7 +379,7 @@ public final class StationActions {
 
     private static void sendDirectoryGuide(ServerPlayer player) {
         player.sendSystemMessage(Component.literal("§b════════ ✦ 终末星空列车 · 空间站导览终端 ✦ ════════"));
-        player.sendSystemMessage(Component.literal("§7设计理念：以「终末列车」为主题，连接星空的未来空间站。点击下方分区即可快捷跃迁："));
+        player.sendSystemMessage(Component.literal("§7点击下方任意分区即可立即跃迁，或站在「星穹跃迁阵」上右键切换目标 / 潜行传送："));
         MutableComponent row1 = Component.empty();
         StationZone[] zones = StationZone.values();
         for (int i = 0; i < zones.length; i++) {
@@ -214,7 +395,9 @@ public final class StationActions {
                 row1 = Component.empty();
             }
         }
-        player.sendSystemMessage(Component.literal("§7提示：站在「星穹传送阵」上潜行或右键，也可直接进行空间跃迁。"));
+        MapVotingComponent voting = MapVotingComponent.KEY.get(player.serverLevel());
+        int ready = ParticipationComponent.KEY.get(player.serverLevel()).getParticipatingOnlineCount();
+        player.sendSystemMessage(Component.literal("§7当前参战就绪: §a" + ready + " 人 §7| 预设模式: §b" + voting.getPresetGameMode()));
     }
 
     private static void playTechChime(ServerPlayer player, float pitch) {

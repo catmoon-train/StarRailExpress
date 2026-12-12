@@ -30,10 +30,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = Channel.class, remap = false)
 public abstract class MuffledHearingChannelMixin implements MuffledHearingChannelAccess {
     @Shadow @Final private int source;
+    @Unique private boolean noellesroles$muffleApplied;
+    @Unique private boolean noellesroles$reverbApplied;
 
     @Inject(method = "setVolume", at = @At("TAIL"), remap = false)
     private void noellesroles$refreshFilter(float volume, CallbackInfo ci) {
-        MuffledHearingClientHandle.applyToSource(source);
+        noellesroles$applyMuffledHearing();
     }
 
     @Inject(method = "play", at = @At("HEAD"), remap = false)
@@ -58,6 +60,9 @@ public abstract class MuffledHearingChannelMixin implements MuffledHearingChanne
     @Override
     @Unique
     public void noellesroles$applyMuffledHearing() {
-        MuffledHearingClientHandle.applyToSource(source);
+        int mask = MuffledHearingClientHandle.syncSource(
+                source, noellesroles$muffleApplied, noellesroles$reverbApplied);
+        noellesroles$muffleApplied = (mask & 1) != 0;
+        noellesroles$reverbApplied = (mask & 2) != 0;
     }
 }

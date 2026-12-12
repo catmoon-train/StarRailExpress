@@ -83,6 +83,9 @@ public final class FakeSteveAgentState {
     public long patrolUntilTick;
     public long nextPerceptionTick;
     public BlockPos lastWanderGoal;
+    public final ArrayDeque<BlockPos> recentWanderGoals = new ArrayDeque<>(8);
+    public long dwellUntilTick;
+    public net.minecraft.world.phys.Vec3 aimTarget;
     public long motionSequence;
     public FakeSteveMotionPolicy.Lease motionLease;
     public boolean motionSprint;

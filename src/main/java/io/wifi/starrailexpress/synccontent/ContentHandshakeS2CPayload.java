@@ -15,47 +15,66 @@
 
 package io.wifi.starrailexpress.synccontent;
 
-import io.wifi.starrailexpress.SRE;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * 同步握手（服务端 → 客户端）：**只发哈希，不发内容**。
- *
- * <p>
- * 一个包覆盖全部通道，所以玩家加入服务器时，四个自定义内容系统的同步成本从
- * 「四份 JSON 全文（可能各拆成多个 30k 字符分块）」降到这一个几十字节的包；
- * 客户端本地缓存命中时服务端不再发送任何全文（见
- * {@link io.wifi.starrailexpress.client.network.ContentSyncClient}）。
- *
- * <p>
- * 包里的通道顺序按 {@link ContentChannel#LOAD_ORDER} 发送（依赖项在前），便于排查同步问题；
- * 客户端不依赖这个顺序（自己按 LOAD_ORDER 定序，见 {@code ContentSyncClient}）。
+ * 同步握手（服务端 → 客户端）：携带整通道哈希 + 可差分通道的每条目 32 位指纹清单，不发全文。
  */
-public record ContentHandshakeS2CPayload(int protocolVersion, Map<String, String> hashes)
+public record ContentHandshakeS2CPayload(
+        int protocolVersion,
+        Map<String, String> hashes,
+        Map<String, Map<String, String>> entryFingerprints)
         implements CustomPacketPayload {
 
-    public static final Type<ContentHandshakeS2CPayload> TYPE = new Type<>(SRE.id("content_handshake"));
+    private static final int MAX_CHANNELS = 16;
+    private static final int MAX_ENTRIES_PER_CHANNEL = 16384;
+
+    public static final Type<ContentHandshakeS2CPayload> TYPE = new Type<>(
+            ResourceLocation.fromNamespaceAndPath("starrailexpress", "content_handshake"));
     public static final StreamCodec<FriendlyByteBuf, ContentHandshakeS2CPayload> CODEC = StreamCodec
             .ofMember(ContentHandshakeS2CPayload::write, ContentHandshakeS2CPayload::read);
 
     public ContentHandshakeS2CPayload(int protocolVersion, Map<String, String> hashes) {
+        this(protocolVersion, hashes, Map.of());
+    }
+
+    public ContentHandshakeS2CPayload(
+            int protocolVersion,
+            Map<String, String> hashes,
+            Map<String, Map<String, String>> entryFingerprints) {
         this.protocolVersion = protocolVersion;
-        // 不能用 Map.copyOf：它返回的不可变 Map 迭代顺序未定义（同一次握手的顺序会随 JVM 变化，
-        // 排查同步问题时不可复现）。这里用 LinkedHashMap 保住传入顺序，顺手挡掉 null（writeUtf 会炸）。
         Map<String, String> ordered = new LinkedHashMap<>();
-        for (Map.Entry<String, String> entry : hashes.entrySet()) {
-            if (entry.getKey() == null || entry.getValue() == null) {
-                continue;
+        if (hashes != null) {
+            for (Map.Entry<String, String> entry : hashes.entrySet()) {
+                if (entry.getKey() == null || entry.getValue() == null) continue;
+                ordered.put(entry.getKey(), entry.getValue());
             }
-            ordered.put(entry.getKey(), entry.getValue());
         }
         this.hashes = Collections.unmodifiableMap(ordered);
+
+        Map<String, Map<String, String>> orderedManifests = new LinkedHashMap<>();
+        if (entryFingerprints != null) {
+            for (Map.Entry<String, Map<String, String>> e : entryFingerprints.entrySet()) {
+                if (e.getKey() == null || e.getValue() == null || e.getValue().isEmpty()) continue;
+                Map<String, String> entries = new LinkedHashMap<>();
+                for (Map.Entry<String, String> inner : e.getValue().entrySet()) {
+                    if (inner.getKey() != null && inner.getValue() != null) {
+                        entries.put(inner.getKey(), inner.getValue());
+                    }
+                }
+                if (!entries.isEmpty()) {
+                    orderedManifests.put(e.getKey(), Collections.unmodifiableMap(entries));
+                }
+            }
+        }
+        this.entryFingerprints = Collections.unmodifiableMap(orderedManifests);
     }
 
     @Override
@@ -67,18 +86,39 @@ public record ContentHandshakeS2CPayload(int protocolVersion, Map<String, String
         buf.writeVarInt(protocolVersion);
         buf.writeVarInt(hashes.size());
         for (Map.Entry<String, String> entry : hashes.entrySet()) {
-            buf.writeUtf(entry.getKey());
-            buf.writeUtf(entry.getValue());
+            buf.writeUtf(entry.getKey(), 64);
+            buf.writeUtf(entry.getValue(), 128);
+        }
+        buf.writeVarInt(entryFingerprints.size());
+        for (Map.Entry<String, Map<String, String>> ch : entryFingerprints.entrySet()) {
+            buf.writeUtf(ch.getKey(), 64);
+            Map<String, String> items = ch.getValue();
+            buf.writeVarInt(items.size());
+            for (Map.Entry<String, String> item : items.entrySet()) {
+                buf.writeUtf(item.getKey(), 128);
+                buf.writeUtf(item.getValue(), 64);
+            }
         }
     }
 
     public static ContentHandshakeS2CPayload read(FriendlyByteBuf buf) {
         int protocolVersion = buf.readVarInt();
-        int size = buf.readVarInt();
+        int size = Math.max(0, Math.min(MAX_CHANNELS, buf.readVarInt()));
         Map<String, String> hashes = new LinkedHashMap<>();
         for (int i = 0; i < size; i++) {
-            hashes.put(buf.readUtf(), buf.readUtf());
+            hashes.put(buf.readUtf(64), buf.readUtf(128));
         }
-        return new ContentHandshakeS2CPayload(protocolVersion, hashes);
+        int manifestCount = Math.max(0, Math.min(MAX_CHANNELS, buf.readVarInt()));
+        Map<String, Map<String, String>> manifests = new LinkedHashMap<>();
+        for (int i = 0; i < manifestCount; i++) {
+            String chId = buf.readUtf(64);
+            int entryCount = Math.max(0, Math.min(MAX_ENTRIES_PER_CHANNEL, buf.readVarInt()));
+            Map<String, String> entries = new LinkedHashMap<>(entryCount);
+            for (int j = 0; j < entryCount; j++) {
+                entries.put(buf.readUtf(128), buf.readUtf(64));
+            }
+            manifests.put(chId, entries);
+        }
+        return new ContentHandshakeS2CPayload(protocolVersion, hashes, manifests);
     }
 }

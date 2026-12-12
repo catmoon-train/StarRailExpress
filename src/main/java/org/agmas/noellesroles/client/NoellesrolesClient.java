@@ -257,8 +257,10 @@ public class NoellesrolesClient implements ClientModInitializer {
         org.agmas.noellesroles.game.modes.echo.client.EchoInputClient.initialize();
         org.agmas.noellesroles.game.modes.echo.client.EchoEditorClient.initialize();
         org.agmas.noellesroles.game.modes.echo.client.EchoIntroClient.initialize();
+        org.agmas.noellesroles.game.modes.biohazard.client.BiohazardClient.initialize();
         FakeSteveClient.register();
         PurpleMonsterClient.register();
+        ZhangAngelLampClient.register();
         // ClientFakeSteveHuntState.register();
         TimeRewindClientEffect.initialize();
         DynamiclightsEntry.registerClientEvents();
@@ -278,6 +280,8 @@ public class NoellesrolesClient implements ClientModInitializer {
         org.agmas.noellesroles.client.hud.VirtualHealthHud.register();
         // 破镜重圆：药水驱动的客户端坍缩/还原与坠落方块动画
         MirrorReunionSceneManager.register();
+        // 真实梦境：迷糊入梦与客户端沉浸幻境
+        org.agmas.noellesroles.client.dream.TrueDreamClient.register();
         // 区域地图物品：客户端扫描 playArea 生成地图纹理 + 手持时 HUD 小地图
         org.agmas.noellesroles.client.map.AreaMapManager.register();
         org.agmas.noellesroles.client.map.AreaMapHud.register();
@@ -631,6 +635,8 @@ public class NoellesrolesClient implements ClientModInitializer {
                 org.agmas.noellesroles.client.renderer.StarProjectileRenderer::new);
         EntityRendererRegistry.register(ModEntities.NIAOSHOU_SHOU_MISSILE,
                 net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
+        EntityRendererRegistry.register(ModEntities.PORTABLE_CAMERA,
+                org.agmas.noellesroles.client.renderer.PortableCameraRenderer::new);
 
         EntityModelLayerRegistry.registerModelLayer(WheelchairEntityModel.SEAT, WheelchairEntityModel::seatLayer);
         EntityModelLayerRegistry.registerModelLayer(WheelchairEntityModel.LAYER_LOCATION,
@@ -682,6 +688,9 @@ public class NoellesrolesClient implements ClientModInitializer {
         OdmScoutClientFx.register();
         org.agmas.noellesroles.game.halloween.HalloweenClient.register();
         org.agmas.noellesroles.game.christmas.ChristmasClient.register();
+        org.agmas.noellesroles.client.chalk.ChalkClientManager.register();
+        org.agmas.noellesroles.client.chalk.ChalkMarkWorldRenderer.register();
+        org.agmas.noellesroles.client.chalk.ChalkMarkAimHud.register();
         CommonClientHudRenderer.registerRenderersEvent();
         WorldRenderEvents.AFTER_TRANSLUCENT.register((renderContext) -> {
             TaskBlockOverlayRenderer.render(renderContext);
@@ -760,6 +769,9 @@ public class NoellesrolesClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(ReasonerOpenScreenS2CPacket.ID, (payload, context) -> {
             context.client().execute(() -> context.client().setScreen(new ReasonerCompassScreen(payload)));
         });
+        ClientPlayNetworking.registerGlobalReceiver(org.agmas.noellesroles.packet.ChalkMarkSyncS2CPacket.ID,
+                (payload, context) -> context.client().execute(() ->
+                        org.agmas.noellesroles.client.chalk.ChalkClientManager.handleSync(payload)));
 
         ClientPlayNetworking.registerGlobalReceiver(DoomedSinnerFateRevealS2CPacket.ID, (payload, context) -> {
             context.client().execute(() -> context.client()
@@ -1015,6 +1027,9 @@ public class NoellesrolesClient implements ClientModInitializer {
                     } else if (context
                             .client().screen instanceof io.wifi.starrailexpress.client.gui.screen.MapVoteScreen voteScreen) {
                         voteScreen.updateIntroFromPacket(view);
+                    } else if (context
+                            .client().screen instanceof io.wifi.starrailexpress.client.gui.screen.map_dev.MapBuildHelperScreen helperScreen) {
+                        helperScreen.onMapListUpdated();
                     }
                 }));
         ClientPlayNetworking.registerGlobalReceiver(io.wifi.starrailexpress.network.MapRotationSyncPayload.ID,
@@ -1054,6 +1069,7 @@ public class NoellesrolesClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(PlayerResetS2CPacket.ID, (payload, context) -> {
             final var client = context.client();
             MirrorReunionSceneManager.INSTANCE.clearHideState();
+            org.agmas.noellesroles.client.dream.TrueDreamClient.forceReset();
             client.player.getActiveEffects().clear();
             client.execute(() -> {
                 MirrorReunionSceneManager.INSTANCE.abortForTransfer();
@@ -1756,6 +1772,11 @@ public class NoellesrolesClient implements ClientModInitializer {
             for (Item anglerItem : ANGLER_DESC_ITEMS) {
                 tooltipHelper(anglerItem, itemStack, list);
             }
+            if (itemStack.getItem() instanceof org.agmas.noellesroles.content.item.ChalkItem chalkItem) {
+                org.agmas.noellesroles.content.item.ChalkItem.appendLocalUnlockStatus(
+                        Minecraft.getInstance().player, chalkItem.getChalkType(), list);
+            }
+            TMMItemTooltips.appendFallbackTooltip(itemStack, list);
         }));
         // registerKeyBindings();
 

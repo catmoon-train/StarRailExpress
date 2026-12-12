@@ -81,6 +81,7 @@ public final class SecurityCameraChunkTickets {
 
     /** 按维度记录本类实际加过的票据，释放时只撤销这些。 */
     private static final Map<ResourceLocation, Set<Long>> PINNED = new HashMap<>();
+    private static final Map<ResourceLocation, Map<Long, Integer>> PORTABLE_PINNED = new HashMap<>();
 
     private SecurityCameraChunkTickets() {
     }
@@ -125,6 +126,47 @@ public final class SecurityCameraChunkTickets {
         SRE.LOGGER.info("已为 {} 台远距离监控摄像头强加载 {} 个区块", cameraCount, pinned.size());
     }
 
+    /** 随身摄像头放置时按区块引用计数加 FULL 票据，防止远距离被服务端卸载。 */
+    public static void pinPortableCamera(ServerLevel level, ChunkPos chunkPos) {
+        if (level == null || chunkPos == null) {
+            return;
+        }
+        long packed = chunkPos.toLong();
+        Map<Long, Integer> counts = PORTABLE_PINNED.computeIfAbsent(level.dimension().location(),
+                k -> new HashMap<>());
+        int prev = counts.getOrDefault(packed, 0);
+        if (prev == 0) {
+            level.getChunkSource().addRegionTicket(TICKET, chunkPos, TICKET_RADIUS, chunkPos);
+        }
+        counts.put(packed, prev + 1);
+    }
+
+    /** 随身摄像头移除时释放引用计数，归零后立即撤销票据。 */
+    public static void unpinPortableCamera(ServerLevel level, ChunkPos chunkPos) {
+        if (level == null || chunkPos == null) {
+            return;
+        }
+        ResourceLocation dim = level.dimension().location();
+        Map<Long, Integer> counts = PORTABLE_PINNED.get(dim);
+        if (counts == null) {
+            return;
+        }
+        long packed = chunkPos.toLong();
+        Integer cur = counts.get(packed);
+        if (cur == null) {
+            return;
+        }
+        if (cur <= 1) {
+            counts.remove(packed);
+            level.getChunkSource().removeRegionTicket(TICKET, chunkPos, TICKET_RADIUS, chunkPos);
+            if (counts.isEmpty()) {
+                PORTABLE_PINNED.remove(dim);
+            }
+        } else {
+            counts.put(packed, cur - 1);
+        }
+    }
+
     /** 游戏结束（含 STOPPING）时立即撤销；重复调用是安全的。 */
     public static void release(ServerLevel level) {
         if (level == null) {
@@ -137,6 +179,13 @@ public final class SecurityCameraChunkTickets {
                 level.getChunkSource().removeRegionTicket(TICKET, pos, TICKET_RADIUS, pos);
             }
             SRE.LOGGER.info("已卸载监控摄像头强加载的 {} 个区块", pinned.size());
+        }
+        Map<Long, Integer> portablePinned = PORTABLE_PINNED.remove(level.dimension().location());
+        if (portablePinned != null && !portablePinned.isEmpty()) {
+            for (long packed : portablePinned.keySet()) {
+                ChunkPos pos = new ChunkPos(packed);
+                level.getChunkSource().removeRegionTicket(TICKET, pos, TICKET_RADIUS, pos);
+            }
         }
         // 同时撤销本局所有观战玩家被强制推送到客户端的远端区块，避免残留空洞或泄漏。
         for (ServerPlayer player : level.players()) {

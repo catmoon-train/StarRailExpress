@@ -165,6 +165,15 @@ public final class CinematicSprings {
         return 0.15f + 0.20f * (1.0f - t) * (1.0f - t);
     }
 
+    public static boolean shouldExemptBlackoutVisionDarkening(boolean actualKillerTeam, boolean canIgnoreBlackout,
+            boolean creativeOrSpectator, int currentPreviewTicks) {
+        if (currentPreviewTicks > 0) {
+            // /sre_cinematic blackout 本地预览时保留完整跳闸光效
+            return false;
+        }
+        return actualKillerTeam || canIgnoreBlackout || creativeOrSpectator;
+    }
+
     private static float easeInOutCubic(float t) {
         float x = clamp01(t);
         return x < 0.5f ? 4.0f * x * x * x : 1.0f - (float) Math.pow(-2.0f * x + 2.0f, 3) / 2.0f;

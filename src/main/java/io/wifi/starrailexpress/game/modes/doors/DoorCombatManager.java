@@ -1,0 +1,214 @@
+package io.wifi.starrailexpress.game.modes.doors;
+
+import io.wifi.starrailexpress.cca.SREArmorPlayerComponent;
+import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.cca.SREPlayerMoodComponent;
+import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
+import io.wifi.starrailexpress.event.AllowPlayerDeath;
+import io.wifi.starrailexpress.event.AllowPlayerDeathWithKiller;
+import io.wifi.starrailexpress.event.AllowPlayerPunching;
+import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.game.modes.doors.item.DoorItems;
+import io.wifi.starrailexpress.game.modes.doors.killer.DoorKillerRoles;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Door 模式混合承伤与杀手多重灵核管理：
+ * - 好人：20 HP 血条承担环境/Void/技能伤害；杀手正面处决走 GameUtils.killPlayer（兼容酒保护盾与十字架）
+ * - 特殊杀手：暗影导演态免疫一切伤害；实体降临态受致命攻击或驱魔射击时碎裂 1 颗灵核并打回冷却
+ */
+public final class DoorCombatManager {
+    private static final ResourceLocation EXORCISM_REASON = ResourceLocation.fromNamespaceAndPath("starrailexpress", "door_exorcism");
+
+    private DoorCombatManager() {
+    }
+
+    public static void registerEvents() {
+        AllowPlayerDeath.EVENT.register((player, deathReason) -> handleDeathCheck(player, null, deathReason));
+        AllowPlayerDeathWithKiller.EVENT.register(DoorCombatManager::handleDeathCheck);
+        AllowPlayerPunching.EVENT.register(player -> {
+            SREGameWorldComponent game = SREGameWorldComponent.KEY.maybeGet(player.level()).orElse(null);
+            if (game == null || !game.isRunning() || !(game.getGameMode() instanceof SREDoorGameMode doorMode)) {
+                return true;
+            }
+            if (DoorKillerRoles.isDoorKiller(game.getRole(player))) {
+                return doorMode.getKillerDirector().isManifested(player.getUUID());
+            }
+            return true;
+        });
+    }
+
+    private static boolean handleDeathCheck(Player victim, @Nullable Player killer, ResourceLocation deathReason) {
+        if (victim == null || victim.level().isClientSide) {
+            return true;
+        }
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.maybeGet(victim.level()).orElse(null);
+        if (game == null || !game.isRunning() || !(game.getGameMode() instanceof SREDoorGameMode doorMode)) {
+            return true;
+        }
+        if (!(victim instanceof ServerPlayer spVictim)) {
+            return true;
+        }
+
+        // 1. 特殊杀手承伤拦截（暗影导演态免伤；碎核刚触发后的无敌帧免连发碎核；实体态碎裂灵核）
+        if (DoorKillerRoles.isDoorKiller(game.getRole(spVictim))) {
+            var director = doorMode.getKillerDirector();
+            if (!director.isManifested(spVictim.getUUID())
+                    || director.isInCoreBreakGrace(spVictim.serverLevel(), doorMode, spVictim.getUUID())) {
+                return false;
+            }
+            int remain = director.getCores(spVictim.getUUID());
+            if (remain > 1) {
+                ServerPlayer spKiller = killer instanceof ServerPlayer sk ? sk : null;
+                director.breakOneCore(spVictim.serverLevel(), spVictim, spKiller);
+                return false;
+            }
+            director.markFinalDeath(spVictim.getUUID());
+            return true;
+        }
+
+        // 2. 好人持有十字架自动拦截致命伤害（并反震击杀源灵核）
+        if (consumeCrucifixIfHeld(spVictim)) {
+            spVictim.setHealth(Math.max(8.0f, spVictim.getHealth()));
+            if (killer instanceof ServerPlayer spKiller && DoorKillerRoles.isDoorKiller(game.getRole(spKiller))) {
+                doorMode.getKillerDirector().crucifixBanish(spVictim.serverLevel(), spKiller, spVictim);
+            }
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * 对存活好人造成固定 HP 伤害（Void、Screech、Eyes、Dupe、Snare、久躲衣柜等）。
+     */
+    public static void damageSurvivor(SREDoorGameMode mode, ServerPlayer victim, float damage,
+                                      @Nullable ServerPlayer killer, ResourceLocation reason) {
+        if (victim == null || !GameUtils.isPlayerAliveAndSurvival(victim)) {
+            return;
+        }
+        if (killer != null && SREDoorGameMode.activeMapManager() != null) {
+            mode.getKillerDirector().onSurvivorDamagedOrExecuted(
+                    victim.serverLevel(), SREDoorGameMode.activeMapManager(), killer, victim);
+        }
+        if (victim.getHealth() - damage <= 0.0f) {
+            if (consumeCrucifixIfHeld(victim)) {
+                victim.setHealth(8.0f);
+                if (killer != null) {
+                    mode.getKillerDirector().crucifixBanish(victim.serverLevel(), killer, victim);
+                }
+                return;
+            }
+            GameUtils.killPlayer(victim, true, killer, reason);
+            if (GameUtils.isPlayerAliveAndSurvival(victim)) {
+                // 被酒保护盾或其它免死机制拦截时，回填安全血量防止下一次微伤连死
+                victim.setHealth(6.0f);
+            }
+            return;
+        }
+
+        victim.setHealth(Math.max(0.5f, victim.getHealth() - damage));
+        victim.hurtMarked = true;
+        victim.serverLevel().playSound(null, victim.blockPosition(), SoundEvents.PLAYER_HURT,
+                SoundSource.PLAYERS, 0.9F, 0.95F);
+    }
+
+    /**
+     * 杀手正面致命处决好人（兼容酒保护盾与十字架）。
+     */
+    public static void executeSurvivor(SREDoorGameMode mode, ServerPlayer victim, ServerPlayer killer,
+                                       ResourceLocation reason) {
+        if (victim == null || !GameUtils.isPlayerAliveAndSurvival(victim)) {
+            return;
+        }
+        if (consumeCrucifixIfHeld(victim)) {
+            victim.setHealth(Math.max(8.0f, victim.getHealth()));
+            if (killer != null) {
+                mode.getKillerDirector().crucifixBanish(victim.serverLevel(), killer, victim);
+            }
+            return;
+        }
+        if (killer != null && SREDoorGameMode.activeMapManager() != null) {
+            mode.getKillerDirector().onSurvivorDamagedOrExecuted(
+                    victim.serverLevel(), SREDoorGameMode.activeMapManager(), killer, victim);
+        }
+        SREArmorPlayerComponent armor = SREArmorPlayerComponent.KEY.get(victim);
+        boolean hadArmor = armor != null && armor.hasArmor(1);
+        GameUtils.killPlayer(victim, true, killer, reason);
+        if (hadArmor && GameUtils.isPlayerAliveAndSurvival(victim)) {
+            victim.setHealth(Math.max(8.0f, victim.getHealth()));
+            victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 60, 1, false, true, false));
+        }
+    }
+
+    /**
+     * 驱魔圣光左轮命中特殊杀手。
+     */
+    public static void onExorcistShotHitKiller(SREDoorGameMode mode, ServerPlayer shooter, ServerPlayer killer) {
+        var director = mode.getKillerDirector();
+        if (!director.isManifested(killer.getUUID())) {
+            shooter.displayClientMessage(Component.translatable("message.sre.door_mode.shot_immune_shadow")
+                    .withStyle(ChatFormatting.GRAY), true);
+            return;
+        }
+        if (director.isInCoreBreakGrace(killer.serverLevel(), mode, killer.getUUID())) {
+            shooter.displayClientMessage(Component.translatable("message.sre.door_mode.shot_core_grace")
+                    .withStyle(ChatFormatting.YELLOW), true);
+            return;
+        }
+        int remain = director.getCores(killer.getUUID());
+        if (remain > 1) {
+            director.breakOneCore(killer.serverLevel(), killer, shooter);
+        } else {
+            director.markFinalDeath(killer.getUUID());
+            GameUtils.killPlayer(killer, true, shooter, EXORCISM_REASON);
+        }
+    }
+
+    public static void rewardCoreBreaker(ServerLevel level, @Nullable ServerPlayer attacker, ServerPlayer killer, int remain) {
+        if (attacker != null && GameUtils.isPlayerAliveAndSurvival(attacker)) {
+            SREPlayerShopComponent.KEY.get(attacker).addToBalance(40);
+            SREPlayerMoodComponent.KEY.get(attacker).addMood(0.20f);
+            SREPlayerMoodComponent.KEY.get(attacker).sync();
+        }
+        String attackerName = attacker != null ? attacker.getName().getString() : "神圣光芒";
+        Component notice = Component.translatable("message.sre.door_mode.core_broken",
+                attackerName, killer.getName(), remain).withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD);
+        for (ServerPlayer p : level.players()) {
+            p.sendSystemMessage(notice);
+            p.displayClientMessage(notice, true);
+        }
+    }
+
+    private static boolean consumeCrucifixIfHeld(ServerPlayer player) {
+        for (InteractionHand hand : InteractionHand.values()) {
+            ItemStack stack = player.getItemInHand(hand);
+            if (stack.is(DoorItems.DOOR_CRUCIFIX)) {
+                if (!player.isCreative()) {
+                    stack.shrink(1);
+                }
+                ServerLevel level = player.serverLevel();
+                level.playSound(null, player.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 1.0F, 1.15F);
+                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
+                        player.getX(), player.getY() + 1.0, player.getZ(),
+                        28, 0.7, 0.8, 0.7, 0.05);
+                player.displayClientMessage(Component.translatable("message.sre.door_mode.crucifix_saved")
+                        .withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD), true);
+                return true;
+            }
+        }
+        return false;
+    }
+}

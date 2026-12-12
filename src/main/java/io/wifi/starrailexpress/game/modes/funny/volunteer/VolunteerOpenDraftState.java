@@ -345,71 +345,128 @@ public class VolunteerOpenDraftState {
 
     public void startOpenPhase(ServerLevel world) {
         phase = Phase.OPEN;
-        // Reserve actual instances before any group can take them; admin requests keep precedence.
+        reserveForcedAndCustomCards(world);
+        groupIndex = -1;
+        advanceGroup(world);
+    }
+
+    /** 在海选分组挑选开始前，按顺位预留管理员指定职业与自定义指定角色卡目标。 */
+    private void reserveForcedAndCustomCards(ServerLevel world) {
         List<SRERole> roster = pool.stream().map(RoleInstance::role).toList();
-        List<RoleInstance> available = new ArrayList<>(pool);
+        List<RoleInstance> available = new ArrayList<>();
+        for (int i = 0; i < pool.size(); i++) {
+            if (pickedBy[i] == null) {
+                available.add(pool.get(i));
+            }
+        }
         for (UUID id : playerOrder) {
+            if (picks.containsKey(id)) {
+                continue;
+            }
             Integer index = forcedRoleReveals.get(id);
             if (index != null && pickedBy[index] == null) {
                 applyPick(id, index, false);
                 available.remove(pool.get(index));
             }
         }
-        for (UUID id : playerOrder.stream().sorted().toList()) {
-            if (picks.containsKey(id) || !FactionCardForcing.hasRoleTarget(id)) continue;
+        for (UUID id : playerOrder) {
+            if (picks.containsKey(id) || !FactionCardForcing.hasRoleTarget(id)) {
+                continue;
+            }
             RoleInstance match = FactionCardForcing.findAvailableTarget(id, available, roster, world, totalPlayers);
+            ServerPlayer player = world.getServer().getPlayerList().getPlayer(id);
             if (match == null) {
-                ServerPlayer player = world.getServer().getPlayerList().getPlayer(id);
-                if (player != null) FactionCardForcing.handleRoleFailure(player, id);
+                if (player != null) {
+                    FactionCardForcing.handleRoleFailure(player, id);
+                }
                 continue;
             }
             applyPick(id, pool.indexOf(match), false);
             available.remove(match);
+            if (player != null) {
+                SRERole role = match.role();
+                if (role != null) {
+                    player.displayClientMessage(
+                            Component.translatable("gui.sre.volunteer_open.selected",
+                                    RoleUtils.getRoleName(role).withColor(role.getColor()))
+                                    .withStyle(ChatFormatting.GREEN),
+                            true);
+                }
+                RoleUtils.playSound(player, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.MASTER, 1.0f, 1.2f);
+            }
         }
-        groupIndex = -1;
-        advanceGroup(world);
+    }
+
+    /** 纯状态单元测试辅助：按 playerOrder 预先锁定强制职业与自定义指定角色卡目标。 */
+    public void reserveCustomCardsForTest() {
+        for (UUID id : playerOrder) {
+            if (picks.containsKey(id)) {
+                continue;
+            }
+            Integer forced = forcedRoleReveals.get(id);
+            if (forced != null && forced >= 0 && forced < pickedBy.length && pickedBy[forced] == null) {
+                applyPick(id, forced, false);
+            }
+        }
+        for (UUID id : playerOrder) {
+            if (picks.containsKey(id)) {
+                continue;
+            }
+            ResourceLocation targetId = pendingTargetRoleId(id);
+            if (targetId == null) {
+                continue;
+            }
+            int idx = indexOfUnpickedRoleId(targetId);
+            if (idx >= 0) {
+                applyPick(id, idx, false);
+            }
+        }
     }
 
     public void advanceGroup(ServerLevel world) {
-        groupIndex++;
-        if (groupIndex >= groups.size()) {
-            startConfirmPhase();
+        while (true) {
+            groupIndex++;
+            if (groupIndex >= groups.size()) {
+                startConfirmPhase();
+                return;
+            }
+            List<UUID> group = groups.get(groupIndex);
+            // forcerole：被强制指定职业的玩家，轮到自己这组时由系统直接锁定对应职业，无需手动抢
+            for (UUID id : group) {
+                Integer forcedIndex = forcedRoleReveals.get(id);
+                if (forcedIndex == null || pickedBy[forcedIndex] != null || picks.containsKey(id)) {
+                    continue;
+                }
+                ServerPlayer sp = world.getServer().getPlayerList().getPlayer(id);
+                if (sp != null) {
+                    processPick(world, sp, forcedIndex);
+                } else {
+                    applyPick(id, forcedIndex, false);
+                }
+            }
+            if (isCurrentGroupDone()) {
+                continue;
+            }
+            // 与职业轮选模式进入下一轮时使用同一声铃声；每组（含第一组）都播放"下一轮"提示音。
+            for (ServerPlayer player : world.players()) {
+                RoleUtils.playSound(player, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.MASTER, 1.0f, 1.5f);
+            }
+            revealForGroup(group);
+            grantCardReveals(world, group);
+            phaseStartTime = world.getGameTime();
+            phaseTimeLimit = computeGroupTimeLimit();
+            waitingForClients = false;
+            // 轮到本组：给组内所有还没选定的成员播放村民赞成音。
+            for (UUID id : group) {
+                if (picks.containsKey(id)) {
+                    continue;
+                }
+                ServerPlayer member = world.getServer().getPlayerList().getPlayer(id);
+                if (member != null) {
+                    RoleUtils.playSound(member, SoundEvents.VILLAGER_YES, SoundSource.MASTER, 1.0f, 1.0f);
+                }
+            }
             return;
-        }
-        // 与职业轮选模式进入下一轮时使用同一声铃声；每组（含第一组）都播放"下一轮"提示音。
-        for (ServerPlayer player : world.players()) {
-            RoleUtils.playSound(player, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.MASTER, 1.0f, 1.5f);
-        }
-        List<UUID> group = groups.get(groupIndex);
-        revealForGroup(group);
-        grantCardReveals(world, group);
-        // forcerole：被强制指定职业的玩家，轮到自己这组时由系统直接锁定对应职业，无需手动抢
-        for (UUID id : group) {
-            Integer forcedIndex = forcedRoleReveals.get(id);
-            if (forcedIndex == null || pickedBy[forcedIndex] != null) {
-                continue;
-            }
-            ServerPlayer sp = world.getServer().getPlayerList().getPlayer(id);
-            if (sp != null) {
-                processPick(world, sp, forcedIndex);
-            }
-        }
-        phaseStartTime = world.getGameTime();
-        phaseTimeLimit = computeGroupTimeLimit();
-        waitingForClients = false;
-        // 轮到本组：给组内所有还没选定的成员播放村民赞成音。
-        // 原来这个音效是由客户端对 canSelect 做「false→true」上升沿检测播放的（见 SREClient）：
-        // 同步包只要因为网络延迟跨过了组切换（上一组的 true 还没落地就被新组的 true 覆盖），
-        // 上升沿就被吃掉，同组里就会有人听不到。服务端在推进分组时统一下发，保证人人听到。
-        for (UUID id : group) {
-            if (picks.containsKey(id)) {
-                // forcerole 已被系统直接锁定的玩家没有可选项，不播
-                continue;
-            }
-            ServerPlayer member = world.getServer().getPlayerList().getPlayer(id);
-            if (member != null) {
-                RoleUtils.playSound(member, SoundEvents.VILLAGER_YES, SoundSource.MASTER, 1.0f, 1.0f);
-            }
         }
     }
 
@@ -425,8 +482,17 @@ public class VolunteerOpenDraftState {
         return Math.max(20, base);
     }
 
-    /** 从「未揭晓且未被任何人选择」的职业中随机揭晓与本组人数相同的数量。 */
+    /** 从「未揭晓且未被任何人选择」的职业中随机揭晓与本组尚未选定人数相同的数量。 */
     private void revealForGroup(List<UUID> group) {
+        int unpickedCount = 0;
+        for (UUID id : group) {
+            if (!picks.containsKey(id)) {
+                unpickedCount++;
+            }
+        }
+        if (unpickedCount <= 0) {
+            return;
+        }
         List<Integer> eligible = new ArrayList<>();
         for (int i = 0; i < pool.size(); i++) {
             if (globallyRevealed.contains(i) || pickedBy[i] != null) {
@@ -435,7 +501,7 @@ public class VolunteerOpenDraftState {
             eligible.add(i);
         }
         Collections.shuffle(eligible, random);
-        int count = Math.min(group.size(), eligible.size());
+        int count = Math.min(unpickedCount, eligible.size());
         for (int i = 0; i < count; i++) {
             globallyRevealed.add(eligible.get(i));
         }
@@ -462,12 +528,15 @@ public class VolunteerOpenDraftState {
             List<Integer> candidates = new ArrayList<>();
             boolean factionInPool = false;
             for (int i = 0; i < pool.size(); i++) {
+                if (pickedBy[i] != null) {
+                    continue;
+                }
                 SRERole role = pool.get(i).role();
                 if (role == null || FactionCardType.fromRoleType(role.getRoleType()) != cardType) {
                     continue;
                 }
                 factionInPool = true;
-                if (pickedBy[i] != null || globallyRevealed.contains(i) || already.contains(i)
+                if (globallyRevealed.contains(i) || already.contains(i)
                         || (forcedIndex != null && forcedIndex == i)) {
                     // 已经能看到的（含 forcerole 那个）不再占用卡牌的额外揭示名额
                     continue;
@@ -580,8 +649,38 @@ public class VolunteerOpenDraftState {
         }
     }
 
-    /** 总超时兜底：所有还没选的玩家一律随机补齐。 */
+    /** 总超时兜底（带世界上下文）：仍在一阶段时先预留强制与自定义卡，再补齐其余玩家。 */
+    public void forceFillRemaining(ServerLevel world) {
+        if (world != null && phase == Phase.VOLUNTEER) {
+            reserveForcedAndCustomCards(world);
+        }
+        forceFillRemaining();
+    }
+
+    /** 总超时兜底：优先锁定强制/自定义卡目标，其余未选玩家一律随机补齐。 */
     public void forceFillRemaining() {
+        for (UUID id : playerOrder) {
+            if (picks.containsKey(id)) {
+                continue;
+            }
+            Integer forced = forcedRoleReveals.get(id);
+            if (forced != null && forced >= 0 && forced < pickedBy.length && pickedBy[forced] == null) {
+                applyPick(id, forced, false);
+            }
+        }
+        for (UUID id : playerOrder) {
+            if (picks.containsKey(id)) {
+                continue;
+            }
+            ResourceLocation targetId = pendingTargetRoleId(id);
+            if (targetId == null) {
+                continue;
+            }
+            int targetIdx = indexOfUnpickedRoleId(targetId);
+            if (targetIdx >= 0) {
+                applyPick(id, targetIdx, false);
+            }
+        }
         for (UUID id : playerOrder) {
             if (picks.containsKey(id)) {
                 continue;

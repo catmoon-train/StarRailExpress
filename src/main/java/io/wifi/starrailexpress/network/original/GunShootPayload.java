@@ -141,6 +141,18 @@ public record GunShootPayload(int target) implements CustomPacketPayload {
                 return;
             }
             if (mainHandStack.is(TMMItemTags.GUNS)
+                    && hitEntity instanceof net.exmo.sre.npc.entity.SreNpcEntity npc
+                    && npc.canReceiveHits()
+                    && npc.distanceToSqr(player) < 30 * 30) {
+                ResourceLocation npcReason = isDerringerWeapon ? GameConstants.DeathReasons.DERRINGER
+                        : GameConstants.DeathReasons.REVOLVER;
+                if (mainHandStack.is(ModItems.EXECUTIONER_GUN)) {
+                    npcReason = GameConstants.DeathReasons.EXECUTE;
+                }
+                npc.killByWeapon(player, npcReason);
+                return;
+            }
+            if (mainHandStack.is(TMMItemTags.GUNS)
                     && hitEntity instanceof ServerPlayer target
                     && target.distanceToSqr(player) < 30 * 30) {
                 Item revolver = TMMItems.REVOLVER;

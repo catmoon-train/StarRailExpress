@@ -166,6 +166,9 @@ public record SniperShootPayload(Action action, int targetOrShooterId, @Nullable
                         }
                         io.wifi.starrailexpress.traindummy.TrainDummyCombat.applyLethal(dummy, player,
                                 GameConstants.DeathReasons.SNIPER_RIFLE);
+                    } else if (hitEntity instanceof net.exmo.sre.npc.entity.SreNpcEntity npc
+                            && npc.canReceiveHits() && npc.distanceTo(player) < 200.0) {
+                        npc.killByWeapon(player, GameConstants.DeathReasons.SNIPER_RIFLE);
                     } else if (hitEntity instanceof Player target && target.distanceTo(player) < 200.0) {
                         var game = SREGameWorldComponent.KEY.get(player.level());
 

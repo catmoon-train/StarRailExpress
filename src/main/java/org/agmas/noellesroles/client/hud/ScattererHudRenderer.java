@@ -8,158 +8,227 @@ import io.wifi.utils.client.betterrender.FakeGuiGraphics;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import org.agmas.noellesroles.client.NoellesrolesClient;
 import org.agmas.noellesroles.client.event.CommonHudRenderCallback;
 import org.agmas.noellesroles.client.fx.ScattererControls;
 import org.agmas.noellesroles.client.fx.ScattererVoxelClientFx;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role_data.killer.ScattererRoleData;
 
+import java.util.ArrayList;
 import java.util.List;
 
-/** 散相客体素专属 HUD：准星相位能量格、落点锁定微标与快捷换相胶卷条。 */
+/** 散相客扁平黄铜 HUD：右下角技能框上方状态卡与散相/夺身准星微标。 */
 public final class ScattererHudRenderer {
+    private static final int PANEL_BG = SRETheme.withAlpha(SRETheme.SURFACE_TOP, 0xCC);
+    private static final int PANEL_BORDER = SRETheme.withAlpha(SRETheme.BORDER, 0xCC);
+    private static final int TRACK_BG = SRETheme.withAlpha(SRETheme.INK, 0x90);
     private static final int CYAN = 0xFF3CF2DE;
-    private static final int CYAN_DIM = 0x55158A85;
-    private static final int WARN = 0xFFFF9E3D;
     private static final int CRIMSON = 0xFFFF3355;
-    private static final int CRIMSON_DIM = 0x558C112B;
+    private static final int CRIMSON_DIM = 0x668C112B;
+
+    private static final int PAD_X = 6;
+    private static final int PAD_Y = 4;
+    private static final int ROW_H = 11;
+    private static final int MARGIN_RIGHT = 8;
+
+    private static float smoothedLockRadius = 11F;
 
     private ScattererHudRenderer() {}
 
     public static void register() {
-        CommonHudRenderCallback.EVENT.register((graphics, delta) -> render(graphics));
+        CommonHudRenderCallback.EVENT.register((graphics, delta) ->
+                render(graphics, delta.getGameTimeDeltaPartialTick(false)));
     }
 
-    private static void render(FakeGuiGraphics g) {
+    private static void render(FakeGuiGraphics g, float partial) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.screen != null || SREClient.gameComponent == null
+        if (mc.player == null || mc.screen != null || mc.options.hideGui || SREClient.gameComponent == null
                 || !SREClient.gameComponent.isRunning() || !SREClient.isPlayerAliveAndInSurvival()
                 || !SREClient.gameComponent.isRole(mc.player, ModRoles.SCATTERER)) {
             return;
         }
         var data = ScattererRoleData.get(mc.player);
-        if (data == null || !data.moving()) return;
+        if (data == null) return;
 
-        int cx = g.guiWidth() / 2;
-        int cy = g.guiHeight() / 2;
         var phase = data.phase();
-
-        renderCrosshairLock(g, cx, cy, phase);
-        renderPhaseBar(g, mc, cx, cy, phase);
-
-        if (phase == ScattererRoleData.Phase.SCATTER || phase == ScattererRoleData.Phase.TRANSITION) {
-            renderMorphStrip(g, mc, cx, data);
-        }
+        renderCrosshairReticle(g, g.guiWidth() / 2, g.guiHeight() / 2, phase, partial);
+        renderStatusCard(g, mc, data, phase, partial);
     }
 
-    private static void renderCrosshairLock(FakeGuiGraphics g, int cx, int cy, ScattererRoleData.Phase phase) {
+    private static void renderCrosshairReticle(FakeGuiGraphics g, int cx, int cy,
+                                               ScattererRoleData.Phase phase, float partial) {
         if (phase == ScattererRoleData.Phase.SCATTER) {
             var preview = ScattererVoxelClientFx.localLandingPreview();
-            if (preview != ScattererVoxelClientFx.LandingPreview.NONE) {
-                int col = preview == ScattererVoxelClientFx.LandingPreview.TARGET_LOCKED ? CRIMSON : CYAN;
-                int d = preview == ScattererVoxelClientFx.LandingPreview.TARGET_LOCKED ? 6 : 8;
-                g.fill(cx - d - 2, cy - d - 2, cx - d, cy - d, col);
-                g.fill(cx + d, cy - d - 2, cx + d + 2, cy - d, col);
-                g.fill(cx - d - 2, cy + d, cx - d, cy + d + 2, col);
-                g.fill(cx + d, cy + d, cx + d + 2, cy + d + 2, col);
+            float targetRadius = switch (preview) {
+                case TARGET_LOCKED -> 5.5F;
+                case VALID -> 8.0F;
+                case NONE -> 11.0F;
+            };
+            smoothedLockRadius = Mth.lerp(0.22F, smoothedLockRadius, targetRadius);
+            int d = Math.round(smoothedLockRadius);
+            int col = switch (preview) {
+                case TARGET_LOCKED -> CRIMSON;
+                case VALID -> CYAN;
+                case NONE -> SRETheme.withAlpha(SRETheme.GOLD_DIM, 0x70);
+            };
+            int len = preview == ScattererVoxelClientFx.LandingPreview.NONE ? 2 : 3;
+            g.fill(cx - d - 1, cy - d - 1, cx - d + len, cy - d, col);
+            g.fill(cx - d - 1, cy - d, cx - d, cy - d + len, col);
+
+            g.fill(cx + d - len + 1, cy - d - 1, cx + d + 2, cy - d, col);
+            g.fill(cx + d + 1, cy - d, cx + d + 2, cy - d + len, col);
+
+            g.fill(cx - d - 1, cy + d + 1, cx - d + len, cy + d + 2, col);
+            g.fill(cx - d - 1, cy + d - len + 2, cx - d, cy + d + 1, col);
+
+            g.fill(cx + d - len + 1, cy + d + 1, cx + d + 2, cy + d + 2, col);
+            g.fill(cx + d + 1, cy + d - len + 2, cx + d + 2, cy + d + 1, col);
+
+            if (preview == ScattererVoxelClientFx.LandingPreview.TARGET_LOCKED) {
+                g.fill(cx - 1, cy - d - 2, cx + 1, cy - d - 1, CRIMSON);
+                g.fill(cx - 1, cy + d + 2, cx + 1, cy + d + 3, CRIMSON);
             }
+        } else {
+            smoothedLockRadius = 11.0F;
         }
+
         if (phase == ScattererRoleData.Phase.SHADOW && ScattererControls.isPossessing()) {
-            float p = ScattererControls.possessProgress();
+            float p = ScattererControls.interpolatedPossessProgress(partial);
             int h = Math.round(14 * p);
-            g.fill(cx - 12, cy - 7, cx - 10, cy + 7, CRIMSON_DIM);
-            g.fill(cx + 10, cy - 7, cx + 12, cy + 7, CRIMSON_DIM);
+            g.fill(cx - 13, cy - 7, cx - 11, cy + 7, CRIMSON_DIM);
+            g.fill(cx + 11, cy - 7, cx + 13, cy + 7, CRIMSON_DIM);
             if (h > 0) {
-                g.fill(cx - 12, cy + 7 - h, cx - 10, cy + 7, CRIMSON);
-                g.fill(cx + 10, cy + 7 - h, cx + 12, cy + 7, CRIMSON);
+                g.fill(cx - 13, cy + 7 - h, cx - 11, cy + 7, CRIMSON);
+                g.fill(cx + 11, cy + 7 - h, cx + 13, cy + 7, CRIMSON);
             }
         }
     }
 
-    private static void renderPhaseBar(FakeGuiGraphics g, Minecraft mc, int cx, int cy, ScattererRoleData.Phase phase) {
-        int rem = ScattererControls.remainingTicks();
-        int tot = Math.max(1, ScattererControls.totalTicks());
-        float ratio = Mth.clamp(rem / (float) tot, 0F, 1F);
-        int segs = 12;
-        int filled = Mth.clamp(Math.round(ratio * segs), 0, segs);
+    private static void renderStatusCard(FakeGuiGraphics g, Minecraft mc, ScattererRoleData data,
+                                         ScattererRoleData.Phase phase, float partial) {
+        List<Row> rows = new ArrayList<>(4);
 
-        boolean shadow = phase == ScattererRoleData.Phase.SHADOW;
-        boolean urgent = rem <= 40 && (phase == ScattererRoleData.Phase.SCATTER || shadow);
-        int activeCol = shadow ? CRIMSON : urgent ? WARN : CYAN;
-        int dimCol = shadow ? CRIMSON_DIM : CYAN_DIM;
+        Component formName = resolveFormLabel(data);
+        Component leftPrimary = UiText.of("hud.noellesroles.scatterer.morph_label", formName);
+        Component rightPrimary;
+        int rightPrimaryCol;
+        float progressRatio = -1F;
+        int progressColor = CYAN;
 
-        int barW = segs * 5 - 1;
-        int startX = cx - barW / 2;
-        int barY = cy + 16;
-
-        g.fill(startX - 2, barY - 2, startX + barW + 2, barY + 5, 0x8810141A);
-        for (int i = 0; i < segs; i++) {
-            int sx = startX + i * 5;
-            g.fill(sx, barY, sx + 4, barY + 3, i < filled ? activeCol : dimCol);
-        }
-
-        if (shadow) {
-            int ax = startX + barW + 6;
-            int ay = barY + 1;
-            int armourCol = ScattererControls.hasShadowArmour() ? CRIMSON : 0x6644222A;
-            g.fill(ax - 2, ay - 2, ax + 2, ay + 2, armourCol);
-            g.fill(ax - 1, ay - 3, ax + 1, ay + 3, armourCol);
-        }
-
-        String sec = String.format("%.1fs", rem / 20.0F);
-        Component label = Component.translatable("hud.noellesroles.scatterer.phase." + phase.name().toLowerCase(), sec);
-        int lw = mc.font.width(label);
-        UiText.draw(g, mc.font, label, cx - lw / 2, barY + 7, activeCol);
-    }
-
-    private static void renderMorphStrip(FakeGuiGraphics g, Minecraft mc, int cx, ScattererRoleData data) {
-        List<ScattererControls.FormOption> opts = ScattererControls.buildFormOptions(data);
-        int cur = ScattererControls.currentOptionIndex(opts, data.displayedForm(), data.displayedFace());
-
-        int total = opts.size();
-        int maxShow = Math.min(5, total);
-        int start = total <= maxShow ? 0 : Mth.clamp(cur - maxShow / 2, 0, total - maxShow);
-
-        int gap = 3;
-        int padX = 5;
-        int[] widths = new int[maxShow];
-        Component[] labels = new Component[maxShow];
-        int totalW = 0;
-        for (int i = 0; i < maxShow; i++) {
-            ScattererControls.FormOption opt = opts.get(start + i);
-            labels[i] = opt.form() == 4
-                    ? Component.literal(opt.label())
-                    : Component.translatable("screen.noellesroles.scatterer.form." + opt.label());
-            widths[i] = mc.font.width(labels[i]) + padX * 2;
-            totalW += widths[i] + (i > 0 ? gap : 0);
-        }
-
-        int baseY = g.guiHeight() - 56;
-        int drawX = cx - totalW / 2;
-        UiSurface.card(g, drawX - 4, baseY - 3, totalW + 8, 18,
-                SRETheme.withAlpha(SRETheme.SURFACE_TOP, 0xB8),
-                SRETheme.withAlpha(SRETheme.BORDER, 0xB8), UiSurface.RADIUS_ROW);
-
-        for (int i = 0; i < maxShow; i++) {
-            boolean selected = (start + i) == cur;
-            int w = widths[i];
-            if (selected) {
-                g.fill(drawX, baseY, drawX + w, baseY + 12, 0x333CF2DE);
-                g.fill(drawX, baseY + 11, drawX + w, baseY + 12, CYAN);
-                g.fill(drawX, baseY, drawX + w, baseY + 1, 0x883CF2DE);
+        if (phase == ScattererRoleData.Phase.HUMAN) {
+            if (data.isCorpseInHuman()) {
+                rightPrimary = UiText.of("hud.noellesroles.scatterer.corpse_exit_short",
+                        mc.options.keyJump.getTranslatedKeyMessage().getString());
+                rightPrimaryCol = SRETheme.AMBER;
             } else {
-                g.fill(drawX, baseY, drawX + w, baseY + 12, 0x440D1117);
+                rightPrimary = UiText.of("hud.noellesroles.scatterer.phase.human");
+                rightPrimaryCol = data.activeForm() == 0 ? SRETheme.MUTED : SRETheme.BRASS_BRIGHT;
             }
-            UiText.draw(g, mc.font, labels[i], drawX + padX, baseY + 2, selected ? CYAN : SRETheme.TEXT);
-            drawX += w + gap;
+        } else {
+            float rem = Math.max(0F, ScattererControls.interpolatedRemainingTicks(partial));
+            int tot = Math.max(1, ScattererControls.totalTicks());
+            progressRatio = Mth.clamp(rem / tot, 0F, 1F);
+            boolean shadow = phase == ScattererRoleData.Phase.SHADOW;
+            boolean urgent = rem <= 40F && (phase == ScattererRoleData.Phase.SCATTER || shadow);
+            rightPrimaryCol = shadow ? CRIMSON : urgent ? SRETheme.AMBER : CYAN;
+            progressColor = rightPrimaryCol;
+            rightPrimary = UiText.of("hud.noellesroles.scatterer.phase." + phase.name().toLowerCase(),
+                    String.format("%.1fs", rem / 20.0F));
+        }
+        rows.add(new Row(leftPrimary, SRETheme.TEXT, rightPrimary, rightPrimaryCol));
+
+        int echoRem = data.clientEchoRemainingTicks();
+        if (echoRem > 0) {
+            int echoDelay = data.clientEchoDelayTicks();
+            if (echoDelay > 0) {
+                rows.add(new Row(
+                        UiText.of("hud.noellesroles.scatterer.echo_charging"), SRETheme.MUTED,
+                        UiText.of("hud.noellesroles.scatterer.sec", String.format("%.1fs", echoDelay / 20.0F)),
+                        SRETheme.AMBER));
+            } else {
+                rows.add(new Row(
+                        UiText.of("hud.noellesroles.scatterer.echo_active"), SRETheme.MUTED,
+                        UiText.of("hud.noellesroles.scatterer.sec", String.format("%.1fs", echoRem / 20.0F)),
+                        CYAN));
+            }
         }
 
-        Component hint = data.activeForm() == 3
-                ? Component.translatable("hud.noellesroles.scatterer.corpse_exit_hint",
-                        mc.options.keyJump.getTranslatedKeyMessage(),
-                        mc.options.keyShift.getTranslatedKeyMessage())
-                : Component.translatable("hud.noellesroles.scatterer.morph_hint",
-                        mc.options.keyShift.getTranslatedKeyMessage());
-        UiText.draw(g, mc.font, hint, cx - mc.font.width(hint) / 2, baseY - 11, SRETheme.MUTED);
+        if (phase == ScattererRoleData.Phase.SHADOW) {
+            boolean intact = ScattererControls.hasShadowArmour();
+            rows.add(new Row(
+                    UiText.of("hud.noellesroles.scatterer.shadow_armour"), SRETheme.MUTED,
+                    UiText.of(intact ? "hud.noellesroles.scatterer.armour_intact" : "hud.noellesroles.scatterer.armour_broken"),
+                    intact ? SRETheme.GREEN : SRETheme.RED));
+        }
+
+        int coreCd = data.clientCoreCooldownTicks();
+        if (coreCd > 0) {
+            rows.add(new Row(
+                    UiText.of("hud.noellesroles.scatterer.core_cooldown"), SRETheme.MUTED,
+                    UiText.of("hud.noellesroles.scatterer.sec_int", (coreCd + 19) / 20),
+                    SRETheme.BLUE));
+        }
+
+        if (phase == ScattererRoleData.Phase.SCATTER) {
+            String abilityKey = NoellesrolesClient.abilityBind.getTranslatedKeyMessage().getString();
+            String shiftKey = mc.options.keyShift.getTranslatedKeyMessage().getString();
+            rows.add(new Row(
+                    UiText.of("hud.noellesroles.scatterer.scatter_hint", abilityKey, shiftKey, abilityKey),
+                    SRETheme.MUTED, null, 0));
+        }
+
+        int maxRowW = 0;
+        for (Row row : rows) {
+            int w = mc.font.width(row.left) + (row.right != null ? 10 + mc.font.width(row.right) : 0);
+            if (w > maxRowW) maxRowW = w;
+        }
+        int cardW = maxRowW + PAD_X * 2;
+        int extraBarH = progressRatio >= 0F ? 4 : 0;
+        int cardH = PAD_Y * 2 + rows.size() * ROW_H + extraBarH;
+
+        int cardBottom = UnifiedSkillHud.getExtraContentBottomY(g.guiHeight(), mc.font.lineHeight) + mc.font.lineHeight;
+        int baseX = g.guiWidth() - cardW - MARGIN_RIGHT;
+        int baseY = cardBottom - cardH;
+        int right = baseX + cardW;
+
+        UiSurface.card(g, baseX, baseY, cardW, cardH, PANEL_BG, PANEL_BORDER, UiSurface.RADIUS_ROW);
+
+        int curY = baseY + PAD_Y;
+        for (Row row : rows) {
+            int ty = curY + (ROW_H - mc.font.lineHeight) / 2;
+            UiText.draw(g, mc.font, row.left, baseX + PAD_X, ty, row.leftColor);
+            if (row.right != null) {
+                UiText.drawRight(g, mc.font, row.right, right - PAD_X, ty, row.rightColor);
+            }
+            curY += ROW_H;
+        }
+
+        if (progressRatio >= 0F) {
+            int trackX0 = baseX + PAD_X;
+            int trackX1 = right - PAD_X;
+            int trackY = baseY + cardH - PAD_Y - 1;
+            g.fill(trackX0, trackY, trackX1, trackY + 2, TRACK_BG);
+            int fillX1 = trackX0 + Math.round((trackX1 - trackX0) * progressRatio);
+            if (fillX1 > trackX0) {
+                g.fill(trackX0, trackY, fillX1, trackY + 2, progressColor);
+            }
+        }
     }
+
+    private static Component resolveFormLabel(ScattererRoleData data) {
+        return switch (data.displayedForm()) {
+            case 1 -> UiText.of("screen.noellesroles.scatterer.form.bat");
+            case 2 -> UiText.of("screen.noellesroles.scatterer.form.pig");
+            case 3 -> UiText.of("screen.noellesroles.scatterer.form.corpse");
+            case 4 -> {
+                var uuid = data.displayedFace();
+                String name = uuid != null ? data.getUnlocked().get(uuid) : null;
+                yield name != null ? UiText.literal(name) : UiText.of("screen.noellesroles.scatterer.form.self");
+            }
+            default -> UiText.of("screen.noellesroles.scatterer.form.self");
+        };
+    }
+
+    private record Row(Component left, int leftColor, Component right, int rightColor) {}
 }

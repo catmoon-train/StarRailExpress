@@ -17,10 +17,23 @@ package org.agmas.noellesroles.game.roles.vigilante.guard;
 
 import io.wifi.starrailexpress.api.RoleSkill;
 import io.wifi.starrailexpress.api.RoleSkill.RoleSkillContext;
+import io.wifi.starrailexpress.cca.SRERoleWorldComponent;
+import io.wifi.starrailexpress.game.GameUtils;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.EntityHitResult;
+import org.agmas.noellesroles.content.entity.PortableCameraEntity;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.utils.RoleUtils;
@@ -29,6 +42,45 @@ public class GuardPlayerHandler {
 
     public static void register() {
         RoleSkill.register(ModRoles.GUARD, GuardPlayerHandler::useSkill);
+        AttackEntityCallback.EVENT.register(GuardPlayerHandler::onAttackEntity);
+    }
+
+    private static InteractionResult onAttackEntity(Player player, Level level, InteractionHand hand, Entity entity,
+            EntityHitResult hitResult) {
+        if (level.isClientSide) {
+            // 客户端必须放行，才能向服务端发送 ServerboundInteractPacket
+            return InteractionResult.PASS;
+        }
+        if (!(entity instanceof PortableCameraEntity camera)) {
+            return InteractionResult.PASS;
+        }
+        if (player.isSpectator()) {
+            return InteractionResult.PASS;
+        }
+        boolean canRetrieve = player.isCreative()
+                || (GameUtils.isPlayerAliveAndSurvival(player)
+                        && SRERoleWorldComponent.KEY.get(level).isRole(player, ModRoles.GUARD));
+        if (!canRetrieve) {
+            return InteractionResult.PASS;
+        }
+        if (camera.isRemoved()) {
+            return InteractionResult.SUCCESS;
+        }
+        if (!RoleUtils.insertStackInFreeSlot(player, ModItems.PORTABLE_CAMERA.getDefaultInstance())) {
+            player.displayClientMessage(
+                    Component.translatable("message.noellesroles.guard.portable_camera_inventory_full")
+                            .withStyle(ChatFormatting.RED),
+                    true);
+            return InteractionResult.FAIL;
+        }
+        level.playSound(null, camera.getX(), camera.getY(), camera.getZ(),
+                SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.8F, 1.0F);
+        camera.discard();
+        player.displayClientMessage(
+                Component.translatable("message.noellesroles.guard.portable_camera_retrieved")
+                        .withStyle(ChatFormatting.GREEN),
+                true);
+        return InteractionResult.SUCCESS;
     }
 
     public static void useSkill(RoleSkillContext context) {

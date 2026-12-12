@@ -33,6 +33,7 @@ import io.wifi.starrailexpress.game.roles.SpecialGameModeRoles;
 import io.wifi.starrailexpress.game.utils.RoleInstance;
 import io.wifi.starrailexpress.network.CloseUiPayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -108,7 +109,6 @@ public class SRECustomRoleGameMode extends SREMurderGameMode {
             Harpymodloader.FORCED_MODDED_MODIFIER.clear();
         }
         Harpymodloader.FORCED_MODDED_ROLE.clear();
-        FactionCardForcing.settleRound(serverWorld);
     }
 
     /**
@@ -149,14 +149,42 @@ public class SRECustomRoleGameMode extends SREMurderGameMode {
         vigilanteCount = Math.max(0, vigilanteCount);
         neutralsCount = Math.max(0, neutralsCount);
 
-        List<RoleInstance> expandedRoles = super.getAllRoles(killerCount, vigilanteCount, neutralsCount, players.size(),
-                0);
+        List<RoleInstance> expandedRoles = SREMurderGameMode.getAllRoles(killerCount, vigilanteCount, neutralsCount,
+                players.size(), 0, List.of(), players);
+        List<RoleInstance> remainingInstances = new ArrayList<>(expandedRoles);
+        List<SRERole> roster = expandedRoles.stream().map(RoleInstance::role).toList();
         HashMap<Integer, Integer> roleTypesCount = new HashMap<>();
 
         var crgmwc = CustomRoleGameModeWorldComponent.KEY.get(serverWorld);
         crgmwc.getRoles().clear();
-        crgmwc.addAllRoles(expandedRoles);
-        for (var roleInstance : expandedRoles) {
+
+        List<ServerPlayer> shuffledForCards = new ArrayList<>(unassignedPlayers);
+        Collections.shuffle(shuffledForCards);
+        for (ServerPlayer player : shuffledForCards) {
+            UUID pid = player.getUUID();
+            if (Harpymodloader.FORCED_MODDED_ROLE.containsKey(pid) || !FactionCardForcing.hasRoleTarget(pid)) {
+                continue;
+            }
+            RoleInstance match = FactionCardForcing.findAvailableTarget(pid, remainingInstances, roster, serverWorld,
+                    players.size());
+            if (match == null) {
+                FactionCardForcing.handleRoleFailure(player, pid);
+                continue;
+            }
+            remainingInstances.remove(match);
+            int roleType = PlayerRoleWeightManager.getRoleType(match.role());
+            var ccca = CustomRoleGameModeTeamsPlayerComponent.KEY.get(player);
+            ccca.setTeamAndSync(roleType);
+            crgmwc.changeRoleButNoEvents(player, match.role());
+            player.displayClientMessage(Component
+                    .translatable("gui.noellesroles.gambler.selected",
+                            RoleUtils.getRoleOrModifierNameWithColor(match.role()))
+                    .withStyle(ChatFormatting.GOLD), true);
+            unassignedPlayers.remove(player);
+        }
+
+        crgmwc.addAllRoles(remainingInstances);
+        for (var roleInstance : remainingInstances) {
             SRERole role = roleInstance.role();
             if (role != null) {
                 int roleType = PlayerRoleWeightManager.getRoleType(role);
@@ -167,7 +195,8 @@ public class SRECustomRoleGameMode extends SREMurderGameMode {
 
         // 保底
         for (var p : players) {
-            if (PlayerRoleWeightManager.ForcePlayerTeam.containsKey(p.getUUID()))
+            if (PlayerRoleWeightManager.ForcePlayerTeam.containsKey(p.getUUID())
+                    || FactionCardForcing.hasPending(p.getUUID()))
                 continue;
             var manager = PlayerRoleWeightManager.playerWeights.get(p.getUUID());
             if (manager != null) {
@@ -306,6 +335,7 @@ public class SRECustomRoleGameMode extends SREMurderGameMode {
         SRE.REPLAY_MANAGER.updateReplayInitialRoles(players, gameWorldComponent.getRoles());
         AvariciousGoldHandler.gameStartTime = -1;
         SREGameTimeComponent.KEY.get(serverWorld).addTime(selectionTick);
+        FactionCardForcing.settleRound(serverWorld);
         OnGameTrueStarted.EVENT.invoker().onGameTrueStarted(serverWorld);
     }
 

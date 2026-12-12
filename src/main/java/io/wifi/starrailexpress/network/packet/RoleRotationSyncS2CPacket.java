@@ -37,8 +37,49 @@ public record RoleRotationSyncS2CPacket(
         Set<UUID> randomChoosers,
         Map<UUID, List<String>> roundCandidates, // 本轮玩家 -> 候选角色ID列表（最多3个）
         boolean confirmRequired, // 最终确认阶段是否要求手动点击确认
-        Set<UUID> confirmedPlayers // 已手动确认的玩家
+        Set<UUID> confirmedPlayers, // 已手动确认的玩家
+        boolean hideSelectedRoles, // 不光明轮抽：隐藏左侧已选职业
+        boolean rerollEnabled, // 代价重随轮抽：允许玩家重随候选职业
+        Map<UUID, Integer> remainingRerolls, // 玩家 -> 剩余重随次数
+        Map<UUID, Integer> usedRerolls // 玩家 -> 已重随次数（将转化为隐藏负面修饰符）
 ) implements CustomPacketPayload {
+
+    public RoleRotationSyncS2CPacket(
+            boolean isSelecting,
+            int currentRoundIndex,
+            int totalPlayerCount,
+            int confirmCountdown,
+            int perPlayerTimeLimit,
+            long roundStartTime,
+            List<UUID> playerOrder,
+            Map<UUID, String> selectedRoles,
+            Set<UUID> randomChoosers,
+            Map<UUID, List<String>> roundCandidates,
+            boolean confirmRequired,
+            Set<UUID> confirmedPlayers) {
+        this(isSelecting, currentRoundIndex, totalPlayerCount, confirmCountdown, perPlayerTimeLimit,
+                roundStartTime, playerOrder, selectedRoles, randomChoosers, roundCandidates,
+                confirmRequired, confirmedPlayers, false, false, Map.of(), Map.of());
+    }
+
+    public RoleRotationSyncS2CPacket(
+            boolean isSelecting,
+            int currentRoundIndex,
+            int totalPlayerCount,
+            int confirmCountdown,
+            int perPlayerTimeLimit,
+            long roundStartTime,
+            List<UUID> playerOrder,
+            Map<UUID, String> selectedRoles,
+            Set<UUID> randomChoosers,
+            Map<UUID, List<String>> roundCandidates,
+            boolean confirmRequired,
+            Set<UUID> confirmedPlayers,
+            boolean hideSelectedRoles) {
+        this(isSelecting, currentRoundIndex, totalPlayerCount, confirmCountdown, perPlayerTimeLimit,
+                roundStartTime, playerOrder, selectedRoles, randomChoosers, roundCandidates,
+                confirmRequired, confirmedPlayers, hideSelectedRoles, false, Map.of(), Map.of());
+    }
 
     public static final Type<RoleRotationSyncS2CPacket> TYPE = new Type<>(
             ResourceLocation.tryBuild(SRE.MOD_ID, "role_rotation_sync"));
@@ -62,6 +103,9 @@ public record RoleRotationSyncS2CPacket(
             ByteBufCodecs.collection(ArrayList::new, ByteBufCodecs.STRING_UTF8, 3),
             256);
 
+    private static final StreamCodec<ByteBuf, Map<UUID, Integer>> INT_MAP_CODEC = ByteBufCodecs.map(HashMap::new,
+            UUID_CODEC, ByteBufCodecs.VAR_INT, 256);
+
     public static final StreamCodec<ByteBuf, RoleRotationSyncS2CPacket> CODEC = new StreamCodec<>() {
         @Override
         public RoleRotationSyncS2CPacket decode(ByteBuf buf) {
@@ -77,7 +121,11 @@ public record RoleRotationSyncS2CPacket(
                     UUID_SET_CODEC.decode(buf),
                     ROUND_CANDIDATES_CODEC.decode(buf),
                     ByteBufCodecs.BOOL.decode(buf),
-                    UUID_SET_CODEC.decode(buf));
+                    UUID_SET_CODEC.decode(buf),
+                    ByteBufCodecs.BOOL.decode(buf),
+                    ByteBufCodecs.BOOL.decode(buf),
+                    INT_MAP_CODEC.decode(buf),
+                    INT_MAP_CODEC.decode(buf));
         }
 
         @Override
@@ -94,6 +142,10 @@ public record RoleRotationSyncS2CPacket(
             ROUND_CANDIDATES_CODEC.encode(buf, pkt.roundCandidates);
             ByteBufCodecs.BOOL.encode(buf, pkt.confirmRequired);
             UUID_SET_CODEC.encode(buf, pkt.confirmedPlayers);
+            ByteBufCodecs.BOOL.encode(buf, pkt.hideSelectedRoles);
+            ByteBufCodecs.BOOL.encode(buf, pkt.rerollEnabled);
+            INT_MAP_CODEC.encode(buf, pkt.remainingRerolls);
+            INT_MAP_CODEC.encode(buf, pkt.usedRerolls);
         }
     };
 

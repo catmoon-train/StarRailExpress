@@ -82,6 +82,10 @@ public record NunchuckHitPayload(int targetId, int direction) implements CustomP
             if (!GameUtils.isPlayerAliveAndSurvival(playerTarget)) {
                 return;
             }
+        } else if (target instanceof net.exmo.sre.npc.entity.SreNpcEntity npc) {
+            if (!npc.canReceiveHits()) {
+                return;
+            }
         } else if (!(target instanceof io.wifi.starrailexpress.traindummy.TrainDummyEntity dummy)
                 || !dummy.canReceiveHits()) {
             return;
@@ -167,6 +171,11 @@ public record NunchuckHitPayload(int targetId, int direction) implements CustomP
             } else if (!attacker.isCreative()) {
                 attacker.getCooldowns().addCooldown(TMMItems.NUNCHUCK, shouldApplyCooldown ? cooldownTicks : 0);
             }
+        } else if (target instanceof net.exmo.sre.npc.entity.SreNpcEntity npc) {
+            npc.killByWeapon(attacker, GameConstants.DeathReasons.NUNCHUCK);
+            if (!attacker.isCreative()) {
+                attacker.getCooldowns().addCooldown(TMMItems.NUNCHUCK, 5 * 20);
+            }
         }
 
 
@@ -193,7 +202,9 @@ public record NunchuckHitPayload(int targetId, int direction) implements CustomP
                 }
                 return;
             }
-            if (target instanceof LivingEntity living && (living instanceof Player || living instanceof io.wifi.starrailexpress.traindummy.TrainDummyEntity)) {
+            if (target instanceof LivingEntity living && (living instanceof Player
+                    || living instanceof io.wifi.starrailexpress.traindummy.TrainDummyEntity
+                    || living instanceof net.exmo.sre.npc.entity.SreNpcEntity)) {
                 onHurt(context.player(), living, payload.direction);
             }
         }

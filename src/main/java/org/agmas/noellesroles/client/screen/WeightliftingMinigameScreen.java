@@ -16,6 +16,9 @@
 package org.agmas.noellesroles.client.screen;
 
 import io.wifi.starrailexpress.client.gui.screen.MinigameUI;
+import io.wifi.starrailexpress.client.ui.SRETheme;
+import io.wifi.starrailexpress.client.ui.UiSurface;
+import io.wifi.starrailexpress.client.ui.UiText;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -245,29 +248,28 @@ public class WeightliftingMinigameScreen extends Screen {
         g.pose().translate(-cx, -cy, 0);
 
         MinigameUI.panel(g, l, t, l + W, t + H, HEADER_H);
-        g.drawCenteredString(this.font, this.title, this.width / 2, t + 11, MinigameUI.WHITE);
+        UiText.drawCentered(g, this.font, this.title, this.width / 2, t + 11, MinigameUI.TITLE);
 
         // 任务状态标签
         Component statusText = Component.translatable(this.hasExerciseTask
                 ? "screen.noellesroles.weightlifting.status_task"
                 : "screen.noellesroles.weightlifting.status_practice");
-        int statusColor = this.hasExerciseTask ? MinigameUI.YELLOW : MinigameUI.MUTED;
-        g.drawCenteredString(this.font, statusText, this.width / 2, t + 39, statusColor);
+        int statusColor = this.hasExerciseTask ? MinigameUI.GOLD : MinigameUI.MUTED;
+        UiText.drawCentered(g, this.font, statusText, this.width / 2, t + 39, statusColor);
 
-        // 杠铃动画区（更大更清晰）
+        // 杠铃动画区（扁平暗底卡片 + 古铜/绿描边）
         int stageX1 = l + 34;
         int stageY1 = t + 56;
         int stageX2 = l + W - 34;
         int stageY2 = t + 184;
-        MinigameUI.roundRect(g, stageX1, stageY1, stageX2, stageY2, 10, MinigameUI.PANEL_DARK);
-        MinigameUI.roundBorder(g, stageX1, stageY1, stageX2, stageY2, 10, 1,
-                this.repFlashTicks > 0 ? MinigameUI.GREEN : 0x35FFFFFF);
+        UiSurface.card(g, stageX1, stageY1, stageX2 - stageX1, stageY2 - stageY1,
+                MinigameUI.SUB_CARD, this.repFlashTicks > 0 ? MinigameUI.GREEN : MinigameUI.CARD_BORDER);
 
         renderBarbellStage(g, stageX1, stageY1, stageX2, stageY2);
 
         // 提示文字
         Component hint = Component.translatable("screen.noellesroles.weightlifting.hint");
-        g.drawCenteredString(this.font, hint, this.width / 2, t + 190, MinigameUI.MUTED);
+        UiText.drawCentered(g, this.font, hint, this.width / 2, t + 190, MinigameUI.MUTED);
 
         // A / D 按键指示按钮
         int btnY = t + 204;
@@ -286,17 +288,16 @@ public class WeightliftingMinigameScreen extends Screen {
         int barY = t + 262;
         int barW = W - 80;
         MinigameUI.progressBar(g, barX, barY, barW, 15, totalProgress,
-                this.successTicks >= 0 ? MinigameUI.GREEN : MinigameUI.YELLOW);
+                this.successTicks >= 0 ? MinigameUI.GREEN : MinigameUI.GOLD);
 
         float elapsedSec = (System.currentTimeMillis() - this.startTimeMs) / 1000.0f;
         Component footer = Component.translatable("screen.noellesroles.weightlifting.progress",
                 this.completedReps, TOTAL_REPS, String.format("%.1f", elapsedSec));
-        g.drawCenteredString(this.font, footer, this.width / 2, t + 286, MinigameUI.WHITE);
+        UiText.drawCentered(g, this.font, footer, this.width / 2, t + 286, MinigameUI.BODY);
 
         if (this.successTicks >= 0) {
-            MinigameUI.roundRect(g, l + 90, t + 102, l + W - 90, t + 150, 10, 0xE61A3D2B);
-            MinigameUI.roundBorder(g, l + 90, t + 102, l + W - 90, t + 150, 10, 2, MinigameUI.GREEN);
-            g.drawCenteredString(this.font,
+            UiSurface.card(g, l + 90, t + 102, W - 180, 48, SRETheme.SURFACE_TOP, MinigameUI.GREEN);
+            UiText.drawCentered(g, this.font,
                     Component.translatable("screen.noellesroles.weightlifting.complete_banner"),
                     this.width / 2, t + 122, MinigameUI.GREEN);
         }
@@ -308,16 +309,16 @@ public class WeightliftingMinigameScreen extends Screen {
         int midX = (x1 + x2) / 2;
         int shakeX = this.wrongFlashTicks > 0 ? ((this.wrongFlashTicks % 2 == 0) ? -4 : 4) : 0;
 
-        // 地面线与卧推架立柱
+        // 地面线与卧推架立柱（古铜金属）
         int floorY = y2 - 14;
-        g.fill(x1 + 18, floorY, x2 - 18, floorY + 2, 0xFF3A4A60);
-        // 左右支架立柱
-        g.fill(midX - 74, y1 + 18, midX - 66, floorY, 0xFF566882);
-        g.fill(midX + 66, y1 + 18, midX + 74, floorY, 0xFF566882);
+        g.fill(x1 + 18, floorY, x2 - 18, floorY + 2, MinigameUI.CARD_BORDER);
+        g.fill(midX - 74, y1 + 18, midX - 66, floorY, MinigameUI.BORDER);
+        g.fill(midX + 66, y1 + 18, midX + 74, floorY, MinigameUI.BORDER);
         // 顶格目标虚线
         int targetY = y1 + 28;
+        int targetDashColor = MinigameUI.withAlpha(MinigameUI.GREEN, 0.5f);
         for (int sx = x1 + 32; sx < x2 - 32; sx += 12) {
-            g.fill(sx, targetY, sx + 6, targetY + 1, 0x774ACB73);
+            g.fill(sx, targetY, sx + 6, targetY + 1, targetDashColor);
         }
 
         // 杠铃当前高度（随 visualLift 从下往上抬起）
@@ -325,16 +326,16 @@ public class WeightliftingMinigameScreen extends Screen {
         int barY = Math.round(Mth.lerp(this.visualLift, bottomY, targetY));
 
         // 杠铃杆
-        int barColor = this.repFlashTicks > 0 ? MinigameUI.GREEN : 0xFFD2DCE8;
+        int barColor = this.repFlashTicks > 0 ? MinigameUI.GREEN : 0xFFE0D5C2;
         g.fill(midX - 134 + shakeX, barY - 3, midX + 134 + shakeX, barY + 3, barColor);
         // 握把纹理
-        g.fill(midX - 54 + shakeX, barY - 3, midX - 30 + shakeX, barY + 3, 0xFF7B8CA3);
-        g.fill(midX + 30 + shakeX, barY - 3, midX + 54 + shakeX, barY + 3, 0xFF7B8CA3);
+        g.fill(midX - 54 + shakeX, barY - 3, midX - 30 + shakeX, barY + 3, SRETheme.GOLD_DIM);
+        g.fill(midX + 30 + shakeX, barY - 3, midX + 54 + shakeX, barY + 3, SRETheme.GOLD_DIM);
 
         // 左右配重片
-        int plateColorOuter = 0xFF2B3442;
-        int plateColorInner = 0xFF3E4C61;
-        int collarColor = 0xFFD94A4A;
+        int plateColorOuter = 0xFF2E241C;
+        int plateColorInner = 0xFF463520;
+        int collarColor = MinigameUI.RED;
         // 左配重片
         MinigameUI.roundRect(g, midX - 124 + shakeX, barY - 24, midX - 108 + shakeX, barY + 24, 3, plateColorOuter);
         MinigameUI.roundRect(g, midX - 105 + shakeX, barY - 19, midX - 93 + shakeX, barY + 19, 2, plateColorInner);
@@ -349,21 +350,20 @@ public class WeightliftingMinigameScreen extends Screen {
         int dotY = y1 + 10;
         for (int i = 0; i < TOTAL_REPS; i++) {
             int dotColor = i < this.completedReps ? MinigameUI.GREEN
-                    : (i == this.completedReps ? MinigameUI.YELLOW : 0xFF3B4A62);
+                    : (i == this.completedReps ? MinigameUI.GOLD : MinigameUI.CARD_BORDER);
             MinigameUI.filledCircle(g, dotStartX + i * 18, dotY, 4, dotColor);
         }
     }
 
     private void renderKeyCap(GuiGraphics g, int x, int y, int w, int h, String label, boolean active) {
         boolean wrong = this.wrongFlashTicks > 0 && !active;
-        int bg = wrong ? 0xFF5A242B : (active ? 0xFF2E5C45 : 0xFF1A2538);
-        int border = wrong ? MinigameUI.RED : (active ? MinigameUI.GREEN : 0xFF42546E);
+        int bg = wrong ? 0xFF3D1E1C : (active ? SRETheme.CARD_BG_HOVER : MinigameUI.SUB_CARD);
+        int border = wrong ? MinigameUI.RED : (active ? MinigameUI.GREEN : MinigameUI.CARD_BORDER);
         if (active && (this.ticks / 4) % 2 == 0) {
-            border = MinigameUI.YELLOW;
+            border = MinigameUI.TITLE;
         }
-        MinigameUI.roundRect(g, x, y, x + w, y + h, 8, bg);
-        MinigameUI.roundBorder(g, x, y, x + w, y + h, 8, active ? 2 : 1, border);
-        int textColor = active ? MinigameUI.WHITE : MinigameUI.MUTED;
-        g.drawCenteredString(this.font, label, x + w / 2, y + h / 2 - 4, textColor);
+        UiSurface.buttonCard(g, x, y, w, h, bg, border, active ? 1.0F : 0.0F, active || wrong);
+        int textColor = wrong ? MinigameUI.RED : (active ? MinigameUI.TITLE : MinigameUI.MUTED);
+        UiText.drawCentered(g, this.font, UiText.literal(label), x + w / 2, y + h / 2 - 4, textColor);
     }
 }

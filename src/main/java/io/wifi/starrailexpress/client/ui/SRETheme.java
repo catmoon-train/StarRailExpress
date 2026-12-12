@@ -53,8 +53,8 @@ public final class SRETheme {
 
     // ==================== 表面 / 底板 ====================
 
-    /** 全屏背景 / 面板底：极简深灰黑 {@code #1A1A1A}。 */
-    public static final int SURFACE_TOP = 0xFF1A1A1A;
+    /** 全屏背景 / 面板底：深暖炭棕 {@code #1B1612}。 */
+    public static final int SURFACE_TOP = 0xFF1B1612;
     /**
      * 面板背景（更薄的一档）。
      *
@@ -62,25 +62,25 @@ public final class SRETheme {
      * 只给「面板里还叠着一层内容」的位置用（投票旅程的卡片底就是它），
      * 比 {@link #SURFACE_TOP} 透一点，透出后面的全屏背景。
      */
-    public static final int SURFACE_TOP_SOFT = 0xE61A1A1A;
+    public static final int SURFACE_TOP_SOFT = 0xE61B1612;
     /**
-     * 卡片底色：深炭灰 {@code #242424}。
+     * 卡片底色：深暖褐炭 {@code #261E18}。
      *
      * <p>
      * 旧主题这里是「渐变的下半段」，新主题是<b>纯色</b>：卡片不再做上下渐变，
      * 只靠 1px 暗铜色描边和与背景的明度差把它从 {@link #SURFACE_TOP} 上「提」起来。
      */
-    public static final int SURFACE_BOTTOM = 0xFF242424;
-    /** 分区底：比卡片再暗一档的炭灰（面板里再分区时用）。 */
-    public static final int SURFACE_BOTTOM_ALT = 0xFF1F1F1F;
+    public static final int SURFACE_BOTTOM = 0xFF261E18;
+    /** 分区底：比卡片再暗一档的暖炭褐（面板里再分区时用）。 */
+    public static final int SURFACE_BOTTOM_ALT = 0xFF201A15;
     /** 卡片底（与 {@link #SURFACE_BOTTOM} 同值的语义名，新代码用这个）。 */
     public static final int CARD_BG = SURFACE_BOTTOM;
-    /** 卡片悬停底：比 {@link #CARD_BG} 微亮一档的炭灰，保持扁平不刺眼。 */
-    public static final int CARD_BG_HOVER = 0xFF2B2B2B;
-    /** 全屏背景（上）：深灰黑。 */
-    public static final int SCREEN_TOP = 0xFF1A1A1A;
+    /** 卡片悬停底：比 {@link #CARD_BG} 微亮一档的暖褐炭，保持扁平不刺眼。 */
+    public static final int CARD_BG_HOVER = 0xFF32261C;
+    /** 全屏背景（上）：深暖炭棕。 */
+    public static final int SCREEN_TOP = 0xFF1B1612;
     /** 全屏背景（下）：极轻的收暗（几乎看不出渐变，只为避免整屏死平）。 */
-    public static final int SCREEN_BOTTOM = 0xFF141414;
+    public static final int SCREEN_BOTTOM = 0xFF140F0C;
 
     // ==================== 基础色 ====================
 
@@ -93,8 +93,8 @@ public final class SRETheme {
 
     // ==================== 描边 / 装饰 ====================
 
-    /** 面板 / 卡片描边：暗铜色 1px。 */
-    public static final int BORDER = 0xFF4A3B2A;
+    /** 面板 / 卡片描边：温润古铜 1px。 */
+    public static final int BORDER = 0xFF6B522D;
     /** 暗铜色（与 {@link #BORDER} 同值的语义名）。 */
     public static final int COPPER = BORDER;
     /**
@@ -107,9 +107,17 @@ public final class SRETheme {
      */
     public static final int DECOR_LINE = 0x00000000;
     /** 非活跃卡片 / 次级描边（比 {@link #BORDER} 再暗一档的铜）。 */
-    public static final int CARD_BORDER = 0xFF352A1E;
+    public static final int CARD_BORDER = 0xFF463520;
     /** 更暗的铜色描边（与 {@link #CARD_BORDER} 同值的语义名）。 */
     public static final int COPPER_DIM = CARD_BORDER;
+    /** 轻黄铜按钮顶部内高光。 */
+    public static final int BEVEL_TOP = 0x26F0C878;
+    /** 轻黄铜按钮悬停时顶部内高光。 */
+    public static final int BEVEL_TOP_HOVER = 0x52F0C878;
+    /** 轻黄铜按钮底部内暗线。 */
+    public static final int BEVEL_BOTTOM = 0x380A0603;
+    /** 轻黄铜按钮悬停内四角点缀色（呼应原版高亮内折角）。 */
+    public static final int CORNER_ACCENT = 0xFFBD862B;
     /** 行分隔线：黄铜 10%。 */
     public static final int ROW_SEPARATOR = 0x1AD9A441;
     /** hover 高亮背景：黄铜 14%（不再是白色叠层，保持暖色统一）。 */
@@ -126,7 +134,7 @@ public final class SRETheme {
     /** 做旧暗黄铜：次强调，也是选中行的混色基准。 */
     public static final int GOLD_DIM = 0xFF8A7346;
     /** 暗哑青铜灰：胶囊开关的「关」态轨道。 */
-    public static final int BRONZE = 0xFF4A4438;
+    public static final int BRONZE = 0xFF4C3F30;
     /** 主文字：明亮黄铜。 */
     public static final int TEXT = 0xFFD9A441;
     /** 标题文字：高亮黄铜。 */
@@ -158,7 +166,7 @@ public final class SRETheme {
     // ==================== 选中态 ====================
 
     /** 选中 / 活跃行背景（上）：卡片色混一点黄铜。 */
-    public static final int SELECTED_TOP = blendColors(0xFF242424, GOLD_DIM, 0.30F);
+    public static final int SELECTED_TOP = blendColors(CARD_BG, GOLD_DIM, 0.30F);
     /** 选中 / 活跃行背景（下）：扁平主题下与 {@link #SELECTED_TOP} 同值（不再做渐变）。 */
     public static final int SELECTED_BOTTOM = SELECTED_TOP;
 
@@ -171,19 +179,19 @@ public final class SRETheme {
     /** 开关轨道（关）：暗哑青铜灰。 */
     public static final int SWITCH_TRACK_OFF = BRONZE;
     /** 开关轨道（关，hover）：比关态稍亮一点，提示「点得动」。 */
-    public static final int SWITCH_TRACK_OFF_HOVER = 0xFF5A5346;
+    public static final int SWITCH_TRACK_OFF_HOVER = 0xFF5C4D3B;
     /** 开关轨道 1px 描边（压住轨道边缘，扁平但不糊边）。 */
-    public static final int SWITCH_TRACK_EDGE = 0xFF2A2620;
+    public static final int SWITCH_TRACK_EDGE = 0xFF2A2118;
     /** 开关轨道（开）1px 暗琥珀描边，贴合黄铜轨道。 */
     public static final int SWITCH_TRACK_ON_EDGE = 0xFF8C6923;
     /** 开关轨道（关）1px 暗青铜描边。 */
-    public static final int SWITCH_TRACK_OFF_EDGE = 0xFF332F28;
+    public static final int SWITCH_TRACK_OFF_EDGE = 0xFF362B20;
     /** 开关滑块：金属亮银白（扁平，只有边缘一道高光）。 */
     public static final int SWITCH_KNOB = 0xFFEDEDED;
     /** 开关滑块边缘高光：纯白 1px 亮边，无立体渐变。 */
     public static final int SWITCH_KNOB_HIGHLIGHT = 0xFFFFFFFF;
     /** 开关滑块边缘：一道暗边，让银白滑块在黄铜轨道上不糊成一片。 */
-    public static final int SWITCH_KNOB_EDGE = 0xFF141414;
+    public static final int SWITCH_KNOB_EDGE = 0xFF16110D;
 
     // ==================== 语义色（只表达状态） ====================
 
@@ -199,7 +207,7 @@ public final class SRETheme {
     // ==================== 滚动条 ====================
 
     /** 滚动条槽底色。 */
-    public static final int SCROLL_TRACK = 0x66101010;
+    public static final int SCROLL_TRACK = 0x66120D09;
     /** 滚动条槽内侧（扁平主题下不再画内槽，保持透明）。 */
     public static final int SCROLL_TRACK_INNER = 0x00000000;
     /** 滚动条 thumb：做旧暗黄铜。 */

@@ -6,16 +6,13 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import io.wifi.starrailexpress.client.post.ClientPostProcessEvents;
 import io.wifi.starrailexpress.compat.IrisHelper;
 import io.wifi.starrailexpress.settlement.client.SettlementRenderState;
-import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
-import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.PostChain;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.PackType;
-import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceProvider;
 import net.minecraft.util.Mth;
 import org.agmas.noellesroles.Noellesroles;
@@ -29,15 +26,18 @@ public final class ScattererPossessionPost {
     private static boolean failed;
     private static int width, height;
 
+    private static boolean reloadHookRegistered;
+
     private ScattererPossessionPost() { }
 
     static void register() {
-        ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
-            @Override public ResourceLocation getFabricId() { return Noellesroles.id("scatterer_possession"); }
-            @Override public void onResourceManagerReload(ResourceManager manager) {
-                Runnable reload = () -> { close(); failed = false; };
-                if (RenderSystem.isOnRenderThread()) reload.run(); else RenderSystem.recordRenderCall(reload::run);
-            }
+        if (reloadHookRegistered) {
+            return;
+        }
+        reloadHookRegistered = true;
+        ClientPostProcessEvents.RELOAD.register(() -> {
+            close();
+            failed = false;
         });
     }
 

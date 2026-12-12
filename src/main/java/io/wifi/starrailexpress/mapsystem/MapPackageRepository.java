@@ -419,8 +419,10 @@ public final class MapPackageRepository {
         List<WaypointData> waypoints = WaypointManager.get(level).getWaypointsByPath(normalized);
         MapPackageManifest manifest = MapPackageManifest.fromWorldComponent(
                 normalized, areas, voteEntry, GameUtils.resetPoints, GameUtils.taskBlocks, waypoints);
-        // 规范化锚点为本次捕获的最小角
-        manifest = manifest.resolveToWorld(manifest.defaultOrigin.toBlockPos()).toLocalSpace(minPos);
+        // 规范化锚点为本次捕获的最小角，并扫描地图范围内的 NPC 生成方块
+        manifest = manifest.resolveToWorld(manifest.defaultOrigin.toBlockPos());
+        manifest.npcSpawns = net.exmo.sre.npc.runtime.NpcMapScanner.scanArea(level, captureAabb);
+        manifest = manifest.toLocalSpace(minPos);
 
         MapPackageManifest finalManifest = manifest;
         return FastMapPaster.captureRegionAsync(level, box)
@@ -442,38 +444,32 @@ public final class MapPackageRepository {
                 .exceptionally(error -> OperationResult.fail(normalized, "迁移失败: " + error.getMessage()));
     }
 
+    /** 仅异步读取旧版 {@code train_maps/<id>.json} 的归一化清单，不捕获方块。 */
+    public static CompletableFuture<MapPackageManifest> readLegacyManifestAsync(ServerLevel level, String normalized) {
+        return readLegacyJsonAsync(level, normalized).thenApplyAsync(root -> {
+            if (root == null) throw new IllegalArgumentException("旧版地图 JSON 不存在或损坏: " + normalized);
+            MapPackageManifest manifest = buildLegacyManifest(level, normalized, root);
+            if (!(root.has("resetTemplateArea") || root.has("resetPasteArea") || root.has("playArea"))) {
+                throw new IllegalArgumentException("旧图没有有效地形范围");
+            }
+            AABB sourceBox = pickLegacySourceAabb(manifest.resolveToWorld(manifest.defaultOrigin.toBlockPos()));
+            if (MapPackageManifest.isDegenerate(sourceBox)) {
+                throw new IllegalArgumentException("旧图没有有效地形范围");
+            }
+            return manifest;
+        }, level.getServer());
+    }
+
     /** 仅从指定旧图的模板构建内存包，不改当前地图配置，也不写入磁盘。 */
     public static CompletableFuture<MapPackageCodec.MapPackage> readLegacyTerrainAsync(ServerLevel level, String normalized) {
-        return MapAsyncExecutor.supplyAsync(() -> {
-            try {
-                Path legacyPath = resolveLegacyJsonPath(level.getServer(), normalized);
-                if (!Files.isRegularFile(legacyPath)) {
-                    return null;
-                }
-                JsonObject root = JsonParser.parseString(Files.readString(legacyPath, StandardCharsets.UTF_8)).getAsJsonObject();
-                return root;
-            } catch (Exception e) {
-                SRE.LOGGER.error("[MapSystem] Failed to read legacy map JSON '{}'", normalized, e);
-                return null;
-            }
-        }).thenComposeAsync(root -> {
+        return readLegacyJsonAsync(level, normalized).thenComposeAsync(root -> {
                     if (root == null) throw new IllegalArgumentException("旧版地图 JSON 不存在或损坏: " + normalized);
-                    MapConfig.MapEntry voteEntry = MapManager.getVoteMapInfo(level, normalized);
-                    List<BlockPos> resetPts = readLegacyResetCache(level.getServer(), normalized);
-                    LegacyScanData scanData = readLegacyScannerCache(level.getServer(), normalized);
-                    List<WaypointData> wps = WaypointManager.get(level).getWaypointsByPath(normalized);
-
-                    MapPackageManifest manifest = MapPackageManifest.fromLegacyJson(
-                            normalized, root, voteEntry, resetPts, scanData.taskBlocks,
-                            scanData.minigameIds, scanData.sabotageMinigameIds, wps);
+                    MapPackageManifest manifest = buildLegacyManifest(level, normalized, root);
 
                     // 优先从 resetTemplateArea 捕获干净模板方块，若模板未配置则退回 resetPasteArea / playArea
                     MapPackageManifest worldSpace = manifest.resolveToWorld(manifest.defaultOrigin.toBlockPos());
-                    AABB templateBox = worldSpace.resetTemplateArea.toAABB();
                     AABB pasteBox = worldSpace.resetPasteArea.toAABB();
-                    AABB playBox = worldSpace.playArea.toAABB();
-                    AABB sourceBox = !MapPackageManifest.isDegenerate(templateBox) ? templateBox
-                            : (!MapPackageManifest.isDegenerate(pasteBox) ? pasteBox : playBox);
+                    AABB sourceBox = pickLegacySourceAabb(worldSpace);
 
                     if (MapPackageManifest.isDegenerate(sourceBox) || !(root.has("resetTemplateArea") || root.has("resetPasteArea") || root.has("playArea"))) {
                         throw new IllegalArgumentException("旧图没有有效地形范围");
@@ -498,6 +494,39 @@ public final class MapPackageRepository {
                         return new MapPackageCodec.MapPackage(alignedLocal, payload, "");
                     });
         }, level.getServer());
+    }
+
+    private static CompletableFuture<JsonObject> readLegacyJsonAsync(ServerLevel level, String normalized) {
+        return MapAsyncExecutor.supplyAsync(() -> {
+            try {
+                Path legacyPath = resolveLegacyJsonPath(level.getServer(), normalized);
+                if (!Files.isRegularFile(legacyPath)) {
+                    return null;
+                }
+                return JsonParser.parseString(Files.readString(legacyPath, StandardCharsets.UTF_8)).getAsJsonObject();
+            } catch (Exception e) {
+                SRE.LOGGER.error("[MapSystem] Failed to read legacy map JSON '{}'", normalized, e);
+                return null;
+            }
+        });
+    }
+
+    private static MapPackageManifest buildLegacyManifest(ServerLevel level, String normalized, JsonObject root) {
+        MapConfig.MapEntry voteEntry = MapManager.getVoteMapInfo(level, normalized);
+        List<BlockPos> resetPts = readLegacyResetCache(level.getServer(), normalized);
+        LegacyScanData scanData = readLegacyScannerCache(level.getServer(), normalized);
+        List<WaypointData> wps = WaypointManager.get(level).getWaypointsByPath(normalized);
+        return MapPackageManifest.fromLegacyJson(
+                normalized, root, voteEntry, resetPts, scanData.taskBlocks,
+                scanData.minigameIds, scanData.sabotageMinigameIds, wps);
+    }
+
+    private static AABB pickLegacySourceAabb(MapPackageManifest worldSpace) {
+        AABB templateBox = worldSpace.resetTemplateArea.toAABB();
+        AABB pasteBox = worldSpace.resetPasteArea.toAABB();
+        AABB playBox = worldSpace.playArea.toAABB();
+        return !MapPackageManifest.isDegenerate(templateBox) ? templateBox
+                : (!MapPackageManifest.isDegenerate(pasteBox) ? pasteBox : playBox);
     }
 
     /** 异步导出地图包到全局共享目录 {@code <gameDir>/sre_maps/} 或 {@code <world>/map_exports/} 便于跨世界迁移。 */

@@ -362,6 +362,19 @@ public final class ScattererMotion {
     }
 
     @Nullable
+    public static Vec3 resolveStandingPos(Player player) {
+        Vec3 base = player.position();
+        if (standing(player, base)) return base;
+        for (double[] off : OFFSETS_8) {
+            Vec3 probe = base.add(off[0] * .28, 0, off[1] * .28);
+            if (standing(player, probe) && noSolidWallBetween(player, base.add(0, .24, 0), probe.add(0, .24, 0))) {
+                return probe;
+            }
+        }
+        return null;
+    }
+
+    @Nullable
     public static Vec3 findLanding(Player player, float yaw, float pitch, double range) {
         Vec3 eye = player.getEyePosition();
         Vec3 look = Vec3.directionFromRotation(pitch, yaw);

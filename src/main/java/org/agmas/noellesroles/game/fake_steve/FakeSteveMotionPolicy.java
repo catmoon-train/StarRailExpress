@@ -190,7 +190,7 @@ public final class FakeSteveMotionPolicy {
         if (nextDistance <= lease.corridorRadius()) {
             return true;
         }
-        return nextDistance <= previousDistance + 0.15D;
+        return nextDistance <= previousDistance + 0.65D;
     }
 
     public static boolean shouldCorrect(int consecutiveRejectedPackets,

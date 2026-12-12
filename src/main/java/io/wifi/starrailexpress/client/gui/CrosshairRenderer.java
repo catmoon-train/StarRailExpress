@@ -1,96 +1,546 @@
-/*
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 package io.wifi.starrailexpress.client.gui;
 
-import com.mojang.blaze3d.platform.GlStateManager.DestFactor;
-import com.mojang.blaze3d.platform.GlStateManager.SourceFactor;
 import com.mojang.blaze3d.systems.RenderSystem;
-import io.wifi.starrailexpress.SRE;
+import com.mojang.math.Axis;
+import io.wifi.starrailexpress.SREClientConfig;
+import io.wifi.starrailexpress.client.gui.DynamicCrosshairState.TargetKind;
+import io.wifi.starrailexpress.client.gui.crosshair.CrosshairConfigData;
+import io.wifi.starrailexpress.client.gui.crosshair.CrosshairConfigData.CrosshairMode;
+import io.wifi.starrailexpress.client.gui.crosshair.CrosshairConfigData.ParametricShape;
+import io.wifi.starrailexpress.client.gui.crosshair.CrosshairPixelCanvas;
+import io.wifi.starrailexpress.client.gui.crosshair.CustomCrosshairTextureCache;
+import io.wifi.starrailexpress.client.hud.BlockInteractionHintHud;
+import io.wifi.starrailexpress.client.ui.SRETheme;
+import io.wifi.starrailexpress.content.block.DoorPartBlock;
+import io.wifi.starrailexpress.content.entity.PlayerBodyEntity;
 import net.minecraft.client.AttackIndicatorStatus;
-// import io.wifi.starrailexpress.index.TMMItems;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import org.jetbrains.annotations.Nullable;
 
-// import net.minecraft.world.item.ItemCooldowns;
-// import net.minecraft.world.item.ItemStack;
-// import org.agmas.noellesroles.init.ModItems;
-import org.jetbrains.annotations.NotNull;
-
+/**
+ * 动态/定制/自由手绘准星统一渲染器：纯整数几何与近邻 GPU 动态纹理渲染，零图集出血。
+ */
 public class CrosshairRenderer {
-    private static final ResourceLocation CROSSHAIR = SRE.watheId("hud/crosshair");
-    // private static final ResourceLocation KNIFE_ATTACK =
-    // SRE.watheId("hud/knife_attack");
-    // private static final ResourceLocation KNIFE_PROGRESS =
-    // SRE.watheId("hud/knife_progress");
-    // private static final ResourceLocation KNIFE_BACKGROUND =
-    // SRE.watheId("hud/knife_background");
-    // private static final ResourceLocation BAT_ATTACK =
-    // SRE.watheId("hud/bat_attack");
-    // private static final ResourceLocation BAT_PROGRESS =
-    // SRE.watheId("hud/bat_progress");
-    // private static final ResourceLocation BAT_BACKGROUND =
-    // SRE.watheId("hud/bat_background");
+    private static final DynamicCrosshairState STATE = new DynamicCrosshairState();
+    private static final int WARM_WHITE_RGB = 0xF4EDE0;
+    private static final int COMBAT_RED_RGB = 0xE86A6A;
+    private static final int KILL_GOLD_RGB = 0xFFE29A;
+    private static final int HALO_SHADOW_RGB = 0x080A10;
 
-    public static void renderCrosshair(@NotNull Minecraft client, @NotNull LocalPlayer player, GuiGraphics context,
-            DeltaTracker tickCounter) {
-        if (!client.options.getCameraType().isFirstPerson())
+    private static long lastFrameNanos;
+
+    public static void triggerHitmarker(boolean kill) {
+        STATE.triggerHit(kill, System.nanoTime());
+    }
+
+    public static void reset() {
+        STATE.reset();
+        lastFrameNanos = 0L;
+    }
+
+    public static void renderCrosshair(Minecraft client, LocalPlayer player, GuiGraphics context, DeltaTracker tickCounter) {
+        if (client == null || player == null || context == null || client.options.hideGui) {
             return;
-        if (ScopeOverlayRenderer.shouldHideCrosshair())
+        }
+        if (!client.options.getCameraType().isFirstPerson()) {
             return;
+        }
+        if (player.isSpectator() && !canRenderCrosshairForSpectator(client)) {
+            return;
+        }
+
+        CrosshairConfigData cfg = safeConfig();
+        int cx = context.guiWidth() / 2 + cfg.offsetX;
+        int cy = context.guiHeight() / 2 + cfg.offsetY;
+
         RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
 
-        context.pose().pushPose();
-        {
-            RenderSystem.blendFuncSeparate(SourceFactor.ONE_MINUS_DST_COLOR, DestFactor.ONE_MINUS_SRC_COLOR,
-                    SourceFactor.ONE, DestFactor.ZERO);
-            context.pose().pushPose();
-            context.pose().translate(context.guiWidth() / 2f - 1.5f, context.guiHeight() / 2f - 1.5f, 0);
-            context.blitSprite(CROSSHAIR, 0, 0, 3, 3);
-            context.pose().popPose();
-            // 先提交反色准星。攻击条若跟反色混合画在一起，中灰背景上会抵消成看不见。
-            context.flush();
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.enableBlend();
+        boolean cinematicOn = SREClientConfig.instance().cinematicFeel;
+        if (!cinematicOn && cfg.mode == CrosshairMode.DYNAMIC_DEFAULT) {
+            renderStaticMinimalCross(context, cx, cy, cfg.scale);
+            if (cfg.showAttackIndicator) {
+                renderAttackIndicator(client, player, context, cx, cy, 1.0f);
+            }
+            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            return;
+        }
 
-            // 仅攻击指示器为crosshair下渲染蓄力条
-            if (client.options.attackIndicator().get() == AttackIndicatorStatus.CROSSHAIR) {
-                float f = player.getAttackStrengthScale(0.0F); // 0~1
-                if (f < 1.0f) {
-                    int barX = context.guiWidth() / 2 - 8;
-                    int barY = context.guiHeight() / 2 - 7 + 16;
-                    int barWidth = 16;
-                    int barHeight = 2;
-                    int progressWidth = Math.max(1, (int) (f * (float) barWidth));
+        long now = System.nanoTime();
+        float dt = lastFrameNanos == 0L ? 0.016f : Mth.clamp((now - lastFrameNanos) / 1_000_000_000.0f, 0.0f, 0.05f);
+        lastFrameNanos = now;
 
-                    context.pose().pushPose();
-                    context.pose().translate(barX, barY + barHeight * 0.5f, 0);
-                    context.pose().scale(1f, 0.7f, 1f);
-                    context.pose().translate(0, -barHeight * 0.5f, 0);
-                    context.fill(RenderType.guiOverlay(), 0, 0, barWidth, barHeight, 0xC0606060);
-                    context.fill(RenderType.guiOverlay(), 0, 0, progressWidth, barHeight, 0xE0FFFFFF);
-                    context.pose().popPose();
+        TargetKind targetKind = resolveTargetKind(client);
+        STATE.update(dt, targetKind, player.isSprinting(), now);
+
+        renderReticleAt(
+                context,
+                cx,
+                cy,
+                cfg,
+                null,
+                targetKind,
+                cfg.sprintFade ? STATE.getSprintAlphaFactor() : 1.0f,
+                STATE.getExpand(),
+                STATE.getTargetWeight(),
+                STATE.getHitFlash(),
+                STATE.getKillFlash());
+
+        if (cfg.showAttackIndicator) {
+            float alphaFactor = cfg.sprintFade ? STATE.getSprintAlphaFactor() : 1.0f;
+            renderAttackIndicator(client, player, context, cx, cy, alphaFactor);
+        }
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    /** 可被 HUD 与 ESC 准心工作台实时预览窗复用的纯渲染入口。 */
+    public static void renderReticleAt(
+            GuiGraphics context,
+            int cx,
+            int cy,
+            CrosshairConfigData cfg,
+            @Nullable CrosshairPixelCanvas liveCanvas,
+            TargetKind targetKind,
+            float sprintAlpha,
+            float expand,
+            float targetWeight,
+            float hitFlash,
+            float killFlash) {
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+
+        float effectiveExpand = cfg.dynamicExpand ? expand : 0.0f;
+        float effectiveTargetWeight = cfg.dynamicExpand ? targetWeight : (targetKind != TargetKind.NONE ? 1.0f : 0.0f);
+
+        switch (cfg.mode) {
+            case DYNAMIC_DEFAULT -> renderDynamicDefault(
+                    context, cx, cy, cfg.scale, targetKind, sprintAlpha, effectiveExpand, effectiveTargetWeight);
+            case PARAMETRIC -> renderParametric(
+                    context, cx, cy, cfg, targetKind, sprintAlpha, effectiveExpand, effectiveTargetWeight);
+            case PIXEL_CANVAS, HYBRID -> renderPixelCanvas(
+                    context, cx, cy, cfg, liveCanvas, targetKind, sprintAlpha, effectiveExpand, effectiveTargetWeight);
+        }
+
+        if (cfg.showHitmarker && (hitFlash > 0.01f || killFlash > 0.01f)) {
+            renderHitmarker(context, cx, cy, hitFlash, killFlash);
+        }
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    private static void renderDynamicDefault(
+            GuiGraphics context,
+            int cx,
+            int cy,
+            float scale,
+            TargetKind targetKind,
+            float sprintAlpha,
+            float expand,
+            float targetWeight) {
+        boolean scaled = Math.abs(scale - 1.0f) > 0.01f;
+        if (scaled) {
+            var pose = context.pose();
+            pose.pushPose();
+            pose.translate(cx, cy, 0.0F);
+            pose.scale(scale, scale, 1.0F);
+            drawDynamicDefaultCentered(context, 0, 0, targetKind, sprintAlpha, expand, targetWeight);
+            pose.popPose();
+        } else {
+            drawDynamicDefaultCentered(context, cx, cy, targetKind, sprintAlpha, expand, targetWeight);
+        }
+    }
+
+    private static void drawDynamicDefaultCentered(
+            GuiGraphics context,
+            int cx,
+            int cy,
+            TargetKind targetKind,
+            float sprintAlpha,
+            float expand,
+            float targetWeight) {
+        int haloAlpha = Math.round(0x52 * sprintAlpha);
+        context.fill(cx - 2, cy - 1, cx + 2, cy + 1, withAlpha(HALO_SHADOW_RGB, haloAlpha));
+        context.fill(cx - 1, cy - 2, cx + 1, cy + 2, withAlpha(HALO_SHADOW_RGB, haloAlpha));
+
+        int dotRgb = targetKind == TargetKind.INTERACTABLE ? (SRETheme.BRASS_BRIGHT & 0xFFFFFF) : WARM_WHITE_RGB;
+        int dotAlpha = Math.round(0xEA * sprintAlpha);
+        context.fill(cx - 1, cy - 1, cx + 1, cy + 1, withAlpha(dotRgb, dotAlpha));
+
+        float ringVis = Math.max(targetWeight, Math.min(1.0f, expand * 0.7f));
+        if (ringVis > 0.03f) {
+            int gap = 3 + Math.round(expand * 3.0f);
+            int arm = targetKind == TargetKind.COMBAT ? 3 : 2;
+            int tickRgb = switch (targetKind) {
+                case INTERACTABLE -> SRETheme.BRASS_BRIGHT & 0xFFFFFF;
+                case COMBAT -> COMBAT_RED_RGB;
+                case NONE -> WARM_WHITE_RGB;
+            };
+            drawOuterMicroTicks(context, cx, cy, gap, arm, tickRgb, ringVis * sprintAlpha);
+        }
+    }
+
+    private static void renderParametric(
+            GuiGraphics context,
+            int cx,
+            int cy,
+            CrosshairConfigData cfg,
+            TargetKind targetKind,
+            float sprintAlpha,
+            float expand,
+            float targetWeight) {
+        int activeColor = cfg.primaryColor;
+        if (targetKind == TargetKind.INTERACTABLE && targetWeight > 0.01f) {
+            activeColor = SRETheme.blendColors(cfg.primaryColor, cfg.interactColor, targetWeight);
+        } else if (targetKind == TargetKind.COMBAT && targetWeight > 0.01f) {
+            activeColor = SRETheme.blendColors(cfg.primaryColor, cfg.combatColor, targetWeight);
+        }
+        int baseAlpha = (activeColor >>> 24) & 0xFF;
+        int finalAlpha = Math.round(baseAlpha * Mth.clamp(sprintAlpha, 0.0f, 1.0f));
+        int fillColor = (finalAlpha << 24) | (activeColor & 0x00FFFFFF);
+        int outlineColor = withAlpha(HALO_SHADOW_RGB, Math.round(cfg.outlineAlpha * sprintAlpha));
+
+        int dynGap = cfg.centerGap + (cfg.dynamicExpand ? Math.round(expand * 3.0f) : 0);
+        boolean drawOutline = cfg.outline && cfg.outlineAlpha > 2;
+
+        boolean scaled = Math.abs(cfg.scale - 1.0f) > 0.01f;
+        var pose = context.pose();
+        if (scaled) {
+            pose.pushPose();
+            pose.translate(cx, cy, 0.0F);
+            pose.scale(cfg.scale, cfg.scale, 1.0F);
+            cx = 0;
+            cy = 0;
+        }
+
+        if (drawOutline) {
+            drawParametricGeometry(context, cx, cy, cfg, dynGap, outlineColor, true);
+        }
+        drawParametricGeometry(context, cx, cy, cfg, dynGap, fillColor, false);
+
+        if (scaled) {
+            pose.popPose();
+        }
+    }
+
+    private static void drawParametricGeometry(
+            GuiGraphics g,
+            int cx,
+            int cy,
+            CrosshairConfigData cfg,
+            int gap,
+            int color,
+            boolean outlinePass) {
+        int expandPx = outlinePass ? 1 : 0;
+        int thick = cfg.armThickness;
+        int tHalf = thick / 2;
+        int len = cfg.armLength;
+
+        if (cfg.centerDot || cfg.parametricShape == ParametricShape.DOT_ONLY) {
+            int dot = cfg.dotSize;
+            int dHalf = dot / 2;
+            g.fill(cx - dHalf - expandPx, cy - dHalf - expandPx,
+                    cx - dHalf + dot + expandPx, cy - dHalf + dot + expandPx, color);
+        }
+
+        switch (cfg.parametricShape) {
+            case DOT_ONLY -> {
+            }
+            case TACTICAL_CROSS, T_CROSS -> {
+                if (cfg.parametricShape == ParametricShape.TACTICAL_CROSS) {
+                    // 上刻度
+                    g.fill(cx - tHalf - expandPx, cy - gap - len - expandPx,
+                            cx - tHalf + thick + expandPx, cy - gap + expandPx, color);
+                }
+                // 下刻度
+                g.fill(cx - tHalf - expandPx, cy + gap - expandPx,
+                        cx - tHalf + thick + expandPx, cy + gap + len + expandPx, color);
+                // 左刻度
+                g.fill(cx - gap - len - expandPx, cy - tHalf - expandPx,
+                        cx - gap + expandPx, cy - tHalf + thick + expandPx, color);
+                // 右刻度
+                g.fill(cx + gap - expandPx, cy - tHalf - expandPx,
+                        cx + gap + len + expandPx, cy - tHalf + thick + expandPx, color);
+            }
+            case DIAGONAL_X -> {
+                var pose = g.pose();
+                pose.pushPose();
+                pose.translate(cx, cy, 0.0F);
+                pose.mulPose(Axis.ZP.rotationDegrees(45.0F));
+                g.fill(-tHalf - expandPx, -gap - len - expandPx, tHalf + (thick - tHalf * 2) + expandPx, -gap + expandPx, color);
+                g.fill(-tHalf - expandPx, gap - expandPx, tHalf + (thick - tHalf * 2) + expandPx, gap + len + expandPx, color);
+                g.fill(-gap - len - expandPx, -tHalf - expandPx, -gap + expandPx, tHalf + (thick - tHalf * 2) + expandPx, color);
+                g.fill(gap - expandPx, -tHalf - expandPx, gap + len + expandPx, tHalf + (thick - tHalf * 2) + expandPx, color);
+                pose.popPose();
+            }
+            case HOLLOW_BOX -> {
+                int r = Math.max(2, gap + len / 2);
+                g.fill(cx - r - expandPx, cy - r - expandPx, cx + r + expandPx, cy - r + thick + expandPx, color);
+                g.fill(cx - r - expandPx, cy + r - thick - expandPx, cx + r + expandPx, cy + r + expandPx, color);
+                g.fill(cx - r - expandPx, cy - r + thick - expandPx, cx - r + thick + expandPx, cy + r - thick + expandPx, color);
+                g.fill(cx + r - thick - expandPx, cy - r + thick - expandPx, cx + r + expandPx, cy + r - thick + expandPx, color);
+            }
+            case CIRCLE_RING -> {
+                int r = Math.max(3, gap + len / 2);
+                drawPixelCircle(g, cx, cy, r, Math.min(3, thick), expandPx, color);
+            }
+            case BRACKETS -> {
+                int rx = Math.max(3, gap + 2);
+                int ry = Math.max(3, len);
+                int serif = Math.max(2, len / 2);
+                // 左括号
+                g.fill(cx - rx - thick - expandPx, cy - ry - expandPx, cx - rx + expandPx, cy + ry + expandPx, color);
+                g.fill(cx - rx - expandPx, cy - ry - expandPx, cx - rx + serif + expandPx, cy - ry + thick + expandPx, color);
+                g.fill(cx - rx - expandPx, cy + ry - thick - expandPx, cx - rx + serif + expandPx, cy + ry + expandPx, color);
+                // 右括号
+                g.fill(cx + rx - expandPx, cy - ry - expandPx, cx + rx + thick + expandPx, cy + ry + expandPx, color);
+                g.fill(cx + rx - serif - expandPx, cy - ry - expandPx, cx + rx + expandPx, cy - ry + thick + expandPx, color);
+                g.fill(cx + rx - serif - expandPx, cy + ry - thick - expandPx, cx + rx + expandPx, cy + ry + expandPx, color);
+            }
+        }
+    }
+
+    private static void drawPixelCircle(GuiGraphics g, int cx, int cy, int r, int thickness, int expandPx, int color) {
+        for (int t = 0; t < thickness; t++) {
+            int rad = Math.max(1, r - t);
+            int x = rad;
+            int y = 0;
+            int err = 1 - rad;
+            while (x >= y) {
+                plotOctants(g, cx, cy, x, y, expandPx, color);
+                y++;
+                if (err < 0) {
+                    err += 2 * y + 1;
+                } else {
+                    x--;
+                    err += 2 * (y - x) + 1;
                 }
             }
         }
-        context.pose().popPose();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.disableBlend();
+    }
+
+    private static void plotOctants(GuiGraphics g, int cx, int cy, int x, int y, int ep, int color) {
+        g.fill(cx + x - ep, cy + y - ep, cx + x + 1 + ep, cy + y + 1 + ep, color);
+        g.fill(cx + y - ep, cy + x - ep, cx + y + 1 + ep, cy + x + 1 + ep, color);
+        g.fill(cx - y - ep, cy + x - ep, cx - y + 1 + ep, cy + x + 1 + ep, color);
+        g.fill(cx - x - ep, cy + y - ep, cx - x + 1 + ep, cy + y + 1 + ep, color);
+        g.fill(cx - x - ep, cy - y - ep, cx - x + 1 + ep, cy - y + 1 + ep, color);
+        g.fill(cx - y - ep, cy - x - ep, cx - y + 1 + ep, cy - x + 1 + ep, color);
+        g.fill(cx + y - ep, cy - x - ep, cx + y + 1 + ep, cy - x + 1 + ep, color);
+        g.fill(cx + x - ep, cy - y - ep, cx + x + 1 + ep, cy - y + 1 + ep, color);
+    }
+
+    private static void renderPixelCanvas(
+            GuiGraphics context,
+            int cx,
+            int cy,
+            CrosshairConfigData cfg,
+            @Nullable CrosshairPixelCanvas liveCanvas,
+            TargetKind targetKind,
+            float sprintAlpha,
+            float expand,
+            float targetWeight) {
+        CustomCrosshairTextureCache.TextureView view = liveCanvas != null
+                ? CustomCrosshairTextureCache.bindLiveCanvas(liveCanvas, cfg.pixelAutoOutline)
+                : CustomCrosshairTextureCache.bindProfile(cfg.activeProfile(), cfg.pixelAutoOutline);
+
+        float pulseScale = cfg.scale * (1.0f + (cfg.dynamicExpand ? expand * 0.08f : 0.0f));
+        float r = 1.0f;
+        float gCol = 1.0f;
+        float b = 1.0f;
+        if (cfg.dynamicColorTint && targetKind != TargetKind.NONE && targetWeight > 0.01f) {
+            int targetRgb = targetKind == TargetKind.COMBAT ? cfg.combatColor : cfg.interactColor;
+            int blended = SRETheme.blendColors(0xFFFFFFFF, (0xFF << 24) | (targetRgb & 0xFFFFFF), targetWeight);
+            r = ((blended >> 16) & 0xFF) / 255.0f;
+            gCol = ((blended >> 8) & 0xFF) / 255.0f;
+            b = (blended & 0xFF) / 255.0f;
+        }
+        RenderSystem.setShaderColor(r, gCol, b, Mth.clamp(sprintAlpha, 0.0f, 1.0f));
+
+        int intScale = Math.round(pulseScale);
+        if (intScale >= 1 && Math.abs(pulseScale - intScale) < 0.01f) {
+            int drawSize = view.size() * intScale;
+            int x0 = cx - drawSize / 2;
+            int y0 = cy - drawSize / 2;
+            context.blit(view.textureId(), x0, y0, drawSize, drawSize,
+                    0.0F, 0.0F, view.size(), view.size(), view.size(), view.size());
+        } else {
+            var pose = context.pose();
+            pose.pushPose();
+            pose.translate(cx, cy, 0.0F);
+            pose.scale(pulseScale, pulseScale, 1.0F);
+            float half = view.size() / 2.0F;
+            pose.translate(-half, -half, 0.0F);
+            context.blit(view.textureId(), 0, 0, view.size(), view.size(),
+                    0.0F, 0.0F, view.size(), view.size(), view.size(), view.size());
+            pose.popPose();
+        }
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+
+        if (cfg.mode == CrosshairMode.HYBRID) {
+            float ringVis = Math.max(targetWeight, Math.min(1.0f, expand * 0.7f));
+            if (ringVis > 0.03f) {
+                int halfSpan = Math.max(4, Math.round((view.size() * pulseScale) * 0.5f) + 2);
+                int arm = targetKind == TargetKind.COMBAT ? 3 : 2;
+                int tickRgb = switch (targetKind) {
+                    case INTERACTABLE -> cfg.interactColor & 0xFFFFFF;
+                    case COMBAT -> cfg.combatColor & 0xFFFFFF;
+                    case NONE -> cfg.primaryColor & 0xFFFFFF;
+                };
+                drawOuterMicroTicks(context, cx, cy, halfSpan, arm, tickRgb, ringVis * sprintAlpha);
+            }
+        }
+    }
+
+    private static void drawOuterMicroTicks(GuiGraphics context, int cx, int cy, int gap, int arm, int rgb, float alphaNorm) {
+        int tickAlpha = Math.round(0xCC * Mth.clamp(alphaNorm, 0.0f, 1.0f));
+        int tickShadow = withAlpha(HALO_SHADOW_RGB, Math.round(0x40 * Mth.clamp(alphaNorm, 0.0f, 1.0f)));
+        int tickColor = withAlpha(rgb, tickAlpha);
+
+        drawTickH(context, cx - gap - arm, cy, arm, tickShadow, tickColor);
+        drawTickH(context, cx + gap, cy, arm, tickShadow, tickColor);
+        drawTickV(context, cx, cy - gap - arm, arm, tickShadow, tickColor);
+        drawTickV(context, cx, cy + gap, arm, tickShadow, tickColor);
+    }
+
+    private static void renderHitmarker(GuiGraphics context, int cx, int cy, float hitFlash, float killFlash) {
+        boolean isKill = killFlash > 0.01f;
+        float intensity = Math.max(hitFlash, killFlash);
+        int gap = Math.round(3.0f + (1.0f - intensity) * 2.5f);
+        int len = isKill ? 5 : 4;
+        int rgb = isKill ? (killFlash > 0.55f ? COMBAT_RED_RGB : KILL_GOLD_RGB) : WARM_WHITE_RGB;
+        int color = withAlpha(rgb, Math.round(0xF0 * intensity));
+        int shadow = withAlpha(HALO_SHADOW_RGB, Math.round(0x64 * intensity));
+
+        var pose = context.pose();
+        pose.pushPose();
+        pose.translate(cx, cy, 0.0F);
+        pose.mulPose(Axis.ZP.rotationDegrees(45.0F));
+        drawTickH(context, -gap - len, 0, len, shadow, color);
+        drawTickH(context, gap, 0, len, shadow, color);
+        drawTickV(context, 0, -gap - len, len, shadow, color);
+        drawTickV(context, 0, gap, len, shadow, color);
+        pose.popPose();
+    }
+
+    private static void renderStaticMinimalCross(GuiGraphics context, int cx, int cy, float scale) {
+        var pose = context.pose();
+        boolean scaled = Math.abs(scale - 1.0f) > 0.01f;
+        if (scaled) {
+            pose.pushPose();
+            pose.translate(cx, cy, 0.0F);
+            pose.scale(scale, scale, 1.0F);
+            cx = 0;
+            cy = 0;
+        }
+        int shadow = withAlpha(HALO_SHADOW_RGB, 0x58);
+        int white = withAlpha(WARM_WHITE_RGB, 0xE6);
+        context.fill(cx - 5, cy - 1, cx + 5, cy + 1, shadow);
+        context.fill(cx - 1, cy - 5, cx + 1, cy + 5, shadow);
+        context.fill(cx - 4, cy, cx + 4, cy + 1, white);
+        context.fill(cx, cy - 4, cx + 1, cy + 4, white);
+        if (scaled) {
+            pose.popPose();
+        }
+    }
+
+    private static void renderAttackIndicator(Minecraft client, LocalPlayer player, GuiGraphics context,
+            int cx, int cy, float alphaFactor) {
+        if (client.options.attackIndicator().get() != AttackIndicatorStatus.CROSSHAIR) {
+            return;
+        }
+        float charge = player.getAttackStrengthScale(0.0F);
+        if (charge < 1.0F) {
+            int barW = 14;
+            int left = cx - barW / 2;
+            int top = cy + 8;
+            int fillW = Math.round(charge * barW);
+            context.fill(left - 1, top - 1, left + barW + 1, top + 2, withAlpha(HALO_SHADOW_RGB, Math.round(0x78 * alphaFactor)));
+            context.fill(left, top, left + barW, top + 1, withAlpha(0x3A342C, Math.round(0x88 * alphaFactor)));
+            if (fillW > 0) {
+                context.fill(left, top, left + fillW, top + 1, withAlpha(WARM_WHITE_RGB, Math.round(0xE8 * alphaFactor)));
+            }
+        } else if (client.crosshairPickEntity instanceof LivingEntity living && living.isAlive()
+                && !(living instanceof PlayerBodyEntity)) {
+            int top = cy + 8;
+            context.fill(cx - 2, top, cx + 2, top + 1, withAlpha(SRETheme.BRASS_BRIGHT & 0xFFFFFF, Math.round(0xD8 * alphaFactor)));
+        }
+    }
+
+    private static TargetKind resolveTargetKind(Minecraft client) {
+        if (BlockInteractionHintHud.hasInteractableTarget()) {
+            return TargetKind.INTERACTABLE;
+        }
+        Entity picked = client.crosshairPickEntity;
+        if (picked instanceof PlayerBodyEntity) {
+            return TargetKind.INTERACTABLE;
+        }
+        if (picked instanceof LivingEntity living && living.isAlive()) {
+            return TargetKind.COMBAT;
+        }
+        HitResult hit = client.hitResult;
+        if (hit instanceof EntityHitResult ehr) {
+            Entity entity = ehr.getEntity();
+            if (entity instanceof PlayerBodyEntity) {
+                return TargetKind.INTERACTABLE;
+            }
+            if (entity instanceof LivingEntity living && living.isAlive()) {
+                return TargetKind.COMBAT;
+            }
+        } else if (hit instanceof BlockHitResult bhr && client.level != null) {
+            BlockPos pos = bhr.getBlockPos();
+            BlockState state = client.level.getBlockState(pos);
+            if (state.getBlock() instanceof DoorPartBlock || state.getMenuProvider(client.level, pos) != null) {
+                return TargetKind.INTERACTABLE;
+            }
+        }
+        return TargetKind.NONE;
+    }
+
+    private static boolean canRenderCrosshairForSpectator(Minecraft client) {
+        if (client.gameMode != null && client.gameMode.getPlayerMode() != GameType.SPECTATOR) {
+            return true;
+        }
+        HitResult hit = client.hitResult;
+        if (hit instanceof EntityHitResult) {
+            return true;
+        }
+        if (hit instanceof BlockHitResult bhr && client.level != null) {
+            BlockPos pos = bhr.getBlockPos();
+            return client.level.getBlockState(pos).getMenuProvider(client.level, pos) != null;
+        }
+        return false;
+    }
+
+    private static CrosshairConfigData safeConfig() {
+        try {
+            return SREClientConfig.instance().crosshairConfig();
+        } catch (Throwable ignored) {
+            return new CrosshairConfigData();
+        }
+    }
+
+    private static void drawTickH(GuiGraphics g, int x, int cy, int len, int shadow, int color) {
+        g.fill(x - 1, cy - 1, x + len + 1, cy + 1, shadow);
+        g.fill(x, cy, x + len, cy + 1, color);
+    }
+
+    private static void drawTickV(GuiGraphics g, int cx, int y, int len, int shadow, int color) {
+        g.fill(cx - 1, y - 1, cx + 1, y + len + 1, shadow);
+        g.fill(cx, y, cx + 1, y + len, color);
+    }
+
+    private static int withAlpha(int rgb, int alpha) {
+        return (Mth.clamp(alpha, 0, 255) << 24) | (rgb & 0x00FFFFFF);
     }
 }

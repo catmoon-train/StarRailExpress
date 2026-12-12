@@ -23,6 +23,7 @@ import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.client.gui.screen.WithParentScreenPauseScreen;
 import io.wifi.starrailexpress.content.vote.client.RoleRotationCache;
 import io.wifi.starrailexpress.network.packet.RoleRotationConfirmC2SPacket;
+import io.wifi.starrailexpress.network.packet.RoleRotationRerollC2SPacket;
 import io.wifi.starrailexpress.network.packet.RoleRotationSelectC2SPacket;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
@@ -55,6 +56,8 @@ public class RoleRotationScreen extends Screen {
     private static final int AUTO_TOGGLE_H = 20; // 底部"自动滚动"开关高度
     private static final int CONFIRM_W = 220; // 手动确认按钮宽度
     private static final int CONFIRM_H = 24; // 手动确认按钮高度
+    private static final int REROLL_W = 144;
+    private static final int REROLL_H = 22;
 
     private static final int BG_TOP = SRETheme.withAlpha(SRETheme.SCREEN_TOP, 0xF0);
     private static final int BG_BOTTOM = SRETheme.withAlpha(SRETheme.SCREEN_BOTTOM, 0xF0);
@@ -82,6 +85,7 @@ public class RoleRotationScreen extends Screen {
     // 底部控件几何（每次 render / computeLayout 刷新）
     private int autoToggleX, autoToggleY, autoToggleW;
     private int confirmX, confirmY;
+    private int rerollX, rerollY;
 
     private boolean scrolling;
     private double scrollBarClickOffset;
@@ -122,6 +126,8 @@ public class RoleRotationScreen extends Screen {
         autoToggleX = leftX + PAD;
         autoToggleY = leftY + panelH - AUTO_TOGGLE_H - 10;
         autoToggleW = Math.max(120, leftW - PAD * 2);
+        rerollX = detailX + detailW - PAD - REROLL_W;
+        rerollY = detailY + detailH - REROLL_H - 6;
     }
 
     private void calculateScroll() {
@@ -219,6 +225,7 @@ public class RoleRotationScreen extends Screen {
         drawFooter(g);
         drawAutoScrollToggle(g, mouseX, mouseY);
         drawConfirmButton(g, mouseX, mouseY);
+        drawRerollButton(g, mouseX, mouseY);
 
         renderPlayerRoleTooltip(g, mouseX, mouseY);
 
@@ -232,7 +239,15 @@ public class RoleRotationScreen extends Screen {
     }
 
     private void drawTitleBar(GuiGraphics g) {
-        g.drawString(font, title, PAD, 10, GOLD, false);
+        Component shownTitle;
+        if (RoleRotationCache.isHideSelectedRoles()) {
+            shownTitle = Component.translatable("gui.sre.role_rotation.dark_title").withStyle(ChatFormatting.GOLD);
+        } else if (RoleRotationCache.isRerollEnabled()) {
+            shownTitle = Component.translatable("gui.sre.role_rotation.reroll_title").withStyle(ChatFormatting.GOLD);
+        } else {
+            shownTitle = title;
+        }
+        g.drawString(font, shownTitle, PAD, 10, GOLD, false);
         // 显示当前轮次，而不是“当前玩家序号”
         Component turn = Component.translatable("gui.sre.role_rotation.current_round",
                 RoleRotationCache.getCurrentRoundIndex());
@@ -244,7 +259,7 @@ public class RoleRotationScreen extends Screen {
             Component muted = Component.translatable("gui.sre.role_rotation.voice_muted");
             int mutedX = width - PAD - font.width(turn) - 12 - font.width(muted);
             // 窗口太窄时宁可不画，也不去压到左边的标题
-            if (mutedX > PAD + font.width(title) + 8) {
+            if (mutedX > PAD + font.width(shownTitle) + 8) {
                 g.drawString(font, muted, mutedX, 10, RED, false);
             }
         }
@@ -332,6 +347,9 @@ public class RoleRotationScreen extends Screen {
         if (rolePath == null) {
             return Component.literal("?").withStyle(ChatFormatting.DARK_GRAY);
         }
+        if (RoleRotationCache.isHideSelectedRoles()) {
+            return Component.translatable("gui.sre.role_rotation.picked_hidden").withStyle(ChatFormatting.DARK_GRAY);
+        }
         if (RoleRotationCache.getRandomChoosers().contains(uuid)) {
             return Component.translatable("gui.sre.role_rotation.random").withStyle(ChatFormatting.GOLD);
         }
@@ -366,6 +384,8 @@ public class RoleRotationScreen extends Screen {
 
     // 该行是否显示“具体职业”（已选、非随机、非隐藏且能解析出 SRERole）
     private SRERole getConcreteRoleAtRow(int row) {
+        if (RoleRotationCache.isHideSelectedRoles())
+            return null;
         List<Map.Entry<UUID, Integer>> players = getSortedPlayers();
         if (row < 0 || row >= players.size())
             return null;
@@ -626,6 +646,36 @@ public class RoleRotationScreen extends Screen {
                 confirmed ? MUTED : TEXT);
     }
 
+    private boolean isRerollButtonVisible() {
+        return RoleRotationCache.isRerollEnabled() && canChooseNow();
+    }
+
+    private boolean isRerollButtonClickable() {
+        return isRerollButtonVisible() && RoleRotationCache.getMyRemainingRerolls() > 0;
+    }
+
+    private void drawRerollButton(GuiGraphics g, int mouseX, int mouseY) {
+        if (!isRerollButtonVisible())
+            return;
+        int remaining = RoleRotationCache.getMyRemainingRerolls();
+        int used = RoleRotationCache.getMyUsedRerolls();
+        boolean canClick = remaining > 0;
+        boolean hover = canClick && inside(mouseX, mouseY, rerollX, rerollY, REROLL_W, REROLL_H);
+        g.fillGradient(rerollX, rerollY, rerollX + REROLL_W, rerollY + REROLL_H,
+                hover ? 0xFF472318 : SRETheme.withAlpha(SRETheme.SURFACE_TOP_SOFT, 0xE0),
+                hover ? 0xFF28120B : SRETheme.withAlpha(SRETheme.SURFACE_BOTTOM_ALT, 0xE0));
+        g.renderOutline(rerollX, rerollY, REROLL_W, REROLL_H,
+                hover ? GOLD : (canClick ? RED : SRETheme.withAlpha(SRETheme.CARD_BORDER, 0x66)));
+        Component label = Component.translatable("gui.sre.role_rotation.reroll_button", remaining);
+        g.drawCenteredString(font, label, rerollX + REROLL_W / 2, rerollY + REROLL_H / 2 - 4,
+                canClick ? TEXT : MUTED);
+        if (used > 0) {
+            Component penaltyHint = Component.translatable("gui.sre.role_rotation.reroll_penalty_count", used)
+                    .withStyle(ChatFormatting.RED);
+            g.drawString(font, penaltyHint, rerollX - font.width(penaltyHint) - 8, rerollY + 7, RED, false);
+        }
+    }
+
     private void drawCenteredWrapped(GuiGraphics g, Component text, int x, int y, int w, int color) {
         List<FormattedCharSequence> lines = font.split(text, w);
         for (int i = 0; i < Math.min(3, lines.size()); i++) {
@@ -751,6 +801,12 @@ public class RoleRotationScreen extends Screen {
                     && inside(mouseX, mouseY, confirmX, confirmY, CONFIRM_W, CONFIRM_H)) {
                 playClickSound();
                 ClientPlayNetworking.send(new RoleRotationConfirmC2SPacket());
+                return true;
+            }
+            if (isRerollButtonClickable()
+                    && inside(mouseX, mouseY, rerollX, rerollY, REROLL_W, REROLL_H)) {
+                playClickSound();
+                ClientPlayNetworking.send(new RoleRotationRerollC2SPacket());
                 return true;
             }
             if (handleScrollBarClick(mouseX, mouseY))

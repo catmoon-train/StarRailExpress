@@ -42,6 +42,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * 自定义列车物品加载器。
@@ -55,6 +56,7 @@ public final class CustomItemLoader {
 
     /** 物品 id -> 配置数据 */
     private static final Map<String, CustomItemData> loadedItems = new LinkedHashMap<>();
+    private static final AtomicInteger GENERATION = new AtomicInteger(0);
 
     /** 原版基础攻速修饰的 id（{@code Item.BASE_ATTACK_SPEED_ID} 的等价写法）。 */
     private static final ResourceLocation BASE_ATTACK_SPEED_ID = ResourceLocation.withDefaultNamespace("base_attack_speed");
@@ -69,8 +71,7 @@ public final class CustomItemLoader {
         loadedItems.clear();
         CustomItemConfig config;
         if (server != null) {
-            Path worldPath = server.getWorldPath(LevelResource.ROOT);
-            config = CustomItemConfig.loadFromFile(worldPath);
+            config = io.wifi.starrailexpress.customcontent.DatapackCustomContentScanner.loadEffectiveItems(server);
         } else {
             config = CustomItemConfig.getInstance();
         }
@@ -78,6 +79,7 @@ public final class CustomItemLoader {
             config = new CustomItemConfig();
         }
         registerAll(config);
+        GENERATION.incrementAndGet();
         SRE.LOGGER.info("[CustomItem] Loaded {} custom items", loadedItems.size());
     }
 
@@ -86,7 +88,12 @@ public final class CustomItemLoader {
         loadedItems.clear();
         CustomItemConfig config = CustomItemConfig.loadFromDefaultPath();
         registerAll(config);
+        GENERATION.incrementAndGet();
         SRE.LOGGER.info("[CustomItem-Client] Reloaded {} custom items from local config", loadedItems.size());
+    }
+
+    public static int getGeneration() {
+        return GENERATION.get();
     }
 
     /**
@@ -290,6 +297,16 @@ public final class CustomItemLoader {
             stack.remove(DataComponents.LORE);
         } else {
             stack.set(DataComponents.LORE, new ItemLore(lore));
+        }
+
+        int stackLimit = (data.durability > 0 || data.kind().requiresAmmo())
+                ? 1
+                : Math.max(1, Math.min(64, data.maxStackSize));
+        stack.set(DataComponents.MAX_STACK_SIZE, stackLimit);
+        if (data.enchantmentGlint) {
+            stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+        } else {
+            stack.remove(DataComponents.ENCHANTMENT_GLINT_OVERRIDE);
         }
 
         if (data.kind() == CustomItemData.Kind.FOOD) {

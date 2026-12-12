@@ -300,15 +300,24 @@ public class RoleNameRenderer {
                 }
 
                 UUID uid = pbe.getOwnerUuid().orElse(null);
-                String name2 = SREClientUtils.getPlayerNameByUid(uid);
+                String name2 = uid != null ? SREClientUtils.getPlayerNameByUid(uid) : null;
+                if (name2 == null || name2.isBlank()) {
+                    if (pbe.hasCustomName() && pbe.getCustomName() != null) {
+                        name2 = pbe.getCustomName().getString();
+                    } else if (pbe.getOwnerName() != null && !pbe.getOwnerName().isBlank()) {
+                        name2 = pbe.getOwnerName();
+                    }
+                }
                 ctx.pose().pushPose();
                 ctx.pose().translate(ctx.guiWidth() / 2f, ctx.guiHeight() / 2f + 6, 0);
                 ctx.pose().scale(SREClient.playerHUDScale, SREClient.playerHUDScale, 1f);
-                int nameWidth2 = font.width(name2);
                 Component tipC = Component.translatable("entity.noellesroles.puppeteer_body")
                         .withStyle(ChatFormatting.GRAY);
-                ctx.drawString(font, name2, -nameWidth2 / 2, 16,
-                        Mth.color(1f, 1f, 1f) | ((int) (1 * 255) << 24));
+                if (name2 != null && !name2.isBlank()) {
+                    int nameWidth2 = font.width(name2);
+                    ctx.drawString(font, name2, -nameWidth2 / 2, 16,
+                            Mth.color(1f, 1f, 1f) | ((int) (1 * 255) << 24));
+                }
                 ctx.drawString(font, tipC, -font.width(tipC) / 2, 4,
                         Mth.color(1f, 1f, 1f) | ((int) (1 * 255) << 24));
                 ctx.pose().popPose();

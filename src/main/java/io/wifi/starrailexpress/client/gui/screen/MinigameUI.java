@@ -15,43 +15,46 @@
 
 package io.wifi.starrailexpress.client.gui.screen;
 
+import io.wifi.starrailexpress.client.ui.SRETheme;
 import io.wifi.starrailexpress.client.ui.UiSurface;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
 
 /**
- * 任务点小游戏共用的绘制工具：圆角面板、阴影、圆形、进度条、缓动等。
- * 统一所有小游戏的视觉风格，避免在各个 Screen 中重复实现绘制逻辑。
+ * 任务点小游戏共用的绘制工具（黄铜 HUD 风格）：面板、次级卡片、按钮、进度条、圆形、缓动等。
  */
 public final class MinigameUI {
 
     private MinigameUI() {
     }
 
-    // 统一配色
-    public static final int WHITE = 0xFFE8EEF8;
-    public static final int MUTED = 0xFF9AA8BE;
-    public static final int GREEN = 0xFF4ACB73;
-    public static final int RED = 0xFFFF6B6B;
-    public static final int YELLOW = 0xFFFFD166;
-    public static final int BLUE = 0xFF4A8BFF;
-    public static final int PANEL = 0xF023324A;
-    public static final int PANEL_DARK = 0xFF131C2B;
-    public static final int HEADER = 0xFF45689A;
-    public static final int HEADER_LO = 0xFF2D456A;
+    // 统一配色（对齐 SRETheme 黄铜 HUD 色板，保留旧常量名以兼容既有调用）
+    public static final int GOLD = SRETheme.GOLD;
+    public static final int TITLE = SRETheme.TITLE;
+    public static final int BODY = SRETheme.BODY;
+    public static final int BORDER = SRETheme.BORDER;
+    public static final int CARD_BORDER = SRETheme.CARD_BORDER;
+    public static final int CARD = SRETheme.CARD_BG;
+    public static final int SUB_CARD = SRETheme.SURFACE_BOTTOM_ALT;
+    public static final int AMBER = SRETheme.AMBER;
 
-    /** 屏幕暗化背景（带轻微竖直渐变）。 */
+    public static final int WHITE = SRETheme.BODY;
+    public static final int MUTED = SRETheme.MUTED;
+    public static final int GREEN = SRETheme.GREEN;
+    public static final int RED = SRETheme.RED;
+    public static final int YELLOW = SRETheme.AMBER;
+    public static final int BLUE = SRETheme.BLUE;
+    public static final int PANEL = SRETheme.SURFACE_TOP;
+    public static final int PANEL_DARK = SRETheme.SURFACE_BOTTOM_ALT;
+    public static final int HEADER = SRETheme.SURFACE_BOTTOM_ALT;
+    public static final int HEADER_LO = SRETheme.SURFACE_BOTTOM_ALT;
+
+    /** 深暖黑全屏压暗遮罩。 */
     public static void dim(GuiGraphics g, int width, int height) {
-        g.fillGradient(0, 0, width, height, 0xD00B0E15, 0xD0121B33);
+        g.fillGradient(0, 0, width, height, 0xCC120E0B, 0xD80A0806);
     }
 
-    /**
-     * 圆角实心矩形（通过逐行内缩近似圆角）。
-     *
-     * <p>
-     * 唯一实现在 {@link UiSurface#roundRect}：小游戏与 HUD 共用同一套圆角算法，
-     * 不再各自写一份（两边半径算得不一样时，并排看就会像两套 UI）。
-     */
+    /** 圆角实心矩形。唯一实现在 {@link UiSurface#roundRect}。 */
     public static void roundRect(GuiGraphics g, int x1, int y1, int x2, int y2, int r, int color) {
         UiSurface.roundRect(g, x1, y1, x2, y2, r, color);
     }
@@ -61,25 +64,58 @@ public final class MinigameUI {
         UiSurface.roundBorder(g, x1, y1, x2, y2, r, thickness, color);
     }
 
-    /** 面板柔和投影。 */
+    /** 保留签名以兼容旧调用；扁平黄铜 HUD 风格不再绘制外阴影。 */
     public static void shadow(GuiGraphics g, int x1, int y1, int x2, int y2, int r) {
-        for (int i = 5; i >= 1; i--) {
-            int a = 0x07 + i * 4;
-            roundRect(g, x1 - i, y1 + i + 1, x2 + i, y2 + i + 2, r + i, (a << 24));
-        }
     }
 
-    /** 绘制带标题栏的圆角面板，返回标题栏高度。 */
+    /** 绘制带简洁顶栏的扁平圆角面板，返回标题栏高度。 */
     public static int panel(GuiGraphics g, int x1, int y1, int x2, int y2, int header) {
-        shadow(g, x1, y1, x2, y2, 10);
-        roundRect(g, x1, y1, x2, y2, 10, PANEL);
-        roundBorder(g, x1, y1, x2, y2, 10, 1, 0x40FFFFFF);
-        // 顶部标题栏：圆角顶部 + 竖直渐变
-        for (int row = 0; row < header; row++) {
-            int inset = row < 10 ? 10 - (int) Math.floor(Math.sqrt(100.0 - (10 - row) * (10 - row))) : 0;
-            g.fill(x1 + inset, y1 + row, x2 - inset, y1 + row + 1, lerpColor(HEADER, HEADER_LO, row / (float) header));
+        int w = x2 - x1;
+        int h = y2 - y1;
+        if (w <= 0 || h <= 0) {
+            return header;
+        }
+        UiSurface.panel(g, x1, y1, w, h);
+        if (header > 0 && w > 2 && h > 2) {
+            int hEnd = Math.min(y2 - 1, y1 + header);
+            int hH = hEnd - (y1 + 1);
+            if (hH > 0) {
+                int r = Math.max(0, UiSurface.RADIUS_CARD - 1);
+                if (hH >= r * 2 && r > 0) {
+                    UiSurface.roundRect(g, x1 + 1, y1 + 1, x2 - 1, hEnd, r, HEADER);
+                    g.fill(x1 + 1, Math.max(y1 + 1, hEnd - r), x2 - 1, hEnd, HEADER);
+                } else {
+                    g.fill(x1 + UiSurface.RADIUS_CARD, y1 + 1, x2 - UiSurface.RADIUS_CARD, hEnd, HEADER);
+                }
+                if (hEnd < y2 - 1) {
+                    UiSurface.divider(g, x1 + 1, hEnd, w - 2);
+                }
+                UiSurface.roundBorder(g, x1, y1, x2, y2, UiSurface.RADIUS_CARD, 1, BORDER);
+            }
         }
         return header;
+    }
+
+    /** 次级暗底卡片（SURFACE_BOTTOM_ALT + 1px 暗铜描边）。 */
+    public static void subCard(GuiGraphics g, int x1, int y1, int x2, int y2) {
+        UiSurface.card(g, x1, y1, x2 - x1, y2 - y1, SUB_CARD, CARD_BORDER);
+    }
+
+    /** 黄铜 HUD 风格按钮卡片（委托给 {@link UiSurface#buttonCard}）。 */
+    public static void button(GuiGraphics g, int x1, int y1, int x2, int y2, boolean hovered, boolean active) {
+        int fill = !active ? SUB_CARD : (hovered ? SRETheme.CARD_BG_HOVER : CARD);
+        int border = !active ? CARD_BORDER : (hovered ? GOLD : BORDER);
+        UiSurface.buttonCard(g, x1, y1, x2 - x1, y2 - y1, fill, border, active && hovered ? 1.0F : 0.0F, active);
+    }
+
+    /** 1px 行分隔线（委托给 {@link UiSurface#divider}）。 */
+    public static void divider(GuiGraphics g, int x, int y, int w) {
+        UiSurface.divider(g, x, y, w);
+    }
+
+    /** 小型微圆角徽标/标签框。 */
+    public static void badge(GuiGraphics g, int x1, int y1, int x2, int y2, int fill, int border) {
+        UiSurface.card(g, x1, y1, x2 - x1, y2 - y1, fill, border, UiSurface.RADIUS_CHIP);
     }
 
     public static void filledCircle(GuiGraphics g, int cx, int cy, int r, int color) {
@@ -103,13 +139,19 @@ public final class MinigameUI {
         }
     }
 
-    /** 圆角进度条。 */
+    /** 扁平暗槽进度条（1px 暗铜边框 + 填充条）。 */
     public static void progressBar(GuiGraphics g, int x, int y, int w, int h, float value, int color) {
-        roundRect(g, x - 2, y - 2, x + w + 2, y + h + 2, h / 2 + 2, 0xFF3A4A60);
-        roundRect(g, x, y, x + w, y + h, h / 2, PANEL_DARK);
-        int fill = Math.round(w * Mth.clamp(value, 0f, 1f));
-        if (fill > 2) {
-            roundRect(g, x, y, x + fill, y + h, h / 2, color);
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        int r = Math.min(UiSurface.RADIUS_ROW, h / 2);
+        UiSurface.card(g, x, y, w, h, SUB_CARD, CARD_BORDER, r);
+        int innerW = w - 2;
+        int innerH = h - 2;
+        int fill = Math.round(innerW * Mth.clamp(value, 0f, 1f));
+        if (fill > 0 && innerH > 0) {
+            int fillR = Math.min(Math.max(0, r - 1), Math.min(fill / 2, innerH / 2));
+            UiSurface.roundRect(g, x + 1, y + 1, x + 1 + fill, y + 1 + innerH, fillR, color);
         }
     }
 

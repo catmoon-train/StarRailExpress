@@ -17,9 +17,11 @@ package net.exmo.sre.client.chat;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import net.exmo.sre.npc.data.NpcItemSpec;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * 聊天对话数据模型。
@@ -55,6 +57,8 @@ public class ChatDialogueData {
     public String title = "";
     /** 对话行列表 */
     public List<DialogueLine> lines = new ArrayList<>();
+    /** 服务端刷新锁定状态时告知客户端继续停留在指定行（不写入磁盘）。 */
+    public Integer clientStartLine = null;
 
     public void normalize() {
         if (id == null) id = "";
@@ -73,6 +77,50 @@ public class ChatDialogueData {
         lines = normalizedLines;
     }
 
+    /** 清理仅用于客户端展示的临时锁状态字段，避免写入磁盘污染配置。 */
+    public void stripClientRuntimeFields() {
+        this.clientStartLine = null;
+        if (lines == null) return;
+        for (DialogueLine line : lines) {
+            if (line == null || line.choices == null) continue;
+            for (DialogueChoice choice : line.choices) {
+                if (choice == null) continue;
+                choice.clientLocked = null;
+                choice.clientLockReason = null;
+            }
+        }
+    }
+
+    public static String normalizeActionType(String raw) {
+        if (raw == null || raw.isBlank()) return "NONE";
+        String upper = raw.trim().toUpperCase(Locale.ROOT);
+        return switch (upper) {
+            case "OPEN_TRADE", "BRIBE_WITNESS", "INTERROGATE_WITNESS",
+                    "OPEN_MODULE_HUB", "MEDIC_TREAT", "MEDIC_SHIELD",
+                    "BUY_INTEL", "PLANT_FALSE_INTEL",
+                    "HIRE_ESCORT", "DISMISS_ESCORT",
+                    "REPAIR_BLACKOUT", "TECH_NIGHT_VISION", "SABOTAGE_TECHNICIAN",
+                    "GAMBLE_ROLL",
+                    "CORONER_AUTOPSY", "CORONER_TOX_SCREEN", "CORONER_TAMPER",
+                    "CONDUCTOR_UNLOCK_DOORS", "CONDUCTOR_REROLL_TASK", "CONDUCTOR_LOCKDOWN",
+                    "BARTENDER_DRINK", "BARTENDER_TOAST", "BARTENDER_SPIKE",
+                    "BOUNTY_ACCEPT", "BOUNTY_CLAIM",
+                    "SURVEILLANCE_QUERY", "SURVEILLANCE_HACK" -> upper;
+            default -> "NONE";
+        };
+    }
+
+    private static List<NpcItemSpec> normalizeSpecs(List<NpcItemSpec> raw) {
+        List<NpcItemSpec> out = new ArrayList<>();
+        if (raw == null) return out;
+        for (NpcItemSpec spec : raw) {
+            if (spec == null) continue;
+            spec.normalize();
+            if (!spec.isEmpty()) out.add(spec);
+        }
+        return out;
+    }
+
     public static class DialogueLine {
         /** 说话者名称 */
         public String speaker = "";
@@ -84,6 +132,22 @@ public class ChatDialogueData {
         public String command = "";
         /** 命令执行端：client/server，默认 client */
         public String commandSide = "client";
+        /** 进入该行时在服务端执行的函数（如 namespace:path） */
+        public String function = "";
+        /** 进入该行时增减的金币数（正数发放，负数扣除） */
+        public int grantCoins = 0;
+        /** 进入该行时额外要求并扣除的金币数 */
+        public int costCoins = 0;
+        /** 进入该行时扣除的物品（以物换物/任务交付） */
+        public List<NpcItemSpec> costItems = new ArrayList<>();
+        /** 进入该行时发放的物品 */
+        public List<NpcItemSpec> rewardItems = new ArrayList<>();
+        /** 额外动作：NONE / OPEN_TRADE / BRIBE_WITNESS / INTERROGATE_WITNESS */
+        public String actionType = "NONE";
+        /** 动作参数（保留扩展） */
+        public String actionArg = "";
+        /** 进入该行并处理完后若自动跳转，-1 表示顺序推进 */
+        public int nextLine = -1;
         /** 该行可选分支，存在时需要玩家做出选择 */
         public List<DialogueChoice> choices = new ArrayList<>();
 
@@ -133,6 +197,15 @@ public class ChatDialogueData {
                     commandSide = "client";
                 }
             }
+            if (function == null) function = "";
+            else function = function.trim();
+            if (costCoins < 0) costCoins = 0;
+            costItems = normalizeSpecs(costItems);
+            rewardItems = normalizeSpecs(rewardItems);
+            actionType = normalizeActionType(actionType);
+            if (actionArg == null) actionArg = "";
+            else actionArg = actionArg.trim();
+            if (nextLine < -1) nextLine = -1;
             if (choices == null) {
                 choices = new ArrayList<>();
                 return;
@@ -178,6 +251,27 @@ public class ChatDialogueData {
         public String nextDialogue = "";
         /** 选择该项后跳转到当前对话中的行号；-1 表示不跳转 */
         public int nextLine = -1;
+        /** 选择该项时在服务端执行的 mcfunction */
+        public String function = "";
+        /** 选择动作：NONE / OPEN_TRADE / BRIBE_WITNESS / INTERROGATE_WITNESS */
+        public String actionType = "NONE";
+        public String actionArg = "";
+        /** 条件与经济/以物换物配置 */
+        public int minCoins = 0;
+        public int costCoins = 0;
+        public int rewardCoins = 0;
+        public List<NpcItemSpec> requiredItems = new ArrayList<>();
+        public List<NpcItemSpec> costItems = new ArrayList<>();
+        public List<NpcItemSpec> rewardItems = new ArrayList<>();
+        public String requiredTeam = ""; // "" | KILLER | CIVILIAN | NEUTRAL
+        public String requiredRole = "";
+        public String witnessRequirement = ""; // "" | HAS_CLUE | CAN_BRIBE
+        public boolean oncePerPlayer = false;
+        public boolean hideWhenLocked = false;
+        public String failLine = "";
+        /** 服务端下发给客户端的当前玩家可用状态（磁盘保存前由 stripClientRuntimeFields 清空） */
+        public Boolean clientLocked = null;
+        public String clientLockReason = null;
 
         public DialogueChoice() {}
 
@@ -216,6 +310,19 @@ public class ChatDialogueData {
             }
             if (nextDialogue == null) nextDialogue = "";
             if (nextLine < -1) nextLine = -1;
+            function = function == null ? "" : function.trim();
+            actionType = normalizeActionType(actionType);
+            actionArg = actionArg == null ? "" : actionArg.trim();
+            if (minCoins < 0) minCoins = 0;
+            if (costCoins < 0) costCoins = 0;
+            if (rewardCoins < 0) rewardCoins = 0;
+            requiredItems = normalizeSpecs(requiredItems);
+            costItems = normalizeSpecs(costItems);
+            rewardItems = normalizeSpecs(rewardItems);
+            requiredTeam = requiredTeam == null ? "" : requiredTeam.trim().toUpperCase(Locale.ROOT);
+            requiredRole = requiredRole == null ? "" : requiredRole.trim();
+            witnessRequirement = witnessRequirement == null ? "" : witnessRequirement.trim().toUpperCase(Locale.ROOT);
+            failLine = failLine == null ? "" : failLine.trim();
         }
 
         public boolean opensDialogue() {

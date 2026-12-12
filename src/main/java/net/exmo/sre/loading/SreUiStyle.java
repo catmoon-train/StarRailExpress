@@ -126,6 +126,23 @@ public final class SreUiStyle {
         LoadingFx.drawVignette(g, w, h, alpha);
     }
 
+    /** 实时进服渐显背景：随 alpha 淡出以透出原版渲染的三维实景世界。 */
+    public static void renderLoadingBackdropTranslucent(GuiGraphics g, int w, int h, float delta, float alpha) {
+        float clamped = LoadingFx.clamp01(alpha);
+        if (clamped <= 0.004F) {
+            return;
+        }
+        registerLoadingBackground();
+        g.fill(0, 0, w, h, LoadingFx.withAlpha(0x090806, clamped));
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        g.setColor(1.0F, 1.0F, 1.0F, clamped * 0.92F);
+        g.blit(LOADING_BG, 0, 0, 0, 0, w, h, w, h);
+        g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        RenderSystem.disableBlend();
+        LoadingFx.drawVignette(g, w, h, clamped);
+    }
+
     private static void renderBackdrop(GuiGraphics g, int w, int h, float delta, float alpha, boolean goldDust) {
         ensureBackdrop();
         g.fill(0, 0, w, h, SRETheme.BLACK);

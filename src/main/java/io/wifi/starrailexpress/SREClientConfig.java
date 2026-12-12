@@ -166,6 +166,24 @@ public class SREClientConfig implements ConfigData {
     @ConfigEntry.Gui.Tooltip
     public boolean cinematicFeel = true; // Phase 1 全局电影感表现增强（落地缓冲/顿帧/暗角/绝杀推镜）
 
+    public static final class CrosshairStudioLauncher {
+    }
+
+    @Category("crosshair")
+    public CrosshairStudioLauncher crosshairStudio = new CrosshairStudioLauncher();
+
+    @ConfigEntry.Gui.Excluded
+    public io.wifi.starrailexpress.client.gui.crosshair.CrosshairConfigData crosshair =
+            new io.wifi.starrailexpress.client.gui.crosshair.CrosshairConfigData();
+
+    public io.wifi.starrailexpress.client.gui.crosshair.CrosshairConfigData crosshairConfig() {
+        if (this.crosshair == null) {
+            this.crosshair = new io.wifi.starrailexpress.client.gui.crosshair.CrosshairConfigData();
+        }
+        this.crosshair.sanitize();
+        return this.crosshair;
+    }
+
     public boolean enableSecurityCameraHUD = true; // 启用安全摄像头HUD显示
     public boolean welcome_voice = false;
 

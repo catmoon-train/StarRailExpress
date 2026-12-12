@@ -205,6 +205,7 @@ public class CommonClientHudRenderer {
             HudMoodRenderer.renderHud(player, font, guiGraphics, deltaTracker);
             MiniGameHudRenderer.render(player, font, guiGraphics, trueDeltaTracker);
             MobRiotHudRenderer.render(font, guiGraphics);
+            io.wifi.starrailexpress.game.modes.doors.client.DoorHudRenderer.render(player, font, guiGraphics);
             if (SREClient.gameComponent.getGameMode() instanceof io.wifi.starrailexpress.game.modes.funny.SREDarkRoleGameMode
                     && SREClient.gameComponent.getGameStatus() == io.wifi.starrailexpress.cca.SREGameWorldComponent.GameStatus.ACTIVE) {
               var goal = io.wifi.starrailexpress.cca.gamemode.CustomRoleGameModeTeamsPlayerComponent.KEY.get(player).getDarkGoal();
@@ -219,6 +220,10 @@ public class CommonClientHudRenderer {
           }
           guiGraphics.pose().popPose();
         }
+      }
+      {
+        io.wifi.starrailexpress.client.gui.hud.DualPocketHudRenderer.render(client, font,
+                guiGraphics.getDefaultGuiGraphics());
       }
       {
         // 举盾提示：当玩家主手/副手举防暴盾牌时显示 actionbar 提示
@@ -299,6 +304,7 @@ public class CommonClientHudRenderer {
     registerFather();
     UnifiedSkillHud.register();
     MurderTimeHud.register();
+    BlackoutTimerHud.register();
     io.wifi.starrailexpress.client.hud.ProgressionQuestToastHud.register();
     io.wifi.starrailexpress.client.hud.SkillCastAnnounceHud.register();
     io.wifi.starrailexpress.client.hud.ItemPickupToastHud.register();

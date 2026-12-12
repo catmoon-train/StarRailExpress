@@ -20,12 +20,14 @@ import io.wifi.starrailexpress.cca.SREAbilityPlayerComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.client.gui.screen.map_dev.MapBuildHelperScreen;
 import io.wifi.starrailexpress.content.item.map_dev.MapBuildHelperItem;
+import io.wifi.starrailexpress.client.gui.vscode.SreVsCodeWorkbenchScreen;
 import io.wifi.starrailexpress.customrole.CustomRoleScreen;
 import io.wifi.starrailexpress.customrole.CustomRoleToolItem;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.util.PlayerStaminaGetter;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -170,11 +172,18 @@ public class RicesRoleRhapsodyClient {
                 return;
             client.setScreen(new RecorderScreen(client.player));
         };
+        FabricLoader.getInstance().getObjectShare().put("starrailexpress:open_custom_workbench",
+                (java.util.function.Consumer<String>) kind -> Minecraft.getInstance().execute(() ->
+                        Minecraft.getInstance().setScreen(new SreVsCodeWorkbenchScreen(
+                                "role".equalsIgnoreCase(kind)
+                                        ? SreVsCodeWorkbenchScreen.Domain.ROLE
+                                        : SreVsCodeWorkbenchScreen.Domain.ITEM))));
+
         CustomRoleToolItem.openScreenCallback = (p) -> {
             Minecraft client = Minecraft.getInstance();
             if (client.player == null)
                 return false;
-            client.setScreen(new CustomRoleScreen());
+            client.setScreen(new SreVsCodeWorkbenchScreen(SreVsCodeWorkbenchScreen.Domain.ROLE));
             return true;
         };
         io.wifi.starrailexpress.custommodifier.CustomModifierToolItem.openScreenCallback = (p) -> {
@@ -184,13 +193,12 @@ public class RicesRoleRhapsodyClient {
             client.setScreen(new io.wifi.starrailexpress.custommodifier.CustomModifierScreen());
             return true;
         };
-        // 自定义列车物品工具：右键打开列表管理界面（可新建 / 编辑 / 删除）
+        // 自定义列车物品工具：右键打开 VSCode 集成工作台
         io.wifi.starrailexpress.customitem.CustomItemToolItem.openScreenCallback = (p) -> {
             Minecraft client = Minecraft.getInstance();
             if (client.player == null)
                 return false;
-            client.setScreen(new io.wifi.starrailexpress.customitem.CustomItemManageScreen(
-                    () -> new io.wifi.starrailexpress.customitem.CustomItemScreen()));
+            client.setScreen(new SreVsCodeWorkbenchScreen(SreVsCodeWorkbenchScreen.Domain.ITEM));
             return true;
         };
         // 自定义方块工具：右键打开方块管理界面（可新建 / 编辑 / 删除）

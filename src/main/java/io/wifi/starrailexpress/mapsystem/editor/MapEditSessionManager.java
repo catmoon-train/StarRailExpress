@@ -129,7 +129,6 @@ public final class MapEditSessionManager {
                     return;
                 }
                 ACTIVE_SESSIONS.put(dimension, restored);
-                applyDraftToLiveWorldComponent(restoredLevel, restored);
                 SRE.LOGGER.info("[MapEditor] Restored persistent edit session for '{}' (origin={}, dirtyMeta={}, dirtyBlocks={})",
                         restored.mapId, restored.origin.toShortString(), restored.dirtyMeta, restored.dirtyBlocks);
             }
@@ -241,7 +240,7 @@ public final class MapEditSessionManager {
                     return OperationResult.ok(id, "已恢复草稿 " + id, 0);
                 }, level.getServer());
             }
-            return MapEditorFlow.place(level, requester, id, customOrigin, true, policy);
+            return MapEditorFlow.edit(level, requester, id, customOrigin, policy);
         });
     }
 
@@ -291,7 +290,7 @@ public final class MapEditSessionManager {
 
     private static CompletableFuture<OperationResult> capture(ServerLevel level, BoundingBox box,
             MapPackageManifest manifest, boolean overwrite, boolean global) {
-        MapTerrain.checkOutsideLobby(level, box);
+        MapTerrain.check(level, box);
         return FastMapPaster.captureRegionAsync(level, box).thenCompose(payload -> {
             if (payload.isEmpty()) throw new IllegalStateException("捕获区域没有方块，未写入地图包");
             return MapPackageRepository.savePackageAsync(level.getServer(), manifest, payload, overwrite, false, global);
@@ -327,7 +326,6 @@ public final class MapEditSessionManager {
     }
 
     static void activateSession(ServerLevel level, MapEditSession session, String message) {
-        applyDraftToLiveWorldComponent(level, session);
         ACTIVE_SESSIONS.put(level.dimension(), session);
         persistAsync(level.getServer(), session, level.dimension().location().toString());
         broadcastState(level, session, message);
@@ -451,6 +449,7 @@ public final class MapEditSessionManager {
         if (isBusy(level) && action.action() != MapEditorNetwork.ActionType.REQUEST_STATE
                 && action.action() != MapEditorNetwork.ActionType.REQUEST_MAP_LIST) {
             notifyError(player, "地图操作正在进行，请稍后重试");
+            MapEditorSafety.broadcast(level, player, true, "地图操作正在进行，请稍后重试");
             return;
         }
         switch (action.action()) {
@@ -481,6 +480,7 @@ public final class MapEditSessionManager {
                     clearPlacedMapAsync(level, player, s.mapId, action.intParam() == 1);
                 } else {
                     notifyInfo(player, "当前未处于地图编辑模式");
+                    MapEditorSafety.broadcast(level, player, false, "当前未处于地图编辑模式");
                 }
             }
             case GIVE_EDITOR_WAND -> {
@@ -526,6 +526,33 @@ public final class MapEditSessionManager {
             case MIGRATE_LEGACY -> MapEditorFlow.run(level, player, "正在迁移旧版地图", () ->
                     MapPackageRepository.migrateLegacyMapAsync(level, action.targetId(), true))
                     .thenAccept(result -> { if (result.success()) pushMapListToEditors(level); });
+            case TP_MAP_REGION -> {
+                var res = io.wifi.starrailexpress.content.command.SwitchMapCommand.teleportToMapRegion(
+                        level, player, action.targetId(), action.paramA());
+                if (res.success()) notifySuccess(player, res.message());
+                else notifyError(player, res.message());
+                MapEditorSafety.broadcast(level, player, false, res.message());
+            }
+            case SWITCH_ACTIVE_MAP -> {
+                if (GameUtils.isStartingGame || SREGameWorldComponent.KEY.get(level).isRunning()) {
+                    String msg = "对局正在进行中，无法切换地图";
+                    notifyError(player, msg);
+                    MapEditorSafety.broadcast(level, player, false, msg);
+                    return;
+                }
+                boolean random = "random".equalsIgnoreCase(action.paramA());
+                boolean ok = random ? MapManager.loadRandomMap(level) : MapManager.loadMap(level, action.targetId());
+                if (ok) {
+                    String activeName = AreasWorldComponent.KEY.get(level).mapName;
+                    String msg = random ? ("已随机切换当前对局地图为：" + activeName) : ("已切换当前对局地图为：" + activeName);
+                    notifySuccess(player, msg);
+                    MapEditorSafety.broadcast(level, player, false, msg);
+                } else {
+                    String msg = "切换地图失败：" + action.targetId();
+                    notifyError(player, msg);
+                    MapEditorSafety.broadcast(level, player, false, msg);
+                }
+            }
             default -> handleSessionAction(level, player, action);
         }
     }
@@ -546,6 +573,9 @@ public final class MapEditSessionManager {
         String message = error != null ? error.getMessage() : result == null ? "操作失败" : result.message();
         if (error != null || result == null || !result.success()) notifyError(player, message);
         else notifySuccess(player, message);
+        if (player != null && !player.isRemoved()) {
+            MapEditorSafety.broadcast(player.serverLevel(), player, false, message);
+        }
     }
 
     private static void handleSessionAction(ServerLevel level, ServerPlayer player,
@@ -553,6 +583,7 @@ public final class MapEditSessionManager {
         MapEditSession session = ACTIVE_SESSIONS.get(level.dimension());
         if (session == null) {
             notifyError(player, "请先开启地图编辑模式");
+            MapEditorSafety.broadcast(level, player, false, "请先开启地图编辑模式");
             return;
         }
         String feedback = "";
@@ -672,18 +703,36 @@ public final class MapEditSessionManager {
             case BLOCK_PASTE -> feedback = performBlockPaste(level, session, BlockPos.containing(action.x(), action.y(), action.z()));
             case EXPAND_PASTE_BOUNDS -> {
                 if (session.selPos1 != null && session.selPos2 != null) {
-                    session.pushManifestUndo("同步选区到地图范围");
                     BoundingBox bb = BoundingBox.fromCorners(session.selPos1, session.selPos2);
-                    BoundingBox terrain = MapEditorSafety.requireTerrain(session, level);
-                    if (!terrain.isInside(session.selPos1) || !terrain.isInside(session.selPos2)) {
-                        feedback = "选区超出地图的已确认地形范围";
-                    } else {
-                        session.draft.resetPasteArea = new MapPackageManifest.BoxData(
-                                bb.minX(), bb.minY(), bb.minZ(), bb.maxX(), bb.maxY(), bb.maxZ());
-                        session.draft.playArea = session.draft.resetPasteArea.copy();
-                        session.origin = new BlockPos(bb.minX(), bb.minY(), bb.minZ());
-                        feedback = "已将选区应用为地图打包/游玩范围";
+                    String dim = level.dimension().location().toString();
+                    try {
+                        MapTerrain.checkOutsideLobby(level, bb);
+                    } catch (RuntimeException error) {
+                        feedback = error.getMessage();
+                        break;
                     }
+                    var overlaps = MapPlacementRegistry.findOverlaps(dim, session.mapId, AABB.of(bb));
+                    if (!overlaps.isEmpty()) {
+                        feedback = "选区与已登记地图重叠：" + overlaps.stream()
+                                .map(r -> r.mapId).collect(java.util.stream.Collectors.joining(", "));
+                        break;
+                    }
+                    session.pushManifestUndo("同步选区到地图范围");
+                    session.bindTerrain(dim, bb);
+                    session.origin = new BlockPos(bb.minX(), bb.minY(), bb.minZ());
+                    session.draft.defaultOrigin = MapPackageManifest.IntPos.from(session.origin);
+                    session.draft.blockSize = new MapPackageManifest.IntPos(bb.getXSpan(), bb.getYSpan(), bb.getZSpan());
+                    session.draft.resetPasteArea = new MapPackageManifest.BoxData(
+                            bb.minX(), bb.minY(), bb.minZ(), bb.maxX(), bb.maxY(), bb.maxZ());
+                    session.draft.playArea = session.draft.resetPasteArea.copy();
+                    session.draft.resetTemplateArea = session.draft.resetPasteArea.copy();
+                    session.dirtyBlocks = true;
+                    AABB conflictBounds = MapPlacementRegistry.computeWorldBounds(session.draft, session.origin)
+                            .minmax(AABB.of(bb));
+                    MapPlacementRegistry.registerExact(level.getServer(), dim, session.mapId, session.origin,
+                            conflictBounds, bb, true, false);
+                    feedback = String.format(Locale.ROOT, "已将选区设为地图范围 (%dx%dx%d)",
+                            bb.getXSpan(), bb.getYSpan(), bb.getZSpan());
                 } else {
                     feedback = "请先设置方块选区 Pos1 与 Pos2";
                 }
@@ -693,14 +742,20 @@ public final class MapEditSessionManager {
                 return;
             }
             case TELEPORT_TO -> {
-                player.teleportTo(level, action.x(), action.y(), action.z(), action.yaw(), action.pitch());
-                feedback = String.format(Locale.ROOT, "已传送至 (%.1f, %.1f, %.1f)", action.x(), action.y(), action.z());
+                if ("session:home".equals(action.targetId())) {
+                    MapEditorSafety.teleportEditorToMap(level, player, session);
+                    feedback = "已传送回地图编辑区 " + session.mapId;
+                } else {
+                    player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+                    player.fallDistance = 0f;
+                    player.teleportTo(level, action.x(), action.y(), action.z(), action.yaw(), action.pitch());
+                    feedback = String.format(Locale.ROOT, "已传送至 (%.1f, %.1f, %.1f)", action.x(), action.y(), action.z());
+                }
             }
             default -> {
             }
         }
 
-        applyDraftToLiveWorldComponent(level, session);
         scheduleAutosave(level);
         broadcastState(level, session, feedback);
     }
@@ -837,6 +892,7 @@ public final class MapEditSessionManager {
         BoundingBox box = selectionBox(session);
         if (box == null) return "请先设置方块选区 Pos1 与 Pos2";
         if (!insideTerrain(level, session, box)) return "方块选区超出当前地图地形范围";
+        try { MapTerrain.checkOutsideLobby(level, box); } catch (RuntimeException e) { return e.getMessage(); }
         long vol = (long) box.getXSpan() * box.getYSpan() * box.getZSpan();
         if (vol > MAX_REGION_OP_BLOCKS) return "选区过大（上限 " + MAX_REGION_OP_BLOCKS + " 方块），请缩小范围";
 
@@ -864,6 +920,7 @@ public final class MapEditSessionManager {
         BoundingBox box = selectionBox(session);
         if (box == null) return "请先设置方块选区 Pos1 与 Pos2";
         if (!insideTerrain(level, session, box)) return "方块选区超出当前地图地形范围";
+        try { MapTerrain.checkOutsideLobby(level, box); } catch (RuntimeException e) { return e.getMessage(); }
         long vol = (long) box.getXSpan() * box.getYSpan() * box.getZSpan();
         if (vol > MAX_REGION_OP_BLOCKS) return "选区过大（上限 " + MAX_REGION_OP_BLOCKS + " 方块）";
 
@@ -930,6 +987,7 @@ public final class MapEditSessionManager {
         if (!terrain.isInside(new BlockPos(pasteBox.minX(), pasteBox.minY(), pasteBox.minZ()))
                 || !terrain.isInside(new BlockPos(pasteBox.maxX(), pasteBox.maxY(), pasteBox.maxZ())))
             return "粘贴范围超出当前地图地形";
+        try { MapTerrain.checkOutsideLobby(level, pasteBox); } catch (RuntimeException e) { return e.getMessage(); }
 
         BlockState[] palette = clip.resolvePalette();
         Map<Long, MapBlockPayload.BlockEntityEntry> beMap = new HashMap<>();
@@ -1034,38 +1092,87 @@ public final class MapEditSessionManager {
 
     private static void rescanIntoSession(ServerLevel level, MapEditSession session, boolean keepCustomTasks) {
         AreasWorldComponent areas = AreasWorldComponent.KEY.get(level);
-        applyDraftToLiveWorldComponent(level, session);
+        String prevMapName = areas.mapName;
+        String prevDisplayName = areas.mapDisplayName;
+        String prevDescription = areas.mapDescription;
+        var prevSettings = areas.areasSettings;
+        var prevSpectatorSpawn = areas.getSpectatorSpawnPos();
+        var prevPlayOffset = areas.getPlayAreaOffset();
+        var prevPlayArea = areas.getPlayArea();
+        var prevResetPasteArea = areas.getResetPasteArea();
+        var prevResetTemplateArea = areas.getResetTemplateArea();
+        int prevRoomCount = areas.getRoomCount();
+        Map<Integer, net.minecraft.world.phys.Vec3> prevRooms = new HashMap<>(areas.getRoomPositions());
+        var prevSceneArea = areas.getSceneArea();
+        boolean prevSceneAreaConfigured = areas.isSceneAreaConfigured();
+        List<String> prevAvailableMinigameIds = new ArrayList<>(areas.availableMinigameIds);
+        List<String> prevSabotageMinigameIds = new ArrayList<>(areas.sabotageMinigameIds);
+        List<BlockPos> prevResetPoints = new ArrayList<>(GameUtils.resetPoints);
+        Map<BlockPos, Integer> prevTaskBlocks = GameUtils.taskBlocks == null ? null : new HashMap<>(GameUtils.taskBlocks);
 
-        List<MapPackageManifest.TaskPointEntry> keptCustom = new ArrayList<>();
-        if (keepCustomTasks) {
-            for (MapPackageManifest.TaskPointEntry tp : session.draft.taskPoints) {
-                if (tp.custom) keptCustom.add(tp.copy());
+        try {
+            applyDraftToLiveWorldComponent(level, session);
+
+            List<MapPackageManifest.TaskPointEntry> keptCustom = new ArrayList<>();
+            if (keepCustomTasks) {
+                for (MapPackageManifest.TaskPointEntry tp : session.draft.taskPoints) {
+                    if (tp.custom) keptCustom.add(tp.copy());
+                }
             }
-        }
 
-        if (!areas.areasSettings.noReset) {
-            MapResetManager.scanArea(level, areas);
-            MapScanner.scanAllTaskBlocks(level);
-        }
+            if (!areas.areasSettings.noReset) {
+                MapResetManager.scanArea(level, areas);
+                MapScanner.scanAllTaskBlocks(level);
+            }
 
-        session.draft.resetPoints.clear();
-        for (BlockPos rp : GameUtils.resetPoints) {
-            session.draft.resetPoints.add(MapPackageManifest.IntPos.from(rp));
+            session.draft.resetPoints.clear();
+            for (BlockPos rp : GameUtils.resetPoints) {
+                session.draft.resetPoints.add(MapPackageManifest.IntPos.from(rp));
+            }
+            session.draft.taskPoints.clear();
+            for (Map.Entry<BlockPos, Integer> entry : GameUtils.taskBlocks.entrySet()) {
+                BlockPos p = entry.getKey();
+                session.draft.taskPoints.add(new MapPackageManifest.TaskPointEntry(
+                        p.getX(), p.getY(), p.getZ(), entry.getValue(), "", false));
+            }
+            for (MapPackageManifest.TaskPointEntry custom : keptCustom) {
+                session.draft.taskPoints.removeIf(t -> !t.custom && t.x == custom.x && t.y == custom.y && t.z == custom.z);
+                session.draft.taskPoints.add(custom);
+            }
+            session.draft.availableMinigameIds.clear();
+            session.draft.availableMinigameIds.addAll(areas.availableMinigameIds);
+            session.draft.sabotageMinigameIds.clear();
+            session.draft.sabotageMinigameIds.addAll(areas.sabotageMinigameIds);
+            session.draft.npcSpawns.clear();
+            session.draft.npcSpawns.addAll(net.exmo.sre.npc.runtime.NpcMapScanner.scanWorldAreas(level, areas));
+        } finally {
+            areas.mapName = prevMapName;
+            areas.mapDisplayName = prevDisplayName;
+            areas.mapDescription = prevDescription;
+            areas.areasSettings = prevSettings;
+            areas.setSpectatorSpawnPos(prevSpectatorSpawn);
+            areas.setPlayAreaOffset(prevPlayOffset);
+            areas.setPlayArea(prevPlayArea);
+            areas.setResetPasteArea(prevResetPasteArea);
+            areas.setResetTemplateArea(prevResetTemplateArea);
+            areas.setRoomCount(prevRoomCount);
+            areas.getRoomPositions().clear();
+            areas.getRoomPositions().putAll(prevRooms);
+            areas.setSceneArea(prevSceneArea);
+            areas.setSceneAreaConfigured(prevSceneAreaConfigured);
+            areas.availableMinigameIds.clear();
+            areas.availableMinigameIds.addAll(prevAvailableMinigameIds);
+            areas.sabotageMinigameIds.clear();
+            areas.sabotageMinigameIds.addAll(prevSabotageMinigameIds);
+            GameUtils.resetPoints.clear();
+            GameUtils.resetPoints.addAll(prevResetPoints);
+            if (prevTaskBlocks != null) {
+                if (GameUtils.taskBlocks == null) GameUtils.taskBlocks = new HashMap<>();
+                GameUtils.taskBlocks.clear();
+                GameUtils.taskBlocks.putAll(prevTaskBlocks);
+            }
+            areas.sync();
         }
-        session.draft.taskPoints.clear();
-        for (Map.Entry<BlockPos, Integer> entry : GameUtils.taskBlocks.entrySet()) {
-            BlockPos p = entry.getKey();
-            session.draft.taskPoints.add(new MapPackageManifest.TaskPointEntry(
-                    p.getX(), p.getY(), p.getZ(), entry.getValue(), "", false));
-        }
-        for (MapPackageManifest.TaskPointEntry custom : keptCustom) {
-            session.draft.taskPoints.removeIf(t -> !t.custom && t.x == custom.x && t.y == custom.y && t.z == custom.z);
-            session.draft.taskPoints.add(custom);
-        }
-        session.draft.availableMinigameIds.clear();
-        session.draft.availableMinigameIds.addAll(areas.availableMinigameIds);
-        session.draft.sabotageMinigameIds.clear();
-        session.draft.sabotageMinigameIds.addAll(areas.sabotageMinigameIds);
     }
 
     private static void applyDraftToLiveWorldComponent(ServerLevel level, MapEditSession session) {

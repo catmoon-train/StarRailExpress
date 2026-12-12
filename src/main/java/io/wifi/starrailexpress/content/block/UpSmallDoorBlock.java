@@ -101,6 +101,11 @@ public class UpSmallDoorBlock extends SmallDoorBlock {
         if (context.equals(CollisionContext.empty())) {
             return super.getShape(state);
         }
+        return this.getDoorPartsShape(state);
+    }
+
+    @Override
+    protected VoxelShape getDoorPartsShape(BlockState state) {
         VoxelShape lowerXShape = Block.box(7, 0, 0, 9, 32, 16);
         VoxelShape lowerZShape = Block.box(0, 0, 7, 16, 32, 9);
         VoxelShape upperXShape = Block.box(7, 0, 0, 9, 16, 16);
