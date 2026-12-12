@@ -251,7 +251,7 @@ public class SEModifiers {
     public static SREModifier TWIN_CHILDREN = HMLModifiers.registerModifier(new SREModifier(
             StupidExpress.id("twin_children"),
             new Color(255, 183, 197).getRGB(),
-            null,
+            Set.of(THLostForestRoles.MOKOU),
             null,
             false,
             true))
