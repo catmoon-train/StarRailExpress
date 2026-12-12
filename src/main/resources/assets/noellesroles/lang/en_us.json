@@ -3423,6 +3423,7 @@
   "gui.noellesroles.speaker.track.halloween_music": "Halloween",
   "gui.noellesroles.speaker.track.mafia": "Godfather",
   "gui.noellesroles.speaker.track.luna_time_clock": "Luna Clock",
+  "gui.noellesroles.speaker.track.director": "Director",
   "hud.noellesroles.guard.shield_equipped": "Riot Shield equipped",
   "hud.noellesroles.guard.shield_ready": "Press %s to toggle the Riot Shield",
   "message.noellesroles.guard.shield_taken": "Riot Shield moved to your off hand",

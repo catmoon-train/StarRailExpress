@@ -134,6 +134,8 @@ public final class SpeakerTracks {
         mod(tracks, NRSounds.MUSIC_HALLOWEEN, "halloween_music");
         mod(tracks, NRSounds.MAFIA, "mafia");
         mod(tracks, NRSounds.LUNA_TIME_CLOCK, "luna_time_clock");
+        // 导演开幕时刻主题曲
+        mod(tracks, NRSounds.MUSIC_DIRECTOR, "director");
         return List.copyOf(tracks);
     }
 
