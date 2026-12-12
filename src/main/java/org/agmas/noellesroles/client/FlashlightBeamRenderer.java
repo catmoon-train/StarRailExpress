@@ -9,155 +9,96 @@ package org.agmas.noellesroles.client;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.math.Axis;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import io.wifi.starrailexpress.compat.IrisHelper;
+import io.wifi.starrailexpress.settlement.client.SettlementRenderState;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.Vec3;
-import org.agmas.noellesroles.wheelchair.WheelchairModuleEntity;
 import org.joml.Matrix4f;
-/**
- * 在手电筒前方画巨大光圈。光影包下改走原版闪电着色器写主缓冲，避免自定义 program 被丢掉。
- */
+import org.joml.Matrix4fc;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL14;
+import org.lwjgl.opengl.GL20;
+import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GL33;
+
+/** 用场景深度投射光斑，不在世界里放任何发光几何体。 */
 public final class FlashlightBeamRenderer {
-    private static final float BEAM_DISTANCE = 7.5F;
-    private static final float BEAM_RADIUS = 3.6F;
-    private static final float[] WARM = { 1.0F, 0.86F, 0.48F };
-    private static final float[] CORE = { 1.0F, 0.97F, 0.88F };
+    private static int framebuffer;
 
-    public static final RenderType SAFE_BEAM = RenderType.create(
-            "noellesroles_flashlight_beam",
-            DefaultVertexFormat.POSITION_COLOR,
-            VertexFormat.Mode.QUADS,
-            256,
-            false,
-            true,
-            RenderType.CompositeState.builder()
-                    .setShaderState(RenderStateShard.RENDERTYPE_LIGHTNING_SHADER)
-                    .setTransparencyState(RenderStateShard.LIGHTNING_TRANSPARENCY)
-                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
-                    .setOutputState(RenderStateShard.MAIN_TARGET)
-                    .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
-                    .setCullState(RenderStateShard.NO_CULL)
-                    .createCompositeState(false));
+    private FlashlightBeamRenderer() {}
 
-    private FlashlightBeamRenderer() {
+    public static void register() {
+        FlashlightShaders.register();
+        WorldRenderEvents.LAST.register(context -> {
+            var client = Minecraft.getInstance();
+            if (!FlashlightLight.active(client) || IrisHelper.isIrisShaderPackInUse()) return;
+            render(context.camera(), context.projectionMatrix(), context.positionMatrix(),
+                    client.getMainRenderTarget().getDepthTextureId());
+        });
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            if (framebuffer == 0) return;
+            GlStateManager._glDeleteFramebuffers(framebuffer);
+            framebuffer = 0;
+        });
     }
 
-    public static void render(WorldRenderContext context) {
-        Minecraft client = Minecraft.getInstance();
-        if (client.level == null || context.matrixStack() == null || context.camera() == null) {
-            return;
-        }
-        float tick = context.tickCounter().getGameTimeDeltaPartialTick(false);
-        PoseStack pose = context.matrixStack();
-        Vec3 camera = context.camera().getPosition();
-        for (Player player : client.level.players()) {
-            if (!FlashlightLight.isLit(player) || !player.isAlive()) {
-                continue;
+    /** Iris 在自己的合成结束后调用；这里不使用可被光影包接管的世界 RenderType。 */
+    public static void render(Camera camera, Matrix4fc projection, Matrix4fc view, int sceneDepth) {
+        var client = Minecraft.getInstance();
+        var shader = FlashlightShaders.beam();
+        if (shader == null || sceneDepth <= 0 || !FlashlightLight.active(client)
+                || camera.getEntity() != client.player) return;
+
+        var target = client.getMainRenderTarget();
+        int frontDepth = target.getDepthTextureId();
+        if (frontDepth <= 0 || target.viewWidth <= 0 || target.viewHeight <= 0) return;
+        // 采样深度时只挂主目标的颜色附件，避免读写同一深度纹理。
+        try (SettlementRenderState ignored = new SettlementRenderState()) {
+            if (framebuffer == 0) framebuffer = GlStateManager.glGenFramebuffers();
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, framebuffer);
+            GlStateManager._glFramebufferTexture2D(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0,
+                    GL11.GL_TEXTURE_2D, target.getColorTextureId(), 0);
+            RenderSystem.enableBlend();
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+            RenderSystem.viewport(0, 0, target.viewWidth, target.viewHeight);
+            RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(false);
+            RenderSystem.disableCull();
+            RenderSystem.disableScissor();
+            GL20.glBlendEquationSeparate(GL14.GL_FUNC_ADD, GL14.GL_FUNC_ADD);
+            RenderSystem.colorMask(true, true, true, false);
+            RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+            int sampler0 = GL11.glGetInteger(GL33.GL_SAMPLER_BINDING);
+            RenderSystem.activeTexture(GL13.GL_TEXTURE1);
+            int sampler1 = GL11.glGetInteger(GL33.GL_SAMPLER_BINDING);
+            GL33.glBindSampler(0, 0);
+            GL33.glBindSampler(1, 0);
+            try {
+                shader.setSampler("DepthSampler", sceneDepth);
+                shader.setSampler("FrontDepthSampler", frontDepth);
+                shader.safeGetUniform("InverseViewProjection").set(new Matrix4f(projection).mul(view).invert());
+                shader.safeGetUniform("BeamDirection").set(camera.getLookVector());
+                shader.safeGetUniform("BeamShape").set((float) FlashlightLight.TAN_ANGLE, FlashlightLight.DEPTH);
+                shader.safeGetUniform("DepthScale").set(target.viewWidth / (float) target.width,
+                        target.viewHeight / (float) target.height);
+                RenderSystem.setShader(() -> shader);
+                var quad = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+                quad.addVertex(-1, -1, 0);
+                quad.addVertex(1, -1, 0);
+                quad.addVertex(1, 1, 0);
+                quad.addVertex(-1, 1, 0);
+                BufferUploader.drawWithShader(quad.buildOrThrow());
+            } finally {
+                GL33.glBindSampler(0, sampler0);
+                GL33.glBindSampler(1, sampler1);
             }
-            draw(pose, context.consumers(), camera, player, handOrigin(player, tick),
-                    player.getViewVector(tick), BEAM_RADIUS, tick);
         }
-        for (Entity entity : client.level.entitiesForRendering()) {
-            if (entity instanceof WheelchairModuleEntity lamp && lamp.lampLit() && !lamp.isRemoved()) {
-                draw(pose, context.consumers(), camera, lamp, lamp.getEyePosition(tick),
-                        lamp.getViewVector(tick), BEAM_RADIUS * 1.15F, tick);
-            }
-        }
-    }
-
-    private static void draw(PoseStack pose, MultiBufferSource consumers, Vec3 camera, Entity holder,
-            Vec3 origin, Vec3 look, float radius, float tick) {
-        if (look.lengthSqr() < 1.0E-6) {
-            return;
-        }
-        Vec3 forward = look.normalize();
-        Vec3 center = origin.add(forward.scale(BEAM_DISTANCE));
-        pose.pushPose();
-        pose.translate(center.x - camera.x, center.y - camera.y, center.z - camera.z);
-        pose.mulPose(Axis.YP.rotationDegrees(-holder.getViewYRot(tick)));
-        pose.mulPose(Axis.XP.rotationDegrees(holder.getViewXRot(tick)));
-        ShaderInstance shader = FlashlightShaders.beam();
-        if (shader != null) {
-            drawShaderDisc(pose, shader, radius, tick);
-        } else if (consumers != null) {
-            drawSafeDisc(pose, consumers, radius);
-        }
-        pose.popPose();
-    }
-
-    /** 别人的光圈从同步过来的主手位置发出，不从眼睛中心发。 */
-    private static Vec3 handOrigin(Player player, float tick) {
-        Vec3 eye = player.getEyePosition(tick);
-        Vec3 look = player.getViewVector(tick);
-        Vec3 side = look.cross(new Vec3(0.0, 1.0, 0.0));
-        if (side.lengthSqr() < 1.0E-4) {
-            side = new Vec3(1.0, 0.0, 0.0);
-        } else {
-            side = side.normalize();
-        }
-        boolean rightHand = player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT;
-        return eye.add(side.scale(rightHand ? 0.35 : -0.35)).add(0.0, -0.25, 0.0).add(look.scale(0.6));
-    }
-
-    private static void drawShaderDisc(PoseStack pose, ShaderInstance shader, float radius, float tick) {
-        Matrix4f matrix = pose.last().pose();
-        RenderSystem.enableBlend();
-        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-        RenderSystem.depthMask(false);
-        RenderSystem.disableCull();
-        RenderSystem.enableDepthTest();
-        try {
-            shader.safeGetUniform("Time").set((Minecraft.getInstance().level.getGameTime() + tick) / 20.0F);
-            shader.safeGetUniform("BeamRadius").set(radius);
-            shader.safeGetUniform("PrimaryColor").set(WARM[0], WARM[1], WARM[2]);
-            shader.safeGetUniform("SecondaryColor").set(CORE[0], CORE[1], CORE[2]);
-            RenderSystem.setShader(() -> shader);
-            BufferBuilder buffer = Tesselator.getInstance().begin(
-                    VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-            buffer.addVertex(matrix, -radius, -radius, 0.0F).setUv(0.0F, 0.0F).setColor(1.0F, 1.0F, 1.0F, 0.72F);
-            buffer.addVertex(matrix, radius, -radius, 0.0F).setUv(1.0F, 0.0F).setColor(1.0F, 1.0F, 1.0F, 0.72F);
-            buffer.addVertex(matrix, radius, radius, 0.0F).setUv(1.0F, 1.0F).setColor(1.0F, 1.0F, 1.0F, 0.72F);
-            buffer.addVertex(matrix, -radius, radius, 0.0F).setUv(0.0F, 1.0F).setColor(1.0F, 1.0F, 1.0F, 0.72F);
-            BufferUploader.drawWithShader(buffer.buildOrThrow());
-        } finally {
-            RenderSystem.depthMask(true);
-            RenderSystem.enableCull();
-            RenderSystem.defaultBlendFunc();
-        }
-    }
-
-    private static void drawSafeDisc(PoseStack pose, MultiBufferSource consumers, float radius) {
-        VertexConsumer consumer = consumers.getBuffer(SAFE_BEAM);
-        Matrix4f matrix = pose.last().pose();
-        int segments = 28;
-        for (int i = 0; i < segments; i++) {
-            float a0 = i / (float) segments * Mth.TWO_PI;
-            float a1 = (i + 1) / (float) segments * Mth.TWO_PI;
-            emit(consumer, matrix, 0.0F, 0.0F, CORE[0], CORE[1], CORE[2], 0.42F);
-            emit(consumer, matrix, Mth.cos(a0) * radius, Mth.sin(a0) * radius, WARM[0], WARM[1], WARM[2], 0.08F);
-            emit(consumer, matrix, Mth.cos(a1) * radius, Mth.sin(a1) * radius, WARM[0], WARM[1], WARM[2], 0.08F);
-            emit(consumer, matrix, Mth.cos(a1) * radius * 0.62F, Mth.sin(a1) * radius * 0.62F,
-                    CORE[0], CORE[1], CORE[2], 0.22F);
-        }
-    }
-
-    private static void emit(VertexConsumer consumer, Matrix4f matrix, float x, float y,
-            float red, float green, float blue, float alpha) {
-        consumer.addVertex(matrix, x, y, 0.0F).setColor(red, green, blue, alpha);
     }
 }

@@ -874,5 +874,15 @@
   "announcement.star.win.echo_freight": "Echo Freight finished",
   "game.win.star.echo_freight": "Echo Freight has concluded for this round.",
   "announcement.star.role.scatterer": "Scatterer",
-  "announcement.star.goals.scatterer": "Use scattering and reforming to eliminate every Civilian in the confusion."
+  "announcement.star.goals.scatterer": "Use scattering and reforming to eliminate every Civilian in the confusion.",
+  "announcement.star.role.odm_scout": "Mini Scout",
+  "announcement.star.goals.odm_scout": "Blend in, trigger tiny ODM gear, and carve through the train from the air!",
+  "announcement.star.role.agent47": "Agent 47",
+  "announcement.star.goals.agent47": "Eliminate every contract target in silence, then return to bed to finish the job.",
+  "announcement.star.win.agent47": "Agent 47 wins!",
+  "game.win.star.agent47": "Agent 47 has silently fulfilled every contract.",
+  "announcement.star.role.navigator": "Navigator",
+  "announcement.star.goals.navigator": "A lost shadow hiding behind the Conductor's helm, waiting to steer the train astray.",
+  "announcement.star.modifier.lost_way": "Lost Way",
+  "announcement.star.modifier.noellesroles.lost_way": "Lost Way"
 }

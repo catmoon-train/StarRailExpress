@@ -62,6 +62,9 @@ public class PassbookItem extends Item {
             int storedBalance = getStoredBalance(itemStack);
 
             if (storedBalance > 0) {
+                if (org.agmas.noellesroles.game.roles.neutral.cockroach.CockroachRole.isCockroach(player)) {
+                    return InteractionResultHolder.fail(itemStack);
+                }
                 // 取钱逻辑：取出存折中的金币到玩家身上，存折消失
                 withdrawMoney(serverPlayer, itemStack, storedBalance, hand);
             } else {

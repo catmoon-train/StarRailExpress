@@ -48,11 +48,13 @@ import org.agmas.noellesroles.content.entity.PuppeteerBodyEntity;
 import org.agmas.noellesroles.content.entity.SaltedFishBodyEntity;
 import org.agmas.noellesroles.content.entity.TripwireTrapEntity;
 import org.agmas.noellesroles.content.entity.UndeadEntity;
-import org.agmas.noellesroles.game.command_block.CommandBlockCracks;
+import org.agmas.noellesroles.utils.WeaponDestructibleTargets;
 import org.agmas.noellesroles.game.modifier.fatskinny.FatSkinnyVisual;
 import org.agmas.noellesroles.game.roles.neutral.pelican.PelicanManager;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.role.ModRoles;
+import org.agmas.noellesroles.role.vigilante.OdmScoutPhysics;
+import org.agmas.noellesroles.role.vigilante.OdmScoutRole;
 import org.agmas.noellesroles.role_data.innocence.SaltedFishRoleData;
 import org.agmas.noellesroles.role_data.neutral.EagleRoleData;
 import org.agmas.noellesroles.role_data.killer.ManipulatorRoleData;
@@ -71,6 +73,7 @@ public final class ClientRoleEventHandlers {
         registered = true;
         ItemClientActions.initialize();
         PlateTrayClientEffects.register();
+        org.agmas.noellesroles.client.SouthernCockroachRenderer.registerControls();
         InventoryIntroductionRenderer.register();
         ClientGameplayEvents.DISGUISE_STATE_COPIED.register(org.agmas.noellesroles.client.MustardPuppetAnimation::apply);
 
@@ -143,7 +146,7 @@ public final class ClientRoleEventHandlers {
         ItemGameplayEvents.KNIFE_TARGET.register(ClientRoleEventHandlers::getKnifeTarget);
         ItemGameplayEvents.REVOLVER_TARGET.register(ClientRoleEventHandlers::getGunTarget);
         ItemGameplayEvents.STANDARD_REVOLVER_TARGET.register((user, result) ->
-                CommandBlockCracks.prefer(user, result, 20.0F));
+                WeaponDestructibleTargets.prefer(user, result, 20.0F));
         ResourceLocation roleParticles = Noellesroles.id("plate_tray_role_particles");
         ItemGameplayEvents.PLATE_TRAY_CLIENT_TICK.addPhaseOrdering(roleParticles, Event.DEFAULT_PHASE);
         ItemGameplayEvents.PLATE_TRAY_CLIENT_TICK.register(roleParticles, (world, pos, state, tray) ->
@@ -230,10 +233,16 @@ public final class ClientRoleEventHandlers {
 
     private static HitResult getKnifeTarget(Player user) {
         // 原客户端 HEAD 完全替换：玩家不走 GameUtils 判活，允许傀儡本体与裂缝。
-        return ProjectileUtil.getHitResultOnViewVector(user,
+        HitResult result = ProjectileUtil.getHitResultOnViewVector(user,
                 entity -> (entity instanceof Player player && player.isAlive() && !player.isSpectator())
-                        || entity instanceof PuppeteerBodyEntity || CommandBlockCracks.isCrack(entity),
+                        || entity instanceof PuppeteerBodyEntity || WeaponDestructibleTargets.isTarget(entity),
                 4f);
+        if (result instanceof EntityHitResult) {
+            return result;
+        }
+        EntityHitResult extended = OdmScoutRole.findExtendedKnifeTarget(user,
+                OdmScoutPhysics.KNIFE_VULNERABLE_CLIENT_RANGE);
+        return extended != null ? extended : result;
     }
 
     private static HitResult getGunTarget(Player user) {
@@ -248,7 +257,7 @@ public final class ClientRoleEventHandlers {
                     entity -> entity instanceof TripwireTrapEntity, 20f);
             if (wire instanceof EntityHitResult) result = wire;
         }
-        return CommandBlockCracks.prefer(user, result, 20.0F);
+        return WeaponDestructibleTargets.prefer(user, result, 20.0F);
     }
 
     private static boolean renderRoleParticles(Level world, BlockPos pos, PlateTrayBlockEntity tray) {

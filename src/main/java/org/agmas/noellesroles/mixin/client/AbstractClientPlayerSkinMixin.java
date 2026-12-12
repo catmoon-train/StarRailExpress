@@ -23,6 +23,8 @@ import io.wifi.starrailexpress.event.OnGettingPlayerSkin.PlayerSkinResult;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.world.entity.player.Player;
+import pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient;
 
 import org.agmas.noellesroles.init.ModEffects;
 import org.spongepowered.asm.mixin.Mixin;
@@ -88,6 +90,12 @@ public abstract class AbstractClientPlayerSkinMixin {
     }
 
     private PlayerSkin getResult(Minecraft client, AbstractClientPlayer self, PlayerSkin originalSkin) {
+        if (self == client.player && SplitPersonalityControlClient.isSecondMerged(client)) {
+            Player host = SplitPersonalityControlClient.getMainHost(client);
+            if (host instanceof AbstractClientPlayer hostClientPlayer && hostClientPlayer != self) {
+                return hostClientPlayer.getSkin();
+            }
+        }
         /** 火眼金睛效果：穿透皮肤伪装 */
         if (client.player.hasEffect(ModEffects.TRUE_SKIN_OBSERVER)) {
             return originalSkin;

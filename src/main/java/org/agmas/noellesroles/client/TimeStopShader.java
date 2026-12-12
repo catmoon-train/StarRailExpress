@@ -16,13 +16,11 @@
 package org.agmas.noellesroles.client;
 
 import io.wifi.starrailexpress.client.PostProcessor;
-import io.wifi.starrailexpress.client.SREClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import org.agmas.noellesroles.init.ModEffects;
-import org.agmas.noellesroles.role.ModRoles;
 
 import java.util.function.BooleanSupplier;
 
@@ -247,10 +245,8 @@ public class TimeStopShader {
 
             totalTime += 0.016f;
 
-            // 检查是否应该显示水墨效果：狂暴前奏阶段
+            // 狂暴前奏效果会发给全场存活玩家；每个客户端均应显示对应滤镜。
             boolean isActive = mc.player.hasEffect(ModEffects.MONOKUMA_FRENZY);
-            if (SREClient.gameComponent == null || !SREClient.gameComponent.isRole(mc.player, ModRoles.MONOKUMA))
-                return false;
 
             if (isActive) {
                 inkStrength = Math.min(1.0f, inkStrength + INK_FADE_IN_SPEED);

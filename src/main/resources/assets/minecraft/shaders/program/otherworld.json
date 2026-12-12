@@ -61,6 +61,18 @@
       "type": "float",
       "count": 1,
       "values": [ 0.0 ]
+    },
+    {
+      "name": "WaveProgress",
+      "type": "float",
+      "count": 1,
+      "values": [ 0.0 ]
+    },
+    {
+      "name": "WaveDirection",
+      "type": "float",
+      "count": 1,
+      "values": [ 1.0 ]
     }
   ]
 }

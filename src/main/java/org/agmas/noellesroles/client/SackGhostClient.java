@@ -50,11 +50,13 @@ public final class SackGhostClient {
     private SackGhostClient() {}
 
     public static boolean shouldReveal(Entity target) {
+        // 世界渲染会为每个实体反复查询描边；没有法器或领域时无需读取职业组件。
+        if (!eligibleCarrier || REALMS.isEmpty() || !(target instanceof Player player)) return false;
         Minecraft client = Minecraft.getInstance();
-        return target instanceof Player && client.player != null && target != client.player && target.level() == client.level
-                && GameUtils.isPlayerAliveAndSurvival((Player) target)
+        return client.player != null && target != client.player && target.level() == client.level
                 && SackGhostRules.relicCanReveal(eligibleCarrier, REALMS.containsKey(target.getUUID()),
-                        client.player.distanceToSqr(target));
+                        client.player.distanceToSqr(target))
+                && GameUtils.isPlayerAliveAndSurvival(player);
     }
 
     public static boolean hasActiveRealm() { return !REALMS.isEmpty(); }
@@ -87,9 +89,9 @@ public final class SackGhostClient {
     }
 
     public static int formFlags(Player player) {
-        if (level != Minecraft.getInstance().level || !playable() || !GameUtils.isPlayerAliveAndSurvival(player)) return 0;
+        if (player == null || FORMS.isEmpty() || level != Minecraft.getInstance().level) return 0;
         FormView view = FORMS.get(player.getUUID());
-        return view == null ? 0 : view.flags();
+        return view != null && playable() && GameUtils.isPlayerAliveAndSurvival(player) ? view.flags() : 0;
     }
 
     public static void register() {

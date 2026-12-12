@@ -6,6 +6,8 @@ uniform float Time;
 uniform float Pressure;
 uniform float Condemned;
 uniform float Entry;
+uniform float WaveProgress;
+uniform float WaveDirection;
 uniform vec2 OutSize;
 
 in vec2 texCoord;
@@ -25,12 +27,25 @@ void main() {
     float edge = smoothstep(0.30, 0.72, length(centered));
     float breath = 0.5 + 0.5 * sin(Time * (1.6 + pressure * 0.8));
 
+    // 进出里世界的径向空间撕裂冲击波（绝对保护准星正中心区域）
+    float waveP = clamp(WaveProgress, 0.0, 1.0);
+    float waveActive = step(0.001, waveP) * step(waveP, 0.999);
+    float aspect = OutSize.x / max(OutSize.y, 1.0);
+    vec2 aspectDelta = (texCoord - 0.5) * vec2(aspect, 1.0);
+    float dist = length(aspectDelta);
+    float front = waveP * 1.18;
+    float ring = exp(-pow((dist - front) / 0.065, 2.0)) * waveActive;
+    float aimSafe = smoothstep(0.03, 0.11, dist);
+    vec2 radialDir = dist > 1e-4 ? normalize(texCoord - 0.5) : vec2(0.0);
+    vec2 waveOffset = radialDir * ring * 0.015 * aimSafe * WaveDirection;
+
     // 扭曲只在外围，位移每轴最多 0.9 像素；不移动准星附近的场景。
     vec2 warp = vec2(sin(texCoord.y * 32.0 + Time * 0.4),
                      sin(texCoord.x * 27.0 - Time * 0.32));
-    vec2 uv = clamp(texCoord + warp * pixel * 0.9 * edge * strength * (0.2 + pressure * 0.8),
+    vec2 uv = clamp(texCoord + warp * pixel * 0.9 * edge * strength * (0.2 + pressure * 0.8) + waveOffset,
                     pixel * 0.5, vec2(1.0) - pixel * 0.5);
-    vec3 color = texture(DiffuseSampler, uv).rgb;
+    vec3 original = texture(DiffuseSampler, uv).rgb;
+    vec3 color = original;
 
     // 中央仅轻微去饱和/压暗，保留路线、玩家和手持物的辨识度。
     float luma = dot(color, vec3(0.299, 0.587, 0.114));
@@ -60,5 +75,14 @@ void main() {
     // 低幅度颗粒随倒计时增强；中心噪声极弱，不叠加模糊或色差。
     float grain = grainHash(floor(texCoord * OutSize * 0.5) + floor(Time * 8.0)) - 0.5;
     color += grain * strength * (0.002 + pressure * 0.006) * (0.2 + edge * 0.8);
+
+    // 表里空间剥离波前遮罩：进场由内向外推开里世界，退场由内向外恢复现实
+    if (waveActive > 0.5) {
+        float insideMask = smoothstep(front + 0.045, front - 0.045, dist);
+        float realmMask = WaveDirection >= 0.0 ? insideMask : (1.0 - insideMask);
+        color = mix(original, color, realmMask);
+        color += vec3(0.45, 0.045, 0.075) * ring * 0.65;
+    }
+
     fragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
 }

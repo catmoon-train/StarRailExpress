@@ -34,7 +34,7 @@ public final class AutoMechanicRole extends NormalRole {
     @Override
     public List<ShopEntry> getShopEntries() {
         var entries = new ArrayList<>(moduleEntries());
-        entries.addFirst(entry(ModItems.MODULAR_CHAIR, 150));
+        entries.addFirst(entry(ModItems.MODULAR_CHAIR, 25));
         entries.add(entry(ModItems.CHAIR_LEAD_SHOT, 50));
         entries.add(entry(ModItems.WHEELCHAIR_LOCK, 50));
         // 保修单固定在汽修工商店第一个位置。
@@ -48,11 +48,16 @@ public final class AutoMechanicRole extends NormalRole {
                 entry(ModItems.CHAIR_WHEEL, 50),
                 entry(ModItems.CHAIR_ADVANCED_WHEEL, 75),
                 entry(ModItems.CHAIR_TRACK, 75),
+                entry(ModItems.CHAIR_HUB_BEARING, 50),
+                entry(ModItems.CHAIR_RIGID_BEARING, 50),
+                entry(ModItems.CHAIR_DIFFERENTIAL_BEARING, 75),
+                entry(ModItems.CHAIR_SLEW_BEARING, 100),
                 entry(ModItems.CHAIR_BUDGET_SEAT, 25),
                 entry(ModItems.CHAIR_SEAT, 75),
                 entry(ModItems.CHAIR_LAMP, 50),
                 entry(ModItems.CHAIR_BATTERY, 75),
                 entry(ModItems.CHAIR_DOCK, 100),
+                entry(ModItems.CHAIR_DOCK_EXTENDED, 125),
                 entry(ModItems.CHAIR_MOTOR, 125),
                 entry(ModItems.CHAIR_CARGO, 150),
                 entry(ModItems.CHAIR_CANNON, 200));

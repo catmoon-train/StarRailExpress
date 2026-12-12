@@ -26,6 +26,7 @@ import net.minecraft.server.level.ServerPlayer;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.role_data.neutral.RecorderRoleData;
 import org.agmas.noellesroles.role.ModRoles;
+import pro.fazeclan.river.stupid_express.modifier.split_personality.cca.SplitPersonalityComponent;
 
 import java.util.UUID;
 
@@ -52,9 +53,10 @@ public record RecorderC2SPacket(UUID targetUuid, String roleId) implements Custo
     }
 
     public static void handle(RecorderC2SPacket payload, ServerPlayNetworking.Context context) {
-        ServerPlayer player = context.player();
+        ServerPlayer sender = context.player();
 
         context.server().execute(() -> {
+            ServerPlayer player = SplitPersonalityComponent.resolveBodyActor(sender);
             SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(player.level());
 
             if (!gameWorld.isRole(player, ModRoles.RECORDER))

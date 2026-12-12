@@ -52,16 +52,21 @@ public final class CowardiceFakeSteveControl {
             return;
         }
         UUID id = player.getUUID();
-        if (USED_THIS_GAME.contains(id) || SESSIONS.containsKey(id)) {
-            return;
-        }
+        if (USED_THIS_GAME.contains(id) || SESSIONS.containsKey(id)) return;
+        USED_THIS_GAME.add(id);
+        triggerFlee(player, awayFrom);
+    }
+
+    /** 主动技能直接触发一次逃跑，不占用附近死亡触发的每局次数。 */
+    public static void triggerFlee(ServerPlayer player, BlockPos awayFrom) {
+        UUID id = player.getUUID();
+        if (SESSIONS.containsKey(id)) return;
         if (AphreniaFakeSteveControl.isControlling(id)) {
             AphreniaFakeSteveControl.stop(player);
         }
         FakeSteveAgentState state = new FakeSteveAgentState(id, ReplacementCause.COMMAND);
         state.mode = AgentMode.DISGUISE_IDLE;
         SESSIONS.put(id, new Session(state, awayFrom.immutable(), player.level().getGameTime()));
-        USED_THIS_GAME.add(id);
         applyBuffs(player);
         applyControl(player);
     }

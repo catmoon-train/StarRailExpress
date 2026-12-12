@@ -124,9 +124,13 @@ public interface ModBlocks {
     BlockEntityType<IdentityScannerBlockEntity> IDENTITY_SCANNER_BLOCK_ENTITY = blockEntityRegistrar.create(
             "identity_scanner", BlockEntityType.Builder.of(IdentityScannerBlockEntity::new, IDENTITY_SCANNER));
 
-    /** 圣诞树原木：云杉木材质，圣诞地图中作为圣诞树交互点，可被地图扫描。 */
+    /** 圣诞树：多碰撞箱 3D 圣诞树交互点，暖光照明并支持地图扫描。 */
     Block CHRISTMAS_TREE_LOG = registerBlockMultiTab("christmas_tree_log",
-            new ChristmasTreeLogBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SPRUCE_LOG)),
+            new ChristmasTreeLogBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SPRUCE_LOG)
+                    .mapColor(Blocks.SPRUCE_LOG.defaultMapColor())
+                    .noOcclusion()
+                    .lightLevel(state -> state.hasProperty(ChristmasTreeLogBlock.PART)
+                            && state.getValue(ChristmasTreeLogBlock.PART) == 11 ? 14 : 9)),
             BLOCK_CREATIVE_GROUP, ModSceneBlocks.SCENE_CREATIVE_GROUP);
 
     private static BlockBehaviour.Properties chefTrayProperties() {

@@ -56,6 +56,7 @@ public final class MuffledHearingClientHandle {
     /** 由音频线程读取，因此必须是 volatile。 */
     public static volatile boolean active;
     private static volatile int level;
+    private static volatile float cinematicLowPass;
     private static volatile int lowPassFilter;
     private static volatile int reverbSlot;
     private static volatile int reverbEffect;
@@ -79,7 +80,21 @@ public final class MuffledHearingClientHandle {
     /** 在 Minecraft 的音频线程中为一个 OpenAL 声源应用或移除滤波器。 */
     public static void applyToSource(int source) {
         if (!active) {
-            if (lowPassFilter != 0) {
+            float muffle = cinematicLowPass;
+            if (muffle > 0.01f) {
+                int filter = getOrCreateFilter();
+                if (filter != 0) {
+                    try {
+                        EXTEfx.alFilteri(filter, AL_FILTER_TYPE, AL_FILTER_LOWPASS);
+                        EXTEfx.alFilterf(filter, AL_FILTER_LOWPASS_GAIN, 0.96f);
+                        float hfGain = 1.0f + (0.15f - 1.0f) * Math.min(1.0f, Math.max(0.0f, muffle));
+                        EXTEfx.alFilterf(filter, AL_FILTER_LOWPASS_GAINHF, Math.max(0.05f, hfGain));
+                        AL11.alSourcei(source, AL_DIRECT_FILTER, filter);
+                    } catch (Throwable ignored) {
+                        efxUnavailable = true;
+                    }
+                }
+            } else if (lowPassFilter != 0) {
                 try {
                     AL11.alSourcei(source, AL_DIRECT_FILTER, AL_FILTER_NULL);
                 } catch (Throwable ignored) {
@@ -147,6 +162,7 @@ public final class MuffledHearingClientHandle {
         noiseBuffer = 0;
         reverbSlot = 0;
         reverbEffect = 0;
+        cinematicLowPass = 0.0f;
         efxUnavailable = false;
     }
 
@@ -294,13 +310,27 @@ public final class MuffledHearingClientHandle {
         active = newLevel > 0;
         level = newLevel;
         if (active) {
+            cinematicLowPass = 0.0f;
             // Same mechanism as Wind Yaose: refresh every currently playing
             // MASTER sound source to the selected fraction of its normal volume.
             ModSoundManager.setGameSoundLevel(getVolumeMultiplier());
             masterVolumeApplied = true;
-        } else if (masterVolumeApplied) {
-            ModSoundManager.resetGameSoundLevel();
-            masterVolumeApplied = false;
+        } else {
+            if (masterVolumeApplied) {
+                ModSoundManager.resetGameSoundLevel();
+                masterVolumeApplied = false;
+            }
+            if (io.wifi.starrailexpress.client.cinematic.CinematicFeelClient.isEnabled()) {
+                float targetMuffle = Math.max(
+                        SackGhostRealmFx.currentMuffleStrength() * 0.82f,
+                        io.wifi.starrailexpress.client.cinematic.BlackoutCinematicClient.currentAudioMuffle());
+                cinematicLowPass += (targetMuffle - cinematicLowPass) * 0.25f;
+                if (cinematicLowPass < 0.005f) {
+                    cinematicLowPass = 0.0f;
+                }
+            } else {
+                cinematicLowPass = 0.0f;
+            }
         }
     }
 }

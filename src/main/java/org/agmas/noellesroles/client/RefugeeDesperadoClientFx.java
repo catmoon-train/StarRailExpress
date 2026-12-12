@@ -47,6 +47,7 @@ public final class RefugeeDesperadoClientFx {
     private static int spawnTicks;
     private static int spawnDuration;
     private static Vec3 spawnOrigin = Vec3.ZERO;
+    private static ClientLevel spawnLevel;
     private static int tremorTicks;
     private static int tremorDuration;
 
@@ -55,6 +56,7 @@ public final class RefugeeDesperadoClientFx {
 
     public static void register() {
         CustomParticleHandlers.register(RefugeeDesperadoFx.SPAWN_ID, (level, origin, durationTicks, params) -> {
+            spawnLevel = level;
             startSpawn(origin, durationTicks <= 0 ? RefugeeDesperadoFx.SPAWN_FOCUS_TICKS : durationTicks);
             paintSpawnFrame(level, origin, 0, spawnDuration);
         });
@@ -87,13 +89,12 @@ public final class RefugeeDesperadoClientFx {
 
     /**
      * 亡命徒登场期间的血色滤镜：视野由浅入深逐渐变红，演出尾声褪回。
-     * 由 HUD 渲染回调驱动，与运镜黑边同层绘制。
+     * 在世界画面上、普通 HUD 之前绘制，不依赖 HUD 是否可见。
      */
     public static void renderOverlay(GuiGraphics guiGraphics, DeltaTracker deltaTracker) {
-        if (spawnTicks <= 0 || spawnDuration <= 0) {
+        if (spawnTicks <= 0 || spawnDuration <= 0 || spawnLevel != Minecraft.getInstance().level) {
             return;
         }
-        Minecraft client = Minecraft.getInstance();
         float partial = deltaTracker == null ? 0.0F
                 : Mth.clamp(deltaTracker.getGameTimeDeltaPartialTick(true), 0.0F, 1.0F);
         float progress = Mth.clamp((spawnDuration - spawnTicks + partial) / (float) spawnDuration, 0.0F, 1.0F);
@@ -104,8 +105,8 @@ public final class RefugeeDesperadoClientFx {
         if (a <= 1) {
             return;
         }
-        int width = client.getWindow().getGuiScaledWidth();
-        int height = client.getWindow().getGuiScaledHeight();
+        int width = guiGraphics.guiWidth();
+        int height = guiGraphics.guiHeight();
         guiGraphics.fill(0, 0, width, height, (a << 24) | RED_FILTER_RGB);
         // 上下边缘额外加深，形成血色压视野的暗角。
         int edgeAlpha = (int) (a * 0.75F);
@@ -126,6 +127,12 @@ public final class RefugeeDesperadoClientFx {
     }
 
     private static void tick(Minecraft client) {
+        if (client.level != spawnLevel) {
+            spawnLevel = null;
+            spawnTicks = 0;
+            tremorTicks = 0;
+            return;
+        }
         if (tremorTicks > 0) {
             tremorTicks--;
         }

@@ -15,9 +15,11 @@
 
 package org.agmas.noellesroles.client;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import io.wifi.starrailexpress.client.PostProcessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.EffectInstance;
 import net.minecraft.client.renderer.PostPass;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
@@ -27,6 +29,9 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.material.FogType;
 import org.agmas.noellesroles.init.ModEffects;
+import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL14;
 
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -40,12 +45,15 @@ public class ImmersiveFilterShader {
     private static final ResourceLocation AFTERLIFE_CONTRAST_NOISE = ResourceLocation.withDefaultNamespace("textures/gui/shaders/contrast_noise.png");
     private static final ResourceLocation BACKROOMS_VHS_NOISE = ResourceLocation.withDefaultNamespace("textures/gui/shaders/vhs_noise.png");
 
+    private final Matrix4f artProjection = new Matrix4f();
+    private final Matrix4f artProjectionInverse = new Matrix4f();
     private PostProcessor post;
     private PostProcessor artStylePost;
     private PostProcessor mirrorPost;
     private PostProcessor commandBlockFinalePost;
     private float totalTime = 0.0f;
     private float mirrorStrength = 0.0f;
+    private float artHandPass = 0.0f;
 
     public void initPostProcessor() {
         if (post == null) {
@@ -75,9 +83,31 @@ public class ImmersiveFilterShader {
 
     public void renderPostProcess(float partialTicks) {
         if (post != null) post.render(partialTicks);
-        if (artStylePost != null) artStylePost.renderAlways(partialTicks);
         if (mirrorPost != null) mirrorPost.renderAllowCreative(partialTicks);
         if (commandBlockFinalePost != null) commandBlockFinalePost.renderAlways(partialTicks);
+    }
+
+    /** 在世界深度清空前执行，借助 DepthSampler 计算几何轮廓与景深云岚。 */
+    public void renderArtStyleWorld(float partialTicks) {
+        if (artStylePost == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return;
+        artHandPass = 0.0f;
+        totalTime += 0.016f;
+        artProjection.set(mc.gameRenderer.getProjectionMatrix(mc.options.fov().get()));
+        artProjection.invert(artProjectionInverse);
+        artStylePost.renderAlways(partialTicks);
+    }
+
+    /** 在第一人称手部渲染完成后执行，仅对前景手持物品像素着色描边。 */
+    public void renderArtStyleHand(float partialTicks) {
+        if (artStylePost == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return;
+        artHandPass = 1.0f;
+        artProjection.set(mc.gameRenderer.getProjectionMatrix(mc.options.fov().get()));
+        artProjection.invert(artProjectionInverse);
+        artStylePost.renderAlways(partialTicks);
     }
 
     private boolean process(LocalPlayer player, BooleanSupplier action) {
@@ -106,41 +136,56 @@ public class ImmersiveFilterShader {
                 ModEffects.GUOFENG_FILTER,
                 ModEffects.INK_WASH_FILTER
         );
-        addArtStylePass(mc, "cartoon_world", ModEffects.CARTOON_FILTER, group, 0.92f);
-        addArtStylePass(mc, "guofeng_landscape", ModEffects.GUOFENG_FILTER, group, 0.92f);
-        addArtStylePass(mc, "ink_wash", ModEffects.INK_WASH_FILTER, group, 0.94f);
+        addArtStylePass(mc, "cartoon_world", ModEffects.CARTOON_FILTER, group, 0.90f);
+        addArtStylePass(mc, "guofeng_landscape", ModEffects.GUOFENG_FILTER, group, 0.90f);
+        addArtStylePass(mc, "ink_wash", ModEffects.INK_WASH_FILTER, group, 0.92f);
     }
 
     /**
-     * 风格化滤镜 pass（作用于整个世界与手持/世界物品，包括创造与旁观模式）。
-     * 当同时拥有多种风格药水时，自动选择剩余时间最长的一种平滑生效，避免画面叠加冲突。
+     * 风格化滤镜 pass（世界 + 手持双阶段，共享真实深度缓冲）。
+     * 淡入淡出仅在世界阶段推进一次，避免手部阶段二次推进步长。
      */
     private void addArtStylePass(Minecraft mc, String passName, Holder<MobEffect> targetEffect,
                                  List<Holder<MobEffect>> mutuallyExclusiveGroup, float defaultStrength) {
         FilterFade fade = new FilterFade();
-        artStylePost.addSinglePassEntry(passName, pass -> process(mc.player, () -> {
+        PostProcessor.PostPassEntry entry = artStylePost.addSinglePassEntry(passName, pass -> process(mc.player, () -> {
             LocalPlayer player = mc.player;
-            if (!player.hasEffect(targetEffect)) {
-                fade.update(0.0F);
-                if (fade.value() <= 0.01F) {
-                    fade.reset();
-                    return false;
+            if (artHandPass < 0.5f) {
+                if (!player.hasEffect(targetEffect)) {
+                    fade.update(0.0F);
+                    if (fade.value() <= 0.01F) {
+                        fade.reset();
+                        return false;
+                    }
+                } else {
+                    boolean isWinner = isDominantEffect(player, targetEffect, mutuallyExclusiveGroup);
+                    boolean darkOverlay = hasVanillaDarkOverlay(mc, player);
+                    fade.update((isWinner && !darkOverlay) ? 1.0F : 0.0F);
+                    if (fade.value() <= 0.01F) {
+                        return false;
+                    }
                 }
-            } else {
-                boolean isWinner = isDominantEffect(player, targetEffect, mutuallyExclusiveGroup);
-                boolean darkOverlay = hasVanillaDarkOverlay(mc, player);
-                fade.update((isWinner && !darkOverlay) ? 1.0F : 0.0F);
-                if (fade.value() <= 0.01F) {
-                    return false;
-                }
+            } else if (fade.value() <= 0.01F) {
+                return false;
             }
-            totalTime += 0.016f;
-            var effect = pass.getEffect();
+            EffectInstance effect = pass.getEffect();
             if (effect == null) return false;
             setUniform(effect, "Strength", defaultStrength * fade.value());
             setUniform(effect, "Time", totalTime);
+            setUniform(effect, "HandPass", artHandPass);
+            setUniform(effect, "ProjectionInv", artProjectionInverse);
             return true;
         }));
+        if (entry != null) {
+            entry.getInPass().addAuxAsset("DepthSampler", () -> {
+                int id = mc.getMainRenderTarget().getDepthTextureId();
+                GlStateManager._bindTexture(id);
+                GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+                GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+                GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL14.GL_TEXTURE_COMPARE_MODE, GL11.GL_NONE);
+                return id;
+            }, mc.getMainRenderTarget().width, mc.getMainRenderTarget().height);
+        }
     }
 
     private static boolean isDominantEffect(LocalPlayer player, Holder<MobEffect> candidate,
@@ -171,33 +216,14 @@ public class ImmersiveFilterShader {
             if (effect == null) {
                 return false;
             }
-            var strength = effect.safeGetUniform("Strength");
-            if (strength != null) {
-                strength.set(want);
-            }
-            var time = effect.safeGetUniform("Time");
-            if (time != null) {
-                time.set(totalTime);
-            }
+            setUniform(effect, "Strength", want);
+            setUniform(effect, "Time", totalTime);
             return true;
         }));
     }
 
-    /**
-     * 沉浸式滤镜（仙境 / 后世 / 梦核 / 后室）的统一 pass。
-     *
-     * <p>这些滤镜是全屏后处理，会整屏覆盖画面，因此必须<b>让位给原版的屏幕效果</b>：
-     * <ul>
-     *   <li>原版失明 / 黑暗：原版通过 lightmap 压暗画面，后处理滤镜会在压暗之后再覆盖一遍，
-     *       导致失明、黑暗完全看不出来。此处直接把滤镜强度按原版压暗程度衰减到 0，
-     *       让玩家看到的就是原版的黑暗与失明。</li>
-     *   <li>水下：原版有整屏水色叠加 + 水下雾，滤镜在此之上再叠加会出现"越叠越黑"，
-     *       尤其后室/后世本身就很暗，叠加后就是全黑。水下同样淡出滤镜。</li>
-     * </ul>
-     * 淡入淡出用 {@link Mth#approach} 平滑过渡，避免进出水或药水生效的瞬间画面跳变。
-     */
     private PostProcessor.PostPassEntry addPass(Minecraft mc, String passName,
-            net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effectHolder, float defaultStrength) {
+            Holder<MobEffect> effectHolder, float defaultStrength) {
         FilterFade fade = new FilterFade();
         return post.addSinglePassEntry(passName, pass -> process(mc.player, () -> {
             LocalPlayer player = mc.player;
@@ -205,7 +231,6 @@ public class ImmersiveFilterShader {
                 fade.reset();
                 return false;
             }
-            // 原版屏幕效果优先级更高：失明/黑暗/水下时淡出滤镜
             boolean vanillaOverlay = hasVanillaDarkOverlay(mc, player);
             fade.update(vanillaOverlay ? 0.0F : 1.0F);
             if (fade.value() <= 0.01F) {
@@ -214,35 +239,21 @@ public class ImmersiveFilterShader {
             totalTime += 0.016f;
             var effect = pass.getEffect();
             if (effect == null) return false;
-            var strength = effect.safeGetUniform("Strength");
-            if (strength != null) strength.set(defaultStrength * fade.value());
-            var time = effect.safeGetUniform("Time");
-            if (time != null) time.set(totalTime);
-            var effectTime = effect.safeGetUniform("EffectTime");
-            if (effectTime != null) effectTime.set(totalTime);
-            var darkness = effect.safeGetUniform("Darkness");
-            if (darkness != null) {
-                darkness.set(0.0f);
-            }
+            setUniform(effect, "Strength", defaultStrength * fade.value());
+            setUniform(effect, "Time", totalTime);
+            setUniform(effect, "EffectTime", totalTime);
+            setUniform(effect, "Darkness", 0.0f);
             return true;
         }));
     }
 
-    /**
-     * 原版是否已经给出了"压暗整屏"的屏幕效果。
-     *
-     * <p>失明、黑暗由 lightmap 压暗，水下由 {@code ScreenEffectRenderer} 叠加水色贴图，
-     * 两者都会和全屏后处理滤镜争夺同一块画面。
-     */
     private static boolean hasVanillaDarkOverlay(Minecraft mc, LocalPlayer player) {
         if (player.hasEffect(MobEffects.BLINDNESS) || player.hasEffect(MobEffects.DARKNESS)) {
             return true;
         }
-        // 眼睛在水里：原版水滤镜 + 水下雾
         return mc.gameRenderer.getMainCamera().getFluidInCamera() != FogType.NONE;
     }
 
-    /** 单个滤镜的淡入淡出强度，0 = 完全不绘制，1 = 全强度。 */
     private static final class FilterFade {
         private float current;
         private boolean initialised;
@@ -265,7 +276,6 @@ public class ImmersiveFilterShader {
             initialised = false;
         }
     }
-
 
     private void addCommandBlockFinalePass(Minecraft mc, PostProcessor target) {
         target.addSinglePassEntry("command_block_finale", pass -> process(mc.player, () -> {
@@ -292,7 +302,14 @@ public class ImmersiveFilterShader {
         }));
     }
 
-    private static void setUniform(net.minecraft.client.renderer.EffectInstance effect, String name, float value) {
+    private static void setUniform(EffectInstance effect, String name, float value) {
+        var uniform = effect.safeGetUniform(name);
+        if (uniform != null) {
+            uniform.set(value);
+        }
+    }
+
+    private static void setUniform(EffectInstance effect, String name, Matrix4f value) {
         var uniform = effect.safeGetUniform(name);
         if (uniform != null) {
             uniform.set(value);
@@ -315,18 +332,11 @@ public class ImmersiveFilterShader {
             if (effect == null) {
                 return false;
             }
-            var strength = effect.safeGetUniform("Strength");
-            if (strength != null) {
-                strength.set(mirrorStrength);
-            }
-            var time = effect.safeGetUniform("Time");
-            if (time != null) {
-                time.set(totalTime);
-            }
+            setUniform(effect, "Strength", mirrorStrength);
+            setUniform(effect, "Time", totalTime);
             return true;
         }));
     }
-
 
     private void bindAfterlifeTextures(Minecraft mc, PostPass pass) {
         pass.addAuxAsset("NoiseSampler", () -> mc.getTextureManager().getTexture(AFTERLIFE_NOISE).getId(), 256, 256);

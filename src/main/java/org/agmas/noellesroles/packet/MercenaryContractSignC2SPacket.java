@@ -31,6 +31,7 @@ import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.content.item.MercenaryContractItem;
 import org.agmas.noellesroles.role.ModRoles;
+import pro.fazeclan.river.stupid_express.modifier.split_personality.cca.SplitPersonalityComponent;
 
 import java.util.UUID;
 
@@ -55,8 +56,9 @@ public record MercenaryContractSignC2SPacket(UUID targetUuid) implements CustomP
     }
 
     public static void handle(MercenaryContractSignC2SPacket payload, ServerPlayNetworking.Context context) {
-        ServerPlayer signer = context.player();
+        ServerPlayer sender = context.player();
         context.server().execute(() -> {
+            ServerPlayer signer = SplitPersonalityComponent.resolveBodyActor(sender);
             SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(signer.level());
             if (!gameWorld.isRunning() || !io.wifi.starrailexpress.game.GameUtils.isPlayerAliveAndSurvivalIgnoreShitSplit(signer)) {
                 return;

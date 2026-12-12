@@ -108,7 +108,9 @@ public class DreamHealthComponent implements RoleComponent {
         });
         // 伤害被护盾格挡抵消后，若虚拟血量已清零则恢复回到 1/8
         OnShieldBroken.EVENT.register((victim, killer) -> {
-            if (victim instanceof ServerPlayer sp) {
+            // 双刃决斗的盾层已折算进血量，扣至零时不能再通过破盾事件回血。
+            if (victim instanceof ServerPlayer sp
+                    && !org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole.isDueling(sp)) {
                 KEY.get(sp).restoreToAtLeastEighth();
             }
         });
@@ -337,6 +339,7 @@ public class DreamHealthComponent implements RoleComponent {
         if (!GameUtils.isPlayerAliveAndSurvival(sp)) {
             return false;
         }
+        if (org.agmas.noellesroles.game.roles.neutral.cockroach.CockroachPounce.protects(sp, attacker)) return false;
         if (attacker != null && !org.agmas.noellesroles.game.command_block.CommandBlockCombat.allowsHimStrike(attacker, sp)) {
             return false;
         }

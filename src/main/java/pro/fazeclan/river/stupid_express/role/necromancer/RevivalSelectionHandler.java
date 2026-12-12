@@ -23,6 +23,7 @@ import io.wifi.starrailexpress.cca.*;
 import io.wifi.starrailexpress.content.entity.PlayerBodyEntity;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.game.modes.funny.SREDarkRoleGameMode;
 import io.wifi.starrailexpress.game.modes.funny.SREEvilWarGameMode;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.ChatFormatting;
@@ -162,6 +163,7 @@ public class RevivalSelectionHandler {
             body.remove(Entity.RemovalReason.DISCARDED); // like it never existed
 
             RoleUtils.changeRole(revived, selectedRole);
+            SREDarkRoleGameMode.clearFollowVictory(revived);
             SRE.REPLAY_MANAGER.recordPlayerRevival(revived.getUUID(), selectedRole);
 
             revived.updateFluidOnEyes();
@@ -273,6 +275,7 @@ public class RevivalSelectionHandler {
             body.remove(Entity.RemovalReason.DISCARDED); // like it never existed
 
             RoleUtils.changeRole(revived, selectedRole);
+            SREDarkRoleGameMode.clearFollowVictory(revived);
             SRE.REPLAY_MANAGER.recordPlayerRevival(revived.getUUID(), selectedRole);
 
             

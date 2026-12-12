@@ -53,8 +53,16 @@ public class ModPackets {
     public static final CustomPacketPayload.Type<ImitatorSwitchSlotC2SPacket> IMITATOR_SWITCH_SLOT_PACKET = ImitatorSwitchSlotC2SPacket.TYPE;
 
     public static void registerPackets() {
+        PayloadTypeRegistry.playC2S().register(RivalWeaponSelectC2SPacket.ID, RivalWeaponSelectC2SPacket.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(RivalWeaponSelectC2SPacket.ID,
+                (payload, context) -> context.server().execute(() ->
+                        org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole
+                                .selectWeapon(context.player(), payload.kind())));
         ScattererFormC2SPayload.register();
         org.agmas.noellesroles.game.roles.killer.scatterer.ScattererInput.register();
+        PayloadTypeRegistry.playS2C().register(
+                org.agmas.noellesroles.packet.ScattererSyncS2CPayload.ID,
+                org.agmas.noellesroles.packet.ScattererSyncS2CPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(
                 org.agmas.noellesroles.packet.StringerLinkC2SPayload.ID,
                 org.agmas.noellesroles.packet.StringerLinkC2SPayload.CODEC);
@@ -72,6 +80,8 @@ public class ModPackets {
         PayloadTypeRegistry.playS2C().register(CloneDoctorStateS2CPacket.ID, CloneDoctorStateS2CPacket.CODEC);
         PayloadTypeRegistry.playC2S().register(IdentityScannerRequestC2SPacket.ID, IdentityScannerRequestC2SPacket.CODEC);
         PayloadTypeRegistry.playS2C().register(IdentityScannerStateS2CPacket.ID, IdentityScannerStateS2CPacket.CODEC);
+        PayloadTypeRegistry.playC2S().register(DirectorSelectActorC2SPacket.ID, DirectorSelectActorC2SPacket.CODEC);
+        PayloadTypeRegistry.playS2C().register(DirectorScreensSyncS2CPacket.ID, DirectorScreensSyncS2CPacket.CODEC);
         PayloadTypeRegistry.playS2C().register(
                 org.agmas.noellesroles.game.modes.echo.visual.EchoVisualPayload.ID,
                 org.agmas.noellesroles.game.modes.echo.visual.EchoVisualPayload.CODEC);
@@ -324,6 +334,10 @@ public class ModPackets {
                 BanditRevolverShootPayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(BanditRevolverShootPayload.ID,
                 new BanditRevolverShootPayload.Receiver());
+        PayloadTypeRegistry.playC2S().register(SilencedRevolverShootPayload.ID,
+                SilencedRevolverShootPayload.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(SilencedRevolverShootPayload.ID,
+                new SilencedRevolverShootPayload.Receiver());
 
         // 注册消防斧攻击网络包
         PayloadTypeRegistry.playC2S().register(FireAxeStabPayload.ID,
@@ -609,5 +623,11 @@ public class ModPackets {
 
         // 列车场景：发车 / 模型按需下发 / 配置界面 / 框选同步
         org.agmas.noellesroles.packet.TrainPackets.register();
+
+        // 微型调查兵：立体机动挂索移动与脱索输入
+        PayloadTypeRegistry.playC2S().register(OdmScoutInputC2SPacket.ID, OdmScoutInputC2SPacket.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(OdmScoutInputC2SPacket.ID,
+                (payload, context) -> context.server().execute(() ->
+                        org.agmas.noellesroles.role.vigilante.OdmScoutRole.handleInput(context.player(), payload)));
     }
 }

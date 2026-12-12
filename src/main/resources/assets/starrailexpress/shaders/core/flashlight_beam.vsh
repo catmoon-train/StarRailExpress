@@ -1,17 +1,9 @@
 #version 150
 
 in vec3 Position;
-in vec2 UV0;
-in vec4 Color;
-
-uniform mat4 ModelViewMat;
-uniform mat4 ProjMat;
-
-out vec2 vUv;
-out vec4 vColor;
+out vec2 texCoord;
 
 void main() {
-    gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
-    vUv = UV0;
-    vColor = Color;
+    gl_Position = vec4(Position, 1.0);
+    texCoord = Position.xy * 0.5 + 0.5;
 }

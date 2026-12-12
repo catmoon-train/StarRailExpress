@@ -92,6 +92,13 @@ public class XiaoNaoHandler {
                     if (gameWorldComponent.isRole(victim, ModRoles.VOODOO)) {
                         return;
                     }
+                    if (gameWorldComponent.isRole(killer, ModRoles.CONDUCTOR)
+                            && gameWorldComponent.isRole(victim, ModRoles.CONDUCTOR)
+                            && org.agmas.harpymodloader.component.WorldModifierComponent.KEY
+                                    .get(victim.level())
+                                    .isModifier(victim, org.agmas.noellesroles.game.modifier.NRModifiers.LOST_WAY)) {
+                        return;
+                    }
                     var victimRole = gameWorldComponent.getRole(victim);
                     var killerRole = gameWorldComponent.getRole(killer);
                     if (victimRole == null || killerRole == null)

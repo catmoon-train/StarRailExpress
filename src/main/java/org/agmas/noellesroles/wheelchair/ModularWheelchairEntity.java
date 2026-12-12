@@ -42,6 +42,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         builder.define(VIEW_LOCKS,new CompoundTag());
         builder.define(DRIVER_ID,-1); builder.define(AXLE_FORWARD,new org.joml.Vector3f()); builder.define(STEERING,0); builder.define(PIVOT,new org.joml.Vector3f()); builder.define(DIFFERENTIAL,new org.joml.Vector3f());
         builder.define(GROUNDED_TRACKS, 0); builder.define(DRIVE, new org.joml.Vector3f());
+        builder.define(GRAPPLE_PULL, new org.joml.Vector3f());
     }
     @Override public float maxUpStep() {
         float step = super.maxUpStep() + (onGround() ? entityData.get(GROUNDED_TRACKS) * .5f : 0);
@@ -109,23 +110,30 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     }
     private final WheelCommand leftWheel=new WheelCommand(), rightWheel=new WheelCommand();
     private final org.joml.Vector3f otherDriveVelocity=new org.joml.Vector3f();
-    /** 抓钩牵引速度，车体局部坐标：x 为横向，y 为前进方向。 */
-    private final org.joml.Vector3f grapplePull=new org.joml.Vector3f();
+    /** 抓钩牵引速度（世界坐标），通过 EntityData 同步给控制端客户端。 */
+    private static final EntityDataAccessor<org.joml.Vector3f> GRAPPLE_PULL =
+        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.VECTOR3);
     private void resetDrive() {
         rollingVelocity.zero();
         otherDriveVelocity.zero();
-        grapplePull.zero();
         leftWheel.reset();
         rightWheel.reset();
+        if (!level().isClientSide && entityData.get(GRAPPLE_PULL).lengthSquared() > 1e-6f) {
+            entityData.set(GRAPPLE_PULL, new org.joml.Vector3f());
+        }
     }
-    /** 世界坐标的牵引方向；由抓钩会话每 tick 写入。 */
+    /** 世界坐标的牵引速度；由抓钩会话每 tick 写入并同步给客户端。 */
     void setGrapplePull(net.minecraft.world.phys.Vec3 worldVelocity) {
-        float yaw=(float)Math.toRadians(getYRot());
-        float rightX=(float)Math.cos(yaw), rightZ=(float)Math.sin(yaw);
-        float forwardX=-(float)Math.sin(yaw), forwardZ=(float)Math.cos(yaw);
-        grapplePull.set(
-            (float)(worldVelocity.x*rightX+worldVelocity.z*rightZ),
-            (float)(worldVelocity.x*forwardX+worldVelocity.z*forwardZ),0);
+        entityData.set(GRAPPLE_PULL, new org.joml.Vector3f(
+            (float) worldVelocity.x, (float) worldVelocity.y, (float) worldVelocity.z));
+    }
+    private void applyGrappleMotion(org.joml.Vector3f pull) {
+        if (pull.lengthSquared() <= 1e-6f) return;
+        var dm = getDeltaMovement();
+        double vy = pull.y > 0.05f ? Math.max(dm.y, pull.y)
+            : (horizontalCollision ? Math.max(dm.y, 0.25D) : dm.y);
+        setDeltaMovement(pull.x, vy, pull.z);
+        hasImpulse = true;
     }
     private final Map<UUID,Float> frozenYaw=new HashMap<>();
 
@@ -160,9 +168,9 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         otherDriveVelocity.lerp(target,response);
         rollingVelocity.set(otherDriveVelocity)
             .fma((leftWheel.value+rightWheel.value)*.5f,axle)
-            .fma((leftWheel.value-rightWheel.value)*.5f,entityData.get(DIFFERENTIAL))
-            .add(grapplePull);
+            .fma((leftWheel.value-rightWheel.value)*.5f,entityData.get(DIFFERENTIAL));
         if (rollingVelocity.lengthSquared()<1e-7f) rollingVelocity.zero();
+        applyGrappleMotion(entityData.get(GRAPPLE_PULL));
         float turn=entityData.get(STEERING)==2 ? 0 : net.minecraft.util.Mth.clamp(
             (float)Math.toDegrees(rollingVelocity.z*super.getRiddenSpeed(player)),-32f,32f);
         setYRot(getYRot() + turn);
@@ -482,6 +490,13 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         yBodyRotO = yRotO;
         yBodyRot = getYRot();
         if (level().isClientSide || isRemoved()) return;
+        if (isStunned()) {
+            if (entityData.get(GRAPPLE_PULL).lengthSquared() > 1e-6f) {
+                entityData.set(GRAPPLE_PULL, new org.joml.Vector3f());
+            }
+        } else if (getControllingPassenger() == null) {
+            applyGrappleMotion(entityData.get(GRAPPLE_PULL));
+        }
         if (!initialized) restore(ChairCatalog.INSTANCE.chassis);
         var drive=new GroundDrive();
         var occupants=new HashMap<String,UUID>();

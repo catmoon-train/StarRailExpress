@@ -144,4 +144,13 @@ class SackGhostLifecycleWiringTest {
         assertTrue(tick.contains("if (otherworldActive) {\n            if (clockRunning() && now() % 5 == 0) tickRealmPressure(owner)"));
         assertTrue(role.contains("SackGhostRules.boostedSanDrain(points, otherworldActive)"));
     }
+
+    @Test void desperadoBypassesSackGhostInvulnerabilityAndEscape() throws Exception {
+        String events = source("game/roles/killer/ma_chen_xu/MaChenXuEventHandler.java");
+        assertTrue(events.contains("isDesperadoBypass(victim, killer)"));
+        assertTrue(events.contains("AllowPlayerDeathWithKiller.EVENT.register"));
+        assertTrue(events.contains("RefugeeComponent.KEY.get(victim.level()).isAnyRevivals"));
+        assertTrue(events.contains("TMMRoles.LOOSE_END"));
+        assertTrue(events.contains("data.endOtherworld(false)"));
+    }
 }

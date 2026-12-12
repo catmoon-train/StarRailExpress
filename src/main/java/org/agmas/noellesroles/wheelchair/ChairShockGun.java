@@ -12,6 +12,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.content.entity.WheelchairEntity;
 import org.agmas.noellesroles.init.ModEffects;
 
 import java.util.HashMap;
@@ -29,8 +30,8 @@ public final class ChairShockGun {
     public static final int RECHARGE_TICKS = 30 * 20;
     /** 控制时长（8s），与捕网一致。 */
     public static final int CONTROL_TICKS = 8 * 20;
-    /** 扇形半径（格）。 */
-    public static final double RADIUS = 1.5D;
+    /** 扇形半径（格），与设陷者捕网一致。 */
+    public static final double RADIUS = 5.0D;
     private static final double RADIUS_SQ = RADIUS * RADIUS;
 
     private static final Map<ServerPlayer, Session> sessions = new HashMap<>();
@@ -153,16 +154,31 @@ public final class ChairShockGun {
             forward = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
         }
         forward = forward.normalize();
+        // 在前方 180 度扇形区域内生成电火花粒子，保持视觉范围与实际判定一致
+        for (int angleDeg = -90; angleDeg <= 90; angleDeg += 15) {
+            Vec3 ray = forward.yRot((float) Math.toRadians(angleDeg));
+            for (double dist = 1.0D; dist <= RADIUS; dist += 1.0D) {
+                Vec3 p = origin.add(ray.scale(dist));
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.x, origin.y + 0.4D, p.z,
+                    2, 0.15D, 0.2D, 0.15D, 0.04D);
+            }
+        }
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, origin.x, origin.y + 0.4, origin.z,
-            48, RADIUS, 0.5D, RADIUS, 0.08D);
+            24, 0.6D, 0.4D, 0.6D, 0.08D);
         level.playSound(null, part.blockPosition(), SoundEvents.TRIPWIRE_ATTACH,
             SoundSource.PLAYERS, 1.0F, 0.7F);
         int count = 0;
         for (Player victim : level.players()) {
             if (victim == player || !GameUtils.isPlayerAliveAndSurvival(victim) || victim.getVehicle() == chair) continue;
+            if (Math.abs(victim.getY() - origin.y) > 3.0D) continue;
             Vec3 to = victim.position().subtract(origin);
             to = new Vec3(to.x, 0, to.z);
-            if (to.lengthSqr() > RADIUS_SQ || to.normalize().dot(forward) < 0) continue;
+            double distSq = to.lengthSqr();
+            if (distSq > RADIUS_SQ) continue;
+            if (distSq > 1e-4D && to.normalize().dot(forward) < 0) continue;
+            if (victim.getVehicle() instanceof WheelchairEntity targetChair) {
+                targetChair.setStunTime(CONTROL_TICKS);
+            }
             victim.stopRiding();
             victim.addEffect(new MobEffectInstance(ModEffects.MOVE_BANED, CONTROL_TICKS, 0, false, false, true));
             victim.addEffect(new MobEffectInstance(ModEffects.USED_BANED, CONTROL_TICKS, 0, false, false, true));

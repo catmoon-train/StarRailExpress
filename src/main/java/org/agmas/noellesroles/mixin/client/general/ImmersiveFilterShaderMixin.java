@@ -34,24 +34,20 @@ public class ImmersiveFilterShaderMixin {
         GameRenderer renderer = (GameRenderer) (Object) this;
         {
             if (renderer != null && bl && renderer.getMinecraft().level != null) {
+                float partial = deltaTracker.getGameTimeDeltaPartialTick(true);
                 ImmersiveFilterShader.instance.initPostProcessor();
-                ImmersiveFilterShader.instance.renderPostProcess(deltaTracker.getGameTimeDeltaPartialTick(true));
-                // The world pass ran before the hand. Run a hand-only pass here
-                // so the hand receives the same outline without overwriting the
-                // world image revealed by the first pass.
+                ImmersiveFilterShader.instance.renderArtStyleHand(partial);
+                ImmersiveFilterShader.instance.renderPostProcess(partial);
                 BlindnessVisionShader.INSTANCE.initPostProcessor();
-                BlindnessVisionShader.INSTANCE.renderPostProcess(
-                        deltaTracker.getGameTimeDeltaPartialTick(true), true);
+                BlindnessVisionShader.INSTANCE.renderPostProcess(partial, true);
                 FlowStateShader.INSTANCE.initPostProcessor();
-                FlowStateShader.INSTANCE.renderPostProcess(deltaTracker.getGameTimeDeltaPartialTick(true));
+                FlowStateShader.INSTANCE.renderPostProcess(partial);
             }
         }
     }
 
     /**
-     * The vanilla first-person hand renderer clears the depth buffer before
-     * drawing the hand. Run BlindVision immediately before that clear so its
-     * DepthSampler still contains world blocks and entities, not just the hand.
+     * 在原版清空深度缓冲渲染第一人称手部之前执行，确保 DepthSampler 包含完整世界方块与实体深度。
      */
     @Inject(method = "renderLevel", at = @At(value = "INVOKE",
             target = "Lcom/mojang/blaze3d/systems/RenderSystem;clear(IZ)V"))
@@ -59,10 +55,13 @@ public class ImmersiveFilterShaderMixin {
         @SuppressWarnings("resource")
         GameRenderer renderer = (GameRenderer) (Object) this;
         if (renderer != null && renderer.getMinecraft().level != null) {
+            float partial = deltaTracker.getGameTimeDeltaPartialTick(true);
+            ImmersiveFilterShader.instance.initPostProcessor();
+            ImmersiveFilterShader.instance.renderArtStyleWorld(partial);
             BlindnessVisionShader.INSTANCE.initPostProcessor();
-            BlindnessVisionShader.INSTANCE.renderPostProcess(deltaTracker.getGameTimeDeltaPartialTick(true));
+            BlindnessVisionShader.INSTANCE.renderPostProcess(partial);
             MyopiaShader.INSTANCE.initPostProcessor();
-            MyopiaShader.INSTANCE.renderPostProcess(deltaTracker.getGameTimeDeltaPartialTick(true));
+            MyopiaShader.INSTANCE.renderPostProcess(partial);
         }
     }
 

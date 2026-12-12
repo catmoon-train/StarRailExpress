@@ -44,7 +44,7 @@ public abstract class KeyBindingMixin {
         final var options = instance.options;
         if (SREClient.gameComponent != null && SREClient.gameComponent.isRunning() && SREClient.isPlayerAliveAndInSurvival()) {
             final var isControlling = InControlCCA.KEY.get(player);
-            if (isControlling.isControlling) {
+            if (isControlling.isControlling && !isControlling.isSplitPersonalityControl()) {
                 return this.same(options.keySwapOffhand) ||
                         this.same(options.keyJump) ||
                         this.same(options.keyTogglePerspective) ||

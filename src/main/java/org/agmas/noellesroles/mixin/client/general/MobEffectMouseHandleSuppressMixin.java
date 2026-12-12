@@ -36,8 +36,9 @@ public class MobEffectMouseHandleSuppressMixin {
         if (player == null)
             return;
         if (player.hasEffect(ModEffects.TURN_BANED) || player.hasEffect(ModEffects.POINTER)
-                || pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient
-                        .isMainControlledBySecond(Minecraft.getInstance())) {
+                || (pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient
+                        .isMainControlledBySecond(Minecraft.getInstance())
+                        && Minecraft.getInstance().options.getCameraType().isFirstPerson())) {
             ci.cancel();
         }
     }

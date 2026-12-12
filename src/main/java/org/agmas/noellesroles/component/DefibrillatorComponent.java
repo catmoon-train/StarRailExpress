@@ -20,6 +20,7 @@ import io.wifi.starrailexpress.api.RoleComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.compat.TrainVoicePlugin;
 import io.wifi.starrailexpress.content.entity.PlayerBodyEntity;
+import io.wifi.starrailexpress.game.modes.funny.SREDarkRoleGameMode;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -184,6 +185,7 @@ public class DefibrillatorComponent implements RoleComponent, ServerTickingCompo
 
             TrainVoicePlugin.resetPlayer(player.getUUID());
             this.init();
+            SREDarkRoleGameMode.clearFollowVictory(serverPlayer);
             SRE.REPLAY_MANAGER.recordPlayerRevival(player.getUUID(), null);
 
             player.updateFluidOnEyes();

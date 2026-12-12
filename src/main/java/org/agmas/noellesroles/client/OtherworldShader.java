@@ -78,6 +78,7 @@ public class OtherworldShader {
 
     /** 全图影响只读取本人的光环；施法者同步数据作为效果尚未抵达时的后备。 */
     public static boolean isAnyOtherworldActive() {
+        if (SackGhostRealmFx.isPreviewActive()) return true;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || !mc.player.isAlive() || mc.player.isSpectator()
                 || SREClient.gameComponent == null || !SREClient.gameComponent.isRunning()) return false;
@@ -111,6 +112,8 @@ public class OtherworldShader {
             effect.safeGetUniform("Pressure").set(SackGhostRealmFx.pressure(partialTicks));
             effect.safeGetUniform("Condemned").set(SackGhostRealmFx.markStrength(partialTicks));
             effect.safeGetUniform("Entry").set(SackGhostRealmFx.entry(partialTicks));
+            effect.safeGetUniform("WaveProgress").set(SackGhostRealmFx.waveProgress(partialTicks));
+            effect.safeGetUniform("WaveDirection").set(SackGhostRealmFx.waveDirection());
             realmPass.process(partialTicks);
             copyPass.process(partialTicks);
         } catch (Exception error) {

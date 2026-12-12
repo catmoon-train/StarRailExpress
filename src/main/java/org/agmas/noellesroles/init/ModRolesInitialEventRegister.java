@@ -967,6 +967,30 @@ public class ModRolesInitialEventRegister {
                         .charges(1)
                         .announceToSelf(false).showOnHud(false).build());
 
+        // 导演：构想（100秒冷却）、预演（无冷却，潜行删除最后胶片）、开幕（一局一次）；由 DirectorHud 自绘。
+        RoleSkill.register(ModRoles.DIRECTOR,
+                RoleSkill.skill(SRE.id("director_conceive"),
+                        "skill.noellesroles.director.conceive",
+                        org.agmas.noellesroles.game.roles.neutral.director.DirectorRole::useConceive)
+                        .cooldownSeconds(org.agmas.noellesroles.game.roles.neutral.director.DirectorRole.CONCEIVE_COOLDOWN_SECONDS)
+                        .announceToSelf(false).showOnHud(false).build(),
+                RoleSkill.skill(SRE.id("director_rehearse"),
+                        "skill.noellesroles.director.rehearse",
+                        org.agmas.noellesroles.game.roles.neutral.director.DirectorRole::useRehearse)
+                        .announceToSelf(false).showOnHud(false).build(),
+                RoleSkill.skill(SRE.id("director_opening"),
+                        "skill.noellesroles.director.opening",
+                        org.agmas.noellesroles.game.roles.neutral.director.DirectorRole::useOpening)
+                        .announceToSelf(false).showOnHud(false).build());
+
+        // 主演：相遇（传送到导演身边，30秒冷却）。
+        RoleSkill.register(ModRoles.LEAD_ACTOR,
+                RoleSkill.skill(SRE.id("lead_actor_meet"),
+                        "skill.noellesroles.lead_actor.meet",
+                        org.agmas.noellesroles.game.roles.neutral.director.LeadActorRole::useMeetDirector)
+                        .cooldownSeconds(org.agmas.noellesroles.game.roles.neutral.director.LeadActorRole.MEET_COOLDOWN_SECONDS)
+                        .announceToSelf(true).showOnHud(true).build());
+
         // 幻音师技能注册：花费100金币传送到30格外随机一人的身边
         RoleSkill.register(ModRoles.PHANTOM_MUSICIAN, context -> {
             ServerPlayer player = context.player();
@@ -2306,6 +2330,25 @@ public class ModRolesInitialEventRegister {
                         .cooldownTicks(0)
                         .showOnHud(true)
                         .recordReplay()
+                        .build());
+
+        // 微型调查兵：瓦斯突袭 + 回旋刃舞
+        RoleSkill.register(ModRoles.ODM_SCOUT,
+                RoleSkill.skill(SRE.id("odm_scout_gas_surge"),
+                        "skill.noellesroles.odm_scout.gas_surge",
+                        org.agmas.noellesroles.role.vigilante.OdmScoutRole::triggerGasSurge)
+                        .cooldownSeconds(8)
+                        .showOnHud(true)
+                        .recordReplay()
+                        .announceToSelf(false)
+                        .build(),
+                RoleSkill.skill(SRE.id("odm_scout_blade_dance"),
+                        "skill.noellesroles.odm_scout.blade_dance",
+                        org.agmas.noellesroles.role.vigilante.OdmScoutRole::triggerBladeDance)
+                        .cooldownSeconds(18)
+                        .showOnHud(true)
+                        .recordReplay()
+                        .announceToSelf(false)
                         .build());
     }
 

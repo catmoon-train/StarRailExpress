@@ -233,9 +233,11 @@
   "skill.intro.role.eagle": "按下技能鍵向視角方向噴出8格長、底面直徑2格的錐形火焰，再次按下停止噴射。目標在火焰中累計1秒會被烤糊，此後每累計1.5秒再次受到死亡傷害。技能沒有冷卻，解鎖後才能使用。",
   "skill.intro.role.eagle.simple": "開關錐形噴火，累計灼燒目標即可擊殺。",
   "skill.intro.role.investor": "右鍵股票打開行情頁，按當前買價買入、按賣價賣出。金幣與遊戲幣行情獨立，每局每種最多買入2份；地圖沒有小遊戲任務點時只有金幣頁。",
-  "skill.noellesroles.scatterer.reform.desc": "沿牆壁或天花板移動，在物品欄更換外形。再次按技能鍵可在準星指向的地面重組，擊殺落點附近的一名敵人。",
+  "skill.noellesroles.scatterer.reform.desc": "沿地面、牆壁或天花板流暢遊走（空白鍵躍起或蹬離牆面，Shift+滾輪快速換相，假屍體形態按空白鍵立即破殼）。再次按技能鍵在預覽落點重組並擊殺最近敵人，潛行+技能鍵可直接原位收相。",
   "skill.noellesroles.scatterer.echo.desc": "3秒後製造一個持續10秒的假身，重現你3秒前的動作，不會造成傷害。",
+  "skill.intro.role.investor.simple": "右鍵股票查看雙市場行情並交易。",
+  "skill.noellesroles.odm_scout.gas_surge.desc": "消耗20%%瓦斯向準星高速突進，並使4秒內下一記雙刃斬擊造成10點虛擬生命傷害，冷卻8秒。",
+  "skill.noellesroles.odm_scout.blade_dance.desc": "消耗25%%瓦斯向周圍3.8格發動兩段360度迴旋斬擊，每段造成5點虛擬生命傷害並短暫減速目標，冷卻18秒。",
   "skill.intro.role.scatterer": "散相後貼著地面、牆壁或天花板移動並更換外形，找準落點重組即可擊殺離落點最近的敵人。\n「殘響」放出假身迷惑對手；商店的留形扣能讓你脫離身體附身殺人，補形針能替你擋下一次致命攻擊。",
-  "skill.intro.role.scatterer.simple": "散相移動並更換外形，找準落點重組；用殘響製造假身。",
-  "skill.intro.role.investor.simple": "右鍵股票查看雙市場行情並交易。"
+  "skill.intro.role.scatterer.simple": "散相移動並更換外形，找準落點重組；用殘響製造假身。"
 }

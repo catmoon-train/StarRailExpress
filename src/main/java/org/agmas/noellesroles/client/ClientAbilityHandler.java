@@ -30,6 +30,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 
 import org.agmas.noellesroles.client.screen.SkillWheelScreen;
 import org.agmas.noellesroles.role_data.killer.ImitatorRoleData;
@@ -37,6 +38,7 @@ import org.agmas.noellesroles.game.roles.neutral.puppeteer.PuppeteerPlayerCompon
 import org.agmas.noellesroles.role_data.killer.ManipulatorRoleData;
 import org.agmas.noellesroles.packet.*;
 import org.agmas.noellesroles.role.ModRoles;
+import pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient;
 
 import java.util.List;
 import java.util.UUID;
@@ -60,6 +62,16 @@ public class ClientAbilityHandler {
     private static long nextHoldStartMs = 0L;
     private static boolean nextWheelOpened = false;
 
+    private static boolean isBlockedSplitObserver(Minecraft client) {
+        return SplitPersonalityControlClient.isMainControlledBySecond(client)
+                || (SplitPersonalityControlClient.isSecondMerged(client)
+                        && !SplitPersonalityControlClient.isSecondControllingMain(client));
+    }
+
+    private static Player bodyPlayer(Minecraft client) {
+        return SplitPersonalityControlClient.resolveBodyPlayer(client.player);
+    }
+
     public static void onWheelClosed() {
         abilityKeyTracking = false;
         abilityWheelOpened = false;
@@ -68,7 +80,7 @@ public class ClientAbilityHandler {
     }
 
     public static void tickSkillKeys(Minecraft client, boolean abilityPressed, boolean nextPressed) {
-        if (client.player == null || client.level == null || client.screen != null) {
+        if (client.player == null || client.level == null || client.screen != null || isBlockedSplitObserver(client)) {
             if (client.screen == null) {
                 abilityKeyTracking = false;
                 abilityWheelOpened = false;
@@ -78,8 +90,9 @@ public class ClientAbilityHandler {
             return;
         }
 
+        Player body = bodyPlayer(client);
         SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(client.level);
-        SRERole role = gameWorld.getRole(client.player);
+        SRERole role = gameWorld.getRole(body);
         boolean hasUnified = RoleSkill.hasUnifiedSkills(role);
 
         // ── 技能键：短按直接释放，长按呼出释放轮盘 ─────────────────────────
@@ -101,7 +114,7 @@ public class ClientAbilityHandler {
         if (abilityKeyTracking && abilityDown && !abilityWheelOpened) {
             if (hasUnified && Util.getMillis() - abilityHoldStartMs >= WHEEL_HOLD_THRESHOLD_MS) {
                 // 只列出当前可见（已解锁）的技能，避免露出尚未解锁的技能槽位
-                List<Definition> defs = RoleSkill.getVisibleDefinitions(role, client.player);
+                List<Definition> defs = RoleSkill.getVisibleDefinitions(role, body);
                 if (!defs.isEmpty()) {
                     abilityWheelOpened = true;
                     client.execute(() -> client.setScreen(
@@ -128,7 +141,7 @@ public class ClientAbilityHandler {
 
         if (nextKeyTracking && nextDown && !nextWheelOpened) {
             if (hasUnified && Util.getMillis() - nextHoldStartMs >= WHEEL_HOLD_THRESHOLD_MS) {
-                List<Definition> selectable = RoleSkill.getSelectableDefinitions(role, client.player);
+                List<Definition> selectable = RoleSkill.getSelectableDefinitions(role, body);
                 if (!selectable.isEmpty()) {
                     nextWheelOpened = true;
                     client.execute(() -> client.setScreen(
@@ -149,12 +162,13 @@ public class ClientAbilityHandler {
         if (client.player == null || role == null || def == null) {
             return;
         }
-        List<Definition> defs = RoleSkill.getVisibleDefinitions(role, client.player);
+        Player body = bodyPlayer(client);
+        List<Definition> defs = RoleSkill.getVisibleDefinitions(role, body);
         List<Definition> subList = defs.stream().filter(d -> d.shifted() == def.shifted()).toList();
         int slot = Math.max(0, subList.indexOf(def));
-        var ability = SREAbilityPlayerComponent.KEY.get(client.player);
+        var ability = SREAbilityPlayerComponent.KEY.get(body);
         if (role.identifier().equals(ModRoles.JADE_GENERAL_ID) && ability.canUseSkill(def.id())) {
-            if (client.player instanceof io.wifi.starrailexpress.util.PlayerStaminaGetter stamina) {
+            if (body instanceof io.wifi.starrailexpress.util.PlayerStaminaGetter stamina) {
                 stamina.starrailexpress$setStamina(0f);
             }
         }
@@ -166,8 +180,9 @@ public class ClientAbilityHandler {
         if (client.player == null || role == null || def == null) {
             return;
         }
+        Player body = bodyPlayer(client);
         if (def.modeSwitch()) {
-            List<Definition> defs = RoleSkill.getVisibleDefinitions(role, client.player);
+            List<Definition> defs = RoleSkill.getVisibleDefinitions(role, body);
             List<Definition> subList = defs.stream().filter(d -> d.shifted() == def.shifted()).toList();
             int slot = Math.max(0, subList.indexOf(def));
             ClientPlayNetworking.send(new UnifiedSkillInputC2SPacket(
@@ -179,28 +194,24 @@ public class ClientAbilityHandler {
 
     public static void handler(Minecraft client) {
         if (FakeSteveClient.handleAbilityKey(client, true)) return;
-        if (pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient
-                .isMainControlledBySecond(client)) {
-            return;
-        }
-        if (pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient
-                .onAbilityPressed(client)) {
+        if (isBlockedSplitObserver(client)) {
             return;
         }
 
+        Player body = bodyPlayer(client);
         SREGameWorldComponent gameWorldComponent = (SREGameWorldComponent) SREGameWorldComponent.KEY
                 .get(client.player.level());
 
         // 操纵师附身：技能键改为以被操控目标的身份释放目标自身技能（冷却记在目标身上）
-        ManipulatorRoleData manipulatorComp = RoleData.getNullable(ManipulatorRoleData.class, client.player);
+        ManipulatorRoleData manipulatorComp = RoleData.getNullable(ManipulatorRoleData.class, body);
         if (manipulatorComp != null && manipulatorComp.isControlling && manipulatorComp.target != null) {
             ClientPlayNetworking.send(new ManipulatorAbilityC2SPacket());
             return;
         }
         // 游戏模式：自选职业
         if (gameWorldComponent.isRunning() && gameWorldComponent.getGameMode().equals(SREGameModes.CUSTOM_SELECTED_MODE)
-                && gameWorldComponent.isRole(client.player, SpecialGameModeRoles.CUSTOM_PENDING)) {
-            if (!CustomRoleGameModeTeamsPlayerComponent.KEY.get(client.player).selected()) {
+                && gameWorldComponent.isRole(body, SpecialGameModeRoles.CUSTOM_PENDING)) {
+            if (!CustomRoleGameModeTeamsPlayerComponent.KEY.get(body).selected()) {
                 client.execute(() -> {
                     client.setScreen(new CustomRoleSelectScreen(client.player));
                 });
@@ -213,27 +224,27 @@ public class ClientAbilityHandler {
         if (client.player == null)
             return;
 
-        var currentRole = gameWorldComponent.getRole(client.player);
+        var currentRole = gameWorldComponent.getRole(body);
 
         // 菌菇学者由自己的技能状态决定 G 键释放内容，避免 RoleSkill 的冷却拦截影响技能切换。
-        if (gameWorldComponent.isRole(client.player, ModRoles.MUSHROOM_SCHOLAR)) {
+        if (gameWorldComponent.isRole(body, ModRoles.MUSHROOM_SCHOLAR)) {
             ClientPlayNetworking.send(new MushroomScholarSkillC2SPacket(false));
             return;
         }
 
         // 模仿者客户端前置逻辑：复制模式无目标→提示，消息技能→打开界面
         if (currentRole != null
-                && gameWorldComponent.isRole(client.player, org.agmas.noellesroles.role.ModRoles.IMITATOR)) {
-            var comp = RoleData.getNullable(ImitatorRoleData.class, client.player);
+                && gameWorldComponent.isRole(body, org.agmas.noellesroles.role.ModRoles.IMITATOR)) {
+            var comp = RoleData.getNullable(ImitatorRoleData.class, body);
             if (comp != null && comp.isCopyMode) {
                 var hitResult = client.hitResult;
                 if (hitResult != null && hitResult.getType() == net.minecraft.world.phys.HitResult.Type.ENTITY) {
                     net.minecraft.world.phys.EntityHitResult entityHit = (net.minecraft.world.phys.EntityHitResult) hitResult;
                     if (entityHit.getEntity() instanceof net.minecraft.world.entity.player.Player
                             && io.wifi.starrailexpress.event.TargetingEvents.ALLOW_SKILL_TARGET.invoker()
-                                    .allow(client.player, entityHit.getEntity())) {
+                                    .allow(body, entityHit.getEntity())) {
                         // 有目标，继续走统一技能发包（带target）
-                        var ability = io.wifi.starrailexpress.cca.SREAbilityPlayerComponent.KEY.get(client.player);
+                        var ability = io.wifi.starrailexpress.cca.SREAbilityPlayerComponent.KEY.get(body);
                         heldSlot = ability.getSelectedSkill();
                         unifiedSkillHeld = true;
                         ClientPlayNetworking.send(new UnifiedSkillInputC2SPacket(
@@ -271,21 +282,21 @@ public class ClientAbilityHandler {
 
         if (RoleSkill.hasUnifiedSkills(currentRole)) {
             // 当前可见（已解锁）技能的槽位表，与服务端 useUnified 的过滤保持一致
-            var defs = RoleSkill.getVisibleDefinitions(currentRole, client.player);
-            var ability = SREAbilityPlayerComponent.KEY.get(client.player);
+            var defs = RoleSkill.getVisibleDefinitions(currentRole, body);
+            var ability = SREAbilityPlayerComponent.KEY.get(body);
             if (defs.isEmpty()) {
                 return;
             }
             heldSlot = ability.getSelectedSkill();
             unifiedSkillHeld = true;
-            boolean sneaking = client.player.isShiftKeyDown();
+            boolean sneaking = client.player.isShiftKeyDown() || body.isShiftKeyDown();
             if (heldSlot >= defs.size()) {
                 heldSlot = heldSlot % defs.size();
             }
             Definition def = defs.get(heldSlot);
             if (currentRole != null && currentRole.identifier().equals(ModRoles.JADE_GENERAL_ID)
                     && ability.canUseSkill(def.id())
-                    && client.player instanceof io.wifi.starrailexpress.util.PlayerStaminaGetter stamina) {
+                    && body instanceof io.wifi.starrailexpress.util.PlayerStaminaGetter stamina) {
                 stamina.starrailexpress$setStamina(0f);
             }
             ClientPlayNetworking.send(new UnifiedSkillInputC2SPacket(
@@ -312,26 +323,24 @@ public class ClientAbilityHandler {
             heldSlot = -1;
             return;
         }
-        if (org.agmas.noellesroles.game.fake_steve.FakeSteveDirector.isReplaced(client.player)
-                || pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient
-                        .isMainControlledBySecond(client)
-                || pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient
-                        .isSecondMerged(client)) {
+        Player body = bodyPlayer(client);
+        if (org.agmas.noellesroles.game.fake_steve.FakeSteveDirector.isReplaced(body)
+                || isBlockedSplitObserver(client)) {
             unifiedSkillHeld = false;
             heldSlot = -1;
             return;
         }
         SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(client.level);
-        var role = gameWorld.getRole(client.player);
+        var role = gameWorld.getRole(body);
         if (!RoleSkill.hasUnifiedSkills(role)) {
             unifiedSkillHeld = false;
             heldSlot = -1;
             return;
         }
 
-        var ability = SREAbilityPlayerComponent.KEY.get(client.player);
+        var ability = SREAbilityPlayerComponent.KEY.get(body);
         heldSlot = ability.getSelectedSkill();
-        var defs = RoleSkill.getVisibleDefinitions(role, client.player);
+        var defs = RoleSkill.getVisibleDefinitions(role, body);
         if (defs.isEmpty()) {
             return;
         }
@@ -351,32 +360,33 @@ public class ClientAbilityHandler {
     }
 
     public static void selectNextSkill(Minecraft client) {
-        if (client.player == null || client.level == null) {
+        if (client.player == null || client.level == null || isBlockedSplitObserver(client)) {
             return;
         }
-        if (org.agmas.noellesroles.game.fake_steve.FakeSteveDirector.isReplaced(client.player)) return;
+        Player body = bodyPlayer(client);
+        if (org.agmas.noellesroles.game.fake_steve.FakeSteveDirector.isReplaced(body)) return;
 
         // ==================== 傀儡师：优先检测操控假人状态 ====================
         // 必须放在所有角色之前，因为傀儡师操控假人时角色会临时变成其他杀手
         // 如果不优先检测，假人角色的按键处理会拦截G键
-        PuppeteerPlayerComponent puppeteerComp = PuppeteerPlayerComponent.KEY.get(client.player);
-        if (puppeteerComp.isControllingPuppet && client.player.isShiftKeyDown()) {
+        PuppeteerPlayerComponent puppeteerComp = PuppeteerPlayerComponent.KEY.get(body);
+        if (puppeteerComp.isControllingPuppet && (client.player.isShiftKeyDown() || body.isShiftKeyDown())) {
             // 检查玩家是否存活
-            if (GameUtils.isPlayerAliveAndSurvival(client.player)) {
+            if (GameUtils.isPlayerAliveAndSurvival(body)) {
                 // 正在操控假人，按G返回本体
                 ClientPlayNetworking.send(new PuppeteerC2SPacket(PuppeteerC2SPacket.Action.RETURN_TO_BODY));
             }
             return;
         }
         var gameWorld = SREGameWorldComponent.KEY.get(client.level);
-        var role = gameWorld.getRole(client.player);
+        var role = gameWorld.getRole(body);
 
         // 处理统一技能体系中的模式切换角色（会计、小偷、药剂师、建筑师、葬仪、设陷者、模仿者等）
-        if (gameWorld.isRole(client.player, ModRoles.MUSHROOM_SCHOLAR)) {
+        if (gameWorld.isRole(body, ModRoles.MUSHROOM_SCHOLAR)) {
             ClientPlayNetworking.send(new MushroomScholarSkillC2SPacket(true));
             return;
         }
-        if (gameWorld.isRole(client.player, ModRoles.WIZARD)) {
+        if (gameWorld.isRole(body, ModRoles.WIZARD)) {
             ClientPlayNetworking.send(new WizardSwitchSpellC2SPacket());
             return;
         }
@@ -391,7 +401,7 @@ public class ClientAbilityHandler {
             // 切换键只负责触发这个模式技能，不要求玩家真的蹲下。
             var definition = modeSwitch.get();
             boolean shifted = definition.shifted();
-            var definitions = RoleSkill.getVisibleDefinitions(role, client.player);
+            var definitions = RoleSkill.getVisibleDefinitions(role, body);
             var subList = definitions.stream().filter(d -> d.shifted() == shifted).toList();
             ClientPlayNetworking.send(new UnifiedSkillInputC2SPacket(
                     Math.max(0, subList.indexOf(definition)),
@@ -406,16 +416,17 @@ public class ClientAbilityHandler {
         // 客户端直接把「当前选中 + 1」发给服务端，由服务端用权威列表取模
         // （RoleSkill.selectSkill 内的 Math.floorMod(slot, definitions.size())）。
         // 服务端只有 1 个技能时取模后仍为原槽位，行为正确；≥2 个时正常循环切换。
-        var ability = io.wifi.starrailexpress.cca.SREAbilityPlayerComponent.KEY.get(client.player);
+        var ability = io.wifi.starrailexpress.cca.SREAbilityPlayerComponent.KEY.get(body);
         int next = ability.getSelectedSkill() + 1;
         ClientPlayNetworking.send(new org.agmas.noellesroles.packet.UnifiedSkillSelectC2SPacket(next));
     }
 
     private static UUID findTarget(Minecraft client, Predicate<Entity> targetType) {
+        Player body = bodyPlayer(client);
         if (client.hitResult instanceof net.minecraft.world.phys.EntityHitResult entityHit
                 && targetType.test(entityHit.getEntity())
                 && io.wifi.starrailexpress.event.TargetingEvents.ALLOW_SKILL_TARGET.invoker()
-                        .allow(client.player, entityHit.getEntity())) {
+                        .allow(body, entityHit.getEntity())) {
             return entityHit.getEntity().getUUID();
         }
         return null;

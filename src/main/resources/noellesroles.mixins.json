@@ -65,6 +65,8 @@
     "roles.scatterer.ScattererMovePacketMixin",
     "roles.scatterer.ScattererDimensionsMixin",
     "roles.scatterer.ScattererCopyMenuMixin",
+    "roles.southern_cockroach.SouthernCockroachAppearanceDataMixin",
+    "roles.southern_cockroach.CockroachScaleMixin",
     "client.general.GhostStatePlayerRenderer",
     "fake_steve.FakeSteveServerInputMixin",
     "item.SealedArtifactEatMixin",
@@ -123,7 +125,10 @@
     "time_stop.ServerPacketBlocker",
     "spear.LivingEntitySpearMixin",
     "network.ServerGamePacketListenerRivalBladeMixin",
-    "rival_blades.ServerPlayerRivalBladeSwapMixin"
+    "rival_blades.ServerPlayerRivalBladeSwapMixin",
+    "roles.odm_scout.OdmScoutHitboxMixin",
+    "roles.odm_scout.OdmScoutKnifeReachMixin",
+    "roles.director.CameraStandEntityMixin"
   ],
   "injectors": {
     "defaultRequire": 1
@@ -132,6 +137,12 @@
     "client.scatterer.ScattererCameraMixin",
     "client.scatterer.ScattererEntityRenderMixin",
     "client.scatterer.ScattererGameRenderMixin",
+    "client.scatterer.ScattererHandMixin$FirstPerson",
+    "client.scatterer.ScattererHandMixin$ThirdPerson",
+    "client.scatterer.ScattererTravelMixin",
+    "client.scatterer.ScattererPositionMixin",
+    "client.scatterer.ScattererSkinMixin",
+    "client.scatterer.ScattererHotbarMixin",
     "ChairHoveredSlotAccessor",
     "ChairCreativeTabAccessor",
     "ChairCreativeSlotMixin",
@@ -239,6 +250,7 @@
     "client.roles.manipulator.ManipulatorControllerInputMixin",
     "client.roles.manipulator.ManipulatorUseSuppressMixin",
     "client.roles.manipulator.RemoteControlLerpMixin",
+    "client.roles.manipulator.RemotePlayerControlMixin",
     "client.roles.nurse.NurseBodyGlowMixin",
     "client.roles.priest.PriestChantInputMixin",
     "client.roles.priest.PriestLocalPlayerMixin",
@@ -247,6 +259,8 @@
     "client.roles.monokuma.MonokumaInkShaderMixin",
     "client.roles.phantom.PhantomRattatoulieMixin",
     "client.roles.salted_fish.SaltedFishPlayerRenderMixin",
+    "client.roles.southern_cockroach.SouthernCockroachPlayerRendererMixin",
+    "client.roles.southern_cockroach.SouthernCockroachFirstPersonMixin",
     "client.roles.silencer.SilencerHelpMixin",
     "client.roles.silver_wing.MechanicalBirdHandMixin",
     "client.roles.swapper.KeyBindingMixin",
@@ -292,7 +306,10 @@
     "client.rival_blades.RivalBladeRollHandMixin",
     "client.rival_blades.RivalBladeRollCameraMixin",
     "client.rival_blades.RivalBladeRollInputMixin",
-    "client.rival_blades.CapeLayerRivalBladeMixin"
+    "client.rival_blades.CapeLayerRivalBladeMixin",
+    "client.roles.odm_scout.OdmScoutTravelMixin",
+    "client.roles.odm_scout.OdmSwitchHandMixin",
+    "client.director.DirectorCameraStandRenderMixin"
   ],
   "overwrites": {
     "requireAnnotations": true

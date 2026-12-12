@@ -54,6 +54,7 @@ import pro.fazeclan.river.stupid_express.modifier.refugee.cca.RefugeeComponent;
 import pro.fazeclan.river.stupid_express.modifier.split_personality.cca.SplitPersonalityComponent;
 import pro.fazeclan.river.stupid_express.network.SplitBackCamera;
 import pro.fazeclan.river.stupid_express.network.SplitPersonalityHotbarS2CPacket;
+import pro.fazeclan.river.stupid_express.network.SplitPersonalityInventorySyncS2CPacket;
 import pro.fazeclan.river.stupid_express.role.arsonist.ArsonistRoleData;
 
 import java.util.*;
@@ -118,6 +119,9 @@ public class StupidExpressClient {
         ClientPlayNetworking.registerGlobalReceiver(SplitPersonalityHotbarS2CPacket.ID, (payload, context) -> {
             context.client().execute(() -> SplitPersonalityControlClient.applyHotbarSync(payload));
         });
+        ClientPlayNetworking.registerGlobalReceiver(SplitPersonalityInventorySyncS2CPacket.ID, (payload, context) -> {
+            context.client().execute(() -> SplitPersonalityControlClient.applyInventorySync(payload));
+        });
 
         ClientTickEvents.START_CLIENT_TICK.register(client -> {
             LocalPlayer player = client.player;
@@ -163,7 +167,7 @@ public class StupidExpressClient {
         AllowOtherCameraType.EVENT.register((original, localPlayer) -> {
             final var splitPersonalityComponent = SplitPersonalityComponent.KEY.get(Minecraft.getInstance().player);
             if (splitPersonalityComponent != null && splitPersonalityComponent.isMerged()
-                    && splitPersonalityComponent.isSecondPersonality()) {
+                    && !splitPersonalityComponent.isCurrentlyActive()) {
                 switch (original) {
                     case FIRST_PERSON:
                         return AllowOtherCameraType.ReturnCameraType.FIRST_PERSON;

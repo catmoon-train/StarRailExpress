@@ -41,13 +41,24 @@ public abstract class ServerGamePacketListenerRemoteControlMixin {
     public ServerPlayer player;
 
     @Unique
+    private boolean noellesroles$isServerMainThread() {
+        return this.player != null && this.player.server != null && this.player.server.isSameThread();
+    }
+
+    @Unique
     private boolean noellesroles$isHostRemotelyControlled() {
+        if (!noellesroles$isServerMainThread()) {
+            return false;
+        }
         InControlCCA cca = InControlCCA.KEY.maybeGet(this.player).orElse(null);
         return cca != null && cca.isControlling;
     }
 
     @Unique
     private boolean noellesroles$isSplitSpectatorAttached() {
+        if (!noellesroles$isServerMainThread()) {
+            return false;
+        }
         SplitPersonalityComponent spc = SplitPersonalityComponent.KEY.maybeGet(this.player).orElse(null);
         return spc != null && spc.isMerged() && spc.isSecondPersonality();
     }

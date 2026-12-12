@@ -94,6 +94,25 @@ public class NRModifiers {
             .setDefaultMax(0)
             .setAddedVersion("4.4");
 
+    /** 迷途修饰符：仅分配给船长（隐藏修饰符），标记其属于杀手阵营。 */
+    public static final SREModifier LOST_WAY = HMLModifiers.registerModifier(new SREModifier(
+            Noellesroles.id("lost_way"),
+            0x4A6FA5,
+            null,
+            null,
+            false,
+            false) {
+        @Override
+        public int getRoundMaxCount(net.minecraft.server.level.ServerLevel level,
+                SREGameWorldComponent game, List<ServerPlayer> players, String mapName) {
+            return 0;
+        }
+    }).setHidden(true)
+            .setCanSetSpawnInfoInConfig(false)
+            .setDefaultEnableChance(0)
+            .setDefaultMax(0)
+            .setAddedVersion("4.5");
+
     /** 远征队修饰符 */
     public static SREModifier EXPEDITION = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("expedition"),
@@ -274,6 +293,9 @@ public class NRModifiers {
         // 只关联钟表匠：神父由转职产生，不能进关联扩展/名单刷新
         GODS_MISSION.addBothRelatedRole(ModRoles.CLOCKMAKER);
         ModRoles.PRIEST.addRelatedModifier(GODS_MISSION);
+        LOST_WAY.canOnlyBeAppliedTo = new HashSet<>(List.of(ModRoles.CONDUCTOR));
+        LOST_WAY.addBothRelatedRole(ModRoles.CONDUCTOR);
+        LOST_WAY.addBothRelatedRole(ModRoles.NAVIGATOR);
         excludeLeonFromAllModifiers();
         assignModifierComponents();
         TaxedModifier.init();

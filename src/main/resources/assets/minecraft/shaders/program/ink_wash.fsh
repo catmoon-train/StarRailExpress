@@ -1,9 +1,12 @@
 #version 150
 
 uniform sampler2D DiffuseSampler;
+uniform sampler2D DepthSampler;
+uniform mat4 ProjectionInv;
 uniform vec2 OutSize;
 uniform float Strength;
 uniform float Time;
+uniform float HandPass;
 
 in vec2 texCoord;
 out vec4 fragColor;
@@ -25,37 +28,60 @@ float noise2(vec2 p) {
     );
 }
 
-float fbm(vec2 p) {
-    float v = 0.0;
-    float a = 0.5;
-    for (int i = 0; i < 4; i++) {
-        v += a * noise2(p);
-        p = p * 2.05 + vec2(5.7, 11.3);
-        a *= 0.5;
-    }
-    return v;
-}
-
 float luma(vec3 c) {
     return dot(c, vec3(0.299, 0.587, 0.114));
 }
 
-float sampleLum(vec2 uv) {
-    return luma(texture(DiffuseSampler, clamp(uv, vec2(0.001), vec2(0.999))).rgb);
+float sampleDepth(vec2 uv) {
+    return texture(DepthSampler, clamp(uv, vec2(0.001), vec2(0.999))).r;
 }
 
-float sobelEdge(vec2 uv, vec2 px) {
-    float tl = sampleLum(uv + vec2(-px.x, -px.y));
-    float t  = sampleLum(uv + vec2( 0.0,  -px.y));
-    float tr = sampleLum(uv + vec2( px.x, -px.y));
-    float l  = sampleLum(uv + vec2(-px.x,  0.0 ));
-    float r  = sampleLum(uv + vec2( px.x,  0.0 ));
-    float bl = sampleLum(uv + vec2(-px.x,  px.y));
-    float b  = sampleLum(uv + vec2( 0.0,   px.y));
-    float br = sampleLum(uv + vec2( px.x,  px.y));
-    float gx = -tl - 2.0 * l - bl + tr + 2.0 * r + br;
-    float gy = -tl - 2.0 * t - tr + bl + 2.0 * b + br;
-    return sqrt(gx * gx + gy * gy);
+vec3 reconstructView(vec2 uv, float depth) {
+    vec4 clipPos = vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
+    vec4 viewPos = ProjectionInv * clipPos;
+    return viewPos.xyz / max(abs(viewPos.w), 0.0001);
+}
+
+float viewDist(vec2 uv, float depth) {
+    if (depth >= 0.9992 || depth <= 0.0005) {
+        return 120.0;
+    }
+    return length(reconstructView(uv, depth));
+}
+
+float brushSilhouette(vec2 uv, vec2 px, vec2 fragPx, float centerDepth, float centerDist) {
+    if (centerDepth >= 0.9992) {
+        return 0.0;
+    }
+    vec2 uvR = clamp(uv + vec2(px.x * 1.25, 0.0), vec2(0.001), vec2(0.999));
+    vec2 uvL = clamp(uv - vec2(px.x * 1.25, 0.0), vec2(0.001), vec2(0.999));
+    vec2 uvU = clamp(uv + vec2(0.0, px.y * 1.25), vec2(0.001), vec2(0.999));
+    vec2 uvD = clamp(uv - vec2(0.0, px.y * 1.25), vec2(0.001), vec2(0.999));
+
+    float dR = viewDist(uvR, sampleDepth(uvR));
+    float dL = viewDist(uvL, sampleDepth(uvL));
+    float dU = viewDist(uvU, sampleDepth(uvU));
+    float dD = viewDist(uvD, sampleDepth(uvD));
+
+    float depthJump = max(max(abs(centerDist - dR), abs(centerDist - dL)),
+                          max(abs(centerDist - dU), abs(centerDist - dD)));
+    float relThreshold = max(0.30, centerDist * 0.06);
+    float silEdge = smoothstep(relThreshold, relThreshold * 2.2, depthJump);
+
+    vec3 pC = reconstructView(uv, centerDepth);
+    vec3 pR = reconstructView(uvR, sampleDepth(uvR));
+    vec3 pU = reconstructView(uvU, sampleDepth(uvU));
+    vec3 pL = reconstructView(uvL, sampleDepth(uvL));
+    vec3 pD = reconstructView(uvD, sampleDepth(uvD));
+    vec3 nC = normalize(cross(pR - pC, pU - pC));
+    vec3 nOpp = normalize(cross(pC - pL, pC - pD));
+    float crease = 1.0 - clamp(dot(nC, nOpp), -1.0, 1.0);
+    float normalEdge = smoothstep(0.36, 0.85, crease) * 0.65;
+
+    // 静态毛笔飞白韵律（不随时间蠕动闪烁）
+    float brushVar = 0.78 + 0.22 * noise2(fragPx * 0.09);
+    float distFade = 1.0 - smoothstep(26.0, 60.0, centerDist);
+    return clamp(max(silEdge, normalEdge) * brushVar * distFade, 0.0, 1.0);
 }
 
 void main() {
@@ -65,58 +91,58 @@ void main() {
         return;
     }
 
+    float centerDepth = sampleDepth(texCoord);
+    if (HandPass > 0.5 && centerDepth >= 0.9992) {
+        fragColor = orig;
+        return;
+    }
+
     vec2 px = 1.0 / max(OutSize, vec2(1.0));
     vec2 fragPx = texCoord * OutSize;
+    float dist = viewDist(texCoord, centerDepth);
+    bool isSky = centerDepth >= 0.9992;
 
-    // 1. 传统生宣纸底色与纤维纹路
-    float fiber = noise2(fragPx * 0.28) * 0.7 + noise2(fragPx * 0.82) * 0.3;
-    vec3 xuanPaper = vec3(0.955, 0.938, 0.896) * (0.95 + 0.05 * fiber);
+    // 1. 细腻静态生宣纸肌理
+    float fiber = noise2(fragPx * 0.35) * 0.65 + noise2(fragPx * 0.95) * 0.35;
+    vec3 xuanPaper = vec3(0.945, 0.928, 0.885) * (0.985 + 0.025 * fiber);
+    vec3 pineInk = vec3(0.085, 0.092, 0.105);
 
-    // 2. 湿墨晕染（多尺度均值模拟墨汁在宣纸上的自然化开）
-    float centerL = sampleLum(texCoord);
-    float blurL = (
-        centerL * 2.0 +
-        sampleLum(texCoord + vec2( 2.0,  0.0) * px) +
-        sampleLum(texCoord + vec2(-2.0,  0.0) * px) +
-        sampleLum(texCoord + vec2( 0.0,  2.0) * px) +
-        sampleLum(texCoord + vec2( 0.0, -2.0) * px) +
-        sampleLum(texCoord + vec2( 3.6,  3.6) * px) * 0.65 +
-        sampleLum(texCoord + vec2(-3.6,  3.6) * px) * 0.65 +
-        sampleLum(texCoord + vec2( 3.6, -3.6) * px) * 0.65 +
-        sampleLum(texCoord + vec2(-3.6, -3.6) * px) * 0.65
-    ) / 8.6;
+    // 2. 轻柔保边晕染（保留细节与建筑可读性）
+    vec3 cR = texture(DiffuseSampler, clamp(texCoord + vec2(px.x, 0.0), vec2(0.001), vec2(0.999))).rgb;
+    vec3 cL = texture(DiffuseSampler, clamp(texCoord - vec2(px.x, 0.0), vec2(0.001), vec2(0.999))).rgb;
+    vec3 cU = texture(DiffuseSampler, clamp(texCoord + vec2(0.0, px.y), vec2(0.001), vec2(0.999))).rgb;
+    vec3 cD = texture(DiffuseSampler, clamp(texCoord - vec2(0.0, px.y), vec2(0.001), vec2(0.999))).rgb;
+    vec3 softRgb = (orig.rgb * 2.5 + cR + cL + cU + cD) / 6.5;
 
-    // 3. 「墨分五色」柔润分层（焦、浓、重、淡、清）
-    float washSeed = fbm(fragPx * 0.025 + vec2(Time * 0.01));
-    float organicL = mix(centerL, blurL, 0.45) + (washSeed - 0.5) * 0.07;
-    float t1 = smoothstep(0.08, 0.16, organicL);
-    float t2 = smoothstep(0.24, 0.34, organicL);
-    float t3 = smoothstep(0.45, 0.56, organicL);
-    float t4 = smoothstep(0.68, 0.80, organicL);
-    float fiveTone = 0.08 + t1 * 0.16 + t2 * 0.22 + t3 * 0.24 + t4 * 0.26;
-    // 兼顾原局部光影过渡，防止变成生硬二值图
-    float inkShade = mix(organicL, fiveTone, 0.68);
+    float lum = luma(mix(orig.rgb, softRgb, 0.5));
 
-    // 4. 主勾勒墨线 + 外扩湿墨晕染边
-    float brushMask = 0.58 + 0.62 * fbm(fragPx * 0.075);
-    float sharpEdge = sobelEdge(texCoord, px * 1.05) * brushMask;
-    float softHalo = sobelEdge(texCoord, px * 2.65);
+    // 3. 「墨分五色」顺滑阶调过渡（焦、浓、重、淡、清）
+    float t1 = smoothstep(0.08, 0.18, lum);
+    float t2 = smoothstep(0.25, 0.38, lum);
+    float t3 = smoothstep(0.46, 0.60, lum);
+    float t4 = smoothstep(0.70, 0.86, lum);
+    float fiveTone = 0.06 + t1 * 0.18 + t2 * 0.24 + t3 * 0.25 + t4 * 0.24;
+    float inkShade = mix(lum, fiveTone, 0.56);
 
-    float strokeInk = smoothstep(0.14, 0.33, sharpEdge);
-    float bleedInk = smoothstep(0.18, 0.48, softHalo) * 0.42;
+    // 4. 基于几何轮廓的灵动焦墨笔线
+    float stroke = brushSilhouette(texCoord, px, fragPx, centerDepth, dist);
+    inkShade = clamp(inkShade - stroke * 0.45, 0.03, 1.0);
 
-    float finalInk = clamp(inkShade - strokeInk * 0.72 - bleedInk * 0.30, 0.05, 1.0);
-    // 极亮天光处引入流动淡淡水墨云气留白
-    float mist = fbm(vec2(texCoord.x * 3.2 - Time * 0.025, texCoord.y * 4.5));
-    float leaveBlank = smoothstep(0.74, 0.94, centerL) * (0.45 + 0.55 * mist);
-    finalInk = mix(finalInk, 0.98, leaveBlank * 0.65);
+    vec3 monoInk = mix(pineInk, xuanPaper, inkShade);
+    // 保留 10% 极淡「墨中带彩」底韵，兼具可读性与高级宋元水墨美感
+    vec3 inkCol = mix(monoInk, softRgb * (0.45 + 0.55 * inkShade), 0.10);
 
-    vec3 inkColor = mix(vec3(0.055, 0.058, 0.065), xuanPaper, finalInk);
+    // 5. 真实景深远山云烟留白（仅作用于远景与天际，近中景清晰锐利）
+    if (HandPass < 0.5) {
+        float mistPattern = noise2(vec2(texCoord.x * 4.0 - Time * 0.018, texCoord.y * 3.0)) * 0.6 + 0.4;
+        float farMist = isSky ? 0.28 : smoothstep(28.0, 68.0, dist) * 0.46;
+        inkCol = mix(inkCol, xuanPaper, farMist * mistPattern);
+    }
 
-    // 宣纸卷轴四周微淡素墨框边
+    // 6. 极轻画卷边晕
     vec2 centered = (texCoord - 0.5) * 2.0;
-    float rim = smoothstep(0.75, 1.35, length(centered));
-    inkColor = mix(inkColor, inkColor * 0.88, rim * 0.32);
+    float rim = smoothstep(0.82, 1.42, length(centered));
+    inkCol = mix(inkCol, inkCol * 0.88, rim * 0.20);
 
-    fragColor = vec4(mix(orig.rgb, clamp(inkColor, 0.0, 1.0), Strength), orig.a);
+    fragColor = vec4(mix(orig.rgb, clamp(inkCol, 0.0, 1.0), Strength), orig.a);
 }

@@ -19,14 +19,27 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient;
 
 /**
- * 远程控制时降低宿主在控制端客户端的插值步数（3 -> 1），消除视觉移动延迟。
+ * 远程控制时阻止服务端陈旧位置包回拉本地预测，大传送偏差时将插值步数降至 1 步。
  */
 @Mixin(LivingEntity.class)
 public abstract class RemoteControlLerpMixin {
+
+    @Inject(method = "lerpTo", at = @At("HEAD"), cancellable = true)
+    private void noellesroles$skipStalePredictionLerp(double x, double y, double z, float yRot, float xRot, int steps,
+            CallbackInfo ci) {
+        LivingEntity self = (LivingEntity) (Object) this;
+        if (self instanceof Player player && SplitPersonalityControlClient.isHostControlledByLocal(player)) {
+            if (player.distanceToSqr(x, y, z) <= 256.0) {
+                ci.cancel();
+            }
+        }
+    }
 
     @ModifyVariable(method = "lerpTo", at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private int noellesroles$reduceRemoteControlLerpSteps(int steps) {

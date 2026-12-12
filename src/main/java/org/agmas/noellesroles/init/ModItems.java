@@ -70,6 +70,9 @@ public class ModItems {
             new org.agmas.noellesroles.content.item.TrainModelSelectorItem(new Item.Properties().stacksTo(1)),
             "train_model_selector", org.agmas.noellesroles.init.ModSceneBlocks.SCENE_CREATIVE_GROUP);
 
+    public static final Item COCKROACH_FIREWORK = register(
+            new CockroachFireworkItem(new Item.Properties().stacksTo(16)),
+            "cockroach_firework", TOOLS_GROUP);
     public static final Item ANTIDOTE = register(new AntidoteItem((new Item.Properties()).stacksTo(1)), "antidote",
             CONSUMABLES_GROUP);
 
@@ -150,6 +153,12 @@ public class ModItems {
     public static final Item SHERIFF_REVOLVER = register(
             new SheriffRevolverItem((new Item.Properties()).stacksTo(1)), "sheriff_revolver",
             WEAPONS_GROUP);
+    public static final Item SILENCED_REVOLVER = register(
+            new SilencedRevolverItem((new Item.Properties()).stacksTo(1)), "silenced_revolver",
+            WEAPONS_GROUP);
+    public static final Item INTEL = register(
+            new IntelItem((new Item.Properties()).stacksTo(16)), "intel",
+            TOOLS_GROUP);
     public static final Item SINGER_MUSIC_DISC = register(
             new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)),
             "singer_music_disc", MISC_ITEMS_GROUP);
@@ -1618,6 +1627,19 @@ public class ModItems {
             new org.agmas.noellesroles.content.item.RivalLongbladeItem(
                     org.agmas.noellesroles.content.item.RivalLongbladeItem.createProperties()),
             "rival_longblade", ROLE_ITEMS_GROUP, WEAPONS_GROUP);
+    /** 对立双刃备用武器：仅决斗阶段可使用。 */
+    public static final Item RIVAL_SCYTHE = register(
+            new org.agmas.noellesroles.content.item.RivalDuelWeaponItem(
+                    org.agmas.noellesroles.content.item.RivalDuelWeaponItem.Kind.SCYTHE),
+            "rival_scythe", ROLE_ITEMS_GROUP, WEAPONS_GROUP);
+    public static final Item RIVAL_HAMMER = register(
+            new org.agmas.noellesroles.content.item.RivalDuelWeaponItem(
+                    org.agmas.noellesroles.content.item.RivalDuelWeaponItem.Kind.HAMMER),
+            "rival_hammer", ROLE_ITEMS_GROUP, WEAPONS_GROUP);
+    public static final Item RIVAL_DAGGER = register(
+            new org.agmas.noellesroles.content.item.RivalDuelWeaponItem(
+                    org.agmas.noellesroles.content.item.RivalDuelWeaponItem.Kind.DAGGER),
+            "rival_dagger", ROLE_ITEMS_GROUP, WEAPONS_GROUP);
     public static final Item RIVAL_BLADES_VIEWER = register(
             new org.agmas.noellesroles.content.item.RivalBladesViewerItem(new Item.Properties().stacksTo(1)),
             "rival_blades_viewer", TOOLS_GROUP);
@@ -1748,6 +1770,31 @@ public class ModItems {
             new StarScepterItem(new Item.Properties().stacksTo(1)),
             "star_scepter", ROLE_ITEMS_GROUP, WEAPONS_GROUP);
 
+    public static final Item ODM_SWITCH = register(
+            new OdmSwitchItem(new Item.Properties().stacksTo(1)),
+            "odm_switch", ROLE_ITEMS_GROUP, TOOLS_GROUP);
+
+    public static final Item ODM_GEAR = register(
+            new OdmGearItem(new Item.Properties().stacksTo(1)),
+            "odm_gear", ROLE_ITEMS_GROUP, TOOLS_GROUP);
+
+    public static final Item ODM_BLADES = register(
+            new OdmBladesItem(new Item.Properties().stacksTo(1)),
+            "odm_blades", ROLE_ITEMS_GROUP, WEAPONS_GROUP);
+
+    public static final Item NAVIGATOR_LANTERN = register(
+            new NavigatorLanternItem(new Item.Properties().stacksTo(1)
+                    .durability(NavigatorLanternItem.DURATION_SECONDS)),
+            "navigator_lantern", ROLE_ITEMS_GROUP, TOOLS_GROUP);
+
+    public static final Item SILVER_SCREEN = register(
+            new SilverScreenItem(new Item.Properties().stacksTo(1)),
+            "silver_screen", ROLE_ITEMS_GROUP, TOOLS_GROUP);
+
+    public static final Item FILM = register(
+            new FilmItem(new Item.Properties().stacksTo(1)),
+            "film", ROLE_ITEMS_GROUP, TOOLS_GROUP);
+
     public static Item register(Item item, String id, ResourceKey<CreativeModeTab>... extraGroups) {
         ResourceKey<CreativeModeTab>[] allGroups = java.util.Arrays.copyOf(extraGroups, extraGroups.length + 1);
         allGroups[extraGroups.length] = NOELLESROLES_ALL_GROUP;
@@ -1764,6 +1811,7 @@ public class ModItems {
         if (stack.isEmpty()) return false;
         Item item = stack.getItem();
         return ROLE_ITEMS.contains(item) || item == SHERIFF_REVOLVER || item == PATROLLER_REVOLVER
+                || item == SILENCED_REVOLVER || item == INTEL
                 || item == BANDIT_REVOLVER || item == EXECUTIONER_GUN || item == ZERO_ONE_FIVE_GUN
                 || item == NINJA_KNIFE || item == BARBARIAN_KNIFE || item == DESPERADO_KNIFE
                 || item == DESPERADO_GUN || item == STALKER_KNIFE || item == NIAOSHOU_SHOU_KNIFE;

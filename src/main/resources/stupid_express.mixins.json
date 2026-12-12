@@ -8,7 +8,9 @@
     "arsonist.ArsonistWeaponLockMixin",
     "modifier.twin_children.TwinChildrenAttachMixin",
     "modifier.twin_children.TwinChildrenPlayerMixin",
-    "modifier.twin_children.TwinChildrenTeleportMixin"
+    "modifier.twin_children.TwinChildrenTeleportMixin",
+    "modifier.split_personality.SplitPersonalityUiRedirectMixin",
+    "modifier.split_personality.SplitPersonalityOpenMenuMixin"
   ],
   "injectors": {
     "defaultRequire": 1

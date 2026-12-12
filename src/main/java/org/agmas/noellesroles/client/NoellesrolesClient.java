@@ -99,6 +99,7 @@ import org.agmas.noellesroles.client.blood.particle.BloodParticle;
 import org.agmas.noellesroles.client.commands.SREClientCommand;
 import org.agmas.noellesroles.client.event.MutableComponentResult;
 import org.agmas.noellesroles.client.event.OnMessageBelowMoneyRenderer;
+import org.agmas.noellesroles.client.fx.OdmScoutClientFx;
 import org.agmas.noellesroles.client.gunfx.*;
 import org.agmas.noellesroles.client.hud.CommonClientHudRenderer;
 
@@ -261,6 +262,8 @@ public class NoellesrolesClient implements ClientModInitializer {
         // ClientFakeSteveHuntState.register();
         TimeRewindClientEffect.initialize();
         DynamiclightsEntry.registerClientEvents();
+        FlashlightLight.register();
+        FlashlightBeamRenderer.register();
         // 注册各职业的背包界面扩展（旧版 ScreenMixin 的替代：SRERole 钩子，客户端注册）
         RoleScreenRegister.register();
         CloneDoctorClient.register();
@@ -405,9 +408,11 @@ public class NoellesrolesClient implements ClientModInitializer {
         // 灌木（树叶贴图）使用 cutout 渲染层
         BlockRenderLayerMap.INSTANCE.putBlock(
                 org.agmas.noellesroles.init.ModSceneBlocks.BUSH, RenderType.cutoutMipped());
-        // 水阀（镶板贴图，透明背景）使用 cutout 渲染层
+        // 水阀（镶板贴图，透明背景）与圣诞树（3D 模型）使用 cutout 渲染层
         BlockRenderLayerMap.INSTANCE.putBlock(
                 org.agmas.noellesroles.init.ModSceneBlocks.WATER_VALVE, RenderType.cutout());
+        BlockRenderLayerMap.INSTANCE.putBlock(
+                ModBlocks.CHRISTMAS_TREE_LOG, RenderType.cutout());
 
         // 注册C4背部渲染以及手铐模型渲染
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register(
@@ -674,6 +679,7 @@ public class NoellesrolesClient implements ClientModInitializer {
         DreadlordSkinHandler.register();
         DreadlordDreadClient.register();
         DreadlordClientFx.register();
+        OdmScoutClientFx.register();
         org.agmas.noellesroles.game.halloween.HalloweenClient.register();
         org.agmas.noellesroles.game.christmas.ChristmasClient.register();
         CommonClientHudRenderer.registerRenderersEvent();
@@ -686,7 +692,9 @@ public class NoellesrolesClient implements ClientModInitializer {
             StalkerPierceFxRenderer.render(renderContext);
             DreadlordClientFx.renderSouls(renderContext);
             DreadlordClientFx.renderFloats(renderContext);
+            OdmScoutClientFx.renderWorld(renderContext);
             HimClientFx.renderWorld(renderContext);
+            DirectorClientScreens.renderWorld(renderContext);
             // 确定性地绘制所有透视线条（相机矩阵仍有效、地形已完成）
             TaskBlockOverlayRenderer.flushLines();
         });
@@ -694,6 +702,9 @@ public class NoellesrolesClient implements ClientModInitializer {
         BeeFamilyClientManager.registerEvents();
         // 怨灵：接收附身状态同步，供屏幕中央下方 HUD 提示使用
         org.agmas.noellesroles.game.modifier.vengeful_spirit.client.VengefulSpiritClientState.register();
+
+        ClientPlayNetworking.registerGlobalReceiver(org.agmas.noellesroles.packet.DirectorScreensSyncS2CPacket.ID,
+                (payload, context) -> context.client().execute(() -> DirectorClientScreens.update(payload)));
 
         ClientPlayNetworking.registerGlobalReceiver(org.agmas.noellesroles.packet.SpeakerS2CPacket.ID,
                 (payload, context) -> context.client().execute(() ->
@@ -1395,11 +1406,14 @@ public class NoellesrolesClient implements ClientModInitializer {
             CustomRoleLoader.removeClientCache();
             io.wifi.starrailexpress.custommodifier.CustomModifierLoader.removeClientCache();
             org.agmas.noellesroles.client.sound.SpeakerClientSounds.clear();
+            DirectorClientScreens.clear();
             // 在断开连接时，强制清理所有玩家的渲染缓存
 
         });
-        ClientTickEvents.END_CLIENT_TICK.register(client ->
-                org.agmas.noellesroles.client.sound.SpeakerClientSounds.tick());
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            org.agmas.noellesroles.client.sound.SpeakerClientSounds.tick();
+            DirectorClientScreens.clientTick(client);
+        });
         ClientTickEvents.END_WORLD_TICK.register((client) -> {
             ClientVoteCache.clientTick();
 
@@ -2103,7 +2117,12 @@ public class NoellesrolesClient implements ClientModInitializer {
         }
     }
 
-    public static boolean isPlayerInAdventureMode(AbstractClientPlayer targetPlayer) {
+    public static boolean isPlayerInAdventureMode(net.minecraft.world.entity.player.Player targetPlayer) {
+        if (targetPlayer == null) {
+            return false;
+        }
+        targetPlayer = pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient
+                .resolveBodyPlayer(targetPlayer);
         Minecraft client = Minecraft.getInstance();
         if (client.player != null) {
             PlayerInfo entry = client.player.connection.getPlayerInfo(targetPlayer.getUUID());

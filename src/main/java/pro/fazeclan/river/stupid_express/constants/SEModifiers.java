@@ -19,14 +19,23 @@ import io.wifi.starrailexpress.SREConfig;
 import io.wifi.starrailexpress.api.RoleTeam;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
+import io.wifi.starrailexpress.cca.DynamicShopComponent;
+import io.wifi.starrailexpress.cca.SREAbilityPlayerComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.cca.SREPlayerMinigameTaskComponent;
+import io.wifi.starrailexpress.cca.SREPlayerMoodComponent;
+import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
+import io.wifi.starrailexpress.cca.SREPlayerTaskComponent;
+import io.wifi.starrailexpress.cca.SRERoleDataPlayerComponent;
 import io.wifi.starrailexpress.event.OnGameEnd;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.rules.CollisionRules;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.harpymodloader.events.GameInitializeEvent;
@@ -517,6 +526,9 @@ public class SEModifiers {
                         player.getScoreboardName());
                 return;
             }
+            SRERole secondOriginalRole = gameComponent.getRole(secondPersonality);
+            ResourceLocation secondOriginalRoleId = secondOriginalRole != null ? secondOriginalRole.identifier() : null;
+
             // 先写入两个人格组件再给第二人格附加修饰符，避免重入 ModifierAssigned
             var componentOne = SplitPersonalityComponent.KEY.get(person);
             componentOne.setMainPersonality(person.getUUID());
@@ -524,6 +536,7 @@ public class SEModifiers {
             componentOne.setCurrentActivePerson(person.getUUID()); // 第一人格作为主体且默认掌控身体
             componentOne.setMainPersonalityChoice(SplitPersonalityComponent.ChoiceType.SACRIFICE);
             componentOne.setSecondPersonalityChoice(SplitPersonalityComponent.ChoiceType.SACRIFICE);
+            componentOne.setSecondOriginalRoleId(secondOriginalRoleId);
             componentOne.sync();
 
             var componentTwo = SplitPersonalityComponent.KEY.get(secondPersonality);
@@ -532,9 +545,13 @@ public class SEModifiers {
             componentTwo.setMainPersonalityChoice(SplitPersonalityComponent.ChoiceType.SACRIFICE);
             componentTwo.setSecondPersonalityChoice(SplitPersonalityComponent.ChoiceType.SACRIFICE);
             componentTwo.setCurrentActivePerson(person.getUUID());
+            componentTwo.setSecondOriginalRoleId(secondOriginalRoleId);
             componentTwo.sync();
 
             worldModifierComponent.addModifier(secondPersonality.getUUID(), SPLIT_PERSONALITY);
+
+            // 合并副人格初始背包物品与金币到第一人格共用身体，防止两份资产割裂
+            mergeInitialAssetsToMain(person, secondPersonality);
 
             // 确保第一人格保持实体主体，第二人格立即进入旁观并附着视角
             InControlCCA.KEY.get(person).stopSplitPersonalityControl();
@@ -552,6 +569,16 @@ public class SEModifiers {
             // 不再伪装第二人格皮肤（合体期间第二人格始终为旁观态，仅主体玩家显形）
             SkinSplitPersonalityComponent.KEY.get(secondPersonality).clear();
             SkinSplitPersonalityComponent.KEY.get(secondPersonality).sync();
+
+            // 立即将主人格身体核心组件与完整背包/冷却同步给第二人格客户端
+            SREPlayerShopComponent.KEY.syncWith(secondPersonality, person.asComponentProvider());
+            SREPlayerMoodComponent.KEY.syncWith(secondPersonality, person.asComponentProvider());
+            SREPlayerTaskComponent.KEY.syncWith(secondPersonality, person.asComponentProvider());
+            SREPlayerMinigameTaskComponent.KEY.syncWith(secondPersonality, person.asComponentProvider());
+            SREAbilityPlayerComponent.KEY.syncWith(secondPersonality, person.asComponentProvider());
+            DynamicShopComponent.KEY.syncWith(secondPersonality, person.asComponentProvider());
+            SRERoleDataPlayerComponent.KEY.get(person).syncFullToPartner(secondPersonality);
+            componentOne.sendInventoryAndCooldownsToSecond(person, secondPersonality, true);
         }));
 
         /// TINY & TALL & FEATHER & ALLERGIST & CURSED & SECRETIVE & KNIGHT &
@@ -627,6 +654,73 @@ public class SEModifiers {
             splitPersonalityComponent.sync();
         });
 
+    }
+
+    /** 合体开局时将第二人格初始物品与金币合并到第一人格身体中。 */
+    private static void mergeInitialAssetsToMain(ServerPlayer mainPlayer, ServerPlayer secondPlayer) {
+        var mainInv = mainPlayer.getInventory();
+        var secondInv = secondPlayer.getInventory();
+
+        for (int i = 0; i < secondInv.items.size(); i++) {
+            mergeSingleInitialStack(mainInv, secondInv.items.get(i));
+        }
+        for (int i = 0; i < secondInv.armor.size(); i++) {
+            ItemStack armor = secondInv.armor.get(i);
+            if (!armor.isEmpty() && mainInv.armor.get(i).isEmpty()) {
+                mainInv.armor.set(i, armor.copy());
+            } else {
+                mergeSingleInitialStack(mainInv, armor);
+            }
+        }
+        for (int i = 0; i < secondInv.offhand.size(); i++) {
+            ItemStack off = secondInv.offhand.get(i);
+            if (!off.isEmpty() && mainInv.offhand.get(i).isEmpty()) {
+                mainInv.offhand.set(i, off.copy());
+            } else {
+                mergeSingleInitialStack(mainInv, off);
+            }
+        }
+        secondInv.clearContent();
+        mainPlayer.inventoryMenu.broadcastChanges();
+        secondPlayer.inventoryMenu.broadcastChanges();
+
+        var secondShop = SREPlayerShopComponent.KEY.get(secondPlayer);
+        if (secondShop != null && secondShop.balance > 0) {
+            var mainShop = SREPlayerShopComponent.KEY.get(mainPlayer);
+            if (mainShop != null) {
+                mainShop.addToBalance(secondShop.balance);
+            }
+            secondShop.setBalance(0);
+        }
+    }
+
+    private static void mergeSingleInitialStack(net.minecraft.world.entity.player.Inventory mainInv, ItemStack raw) {
+        if (raw == null || raw.isEmpty()) {
+            return;
+        }
+        ItemStack stack = raw.copy();
+        if (stack.getMaxStackSize() == 1) {
+            for (int i = 0; i < mainInv.getContainerSize(); i++) {
+                if (ItemStack.isSameItemSameComponents(mainInv.getItem(i), stack)) {
+                    return;
+                }
+            }
+        }
+        if (mainInv.add(stack) || stack.isEmpty()) {
+            return;
+        }
+        for (int i = 9; i < 36; i++) {
+            if (mainInv.getItem(i).isEmpty()) {
+                mainInv.setItem(i, stack);
+                return;
+            }
+        }
+        for (int i = 0; i < 9; i++) {
+            if (mainInv.getItem(i).isEmpty()) {
+                mainInv.setItem(i, stack);
+                return;
+            }
+        }
     }
 
     /** 解散整对恋人；先记下对方再移除，避免绑定清空后取不到 UUID。 */

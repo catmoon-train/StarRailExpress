@@ -26,6 +26,7 @@ import net.minecraft.server.level.ServerPlayer;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.role_data.killer.WaterGhostRoleData;
 import org.agmas.noellesroles.role.ModRoles;
+import pro.fazeclan.river.stupid_express.modifier.split_personality.cca.SplitPersonalityComponent;
 
 public record WaterGhostUseSkillC2SPacket() implements CustomPacketPayload {
 
@@ -44,9 +45,10 @@ public record WaterGhostUseSkillC2SPacket() implements CustomPacketPayload {
     }
 
     public static void handle(WaterGhostUseSkillC2SPacket payload, ServerPlayNetworking.Context context) {
-        ServerPlayer player = context.player();
+        ServerPlayer sender = context.player();
 
         context.server().execute(() -> {
+            ServerPlayer player = SplitPersonalityComponent.resolveBodyActor(sender);
             // 检查玩家是否存活
             if (!GameUtils.isPlayerAliveAndSurvival(player)) {
                 return;

@@ -18,15 +18,44 @@ package org.agmas.noellesroles.client;
 import dev.lambdaurora.lambdynlights.api.DynamicLightsContext;
 import dev.lambdaurora.lambdynlights.api.DynamicLightsInitializer;
 import dev.lambdaurora.lambdynlights.api.item.ItemLightSourceManager;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import org.agmas.noellesroles.wheelchair.WheelchairModuleEntity;
 
-/**
- * 手电筒与轮椅工作灯不再注册动态光源。亮度由客户端按视线现算，避免服务端光照同步拖慢转向。
- */
+import java.util.HashMap;
+import java.util.Map;
+
+/** 轮椅工作灯继续使用独立动态光源，不参与手电筒的第一人称光斑。 */
 public class DynamiclightsEntry implements DynamicLightsInitializer {
+    private static final float WORK_LAMP_RADIUS = 6.0F;
+    private static final float WORK_LAMP_DEPTH = 12.0F;
+    private static final Map<WheelchairModuleEntity, FlashlightLightProvider> lamps = new HashMap<>();
     public static DynamicLightsContext context;
 
     public static void registerClientEvents() {
-        FlashlightShaders.register();
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            if (context != null) lamps.values().forEach(context.dynamicLightBehaviorManager()::remove);
+            lamps.clear();
+        });
+        ClientTickEvents.START_WORLD_TICK.register(level -> {
+            if (context == null) return;
+            var manager = context.dynamicLightBehaviorManager();
+            lamps.entrySet().removeIf(entry -> {
+                var lamp = entry.getKey();
+                if (lamp.level() == level && !lamp.isRemoved() && lamp.lampLit()) return false;
+                manager.remove(entry.getValue());
+                return true;
+            });
+            for (var entity : level.entitiesForRendering()) {
+                if (entity instanceof WheelchairModuleEntity lamp && lamp.lampLit() && !lamp.isRemoved()) {
+                    lamps.computeIfAbsent(lamp, part -> {
+                        var light = new FlashlightLightProvider(part, WORK_LAMP_RADIUS, WORK_LAMP_DEPTH);
+                        manager.add(light);
+                        return light;
+                    });
+                }
+            }
+        });
     }
 
     @Override

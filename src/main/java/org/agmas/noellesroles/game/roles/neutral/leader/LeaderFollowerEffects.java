@@ -37,6 +37,10 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.content.item.FilmItem;
+import org.agmas.noellesroles.game.roles.neutral.director.DirectorOpeningManager;
+import org.agmas.noellesroles.game.roles.neutral.director.DirectorRole;
+import org.agmas.noellesroles.game.roles.neutral.director.DirectorWeaponType;
 import org.agmas.noellesroles.role_data.neutral.CandleBearerRoleData;
 import org.agmas.noellesroles.game.roles.neutral.eagle.EagleRole;
 import org.agmas.noellesroles.role_data.neutral.DaywalkerRoleData;
@@ -182,7 +186,8 @@ public final class LeaderFollowerEffects {
         String path = followerRole.identifier().getPath();
 
         // 禁止释放（不应走到这里，仅防御）
-        if (path.equals("loose_end") || VariantLooseEndRole.isVariant(followerRole) || path.equals("leader")) {
+        if (path.equals("loose_end") || VariantLooseEndRole.isVariant(followerRole)
+                || path.equals("leader") || path.equals("lead_actor")) {
             return;
         }
 
@@ -220,6 +225,7 @@ public final class LeaderFollowerEffects {
             case "daywalker" -> applyDaywalker(leader, follower);
 
             case "rival_blades" -> applyRivalBlades(leader, follower);
+            case "director" -> applyDirector(leader, follower);
             default -> applyGeneric(leader, follower);
         }
     }
@@ -599,6 +605,30 @@ public final class LeaderFollowerEffects {
                 Component.translatable("message.noellesroles.leader.daywalker_bonus"), false);
     }
 
+    /** 追随者：导演——导演获得 100 金币与 (目标数/3，至少 1) 个随机胶片，其主演永久速度 1；领袖获刀与一次性手枪。 */
+    private static void applyDirector(ServerPlayer leader, ServerPlayer follower) {
+        MoneyUtils.addToBalance(follower, 100);
+        int required = DirectorRole.resolveRequiredFilmCount(follower);
+        int filmCount = Math.max(1, required / 3);
+        DirectorWeaponType[] types = DirectorWeaponType.values();
+        for (int i = 0; i < filmCount; i++) {
+            DirectorWeaponType chosen = types[follower.getRandom().nextInt(types.length)];
+            ItemStack film = FilmItem.createFor(chosen);
+            if (!RoleUtils.insertStackInFreeSlot(follower, film)) {
+                spawnAtFeet(follower, film);
+            }
+        }
+        DirectorOpeningManager.onDirectorBecameFollower(follower);
+        giveItem(leader, TMMItems.KNIFE.getDefaultInstance());
+        giveItem(leader, ModItems.ONCE_REVOLVER.getDefaultInstance());
+        follower.displayClientMessage(
+                Component.translatable("message.noellesroles.leader.director_bonus_follower", 100, filmCount),
+                false);
+        leader.displayClientMessage(
+                Component.translatable("message.noellesroles.leader.director_bonus"),
+                false);
+    }
+
     /** 在玩家脚下生成物品（背包满时的兜底） */
     private static void spawnAtFeet(ServerPlayer player, ItemStack stack) {
         net.minecraft.world.entity.item.ItemEntity entity = new net.minecraft.world.entity.item.ItemEntity(
@@ -667,8 +697,9 @@ public final class LeaderFollowerEffects {
         }
         String path = role.identifier().getPath();
 
-        // 禁止：亡命徒 / 超级亡命徒 / 领袖自身
-        if (path.equals("loose_end") || VariantLooseEndRole.isVariant(role) || path.equals("leader")) {
+        // 禁止：亡命徒 / 超级亡命徒 / 领袖自身 / 主演
+        if (path.equals("loose_end") || VariantLooseEndRole.isVariant(role)
+                || path.equals("leader") || path.equals("lead_actor")) {
             return false;
         }
 

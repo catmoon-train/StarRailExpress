@@ -20,6 +20,7 @@ import java.util.OptionalInt;
 
 import org.agmas.noellesroles.content.entity.PuppeteerBodyEntity;
 import org.agmas.noellesroles.content.entity.YouluAnchorEntity;
+import org.agmas.noellesroles.game.modifier.NRModifiers;
 import io.wifi.starrailexpress.api.data.RoleData;
 import org.agmas.noellesroles.role_data.innocence.MagicianRoleData;
 import org.agmas.noellesroles.role_data.killer.MaChenXuRoleData;
@@ -277,6 +278,14 @@ public class InstinctManager {
         return target_role.color();
     }
 
+    private static boolean isLostWayConductor(Player player) {
+        return player != null
+                && SREClient.gameComponent != null
+                && SREClient.modifierComponent != null
+                && SREClient.gameComponent.isRole(player, ModRoles.CONDUCTOR)
+                && SREClient.modifierComponent.isModifier(player, NRModifiers.LOST_WAY);
+    }
+
     // 杀手直觉
     public static TrueFalseAndCustomResult<Integer> getDefaultKillerAliveInstinct(LocalPlayer self, Entity target,
             SRERole self_role, SRERole target_role) {
@@ -291,6 +300,9 @@ public class InstinctManager {
         if (SREClient.gameComponent.isRole(self, ModRoles.MA_CHEN_XU)) {
             MaChenXuRoleData macComp = RoleData.getNullable(MaChenXuRoleData.class, self);
             if (macComp != null && macComp.otherworldActive) {
+                if (isLostWayConductor(target_player)) {
+                    return TrueFalseAndCustomResult.custom(Color.RED.getRGB());
+                }
                 if (SREClient.gameComponent.isKillerTeam(target_player)) {
                     if (target_role.canUseKiller()) {
                         return TrueFalseAndCustomResult.custom(Color.RED.getRGB());
@@ -307,8 +319,8 @@ public class InstinctManager {
         }
         // 强盗直觉：只能透视半径10格内的玩家，透视杀手队友无距离限制
         if (SREClient.gameComponent.isRole(self, ModRoles.BANDIT)) {
-            // 检查目标是否是杀手队友
-            if (SREClient.gameComponent.isKillerTeam(target_player)) {
+            // 检查目标是否是杀手队友（含迷途船长）
+            if (SREClient.gameComponent.isKillerTeam(target_player) || isLostWayConductor(target_player)) {
                 // 杀手队友无距离限制
                 // 迷失杀手不能看太远的
                 if (RoleUtils.compareRole(target_role, ModRoles.LOST_KILLER)
@@ -389,6 +401,11 @@ public class InstinctManager {
         // 命令方块事件的「异常」空壳：杀手阵营按杀手方中立的同款默认橙框透视
         if (SREClient.gameComponent.isRole(target_player, ModRoles.ABNORMAL)) {
             return TrueFalseAndCustomResult.custom(Color.ORANGE.getRGB());
+        }
+
+        // 迷途船长：在杀手本能中被视为杀手同伙（显示红框）
+        if (isLostWayConductor(target_player)) {
+            return TrueFalseAndCustomResult.custom(Color.RED.getRGB());
         }
 
         // 默认fallback

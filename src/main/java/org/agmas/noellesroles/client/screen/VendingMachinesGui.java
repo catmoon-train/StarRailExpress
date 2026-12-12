@@ -33,10 +33,12 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.packet.VendingMachinesBuyC2SPacket;
 import org.jspecify.annotations.NonNull;
+import pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -74,10 +76,11 @@ public class VendingMachinesGui extends AbstractPixelScreen {
     private final DroppedItem droppedItem = new DroppedItem();
 
     private Predicate<VendingGoods> purchaseCheck = goods -> {
-        if (Minecraft.getInstance().player == null) {
+        Player body = SplitPersonalityControlClient.resolveBodyPlayer(Minecraft.getInstance().player);
+        if (body == null) {
             return false;
         }
-        return goods.currency.getBalance(Minecraft.getInstance().player) >= goods.price;
+        return goods.currency.getBalance(body) >= goods.price;
     };
     private BiConsumer<ItemStack, Integer> onPurchaseTriggered = (stack, price) -> {
     };
@@ -1162,8 +1165,12 @@ public class VendingMachinesGui extends AbstractPixelScreen {
             return;
         }
 
-        int balance = SREPlayerShopComponent.KEY.get(this.minecraft.player).balance;
-        int tokens = SREPlayerMinigameTaskComponent.KEY.get(this.minecraft.player).getTokens();
+        Player body = SplitPersonalityControlClient.resolveBodyPlayer(this.minecraft.player);
+        if (body == null) {
+            return;
+        }
+        int balance = SREPlayerShopComponent.KEY.get(body).balance;
+        int tokens = SREPlayerMinigameTaskComponent.KEY.get(body).getTokens();
 
         Component moneyText = ShopEntry.Currency.MONEY.formatAmount(balance);
         Component tokenText = ShopEntry.Currency.MINIGAME_TOKEN.formatAmount(tokens);

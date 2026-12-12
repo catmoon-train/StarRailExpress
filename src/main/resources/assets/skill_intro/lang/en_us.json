@@ -222,9 +222,11 @@
   "skill.intro.role.eagle": "Press the skill key to breathe an 8-block cone of flame, 2 blocks wide at the base; press again to stop. Victims catch fire and die after 1 second of accumulated burning, then every 1.5 seconds after that. The skill has no cooldown and is available only after unlocking.",
   "skill.intro.role.eagle.simple": "Toggle a cone of flame and burn targets down over time.",
   "skill.intro.role.investor": "Right-click a stock to open the market page and trade at the current buy/sell prices. Coin and Game Coin markets are independent, with a 2-unit buy cap per stock per round; the Game Coin page disappears on maps without minigame task points.",
-  "skill.noellesroles.scatterer.reform.desc": "Move along walls or ceilings and switch forms in your inventory. Press the skill key again to reform where you aim and kill one enemy near the landing spot.",
+  "skill.noellesroles.scatterer.reform.desc": "Glide across floors, walls, and ceilings (Space to leap or kick off walls, Shift+Scroll to quick-switch forms, Space in corpse form to break free). Press the skill key again to reform at the previewed spot and kill one nearby enemy, or Sneak+Skill to recall in place.",
   "skill.noellesroles.scatterer.echo.desc": "After 3 seconds, create a harmless double for 10 seconds that mimics your actions with a 3-second delay.",
+  "skill.intro.role.investor.simple": "Right-click stocks to trade in two markets.",
+  "skill.noellesroles.odm_scout.gas_surge.desc": "Spend 20%% gas to surge forward and empower your next blade slash within 4s to deal 10 virtual damage (8s cooldown).",
+  "skill.noellesroles.odm_scout.blade_dance.desc": "Spend 25%% gas to strike all non-killer targets within 3.8 blocks twice for 5 virtual damage and brief slowness (18s cooldown).",
   "skill.intro.role.scatterer": "Scatter along floors, walls and ceilings, switch form, then pick your landing spot and reform to kill the enemy nearest it.\nEcho sends out a harmless double; the shop's Form Lock lets you leave your body and take over an enemy, and the Reform Needle blocks one fatal attack.",
-  "skill.intro.role.scatterer.simple": "Scatter, borrow a form, and choose where to reform. Use Echo to create a double.",
-  "skill.intro.role.investor.simple": "Right-click stocks to trade in two markets."
+  "skill.intro.role.scatterer.simple": "Scatter, borrow a form, and choose where to reform. Use Echo to create a double."
 }

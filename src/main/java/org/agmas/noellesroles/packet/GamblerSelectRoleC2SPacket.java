@@ -45,7 +45,8 @@ public record GamblerSelectRoleC2SPacket(ResourceLocation roleId) implements Cus
         @Override
         public void receive(@NotNull GamblerSelectRoleC2SPacket payload,
                 ServerPlayNetworking.@NotNull Context context) {
-            final var player = context.player();
+            final var player = pro.fazeclan.river.stupid_express.modifier.split_personality.cca.SplitPersonalityComponent
+                    .resolveBodyActor(context.player());
             // 复用网络包
             SREGameWorldComponent gameCCA = SREGameWorldComponent.KEY.get(player.level());
             if (gameCCA.isRunning() && gameCCA.getGameMode().equals(SREGameModes.CUSTOM_SELECTED_MODE) && gameCCA.isRole(player, SpecialGameModeRoles.CUSTOM_PENDING)) {

@@ -1,9 +1,12 @@
 #version 150
 
 uniform sampler2D DiffuseSampler;
+uniform sampler2D DepthSampler;
+uniform mat4 ProjectionInv;
 uniform vec2 OutSize;
 uniform float Strength;
 uniform float Time;
+uniform float HandPass;
 
 in vec2 texCoord;
 out vec4 fragColor;
@@ -25,33 +28,58 @@ float noise2(vec2 p) {
     );
 }
 
-float fbm(vec2 p) {
-    float v = 0.0;
-    float a = 0.5;
-    for (int i = 0; i < 4; i++) {
-        v += a * noise2(p);
-        p = p * 2.07 + vec2(7.3, 13.1);
-        a *= 0.5;
-    }
-    return v;
-}
-
 float luma(vec3 c) {
     return dot(c, vec3(0.299, 0.587, 0.114));
 }
 
-float sobelEdge(vec2 uv, vec2 px) {
-    float tl = luma(texture(DiffuseSampler, uv + vec2(-px.x, -px.y)).rgb);
-    float t  = luma(texture(DiffuseSampler, uv + vec2( 0.0,  -px.y)).rgb);
-    float tr = luma(texture(DiffuseSampler, uv + vec2( px.x, -px.y)).rgb);
-    float l  = luma(texture(DiffuseSampler, uv + vec2(-px.x,  0.0 )).rgb);
-    float r  = luma(texture(DiffuseSampler, uv + vec2( px.x,  0.0 )).rgb);
-    float bl = luma(texture(DiffuseSampler, uv + vec2(-px.x,  px.y)).rgb);
-    float b  = luma(texture(DiffuseSampler, uv + vec2( 0.0,   px.y)).rgb);
-    float br = luma(texture(DiffuseSampler, uv + vec2( px.x,  px.y)).rgb);
-    float gx = -tl - 2.0 * l - bl + tr + 2.0 * r + br;
-    float gy = -tl - 2.0 * t - tr + bl + 2.0 * b + br;
-    return sqrt(gx * gx + gy * gy);
+float sampleDepth(vec2 uv) {
+    return texture(DepthSampler, clamp(uv, vec2(0.001), vec2(0.999))).r;
+}
+
+vec3 reconstructView(vec2 uv, float depth) {
+    vec4 clipPos = vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
+    vec4 viewPos = ProjectionInv * clipPos;
+    return viewPos.xyz / max(abs(viewPos.w), 0.0001);
+}
+
+float viewDist(vec2 uv, float depth) {
+    if (depth >= 0.9992 || depth <= 0.0005) {
+        return 120.0;
+    }
+    return length(reconstructView(uv, depth));
+}
+
+float gongbiOutline(vec2 uv, vec2 px, float centerDepth, float centerDist) {
+    if (centerDepth >= 0.9992) {
+        return 0.0;
+    }
+    vec2 uvR = clamp(uv + vec2(px.x * 1.1, 0.0), vec2(0.001), vec2(0.999));
+    vec2 uvL = clamp(uv - vec2(px.x * 1.1, 0.0), vec2(0.001), vec2(0.999));
+    vec2 uvU = clamp(uv + vec2(0.0, px.y * 1.1), vec2(0.001), vec2(0.999));
+    vec2 uvD = clamp(uv - vec2(0.0, px.y * 1.1), vec2(0.001), vec2(0.999));
+
+    float dR = viewDist(uvR, sampleDepth(uvR));
+    float dL = viewDist(uvL, sampleDepth(uvL));
+    float dU = viewDist(uvU, sampleDepth(uvU));
+    float dD = viewDist(uvD, sampleDepth(uvD));
+
+    float depthJump = max(max(abs(centerDist - dR), abs(centerDist - dL)),
+                          max(abs(centerDist - dU), abs(centerDist - dD)));
+    float relThreshold = max(0.34, centerDist * 0.07);
+    float silEdge = smoothstep(relThreshold, relThreshold * 2.2, depthJump);
+
+    vec3 pC = reconstructView(uv, centerDepth);
+    vec3 pR = reconstructView(uvR, sampleDepth(uvR));
+    vec3 pU = reconstructView(uvU, sampleDepth(uvU));
+    vec3 pL = reconstructView(uvL, sampleDepth(uvL));
+    vec3 pD = reconstructView(uvD, sampleDepth(uvD));
+    vec3 nC = normalize(cross(pR - pC, pU - pC));
+    vec3 nOpp = normalize(cross(pC - pL, pC - pD));
+    float crease = 1.0 - clamp(dot(nC, nOpp), -1.0, 1.0);
+    float normalEdge = smoothstep(0.40, 0.88, crease) * 0.58;
+
+    float distFade = 1.0 - smoothstep(24.0, 54.0, centerDist);
+    return clamp(max(silEdge, normalEdge) * distFade, 0.0, 1.0);
 }
 
 void main() {
@@ -61,65 +89,70 @@ void main() {
         return;
     }
 
-    vec2 px = 1.0 / max(OutSize, vec2(1.0));
-    vec2 fragPx = texCoord * OutSize;
-
-    // 1. 宣纸纤维肌理（古绢熟宣底色）
-    float fiber1 = noise2(fragPx * 0.24);
-    float fiber2 = noise2(fragPx * 0.72 + vec2(19.4, 7.1));
-    vec3 xuanPaper = vec3(0.955, 0.912, 0.812) * (0.95 + 0.05 * fiber1 + 0.03 * (fiber2 - 0.5));
-
-    // 2. 横向皴擦晕染滤波（传统国画水平皴笔与渲染）
-    vec3 wash = (
-        texture(DiffuseSampler, clamp(texCoord, vec2(0.001), vec2(0.999))).rgb * 2.0 +
-        texture(DiffuseSampler, clamp(texCoord + vec2( 1.6, 0.3) * px, vec2(0.001), vec2(0.999))).rgb +
-        texture(DiffuseSampler, clamp(texCoord + vec2(-1.6, -0.3) * px, vec2(0.001), vec2(0.999))).rgb +
-        texture(DiffuseSampler, clamp(texCoord + vec2( 3.2, 0.0) * px, vec2(0.001), vec2(0.999))).rgb * 0.7 +
-        texture(DiffuseSampler, clamp(texCoord + vec2(-3.2, 0.0) * px, vec2(0.001), vec2(0.999))).rgb * 0.7
-    ) / 5.4;
-
-    // 3. 青绿山水矿彩谐调：石青（蓝）、石绿（青绿）、赭石（暖褐）、朱砂（红调）
-    float lum = luma(wash);
-    float cyanBlueWeight = clamp((wash.b - wash.r) * 1.9 + 0.25, 0.0, 1.0);
-    float greenWeight = clamp((wash.g - wash.r * 0.7) * 1.8, 0.0, 1.0);
-    float warmWeight = clamp((wash.r - wash.b) * 1.6, 0.0, 1.0);
-
-    vec3 shiQing = vec3(0.16, 0.44, 0.56);   // 石青
-    vec3 shiLv   = vec3(0.24, 0.58, 0.48);   // 石绿
-    vec3 zheShi  = vec3(0.68, 0.47, 0.28);   // 赭石
-    vec3 zhuSha  = vec3(0.76, 0.24, 0.18);   // 朱砂点缀
-
-    vec3 mineralTarget = mix(zheShi, shiLv, greenWeight);
-    mineralTarget = mix(mineralTarget, shiQing, cyanBlueWeight * 0.75);
-    if (warmWeight > 0.45 && wash.r > wash.g * 1.35) {
-        mineralTarget = mix(mineralTarget, zhuSha, 0.65);
+    float centerDepth = sampleDepth(texCoord);
+    if (HandPass > 0.5 && centerDepth >= 0.9992) {
+        fragColor = orig;
+        return;
     }
 
-    // 保留部分原色阶，与青绿矿彩融合后再转入熟宣纸水彩明度
-    vec3 pigment = mix(wash, mineralTarget * (0.45 + 0.95 * lum), 0.56);
-    float pigmentTone = smoothstep(0.04, 0.92, lum);
-    // 高光向宣纸留白退让
-    vec3 painted = mix(pigment, xuanPaper, smoothstep(0.64, 0.96, pigmentTone) * 0.78);
-    // 暗部不过死黑，保留松烟墨韵
-    painted = max(painted, vec3(0.08, 0.10, 0.11));
+    vec2 px = 1.0 / max(OutSize, vec2(1.0));
+    vec2 fragPx = texCoord * OutSize;
+    float dist = viewDist(texCoord, centerDepth);
+    bool isSky = centerDepth >= 0.9992;
 
-    // 4. 松烟墨线勾勒 + 飞白笔意
-    float brushNoise = 0.62 + 0.55 * fbm(fragPx * 0.06);
-    float edge = sobelEdge(texCoord, px * 1.15) * brushNoise;
-    float inkLine = smoothstep(0.15, 0.36, edge);
-    vec3 pineInk = vec3(0.10, 0.11, 0.12);
-    painted = mix(painted, pineInk, inkLine * 0.80);
+    // 1. 细腻古绢熟宣纹理
+    float silkGrain = noise2(fragPx * 0.30) * 0.6 + noise2(fragPx * 0.85) * 0.4;
+    vec3 warmSilk = vec3(0.955, 0.922, 0.838) * (0.985 + 0.024 * silkGrain);
 
-    // 5. 流动云岚（浅淡古风雾气横穿留白处）
-    float mist = fbm(vec2(texCoord.x * 3.8 - Time * 0.035, texCoord.y * 5.2 + 1.7));
-    float mistBand = smoothstep(0.45, 0.85, mist) * (1.0 - abs(texCoord.y - 0.56) * 1.4);
-    painted = mix(painted, xuanPaper, clamp(mistBand, 0.0, 0.35));
+    // 2. 极轻保边柔化（告别重影模糊）
+    vec3 cR = texture(DiffuseSampler, clamp(texCoord + vec2(px.x * 0.75, 0.0), vec2(0.001), vec2(0.999))).rgb;
+    vec3 cL = texture(DiffuseSampler, clamp(texCoord - vec2(px.x * 0.75, 0.0), vec2(0.001), vec2(0.999))).rgb;
+    vec3 cU = texture(DiffuseSampler, clamp(texCoord + vec2(0.0, px.y * 0.75), vec2(0.001), vec2(0.999))).rgb;
+    vec3 cD = texture(DiffuseSampler, clamp(texCoord - vec2(0.0, px.y * 0.75), vec2(0.001), vec2(0.999))).rgb;
+    vec3 baseCol = (orig.rgb * 4.0 + cR + cL + cU + cD) / 8.0;
 
-    // 6. 古画画轴四边微晕旧黄边缘
+    float lum = luma(baseCol);
+
+    // 3. 连续平滑的《千里江山》青绿矿彩调色（无硬跳变分支）
+    float blueW = smoothstep(-0.08, 0.24, baseCol.b - baseCol.r);
+    float greenW = smoothstep(-0.04, 0.22, baseCol.g - baseCol.r * 0.82);
+    float warmW = smoothstep(0.02, 0.30, baseCol.r - baseCol.b);
+    float redW = smoothstep(0.08, 0.35, baseCol.r - max(baseCol.g, baseCol.b));
+
+    vec3 shiQing = vec3(0.20, 0.48, 0.58); // 石青
+    vec3 shiLv   = vec3(0.26, 0.56, 0.45); // 石绿
+    vec3 zheShi  = vec3(0.72, 0.54, 0.32); // 赭石
+    vec3 zhuSha  = vec3(0.78, 0.28, 0.22); // 朱砂
+
+    vec3 mineral = mix(vec3(0.48, 0.52, 0.46), zheShi, warmW);
+    mineral = mix(mineral, shiLv, greenW * 0.78);
+    mineral = mix(mineral, shiQing, blueW * 0.78);
+    mineral = mix(mineral, zhuSha, redW * 0.75);
+
+    // 将矿彩按原画面明度柔和融入，保留人物与物品原本辨识度
+    vec3 shadedMineral = mineral * (0.32 + 0.92 * lum);
+    vec3 painted = mix(baseCol, shadedMineral, isSky ? 0.32 : 0.40);
+
+    // 亮部点缀温润熟绢暖意，暗部维持清润松烟底色
+    painted = mix(painted, painted * vec3(1.03, 1.00, 0.93) + warmSilk * 0.05, smoothstep(0.45, 0.95, lum) * 0.45);
+
+    // 4. 纤细工笔游丝墨线
+    float outline = gongbiOutline(texCoord, px, centerDepth, dist);
+    vec3 pineInk = vec3(0.11, 0.12, 0.13);
+    painted = mix(painted, pineInk, outline * 0.44);
+
+    // 5. 基于真实景深的远山青黛云岚（不遮挡近景与室内）
+    if (HandPass < 0.5) {
+        float drift = noise2(vec2(texCoord.x * 3.5 - Time * 0.02, texCoord.y * 4.0 + 1.3));
+        vec3 mountainMist = mix(vec3(0.68, 0.80, 0.78), warmSilk, 0.55);
+        float mistDepth = isSky ? 0.22 : smoothstep(26.0, 64.0, dist) * 0.44;
+        painted = mix(painted, mountainMist, mistDepth * (0.55 + 0.45 * drift));
+    }
+
+    // 6. 雅致画轴四边微暖收边
     vec2 centered = (texCoord - 0.5) * 2.0;
-    float scrollVignette = smoothstep(0.65, 1.32, length(centered));
-    vec3 agedRim = vec3(0.76, 0.67, 0.49);
-    painted = mix(painted, painted * agedRim, scrollVignette * 0.42);
+    float scrollVignette = smoothstep(0.78, 1.38, length(centered));
+    painted = mix(painted, painted * vec3(0.86, 0.80, 0.68), scrollVignette * 0.24);
 
     fragColor = vec4(mix(orig.rgb, clamp(painted, 0.0, 1.0), Strength), orig.a);
 }

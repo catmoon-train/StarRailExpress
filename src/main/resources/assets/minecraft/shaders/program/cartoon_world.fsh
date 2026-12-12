@@ -1,86 +1,89 @@
 #version 150
 
 uniform sampler2D DiffuseSampler;
+uniform sampler2D DepthSampler;
+uniform mat4 ProjectionInv;
 uniform vec2 OutSize;
 uniform float Strength;
 uniform float Time;
+uniform float HandPass;
 
 in vec2 texCoord;
 out vec4 fragColor;
-
-float hash21(vec2 p) {
-    p = fract(p * vec2(127.1, 311.7));
-    p += dot(p, p + 34.23);
-    return fract(p.x * p.y);
-}
-
-float noise2(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(
-        mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
-        mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
-        f.y
-    );
-}
 
 float luma(vec3 c) {
     return dot(c, vec3(0.299, 0.587, 0.114));
 }
 
-// 感知色彩差异（同时捕捉亮度边与同亮度色块边，保证手持物品与方块纹理都有可爱轮廓）
-float colorDiff(vec3 a, vec3 b) {
-    vec3 d = a - b;
-    return length(d * vec3(1.15, 1.25, 1.05));
+float sampleDepth(vec2 uv) {
+    return texture(DepthSampler, clamp(uv, vec2(0.001), vec2(0.999))).r;
 }
 
-float scharrEdge(vec2 uv, vec2 px) {
-    vec3 c00 = texture(DiffuseSampler, uv + vec2(-px.x, -px.y)).rgb;
-    vec3 c10 = texture(DiffuseSampler, uv + vec2( 0.0,  -px.y)).rgb;
-    vec3 c20 = texture(DiffuseSampler, uv + vec2( px.x, -px.y)).rgb;
-    vec3 c01 = texture(DiffuseSampler, uv + vec2(-px.x,  0.0 )).rgb;
-    vec3 c21 = texture(DiffuseSampler, uv + vec2( px.x,  0.0 )).rgb;
-    vec3 c02 = texture(DiffuseSampler, uv + vec2(-px.x,  px.y)).rgb;
-    vec3 c12 = texture(DiffuseSampler, uv + vec2( 0.0,   px.y)).rgb;
-    vec3 c22 = texture(DiffuseSampler, uv + vec2( px.x,  px.y)).rgb;
-
-    vec3 gx = -3.0 * c00 - 10.0 * c01 - 3.0 * c02 + 3.0 * c20 + 10.0 * c21 + 3.0 * c22;
-    vec3 gy = -3.0 * c00 - 10.0 * c10 - 3.0 * c20 + 3.0 * c02 + 10.0 * c12 + 3.0 * c22;
-    return length(gx) * 0.065 + length(gy) * 0.065;
+vec3 reconstructView(vec2 uv, float depth) {
+    vec4 clipPos = vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
+    vec4 viewPos = ProjectionInv * clipPos;
+    return viewPos.xyz / max(abs(viewPos.w), 0.0001);
 }
 
-// 保边柔肤滤波：把像素方块/物品锐角噪点抚平成软萌插画质感
-vec3 bilateralSmooth(vec2 uv, vec2 px, vec3 center) {
-    vec3 sum = center * 2.2;
-    float wSum = 2.2;
-    const vec2 offs[8] = vec2[8](
-        vec2( 1.2,  0.0), vec2(-1.2,  0.0), vec2(0.0,  1.2), vec2(0.0, -1.2),
-        vec2( 1.8,  1.8), vec2(-1.8,  1.8), vec2(1.8, -1.8), vec2(-1.8, -1.8)
+float viewDist(vec2 uv, float depth) {
+    if (depth >= 0.9992 || depth <= 0.0005) {
+        return 120.0;
+    }
+    return length(reconstructView(uv, depth));
+}
+
+// 轻量保边平滑：只抚平微小像素噪点，完整保留文字与五官细节
+vec3 gentleSmooth(vec2 uv, vec2 px, vec3 center) {
+    vec3 sum = center * 2.5;
+    float wSum = 2.5;
+    const vec2 offs[4] = vec2[4](
+        vec2( 0.9,  0.0), vec2(-0.9,  0.0),
+        vec2( 0.0,  0.9), vec2( 0.0, -0.9)
     );
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < 4; i++) {
         vec3 s = texture(DiffuseSampler, clamp(uv + offs[i] * px, vec2(0.001), vec2(0.999))).rgb;
-        float cd = colorDiff(center, s);
-        float w = exp(-cd * cd * 22.0);
+        float d = length(center - s);
+        float w = exp(-d * d * 36.0);
         sum += s * w;
         wSum += w;
     }
     return sum / wSum;
 }
 
-// 4-point 闪亮马卡龙星光点缀（出现在高光光源/玻璃/晶莹物品附近）
-float cuteStarSparkle(vec2 fragCoord, float time) {
-    float cellSize = 44.0;
-    vec2 cell = floor(fragCoord / cellSize);
-    float seed = hash21(cell + 17.3);
-    if (seed < 0.86) return 0.0;
-    vec2 local = fract(fragCoord / cellSize) - 0.5;
-    vec2 jitter = vec2(hash21(cell + 1.9), hash21(cell + 4.7)) - 0.5;
-    vec2 d = (local - jitter * 0.45) * cellSize;
-    float crossArm = exp(-abs(d.x) * 0.75) * exp(-abs(d.y) * 0.18)
-                   + exp(-abs(d.y) * 0.75) * exp(-abs(d.x) * 0.18);
-    float twinkle = pow(0.5 + 0.5 * sin(time * (2.6 + seed * 3.0) + seed * 31.0), 3.0);
-    return clamp(crossArm * 0.48 * twinkle, 0.0, 1.0);
+// 基于真实几何深度与法线的干净动画轮廓线
+float geometricEdge(vec2 uv, vec2 px, float centerDepth, float centerDist) {
+    if (centerDepth >= 0.9992) {
+        return 0.0;
+    }
+    vec2 uvR = clamp(uv + vec2(px.x * 1.15, 0.0), vec2(0.001), vec2(0.999));
+    vec2 uvL = clamp(uv - vec2(px.x * 1.15, 0.0), vec2(0.001), vec2(0.999));
+    vec2 uvU = clamp(uv + vec2(0.0, px.y * 1.15), vec2(0.001), vec2(0.999));
+    vec2 uvD = clamp(uv - vec2(0.0, px.y * 1.15), vec2(0.001), vec2(0.999));
+
+    float dR = viewDist(uvR, sampleDepth(uvR));
+    float dL = viewDist(uvL, sampleDepth(uvL));
+    float dU = viewDist(uvU, sampleDepth(uvU));
+    float dD = viewDist(uvD, sampleDepth(uvD));
+
+    float depthJump = max(max(abs(centerDist - dR), abs(centerDist - dL)),
+                          max(abs(centerDist - dU), abs(centerDist - dD)));
+    float relThreshold = max(0.32, centerDist * 0.065);
+    float silEdge = smoothstep(relThreshold, relThreshold * 2.1, depthJump);
+
+    // 法线折角检测：只在真实 3D 棱角处勾线，不描平坦墙面的纹理砖缝
+    vec3 pC = reconstructView(uv, centerDepth);
+    vec3 pR = reconstructView(uvR, sampleDepth(uvR));
+    vec3 pU = reconstructView(uvU, sampleDepth(uvU));
+    vec3 pL = reconstructView(uvL, sampleDepth(uvL));
+    vec3 pD = reconstructView(uvD, sampleDepth(uvD));
+
+    vec3 nC = normalize(cross(pR - pC, pU - pC));
+    vec3 nOpp = normalize(cross(pC - pL, pC - pD));
+    float crease = 1.0 - clamp(dot(nC, nOpp), -1.0, 1.0);
+    float normalEdge = smoothstep(0.38, 0.85, crease) * 0.72;
+
+    float distFade = 1.0 - smoothstep(22.0, 52.0, centerDist);
+    return clamp(max(silEdge, normalEdge) * distFade, 0.0, 1.0);
 }
 
 void main() {
@@ -90,67 +93,49 @@ void main() {
         return;
     }
 
-    vec2 px = 1.0 / max(OutSize, vec2(1.0));
-    vec2 fragPx = texCoord * OutSize;
+    float centerDepth = sampleDepth(texCoord);
+    if (HandPass > 0.5 && centerDepth >= 0.9992) {
+        fragColor = orig;
+        return;
+    }
 
-    // 1. 柔萌保边平滑
-    vec3 smoothCol = bilateralSmooth(texCoord, px, orig.rgb);
+    vec2 px = 1.0 / max(OutSize, vec2(1.0));
+    float dist = viewDist(texCoord, centerDepth);
+    bool isSky = centerDepth >= 0.9992;
+
+    // 1. 轻度保边柔化
+    vec3 smoothCol = gentleSmooth(texCoord, px, orig.rgb);
     float lum = luma(smoothCol);
 
-    // 2. 柔滑 4 阶赛璐珞萌系明暗分层（杜绝死黑阴影，使用薰衣草紫暖阴影 + 奶油粉高光）
-    float band1 = smoothstep(0.16, 0.24, lum);
-    float band2 = smoothstep(0.42, 0.50, lum);
-    float band3 = smoothstep(0.72, 0.80, lum);
-    float celLum = 0.20 + band1 * 0.24 + band2 * 0.28 + band3 * 0.26;
-    float lumScale = celLum / max(lum, 0.04);
+    // 2. 清新赛璐珞明暗阶调（不抬死灰、保留深浅立体感）
+    float band1 = smoothstep(0.10, 0.17, lum);
+    float band2 = smoothstep(0.34, 0.43, lum);
+    float band3 = smoothstep(0.66, 0.76, lum);
+    float celLum = 0.06 + band1 * 0.24 + band2 * 0.34 + band3 * 0.32;
+    float targetLum = mix(lum, celLum, isSky ? 0.14 : 0.34);
+    float lumRatio = clamp(targetLum / max(lum, 0.025), 0.72, 1.38);
 
-    vec3 huePreserved = smoothCol * mix(1.0, lumScale, 0.58);
-    // 阴影染柔和薰衣草粉紫，亮部染暖奶油杏色
-    vec3 shadowTint = mix(huePreserved, huePreserved * vec3(0.94, 0.88, 1.08) + vec3(0.05, 0.02, 0.08),
-                          (1.0 - band1) * 0.65);
-    vec3 highlightTint = shadowTint + vec3(0.05, 0.035, 0.015) * band3;
+    vec3 celCol = smoothCol * lumRatio;
+    // 阴影微带清透青蓝调，日光亮部微暖奶油高光
+    float shadowMask = (1.0 - band1) * smoothstep(0.01, 0.08, lum);
+    celCol = mix(celCol, celCol * vec3(0.92, 0.96, 1.06), shadowMask * 0.45);
+    celCol += vec3(0.032, 0.024, 0.010) * band3 * (isSky ? 0.35 : 0.75);
 
-    // 3. 马卡龙糖果色饱和度提振
-    float finalLum = luma(highlightTint);
-    vec3 vibrant = mix(vec3(finalLum), highlightTint, 1.24);
-    vibrant = clamp(vibrant + vec3(0.025, 0.015, 0.03), 0.0, 1.0);
+    // 3. 明快动画饱和度与柔和色调映射（防止过曝刺眼）
+    float celL = luma(celCol);
+    vec3 vibrant = mix(vec3(celL), celCol, isSky ? 1.12 : 1.18);
+    vibrant = vibrant / (1.0 + 0.08 * max(vibrant, vec3(0.0))) * 1.06;
 
-    // 4. 柔和糖果漫反射高光光晕
-    vec3 bloomTap = (
-        texture(DiffuseSampler, clamp(texCoord + vec2(3.5, 0.0) * px, vec2(0.001), vec2(0.999))).rgb +
-        texture(DiffuseSampler, clamp(texCoord - vec2(3.5, 0.0) * px, vec2(0.001), vec2(0.999))).rgb +
-        texture(DiffuseSampler, clamp(texCoord + vec2(0.0, 3.5) * px, vec2(0.001), vec2(0.999))).rgb +
-        texture(DiffuseSampler, clamp(texCoord - vec2(0.0, 3.5) * px, vec2(0.001), vec2(0.999))).rgb
-    ) * 0.25;
-    float bloomMask = smoothstep(0.68, 0.96, luma(bloomTap));
-    vibrant += bloomTap * bloomMask * 0.22;
+    // 4. 远景轻盈晴空薄雾
+    if (HandPass < 0.5 && !isSky) {
+        float fog = smoothstep(42.0, 96.0, dist) * 0.14;
+        vibrant = mix(vibrant, vec3(0.76, 0.87, 0.98), fog);
+    }
 
-    // 亮部点缀灵动 4 角星光
-    float sparkle = cuteStarSparkle(fragPx, Time) * smoothstep(0.66, 0.95, lum);
-    vibrant = mix(vibrant, vec3(1.0, 0.96, 0.98), sparkle * 0.72);
+    // 5. 干净的几何轮廓描边（无抖动、无满屏乱线）
+    float edge = geometricEdge(texCoord, px, centerDepth, dist);
+    vec3 inkCol = mix(vec3(0.07, 0.06, 0.10), smoothCol * 0.28, 0.42);
+    vec3 cartoon = mix(vibrant, inkCol, edge * 0.76);
 
-    // 5. 灵动手绘彩色描边（6fps 动画手绘颤动 + 笔触粗细呼吸 + 双尺度轮廓检测）
-    float boilTick = floor(Time * 6.0);
-    vec2 wobble = vec2(
-        noise2(fragPx * 0.085 + vec2(boilTick * 0.73, 1.9)) - 0.5,
-        noise2(fragPx * 0.085 + vec2(3.1, boilTick * 0.91)) - 0.5
-    ) * px * 0.85;
-    vec2 lineUv = clamp(texCoord + wobble, vec2(0.002), vec2(0.998));
-
-    float edgeFine = scharrEdge(lineUv, px * 0.85);
-    float edgeBold = scharrEdge(lineUv, px * 1.65);
-    float strokeWeight = 0.78 + 0.44 * noise2(fragPx * 0.045 + vec2(boilTick * 0.25));
-    float rawEdge = max(edgeFine * 0.95, edgeBold * 0.78) * strokeWeight;
-    float outline = smoothstep(0.24, 0.48, rawEdge);
-
-    // 灵动彩色可可紫墨线（比死黑更软萌，且随物体固有色微调）
-    vec3 warmInk = mix(vec3(0.24, 0.14, 0.28), smoothCol * 0.34, 0.42);
-    vec3 cartoonCol = mix(vibrant, warmInk, outline * 0.84);
-
-    // 极轻柔的奶油光晕暗角，增强插画感
-    vec2 centered = texCoord - 0.5;
-    float vignette = dot(centered, centered);
-    cartoonCol = mix(cartoonCol, cartoonCol + vec3(0.06, 0.03, 0.07), smoothstep(0.25, 0.65, vignette) * 0.25);
-
-    fragColor = vec4(mix(orig.rgb, clamp(cartoonCol, 0.0, 1.0), Strength), orig.a);
+    fragColor = vec4(mix(orig.rgb, clamp(cartoon, 0.0, 1.0), Strength), orig.a);
 }

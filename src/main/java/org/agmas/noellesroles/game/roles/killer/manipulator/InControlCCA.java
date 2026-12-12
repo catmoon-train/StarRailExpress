@@ -17,7 +17,9 @@ package org.agmas.noellesroles.game.roles.killer.manipulator;
 
 import io.wifi.starrailexpress.api.RoleComponent;
 import io.wifi.starrailexpress.api.RoleSkill;
+import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.data.RoleData;
+import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.content.item.KnifeItem;
 import io.wifi.starrailexpress.event.AllowPlayerDeathWithKiller;
 import io.wifi.starrailexpress.game.GameConstants;
@@ -25,6 +27,7 @@ import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.index.tag.TMMItemTags;
 import io.wifi.starrailexpress.network.original.GunShootPayload;
 import io.wifi.starrailexpress.network.original.KnifeStabPayload;
+import io.wifi.starrailexpress.util.PlayerStaminaGetter;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -42,6 +45,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
@@ -57,6 +61,8 @@ import org.ladysnake.cca.api.v3.component.ComponentKey;
 import org.ladysnake.cca.api.v3.component.ComponentRegistry;
 import org.ladysnake.cca.api.v3.component.tick.ServerTickingComponent;
 import pro.fazeclan.river.stupid_express.modifier.split_personality.cca.SplitPersonalityComponent;
+import pro.fazeclan.river.stupid_express.network.SplitPersonalityInteractC2SPacket;
+import pro.fazeclan.river.stupid_express.network.SplitPersonalityMoveC2SPacket;
 
 import java.util.Set;
 import java.util.UUID;
@@ -107,6 +113,11 @@ public class InControlCCA implements RoleComponent, ServerTickingComponent {
     private int pendingSlot = -1;
     private int jumpCooldown = 0;
 
+    // ==================== 双重人格客户端预测校验状态 ====================
+    private int lastClientMoveSeq = -1;
+    private int moveFreshTicks = 0;
+    private Vec3 lastAuthEndPos = null;
+
     // ==================== 防虚空（仅 MANIPULATOR 模式）：最近安全落点 ====================
     private boolean hasSafePos = false;
     private double safeX, safeY, safeZ;
@@ -151,6 +162,9 @@ public class InControlCCA implements RoleComponent, ServerTickingComponent {
         this.inputFreshTicks = 0;
         this.pendingSlot = -1;
         this.jumpCooldown = 0;
+        this.lastClientMoveSeq = -1;
+        this.moveFreshTicks = 0;
+        this.lastAuthEndPos = null;
     }
 
     public boolean isControlledBy(UUID uuid) {
@@ -180,6 +194,7 @@ public class InControlCCA implements RoleComponent, ServerTickingComponent {
         resetTransientInputs();
         this.inputYaw = player.getYRot();
         this.inputPitch = player.getXRot();
+        this.lastAuthEndPos = player.position();
         sync();
     }
 
@@ -228,6 +243,238 @@ public class InControlCCA implements RoleComponent, ServerTickingComponent {
 
     public void applyControlInput(int bits, float yaw, float pitch) {
         applyControlInput(bits, yaw, pitch, -1);
+    }
+
+    private static float readStamina(ServerPlayer sp) {
+        return sp instanceof PlayerStaminaGetter sg ? sg.starrailexpress$getStamina() : -1f;
+    }
+
+    private static boolean hasEnoughStaminaToSprint(ServerPlayer sp) {
+        if (sp.hasEffect(ModEffects.MOVE_BANED) || ModEffects.hasInfiniteStamina(sp)) {
+            return !sp.hasEffect(ModEffects.MOVE_BANED);
+        }
+        SREGameWorldComponent gw = SREGameWorldComponent.KEY.get(sp.level());
+        SRERole role = gw != null ? gw.getRole(sp) : null;
+        if (role == null || role.getMaxSprintTime(sp) == Integer.MAX_VALUE) {
+            return true;
+        }
+        return !(sp instanceof PlayerStaminaGetter sg) || sg.starrailexpress$getStamina() > 0.0f;
+    }
+
+    private void sendCorrectionToController(ServerPlayer sp, int ackSeq) {
+        ServerPlayer ctrl = controller();
+        if (ctrl == null) {
+            return;
+        }
+        Vec3 v = sp.getDeltaMovement();
+        ServerPlayNetworking.send(ctrl, new RemoteControlHostSyncS2CPacket(
+                sp.getX(), sp.getY(), sp.getZ(),
+                v.x, v.y, v.z,
+                sp.getYRot(), sp.getXRot(),
+                sp.isShiftKeyDown(), sp.isSprinting(),
+                sp.getInventory().selected,
+                ackSeq, true, readStamina(sp)));
+    }
+
+    /**
+     * 接收并校验副人格客户端的本地预测移动状态（主线程执行）。
+     */
+    public void applyPredictedMove(ServerPlayer sp, SplitPersonalityMoveC2SPacket pkt) {
+        if (!isControlling || mode != ControlMode.SPLIT_PERSONALITY || sp == null) {
+            return;
+        }
+        if (!Double.isFinite(pkt.x()) || !Double.isFinite(pkt.y()) || !Double.isFinite(pkt.z())
+                || !Double.isFinite(pkt.vx()) || !Double.isFinite(pkt.vy()) || !Double.isFinite(pkt.vz())
+                || !Float.isFinite(pkt.yaw()) || !Float.isFinite(pkt.pitch())) {
+            sendCorrectionToController(sp, pkt.seq());
+            return;
+        }
+        if (lastClientMoveSeq >= 0 && pkt.seq() <= lastClientMoveSeq && (lastClientMoveSeq - pkt.seq()) < 1000) {
+            return;
+        }
+
+        // 若上次 tick 结束到本包到达期间宿主体被外部传送/击退，先纠偏控制端
+        if (lastAuthEndPos != null && sp.position().distanceToSqr(lastAuthEndPos) > 0.25) {
+            lastClientMoveSeq = pkt.seq();
+            lastAuthEndPos = sp.position();
+            sendCorrectionToController(sp, pkt.seq());
+            return;
+        }
+
+        float clampedPitch = Mth.clamp(pkt.pitch(), -90.0f, 90.0f);
+        this.inputYaw = pkt.yaw();
+        this.inputPitch = clampedPitch;
+        this.inputBits = pkt.movementBits();
+        this.moveFreshTicks = 6;
+        this.lastClientMoveSeq = pkt.seq();
+
+        sp.setYRot(pkt.yaw());
+        sp.setYHeadRot(pkt.yaw());
+        sp.setXRot(clampedPitch);
+
+        if (pkt.selectedSlot() >= 0 && pkt.selectedSlot() < 9 && sp.getInventory().selected != pkt.selectedSlot()) {
+            sp.getInventory().selected = pkt.selectedSlot();
+            sp.connection.send(new ClientboundSetCarriedItemPacket(pkt.selectedSlot()));
+        }
+
+        boolean moveBaned = sp.hasEffect(ModEffects.MOVE_BANED);
+        boolean sneak = !moveBaned && pkt.sneaking();
+        boolean sprint = !moveBaned && pkt.sprinting() && !sneak && !sp.isUsingItem() && hasEnoughStaminaToSprint(sp);
+        sp.setShiftKeyDown(sneak);
+        sp.setSprinting(sprint);
+
+        boolean useHeld = (pkt.movementBits() & ManipulatorControlInputC2SPacket.BIT_USE) != 0;
+        if (!useHeld) {
+            if (sp.isUsingItem()) {
+                sp.releaseUsingItem();
+            }
+            if (sp.getMainHandItem().is(pro.fazeclan.river.stupid_express.constants.SEItems.FLAMETHROWER)) {
+                unregisterFlameWatcher(sp);
+            }
+        }
+
+        if (moveBaned) {
+            lastAuthEndPos = sp.position();
+            if (sp.distanceToSqr(pkt.x(), pkt.y(), pkt.z()) > 0.04) {
+                sendCorrectionToController(sp, pkt.seq());
+            }
+            return;
+        }
+
+        Vec3 before = sp.position();
+        Vec3 reqDelta = new Vec3(pkt.x() - before.x, pkt.y() - before.y, pkt.z() - before.z);
+        double horizDistSqr = reqDelta.x * reqDelta.x + reqDelta.z * reqDelta.z;
+        float speed = Math.max(0.15f, sp.getSpeed());
+        double maxHoriz = speed * 12.0 + 0.85;
+        if (horizDistSqr > maxHoriz * maxHoriz || reqDelta.y > 1.65 || reqDelta.y < -4.5) {
+            lastAuthEndPos = before;
+            sendCorrectionToController(sp, pkt.seq());
+            return;
+        }
+
+        sp.move(MoverType.SELF, reqDelta);
+        Vec3 actual = sp.position();
+        sp.setDeltaMovement(pkt.vx(), pkt.vy(), pkt.vz());
+        sp.setOnGround(actual.y < before.y ? sp.onGround() : pkt.onGround());
+        sp.hasImpulse = true;
+
+        if (sp.onGround() || sp.isInWater() || sp.onClimbable()) {
+            sp.fallDistance = 0f;
+        } else if (actual.y < before.y) {
+            sp.fallDistance += (float) (before.y - actual.y);
+        }
+        sp.checkInsideBlocks();
+
+        lastAuthEndPos = actual;
+
+        // 宿主体发生碰撞阻挡导致偏差超过 0.3 格时通知客户端纠偏
+        if (actual.distanceToSqr(pkt.x(), pkt.y(), pkt.z()) > 0.09) {
+            sendCorrectionToController(sp, pkt.seq());
+        }
+    }
+
+    /**
+     * 处理副人格发送的精确方块/实体/物品交互及背包槽位操作。
+     */
+    public void handleRemoteInteract(ServerPlayer sp, SplitPersonalityInteractC2SPacket pkt) {
+        if (!isControlling || mode != ControlMode.SPLIT_PERSONALITY || sp == null || pkt == null) {
+            return;
+        }
+        float clampedPitch = Mth.clamp(pkt.pitch(), -90.0f, 90.0f);
+        this.inputYaw = pkt.yaw();
+        this.inputPitch = clampedPitch;
+
+        switch (pkt.kind()) {
+            case USE_BLOCK -> {
+                sp.setYRot(pkt.yaw());
+                sp.setYHeadRot(pkt.yaw());
+                sp.setXRot(clampedPitch);
+                if (sp.getEyePosition().distanceToSqr(Vec3.atCenterOf(pkt.blockPos())) > 49.0) {
+                    return;
+                }
+                InteractionHand hand = pkt.hand();
+                ItemStack held = sp.getItemInHand(hand);
+                InteractionResult blockRes = sp.gameMode.useItemOn(
+                        sp, sp.serverLevel(), held, hand, pkt.toBlockHitResult());
+                if (blockRes.consumesAction()) {
+                    sp.swing(hand, true);
+                    return;
+                }
+                if (hand == InteractionHand.MAIN_HAND
+                        && held.is(pro.fazeclan.river.stupid_express.constants.SEItems.FLAMETHROWER)) {
+                    pro.fazeclan.river.stupid_express.role.arsonist.FlamethrowerGun.tryUse(sp);
+                    registerFlameWatcher(sp);
+                    return;
+                }
+                if (!held.isEmpty() && !held.is(TMMItemTags.GUNS)) {
+                    InteractionResult itemRes = sp.gameMode.useItem(sp, sp.serverLevel(), held, hand);
+                    if (itemRes.consumesAction() && !(held.getItem() instanceof KnifeItem)) {
+                        sp.swing(hand, true);
+                    }
+                }
+            }
+            case USE_ENTITY -> {
+                sp.setYRot(pkt.yaw());
+                sp.setYHeadRot(pkt.yaw());
+                sp.setXRot(clampedPitch);
+                Entity target = pkt.entityId() >= 0 ? sp.serverLevel().getEntity(pkt.entityId()) : null;
+                InteractionHand hand = pkt.hand();
+                ItemStack held = sp.getItemInHand(hand);
+                if (target != null && sp.distanceToSqr(target) <= 36.0) {
+                    InteractionResult res = pkt.hasHitLocation()
+                            ? target.interactAt(sp, pkt.toHitVec(), hand)
+                            : InteractionResult.PASS;
+                    if (!res.consumesAction()) {
+                        res = sp.interactOn(target, hand);
+                    }
+                    if (res.consumesAction()) {
+                        sp.swing(hand, true);
+                        return;
+                    }
+                }
+                if (!held.isEmpty() && !held.is(TMMItemTags.GUNS)) {
+                    InteractionResult itemRes = sp.gameMode.useItem(sp, sp.serverLevel(), held, hand);
+                    if (itemRes.consumesAction() && !(held.getItem() instanceof KnifeItem)) {
+                        sp.swing(hand, true);
+                    }
+                }
+            }
+            case USE_ITEM -> {
+                sp.setYRot(pkt.yaw());
+                sp.setYHeadRot(pkt.yaw());
+                sp.setXRot(clampedPitch);
+                InteractionHand hand = pkt.hand();
+                ItemStack held = sp.getItemInHand(hand);
+                if (hand == InteractionHand.MAIN_HAND
+                        && held.is(pro.fazeclan.river.stupid_express.constants.SEItems.FLAMETHROWER)) {
+                    pro.fazeclan.river.stupid_express.role.arsonist.FlamethrowerGun.tryUse(sp);
+                    registerFlameWatcher(sp);
+                    return;
+                }
+                if (!held.isEmpty()) {
+                    InteractionResult itemRes = sp.gameMode.useItem(sp, sp.serverLevel(), held, hand);
+                    if (itemRes.consumesAction() && !(held.getItem() instanceof KnifeItem)) {
+                        sp.swing(hand, true);
+                    }
+                }
+            }
+            case INVENTORY_CLICK -> {
+                if (sp.hasEffect(ModEffects.INVENTORY_BANED)) {
+                    return;
+                }
+                int slotId = pkt.slotId();
+                if (slotId != -999 && (slotId < 0 || slotId >= sp.inventoryMenu.slots.size())) {
+                    return;
+                }
+                ClickType clickType = pkt.clickType();
+                sp.inventoryMenu.clicked(slotId, pkt.button(), clickType, sp);
+                sp.inventoryMenu.broadcastChanges();
+                ServerPlayer ctrl = controller();
+                if (ctrl != null) {
+                    SplitPersonalityComponent.KEY.get(sp).sendInventoryAndCooldownsToSecond(sp, ctrl, true);
+                }
+            }
+        }
     }
 
     /**
@@ -544,7 +791,7 @@ public class InControlCCA implements RoleComponent, ServerTickingComponent {
                 stopSplitPersonalityControl();
                 return;
             }
-            driveMovement(sp);
+            tickSplitPersonalityHost(sp);
             return;
         }
 
@@ -574,6 +821,35 @@ public class InControlCCA implements RoleComponent, ServerTickingComponent {
         if (controlTimer <= 0) {
             this.stopControlFromUpstream(true);
         }
+    }
+
+    private void tickSplitPersonalityHost(ServerPlayer sp) {
+        if (moveFreshTicks > 0) {
+            moveFreshTicks--;
+        } else {
+            sp.setShiftKeyDown(false);
+            sp.setSprinting(false);
+            if (!sp.onGround() && !sp.isNoGravity()) {
+                Vec3 v = sp.getDeltaMovement();
+                double vy = (v.y - 0.08) * 0.98;
+                sp.setDeltaMovement(v.x * 0.91, vy, v.z * 0.91);
+                sp.move(MoverType.SELF, sp.getDeltaMovement());
+            }
+        }
+
+        if (lastAuthEndPos != null && sp.position().distanceToSqr(lastAuthEndPos) > 0.25) {
+            sendCorrectionToController(sp, Math.max(0, lastClientMoveSeq));
+        }
+        lastAuthEndPos = sp.position();
+
+        Vec3 v = sp.getDeltaMovement();
+        ServerPlayNetworking.send(sp, new RemoteControlHostSyncS2CPacket(
+                sp.getX(), sp.getY(), sp.getZ(),
+                v.x, v.y, v.z,
+                sp.getYRot(), sp.getXRot(),
+                sp.isShiftKeyDown(), sp.isSprinting(),
+                sp.getInventory().selected,
+                0, false, readStamina(sp)));
     }
 
     /**

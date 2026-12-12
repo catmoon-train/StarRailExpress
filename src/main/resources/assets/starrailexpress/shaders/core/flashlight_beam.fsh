@@ -1,29 +1,34 @@
 #version 150
 
-uniform float Time;
-uniform float BeamRadius;
-uniform vec3 PrimaryColor;
-uniform vec3 SecondaryColor;
-uniform vec4 ColorModulator;
+uniform sampler2D DepthSampler;
+uniform sampler2D FrontDepthSampler;
+uniform mat4 InverseViewProjection;
+uniform vec3 BeamDirection;
+uniform vec2 BeamShape;
+uniform vec2 DepthScale;
 
-in vec2 vUv;
-in vec4 vColor;
-
+in vec2 texCoord;
 out vec4 fragColor;
 
 void main() {
-    vec2 centered = vUv * 2.0 - 1.0;
-    float dist = length(centered);
-    if (dist > 1.0) {
-        discard;
-    }
-    float core = exp(-dist * dist * 7.5);
-    float ring = smoothstep(0.72, 0.86, dist) * (1.0 - smoothstep(0.86, 1.0, dist));
-    float spokes = pow(abs(sin(atan(centered.y, centered.x) * 6.0 + Time * 1.4)), 18.0);
-    float pulse = 0.92 + 0.08 * sin(Time * 5.0 - dist * 8.0);
-    vec3 color = mix(PrimaryColor, SecondaryColor, core);
-    color += SecondaryColor * ring * 0.85;
-    color += PrimaryColor * spokes * (1.0 - dist) * 0.35;
-    float alpha = (core * 0.62 + ring * 0.55 + spokes * 0.12) * pulse * vColor.a;
-    fragColor = vec4(color, alpha) * ColorModulator;
+    vec2 uv = texCoord * DepthScale;
+    float depth = texture(DepthSampler, uv).r;
+    vec4 projected = InverseViewProjection * vec4(texCoord * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
+    vec3 surface = projected.xyz / projected.w;
+    vec3 normal = cross(dFdx(surface), dFdy(surface));
+    // 天空没有接收面；Iris 中比世界深度更近的像素属于手模等前景。
+    if (depth >= 1.0 || texture(FrontDepthSampler, uv).r + 0.00001 < depth) discard;
+
+    float along = dot(surface, BeamDirection);
+    if (along <= 0.2 || along >= BeamShape.y) discard;
+    float radial = length(surface - along * BeamDirection) / (along * BeamShape.x);
+    if (radial >= 1.0) discard;
+
+    float spill = 1.0 - smoothstep(0.35, 1.0, radial);
+    float hotspot = exp(-7.0 * radial * radial);
+    float rim = smoothstep(0.64, 0.78, radial) * (1.0 - smoothstep(0.78, 0.99, radial));
+    float incidence = abs(dot(normal, surface)) / max(length(normal) * length(surface), 0.000001);
+    float range = (1.0 - smoothstep(BeamShape.y * 0.62, BeamShape.y, along)) / (1.0 + 0.022 * along * along);
+    float amount = (0.18 * spill + 0.22 * hotspot + 0.10 * rim) * range * mix(0.40, 1.0, incidence);
+    fragColor = vec4(1.0, 0.93, 0.77, amount);
 }

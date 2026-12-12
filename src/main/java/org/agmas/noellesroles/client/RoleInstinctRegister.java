@@ -37,6 +37,7 @@ import org.agmas.noellesroles.role_data.killer.WraithAssassinRoleData;
 import org.agmas.noellesroles.role_data.killer.InsaneKillerRoleData;
 import org.agmas.noellesroles.role_data.killer.ManipulatorRoleData;
 import org.agmas.noellesroles.role_data.neutral.AdmirerRoleData;
+import org.agmas.noellesroles.role_data.neutral.Agent47RoleData;
 import org.agmas.noellesroles.role_data.neutral.AmonRoleData;
 import org.agmas.noellesroles.role_data.neutral.CandleBearerRoleData;
 import org.agmas.noellesroles.role_data.neutral.DaywalkerRoleData;
@@ -346,6 +347,21 @@ public class RoleInstinctRegister {
                     return TrueFalseAndCustomResult.pass();
                 });
 
+        // 代号47：开启本能透视后，仅透视明确目标，其余实体全部隐藏
+        RoleInstinctEvents.OBSERVER_HIGHLIGHT_EVENT.register(ModRoles.AGENT47_ID,
+                (client, viewer, target, isInstinctEnabled) -> {
+                    if (!isInstinctEnabled || !GameUtils.isPlayerAliveAndSurvival(viewer)) {
+                        return TrueFalseAndCustomResult.pass();
+                    }
+                    if (target instanceof Player targetPlayer && GameUtils.isPlayerAliveAndSurvival(targetPlayer)) {
+                        var data = RoleData.getNullable(Agent47RoleData.class, viewer);
+                        if (data != null && data.isExplicitTarget(targetPlayer.getUUID())) {
+                            return TrueFalseAndCustomResult.custom(org.agmas.noellesroles.game.roles.neutral.agent47.Agent47Role.THEME_COLOR);
+                        }
+                    }
+                    return TrueFalseAndCustomResult.disallow();
+                });
+
         // 阿蒙：开启直觉后透视所有被时之虫标记的宿主（潜伏中与已成熟）
         RoleInstinctEvents.OBSERVER_HIGHLIGHT_EVENT.register(ModRoles.AMON_ID,
                 (client, viewer, target, isInstinctEnabled) -> {
@@ -633,6 +649,32 @@ public class RoleInstinctRegister {
                         return TrueFalseAndCustomResult.custom(0x0000AA);
                     }
                     return TrueFalseAndCustomResult.pass();
+                });
+
+        // 导演：本能仅透视「主演」
+        RoleInstinctEvents.OBSERVER_HIGHLIGHT_EVENT.register(ModRoles.DIRECTOR_ID,
+                (client, viewer, target, isInstinctEnabled) -> {
+                    if (!isInstinctEnabled)
+                        return TrueFalseAndCustomResult.pass();
+                    if (target instanceof Player targetPlayer && SREClient.gameComponent != null
+                            && SREClient.gameComponent.isRole(targetPlayer, ModRoles.LEAD_ACTOR)) {
+                        return TrueFalseAndCustomResult.custom(ModRoles.LEAD_ACTOR.color());
+                    }
+                    return TrueFalseAndCustomResult.disallow();
+                });
+
+        // 主演：本能仅透视 20 格内所有其他玩家，颜色统一为主演自身颜色
+        RoleInstinctEvents.OBSERVER_HIGHLIGHT_EVENT.register(ModRoles.LEAD_ACTOR_ID,
+                (client, viewer, target, isInstinctEnabled) -> {
+                    if (!isInstinctEnabled)
+                        return TrueFalseAndCustomResult.pass();
+                    if (target instanceof Player targetPlayer) {
+                        if (targetPlayer == viewer || targetPlayer.distanceToSqr(viewer) > 20.0D * 20.0D) {
+                            return TrueFalseAndCustomResult.disallow();
+                        }
+                        return TrueFalseAndCustomResult.custom(ModRoles.LEAD_ACTOR.color());
+                    }
+                    return TrueFalseAndCustomResult.disallow();
                 });
 
         // // 小丑/亡命徒系列
@@ -1141,6 +1183,14 @@ public class RoleInstinctRegister {
                 if (SREClient.modifierComponent.isModifier(targetPlayer, SpecialGameModeModifiers.TNT_TAGGED))
                     return TrueFalseAndCustomResult.custom(SpecialGameModeModifiers.TNT_TAGGED.color());
                 return TrueFalseAndCustomResult.custom(TMMRoles.CIVILIAN.color());
+            }
+            if (SREClient.gameComponent.gameMode.identifier.equals(SREGameModes.WHEELCHAIR_WAR_MODE_ID)) {
+                if (targetPlayer == self || targetPlayer.isSpectator()) {
+                    return TrueFalseAndCustomResult.disallow();
+                }
+                boolean teammate = io.wifi.starrailexpress.game.modes.funny.wheelchair_war.client.WheelchairWarClientState
+                        .isTeammate(self.getUUID(), targetPlayer.getUUID());
+                return TrueFalseAndCustomResult.custom(teammate ? 0x3B82F6 : 0xEF4444);
             }
             return TrueFalseAndCustomResult.pass();
         });

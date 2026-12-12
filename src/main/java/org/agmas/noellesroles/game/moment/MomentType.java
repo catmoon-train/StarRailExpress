@@ -80,7 +80,11 @@ public enum MomentType {
      * 都留空避免叠音。接入统一时刻系统是为了让「一局一次」登记、活动栈、进度记录
      * 与音乐裁决和其它时刻保持一致。</p>
      */
-    FAKE_STEVE("fake_steve", null, null, 1.0F, SoundSource.MASTER, 10, 20);
+    FAKE_STEVE("fake_steve", null, null, 1.0F, SoundSource.MASTER, 10, 20),
+    /** 导演开幕时刻：持续三分半钟，可被亡命徒时刻插队暂停。 */
+    DIRECTOR_OPENING("director_opening", null,
+            new Cue(SoundEvents.BELL_RESONATE, SoundSource.MASTER, 1.0F, 1.0F),
+            1.0F, SoundSource.MASTER, 10, 20);
 
     /**
      * 触发瞬间的一次性音效及其播放参数（不是音乐、不循环、不参与音乐裁决）。

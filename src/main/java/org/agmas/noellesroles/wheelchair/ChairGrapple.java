@@ -146,10 +146,15 @@ public final class ChairGrapple {
             }
         }
         if (session.attached) {
-            Vec3 flat = session.target.subtract(chair.position());
-            flat = new Vec3(flat.x, 0, flat.z);
-            chair.setGrapplePull(flat.lengthSqr() > ARRIVE_DISTANCE * ARRIVE_DISTANCE
-                ? flat.normalize().scale(PULL_SPEED) : Vec3.ZERO);
+            Vec3 diff = session.target.subtract(chair.position());
+            Vec3 flat = new Vec3(diff.x, 0, diff.z);
+            if (flat.lengthSqr() > ARRIVE_DISTANCE * ARRIVE_DISTANCE) {
+                Vec3 dir = flat.normalize();
+                double pullY = diff.y > 0.5D ? Math.min(0.25D, diff.y * 0.08D) : 0.0D;
+                chair.setGrapplePull(new Vec3(dir.x * PULL_SPEED, pullY, dir.z * PULL_SPEED));
+            } else {
+                chair.setGrapplePull(Vec3.ZERO);
+            }
         }
         if (chair.tickCount % 4 == 0 && chair.level() instanceof ServerLevel level) {
             Vec3 origin = session.part.position();

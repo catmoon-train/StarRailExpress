@@ -17,9 +17,16 @@ public final class KnifeGlintContext {
 
     public static void render(LivingEntity entity, ItemStack stack, Runnable action) {
         Held previous = CURRENT.get();
-        // 显式覆盖空上下文，防止GUI/掉落物嵌套渲染继承另一个玩家的身份。
-        if (entity instanceof Player player) CURRENT.set(new Held(player, stack));
-        else CURRENT.remove();
+        // 普通物品不需要刀光泽上下文。嵌套渲染仍须屏蔽上层持有者。
+        if (entity instanceof Player player && !stack.isEmpty()
+                && (stack.getItem() instanceof KnifeItem || stack.getItem() instanceof FakeKnifeItem)) {
+            CURRENT.set(new Held(player, stack));
+        } else if (previous == null) {
+            action.run();
+            return;
+        } else {
+            CURRENT.remove();
+        }
         try { action.run(); }
         finally { if (previous == null) CURRENT.remove(); else CURRENT.set(previous); }
     }
@@ -31,6 +38,7 @@ public final class KnifeGlintContext {
         boolean fake = stack.getItem() instanceof FakeKnifeItem;
         boolean knife = stack.getItem() instanceof KnifeItem;
         if (!knife && !fake) return null;
+        if (fake) return Boolean.FALSE;
         // 低心情（错乱）时玩家手上的物品会被换成随机替身，替身并不是他真正握着的刀。
         // 替身一旦带上平民刀的阵营光效，观察者就能凭光效直接读出对方阵营，必须屏蔽。
         if (!isRealHeldItem(held.player, stack)) return Boolean.FALSE;

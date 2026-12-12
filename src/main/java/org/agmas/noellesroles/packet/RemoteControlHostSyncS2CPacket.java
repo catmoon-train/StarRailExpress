@@ -37,7 +37,25 @@ public record RemoteControlHostSyncS2CPacket(
         float pitch,
         boolean sneaking,
         boolean sprinting,
-        int selectedSlot) implements CustomPacketPayload {
+        int selectedSlot,
+        int ackSeq,
+        boolean forceCorrection,
+        float stamina) implements CustomPacketPayload {
+
+    public RemoteControlHostSyncS2CPacket(
+            double x,
+            double y,
+            double z,
+            double vx,
+            double vy,
+            double vz,
+            float yaw,
+            float pitch,
+            boolean sneaking,
+            boolean sprinting,
+            int selectedSlot) {
+        this(x, y, z, vx, vy, vz, yaw, pitch, sneaking, sprinting, selectedSlot, 0, false, -1f);
+    }
 
     public static final ResourceLocation PAYLOAD_ID =
             ResourceLocation.fromNamespaceAndPath(Noellesroles.MOD_ID, "remote_control_host_sync");
@@ -63,6 +81,9 @@ public record RemoteControlHostSyncS2CPacket(
         buf.writeBoolean(sneaking);
         buf.writeBoolean(sprinting);
         buf.writeVarInt(selectedSlot);
+        buf.writeVarInt(ackSeq);
+        buf.writeBoolean(forceCorrection);
+        buf.writeFloat(stamina);
     }
 
     public static RemoteControlHostSyncS2CPacket read(FriendlyByteBuf buf) {
@@ -77,6 +98,9 @@ public record RemoteControlHostSyncS2CPacket(
                 buf.readFloat(),
                 buf.readBoolean(),
                 buf.readBoolean(),
-                buf.readVarInt());
+                buf.readVarInt(),
+                buf.readVarInt(),
+                buf.readBoolean(),
+                buf.readFloat());
     }
 }

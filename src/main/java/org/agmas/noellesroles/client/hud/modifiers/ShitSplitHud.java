@@ -16,6 +16,7 @@
 package org.agmas.noellesroles.client.hud.modifiers;
 
 import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.customitem.CustomItemCooldownKeys;
 import io.wifi.utils.client.betterrender.FakeGuiGraphics;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.DeltaTracker;
@@ -25,7 +26,9 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.client.event.CommonHudRenderCallback;
 import pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient;
@@ -35,6 +38,8 @@ public class ShitSplitHud {
     private static final ResourceLocation HOTBAR_SPRITE = ResourceLocation.withDefaultNamespace("hud/hotbar");
     private static final ResourceLocation HOTBAR_SELECTION_SPRITE =
             ResourceLocation.withDefaultNamespace("hud/hotbar_selection");
+    private static final ResourceLocation HOTBAR_OFFHAND_LEFT_SPRITE =
+            ResourceLocation.withDefaultNamespace("hud/hotbar_offhand_left");
 
     public static void register() {
         CommonHudRenderCallback.EVENT.register((context, deltaTracker) -> {
@@ -80,14 +85,15 @@ public class ShitSplitHud {
         renderChoiceStatus(context, renderer, component, x, y + 80);
 
         if (component.isMerged() && component.isSecondPersonality() && SplitPersonalityControlClient.hasHostHotbar) {
-            renderSecondHotbar(context, renderer, screenWidth, screenHeight, component.isSecondControllingMain());
+            renderSecondHotbar(context, renderer, screenWidth, screenHeight, component.isSecondControllingMain(),
+                    tickCounter.getGameTimeDeltaPartialTick(true));
         }
 
         context.pose().popPose();
     }
 
     private static void renderSecondHotbar(FakeGuiGraphics context, Font renderer,
-            int screenWidth, int screenHeight, boolean controlling) {
+            int screenWidth, int screenHeight, boolean controlling, float partialTick) {
         int barX = screenWidth / 2 - 91;
         int barY = screenHeight - 22;
         context.blitSprite(HOTBAR_SPRITE, barX, barY, 182, 22);
@@ -95,13 +101,22 @@ public class ShitSplitHud {
         int selected = Math.max(0, Math.min(8, SplitPersonalityControlClient.hostSelectedSlot));
         context.blitSprite(HOTBAR_SELECTION_SPRITE, barX - 1 + selected * 20, barY - 1, 24, 23);
 
+        Player mainHost = SplitPersonalityControlClient.getMainHost(Minecraft.getInstance());
         for (int i = 0; i < 9; i++) {
             ItemStack stack = SplitPersonalityControlClient.hostHotbar.get(i);
             if (!stack.isEmpty()) {
                 int itemX = barX + 3 + i * 20;
                 int itemY = barY + 3;
-                context.renderItem(stack, itemX, itemY);
-                context.renderItemDecorations(renderer, stack, itemX, itemY);
+                renderHotbarSlotItem(context, renderer, mainHost, stack, itemX, itemY, partialTick);
+            }
+        }
+
+        if (mainHost != null) {
+            ItemStack offhand = mainHost.getOffhandItem();
+            if (!offhand.isEmpty()) {
+                int offX = barX - 29;
+                context.blitSprite(HOTBAR_OFFHAND_LEFT_SPRITE, offX, barY - 1, 29, 24);
+                renderHotbarSlotItem(context, renderer, mainHost, offhand, offX + 3, barY + 3, partialTick);
             }
         }
 
@@ -111,6 +126,25 @@ public class ShitSplitHud {
             int nameWidth = renderer.width(name);
             int nameColor = controlling ? 0xFFFFFF : 0xAAAAAA;
             context.drawString(renderer, name, screenWidth / 2 - nameWidth / 2, barY - 14, nameColor);
+        }
+    }
+
+    private static void renderHotbarSlotItem(FakeGuiGraphics context, Font renderer, Player mainHost,
+            ItemStack stack, int itemX, int itemY, float partialTick) {
+        context.renderItem(stack, itemX, itemY);
+        context.renderItemDecorations(renderer, stack, itemX, itemY);
+        if (mainHost == null) {
+            return;
+        }
+        Item cooldownKey = CustomItemCooldownKeys.keyFor(stack);
+        if (cooldownKey == null) {
+            cooldownKey = stack.getItem();
+        }
+        float cd = mainHost.getCooldowns().getCooldownPercent(cooldownKey, partialTick);
+        if (cd > 0.0F) {
+            int top = itemY + Mth.floor(16.0F * (1.0F - cd));
+            int bottom = top + Mth.ceil(16.0F * cd);
+            context.fill(itemX, top, itemX + 16, bottom, 0x80FFFFFF);
         }
     }
 

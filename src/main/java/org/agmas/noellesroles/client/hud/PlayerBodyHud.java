@@ -48,6 +48,7 @@ import org.agmas.noellesroles.component.ModComponents;
 import org.agmas.noellesroles.role_data.killer.InsaneKillerRoleData;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.utils.RoleUtils;
+import pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient;
 import pro.fazeclan.river.stupid_express.constants.SEModifiers;
 import pro.fazeclan.river.stupid_express.modifier.split_personality.cca.SplitPersonalityComponent;
 
@@ -89,8 +90,9 @@ public class PlayerBodyHud {
 
         if (targetFakeBody != null) {
             SRERole selfrole = SREClient.getCachedPlayerRole();
+            Player bodyActor = SplitPersonalityControlClient.resolveBodyPlayer(SREClient.cached_player);
             boolean canSeeBody = false;
-            if (selfrole != null && selfrole.canSeeBodyDeathReason(SREClient.cached_player))
+            if (selfrole != null && selfrole.canSeeBodyDeathReason(bodyActor))
                 canSeeBody = true;
             if (canSeeBody
                     || SREClient.isPlayerSpectatingOrCreative()) {
@@ -101,18 +103,8 @@ public class PlayerBodyHud {
                 // 死亡惩罚
                 boolean hasPenalty = ModComponents.DEATH_PENALTY.get(Minecraft.getInstance().player).hasPenalty();
 
-                final var worldModifierComponent = WorldModifierComponent.KEY
-                        .get(player.level());
-                if (worldModifierComponent != null) {
-                    if (worldModifierComponent.isModifier(player, SEModifiers.SPLIT_PERSONALITY)) {
-                        var splitComponent = SplitPersonalityComponent.KEY.get(player);
-                        if (splitComponent != null && player.isSpectator() && !splitComponent.isDeath()) {
-                            hasPenalty = true;
-                        }
-                    }
-                }
                 SREPlayerMoodComponent moodComponent = (SREPlayerMoodComponent) SREPlayerMoodComponent.KEY
-                        .get(Minecraft.getInstance().player);
+                        .get(SplitPersonalityControlClient.resolveBodyPlayer(Minecraft.getInstance().player));
                 if (shouldShowSanityWarning(moodComponent, SREClient.isPlayerAliveAndInSurvival())) {
                     Component name = Component.translatable("hud.coroner.sanity_requirements");
                     context.drawString(renderer, name, -renderer.width(name) / 2, 32, CommonColors.YELLOW);
@@ -139,8 +131,9 @@ public class PlayerBodyHud {
         if (targetBody != null) {
             ForensicHud.renderCorpse(renderer, player, targetBody, context, tickCounter);
             SRERole selfrole = SREClient.getCachedPlayerRole();
+            Player bodyActor = SplitPersonalityControlClient.resolveBodyPlayer(SREClient.cached_player);
             boolean canSeeBody = false;
-            if (selfrole != null && selfrole.canSeeBodyDeathReason(SREClient.cached_player))
+            if (selfrole != null && selfrole.canSeeBodyDeathReason(bodyActor))
                 canSeeBody = true;
             if (canSeeBody
                     || SREClient.isPlayerSpectatingOrCreative()) {
@@ -149,23 +142,12 @@ public class PlayerBodyHud {
                 if (deathPenalty != null)
                     hasPenalty = deathPenalty.hasPenalty();
 
-                final var worldModifierComponent = WorldModifierComponent.KEY
-                        .get(player.level());
-                if (worldModifierComponent != null) {
-                    if (worldModifierComponent.isModifier(player, SEModifiers.SPLIT_PERSONALITY)) {
-                        var splitComponent = SplitPersonalityComponent.KEY.get(player);
-                        if (splitComponent != null && player.isSpectator() && !splitComponent.isDeath()) {
-                            hasPenalty = true;
-                        }
-                    }
-                }
-
                 context.pose().pushPose();
                 context.pose().translate((float) context.guiWidth() / 2.0F, (float) context.guiHeight() / 2.0F + 6.0F,
                         0.0F);
                 context.pose().scale(SREClient.bodyHUDScale, SREClient.bodyHUDScale, 1.0F);
                 SREPlayerMoodComponent moodComponent = (SREPlayerMoodComponent) SREPlayerMoodComponent.KEY
-                        .get(Minecraft.getInstance().player);
+                        .get(SplitPersonalityControlClient.resolveBodyPlayer(Minecraft.getInstance().player));
                 if (shouldShowSanityWarning(moodComponent, SREClient.isPlayerAliveAndInSurvival())) {
                     Component name = Component.translatable("hud.coroner.sanity_requirements");
                     context.drawString(renderer, name, -renderer.width(name) / 2, 32, CommonColors.YELLOW);
@@ -248,7 +230,7 @@ public class PlayerBodyHud {
                         foundRole = role;
                 }
                 if ((SREClient.isPlayerSpectatingOrCreative()
-                        || selfrole.canSeeBodyRoleInfo(SREClient.cached_player))
+                        || selfrole.canSeeBodyRoleInfo(bodyActor))
                         && !bodyDeathReasonComponent.vultured) {
                     MutableComponent roleInfo = Component.translatable("hud.coroner.role_info")
                             .withColor(CommonColors.RED)
@@ -307,7 +289,7 @@ public class PlayerBodyHud {
                         context.drawString(renderer, roleInfo, -renderer.width(roleInfo) / 2, 48, CommonColors.WHITE);
                     } else {
                         SREAbilityPlayerComponent abilityPlayerComponent = SREAbilityPlayerComponent.KEY
-                                .get(player);
+                                .get(SplitPersonalityControlClient.resolveBodyPlayer(player));
                         if (abilityPlayerComponent.cooldown <= 0 && SREClient.isPlayerAliveAndInSurvival()) {
                             Component roleInfo = Component
                                     .translatable("hud.vulture.eat",

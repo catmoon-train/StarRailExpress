@@ -17,18 +17,16 @@ package org.agmas.noellesroles.mixin.client;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import org.agmas.noellesroles.client.ClientEmbalmerPaletteState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * 嬉命人·调色盘：给活着的玩家实体覆一层随机 RGB。
@@ -43,20 +41,6 @@ public abstract class EmbalmerPalettePlayerRenderMixin {
             "(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;"
                     + "Lnet/minecraft/client/renderer/MultiBufferSource;I)V";
 
-    private static final ThreadLocal<LivingEntity> NR$RENDERING_ENTITY = new ThreadLocal<>();
-
-    @Inject(method = "render" + RENDER_DESC, at = @At("HEAD"))
-    private void nr$captureRenderingEntity(LivingEntity entity, float entityYaw, float partialTicks,
-            PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
-        NR$RENDERING_ENTITY.set(entity);
-    }
-
-    @Inject(method = "render" + RENDER_DESC, at = @At("RETURN"))
-    private void nr$releaseRenderingEntity(LivingEntity entity, float entityYaw, float partialTicks,
-            PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
-        NR$RENDERING_ENTITY.remove();
-    }
-
     @WrapOperation(
             method = "render" + RENDER_DESC,
             at = @At(
@@ -64,8 +48,8 @@ public abstract class EmbalmerPalettePlayerRenderMixin {
                     target = "Lnet/minecraft/client/model/EntityModel;renderToBuffer("
                             + "Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V"))
     private void nr$applyPaletteColor(EntityModel<?> instance, PoseStack poseStack, VertexConsumer buffer,
-            int packedLight, int packedOverlay, int color, Operation<Void> original) {
-        LivingEntity entity = NR$RENDERING_ENTITY.get();
+            int packedLight, int packedOverlay, int color, Operation<Void> original,
+            @Local(argsOnly = true) LivingEntity entity) {
         int result = color;
         if (entity instanceof Player player) {
             result = ClientEmbalmerPaletteState.blend(player.getUUID(), color);

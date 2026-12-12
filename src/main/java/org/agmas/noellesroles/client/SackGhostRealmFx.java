@@ -54,6 +54,10 @@ public final class SackGhostRealmFx {
     private static float previousMark;
     private static int heartbeatCooldown;
     private static int whisperCooldown;
+    private static int previewTicks;
+    private static int waveTicks;
+    private static int waveDuration;
+    private static float waveDirection = 1.0F;
     private static SoundInstance heartbeat;
     private static SoundInstance whisper;
 
@@ -83,8 +87,22 @@ public final class SackGhostRealmFx {
         });
     }
 
+    public static void triggerPreview(int ticks) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) return;
+        previewTicks = Math.max(previewTicks, ticks);
+        totalTicks = Math.max(20, previewTicks);
+        remainingTicks = previewTicks;
+    }
+
+    public static boolean isPreviewActive() {
+        return previewTicks > 0;
+    }
+
     private static boolean playable(Minecraft mc) {
-        return mc.level != null && mc.player != null && mc.player.isAlive() && !mc.player.isSpectator()
+        if (mc.level == null || mc.player == null) return false;
+        if (previewTicks > 0) return true;
+        return mc.player.isAlive() && !mc.player.isSpectator()
                 && SREClient.gameComponent != null && SREClient.gameComponent.isRunning();
     }
 
@@ -105,6 +123,10 @@ public final class SackGhostRealmFx {
         previousStrength = strength;
         previousPressure = pressure;
         previousMark = mark;
+        if (previewTicks > 0) {
+            previewTicks--;
+            remainingTicks = previewTicks;
+        }
         boolean nextActive = OtherworldShader.isAnyOtherworldActive();
         if (nextActive && !active) {
             sessionTicks = 0;
@@ -113,13 +135,24 @@ public final class SackGhostRealmFx {
             heartbeatCooldown = 40;
             whisperCooldown = 12;
             cachedSeconds = -1;
+            waveDirection = 1.0F;
+            waveDuration = 24;
+            waveTicks = waveDuration;
             stopSounds(mc);
             OtherworldSceneManager.INSTANCE.activate();
+            io.wifi.starrailexpress.client.cinematic.CinematicFeelClient.onOtherworldTransition(true);
         } else if (!nextActive && active) {
+            waveDirection = -1.0F;
+            waveDuration = 16;
+            waveTicks = waveDuration;
             stopSounds(mc);
             OtherworldSceneManager.INSTANCE.deactivate();
+            io.wifi.starrailexpress.client.cinematic.CinematicFeelClient.onOtherworldTransition(false);
         }
         active = nextActive;
+        if (waveTicks > 0) {
+            waveTicks--;
+        }
         boolean nextCondemned = active && mc.player.hasEffect(ModEffects.GHOST_CONDEMNED);
         if (condemned != nextCondemned) {
             stopSounds(mc);
@@ -144,10 +177,12 @@ public final class SackGhostRealmFx {
             if (!OtherworldSceneManager.INSTANCE.isActive()) OtherworldSceneManager.INSTANCE.activate();
             OtherworldSceneManager.INSTANCE.tick();
         } else {
-            strength = Math.max(0.0F, strength - 1.0F / 12.0F);
+            boolean exitingWave = waveTicks > 0 && waveDirection < 0.0F;
+            float exitFloor = exitingWave ? (waveTicks / (float) Math.max(1, waveDuration)) : 0.0F;
+            strength = Math.max(exitFloor, Math.max(0.0F, strength - 1.0F / 12.0F));
             mark = Mth.approach(mark, 0.0F, 0.15F);
             if (strength > 0.0F) sessionTicks++;
-            if (strength == 0.0F && previousStrength == 0.0F) {
+            if (strength == 0.0F && previousStrength == 0.0F && waveTicks <= 0) {
                 pressure = previousPressure = 0.0F;
                 mark = previousMark = 0.0F;
                 sessionTicks = 0;
@@ -159,6 +194,10 @@ public final class SackGhostRealmFx {
 
     /** 光环在本地自然递减，避免施法者两次 RoleData 同步之间倒计时停住。 */
     private static void sampleCountdown(Minecraft mc) {
+        if (previewTicks > 0) {
+            remainingTicks = previewTicks;
+            return;
+        }
         if (SackGhostClient.hasActiveRealm()) {
             totalTicks = SackGhostClient.realmDuration();
             remainingTicks = SackGhostClient.realmRemaining();
@@ -248,10 +287,25 @@ public final class SackGhostRealmFx {
         }
     }
 
-    static boolean hasVisuals() {
+    public static boolean hasVisuals() {
         Minecraft mc = Minecraft.getInstance();
         return world == mc.level && localPlayer == mc.player && playable(mc)
-                && (strength > 0.0F || previousStrength > 0.0F);
+                && (strength > 0.0F || previousStrength > 0.0F || waveTicks > 0);
+    }
+
+    public static float waveProgress(float partial) {
+        if (waveTicks <= 0 || waveDuration <= 0) return 0.0F;
+        float remaining = Math.max(0.0F, waveTicks - Mth.clamp(partial, 0.0F, 1.0F));
+        return Mth.clamp(1.0F - remaining / waveDuration, 0.0F, 1.0F);
+    }
+
+    public static float waveDirection() {
+        return waveDirection;
+    }
+
+    public static float currentMuffleStrength() {
+        if (!active && strength <= 0.0F) return 0.0F;
+        return Mth.clamp(strength * (0.75F + pressure * 0.25F), 0.0F, 1.0F);
     }
 
     static float strength(float partial) {
@@ -280,7 +334,8 @@ public final class SackGhostRealmFx {
         active = condemned = false;
         world = null;
         localPlayer = null;
-        remainingTicks = totalTicks = sessionTicks = 0;
+        remainingTicks = totalTicks = sessionTicks = previewTicks = waveTicks = waveDuration = 0;
+        waveDirection = 1.0F;
         cachedSeconds = -1;
         timerText = Component.empty();
         strength = previousStrength = pressure = previousPressure = mark = previousMark = 0.0F;

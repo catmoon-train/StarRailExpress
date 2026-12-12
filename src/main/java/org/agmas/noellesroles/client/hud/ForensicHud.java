@@ -119,7 +119,9 @@ public class ForensicHud {
                 return;
             }
             // 验尸官（能看精确死因）走专属 HUD，避免重复渲染
-            if (selfrole != null && selfrole.canSeeBodyDeathReason(SREClient.cached_player)) {
+            if (selfrole != null && selfrole.canSeeBodyDeathReason(
+                    pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient
+                            .resolveBodyPlayer(SREClient.cached_player))) {
                 return;
             }
 

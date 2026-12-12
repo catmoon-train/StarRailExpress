@@ -923,5 +923,15 @@
   "announcement.star.win.echo_freight": "回聲托運站結束",
   "game.win.star.echo_freight": "回聲托運站本局已結束。",
   "announcement.star.role.scatterer": "散相客",
-  "announcement.star.goals.scatterer": "利用散相與重組，在混亂中消滅所有平民。"
+  "announcement.star.goals.scatterer": "利用散相與重組，在混亂中消滅所有平民。",
+  "announcement.star.role.odm_scout": "微型調查兵",
+  "announcement.star.goals.odm_scout": "隱入人群，啟動微型立體機動，在空中化作收割一切的旋風！",
+  "announcement.star.role.agent47": "代號47",
+  "announcement.star.goals.agent47": "暗中清除所有契約目標，完成任務後歸寢收網。",
+  "announcement.star.win.agent47": "代號47獲勝！",
+  "game.win.star.agent47": "代號47已悄然完成全部契約。",
+  "announcement.star.role.navigator": "迷航者",
+  "announcement.star.goals.navigator": "迷失在船長身軀中的暗影，終將引領眾人走向迷途。",
+  "announcement.star.modifier.lost_way": "迷途",
+  "announcement.star.modifier.noellesroles.lost_way": "迷途"
 }

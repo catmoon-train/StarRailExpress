@@ -41,6 +41,7 @@ public final class RoleScreenRegister {
         ModMeetingRoles.MISSIONARY.setInventoryScreenExtensionFactory(MissionaryRoleScreenExtension::new);
         ModRoles.MORPHLING.setInventoryScreenExtensionFactory(MorphlingRoleScreenExtension::new);
         ModRoles.PARTY_KILLER.setInventoryScreenExtensionFactory(PartyKillerRoleScreenExtension::new);
+        ModRoles.RIVAL_BLADES.setInventoryScreenExtensionFactory(RivalWeaponScreenExtension::new);
         ModRoles.SCATTERER.setInventoryScreenExtensionFactory(ScattererRoleScreenExtension::new);
         THMiscRoles.SHIKIEIKI.setInventoryScreenExtensionFactory(ShikieikiRoleScreenExtension::new);
         ModRoles.SILENCER.setInventoryScreenExtensionFactory(SilencerRoleScreenExtension::new);
@@ -53,5 +54,6 @@ public final class RoleScreenRegister {
         ModRoles.EXECUTIONER.setInventoryScreenExtensionFactory(ExecutionerRoleScreenExtension::new);
         ModRoles.WIZARD.setInventoryScreenExtensionFactory(WizardRoleScreenExtension::new);
         THMiscRoles.DOREMY.setInventoryScreenExtensionFactory(DoremyRoleScreenExtension::new);
+        ModRoles.DIRECTOR.setInventoryScreenExtensionFactory(DirectorRoleScreenExtension::new);
     }
 }
