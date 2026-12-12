@@ -577,16 +577,24 @@ ServerPlayNetworking.registerGlobalReceiver(XxxC2SPacket.ID,
 
 | 键 | 放哪个文件 | 说明 |
 | --- | --- | --- |
-| `announcement.star.role.<路径>` | `assets/noellesroles/lang/zh_cn.json`（+ `zh_tw` / `en_us`） | 职业名。`<路径>` = `identifier().getPath()`，**不是**完整 id（`bouns:programmer` → `programmer`） |
+| `announcement.star.role.<路径>` | `assets/role_name_goals/lang/zh_cn.json`（+ `zh_tw` / `en_us`） | 职业名。`<路径>` = `identifier().getPath()`，**不是**完整 id（`bouns:programmer` → `programmer`） |
 | `announcement.star.goals.<路径>` | 同上 | 职业目标一句话 |
 | `announcement.star.win.<路径>` | 同上 | 胜利提示（仅自定义获胜需要）（按需） |
+| `game.win.star.<路径>` | 同上 | 结算画面副标题（自定义胜利时使用）（按需） |
 | `info.screen.roleid.<路径>` | `assets/role_modifier_intro/lang/zh_cn.json` | 职业详细介绍（`\n` 多行；可选 `.simple` 简短版） |
 | `item.<命名空间>.<id>` | `assets/noellesroles/lang/zh_cn.json` | 物品名 |
 | `item.<命名空间>.<id>.tooltip` | 同上 | 物品悬浮说明（`getDescriptionId() + ".tooltip"`）需要在 TMMItemTooltips 注册或者在Item类里手动append提示。 |
 | `item.<命名空间>.<id>.desc` | `assets/item_intro/lang/zh_cn.json` | **强制**：物品介绍面板文本 |
+| `skill.noellesroles.<职业>.<技能>.desc` | `assets/skill_intro/lang/zh_cn.json` | 技能介绍面板文本（U 键职业介绍页「技能」栏位；没写就不显示这一行） |
 | `screen.<命名空间>.<屏幕>.*` | `assets/noellesroles/lang/zh_cn.json` | 界面标题/提示（本项目界面统一放 noellesroles 语言文件） |
 | `message.noellesroles.<职业>.*` | 同上 | 运行时提示 |
 | `skill.noellesroles.<职业>.<技能>` | 同上 | 技能名 |
+
+**归位规则（重要）**：所有**职业名称 / 职业目标 / 职业胜利标语**（`announcement.star.role.*`、`announcement.star.goals.*`、`announcement.star.win.*`、`game.win.star.*`）
+统一写在 `assets/role_name_goals/lang/<语言>.json`，**不要**写在 `assets/noellesroles/lang/`。
+`noellesroles/lang` 只放物品名、界面文本、运行时提示、技能名等其余键。
+原因：`tools/ponder_*.py`、`tools/extract_ponder_role_facts.py` 等脚本只从 `role_name_goals/lang` 读取职业名与目标，
+写错文件会导致职业思索系统与ponder 场景拿不到职业名。历史上散落在 `noellesroles/lang` 的职业键已全部迁回。
 
 分区规范：`role_modifier_intro/lang/*.json` 中，**新职业介绍键（`info.screen.roleid.*`）统一写在 `"==================== 修饰符 ====================": "",` 这一行上方，新修饰符介绍键（`info.screen.modifier.*`）统一写在下方**；介绍文案按 `AGENT.md` 的「职业 / 物品介绍文案规则」写。
 

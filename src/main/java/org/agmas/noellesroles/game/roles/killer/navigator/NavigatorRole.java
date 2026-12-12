@@ -299,7 +299,7 @@ public class NavigatorRole extends NormalRole {
             if (level == null || level.getGameTime() % 20L != 11L) {
                 return;
             }
-            if (GameUtils.getTicksFromGameStart() < 20) {
+            if (GameUtils.getTicksFromGameStart(level) < 20) {
                 return;
             }
             SREGameWorldComponent game = SREGameWorldComponent.KEY.maybeGet(level).orElse(null);

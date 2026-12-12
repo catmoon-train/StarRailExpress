@@ -239,5 +239,10 @@
   "skill.noellesroles.odm_scout.gas_surge.desc": "消耗20%%瓦斯向准星高速突进，并使4秒内下一记双刃斩击造成10点虚拟生命伤害，冷却8秒。",
   "skill.noellesroles.odm_scout.blade_dance.desc": "消耗25%%瓦斯向周围3.8格发动两段360度回旋斩击，每段造成5点虚拟生命伤害并短暂减速目标，冷却18秒。",
   "skill.intro.role.scatterer": "散相后贴着地面、墙壁或天花板移动并更换外形，找准落点重组即可击杀离落点最近的敌人。\n「残响」放出假身迷惑对手；商店的留形扣能让你脱离身体附身杀人，补形针能替你挡下一次致命攻击。",
-  "skill.intro.role.scatterer.simple": "散相移动并更换外形，找准落点重组；用残响制造假身。"
+  "skill.intro.role.scatterer.simple": "散相移动并更换外形，找准落点重组；用残响制造假身。",
+  "skill.noellesroles.agent47.stun.desc": "对着背对自己的玩家释放击晕，使其10秒内无法移动、转向与使用物品并陷入失明，冷却60秒。",
+  "skill.noellesroles.agent47.steal.desc": "潜行加技能键对着被击晕的玩家释放，与其交换皮肤并复制其商店中的一项常规商品，冷却100秒。",
+  "skill.noellesroles.cockroach.pounce.desc": "对准6格内的玩家俯冲并挂在对方身上10秒，期间每秒吸取1金币，目标受到缓慢且无法伤害你，冷却20秒。",
+  "skill.noellesroles.cockroach.cowardice.desc": "体型达到0.10后解锁，使6格内的其他玩家失控逃跑一次，冷却30秒。",
+  "skill.noellesroles.cockroach.egg.desc": "开局90秒后可用，产下一枚只保留最新一枚的卵，死亡时在原地孵化重生并保留金币，冷却120秒。"
 }

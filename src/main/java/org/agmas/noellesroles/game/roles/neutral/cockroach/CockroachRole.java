@@ -29,7 +29,8 @@ import java.util.List;
 /** 南方大蟑螂：仅参与个人结算，不主动结束对局。 */
 public final class CockroachRole extends CustomWinnerRole {
     public CockroachRole() {
-        super(Noellesroles.id("southern_cockroach"), 0x7F421D, RoleTeam.NEUTRAL_SPECIAL,
+        // 主题色：棕褐 #7F421D（沿用项目统一的 0xFFRRGGBB 写法）
+        super(Noellesroles.id("southern_cockroach"), 0xFF7F421D, RoleTeam.NEUTRAL_SPECIAL,
                 MoodType.FAKE, Integer.MAX_VALUE, true);
         setRoleData(CockroachRoleData::new);
         setSpecialNeutral(true);

@@ -1346,7 +1346,13 @@ public class ModRoles {
             .setSpecialNeutral(true)
             .setAddedVersion("4.4");
 
-    /** 南方大蟑螂：特殊中立，靠技能偷金币长大，达到体型门槛后依附本局胜方。 */
+    /**
+     * 南方大蟑螂：特殊中立，靠技能偷金币长大，达到体型门槛后依附本局胜方。
+     * - 主题色：棕褐 #7F421D；假心情；体力无限；开局金币 0，不能靠被动收入赚钱
+     * - 三个技能：扑倒吸金（吸取金币长体型）、怯懦（体型 0.10 解锁）、产卵（死亡时孵化重生）
+     * - 特殊中立（setSpecialNeutral）：只参与个人结算，不主动结束对局，文案写「依附任意一方获胜」
+     * - 投票池 10% 概率刷新，最多 1 人，不能被其它职业随机转换
+     */
     public static final SRERole SOUTHERN_COCKROACH = TMMRoles.registerRole(
             new org.agmas.noellesroles.game.roles.neutral.cockroach.CockroachRole())
             .setCanBeRandomedByOtherRoles(false).setDefaultMax(1)
@@ -2019,6 +2025,13 @@ public class ModRoles {
             .setAutoReset(false)
             .setAddedVersion("4.5");
 
+    /**
+     * 微型调查兵（ODM Scout）：杀手阵营职业，4.5 版本新增。
+     * - 主题色：草绿 #3A7D4C；假心情；体力无限（冲刺上限 -1）
+     * - 开局自带「立体机动开关」，切换后进入小型立体机动模式，获得钢索与调查兵团双刃
+     * - 双刃扣除目标虚拟生命（地面 5 点、空中 7 点），清空即击杀；两个技能为「瓦斯突袭」与「回旋刃舞」
+     * - 投票池低概率刷新（5%），最多 1 人，不能被其它职业随机转换
+     */
     public static final ResourceLocation ODM_SCOUT_ID = Noellesroles.id("odm_scout");
     public static SRERole ODM_SCOUT = TMMRoles.registerRole(
             new org.agmas.noellesroles.role.vigilante.OdmScoutRole(
@@ -4077,12 +4090,18 @@ public class ModRoles {
                     new org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole(RIVAL_BLADES_ID))
             .setMaxSprintTime(Integer.MAX_VALUE);
 
-    /** 导演：独立胜利中立，仅18人及以上对局刷新，最大生成1，4.5版本新增，玩家投票入选职业。 */
+    /**
+     * 导演：独立胜利中立，仅18人及以上对局刷新，最大生成1，4.5版本新增，玩家投票入选职业。
+     * - 主题色：青蓝 #2C96AC（与主演同族，稍深一点便于区分）；假心情；体力无限
+     * - 三个技能：构想（无敌隐身）、预演（收集胶片入预演名单）、开幕（指定主演并限时演出）
+     * - 专属旗帜 mood_director.png，走 setCustomMoodFlag
+     */
     public static final ResourceLocation DIRECTOR_ID = Noellesroles.id("director");
     public static final SRERole DIRECTOR = TMMRoles.registerRole(
             new org.agmas.noellesroles.game.roles.neutral.director.DirectorRole(
                     DIRECTOR_ID,
-                    new Color(200, 62, 77).getRGB(),
+                    // 主题色与主演同族青蓝（主演 #2FA4B8），略深一点以便两者在 HUD 上可区分
+                    new Color(44, 150, 172).getRGB(),
                     false,
                     false,
                     SRERole.MoodType.FAKE,

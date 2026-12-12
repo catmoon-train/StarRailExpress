@@ -42,6 +42,19 @@ RoleData实例类：可以extends SimpleRoleData，或是 implements RoleData
 # 语言文件
 遵循使用翻译键，优先补全 `zh_cn.json`。
 
+## 语言文件分工（不要写错文件）
+
+| 键 | 放哪个文件 |
+| --- | --- |
+| 职业名 `announcement.star.role.*`、职业目标 `announcement.star.goals.*`、胜利标语 `announcement.star.win.*` / `game.win.star.*` | `assets/role_name_goals/lang/{zh_cn,zh_tw,en_us}.json` |
+| 职业详细介绍 `info.screen.roleid.*` | `assets/role_modifier_intro/lang/{zh_cn,zh_tw,en_us}.json` |
+| 技能介绍 `skill.noellesroles.*.desc` | `assets/skill_intro/lang/{zh_cn,zh_tw,en_us}.json` |
+| 物品介绍 `item.*.desc` | `assets/item_intro/lang/{zh_cn,zh_tw,en_us}.json` |
+| 物品名、界面文本、运行时提示 `message.*`、技能名 `skill.*` | `assets/noellesroles/lang/{zh_cn,zh_tw,en_us}.json` |
+
+> 职业名 / 目标 / 胜利标语**一律**写在 `role_name_goals/lang`，不要写在 `noellesroles/lang`：
+> `tools/ponder_*.py`、`tools/extract_ponder_role_facts.py` 等脚本只从 `role_name_goals/lang` 读取职业名与目标。
+
 ## 职业 / 物品介绍文案规则
 面向玩家的介绍文案（如 `src/main/resources/assets/role_modifier_intro/lang/*.json` 的 `info.screen.roleid.*`，以及 `noellesroles` 的语言键）遵循以下原则：
 

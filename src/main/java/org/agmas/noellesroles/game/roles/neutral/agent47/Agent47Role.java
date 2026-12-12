@@ -64,7 +64,8 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class Agent47Role extends CustomWinnerRole {
-    public static final int THEME_COLOR = 0xB81D24;
+    /** 职业主题色：墨绿（#2F5D3A），与旗帜贴图 mood_agent47.png 的色阶保持一致。 */
+    public static final int THEME_COLOR = 0xFF2F5D3A;
     public static final ResourceLocation DEATH_REASON_MISKILL_CIVILIAN = Noellesroles.id("agent47_miskill_civilian");
     public static final ResourceLocation SKILL_STUN_ID = Noellesroles.id("agent47_stun");
     public static final ResourceLocation SKILL_STEAL_ID = Noellesroles.id("agent47_steal");
