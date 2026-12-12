@@ -1,0 +1,483 @@
+package org.agmas.noellesroles.game.roles.killer.navigator;
+
+import io.wifi.starrailexpress.api.NormalRole;
+import io.wifi.starrailexpress.api.RoleSkill;
+import io.wifi.starrailexpress.api.RoleSkill.RoleSkillContext;
+import io.wifi.starrailexpress.api.SRERole;
+import io.wifi.starrailexpress.api.TMMRoles;
+import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
+import io.wifi.starrailexpress.cca.SREWorldBlackoutComponent;
+import io.wifi.starrailexpress.event.AllowGameEnd;
+import io.wifi.starrailexpress.event.AllowPlayerWin;
+import io.wifi.starrailexpress.event.GameplayExtensionEvents;
+import io.wifi.starrailexpress.event.OnKillPlayerTriggered;
+import io.wifi.starrailexpress.event.OnPlayerDeathWithKiller;
+import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.game.GameUtils.WinStatus;
+import io.wifi.starrailexpress.game.RoundOverrides;
+import io.wifi.starrailexpress.game.ShopContent;
+import io.wifi.starrailexpress.game.utils.RoleInstance;
+import io.wifi.starrailexpress.index.TMMItems;
+import io.wifi.starrailexpress.index.TMMSounds;
+import io.wifi.starrailexpress.util.ParticleFx;
+import io.wifi.starrailexpress.util.SRENetworkMessageUtils;
+import io.wifi.starrailexpress.util.ShopEntry;
+import io.wifi.starrailexpress.util.TrueFalseResult;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import org.agmas.harpymodloader.Harpymodloader;
+import org.agmas.harpymodloader.component.WorldModifierComponent;
+import org.agmas.harpymodloader.events.OnGamePlayerRolesConfirm;
+import org.agmas.harpymodloader.modded_murder.RoleAssignmentPool;
+import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.content.item.NavigatorLanternItem;
+import org.agmas.noellesroles.game.modifier.NRModifiers;
+import org.agmas.noellesroles.init.ModEffects;
+import org.agmas.noellesroles.init.ModItems;
+import org.agmas.noellesroles.role.ModRoles;
+import org.agmas.noellesroles.utils.ReplayEventLog;
+import org.agmas.noellesroles.utils.RoleUtils;
+import org.jetbrains.annotations.NotNull;
+import pro.fazeclan.river.stupid_express.StupidExpress;
+
+import java.awt.Color;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * 迷航者（Navigator）- 杀手阵营。
+ * <p>
+ * 开局时会隐藏为带有隐藏修饰符「迷途」的船长，同时绑定生成一名真正的船长。
+ * 当场上存活杀手数 ≤ 2 或普通船长击杀迷途船长时转变觉醒为「迷航者」。
+ */
+public class NavigatorRole extends NormalRole {
+    public static final ResourceLocation SKILL_ID = Noellesroles.id("navigator_lost");
+    public static final double SKILL_HALF_RANGE = 9.0;
+    public static final int SKILL_DURATION_TICKS = 7 * 20;
+    public static final int SKILL_COOLDOWN_SECONDS = 80;
+    public static final int LANTERN_PRICE = 120;
+    public static final int TRANSFORM_KILLER_THRESHOLD = 2;
+
+    private static boolean eventsRegistered = false;
+
+    public NavigatorRole(ResourceLocation identifier) {
+        super(identifier, new Color(43, 76, 126).getRGB(), false, true, MoodType.FAKE, Integer.MAX_VALUE, true);
+    }
+
+    @Override
+    public boolean canUseInstinct(Player player) {
+        if (player == null) {
+            return super.canUseInstinct();
+        }
+        if (isBlackoutActive(player.level()) && !hasLanternInHotbar(player)) {
+            return false;
+        }
+        return super.canUseInstinct(player);
+    }
+
+    @Override
+    public boolean haveInstinctNightVision(Player player) {
+        if (player == null) {
+            return super.haveInstinctNightVision();
+        }
+        if (isBlackoutActive(player.level()) && !hasLanternInHotbar(player)) {
+            return false;
+        }
+        return super.haveInstinctNightVision(player);
+    }
+
+    @Override
+    public List<ShopEntry> getShopEntries() {
+        List<ShopEntry> shop = ShopContent.getDefaultKnifeEntries();
+        shop.removeIf(entry -> entry.stack().is(TMMItems.PSYCHO_MODE));
+        shop.add(createLanternShopEntry());
+        return shop;
+    }
+
+    private static ShopEntry createLanternShopEntry() {
+        return new ShopEntry(ModItems.NAVIGATOR_LANTERN.getDefaultInstance(), LANTERN_PRICE, ShopEntry.Type.TOOL) {
+            @Override
+            public boolean onBuy(@NotNull Player player) {
+                ItemStack timedLantern = NavigatorLanternItem.createTimedStack(player.level());
+                return RoleUtils.insertStackInFreeSlot(player, timedLantern);
+            }
+        };
+    }
+
+    public static boolean isBlackoutActive(Level level) {
+        if (level == null) {
+            return false;
+        }
+        return SREWorldBlackoutComponent.KEY.maybeGet(level)
+                .map(SREWorldBlackoutComponent::isBlackoutActive)
+                .orElse(false);
+    }
+
+    public static int findLanternHotbarSlot(Player player) {
+        if (player == null) {
+            return -1;
+        }
+        Level level = player.level();
+        for (int i = 0; i < 9; i++) {
+            ItemStack stack = player.getInventory().getItem(i);
+            if (stack.is(ModItems.NAVIGATOR_LANTERN) && !NavigatorLanternItem.isExpired(stack, level)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    public static boolean hasLanternInHotbar(Player player) {
+        return findLanternHotbarSlot(player) >= 0;
+    }
+
+    public static boolean hasAnyLantern(Player player) {
+        if (player == null) {
+            return false;
+        }
+        Level level = player.level();
+        for (ItemStack stack : player.getInventory().items) {
+            if (stack.is(ModItems.NAVIGATOR_LANTERN) && !NavigatorLanternItem.isExpired(stack, level)) {
+                return true;
+            }
+        }
+        for (ItemStack stack : player.getInventory().offhand) {
+            if (stack.is(ModItems.NAVIGATOR_LANTERN) && !NavigatorLanternItem.isExpired(stack, level)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static boolean isLostWayConductor(Player player) {
+        if (player == null) {
+            return false;
+        }
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.maybeGet(player.level()).orElse(null);
+        WorldModifierComponent modifiers = WorldModifierComponent.KEY.maybeGet(player.level()).orElse(null);
+        return game != null && modifiers != null
+                && game.isRole(player, ModRoles.CONDUCTOR)
+                && modifiers.isModifier(player, NRModifiers.LOST_WAY);
+    }
+
+    /** 主动技能「迷失」：使自身周围 18x18 非杀手阵营玩家键位颠倒、黑暗、失明 7 秒。 */
+    public static boolean triggerLostSkill(RoleSkillContext ctx) {
+        ServerPlayer caster = ctx.player();
+        if (caster == null || !GameUtils.isPlayerAliveAndSurvival(caster)) {
+            return false;
+        }
+        ServerLevel level = caster.serverLevel();
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
+        WorldModifierComponent modifiers = WorldModifierComponent.KEY.get(level);
+
+        AABB area = new AABB(
+                caster.getX() - SKILL_HALF_RANGE,
+                caster.getY() - SKILL_HALF_RANGE,
+                caster.getZ() - SKILL_HALF_RANGE,
+                caster.getX() + SKILL_HALF_RANGE,
+                caster.getY() + SKILL_HALF_RANGE,
+                caster.getZ() + SKILL_HALF_RANGE);
+
+        int affected = 0;
+        for (ServerPlayer target : level.getPlayers(GameUtils::isPlayerAliveAndSurvival)) {
+            if (target.getUUID().equals(caster.getUUID())) {
+                continue;
+            }
+            if (!area.contains(target.getX(), target.getY(), target.getZ())) {
+                continue;
+            }
+            if (game.isKillerTeam(target) || modifiers.isModifier(target, NRModifiers.LOST_WAY)) {
+                continue;
+            }
+            target.addEffect(ModEffects.of(ModEffects.MOVE_UPSIDE_DOWN, SKILL_DURATION_TICKS, 0, false, false, true));
+            target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, SKILL_DURATION_TICKS, 0, false, false, true));
+            target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, SKILL_DURATION_TICKS, 0, false, false, true));
+            affected++;
+        }
+
+        level.playSound(null, caster.blockPosition(), SoundEvents.ELDER_GUARDIAN_CURSE, SoundSource.PLAYERS, 0.7F, 1.2F);
+        ParticleFx.burst(level, ParticleTypes.SQUID_INK,
+                caster.getX(), caster.getY() + 1.0, caster.getZ(),
+                30, 3.0, 1.0, 3.0, 0.05);
+        caster.displayClientMessage(Component.translatable("message.noellesroles.navigator.skill_cast",
+                String.valueOf(affected)).withStyle(ChatFormatting.AQUA), true);
+        return true;
+    }
+
+    public static void registerEvents() {
+        if (eventsRegistered) {
+            return;
+        }
+        eventsRegistered = true;
+
+        RoleSkill.register(ModRoles.NAVIGATOR,
+                RoleSkill.skill(SKILL_ID, "skill.noellesroles.navigator.lost", NavigatorRole::triggerLostSkill)
+                        .cooldownSeconds(SKILL_COOLDOWN_SECONDS)
+                        .showOnHud(true)
+                        .recordReplay()
+                        .announceToSelf()
+                        .build());
+
+        // 确保抽取职业池内出现迷航者时，仅保留一个绑定船长，剔除自然船长
+        GameplayExtensionEvents.ROLE_POOL_RESULT.register(NavigatorRole::ensureSingleConductorWithNavigator);
+
+        // 职业分配确定前：把抽取到的迷航者替换为船长，并强制附加「迷途」修饰符
+        OnGamePlayerRolesConfirm.EVENT.register((serverWorld, roleAssignments) -> {
+            if (roleAssignments == null || roleAssignments.isEmpty()) {
+                return;
+            }
+            for (var entry : roleAssignments.entrySet()) {
+                if (ModRoles.NAVIGATOR.equals(entry.getValue())) {
+                    entry.setValue(ModRoles.CONDUCTOR);
+                    Harpymodloader.FORCED_MODDED_MODIFIER
+                            .computeIfAbsent(entry.getKey().getUUID(), k -> new ArrayList<>())
+                            .add(NRModifiers.LOST_WAY);
+                }
+            }
+        });
+
+        // 迷途修饰符：阻止随平民/时间获胜，随杀手一同获胜
+        AllowPlayerWin.EVENT.register((world, player, playerRole, winStatus, roundEnd, gameComponent) -> {
+            WorldModifierComponent modifiers = WorldModifierComponent.KEY.maybeGet(world).orElse(null);
+            if (modifiers == null || !modifiers.isModifier(player, NRModifiers.LOST_WAY)) {
+                return TrueFalseResult.PASS;
+            }
+            if (winStatus == WinStatus.PASSENGERS || winStatus == WinStatus.TIME) {
+                return TrueFalseResult.FALSE;
+            }
+            if (winStatus == WinStatus.KILLERS) {
+                return TrueFalseResult.TRUE;
+            }
+            return TrueFalseResult.PASS;
+        });
+
+        // 防止最后一名杀手阵亡时迷途船长还没来得及转职就被直接判负
+        AllowGameEnd.EVENT_START.register((level, winStatus, looseEnds) -> {
+            if (winStatus == WinStatus.PASSENGERS && tryTransformLostWayConductors(level)) {
+                return WinStatus.NONE;
+            }
+            return WinStatus.NOT_MODIFY;
+        });
+
+        // 船长击杀迷途船长时，击杀者船长转变为迷航者；同时触发转化人数检查
+        OnPlayerDeathWithKiller.EVENT.register((victim, killer, deathReason) -> {
+            if (!(victim instanceof ServerPlayer serverVictim)) {
+                return;
+            }
+            ServerLevel level = serverVictim.serverLevel();
+            SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
+            if (!game.isRunning()) {
+                return;
+            }
+            if (killer instanceof ServerPlayer serverKiller
+                    && GameUtils.isPlayerAliveAndSurvival(serverKiller)
+                    && game.isRole(serverKiller, ModRoles.CONDUCTOR)
+                    && isLostWayConductor(serverVictim)) {
+                transformConductorKillLostWay(serverKiller, serverVictim);
+            }
+            tryTransformLostWayConductors(level);
+        });
+
+        // 周期检查场上存活杀手数 ≤ 2 转化条件
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            ServerLevel level = server.overworld();
+            if (level == null || level.getGameTime() % 20L != 11L) {
+                return;
+            }
+            if (GameUtils.getTicksFromGameStart() < 20) {
+                return;
+            }
+            SREGameWorldComponent game = SREGameWorldComponent.KEY.maybeGet(level).orElse(null);
+            if (game == null || !game.isRunning()) {
+                return;
+            }
+            tryTransformLostWayConductors(level);
+        });
+
+        // 迷航者持有迷航灯期间无法对其他玩家造成击杀
+        GameplayExtensionEvents.ALLOW_KILL_AFTER_ATTRIBUTION.register((victim, spawnBody, killer, reason, forced) -> {
+            if (forced || killer == null || victim == null || killer.getUUID().equals(victim.getUUID())) {
+                return true;
+            }
+            SREGameWorldComponent game = SREGameWorldComponent.KEY.maybeGet(killer.level()).orElse(null);
+            if (game != null && game.isRole(killer, ModRoles.NAVIGATOR) && hasAnyLantern(killer)) {
+                killer.displayClientMessage(Component.translatable("message.noellesroles.navigator.lantern_no_kill")
+                        .withStyle(ChatFormatting.RED), true);
+                return false;
+            }
+            return true;
+        });
+
+        // 迷航者快捷栏持有迷航灯时抵挡一次非 forceKill 伤害并立即消失
+        OnKillPlayerTriggered.EVENT.register((victim, spawnBody, killer, deathReason, forceKill) -> {
+            if (forceKill || !(victim instanceof ServerPlayer serverVictim)) {
+                return TrueFalseResult.PASS;
+            }
+            if (!GameUtils.isPlayerAliveAndSurvival(serverVictim)) {
+                return TrueFalseResult.PASS;
+            }
+            SREGameWorldComponent game = SREGameWorldComponent.KEY.maybeGet(serverVictim.level()).orElse(null);
+            if (game == null || !game.isRole(serverVictim, ModRoles.NAVIGATOR)) {
+                return TrueFalseResult.PASS;
+            }
+            int slot = findLanternHotbarSlot(serverVictim);
+            if (slot < 0) {
+                return TrueFalseResult.PASS;
+            }
+            serverVictim.getInventory().setItem(slot, ItemStack.EMPTY);
+            serverVictim.containerMenu.broadcastChanges();
+            serverVictim.level().playSound(null, serverVictim.blockPosition(),
+                    TMMSounds.ITEM_PSYCHO_ARMOUR, SoundSource.PLAYERS, 1.0F, 1.2F);
+            serverVictim.displayClientMessage(Component.translatable("message.noellesroles.navigator.lantern_blocked")
+                    .withStyle(ChatFormatting.AQUA), true);
+            ReplayEventLog.record("replay.event.navigator.lantern_blocked", ReplayEventLog.player(serverVictim));
+            return TrueFalseResult.FALSE;
+        });
+    }
+
+    private static List<RoleInstance> ensureSingleConductorWithNavigator(List<RoleInstance> original) {
+        if (original == null || original.isEmpty()) {
+            return original;
+        }
+        boolean hasNavigator = false;
+        int conductorCount = 0;
+        for (RoleInstance instance : original) {
+            if (instance == null || instance.role() == null) {
+                continue;
+            }
+            if (ModRoles.NAVIGATOR.equals(instance.role())) {
+                hasNavigator = true;
+            } else if (ModRoles.CONDUCTOR.equals(instance.role())) {
+                conductorCount++;
+            }
+        }
+        if (!hasNavigator || conductorCount <= 1) {
+            return original;
+        }
+
+        List<SRERole> enabledCivilians = new ArrayList<>(StupidExpress.getEnableRoles());
+        enabledCivilians.removeIf(role -> role == null
+                || role == TMMRoles.CIVILIAN
+                || role == ModRoles.CONDUCTOR
+                || !role.isInnocent()
+                || role.isVigilanteTeam()
+                || role.canUseKiller()
+                || role.isNeutrals()
+                || role.isOtherModeRole());
+        RoleAssignmentPool replacementPool = RoleAssignmentPool.create("NavigatorExtraConductor", enabledCivilians::contains);
+        RoleAssignmentPool repeatPool = RoleAssignmentPool.createUnlimited("NavigatorExtraConductorFallback",
+                enabledCivilians::contains);
+        for (RoleInstance instance : original) {
+            if (instance != null && enabledCivilians.contains(instance.role())) {
+                replacementPool.removeRoleCount(instance.role(), 1);
+            }
+        }
+
+        List<RoleInstance> result = new ArrayList<>(original.size());
+        int keptConductor = 0;
+        for (RoleInstance instance : original) {
+            if (instance != null && ModRoles.CONDUCTOR.equals(instance.role())) {
+                if (keptConductor == 0) {
+                    result.add(instance);
+                    keptConductor++;
+                } else {
+                    SRERole replacement = replacementPool.selectRole();
+                    if (replacement == null) {
+                        replacement = repeatPool.selectRole();
+                    }
+                    result.add(new RoleInstance(UUID.randomUUID(),
+                            replacement != null ? replacement : TMMRoles.CIVILIAN));
+                }
+            } else {
+                result.add(instance);
+            }
+        }
+        return result;
+    }
+
+    public static boolean tryTransformLostWayConductors(ServerLevel level) {
+        if (level == null) {
+            return false;
+        }
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.maybeGet(level).orElse(null);
+        if (game == null || !game.isRunning()) {
+            return false;
+        }
+        List<ServerPlayer> candidates = new ArrayList<>();
+        int aliveKillers = 0;
+        for (ServerPlayer sp : level.getPlayers(GameUtils::isPlayerAliveAndSurvival)) {
+            if (game.canIncreaseSurvivingKillers(sp)) {
+                aliveKillers++;
+            }
+            if (isLostWayConductor(sp)) {
+                candidates.add(sp);
+            }
+        }
+        if (candidates.isEmpty() || aliveKillers > TRANSFORM_KILLER_THRESHOLD) {
+            return false;
+        }
+        for (ServerPlayer sp : candidates) {
+            transformToNavigator(sp, true);
+        }
+        return true;
+    }
+
+    private static void transformToNavigator(ServerPlayer player, boolean sendTitleAndReplay) {
+        WorldModifierComponent modifiers = WorldModifierComponent.KEY.get(player.level());
+        modifiers.removeModifier(player.getUUID(), NRModifiers.LOST_WAY, true);
+        RoleUtils.changeRole(player, ModRoles.NAVIGATOR, true, true, false, false, true);
+        ensureKillerStartingBalance(player);
+        if (sendTitleAndReplay) {
+            SRENetworkMessageUtils.sendTitleTime(player, 10, 60, 20);
+            SRENetworkMessageUtils.sendTitle(player, Component.translatable("message.noellesroles.navigator.awakened.title")
+                    .withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.BOLD));
+            SRENetworkMessageUtils.sendSubtitle(player,
+                    Component.translatable("message.noellesroles.navigator.awakened.subtitle")
+                            .withStyle(ChatFormatting.AQUA));
+            player.level().playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE,
+                    SoundSource.PLAYERS, 0.8F, 0.9F);
+            ReplayEventLog.record("replay.event.navigator.transformed", ReplayEventLog.player(player));
+        }
+    }
+
+    private static void transformConductorKillLostWay(ServerPlayer killerConductor, ServerPlayer lostWayVictim) {
+        WorldModifierComponent modifiers = WorldModifierComponent.KEY.get(killerConductor.level());
+        modifiers.removeModifier(killerConductor.getUUID(), NRModifiers.LOST_WAY, true);
+        RoleUtils.changeRole(killerConductor, ModRoles.NAVIGATOR, true, true, false, false, true);
+        ensureKillerStartingBalance(killerConductor);
+        SRENetworkMessageUtils.sendTitleTime(killerConductor, 10, 60, 20);
+        SRENetworkMessageUtils.sendTitle(killerConductor,
+                Component.translatable("message.noellesroles.navigator.awakened.title")
+                        .withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.BOLD));
+        SRENetworkMessageUtils.sendSubtitle(killerConductor,
+                Component.translatable("message.noellesroles.navigator.conductor_killed_lost_way")
+                        .withStyle(ChatFormatting.AQUA));
+        killerConductor.level().playSound(null, killerConductor.blockPosition(), SoundEvents.BEACON_ACTIVATE,
+                SoundSource.PLAYERS, 0.8F, 0.9F);
+        ReplayEventLog.record("replay.event.navigator.conductor_killed_lost_way",
+                ReplayEventLog.player(killerConductor), ReplayEventLog.player(lostWayVictim));
+    }
+
+    private static void ensureKillerStartingBalance(ServerPlayer player) {
+        SREPlayerShopComponent shop = SREPlayerShopComponent.KEY.get(player);
+        int startMoney = RoundOverrides.startingMoney();
+        if (shop.balance < startMoney) {
+            shop.setBalance(startMoney);
+        }
+    }
+}
