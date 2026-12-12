@@ -915,5 +915,8 @@
   "announcement.star.win.lead_actor": "Lead Actor wins!",
   "announcement.star.win.odm_scout": "Killers win!",
   "announcement.star.win.navigator": "Killers win!",
-  "game.win.star.lead_actor": "The Lead Actor has finished every performance."
+  "game.win.star.lead_actor": "The Lead Actor has finished every performance.",
+  "announcement.star.role.daywalker": "Daywalker",
+  "announcement.star.goals.daywalker": "Chase the end of time.",
+  "announcement.star.win.daywalker": "Daywalker wins!"
 }
