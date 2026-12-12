@@ -176,7 +176,7 @@ public class RivalBladesTournamentGameMode extends GameMode {
         super.gameStarted(serverWorld, gameComponent, readyPlayerList);
 
         for (ServerPlayer player : readyPlayerList) {
-            if (!player.getInventory().contains(s -> s.is(ModItems.RIVAL_LONGBLADE))) {
+            if (!player.getInventory().contains(org.agmas.noellesroles.content.item.RivalDuelWeaponItem::isAwakenedDuelWeapon)) {
                 grantRoleInitialItems(player);
             } else if (!player.getInventory().contains(s -> s.is(TMMItems.LOCKPICK))) {
                 player.getInventory().add(TMMItems.LOCKPICK.getDefaultInstance());
@@ -314,7 +314,7 @@ public class RivalBladesTournamentGameMode extends GameMode {
 
         RivalBladesTournamentRules.ShieldReward reward = RivalBladesTournamentRules.shieldRewardForKill(
                 armor.getArmor(), base, data.tournamentBonusShields);
-        // 护盾即虚拟血量上限：每层折算 20 点，击杀后按新层数同步上限并回满
+        // 击杀后按新盾层同步虚拟血量上限并回满。
         RivalBladeCombat.setShieldsAndVirtualHealth(killer, reward.shields(), true);
         data.tournamentBaseShields = base;
         data.tournamentBonusShields = reward.bonusShields();
@@ -356,6 +356,7 @@ public class RivalBladesTournamentGameMode extends GameMode {
         data.soloGraceTicks = 0;
         data.comboStep = 0;
         data.comboResetAt = 0L;
+        data.heavyReadyUntil = 0L;
         data.lastSwingTick = -100L;
         data.parryUntil = 0L;
         data.parryPerfectUntil = 0L;
@@ -378,7 +379,7 @@ public class RivalBladesTournamentGameMode extends GameMode {
 
         grantRoleInitialItems(player);
 
-        // 按当前盾层对齐虚拟血量上限后回满（每层 20 点）
+        // 按当前盾层对齐虚拟血量上限后回满。
         DreamHealthComponent healthComp = DreamHealthComponent.KEY.get(player);
         RivalBladeCombat.syncShieldVirtualHealth(player,
                 SREArmorPlayerComponent.KEY.get(player).getArmor());
@@ -409,7 +410,7 @@ public class RivalBladesTournamentGameMode extends GameMode {
         data.sync();
 
         player.removeEffect(MobEffects.GLOWING);
-        // 护盾即虚拟血量上限（每层 20 点），设盾后回满
+        // 设盾后回满虚拟血量。
         RivalBladeCombat.setShieldsAndVirtualHealth(player, tournamentShields, true);
         grantRoleInitialItems(player);
     }
@@ -605,7 +606,7 @@ public class RivalBladesTournamentGameMode extends GameMode {
         data.tournamentBaseShields = base;
         data.tournamentBonusShields = bonus;
 
-        // 补满护盾时同步抬高虚拟血量上限并回满（每层护盾 20 点）
+        // 补满护盾时同步抬高虚拟血量上限并回满。
         SREArmorPlayerComponent armor = SREArmorPlayerComponent.KEY.get(player);
         int target = Math.max(armor.getArmor(), full);
         RivalBladeCombat.setShieldsAndVirtualHealth(player, target, true);

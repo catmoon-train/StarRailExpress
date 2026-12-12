@@ -3,9 +3,10 @@ package org.agmas.noellesroles.mixin.client.rival_blades;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import org.agmas.noellesroles.content.item.RivalLongbladeItem;
+import io.wifi.starrailexpress.api.data.RoleData;
+import org.agmas.noellesroles.content.item.RivalDuelWeaponItem;
 import org.agmas.noellesroles.game.roles.neutral.rival_blades.client.RivalBladesClientState;
-import org.agmas.noellesroles.init.ModItems;
+import org.agmas.noellesroles.role_data.neutral.RivalBladesRoleData;
 import org.agmas.noellesroles.packet.RivalBladeClashInputC2SPacket;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
@@ -36,11 +37,14 @@ public class MinecraftRivalBladeInputMixin {
             cir.setReturnValue(false);
             return;
         }
-        if (p.getMainHandItem().is(ModItems.RIVAL_LONGBLADE)
-                && !RivalLongbladeItem.isBlank(p.getMainHandItem())
+        if (RivalDuelWeaponItem.isAwakenedDuelWeapon(p.getMainHandItem())
                 && !p.isUsingItem()
                 && p.getAttackStrengthScale(0.0F) >= 0.85F) {
-            RivalBladesClientState.triggerOptimisticLocalSwing(p.getUUID());
+            var data = RoleData.getNullable(RivalBladesRoleData.class, p);
+            if (data == null || data.phase != RivalBladesRoleData.Phase.DUELING) return;
+            var kind = RivalDuelWeaponItem.kindOf(p.getMainHandItem());
+            int step = kind.progress(data.comboStep, data.comboResetAt, p.level().getGameTime());
+            RivalBladesClientState.triggerOptimisticLocalSwing(p.getUUID(), kind.next(step).move());
         }
     }
 
@@ -55,8 +59,7 @@ public class MinecraftRivalBladeInputMixin {
             return;
         }
         // 手持觉醒长刀按下右键时立刻开始抬手预判：服务端确认 isUsingItem 之前也不会有输入空窗。
-        if (this.player.getMainHandItem().is(ModItems.RIVAL_LONGBLADE)
-                && !RivalLongbladeItem.isBlank(this.player.getMainHandItem())) {
+        if (RivalDuelWeaponItem.isAwakenedDuelWeapon(this.player.getMainHandItem())) {
             RivalBladesClientState.triggerLocalParry();
         }
     }

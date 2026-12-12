@@ -18,7 +18,7 @@ public final class RivalBladesRules {
     public static final int OUT_OF_COMBAT_TRIGGER_TICKS = 600;
     /** 脱战惩罚间隔：每 10s 结算一次。 */
     public static final int OUT_OF_COMBAT_INTERVAL_TICKS = 200;
-    /** 脱战每次惩罚：40 点虚拟伤害（满血 20 时等价破坏 2 层护盾）。 */
+    /** 脱战每次惩罚：40 点虚拟伤害。 */
     public static final int OUT_OF_COMBAT_DAMAGE = 40;
     /** 最近一次交锋后 15s 内视作「处于战斗中」，累计战斗时长解锁道具。 */
     public static final long COMBAT_ENGAGE_WINDOW_TICKS = 300L;
@@ -191,33 +191,37 @@ public final class RivalBladesRules {
         return Math.max(shields, (int) Math.floor(n * 1.5D) + 1);
     }
 
-    /** 每层护盾折算的虚拟血量。护盾已改为「增加虚拟血量上限」，不再作为独立吸收层。 */
-    public static final int VIRTUAL_HP_PER_SHIELD = 20;
+    /** 每层护盾折算的虚拟血量。护盾只增加上限，不再作为独立吸收层。 */
+    public static final int VIRTUAL_HP_PER_SHIELD = 10;
 
     /** 额外虚拟血量能够兑现的最大护盾层数：超过这一层数不再叠加，血上限的增长到此为止。 */
     public static final int MAX_VIRTUAL_HP_SHIELDS = 10;
 
-    /**
-     * 把护盾层数折算成「额外虚拟血量上限」，并做上限保护。
-     *
-     * <p>按 {@link #VIRTUAL_HP_PER_SHIELD} 每层折算，最多认
-     * {@link #MAX_VIRTUAL_HP_SHIELDS} 层，因此额外上限的封顶值为
-     * {@code MAX_VIRTUAL_HP_SHIELDS * VIRTUAL_HP_PER_SHIELD} 点。</p>
-     *
-     * @param shields 当前护盾层数（负值视为 0）
-     * @return 额外虚拟血量上限（0 ~ 封顶值）
-     */
+    /** 把护盾层数折算成「额外虚拟血量上限」，并做上限保护。 */
     public static int bonusVirtualHealthForShields(int shields) {
         int layers = Math.max(0, Math.min(shields, MAX_VIRTUAL_HP_SHIELDS));
         return layers * VIRTUAL_HP_PER_SHIELD;
     }
 
-    /** 额外虚拟血量上限的封顶值（当前配置下为 10 × 20 = 200 点）。 */
+    /** 额外虚拟血量上限的封顶值。 */
     public static int maxBonusVirtualHealth() {
         return MAX_VIRTUAL_HP_SHIELDS * VIRTUAL_HP_PER_SHIELD;
     }
 
-    /** 根据对决经过时间计算解锁阶位（0 ~ 5）。 */
+    /**
+     * 根据当前虚拟血量反推仍保留的护盾层数。
+     * 基础虚拟血量不计入护盾，避免满血或残血时凭空增加护盾层数。
+     */
+    public static int shieldLayersForVirtualHealth(int currentHealth, int baseHealth) {
+        int extra = Math.max(0, currentHealth - Math.max(0, baseHealth));
+        return Math.min(MAX_VIRTUAL_HP_SHIELDS, Math.ceilDiv(extra, VIRTUAL_HP_PER_SHIELD));
+    }
+
+    public static final int COMBO_WINDOW_TICKS = 60;
+
+    /** 重击准备窗口（按下技能后必须在此时间内命中宿敌）。 */
+    public static final int HEAVY_READY_WINDOW_TICKS = 60;
+
     public static int unlockTierForTicks(long duelElapsedTicks) {
         int tier = 0;
         if (duelElapsedTicks >= TIER_DODGE_TICKS) tier = 1;

@@ -26,7 +26,6 @@ public final class RivalBladesClientState {
 
     private static final Map<UUID, RivalBladesSyncS2CPacket.Entry> ENTRIES = new HashMap<>();
     private static final Map<UUID, SwingAnim> SWINGS = new HashMap<>();
-    private static int localOptimisticStep = 0;
 
     private static @Nullable RivalBladeClashStateS2CPacket clashState = null;
     private static long shakeEndMillis = 0L;
@@ -147,7 +146,6 @@ public final class RivalBladesClientState {
         shakeDurationMillis = 220L;
         shakeRotational = false;
         fadeBlack = 0.0F;
-        localOptimisticStep = 0;
         localParryUntilMillis = 0L;
         ROLLS.clear();
         localRoll = null;
@@ -206,9 +204,14 @@ public final class RivalBladesClientState {
         clashState = packet.active() ? packet : null;
     }
 
-    public static void triggerOptimisticLocalSwing(UUID selfId) {
-        startSwing(selfId, localOptimisticStep % 4, 240L);
-        localOptimisticStep = (localOptimisticStep + 1) % 4;
+    public static void triggerOptimisticLocalSwing(UUID selfId,
+            org.agmas.noellesroles.content.item.RivalDuelWeaponItem.Move move) {
+        startSwing(selfId, switch (move) {
+            case SWEEP -> MOVE_SWEEP;
+            case UPPERCUT -> MOVE_UP_SLASH;
+            case THRUST -> MOVE_THRUST;
+            case CLEAVE -> MOVE_CLEAVE;
+        }, 240L);
     }
 
     public static void startSwing(UUID actorId, int moveType, long durationMillis) {

@@ -6,11 +6,10 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import org.agmas.noellesroles.content.item.RivalLongbladeItem;
+import org.agmas.noellesroles.content.item.RivalDuelWeaponItem;
 import org.agmas.noellesroles.content.item.katana.KatanaAnim;
 import org.agmas.noellesroles.game.roles.neutral.rival_blades.client.RivalBladeAnim;
 import org.agmas.noellesroles.game.roles.neutral.rival_blades.client.RivalBladesClientState;
-import org.agmas.noellesroles.init.ModItems;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -49,7 +48,7 @@ public abstract class HumanoidModelRivalBladeMixin<T extends LivingEntity> {
     private void rivalBlades$poseArm(T entity, ModelPart arm, HumanoidArm humanoidArm) {
         ItemStack heldStack = entity.getMainArm() == humanoidArm
                 ? entity.getMainHandItem() : entity.getOffhandItem();
-        if (!heldStack.is(ModItems.RIVAL_LONGBLADE) || RivalLongbladeItem.isBlank(heldStack)) {
+        if (!RivalDuelWeaponItem.isAwakenedDuelWeapon(heldStack)) {
             return;
         }
         int side = humanoidArm == HumanoidArm.RIGHT ? 1 : -1;
@@ -60,7 +59,7 @@ public abstract class HumanoidModelRivalBladeMixin<T extends LivingEntity> {
             arm.zRot = r[2] * side;
             return;
         }
-        if (entity.isUsingItem() && entity.getUseItem().is(ModItems.RIVAL_LONGBLADE)) {
+        if (entity.isUsingItem() && RivalDuelWeaponItem.isAwakenedDuelWeapon(entity.getUseItem())) {
             float raise = Math.min(1.0F, entity.getTicksUsingItem() / 4.0F);
             float[] r = KatanaAnim.thirdPersonBlock(raise);
             arm.xRot = r[0];
@@ -85,7 +84,7 @@ public abstract class HumanoidModelRivalBladeMixin<T extends LivingEntity> {
         }
         ItemStack stack = entity.swingingArm == InteractionHand.MAIN_HAND
                 ? entity.getMainHandItem() : entity.getOffhandItem();
-        if (stack != null && stack.is(ModItems.RIVAL_LONGBLADE) && !RivalLongbladeItem.isBlank(stack)) {
+        if (stack != null && RivalDuelWeaponItem.isAwakenedDuelWeapon(stack)) {
             ci.cancel();
         }
     }

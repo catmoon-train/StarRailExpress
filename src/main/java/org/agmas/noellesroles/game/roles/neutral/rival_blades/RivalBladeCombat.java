@@ -25,6 +25,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.content.item.RivalDuelWeaponItem;
+import org.agmas.noellesroles.content.item.RivalDuelWeaponItem.Kind;
+import org.agmas.noellesroles.content.item.RivalDuelWeaponItem.Move;
+import org.agmas.noellesroles.content.item.RivalDuelWeaponItem.Strike;
 import org.agmas.noellesroles.content.item.RivalLongbladeItem;
 import org.agmas.noellesroles.content.item.SpecialWeaponHitFeedback;
 import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
@@ -37,17 +41,16 @@ import org.agmas.noellesroles.role_data.neutral.RivalBladesRoleData;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
 
 /**
- * 「对立双刀」长刀独立战斗引擎：
+ * 「对立双刃」决斗战斗逻辑：
  * <ul>
- * <li>对决期间四段华丽连招：横斩 → 逆撩 → 突进刺（空挥可突进）→ 终结劈；</li>
+ * <li>空挥与命中共用武器连招，长刀突进还可在移动中命中；</li>
  * <li>右键架势格挡，命中方格挡或双方同时挥刀触发拼刀 AB 角力；</li>
  * <li>随时间解锁闪避、更快攻速、更短僵直、破阵重击；</li>
- * <li>虚拟血量清空时破坏护盾回满血，溢出伤害继续破盾抵挡。</li>
+ * <li>护盾增加虚拟血量上限，血量清零时判死。</li>
  * </ul>
  */
 public final class RivalBladeCombat {
@@ -78,6 +81,7 @@ public final class RivalBladeCombat {
         final ServerLevel level;
         final UUID attackerId;
         final UUID rivalId;
+        boolean heavyArmed;
         final long endGameTime;
         boolean hit;
 
@@ -188,11 +192,12 @@ public final class RivalBladeCombat {
             return false;
         }
         long now = attacker.level().getGameTime();
-        if (now < data.staggerUntil || attacker.getAttackStrengthScale(0.5F) < 0.85F) {
+        if (now < data.staggerUntil || now - data.lastSwingTick <= 2L
+                || attacker.getAttackStrengthScale(0.5F) < 0.85F) {
             return false;
         }
         // 对立双刀的伤害无法攻击其他玩家
-        if (!target.getUUID().equals(data.rivalUuid)) {
+        if (!RivalBladesRole.isDuelRival(attacker, target)) {
             return false;
         }
 
@@ -200,18 +205,17 @@ public final class RivalBladeCombat {
         return executeDuelStrike(attacker, target, data, now);
     }
 
-    /** 挥手包入口：处理空挥时的突进刺（第 3 段）及双方同时挥刀拼刀检测。 */
+    /** 空挥同样消耗攻击蓄力并推进连招，但不触发命中效果。 */
     public static void handleAirSwing(ServerPlayer attacker, ItemStack stack) {
         if (!GameUtils.isPlayerAliveAndSurvival(attacker) || !RivalLongbladeItem.canPlayerUse(attacker)
-                || RivalLongbladeItem.isBlank(stack) || attacker.hasEffect(ModEffects.SAFE_TIME)) {
+                || !RivalDuelWeaponItem.isAwakenedDuelWeapon(stack) || attacker.hasEffect(ModEffects.SAFE_TIME)) {
             return;
         }
         if (RivalBladeClashManager.isInClash(attacker.getUUID())) {
-            RivalBladeClashManager.handleInput(attacker, RivalBladeClashInputC2SPacket.INPUT_A);
             return;
         }
         RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, attacker);
-        if (data == null || data.phase != RivalBladesRoleData.Phase.DUELING) {
+        if (data == null || data.phase != RivalBladesRoleData.Phase.DUELING || data.rivalUuid == null) {
             return;
         }
         long now = attacker.level().getGameTime();
@@ -231,30 +235,39 @@ public final class RivalBladeCombat {
             }
         }
 
-        if (now > data.comboResetAt) {
-            data.comboStep = 0;
-        }
-        if (data.comboStep == 2 && !ACTIVE_LUNGES.containsKey(attacker.getUUID())) {
-            attacker.resetAttackStrengthTicker();
-            data.lastSwingTick = now;
+        attacker.resetAttackStrengthTicker();
+        Kind kind = RivalDuelWeaponItem.kindOf(stack);
+        Strike strike = advanceCombo(data, kind, now);
+        data.sync();
+        if (kind == Kind.LONGBLADE && strike.move() == Move.THRUST) {
             startLungeThrust(attacker, data, now);
             return;
         }
-
-        data.lastSwingTick = now;
-        int visualType = switch (data.comboStep % 4) {
-            case 1 -> RivalBladeCombatFxS2CPacket.FX_UP_SLASH;
-            case 3 -> RivalBladeCombatFxS2CPacket.FX_CLEAVE;
-            default -> RivalBladeCombatFxS2CPacket.FX_SWEEP;
-        };
         broadcastCombatFx(attacker.serverLevel(), attacker.getUUID(),
-                visualType, sideColor(data),
+                visualType(strike.move()), sideColor(data),
                 attacker.getEyePosition().add(attacker.getLookAngle().scale(1.1)),
                 attacker.getLookAngle(), 0.0F);
         attacker.serverLevel().playSound(null, attacker.getX(), attacker.getY() + 1.0, attacker.getZ(),
                 SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.90F, 1.20F);
         attacker.serverLevel().playSound(null, attacker.getX(), attacker.getY() + 1.0, attacker.getZ(),
                 SoundEvents.TRIDENT_THROW.value(), SoundSource.PLAYERS, 0.45F, 1.55F);
+    }
+
+    private static Strike advanceCombo(RivalBladesRoleData data, Kind kind, long now) {
+        int step = kind.progress(data.comboStep, data.comboResetAt, now);
+        data.comboStep = step % kind.combo.size() + 1;
+        data.comboResetAt = now + RivalBladesRules.COMBO_WINDOW_TICKS;
+        data.lastSwingTick = now;
+        return kind.next(step);
+    }
+
+    private static int visualType(Move move) {
+        return switch (move) {
+            case SWEEP -> RivalBladeCombatFxS2CPacket.FX_SWEEP;
+            case UPPERCUT -> RivalBladeCombatFxS2CPacket.FX_UP_SLASH;
+            case THRUST -> RivalBladeCombatFxS2CPacket.FX_THRUST;
+            case CLEAVE -> RivalBladeCombatFxS2CPacket.FX_CLEAVE;
+        };
     }
 
     private static boolean executeDuelStrike(
@@ -274,78 +287,48 @@ public final class RivalBladeCombat {
             return false;
         }
 
-        if (now > data.comboResetAt) {
-            data.comboStep = 0;
-        }
-        int step = data.comboStep % 4;
-        data.lastSwingTick = now;
-
-        if (step == 2) {
+        Kind kind = RivalDuelWeaponItem.kindOf(attacker.getMainHandItem());
+        Strike strike = advanceCombo(data, kind, now);
+        if (consumeHeavyHit(attacker, rival, data, now)) return false;
+        data.sync();
+        if (kind == Kind.LONGBLADE && strike.move() == Move.THRUST) {
             startLungeThrust(attacker, data, now);
             // 若已在贴身范围，立即结算突刺命中
             if (attacker.distanceToSqr(rival) <= 3.8D * 3.8D) {
-                resolveLungeHit(attacker, rival, data, now);
                 ACTIVE_LUNGES.remove(attacker.getUUID());
+                resolveLungeHit(attacker, rival, data, now, false);
             }
             return false;
         }
 
-        int damage;
-        float kb;
-        float shake;
-        int fxType;
-        float pitch;
-        switch (step) {
-            case 1 -> {
-                damage = 7;
-                kb = 0.50F;
-                shake = 0.25F;
-                fxType = RivalBladeCombatFxS2CPacket.FX_UP_SLASH;
-                pitch = 1.25F;
-            }
-            case 3 -> {
-                damage = 10;
-                kb = 1.05F;
-                shake = 0.65F;
-                fxType = RivalBladeCombatFxS2CPacket.FX_CLEAVE;
-                pitch = 0.80F;
-            }
-            default -> {
-                damage = 6;
-                kb = 0.45F;
-                shake = 0.20F;
-                fxType = RivalBladeCombatFxS2CPacket.FX_SWEEP;
-                pitch = 1.10F;
-            }
-        }
-        if (data.unlockedTier >= 5) {
-            damage += 2;
-        }
-
-        data.comboStep = (step + 1) % 4;
-        data.comboResetAt = now + 60L;
-        markCombat(attacker, rival, now);
-
-        SpecialWeaponHitFeedback.melee(attacker, rival, step == 3);
+        int damage = kind.damage(strike, data.unlockedTier);
+        boolean finisher = data.comboStep == kind.combo.size();
+        double kb = switch (kind) {
+            case LONGBLADE -> finisher ? 1.05 : strike.move() == Move.UPPERCUT ? 0.50 : 0.45;
+            case SCYTHE -> finisher ? 0.85 : 0.35;
+            case HAMMER -> finisher ? 1.20 : 0.65;
+            case DAGGER -> finisher ? 0.50 : 0.20;
+        };
+        float shake = (float) kb * 0.6F;
+        float pitch = kind == Kind.HAMMER ? 0.72F : kind == Kind.DAGGER ? 1.55F : finisher ? 0.80F : 1.15F;
+        SpecialWeaponHitFeedback.melee(attacker, rival, finisher);
         SpecialWeaponHitFeedback.knockback(rival, kb,
                 attacker.getX() - rival.getX(), attacker.getZ() - rival.getZ());
         broadcastCombatFx(attacker.serverLevel(), attacker.getUUID(),
-                fxType, sideColor(data),
+                visualType(strike.move()), sideColor(data),
                 attacker.getEyePosition().add(attacker.getLookAngle().scale(1.15)),
                 attacker.getLookAngle(), shake);
         attacker.serverLevel().playSound(null, rival.getX(), rival.getY() + 1.0, rival.getZ(),
-                step == 3 ? SoundEvents.PLAYER_ATTACK_CRIT : SoundEvents.PLAYER_ATTACK_SWEEP,
+                finisher ? SoundEvents.PLAYER_ATTACK_CRIT : SoundEvents.PLAYER_ATTACK_SWEEP,
                 SoundSource.PLAYERS, 1.10F, pitch);
         attacker.serverLevel().playSound(null, rival.getX(), rival.getY() + 1.0, rival.getZ(),
-                NRSounds.KATANA_PARRY_2, SoundSource.PLAYERS, step == 3 ? 1.0F : 0.60F,
-                step == 3 ? 0.78F : 1.45F);
-        if (step == 3) {
+                NRSounds.KATANA_PARRY_2, SoundSource.PLAYERS, finisher ? 1.0F : 0.60F, pitch);
+        if (finisher && kind != Kind.DAGGER) {
             attacker.serverLevel().playSound(null, rival.getX(), rival.getY() + 1.0, rival.getZ(),
                     SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.45F, 1.60F);
         }
 
         applyRivalVirtualDamage(rival, attacker, damage, DEATH_REASON_LONGBLADE);
-        data.sync();
         return false;
     }
 
@@ -357,10 +340,6 @@ public final class RivalBladeCombat {
         attacker.connection.send(new ClientboundSetEntityMotionPacket(attacker));
         attacker.addEffect(new MobEffectInstance(ModEffects.NO_COLLIDE, 10, 0, false, false, false));
 
-        data.comboStep = 3;
-        data.comboResetAt = now + 60L;
-        data.sync();
-
         broadcastCombatFx(attacker.serverLevel(), attacker.getUUID(),
                 RivalBladeCombatFxS2CPacket.FX_THRUST, sideColor(data),
                 attacker.getEyePosition(), dir, 0.35F);
@@ -368,13 +347,14 @@ public final class RivalBladeCombat {
                 SoundEvents.TRIDENT_RIPTIDE_2.value(), SoundSource.PLAYERS, 0.9F, 1.35F);
 
         if (data.rivalUuid != null) {
-            ACTIVE_LUNGES.put(attacker.getUUID(),
-                    new ActiveLunge(attacker.serverLevel(), attacker.getUUID(), data.rivalUuid, now + 8L));
+            var lunge = new ActiveLunge(attacker.serverLevel(), attacker.getUUID(), data.rivalUuid, now + 8L);
+            lunge.heavyArmed = now < data.heavyReadyUntil;
+            ACTIVE_LUNGES.put(attacker.getUUID(), lunge);
         }
     }
 
     private static void resolveLungeHit(
-            ServerPlayer attacker, ServerPlayer rival, RivalBladesRoleData data, long now) {
+            ServerPlayer attacker, ServerPlayer rival, RivalBladesRoleData data, long now, boolean heavyArmed) {
         RivalBladesRoleData rivalData = RoleData.getNullable(RivalBladesRoleData.class, rival);
         if (rivalData != null && now <= rivalData.dodgeIFramesUntil) {
             return;
@@ -382,8 +362,8 @@ public final class RivalBladeCombat {
         if (tryTriggerMutualClash(attacker, rival, data, now)) {
             return;
         }
-        markCombat(attacker, rival, now);
-        int dmg = data.unlockedTier >= 5 ? 10 : 8;
+        if (heavyArmed && consumeHeavyHit(attacker, rival, data, now)) return;
+        int dmg = Kind.LONGBLADE.damage(Kind.LONGBLADE.next(2), data.unlockedTier);
         SpecialWeaponHitFeedback.melee(attacker, rival, true);
         SpecialWeaponHitFeedback.knockback(rival, 0.65D,
                 attacker.getX() - rival.getX(), attacker.getZ() - rival.getZ());
@@ -413,7 +393,9 @@ public final class RivalBladeCombat {
             ServerPlayer attacker = level.getServer().getPlayerList().getPlayer(lunge.attackerId);
             ServerPlayer rival = level.getServer().getPlayerList().getPlayer(lunge.rivalId);
             if (attacker == null || rival == null || !GameUtils.isPlayerAliveAndSurvival(attacker)
-                    || !GameUtils.isPlayerAliveAndSurvival(rival) || !RivalBladesRole.isDueling(attacker)) {
+                    || !GameUtils.isPlayerAliveAndSurvival(rival) || !RivalBladesRole.isDuelRival(attacker, rival)
+                    || attacker.level() != level || rival.level() != level || rival.hasEffect(ModEffects.SAFE_TIME)
+                    || attacker.hasEffect(ModEffects.SAFE_TIME) || RivalBladeClashManager.isInClash(lunge.attackerId)) {
                 ACTIVE_LUNGES.remove(lunge.attackerId, lunge);
                 continue;
             }
@@ -432,7 +414,7 @@ public final class RivalBladeCombat {
                 ACTIVE_LUNGES.remove(lunge.attackerId, lunge);
                 RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, attacker);
                 if (data != null) {
-                    resolveLungeHit(attacker, rival, data, now);
+                    resolveLungeHit(attacker, rival, data, now, lunge.heavyArmed);
                 }
             }
         }
@@ -476,8 +458,8 @@ public final class RivalBladeCombat {
         return true;
     }
 
-    /** 阶位 4（2m40s）解锁：破阵重击（大范围扇形斩击 + 僵直，对方格挡则以优势触发拼刀）。 */
-    public static boolean executeHeavyStrike(ServerPlayer player) {
+    /** 阶位 4 解锁，按键仅开启重击窗口。 */
+    public static boolean prepareHeavyStrike(ServerPlayer player) {
         RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, player);
         if (data == null || data.phase != RivalBladesRoleData.Phase.DUELING || data.unlockedTier < 4) {
             return false;
@@ -486,9 +468,19 @@ public final class RivalBladeCombat {
             return false;
         }
         long now = player.level().getGameTime();
-        if (now < data.staggerUntil) {
+        if (now < data.staggerUntil || now < data.heavyReadyUntil || getAliveRival(player, data) == null) {
             return false;
         }
+        data.heavyReadyUntil = now + RivalBladesRules.HEAVY_READY_WINDOW_TICKS;
+        data.sync();
+        return true;
+    }
+
+    /** 只由通过闪避、拼刀检测的近战命中调用，替换本段的普通伤害。 */
+    private static boolean consumeHeavyHit(ServerPlayer player, ServerPlayer rival, RivalBladesRoleData data, long now) {
+        if (now >= data.heavyReadyUntil) return false;
+        data.heavyReadyUntil = 0L;
+        data.sync();
         Vec3 look = player.getLookAngle();
         broadcastCombatFx(player.serverLevel(), player.getUUID(),
                 RivalBladeCombatFxS2CPacket.FX_HEAVY, sideColor(data),
@@ -500,31 +492,16 @@ public final class RivalBladeCombat {
         player.serverLevel().playSound(null, player.getX(), player.getY() + 1.0, player.getZ(),
                 NRSounds.KATANA_PARRY_1, SoundSource.PLAYERS, 1.05F, 0.72F);
 
-        ServerPlayer rival = getAliveRival(player, data);
-        if (rival != null && player.distanceToSqr(rival) <= 5.0D * 5.0D && isFacing(player, rival, 0.15D)) {
-            RivalBladesRoleData rivalData = RoleData.getNullable(RivalBladesRoleData.class, rival);
-            if (rivalData != null && now <= rivalData.dodgeIFramesUntil) {
-                player.displayClientMessage(Component.translatable("message.noellesroles.rival_blades.dodged")
-                        .withStyle(ChatFormatting.AQUA), true);
-                return true;
-            }
-            if (rivalData != null && now <= rivalData.parryUntil && now >= data.clashCooldownUntil) {
-                RivalBladeClashManager.startClash(player, rival, 12);
-                return true;
-            }
-            markCombat(player, rival, now);
-            int dmg = data.unlockedTier >= 5 ? 20 : 16;
-            SpecialWeaponHitFeedback.melee(player, rival, true);
-            SpecialWeaponHitFeedback.knockback(rival, 1.2D,
-                    player.getX() - rival.getX(), player.getZ() - rival.getZ());
-            if (rivalData != null) {
-                rivalData.staggerUntil = now + RivalBladesRules.scaledStaggerTicks(14, rivalData.unlockedTier);
-                rivalData.sync();
-            }
-            // 破阵重击：全场可见的最强一档顿帧与震屏
-            RivalBladeFx.hit(player, rival, 0.95F, false);
-            applyRivalVirtualDamage(rival, player, dmg, DEATH_REASON_LONGBLADE);
+        SpecialWeaponHitFeedback.melee(player, rival, true);
+        SpecialWeaponHitFeedback.knockback(rival, 1.2D,
+                player.getX() - rival.getX(), player.getZ() - rival.getZ());
+        var rivalData = RoleData.getNullable(RivalBladesRoleData.class, rival);
+        if (rivalData != null) {
+            rivalData.staggerUntil = now + RivalBladesRules.scaledStaggerTicks(14, rivalData.unlockedTier);
+            rivalData.sync();
         }
+        RivalBladeFx.hit(player, rival, 0.95F, false);
+        applyRivalVirtualDamage(rival, player, data.unlockedTier >= 5 ? 20 : 16, DEATH_REASON_LONGBLADE);
         return true;
     }
 
@@ -566,7 +543,7 @@ public final class RivalBladeCombat {
      *
      * <p>原版枪械命中会直接走 {@code killPlayer} 强制处死，从而完全绕过护盾与虚拟血量——
      * 这正是「左轮打不掉血」的根因。这里把枪械命中改成与长刀一致的虚拟伤害结算：
-     * 先破盾、破盾后回满虚拟血量，盾碎完才真正致死。</p>
+     * 直接扣除包含护盾加成的虚拟血量，归零时致死。</p>
      *
      * @return {@code true} 表示本次枪击已由本方法结算（调用方必须取消原版致死）
      */
@@ -637,9 +614,17 @@ public final class RivalBladeCombat {
         int newHp = Math.max(0, currentHp - damage);
         boolean died = newHp <= 0;
 
-        // 按剩余血量反推还能保住几层盾：每 20 点血量对应 1 层
-        int shieldsAfter = died ? 0 : newHp / RivalBladesRules.VIRTUAL_HP_PER_SHIELD;
+        // 基础虚拟血量不算护盾；只有额外血量区间还能覆盖的层数会保留。
+        int shieldsAfter = died ? 0
+                : RivalBladesRules.shieldLayersForVirtualHealth(newHp, DreamHealthComponent.maxHealth());
         int broken = Math.max(0, shieldsBefore - shieldsAfter);
+
+        // 先写入最终盾层与血量，再通知破盾事件，避免监听器读取旧的上限。
+        healthComp.setHealth(newHp);
+        if (shieldsAfter != shieldsBefore) {
+            armorComp.setArmor(shieldsAfter, true);
+            syncShieldVirtualHealth(victim, shieldsAfter);
+        }
         for (int i = 0; i < broken; i++) {
             victim.displayClientMessage(Component.translatable("message.bartender.armor_broke_self")
                     .withStyle(ChatFormatting.YELLOW), true);
@@ -653,12 +638,6 @@ public final class RivalBladeCombat {
             }
             OnShieldBroken.EVENT.invoker().onShieldBroken(victim, attacker);
         }
-        // 盾层与血量上限一起下降；这里用 setArmor 直接写入剩余层数（含一次性破多层的情况）
-        if (shieldsAfter != shieldsBefore) {
-            armorComp.setArmor(shieldsAfter, true);
-        }
-
-        healthComp.setHealth(newHp);
         if (attacker != null) {
             SpecialWeaponHitFeedback.hit(attacker, victim);
             markCombat(attacker, victim, victim.level().getGameTime());
@@ -677,7 +656,7 @@ public final class RivalBladeCombat {
     }
 
     /**
-     * 把玩家的虚拟血量上限同步为「当前护盾层数 × 20」。
+     * 把虚拟血量上限同步为「基础血量 + 当前护盾层数 × 10」。
      *
      * <p>只改上限，不动“本来就没超”的当前血量；但上限被压低时（例如护盾层数被钳制、
      * 或从高盾状态回落），当前血量会高于新上限，表现为血条溢出、回满后数值异常。
@@ -687,16 +666,11 @@ public final class RivalBladeCombat {
     public static void syncShieldVirtualHealth(ServerPlayer player, int shields) {
         DreamHealthComponent healthComp = DreamHealthComponent.KEY.get(player);
         int bonus = RivalBladesRules.bonusVirtualHealthForShields(shields);
-        int previousMax = healthComp.effectiveMaxHealth();
+        if (healthComp.bonusMaxHealth == bonus) return;
+        int current = healthComp.getEffectiveHealth(player.level().getGameTime());
         healthComp.setBonusMaxHealth(bonus);
         int newMax = healthComp.effectiveMaxHealth();
-        if (newMax < previousMax) {
-            // 上限收缩：把当前血量夹回合法区间，避免「血量 > 上限」的溢出状态
-            int current = healthComp.getEffectiveHealth(player.level().getGameTime());
-            if (current > newMax) {
-                healthComp.setHealth(newMax);
-            }
-        }
+        if (current > newMax) healthComp.setHealth(newMax);
     }
 
     /**

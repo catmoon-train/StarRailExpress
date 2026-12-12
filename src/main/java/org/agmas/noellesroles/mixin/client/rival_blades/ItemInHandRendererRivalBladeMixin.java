@@ -15,11 +15,10 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import org.agmas.noellesroles.content.item.RivalLongbladeItem;
+import org.agmas.noellesroles.content.item.RivalDuelWeaponItem;
 import org.agmas.noellesroles.content.item.katana.KatanaAnim;
 import org.agmas.noellesroles.game.roles.neutral.rival_blades.client.RivalBladeAnim;
 import org.agmas.noellesroles.game.roles.neutral.rival_blades.client.RivalBladesClientState;
-import org.agmas.noellesroles.init.ModItems;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -43,7 +42,7 @@ public class ItemInHandRendererRivalBladeMixin {
             float swingProgress, Operation<Void> original, @Local(argsOnly = true) ItemStack stack,
             @Local(argsOnly = true) AbstractClientPlayer player,
             @Local(argsOnly = true) InteractionHand hand) {
-        if (stack.is(ModItems.RIVAL_LONGBLADE) && !RivalLongbladeItem.isBlank(stack)) {
+        if (RivalDuelWeaponItem.isAwakenedDuelWeapon(stack)) {
             if (RivalBladesClientState.isInClash(player.getUUID()) && hand == InteractionHand.MAIN_HAND) {
                 int side = arm == HumanoidArm.RIGHT ? 1 : -1;
                 float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
@@ -65,7 +64,7 @@ public class ItemInHandRendererRivalBladeMixin {
     private void rivalBlades$suppressFirstPersonSwing(PoseStack poseStack, float x, float y, float z,
             Operation<Void> original, @Local(argsOnly = true) ItemStack stack,
             @Local(argsOnly = true) AbstractClientPlayer player) {
-        if (stack.is(ModItems.RIVAL_LONGBLADE) && !RivalLongbladeItem.isBlank(stack)
+        if (RivalDuelWeaponItem.isAwakenedDuelWeapon(stack)
                 && (RivalBladesClientState.swingProgress(player.getUUID()) >= 0.0F
                         || RivalBladesClientState.isInClash(player.getUUID()))) {
             return;
@@ -79,7 +78,7 @@ public class ItemInHandRendererRivalBladeMixin {
     private void rivalBlades$renderFirstPersonGuard(AbstractClientPlayer player, float partialTicks, float pitch,
             InteractionHand hand, float swingProgress, ItemStack stack, float equippedProgress, PoseStack poseStack,
             MultiBufferSource buffer, int light, CallbackInfo ci, @Share("rbSuppress") LocalBooleanRef suppress) {
-        if (!stack.is(ModItems.RIVAL_LONGBLADE) || RivalLongbladeItem.isBlank(stack)) {
+        if (!RivalDuelWeaponItem.isAwakenedDuelWeapon(stack)) {
             return;
         }
         if (player.isUsingItem() && player.getUsedItemHand() == hand) {
@@ -124,7 +123,7 @@ public class ItemInHandRendererRivalBladeMixin {
     private void rivalBlades$renderThirdPersonItem(LivingEntity entity, ItemStack stack,
             ItemDisplayContext context, boolean leftHanded, PoseStack poseStack, MultiBufferSource buffer, int light,
             CallbackInfo ci) {
-        if (!stack.is(ModItems.RIVAL_LONGBLADE) || RivalLongbladeItem.isBlank(stack)) {
+        if (!RivalDuelWeaponItem.isAwakenedDuelWeapon(stack)) {
             return;
         }
         if (context != ItemDisplayContext.THIRD_PERSON_RIGHT_HAND

@@ -54,6 +54,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.commands.BroadcastCommand;
+import org.agmas.noellesroles.content.item.RivalDuelWeaponItem;
 import org.agmas.noellesroles.content.item.RivalLongbladeItem;
 import org.agmas.noellesroles.game.modes.rival_blades_tournament.RivalBladesTournamentGameMode;
 import org.agmas.noellesroles.init.RoleInitialItems;
@@ -306,7 +307,7 @@ public class RivalBladesRole extends CustomWinnerRole {
                                         .withStyle(ChatFormatting.YELLOW), true);
                                 return false;
                             }
-                            return RivalBladeCombat.executeHeavyStrike(sp);
+                            return RivalBladeCombat.prepareHeavyStrike(sp);
                         }).cooldownSeconds(6).showOnHud(true).noAnnouncement()
                         .visibleWhen(player -> isCombatSkillUnlocked(player, 4)).build(),
 
@@ -415,12 +416,11 @@ public class RivalBladesRole extends CustomWinnerRole {
             return TrueFalseResult.PASS;
         });
 
-        // 护盾破除后把对立双刀的虚拟血量回满到「当前盾层对应的上限」（而非默认的 1/8）
+        // 对决中的虚拟血量已经直接包含护盾上限，破盾事件只同步新上限，不再额外回满。
         OnShieldBroken.EVENT.register((victim, killer) -> {
-            if (victim instanceof ServerPlayer sp && isRivalBlade(sp) && GameUtils.isPlayerAliveAndSurvival(sp)) {
-                DreamHealthComponent healthComp = DreamHealthComponent.KEY.get(sp);
+            if (victim instanceof ServerPlayer sp && isRivalBlade(sp)
+                    && isDueling(sp) && GameUtils.isPlayerAliveAndSurvival(sp)) {
                 RivalBladeCombat.syncShieldVirtualHealth(sp, SREArmorPlayerComponent.KEY.get(sp).getArmor());
-                healthComp.setHealth(healthComp.effectiveMaxHealth());
             }
         });
 
@@ -582,7 +582,7 @@ public class RivalBladesRole extends CustomWinnerRole {
             boolean alreadyInit = data.phase == RivalBladesRoleData.Phase.DUELING
                     && partner != null
                     && partner.getUUID().equals(data.rivalUuid)
-                    && self.getInventory().contains(stack -> stack.is(ModItems.RIVAL_LONGBLADE));
+                    && self.getInventory().contains(RivalDuelWeaponItem::isAwakenedDuelWeapon);
             if (!alreadyInit) {
                 data.resetForMatch();
                 data.side = i % 2;
@@ -591,7 +591,7 @@ public class RivalBladesRole extends CustomWinnerRole {
                 data.sync();
 
                 removeAttackSpeedModifier(self);
-                // 护盾即虚拟血量上限：每层折算 20 点，设盾后回满
+                // 按盾层设定额外虚拟血量上限后回满。
                 RivalBladeCombat.setShieldsAndVirtualHealth(self,
                         RivalBladesRules.initialShields(startingCount), true);
                 giveInitialLongblade(self);
@@ -739,6 +739,30 @@ public class RivalBladesRole extends CustomWinnerRole {
         giveInitialLongblade(self);
     }
 
+    /** 在原槽替换觉醒武器，不占用额外背包空间。 */
+    public static void selectWeapon(ServerPlayer player, int ordinal) {
+        var kinds = RivalDuelWeaponItem.Kind.values();
+        if (ordinal < 0 || ordinal >= kinds.length || !GameUtils.isGameStarted
+                || !GameUtils.isPlayerAliveAndSurvival(player) || !isDueling(player)
+                || player.hasEffect(ModEffects.INVENTORY_BANED) || player.isUsingItem()
+                || RivalBladeClashManager.isInClash(player.getUUID())) return;
+        var data = RoleData.getNullable(RivalBladesRoleData.class, player);
+        if (data == null || data.rivalUuid == null || data.tournamentCandidate) return;
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack current = inventory.getItem(i);
+            if (!RivalDuelWeaponItem.isAwakenedDuelWeapon(current)) continue;
+            if (current.is(kinds[ordinal].item())) return;
+            inventory.setItem(i, kinds[ordinal].item().getDefaultInstance());
+            RivalBladeCombat.clearLungeFor(player.getUUID());
+            player.resetAttackStrengthTicker();
+            data.comboStep = 0;
+            data.comboResetAt = 0L;
+            data.sync();
+            player.inventoryMenu.broadcastChanges();
+            return;
+        }
+    }
 
     /**
      * 发放「对立双刃」的初始长刀。
@@ -753,7 +777,7 @@ public class RivalBladesRole extends CustomWinnerRole {
             giveBlankLongblade(player);
             return;
         }
-        // 背包里已经有一把「觉醒」长刀就不用再发。
+        // 已在背包切换过武器的玩家无需再发一把长刀。
         // 但通用开局流程可能先发了一把白板长刀（白板只属于击败宿敌之后的状态），
         // 这种必须就地换成觉醒形态，否则开局拿到的是白板刀。
         boolean replacedBlank = false;
@@ -766,7 +790,7 @@ public class RivalBladesRole extends CustomWinnerRole {
             replacedBlank = true;
             break;
         }
-        if (!replacedBlank && player.getInventory().contains(s -> s.is(ModItems.RIVAL_LONGBLADE))) {
+        if (!replacedBlank && player.getInventory().contains(RivalDuelWeaponItem::isAwakenedDuelWeapon)) {
             return;
         }
         if (!replacedBlank) {
@@ -790,7 +814,7 @@ public class RivalBladesRole extends CustomWinnerRole {
         boolean found = false;
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
-            if (stack.isEmpty() || !stack.is(ModItems.RIVAL_LONGBLADE)) {
+            if (!(stack.getItem() instanceof RivalLongbladeItem)) {
                 continue;
             }
             found = true;
@@ -1293,6 +1317,9 @@ public class RivalBladesRole extends CustomWinnerRole {
         data.outOfCombatTicks = 0;
         data.unlockedTier = 0;
         data.comboStep = 0;
+        data.comboResetAt = 0L;
+        data.heavyReadyUntil = 0L;
+        RivalBladeCombat.clearLungeFor(winner.getUUID());
         data.clashCooldownUntil = 0L;
         data.parryCooldownUntil = 0L;
 

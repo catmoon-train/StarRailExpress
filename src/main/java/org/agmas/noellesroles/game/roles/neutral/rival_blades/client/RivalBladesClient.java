@@ -29,7 +29,6 @@ import org.agmas.noellesroles.packet.RivalBladesOpenFactionS2CPacket;
 import org.agmas.noellesroles.packet.RivalBladesSyncS2CPacket;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role_data.neutral.RivalBladesRoleData;
-import org.agmas.noellesroles.packet.RivalBladeCombatFxS2CPacket;
 import org.agmas.noellesroles.packet.RivalBladeFxS2CPacket;
 import org.joml.Vector3f;
 
@@ -245,6 +244,7 @@ public final class RivalBladesClient {
         DustParticleOptions mainDust = new DustParticleOptions(new Vector3f(r, g, b), 1.45F);
         DustParticleOptions whiteDust = new DustParticleOptions(new Vector3f(1.0F, 1.0F, 1.0F), 1.20F);
 
+        spawnWind(mc, pkt.fxType(), origin, dir, right, up);
         switch (pkt.fxType()) {
             case RivalBladeCombatFxS2CPacket.FX_SWEEP, RivalBladeCombatFxS2CPacket.FX_UP_SLASH -> {
                 double tilt = pkt.fxType() == RivalBladeCombatFxS2CPacket.FX_UP_SLASH ? 0.65D : 0.06D;
@@ -318,6 +318,32 @@ public final class RivalBladesClient {
                     mc.level.addParticle(ParticleTypes.CRIT, origin.x, origin.y, origin.z, 0, 0.1, 0);
                 }
             }
+        }
+    }
+
+    /** 复用招式包，沿斩线卷起气流。突刺向前收束，重击和拼刀决胜向外扩散。 */
+    private static void spawnWind(Minecraft mc, int fx, Vec3 origin, Vec3 dir, Vec3 right, Vec3 up) {
+        boolean burst = fx == RivalBladeCombatFxS2CPacket.FX_HEAVY || fx == RivalBladeCombatFxS2CPacket.FX_CLASH_FINISH;
+        boolean thrust = fx == RivalBladeCombatFxS2CPacket.FX_THRUST;
+        if (!burst && fx > RivalBladeCombatFxS2CPacket.FX_CLEAVE) return;
+        int count = burst ? 12 : 6;
+        for (int i = 0; i < count; i++) {
+            double t = i / (double) count;
+            double angle = t * Math.PI * 2;
+            Vec3 radial = right.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
+            Vec3 pos;
+            Vec3 velocity;
+            if (burst || thrust) {
+                pos = origin.add(radial.scale(burst ? 0.72 : 0.32)).add(dir.scale(thrust ? t * 1.8 : 0));
+                velocity = burst ? radial.scale(0.28).add(dir.scale(0.09)) : dir.scale(0.32).add(radial.scale(-0.04));
+            } else {
+                Vec3 axis = fx == RivalBladeCombatFxS2CPacket.FX_CLEAVE ? up.reverse()
+                        : fx == RivalBladeCombatFxS2CPacket.FX_UP_SLASH ? right.add(up).normalize() : right;
+                double offset = (t - 0.42) * 2.4;
+                pos = origin.add(axis.scale(offset)).add(dir.scale(0.65 - offset * offset * 0.3));
+                velocity = axis.scale(0.12).add(dir.scale(0.10 - offset * 0.05));
+            }
+            mc.level.addParticle(ParticleTypes.CLOUD, pos.x, pos.y, pos.z, velocity.x, velocity.y, velocity.z);
         }
     }
 

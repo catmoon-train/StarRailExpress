@@ -148,8 +148,10 @@ public final class RivalBladesArenaViewer {
             session = new Session(player.serverLevel(), arena);
             SESSIONS.put(player, session);
             var chunkMap = chunkMap(player.serverLevel());
-            chunkMap.sre$applyChunkTrackingView(player, arena.chunks);
+            // 先按旧缓存中心卸载原视图，再切中心；即使本体就在斗场内也要重发重叠区块。
+            chunkMap.sre$applyChunkTrackingView(player, ChunkTrackingView.EMPTY);
             player.connection.send(new ClientboundSetChunkCacheCenterPacket(arena.center.x, arena.center.z));
+            chunkMap.sre$applyChunkTrackingView(player, arena.chunks);
         } else {
             if (session.arena != arena || now < session.nextSwitch) return true;
             session.angle = Math.floorMod(session.angle + (previous ? -1 : 1), YAW.length);
@@ -234,6 +236,14 @@ public final class RivalBladesArenaViewer {
         return original;
     }
 
+    static List<ChunkPos> cameraChunks(BlockPos origin) {
+        // Sodium 构建斗场网格时要求每个区块的八邻域也有方块和光照数据。
+        // 斗场已有的半径 2 区域票据覆盖这圈邻居，无需为每个观战者另加票据。
+        int size = RivalBladesArenaLayout.SIZE;
+        return ChunkPos.rangeClosed(new ChunkPos(origin.offset(-16, 0, -16)),
+                new ChunkPos(origin.offset(size - 1 + 16, 0, size - 1 + 16))).toList();
+    }
+
     private static final class ArenaView {
         final UUID id = UUID.randomUUID();
         final BlockPos origin;
@@ -245,8 +255,7 @@ public final class RivalBladesArenaViewer {
             this.origin = origin;
             int size = RivalBladesArena.SIZE;
             center = new ChunkPos(origin.offset(size / 2, 0, size / 2));
-            chunks = new ArenaChunks(ChunkPos.rangeClosed(new ChunkPos(origin),
-                    new ChunkPos(origin.offset(size - 1, 0, size - 1))).toList());
+            chunks = new ArenaChunks(cameraChunks(origin));
         }
     }
 

@@ -48,6 +48,8 @@ public final class RivalBladesRoleData extends SimpleRoleData {
 
     public int comboStep = 0;
     public long comboResetAt = 0L;
+    /** 重击技能按下后的有效窗口；窗口内下一次命中宿敌才消耗重击。 */
+    public long heavyReadyUntil = 0L;
     public long lastSwingTick = -100L;
     public long parryUntil = 0L;
     public long parryPerfectUntil = 0L;
@@ -97,6 +99,7 @@ public final class RivalBladesRoleData extends SimpleRoleData {
         soloGraceTicks = 0;
         comboStep = 0;
         comboResetAt = 0L;
+        heavyReadyUntil = 0L;
         lastSwingTick = -100L;
         parryUntil = 0L;
         parryPerfectUntil = 0L;
@@ -152,6 +155,7 @@ public final class RivalBladesRoleData extends SimpleRoleData {
         tag.putInt("SoloGrace", soloGraceTicks);
         tag.putInt("ComboStep", comboStep);
         tag.putLong("ComboResetAt", comboResetAt);
+        tag.putLong("HeavyReadyUntil", heavyReadyUntil);
         tag.putLong("LastSwing", lastSwingTick);
         tag.putLong("ParryUntil", parryUntil);
         tag.putLong("ParryPerfectUntil", parryPerfectUntil);
@@ -193,6 +197,7 @@ public final class RivalBladesRoleData extends SimpleRoleData {
         soloGraceTicks = tag.getInt("SoloGrace");
         comboStep = tag.getInt("ComboStep");
         comboResetAt = tag.getLong("ComboResetAt");
+        heavyReadyUntil = tag.getLong("HeavyReadyUntil");
         lastSwingTick = tag.contains("LastSwing") ? tag.getLong("LastSwing") : -100L;
         parryUntil = tag.getLong("ParryUntil");
         parryPerfectUntil = tag.getLong("ParryPerfectUntil");

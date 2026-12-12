@@ -161,22 +161,30 @@ class RivalBladesRulesTest {
     }
 
     /**
-     * 护盾已改为「增加虚拟血量上限」：每层折算 20 点，并有层数上限保护。
+     * 护盾已改为「增加虚拟血量上限」：每层折算 10 点，并有层数上限保护。
      */
     @Test
     void shieldsConvertToVirtualHealthWithCap() {
-        assertEquals(20, RivalBladesRules.VIRTUAL_HP_PER_SHIELD);
+        assertEquals(10, RivalBladesRules.VIRTUAL_HP_PER_SHIELD);
         assertEquals(0, RivalBladesRules.bonusVirtualHealthForShields(0));
         assertEquals(0, RivalBladesRules.bonusVirtualHealthForShields(-3));
-        assertEquals(20, RivalBladesRules.bonusVirtualHealthForShields(1));
-        assertEquals(120, RivalBladesRules.bonusVirtualHealthForShields(6));
+        assertEquals(10, RivalBladesRules.bonusVirtualHealthForShields(1));
+        assertEquals(60, RivalBladesRules.bonusVirtualHealthForShields(6));
         // 上限保护：超过 MAX_VIRTUAL_HP_SHIELDS 层不再继续叠加
         assertEquals(10, RivalBladesRules.MAX_VIRTUAL_HP_SHIELDS);
-        assertEquals(200, RivalBladesRules.maxBonusVirtualHealth());
+        assertEquals(100, RivalBladesRules.maxBonusVirtualHealth());
         assertEquals(RivalBladesRules.maxBonusVirtualHealth(),
                 RivalBladesRules.bonusVirtualHealthForShields(RivalBladesRules.MAX_VIRTUAL_HP_SHIELDS));
         assertEquals(RivalBladesRules.bonusVirtualHealthForShields(RivalBladesRules.MAX_VIRTUAL_HP_SHIELDS),
                 RivalBladesRules.bonusVirtualHealthForShields(RivalBladesRules.MAX_VIRTUAL_HP_SHIELDS + 25));
+        assertEquals(0, RivalBladesRules.shieldLayersForVirtualHealth(20, 20));
+        assertEquals(1, RivalBladesRules.shieldLayersForVirtualHealth(21, 20));
+        assertEquals(1, RivalBladesRules.shieldLayersForVirtualHealth(30, 20));
+        assertEquals(2, RivalBladesRules.shieldLayersForVirtualHealth(31, 20));
+        assertEquals(10, RivalBladesRules.shieldLayersForVirtualHealth(119, 20));
+        assertEquals(10, RivalBladesRules.shieldLayersForVirtualHealth(130, 20));
+        assertEquals(0, RivalBladesRules.shieldLayersForVirtualHealth(0, 20));
+        assertEquals(6, RivalBladesRules.shieldLayersForVirtualHealth(80, 20));
         // 常规局人数再多也封顶在 10 层
         assertEquals(10, Math.min(RivalBladesRules.initialShields(40), RivalBladesRules.MAX_VIRTUAL_HP_SHIELDS));
     }
