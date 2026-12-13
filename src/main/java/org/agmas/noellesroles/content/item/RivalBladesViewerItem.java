@@ -43,7 +43,12 @@ public final class RivalBladesViewerItem extends Item implements AdventureUsable
 
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
-        if (entity instanceof ServerPlayer player && !RivalBladesArenaViewer.isValidViewer(player, stack)) {
+        if (!(entity instanceof ServerPlayer player)) return;
+        // 有效性校验要读物品的自定义 NBT（会复制一份 CompoundTag），
+        // 每 tick 对每个持有者做一次纯属浪费：改成每秒校验一次，
+        // 失效后最多 1 秒内被清除，玩家感知不到。
+        if (level.getGameTime() % 20 != 0) return;
+        if (!RivalBladesArenaViewer.isValidViewer(player, stack)) {
             stack.setCount(0);
         }
     }
