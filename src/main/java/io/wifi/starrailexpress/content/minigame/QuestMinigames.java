@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 小游戏注册表（纯服务端安全，不引用任何客户端类）
@@ -192,6 +193,28 @@ public class QuestMinigames {
             QuestMinigame.of("balloon_pump", "minigame.starrailexpress.balloon_pump"));
     public static final QuestMinigame THROW_BALL = register(
             QuestMinigame.of("throw_ball", "minigame.starrailexpress.throw_ball"));
+
+    // ══════════════════════════════════════════════
+    // 较难的小游戏
+    // ══════════════════════════════════════════════
+
+    /**
+     * 较难的小游戏 ID 集合（2048 / 点灯 / 华容道 / 扫雷）。
+     * <p>
+     * 这些小游戏单独作为任务刷新给玩家时，难度过高（部分玩家无法完成或耗时过长），
+     * 因此会改为按原逻辑分配一个普通任务，见
+     * {@code SREPlayerTaskComponent#generateTaskInternal}。
+     */
+    public static final Set<String> HARD_MINIGAME_IDS = Set.of(
+            GAME_2048.id(),
+            LIGHTS_OUT.id(),
+            KLOTSKI.id(),
+            MINESWEEPER.id());
+
+    /** 该小游戏是否属于「较难」的小游戏（2048 / 点灯 / 华容道 / 扫雷）。 */
+    public static boolean isHard(String minigameId) {
+        return minigameId != null && !minigameId.isEmpty() && HARD_MINIGAME_IDS.contains(minigameId);
+    }
 
     // ══════════════════════════════════════════════
     // 注册方法

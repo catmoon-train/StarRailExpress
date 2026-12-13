@@ -107,6 +107,18 @@ public class SREPlayerMinigameTaskComponent implements RoleComponent, ServerTick
     public int nextMinigameAfter = 0;
     /** 本局最近一次完成的小游戏 ID，仅用于降低连续抽中同类型的概率。 */
     public transient String lastCompletedMinigameId = null;
+    /**
+     * 当前待办的小游戏任务是否可以被普通任务跳过。
+     * <p>
+     * 较难的小游戏（2048 / 点灯 / 华容道 / 扫雷）单独作为任务刷新时，
+     * 会额外再刷新一个普通任务：玩家完成该普通任务即可跳过这个小游戏任务。
+     */
+    public boolean pendingMinigameSkippable = false;
+    /**
+     * 能够跳过当前待办小游戏任务的普通任务类型（null 表示还没有指定）。
+     * 只有这一个普通任务被完成时，才会跳过该待办小游戏任务。
+     */
+    public transient SREPlayerTaskComponent.Task skippableByTaskType = null;
 
     public SREPlayerMinigameTaskComponent(Player player) {
         this.player = player;
@@ -132,6 +144,8 @@ public class SREPlayerMinigameTaskComponent implements RoleComponent, ServerTick
         this.normalTasksSinceMinigame = 0;
         this.nextMinigameAfter = 0;
         this.lastCompletedMinigameId = null;
+        this.pendingMinigameSkippable = false;
+        this.skippableByTaskType = null;
         this.sync();
     }
 
@@ -341,11 +355,15 @@ public class SREPlayerMinigameTaskComponent implements RoleComponent, ServerTick
         if (picked != null && !picked.isEmpty()) {
             this.pendingMinigameTasks++;
             this.targetMinigameId = picked;
+            this.pendingMinigameSkippable = false;
+            this.skippableByTaskType = null;
             this.sync();
             return true;
         }
         // 兜底：没有可用小游戏种类则不指派特定种类
         this.targetMinigameId = null;
+        this.pendingMinigameSkippable = false;
+        this.skippableByTaskType = null;
         return false;
     }
 
@@ -588,14 +606,61 @@ public class SREPlayerMinigameTaskComponent implements RoleComponent, ServerTick
         return this.pendingMinigameTasks < 1 && this.normalTasksSinceMinigame >= this.nextMinigameAfter;
     }
 
-    /** 轮换模式：在普通任务的刷新槽位上派发小游戏任务，成功后重置轮换计数。 */
+    /**
+     * 轮换模式：在普通任务的刷新槽位上派发小游戏任务，成功后重置轮换计数。
+     * <p>
+     * 若抽到的是「较难」的小游戏（2048 / 点灯 / 华容道 / 扫雷），
+     * 该待办会被标记为「可被普通任务跳过」（见 {@link #skipPendingMinigameTaskIfSkippable}），
+     * 调用方需额外给玩家刷新一个普通任务。
+     */
     public boolean dispatchRotationTask(ServerPlayer sp, ServerLevel serverLevel) {
         if (!dispatchMinigameTask(sp, serverLevel)) {
             return false;
         }
+        this.pendingMinigameSkippable = QuestMinigames.isHard(this.targetMinigameId);
+        this.skippableByTaskType = null;
         this.normalTasksSinceMinigame = 0;
         this.nextMinigameAfter = rollNextMinigameAfter(sp);
         return true;
+    }
+
+    /** 当前待办的小游戏任务是否可以被普通任务跳过。 */
+    public boolean isPendingMinigameSkippable() {
+        return this.pendingMinigameSkippable && this.pendingMinigameTasks > 0;
+    }
+
+    /**
+     * 标记当前待办的「较难」小游戏任务可被指定类型的普通任务跳过。
+     *
+     * @param taskType 能够跳过它的那个普通任务的类型
+     */
+    public void markPendingMinigameSkippable(@Nullable SREPlayerTaskComponent.Task taskType) {
+        if (!isPendingMinigameSkippable()) {
+            return;
+        }
+        this.skippableByTaskType = taskType;
+    }
+
+    /**
+     * 玩家完成了普通任务：若是指定的那一个，则跳过当前待办的「较难」小游戏任务。
+     * <p>
+     * 仅对待办中、被标记为「可跳过」且与完成的任务类型一致时生效，
+     * 其余情况不做任何处理。
+     *
+     * @param completedTaskType 刚完成的普通任务类型
+     */
+    public void skipPendingMinigameTaskIfSkippable(@Nullable SREPlayerTaskComponent.Task completedTaskType) {
+        if (!isPendingMinigameSkippable()) {
+            return;
+        }
+        if (this.skippableByTaskType == null || this.skippableByTaskType != completedTaskType) {
+            return;
+        }
+        this.pendingMinigameTasks--;
+        this.targetMinigameId = null;
+        this.pendingMinigameSkippable = false;
+        this.skippableByTaskType = null;
+        this.sync();
     }
 
     private void rollNextMinigameAfterIfNeeded(ServerPlayer sp) {
@@ -686,6 +751,8 @@ public class SREPlayerMinigameTaskComponent implements RoleComponent, ServerTick
         }
         this.pendingMinigameTasks--;
         this.targetMinigameId = null; // 完成后清除目标，等待下次刷新
+        this.pendingMinigameSkippable = false;
+        this.skippableByTaskType = null;
         this.lastCompletedMinigameId = blockMinigameId;
         addTokens(reward);
         // 暴民模式：按阵营发放金币，跳过轮换金币以免叠算

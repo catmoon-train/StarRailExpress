@@ -101,7 +101,7 @@ public class SecurityCameraHUD {
             cameraInfo = Component.literal("TARGET: " + targetName);
         } else if (SecurityCameraClientState.isArenaViewer()) {
             cameraInfo = Component.translatable("hud.noellesroles.rival_blades.viewer.angle",
-                    SecurityCameraClientState.lastCameraId + 1);
+                    SecurityCameraClientState.getArenaAngle() + 1);
         } else if (SecurityCameraClientState.isPortableCamera()) {
             BlockPos cameraPos = SecurityCameraClientState.getCurrentCameraPos();
             if (cameraPos == null) return;

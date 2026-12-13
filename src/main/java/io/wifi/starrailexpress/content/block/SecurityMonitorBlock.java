@@ -73,21 +73,28 @@ public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinc
     // 服务端监控会话状态。客户端侧的监控状态见 io.wifi.starrailexpress.client.SecurityCameraClientState，
     // 两者彻底隔离：局域网/开放服务器下服务端与主机客户端共享同一个 JVM，
     // 如果客户端状态存在这里，其他玩家点击监视器会污染主机客户端的渲染/输入逻辑。
-    private static BlockPos currentCameraPos = null;
-    private static BlockPos currentCameraOffset = null;
-
-    private static BlockPos currentMonitorPos = null; // 当前监控控制台的位置
-    public static float currentYaw = 0.0f; // 记录当前视角的yaw偏移量
-    // public static float currentPitch = 0.0f; // 记录当前视角的pitch偏移量
-
-    public static int lastCameraId = -1;
-
+    //
+    // 这里同样不再保留任何「全局静态的当前机位」：监控机位/朝向必须按玩家存放，
+    // 否则多人同时看监控时会互相覆盖（一人切镜头，另一个人的画面参数被改写）。
     private static final Map<UUID, PlayerCameraSession> PLAYER_SESSIONS = new ConcurrentHashMap<>();
 
     private static final class PlayerCameraSession {
         int cycleIndex = -1;
         @Nullable
         UUID viewingPortableCameraUuid;
+        /** 该玩家当前正在看的摄像头位置。 */
+        @Nullable
+        BlockPos cameraPos;
+        /** 该玩家当前正在看的摄像头相对监控台的偏移。 */
+        @Nullable
+        BlockPos cameraOffset;
+        /** 该玩家当前监控台（控制台）自身的位置。 */
+        @Nullable
+        BlockPos monitorPos;
+        /** 该玩家当前机位的水平朝向。 */
+        float yaw = 0.0f;
+        /** 该玩家当前机位序号。 */
+        int cameraId = -1;
     }
 
     public sealed interface CameraTarget permits CameraTarget.Fixed, CameraTarget.Portable {
@@ -230,9 +237,10 @@ public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinc
             session.viewingPortableCameraUuid = null;
             BlockPos cameraPos = fixed.cameraPos();
             BlockPos monitorPos = fixed.monitorPos();
-            currentMonitorPos = monitorPos;
-            currentCameraPos = cameraPos;
-            lastCameraId = nextIndex;
+            session.monitorPos = monitorPos;
+            session.cameraPos = cameraPos;
+            session.cameraOffset = null;
+            session.cameraId = nextIndex;
             float baseYaw = 0.0F;
             BlockState blockState = serverLevel.getBlockState(cameraPos);
             if (blockState.getBlock() instanceof CameraBlock) {
@@ -248,9 +256,10 @@ public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinc
                         ": X=" + cameraPos.getX() + ", Y=" + cameraPos.getY() +
                         ", Z=" + cameraPos.getZ()).withStyle(ChatFormatting.AQUA), true);
             }
-            currentYaw = baseYaw;
+            session.yaw = baseYaw;
             ServerPlayNetworking.send(player,
-                    new SecurityCameraModePayload(true, cameraPos, monitorPos, baseYaw, nextIndex));
+                    new SecurityCameraModePayload(true, cameraPos, monitorPos, baseYaw, nextIndex,
+                            false, player.getUUID()));
             org.agmas.noellesroles.game.roles.innocence.central_control.CentralControlRole
                     .onCameraViewed(player, cameraPos);
             SecurityCameraChunkTickets.trackForPlayer(serverLevel, player, cameraPos);
@@ -264,10 +273,11 @@ public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinc
             }
             session.viewingPortableCameraUuid = camera.getUUID();
             BlockPos blockPos = camera.blockPosition();
-            currentMonitorPos = portable.monitorPos();
-            currentCameraPos = blockPos;
-            currentYaw = camera.getCameraYaw();
-            lastCameraId = nextIndex;
+            session.monitorPos = portable.monitorPos();
+            session.cameraPos = blockPos;
+            session.cameraOffset = null;
+            session.yaw = camera.getCameraYaw();
+            session.cameraId = nextIndex;
             org.agmas.noellesroles.game.roles.innocence.central_control.CentralControlRole
                     .onCameraViewStopped(player);
             SecurityCameraChunkTickets.trackForPlayer(serverLevel, player, blockPos);
@@ -278,7 +288,8 @@ public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinc
                     camera.getCameraEyePos(),
                     camera.getCameraYaw(),
                     camera.getCameraPitch(),
-                    nextIndex));
+                    nextIndex,
+                    player.getUUID()));
             player.displayClientMessage(
                     Component.translatable("message.noellesroles.portable_camera.switched",
                             blockPos.getX(), blockPos.getY(), blockPos.getZ()).withStyle(ChatFormatting.AQUA),
@@ -292,39 +303,48 @@ public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinc
         if (cameraPositions.isEmpty())
             return;
 
+        // 机位状态按玩家存放：这里只改「该玩家自己」的当前机位，不会影响别人的画面。
+        PlayerCameraSession session = PLAYER_SESSIONS.get(player.getUUID());
+        if (session == null) {
+            return;
+        }
         int currentIndex = -1;
-        if (currentCameraOffset != null) {
-            currentIndex = cameraPositions.indexOf(currentCameraOffset);
+        if (session.cameraOffset != null) {
+            currentIndex = cameraPositions.indexOf(session.cameraOffset);
         }
 
         int nextIndex = (currentIndex + 1) % cameraPositions.size();
-        currentCameraOffset = cameraPositions.get(nextIndex);
-        currentCameraPos = AddBlockPosOffset(currentMonitorPos, currentCameraOffset);
-        lastCameraId = nextIndex;
+        session.cameraOffset = cameraPositions.get(nextIndex);
+        if (session.monitorPos == null) {
+            return;
+        }
+        BlockPos cameraPos = AddBlockPosOffset(session.monitorPos, session.cameraOffset);
+        session.cameraPos = cameraPos;
+        session.cameraId = nextIndex;
         // 重置视角为新摄像头的初始视角
-        currentYaw = 0.0f;
+        session.yaw = 0.0f;
         // currentPitch = 0.0f;
         // 切换摄像头后，红外线扫描仪要立刻跟着切到新镜头（旧镜头的观察登记作废）
         if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
             org.agmas.noellesroles.game.roles.innocence.central_control.CentralControlRole
-                    .onCameraViewed(serverPlayer, currentCameraPos);
+                    .onCameraViewed(serverPlayer, cameraPos);
         }
 
         // 获取摄像头的朝向信息
         if (player.level() != null) {
-            var blockState = player.level().getBlockState(currentCameraPos);
+            var blockState = player.level().getBlockState(cameraPos);
             if (blockState.getBlock() instanceof CameraBlock) {
                 Direction cameraFacing = blockState.getValue(CameraBlock.FACING);
                 player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.198dfbbeb60c") + (nextIndex + 1) +
-                        ": X=" + currentCameraPos.getX() + ", Y=" + currentCameraPos.getY() +
-                        ", Z=" + currentCameraPos.getZ() + SreI18n.tr("sre.auto.f3a1fe2291e1") + cameraFacing.getName())
+                        ": X=" + cameraPos.getX() + ", Y=" + cameraPos.getY() +
+                        ", Z=" + cameraPos.getZ() + SreI18n.tr("sre.auto.f3a1fe2291e1") + cameraFacing.getName())
                         .withStyle(ChatFormatting.AQUA),
                         true);
-                currentYaw = getBaseYawFromDirection(cameraFacing);
+                session.yaw = getBaseYawFromDirection(cameraFacing);
             } else {
                 player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.198dfbbeb60c") + (nextIndex + 1) +
-                        ": X=" + currentCameraPos.getX() + ", Y=" + currentCameraPos.getY() +
-                        ", Z=" + currentCameraPos.getZ()).withStyle(ChatFormatting.AQUA), true);
+                        ": X=" + cameraPos.getX() + ", Y=" + cameraPos.getY() +
+                        ", Z=" + cameraPos.getZ()).withStyle(ChatFormatting.AQUA), true);
             }
         }
 
@@ -341,47 +361,60 @@ public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinc
     }
 
     private static void enterSecurityMode(net.minecraft.server.level.ServerPlayer player) {
-        BlockPos monitorPos = getCurrentMonitorPos();
+        PlayerCameraSession session = PLAYER_SESSIONS.get(player.getUUID());
+        if (session == null) {
+            return;
+        }
+        BlockPos monitorPos = session.monitorPos;
+        BlockPos cameraPos = session.cameraPos;
+        // 没有机位就没法进监控模式：机位为空时直接退出，避免往包里塞 null 坐标。
+        if (cameraPos == null) {
+            return;
+        }
         var level = player.level();
-        if (level != null && monitorPos != null) {
-            BlockState monitorState = level.getBlockState(getCurrentCameraPos());
+        if (level != null && monitorPos != null && cameraPos != null) {
+            BlockState monitorState = level.getBlockState(cameraPos);
             if (monitorState.getBlock() instanceof CameraBlock) {
                 Direction monitorFacing = monitorState.getValue(FACING);
 
                 // 根据监控控制台方向计算基础旋转角度
                 float baseYaw = getBaseYawFromDirection(monitorFacing);
-                currentYaw = baseYaw;
+                session.yaw = baseYaw;
             }
         }
         // currentPitch = 0f;
         player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.6e484d56464b")).withStyle(ChatFormatting.GREEN), true);
-        // 发送网络包到客户端以更新视角
+        // 发送网络包到客户端以更新视角（机位归属写明是本人）
         ServerPlayNetworking.send(player,
-                new SecurityCameraModePayload(true, currentCameraPos, currentMonitorPos, currentYaw, lastCameraId));
+                new SecurityCameraModePayload(true, cameraPos, monitorPos == null ? BlockPos.ZERO : monitorPos,
+                        session.yaw, session.cameraId, false, player.getUUID()));
         // 服务端登记「谁正在看哪台摄像头」：红外线扫描仪只对正在被观看的摄像头生效。
-        // 必须按玩家分别记录——上面的 currentCameraPos 是全局静态字段，多人同时看监控会互相覆盖。
+        // 必须按玩家分别记录——机位状态存在各自的会话里，多人同时看监控不会互相覆盖。
         org.agmas.noellesroles.game.roles.innocence.central_control.CentralControlRole
-                .onCameraViewed(player, currentCameraPos);
+                .onCameraViewed(player, cameraPos);
         // 把摄像头视野区块强制推送给这个玩家：监控画面是客户端虚拟相机，
         // 不推送的话客户端收不到远端区块，画面就是全透明的空洞。
-        SecurityCameraChunkTickets.trackForPlayer((ServerLevel) player.level(), player, currentCameraPos);
+        SecurityCameraChunkTickets.trackForPlayer((ServerLevel) player.level(), player, cameraPos);
     }
 
     public static void exitSecurityMode(net.minecraft.server.level.ServerPlayer player) {
         if (RivalBladesArenaViewer.stopViewing(player)) return;
-        PLAYER_SESSIONS.remove(player.getUUID());
+        PlayerCameraSession session = PLAYER_SESSIONS.remove(player.getUUID());
         leaveCameraTracking(player);
-        currentCameraPos = null;
-        currentCameraOffset = null;
-        currentMonitorPos = null; // 清除监控控制台位置
-        // 重置视角参数
-        currentYaw = 0.0f;
+        // 只清掉「该玩家自己」的机位状态，不碰其他人的会话。
+        if (session != null) {
+            session.cameraPos = null;
+            session.cameraOffset = null;
+            session.monitorPos = null;
+            session.yaw = 0.0f;
+            session.cameraId = -1;
+        }
         player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.a0b2629d0abe")).withStyle(ChatFormatting.RED), true);
 
         // 发送网络包到客户端以更新视角
         // 退出监控模式后通知客户端。
         PacketTracker.sendToClient(player,
-                new SecurityCameraModePayload(false, BlockPos.ZERO, BlockPos.ZERO, currentYaw, -1));
+                new SecurityCameraModePayload(false, BlockPos.ZERO, BlockPos.ZERO, 0.0f, -1, false, player.getUUID()));
     }
 
     public static void exitViewersOfPortableCamera(ServerLevel level, UUID cameraUuid) {
@@ -443,14 +476,8 @@ public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinc
         return null;
     }
 
-    // 提供公共方法供其他类使用
-    public static BlockPos getCurrentCameraPos() {
-        return currentCameraPos;
-    }
-
-    public static BlockPos getCurrentMonitorPos() {
-        return currentMonitorPos;
-    }
+    // 机位状态一律按玩家存放（见 PlayerCameraSession），这里不再提供「全局当前机位」读取口：
+    // 任何跨玩家读取都会造成一个人的操作改写另一个人的视角。
 
     /** 谁能透视到监控控制台：滞时鬼（拆监控）与中控员（找监控台看画面）。 */
     @Override

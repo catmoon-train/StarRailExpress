@@ -27,6 +27,7 @@ import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.init.ModItems;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -41,6 +42,8 @@ public final class RivalBladesArenaViewer {
     private static final String OWNER = "rival_blades_viewer";
     private static final Map<ServerLevel, ArenaView> ARENAS = new IdentityHashMap<>();
     private static final Map<ServerPlayer, Session> SESSIONS = new IdentityHashMap<>();
+    /** 每 tick 复用的「待退出观战」缓冲，避免每 tick 新建集合。 */
+    private static final List<ServerPlayer> PENDING_STOP = new ArrayList<>(8);
     private static final float[] YAW = {-45, 45, 135, -135};
 
     private RivalBladesArenaViewer() { }
@@ -161,8 +164,10 @@ public final class RivalBladesArenaViewer {
         int x = session.angle == 0 || session.angle == 3 ? 2 : edge;
         int z = session.angle < 2 ? 2 : edge;
         BlockPos cameraPos = arena.origin.offset(x, RivalBladesArena.HEIGHT - 2, z);
+        // 机位包只发给请求者本人，并写明归属玩家：客户端会校验「这是不是我的包」，
+        // 这样即便将来有人把机位包广播出去，也只可能影响本人。
         ServerPlayNetworking.send(player, new SecurityCameraModePayload(true, cameraPos, arena.origin,
-                YAW[session.angle], session.angle, true));
+                YAW[session.angle], session.angle, true, player.getUUID()));
         return true;
     }
 
@@ -179,7 +184,7 @@ public final class RivalBladesArenaViewer {
             session.level.getChunkSource().move(player);
         }
         ServerPlayNetworking.send(player, new SecurityCameraModePayload(false, BlockPos.ZERO, BlockPos.ZERO,
-                0, -1, true));
+                0, -1, true, player.getUUID()));
         return true;
     }
 
@@ -194,15 +199,22 @@ public final class RivalBladesArenaViewer {
             onArenaClosed(level);
             return;
         }
-        if (level.getGameTime() % 20 == 0) {
+        boolean slowCheck = level.getGameTime() % 20 == 0;
+        if (slowCheck) {
             for (ServerPlayer player : level.players()) giveViewer(player, arena);
         }
-        for (ServerPlayer player : List.copyOf(SESSIONS.keySet())) {
+        // 复用缓冲区：每 tick 新建一份会话列表会产生无谓的 GC 压力，
+        // 这里改成遍历活动集合、把要退出的玩家记进复用列表，循环结束后再统一移除。
+        List<ServerPlayer> pendingStop = PENDING_STOP;
+        pendingStop.clear();
+        for (ServerPlayer player : SESSIONS.keySet()) {
             Session session = SESSIONS.get(player);
             if (session.level != level) continue;
             if (player.isRemoved() || player.serverLevel() != level || !player.isAlive() || player.isSleeping()
-                    || player.getCamera() != player || viewerSlot(player) < 0) {
-                stopViewing(player);
+                    || player.getCamera() != player || (slowCheck && viewerSlot(player) < 0)) {
+                // 观战器是否还在身上只需每秒查一次：清背包扫描在每 tick 做太浪费，
+                // 丢件后最多 1 秒退出观战，玩家感知不到。
+                pendingStop.add(player);
                 continue;
             }
             // 原版在区块实际发出后才允许跟踪该区块里的实体。
@@ -210,11 +222,15 @@ public final class RivalBladesArenaViewer {
             for (ChunkPos chunk : arena.chunks.positions) {
                 if (player.connection.chunkSender.isPending(chunk.toLong())) pending++;
             }
-            if (session.pending != pending || level.getGameTime() % 20 == 0) {
+            if (session.pending != pending || slowCheck) {
                 session.pending = pending;
                 level.getChunkSource().move(player);
             }
         }
+        for (ServerPlayer player : pendingStop) {
+            stopViewing(player);
+        }
+        pendingStop.clear();
     }
 
     public static boolean overridesChunkTracking(ServerPlayer player) {
@@ -272,6 +288,12 @@ public final class RivalBladesArenaViewer {
     private static final class Session {
         final ServerLevel level;
         final ArenaView arena;
+        /**
+         * 当前机位序号：<b>每个玩家各自一份</b>（Session 以玩家为单位存放）。
+         * <p>
+         * 这里绝不能改成全局静态字段或按斗场共享，否则一个人切机位会连带改掉
+         * 其它所有观战者的视角。
+         */
         int angle;
         int pending = -1;
         long nextSwitch;
