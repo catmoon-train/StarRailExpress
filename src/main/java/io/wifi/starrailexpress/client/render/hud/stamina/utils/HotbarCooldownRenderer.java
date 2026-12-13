@@ -15,6 +15,7 @@
 
 package io.wifi.starrailexpress.client.render.hud.stamina.utils;
 
+import io.wifi.starrailexpress.event.client.ClientGameplayEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -113,6 +114,12 @@ public class HotbarCooldownRenderer {
         ItemStack mainHandStack = player.getMainHandItem();
         ItemCooldowns cooldowns = player.getCooldowns();
         float cooldown = cooldowns.getCooldownPercent(cooldownKeyOf(mainHandStack), delta);
+
+        // 外部玩法可抑制本次冷却结束音效（自带音效的物品不要再叠一层）
+        if (ClientGameplayEvents.SUPPRESS_COOLDOWN_END_SOUND.invoker()
+                .suppress(player, mainHandStack, lastMainHandStack)) {
+            playedCooldownSound = true;
+        }
 
         // 检查是否是同一个物品且冷却刚刚结束
         if (lastCooldown > 0 && cooldown == 0 && !playedCooldownSound

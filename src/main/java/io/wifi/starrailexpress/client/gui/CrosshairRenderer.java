@@ -13,6 +13,7 @@ import io.wifi.starrailexpress.client.hud.BlockInteractionHintHud;
 import io.wifi.starrailexpress.client.ui.SRETheme;
 import io.wifi.starrailexpress.content.block.DoorPartBlock;
 import io.wifi.starrailexpress.content.entity.PlayerBodyEntity;
+import io.wifi.starrailexpress.event.client.ClientGameplayEvents;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -58,6 +59,10 @@ public class CrosshairRenderer {
             return;
         }
         if (player.isSpectator() && !canRenderCrosshairForSpectator(client)) {
+            return;
+        }
+        // 外部玩法自带准星时让出本模组准星，避免同屏画两套
+        if (!ClientGameplayEvents.ALLOW_CROSSHAIR_RENDER.invoker().allow(player)) {
             return;
         }
 
