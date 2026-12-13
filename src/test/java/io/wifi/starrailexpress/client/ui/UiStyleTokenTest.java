@@ -171,13 +171,13 @@ class UiStyleTokenTest {
 
     @Test
     void themeMatchesUiStyleDoc() {
-        // docs/ui_style.md §2.1（黄铜 HUD 主题：深灰黑底 + 深炭灰卡片 + 暗铜描边 + 明亮黄铜）
-        assertEquals(0xFF1A1A1A, SRETheme.SURFACE_TOP, "底色 / 面板底（#1A1A1A）");
-        assertEquals(0xFF242424, SRETheme.SURFACE_BOTTOM, "卡片底（#242424）");
-        assertEquals(0xFF1F1F1F, SRETheme.SURFACE_BOTTOM_ALT, "分区底（比卡片暗一档）");
-        assertEquals(0xFF1A1A1A, SRETheme.SCREEN_TOP, "全屏背景（上）");
-        assertEquals(0xFF141414, SRETheme.SCREEN_BOTTOM, "全屏背景（下）");
-        assertEquals(0xFF4A3B2A, SRETheme.BORDER, "暗铜色 1px 描边");
+        // docs/ui_style.md §2.1（黄铜 HUD 主题：深暖炭棕底 + 暖褐炭卡片 + 古铜描边 + 明亮黄铜）
+        assertEquals(0xFF1B1612, SRETheme.SURFACE_TOP, "底色 / 面板底（#1B1612）");
+        assertEquals(0xFF261E18, SRETheme.SURFACE_BOTTOM, "卡片底（#261E18）");
+        assertEquals(0xFF201A15, SRETheme.SURFACE_BOTTOM_ALT, "分区底（比卡片暗一档）");
+        assertEquals(0xFF1B1612, SRETheme.SCREEN_TOP, "全屏背景（上）");
+        assertEquals(0xFF140F0C, SRETheme.SCREEN_BOTTOM, "全屏背景（下）");
+        assertEquals(0xFF6B522D, SRETheme.BORDER, "古铜色 1px 描边");
         assertEquals(0x00000000, SRETheme.DECOR_LINE, "扁平主题不再有顶部装饰线");
         assertEquals(0xFFD9A441, SRETheme.GOLD, "明亮黄铜");
         assertEquals(0xFF8A7346, SRETheme.GOLD_DIM, "做旧暗黄铜");
@@ -197,7 +197,7 @@ class UiStyleTokenTest {
         // §2.3 交互状态（hover / 分隔线都改成黄铜叠色，不再用白色）
         assertEquals(0x24D9A441, SRETheme.ROW_HOVER, "hover 高亮背景（黄铜 14%）");
         assertEquals(0x1AD9A441, SRETheme.ROW_SEPARATOR, "行分隔线（黄铜 10%）");
-        assertEquals(0xFF352A1E, SRETheme.CARD_BORDER, "非活跃卡片边框");
+        assertEquals(0xFF463520, SRETheme.CARD_BORDER, "非活跃卡片边框");
         assertEquals(0xFF0A0A0A, SRETheme.INK, "文字硬阴影");
     }
 
@@ -212,9 +212,9 @@ class UiStyleTokenTest {
     void switchTokensMatchUiStyleDoc() {
         assertEquals(SRETheme.GOLD, SRETheme.SWITCH_TRACK_ON, "开态轨道 = 明亮黄铜");
         assertEquals(0xFFF0C878, SRETheme.SWITCH_TRACK_ON_HOVER, "开态轨道 hover");
-        assertEquals(0xFF4A4438, SRETheme.SWITCH_TRACK_OFF, "关态轨道 = 暗哑青铜灰");
+        assertEquals(0xFF4C3F30, SRETheme.SWITCH_TRACK_OFF, "关态轨道 = 暗哑青铜");
         assertEquals(0xFFEDEDED, SRETheme.SWITCH_KNOB, "滑块 = 金属亮银白");
-        assertEquals(0xFF141414, SRETheme.SWITCH_KNOB_EDGE, "滑块暗边");
+        assertEquals(0xFF16110D, SRETheme.SWITCH_KNOB_EDGE, "滑块暗边");
     }
 
     @Test
@@ -226,7 +226,7 @@ class UiStyleTokenTest {
         assertEquals(SRETheme.BORDER, SRETheme.COPPER, "COPPER 是 BORDER 的语义别名");
         assertEquals(SRETheme.SURFACE_BOTTOM, SRETheme.CARD_BG, "CARD_BG 是卡片底色别名");
         // 选中行按 §2.3 与 GOLD_DIM 混色得到；扁平主题下上下同色
-        assertEquals(SRETheme.blendColors(0xFF242424, SRETheme.GOLD_DIM, 0.30F), SRETheme.SELECTED_TOP);
+        assertEquals(SRETheme.blendColors(0xFF261E18, SRETheme.GOLD_DIM, 0.30F), SRETheme.SELECTED_TOP);
         assertEquals(SRETheme.SELECTED_TOP, SRETheme.SELECTED_BOTTOM, "扁平主题：选中行不再做上下渐变");
     }
 

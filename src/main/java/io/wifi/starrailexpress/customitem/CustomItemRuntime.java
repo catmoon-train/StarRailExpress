@@ -1065,9 +1065,7 @@ public final class CustomItemRuntime {
                 }
             } else if (targetEntity instanceof org.agmas.noellesroles.content.entity.UndeadEntity undead) {
                 // 自定义枪械同样能摧毁亡灵，与模组自带手枪保持一致；打掉亡灵不消耗枪械冷却。
-                if (undead.shotByGun(shooter)) {
-                    killedUndead = true;
-                }
+                killedUndead = undead.shotByGun(shooter);
             }
         }
 

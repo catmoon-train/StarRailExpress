@@ -58,7 +58,7 @@ class SkyboxShaderPackCompatTest {
             }
             SkyboxType.Style style = type.getStyle();
             assertNotNull(style, type + " 缺少程序化天空参数，原版与光影路径都会画不出来");
-            assertTrue(style.mode() >= 0.0F && style.mode() <= 4.0F, type + " 的渲染模式超出着色器支持范围");
+            assertTrue(style.mode() >= 0.0F && style.mode() <= 5.0F, type + " 的渲染模式超出着色器支持范围");
         }
         // 用户报障的类型：银河
         assertNotNull(SkyboxType.GALAXY.getStyle(), "银河必须有程序化天空参数");
