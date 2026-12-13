@@ -178,11 +178,31 @@ public class SREPlayerMinigameTaskComponent implements RoleComponent, ServerTick
     /**
      * 本玩家使用该任务点后开始复用冷却（{@link SREConfig#minigameBlockCooldownSeconds} 秒）。
      * 冷却期间该点对本玩家不可再次使用、且不显示金色任务透视（各玩家独立）。
+     * <p>
+     * 注意：冷却只在「小游戏真正完成并结算成功」后开始（见
+     * {@link #startBlockCooldownFor(ServerPlayer, BlockPos)}）。若在打开任务点时就进入冷却，
+     * 玩家中途关闭小游戏界面（任务未完成）时任务点会被锁死，再也无法重新打开界面。
      */
     public void startBlockCooldown(BlockPos pos) {
         long cooldownTicks = (long) SREConfig.instance().minigameBlockCooldownSeconds * 20;
         this.blockCooldownUntil.put(pos.asLong(), this.player.level().getGameTime() + cooldownTicks);
         this.sync();
+    }
+
+    /**
+     * 为玩家开始任务点复用冷却（小游戏完成后调用）。
+     * 双人格场景下本体与宿主本体可能不是同一个玩家，两边都写入冷却，
+     * 保证 {@link #isBlockUsed(BlockPos)} 在任意视角下都能正确判定。
+     */
+    public static void startBlockCooldownFor(ServerPlayer sp, BlockPos pos) {
+        if (sp == null || pos == null) {
+            return;
+        }
+        KEY.get(sp).startBlockCooldown(pos);
+        Player effective = resolveEffectivePlayer(sp.level(), sp);
+        if (effective != null && effective != sp) {
+            KEY.get(effective).startBlockCooldown(pos);
+        }
     }
 
     public void addTokens(int amount) {
@@ -453,12 +473,61 @@ public class SREPlayerMinigameTaskComponent implements RoleComponent, ServerTick
         if (!hasActiveMinigameTask(level, effective)) {
             return false;
         }
+        String targetId = getActiveMinigameTargetId(level, effective);
         SREPlayerMinigameTaskComponent mgComp = KEY.maybeGet(effective).orElse(null);
         if (mgComp != null && mgComp.isBlockUsed(pos)) {
+            // 冷却期内默认不可复用该点；但若地图上已不存在其它可用的（未冷却）同类型任务点，
+            // 则放行当前点，避免玩家因冷却彻底无法打开任何任务点界面（死锁）。
+            if (!hasOtherUsableMinigameBlock(level, pos, effective, targetId)) {
+                return false;
+            }
+        }
+        return targetId == null || targetId.isEmpty() || targetId.equals(blockMgId);
+    }
+
+    /**
+     * 判断地图上除 {@code self} 之外，是否还存在可供该玩家使用的普通小游戏任务点。
+     * <p>
+     * 「可用」= 未处于该玩家的复用冷却中、非破坏任务触发点、已配置小游戏类型，
+     * 且（{@code targetId} 为空表示任意类型时不限类型，否则类型需与目标一致）。
+     */
+    private static boolean hasOtherUsableMinigameBlock(Level level, BlockPos self, Player player,
+            @Nullable String targetId) {
+        Map<BlockPos, Integer> taskBlocks = GameUtils.taskBlocks;
+        if (taskBlocks == null || taskBlocks.isEmpty()) {
             return false;
         }
-        String targetId = getActiveMinigameTargetId(level, effective);
-        return targetId == null || targetId.isEmpty() || targetId.equals(blockMgId);
+        ServerLevel serverLevel = level instanceof ServerLevel sl ? sl : null;
+        SREPlayerMinigameTaskComponent mgComp = KEY.maybeGet(player).orElse(null);
+        for (Map.Entry<BlockPos, Integer> entry : taskBlocks.entrySet()) {
+            BlockPos pos = entry.getKey();
+            int type = entry.getValue();
+            if (type != 14 && type != 15) {
+                continue;
+            }
+            if (pos.equals(self)) {
+                continue;
+            }
+            if (serverLevel != null && !serverLevel.isLoaded(pos)) {
+                continue;
+            }
+            if (mgComp != null && mgComp.isBlockUsed(pos)) {
+                continue;
+            }
+            if (!(level.getBlockEntity(pos) instanceof MinigameQuestBlockEntity questBe)
+                    || questBe.isSabotageTrigger()) {
+                continue;
+            }
+            String mgId = questBe.getMinigameId();
+            if (mgId == null || mgId.isEmpty()) {
+                continue;
+            }
+            if (targetId != null && !targetId.isEmpty() && !targetId.equals(mgId)) {
+                continue;
+            }
+            return true;
+        }
+        return false;
     }
 
     public static boolean canTriggerSabotage(Level level, BlockPos pos, Player player,
@@ -592,7 +661,8 @@ public class SREPlayerMinigameTaskComponent implements RoleComponent, ServerTick
 
     /**
      * 完成某个小游戏方块时调用：若玩家有待办小游戏任务则兑现一个任务并发放代币。
-     * 复用冷却已在打开任务点（{@link #startBlockCooldown}）时开始，此处不再处理。
+     * 复用冷却在小游戏真正完成并结算成功后才开始（见 {@link #startBlockCooldownFor(ServerPlayer, BlockPos)}），
+     * 此处不再处理。
      * <p>
      * 仅当该任务点的 minigameId 与 {@link #targetMinigameId} 匹配（或 targetMinigameId
      * 为空/任意）时才发放奖励。
