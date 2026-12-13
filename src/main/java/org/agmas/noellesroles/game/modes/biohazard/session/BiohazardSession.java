@@ -287,7 +287,6 @@ public final class BiohazardSession {
         for (ServerPlayer sp : players) {
             ModdedRoleAssigned.EVENT.invoker().assignModdedRole(sp, BiohazardRoles.BIO_HUMAN);
             equipHumanDefault(sp);
-            SREPlayerShopComponent.KEY.get(sp).setBalance(BiohazardRules.startingGold(totalPlayers));
             syncVirtualHealthAndShields(sp, 0, true);
             lockPlayerForIntro(sp, BiohazardRules.INTRO_TICKS);
         }

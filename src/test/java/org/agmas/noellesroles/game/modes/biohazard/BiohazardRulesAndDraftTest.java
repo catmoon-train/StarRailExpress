@@ -59,6 +59,19 @@ public class BiohazardRulesAndDraftTest {
     }
 
     @Test
+    void startingGoldAndHeroHealthFollowLobbyRules() {
+        assertEquals(100, BiohazardRules.STARTING_GOLD);
+        assertHeroHealth(12, 200, 160);
+        assertHeroHealth(24, 260, 220);
+        assertHeroHealth(32, 320, 260);
+    }
+
+    private static void assertHeroHealth(int players, int hunterHp, int commandoHp) {
+        assertEquals(hunterHp, BiohazardRules.maxVirtualHpForShields(BiohazardRules.ghostHunterShields(players)));
+        assertEquals(commandoHp, BiohazardRules.maxVirtualHpForShields(BiohazardRules.commandoHeroShields(players)));
+    }
+
+    @Test
     void scalingMoraleAndHunterAwakeningFollowRules() {
         assertEquals(1, BiohazardRules.initialTerminatorCount(2));
         assertEquals(2, BiohazardRules.initialTerminatorCount(24));

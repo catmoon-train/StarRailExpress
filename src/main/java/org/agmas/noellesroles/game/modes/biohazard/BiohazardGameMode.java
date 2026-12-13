@@ -5,6 +5,7 @@ import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameRoundEndComponent;
 import io.wifi.starrailexpress.cca.SREGameTimeComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import org.agmas.noellesroles.Noellesroles;
@@ -86,6 +87,9 @@ public final class BiohazardGameMode extends GameMode {
 
     @Override
     public void gameStarted(ServerLevel level, SREGameWorldComponent gameComp, ArrayList<ServerPlayer> players) {
+        for (ServerPlayer player : players) {
+            SREPlayerShopComponent.KEY.get(player).setBalance(BiohazardRules.STARTING_GOLD);
+        }
         SREGameTimeComponent timer = SREGameTimeComponent.KEY.get(level);
         timer.setResetTime(BiohazardRules.matchDurationSeconds(players.size()) * 20);
         timer.reset();

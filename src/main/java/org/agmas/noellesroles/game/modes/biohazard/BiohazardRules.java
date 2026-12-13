@@ -19,6 +19,7 @@ public final class BiohazardRules {
     public static final int GHOST_SPRINT_TICKS = 3 * 20;
     public static final int INFECTION_COCOON_TICKS = 20;
     public static final int PASSIVE_INCOME_INTERVAL_TICKS = 40 * 20;
+    public static final int STARTING_GOLD = 100;
     public static final int HUMAN_OUTBREAK_BONUS_GOLD = 200;
     public static final int HUMAN_PASSIVE_INCOME_GOLD = 24;
     public static final int INFECTED_PASSIVE_INCOME_GOLD = 45;
@@ -105,14 +106,6 @@ public final class BiohazardRules {
         };
     }
 
-    public static int startingGold(int totalPlayers) {
-        return switch (tierForPlayers(totalPlayers)) {
-            case TACTICAL_12 -> 20;
-            case ASSAULT_24 -> 25;
-            case CATACLYSM_32 -> 35;
-        };
-    }
-
     public static int initialTerminatorCount(int totalPlayers) {
         if (totalPlayers < 2) {
             return 0;
@@ -184,17 +177,17 @@ public final class BiohazardRules {
 
     public static int ghostHunterShields(int totalPlayers) {
         return switch (tierForPlayers(totalPlayers)) {
-            case TACTICAL_12 -> 11;
-            case ASSAULT_24 -> 14;
-            case CATACLYSM_32 -> 17;
+            case TACTICAL_12 -> 9;
+            case ASSAULT_24 -> 12;
+            case CATACLYSM_32 -> 15;
         };
     }
 
     public static int commandoHeroShields(int totalPlayers) {
         return switch (tierForPlayers(totalPlayers)) {
-            case TACTICAL_12 -> 9;
-            case ASSAULT_24 -> 12;
-            case CATACLYSM_32 -> 14;
+            case TACTICAL_12 -> 7;
+            case ASSAULT_24 -> 10;
+            case CATACLYSM_32 -> 12;
         };
     }
 
