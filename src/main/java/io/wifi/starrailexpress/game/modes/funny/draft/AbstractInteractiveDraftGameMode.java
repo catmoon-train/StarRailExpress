@@ -171,6 +171,11 @@ public abstract class AbstractInteractiveDraftGameMode extends SREMurderGameMode
                 result.add(inst);
             }
         }
+        // safe 模式的强制职业被作废（例如领袖场上没有可被招募的中立）：
+        // 把它从池子里剔除，该玩家改由轮抽决定
+        if (!forcedSet.voided().isEmpty()) {
+            result.removeIf(inst -> inst != null && inst.role() != null && forcedSet.isVoided(inst.role()));
+        }
         while (result.size() < totalPlayers) {
             result.add(new RoleInstance(UUID.randomUUID(), TMMRoles.CIVILIAN));
         }

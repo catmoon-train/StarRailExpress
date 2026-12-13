@@ -650,9 +650,37 @@ public class SREMurderGameMode extends GameMode {
             }
         }
 
+        // ===== safe 模式强制领袖 =====
+        // 领袖的规则是「场上必须有可被招募的中立才会登场」。
+        // safe 模式下这条规则同样适用：不满足就整条强制领袖作废（不是给它安排追随者）。
+        // 作废后把领袖占用的名额还给中立池，并让池子多填一个位置，
+        // 这样被作废的玩家仍然能正常拿到职业，池子里也不会多出空缺。
+        int effectiveForcedRoleSize = forcedRoleSize;
+        if (!forcedSet.safePrimaries().isEmpty()) {
+            boolean hasRecruitableNeutral = assignedNatures.stream()
+                    .anyMatch(r -> r != null && !ModRoles.LEADER_ID.equals(r.identifier())
+                            && org.agmas.noellesroles.game.roles.neutral.leader.LeaderFollowerEffects
+                                    .isRecruitableRole(r));
+            if (!hasRecruitableNeutral) {
+                for (SRERole safePrimary : forcedSet.safePrimaries()) {
+                    if (!ForcedRolePlanner.isLeaderRole(safePrimary) || forcedSet.isVoided(safePrimary)) {
+                        continue;
+                    }
+                    forcedSet.markVoided(safePrimary);
+                    int slots = Math.max(1, ForcedRolePlanner.slotCount(safePrimary));
+                    neutralsCount += slots;
+                    assignedNatures.addAll(neutralsPool.selectRoles(slots,
+                            r -> r != null && !ModRoles.LEADER_ID.equals(r.identifier())));
+                    effectiveForcedRoleSize -= 1;
+                    Harpymodloader.LOGGER.warn("[ForceRole] safe 强制职业 {} 场上没有可被招募的中立，已作废",
+                            safePrimary.identifier().toString());
+                }
+            }
+        }
+
         // 第三步：计算平民数量（只分配基础非平民角色，不包含补充的平民角色）
         int assignedSpecialCount = assignedKillers.size() + assignedVigilantes.size() + assignedNatures.size();
-        int civilianCount = playerSize - assignedSpecialCount - forcedRoleSize;
+        int civilianCount = playerSize - assignedSpecialCount - effectiveForcedRoleSize;
 
         civilianPool.setIgnoreRoleOccupiedCount(true);
         List<SRERole> assignedCivilians = civilianPool.selectRoles(civilianCount);
@@ -704,7 +732,7 @@ public class SREMurderGameMode extends GameMode {
             }
             resultRoleInstances = RoleAssignmentManager.expandWithCompanionRoles(newRoleInstantList, protectedRoleIds);
         }
-        int needCivilian = (playerSize - forcedRoleSize) - resultRoleInstances.size();
+        int needCivilian = (playerSize - effectiveForcedRoleSize) - resultRoleInstances.size();
         if (needCivilian > 0) {
             // 绑定职业展开时，若 companion 的 occupiedRoleCount > 1，会按槽位数释放多个实例、
             // 却只加入 1 个 companion（如 MA_CHEN_XU -> GUEST_GHOST 释放 2 加 1），
@@ -795,6 +823,18 @@ public class SREMurderGameMode extends GameMode {
 
         List<RoleInstance> expandedRoles = getAllRoles(killerCount, vigilanteCount, neutralsCount, players.size(),
                 forcedSet.memberCount(), forcedSet, players);
+
+        // safe 模式的强制职业被作废（例如领袖场上没有可被招募的中立）：
+        // 该玩家改回正常流程，由职业池分配
+        for (Map.Entry<UUID, SRERole> entry : forcedSet.applied().entrySet()) {
+            if (!forcedSet.isVoided(entry.getValue())) {
+                continue;
+            }
+            Player player = serverWorld.getPlayerByUUID(entry.getKey());
+            if (player != null && players.contains(player)) {
+                roleAssignments.put(player, null);
+            }
+        }
 
         RandomSource random = serverWorld.random;
         // 第五步：为未分配的玩家分配角色

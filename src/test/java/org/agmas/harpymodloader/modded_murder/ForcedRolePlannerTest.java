@@ -301,7 +301,7 @@ class ForcedRolePlannerTest {
     }
 
     @Test
-    void safeLeaderEitherDropsOrBringsAFollower() {
+    void safeLeaderEitherDropsOrStaysWithoutAFollower() {
         NormalRole leader = role("leader_safe", RoleTeam.NEUTRAL);
         UUID playerId = UUID.randomUUID();
         Harpymodloader.FORCED_MODDED_ROLE_SAFE.put(playerId, Boolean.TRUE);
@@ -316,11 +316,22 @@ class ForcedRolePlannerTest {
                 assertEquals(List.of(leader), set.dropped());
             } else {
                 assertEquals(List.of(leader), set.primaries());
-                assertTrue(set.companions().contains(candidate), "safe 强制领袖必须带上可被招募的中立");
+                assertTrue(set.companions().isEmpty(), "safe 模式不应该给领袖安排追随者");
             }
+            assertTrue(set.safePrimaries().contains(leader) || set.dropped().contains(leader));
         } finally {
             Harpymodloader.FORCED_MODDED_ROLE_SAFE.remove(playerId);
         }
+    }
+
+    @Test
+    void voidedForcedRolesAreTracked() {
+        NormalRole leader = role("leader_voided", RoleTeam.NEUTRAL);
+        ForcedRolePlanner.ForcedSet set = ForcedRolePlanner.ForcedSet.empty();
+        assertFalse(set.isVoided(leader));
+        set.markVoided(leader);
+        assertTrue(set.isVoided(leader));
+        assertEquals(List.of(leader), set.voided());
     }
 
     @Test

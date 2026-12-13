@@ -83,19 +83,24 @@ public final class ForcedRolePlanner {
         private final Set<SRERole> opposing;
         private final Map<UUID, SRERole> applied;
         private final List<SRERole> dropped;
+        /** safe 模式的主职业：开池后若条件不满足，这些职业会被作废。 */
+        private final List<SRERole> safePrimaries;
+        /** 开池后被作废的强制职业（由 {@code getAllRoles} 回填）。 */
+        private final List<SRERole> voided = new ArrayList<>();
 
         ForcedSet(List<SRERole> primaries, List<SRERole> companions, Set<SRERole> opposing,
-                Map<UUID, SRERole> applied, List<SRERole> dropped) {
+                Map<UUID, SRERole> applied, List<SRERole> dropped, List<SRERole> safePrimaries) {
             this.primaries = List.copyOf(primaries);
             this.companions = List.copyOf(companions);
             this.opposing = Set.copyOf(opposing);
             this.applied = Map.copyOf(applied);
             this.dropped = List.copyOf(dropped);
+            this.safePrimaries = List.copyOf(safePrimaries);
         }
 
         /** 空集合：本局没有任何强制职业。 */
         public static ForcedSet empty() {
-            return new ForcedSet(List.of(), List.of(), Set.of(), Map.of(), List.of());
+            return new ForcedSet(List.of(), List.of(), Set.of(), Map.of(), List.of(), List.of());
         }
 
         /**
@@ -114,7 +119,7 @@ public final class ForcedRolePlanner {
                     list.add(role);
                 }
             }
-            return new ForcedSet(list, List.of(), Set.of(), Map.of(), List.of());
+            return new ForcedSet(list, List.of(), Set.of(), Map.of(), List.of(), List.of());
         }
 
         /** 直接分给玩家的主职业。 */
@@ -140,6 +145,28 @@ public final class ForcedRolePlanner {
         /** 因 safe 条件不满足而没有生效的强制职业。 */
         public List<SRERole> dropped() {
             return dropped;
+        }
+
+        /** safe 模式的主职业：这些职业开池后还要再校验一次条件。 */
+        public List<SRERole> safePrimaries() {
+            return safePrimaries;
+        }
+
+        /** 标记某个 safe 强制职业在开池后被作废（例如领袖场上没有可招募的中立）。 */
+        public void markVoided(SRERole role) {
+            if (role != null && !voided.contains(role)) {
+                voided.add(role);
+            }
+        }
+
+        /** 开池后被作废的强制职业。 */
+        public List<SRERole> voided() {
+            return List.copyOf(voided);
+        }
+
+        /** 该强制职业是否已被作废。 */
+        public boolean isVoided(SRERole role) {
+            return role != null && voided.contains(role);
         }
 
         /** 全部成员：主职业 + 绑定职业（顺序稳定，可能重复）。 */
@@ -410,6 +437,7 @@ public final class ForcedRolePlanner {
         }
         List<SRERole> primaries = new ArrayList<>();
         List<SRERole> companions = new ArrayList<>();
+        List<SRERole> safePrimaries = new ArrayList<>();
         Map<UUID, SRERole> applied = new LinkedHashMap<>();
         List<SRERole> dropped = new ArrayList<>();
 
@@ -430,24 +458,18 @@ public final class ForcedRolePlanner {
                         break;
                     }
                 }
-                // 领袖条件：领袖必须有可被招募的中立，safe 模式下主动安排一个追随者
+                // 领袖条件：领袖必须场上存在可被招募的中立。
+                // 这里只做「有没有这种中立职业」的预判，真正的判定发生在开池之后
+                // （getAllRoles 会检查这一局的中立池里到底有没有可招募的中立）。
                 boolean leaderSatisfied = true;
-                SRERole follower = null;
                 if (mapAllowed && isLeaderRole(role)) {
-                    follower = findLeaderFollowerCandidate();
-                    leaderSatisfied = follower != null;
+                    leaderSatisfied = findLeaderFollowerCandidate() != null;
                 }
                 if (!isSafeApplicable(role, mapAllowed, leaderSatisfied)) {
                     dropped.add(role);
                     continue;
                 }
-                if (follower != null) {
-                    for (SRERole member : expandBindings(follower)) {
-                        if (!group.contains(member)) {
-                            group.add(member);
-                        }
-                    }
-                }
+                safePrimaries.add(role);
             }
 
             applied.put(entry.getKey(), role);
@@ -459,6 +481,6 @@ public final class ForcedRolePlanner {
 
         List<SRERole> members = new ArrayList<>(primaries);
         members.addAll(companions);
-        return new ForcedSet(primaries, companions, collectOpposing(members), applied, dropped);
+        return new ForcedSet(primaries, companions, collectOpposing(members), applied, dropped, safePrimaries);
     }
 }
