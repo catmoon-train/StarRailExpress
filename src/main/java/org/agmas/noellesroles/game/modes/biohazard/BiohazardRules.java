@@ -46,14 +46,14 @@ public final class BiohazardRules {
     public static final int HUMAN_BLADED_KNIFE_DAMAGE = 130;
     public static final int COMMANDO_KNIFE_DAMAGE = 117;
     public static final int HUNTER_BAT_DAMAGE = 120;
-    public static final int INFECTED_CLAW_VS_HUMAN = 20;
-    public static final int INFECTED_CLAW_VS_HUNTER = 40;
-    public static final int TERMINATOR_CLAW_VS_HUMAN = 40;
-    public static final int TERMINATOR_CLAW_VS_HUNTER = 60;
+    public static final int INFECTED_CLAW_VS_HUMAN = 24;
+    public static final int INFECTED_CLAW_VS_HUNTER = 48;
+    public static final int TERMINATOR_CLAW_VS_HUMAN = 48;
+    public static final int TERMINATOR_CLAW_VS_HUNTER = 72;
 
     public static final int KNIFE_HUMAN_COOLDOWN_TICKS = 10;
     public static final int BAT_HUNTER_COOLDOWN_TICKS = 10;
-    public static final int KNIFE_INFECTED_COOLDOWN_TICKS = 40;
+    public static final int KNIFE_INFECTED_COOLDOWN_TICKS = 32;
     public static final int CROWBAR_INFECTED_COOLDOWN_TICKS = 200;
 
     public static final int HUMAN_GUN_KILL_GOLD = 45;
@@ -184,17 +184,17 @@ public final class BiohazardRules {
 
     public static int ghostHunterShields(int totalPlayers) {
         return switch (tierForPlayers(totalPlayers)) {
-            case TACTICAL_12 -> 12;
-            case ASSAULT_24 -> 15;
-            case CATACLYSM_32 -> 18;
+            case TACTICAL_12 -> 11;
+            case ASSAULT_24 -> 14;
+            case CATACLYSM_32 -> 17;
         };
     }
 
     public static int commandoHeroShields(int totalPlayers) {
         return switch (tierForPlayers(totalPlayers)) {
-            case TACTICAL_12 -> 10;
-            case ASSAULT_24 -> 13;
-            case CATACLYSM_32 -> 15;
+            case TACTICAL_12 -> 9;
+            case ASSAULT_24 -> 12;
+            case CATACLYSM_32 -> 14;
         };
     }
 
