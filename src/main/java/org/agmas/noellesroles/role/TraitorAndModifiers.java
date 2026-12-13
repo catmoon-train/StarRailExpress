@@ -847,14 +847,14 @@ public class TraitorAndModifiers {
         CORRUPTED.setAddedVersion("4.2");
         FLEXIBLE.setAddedVersion("4.2");
         ANTI_NEWTON.setAddedVersion("4.2");
-        STARVING.setAddedVersion("4.2");
-        PARCHED.setAddedVersion("4.2");
-        NATURE_CALLS.setAddedVersion("4.2");
-        SWEATING.setAddedVersion("4.2");
-        DEEP_THOUGHT.setAddedVersion("4.2");
-        SLEEPY.setAddedVersion("4.2");
-        VENGEFUL_SPIRIT.setAddedVersion("4.2");
-        GLUTTONY.setAddedVersion("4.2");
-        INSTANT_EAT.setAddedVersion("4.2");
+        STARVING.setAddedVersion("4.5");
+        PARCHED.setAddedVersion("4.5");
+        NATURE_CALLS.setAddedVersion("4.5");
+        SWEATING.setAddedVersion("4.5");
+        DEEP_THOUGHT.setAddedVersion("4.5");
+        SLEEPY.setAddedVersion("4.5");
+        VENGEFUL_SPIRIT.setAddedVersion("4.5");
+        GLUTTONY.setAddedVersion("4.5");
+        INSTANT_EAT.setAddedVersion("4.5");
     }
 }

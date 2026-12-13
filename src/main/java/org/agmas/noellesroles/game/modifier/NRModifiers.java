@@ -259,7 +259,7 @@ public class NRModifiers {
             false))
             .setDefaultMax(0)
             .setDefaultEnableChance(0)
-            .setAddedVersion("4.4");
+            .setAddedVersion("4.5");
 
     /** 瘦子修饰符：模型左右压扁变瘦，并被周围玩家挤压移动 */
     public static SREModifier SKINNY = HMLModifiers.registerModifier(new SREModifier(
