@@ -330,7 +330,7 @@ public class NRGameStateEvents {
             boolean hasDio = false, hasRecorder = false, hasCandlebearer = false, hasRaven = false, hasBee = false;
             boolean hasNianShou = false, hasArsonist = false, hasCuckoo = false, hasPelican = false,
                     hasGodfather = false, hasLeader = false, hasLicensedVillain = false, hasNatureSpirit = false;
-            boolean hasDictator = false, hasDaywalker = false, hasRivalBlades = false;
+            boolean hasDictator = false, hasDirector = false, hasDaywalker = false, hasRivalBlades = false;
             boolean hasAnatman = false, hasAsatya = false, hasEagle = false;
             final var all_players = serverLevel.players();
 
@@ -364,6 +364,8 @@ public class NRGameStateEvents {
                     hasArsonist = true;
                 } else if (gameWorldComponent.isRole(p, ModRoles.CUCKOO)) {
                     hasCuckoo = true;
+                } else if (gameWorldComponent.isRole(p, ModRoles.DIRECTOR)) {
+                    hasDirector = true;
                 } else if (gameWorldComponent.isRole(p, ModRoles.DAYWALKER)) {
                     hasDaywalker = true;
                 } else if (gameWorldComponent.isRole(p, ModRoles.PELICAN)) {
@@ -477,6 +479,16 @@ public class NRGameStateEvents {
                     if (p != null) {
                         BroadcastCommand.BroadcastMessage(p, Component
                                 .translatable("message.noellesroles.cuckoo.entry").withStyle(ChatFormatting.YELLOW),
+                                entranceBroadcastTicks);
+                    }
+                });
+            }
+            // 导演在场：出场播报（与布谷鸟等中立职业一致，黄色）
+            if (hasDirector) {
+                all_players.forEach((p) -> {
+                    if (p != null) {
+                        BroadcastCommand.BroadcastMessage(p, Component
+                                .translatable("message.noellesroles.director.entry").withStyle(ChatFormatting.YELLOW),
                                 entranceBroadcastTicks);
                     }
                 });

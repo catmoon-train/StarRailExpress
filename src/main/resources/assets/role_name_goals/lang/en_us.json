@@ -930,5 +930,9 @@
   "announcement.star.role.chalk_master": "Chalk Master",
   "announcement.star.goals.chalk_master": "Leave your colorful marks and chalk traps across every corner of the train.",
   "announcement.star.modifier.dreamer": "Dreamer",
-  "announcement.star.modifier.noellesroles.dreamer": "Dreamer"
+  "announcement.star.modifier.noellesroles.dreamer": "Dreamer",
+  "game.win.star.biohazard.humans": "SURVIVORS VICTORY!",
+  "game.win.star.biohazard.humans_sub": "Held the express until containment: %s survivors endured",
+  "game.win.star.biohazard.infected": "INFECTED HORDE VICTORY!",
+  "game.win.star.biohazard.infected_sub": "The Astral Express was overrun (%s infected prevailed)"
 }

@@ -369,7 +369,7 @@
   "item.noellesroles.christmas_bell.desc": "右键喷射彩炮礼花并响起钟声，为5格内玩家恢复心情并驱散减速与失明。",
   "item.noellesroles.odm_gear.desc": "微型调查兵专属装置。\n穿戴在胸口槽位生效，右键调查兵团双刃即可发射双钢索进行32格高速摆荡。",
   "item.noellesroles.odm_blades.desc": "微型调查兵专属双刃。\n左键扣除目标虚拟生命（地面3点、空中5点、突袭7点，击杀进入20秒冷却）；潜行+左键发动回旋刃舞；右键发射立体机动钢索。\n疯魔模式下无击杀冷却并可打出三段连招。",
-  "item.noellesroles.odm_switch.desc": "微型调查兵专属开关。\n右键播放切换动画，在正常人形与极小立体机动模式之间切换。",
+  "item.noellesroles.odm_switch.desc": "微型调查兵专属开关。\n右键播放切换动画，在正常人形与小型立体机动模式之间切换。",
   "item.noellesroles.silenced_revolver.desc": "代号47完成3个任务后获得的消音左轮，继承左轮手枪的一切特性，但开火时音量更小、音高更高。",
   "item.noellesroles.intel.desc": "代号47专属道具。右键使用后，将随机一名隐藏目标转为明确目标，使其可被本能透视。",
   "item.noellesroles.navigator_lantern.desc": "迷航者商店专属限时道具（120 金币），成功购买后开始 30 秒倒计时并自动消失。\n放在快捷栏时可恢复迷航者在停电期间失去的本能，并可抵挡一次非强制击杀伤害后立即消失。\n拥有迷航灯期间无法对其他玩家造成击杀。",

@@ -972,5 +972,9 @@
   "announcement.star.role.chalk_master": "粉笔大师",
   "announcement.star.goals.chalk_master": "用缤纷的色彩与粉笔陷阱主宰列车上的每一寸空间。",
   "announcement.star.modifier.dreamer": "梦者",
-  "announcement.star.modifier.noellesroles.dreamer": "梦者"
+  "announcement.star.modifier.noellesroles.dreamer": "梦者",
+  "game.win.star.biohazard.humans": "幸存者阵营胜利！",
+  "game.win.star.biohazard.humans_sub": "防线坚守到底，共有 %s 名人类与猎手成功生还",
+  "game.win.star.biohazard.infected": "感染者狂潮胜利！",
+  "game.win.star.biohazard.infected_sub": "星穹列车已被彻底吞噬（%s 名感染者获胜）"
 }

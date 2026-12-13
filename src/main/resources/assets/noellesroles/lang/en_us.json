@@ -630,7 +630,7 @@
   "entity.noellesroles.portable_camera": "Portable Camera",
   "item.noellesroles.dealer_package": "Dealer Package",
   "item.noellesroles.dealer_package.hotbar_full": "§cHotbar is full, cannot open the Dealer Package",
-  "item.noellesroles.monitoring_terminal.tooltip": "Right-click a Security Camera to bind. Right-click again to unbind. Right-click air to remotely view bound cameras and portable cameras.",
+  "item.noellesroles.monitoring_terminal.tooltip": "Right-click a Security Camera to bind. Right-click again to unbind. Right-click air to remotely view the bound camera.",
   "item.noellesroles.camera_helmet": "Camera Helmet",
   "item.noellesroles.camera_helmet.tooltip": "Press Q to drop the camera helmet; pairs with the Reporter Terminal.",
   "item.noellesroles.reporter_terminal": "Reporter Terminal",
@@ -1915,6 +1915,7 @@
   "message.noellesroles.bee.entry": "Buzz... buzz?... buzz!",
   "message.noellesroles.arsonist.entry": "The air reeks of sharp gasoline",
   "message.noellesroles.cuckoo.entry": "A cuckoo calls in the distance",
+  "message.noellesroles.director.entry": "Someone is about to create a great masterpiece",
   "message.noellesroles.anatman_asatya.entry": "Two passengers emerge, dazed, from the mist",
   "message.noellesroles.eagle.entry": "An eagle's cry rings across the sky",
   "message.noellesroles.pelican.entry": "A pelican is foraging",
@@ -6498,10 +6499,6 @@
   "message.noellesroles.biohazard.crisis_start.toxic": "[TOXIC LEAK] Warning ring turns lethal in 5 seconds — evacuate!",
   "message.noellesroles.biohazard.airdrop_claimed": "Claimed Tactical Airdrop: received %s + Rare Mutation Draft!",
   "message.noellesroles.biohazard.spore_claimed": "Spore Nest consumed! Nearby infected healed +4 shields & surged!",
-  "game.win.star.biohazard.humans": "SURVIVORS VICTORY!",
-  "game.win.star.biohazard.humans_sub": "Held the express until containment: %s survivors endured",
-  "game.win.star.biohazard.infected": "INFECTED HORDE VICTORY!",
-  "game.win.star.biohazard.infected_sub": "The Astral Express was overrun (%s infected prevailed)",
   "item.noellesroles.bio_shop.shield_vial": "Tactical Shield Vial (+1)",
   "item.noellesroles.bio_shop.gene_chip": "Tactical Gene Chip (Rare Draft)",
   "message.noellesroles.biohazard.accountant_rebate": "War Dividend rebate: +%s Gold!",
@@ -6644,5 +6641,6 @@
   "message.noellesroles.leader.agent47_bonus": "You recruited Agent 47 and received a knife!",
   "screen.roleintroduce.flag.test_role": "Test Role",
   "screen.roleintroduce.test_role.badge": "(Test Role)",
-  "screen.roleintroduce.test_role.tip": "This role was just added: bugs and stability are unknown. If you do not want it to affect your gameplay, consider banning it. If you run into a bug, please report it to the developers."
+  "screen.roleintroduce.test_role.tip": "This role was just added: bugs and stability are unknown. If you do not want it to affect your gameplay, consider banning it. If you run into a bug, please report it to the developers.",
+  "skill.noellesroles.odm_scout.blade_dance": "Spinning Blade Dance"
 }

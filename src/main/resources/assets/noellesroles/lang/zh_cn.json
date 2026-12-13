@@ -658,7 +658,7 @@
   "entity.noellesroles.portable_camera": "随身摄像头",
   "item.noellesroles.dealer_package": "荷官包裹",
   "item.noellesroles.dealer_package.hotbar_full": "§c快捷栏已满，无法打开荷官包裹",
-  "item.noellesroles.monitoring_terminal.tooltip": "右键安全监控器进行绑定，再次右键可取消绑定，对空气右键可远程查看绑定的监控器与随身摄像头",
+  "item.noellesroles.monitoring_terminal.tooltip": "右键安全监控器进行绑定，再次右键可取消绑定，对空气右键可远程查看绑定的监控器",
   "item.noellesroles.camera_helmet": "摄像头盔",
   "item.noellesroles.camera_helmet.tooltip": "玩家可以按Q键丢出摄像头盔，需要搭配记者终端使用",
   "item.noellesroles.reporter_terminal": "记者终端",
@@ -1925,6 +1925,7 @@
   "message.noellesroles.bee.entry": "嗡... 嗡?... 嗡!...",
   "message.noellesroles.arsonist.entry": "空气中弥漫着刺鼻的汽油味",
   "message.noellesroles.cuckoo.entry": "远处传来布谷鸟声",
+  "message.noellesroles.director.entry": "有人将创作一部伟大的剧作",
   "message.noellesroles.anatman_asatya.entry": "迷雾中恍惚走来两名乘客",
   "message.noellesroles.eagle.entry": "老鹰的嘶吼响彻天空",
   "message.noellesroles.daywalker.entry": "有人悄悄地调快了时钟",
@@ -6633,10 +6634,6 @@
   "message.noellesroles.biohazard.crisis_start.toxic": "【毒雾泄漏预警】黄色警戒圈 5 秒后转为剧毒区，人类切勿滞留！",
   "message.noellesroles.biohazard.airdrop_claimed": "成功开启空投补给：获得 %s 与一次稀有进化抽卡！",
   "message.noellesroles.biohazard.spore_claimed": "孢子巢已被吞噬！附近感染者恢复4层护盾并获得大量狂暴与稀有进化！",
-  "game.win.star.biohazard.humans": "幸存者阵营胜利！",
-  "game.win.star.biohazard.humans_sub": "防线坚守到底，共有 %s 名人类与猎手成功生还",
-  "game.win.star.biohazard.infected": "感染者狂潮胜利！",
-  "game.win.star.biohazard.infected_sub": "星穹列车已被彻底吞噬（%s 名感染者获胜）",
   "item.noellesroles.bio_shop.shield_vial": "战术护盾注射剂 (+1层)",
   "item.noellesroles.bio_shop.gene_chip": "战备基因芯片 (稀有3选1)",
   "message.noellesroles.biohazard.accountant_rebate": "审计战备分红：返还 %s 金币！",
@@ -6779,5 +6776,6 @@
   "message.noellesroles.leader.agent47_bonus": "你招募了代号47，获得了一把刀！",
   "screen.roleintroduce.flag.test_role": "测试中职业",
   "screen.roleintroduce.test_role.badge": "(测试中职业)",
-  "screen.roleintroduce.test_role.tip": "此职业为新加入的职业，bug与稳定性未知，若不想让它影响游戏体验，建议将其ban掉。若在游玩时遇到bug，请及时向开发者反馈。"
+  "screen.roleintroduce.test_role.tip": "此职业为新加入的职业，bug与稳定性未知，若不想让它影响游戏体验，建议将其ban掉。若在游玩时遇到bug，请及时向开发者反馈。",
+  "skill.noellesroles.odm_scout.blade_dance": "回旋刃舞"
 }

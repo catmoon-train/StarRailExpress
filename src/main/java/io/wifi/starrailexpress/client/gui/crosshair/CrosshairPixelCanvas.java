@@ -17,40 +17,40 @@ public final class CrosshairPixelCanvas {
     private static final int MAX_UNDO_HISTORY = 40;
 
     public enum Tool {
-        PENCIL("画笔"),
-        ERASER("橡皮"),
-        LINE("直线"),
-        RECT("矩形"),
-        CIRCLE("圆环"),
-        FILL("填充"),
-        EYEDROPPER("吸管");
+        PENCIL("gui.crosshair.tool.pencil"),
+        ERASER("gui.crosshair.tool.eraser"),
+        LINE("gui.crosshair.tool.line"),
+        RECT("gui.crosshair.tool.rect"),
+        CIRCLE("gui.crosshair.tool.circle"),
+        FILL("gui.crosshair.tool.fill"),
+        EYEDROPPER("gui.crosshair.tool.eyedropper");
 
-        private final String label;
+        private final String translationKey;
 
-        Tool(String label) {
-            this.label = label;
+        Tool(String translationKey) {
+            this.translationKey = translationKey;
         }
 
         public String label() {
-            return this.label;
+            return CrosshairI18n.get(this.translationKey);
         }
     }
 
     public enum Symmetry {
-        NONE("无"),
-        HORIZONTAL("左右"),
-        VERTICAL("上下"),
-        QUAD_MIRROR("四象"),
-        RADIAL_4("旋转");
+        NONE("gui.crosshair.symmetry.none"),
+        HORIZONTAL("gui.crosshair.symmetry.horizontal"),
+        VERTICAL("gui.crosshair.symmetry.vertical"),
+        QUAD_MIRROR("gui.crosshair.symmetry.quad"),
+        RADIAL_4("gui.crosshair.symmetry.radial");
 
-        private final String label;
+        private final String translationKey;
 
-        Symmetry(String label) {
-            this.label = label;
+        Symmetry(String translationKey) {
+            this.translationKey = translationKey;
         }
 
         public String label() {
-            return this.label;
+            return CrosshairI18n.get(this.translationKey);
         }
     }
 

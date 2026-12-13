@@ -10,44 +10,44 @@ public final class CrosshairConfigData {
     public static final int PROFILE_COUNT = 8;
 
     public enum CrosshairMode {
-        DYNAMIC_DEFAULT("默认动态"),
-        PARAMETRIC("参数定制"),
-        PIXEL_CANVAS("自由手绘"),
-        HYBRID("手绘+动态");
+        DYNAMIC_DEFAULT("gui.crosshair.mode.dynamic"),
+        PARAMETRIC("gui.crosshair.mode.parametric"),
+        PIXEL_CANVAS("gui.crosshair.mode.freehand"),
+        HYBRID("gui.crosshair.mode.hybrid");
 
-        private final String displayName;
+        private final String translationKey;
 
-        CrosshairMode(String displayName) {
-            this.displayName = displayName;
+        CrosshairMode(String translationKey) {
+            this.translationKey = translationKey;
         }
 
         public String displayName() {
-            return this.displayName;
+            return CrosshairI18n.get(this.translationKey);
         }
     }
 
     public enum ParametricShape {
-        DOT_ONLY("极简单点"),
-        TACTICAL_CROSS("经典十字"),
-        T_CROSS("T 形缺顶"),
-        DIAGONAL_X("斜向 X 形"),
-        HOLLOW_BOX("方框准星"),
-        CIRCLE_RING("圆环准星"),
-        BRACKETS("侧翼括号");
+        DOT_ONLY("gui.crosshair.shape.dot_only"),
+        TACTICAL_CROSS("gui.crosshair.shape.tactical_cross"),
+        T_CROSS("gui.crosshair.shape.t_cross"),
+        DIAGONAL_X("gui.crosshair.shape.diagonal_x"),
+        HOLLOW_BOX("gui.crosshair.shape.hollow_box"),
+        CIRCLE_RING("gui.crosshair.shape.circle_ring"),
+        BRACKETS("gui.crosshair.shape.brackets");
 
-        private final String displayName;
+        private final String translationKey;
 
-        ParametricShape(String displayName) {
-            this.displayName = displayName;
+        ParametricShape(String translationKey) {
+            this.translationKey = translationKey;
         }
 
         public String displayName() {
-            return this.displayName;
+            return CrosshairI18n.get(this.translationKey);
         }
     }
 
     public static final class CrosshairCanvasProfile {
-        public String name = "槽位";
+        public String name = CrosshairI18n.get("gui.crosshair.slot");
         public int size = 21;
         public String encodedPixels = "";
 
@@ -182,18 +182,20 @@ public final class CrosshairConfigData {
                         21,
                         CrosshairShareCodec.encodePixels(21, pixels)));
             } else {
-                this.profiles.add(new CrosshairCanvasProfile("空白画布 " + (idx + 1), 21, ""));
+                this.profiles.add(new CrosshairCanvasProfile(
+                        CrosshairI18n.get("gui.crosshair.blank_canvas", idx + 1), 21, ""));
             }
         }
         for (int i = 0; i < this.profiles.size(); i++) {
             CrosshairCanvasProfile p = this.profiles.get(i);
             if (p == null) {
-                p = new CrosshairCanvasProfile("槽位 " + (i + 1), 21, "");
+                p = new CrosshairCanvasProfile(
+                        CrosshairI18n.get("gui.crosshair.slot_numbered", i + 1), 21, "");
                 this.profiles.set(i, p);
             } else {
                 p.size = CrosshairPixelCanvas.normalizeSize(p.size);
                 if (p.name == null || p.name.isBlank()) {
-                    p.name = "槽位 " + (i + 1);
+                    p.name = CrosshairI18n.get("gui.crosshair.slot_numbered", i + 1);
                 }
                 if (p.encodedPixels == null) {
                     p.encodedPixels = "";

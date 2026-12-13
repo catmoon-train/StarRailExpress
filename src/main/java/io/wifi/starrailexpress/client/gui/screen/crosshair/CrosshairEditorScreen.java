@@ -6,6 +6,7 @@ import io.wifi.starrailexpress.client.gui.DynamicCrosshairState;
 import io.wifi.starrailexpress.client.gui.DynamicCrosshairState.TargetKind;
 import io.wifi.starrailexpress.client.gui.crosshair.CrosshairConfigData;
 import io.wifi.starrailexpress.client.gui.crosshair.CrosshairConfigData.CrosshairCanvasProfile;
+import io.wifi.starrailexpress.client.gui.crosshair.CrosshairI18n;
 import io.wifi.starrailexpress.client.gui.crosshair.CrosshairConfigData.CrosshairMode;
 import io.wifi.starrailexpress.client.gui.crosshair.CrosshairConfigData.ParametricShape;
 import io.wifi.starrailexpress.client.gui.crosshair.CrosshairPixelCanvas;
@@ -119,8 +120,12 @@ public class CrosshairEditorScreen extends Screen {
     private int statusColor = SRETheme.BRASS_BRIGHT;
     private long statusExpireMs = 0L;
 
+    private static String tr(String key, Object... args) {
+        return CrosshairI18n.get(key, args);
+    }
+
     public CrosshairEditorScreen(Screen parent) {
-        super(Component.literal("准心自定义工作台"));
+        super(Component.translatable("screen.starrailexpress.crosshair.title"));
         this.parent = parent;
         this.config = SREClientConfig.instance().crosshairConfig();
         this.config.sanitize();
@@ -229,7 +234,7 @@ public class CrosshairEditorScreen extends Screen {
 
     private void renderHeader(GuiGraphics g, int mouseX, int mouseY) {
         UiSurface.panel(g, 8, 6, this.width - 16, 24, SRETheme.SURFACE_TOP, SRETheme.BORDER);
-        g.drawString(this.font, "准心工作台", 14, 14, SRETheme.TITLE, false);
+        g.drawString(this.font, tr("screen.starrailexpress.crosshair.header"), 14, 14, SRETheme.TITLE, false);
 
         int tabX = 74;
         int tabW = this.width < 540 ? 44 : 52;
@@ -253,13 +258,13 @@ public class CrosshairEditorScreen extends Screen {
 
         int rx = this.width - 12;
         rx -= 52;
-        drawActionChip(g, rx, 9, 52, 18, "保存返回", SRETheme.BRASS, mouseX, mouseY, this::onClose);
+        drawActionChip(g, rx, 9, 52, 18, tr("screen.starrailexpress.crosshair.save_back"), SRETheme.BRASS, mouseX, mouseY, this::onClose);
         rx -= 36;
-        drawActionChip(g, rx, 9, 33, 18, "重置", SRETheme.RED, mouseX, mouseY, this::resetCurrentConfig);
+        drawActionChip(g, rx, 9, 33, 18, tr("screen.starrailexpress.crosshair.reset"), SRETheme.RED, mouseX, mouseY, this::resetCurrentConfig);
         rx -= 36;
-        drawActionChip(g, rx, 9, 33, 18, "导出", SRETheme.GOLD, mouseX, mouseY, this::exportShareCode);
+        drawActionChip(g, rx, 9, 33, 18, tr("screen.starrailexpress.crosshair.export"), SRETheme.GOLD, mouseX, mouseY, this::exportShareCode);
         rx -= 36;
-        drawActionChip(g, rx, 9, 33, 18, "导入", SRETheme.BLUE, mouseX, mouseY, this::importShareCode);
+        drawActionChip(g, rx, 9, 33, 18, tr("screen.starrailexpress.crosshair.import"), SRETheme.BLUE, mouseX, mouseY, this::importShareCode);
 
         if (Util.getMillis() < this.statusExpireMs && !this.statusText.isBlank()) {
             int msgW = this.font.width(this.statusText);
@@ -277,7 +282,7 @@ public class CrosshairEditorScreen extends Screen {
         int w = this.leftW - 12;
 
         if (this.config.mode == CrosshairMode.PIXEL_CANVAS || this.config.mode == CrosshairMode.HYBRID) {
-            g.drawString(this.font, "存档槽位", x, y, SRETheme.MUTED, false);
+            g.drawString(this.font, tr("screen.starrailexpress.crosshair.slots"), x, y, SRETheme.MUTED, false);
             y += 10;
             int slotW = (w - 9) / 4;
             for (int i = 0; i < CrosshairConfigData.PROFILE_COUNT; i++) {
@@ -293,7 +298,7 @@ public class CrosshairEditorScreen extends Screen {
             CrosshairTemplates.Template[] tpls = CrosshairTemplates.Template.values();
             CrosshairTemplates.Template curTpl = tpls[Math.floorMod(this.templateCursor, tpls.length)];
             int tplW = w - 60;
-            drawChip(g, x, y, tplW, 14, "模板:" + curTpl.displayName(), false, mouseX, mouseY, () -> {
+            drawChip(g, x, y, tplW, 14, tr("screen.starrailexpress.crosshair.template") + curTpl.displayName(), false, mouseX, mouseY, () -> {
                 this.canvas.pushUndoSnapshot();
                 int[] generated = CrosshairTemplates.generate(curTpl, this.canvas.getSize());
                 this.canvas.loadRaw(this.canvas.getSize(), generated, false);
@@ -301,7 +306,7 @@ public class CrosshairEditorScreen extends Screen {
                 syncCanvasToProfile();
                 saveConfig();
                 this.templateCursor = (this.templateCursor + 1) % tpls.length;
-                setStatus("已套用模板：" + curTpl.displayName(), SRETheme.GREEN);
+                setStatus(tr("screen.starrailexpress.crosshair.template_applied", curTpl.displayName()), SRETheme.GREEN);
             });
             int szX = x + tplW + 3;
             for (int s : CrosshairPixelCanvas.VALID_SIZES) {
@@ -321,7 +326,7 @@ public class CrosshairEditorScreen extends Screen {
             UiSurface.divider(g, x, y, w);
             y += 4;
 
-            g.drawString(this.font, "绘图工具", x, y, SRETheme.MUTED, false);
+            g.drawString(this.font, tr("screen.starrailexpress.crosshair.tools"), x, y, SRETheme.MUTED, false);
             y += 10;
             Tool[] tools = Tool.values();
             int toolW = (w - 3) / 2;
@@ -333,7 +338,7 @@ public class CrosshairEditorScreen extends Screen {
             }
             y += ((tools.length + 1) / 2) * 15 + 3;
 
-            g.drawString(this.font, "对称镜像", x, y, SRETheme.MUTED, false);
+            g.drawString(this.font, tr("screen.starrailexpress.crosshair.symmetry"), x, y, SRETheme.MUTED, false);
             y += 10;
             Symmetry[] syms = Symmetry.values();
             int symW = (w - 6) / 3;
@@ -349,26 +354,26 @@ public class CrosshairEditorScreen extends Screen {
             y += 4;
 
             int actW = (w - 6) / 3;
-            drawChip(g, x, y, actW, 13, "撤销", false, mouseX, mouseY, this::performUndo);
-            drawChip(g, x + actW + 3, y, actW, 13, "重做", false, mouseX, mouseY, this::performRedo);
-            drawChip(g, x + (actW + 3) * 2, y, actW, 13, "清空", false, mouseX, mouseY, () -> {
+            drawChip(g, x, y, actW, 13, tr("screen.starrailexpress.crosshair.undo"), false, mouseX, mouseY, this::performUndo);
+            drawChip(g, x + actW + 3, y, actW, 13, tr("screen.starrailexpress.crosshair.redo"), false, mouseX, mouseY, this::performRedo);
+            drawChip(g, x + (actW + 3) * 2, y, actW, 13, tr("screen.starrailexpress.crosshair.clear"), false, mouseX, mouseY, () -> {
                 this.canvas.pushUndoSnapshot();
                 this.canvas.clear();
                 syncCanvasToProfile();
             });
             y += 15;
 
-            drawChip(g, x, y, actW, 13, "居中", false, mouseX, mouseY, () -> {
+            drawChip(g, x, y, actW, 13, tr("screen.starrailexpress.crosshair.center"), false, mouseX, mouseY, () -> {
                 this.canvas.pushUndoSnapshot();
                 this.canvas.autoCenter();
                 syncCanvasToProfile();
             });
-            drawChip(g, x + actW + 3, y, actW, 13, "旋转", false, mouseX, mouseY, () -> {
+            drawChip(g, x + actW + 3, y, actW, 13, tr("screen.starrailexpress.crosshair.rotate"), false, mouseX, mouseY, () -> {
                 this.canvas.pushUndoSnapshot();
                 this.canvas.rotate90CW();
                 syncCanvasToProfile();
             });
-            drawChip(g, x + (actW + 3) * 2, y, actW, 13, "镜像", false, mouseX, mouseY, () -> {
+            drawChip(g, x + (actW + 3) * 2, y, actW, 13, tr("screen.starrailexpress.crosshair.mirror"), false, mouseX, mouseY, () -> {
                 this.canvas.pushUndoSnapshot();
                 this.canvas.flipHorizontal();
                 syncCanvasToProfile();
@@ -384,7 +389,7 @@ public class CrosshairEditorScreen extends Screen {
         }
 
         if (this.config.mode == CrosshairMode.PARAMETRIC) {
-            g.drawString(this.font, "几何构型", x, y, SRETheme.MUTED, false);
+            g.drawString(this.font, tr("screen.starrailexpress.crosshair.geometry"), x, y, SRETheme.MUTED, false);
             y += 10;
             ParametricShape[] shapes = ParametricShape.values();
             int sw = (w - 3) / 2;
@@ -402,30 +407,30 @@ public class CrosshairEditorScreen extends Screen {
             UiSurface.divider(g, x, y, w);
             y += 4;
 
-            y = drawSliderRow(g, x, y, w, "中心点", this.config.centerDot ? this.config.dotSize : 0, 0, 6,
+            y = drawSliderRow(g, x, y, w, tr("screen.starrailexpress.crosshair.center_dot"), this.config.centerDot ? this.config.dotSize : 0, 0, 6,
                     ActiveSlider.PARAM_DOT, mouseX, mouseY);
-            y = drawSliderRow(g, x, y, w, "刻度长", this.config.armLength, 1, 20,
+            y = drawSliderRow(g, x, y, w, tr("screen.starrailexpress.crosshair.arm_length"), this.config.armLength, 1, 20,
                     ActiveSlider.PARAM_LEN, mouseX, mouseY);
-            y = drawSliderRow(g, x, y, w, "刻度粗", this.config.armThickness, 1, 6,
+            y = drawSliderRow(g, x, y, w, tr("screen.starrailexpress.crosshair.arm_thickness"), this.config.armThickness, 1, 6,
                     ActiveSlider.PARAM_THICK, mouseX, mouseY);
-            y = drawSliderRow(g, x, y, w, "中心距", this.config.centerGap, 0, 16,
+            y = drawSliderRow(g, x, y, w, tr("screen.starrailexpress.crosshair.center_gap"), this.config.centerGap, 0, 16,
                     ActiveSlider.PARAM_GAP, mouseX, mouseY);
-            drawSliderRow(g, x, y, w, "暗边", this.config.outline ? this.config.outlineAlpha : 0, 0, 255,
+            drawSliderRow(g, x, y, w, tr("screen.starrailexpress.crosshair.outline"), this.config.outline ? this.config.outlineAlpha : 0, 0, 255,
                     ActiveSlider.PARAM_OUTLINE_ALPHA, mouseX, mouseY);
             return;
         }
 
         // DYNAMIC_DEFAULT 模式说明与快捷控制
-        g.drawString(this.font, "极简动态默认准星", x, y, SRETheme.TITLE, false);
+        g.drawString(this.font, tr("screen.starrailexpress.crosshair.default_title"), x, y, SRETheme.TITLE, false);
         y += 13;
-        g.drawString(this.font, "· 自适应中心点+暗边", x, y, SRETheme.BODY, false);
+        g.drawString(this.font, tr("screen.starrailexpress.crosshair.default_feature1"), x, y, SRETheme.BODY, false);
         y += 11;
-        g.drawString(this.font, "· 交互/目标阻尼微张", x, y, SRETheme.BODY, false);
+        g.drawString(this.font, tr("screen.starrailexpress.crosshair.default_feature2"), x, y, SRETheme.BODY, false);
         y += 11;
-        g.drawString(this.font, "· 零图集出血伪影", x, y, SRETheme.BODY, false);
+        g.drawString(this.font, tr("screen.starrailexpress.crosshair.default_feature3"), x, y, SRETheme.BODY, false);
         y += 16;
 
-        drawChip(g, x, y, w, 16, "导入至手绘画板编辑 →", true, mouseX, mouseY, () -> {
+        drawChip(g, x, y, w, 16, tr("screen.starrailexpress.crosshair.import_to_canvas"), true, mouseX, mouseY, () -> {
             this.canvas.pushUndoSnapshot();
             this.canvas.loadRaw(this.canvas.getSize(),
                     CrosshairTemplates.generate(CrosshairTemplates.Template.TACTICAL_CROSS, this.canvas.getSize()), false);
@@ -433,14 +438,14 @@ public class CrosshairEditorScreen extends Screen {
             syncCanvasToProfile();
             computeLayout();
             saveConfig();
-            setStatus("已切换至手绘模式", SRETheme.GREEN);
+            setStatus(tr("screen.starrailexpress.crosshair.switched_to_freehand"), SRETheme.GREEN);
         });
         y += 22;
         UiSurface.divider(g, x, y, w);
         y += 6;
-        y = drawSliderRow(g, x, y, w, "X偏移", this.config.offsetX, -32, 32, ActiveSlider.OFFSET_X, mouseX, mouseY);
-        y = drawSliderRow(g, x, y, w, "Y偏移", this.config.offsetY, -32, 32, ActiveSlider.OFFSET_Y, mouseX, mouseY);
-        drawChip(g, x, y + 2, w, 14, "位置归零 (0, 0)", false, mouseX, mouseY, () -> {
+        y = drawSliderRow(g, x, y, w, tr("screen.starrailexpress.crosshair.offset_x"), this.config.offsetX, -32, 32, ActiveSlider.OFFSET_X, mouseX, mouseY);
+        y = drawSliderRow(g, x, y, w, tr("screen.starrailexpress.crosshair.offset_y"), this.config.offsetY, -32, 32, ActiveSlider.OFFSET_Y, mouseX, mouseY);
+        drawChip(g, x, y + 2, w, 14, tr("screen.starrailexpress.crosshair.reset_position"), false, mouseX, mouseY, () -> {
             this.config.offsetX = 0;
             this.config.offsetY = 0;
             saveConfig();
@@ -457,9 +462,9 @@ public class CrosshairEditorScreen extends Screen {
             int sz = this.canvas.getSize();
             String coord = this.hoverCellX >= 0
                     ? "(" + this.hoverCellX + "," + this.hoverCellY + ")"
-                    : "中心 (" + (sz / 2) + "," + (sz / 2) + ")";
+                    : tr("screen.starrailexpress.crosshair.center_coord", sz / 2, sz / 2);
             g.drawString(this.font, sz + "×" + sz + " " + coord, headX, headY + 2, SRETheme.TEXT, false);
-            drawChip(g, this.centerX + this.centerW - 44, headY, 36, 13, "网格", this.showGrid, mouseX, mouseY,
+            drawChip(g, this.centerX + this.centerW - 44, headY, 36, 13, tr("screen.starrailexpress.crosshair.grid"), this.showGrid, mouseX, mouseY,
                     () -> this.showGrid = !this.showGrid);
 
             int c = sz / 2;
@@ -502,11 +507,12 @@ public class CrosshairEditorScreen extends Screen {
             g.fill(this.gridX, cy0 + this.cellPx - 1, this.gridX + this.gridSide, cy0 + this.cellPx, 0x55D9A441);
 
             g.renderOutline(this.gridX - 1, this.gridY - 1, this.gridSide + 2, this.gridSide + 2, SRETheme.BORDER);
-            g.drawString(this.font, "左键绘制 · 右键擦除 · 中键吸色",
-                    this.centerX + (this.centerW - this.font.width("左键绘制 · 右键擦除 · 中键吸色")) / 2,
+            String canvasHint = tr("screen.starrailexpress.crosshair.canvas_hint");
+            g.drawString(this.font, canvasHint,
+                    this.centerX + (this.centerW - this.font.width(canvasHint)) / 2,
                     this.bottomY - 13, SRETheme.MUTED, false);
         } else {
-            g.drawString(this.font, "4× 放大实时预览", headX, headY + 2, SRETheme.TEXT, false);
+            g.drawString(this.font, tr("screen.starrailexpress.crosshair.zoom_preview"), headX, headY + 2, SRETheme.TEXT, false);
             int boxSide = Math.min(this.centerW - 20, this.bodyH - 42);
             int bx = this.centerX + (this.centerW - boxSide) / 2;
             int by = this.topY + 24;
@@ -527,7 +533,7 @@ public class CrosshairEditorScreen extends Screen {
                     this.previewState.getKillFlash());
             pose.popPose();
             g.renderOutline(bx - 1, by - 1, boxSide + 2, boxSide + 2, SRETheme.BORDER);
-            String hint = "偏移 (" + this.config.offsetX + ", " + this.config.offsetY + ")";
+            String hint = tr("screen.starrailexpress.crosshair.offset_coord", this.config.offsetX, this.config.offsetY);
             g.drawString(this.font, hint, this.centerX + (this.centerW - this.font.width(hint)) / 2,
                     this.bottomY - 13, SRETheme.MUTED, false);
         }
@@ -568,19 +574,21 @@ public class CrosshairEditorScreen extends Screen {
 
         // 1. 1:1 实时预览区
         String bgName = switch (this.previewBgMode) {
-            case 0 -> (this.minecraft != null && this.minecraft.level != null) ? "实景" : "暗底";
-            case 1 -> "白昼";
-            default -> "棋盘";
+            case 0 -> (this.minecraft != null && this.minecraft.level != null)
+                    ? tr("screen.starrailexpress.crosshair.bg_world")
+                    : tr("screen.starrailexpress.crosshair.bg_dark");
+            case 1 -> tr("screen.starrailexpress.crosshair.bg_day");
+            default -> tr("screen.starrailexpress.crosshair.bg_checker");
         };
         drawChip(g, x, y, 32, 12, bgName, false, mouseX, mouseY, () -> this.previewBgMode = (this.previewBgMode + 1) % 3);
         int tx = x + 35;
         int tw = (w - 39) / 3;
-        drawChip(g, tx, y, tw, 12, "命中", false, mouseX, mouseY, () -> this.previewState.triggerHit(false, System.nanoTime()));
-        drawChip(g, tx + tw + 2, y, tw, 12, "击杀", false, mouseX, mouseY, () -> this.previewState.triggerHit(true, System.nanoTime()));
+        drawChip(g, tx, y, tw, 12, tr("screen.starrailexpress.crosshair.hitmarker_test"), false, mouseX, mouseY, () -> this.previewState.triggerHit(false, System.nanoTime()));
+        drawChip(g, tx + tw + 2, y, tw, 12, tr("screen.starrailexpress.crosshair.kill_test"), false, mouseX, mouseY, () -> this.previewState.triggerHit(true, System.nanoTime()));
         String targetLabel = switch (this.previewTargetKindIdx) {
-            case 1 -> "交互";
-            case 2 -> "战斗";
-            default -> "常规";
+            case 1 -> tr("screen.starrailexpress.crosshair.target_interact");
+            case 2 -> tr("screen.starrailexpress.crosshair.target_combat");
+            default -> tr("screen.starrailexpress.crosshair.target_none");
         };
         drawChip(g, tx + (tw + 2) * 2, y, tw, 12, targetLabel, this.previewTargetKindIdx != 0, mouseX, mouseY,
                 () -> this.previewTargetKindIdx = (this.previewTargetKindIdx + 1) % 3);
@@ -604,9 +612,9 @@ public class CrosshairEditorScreen extends Screen {
         if (this.config.mode == CrosshairMode.PARAMETRIC) {
             int cy = this.previewBoxY + this.previewBoxH + 5;
             int cw = (w - 4) / 3;
-            drawChip(g, x, cy, cw, 13, "主色", this.colorChannelTarget == 0, mouseX, mouseY, () -> selectColorChannel(0));
-            drawChip(g, x + cw + 2, cy, cw, 13, "交互", this.colorChannelTarget == 1, mouseX, mouseY, () -> selectColorChannel(1));
-            drawChip(g, x + (cw + 2) * 2, cy, cw, 13, "战斗", this.colorChannelTarget == 2, mouseX, mouseY, () -> selectColorChannel(2));
+            drawChip(g, x, cy, cw, 13, tr("screen.starrailexpress.crosshair.color_primary"), this.colorChannelTarget == 0, mouseX, mouseY, () -> selectColorChannel(0));
+            drawChip(g, x + cw + 2, cy, cw, 13, tr("screen.starrailexpress.crosshair.target_interact"), this.colorChannelTarget == 1, mouseX, mouseY, () -> selectColorChannel(1));
+            drawChip(g, x + (cw + 2) * 2, cy, cw, 13, tr("screen.starrailexpress.crosshair.target_combat"), this.colorChannelTarget == 2, mouseX, mouseY, () -> selectColorChannel(2));
         }
 
         // 3. HSVA 拾色器 + 预设色板
@@ -633,29 +641,29 @@ public class CrosshairEditorScreen extends Screen {
         int botY = palY + 13;
         botY = drawScaleSliderRow(g, x, botY, w, mouseX, mouseY);
         int togW = (w - 3) / 2;
-        drawChip(g, x, botY, togW, 13, "自动暗边", this.config.pixelAutoOutline, mouseX, mouseY, () -> {
+        drawChip(g, x, botY, togW, 13, tr("screen.starrailexpress.crosshair.auto_outline"), this.config.pixelAutoOutline, mouseX, mouseY, () -> {
             this.config.pixelAutoOutline = !this.config.pixelAutoOutline;
             saveConfig();
         });
-        drawChip(g, x + togW + 3, botY, togW, 13, "动态微张", this.config.dynamicExpand, mouseX, mouseY, () -> {
+        drawChip(g, x + togW + 3, botY, togW, 13, tr("screen.starrailexpress.crosshair.dynamic_expand"), this.config.dynamicExpand, mouseX, mouseY, () -> {
             this.config.dynamicExpand = !this.config.dynamicExpand;
             saveConfig();
         });
         botY += 15;
-        drawChip(g, x, botY, togW, 13, "疾跑淡化", this.config.sprintFade, mouseX, mouseY, () -> {
+        drawChip(g, x, botY, togW, 13, tr("screen.starrailexpress.crosshair.sprint_fade"), this.config.sprintFade, mouseX, mouseY, () -> {
             this.config.sprintFade = !this.config.sprintFade;
             saveConfig();
         });
-        drawChip(g, x + togW + 3, botY, togW, 13, "命中 X", this.config.showHitmarker, mouseX, mouseY, () -> {
+        drawChip(g, x + togW + 3, botY, togW, 13, tr("screen.starrailexpress.crosshair.hit_x"), this.config.showHitmarker, mouseX, mouseY, () -> {
             this.config.showHitmarker = !this.config.showHitmarker;
             saveConfig();
         });
         botY += 15;
-        drawChip(g, x, botY, togW, 13, "蓄力条", this.config.showAttackIndicator, mouseX, mouseY, () -> {
+        drawChip(g, x, botY, togW, 13, tr("screen.starrailexpress.crosshair.attack_indicator"), this.config.showAttackIndicator, mouseX, mouseY, () -> {
             this.config.showAttackIndicator = !this.config.showAttackIndicator;
             saveConfig();
         });
-        drawChip(g, x + togW + 3, botY, togW, 13, "目标染色", this.config.dynamicColorTint, mouseX, mouseY, () -> {
+        drawChip(g, x + togW + 3, botY, togW, 13, tr("screen.starrailexpress.crosshair.target_tint"), this.config.dynamicColorTint, mouseX, mouseY, () -> {
             this.config.dynamicColorTint = !this.config.dynamicColorTint;
             saveConfig();
         });
@@ -730,7 +738,7 @@ public class CrosshairEditorScreen extends Screen {
     }
 
     private int drawScaleSliderRow(GuiGraphics g, int x, int y, int w, int mouseX, int mouseY) {
-        String txt = String.format("缩放: %.2fx", this.config.scale);
+        String txt = tr("screen.starrailexpress.crosshair.scale", this.config.scale);
         g.drawString(this.font, txt, x, y, SRETheme.TEXT, false);
         int barY = y + 10;
         float t = (this.config.scale - 0.5f) / 2.5f;
@@ -827,7 +835,7 @@ public class CrosshairEditorScreen extends Screen {
                 int picked = this.canvas.getPixel(cx, cy);
                 if ((picked >>> 24) != 0) {
                     setColorFromArgb(picked, true);
-                    setStatus("已吸取颜色", SRETheme.BRASS_BRIGHT);
+                    setStatus(tr("screen.starrailexpress.crosshair.color_picked"), SRETheme.BRASS_BRIGHT);
                 }
                 return true;
             }
@@ -1052,7 +1060,7 @@ public class CrosshairEditorScreen extends Screen {
                 this.config.pixelAutoOutline, this.config.scale);
         if (this.minecraft != null && !code.isEmpty()) {
             this.minecraft.keyboardHandler.setClipboard(code);
-            setStatus("已复制分享码到剪贴板", SRETheme.GREEN);
+            setStatus(tr("screen.starrailexpress.crosshair.code_copied"), SRETheme.GREEN);
         }
     }
 
@@ -1063,7 +1071,7 @@ public class CrosshairEditorScreen extends Screen {
         String clip = this.minecraft.keyboardHandler.getClipboard();
         Optional<DecodedShare> decoded = CrosshairShareCodec.decodeShareCode(clip);
         if (decoded.isEmpty()) {
-            setStatus("剪贴板中无有效 SREX1 准心码", SRETheme.RED);
+            setStatus(tr("screen.starrailexpress.crosshair.code_invalid"), SRETheme.RED);
             return;
         }
         DecodedShare share = decoded.get();
@@ -1078,7 +1086,7 @@ public class CrosshairEditorScreen extends Screen {
         computeLayout();
         syncCanvasToProfile();
         saveConfig();
-        setStatus("已导入：" + share.name(), SRETheme.GREEN);
+        setStatus(tr("screen.starrailexpress.crosshair.imported", share.name()), SRETheme.GREEN);
     }
 
     private void resetCurrentConfig() {
@@ -1088,7 +1096,7 @@ public class CrosshairEditorScreen extends Screen {
         setColorFromArgb(this.config.primaryColor, true);
         computeLayout();
         saveConfig();
-        setStatus("已恢复默认准心", SRETheme.BRASS_BRIGHT);
+        setStatus(tr("screen.starrailexpress.crosshair.restored_default"), SRETheme.BRASS_BRIGHT);
     }
 
     private void syncCanvasToProfile() {

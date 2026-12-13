@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.game.modes.biohazard.BioFaction;
 import org.agmas.noellesroles.game.modes.biohazard.roguelike.BiohazardCardId;
 import org.agmas.noellesroles.game.modes.biohazard.session.BiohazardSessions;
+import org.agmas.noellesroles.utils.TestRoleHelper;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Predicate;
@@ -25,6 +26,8 @@ public abstract class BiohazardBaseRole extends NormalRole {
             boolean isInnocent,
             boolean canUseKiller) {
         super(identifier, color, isInnocent, canUseKiller, MoodType.NONE, -1, true);
+        // 生化狂潮是刚加入的模式，其职业同样是新加入的职业，标记为测试中职业
+        TestRoleHelper.markAsTestRole(this);
     }
 
     public abstract BioFaction faction();
