@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.commands;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
@@ -115,7 +116,7 @@ public class PresetCommand {
     private static int applyPreset(CommandContext<CommandSourceStack> context, String presetName) {
         Preset preset = Preset.PresetManager.getPreset(presetName);
         if (preset == null) {
-            context.getSource().sendFailure(Component.literal("预设 '" + presetName + "' 不存在"));
+            context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.b580700ca50a") + presetName + SreI18n.tr("sre.auto.bd55fcc45b25")));
             return 0;
         }
 
@@ -125,13 +126,13 @@ public class PresetCommand {
         int rolesApplied = applyRoles(roleSettings);
         int modifiersApplied = applyModifiers(modifierSettings);
 
-        context.getSource().sendSuccess(() -> Component.literal("成功应用预设: " + presetName), true);
-        context.getSource().sendSuccess(() -> Component.literal("  - 启用了 " + rolesApplied + " 个职业"), false);
-        context.getSource().sendSuccess(() -> Component.literal("  - 禁用了 " + roleSettings.getDisabled().size() + " 个职业"), false);
-        context.getSource().sendSuccess(() -> Component.literal("  - 启用了 " + modifiersApplied + " 个修饰符"), false);
-        context.getSource().sendSuccess(() -> Component.literal("  - 禁用了 " + modifierSettings.getDisabled().size() + " 个修饰符"), false);
+        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.7cde9fe39201") + presetName), true);
+        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.09a1a88dc9b5") + rolesApplied + SreI18n.tr("sre.auto.3463aeb9c763")), false);
+        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.ded547d61267") + roleSettings.getDisabled().size() + SreI18n.tr("sre.auto.3463aeb9c763")), false);
+        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.09a1a88dc9b5") + modifiersApplied + SreI18n.tr("sre.auto.a3b64126319e")), false);
+        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.ded547d61267") + modifierSettings.getDisabled().size() + SreI18n.tr("sre.auto.a3b64126319e")), false);
         if (preset.getDescription() != null && !preset.getDescription().isEmpty()) {
-            context.getSource().sendSuccess(() -> Component.literal("  描述: " + preset.getDescription()), false);
+            context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.f21d613aae61") + preset.getDescription()), false);
         }
 
         return 1;
@@ -219,11 +220,11 @@ public class PresetCommand {
         Map<String, String> descriptions = Preset.PresetManager.getAllPresetDescriptions();
 
         if (descriptions.isEmpty()) {
-            context.getSource().sendFailure(Component.literal("没有可用的预设"));
+            context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.c576463cb017")));
             return 0;
         }
 
-        context.getSource().sendSuccess(() -> Component.literal("可用的预设:"), false);
+        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.98d0644f8a9c")), false);
         for (Map.Entry<String, String> entry : descriptions.entrySet()) {
             final String key = entry.getKey();
             final String value = entry.getValue();
@@ -240,40 +241,40 @@ public class PresetCommand {
 
     private static int createPreset(CommandContext<CommandSourceStack> context, String name, String description) {
         if (Preset.PresetManager.isDefaultPreset(name)) {
-            context.getSource().sendFailure(Component.literal("不能覆盖默认预设 '" + name + "'"));
+            context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.4e9d4847ed2e") + name + "'"));
             return 0;
         }
 
         Preset preset = new Preset(description);
         Preset.PresetManager.addCustomPreset(name, preset);
 
-        context.getSource().sendSuccess(() -> Component.literal("成功创建自定义预设: " + name), true);
-        context.getSource().sendSuccess(() -> Component.literal("  描述: " + description), false);
-        context.getSource().sendSuccess(() -> Component.literal("  提示: 使用 /noellesroles preset apply " + name + " 应用此预设"), false);
+        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.b414119f83ae") + name), true);
+        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.f21d613aae61") + description), false);
+        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.1bcfebfacbd1") + name + SreI18n.tr("sre.auto.f05e44fbe68a")), false);
 
         return 1;
     }
 
     private static int deletePreset(CommandContext<CommandSourceStack> context, String name) {
         if (Preset.PresetManager.isDefaultPreset(name)) {
-            context.getSource().sendFailure(Component.literal("不能删除默认预设 '" + name + "'"));
+            context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.670b98a63948") + name + "'"));
             return 0;
         }
 
         if (Preset.PresetManager.getPreset(name) == null) {
-            context.getSource().sendFailure(Component.literal("预设 '" + name + "' 不存在"));
+            context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.b580700ca50a") + name + SreI18n.tr("sre.auto.bd55fcc45b25")));
             return 0;
         }
 
         Preset.PresetManager.removeCustomPreset(name);
-        context.getSource().sendSuccess(() -> Component.literal("成功删除自定义预设: " + name), true);
+        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.7479481e3b67") + name), true);
 
         return 1;
     }
 
     private static int savePreset(CommandContext<CommandSourceStack> context, String name, String description) {
         if (Preset.PresetManager.isDefaultPreset(name)) {
-            context.getSource().sendFailure(Component.literal("不能覆盖默认预设 '" + name + "'"));
+            context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.4e9d4847ed2e") + name + "'"));
             return 0;
         }
 
@@ -340,13 +341,13 @@ public class PresetCommand {
         preset.setModifiers(modifierSettings);
         Preset.PresetManager.addCustomPreset(name, preset);
 
-        context.getSource().sendSuccess(() -> Component.literal("成功保存当前状态为预设: " + name), true);
-        context.getSource().sendSuccess(() -> Component.literal("  - 启用的职业: " + enabledRoles.size()), false);
-        context.getSource().sendSuccess(() -> Component.literal("  - 禁用的职业: " + disabledRoles.size()), false);
-        context.getSource().sendSuccess(() -> Component.literal("  - 启用的修饰符: " + enabledModifiers.size()), false);
-        context.getSource().sendSuccess(() -> Component.literal("  - 禁用的修饰符: " + disabledModifiers.size()), false);
-        context.getSource().sendSuccess(() -> Component.literal("  描述: " + description), false);
-        context.getSource().sendSuccess(() -> Component.literal("  提示: 使用 /noellesroles preset apply " + name + " 应用此预设"), false);
+        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.30eb8a9ea968") + name), true);
+        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.192e1ad89065") + enabledRoles.size()), false);
+        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.c99cfa5bfc43") + disabledRoles.size()), false);
+        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.69396cdea1ad") + enabledModifiers.size()), false);
+        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.6fb89a5fc734") + disabledModifiers.size()), false);
+        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.f21d613aae61") + description), false);
+        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.1bcfebfacbd1") + name + SreI18n.tr("sre.auto.f05e44fbe68a")), false);
 
         return 1;
     }

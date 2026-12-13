@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.map;
+import io.wifi.utils.SreI18n;
 
 import io.netty.handler.codec.DecoderException;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -28,7 +29,7 @@ public record EchoFacilityMapPayload(UUID match, ResourceLocation dimension, Str
             if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)
                     || Math.abs(x) > 30_000_000 || Math.abs(z) > 30_000_000 || y < -2048 || y > 2048
                     || number < 1 || number > MAX_ENTRIES)
-                throw new IllegalArgumentException("无效设施地图点位");
+                throw new IllegalArgumentException(SreI18n.tr("sre.auto.eb522035d04c"));
         }
     }
 
@@ -38,11 +39,11 @@ public record EchoFacilityMapPayload(UUID match, ResourceLocation dimension, Str
         Objects.requireNonNull(mapId);
         Objects.requireNonNull(entries);
         if (mapId.length() > 128 || (!NONE.equals(match) && mapId.isBlank()))
-            throw new IllegalArgumentException("无效设施地图ID");
-        if (entries.size() > MAX_ENTRIES) throw new IllegalArgumentException("设施地图点位超过2048项");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.1de69d224f81"));
+        if (entries.size() > MAX_ENTRIES) throw new IllegalArgumentException(SreI18n.tr("sre.auto.f38d9c2f52d0"));
         entries = List.copyOf(entries);
         if (NONE.equals(match) && (!mapId.isEmpty() || !entries.isEmpty()))
-            throw new IllegalArgumentException("空设施快照不能携带地图或点位");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.dfed8a59310f"));
     }
 
     public static final StreamCodec<RegistryFriendlyByteBuf, EchoFacilityMapPayload> CODEC = StreamCodec.of((buf, p) -> {
@@ -60,12 +61,12 @@ public record EchoFacilityMapPayload(UUID match, ResourceLocation dimension, Str
         var dimension = buf.readResourceLocation();
         var mapId = buf.readUtf(128);
         int size = buf.readVarInt();
-        if (size < 0 || size > MAX_ENTRIES) throw new DecoderException("设施地图点位数量越界: " + size);
+        if (size < 0 || size > MAX_ENTRIES) throw new DecoderException(SreI18n.tr("sre.auto.c44fdbfe6bba") + size);
         var entries = new ArrayList<Entry>(size);
         for (int i = 0; i < size; i++) {
             int ordinal = buf.readVarInt();
             if (ordinal < 0 || ordinal >= TYPES.length)
-                throw new DecoderException("未知设施地图机器类型: " + ordinal);
+                throw new DecoderException(SreI18n.tr("sre.auto.31606e600624") + ordinal);
             entries.add(new Entry(TYPES[ordinal], buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readVarInt()));
         }
         return new EchoFacilityMapPayload(match, dimension, mapId, entries);

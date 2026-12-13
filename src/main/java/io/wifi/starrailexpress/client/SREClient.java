@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.client;
+import io.wifi.utils.SreI18n;
 
 import static org.agmas.noellesroles.init.ModEventsRegister.canThrowItems;
 
@@ -1459,7 +1460,7 @@ public class SREClient implements ClientModInitializer {
                     io.wifi.starrailexpress.client.gui.screen.WaypointHUD.removeWaypoint(marker.path, marker.name);
                     client.player.displayClientMessage(
                             net.minecraft.network.chat.Component.literal(
-                                    "已请求删除路径点: " + marker.path + "/" + marker.name),
+                                    SreI18n.tr("sre.auto.bbead89423bd") + marker.path + "/" + marker.name),
                             true);
                 }
             }

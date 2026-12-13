@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.game.train;
+import io.wifi.utils.SreI18n;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -226,7 +227,7 @@ public final class TrainModelStore {
             TrainModel.DecodeReport report = TrainModel.DecodeReport.empty();
             TrainModel model = TrainModel.fromTag(tag, registries, report);
             // 客户端没装服务端用的模组时，这里会点名缺失的方块，而不是让列车静默缺一块；同样只报一次。
-            reportOnce("(客户端)", report);
+            reportOnce(SreI18n.tr("sre.auto.49115f2e1103"), report);
             return model;
         } catch (IOException | RuntimeException e) {
             Noellesroles.LOGGER.warn("[train] 解码列车模型失败", e);

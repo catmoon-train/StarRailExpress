@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.client.gui.screen;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.client.gui.SREPanelStyle;
 import io.wifi.starrailexpress.client.network.EntityInteractionBlockClientNetwork;
@@ -352,7 +353,7 @@ public class EntityInteractionBlockScreen extends Screen {
             case HAS_ITEM -> Component.translatable("condition.has_item", condition.stringValue).getString();
             case CLICK_BLOCK -> {
                 if (condition.triggerOnce) {
-                    yield Component.translatable("condition_type.click_block").getString() + " [一次性]";
+                    yield Component.translatable("condition_type.click_block").getString() + SreI18n.tr("sre.auto.4695e94d43ea");
                 }
                 yield Component.translatable("condition_type.click_block").getString();
             }

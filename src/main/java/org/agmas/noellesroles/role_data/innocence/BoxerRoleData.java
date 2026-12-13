@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.role_data.innocence;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.api.data.RoleDataContext;
 import io.wifi.starrailexpress.api.impl.SimpleRoleData;
@@ -212,17 +213,17 @@ public class BoxerRoleData extends SimpleRoleData {
      */
     private String getDeathTypeName(ResourceLocation deathReason) {
         if (deathReason == null)
-            return "未知";
+            return SreI18n.tr("sre.auto.1622dc9b6b57");
 
         String path = deathReason.getPath();
         return switch (path) {
-            case "knife" -> "刀刺";
-            case "bat" -> "棍击";
-            case "revolver" -> "枪击";
-            case "poison" -> "毒药";
-            case "fall" -> "坠落";
-            case "fire" -> "火焰";
-            case "explosion" -> "爆炸";
+            case "knife" -> SreI18n.tr("sre.auto.c468ec7588d4");
+            case "bat" -> SreI18n.tr("sre.auto.99f15dc814bc");
+            case "revolver" -> SreI18n.tr("sre.auto.37bd958ab420");
+            case "poison" -> SreI18n.tr("sre.auto.6dd403e5ac84");
+            case "fall" -> SreI18n.tr("sre.auto.d26ba4253452");
+            case "fire" -> SreI18n.tr("sre.auto.7bd210cdadd3");
+            case "explosion" -> SreI18n.tr("sre.auto.0652742f9939");
             default -> path;
         };
     }

@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.network.cy.config;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -179,14 +180,14 @@ public class CYClientConfig {
      * 显示当前配置
      */
     public void displayConfig() {
-        System.out.println("=== 当前配置 ===");
-        System.out.println("服务器地址: " + host + ":" + port);
-        System.out.println("连接超时: " + connectionTimeout + " ms");
-        System.out.println("最大重试次数: " + maxRetries);
-        System.out.println("重试延迟: " + retryDelay + " ms");
-        System.out.println("自动重连: " + (autoReconnect ? "开启" : "关闭"));
-        System.out.println("调试模式: " + (debugMode ? "开启" : "关闭"));
-        System.out.println("日志级别: " + logLevel);
+        System.out.println(SreI18n.tr("sre.auto.eeff8965ecb1"));
+        System.out.println(SreI18n.tr("sre.auto.063fdc52429f") + host + ":" + port);
+        System.out.println(SreI18n.tr("sre.auto.aeab80dd3e7b") + connectionTimeout + " ms");
+        System.out.println(SreI18n.tr("sre.auto.06ec6ce8ca79") + maxRetries);
+        System.out.println(SreI18n.tr("sre.auto.1c1a636e7699") + retryDelay + " ms");
+        System.out.println(SreI18n.tr("sre.auto.6ebed0001722") + (autoReconnect ? SreI18n.tr("sre.auto.cc42dd3170fd") : SreI18n.tr("sre.auto.b15d91274e9f")));
+        System.out.println(SreI18n.tr("sre.auto.b205734023f7") + (debugMode ? SreI18n.tr("sre.auto.cc42dd3170fd") : SreI18n.tr("sre.auto.b15d91274e9f")));
+        System.out.println(SreI18n.tr("sre.auto.6a1fa5569fd6") + logLevel);
         System.out.println();
     }
     

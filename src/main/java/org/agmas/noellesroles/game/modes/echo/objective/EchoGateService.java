@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.objective;
+import io.wifi.utils.SreI18n;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -56,8 +57,8 @@ public final class EchoGateService {
                     var restored=NbtUtils.readBlockState(level.holderLookup(Registries.BLOCK),TagParser.parseTag(state));
                     BlockPos pos=new BlockPos(p.x(),p.y(),p.z());
                     level.setBlock(pos,restored,3);
-                    if(!level.getBlockState(pos).equals(restored)) throw new IllegalStateException("门体方块写入未生效");
-                } catch(Exception failure) { throw new IllegalStateException("门体状态恢复失败",failure); }
+                    if(!level.getBlockState(pos).equals(restored)) throw new IllegalStateException(SreI18n.tr("sre.auto.7767c684e1ad"));
+                } catch(Exception failure) { throw new IllegalStateException(SreI18n.tr("sre.auto.fc884a9473f5"),failure); }
             }
         };
     }
@@ -80,7 +81,7 @@ public final class EchoGateService {
         if(evacOpen!=nextEvac) project(map.evacuation().doorVolume(),nextEvac,changes,true);
         if(!changes.isEmpty()) {
             try { journal.apply(changes,access(level)); }
-            catch(IOException failure) { throw new IllegalStateException("门体日志/方块写入失败",failure); }
+            catch(IOException failure) { throw new IllegalStateException(SreI18n.tr("sre.auto.40c935b77032"),failure); }
         }
         var match=org.agmas.noellesroles.game.modes.echo.runtime.EchoSessions.get(level);
         if(match!=null) {

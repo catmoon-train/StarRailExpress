@@ -1,4 +1,5 @@
 package net.exmo.sre.npc.network;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -429,7 +430,7 @@ public final class NpcPayloads {
     public static void sendOpenTrade(ServerPlayer player, SreNpcEntity npc) {
         if (player == null || npc == null) return;
         NpcConfigData cfg = npc.getConfig();
-        String title = !cfg.tradeTitle.isEmpty() ? cfg.tradeTitle : (cfg.name + " - 交易");
+        String title = !cfg.tradeTitle.isEmpty() ? cfg.tradeTitle : (cfg.name + SreI18n.tr("sre.auto.1c13ddd8e10e"));
         String scopeKey = tradeScopeKey(npc);
         Map<String, Boolean> lockedMap = new LinkedHashMap<>();
         Map<String, Integer> remainingMap = new LinkedHashMap<>();
@@ -487,7 +488,7 @@ public final class NpcPayloads {
                                     ctx.server(), cfg.id, sp.serverLevel().dimension(),
                                     npc.position(), npc.getYRot(), cfg);
                             if (!npc.isRemoved()) npc.discard();
-                            sp.displayClientMessage(Component.literal("已转为大厅常驻 NPC: " + entry.id).withStyle(ChatFormatting.GREEN), true);
+                            sp.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.fffec8b2be23") + entry.id).withStyle(ChatFormatting.GREEN), true);
                             return;
                         }
                     } else {
@@ -587,7 +588,7 @@ public final class NpcPayloads {
                             (payload.presetId() == null || payload.presetId().isBlank()) ? cfg.name : payload.presetId());
                     if (presetId.isEmpty()) presetId = "custom_preset";
                     if (NpcPresetManager.savePreset(ctx.server(), presetId, cfg)) {
-                        sp.displayClientMessage(Component.literal("已保存预设模板: " + presetId).withStyle(ChatFormatting.GREEN), true);
+                        sp.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.e488c5177668") + presetId).withStyle(ChatFormatting.GREEN), true);
                     }
                 }));
     }

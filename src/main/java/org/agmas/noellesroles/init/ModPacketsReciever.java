@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.init;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.RoleSkill;
@@ -1412,7 +1413,7 @@ public class ModPacketsReciever {
             // 检查冷却
             SREAbilityPlayerComponent ability = SREAbilityPlayerComponent.KEY.get(player);
             if (!ability.canUseAbility()) {
-              player.displayClientMessage(Component.literal("技能冷却中"), true);
+              player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.05bb488b7398")), true);
               return;
             }
 

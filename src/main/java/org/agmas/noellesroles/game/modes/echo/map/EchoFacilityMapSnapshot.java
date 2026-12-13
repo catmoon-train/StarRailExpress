@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.map;
+import io.wifi.utils.SreI18n;
 
 import org.agmas.noellesroles.game.modes.echo.rules.EchoRosterPolicy;
 import org.agmas.noellesroles.game.modes.echo.state.EchoMachineView.Type;
@@ -13,9 +14,9 @@ public final class EchoFacilityMapSnapshot {
 
     /** 同类编号按配置顺序从 1 开始，仅统计本局人数已启用的设施。 */
     public static List<EchoFacilityMapPayload.Entry> project(EchoMapConfig map, int playerCount) {
-        if (!"world".equals(map.coordinateSpace())) throw new IllegalArgumentException("设施地图需要实战坐标");
+        if (!"world".equals(map.coordinateSpace())) throw new IllegalArgumentException(SreI18n.tr("sre.auto.1b933e741a43"));
         if (playerCount < EchoRosterPolicy.MIN_PLAYERS || playerCount > EchoRosterPolicy.MAX_PLAYERS)
-            throw new IllegalArgumentException("设施地图人数越界");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.b16a36b4e4bc"));
         var entries = new ArrayList<EchoFacilityMapPayload.Entry>();
         var numbers = new EnumMap<Type, Integer>(Type.class);
         for (var p : map.beacons()) if (p.minPlayers() <= playerCount)
@@ -42,7 +43,7 @@ public final class EchoFacilityMapSnapshot {
                             Type type, EchoMapConfig.Vec pos) {
         // 侧文件七个设施数组各至多128项，加四个单点，宽松上界900，低于2048；异常配置不可截断。
         if (entries.size() >= EchoFacilityMapPayload.MAX_ENTRIES)
-            throw new IllegalArgumentException("设施地图点位超过2048项，无法生成完整快照");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.2a03539df7d8"));
         int number = numbers.merge(type, 1, Integer::sum);
         entries.add(new EchoFacilityMapPayload.Entry(type, pos.x(), pos.y(), pos.z(), number));
     }

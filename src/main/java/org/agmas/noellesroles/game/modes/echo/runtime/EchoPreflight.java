@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.runtime;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import net.minecraft.core.BlockPos;
@@ -71,7 +72,7 @@ public final class EchoPreflight {
             // 生效地图：switchmap 绑定优先，没有绑定才按 Areas 地图名自动匹配侧文件。
             String mapId=override!=null?override.mapId():EchoActiveMap.effective(worldRoot,areas.mapName);
             EchoMapConfig source = override!=null?override:EchoMapRepository.load(worldRoot, mapId);
-            if(!source.mapId().equals(mapId) || !source.coordinateSpace().equals("template")) throw new IOException("侧文件必须对应当前回声地图并使用模板坐标");
+            if(!source.mapId().equals(mapId) || !source.coordinateSpace().equals("template")) throw new IOException(SreI18n.tr("sre.auto.3a508a980dac"));
             List<String> structural = EchoMapValidator.validate(source, playerCount);
             for (String issue : structural) errors.add(Component.translatable("echo.error.map_detail", issue));
             if(!structural.isEmpty()) return new Check(null,errors);
@@ -105,7 +106,7 @@ public final class EchoPreflight {
         var offset=new EchoMapConfig.Vec(paste.minX-template.minX,paste.minY-template.minY,paste.minZ-template.minZ);
         var from=BlockPos.containing(template.getMinPosition()); var to=BlockPos.containing(paste.getMinPosition());
         if(offset.x()!=to.getX()-from.getX() || offset.y()!=to.getY()-from.getY() || offset.z()!=to.getZ()-from.getZ())
-            throw new IllegalArgumentException("模板平移与Areas实际方块复制不一致");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.a68cf0c0d4f2"));
         return offset;
     }
 

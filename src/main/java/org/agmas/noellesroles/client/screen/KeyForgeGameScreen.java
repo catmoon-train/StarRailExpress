@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.client.screen;
+import io.wifi.utils.SreI18n;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphics;
@@ -203,7 +204,7 @@ public class KeyForgeGameScreen extends Screen {
             centerX, centerY - 46, 0xF9E79F);
 
         guiGraphics.drawCenteredString(this.font,
-            Component.literal("所需灵感：" + getInspirationCost() + " | 当前灵感：" + this.currentInspiration),
+            Component.literal(SreI18n.tr("sre.auto.bd8de05c76ff") + getInspirationCost() + SreI18n.tr("sre.auto.5fc5ea168f5c") + this.currentInspiration),
             centerX, centerY - 34, 0xFFD787);
 
         if (!this.playing) {
@@ -237,7 +238,7 @@ public class KeyForgeGameScreen extends Screen {
                         getInspirationCost()),
             centerX, centerY + 24, 0xFFFFFF);
         guiGraphics.drawCenteredString(this.font,
-                Component.literal("容错：" + this.missCount + "/" + MAX_TOLERANCE_MISS),
+                Component.literal(SreI18n.tr("sre.auto.2fc6a2783ae9") + this.missCount + "/" + MAX_TOLERANCE_MISS),
                 centerX, centerY + 32, 0xFFBBD0FF);
         guiGraphics.drawCenteredString(this.font,
                 Component.translatable("screen.noellesroles.key_forge.tips.hit"),

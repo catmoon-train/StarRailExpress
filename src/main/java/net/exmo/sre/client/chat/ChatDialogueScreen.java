@@ -14,6 +14,7 @@
  */
 
 package net.exmo.sre.client.chat;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.api.EnvType;
@@ -91,9 +92,9 @@ public class ChatDialogueScreen extends Screen {
     private float cameraProgress = 0.0F;
 
     // ── "继续" 提示闪烁 ─────────────────────────────────────────────
-    private static final String CONTINUE_HINT = "▶  点击或按 Enter 继续";
-    private static final String END_HINT = "▶  对话结束";
-    private static final String CHOICE_HINT = "↑ ↓ 选择  Enter 确认";
+    private static final String CONTINUE_HINT = SreI18n.tr("sre.auto.89e5e44cda6a");
+    private static final String END_HINT = SreI18n.tr("sre.auto.426857ddb7d3");
+    private static final String CHOICE_HINT = SreI18n.tr("sre.auto.42d6f1a0cadc");
 
     private record ChoiceBounds(int index, int x1, int y1, int x2, int y2) {
         private boolean contains(double mouseX, double mouseY) {
@@ -543,14 +544,14 @@ public class ChatDialogueScreen extends Screen {
     private static String formatChoiceLabel(int index, ChatDialogueData.DialogueChoice choice) {
         StringBuilder sb = new StringBuilder();
         sb.append(index + 1).append(". ").append(choice.text);
-        if (choice.costCoins > 0) sb.append(" [-").append(choice.costCoins).append("金币]");
-        if (choice.rewardCoins > 0) sb.append(" [+").append(choice.rewardCoins).append("金币]");
-        if (choice.costItems != null && !choice.costItems.isEmpty()) sb.append(" [交付物品]");
-        if (choice.rewardItems != null && !choice.rewardItems.isEmpty()) sb.append(" [获得物品]");
-        if ("OPEN_TRADE".equals(choice.actionType)) sb.append(" [交易]");
+        if (choice.costCoins > 0) sb.append(" [-").append(choice.costCoins).append(SreI18n.tr("sre.auto.e773dd8624a4"));
+        if (choice.rewardCoins > 0) sb.append(" [+").append(choice.rewardCoins).append(SreI18n.tr("sre.auto.e773dd8624a4"));
+        if (choice.costItems != null && !choice.costItems.isEmpty()) sb.append(SreI18n.tr("sre.auto.190db4215ed1"));
+        if (choice.rewardItems != null && !choice.rewardItems.isEmpty()) sb.append(SreI18n.tr("sre.auto.d8cb8f5f1f0e"));
+        if ("OPEN_TRADE".equals(choice.actionType)) sb.append(SreI18n.tr("sre.auto.508927edc1b5"));
         if (Boolean.TRUE.equals(choice.clientLocked)) {
             String reason = choice.clientLockReason != null && !choice.clientLockReason.isEmpty()
-                    ? choice.clientLockReason : "未满足条件";
+                    ? choice.clientLockReason : SreI18n.tr("sre.auto.32b074e1aa23");
             sb.append(" [").append(reason).append("]");
         }
         return sb.toString();

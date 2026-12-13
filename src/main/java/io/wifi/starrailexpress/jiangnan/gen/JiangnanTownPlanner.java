@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.jiangnan.gen;
+import io.wifi.utils.SreI18n;
 
 import java.util.*;
 
@@ -788,10 +789,10 @@ public final class JiangnanTownPlanner {
 
     private static void registerWaypoints(TownPlan plan) {
         int gy = JiangnanWaterwaySpec.GROUND_Y + 2;
-        plan.waypoints.add(new WaypointSpec("祠堂钟楼", plan.meetingX, gy, plan.meetingZ, 0xFFD4AF37));
-        plan.waypoints.add(new WaypointSpec("烟雨茶楼", 78, gy, 39, 0xFF6EC6A8));
-        plan.waypoints.add(new WaypointSpec("翰林书院", 40, gy, 14, 0xFFEBD294));
-        plan.waypoints.add(new WaypointSpec("织造染坊", 40, gy, 80, 0xFF60A2E0));
-        plan.waypoints.add(new WaypointSpec("曲水园林", 79, gy, 81, 0xFF7BC47F));
+        plan.waypoints.add(new WaypointSpec(SreI18n.tr("sre.auto.1567dd562e39"), plan.meetingX, gy, plan.meetingZ, 0xFFD4AF37));
+        plan.waypoints.add(new WaypointSpec(SreI18n.tr("sre.auto.6c5da462b5b2"), 78, gy, 39, 0xFF6EC6A8));
+        plan.waypoints.add(new WaypointSpec(SreI18n.tr("sre.auto.f8cc8018aec9"), 40, gy, 14, 0xFFEBD294));
+        plan.waypoints.add(new WaypointSpec(SreI18n.tr("sre.auto.5ebc2c35f7a1"), 40, gy, 80, 0xFF60A2E0));
+        plan.waypoints.add(new WaypointSpec(SreI18n.tr("sre.auto.986e55c9b1c7"), 79, gy, 81, 0xFF7BC47F));
     }
 }

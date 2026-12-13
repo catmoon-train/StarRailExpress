@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.cards;
+import io.wifi.utils.SreI18n;
 
 import java.util.List;
 import java.util.Objects;
@@ -76,7 +77,7 @@ public final class EchoPackDraft {
     public Optional<Resolution> choose(UUID player,int index,long now) {
         time(now);
         if(state!=State.OFFERED || !Objects.equals(owner,player)) return Optional.empty();
-        if(index<0 || index>=3) throw new IllegalArgumentException("无效候选下标");
+        if(index<0 || index>=3) throw new IllegalArgumentException(SreI18n.tr("sre.auto.36bbe6274f00"));
         return resolve(now>=choiceEnd ? 0:index,now>=choiceEnd);
     }
 
@@ -96,7 +97,7 @@ public final class EchoPackDraft {
         return Optional.of(result);
     }
     private void time(long now) {
-        if(now<0 || now<lastObserved) throw new IllegalArgumentException("开包时钟倒退");
+        if(now<0 || now<lastObserved) throw new IllegalArgumentException(SreI18n.tr("sre.auto.eaa1a24de07e"));
         lastObserved=now;
     }
 }

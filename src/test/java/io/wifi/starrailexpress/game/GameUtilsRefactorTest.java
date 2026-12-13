@@ -76,7 +76,11 @@ class GameUtilsRefactorTest {
                 for (String section : List.of("mixins", "client", "server")) {
                     if (!json.has(section)) continue;
                     for (var entry : json.getAsJsonArray(section)) {
-                        Path source = JAVA.resolve((base + "." + entry.getAsString()).replace('.', '/') + ".java");
+                        // 内部类写法（如 Mixin$Inner）对应的是外部类那个 .java 文件
+                        String entryName = base + "." + entry.getAsString();
+                        int inner = entryName.indexOf('$');
+                        String outer = inner >= 0 ? entryName.substring(0, inner) : entryName;
+                        Path source = JAVA.resolve(outer.replace('.', '/') + ".java");
                         assertTrue(Files.exists(source), config + ": " + entry);
                         String text = Files.readString(source);
                         Map<String, String> imports = new HashMap<>();

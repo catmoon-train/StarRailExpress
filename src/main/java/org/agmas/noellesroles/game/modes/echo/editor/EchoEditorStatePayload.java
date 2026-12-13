@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.editor;
+import io.wifi.utils.SreI18n;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -32,7 +33,7 @@ public record EchoEditorStatePayload(boolean session, String mapId, String mapNa
     public record Entry(String id, int players, double x, double y, double z) {
         public Entry {
             Objects.requireNonNull(id);
-            if (id.length() > MAX_TEXT) throw new IllegalArgumentException("点位id过长");
+            if (id.length() > MAX_TEXT) throw new IllegalArgumentException(SreI18n.tr("sre.auto.7721ce567877"));
         }
     }
 
@@ -41,7 +42,7 @@ public record EchoEditorStatePayload(boolean session, String mapId, String mapNa
         public Section {
             Objects.requireNonNull(field); ids = List.copyOf(ids); entries = List.copyOf(entries);
             if (field.length() > MAX_KEY || ids.size() > MAX_IDS || entries.size() > MAX_ENTRIES)
-                throw new IllegalArgumentException("编辑摘要超限");
+                throw new IllegalArgumentException(SreI18n.tr("sre.auto.99b0a376ed6a"));
         }
     }
 
@@ -72,11 +73,11 @@ public record EchoEditorStatePayload(boolean session, String mapId, String mapNa
         var sections = readSections(buf);
         Section detail = buf.readBoolean() ? readSection(buf) : null;
         int issueCount = buf.readVarInt();
-        if (issueCount < 0 || issueCount > MAX_ISSUES) throw new IllegalArgumentException("校验问题过多");
+        if (issueCount < 0 || issueCount > MAX_ISSUES) throw new IllegalArgumentException(SreI18n.tr("sre.auto.d2f28f4d151e"));
         var issues = new ArrayList<String>(issueCount);
         for (int n = 0; n < issueCount; n++) issues.add(buf.readUtf(MAX_TEXT));
         String messageKey = buf.readUtf(MAX_KEY); int argCount = buf.readVarInt();
-        if (argCount < 0 || argCount > MAX_ARGS) throw new IllegalArgumentException("消息参数过多");
+        if (argCount < 0 || argCount > MAX_ARGS) throw new IllegalArgumentException(SreI18n.tr("sre.auto.eccb03492a64"));
         var args = new ArrayList<String>(argCount);
         for (int n = 0; n < argCount; n++) args.add(buf.readUtf(MAX_TEXT));
         return new EchoEditorStatePayload(session, mapId, mapName, revision, declared, fileExists, bound,
@@ -102,7 +103,7 @@ public record EchoEditorStatePayload(boolean session, String mapId, String mapNa
 
     private static List<Section> readSections(RegistryFriendlyByteBuf buf) {
         int sectionCount = buf.readVarInt();
-        if (sectionCount < 0 || sectionCount > MAX_SECTIONS) throw new IllegalArgumentException("编辑摘要字段过多");
+        if (sectionCount < 0 || sectionCount > MAX_SECTIONS) throw new IllegalArgumentException(SreI18n.tr("sre.auto.ab477cb5c5cf"));
         var sections = new ArrayList<Section>(sectionCount);
         for (int n = 0; n < sectionCount; n++) sections.add(readSection(buf));
         return sections;
@@ -110,11 +111,11 @@ public record EchoEditorStatePayload(boolean session, String mapId, String mapNa
 
     private static Section readSection(RegistryFriendlyByteBuf buf) {
         String field = buf.readUtf(MAX_KEY); int count = buf.readVarInt(); int size = buf.readVarInt();
-        if (size < 0 || size > MAX_IDS) throw new IllegalArgumentException("编辑摘要 id 过多");
+        if (size < 0 || size > MAX_IDS) throw new IllegalArgumentException(SreI18n.tr("sre.auto.d4a2a7e22ee6"));
         var ids = new ArrayList<String>(size);
         for (int i = 0; i < size; i++) ids.add(buf.readUtf(MAX_TEXT));
         int entryCount = buf.readVarInt();
-        if (entryCount < 0 || entryCount > MAX_ENTRIES) throw new IllegalArgumentException("编辑逐条列表过长");
+        if (entryCount < 0 || entryCount > MAX_ENTRIES) throw new IllegalArgumentException(SreI18n.tr("sre.auto.164a6262d376"));
         var entries = new ArrayList<Entry>(entryCount);
         for (int i = 0; i < entryCount; i++)
             entries.add(new Entry(buf.readUtf(MAX_TEXT), buf.readVarInt(), buf.readDouble(), buf.readDouble(), buf.readDouble()));
@@ -126,7 +127,7 @@ public record EchoEditorStatePayload(boolean session, String mapId, String mapNa
         messageKey = messageKey == null ? "" : messageKey;
         sections = List.copyOf(sections); issues = List.copyOf(issues); messageArgs = List.copyOf(messageArgs);
         if (sections.size() > MAX_SECTIONS || issues.size() > MAX_ISSUES || messageArgs.size() > MAX_ARGS)
-            throw new IllegalArgumentException("编辑快照超限");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.53a6ff296698"));
     }
 
     /** 空状态（未开启会话 / 无权限时回给客户端）。 */

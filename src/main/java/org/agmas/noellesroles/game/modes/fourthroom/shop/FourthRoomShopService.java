@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.game.modes.fourthroom.shop;
+import io.wifi.utils.SreI18n;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -57,7 +58,7 @@ public final class FourthRoomShopService {
             case TEST_STRIP -> state.testStripCharges++;
             case STICKY_NOTE -> state.stickyNoteCharges++;
         }
-        manager.logPlayerRoomAction(playerId, "item", "购买了", manager.shopItemDisplayName(item), "", "花费 " + price + " 金币");
+        manager.logPlayerRoomAction(playerId, "item", SreI18n.tr("sre.auto.e8847debd695"), manager.shopItemDisplayName(item), "", SreI18n.tr("sre.auto.0672df956515") + price + SreI18n.tr("sre.auto.cab4fc466514"));
         data.setDirty(true);
         manager.syncMatchState();
         return true;
@@ -78,7 +79,7 @@ public final class FourthRoomShopService {
                     return false;
                 }
                 attacker.scorpionCharges--;
-                manager.logPlayerRoomAction(attackerId, "item", "使用了", manager.shopItemDisplayName(item), manager.playerName(targetId), "立即处决");
+                manager.logPlayerRoomAction(attackerId, "item", SreI18n.tr("sre.auto.083945c44909"), manager.shopItemDisplayName(item), manager.playerName(targetId), SreI18n.tr("sre.auto.ed540690b4b4"));
                 manager.eliminatePlayer(targetId, "scorpion");
                 return true;
             }
@@ -87,10 +88,10 @@ public final class FourthRoomShopService {
                     return false;
                 }
                 attacker.handgunCharges--;
-                manager.logPlayerRoomAction(attackerId, "item", "使用了", manager.shopItemDisplayName(item), manager.playerName(targetId), "");
+                manager.logPlayerRoomAction(attackerId, "item", SreI18n.tr("sre.auto.083945c44909"), manager.shopItemDisplayName(item), manager.playerName(targetId), "");
                 if (target.bulletproofVestCharges > 0) {
                     target.bulletproofVestCharges--;
-                    manager.logPlayerRoomAction(targetId, "defense", "触发了", manager.shopItemDisplayName(FourthRoomShopItem.BULLETPROOF_VEST), "", "挡下手枪");
+                    manager.logPlayerRoomAction(targetId, "defense", SreI18n.tr("sre.auto.efd747bb8db7"), manager.shopItemDisplayName(FourthRoomShopItem.BULLETPROOF_VEST), "", SreI18n.tr("sre.auto.ae5902b32d2c"));
                     manager.sendPrivate(targetId, Component.translatable("message.fourth_room.bulletproof_vest"));
                 } else {
                     manager.eliminatePlayer(targetId, "handgun");
@@ -103,7 +104,7 @@ public final class FourthRoomShopService {
                 }
                 attacker.poisonMushroomCharges--;
                 target.pendingPoisonDeathTick = manager.currentTick() + 3L * 60L * 20L;
-                manager.logPlayerRoomAction(attackerId, "item", "使用了", manager.shopItemDisplayName(item), manager.playerName(targetId), "180 秒后生效");
+                manager.logPlayerRoomAction(attackerId, "item", SreI18n.tr("sre.auto.083945c44909"), manager.shopItemDisplayName(item), manager.playerName(targetId), SreI18n.tr("sre.auto.235eff251765"));
                 return true;
             }
             default -> {

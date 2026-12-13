@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.game.modes.doors.economy;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.math.Transformation;
 import io.wifi.starrailexpress.SRE;
@@ -191,15 +192,15 @@ public final class DoorJeffShopManager {
     private static Component buildOfferLabel(ShopOffer offer) {
         if (!offer.usesGlobalCap()) {
             return Component.translatable(offer.labelKey())
-                    .append(Component.literal(" §6[" + offer.price() + " 金]"));
+                    .append(Component.literal(" §6[" + offer.price() + SreI18n.tr("sre.auto.99ee455f5bb7")));
         }
         int stock = globalRemainingStock.getOrDefault(offer.item(), 0);
         if (stock <= 0) {
             return Component.translatable(offer.labelKey())
-                    .append(Component.literal(" §c[全队已售罄]"));
+                    .append(Component.literal(SreI18n.tr("sre.auto.40812d70ddf4")));
         }
         return Component.translatable(offer.labelKey())
-                .append(Component.literal(" §6[" + offer.price() + " 金 · 剩" + stock + "]"));
+                .append(Component.literal(" §6[" + offer.price() + SreI18n.tr("sre.auto.eb5d2a19e42d") + stock + "]"));
     }
 
     public static InteractionResult onInteractEntity(ServerPlayer player, Entity entity, InteractionHand hand) {

@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.station.block;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.station.StationBlocks;
 import net.minecraft.core.BlockPos;
@@ -25,7 +26,7 @@ public class HoloArmillaryBlockEntity extends BlockEntity {
     private float scale = 1.6f;
     private float offsetY = 3.2f;
     private int mode = MODE_CENTRAL_ARMILLARY;
-    private String label = "星象全息核心";
+    private String label = SreI18n.tr("sre.auto.6d38c887b325");
     private boolean overdrive = false;
 
     public HoloArmillaryBlockEntity(BlockPos pos, BlockState state) {

@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.settlement.client;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.Gson;
 import io.wifi.starrailexpress.SRE;
@@ -706,17 +707,17 @@ public final class SettlementClient {
                 new SettlementSnapshot.Actor(loser2, "Passenger_D", "wathe:civilian", 0x62C370, false, true, false, 0, 1, 0, 0, false)
         );
         List<SettlementSnapshot.Event> previewEvents = asKillerMvp ? List.of(
-                new SettlementSnapshot.Event(12000L, "STORE_BUY", selfId, null, Component.Serializer.toJson(Component.literal("采购了关键暗杀利刃"), mc.level.registryAccess()), mvpRole, null, "wathe:knife"),
-                new SettlementSnapshot.Event(34000L, "BLACKOUT_START", mate1, null, Component.Serializer.toJson(Component.literal("列车全厢停电，暗影蔓延"), mc.level.registryAccess()), mateRole, null, null),
-                new SettlementSnapshot.Event(58000L, "GRENADE_THROWN", selfId, loser2, Component.Serializer.toJson(Component.literal("爆破封锁了后方车厢通道"), mc.level.registryAccess()), mvpRole, "wathe:civilian", "wathe:grenade"),
-                new SettlementSnapshot.Event(86000L, "PLAYER_KILL", selfId, loser1, Component.Serializer.toJson(Component.literal("一刀居合瞬杀，锁定终局胜势"), mc.level.registryAccess()), mvpRole, "wathe:civilian", "noellesroles:katana")
+                new SettlementSnapshot.Event(12000L, "STORE_BUY", selfId, null, Component.Serializer.toJson(Component.literal(SreI18n.tr("sre.auto.15203afdf883")), mc.level.registryAccess()), mvpRole, null, "wathe:knife"),
+                new SettlementSnapshot.Event(34000L, "BLACKOUT_START", mate1, null, Component.Serializer.toJson(Component.literal(SreI18n.tr("sre.auto.9b1a90aab44d")), mc.level.registryAccess()), mateRole, null, null),
+                new SettlementSnapshot.Event(58000L, "GRENADE_THROWN", selfId, loser2, Component.Serializer.toJson(Component.literal(SreI18n.tr("sre.auto.6fa6e687e569")), mc.level.registryAccess()), mvpRole, "wathe:civilian", "wathe:grenade"),
+                new SettlementSnapshot.Event(86000L, "PLAYER_KILL", selfId, loser1, Component.Serializer.toJson(Component.literal(SreI18n.tr("sre.auto.f523de32c383")), mc.level.registryAccess()), mvpRole, "wathe:civilian", "noellesroles:katana")
         ) : List.of(
-                new SettlementSnapshot.Event(12000L, "TASK_COMPLETE", mate1, null, Component.Serializer.toJson(Component.literal("快速修复了车厢关键电路"), mc.level.registryAccess()), mateRole, null, null),
-                new SettlementSnapshot.Event(36000L, "DOOR_PRY", selfId, null, Component.Serializer.toJson(Component.literal("撬开反锁车门驰援队友"), mc.level.registryAccess()), mvpRole, null, "wathe:crowbar"),
-                new SettlementSnapshot.Event(62000L, "BOMB_DEFUSE", selfId, null, Component.Serializer.toJson(Component.literal("千钧一发剪断炸弹引信"), mc.level.registryAccess()), mvpRole, null, null),
-                new SettlementSnapshot.Event(88000L, "PLAYER_KILL", selfId, loser1, Component.Serializer.toJson(Component.literal("正午左轮一发入魂击毙真凶"), mc.level.registryAccess()), mvpRole, "wathe:killer", "wathe:revolver")
+                new SettlementSnapshot.Event(12000L, "TASK_COMPLETE", mate1, null, Component.Serializer.toJson(Component.literal(SreI18n.tr("sre.auto.071f7ef16b72")), mc.level.registryAccess()), mateRole, null, null),
+                new SettlementSnapshot.Event(36000L, "DOOR_PRY", selfId, null, Component.Serializer.toJson(Component.literal(SreI18n.tr("sre.auto.1c28d9e51aa9")), mc.level.registryAccess()), mvpRole, null, "wathe:crowbar"),
+                new SettlementSnapshot.Event(62000L, "BOMB_DEFUSE", selfId, null, Component.Serializer.toJson(Component.literal(SreI18n.tr("sre.auto.df48f22c1c99")), mc.level.registryAccess()), mvpRole, null, null),
+                new SettlementSnapshot.Event(88000L, "PLAYER_KILL", selfId, loser1, Component.Serializer.toJson(Component.literal(SreI18n.tr("sre.auto.6195487888f1")), mc.level.registryAccess()), mvpRole, "wathe:killer", "wathe:revolver")
         );
-        String winTitle = asKillerMvp ? "杀手阵营获胜" : "乘客阵营获胜";
+        String winTitle = asKillerMvp ? SreI18n.tr("sre.auto.8b506d4c6306") : SreI18n.tr("sre.auto.0fe8c1c7d601");
         double stageY = Math.max(mc.player.getY() + 96.0, mc.level.getMaxBuildHeight() - 32.0);
         SettlementSnapshot previewSnapshot = new SettlementSnapshot(
                 mc.level.dimension().location().toString(),

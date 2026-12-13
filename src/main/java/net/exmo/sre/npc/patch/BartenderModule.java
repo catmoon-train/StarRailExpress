@@ -1,4 +1,5 @@
 package net.exmo.sre.npc.patch;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
@@ -39,7 +40,7 @@ public final class BartenderModule implements NpcModule {
 
     @Override
     public String displayName() {
-        return "餐车调酒";
+        return SreI18n.tr("sre.auto.3b3f44c14210");
     }
 
     @Override
@@ -62,36 +63,36 @@ public final class BartenderModule implements NpcModule {
         NpcConfigData.BartenderModuleConfig cfg = npc.getConfig().bartender;
         if (cfg.maxDrinksPerPlayer > 0) {
             int used = npc.getModulePlayerCount(COUNT_DRINK, player.getUUID());
-            notes.add("吧台特调营业中（每人限点 " + used + "/" + cfg.maxDrinksPerPlayer + " 杯，短时间连饮容易微醺）。");
+            notes.add(SreI18n.tr("sre.auto.7d00395d1251") + used + "/" + cfg.maxDrinksPerPlayer + SreI18n.tr("sre.auto.4c4162dade0e"));
         } else {
-            notes.add("吧台特调营业中，欢迎小酌一杯放松心情。");
+            notes.add(SreI18n.tr("sre.auto.795d8dea929e"));
         }
     }
 
     @Override
     public void appendServiceChoices(SreNpcEntity npc, ServerPlayer player, List<ChatDialogueData.DialogueChoice> out) {
         NpcConfigData.BartenderModuleConfig cfg = npc.getConfig().bartender;
-        out.add(makeDrinkChoice("点一杯【安神莫吉托】（精神恢复+短暂再生）", "CALM_TONIC", cfg.drinkCostCoins));
-        out.add(makeDrinkChoice("点一杯【疾风香槟】（补满体力+短暂疾跑）", "SPRINT_FIZZ", cfg.drinkCostCoins));
-        out.add(makeDrinkChoice("点一杯【清醒马提尼】（夜视+驱散致盲黑暗）", "KEEN_MARTINI", cfg.drinkCostCoins));
+        out.add(makeDrinkChoice(SreI18n.tr("sre.auto.14e8b354dee2"), "CALM_TONIC", cfg.drinkCostCoins));
+        out.add(makeDrinkChoice(SreI18n.tr("sre.auto.6f75f3f6ff1e"), "SPRINT_FIZZ", cfg.drinkCostCoins));
+        out.add(makeDrinkChoice(SreI18n.tr("sre.auto.6c55ee027d35"), "KEEN_MARTINI", cfg.drinkCostCoins));
 
         if (cfg.allowRoundToast) {
             ChatDialogueData.DialogueChoice toast = new ChatDialogueData.DialogueChoice();
-            toast.text = "请吧台周围乘客共饮一轮（全员安神）";
+            toast.text = SreI18n.tr("sre.auto.cd88c396e8b4");
             toast.costCoins = cfg.toastCostCoins;
             toast.actionType = "BARTENDER_TOAST";
             toast.nextLine = 0;
-            toast.failLine = "无法发起举杯！";
+            toast.failLine = SreI18n.tr("sre.auto.3e948d34e377");
             out.add(toast);
         }
 
         if (cfg.allowKillerSpike && NpcModuleRegistry.isKillerPlayer(player)) {
             ChatDialogueData.DialogueChoice spike = new ChatDialogueData.DialogueChoice();
-            spike.text = "【暗中下药】在下一杯酒里掺入致幻假毒";
+            spike.text = SreI18n.tr("sre.auto.a09dad7725d7");
             spike.costCoins = cfg.spikeCostCoins;
             spike.actionType = "BARTENDER_SPIKE";
             spike.nextLine = 0;
-            spike.failLine = "当前无法下药！";
+            spike.failLine = SreI18n.tr("sre.auto.24382ee2077f");
             out.add(spike);
         }
     }
@@ -103,39 +104,39 @@ public final class BartenderModule implements NpcModule {
         c.actionType = "BARTENDER_DRINK";
         c.actionArg = arg;
         c.nextLine = 0;
-        c.failLine = "当前无法点酒！";
+        c.failLine = SreI18n.tr("sre.auto.9738aa317634");
         return c;
     }
 
     @Override
     public ActionCheck checkAction(SreNpcEntity npc, ServerPlayer player, String actionType, String actionArg) {
         NpcConfigData.BartenderModuleConfig cfg = npc.getConfig().bartender;
-        if (!cfg.enabled) return new ActionCheck(false, "模块未启用");
+        if (!cfg.enabled) return new ActionCheck(false, SreI18n.tr("sre.auto.ec27e8b36fcc"));
         long now = player.serverLevel().getGameTime();
 
         if ("BARTENDER_DRINK".equals(actionType)) {
             if (cfg.maxDrinksPerPlayer > 0
                     && npc.getModulePlayerCount(COUNT_DRINK, player.getUUID()) >= cfg.maxDrinksPerPlayer) {
-                return new ActionCheck(false, "今日饮酒限额已满");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.a536ed3c0749"));
             }
             long rem = npc.getModuleCooldownRemainingTicks(COOLDOWN_DRINK, player.getUUID(), now);
-            if (rem > 0) return new ActionCheck(false, "醒酒冷却 " + ((rem + 19) / 20) + "s");
+            if (rem > 0) return new ActionCheck(false, SreI18n.tr("sre.auto.c4ddc6427556") + ((rem + 19) / 20) + "s");
             return ActionCheck.OK;
         }
 
         if ("BARTENDER_TOAST".equals(actionType)) {
-            if (!cfg.allowRoundToast) return new ActionCheck(false, "未开放敬酒");
+            if (!cfg.allowRoundToast) return new ActionCheck(false, SreI18n.tr("sre.auto.3a22f9d1da85"));
             long rem = npc.getGlobalCooldownRemainingTicks(GLOBAL_TOAST_CD, now);
-            if (rem > 0) return new ActionCheck(false, "敬酒冷却 " + ((rem + 19) / 20) + "s");
+            if (rem > 0) return new ActionCheck(false, SreI18n.tr("sre.auto.c12f8ab9977e") + ((rem + 19) / 20) + "s");
             return ActionCheck.OK;
         }
 
         if ("BARTENDER_SPIKE".equals(actionType)) {
             if (!cfg.allowKillerSpike || !NpcModuleRegistry.isKillerPlayer(player)) {
-                return new ActionCheck(false, "仅限杀手阵营");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.961c36806958"));
             }
             if (npc.getBarSpikerUuid() != null) {
-                return new ActionCheck(false, "酒杯已被动过手脚");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.5d61237f1104"));
             }
             return ActionCheck.OK;
         }
@@ -168,9 +169,9 @@ public final class BartenderModule implements NpcModule {
                 player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 160, 0, false, true));
                 player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 160, 0, false, true));
                 player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.WITCH_DRINK, SoundSource.PLAYERS, 0.85F, 0.9F);
-                player.displayClientMessage(Component.literal("这杯酒味道有些不对劲……你感到一阵强烈眩晕！")
+                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.f644bbac37be"))
                         .withStyle(ChatFormatting.DARK_PURPLE), true);
-                npc.setChatterBubble("客人，您脸色怎么突然发白？", 60);
+                npc.setChatterBubble(SreI18n.tr("sre.auto.5e3956e31a75"), 60);
                 return true;
             }
 
@@ -210,9 +211,9 @@ public final class BartenderModule implements NpcModule {
                 }
             }
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.HONEY_DRINK, SoundSource.PLAYERS, 0.85F, 1.15F);
-            player.displayClientMessage(Component.literal(tipsy ? "畅饮生效，但连喝两杯有些微醺……" : "特调生效，口感极佳！")
+            player.displayClientMessage(Component.literal(tipsy ? SreI18n.tr("sre.auto.fabbbba8ae95") : SreI18n.tr("sre.auto.85ce87bf438a"))
                     .withStyle(tipsy ? ChatFormatting.YELLOW : ChatFormatting.GREEN), true);
-            npc.setChatterBubble("请慢用您的特调饮品！", 50);
+            npc.setChatterBubble(SreI18n.tr("sre.auto.4b89a0d99755"), 50);
             return true;
         }
 
@@ -227,11 +228,11 @@ public final class BartenderModule implements NpcModule {
             for (ServerPlayer guest : guests) {
                 SREPlayerMoodComponent mood = SREPlayerMoodComponent.KEY.get(guest);
                 mood.setMood(mood.getMood() + 0.15f);
-                guest.displayClientMessage(Component.literal("【吧台举杯】" + buyerName + " 请在场的大家共饮了一轮！")
+                guest.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.a0d3b53de058") + buyerName + SreI18n.tr("sre.auto.c2174e7d4b5f"))
                         .withStyle(ChatFormatting.GOLD), false);
             }
             player.serverLevel().playSound(null, npc.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.9F, 1.1F);
-            npc.setChatterBubble("干杯！感谢 " + buyerName + " 的慷慨买单！", 70);
+            npc.setChatterBubble(SreI18n.tr("sre.auto.fc1284a88823") + buyerName + SreI18n.tr("sre.auto.74ca5c3c362c"), 70);
             return true;
         }
 
@@ -239,7 +240,7 @@ public final class BartenderModule implements NpcModule {
             if (!cfg.allowKillerSpike || !NpcModuleRegistry.isKillerPlayer(player)) return false;
             if (npc.getBarSpikerUuid() != null) return false;
             npc.setBarSpikerUuid(player.getUUID());
-            player.displayClientMessage(Component.literal("已在下一杯酒中掺入致幻假毒！下一位饮酒者将中招。")
+            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.ad5a9f7c6879"))
                     .withStyle(ChatFormatting.DARK_RED), true);
             return true;
         }

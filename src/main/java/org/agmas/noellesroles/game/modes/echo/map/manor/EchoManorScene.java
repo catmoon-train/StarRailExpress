@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.map.manor;
+import io.wifi.utils.SreI18n;
 
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
@@ -101,7 +102,7 @@ public final class EchoManorScene {
             case LOW_WALL -> (h < 60 ? Blocks.COBBLESTONE_WALL : Blocks.MOSSY_COBBLESTONE_WALL).defaultBlockState();
             case MARKER_CRYSTAL, MARKER_BEACON, MARKER_ALTAR, MARKER_CRATE, MARKER_BLACK_CRATE,
                     MARKER_BLACK_NODE, MARKER_BLACK_DROPOFF, MARKER_BROKER, MARKER_FREE_EXIT, PANEL, MACHINE_PART ->
-                    throw new IllegalArgumentException("机器点位必须通过布局映射: " + kind);
+                    throw new IllegalArgumentException(SreI18n.tr("sre.auto.269f4379ea98") + kind);
         };
     }
 

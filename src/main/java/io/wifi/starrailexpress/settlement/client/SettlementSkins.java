@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.settlement.client;
+import io.wifi.utils.SreI18n;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -49,7 +50,7 @@ public final class SettlementSkins {
      */
     public static void register(SettlementSkin skin) {
         if (skin == null || skin.id() == null || skin.id().isBlank()) {
-            throw new IllegalArgumentException("结算皮肤必须有非空 id");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.928df2926663"));
         }
         SKINS.put(skin.id(), skin);
     }

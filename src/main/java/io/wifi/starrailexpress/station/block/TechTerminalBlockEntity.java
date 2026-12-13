@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.station.block;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.station.StationBlocks;
 import net.minecraft.core.BlockPos;
@@ -17,8 +18,8 @@ import org.jetbrains.annotations.Nullable;
  */
 public class TechTerminalBlockEntity extends BlockEntity {
 
-    private String label = "星穹导览终端";
-    private String sublabel = "右键开启快捷目录";
+    private String label = SreI18n.tr("sre.auto.e2707e1bf85b");
+    private String sublabel = SreI18n.tr("sre.auto.8c08cd7f24a9");
     private String action = "directory";
     private int accentColor = 0x66E5FF;
 
@@ -27,7 +28,7 @@ public class TechTerminalBlockEntity extends BlockEntity {
     }
 
     public void configure(String label, String sublabel, String action, int accentColor) {
-        this.label = label != null ? label : "交互终端";
+        this.label = label != null ? label : SreI18n.tr("sre.auto.e0e570339ab6");
         this.sublabel = sublabel != null ? sublabel : "";
         this.action = action != null ? action : "directory";
         this.accentColor = accentColor;

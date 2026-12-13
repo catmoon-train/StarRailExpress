@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.inventory;
+import io.wifi.utils.SreI18n;
 
 import org.agmas.noellesroles.game.modes.echo.cards.EchoCardRegistry;
 import org.agmas.noellesroles.game.modes.echo.state.EchoFaction;
@@ -8,7 +9,7 @@ import static org.agmas.noellesroles.game.modes.echo.inventory.EchoResourceLedge
 /** 六槽唯一库存；先规划完整布局，再原子提交台账。快照只含不可变实例。 */
 public final class EchoInventory {
     public record Slot(List<EchoResourceInstance> items,UUID reservation) {
-        public Slot { items=List.copyOf(items); if(reservation!=null && !items.isEmpty()) throw new IllegalArgumentException("保留格有资源"); }
+        public Slot { items=List.copyOf(items); if(reservation!=null && !items.isEmpty()) throw new IllegalArgumentException(SreI18n.tr("sre.auto.1a4d81c764c2")); }
         public boolean empty() { return items.isEmpty() && reservation==null; }
     }
     public record Snapshot(long revision,List<Slot> slots,Map<UUID,UUID> locks,boolean keyReserved) {

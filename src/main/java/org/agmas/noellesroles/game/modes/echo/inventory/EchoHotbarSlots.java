@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.inventory;
+import io.wifi.utils.SreI18n;
 
 /** 纯槽位策略：前三格固定工具，后六格仅是唯一库存的只读投影。 */
 public final class EchoHotbarSlots {
@@ -8,7 +9,7 @@ public final class EchoHotbarSlots {
     public static boolean protectedSlot(int inventorySlot) { return inventorySlot >= 0 && inventorySlot < TOTAL; }
     public static int resourceSlot(int inventorySlot) { return inventorySlot >= TOOLS && inventorySlot < TOTAL ? inventorySlot - TOOLS : -1; }
     public static int inventorySlot(int resourceSlot) {
-        if (resourceSlot < 0 || resourceSlot >= RESOURCES) throw new IllegalArgumentException("物资格必须在 0..5");
+        if (resourceSlot < 0 || resourceSlot >= RESOURCES) throw new IllegalArgumentException(SreI18n.tr("sre.auto.cbadfa51abbe"));
         return TOOLS + resourceSlot;
     }
     /** 跨槽收集、快捷移动和拖拽不能间接写入固定栏；空工具槽同样保护。 */

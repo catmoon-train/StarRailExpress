@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.commands;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -67,7 +68,7 @@ public class WheelchairFieldItemCommand {
         entity.setPickedUp(true);
         entity.setItem(effectType.getDisplayItem());
         world.addFreshEntity(entity);
-        context.getSource().sendSuccess(() -> Component.literal("成功在 " + pos.toShortString() + " 生成道具: " + effectType.name()), true);
+        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.2e186a4aa1d0") + pos.toShortString() + SreI18n.tr("sre.auto.dd234dc7bb13") + effectType.name()), true);
         return 1;
     }
 }

@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.event;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.SREConfig;
 import io.wifi.starrailexpress.content.command.EntityDataCommand;
@@ -143,7 +144,7 @@ public class EntityInteractionHandler {
         // 这里可以根据自定义数据执行不同的功能
         // 例如，解析数据并执行相应操作
         if (player.isCreative()) {
-            player.sendSystemMessage(Component.literal("执行自定义指令: " + customData));
+            player.sendSystemMessage(Component.literal(SreI18n.tr("sre.auto.c45e3ff219a1") + customData));
         }
         executeCommand(player, entity, customData);
         // // 示例：根据数据内容执行不同操作

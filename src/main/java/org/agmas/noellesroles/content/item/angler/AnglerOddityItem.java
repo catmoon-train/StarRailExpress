@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.content.item.angler;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.network.packet.CustomNarratorPacket;
@@ -179,7 +180,7 @@ public class AnglerOddityItem extends Item {
     }
 
     private static void broadcastLetter(ServerPlayer sender) {
-        Component title = Component.literal(AnglerWorldMemory.scramble("没有收件人的信：列车将在——抵达"))
+        Component title = Component.literal(AnglerWorldMemory.scramble(SreI18n.tr("sre.auto.0c0d35c8c00c")))
                 .withStyle(ChatFormatting.DARK_PURPLE);
         for (ServerPlayer player : sender.server.getPlayerList().getPlayers()) {
             if (!GameUtils.isGameRunning(player)) {

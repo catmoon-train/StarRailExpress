@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.network.traffic;
+import io.wifi.utils.SreI18n;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -58,7 +59,7 @@ public final class TrafficBudgetGuard {
         if (!overBudget()) {
             return false;
         }
-        logDegradeOnce("带宽超预算，已暂停装饰性粒子");
+        logDegradeOnce(SreI18n.tr("sre.auto.65adbc11f848"));
         return true;
     }
 
@@ -67,11 +68,11 @@ public final class TrafficBudgetGuard {
             return false;
         }
         if (overBudget()) {
-            logDegradeOnce("带宽超预算，已触发降级");
+            logDegradeOnce(SreI18n.tr("sre.auto.c71919c9eafb"));
             return true;
         }
         if (nearBudget() && priority == TrafficPriority.P2_DECORATIVE) {
-            logDegradeOnce("带宽逼近预算，已降频装饰性粒子");
+            logDegradeOnce(SreI18n.tr("sre.auto.f6e3a1527094"));
             return true;
         }
         return false;

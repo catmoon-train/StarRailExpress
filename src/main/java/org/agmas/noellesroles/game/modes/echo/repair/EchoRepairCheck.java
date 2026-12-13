@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.repair;
+import io.wifi.utils.SreI18n;
 
 import java.util.Random;
 
@@ -67,7 +68,7 @@ public final class EchoRepairCheck {
      * @param accidentScale   失控概率倍率（职业减免，1 表示不减免）
      */
     public static EchoRepairCheck begin(Random random, long now, int zoneBonus, double accidentScale) {
-        if (random == null) throw new IllegalArgumentException("缺少随机源");
+        if (random == null) throw new IllegalArgumentException(SreI18n.tr("sre.auto.8840475ded66"));
         double chance = Math.max(0D, Math.min(1D, BASE_ACCIDENT * Math.max(0D, accidentScale)));
         boolean accident = random.nextDouble() < chance;
         int width = Math.max(20, (accident ? ACCIDENT_ZONE : BASE_ZONE) + Math.max(0, zoneBonus));

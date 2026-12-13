@@ -1,4 +1,5 @@
 package net.exmo.sre.npc.patch;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.cca.PlayerBodyEntityComponent;
 import io.wifi.starrailexpress.cca.SREPlayerPoisonComponent;
@@ -34,7 +35,7 @@ public final class CoronerModule implements NpcModule {
 
     @Override
     public String displayName() {
-        return "法医验尸";
+        return SreI18n.tr("sre.auto.3ac8fb1d3129");
     }
 
     @Override
@@ -57,9 +58,9 @@ public final class CoronerModule implements NpcModule {
         NpcConfigData.CoronerModuleConfig cfg = npc.getConfig().coroner;
         PlayerBodyEntity body = findNearestBody(npc, cfg.autopsyRadius);
         if (body != null) {
-            notes.add("法医工具箱就绪：检验区 " + String.format("%.0f", cfg.autopsyRadius) + " 格内存在待检遗体。");
+            notes.add(SreI18n.tr("sre.auto.1cb07fc79d47") + String.format("%.0f", cfg.autopsyRadius) + SreI18n.tr("sre.auto.744c20572b41"));
         } else {
-            notes.add("法医工具箱就绪：当前检验范围内暂未发现遗体，仍可进行毒理自检。");
+            notes.add(SreI18n.tr("sre.auto.bcb9ac2330a9"));
         }
     }
 
@@ -67,28 +68,28 @@ public final class CoronerModule implements NpcModule {
     public void appendServiceChoices(SreNpcEntity npc, ServerPlayer player, List<ChatDialogueData.DialogueChoice> out) {
         NpcConfigData.CoronerModuleConfig cfg = npc.getConfig().coroner;
         ChatDialogueData.DialogueChoice autopsy = new ChatDialogueData.DialogueChoice();
-        autopsy.text = "申请现场遗体尸检（死因类别/死亡时长/真伪）";
+        autopsy.text = SreI18n.tr("sre.auto.fb1e1e072208");
         autopsy.costCoins = cfg.autopsyCostCoins;
         autopsy.actionType = "CORONER_AUTOPSY";
         autopsy.nextLine = -1;
-        autopsy.failLine = "当前无法进行尸检！";
+        autopsy.failLine = SreI18n.tr("sre.auto.b442d155ec71");
         out.add(autopsy);
 
         ChatDialogueData.DialogueChoice tox = new ChatDialogueData.DialogueChoice();
-        tox.text = "自身体表毒理筛查";
+        tox.text = SreI18n.tr("sre.auto.ff45273e41ea");
         tox.costCoins = cfg.toxScreenCostCoins;
         tox.actionType = "CORONER_TOX_SCREEN";
         tox.nextLine = 0;
-        tox.failLine = "当前无法进行毒理筛查！";
+        tox.failLine = SreI18n.tr("sre.auto.7c3fb2713938");
         out.add(tox);
 
         if (cfg.allowKillerTamper && NpcModuleRegistry.isKillerPlayer(player)) {
             ChatDialogueData.DialogueChoice tamper = new ChatDialogueData.DialogueChoice();
-            tamper.text = "【暗中销毁】用酸液破坏附近遗体创口物证";
+            tamper.text = SreI18n.tr("sre.auto.c567164416de");
             tamper.costCoins = cfg.tamperCostCoins;
             tamper.actionType = "CORONER_TAMPER";
             tamper.nextLine = 0;
-            tamper.failLine = "当前无法销毁物证！";
+            tamper.failLine = SreI18n.tr("sre.auto.4c21a8661e00");
             out.add(tamper);
         }
     }
@@ -96,32 +97,32 @@ public final class CoronerModule implements NpcModule {
     @Override
     public ActionCheck checkAction(SreNpcEntity npc, ServerPlayer player, String actionType, String actionArg) {
         NpcConfigData.CoronerModuleConfig cfg = npc.getConfig().coroner;
-        if (!cfg.enabled) return new ActionCheck(false, "模块未启用");
+        if (!cfg.enabled) return new ActionCheck(false, SreI18n.tr("sre.auto.ec27e8b36fcc"));
         long now = player.serverLevel().getGameTime();
 
         if ("CORONER_AUTOPSY".equals(actionType)) {
             if (cfg.maxAutopsiesPerPlayer > 0
                     && npc.getModulePlayerCount(COUNT_AUTOPSY, player.getUUID()) >= cfg.maxAutopsiesPerPlayer) {
-                return new ActionCheck(false, "验尸次数已用尽");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.ff69396d41e6"));
             }
             long rem = npc.getModuleCooldownRemainingTicks(COOLDOWN_AUTOPSY, player.getUUID(), now);
-            if (rem > 0) return new ActionCheck(false, "冷却中 " + ((rem + 19) / 20) + "s");
+            if (rem > 0) return new ActionCheck(false, SreI18n.tr("sre.auto.bed5b77a5479") + ((rem + 19) / 20) + "s");
             if (findNearestBody(npc, cfg.autopsyRadius) == null) {
-                return new ActionCheck(false, "附近无遗体可检");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.0cca3ab36f6a"));
             }
             return ActionCheck.OK;
         }
         if ("CORONER_TOX_SCREEN".equals(actionType)) {
             long rem = npc.getModuleCooldownRemainingTicks(COOLDOWN_TOX, player.getUUID(), now);
-            if (rem > 0) return new ActionCheck(false, "冷却中 " + ((rem + 19) / 20) + "s");
+            if (rem > 0) return new ActionCheck(false, SreI18n.tr("sre.auto.bed5b77a5479") + ((rem + 19) / 20) + "s");
             return ActionCheck.OK;
         }
         if ("CORONER_TAMPER".equals(actionType)) {
             if (!cfg.allowKillerTamper || !NpcModuleRegistry.isKillerPlayer(player)) {
-                return new ActionCheck(false, "仅限杀手阵营");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.961c36806958"));
             }
             if (findNearestUntamperedBody(npc, cfg.autopsyRadius) == null) {
-                return new ActionCheck(false, "附近无可销毁遗体");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.632ed401b1e1"));
             }
             return ActionCheck.OK;
         }
@@ -144,27 +145,27 @@ public final class CoronerModule implements NpcModule {
 
             String report = buildAutopsyReport(npc, cfg, body);
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 0.9F, 1.0F);
-            npc.setChatterBubble("尸检报告已经整理完毕。", 60);
+            npc.setChatterBubble(SreI18n.tr("sre.auto.2c4f79c92b3b"), 60);
 
             if (allowOpenReplyDialogue) {
                 ChatDialogueData reply = new ChatDialogueData();
                 reply.id = "__coroner_reply__:" + npc.getId();
-                reply.title = fullCfg.name + " - 法医验尸报告";
+                reply.title = fullCfg.name + SreI18n.tr("sre.auto.cfde7e35ddde");
                 ChatDialogueData.DialogueLine line = new ChatDialogueData.DialogueLine(
                         fullCfg.name, report, fullCfg.nameColor, "");
                 ChatDialogueData.DialogueChoice back = new ChatDialogueData.DialogueChoice();
-                back.text = "返回法医菜单";
+                back.text = SreI18n.tr("sre.auto.49698388abb7");
                 back.actionType = "OPEN_MODULE_HUB";
                 line.choices.add(back);
                 ChatDialogueData.DialogueChoice close = new ChatDialogueData.DialogueChoice();
-                close.text = "收起报告";
+                close.text = SreI18n.tr("sre.auto.015040f8fa5b");
                 close.nextLine = -1;
                 line.choices.add(close);
                 reply.lines.add(line);
                 reply.normalize();
                 NpcDialogueSessionManager.openDynamicDialogue(player, reply, npc, "");
             } else {
-                player.displayClientMessage(Component.literal("【法医报告】" + report).withStyle(ChatFormatting.LIGHT_PURPLE), false);
+                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.a4866eac958d") + report).withStyle(ChatFormatting.LIGHT_PURPLE), false);
             }
             return true;
         }
@@ -174,17 +175,17 @@ public final class CoronerModule implements NpcModule {
             SREPlayerPoisonComponent poison = SREPlayerPoisonComponent.KEY.get(player);
             if (poison.getPoisonTicks() > 0) {
                 if (poison.fakePoison) {
-                    player.displayClientMessage(Component.literal("【毒理筛查】检出非致命致幻假毒，仅引发心悸，不会致死。")
+                    player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.c5ce24a8709c"))
                             .withStyle(ChatFormatting.YELLOW), false);
                 } else {
-                    player.displayClientMessage(Component.literal("【毒理危急】检出高浓度致命神经毒素！请立即寻找船医解毒！")
+                    player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.5177497531bb"))
                             .withStyle(ChatFormatting.RED), false);
                 }
             } else {
-                player.displayClientMessage(Component.literal("【毒理筛查】血液检测一切正常，未发现残留毒素。")
+                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.28ae81b29fe5"))
                         .withStyle(ChatFormatting.GREEN), false);
             }
-            npc.setChatterBubble("毒理试纸结果已交付。", 50);
+            npc.setChatterBubble(SreI18n.tr("sre.auto.3edab7c29b89"), 50);
             return true;
         }
 
@@ -194,9 +195,9 @@ public final class CoronerModule implements NpcModule {
             if (body == null) return false;
             npc.markCorpseTampered(body.getId());
             player.serverLevel().playSound(null, body.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.5F, 1.4F);
-            player.displayClientMessage(Component.literal("已腐蚀该遗体创口物证，法医将无法读取其死因与死亡时间！")
+            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.bbcd5b8e2309"))
                     .withStyle(ChatFormatting.DARK_RED), true);
-            npc.setChatterBubble("奇怪……药箱里怎么少了瓶腐蚀试剂？", 60);
+            npc.setChatterBubble(SreI18n.tr("sre.auto.5d32db79707c"), 60);
             return true;
         }
 
@@ -208,46 +209,46 @@ public final class CoronerModule implements NpcModule {
         String victim = comp.getOwnerName();
         if (victim == null || victim.isBlank() || victim.startsWith("trl:")) {
             victim = body.hasCustomName() && body.getCustomName() != null
-                    ? body.getCustomName().getString() : "无名乘员";
+                    ? body.getCustomName().getString() : SreI18n.tr("sre.auto.48463946de4c");
         }
         if (npc.isCorpseTampered(body.getId())) {
-            return "【物证损毁】遗体（" + victim + "）创口已被强酸试剂腐蚀破坏，无法鉴定死因类别与死亡时间！";
+            return SreI18n.tr("sre.auto.070d9e3fbf74") + victim + SreI18n.tr("sre.auto.06885a4c5902");
         }
         if (cfg.allowDetectFakeBody && comp.isFakeBody) {
-            return "【法医警告】经详细化验，这具「" + victim + "」体表没有真实生理代谢痕迹，是一具伪造的假尸体！";
+            return SreI18n.tr("sre.auto.7d5d1164eda4") + victim + SreI18n.tr("sre.auto.9c5e07783d10");
         }
         int deadSec = Math.max(0, body.tickCount / 20);
-        String freshness = deadSec < 30 ? "余温尚存" : (deadSec < 120 ? "已出现尸僵" : "遗体已完全冰冷");
+        String freshness = deadSec < 30 ? SreI18n.tr("sre.auto.8b9adbf5d1f8") : (deadSec < 120 ? SreI18n.tr("sre.auto.5ed95ec350fd") : SreI18n.tr("sre.auto.209a2dff0c7d"));
         String category = classifyDeathReason(comp.getDeathReason());
         // 严禁在此输出 comp.getKillerUuid()，防止直接点破真凶破坏推理对抗
-        return String.format("死者：%s｜预估死亡约 %d 秒（%s）｜死因鉴定：%s。",
+        return String.format(SreI18n.tr("sre.auto.6367e3419ab5"),
                 victim, deadSec, freshness, category);
     }
 
     private static String classifyDeathReason(String raw) {
-        if (raw == null || raw.isBlank()) return "不明外力/突发身亡";
+        if (raw == null || raw.isBlank()) return SreI18n.tr("sre.auto.5e0f3a383c82");
         String lower = raw.toLowerCase(Locale.ROOT);
         if (lower.contains("knife") || lower.contains("sword") || lower.contains("katana")
                 || lower.contains("spear") || lower.contains("axe") || lower.contains("blade") || lower.contains("needle")) {
-            return "尖锐利器穿刺/割裂伤";
+            return SreI18n.tr("sre.auto.b9acab808d16");
         }
         if (lower.contains("revolver") || lower.contains("gun") || lower.contains("shot")
                 || lower.contains("sniper") || lower.contains("derringer") || lower.contains("arrow")) {
-            return "高速弹丸/枪械贯穿伤";
+            return SreI18n.tr("sre.auto.ffd8da8093a1");
         }
         if (lower.contains("poison") || lower.contains("radiation") || lower.contains("infected")) {
-            return "剧毒或生化制剂急性衰竭";
+            return SreI18n.tr("sre.auto.3655e9aa4016");
         }
         if (lower.contains("grenade") || lower.contains("bomb") || lower.contains("c4") || lower.contains("explosion")) {
-            return "高能爆炸冲击震荡伤";
+            return SreI18n.tr("sre.auto.1b99232d708d");
         }
         if (lower.contains("bat") || lower.contains("nunchuck") || lower.contains("mace") || lower.contains("crush")) {
-            return "重型钝器猛烈击打伤";
+            return SreI18n.tr("sre.auto.b57f42538460");
         }
         if (lower.contains("burn") || lower.contains("fire") || lower.contains("lava")) {
-            return "高温灼烧伤";
+            return SreI18n.tr("sre.auto.afe7df24f1f5");
         }
-        return "非自然突发致死";
+        return SreI18n.tr("sre.auto.3069be258200");
     }
 
     private static PlayerBodyEntity findNearestBody(SreNpcEntity npc, double radius) {

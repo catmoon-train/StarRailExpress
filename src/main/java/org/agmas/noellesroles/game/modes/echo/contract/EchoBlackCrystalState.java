@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.contract;
+import io.wifi.utils.SreI18n;
 
 import java.util.*;
 
@@ -10,7 +11,7 @@ public final class EchoBlackCrystalState {
     private final int recoveryTicks;
     public EchoBlackCrystalState(Collection<String> nodes) { this(nodes,1200); }
     public EchoBlackCrystalState(Collection<String> nodes,int recoveryTicks) {
-        if(recoveryTicks<=0) throw new IllegalArgumentException("黑晶恢复周期必须大于0");
+        if(recoveryTicks<=0) throw new IllegalArgumentException(SreI18n.tr("sre.auto.c0b1ac4fd64b"));
         this.recoveryTicks=recoveryTicks; nodes.forEach(n -> ready.put(n,0L));
     }
     public boolean available(String node,long now) { return ready.containsKey(node) && now>=ready.get(node); }

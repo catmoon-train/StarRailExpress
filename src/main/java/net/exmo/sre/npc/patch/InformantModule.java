@@ -1,4 +1,5 @@
 package net.exmo.sre.npc.patch;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
@@ -31,7 +32,7 @@ public final class InformantModule implements NpcModule {
 
     @Override
     public String displayName() {
-        return "情报线人";
+        return SreI18n.tr("sre.auto.772a32941496");
     }
 
     @Override
@@ -54,9 +55,9 @@ public final class InformantModule implements NpcModule {
         NpcConfigData.InformantModuleConfig cfg = npc.getConfig().informant;
         if (cfg.maxPurchasesPerPlayer > 0) {
             int used = npc.getModulePlayerCount(COUNT_INTEL, player.getUUID());
-            notes.add("消息灵通，知道不少列车上的内部风声（本局可用 " + used + "/" + cfg.maxPurchasesPerPlayer + " 次）。");
+            notes.add(SreI18n.tr("sre.auto.9075268436ab") + used + "/" + cfg.maxPurchasesPerPlayer + SreI18n.tr("sre.auto.77fe34e93451"));
         } else {
-            notes.add("消息灵通，知道不少列车上的内部风声。");
+            notes.add(SreI18n.tr("sre.auto.21c284f72bd7"));
         }
     }
 
@@ -64,24 +65,24 @@ public final class InformantModule implements NpcModule {
     public void appendServiceChoices(SreNpcEntity npc, ServerPlayer player, List<ChatDialogueData.DialogueChoice> out) {
         NpcConfigData.InformantModuleConfig cfg = npc.getConfig().informant;
         if (cfg.allowAliveCensus) {
-            out.add(makeIntelChoice("打听列车幸存人数与遗体状况", "ALIVE_CENSUS", cfg.intelCostCoins));
+            out.add(makeIntelChoice(SreI18n.tr("sre.auto.a7946f20fdd2"), "ALIVE_CENSUS", cfg.intelCostCoins));
         }
         if (cfg.allowRolePresence) {
-            out.add(makeIntelChoice("打听本局特殊身份风声", "ROLE_PRESENCE", cfg.intelCostCoins));
+            out.add(makeIntelChoice(SreI18n.tr("sre.auto.37b2fe52793a"), "ROLE_PRESENCE", cfg.intelCostCoins));
         }
         if (cfg.allowSuspectRadar) {
-            out.add(makeIntelChoice("追查附近持械/靠近遗体的异常动向", "SUSPECT_RADAR", cfg.intelCostCoins));
+            out.add(makeIntelChoice(SreI18n.tr("sre.auto.9b5685655175"), "SUSPECT_RADAR", cfg.intelCostCoins));
         }
         if (cfg.allowCorpseLocator) {
-            out.add(makeIntelChoice("打听未处理的现场遗体方位", "CORPSE_LOCATOR", cfg.intelCostCoins));
+            out.add(makeIntelChoice(SreI18n.tr("sre.auto.c4e01885c796"), "CORPSE_LOCATOR", cfg.intelCostCoins));
         }
         if (cfg.allowKillerMisinfo && NpcModuleRegistry.isKillerPlayer(player)) {
             ChatDialogueData.DialogueChoice plant = new ChatDialogueData.DialogueChoice();
-            plant.text = "【暗中收买】散播一条误导假线报";
+            plant.text = SreI18n.tr("sre.auto.9a472cc4564c");
             plant.costCoins = cfg.misinfoCostCoins;
             plant.actionType = "PLANT_FALSE_INTEL";
             plant.nextLine = 0;
-            plant.failLine = "当前无法散播假线报！";
+            plant.failLine = SreI18n.tr("sre.auto.6966db1c5228");
             out.add(plant);
         }
     }
@@ -93,7 +94,7 @@ public final class InformantModule implements NpcModule {
         c.actionType = "BUY_INTEL";
         c.actionArg = arg;
         c.nextLine = -1;
-        c.failLine = "当前无法购买情报！";
+        c.failLine = SreI18n.tr("sre.auto.145261faebf3");
         return c;
     }
 
@@ -101,22 +102,22 @@ public final class InformantModule implements NpcModule {
     public ActionCheck checkAction(SreNpcEntity npc, ServerPlayer player, String actionType, String actionArg) {
         NpcConfigData.InformantModuleConfig cfg = npc.getConfig().informant;
         if ("BUY_INTEL".equals(actionType)) {
-            if (!cfg.enabled) return new ActionCheck(false, "模块未启用");
+            if (!cfg.enabled) return new ActionCheck(false, SreI18n.tr("sre.auto.ec27e8b36fcc"));
             if (cfg.maxPurchasesPerPlayer > 0
                     && npc.getModulePlayerCount(COUNT_INTEL, player.getUUID()) >= cfg.maxPurchasesPerPlayer) {
-                return new ActionCheck(false, "线报购买次数已满");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.b9883d746cff"));
             }
             long now = player.serverLevel().getGameTime();
             long rem = npc.getModuleCooldownRemainingTicks(COOLDOWN_KEY, player.getUUID(), now);
-            if (rem > 0) return new ActionCheck(false, "情报核实冷却 " + ((rem + 19) / 20) + "s");
+            if (rem > 0) return new ActionCheck(false, SreI18n.tr("sre.auto.710e0d900704") + ((rem + 19) / 20) + "s");
             return ActionCheck.OK;
         }
         if ("PLANT_FALSE_INTEL".equals(actionType)) {
-            if (!cfg.enabled || !cfg.allowKillerMisinfo) return new ActionCheck(false, "功能未开启");
-            if (!NpcModuleRegistry.isKillerPlayer(player)) return new ActionCheck(false, "仅限杀手阵营");
+            if (!cfg.enabled || !cfg.allowKillerMisinfo) return new ActionCheck(false, SreI18n.tr("sre.auto.e7d3ca278ef4"));
+            if (!NpcModuleRegistry.isKillerPlayer(player)) return new ActionCheck(false, SreI18n.tr("sre.auto.961c36806958"));
             long now = player.serverLevel().getGameTime();
             long rem = npc.getModuleCooldownRemainingTicks(COOLDOWN_MISINFO, player.getUUID(), now);
-            if (rem > 0) return new ActionCheck(false, "冷却中 " + ((rem + 19) / 20) + "s");
+            if (rem > 0) return new ActionCheck(false, SreI18n.tr("sre.auto.bed5b77a5479") + ((rem + 19) / 20) + "s");
             return ActionCheck.OK;
         }
         return ActionCheck.OK;
@@ -133,9 +134,9 @@ public final class InformantModule implements NpcModule {
             if (!cfg.informant.allowKillerMisinfo || !NpcModuleRegistry.isKillerPlayer(player)) return false;
             npc.setModuleCooldown(COOLDOWN_MISINFO, player.getUUID(), now + 60L * 20L);
             npc.addPlantedFalseIntelCharge();
-            player.displayClientMessage(Component.literal("已暗中买通线人，下一份被查询的线报将带有误导信息！")
+            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.20a6f3745990"))
                     .withStyle(ChatFormatting.DARK_RED), true);
-            npc.setChatterBubble("放心，我知道该怎么应付下一位打听的人。", 60);
+            npc.setChatterBubble(SreI18n.tr("sre.auto.79ea111dbd7d"), 60);
             return true;
         }
 
@@ -151,26 +152,26 @@ public final class InformantModule implements NpcModule {
                 ? buildMisinfoReport(npc, category)
                 : buildReport(npc, player, cfg.informant, category, accurate);
 
-        npc.setChatterBubble("嘘……这消息只有你知道。", 60);
+        npc.setChatterBubble(SreI18n.tr("sre.auto.1970025d7b67"), 60);
         if (allowOpenReplyDialogue) {
             ChatDialogueData reply = new ChatDialogueData();
             reply.id = "__informant_reply__:" + npc.getId();
-            reply.title = cfg.name + " - 线报简报";
+            reply.title = cfg.name + SreI18n.tr("sre.auto.9b6b7d78a98f");
             ChatDialogueData.DialogueLine line = new ChatDialogueData.DialogueLine(
                     cfg.name, report, cfg.nameColor, "");
             ChatDialogueData.DialogueChoice back = new ChatDialogueData.DialogueChoice();
-            back.text = "查看其他服务";
+            back.text = SreI18n.tr("sre.auto.5785c0633102");
             back.actionType = "OPEN_MODULE_HUB";
             line.choices.add(back);
             ChatDialogueData.DialogueChoice close = new ChatDialogueData.DialogueChoice();
-            close.text = "记下了";
+            close.text = SreI18n.tr("sre.auto.ec983a371b0b");
             close.nextLine = -1;
             line.choices.add(close);
             reply.lines.add(line);
             reply.normalize();
             NpcDialogueSessionManager.openDynamicDialogue(player, reply, npc, "");
         } else {
-            player.displayClientMessage(Component.literal("【线报】" + report).withStyle(ChatFormatting.GOLD), false);
+            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.0ad32eca1f63") + report).withStyle(ChatFormatting.GOLD), false);
         }
         return true;
     }
@@ -189,7 +190,7 @@ public final class InformantModule implements NpcModule {
 
     private static String buildReport(SreNpcEntity npc, ServerPlayer buyer,
                                       NpcConfigData.InformantModuleConfig cfg, String category, boolean accurate) {
-        if (!(npc.level() instanceof ServerLevel level)) return "暂时没有可核实的消息。";
+        if (!(npc.level() instanceof ServerLevel level)) return SreI18n.tr("sre.auto.884adb5dac2a");
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
 
         return switch (category) {
@@ -205,13 +206,13 @@ public final class InformantModule implements NpcModule {
                     }
                 }
                 if (!accurate) {
-                    yield "风声很乱……听说车上藏着好几个身份不明的乘客，务必当心暗处。";
+                    yield SreI18n.tr("sre.auto.342682ed8a1a");
                 }
                 if (interesting.isEmpty()) {
-                    yield "据我探听，目前活跃的乘客大多身份普通，暂未确认特殊角色信号。";
+                    yield SreI18n.tr("sre.auto.b302380589c3");
                 }
                 String picked = interesting.get(npc.getRandom().nextInt(interesting.size()));
-                yield "可靠消息：这趟列车上确实存在【" + picked + "】正在活动，多留意身边人。";
+                yield SreI18n.tr("sre.auto.65ccaf4a8c86") + picked + SreI18n.tr("sre.auto.f7b8de6c9f64");
             }
             case "SUSPECT_RADAR" -> {
                 ServerPlayer nearestThreat = null;
@@ -239,28 +240,28 @@ public final class InformantModule implements NpcModule {
                     if (distSq < bestSq) {
                         bestSq = distSq;
                         nearestThreat = sp;
-                        threatReason = armed ? "亮出可疑器械" : "在遗体旁长时间徘徊";
+                        threatReason = armed ? SreI18n.tr("sre.auto.70bbcfb4dc11") : SreI18n.tr("sre.auto.d1161a4e9f1b");
                     }
                 }
                 if (!accurate) {
-                    yield "刚刚车厢人来人往，好几个身影在走道附近闪过，我也分不清谁举动异常。";
+                    yield SreI18n.tr("sre.auto.aa037ea355b8");
                 }
                 if (nearestThreat == null) {
-                    yield "附近 " + (int) cfg.scanRadius + " 格内暂时风平浪静，没人当众亮器械或靠近遗体。";
+                    yield SreI18n.tr("sre.auto.0ed82896b650") + (int) cfg.scanRadius + SreI18n.tr("sre.auto.5a4df6d1f201");
                 }
                 String dir = WitnessPatch.computeDirection(npc.position(), nearestThreat.position());
                 if (cfg.revealSuspectName && bestSq <= 12.0 * 12.0) {
                     String apparent = WitnessPatch.resolveApparentPlayerName(level, nearestThreat);
-                    yield "高危预警！刚才【" + apparent + "】在我的" + dir + threatReason + "！";
+                    yield SreI18n.tr("sre.auto.05c148ea33a8") + apparent + SreI18n.tr("sre.auto.52a79a045f1a") + dir + threatReason + "！";
                 }
-                yield "异动信号：有人在我的" + dir + threatReason + "，经过那边当心！";
+                yield SreI18n.tr("sre.auto.4dab68db5ed7") + dir + threatReason + SreI18n.tr("sre.auto.3816b5365352");
             }
             case "CORPSE_LOCATOR" -> {
                 List<PlayerBodyEntity> bodies = level.getEntitiesOfClass(
                         PlayerBodyEntity.class,
                         npc.getBoundingBox().inflate(cfg.scanRadius * 1.5));
                 if (!accurate && !bodies.isEmpty()) {
-                    yield "我隐约闻到血腥味，但黑灯瞎火的，没看清到底在哪个方向……";
+                    yield SreI18n.tr("sre.auto.039dd547cddd");
                 }
                 PlayerBodyEntity nearest = null;
                 double bestSq = Double.MAX_VALUE;
@@ -272,9 +273,9 @@ public final class InformantModule implements NpcModule {
                     }
                 }
                 if (nearest == null) {
-                    yield "我搜了一圈，搜索范围内暂未发现遇害者遗体。";
+                    yield SreI18n.tr("sre.auto.b4876e6b017d");
                 }
-                yield "最新急报：在我" + WitnessPatch.computeDirection(npc.position(), nearest.position()) + "发现了一具遇害者遗体！";
+                yield SreI18n.tr("sre.auto.35a583ff3767") + WitnessPatch.computeDirection(npc.position(), nearest.position()) + SreI18n.tr("sre.auto.2cd8820e092c");
             }
             default -> {
                 int aliveCount = 0;
@@ -289,20 +290,20 @@ public final class InformantModule implements NpcModule {
                 if (!accurate) {
                     aliveCount = Math.max(1, aliveCount + (npc.getRandom().nextBoolean() ? 1 : -1));
                 }
-                yield String.format("粗略清点：列车当前约有 %d 名存活乘员，搜索区内发现 %d 具遗体。",
+                yield String.format(SreI18n.tr("sre.auto.5a9950f4bc5b"),
                         aliveCount, bodiesCount);
             }
         };
     }
 
     private static String buildMisinfoReport(SreNpcEntity npc, String category) {
-        String[] dirs = {"东侧", "西侧", "南侧", "北侧"};
+        String[] dirs = {SreI18n.tr("sre.auto.0705b7093b1f"), SreI18n.tr("sre.auto.b08089584fdb"), SreI18n.tr("sre.auto.38dc983c9587"), SreI18n.tr("sre.auto.30c6f2ef7b94")};
         String dir = dirs[npc.getRandom().nextInt(dirs.length)];
         return switch (category) {
-            case "ROLE_PRESENCE" -> "我听说这趟列车上混进了额外帮凶，不过目前各车厢都安安静静的。";
-            case "SUSPECT_RADAR" -> "急报！刚刚有人提着凶器往" + dir + "（约 18 格外）急匆匆跑过去了！";
-            case "CORPSE_LOCATOR" -> "我刚隐约听见" + dir + "（约 22 格外）有人倒地，建议去那边搜查一下。";
-            default -> "刚才粗略点过一遍，一切正常，周围连一具遗体都没有。";
+            case "ROLE_PRESENCE" -> SreI18n.tr("sre.auto.91d5ac1ec6b3");
+            case "SUSPECT_RADAR" -> SreI18n.tr("sre.auto.c4ff8d97d1c9") + dir + SreI18n.tr("sre.auto.ae111709bcc0");
+            case "CORPSE_LOCATOR" -> SreI18n.tr("sre.auto.f9bd98abe443") + dir + SreI18n.tr("sre.auto.ce99a211f6a6");
+            default -> SreI18n.tr("sre.auto.33efcb131015");
         };
     }
 }

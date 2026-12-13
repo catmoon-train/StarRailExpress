@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.specialization;
+import io.wifi.utils.SreI18n;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -17,7 +18,7 @@ public record EchoSpecializationSelectPayload(UUID match, long requestId, int op
 
     public EchoSpecializationSelectPayload {
         Objects.requireNonNull(match);
-        if (requestId < 1 || option < 0 || option > 1) throw new IllegalArgumentException("无效专长请求");
+        if (requestId < 1 || option < 0 || option > 1) throw new IllegalArgumentException(SreI18n.tr("sre.auto.89a08cb0430e"));
     }
 
     @Override public Type<? extends CustomPacketPayload> type() { return ID; }

@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.game.modes.doors.client;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.game.GameUtils;
@@ -101,7 +102,7 @@ public final class DoorHudRenderer {
 
         // 顶部 DOORS 门牌进度（带推门金色点亮动效）与灵核计数器
         boolean doorPulse = (nowMs - doorAdvanceAnimMs) < 900L;
-        String prefix = doorPulse ? "✦ 诡门推进: " : "诡门进度: ";
+        String prefix = doorPulse ? SreI18n.tr("sre.auto.d53f46f19169") : SreI18n.tr("sre.auto.23e2e8b4f5e2");
         String progressStr = String.format("%s%04d / 0100", prefix, currentHighestDoor);
         Component progressComp = Component.literal(progressStr)
                 .withStyle(doorPulse ? ChatFormatting.GREEN : ChatFormatting.GOLD, ChatFormatting.BOLD);
@@ -140,7 +141,7 @@ public final class DoorHudRenderer {
                 }
                 int fillColor = ratio > 0.5f ? 0xFFE04848 : (ratio > 0.25f ? 0xFFFF8822 : 0xFFFF1A1A);
                 context.fill(barX, barY, barX + Math.round(barW * ratio), barY + barH, fillColor);
-                String hpText = String.format("HP %.0f/%.0f · 房间 %04d", health, maxHealth, playerDoor);
+                String hpText = String.format(SreI18n.tr("sre.auto.1c5dc5e7ce1e"), health, maxHealth, playerDoor);
                 context.drawCenteredString(font, hpText, cx, barY - 10, 0xFFFCE8C8);
 
                 // 低 SAN 减速提示

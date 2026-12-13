@@ -1,4 +1,5 @@
 package net.exmo.sre.npc.patch;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.cca.SREPlayerTaskComponent;
 import io.wifi.starrailexpress.content.block_entity.DoorBlockEntity;
@@ -39,7 +40,7 @@ public final class ConductorModule implements NpcModule {
 
     @Override
     public String displayName() {
-        return "列车乘务";
+        return SreI18n.tr("sre.auto.6237a416ed06");
     }
 
     @Override
@@ -65,9 +66,9 @@ public final class ConductorModule implements NpcModule {
             if (d.getTamperedTool() > 0) tampered++;
         }
         if (jammed == 0 && blasted == 0 && tampered == 0) {
-            notes.add("车厢门禁巡检：周围 " + doors.size() + " 扇车门运转正常。");
+            notes.add(SreI18n.tr("sre.auto.bacb3dac6214") + doors.size() + SreI18n.tr("sre.auto.bd55a727998e"));
         } else {
-            notes.add(String.format("门禁巡检：%d 扇卡死，%d 扇损毁，%d 扇留有撬锁/撬棍痕迹。",
+            notes.add(String.format(SreI18n.tr("sre.auto.56e4f4bcbe97"),
                     jammed, blasted, tampered));
         }
     }
@@ -76,30 +77,30 @@ public final class ConductorModule implements NpcModule {
     public void appendServiceChoices(SreNpcEntity npc, ServerPlayer player, List<ChatDialogueData.DialogueChoice> out) {
         NpcConfigData.ConductorModuleConfig cfg = npc.getConfig().conductor;
         ChatDialogueData.DialogueChoice unlock = new ChatDialogueData.DialogueChoice();
-        unlock.text = "紧急复位附近卡死/爆破车厢门";
+        unlock.text = SreI18n.tr("sre.auto.ca2229672d85");
         unlock.costCoins = cfg.doorServiceCostCoins;
         unlock.actionType = "CONDUCTOR_UNLOCK_DOORS";
         unlock.nextLine = 0;
-        unlock.failLine = "当前无法复位车门！";
+        unlock.failLine = SreI18n.tr("sre.auto.d9b0aac53536");
         out.add(unlock);
 
         if (cfg.allowTaskReroll) {
             ChatDialogueData.DialogueChoice reroll = new ChatDialogueData.DialogueChoice();
-            reroll.text = "申请调换当前乘务任务（不计完成）";
+            reroll.text = SreI18n.tr("sre.auto.caf76a8ef48c");
             reroll.costCoins = cfg.rerollTaskCostCoins;
             reroll.actionType = "CONDUCTOR_REROLL_TASK";
             reroll.nextLine = 0;
-            reroll.failLine = "当前无法调换任务！";
+            reroll.failLine = SreI18n.tr("sre.auto.df5e17b7bbbb");
             out.add(reroll);
         }
 
         if (cfg.allowKillerLockdown && NpcModuleRegistry.isKillerPlayer(player)) {
             ChatDialogueData.DialogueChoice lock = new ChatDialogueData.DialogueChoice();
-            lock.text = "【暗中劫持】紧急锁死本车厢全部车门（" + cfg.lockdownSeconds + "秒）";
+            lock.text = SreI18n.tr("sre.auto.3f122ca18aee") + cfg.lockdownSeconds + SreI18n.tr("sre.auto.585d9c5a96a3");
             lock.costCoins = cfg.lockdownCostCoins;
             lock.actionType = "CONDUCTOR_LOCKDOWN";
             lock.nextLine = 0;
-            lock.failLine = "当前无法执行紧急锁厢！";
+            lock.failLine = SreI18n.tr("sre.auto.445bcf04f116");
             out.add(lock);
         }
     }
@@ -107,12 +108,12 @@ public final class ConductorModule implements NpcModule {
     @Override
     public ActionCheck checkAction(SreNpcEntity npc, ServerPlayer player, String actionType, String actionArg) {
         NpcConfigData.ConductorModuleConfig cfg = npc.getConfig().conductor;
-        if (!cfg.enabled) return new ActionCheck(false, "模块未启用");
+        if (!cfg.enabled) return new ActionCheck(false, SreI18n.tr("sre.auto.ec27e8b36fcc"));
         long now = player.serverLevel().getGameTime();
 
         if ("CONDUCTOR_UNLOCK_DOORS".equals(actionType)) {
             long rem = npc.getGlobalCooldownRemainingTicks(GLOBAL_DOOR_CD, now);
-            if (rem > 0) return new ActionCheck(false, "门控冷却 " + ((rem + 19) / 20) + "s");
+            if (rem > 0) return new ActionCheck(false, SreI18n.tr("sre.auto.5252f7859aaa") + ((rem + 19) / 20) + "s");
             boolean hasBroken = false;
             for (DoorBlockEntity d : findNearbyLowerDoors(npc, cfg.doorRadius)) {
                 if (d.isJammed() || (cfg.repairBlastedDoors && d.isBlasted())) {
@@ -120,31 +121,31 @@ public final class ConductorModule implements NpcModule {
                     break;
                 }
             }
-            if (!hasBroken) return new ActionCheck(false, "附近车门均正常");
+            if (!hasBroken) return new ActionCheck(false, SreI18n.tr("sre.auto.9921a3002af7"));
             return ActionCheck.OK;
         }
 
         if ("CONDUCTOR_REROLL_TASK".equals(actionType)) {
-            if (!cfg.allowTaskReroll) return new ActionCheck(false, "未开放调换任务");
+            if (!cfg.allowTaskReroll) return new ActionCheck(false, SreI18n.tr("sre.auto.217099c87bd9"));
             if (cfg.maxRerollsPerPlayer > 0
                     && npc.getModulePlayerCount(COUNT_REROLL, player.getUUID()) >= cfg.maxRerollsPerPlayer) {
-                return new ActionCheck(false, "调换次数已用尽");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.66bbac312429"));
             }
             long rem = npc.getModuleCooldownRemainingTicks(COOLDOWN_REROLL, player.getUUID(), now);
-            if (rem > 0) return new ActionCheck(false, "冷却中 " + ((rem + 19) / 20) + "s");
+            if (rem > 0) return new ActionCheck(false, SreI18n.tr("sre.auto.bed5b77a5479") + ((rem + 19) / 20) + "s");
             SREPlayerTaskComponent taskComp = SREPlayerTaskComponent.KEY.get(player);
-            if (taskComp.tasks.isEmpty()) return new ActionCheck(false, "当前无待办任务");
+            if (taskComp.tasks.isEmpty()) return new ActionCheck(false, SreI18n.tr("sre.auto.d919d107da85"));
             return ActionCheck.OK;
         }
 
         if ("CONDUCTOR_LOCKDOWN".equals(actionType)) {
             if (!cfg.allowKillerLockdown || !NpcModuleRegistry.isKillerPlayer(player)) {
-                return new ActionCheck(false, "仅限杀手阵营");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.961c36806958"));
             }
             long rem = npc.getGlobalCooldownRemainingTicks(GLOBAL_LOCKDOWN_CD, now);
-            if (rem > 0) return new ActionCheck(false, "锁厢冷却 " + ((rem + 19) / 20) + "s");
+            if (rem > 0) return new ActionCheck(false, SreI18n.tr("sre.auto.a5c7740f07d3") + ((rem + 19) / 20) + "s");
             if (findNearbyLowerDoors(npc, cfg.doorRadius).isEmpty()) {
-                return new ActionCheck(false, "附近无可锁车门");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.a327c9bf3089"));
             }
             return ActionCheck.OK;
         }
@@ -180,8 +181,8 @@ public final class ConductorModule implements NpcModule {
             if (fixed <= 0) return false;
             npc.setGlobalCooldown(GLOBAL_DOOR_CD, now + cfg.doorCooldownSeconds * 20L);
             player.serverLevel().playSound(null, npc.blockPosition(), SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1.0F, 1.1F);
-            player.displayClientMessage(Component.literal("乘务长已复位周围 " + fixed + " 扇异常车门！").withStyle(ChatFormatting.GREEN), true);
-            npc.setChatterBubble("门控系统已复位恢复正常！", 60);
+            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.80aacbcfb852") + fixed + SreI18n.tr("sre.auto.dd0739224e62")).withStyle(ChatFormatting.GREEN), true);
+            npc.setChatterBubble(SreI18n.tr("sre.auto.d7bfc94d1899"), 60);
             return true;
         }
 
@@ -191,8 +192,8 @@ public final class ConductorModule implements NpcModule {
             npc.setModuleCooldown(COOLDOWN_REROLL, player.getUUID(), now + cfg.rerollCooldownSeconds * 20L);
             npc.incrementModulePlayerCount(COUNT_REROLL, player.getUUID());
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.PLAYERS, 0.8F, 1.2F);
-            player.displayClientMessage(Component.literal("已为您调换了新的列车任务。").withStyle(ChatFormatting.AQUA), true);
-            npc.setChatterBubble("好的，为您重新分配职责。", 50);
+            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.75e31f511ec5")).withStyle(ChatFormatting.AQUA), true);
+            npc.setChatterBubble(SreI18n.tr("sre.auto.6ebc0ad9c6aa"), 50);
             return true;
         }
 
@@ -211,9 +212,9 @@ public final class ConductorModule implements NpcModule {
             }
             npc.setGlobalCooldown(GLOBAL_LOCKDOWN_CD, now + cfg.lockdownCooldownSeconds * 20L);
             player.serverLevel().playSound(null, npc.blockPosition(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1.0F, 0.7F);
-            player.displayClientMessage(Component.literal("已触发紧急车厢锁死（" + cfg.lockdownSeconds + "秒）！")
+            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.537b6accb95e") + cfg.lockdownSeconds + SreI18n.tr("sre.auto.5b1efdd2507e"))
                     .withStyle(ChatFormatting.DARK_RED), true);
-            npc.setChatterBubble("【安全演习】车厢门暂时锁定！", 70);
+            npc.setChatterBubble(SreI18n.tr("sre.auto.9acc4bc6f60e"), 70);
             return true;
         }
 

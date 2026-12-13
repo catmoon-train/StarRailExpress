@@ -62,6 +62,24 @@ public final class BiohazardClient {
         registerNetworkReceivers();
         registerHudAndTick();
         registerInstinctHighlights();
+        registerSreRenderOverrides();
+    }
+
+    /**
+     * 生化枪自带准星与冷却音效，因此让出本模组的准星、并抑制本模组的冷却结束提示音。
+     *
+     * <p>
+     * 走 {@link ClientGameplayEvents} 扩展点而不是往本模组类里注入 mixin：
+     * 注入自有代码会让两边耦合成硬依赖，改一处签名就可能炸另一边。
+     */
+    private static void registerSreRenderOverrides() {
+        ClientGameplayEvents.ALLOW_CROSSHAIR_RENDER.register(player ->
+                !(player != null && !player.isSpectator()
+                        && player.getMainHandItem().getItem() instanceof BioGunItem));
+
+        ClientGameplayEvents.SUPPRESS_COOLDOWN_END_SOUND.register((player, current, previous) ->
+                (current != null && current.getItem() instanceof BioGunItem)
+                        || (previous != null && previous.getItem() instanceof BioGunItem));
     }
 
     private static void registerNetworkReceivers() {

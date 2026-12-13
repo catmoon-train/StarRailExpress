@@ -15,6 +15,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
 
 /** 纯客户端扩展时点；这里只定义调度规则，不包含职业、效果或活动判断。 */
 @Environment(EnvType.CLIENT)
@@ -36,8 +37,39 @@ public final class ClientGameplayEvents {
                 return fov;
             });
 
+    /**
+     * 本模组准星的渲染许可；首个 false 直接不画准星。
+     *
+     * <p>
+     * 外部玩法自带准星时用它把本模组准星让出去，避免同一个屏幕画两套准星。
+     */
+    public static final Event<CrosshairVisibility> ALLOW_CROSSHAIR_RENDER = EventFactory.createArrayBacked(
+            CrosshairVisibility.class, listeners -> player -> {
+                for (CrosshairVisibility listener : listeners) if (!listener.allow(player)) return false;
+                return true;
+            });
+
+    /**
+     * 快捷栏主手冷却结束音效的抑制；首个 true 表示本次不播音效。
+     *
+     * <p>
+     * 参数是当前主手物品与上一次记录的主手物品，两者任一命中都算抑制，
+     * 这样切帧瞬间也不会漏播或多播一次冷却结束音。
+     */
+    public static final Event<CooldownEndSound> SUPPRESS_COOLDOWN_END_SOUND = EventFactory.createArrayBacked(
+            CooldownEndSound.class, listeners -> (player, current, previous) -> {
+                for (CooldownEndSound listener : listeners) {
+                    if (listener.suppress(player, current, previous)) return true;
+                }
+                return false;
+            });
+
     @FunctionalInterface public interface HudVisibility { boolean allow(Player player); }
     @FunctionalInterface public interface WorldFov { double modify(Player player, double fov, float partial); }
+    @FunctionalInterface public interface CrosshairVisibility { boolean allow(Player player); }
+    @FunctionalInterface public interface CooldownEndSound {
+        boolean suppress(Player player, ItemStack current, ItemStack previous);
+    }
 
     /** 伪装临时实体的玩家状态复制完成后通知，不推进实体 tick。 */
     public static final Event<DisguiseStateCopied> DISGUISE_STATE_COPIED = EventFactory.createArrayBacked(

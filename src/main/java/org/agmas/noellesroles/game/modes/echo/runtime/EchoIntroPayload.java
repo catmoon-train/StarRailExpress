@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.runtime;
+import io.wifi.utils.SreI18n;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -22,8 +23,8 @@ public record EchoIntroPayload(UUID match, int totalTicks, List<Cue> cues) imple
         public Cue {
             Objects.requireNonNull(titleKey); Objects.requireNonNull(bodyKey);
             if (titleKey.isBlank() || titleKey.length() > MAX_KEY || bodyKey.length() > MAX_KEY)
-                throw new IllegalArgumentException("解说键缺失或超长");
-            if (startTick < 0 || endTick <= startTick) throw new IllegalArgumentException("解说区间非法");
+                throw new IllegalArgumentException(SreI18n.tr("sre.auto.18b96a5fca29"));
+            if (startTick < 0 || endTick <= startTick) throw new IllegalArgumentException(SreI18n.tr("sre.auto.13c70a0b6338"));
         }
     }
 
@@ -38,7 +39,7 @@ public record EchoIntroPayload(UUID match, int totalTicks, List<Cue> cues) imple
         }
     }, buf -> {
         var match = buf.readUUID(); int total = buf.readVarInt(); int size = buf.readVarInt();
-        if (total < 0 || total > 20_000 || size < 0 || size > MAX_CUES) throw new IllegalArgumentException("开局解说超限");
+        if (total < 0 || total > 20_000 || size < 0 || size > MAX_CUES) throw new IllegalArgumentException(SreI18n.tr("sre.auto.f96c11a09be1"));
         var cues = new ArrayList<Cue>(size);
         for (int n = 0; n < size; n++)
             cues.add(new Cue(buf.readUtf(MAX_KEY), buf.readUtf(MAX_KEY), buf.readVarInt(), buf.readVarInt()));
@@ -47,7 +48,7 @@ public record EchoIntroPayload(UUID match, int totalTicks, List<Cue> cues) imple
 
     public EchoIntroPayload {
         Objects.requireNonNull(match); cues = List.copyOf(cues);
-        if (totalTicks < 0 || totalTicks > 20_000 || cues.size() > MAX_CUES) throw new IllegalArgumentException("开局解说超限");
+        if (totalTicks < 0 || totalTicks > 20_000 || cues.size() > MAX_CUES) throw new IllegalArgumentException(SreI18n.tr("sre.auto.f96c11a09be1"));
     }
 
     @Override public Type<? extends CustomPacketPayload> type() { return ID; }

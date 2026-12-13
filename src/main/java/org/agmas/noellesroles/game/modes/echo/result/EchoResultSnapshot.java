@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.result;
+import io.wifi.utils.SreI18n;
 
 import org.agmas.noellesroles.game.modes.echo.state.EchoContract;
 import org.agmas.noellesroles.game.modes.echo.state.EchoFaction;
@@ -22,14 +23,14 @@ public record EchoResultSnapshot(UUID matchId, String mapId, Outcome outcome, St
         Objects.requireNonNull(outcome);
         Objects.requireNonNull(reason);
         Objects.requireNonNull(rulesHash);
-        if(!rulesHash.isEmpty() && !rulesHash.matches("[0-9a-f]{64}")) throw new IllegalArgumentException("规则摘要无效");
-        if (endedAtTick < 0) throw new IllegalArgumentException("终局时间不能为负");
+        if(!rulesHash.isEmpty() && !rulesHash.matches("[0-9a-f]{64}")) throw new IllegalArgumentException(SreI18n.tr("sre.auto.14c27dac9510"));
+        if (endedAtTick < 0) throw new IllegalArgumentException(SreI18n.tr("sre.auto.c929bca3ac67"));
         players = List.copyOf(players);
         if (players.stream().map(PlayerResult::uuid).distinct().count() != players.size()) {
-            throw new IllegalArgumentException("结算名单含重复玩家");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.e2cec9502dca"));
         }
         if (outcome == Outcome.VOID && players.stream().anyMatch(PlayerResult::hasWin)) {
-            throw new IllegalArgumentException("中止局没有正式获胜者");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.17839cfe107d"));
         }
     }
 

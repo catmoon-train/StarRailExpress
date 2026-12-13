@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.client;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.customitem.CustomThrowableEntity;
 import io.wifi.utils.client.betterrender.FakeGuiGraphics;
@@ -68,7 +69,7 @@ public final class CustomThrowableDefuseHud {
         graphics.fill(x, y, x + BAR_WIDTH, y + BAR_HEIGHT, 0xFF3A3A3A);
         graphics.fill(x, y, x + (int) (BAR_WIDTH * progress), y + BAR_HEIGHT, 0xFF66E06B);
 
-        Component text = Component.translatableWithFallback("sre.custom_item.hud.defusing", "拆除中 %.1f 秒",
+        Component text = Component.translatableWithFallback("sre.custom_item.hud.defusing", SreI18n.tr("sre.auto.4dddca9a42f9"),
                 (total - remaining) / 20.0F);
         graphics.drawCenteredString(client.font, text, graphics.guiWidth() / 2, y - 12, 0xFFFFFF);
     }

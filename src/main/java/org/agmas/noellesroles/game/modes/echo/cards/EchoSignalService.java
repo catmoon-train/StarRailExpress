@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.cards;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.api.data.RoleData;
 import net.minecraft.server.level.ServerLevel;
@@ -46,7 +47,7 @@ public final class EchoSignalService {
     }
     public void pulse(ServerPlayer receiver,ServerPlayer source,String kind) {
         if(!kind.equals("cargo_pulse") && !kind.equals("key_pulse") && !kind.equals("fault_pulse"))
-            throw new IllegalArgumentException("无效周期信号");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.db22218ed331"));
         leases.removeIf(l -> l.owner().equals(receiver.getUUID()) && l.target().equals(source.getUUID()) && l.kind().equals(kind));
         lease(receiver,source,kind,20,20,20);
         var lease=leases.getLast(); cachedSectors.put(lease,sector(receiver.getX(),receiver.getZ(),source.getX(),source.getZ()));

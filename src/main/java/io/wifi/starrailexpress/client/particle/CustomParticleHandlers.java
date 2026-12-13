@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.client.particle;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.network.packet.CustomParticleS2CPayload;
 import net.minecraft.client.Minecraft;
@@ -80,7 +81,7 @@ public final class CustomParticleHandlers {
     /** 注册一个 id 对应的客户端形状处理器。重复注册会抛错。 */
     public static void register(ResourceLocation id, Handler handler) {
         if (HANDLERS.putIfAbsent(id, handler) != null) {
-            throw new IllegalStateException("CustomParticleHandlers: id 重复注册 " + id);
+            throw new IllegalStateException(SreI18n.tr("sre.auto.307dfd5494cb") + id);
         }
     }
 

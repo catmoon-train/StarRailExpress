@@ -12,33 +12,42 @@
 
 ## 1. 总体风格定位
 
-**复古列车 / 老式车票质感**：深棕黑打底 + 米色文字 + 金色点缀。所有游戏内面板都是
-"深棕色半透明渐变背景 + 棕褐色描边 + 顶部一条浅色装饰线"的组合，文字用暖色米白系，
-重点信息用金色或阵营色。界面布局响应式（按屏幕比例计算并 clamp 上下限），滚动区域用
+**复古列车 / 老式车票质感**：深暖炭棕打底 + 黄铜色文字 + 古铜描边。所有游戏内面板都是
+"深炭棕面板底 + 1px 古铜描边"的扁平组合，文字用黄铜米色系，
+重点信息用亮黄铜或阵营色。界面布局响应式（按屏幕比例计算并 clamp 上下限），滚动区域用
 scissor 裁剪，交互元素有平滑的 hover 过渡动画。
 
 ---
 
 ## 2. 核心配色（ARGB 常量表）
 
+> **色板唯一真源**是 `io.wifi.starrailexpress.client.ui.SRETheme`（游戏内面板、主菜单、投票旅程
+> 三处色板都已改为转发到它）。下表与 `SRETheme` 一一对应：改色请改 `SRETheme` 并同步本表，
+> `UiStyleTokenTest` 会校验两者一致。**不要在绘制代码里再写死色值**，一律引用 `SRETheme` 字段。
+
 ### 2.1 基础色板（所有新界面应优先取用）
 
 | 用途 | 值 | 说明 |
 |---|---|---|
-| 面板背景（上） | `0xD81A1008` | 深棕红，半透明 |
-| 面板背景（下） | `0xD820140A` / `0xD80B1722` | 棕黑 / 偏蓝棕黑，做上下渐变 |
-| 全屏背景（上/下） | `0xF018120A` / `0xF0061018` | 更实的深棕/暗蓝黑（全屏级界面用） |
-| 面板边框 | `0xFF8B6914` | 棕褐色（BORDER） |
-| 顶部装饰线 | `0x22FFE8C0` ~ `0x33FFE8C0` | 半透明浅米色，画在面板上边缘内侧 |
-| 亮金色（强调） | `0xFFD4AF37` | GOLD：标题、hover 边框、滚动条 thumb |
-| 棕金色（次强调） | `0xFFC9A84C` | 选中行背景混色基准 |
-| 主文字 | `0xFFFFF4DC` | TEXT：浅奶油色 |
-| 标题文字 | `0xFFF5E8C8` | 浅米色 |
-| 次要文字 | `0xFF9E8B6E` | MUTED：土褐色（版本号、说明、占位符） |
-| 暗米色正文 | `0xFFC8B898` | 长段正文 |
+| 面板背景（上） | `0xFF1B1612` | 深暖炭棕（SRETheme.SURFACE_TOP） |
+| 面板背景（下 / 卡片底） | `0xFF261E18` | 暖褐炭（SRETheme.SURFACE_BOTTOM = CARD_BG） |
+| 分区底 | `0xFF201A15` | 比卡片再暗一档（SRETheme.SURFACE_BOTTOM_ALT） |
+| 全屏背景（上/下） | `0xFF1B1612` / `0xFF140F0C` | SCREEN_TOP / SCREEN_BOTTOM |
+| 面板边框 | `0xFF6B522D` | 温润古铜（SRETheme.BORDER） |
+| 顶部装饰线 | `0x00000000` | 扁平主题不再画顶部装饰线（SRETheme.DECOR_LINE） |
+| 亮黄铜（强调） | `0xFFD9A441` | GOLD：标题、hover 边框、滚动条 thumb |
+| 高亮黄铜 | `0xFFF0C878` | BRASS_BRIGHT：标题文字 / hover / 聚焦 |
+| 做旧暗黄铜 | `0xFF8A7346` | GOLD_DIM：次强调，也是选中行的混色基准 |
+| 暗哑青铜 | `0xFF4C3F30` | BRONZE：胶囊开关的「关」态轨道 |
+| 主文字 | `0xFFD9A441` | TEXT |
+| 标题文字 | `0xFFF0C878` | TITLE |
+| 次要文字 | `0xFF8A7346` | MUTED（= HINT）：版本号、说明、占位符 |
+| 介绍正文 | `0xFFFFFFFF` | BODY：纯白，保证大段介绍清晰 |
+| 卡片描边 | `0xFF463520` | CARD_BORDER：非活跃卡片 / 次级描边 |
 | 功能蓝 | `0xFF5EB7D8` | BLUE：计时、地图属性 |
 | 功能绿 | `0xFF72C17B` | GREEN：确认、场景方块 |
 | 功能红 | `0xFFE06B65` | RED：警告、错误 |
+| 功能琥珀 | `0xFFE0AD5B` | AMBER：任务方块、代币 |
 
 ### 2.2 阵营/分类色（涉及职业、阵营时使用）
 
@@ -56,11 +65,23 @@ scissor 裁剪，交互元素有平滑的 hover 过渡动画。
 
 | 状态 | 处理方式 |
 |---|---|
-| hover 高亮背景 | `0x22FFFFFF`（22% 白）或 `blendColors(底色, 主题色, 0.25F)` |
-| 选中/活跃行 | `blendColors(0xFF1A1008, 0xFFC9A84C, 0.32F)` → `blendColors(0xFF120A04, 0xFFC9A84C, 0.18F)` 渐变 |
-| hover 卡片边框 | GOLD `0xFFD4AF37`（非活跃时 `0xFF5A4530`） |
-| 行分隔线 | `0x20FFFFFF`（12% 白） |
+| hover 高亮背景 | `0x24D9A441`（黄铜 14%，SRETheme.ROW_HOVER） |
+| 选中/活跃行 | `blendColors(0xFF261E18, 0xFF8A7346, 0.30F)`（SRETheme.SELECTED_TOP = SELECTED_BOTTOM，扁平主题不做上下渐变） |
+| hover 卡片边框 | GOLD `0xFFD9A441`（非活跃时 CARD_BORDER `0xFF463520`） |
+| 行分隔线 | `0x1AD9A441`（黄铜 10%，SRETheme.ROW_SEPARATOR） |
 | 禁用 | 灰色文字 + 不响应 hover |
+
+### 2.4 胶囊开关色板
+
+开关是「所有布尔设置」的唯一表达方式，开/关两态与滑块色统一在这里：
+
+| 用途 | 值 | 说明 |
+|---|---|---|
+| 轨道（开） | `0xFFD9A441` | SRETheme.SWITCH_TRACK_ON = GOLD |
+| 轨道（开，hover） | `0xFFF0C878` | SWITCH_TRACK_ON_HOVER = BRASS_BRIGHT |
+| 轨道（关） | `0xFF4C3F30` | SWITCH_TRACK_OFF = BRONZE（暗哑青铜） |
+| 滑块 | `0xFFEDEDED` | SWITCH_KNOB：金属亮银白 |
+| 滑块暗边 | `0xFF16110D` | SWITCH_KNOB_EDGE |
 
 ---
 
@@ -86,12 +107,11 @@ public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partia
 所有新面板照抄这个模式（见`RoleIntroduceScreen` / `MapIntroduceScreen.drawPanelBg` / `RoleRotationScreen.drawPanel`）：
 
 ```java
-// 1. 上下渐变背景
-g.fillGradient(x, y, x + w, y + h, 0xD81A1008, 0xD820140A);
-// 2. 棕褐色描边
-g.renderOutline(x, y, w, h, 0xFF8B6914);
-// 3. 上边缘装饰线（内侧 1px）
-g.fill(x + 1, y + 1, x + w - 1, y + 2, 0x33FFE8C0);
+// 1. 扁面板底（纯色，不再做上下渐变）
+g.fill(x, y, x + w, y + h, SRETheme.SURFACE_TOP);
+// 2. 古铜色描边
+g.renderOutline(x, y, w, h, SRETheme.BORDER);
+// 3. 需要分隔线时用 SRETheme.ROW_SEPARATOR（不要再画顶部装饰线）
 ```
 
 双向渐变需要时用 `RoleIntroduceScreen.fillGradient2D`（四角色双线性渐变）。
@@ -117,7 +137,7 @@ g.fill(x + 1, y + 1, x + w - 1, y + 2, 0x33FFE8C0);
 - 层级：
   - 大标题：金色/米色 + **粗体**（`Component.withStyle(ChatFormatting.BOLD)`），可 `pose().scale()` 放大（约 20px 视觉高）。
   - 小节标题：`ChatFormatting.GOLD` + 粗体。
-  - 正文：TEXT / 暗米色 `0xFFC8B898`，行高 11~16px。
+  - 正文：TEXT / BODY `0xFFFFFFFF`，行高 11~16px。
   - 次要信息（ID、说明）：`ChatFormatting.GRAY` / MUTED。
   - 价格等数值：`ChatFormatting.GOLD`。
 - 分割线用 `─` 字符串 + `ChatFormatting.DARK_GRAY`。

@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.mapsystem.client;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -279,17 +280,17 @@ public final class MapEditorWorldRenderer {
         budget--;
 
         drawBillboardIfNear(mc, pose, cam, new Vec3(m.spectatorSpawnPos.x, m.spectatorSpawnPos.y + 0.9, m.spectatorSpawnPos.z),
-                "旁观者出生点", 0xFFE6A8FF);
+                SreI18n.tr("sre.auto.6568da09750c"), 0xFFE6A8FF);
         if (m.settings != null && m.settings.meetingPosition != null) {
             drawBillboardIfNear(mc, pose, cam, m.settings.meetingPosition.toVec3().add(0, 0.9, 0),
-                    "会议集合点", 0xFFFFAA55);
+                    SreI18n.tr("sre.auto.5957feabf195"), 0xFFFFAA55);
         }
 
         for (Map.Entry<Integer, MapPackageManifest.Vec3Data> e : m.roomPositions.entrySet()) {
             if (budget <= 0 || e.getValue() == null) break;
             Vec3 p = e.getValue().toVec3().add(0, 0.85, 0);
             if (p.distanceToSqr(cam) <= 42 * 42) {
-                drawBillboard(mc, pose, cam, p, "房间 #" + e.getKey(),
+                drawBillboard(mc, pose, cam, p, SreI18n.tr("sre.auto.8f9e7959d390") + e.getKey(),
                         ("room:" + e.getKey()).equals(selected) ? 0xFFFFFF55 : 0xFFFFD477);
                 budget--;
             }

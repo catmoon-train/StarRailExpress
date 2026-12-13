@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.client.gui.vscode;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.api.RoleTeam;
 import io.wifi.starrailexpress.client.render.item.CustomItemRenderer;
@@ -89,7 +90,7 @@ public final class SreVisualInspectorBuilder {
     }
 
     private record PreviewRow(String section, CustomItemData item, CustomRoleData role) implements Row {
-        @Override public String searchText() { return section + " preview 预览 颜色 贴图"; }
+        @Override public String searchText() { return section + SreI18n.tr("sre.auto.9d13d17938d0"); }
         @Override public int height() { return 48; }
     }
 
@@ -213,7 +214,7 @@ public final class SreVisualInspectorBuilder {
 
     private void buildItemRows(List<Row> out, CustomItemData d) {
         String s0 = "item_basic";
-        out.add(new SectionRow(s0, "Basic & Stack / 基础与堆叠"));
+        out.add(new SectionRow(s0, SreI18n.tr("sre.auto.cb4fb1469562")));
         out.add(new PreviewRow(s0, d, null));
         out.add(new TextRow(s0, "ID (english)", "id", () -> d.id, v -> { d.id = v.trim().toLowerCase(Locale.ROOT); changed(); }, null));
         out.add(new TextRow(s0, "Display Name", "displayName", () -> d.displayName, v -> { d.displayName = v; changed(); }, null));
@@ -228,7 +229,7 @@ public final class SreVisualInspectorBuilder {
         out.add(new ActionRow(s0, "Full Classic Form", "Open Legacy Form", () -> host.openClassicItemForm(d)));
 
         String s1 = "item_tex";
-        out.add(new SectionRow(s1, "Appearance & Hold / 材质模型与手持"));
+        out.add(new SectionRow(s1, SreI18n.tr("sre.auto.a8f1392c1591")));
         out.add(new EnumRow(s1, "Texture Mode", "textureMode", () -> d.textureMode, enumNames(CustomItemData.TextureMode.values()), v -> { d.textureMode = v; changed(); }));
         out.add(new TextRow(s1, "Pack Texture Path", "packTexturePath", () -> d.packTexturePath, v -> { d.packTexturePath = v; changed(); }, SreFieldAutocompleteOverlay.Kind.RESOURCE));
         out.add(new TextRow(s1, "Inherit Item Texture", "inheritItemTexture", () -> d.inheritItemTexture, v -> { d.inheritItemTexture = v; changed(); }, SreFieldAutocompleteOverlay.Kind.ITEM_ID));
@@ -244,7 +245,7 @@ public final class SreVisualInspectorBuilder {
         out.add(doubleRow(s1, "Hold Rotate Z", "holdRotateZ", () -> d.holdRotateZ, v -> { d.holdRotateZ = v; changed(); }));
 
         String s2 = "item_fx";
-        out.add(new SectionRow(s2, "Feedback, Mood & Coins / 音效粒子心情金币"));
+        out.add(new SectionRow(s2, SreI18n.tr("sre.auto.a0e8e7d41950")));
         out.add(new TextRow(s2, "Use Sound ID", "useSound", () -> d.useSound, v -> { d.useSound = v; changed(); }, SreFieldAutocompleteOverlay.Kind.SOUND_ID));
         out.add(floatRow(s2, "Use Sound Volume", "useSoundVolume", () -> d.useSoundVolume, v -> { d.useSoundVolume = v; changed(); }));
         out.add(floatRow(s2, "Use Sound Pitch", "useSoundPitch", () -> d.useSoundPitch, v -> { d.useSoundPitch = v; changed(); }));
@@ -255,7 +256,7 @@ public final class SreVisualInspectorBuilder {
         out.add(intRow(s2, "Coin Delta (+/-)", "coinDelta", () -> d.coinDelta, v -> { d.coinDelta = v; changed(); }));
 
         String s3 = "item_passive";
-        out.add(new SectionRow(s3, "Passive & Extra Triggers / 被动与潜行交互"));
+        out.add(new SectionRow(s3, SreI18n.tr("sre.auto.e95e687be673")));
         out.add(intRow(s3, "Hold Tick Interval", "holdTickInterval", () -> d.holdTickInterval, v -> { d.holdTickInterval = Math.max(1, v); changed(); }));
         addCommandList(out, s3, "Hold Tick Cmd", "holdTickCommands", d.holdTickCommands);
         addEffectList(out, s3, "Hold Effect", "holdEffects", d.holdEffects);
@@ -270,7 +271,7 @@ public final class SreVisualInspectorBuilder {
         addCommandList(out, s3, "Interact Cmd", "entityInteractCommands", d.entityInteractCommands);
 
         String s4 = "item_limits";
-        out.add(new SectionRow(s4, "Drop & Use Limits / 丢弃与使用限制"));
+        out.add(new SectionRow(s4, SreI18n.tr("sre.auto.b974ccf503ff")));
         out.add(new BoolRow(s4, "Can Drop Item", "canDropItem", () -> d.canDropItem, v -> { d.canDropItem = v; changed(); }));
         out.add(new TextRow(s4, "Drop Only Role", "dropOnlyRole", () -> d.dropOnlyRole, v -> { d.dropOnlyRole = v; changed(); }, SreFieldAutocompleteOverlay.Kind.ROLE_ID));
         out.add(new BoolRow(s4, "Drop On Death", "dropOnDeath", () -> d.dropOnDeath, v -> { d.dropOnDeath = v; changed(); }));
@@ -280,7 +281,7 @@ public final class SreVisualInspectorBuilder {
         out.add(new TextRow(s4, "Use Only Modifiers", "useOnlyModifiers", () -> d.useOnlyModifiers, v -> { d.useOnlyModifiers = v; changed(); }, SreFieldAutocompleteOverlay.Kind.MODIFIER_ID));
 
         String s5 = "item_kind";
-        out.add(new SectionRow(s5, "Kind Config / 当前性质设置 (" + d.kind + ")"));
+        out.add(new SectionRow(s5, SreI18n.tr("sre.auto.0eca839722e8") + d.kind + ")"));
         switch (d.kind()) {
             case BASIC -> {
                 out.add(intRow(s5, "Cooldown Ticks", "cooldownTicks", () -> d.cooldownTicks, v -> { d.cooldownTicks = Math.max(0, v); changed(); }));
@@ -364,7 +365,7 @@ public final class SreVisualInspectorBuilder {
 
     private void buildRoleRows(List<Row> out, CustomRoleData r) {
         String s0 = "role_basic";
-        out.add(new SectionRow(s0, "Identity & Team / 身份与阵营"));
+        out.add(new SectionRow(s0, SreI18n.tr("sre.auto.22a8212c6968")));
         out.add(new PreviewRow(s0, null, r));
         out.add(new TextRow(s0, "English ID", "englishId", () -> r.englishId, v -> { r.englishId = v.trim().toLowerCase(Locale.ROOT); changed(); }, null));
         out.add(new TextRow(s0, "Display Name", "displayName", () -> r.displayName, v -> { r.displayName = v; changed(); }, null));
@@ -386,17 +387,17 @@ public final class SreVisualInspectorBuilder {
                 translate("action.open_classic", "Open Classic Form"), () -> host.openClassicRoleForm(r)));
 
         String sEco = "role_economy";
-        out.add(new SectionRow(sEco, "Starting Coins & Economy / 开局金币与经济"));
-        out.add(intRow(sEco, "开局金币数 (-1=默认) / Initial Coins", "initialCoinCount", () -> r.initialCoinCount,
+        out.add(new SectionRow(sEco, SreI18n.tr("sre.auto.770df9821d3d")));
+        out.add(intRow(sEco, SreI18n.tr("sre.auto.8a046fc0ea39"), "initialCoinCount", () -> r.initialCoinCount,
                 v -> { r.initialCoinCount = v < 0 ? -1 : Mth.clamp(v, 0, 1_000_000); changed(); }));
-        out.add(new BoolRow(sEco, "显示金币 HUD / Can See Coin", "canSeeCoin", () -> r.canSeeCoin, v -> { r.canSeeCoin = v; changed(); }));
-        out.add(new TriBoolRow(sEco, "无金币系统 / No Coin System", "noCoinSystem", () -> r.noCoinSystem, v -> { r.noCoinSystem = v; changed(); }));
-        out.add(new TriBoolRow(sEco, "击杀不给金币 / No Kill Coins", "cannotEarnCoinFromKills", () -> r.cannotEarnCoinFromKills, v -> { r.cannotEarnCoinFromKills = v; changed(); }));
-        out.add(intRow(sEco, "击杀额外金币 / Neutral Kill Coin", "neutralKillCoin", () -> r.neutralKillCoin,
+        out.add(new BoolRow(sEco, SreI18n.tr("sre.auto.74d298ec7d16"), "canSeeCoin", () -> r.canSeeCoin, v -> { r.canSeeCoin = v; changed(); }));
+        out.add(new TriBoolRow(sEco, SreI18n.tr("sre.auto.2ea03c76a81c"), "noCoinSystem", () -> r.noCoinSystem, v -> { r.noCoinSystem = v; changed(); }));
+        out.add(new TriBoolRow(sEco, SreI18n.tr("sre.auto.ae6fbd3c56e9"), "cannotEarnCoinFromKills", () -> r.cannotEarnCoinFromKills, v -> { r.cannotEarnCoinFromKills = v; changed(); }));
+        out.add(intRow(sEco, SreI18n.tr("sre.auto.4f6d2cf50255"), "neutralKillCoin", () -> r.neutralKillCoin,
                 v -> { r.neutralKillCoin = Mth.clamp(v, 0, 1_000_000); changed(); }));
 
         String s1 = "role_attr";
-        out.add(new SectionRow(s1, "Attributes, Mood & Sprint / 体型属性体力心情"));
+        out.add(new SectionRow(s1, SreI18n.tr("sre.auto.0234cb17fcc2")));
         out.add(new EnumRow(s1, "Mood Type", "moodType", () -> r.moodType, new String[]{"REAL", "FAKE"}, v -> { r.moodType = v; changed(); }));
         out.add(floatRow(s1, "Max Mood", "moodMax", () -> r.moodMax, v -> { r.moodMax = Math.max(0.0F, v); changed(); }));
         out.add(doubleRow(s1, "Sprint Multiplier", "sprintMultiplier", () -> r.sprintMultiplier, v -> { r.sprintMultiplier = v; changed(); }));
@@ -407,7 +408,7 @@ public final class SreVisualInspectorBuilder {
         out.add(intRow(s1, "Bonus Virtual HP", "bonusVirtualMaxHealth", () -> r.bonusVirtualMaxHealth, v -> { r.bonusVirtualMaxHealth = Mth.clamp(v, 0, 200); changed(); }));
 
         String s2 = "role_events";
-        out.add(new SectionRow(s2, "Lifecycle & Kill Triggers / 生命周期与触发器"));
+        out.add(new SectionRow(s2, SreI18n.tr("sre.auto.1fc98baaea26")));
         addCommandList(out, s2, "On Start Cmd", "onStartCommands", r.onStartCommands);
         addCommandList(out, s2, "On Kill Cmd (<victim>)", "onKillCommands", r.onKillCommands);
         out.add(floatRow(s2, "Kill Heal Mood", "killHealMood", () -> r.killHealMood, v -> { r.killHealMood = v; changed(); }));
@@ -427,7 +428,7 @@ public final class SreVisualInspectorBuilder {
         addCommandList(out, s2, "Game End Cmd", "gameEndCommands", r.gameEndCommands);
 
         String s3 = "role_ability";
-        out.add(new SectionRow(s3, "Ability & Economy / 主动技能与消耗"));
+        out.add(new SectionRow(s3, SreI18n.tr("sre.auto.89c9d928b26c")));
         out.add(new BoolRow(s3, "Enable Ability", "enableAbility", () -> r.enableAbility, v -> { r.enableAbility = v; changed(); }));
         out.add(new TextRow(s3, "Ability Name", "abilityName", () -> r.abilityName, v -> { r.abilityName = v; changed(); }, null));
         out.add(intRow(s3, "Cooldown (s)", "abilityCooldownSeconds", () -> r.abilityCooldownSeconds, v -> { r.abilityCooldownSeconds = Math.max(0, v); changed(); }));
@@ -454,7 +455,7 @@ public final class SreVisualInspectorBuilder {
         addCommandList(out, s3, "Delayed Cmd", "abilityDelayedCommands", r.abilityDelayedCommands);
 
         String sFn = "role_functions";
-        out.add(new SectionRow(sFn, "Datapack .mcfunction Hooks / 数据包函数绑定"));
+        out.add(new SectionRow(sFn, SreI18n.tr("sre.auto.a97853d91c9b")));
         out.add(new TextRow(sFn, "On Start Fn", "onStartFunction", () -> r.onStartFunction, v -> { r.onStartFunction = v; changed(); }, SreFieldAutocompleteOverlay.Kind.FUNCTION_ID));
         out.add(new TextRow(sFn, "On Kill Fn ($(victim))", "onKillFunction", () -> r.onKillFunction, v -> { r.onKillFunction = v; changed(); }, SreFieldAutocompleteOverlay.Kind.FUNCTION_ID));
         out.add(new TextRow(sFn, "On Death Fn ($(killer))", "onDeathFunction", () -> r.onDeathFunction, v -> { r.onDeathFunction = v; changed(); }, SreFieldAutocompleteOverlay.Kind.FUNCTION_ID));
@@ -469,7 +470,7 @@ public final class SreVisualInspectorBuilder {
         out.add(new TextRow(sFn, "Game End Fn", "gameEndFunction", () -> r.gameEndFunction, v -> { r.gameEndFunction = v; changed(); }, SreFieldAutocompleteOverlay.Kind.FUNCTION_ID));
 
         String sDef = "role_defense";
-        out.add(new SectionRow(sDef, "Shields, Death Totem & Psycho / 护盾免死与疯狂"));
+        out.add(new SectionRow(sDef, SreI18n.tr("sre.auto.ab9b4e01ee8c")));
         out.add(intRow(sDef, "Initial Armor", "initialArmor", () -> r.initialArmor, v -> { r.initialArmor = Mth.clamp(v, 0, 20); changed(); }));
         out.add(new BoolRow(sDef, "Armor Visible To Bartender", "initialArmorBartenderVisible", () -> r.initialArmorBartenderVisible, v -> { r.initialArmorBartenderVisible = v; changed(); }));
         out.add(intRow(sDef, "Initial Timed Armor", "initialTimedArmor", () -> r.initialTimedArmor, v -> { r.initialTimedArmor = Mth.clamp(v, 0, 20); changed(); }));
@@ -483,7 +484,7 @@ public final class SreVisualInspectorBuilder {
         addCommandList(out, sDef, "On Psycho Over Cmd", "onPsychoOverCommands", r.onPsychoOverCommands);
 
         String sCombat = "role_combat_event";
-        out.add(new SectionRow(sCombat, "Combat, Pickup, LeftClick & RoundEvent / 战斗交互与事件"));
+        out.add(new SectionRow(sCombat, SreI18n.tr("sre.auto.ca39c3b49349")));
         out.add(new TriBoolRow(sCombat, "Can Use Gun", "canUseGun", () -> r.canUseGun, v -> { r.canUseGun = v; changed(); }));
         out.add(new TriBoolRow(sCombat, "Can Use Derringer", "canUseDerringer", () -> r.canUseDerringer, v -> { r.canUseDerringer = v; changed(); }));
         out.add(new TriBoolRow(sCombat, "Can Use Knife", "canUseKnife", () -> r.canUseKnife, v -> { r.canUseKnife = v; changed(); }));
@@ -506,11 +507,11 @@ public final class SreVisualInspectorBuilder {
         addCommandList(out, sCombat, "Round Event End Cmd", "roundEventEndCommands", r.roundEventEndCommands);
 
         String sPassives = "role_passives";
-        out.add(new SectionRow(sPassives, "Passive Modules (RolePassive) / 多被动模块"));
+        out.add(new SectionRow(sPassives, SreI18n.tr("sre.auto.85529d110a44")));
         addPassiveList(out, sPassives, r.passiveModules);
 
         String s4 = "role_adv";
-        out.add(new SectionRow(s4, "Flags, Immunity & Spawn / 能力开关与生成"));
+        out.add(new SectionRow(s4, SreI18n.tr("sre.auto.8259540600b3")));
         out.add(new BoolRow(s4, "Can See Time", "canSeeTime", () -> r.canSeeTime, v -> { r.canSeeTime = v; changed(); }));
         out.add(new BoolRow(s4, "Can Use Instinct", "canUseInstinct", () -> r.canUseInstinct, v -> { r.canUseInstinct = v; changed(); }));
         out.add(new TriBoolRow(s4, "Pick Up Revolver", "ableToPickUpRevolver", () -> r.ableToPickUpRevolver, v -> { r.ableToPickUpRevolver = v; changed(); }));

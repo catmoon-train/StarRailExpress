@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.utils;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.util.ParticleFx;
@@ -110,7 +111,7 @@ public class WheelchairEffectBlockHandler {
         // 发送消息
         if (player != null) {
             player.displayClientMessage(
-                    Component.literal("绿宝石块加速！")
+                    Component.literal(SreI18n.tr("sre.auto.68a1d035aba0"))
                             .withStyle(net.minecraft.ChatFormatting.GREEN, net.minecraft.ChatFormatting.BOLD),
                     true);
         }
@@ -137,7 +138,7 @@ public class WheelchairEffectBlockHandler {
 
         // 发送消息
         player.displayClientMessage(
-                Component.literal("煤炭块减速！")
+                Component.literal(SreI18n.tr("sre.auto.84c800f8541e"))
                         .withStyle(net.minecraft.ChatFormatting.GRAY),
                 true);
     }
@@ -162,7 +163,7 @@ public class WheelchairEffectBlockHandler {
 
             // 发送消息
             player.displayClientMessage(
-                    Component.literal("铁块修复耐久：" + previousDurability + " → " + wheelchair.durability / 20 + "/60")
+                    Component.literal(SreI18n.tr("sre.auto.bb98dd26f26e") + previousDurability + " → " + wheelchair.durability / 20 + "/60")
                             .withStyle(net.minecraft.ChatFormatting.WHITE),
                     true);
         }
@@ -193,7 +194,7 @@ public class WheelchairEffectBlockHandler {
 
         // 发送消息
         player.displayClientMessage(
-                Component.literal("红石块瘫痪！3 秒内无法移动！")
+                Component.literal(SreI18n.tr("sre.auto.0bf75c57a387"))
                         .withStyle(net.minecraft.ChatFormatting.RED, net.minecraft.ChatFormatting.BOLD),
                 true);
     }

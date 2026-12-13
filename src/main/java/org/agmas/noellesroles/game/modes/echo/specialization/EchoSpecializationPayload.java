@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.specialization;
+import io.wifi.utils.SreI18n;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -15,7 +16,7 @@ public record EchoSpecializationPayload(UUID match, EchoFaction faction, String 
     public record Option(String id, String nameKey, String descKey) {
         public Option {
             Objects.requireNonNull(id); Objects.requireNonNull(nameKey); Objects.requireNonNull(descKey);
-            if (id.length() > 32 || nameKey.length() > 64 || descKey.length() > 64) throw new IllegalArgumentException("无效专长选项");
+            if (id.length() > 32 || nameKey.length() > 64 || descKey.length() > 64) throw new IllegalArgumentException(SreI18n.tr("sre.auto.81fb1c9f659e"));
         }
     }
 
@@ -28,7 +29,7 @@ public record EchoSpecializationPayload(UUID match, EchoFaction faction, String 
     }, b -> {
         var match = b.readUUID(); var faction = b.readEnum(EchoFaction.class); var contract = b.readUtf(32);
         long deadline = b.readVarLong(); int size = b.readVarInt();
-        if (size < 0 || size > 2) throw new IllegalArgumentException("专长候选数量超限");
+        if (size < 0 || size > 2) throw new IllegalArgumentException(SreI18n.tr("sre.auto.b5f5adcafae8"));
         var options = new ArrayList<Option>(size);
         for (int n = 0; n < size; n++) options.add(new Option(b.readUtf(32), b.readUtf(64), b.readUtf(64)));
         return new EchoSpecializationPayload(match, faction, contract, deadline, options, b.readUtf(32), b.readBoolean());
@@ -45,7 +46,7 @@ public record EchoSpecializationPayload(UUID match, EchoFaction faction, String 
         Objects.requireNonNull(match); Objects.requireNonNull(faction); Objects.requireNonNull(options); Objects.requireNonNull(selected);
         contract = contract == null ? "" : contract;
         options = List.copyOf(options);
-        if (deadline < 0 || options.size() > 2) throw new IllegalArgumentException("无效专长快照");
+        if (deadline < 0 || options.size() > 2) throw new IllegalArgumentException(SreI18n.tr("sre.auto.558629a7a402"));
     }
 
     @Override public Type<? extends CustomPacketPayload> type() { return ID; }

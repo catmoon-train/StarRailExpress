@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.inventory;
+import io.wifi.utils.SreI18n;
 
 import java.util.*;
 
@@ -10,18 +11,18 @@ public final class EchoResourceLedger {
             Objects.requireNonNull(kind);
             if (kind == Kind.INVENTORY || kind == Kind.CARGO) {
                 if (owner == null || slot < 0 || slot >= (kind == Kind.INVENTORY ? 6 : 4) || reference != null) {
-                    throw new IllegalArgumentException("无效玩家资源位置");
+                    throw new IllegalArgumentException(SreI18n.tr("sre.auto.a3b8052f063c"));
                 }
-            } else if (slot != -1) throw new IllegalArgumentException("非玩家容器不含槽号");
+            } else if (slot != -1) throw new IllegalArgumentException(SreI18n.tr("sre.auto.765d8e916a85"));
             if ((kind == Kind.GROUND || kind == Kind.OFFER || kind == Kind.PENDING_DELIVERY) && reference == null) {
-                throw new IllegalArgumentException("临时容器缺少引用ID");
+                throw new IllegalArgumentException(SreI18n.tr("sre.auto.a05147cb6775"));
             }
             if ((kind == Kind.GROUND || kind == Kind.PENDING_DELIVERY) && owner != null
                     || kind == Kind.OFFER && owner == null) {
-                throw new IllegalArgumentException("临时容器所有者字段不匹配");
+                throw new IllegalArgumentException(SreI18n.tr("sre.auto.33ce081e5b09"));
             }
             if ((kind == Kind.CONSUMED || kind == Kind.RECYCLED) && (owner != null || reference != null)) {
-                throw new IllegalArgumentException("终态不保留容器所有者");
+                throw new IllegalArgumentException(SreI18n.tr("sre.auto.56b1b28d30b5"));
             }
         }
         public boolean terminal() { return kind == Kind.CONSUMED || kind == Kind.RECYCLED; }
@@ -46,7 +47,7 @@ public final class EchoResourceLedger {
         requireMatch(match);
         Objects.requireNonNull(instanceId);
         Objects.requireNonNull(location);
-        if (location.terminal() || locations.containsKey(instanceId)) throw new IllegalStateException("实例重复或初始位置非法");
+        if (location.terminal() || locations.containsKey(instanceId)) throw new IllegalStateException(SreI18n.tr("sre.auto.c46f56e08f71"));
         Map<UUID, Location> plan = new LinkedHashMap<>(locations);
         plan.put(instanceId, location);
         validateOccupancy(plan);
@@ -68,13 +69,13 @@ public final class EchoResourceLedger {
         for (Move move : copy) {
             Location current = locations.get(move.instanceId());
             if (!touched.add(move.instanceId()) || current == null || current.terminal() || !current.equals(move.expected())) {
-                throw new IllegalStateException("实例位置冲突、重复移动或终态不可复活");
+                throw new IllegalStateException(SreI18n.tr("sre.auto.506c1ae6cd72"));
             }
             plan.put(move.instanceId(), move.destination());
         }
         for(var entry:created.entrySet()) {
             if(entry.getKey()==null || entry.getValue()==null || entry.getValue().terminal() || plan.containsKey(entry.getKey()))
-                throw new IllegalStateException("新实例重复或初始位置非法");
+                throw new IllegalStateException(SreI18n.tr("sre.auto.d4b1b8c2dc61"));
             plan.put(entry.getKey(),entry.getValue());
         }
         validateOccupancy(plan);
@@ -83,7 +84,7 @@ public final class EchoResourceLedger {
     }
 
     private void requireMatch(UUID match) {
-        if (!matchId.equals(match)) throw new IllegalArgumentException("资源不属于此对局");
+        if (!matchId.equals(match)) throw new IllegalArgumentException(SreI18n.tr("sre.auto.5326af80f285"));
     }
 
     private static void validateOccupancy(Map<UUID, Location> plan) {
@@ -92,7 +93,7 @@ public final class EchoResourceLedger {
             if (location.terminal()) continue;
             int capacity = location.kind() == Kind.INVENTORY ? 2 : 1;
             // 同格两包在库存服务校验品质/种类；台账只保存两个独立实例的容器引用。
-            if (occupancy.merge(location, 1, Integer::sum) > capacity) throw new IllegalStateException("目标容器容量冲突");
+            if (occupancy.merge(location, 1, Integer::sum) > capacity) throw new IllegalStateException(SreI18n.tr("sre.auto.c7d384c51f65"));
         }
     }
 }

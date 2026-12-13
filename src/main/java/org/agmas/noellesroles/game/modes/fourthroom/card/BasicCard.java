@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.game.modes.fourthroom.card;
+import io.wifi.utils.SreI18n;
 
 import org.agmas.noellesroles.game.modes.fourthroom.game.FourthRoomGameManager;
 import org.jetbrains.annotations.Nullable;
@@ -69,10 +70,10 @@ public enum BasicCard implements Card {
         public boolean play(FourthRoomGameManager manager, UUID playerId, @Nullable UUID targetId, CardInstance instance) {
             if (manager.hasCardInHand(targetId, "veto")) {
                 manager.removeCardFromHand(targetId, "veto");
-                manager.logPlayerRoomAction(playerId, "card", "否决", "被否决抵消", manager.playerName(targetId), "");
+                manager.logPlayerRoomAction(playerId, "card", SreI18n.tr("sre.auto.9cf8d0e6afeb"), SreI18n.tr("sre.auto.3b3aa15e5394"), manager.playerName(targetId), "");
             } else {
                 manager.drawCards(targetId, 1, false);
-                manager.logPlayerRoomAction(playerId, "card", "否决", "强制摸牌", manager.playerName(targetId), "");
+                manager.logPlayerRoomAction(playerId, "card", SreI18n.tr("sre.auto.9cf8d0e6afeb"), SreI18n.tr("sre.auto.0c25aba263fb"), manager.playerName(targetId), "");
             }
             return true;
         }

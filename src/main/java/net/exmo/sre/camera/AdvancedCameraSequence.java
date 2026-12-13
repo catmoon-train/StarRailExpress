@@ -14,6 +14,7 @@
  */
 
 package net.exmo.sre.camera;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.*;
 import net.minecraft.world.phys.Vec3;
@@ -93,25 +94,25 @@ public final class AdvancedCameraSequence {
         } else if (root.isJsonObject()) {
             JsonObject obj = root.getAsJsonObject();
             if (!obj.has("nodes") || !obj.get("nodes").isJsonArray()) {
-                throw new JsonParseException("轨道 JSON 缺少 \"nodes\" 数组");
+                throw new JsonParseException(SreI18n.tr("sre.auto.638841683f69"));
             }
             nodesArray = obj.getAsJsonArray("nodes");
             blackBars = getBool(obj, "blackBars", true);
             restore = getBool(obj, "restore", true);
             loop = getBool(obj, "loop", false);
         } else {
-            throw new JsonParseException("轨道 JSON 必须是对象或数组");
+            throw new JsonParseException(SreI18n.tr("sre.auto.31307d00aa48"));
         }
 
         List<AdvancedCameraNode> nodes = new ArrayList<>();
         for (JsonElement element : nodesArray) {
             if (!element.isJsonObject()) {
-                throw new JsonParseException("节点必须是 JSON 对象");
+                throw new JsonParseException(SreI18n.tr("sre.auto.7be329950439"));
             }
             nodes.add(parseNode(element.getAsJsonObject()));
         }
         if (nodes.isEmpty()) {
-            throw new JsonParseException("轨道至少需要一个节点");
+            throw new JsonParseException(SreI18n.tr("sre.auto.531cb6a6d417"));
         }
         return new AdvancedCameraSequence(nodes, blackBars, restore, loop);
     }
@@ -136,7 +137,7 @@ public final class AdvancedCameraSequence {
         if (element.isJsonArray()) {
             JsonArray array = element.getAsJsonArray();
             if (array.size() != 3) {
-                throw new JsonParseException("\"" + key + "\" 数组必须包含 3 个数字 [x, y, z]");
+                throw new JsonParseException("\"" + key + SreI18n.tr("sre.auto.33d78e460636"));
             }
             return new Vec3(array.get(0).getAsDouble(), array.get(1).getAsDouble(), array.get(2).getAsDouble());
         }
@@ -144,7 +145,7 @@ public final class AdvancedCameraSequence {
             JsonObject vecObj = element.getAsJsonObject();
             return new Vec3(vecObj.get("x").getAsDouble(), vecObj.get("y").getAsDouble(), vecObj.get("z").getAsDouble());
         }
-        throw new JsonParseException("\"" + key + "\" 必须是 [x,y,z] 数组或 {x,y,z} 对象");
+        throw new JsonParseException("\"" + key + SreI18n.tr("sre.auto.b7f7db966178"));
     }
 
     private static boolean getBool(JsonObject obj, String key, boolean def) {

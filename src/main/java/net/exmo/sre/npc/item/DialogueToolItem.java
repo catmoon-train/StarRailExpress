@@ -1,4 +1,5 @@
 package net.exmo.sre.npc.item;
+import io.wifi.utils.SreI18n;
 
 import net.exmo.sre.npc.network.NpcPayloads;
 import net.minecraft.ChatFormatting;
@@ -37,6 +38,6 @@ public class DialogueToolItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.literal("右键打开服务端对话编辑器").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.literal(SreI18n.tr("sre.auto.23fcd823c42d")).withStyle(ChatFormatting.GRAY));
     }
 }

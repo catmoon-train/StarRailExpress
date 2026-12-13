@@ -1,4 +1,5 @@
 package net.exmo.sre.npc.patch;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.cca.SREPlayerMinigameTaskComponent;
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
@@ -33,7 +34,7 @@ public final class BountyModule implements NpcModule {
 
     @Override
     public String displayName() {
-        return "悬赏委托";
+        return SreI18n.tr("sre.auto.833f39a7890d");
     }
 
     @Override
@@ -80,7 +81,7 @@ public final class BountyModule implements NpcModule {
                         PlayerBodyEntity.class, sp.getBoundingBox().inflate(8.0)).isEmpty();
                 if (nearBody) {
                     c.corpseObserved = true;
-                    sp.displayClientMessage(Component.literal("【委托更新】已完成现场遗体目击核实，请返回向委托官复命！")
+                    sp.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.cb23b969fa1d"))
                             .withStyle(ChatFormatting.GREEN), true);
                 }
             }
@@ -93,11 +94,11 @@ public final class BountyModule implements NpcModule {
         int claims = npc.getModulePlayerCount(COUNT_CLAIMS, player.getUUID());
         SreNpcEntity.BountyContract active = npc.getActiveBounty(player.getUUID());
         if (active != null) {
-            notes.add("进行中的委托：" + describeContract(player, cfg, active));
+            notes.add(SreI18n.tr("sre.auto.9b4157e5c362") + describeContract(player, cfg, active));
         } else if (claims >= cfg.maxClaimsPerPlayer) {
-            notes.add("你已完成本局全部 " + cfg.maxClaimsPerPlayer + " 次巡查委托。");
+            notes.add(SreI18n.tr("sre.auto.c46a24e11e28") + cfg.maxClaimsPerPlayer + SreI18n.tr("sre.auto.c3b10c59e551"));
         } else {
-            notes.add("列车巡查悬赏开放接取（剩余可领奖次数 " + (cfg.maxClaimsPerPlayer - claims) + "，奖励 " + cfg.rewardCoins + " 金币）。");
+            notes.add(SreI18n.tr("sre.auto.131cd2d1d1ed") + (cfg.maxClaimsPerPlayer - claims) + SreI18n.tr("sre.auto.556a2b0c663a") + cfg.rewardCoins + SreI18n.tr("sre.auto.42c8b3c87438"));
         }
     }
 
@@ -107,20 +108,20 @@ public final class BountyModule implements NpcModule {
         SreNpcEntity.BountyContract active = npc.getActiveBounty(player.getUUID());
         if (active == null) {
             ChatDialogueData.DialogueChoice accept = new ChatDialogueData.DialogueChoice();
-            accept.text = "接取列车巡查委托（完成奖励 +" + cfg.rewardCoins + " 金币"
-                    + (cfg.bonusMinigameTokens > 0 ? " +" + cfg.bonusMinigameTokens + "游戏币" : "") + "）";
+            accept.text = SreI18n.tr("sre.auto.dfe0676df457") + cfg.rewardCoins + SreI18n.tr("sre.auto.cab4fc466514")
+                    + (cfg.bonusMinigameTokens > 0 ? " +" + cfg.bonusMinigameTokens + SreI18n.tr("sre.auto.a10045108b54") : "") + "）";
             accept.costCoins = 0;
             accept.actionType = "BOUNTY_ACCEPT";
             accept.nextLine = 0;
-            accept.failLine = "当前无法接取委托！";
+            accept.failLine = SreI18n.tr("sre.auto.7f40cc6a37ff");
             out.add(accept);
         } else {
             ChatDialogueData.DialogueChoice claim = new ChatDialogueData.DialogueChoice();
-            claim.text = "交付巡查委托（领取 +" + cfg.rewardCoins + " 金币）";
+            claim.text = SreI18n.tr("sre.auto.68992ff01bce") + cfg.rewardCoins + SreI18n.tr("sre.auto.26f3fc9d9505");
             claim.costCoins = 0;
             claim.actionType = "BOUNTY_CLAIM";
             claim.nextLine = 0;
-            claim.failLine = "委托尚未达成目标！";
+            claim.failLine = SreI18n.tr("sre.auto.298d882860c8");
             out.add(claim);
         }
     }
@@ -128,24 +129,24 @@ public final class BountyModule implements NpcModule {
     @Override
     public ActionCheck checkAction(SreNpcEntity npc, ServerPlayer player, String actionType, String actionArg) {
         NpcConfigData.BountyModuleConfig cfg = npc.getConfig().bounty;
-        if (!cfg.enabled) return new ActionCheck(false, "模块未启用");
+        if (!cfg.enabled) return new ActionCheck(false, SreI18n.tr("sre.auto.ec27e8b36fcc"));
 
         if ("BOUNTY_ACCEPT".equals(actionType)) {
             if (npc.getActiveBounty(player.getUUID()) != null) {
-                return new ActionCheck(false, "已有进行中委托");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.0dde9ab071b3"));
             }
             if (npc.getModulePlayerCount(COUNT_CLAIMS, player.getUUID()) >= cfg.maxClaimsPerPlayer) {
-                return new ActionCheck(false, "本局委托次数已满");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.d176efd9a695"));
             }
             if (!cfg.allowTaskBounty && !cfg.allowSurviveBounty && !cfg.allowCorpseReportBounty) {
-                return new ActionCheck(false, "未配置可用委托类型");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.58c6551a7e7f"));
             }
             return ActionCheck.OK;
         }
 
         if ("BOUNTY_CLAIM".equals(actionType)) {
             SreNpcEntity.BountyContract active = npc.getActiveBounty(player.getUUID());
-            if (active == null) return new ActionCheck(false, "尚未接取委托");
+            if (active == null) return new ActionCheck(false, SreI18n.tr("sre.auto.ca6a7a98d7a7"));
             String missing = checkCompletionFailure(player, cfg, active);
             if (!missing.isEmpty()) {
                 return new ActionCheck(false, missing);
@@ -171,9 +172,9 @@ public final class BountyModule implements NpcModule {
                     type, now, taskComp.taskStreak, taskComp.tasks.size());
             npc.setActiveBounty(player.getUUID(), contract);
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 0.85F, 1.15F);
-            player.displayClientMessage(Component.literal("已接取委托：" + describeContract(player, cfg, contract))
+            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.801218ccc207") + describeContract(player, cfg, contract))
                     .withStyle(ChatFormatting.GOLD), false);
-            npc.setChatterBubble("祝你顺利完成巡查，安全第一！", 60);
+            npc.setChatterBubble(SreI18n.tr("sre.auto.2031bb3d0c3d"), 60);
             return true;
         }
 
@@ -190,10 +191,10 @@ public final class BountyModule implements NpcModule {
                 SREPlayerMinigameTaskComponent.KEY.get(player).addTokens(cfg.bonusMinigameTokens);
             }
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.85F, 1.3F);
-            player.displayClientMessage(Component.literal("【委托达成】领取赏金 +" + cfg.rewardCoins + " 金币"
-                    + (cfg.bonusMinigameTokens > 0 ? "、+" + cfg.bonusMinigameTokens + " 游戏币" : "") + "！")
+            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.27407160c8a5") + cfg.rewardCoins + SreI18n.tr("sre.auto.cab4fc466514")
+                    + (cfg.bonusMinigameTokens > 0 ? "、+" + cfg.bonusMinigameTokens + SreI18n.tr("sre.auto.51d001ec95a5") : "") + "！")
                     .withStyle(ChatFormatting.GREEN), false);
-            npc.setChatterBubble("干得漂亮，这是你的酬劳！", 60);
+            npc.setChatterBubble(SreI18n.tr("sre.auto.64e7a44ae73c"), 60);
             return true;
         }
 
@@ -221,16 +222,16 @@ public final class BountyModule implements NpcModule {
         return switch (c.type) {
             case "FINISH_TASK" -> {
                 int curStreak = SREPlayerTaskComponent.KEY.get(player).taskStreak;
-                yield curStreak > c.baselineStreak ? "" : "需先完成1项列车任务";
+                yield curStreak > c.baselineStreak ? "" : SreI18n.tr("sre.auto.0eddebf927d5");
             }
-            case "REPORT_CORPSE" -> c.corpseObserved ? "" : "需先实地靠近8格核实遗体";
+            case "REPORT_CORPSE" -> c.corpseObserved ? "" : SreI18n.tr("sre.auto.3e5c6bb35212");
             default -> {
                 long needTicks = cfg.surviveSeconds * 20L;
                 if (elapsedTicks < needTicks) {
-                    yield "还需巡查存活 " + ((needTicks - elapsedTicks + 19) / 20) + "s";
+                    yield SreI18n.tr("sre.auto.80fcaf1c83bd") + ((needTicks - elapsedTicks + 19) / 20) + "s";
                 }
                 if (c.maxDistSqReached < cfg.minTravelDistance * cfg.minTravelDistance) {
-                    yield "需离开至少 " + String.format("%.0f", cfg.minTravelDistance) + " 格巡查";
+                    yield SreI18n.tr("sre.auto.a1a78cc8b16f") + String.format("%.0f", cfg.minTravelDistance) + SreI18n.tr("sre.auto.514fb156ecd9");
                 }
                 yield "";
             }
@@ -242,13 +243,13 @@ public final class BountyModule implements NpcModule {
         return switch (c.type) {
             case "FINISH_TASK" -> {
                 boolean ok = SREPlayerTaskComponent.KEY.get(player).taskStreak > c.baselineStreak;
-                yield "完成 1 项列车常规/小游戏任务（" + (ok ? "已达成，可交付" : "待完成") + "）";
+                yield SreI18n.tr("sre.auto.bbdec2e11068") + (ok ? SreI18n.tr("sre.auto.73f5176b931b") : SreI18n.tr("sre.auto.ab0918915f89")) + "）";
             }
-            case "REPORT_CORPSE" -> "前往现场勘查核实遗体后返回汇报（" + (c.corpseObserved ? "已核实，可交付" : "未核实") + "）";
+            case "REPORT_CORPSE" -> SreI18n.tr("sre.auto.a4f979cce1f3") + (c.corpseObserved ? SreI18n.tr("sre.auto.04115c52ea20") : SreI18n.tr("sre.auto.4b0f7f8e8896")) + "）";
             default -> {
                 long elapsedSec = Math.max(0L, player.serverLevel().getGameTime() - c.acceptedAtTick) / 20L;
                 double dist = Math.sqrt(c.maxDistSqReached);
-                yield String.format("外出巡查≥%.0f米并存活%d秒（当前 %.0f米 / %d秒）",
+                yield String.format(SreI18n.tr("sre.auto.8a4edc7af7ba"),
                         cfg.minTravelDistance, cfg.surviveSeconds, dist, elapsedSec);
             }
         };

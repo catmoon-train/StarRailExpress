@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.mapsystem.editor;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -63,7 +64,7 @@ public final class MapEditSession {
 
     public net.minecraft.world.level.levelgen.structure.BoundingBox terrainBox(String dimension) {
         if (!dimension.equals(terrainDimension) || terrainSize == null || terrainOrigin == null)
-            throw new IllegalStateException("地图方块范围未核实，请先用方块选区确认打包范围");
+            throw new IllegalStateException(SreI18n.tr("sre.auto.835db685c0f0"));
         return io.wifi.starrailexpress.mapsystem.MapTerrain.bounds(terrainOrigin.toBlockPos(), terrainSize.x, terrainSize.y, terrainSize.z);
     }
 

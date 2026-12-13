@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.network.cy.client;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -308,7 +309,7 @@ public class DataAccessClient {
                     DataPacket errorPacket = new DataPacket();
                     errorPacket.setType(DataPacket.PacketType.ERROR);
                     errorPacket.setStatusCode(500);
-                    errorPacket.setMessage("服务器响应格式错误: " + line);
+                    errorPacket.setMessage(SreI18n.tr("sre.auto.955d710adfd1") + line);
                     errorPacket.setData(line);
                     return errorPacket;
                 }
@@ -416,7 +417,7 @@ public class DataAccessClient {
      * @param args 命令行参数
      */
     public static void main(String[] args) {
-        System.out.println("=== ServerDataLink 客户端测试 ===");
+        System.out.println(SreI18n.tr("sre.auto.48cc239121b7"));
         
         // 默认连接参数
         String host = "127.0.0.1";
@@ -428,80 +429,80 @@ public class DataAccessClient {
             try {
                 port = Integer.parseInt(args[1]);
             } catch (NumberFormatException e) {
-                System.err.println("端口号格式错误，使用默认端口: " + port);
+                System.err.println(SreI18n.tr("sre.auto.3bf734551b5f") + port);
             }
         }
         
-        System.out.println("连接地址: " + host + ":" + port);
+        System.out.println(SreI18n.tr("sre.auto.ec8b48b017d5") + host + ":" + port);
         
         // 创建客户端实例
         DataAccessClient client = new DataAccessClient(host, port);
         
         try {
             // 连接到服务器
-            System.out.println("正在连接到服务器...");
+            System.out.println(SreI18n.tr("sre.auto.ca99229278ab"));
             if (!client.connect()) {
-                System.err.println("连接失败！请检查服务器是否正在运行。");
+                System.err.println(SreI18n.tr("sre.auto.a9831f1d8ddc"));
                 return;
             }
-            System.out.println("✓ 连接成功");
+            System.out.println(SreI18n.tr("sre.auto.9beb353b013e"));
             
             // 身份认证
-            System.out.println("正在进行身份认证...");
+            System.out.println(SreI18n.tr("sre.auto.2a1f2aa6acb2"));
             if (!client.authenticate()) {
-                System.err.println("身份认证失败！");
+                System.err.println(SreI18n.tr("sre.auto.a40c9d24749f"));
                 client.disconnect();
                 return;
             }
-            System.out.println("✓ 身份认证成功");
+            System.out.println(SreI18n.tr("sre.auto.578d8c74c027"));
             
             // 发送心跳测试
-            System.out.println("发送心跳包...");
+            System.out.println(SreI18n.tr("sre.auto.713147efec3b"));
             if (client.heartbeat()) {
-                System.out.println("✓ 心跳响应正常");
+                System.out.println(SreI18n.tr("sre.auto.fbe4471b0cf7"));
             } else {
-                System.out.println("✗ 心跳无响应");
+                System.out.println(SreI18n.tr("sre.auto.6f009dd0502d"));
             }
             
             // 获取配置信息
-            System.out.println("获取服务器配置...");
+            System.out.println(SreI18n.tr("sre.auto.d4fbd7a2b3fc"));
             String config = client.getConfig();
             if (config != null) {
-                System.out.println("✓ 配置获取成功");
-                System.out.println("配置内容: " + config);
+                System.out.println(SreI18n.tr("sre.auto.f753d470bd78"));
+                System.out.println(SreI18n.tr("sre.auto.f22f58199614") + config);
             } else {
-                System.out.println("✗ 配置获取失败");
+                System.out.println(SreI18n.tr("sre.auto.377a0ab9b7fd"));
             }
             
             // 获取玩家列表
-            System.out.println("获取玩家列表...");
+            System.out.println(SreI18n.tr("sre.auto.b911383b3321"));
             String playerList = client.getPlayerList();
             if (playerList != null) {
-                System.out.println("✓ 玩家列表获取成功");
-                System.out.println("玩家列表: " + playerList);
+                System.out.println(SreI18n.tr("sre.auto.646bc913fbdc"));
+                System.out.println(SreI18n.tr("sre.auto.95a5b4ad8d2e") + playerList);
             } else {
-                System.out.println("✗ 玩家列表获取失败");
+                System.out.println(SreI18n.tr("sre.auto.f20f27747f0a"));
             }
             
             // 获取服务器列表
-            System.out.println("获取服务器列表...");
+            System.out.println(SreI18n.tr("sre.auto.f9be30c4c94c"));
             String serverList = client.getServerList();
             if (serverList != null) {
-                System.out.println("✓ 服务器列表获取成功");
-                System.out.println("服务器列表: " + serverList);
+                System.out.println(SreI18n.tr("sre.auto.a5c4a4a42be7"));
+                System.out.println(SreI18n.tr("sre.auto.ea2d664db8e9") + serverList);
             } else {
-                System.out.println("✗ 服务器列表获取失败");
+                System.out.println(SreI18n.tr("sre.auto.8c0070db4e0a"));
             }
             
-            System.out.println("\n=== 测试完成 ===");
+            System.out.println(SreI18n.tr("sre.auto.3d869a7cf167"));
             
         } catch (Exception e) {
-            System.err.println("测试过程中发生错误: " + e.getMessage());
+            System.err.println(SreI18n.tr("sre.auto.071ef2df037a") + e.getMessage());
             e.printStackTrace();
         } finally {
             // 断开连接
             client.disconnect();
-            System.out.println("已断开连接");
+            System.out.println(SreI18n.tr("sre.auto.264d03b3e36c"));
         }
     }
 }

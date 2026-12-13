@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.api.NormalRole;
 import io.wifi.starrailexpress.api.SRERole;
@@ -67,7 +68,7 @@ public final class EchoRoles {
 
     public static SRERole get(EchoFaction faction) {
         SRERole role = ROLES.get(faction);
-        if (role == null) throw new IllegalStateException("回声身份尚未注册");
+        if (role == null) throw new IllegalStateException(SreI18n.tr("sre.auto.68c75501aeb6"));
         return role;
     }
 }

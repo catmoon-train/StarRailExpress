@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.pet;
+import io.wifi.utils.SreI18n;
 
 /**
  * 一种随从的运动手感参数。
@@ -68,23 +69,23 @@ public record PetMotionProfile(Kind kind, float orbitRadius, float hoverHeight, 
 
     public PetMotionProfile {
         if (kind == null) {
-            throw new IllegalArgumentException("kind 不能为 null");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.708bc4e33842"));
         }
         if (!Float.isFinite(orbitRadius) || orbitRadius < 0.0F) {
-            throw new IllegalArgumentException("orbitRadius 必须是有限非负数: " + orbitRadius);
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.6fb2102dbfe4") + orbitRadius);
         }
         if (!Float.isFinite(hoverHeight)) {
-            throw new IllegalArgumentException("hoverHeight 必须是有限数: " + hoverHeight);
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.50c99fc01e7e") + hoverHeight);
         }
         if (!Float.isFinite(stiffness) || stiffness <= 0.0F) {
-            throw new IllegalArgumentException("stiffness 必须是有限正数: " + stiffness);
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.5d1d87c999d5") + stiffness);
         }
         if (!Float.isFinite(bobAmplitude) || bobAmplitude < 0.0F) {
-            throw new IllegalArgumentException("bobAmplitude 必须是有限非负数: " + bobAmplitude);
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.301909fab23b") + bobAmplitude);
         }
         // 环绕半径本身就不该越过硬钳制距离，否则随从会一直贴着钳制边界抖动
         if (orbitRadius > MAX_DISTANCE) {
-            throw new IllegalArgumentException("orbitRadius 不能超过 " + MAX_DISTANCE + ": " + orbitRadius);
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.dae11d417069") + MAX_DISTANCE + ": " + orbitRadius);
         }
     }
 

@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.settlement;
+import io.wifi.utils.SreI18n;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -58,10 +59,10 @@ public final class SettlementTerrains {
      */
     public static void register(String skinId, Terrain terrain) {
         if (skinId == null || skinId.isBlank()) {
-            throw new IllegalArgumentException("地形皮肤必须有非空 id");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.d0b1ad604ae8"));
         }
         if (terrain == null) {
-            throw new IllegalArgumentException("地形不能为 null: " + skinId);
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.6482260ca9d6") + skinId);
         }
         TERRAINS.put(skinId, terrain);
     }

@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.mapsystem.client;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.client.ui.SRETheme;
 import io.wifi.starrailexpress.client.ui.UiSurface;
@@ -48,30 +49,30 @@ public final class MapEditorHud {
 
         List<Line> lines = new ArrayList<>();
         String dirtyTag = (st.dirtyMeta() || st.dirtyBlocks())
-                ? ("● 未保存" + (st.dirtyBlocks() ? " (方块+" + st.dirtyBlockCount() + ")" : ""))
-                : "✓ 已保存";
-        lines.add(new Line("地图编辑模式 · " + st.mapId() + "  " + dirtyTag,
+                ? (SreI18n.tr("sre.auto.dfd56c876d3c") + (st.dirtyBlocks() ? SreI18n.tr("sre.auto.ce9703170a88") + st.dirtyBlockCount() + ")" : ""))
+                : SreI18n.tr("sre.auto.d06e79cedc53");
+        lines.add(new Line(SreI18n.tr("sre.auto.c19e052ab6c0") + st.mapId() + "  " + dirtyTag,
                 (st.dirtyMeta() || st.dirtyBlocks()) ? 0xFFFFCC55 : SRETheme.GREEN));
 
-        lines.add(new Line(String.format(Locale.ROOT, "原点: (%d, %d, %d)  |  撤回 %d / 重做 %d",
+        lines.add(new Line(String.format(Locale.ROOT, SreI18n.tr("sre.auto.de039f02678a"),
                 st.origin().getX(), st.origin().getY(), st.origin().getZ(), st.undoCount(), st.redoCount()),
                 SRETheme.TEXT));
 
-        lines.add(new Line("工具: [" + MapEditorClient.toolMode().fallbackName + "]  轴向: ["
-                + MapEditorClient.axisLock().label + "]  吸附: " + MapEditorClient.snapStep(),
+        lines.add(new Line(SreI18n.tr("sre.auto.2812c36cd76e") + MapEditorClient.toolMode().fallbackName + SreI18n.tr("sre.auto.6e4220d27c4f")
+                + MapEditorClient.axisLock().label + SreI18n.tr("sre.auto.99d42aea72c3") + MapEditorClient.snapStep(),
                 SRETheme.BLUE));
 
         String selName = MapEditorClient.friendlyObjectName(st.selectedId());
         Vec3 anchor = MapEditorClient.getObjectAnchor(m, st.selectedId());
         String coord = anchor == null ? "" : String.format(Locale.ROOT, " (%.1f, %.1f, %.1f)", anchor.x, anchor.y, anchor.z);
-        lines.add(new Line("选中: " + selName + coord, SRETheme.GOLD));
+        lines.add(new Line(SreI18n.tr("sre.auto.b5b58f752799") + selName + coord, SRETheme.GOLD));
 
         if (MapEditorClient.isGrabbing()) {
             Vec3 d = MapEditorClient.grabCurrentDelta();
-            lines.add(new Line(String.format(Locale.ROOT, "拖拽中 Δ(%.2f, %.2f, %.2f) — 左键确认 / 右键取消", d.x, d.y, d.z),
+            lines.add(new Line(String.format(Locale.ROOT, SreI18n.tr("sre.auto.aacc7a26362a"), d.x, d.y, d.z),
                     0xFFFFFF55));
         } else {
-            lines.add(new Line("手持编辑杖：左键拾取/拖拽 · 右键工作台 · 切其他物品即可自由造方块", SRETheme.MUTED));
+            lines.add(new Line(SreI18n.tr("sre.auto.4b32598bf7e3"), SRETheme.MUTED));
         }
 
         String banner = MapEditorClient.statusBanner();

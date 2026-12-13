@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.mapsystem.editor;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -183,7 +184,7 @@ public final class MapEditSessionManager {
         ServerLevel level = player.serverLevel();
         MapEditSession session = ACTIVE_SESSIONS.get(level.dimension());
         if (session != null) {
-            sendState(player, session, "已自动恢复上次未退出的地图编辑会话: " + session.mapId);
+            sendState(player, session, SreI18n.tr("sre.auto.748ec1aa8b01") + session.mapId);
         }
     }
 
@@ -225,19 +226,19 @@ public final class MapEditSessionManager {
 
     public static void startEdit(ServerLevel level, ServerPlayer requester, String rawMapId, BlockPos customOrigin,
                                  boolean restoreExistingDraft, ConflictPolicy policy) {
-        MapEditorFlow.run(level, requester, "正在读取地图 " + rawMapId, () -> {
+        MapEditorFlow.run(level, requester, SreI18n.tr("sre.auto.834fd3741972") + rawMapId, () -> {
             String id = MapPackageRepository.normalizeMapId(rawMapId);
-            if (isEditing(level)) throw new IllegalStateException("请先退出当前编辑会话");
+            if (isEditing(level)) throw new IllegalStateException(SreI18n.tr("sre.auto.69e466874921"));
             Path file = draftFile(level.getServer(), id);
             if (restoreExistingDraft && customOrigin == null && Files.isRegularFile(file)) {
                 return MapAsyncExecutor.supplyAsync(() -> {
                     try { return MapEditSession.loadDraftFrom(file); }
-                    catch (IOException e) { throw new IllegalStateException("读取草稿失败", e); }
+                    catch (IOException e) { throw new IllegalStateException(SreI18n.tr("sre.auto.2d8ce7a3e395"), e); }
                 }).thenApplyAsync(session -> {
                     validateDraft(level, id, session);
                     MapEditorSafety.enter(level, requester, session,
-                            s -> activateSession(level, s, "已恢复草稿 " + id), false);
-                    return OperationResult.ok(id, "已恢复草稿 " + id, 0);
+                            s -> activateSession(level, s, SreI18n.tr("sre.auto.d72200c82bf1") + id), false);
+                    return OperationResult.ok(id, SreI18n.tr("sre.auto.d72200c82bf1") + id, 0);
                 }, level.getServer());
             }
             return MapEditorFlow.edit(level, requester, id, customOrigin, policy);
@@ -245,11 +246,11 @@ public final class MapEditSessionManager {
     }
 
     private static void validateDraft(ServerLevel level, String id, MapEditSession session) {
-        if (session == null || !id.equals(session.mapId)) throw new IllegalStateException("草稿损坏或 ID 不匹配");
+        if (session == null || !id.equals(session.mapId)) throw new IllegalStateException(SreI18n.tr("sre.auto.74757112e39a"));
         var box = MapEditorSafety.requireTerrain(session, level);
         if (!box.equals(MapEditorSafety.requirePlacedTerrain(level, id))
                 || !MapPlacementRegistry.findOverlaps(session.terrainDimension, id, AABB.of(box)).isEmpty())
-            throw new IllegalStateException("草稿地形与当前登记不一致或已被占用，请核实后重新打开地图包");
+            throw new IllegalStateException(SreI18n.tr("sre.auto.9525f8c64488"));
     }
 
     public static void giveEditorWandIfMissing(ServerPlayer player) {
@@ -263,7 +264,7 @@ public final class MapEditSessionManager {
     }
 
     public static CompletableFuture<OperationResult> savePlacedMapAsync(ServerLevel level, ServerPlayer player, String id) {
-        return MapEditorFlow.run(level, player, "正在保存 " + id,
+        return MapEditorFlow.run(level, player, SreI18n.tr("sre.auto.6915448635ad") + id,
                 () -> saveTerrain(level, MapPackageRepository.normalizeMapId(id)));
     }
 
@@ -272,7 +273,7 @@ public final class MapEditSessionManager {
         if (session != null && id.equals(session.mapId)) return saveSession(level, session, id, false, "");
         var box = MapEditorSafety.requirePlacedTerrain(level, id);
         if (Files.exists(draftFile(level.getServer(), id)))
-            throw new IllegalStateException("该地图有保留的草稿，请恢复编辑后保存");
+            throw new IllegalStateException(SreI18n.tr("sre.auto.d0305febdbd4"));
         return MapEditorFlow.readPackage(level, id).thenComposeAsync(pkg -> {
             requireSameSize(pkg, box);
             return capture(level, box, pkg.manifest().copy(), true, false);
@@ -285,20 +286,20 @@ public final class MapEditSessionManager {
     private static void requireSameSize(MapPackageCodec.MapPackage pkg, BoundingBox box) {
         var blocks = pkg.blocks();
         if (blocks.sizeX != box.getXSpan() || blocks.sizeY != box.getYSpan() || blocks.sizeZ != box.getZSpan())
-            throw new IllegalStateException("地图包尺寸与已登记地形不一致");
+            throw new IllegalStateException(SreI18n.tr("sre.auto.b6099e9ce68c"));
     }
 
     private static CompletableFuture<OperationResult> capture(ServerLevel level, BoundingBox box,
             MapPackageManifest manifest, boolean overwrite, boolean global) {
         MapTerrain.check(level, box);
         return FastMapPaster.captureRegionAsync(level, box).thenCompose(payload -> {
-            if (payload.isEmpty()) throw new IllegalStateException("捕获区域没有方块，未写入地图包");
+            if (payload.isEmpty()) throw new IllegalStateException(SreI18n.tr("sre.auto.0c04cb31c7c7"));
             return MapPackageRepository.savePackageAsync(level.getServer(), manifest, payload, overwrite, false, global);
         });
     }
 
     public static CompletableFuture<Boolean> clearPlacedMapAsync(ServerLevel level, ServerPlayer player, String id, boolean saveFirst) {
-        return MapEditorFlow.run(level, player, "准备清除 " + id,
+        return MapEditorFlow.run(level, player, SreI18n.tr("sre.auto.ea9751311a20") + id,
                 () -> clearTerrain(level, MapPackageRepository.normalizeMapId(id), saveFirst)).thenApply(OperationResult::success);
     }
 
@@ -307,20 +308,20 @@ public final class MapEditSessionManager {
         var session = getSession(level);
         boolean active = session != null && id.equals(session.mapId);
         if (active && !box.equals(MapEditorSafety.requireTerrain(session, level)))
-            throw new IllegalStateException("草稿与登记范围不符，未清理");
+            throw new IllegalStateException(SreI18n.tr("sre.auto.e9e0648f2da9"));
         var prep = saveFirst ? saveTerrain(level, id) : completedFuture(OperationResult.ok(id, "", 0));
         return prep.thenComposeAsync(result -> {
             if (!result.success()) return completedFuture(result);
             if (!box.equals(MapEditorSafety.requirePlacedTerrain(level, id)))
-                throw new IllegalStateException("地形登记已变化，未清理");
+                throw new IllegalStateException(SreI18n.tr("sre.auto.abc511428fa5"));
             return FastMapPaster.clearRegionAsync(level, box, true).thenApplyAsync(stats -> {
-                if (stats == null) throw new IllegalStateException("清理未完成");
+                if (stats == null) throw new IllegalStateException(SreI18n.tr("sre.auto.fdfa975f54e4"));
                 MapPlacementRegistry.unregister(level.getServer(), level.dimension().location().toString(), id);
                 if (active) finishEdit(level, false);
                 else deleteDraftAsync(level.getServer(), id);
                 if (MapPackageLoader.activeState(level).filter(s -> id.equals(s.mapId())).isPresent())
                     MapPackageLoader.clearDimension(level);
-                return OperationResult.ok(id, "已清除 " + id + " 的 " + stats.blocksChanged() + " 个方块", 0);
+                return OperationResult.ok(id, SreI18n.tr("sre.auto.77f774702a34") + id + SreI18n.tr("sre.auto.0c7000a5dccc") + stats.blocksChanged() + SreI18n.tr("sre.auto.8c2e33c8c2f5"), 0);
             }, level.getServer());
         }, level.getServer());
     }
@@ -332,7 +333,7 @@ public final class MapEditSessionManager {
     }
 
     public static void stopEdit(ServerLevel level, ServerPlayer requester, boolean keepDraftOnDisk) {
-        if (isBusy(level)) { notifyError(requester, "请等待地图操作完成"); return; }
+        if (isBusy(level)) { notifyError(requester, SreI18n.tr("sre.auto.fe3e9f4f6c0c")); return; }
         finishEdit(level, keepDraftOnDisk);
     }
 
@@ -348,7 +349,7 @@ public final class MapEditSessionManager {
             deleteDraftAsync(level.getServer(), session.mapId);
         }
         clearActiveIndexAsync(level.getServer());
-        broadcastInactive(level, keepDraftOnDisk ? "已退出编辑模式（未提交草稿已保留）" : "已退出编辑模式");
+        broadcastInactive(level, keepDraftOnDisk ? SreI18n.tr("sre.auto.90bad53b8e76") : SreI18n.tr("sre.auto.476910c71c65"));
     }
 
     public static void saveAndPack(ServerLevel level, ServerPlayer requester, String overrideMapId, boolean alsoGlobal) {
@@ -356,9 +357,9 @@ public final class MapEditSessionManager {
     }
 
     private static void requestSave(ServerLevel level, ServerPlayer requester, String target, boolean global, String next) {
-        MapEditorFlow.run(level, requester, "正在保存地图包", () -> {
+        MapEditorFlow.run(level, requester, SreI18n.tr("sre.auto.54ecf64dcad3"), () -> {
             var session = getSession(level);
-            if (session == null) throw new IllegalStateException("请先进入地图编辑模式");
+            if (session == null) throw new IllegalStateException(SreI18n.tr("sre.auto.e2401f252c81"));
             String id = target == null || target.isBlank() ? session.mapId : MapPackageRepository.normalizeMapId(target);
             return saveSession(level, session, id, global, next);
         });
@@ -368,7 +369,7 @@ public final class MapEditSessionManager {
             String id, boolean global, String next) {
         var box = MapEditorSafety.requireTerrain(session, level);
         if (!box.equals(MapEditorSafety.requirePlacedTerrain(level, session.mapId)))
-            throw new IllegalStateException("编辑区与登记地形不一致，已停止保存");
+            throw new IllegalStateException(SreI18n.tr("sre.auto.d55bfe22a1fd"));
         int revision = session.revision;
         boolean sameId = id.equals(session.mapId);
         MapPackageManifest worldSnapshot = session.draft.copy();
@@ -377,22 +378,22 @@ public final class MapEditSessionManager {
         worldSnapshot.defaultOrigin = session.terrainOrigin;
         final MapPackageManifest local = worldSnapshot.toLocalSpace(session.terrainOrigin.toBlockPos()).ensureDefaults();
         if (!sameId && (MapPackageRepository.hasPackage(level.getServer(), id) || Files.exists(draftFile(level.getServer(), id))))
-            throw new IllegalStateException("另存为目标已存在");
+            throw new IllegalStateException(SreI18n.tr("sre.auto.01719aa490a1"));
         return capture(level, box, local, sameId, global).thenApplyAsync(result -> {
             if (!result.success()) return result;
             pushMapListToEditors(level);
             if (!sameId) return result;
             if (getSession(level) != session || !session.acknowledgeSave(revision))
-                return OperationResult.fail(id, "已保存先前版本，但编辑区又有变动，请重新保存；未执行后续操作");
+                return OperationResult.fail(id, SreI18n.tr("sre.auto.47c6d97ed323"));
             MapPlacementRegistry.markDirty(level.getServer(), session.terrainDimension, id, false);
             persistAsync(level.getServer(), session, session.terrainDimension);
             broadcastState(level, session, result.message());
             if ("apply".equals(next)) {
                 if (!MapPackageLoader.tryLoadPackageConfigSync(level, id, session.terrainOrigin.toBlockPos()))
-                    return OperationResult.fail(id, "地图包已保存，但未能应用");
+                    return OperationResult.fail(id, SreI18n.tr("sre.auto.d7d594d99366"));
                 MapPackageRepository.syncVoteEntry(level.getServer(), local);
                 applyDraftToLiveWorldComponent(level, session);
-                return OperationResult.ok(id, "已保存并应用 " + id + "；编辑会话仍保持开启", result.bytes());
+                return OperationResult.ok(id, SreI18n.tr("sre.auto.2480bd7b8787") + id + SreI18n.tr("sre.auto.452e7c81d818"), result.bytes());
             }
             if ("exit".equals(next)) finishEdit(level, false);
             return result;
@@ -405,19 +406,19 @@ public final class MapEditSessionManager {
     }
 
     private static void restoreSaved(ServerLevel level, ServerPlayer player, boolean discard) {
-        MapEditorFlow.run(level, player, "正在还原已保存的方块", () -> {
+        MapEditorFlow.run(level, player, SreI18n.tr("sre.auto.3a263520fd7e"), () -> {
             var session = getSession(level);
-            if (session == null) throw new IllegalStateException("请先进入编辑模式");
+            if (session == null) throw new IllegalStateException(SreI18n.tr("sre.auto.1b8f1cbbd12f"));
             var box = MapEditorSafety.requireTerrain(session, level);
             int revision = session.revision;
             return MapEditorFlow.readPackage(level, session.mapId).thenComposeAsync(pkg -> {
                 requireSameSize(pkg, box);
                 if (!box.equals(MapEditorSafety.requirePlacedTerrain(level, session.mapId)))
-                    throw new IllegalStateException("地图登记范围不符，未还原");
+                    throw new IllegalStateException(SreI18n.tr("sre.auto.ef3073bdd011"));
                 return FastMapPaster.pastePayloadAsync(level, pkg.blocks(), session.terrainOrigin.toBlockPos(), true);
             }, level.getServer()).thenApplyAsync(stats -> {
                 if (stats == null || getSession(level) != session || session.revision != revision)
-                    throw new IllegalStateException("还原未完成或期间发生修改，已保留草稿");
+                    throw new IllegalStateException(SreI18n.tr("sre.auto.8e43defee306"));
                 if (discard) {
                     MapPackageCodec.MapPackage saved = MapEditorFlow.readPackage(level, session.mapId).join();
                     MapPackageLoader.applyManifestToWorld(level, saved, session.terrainOrigin.toBlockPos());
@@ -428,9 +429,9 @@ public final class MapEditSessionManager {
                 if (discard) finishEdit(level, false);
                 else {
                     scheduleAutosave(level);
-                    broadcastState(level, session, "已还原方块，保留配置草稿");
+                    broadcastState(level, session, SreI18n.tr("sre.auto.2dddb355b6cb"));
                 }
-                return OperationResult.ok(session.mapId, "已还原 " + session.mapId + " 的方块", 0);
+                return OperationResult.ok(session.mapId, SreI18n.tr("sre.auto.26b9a3d60101") + session.mapId + SreI18n.tr("sre.auto.851fe28658ad"), 0);
             }, level.getServer());
         });
     }
@@ -448,8 +449,8 @@ public final class MapEditSessionManager {
         ServerLevel level = player.serverLevel();
         if (isBusy(level) && action.action() != MapEditorNetwork.ActionType.REQUEST_STATE
                 && action.action() != MapEditorNetwork.ActionType.REQUEST_MAP_LIST) {
-            notifyError(player, "地图操作正在进行，请稍后重试");
-            MapEditorSafety.broadcast(level, player, true, "地图操作正在进行，请稍后重试");
+            notifyError(player, SreI18n.tr("sre.auto.a04c1bf9ab56"));
+            MapEditorSafety.broadcast(level, player, true, SreI18n.tr("sre.auto.a04c1bf9ab56"));
             return;
         }
         switch (action.action()) {
@@ -466,12 +467,12 @@ public final class MapEditSessionManager {
                         ? BlockPos.containing(action.x(), action.y(), action.z()) : null;
                 startEdit(level, player, action.targetId(), custom, action.intParam() != 2);
             }
-            case CREATE_NEW_MAP -> MapEditorFlow.run(level, player, "正在新建地图草稿", () -> {
+            case CREATE_NEW_MAP -> MapEditorFlow.run(level, player, SreI18n.tr("sre.auto.d72565a45466"), () -> {
                 String id = MapPackageRepository.normalizeMapId(action.targetId());
                 if (isEditing(level) || Files.exists(draftFile(level.getServer(), id)))
-                    throw new IllegalStateException("已有编辑会话或同名草稿");
+                    throw new IllegalStateException(SreI18n.tr("sre.auto.3f8d0ea4c009"));
                 return completedFuture(MapEditorSafety.createNew(level, player, id,
-                        BlockPos.containing(action.x(), action.y(), action.z()), s -> activateSession(level, s, "已新建 " + id)));
+                        BlockPos.containing(action.x(), action.y(), action.z()), s -> activateSession(level, s, SreI18n.tr("sre.auto.e794c358ec34") + id)));
             });
             case STOP_EDIT -> stopEdit(level, player, action.intParam() != 0);
             case STOP_EDIT_AND_CLEAR -> {
@@ -479,8 +480,8 @@ public final class MapEditSessionManager {
                 if (s != null) {
                     clearPlacedMapAsync(level, player, s.mapId, action.intParam() == 1);
                 } else {
-                    notifyInfo(player, "当前未处于地图编辑模式");
-                    MapEditorSafety.broadcast(level, player, false, "当前未处于地图编辑模式");
+                    notifyInfo(player, SreI18n.tr("sre.auto.92f0712c9d06"));
+                    MapEditorSafety.broadcast(level, player, false, SreI18n.tr("sre.auto.92f0712c9d06"));
                 }
             }
             case GIVE_EDITOR_WAND -> {
@@ -488,7 +489,7 @@ public final class MapEditSessionManager {
                     player.setGameMode(GameType.CREATIVE);
                 }
                 giveEditorWandIfMissing(player);
-                notifySuccess(player, "已发放地图编辑杖并切换到创造模式");
+                notifySuccess(player, SreI18n.tr("sre.auto.883e9a4dcbbb"));
             }
             case RESOLVE_CONFLICT -> {
                 ConflictPolicy p = parseConflictPolicy(action.paramA());
@@ -501,7 +502,7 @@ public final class MapEditSessionManager {
             }
             case CLEAR_PLACED_MAP -> clearPlacedMapAsync(level, player, action.targetId(), action.intParam() == 1);
             case SAVE_PLACED_MAP -> savePlacedMapAsync(level, player, action.targetId());
-            case CLEANUP_LEGACY_DATA -> MapEditorFlow.run(level, player, "正在清理旧版资料", () ->
+            case CLEANUP_LEGACY_DATA -> MapEditorFlow.run(level, player, SreI18n.tr("sre.auto.9ce27b1e0b24"), () ->
                     MapPackageRepository.cleanupLegacyFilesAsync(level.getServer(), action.targetId()))
                     .thenAccept(result -> { if (result.success()) pushMapListToEditors(level); });
             case SAVE_AND_PACK -> requestSave(level, player, action.targetId(), action.intParam() == 1, action.paramA());
@@ -519,11 +520,11 @@ public final class MapEditSessionManager {
                 BlockPos customOrigin = action.intParam() == 1
                         ? BlockPos.containing(action.x(), action.y(), action.z()) : null;
                 boolean overwrite = "force".equalsIgnoreCase(action.paramB());
-                MapEditorFlow.run(level, player, "正在导入地图包", () ->
+                MapEditorFlow.run(level, player, SreI18n.tr("sre.auto.d7af13bac2d5"), () ->
                         MapPackageRepository.importPackageAsync(level.getServer(), action.paramA(), action.targetId(), customOrigin, overwrite))
                         .thenAccept(result -> { if (result.success()) pushMapListToEditors(level); });
             }
-            case MIGRATE_LEGACY -> MapEditorFlow.run(level, player, "正在迁移旧版地图", () ->
+            case MIGRATE_LEGACY -> MapEditorFlow.run(level, player, SreI18n.tr("sre.auto.6f185ef4aae2"), () ->
                     MapPackageRepository.migrateLegacyMapAsync(level, action.targetId(), true))
                     .thenAccept(result -> { if (result.success()) pushMapListToEditors(level); });
             case TP_MAP_REGION -> {
@@ -535,7 +536,7 @@ public final class MapEditSessionManager {
             }
             case SWITCH_ACTIVE_MAP -> {
                 if (GameUtils.isStartingGame || SREGameWorldComponent.KEY.get(level).isRunning()) {
-                    String msg = "对局正在进行中，无法切换地图";
+                    String msg = SreI18n.tr("sre.auto.e2f7a45098f4");
                     notifyError(player, msg);
                     MapEditorSafety.broadcast(level, player, false, msg);
                     return;
@@ -544,11 +545,11 @@ public final class MapEditSessionManager {
                 boolean ok = random ? MapManager.loadRandomMap(level) : MapManager.loadMap(level, action.targetId());
                 if (ok) {
                     String activeName = AreasWorldComponent.KEY.get(level).mapName;
-                    String msg = random ? ("已随机切换当前对局地图为：" + activeName) : ("已切换当前对局地图为：" + activeName);
+                    String msg = random ? (SreI18n.tr("sre.auto.25a75f58cee1") + activeName) : (SreI18n.tr("sre.auto.8ab5e25b16da") + activeName);
                     notifySuccess(player, msg);
                     MapEditorSafety.broadcast(level, player, false, msg);
                 } else {
-                    String msg = "切换地图失败：" + action.targetId();
+                    String msg = SreI18n.tr("sre.auto.3b6210d9e553") + action.targetId();
                     notifyError(player, msg);
                     MapEditorSafety.broadcast(level, player, false, msg);
                 }
@@ -558,7 +559,7 @@ public final class MapEditSessionManager {
     }
 
     private static void exportMap(ServerLevel level, ServerPlayer player, String mapId, boolean global, boolean overwrite) {
-        MapEditorFlow.run(level, player, "正在导出 " + mapId, () -> {
+        MapEditorFlow.run(level, player, SreI18n.tr("sre.auto.071477c43804") + mapId, () -> {
             MapEditSession session = getSession(level);
             CompletableFuture<OperationResult> saved = session != null && session.mapId.equals(mapId)
                     ? saveSession(level, session, mapId, false, "")
@@ -570,7 +571,7 @@ public final class MapEditSessionManager {
     }
 
     private static void sendOperationResult(ServerPlayer player, OperationResult result, Throwable error) {
-        String message = error != null ? error.getMessage() : result == null ? "操作失败" : result.message();
+        String message = error != null ? error.getMessage() : result == null ? SreI18n.tr("sre.auto.5fa802bef51f") : result.message();
         if (error != null || result == null || !result.success()) notifyError(player, message);
         else notifySuccess(player, message);
         if (player != null && !player.isRemoved()) {
@@ -582,8 +583,8 @@ public final class MapEditSessionManager {
                                             MapEditorNetwork.MapEditorActionC2SPayload action) {
         MapEditSession session = ACTIVE_SESSIONS.get(level.dimension());
         if (session == null) {
-            notifyError(player, "请先开启地图编辑模式");
-            MapEditorSafety.broadcast(level, player, false, "请先开启地图编辑模式");
+            notifyError(player, SreI18n.tr("sre.auto.d246c13b0031"));
+            MapEditorSafety.broadcast(level, player, false, SreI18n.tr("sre.auto.d246c13b0031"));
             return;
         }
         String feedback = "";
@@ -603,40 +604,40 @@ public final class MapEditSessionManager {
             case SET_ORIGIN -> feedback = applySetOrigin(session,
                     BlockPos.containing(action.x(), action.y(), action.z()), action.intParam() == 1);
             case ADD_ROOM -> {
-                session.pushManifestUndo("添加房间出生点");
+                session.pushManifestUndo(SreI18n.tr("sre.auto.8d619edb0ffa"));
                 int roomId = action.intParam() > 0 ? action.intParam() : nextFreeRoomId(session.draft);
                 session.draft.roomPositions.put(roomId, new MapPackageManifest.Vec3Data(action.x(), action.y(), action.z()));
                 if (roomId > session.draft.roomCount) session.draft.roomCount = roomId;
                 session.selectedId = "room:" + roomId;
-                feedback = "已添加房间 #" + roomId;
+                feedback = SreI18n.tr("sre.auto.7802fa636564") + roomId;
             }
             case REMOVE_ROOM -> {
                 int roomId = action.intParam();
                 if (session.draft.roomPositions.containsKey(roomId)) {
-                    session.pushManifestUndo("删除房间 #" + roomId);
+                    session.pushManifestUndo(SreI18n.tr("sre.auto.7cefbd6fceb0") + roomId);
                     session.draft.roomPositions.remove(roomId);
-                    feedback = "已移除房间 #" + roomId;
+                    feedback = SreI18n.tr("sre.auto.11f86f3b8ffe") + roomId;
                 }
             }
             case SET_ROOM_COUNT -> {
-                session.pushManifestUndo("设置房间数量");
+                session.pushManifestUndo(SreI18n.tr("sre.auto.dc178982134c"));
                 session.draft.roomCount = Math.max(1, action.intParam());
-                feedback = "房间数量已设为 " + session.draft.roomCount;
+                feedback = SreI18n.tr("sre.auto.526002fc3e82") + session.draft.roomCount;
             }
             case ADD_TASK -> {
-                session.pushManifestUndo("添加任务点");
+                session.pushManifestUndo(SreI18n.tr("sre.auto.e7916955b56b"));
                 MapPackageManifest.TaskPointEntry tp = new MapPackageManifest.TaskPointEntry(
                         (int) Math.floor(action.x()), (int) Math.floor(action.y()), (int) Math.floor(action.z()),
                         Math.max(1, action.intParam()), action.paramA(), true);
                 tp.minigameId = action.paramB();
                 session.draft.taskPoints.add(tp);
                 session.selectedId = "task:" + (session.draft.taskPoints.size() - 1);
-                feedback = "已添加自定义任务点 (类型 " + tp.taskType + ")";
+                feedback = SreI18n.tr("sre.auto.938697189a77") + tp.taskType + ")";
             }
             case UPDATE_TASK -> {
                 int idx = parseSuffixIndex(action.targetId(), "task:");
                 if (idx >= 0 && idx < session.draft.taskPoints.size()) {
-                    session.pushManifestUndo("修改任务点 #" + idx);
+                    session.pushManifestUndo(SreI18n.tr("sre.auto.41e5d2ac5f6b") + idx);
                     MapPackageManifest.TaskPointEntry tp = session.draft.taskPoints.get(idx);
                     tp.x = (int) Math.floor(action.x());
                     tp.y = (int) Math.floor(action.y());
@@ -645,56 +646,56 @@ public final class MapEditSessionManager {
                     if (!action.paramA().isEmpty()) tp.label = action.paramA();
                     if (!action.paramB().isEmpty()) tp.minigameId = action.paramB();
                     tp.custom = true;
-                    feedback = "已更新任务点 #" + idx;
+                    feedback = SreI18n.tr("sre.auto.57d2e231e190") + idx;
                 }
             }
             case REMOVE_TASK -> {
                 int idx = parseSuffixIndex(action.targetId(), "task:");
                 if (idx >= 0 && idx < session.draft.taskPoints.size()) {
-                    session.pushManifestUndo("删除任务点 #" + idx);
+                    session.pushManifestUndo(SreI18n.tr("sre.auto.aa46d4a313ad") + idx);
                     session.draft.taskPoints.remove(idx);
                     session.selectedId = "area:playArea";
-                    feedback = "已删除任务点 #" + idx;
+                    feedback = SreI18n.tr("sre.auto.5ff257715f80") + idx;
                 }
             }
             case RESCAN_TASKS -> {
-                session.pushManifestUndo("重新扫描任务与重置点");
+                session.pushManifestUndo(SreI18n.tr("sre.auto.cafc0424cb57"));
                 rescanIntoSession(level, session, action.intParam() != 0);
-                feedback = "重新扫描完成：任务点 " + session.draft.taskPoints.size() + "，重置点 " + session.draft.resetPoints.size();
+                feedback = SreI18n.tr("sre.auto.e7bb77fb2fc6") + session.draft.taskPoints.size() + SreI18n.tr("sre.auto.03431d4e5b27") + session.draft.resetPoints.size();
             }
             case ADD_WAYPOINT -> {
-                session.pushManifestUndo("添加路径点");
-                String name = action.paramA().isBlank() ? ("标点" + (session.draft.waypoints.size() + 1)) : action.paramA();
+                session.pushManifestUndo(SreI18n.tr("sre.auto.2727f0c68792"));
+                String name = action.paramA().isBlank() ? (SreI18n.tr("sre.auto.33a83cbac913") + (session.draft.waypoints.size() + 1)) : action.paramA();
                 int color = action.intParam() == 0 ? 0xFFD4AF37 : action.intParam();
                 session.draft.waypoints.add(new MapPackageManifest.WaypointEntry(
                         name, (int) Math.floor(action.x()), (int) Math.floor(action.y()), (int) Math.floor(action.z()), color));
                 session.selectedId = "waypoint:" + (session.draft.waypoints.size() - 1);
-                feedback = "已添加路径点: " + name;
+                feedback = SreI18n.tr("sre.auto.c6ba437eb306") + name;
             }
             case REMOVE_WAYPOINT -> {
                 int idx = parseSuffixIndex(action.targetId(), "waypoint:");
                 if (idx >= 0 && idx < session.draft.waypoints.size()) {
-                    session.pushManifestUndo("删除路径点 #" + idx);
+                    session.pushManifestUndo(SreI18n.tr("sre.auto.18c8de2fdfab") + idx);
                     session.draft.waypoints.remove(idx);
                     session.selectedId = "area:playArea";
-                    feedback = "已删除路径点 #" + idx;
+                    feedback = SreI18n.tr("sre.auto.50903543dc36") + idx;
                 }
             }
             case UPDATE_VOTE_META -> {
-                session.pushManifestUndo("修改地图展示/投票信息");
+                session.pushManifestUndo(SreI18n.tr("sre.auto.d800134c0bd6"));
                 if (!action.paramA().isBlank()) session.draft.vote.displayName = action.paramA();
                 session.draft.vote.description = action.paramB();
                 session.draft.vote.minCount = (int) action.x();
                 session.draft.vote.maxCount = (int) action.y();
                 session.draft.vote.canSelect = action.intParam() != 0;
-                feedback = "已更新地图元数据";
+                feedback = SreI18n.tr("sre.auto.a87312e7cda7");
             }
             case SET_BLOCK_SEL -> {
                 BlockPos p = BlockPos.containing(action.x(), action.y(), action.z());
                 if (action.intParam() == 1) session.selPos1 = p;
                 else session.selPos2 = p;
                 session.touch();
-                feedback = "已设置方块选区角点 " + (action.intParam() == 1 ? "Pos1" : "Pos2") + ": " + p.toShortString();
+                feedback = SreI18n.tr("sre.auto.7620108f1af1") + (action.intParam() == 1 ? "Pos1" : "Pos2") + ": " + p.toShortString();
             }
             case BLOCK_FILL -> feedback = performBlockFill(level, session, action.paramA());
             case BLOCK_REPLACE -> feedback = performBlockReplace(level, session, action.paramA(), action.paramB());
@@ -713,11 +714,11 @@ public final class MapEditSessionManager {
                     }
                     var overlaps = MapPlacementRegistry.findOverlaps(dim, session.mapId, AABB.of(bb));
                     if (!overlaps.isEmpty()) {
-                        feedback = "选区与已登记地图重叠：" + overlaps.stream()
+                        feedback = SreI18n.tr("sre.auto.19e2cb4b5eee") + overlaps.stream()
                                 .map(r -> r.mapId).collect(java.util.stream.Collectors.joining(", "));
                         break;
                     }
-                    session.pushManifestUndo("同步选区到地图范围");
+                    session.pushManifestUndo(SreI18n.tr("sre.auto.838c4ca4bfbf"));
                     session.bindTerrain(dim, bb);
                     session.origin = new BlockPos(bb.minX(), bb.minY(), bb.minZ());
                     session.draft.defaultOrigin = MapPackageManifest.IntPos.from(session.origin);
@@ -731,10 +732,10 @@ public final class MapEditSessionManager {
                             .minmax(AABB.of(bb));
                     MapPlacementRegistry.registerExact(level.getServer(), dim, session.mapId, session.origin,
                             conflictBounds, bb, true, false);
-                    feedback = String.format(Locale.ROOT, "已将选区设为地图范围 (%dx%dx%d)",
+                    feedback = String.format(Locale.ROOT, SreI18n.tr("sre.auto.d3ff63ba047c"),
                             bb.getXSpan(), bb.getYSpan(), bb.getZSpan());
                 } else {
-                    feedback = "请先设置方块选区 Pos1 与 Pos2";
+                    feedback = SreI18n.tr("sre.auto.3b7afc9c1741");
                 }
             }
             case REVERT_BLOCKS -> {
@@ -744,12 +745,12 @@ public final class MapEditSessionManager {
             case TELEPORT_TO -> {
                 if ("session:home".equals(action.targetId())) {
                     MapEditorSafety.teleportEditorToMap(level, player, session);
-                    feedback = "已传送回地图编辑区 " + session.mapId;
+                    feedback = SreI18n.tr("sre.auto.a4232f60fb1f") + session.mapId;
                 } else {
                     player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
                     player.fallDistance = 0f;
                     player.teleportTo(level, action.x(), action.y(), action.z(), action.yaw(), action.pitch());
-                    feedback = String.format(Locale.ROOT, "已传送至 (%.1f, %.1f, %.1f)", action.x(), action.y(), action.z());
+                    feedback = String.format(Locale.ROOT, SreI18n.tr("sre.auto.0b2e47c55fbf"), action.x(), action.y(), action.z());
                 }
             }
             default -> {
@@ -764,63 +765,63 @@ public final class MapEditSessionManager {
 
     private static String applyMovePoint(MapEditSession session, String targetId, double x, double y, double z) {
         if ("point:spectatorSpawn".equals(targetId)) {
-            session.pushManifestUndo("移动旁观者出生点");
+            session.pushManifestUndo(SreI18n.tr("sre.auto.1f8e754b1faf"));
             session.draft.spectatorSpawnPos.x = x;
             session.draft.spectatorSpawnPos.y = y;
             session.draft.spectatorSpawnPos.z = z;
-            return "已移动旁观者出生点";
+            return SreI18n.tr("sre.auto.0203b41acc01");
         }
         if ("point:meeting".equals(targetId)) {
-            session.pushManifestUndo("移动会议点");
+            session.pushManifestUndo(SreI18n.tr("sre.auto.a68614194612"));
             session.draft.settings.meetingPosition = new AreasSettingUtils.StoreableVec3(x, y, z);
-            return "已移动会议集合点";
+            return SreI18n.tr("sre.auto.1399b402003d");
         }
         if ("point:halloweenNpc".equals(targetId)) {
-            session.pushManifestUndo("移动活动 NPC 出生点");
+            session.pushManifestUndo(SreI18n.tr("sre.auto.9e988f0bcfa7"));
             session.draft.settings.halloweenNpcSpawnPos = new AreasSettingUtils.StoreableBlockPos(
                     (int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
-            return "已移动活动 NPC 坐标";
+            return SreI18n.tr("sre.auto.a330a41e7e27");
         }
         if (targetId.startsWith("room:")) {
             int roomId = parseSuffixIndex(targetId, "room:");
             if (roomId >= 0) {
-                session.pushManifestUndo("移动房间 #" + roomId);
+                session.pushManifestUndo(SreI18n.tr("sre.auto.19cc024e137e") + roomId);
                 session.draft.roomPositions.put(roomId, new MapPackageManifest.Vec3Data(x, y, z));
-                return "已移动房间 #" + roomId;
+                return SreI18n.tr("sre.auto.9dc02d5826e7") + roomId;
             }
         }
         if (targetId.startsWith("task:")) {
             int idx = parseSuffixIndex(targetId, "task:");
             if (idx >= 0 && idx < session.draft.taskPoints.size()) {
-                session.pushManifestUndo("移动任务点 #" + idx);
+                session.pushManifestUndo(SreI18n.tr("sre.auto.b45646e8eedf") + idx);
                 MapPackageManifest.TaskPointEntry tp = session.draft.taskPoints.get(idx);
                 tp.x = (int) Math.floor(x);
                 tp.y = (int) Math.floor(y);
                 tp.z = (int) Math.floor(z);
                 tp.custom = true;
-                return "已移动任务点 #" + idx;
+                return SreI18n.tr("sre.auto.3bd6e1109a9a") + idx;
             }
         }
         if (targetId.startsWith("waypoint:")) {
             int idx = parseSuffixIndex(targetId, "waypoint:");
             if (idx >= 0 && idx < session.draft.waypoints.size()) {
-                session.pushManifestUndo("移动路径点 #" + idx);
+                session.pushManifestUndo(SreI18n.tr("sre.auto.84f815e5014a") + idx);
                 MapPackageManifest.WaypointEntry wp = session.draft.waypoints.get(idx);
                 wp.x = (int) Math.floor(x);
                 wp.y = (int) Math.floor(y);
                 wp.z = (int) Math.floor(z);
-                return "已移动路径点: " + wp.name;
+                return SreI18n.tr("sre.auto.05bc6dabb4d0") + wp.name;
             }
         }
-        return "未知点位对象: " + targetId;
+        return SreI18n.tr("sre.auto.64c219b6fec3") + targetId;
     }
 
     private static String applySetOrientedPoint(MapEditSession session, String targetId,
                                                 double x, double y, double z, float yaw, float pitch) {
         if ("point:spectatorSpawn".equals(targetId)) {
-            session.pushManifestUndo("调整旁观者出生点朝向");
+            session.pushManifestUndo(SreI18n.tr("sre.auto.2b03c5b3eb3d"));
             session.draft.spectatorSpawnPos = new MapPackageManifest.OrientedPos(x, y, z, yaw, pitch);
-            return "已更新旁观者出生点与朝向";
+            return SreI18n.tr("sre.auto.d82c81f3a445");
         }
         return applyMovePoint(session, targetId, x, y, z);
     }
@@ -828,7 +829,7 @@ public final class MapEditSessionManager {
     private static String applySetArea(MapEditSession session, String targetId,
                                        double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
         MapPackageManifest.BoxData box = new MapPackageManifest.BoxData(minX, minY, minZ, maxX, maxY, maxZ);
-        session.pushManifestUndo("缩放区域 " + targetId);
+        session.pushManifestUndo(SreI18n.tr("sre.auto.a10e0179ba05") + targetId);
         switch (targetId) {
             case "area:playArea" -> session.draft.playArea = box;
             case "area:resetPasteArea" -> session.draft.resetPasteArea = box;
@@ -846,10 +847,10 @@ public final class MapEditSessionManager {
                         box.maxX - mx, box.maxY - my, box.maxZ - mz);
             }
             default -> {
-                return "不支持编辑的区域: " + targetId;
+                return SreI18n.tr("sre.auto.134eaf8d5bc7") + targetId;
             }
         }
-        return "已更新区域范围: " + targetId;
+        return SreI18n.tr("sre.auto.c92ccde80708") + targetId;
     }
 
     private static String applyMoveArea(MapEditSession session, String targetId, double dx, double dy, double dz) {
@@ -860,23 +861,23 @@ public final class MapEditSessionManager {
             case "area:sceneArea" -> session.draft.sceneArea;
             default -> null;
         };
-        if (cur == null) return "未知区域: " + targetId;
+        if (cur == null) return SreI18n.tr("sre.auto.caa880861ffd") + targetId;
         return applySetArea(session, targetId,
                 cur.minX + dx, cur.minY + dy, cur.minZ + dz,
                 cur.maxX + dx, cur.maxY + dy, cur.maxZ + dz);
     }
 
     private static String applySetOrigin(MapEditSession session, BlockPos newOrigin, boolean shiftAllCoords) {
-        session.pushManifestUndo("设置地图原点");
+        session.pushManifestUndo(SreI18n.tr("sre.auto.bc418623c3f9"));
         if (shiftAllCoords) {
             MapPackageManifest local = session.toLocalManifestForSave();
             session.origin = newOrigin.immutable();
             session.draft = local.resolveToWorld(session.origin);
-            return "已整体平移地图坐标到新原点 " + newOrigin.toShortString();
+            return SreI18n.tr("sre.auto.a297a351f0b4") + newOrigin.toShortString();
         } else {
             session.origin = newOrigin.immutable();
             session.draft.defaultOrigin = MapPackageManifest.IntPos.from(session.origin);
-            return "已更新地图锚点原点为 " + newOrigin.toShortString();
+            return SreI18n.tr("sre.auto.5676df93944d") + newOrigin.toShortString();
         }
     }
 
@@ -890,11 +891,11 @@ public final class MapEditSessionManager {
 
     private static String performBlockFill(ServerLevel level, MapEditSession session, String blockSpec) {
         BoundingBox box = selectionBox(session);
-        if (box == null) return "请先设置方块选区 Pos1 与 Pos2";
-        if (!insideTerrain(level, session, box)) return "方块选区超出当前地图地形范围";
+        if (box == null) return SreI18n.tr("sre.auto.3b7afc9c1741");
+        if (!insideTerrain(level, session, box)) return SreI18n.tr("sre.auto.d0b4c88a9eb6");
         try { MapTerrain.checkOutsideLobby(level, box); } catch (RuntimeException e) { return e.getMessage(); }
         long vol = (long) box.getXSpan() * box.getYSpan() * box.getZSpan();
-        if (vol > MAX_REGION_OP_BLOCKS) return "选区过大（上限 " + MAX_REGION_OP_BLOCKS + " 方块），请缩小范围";
+        if (vol > MAX_REGION_OP_BLOCKS) return SreI18n.tr("sre.auto.afae1f430fc2") + MAX_REGION_OP_BLOCKS + SreI18n.tr("sre.auto.752cb30b3b43");
 
         BlockState targetState = BlockStateSerializer.decode(blockSpec);
         List<MapEditSession.BlockChangeRecord> changes = new ArrayList<>();
@@ -912,17 +913,17 @@ public final class MapEditSessionManager {
                 }
             }
         }
-        session.pushBlockUndo(changes, "填充方块 " + blockSpec);
-        return "已填充 " + changes.size() + " 个方块为 " + blockSpec;
+        session.pushBlockUndo(changes, SreI18n.tr("sre.auto.6cf9dbcafb65") + blockSpec);
+        return SreI18n.tr("sre.auto.e7e41b11c29b") + changes.size() + SreI18n.tr("sre.auto.8c18b1bc7a95") + blockSpec;
     }
 
     private static String performBlockReplace(ServerLevel level, MapEditSession session, String fromSpec, String toSpec) {
         BoundingBox box = selectionBox(session);
-        if (box == null) return "请先设置方块选区 Pos1 与 Pos2";
-        if (!insideTerrain(level, session, box)) return "方块选区超出当前地图地形范围";
+        if (box == null) return SreI18n.tr("sre.auto.3b7afc9c1741");
+        if (!insideTerrain(level, session, box)) return SreI18n.tr("sre.auto.d0b4c88a9eb6");
         try { MapTerrain.checkOutsideLobby(level, box); } catch (RuntimeException e) { return e.getMessage(); }
         long vol = (long) box.getXSpan() * box.getYSpan() * box.getZSpan();
-        if (vol > MAX_REGION_OP_BLOCKS) return "选区过大（上限 " + MAX_REGION_OP_BLOCKS + " 方块）";
+        if (vol > MAX_REGION_OP_BLOCKS) return SreI18n.tr("sre.auto.afae1f430fc2") + MAX_REGION_OP_BLOCKS + SreI18n.tr("sre.auto.f89c3afb4836");
 
         BlockState fromState = BlockStateSerializer.decode(fromSpec);
         BlockState toState = BlockStateSerializer.decode(toSpec);
@@ -943,16 +944,16 @@ public final class MapEditSessionManager {
                 }
             }
         }
-        session.pushBlockUndo(changes, "替换方块 " + fromSpec + " -> " + toSpec);
-        return "已替换 " + changes.size() + " 个方块";
+        session.pushBlockUndo(changes, SreI18n.tr("sre.auto.b373841ee19e") + fromSpec + " -> " + toSpec);
+        return SreI18n.tr("sre.auto.b0871f51cd01") + changes.size() + SreI18n.tr("sre.auto.8c2e33c8c2f5");
     }
 
     private static String performBlockCopy(ServerLevel level, MapEditSession session) {
         BoundingBox box = selectionBox(session);
-        if (box == null) return "请先设置方块选区 Pos1 与 Pos2";
-        if (!insideTerrain(level, session, box)) return "方块选区超出当前地图地形范围";
+        if (box == null) return SreI18n.tr("sre.auto.3b7afc9c1741");
+        if (!insideTerrain(level, session, box)) return SreI18n.tr("sre.auto.d0b4c88a9eb6");
         long vol = (long) box.getXSpan() * box.getYSpan() * box.getZSpan();
-        if (vol > MAX_REGION_OP_BLOCKS) return "选区过大（上限 " + MAX_REGION_OP_BLOCKS + " 方块）";
+        if (vol > MAX_REGION_OP_BLOCKS) return SreI18n.tr("sre.auto.afae1f430fc2") + MAX_REGION_OP_BLOCKS + SreI18n.tr("sre.auto.f89c3afb4836");
 
         MapBlockPayload.Builder builder = new MapBlockPayload.Builder(box.getXSpan(), box.getYSpan(), box.getZSpan());
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -973,20 +974,20 @@ public final class MapEditSessionManager {
         }
         session.blockClipboard = builder.build();
         session.touch();
-        return String.format(Locale.ROOT, "已复制选区 (%dx%dx%d)", box.getXSpan(), box.getYSpan(), box.getZSpan());
+        return String.format(Locale.ROOT, SreI18n.tr("sre.auto.2600d055c7f6"), box.getXSpan(), box.getYSpan(), box.getZSpan());
     }
 
     private static String performBlockPaste(ServerLevel level, MapEditSession session, BlockPos target) {
         MapBlockPayload clip = session.blockClipboard;
-        if (clip == null) return "剪贴板为空，请先复制选区";
-        if (clip.volume() > MAX_REGION_OP_BLOCKS) return "剪贴板体积超限";
+        if (clip == null) return SreI18n.tr("sre.auto.110d0d6fe6cb");
+        if (clip.volume() > MAX_REGION_OP_BLOCKS) return SreI18n.tr("sre.auto.2ea9a2cbaa49");
         BoundingBox pasteBox;
         try { pasteBox = MapTerrain.bounds(target, clip.sizeX, clip.sizeY, clip.sizeZ); }
-        catch (RuntimeException error) { return "粘贴范围无效"; }
+        catch (RuntimeException error) { return SreI18n.tr("sre.auto.62d9bf84705e"); }
         BoundingBox terrain = MapEditorSafety.requireTerrain(session, level);
         if (!terrain.isInside(new BlockPos(pasteBox.minX(), pasteBox.minY(), pasteBox.minZ()))
                 || !terrain.isInside(new BlockPos(pasteBox.maxX(), pasteBox.maxY(), pasteBox.maxZ())))
-            return "粘贴范围超出当前地图地形";
+            return SreI18n.tr("sre.auto.0506d82e48de");
         try { MapTerrain.checkOutsideLobby(level, pasteBox); } catch (RuntimeException e) { return e.getMessage(); }
 
         BlockState[] palette = clip.resolvePalette();
@@ -1031,46 +1032,46 @@ public final class MapEditSessionManager {
                 }
             }
         }
-        session.pushBlockUndo(changes, "粘贴剪贴板方块");
-        return "已粘贴 " + changes.size() + " 个方块到 " + target.toShortString();
+        session.pushBlockUndo(changes, SreI18n.tr("sre.auto.ffcc2efe3329"));
+        return SreI18n.tr("sre.auto.a93c82bb81e7") + changes.size() + SreI18n.tr("sre.auto.29cc6f913ebe") + target.toShortString();
     }
 
     // ======================== Undo / Redo Execution ========================
 
     private static String performUndo(ServerLevel level, MapEditSession session) {
         MapEditSession.UndoStep step = session.popUndo();
-        if (step == null) return "没有可撤回的操作";
+        if (step == null) return SreI18n.tr("sre.auto.6b117f68cf9f");
         if (step instanceof MapEditSession.ManifestUndoStep m) {
             session.pushRedo(new MapEditSession.ManifestUndoStep(session.draft.copy(), session.origin, m.description()));
             session.draft = m.before().copy();
             session.origin = m.beforeOrigin();
             session.dirtyMeta = true;
             session.touch();
-            return "已撤回: " + m.description();
+            return SreI18n.tr("sre.auto.50639bcca711") + m.description();
         } else if (step instanceof MapEditSession.BlockUndoStep b) {
             applyBlockRecords(level, b.changes(), true);
             session.pushRedo(b);
             session.touch();
-            return "已撤回方块编辑: " + b.description();
+            return SreI18n.tr("sre.auto.d7d1c81f3740") + b.description();
         }
         return "";
     }
 
     private static String performRedo(ServerLevel level, MapEditSession session) {
         MapEditSession.UndoStep step = session.popRedo();
-        if (step == null) return "没有可重做的操作";
+        if (step == null) return SreI18n.tr("sre.auto.401a93a46161");
         if (step instanceof MapEditSession.ManifestUndoStep m) {
             session.pushUndoRaw(new MapEditSession.ManifestUndoStep(session.draft.copy(), session.origin, m.description()));
             session.draft = m.before().copy();
             session.origin = m.beforeOrigin();
             session.dirtyMeta = true;
             session.touch();
-            return "已重做: " + m.description();
+            return SreI18n.tr("sre.auto.c86d56625c0e") + m.description();
         } else if (step instanceof MapEditSession.BlockUndoStep b) {
             applyBlockRecords(level, b.changes(), false);
             session.pushUndoRaw(b);
             session.touch();
-            return "已重做方块编辑: " + b.description();
+            return SreI18n.tr("sre.auto.21203447bce8") + b.description();
         }
         return "";
     }
@@ -1383,8 +1384,8 @@ public final class MapEditSessionManager {
     /** 带重叠防护的定点加载地图（投放方块前先检查是否与世界内其他旧地图重叠）。 */
     public static void loadMapWithOverlapGuard(ServerLevel level, ServerPlayer requester, String rawMapId,
                                                BlockPos customOrigin, boolean pasteBlocks, ConflictPolicy policy) {
-        MapEditorFlow.run(level, requester, "正在应用地图 " + rawMapId, () -> {
-            if (isEditing(level)) throw new IllegalStateException("请先退出编辑模式");
+        MapEditorFlow.run(level, requester, SreI18n.tr("sre.auto.22b96065521c") + rawMapId, () -> {
+            if (isEditing(level)) throw new IllegalStateException(SreI18n.tr("sre.auto.a25d3e9ff018"));
             String id = MapPackageRepository.normalizeMapId(rawMapId);
             if (pasteBlocks) return MapEditorFlow.place(level, requester, id, customOrigin, false, policy);
             return MapPackageLoader.loadMapAsync(level, id, customOrigin, false, true)

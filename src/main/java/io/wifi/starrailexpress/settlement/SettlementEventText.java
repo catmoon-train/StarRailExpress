@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.settlement;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.api.replay.GameReplayData;
 import io.wifi.starrailexpress.api.replay.ReplayEventTypes;
@@ -64,7 +65,7 @@ public final class SettlementEventText {
         if (text == null) return true;
         String value = text.getString().strip();
         return value.isBlank() || value.equals(type) || value.equals(legacyType)
-                || "sre.replay.event.null".equals(value) || "[事件无法显示]".equals(value);
+                || "sre.replay.event.null".equals(value) || SreI18n.tr("sre.auto.dd7d1a6b7d10").equals(value);
     }
 
     /** 客户端文本Json缺失或反序列化为空时，按事件类型与参与者生成本地化兜底。 */

@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.utils;
+import io.wifi.utils.SreI18n;
 
 import org.agmas.noellesroles.utils.MathProblemsManager.MathProblem;
 
@@ -24,12 +25,12 @@ public class MathTester {
         MathProblemsManager manager = new MathProblemsManager();
         for (int i = 0; i < 5; i++) {
             MathProblem problem = manager.generateProblem(1);
-            System.out.println("题目：" + problem.getQuestion());
+            System.out.println(SreI18n.tr("sre.auto.68ec26d10971") + problem.getQuestion());
             List<String> options = problem.getOptions();
             for (int j = 0; j < options.size(); j++) {
                 System.out.println("  " + (j + 1) + ". " + options.get(j));
             }
-            System.out.println("正确答案索引：" + problem.getCorrectIndex() + " (选项 " + (problem.getCorrectIndex() + 1) + ")\n");
+            System.out.println(SreI18n.tr("sre.auto.7d4db7397f8d") + problem.getCorrectIndex() + SreI18n.tr("sre.auto.b80db1f67fb3") + (problem.getCorrectIndex() + 1) + ")\n");
         }
     }
 }

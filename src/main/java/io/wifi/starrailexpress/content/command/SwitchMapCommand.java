@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.content.command;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -387,7 +388,7 @@ public class SwitchMapCommand {
   private static int executeOpenGui(CommandSourceStack source) {
     ServerPlayer player = source.getPlayer();
     if (player == null) {
-      source.sendFailure(Component.literal("该命令需要由玩家执行"));
+      source.sendFailure(Component.literal(SreI18n.tr("sre.auto.7f942f75e19a")));
       return 0;
     }
     ServerPlayNetworking.send(player, new MapEditorNetwork.OpenWorkbenchS2CPayload());
@@ -398,7 +399,7 @@ public class SwitchMapCommand {
     return Component.literal(" [TP]")
         .withStyle(style -> style.withColor(0x72C17B)
             .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                Component.literal("点击传送到该地图模板区")))
+                Component.literal(SreI18n.tr("sre.auto.af00ffda7896"))))
             .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,
                 "/tmm:switchmap tp " + MapLoadArgumentType.escapeIfRequired(mapId))));
   }
@@ -406,7 +407,7 @@ public class SwitchMapCommand {
   private static int executeTp(CommandSourceStack source, String mapName, String regionKind) {
     ServerPlayer player = source.getPlayer();
     if (player == null) {
-      source.sendFailure(Component.literal("该命令需要由玩家执行"));
+      source.sendFailure(Component.literal(SreI18n.tr("sre.auto.7f942f75e19a")));
       return 0;
     }
     var result = teleportToMapRegion(source.getLevel(), player, mapName, regionKind);
@@ -421,7 +422,7 @@ public class SwitchMapCommand {
   public static MapPackageRepository.OperationResult teleportToMapRegion(
       ServerLevel level, ServerPlayer player, String mapName, String regionKind) {
     if (level == null || player == null || player.isRemoved()) {
-      return MapPackageRepository.OperationResult.fail(mapName, "传送需要在线玩家");
+      return MapPackageRepository.OperationResult.fail(mapName, SreI18n.tr("sre.auto.7d264059f0e0"));
     }
     String normalized;
     try {
@@ -482,7 +483,7 @@ public class SwitchMapCommand {
     player.fallDistance = 0f;
     player.teleportTo(level, dest.x, dest.y, dest.z, player.getYRot(), player.getXRot());
     return MapPackageRepository.OperationResult.ok(normalized,
-        String.format(Locale.ROOT, "已传送至地图 %s 的%s (%.1f, %.1f, %.1f)",
+        String.format(Locale.ROOT, SreI18n.tr("sre.auto.c2ad69b6e394"),
             normalized, target.label(), dest.x, dest.y, dest.z), 0);
   }
 
@@ -543,19 +544,19 @@ public class SwitchMapCommand {
     }
 
     TargetArea explicit = switch (mode) {
-      case "template" -> !MapPackageManifest.isDegenerate(template) ? new TargetArea(template, null, "模板区域") : null;
-      case "paste" -> !MapPackageManifest.isDegenerate(paste) ? new TargetArea(paste, null, "粘贴区域") : null;
-      case "play" -> !MapPackageManifest.isDegenerate(play) ? new TargetArea(play, null, "游玩区域") : null;
-      case "spectator" -> spectator != null ? new TargetArea(null, spectator, "旁观者出生点") : null;
-      case "room" -> firstRoom != null ? new TargetArea(null, firstRoom, "房间出生点") : null;
+      case "template" -> !MapPackageManifest.isDegenerate(template) ? new TargetArea(template, null, SreI18n.tr("sre.auto.851be5d15947")) : null;
+      case "paste" -> !MapPackageManifest.isDegenerate(paste) ? new TargetArea(paste, null, SreI18n.tr("sre.auto.1838bcc05f9d")) : null;
+      case "play" -> !MapPackageManifest.isDegenerate(play) ? new TargetArea(play, null, SreI18n.tr("sre.auto.ed134c943103")) : null;
+      case "spectator" -> spectator != null ? new TargetArea(null, spectator, SreI18n.tr("sre.auto.6568da09750c")) : null;
+      case "room" -> firstRoom != null ? new TargetArea(null, firstRoom, SreI18n.tr("sre.auto.32ddf43df355")) : null;
       default -> null;
     };
     if (explicit != null) return explicit;
-    if (!MapPackageManifest.isDegenerate(template)) return new TargetArea(template, null, "模板区域");
-    if (!MapPackageManifest.isDegenerate(paste)) return new TargetArea(paste, null, "粘贴区域");
-    if (!MapPackageManifest.isDegenerate(play)) return new TargetArea(play, null, "游玩区域");
-    if (spectator != null) return new TargetArea(null, spectator, "旁观者出生点");
-    if (firstRoom != null) return new TargetArea(null, firstRoom, "房间出生点");
+    if (!MapPackageManifest.isDegenerate(template)) return new TargetArea(template, null, SreI18n.tr("sre.auto.851be5d15947"));
+    if (!MapPackageManifest.isDegenerate(paste)) return new TargetArea(paste, null, SreI18n.tr("sre.auto.1838bcc05f9d"));
+    if (!MapPackageManifest.isDegenerate(play)) return new TargetArea(play, null, SreI18n.tr("sre.auto.ed134c943103"));
+    if (spectator != null) return new TargetArea(null, spectator, SreI18n.tr("sre.auto.6568da09750c"));
+    if (firstRoom != null) return new TargetArea(null, firstRoom, SreI18n.tr("sre.auto.32ddf43df355"));
     return null;
   }
 

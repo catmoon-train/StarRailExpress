@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.objective;
+import io.wifi.utils.SreI18n;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -28,7 +29,7 @@ public record EchoPublicPayload(UUID match,ResourceLocation dimension,EchoPublic
         long tick=b.readVarLong(); int remaining=b.readVarInt(); boolean paused=b.readBoolean();
         int escaped=b.readVarInt(),quota=b.readVarInt(); boolean core=b.readBoolean(); long coreUntil=b.readVarLong();
         boolean evacuation=b.readBoolean(); long closed=b.readVarLong(); boolean used=b.readBoolean(); int size=b.readVarInt();
-        if(size<0 || size>3) throw new IllegalArgumentException("公开信标数量超限");
+        if(size<0 || size>3) throw new IllegalArgumentException(SreI18n.tr("sre.auto.abbf194a629a"));
         var beacons=new ArrayList<EchoPublicState.Beacon>(size);
         for(int n=0;n<size;n++) {
             String name=b.readUtf(64); int delivered=b.readVarInt(),required=b.readVarInt(),progress=b.readVarInt();

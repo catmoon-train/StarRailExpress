@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.mapsystem;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -146,7 +147,7 @@ public final class MapPackageRepository {
 
     public static String normalizeMapId(String raw) {
         if (raw == null) {
-            throw new IllegalArgumentException("地图名称不能为空");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.4f2d7b588cd4"));
         }
         String value = raw.trim().replace('\\', '/');
         if (value.endsWith(EXT_SREMAP)) {
@@ -155,16 +156,16 @@ public final class MapPackageRepository {
             value = value.substring(0, value.length() - EXT_JSON.length());
         }
         if (value.isBlank() || value.length() > 128 || value.startsWith("/") || value.endsWith("/")) {
-            throw new IllegalArgumentException("地图名称为空、过长或格式无效");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.50932bd549f3"));
         }
         for (String segment : value.split("/", -1)) {
             if (segment.isBlank() || ".".equals(segment) || "..".equals(segment) || segment.contains(":")) {
-                throw new IllegalArgumentException("地图名称包含非法路径片段");
+                throw new IllegalArgumentException(SreI18n.tr("sre.auto.f691a5c26812"));
             }
         }
         Path rel = Path.of(value).normalize();
         if (rel.isAbsolute() || rel.getNameCount() == 0) {
-            throw new IllegalArgumentException("地图名称必须是相对路径");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.5c5b21f71c3b"));
         }
         return rel.toString().replace(File.separatorChar, '/');
     }
@@ -182,7 +183,7 @@ public final class MapPackageRepository {
         Path root = worldMapsDir(server);
         Path target = root.resolve(normalizeMapId(mapId) + EXT_SREMAP).normalize();
         if (!target.startsWith(root)) {
-            throw new IOException("地图路径越界: " + mapId);
+            throw new IOException(SreI18n.tr("sre.auto.e99ab6b6d52c") + mapId);
         }
         return target;
     }
@@ -191,7 +192,7 @@ public final class MapPackageRepository {
         Path root = globalMapsDir();
         Path target = root.resolve(normalizeMapId(mapId) + EXT_SREMAP).normalize();
         if (!target.startsWith(root)) {
-            throw new IOException("全局地图路径越界: " + mapId);
+            throw new IOException(SreI18n.tr("sre.auto.78365c90ca55") + mapId);
         }
         return target;
     }
@@ -200,7 +201,7 @@ public final class MapPackageRepository {
         Path root = legacyMapsDir(server);
         Path target = root.resolve(normalizeMapId(mapId) + EXT_JSON).normalize();
         if (!target.startsWith(root)) {
-            throw new IOException("旧地图路径越界: " + mapId);
+            throw new IOException(SreI18n.tr("sre.auto.c9621f3014f7") + mapId);
         }
         return target;
     }
@@ -344,7 +345,7 @@ public final class MapPackageRepository {
             try {
                 Path worldPath = resolveWorldPackagePath(server, id);
                 if (Files.exists(worldPath) && !overwrite) {
-                    return OperationResult.fail(id, "地图包已存在，请启用覆盖保存");
+                    return OperationResult.fail(id, SreI18n.tr("sre.auto.777112964da3"));
                 }
                 var encodedResult = MapPackageCodec.encodeWithHash(snapshot, blocks);
                 byte[] encoded = encodedResult.bytes();
@@ -370,11 +371,11 @@ public final class MapPackageRepository {
                     server.execute(MapIntroData::invalidate);
                 }
                 return OperationResult.ok(id,
-                        String.format(Locale.ROOT, "已打包 %s (%.1f KB)", id, encoded.length / 1024.0),
+                        String.format(Locale.ROOT, SreI18n.tr("sre.auto.b3760828068b"), id, encoded.length / 1024.0),
                         encoded.length);
             } catch (Exception e) {
                 SRE.LOGGER.error("[MapSystem] Failed to save .sremap '{}'", id, e);
-                return OperationResult.fail(id, "保存失败: " + e.getMessage());
+                return OperationResult.fail(id, SreI18n.tr("sre.auto.40f902177b00") + e.getMessage());
             }
         });
     }
@@ -394,11 +395,11 @@ public final class MapPackageRepository {
 
         AreasWorldComponent areas = AreasWorldComponent.KEY.get(level);
         if (!normalized.equals(areas.mapName)) return CompletableFuture.completedFuture(OperationResult.fail(normalized,
-                "只能打包当前地图，不能用其他地图或大厅内容覆盖此 ID；旧图请使用迁移"));
+                SreI18n.tr("sre.auto.229c8412ec0e")));
         AABB captureAabb = pickCaptureAabb(areas);
         if (MapPackageManifest.isDegenerate(captureAabb)) {
             return CompletableFuture.completedFuture(OperationResult.fail(normalized,
-                    "未设置有效的 resetPasteArea / resetTemplateArea / playArea，无法打包方块"));
+                    SreI18n.tr("sre.auto.b05c81af0ced")));
         }
 
         BlockPos minPos = BlockPos.containing(captureAabb.getMinPosition());
@@ -441,20 +442,20 @@ public final class MapPackageRepository {
 
         return readLegacyTerrainAsync(level, normalized)
                 .thenCompose(pkg -> savePackageAsync(level.getServer(), pkg.manifest(), pkg.blocks(), overwrite, true, false))
-                .exceptionally(error -> OperationResult.fail(normalized, "迁移失败: " + error.getMessage()));
+                .exceptionally(error -> OperationResult.fail(normalized, SreI18n.tr("sre.auto.9f8a3c0d497c") + error.getMessage()));
     }
 
     /** 仅异步读取旧版 {@code train_maps/<id>.json} 的归一化清单，不捕获方块。 */
     public static CompletableFuture<MapPackageManifest> readLegacyManifestAsync(ServerLevel level, String normalized) {
         return readLegacyJsonAsync(level, normalized).thenApplyAsync(root -> {
-            if (root == null) throw new IllegalArgumentException("旧版地图 JSON 不存在或损坏: " + normalized);
+            if (root == null) throw new IllegalArgumentException(SreI18n.tr("sre.auto.923bf447d87c") + normalized);
             MapPackageManifest manifest = buildLegacyManifest(level, normalized, root);
             if (!(root.has("resetTemplateArea") || root.has("resetPasteArea") || root.has("playArea"))) {
-                throw new IllegalArgumentException("旧图没有有效地形范围");
+                throw new IllegalArgumentException(SreI18n.tr("sre.auto.4f301aed18df"));
             }
             AABB sourceBox = pickLegacySourceAabb(manifest.resolveToWorld(manifest.defaultOrigin.toBlockPos()));
             if (MapPackageManifest.isDegenerate(sourceBox)) {
-                throw new IllegalArgumentException("旧图没有有效地形范围");
+                throw new IllegalArgumentException(SreI18n.tr("sre.auto.4f301aed18df"));
             }
             return manifest;
         }, level.getServer());
@@ -463,7 +464,7 @@ public final class MapPackageRepository {
     /** 仅从指定旧图的模板构建内存包，不改当前地图配置，也不写入磁盘。 */
     public static CompletableFuture<MapPackageCodec.MapPackage> readLegacyTerrainAsync(ServerLevel level, String normalized) {
         return readLegacyJsonAsync(level, normalized).thenComposeAsync(root -> {
-                    if (root == null) throw new IllegalArgumentException("旧版地图 JSON 不存在或损坏: " + normalized);
+                    if (root == null) throw new IllegalArgumentException(SreI18n.tr("sre.auto.923bf447d87c") + normalized);
                     MapPackageManifest manifest = buildLegacyManifest(level, normalized, root);
 
                     // 优先从 resetTemplateArea 捕获干净模板方块，若模板未配置则退回 resetPasteArea / playArea
@@ -472,7 +473,7 @@ public final class MapPackageRepository {
                     AABB sourceBox = pickLegacySourceAabb(worldSpace);
 
                     if (MapPackageManifest.isDegenerate(sourceBox) || !(root.has("resetTemplateArea") || root.has("resetPasteArea") || root.has("playArea"))) {
-                        throw new IllegalArgumentException("旧图没有有效地形范围");
+                        throw new IllegalArgumentException(SreI18n.tr("sre.auto.4f301aed18df"));
                     }
                     BoundingBox box = MapTerrain.box(sourceBox);
                     MapTerrain.checkOutsideLobby(level, box);
@@ -490,7 +491,7 @@ public final class MapPackageRepository {
 
                     alignedLocal.blockSize = new MapPackageManifest.IntPos(box.getXSpan(), box.getYSpan(), box.getZSpan());
                     return FastMapPaster.captureRegionAsync(level, box).thenApply(payload -> {
-                        if (payload.isEmpty()) throw new IllegalArgumentException("旧地图地形范围内没有方块：" + box);
+                        if (payload.isEmpty()) throw new IllegalArgumentException(SreI18n.tr("sre.auto.35cd676c5ae3") + box);
                         return new MapPackageCodec.MapPackage(alignedLocal, payload, "");
                     });
         }, level.getServer());
@@ -540,22 +541,22 @@ public final class MapPackageRepository {
                 String id = normalizeMapId(mapId);
                 Optional<Path> srcOpt = findPackageFile(server, id);
                 if (srcOpt.isEmpty()) {
-                    return OperationResult.fail(id, "找不到已打包的 .sremap 文件，请先执行 /sre:map pack 或 migrate");
+                    return OperationResult.fail(id, SreI18n.tr("sre.auto.6ee7318e5e9c"));
                 }
                 Path src = srcOpt.get();
                 var pkg = MapPackageCodec.readFile(src);
-                if (!pkg.hasBlocks()) return OperationResult.fail(id, "仅配置地图不能作为完整地形导出");
+                if (!pkg.hasBlocks()) return OperationResult.fail(id, SreI18n.tr("sre.auto.51e438f6f613"));
                 Path dst = toGlobal
                         ? resolveGlobalPackagePath(id)
                         : exportsDir(server).resolve(id + EXT_SREMAP).normalize();
                 if (src.toAbsolutePath().normalize().equals(dst.toAbsolutePath().normalize())) {
-                    return OperationResult.ok(id, "地图包已在目标目录中: " + dst, Files.size(src));
+                    return OperationResult.ok(id, SreI18n.tr("sre.auto.aaf9e1bcbffc") + dst, Files.size(src));
                 }
                 long size = Files.size(src);
                 writePackage(dst, overwrite, temp -> Files.copy(src, temp, StandardCopyOption.REPLACE_EXISTING));
-                return OperationResult.ok(id, "已导出完整地图包到 " + dst, size);
+                return OperationResult.ok(id, SreI18n.tr("sre.auto.f5c8353f6a6a") + dst, size);
             } catch (Exception e) {
-                return OperationResult.fail(mapId, "导出失败: " + e.getMessage());
+                return OperationResult.fail(mapId, SreI18n.tr("sre.auto.2e0d8c60da96") + e.getMessage());
             }
         });
     }
@@ -575,7 +576,7 @@ public final class MapPackageRepository {
                 String id = normalizeMapId(targetMapId);
                 Path source = resolveImportSource(server, filename);
                 if (source == null || !Files.isRegularFile(source)) {
-                    return OperationResult.fail(id, "找不到待导入文件: " + filename + "（请放入 map_imports/ 或 sre_maps/）");
+                    return OperationResult.fail(id, SreI18n.tr("sre.auto.c99bd151f66e") + filename + SreI18n.tr("sre.auto.a5753cee1f49"));
                 }
 
                 if (source.toString().toLowerCase(Locale.ROOT).endsWith(EXT_SREMAP) || MapPackageCodec.isSremapFile(source)) {
@@ -590,14 +591,14 @@ public final class MapPackageRepository {
                     }
                     Path target = resolveWorldPackagePath(server, id);
                     if (Files.exists(target) && !overwrite) {
-                        return OperationResult.fail(id, "目标地图包已存在，请加 force 参数覆盖");
+                        return OperationResult.fail(id, SreI18n.tr("sre.auto.d3aedfdd2741"));
                     }
                     byte[] encoded = frames.encodeManifest(manifest).bytes();
                     writePackage(target, overwrite, temp -> Files.write(temp, encoded));
                     if (pkg.hasBlocks()) server.execute(() -> syncVoteEntry(server, manifest));
                     return OperationResult.ok(id,
-                            String.format(Locale.ROOT, "已导入 %s（%.1f KB，%s）；尚未应用到世界",
-                                    id, encoded.length / 1024.0, pkg.hasBlocks() ? "含地形" : "仅配置"),
+                            String.format(Locale.ROOT, SreI18n.tr("sre.auto.09116b946337"),
+                                    id, encoded.length / 1024.0, pkg.hasBlocks() ? SreI18n.tr("sre.auto.0363f2d89feb") : SreI18n.tr("sre.auto.6ebbd2524260")),
                             encoded.length);
                 } else {
                     // 兼容旧版 JSON 导入并自动转存为紧凑 .sremap（同时保留元数据兼容）
@@ -609,15 +610,15 @@ public final class MapPackageRepository {
                     }
                     Path target = resolveWorldPackagePath(server, id);
                     if (Files.exists(target) && !overwrite) {
-                        return OperationResult.fail(id, "目标地图包已存在，请加 force 参数覆盖");
+                        return OperationResult.fail(id, SreI18n.tr("sre.auto.d3aedfdd2741"));
                     }
                     byte[] encoded = MapPackageCodec.encode(manifest, null);
                     writePackage(target, overwrite, temp -> Files.write(temp, encoded));
-                    return OperationResult.ok(id, "已导入仅配置地图 " + id + "；需从原世界导出完整地形包才能还原", encoded.length);
+                    return OperationResult.ok(id, SreI18n.tr("sre.auto.41666c693768") + id + SreI18n.tr("sre.auto.4f63c3d8ea83"), encoded.length);
                 }
             } catch (Exception e) {
                 SRE.LOGGER.error("[MapSystem] Import failed: {} -> {}", filename, targetMapId, e);
-                return OperationResult.fail(targetMapId, "导入失败: " + e.getMessage());
+                return OperationResult.fail(targetMapId, SreI18n.tr("sre.auto.45332d135f83") + e.getMessage());
             }
         });
     }
@@ -642,7 +643,7 @@ public final class MapPackageRepository {
             try {
                 String id = normalizeMapId(mapId);
                 if (loadPackageSync(server, id).filter(MapPackageCodec.MapPackage::hasBlocks).isEmpty()) {
-                    return OperationResult.fail(id, "没有通过校验的完整地形包，未删除旧版资料");
+                    return OperationResult.fail(id, SreI18n.tr("sre.auto.b975fe7f49cf"));
                 }
                 int deleted = 0;
                 Path legacyJson = resolveLegacyJsonPath(server, id);
@@ -653,9 +654,9 @@ public final class MapPackageRepository {
                 Path scanCache = server.getWorldPath(LevelResource.ROOT)
                         .resolve("map_scanner_caches").resolve(id + ".cache.json");
                 if (Files.deleteIfExists(scanCache)) deleted++;
-                return OperationResult.ok(id, "已清理旧版配置与缓存文件 (" + deleted + " 个)，保留 " + id + ".sremap", 0L);
+                return OperationResult.ok(id, SreI18n.tr("sre.auto.674d0436bc1b") + deleted + SreI18n.tr("sre.auto.27c61a32672e") + id + ".sremap", 0L);
             } catch (Exception e) {
-                return OperationResult.fail(mapId, "清理旧版数据失败: " + e.getMessage());
+                return OperationResult.fail(mapId, SreI18n.tr("sre.auto.1e0f6cd39068") + e.getMessage());
             }
         });
     }
@@ -696,7 +697,7 @@ public final class MapPackageRepository {
         return MapAsyncExecutor.supplyAsync(() -> {
             try {
                 Path source = resolveImportSource(server, filename);
-                if (source == null) return OperationResult.fail("", "未找到待导入文件 " + filename);
+                if (source == null) return OperationResult.fail("", SreI18n.tr("sre.auto.cd182b2c9784") + filename);
                 MapPackageManifest manifest;
                 boolean terrain = false;
                 if (source.toString().toLowerCase(Locale.ROOT).endsWith(EXT_SREMAP) || MapPackageCodec.isSremapFile(source)) {
@@ -710,12 +711,12 @@ public final class MapPackageRepository {
                     }
                 }
                 return OperationResult.ok(manifest.id, String.format(Locale.ROOT,
-                        "%s · %s · 原点 %s · %s · %.1f KB（导入时完整校验）", source.getFileName(), manifest.id,
+                        SreI18n.tr("sre.auto.d64dfd2c735f"), source.getFileName(), manifest.id,
                         manifest.defaultOrigin.toBlockPos().toShortString(), terrain
-                                ? manifest.blockSize.x + "×" + manifest.blockSize.y + "×" + manifest.blockSize.z : "仅配置",
+                                ? manifest.blockSize.x + "×" + manifest.blockSize.y + "×" + manifest.blockSize.z : SreI18n.tr("sre.auto.6ebbd2524260"),
                         Files.size(source) / 1024.0), Files.size(source));
             } catch (Exception e) {
-                return OperationResult.fail("", "预览失败: " + e.getMessage());
+                return OperationResult.fail("", SreI18n.tr("sre.auto.aeb4ffe5b47a") + e.getMessage());
             }
         });
     }
@@ -755,7 +756,7 @@ public final class MapPackageRepository {
 
     private static void completeResult(CompletableFuture<OperationResult> target, OperationResult res, Throwable err, String id) {
         if (err != null) {
-            target.complete(OperationResult.fail(id, "操作失败: " + err.getMessage()));
+            target.complete(OperationResult.fail(id, SreI18n.tr("sre.auto.be4a600c9200") + err.getMessage()));
         } else {
             target.complete(res);
         }
@@ -877,7 +878,7 @@ public final class MapPackageRepository {
         try {
             writer.write(tmp);
             synchronized (FILE_COMMIT) {
-                if (!overwrite && Files.exists(target)) throw new IOException("目标已存在，未覆盖: " + target.getFileName());
+                if (!overwrite && Files.exists(target)) throw new IOException(SreI18n.tr("sre.auto.850c2674c596") + target.getFileName());
                 try { Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING); }
                 catch (AtomicMoveNotSupportedException ignored) { Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING); }
             }

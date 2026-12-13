@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.network;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -90,10 +91,10 @@ public final class NetworkStatsExporter {
         meta.addProperty("limit", limit);
         meta.addProperty("tracked_types", stats.getTrackedTypeCount());
         meta.addProperty("direction_note",
-                "outbound = 本端发出，inbound = 本端收到；每个排行按各自维度排序，行内同时给出两个方向的计数。"
-                        + "以 CCA_ 开头的条目是 CCA 组件同步，按组件 key 分列。");
+                SreI18n.tr("sre.auto.d8147768fd93")
+                        + SreI18n.tr("sre.auto.b7c882fc85c7"));
         meta.addProperty("scope_note",
-                "只统计自定义载荷包，原版 Minecraft 包不计入；HTTP 与 SQL 流量另见 traffic_channels。");
+                SreI18n.tr("sre.auto.818fc287705f"));
         FabricLoader.getInstance().getModContainer("starrailexpress")
                 .ifPresent(container -> meta.addProperty("mod_version", container.getMetadata().getVersion().getFriendlyString()));
         root.add("meta", meta);
@@ -113,8 +114,8 @@ public final class NetworkStatsExporter {
         JsonObject sizes = new JsonObject();
         sizes.addProperty("measured", stats.getMeasuredSizeCount());
         sizes.addProperty("fallback_estimated", stats.getFallbackSizeCount());
-        sizes.addProperty("note", "自定义载荷为真实序列化字节数（不含外层包 id 与类型标识）；"
-                + "fallback_estimated 为无法序列化时按 " + NetworkUtils.FALLBACK_SIZE + " 字节估算的包数");
+        sizes.addProperty("note", SreI18n.tr("sre.auto.e7d1814a81bf")
+                + SreI18n.tr("sre.auto.8c9b82ab8998") + NetworkUtils.FALLBACK_SIZE + SreI18n.tr("sre.auto.f6d53c516e6e"));
         root.add("size_measurement", sizes);
 
         root.add("outbound_rankings_by_count", ranking(stats.topBy(true, false, limit)));
@@ -169,10 +170,10 @@ public final class NetworkStatsExporter {
             channels.add(channel.argument(), entry);
         }
         channels.addProperty("note",
-                "HTTP: 发出 = URL 字节 + 请求体字节，收到 = 响应体字节；"
-                        + "SQL: 发出 = 语句文本 + 绑定参数，收到 = 结果集列值（写入类语句只计次数、收到的字节为 0）。"
-                        + "两者都不含请求头/响应头、TLS 与协议开销，属于下界；"
-                        + "端点标签里的 {uuid}/{token} 是路径中玩家 UUID 与随机令牌的占位符。");
+                SreI18n.tr("sre.auto.204c75d26e74")
+                        + SreI18n.tr("sre.auto.bf61d4fa405b")
+                        + SreI18n.tr("sre.auto.1dd496ab298d")
+                        + SreI18n.tr("sre.auto.cd089c0119bb"));
         return channels;
     }
 

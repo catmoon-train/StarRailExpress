@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.command;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
@@ -21,16 +22,16 @@ public final class EchoRouteTools {
     private EchoRouteTools() { }
     private static EchoMapEditState.Context context(ServerLevel level) throws IOException {
         var areas=AreasWorldComponent.KEY.get(level);
-        if(areas.mapName==null||areas.mapName.isBlank()) throw new IOException("请先用现有Areas工具加载实战地图（当前未选择地图）");
+        if(areas.mapName==null||areas.mapName.isBlank()) throw new IOException(SreI18n.tr("sre.auto.e19eaf75ebad"));
         // 与开局预检一致：绑定优先，没有绑定按 Areas 地图名；绑定变化会让在途任务失效。
         String mapId=EchoActiveMap.effective(level.getServer().getWorldPath(LevelResource.ROOT),areas.mapName);
         return new EchoMapEditState.Context(level.dimension().location().toString(),mapId,EchoPreflight.offset(areas));
     }
     public static int start(CommandSourceStack source,String id) throws IOException {
         EchoMapTools.heavy(source);
-        if(!(source.getEntity() instanceof ServerPlayer p)) throw new IOException("路线扫描只能由玩家启动");
-        if(JOBS.containsKey(p.getUUID())) throw new IOException("已有路线任务；可用 map routes cancel 撤销");
-        if(JOBS.size()>=2) throw new IOException("全服路线任务已达2个，请稍后重试");
+        if(!(source.getEntity() instanceof ServerPlayer p)) throw new IOException(SreI18n.tr("sre.auto.5dc1b729b680"));
+        if(JOBS.containsKey(p.getUUID())) throw new IOException(SreI18n.tr("sre.auto.f383139297e7"));
+        if(JOBS.size()>=2) throw new IOException(SreI18n.tr("sre.auto.813a1ab66609"));
         var map=EchoMapTools.selected(source,id); if(!EchoMapTools.validateWorld(source,map)) return 0;
         var binding=context(source.getLevel());
         var area=AreasWorldComponent.KEY.get(source.getLevel()).getPlayArea();

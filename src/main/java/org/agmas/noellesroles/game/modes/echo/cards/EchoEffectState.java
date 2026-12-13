@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.cards;
+import io.wifi.utils.SreI18n;
 
 import java.util.*;
 
@@ -8,7 +9,7 @@ public final class EchoEffectState {
     /** HOLD：假动作/临时禁令，按通道类型消费次数，不改任务台账。 */
     public enum Marker { SILENCE, TRADE, HOLD }
     public record Mark(String source,long until,int charges,int channelTicks,boolean strong,double range) {
-        public Mark { if(until<0 || charges<1) throw new IllegalArgumentException("无效标记"); }
+        public Mark { if(until<0 || charges<1) throw new IllegalArgumentException(SreI18n.tr("sre.auto.4146f093e284")); }
     }
     public record Boost(String source,int rank,long until,double amount) { }
     private final EnumMap<Marker,Mark> marks=new EnumMap<>(Marker.class);

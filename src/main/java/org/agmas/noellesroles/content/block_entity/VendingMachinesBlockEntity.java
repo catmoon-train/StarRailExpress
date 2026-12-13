@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.content.block_entity;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.util.ShopEntry;
 import net.minecraft.core.BlockPos;
@@ -144,8 +145,8 @@ public class VendingMachinesBlockEntity extends BlockEntity implements GoodsCont
       // 调试输出
       if (this.level != null && !this.level.isClientSide()) {
          Noellesroles.LOGGER.debug("[VendingMachine] 添加商品: " + shopEntry.stack().getDisplayName().getString() +
-               " 价格: " + shopEntry.price() +
-               " 物品为空: " + shopEntry.stack().isEmpty());
+               SreI18n.tr("sre.auto.bce404bc8d2a") + shopEntry.price() +
+               SreI18n.tr("sre.auto.0c661bce7e83") + shopEntry.stack().isEmpty());
       }
    }
 

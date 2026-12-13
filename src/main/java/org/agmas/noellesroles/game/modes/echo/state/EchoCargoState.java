@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.state;
+import io.wifi.utils.SreI18n;
 
 import java.util.*;
 
@@ -8,10 +9,10 @@ public final class EchoCargoState {
     public List<UUID> items() { return List.copyOf(items); }
     public void add(UUID instance,int capacity) {
         Objects.requireNonNull(instance);
-        if(items.size()>=capacity || items.contains(instance)) throw new IllegalStateException("货槽已满或实例重复");
+        if(items.size()>=capacity || items.contains(instance)) throw new IllegalStateException(SreI18n.tr("sre.auto.8deb82ee1da2"));
         items.add(instance);
     }
     public void remove(UUID instance) {
-        if(!items.remove(instance)) throw new IllegalStateException("货物不属于本人");
+        if(!items.remove(instance)) throw new IllegalStateException(SreI18n.tr("sre.auto.2c8eaa51f0d9"));
     }
 }

@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.inventory;
+import io.wifi.utils.SreI18n;
 
 import org.agmas.noellesroles.game.modes.echo.cards.EchoCardDefinition;
 import org.agmas.noellesroles.game.modes.echo.cards.EchoCardRegistry;
@@ -14,10 +15,10 @@ public record EchoResourceInstance(UUID matchId,UUID instanceId,String definitio
         Objects.requireNonNull(matchId); Objects.requireNonNull(instanceId); Objects.requireNonNull(definitionId);
         Objects.requireNonNull(kind); Objects.requireNonNull(originEventId);
         if(kind==Kind.PACK) {
-            if(quality==null || tier!=null || !definitionId.equals("pack/"+quality.name())) throw new IllegalArgumentException("包元数据不匹配");
+            if(quality==null || tier!=null || !definitionId.equals("pack/"+quality.name())) throw new IllegalArgumentException(SreI18n.tr("sre.auto.65b9f39ad9e9"));
         } else {
             var card=EchoCardRegistry.require(definitionId);
-            if(quality!=null || tier!=card.tier() || (kind==Kind.KEY)!=card.isKey()) throw new IllegalArgumentException("卡元数据不匹配");
+            if(quality!=null || tier!=card.tier() || (kind==Kind.KEY)!=card.isKey()) throw new IllegalArgumentException(SreI18n.tr("sre.auto.bdb6112039e8"));
         }
     }
     public static EchoResourceInstance pack(UUID match,UUID id,PackQuality quality,UUID origin) {

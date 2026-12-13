@@ -118,7 +118,7 @@ class SREDoorModeLogicTest {
         }
 
         java.nio.file.Path modelDir = java.nio.file.Paths.get(
-                "g:/exmo/StarRailExpress2/StarRailExpress/src/main/resources/assets/starrailexpress/models/item");
+                "src/main/resources/assets/starrailexpress/models/item");
         String[] threeDModels = {
                 "door_crucifix.json",
                 "door_flashlight.json",
@@ -140,7 +140,7 @@ class SREDoorModeLogicTest {
     @Test
     void allDoorLocalizationKeysPresentAcrossLangPacks() throws Exception {
         java.nio.file.Path assets = java.nio.file.Paths.get(
-                "g:/exmo/StarRailExpress2/StarRailExpress/src/main/resources/assets");
+                "src/main/resources/assets");
         String[] locales = {"zh_cn", "zh_tw", "en_us"};
         String[] killers = {"door_rush", "door_seek", "door_figure", "door_screech", "door_eyes", "door_dupe", "door_halt", "door_hide"};
         String[] items = {

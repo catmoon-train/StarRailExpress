@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.mapsystem.editor;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.mapsystem.*;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -70,9 +71,9 @@ final class MapEditorSafety {
 
     static void preparePlayer(ServerLevel level, ServerPlayer player, MapEditSession session) {
         if (player == null || player.isRemoved() || player.serverLevel() != level || !player.hasPermissions(2))
-            throw new IllegalStateException("请以有权限的在线玩家进入地图编辑");
+            throw new IllegalStateException(SreI18n.tr("sre.auto.cf6f9ac86448"));
         if (session.editor != null && !session.editor.equals(player.getUUID()))
-            throw new IllegalStateException("该地图已有编辑者，请等待其退出");
+            throw new IllegalStateException(SreI18n.tr("sre.auto.b2c16c68cdf7"));
         var box = requireTerrain(session, level);
         TeleportTarget target = resolveTeleportTarget(level, box, session.draft, player.getYRot(), player.getXRot());
         if (session.editor == null) {
@@ -89,7 +90,7 @@ final class MapEditorSafety {
 
     static void teleportEditorToMap(ServerLevel level, ServerPlayer player, MapEditSession session) {
         if (player == null || player.isRemoved() || player.serverLevel() != level || !player.hasPermissions(2))
-            throw new IllegalStateException("请以有权限的在线玩家传送到地图");
+            throw new IllegalStateException(SreI18n.tr("sre.auto.093c1b38bbb3"));
         var box = requireTerrain(session, level);
         TeleportTarget target = resolveTeleportTarget(level, box, session.draft, player.getYRot(), player.getXRot());
         applyTeleport(level, player, target);
@@ -195,7 +196,7 @@ final class MapEditorSafety {
     static BoundingBox requirePlacedTerrain(ServerLevel level, String id) {
         var rec = MapPlacementRegistry.get(level.dimension().location().toString(), id);
         var box = rec == null ? null : rec.exactBox();
-        if (box == null) throw new IllegalStateException("地图 " + id + " 缺少精确地形登记，拒绝破坏性操作");
+        if (box == null) throw new IllegalStateException(SreI18n.tr("sre.auto.bf60e2678971") + id + SreI18n.tr("sre.auto.a79bf06653f0"));
         MapTerrain.checkOutsideLobby(level, box);
         return box;
     }
@@ -212,16 +213,16 @@ final class MapEditorSafety {
     static CompletableFuture<MapPackageRepository.OperationResult> deployAndEdit(ServerLevel level, ServerPlayer player,
             String id, MapPackageCodec.MapPackage pkg, BlockPos origin, Consumer<MapEditSession> activate) {
         if (pkg == null || !id.equals(pkg.manifest().id) || !pkg.hasBlocks())
-            throw new IllegalArgumentException("地图包损坏、ID 不符或缺少地形");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.f16a9114c6f0"));
         var box = MapTerrain.bounds(origin, pkg.blocks().sizeX, pkg.blocks().sizeY, pkg.blocks().sizeZ);
         MapTerrain.checkOutsideLobby(level, box);
         var session = new MapEditSession(id, origin, pkg.manifest().resolveToWorld(origin));
         session.bindTerrain(level.dimension().location().toString(), box);
-        MapEditorFlow.broadcast(level, player, true, "正在还原 " + id + "：" + box);
+        MapEditorFlow.broadcast(level, player, true, SreI18n.tr("sre.auto.2b4397f3cf42") + id + "：" + box);
         return FastMapPaster.pastePayloadAsync(level, pkg.blocks(), origin, true).thenApplyAsync(stats -> {
-            if (stats == null) throw new IllegalStateException("地形还原失败");
+            if (stats == null) throw new IllegalStateException(SreI18n.tr("sre.auto.133840d2840e"));
             enter(level, player, session, activate, true);
-            return MapPackageRepository.OperationResult.ok(id, "已进入地图编辑区 " + id, 0);
+            return MapPackageRepository.OperationResult.ok(id, SreI18n.tr("sre.auto.950e63af2e95") + id, 0);
         }, level.getServer());
     }
 
@@ -231,12 +232,12 @@ final class MapEditorSafety {
         try {
             if (MapPackageRepository.hasPackage(level.getServer(), id) || MapPlacementRegistry.get(dim, id) != null
                     || Files.exists(MapPackageRepository.resolveLegacyJsonPath(level.getServer(), id)))
-                throw new IllegalStateException("地图 ID 已存在，请打开现有地图编辑");
-        } catch (IOException e) { throw new IllegalArgumentException("无法验证地图 ID", e); }
+                throw new IllegalStateException(SreI18n.tr("sre.auto.7474c708d2a2"));
+        } catch (IOException e) { throw new IllegalArgumentException(SreI18n.tr("sre.auto.7051813a4b46"), e); }
         var box = MapTerrain.bounds(origin, 32, 16, 32);
         MapTerrain.checkOutsideLobby(level, box);
         if (!MapPlacementRegistry.findOverlaps(dim, id, AABB.of(box)).isEmpty())
-            throw new IllegalStateException("新建地图范围与已登记地图重叠");
+            throw new IllegalStateException(SreI18n.tr("sre.auto.6ee12122473d"));
         var manifest = new MapPackageManifest().ensureDefaults();
         manifest.id = id;
         manifest.defaultOrigin = MapPackageManifest.IntPos.from(origin);
@@ -248,7 +249,7 @@ final class MapEditorSafety {
         session.bindTerrain(dim, box);
         session.dirtyMeta = true;
         enter(level, player, session, activate, false);
-        return MapPackageRepository.OperationResult.ok(id, "已新建空白地图草稿 " + id, 0);
+        return MapPackageRepository.OperationResult.ok(id, SreI18n.tr("sre.auto.3b243ed00cc5") + id, 0);
     }
 
     static void enter(ServerLevel level, ServerPlayer player, MapEditSession session,

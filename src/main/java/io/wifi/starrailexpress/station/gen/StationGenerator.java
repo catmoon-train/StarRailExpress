@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.station.gen;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.replay.board.ReplayBoardSavedData;
@@ -73,7 +74,7 @@ public final class StationGenerator {
     public static synchronized String startGenerate(CommandSourceStack source, ServerLevel level,
                                                     BlockPos origin, boolean clearFirst) {
         if (activeJob != null) {
-            return "当前已有空间站生成任务正在运行，请等待完成或执行 /sre:station cancel。";
+            return SreI18n.tr("sre.auto.7171d3060ed9");
         }
         Blueprint blueprint = StationLayout.build();
         activeJob = new Job(source, level, origin.immutable(), blueprint, false, clearFirst);
@@ -84,7 +85,7 @@ public final class StationGenerator {
 
     public static synchronized String startClear(CommandSourceStack source, ServerLevel level, BlockPos origin) {
         if (activeJob != null) {
-            return "当前已有空间站任务正在运行，请等待完成或执行 /sre:station cancel。";
+            return SreI18n.tr("sre.auto.5ba7acf20483");
         }
         Blueprint empty = new Blueprint(List.of(), List.of());
         activeJob = new Job(source, level, origin.immutable(), empty, true, true);
@@ -107,12 +108,12 @@ public final class StationGenerator {
         Job job = activeJob;
         if (job == null) {
             if (lastOrigin == null) {
-                return "当前无运行中的生成任务，尚未在本会话生成空间站。";
+                return SreI18n.tr("sre.auto.1a3d412d2148");
             }
-            return "空闲 · 最近一次生成原点: (" + lastOrigin.getX() + ", "
+            return SreI18n.tr("sre.auto.73e70d5d3f7b") + lastOrigin.getX() + ", "
                     + lastOrigin.getY() + ", " + lastOrigin.getZ() + ")";
         }
-        return "正在执行 [" + job.phase + "] · 放置进度 " + job.blockIndex + "/" + job.blueprint.blocks().size();
+        return SreI18n.tr("sre.auto.cdbfb479446f") + job.phase + SreI18n.tr("sre.auto.b899bf4facf0") + job.blockIndex + "/" + job.blueprint.blocks().size();
     }
 
     public static ServerLevel getLastLevel() {
@@ -137,7 +138,7 @@ public final class StationGenerator {
             }
         } catch (Throwable t) {
             SRE.LOGGER.error("StationGenerator tick failed", t);
-            job.source.sendFailure(Component.literal("空间站生成异常中断: " + t.getMessage()));
+            job.source.sendFailure(Component.literal(SreI18n.tr("sre.auto.5e56a1f0c1d2") + t.getMessage()));
             activeJob = null;
         }
     }
@@ -171,13 +172,13 @@ public final class StationGenerator {
 
         if (job.clearMode) {
             cleanupStationReplayEntities(job);
-            job.source.sendSuccess(() -> Component.literal("✦ 已清空「终末星空列车」空间站所在区域。"), false);
+            job.source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.709cbd61d095")), false);
             job.phase = Phase.DONE;
             activeJob = null;
         } else {
             cleanupStationReplayEntities(job);
             job.phase = Phase.PLACE_BLOCKS;
-            job.source.sendSuccess(() -> Component.literal("✦ 区域清理完成，开始构建灰白科幻空间站主体..."), false);
+            job.source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.684e9e38acb1")), false);
         }
     }
 
@@ -217,7 +218,7 @@ public final class StationGenerator {
         int percent = total == 0 ? 100 : (job.blockIndex * 100) / total;
         if (percent >= job.lastPercent + 25 && percent < 100) {
             job.lastPercent = percent;
-            job.source.sendSuccess(() -> Component.literal("✦ 空间站建造进度: " + percent + "% (" + job.blockIndex + "/" + total + ")"), false);
+            job.source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.72683f346978") + percent + "% (" + job.blockIndex + "/" + total + ")"), false);
         }
 
         if (job.blockIndex >= total) {
@@ -254,19 +255,19 @@ public final class StationGenerator {
         int blockCount = job.blueprint.blocks().size();
         int beCount = entities.size();
         job.source.sendSuccess(() -> Component.literal(
-                "§b════════ ✦ 「终末星空列车」空间站生成完毕 ✦ ════════\n"
-                        + "§f原点: §a(" + job.origin.getX() + ", " + job.origin.getY() + ", " + job.origin.getZ() + ")"
-                        + " §7| 方块数: §e" + blockCount + " §7| 科幻设备: §b" + beCount + "\n"
-                        + "§7提示: 观影厅回放屏 §bstation_cinema §7已自动设为默认；可用 §e/sre:station crystal setcommand <指令> §7修改中央启程水晶指令。"), false);
+                SreI18n.tr("sre.auto.cde450baef2f")
+                        + SreI18n.tr("sre.auto.4e87dddf1f0c") + job.origin.getX() + ", " + job.origin.getY() + ", " + job.origin.getZ() + ")"
+                        + SreI18n.tr("sre.auto.94565df2e9a3") + blockCount + SreI18n.tr("sre.auto.1798a30e8bc4") + beCount + "\n"
+                        + SreI18n.tr("sre.auto.c3d9d6cf9ed3")), false);
 
-        MutableComponent tpRow = Component.literal("§7快捷传送: ");
+        MutableComponent tpRow = Component.literal(SreI18n.tr("sre.auto.660b9487de46"));
         for (StationZone z : List.of(StationZone.MAIN_ENTRANCE, StationZone.CENTRAL_HALL,
                 StationZone.TRAIN_PLATFORM, StationZone.CINEMA, StationZone.GAME_MANAGEMENT)) {
             tpRow.append(Component.literal("§f[§b" + z.displayName + "§f] ")
                     .withStyle(style -> style
                             .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/sre:station teleport " + z.id))
                             .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                                    Component.literal("点击传送至 " + z.displayName)))));
+                                    Component.literal(SreI18n.tr("sre.auto.35a8c496fe57") + z.displayName)))));
         }
         job.source.sendSuccess(() -> tpRow.withStyle(ChatFormatting.WHITE), false);
     }

@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.client;
+import io.wifi.utils.SreI18n;
 
 import dev.doctor4t.ratatouille.client.lib.render.helpers.Easing;
 import io.wifi.starrailexpress.client.gui.anim.GuiAnim;
@@ -394,7 +395,7 @@ public final class DeathCinematicClient {
         if (alpha <= 4) {
             return;
         }
-        String text = "按 [Space] 跳过";
+        String text = SreI18n.tr("sre.auto.560755eb3162");
         int textY = h - Math.max(12, barH / 2 + client.font.lineHeight / 2);
         g.drawCenteredString(client.font, text, w / 2, textY, (alpha << 24) | 0xD8D0C0);
     }

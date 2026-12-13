@@ -14,6 +14,7 @@
  */
 
 package net.exmo.sre.loading;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -341,7 +342,7 @@ public class StarRailExpressTitleScreen extends Screen {
              * this statement, to prevent more people from encountering issues!!!
              */
             lines.addFirst(
-                    "§6检测到您安装了 §e§lCustomSkinLoader§6。\n§6由于众多玩家反馈，这个模组与本模组一起使用§c§l可能导致你的客户端崩溃§6！我们建议您删掉这个模组！\n§7而且根据我们测试，我们发现这个模组本身有很多bug，只是刚好我们模组会导致它们写的bug触发并导致崩溃。\n");
+                    SreI18n.tr("sre.auto.499bfa867551"));
         }
         this.parsedChangelogLines = parseChangelogLines(lines);
         int totalH = 0;

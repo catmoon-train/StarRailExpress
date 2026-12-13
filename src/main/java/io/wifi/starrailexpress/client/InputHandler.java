@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.client;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.cca.MapVotingComponent;
 import io.wifi.starrailexpress.client.fourthroom.FourthRoomCameraDirector;
@@ -185,7 +186,7 @@ public class InputHandler {
                 if (canOpenFourthRoomTableUi(client)) {
                     client.setScreen(new FourthRoomBattleScreen());
                 } else if (client.player != null) {
-                    client.player.displayClientMessage(Component.literal("请先看向自己房间的牌桌"), true);
+                    client.player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.65618b022b23")), true);
                 }
             }
         }
@@ -207,14 +208,14 @@ public class InputHandler {
             }
             if (FourthRoomClientState.snapshot().viewer().peekCards().isEmpty()) {
                 if (client.player != null) {
-                    client.player.displayClientMessage(Component.literal("当前没有可查看的窥视牌堆"), true);
+                    client.player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.6b716f111348")), true);
                 }
                 return;
             }
             if (canOpenFourthRoomTableUi(client) || client.screen instanceof FourthRoomBattleScreen) {
                 client.setScreen(new FourthRoomPeekDeckScreen(client.screen));
             } else if (client.player != null) {
-                client.player.displayClientMessage(Component.literal("请先看向自己房间的牌桌"), true);
+                client.player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.65618b022b23")), true);
             }
         }
     }

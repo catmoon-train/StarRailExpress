@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.network.cy.client;
+import io.wifi.utils.SreI18n;
 
 
 import io.wifi.starrailexpress.network.cy.config.CYClientConfig;
@@ -48,15 +49,15 @@ public class ConsoleClient {
      * 启动控制台客户端
      */
     public void start() {
-        System.out.println("=== ServerDataLink 控制台客户端 ===");
-        System.out.println("服务器地址: " + config.getHost() + ":" + config.getPort());
-        System.out.println("输入 'help' 查看可用命令");
-        System.out.println("输入 'quit' 或 'exit' 退出程序");
+        System.out.println(SreI18n.tr("sre.auto.df2c79cc6138"));
+        System.out.println(SreI18n.tr("sre.auto.063fdc52429f") + config.getHost() + ":" + config.getPort());
+        System.out.println(SreI18n.tr("sre.auto.00ea69fa6e62"));
+        System.out.println(SreI18n.tr("sre.auto.3b679c040637"));
         System.out.println();
         
         // 尝试初始连接
         if (!connectWithRetry()) {
-            System.out.println("初始连接失败，进入待机模式...");
+            System.out.println(SreI18n.tr("sre.auto.325329a4f4e9"));
             standbyMode();
         }
         
@@ -71,7 +72,7 @@ public class ConsoleClient {
                 handleCommand(input);
                 
             } catch (Exception e) {
-                System.err.println("命令执行错误: " + e.getMessage());
+                System.err.println(SreI18n.tr("sre.auto.3266439a063f") + e.getMessage());
                 logger.error("命令执行异常", e);
             }
         }
@@ -88,25 +89,25 @@ public class ConsoleClient {
         int retryDelay = config.getRetryDelay();
         
         for (int i = 1; i <= maxRetries; i++) {
-            System.out.println("第 " + i + "/" + maxRetries + " 次连接尝试...");
+            System.out.println(SreI18n.tr("sre.auto.4d1c5c81072b") + i + "/" + maxRetries + SreI18n.tr("sre.auto.370ae223d5d9"));
             
             if (client.connect()) {
-                System.out.println("✓ 连接成功");
+                System.out.println(SreI18n.tr("sre.auto.9beb353b013e"));
                 
                 if (client.authenticate()) {
-                    System.out.println("✓ 身份认证成功");
+                    System.out.println(SreI18n.tr("sre.auto.578d8c74c027"));
                     isConnected.set(true);
                     return true;
                 } else {
-                    System.out.println("✗ 身份认证失败");
+                    System.out.println(SreI18n.tr("sre.auto.76706f112d86"));
                     client.disconnect();
                 }
             } else {
-                System.out.println("✗ 连接失败");
+                System.out.println(SreI18n.tr("sre.auto.4ac9c43c2758"));
             }
             
             if (i < maxRetries) {
-                System.out.println("等待 " + (retryDelay / 1000) + " 秒后重试...");
+                System.out.println(SreI18n.tr("sre.auto.22f238b5e56f") + (retryDelay / 1000) + SreI18n.tr("sre.auto.d749c657a097"));
                 try {
                     Thread.sleep(retryDelay);
                 } catch (InterruptedException e) {
@@ -123,23 +124,23 @@ public class ConsoleClient {
      * 待机模式 - 等待用户命令或自动重连
      */
     private void standbyMode() {
-        System.out.println("=== 进入待机模式 ===");
-        System.out.println("可用命令:");
-        System.out.println("  reconnect - 尝试重新连接");
-        System.out.println("  config - 查看/修改配置");
-        System.out.println("  quit/exit - 退出程序");
-        System.out.println("  status - 查看当前状态");
+        System.out.println(SreI18n.tr("sre.auto.ea0cb72ab2a6"));
+        System.out.println(SreI18n.tr("sre.auto.13a1ca30943e"));
+        System.out.println(SreI18n.tr("sre.auto.6327bfafc03f"));
+        System.out.println(SreI18n.tr("sre.auto.a9dd092883b4"));
+        System.out.println(SreI18n.tr("sre.auto.854254038c9f"));
+        System.out.println(SreI18n.tr("sre.auto.7a749cf6c806"));
         System.out.println();
         
         while (isRunning.get() && !isConnected.get()) {
             try {
-                System.out.print("[待机] > ");
+                System.out.print(SreI18n.tr("sre.auto.dc08d3006b96"));
                 String input = scanner.nextLine().trim();
                 
                 switch (input.toLowerCase()) {
                     case "reconnect":
                         if (connectWithRetry()) {
-                            System.out.println("重连成功！");
+                            System.out.println(SreI18n.tr("sre.auto.c5c01b200b2a"));
                             return; // 退出待机模式
                         }
                         break;
@@ -151,19 +152,19 @@ public class ConsoleClient {
                         isRunning.set(false);
                         return;
                     case "status":
-                        System.out.println("当前状态: 未连接");
-                        System.out.println("服务器: " + config.getHost() + ":" + config.getPort());
+                        System.out.println(SreI18n.tr("sre.auto.8958d4462236"));
+                        System.out.println(SreI18n.tr("sre.auto.1e719424cc95") + config.getHost() + ":" + config.getPort());
                         break;
                     case "":
                         // 空命令，继续循环
                         break;
                     default:
-                        System.out.println("未知命令: " + input);
-                        System.out.println("在待机模式下，可使用 reconnect, config, quit, exit, status 命令");
+                        System.out.println(SreI18n.tr("sre.auto.4c39d62b3573") + input);
+                        System.out.println(SreI18n.tr("sre.auto.adc4c51204ae"));
                 }
                 
             } catch (Exception e) {
-                System.err.println("待机模式错误: " + e.getMessage());
+                System.err.println(SreI18n.tr("sre.auto.1423eb861196") + e.getMessage());
             }
         }
     }
@@ -211,8 +212,8 @@ public class ConsoleClient {
                 isRunning.set(false);
                 break;
             default:
-                System.out.println("未知命令: " + cmd);
-                System.out.println("输入 'help' 查看可用命令");
+                System.out.println(SreI18n.tr("sre.auto.4c39d62b3573") + cmd);
+                System.out.println(SreI18n.tr("sre.auto.00ea69fa6e62"));
         }
     }
     
@@ -220,18 +221,18 @@ public class ConsoleClient {
      * 显示帮助信息
      */
     private void showHelp() {
-        System.out.println("=== 可用命令 ===");
-        System.out.println("help          - 显示此帮助信息");
-        System.out.println("connect       - 连接到服务器");
-        System.out.println("disconnect    - 断开连接");
-        System.out.println("status        - 显示连接状态");
-        System.out.println("ping          - 发送心跳包测试连接");
-        System.out.println("getconfig     - 获取服务器配置");
-        System.out.println("getplayers    - 获取玩家列表");
-        System.out.println("getservers    - 获取服务器列表");
-        System.out.println("getplayer <uuid> - 获取指定玩家数据");
-        System.out.println("config        - 查看/修改配置");
-        System.out.println("quit/exit     - 退出程序");
+        System.out.println(SreI18n.tr("sre.auto.b4da8b94cfe8"));
+        System.out.println(SreI18n.tr("sre.auto.d9fe13bd53dd"));
+        System.out.println(SreI18n.tr("sre.auto.99f69b08876f"));
+        System.out.println(SreI18n.tr("sre.auto.6c53a4de8de4"));
+        System.out.println(SreI18n.tr("sre.auto.c1ba6167c1cf"));
+        System.out.println(SreI18n.tr("sre.auto.0707e852e672"));
+        System.out.println(SreI18n.tr("sre.auto.0ab8ad8ec2d7"));
+        System.out.println(SreI18n.tr("sre.auto.c682500a7220"));
+        System.out.println(SreI18n.tr("sre.auto.0cfda738a4a0"));
+        System.out.println(SreI18n.tr("sre.auto.a24fd08b46f9"));
+        System.out.println(SreI18n.tr("sre.auto.eef8164407fb"));
+        System.out.println(SreI18n.tr("sre.auto.39e4ba7c8a2f"));
         System.out.println();
     }
     
@@ -240,14 +241,14 @@ public class ConsoleClient {
      */
     private void handleConnect() {
         if (isConnected.get()) {
-            System.out.println("已经连接到服务器");
+            System.out.println(SreI18n.tr("sre.auto.d3eaec730c96"));
             return;
         }
         
         if (connectWithRetry()) {
-            System.out.println("连接成功！");
+            System.out.println(SreI18n.tr("sre.auto.835340bbad5d"));
         } else {
-            System.out.println("连接失败，进入待机模式");
+            System.out.println(SreI18n.tr("sre.auto.ebe2c3d19f22"));
             standbyMode();
         }
     }
@@ -257,24 +258,24 @@ public class ConsoleClient {
      */
     private void handleDisconnect() {
         if (!isConnected.get()) {
-            System.out.println("当前未连接到服务器");
+            System.out.println(SreI18n.tr("sre.auto.0ed334b3588a"));
             return;
         }
         
         client.disconnect();
         isConnected.set(false);
-        System.out.println("已断开连接");
+        System.out.println(SreI18n.tr("sre.auto.264d03b3e36c"));
     }
     
     /**
      * 显示状态信息
      */
     private void showStatus() {
-        System.out.println("=== 客户端状态 ===");
-        System.out.println("连接状态: " + (isConnected.get() ? "已连接" : "未连接"));
-        System.out.println("服务器地址: " + config.getHost() + ":" + config.getPort());
+        System.out.println(SreI18n.tr("sre.auto.27b331009459"));
+        System.out.println(SreI18n.tr("sre.auto.8a2bb2c15ddb") + (isConnected.get() ? SreI18n.tr("sre.auto.c5ea9c6a7688") : SreI18n.tr("sre.auto.7f3a55b2e830")));
+        System.out.println(SreI18n.tr("sre.auto.063fdc52429f") + config.getHost() + ":" + config.getPort());
         if (isConnected.get()) {
-            System.out.println("认证状态: 已认证");
+            System.out.println(SreI18n.tr("sre.auto.cebe4fe119f6"));
         }
         System.out.println();
     }
@@ -284,15 +285,15 @@ public class ConsoleClient {
      */
     private void handlePing() {
         if (!isConnected.get()) {
-            System.out.println("未连接到服务器，请先执行 connect 命令");
+            System.out.println(SreI18n.tr("sre.auto.3822fe043769"));
             return;
         }
         
-        System.out.println("发送心跳包...");
+        System.out.println(SreI18n.tr("sre.auto.713147efec3b"));
         if (client.heartbeat()) {
-            System.out.println("✓ 心跳响应正常");
+            System.out.println(SreI18n.tr("sre.auto.fbe4471b0cf7"));
         } else {
-            System.out.println("✗ 心跳无响应");
+            System.out.println(SreI18n.tr("sre.auto.6f009dd0502d"));
         }
     }
     
@@ -301,17 +302,17 @@ public class ConsoleClient {
      */
     private void handleGetConfig() {
         if (!isConnected.get()) {
-            System.out.println("未连接到服务器，请先执行 connect 命令");
+            System.out.println(SreI18n.tr("sre.auto.3822fe043769"));
             return;
         }
         
-        System.out.println("获取服务器配置...");
+        System.out.println(SreI18n.tr("sre.auto.d4fbd7a2b3fc"));
         String config = client.getConfig();
         if (config != null) {
-            System.out.println("✓ 配置获取成功:");
+            System.out.println(SreI18n.tr("sre.auto.532d33c924a2"));
             System.out.println(config);
         } else {
-            System.out.println("✗ 配置获取失败");
+            System.out.println(SreI18n.tr("sre.auto.377a0ab9b7fd"));
         }
     }
     
@@ -320,17 +321,17 @@ public class ConsoleClient {
      */
     private void handleGetPlayers() {
         if (!isConnected.get()) {
-            System.out.println("未连接到服务器，请先执行 connect 命令");
+            System.out.println(SreI18n.tr("sre.auto.3822fe043769"));
             return;
         }
         
-        System.out.println("获取玩家列表...");
+        System.out.println(SreI18n.tr("sre.auto.b911383b3321"));
         String players = client.getPlayerList();
         if (players != null) {
-            System.out.println("✓ 玩家列表获取成功:");
+            System.out.println(SreI18n.tr("sre.auto.8e1881938f0d"));
             System.out.println(players);
         } else {
-            System.out.println("✗ 玩家列表获取失败");
+            System.out.println(SreI18n.tr("sre.auto.f20f27747f0a"));
         }
     }
     
@@ -339,17 +340,17 @@ public class ConsoleClient {
      */
     private void handleGetServers() {
         if (!isConnected.get()) {
-            System.out.println("未连接到服务器，请先执行 connect 命令");
+            System.out.println(SreI18n.tr("sre.auto.3822fe043769"));
             return;
         }
         
-        System.out.println("获取服务器列表...");
+        System.out.println(SreI18n.tr("sre.auto.f9be30c4c94c"));
         String servers = client.getServerList();
         if (servers != null) {
-            System.out.println("✓ 服务器列表获取成功:");
+            System.out.println(SreI18n.tr("sre.auto.a172c78a13b7"));
             System.out.println(servers);
         } else {
-            System.out.println("✗ 服务器列表获取失败");
+            System.out.println(SreI18n.tr("sre.auto.8c0070db4e0a"));
         }
     }
     
@@ -358,17 +359,17 @@ public class ConsoleClient {
      */
     private void handleGetPlayer(String[] parts) {
         if (!isConnected.get()) {
-            System.out.println("未连接到服务器，请先执行 connect 命令");
+            System.out.println(SreI18n.tr("sre.auto.3822fe043769"));
             return;
         }
         
         if (parts.length < 2) {
-            System.out.println("用法: getplayer <玩家UUID>");
+            System.out.println(SreI18n.tr("sre.auto.a1a249f74f2d"));
             return;
         }
         
         String uuid = parts[1];
-        System.out.println("获取玩家数据: " + uuid);
+        System.out.println(SreI18n.tr("sre.auto.1756eaece595") + uuid);
         
         // 注意：这里需要PlayerData类的支持
         // PlayerData player = client.getPlayerData(uuid);
@@ -378,20 +379,20 @@ public class ConsoleClient {
         // } else {
         //     System.out.println("✗ 玩家数据获取失败");
         // }
-        System.out.println("功能暂未完全实现");
+        System.out.println(SreI18n.tr("sre.auto.e56ef5ae49be"));
     }
     
     /**
      * 处理配置相关命令
      */
     private void handleConfigCommands() {
-        System.out.println("=== 配置管理 ===");
-        System.out.println("1. view - 查看当前配置");
-        System.out.println("2. edit - 编辑配置");
-        System.out.println("3. save - 保存配置到文件");
-        System.out.println("4. load - 从文件加载配置");
-        System.out.println("5. reset - 恢复默认配置");
-        System.out.println("请输入选项 (1-5): ");
+        System.out.println(SreI18n.tr("sre.auto.c502e95d0c9c"));
+        System.out.println(SreI18n.tr("sre.auto.aff1341055de"));
+        System.out.println(SreI18n.tr("sre.auto.0bc67f31a3e0"));
+        System.out.println(SreI18n.tr("sre.auto.ca968e05c459"));
+        System.out.println(SreI18n.tr("sre.auto.850a8e6af7d4"));
+        System.out.println(SreI18n.tr("sre.auto.12d304204691"));
+        System.out.println(SreI18n.tr("sre.auto.ca5639584052"));
         
         try {
             String choice = scanner.nextLine().trim();
@@ -405,7 +406,7 @@ public class ConsoleClient {
                     break;
                 case "3":
                     config.save();
-                    System.out.println("配置已保存");
+                    System.out.println(SreI18n.tr("sre.auto.e9472910c352"));
                     break;
                 case "4":
                     CYClientConfig loadedConfig = CYClientConfig.load();
@@ -413,7 +414,7 @@ public class ConsoleClient {
                     // 更新客户端配置
                     this.client = new DataAccessClient(config.getHost(), config.getPort());
                     this.client.setTimeout(config.getConnectionTimeout());
-                    System.out.println("配置已从文件加载");
+                    System.out.println(SreI18n.tr("sre.auto.93bdb9d4e027"));
                     config.displayConfig();
                     break;
                 case "5":
@@ -421,14 +422,14 @@ public class ConsoleClient {
                     // 更新客户端配置
                     this.client = new DataAccessClient(config.getHost(), config.getPort());
                     this.client.setTimeout(config.getConnectionTimeout());
-                    System.out.println("已恢复默认配置");
+                    System.out.println(SreI18n.tr("sre.auto.455f2df56649"));
                     config.displayConfig();
                     break;
                 default:
-                    System.out.println("无效选项: " + choice);
+                    System.out.println(SreI18n.tr("sre.auto.aee6e297dca8") + choice);
             }
         } catch (Exception e) {
-            System.err.println("配置操作错误: " + e.getMessage());
+            System.err.println(SreI18n.tr("sre.auto.6d9fee1b124b") + e.getMessage());
         }
     }
     
@@ -436,64 +437,64 @@ public class ConsoleClient {
      * 编辑配置
      */
     private void editConfiguration() {
-        System.out.println("=== 编辑配置 ===");
-        System.out.println("当前配置:");
+        System.out.println(SreI18n.tr("sre.auto.26d19e4284f0"));
+        System.out.println(SreI18n.tr("sre.auto.c1693d1d1a40"));
         config.displayConfig();
         
         try {
-            System.out.print("服务器地址 (当前: " + config.getHost() + "): ");
+            System.out.print(SreI18n.tr("sre.auto.c702e9f55d28") + config.getHost() + "): ");
             String hostInput = scanner.nextLine().trim();
             if (!hostInput.isEmpty()) {
                 config.setHost(hostInput);
             }
             
-            System.out.print("端口号 (当前: " + config.getPort() + "): ");
+            System.out.print(SreI18n.tr("sre.auto.74295f079001") + config.getPort() + "): ");
             String portInput = scanner.nextLine().trim();
             if (!portInput.isEmpty()) {
                 try {
                     config.setPort(Integer.parseInt(portInput));
                 } catch (NumberFormatException e) {
-                    System.out.println("端口号格式错误，保持原值");
+                    System.out.println(SreI18n.tr("sre.auto.21820b17b8b0"));
                 }
             }
             
-            System.out.print("连接超时(ms) (当前: " + config.getConnectionTimeout() + "): ");
+            System.out.print(SreI18n.tr("sre.auto.99600c4dcd57") + config.getConnectionTimeout() + "): ");
             String timeoutInput = scanner.nextLine().trim();
             if (!timeoutInput.isEmpty()) {
                 try {
                     config.setConnectionTimeout(Integer.parseInt(timeoutInput));
                 } catch (NumberFormatException e) {
-                    System.out.println("超时时间格式错误，保持原值");
+                    System.out.println(SreI18n.tr("sre.auto.d3d07b741c54"));
                 }
             }
             
-            System.out.print("最大重试次数 (当前: " + config.getMaxRetries() + "): ");
+            System.out.print(SreI18n.tr("sre.auto.1c780d378ff6") + config.getMaxRetries() + "): ");
             String retriesInput = scanner.nextLine().trim();
             if (!retriesInput.isEmpty()) {
                 try {
                     config.setMaxRetries(Integer.parseInt(retriesInput));
                 } catch (NumberFormatException e) {
-                    System.out.println("重试次数格式错误，保持原值");
+                    System.out.println(SreI18n.tr("sre.auto.eaa3f7a881c7"));
                 }
             }
             
-            System.out.print("是否启用自动重连 (当前: " + config.isAutoReconnect() + ") [true/false]: ");
+            System.out.print(SreI18n.tr("sre.auto.72ed67166f5b") + config.isAutoReconnect() + ") [true/false]: ");
             String autoReconnectInput = scanner.nextLine().trim();
             if (!autoReconnectInput.isEmpty()) {
                 config.setAutoReconnect(Boolean.parseBoolean(autoReconnectInput));
             }
             
-            System.out.print("是否启用调试模式 (当前: " + config.isDebugMode() + ") [true/false]: ");
+            System.out.print(SreI18n.tr("sre.auto.db6bce88fd58") + config.isDebugMode() + ") [true/false]: ");
             String debugInput = scanner.nextLine().trim();
             if (!debugInput.isEmpty()) {
                 config.setDebugMode(Boolean.parseBoolean(debugInput));
             }
             
-            System.out.println("配置已更新");
+            System.out.println(SreI18n.tr("sre.auto.ff1cfcd24948"));
             config.displayConfig();
             
         } catch (Exception e) {
-            System.err.println("编辑配置时出错: " + e.getMessage());
+            System.err.println(SreI18n.tr("sre.auto.1d2209e673e0") + e.getMessage());
         }
     }
     
@@ -507,14 +508,14 @@ public class ConsoleClient {
         if (scanner != null) {
             scanner.close();
         }
-        System.out.println("程序已退出");
+        System.out.println(SreI18n.tr("sre.auto.6d1b0d1c2eff"));
     }
     
     /**
      * 主方法
      */
     public static void main(String[] args) {
-        System.out.println("正在加载配置...");
+        System.out.println(SreI18n.tr("sre.auto.c090a8ef1dab"));
         
         // 加载配置
         CYClientConfig config = CYClientConfig.load();
@@ -525,7 +526,7 @@ public class ConsoleClient {
             try {
                 config.setPort(Integer.parseInt(args[1]));
             } catch (NumberFormatException e) {
-                System.err.println("端口号格式错误，使用配置文件中的端口: " + config.getPort());
+                System.err.println(SreI18n.tr("sre.auto.99d831d41eab") + config.getPort());
             }
             // 保存更新后的配置
             config.save();

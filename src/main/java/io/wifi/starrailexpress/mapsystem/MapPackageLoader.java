@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.mapsystem;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.GameMode;
@@ -159,38 +160,38 @@ public final class MapPackageLoader {
         try {
             normalized = MapPackageRepository.normalizeMapId(mapId);
         } catch (Exception e) {
-            return CompletableFuture.completedFuture(LoadResult.fail(mapId, "地图名无效: " + e.getMessage()));
+            return CompletableFuture.completedFuture(LoadResult.fail(mapId, SreI18n.tr("sre.auto.ecabccf3c351") + e.getMessage()));
         }
         return MapPackageRepository.loadPackageAsync(level.getServer(), normalized).thenComposeAsync(pkgOpt -> {
             if (pkgOpt.isEmpty()) {
                 if (MapPackageRepository.hasPackage(level.getServer(), normalized)) {
                     return CompletableFuture.completedFuture(LoadResult.fail(normalized,
-                            "地图包存在但读取/完整性校验失败；没有回退加载同名 JSON"));
+                            SreI18n.tr("sre.auto.5ef803030517")));
                 }
                 if (pasteBlocks || customOrigin != null) return CompletableFuture.completedFuture(
-                        LoadResult.fail(normalized, "旧 JSON 没有可搬移的地形，请先迁移完整包"));
+                        LoadResult.fail(normalized, SreI18n.tr("sre.auto.5f5e9994f8aa")));
                 if (!MapManager.loadLegacyJsonMap(level, normalized)) return CompletableFuture.completedFuture(
-                        LoadResult.fail(normalized, "找不到地图配置或压缩包: " + normalized));
+                        LoadResult.fail(normalized, SreI18n.tr("sre.auto.58b79834b82b") + normalized));
                 clearDimension(level);
                 AreasWorldComponent areas = AreasWorldComponent.KEY.get(level);
                 BlockPos anchor = MapPackageManifest.pickAnchorOrigin(
                         areas.getResetPasteArea(), areas.getResetTemplateArea(), areas.getPlayArea());
                 return CompletableFuture.completedFuture(new LoadResult(true, normalized, anchor, false, null,
-                        "已加载旧版 JSON 地图配置；需要完整地形包才能跨世界还原"));
+                        SreI18n.tr("sre.auto.909c972bebd8")));
             }
 
             MapPackageCodec.MapPackage pkg = pkgOpt.get();
             if (!normalized.equals(pkg.manifest().id)) return CompletableFuture.completedFuture(
-                    LoadResult.fail(normalized, "地图包 ID 不匹配"));
+                    LoadResult.fail(normalized, SreI18n.tr("sre.auto.b3a14c530f23")));
             BlockPos origin = resolveTargetOrigin(pkg.manifest(), customOrigin, normalized);
             if (pasteBlocks) {
-                if (!pkg.hasBlocks()) return CompletableFuture.completedFuture(LoadResult.fail(normalized, "地图包只有配置，没有地形方块"));
+                if (!pkg.hasBlocks()) return CompletableFuture.completedFuture(LoadResult.fail(normalized, SreI18n.tr("sre.auto.d0495f2c6ce9")));
                 return placePackageAsync(level, normalized, pkg, origin, showProgress);
             }
-            if (customOrigin != null) return CompletableFuture.completedFuture(LoadResult.fail(normalized, "仅配置模式不能重定位"));
+            if (customOrigin != null) return CompletableFuture.completedFuture(LoadResult.fail(normalized, SreI18n.tr("sre.auto.405b552099ae")));
             applyManifestToWorld(level, pkg, origin);
             broadcastTaskPoints(level);
-            return CompletableFuture.completedFuture(new LoadResult(true, normalized, origin, false, null, "已载入地图配置 " + normalized));
+            return CompletableFuture.completedFuture(new LoadResult(true, normalized, origin, false, null, SreI18n.tr("sre.auto.1ce1cf2391da") + normalized));
         }, level.getServer());
     }
 
@@ -201,14 +202,14 @@ public final class MapPackageLoader {
         MapTerrain.checkOutsideLobby(level, terrain);
         var bounds = MapPlacementRegistry.computeWorldBounds(pkg.manifest(), origin).minmax(AABB.of(terrain));
         return FastMapPaster.pastePayloadAsync(level, pkg.blocks(), origin, showProgress).thenApplyAsync(stats -> {
-            if (stats == null) return LoadResult.fail(id, "地形投放失败");
+            if (stats == null) return LoadResult.fail(id, SreI18n.tr("sre.auto.f4a6189a6954"));
             applyManifestToWorld(level, pkg, origin);
             setCustomOriginOverride(id, origin.equals(pkg.manifest().defaultOrigin.toBlockPos()) ? null : origin);
             MapPlacementRegistry.registerExact(level.getServer(), level.dimension().location().toString(), id,
                     origin, bounds, terrain, false, true);
             broadcastTaskPoints(level);
-            return new LoadResult(true, id, origin, true, stats, "已应用 " + id + " 到 " + origin.toShortString()
-                    + "，变更 " + stats.blocksChanged() + " 个方块");
+            return new LoadResult(true, id, origin, true, stats, SreI18n.tr("sre.auto.51f4e6f8b7c0") + id + SreI18n.tr("sre.auto.8354e463cdba") + origin.toShortString()
+                    + SreI18n.tr("sre.auto.746600f72753") + stats.blocksChanged() + SreI18n.tr("sre.auto.8c2e33c8c2f5"));
         }, level.getServer());
     }
 

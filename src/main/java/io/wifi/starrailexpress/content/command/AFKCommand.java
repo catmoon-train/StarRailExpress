@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.content.command;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -44,16 +45,16 @@ public class AFKCommand {
     private static int resetAFK(CommandContext<CommandSourceStack> context) {
         ServerPlayer player = context.getSource().getPlayer();
         if (player == null) {
-            context.getSource().sendFailure(Component.literal("此命令只能由玩家执行"));
+            context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.8b015d650a76")));
             return 0;
         }
 
         SREPlayerAFKComponent afkComponent = SREPlayerAFKComponent.KEY.maybeGet(player).orElse(null);
         if (afkComponent != null) {
             afkComponent.resetAFKTimer();
-            context.getSource().sendSuccess(() -> Component.literal("AFK计时器已重置"), false);
+            context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.48dcd6006701")), false);
         } else {
-            context.getSource().sendFailure(Component.literal("无法获取AFK组件"));
+            context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.136bebbd45e4")));
         }
 
         return 1;
@@ -62,7 +63,7 @@ public class AFKCommand {
     private static int checkAFKStatus(CommandContext<CommandSourceStack> context) {
         ServerPlayer player = context.getSource().getPlayer();
         if (player == null) {
-            context.getSource().sendFailure(Component.literal("此命令只能由玩家执行"));
+            context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.8b015d650a76")));
             return 0;
         }
 
@@ -75,20 +76,20 @@ public class AFKCommand {
             boolean isWarning = afkComponent.isWarning();
 
             context.getSource().sendSuccess(() -> Component.literal(
-                String.format("AFK状态:\n" +
-                    "进度: %.2f%%\n" +
-                    "时间: %d ticks (%.1f 秒)\n" +
-                    "是否AFK: %s\n" +
-                    "困倦状态: %s\n" +
-                    "警告状态: %s",
+                String.format(SreI18n.tr("sre.auto.a7e2b349b210") +
+                    SreI18n.tr("sre.auto.b6a55d693aa2") +
+                    SreI18n.tr("sre.auto.5c52112cec6a") +
+                    SreI18n.tr("sre.auto.dfdb5406670b") +
+                    SreI18n.tr("sre.auto.efe927abc051") +
+                    SreI18n.tr("sre.auto.8927da4491cf"),
                     afkProgress * 100,
                     afkTime,
                     afkTime / 20.0, // 转换为秒
-                    isAFK ? "是" : "否",
-                    isSleepy ? "是" : "否",
-                    isWarning ? "是" : "否")), false);
+                    isAFK ? SreI18n.tr("sre.auto.0a60ac8f02cc") : SreI18n.tr("sre.auto.c9744f45e76d"),
+                    isSleepy ? SreI18n.tr("sre.auto.0a60ac8f02cc") : SreI18n.tr("sre.auto.c9744f45e76d"),
+                    isWarning ? SreI18n.tr("sre.auto.0a60ac8f02cc") : SreI18n.tr("sre.auto.c9744f45e76d"))), false);
         } else {
-            context.getSource().sendFailure(Component.literal("无法获取AFK组件"));
+            context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.136bebbd45e4")));
         }
 
         return 1;
@@ -97,7 +98,7 @@ public class AFKCommand {
     private static int setAFKTime(CommandContext<CommandSourceStack> context) {
         ServerPlayer player = context.getSource().getPlayer();
         if (player == null) {
-            context.getSource().sendFailure(Component.literal("此命令只能由玩家执行"));
+            context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.8b015d650a76")));
             return 0;
         }
 
@@ -107,9 +108,9 @@ public class AFKCommand {
         SREPlayerAFKComponent afkComponent = SREPlayerAFKComponent.KEY.maybeGet(player).orElse(null);
         if (afkComponent != null) {
             afkComponent.setAFKTime(ticks);
-            context.getSource().sendSuccess(() -> Component.literal("AFK时间已设置为 " + seconds + " 秒 (" + ticks + " ticks)"), false);
+            context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.4fd0cf2a19b4") + seconds + SreI18n.tr("sre.auto.45f6bd051c8e") + ticks + " ticks)"), false);
         } else {
-            context.getSource().sendFailure(Component.literal("无法获取AFK组件"));
+            context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.136bebbd45e4")));
         }
 
         return 1;
@@ -129,14 +130,14 @@ public class AFKCommand {
             }
 
             if (targets.size() == 1) {
-                context.getSource().sendSuccess(() -> Component.literal("已为 " + targets.iterator().next().getName().getString() + 
-                    " 设置AFK时间为 " + seconds + " 秒 (" + ticks + " ticks)"), false);
+                context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.17320611bfdd") + targets.iterator().next().getName().getString() + 
+                    SreI18n.tr("sre.auto.030289c54c23") + seconds + SreI18n.tr("sre.auto.45f6bd051c8e") + ticks + " ticks)"), false);
             } else {
-                context.getSource().sendSuccess(() -> Component.literal("已为 " + targets.size() + 
-                    " 名玩家设置AFK时间为 " + seconds + " 秒 (" + ticks + " ticks)"), false);
+                context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.17320611bfdd") + targets.size() + 
+                    SreI18n.tr("sre.auto.8dacc5095e30") + seconds + SreI18n.tr("sre.auto.45f6bd051c8e") + ticks + " ticks)"), false);
             }
         } catch (Exception e) {
-            context.getSource().sendFailure(Component.literal("设置AFK时间时出错: " + e.getMessage()));
+            context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.cd739f148aaa") + e.getMessage()));
         }
 
         return 1;

@@ -1,4 +1,5 @@
 package net.exmo.sre.npc.patch;
+import io.wifi.utils.SreI18n;
 
 import net.exmo.sre.client.chat.ChatDialogueData;
 import net.exmo.sre.npc.data.NpcConfigData;
@@ -32,7 +33,7 @@ public final class SurveillanceModule implements NpcModule {
 
     @Override
     public String displayName() {
-        return "安检监控";
+        return SreI18n.tr("sre.auto.713bae8cf06a");
     }
 
     @Override
@@ -76,7 +77,7 @@ public final class SurveillanceModule implements NpcModule {
                     npc.setGlobalCooldown(GLOBAL_BEEP_CD, now + cfg.detectorCooldownSeconds * 20L);
                     level.playSound(null, npc.blockPosition(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 1.0F, 1.8F);
                     // 仅播放模糊蜂鸣，不点名、不发光，为潜行避检与伪装周旋留出空间
-                    npc.setChatterBubble("【安检蜂鸣】检测到金属违禁反应！", 50);
+                    npc.setChatterBubble(SreI18n.tr("sre.auto.176c648fee34"), 50);
                 }
             }
 
@@ -93,10 +94,10 @@ public final class SurveillanceModule implements NpcModule {
         long now = player.serverLevel().getGameTime();
         if (npc.isSurveillanceHacked(now)) {
             int rem = (int) ((npc.getSurveillanceHackRemainingTicks(now) + 19) / 20);
-            notes.add("安检终端当前正在报废闪烁（信号受到未知黑客干扰，约 " + rem + " 秒后重启）。");
+            notes.add(SreI18n.tr("sre.auto.f85687cd937f") + rem + SreI18n.tr("sre.auto.a2ae5018e169"));
         } else {
             int count = npc.getPassageLogsSnapshot().size();
-            notes.add("列车安检监控岗运行正常（已记录最近 " + count + " 条通行日志）。");
+            notes.add(SreI18n.tr("sre.auto.49c6bd82c6ea") + count + SreI18n.tr("sre.auto.bf0e2a81bf9e"));
         }
     }
 
@@ -104,20 +105,20 @@ public final class SurveillanceModule implements NpcModule {
     public void appendServiceChoices(SreNpcEntity npc, ServerPlayer player, List<ChatDialogueData.DialogueChoice> out) {
         NpcConfigData.SurveillanceModuleConfig cfg = npc.getConfig().surveillance;
         ChatDialogueData.DialogueChoice query = new ChatDialogueData.DialogueChoice();
-        query.text = "调阅近期安检监控通行记录";
+        query.text = SreI18n.tr("sre.auto.8bd662ad9602");
         query.costCoins = cfg.queryCostCoins;
         query.actionType = "SURVEILLANCE_QUERY";
         query.nextLine = -1;
-        query.failLine = "无法调阅监控记录！";
+        query.failLine = SreI18n.tr("sre.auto.5002750bd3ea");
         out.add(query);
 
         if (cfg.allowKillerHack && NpcModuleRegistry.isKillerPlayer(player)) {
             ChatDialogueData.DialogueChoice hack = new ChatDialogueData.DialogueChoice();
-            hack.text = "【黑入终端】抹除通行记录并瘫痪安检（" + cfg.hackDisableSeconds + "秒）";
+            hack.text = SreI18n.tr("sre.auto.34c838dfda9b") + cfg.hackDisableSeconds + SreI18n.tr("sre.auto.585d9c5a96a3");
             hack.costCoins = cfg.hackCostCoins;
             hack.actionType = "SURVEILLANCE_HACK";
             hack.nextLine = 0;
-            hack.failLine = "无法入侵安检终端！";
+            hack.failLine = SreI18n.tr("sre.auto.6a875b906d54");
             out.add(hack);
         }
     }
@@ -125,31 +126,31 @@ public final class SurveillanceModule implements NpcModule {
     @Override
     public ActionCheck checkAction(SreNpcEntity npc, ServerPlayer player, String actionType, String actionArg) {
         NpcConfigData.SurveillanceModuleConfig cfg = npc.getConfig().surveillance;
-        if (!cfg.enabled) return new ActionCheck(false, "模块未启用");
+        if (!cfg.enabled) return new ActionCheck(false, SreI18n.tr("sre.auto.ec27e8b36fcc"));
         long now = player.serverLevel().getGameTime();
 
         if ("SURVEILLANCE_QUERY".equals(actionType)) {
             if (npc.isSurveillanceHacked(now)) {
                 int rem = (int) ((npc.getSurveillanceHackRemainingTicks(now) + 19) / 20);
-                return new ActionCheck(false, "监控遭干扰离线 " + rem + "s");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.f8b66aa6179f") + rem + "s");
             }
             if (npc.getPassageLogsSnapshot().isEmpty()) {
-                return new ActionCheck(false, "暂无通行记录");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.5d12295b1aba"));
             }
             long rem = npc.getModuleCooldownRemainingTicks(COOLDOWN_QUERY, player.getUUID(), now);
-            if (rem > 0) return new ActionCheck(false, "查档冷却 " + ((rem + 19) / 20) + "s");
+            if (rem > 0) return new ActionCheck(false, SreI18n.tr("sre.auto.0eca7738e1f9") + ((rem + 19) / 20) + "s");
             return ActionCheck.OK;
         }
 
         if ("SURVEILLANCE_HACK".equals(actionType)) {
             if (!cfg.allowKillerHack || !NpcModuleRegistry.isKillerPlayer(player)) {
-                return new ActionCheck(false, "仅限杀手阵营");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.961c36806958"));
             }
             if (npc.isSurveillanceHacked(now)) {
-                return new ActionCheck(false, "终端已处于瘫痪");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.e69cad898823"));
             }
             long rem = npc.getModuleCooldownRemainingTicks(COOLDOWN_HACK, player.getUUID(), now);
-            if (rem > 0) return new ActionCheck(false, "冷却中 " + ((rem + 19) / 20) + "s");
+            if (rem > 0) return new ActionCheck(false, SreI18n.tr("sre.auto.bed5b77a5479") + ((rem + 19) / 20) + "s");
             return ActionCheck.OK;
         }
 
@@ -174,31 +175,31 @@ public final class SurveillanceModule implements NpcModule {
             for (int i = logs.size() - 1; i >= 0; i--) {
                 SreNpcEntity.PassageLogEntry e = logs.get(i);
                 long secAgo = Math.max(0L, (now - e.gameTick()) / 20L);
-                lines.add(String.format("- %d秒前：%s%s",
-                        secAgo, e.apparentName(), e.metalAlert() ? " [触发金属蜂鸣]" : ""));
+                lines.add(String.format(SreI18n.tr("sre.auto.aa3484663217"),
+                        secAgo, e.apparentName(), e.metalAlert() ? SreI18n.tr("sre.auto.6c51fa382e25") : ""));
             }
-            String report = "最近通行记录（按最近优先）：\n" + String.join("\n", lines);
+            String report = SreI18n.tr("sre.auto.71c94cf70468") + String.join("\n", lines);
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.PLAYERS, 0.8F, 1.2F);
 
             if (allowOpenReplyDialogue) {
                 ChatDialogueData reply = new ChatDialogueData();
                 reply.id = "__surveillance_reply__:" + npc.getId();
-                reply.title = fullCfg.name + " - 安检通行日志";
+                reply.title = fullCfg.name + SreI18n.tr("sre.auto.3cbc2a2ffc94");
                 ChatDialogueData.DialogueLine line = new ChatDialogueData.DialogueLine(
                         fullCfg.name, report, fullCfg.nameColor, "");
                 ChatDialogueData.DialogueChoice back = new ChatDialogueData.DialogueChoice();
-                back.text = "返回终端菜单";
+                back.text = SreI18n.tr("sre.auto.9193953e0fb5");
                 back.actionType = "OPEN_MODULE_HUB";
                 line.choices.add(back);
                 ChatDialogueData.DialogueChoice close = new ChatDialogueData.DialogueChoice();
-                close.text = "关闭";
+                close.text = SreI18n.tr("sre.auto.b15d91274e9f");
                 close.nextLine = -1;
                 line.choices.add(close);
                 reply.lines.add(line);
                 reply.normalize();
                 NpcDialogueSessionManager.openDynamicDialogue(player, reply, npc, "");
             } else {
-                player.displayClientMessage(Component.literal("【安检日志】\n" + report).withStyle(ChatFormatting.YELLOW), false);
+                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.caa45f468420") + report).withStyle(ChatFormatting.YELLOW), false);
             }
             return true;
         }
@@ -209,9 +210,9 @@ public final class SurveillanceModule implements NpcModule {
             npc.setSurveillanceHackedUntil(now + cfg.hackDisableSeconds * 20L);
             npc.setModuleCooldown(COOLDOWN_HACK, player.getUUID(), now + 90L * 20L);
             player.serverLevel().playSound(null, npc.blockPosition(), SoundEvents.REDSTONE_TORCH_BURNOUT, SoundSource.BLOCKS, 0.7F, 0.8F);
-            player.displayClientMessage(Component.literal("已抹除安检记录并干扰安检终端 " + cfg.hackDisableSeconds + " 秒！")
+            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.3667747a2637") + cfg.hackDisableSeconds + SreI18n.tr("sre.auto.0081e2f83119"))
                     .withStyle(ChatFormatting.DARK_RED), true);
-            npc.setChatterBubble("监控屏幕怎么突然全花掉了……", 60);
+            npc.setChatterBubble(SreI18n.tr("sre.auto.4d7eec2973e0"), 60);
             return true;
         }
 

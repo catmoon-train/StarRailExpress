@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.client.screen;
+import io.wifi.utils.SreI18n;
 
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -96,8 +97,8 @@ public class UILibExampleScreen extends AbstractPixelScreen {
                         rootList.pushBack(audioSettingsList);
                 });
         NodeWidgetFactory.createDefaultLabelBtn(0, 0, 100, 20,
-                Component.literal("点击切换文本"), videoSettingsList, btn -> {
-                    btn.getNextNodes().getFirst().setMessage(Component.literal("文本已切换"));
+                Component.literal(SreI18n.tr("sre.auto.e047b492089b")), videoSettingsList, btn -> {
+                    btn.getNextNodes().getFirst().setMessage(Component.literal(SreI18n.tr("sre.auto.bcaaa9e36645")));
                 });
     }
 

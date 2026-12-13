@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.mapsystem.client;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.mapsystem.MapPackageManifest;
 import io.wifi.starrailexpress.mapsystem.MapPackageRepository;
@@ -57,12 +58,12 @@ import java.util.*;
 public final class MapEditorClient {
 
     public enum ToolMode {
-        GIZMO_MOVE("移动", "sre.map_editor.tool.move"),
-        GIZMO_RESIZE("缩放", "sre.map_editor.tool.resize"),
-        GIZMO_ROTATE("旋转", "sre.map_editor.tool.rotate"),
-        TASK_BRUSH("任务点", "sre.map_editor.tool.task"),
-        BLOCK_SELECT("方块选区", "sre.map_editor.tool.block_select"),
-        FREE_BUILD("自由建方块", "sre.map_editor.tool.free_build");
+        GIZMO_MOVE(SreI18n.tr("sre.auto.68d982a1cc03"), "sre.map_editor.tool.move"),
+        GIZMO_RESIZE(SreI18n.tr("sre.auto.05853d9ceb10"), "sre.map_editor.tool.resize"),
+        GIZMO_ROTATE(SreI18n.tr("sre.auto.79b5a6564585"), "sre.map_editor.tool.rotate"),
+        TASK_BRUSH(SreI18n.tr("sre.auto.40f6f6631cee"), "sre.map_editor.tool.task"),
+        BLOCK_SELECT(SreI18n.tr("sre.auto.ac99cbc6165b"), "sre.map_editor.tool.block_select"),
+        FREE_BUILD(SreI18n.tr("sre.auto.8b4075ce39ec"), "sre.map_editor.tool.free_build");
 
         public final String fallbackName;
         public final String translationKey;
@@ -74,10 +75,10 @@ public final class MapEditorClient {
     }
 
     public enum AxisLock {
-        FREE("自由", 0xFFFFFFFF),
-        X("X 轴", 0xFFFF4B4B),
-        Y("Y 轴", 0xFF5CE65C),
-        Z("Z 轴", 0xFF4D94FF);
+        FREE(SreI18n.tr("sre.auto.0aaabc225418"), 0xFFFFFFFF),
+        X(SreI18n.tr("sre.auto.bf3d16955fbb"), 0xFFFF4B4B),
+        Y(SreI18n.tr("sre.auto.030eebaa15ad"), 0xFF5CE65C),
+        Z(SreI18n.tr("sre.auto.a33411a52da1"), 0xFF4D94FF);
 
         public final String label;
         public final int color;
@@ -105,29 +106,29 @@ public final class MapEditorClient {
     }
 
     public static final List<TaskTypeMeta> TASK_TYPES = List.of(
-            new TaskTypeMeta(1, "食物", 0xFF44DD55),
-            new TaskTypeMeta(2, "饮水", 0xFFEA5858),
-            new TaskTypeMeta(3, "淋浴", 0xFF8DEABD),
-            new TaskTypeMeta(4, "睡眠床", 0xFF00FFDC),
-            new TaskTypeMeta(5, "跑步机", 0xFFFFF200),
-            new TaskTypeMeta(6, "讲台阅读", 0xFFFF7F27),
-            new TaskTypeMeta(7, "房间门", 0xFFC5AE8B),
-            new TaskTypeMeta(8, "马桶", 0xFFFFAEC9),
-            new TaskTypeMeta(9, "座椅", 0xFF7EFFE4),
-            new TaskTypeMeta(10, "音符盒", 0xFF7994FF),
-            new TaskTypeMeta(11, "售货机", 0xFFFF88CC),
-            new TaskTypeMeta(12, "物资箱", 0xFFE0AD5B),
-            new TaskTypeMeta(14, "小游戏方块", 0xFFB18AE6),
-            new TaskTypeMeta(15, "小游戏面板", 0xFF9966FF),
-            new TaskTypeMeta(16, "炉灶取暖", 0xFFFFA500),
-            new TaskTypeMeta(17, "清扫灰尘", 0xFFC0C0C0),
-            new TaskTypeMeta(18, "运输起点", 0xFF00B84D),
-            new TaskTypeMeta(19, "运输终点", 0xFFD93636),
-            new TaskTypeMeta(20, "雕像祷告", 0xFFFFFFA0),
-            new TaskTypeMeta(21, "修剪灌木", 0xFFADFF2F),
-            new TaskTypeMeta(22, "草垫活动", 0xFFDAA520),
-            new TaskTypeMeta(23, "抽奖机", 0xFFFFD700),
-            new TaskTypeMeta(24, "摇铃钟", 0xFFFFCC33)
+            new TaskTypeMeta(1, SreI18n.tr("sre.auto.d595463bd199"), 0xFF44DD55),
+            new TaskTypeMeta(2, SreI18n.tr("sre.auto.2ed4b39d798f"), 0xFFEA5858),
+            new TaskTypeMeta(3, SreI18n.tr("sre.auto.01e051d8579a"), 0xFF8DEABD),
+            new TaskTypeMeta(4, SreI18n.tr("sre.auto.5cefd44e5401"), 0xFF00FFDC),
+            new TaskTypeMeta(5, SreI18n.tr("sre.auto.57260aa2c3b7"), 0xFFFFF200),
+            new TaskTypeMeta(6, SreI18n.tr("sre.auto.ec2eb3259b3b"), 0xFFFF7F27),
+            new TaskTypeMeta(7, SreI18n.tr("sre.auto.dab794b2183f"), 0xFFC5AE8B),
+            new TaskTypeMeta(8, SreI18n.tr("sre.auto.fae92448daee"), 0xFFFFAEC9),
+            new TaskTypeMeta(9, SreI18n.tr("sre.auto.354acd1e19f0"), 0xFF7EFFE4),
+            new TaskTypeMeta(10, SreI18n.tr("sre.auto.4b871774dbab"), 0xFF7994FF),
+            new TaskTypeMeta(11, SreI18n.tr("sre.auto.e2b2caa74ad7"), 0xFFFF88CC),
+            new TaskTypeMeta(12, SreI18n.tr("sre.auto.d1cee68d1fa9"), 0xFFE0AD5B),
+            new TaskTypeMeta(14, SreI18n.tr("sre.auto.50d677162296"), 0xFFB18AE6),
+            new TaskTypeMeta(15, SreI18n.tr("sre.auto.6c5a3e820919"), 0xFF9966FF),
+            new TaskTypeMeta(16, SreI18n.tr("sre.auto.71c67d02a32b"), 0xFFFFA500),
+            new TaskTypeMeta(17, SreI18n.tr("sre.auto.063bb1bf8a07"), 0xFFC0C0C0),
+            new TaskTypeMeta(18, SreI18n.tr("sre.auto.c755f71bd062"), 0xFF00B84D),
+            new TaskTypeMeta(19, SreI18n.tr("sre.auto.aecbd434cc27"), 0xFFD93636),
+            new TaskTypeMeta(20, SreI18n.tr("sre.auto.74db97c7c646"), 0xFFFFFFA0),
+            new TaskTypeMeta(21, SreI18n.tr("sre.auto.3c149e0979d3"), 0xFFADFF2F),
+            new TaskTypeMeta(22, SreI18n.tr("sre.auto.29c396bfe077"), 0xFFDAA520),
+            new TaskTypeMeta(23, SreI18n.tr("sre.auto.bbacbf7db9e1"), 0xFFFFD700),
+            new TaskTypeMeta(24, SreI18n.tr("sre.auto.8e5fa5623082"), 0xFFFFCC33)
     );
 
     private static MapEditorNetwork.MapEditorStateS2CPayload state;
@@ -200,7 +201,7 @@ public final class MapEditorClient {
         io.wifi.starrailexpress.mapsystem.item.MapEditorWandItem.onRightClickClient = () -> {
             if (grabbing) {
                 cancelGrab();
-                showBanner("已取消拖拽");
+                showBanner(SreI18n.tr("sre.auto.d56b6d4f161a"));
             } else {
                 openWorkbench();
             }
@@ -324,7 +325,7 @@ public final class MapEditorClient {
         if (mode == null) return;
         cancelGrab();
         toolMode = mode;
-        showBanner("切换工具: " + mode.fallbackName);
+        showBanner(SreI18n.tr("sre.auto.2955aa0d1609") + mode.fallbackName);
     }
 
     public static AxisLock axisLock() {
@@ -345,7 +346,7 @@ public final class MapEditorClient {
         else if (snapStep >= 0.5) snapStep = 0.25;
         else if (snapStep >= 0.25) snapStep = 0.1;
         else snapStep = 1.0;
-        showBanner("吸附精度: " + snapStep);
+        showBanner(SreI18n.tr("sre.auto.5bc03fc5cb0a") + snapStep);
     }
 
     public static int brushTaskType() {
@@ -394,7 +395,7 @@ public final class MapEditorClient {
         for (TaskTypeMeta m : TASK_TYPES) {
             if (m.id == typeId) return m;
         }
-        return new TaskTypeMeta(typeId, "任务 #" + typeId, 0xFFE0AD5B);
+        return new TaskTypeMeta(typeId, SreI18n.tr("sre.auto.8520daaab1f7") + typeId, 0xFFE0AD5B);
     }
 
     public static void openWorkbench() {
@@ -521,7 +522,7 @@ public final class MapEditorClient {
                 send(new MapEditorNetwork.MapEditorActionC2SPayload(
                         MapEditorNetwork.ActionType.SET_ORIENTED_POINT, selectedId(), "", "",
                         pos.x, pos.y, pos.z, 0, 0, 0, mc.player.getYRot(), mc.player.getXRot(), 0));
-                showBanner("已将朝向对齐到当前视角");
+                showBanner(SreI18n.tr("sre.auto.17445fcb17a8"));
             }
             return;
         }
@@ -537,7 +538,7 @@ public final class MapEditorClient {
             } else {
                 send(MapEditorNetwork.MapEditorActionC2SPayload.target(
                         MapEditorNetwork.ActionType.SELECT, hoveredObjectId));
-                showBanner("已选中: " + friendlyObjectName(hoveredObjectId));
+                showBanner(SreI18n.tr("sre.auto.d39eb584c0f1") + friendlyObjectName(hoveredObjectId));
             }
             return;
         }
@@ -551,7 +552,7 @@ public final class MapEditorClient {
     private static void handleGizmoRightClick() {
         if (grabbing) {
             cancelGrab();
-            showBanner("已取消拖拽");
+            showBanner(SreI18n.tr("sre.auto.d56b6d4f161a"));
             return;
         }
         openWorkbench();
@@ -569,7 +570,7 @@ public final class MapEditorClient {
         grabInitialBox = getAreaBox(manifest, targetId);
         grabDistance = Math.max(2.5, Math.min(40.0, mc.player.getEyePosition(1.0f).distanceTo(anchor)));
         grabCurrentDelta = Vec3.ZERO;
-        showBanner("正在抓取 " + friendlyObjectName(targetId) + " — 左键确认 / 右键取消");
+        showBanner(SreI18n.tr("sre.auto.7af3e372d705") + friendlyObjectName(targetId) + SreI18n.tr("sre.auto.cf4a820361b2"));
     }
 
     public static void commitGrab() {
@@ -816,38 +817,38 @@ public final class MapEditorClient {
     }
 
     public static String friendlyObjectName(String id) {
-        if (id == null || id.isBlank()) return "未选中";
+        if (id == null || id.isBlank()) return SreI18n.tr("sre.auto.7d32bb7888a7");
         return switch (id) {
-            case "area:playArea" -> "游玩区域 (playArea)";
-            case "area:resetPasteArea" -> "打包/还原区域 (resetPasteArea)";
-            case "area:resetTemplateArea" -> "旧版模板区域 (resetTemplateArea)";
-            case "area:sceneArea" -> "移动场景区域 (sceneArea)";
-            case "area:meetingChairScanBox" -> "会议座椅扫描框";
-            case "point:spectatorSpawn" -> "旁观者出生点";
-            case "point:meeting" -> "紧急会议集合点";
-            case "point:halloweenNpc" -> "活动 NPC 出生点";
+            case "area:playArea" -> SreI18n.tr("sre.auto.2d028d006a6f");
+            case "area:resetPasteArea" -> SreI18n.tr("sre.auto.5f7aae6ad934");
+            case "area:resetTemplateArea" -> SreI18n.tr("sre.auto.5a1da0eee522");
+            case "area:sceneArea" -> SreI18n.tr("sre.auto.59440fcc0cc0");
+            case "area:meetingChairScanBox" -> SreI18n.tr("sre.auto.71b294045af6");
+            case "point:spectatorSpawn" -> SreI18n.tr("sre.auto.6568da09750c");
+            case "point:meeting" -> SreI18n.tr("sre.auto.1ec83f0ab33a");
+            case "point:halloweenNpc" -> SreI18n.tr("sre.auto.51e3fbc7eb2c");
             default -> {
-                if (id.startsWith("room:")) yield "房间出生点 #" + id.substring(5);
+                if (id.startsWith("room:")) yield SreI18n.tr("sre.auto.b45f4aab5e27") + id.substring(5);
                 if (id.startsWith("task:")) {
                     try {
                         int idx = Integer.parseInt(id.substring(5));
                         if (manifest != null && idx >= 0 && idx < manifest.taskPoints.size()) {
                             var tp = manifest.taskPoints.get(idx);
-                            yield "任务点 [" + taskMeta(tp.taskType).name + "] #" + idx;
+                            yield SreI18n.tr("sre.auto.4d6e5b63c479") + taskMeta(tp.taskType).name + "] #" + idx;
                         }
                     } catch (Exception ignored) {
                     }
-                    yield "任务点 " + id;
+                    yield SreI18n.tr("sre.auto.081367b87a0f") + id;
                 }
                 if (id.startsWith("waypoint:")) {
                     try {
                         int idx = Integer.parseInt(id.substring(9));
                         if (manifest != null && idx >= 0 && idx < manifest.waypoints.size()) {
-                            yield "路径点 [" + manifest.waypoints.get(idx).name + "]";
+                            yield SreI18n.tr("sre.auto.a95389c8330d") + manifest.waypoints.get(idx).name + "]";
                         }
                     } catch (Exception ignored) {
                     }
-                    yield "路径点 " + id;
+                    yield SreI18n.tr("sre.auto.154603077b42") + id;
                 }
                 yield id;
             }

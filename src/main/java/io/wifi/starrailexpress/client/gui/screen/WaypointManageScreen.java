@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.client.gui.screen;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.client.gui.screen.WaypointHUD.WaypointMarker;
 import io.wifi.starrailexpress.network.packet.WaypointDeleteC2SPayload;
@@ -59,7 +60,7 @@ public class WaypointManageScreen extends Screen {
     private int visibleRows;
 
     public WaypointManageScreen() {
-        super(Component.literal("路径点管理"));
+        super(Component.literal(SreI18n.tr("sre.auto.a412dd353bf3")));
     }
 
     @Override
@@ -86,13 +87,13 @@ public class WaypointManageScreen extends Screen {
             final Entry e = entries.get(idx);
             int y = listTop + i * ROW_HEIGHT;
             if (e.isPathHeader) {
-                addRenderableWidget(Button.builder(Component.literal("删整条"), b -> {
+                addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.94cf6ddeb8a4")), b -> {
                     ClientPlayNetworking.send(new WaypointDeleteC2SPayload(e.path, "", true));
                     WaypointHUD.removePath(e.path);
                     rebuild();
                 }).pos(btnX, y + 2).size(DEL_BTN_W, DEL_BTN_H).build());
             } else {
-                addRenderableWidget(Button.builder(Component.literal("删除"), b -> {
+                addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.2f4aaddde33c")), b -> {
                     ClientPlayNetworking.send(new WaypointDeleteC2SPayload(e.path, e.name, false));
                     WaypointHUD.removeWaypoint(e.path, e.name);
                     rebuild();
@@ -100,7 +101,7 @@ public class WaypointManageScreen extends Screen {
             }
         }
 
-        addRenderableWidget(Button.builder(Component.literal("关闭"), b -> this.onClose())
+        addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.b15d91274e9f")), b -> this.onClose())
                 .pos(this.width / 2 - 50, this.height - 28).size(100, 20).build());
     }
 
@@ -152,7 +153,7 @@ public class WaypointManageScreen extends Screen {
 
         int rowX = this.width / 2 - ROW_WIDTH / 2;
         if (entries.isEmpty()) {
-            g.drawCenteredString(this.font, Component.literal("暂无路径点"), this.width / 2, listTop + 10, 0xFFAAAAAA);
+            g.drawCenteredString(this.font, Component.literal(SreI18n.tr("sre.auto.aebe8ee565ae")), this.width / 2, listTop + 10, 0xFFAAAAAA);
             return;
         }
 
@@ -178,7 +179,7 @@ public class WaypointManageScreen extends Screen {
         int maxScroll = Math.max(0, entries.size() - visibleRows);
         if (maxScroll > 0) {
             String hint = (scrollOffset + 1) + "-" + Math.min(entries.size(), scrollOffset + visibleRows)
-                    + " / " + entries.size() + "  （滚轮翻页）";
+                    + " / " + entries.size() + SreI18n.tr("sre.auto.8123f93cfa5a");
             g.drawString(this.font, hint, rowX, listTop - 12, 0xFF888888, false);
         }
     }

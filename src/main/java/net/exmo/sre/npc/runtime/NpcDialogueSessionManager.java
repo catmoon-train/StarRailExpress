@@ -1,4 +1,5 @@
 package net.exmo.sre.npc.runtime;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
@@ -361,16 +362,16 @@ public final class NpcDialogueSessionManager {
                                                           ChatDialogueData.DialogueChoice choice,
                                                           String ledgerKey) {
         if (choice.oncePerPlayer && NpcTransactionEngine.hasPlayerUsed(ledgerKey, player.getUUID())) {
-            return new ConditionCheck(false, "已完成");
+            return new ConditionCheck(false, SreI18n.tr("sre.auto.fad5222ca0ac"));
         }
         int coins = NpcTransactionEngine.getPlayerCoins(player);
         int neededCoins = Math.max(choice.minCoins, choice.costCoins);
         if (neededCoins > 0) {
             if (NpcTransactionEngine.hasNoCoinSystem(player)) {
-                return new ConditionCheck(false, "无金币系统");
+                return new ConditionCheck(false, SreI18n.tr("sre.auto.56911a1e9a98"));
             }
             if (coins < neededCoins) {
-                return new ConditionCheck(false, "需要 " + neededCoins + " 金币");
+                return new ConditionCheck(false, SreI18n.tr("sre.auto.967b4e9ec87a") + neededCoins + SreI18n.tr("sre.auto.cab4fc466514"));
             }
         }
         if (!choice.requiredTeam.isEmpty() || !choice.requiredRole.isEmpty()) {
@@ -383,24 +384,24 @@ public final class NpcDialogueSessionManager {
                     case "NEUTRAL" -> role != null && role.isNeutralTeam();
                     default -> true;
                 };
-                if (!teamOk) return new ConditionCheck(false, "阵营不符");
+                if (!teamOk) return new ConditionCheck(false, SreI18n.tr("sre.auto.5fa971a7ff78"));
             }
             if (!choice.requiredRole.isEmpty()) {
                 String roleId = role != null && role.identifier() != null ? role.identifier().toString() : "";
                 if (!roleId.equalsIgnoreCase(choice.requiredRole)
                         && (role == null || role.identifier() == null || !role.identifier().getPath().equalsIgnoreCase(choice.requiredRole))) {
-                    return new ConditionCheck(false, "职业不符");
+                    return new ConditionCheck(false, SreI18n.tr("sre.auto.4a0a5b2296b3"));
                 }
             }
         }
         if (!choice.witnessRequirement.isEmpty()) {
             WitnessPatch.WitnessMemory mem = npc != null ? WitnessPatch.getValidMemory(npc) : null;
             if ("HAS_CLUE".equals(choice.witnessRequirement) && (mem == null || mem.bribed)) {
-                return new ConditionCheck(false, "尚无目击线索");
+                return new ConditionCheck(false, SreI18n.tr("sre.auto.e6ad0716aa31"));
             }
             if ("CAN_BRIBE".equals(choice.witnessRequirement)
                     && (mem == null || mem.bribed || npc == null || npc.getConfig().witness.bribeCoins <= 0)) {
-                return new ConditionCheck(false, "无法贿赂");
+                return new ConditionCheck(false, SreI18n.tr("sre.auto.69cb6d00a6d5"));
             }
         }
         if (!choice.requiredItems.isEmpty() || !choice.costItems.isEmpty()) {
@@ -409,7 +410,7 @@ public final class NpcDialogueSessionManager {
                     choice.requiredItems, choice.costItems, choice.rewardItems,
                     0, -1, false, false, true);
             if (!dry.success()) {
-                return new ConditionCheck(false, "缺少所需物品");
+                return new ConditionCheck(false, SreI18n.tr("sre.auto.69a2e519ac23"));
             }
         }
         if (!choice.actionType.isEmpty() && !"NONE".equals(choice.actionType)) {

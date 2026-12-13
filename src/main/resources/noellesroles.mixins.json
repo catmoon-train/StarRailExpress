@@ -328,9 +328,7 @@
     "client.biohazard.BioGunFirstPersonMixin",
     "client.biohazard.BioGunThirdPersonMixin",
     "client.biohazard.BioGunCameraRecoilMixin",
-    "client.biohazard.BioGunInputMixin",
-    "client.biohazard.BioGunCooldownSoundMixin",
-    "client.biohazard.BioGunCrosshairMixin"
+    "client.biohazard.BioGunInputMixin"
   ],
   "overwrites": {
     "requireAnnotations": true

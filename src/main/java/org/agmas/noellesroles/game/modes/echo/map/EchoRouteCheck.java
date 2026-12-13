@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.map;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import net.minecraft.core.BlockPos;
@@ -27,7 +28,7 @@ public final class EchoRouteCheck {
     private boolean incomplete,specialTerrain;
     private Status status=Status.RUNNING;
     public EchoRouteCheck(ServerLevel level,EchoMapConfig map) {
-        if(!map.coordinateSpace().equals("world") || map.carrierSpawns().isEmpty()) throw new IllegalArgumentException("路线需要完整的实战坐标地图和托运者出生点");
+        if(!map.coordinateSpace().equals("world") || map.carrierSpawns().isEmpty()) throw new IllegalArgumentException(SreI18n.tr("sre.auto.bec0ec883cec"));
         this.level=level; this.map=map; areas=AreasWorldComponent.KEY.get(level); jumping=areas.areasSettings.canJump;
         root=cell(map.carrierSpawns().getFirst().pos());
         spawns("carrier",map.carrierSpawns()); spawns("interceptor",map.interceptorSpawns());
@@ -100,10 +101,10 @@ public final class EchoRouteCheck {
         totalVisited+=graph.visitedCount(); totalProbes+=graph.probes();
         // 已发现的闭门绕入即使随后超预算也不能变成人工放行。
         if(phase==0 && graph.reached().stream().anyMatch(c -> map.coreArea().contains(center(c)))) {
-            status=Status.FAILED; issues.add("入口关闭时仍能步行进入核心区"); return;
+            status=Status.FAILED; issues.add(SreI18n.tr("sre.auto.62e4558995b3")); return;
         }
         if(graph.status()==EchoWalkGraph.Status.LIMIT || incomplete) {
-            status=Status.MANUAL; issues.add(incomplete?"检查边界包含未加载区块；不强制加载，请制图者人工确认":"步行图超过访问/采样预算；请制图者人工确认"); return;
+            status=Status.MANUAL; issues.add(incomplete?SreI18n.tr("sre.auto.4bbc48577f8f"):SreI18n.tr("sre.auto.ea6f69eabc43")); return;
         }
         String stage=evacuationPhase()?"evacuation":phase<2?"closed":map.coreGate().doors().get(phase/2-1).id();
         if(evacuationPhase() && graph.reached().stream().noneMatch(c -> map.evacuation().zone().contains(center(c)))) issues.add(stage+" -> zone");
@@ -112,12 +113,12 @@ public final class EchoRouteCheck {
         }
         if(!issues.isEmpty()) {
             status=specialTerrain?Status.MANUAL:Status.FAILED;
-            if(specialTerrain && issues.size()<12) issues.add("发现半砖/特殊碰撞地形，整数步行图未证明的路线需要人工复核");
+            if(specialTerrain && issues.size()<12) issues.add(SreI18n.tr("sre.auto.3ae87f316b28"));
             return;
         }
         phase++;
         if(phase>=4+map.coreGate().doors().size()*2) status=Status.PASSED;
-        else if(totalVisited>=240_000 || totalProbes>=1_440_000) { status=Status.MANUAL; issues.add("全部入口累计预算已用尽；请人工确认剩余路线"); }
+        else if(totalVisited>=240_000 || totalProbes>=1_440_000) { status=Status.MANUAL; issues.add(SreI18n.tr("sre.auto.42a48a20ea8e")); }
         else begin();
     }
     public Status advance(int nodes) {
@@ -125,7 +126,7 @@ public final class EchoRouteCheck {
         long start=System.nanoTime(); graph.advance(nodes);
         if(graph.status()!=EchoWalkGraph.Status.RUNNING) finishPhase();
         cpuNanos+=System.nanoTime()-start;
-        if(status==Status.RUNNING && cpuNanos>2_000_000_000L) { status=Status.MANUAL; issues.add("累计CPU预算2秒已用尽；请人工确认"); }
+        if(status==Status.RUNNING && cpuNanos>2_000_000_000L) { status=Status.MANUAL; issues.add(SreI18n.tr("sre.auto.612fdfd4e2bd")); }
         return status;
     }
     public Status status() { return status; }

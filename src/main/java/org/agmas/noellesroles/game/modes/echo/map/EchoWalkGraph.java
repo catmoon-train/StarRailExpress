@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.map;
+import io.wifi.utils.SreI18n;
 
 import java.util.*;
 
@@ -22,7 +23,7 @@ public final class EchoWalkGraph {
     private int probes;
     private Status status=Status.RUNNING;
     public EchoWalkGraph(Terrain terrain,Cell start,boolean jumping,boolean reverse,int maxVisited,int maxProbes) {
-        if(maxVisited<1 || maxProbes<1) throw new IllegalArgumentException("路线预算必须大于0");
+        if(maxVisited<1 || maxProbes<1) throw new IllegalArgumentException(SreI18n.tr("sre.auto.cbba89b424f3"));
         this.terrain=terrain; this.jumping=jumping; this.reverse=reverse; this.maxVisited=maxVisited; this.maxProbes=maxProbes;
         if(stand(start)) { visited.add(start); queue.add(start); } else if(status!=Status.LIMIT) status=Status.COMPLETE;
     }
@@ -42,7 +43,7 @@ public final class EchoWalkGraph {
         return true;
     }
     public Status advance(int nodes) {
-        if(nodes<1) throw new IllegalArgumentException("步进预算必须大于0");
+        if(nodes<1) throw new IllegalArgumentException(SreI18n.tr("sre.auto.248ce2caa6fe"));
         for(int n=0;n<nodes && status==Status.RUNNING;n++) {
             Cell current=queue.poll(); if(current==null) { status=Status.COMPLETE; break; }
             for(int[] d:DIRECTIONS) for(int dy=-1;dy<=1;dy++) {

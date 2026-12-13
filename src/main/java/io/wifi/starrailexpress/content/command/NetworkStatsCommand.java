@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.content.command;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -109,12 +110,12 @@ public class NetworkStatsCommand {
     private static int startRecording(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
         stats().startRecording();
-        reply(source, Component.literal("已开始记录网络统计（已清空上一次的数据）").withStyle(ChatFormatting.GREEN));
-        reply(source, Component.literal("统计自定义载荷包 + HTTP + SQL；原版 Minecraft 包不计入")
+        reply(source, Component.literal(SreI18n.tr("sre.auto.853893506859")).withStyle(ChatFormatting.GREEN));
+        reply(source, Component.literal(SreI18n.tr("sre.auto.e6fd46390994"))
                 .withStyle(ChatFormatting.GRAY));
-        reply(source, Component.literal("只想记录其中一项时，用 /tmm:netstats http stop 或 sql stop 单独停")
+        reply(source, Component.literal(SreI18n.tr("sre.auto.d92b2c2a586a"))
                 .withStyle(ChatFormatting.GRAY));
-        reply(source, Component.literal("用 /tmm:netstats export 导出到服务端 netstats/ 目录").withStyle(ChatFormatting.GRAY));
+        reply(source, Component.literal(SreI18n.tr("sre.auto.11e3f4bd2d2d")).withStyle(ChatFormatting.GRAY));
         return 1;
     }
 
@@ -125,14 +126,14 @@ public class NetworkStatsCommand {
         boolean wasRecording = stats.isRecording() || stats.isHttpRecording() || stats.isSqlRecording();
         stats.stopRecording();
         reply(source, Component.literal(wasRecording
-                ? "已停止记录（数据包、HTTP、SQL 三项都已停），数据仍保留在内存中"
-                : "当前本来就没有在记录").withStyle(wasRecording ? ChatFormatting.YELLOW : ChatFormatting.GRAY));
+                ? SreI18n.tr("sre.auto.586ccaf6b811")
+                : SreI18n.tr("sre.auto.da04c5ad2a6e")).withStyle(wasRecording ? ChatFormatting.YELLOW : ChatFormatting.GRAY));
         return 1;
     }
 
     private static int resetStats(CommandContext<CommandSourceStack> context) {
         stats().resetStats();
-        reply(context.getSource(), Component.literal("已清空网络统计数据（含 HTTP 与 SQL）").withStyle(ChatFormatting.YELLOW));
+        reply(context.getSource(), Component.literal(SreI18n.tr("sre.auto.0cd380046fdc")).withStyle(ChatFormatting.YELLOW));
         return 1;
     }
 
@@ -140,22 +141,22 @@ public class NetworkStatsCommand {
         CommandSourceStack source = context.getSource();
         NetworkStatistics stats = stats();
 
-        reply(source, Component.literal("=== 网络统计状态 (服务端) ===").withStyle(ChatFormatting.BOLD));
-        reply(source, Component.literal("记录中: " + (stats.isRecording() ? "是" : "否"))
+        reply(source, Component.literal(SreI18n.tr("sre.auto.f76a93f84cda")).withStyle(ChatFormatting.BOLD));
+        reply(source, Component.literal(SreI18n.tr("sre.auto.16e1eae96df8") + (stats.isRecording() ? SreI18n.tr("sre.auto.0a60ac8f02cc") : SreI18n.tr("sre.auto.c9744f45e76d")))
                 .withStyle(stats.isRecording() ? ChatFormatting.GREEN : ChatFormatting.RED));
         long startedAt = stats.getRecordingStartedAt();
-        reply(source, Component.literal("本次开始时间: "
-                + (startedAt > 0L ? formatTime(startedAt) : "尚未开始")));
-        reply(source, Component.literal("已跟踪包类型: " + stats.getTrackedTypeCount()));
-        reply(source, Component.literal("字节数来源: 实测 " + stats.getMeasuredSizeCount()
-                + " 包，回退估算 " + stats.getFallbackSizeCount() + " 包"));
+        reply(source, Component.literal(SreI18n.tr("sre.auto.8259b388110e")
+                + (startedAt > 0L ? formatTime(startedAt) : SreI18n.tr("sre.auto.c5a0acc99859"))));
+        reply(source, Component.literal(SreI18n.tr("sre.auto.ca120c9a8db2") + stats.getTrackedTypeCount()));
+        reply(source, Component.literal(SreI18n.tr("sre.auto.e0d7420204e6") + stats.getMeasuredSizeCount()
+                + SreI18n.tr("sre.auto.a667104d30bc") + stats.getFallbackSizeCount() + SreI18n.tr("sre.auto.ebe1f697a55c")));
         for (TrafficChannel channel : TrafficChannel.values()) {
-            reply(source, Component.literal(channel.label() + " 记录中: "
-                    + (channel.isRecording(stats) ? "是" : "否")
-                    + " · 交互 " + channel.stats(stats).getOutboundCount() + " 次")
+            reply(source, Component.literal(channel.label() + SreI18n.tr("sre.auto.d05cd02fc224")
+                    + (channel.isRecording(stats) ? SreI18n.tr("sre.auto.0a60ac8f02cc") : SreI18n.tr("sre.auto.c9744f45e76d"))
+                    + SreI18n.tr("sre.auto.1493271b49c6") + channel.stats(stats).getOutboundCount() + SreI18n.tr("sre.auto.95410f85b8e2"))
                     .withStyle(channel.isRecording(stats) ? ChatFormatting.GREEN : ChatFormatting.RED));
         }
-        reply(source, Component.literal("导出目录: " + NetworkStatsExporter.exportDirectory()));
+        reply(source, Component.literal(SreI18n.tr("sre.auto.11169a932454") + NetworkStatsExporter.exportDirectory()));
         return 1;
     }
 
@@ -165,14 +166,14 @@ public class NetworkStatsCommand {
         CommandSourceStack source = context.getSource();
         NetworkStatistics stats = stats();
 
-        reply(source, Component.literal("=== 全局网络统计 (服务端) ===").withStyle(ChatFormatting.BOLD));
-        reply(source, Component.literal("记录中: " + (stats.isRecording() ? "是" : "否"))
+        reply(source, Component.literal(SreI18n.tr("sre.auto.476d60a62706")).withStyle(ChatFormatting.BOLD));
+        reply(source, Component.literal(SreI18n.tr("sre.auto.16e1eae96df8") + (stats.isRecording() ? SreI18n.tr("sre.auto.0a60ac8f02cc") : SreI18n.tr("sre.auto.c9744f45e76d")))
                 .withStyle(stats.isRecording() ? ChatFormatting.GREEN : ChatFormatting.RED));
-        reply(source, Component.literal("本端发出: " + stats.getOutboundPackets() + " 包 / "
-                + stats.getOutboundBytes() + " 字节"));
-        reply(source, Component.literal("本端接收: " + stats.getInboundPackets() + " 包 / "
-                + stats.getInboundBytes() + " 字节"));
-        reply(source, Component.literal("平均包大小: " + NetworkStatsDisplay.format(stats.getAveragePacketSize()) + " 字节"));
+        reply(source, Component.literal(SreI18n.tr("sre.auto.b443b30a370f") + stats.getOutboundPackets() + SreI18n.tr("sre.auto.38be9d71bd30")
+                + stats.getOutboundBytes() + SreI18n.tr("sre.auto.06f6fa402828")));
+        reply(source, Component.literal(SreI18n.tr("sre.auto.de8329d6e609") + stats.getInboundPackets() + SreI18n.tr("sre.auto.38be9d71bd30")
+                + stats.getInboundBytes() + SreI18n.tr("sre.auto.06f6fa402828")));
+        reply(source, Component.literal(SreI18n.tr("sre.auto.ed856e7cfa4a") + NetworkStatsDisplay.format(stats.getAveragePacketSize()) + SreI18n.tr("sre.auto.06f6fa402828")));
         NetworkStatsDisplay.channelSummaryLines(stats).forEach(line -> reply(source, line));
         return 1;
     }
@@ -255,9 +256,9 @@ public class NetworkStatsCommand {
     private static int startChannel(CommandContext<CommandSourceStack> context, TrafficChannel channel) {
         CommandSourceStack source = context.getSource();
         channel.start(stats());
-        reply(source, Component.literal("已开始记录 " + channel.label() + " 流量（已清空该通道上一次的数据）")
+        reply(source, Component.literal(SreI18n.tr("sre.auto.33db5e9987cd") + channel.label() + SreI18n.tr("sre.auto.ea97ddd5c3c6"))
                 .withStyle(ChatFormatting.GREEN));
-        reply(source, Component.literal("用 /tmm:netstats " + channel.argument() + " show 查看明细")
+        reply(source, Component.literal(SreI18n.tr("sre.auto.cbf1cbaf77e7") + channel.argument() + SreI18n.tr("sre.auto.486ca6bff8c7"))
                 .withStyle(ChatFormatting.GRAY));
         reply(source, Component.literal(channel.scopeNote(true)).withStyle(ChatFormatting.GRAY));
         return 1;
@@ -268,15 +269,15 @@ public class NetworkStatsCommand {
         boolean wasRecording = channel.isRecording(stats());
         channel.stop(stats());
         reply(source, Component.literal(wasRecording
-                ? "已停止记录 " + channel.label() + " 流量，数据仍保留在内存中"
-                : channel.label() + " 当前本来就没有在记录")
+                ? SreI18n.tr("sre.auto.e3cc7f9a7eac") + channel.label() + SreI18n.tr("sre.auto.df5b654d9896")
+                : channel.label() + SreI18n.tr("sre.auto.ab1e199ee838"))
                 .withStyle(wasRecording ? ChatFormatting.YELLOW : ChatFormatting.GRAY));
         return 1;
     }
 
     private static int resetChannel(CommandContext<CommandSourceStack> context, TrafficChannel channel) {
         channel.reset(stats());
-        reply(context.getSource(), Component.literal("已清空 " + channel.label() + " 流量数据")
+        reply(context.getSource(), Component.literal(SreI18n.tr("sre.auto.d50da4ebd738") + channel.label() + SreI18n.tr("sre.auto.a9cf9aa8f54f"))
                 .withStyle(ChatFormatting.YELLOW));
         return 1;
     }
@@ -287,16 +288,16 @@ public class NetworkStatsCommand {
         ChannelTrafficStats traffic = channel.stats(stats);
         boolean recording = channel.isRecording(stats);
 
-        reply(source, Component.literal("=== " + channel.label() + " 流量状态 (服务端) ===")
+        reply(source, Component.literal("=== " + channel.label() + SreI18n.tr("sre.auto.98580b2fb8b0"))
                 .withStyle(ChatFormatting.BOLD));
-        reply(source, Component.literal("记录中: " + (recording ? "是" : "否"))
+        reply(source, Component.literal(SreI18n.tr("sre.auto.16e1eae96df8") + (recording ? SreI18n.tr("sre.auto.0a60ac8f02cc") : SreI18n.tr("sre.auto.c9744f45e76d")))
                 .withStyle(recording ? ChatFormatting.GREEN : ChatFormatting.RED));
         long startedAt = channel.recordingStartedAt(stats);
-        reply(source, Component.literal("本次开始时间: " + (startedAt > 0L ? formatTime(startedAt) : "尚未开始")));
-        reply(source, Component.literal("交互次数: " + traffic.getOutboundCount()));
-        reply(source, Component.literal("字节数: 发出 " + traffic.getOutboundBytes()
-                + " / 接收 " + traffic.getInboundBytes()));
-        reply(source, Component.literal("端点数: " + traffic.getEndpointCount()));
+        reply(source, Component.literal(SreI18n.tr("sre.auto.8259b388110e") + (startedAt > 0L ? formatTime(startedAt) : SreI18n.tr("sre.auto.c5a0acc99859"))));
+        reply(source, Component.literal(SreI18n.tr("sre.auto.a6466d85b1b6") + traffic.getOutboundCount()));
+        reply(source, Component.literal(SreI18n.tr("sre.auto.2546d12462c9") + traffic.getOutboundBytes()
+                + SreI18n.tr("sre.auto.09e40fc2184f") + traffic.getInboundBytes()));
+        reply(source, Component.literal(SreI18n.tr("sre.auto.33eeae879075") + traffic.getEndpointCount()));
         reply(source, Component.literal(channel.scopeNote(true)).withStyle(ChatFormatting.GRAY));
         return 1;
     }
@@ -307,11 +308,11 @@ public class NetworkStatsCommand {
         NetworkStatistics stats = stats();
 
         if (outbound == null || outbound) {
-            NetworkStatsDisplay.channelDetailLines(channel, stats, "服务端", true, limit)
+            NetworkStatsDisplay.channelDetailLines(channel, stats, SreI18n.tr("sre.auto.55abea2d610b"), true, limit)
                     .forEach(line -> reply(source, line));
         }
         if (outbound == null || !outbound) {
-            NetworkStatsDisplay.channelDetailLines(channel, stats, "服务端", false, limit)
+            NetworkStatsDisplay.channelDetailLines(channel, stats, SreI18n.tr("sre.auto.55abea2d610b"), false, limit)
                     .forEach(line -> reply(source, line));
         }
         reply(source, NetworkStatsDisplay.endpointPlaceholderNote());
@@ -322,19 +323,19 @@ public class NetworkStatsCommand {
         CommandSourceStack source = context.getSource();
         Map<String, PlayerPacketStats> all = stats().getPlayerStats();
 
-        reply(source, Component.literal("=== 按玩家网络统计 (服务端) ===").withStyle(ChatFormatting.BOLD));
+        reply(source, Component.literal(SreI18n.tr("sre.auto.a57808effa97")).withStyle(ChatFormatting.BOLD));
         if (all.isEmpty()) {
-            reply(source, Component.literal("暂无玩家统计数据").withStyle(ChatFormatting.GRAY));
+            reply(source, Component.literal(SreI18n.tr("sre.auto.ed535d3d5b25")).withStyle(ChatFormatting.GRAY));
             return 1;
         }
 
         for (Map.Entry<String, PlayerPacketStats> entry : all.entrySet()) {
             PlayerPacketStats playerStats = entry.getValue();
-            reply(source, Component.literal("玩家: " + entry.getKey()).withStyle(ChatFormatting.YELLOW));
-            reply(source, Component.literal("  发出: " + playerStats.getOutboundPackets() + " 包 / "
-                    + playerStats.getOutboundBytes() + " 字节"));
-            reply(source, Component.literal("  接收: " + playerStats.getInboundPackets() + " 包 / "
-                    + playerStats.getInboundBytes() + " 字节"));
+            reply(source, Component.literal(SreI18n.tr("sre.auto.2ab57ba361be") + entry.getKey()).withStyle(ChatFormatting.YELLOW));
+            reply(source, Component.literal(SreI18n.tr("sre.auto.956ed7d91220") + playerStats.getOutboundPackets() + SreI18n.tr("sre.auto.38be9d71bd30")
+                    + playerStats.getOutboundBytes() + SreI18n.tr("sre.auto.06f6fa402828")));
+            reply(source, Component.literal(SreI18n.tr("sre.auto.85f898a1a01d") + playerStats.getInboundPackets() + SreI18n.tr("sre.auto.38be9d71bd30")
+                    + playerStats.getInboundBytes() + SreI18n.tr("sre.auto.06f6fa402828")));
             for (Map.Entry<String, PacketStats> typeEntry : topTypes(playerStats.getPacketTypeStats())) {
                 reply(source, NetworkStatsDisplay.typeLine(typeEntry.getKey(), typeEntry.getValue(), "    "));
             }
@@ -345,23 +346,23 @@ public class NetworkStatsCommand {
     private static int showPlayerStats(CommandContext<CommandSourceStack> context, @Nullable ServerPlayer target) {
         CommandSourceStack source = context.getSource();
         if (target == null) {
-            source.sendFailure(Component.literal("找不到目标玩家"));
+            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.68a49cb034df")));
             return 0;
         }
 
         PlayerPacketStats playerStats = stats().getPlayerStats().get(target.getName().getString());
         if (playerStats == null) {
-            reply(source, Component.literal("没有玩家 " + target.getName().getString() + " 的统计数据")
+            reply(source, Component.literal(SreI18n.tr("sre.auto.2be5fba93fb7") + target.getName().getString() + SreI18n.tr("sre.auto.8f03a8272890"))
                     .withStyle(ChatFormatting.GRAY));
             return 1;
         }
 
-        reply(source, Component.literal("=== 玩家 " + target.getName().getString() + " 的网络统计 ===")
+        reply(source, Component.literal(SreI18n.tr("sre.auto.305e45a8e518") + target.getName().getString() + SreI18n.tr("sre.auto.29254b253e1f"))
                 .withStyle(ChatFormatting.BOLD));
-        reply(source, Component.literal("发出: " + playerStats.getOutboundPackets() + " 包 / "
-                + playerStats.getOutboundBytes() + " 字节"));
-        reply(source, Component.literal("接收: " + playerStats.getInboundPackets() + " 包 / "
-                + playerStats.getInboundBytes() + " 字节"));
+        reply(source, Component.literal(SreI18n.tr("sre.auto.8c3cebac20bd") + playerStats.getOutboundPackets() + SreI18n.tr("sre.auto.38be9d71bd30")
+                + playerStats.getOutboundBytes() + SreI18n.tr("sre.auto.06f6fa402828")));
+        reply(source, Component.literal(SreI18n.tr("sre.auto.242be4318baf") + playerStats.getInboundPackets() + SreI18n.tr("sre.auto.38be9d71bd30")
+                + playerStats.getInboundBytes() + SreI18n.tr("sre.auto.06f6fa402828")));
         for (Map.Entry<String, PacketStats> typeEntry : topTypes(playerStats.getPacketTypeStats())) {
             reply(source, NetworkStatsDisplay.typeLine(typeEntry.getKey(), typeEntry.getValue(), "  "));
         }
@@ -374,11 +375,11 @@ public class NetworkStatsCommand {
         CommandSourceStack source = context.getSource();
         try {
             Path file = NetworkStatsExporter.export(stats(), limit);
-            reply(source, Component.literal("网络统计已导出到: ").withStyle(ChatFormatting.GREEN)
+            reply(source, Component.literal(SreI18n.tr("sre.auto.7c0a857ca985")).withStyle(ChatFormatting.GREEN)
                     .append(Component.literal(file.toAbsolutePath().toString()).withStyle(ChatFormatting.WHITE)));
             return 1;
         } catch (Exception e) {
-            source.sendFailure(Component.literal("导出网络统计失败: " + e.getMessage()));
+            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.a0f17f4dfa1d") + e.getMessage()));
             return 0;
         }
     }

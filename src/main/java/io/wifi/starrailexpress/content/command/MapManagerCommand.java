@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.content.command;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.*;
@@ -267,14 +268,14 @@ public class MapManagerCommand {
 
   private static void sendSetFeedback(CommandSourceStack source, String fieldName, String value) {
     source.sendSuccess(
-        () -> Component.literal("修改成功：" + fieldName + "：" + value)
+        () -> Component.literal(SreI18n.tr("sre.auto.5ae7cd584e7f") + fieldName + "：" + value)
             .withStyle(style -> style.withColor(0x00FF00)),
         true);
   }
 
   private static void sendGetFeedback(CommandSourceStack source, String fieldName, String value) {
     source.sendSuccess(
-        () -> Component.literal("查询：" + fieldName + " = " + value)
+        () -> Component.literal(SreI18n.tr("sre.auto.e18463491063") + fieldName + " = " + value)
             .withStyle(style -> style.withColor(ChatFormatting.AQUA)),
         false);
   }
@@ -305,7 +306,7 @@ public class MapManagerCommand {
       if (areas.getSceneScroll() == AreasWorldComponent.ScrollAxis.NONE) {
         areas.setSceneScroll(AreasWorldComponent.ScrollAxis.X);
       }
-      io.wifi.starrailexpress.scenery.server.SceneAssetServer.invalidate(source.getLevel(), "场景源区域已修改");
+      io.wifi.starrailexpress.scenery.server.SceneAssetServer.invalidate(source.getLevel(), SreI18n.tr("sre.auto.01e3a5937d33"));
     }
     areas.sync();
     sendSetFeedback(source, fieldName, formatAABB(newBox));
@@ -350,7 +351,7 @@ public class MapManagerCommand {
       areas.sync();
       sendSetFeedback(source, "roomPositions.remove", String.valueOf(roomId));
     } else {
-      source.sendFailure(Component.literal("房间 " + roomId + " 没有定义位置"));
+      source.sendFailure(Component.literal(SreI18n.tr("sre.auto.9ca57e61a412") + roomId + SreI18n.tr("sre.auto.2f75e93e2042")));
     }
   }
 
@@ -398,7 +399,7 @@ public class MapManagerCommand {
       areasOf(source).sync();
       sendSetFeedback(source, "disabledTasks.remove", taskId);
     } else {
-      source.sendFailure(Component.literal("任务 " + taskId + " 不在禁用列表中"));
+      source.sendFailure(Component.literal(SreI18n.tr("sre.auto.3775f1915258") + taskId + SreI18n.tr("sre.auto.df6c0c92e035")));
     }
   }
 
@@ -413,7 +414,7 @@ public class MapManagerCommand {
       areasOf(source).sync();
       sendSetFeedback(source, "disabledRoles.remove", roleId);
     } else {
-      source.sendFailure(Component.literal("职业 " + roleId + " 不在禁用列表中"));
+      source.sendFailure(Component.literal(SreI18n.tr("sre.auto.ee0b3d830d43") + roleId + SreI18n.tr("sre.auto.df6c0c92e035")));
     }
   }
 
@@ -443,7 +444,7 @@ public class MapManagerCommand {
       areasOf(source).sync();
       sendSetFeedback(source, "enabledRoles.remove", roleId);
     } else {
-      source.sendFailure(Component.literal("职业 " + roleId + " 不在强制进入列表中"));
+      source.sendFailure(Component.literal(SreI18n.tr("sre.auto.ee0b3d830d43") + roleId + SreI18n.tr("sre.auto.38678961a1f0")));
     }
   }
 
@@ -473,7 +474,7 @@ public class MapManagerCommand {
       areasOf(source).sync();
       sendSetFeedback(source, "forcedRoles.remove", roleId);
     } else {
-      source.sendFailure(Component.literal("职业 " + roleId + " 不在强制选择列表中"));
+      source.sendFailure(Component.literal(SreI18n.tr("sre.auto.ee0b3d830d43") + roleId + SreI18n.tr("sre.auto.fe317952ddfc")));
     }
   }
 
@@ -497,7 +498,7 @@ public class MapManagerCommand {
   private static int executeList(CommandSourceStack source) {
     AreasWorldComponent areas = AreasWorldComponent.KEY.get(source.getLevel());
     StringBuilder sb = new StringBuilder();
-    sb.append("\n=== 当前区域配置 ===\n");
+    sb.append(SreI18n.tr("sre.auto.89df90ea1458"));
     sb.append("AreasSettings: ").append(MapManagerSettingsCommand.GSON.toJson(areas.areasSettings)).append("\n");
     sb.append("spawnPos: ").append("Not support this anymore!").append("\n");
     sb.append("spectatorSpawnPos: ").append(formatPosWithOrientation(areas.getSpectatorSpawnPos())).append("\n");
@@ -601,7 +602,7 @@ public class MapManagerCommand {
 
   private static int executeMapName(CommandSourceStack source, String mapName) {
     if (!MapManager.isValidMapName(mapName)) {
-      source.sendFailure(Component.literal("地图名称无效：禁止绝对路径、..、冒号，长度上限为 128"));
+      source.sendFailure(Component.literal(SreI18n.tr("sre.auto.ce031df88a6d")));
       return 0;
     }
     setMapName(source, mapName.endsWith(".json")
@@ -616,14 +617,14 @@ public class MapManagerCommand {
       return 0;
     }
     if (!MapManager.isValidMapName(mapName)) {
-      source.sendFailure(Component.literal("地图名称无效"));
+      source.sendFailure(Component.literal(SreI18n.tr("sre.auto.ce38b6350bc9")));
       return 0;
     }
     if (!MapManager.loadMap(source.getLevel(), mapName)) {
-      source.sendFailure(Component.literal("无法载入地图配置: " + mapName));
+      source.sendFailure(Component.literal(SreI18n.tr("sre.auto.38a7462738d3") + mapName));
       return 0;
     }
-    source.sendSuccess(() -> Component.literal("已载入地图配置: " + mapName)
+    source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.b73cbaf7f4c7") + mapName)
         .withStyle(style -> style.withColor(0x00FF00)), true);
     return 1;
   }
@@ -648,12 +649,12 @@ public class MapManagerCommand {
   private static int executeMapList(CommandSourceStack source) {
     List<String> maps = MapManager.getAvailableMaps(source.getLevel(), true);
     if (maps.isEmpty()) {
-      source.sendSuccess(() -> Component.literal("train_maps 中没有地图配置"), false);
+      source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.0c8910f9530d")), false);
       return 1;
     }
-    source.sendSuccess(() -> Component.literal("可用地图配置 (" + maps.size() + "):"), false);
+    source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.36bacd8124cb") + maps.size() + "):"), false);
     maps.forEach(map -> source.sendSuccess(() -> Component.literal(" - " + map), false));
-    source.sendSuccess(() -> Component.literal("导入目录: <world>/map_imports"), false);
+    source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.977db5f11f49")), false);
     return maps.size();
   }
   // ======================== 删除命令 ========================
@@ -882,7 +883,7 @@ public class MapManagerCommand {
       areas.sync();
       sendSetFeedback(source, "enableSceneTask.remove", taskId);
     } else {
-      source.sendFailure(Component.literal("场景任务 " + taskId + " 不在启用列表中"));
+      source.sendFailure(Component.literal(SreI18n.tr("sre.auto.8e4750b2c169") + taskId + SreI18n.tr("sre.auto.6b1c512d3b59")));
     }
   }
 
@@ -974,7 +975,7 @@ public class MapManagerCommand {
               AreasWorldComponent a = AreasWorldComponent.KEY.get(ctx.getSource().getLevel());
               Vec3 pos = a.getRoomPositions().get(id);
               if (pos == null) {
-                ctx.getSource().sendFailure(Component.literal("房间 " + id + " 没有定义位置"));
+                ctx.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.9ca57e61a412") + id + SreI18n.tr("sre.auto.2f75e93e2042")));
               } else {
                 sendGetFeedback(ctx.getSource(), "roomPositions." + id, formatVec3(pos));
               }

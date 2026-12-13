@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.mapsystem;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.LongArgumentType;
@@ -51,7 +52,7 @@ public final class MapSystemCommand {
                 .then(Commands.literal("gui").executes(ctx -> {
                     ServerPlayer player = ctx.getSource().getPlayer();
                     if (player == null) {
-                        ctx.getSource().sendFailure(Component.literal("该命令需要由玩家执行"));
+                        ctx.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.7f942f75e19a")));
                         return 0;
                     }
                     net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(
@@ -61,7 +62,7 @@ public final class MapSystemCommand {
                 .then(Commands.literal("tool").executes(ctx -> {
                     ServerPlayer player = ctx.getSource().getPlayer();
                     if (player == null) {
-                        ctx.getSource().sendFailure(Component.literal("该命令需要由玩家执行"));
+                        ctx.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.7f942f75e19a")));
                         return 0;
                     }
                     MapEditSessionManager.handleAction(player,
@@ -260,17 +261,17 @@ public final class MapSystemCommand {
     private static int executeList(CommandSourceStack source) {
         MapPackageRepository.listAllMapsAsync(source.getServer()).thenAccept(list -> source.getServer().execute(() -> {
             if (list.isEmpty()) {
-                source.sendSuccess(() -> Component.literal("暂无任何地图配置或 .sremap 地图包").withStyle(ChatFormatting.YELLOW), false);
+                source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.49eae0b0dab7")).withStyle(ChatFormatting.YELLOW), false);
                 return;
             }
-            source.sendSuccess(() -> Component.literal("=== 可用地图列表 (" + list.size() + ") ===").withStyle(ChatFormatting.GOLD), false);
+            source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.4c23f72ac9d3") + list.size() + ") ===").withStyle(ChatFormatting.GOLD), false);
             for (MapPackageRepository.MapSummary s : list) {
                 String tag = switch (s.source()) {
-                    case WORLD_PACKAGE -> "[世界.sremap]";
-                    case GLOBAL_PACKAGE -> "[全局共享.sremap]";
-                    case LEGACY_JSON -> "[旧版JSON]";
+                    case WORLD_PACKAGE -> SreI18n.tr("sre.auto.e4f98a7bf77c");
+                    case GLOBAL_PACKAGE -> SreI18n.tr("sre.auto.71290d33583e");
+                    case LEGACY_JSON -> SreI18n.tr("sre.auto.13ef05990cc1");
                 };
-                String info = String.format(Locale.ROOT, " - %s %s  %.1fKB  尺寸:%dx%dx%d  默认原点:(%d,%d,%d)",
+                String info = String.format(Locale.ROOT, SreI18n.tr("sre.auto.e3600c874e0d"),
                         tag, s.id(), s.fileSize() / 1024.0,
                         s.sizeX(), s.sizeY(), s.sizeZ(), s.originX(), s.originY(), s.originZ());
                 source.sendSuccess(() -> Component.literal(info).withStyle(
@@ -286,7 +287,7 @@ public final class MapSystemCommand {
             source.sendFailure(Component.translatable("commands.sre.switchmap.error.game_running"));
             return 0;
         }
-        source.sendSuccess(() -> Component.literal("正在异步打包地图 " + mapName + " ...").withStyle(ChatFormatting.AQUA), false);
+        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.3e923338e784") + mapName + " ...").withStyle(ChatFormatting.AQUA), false);
         MapPackageRepository.packCurrentWorldMapAsync(level, mapName, overwrite, global)
                 .whenComplete((res, err) -> level.getServer().execute(() -> {
                     if (err != null || !res.success()) {
@@ -304,7 +305,7 @@ public final class MapSystemCommand {
             source.sendFailure(Component.translatable("commands.sre.switchmap.error.game_running"));
             return 0;
         }
-        source.sendSuccess(() -> Component.literal("正在异步加载地图 " + mapName + " ...").withStyle(ChatFormatting.AQUA), false);
+        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.82aae0c17d21") + mapName + " ...").withStyle(ChatFormatting.AQUA), false);
         MapEditSessionManager.loadMapWithOverlapGuard(level, source.getPlayer(), mapName, origin, pasteBlocks,
                 MapEditSessionManager.ConflictPolicy.PROMPT);
         return 1;
@@ -314,15 +315,15 @@ public final class MapSystemCommand {
         String dim = source.getLevel().dimension().location().toString();
         List<MapPlacementRegistry.PlacedMapRecord> placed = MapPlacementRegistry.listAll(dim);
         if (placed.isEmpty()) {
-            source.sendSuccess(() -> Component.literal("当前维度没有登记已投放的地图").withStyle(ChatFormatting.YELLOW), false);
+            source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.81eda5c80464")).withStyle(ChatFormatting.YELLOW), false);
             return 1;
         }
-        source.sendSuccess(() -> Component.literal("=== 世界中已投放地图 (" + placed.size() + ") ===").withStyle(ChatFormatting.GOLD), false);
+        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.62f33200e5f4") + placed.size() + ") ===").withStyle(ChatFormatting.GOLD), false);
         for (MapPlacementRegistry.PlacedMapRecord r : placed) {
-            String msg = String.format(Locale.ROOT, " - %s  原点:(%d,%d,%d)  范围:[%.0f,%.0f,%.0f -> %.0f,%.0f,%.0f]%s",
+            String msg = String.format(Locale.ROOT, SreI18n.tr("sre.auto.4247ff9054dc"),
                     r.mapId, r.originX, r.originY, r.originZ,
                     r.minX, r.minY, r.minZ, r.maxX, r.maxY, r.maxZ,
-                    r.dirty ? " [未保存]" : "");
+                    r.dirty ? SreI18n.tr("sre.auto.77ea174179e1") : "");
             source.sendSuccess(() -> Component.literal(msg).withStyle(r.dirty ? ChatFormatting.YELLOW : ChatFormatting.AQUA), false);
         }
         return placed.size();
@@ -367,13 +368,13 @@ public final class MapSystemCommand {
 
     private static int executeMigrate(CommandSourceStack source, String mapName) {
         ServerLevel level = source.getLevel();
-        source.sendSuccess(() -> Component.literal("正在异步迁移旧版地图 " + mapName + " 为 .sremap ...").withStyle(ChatFormatting.AQUA), false);
+        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.c23db150bf36") + mapName + SreI18n.tr("sre.auto.608754714d46")).withStyle(ChatFormatting.AQUA), false);
         MapPackageRepository.migrateLegacyMapAsync(level, mapName, true)
                 .whenComplete((res, err) -> level.getServer().execute(() -> {
                     if (err != null || !res.success()) {
                         source.sendFailure(Component.literal(err != null ? err.getMessage() : res.message()));
                     } else {
-                        source.sendSuccess(() -> Component.literal("迁移完成: " + res.message()).withStyle(ChatFormatting.GREEN), true);
+                        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.821a3268d090") + res.message()).withStyle(ChatFormatting.GREEN), true);
                     }
                 }));
         return 1;
@@ -389,10 +390,10 @@ public final class MapSystemCommand {
                 }
             }
             if (legacyIds.isEmpty()) {
-                source.sendSuccess(() -> Component.literal("没有待迁移的旧版 JSON 地图").withStyle(ChatFormatting.YELLOW), false);
+                source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.d7b107825b37")).withStyle(ChatFormatting.YELLOW), false);
                 return;
             }
-            source.sendSuccess(() -> Component.literal("开始批量迁移 " + legacyIds.size() + " 张旧版地图 ...").withStyle(ChatFormatting.AQUA), true);
+            source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.bc4804e4e398") + legacyIds.size() + SreI18n.tr("sre.auto.9e4097fc8480")).withStyle(ChatFormatting.AQUA), true);
             CompletableFuture<Void> chain = CompletableFuture.completedFuture(null);
             for (String id : legacyIds) {
                 chain = chain.thenCompose(ignored -> MapPackageRepository.migrateLegacyMapAsync(level, id, true)
@@ -401,7 +402,7 @@ public final class MapSystemCommand {
                                         .withStyle(res.success() ? ChatFormatting.GREEN : ChatFormatting.RED), false))));
             }
             chain.thenRun(() -> level.getServer().execute(() ->
-                    source.sendSuccess(() -> Component.literal("全部旧版地图批量迁移完成！").withStyle(ChatFormatting.GOLD), true)));
+                    source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.29a66a315913")).withStyle(ChatFormatting.GOLD), true)));
         }));
         return 1;
     }
@@ -415,7 +416,7 @@ public final class MapSystemCommand {
     private static int dispatchSimpleEdit(CommandSourceStack source, MapEditorNetwork.ActionType action) {
         ServerPlayer player = source.getPlayer();
         if (player == null) {
-            source.sendFailure(Component.literal("该子命令需要由玩家执行"));
+            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.e8fd0275f321")));
             return 0;
         }
         MapEditSessionManager.handleAction(player, MapEditorNetwork.MapEditorActionC2SPayload.simple(action));
@@ -426,7 +427,7 @@ public final class MapSystemCommand {
                                            String paramA, String paramB, BlockPos pos) {
         ServerPlayer player = source.getPlayer();
         if (player == null) {
-            source.sendFailure(Component.literal("该子命令需要由玩家执行"));
+            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.e8fd0275f321")));
             return 0;
         }
         MapEditSessionManager.handleAction(player, new MapEditorNetwork.MapEditorActionC2SPayload(

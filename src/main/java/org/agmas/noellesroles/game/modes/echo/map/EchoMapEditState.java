@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.map;
+import io.wifi.utils.SreI18n;
 
 import java.io.IOException;
 import java.util.UUID;
@@ -16,7 +17,7 @@ public final class EchoMapEditState {
     public EchoMapEditState(Context context,EchoMapDraft draft,long now) throws IOException {
         EchoMapRepository.requireMapId(context.mapId());
         var o=context.offset();
-        if(o.x()!=Math.rint(o.x()) || o.y()!=Math.rint(o.y()) || o.z()!=Math.rint(o.z())) throw new IOException("模板平移必须为整数方块");
+        if(o.x()!=Math.rint(o.x()) || o.y()!=Math.rint(o.y()) || o.z()!=Math.rint(o.z())) throw new IOException(SreI18n.tr("sre.auto.55a64bb745d5"));
         this.context=context; this.draft=draft; this.touched=now;
     }
     public Context context() { return context; }
@@ -27,11 +28,11 @@ public final class EchoMapEditState {
         var o=context.offset(); return new EchoMapConfig.Vec(world.x()-o.x(),world.y()-o.y(),world.z()-o.z());
     }
     public void corner(boolean first,EchoMapConfig.Vec worldBlock) {
-        if(worldBlock.x()!=Math.rint(worldBlock.x()) || worldBlock.y()!=Math.rint(worldBlock.y()) || worldBlock.z()!=Math.rint(worldBlock.z())) throw new IllegalArgumentException("角点必须是整数方块");
+        if(worldBlock.x()!=Math.rint(worldBlock.x()) || worldBlock.y()!=Math.rint(worldBlock.y()) || worldBlock.z()!=Math.rint(worldBlock.z())) throw new IllegalArgumentException(SreI18n.tr("sre.auto.6ea93b5c1c7f"));
         if(first) cornerA=template(worldBlock); else cornerB=template(worldBlock);
     }
     public EchoMapConfig.Box selection() {
-        if(cornerA==null || cornerB==null) throw new IllegalArgumentException("请先选择 corner a 和 corner b");
+        if(cornerA==null || cornerB==null) throw new IllegalArgumentException(SreI18n.tr("sre.auto.961d9cb31c94"));
         return new EchoMapConfig.Box(Math.min(cornerA.x(),cornerB.x()),Math.min(cornerA.y(),cornerB.y()),Math.min(cornerA.z(),cornerB.z()),
                 Math.max(cornerA.x(),cornerB.x())+1,Math.max(cornerA.y(),cornerB.y())+1,Math.max(cornerA.z(),cornerB.z())+1);
     }
@@ -42,14 +43,14 @@ public final class EchoMapEditState {
     public EchoMapConfig.Vec cornerB() { return cornerB; }
     public Confirmation confirm(String mapId,String digest,long now) throws IOException {
         EchoMapRepository.requireMapId(mapId);
-        if(digest==null || !digest.matches("[0-9a-f]{64}")) throw new IOException("覆盖摘要无效");
+        if(digest==null || !digest.matches("[0-9a-f]{64}")) throw new IOException(SreI18n.tr("sre.auto.e99cd9f4955e"));
         confirmation=new Confirmation(UUID.randomUUID(),mapId,draft.revision(),digest,now+CONFIRM_TTL); return confirmation;
     }
     /** 先撤销令牌，再验证；即使失败也不能重放旧确认。 */
     public String consume(UUID nonce,String mapId,String currentDigest,long now) throws IOException {
         var token=confirmation; confirmation=null;
         if(token==null || !token.nonce().equals(nonce) || !token.mapId().equals(mapId) || token.revision()!=draft.revision()
-                || now>=token.expiresAt() || !token.digest().equals(currentDigest)) throw new IOException("覆盖确认失效：草稿、文件已变化或令牌已过期，请重新 save");
+                || now>=token.expiresAt() || !token.digest().equals(currentDigest)) throw new IOException(SreI18n.tr("sre.auto.1061e6baff9b"));
         return token.digest();
     }
     public void saved() { confirmation=null; }

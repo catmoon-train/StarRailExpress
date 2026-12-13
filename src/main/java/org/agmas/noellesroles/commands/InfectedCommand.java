@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.commands;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -61,19 +62,19 @@ public class InfectedCommand {
         
         // 检查游戏状态
         if (!gameWorld.gameStatus.equals(io.wifi.starrailexpress.cca.SREGameWorldComponent.GameStatus.ACTIVE)) {
-            source.sendFailure(Component.literal("游戏未运行！"));
+            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.224114b49e0e")));
             return 0;
         }
         
         // 检查玩家是否存活
         if (!io.wifi.starrailexpress.game.GameUtils.isPlayerAliveAndSurvival(target)) {
-            source.sendFailure(Component.literal("玩家已死亡！"));
+            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.1ab5f959afd8")));
             return 0;
         }
         
         // 检查是否是疫使自己
         if (gameWorld.isRole(target, ModRoles.INFECTED)) {
-            source.sendFailure(Component.literal("疫使不能被感染！"));
+            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.2777919e0bf2")));
             return 0;
         }
         
@@ -85,11 +86,11 @@ public class InfectedCommand {
                 source.getPlayer().getUUID() : target.getUUID();
             infectedComponent.sync_with_all();
             source.sendSuccess(() -> Component.literal(
-                String.format("已将 %s 设置为感染状态（剩余 %d tick）", target.getName().getString(), tick)), true);
+                String.format(SreI18n.tr("sre.auto.5fbf5f908de4"), target.getName().getString(), tick)), true);
         } else {
             infectedComponent.cure();
             source.sendSuccess(() -> Component.literal(
-                "已治愈 " + target.getName().getString() + " 的感染状态"), true);
+                SreI18n.tr("sre.auto.3eb576c44436") + target.getName().getString() + SreI18n.tr("sre.auto.72be2af9fd75")), true);
         }
         
         return 1;

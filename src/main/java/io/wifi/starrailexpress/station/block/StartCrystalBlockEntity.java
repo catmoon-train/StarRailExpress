@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.station.block;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.station.StationBlocks;
 import net.minecraft.core.BlockPos;
@@ -18,8 +19,8 @@ import org.jetbrains.annotations.Nullable;
 public class StartCrystalBlockEntity extends BlockEntity {
 
     private String command = "tmm:votemap";
-    private String label = "✦ 启程水晶 · 开始游戏 ✦";
-    private String sublabel = "右键水晶 · 开启星穹之旅";
+    private String label = SreI18n.tr("sre.auto.d1278f2603b6");
+    private String sublabel = SreI18n.tr("sre.auto.67dd74b8bd36");
     private boolean requireOp = false;
     private boolean runElevated = true;
     private float scale = 1.85f;
@@ -31,7 +32,7 @@ public class StartCrystalBlockEntity extends BlockEntity {
     public void configure(String command, String label, String sublabel,
                           boolean requireOp, boolean runElevated, float scale) {
         this.command = command != null ? command : "";
-        this.label = label != null ? label : "✦ 启程水晶 ✦";
+        this.label = label != null ? label : SreI18n.tr("sre.auto.e0931b4975d0");
         this.sublabel = sublabel != null ? sublabel : "";
         this.requireOp = requireOp;
         this.runElevated = runElevated;

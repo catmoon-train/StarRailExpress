@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.cards;
+import io.wifi.utils.SreI18n;
 
 import java.util.*;
 
@@ -14,12 +15,12 @@ public final class EchoSceneState {
         public boolean keyFake() { return this==KEY_FAKE; }
     }
     public record Point(double x,double y,double z) {
-        public Point { if(!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) throw new IllegalArgumentException("无效场景位置"); }
+        public Point { if(!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) throw new IllegalArgumentException(SreI18n.tr("sre.auto.57d800919dce")); }
         public double distanceSqr(Point p) { return (x-p.x)*(x-p.x)+(y-p.y)*(y-p.y)+(z-p.z)*(z-p.z); }
     }
     public record Spec(Kind kind,Point point,float yaw,int delay,int duration,int soundInterval,int deceptionTicks,double deceptionRange,double soundRange) {
         public Spec(Kind kind,Point point,float yaw,int delay,int duration,int soundInterval) { this(kind,point,yaw,delay,duration,soundInterval,100,20,24); }
-        public Spec { Objects.requireNonNull(kind); Objects.requireNonNull(point); if(!Float.isFinite(yaw) || delay<0 || delay>72000 || duration<1 || duration>72000 || soundInterval< -1 || soundInterval>72000 || deceptionTicks<0 || deceptionTicks>72000 || !Double.isFinite(deceptionRange) || deceptionRange<0 || deceptionRange>128 || !Double.isFinite(soundRange) || soundRange<0 || soundRange>128) throw new IllegalArgumentException("无效场景参数"); }
+        public Spec { Objects.requireNonNull(kind); Objects.requireNonNull(point); if(!Float.isFinite(yaw) || delay<0 || delay>72000 || duration<1 || duration>72000 || soundInterval< -1 || soundInterval>72000 || deceptionTicks<0 || deceptionTicks>72000 || !Double.isFinite(deceptionRange) || deceptionRange<0 || deceptionRange>128 || !Double.isFinite(soundRange) || soundRange<0 || soundRange>128) throw new IllegalArgumentException(SreI18n.tr("sre.auto.8d3a87a6d8e6")); }
     }
     public record Scene(UUID id,UUID owner,Kind kind,Point point,float yaw,long start,long end,int soundInterval,int deceptionTicks,double deceptionRange,double soundRange) {
         public Scene(UUID id,UUID owner,Kind kind,Point point,float yaw,long start,long end,int soundInterval) { this(id,owner,kind,point,yaw,start,end,soundInterval,100,20,24); }
@@ -74,7 +75,7 @@ public final class EchoSceneState {
 
     // 陷阱：不生成实体、不进碰撞，只在服务端按 tick 判定并一次性消耗。
     public record Trap(UUID id,UUID owner,Point point,int holdTicks,int immunityTicks,double triggerRange,long until) {
-        public Trap { if(holdTicks<1 || immunityTicks<0 || !(triggerRange>0)) throw new IllegalArgumentException("无效陷阱参数"); }
+        public Trap { if(holdTicks<1 || immunityTicks<0 || !(triggerRange>0)) throw new IllegalArgumentException(SreI18n.tr("sre.auto.efc93eee711f")); }
         public boolean active(long now) { return now<until; }
     }
     private final List<Trap> traps=new ArrayList<>();

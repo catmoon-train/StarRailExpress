@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.client.gui.screen.ingame;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.math.Axis;
 import io.wifi.starrailexpress.client.fourthroom.FourthRoomClientSnapshot;
@@ -202,7 +203,7 @@ public final class FourthRoomBattleScreen extends Screen {
         } else if (snapshot.viewer().recentDrawSequence() > lastSeenDrawSequence
                 && !snapshot.viewer().recentDrawSummary().isBlank()) {
             lastSeenDrawSequence = snapshot.viewer().recentDrawSequence();
-            drawBannerText = "抽到牌: " + snapshot.viewer().recentDrawSummary();
+            drawBannerText = SreI18n.tr("sre.auto.b7c61580d825") + snapshot.viewer().recentDrawSummary();
             drawBannerTicks = 62;
         }
     }
@@ -353,9 +354,9 @@ public final class FourthRoomBattleScreen extends Screen {
         int y = 94;
         int panelHeight = this.height - y - 196;
         drawRoundedPanel(graphics, x, y, SIDE_PANEL_WIDTH, panelHeight, 0xA013151C, 0x44D0B575);
-        graphics.drawString(font, "同房玩家", x + 14, y + 12, 0xFFF0DEB1, false);
-        graphics.drawString(font, fit("先选目标，再打需要目标的牌", SIDE_PANEL_WIDTH - 28), x + 14, y + 26, 0xFFB7BBC6, false);
-        graphics.drawString(font, "抽牌堆: " + snapshot.viewer().drawPileSize(), x + 14, y + 40, 0xFFB7BBC6, false);
+        graphics.drawString(font, SreI18n.tr("sre.auto.182305591e69"), x + 14, y + 12, 0xFFF0DEB1, false);
+        graphics.drawString(font, fit(SreI18n.tr("sre.auto.61b9a4a760be"), SIDE_PANEL_WIDTH - 28), x + 14, y + 26, 0xFFB7BBC6, false);
+        graphics.drawString(font, SreI18n.tr("sre.auto.35c5586c8658") + snapshot.viewer().drawPileSize(), x + 14, y + 40, 0xFFB7BBC6, false);
 
         int cardY = y + 50;
         for (FourthRoomClientSnapshot.RoomPlayer player : snapshot.roomPlayers()) {
@@ -383,7 +384,7 @@ public final class FourthRoomBattleScreen extends Screen {
 
         int footerY = y + panelHeight - 70;
         drawRoundedPanel(graphics, x + 12, footerY, SIDE_PANEL_WIDTH - 24, 58, 0xB820222B, 0x4476756A);
-        graphics.drawString(font, "我的身份块", x + 24, footerY + 10, 0xFFF0DEB1, false);
+        graphics.drawString(font, SreI18n.tr("sre.auto.65dde2a483d6"), x + 24, footerY + 10, 0xFFF0DEB1, false);
         int pipX = x + 24;
         for (FourthRoomClientSnapshot.Identity identity : snapshot.viewer().identities()) {
             int color = identity.revealed() ? 0xFFDFB56D : 0xFF666978;
@@ -397,8 +398,8 @@ public final class FourthRoomBattleScreen extends Screen {
     private void renderActionFeed(GuiGraphics graphics, FourthRoomClientSnapshot snapshot, int mouseX, int mouseY) {
         PanelBounds panel = actionPanelBounds();
         drawRoundedPanel(graphics, panel.x(), panel.y(), panel.width(), panel.height(), 0xA0121419, 0x44D4AA63);
-        graphics.drawString(font, "动作轨迹", panel.x() + 14, panel.y() + 12, 0xFFF0DEB1, false);
-        graphics.drawString(font, fit("滚轮可查看更早的公开动作", panel.width() - 28), panel.x() + 14, panel.y() + 26, 0xFFB7BBC6, false);
+        graphics.drawString(font, SreI18n.tr("sre.auto.51d87e9be811"), panel.x() + 14, panel.y() + 12, 0xFFF0DEB1, false);
+        graphics.drawString(font, fit(SreI18n.tr("sre.auto.244bab57334a"), panel.width() - 28), panel.x() + 14, panel.y() + 26, 0xFFB7BBC6, false);
 
         List<FourthRoomClientSnapshot.ActionView> actions = snapshot.roomActions();
         int contentHeight = actions.size() * 36;
@@ -418,7 +419,7 @@ public final class FourthRoomBattleScreen extends Screen {
                 graphics.fill(rowX, rowY, rowX + 4, rowY + 30, accent);
                 graphics.drawString(font, fit(action.summary(), rowWidth - 16), rowX + 12, rowY + 8, 0xFFF2F2F2, false);
                 registerVisibleRegion(rowX, rowY, rowWidth, 30, panel,
-                        List.of(Component.literal(action.summary()), Component.literal(blankFallback(action.detail(), "无额外细节"))),
+                        List.of(Component.literal(action.summary()), Component.literal(blankFallback(action.detail(), SreI18n.tr("sre.auto.596586000ac4")))),
                         () -> {
                         });
             }
@@ -431,8 +432,8 @@ public final class FourthRoomBattleScreen extends Screen {
     private void renderShopTray(GuiGraphics graphics, FourthRoomClientSnapshot snapshot, int mouseX, int mouseY) {
         PanelBounds panel = shopPanelBounds();
         drawRoundedPanel(graphics, panel.x(), panel.y(), panel.width(), panel.height(), 0xA0151210, 0x44E7B364);
-        graphics.drawString(font, "黑市抽屉", panel.x() + 14, panel.y() + 12, 0xFFF0DEB1, false);
-        graphics.drawString(font, "金币 " + snapshot.viewer().coins(), panel.x() + panel.width() - 64, panel.y() + 12, 0xFFF0D078, false);
+        graphics.drawString(font, SreI18n.tr("sre.auto.762bd06b8881"), panel.x() + 14, panel.y() + 12, 0xFFF0DEB1, false);
+        graphics.drawString(font, SreI18n.tr("sre.auto.dfde02be8e61") + snapshot.viewer().coins(), panel.x() + panel.width() - 64, panel.y() + 12, 0xFFF0D078, false);
 
         int contentHeight = snapshot.viewer().shopItems().size() * 48;
         float scroll = Mth.clamp(shopScrollCurrent, 0.0F, maxShopScroll(snapshot));
@@ -444,19 +445,19 @@ public final class FourthRoomBattleScreen extends Screen {
                 drawRoundedPanel(graphics, panel.x() + 12, itemY, panel.width() - 28, 42, 0xC0222022, 0x44494954);
                 graphics.drawString(font, item.displayName(), panel.x() + 22, itemY + 8, 0xFFF2EEE8, false);
                 graphics.drawString(font, fit(item.description(), panel.width() - 128), panel.x() + 22, itemY + 22, 0xFFB9B7C1, false);
-                graphics.drawString(font, "持有 " + item.ownedCount(), panel.x() + panel.width() - 112, itemY + 8, 0xFFDCC58B, false);
-                renderChip(graphics, panel.x() + panel.width() - 108, itemY + 20, 40, 16, "买 " + item.price(),
+                graphics.drawString(font, SreI18n.tr("sre.auto.c2ecf63a2ff1") + item.ownedCount(), panel.x() + panel.width() - 112, itemY + 8, 0xFFDCC58B, false);
+                renderChip(graphics, panel.x() + panel.width() - 108, itemY + 20, 40, 16, SreI18n.tr("sre.auto.af04d45cae9d") + item.price(),
                         snapshot.viewer().alive() && snapshot.viewer().coins() >= item.price(),
                         0xFF456443,
                         List.of(Component.literal(item.description())), mouseX, mouseY,
                         () -> ClientPlayNetworking.send(new BuyFourthRoomItemPayload(item.id())));
                 if (item.canUse()) {
-                    renderChip(graphics, panel.x() + panel.width() - 62, itemY + 20, 32, 16, "用",
+                    renderChip(graphics, panel.x() + panel.width() - 62, itemY + 20, 32, 16, SreI18n.tr("sre.auto.2f7919916a82"),
                             snapshot.viewer().alive()
                                     && snapshot.hasActiveTask()
                                     && item.ownedCount() > 0,
                             0xFF7C4A31,
-                            List.of(Component.literal(item.description()), Component.literal(item.requiresTarget() ? "需要选择目标" : "无需目标")),
+                            List.of(Component.literal(item.description()), Component.literal(item.requiresTarget() ? SreI18n.tr("sre.auto.45c39ca98ca9") : SreI18n.tr("sre.auto.3049d0d06606"))),
                             mouseX, mouseY,
                             () -> {
                                 if (item.requiresTarget()) {
@@ -491,7 +492,7 @@ public final class FourthRoomBattleScreen extends Screen {
 
         List<FourthRoomClientSnapshot.ActionView> tableActions = latestTableActions(snapshot);
         if (tableActions.isEmpty()) {
-            graphics.drawCenteredString(font, Component.literal("最近打出的牌会留在牌桌中间"), x + tableWidth / 2, y + tableHeight / 2 - 8, 0x77D9E4D2);
+            graphics.drawCenteredString(font, Component.literal(SreI18n.tr("sre.auto.51f2138881dd")), x + tableWidth / 2, y + tableHeight / 2 - 8, 0x77D9E4D2);
             return;
         }
         float middle = (tableActions.size() - 1) / 2.0F;
@@ -522,7 +523,7 @@ public final class FourthRoomBattleScreen extends Screen {
                 previewCenterX, previewBottomY + 18, 0xFFD2D9E2);
         boolean canPlay = canUseCard(snapshot, preview);
         renderChip(graphics, previewCenterX - 52, previewBottomY + 36, 104, 20,
-                preview.requiresTarget() ? "选择目标并打出" : "打出已选牌",
+                preview.requiresTarget() ? SreI18n.tr("sre.auto.1a9d45743861") : SreI18n.tr("sre.auto.86fa7941c440"),
                 canPlay,
                 preview.skill() ? 0xFF315E8A : 0xFF745432,
                 List.of(Component.literal(preview.description())), mouseX, mouseY,
@@ -706,7 +707,7 @@ public final class FourthRoomBattleScreen extends Screen {
         graphics.renderOutline(left, top, CARD_WIDTH, CARD_HEIGHT, border);
         graphics.fill(left + 8, top + 8, left + CARD_WIDTH - 8, top + 26, mixColor(border, 0xFFFFFFFF, 0.84F));
         graphics.drawCenteredString(font, fit(card.displayName(), CARD_WIDTH - 20), 0, top + 13, 0xFF1F1A16);
-        graphics.drawString(font, "窥视", left + 10, top + 36, 0xFF6E5F4A, false);
+        graphics.drawString(font, SreI18n.tr("sre.auto.7577430ae14e"), left + 10, top + 36, 0xFF6E5F4A, false);
         graphics.drawCenteredString(font, card.id(), 0, top + 56, 0xFF3A3128);
         graphics.pose().popPose();
     }
@@ -838,7 +839,7 @@ public final class FourthRoomBattleScreen extends Screen {
         int popupY = (height - popupHeight) / 2;
 
         drawRoundedPanel(graphics, popupX, popupY, popupWidth, popupHeight, 0xE81A1D26, 0x88E1C17D);
-        graphics.drawCenteredString(font, "选择目标", width / 2, popupY + 10, 0xFFF3DCA0);
+        graphics.drawCenteredString(font, SreI18n.tr("sre.auto.2f1e64626c8c"), width / 2, popupY + 10, 0xFFF3DCA0);
         graphics.drawCenteredString(font, fit(card.displayName(), popupWidth - 20), width / 2, popupY + 26, 0xFFD2D9E2);
 
         int btnY = popupY + headerHeight;
@@ -850,7 +851,7 @@ public final class FourthRoomBattleScreen extends Screen {
             drawRoundedPanel(graphics, popupX + 16, btnY, popupWidth - 32, rowHeight - 4, btnColor, btnBorder);
             graphics.drawCenteredString(font, target.name(), width / 2, btnY + 10, 0xFFF3EEE7);
             registerHitRegion(popupX + 16, btnY, popupWidth - 32, rowHeight - 4, true,
-                    List.of(Component.literal("选择 " + target.name())),
+                    List.of(Component.literal(SreI18n.tr("sre.auto.88c96f1d804a") + target.name())),
                     () -> confirmTargetAndPlay(target.uuid()));
             btnY += rowHeight;
         }
@@ -895,7 +896,7 @@ public final class FourthRoomBattleScreen extends Screen {
             graphics.drawCenteredString(font, target.name(), width / 2, btnY + 10, 0xFFF3EEE7);
             String targetId = target.uuid();
             registerHitRegion(popupX + 16, btnY, popupWidth - 32, rowHeight - 4, true,
-                    List.of(Component.literal("选择 " + target.name())),
+                    List.of(Component.literal(SreI18n.tr("sre.auto.88c96f1d804a") + target.name())),
                     () -> {
                         ClientPlayNetworking.send(new UseAssassinationItemPayload(pendingShopItemId, targetId));
                         showingShopTargetPicker = false;
@@ -1068,7 +1069,7 @@ public final class FourthRoomBattleScreen extends Screen {
 
     private String shortBlock(String blockId) {
         if (blockId == null || blockId.isBlank()) {
-            return "未知";
+            return SreI18n.tr("sre.auto.1622dc9b6b57");
         }
         int index = blockId.indexOf(':');
         return fit(index >= 0 ? blockId.substring(index + 1) : blockId, 64);

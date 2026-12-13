@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.content.command;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
@@ -53,10 +54,10 @@ public final class SceneTaskCommand {
             ServerPlayer player = EntityArgument.getPlayer(ctx, "player");
             SceneTaskManager.assign(player, type);
             ctx.getSource().sendSuccess(
-                    () -> Component.literal("已为 " + player.getName().getString() + " 指派场景任务: " + type), true);
+                    () -> Component.literal(SreI18n.tr("sre.auto.17320611bfdd") + player.getName().getString() + SreI18n.tr("sre.auto.99c667104331") + type), true);
             return 1;
         } catch (Exception e) {
-            ctx.getSource().sendFailure(Component.literal("指派失败: " + e.getMessage()));
+            ctx.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.5a8d94c5b650") + e.getMessage()));
             return 0;
         }
     }
@@ -65,11 +66,11 @@ public final class SceneTaskCommand {
         try {
             ServerPlayer player = EntityArgument.getPlayer(ctx, "player");
             SceneTaskManager.clear(player);
-            ctx.getSource().sendSuccess(() -> Component.literal("已清除 " + player.getName().getString() + " 的场景任务"),
+            ctx.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.77f774702a34") + player.getName().getString() + SreI18n.tr("sre.auto.c573b444b18c")),
                     true);
             return 1;
         } catch (Exception e) {
-            ctx.getSource().sendFailure(Component.literal("清除失败: " + e.getMessage()));
+            ctx.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.00eb738145db") + e.getMessage()));
             return 0;
         }
     }

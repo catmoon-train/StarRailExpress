@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.rules;
+import io.wifi.utils.SreI18n;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -15,7 +16,7 @@ public record EchoRulesPayload(UUID match,ResourceLocation dimension,EchoRuleCon
     },b -> {
         var match=b.readUUID(); var dimension=b.readResourceLocation();
         try { return new EchoRulesPayload(match,dimension,EchoRuleRepository.parse(b.readUtf(65536))); }
-        catch(IOException invalid) { throw new IllegalArgumentException("无效回声规则快照",invalid); }
+        catch(IOException invalid) { throw new IllegalArgumentException(SreI18n.tr("sre.auto.8fd206542bb6"),invalid); }
     });
     @Override public Type<? extends CustomPacketPayload> type() { return ID; }
 }

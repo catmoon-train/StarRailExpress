@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.combat;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.data.RoleData;
@@ -484,9 +485,9 @@ public final class EchoCombatService {
         announce("echo.combat.eliminated",player);
     }
     private void dropCargo(ServerPlayer player,Vec3 anchor) {
-        while(!match.cargo(player.getUUID()).items().isEmpty()) if(!match.objectives().dropCarried(player,false,anchor)) throw new IllegalStateException("战斗掉货失败");
+        while(!match.cargo(player.getUUID()).items().isEmpty()) if(!match.objectives().dropCarried(player,false,anchor)) throw new IllegalStateException(SreI18n.tr("sre.auto.2cbb02b3e29f"));
         if(match.bags().inventory(player.getUUID()).items().stream().anyMatch(org.agmas.noellesroles.game.modes.echo.inventory.EchoResourceInstance::key)
-                && !match.objectives().dropCarried(player,true,anchor)) throw new IllegalStateException("战斗掉钥匙失败");
+                && !match.objectives().dropCarried(player,true,anchor)) throw new IllegalStateException(SreI18n.tr("sre.auto.53543520eb31"));
     }
     private void releaseAnchor(ServerPlayer player) {
         anchors.remove(player.getUUID()); knockbacks.remove(player.getUUID());

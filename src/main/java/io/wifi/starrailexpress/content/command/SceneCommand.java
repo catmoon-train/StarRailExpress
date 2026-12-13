@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.content.command;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
@@ -177,7 +178,7 @@ public final class SceneCommand {
             areas.sync();
             persistSceneConfig(level, areas);
             SceneAssetNetwork.sendManifestToAll(level);
-            context.getSource().sendSuccess(() -> Component.literal("场景滚动轴已设为 " + axis), true);
+            context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.bb21076ac87d") + axis), true);
             return 1;
         });
     }
@@ -198,7 +199,7 @@ public final class SceneCommand {
             SceneAssetNetwork.openSceneManager(source.getPlayerOrException());
             return 1;
         } catch (Exception e) {
-            source.sendFailure(Component.literal("无法打开场景管理器: " + e.getMessage()));
+            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.e4ab67d45ecd") + e.getMessage()));
             return 0;
         }
     }
@@ -216,12 +217,12 @@ public final class SceneCommand {
                 MapManager.updateMapSceneReference(level, areas.mapName, result.id());
             }
         } catch (Exception e) {
-            source.sendFailure(Component.literal(result.message() + "，但写入当前地图引用失败"));
+            source.sendFailure(Component.literal(result.message() + SreI18n.tr("sre.auto.993185e6fc66")));
             return 0;
         }
         SceneAssetServer.activate(level);
         SceneAssetNetwork.sendManifestToAll(level);
-        source.sendSuccess(() -> Component.literal(result.message() + "，并已指定给当前地图"), true);
+        source.sendSuccess(() -> Component.literal(result.message() + SreI18n.tr("sre.auto.9278a3184e25")), true);
         return 1;
     }
 
@@ -229,7 +230,7 @@ public final class SceneCommand {
         ServerLevel level = source.getLevel();
         AreasWorldComponent areas = AreasWorldComponent.KEY.get(level);
         if (areas.mapName == null || areas.mapName.isBlank()) {
-            source.sendFailure(Component.literal("请先载入或保存一张地图"));
+            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.a3e27d80d31a")));
             return 0;
         }
         SceneLibrary.Result result = SceneLibrary.loadInto(level, id);
@@ -240,13 +241,13 @@ public final class SceneCommand {
         try {
             MapManager.updateMapSceneReference(level, areas.mapName, result.id());
         } catch (Exception e) {
-            source.sendFailure(Component.literal("场景已载入，但写入地图引用失败: " + e.getMessage()));
+            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.21cfab4228ff") + e.getMessage()));
             return 0;
         }
         areas.sync();
         SceneAssetServer.activate(level);
         SceneAssetNetwork.sendManifestToAll(level);
-        source.sendSuccess(() -> Component.literal("地图 " + areas.mapName + " 已指定场景 " + result.id()), true);
+        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.bf60e2678971") + areas.mapName + SreI18n.tr("sre.auto.4ad0ff2fca5c") + result.id()), true);
         return 1;
     }
 
@@ -271,17 +272,17 @@ public final class SceneCommand {
             areas.sync();
             SceneAssetServer.activate(level);
             SceneAssetNetwork.sendManifestToAll(level);
-            source.sendSuccess(() -> Component.literal("已取消当前地图的场景指定"), true);
+            source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.f626770fc00a")), true);
             return 1;
         } catch (Exception e) {
-            source.sendFailure(Component.literal("取消场景失败: " + e.getMessage()));
+            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.60b73a6b6604") + e.getMessage()));
             return 0;
         }
     }
 
     private static int listScenes(CommandSourceStack source) {
         java.util.List<String> scenes = SceneLibrary.list(source.getLevel());
-        source.sendSuccess(() -> Component.literal("场景库 (" + scenes.size() + "):"), false);
+        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.9410ed8c6cb4") + scenes.size() + "):"), false);
         scenes.forEach(id -> source.sendSuccess(() -> Component.literal(" - " + id), false));
         return Math.max(1, scenes.size());
     }
@@ -291,7 +292,7 @@ public final class SceneCommand {
 
 
             SceneAssetNetwork.openEditor(source.getPlayerOrException());
-            source.sendSuccess(() -> Component.literal("已刷新场景预览"), false);
+            source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.7fb9d01949be")), false);
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -315,9 +316,9 @@ public final class SceneCommand {
             areas.setSceneScroll(AreasWorldComponent.ScrollAxis.X);
         }
         areas.sync();
-        SceneAssetServer.invalidate(level, "场景源区域已修改");
+        SceneAssetServer.invalidate(level, SreI18n.tr("sre.auto.01e3a5937d33"));
         SceneAssetNetwork.sendManifestToAll(level);
-        source.sendSuccess(() -> Component.literal("场景源区域 " + corner + " 已设为 " + pos.toShortString()), true);
+        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.e553cc267578") + corner + SreI18n.tr("sre.auto.9b14ab8ce3a0") + pos.toShortString()), true);
         return 1;
     }
 
@@ -328,10 +329,10 @@ public final class SceneCommand {
         areas.setSceneAreaConfigured(true);
         areas.setSceneScroll(AreasWorldComponent.ScrollAxis.NONE);
         areas.sync();
-        SceneAssetServer.invalidate(level, "场景源区域已从 playArea 复制");
+        SceneAssetServer.invalidate(level, SreI18n.tr("sre.auto.337f2d26f8fe"));
         SceneAssetNetwork.sendManifestToAll(level);
         source.sendSuccess(() -> Component.literal(
-                "已使用 playArea 作为静态场景源区域，滚动轴设为 NONE；滚动场景请重新选择不重叠的窗外源区域"), true);
+                SreI18n.tr("sre.auto.4740096dc986")), true);
         return 1;
     }
 
@@ -343,7 +344,7 @@ public final class SceneCommand {
         areas.sync();
         persistSceneConfig(level, areas);
         SceneAssetNetwork.sendManifestToAll(level);
-        source.sendSuccess(() -> Component.literal("已根据场景尺寸自动选择滚动轴 " + axis), true);
+        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.6143e41d7a7e") + axis), true);
         return 1;
     }
 
@@ -363,18 +364,18 @@ public final class SceneCommand {
         areas.setSceneDisplayOffset(offset);
         areas.sync();
         if (!persistSceneConfig(level, areas)) {
-            source.sendFailure(Component.literal("显示偏移已应用，但写入地图 JSON 失败"));
+            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.5b5685d8a6f5")));
             return 0;
         }
         source.sendSuccess(() -> Component.literal(String.format(
-                "场景显示偏移已设为 %.2f %.2f %.2f", offset.x, offset.y, offset.z)), true);
+                SreI18n.tr("sre.auto.53c0823a3a80"), offset.x, offset.y, offset.z)), true);
         return 1;
     }
 
     private static int setRemote(CommandSourceStack source, String value) {
         String url = value == null ? "" : value.trim();
         if (!url.isBlank() && !isRemoteTemplate(url)) {
-            source.sendFailure(Component.literal("远程地址必须是 http/https URL，可使用 {sha256} 和 {map}"));
+            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.871eb37eb165")));
             return 0;
         }
         ServerLevel level = source.getLevel();
@@ -382,13 +383,13 @@ public final class SceneCommand {
         areas.setSceneAssetRemoteUrl(url);
         areas.sync();
         if (!persistSceneConfig(level, areas)) {
-            source.sendFailure(Component.literal("远程地址已应用，但写入地图 JSON 失败"));
+            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.5259a5c86838")));
             return 0;
         }
         SceneAssetNetwork.sendManifestToAll(level);
         source.sendSuccess(() -> Component.literal(url.isBlank()
-                ? "已关闭场景远程下载"
-                : "场景远程地址已保存: " + url), true);
+                ? SreI18n.tr("sre.auto.f1cb8dc6bbf5")
+                : SreI18n.tr("sre.auto.76746159da15") + url), true);
         return 1;
     }
 
@@ -398,13 +399,13 @@ public final class SceneCommand {
         areas.setSceneAssetTrusted(trusted);
         areas.sync();
         if (!persistSceneConfig(level, areas)) {
-            source.sendFailure(Component.literal("可信模式已应用，但写入地图 JSON 失败"));
+            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.73675b616f5e")));
             return 0;
         }
         SceneAssetNetwork.sendManifestToAll(level);
         source.sendSuccess(() -> Component.literal(trusted
-                ? "已启用可信快速模式：客户端跳过完整哈希和注册表复扫"
-                : "已关闭可信快速模式：客户端恢复完整校验"), true);
+                ? SreI18n.tr("sre.auto.ca0f69940ebc")
+                : SreI18n.tr("sre.auto.6156817dd4d0")), true);
         return 1;
     }
 
@@ -437,12 +438,12 @@ public final class SceneCommand {
     }
 
     private static int help(CommandSourceStack source) {
-        source.sendSuccess(() -> Component.literal("场景快速向导："), false);
-        source.sendSuccess(() -> Component.literal("1. /sre:scene wizard 打开“场景”页"), false);
-        source.sendSuccess(() -> Component.literal("2. 新建场景并设置源区域、滚动轴与显示偏移"), false);
-        source.sendSuccess(() -> Component.literal("3. 刷新投影，确认紫色目标框与 playArea 对齐"), false);
-        source.sendSuccess(() -> Component.literal("4. 在场景管理器保存场景，并指定给当前地图"), false);
-        source.sendSuccess(() -> Component.literal("5. 发布资产；地图 JSON 只保存场景 ID"), false);
+        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.84721e23e2d4")), false);
+        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.f63de7493159")), false);
+        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.a3dbb7401d9c")), false);
+        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.43d2d1e1009e")), false);
+        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.643f09225a15")), false);
+        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.56ac3a8d0e97")), false);
         return 1;
     }
 
@@ -456,7 +457,7 @@ public final class SceneCommand {
         SceneAssetServer.Status status = SceneAssetServer.status(source.getLevel());
         SceneGeometry.SectionBounds bounds = SceneGeometry.sectionBounds(areas.getSceneArea());
         source.sendSuccess(() -> Component.literal(String.format(
-                "场景: id=%s configured=%s axis=%s offset=[%.2f %.2f %.2f] source=[%.0f %.0f %.0f -> %.0f %.0f %.0f] sections=%d chunks=%d size=%.1f MiB hash=%s remote=%s trusted=%s state=%s",
+                SreI18n.tr("sre.auto.753b189372ac"),
                 areas.getSceneId().isBlank() ? "-" : areas.getSceneId(),
                 areas.isSceneAreaConfigured(), areas.getSceneScroll(),
                 areas.getSceneDisplayOffset().x, areas.getSceneDisplayOffset().y,
@@ -473,7 +474,7 @@ public final class SceneCommand {
     }
 
     private static int validate(CommandSourceStack source) {
-        source.sendSuccess(() -> Component.literal("正在完整校验场景资产..."), false);
+        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.772c1f9350bf")), false);
         SceneAssetServer.validate(source.getLevel()).thenAccept(result -> source.getServer().execute(() -> {
             if (result.success()) {
                 source.sendSuccess(() -> Component.literal(result.message() + " " + shortHash(result.currentHash())),
@@ -487,7 +488,7 @@ public final class SceneCommand {
 
     private static int publish(CommandSourceStack source, String mapName, boolean force) {
         if (mapName == null || mapName.isBlank()) {
-            source.sendFailure(Component.literal("当前地图没有 mapName"));
+            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.13b82f4b527a")));
             return 0;
         }
         source.sendSuccess(() -> Component.translatable("sre.scene.publish.start"), false);
@@ -502,7 +503,7 @@ public final class SceneCommand {
                         source.sendSuccess(() -> Component.translatable(
                                 "sre.scene.publish.complete", shortHash(result.hash()),
                                 String.format(java.util.Locale.ROOT, "%.1f", result.size() / 1048576.0D)), true);
-                    } else if ("场景资产正在发布".equals(result.message())) {
+                    } else if (SreI18n.tr("sre.auto.7332f40fefef").equals(result.message())) {
                         source.sendFailure(Component.translatable("sre.scene.publish.busy"));
                     } else {
                         source.sendFailure(Component.literal(result.message()));
@@ -516,7 +517,7 @@ public final class SceneCommand {
         AreasWorldComponent areas = AreasWorldComponent.KEY.get(level);
         String mapName = currentMap(source);
         if (mapName == null || mapName.isBlank()) {
-            source.sendFailure(Component.literal("请先载入或保存一张地图"));
+            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.a3e27d80d31a")));
             return 0;
         }
 
@@ -528,7 +529,7 @@ public final class SceneCommand {
         try {
             MapManager.updateMapSceneReference(level, mapName, saved.id());
         } catch (Exception e) {
-            source.sendFailure(Component.literal("场景已保存，但写入地图引用失败: " + e.getMessage()));
+            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.785bdba1bdeb") + e.getMessage()));
             return 0;
         }
 
@@ -539,9 +540,9 @@ public final class SceneCommand {
     }
 
     private static int invalidate(CommandSourceStack source) {
-        SceneAssetServer.invalidate(source.getLevel(), "管理员手动失效");
+        SceneAssetServer.invalidate(source.getLevel(), SreI18n.tr("sre.auto.4ecabc0e6995"));
         SceneAssetNetwork.sendManifestToAll(source.getLevel());
-        source.sendSuccess(() -> Component.literal("场景资产已标记为过期"), true);
+        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.3f220c3c8cd6")), true);
         return 1;
     }
 

@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.rules;
+import io.wifi.utils.SreI18n;
 
 import org.agmas.noellesroles.game.modes.echo.state.*;
 import java.util.List;
@@ -20,7 +21,7 @@ public final class EchoWinPolicy {
         public Facts {
             Objects.requireNonNull(phase);
             players = List.copyOf(players);
-            if (remainingTicks < 0 || quota < 0) throw new IllegalArgumentException("无效胜负输入");
+            if (remainingTicks < 0 || quota < 0) throw new IllegalArgumentException(SreI18n.tr("sre.auto.5b0568f0a549"));
         }
     }
     private EchoWinPolicy() { }

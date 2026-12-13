@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.content.command;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -69,13 +70,13 @@ public class DeleteWaypointCommand {
 
         boolean existed = manager.getWaypointsByPath(path).stream().anyMatch(wp -> wp.getName().equals(name));
         if (!existed) {
-            source.sendFailure(Component.literal("路径点不存在: " + path + "/" + name));
+            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.56a5753f49c1") + path + "/" + name));
             return 0;
         }
 
         manager.removeWaypoint(path, name);
         WaypointSync.syncToAll(source.getServer());
-        source.sendSuccess(() -> Component.literal("已删除路径点: " + path + "/" + name), false);
+        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.9cfd42b72f9c") + path + "/" + name), false);
         return 1;
     }
 
@@ -84,13 +85,13 @@ public class DeleteWaypointCommand {
         WaypointManager manager = WaypointManager.get(source.getServer());
 
         if (!manager.getAllPaths().contains(path)) {
-            source.sendFailure(Component.literal("路径不存在: " + path));
+            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.03a343e49873") + path));
             return 0;
         }
 
         manager.removePath(path);
         WaypointSync.syncToAll(source.getServer());
-        source.sendSuccess(() -> Component.literal("已删除整条路径: " + path), false);
+        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.445ce52d33ca") + path), false);
         return 1;
     }
 }

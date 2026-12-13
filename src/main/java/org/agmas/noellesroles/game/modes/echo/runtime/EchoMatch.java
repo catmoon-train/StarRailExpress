@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.runtime;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.RoleMethodDispatcher;
@@ -91,7 +92,7 @@ public final class EchoMatch {
             EchoFaction faction=assignment.get(player.getUUID()); EchoContract contract=contracts.get(player.getUUID());
             var role=EchoRoles.get(faction); RoleMethodDispatcher.onInit(role,level.getServer(),player);
             var data=RoleData.getNullable(EchoRoleData.class,player);
-            if(data==null) throw new IllegalStateException("回声职业数据未初始化");
+            if(data==null) throw new IllegalStateException(SreI18n.tr("sre.auto.e3e4ed9e5dc1"));
             data.bind(id,contract,EchoPhase.SAFE);
             data.configureRules(rules());
             List<EchoMapConfig.Spawn> spawns=faction==EchoFaction.INTERCEPTOR
@@ -304,9 +305,9 @@ public final class EchoMatch {
             trades.interrupt(member.uuid); objectives.cancelActor(member.uuid); member.state.cancelCharge();
             rolls.cancel(player);
             bags.interrupt(player); contracts.suspend(member.uuid);
-            while(!member.cargo.items().isEmpty()) if(!objectives.dropCarried(member.uuid,false,member.lastSafe)) throw new IllegalStateException("断线掉货失败");
+            while(!member.cargo.items().isEmpty()) if(!objectives.dropCarried(member.uuid,false,member.lastSafe)) throw new IllegalStateException(SreI18n.tr("sre.auto.b464d00a8db0"));
             if(bags.inventory(member.uuid).items().stream().anyMatch(org.agmas.noellesroles.game.modes.echo.inventory.EchoResourceInstance::key)
-                    && !objectives.dropCarried(member.uuid,true,member.lastSafe)) throw new IllegalStateException("断线掉钥匙失败");
+                    && !objectives.dropCarried(member.uuid,true,member.lastSafe)) throw new IllegalStateException(SreI18n.tr("sre.auto.f1d53f5519b5"));
             bags.disconnect(player); cards.disconnect(player); combat.detach(player); member.live=null; intents.removeIf(i -> i.player().equals(member.uuid));
             if(!member.state.life().potentiallyEscapable()) member.connection.leave();
             else if(!eligible || !member.connection.disconnect(matchTick())) exit(member.uuid);
@@ -388,7 +389,7 @@ public final class EchoMatch {
         if(!standing(player) || !contracts.retireReady(owner)) throw new IllegalStateException("NO_TARGET");
         trades.interrupt(owner); objectives.cancelActor(player);
         while(!RoleData.getNullable(EchoRoleData.class,player).cargo().isEmpty())
-            if(!objectives.dropCarried(player,false,safeAnchor(player,false))) throw new IllegalStateException("退场货物掉落失败");
+            if(!objectives.dropCarried(player,false,safeAnchor(player,false))) throw new IllegalStateException(SreI18n.tr("sre.auto.1c6cd9d3907a"));
         bags.depart(player); cards.depart(player); state(owner).depart(EchoLifeState.RETIRED);
         RoleData.getOptional(EchoRoleData.class,player).ifPresent(d -> d.projectCombat(state(owner).snapshot(),matchTick(),true));
         player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
@@ -401,7 +402,7 @@ public final class EchoMatch {
         if(escapedPlayer!=null) economy.award(escapedPlayer,
                 org.agmas.noellesroles.game.modes.echo.economy.EchoEconomy.Source.ESCAPE,null);
         Member member=members.get(uuid);
-        if(member==null || member.faction!=EchoFaction.CARRIER || !member.state.life().standing()) throw new IllegalStateException("非法撤离");
+        if(member==null || member.faction!=EchoFaction.CARRIER || !member.state.life().standing()) throw new IllegalStateException(SreI18n.tr("sre.auto.d042f9ab616e"));
         ServerPlayer player=level.getServer().getPlayerList().getPlayer(uuid);
         trades.interrupt(uuid);
         if(player!=null) bags.depart(player);

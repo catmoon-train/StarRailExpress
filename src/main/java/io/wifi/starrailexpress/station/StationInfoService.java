@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.station;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
@@ -87,44 +88,44 @@ public final class StationInfoService {
         AreasWorldComponent areas = AreasWorldComponent.KEY.get(overworld);
         String loadedMap = areas.mapDisplayName != null && !areas.mapDisplayName.isBlank()
                 ? areas.mapDisplayName
-                : (areas.mapName != null ? areas.mapName : "未装载");
+                : (areas.mapName != null ? areas.mapName : SreI18n.tr("sre.auto.0bc8928cdba7"));
 
         String statusLine;
         VoteSession voteSession = VoteManager.getCurrentSession();
         if (game.isRunning()) {
-            statusLine = "当前状态: §a对局进行中 §7(" + loadedMap + ")";
+            statusLine = SreI18n.tr("sre.auto.aa1bc98cc852") + loadedMap + ")";
         } else if (RolePoolVote.isRunning()) {
-            statusLine = "当前状态: §d正在进行职业池投票";
+            statusLine = SreI18n.tr("sre.auto.703a49ee3486");
         } else if (voteSession != null && !voteSession.isEnded()) {
-            statusLine = "当前状态: §b正在进行模式/综合投票";
+            statusLine = SreI18n.tr("sre.auto.c437a52b0bb3");
         } else if (voting.isVotingActive()) {
             int sec = Math.max(0, (voting.getVotingTimeLeft() + 19) / 20);
-            statusLine = "当前状态: §e地图投票倒计时 " + sec + "s";
+            statusLine = SreI18n.tr("sre.auto.47eb4a0d2d4d") + sec + "s";
         } else {
             int diff = Math.max(0, minPlayers - participating);
             statusLine = diff == 0
-                    ? "当前状态: §a人数已就绪，可右键启程水晶发车"
-                    : "当前状态: §7待命 · 再需 " + diff + " 名参战玩家即可发车";
+                    ? SreI18n.tr("sre.auto.3296ff8d26ae")
+                    : SreI18n.tr("sre.auto.71246f613115") + diff + SreI18n.tr("sre.auto.2987919d36ff");
         }
 
         RoleRosterState roster = RoleRosterManager.getState();
         String rosterText = RoleRosterManager.isEnabled()
-                ? "职业轮换: §a已启用 (" + roster.roleCounts.size() + "职/" + roster.modifierCounts.size() + "修)"
-                : "职业轮换: §e全职业自由开放";
+                ? SreI18n.tr("sre.auto.15c95dee1a0c") + roster.roleCounts.size() + SreI18n.tr("sre.auto.6cc463b203ca") + roster.modifierCounts.size() + SreI18n.tr("sre.auto.19d15448fade")
+                : SreI18n.tr("sre.auto.2413e0ba0948");
 
         AutoStartComponent autoStart = AutoStartComponent.KEY.get(overworld);
         String autoText = autoStart.isAutoStartActive()
-                ? "自动开局: §a" + Math.max(0, (autoStart.getTime() + 19) / 20) + "s"
-                : "自动开局: §7关闭";
+                ? SreI18n.tr("sre.auto.644dc2a8ff9b") + Math.max(0, (autoStart.getTime() + 19) / 20) + "s"
+                : SreI18n.tr("sre.auto.7a7de874a083");
 
         return new DynamicScreenContent(
-                "✦ 实时调度中心 · LIVE DISPATCH ✦",
+                SreI18n.tr("sre.auto.6f9d709f73a9"),
                 List.of(
                         statusLine,
-                        "在线人数: §f" + online + " §7| §a参战 " + participating + " §7| §e观战 " + spectating,
-                        "预设模式: §b" + modeLabel + " §7(最低 " + minPlayers + " 人) · " + autoText,
+                        SreI18n.tr("sre.auto.adb551a5a58c") + online + SreI18n.tr("sre.auto.ea637a6541f4") + participating + SreI18n.tr("sre.auto.5f007c2387d5") + spectating,
+                        SreI18n.tr("sre.auto.fb77847ed504") + modeLabel + SreI18n.tr("sre.auto.7a3ad4591325") + minPlayers + SreI18n.tr("sre.auto.cf5bdcef4101") + autoText,
                         rosterText,
-                        "右键中央启程水晶发起「模式 → 地图」投票发车"
+                        SreI18n.tr("sre.auto.38928bdf7ec2")
                 ));
     }
 
@@ -137,17 +138,17 @@ public final class StationInfoService {
         long aliveCount = roundEnd.players.stream().filter(d -> !d.wasDead()).count();
 
         String winLabel = switch (winStatus) {
-            case PASSENGERS -> "§a乘客阵营胜利";
-            case KILLERS -> "§c杀手阵营胜利";
-            case TIME -> "§e时间耗尽 · 乘客胜利";
-            case LOOSE_END -> "§6松散结局";
-            case GAMBLER -> "§5赌徒胜利";
-            case RECORDER -> "§b记录者胜利";
-            case NIAN_SHOU -> "§c年兽胜利";
-            case LOVERS -> "§d恋人胜利";
+            case PASSENGERS -> SreI18n.tr("sre.auto.a407f511a0fa");
+            case KILLERS -> SreI18n.tr("sre.auto.36d79044f4af");
+            case TIME -> SreI18n.tr("sre.auto.fa95abc603b4");
+            case LOOSE_END -> SreI18n.tr("sre.auto.4c77930fd1b4");
+            case GAMBLER -> SreI18n.tr("sre.auto.f6f60b237f07");
+            case RECORDER -> SreI18n.tr("sre.auto.5e7f57d7eb4b");
+            case NIAN_SHOU -> SreI18n.tr("sre.auto.ac083f02eef4");
+            case LOVERS -> SreI18n.tr("sre.auto.310f253c6913");
             case CUSTOM, CUSTOM_COMPONENT -> roundEnd.CustomWinnerTitle != null
-                    ? roundEnd.CustomWinnerTitle.getString() : "§d特殊阵营胜利";
-            case NO_PLAYER, NOT_MODIFY, NONE -> "§7暂无上局结算记录";
+                    ? roundEnd.CustomWinnerTitle.getString() : SreI18n.tr("sre.auto.f35030fcc5f4");
+            case NO_PLAYER, NOT_MODIFY, NONE -> SreI18n.tr("sre.auto.ede491abd849");
         };
 
         List<String> topWinners = new ArrayList<>();
@@ -163,12 +164,12 @@ public final class StationInfoService {
         int eventsCount = SRE.REPLAY_MANAGER != null ? SRE.REPLAY_MANAGER.getTimelineEvents(true).size() : 0;
 
         return new DynamicScreenContent(
-                "上局战报摘要 · LAST MATCH SUMMARY",
+                SreI18n.tr("sre.auto.6c988575345e"),
                 List.of(
-                        "结算结果: " + winLabel,
-                        "参战人数: §f" + totalPlayers + " §7| §a胜方 " + winnersCount + " §7| §b存活 " + aliveCount,
-                        "胜方代表: §f" + winnerNames,
-                        "回放时间轴事件: §b" + eventsCount + " 条 · 可在巨幕重播或查历史库"
+                        SreI18n.tr("sre.auto.87ea7cc5223f") + winLabel,
+                        SreI18n.tr("sre.auto.3eb5640a4389") + totalPlayers + SreI18n.tr("sre.auto.d673c9b80aaa") + winnersCount + SreI18n.tr("sre.auto.24c61c7efa2a") + aliveCount,
+                        SreI18n.tr("sre.auto.cf0eb9fa1089") + winnerNames,
+                        SreI18n.tr("sre.auto.f3888f21b198") + eventsCount + SreI18n.tr("sre.auto.9749a66e21fc")
                 ));
     }
 
@@ -192,18 +193,18 @@ public final class StationInfoService {
         }
         RoleRosterState state = RoleRosterManager.getState();
         String rosterLine = RoleRosterManager.isEnabled()
-                ? "轮换状态: §a已启用 · 当前池内 " + state.roleCounts.size() + " 职业 / " + state.modifierCounts.size() + " 修饰符"
-                : "轮换状态: §e未限制（全服 " + totalRoles + " 职业全量开放）";
+                ? SreI18n.tr("sre.auto.1ab9d6a55dee") + state.roleCounts.size() + SreI18n.tr("sre.auto.41d94a0fe0c3") + state.modifierCounts.size() + SreI18n.tr("sre.auto.3d1a90625ebd")
+                : SreI18n.tr("sre.auto.1f7a5056e8d4") + totalRoles + SreI18n.tr("sre.auto.01372a958e69");
         String tempPool = RoleRosterManager.isPoolActive()
-                ? "§d本局临时职业池生效中 (" + RoleRosterManager.poolRoleIds().size() + " 个)"
-                : "§7右键屏幕打开轮换表 · 左侧终端可查百科与历史战绩";
+                ? SreI18n.tr("sre.auto.ed13dff8cac9") + RoleRosterManager.poolRoleIds().size() + SreI18n.tr("sre.auto.5191ee07cf3c")
+                : SreI18n.tr("sre.auto.2deaa851cafb");
 
         return new DynamicScreenContent(
-                "全服职业图鉴 & 轮换池总览",
+                SreI18n.tr("sre.auto.f715cbf2cba2"),
                 List.of(
-                        "已注册职业: §b" + totalRoles + " 个 §7| 修饰符: §d" + totalModifiers + " 个",
-                        "阵营构成: §a平民 " + civilianCount + " §7· §b警长 " + sheriffCount
-                                + " §7· §c杀手 " + killerCount + " §7· §e中立 " + neutralCount,
+                        SreI18n.tr("sre.auto.89cd13800441") + totalRoles + SreI18n.tr("sre.auto.f7c2422778db") + totalModifiers + SreI18n.tr("sre.auto.5d2af7d2aee5"),
+                        SreI18n.tr("sre.auto.1df2e9a81bda") + civilianCount + SreI18n.tr("sre.auto.73db7e99b461") + sheriffCount
+                                + SreI18n.tr("sre.auto.23a3356a6de0") + killerCount + SreI18n.tr("sre.auto.93b74890352c") + neutralCount,
                         rosterLine,
                         tempPool
                 ));
@@ -228,19 +229,19 @@ public final class StationInfoService {
                 break;
             }
         }
-        String preview = previewNames.isEmpty() ? "暂无符合当前人数的地图" : String.join(" · ", previewNames);
+        String preview = previewNames.isEmpty() ? SreI18n.tr("sre.auto.b814de1d2863") : String.join(" · ", previewNames);
         AreasWorldComponent areas = AreasWorldComponent.KEY.get(overworld);
         String loaded = areas.mapDisplayName != null && !areas.mapDisplayName.isBlank()
                 ? areas.mapDisplayName
-                : (areas.mapName != null ? areas.mapName : "未装载");
+                : (areas.mapName != null ? areas.mapName : SreI18n.tr("sre.auto.0bc8928cdba7"));
 
         return new DynamicScreenContent(
-                "THE ENDLESS STAR TRAIN — 列车图池调度",
+                SreI18n.tr("sre.auto.234b8d685641"),
                 List.of(
-                        "当前模式: §b" + modeLabel + " §7| 当前地图: §f" + loaded,
-                        "可用候选地图: §a" + selectable.size() + " 张 §7/ 全服共 " + allMaps.size() + " 张",
-                        "精选路线: §f" + preview,
-                        "右键终端查看完整图池权重或打开图形化地图图鉴"
+                        SreI18n.tr("sre.auto.6a883fa9d7f2") + modeLabel + SreI18n.tr("sre.auto.c0dca536a9db") + loaded,
+                        SreI18n.tr("sre.auto.9aea96b6e6f2") + selectable.size() + SreI18n.tr("sre.auto.8e5893c99ce3") + allMaps.size() + SreI18n.tr("sre.auto.555383ea66f9"),
+                        SreI18n.tr("sre.auto.d81489e36e51") + preview,
+                        SreI18n.tr("sre.auto.09dc13e0b106")
                 ));
     }
 
@@ -252,22 +253,22 @@ public final class StationInfoService {
         AutoStartComponent auto = AutoStartComponent.KEY.get(overworld);
         RoleRosterState roster = RoleRosterManager.getState();
 
-        String votePause = voting.isVotingSystemPaused() ? "§c已暂停" : "§a正常运行";
+        String votePause = voting.isVotingSystemPaused() ? SreI18n.tr("sre.auto.0316bef68430") : SreI18n.tr("sre.auto.14b68841fff9");
         String voteActive = voting.isVotingActive()
-                ? "§e地图投票中(" + Math.max(0, (voting.getVotingTimeLeft() + 19) / 20) + "s)"
+                ? SreI18n.tr("sre.auto.6e6866356012") + Math.max(0, (voting.getVotingTimeLeft() + 19) / 20) + "s)"
                 : (VoteManager.getCurrentSession() != null && !VoteManager.getCurrentSession().isEnded()
-                        ? "§b模式/综合投票中" : "§7空闲");
+                        ? SreI18n.tr("sre.auto.12fe4ad3c8d5") : SreI18n.tr("sre.auto.7f33fc9fa772"));
 
         return new DynamicScreenContent(
-                "管理员集中调控中枢 · 实时遥测",
+                SreI18n.tr("sre.auto.22fa2b79b857"),
                 List.of(
-                        "投票系统: " + votePause + " §7| 投票状态: " + voteActive,
-                        "参战就绪: §a" + part.getParticipatingOnlineCount() + " 人 §7| 观战: §e" + part.getOptedOutOnlineCount() + " 人",
-                        "职业轮换: " + (RoleRosterManager.isEnabled()
-                                ? "§aON (" + roster.roleCounts.size() + "职/" + roster.modifierCounts.size() + "修)"
-                                : "§eOFF (全开)")
-                                + " §7| 自动开局: " + (auto.isAutoStartActive() ? "§a" + (auto.startTime / 20) + "s" : "§7关闭"),
-                        "支持两段模式+地图投票、78职/30修一键轮换与图形控台"
+                        SreI18n.tr("sre.auto.a2552fa971de") + votePause + SreI18n.tr("sre.auto.24c356168762") + voteActive,
+                        SreI18n.tr("sre.auto.00b97516e0aa") + part.getParticipatingOnlineCount() + SreI18n.tr("sre.auto.348d59a51f6f") + part.getOptedOutOnlineCount() + SreI18n.tr("sre.auto.3d16caaa6ac4"),
+                        SreI18n.tr("sre.auto.f4ada1d2ef6d") + (RoleRosterManager.isEnabled()
+                                ? "§aON (" + roster.roleCounts.size() + SreI18n.tr("sre.auto.6cc463b203ca") + roster.modifierCounts.size() + SreI18n.tr("sre.auto.19d15448fade")
+                                : SreI18n.tr("sre.auto.b4425bda5436"))
+                                + SreI18n.tr("sre.auto.56eafaa00a6b") + (auto.isAutoStartActive() ? "§a" + (auto.startTime / 20) + "s" : SreI18n.tr("sre.auto.444c8bcbe795")),
+                        SreI18n.tr("sre.auto.d5b6b0d12164")
                 ));
     }
 
@@ -292,10 +293,10 @@ public final class StationInfoService {
         List<MapConfig.MapEntry> selectable = ServerMapConfig.getInstance(server).getSelectableMaps(presetMode);
         int participating = ParticipationComponent.KEY.get(overworld).getParticipatingOnlineCount();
 
-        player.sendSystemMessage(Component.literal("§b════════ ✦ 终末星空列车 · 线路图池情报 ✦ ════════"));
-        player.sendSystemMessage(Component.literal("§7当前预设模式: §b" + modeLabel + " §7| 参战人数: §a" + participating));
+        player.sendSystemMessage(Component.literal(SreI18n.tr("sre.auto.7a4e46da3db9")));
+        player.sendSystemMessage(Component.literal(SreI18n.tr("sre.auto.c6a9ba289762") + modeLabel + SreI18n.tr("sre.auto.6199d6511908") + participating));
         if (selectable.isEmpty()) {
-            player.sendSystemMessage(Component.literal("§e当前人数与模式下暂无可直接抽选的地图（可切换模式或增加参战人数）。"));
+            player.sendSystemMessage(Component.literal(SreI18n.tr("sre.auto.fde1d3350c41")));
             return;
         }
         double totalWeight = 0.0;
@@ -310,12 +311,12 @@ public final class StationInfoService {
                     ? String.format("%.1f%%", (Math.max(0.0, e.getProbability()) * 100.0) / totalWeight)
                     : String.format("%.1f%%", 100.0 / selectable.size());
             String countLimit = (e.minCount > 0 || e.maxCount > 0)
-                    ? " (" + (e.minCount > 0 ? e.minCount : 1) + "~" + (e.maxCount > 0 ? e.maxCount : "∞") + "人)"
+                    ? " (" + (e.minCount > 0 ? e.minCount : 1) + "~" + (e.maxCount > 0 ? e.maxCount : "∞") + SreI18n.tr("sre.auto.78cf8528aa82")
                     : "";
-            player.sendSystemMessage(Component.literal("  §f• §b" + name + " §7" + countLimit + " §8— 权重 " + pct));
+            player.sendSystemMessage(Component.literal("  §f• §b" + name + " §7" + countLimit + SreI18n.tr("sre.auto.5f778d8425f4") + pct));
         }
         if (selectable.size() > shown) {
-            player.sendSystemMessage(Component.literal("§7  ... 另有 " + (selectable.size() - shown) + " 张地图，可在「地图图鉴」中浏览全部详情。"));
+            player.sendSystemMessage(Component.literal(SreI18n.tr("sre.auto.3e6aecb8ccbe") + (selectable.size() - shown) + SreI18n.tr("sre.auto.bd616b909e3a")));
         }
     }
 
@@ -338,18 +339,18 @@ public final class StationInfoService {
         int neutralCards = cards.getOrDefault(SREPlayerProgressionComponent.FactionCardType.NEUTRAL, 0);
         int vigCards = cards.getOrDefault(SREPlayerProgressionComponent.FactionCardType.VIGILANTE, 0);
 
-        player.sendSystemMessage(Component.literal("§d════════ ✦ 星穹通行证 · 个人任务速览 ✦ ════════"));
+        player.sendSystemMessage(Component.literal(SreI18n.tr("sre.auto.a5d21ab0ad8e")));
         player.sendSystemMessage(Component.literal(
-                "§f当前等级: §bLv." + prog.getLevel()
+                SreI18n.tr("sre.auto.3f3b9fbb85d5") + prog.getLevel()
                         + " §7(" + prog.getExperience() + "/" + prog.getExperienceForNextLevel() + " XP"
-                        + " · 累计 " + prog.getTotalExperience() + " XP)"));
+                        + SreI18n.tr("sre.auto.8a15477a91df") + prog.getTotalExperience() + " XP)"));
         player.sendSystemMessage(Component.literal(
-                "§f任务进度: §a每日 " + dailyDone + "/" + dailyTotal
-                        + " §7| §b周常 " + weeklyDone + "/" + weeklyTotal
-                        + " §7| §e常驻 " + permDone + "/" + permTotal));
+                SreI18n.tr("sre.auto.0ad938a72af6") + dailyDone + "/" + dailyTotal
+                        + SreI18n.tr("sre.auto.8c2080041a42") + weeklyDone + "/" + weeklyTotal
+                        + SreI18n.tr("sre.auto.fd08fbe0eb58") + permDone + "/" + permTotal));
         player.sendSystemMessage(Component.literal(
-                "§f阵营卡库存: §a平民×" + civCards + " §b警长×" + vigCards
-                        + " §c杀手×" + killerCards + " §e中立×" + neutralCards));
+                SreI18n.tr("sre.auto.863cb32e27b5") + civCards + SreI18n.tr("sre.auto.afa354ceeb84") + vigCards
+                        + SreI18n.tr("sre.auto.5784b8840cbb") + killerCards + SreI18n.tr("sre.auto.5eada3a7ec43") + neutralCards));
     }
 
     public static void sendPlayerWalletSummary(ServerPlayer player) {
@@ -358,53 +359,53 @@ public final class StationInfoService {
         SREPlayerProgressionComponent prog = SREPlayerProgressionComponent.KEY.get(player);
         boolean participating = ParticipationComponent.KEY.get(player.serverLevel()).isParticipating(player);
 
-        player.sendSystemMessage(Component.literal("§6════════ ✦ 星穹资产 · 个人钱包速览 ✦ ════════"));
-        player.sendSystemMessage(Component.literal("§f星穹金币: §e" + coins + " §7| §f抽奖机会: §b" + loot + " 次"));
+        player.sendSystemMessage(Component.literal(SreI18n.tr("sre.auto.acc2adfbdcf5")));
+        player.sendSystemMessage(Component.literal(SreI18n.tr("sre.auto.347354404d96") + coins + SreI18n.tr("sre.auto.a1ba432417e1") + loot + SreI18n.tr("sre.auto.95410f85b8e2")));
         player.sendSystemMessage(Component.literal(
-                "§7通行证累计领取: §e" + prog.getClaimedCoinRewards() + " 金币 §7· §b" + prog.getClaimedLootRewards() + " 抽奖券"));
+                SreI18n.tr("sre.auto.9d8168176b31") + prog.getClaimedCoinRewards() + SreI18n.tr("sre.auto.b8c2614bfd26") + prog.getClaimedLootRewards() + SreI18n.tr("sre.auto.0b33a0e73a66")));
         player.sendSystemMessage(Component.literal(
-                "§7当前参战状态: " + (participating ? "§a参与下局游戏" : "§e暂不参与（观战）")));
+                SreI18n.tr("sre.auto.7d59c33249c6") + (participating ? SreI18n.tr("sre.auto.6e59ea0dbc4b") : SreI18n.tr("sre.auto.29a690313dd1"))));
     }
 
     public static void sendBeginnerGuideNewspaper(ServerPlayer player) {
         MutableComponent body = Component.literal("")
-                .append(Component.literal("《星穹空间站 · 乘车与模式完全指南》\n\n").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD))
-                .append(Component.literal("一、快速发车流程\n").withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.BOLD))
-                .append(Component.literal("1. 前往中央大厅南侧右键「星穹启程水晶」，即可发起「模式投票 → 地图投票」两段式发车。\n").withStyle(ChatFormatting.BLACK))
-                .append(Component.literal("2. 如需暂离观战，请点击终端切换「参战/观战」状态，避免挂机占用开局名额。\n\n").withStyle(ChatFormatting.BLACK))
-                .append(Component.literal("二、主流游戏模式速览\n").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD))
-                .append(Component.literal("• 职业轮选 / 阳光志愿 / 海选：支持按轮次或志愿权重选择自己想玩的特色职业。\n").withStyle(ChatFormatting.BLACK))
-                .append(Component.literal("• 普通谋杀 / 恋人模式：经典列车潜行推理，支持双人羁绊修饰符。\n").withStyle(ChatFormatting.BLACK))
-                .append(Component.literal("• 娱乐模式：烫手山芋、邪恶战争、躲猫猫、残月暴民、恶魔轮盘等快节奏趣味玩法。\n\n").withStyle(ChatFormatting.BLACK))
-                .append(Component.literal("三、大厅实用设施导航\n").withStyle(ChatFormatting.DARK_GREEN, ChatFormatting.BOLD))
-                .append(Component.literal("• 档案库：全职业百科(含 Ponder 演示)与历史战绩。\n").withStyle(ChatFormatting.BLACK))
-                .append(Component.literal("• 棋牌室：实装可对战「恶魔轮盘赌桌」与星穹抽奖机。\n").withStyle(ChatFormatting.BLACK))
-                .append(Component.literal("• 观影厅：巨幕实时战报 + 回放播放，结束对局自动滚屏。").withStyle(ChatFormatting.BLACK));
+                .append(Component.literal(SreI18n.tr("sre.auto.29607991099e")).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD))
+                .append(Component.literal(SreI18n.tr("sre.auto.1b4bf9a112aa")).withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.BOLD))
+                .append(Component.literal(SreI18n.tr("sre.auto.878cd2ad000a")).withStyle(ChatFormatting.BLACK))
+                .append(Component.literal(SreI18n.tr("sre.auto.9c4ce459fd5e")).withStyle(ChatFormatting.BLACK))
+                .append(Component.literal(SreI18n.tr("sre.auto.4c71b8ed29db")).withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD))
+                .append(Component.literal(SreI18n.tr("sre.auto.4c78f1b363fe")).withStyle(ChatFormatting.BLACK))
+                .append(Component.literal(SreI18n.tr("sre.auto.84a8e7cd1cb1")).withStyle(ChatFormatting.BLACK))
+                .append(Component.literal(SreI18n.tr("sre.auto.4712680311d5")).withStyle(ChatFormatting.BLACK))
+                .append(Component.literal(SreI18n.tr("sre.auto.1b9fc422b674")).withStyle(ChatFormatting.DARK_GREEN, ChatFormatting.BOLD))
+                .append(Component.literal(SreI18n.tr("sre.auto.7038c02a46a1")).withStyle(ChatFormatting.BLACK))
+                .append(Component.literal(SreI18n.tr("sre.auto.8d1103a63520")).withStyle(ChatFormatting.BLACK))
+                .append(Component.literal(SreI18n.tr("sre.auto.cd18407b8f33")).withStyle(ChatFormatting.BLACK));
 
         SRENetworkMessageUtils.sendNewspaper(
                 player,
                 body,
-                Optional.of(Component.literal("星穹空间站 · 乘车与模式指南")),
-                Optional.of(Component.literal("终末星空列车乘务组")));
+                Optional.of(Component.literal(SreI18n.tr("sre.auto.44c2d53b548e"))),
+                Optional.of(Component.literal(SreI18n.tr("sre.auto.ee8b5839083a"))));
     }
 
     public static void sendStationLoreNewspaper(ServerPlayer player) {
         MutableComponent body = Component.literal("")
-                .append(Component.literal("《终末星空列车 · 航行特刊》\n\n").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD))
-                .append(Component.literal("【乘务长寄语】\n").withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.BOLD))
-                .append(Component.literal("欢迎登上停靠在深空轨站的「终末星空列车」。发车前的闲暇时光，不妨在各舱室小憩探索。\n\n").withStyle(ChatFormatting.BLACK))
-                .append(Component.literal("【休闲互动推荐】\n").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD))
-                .append(Component.literal("• 餐饮区：吧台调制「液态星云拿铁」，还能获赠一枚可随时食用的「星穹冰椰特饮🥥」。\n").withStyle(ChatFormatting.BLACK))
-                .append(Component.literal("• 教程实训区：可使用真实 3D 跑步机与举重卧推架热身，并翻阅《列车指令速查手册》。\n").withStyle(ChatFormatting.BLACK))
-                .append(Component.literal("• 棋牌室：与好友分别坐在恶魔轮盘两侧座椅上，右键桌面即可开启一局紧张刺激的对决！\n\n").withStyle(ChatFormatting.BLACK))
-                .append(Component.literal("【实用指令提示】\n").withStyle(ChatFormatting.DARK_GREEN, ChatFormatting.BOLD))
-                .append(Component.literal("• /sre:records 查询历史对局与详细回放\n• /sre:roster 查看本服当前启用的职业轮换池").withStyle(ChatFormatting.BLACK));
+                .append(Component.literal(SreI18n.tr("sre.auto.784c58645c29")).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD))
+                .append(Component.literal(SreI18n.tr("sre.auto.40cc6062ad36")).withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.BOLD))
+                .append(Component.literal(SreI18n.tr("sre.auto.c1bec4c133ca")).withStyle(ChatFormatting.BLACK))
+                .append(Component.literal(SreI18n.tr("sre.auto.6d9f619419bc")).withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD))
+                .append(Component.literal(SreI18n.tr("sre.auto.726fb8a09de5")).withStyle(ChatFormatting.BLACK))
+                .append(Component.literal(SreI18n.tr("sre.auto.bcedf21cfb44")).withStyle(ChatFormatting.BLACK))
+                .append(Component.literal(SreI18n.tr("sre.auto.c8559c6a2401")).withStyle(ChatFormatting.BLACK))
+                .append(Component.literal(SreI18n.tr("sre.auto.f690e02ea68b")).withStyle(ChatFormatting.DARK_GREEN, ChatFormatting.BOLD))
+                .append(Component.literal(SreI18n.tr("sre.auto.01fc778ae194")).withStyle(ChatFormatting.BLACK));
 
         SRENetworkMessageUtils.sendNewspaper(
                 player,
                 body,
-                Optional.of(Component.literal("终末星空列车 · 航行特刊")),
-                Optional.of(Component.literal("星轨编年史编辑部")));
+                Optional.of(Component.literal(SreI18n.tr("sre.auto.b4f3b6931bf8"))),
+                Optional.of(Component.literal(SreI18n.tr("sre.auto.1f90cbd31d26"))));
     }
 
     public static boolean giveCoconutIfAbsent(ServerPlayer player) {
@@ -421,7 +422,7 @@ public final class StationInfoService {
         GameProfile profile = new GameProfile(COCONUT_UUID, "MHF_CoconutB");
         profile.getProperties().put("textures", new Property("textures", COCONUT_PROFILE_VALUE, COCONUT_PROFILE_SIG));
         coco.set(DataComponents.PROFILE, new ResolvableProfile(profile));
-        coco.set(DataComponents.ITEM_NAME, Component.literal("§b星穹冰椰特饮 🥥"));
+        coco.set(DataComponents.ITEM_NAME, Component.literal(SreI18n.tr("sre.auto.1256cb40b11a")));
         coco.set(DataComponents.FOOD, new FoodProperties.Builder()
                 .nutrition(2)
                 .saturationModifier(0.8f)
