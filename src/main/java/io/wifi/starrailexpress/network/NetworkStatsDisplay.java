@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.network;
+import io.wifi.utils.SreI18n;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -29,9 +30,9 @@ public final class NetworkStatsDisplay {
 
     /** 排行的度量维度。 */
     public enum RankingMode {
-        COUNT("包数量", "count"),
-        BYTES("总字节数", "bytes"),
-        AVG_SIZE("平均包大小", "avg_size");
+        COUNT(SreI18n.tr("sre.auto.bfd2ac8b0ad5"), "count"),
+        BYTES(SreI18n.tr("sre.auto.b9f0f4cd800a"), "bytes"),
+        AVG_SIZE(SreI18n.tr("sre.auto.bf8611826bb6"), "avg_size");
 
         private final String label;
         private final String argument;
@@ -63,8 +64,8 @@ public final class NetworkStatsDisplay {
     public static List<Component> rankingLines(NetworkStatistics stats, boolean outbound,
                                                RankingMode mode, int limit) {
         List<Component> lines = new ArrayList<>();
-        lines.add(Component.literal("=== 本端" + (outbound ? "发出" : "接收") + "排行 · 按" + mode.label()
-                + " (前" + limit + "名) ===").withStyle(ChatFormatting.BOLD));
+        lines.add(Component.literal(SreI18n.tr("sre.auto.80ef04db84a0") + (outbound ? SreI18n.tr("sre.auto.bf09ef8b0619") : SreI18n.tr("sre.auto.15e9238b799e")) + SreI18n.tr("sre.auto.0da40656c6f9") + mode.label()
+                + SreI18n.tr("sre.auto.05c00d86c13b") + limit + SreI18n.tr("sre.auto.8de95df7a8a5")).withStyle(ChatFormatting.BOLD));
 
         List<NetworkStatistics.PacketTypeStats> entries = switch (mode) {
             case COUNT -> stats.topBy(outbound, false, limit);
@@ -73,7 +74,7 @@ public final class NetworkStatsDisplay {
         };
 
         if (entries.isEmpty()) {
-            lines.add(Component.literal("暂无数据（是否还没执行 start）").withStyle(ChatFormatting.GRAY));
+            lines.add(Component.literal(SreI18n.tr("sre.auto.029c536705ef")).withStyle(ChatFormatting.GRAY));
             return lines;
         }
 
@@ -87,20 +88,20 @@ public final class NetworkStatsDisplay {
 
     /** 以当前维度为主指标，并附带另外两个维度的数值，便于一次看清楚。 */
     private static String describe(PacketStats stats, RankingMode mode) {
-        String count = stats.getCount() + " 包";
-        String total = stats.getTotalSize() + " 字节";
-        String average = format(stats.getAverageSize()) + " 字节/包";
+        String count = stats.getCount() + SreI18n.tr("sre.auto.ebe1f697a55c");
+        String total = stats.getTotalSize() + SreI18n.tr("sre.auto.06f6fa402828");
+        String average = format(stats.getAverageSize()) + SreI18n.tr("sre.auto.f673b40272b7");
         return switch (mode) {
-            case COUNT -> count + "（共 " + total + ", 均 " + average + "）";
-            case BYTES -> total + "（" + count + ", 均 " + average + "）";
-            case AVG_SIZE -> average + "（" + count + ", 共 " + total + "）";
+            case COUNT -> count + SreI18n.tr("sre.auto.23e0e2d95bdc") + total + SreI18n.tr("sre.auto.0fd52c1aaecc") + average + "）";
+            case BYTES -> total + "（" + count + SreI18n.tr("sre.auto.0fd52c1aaecc") + average + "）";
+            case AVG_SIZE -> average + "（" + count + SreI18n.tr("sre.auto.95fcb9ad68d2") + total + "）";
         };
     }
 
     /** 玩家维度的明细行：一份数据本就不大，直接把三个数值都列出来。 */
     public static Component typeLine(String packetId, PacketStats stats, String indent) {
-        return Component.literal(indent + packetId + ": " + stats.getCount() + " 包, "
-                + stats.getTotalSize() + " 字节, 均 " + format(stats.getAverageSize()) + " 字节/包");
+        return Component.literal(indent + packetId + ": " + stats.getCount() + SreI18n.tr("sre.auto.a0fcf5374d03")
+                + stats.getTotalSize() + SreI18n.tr("sre.auto.671511c7ccfa") + format(stats.getAverageSize()) + SreI18n.tr("sre.auto.f673b40272b7"));
     }
 
     // ------------------------------------------------------------------ HTTP / SQL 通道
@@ -114,7 +115,7 @@ public final class NetworkStatsDisplay {
         for (TrafficChannel channel : TrafficChannel.values()) {
             lines.add(channelSummaryLine(channel, stats));
         }
-        lines.add(Component.literal("合计（含数据包）: " + stats.getTotalBytes() + " 字节")
+        lines.add(Component.literal(SreI18n.tr("sre.auto.c52119f89dd5") + stats.getTotalBytes() + SreI18n.tr("sre.auto.06f6fa402828"))
                 .withStyle(ChatFormatting.GRAY));
         return lines;
     }
@@ -122,11 +123,11 @@ public final class NetworkStatsDisplay {
     private static Component channelSummaryLine(TrafficChannel channel, NetworkStatistics stats) {
         ChannelTrafficStats traffic = channel.stats(stats);
         boolean recording = channel.isRecording(stats);
-        String state = recording ? "记录中" : "未开启";
+        String state = recording ? SreI18n.tr("sre.auto.a0277385ce6b") : SreI18n.tr("sre.auto.ea4a363d8fa5");
         String body = traffic.hasData()
-                ? traffic.getOutboundCount() + " 次 · 发出 " + traffic.getOutboundBytes()
-                        + " 字节 · 接收 " + traffic.getInboundBytes() + " 字节"
-                : "暂无数据";
+                ? traffic.getOutboundCount() + SreI18n.tr("sre.auto.1d654875aebd") + traffic.getOutboundBytes()
+                        + SreI18n.tr("sre.auto.e4d935ad6824") + traffic.getInboundBytes() + SreI18n.tr("sre.auto.06f6fa402828")
+                : SreI18n.tr("sre.auto.21efd88b67a3");
         return Component.literal(channel.label() + ": " + state + " · " + body)
                 .withStyle(recording ? ChatFormatting.GREEN : ChatFormatting.GRAY);
     }
@@ -141,42 +142,42 @@ public final class NetworkStatsDisplay {
                                                      String sideLabel, boolean outbound, int limit) {
         ChannelTrafficStats traffic = channel.stats(stats);
         List<Component> lines = new ArrayList<>();
-        lines.add(Component.literal("=== " + channel.label() + " 流量 (" + sideLabel + ") ===")
+        lines.add(Component.literal("=== " + channel.label() + SreI18n.tr("sre.auto.96d278b99bac") + sideLabel + ") ===")
                 .withStyle(ChatFormatting.BOLD));
 
         if (outbound) {
-            lines.add(Component.literal("发出: " + traffic.getOutboundCount() + " 次 / "
-                    + traffic.getOutboundBytes() + " 字节 · 均 "
-                    + format(traffic.getOutbound().getAverageSize()) + " 字节/次"));
+            lines.add(Component.literal(SreI18n.tr("sre.auto.8c3cebac20bd") + traffic.getOutboundCount() + SreI18n.tr("sre.auto.954b6a764f51")
+                    + traffic.getOutboundBytes() + SreI18n.tr("sre.auto.706af16c177c")
+                    + format(traffic.getOutbound().getAverageSize()) + SreI18n.tr("sre.auto.cfcfaa3f15db")));
         } else {
-            lines.add(Component.literal("接收: " + traffic.getInboundCount() + " 次 / "
-                    + traffic.getInboundBytes() + " 字节 · 均 "
-                    + format(traffic.getInbound().getAverageSize()) + " 字节/次"));
+            lines.add(Component.literal(SreI18n.tr("sre.auto.242be4318baf") + traffic.getInboundCount() + SreI18n.tr("sre.auto.954b6a764f51")
+                    + traffic.getInboundBytes() + SreI18n.tr("sre.auto.706af16c177c")
+                    + format(traffic.getInbound().getAverageSize()) + SreI18n.tr("sre.auto.cfcfaa3f15db")));
         }
-        lines.add(Component.literal("端点: " + traffic.getEndpointCount() + " 个").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.literal(SreI18n.tr("sre.auto.a399f9ac2533") + traffic.getEndpointCount() + SreI18n.tr("sre.auto.5d2af7d2aee5")).withStyle(ChatFormatting.GRAY));
 
-        lines.add(Component.literal("--- 本端" + (outbound ? "发出" : "接收") + "排行 · 按字节 (前"
-                + limit + "名) ---").withStyle(ChatFormatting.BOLD));
+        lines.add(Component.literal(SreI18n.tr("sre.auto.43637f829122") + (outbound ? SreI18n.tr("sre.auto.bf09ef8b0619") : SreI18n.tr("sre.auto.15e9238b799e")) + SreI18n.tr("sre.auto.fc70ee1bc75a")
+                + limit + SreI18n.tr("sre.auto.1eec11be83d2")).withStyle(ChatFormatting.BOLD));
 
         List<Map.Entry<String, PacketStats>> entries = traffic.topEndpoints(outbound, true, limit);
         if (entries.isEmpty()) {
-            lines.add(Component.literal("暂无数据（该方向是否还没产生流量）").withStyle(ChatFormatting.GRAY));
+            lines.add(Component.literal(SreI18n.tr("sre.auto.70351d9c6c43")).withStyle(ChatFormatting.GRAY));
             return lines;
         }
         for (int i = 0; i < entries.size(); i++) {
             Map.Entry<String, PacketStats> entry = entries.get(i);
             PacketStats counters = entry.getValue();
             lines.add(Component.literal((i + 1) + ". " + entry.getKey() + " — "
-                    + counters.getTotalSize() + " 字节（" + counters.getCount() + " 次, 均 "
-                    + format(counters.getAverageSize()) + " 字节/次）"));
+                    + counters.getTotalSize() + SreI18n.tr("sre.auto.31e9d04fa799") + counters.getCount() + SreI18n.tr("sre.auto.d6935ce60653")
+                    + format(counters.getAverageSize()) + SreI18n.tr("sre.auto.a5811b460f85")));
         }
         return lines;
     }
 
     /** 端点标签里 {@code {uuid}} / {@code {token}} 占位符的含义，跟在明细后面输出。 */
     public static Component endpointPlaceholderNote() {
-        return Component.literal("注: 标签里的 {uuid}/{token} 是路径中的玩家 UUID 与随机令牌占位符，"
-                + "查询串不计入；字节为载荷下界，不含请求头、TLS 与协议开销").withStyle(ChatFormatting.GRAY);
+        return Component.literal(SreI18n.tr("sre.auto.70bdd3d44fde")
+                + SreI18n.tr("sre.auto.f37d0daca58e")).withStyle(ChatFormatting.GRAY);
     }
 
     public static String format(double value) {

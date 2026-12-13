@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.inventory;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.cca.SREGameTimeComponent;
@@ -269,7 +270,7 @@ public final class EchoBagService {
     public void changed(ServerPlayer player) {
         var data=RoleData.getNullable(EchoRoleData.class,player);
         if(data==null || !match.id().equals(data.matchId()) || data.inventory()!=inventory(player.getUUID())) return;
-        while(match.cargo(player.getUUID()).items().size()>data.capacity()) if(!match.objectives().dropCarried(player,false,match.safeAnchor(player,false))) throw new IllegalStateException("物流超额掉货失败");
+        while(match.cargo(player.getUUID()).items().size()>data.capacity()) if(!match.objectives().dropCarried(player,false,match.safeAnchor(player,false))) throw new IllegalStateException(SreI18n.tr("sre.auto.cdf9783a703f"));
         if(match.trades()!=null) match.trades().inventoryChanged(player.getUUID());
         data.projectInventory();
         org.agmas.noellesroles.game.modes.echo.content.EchoResourceItem.sync(player);
@@ -298,7 +299,7 @@ public final class EchoBagService {
             }
         }
         var player=match.connectedPlayer(owner); if(player!=null) clearOpening(player);
-        for(var item:List.copyOf(inventory.items())) if(!drop(owner,item.instanceId(),true,anchor)) throw new IllegalStateException("退出资源仍被锁定");
+        for(var item:List.copyOf(inventory.items())) if(!drop(owner,item.instanceId(),true,anchor)) throw new IllegalStateException(SreI18n.tr("sre.auto.19f9efb45453"));
         for(var entry:List.copyOf(pending.entrySet())) if(entry.getValue().equals(owner)) {
             var resource=catalog.get(entry.getKey());
             var display=drops.spawn(entry.getKey(),resource.key()?EchoDropService.Kind.KEY:resource.kind()==EchoResourceInstance.Kind.PACK?EchoDropService.Kind.PACK:EchoDropService.Kind.CARD,

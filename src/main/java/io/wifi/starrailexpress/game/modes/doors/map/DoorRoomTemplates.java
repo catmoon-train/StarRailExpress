@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.game.modes.doors.map;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.math.Transformation;
 import io.wifi.starrailexpress.content.block.CabinetBlock;
@@ -858,10 +859,10 @@ public final class DoorRoomTemplates {
             if (level.getBlockEntity(pos) instanceof LecternBlockEntity lectern) {
                 ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
                 book.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(
-                        Filterable.passThrough("酒店生存指南"),
+                        Filterable.passThrough(SreI18n.tr("sre.auto.6ff8a8371f29")),
                         "Guiding Light",
                         0,
-                        List.of(Filterable.passThrough(Component.literal("灯光闪烁时请立刻躲入衣柜，或按住潜行钻入床底！25关与75关圣光广场可缓慢疗伤并补给道具，24/32人局记得团队集结推门与互助包扎！"))),
+                        List.of(Filterable.passThrough(Component.literal(SreI18n.tr("sre.auto.f3b470c709d7")))),
                         true));
                 lectern.setBook(book);
             }

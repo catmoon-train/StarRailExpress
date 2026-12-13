@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.client.gui.screen.ingame;
+import io.wifi.utils.SreI18n;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -145,7 +146,7 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
     private static final int MENU_CELL_CY = 110;
     private static final int MENU_BTN_W = 36, MENU_BTN_H = 28;
     private static final int MENU_PER_PAGE = MENU_CELL_CX.length;
-    private static final String FOUR_CJK_CHARACTERS = "中中中中";
+    private static final String FOUR_CJK_CHARACTERS = SreI18n.tr("sre.auto.1cc0f1eb9c4d");
     // 底部 9 个快捷栏槽位
     private static final int HOTBAR_FIRST_X = 7, HOTBAR_Y = 141, HOTBAR_STEP = 18;
     // 翻页栏（中部分隔条）

@@ -1,4 +1,5 @@
 package net.exmo.sre.npc.patch;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREArmorPlayerComponent;
@@ -34,7 +35,7 @@ public final class MedicModule implements NpcModule {
 
     @Override
     public String displayName() {
-        return "船医医疗";
+        return SreI18n.tr("sre.auto.6b5381905114");
     }
 
     @Override
@@ -77,7 +78,7 @@ public final class MedicModule implements NpcModule {
             }
         }
         if (affectedAny && npc.getChatterBubble().isEmpty()) {
-            npc.setChatterBubble("医疗站正在照料周围乘客……", 50);
+            npc.setChatterBubble(SreI18n.tr("sre.auto.826798787be3"), 50);
         }
     }
 
@@ -85,9 +86,9 @@ public final class MedicModule implements NpcModule {
     public void appendServiceGreeting(SreNpcEntity npc, ServerPlayer player, List<String> notes) {
         NpcConfigData.MedicModuleConfig cfg = npc.getConfig().medic;
         if (cfg.passiveAura) {
-            notes.add("周围 " + String.format("%.0f", cfg.auraRadius) + " 格内提供生命与精神舒缓光环。");
+            notes.add(SreI18n.tr("sre.auto.c6133b3dbf68") + String.format("%.0f", cfg.auraRadius) + SreI18n.tr("sre.auto.19ad89af2eda"));
         } else {
-            notes.add("可提供紧急解毒、生命恢复" + (cfg.timedShieldSeconds > 0 ? "与限时护盾" : "") + "服务。");
+            notes.add(SreI18n.tr("sre.auto.5dbdb0c83012") + (cfg.timedShieldSeconds > 0 ? SreI18n.tr("sre.auto.67819c168c08") : "") + SreI18n.tr("sre.auto.56c70a1f88df"));
         }
     }
 
@@ -95,20 +96,20 @@ public final class MedicModule implements NpcModule {
     public void appendServiceChoices(SreNpcEntity npc, ServerPlayer player, List<ChatDialogueData.DialogueChoice> out) {
         NpcConfigData.MedicModuleConfig cfg = npc.getConfig().medic;
         ChatDialogueData.DialogueChoice treat = new ChatDialogueData.DialogueChoice();
-        treat.text = "紧急医疗处置（解毒/回血/恢复精神" + (cfg.refillStamina ? "/补满体力" : "") + "）";
+        treat.text = SreI18n.tr("sre.auto.a2f19b984fd3") + (cfg.refillStamina ? SreI18n.tr("sre.auto.69168958e569") : "") + "）";
         treat.costCoins = cfg.treatCostCoins;
         treat.actionType = "MEDIC_TREAT";
         treat.nextLine = 0;
-        treat.failLine = "无法进行医疗处置！";
+        treat.failLine = SreI18n.tr("sre.auto.8ccd012228be");
         out.add(treat);
 
         if (cfg.timedShieldSeconds > 0) {
             ChatDialogueData.DialogueChoice shield = new ChatDialogueData.DialogueChoice();
-            shield.text = "注射临时防护试剂（" + cfg.timedShieldSeconds + "秒护盾）";
+            shield.text = SreI18n.tr("sre.auto.0d0db61d6d36") + cfg.timedShieldSeconds + SreI18n.tr("sre.auto.1568a21e44a1");
             shield.costCoins = cfg.shieldCostCoins;
             shield.actionType = "MEDIC_SHIELD";
             shield.nextLine = 0;
-            shield.failLine = "无法注射防护试剂！";
+            shield.failLine = SreI18n.tr("sre.auto.862ee44d7911");
             out.add(shield);
         }
     }
@@ -116,24 +117,24 @@ public final class MedicModule implements NpcModule {
     @Override
     public ActionCheck checkAction(SreNpcEntity npc, ServerPlayer player, String actionType, String actionArg) {
         NpcConfigData.MedicModuleConfig cfg = npc.getConfig().medic;
-        if (!cfg.enabled) return new ActionCheck(false, "模块未启用");
+        if (!cfg.enabled) return new ActionCheck(false, SreI18n.tr("sre.auto.ec27e8b36fcc"));
         long now = player.serverLevel().getGameTime();
         if ("MEDIC_TREAT".equals(actionType)) {
             long rem = npc.getModuleCooldownRemainingTicks(COOLDOWN_TREAT, player.getUUID(), now);
-            if (rem > 0) return new ActionCheck(false, "冷却中 " + ((rem + 19) / 20) + "s");
+            if (rem > 0) return new ActionCheck(false, SreI18n.tr("sre.auto.bed5b77a5479") + ((rem + 19) / 20) + "s");
             return ActionCheck.OK;
         }
         if ("MEDIC_SHIELD".equals(actionType)) {
-            if (cfg.timedShieldSeconds <= 0) return new ActionCheck(false, "未提供护盾");
+            if (cfg.timedShieldSeconds <= 0) return new ActionCheck(false, SreI18n.tr("sre.auto.b654e21d8c83"));
             if (cfg.maxShieldsPerPlayer >= 0
                     && npc.getModulePlayerCount(COOLDOWN_SHIELD, player.getUUID()) >= cfg.maxShieldsPerPlayer) {
-                return new ActionCheck(false, "本局护盾限购已满");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.13030cf8b8fd"));
             }
             if (SREArmorPlayerComponent.KEY.get(player).getArmor() > 0) {
-                return new ActionCheck(false, "已有护盾保护");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.132a66312346"));
             }
             long rem = npc.getModuleCooldownRemainingTicks(COOLDOWN_SHIELD, player.getUUID(), now);
-            if (rem > 0) return new ActionCheck(false, "冷却中 " + ((rem + 19) / 20) + "s");
+            if (rem > 0) return new ActionCheck(false, SreI18n.tr("sre.auto.bed5b77a5479") + ((rem + 19) / 20) + "s");
             return ActionCheck.OK;
         }
         return ActionCheck.OK;
@@ -171,9 +172,9 @@ public final class MedicModule implements NpcModule {
             player.serverLevel().playSound(null, player.blockPosition(),
                     SoundEvents.BREWING_STAND_BREW, SoundSource.PLAYERS, 0.85F, 1.15F);
             player.displayClientMessage(Component.literal(
-                    curedPoison ? "已清除毒素并恢复全部生命与状态！" : "已完成医疗处置，状态已恢复！")
+                    curedPoison ? SreI18n.tr("sre.auto.6019dd700dab") : SreI18n.tr("sre.auto.3d84696d6705"))
                     .withStyle(ChatFormatting.GREEN), true);
-            npc.setChatterBubble("处置完成，请多保重！", 60);
+            npc.setChatterBubble(SreI18n.tr("sre.auto.67bc44e32bfd"), 60);
             return true;
         }
 
@@ -183,9 +184,9 @@ public final class MedicModule implements NpcModule {
             SREArmorPlayerComponent.KEY.get(player).addTimedArmor(1, cfg.timedShieldSeconds * 20, true, false);
             player.serverLevel().playSound(null, player.blockPosition(),
                     SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.PLAYERS, 0.9F, 1.1F);
-            player.displayClientMessage(Component.literal("获得 " + cfg.timedShieldSeconds + " 秒临时防护护盾！")
+            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.af6c8ca6c3ce") + cfg.timedShieldSeconds + SreI18n.tr("sre.auto.b4c1fb04fef4"))
                     .withStyle(ChatFormatting.AQUA), true);
-            npc.setChatterBubble("防护试剂已注入！", 60);
+            npc.setChatterBubble(SreI18n.tr("sre.auto.535898201a2f"), 60);
             return true;
         }
 

@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.api.replay;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -450,7 +451,7 @@ public class GameReplayManager implements IGameReplayRecorder {
         }
       }
       // 如果无法获取玩家名称，返回带UUID的描述
-      return Component.nullToEmpty("未知玩家(" + uuid.toString().substring(0, 8) + ")");
+      return Component.nullToEmpty(SreI18n.tr("sre.auto.a82acdb9e7c9") + uuid.toString().substring(0, 8) + ")");
     }
   }
 

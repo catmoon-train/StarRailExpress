@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.client.commandmacro;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -59,8 +60,8 @@ public final class CommandMacroStorage {
     public static MacroScript createDefaultScript() {
         MacroScript script = new MacroScript();
         script.id = UUID.randomUUID().toString();
-        script.name = "新脚本";
-        script.group = "默认分组";
+        script.name = SreI18n.tr("sre.auto.d81821600d0b");
+        script.group = SreI18n.tr("sre.auto.9b4019141476");
         script.commands.add(new MacroCommand("say hello", 1000));
         return script;
     }

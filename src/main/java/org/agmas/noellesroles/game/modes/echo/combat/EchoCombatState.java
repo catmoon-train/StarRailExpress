@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.combat;
+import io.wifi.utils.SreI18n;
 
 import org.agmas.noellesroles.game.modes.echo.state.EchoLifeState;
 
@@ -102,7 +103,7 @@ public final class EchoCombatState {
     }
     public void activeAction() { protectedUntil=0; }
     public void depart(EchoLifeState terminal) {
-        if(terminal!=EchoLifeState.ESCAPED && terminal!=EchoLifeState.RETIRED && terminal!=EchoLifeState.ELIMINATED) throw new IllegalArgumentException("非离场状态");
+        if(terminal!=EchoLifeState.ESCAPED && terminal!=EchoLifeState.RETIRED && terminal!=EchoLifeState.ELIMINATED) throw new IllegalArgumentException(SreI18n.tr("sre.auto.1a712bab94d4"));
         life=terminal; health=0; bleedUntil=0; protectedUntil=0; controlledUntil=0; cancelCharge();
     }
     private void eliminate() { depart(EchoLifeState.ELIMINATED); }

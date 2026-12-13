@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.cca;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.SREConfig;
@@ -1638,7 +1639,7 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
         private boolean fulfilled = false;
 
         public CustomTask(String customName, String customId) {
-            this.customName = customName != null ? customName : "自定义任务";
+            this.customName = customName != null ? customName : SreI18n.tr("sre.auto.e1faab64d7a7");
             this.customId = customId != null ? customId : "custom_" + System.currentTimeMillis();
         }
 

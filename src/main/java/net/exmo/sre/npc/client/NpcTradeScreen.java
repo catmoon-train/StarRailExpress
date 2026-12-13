@@ -1,4 +1,5 @@
 package net.exmo.sre.npc.client;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.client.ui.SRETheme;
 import net.exmo.sre.npc.data.NpcItemSpec;
@@ -42,9 +43,9 @@ public class NpcTradeScreen extends Screen {
     public NpcTradeScreen(int entityId, String titleText, int playerCoins,
                           List<NpcTradeOffer> offers, Map<String, Boolean> lockedMap,
                           Map<String, Integer> remainingUsesMap) {
-        super(Component.literal(titleText == null || titleText.isBlank() ? "NPC 交易" : titleText));
+        super(Component.literal(titleText == null || titleText.isBlank() ? SreI18n.tr("sre.auto.bc34e3874120") : titleText));
         this.entityId = entityId;
-        this.titleText = titleText == null || titleText.isBlank() ? "NPC 交易" : titleText;
+        this.titleText = titleText == null || titleText.isBlank() ? SreI18n.tr("sre.auto.bc34e3874120") : titleText;
         this.playerCoins = playerCoins;
         this.offers = offers != null ? offers : List.of();
         this.lockedMap = lockedMap != null ? lockedMap : Map.of();
@@ -75,10 +76,10 @@ public class NpcTradeScreen extends Screen {
             boolean locked = Boolean.TRUE.equals(lockedMap.get(String.valueOf(idx)));
             boolean enoughCoins = playerCoins >= offer.costCoins;
             boolean enoughItems = hasRequiredCostItems(offer);
-            String label = locked ? "已售罄"
-                    : !enoughCoins ? "金币不足"
-                    : !enoughItems ? "材料不足"
-                    : "兑换";
+            String label = locked ? SreI18n.tr("sre.auto.b12876c8489c")
+                    : !enoughCoins ? SreI18n.tr("sre.auto.d4a216b1e3d0")
+                    : !enoughItems ? SreI18n.tr("sre.auto.0a53edd536c3")
+                    : SreI18n.tr("sre.auto.774e1765bea5");
             Button btn = Button.builder(Component.literal(label), b ->
                             ClientPlayNetworking.send(new NpcPayloads.ExecuteTradeC2SPayload(entityId, idx)))
                     .bounds(panelX + panelW - 76, ry + 8, 60, 20)
@@ -87,7 +88,7 @@ public class NpcTradeScreen extends Screen {
             this.addRenderableWidget(btn);
         }
 
-        this.addRenderableWidget(Button.builder(Component.literal("关闭"), b -> onClose())
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.b15d91274e9f")), b -> onClose())
                 .bounds(panelX + panelW - 76, panelY + panelH - 28, 60, 20)
                 .build());
     }
@@ -111,7 +112,7 @@ public class NpcTradeScreen extends Screen {
         drawBorder(g, panelX, panelY, panelW, panelH, SRETheme.BORDER);
 
         g.drawString(this.font, titleText, panelX + 14, panelY + 12, SRETheme.TITLE, false);
-        String coinStr = "当前金币: " + playerCoins;
+        String coinStr = SreI18n.tr("sre.auto.f61400f8583b") + playerCoins;
         g.drawString(this.font, coinStr, panelX + panelW - 14 - this.font.width(coinStr), panelY + 12, SRETheme.GOLD, false);
         g.fill(panelX + 10, panelY + 29, panelX + panelW - 10, panelY + 30, SRETheme.CARD_BORDER);
 
@@ -123,7 +124,7 @@ public class NpcTradeScreen extends Screen {
         int listTop = panelY + 36;
         int visibleRows = Math.max(1, (panelH - 70) / ROW_H);
         if (offers.isEmpty()) {
-            g.drawCenteredString(this.font, "暂无可兑换项目", panelX + panelW / 2, listTop + 30, SRETheme.MUTED);
+            g.drawCenteredString(this.font, SreI18n.tr("sre.auto.f6fb2a95080b"), panelX + panelW / 2, listTop + 30, SRETheme.MUTED);
         } else {
             for (int row = 0; row < visibleRows; row++) {
                 int idx = scrollOffset + row;
@@ -137,7 +138,7 @@ public class NpcTradeScreen extends Screen {
                 int cy = ry + 9;
                 if (offer.costCoins > 0) {
                     boolean enoughCoins = playerCoins >= offer.costCoins;
-                    String c = "-" + offer.costCoins + "币";
+                    String c = "-" + offer.costCoins + SreI18n.tr("sre.auto.c7a023e86ead");
                     g.drawString(this.font, c, cx, cy + 4, enoughCoins ? SRETheme.AMBER : SRETheme.RED, false);
                     cx += this.font.width(c) + 6;
                 }
@@ -155,7 +156,7 @@ public class NpcTradeScreen extends Screen {
                 cx += 20;
 
                 if (offer.rewardCoins > 0) {
-                    String r = "+" + offer.rewardCoins + "币";
+                    String r = "+" + offer.rewardCoins + SreI18n.tr("sre.auto.c7a023e86ead");
                     g.drawString(this.font, r, cx, cy + 4, SRETheme.GREEN, false);
                     cx += this.font.width(r) + 6;
                 }
@@ -169,7 +170,7 @@ public class NpcTradeScreen extends Screen {
                     }
                 }
                 Integer rem = remainingUsesMap.get(String.valueOf(idx));
-                String stockTag = offer.oncePerPlayer ? "限1次" : (rem != null && rem >= 0 ? "余" + rem : "");
+                String stockTag = offer.oncePerPlayer ? SreI18n.tr("sre.auto.69acaf631adf") : (rem != null && rem >= 0 ? SreI18n.tr("sre.auto.82b32841ef06") + rem : "");
                 if (!stockTag.isEmpty()) {
                     int sw = this.font.width(stockTag);
                     g.drawString(this.font, stockTag, panelX + panelW - 84 - sw, cy + 4, SRETheme.MUTED, false);

@@ -1,4 +1,5 @@
 package net.exmo.sre.npc.runtime;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.SRE;
 import net.exmo.sre.client.chat.ChatDialogueManager;
@@ -148,24 +149,24 @@ public final class NpcPresetManager {
         // 1. 列车补给商人
         NpcConfigData merchant = new NpcConfigData();
         merchant.id = "merchant";
-        merchant.name = "列车补给商";
-        merchant.subtitle = "补给与以物换物";
+        merchant.name = SreI18n.tr("sre.auto.fcfbd380828f");
+        merchant.subtitle = SreI18n.tr("sre.auto.eef781c60b15");
         merchant.nameColor = "#FFD700";
         merchant.modelType = "minecraft:villager";
         merchant.interactMode = "TRADE";
-        merchant.tradeTitle = "列车补给站";
+        merchant.tradeTitle = SreI18n.tr("sre.auto.447de0ac77f8");
         merchant.chatter.enabled = true;
-        merchant.chatter.lines = List.of("新鲜补给，欢迎选购！", "手头紧的话也能以物换物哦~");
+        merchant.chatter.lines = List.of("新鲜补给，欢迎选购！", SreI18n.tr("sre.auto.0410754de9b5"));
         NpcTradeOffer offer1 = new NpcTradeOffer();
         offer1.id = "bread_bundle";
         offer1.costCoins = 15;
         offer1.rewardItems.add(new NpcItemSpec("minecraft:bread", 2));
-        offer1.description = "金币购买干粮";
+        offer1.description = SreI18n.tr("sre.auto.1257e48ac4b5");
         NpcTradeOffer offer2 = new NpcTradeOffer();
         offer2.id = "emerald_barter";
         offer2.costItems.add(new NpcItemSpec("minecraft:emerald", 1));
         offer2.rewardCoins = 25;
-        offer2.description = "绿宝石兑换金币";
+        offer2.description = SreI18n.tr("sre.auto.5f2963b50481");
         merchant.trades.add(offer1);
         merchant.trades.add(offer2);
         merchant.normalize();
@@ -174,8 +175,8 @@ public final class NpcPresetManager {
         // 2. 胆小目击乘客
         NpcConfigData witness = new NpcConfigData();
         witness.id = "timid_witness";
-        witness.name = "胆小乘客";
-        witness.subtitle = "容易受惊的目击者";
+        witness.name = SreI18n.tr("sre.auto.f2b33dc24c64");
+        witness.subtitle = SreI18n.tr("sre.auto.2bffe29124f6");
         witness.nameColor = "#A8D8FF";
         witness.interactMode = "WITNESS";
         witness.movementMode = "WANDER";
@@ -189,16 +190,16 @@ public final class NpcPresetManager {
         witness.flee.enabled = true;
         witness.flee.triggerMode = "WITNESS_OR_HURT";
         witness.chatter.enabled = true;
-        witness.chatter.lines = List.of("这趟列车真安静……", "希望能平安到达终点站。");
-        witness.chatter.witnessPanicLines = List.of("救命！有人行凶！", "别过来！我什么都不知道！");
+        witness.chatter.lines = List.of("这趟列车真安静……", SreI18n.tr("sre.auto.aff17e811938"));
+        witness.chatter.witnessPanicLines = List.of("救命！有人行凶！", SreI18n.tr("sre.auto.8830bebc7149"));
         witness.normalize();
         map.put(witness.id, witness);
 
         // 3. 巡逻安保警卫
         NpcConfigData guard = new NpcConfigData();
         guard.id = "security_guard";
-        guard.name = "列车安保";
-        guard.subtitle = "武装警戒巡逻";
+        guard.name = SreI18n.tr("sre.auto.25ca35344a0c");
+        guard.subtitle = SreI18n.tr("sre.auto.978d5175dfcb");
         guard.nameColor = "#5EB7D8";
         guard.modelType = "minecraft:iron_golem";
         guard.killable = true;
@@ -212,15 +213,15 @@ public final class NpcPresetManager {
         guard.guard.exposeGlowSeconds = 10;
         guard.guard.stunSlowSeconds = 4;
         guard.chatter.enabled = true;
-        guard.chatter.lines = List.of("保持秩序，严禁携带违禁武器。", "安保巡检中……");
+        guard.chatter.lines = List.of("保持秩序，严禁携带违禁武器。", SreI18n.tr("sre.auto.f9211c3d19d9"));
         guard.normalize();
         map.put(guard.id, guard);
 
         // 4. 大厅常驻引导员
         NpcConfigData guide = new NpcConfigData();
         guide.id = "lobby_guide";
-        guide.name = "帕姆引导员";
-        guide.subtitle = "大厅常驻服务";
+        guide.name = SreI18n.tr("sre.auto.68093569864e");
+        guide.subtitle = SreI18n.tr("sre.auto.b7d8c347f67e");
         guide.nameColor = "#F0C878";
         guide.persistentLobby = true;
         guide.interactMode = "DIALOGUE";
@@ -233,8 +234,8 @@ public final class NpcPresetManager {
         // 5. 列车船医
         NpcConfigData medic = new NpcConfigData();
         medic.id = "train_medic";
-        medic.name = "列车船医";
-        medic.subtitle = "急救站与解毒服务";
+        medic.name = SreI18n.tr("sre.auto.412fceecdec5");
+        medic.subtitle = SreI18n.tr("sre.auto.a94fe19aa916");
         medic.nameColor = "#72C17B";
         medic.interactMode = "MODULE_SERVICE";
         medic.equipment.put("mainhand", new NpcItemSpec("minecraft:potion", 1));
@@ -247,15 +248,15 @@ public final class NpcPresetManager {
         medic.medic.timedShieldSeconds = 35;
         medic.medic.maxShieldsPerPlayer = 1;
         medic.chatter.enabled = true;
-        medic.chatter.lines = List.of("身体不适或中毒了吗？我这里随时接诊。", "深呼吸，稳住情绪。");
+        medic.chatter.lines = List.of("身体不适或中毒了吗？我这里随时接诊。", SreI18n.tr("sre.auto.1527213d0930"));
         medic.normalize();
         map.put(medic.id, medic);
 
         // 6. 黑市情报商
         NpcConfigData broker = new NpcConfigData();
         broker.id = "intel_broker";
-        broker.name = "黑市线人";
-        broker.subtitle = "出售动态局势情报";
+        broker.name = SreI18n.tr("sre.auto.187e26cd783f");
+        broker.subtitle = SreI18n.tr("sre.auto.088a8480fa29");
         broker.nameColor = "#E0AD5B";
         broker.interactMode = "MODULE_SERVICE";
         broker.equipment.put("mainhand", new NpcItemSpec("minecraft:spyglass", 1));
@@ -272,8 +273,8 @@ public final class NpcPresetManager {
         // 7. 雇佣随行保镖
         NpcConfigData bodyguard = new NpcConfigData();
         bodyguard.id = "hired_bodyguard";
-        bodyguard.name = "铁卫保镖";
-        bodyguard.subtitle = "付费贴身护卫";
+        bodyguard.name = SreI18n.tr("sre.auto.b3f855e28f5b");
+        bodyguard.subtitle = SreI18n.tr("sre.auto.9d02b1e7adad");
         bodyguard.nameColor = "#5EB7D8";
         bodyguard.killable = true;
         bodyguard.maxHealth = 45.0;
@@ -295,8 +296,8 @@ public final class NpcPresetManager {
         // 8. 电力抢修员
         NpcConfigData tech = new NpcConfigData();
         tech.id = "power_technician";
-        tech.name = "列车电工";
-        tech.subtitle = "停电抢修与应急照明";
+        tech.name = SreI18n.tr("sre.auto.e96b893e2b82");
+        tech.subtitle = SreI18n.tr("sre.auto.667d79523786");
         tech.nameColor = "#F0C878";
         tech.interactMode = "MODULE_SERVICE";
         tech.equipment.put("mainhand", new NpcItemSpec("minecraft:lantern", 1));
@@ -314,8 +315,8 @@ public final class NpcPresetManager {
         // 9. 幸运荷官
         NpcConfigData gambler = new NpcConfigData();
         gambler.id = "lucky_gambler";
-        gambler.name = "列车荷官";
-        gambler.subtitle = "幸运轮盘盲盒";
+        gambler.name = SreI18n.tr("sre.auto.57d2f37780db");
+        gambler.subtitle = SreI18n.tr("sre.auto.89baab07d57c");
         gambler.nameColor = "#FF88D1";
         gambler.interactMode = "MODULE_SERVICE";
         gambler.equipment.put("mainhand", new NpcItemSpec("minecraft:emerald", 1));
@@ -333,8 +334,8 @@ public final class NpcPresetManager {
         // 10. 列车法医
         NpcConfigData coroner = new NpcConfigData();
         coroner.id = "forensic_coroner";
-        coroner.name = "列车法医";
-        coroner.subtitle = "死因尸检与毒理筛查";
+        coroner.name = SreI18n.tr("sre.auto.5cd3a55e95e5");
+        coroner.subtitle = SreI18n.tr("sre.auto.a0f80e5ffc79");
         coroner.nameColor = "#C78CFF";
         coroner.interactMode = "MODULE_SERVICE";
         coroner.equipment.put("mainhand", new NpcItemSpec("minecraft:shears", 1));
@@ -350,8 +351,8 @@ public final class NpcPresetManager {
         // 11. 列车乘务长
         NpcConfigData conductor = new NpcConfigData();
         conductor.id = "train_conductor";
-        conductor.name = "列车乘务长";
-        conductor.subtitle = "车厢门控与任务调配";
+        conductor.name = SreI18n.tr("sre.auto.96ddd8d23549");
+        conductor.subtitle = SreI18n.tr("sre.auto.7afb5dcf1986");
         conductor.nameColor = "#D9A441";
         conductor.interactMode = "MODULE_SERVICE";
         conductor.equipment.put("mainhand", new NpcItemSpec("minecraft:compass", 1));
@@ -367,8 +368,8 @@ public final class NpcPresetManager {
         // 12. 餐车调酒师
         NpcConfigData bartender = new NpcConfigData();
         bartender.id = "dining_bartender";
-        bartender.name = "餐车调酒师";
-        bartender.subtitle = "特调饮品与吧台社交";
+        bartender.name = SreI18n.tr("sre.auto.1ddb004d67c9");
+        bartender.subtitle = SreI18n.tr("sre.auto.7eea9d300106");
         bartender.nameColor = "#FF9E7D";
         bartender.interactMode = "MODULE_SERVICE";
         bartender.equipment.put("mainhand", new NpcItemSpec("minecraft:glass_bottle", 1));
@@ -383,8 +384,8 @@ public final class NpcPresetManager {
         // 13. 巡查委托官
         NpcConfigData bounty = new NpcConfigData();
         bounty.id = "bounty_officer";
-        bounty.name = "列车委托官";
-        bounty.subtitle = "限时巡查悬赏令";
+        bounty.name = SreI18n.tr("sre.auto.ce1b5e9208e0");
+        bounty.subtitle = SreI18n.tr("sre.auto.4b58897a7c39");
         bounty.nameColor = "#72C17B";
         bounty.interactMode = "MODULE_SERVICE";
         bounty.equipment.put("mainhand", new NpcItemSpec("minecraft:writable_book", 1));
@@ -400,8 +401,8 @@ public final class NpcPresetManager {
         // 14. 安检监控岗
         NpcConfigData surv = new NpcConfigData();
         surv.id = "security_checkpoint";
-        surv.name = "安检监控官";
-        surv.subtitle = "通行日志与金属侦测";
+        surv.name = SreI18n.tr("sre.auto.50264457c0ca");
+        surv.subtitle = SreI18n.tr("sre.auto.9f35484615a7");
         surv.nameColor = "#E0AD5B";
         surv.interactMode = "MODULE_SERVICE";
         surv.equipment.put("mainhand", new NpcItemSpec("minecraft:spyglass", 1));

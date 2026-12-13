@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.map;
+import io.wifi.utils.SreI18n;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -10,9 +11,9 @@ import java.util.*;
 public record EchoMapPreviewPayload(ResourceLocation dimension,List<Entry> entries) implements CustomPacketPayload {
     public static final int MAX_ENTRIES=1536;
     public record Entry(String label,EchoMapConfig.Box box,int color) {
-        public Entry { if(label==null || label.length()>96) throw new IllegalArgumentException("预览标签过长"); }
+        public Entry { if(label==null || label.length()>96) throw new IllegalArgumentException(SreI18n.tr("sre.auto.883aa5fbdc5e")); }
     }
-    public EchoMapPreviewPayload { entries=List.copyOf(entries); if(entries.size()>MAX_ENTRIES) throw new IllegalArgumentException("预览点位过多"); }
+    public EchoMapPreviewPayload { entries=List.copyOf(entries); if(entries.size()>MAX_ENTRIES) throw new IllegalArgumentException(SreI18n.tr("sre.auto.dff1adc62197")); }
     public static final Type<EchoMapPreviewPayload> ID=new Type<>(ResourceLocation.fromNamespaceAndPath("noellesroles","echo/map_preview"));
     public static final StreamCodec<RegistryFriendlyByteBuf,EchoMapPreviewPayload> CODEC=StreamCodec.of((buf,p) -> {
         buf.writeResourceLocation(p.dimension()); buf.writeVarInt(p.entries().size());
@@ -23,14 +24,14 @@ public record EchoMapPreviewPayload(ResourceLocation dimension,List<Entry> entri
         }
     },buf -> {
         var dimension=buf.readResourceLocation(); int size=buf.readVarInt();
-        if(size<0 || size>MAX_ENTRIES) throw new IllegalArgumentException("预览点位过多");
+        if(size<0 || size>MAX_ENTRIES) throw new IllegalArgumentException(SreI18n.tr("sre.auto.dff1adc62197"));
         var entries=new ArrayList<Entry>(size);
         for(int n=0;n<size;n++) entries.add(new Entry(buf.readUtf(96),new EchoMapConfig.Box(buf.readDouble(),buf.readDouble(),buf.readDouble(),buf.readDouble(),buf.readDouble(),buf.readDouble()),buf.readInt()));
         return new EchoMapPreviewPayload(dimension,entries);
     });
     @Override public Type<? extends CustomPacketPayload> type() { return ID; }
     public static EchoMapPreviewPayload from(ResourceLocation dimension,EchoMapConfig map) {
-        if(!map.coordinateSpace().equals("world")) throw new IllegalArgumentException("预览需要已平移的实战坐标");
+        if(!map.coordinateSpace().equals("world")) throw new IllegalArgumentException(SreI18n.tr("sre.auto.b9abee64fdd5"));
         var entries=new ArrayList<Entry>();
         spawns(entries,"carrier",map.carrierSpawns(),0x65D5D0); spawns(entries,"interceptor",map.interceptorSpawns(),0xE77B7B); spawns(entries,"broker",map.brokerSpawns(),0xD4AF37);
         point(entries,"spectator",map.spectatorPos().pos(),0xAAAAAA);

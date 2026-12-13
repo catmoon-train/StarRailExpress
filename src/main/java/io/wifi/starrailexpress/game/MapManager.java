@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.game;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.*;
 import io.wifi.starrailexpress.SRE;
@@ -92,7 +93,7 @@ public class MapManager {
             throws IOException {
         Path mapConfigPath = resolveMapConfigPath(serverWorld, mapName);
         if (!Files.isRegularFile(mapConfigPath)) {
-            throw new IOException("地图配置不存在: " + mapName);
+            throw new IOException(SreI18n.tr("sre.auto.8d1238bf0637") + mapName);
         }
         JsonObject root;
         try (FileReader reader = new FileReader(mapConfigPath.toFile(), StandardCharsets.UTF_8)) {
@@ -932,11 +933,11 @@ public class MapManager {
             Files.createDirectories(importsDir);
             Path source = importsDir.resolve(safeFilename).normalize();
             if (!source.startsWith(importsDir) || !Files.isRegularFile(source)) {
-                return ImportResult.failure("导入文件不存在: map_imports/" + safeFilename);
+                return ImportResult.failure(SreI18n.tr("sre.auto.88cb2a1fcf2f") + safeFilename);
             }
             long size = Files.size(source);
             if (size <= 0L || size > MAX_IMPORTED_MAP_BYTES) {
-                return ImportResult.failure("地图配置必须小于 8 MiB 且不能为空");
+                return ImportResult.failure(SreI18n.tr("sre.auto.403208a36815"));
             }
 
             JsonElement parsed;
@@ -944,7 +945,7 @@ public class MapManager {
                 parsed = JsonParser.parseReader(reader);
             }
             if (!parsed.isJsonObject()) {
-                return ImportResult.failure("地图配置根节点必须是 JSON 对象");
+                return ImportResult.failure(SreI18n.tr("sre.auto.b185485cf44f"));
             }
             String validationError = validateImportedMapObject(parsed.getAsJsonObject());
             if (validationError != null) {
@@ -953,7 +954,7 @@ public class MapManager {
 
             Path target = resolveMapConfigPath(serverWorld, mapName);
             if (Files.exists(target) && !overwrite) {
-                return ImportResult.failure("目标地图已存在，请使用覆盖导入");
+                return ImportResult.failure(SreI18n.tr("sre.auto.924d3de0a299"));
             }
             Files.createDirectories(target.getParent());
             Path temp = target.resolveSibling(target.getFileName() + ".import.tmp");
@@ -963,11 +964,11 @@ public class MapManager {
             String normalizedName = normalizedMapName(mapName);
             boolean loaded = loadMap(serverWorld, normalizedName);
             return new ImportResult(true, loaded, loaded
-                    ? "已导入并载入地图 " + normalizedName
-                    : "配置已导入，但载入失败，请检查必需字段");
+                    ? SreI18n.tr("sre.auto.c561ead19889") + normalizedName
+                    : SreI18n.tr("sre.auto.be8a747e022a"));
         } catch (Exception e) {
             SRE.LOGGER.error("Failed to import map config {} as {}", filename, mapName, e);
-            return ImportResult.failure("导入失败: " + e.getMessage());
+            return ImportResult.failure(SreI18n.tr("sre.auto.45332d135f83") + e.getMessage());
         }
     }
 
@@ -988,40 +989,40 @@ public class MapManager {
         Files.createDirectories(mapsDir);
         Path target = mapsDir.resolve(normalizedMapName(mapName) + ".json").normalize();
         if (!target.startsWith(mapsDir)) {
-            throw new IOException("地图名称超出 train_maps 目录");
+            throw new IOException(SreI18n.tr("sre.auto.3b9509218b08"));
         }
         return target;
     }
 
     private static String normalizedMapName(String mapName) {
         if (mapName == null) {
-            throw new IllegalArgumentException("地图名称不能为空");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.4f2d7b588cd4"));
         }
         String value = mapName.trim().replace('\\', '/');
         if (value.endsWith(".json")) {
             value = value.substring(0, value.length() - 5);
         }
         if (value.isBlank() || value.length() > 128 || value.startsWith("/") || value.endsWith("/")) {
-            throw new IllegalArgumentException("地图名称为空、过长或格式无效");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.50932bd549f3"));
         }
         for (String segment : value.split("/", -1)) {
             if (segment.isBlank() || ".".equals(segment) || "..".equals(segment) || segment.contains(":")) {
-                throw new IllegalArgumentException("地图名称包含不安全的路径片段");
+                throw new IllegalArgumentException(SreI18n.tr("sre.auto.f8df3b95ebd1"));
             }
         }
         Path relative;
         try {
             relative = Path.of(value).normalize();
         } catch (Exception e) {
-            throw new IllegalArgumentException("地图名称包含无效字符", e);
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.a8e73b6cbf52"), e);
         }
         if (relative.isAbsolute() || relative.getNameCount() == 0) {
-            throw new IllegalArgumentException("地图名称必须是相对路径");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.5c5b21f71c3b"));
         }
         for (Path part : relative) {
             String segment = part.toString();
             if (segment.isBlank() || ".".equals(segment) || "..".equals(segment) || segment.contains(":")) {
-                throw new IllegalArgumentException("地图名称包含不安全的路径片段");
+                throw new IllegalArgumentException(SreI18n.tr("sre.auto.f8df3b95ebd1"));
             }
         }
         return relative.toString().replace(File.separatorChar, '/');
@@ -1029,7 +1030,7 @@ public class MapManager {
 
     private static String safeImportFilename(String filename) {
         if (filename == null || filename.isBlank()) {
-            throw new IllegalArgumentException("导入文件名不能为空");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.e848e42080e8"));
         }
         String value = filename.trim();
         if (!value.endsWith(".json")) {
@@ -1037,7 +1038,7 @@ public class MapManager {
         }
         Path name = Path.of(value).getFileName();
         if (!name.toString().equals(value) || value.contains("..")) {
-            throw new IllegalArgumentException("导入文件名不安全");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.bf6ad8d3bb78"));
         }
         return value;
     }
@@ -1049,7 +1050,7 @@ public class MapManager {
         };
         for (String key : requiredObjects) {
             if (!root.has(key) || !root.get(key).isJsonObject()) {
-                return "地图配置缺少必需对象: " + key;
+                return SreI18n.tr("sre.auto.1b01f0e64ce4") + key;
             }
         }
         return null;

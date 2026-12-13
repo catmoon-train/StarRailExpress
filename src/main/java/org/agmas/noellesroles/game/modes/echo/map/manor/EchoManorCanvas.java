@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.map.manor;
+import io.wifi.utils.SreI18n;
 
 import org.agmas.noellesroles.game.modes.echo.map.manor.EchoManorLayout.Kind;
 import org.agmas.noellesroles.game.modes.echo.map.manor.EchoManorLayout.Layout;
@@ -46,7 +47,7 @@ public final class EchoManorCanvas {
     /** 严格写入：坐标越界说明布局算错了，直接报错而不是静默吞掉。 */
     public void put(int x, int y, int z, Kind kind) {
         if (x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT || z < 0 || z >= DEPTH) {
-            throw new IllegalArgumentException("布局越界: " + x + "," + y + "," + z + " = " + kind);
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.59abc88ae671") + x + "," + y + "," + z + " = " + kind);
         }
         cells[Layout.index(x, y, z)] = (byte) kind.ordinal();
     }

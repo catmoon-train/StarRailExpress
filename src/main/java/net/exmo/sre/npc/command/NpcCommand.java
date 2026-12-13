@@ -1,4 +1,5 @@
 package net.exmo.sre.npc.command;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -99,7 +100,7 @@ public final class NpcCommand {
         var entry = PersistentNpcManager.createOrUpdate(
                 src.getServer(), null, sp.serverLevel().dimension(),
                 sp.position(), sp.getYRot(), cfg);
-        src.sendSuccess(() -> Component.literal("已创建大厅常驻 NPC [" + entry.id + "] " + entry.config.name)
+        src.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.1b8c862b1c0d") + entry.id + "] " + entry.config.name)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -122,7 +123,7 @@ public final class NpcCommand {
                 .min(Comparator.comparingDouble(e -> e.distanceToSqr(sp)))
                 .orElse(null);
         if (closest == null) {
-            src.sendFailure(Component.literal("附近 12 格内未找到 NPC"));
+            src.sendFailure(Component.literal(SreI18n.tr("sre.auto.c21f8091bc0e")));
             return 0;
         }
         NpcPayloads.sendOpenEntityEditor(sp, closest);
@@ -131,10 +132,10 @@ public final class NpcCommand {
 
     private static int removePersistent(CommandSourceStack src, String idOrName) {
         if (PersistentNpcManager.removeEntry(idOrName)) {
-            src.sendSuccess(() -> Component.literal("已移除常驻 NPC: " + idOrName).withStyle(ChatFormatting.YELLOW), true);
+            src.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.8700071e43cf") + idOrName).withStyle(ChatFormatting.YELLOW), true);
             return 1;
         }
-        src.sendFailure(Component.literal("未找到常驻 NPC: " + idOrName));
+        src.sendFailure(Component.literal(SreI18n.tr("sre.auto.6055e8f0f76f") + idOrName));
         return 0;
     }
 
@@ -142,17 +143,17 @@ public final class NpcCommand {
         if (!(src.getEntity() instanceof ServerPlayer sp)) return 0;
         var entry = PersistentNpcManager.findByIdOrName(idOrName);
         if (entry == null) {
-            src.sendFailure(Component.literal("未找到常驻 NPC: " + idOrName));
+            src.sendFailure(Component.literal(SreI18n.tr("sre.auto.6055e8f0f76f") + idOrName));
             return 0;
         }
         PersistentNpcManager.moveEntry(src.getServer(), entry.id, sp.serverLevel().dimension(), sp.position(), sp.getYRot());
-        src.sendSuccess(() -> Component.literal("已移动 NPC [" + entry.id + "] 到当前位置").withStyle(ChatFormatting.GREEN), true);
+        src.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.3438f711e53f") + entry.id + SreI18n.tr("sre.auto.9c0c61eabf3c")).withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
 
     private static int listNpcs(CommandSourceStack src) {
         var list = PersistentNpcManager.getAll();
-        src.sendSuccess(() -> Component.literal("=== 大厅常驻 NPC (" + list.size() + ") ===").withStyle(ChatFormatting.GOLD), false);
+        src.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.8f777dc0dca3") + list.size() + ") ===").withStyle(ChatFormatting.GOLD), false);
         for (var e : list) {
             src.sendSuccess(() -> Component.literal(String.format(" - [%s] %s (%s) @ %.1f, %.1f, %.1f",
                     e.id, e.config.name, e.dimension, e.x, e.y, e.z)).withStyle(ChatFormatting.GRAY), false);
@@ -166,18 +167,18 @@ public final class NpcCommand {
         if (src.getLevel() != null) {
             NpcRuntimeManager.respawnMapNpcs(src.getLevel());
         }
-        src.sendSuccess(() -> Component.literal("已重载常驻 NPC、预设模板与当前世界地图 NPC").withStyle(ChatFormatting.GREEN), true);
+        src.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.119b6eceffbc")).withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
 
     private static int listPresets(CommandSourceStack src) {
         var all = NpcPresetManager.getAll();
-        src.sendSuccess(() -> Component.literal("=== NPC 预设模板 (" + all.size() + ") ===").withStyle(ChatFormatting.GOLD), false);
+        src.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.386c8384f0c2") + all.size() + ") ===").withStyle(ChatFormatting.GOLD), false);
         all.forEach((id, cfg) -> {
             List<String> mods = NpcModuleRegistry.getEnabledIds(cfg);
-            String modDesc = mods.isEmpty() ? "无" : String.join(",", mods);
+            String modDesc = mods.isEmpty() ? SreI18n.tr("sre.auto.d81bb206a889") : String.join(",", mods);
             src.sendSuccess(() -> Component.literal(
-                    String.format(" - %s : %s (模型=%s, 交互=%s, 模块=[%s])", id, cfg.name, cfg.modelType, cfg.interactMode, modDesc))
+                    String.format(SreI18n.tr("sre.auto.5a0ab7bbd46b"), id, cfg.name, cfg.modelType, cfg.interactMode, modDesc))
                     .withStyle(ChatFormatting.GRAY), false);
         });
         return all.size();
@@ -185,7 +186,7 @@ public final class NpcCommand {
 
     private static int listModules(CommandSourceStack src) {
         var all = NpcModuleRegistry.getAll();
-        src.sendSuccess(() -> Component.literal("=== 已注册 NPC 模块 (" + all.size() + ") ===").withStyle(ChatFormatting.GOLD), false);
+        src.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.17d307cc2b4e") + all.size() + ") ===").withStyle(ChatFormatting.GOLD), false);
         all.values().forEach(m -> src.sendSuccess(() -> Component.literal(
                 String.format(" - %s : %s", m.id(), m.displayName())).withStyle(ChatFormatting.GRAY), false));
         return all.size();
@@ -199,16 +200,16 @@ public final class NpcCommand {
                 .min(Comparator.comparingDouble(e -> e.distanceToSqr(sp)))
                 .orElse(null);
         if (closest == null) {
-            src.sendFailure(Component.literal("附近 12 格内未找到 NPC"));
+            src.sendFailure(Component.literal(SreI18n.tr("sre.auto.c21f8091bc0e")));
             return 0;
         }
         String cleanId = NpcPresetManager.sanitizeId(rawId);
         if (NpcPresetManager.savePreset(src.getServer(), cleanId, closest.getConfig())) {
-            src.sendSuccess(() -> Component.literal("已将 NPC [" + closest.getNpcName() + "] 保存为预设: " + cleanId)
+            src.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.e72354d17c9b") + closest.getNpcName() + SreI18n.tr("sre.auto.eae85c034811") + cleanId)
                     .withStyle(ChatFormatting.GREEN), true);
             return 1;
         }
-        src.sendFailure(Component.literal("预设保存失败: " + rawId));
+        src.sendFailure(Component.literal(SreI18n.tr("sre.auto.6967a1e44aaa") + rawId));
         return 0;
     }
 
@@ -216,7 +217,7 @@ public final class NpcCommand {
         if (!(src.getEntity() instanceof ServerPlayer sp)) return 0;
         NpcConfigData preset = NpcPresetManager.get(presetId);
         if (preset == null) {
-            src.sendFailure(Component.literal("未找到预设: " + presetId));
+            src.sendFailure(Component.literal(SreI18n.tr("sre.auto.79f214463a64") + presetId));
             return 0;
         }
         NpcConfigData cfg = preset.copy();
@@ -229,7 +230,7 @@ public final class NpcCommand {
         var entry = PersistentNpcManager.createOrUpdate(
                 src.getServer(), null, sp.serverLevel().dimension(),
                 sp.position(), sp.getYRot(), cfg);
-        src.sendSuccess(() -> Component.literal("已按预设 [" + presetId + "] 创建常驻 NPC [" + entry.id + "] " + entry.config.name)
+        src.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.e8389222f463") + presetId + SreI18n.tr("sre.auto.4e82d7f1db1e") + entry.id + "] " + entry.config.name)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -239,7 +240,7 @@ public final class NpcCommand {
         sp.getInventory().add(new ItemStack(SREBlocks.NPC_SPAWN_BLOCK.asItem()));
         sp.getInventory().add(new ItemStack(DevItems.NPC_TOOL));
         sp.getInventory().add(new ItemStack(DevItems.DIALOGUE_TOOL));
-        src.sendSuccess(() -> Component.literal("已发放 NPC 生成方块、NPC 配置棒与对话编辑器工具").withStyle(ChatFormatting.GREEN), false);
+        src.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.04e46ee65f59")).withStyle(ChatFormatting.GREEN), false);
         return 1;
     }
 }

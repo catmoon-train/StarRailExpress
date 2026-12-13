@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.map;
+import io.wifi.utils.SreI18n;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +26,7 @@ public final class EchoChunkPreparation implements AutoCloseable {
         int minX=(int)Math.floor((area.minX()-2)/16), maxX=(int)Math.floor((Math.ceil(area.maxX())+1)/16);
         int minZ=(int)Math.floor((area.minZ()-2)/16), maxZ=(int)Math.floor((Math.ceil(area.maxZ())+1)/16);
         long size=(long)(maxX-minX+1)*(maxZ-minZ+1);
-        if(size<=0 || size>MAX_CHUNKS) throw new IllegalArgumentException("playArea区块计划超过"+MAX_CHUNKS+"，请缩小实战范围");
+        if(size<=0 || size>MAX_CHUNKS) throw new IllegalArgumentException(SreI18n.tr("sre.auto.d57f3b22f5b3")+MAX_CHUNKS+SreI18n.tr("sre.auto.301e043498df"));
         List<Chunk> result=new ArrayList<>((int)size);
         for(int x=minX;x<=maxX;x++) for(int z=minZ;z<=maxZ;z++) result.add(new Chunk(x,z));
         return List.copyOf(result);
@@ -34,9 +35,9 @@ public final class EchoChunkPreparation implements AutoCloseable {
         this.plan=plan(area); this.access=access; started=now;
     }
     public boolean advance(long now) {
-        if(closed) throw new IllegalStateException("区块租约已关闭");
+        if(closed) throw new IllegalStateException(SreI18n.tr("sre.auto.a483d2498f90"));
         if(ready) return true;
-        if(now<started || now-started>=LOAD_TTL) { close(); throw new IllegalStateException("区块准备超时"); }
+        if(now<started || now-started>=LOAD_TTL) { close(); throw new IllegalStateException(SreI18n.tr("sre.auto.bbf6ca4d1efe")); }
         try {
             loaded=0;
             for(var chunk:held) if(access.loaded(chunk)) loaded++;

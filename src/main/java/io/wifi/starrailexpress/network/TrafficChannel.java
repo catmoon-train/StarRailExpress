@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.network;
+import io.wifi.utils.SreI18n;
 
 /**
  * 网络统计里除 Minecraft 数据包之外的两条通道，服务端与客户端命令共用这里的开关与取值逻辑，
@@ -84,11 +85,11 @@ public enum TrafficChannel {
     public String scopeNote(boolean serverSide) {
         if (this == HTTP) {
             return serverSide
-                    ? "覆盖: SyncRequests 接口（玩家数据、赞助者名单）与服务端语言文件下载"
-                    : "覆盖: 场景资源下载";
+                    ? SreI18n.tr("sre.auto.97197176c727")
+                    : SreI18n.tr("sre.auto.eebdbde37485");
         }
         return serverSide
-                ? "覆盖: MySQL 玩家数据同步与全局战绩读写"
-                : "SQL 只在服务端发生，客户端侧通常没有数据";
+                ? SreI18n.tr("sre.auto.00a5af43c33d")
+                : SreI18n.tr("sre.auto.a394337bdda1");
     }
 }

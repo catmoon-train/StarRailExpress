@@ -1,4 +1,5 @@
 package net.exmo.sre.npc.patch;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.cca.SREArmorPlayerComponent;
 import io.wifi.starrailexpress.cca.SREPlayerMoodComponent;
@@ -32,7 +33,7 @@ public final class EscortModule implements NpcModule {
 
     @Override
     public String displayName() {
-        return "随行保镖";
+        return SreI18n.tr("sre.auto.87921bd2f1a1");
     }
 
     @Override
@@ -68,7 +69,7 @@ public final class EscortModule implements NpcModule {
             if (cfg.escort.restCooldownSeconds > 0) {
                 npc.setGlobalCooldown(GLOBAL_REST_KEY, level.getGameTime() + cfg.escort.restCooldownSeconds * 20L);
             }
-            npc.setChatterBubble("护卫契约已结束。", 60);
+            npc.setChatterBubble(SreI18n.tr("sre.auto.b932a51f6572"), 60);
             return;
         }
 
@@ -111,8 +112,8 @@ public final class EscortModule implements NpcModule {
                 npc.playSound(SoundEvents.IRON_GOLEM_HURT, 0.7F, 1.3F);
                 threat.addEffect(new MobEffectInstance(MobEffects.GLOWING, 80, 0, false, true));
                 threat.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1, false, true));
-                npc.setChatterBubble("退后！离我的雇主远点！", 60);
-                owner.displayClientMessage(Component.literal("【保镖预警】发现持械可疑人员靠近！")
+                npc.setChatterBubble(SreI18n.tr("sre.auto.2f42ab34ed5e"), 60);
+                owner.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.96702df5023f"))
                         .withStyle(ChatFormatting.RED), true);
                 if (cfg.guard.enabled) {
                     GuardPatch.engageTarget(npc, threat, cfg);
@@ -127,12 +128,12 @@ public final class EscortModule implements NpcModule {
         if (npc.isEscorting()) {
             int remSec = Math.max(1, (npc.getEscortTicksRemaining() + 19) / 20);
             if (player.getUUID().equals(npc.getEscortOwnerUuid())) {
-                notes.add("当前正在为您提供贴身护卫（剩余约 " + remSec + " 秒）。");
+                notes.add(SreI18n.tr("sre.auto.42703f3a59a6") + remSec + SreI18n.tr("sre.auto.eb4795615c3c"));
             } else {
-                notes.add("当前正受雇护卫其他乘客（约 " + remSec + " 秒后空闲）。");
+                notes.add(SreI18n.tr("sre.auto.c65f02ef37a7") + remSec + SreI18n.tr("sre.auto.375f5928f53b"));
             }
         } else {
-            notes.add("可雇佣为贴身保镖，提供跟随警戒与持械威胁预警。");
+            notes.add(SreI18n.tr("sre.auto.6af6cceb2a94"));
         }
     }
 
@@ -142,14 +143,14 @@ public final class EscortModule implements NpcModule {
         if (npc.isEscorting()) {
             if (player.getUUID().equals(npc.getEscortOwnerUuid())) {
                 ChatDialogueData.DialogueChoice dismiss = new ChatDialogueData.DialogueChoice();
-                dismiss.text = "提前解除当前保镖契约";
+                dismiss.text = SreI18n.tr("sre.auto.b32e9eed7a75");
                 dismiss.costCoins = 0;
                 dismiss.actionType = "DISMISS_ESCORT";
                 dismiss.nextLine = 0;
                 out.add(dismiss);
             } else {
                 ChatDialogueData.DialogueChoice busy = new ChatDialogueData.DialogueChoice();
-                busy.text = "雇佣随行保镖（" + cfg.durationSeconds + "秒）";
+                busy.text = SreI18n.tr("sre.auto.9eee5e810b66") + cfg.durationSeconds + SreI18n.tr("sre.auto.585d9c5a96a3");
                 busy.costCoins = cfg.hireCostCoins;
                 busy.actionType = "HIRE_ESCORT";
                 busy.nextLine = 0;
@@ -159,32 +160,32 @@ public final class EscortModule implements NpcModule {
         }
 
         ChatDialogueData.DialogueChoice hire = new ChatDialogueData.DialogueChoice();
-        hire.text = "雇佣随行保镖（" + cfg.durationSeconds + "秒贴身护卫" + (cfg.grantHireShield ? "+护盾" : "") + "）";
+        hire.text = SreI18n.tr("sre.auto.9eee5e810b66") + cfg.durationSeconds + SreI18n.tr("sre.auto.7e47cef900b9") + (cfg.grantHireShield ? SreI18n.tr("sre.auto.dcdcb68cd6d5") : "") + "）";
         hire.costCoins = cfg.hireCostCoins;
         hire.actionType = "HIRE_ESCORT";
         hire.nextLine = 0;
-        hire.failLine = "无法雇佣保镖！";
+        hire.failLine = SreI18n.tr("sre.auto.8349be9cd8b4");
         out.add(hire);
     }
 
     @Override
     public ActionCheck checkAction(SreNpcEntity npc, ServerPlayer player, String actionType, String actionArg) {
         NpcConfigData.EscortModuleConfig cfg = npc.getConfig().escort;
-        if (!cfg.enabled) return new ActionCheck(false, "模块未启用");
+        if (!cfg.enabled) return new ActionCheck(false, SreI18n.tr("sre.auto.ec27e8b36fcc"));
         if ("HIRE_ESCORT".equals(actionType)) {
             if (npc.isEscorting()) {
-                return new ActionCheck(false, "护卫执勤中");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.6a31ea568526"));
             }
             long now = player.serverLevel().getGameTime();
             long rem = npc.getGlobalCooldownRemainingTicks(GLOBAL_REST_KEY, now);
             if (rem > 0) {
-                return new ActionCheck(false, "保镖休整中 " + ((rem + 19) / 20) + "s");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.59b23e8cb735") + ((rem + 19) / 20) + "s");
             }
             return ActionCheck.OK;
         }
         if ("DISMISS_ESCORT".equals(actionType)) {
             if (!npc.isEscorting() || !player.getUUID().equals(npc.getEscortOwnerUuid())) {
-                return new ActionCheck(false, "非当前雇主");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.19359bcfe877"));
             }
             return ActionCheck.OK;
         }
@@ -203,9 +204,9 @@ public final class EscortModule implements NpcModule {
             if (cfg.grantHireShield) {
                 SREArmorPlayerComponent.KEY.get(player).addTimedArmor(1, cfg.durationSeconds * 20, true, false);
             }
-            player.displayClientMessage(Component.literal("已雇佣【" + npc.getConfig().name + "】护卫 "
-                    + cfg.durationSeconds + " 秒！").withStyle(ChatFormatting.GREEN), true);
-            npc.setChatterBubble("契约成立，我会保护您的安全！", 60);
+            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.4ea98f8b39e3") + npc.getConfig().name + SreI18n.tr("sre.auto.028ffa7d513f")
+                    + cfg.durationSeconds + SreI18n.tr("sre.auto.0081e2f83119")).withStyle(ChatFormatting.GREEN), true);
+            npc.setChatterBubble(SreI18n.tr("sre.auto.50d0e2c7db03"), 60);
             return true;
         }
 
@@ -215,8 +216,8 @@ public final class EscortModule implements NpcModule {
             if (cfg.restCooldownSeconds > 0) {
                 npc.setGlobalCooldown(GLOBAL_REST_KEY, player.serverLevel().getGameTime() + cfg.restCooldownSeconds * 20L);
             }
-            player.displayClientMessage(Component.literal("已解除保镖契约。").withStyle(ChatFormatting.YELLOW), true);
-            npc.setChatterBubble("明白，随时听候差遣。", 60);
+            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.fcd9e0dbeb3e")).withStyle(ChatFormatting.YELLOW), true);
+            npc.setChatterBubble(SreI18n.tr("sre.auto.501225fabf76"), 60);
             return true;
         }
 

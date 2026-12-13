@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.role_data.killer;
+import io.wifi.utils.SreI18n;
 import io.wifi.starrailexpress.api.data.RoleDataContext;
 import io.wifi.starrailexpress.api.impl.SimpleRoleData;
 import org.agmas.noellesroles.ConfigWorldComponent;
@@ -345,7 +346,7 @@ public class ImitatorRoleData extends SimpleRoleData {
             if (isCopyMode) {
                 int cd = copyActionCooldown;
                 String cdStr = cd > 0 ? " (" + ((cd + 19) / 20) + "s CD)" : "";
-                sp.displayClientMessage(Component.literal("【复制模式" + cdStr + "】瞄准玩家按G复制能力")
+                sp.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.9552f688e619") + cdStr + SreI18n.tr("sre.auto.ed13cbcc9de1"))
                         .withStyle(cd > 0 ? ChatFormatting.RED : ChatFormatting.YELLOW), true);
             } else if (useTemp && tempCopiedRoleId != null) {
                 int cd = tempSkillCooldown;

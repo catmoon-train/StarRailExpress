@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.state;
+import io.wifi.utils.SreI18n;
 
 import java.util.Locale;
 import java.util.Objects;
@@ -29,7 +30,7 @@ public record EchoMachineView(int x, int y, int z, Type type, String id, Status 
         if (Math.abs((long) x) > 30000000 || Math.abs((long) z) > 30000000 || y < -2048 || y > 2048
                 || id.length() > 64 || amount < 0 || required < 0 || amount > required || required > 64
                 || progress < 0 || progress > 1000 || remaining < 0 || remaining > 720000)
-            throw new IllegalArgumentException("无效近距机器投影");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.1c9149adbc77"));
     }
     /** 倒计时只作显示，不在本地把等待状态改成成功或可用。 */
     public long seconds(int age, boolean paused) {

@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.game.modes.doors;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.cca.SREArmorPlayerComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
@@ -193,7 +194,7 @@ public final class DoorCombatManager {
                 }
             }
         }
-        String attackerName = attacker != null ? attacker.getName().getString() : "神圣光芒";
+        String attackerName = attacker != null ? attacker.getName().getString() : SreI18n.tr("sre.auto.cdb66b35d449");
         Component notice = Component.translatable("message.sre.door_mode.core_broken",
                 attackerName, killer.getName(), remain).withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD);
         for (ServerPlayer p : level.players()) {

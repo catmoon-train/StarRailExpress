@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.action;
+import io.wifi.utils.SreI18n;
 
 import java.util.*;
 import java.util.function.Predicate;
@@ -19,10 +20,10 @@ public final class EchoActionService {
     public Optional<Action> request(UUID player, String target, int duration, long now,
                                      double x, double z, boolean exclusive) {
         Objects.requireNonNull(player); Objects.requireNonNull(target);
-        if (duration<1 || now<0 || !Double.isFinite(x) || !Double.isFinite(z)) throw new IllegalArgumentException("无效引导");
+        if (duration<1 || now<0 || !Double.isFinite(x) || !Double.isFinite(z)) throw new IllegalArgumentException(SreI18n.tr("sre.auto.2ec71f2804d6"));
         Lease existing=players.get(player);
         if(existing!=null && existing.action.target().equals(target)) {
-            if(now<existing.renewedAt) throw new IllegalArgumentException("时钟倒退");
+            if(now<existing.renewedAt) throw new IllegalArgumentException(SreI18n.tr("sre.auto.2b34ee302993"));
             existing.renewedAt=now;
             return Optional.of(existing.action);
         }

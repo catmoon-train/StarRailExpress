@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.game.presets;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -228,7 +229,7 @@ public class Preset {
                 descriptions.put(entry.getKey(), entry.getValue().getDescription());
             }
             for (Map.Entry<String, Preset> entry : customPresets.entrySet()) {
-                descriptions.put(entry.getKey() + " (自定义)", entry.getValue().getDescription());
+                descriptions.put(entry.getKey() + SreI18n.tr("sre.auto.a4235cf2bd74"), entry.getValue().getDescription());
             }
             return descriptions;
         }

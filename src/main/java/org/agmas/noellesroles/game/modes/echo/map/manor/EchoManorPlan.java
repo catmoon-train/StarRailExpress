@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.map.manor;
+import io.wifi.utils.SreI18n;
 
 import org.agmas.noellesroles.game.modes.echo.rules.EchoRosterPolicy;
 import org.agmas.noellesroles.game.modes.echo.map.EchoMapConfig;
@@ -53,7 +54,7 @@ public final class EchoManorPlan {
     /** 控制台高度与真实 part=0 同源，不能继续沿用旧嵌墙面板的 y=5。 */
     private static EchoMapConfig.Vec machineRoot(Base base, Layout layout, int x, int z) {
         var cell = layout.machineAt(x, EchoManorLayout.FEET_Y, z);
-        if (cell == null || cell.part() != 0) throw new IllegalArgumentException("缺少机器根点: " + x + "," + z);
+        if (cell == null || cell.part() != 0) throw new IllegalArgumentException(SreI18n.tr("sre.auto.4801ba90f291") + x + "," + z);
         return vecAt(base, x, cell.machine().root().y(), z);
     }
 

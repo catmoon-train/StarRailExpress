@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.objective;
+import io.wifi.utils.SreI18n;
 
 import org.agmas.noellesroles.game.modes.echo.rules.EchoRuleConfig;
 
@@ -19,7 +20,7 @@ public final class EchoBeaconState {
     private int delivered;
     private long work,stalledUntil;
     public EchoBeaconState() { this(EchoRuleConfig.DEFAULT.beacon()); }
-    public EchoBeaconState(EchoRuleConfig.Beacon rules) { this.rules=java.util.Objects.requireNonNull(rules); full=rules.chargeTicks()*SCALE; if(full<=0) throw new IllegalArgumentException("充能时长必须大于0"); }
+    public EchoBeaconState(EchoRuleConfig.Beacon rules) { this.rules=java.util.Objects.requireNonNull(rules); full=rules.chargeTicks()*SCALE; if(full<=0) throw new IllegalArgumentException(SreI18n.tr("sre.auto.1d607f6430c7")); }
     public int delivered() { return delivered; }
     public int requiredCrystals() { return rules.requiredCrystals(); }
     public int progressPermille() { return (int)(work*1000/full); }
@@ -32,7 +33,7 @@ public final class EchoBeaconState {
     /** 投一枚晶体；已满料或已启动时返回 false 且不改状态。 */
     public boolean submit() { if(!canSubmit()) return false; delivered++; return true; }
     public boolean tick(long now,int escorts) {
-        if(escorts<0) throw new IllegalArgumentException("护送人数不能为负");
+        if(escorts<0) throw new IllegalArgumentException(SreI18n.tr("sre.auto.024e9e1cfb24"));
         if(canSubmit() || active() || now<stalledUntil) return false;
         work=Math.min(full,work+SCALE+Math.round(rules.escortBonus()*SCALE)*Math.min(rules.maxEscorts(),escorts));
         return active();

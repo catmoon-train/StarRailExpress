@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.client;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.cca.SREPlayerPsychoComponent;
 import io.wifi.starrailexpress.game.GameConstants;
@@ -30,7 +31,7 @@ public class StatusInit {
     public static Map<String, StatusBar> statusBars = new HashMap<>();
 
    static {
-       statusBars.put("Psycho", new StatusBar("Psycho", "\u00a76狂暴模式", () -> {
+       statusBars.put("Psycho", new StatusBar("Psycho", SreI18n.tr("sre.auto.ddb3fa7df5d3"), () -> {
            final var playerPsychoComponent = SREPlayerPsychoComponent.KEY.get(Minecraft.getInstance().player);
            if (playerPsychoComponent == null){
                return 0.0f;

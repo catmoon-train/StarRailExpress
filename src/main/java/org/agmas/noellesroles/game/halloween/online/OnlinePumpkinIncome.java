@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.halloween.online;
+import io.wifi.utils.SreI18n;
 
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -121,7 +122,7 @@ public final class OnlinePumpkinIncome {
         long now = System.currentTimeMillis();
         if (now - lastMalformedWarning >= 60_000) {
             lastMalformedWarning = now;
-            LoggerFactory.getLogger(OnlinePumpkinIncome.class).error("[HalloweenOnline] 南瓜收益凭据损坏；保留原始物品供恢复，不会当作已写盘。");
+            LoggerFactory.getLogger(OnlinePumpkinIncome.class).error(SreI18n.tr("sre.auto.ceae85f3995c"));
         }
     }
 }

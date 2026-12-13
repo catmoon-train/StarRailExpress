@@ -1,10 +1,11 @@
 package org.agmas.noellesroles.game.modes.echo.objective;
+import io.wifi.utils.SreI18n;
 
 /** 核心门和撤离门分开计时；过载为整个截流阵营共享一次。 */
 public final class EchoGateState {
     private final int overloadTicks;
     public EchoGateState() { this(600); }
-    public EchoGateState(int overloadTicks) { if(overloadTicks<=0) throw new IllegalArgumentException("过载时长必须大于0"); this.overloadTicks=overloadTicks; }
+    public EchoGateState(int overloadTicks) { if(overloadTicks<=0) throw new IllegalArgumentException(SreI18n.tr("sre.auto.7dc4f77ebcf1")); this.overloadTicks=overloadTicks; }
     private long coreOpenUntil, evacuationClosedUntil;
     private boolean evacuating, overloadUsed;
     public boolean coreOpen(long now) { return evacuating || now<coreOpenUntil; }

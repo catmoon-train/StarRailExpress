@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.network.packet;
+import io.wifi.utils.SreI18n;
 
 import io.netty.handler.codec.DecoderException;
 import io.wifi.starrailexpress.SRE;
@@ -106,7 +107,7 @@ public record CustomParticleS2CPayload(List<Entry> entries) implements CustomPac
     private static CustomParticleS2CPayload read(FriendlyByteBuf buf) {
         int count = buf.readVarInt();
         if (count < 0 || count > MAX_ENTRIES) {
-            throw new DecoderException("custom_particle_s2c: entries=" + count + " 超出 0.." + MAX_ENTRIES);
+            throw new DecoderException("custom_particle_s2c: entries=" + count + SreI18n.tr("sre.auto.0f4fb67c1abe") + MAX_ENTRIES);
         }
         List<Entry> entries = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
@@ -117,7 +118,7 @@ public record CustomParticleS2CPayload(List<Entry> entries) implements CustomPac
             int durationTicks = buf.readVarInt();
             int paramCount = buf.readUnsignedByte();
             if (paramCount > MAX_PARAMS) {
-                throw new DecoderException("custom_particle_s2c: params=" + paramCount + " 超出 0.." + MAX_PARAMS);
+                throw new DecoderException("custom_particle_s2c: params=" + paramCount + SreI18n.tr("sre.auto.0f4fb67c1abe") + MAX_PARAMS);
             }
             List<Float> params = paramCount == 0 ? List.of() : new ArrayList<>(paramCount);
             for (int j = 0; j < paramCount; j++) {

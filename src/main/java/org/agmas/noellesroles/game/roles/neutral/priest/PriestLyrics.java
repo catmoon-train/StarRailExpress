@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.roles.neutral.priest;
+import io.wifi.utils.SreI18n;
 
 /**
  * 神父咏诵台词。服务端按三种语言原文校验，避免只认翻译键。
@@ -8,39 +9,39 @@ public final class PriestLyrics {
     public static final int COUNT = 15;
 
     public static final String[] ZH = {
-            "螺旋阶梯",
-            "独角仙",
-            "废墟街道",
-            "无花果塔",
-            "独角仙",
-            "苦伤道",
-            "独角仙",
-            "特异点",
-            "乔托",
-            "天使",
-            "绣球花",
-            "独角仙",
-            "特异点",
-            "秘密皇帝",
-            "时间要开始加速了 made in heaven"
+            SreI18n.tr("sre.auto.9296508a5004"),
+            SreI18n.tr("sre.auto.88ad774da687"),
+            SreI18n.tr("sre.auto.1ddb855aa7f3"),
+            SreI18n.tr("sre.auto.4ce2b74eeac4"),
+            SreI18n.tr("sre.auto.88ad774da687"),
+            SreI18n.tr("sre.auto.b5436424ad7f"),
+            SreI18n.tr("sre.auto.88ad774da687"),
+            SreI18n.tr("sre.auto.e68d08c6d0d6"),
+            SreI18n.tr("sre.auto.f70dec073c9b"),
+            SreI18n.tr("sre.auto.6a11de827355"),
+            SreI18n.tr("sre.auto.62c8ff7d4f7d"),
+            SreI18n.tr("sre.auto.88ad774da687"),
+            SreI18n.tr("sre.auto.e68d08c6d0d6"),
+            SreI18n.tr("sre.auto.d04367b81aaf"),
+            SreI18n.tr("sre.auto.a3767a241329")
     };
 
     public static final String[] TW = {
-            "螺旋階梯",
-            "獨角仙",
-            "廢墟街道",
-            "無花果塔",
-            "獨角仙",
-            "苦傷道",
-            "獨角仙",
-            "特異點",
-            "喬托",
-            "天使",
-            "繡球花",
-            "獨角仙",
-            "特異點",
-            "秘密皇帝",
-            "時間要開始加速了 made in heaven"
+            SreI18n.tr("sre.auto.38286f93a361"),
+            SreI18n.tr("sre.auto.f635fac3c677"),
+            SreI18n.tr("sre.auto.de6e9a257abe"),
+            SreI18n.tr("sre.auto.6f41ffc1c17a"),
+            SreI18n.tr("sre.auto.f635fac3c677"),
+            SreI18n.tr("sre.auto.c134f4a97c6d"),
+            SreI18n.tr("sre.auto.f635fac3c677"),
+            SreI18n.tr("sre.auto.b76770e4409d"),
+            SreI18n.tr("sre.auto.aaf090851dba"),
+            SreI18n.tr("sre.auto.6a11de827355"),
+            SreI18n.tr("sre.auto.cc5cca4fcf5b"),
+            SreI18n.tr("sre.auto.f635fac3c677"),
+            SreI18n.tr("sre.auto.b76770e4409d"),
+            SreI18n.tr("sre.auto.d04367b81aaf"),
+            SreI18n.tr("sre.auto.403343a53335")
     };
 
     public static final String[] EN = {

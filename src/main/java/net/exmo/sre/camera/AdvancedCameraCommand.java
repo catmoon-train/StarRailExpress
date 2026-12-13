@@ -14,6 +14,7 @@
  */
 
 package net.exmo.sre.camera;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.JsonParseException;
 import com.mojang.brigadier.CommandDispatcher;
@@ -94,7 +95,7 @@ public final class AdvancedCameraCommand {
             PacketTracker.sendToClient(player, payload);
         }
         ctx.getSource().sendSuccess(
-                () -> Component.literal("已清除 " + targets.size() + " 名玩家的高级相机轨道。"), true);
+                () -> Component.literal(SreI18n.tr("sre.auto.77f774702a34") + targets.size() + SreI18n.tr("sre.auto.49a91bc2c8e8")), true);
         return targets.size();
     }
 
@@ -105,7 +106,7 @@ public final class AdvancedCameraCommand {
             sendIntro(player, durationTicks, distance, height);
         }
         ctx.getSource().sendSuccess(
-                () -> Component.literal("已向 " + targets.size() + " 名玩家播放开场镜头。"), true);
+                () -> Component.literal(SreI18n.tr("sre.auto.5a84bc94b6a6") + targets.size() + SreI18n.tr("sre.auto.42863d8ac52d")), true);
         return targets.size();
     }
 
@@ -117,7 +118,7 @@ public final class AdvancedCameraCommand {
         try {
             sequence = AdvancedCameraSequence.fromJson(json);
         } catch (JsonParseException e) {
-            ctx.getSource().sendFailure(Component.literal("轨道 JSON 非法：" + e.getMessage()));
+            ctx.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.0809f8c47c4f") + e.getMessage()));
             return 0;
         }
         AdvancedCameraPayload payload = AdvancedCameraPayload.play(sequence.toJson());
@@ -125,7 +126,7 @@ public final class AdvancedCameraCommand {
             PacketTracker.sendToClient(player, payload);
         }
         ctx.getSource().sendSuccess(
-                () -> Component.literal("已向 " + targets.size() + " 名玩家播放自定义轨道。"), true);
+                () -> Component.literal(SreI18n.tr("sre.auto.5a84bc94b6a6") + targets.size() + SreI18n.tr("sre.auto.4dbeead2362e")), true);
         return targets.size();
     }
 

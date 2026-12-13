@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.station.block;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.station.StationBlocks;
 import io.wifi.starrailexpress.station.gen.StationZone;
@@ -23,7 +24,7 @@ public class WarpPadBlockEntity extends BlockEntity {
     public static final int COLOR_SILVER = 2;
     public static final int COLOR_GOLD = 3;
 
-    private String targetLabel = "中央大厅";
+    private String targetLabel = SreI18n.tr("sre.auto.0b7262c696be");
     private int targetX = 0;
     private int targetY = 66;
     private int targetZ = 0;
@@ -41,7 +42,7 @@ public class WarpPadBlockEntity extends BlockEntity {
     }
 
     public void configureSingle(String targetLabel, BlockPos targetPos, float targetYaw, float radius, int colorMode) {
-        this.targetLabel = targetLabel != null ? targetLabel : "未知坐标";
+        this.targetLabel = targetLabel != null ? targetLabel : SreI18n.tr("sre.auto.9f10f69c231a");
         this.targetX = targetPos.getX();
         this.targetY = targetPos.getY();
         this.targetZ = targetPos.getZ();

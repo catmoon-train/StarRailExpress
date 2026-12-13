@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.command;
+import io.wifi.utils.SreI18n;
 
 import org.agmas.noellesroles.game.modes.echo.rules.EchoRosterPolicy;
 import org.agmas.noellesroles.game.modes.echo.map.EchoMapValidator;
@@ -36,15 +37,15 @@ public final class EchoMapTools {
     }
     private static ServerPlayer player(CommandSourceStack source) throws IOException {
         if(source.getEntity() instanceof ServerPlayer player) return player;
-        throw new IOException("此编辑操作只能由玩家执行");
+        throw new IOException(SreI18n.tr("sre.auto.6cff1486135b"));
     }
     private static void idle(ServerLevel level) throws IOException {
-        if(SREGameWorldComponent.KEY.get(level).getGameStatus()!=SREGameWorldComponent.GameStatus.INACTIVE) throw new IOException("仅允许在非对局、非准备阶段使用地图工具");
+        if(SREGameWorldComponent.KEY.get(level).getGameStatus()!=SREGameWorldComponent.GameStatus.INACTIVE) throw new IOException(SreI18n.tr("sre.auto.ddbbe09737f9"));
     }
     private static EchoMapEditState.Context context(ServerLevel level,String mapId) throws IOException {
         requireAreasMap(level);
         try { EchoMapRepository.requireMapId(mapId); }
-        catch(IOException invalid) { throw new IOException("非法的回声地图ID: "+mapId); }
+        catch(IOException invalid) { throw new IOException(SreI18n.tr("sre.auto.dddd4fa8ccb6")+mapId); }
         return new EchoMapEditState.Context(level.dimension().location().toString(),mapId,EchoPreflight.offset(AreasWorldComponent.KEY.get(level)));
     }
 
@@ -53,34 +54,34 @@ public final class EchoMapTools {
         requireAreasMap(level);
         String mapId=EchoActiveMap.effective(world(level),AreasWorldComponent.KEY.get(level).mapName);
         try { EchoMapRepository.requireMapId(mapId); }
-        catch(IOException invalid) { throw new IOException("当前回声地图名不是合法mapId: "+mapId); }
+        catch(IOException invalid) { throw new IOException(SreI18n.tr("sre.auto.a823f6a1604c")+mapId); }
         return mapId;
     }
 
     private static void requireAreasMap(ServerLevel level) throws IOException {
         var areas=AreasWorldComponent.KEY.get(level);
-        if(areas.mapName==null || areas.mapName.isBlank()) throw new IOException("请先用现有Areas工具加载实战地图（当前未选择地图）");
+        if(areas.mapName==null || areas.mapName.isBlank()) throw new IOException(SreI18n.tr("sre.auto.e19eaf75ebad"));
     }
     private static Path world(ServerLevel level) { return level.getServer().getWorldPath(LevelResource.ROOT); }
     private static EchoMapEditState edit(CommandSourceStack source) throws IOException {
         var p=player(source); idle(p.serverLevel()); var s=SESSIONS.get(p.getUUID());
-        if(s==null) throw new IOException("没有编辑会话；先执行 map new 或 map edit");
+        if(s==null) throw new IOException(SreI18n.tr("sre.auto.fb602c469d83"));
         // 会话维度/偏移用草稿自己的 mapId 比对：切换绑定不应误杀在途编辑。
         if(s.level()!=p.serverLevel() || !s.state().valid(context(p.serverLevel(),s.state().context().mapId()),tick)) {
-            SESSIONS.remove(p.getUUID()); throw new IOException("编辑会话因切图、偏移变化或超时失效");
+            SESSIONS.remove(p.getUUID()); throw new IOException(SreI18n.tr("sre.auto.f709eaa512a1"));
         }
         s.state().touch(tick); return s.state();
     }
     static void heavy(CommandSourceStack source) throws IOException {
         var p=player(source); Long previous=HEAVY.get(p.getUUID());
-        if(previous!=null && tick-previous<20) throw new IOException("请间隔1秒再执行地图检查/预览/保存");
+        if(previous!=null && tick-previous<20) throw new IOException(SreI18n.tr("sre.auto.1644293a89c7"));
         HEAVY.put(p.getUUID(),tick);
     }
     public static int begin(CommandSourceStack source,String id,boolean fresh) throws IOException {
         var p=player(source); idle(p.serverLevel()); EchoMapRepository.requireMapId(id);
         var context=context(p.serverLevel(),id);
-        if(SESSIONS.containsKey(p.getUUID())) throw new IOException("已有草稿，请先保存或 map cancel；不会自动覆盖内存编辑");
-        if(SESSIONS.size()>=16) throw new IOException("全服编辑会话已达16个");
+        if(SESSIONS.containsKey(p.getUUID())) throw new IOException(SreI18n.tr("sre.auto.50f75014d2b0"));
+        if(SESSIONS.size()>=16) throw new IOException(SreI18n.tr("sre.auto.d8cfb3f23e29"));
         var draft=fresh?EchoMapDraft.empty(id):new EchoMapDraft(EchoMapRepository.load(world(p.serverLevel()),id));
         SESSIONS.put(p.getUUID(),new Session(p.serverLevel(),new EchoMapEditState(context,draft,tick)));
         source.sendSuccess(() -> Component.translatable("echo.map.editing",id,fresh?"new":"edit"),false);
@@ -93,7 +94,7 @@ public final class EchoMapTools {
     }
     private static BlockPos ray(ServerPlayer player) throws IOException {
         var hit=player.pick(16,0,false);
-        if(!(hit instanceof BlockHitResult block) || hit.getType()!=HitResult.Type.BLOCK || !player.serverLevel().hasChunkAt(block.getBlockPos())) throw new IOException("请瞄准16格内已加载的方块");
+        if(!(hit instanceof BlockHitResult block) || hit.getType()!=HitResult.Type.BLOCK || !player.serverLevel().hasChunkAt(block.getBlockPos())) throw new IOException(SreI18n.tr("sre.auto.a9fc54c8e841"));
         return block.getBlockPos();
     }
     public static int mark(CommandSourceStack source,String kind,String id,int minPlayers) throws IOException {
@@ -154,7 +155,7 @@ public final class EchoMapTools {
     }
     public static int save(CommandSourceStack source,String id,String nonce) throws IOException {
         var state=edit(source); heavy(source); var map=state.draft().exported(id);
-        if(!id.equals(state.context().mapId())) throw new IOException("保存mapId必须与当前Areas地图一致");
+        if(!id.equals(state.context().mapId())) throw new IOException(SreI18n.tr("sre.auto.aff57eabb578"));
         if(!validateWorld(source,map)) return 0;
         Path root=world(source.getLevel()); String digest=EchoMapRepository.digest(root,id);
         if(nonce!=null) digest=state.consume(UUID.fromString(nonce),id,digest,tick);
@@ -183,11 +184,11 @@ public final class EchoMapTools {
         var level = source.getLevel();
         idle(level);
         var areas = AreasWorldComponent.KEY.get(level);
-        if (areas.mapName == null || areas.mapName.isBlank()) throw new IOException("当前没有加载任何Areas地图");
+        if (areas.mapName == null || areas.mapName.isBlank()) throw new IOException(SreI18n.tr("sre.auto.2b66edd9c932"));
         if (declared != null) {
             if (EchoMapGate.setSupported(areas, declared)) areas.sync();
             if (!io.wifi.starrailexpress.game.MapManager.saveCurrentMap(level, areas.mapName, true))
-                throw new IOException("地图配置写回失败：" + areas.mapName);
+                throw new IOException(SreI18n.tr("sre.auto.4514f74525b5") + areas.mapName);
         }
         source.sendSuccess(() -> Component.literal(EchoMapGate.describe(areas)), false);
         return 1;

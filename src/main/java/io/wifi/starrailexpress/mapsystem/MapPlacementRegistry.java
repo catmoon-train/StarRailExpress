@@ -13,6 +13,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 package io.wifi.starrailexpress.mapsystem;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -132,7 +133,7 @@ public final class MapPlacementRegistry {
                                      AABB conflictBounds, BoundingBox terrainBounds, boolean dirty, boolean fromPackage) {
         if (terrainBounds == null || terrainBounds.minX() != origin.getX()
                 || terrainBounds.minY() != origin.getY() || terrainBounds.minZ() != origin.getZ())
-            throw new IllegalArgumentException("地形最小角与登记原点不一致");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.b9f436c1d47f"));
         var record = new PlacedMapRecord(mapId, dimension, origin, conflictBounds, dirty, fromPackage);
         record.blockSizeX = terrainBounds.getXSpan();
         record.blockSizeY = terrainBounds.getYSpan();

@@ -1,4 +1,5 @@
 package pro.fazeclan.river.stupid_express.role.arsonist;
+import io.wifi.utils.SreI18n;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -239,7 +240,7 @@ public final class ArsonistOverviewChunks {
     }
 
     private static void requireServerThread(ServerLevel level) {
-        if (!level.getServer().isSameThread()) throw new IllegalStateException("俯瞰区块准备/恢复必须在服务端主线程调用");
+        if (!level.getServer().isSameThread()) throw new IllegalStateException(SreI18n.tr("sre.auto.ecead55de2ad"));
     }
 
     private static ResourceLocation id(String path) {

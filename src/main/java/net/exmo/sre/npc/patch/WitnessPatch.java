@@ -1,4 +1,5 @@
 package net.exmo.sre.npc.patch;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.content.entity.PlayerBodyEntity;
@@ -109,8 +110,8 @@ public final class WitnessPatch {
             String victimName = resolveVictimName(body);
             WitnessMemory mem = new WitnessMemory();
             mem.victimName = victimName;
-            mem.weaponCategory = "不明死因";
-            mem.weaponDisplay = "现场遗体";
+            mem.weaponCategory = SreI18n.tr("sre.auto.465f3fadcdd2");
+            mem.weaponDisplay = SreI18n.tr("sre.auto.124d63ca91cd");
             mem.directionLabel = computeDirection(npc.position(), body.position());
             mem.witnessedAtTick = level.getGameTime();
             mem.corpseDiscovery = true;
@@ -137,7 +138,7 @@ public final class WitnessPatch {
         if (body.hasCustomName() && body.getCustomName() != null) {
             return body.getCustomName().getString();
         }
-        return "遇害者";
+        return SreI18n.tr("sre.auto.ace58fe43a26");
     }
 
     public static List<WitnessMemory> getValidMemories(SreNpcEntity npc) {
@@ -153,7 +154,7 @@ public final class WitnessPatch {
     public static String buildClueText(SreNpcEntity npc, @Nullable WitnessMemory latest) {
         List<WitnessMemory> all = getValidMemories(npc);
         if (all.isEmpty() && latest == null) {
-            return "刚才一切都很平静，我没注意到异常。";
+            return SreI18n.tr("sre.auto.bd3c51459137");
         }
         List<WitnessMemory> source = all.isEmpty() ? List.of(latest) : all;
         List<String> formatted = new java.util.ArrayList<>();
@@ -167,7 +168,7 @@ public final class WitnessPatch {
             formatted.add(formatSingleClue(npc, mem));
         }
         if (formatted.isEmpty()) {
-            return anyBribed ? "……我什么都没看见，别再问了！" : "刚才一切都很平静，我没注意到异常。";
+            return anyBribed ? SreI18n.tr("sre.auto.c597ce64aec3") : SreI18n.tr("sre.auto.bd3c51459137");
         }
         return String.join("\n", formatted);
     }
@@ -177,22 +178,22 @@ public final class WitnessPatch {
         long elapsedSec = Math.max(0L, (npc.level().getGameTime() - mem.witnessedAtTick) / 20L);
         if (mem.corpseDiscovery) {
             return switch (cfg.cluePrecision) {
-                case "VAGUE" -> String.format("大约 %d 秒前，我在%s好像看到有人倒在地上！", elapsedSec, mem.directionLabel);
-                default -> String.format("大约 %d 秒前，我在%s发现了 %s 的遗体！", elapsedSec, mem.directionLabel, mem.victimName);
+                case "VAGUE" -> String.format(SreI18n.tr("sre.auto.a3c07b3f96c8"), elapsedSec, mem.directionLabel);
+                default -> String.format(SreI18n.tr("sre.auto.2dee99b772d3"), elapsedSec, mem.directionLabel, mem.victimName);
             };
         }
         return switch (cfg.cluePrecision) {
-            case "VAGUE" -> String.format("刚才我看到有人在%s附近拿着%s行凶，吓死我了！",
+            case "VAGUE" -> String.format(SreI18n.tr("sre.auto.4f15d081858c"),
                     mem.directionLabel, mem.weaponCategory);
             case "EXACT" -> {
                 if (cfg.canIdentifyKiller && !mem.apparentName.isEmpty()) {
-                    yield String.format("大约 %d 秒前，我在%s看到【%s】用「%s」袭击了 %s！",
+                    yield String.format(SreI18n.tr("sre.auto.86793cb00159"),
                             elapsedSec, mem.directionLabel, mem.apparentName, mem.weaponDisplay, mem.victimName);
                 }
-                yield String.format("大约 %d 秒前，我在%s看到凶手用「%s」袭击了 %s！",
+                yield String.format(SreI18n.tr("sre.auto.55405a8c2e47"),
                         elapsedSec, mem.directionLabel, mem.weaponDisplay, mem.victimName);
             }
-            default -> String.format("大约 %d 秒前，我亲眼看见 %s 在%s被「%s」袭击了！",
+            default -> String.format(SreI18n.tr("sre.auto.2f0fe46247c8"),
                     elapsedSec, mem.victimName, mem.directionLabel, mem.weaponDisplay);
         };
     }
@@ -210,7 +211,7 @@ public final class WitnessPatch {
         WitnessMemory mem = getValidMemory(npc);
         ChatDialogueData data = new ChatDialogueData();
         data.id = "__witness__:" + npc.getId();
-        data.title = cfg.name + " - 目击证词";
+        data.title = cfg.name + SreI18n.tr("sre.auto.8fb055d9c92d");
         String clue = buildClueText(npc, mem);
 
         ChatDialogueData.DialogueLine line = new ChatDialogueData.DialogueLine(
@@ -220,31 +221,31 @@ public final class WitnessPatch {
         boolean playerIsKiller = SREGameWorldComponent.KEY.get(player.level()).canUseKillerFeatures(player);
         if (canBribe && (playerIsKiller || (mem.killerUuid != null && mem.killerUuid.equals(player.getUUID())))) {
             ChatDialogueData.DialogueChoice bribeChoice = new ChatDialogueData.DialogueChoice();
-            bribeChoice.text = "封口费：让我忘记这件事";
+            bribeChoice.text = SreI18n.tr("sre.auto.deb009654dc0");
             bribeChoice.costCoins = cfg.witness.bribeCoins;
             bribeChoice.actionType = "BRIBE_WITNESS";
             bribeChoice.witnessRequirement = "CAN_BRIBE";
-            bribeChoice.failLine = "你的金币不够支付封口费！";
+            bribeChoice.failLine = SreI18n.tr("sre.auto.14ed4af15e49");
             line.choices.add(bribeChoice);
         }
 
         if (!cfg.dialogueId.isEmpty()) {
             ChatDialogueData.DialogueChoice normalTalk = new ChatDialogueData.DialogueChoice();
-            normalTalk.text = "聊聊别的事情";
+            normalTalk.text = SreI18n.tr("sre.auto.a5311b6a5509");
             normalTalk.nextDialogue = cfg.dialogueId;
             line.choices.add(normalTalk);
         }
 
         if (!cfg.trades.isEmpty()) {
             ChatDialogueData.DialogueChoice openTrade = new ChatDialogueData.DialogueChoice();
-            openTrade.text = "查看交易";
+            openTrade.text = SreI18n.tr("sre.auto.79c66a1ec3ee");
             openTrade.actionType = "OPEN_TRADE";
             line.choices.add(openTrade);
         }
 
         if (!line.choices.isEmpty()) {
             ChatDialogueData.DialogueChoice leave = new ChatDialogueData.DialogueChoice();
-            leave.text = "离开";
+            leave.text = SreI18n.tr("sre.auto.0a5ada90baf0");
             leave.nextLine = -1;
             line.choices.add(leave);
         }
@@ -261,7 +262,7 @@ public final class WitnessPatch {
             mem.bribed = true;
         }
         npc.refreshWitnessAlertState();
-        npc.setChatterBubble("（收下金币，装作什么都没看到）", 60);
+        npc.setChatterBubble(SreI18n.tr("sre.auto.e406e21f9035"), 60);
     }
 
     public static String resolveApparentPlayerName(ServerLevel level, @Nullable Player target) {
@@ -280,19 +281,19 @@ public final class WitnessPatch {
                     return cached.get().getName();
                 }
             }
-            return "伪装者";
+            return SreI18n.tr("sre.auto.ea22c55bf153");
         }
         return target.getDisplayName().getString();
     }
 
     private static String classifyWeapon(ItemStack held, ResourceLocation deathReason) {
-        if (held.is(TMMItems.KNIFE) || deathReason.getPath().contains("knife")) return "利刃";
+        if (held.is(TMMItems.KNIFE) || deathReason.getPath().contains("knife")) return SreI18n.tr("sre.auto.43f9f48a4b8b");
         if (held.is(TMMItems.REVOLVER) || held.is(TMMItems.SNIPER_RIFLE) || deathReason.getPath().contains("gun")
                 || deathReason.getPath().contains("revolver") || deathReason.getPath().contains("sniper")) {
-            return "枪械";
+            return SreI18n.tr("sre.auto.3466143589e9");
         }
-        if (held.is(TMMItems.GRENADE) || deathReason.getPath().contains("grenade")) return "爆炸物";
-        return held.isEmpty() ? "危险物品" : "器械";
+        if (held.is(TMMItems.GRENADE) || deathReason.getPath().contains("grenade")) return SreI18n.tr("sre.auto.1437be0e1cc3");
+        return held.isEmpty() ? SreI18n.tr("sre.auto.75aed4be3dd9") : SreI18n.tr("sre.auto.45a7cc14445d");
     }
 
     public static String computeDirection(Vec3 from, Vec3 to) {
@@ -301,13 +302,13 @@ public final class WitnessPatch {
         double dist = Math.hypot(dx, dz);
         String cardinal;
         if (Math.abs(dx) > Math.abs(dz) * 1.5) {
-            cardinal = dx > 0 ? "东侧" : "西侧";
+            cardinal = dx > 0 ? SreI18n.tr("sre.auto.0705b7093b1f") : SreI18n.tr("sre.auto.b08089584fdb");
         } else if (Math.abs(dz) > Math.abs(dx) * 1.5) {
-            cardinal = dz > 0 ? "南侧" : "北侧";
+            cardinal = dz > 0 ? SreI18n.tr("sre.auto.38dc983c9587") : SreI18n.tr("sre.auto.30c6f2ef7b94");
         } else {
-            cardinal = (dz > 0 ? "南" : "北") + (dx > 0 ? "东" : "西") + "侧";
+            cardinal = (dz > 0 ? SreI18n.tr("sre.auto.48029ea20853") : SreI18n.tr("sre.auto.9e08f63a9cf2")) + (dx > 0 ? SreI18n.tr("sre.auto.d9ca5d6eef84") : SreI18n.tr("sre.auto.d62cb2a2a159")) + SreI18n.tr("sre.auto.69c9eb91ff1f");
         }
-        return String.format("%s（约 %.0f 格外）", cardinal, dist);
+        return String.format(SreI18n.tr("sre.auto.eef7ab5ca760"), cardinal, dist);
     }
 
     public static void openWitnessOrDefault(ServerPlayer player, SreNpcEntity npc) {

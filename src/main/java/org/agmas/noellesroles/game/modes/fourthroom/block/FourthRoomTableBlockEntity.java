@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.game.modes.fourthroom.block;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.api.SREGameModes;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
@@ -129,13 +130,13 @@ public class FourthRoomTableBlockEntity extends BlockEntity {
         boolean joined = false;
         if (seatedPlayers.contains(uuid)) {
             seatedPlayers.remove(uuid);
-            player.displayClientMessage(Component.literal("§e[第四房间] §f已离开牌桌"), true);
+            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.94fdd49bcc1d")), true);
         } else if (seatedPlayers.size() < MAX_SEATED_PLAYERS) {
             seatedPlayers.add(uuid);
             joined = true;
-            player.displayClientMessage(Component.literal("§e[第四房间] §f已加入牌桌 (" + seatedPlayers.size() + "/" + MAX_SEATED_PLAYERS + ")"), true);
+            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.fd0c09becc6e") + seatedPlayers.size() + "/" + MAX_SEATED_PLAYERS + ")"), true);
         } else {
-            player.displayClientMessage(Component.literal("§e[第四房间] §c当前牌桌只支持双人对战"), true);
+            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.2ae762fd04b8")), true);
         }
         if (joined) {
             tryStartTableMatch();
@@ -150,11 +151,11 @@ public class FourthRoomTableBlockEntity extends BlockEntity {
         FourthRoomGameManager manager = FourthRoomGameManager.of(serverLevel);
         FourthRoomPlayerState playerState = manager.data().players.get(player.getUUID());
         if (linkedRoomId < 0 || !manager.data().active || playerState == null || playerState.roomId != linkedRoomId) {
-            player.displayClientMessage(Component.literal("§e[第四房间] §c请操作自己房间内的牌桌"), true);
+            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.ca848b7bf3fa")), true);
             return false;
         }
         if (!playerState.alive) {
-            player.displayClientMessage(Component.literal("§e[第四房间] §c你已经出局，无法继续操作牌桌"), true);
+            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.313ce056946f")), true);
             return false;
         }
 
@@ -162,11 +163,11 @@ public class FourthRoomTableBlockEntity extends BlockEntity {
         if (player.isShiftKeyDown() && zone.isSeat()) {
             UUID seatPlayerId = playerUuidForZone(zone);
             if (!playerId.equals(seatPlayerId)) {
-                player.displayClientMessage(Component.literal("§e[第四房间] §c只能潜行翻开自己的身份牌"), true);
+                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.b8fdc59d1614")), true);
                 return false;
             }
             if (!manager.canRevealOwnIdentity(playerId) || !manager.revealOwnIdentity(playerId)) {
-                player.displayClientMessage(Component.literal("§e[第四房间] §c当前没有可翻开的身份牌"), true);
+                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.4b158310b292")), true);
                 return false;
             }
             return true;
@@ -174,53 +175,53 @@ public class FourthRoomTableBlockEntity extends BlockEntity {
 
         if (zone == FourthRoomTableBlock.InteractionZone.DRAW_PILE) {
             if (!manager.canEndTurn(playerId)) {
-                player.displayClientMessage(Component.literal("§e[第四房间] §c只能在自己的回合右键牌库结束回合"), true);
+                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.ce7e8d5a1651")), true);
                 return false;
             }
             if (!manager.endTurn(playerId)) {
-                player.displayClientMessage(Component.literal("§e[第四房间] §c当前无法结束回合"), true);
+                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.52b0daa6ff1c")), true);
                 return false;
             }
             return true;
         }
 
         if (playerState.hand.isEmpty()) {
-            player.displayClientMessage(Component.literal("§e[第四房间] §c你现在没有可打出的手牌"), true);
+            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.319d19b3d295")), true);
             return false;
         }
 
         int handIndex = player.getInventory().selected;
         if (handIndex < 0 || handIndex >= playerState.hand.size()) {
-            player.displayClientMessage(Component.literal("§e[第四房间] §c当前物品栏槽位没有对应手牌，滚轮切到有牌的位置"), true);
+            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.425bbd16c801")), true);
             return false;
         }
 
         CardInstance instance = playerState.hand.get(handIndex);
         Card card = CardRegistry.byId(instance.cardId());
         if (card == null) {
-            player.displayClientMessage(Component.literal("§e[第四房间] §c这张牌当前无法解析"), true);
+            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.95f04400bd1d")), true);
             return false;
         }
 
         if (manager.cardRequiresTarget(instance)) {
             if (!zone.isSeat()) {
-                player.displayClientMessage(Component.literal("§e[第四房间] §f这张牌需要右键目标身份牌来使用"), true);
+                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.66a1d523567b")), true);
                 return false;
             }
             UUID targetId = playerUuidForZone(zone);
             List<UUID> validTargets = manager.validCardTargets(playerId, instance);
             if (targetId == null) {
-                player.displayClientMessage(Component.literal("§e[第四房间] §c该位置当前没有可指定的目标"), true);
+                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.a97c28b19497")), true);
                 return false;
             }
             if (!validTargets.contains(targetId)) {
                 player.displayClientMessage(Component.literal(playerId.equals(targetId)
-                        ? "§e[第四房间] §c这张牌不能对自己使用"
-                        : "§e[第四房间] §c目标当前不可被这张牌指定"), true);
+                        ? SreI18n.tr("sre.auto.15c413d7f30b")
+                        : SreI18n.tr("sre.auto.031927fe5d71")), true);
                 return false;
             }
             if (!manager.playCardByHandIndex(playerId, handIndex, targetId)) {
-                player.displayClientMessage(Component.literal("§e[第四房间] §c当前无法打出这张牌"), true);
+                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.cda80a3cee8e")), true);
                 return false;
             }
             return true;
@@ -228,8 +229,8 @@ public class FourthRoomTableBlockEntity extends BlockEntity {
 
         if (!manager.playCardByHandIndex(playerId, handIndex, null)) {
             player.displayClientMessage(Component.literal(card.isSkill()
-                    ? "§e[第四房间] §c当前无法施放这张技能牌"
-                    : "§e[第四房间] §c还没轮到你出牌"), true);
+                    ? SreI18n.tr("sre.auto.5cce17fd369c")
+                    : SreI18n.tr("sre.auto.ebe0b2f2d741")), true);
             return false;
         }
         return true;
@@ -241,11 +242,11 @@ public class FourthRoomTableBlockEntity extends BlockEntity {
         }
         SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(serverLevel);
         if (gameWorld.getGameStatus() != SREGameWorldComponent.GameStatus.INACTIVE) {
-            notifySeatedPlayers(serverLevel, Component.literal("§e[第四房间] §c当前已有其他对局正在运行"));
+            notifySeatedPlayers(serverLevel, Component.literal(SreI18n.tr("sre.auto.32ec7ff41e52")));
             return;
         }
         if (!isSceneTable(serverLevel)) {
-            notifySeatedPlayers(serverLevel, Component.literal("§e[第四房间] §c这张牌桌未绑定四号房场景，先生成测试场景"));
+            notifySeatedPlayers(serverLevel, Component.literal(SreI18n.tr("sre.auto.e02c7fda545f")));
             return;
         }
 
@@ -254,7 +255,7 @@ public class FourthRoomTableBlockEntity extends BlockEntity {
                 .filter(Objects::nonNull)
                 .toList();
         if (participants.size() < MAX_SEATED_PLAYERS) {
-            notifySeatedPlayers(serverLevel, Component.literal("§e[第四房间] §c有玩家不在线，无法开始双人对局"));
+            notifySeatedPlayers(serverLevel, Component.literal(SreI18n.tr("sre.auto.6302353ceccd")));
             return;
         }
 
@@ -270,7 +271,7 @@ public class FourthRoomTableBlockEntity extends BlockEntity {
         GameUtils.setForcedReadyPlayers(seatedPlayers);
         GameUtils.startGame(serverLevel, SREGameModes.FOURTH_ROOM,
                 GameConstants.getInTicks(SREGameModes.FOURTH_ROOM.defaultStartTime, 0));
-        notifySeatedPlayers(serverLevel, Component.literal("§e[第四房间] §f2/2 已就绪，正在开启双人对战"));
+        notifySeatedPlayers(serverLevel, Component.literal(SreI18n.tr("sre.auto.504d0905374f")));
     }
 
     private boolean isSceneTable(ServerLevel serverLevel) {

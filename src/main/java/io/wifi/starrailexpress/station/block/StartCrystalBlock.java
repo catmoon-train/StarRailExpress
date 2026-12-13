@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.station.block;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.ChatFormatting;
@@ -86,7 +87,7 @@ public class StartCrystalBlock extends BaseEntityBlock {
 
         if (be.isRequireOp() && !serverPlayer.hasPermissions(2)) {
             serverPlayer.displayClientMessage(
-                    Component.literal("✦ 仅管理员（OP）可激活该星穹水晶。").withStyle(ChatFormatting.RED),
+                    Component.literal(SreI18n.tr("sre.auto.b54cc147ea3f")).withStyle(ChatFormatting.RED),
                     true);
             return InteractionResult.SUCCESS;
         }
@@ -94,7 +95,7 @@ public class StartCrystalBlock extends BaseEntityBlock {
         String rawCmd = be.getCommand();
         if (rawCmd == null || rawCmd.isBlank()) {
             serverPlayer.displayClientMessage(
-                    Component.literal("✦ 启程水晶尚未绑定指令（管理员可使用 /sre:station crystal setcommand 设置）。")
+                    Component.literal(SreI18n.tr("sre.auto.523a9f3889a6"))
                             .withStyle(ChatFormatting.GRAY),
                     true);
             return InteractionResult.SUCCESS;

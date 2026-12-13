@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.cards;
+import io.wifi.utils.SreI18n;
 
 import org.agmas.noellesroles.game.modes.echo.state.EchoFaction;
 
@@ -75,12 +76,12 @@ public final class EchoCardRegistry {
         Map<String,EchoCardDefinition> recipes = new LinkedHashMap<>();
         Set<String> baseGroups = new HashSet<>();
         for (var card : cards) {
-            if (definitions.putIfAbsent(card.id(),card)!=null) throw new IllegalStateException("重复卡牌ID");
+            if (definitions.putIfAbsent(card.id(),card)!=null) throw new IllegalStateException(SreI18n.tr("sre.auto.02050f876493"));
             if(card.tier()==Tier.BASE) baseGroups.add(card.recipeGroup());
-            else if(recipes.putIfAbsent(card.recipeGroup(),card)!=null) throw new IllegalStateException("重复高级产物");
+            else if(recipes.putIfAbsent(card.recipeGroup(),card)!=null) throw new IllegalStateException(SreI18n.tr("sre.auto.41abdf86a301"));
         }
         // 37 → 54：新增 17 张（31 基础 / 23 高级）；配方闭合条件同步收紧，避免半成品卡池。
-        if(definitions.size()!=54 || recipes.size()!=23 || !recipes.keySet().equals(baseGroups)) throw new IllegalStateException("卡池/配方不闭合");
+        if(definitions.size()!=54 || recipes.size()!=23 || !recipes.keySet().equals(baseGroups)) throw new IllegalStateException(SreI18n.tr("sre.auto.7b460fe3ef96"));
         DEFINITIONS = Collections.unmodifiableMap(definitions);
         RECIPES = Collections.unmodifiableMap(recipes);
     }
@@ -88,7 +89,7 @@ public final class EchoCardRegistry {
     public static Collection<EchoCardDefinition> all() { return DEFINITIONS.values(); }
     public static Map<String,EchoCardDefinition> recipes() { return RECIPES; }
     public static Optional<EchoCardDefinition> find(String id) { return Optional.ofNullable(DEFINITIONS.get(id)); }
-    public static EchoCardDefinition require(String id) { return find(id).orElseThrow(() -> new IllegalArgumentException("未知卡牌ID: "+id)); }
+    public static EchoCardDefinition require(String id) { return find(id).orElseThrow(() -> new IllegalArgumentException(SreI18n.tr("sre.auto.189c10eeb248")+id)); }
 
     public static Optional<EchoCardDefinition> craftOutput(UUID firstId, String firstDefinition, UUID secondId,
                                                          String secondDefinition, EchoFaction owner) {

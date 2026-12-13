@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.game.modes.doors.client;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.game.GameUtils;
@@ -99,6 +100,7 @@ public final class DoorHudRenderer {
         int cx = w / 2 + DoorClientAnimHandler.computeHudShakeX();
         int sy = DoorClientAnimHandler.computeHudShakeY();
 
+<<<<<<< Updated upstream
         // 顶部 DOORS 门牌进度（带推门金色点亮动效）与灵核计数器
         boolean doorPulse = (nowMs - doorAdvanceAnimMs) < 900L;
         String prefix = doorPulse ? "✦ 诡门推进: " : "诡门进度: ";
@@ -106,6 +108,12 @@ public final class DoorHudRenderer {
         Component progressComp = Component.literal(progressStr)
                 .withStyle(doorPulse ? ChatFormatting.GREEN : ChatFormatting.GOLD, ChatFormatting.BOLD);
         context.drawCenteredString(font, progressComp, cx, 24 + sy, doorPulse ? 0xFF7CFF9B : 0xFFFFD275);
+=======
+        // 顶部 DOORS 门牌进度与灵核计数器
+        String progressStr = String.format(SreI18n.tr("sre.auto.19634ead9bdb"), currentHighestDoor);
+        Component progressComp = Component.literal(progressStr).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
+        context.drawCenteredString(font, progressComp, cx, 24, 0xFFFFD275);
+>>>>>>> Stashed changes
 
         // 24/32人总灵核较多时，按最多 10 格浓缩条渲染避免撑爆 HUD 宽度
         StringBuilder coreIcons = new StringBuilder();
@@ -140,7 +148,7 @@ public final class DoorHudRenderer {
                 }
                 int fillColor = ratio > 0.5f ? 0xFFE04848 : (ratio > 0.25f ? 0xFFFF8822 : 0xFFFF1A1A);
                 context.fill(barX, barY, barX + Math.round(barW * ratio), barY + barH, fillColor);
-                String hpText = String.format("HP %.0f/%.0f · 房间 %04d", health, maxHealth, playerDoor);
+                String hpText = String.format(SreI18n.tr("sre.auto.1c5dc5e7ce1e"), health, maxHealth, playerDoor);
                 context.drawCenteredString(font, hpText, cx, barY - 10, 0xFFFCE8C8);
 
                 // 低 SAN 减速提示

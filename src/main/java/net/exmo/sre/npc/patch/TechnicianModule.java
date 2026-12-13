@@ -1,4 +1,5 @@
 package net.exmo.sre.npc.patch;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.cca.SREWorldBlackoutComponent;
 import net.exmo.sre.client.chat.ChatDialogueData;
@@ -31,7 +32,7 @@ public final class TechnicianModule implements NpcModule {
 
     @Override
     public String displayName() {
-        return "电力技师";
+        return SreI18n.tr("sre.auto.83e5582425cf");
     }
 
     @Override
@@ -79,7 +80,7 @@ public final class TechnicianModule implements NpcModule {
         if (!npc.wasBlackoutRepairing()) {
             npc.setWasBlackoutRepairing(true);
             npc.setBlackoutRepairTicks(0);
-            npc.setChatterBubble("断电了！正在紧急抢修电路！", 80);
+            npc.setChatterBubble(SreI18n.tr("sre.auto.c995f815b72f"), 80);
         }
 
         if (npc.tickCount % 20 == 0) {
@@ -98,7 +99,7 @@ public final class TechnicianModule implements NpcModule {
                     npc.setGlobalCooldown(GLOBAL_REPAIR_CD, level.getGameTime() + cfg.repairCooldownSeconds * 20L);
                 }
                 level.playSound(null, npc.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.NEUTRAL, 0.85F, 1.2F);
-                npc.setChatterBubble("电力抢修完毕，恢复供电！", 80);
+                npc.setChatterBubble(SreI18n.tr("sre.auto.8c46d0c0ad24"), 80);
             }
         }
     }
@@ -108,22 +109,22 @@ public final class TechnicianModule implements NpcModule {
         long now = player.serverLevel().getGameTime();
         if (npc.isTechnicianSabotaged(now)) {
             int rem = (int) ((npc.getTechnicianSabotageRemainingTicks(now) + 19) / 20);
-            notes.add("警告：配电箱继电器似乎遭人破坏烧毁了（约 " + rem + " 秒后修复）。");
+            notes.add(SreI18n.tr("sre.auto.cec290714a08") + rem + SreI18n.tr("sre.auto.84fb4e38ac42"));
             return;
         }
         SREWorldBlackoutComponent blackout = SREWorldBlackoutComponent.KEY.get(player.level());
         if (blackout.isNightEventActive()) {
-            notes.add("当前处于黑夜事件封锁状态，主电闸无法提前强行恢复，建议使用夜视支援。");
+            notes.add(SreI18n.tr("sre.auto.018fd23a370d"));
         } else if (blackout.isBlackoutActive()) {
             NpcConfigData.TechnicianModuleConfig cfg = npc.getConfig().technician;
             if (cfg.autoRepairBlackout) {
                 int rem = Math.max(1, cfg.autoRepairSeconds - (npc.getBlackoutRepairTicks() / 20));
-                notes.add("正在抢修停电线路（预计 " + rem + " 秒后自动恢复），也可付费立即合闸。");
+                notes.add(SreI18n.tr("sre.auto.d62beef56bad") + rem + SreI18n.tr("sre.auto.fd50313fcf01"));
             } else {
-                notes.add("列车正在停电！可付费进行加急供电抢修。");
+                notes.add(SreI18n.tr("sre.auto.a8155d210e76"));
             }
         } else {
-            notes.add("目前全车电力系统运转正常，随时候命。");
+            notes.add(SreI18n.tr("sre.auto.c99031077fdd"));
         }
     }
 
@@ -131,30 +132,30 @@ public final class TechnicianModule implements NpcModule {
     public void appendServiceChoices(SreNpcEntity npc, ServerPlayer player, List<ChatDialogueData.DialogueChoice> out) {
         NpcConfigData.TechnicianModuleConfig cfg = npc.getConfig().technician;
         ChatDialogueData.DialogueChoice repair = new ChatDialogueData.DialogueChoice();
-        repair.text = "紧急付费恢复全车供电";
+        repair.text = SreI18n.tr("sre.auto.c591647164cc");
         repair.costCoins = cfg.instantRepairCostCoins;
         repair.actionType = "REPAIR_BLACKOUT";
         repair.nextLine = 0;
-        repair.failLine = "当前无法恢复供电！";
+        repair.failLine = SreI18n.tr("sre.auto.9b3b74dd2869");
         out.add(repair);
 
         if (cfg.offerNightVision) {
             ChatDialogueData.DialogueChoice nv = new ChatDialogueData.DialogueChoice();
-            nv.text = "购买应急夜视支援（" + cfg.nightVisionSeconds + "秒）";
+            nv.text = SreI18n.tr("sre.auto.ecefc6eebdd3") + cfg.nightVisionSeconds + SreI18n.tr("sre.auto.585d9c5a96a3");
             nv.costCoins = cfg.nightVisionCostCoins;
             nv.actionType = "TECH_NIGHT_VISION";
             nv.nextLine = 0;
-            nv.failLine = "无法获取夜视支援！";
+            nv.failLine = SreI18n.tr("sre.auto.f3ac3ae9a925");
             out.add(nv);
         }
 
         if (cfg.allowKillerSabotage && NpcModuleRegistry.isKillerPlayer(player)) {
             ChatDialogueData.DialogueChoice sab = new ChatDialogueData.DialogueChoice();
-            sab.text = "【暗中破坏】烧毁抢修继电器（" + cfg.sabotageSeconds + "秒禁修）";
+            sab.text = SreI18n.tr("sre.auto.1741fc069410") + cfg.sabotageSeconds + SreI18n.tr("sre.auto.2bc547559676");
             sab.costCoins = cfg.sabotageCostCoins;
             sab.actionType = "SABOTAGE_TECHNICIAN";
             sab.nextLine = 0;
-            sab.failLine = "当前无法破坏配电箱！";
+            sab.failLine = SreI18n.tr("sre.auto.f7569568c9cf");
             out.add(sab);
         }
     }
@@ -162,40 +163,40 @@ public final class TechnicianModule implements NpcModule {
     @Override
     public ActionCheck checkAction(SreNpcEntity npc, ServerPlayer player, String actionType, String actionArg) {
         NpcConfigData.TechnicianModuleConfig cfg = npc.getConfig().technician;
-        if (!cfg.enabled) return new ActionCheck(false, "模块未启用");
+        if (!cfg.enabled) return new ActionCheck(false, SreI18n.tr("sre.auto.ec27e8b36fcc"));
         long now = player.serverLevel().getGameTime();
 
         if ("REPAIR_BLACKOUT".equals(actionType)) {
             if (npc.isTechnicianSabotaged(now)) {
                 int rem = (int) ((npc.getTechnicianSabotageRemainingTicks(now) + 19) / 20);
-                return new ActionCheck(false, "配电箱遭破坏瘫痪 " + rem + "s");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.0363b4f8cd87") + rem + "s");
             }
             SREWorldBlackoutComponent blackout = SREWorldBlackoutComponent.KEY.get(player.level());
             if (blackout.isNightEventActive()) {
-                return new ActionCheck(false, "黑夜锁定无法修电");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.ec3aeaf89a6c"));
             }
             if (!blackout.isBlackoutActive()) {
-                return new ActionCheck(false, "当前供电正常");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.f134e104a832"));
             }
             long cd = npc.getGlobalCooldownRemainingTicks(GLOBAL_REPAIR_CD, now);
             if (cd > 0) {
-                return new ActionCheck(false, "合闸冷却 " + ((cd + 19) / 20) + "s");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.11439c417fba") + ((cd + 19) / 20) + "s");
             }
             return ActionCheck.OK;
         }
         if ("TECH_NIGHT_VISION".equals(actionType) && !cfg.offerNightVision) {
-            return new ActionCheck(false, "未提供夜视服务");
+            return new ActionCheck(false, SreI18n.tr("sre.auto.fc808b9139bb"));
         }
         if ("SABOTAGE_TECHNICIAN".equals(actionType)) {
             if (!cfg.allowKillerSabotage || !NpcModuleRegistry.isKillerPlayer(player)) {
-                return new ActionCheck(false, "仅限杀手阵营");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.961c36806958"));
             }
             if (npc.isTechnicianSabotaged(now)) {
-                return new ActionCheck(false, "配电箱已处于瘫痪");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.82a9a095fe1d"));
             }
             long cd = npc.getModuleCooldownRemainingTicks(COOLDOWN_SABOTAGE, player.getUUID(), now);
             if (cd > 0) {
-                return new ActionCheck(false, "冷却中 " + ((cd + 19) / 20) + "s");
+                return new ActionCheck(false, SreI18n.tr("sre.auto.bed5b77a5479") + ((cd + 19) / 20) + "s");
             }
             return ActionCheck.OK;
         }
@@ -220,8 +221,8 @@ public final class TechnicianModule implements NpcModule {
                 npc.setGlobalCooldown(GLOBAL_REPAIR_CD, now + cfg.repairCooldownSeconds * 20L);
             }
             player.serverLevel().playSound(null, npc.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.9F, 1.2F);
-            player.displayClientMessage(Component.literal("已加急合闸恢复全车供电！").withStyle(ChatFormatting.GREEN), true);
-            npc.setChatterBubble("收到加急费，电闸已合上！", 70);
+            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.b1b6abb13f03")).withStyle(ChatFormatting.GREEN), true);
+            npc.setChatterBubble(SreI18n.tr("sre.auto.f6a2dfcaf1e5"), 70);
             return true;
         }
 
@@ -230,18 +231,18 @@ public final class TechnicianModule implements NpcModule {
             npc.setTechnicianSabotagedUntil(now + cfg.sabotageSeconds * 20L);
             npc.setModuleCooldown(COOLDOWN_SABOTAGE, player.getUUID(), now + 90L * 20L);
             player.serverLevel().playSound(null, npc.blockPosition(), SoundEvents.COPPER_BREAK, SoundSource.PLAYERS, 0.6F, 0.8F);
-            player.displayClientMessage(Component.literal("已暗中烧毁技师配电箱（" + cfg.sabotageSeconds + "秒内无法修电）！")
+            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.61b1c68451d5") + cfg.sabotageSeconds + SreI18n.tr("sre.auto.e5d5fc9de9ba"))
                     .withStyle(ChatFormatting.DARK_RED), true);
-            npc.setChatterBubble("咦……配电箱怎么突然冒烟短路了？！", 70);
+            npc.setChatterBubble(SreI18n.tr("sre.auto.59d87d2c61b5"), 70);
             return true;
         }
 
         if ("TECH_NIGHT_VISION".equals(actionType) && cfg.offerNightVision) {
             player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, cfg.nightVisionSeconds * 20, 0, false, true));
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.7F, 1.3F);
-            player.displayClientMessage(Component.literal("获得 " + cfg.nightVisionSeconds + " 秒应急夜视效果！")
+            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.af6c8ca6c3ce") + cfg.nightVisionSeconds + SreI18n.tr("sre.auto.9897bd033412"))
                     .withStyle(ChatFormatting.AQUA), true);
-            npc.setChatterBubble("应急照明镜片拿好！", 60);
+            npc.setChatterBubble(SreI18n.tr("sre.auto.93dc19b235b7"), 60);
             return true;
         }
 

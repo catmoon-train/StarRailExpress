@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.station.block;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.ChatFormatting;
@@ -78,7 +79,7 @@ public class WarpPadBlock extends BaseEntityBlock {
                     level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME,
                             SoundSource.BLOCKS, 0.8f, 1.35f);
                     serverPlayer.displayClientMessage(
-                            Component.literal("✦ [星穹传送舱] 跃迁坐标已切换 → " + be.getTargetLabel() + "（潜行右键或站立潜行即可跃迁）")
+                            Component.literal(SreI18n.tr("sre.auto.17b22323ff41") + be.getTargetLabel() + SreI18n.tr("sre.auto.2aaacef5724d"))
                                     .withStyle(ChatFormatting.AQUA),
                             true);
                 }
@@ -126,7 +127,7 @@ public class WarpPadBlock extends BaseEntityBlock {
         serverLevel.playSound(null, target, SoundEvents.AMETHYST_BLOCK_CHIME,
                 SoundSource.BLOCKS, 0.85f, 1.4f);
         player.displayClientMessage(
-                Component.literal("✦ 量子跃迁完成 → " + be.getTargetLabel()).withStyle(ChatFormatting.AQUA),
+                Component.literal(SreI18n.tr("sre.auto.c96feb5cdabe") + be.getTargetLabel()).withStyle(ChatFormatting.AQUA),
                 true);
     }
 }

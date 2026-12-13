@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.command;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
@@ -202,18 +203,18 @@ public final class EchoSwitchMapCommand {
     private static void requireAreasMap(ServerLevel level) throws IOException {
         var areas = AreasWorldComponent.KEY.get(level);
         if (areas.mapName == null || areas.mapName.isBlank())
-            throw new IOException("请先用现有Areas工具加载实战地图（当前未选择地图）");
+            throw new IOException(SreI18n.tr("sre.auto.e19eaf75ebad"));
     }
 
     private static void idle(CommandSourceStack source) throws IOException {
         if (SREGameWorldComponent.KEY.get(source.getLevel()).getGameStatus() != SREGameWorldComponent.GameStatus.INACTIVE)
-            throw new IOException("对局进行中，不能切换回声地图");
+            throw new IOException(SreI18n.tr("sre.auto.39a66f8d5afb"));
     }
 
     private static void heavy(CommandSourceStack source) throws IOException {
         String key = source.getEntity() instanceof ServerPlayer player ? player.getUUID().toString() : "console";
         Long previous = HEAVY.get(key);
-        if (previous != null && tick - previous < COOLDOWN_TICKS) throw new IOException("请间隔1秒再执行加载/随机");
+        if (previous != null && tick - previous < COOLDOWN_TICKS) throw new IOException(SreI18n.tr("sre.auto.a4ca8669a8ed"));
         HEAVY.put(key, tick);
     }
 

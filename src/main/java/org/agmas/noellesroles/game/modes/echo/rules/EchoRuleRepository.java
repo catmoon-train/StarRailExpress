@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.rules;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.*;
 import com.google.gson.stream.JsonReader;
@@ -18,12 +19,12 @@ public final class EchoRuleRepository {
     private EchoRuleRepository() { }
     private static byte[] bytes(Path worldRoot) throws IOException {
         Path root=worldRoot.toRealPath(),dir=root.resolve("echo_freight"),path=dir.resolve("rules.json");
-        if(Files.isSymbolicLink(dir) || Files.isSymbolicLink(path)) throw new IOException("规则路径不得包含符号链接");
+        if(Files.isSymbolicLink(dir) || Files.isSymbolicLink(path)) throw new IOException(SreI18n.tr("sre.auto.11faf470326f"));
         if(!Files.exists(path,LinkOption.NOFOLLOW_LINKS)) return null;
-        if(!Files.isRegularFile(path,LinkOption.NOFOLLOW_LINKS)) throw new IOException("规则目标不是普通文件");
+        if(!Files.isRegularFile(path,LinkOption.NOFOLLOW_LINKS)) throw new IOException(SreI18n.tr("sre.auto.9047a67a5a41"));
         try(var input=Files.newInputStream(path)) {
             byte[] bytes=input.readNBytes(MAX_BYTES+1);
-            if(bytes.length>MAX_BYTES) throw new IOException("规则文件超过64KiB");
+            if(bytes.length>MAX_BYTES) throw new IOException(SreI18n.tr("sre.auto.f2ffa445c05b"));
             return bytes;
         }
     }
@@ -48,29 +49,29 @@ public final class EchoRuleRepository {
         catch(java.security.NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
     }
     public static EchoRuleConfig parse(String json) throws IOException {
-        if(json==null || json.getBytes(StandardCharsets.UTF_8).length>MAX_BYTES || json.startsWith("\uFEFF")) throw new IOException("规则JSON为空、含BOM或超过64KiB");
+        if(json==null || json.getBytes(StandardCharsets.UTF_8).length>MAX_BYTES || json.startsWith("\uFEFF")) throw new IOException(SreI18n.tr("sre.auto.7c379105e432"));
         try(var reader=new JsonReader(new StringReader(json))) {
             reader.setLenient(false);
             JsonObject object=read(reader,0);
-            if(reader.peek()!=JsonToken.END_DOCUMENT) throw new IOException("规则JSON含尾随内容");
+            if(reader.peek()!=JsonToken.END_DOCUMENT) throw new IOException(SreI18n.tr("sre.auto.617ef4e9c103"));
             if(object.has("schemaVersion")) {
                 var schema=object.remove("schemaVersion");
-                if(!schema.isJsonPrimitive() || !schema.getAsJsonPrimitive().isNumber() || schema.getAsBigDecimal().compareTo(BigDecimal.ONE)!=0) throw new IOException("规则schemaVersion必须为1");
+                if(!schema.isJsonPrimitive() || !schema.getAsJsonPrimitive().isNumber() || schema.getAsBigDecimal().compareTo(BigDecimal.ONE)!=0) throw new IOException(SreI18n.tr("sre.auto.5bcf36875734"));
             }
             return (EchoRuleConfig)merge(EchoRuleConfig.DEFAULT,object,"rules");
-        } catch(ReflectiveOperationException | RuntimeException invalid) { throw new IOException("规则JSON无效: "+invalid.getMessage(),invalid); }
+        } catch(ReflectiveOperationException | RuntimeException invalid) { throw new IOException(SreI18n.tr("sre.auto.bcef4a0a6fbe")+invalid.getMessage(),invalid); }
     }
     private static JsonObject read(JsonReader reader,int depth) throws IOException {
-        if(depth>6 || reader.peek()!=JsonToken.BEGIN_OBJECT) throw new IOException("规则仅接受有界对象和数值");
+        if(depth>6 || reader.peek()!=JsonToken.BEGIN_OBJECT) throw new IOException(SreI18n.tr("sre.auto.a3f388961c0b"));
         reader.beginObject(); var object=new JsonObject();
         while(reader.hasNext()) {
             String key=reader.nextName();
-            if(key.length()>64 || object.has(key)) throw new IOException("重复/过长规则字段: "+key);
+            if(key.length()>64 || object.has(key)) throw new IOException(SreI18n.tr("sre.auto.33eb7da3c8fd")+key);
             if(reader.peek()==JsonToken.BEGIN_OBJECT) object.add(key,read(reader,depth+1));
             else if(reader.peek()==JsonToken.NUMBER) {
-                String number=reader.nextString(); if(number.length()>64) throw new IOException("规则数字过长");
+                String number=reader.nextString(); if(number.length()>64) throw new IOException(SreI18n.tr("sre.auto.91642d5d9eab"));
                 object.add(key,new JsonPrimitive(new BigDecimal(number)));
-            } else throw new IOException("规则字段只能是数值或对象: "+key);
+            } else throw new IOException(SreI18n.tr("sre.auto.c89167f8f599")+key);
         }
         reader.endObject(); return object;
     }
@@ -78,7 +79,7 @@ public final class EchoRuleRepository {
     private static Object merge(Record defaults,JsonObject overrides,String path) throws ReflectiveOperationException,IOException {
         var components=defaults.getClass().getRecordComponents(); var names=new HashSet<String>();
         for(var c:components) names.add(key(c.getName()));
-        for(String supplied:overrides.keySet()) if(!names.contains(supplied)) throw new IOException("未知规则字段: "+path+"."+supplied);
+        for(String supplied:overrides.keySet()) if(!names.contains(supplied)) throw new IOException(SreI18n.tr("sre.auto.dd2b786c848a")+path+"."+supplied);
         Object[] values=new Object[components.length]; Class<?>[] types=new Class<?>[components.length];
         for(int n=0;n<components.length;n++) {
             var c=components[n]; types[n]=c.getType(); Object old=c.getAccessor().invoke(defaults); var supplied=overrides.get(key(c.getName()));
@@ -86,31 +87,31 @@ public final class EchoRuleRepository {
             String field=path+"."+key(c.getName());
             if(old instanceof EchoCardTuning) { values[n]=cardTuning(supplied); continue; }
             if(old instanceof Record record) {
-                if(!supplied.isJsonObject()) throw new IOException(field+"必须为对象");
+                if(!supplied.isJsonObject()) throw new IOException(field+SreI18n.tr("sre.auto.a5ba21f15c2c"));
                 values[n]=merge(record,supplied.getAsJsonObject(),field); continue;
             }
-            if(!supplied.isJsonPrimitive() || !supplied.getAsJsonPrimitive().isNumber()) throw new IOException(field+"必须为数值");
+            if(!supplied.isJsonPrimitive() || !supplied.getAsJsonPrimitive().isNumber()) throw new IOException(field+SreI18n.tr("sre.auto.f245b5630029"));
             BigDecimal number=supplied.getAsBigDecimal();
             if(c.getName().endsWith("Ticks")) number=number.multiply(BigDecimal.valueOf(20));
             try {
                 if(c.getType()==int.class) values[n]=number.intValueExact();
                 else { double value=number.doubleValue(); if(!Double.isFinite(value)) throw new ArithmeticException(); values[n]=value; }
-            } catch(ArithmeticException invalid) { throw new IOException(field+"越界或不能转换为整数tick",invalid); }
+            } catch(ArithmeticException invalid) { throw new IOException(field+SreI18n.tr("sre.auto.9000c5316ff0"),invalid); }
         }
         try { return defaults.getClass().getDeclaredConstructor(types).newInstance(values); }
         catch(java.lang.reflect.InvocationTargetException invalid) { throw new IOException(path+": "+invalid.getCause().getMessage(),invalid.getCause()); }
     }
     private static EchoCardTuning cardTuning(JsonElement supplied) throws IOException {
-        if(!supplied.isJsonObject()) throw new IOException("cards必须为对象");
+        if(!supplied.isJsonObject()) throw new IOException(SreI18n.tr("sre.auto.9db669d87e03"));
         var result=new TreeMap<String,Map<String,Double>>();
         for(var entry:supplied.getAsJsonObject().entrySet()) {
             var card=org.agmas.noellesroles.game.modes.echo.cards.EchoCardRegistry.require("noellesroles:echo/"+entry.getKey());
-            if(!entry.getValue().isJsonObject()) throw new IOException("卡牌覆盖必须为对象");
+            if(!entry.getValue().isJsonObject()) throw new IOException(SreI18n.tr("sre.auto.cad84b3b426d"));
             var values=new TreeMap<String,Double>();
             for(var field:entry.getValue().getAsJsonObject().entrySet()) {
                 String internal=field.getKey().endsWith("Seconds")?field.getKey().substring(0,field.getKey().length()-7)+"Ticks":field.getKey();
-                if(field.getKey().endsWith("Ticks") || !EchoCardTuning.allowed(card,internal)) throw new IOException("不支持的卡牌字段: "+entry.getKey()+"."+field.getKey());
-                if(!field.getValue().isJsonPrimitive() || !field.getValue().getAsJsonPrimitive().isNumber()) throw new IOException("卡牌参数必须是数值");
+                if(field.getKey().endsWith("Ticks") || !EchoCardTuning.allowed(card,internal)) throw new IOException(SreI18n.tr("sre.auto.b8ef06856c31")+entry.getKey()+"."+field.getKey());
+                if(!field.getValue().isJsonPrimitive() || !field.getValue().getAsJsonPrimitive().isNumber()) throw new IOException(SreI18n.tr("sre.auto.59113c722970"));
                 BigDecimal number=field.getValue().getAsBigDecimal();
                 if(internal.endsWith("Ticks")) { number=number.multiply(BigDecimal.valueOf(20)); number.intValueExact(); }
                 values.put(internal,number.doubleValue());

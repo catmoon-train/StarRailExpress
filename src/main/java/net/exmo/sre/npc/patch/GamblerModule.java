@@ -1,4 +1,5 @@
 package net.exmo.sre.npc.patch;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
@@ -36,7 +37,7 @@ public final class GamblerModule implements NpcModule {
 
     @Override
     public String displayName() {
-        return "盲盒赌徒";
+        return SreI18n.tr("sre.auto.bdaba57accb1");
     }
 
     @Override
@@ -59,9 +60,9 @@ public final class GamblerModule implements NpcModule {
         NpcConfigData.GamblerModuleConfig cfg = npc.getConfig().gambler;
         if (cfg.maxPlaysPerPlayer > 0) {
             int used = npc.getGamblerPlays(player.getUUID());
-            notes.add("幸运轮盘开放中（已试手气 " + used + "/" + cfg.maxPlaysPerPlayer + " 次）。");
+            notes.add(SreI18n.tr("sre.auto.f41beb6ecf43") + used + "/" + cfg.maxPlaysPerPlayer + SreI18n.tr("sre.auto.77fe34e93451"));
         } else {
-            notes.add("幸运轮盘不限次数，欢迎随时来碰碰运气！");
+            notes.add(SreI18n.tr("sre.auto.8db62ce3efcc"));
         }
     }
 
@@ -69,14 +70,14 @@ public final class GamblerModule implements NpcModule {
     public void appendServiceChoices(SreNpcEntity npc, ServerPlayer player, List<ChatDialogueData.DialogueChoice> out) {
         NpcConfigData.GamblerModuleConfig cfg = npc.getConfig().gambler;
         String suffix = cfg.maxPlaysPerPlayer > 0
-                ? "（已抽 " + npc.getGamblerPlays(player.getUUID()) + "/" + cfg.maxPlaysPerPlayer + "）"
+                ? SreI18n.tr("sre.auto.e4b23261b929") + npc.getGamblerPlays(player.getUUID()) + "/" + cfg.maxPlaysPerPlayer + "）"
                 : "";
         ChatDialogueData.DialogueChoice roll = new ChatDialogueData.DialogueChoice();
-        roll.text = "幸运轮盘抽奖" + suffix;
+        roll.text = SreI18n.tr("sre.auto.e841fa6df96b") + suffix;
         roll.costCoins = cfg.rollCostCoins;
         roll.actionType = "GAMBLE_ROLL";
         roll.nextLine = -1;
-        roll.failLine = "当前无法继续抽奖！";
+        roll.failLine = SreI18n.tr("sre.auto.8879f71e6f0f");
         out.add(roll);
     }
 
@@ -84,14 +85,14 @@ public final class GamblerModule implements NpcModule {
     public ActionCheck checkAction(SreNpcEntity npc, ServerPlayer player, String actionType, String actionArg) {
         if (!"GAMBLE_ROLL".equals(actionType)) return ActionCheck.OK;
         NpcConfigData.GamblerModuleConfig cfg = npc.getConfig().gambler;
-        if (!cfg.enabled) return new ActionCheck(false, "模块未启用");
+        if (!cfg.enabled) return new ActionCheck(false, SreI18n.tr("sre.auto.ec27e8b36fcc"));
         if (cfg.maxPlaysPerPlayer > 0 && npc.getGamblerPlays(player.getUUID()) >= cfg.maxPlaysPerPlayer) {
-            return new ActionCheck(false, "次数已用尽");
+            return new ActionCheck(false, SreI18n.tr("sre.auto.f53c2517e0c9"));
         }
         long now = player.serverLevel().getGameTime();
         long rem = npc.getModuleCooldownRemainingTicks(COOLDOWN_KEY, player.getUUID(), now);
         if (rem > 0) {
-            return new ActionCheck(false, "轮盘转动冷却 " + ((rem + 19) / 20) + "s");
+            return new ActionCheck(false, SreI18n.tr("sre.auto.2e6766997839") + ((rem + 19) / 20) + "s");
         }
         return ActionCheck.OK;
     }
@@ -113,8 +114,8 @@ public final class GamblerModule implements NpcModule {
         if (roll < cfg.jackpotChance) {
             SREPlayerShopComponent.KEY.get(player).addToBalance(cfg.jackpotCoins);
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.9F, 1.2F);
-            resultMsg = "手气爆棚！抽中头奖，直接获得 +" + cfg.jackpotCoins + " 金币！";
-            npc.setChatterBubble("哇哦，头奖诞生！", 60);
+            resultMsg = SreI18n.tr("sre.auto.19e9b01def62") + cfg.jackpotCoins + SreI18n.tr("sre.auto.bf877af60cf0");
+            npc.setChatterBubble(SreI18n.tr("sre.auto.b60a1830182b"), 60);
         } else if (roll < cfg.jackpotChance + cfg.itemRewardChance) {
             if (!cfg.prizePool.isEmpty()) {
                 NpcItemSpec picked = cfg.prizePool.get(npc.getRandom().nextInt(cfg.prizePool.size()));
@@ -125,19 +126,19 @@ public final class GamblerModule implements NpcModule {
                         player.drop(stack, false);
                     }
                     player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.85F, 1.15F);
-                    resultMsg = "恭喜开出盲盒奖品：【" + itemName + "】！";
-                    npc.setChatterBubble("开到好东西啦！", 60);
+                    resultMsg = SreI18n.tr("sre.auto.78336d652ca0") + itemName + "】！";
+                    npc.setChatterBubble(SreI18n.tr("sre.auto.98bdf81571d9"), 60);
                 } else {
                     int bonus = Math.max(10, cfg.rollCostCoins * 2);
                     SREPlayerShopComponent.KEY.get(player).addToBalance(bonus);
-                    resultMsg = "盲盒礼券折算返还 +" + bonus + " 金币！";
+                    resultMsg = SreI18n.tr("sre.auto.a11af381e4f9") + bonus + SreI18n.tr("sre.auto.bf877af60cf0");
                 }
             } else {
                 int bonus = Math.max(10, cfg.rollCostCoins * 2);
                 SREPlayerShopComponent.KEY.get(player).addToBalance(bonus);
                 player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8F, 1.2F);
-                resultMsg = "奖池折算中奖，返还 +" + bonus + " 金币！";
-                npc.setChatterBubble("小赚一笔！", 60);
+                resultMsg = SreI18n.tr("sre.auto.3c8efcf16767") + bonus + SreI18n.tr("sre.auto.bf877af60cf0");
+                npc.setChatterBubble(SreI18n.tr("sre.auto.5c11ba76b3fd"), 60);
             }
         } else if (roll < cfg.jackpotChance + cfg.itemRewardChance + cfg.buffRewardChance) {
             SREPlayerMoodComponent mood = SREPlayerMoodComponent.KEY.get(player);
@@ -149,47 +150,47 @@ public final class GamblerModule implements NpcModule {
                 StaminaCommand.setStamina(player, (float) maxSprint, true);
             }
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.9F, 1.2F);
-            resultMsg = "幸运祝福！获得 20 秒疾跑、精神舒缓与体力补满！";
-            npc.setChatterBubble("吉星高照，状态拉满！", 60);
+            resultMsg = SreI18n.tr("sre.auto.5b1387292eb9");
+            npc.setChatterBubble(SreI18n.tr("sre.auto.45dbcfb75ae3"), 60);
         } else {
             if (cfg.enablePrankOnLose) {
                 player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, true));
                 player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.WITCH_AMBIENT, SoundSource.PLAYERS, 0.8F, 0.9F);
-                resultMsg = "轮盘转到了恶作剧烟雾弹！视野暂时变暗了一会儿……";
-                npc.setChatterBubble("哈哈，差点就中了！", 60);
+                resultMsg = SreI18n.tr("sre.auto.71ef960fabe2");
+                npc.setChatterBubble(SreI18n.tr("sre.auto.6d5a1b8595b6"), 60);
             } else {
                 player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.7F, 1.1F);
-                resultMsg = "很遗憾，指针停在了空奖区，下次一定中！";
-                npc.setChatterBubble("再来一局试试手气？", 60);
+                resultMsg = SreI18n.tr("sre.auto.dfc38730734a");
+                npc.setChatterBubble(SreI18n.tr("sre.auto.5c1f6884f24f"), 60);
             }
         }
 
         if (allowOpenReplyDialogue) {
             ChatDialogueData reply = new ChatDialogueData();
             reply.id = "__gambler_reply__:" + npc.getId();
-            reply.title = fullCfg.name + " - 抽奖结果";
+            reply.title = fullCfg.name + SreI18n.tr("sre.auto.1a972791271d");
             ChatDialogueData.DialogueLine line = new ChatDialogueData.DialogueLine(
                     fullCfg.name, resultMsg, fullCfg.nameColor, "");
             if (cfg.maxPlaysPerPlayer <= 0 || npc.getGamblerPlays(player.getUUID()) < cfg.maxPlaysPerPlayer) {
                 ChatDialogueData.DialogueChoice again = new ChatDialogueData.DialogueChoice();
-                again.text = "再来一把！";
+                again.text = SreI18n.tr("sre.auto.ebb619060aa3");
                 again.costCoins = cfg.rollCostCoins;
                 again.actionType = "GAMBLE_ROLL";
                 line.choices.add(again);
             }
             ChatDialogueData.DialogueChoice back = new ChatDialogueData.DialogueChoice();
-            back.text = "返回服务菜单";
+            back.text = SreI18n.tr("sre.auto.2c63f5975678");
             back.actionType = "OPEN_MODULE_HUB";
             line.choices.add(back);
             ChatDialogueData.DialogueChoice leave = new ChatDialogueData.DialogueChoice();
-            leave.text = "见好就收";
+            leave.text = SreI18n.tr("sre.auto.5186c314d499");
             leave.nextLine = -1;
             line.choices.add(leave);
             reply.lines.add(line);
             reply.normalize();
             NpcDialogueSessionManager.openDynamicDialogue(player, reply, npc, "");
         } else {
-            player.displayClientMessage(Component.literal("【轮盘】" + resultMsg).withStyle(ChatFormatting.YELLOW), false);
+            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.483557793ee9") + resultMsg).withStyle(ChatFormatting.YELLOW), false);
         }
         return true;
     }

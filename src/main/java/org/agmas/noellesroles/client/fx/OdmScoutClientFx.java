@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.client.fx;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -219,7 +220,7 @@ public final class OdmScoutClientFx {
         int cardBorder = psycho ? 0xFFB0343F : (data.grappling ? 0xFF4CAEC8 : SRETheme.BORDER);
         drawBrassCard(graphics, x0, y0, cardW, cardH, cardBorder);
 
-        String modeText = psycho ? "疯魔连招" : (data.grappling ? "钢索牵引" : "小型机动");
+        String modeText = psycho ? SreI18n.tr("sre.auto.8876b1620223") : (data.grappling ? SreI18n.tr("sre.auto.8e6c3e825831") : SreI18n.tr("sre.auto.26848dc5e13b"));
         int modeColor = psycho ? 0xFFFF8C96 : (data.grappling ? 0xFF9DF2FF : SRETheme.TITLE);
         graphics.drawString(font, modeText, x0 + 6, y0 + 4, modeColor, true);
 

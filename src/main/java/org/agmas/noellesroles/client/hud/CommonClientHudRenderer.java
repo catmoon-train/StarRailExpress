@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.client.hud;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.SREClientConfig;
@@ -101,7 +102,7 @@ public class CommonClientHudRenderer {
       .withStyle(ChatFormatting.GRAY), false);
   public static MessageDetail creditText = new MessageDetail(Component
       .translatableWithFallback("noellesroles.hud.credit", "Modded Version Author: ")
-      .append(Component.literal("残月列车团队"))
+      .append(Component.literal(SreI18n.tr("sre.auto.296da1114044")))
       .withStyle(ChatFormatting.AQUA), true);
   public static MessageDetail showHelpDisplayTip = new MessageDetail(Component
       .translatable("noellesroles.hud.show_help_display_tip", Component.keybind("key.noellesroles.show_help_display"))
@@ -131,7 +132,7 @@ public class CommonClientHudRenderer {
       }
     }
     if (!inventory && !SREClientConfig.instance().showInfoLinesInHud) {
-      result.add(Component.literal("改版作者：残月列车团队").withStyle(ChatFormatting.AQUA));
+      result.add(Component.literal(SreI18n.tr("sre.auto.274824a3a731")).withStyle(ChatFormatting.AQUA));
       return result;
     }
     for (var line : infoLines) {

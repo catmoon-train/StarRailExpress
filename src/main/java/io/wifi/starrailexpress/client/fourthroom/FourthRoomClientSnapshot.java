@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.client.fourthroom;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -47,7 +48,7 @@ public record FourthRoomClientSnapshot(
     private static final FourthRoomClientSnapshot EMPTY = new FourthRoomClientSnapshot(
             false,
             "INACTIVE",
-            "未开始",
+            SreI18n.tr("sre.auto.dd4e55c39cee"),
             0L,
             0,
             0L,
@@ -413,7 +414,7 @@ public record FourthRoomClientSnapshot(
                 builder.append(subject).append(' ');
             }
             if (!targetName.isBlank()) {
-                builder.append("对 ").append(targetName).append(' ');
+                builder.append(SreI18n.tr("sre.auto.c8b3eb7587da")).append(targetName).append(' ');
             }
             if (!detail.isBlank()) {
                 builder.append(detail);

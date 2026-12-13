@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.objective;
+import io.wifi.utils.SreI18n;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -25,7 +26,7 @@ public final class EchoDropService {
     public EchoDropService(ServerLevel level,UUID matchId) { this.level=level; this.matchId=matchId; }
 
     public Optional<Drop> spawn(UUID instance,Kind kind,Vec3 pos,long deadline,String altar) {
-        if(drops.values().stream().anyMatch(d -> d.instanceId().equals(instance))) throw new IllegalStateException("重复地面实例");
+        if(drops.values().stream().anyMatch(d -> d.instanceId().equals(instance))) throw new IllegalStateException(SreI18n.tr("sre.auto.caf49ed04f2a"));
         Drop drop=new Drop(UUID.randomUUID(),instance,kind,pos,deadline,altar,null);
         drops.put(drop.dropId(),drop);
         return Optional.of(drop);

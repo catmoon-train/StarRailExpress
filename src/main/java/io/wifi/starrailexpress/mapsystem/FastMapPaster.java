@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.mapsystem;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.game.ServerTaskInfoClasses;
@@ -523,13 +524,13 @@ public final class FastMapPaster {
             for (MapBlockPayload.BlockEntityEntry entry : pendingBEs) {
                 BlockPos dstPos = origin.offset(entry.lx(), entry.ly(), entry.lz());
                 BlockState dstState = chunk.getBlockState(dstPos);
-                if (!dstState.hasBlockEntity()) throw new IllegalStateException("地图方块实体和目标方块不匹配: " + dstPos);
+                if (!dstState.hasBlockEntity()) throw new IllegalStateException(SreI18n.tr("sre.auto.a0e33c55af9d") + dstPos);
                 CompoundTag tag = entry.nbt().copy();
                 tag.putInt("x", dstPos.getX());
                 tag.putInt("y", dstPos.getY());
                 tag.putInt("z", dstPos.getZ());
                 BlockEntity be = BlockEntity.loadStatic(dstPos, dstState, tag, level.registryAccess());
-                if (be == null) throw new IllegalStateException("地图方块实体加载失败: " + dstPos);
+                if (be == null) throw new IllegalStateException(SreI18n.tr("sre.auto.394cb6b3cdd1") + dstPos);
                 chunk.setBlockEntity(be);
                 be.setChanged();
                 blockEntitiesRestored++;

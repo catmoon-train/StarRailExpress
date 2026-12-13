@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.state;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.api.data.RoleDataContext;
 import io.wifi.starrailexpress.api.impl.SimpleRoleData;
@@ -175,12 +176,12 @@ public final class EchoRoleData extends SimpleRoleData {
     public int freeCargoSlot() { return cargo().size()<capacity()?cargo().size():-1; }
     public void attachCargo(EchoCargoState cargo) { attachedCargo=Objects.requireNonNull(cargo); sync(); }
     public void addCargo(UUID instance) {
-        if(attachedCargo==null) throw new IllegalStateException("货槽未挂载");
+        if(attachedCargo==null) throw new IllegalStateException(SreI18n.tr("sre.auto.014e19b25ad8"));
         attachedCargo.add(instance,capacity()); sync();
     }
     /** 台账货槽使用紧凑下标；移走后外层同事务重排后续实例的位置。 */
     public void removeCargo(UUID instance) {
-        if(attachedCargo==null) throw new IllegalStateException("货槽未挂载");
+        if(attachedCargo==null) throw new IllegalStateException(SreI18n.tr("sre.auto.014e19b25ad8"));
         attachedCargo.remove(instance); sync();
     }
     public void bind(UUID id,EchoContract contract,EchoPhase phase) { matchId=id; this.contract=contract; this.phase=phase; sync(); }

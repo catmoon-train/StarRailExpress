@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.ConfigCompact.ConfigClassHandler;
 import io.wifi.ConfigCompact.annotation.ConfigSync;
@@ -51,7 +52,7 @@ public class SREConfig implements ConfigData {
         } catch (IOException ex) {
             halloweenConfigReady = false;
             org.slf4j.LoggerFactory.getLogger(SREConfig.class).error(
-                    "[HalloweenOnline] 南瓜币配置迁移失败；保留原文件并禁止本次运行写回主配置，请修复后重启。同步失败关闭。");
+                    SreI18n.tr("sre.auto.d8d01aab83f1"));
         }
         // 仅为 SRE 主配置跳过构造时的自动 save，避免丢失未知字段或覆盖迁移失败的原文件。
         // 不改变通用 ConfigClassHandler；正常的后续手动保存仍沿用原 API。

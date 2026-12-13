@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.runtime;
+import io.wifi.utils.SreI18n;
 
 import org.agmas.noellesroles.game.modes.echo.state.EchoPhase;
 
@@ -22,8 +23,8 @@ public final class EchoRoundClock {
     public long matchTick() { return matchTick; }
 
     public void capture(long sequence, int remaining, boolean paused) {
-        if (sequence < 0 || remaining < 0) throw new IllegalArgumentException("无效计时边界");
-        if (captured && sequence <= capturedSequence) throw new IllegalStateException("重复或乱序 START");
+        if (sequence < 0 || remaining < 0) throw new IllegalArgumentException(SreI18n.tr("sre.auto.42008fd02e87"));
+        if (captured && sequence <= capturedSequence) throw new IllegalStateException(SreI18n.tr("sre.auto.6f6657ab797b"));
         captured = true;
         capturedSequence = sequence;
         startRemaining = remaining;
@@ -45,7 +46,7 @@ public final class EchoRoundClock {
     }
 
     public Boundary finish(int remainingNow, boolean pausedNow) {
-        if (remainingNow < 0) throw new IllegalArgumentException("剩余时间不能为负");
+        if (remainingNow < 0) throw new IllegalArgumentException(SreI18n.tr("sre.auto.edda50042d0e"));
         if (!captured || processedSequence == capturedSequence) return Boundary.NONE;
         processedSequence = capturedSequence;
         if (frozen || pausedNow || phase == EchoPhase.SETTLING || phase == EchoPhase.FINISHED) return Boundary.NONE;

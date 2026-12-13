@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.halloween;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -71,7 +72,7 @@ public final class HalloweenConfig {
                 try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
                     loaded = GSON.fromJson(reader, HalloweenConfig.class);
                 }
-                if (loaded == null) throw new IllegalArgumentException("配置不能为 null");
+                if (loaded == null) throw new IllegalArgumentException(SreI18n.tr("sre.auto.f39244ea07d4"));
                 loaded.validate(HalloweenConfig::registeredItem, message -> LOGGER.warn("[Halloween] {}: {}", file, message));
             } else {
                 Files.createDirectories(file.getParent());
@@ -117,7 +118,7 @@ public final class HalloweenConfig {
                     default -> 1728000;
                 };
                 if (value < min || value > max) {
-                    warn.accept(field.getName() + " 超出范围，恢复默认值 " + field.getInt(defaults));
+                    warn.accept(field.getName() + SreI18n.tr("sre.auto.542c205602d2") + field.getInt(defaults));
                     field.setInt(this, field.getInt(defaults));
                 }
             } catch (IllegalAccessException impossible) {
@@ -125,27 +126,27 @@ public final class HalloweenConfig {
             }
         }
         if (!Double.isFinite(linkDistance) || linkDistance <= 0 || linkDistance > 128) {
-            warn.accept("linkDistance 无效，恢复默认值 10");
+            warn.accept(SreI18n.tr("sre.auto.161a6103bc06"));
             linkDistance = defaults.linkDistance;
         }
         if (!Double.isFinite(candyNpcChance) || candyNpcChance < 0 || candyNpcChance > 1) {
-            warn.accept("candyNpcChance 无效，恢复默认值 0.2");
+            warn.accept(SreI18n.tr("sre.auto.b992a6da779f"));
             candyNpcChance = defaults.candyNpcChance;
         }
         List<Loot> cleanLoot = new ArrayList<>();
         if (loot != null) for (Loot entry : loot) {
             if (entry != null && validId(entry.item, validItem) && entry.count > 0 && entry.count <= 64
                     && entry.weight > 0 && entry.weight <= 1000000) cleanLoot.add(entry);
-            else warn.accept("忽略无效 loot 条目（物品 id / count 1..64 / weight 1..1000000）");
+            else warn.accept(SreI18n.tr("sre.auto.2cd1c73bf4b0"));
         }
         if (cleanLoot.isEmpty()) {
-            warn.accept("loot 为空或全部无效，恢复默认物品池");
+            warn.accept(SreI18n.tr("sre.auto.44f00033a6c2"));
             cleanLoot = defaultLoot();
         }
         loot = cleanLoot;
         List<Trade> cleanTrades = new ArrayList<>();
         if (trades == null) {
-            warn.accept("trades 为 null，恢复默认商店");
+            warn.accept(SreI18n.tr("sre.auto.746a97feeb03"));
             cleanTrades = defaultTrades();
         } else for (Trade entry : trades) {
             if (entry != null && validId(entry.item, validItem)
@@ -154,7 +155,7 @@ public final class HalloweenConfig {
                     && entry.coins >= 0 && entry.coins <= 1000000 && (entry.pumpkins > 0 || entry.coins > 0)) {
                 migrateDefaultTradePrice(entry);
                 cleanTrades.add(entry);
-            } else warn.accept("忽略无效 trades 条目（禁止直接出售魂契和献血锯子、负价格或免费商品）");
+            } else warn.accept(SreI18n.tr("sre.auto.9e570fdeed08"));
         }
         trades = cleanTrades;
     }

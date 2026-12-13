@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.rules;
+import io.wifi.utils.SreI18n;
 
 import org.agmas.noellesroles.game.modes.echo.state.EchoContract;
 import org.agmas.noellesroles.game.modes.echo.state.EchoFaction;
@@ -18,13 +19,13 @@ public final class EchoRosterPolicy {
             if (playerCount < MIN_PLAYERS || playerCount > MAX_PLAYERS || interceptors < 1 || carriers < 1 || brokers < 1
                     || interceptors + carriers + brokers != playerCount || beacons < 2 || beacons > 3
                     || escapeQuota < 1 || escapeQuota > carriers || operationTicks <= 0 || evacuationTicks <= 0) {
-                throw new IllegalArgumentException("无效人数档");
+                throw new IllegalArgumentException(SreI18n.tr("sre.auto.46bb4cedd082"));
             }
         }
     }
 
     public static Profile forPlayerCount(int count) {
-        if (count < MIN_PLAYERS || count > MAX_PLAYERS) throw new IllegalArgumentException("回响托运站要求6–32人");
+        if (count < MIN_PLAYERS || count > MAX_PLAYERS) throw new IllegalArgumentException(SreI18n.tr("sre.auto.0690e8863998"));
         if (count > 12) {
             int interceptors = (count + 5) / 6;
             int brokers = count / 6;
@@ -49,7 +50,7 @@ public final class EchoRosterPolicy {
         Objects.requireNonNull(random);
         Profile profile = forPlayerCount(players.size());
         if (players.stream().anyMatch(Objects::isNull) || new HashSet<>(players).size() != players.size()) {
-            throw new IllegalArgumentException("准备名单包含空或重复UUID");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.eb479cf59ad9"));
         }
         List<UUID> shuffled = new ArrayList<>(players);
         shuffle(shuffled, random);
@@ -70,7 +71,7 @@ public final class EchoRosterPolicy {
             Objects.requireNonNull(faction);
             if (faction == EchoFaction.BROKER) brokers.add(uuid);
         });
-        if (brokers.size() > MAX_PLAYERS / 6) throw new IllegalArgumentException("投机客人数超过模式上限");
+        if (brokers.size() > MAX_PLAYERS / 6) throw new IllegalArgumentException(SreI18n.tr("sre.auto.ace64ea8c15e"));
         List<EchoContract> contracts = new ArrayList<>(List.of(EchoContract.values()));
         shuffle(contracts, random);
         Map<UUID, EchoContract> result = new LinkedHashMap<>();

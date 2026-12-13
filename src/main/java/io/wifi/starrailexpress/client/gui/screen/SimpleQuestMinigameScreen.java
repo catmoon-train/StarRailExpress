@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.client.gui.screen;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.client.ui.SRETheme;
 import io.wifi.starrailexpress.client.ui.UiSurface;
@@ -934,17 +935,17 @@ public class SimpleQuestMinigameScreen extends Screen {
                 MinigameUI.subCard(g, ix, top + 95, ix + 190, top + 120);
                 g.drawString(font, guessInput, ix + 6, top + 101, BODY);
                 int bx = left + (PANEL_W - 60) / 2;
-                drawButton(g, bx, top + 125, 60, 23, Component.literal("确定"));
+                drawButton(g, bx, top + 125, 60, 23, Component.literal(SreI18n.tr("sre.auto.38cf16f2204f")));
                 g.drawCenteredString(font, tr("guess_number.count", guessCount), width / 2, top + 155, MUTED);
             }
             case REACTION_TEST -> {
                 int col = reactState == 0 ? MUTED : reactState == 1 ? YELLOW : reactFailed ? RED : GREEN;
-                String txt = reactState == 0 ? "等待触发..." : reactState == 1 ? "现在点击!" : reactFailed ? "失败! " + reactElapsed + "ms" : reactElapsed + "ms";
+                String txt = reactState == 0 ? SreI18n.tr("sre.auto.54d27dc5e375") : reactState == 1 ? SreI18n.tr("sre.auto.23192d295cfc") : reactFailed ? SreI18n.tr("sre.auto.78c608874b5b") + reactElapsed + "ms" : reactElapsed + "ms";
                 g.drawCenteredString(font, Component.literal(txt), width / 2, top + 100, col);
                 if (reactState == 1) {
                     int bx = width / 2 - 40, by = top + 120;
                     UiSurface.card(g, bx, by, 80, 30, SRETheme.blendColors(CARD_BG, GREEN, 0.35f), GREEN, UiSurface.RADIUS_ROW);
-                    g.drawCenteredString(font, Component.literal("点我!"), width / 2, by + 11, BODY);
+                    g.drawCenteredString(font, Component.literal(SreI18n.tr("sre.auto.2d5e080acad0")), width / 2, by + 11, BODY);
                 }
                 drawHeaderStat(g, left, top, tr("common.hits", reactSuccess, 3));
             }
@@ -2816,7 +2817,7 @@ public class SimpleQuestMinigameScreen extends Screen {
             int brd=simonClicked[i]?GREEN:(flash?TITLE:BORDER);
             UiSurface.card(g,x,cy,55,55,col,brd);}
         drawHeaderStat(g,left,top,tr("common.hits",simonPlayerIdx,5));
-        if(simonFlash>=0)g.drawCenteredString(font,Component.literal("记住顺序..."),width/2,top+130,MUTED);
+        if(simonFlash>=0)g.drawCenteredString(font,Component.literal(SreI18n.tr("sre.auto.1759bf32b130")),width/2,top+130,MUTED);
     }
     private void clickSimon(int i){
         if(simonFlash>=0||simonPlayerIdx>=5)return;
@@ -3149,7 +3150,7 @@ public class SimpleQuestMinigameScreen extends Screen {
         for(int i=5;i<10;i++)if(scaleSlots[i]>=0){int si=scaleSlots[i],ix=px+55+(i-5)*10; g.renderItem(new ItemStack(scaleItemTex[si]),ix,py+82);}
         // 底部可拖拽物品
         for(int i=0;i<5;i++){int ix=left+40+i*80; g.renderItem(new ItemStack(scaleItemTex[i]),ix,top+PANEL_H-40); g.drawString(font,String.valueOf(scaleItems[i]),ix+20,top+PANEL_H-24,WHITE);}
-        g.drawCenteredString(font,Component.literal("左:"+scaleLeftWt+"  右:"+scaleRightWt),width/2,top+HEADER_H+5,WHITE);
+        g.drawCenteredString(font,Component.literal(SreI18n.tr("sre.auto.a090d749f9d2")+scaleLeftWt+SreI18n.tr("sre.auto.66fe62210e1a")+scaleRightWt),width/2,top+HEADER_H+5,WHITE);
         if(scaleLeftWt>0&&scaleLeftWt==scaleRightWt)complete();
         // 渲染拖拽中的物品
         if(scaleDragItem>=0)g.renderItem(new ItemStack(scaleItemTex[scaleDragItem]),(int)lastMouseX-8,(int)lastMouseY-8);
@@ -3225,7 +3226,7 @@ public class SimpleQuestMinigameScreen extends Screen {
     private void renderKlotski(GuiGraphics g,int left,int top){
         int cs=42,gap=2,ox=left+(PANEL_W-4*cs-3*gap)/2,oy=top+30;
         int[]cols={0,0xFFDD6644,0xFF44AACC,0xFF44CC66,0xFFCC66AA,0xFFDDAA44,0xFF8866CC,0xFFDD8888,0xFF88DD88,0xFF8888DD,0xFFDDAACC};
-        String[]names={"","曹操","张飞","赵云","马超","黄忠","关羽","卒","卒","卒","卒"};
+        String[]names={"",SreI18n.tr("sre.auto.e37a86d1a1db"),SreI18n.tr("sre.auto.a862393f7e81"),SreI18n.tr("sre.auto.1aa811d7f072"),SreI18n.tr("sre.auto.269b602990e6"),SreI18n.tr("sre.auto.1cfe0a5b82b6"),SreI18n.tr("sre.auto.4790a2099e1c"),SreI18n.tr("sre.auto.f77505882545"),SreI18n.tr("sre.auto.f77505882545"),SreI18n.tr("sre.auto.f77505882545"),SreI18n.tr("sre.auto.f77505882545")};
         // 选中块整体高亮
         if(klotskiSelR>=0){
             int[]sz=klotskiBlockSize(klotskiSelR,klotskiSelC);

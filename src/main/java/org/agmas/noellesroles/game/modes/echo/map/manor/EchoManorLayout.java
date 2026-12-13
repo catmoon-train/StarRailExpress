@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.map.manor;
+import io.wifi.utils.SreI18n;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -552,7 +553,7 @@ public final class EchoManorLayout {
                 case MARKER_BROKER -> Model.BROKER_EXIT;
                 case MARKER_FREE_EXIT -> Model.FREE_EXIT;
                 case PANEL -> id.equals("evac/control") ? Model.EVACUATION_CONSOLE : Model.CORE_CONSOLE;
-                default -> throw new IllegalArgumentException("不是机器: " + kind);
+                default -> throw new IllegalArgumentException(SreI18n.tr("sre.auto.6c5a50c6e2b6") + kind);
             };
             Facing facing = id.equals("core/west") || id.equals("evac/control") ? Facing.WEST
                     : id.equals("core/east") ? Facing.EAST
@@ -566,13 +567,13 @@ public final class EchoManorLayout {
                 if ((cx >= 93 && cx < 108 && cz >= 66 && cz < 79) != core
                         || (cx >= 150 && cx <= 182 && cz >= 152 && cz <= 178)
                         || reservedSpawn(cx, cz))
-                    throw new IllegalArgumentException("机器侵入保护区: " + id + " @" + cx + "," + cz);
+                    throw new IllegalArgumentException(SreI18n.tr("sre.auto.c42f37e5cac3") + id + " @" + cx + "," + cz);
                 for (int dy = 0; dy < model.height(); dy++) {
                     int cy = FEET_Y + dy, key = Layout.index(cx, cy, cz);
                     Kind present = at(cx, cy, cz);
                     if (present == Kind.WALL || present == Kind.GATE || present.marker()
                             || present == Kind.MACHINE_PART || (dz >= 0 && machineSpace.contains(key)))
-                        throw new IllegalArgumentException("机器空间冲突: " + id + " @" + cx + "," + cy + "," + cz + " " + present);
+                        throw new IllegalArgumentException(SreI18n.tr("sre.auto.d28b524ffc5a") + id + " @" + cx + "," + cy + "," + cz + " " + present);
                     machineSpace.add(key);
                     put(cx, cy, cz, Kind.AIR);
                 }
@@ -602,21 +603,21 @@ public final class EchoManorLayout {
 
         private void spawnCheck(String what, int x, int z) {
             if (!at(x, GROUND_Y, z).solid() || at(x, FEET_Y, z) != Kind.AIR || at(x, FEET_Y + 1, z) != Kind.AIR)
-                throw new IllegalArgumentException(what + "出生点不合法: " + x + "," + z);
+                throw new IllegalArgumentException(what + SreI18n.tr("sre.auto.07b072c27e2c") + x + "," + z);
         }
 
         private void carrier(int x, int z) {
-            spawnCheck("托运者", x, z);
+            spawnCheck(SreI18n.tr("sre.auto.840a75c2ce8f"), x, z);
             carriers.add(new SpawnPoint(x, z, 180.0F));
         }
 
         private void interceptor(int x, int z) {
-            spawnCheck("截流者", x, z);
+            spawnCheck(SreI18n.tr("sre.auto.095ea39cf0df"), x, z);
             interceptors.add(new SpawnPoint(x, z, 0.0F));
         }
 
         private void broker(int x, int z) {
-            spawnCheck("投机客", x, z);
+            spawnCheck(SreI18n.tr("sre.auto.f099de4a2ba7"), x, z);
             brokers.add(new SpawnPoint(x, z, 90.0F));
         }
 

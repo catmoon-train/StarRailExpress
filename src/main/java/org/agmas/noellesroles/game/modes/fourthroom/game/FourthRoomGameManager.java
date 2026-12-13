@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.game.modes.fourthroom.game;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -195,16 +196,16 @@ public final class FourthRoomGameManager {
         playerState.discardPile.add(instance);
         logPlayerRoomAction(playerId,
                 card.isSkill() ? "skill" : "card",
-                "使用了",
+                SreI18n.tr("sre.auto.083945c44909"),
                 cardDisplayName(card),
                 playerName(resolvedTarget),
-                instance.gold() ? "金卡" : "");
+                instance.gold() ? SreI18n.tr("sre.auto.876f17cc3262") : "");
         emitCardPlayEffects(playerState.roomId, playerId, cardDisplayName(card), instance.gold(), card.isSkill());
         // Add the played card to the table display
         FourthRoomTableBlockEntity table = getRoomTable(playerState.roomId, roomManager.buildRoomDefinitions());
         if (table != null) {
             int color = instance.gold() ? 0xFFF2C56A : (card.isSkill() ? 0xFF6FD6C5 : 0xFFF08B55);
-            table.addTableCard(cardDisplayName(card), playerName(playerId) + " 使用", color, instance.gold());
+            table.addTableCard(cardDisplayName(card), playerName(playerId) + SreI18n.tr("sre.auto.151679db3dae"), color, instance.gold());
         }
         data.setDirty(true);
         syncMatchState();
@@ -261,14 +262,14 @@ public final class FourthRoomGameManager {
         if (playerState.extraTurns > 0) {
             playerState.extraTurns--;
             drawCards(playerId, 1, false);
-            logPlayerRoomAction(playerId, "system", "额外回合结束", "", "", "剩余额外回合 " + playerState.extraTurns + " 摸 1 张牌");
+            logPlayerRoomAction(playerId, "system", SreI18n.tr("sre.auto.c503ce3c735b"), "", "", SreI18n.tr("sre.auto.1b1fcdbef22a") + playerState.extraTurns + SreI18n.tr("sre.auto.0e88bf809e6c"));
             data.setDirty(true);
             syncMatchState();
             return true;
         }
         playerState.peekCache.clear();
         drawCards(playerId, 1, false);
-        logPlayerRoomAction(playerId, "system", "结束了回合", "", "", "摸 1 张牌");
+        logPlayerRoomAction(playerId, "system", SreI18n.tr("sre.auto.e1ab895d3832"), "", "", SreI18n.tr("sre.auto.2ef3443087de"));
         roomManager.advanceTurn(playerState.roomId);
         resolveTurnEntry(playerState.roomId);
         FourthRoomRoomState roomState = data.rooms.get(playerState.roomId);
@@ -288,7 +289,7 @@ public final class FourthRoomGameManager {
         }
         state.revealed.set(index, true);
         grantCoins(playerId, 2, "self_reveal");
-        logPlayerRoomAction(playerId, "reveal", "翻开了身份", shortBlockId(state.identityBlocks.get(index)), "", "+2 金币");
+        logPlayerRoomAction(playerId, "reveal", SreI18n.tr("sre.auto.d6071dd823b8"), shortBlockId(state.identityBlocks.get(index)), "", SreI18n.tr("sre.auto.4173ea1ba2b0"));
         broadcastReveal(playerId, state.identityBlocks.get(index));
         data.setDirty(true);
         syncMatchState();
@@ -528,7 +529,7 @@ public final class FourthRoomGameManager {
                 targetState.hand.remove(lifeCard);
                 targetState.discardPile.add(lifeCard);
                 sendPrivate(targetId, Component.translatable("message.fourth_room.life_card_auto_used"));
-                logRoomAction(targetState.roomId, "defense", playerName(targetId), "自动使用了", "命格", "", "抵挡了死亡牌伤害");
+                logRoomAction(targetState.roomId, "defense", playerName(targetId), SreI18n.tr("sre.auto.fc2500793891"), SreI18n.tr("sre.auto.78b7823776a0"), "", SreI18n.tr("sre.auto.e63261f3410a"));
                 data.setDirty(true);
                 syncMatchState();
                 return;
@@ -538,7 +539,7 @@ public final class FourthRoomGameManager {
         if (targetState.lifeShield > 0) {
             targetState.lifeShield--;
             sendPrivate(targetId, Component.translatable("message.fourth_room.life_card_blocked"));
-            logRoomAction(targetState.roomId, "defense", playerName(targetId), "抵挡了伤害", "命格", "", "");
+            logRoomAction(targetState.roomId, "defense", playerName(targetId), SreI18n.tr("sre.auto.641432cf1c45"), SreI18n.tr("sre.auto.78b7823776a0"), "", "");
             data.setDirty(true);
             return;
         }
@@ -546,8 +547,8 @@ public final class FourthRoomGameManager {
             targetState.decoyArmed = false;
             UUID opponent = roomManager.getOpponent(targetId);
             if (opponent != null) {
-                logRoomAction(targetState.roomId, "defense", playerName(targetId), "发动了", "诱饵", playerName(opponent),
-                        "转移伤害");
+                logRoomAction(targetState.roomId, "defense", playerName(targetId), SreI18n.tr("sre.auto.eef219924032"), SreI18n.tr("sre.auto.5d0e16dd779f"), playerName(opponent),
+                        SreI18n.tr("sre.auto.dcafedd01a43"));
                 inflictCardDamage(sourceId, opponent, "decoy:" + reason);
                 data.setDirty(true);
                 return;
@@ -556,7 +557,7 @@ public final class FourthRoomGameManager {
         int hiddenIdentityIndex = targetState.firstHiddenIdentityIndex();
         if (hiddenIdentityIndex >= 0) {
             targetState.revealed.set(hiddenIdentityIndex, true);
-            logRoomAction(targetState.roomId, "damage", playerName(targetId), "被打翻了一块身份",
+            logRoomAction(targetState.roomId, "damage", playerName(targetId), SreI18n.tr("sre.auto.7e0a47e95f10"),
                     shortBlockId(targetState.identityBlocks.get(hiddenIdentityIndex)), "", "");
             broadcastReveal(targetId, targetState.identityBlocks.get(hiddenIdentityIndex));
         } else {
@@ -571,7 +572,7 @@ public final class FourthRoomGameManager {
             return;
         }
         state.alive = false;
-        logRoomAction(state.roomId, "damage", playerName(playerId), "被淘汰", reasonDisplay(reason), "", "");
+        logRoomAction(state.roomId, "damage", playerName(playerId), SreI18n.tr("sre.auto.0f5676911fd4"), reasonDisplay(reason), "", "");
         roomManager.refreshRoomTurnState(state.roomId);
         ServerPlayer player = level.getServer().getPlayerList().getPlayer(playerId);
         if (player != null) {
@@ -957,7 +958,7 @@ public final class FourthRoomGameManager {
         int motionCount = Math.min(3, Math.max(1, amount));
         for (int index = 0; index < motionCount; index++) {
             long offset = index * 120L;
-            effects.add(new TableEffectEvents.CardMotion(offset, "摸牌", false,
+            effects.add(new TableEffectEvents.CardMotion(offset, SreI18n.tr("sre.auto.88ceed67f404"), false,
                     TableEffectEvents.TableAnchor.DRAW_PILE, anchor, color, 320L));
         }
         effects.add(new TableEffectEvents.Pulse(60L, anchor, color, 0.75F, 360L));
@@ -993,7 +994,7 @@ public final class FourthRoomGameManager {
         emitEffects(roomId, List.of(
                 new TableEffectEvents.CameraFocus(delayMs, anchor, 420L, 0.55F, false, 0),
                 new TableEffectEvents.Pulse(delayMs + 60L, anchor, color, 0.90F, 420L),
-                new TableEffectEvents.Banner(delayMs + 30L, "轮到 " + playerName(activePlayerId), color, 760L)));
+                new TableEffectEvents.Banner(delayMs + 30L, SreI18n.tr("sre.auto.0c9241298f2a") + playerName(activePlayerId), color, 760L)));
     }
 
     private void emitActionLogEffects(int roomId, FourthRoomPublicAction action) {
@@ -1005,7 +1006,7 @@ public final class FourthRoomGameManager {
         TableEffectEvents.TableAnchor actorAnchor = anchorForPlayerName(roomId, action.actorName);
         TableEffectEvents.TableAnchor targetAnchor = anchorForPlayerName(roomId, action.targetName);
         List<EffectEvent> effects = new ArrayList<>();
-        if (actorAnchor != null && !action.actorName.isBlank() && !"系统".equals(action.actorName)) {
+        if (actorAnchor != null && !action.actorName.isBlank() && !SreI18n.tr("sre.auto.8a8b895fcc50").equals(action.actorName)) {
             effects.add(new TableEffectEvents.CameraFocus(0L, actorAnchor, 300L, 0.40F, false, 0));
         }
         if (targetAnchor != null && targetAnchor != actorAnchor) {
@@ -1084,12 +1085,12 @@ public final class FourthRoomGameManager {
 
     private String actionTitle(FourthRoomPublicAction action) {
         if (action == null) {
-            return "系统";
+            return SreI18n.tr("sre.auto.8a8b895fcc50");
         }
         if (!action.subject.isBlank()) {
             return action.subject;
         }
-        return action.verb.isBlank() ? "系统" : action.verb;
+        return action.verb.isBlank() ? SreI18n.tr("sre.auto.8a8b895fcc50") : action.verb;
     }
 
     private String formatActionSummary(FourthRoomPublicAction action) {
@@ -1108,7 +1109,7 @@ public final class FourthRoomGameManager {
     @SuppressWarnings("unused")
     private String formatActionBanner(FourthRoomPublicAction action) {
         String summary = formatActionSummary(action);
-        return summary.isBlank() ? "牌桌状态已更新" : summary;
+        return summary.isBlank() ? SreI18n.tr("sre.auto.02323873cfc2") : summary;
     }
 
     private void appendToken(StringBuilder builder, String token) {
@@ -1212,8 +1213,8 @@ public final class FourthRoomGameManager {
         
         // 立即跳过当前回合，不摸牌
         targetState.peekCache.clear();
-        logPlayerRoomAction(playerId, "card", "施放了", cardDisplayName(BasicCard.SKIP), playerName(resolvedTarget),
-                "立即跳过回合（不摸牌）");
+        logPlayerRoomAction(playerId, "card", SreI18n.tr("sre.auto.aa663cce496d"), cardDisplayName(BasicCard.SKIP), playerName(resolvedTarget),
+                SreI18n.tr("sre.auto.841b6a1ced95"));
         roomManager.advanceTurn(targetState.roomId);
         resolveTurnEntry(targetState.roomId);
         FourthRoomRoomState newRoomState = data.rooms.get(targetState.roomId);
@@ -1249,18 +1250,18 @@ public final class FourthRoomGameManager {
 
     private String phaseDisplayName(FourthRoomPhase phase) {
         return switch (phase) {
-            case INACTIVE -> "未开始";
-            case CARD_BATTLE -> "卡牌对战";
-            case ROTATING -> "房间轮换";
-            case DUEL -> "最终决斗";
-            case FINISHED -> "已结束";
+            case INACTIVE -> SreI18n.tr("sre.auto.dd4e55c39cee");
+            case CARD_BATTLE -> SreI18n.tr("sre.auto.680a035d8a5a");
+            case ROTATING -> SreI18n.tr("sre.auto.f124be62906b");
+            case DUEL -> SreI18n.tr("sre.auto.9d92bc010e78");
+            case FINISHED -> SreI18n.tr("sre.auto.047fab657c6f");
         };
     }
 
     private String teamDisplayName(FourthRoomTeam team) {
         return switch (team) {
-            case RED -> "红队";
-            case BLUE -> "蓝队";
+            case RED -> SreI18n.tr("sre.auto.ea0a53dcf2da");
+            case BLUE -> SreI18n.tr("sre.auto.5ebcc98440d5");
         };
     }
 
@@ -1271,44 +1272,44 @@ public final class FourthRoomGameManager {
 
     private String cardDisplayName(Card card) {
         return switch (card.id()) {
-            case "death" -> "死亡";
-            case "cleanse" -> "净化";
-            case "bottom_draw" -> "抽底";
-            case "seize" -> "夺取";
-            case "skip" -> "跳过";
-            case "veto" -> "否决";
-            case "point_kill" -> "点杀";
-            case "dismantle" -> "拆解";
-            case "peek" -> "窥视";
-            case "life" -> "命格";
-            case "copy" -> "复制";
-            case "rebuild" -> "重构";
-            case "interrogate" -> "审讯";
-            case "decoy" -> "诱饵";
-            case "first_aid" -> "急救";
-            case "fate_shift" -> "命运转移";
+            case "death" -> SreI18n.tr("sre.auto.6d853b44b907");
+            case "cleanse" -> SreI18n.tr("sre.auto.84d8a3771380");
+            case "bottom_draw" -> SreI18n.tr("sre.auto.21e02199bd89");
+            case "seize" -> SreI18n.tr("sre.auto.839be8df85e8");
+            case "skip" -> SreI18n.tr("sre.auto.92636e8c8f03");
+            case "veto" -> SreI18n.tr("sre.auto.9cf8d0e6afeb");
+            case "point_kill" -> SreI18n.tr("sre.auto.faba18d69f10");
+            case "dismantle" -> SreI18n.tr("sre.auto.cc84f6374747");
+            case "peek" -> SreI18n.tr("sre.auto.7577430ae14e");
+            case "life" -> SreI18n.tr("sre.auto.78b7823776a0");
+            case "copy" -> SreI18n.tr("sre.auto.79d3abe929f6");
+            case "rebuild" -> SreI18n.tr("sre.auto.f1787db419d8");
+            case "interrogate" -> SreI18n.tr("sre.auto.0969fa2cc7a4");
+            case "decoy" -> SreI18n.tr("sre.auto.5d0e16dd779f");
+            case "first_aid" -> SreI18n.tr("sre.auto.8469aa32927f");
+            case "fate_shift" -> SreI18n.tr("sre.auto.54de46a182cd");
             default -> card.id();
         };
     }
 
     private String cardDescription(Card card) {
         return switch (card.id()) {
-            case "death" -> "抽到后立即对自己造成一次伤害。";
-            case "cleanse" -> "将弃牌堆洗回牌库。";
-            case "bottom_draw" -> "从牌库底部摸一张牌。";
-            case "seize" -> "随机夺取目标一张可夺取卡牌。";
-            case "skip" -> "立即跳过当前玩家的回合，不摸牌。";
-            case "veto" -> "任何时候可以打出，强制目标摸一张牌。可以对自己使用，也可以被否决抵消。";
-            case "point_kill" -> "给目标额外一个回合。";
-            case "dismantle" -> "随机将目标一张卡塞回其牌库。";
-            case "peek" -> "查看自己牌库顶的三张牌。";
-            case "life" -> "被动卡牌：抽到死亡牌时自动使用并抵挡伤害，无法主动打出。";
-            case "copy" -> "复制对手手牌中1张非技能牌，加入自己手牌。";
-            case "rebuild" -> "洗回弃牌堆并再摸两张牌。";
-            case "interrogate" -> "强制目标展示并埋回一张可夺取牌。";
-            case "decoy" -> "下次受到伤害时转嫁给同房对手。";
-            case "first_aid" -> "恢复一块已翻开的身份块。";
-            case "fate_shift" -> "减少一点点杀并窥视两张牌。";
+            case "death" -> SreI18n.tr("sre.auto.eb85e4a10088");
+            case "cleanse" -> SreI18n.tr("sre.auto.f234382c7725");
+            case "bottom_draw" -> SreI18n.tr("sre.auto.acfed5814ce3");
+            case "seize" -> SreI18n.tr("sre.auto.c0eeeaee00c1");
+            case "skip" -> SreI18n.tr("sre.auto.749d95a5b96d");
+            case "veto" -> SreI18n.tr("sre.auto.2aaed175fc44");
+            case "point_kill" -> SreI18n.tr("sre.auto.19cb9e9072c4");
+            case "dismantle" -> SreI18n.tr("sre.auto.b672ffbfbdc4");
+            case "peek" -> SreI18n.tr("sre.auto.cf2a6782b81e");
+            case "life" -> SreI18n.tr("sre.auto.c84f045a08b2");
+            case "copy" -> SreI18n.tr("sre.auto.822a088d6fcb");
+            case "rebuild" -> SreI18n.tr("sre.auto.0296e0c68ec4");
+            case "interrogate" -> SreI18n.tr("sre.auto.35e0703f571e");
+            case "decoy" -> SreI18n.tr("sre.auto.c055e3661457");
+            case "first_aid" -> SreI18n.tr("sre.auto.37cb6b81d4c4");
+            case "fate_shift" -> SreI18n.tr("sre.auto.88a0e1075f49");
             default -> card.id();
         };
     }
@@ -1397,7 +1398,7 @@ public final class FourthRoomGameManager {
 
     private String shortBlockId(String blockId) {
         if (blockId == null || blockId.isBlank()) {
-            return "未知方块";
+            return SreI18n.tr("sre.auto.9f94cd269e4e");
         }
         int separator = blockId.indexOf(':');
         return separator >= 0 ? blockId.substring(separator + 1) : blockId;
@@ -1405,12 +1406,12 @@ public final class FourthRoomGameManager {
 
     private String reasonDisplay(String reason) {
         return switch (reason) {
-            case "scorpion" -> "蝎子";
-            case "handgun" -> "手枪";
-            case "poison_mushroom" -> "毒蘑菇";
-            case "point_kill" -> "点杀";
-            case "death_card" -> "死亡卡";
-            default -> reason == null ? "未知原因" : reason;
+            case "scorpion" -> SreI18n.tr("sre.auto.f1bfb771bd71");
+            case "handgun" -> SreI18n.tr("sre.auto.e671b6e3fac5");
+            case "poison_mushroom" -> SreI18n.tr("sre.auto.2efcf3e50753");
+            case "point_kill" -> SreI18n.tr("sre.auto.faba18d69f10");
+            case "death_card" -> SreI18n.tr("sre.auto.3e6842b25834");
+            default -> reason == null ? SreI18n.tr("sre.auto.f91d273b963e") : reason;
         };
     }
 
@@ -1434,7 +1435,7 @@ public final class FourthRoomGameManager {
         }
         roomManager.teleportAlivePlayersToLobby();
         for (FourthRoomRoomState roomState : data.rooms.values()) {
-            logRoomAction(roomState.roomId, "system", "系统", "开始房间轮换", "", "", "");
+            logRoomAction(roomState.roomId, "system", SreI18n.tr("sre.auto.8a8b895fcc50"), SreI18n.tr("sre.auto.c6b380a900db"), "", "", "");
         }
         data.setDirty(true);
         broadcast("Rotation " + data.rotationCount + " started.");
@@ -1448,7 +1449,7 @@ public final class FourthRoomGameManager {
         data.nextRotationTick = currentTick() + config.rotationIntervalSeconds * 20L;
         taskScheduler.scheduleNextTask(currentTick());
         for (FourthRoomRoomState roomState : data.rooms.values()) {
-            logRoomAction(roomState.roomId, "system", "系统", "新一轮对局开始", "", "", "");
+            logRoomAction(roomState.roomId, "system", SreI18n.tr("sre.auto.8a8b895fcc50"), SreI18n.tr("sre.auto.7196b755a5b2"), "", "", "");
         }
         data.setDirty(true);
         syncMatchState();
@@ -1493,7 +1494,7 @@ public final class FourthRoomGameManager {
             }
             if (current.skipTurns > 0) {
                 current.skipTurns--;
-                logRoomAction(roomId, "system", playerName(current.playerId), "的回合被跳过", "跳过", "", "");
+                logRoomAction(roomId, "system", playerName(current.playerId), SreI18n.tr("sre.auto.6abd140a56b3"), SreI18n.tr("sre.auto.92636e8c8f03"), "", "");
                 roomManager.advanceTurn(roomId);
                 roomState = data.rooms.get(roomId);
                 if (roomState == null || roomState.activePlayerId == null) {
@@ -1507,7 +1508,7 @@ public final class FourthRoomGameManager {
 
     private String formatDrawnCardName(CardInstance instance) {
         String name = cardDisplayName(instance.cardId());
-        return instance.gold() ? name + "[金]" : name;
+        return instance.gold() ? name + SreI18n.tr("sre.auto.9d310bf0ef99") : name;
     }
 
     private void processPoisonDeaths() {

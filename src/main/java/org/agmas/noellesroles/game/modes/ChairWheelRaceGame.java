@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.game.modes;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.api.GameMode;
 import io.wifi.starrailexpress.SRE;
@@ -207,10 +208,10 @@ public class ChairWheelRaceGame extends GameMode {
                         "title @a times 5 40 5");
                 serverLevel.getServer().getCommands().performPrefixedCommand(
                         serverLevel.getServer().createCommandSourceStack(),
-                        "title @a subtitle {\"text\":\"游戏即将开始: " + secondsLeft + " 秒\",\"color\":\"yellow\"}");
+                        SreI18n.tr("sre.auto.deab3b5d8240") + secondsLeft + SreI18n.tr("sre.auto.f15136abfb6b"));
                 serverLevel.getServer().getCommands().performPrefixedCommand(
                         serverLevel.getServer().createCommandSourceStack(),
-                        "title @a title {\"text\":\"准备!\"}");
+                        SreI18n.tr("sre.auto.6131881bcd21"));
             }
         }
 
@@ -266,7 +267,7 @@ public class ChairWheelRaceGame extends GameMode {
         var player = isWin.isEmpty() ? null : isWin.getFirst();
         roundComponent.CustomWinnerSubtitle = Component.translatable("game.win.star.chair_wheel_race.subtitle");
         roundComponent.CustomWinnerTitle = Component.translatable("game.win.star.chair_wheel_race",
-                player == null ? "滚木" : player.getScoreboardName());
+                player == null ? SreI18n.tr("sre.auto.659f01e146d8") : player.getScoreboardName());
         roundComponent.setWinStatus(GameUtils.WinStatus.CUSTOM_COMPONENT);
         roundComponent.sync();
         executeFunction(serverLevel.getServer().createCommandSourceStack(), "harpymodloader:chair_wheel_race/over");

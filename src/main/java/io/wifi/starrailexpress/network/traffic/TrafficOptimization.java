@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.network.traffic;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.SREConfig;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -137,8 +138,8 @@ public final class TrafficOptimization {
                     config.trafficParticleFrequencyDivisor);
             if (enabled) {
                 LOGGER.info("[流量优化] 已启用：广播半径={} 粒子裁剪半径={} 粒子频率除数={} ActionBar间隔={} 标题/字幕间隔={} "
-                                + "CCA间隔={} 统计间隔={} 隐藏效果间隔={} 语音间隔={} 视距={} 模拟距离={} 带宽预算={}Kbps "
-                                + "区块预览上限={} 结算片数/tick={}",
+                                + SreI18n.tr("sre.auto.c080681c726c")
+                                + SreI18n.tr("sre.auto.120454ba609c"),
                         broadcastRange, particleSendRange, particleFrequencyDivisor, actionBarIntervalTicks,
                         titleIntervalTicks, subtitleIntervalTicks, ccaSyncIntervalTicks, statsSyncIntervalTicks,
                         effectSyncIntervalTicks, voiceEffectIntervalTicks, viewDistance, simulationDistance,

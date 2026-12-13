@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.commands;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -26,11 +27,11 @@ public final class PurpleMonsterCommand {
     private static int trigger(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer target = EntityArgument.getPlayer(context, "player");
         if (!PurpleMonsterRole.forceStart(target)) {
-            context.getSource().sendFailure(Component.literal("无法为该玩家触发紫怪事件"));
+            context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.88d3e9f36755")));
             return 0;
         }
-        context.getSource().sendSuccess(() -> Component.literal("已为 " + target.getName().getString()
-                + " 触发紫怪事件"), true);
+        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.17320611bfdd") + target.getName().getString()
+                + SreI18n.tr("sre.auto.4c501369bc48")), true);
         return 1;
     }
 }

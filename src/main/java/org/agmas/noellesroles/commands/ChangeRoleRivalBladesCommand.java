@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.commands;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
@@ -85,7 +86,7 @@ public class ChangeRoleRivalBladesCommand {
             ServerPlayer b = EntityArgument.getPlayer(context, "rival");
             if (a == b) {
                 throw ConfigCommand.createSimpleSyntaxException(
-                        new Exception("不能把玩家自己设为自己的宿敌"));
+                        new Exception(SreI18n.tr("sre.auto.8293f40f6c1f")));
             }
 
             // 1) 双方都先切成「对立双刀」（会重建各自的 RoleData）

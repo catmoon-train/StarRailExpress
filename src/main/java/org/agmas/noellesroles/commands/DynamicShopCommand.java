@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.commands;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -101,7 +102,7 @@ public final class DynamicShopCommand {
             DynamicShopComponent.KEY.get(player).setPercentDiscount(itemId.toString(), percent);
         }
         context.getSource().sendSuccess(() -> Component.literal(
-                "已为 " + players.size() + " 名玩家设置 " + itemId + " 折扣 -" + percent + "%")
+                SreI18n.tr("sre.auto.17320611bfdd") + players.size() + SreI18n.tr("sre.auto.fc782cf73e44") + itemId + SreI18n.tr("sre.auto.e57f9a954c99") + percent + "%")
                 .withStyle(ChatFormatting.GREEN), true);
         return players.size();
     }
@@ -115,7 +116,7 @@ public final class DynamicShopCommand {
             DynamicShopComponent.KEY.get(player).setFlatReduction(itemId.toString(), amount);
         }
         context.getSource().sendSuccess(() -> Component.literal(
-                "已为 " + players.size() + " 名玩家设置 " + itemId + " 固定减价 -" + amount)
+                SreI18n.tr("sre.auto.17320611bfdd") + players.size() + SreI18n.tr("sre.auto.fc782cf73e44") + itemId + SreI18n.tr("sre.auto.95f864dc2564") + amount)
                 .withStyle(ChatFormatting.GREEN), true);
         return players.size();
     }
@@ -129,7 +130,7 @@ public final class DynamicShopCommand {
             DynamicShopComponent.KEY.get(player).setMultiplier(itemId.toString(), multiplier);
         }
         context.getSource().sendSuccess(() -> Component.literal(
-                "已为 " + players.size() + " 名玩家设置 " + itemId + " 价格乘数 x" + multiplier)
+                SreI18n.tr("sre.auto.17320611bfdd") + players.size() + SreI18n.tr("sre.auto.fc782cf73e44") + itemId + SreI18n.tr("sre.auto.aa8e49593e57") + multiplier)
                 .withStyle(ChatFormatting.GREEN), true);
         return players.size();
     }
@@ -142,7 +143,7 @@ public final class DynamicShopCommand {
             DynamicShopComponent.KEY.get(player).clearModifier(itemId.toString());
         }
         context.getSource().sendSuccess(() -> Component.literal(
-                "已清除 " + players.size() + " 名玩家的 " + itemId + " 价格修正")
+                SreI18n.tr("sre.auto.77f774702a34") + players.size() + SreI18n.tr("sre.auto.649e872fccdd") + itemId + SreI18n.tr("sre.auto.e1e0834bc912"))
                 .withStyle(ChatFormatting.YELLOW), true);
         return players.size();
     }
@@ -154,7 +155,7 @@ public final class DynamicShopCommand {
             DynamicShopComponent.KEY.get(player).clearAllModifiers();
         }
         context.getSource().sendSuccess(() -> Component.literal(
-                "已清除 " + players.size() + " 名玩家的全部价格修正")
+                SreI18n.tr("sre.auto.77f774702a34") + players.size() + SreI18n.tr("sre.auto.fe67b70f8860"))
                 .withStyle(ChatFormatting.YELLOW), true);
         return players.size();
     }
@@ -170,9 +171,9 @@ public final class DynamicShopCommand {
             int purchases = component.getPurchaseCount(itemId.toString());
             context.getSource().sendSuccess(() -> Component.literal(
                     player.getName().getString() + " · " + itemId
-                            + " | 修正: " + (hasModifier ? "有" : "无")
-                            + " | 基础100→" + sample
-                            + " | 已购: " + purchases)
+                            + SreI18n.tr("sre.auto.26b926aa140a") + (hasModifier ? SreI18n.tr("sre.auto.cc4ad2fd27e2") : SreI18n.tr("sre.auto.d81bb206a889"))
+                            + SreI18n.tr("sre.auto.fb8ae96f654c") + sample
+                            + SreI18n.tr("sre.auto.9fc8510fd0fd") + purchases)
                     .withStyle(ChatFormatting.AQUA), false);
         }
         return players.size();

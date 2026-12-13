@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.content.block_entity;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.datafixers.util.Pair;
 
@@ -1364,7 +1365,7 @@ public class EntityInteractionBlockEntity extends BlockEntity {
             }
             case CHANGE_ROLE -> {
                 // TODO: 实现职业切换逻辑
-                player.displayClientMessage(Component.literal("未实现。 Not vailid."), true);
+                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.5ab0fbf5ea68")), true);
             }
             case CHANGE_TASK -> {
                 SREPlayerTaskComponent taskComponent = SREPlayerTaskComponent.KEY.get(player);
@@ -1493,7 +1494,7 @@ public class EntityInteractionBlockEntity extends BlockEntity {
                     taskComponent.currentTaskAge = 0;
                 }
 
-                String taskName = action.customTaskName != null ? action.customTaskName : "自定义任务";
+                String taskName = action.customTaskName != null ? action.customTaskName : SreI18n.tr("sre.auto.e1faab64d7a7");
                 String taskId = action.customTaskId != null ? action.customTaskId
                         : "custom_" + System.currentTimeMillis();
 
@@ -1708,7 +1709,7 @@ public class EntityInteractionBlockEntity extends BlockEntity {
                         // 完整ID但查不到角色（如 customrole:xxx）→ 用解析出的路径 + 默认颜色
                         winnerIdPath = roleRl.getPath();
                         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                                "§6提示: 未找到职业 '" + roleId + "', 使用默认颜色，路径为 '" + winnerIdPath + "'"));
+                                SreI18n.tr("sre.auto.c580cff7f43b") + roleId + SreI18n.tr("sre.auto.2be255e2f921") + winnerIdPath + "'"));
                     } else {
                         // tryParse 自动补了 minecraft: 前缀，说明用户输入的是纯路径
                         // → 直接用原始输入作为路径

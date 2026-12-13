@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.scenery.client;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -161,7 +162,7 @@ public final class SceneAssetClient {
             return;
         }
         if (!SceneAssetCodec.isValidHash(next.hash()) || next.size() < 0L || next.size() > index.singleLimitBytes) {
-            showError("服务器提供了无效或过大的场景资产");
+            showError(SreI18n.tr("sre.auto.e2b19f2e2fc1"));
             clearRuntime();
             return;
         }
@@ -175,10 +176,10 @@ public final class SceneAssetClient {
                 && !SceneRegistryFingerprint.isCompatible(next.registryFingerprint(), registryAccess)) {
             if (!next.hash().equals(lastCompatibilityErrorHash)) {
                 lastCompatibilityErrorHash = next.hash();
-                showError("方块/生物群系 ID 与服务器不兼容"
-                        + "（服务端=" + shortFingerprint(next.registryFingerprint())
-                        + "，客户端=" + shortFingerprint(SceneRegistryFingerprint.compute(registryAccess))
-                        + "）。请统一模组与数据包，或由管理员重新发布资产");
+                showError(SreI18n.tr("sre.auto.d6d4d3cf8856")
+                        + SreI18n.tr("sre.auto.c5f1d899b099") + shortFingerprint(next.registryFingerprint())
+                        + SreI18n.tr("sre.auto.3e3b77bd0ede") + shortFingerprint(SceneRegistryFingerprint.compute(registryAccess))
+                        + SreI18n.tr("sre.auto.0013310014e0"));
             }
             clearRuntime();
             return;
@@ -230,7 +231,7 @@ public final class SceneAssetClient {
             if ((!trusted && !verifyTransportFile(part, packet.hash(), packet.totalSize()))
                     || (trusted && fileSize(part) != packet.totalSize())) {
                 quarantine(part, packet.hash() + "-download");
-                handleDownloadFailure(packet.hash(), "下载文件的大小或 SHA-256 与服务器清单不一致");
+                handleDownloadFailure(packet.hash(), SreI18n.tr("sre.auto.c9a950949b90"));
                 return;
             }
             resetDownloadFailures();
@@ -247,7 +248,7 @@ public final class SceneAssetClient {
                 loadAssetAsync(target, packet.hash(), false, trusted);
             }
         } catch (IOException e) {
-            showError("场景资产写入失败: " + e.getMessage());
+            showError(SreI18n.tr("sre.auto.1faf6a410271") + e.getMessage());
             SRE.LOGGER.error("Unable to write scene asset download", e);
         }
     }
@@ -504,7 +505,7 @@ public final class SceneAssetClient {
             }
             requestChunk(offset);
         } catch (IOException e) {
-            showError("无法准备场景资产下载: " + e.getMessage());
+            showError(SreI18n.tr("sre.auto.823ccc7e4e90") + e.getMessage());
         }
     }
 
@@ -524,7 +525,7 @@ public final class SceneAssetClient {
             if (error != null) {
                 SRE.LOGGER.warn("Remote scene asset download failed for {}, falling back to game transport",
                         next.remoteUrl(), error);
-                showFeedback("远程场景下载失败，已自动切换到服务器传输");
+                showFeedback(SreI18n.tr("sre.auto.d77cf26c7986"));
                 beginServerDownload(next, generation);
                 return;
             }
@@ -609,7 +610,7 @@ public final class SceneAssetClient {
                 : verifyTransportFile(part, next.hash(), next.size());
         if (!usable) {
             quarantine(part, next.hash() + "-remote");
-            showFeedback("远程场景文件不可用，已自动切换到服务器传输");
+            showFeedback(SreI18n.tr("sre.auto.ac57957aba81"));
             beginServerDownload(next, generation);
             return;
         }
@@ -622,7 +623,7 @@ public final class SceneAssetClient {
             enforceLimit();
             loadAssetAsync(target, next.hash(), false, next.trustedFastPath());
         } catch (IOException e) {
-            showError("无法保存远程场景资产: " + e.getMessage());
+            showError(SreI18n.tr("sre.auto.62582c817065") + e.getMessage());
             beginServerDownload(next, generation);
         }
     }
@@ -669,7 +670,7 @@ public final class SceneAssetClient {
                 if (!deleteAfterRead) {
                     quarantine(path, hash + "-invalid");
                 }
-                showError("无法读取场景资产: " + rootMessage(error));
+                showError(SreI18n.tr("sre.auto.c18cc3d5946f") + rootMessage(error));
                 return;
             }
             install(asset, hash);
@@ -689,8 +690,8 @@ public final class SceneAssetClient {
             previewEnabled = keepPreview;
             if (!hash.equals(lastOverlapWarningHash)) {
                 lastOverlapWarningHash = hash;
-                showError("sceneArea 与 playArea 重叠且启用了滚动，已停用场景渲染以保护真实地图。"
-                        + "请重新选择窗外源区域，或将滚动轴设为 NONE");
+                showError(SreI18n.tr("sre.auto.a390b4e76caa")
+                        + SreI18n.tr("sre.auto.99ad96fbba3b"));
             }
             ClientPlayNetworking.send(new SceneAssetNetwork.ReadyC2S(hash));
             return;
@@ -714,7 +715,7 @@ public final class SceneAssetClient {
                 0.0D, SectionPos.sectionToBlockCoord(virtualSectionYOffset), 0.0D);
         int[] copies = periodSections > 0 && yLoopFits ? new int[] { -1, 0 } : new int[] { 0 };
         if (!yLoopFits) {
-            showFeedback("Y 轴场景高度超过世界可容纳的双份循环高度，已避免裁切并使用单份显示");
+            showFeedback(SreI18n.tr("sre.auto.50177f30d2aa"));
         }
         for (SceneAsset.SectionData section : asset.sections()) {
             for (int copy : copies) {
@@ -811,12 +812,12 @@ public final class SceneAssetClient {
         if (!SceneRegistryFingerprint.isCompatible(asset.registryFingerprint(), localRegistryAccess())
                 && !hash.equals(lastEmbeddedCompatibilityWarningHash)) {
             lastEmbeddedCompatibilityWarningHash = hash;
-            showFeedback("场景资产内部注册表指纹较旧，但当前服务器与客户端注册表一致，已按兼容模式加载");
+            showFeedback(SreI18n.tr("sre.auto.ca2fddaa1a7c"));
         }
         if (SceneRegistryFingerprint.isLegacy(asset.registryFingerprint())
                 && !hash.equals(lastLegacyWarningHash)) {
             lastLegacyWarningHash = hash;
-            showFeedback("当前场景使用旧版注册表指纹，已按兼容模式加载；管理员重新发布后可升级为稳定校验");
+            showFeedback(SreI18n.tr("sre.auto.3629fdc0a113"));
         }
         previewEnabled = keepPreview;
         rebuildPreviewBlocks(asset.sourceArea());
@@ -829,7 +830,7 @@ public final class SceneAssetClient {
         } else if (!manifest.transientAsset()
                 && !manifest.mapName().equals(lastStaleWarningMap)) {
             lastStaleWarningMap = manifest.mapName();
-            showFeedback("当前场景资产已过期，管理员应重新发布");
+            showFeedback(SreI18n.tr("sre.auto.21489c80d440"));
         }
     }
 
@@ -876,19 +877,19 @@ public final class SceneAssetClient {
         return literal("scene")
                 .then(literal("enable").executes(context -> {
                     setMovingSceneEnabled(true);
-                    context.getSource().sendFeedback(Component.literal("已启用客户端移动场景"));
+                    context.getSource().sendFeedback(Component.literal(SreI18n.tr("sre.auto.79f981ea0e9b")));
                     return 1;
                 }))
                 .then(literal("disable").executes(context -> {
                     setMovingSceneEnabled(false);
-                    context.getSource().sendFeedback(Component.literal("已关闭客户端移动场景"));
+                    context.getSource().sendFeedback(Component.literal(SreI18n.tr("sre.auto.e8355ae7ac65")));
                     return 1;
                 }))
                 .then(literal("cache")
                         .then(literal("status").executes(context -> {
                             CacheStatus status = cacheStatus();
                             context.getSource().sendFeedback(Component.literal(String.format(
-                                    "场景缓存: %d 个, %.1f MiB / %.1f MiB, 当前=%s, 下载=%s",
+                                    SreI18n.tr("sre.auto.a280f7336e90"),
                                     status.entries(),
                                     status.bytes() / 1048576.0D,
                                     status.limitBytes() / 1048576.0D,
@@ -906,7 +907,7 @@ public final class SceneAssetClient {
                                                     shortHash(entry.getKey()) + " "
                                                             + String.format("%.1f MiB",
                                                                     entry.getValue().size / 1048576.0D)
-                                                            + (entry.getValue().pinned ? " [固定]"
+                                                            + (entry.getValue().pinned ? SreI18n.tr("sre.auto.f8627805e111")
                                                                     : ""))));
                             return 1;
                         }))
@@ -917,7 +918,7 @@ public final class SceneAssetClient {
                                     boolean valid = SceneAssetCodec.isValidHash(hash)
                                             && verifyFile(cachePath(hash), hash);
                                     context.getSource().sendFeedback(
-                                            Component.literal(valid ? "场景资产校验通过" : "场景资产校验失败"));
+                                            Component.literal(valid ? SreI18n.tr("sre.auto.f8c82f7c4286") : SreI18n.tr("sre.auto.4df907e629da")));
                                     return valid ? 1 : 0;
                                 })))
                         .then(literal("save-current")
@@ -970,7 +971,7 @@ public final class SceneAssetClient {
                                             saveIndex();
                                             enforceLimit();
                                             context.getSource()
-                                                    .sendFeedback(Component.literal("缓存上限已更新"));
+                                                    .sendFeedback(Component.literal(SreI18n.tr("sre.auto.55af28214a3a")));
                                             return 1;
                                         }))));
     }
@@ -979,24 +980,24 @@ public final class SceneAssetClient {
             net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource source) {
         Path path = safeChild(IMPORTS, filename);
         if (path == null || !Files.isRegularFile(path)) {
-            source.sendError(Component.literal("导入文件不存在或文件名不安全"));
+            source.sendError(Component.literal(SreI18n.tr("sre.auto.ac26e927cf19")));
             return 0;
         }
         try {
             byte[] bytes = Files.readAllBytes(path);
             SceneAsset asset = SceneAssetCodec.decode(bytes);
             if (!SceneRegistryFingerprint.isCompatible(asset.registryFingerprint(), localRegistryAccess())) {
-                source.sendError(Component.literal("导入资产与当前注册表不兼容"));
+                source.sendError(Component.literal(SreI18n.tr("sre.auto.0e629887c7aa")));
                 return 0;
             }
             String hash = SceneAssetCodec.sha256(bytes);
             Files.copy(path, cachePath(hash), StandardCopyOption.REPLACE_EXISTING);
             touch(hash, bytes.length);
             enforceLimit();
-            source.sendFeedback(Component.literal("已导入场景资产 " + hash));
+            source.sendFeedback(Component.literal(SreI18n.tr("sre.auto.5a5b3fab1455") + hash));
             return 1;
         } catch (IOException e) {
-            source.sendError(Component.literal("导入失败: " + e.getMessage()));
+            source.sendError(Component.literal(SreI18n.tr("sre.auto.45332d135f83") + e.getMessage()));
             return 0;
         }
     }
@@ -1005,15 +1006,15 @@ public final class SceneAssetClient {
             net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource source) {
         Path target = safeChild(EXPORTS, filename.endsWith(".sresc") ? filename : filename + ".sresc");
         if (!SceneAssetCodec.isValidHash(hash) || target == null || !Files.isRegularFile(cachePath(hash))) {
-            source.sendError(Component.literal("资产不存在或文件名不安全"));
+            source.sendError(Component.literal(SreI18n.tr("sre.auto.7b23f35b46d8")));
             return 0;
         }
         try {
             Files.copy(cachePath(hash), target, StandardCopyOption.REPLACE_EXISTING);
-            source.sendFeedback(Component.literal("已导出到 " + target));
+            source.sendFeedback(Component.literal(SreI18n.tr("sre.auto.74016b810204") + target));
             return 1;
         } catch (IOException e) {
-            source.sendError(Component.literal("导出失败: " + e.getMessage()));
+            source.sendError(Component.literal(SreI18n.tr("sre.auto.2e0d8c60da96") + e.getMessage()));
             return 0;
         }
     }
@@ -1022,19 +1023,19 @@ public final class SceneAssetClient {
             net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource source) {
         CacheEntry entry = index.entries.get(hash);
         if (entry == null) {
-            source.sendError(Component.literal("缓存中没有该资产"));
+            source.sendError(Component.literal(SreI18n.tr("sre.auto.e86f46c6943b")));
             return 0;
         }
         entry.pinned = pinned;
         saveIndex();
-        source.sendFeedback(Component.literal(pinned ? "已固定场景资产" : "已取消固定"));
+        source.sendFeedback(Component.literal(pinned ? SreI18n.tr("sre.auto.0e318d029c80") : SreI18n.tr("sre.auto.74f4e604ed13")));
         return 1;
     }
 
     private static int deleteAsset(String hash,
             net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource source) {
         if (hash.equals(currentHash)) {
-            source.sendError(Component.literal("不能删除当前正在使用的资产"));
+            source.sendError(Component.literal(SreI18n.tr("sre.auto.4b309e980cbe")));
             return 0;
         }
         try {
@@ -1043,10 +1044,10 @@ public final class SceneAssetClient {
             Files.deleteIfExists(remotePartPath(hash));
             index.entries.remove(hash);
             saveIndex();
-            source.sendFeedback(Component.literal("已删除场景资产"));
+            source.sendFeedback(Component.literal(SreI18n.tr("sre.auto.a8c6499e29ee")));
             return 1;
         } catch (IOException e) {
-            source.sendError(Component.literal("删除失败: " + e.getMessage()));
+            source.sendError(Component.literal(SreI18n.tr("sre.auto.ad23f0721d55") + e.getMessage()));
             return 0;
         }
     }
@@ -1070,7 +1071,7 @@ public final class SceneAssetClient {
             }
         }
         saveIndex();
-        source.sendFeedback(Component.literal("已清理 " + removed + " 个场景资产"));
+        source.sendFeedback(Component.literal(SreI18n.tr("sre.auto.c07e7bfda16b") + removed + SreI18n.tr("sre.auto.5c9f7f11d2f3")));
         return removed;
     }
 
@@ -1174,13 +1175,13 @@ public final class SceneAssetClient {
         }
         failedDownloadAttempts++;
         if (failedDownloadAttempts <= 2 && manifest != null && manifest.hash().equals(hash)) {
-            showError(reason + "，正在重试（" + failedDownloadAttempts + "/2）");
+            showError(reason + SreI18n.tr("sre.auto.8f07560d905a") + failedDownloadAttempts + "/2）");
             beginDownload(manifest);
             return;
         }
         downloadingHash = "";
         downloadSize = 0L;
-        showError(reason + "，已停止自动重试。请让管理员重新发布场景资产");
+        showError(reason + SreI18n.tr("sre.auto.c550b6cc4c03"));
     }
 
     private static void resetDownloadFailures() {
@@ -1343,7 +1344,7 @@ public final class SceneAssetClient {
     }
 
     private static void showError(String text) {
-        showFeedback("场景: " + text);
+        showFeedback(SreI18n.tr("sre.auto.3dd440d305c8") + text);
     }
 
     private static String rootMessage(Throwable error) {

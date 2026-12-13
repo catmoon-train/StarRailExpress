@@ -1,4 +1,5 @@
 package net.exmo.sre.npc.patch;
+import io.wifi.utils.SreI18n;
 
 import net.exmo.sre.npc.data.NpcConfigData;
 import net.exmo.sre.npc.entity.SreNpcEntity;
@@ -40,7 +41,7 @@ public final class GuardPatch {
                 engageTarget(npc, sp, cfg);
             } else {
                 npc.getNavigation().moveTo(scenePos.x, scenePos.y, scenePos.z, cfg.moveSpeed * 1.25);
-                npc.setChatterBubble("收到警报！正在前往调查！", 60);
+                npc.setChatterBubble(SreI18n.tr("sre.auto.b7e14ce43573"), 60);
             }
         }
     }
@@ -54,7 +55,7 @@ public final class GuardPatch {
                 target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, cfg.guard.stunSlowSeconds * 20, 1, false, true));
             }
         }
-        npc.setChatterBubble("发现嫌疑人！不要动！", 60);
+        npc.setChatterBubble(SreI18n.tr("sre.auto.e001ef5cd968"), 60);
         fireTrigger(npc, target, cfg);
     }
 
@@ -114,7 +115,7 @@ public final class GuardPatch {
             npc.getLookControl().setLookAt(sp, 30.0F, 30.0F);
             npc.swing(InteractionHand.MAIN_HAND, true);
             npc.playSound(SoundEvents.VILLAGER_NO, 1.0F, 1.0F);
-            npc.setChatterBubble("请立即收起武器！", 60);
+            npc.setChatterBubble(SreI18n.tr("sre.auto.51c72149add4"), 60);
             fireTrigger(npc, sp, cfg);
 
             if ("PURSUE_AND_STRIKE".equals(mode)) {

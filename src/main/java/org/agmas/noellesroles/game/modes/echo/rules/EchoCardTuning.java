@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.rules;
+import io.wifi.utils.SreI18n;
 
 import org.agmas.noellesroles.game.modes.echo.cards.*;
 import java.util.*;
@@ -14,7 +15,7 @@ public record EchoCardTuning(Map<String,Map<String,Double>> overrides) {
             var values=new TreeMap<String,Double>();
             for(var field:entry.getValue().entrySet()) {
                 String key=field.getKey(); double value=Objects.requireNonNull(field.getValue());
-                if(!allowed(card,key)) throw new IllegalArgumentException("不支持的卡牌字段: "+entry.getKey()+"."+key);
+                if(!allowed(card,key)) throw new IllegalArgumentException(SreI18n.tr("sre.auto.b8ef06856c31")+entry.getKey()+"."+key);
                 validate(key,value);
                 double baseline=key.equals("weight")?card.weight():card.params().get(key);
                 if(Double.compare(baseline,value)!=0) values.put(key,value);
@@ -37,7 +38,7 @@ public record EchoCardTuning(Map<String,Map<String,Double>> overrides) {
         return key.equals("weight") || card.params().containsKey(key) && !FIXED.contains(key) && !alias(card,key);
     }
     private static void validate(String key,double value) {
-        if(!Double.isFinite(value)) throw new IllegalArgumentException("卡牌数值必须有限");
+        if(!Double.isFinite(value)) throw new IllegalArgumentException(SreI18n.tr("sre.auto.79bcabbf80a0"));
         double min,max; boolean integer=false;
         if(key.endsWith("Ticks")) { min=1; max=72000; integer=true; }
         else if(key.equals("weight")) { min=1; max=10000; integer=true; }
@@ -49,8 +50,8 @@ public record EchoCardTuning(Map<String,Map<String,Double>> overrides) {
         else if(key.equals("speedBonus")) { min=0.01; max=0.5; }
         else if(key.equals("speedPenalty") || key.equals("cargoPenalty")) { min=0; max=1; }
         else if(key.toLowerCase(Locale.ROOT).endsWith("range") || key.equals("minSeparation") || key.equals("triggerRange")) { min=0.5; max=128; }
-        else throw new IllegalArgumentException("未定义边界的卡牌字段: "+key);
-        if(value<min || value>max || integer && value!=Math.rint(value)) throw new IllegalArgumentException(key+"超出边界或不是整数");
+        else throw new IllegalArgumentException(SreI18n.tr("sre.auto.e5e8d9689a50")+key);
+        if(value<min || value>max || integer && value!=Math.rint(value)) throw new IllegalArgumentException(key+SreI18n.tr("sre.auto.5901802d677f"));
     }
     public EchoCardDefinition apply(EchoCardDefinition base,EchoRuleConfig rules) { return apply(base,rules.gate(),rules.beacon()); }
     public EchoCardDefinition apply(EchoCardDefinition base,EchoRuleConfig.Gate gate,EchoRuleConfig.Beacon beacon) {
@@ -64,11 +65,11 @@ public record EchoCardTuning(Map<String,Map<String,Double>> overrides) {
         }
         var changes=overrides.getOrDefault(base.shortId(),Map.of());
         changes.forEach((key,value) -> { if(!key.equals("weight")) params.put(key,value); });
-        if(base.shortId().equals("stall_pulse") && params.get("stallTicks")>=beacon.stallIntervalTicks()) throw new IllegalArgumentException("单次迟滞必须短于共享间隔");
-        if(base.shortId().equals("stall_surge") && params.get("stallTicks")>beacon.stallIntervalTicks()) throw new IllegalArgumentException("强迟滞不得超过共享间隔");
-        if(base.shortId().equals("hunt_mark") && params.get("outlineTicks")>params.get("intervalTicks")) throw new IllegalArgumentException("猎杀轮廓不得长于刷新间隔");
-        if(base.shortId().equals("silent_dummy") && params.get("deceptionTicks")>params.get("durationTicks")) throw new IllegalArgumentException("假人诱导不得长于假人持续");
-        if(base.shortId().equals("false_dispatch") && params.get("minSeparation")>2*params.get("range")) throw new IllegalArgumentException("双点间距超过可选范围");
+        if(base.shortId().equals("stall_pulse") && params.get("stallTicks")>=beacon.stallIntervalTicks()) throw new IllegalArgumentException(SreI18n.tr("sre.auto.6de41daa39a8"));
+        if(base.shortId().equals("stall_surge") && params.get("stallTicks")>beacon.stallIntervalTicks()) throw new IllegalArgumentException(SreI18n.tr("sre.auto.64cfc997cb01"));
+        if(base.shortId().equals("hunt_mark") && params.get("outlineTicks")>params.get("intervalTicks")) throw new IllegalArgumentException(SreI18n.tr("sre.auto.3c6b720d61ee"));
+        if(base.shortId().equals("silent_dummy") && params.get("deceptionTicks")>params.get("durationTicks")) throw new IllegalArgumentException(SreI18n.tr("sre.auto.8e7d8a9dca57"));
+        if(base.shortId().equals("false_dispatch") && params.get("minSeparation")>2*params.get("range")) throw new IllegalArgumentException(SreI18n.tr("sre.auto.2e8241bc1fcc"));
         return new EchoCardDefinition(base.id(),base.drawFaction(),base.allowedFactions(),base.series(),base.tier(),base.rarity(),
                 changes.getOrDefault("weight",(double)base.weight()).intValue(),base.activation(),base.target(),base.effectHandlerId(),params);
     }

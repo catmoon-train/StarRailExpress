@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.client.gui.screen.map_dev;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.client.SREClient;
@@ -1135,7 +1136,7 @@ public class MapBuildHelperScreen extends Screen implements ModuleContext, InvNo
 
         String mapName = currentMapName();
         boolean hasMap = !mapName.isEmpty();
-        Component badgeComp = hasMap ? Component.literal(mapName) : Component.literal("未命名");
+        Component badgeComp = hasMap ? Component.literal(mapName) : Component.literal(SreI18n.tr("sre.auto.7f0425a8a61e"));
         int badgeX = titleX + titleW + 8;
         int maxBadgeW = Math.max(40, saveBtnX - 8 - badgeX);
         if (maxBadgeW >= 40) {
@@ -1234,7 +1235,7 @@ public class MapBuildHelperScreen extends Screen implements ModuleContext, InvNo
             TabModule mod = modules.get(activeTab);
             leftMsg = mod == null ? Component.empty() : mod.getTabFullTitle();
         }
-        String escText = "ESC 关闭";
+        String escText = SreI18n.tr("sre.auto.74d3c3ec6485");
         int escW = font.width(escText);
         int maxLeftW = Math.max(40, panelW - PAD * 2 - escW - 12);
         String shown = MapUiGraphics.clip(font, leftMsg.getString(), maxLeftW);

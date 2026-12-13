@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.commands;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -157,20 +158,20 @@ public class GoodsManagerCommand {
 
       GoodsContainer goodsContainer = asGoodsContainer(blockEntity);
       if (goodsContainer == null) {
-        context.getSource().sendFailure(Component.literal("指定位置不是售货机或抽奖机方块"));
+        context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.ce0c1ca5a819")));
         return 0;
       }
 
       // 获取玩家主手物品
       ItemStack itemStack = player.getMainHandItem();
       if (itemStack.isEmpty()) {
-        context.getSource().sendFailure(Component.literal("玩家主手没有物品"));
+        context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.4211d41ce748")));
         return 0;
       }
 
       // 验证物品有效性
       if (itemStack.getItem() == null) {
-        context.getSource().sendFailure(Component.literal("物品无效"));
+        context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.e2dc119266be")));
         return 0;
       }
 
@@ -181,16 +182,16 @@ public class GoodsManagerCommand {
       goodsContainer.addItem(shopEntry);
 
       // 发送成功消息
-      context.getSource().sendSuccess(() -> Component.literal("成功添加商品: ")
+      context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.714b90fe27bd"))
           .append(itemStack.getDisplayName())
-          .append(Component.literal(" 价格: " + price + " " + currency.serializedName()))
-          .append(Component.literal(" 到位置: " + pos.toShortString())),
+          .append(Component.literal(SreI18n.tr("sre.auto.bce404bc8d2a") + price + " " + currency.serializedName()))
+          .append(Component.literal(SreI18n.tr("sre.auto.6e54039fee72") + pos.toShortString())),
           true);
 
       return 1;
     } catch (Exception e) {
       e.printStackTrace();
-      context.getSource().sendFailure(Component.literal("添加商品时发生错误: " + e.getMessage()));
+      context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.6372f822cf2e") + e.getMessage()));
       return 0;
     }
   }
@@ -208,19 +209,19 @@ private static int executesAddItem(CommandContext<CommandSourceStack> context) {
 
       GoodsContainer goodsContainer = asGoodsContainer(blockEntity);
       if (goodsContainer == null) {
-        context.getSource().sendFailure(Component.literal("指定位置不是售货机或抽奖机方块"));
+        context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.ce0c1ca5a819")));
         return 0;
       }
 
       // 获取物品
       if (itemStack.isEmpty()) {
-        context.getSource().sendFailure(Component.literal("无效的物品"));
+        context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.07ffccceda77")));
         return 0;
       }
 
       // 验证物品有效性
       if (itemStack.getItem() == null) {
-        context.getSource().sendFailure(Component.literal("无效的物品"));
+        context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.07ffccceda77")));
         return 0;
       }
 
@@ -231,15 +232,15 @@ private static int executesAddItem(CommandContext<CommandSourceStack> context) {
       goodsContainer.addItem(shopEntry);
 
       // 发送成功消息
-      context.getSource().sendSuccess(() -> Component.literal("成功添加商品: ")
+      context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.714b90fe27bd"))
           .append(itemStack.getDisplayName())
-          .append(Component.literal(" 价格: " + price + " " + currency.serializedName()))
-          .append(Component.literal(" 到位置: " + pos.toShortString())),
+          .append(Component.literal(SreI18n.tr("sre.auto.bce404bc8d2a") + price + " " + currency.serializedName()))
+          .append(Component.literal(SreI18n.tr("sre.auto.6e54039fee72") + pos.toShortString())),
           true);
       return 1;
     } catch (Exception e) {
       e.printStackTrace();
-      context.getSource().sendFailure(Component.literal("添加商品时发生错误: " + e.getMessage()));
+      context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.6372f822cf2e") + e.getMessage()));
       return 0;
     }
   }
@@ -254,20 +255,20 @@ private static int executesAddItem(CommandContext<CommandSourceStack> context) {
 
       GoodsContainer goodsContainer = asGoodsContainer(blockEntity);
       if (goodsContainer == null) {
-        context.getSource().sendFailure(Component.literal("指定位置不是售货机或抽奖机方块"));
+        context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.ce0c1ca5a819")));
         return 0;
       }
 
       // 获取玩家主手物品
       ItemStack itemStack = player.getMainHandItem();
       if (itemStack.isEmpty()) {
-        context.getSource().sendFailure(Component.literal("玩家主手没有物品"));
+        context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.4211d41ce748")));
         return 0;
       }
 
       // 验证物品有效性
       if (itemStack.getItem() == null) {
-        context.getSource().sendFailure(Component.literal("物品无效"));
+        context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.e2dc119266be")));
         return 0;
       }
 
@@ -277,15 +278,15 @@ private static int executesAddItem(CommandContext<CommandSourceStack> context) {
       goodsContainer.removeItem(itemStack);
 
       // 发送成功消息
-      context.getSource().sendSuccess(() -> Component.literal("成功删除商品: ")
+      context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.f4c14f648106"))
           .append(itemStack.getDisplayName())
-          .append(Component.literal(" 到位置: " + pos.toShortString())),
+          .append(Component.literal(SreI18n.tr("sre.auto.6e54039fee72") + pos.toShortString())),
           true);
 
       return 1;
     } catch (Exception e) {
       e.printStackTrace();
-      context.getSource().sendFailure(Component.literal("删除商品时发生错误: " + e.getMessage()));
+      context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.b071a7079adb") + e.getMessage()));
       return 0;
     }
   }
@@ -300,18 +301,18 @@ private static int executesAddItem(CommandContext<CommandSourceStack> context) {
 
       GoodsContainer goodsContainer = asGoodsContainer(blockEntity);
       if (goodsContainer == null) {
-        context.getSource().sendFailure(Component.literal("指定位置不是售货机或抽奖机方块"));
+        context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.ce0c1ca5a819")));
         return 0;
       }
       var items = goodsContainer.getShops();
       MutableComponent result = Component.translatable("The Shop List of [%s]", pos.toShortString())
           .withStyle(ChatFormatting.GOLD);
       if (goodsContainer.getBoundFile() != null) {
-        result.append(Component.literal("\n已绑定文件: " + goodsContainer.getBoundFile() + GoodsBindingStorage.EXTENSION)
+        result.append(Component.literal(SreI18n.tr("sre.auto.837d95915cd2") + goodsContainer.getBoundFile() + GoodsBindingStorage.EXTENSION)
             .withStyle(ChatFormatting.LIGHT_PURPLE));
       }
       if (blockEntity instanceof LotteryMachineBlockEntity lotteryMachine) {
-        result.append(Component.literal("\n抽奖费用: " + lotteryMachine.getDrawCost() + " "
+        result.append(Component.literal(SreI18n.tr("sre.auto.1740a2e2a758") + lotteryMachine.getDrawCost() + " "
             + lotteryMachine.getDrawCurrency().serializedName()).withStyle(ChatFormatting.YELLOW));
       }
       int totalWeight = blockEntity instanceof LotteryMachineBlockEntity
@@ -325,7 +326,7 @@ private static int executesAddItem(CommandContext<CommandSourceStack> context) {
             .withStyle(ChatFormatting.YELLOW);
         if (blockEntity instanceof LotteryMachineBlockEntity) {
           double chance = totalWeight <= 0 ? 0.0 : (double) it.weight() * 100.0 / totalWeight;
-          detail = Component.literal(String.format(java.util.Locale.ROOT, "权重 %d / %.2f%%", it.weight(), chance))
+          detail = Component.literal(String.format(java.util.Locale.ROOT, SreI18n.tr("sre.auto.b72853285263"), it.weight(), chance))
               .withStyle(ChatFormatting.YELLOW);
         }
         result.append(
@@ -344,7 +345,7 @@ private static int executesAddItem(CommandContext<CommandSourceStack> context) {
       return 1;
     } catch (Exception e) {
       e.printStackTrace();
-      context.getSource().sendFailure(Component.literal("删除商品时发生错误: " + e.getMessage()));
+      context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.b071a7079adb") + e.getMessage()));
       return 0;
     }
   }
@@ -360,7 +361,7 @@ private static int executesAddItem(CommandContext<CommandSourceStack> context) {
 
       GoodsContainer goodsContainer = asGoodsContainer(blockEntity);
       if (goodsContainer == null) {
-        context.getSource().sendFailure(Component.literal("指定位置不是售货机或抽奖机方块"));
+        context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.ce0c1ca5a819")));
         return 0;
       }
       var items = goodsContainer.getShops();
@@ -378,17 +379,17 @@ private static int executesAddItem(CommandContext<CommandSourceStack> context) {
 
       // 发送成功消息
       if (result) {
-        context.getSource().sendSuccess(() -> Component.literal("成功删除商品: ")
+        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.f4c14f648106"))
             .append(String.valueOf(stack) + "(")
             .append(items.get(stack).stack().getDisplayName()).append(")")
-            .append(Component.literal(" 到位置: " + pos.toShortString())),
+            .append(Component.literal(SreI18n.tr("sre.auto.6e54039fee72") + pos.toShortString())),
             true);
       }
 
       return 1;
     } catch (Exception e) {
       e.printStackTrace();
-      context.getSource().sendFailure(Component.literal("删除商品时发生错误: " + e.getMessage()));
+      context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.b071a7079adb") + e.getMessage()));
       return 0;
     }
   }
@@ -400,19 +401,19 @@ private static int executesAddItem(CommandContext<CommandSourceStack> context) {
       int weight = IntegerArgumentType.getInteger(context, "weight");
       BlockEntity blockEntity = context.getSource().getLevel().getBlockEntity(pos);
       if (!(blockEntity instanceof LotteryMachineBlockEntity lotteryMachine)) {
-        context.getSource().sendFailure(Component.literal("指定位置不是抽奖机方块"));
+        context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.202541ced3e2")));
         return 0;
       }
       ItemStack itemStack = player.getMainHandItem();
       if (itemStack.isEmpty()) {
-        context.getSource().sendFailure(Component.literal("玩家主手没有物品"));
+        context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.4211d41ce748")));
         return 0;
       }
       addLotteryPrize(context, lotteryMachine, pos, itemStack.copy(), weight);
       return 1;
     } catch (Exception e) {
       e.printStackTrace();
-      context.getSource().sendFailure(Component.literal("添加抽奖奖品时发生错误: " + e.getMessage()));
+      context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.6877f5d92b3a") + e.getMessage()));
       return 0;
     }
   }
@@ -425,18 +426,18 @@ private static int executesAddItem(CommandContext<CommandSourceStack> context) {
       ItemStack itemStack = ItemArgument.getItem(context, "item").createItemStack(itemCount, true);
       BlockEntity blockEntity = context.getSource().getLevel().getBlockEntity(pos);
       if (!(blockEntity instanceof LotteryMachineBlockEntity lotteryMachine)) {
-        context.getSource().sendFailure(Component.literal("指定位置不是抽奖机方块"));
+        context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.202541ced3e2")));
         return 0;
       }
       if (itemStack.isEmpty()) {
-        context.getSource().sendFailure(Component.literal("无效的物品"));
+        context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.07ffccceda77")));
         return 0;
       }
       addLotteryPrize(context, lotteryMachine, pos, itemStack.copy(), weight);
       return 1;
     } catch (Exception e) {
       e.printStackTrace();
-      context.getSource().sendFailure(Component.literal("添加抽奖奖品时发生错误: " + e.getMessage()));
+      context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.6877f5d92b3a") + e.getMessage()));
       return 0;
     }
   }
@@ -447,11 +448,11 @@ private static int executesAddItem(CommandContext<CommandSourceStack> context) {
     lotteryMachine.addItem(shopEntry);
     int totalWeight = lotteryMachine.getShops().stream().mapToInt(ShopEntry::weight).sum();
     double chance = totalWeight <= 0 ? 0.0 : (double) shopEntry.weight() * 100.0 / totalWeight;
-    context.getSource().sendSuccess(() -> Component.literal("成功添加抽奖奖品: ")
+    context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.d0728eaef870"))
         .append(itemStack.getDisplayName())
-        .append(Component.literal(" 权重: " + shopEntry.weight()))
-        .append(Component.literal(String.format(java.util.Locale.ROOT, " 当前概率: %.2f%%", chance)))
-        .append(Component.literal(" 到位置: " + pos.toShortString())), true);
+        .append(Component.literal(SreI18n.tr("sre.auto.e8553e80b888") + shopEntry.weight()))
+        .append(Component.literal(String.format(java.util.Locale.ROOT, SreI18n.tr("sre.auto.0740d96b23a3"), chance)))
+        .append(Component.literal(SreI18n.tr("sre.auto.6e54039fee72") + pos.toShortString())), true);
   }
 
   private static ShopEntry.Currency getCurrency(CommandContext<CommandSourceStack> context) {
@@ -469,17 +470,17 @@ private static int executesAddItem(CommandContext<CommandSourceStack> context) {
       ShopEntry.Currency currency = getCurrency(context);
       BlockEntity blockEntity = context.getSource().getLevel().getBlockEntity(pos);
       if (!(blockEntity instanceof LotteryMachineBlockEntity lotteryMachine)) {
-        context.getSource().sendFailure(Component.literal("指定位置不是抽奖机方块"));
+        context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.202541ced3e2")));
         return 0;
       }
       lotteryMachine.setDrawCost(price, currency);
-      context.getSource().sendSuccess(() -> Component.literal("成功设置抽奖费用: ")
+      context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.405ffe8a192b"))
           .append(Component.literal(price + " " + currency.serializedName()))
-          .append(Component.literal(" 到位置: " + pos.toShortString())), true);
+          .append(Component.literal(SreI18n.tr("sre.auto.6e54039fee72") + pos.toShortString())), true);
       return 1;
     } catch (Exception e) {
       e.printStackTrace();
-      context.getSource().sendFailure(Component.literal("设置抽奖费用时发生错误: " + e.getMessage()));
+      context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.d54cedc96c39") + e.getMessage()));
       return 0;
     }
   }
@@ -489,25 +490,25 @@ private static int executesAddItem(CommandContext<CommandSourceStack> context) {
       BlockPos pos = BlockPosArgument.getLoadedBlockPos(context, "pos");
       String name = GoodsBindingStorage.sanitize(StringArgumentType.getString(context, "name"));
       if (name == null) {
-        context.getSource().sendFailure(Component.literal("无效的文件名（仅允许字母、数字、下划线、连字符）"));
+        context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.e099f82ebd83")));
         return 0;
       }
       BlockEntity blockEntity = context.getSource().getLevel().getBlockEntity(pos);
       GoodsContainer goodsContainer = asGoodsContainer(blockEntity);
       if (goodsContainer == null) {
-        context.getSource().sendFailure(Component.literal("指定位置不是售货机或抽奖机方块"));
+        context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.ce0c1ca5a819")));
         return 0;
       }
       MinecraftServer server = context.getSource().getServer();
       int count = goodsContainer.getShops().size();
       GoodsBindingStorage.write(server, name, goodsContainer.toBindingTag(context.getSource().registryAccess()));
-      context.getSource().sendSuccess(() -> Component.literal("已导出 " + count + " 件商品到 ")
+      context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.7c82ddd8870a") + count + SreI18n.tr("sre.auto.c3f71b7bceb8"))
           .append(Component.literal(GoodsBindingStorage.DIR_NAME + "/" + name + GoodsBindingStorage.EXTENSION)
               .withStyle(ChatFormatting.GOLD)), true);
       return 1;
     } catch (Exception e) {
       e.printStackTrace();
-      context.getSource().sendFailure(Component.literal("导出商品时发生错误: " + e.getMessage()));
+      context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.0316cd994bc7") + e.getMessage()));
       return 0;
     }
   }
@@ -517,31 +518,31 @@ private static int executesAddItem(CommandContext<CommandSourceStack> context) {
       BlockPos pos = BlockPosArgument.getLoadedBlockPos(context, "pos");
       String name = GoodsBindingStorage.sanitize(StringArgumentType.getString(context, "name"));
       if (name == null) {
-        context.getSource().sendFailure(Component.literal("无效的文件名（仅允许字母、数字、下划线、连字符）"));
+        context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.e099f82ebd83")));
         return 0;
       }
       BlockEntity blockEntity = context.getSource().getLevel().getBlockEntity(pos);
       GoodsContainer goodsContainer = asGoodsContainer(blockEntity);
       if (goodsContainer == null) {
-        context.getSource().sendFailure(Component.literal("指定位置不是售货机或抽奖机方块"));
+        context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.ce0c1ca5a819")));
         return 0;
       }
       MinecraftServer server = context.getSource().getServer();
       if (!GoodsBindingStorage.exists(server, name)) {
-        context.getSource().sendFailure(Component.literal("绑定文件不存在: "
+        context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.6d748e7f7160")
             + GoodsBindingStorage.DIR_NAME + "/" + name + GoodsBindingStorage.EXTENSION));
         return 0;
       }
       goodsContainer.setBoundFile(name);
       int count = goodsContainer.getShops().size();
-      context.getSource().sendSuccess(() -> Component.literal("已绑定到文件 ")
+      context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.bc40aa807eef"))
           .append(Component.literal(GoodsBindingStorage.DIR_NAME + "/" + name + GoodsBindingStorage.EXTENSION)
               .withStyle(ChatFormatting.GOLD))
-          .append(Component.literal("，当前 " + count + " 件商品（编辑该文件后将自动同步）")), true);
+          .append(Component.literal(SreI18n.tr("sre.auto.f2fd74faca41") + count + SreI18n.tr("sre.auto.b39d0cb8c599"))), true);
       return 1;
     } catch (Exception e) {
       e.printStackTrace();
-      context.getSource().sendFailure(Component.literal("绑定文件时发生错误: " + e.getMessage()));
+      context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.2013e15bba60") + e.getMessage()));
       return 0;
     }
   }
@@ -552,22 +553,22 @@ private static int executesAddItem(CommandContext<CommandSourceStack> context) {
       BlockEntity blockEntity = context.getSource().getLevel().getBlockEntity(pos);
       GoodsContainer goodsContainer = asGoodsContainer(blockEntity);
       if (goodsContainer == null) {
-        context.getSource().sendFailure(Component.literal("指定位置不是售货机或抽奖机方块"));
+        context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.ce0c1ca5a819")));
         return 0;
       }
       String previous = goodsContainer.getBoundFile();
       if (previous == null) {
-        context.getSource().sendFailure(Component.literal("该机器未绑定任何文件"));
+        context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.97e2bad2c208")));
         return 0;
       }
       goodsContainer.setBoundFile(null);
-      context.getSource().sendSuccess(() -> Component.literal("已解绑文件 ")
+      context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.6c034effa970"))
           .append(Component.literal(previous + GoodsBindingStorage.EXTENSION).withStyle(ChatFormatting.GOLD))
-          .append(Component.literal("，当前商品保留为本地副本")), true);
+          .append(Component.literal(SreI18n.tr("sre.auto.078d2d4645c1"))), true);
       return 1;
     } catch (Exception e) {
       e.printStackTrace();
-      context.getSource().sendFailure(Component.literal("解绑文件时发生错误: " + e.getMessage()));
+      context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.f9662e4e0c90") + e.getMessage()));
       return 0;
     }
   }

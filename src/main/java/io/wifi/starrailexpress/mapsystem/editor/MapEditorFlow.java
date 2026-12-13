@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.mapsystem.editor;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.game.GameUtils;
@@ -24,7 +25,7 @@ final class MapEditorFlow {
     static CompletableFuture<OperationResult> run(ServerLevel level, ServerPlayer player, String status,
                                                    Supplier<CompletableFuture<OperationResult>> task) {
         if (GameUtils.isStartingGame || SREGameWorldComponent.KEY.get(level).isRunning() || !MapOperationLock.acquire(level)) {
-            String reason = "对局或地图操作正在进行，请稍后再试";
+            String reason = SreI18n.tr("sre.auto.dc01f198780f");
             if (player != null) player.sendSystemMessage(net.minecraft.network.chat.Component.literal(reason));
             return completedFuture(OperationResult.fail("", reason));
         }
@@ -39,9 +40,9 @@ final class MapEditorFlow {
             MapOperationLock.release(level);
             if (error != null) {
                 while (error instanceof java.util.concurrent.CompletionException && error.getCause() != null) error = error.getCause();
-                result = OperationResult.fail("", "操作失败：" + error.getMessage());
+                result = OperationResult.fail("", SreI18n.tr("sre.auto.79585f92fe27") + error.getMessage());
             }
-            if (result == null) result = OperationResult.fail("", "操作未返回结果");
+            if (result == null) result = OperationResult.fail("", SreI18n.tr("sre.auto.9c8b6c8413fc"));
             MapEditorSafety.broadcast(level, player, false, result.message());
             if (player != null && !player.isRemoved()) player.sendSystemMessage(net.minecraft.network.chat.Component.literal(result.message()));
             return result;
@@ -50,17 +51,17 @@ final class MapEditorFlow {
 
     static CompletableFuture<MapPackageCodec.MapPackage> readPackage(ServerLevel level, String id) {
         return MapPackageRepository.loadPackageAsync(level.getServer(), id).thenApply(opt -> {
-            var pkg = opt.orElseThrow(() -> new IllegalArgumentException("地图包缺失或校验失败：" + id));
+            var pkg = opt.orElseThrow(() -> new IllegalArgumentException(SreI18n.tr("sre.auto.2129a003d66b") + id));
             if (!id.equals(pkg.manifest().id) || !pkg.hasBlocks())
-                throw new IllegalArgumentException("地图包 ID 不匹配或不含地形：" + id);
+                throw new IllegalArgumentException(SreI18n.tr("sre.auto.afb7c65cc302") + id);
             return pkg;
         });
     }
 
     static CompletableFuture<OperationResult> edit(ServerLevel level, ServerPlayer player, String id,
             BlockPos requested, ConflictPolicy policy) {
-        if (MapEditSessionManager.isEditing(level)) throw new IllegalStateException("请先退出当前编辑会话");
-        if (player == null) throw new IllegalArgumentException("请由玩家进入地图编辑模式");
+        if (MapEditSessionManager.isEditing(level)) throw new IllegalStateException(SreI18n.tr("sre.auto.69e466874921"));
+        if (player == null) throw new IllegalArgumentException(SreI18n.tr("sre.auto.154a7fbd335b"));
         String dim = level.dimension().location().toString();
         var placed = MapPlacementRegistry.get(dim, id);
         boolean hasPackage = MapPackageRepository.hasPackage(level.getServer(), id);
@@ -75,8 +76,8 @@ final class MapEditorFlow {
                 MapPackageManifest worldManifest = manifest.resolveToWorld(origin);
                 worldManifest.blockSize = new MapPackageManifest.IntPos(box.getXSpan(), box.getYSpan(), box.getZSpan());
                 MapEditorSafety.openExistingInPlace(level, player, id, worldManifest, origin, box, placed.fromPackage,
-                        session -> MapEditSessionManager.activateSession(level, session, "已传送至地图编辑区 " + id + "（原位编辑，未重放方块）"));
-                return OperationResult.ok(id, "已传送至地图编辑区 " + id + "（未重放方块）", 0);
+                        session -> MapEditSessionManager.activateSession(level, session, SreI18n.tr("sre.auto.2e31a4035677") + id + SreI18n.tr("sre.auto.e22b90794da2")));
+                return OperationResult.ok(id, SreI18n.tr("sre.auto.2e31a4035677") + id + SreI18n.tr("sre.auto.b374a6da2d48"), 0);
             }, level.getServer());
         }
 
@@ -100,7 +101,7 @@ final class MapEditorFlow {
                     }
                 }
                 MapTerrain.check(level, box);
-                String lobbyHint = overlapsLobby(level, box) ? "（注意：范围与大厅重叠，请修正区域后再执行方块投放/清理）" : "";
+                String lobbyHint = overlapsLobby(level, box) ? SreI18n.tr("sre.auto.a1daf4f6c81a") : "";
                 BlockPos origin = new BlockPos(box.minX(), box.minY(), box.minZ());
                 world.defaultOrigin = MapPackageManifest.IntPos.from(origin);
                 world.blockSize = new MapPackageManifest.IntPos(box.getXSpan(), box.getYSpan(), box.getZSpan());
@@ -111,13 +112,13 @@ final class MapEditorFlow {
                 var conflicts = MapPlacementRegistry.findOverlaps(dim, id, bounds);
                 var prep = prepareConflictClearOrStop(level, player, id, origin, bounds, true, policy, conflicts);
                 if (prep == null) {
-                    return completedFuture(OperationResult.fail(id, "投放区域与已有地图重叠，请确认处理方式"));
+                    return completedFuture(OperationResult.fail(id, SreI18n.tr("sre.auto.bfa261eae4dc")));
                 }
                 final MapPackageManifest finalWorld = world;
                 final BoundingBox finalBox = box;
                 return prep.thenApplyAsync(previous -> {
                     if (!previous.success()) return previous;
-                    String msg = "已传送至旧地图 " + id + " 目标位置（原位编辑，未放置方块）" + lobbyHint;
+                    String msg = SreI18n.tr("sre.auto.70bcdbf4ff7d") + id + SreI18n.tr("sre.auto.d65d8b673b46") + lobbyHint;
                     MapEditorSafety.openExistingInPlace(level, player, id, finalWorld, origin, finalBox, false,
                             session -> MapEditSessionManager.activateSession(level, session, msg));
                     return OperationResult.ok(id, msg, 0);
@@ -128,7 +129,7 @@ final class MapEditorFlow {
         return readPackage(level, id).thenComposeAsync(pkg -> {
             BlockPos origin = requested != null ? requested : pkg.manifest().defaultOrigin.toBlockPos();
             if (pkg.blocks() == null || !pkg.hasBlocks())
-                return completedFuture(OperationResult.fail(id, "地图包不含可投放地形"));
+                return completedFuture(OperationResult.fail(id, SreI18n.tr("sre.auto.f8a646f34b0c")));
             BoundingBox actual = MapTerrain.bounds(origin, pkg.blocks().sizeX, pkg.blocks().sizeY, pkg.blocks().sizeZ);
             MapTerrain.check(level, actual);
             var bounds = MapPlacementRegistry.computeWorldBounds(pkg.manifest(), origin).minmax(AABB.of(actual));
@@ -139,11 +140,11 @@ final class MapEditorFlow {
                 MapTerrain.checkOutsideLobby(level, actual);
                 bounds = MapPlacementRegistry.computeWorldBounds(pkg.manifest(), origin).minmax(AABB.of(actual));
                 conflicts = MapPlacementRegistry.findOverlaps(dim, id, bounds);
-                if (!conflicts.isEmpty()) return completedFuture(OperationResult.fail(id, "未找到无重叠安全投放点"));
+                if (!conflicts.isEmpty()) return completedFuture(OperationResult.fail(id, SreI18n.tr("sre.auto.55348f223f8e")));
             }
             var prep = prepareConflictClearOrStop(level, player, id, origin, bounds, true, policy, conflicts);
             if (prep == null) {
-                return completedFuture(OperationResult.fail(id, "投放区域与已有地图重叠，请确认处理方式"));
+                return completedFuture(OperationResult.fail(id, SreI18n.tr("sre.auto.bfa261eae4dc")));
             }
             final BlockPos finalOrigin = origin;
             final BoundingBox finalActual = actual;
@@ -151,8 +152,8 @@ final class MapEditorFlow {
                 if (!previous.success()) return completedFuture(previous);
                 boolean hasBlocks = MapEditorSafety.hasNonAirBlocks(level, finalActual);
                 if (hasBlocks && policy != ConflictPolicy.FORCE) {
-                    String lobbyHint = overlapsLobby(level, finalActual) ? "（注意：范围与大厅重叠，请修正区域后再执行方块投放/清理）" : "";
-                    String msg = "已传送至 " + id + " 目标位置（保留世界现有方块）" + lobbyHint;
+                    String lobbyHint = overlapsLobby(level, finalActual) ? SreI18n.tr("sre.auto.a1daf4f6c81a") : "";
+                    String msg = SreI18n.tr("sre.auto.7a2451d0587c") + id + SreI18n.tr("sre.auto.0be8514b271a") + lobbyHint;
                     MapEditorSafety.openExistingInPlace(level, player, id,
                             pkg.manifest().resolveToWorld(finalOrigin), finalOrigin, finalActual, true,
                             session -> MapEditSessionManager.activateSession(level, session, msg));
@@ -160,7 +161,7 @@ final class MapEditorFlow {
                 }
                 MapTerrain.checkOutsideLobby(level, finalActual);
                 return MapEditorSafety.deployAndEdit(level, player, id, pkg, finalOrigin,
-                        session -> MapEditSessionManager.activateSession(level, session, "已进入地图编辑区 " + id));
+                        session -> MapEditSessionManager.activateSession(level, session, SreI18n.tr("sre.auto.950e63af2e95") + id));
             }, level.getServer());
         }, level.getServer());
     }
@@ -189,7 +190,7 @@ final class MapEditorFlow {
         BlockPos safe = MapPlacementRegistry.suggestSafeOrigin(dim, id, origin,
                 (int) Math.ceil(bounds.getXsize()), (int) Math.ceil(bounds.getYsize()), (int) Math.ceil(bounds.getZsize()), 32);
         var ids = conflicts.stream().map(c -> c.mapId).toList();
-        String message = "投放区域与 " + String.join(", ", ids) + " 重叠，请确认处理方式";
+        String message = SreI18n.tr("sre.auto.04faca6009a1") + String.join(", ", ids) + SreI18n.tr("sre.auto.11105b37e94f");
         if (player != null) ServerPlayNetworking.send(player, new MapEditorNetwork.MapOverlapConflictS2CPayload(
                 id, origin, safe, edit, ids, message));
         return null;
@@ -197,14 +198,14 @@ final class MapEditorFlow {
 
     static CompletableFuture<OperationResult> place(ServerLevel level, ServerPlayer player, String id,
             BlockPos requested, boolean edit, ConflictPolicy policy) {
-        if (MapEditSessionManager.isEditing(level)) throw new IllegalStateException("请先退出当前编辑会话");
-        if (edit && player == null) throw new IllegalArgumentException("请由玩家进入地图编辑模式");
+        if (MapEditSessionManager.isEditing(level)) throw new IllegalStateException(SreI18n.tr("sre.auto.69e466874921"));
+        if (edit && player == null) throw new IllegalArgumentException(SreI18n.tr("sre.auto.154a7fbd335b"));
         var source = MapPackageRepository.hasPackage(level.getServer(), id) ? readPackage(level, id)
                 : MapPackageRepository.readLegacyTerrainAsync(level, id);
         return source.thenComposeAsync(pkg -> {
             BlockPos origin = requested != null ? requested : pkg.manifest().defaultOrigin.toBlockPos();
             if (pkg.blocks() == null || !pkg.hasBlocks())
-                return completedFuture(OperationResult.fail(id, "地图包不含可投放地形"));
+                return completedFuture(OperationResult.fail(id, SreI18n.tr("sre.auto.f8a646f34b0c")));
             BoundingBox actual = MapTerrain.bounds(origin, pkg.blocks().sizeX, pkg.blocks().sizeY, pkg.blocks().sizeZ);
             MapTerrain.checkOutsideLobby(level, actual);
             var bounds = MapPlacementRegistry.computeWorldBounds(pkg.manifest(), origin).minmax(AABB.of(actual));
@@ -216,17 +217,17 @@ final class MapEditorFlow {
                 MapTerrain.checkOutsideLobby(level, actual);
                 bounds = MapPlacementRegistry.computeWorldBounds(pkg.manifest(), origin).minmax(AABB.of(actual));
                 conflicts = MapPlacementRegistry.findOverlaps(dim, id, bounds);
-                if (!conflicts.isEmpty()) return completedFuture(OperationResult.fail(id, "未找到无重叠安全投放点"));
+                if (!conflicts.isEmpty()) return completedFuture(OperationResult.fail(id, SreI18n.tr("sre.auto.55348f223f8e")));
             }
             final BlockPos finalOrigin = origin;
             var prep = prepareConflictClearOrStop(level, player, id, origin, bounds, edit, policy, conflicts);
             if (prep == null) {
-                return completedFuture(OperationResult.fail(id, "投放区域与已有地图重叠，请确认处理方式"));
+                return completedFuture(OperationResult.fail(id, SreI18n.tr("sre.auto.bfa261eae4dc")));
             }
             return prep.thenComposeAsync(previous -> {
                 if (!previous.success()) return completedFuture(previous);
                 if (edit) return MapEditorSafety.deployAndEdit(level, player, id, pkg, finalOrigin,
-                        session -> MapEditSessionManager.activateSession(level, session, "已进入地图编辑区 " + id));
+                        session -> MapEditSessionManager.activateSession(level, session, SreI18n.tr("sre.auto.950e63af2e95") + id));
                 return MapPackageLoader.placePackageAsync(level, id, pkg, finalOrigin, true).thenApply(result ->
                         new OperationResult(result.success(), id, result.message(), 0));
             }, level.getServer());

@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.map;
+import io.wifi.utils.SreI18n;
 
 import org.agmas.noellesroles.game.modes.echo.rules.EchoRosterPolicy;
 
@@ -12,9 +13,9 @@ public record EchoMapConfig(int schemaVersion, String mapId, String coordinateSp
                             CoreGate coreGate, Evacuation evacuation, List<Point> blackCrystalNodes,
                             List<Point> blackDropoffs, Point brokerExit, Spawn spectatorPos) {
     public EchoMapConfig {
-        if (schemaVersion != 1) throw new IllegalArgumentException("schemaVersion必须为1");
+        if (schemaVersion != 1) throw new IllegalArgumentException(SreI18n.tr("sre.auto.93a529b442b6"));
         text(mapId); text(coordinateSpace);
-        if (!coordinateSpace.equals("template") && !coordinateSpace.equals("world")) throw new IllegalArgumentException("未知坐标系");
+        if (!coordinateSpace.equals("template") && !coordinateSpace.equals("world")) throw new IllegalArgumentException(SreI18n.tr("sre.auto.ece8b36f0eb9"));
         Objects.requireNonNull(coreArea); Objects.requireNonNull(coreGate); Objects.requireNonNull(evacuation);
         Objects.requireNonNull(brokerExit); Objects.requireNonNull(spectatorPos);
         carrierSpawns = List.copyOf(carrierSpawns); interceptorSpawns = List.copyOf(interceptorSpawns);
@@ -24,7 +25,7 @@ public record EchoMapConfig(int schemaVersion, String mapId, String coordinateSp
     }
 
     public EchoMapConfig translated(Vec offset) {
-        if (!coordinateSpace.equals("template")) throw new IllegalStateException("地图坐标已转换");
+        if (!coordinateSpace.equals("template")) throw new IllegalStateException(SreI18n.tr("sre.auto.4b7c81d6c22a"));
         return new EchoMapConfig(schemaVersion, mapId, "world", coreArea.translate(offset),
                 carrierSpawns.stream().map(p -> p.translate(offset)).toList(),
                 interceptorSpawns.stream().map(p -> p.translate(offset)).toList(),
@@ -47,14 +48,14 @@ public record EchoMapConfig(int schemaVersion, String mapId, String coordinateSp
         public double distanceTo(Vec other) { return Math.sqrt(Math.pow(x-other.x,2)+Math.pow(y-other.y,2)+Math.pow(z-other.z,2)); }
     }
     public record Spawn(double x, double y, double z, float yaw, float pitch) {
-        public Spawn { finite(x); finite(y); finite(z); finite(yaw); finite(pitch); if (pitch < -90 || pitch > 90) throw new IllegalArgumentException("pitch越界"); }
+        public Spawn { finite(x); finite(y); finite(z); finite(yaw); finite(pitch); if (pitch < -90 || pitch > 90) throw new IllegalArgumentException(SreI18n.tr("sre.auto.ed1cb0ce8cac")); }
         public Vec pos() { return new Vec(x,y,z); }
         public Spawn translate(Vec offset) { return new Spawn(x+offset.x,y+offset.y,z+offset.z,yaw,pitch); }
     }
     public record Box(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
         public Box {
             finite(minX); finite(minY); finite(minZ); finite(maxX); finite(maxY); finite(maxZ);
-            if (minX >= maxX || minY >= maxY || minZ >= maxZ) throw new IllegalArgumentException("无效AABB");
+            if (minX >= maxX || minY >= maxY || minZ >= maxZ) throw new IllegalArgumentException(SreI18n.tr("sre.auto.e391a1fc7762"));
         }
         public boolean contains(Vec p) { return p.x>=minX && p.x<maxX && p.y>=minY && p.y<maxY && p.z>=minZ && p.z<maxZ; }
         public boolean intersects(Box b) { return minX<b.maxX && maxX>b.minX && minY<b.maxY && maxY>b.minY && minZ<b.maxZ && maxZ>b.minZ; }
@@ -73,13 +74,13 @@ public record EchoMapConfig(int schemaVersion, String mapId, String coordinateSp
     public record Beacon(String id, Vec pos, String region, int minPlayers) {
         public Beacon {
             text(id); Objects.requireNonNull(pos); threshold(minPlayers);
-            if (!"core".equals(region) && !"open".equals(region)) throw new IllegalArgumentException("未知信标region");
+            if (!"core".equals(region) && !"open".equals(region)) throw new IllegalArgumentException(SreI18n.tr("sre.auto.8082c90db7a2"));
         }
     }
     public record Crate(String id, Vec pos, int minPlayers, String quality, boolean repeatable) {
         public Crate {
             text(id); Objects.requireNonNull(pos); threshold(minPlayers);
-            if (!"COMMON".equals(quality) && !"BLACK_MARKET".equals(quality)) throw new IllegalArgumentException("未知物资箱品质");
+            if (!"COMMON".equals(quality) && !"BLACK_MARKET".equals(quality)) throw new IllegalArgumentException(SreI18n.tr("sre.auto.47e4221f5b2c"));
         }
     }
     public record Door(String id, Vec controlPos, Box volume) {
@@ -96,10 +97,10 @@ public record EchoMapConfig(int schemaVersion, String mapId, String coordinateSp
             Objects.requireNonNull(outsideSafe); Objects.requireNonNull(exitDropAnchor); }
     }
     private static void finite(double value) {
-        if (!Double.isFinite(value) || Math.abs(value) > 30_000_000) throw new IllegalArgumentException("坐标非有限值或越界");
+        if (!Double.isFinite(value) || Math.abs(value) > 30_000_000) throw new IllegalArgumentException(SreI18n.tr("sre.auto.1892ac94503a"));
     }
     private static void text(String text) {
-        if (text == null || text.isBlank() || text.length()>128) throw new IllegalArgumentException("缺失或超长ID");
+        if (text == null || text.isBlank() || text.length()>128) throw new IllegalArgumentException(SreI18n.tr("sre.auto.b273526b2581"));
     }
-    private static void threshold(int count) { if (count<EchoRosterPolicy.MIN_PLAYERS || count>EchoRosterPolicy.MAX_PLAYERS) throw new IllegalArgumentException("minPlayers必须为6–32"); }
+    private static void threshold(int count) { if (count<EchoRosterPolicy.MIN_PLAYERS || count>EchoRosterPolicy.MAX_PLAYERS) throw new IllegalArgumentException(SreI18n.tr("sre.auto.3055cc223f7d")); }
 }

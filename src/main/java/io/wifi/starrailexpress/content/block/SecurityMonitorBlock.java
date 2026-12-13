@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.content.block;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.serialization.MapCodec;
 import io.wifi.starrailexpress.cca.SRERoleWorldComponent;
@@ -196,7 +197,7 @@ public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinc
         }
         BlockEntity blockEntity = world.getBlockEntity(monitorPos);
         if (!(blockEntity instanceof SecurityMonitorBlockEntity monitorEntity)) {
-            player.displayClientMessage(Component.literal("绑定的监控器不存在或已损坏").withStyle(ChatFormatting.RED), true);
+            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.cc4169ed77ca")).withStyle(ChatFormatting.RED), true);
             return false;
         }
 
@@ -208,7 +209,7 @@ public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinc
             targets.add(new CameraTarget.Portable(portable, monitorPos));
         }
         if (targets.isEmpty()) {
-            player.displayClientMessage(Component.literal("此监控器未连接任何摄像头").withStyle(ChatFormatting.RED), true);
+            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.4d93619dce7c")).withStyle(ChatFormatting.RED), true);
             return false;
         }
         return openCameraSequence(player, targets);
@@ -237,13 +238,13 @@ public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinc
             if (blockState.getBlock() instanceof CameraBlock) {
                 Direction cameraFacing = blockState.getValue(CameraBlock.FACING);
                 baseYaw = getBaseYawFromDirection(cameraFacing);
-                player.displayClientMessage(Component.literal("切换到摄像头 " + (nextIndex + 1) +
+                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.198dfbbeb60c") + (nextIndex + 1) +
                         ": X=" + cameraPos.getX() + ", Y=" + cameraPos.getY() +
-                        ", Z=" + cameraPos.getZ() + ", 方向=" + cameraFacing.getName())
+                        ", Z=" + cameraPos.getZ() + SreI18n.tr("sre.auto.f3a1fe2291e1") + cameraFacing.getName())
                         .withStyle(ChatFormatting.AQUA),
                         true);
             } else {
-                player.displayClientMessage(Component.literal("切换到摄像头 " + (nextIndex + 1) +
+                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.198dfbbeb60c") + (nextIndex + 1) +
                         ": X=" + cameraPos.getX() + ", Y=" + cameraPos.getY() +
                         ", Z=" + cameraPos.getZ()).withStyle(ChatFormatting.AQUA), true);
             }
@@ -314,14 +315,14 @@ public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinc
             var blockState = player.level().getBlockState(currentCameraPos);
             if (blockState.getBlock() instanceof CameraBlock) {
                 Direction cameraFacing = blockState.getValue(CameraBlock.FACING);
-                player.displayClientMessage(Component.literal("切换到摄像头 " + (nextIndex + 1) +
+                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.198dfbbeb60c") + (nextIndex + 1) +
                         ": X=" + currentCameraPos.getX() + ", Y=" + currentCameraPos.getY() +
-                        ", Z=" + currentCameraPos.getZ() + ", 方向=" + cameraFacing.getName())
+                        ", Z=" + currentCameraPos.getZ() + SreI18n.tr("sre.auto.f3a1fe2291e1") + cameraFacing.getName())
                         .withStyle(ChatFormatting.AQUA),
                         true);
                 currentYaw = getBaseYawFromDirection(cameraFacing);
             } else {
-                player.displayClientMessage(Component.literal("切换到摄像头 " + (nextIndex + 1) +
+                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.198dfbbeb60c") + (nextIndex + 1) +
                         ": X=" + currentCameraPos.getX() + ", Y=" + currentCameraPos.getY() +
                         ", Z=" + currentCameraPos.getZ()).withStyle(ChatFormatting.AQUA), true);
             }
@@ -353,7 +354,7 @@ public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinc
             }
         }
         // currentPitch = 0f;
-        player.displayClientMessage(Component.literal("已进入监控模式").withStyle(ChatFormatting.GREEN), true);
+        player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.6e484d56464b")).withStyle(ChatFormatting.GREEN), true);
         // 发送网络包到客户端以更新视角
         ServerPlayNetworking.send(player,
                 new SecurityCameraModePayload(true, currentCameraPos, currentMonitorPos, currentYaw, lastCameraId));
@@ -375,7 +376,7 @@ public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinc
         currentMonitorPos = null; // 清除监控控制台位置
         // 重置视角参数
         currentYaw = 0.0f;
-        player.displayClientMessage(Component.literal("已退出监控模式").withStyle(ChatFormatting.RED), true);
+        player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.a0b2629d0abe")).withStyle(ChatFormatting.RED), true);
 
         // 发送网络包到客户端以更新视角
         // 退出监控模式后通知客户端。

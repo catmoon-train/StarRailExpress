@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.client;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.event.AllowOtherCameraType;
@@ -153,11 +154,11 @@ public final class StreamingSpectatorClient {
 
         // # 观战：玩家ID
         String playerName = target != null ? target.getDisplayName().getString() : "???";
-        Component title = Component.literal("观战：" + playerName).withStyle(ChatFormatting.BOLD);
+        Component title = Component.literal(SreI18n.tr("sre.auto.27a31c44bdfd") + playerName).withStyle(ChatFormatting.BOLD);
         addWrapped(lines, font, title, wrapWidth, GOLD_TITLE, 0, TITLE_1_SCALE);
 
         // ## 职业
-        addWrapped(lines, font, Component.literal("职业").withStyle(ChatFormatting.BOLD), wrapWidth, GOLD_HEADING, 0,
+        addWrapped(lines, font, Component.literal(SreI18n.tr("sre.auto.7379c919057d")).withStyle(ChatFormatting.BOLD), wrapWidth, GOLD_HEADING, 0,
                 TITLE_2_SCALE);
 
         if (target != null) {
@@ -176,7 +177,7 @@ public final class StreamingSpectatorClient {
         }
 
         // ## 修饰符
-        addWrapped(lines, font, Component.literal("修饰符").withStyle(ChatFormatting.BOLD), wrapWidth, GOLD_HEADING, 0,
+        addWrapped(lines, font, Component.literal(SreI18n.tr("sre.auto.96b94929511e")).withStyle(ChatFormatting.BOLD), wrapWidth, GOLD_HEADING, 0,
                 TITLE_2_SCALE);
 
         if (target != null && SREClient.modifierComponent != null) {

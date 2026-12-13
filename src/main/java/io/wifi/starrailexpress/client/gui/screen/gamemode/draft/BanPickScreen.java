@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.client.gui.screen.gamemode.draft;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.client.ui.SRETheme;
@@ -103,7 +104,7 @@ public class BanPickScreen extends SpecialDraftScreen {
 
             if (pkt.resultShown()) {
                 int votes = pkt.voteCounts().getOrDefault(roleId, 0);
-                String tag = isBanned ? "BAN (" + votes + ")" : (votes > 0 ? votes + " 票" : "");
+                String tag = isBanned ? "BAN (" + votes + ")" : (votes > 0 ? votes + SreI18n.tr("sre.auto.be0e0309517a") : "");
                 if (!tag.isEmpty()) {
                     g.drawString(font, tag, x + 6, y + 20, isBanned ? RED : MUTED, false);
                 }

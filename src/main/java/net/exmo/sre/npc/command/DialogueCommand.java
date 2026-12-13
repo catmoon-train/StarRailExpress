@@ -1,4 +1,5 @@
 package net.exmo.sre.npc.command;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -56,7 +57,7 @@ public final class DialogueCommand {
     private static int openForSelf(CommandSourceStack src, String id) {
         if (!(src.getEntity() instanceof ServerPlayer sp)) return 0;
         if (!NpcDialogueSessionManager.openDialogue(sp, id, null)) {
-            src.sendFailure(Component.literal("对话不存在: " + id));
+            src.sendFailure(Component.literal(SreI18n.tr("sre.auto.aab93f8f30bd") + id));
             return 0;
         }
         return 1;
@@ -70,22 +71,22 @@ public final class DialogueCommand {
             }
         }
         int finalCount = count;
-        src.sendSuccess(() -> Component.literal("已为 " + finalCount + " 名玩家打开对话: " + id).withStyle(ChatFormatting.GREEN), false);
+        src.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.17320611bfdd") + finalCount + SreI18n.tr("sre.auto.434223d71e98") + id).withStyle(ChatFormatting.GREEN), false);
         return count;
     }
 
     private static int reload(CommandSourceStack src) {
         ChatDialogueManager.getInstance(src.getServer()).load(src.getServer());
         int count = ChatDialogueManager.getInstance(src.getServer()).getAll().size();
-        src.sendSuccess(() -> Component.literal("已重新加载 " + count + " 份服务端对话配置").withStyle(ChatFormatting.GREEN), true);
+        src.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.dcc7766e3d21") + count + SreI18n.tr("sre.auto.489e05121235")).withStyle(ChatFormatting.GREEN), true);
         return count;
     }
 
     private static int list(CommandSourceStack src) {
         var all = ChatDialogueManager.getInstance(src.getServer()).getAll();
-        src.sendSuccess(() -> Component.literal("=== 对话配置 (" + all.size() + ") ===").withStyle(ChatFormatting.GOLD), false);
+        src.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.294434f5638e") + all.size() + ") ===").withStyle(ChatFormatting.GOLD), false);
         all.forEach((id, data) ->
-                src.sendSuccess(() -> Component.literal(" - " + id + " : " + data.title + " (" + data.lines.size() + " 行)")
+                src.sendSuccess(() -> Component.literal(" - " + id + " : " + data.title + " (" + data.lines.size() + SreI18n.tr("sre.auto.d69f2ce813b4"))
                         .withStyle(ChatFormatting.GRAY), false));
         return all.size();
     }

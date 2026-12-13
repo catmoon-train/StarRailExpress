@@ -1,4 +1,5 @@
 package net.exmo.sre.npc.client;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.client.ui.SRETheme;
 import net.exmo.sre.npc.data.NpcConfigData;
@@ -47,27 +48,27 @@ public class NpcConfigScreen extends Screen {
     private static final List<String> CLUE_PRECISIONS = List.of("VAGUE", "MEDIUM", "EXACT");
     private static final List<String> FLEE_MODES = List.of("WITNESS_OR_HURT", "ARMED_PLAYERS", "ALWAYS_PLAYERS", "KILLER_NEARBY");
     private static final List<String> GUARD_MODES = List.of("WARN_AND_EXPOSE", "WARN_ARMED", "EXPOSE_KILLER", "PURSUE_AND_STRIKE");
-    private static final String[] TAB_NAMES = {"基础/模型", "战斗/装备", "交互/交易", "巡逻/路径", "NPC模块"};
+    private static final String[] TAB_NAMES = {SreI18n.tr("sre.auto.997cc8a062a8"), SreI18n.tr("sre.auto.292afebd5ba6"), SreI18n.tr("sre.auto.6d1e7448ddc0"), SreI18n.tr("sre.auto.41981c04fff9"), SreI18n.tr("sre.auto.eb3c01024fb4")};
     private static final String[] MODULE_TITLES = {
-            "目击者", "逃跑反应", "安保警卫", "头顶气泡",
-            "船医医疗", "情报线人", "随行保镖", "电力技师", "盲盒赌徒",
-            "法医验尸", "列车乘务", "餐车调酒", "悬赏委托", "安检监控"
+            SreI18n.tr("sre.auto.88574e914a1f"), SreI18n.tr("sre.auto.cf54dc8b5fb4"), SreI18n.tr("sre.auto.68d7a18730c0"), SreI18n.tr("sre.auto.b0925caf7e3f"),
+            SreI18n.tr("sre.auto.6b5381905114"), SreI18n.tr("sre.auto.772a32941496"), SreI18n.tr("sre.auto.87921bd2f1a1"), SreI18n.tr("sre.auto.83e5582425cf"), SreI18n.tr("sre.auto.bdaba57accb1"),
+            SreI18n.tr("sre.auto.3ac8fb1d3129"), SreI18n.tr("sre.auto.6237a416ed06"), SreI18n.tr("sre.auto.3b3f44c14210"), SreI18n.tr("sre.auto.833f39a7890d"), SreI18n.tr("sre.auto.713bae8cf06a")
     };
     private static final String[] MODULE_DESCS = {
-            "目击附近行凶/发现尸体，提供盘问与封口",
-            "被攻击或目击危险玩家时自动导航逃离",
-            "巡检持械玩家、响警报并施加发光/追击",
-            "定期在头顶显示日常台词或受惊台词",
-            "治疗解毒/限购护盾及限额舒缓光环",
-            "限次购买实时风声（含杀手假线报反制）",
-            "付费雇佣贴身护卫，契约后带休整冷却",
-            "合闸供电（含全局冷却与杀手破坏反制）",
-            "负期望轮盘抽奖（金币/物品/增益/整蛊）",
-            "现场尸检死因与毒理自检（含销毁物证）",
-            "复位卡死/爆破车门、调换任务或紧急锁厢",
-            "功能特调鸡尾酒、社交敬酒与暗中掺假毒",
-            "发放限时巡查/任务/勘查悬赏，凭实绩领奖",
-            "过闸金属探测蜂鸣与表观通行日志（可黑入）"
+            SreI18n.tr("sre.auto.f4c48dfbcb1f"),
+            SreI18n.tr("sre.auto.d091eb7b2e1d"),
+            SreI18n.tr("sre.auto.67c4ad99aa8e"),
+            SreI18n.tr("sre.auto.ff5c2da2d7c3"),
+            SreI18n.tr("sre.auto.397229a0ce83"),
+            SreI18n.tr("sre.auto.81395f2dd719"),
+            SreI18n.tr("sre.auto.ec12a4a6827b"),
+            SreI18n.tr("sre.auto.022171471cc1"),
+            SreI18n.tr("sre.auto.f7c47a3fa6a2"),
+            SreI18n.tr("sre.auto.eae293832b89"),
+            SreI18n.tr("sre.auto.a4b64a2c8844"),
+            SreI18n.tr("sre.auto.39150493b0b0"),
+            SreI18n.tr("sre.auto.e70ec4f7cddf"),
+            SreI18n.tr("sre.auto.eb686c5022b0")
     };
 
     private final boolean isBlockMode;
@@ -103,7 +104,7 @@ public class NpcConfigScreen extends Screen {
                             double ax, double ay, double az, float ayaw,
                             NpcConfigData config, List<String> dialogueIds,
                             Map<String, NpcConfigData> presets) {
-        super(Component.literal("NPC 配置编辑器"));
+        super(Component.literal(SreI18n.tr("sre.auto.323db7681850")));
         this.isBlockMode = isBlockMode;
         this.blockPos = blockPos;
         this.entityId = entityId;
@@ -182,61 +183,61 @@ public class NpcConfigScreen extends Screen {
         }
 
         int footerY = panelY + panelH - 28;
-        this.addRenderableWidget(Button.builder(Component.literal("保存并应用"), b -> saveAndClose())
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.708d9d9dc5b7")), b -> saveAndClose())
                 .bounds(panelX + panelW - 180, footerY, 90, 20).build());
-        this.addRenderableWidget(Button.builder(Component.literal("取消"), b -> onClose())
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.625fb26b4b33")), b -> onClose())
                 .bounds(panelX + panelW - 82, footerY, 70, 20).build());
     }
 
     private void buildBasicTab(int x, int y) {
         int colW = 195;
-        EditBox nameBox = addBox(x, y, colW, "显示名称", config.name, 64);
-        EditBox subBox = addBox(x, y + 34, colW, "副标题", config.subtitle, 64);
-        EditBox colorBox = addBox(x, y + 68, 92, "名称颜色", config.nameColor, 10);
-        EditBox scaleBox = addBox(x + 103, y + 68, 92, "模型缩放", String.valueOf(config.scale), 8);
+        EditBox nameBox = addBox(x, y, colW, SreI18n.tr("sre.auto.fdf6f7f64975"), config.name, 64);
+        EditBox subBox = addBox(x, y + 34, colW, SreI18n.tr("sre.auto.72cf373be86a"), config.subtitle, 64);
+        EditBox colorBox = addBox(x, y + 68, 92, SreI18n.tr("sre.auto.4d2f44481015"), config.nameColor, 10);
+        EditBox scaleBox = addBox(x + 103, y + 68, 92, SreI18n.tr("sre.auto.3a5b04aa5ec0"), String.valueOf(config.scale), 8);
 
-        EditBox modelBox = addBox(x, y + 102, colW - 54, "模型类型", config.modelType, 96);
-        this.addRenderableWidget(Button.builder(Component.literal("预设"), b -> {
+        EditBox modelBox = addBox(x, y + 102, colW - 54, SreI18n.tr("sre.auto.5f80d9b7d550"), config.modelType, 96);
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.9cdfce42ef0f")), b -> {
             commitCurrentTab();
             config.modelType = NpcClientSpecFormat.cycleValue(config.modelType, MODEL_PRESETS);
             rebuildTab();
         }).bounds(x + colW - 50, y + 112, 50, 18).build());
 
-        EditBox skinBox = addBox(x, y + 136, colW, "皮肤(玩家名/UUID/URL)", config.skinSource, 256);
+        EditBox skinBox = addBox(x, y + 136, colW, SreI18n.tr("sre.auto.b5de6d6a34f8"), config.skinSource, 256);
 
         int cx = x + colW + 16;
-        this.addRenderableWidget(Button.builder(Component.literal("显示名牌: " + (config.showName ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.a8f7a085b66b") + (config.showName ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.showName = !config.showName;
             rebuildTab();
         }).bounds(cx, y + 10, 180, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("手臂粗细: " + config.armStyle), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.3ba9c0720ebc") + config.armStyle), b -> {
             commitCurrentTab();
             config.armStyle = NpcClientSpecFormat.cycleValue(config.armStyle, ARM_STYLES);
             rebuildTab();
         }).bounds(cx, y + 36, 180, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("姿态: " + config.pose), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.7fd382ab0d57") + config.pose), b -> {
             commitCurrentTab();
             config.pose = NpcClientSpecFormat.cycleValue(config.pose, POSES);
             rebuildTab();
         }).bounds(cx, y + 62, 180, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("注视最近玩家: " + (config.lookAtNearestPlayer ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.3011d1288e38") + (config.lookAtNearestPlayer ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.lookAtNearestPlayer = !config.lookAtNearestPlayer;
             rebuildTab();
         }).bounds(cx, y + 88, 180, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("无重力: " + (config.noGravity ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.db2a89db993f") + (config.noGravity ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.noGravity = !config.noGravity;
             rebuildTab();
         }).bounds(cx, y + 114, 180, 20).build());
 
         if (!isBlockMode) {
-            this.addRenderableWidget(Button.builder(Component.literal("大厅常驻模式: " + (config.persistentLobby ? "是" : "否")), b -> {
+            this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.a3f7b800913e") + (config.persistentLobby ? SreI18n.tr("sre.auto.0a60ac8f02cc") : SreI18n.tr("sre.auto.c9744f45e76d"))), b -> {
                 commitCurrentTab();
                 config.persistentLobby = !config.persistentLobby;
                 rebuildTab();
@@ -245,14 +246,14 @@ public class NpcConfigScreen extends Screen {
 
         // 预设模板切换、套用与保存
         int preY = y + 174;
-        String preLabel = selectedPresetId.isEmpty() ? "预设库: 无" : "预设: " + selectedPresetId;
+        String preLabel = selectedPresetId.isEmpty() ? SreI18n.tr("sre.auto.93d3d7d4d41d") : SreI18n.tr("sre.auto.76b6c1d1e179") + selectedPresetId;
         this.addRenderableWidget(Button.builder(Component.literal(preLabel), b -> {
             if (!presetIds.isEmpty()) {
                 selectedPresetId = NpcClientSpecFormat.cycleValue(selectedPresetId, presetIds);
                 rebuildTab();
             }
         }).bounds(x, preY, 150, 20).build());
-        this.addRenderableWidget(Button.builder(Component.literal("套用预设"), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.0fbd26de709f")), b -> {
             NpcConfigData p = presets.get(selectedPresetId);
             if (p != null) {
                 commitCurrentTab();
@@ -260,7 +261,7 @@ public class NpcConfigScreen extends Screen {
                 rebuildTab();
             }
         }).bounds(x + 156, preY, 76, 20).build());
-        this.addRenderableWidget(Button.builder(Component.literal("另存为预设"), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.793cc11d8185")), b -> {
             commitCurrentTab();
             String saveId = config.name.replaceAll("[^a-zA-Z0-9_\\-]", "_").toLowerCase(java.util.Locale.ROOT);
             if (saveId.isBlank()) saveId = "preset_" + System.currentTimeMillis() % 10000;
@@ -285,23 +286,23 @@ public class NpcConfigScreen extends Screen {
     }
 
     private void buildCombatEquipTab(int x, int y) {
-        this.addRenderableWidget(Button.builder(Component.literal("可被杀死: " + (config.killable ? "是" : "否")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.5501ffae8e99") + (config.killable ? SreI18n.tr("sre.auto.0a60ac8f02cc") : SreI18n.tr("sre.auto.c9744f45e76d"))), b -> {
             commitCurrentTab();
             config.killable = !config.killable;
             rebuildTab();
         }).bounds(x, y + 4, 130, 20).build());
 
-        EditBox hpBox = addBox(x + 140, y, 80, "最大血量", String.valueOf(config.maxHealth), 10);
-        EditBox respawnBox = addBox(x + 228, y, 90, "复活tick(-1不复活)", String.valueOf(config.respawnDelayTicks), 10);
-        EditBox killCoinBox = addBox(x + 326, y, 85, "击杀赏金", String.valueOf(config.rewardCoinsOnKill), 10);
+        EditBox hpBox = addBox(x + 140, y, 80, SreI18n.tr("sre.auto.cff103aba918"), String.valueOf(config.maxHealth), 10);
+        EditBox respawnBox = addBox(x + 228, y, 90, SreI18n.tr("sre.auto.d2074e8aac1e"), String.valueOf(config.respawnDelayTicks), 10);
+        EditBox killCoinBox = addBox(x + 326, y, 85, SreI18n.tr("sre.auto.e4a0ab263a9a"), String.valueOf(config.rewardCoinsOnKill), 10);
 
-        this.addRenderableWidget(Button.builder(Component.literal("死后尸体: " + (config.spawnCorpseOnDeath ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.5a79f16289cd") + (config.spawnCorpseOnDeath ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.spawnCorpseOnDeath = !config.spawnCorpseOnDeath;
             rebuildTab();
         }).bounds(x + 420, y + 10, 95, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("掉落装备: " + (config.dropEquipmentOnDeath ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.e87f6fa29415") + (config.dropEquipmentOnDeath ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.dropEquipmentOnDeath = !config.dropEquipmentOnDeath;
             rebuildTab();
@@ -309,7 +310,7 @@ public class NpcConfigScreen extends Screen {
 
         // 6 装备槽
         List<EditBox> eqBoxes = new ArrayList<>();
-        String[] eqLabels = {"主手(mainhand)", "副手(offhand)", "头盔(head)", "胸甲(chest)", "护腿(legs)", "靴子(feet)"};
+        String[] eqLabels = {SreI18n.tr("sre.auto.31388e61d035"), SreI18n.tr("sre.auto.aaa58a09ea79"), SreI18n.tr("sre.auto.491204359b5e"), SreI18n.tr("sre.auto.ab93c2111ba6"), SreI18n.tr("sre.auto.0de068d330d6"), SreI18n.tr("sre.auto.b876e86b9c35")};
         for (int i = 0; i < NpcConfigData.EQUIPMENT_KEYS.size(); i++) {
             String key = NpcConfigData.EQUIPMENT_KEYS.get(i);
             int ex = x + (i % 2) * 205;
@@ -319,17 +320,17 @@ public class NpcConfigScreen extends Screen {
 
         // 一键复制当前玩家手上/身上装备
         int copyY = y + 142;
-        this.addRenderableWidget(Button.builder(Component.literal("复制手持主手"), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.b35a187b9be7")), b -> {
             commitCurrentTab();
             copyPlayerSlot(EquipmentSlot.MAINHAND, "mainhand");
             rebuildTab();
         }).bounds(x, copyY, 96, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("复制副手"), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.eed2e74157da")), b -> {
             commitCurrentTab();
             copyPlayerSlot(EquipmentSlot.OFFHAND, "offhand");
             rebuildTab();
         }).bounds(x + 102, copyY, 80, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("复制穿戴护甲"), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.664d5b73f61a")), b -> {
             commitCurrentTab();
             copyPlayerSlot(EquipmentSlot.HEAD, "head");
             copyPlayerSlot(EquipmentSlot.CHEST, "chest");
@@ -337,7 +338,7 @@ public class NpcConfigScreen extends Screen {
             copyPlayerSlot(EquipmentSlot.FEET, "feet");
             rebuildTab();
         }).bounds(x + 188, copyY, 100, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("主手设为掉落"), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.304c304fb69b")), b -> {
             commitCurrentTab();
             if (minecraft != null && minecraft.player != null && minecraft.level != null) {
                 ItemStack held = minecraft.player.getMainHandItem();
@@ -355,14 +356,14 @@ public class NpcConfigScreen extends Screen {
 
         // 右侧：事件触发函数/指令 & 掉落物
         int rx = x + 416;
-        EditBox spawnFn = addBox(rx, y + 36, 195, "生成函数/指令(;)分隔", joinFnCmd(config.onSpawnFunction, config.onSpawnCommand), 200);
-        EditBox intFn = addBox(rx, y + 70, 195, "交互函数/指令(;)分隔", joinFnCmd(config.onInteractFunction, config.onInteractCommand), 200);
-        EditBox hurtFn = addBox(rx, y + 104, 195, "受伤函数/指令(;)分隔", joinFnCmd(config.onHurtFunction, config.onHurtCommand), 200);
-        EditBox deathFn = addBox(rx, y + 138, 195, "死亡函数/指令(;)分隔", joinFnCmd(config.onDeathFunction, config.onDeathCommand), 200);
+        EditBox spawnFn = addBox(rx, y + 36, 195, SreI18n.tr("sre.auto.27420de0f411"), joinFnCmd(config.onSpawnFunction, config.onSpawnCommand), 200);
+        EditBox intFn = addBox(rx, y + 70, 195, SreI18n.tr("sre.auto.2fd0e9b4361f"), joinFnCmd(config.onInteractFunction, config.onInteractCommand), 200);
+        EditBox hurtFn = addBox(rx, y + 104, 195, SreI18n.tr("sre.auto.16774fc89c30"), joinFnCmd(config.onHurtFunction, config.onHurtCommand), 200);
+        EditBox deathFn = addBox(rx, y + 138, 195, SreI18n.tr("sre.auto.ee0ef4839170"), joinFnCmd(config.onDeathFunction, config.onDeathCommand), 200);
 
         // 底部掉落条目快速编辑
         int dropY = y + 172;
-        this.addRenderableWidget(Button.builder(Component.literal("+掉落"), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.51b046c4af42")), b -> {
             commitCurrentTab();
             NpcDropEntry d = new NpcDropEntry();
             d.item = new NpcItemSpec("minecraft:emerald", 1);
@@ -370,12 +371,12 @@ public class NpcConfigScreen extends Screen {
             selectedDropIdx = config.drops.size() - 1;
             rebuildTab();
         }).bounds(x, dropY + 10, 56, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("切换掉落(" + config.drops.size() + ")"), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.b741e4c7705d") + config.drops.size() + ")"), b -> {
             commitCurrentTab();
             if (!config.drops.isEmpty()) selectedDropIdx = (selectedDropIdx + 1) % config.drops.size();
             rebuildTab();
         }).bounds(x + 60, dropY + 10, 110, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("-删当前"), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.5bb76c705739")), b -> {
             commitCurrentTab();
             if (selectedDropIdx >= 0 && selectedDropIdx < config.drops.size()) {
                 config.drops.remove(selectedDropIdx);
@@ -386,9 +387,9 @@ public class NpcConfigScreen extends Screen {
 
         NpcDropEntry curDrop = (!config.drops.isEmpty() && selectedDropIdx < config.drops.size())
                 ? config.drops.get(Math.max(0, selectedDropIdx)) : null;
-        EditBox dropItemBox = addBox(x + 244, dropY, 170, "掉落物品(id*数量)", curDrop == null ? "" : NpcClientSpecFormat.formatSpec(curDrop.item), 128);
-        EditBox dropChanceBox = addBox(x + 422, dropY, 90, "概率(0~1)", curDrop == null ? "1.0" : String.valueOf(curDrop.chance), 10);
-        EditBox dropMaxBox = addBox(x + 520, dropY, 90, "最大数量", curDrop == null ? "1" : String.valueOf(curDrop.maxCount), 6);
+        EditBox dropItemBox = addBox(x + 244, dropY, 170, SreI18n.tr("sre.auto.53da5663d0d4"), curDrop == null ? "" : NpcClientSpecFormat.formatSpec(curDrop.item), 128);
+        EditBox dropChanceBox = addBox(x + 422, dropY, 90, SreI18n.tr("sre.auto.dadc7e850dcb"), curDrop == null ? "1.0" : String.valueOf(curDrop.chance), 10);
+        EditBox dropMaxBox = addBox(x + 520, dropY, 90, SreI18n.tr("sre.auto.0ec0e6e04b9e"), curDrop == null ? "1" : String.valueOf(curDrop.maxCount), 6);
 
         commitHooks.add(() -> {
             config.maxHealth = NpcClientSpecFormat.parseDoubleSafe(hpBox.getValue(), config.maxHealth);
@@ -418,14 +419,14 @@ public class NpcConfigScreen extends Screen {
     }
 
     private void buildInteractTradeTab(int x, int y) {
-        this.addRenderableWidget(Button.builder(Component.literal("交互模式: " + config.interactMode), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.c87daa10c457") + config.interactMode), b -> {
             commitCurrentTab();
             config.interactMode = NpcClientSpecFormat.cycleValue(config.interactMode, INTERACT_MODES);
             rebuildTab();
         }).bounds(x, y + 8, 195, 20).build());
 
-        EditBox dlgBox = addBox(x + 205, y, 165, "绑定对话 ID", config.dialogueId, 96);
-        this.addRenderableWidget(Button.builder(Component.literal("选现有"), b -> {
+        EditBox dlgBox = addBox(x + 205, y, 165, SreI18n.tr("sre.auto.fa00f4593788"), config.dialogueId, 96);
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.d08e393bc7bf")), b -> {
             commitCurrentTab();
             if (!dialogueIds.isEmpty()) {
                 config.dialogueId = NpcClientSpecFormat.cycleValue(config.dialogueId, dialogueIds);
@@ -433,13 +434,13 @@ public class NpcConfigScreen extends Screen {
             rebuildTab();
         }).bounds(x + 376, y + 10, 62, 18).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("对话编辑器"), b ->
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.fa10d9b11008")), b ->
                 ClientPlayNetworking.send(new NpcPayloads.RequestDialogueEditorC2SPayload()))
                 .bounds(x + 444, y + 10, 90, 18).build());
 
-        EditBox tradeTitleBox = addBox(x, y + 36, 195, "交易界面标题", config.tradeTitle, 64);
+        EditBox tradeTitleBox = addBox(x, y + 36, 195, SreI18n.tr("sre.auto.2450f3387f41"), config.tradeTitle, 64);
 
-        this.addRenderableWidget(Button.builder(Component.literal("+新增交易"), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.8bc01b1deb90")), b -> {
             commitCurrentTab();
             NpcTradeOffer offer = new NpcTradeOffer();
             offer.costCoins = 10;
@@ -449,13 +450,13 @@ public class NpcConfigScreen extends Screen {
             rebuildTab();
         }).bounds(x + 205, y + 46, 80, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("切换配方(" + (config.trades.isEmpty() ? 0 : (selectedTradeIdx + 1)) + "/" + config.trades.size() + ")"), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.e495b279d6db") + (config.trades.isEmpty() ? 0 : (selectedTradeIdx + 1)) + "/" + config.trades.size() + ")"), b -> {
             commitCurrentTab();
             if (!config.trades.isEmpty()) selectedTradeIdx = (selectedTradeIdx + 1) % config.trades.size();
             rebuildTab();
         }).bounds(x + 292, y + 46, 130, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("-删除配方"), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.7f80ad75de2e")), b -> {
             commitCurrentTab();
             if (selectedTradeIdx >= 0 && selectedTradeIdx < config.trades.size()) {
                 config.trades.remove(selectedTradeIdx);
@@ -467,27 +468,27 @@ public class NpcConfigScreen extends Screen {
         NpcTradeOffer cur = (!config.trades.isEmpty() && selectedTradeIdx < config.trades.size())
                 ? config.trades.get(Math.max(0, selectedTradeIdx)) : null;
 
-        EditBox costCoinsBox = addBox(x, y + 76, 95, "消耗金币", cur == null ? "0" : String.valueOf(cur.costCoins), 10);
-        EditBox rewardCoinsBox = addBox(x + 103, y + 76, 95, "获得金币", cur == null ? "0" : String.valueOf(cur.rewardCoins), 10);
-        EditBox maxUsesBox = addBox(x + 206, y + 76, 95, "全局限购(-1无限)", cur == null ? "-1" : String.valueOf(cur.maxUses), 8);
-        EditBox descBox = addBox(x + 310, y + 76, 300, "配方说明", cur == null ? "" : cur.description, 64);
+        EditBox costCoinsBox = addBox(x, y + 76, 95, SreI18n.tr("sre.auto.79c3f0aa4f10"), cur == null ? "0" : String.valueOf(cur.costCoins), 10);
+        EditBox rewardCoinsBox = addBox(x + 103, y + 76, 95, SreI18n.tr("sre.auto.ed582f56d028"), cur == null ? "0" : String.valueOf(cur.rewardCoins), 10);
+        EditBox maxUsesBox = addBox(x + 206, y + 76, 95, SreI18n.tr("sre.auto.e4b788389fd7"), cur == null ? "-1" : String.valueOf(cur.maxUses), 8);
+        EditBox descBox = addBox(x + 310, y + 76, 300, SreI18n.tr("sre.auto.2b33f3210f9d"), cur == null ? "" : cur.description, 64);
 
-        EditBox costItemsBox = addBox(x, y + 112, 300, "消耗物品(以物换物, 逗号分隔 id*数量)",
+        EditBox costItemsBox = addBox(x, y + 112, 300, SreI18n.tr("sre.auto.d2aafe61d5bd"),
                 cur == null ? "" : NpcClientSpecFormat.formatSpecList(cur.costItems), 240);
-        EditBox rewardItemsBox = addBox(x + 310, y + 112, 300, "获得物品(逗号分隔 id*数量)",
+        EditBox rewardItemsBox = addBox(x + 310, y + 112, 300, SreI18n.tr("sre.auto.57b59320b64a"),
                 cur == null ? "" : NpcClientSpecFormat.formatSpecList(cur.rewardItems), 240);
 
-        EditBox fnCmdBox = addBox(x, y + 148, 390, "交易触发函数/指令(;)分隔",
+        EditBox fnCmdBox = addBox(x, y + 148, 390, SreI18n.tr("sre.auto.55669e01fc69"),
                 cur == null ? "" : joinFnCmd(cur.function, cur.command), 200);
 
         boolean onceFlag = cur != null && cur.oncePerPlayer;
-        this.addRenderableWidget(Button.builder(Component.literal("每人限一次: " + (onceFlag ? "是" : "否")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.a1efbc8b002e") + (onceFlag ? SreI18n.tr("sre.auto.0a60ac8f02cc") : SreI18n.tr("sre.auto.c9744f45e76d"))), b -> {
             commitCurrentTab();
             if (cur != null) cur.oncePerPlayer = !cur.oncePerPlayer;
             rebuildTab();
         }).bounds(x + 400, y + 158, 120, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("+主手入消耗"), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.3bf3a843ee96")), b -> {
             commitCurrentTab();
             if (cur != null && minecraft != null && minecraft.player != null && minecraft.level != null) {
                 ItemStack held = minecraft.player.getMainHandItem();
@@ -498,7 +499,7 @@ public class NpcConfigScreen extends Screen {
             rebuildTab();
         }).bounds(x, y + 184, 100, 18).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("+主手入奖励"), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.d40cd81cb3a2")), b -> {
             commitCurrentTab();
             if (cur != null && minecraft != null && minecraft.player != null && minecraft.level != null) {
                 ItemStack held = minecraft.player.getMainHandItem();
@@ -526,16 +527,16 @@ public class NpcConfigScreen extends Screen {
     }
 
     private void buildPathTab(int x, int y) {
-        this.addRenderableWidget(Button.builder(Component.literal("移动模式: " + config.movementMode), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.93ea915aa4b4") + config.movementMode), b -> {
             commitCurrentTab();
             config.movementMode = NpcClientSpecFormat.cycleValue(config.movementMode, MOVE_MODES);
             rebuildTab();
         }).bounds(x, y + 8, 200, 20).build());
 
-        EditBox speedBox = addBox(x + 210, y, 90, "移动速度", String.valueOf(config.moveSpeed), 8);
-        EditBox wanderBox = addBox(x + 308, y, 90, "游荡半径", String.valueOf(config.wanderRadius), 8);
+        EditBox speedBox = addBox(x + 210, y, 90, SreI18n.tr("sre.auto.45eef85eb1cf"), String.valueOf(config.moveSpeed), 8);
+        EditBox wanderBox = addBox(x + 308, y, 90, SreI18n.tr("sre.auto.ceb6eea5962e"), String.valueOf(config.wanderRadius), 8);
 
-        this.addRenderableWidget(Button.builder(Component.literal("+脚下添加路点"), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.e1f4c24c5eb8")), b -> {
             commitCurrentTab();
             if (minecraft != null && minecraft.player != null) {
                 var p = minecraft.player;
@@ -548,13 +549,13 @@ public class NpcConfigScreen extends Screen {
             rebuildTab();
         }).bounds(x, y + 40, 110, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("切换路点(" + (config.waypoints.isEmpty() ? 0 : (selectedWpIdx + 1)) + "/" + config.waypoints.size() + ")"), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.14aef64024df") + (config.waypoints.isEmpty() ? 0 : (selectedWpIdx + 1)) + "/" + config.waypoints.size() + ")"), b -> {
             commitCurrentTab();
             if (!config.waypoints.isEmpty()) selectedWpIdx = (selectedWpIdx + 1) % config.waypoints.size();
             rebuildTab();
         }).bounds(x + 118, y + 40, 130, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("-删除当前"), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.b3c43b1735fd")), b -> {
             commitCurrentTab();
             if (selectedWpIdx >= 0 && selectedWpIdx < config.waypoints.size()) {
                 config.waypoints.remove(selectedWpIdx);
@@ -563,7 +564,7 @@ public class NpcConfigScreen extends Screen {
             rebuildTab();
         }).bounds(x + 256, y + 40, 82, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("清空路径"), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.ac1e95ef72af")), b -> {
             commitCurrentTab();
             config.waypoints.clear();
             selectedWpIdx = 0;
@@ -576,9 +577,9 @@ public class NpcConfigScreen extends Screen {
         EditBox wy = addBox(x + 102, y + 72, 95, "Y", wp == null ? "" : fmt(wp.y), 14);
         EditBox wz = addBox(x + 204, y + 72, 95, "Z", wp == null ? "" : fmt(wp.z), 14);
         EditBox wyaw = addBox(x + 306, y + 72, 70, "Yaw", wp == null ? "" : fmt(wp.yaw), 10);
-        EditBox wPause = addBox(x, y + 108, 95, "停留tick", wp == null ? "20" : String.valueOf(wp.pauseTicks), 8);
-        EditBox wSpeed = addBox(x + 102, y + 108, 95, "路点倍速", wp == null ? "1.0" : String.valueOf(wp.speed), 8);
-        EditBox wAction = addBox(x + 204, y + 108, 210, "动作(SAY:/POSE:/FN:/CMD:/SWING)", wp == null ? "" : wp.action, 96);
+        EditBox wPause = addBox(x, y + 108, 95, SreI18n.tr("sre.auto.001cb3c746d6"), wp == null ? "20" : String.valueOf(wp.pauseTicks), 8);
+        EditBox wSpeed = addBox(x + 102, y + 108, 95, SreI18n.tr("sre.auto.05f7cb1101da"), wp == null ? "1.0" : String.valueOf(wp.speed), 8);
+        EditBox wAction = addBox(x + 204, y + 108, 210, SreI18n.tr("sre.auto.5d7e50d8feea"), wp == null ? "" : wp.action, 96);
 
         commitHooks.add(() -> {
             config.moveSpeed = NpcClientSpecFormat.parseDoubleSafe(speedBox.getValue(), config.moveSpeed);
@@ -625,7 +626,7 @@ public class NpcConfigScreen extends Screen {
         }
 
         boolean hubMode = "MODULE_SERVICE".equals(config.interactMode);
-        this.addRenderableWidget(Button.builder(Component.literal(hubMode ? "交互: 模块终端[✓]" : "设为模块终端交互"), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(hubMode ? SreI18n.tr("sre.auto.84a7f2a5e6f3") : SreI18n.tr("sre.auto.eb5a4e706d9b")), b -> {
             commitCurrentTab();
             config.interactMode = "MODULE_SERVICE";
             rebuildTab();
@@ -682,42 +683,42 @@ public class NpcConfigScreen extends Screen {
     }
 
     private void buildWitnessModuleDetail(int dx, int y, int dw) {
-        this.addRenderableWidget(Button.builder(Component.literal("启用: " + (config.witness.enabled ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.70adf176c6c0") + (config.witness.enabled ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.witness.enabled = !config.witness.enabled;
             rebuildTab();
         }).bounds(dx, y, 100, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("精度: " + config.witness.cluePrecision), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.dd388bb10253") + config.witness.cluePrecision), b -> {
             commitCurrentTab();
             config.witness.cluePrecision = NpcClientSpecFormat.cycleValue(config.witness.cluePrecision, CLUE_PRECISIONS);
             rebuildTab();
         }).bounds(dx + 104, y, 114, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("指认凶手: " + (config.witness.canIdentifyKiller ? "是" : "否")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.2d37a8c932a2") + (config.witness.canIdentifyKiller ? SreI18n.tr("sre.auto.0a60ac8f02cc") : SreI18n.tr("sre.auto.c9744f45e76d"))), b -> {
             commitCurrentTab();
             config.witness.canIdentifyKiller = !config.witness.canIdentifyKiller;
             rebuildTab();
         }).bounds(dx + 222, y, 104, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("目击逃跑: " + (config.witness.fleeOnWitness ? "是" : "否")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.635a6864ce90") + (config.witness.fleeOnWitness ? SreI18n.tr("sre.auto.0a60ac8f02cc") : SreI18n.tr("sre.auto.c9744f45e76d"))), b -> {
             commitCurrentTab();
             config.witness.fleeOnWitness = !config.witness.fleeOnWitness;
             rebuildTab();
         }).bounds(dx + 330, y, 104, 18).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("发现尸体: " + (config.witness.discoverCorpses ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.493974c5328f") + (config.witness.discoverCorpses ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.witness.discoverCorpses = !config.witness.discoverCorpses;
             rebuildTab();
         }).bounds(dx, y + 22, 110, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("惊动警卫: " + (config.witness.alertNearbyGuards ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.f97a280eac84") + (config.witness.alertNearbyGuards ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.witness.alertNearbyGuards = !config.witness.alertNearbyGuards;
             rebuildTab();
         }).bounds(dx + 116, y + 22, 110, 18).build());
 
-        EditBox wRadius = addBox(dx, y + 48, 108, "目击半径", String.valueOf(config.witness.detectRadius), 8);
-        EditBox wMem = addBox(dx + 114, y + 48, 108, "记忆秒数", String.valueOf(config.witness.memorySeconds), 8);
-        EditBox wBribe = addBox(dx + 228, y + 48, 108, "封口费金币", String.valueOf(config.witness.bribeCoins), 8);
-        EditBox wDlg = addBox(dx, y + 86, Math.min(340, dw), "盘问自定义对话(可空)", config.witness.interrogateDialogueId, 64);
+        EditBox wRadius = addBox(dx, y + 48, 108, SreI18n.tr("sre.auto.0086eae8a8c5"), String.valueOf(config.witness.detectRadius), 8);
+        EditBox wMem = addBox(dx + 114, y + 48, 108, SreI18n.tr("sre.auto.a7fad3706fe6"), String.valueOf(config.witness.memorySeconds), 8);
+        EditBox wBribe = addBox(dx + 228, y + 48, 108, SreI18n.tr("sre.auto.625c24677a8f"), String.valueOf(config.witness.bribeCoins), 8);
+        EditBox wDlg = addBox(dx, y + 86, Math.min(340, dw), SreI18n.tr("sre.auto.e68d9d7b90f6"), config.witness.interrogateDialogueId, 64);
 
         commitHooks.add(() -> {
             config.witness.detectRadius = NpcClientSpecFormat.parseDoubleSafe(wRadius.getValue(), config.witness.detectRadius);
@@ -728,21 +729,21 @@ public class NpcConfigScreen extends Screen {
     }
 
     private void buildFleeModuleDetail(int dx, int y, int dw) {
-        this.addRenderableWidget(Button.builder(Component.literal("启用逃跑: " + (config.flee.enabled ? "开启" : "关闭")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.32dd9d2443cf") + (config.flee.enabled ? SreI18n.tr("sre.auto.cc42dd3170fd") : SreI18n.tr("sre.auto.b15d91274e9f"))), b -> {
             commitCurrentTab();
             config.flee.enabled = !config.flee.enabled;
             rebuildTab();
         }).bounds(dx, y, 130, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("触发方式: " + config.flee.triggerMode), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.58b56a0253ba") + config.flee.triggerMode), b -> {
             commitCurrentTab();
             config.flee.triggerMode = NpcClientSpecFormat.cycleValue(config.flee.triggerMode, FLEE_MODES);
             rebuildTab();
         }).bounds(dx + 136, y, 230, 18).build());
 
-        EditBox fRad = addBox(dx, y + 30, 105, "警戒半径", String.valueOf(config.flee.triggerRadius), 8);
-        EditBox fDist = addBox(dx + 111, y + 30, 105, "逃跑距离", String.valueOf(config.flee.fleeDistance), 8);
-        EditBox fMult = addBox(dx + 222, y + 30, 105, "逃跑倍率", String.valueOf(config.flee.fleeSpeedMultiplier), 8);
-        EditBox fCalm = addBox(dx + 333, y + 30, 105, "冷静秒数", String.valueOf(config.flee.calmDownSeconds), 8);
+        EditBox fRad = addBox(dx, y + 30, 105, SreI18n.tr("sre.auto.9132a3bb11b9"), String.valueOf(config.flee.triggerRadius), 8);
+        EditBox fDist = addBox(dx + 111, y + 30, 105, SreI18n.tr("sre.auto.5e807338f05c"), String.valueOf(config.flee.fleeDistance), 8);
+        EditBox fMult = addBox(dx + 222, y + 30, 105, SreI18n.tr("sre.auto.6f0a481d4ac4"), String.valueOf(config.flee.fleeSpeedMultiplier), 8);
+        EditBox fCalm = addBox(dx + 333, y + 30, 105, SreI18n.tr("sre.auto.a19a938739d2"), String.valueOf(config.flee.calmDownSeconds), 8);
 
         commitHooks.add(() -> {
             config.flee.triggerRadius = NpcClientSpecFormat.parseDoubleSafe(fRad.getValue(), config.flee.triggerRadius);
@@ -753,22 +754,22 @@ public class NpcConfigScreen extends Screen {
     }
 
     private void buildGuardModuleDetail(int dx, int y, int dw) {
-        this.addRenderableWidget(Button.builder(Component.literal("启用安保: " + (config.guard.enabled ? "开启" : "关闭")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.6456d9a2b319") + (config.guard.enabled ? SreI18n.tr("sre.auto.cc42dd3170fd") : SreI18n.tr("sre.auto.b15d91274e9f"))), b -> {
             commitCurrentTab();
             config.guard.enabled = !config.guard.enabled;
             rebuildTab();
         }).bounds(dx, y, 130, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("反应模式: " + config.guard.reactMode), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.057da70c8fd6") + config.guard.reactMode), b -> {
             commitCurrentTab();
             config.guard.reactMode = NpcClientSpecFormat.cycleValue(config.guard.reactMode, GUARD_MODES);
             rebuildTab();
         }).bounds(dx + 136, y, 230, 18).build());
 
-        EditBox gRad = addBox(dx, y + 30, 105, "警卫半径", String.valueOf(config.guard.guardRadius), 8);
-        EditBox gGlow = addBox(dx + 111, y + 30, 105, "曝光发光秒", String.valueOf(config.guard.exposeGlowSeconds), 6);
-        EditBox gSlow = addBox(dx + 222, y + 30, 105, "减速秒数", String.valueOf(config.guard.stunSlowSeconds), 6);
-        EditBox gDmg = addBox(dx + 333, y + 30, 105, "追击伤害", String.valueOf(config.guard.strikeDamage), 8);
-        EditBox gFnCmd = addBox(dx, y + 68, Math.min(438, dw), "警卫触发函数/指令(;)分隔",
+        EditBox gRad = addBox(dx, y + 30, 105, SreI18n.tr("sre.auto.54a5d3e140f8"), String.valueOf(config.guard.guardRadius), 8);
+        EditBox gGlow = addBox(dx + 111, y + 30, 105, SreI18n.tr("sre.auto.b0b338fb0944"), String.valueOf(config.guard.exposeGlowSeconds), 6);
+        EditBox gSlow = addBox(dx + 222, y + 30, 105, SreI18n.tr("sre.auto.aba29bf12925"), String.valueOf(config.guard.stunSlowSeconds), 6);
+        EditBox gDmg = addBox(dx + 333, y + 30, 105, SreI18n.tr("sre.auto.5902e1892e26"), String.valueOf(config.guard.strikeDamage), 8);
+        EditBox gFnCmd = addBox(dx, y + 68, Math.min(438, dw), SreI18n.tr("sre.auto.a18e4cbde980"),
                 joinFnCmd(config.guard.onTriggerFunction, config.guard.onTriggerCommand), 200);
 
         commitHooks.add(() -> {
@@ -783,16 +784,16 @@ public class NpcConfigScreen extends Screen {
     }
 
     private void buildChatterModuleDetail(int dx, int y, int dw) {
-        this.addRenderableWidget(Button.builder(Component.literal("启用头顶气泡: " + (config.chatter.enabled ? "开启" : "关闭")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.74ea77c108f5") + (config.chatter.enabled ? SreI18n.tr("sre.auto.cc42dd3170fd") : SreI18n.tr("sre.auto.b15d91274e9f"))), b -> {
             commitCurrentTab();
             config.chatter.enabled = !config.chatter.enabled;
             rebuildTab();
         }).bounds(dx, y, 150, 18).build());
 
-        EditBox cInt = addBox(dx, y + 28, 130, "发言间隔tick", String.valueOf(config.chatter.intervalTicks), 8);
-        EditBox cDur = addBox(dx + 140, y + 28, 130, "显示时长tick", String.valueOf(config.chatter.bubbleDurationTicks), 8);
-        EditBox cLines = addBox(dx, y + 66, Math.min(450, dw), "日常气泡台词(;)分隔", String.join(";", config.chatter.lines), 512);
-        EditBox cPanic = addBox(dx, y + 104, Math.min(450, dw), "目击惊恐台词(;)分隔", String.join(";", config.chatter.witnessPanicLines), 512);
+        EditBox cInt = addBox(dx, y + 28, 130, SreI18n.tr("sre.auto.0fd06113c2e8"), String.valueOf(config.chatter.intervalTicks), 8);
+        EditBox cDur = addBox(dx + 140, y + 28, 130, SreI18n.tr("sre.auto.2423caef2154"), String.valueOf(config.chatter.bubbleDurationTicks), 8);
+        EditBox cLines = addBox(dx, y + 66, Math.min(450, dw), SreI18n.tr("sre.auto.dabcbf33819b"), String.join(";", config.chatter.lines), 512);
+        EditBox cPanic = addBox(dx, y + 104, Math.min(450, dw), SreI18n.tr("sre.auto.9376e01b4fba"), String.join(";", config.chatter.witnessPanicLines), 512);
 
         commitHooks.add(() -> {
             config.chatter.intervalTicks = NpcClientSpecFormat.parseIntSafe(cInt.getValue(), config.chatter.intervalTicks);
@@ -803,39 +804,39 @@ public class NpcConfigScreen extends Screen {
     }
 
     private void buildMedicModuleDetail(int dx, int y, int dw) {
-        this.addRenderableWidget(Button.builder(Component.literal("启用: " + (config.medic.enabled ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.70adf176c6c0") + (config.medic.enabled ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.medic.enabled = !config.medic.enabled;
             rebuildTab();
         }).bounds(dx, y, 96, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("被动光环: " + (config.medic.passiveAura ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.a15cc11cef28") + (config.medic.passiveAura ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.medic.passiveAura = !config.medic.passiveAura;
             rebuildTab();
         }).bounds(dx + 102, y, 110, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("清除中毒: " + (config.medic.curePoison ? "是" : "否")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.15d7c0f89b11") + (config.medic.curePoison ? SreI18n.tr("sre.auto.0a60ac8f02cc") : SreI18n.tr("sre.auto.c9744f45e76d"))), b -> {
             commitCurrentTab();
             config.medic.curePoison = !config.medic.curePoison;
             rebuildTab();
         }).bounds(dx + 218, y, 108, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("回满体力: " + (config.medic.refillStamina ? "是" : "否")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.b70b565b5855") + (config.medic.refillStamina ? SreI18n.tr("sre.auto.0a60ac8f02cc") : SreI18n.tr("sre.auto.c9744f45e76d"))), b -> {
             commitCurrentTab();
             config.medic.refillStamina = !config.medic.refillStamina;
             rebuildTab();
         }).bounds(dx + 332, y, 108, 18).build());
 
-        EditBox mTreat = addBox(dx, y + 28, 105, "医疗收费金币", String.valueOf(config.medic.treatCostCoins), 8);
-        EditBox mShieldCost = addBox(dx + 111, y + 28, 105, "护盾收费金币", String.valueOf(config.medic.shieldCostCoins), 8);
-        EditBox mShieldSec = addBox(dx + 222, y + 28, 105, "护盾秒数(0关闭)", String.valueOf(config.medic.timedShieldSeconds), 8);
-        EditBox mCd = addBox(dx + 333, y + 28, 105, "服务冷却秒数", String.valueOf(config.medic.cooldownSeconds), 8);
+        EditBox mTreat = addBox(dx, y + 28, 105, SreI18n.tr("sre.auto.f7579932723f"), String.valueOf(config.medic.treatCostCoins), 8);
+        EditBox mShieldCost = addBox(dx + 111, y + 28, 105, SreI18n.tr("sre.auto.38c5d6d0c0c3"), String.valueOf(config.medic.shieldCostCoins), 8);
+        EditBox mShieldSec = addBox(dx + 222, y + 28, 105, SreI18n.tr("sre.auto.b009522ff620"), String.valueOf(config.medic.timedShieldSeconds), 8);
+        EditBox mCd = addBox(dx + 333, y + 28, 105, SreI18n.tr("sre.auto.3a4826993e28"), String.valueOf(config.medic.cooldownSeconds), 8);
 
-        EditBox mMood = addBox(dx, y + 66, 105, "恢复精神(0~1)", String.valueOf(config.medic.restoreMoodAmount), 8);
-        EditBox mRad = addBox(dx + 111, y + 66, 105, "光环半径", String.valueOf(config.medic.auraRadius), 8);
-        EditBox mInt = addBox(dx + 222, y + 66, 105, "光环间隔tick", String.valueOf(config.medic.auraIntervalTicks), 8);
-        EditBox mHeal = addBox(dx + 333, y + 66, 105, "光环回血量", String.valueOf(config.medic.auraHealAmount), 8);
-        EditBox mAuraMood = addBox(dx, y + 104, 130, "光环精神增量(0~1)", String.valueOf(config.medic.auraMoodGain), 8);
-        EditBox mMoodCap = addBox(dx + 136, y + 104, 130, "光环精神上限(0.2~1)", String.valueOf(config.medic.auraMaxMoodCap), 8);
-        EditBox mMaxShield = addBox(dx + 272, y + 104, 130, "限购护盾数(-1无限)", String.valueOf(config.medic.maxShieldsPerPlayer), 8);
+        EditBox mMood = addBox(dx, y + 66, 105, SreI18n.tr("sre.auto.68cf5f165049"), String.valueOf(config.medic.restoreMoodAmount), 8);
+        EditBox mRad = addBox(dx + 111, y + 66, 105, SreI18n.tr("sre.auto.ad2cf22a6843"), String.valueOf(config.medic.auraRadius), 8);
+        EditBox mInt = addBox(dx + 222, y + 66, 105, SreI18n.tr("sre.auto.787a6e52e6a4"), String.valueOf(config.medic.auraIntervalTicks), 8);
+        EditBox mHeal = addBox(dx + 333, y + 66, 105, SreI18n.tr("sre.auto.88a1e6dc0f63"), String.valueOf(config.medic.auraHealAmount), 8);
+        EditBox mAuraMood = addBox(dx, y + 104, 130, SreI18n.tr("sre.auto.60452bc221fe"), String.valueOf(config.medic.auraMoodGain), 8);
+        EditBox mMoodCap = addBox(dx + 136, y + 104, 130, SreI18n.tr("sre.auto.8813a444dd16"), String.valueOf(config.medic.auraMaxMoodCap), 8);
+        EditBox mMaxShield = addBox(dx + 272, y + 104, 130, SreI18n.tr("sre.auto.97caccc1e810"), String.valueOf(config.medic.maxShieldsPerPlayer), 8);
 
         commitHooks.add(() -> {
             config.medic.treatCostCoins = NpcClientSpecFormat.parseIntSafe(mTreat.getValue(), config.medic.treatCostCoins);
@@ -853,49 +854,49 @@ public class NpcConfigScreen extends Screen {
     }
 
     private void buildInformantModuleDetail(int dx, int y, int dw) {
-        this.addRenderableWidget(Button.builder(Component.literal("启用: " + (config.informant.enabled ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.70adf176c6c0") + (config.informant.enabled ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.informant.enabled = !config.informant.enabled;
             rebuildTab();
         }).bounds(dx, y, 96, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("幸存人数: " + (config.informant.allowAliveCensus ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.77549375fe11") + (config.informant.allowAliveCensus ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.informant.allowAliveCensus = !config.informant.allowAliveCensus;
             rebuildTab();
         }).bounds(dx + 102, y, 108, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("身份风声: " + (config.informant.allowRolePresence ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.ca1b4234343a") + (config.informant.allowRolePresence ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.informant.allowRolePresence = !config.informant.allowRolePresence;
             rebuildTab();
         }).bounds(dx + 216, y, 108, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("危险雷达: " + (config.informant.allowSuspectRadar ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.4729396ad205") + (config.informant.allowSuspectRadar ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.informant.allowSuspectRadar = !config.informant.allowSuspectRadar;
             rebuildTab();
         }).bounds(dx + 330, y, 108, 18).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("遗体定位: " + (config.informant.allowCorpseLocator ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.a7bd45cf58c1") + (config.informant.allowCorpseLocator ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.informant.allowCorpseLocator = !config.informant.allowCorpseLocator;
             rebuildTab();
         }).bounds(dx, y + 22, 114, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("近距显名: " + (config.informant.revealSuspectName ? "是" : "否")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.e1233efac439") + (config.informant.revealSuspectName ? SreI18n.tr("sre.auto.0a60ac8f02cc") : SreI18n.tr("sre.auto.c9744f45e76d"))), b -> {
             commitCurrentTab();
             config.informant.revealSuspectName = !config.informant.revealSuspectName;
             rebuildTab();
         }).bounds(dx + 120, y + 22, 114, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("杀手假线报: " + (config.informant.allowKillerMisinfo ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.742e89fcb1b2") + (config.informant.allowKillerMisinfo ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.informant.allowKillerMisinfo = !config.informant.allowKillerMisinfo;
             rebuildTab();
         }).bounds(dx + 240, y + 22, 126, 18).build());
 
-        EditBox iCost = addBox(dx, y + 48, 105, "情报收费金币", String.valueOf(config.informant.intelCostCoins), 8);
-        EditBox iCd = addBox(dx + 111, y + 48, 105, "冷却秒数", String.valueOf(config.informant.cooldownSeconds), 8);
-        EditBox iAcc = addBox(dx + 222, y + 48, 105, "准确度(0.1~1)", String.valueOf(config.informant.accuracy), 8);
-        EditBox iRad = addBox(dx + 333, y + 48, 105, "雷达扫描半径", String.valueOf(config.informant.scanRadius), 8);
-        EditBox iMax = addBox(dx, y + 86, 140, "限购次数(-1无限)", String.valueOf(config.informant.maxPurchasesPerPlayer), 8);
-        EditBox iMis = addBox(dx + 148, y + 86, 140, "假线报贿赂金币", String.valueOf(config.informant.misinfoCostCoins), 8);
+        EditBox iCost = addBox(dx, y + 48, 105, SreI18n.tr("sre.auto.c7a3a0f9f587"), String.valueOf(config.informant.intelCostCoins), 8);
+        EditBox iCd = addBox(dx + 111, y + 48, 105, SreI18n.tr("sre.auto.178fa288ba46"), String.valueOf(config.informant.cooldownSeconds), 8);
+        EditBox iAcc = addBox(dx + 222, y + 48, 105, SreI18n.tr("sre.auto.c0015c8fcd0a"), String.valueOf(config.informant.accuracy), 8);
+        EditBox iRad = addBox(dx + 333, y + 48, 105, SreI18n.tr("sre.auto.cb4f852ef3bd"), String.valueOf(config.informant.scanRadius), 8);
+        EditBox iMax = addBox(dx, y + 86, 140, SreI18n.tr("sre.auto.598cc447140b"), String.valueOf(config.informant.maxPurchasesPerPlayer), 8);
+        EditBox iMis = addBox(dx + 148, y + 86, 140, SreI18n.tr("sre.auto.fa9995be8a94"), String.valueOf(config.informant.misinfoCostCoins), 8);
 
         commitHooks.add(() -> {
             config.informant.intelCostCoins = NpcClientSpecFormat.parseIntSafe(iCost.getValue(), config.informant.intelCostCoins);
@@ -908,28 +909,28 @@ public class NpcConfigScreen extends Screen {
     }
 
     private void buildEscortModuleDetail(int dx, int y, int dw) {
-        this.addRenderableWidget(Button.builder(Component.literal("启用保镖: " + (config.escort.enabled ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.dfe192d264fc") + (config.escort.enabled ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.escort.enabled = !config.escort.enabled;
             rebuildTab();
         }).bounds(dx, y, 116, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("拦截持械威胁: " + (config.escort.interceptThreats ? "是" : "否")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.bd5753324356") + (config.escort.interceptThreats ? SreI18n.tr("sre.auto.0a60ac8f02cc") : SreI18n.tr("sre.auto.c9744f45e76d"))), b -> {
             commitCurrentTab();
             config.escort.interceptThreats = !config.escort.interceptThreats;
             rebuildTab();
         }).bounds(dx + 122, y, 146, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("雇佣附赠护盾: " + (config.escort.grantHireShield ? "是" : "否")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.49f972d053e7") + (config.escort.grantHireShield ? SreI18n.tr("sre.auto.0a60ac8f02cc") : SreI18n.tr("sre.auto.c9744f45e76d"))), b -> {
             commitCurrentTab();
             config.escort.grantHireShield = !config.escort.grantHireShield;
             rebuildTab();
         }).bounds(dx + 274, y, 146, 18).build());
 
-        EditBox eCost = addBox(dx, y + 30, 105, "雇佣收费金币", String.valueOf(config.escort.hireCostCoins), 8);
-        EditBox eDur = addBox(dx + 111, y + 30, 105, "护卫时长(秒)", String.valueOf(config.escort.durationSeconds), 8);
-        EditBox eDist = addBox(dx + 222, y + 30, 105, "跟随距离", String.valueOf(config.escort.followDistance), 8);
-        EditBox eTp = addBox(dx + 333, y + 30, 105, "远距传送距离", String.valueOf(config.escort.teleportDistance), 8);
-        EditBox eMood = addBox(dx, y + 68, 140, "每秒安抚精神增量", String.valueOf(config.escort.ownerMoodRegenPerSecond), 8);
-        EditBox eRest = addBox(dx + 148, y + 68, 140, "契约后休整冷却(秒)", String.valueOf(config.escort.restCooldownSeconds), 8);
+        EditBox eCost = addBox(dx, y + 30, 105, SreI18n.tr("sre.auto.c4259b1dda67"), String.valueOf(config.escort.hireCostCoins), 8);
+        EditBox eDur = addBox(dx + 111, y + 30, 105, SreI18n.tr("sre.auto.495d4501154b"), String.valueOf(config.escort.durationSeconds), 8);
+        EditBox eDist = addBox(dx + 222, y + 30, 105, SreI18n.tr("sre.auto.bf5258bf10f9"), String.valueOf(config.escort.followDistance), 8);
+        EditBox eTp = addBox(dx + 333, y + 30, 105, SreI18n.tr("sre.auto.1e723a35f9dd"), String.valueOf(config.escort.teleportDistance), 8);
+        EditBox eMood = addBox(dx, y + 68, 140, SreI18n.tr("sre.auto.d977b2d0a8ae"), String.valueOf(config.escort.ownerMoodRegenPerSecond), 8);
+        EditBox eRest = addBox(dx + 148, y + 68, 140, SreI18n.tr("sre.auto.79f65b0425f2"), String.valueOf(config.escort.restCooldownSeconds), 8);
 
         commitHooks.add(() -> {
             config.escort.hireCostCoins = NpcClientSpecFormat.parseIntSafe(eCost.getValue(), config.escort.hireCostCoins);
@@ -942,34 +943,34 @@ public class NpcConfigScreen extends Screen {
     }
 
     private void buildTechnicianModuleDetail(int dx, int y, int dw) {
-        this.addRenderableWidget(Button.builder(Component.literal("启用: " + (config.technician.enabled ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.70adf176c6c0") + (config.technician.enabled ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.technician.enabled = !config.technician.enabled;
             rebuildTab();
         }).bounds(dx, y, 88, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("自动修电: " + (config.technician.autoRepairBlackout ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.682097565c65") + (config.technician.autoRepairBlackout ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.technician.autoRepairBlackout = !config.technician.autoRepairBlackout;
             rebuildTab();
         }).bounds(dx + 92, y, 110, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("出售夜视: " + (config.technician.offerNightVision ? "是" : "否")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.1fea8cdc5481") + (config.technician.offerNightVision ? SreI18n.tr("sre.auto.0a60ac8f02cc") : SreI18n.tr("sre.auto.c9744f45e76d"))), b -> {
             commitCurrentTab();
             config.technician.offerNightVision = !config.technician.offerNightVision;
             rebuildTab();
         }).bounds(dx + 206, y, 110, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("杀手破坏: " + (config.technician.allowKillerSabotage ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.f6c6df60a2cf") + (config.technician.allowKillerSabotage ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.technician.allowKillerSabotage = !config.technician.allowKillerSabotage;
             rebuildTab();
         }).bounds(dx + 320, y, 116, 18).build());
 
-        EditBox tAuto = addBox(dx, y + 30, 105, "自动修电秒数", String.valueOf(config.technician.autoRepairSeconds), 8);
-        EditBox tInst = addBox(dx + 111, y + 30, 105, "加急合闸金币", String.valueOf(config.technician.instantRepairCostCoins), 8);
-        EditBox tNvCost = addBox(dx + 222, y + 30, 105, "夜视服务金币", String.valueOf(config.technician.nightVisionCostCoins), 8);
-        EditBox tNvSec = addBox(dx + 333, y + 30, 105, "夜视持续秒数", String.valueOf(config.technician.nightVisionSeconds), 8);
-        EditBox tGlobalCd = addBox(dx, y + 68, 130, "合闸全局冷却(秒)", String.valueOf(config.technician.repairCooldownSeconds), 8);
-        EditBox tSabCost = addBox(dx + 138, y + 68, 130, "破坏继电器金币", String.valueOf(config.technician.sabotageCostCoins), 8);
-        EditBox tSabSec = addBox(dx + 276, y + 68, 130, "瘫痪禁修秒数", String.valueOf(config.technician.sabotageSeconds), 8);
+        EditBox tAuto = addBox(dx, y + 30, 105, SreI18n.tr("sre.auto.5b52a55d32fa"), String.valueOf(config.technician.autoRepairSeconds), 8);
+        EditBox tInst = addBox(dx + 111, y + 30, 105, SreI18n.tr("sre.auto.3e923d033df1"), String.valueOf(config.technician.instantRepairCostCoins), 8);
+        EditBox tNvCost = addBox(dx + 222, y + 30, 105, SreI18n.tr("sre.auto.6a4c0c79c8ff"), String.valueOf(config.technician.nightVisionCostCoins), 8);
+        EditBox tNvSec = addBox(dx + 333, y + 30, 105, SreI18n.tr("sre.auto.ebce82e23125"), String.valueOf(config.technician.nightVisionSeconds), 8);
+        EditBox tGlobalCd = addBox(dx, y + 68, 130, SreI18n.tr("sre.auto.f93bc19f1c38"), String.valueOf(config.technician.repairCooldownSeconds), 8);
+        EditBox tSabCost = addBox(dx + 138, y + 68, 130, SreI18n.tr("sre.auto.35e721aebd47"), String.valueOf(config.technician.sabotageCostCoins), 8);
+        EditBox tSabSec = addBox(dx + 276, y + 68, 130, SreI18n.tr("sre.auto.7c1fe9ab2c62"), String.valueOf(config.technician.sabotageSeconds), 8);
 
         commitHooks.add(() -> {
             config.technician.autoRepairSeconds = NpcClientSpecFormat.parseIntSafe(tAuto.getValue(), config.technician.autoRepairSeconds);
@@ -983,29 +984,29 @@ public class NpcConfigScreen extends Screen {
     }
 
     private void buildGamblerModuleDetail(int dx, int y, int dw) {
-        this.addRenderableWidget(Button.builder(Component.literal("启用赌徒: " + (config.gambler.enabled ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.4181e2d8cf07") + (config.gambler.enabled ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.gambler.enabled = !config.gambler.enabled;
             rebuildTab();
         }).bounds(dx, y, 116, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("未中奖恶作剧: " + (config.gambler.enablePrankOnLose ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.e5602b134561") + (config.gambler.enablePrankOnLose ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.gambler.enablePrankOnLose = !config.gambler.enablePrankOnLose;
             rebuildTab();
         }).bounds(dx + 122, y, 146, 18).build());
 
-        EditBox gCost = addBox(dx, y + 28, 100, "单抽金币", String.valueOf(config.gambler.rollCostCoins), 8);
-        EditBox gMax = addBox(dx + 106, y + 28, 112, "限抽次数(-1无限)", String.valueOf(config.gambler.maxPlaysPerPlayer), 8);
-        EditBox gCd = addBox(dx + 224, y + 28, 100, "抽奖冷却(秒)", String.valueOf(config.gambler.cooldownSeconds), 8);
-        EditBox gJack = addBox(dx + 330, y + 28, 100, "头奖金币", String.valueOf(config.gambler.jackpotCoins), 8);
+        EditBox gCost = addBox(dx, y + 28, 100, SreI18n.tr("sre.auto.d30770d807b8"), String.valueOf(config.gambler.rollCostCoins), 8);
+        EditBox gMax = addBox(dx + 106, y + 28, 112, SreI18n.tr("sre.auto.48ec42a3e42e"), String.valueOf(config.gambler.maxPlaysPerPlayer), 8);
+        EditBox gCd = addBox(dx + 224, y + 28, 100, SreI18n.tr("sre.auto.763c6145fff2"), String.valueOf(config.gambler.cooldownSeconds), 8);
+        EditBox gJack = addBox(dx + 330, y + 28, 100, SreI18n.tr("sre.auto.4c3b40b789d2"), String.valueOf(config.gambler.jackpotCoins), 8);
 
-        EditBox gP1 = addBox(dx, y + 66, 120, "头奖概率(0~1)", String.valueOf(config.gambler.jackpotChance), 8);
-        EditBox gP2 = addBox(dx + 128, y + 66, 120, "物品概率(0~1)", String.valueOf(config.gambler.itemRewardChance), 8);
-        EditBox gP3 = addBox(dx + 256, y + 66, 120, "增益概率(0~1)", String.valueOf(config.gambler.buffRewardChance), 8);
+        EditBox gP1 = addBox(dx, y + 66, 120, SreI18n.tr("sre.auto.b0c343153af3"), String.valueOf(config.gambler.jackpotChance), 8);
+        EditBox gP2 = addBox(dx + 128, y + 66, 120, SreI18n.tr("sre.auto.8252386101db"), String.valueOf(config.gambler.itemRewardChance), 8);
+        EditBox gP3 = addBox(dx + 256, y + 66, 120, SreI18n.tr("sre.auto.7cee613a738c"), String.valueOf(config.gambler.buffRewardChance), 8);
 
-        EditBox gPool = addBox(dx, y + 104, Math.min(330, dw - 110), "奖池物品(逗号分隔 id*数)",
+        EditBox gPool = addBox(dx, y + 104, Math.min(330, dw - 110), SreI18n.tr("sre.auto.4961f80905ae"),
                 NpcClientSpecFormat.formatSpecList(config.gambler.prizePool), 256);
-        this.addRenderableWidget(Button.builder(Component.literal("+主手入奖池"), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.5a357db6a7eb")), b -> {
             commitCurrentTab();
             if (minecraft != null && minecraft.player != null && minecraft.level != null) {
                 ItemStack held = minecraft.player.getMainHandItem();
@@ -1029,28 +1030,28 @@ public class NpcConfigScreen extends Screen {
     }
 
     private void buildCoronerModuleDetail(int dx, int y, int dw) {
-        this.addRenderableWidget(Button.builder(Component.literal("启用法医: " + (config.coroner.enabled ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.db31964b674e") + (config.coroner.enabled ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.coroner.enabled = !config.coroner.enabled;
             rebuildTab();
         }).bounds(dx, y, 108, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("识破假尸: " + (config.coroner.allowDetectFakeBody ? "是" : "否")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.aeac3460dff1") + (config.coroner.allowDetectFakeBody ? SreI18n.tr("sre.auto.0a60ac8f02cc") : SreI18n.tr("sre.auto.c9744f45e76d"))), b -> {
             commitCurrentTab();
             config.coroner.allowDetectFakeBody = !config.coroner.allowDetectFakeBody;
             rebuildTab();
         }).bounds(dx + 114, y, 114, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("杀手毁证: " + (config.coroner.allowKillerTamper ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.ca7b03b70ec6") + (config.coroner.allowKillerTamper ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.coroner.allowKillerTamper = !config.coroner.allowKillerTamper;
             rebuildTab();
         }).bounds(dx + 234, y, 114, 18).build());
 
-        EditBox cRad = addBox(dx, y + 30, 105, "验尸半径", String.valueOf(config.coroner.autopsyRadius), 8);
-        EditBox cCost = addBox(dx + 111, y + 30, 105, "验尸收费金币", String.valueOf(config.coroner.autopsyCostCoins), 8);
-        EditBox cTox = addBox(dx + 222, y + 30, 105, "毒理自检金币", String.valueOf(config.coroner.toxScreenCostCoins), 8);
-        EditBox cCd = addBox(dx + 333, y + 30, 105, "服务冷却(秒)", String.valueOf(config.coroner.cooldownSeconds), 8);
-        EditBox cMax = addBox(dx, y + 68, 130, "限检次数(-1无限)", String.valueOf(config.coroner.maxAutopsiesPerPlayer), 8);
-        EditBox cTamp = addBox(dx + 138, y + 68, 130, "杀手毁证收费", String.valueOf(config.coroner.tamperCostCoins), 8);
+        EditBox cRad = addBox(dx, y + 30, 105, SreI18n.tr("sre.auto.9c833f1c6d7d"), String.valueOf(config.coroner.autopsyRadius), 8);
+        EditBox cCost = addBox(dx + 111, y + 30, 105, SreI18n.tr("sre.auto.dafd0cf22e43"), String.valueOf(config.coroner.autopsyCostCoins), 8);
+        EditBox cTox = addBox(dx + 222, y + 30, 105, SreI18n.tr("sre.auto.a4d2827d3e53"), String.valueOf(config.coroner.toxScreenCostCoins), 8);
+        EditBox cCd = addBox(dx + 333, y + 30, 105, SreI18n.tr("sre.auto.26394a7c3171"), String.valueOf(config.coroner.cooldownSeconds), 8);
+        EditBox cMax = addBox(dx, y + 68, 130, SreI18n.tr("sre.auto.55eab5520003"), String.valueOf(config.coroner.maxAutopsiesPerPlayer), 8);
+        EditBox cTamp = addBox(dx + 138, y + 68, 130, SreI18n.tr("sre.auto.e970cf963bd2"), String.valueOf(config.coroner.tamperCostCoins), 8);
 
         commitHooks.add(() -> {
             config.coroner.autopsyRadius = NpcClientSpecFormat.parseDoubleSafe(cRad.getValue(), config.coroner.autopsyRadius);
@@ -1063,35 +1064,35 @@ public class NpcConfigScreen extends Screen {
     }
 
     private void buildConductorModuleDetail(int dx, int y, int dw) {
-        this.addRenderableWidget(Button.builder(Component.literal("启用: " + (config.conductor.enabled ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.70adf176c6c0") + (config.conductor.enabled ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.conductor.enabled = !config.conductor.enabled;
             rebuildTab();
         }).bounds(dx, y, 88, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("修爆破门: " + (config.conductor.repairBlastedDoors ? "是" : "否")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.a4f846cc9d8b") + (config.conductor.repairBlastedDoors ? SreI18n.tr("sre.auto.0a60ac8f02cc") : SreI18n.tr("sre.auto.c9744f45e76d"))), b -> {
             commitCurrentTab();
             config.conductor.repairBlastedDoors = !config.conductor.repairBlastedDoors;
             rebuildTab();
         }).bounds(dx + 92, y, 108, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("换任务: " + (config.conductor.allowTaskReroll ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.0eb1c8d97a8d") + (config.conductor.allowTaskReroll ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.conductor.allowTaskReroll = !config.conductor.allowTaskReroll;
             rebuildTab();
         }).bounds(dx + 204, y, 98, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("杀手锁厢: " + (config.conductor.allowKillerLockdown ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.41c53eea0a52") + (config.conductor.allowKillerLockdown ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.conductor.allowKillerLockdown = !config.conductor.allowKillerLockdown;
             rebuildTab();
         }).bounds(dx + 306, y, 110, 18).build());
 
-        EditBox dRad = addBox(dx, y + 28, 105, "门控半径", String.valueOf(config.conductor.doorRadius), 8);
-        EditBox dCost = addBox(dx + 111, y + 28, 105, "复位门收费", String.valueOf(config.conductor.doorServiceCostCoins), 8);
-        EditBox dCd = addBox(dx + 222, y + 28, 105, "门控冷却(秒)", String.valueOf(config.conductor.doorCooldownSeconds), 8);
-        EditBox rCost = addBox(dx + 333, y + 28, 105, "换任务收费", String.valueOf(config.conductor.rerollTaskCostCoins), 8);
-        EditBox rMax = addBox(dx, y + 66, 105, "换任务限次", String.valueOf(config.conductor.maxRerollsPerPlayer), 8);
-        EditBox lCost = addBox(dx + 111, y + 66, 105, "杀手锁厢收费", String.valueOf(config.conductor.lockdownCostCoins), 8);
-        EditBox lSec = addBox(dx + 222, y + 66, 105, "锁厢持续(秒)", String.valueOf(config.conductor.lockdownSeconds), 8);
-        EditBox lCd = addBox(dx + 333, y + 66, 105, "锁厢冷却(秒)", String.valueOf(config.conductor.lockdownCooldownSeconds), 8);
+        EditBox dRad = addBox(dx, y + 28, 105, SreI18n.tr("sre.auto.522f601b4be3"), String.valueOf(config.conductor.doorRadius), 8);
+        EditBox dCost = addBox(dx + 111, y + 28, 105, SreI18n.tr("sre.auto.ec68cbc7c5b2"), String.valueOf(config.conductor.doorServiceCostCoins), 8);
+        EditBox dCd = addBox(dx + 222, y + 28, 105, SreI18n.tr("sre.auto.c8fcc2934fc3"), String.valueOf(config.conductor.doorCooldownSeconds), 8);
+        EditBox rCost = addBox(dx + 333, y + 28, 105, SreI18n.tr("sre.auto.583cbd46b0b5"), String.valueOf(config.conductor.rerollTaskCostCoins), 8);
+        EditBox rMax = addBox(dx, y + 66, 105, SreI18n.tr("sre.auto.a1a6a71d67ba"), String.valueOf(config.conductor.maxRerollsPerPlayer), 8);
+        EditBox lCost = addBox(dx + 111, y + 66, 105, SreI18n.tr("sre.auto.bc1ee65ecf81"), String.valueOf(config.conductor.lockdownCostCoins), 8);
+        EditBox lSec = addBox(dx + 222, y + 66, 105, SreI18n.tr("sre.auto.42acdb5f68bd"), String.valueOf(config.conductor.lockdownSeconds), 8);
+        EditBox lCd = addBox(dx + 333, y + 66, 105, SreI18n.tr("sre.auto.1791724a0f6e"), String.valueOf(config.conductor.lockdownCooldownSeconds), 8);
 
         commitHooks.add(() -> {
             config.conductor.doorRadius = NpcClientSpecFormat.parseDoubleSafe(dRad.getValue(), config.conductor.doorRadius);
@@ -1106,29 +1107,29 @@ public class NpcConfigScreen extends Screen {
     }
 
     private void buildBartenderModuleDetail(int dx, int y, int dw) {
-        this.addRenderableWidget(Button.builder(Component.literal("启用调酒: " + (config.bartender.enabled ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.ce53210e0128") + (config.bartender.enabled ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.bartender.enabled = !config.bartender.enabled;
             rebuildTab();
         }).bounds(dx, y, 110, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("全员敬酒: " + (config.bartender.allowRoundToast ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.1582c49001c7") + (config.bartender.allowRoundToast ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.bartender.allowRoundToast = !config.bartender.allowRoundToast;
             rebuildTab();
         }).bounds(dx + 116, y, 116, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("杀手掺假毒: " + (config.bartender.allowKillerSpike ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.eb6f2a79aaa3") + (config.bartender.allowKillerSpike ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.bartender.allowKillerSpike = !config.bartender.allowKillerSpike;
             rebuildTab();
         }).bounds(dx + 238, y, 122, 18).build());
 
-        EditBox bCost = addBox(dx, y + 30, 105, "单杯调酒金币", String.valueOf(config.bartender.drinkCostCoins), 8);
-        EditBox bMax = addBox(dx + 111, y + 30, 105, "每人限饮杯数", String.valueOf(config.bartender.maxDrinksPerPlayer), 8);
-        EditBox bCd = addBox(dx + 222, y + 30, 105, "饮酒冷却(秒)", String.valueOf(config.bartender.cooldownSeconds), 8);
-        EditBox bToast = addBox(dx + 333, y + 30, 105, "敬酒请客金币", String.valueOf(config.bartender.toastCostCoins), 8);
-        EditBox bRad = addBox(dx, y + 68, 130, "敬酒波及半径", String.valueOf(config.bartender.socialRadius), 8);
-        EditBox bTcd = addBox(dx + 138, y + 68, 130, "敬酒冷却(秒)", String.valueOf(config.bartender.toastCooldownSeconds), 8);
-        EditBox bSpike = addBox(dx + 276, y + 68, 130, "杀手下药金币", String.valueOf(config.bartender.spikeCostCoins), 8);
+        EditBox bCost = addBox(dx, y + 30, 105, SreI18n.tr("sre.auto.4b35a66ac6c3"), String.valueOf(config.bartender.drinkCostCoins), 8);
+        EditBox bMax = addBox(dx + 111, y + 30, 105, SreI18n.tr("sre.auto.264c28d9f312"), String.valueOf(config.bartender.maxDrinksPerPlayer), 8);
+        EditBox bCd = addBox(dx + 222, y + 30, 105, SreI18n.tr("sre.auto.0c8826f77966"), String.valueOf(config.bartender.cooldownSeconds), 8);
+        EditBox bToast = addBox(dx + 333, y + 30, 105, SreI18n.tr("sre.auto.bb18fdcfa051"), String.valueOf(config.bartender.toastCostCoins), 8);
+        EditBox bRad = addBox(dx, y + 68, 130, SreI18n.tr("sre.auto.0f1888b6f15b"), String.valueOf(config.bartender.socialRadius), 8);
+        EditBox bTcd = addBox(dx + 138, y + 68, 130, SreI18n.tr("sre.auto.ad303f2326d5"), String.valueOf(config.bartender.toastCooldownSeconds), 8);
+        EditBox bSpike = addBox(dx + 276, y + 68, 130, SreI18n.tr("sre.auto.631b461d81c3"), String.valueOf(config.bartender.spikeCostCoins), 8);
 
         commitHooks.add(() -> {
             config.bartender.drinkCostCoins = NpcClientSpecFormat.parseIntSafe(bCost.getValue(), config.bartender.drinkCostCoins);
@@ -1142,32 +1143,32 @@ public class NpcConfigScreen extends Screen {
     }
 
     private void buildBountyModuleDetail(int dx, int y, int dw) {
-        this.addRenderableWidget(Button.builder(Component.literal("启用: " + (config.bounty.enabled ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.70adf176c6c0") + (config.bounty.enabled ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.bounty.enabled = !config.bounty.enabled;
             rebuildTab();
         }).bounds(dx, y, 88, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("任务单: " + (config.bounty.allowTaskBounty ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.273cce687964") + (config.bounty.allowTaskBounty ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.bounty.allowTaskBounty = !config.bounty.allowTaskBounty;
             rebuildTab();
         }).bounds(dx + 92, y, 102, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("巡查单: " + (config.bounty.allowSurviveBounty ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.f6ef63ede530") + (config.bounty.allowSurviveBounty ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.bounty.allowSurviveBounty = !config.bounty.allowSurviveBounty;
             rebuildTab();
         }).bounds(dx + 198, y, 102, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("勘尸单: " + (config.bounty.allowCorpseReportBounty ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.e3fed4bb8028") + (config.bounty.allowCorpseReportBounty ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.bounty.allowCorpseReportBounty = !config.bounty.allowCorpseReportBounty;
             rebuildTab();
         }).bounds(dx + 304, y, 102, 18).build());
 
-        EditBox oCoin = addBox(dx, y + 30, 105, "赏金金币", String.valueOf(config.bounty.rewardCoins), 8);
-        EditBox oTok = addBox(dx + 111, y + 30, 105, "奖励游戏币", String.valueOf(config.bounty.bonusMinigameTokens), 8);
-        EditBox oMax = addBox(dx + 222, y + 30, 105, "每人限接次数", String.valueOf(config.bounty.maxClaimsPerPlayer), 8);
-        EditBox oSec = addBox(dx + 333, y + 30, 105, "巡查要求秒数", String.valueOf(config.bounty.surviveSeconds), 8);
-        EditBox oDist = addBox(dx, y + 68, 140, "巡查要求离岗距离", String.valueOf(config.bounty.minTravelDistance), 8);
+        EditBox oCoin = addBox(dx, y + 30, 105, SreI18n.tr("sre.auto.3ffe0ebbcf00"), String.valueOf(config.bounty.rewardCoins), 8);
+        EditBox oTok = addBox(dx + 111, y + 30, 105, SreI18n.tr("sre.auto.08735bd9b972"), String.valueOf(config.bounty.bonusMinigameTokens), 8);
+        EditBox oMax = addBox(dx + 222, y + 30, 105, SreI18n.tr("sre.auto.282cb1df1733"), String.valueOf(config.bounty.maxClaimsPerPlayer), 8);
+        EditBox oSec = addBox(dx + 333, y + 30, 105, SreI18n.tr("sre.auto.009951773e54"), String.valueOf(config.bounty.surviveSeconds), 8);
+        EditBox oDist = addBox(dx, y + 68, 140, SreI18n.tr("sre.auto.58289a1f6fb3"), String.valueOf(config.bounty.minTravelDistance), 8);
 
         commitHooks.add(() -> {
             config.bounty.rewardCoins = NpcClientSpecFormat.parseIntSafe(oCoin.getValue(), config.bounty.rewardCoins);
@@ -1179,30 +1180,30 @@ public class NpcConfigScreen extends Screen {
     }
 
     private void buildSurveillanceModuleDetail(int dx, int y, int dw) {
-        this.addRenderableWidget(Button.builder(Component.literal("启用安检: " + (config.surveillance.enabled ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.08bda915ddfd") + (config.surveillance.enabled ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.surveillance.enabled = !config.surveillance.enabled;
             rebuildTab();
         }).bounds(dx, y, 110, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("金属蜂鸣门: " + (config.surveillance.metalDetector ? "开" : "关")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.52883cefa702") + (config.surveillance.metalDetector ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
             commitCurrentTab();
             config.surveillance.metalDetector = !config.surveillance.metalDetector;
             rebuildTab();
         }).bounds(dx + 116, y, 122, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("杀手可黑入: " + (config.surveillance.allowKillerHack ? "是" : "否")), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.bf9420728fc6") + (config.surveillance.allowKillerHack ? SreI18n.tr("sre.auto.0a60ac8f02cc") : SreI18n.tr("sre.auto.c9744f45e76d"))), b -> {
             commitCurrentTab();
             config.surveillance.allowKillerHack = !config.surveillance.allowKillerHack;
             rebuildTab();
         }).bounds(dx + 244, y, 122, 18).build());
 
-        EditBox sRad = addBox(dx, y + 30, 105, "监控视线半径", String.valueOf(config.surveillance.scanRadius), 8);
-        EditBox sGate = addBox(dx + 111, y + 30, 105, "安检门触发半径", String.valueOf(config.surveillance.detectorGateRadius), 8);
-        EditBox sLog = addBox(dx + 222, y + 30, 105, "日志保留条数", String.valueOf(config.surveillance.maxLogEntries), 8);
-        EditBox sBeep = addBox(dx + 333, y + 30, 105, "蜂鸣冷却(秒)", String.valueOf(config.surveillance.detectorCooldownSeconds), 8);
-        EditBox sQcost = addBox(dx, y + 68, 105, "查日志收费", String.valueOf(config.surveillance.queryCostCoins), 8);
-        EditBox sQcd = addBox(dx + 111, y + 68, 105, "查档冷却(秒)", String.valueOf(config.surveillance.queryCooldownSeconds), 8);
-        EditBox sHcost = addBox(dx + 222, y + 68, 105, "黑入破坏金币", String.valueOf(config.surveillance.hackCostCoins), 8);
-        EditBox sHsec = addBox(dx + 333, y + 68, 105, "瘫痪时长(秒)", String.valueOf(config.surveillance.hackDisableSeconds), 8);
+        EditBox sRad = addBox(dx, y + 30, 105, SreI18n.tr("sre.auto.0b18ce100443"), String.valueOf(config.surveillance.scanRadius), 8);
+        EditBox sGate = addBox(dx + 111, y + 30, 105, SreI18n.tr("sre.auto.66c9b943fe6a"), String.valueOf(config.surveillance.detectorGateRadius), 8);
+        EditBox sLog = addBox(dx + 222, y + 30, 105, SreI18n.tr("sre.auto.1c307d563d2b"), String.valueOf(config.surveillance.maxLogEntries), 8);
+        EditBox sBeep = addBox(dx + 333, y + 30, 105, SreI18n.tr("sre.auto.bffbceca49d2"), String.valueOf(config.surveillance.detectorCooldownSeconds), 8);
+        EditBox sQcost = addBox(dx, y + 68, 105, SreI18n.tr("sre.auto.900b7ee93d80"), String.valueOf(config.surveillance.queryCostCoins), 8);
+        EditBox sQcd = addBox(dx + 111, y + 68, 105, SreI18n.tr("sre.auto.c73af0afa351"), String.valueOf(config.surveillance.queryCooldownSeconds), 8);
+        EditBox sHcost = addBox(dx + 222, y + 68, 105, SreI18n.tr("sre.auto.8c118394094d"), String.valueOf(config.surveillance.hackCostCoins), 8);
+        EditBox sHsec = addBox(dx + 333, y + 68, 105, SreI18n.tr("sre.auto.2c34f92fffd2"), String.valueOf(config.surveillance.hackDisableSeconds), 8);
 
         commitHooks.add(() -> {
             config.surveillance.scanRadius = NpcClientSpecFormat.parseDoubleSafe(sRad.getValue(), config.surveillance.scanRadius);
@@ -1307,8 +1308,8 @@ public class NpcConfigScreen extends Screen {
         NpcClientSpecFormat.drawBorder(g, panelX, panelY, panelW, panelH, SRETheme.BORDER);
 
         String header = isBlockMode
-                ? "NPC 生成方块配置 (" + blockPos.getX() + ", " + blockPos.getY() + ", " + blockPos.getZ() + ")"
-                : "NPC 实体配置" + (persistentId.isEmpty() ? "" : " [" + persistentId + "]");
+                ? SreI18n.tr("sre.auto.2e7f293adc4c") + blockPos.getX() + ", " + blockPos.getY() + ", " + blockPos.getZ() + ")"
+                : SreI18n.tr("sre.auto.9446e9f0b418") + (persistentId.isEmpty() ? "" : " [" + persistentId + "]");
         g.drawString(this.font, header, panelX + 14, panelY + 10, SRETheme.TITLE, false);
 
         if (activeTab == 4) {
@@ -1325,7 +1326,7 @@ public class NpcConfigScreen extends Screen {
             g.fill(cardX1, cardY1, cardX2, cardY2, SRETheme.CARD_BG);
             NpcClientSpecFormat.drawBorder(g, cardX1, cardY1, cardX2 - cardX1, cardY2 - cardY1, SRETheme.CARD_BORDER);
             if (selectedModuleIdx >= 0 && selectedModuleIdx < MODULE_TITLES.length) {
-                g.drawString(this.font, MODULE_TITLES[selectedModuleIdx] + "模块设置", dx, bodyY + 7, SRETheme.TITLE, false);
+                g.drawString(this.font, MODULE_TITLES[selectedModuleIdx] + SreI18n.tr("sre.auto.59fec04d64d3"), dx, bodyY + 7, SRETheme.TITLE, false);
                 g.drawString(this.font, MODULE_DESCS[selectedModuleIdx], dx + 108, bodyY + 7, SRETheme.MUTED, false);
             }
         }

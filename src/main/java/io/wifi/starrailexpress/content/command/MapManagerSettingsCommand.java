@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.content.command;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -537,12 +538,12 @@ public class MapManagerSettingsCommand {
         if (totalPages > 1) {
           MutableComponent nav = Component.literal("");
           if (page > 1) {
-            nav.append(Component.literal("[首页]")
+            nav.append(Component.literal(SreI18n.tr("sre.auto.e251e6a60831"))
                 .withStyle(style -> style.withColor(ChatFormatting.GREEN)
                     .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,
                         "/sre:area_manager get " + path + " 1"))))
                 .append(" ");
-            nav.append(Component.literal("[上一页]")
+            nav.append(Component.literal(SreI18n.tr("sre.auto.9021d31100f5"))
                 .withStyle(style -> style.withColor(ChatFormatting.GREEN)
                     .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,
                         "/sre:area_manager get " + path + " " + (temp - 1)))))
@@ -552,12 +553,12 @@ public class MapManagerSettingsCommand {
               .withStyle(ChatFormatting.AQUA));
           if (page < totalPages) {
             nav.append(" ")
-                .append(Component.literal("[下一页]")
+                .append(Component.literal(SreI18n.tr("sre.auto.398d9a4044f3"))
                     .withStyle(style -> style.withColor(ChatFormatting.GREEN)
                         .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,
                             "/sre:area_manager get " + path + " " + (temp + 1)))))
                 .append(" ");
-            nav.append(Component.literal("[尾页]")
+            nav.append(Component.literal(SreI18n.tr("sre.auto.f9031ebe2fed"))
                 .withStyle(style -> style.withColor(ChatFormatting.GREEN)
                     .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,
                         "/sre:area_manager get " + path + " " + totalPages))));
@@ -626,14 +627,14 @@ public class MapManagerSettingsCommand {
 
   private static FieldAccess getFieldAccess(Object root, String[] path) throws Exception {
     if (path.length == 0)
-      throw new IllegalArgumentException("路径为空");
+      throw new IllegalArgumentException(SreI18n.tr("sre.auto.c6395c3aac24"));
     Object current = root;
     for (int i = 0; i < path.length - 1; i++) {
       Field field = findField(current.getClass(), path[i]);
       field.setAccessible(true);
       current = field.get(current);
       if (current == null) {
-        throw new NullPointerException("字段 " + path[i] + " 为 null，无法继续");
+        throw new NullPointerException(SreI18n.tr("sre.auto.f25692c9cb4b") + path[i] + SreI18n.tr("sre.auto.8003eef21a43"));
       }
     }
     Field lastField = findField(current.getClass(), path[path.length - 1]);

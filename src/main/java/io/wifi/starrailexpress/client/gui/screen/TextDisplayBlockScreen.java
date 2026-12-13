@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.client.gui.screen;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -102,7 +103,7 @@ public class TextDisplayBlockScreen extends DisplayBlockScreenBase {
     private String lastSubmittedText;
 
     /** 示例文本，方便快速看到效果。 */
-    private static final String SAMPLE = "{\"text\":\"文本展示方块\",\"color\":\"gold\",\"bold\":true}";
+    private static final String SAMPLE = SreI18n.tr("sre.auto.336fe867430c");
 
     private void setEditorValue(String value) {
         if (this.editor != null) {

@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.content.command;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -74,14 +75,14 @@ public final class SceneEventCommand {
     private static int startSabotage(CommandContext<CommandSourceStack> ctx, int seconds) {
         ServerLevel level = ctx.getSource().getLevel();
         SceneEventManager.startSabotage(level, seconds < 0 ? -1 : seconds * 20);
-        String msg = seconds < 0 ? "破坏任务已开启（持续至手动停止）" : "破坏任务已开启，持续 " + seconds + " 秒";
+        String msg = seconds < 0 ? SreI18n.tr("sre.auto.83addaafafc1") : SreI18n.tr("sre.auto.c0152ce9ef22") + seconds + SreI18n.tr("sre.auto.51823a548714");
         ctx.getSource().sendSuccess(() -> Component.literal(msg), true);
         return 1;
     }
 
     private static int stopSabotage(CommandContext<CommandSourceStack> ctx) {
         SceneEventManager.stopSabotage(ctx.getSource().getLevel());
-        ctx.getSource().sendSuccess(() -> Component.literal("破坏任务已停止"), true);
+        ctx.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.3d8121d6e6e9")), true);
         return 1;
     }
 
@@ -90,13 +91,13 @@ public final class SceneEventCommand {
         boolean active = SceneEventManager.isSabotageActive(level);
         long remain = SceneEventManager.sabotageRemaining(level);
         ctx.getSource().sendSuccess(() -> Component.literal(
-                active ? ("破坏任务进行中，剩余约 " + (remain / 20) + " 秒") : "当前无破坏任务"), false);
+                active ? (SreI18n.tr("sre.auto.7764b09a0138") + (remain / 20) + SreI18n.tr("sre.auto.51823a548714")) : SreI18n.tr("sre.auto.d0acdc885801")), false);
         return 1;
     }
 
     private static int dripstone(CommandContext<CommandSourceStack> ctx, BlockPos pos) {
         DrippingStalactiteBlock.drop(ctx.getSource().getLevel(), pos);
-        ctx.getSource().sendSuccess(() -> Component.literal("已在 " + pos.toShortString() + " 触发滴水石椎坠落"), true);
+        ctx.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.c593771a8d6f") + pos.toShortString() + SreI18n.tr("sre.auto.6ba2bd18d72b")), true);
         return 1;
     }
 
@@ -110,7 +111,7 @@ public final class SceneEventCommand {
         org.agmas.noellesroles.content.block.scene.RollingStoneTriggerPlate.spawnStone(level, pos, dir);
         final net.minecraft.core.Direction fd = dir;
         ctx.getSource().sendSuccess(
-                () -> Component.literal("已在 " + pos.toShortString() + " 朝 " + fd + " 召唤滚石"), true);
+                () -> Component.literal(SreI18n.tr("sre.auto.c593771a8d6f") + pos.toShortString() + SreI18n.tr("sre.auto.699b8112c094") + fd + SreI18n.tr("sre.auto.ef96ccbeef62")), true);
         return 1;
     }
 
@@ -119,10 +120,10 @@ public final class SceneEventCommand {
         BlockState state = level.getBlockState(pos);
         if (state.getBlock() instanceof BreakingBridgeBlock) {
             level.scheduleTick(pos, state.getBlock(), 1);
-            ctx.getSource().sendSuccess(() -> Component.literal("已触发 " + pos.toShortString() + " 处断桥"), true);
+            ctx.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.8515c75ac0b7") + pos.toShortString() + SreI18n.tr("sre.auto.0d1c0046c181")), true);
             return 1;
         }
-        ctx.getSource().sendFailure(Component.literal(pos.toShortString() + " 不是断桥方块"));
+        ctx.getSource().sendFailure(Component.literal(pos.toShortString() + SreI18n.tr("sre.auto.f8deecde2074")));
         return 0;
     }
 }

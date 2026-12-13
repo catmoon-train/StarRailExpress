@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.cards;
+import io.wifi.utils.SreI18n;
 
 import org.agmas.noellesroles.game.modes.echo.state.EchoFaction;
 
@@ -20,8 +21,8 @@ public final class EchoDraftService {
     public record Offer(List<EchoCardDefinition> candidates, boolean requiresKeyReservation) {
         public Offer {
             candidates=List.copyOf(candidates);
-            if(candidates.size()!=3 || candidates.stream().map(EchoCardDefinition::id).distinct().count()!=3) throw new IllegalArgumentException("候选必须为三张不同定义");
-            if(requiresKeyReservation!=candidates.stream().anyMatch(EchoCardDefinition::isKey)) throw new IllegalArgumentException("KEY配额计划不一致");
+            if(candidates.size()!=3 || candidates.stream().map(EchoCardDefinition::id).distinct().count()!=3) throw new IllegalArgumentException(SreI18n.tr("sre.auto.ffd283f914cf"));
+            if(requiresKeyReservation!=candidates.stream().anyMatch(EchoCardDefinition::isKey)) throw new IllegalArgumentException(SreI18n.tr("sre.auto.e5f54b204a75"));
         }
     }
     private EchoDraftService() { }
@@ -46,7 +47,7 @@ public final class EchoDraftService {
                 rarity=rarity==EPIC ? RARE : COMMON;
                 bucket=bucket(remaining,rarity);
             }
-            if(bucket.isEmpty() || slot==0 && quality!=PackQuality.COMMON && rarity==COMMON) throw new IllegalStateException("卡池不足或保底不可满足");
+            if(bucket.isEmpty() || slot==0 && quality!=PackQuality.COMMON && rarity==COMMON) throw new IllegalStateException(SreI18n.tr("sre.auto.a4b90aab803a"));
             int total=bucket.stream().mapToInt(EchoCardDefinition::weight).sum();
             int roll=random.nextInt(total);
             EchoCardDefinition pick=bucket.getLast();

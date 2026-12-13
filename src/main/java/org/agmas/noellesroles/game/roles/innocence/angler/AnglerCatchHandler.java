@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.game.roles.innocence.angler;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
@@ -331,7 +332,7 @@ public final class AnglerCatchHandler {
             }
         }
         ItemStack book = ModItems.NEWSPAPER.getDefaultInstance();
-        String title = pachuriPresent ? "来自帕秋莉" : "为什么会有这个？";
+        String title = pachuriPresent ? SreI18n.tr("sre.auto.424516db8c8f") : SreI18n.tr("sre.auto.c1d7056187d6");
         Component page;
         if (alive.isEmpty()) {
             page = Component.translatable("item.noellesroles.angler_book.empty");
@@ -344,7 +345,7 @@ public final class AnglerCatchHandler {
         }
         book.set(SREDataComponentTypes.WRITTEN_BOOK_CONTENT, new SREWrittenBookContent(
                 new Filterable<>(title, Optional.of(title)),
-                "帕秋莉",
+                SreI18n.tr("sre.auto.51c9a714de25"),
                 List.of(new Filterable<>(page, Optional.of(page))),
                 true));
         return book;

@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.client.cinematic;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -733,7 +734,7 @@ public final class CinematicFeelClient {
         } else if (elapsed >= 4150L) {
             demoActive = false;
             player.displayClientMessage(
-                    Component.literal("§a[电影感示例] 巡礼结束，可用 /sre_cinematic toggle 随时对比开关"), true);
+                    Component.literal(SreI18n.tr("sre.auto.7975c0262fed")), true);
         }
     }
 
@@ -742,23 +743,23 @@ public final class CinematicFeelClient {
         switch (stage) {
             case 1 -> {
                 player.displayClientMessage(
-                        Component.literal("§e[示例 1/4] 高处跳落：相机与手部弹簧缓冲 + 落地微尘"), true);
+                        Component.literal(SreI18n.tr("sre.auto.eefb62bf65a7")), true);
                 triggerLanding(player, level, 0.95f, true);
             }
             case 2 -> {
                 player.displayClientMessage(
-                        Component.literal("§c[示例 2/4] 近战命中：45ms手部肉感顿帧 + 血雾火花 + 低频重击"), true);
+                        Component.literal(SreI18n.tr("sre.auto.21e22dc5bcfc")), true);
                 player.swing(InteractionHand.MAIN_HAND);
                 onMeleeHit(null);
             }
             case 3 -> {
                 player.displayClientMessage(
-                        Component.literal("§4[示例 3/4] 处决击杀：斜向刀光切痕闪光 + 深绯红压迫暗角"), true);
+                        Component.literal(SreI18n.tr("sre.auto.c7797be8eef3")), true);
                 onKillConfirmed(0.95f);
             }
             case 4 -> {
                 player.displayClientMessage(
-                        Component.literal("§6[示例 4/4] 终局绝杀：宽银幕黑边切入 + 戏剧推镜定音"), true);
+                        Component.literal(SreI18n.tr("sre.auto.0252ab1e2e00")), true);
                 onRoundFinishing();
             }
             default -> {

@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.editor;
+import io.wifi.utils.SreI18n;
 
 import org.agmas.noellesroles.game.modes.echo.content.EchoMachines;
 import org.agmas.noellesroles.game.modes.echo.map.EchoMapConfig;
@@ -107,7 +108,7 @@ public final class EchoEditorMachineIds {
             String candidate=stem.substring(0,Math.min(stem.length(),64-suffix.length()))+suffix;
             if (!contains(taken, candidate)) return candidate;
         }
-        throw new IllegalStateException("无法分配点位id");
+        throw new IllegalStateException(SreI18n.tr("sre.auto.4f128c5c93ca"));
     }
 
     private static List<String> ids(List<EchoMapDraft.PointInfo> points) {

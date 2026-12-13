@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.runtime;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
@@ -65,11 +66,11 @@ public final class EchoRouteAdmission {
     }
     private static boolean current(ServerLevel level,Job job,boolean checkFiles) throws IOException {
         if(job.failed) return false;
-        if(!starting(level) || !job.context.equals(context(level,job.context.roster()))) { fail(level,job,"地图、偏移、设置或边界已改变"); return false; }
-        if(job.permit!=null && !job.permit.valid(stamp(level,job),tick)) { fail(level,job,"地形/区块发生变化或许可已过期"); return false; }
+        if(!starting(level) || !job.context.equals(context(level,job.context.roster()))) { fail(level,job,SreI18n.tr("sre.auto.33ffc0e2c738")); return false; }
+        if(job.permit!=null && !job.permit.valid(stamp(level,job),tick)) { fail(level,job,SreI18n.tr("sre.auto.5c824079cc31")); return false; }
         if(checkFiles) {
             job.checkedAt=tick;
-            if(!job.files.equals(files(level,job.context.mapId()))) { fail(level,job,"地图或规则文件已改变"); return false; }
+            if(!job.files.equals(files(level,job.context.mapId()))) { fail(level,job,SreI18n.tr("sre.auto.1eaf08ca0792")); return false; }
         }
         return true;
     }
@@ -79,16 +80,16 @@ public final class EchoRouteAdmission {
         Job job=JOBS.get(level);
         try {
             var roster=Set.copyOf(players.stream().map(ServerPlayer::getUUID).toList());
-            if(job!=null && !roster.equals(job.context.roster())) { fail(level,job,"参赛名单已改变"); return false; }
+            if(job!=null && !roster.equals(job.context.roster())) { fail(level,job,SreI18n.tr("sre.auto.03f2670ea7f0")); return false; }
             if(job==null) {
                 var c=context(level,roster);
                 job=new Job(c,null,"");
-                if(JOBS.size()>=2) { JOBS.put(level,job); fail(level,job,"开局路线任务已达上限"); return false; }
+                if(JOBS.size()>=2) { JOBS.put(level,job); fail(level,job,SreI18n.tr("sre.auto.dc9674748b59")); return false; }
                 var configuration=EchoPreflight.configuration(level,roster.size());
                 if(!configuration.valid()) {
                     JOBS.put(level,job);
                     configuration.errors().stream().limit(8).forEach(error -> level.players().forEach(p -> p.sendSystemMessage(error)));
-                    fail(level,job,"配置预检未通过"); return false;
+                    fail(level,job,SreI18n.tr("sre.auto.fad2afbd0f5e")); return false;
                 }
                 job=new Job(c,configuration.prepared().map(),files(level,c.mapId()));
                 JOBS.put(level,job);
@@ -116,18 +117,18 @@ public final class EchoRouteAdmission {
         finally { discard(level); }
     }
     public static int confirm(CommandSourceStack source,String nonce) throws IOException {
-        if(!source.hasPermission(2)) throw new IOException("需要OP2权限");
+        if(!source.hasPermission(2)) throw new IOException(SreI18n.tr("sre.auto.67119cf2c81b"));
         var level=source.getLevel(); var job=JOBS.get(level);
-        if(job==null || job.failed || job.permit==null || job.permit.status()!=EchoRoutePermit.Status.MANUAL) throw new IOException("没有待人工验收的开局路线；已知失败不能放行");
+        if(job==null || job.failed || job.permit==null || job.permit.status()!=EchoRoutePermit.Status.MANUAL) throw new IOException(SreI18n.tr("sre.auto.6dc078494091"));
         UUID supplied;
-        try { supplied=UUID.fromString(nonce); } catch(IllegalArgumentException invalid) { fail(level,job,"确认令牌格式错误"); throw new IOException("确认令牌无效"); }
+        try { supplied=UUID.fromString(nonce); } catch(IllegalArgumentException invalid) { fail(level,job,SreI18n.tr("sre.auto.7c415c712fd8")); throw new IOException(SreI18n.tr("sre.auto.6ba9b3945897")); }
         if(!current(level,job,true) || !job.permit.confirm(supplied,stamp(level,job),tick)) {
-            fail(level,job,"确认令牌过期、失效或已使用"); throw new IOException("确认令牌过期、失效或已使用");
+            fail(level,job,SreI18n.tr("sre.auto.53dc62502ecb")); throw new IOException(SreI18n.tr("sre.auto.53dc62502ecb"));
         }
         Noellesroles.LOGGER.info("回声路线人工验收: operator={} dimension={} map={} files={} revision={}",source.getTextName(),level.dimension().location(),job.context.mapId(),job.files,EchoTerrainRevision.current(level));
         message(level,"echo.map.admission_confirmed"); return 1;
     }
-    public static void cancel(ServerLevel level) { var job=JOBS.get(level); if(job!=null) fail(level,job,"管理员取消路线准备"); }
+    public static void cancel(ServerLevel level) { var job=JOBS.get(level); if(job!=null) fail(level,job,SreI18n.tr("sre.auto.9131a8db9b53")); }
     public static void tick(MinecraftServer server) {
         tick++;
         for(var level:List.copyOf(JOBS.keySet())) if(!starting(level)) discard(level);
@@ -149,7 +150,7 @@ public final class EchoRouteAdmission {
                 var safety=EchoPreflight.check(level,job.context.roster().size(),false);
                 if(!safety.valid() || !job.map.equals(safety.prepared().map())) {
                     safety.errors().stream().limit(8).forEach(error -> level.players().forEach(p -> p.sendSystemMessage(error)));
-                    fail(level,job,"区块加载后的安全预检未通过"); return;
+                    fail(level,job,SreI18n.tr("sre.auto.de78dd21aab9")); return;
                 }
                 if(!current(level,job,true)) return;
                 EchoTerrainRevision.watch(level,job.context.area());
@@ -167,10 +168,10 @@ public final class EchoRouteAdmission {
                 if(result==EchoRoutePermit.Result.MANUAL) {
                     message(level,"echo.map.admission_manual");
                     level.players().stream().filter(p -> p.hasPermissions(2)).forEach(p -> p.sendSystemMessage(Component.translatable("echo.map.admission_token","/sre:echo map routes confirm "+job.permit.nonce())));
-                } else if(result==EchoRoutePermit.Result.FAILED) fail(level,job,"路线检查失败");
+                } else if(result==EchoRoutePermit.Result.FAILED) fail(level,job,SreI18n.tr("sre.auto.be1a9edbf37d"));
                 else message(level,"echo.map.admission_passed",job.check.visited());
             }
-        } catch(IOException | RuntimeException failure) { Noellesroles.LOGGER.warn("回声开局路线扫描失败",failure); fail(level,job,"路线/区块准备异常: "+failure.getMessage()); }
+        } catch(IOException | RuntimeException failure) { Noellesroles.LOGGER.warn("回声开局路线扫描失败",failure); fail(level,job,SreI18n.tr("sre.auto.684a15c602d2")+failure.getMessage()); }
     }
     public static void discard(ServerLevel level) { var job=JOBS.remove(level); if(job!=null) release(job); }
     public static void unload(ServerLevel level) { discard(level); EchoTerrainRevision.unload(level); }

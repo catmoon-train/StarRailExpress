@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.editor;
+import io.wifi.utils.SreI18n;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -47,7 +48,7 @@ public record EchoEditorActionPayload(int sequence, Op op, String a, String b, S
 
     public EchoEditorActionPayload {
         Objects.requireNonNull(op); a = a == null ? "" : a; b = b == null ? "" : b; c = c == null ? "" : c;
-        if (a.length() > MAX_ARG || b.length() > MAX_ARG || c.length() > MAX_ARG) throw new IllegalArgumentException("编辑参数过长");
+        if (a.length() > MAX_ARG || b.length() > MAX_ARG || c.length() > MAX_ARG) throw new IllegalArgumentException(SreI18n.tr("sre.auto.cbd7486768ae"));
     }
 
     public static EchoEditorActionPayload of(Op op) { return new EchoEditorActionPayload(0, op, "", "", ""); }

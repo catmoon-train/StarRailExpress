@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.station.client;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -128,7 +129,7 @@ public class HoloScreenBlockEntityRenderer implements BlockEntityRenderer<HoloSc
                         startY - i * step, bodyScale, bodyColor);
             }
         } else if (style == HoloScreenBlockEntity.STYLE_COSMIC_CINEMA) {
-            StationRenderHelper.drawCenteredText(poseStack, bufferSource, "✦ 右键屏幕切换星穹影院频道 ✦",
+            StationRenderHelper.drawCenteredText(poseStack, bufferSource, SreI18n.tr("sre.auto.5ba0baa45051"),
                     -halfH * 0.72f, bodyScale * 0.9f, 0xFFBCEBFF);
         }
     }

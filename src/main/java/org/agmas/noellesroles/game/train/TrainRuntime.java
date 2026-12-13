@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.game.train;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.game.GameConstants;
@@ -107,7 +108,7 @@ public final class TrainRuntime {
         long chunkCount = (long) (maxChunkX - minChunkX + 1) * (long) (maxChunkZ - minChunkZ + 1);
         if (chunkCount > MAX_SCAN_CHUNKS) {
             org.agmas.noellesroles.Noellesroles.LOGGER.warn(
-                    "列车出发点扫描区块数 {} 超过上限 {}，仅扫描前 {} 个区块，可能有出发点未被登记",
+                    SreI18n.tr("sre.auto.3c83f251ea73"),
                     chunkCount, MAX_SCAN_CHUNKS, MAX_SCAN_CHUNKS);
             chunkCount = MAX_SCAN_CHUNKS;
         }
@@ -139,7 +140,7 @@ public final class TrainRuntime {
             }
         }
         org.agmas.noellesroles.Noellesroles.LOGGER.info(
-                "列车出发点扫描完成：游玩区 {} 个区块，登记 {} 个出发点", scanned, found);
+                SreI18n.tr("sre.auto.b9f999917db8"), scanned, found);
     }
 
     /**

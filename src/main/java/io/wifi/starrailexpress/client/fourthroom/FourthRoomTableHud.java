@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.client.fourthroom;
+import io.wifi.utils.SreI18n;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -126,7 +127,7 @@ public final class FourthRoomTableHud {
             lastDrawSequence = snapshot.viewer().recentDrawSequence();
             drawBannerText = snapshot.viewer().recentDrawSummary().isBlank()
                     ? ""
-                    : "抽到牌：" + snapshot.viewer().recentDrawSummary();
+                    : SreI18n.tr("sre.auto.7ca6eb639e9e") + snapshot.viewer().recentDrawSummary();
             drawBannerTicks = drawBannerText.isBlank() ? 0 : 74;
         }
     }
@@ -173,18 +174,18 @@ public final class FourthRoomTableHud {
         int y = 18;
         drawPanel(guiGraphics, x, y, width, 80, 0xC4141822, 0x66D7BC7D);
         guiGraphics.drawString(font,
-                snapshot.viewer().yourTurn() ? "你的回合" : "第四房间牌局",
+                snapshot.viewer().yourTurn() ? SreI18n.tr("sre.auto.178295635033") : SreI18n.tr("sre.auto.37b8a667f116"),
                 x + 12, y + 10, 0xFFF3DEAD, false);
         guiGraphics.drawString(font,
-                fit(font, snapshot.phaseDisplayName() + " · 行动者 "
-                        + blankFallback(snapshot.activePlayerName(), "未定"), width - 24),
+                fit(font, snapshot.phaseDisplayName() + SreI18n.tr("sre.auto.6de0c7bb8681")
+                        + blankFallback(snapshot.activePlayerName(), SreI18n.tr("sre.auto.ac495dd3c31a")), width - 24),
                 x + 12, y + 24, 0xFFD4E6FF, false);
         guiGraphics.drawString(font,
-                "金币 " + snapshot.viewer().coins() + " · 牌堆 " + snapshot.viewer().drawPileSize(),
+                SreI18n.tr("sre.auto.dfde02be8e61") + snapshot.viewer().coins() + SreI18n.tr("sre.auto.af4844b04a64") + snapshot.viewer().drawPileSize(),
                 x + 12, y + 40, 0xFFE4CAA1, false);
         String peekHint = snapshot.viewer().peekCards().isEmpty()
-                ? "按 H 打开完整牌桌面板"
-            : "窥视后自动打开牌堆 · 按 V 可再次查看";
+                ? SreI18n.tr("sre.auto.1b8967c84ef9")
+            : SreI18n.tr("sre.auto.6dbc0b1cb02c");
         guiGraphics.drawString(font, fit(font, peekHint, width - 24), x + 12, y + 56, 0xFFBFC7D1, false);
     }
 
@@ -195,9 +196,9 @@ public final class FourthRoomTableHud {
         int rows = Math.min(4, snapshot.roomActions().size());
         int panelHeight = 28 + rows * 24;
         drawPanel(guiGraphics, x, y, panelWidth, panelHeight, 0xC4141822, 0x665F9FD7);
-        guiGraphics.drawString(font, "事件", x + 12, y + 10, 0xFFF3DEAD, false);
+        guiGraphics.drawString(font, SreI18n.tr("sre.auto.10b2761db5a8"), x + 12, y + 10, 0xFFF3DEAD, false);
         if (rows == 0) {
-            guiGraphics.drawString(font, "等待新的公开动作", x + 12, y + 28, 0xFFB9C4CF, false);
+            guiGraphics.drawString(font, SreI18n.tr("sre.auto.3bb602036388"), x + 12, y + 28, 0xFFB9C4CF, false);
             return;
         }
         int rowY = y + 28;
@@ -244,7 +245,7 @@ public final class FourthRoomTableHud {
             int x = (screenWidth - panelWidth) / 2;
             int y = screenHeight - 156;
             drawPanel(guiGraphics, x, y, panelWidth, 44, 0xB8141820, 0x44505A66);
-            guiGraphics.drawCenteredString(font, Component.literal("当前没有手牌"), x + panelWidth / 2, y + 18,
+            guiGraphics.drawCenteredString(font, Component.literal(SreI18n.tr("sre.auto.5218a61db534")), x + panelWidth / 2, y + 18,
                     0xFFD7DCE2);
             return;
         }
@@ -297,7 +298,7 @@ public final class FourthRoomTableHud {
         guiGraphics.drawCenteredString(font, Component.literal(fit(font, card.displayName(), CARD_WIDTH - 18)), 0,
                 top + 12, withAlpha(0xFF1F1A16, alpha));
         guiGraphics.drawString(font, "#" + slotIndex, left + 9, top + 30, withAlpha(0xFF705F4A, alpha), false);
-        String type = card.gold() ? "金卡" : card.skill() ? "技能" : "普通";
+        String type = card.gold() ? SreI18n.tr("sre.auto.876f17cc3262") : card.skill() ? SreI18n.tr("sre.auto.699143b15a4f") : SreI18n.tr("sre.auto.35242cff1266");
         guiGraphics.drawString(font, type, left + CARD_WIDTH - 28, top + 30, withAlpha(0xFF705F4A, alpha), false);
 
         List<FormattedCharSequence> lines = font.split(Component.literal(card.description()), CARD_WIDTH - 18);
@@ -311,16 +312,16 @@ public final class FourthRoomTableHud {
         String footerText;
         if (removing) {
             footerColor = 0xFF7B3F34;
-            footerText = "离开手牌";
+            footerText = SreI18n.tr("sre.auto.68842d62a348");
         } else if (card.requiresTarget()) {
             footerColor = 0xFF8A5B41;
-            footerText = "需要目标";
+            footerText = SreI18n.tr("sre.auto.1a5af8a5bd63");
         } else if (playable) {
             footerColor = 0xFF426A4F;
-            footerText = "可直接打出";
+            footerText = SreI18n.tr("sre.auto.284a74cf44f4");
         } else {
             footerColor = 0xFF454C57;
-            footerText = "等待时机";
+            footerText = SreI18n.tr("sre.auto.daac041ce409");
         }
         guiGraphics.fill(left + 9, top + CARD_HEIGHT - 22, left + CARD_WIDTH - 9, top + CARD_HEIGHT - 9,
                 withAlpha(footerColor, alpha));
@@ -350,33 +351,33 @@ public final class FourthRoomTableHud {
             FourthRoomClientSnapshot.CardView selectedCard,
             FourthRoomTableBlock.InteractionZone lookedZone) {
         StringBuilder builder = new StringBuilder();
-        builder.append("滚动物品栏切换手牌");
+        builder.append(SreI18n.tr("sre.auto.d0731b3b99cf"));
         if (!snapshot.viewer().alive()) {
-            builder.append(" · 你已出局，只能观战");
+            builder.append(SreI18n.tr("sre.auto.02ebce894ce5"));
             return builder.toString();
         }
         if (selectedCard != null) {
             if (selectedCard.requiresTarget()) {
-                builder.append(" · 右键目标身份牌打出当前手牌");
+                builder.append(SreI18n.tr("sre.auto.5c603b5078c9"));
             } else if (selectedCard.skill() || snapshot.viewer().yourTurn()) {
-                builder.append(" · 右键桌面中央打出当前手牌");
+                builder.append(SreI18n.tr("sre.auto.d0a8f675e71c"));
             } else {
-                builder.append(" · 该牌需等到自己回合");
+                builder.append(SreI18n.tr("sre.auto.fc931832a103"));
             }
         }
         if (snapshot.viewer().canEndTurn()) {
             builder.append(lookedZone == FourthRoomTableBlock.InteractionZone.DRAW_PILE
-                    ? " · 松手右键结束回合"
-                    : " · 右键牌库结束回合");
+                    ? SreI18n.tr("sre.auto.1a5ca0ac72da")
+                    : SreI18n.tr("sre.auto.3de517311716"));
         }
         if (snapshot.viewer().canReveal()) {
-            builder.append(" · 潜行右键自己的身份牌翻开");
+            builder.append(SreI18n.tr("sre.auto.f6f8e4622d5f"));
         }
         if (!snapshot.viewer().peekCards().isEmpty()) {
-            builder.append(" · 窥视后自动打开，按 V 可再次查看");
+            builder.append(SreI18n.tr("sre.auto.35778deab6dc"));
         }
         if (minecraftScreenHint(table, snapshot)) {
-            builder.append(" · 按 H 打开完整牌桌");
+            builder.append(SreI18n.tr("sre.auto.2edd118ff09a"));
         }
         return builder.toString();
     }

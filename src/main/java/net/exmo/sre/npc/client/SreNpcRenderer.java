@@ -1,4 +1,5 @@
 package net.exmo.sre.npc.client;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.wifi.starrailexpress.SRE;
@@ -164,7 +165,7 @@ public class SreNpcRenderer extends EntityRenderer<SreNpcEntity> {
         List<LabelLine> lines = new ArrayList<>();
 
         if (entity.hasWitnessAlert()) {
-            lines.add(new LabelLine(Component.literal("⚠ 目击者 !"), 0xFFFF5555));
+            lines.add(new LabelLine(Component.literal(SreI18n.tr("sre.auto.04efbc1de291")), 0xFFFF5555));
         }
         String bubble = entity.getChatterBubble();
         if (bubble != null && !bubble.isBlank()) {

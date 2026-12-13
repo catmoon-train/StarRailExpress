@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.scenery.server;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -49,28 +50,28 @@ public final class SceneLibrary {
     public static Result saveCurrent(ServerLevel level, String requestedId, boolean overwrite) {
         AreasWorldComponent areas = AreasWorldComponent.KEY.get(level);
         if (!areas.isSceneAreaConfigured()) {
-            return Result.failure("请先设置场景源区域");
+            return Result.failure(SreI18n.tr("sre.auto.c3799f846efd"));
         }
         try {
             String id = normalizeId(requestedId);
             Path path = scenePath(level, id);
             if (Files.exists(path) && !overwrite) {
-                return Result.failure("场景已存在，请使用覆盖保存");
+                return Result.failure(SreI18n.tr("sre.auto.5d62bbed38da"));
             }
             writeDefinition(path, id, areas);
             areas.setSceneId(id);
             areas.sync();
-            return Result.success(id, "已保存场景 " + id);
+            return Result.success(id, SreI18n.tr("sre.auto.bf04759166f5") + id);
         } catch (Exception e) {
             SRE.LOGGER.error("Failed to save scene {}", requestedId, e);
-            return Result.failure("保存场景失败: " + e.getMessage());
+            return Result.failure(SreI18n.tr("sre.auto.05e10f902c99") + e.getMessage());
         }
     }
 
     public static Result updateCurrent(ServerLevel level) {
         AreasWorldComponent areas = AreasWorldComponent.KEY.get(level);
         if (areas.getSceneId().isBlank()) {
-            return Result.failure("当前地图没有指定场景 ID");
+            return Result.failure(SreI18n.tr("sre.auto.24a85041d2d1"));
         }
         return saveCurrent(level, areas.getSceneId(), true);
     }
@@ -80,15 +81,15 @@ public final class SceneLibrary {
             String id = normalizeId(requestedId);
             Path path = scenePath(level, id);
             if (!Files.isRegularFile(path)) {
-                return Result.failure("场景不存在: " + id);
+                return Result.failure(SreI18n.tr("sre.auto.711cf1aa65e6") + id);
             }
             JsonObject root = JsonParser.parseString(Files.readString(path, StandardCharsets.UTF_8))
                     .getAsJsonObject();
             apply(level, id, root);
-            return Result.success(id, "已载入场景 " + id);
+            return Result.success(id, SreI18n.tr("sre.auto.a5164c1e4ae9") + id);
         } catch (Exception e) {
             SRE.LOGGER.error("Failed to load scene {}", requestedId, e);
-            return Result.failure("载入场景失败: " + e.getMessage());
+            return Result.failure(SreI18n.tr("sre.auto.0906abb2b28e") + e.getMessage());
         }
     }
 
@@ -97,13 +98,13 @@ public final class SceneLibrary {
             String id = normalizeId(requestedId);
             AreasWorldComponent areas = AreasWorldComponent.KEY.get(level);
             if (id.equals(areas.getSceneId())) {
-                return Result.failure("不能删除当前地图正在使用的场景");
+                return Result.failure(SreI18n.tr("sre.auto.8411f2fed236"));
             }
             return Files.deleteIfExists(scenePath(level, id))
-                    ? Result.success(id, "已删除场景 " + id)
-                    : Result.failure("场景不存在: " + id);
+                    ? Result.success(id, SreI18n.tr("sre.auto.590514f9d089") + id)
+                    : Result.failure(SreI18n.tr("sre.auto.711cf1aa65e6") + id);
         } catch (Exception e) {
-            return Result.failure("删除场景失败: " + e.getMessage());
+            return Result.failure(SreI18n.tr("sre.auto.2623e3879682") + e.getMessage());
         }
     }
 
@@ -147,7 +148,7 @@ public final class SceneLibrary {
 
     private static void apply(ServerLevel level, String id, JsonObject root) throws IOException {
         if (!root.has("sourceArea") || !root.get("sourceArea").isJsonObject()) {
-            throw new IOException("场景缺少 sourceArea");
+            throw new IOException(SreI18n.tr("sre.auto.3bab7552f42b"));
         }
         AreasWorldComponent areas = AreasWorldComponent.KEY.get(level);
         areas.setSceneId(id);
@@ -216,14 +217,14 @@ public final class SceneLibrary {
         Files.createDirectories(directory);
         Path path = directory.resolve(normalizeId(id) + ".json").normalize();
         if (!path.startsWith(directory)) {
-            throw new IOException("场景 ID 超出 scene_library 目录");
+            throw new IOException(SreI18n.tr("sre.auto.cf70a289559a"));
         }
         return path;
     }
 
     private static String normalizeId(String value) {
         if (value == null) {
-            throw new IllegalArgumentException("场景 ID 不能为空");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.754a9c3dad9f"));
         }
         String id = value.trim();
         if (id.endsWith(".json")) {
@@ -231,7 +232,7 @@ public final class SceneLibrary {
         }
         if (id.isBlank() || id.length() > 128 || id.contains("..") || id.contains(":")
                 || id.contains("/") || id.contains("\\")) {
-            throw new IllegalArgumentException("场景 ID 无效");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.363348ac675e"));
         }
         return id;
     }

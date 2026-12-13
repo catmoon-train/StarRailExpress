@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.editor;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
@@ -127,8 +128,8 @@ public final class EchoEditorService {
         // 留空时按「switchmap 绑定 → Areas 地图名 → 自动命名」取名；工具自包含，不要求先加载 Areas 地图。
         String mapId = requested == null || requested.isBlank() ? suggestedMapId(level) : requested.trim();
         EchoMapRepository.requireMapId(mapId);
-        if (SESSIONS.containsKey(player.getUUID())) throw new IOException("已有草稿，请先保存或取消；不会自动覆盖内存编辑");
-        if (SESSIONS.size() >= MAX_SESSIONS) throw new IOException("全服编辑会话已达上限");
+        if (SESSIONS.containsKey(player.getUUID())) throw new IOException(SreI18n.tr("sre.auto.15663336d12c"));
+        if (SESSIONS.size() >= MAX_SESSIONS) throw new IOException(SreI18n.tr("sre.auto.03cdf094c482"));
         var draft = fresh ? EchoMapDraft.empty(mapId) : new EchoMapDraft(EchoMapRepository.load(world(level), mapId));
         SESSIONS.put(player.getUUID(), new Session(level, new EchoMapEditState(context(level, mapId), draft, tick)));
         // 没加载 Areas 地图也能建档：偏移记 0、坐标按世界原样记录，但要明确告知风险
@@ -150,7 +151,7 @@ public final class EchoEditorService {
             String candidate = n == 1 ? "echo_map" : "echo_map_" + n;
             if (!fileExists(level, candidate)) return candidate;
         }
-        throw new IOException("自动命名失败：请手动填写地图ID");
+        throw new IOException(SreI18n.tr("sre.auto.8f23d9d63c98"));
     }
 
     private static Msg cancel(ServerPlayer player) throws IOException {
@@ -164,7 +165,7 @@ public final class EchoEditorService {
         int threshold = 6;
         if (minPlayers != null && !minPlayers.isBlank()) {
             try { threshold = Integer.parseInt(minPlayers.trim()); }
-            catch (NumberFormatException invalid) { throw new IOException("minPlayers必须是6–32的整数"); }
+            catch (NumberFormatException invalid) { throw new IOException(SreI18n.tr("sre.auto.027d92de3703")); }
         }
         EchoMapConfig.Vec point;
         if (kind.endsWith("_spawn") || Set.of("spectator", "free_safe", "evacuation_safe", "drop_anchor").contains(kind)) {
@@ -196,14 +197,14 @@ public final class EchoEditorService {
         int threshold = 6;
         if (EchoEditorMachineIds.hasPlayers(kind) && minPlayers != null && !minPlayers.isBlank()) {
             try { threshold = Integer.parseInt(minPlayers.trim()); }
-            catch (NumberFormatException invalid) { throw new IOException("minPlayers必须是6–32的整数"); }
+            catch (NumberFormatException invalid) { throw new IOException(SreI18n.tr("sre.auto.027d92de3703")); }
         }
         var center = new EchoMapConfig.Vec(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
         var template = state.template(center);
         var existing = state.draft().points(kind);
         String same = EchoEditorMachineIds.existingId(existing, template);
         String id = same != null ? same : EchoEditorMachineIds.chooseId(requestedId, kind, existing, template);
-        if (id == null) throw new IOException("点位id无效，或已被另一坐标占用");
+        if (id == null) throw new IOException(SreI18n.tr("sre.auto.b931103bac2e"));
         state.draft().mark(kind, id, template, player.getYRot(), player.getXRot(), threshold);
         Session session = SESSIONS.get(player.getUUID());
         if (session != null) session.kind = kind;
@@ -235,16 +236,16 @@ public final class EchoEditorService {
 
     /** 解析 "x y z"（空格/逗号分隔）；角点必须是整数方块，与 EditorLayout 的整数 AABB 要求一致。 */
     private static EchoMapConfig.Vec parseVec(String coords) throws IOException {
-        if (coords == null || coords.isBlank()) throw new IOException("坐标不能为空，格式：x y z");
+        if (coords == null || coords.isBlank()) throw new IOException(SreI18n.tr("sre.auto.093c3879214b"));
         String[] parts = coords.trim().split("[\\s,]+");
-        if (parts.length != 3) throw new IOException("坐标需要三个数（x y z）");
+        if (parts.length != 3) throw new IOException(SreI18n.tr("sre.auto.b0bb20426f5f"));
         try {
             double x = Double.parseDouble(parts[0]), y = Double.parseDouble(parts[1]), z = Double.parseDouble(parts[2]);
             if (x != Math.rint(x) || y != Math.rint(y) || z != Math.rint(z))
-                throw new IOException("角点坐标必须是整数方块坐标");
+                throw new IOException(SreI18n.tr("sre.auto.f695075b220e"));
             return new EchoMapConfig.Vec(x, y, z);
         } catch (NumberFormatException invalid) {
-            throw new IOException("坐标必须是数字，格式：x y z");
+            throw new IOException(SreI18n.tr("sre.auto.a0bc06230165"));
         }
     }
 
@@ -267,7 +268,7 @@ public final class EchoEditorService {
     /** 列出某类型全部点位（id / 人数档 / 坐标）：记下选中类型，之后每次快照都带该类型的逐条列表。 */
     private static Msg points(ServerPlayer player, String kind) throws IOException {
         edit(player);
-        if (kind == null || !EchoMapDraft.KINDS.contains(kind)) throw new IOException("未知点位类型: " + kind);
+        if (kind == null || !EchoMapDraft.KINDS.contains(kind)) throw new IOException(SreI18n.tr("sre.auto.26a97039f3f7") + kind);
         Session session = SESSIONS.get(player.getUUID());
         session.kind = kind;
         return Msg.of("echo.editor.msg.points", kind,
@@ -285,7 +286,7 @@ public final class EchoEditorService {
             if (parts.length > 0 && !parts[0].isBlank()) newId = parts[0].trim();
             if (parts.length > 1 && !parts[1].isBlank()) {
                 try { players = Integer.parseInt(parts[1].trim()); }
-                catch (NumberFormatException invalid) { throw new IOException("人数档必须是6–32的整数"); }
+                catch (NumberFormatException invalid) { throw new IOException(SreI18n.tr("sre.auto.0279dc9cfff2")); }
             }
             if (parts.length > 2 && !parts[2].isBlank()) coords = parts[2].trim();
         }
@@ -298,13 +299,13 @@ public final class EchoEditorService {
 
     /** 解析点位坐标 "x y z"（空格/逗号分隔，允许小数：出生点是精确落点）。 */
     private static EchoMapConfig.Vec parsePoint(String coords) throws IOException {
-        if (coords == null || coords.isBlank()) throw new IOException("坐标不能为空，格式：x y z");
+        if (coords == null || coords.isBlank()) throw new IOException(SreI18n.tr("sre.auto.093c3879214b"));
         String[] parts = coords.trim().split("[\\s,]+");
-        if (parts.length != 3) throw new IOException("坐标需要三个数（x y z）");
+        if (parts.length != 3) throw new IOException(SreI18n.tr("sre.auto.b0bb20426f5f"));
         try {
             return new EchoMapConfig.Vec(Double.parseDouble(parts[0]), Double.parseDouble(parts[1]), Double.parseDouble(parts[2]));
         } catch (NumberFormatException invalid) {
-            throw new IOException("坐标必须是数字，格式：x y z");
+            throw new IOException(SreI18n.tr("sre.auto.a0bc06230165"));
         }
     }
 
@@ -352,11 +353,11 @@ public final class EchoEditorService {
         ServerLevel level = player.serverLevel();
         idle(level);
         var areas = AreasWorldComponent.KEY.get(level);
-        if (areas.mapName == null || areas.mapName.isBlank()) throw new IOException("当前没有加载任何Areas地图");
+        if (areas.mapName == null || areas.mapName.isBlank()) throw new IOException(SreI18n.tr("sre.auto.2b66edd9c932"));
         boolean changed = EchoMapGate.setSupported(areas, declared);
         if (changed) areas.sync();
         boolean saved = io.wifi.starrailexpress.game.MapManager.saveCurrentMap(level, areas.mapName, true);
-        if (!saved) throw new IOException("地图配置写回失败：" + areas.mapName);
+        if (!saved) throw new IOException(SreI18n.tr("sre.auto.4514f74525b5") + areas.mapName);
         return Msg.of(declared ? "echo.editor.msg.gate_on" : "echo.editor.msg.gate_off", areas.mapName);
     }
 
@@ -462,7 +463,7 @@ public final class EchoEditorService {
 
     private static void idle(ServerLevel level) throws IOException {
         if (SREGameWorldComponent.KEY.get(level).getGameStatus() != SREGameWorldComponent.GameStatus.INACTIVE)
-            throw new IOException("仅允许在非对局、非准备阶段使用地图工具");
+            throw new IOException(SreI18n.tr("sre.auto.ddbbe09737f9"));
     }
 
     private static Path world(ServerLevel level) { return level.getServer().getWorldPath(LevelResource.ROOT); }
@@ -471,7 +472,7 @@ public final class EchoEditorService {
         try {
             EchoMapRepository.requireMapId(mapId);
         } catch (IOException invalid) {
-            throw new IOException("非法的回声地图ID: " + mapId);
+            throw new IOException(SreI18n.tr("sre.auto.dddd4fa8ccb6") + mapId);
         }
         // 偏移取自当前 Areas 地图的模板/粘贴区；没加载地图时记 0（坐标按世界原样记录，界面上会提示）
         var areas = AreasWorldComponent.KEY.get(level);
@@ -488,7 +489,7 @@ public final class EchoEditorService {
         try {
             EchoMapRepository.requireMapId(mapId);
         } catch (IOException invalid) {
-            throw new IOException("当前回声地图名不是合法mapId: " + mapId);
+            throw new IOException(SreI18n.tr("sre.auto.a823f6a1604c") + mapId);
         }
         return mapId;
     }
@@ -496,17 +497,17 @@ public final class EchoEditorService {
     private static void requireAreasMap(ServerLevel level) throws IOException {
         var areas = AreasWorldComponent.KEY.get(level);
         if (areas.mapName == null || areas.mapName.isBlank())
-            throw new IOException("当前未加载Areas地图：请在地图ID框里填写地图ID，或先用 /tmm:switchmap load <地图> 加载实战地图");
+            throw new IOException(SreI18n.tr("sre.auto.ed8cd623675a"));
     }
 
     private static EchoMapEditState edit(ServerPlayer player) throws IOException {
         idle(player.serverLevel());
         Session session = SESSIONS.get(player.getUUID());
-        if (session == null) throw new IOException("没有编辑会话；先在界面里新建或读取草稿");
+        if (session == null) throw new IOException(SreI18n.tr("sre.auto.beabb10bfb27"));
         // 会话维度/偏移用草稿自己的 mapId 比对：切换绑定不应误杀在途编辑。
         if (session.level != player.serverLevel() || !session.state.valid(context(player.serverLevel(), session.state.context().mapId()), tick)) {
             SESSIONS.remove(player.getUUID());
-            throw new IOException("编辑会话因切图、平移变化或超时失效");
+            throw new IOException(SreI18n.tr("sre.auto.b75e0e3e7416"));
         }
         session.state.touch(tick);
         return session.state;
@@ -514,7 +515,7 @@ public final class EchoEditorService {
 
     private static void heavy(ServerPlayer player) throws IOException {
         Long previous = HEAVY.get(player.getUUID());
-        if (previous != null && tick - previous < 20) throw new IOException("请间隔1秒再执行地图检查/预览/保存");
+        if (previous != null && tick - previous < 20) throw new IOException(SreI18n.tr("sre.auto.1644293a89c7"));
         HEAVY.put(player.getUUID(), tick);
     }
 
@@ -522,7 +523,7 @@ public final class EchoEditorService {
         var hit = player.pick(16, 0, false);
         if (!(hit instanceof BlockHitResult block) || hit.getType() != HitResult.Type.BLOCK
                 || !player.serverLevel().hasChunkAt(block.getBlockPos()))
-            throw new IOException("请瞄准16格内已加载的方块");
+            throw new IOException(SreI18n.tr("sre.auto.a9fc54c8e841"));
         return block.getBlockPos();
     }
 

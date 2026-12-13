@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.client;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.wifi.starrailexpress.SRE;
@@ -399,20 +400,20 @@ public class AFKRenderer {
         boolean shouldPulse = false;
 
         if (afkProgress > 0.95f) {
-            warningText = "你要睡似了!";
+            warningText = SreI18n.tr("sre.auto.68a773ad2a1c");
             textColor = 0xFF5555; // 红色
             scale = 1.3f;
             shouldPulse = true;
         } else if (afkProgress > 0.9f) {
-            warningText = "你正在深度睡眠...";
+            warningText = SreI18n.tr("sre.auto.f3f9563e4812");
             textColor = 0xAA0000; // 深红色
             scale = 1.2f;
         } else if (afkProgress > 0.85f) {
-            warningText = "你已经非常困了...";
+            warningText = SreI18n.tr("sre.auto.6d52176db920");
             textColor = 0xFFAA00; // 橙色
             scale = 1.1f;
         } else if (afkProgress > 0.8f) {
-            warningText = "你快要睡着了...";
+            warningText = SreI18n.tr("sre.auto.7ab3acee6634");
             textColor = 0xFFFF00; // 黄色
         } else {
             return;

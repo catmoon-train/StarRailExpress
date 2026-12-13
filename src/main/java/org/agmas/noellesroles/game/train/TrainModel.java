@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.game.train;
+import io.wifi.utils.SreI18n;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -82,14 +83,14 @@ public record TrainModel(int width, int height, int depth, List<BlockEntry> bloc
         public String describe() {
             List<String> parts = new ArrayList<>();
             if (!missingBlocks.isEmpty()) {
-                parts.add("本地没有 " + missingBlocks.size() + " 种方块（已跳过）：" + preview(missingBlocks));
+                parts.add(SreI18n.tr("sre.auto.9cbfcdb13667") + missingBlocks.size() + SreI18n.tr("sre.auto.2b36c126b5c8") + preview(missingBlocks));
             }
             if (!droppedProperties.isEmpty()) {
-                parts.add("本地方块缺 " + droppedProperties.size() + " 个属性（已取默认值，形状/朝向可能错位）："
+                parts.add(SreI18n.tr("sre.auto.44d1164857c7") + droppedProperties.size() + SreI18n.tr("sre.auto.bb7a532a73a8")
                         + preview(droppedProperties));
             }
             if (!missingNamespaces.isEmpty()) {
-                parts.add("本地缺少命名空间（对应模组未安装）：" + missingNamespaces);
+                parts.add(SreI18n.tr("sre.auto.d2c0a649180a") + missingNamespaces);
             }
             return String.join("；", parts);
         }

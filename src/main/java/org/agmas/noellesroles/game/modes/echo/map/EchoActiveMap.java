@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.map;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -26,31 +27,31 @@ public final class EchoActiveMap {
 
     private static Path file(Path worldRoot) throws IOException {
         Path root = worldRoot.toRealPath(), dir = root.resolve("echo_freight"), path = dir.resolve("active.json");
-        if (Files.isSymbolicLink(dir) || Files.isSymbolicLink(path)) throw new IOException("绑定路径不得包含符号链接");
+        if (Files.isSymbolicLink(dir) || Files.isSymbolicLink(path)) throw new IOException(SreI18n.tr("sre.auto.a25bd2247ac7"));
         return path;
     }
 
     public static Binding get(Path worldRoot) throws IOException {
         Path path = file(worldRoot);
         if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) return null;
-        if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) throw new IOException("绑定目标不是普通文件");
+        if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) throw new IOException(SreI18n.tr("sre.auto.9d91cbd8d743"));
         byte[] bytes;
         try (var input = Files.newInputStream(path)) { bytes = input.readNBytes(MAX_BYTES + 1); }
-        if (bytes.length > MAX_BYTES) throw new IOException("绑定文件超过4KiB");
+        if (bytes.length > MAX_BYTES) throw new IOException(SreI18n.tr("sre.auto.dd597816edcf"));
         String json = new String(bytes, StandardCharsets.UTF_8);
-        if (json.startsWith("\uFEFF")) throw new IOException("绑定文件含BOM");
+        if (json.startsWith("\uFEFF")) throw new IOException(SreI18n.tr("sre.auto.43e145a35156"));
         try {
             JsonObject object = GSON.fromJson(json, JsonObject.class);
-            if (object == null || !object.has("mapId")) throw new IOException("绑定缺少mapId");
+            if (object == null || !object.has("mapId")) throw new IOException(SreI18n.tr("sre.auto.500abc63fdce"));
             var id = object.get("mapId");
-            if (!id.isJsonPrimitive() || !id.getAsJsonPrimitive().isString()) throw new IOException("绑定mapId必须是字符串");
+            if (!id.isJsonPrimitive() || !id.getAsJsonPrimitive().isString()) throw new IOException(SreI18n.tr("sre.auto.e5fdb08688da"));
             String mapId = id.getAsString();
             EchoMapRepository.requireMapId(mapId);
             String boundBy = object.has("boundBy") && object.get("boundBy").isJsonPrimitive() ? object.get("boundBy").getAsString() : "";
             long boundAt = object.has("boundAt") && object.get("boundAt").isJsonPrimitive() && object.get("boundAt").getAsJsonPrimitive().isNumber()
                     ? object.get("boundAt").getAsLong() : 0L;
             return new Binding(mapId, boundBy, boundAt);
-        } catch (RuntimeException invalid) { throw new IOException("绑定文件无效: " + invalid.getMessage(), invalid); }
+        } catch (RuntimeException invalid) { throw new IOException(SreI18n.tr("sre.auto.fa18fac617fe") + invalid.getMessage(), invalid); }
     }
 
     /** 生效 mapId：有绑定用绑定，否则回退 Areas 地图名（调用方保证回退值可用）。 */

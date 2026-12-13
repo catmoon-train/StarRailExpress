@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.station.block;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.ChatFormatting;
@@ -68,7 +69,7 @@ public class HoloArmillaryBlock extends BaseEntityBlock {
                     SoundSource.BLOCKS, 0.8f, overdrive ? 1.3f : 1.0f);
             serverPlayer.displayClientMessage(
                     Component.literal("✦ [" + be.getLabel() + "] "
-                                    + (overdrive ? "已切换至高能超频运转模式" : "已恢复标准巡航运转"))
+                                    + (overdrive ? SreI18n.tr("sre.auto.639fa29d53dc") : SreI18n.tr("sre.auto.50471e949e60")))
                             .withStyle(overdrive ? ChatFormatting.AQUA : ChatFormatting.WHITE),
                     true);
             return InteractionResult.SUCCESS;

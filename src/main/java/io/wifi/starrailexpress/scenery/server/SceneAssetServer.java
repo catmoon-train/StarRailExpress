@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.scenery.server;
+import io.wifi.utils.SreI18n;
 
 import io.netty.buffer.Unpooled;
 import io.wifi.starrailexpress.SRE;
@@ -61,7 +62,7 @@ public final class SceneAssetServer {
     public static CompletableFuture<PublishResult> publish(ServerLevel level, String mapName, boolean force) {
         AreasWorldComponent areas = AreasWorldComponent.KEY.get(level);
         if (!areas.isSceneAreaConfigured()) {
-            return CompletableFuture.completedFuture(PublishResult.failure("当前地图未配置 sceneArea"));
+            return CompletableFuture.completedFuture(PublishResult.failure(SreI18n.tr("sre.auto.7e51205b5c30")));
         }
 
         State state = state(level);
@@ -73,7 +74,7 @@ public final class SceneAssetServer {
                 state.captureJob = null;
                 state.transientGeneration++;
             } else if (state.publishing || state.captureJob != null) {
-                return CompletableFuture.completedFuture(PublishResult.failure("场景资产正在发布"));
+                return CompletableFuture.completedFuture(PublishResult.failure(SreI18n.tr("sre.auto.7332f40fefef")));
             }
             state.publishing = true;
             state.publishStartedAt = System.currentTimeMillis();
@@ -164,14 +165,14 @@ public final class SceneAssetServer {
         AreasWorldComponent areas = AreasWorldComponent.KEY.get(level);
         if (!areas.isSceneAreaConfigured() || !SceneAssetCodec.isValidHash(areas.getSceneAssetHash())) {
             return CompletableFuture.completedFuture(
-                    new ValidateResult(false, false, "", "当前地图没有可校验的已发布场景资产"));
+                    new ValidateResult(false, false, "", SreI18n.tr("sre.auto.e32d317cafa3")));
         }
 
         State state = state(level);
         synchronized (state) {
             if (state.publishing || state.captureJob != null) {
                 return CompletableFuture.completedFuture(
-                        new ValidateResult(false, false, "", "另一个场景捕获任务正在运行"));
+                        new ValidateResult(false, false, "", SreI18n.tr("sre.auto.ad87352f247e")));
             }
         }
 
@@ -181,19 +182,19 @@ public final class SceneAssetServer {
             captureFuture = captureOverTicks(level, areas.getSceneArea());
         } catch (Exception e) {
             return CompletableFuture.completedFuture(
-                    new ValidateResult(false, false, "", "捕获场景失败: " + e.getMessage()));
+                    new ValidateResult(false, false, "", SreI18n.tr("sre.auto.438bfa740ec3") + e.getMessage()));
         }
         return captureFuture.thenApplyAsync(captured -> {
             try {
                 String currentHash = SceneAssetCodec.sha256(SceneAssetCodec.encode(captured));
                 boolean matches = publishedHash.equals(currentHash);
                 return new ValidateResult(true, matches, currentHash,
-                        matches ? "场景内容未变化" : "场景内容与已发布资产不同");
+                        matches ? SreI18n.tr("sre.auto.c0aae97bc97c") : SreI18n.tr("sre.auto.cc6f89d33cc4"));
             } catch (IOException e) {
-                return new ValidateResult(false, false, "", "校验失败: " + e.getMessage());
+                return new ValidateResult(false, false, "", SreI18n.tr("sre.auto.f202b568235c") + e.getMessage());
             }
         }).exceptionally(error -> new ValidateResult(false, false, "",
-                "校验失败: " + rootMessage(error))).thenApply(result -> {
+                SreI18n.tr("sre.auto.f202b568235c") + rootMessage(error))).thenApply(result -> {
             level.getServer().execute(() -> {
                 if (result.success() && result.matches()) {
                     state.dirty = false;
@@ -203,7 +204,7 @@ public final class SceneAssetServer {
                     state.transientGeneration++;
                 } else if (result.success()) {
                     state.dirty = true;
-                    state.dirtyReason = "完整校验发现内容变化";
+                    state.dirtyReason = SreI18n.tr("sre.auto.ffd1d47c4ade");
                 }
                 SceneAssetNetwork.sendManifestToAll(level);
             });
@@ -261,7 +262,7 @@ public final class SceneAssetServer {
         state.size = SceneAssetCodec.isValidHash(state.hash) ? fileSize(assetPath(level, state.hash)) : 0L;
         state.dirty = !SceneAssetCodec.isValidHash(state.hash)
                 || !Files.isRegularFile(assetPath(level, state.hash));
-        state.dirtyReason = state.dirty ? "已发布场景资产缺失" : "";
+        state.dirtyReason = state.dirty ? SreI18n.tr("sre.auto.273ecb73b544") : "";
         state.publishing = false;
         state.transientHash = "";
         state.transientBytes = null;
@@ -272,7 +273,7 @@ public final class SceneAssetServer {
     public static void invalidate(ServerLevel level, String reason) {
         State state = state(level);
         state.dirty = true;
-        state.dirtyReason = reason == null || reason.isBlank() ? "手动失效" : reason;
+        state.dirtyReason = reason == null || reason.isBlank() ? SreI18n.tr("sre.auto.b1b26ca7f113") : reason;
         state.transientHash = "";
         state.transientBytes = null;
         state.transientGeneration++;
@@ -284,7 +285,7 @@ public final class SceneAssetServer {
             return;
         }
         if (areas.isSceneAreaConfigured() && areas.getSceneArea().contains(pos.getCenter())) {
-            invalidate(level, "场景区域方块发生变化");
+            invalidate(level, SreI18n.tr("sre.auto.cd4225591715"));
         }
     }
 
@@ -457,10 +458,10 @@ public final class SceneAssetServer {
             CompletableFuture<PublishResult> resultFuture) {
         state.publishing = false;
         state.dirty = true;
-        state.dirtyReason = "发布失败";
+        state.dirtyReason = SreI18n.tr("sre.auto.250688d7c9bd");
         String message = rootMessage(error);
         SRE.LOGGER.error("[ScenePublish] failed map={} reason={}", mapName, message, error);
-        resultFuture.complete(PublishResult.failure("发布场景资产失败: " + message));
+        resultFuture.complete(PublishResult.failure(SreI18n.tr("sre.auto.556763661d7b") + message));
     }
 
     private record EncodedAsset(String hash, long size, Path path) {

@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.map;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.*;
 import org.agmas.noellesroles.game.modes.echo.rules.EchoRosterPolicy;
@@ -14,7 +15,7 @@ public final class EchoMapDraft {
     private JsonObject root;
     private long revision;
     public EchoMapDraft(EchoMapConfig source) throws IOException {
-        if(!source.coordinateSpace().equals("template")) throw new IOException("编辑草稿必须使用模板坐标");
+        if(!source.coordinateSpace().equals("template")) throw new IOException(SreI18n.tr("sre.auto.3e7b7bf9f308"));
         EchoMapRepository.requireMapId(source.mapId()); root=GSON.toJsonTree(source).getAsJsonObject();
     }
     public static EchoMapDraft empty(String mapId) throws IOException {
@@ -35,10 +36,10 @@ public final class EchoMapDraft {
     }
     private static JsonObject vec(EchoMapConfig.Vec p) { return GSON.toJsonTree(p).getAsJsonObject(); }
     private static JsonObject spawn(EchoMapConfig.Vec p,float yaw,float pitch) { return GSON.toJsonTree(new EchoMapConfig.Spawn(p.x(),p.y(),p.z(),yaw,pitch)).getAsJsonObject(); }
-    private static void id(String id) { if(id==null || !id.matches("[a-z0-9_-]{1,64}")) throw new IllegalArgumentException("点位id必须是1–64位小写字母、数字、下划线或连字符"); }
+    private static void id(String id) { if(id==null || !id.matches("[a-z0-9_-]{1,64}")) throw new IllegalArgumentException(SreI18n.tr("sre.auto.ccc32ff2cf3d")); }
     private static JsonObject entry(JsonArray array,String id) {
         for(var element:array) if(element.getAsJsonObject().get("id").getAsString().equals(id)) return element.getAsJsonObject();
-        if(array.size()>=128) throw new IllegalArgumentException("点位数组超过128项");
+        if(array.size()>=128) throw new IllegalArgumentException(SreI18n.tr("sre.auto.aab197592811"));
         var next=new JsonObject(); next.addProperty("id",id); array.add(next); return next;
     }
     private static void putSpawn(JsonObject tree,String field,String id,JsonObject value) {
@@ -48,15 +49,15 @@ public final class EchoMapDraft {
             // 留空 = 追加到队尾（界面提示「下一个下标」就是当前长度）
             index=array.size();
         } else {
-            try { index=Integer.parseInt(id.trim()); } catch(NumberFormatException invalid) { throw new IllegalArgumentException("出生点id必须是0起的连续下标"); }
+            try { index=Integer.parseInt(id.trim()); } catch(NumberFormatException invalid) { throw new IllegalArgumentException(SreI18n.tr("sre.auto.e6a3e3c0fae0")); }
         }
         if(index<0 || index>array.size() || index>=128)
-            throw new IllegalArgumentException("出生点下标越界：当前已有"+array.size()+"个，新点请填"+array.size()+"或留空追加");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.1585710a20c3")+array.size()+SreI18n.tr("sre.auto.7efa5ca464f3")+array.size()+SreI18n.tr("sre.auto.4d4395e7df80"));
         if(index==array.size()) array.add(value); else array.set(index,value);
     }
     public void mark(String kind,String id,EchoMapConfig.Vec point,float yaw,float pitch,int minPlayers) throws IOException {
-        if(!KINDS.contains(kind)) throw new IllegalArgumentException("未知点位kind: "+kind);
-        if(minPlayers<EchoRosterPolicy.MIN_PLAYERS || minPlayers>EchoRosterPolicy.MAX_PLAYERS) throw new IllegalArgumentException("minPlayers必须为6–32");
+        if(!KINDS.contains(kind)) throw new IllegalArgumentException(SreI18n.tr("sre.auto.02ec2b98d445")+kind);
+        if(minPlayers<EchoRosterPolicy.MIN_PLAYERS || minPlayers>EchoRosterPolicy.MAX_PLAYERS) throw new IllegalArgumentException(SreI18n.tr("sre.auto.3055cc223f7d"));
         // 出生点允许留空（自动追加）；其余类型必须给 id
         if(!kind.endsWith("_spawn")) id(id);
         update(tree -> {
@@ -80,7 +81,7 @@ public final class EchoMapDraft {
                     String field=switch(kind) {
                         case "beacon_open","beacon_core" -> "beacons"; case "crystal" -> "crystalNodes"; case "altar" -> "altars";
                         case "supply","black_market" -> "supplyCrates"; case "black_node" -> "blackCrystalNodes"; case "black_dropoff" -> "blackDropoffs";
-                        default -> throw new IllegalArgumentException("未知点位kind");
+                        default -> throw new IllegalArgumentException(SreI18n.tr("sre.auto.f409551d9be2"));
                     };
                     var e=entry(tree.getAsJsonArray(field),id); e.add("pos",vec(point));
                     if(kind.startsWith("beacon_")) { e.addProperty("region",kind.equals("beacon_core")?"core":"open"); e.addProperty("minPlayers",minPlayers); }
@@ -93,9 +94,9 @@ public final class EchoMapDraft {
         });
     }
     public void volume(String kind,String id,EchoMapConfig.Box volume) throws IOException {
-        if(!VOLUMES.contains(kind)) throw new IllegalArgumentException("未知区域kind: "+kind);
-        if(!volume.integral() || volume.volume()>1_000_000) throw new IllegalArgumentException("区域必须为整数半开框，且体积不超过100万");
-        if((kind.equals("core_door") || kind.equals("evacuation_door")) && volume.volume()>1024) throw new IllegalArgumentException("门体体积超过1024");
+        if(!VOLUMES.contains(kind)) throw new IllegalArgumentException(SreI18n.tr("sre.auto.2e13fce03d62")+kind);
+        if(!volume.integral() || volume.volume()>1_000_000) throw new IllegalArgumentException(SreI18n.tr("sre.auto.f0cd4c968d0c"));
+        if((kind.equals("core_door") || kind.equals("evacuation_door")) && volume.volume()>1024) throw new IllegalArgumentException(SreI18n.tr("sre.auto.bd9881c7aba1"));
         update(tree -> {
             var value=GSON.toJsonTree(volume);
             switch(kind) {
@@ -105,20 +106,20 @@ public final class EchoMapDraft {
                 case "core_door" -> {
                     JsonObject door=null;
                     for(var e:tree.getAsJsonObject("coreGate").getAsJsonArray("doors")) if(e.getAsJsonObject().get("id").getAsString().equals(id)) door=e.getAsJsonObject();
-                    if(door==null) throw new IllegalArgumentException("请先mark core_control，设置同id控制点");
+                    if(door==null) throw new IllegalArgumentException(SreI18n.tr("sre.auto.446f4a02f957"));
                     door.add("volume",value);
                 }
-                default -> throw new IllegalArgumentException("未知区域kind");
+                default -> throw new IllegalArgumentException(SreI18n.tr("sre.auto.f45ad29b80a3"));
             }
         });
     }
     public void remove(String field,String id) throws IOException {
-        if(!List.of("carrierSpawns","interceptorSpawns","brokerSpawns","beacons","crystalNodes","altars","supplyCrates","blackCrystalNodes","blackDropoffs","doors").contains(field)) throw new IllegalArgumentException("只能删除列表内点位");
+        if(!List.of("carrierSpawns","interceptorSpawns","brokerSpawns","beacons","crystalNodes","altars","supplyCrates","blackCrystalNodes","blackDropoffs","doors").contains(field)) throw new IllegalArgumentException(SreI18n.tr("sre.auto.bc7b2d9f1449"));
         update(tree -> {
             var array=field.equals("doors")?tree.getAsJsonObject("coreGate").getAsJsonArray(field):tree.getAsJsonArray(field);
             boolean found=false;
             for(int i=array.size()-1;i>=0;i--) if(field.endsWith("Spawns")?Integer.toString(i).equals(id):array.get(i).getAsJsonObject().get("id").getAsString().equals(id)) { array.remove(i); found=true; }
-            if(!found) throw new IllegalArgumentException("不存在该点位");
+            if(!found) throw new IllegalArgumentException(SreI18n.tr("sre.auto.0a5e269fa99c"));
         });
     }
 
@@ -133,7 +134,7 @@ public final class EchoMapDraft {
             case "supply","black_market" -> "supplyCrates"; case "black_node" -> "blackCrystalNodes"; case "black_dropoff" -> "blackDropoffs";
             case "core_control" -> "doors";
             case "carrier_spawn" -> "carrierSpawns"; case "interceptor_spawn" -> "interceptorSpawns"; case "broker_spawn" -> "brokerSpawns";
-            default -> throw new IllegalArgumentException("未知点位kind");
+            default -> throw new IllegalArgumentException(SreI18n.tr("sre.auto.f409551d9be2"));
         };
     }
 
@@ -144,7 +145,7 @@ public final class EchoMapDraft {
 
     /** 某 kind 的全部点位（模板坐标，文件顺序）；单例类型最多一条。 */
     public List<PointInfo> points(String kind) {
-        if(!KINDS.contains(kind)) throw new IllegalArgumentException("未知点位kind: "+kind);
+        if(!KINDS.contains(kind)) throw new IllegalArgumentException(SreI18n.tr("sre.auto.02ec2b98d445")+kind);
         var out=new ArrayList<PointInfo>();
         var gate=root.getAsJsonObject("coreGate"); var evacuation=root.getAsJsonObject("evacuation");
         switch(kind) {
@@ -188,14 +189,14 @@ public final class EchoMapDraft {
      * 出生点不能改名（id 是下标）；人数档只对信标 / 晶簇 / 物资箱有效。
      */
     public void meta(String kind,String oldId,String newId,Integer minPlayers,EchoMapConfig.Vec move) throws IOException {
-        if(!KINDS.contains(kind)) throw new IllegalArgumentException("未知点位kind: "+kind);
+        if(!KINDS.contains(kind)) throw new IllegalArgumentException(SreI18n.tr("sre.auto.02ec2b98d445")+kind);
         id(oldId);
         String target=newId==null||newId.isBlank()?oldId:newId.trim();
         if(!target.equals(oldId)) id(target);
         boolean spawn=kind.endsWith("_spawn");
         if(spawn) {
-            if(!target.equals(oldId)) throw new IllegalArgumentException("出生点id是下标，不能改名；删除后重新标记即可");
-            if(minPlayers!=null) throw new IllegalArgumentException("出生点没有人数档");
+            if(!target.equals(oldId)) throw new IllegalArgumentException(SreI18n.tr("sre.auto.a532dfc4b1a8"));
+            if(minPlayers!=null) throw new IllegalArgumentException(SreI18n.tr("sre.auto.72eff3993855"));
         }
         update(tree -> {
             JsonObject gate=tree.getAsJsonObject("coreGate"),evacuation=tree.getAsJsonObject("evacuation");
@@ -216,10 +217,10 @@ public final class EchoMapDraft {
                 case "evacuation_safe" -> { if(move!=null) setPos(evacuation.getAsJsonObject("outsideSafe"),move); }
                 case "drop_anchor" -> { if(move!=null) setPos(evacuation.getAsJsonObject("exitDropAnchor"),move); }
                 case "carrier_spawn","interceptor_spawn","broker_spawn" -> {
-                    if(move==null) throw new IllegalArgumentException("出生点只能改坐标：请填写X/Y/Z");
+                    if(move==null) throw new IllegalArgumentException(SreI18n.tr("sre.auto.eaf82bdc5185"));
                     var array=tree.getAsJsonArray(fieldOf(kind));
                     int index=Integer.parseInt(oldId);
-                    if(index<0 || index>=array.size()) throw new IllegalArgumentException("不存在该出生点");
+                    if(index<0 || index>=array.size()) throw new IllegalArgumentException(SreI18n.tr("sre.auto.b3d35096f831"));
                     var element=array.get(index).getAsJsonObject();
                     array.set(index,spawn(move,element.get("yaw").getAsFloat(),element.get("pitch").getAsFloat()));
                 }
@@ -228,15 +229,15 @@ public final class EchoMapDraft {
                     var array=field.equals("doors")?gate.getAsJsonArray(field):tree.getAsJsonArray(field);
                     JsonObject found=null;
                     for(var element:array) { var e=element.getAsJsonObject(); if(e.get("id").getAsString().equals(oldId)) found=e; }
-                    if(found==null) throw new IllegalArgumentException("不存在该点位");
+                    if(found==null) throw new IllegalArgumentException(SreI18n.tr("sre.auto.0a5e269fa99c"));
                     if(!target.equals(oldId)) {
                         for(var element:array) if(element.getAsJsonObject().get("id").getAsString().equals(target))
-                            throw new IllegalArgumentException("目标id已存在");
+                            throw new IllegalArgumentException(SreI18n.tr("sre.auto.650b59f14b31"));
                         found.addProperty("id",target);
                     }
                     if(minPlayers!=null) {
-                        if(!hasPlayers(kind)) throw new IllegalArgumentException("该类型没有人数档");
-                        if(minPlayers<EchoRosterPolicy.MIN_PLAYERS || minPlayers>EchoRosterPolicy.MAX_PLAYERS) throw new IllegalArgumentException("minPlayers必须为6–32");
+                        if(!hasPlayers(kind)) throw new IllegalArgumentException(SreI18n.tr("sre.auto.17d1f9e2624e"));
+                        if(minPlayers<EchoRosterPolicy.MIN_PLAYERS || minPlayers>EchoRosterPolicy.MAX_PLAYERS) throw new IllegalArgumentException(SreI18n.tr("sre.auto.3055cc223f7d"));
                         found.addProperty("minPlayers",minPlayers);
                     }
                     if(move!=null) setPos(found.has("controlPos")?found.getAsJsonObject("controlPos"):found.getAsJsonObject("pos"),move);

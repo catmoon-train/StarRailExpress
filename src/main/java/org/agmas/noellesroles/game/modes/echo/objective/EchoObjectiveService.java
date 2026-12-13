@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.objective;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.data.RoleData;
@@ -165,12 +166,12 @@ public final class EchoObjectiveService {
     }
     private void target(Kind kind,String id,EchoMapConfig.Vec p) {
         Target target=new Target(kind.name()+":"+id,kind,id,EchoGateService.vec(p));
-        if(targets.putIfAbsent(BlockPos.containing(target.pos()),target)!=null) throw new IllegalArgumentException("目标交互方块重叠: "+id);
+        if(targets.putIfAbsent(BlockPos.containing(target.pos()),target)!=null) throw new IllegalArgumentException(SreI18n.tr("sre.auto.b810bd747b96")+id);
         handles.put(target.handle(),target);
     }
     private EchoRoleData data(ServerPlayer player) {
         EchoRoleData data=RoleData.getNullable(EchoRoleData.class,player);
-        if(data==null || !match.id().equals(data.matchId())) throw new IllegalStateException("模式私有数据失配");
+        if(data==null || !match.id().equals(data.matchId())) throw new IllegalStateException(SreI18n.tr("sre.auto.9ff338efadd3"));
         return data;
     }
     private boolean carrier(ServerPlayer player) { return match.faction(player.getUUID())==EchoFaction.CARRIER; }
@@ -370,7 +371,7 @@ public final class EchoObjectiveService {
                     // 已启动或已满料一律拒绝：不能因为投影慢一帧就把多余晶体塞进去。
                     if(beacon.active() || !beacon.canSubmit()) throw new IllegalStateException("BEACON_FULL");
                     UUID crystal=data.cargo().getFirst(); removeCargo(player,crystal,Location.consumed());
-                    if(!beacon.submit()) throw new IllegalStateException("信标提交计划失效");
+                    if(!beacon.submit()) throw new IllegalStateException(SreI18n.tr("sre.auto.c86fb2b14852"));
                     resources.remove(crystal); match.recordDelivery(player.getUUID());
                     reward(player,PackQuality.RARE,"submit:"+player.getUUID()+":"+target.id());
                     match.economy().award(player,org.agmas.noellesroles.game.modes.echo.economy.EchoEconomy.Source.SUBMIT,target.id());
@@ -506,7 +507,7 @@ public final class EchoObjectiveService {
     private void removeCargo(ServerPlayer player,UUID instance,Location destination) { removeCargo(player.getUUID(),instance,destination); }
     private void removeCargo(UUID owner,UUID instance,Location destination) {
         List<UUID> cargo=match.cargo(owner).items(); int index=cargo.indexOf(instance);
-        if(index<0) throw new IllegalStateException("货物所有权不符");
+        if(index<0) throw new IllegalStateException(SreI18n.tr("sre.auto.800cca3e989d"));
         List<EchoResourceLedger.Move> moves=new ArrayList<>();
         moves.add(new EchoResourceLedger.Move(instance,Location.cargo(owner,index),destination));
         for(int n=index+1;n<cargo.size();n++) moves.add(new EchoResourceLedger.Move(cargo.get(n),Location.cargo(owner,n),Location.cargo(owner,n-1)));
@@ -557,7 +558,7 @@ public final class EchoObjectiveService {
         ledger.register(match.id(),instance,Location.ground(drop.get().dropId()));
         match.bags().registerKey(instance);
         resources.put(instance,new Resource(EchoDropService.Kind.KEY,match.matchTick()+rules.signals().keyIntervalTicks()));
-        if(!keys.occupy(altar,instance)) throw new IllegalStateException("祭坛占位冲突");
+        if(!keys.occupy(altar,instance)) throw new IllegalStateException(SreI18n.tr("sre.auto.740dbf62152f"));
         return true;
     }
     private void recycle(EchoDropService.Drop drop) {
@@ -604,8 +605,8 @@ public final class EchoObjectiveService {
             long entered=dwell.computeIfAbsent(uuid,k -> match.matchTick());
             if(match.matchTick()-entered>=rules.gate().evacuationDwellTicks()) {
                 actions.cancel(uuid);
-                while(!data(player).cargo().isEmpty()) if(!dropCarried(player,false,EchoGateService.vec(map.evacuation().exitDropAnchor()))) throw new IllegalStateException("撤离货物掉落失败");
-                if(data(player).key()!=null && !dropCarried(player,true,EchoGateService.vec(map.evacuation().exitDropAnchor()))) throw new IllegalStateException("撤离钥匙掉落失败");
+                while(!data(player).cargo().isEmpty()) if(!dropCarried(player,false,EchoGateService.vec(map.evacuation().exitDropAnchor()))) throw new IllegalStateException(SreI18n.tr("sre.auto.a4da724fd8a9"));
+                if(data(player).key()!=null && !dropCarried(player,true,EchoGateService.vec(map.evacuation().exitDropAnchor()))) throw new IllegalStateException(SreI18n.tr("sre.auto.43483a14026e"));
                 match.markEscaped(uuid); dwell.remove(uuid);
                 var speed=player.getAttribute(Attributes.MOVEMENT_SPEED); if(speed!=null) speed.removeModifier(CARGO_SPEED);
                 player.setGameMode(GameType.SPECTATOR); GameUtilsBridge.spectator(player);

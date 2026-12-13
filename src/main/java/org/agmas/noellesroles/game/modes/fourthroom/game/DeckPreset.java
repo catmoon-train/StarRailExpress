@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.game.modes.fourthroom.game;
+import io.wifi.utils.SreI18n;
 
 import org.agmas.noellesroles.game.modes.fourthroom.card.BasicCard;
 import org.agmas.noellesroles.game.modes.fourthroom.card.CardInstance;
@@ -28,7 +29,7 @@ public enum DeckPreset {
     /**
      * 标准牌组 - 默认平衡配置
      */
-    STANDARD("standard", "标准牌组") {
+    STANDARD("standard", SreI18n.tr("sre.auto.eca584a09628")) {
         @Override
         public List<CardInstance> createDeck() {
             List<CardInstance> deck = new ArrayList<>();
@@ -66,7 +67,7 @@ public enum DeckPreset {
     /**
      * 激进牌组 - 更多攻击性卡牌
      */
-    AGGRESSIVE("aggressive", "激进牌组") {
+    AGGRESSIVE("aggressive", SreI18n.tr("sre.auto.cc1beff73fbd")) {
         @Override
         public List<CardInstance> createDeck() {
             List<CardInstance> deck = new ArrayList<>();
@@ -116,7 +117,7 @@ public enum DeckPreset {
     /**
      * 防御牌组 - 更多生存和控场卡牌
      */
-    DEFENSIVE("defensive", "防御牌组") {
+    DEFENSIVE("defensive", SreI18n.tr("sre.auto.70f242a2c521")) {
         @Override
         public List<CardInstance> createDeck() {
             List<CardInstance> deck = new ArrayList<>();
@@ -155,7 +156,7 @@ public enum DeckPreset {
     /**
      * 混乱牌组 - 完全随机化，每次游戏不同
      */
-    CHAOS("chaos", "混乱牌组") {
+    CHAOS("chaos", SreI18n.tr("sre.auto.167f954430e7")) {
         @Override
         public List<CardInstance> createDeck() {
             // 混沌模式使用标准牌组但会在初始化时额外打乱

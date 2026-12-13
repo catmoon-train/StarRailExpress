@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.client.command;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.brigadier.CommandDispatcher;
 import io.wifi.starrailexpress.SREClientConfig;
@@ -61,7 +62,7 @@ public final class CinematicDemoClientCommand {
     private static int startTour(FabricClientCommandSource source) {
         ensureEnabledWithHint(source);
         CinematicFeelClient.startDemoTour();
-        source.sendFeedback(Component.literal("已启动 4 秒巡礼；另可用 /sre_cinematic settlement | blackout | otherworld | gun 预览高阶演出")
+        source.sendFeedback(Component.literal(SreI18n.tr("sre.auto.597a2dbcb2a6"))
                 .withStyle(ChatFormatting.GOLD));
         return 1;
     }
@@ -71,9 +72,9 @@ public final class CinematicDemoClientCommand {
         cfg.cinematicFeel = !cfg.cinematicFeel;
         SREClientConfig.HANDLER.save();
         if (cfg.cinematicFeel) {
-            source.sendFeedback(Component.literal("电影感表现增强：已开启").withStyle(ChatFormatting.GREEN));
+            source.sendFeedback(Component.literal(SreI18n.tr("sre.auto.3a6682451790")).withStyle(ChatFormatting.GREEN));
         } else {
-            source.sendFeedback(Component.literal("电影感表现增强：已关闭（已恢复原版反馈，便于A/B对比）")
+            source.sendFeedback(Component.literal(SreI18n.tr("sre.auto.aed4c8eec343"))
                     .withStyle(ChatFormatting.YELLOW));
         }
         return 1;
@@ -85,7 +86,7 @@ public final class CinematicDemoClientCommand {
         if (mc.player != null && mc.level != null) {
             CinematicFeelClient.triggerLanding(mc.player, mc.level, 0.95f, true);
         }
-        source.sendFeedback(Component.literal("已预览：高处落地缓冲与尘埃").withStyle(ChatFormatting.AQUA));
+        source.sendFeedback(Component.literal(SreI18n.tr("sre.auto.6549afa592b1")).withStyle(ChatFormatting.AQUA));
         return 1;
     }
 
@@ -96,7 +97,7 @@ public final class CinematicDemoClientCommand {
             mc.player.swing(InteractionHand.MAIN_HAND);
         }
         CinematicFeelClient.onMeleeHit(null);
-        source.sendFeedback(Component.literal("已预览：近战 45ms 顿帧 + 血雾重击").withStyle(ChatFormatting.RED));
+        source.sendFeedback(Component.literal(SreI18n.tr("sre.auto.9ffe9a2eab07")).withStyle(ChatFormatting.RED));
         return 1;
     }
 
@@ -106,28 +107,28 @@ public final class CinematicDemoClientCommand {
         if (mc.player != null) {
             CinematicFeelClient.onGunFire(mc.player);
         }
-        source.sendFeedback(Component.literal("已预览：开枪瞬时脉冲、残烟与 15 级枪口瞬态动态点光源").withStyle(ChatFormatting.AQUA));
+        source.sendFeedback(Component.literal(SreI18n.tr("sre.auto.f6c3d27d8011")).withStyle(ChatFormatting.AQUA));
         return 1;
     }
 
     private static int previewKill(FabricClientCommandSource source) {
         ensureEnabledWithHint(source);
         CinematicFeelClient.onKillConfirmed(0.95f);
-        source.sendFeedback(Component.literal("已预览：处决斜向刀光与深绯红暗角").withStyle(ChatFormatting.DARK_RED));
+        source.sendFeedback(Component.literal(SreI18n.tr("sre.auto.52771aea92a0")).withStyle(ChatFormatting.DARK_RED));
         return 1;
     }
 
     private static int previewFinisher(FabricClientCommandSource source) {
         ensureEnabledWithHint(source);
         CinematicFeelClient.onRoundFinishing();
-        source.sendFeedback(Component.literal("已预览：终局绝杀宽银幕推镜").withStyle(ChatFormatting.GOLD));
+        source.sendFeedback(Component.literal(SreI18n.tr("sre.auto.b4c41d76fb62")).withStyle(ChatFormatting.GOLD));
         return 1;
     }
 
     private static int previewBlackout(FabricClientCommandSource source) {
         ensureEnabledWithHint(source);
         BlackoutCinematicClient.triggerPreview(160);
-        source.sendFeedback(Component.literal("已预览 8 秒【停电】演出：双段跳闸闪烁 + 电火花 + 应急红灯呼吸动态微光")
+        source.sendFeedback(Component.literal(SreI18n.tr("sre.auto.a72e080e7a65"))
                 .withStyle(ChatFormatting.RED));
         return 1;
     }
@@ -135,7 +136,7 @@ public final class CinematicDemoClientCommand {
     private static int previewOtherworld(FabricClientCommandSource source) {
         ensureEnabledWithHint(source);
         SackGhostRealmFx.triggerPreview(90);
-        source.sendFeedback(Component.literal("已预览 4.5 秒【里世界】演出：径向空间撕裂波纹进场 + OpenAL 低通闷音 + 坍缩退出")
+        source.sendFeedback(Component.literal(SreI18n.tr("sre.auto.648859dceae3"))
                 .withStyle(ChatFormatting.DARK_PURPLE));
         return 1;
     }
@@ -143,7 +144,7 @@ public final class CinematicDemoClientCommand {
     private static int previewJoin(FabricClientCommandSource source) {
         ensureEnabledWithHint(source);
         net.exmo.sre.loading.WorldJoinProgressHud.triggerPreview();
-        source.sendFeedback(Component.literal("已预览：顶部悬浮星轨进服进度条").withStyle(ChatFormatting.GOLD));
+        source.sendFeedback(Component.literal(SreI18n.tr("sre.auto.29df2af6d3f2")).withStyle(ChatFormatting.GOLD));
         return 1;
     }
 
@@ -155,7 +156,7 @@ public final class CinematicDemoClientCommand {
 
     private static int previewSettlement(FabricClientCommandSource source, boolean killerMvp) {
         SettlementClient.startLocalPreview(killerMvp);
-        source.sendFeedback(Component.literal("已启动重做后的【午夜列车暗场聚光灯结算舞台】预览（长按 Enter 可提前退出）")
+        source.sendFeedback(Component.literal(SreI18n.tr("sre.auto.aaa8d9b763d8"))
                 .withStyle(ChatFormatting.GOLD));
         return 1;
     }
@@ -165,7 +166,7 @@ public final class CinematicDemoClientCommand {
         if (!cfg.cinematicFeel) {
             cfg.cinematicFeel = true;
             SREClientConfig.HANDLER.save();
-            source.sendFeedback(Component.literal("已自动开启电影感表现增强以便预览").withStyle(ChatFormatting.GRAY));
+            source.sendFeedback(Component.literal(SreI18n.tr("sre.auto.275ed584b6c0")).withStyle(ChatFormatting.GRAY));
         }
     }
 }

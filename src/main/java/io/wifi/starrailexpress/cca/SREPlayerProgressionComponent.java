@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.cca;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.*;
 import com.google.gson.reflect.TypeToken;
@@ -309,7 +310,7 @@ public class SREPlayerProgressionComponent implements AutoSyncedComponent, Serve
 
     public void onRoundQuestFinished(String questName) {
         incrementQuest(ObjectiveType.COMPLETE_ROUND_QUEST, null, 1);
-        grantExperience(20, "完成列车任务");
+        grantExperience(20, SreI18n.tr("sre.auto.2d4084bd210c"));
         maybeGrantQuestRewards();
         if (questName != null && !questName.isBlank()) {
             incrementQuest(ObjectiveType.COMPLETE_SPECIFIC_QUEST, questName, 1);
@@ -318,22 +319,22 @@ public class SREPlayerProgressionComponent implements AutoSyncedComponent, Serve
 
     public void onPlayerKill() {
         incrementQuest(ObjectiveType.KILL_PLAYER, null, 1);
-        grantExperience(15, "成功击杀");
+        grantExperience(15, SreI18n.tr("sre.auto.db636817015c"));
         maybeGrantQuestRewards();
     }
 
     public void onPlayerKillDifferentTeam() {
         incrementQuest(ObjectiveType.KILL_PLAYER_DIFFERENT_TEAM, null, 1);
-        grantExperience(50, "成功击杀不同阵营的玩家");
+        grantExperience(50, SreI18n.tr("sre.auto.bb20f709b7bc"));
         maybeGrantQuestRewards();
     }
 
     public void onRoundSettled(SRERole role, boolean isWinner) {
         incrementQuest(ObjectiveType.PLAY_MATCH, null, 1);
-        grantExperience(25, "完成一局游戏");
+        grantExperience(25, SreI18n.tr("sre.auto.c3a3a109f8ca"));
         if (isWinner) {
             incrementQuest(ObjectiveType.WIN_MATCH, null, 1);
-            grantExperience(60, "获得胜利");
+            grantExperience(60, SreI18n.tr("sre.auto.3abe2870df8e"));
         }
         if (role != null) {
             FactionCardType matchedCard = FactionCardType.fromRole(role);
@@ -547,7 +548,7 @@ public class SREPlayerProgressionComponent implements AutoSyncedComponent, Serve
         this.experience = 0;
         this.totalExperience = 0;
         this.rewardedLevelMilestones.clear();
-        grantExperience(Math.max(0, totalExperience), "控制台设定");
+        grantExperience(Math.max(0, totalExperience), SreI18n.tr("sre.auto.930d394fd744"));
         markChanged(SYNC_DIRTY_PROGRESS);
     }
 
@@ -1281,7 +1282,7 @@ public class SREPlayerProgressionComponent implements AutoSyncedComponent, Serve
         try (Reader reader = Files.newBufferedReader(LOCAL_TASK_CONFIG_PATH, StandardCharsets.UTF_8)) {
             JsonElement root = JsonParser.parseReader(reader);
             if (!root.isJsonObject()) {
-                throw new IllegalStateException("任务模板 JSON 根节点不是对象");
+                throw new IllegalStateException(SreI18n.tr("sre.auto.378820c1ad64"));
             }
             JsonObject json = root.getAsJsonObject();
             JsonArray daily = json.has("daily") && json.get("daily").isJsonArray()
@@ -1600,7 +1601,7 @@ public class SREPlayerProgressionComponent implements AutoSyncedComponent, Serve
         }
 
         public static PassQuest createUnknown(String id, int progress, boolean rewarded) {
-            return new PassQuest(id, "未知任务", "任务数据不可用", ObjectiveType.PLAY_MATCH, null,
+            return new PassQuest(id, SreI18n.tr("sre.auto.e03c15285593"), SreI18n.tr("sre.auto.46f014a32d7f"), ObjectiveType.PLAY_MATCH, null,
                     clampProgress(progress), 1, 0, 0, 0, FactionCardType.NONE, rewarded, QuestCategory.DAILY);
         }
 
@@ -1660,118 +1661,118 @@ public class SREPlayerProgressionComponent implements AutoSyncedComponent, Serve
 
         // ========== 内置每日回退模板（当本地 JSON 不可用时使用）==========
         private static final List<QuestTemplate> DEFAULT_DAILY_POOL = List.of(
-                new QuestTemplate("play_match", "值乘签到", "完成 1 局游戏",
+                new QuestTemplate("play_match", SreI18n.tr("sre.auto.f88c6e1eac40"), SreI18n.tr("sre.auto.c02c67d905d7"),
                         ObjectiveType.PLAY_MATCH, null, 1, 60, 35, 0, FactionCardType.NONE, 1, QuestCategory.DAILY),
-                new QuestTemplate("play_match_2", "双轨见闻", "完成 2 局游戏",
+                new QuestTemplate("play_match_2", SreI18n.tr("sre.auto.876870ff61a1"), SreI18n.tr("sre.auto.55eb6841a706"),
                         ObjectiveType.PLAY_MATCH, null, 2, 110, 55, 0, FactionCardType.NONE, 2, QuestCategory.DAILY),
-                new QuestTemplate("win_match", "列车头号乘客", "赢下 1 局游戏",
+                new QuestTemplate("win_match", SreI18n.tr("sre.auto.e8e38a56ae9b"), SreI18n.tr("sre.auto.7cf1185bc5ef"),
                         ObjectiveType.WIN_MATCH, null, 1, 120, 60, 1, FactionCardType.NONE, 3, QuestCategory.DAILY),
-                new QuestTemplate("win_match_2", "胜负手", "赢下 2 局游戏",
+                new QuestTemplate("win_match_2", SreI18n.tr("sre.auto.9198d104bfbb"), SreI18n.tr("sre.auto.2aaf680018c3"),
                         ObjectiveType.WIN_MATCH, null, 2, 220, 100, 1, FactionCardType.NONE, 4, QuestCategory.DAILY),
-                new QuestTemplate("kill_player", "致命时刻", "击杀 1 名玩家",
+                new QuestTemplate("kill_player", SreI18n.tr("sre.auto.affb0d1c6add"), SreI18n.tr("sre.auto.38ed9bc33c97"),
                         ObjectiveType.KILL_PLAYER, null, 1, 90, 45, 0, FactionCardType.NONE, 5, QuestCategory.DAILY),
-                new QuestTemplate("kill_player_diff_1", "精准猎杀", "击杀 1 名不同阵营玩家",
+                new QuestTemplate("kill_player_diff_1", SreI18n.tr("sre.auto.71d400bee63d"), SreI18n.tr("sre.auto.8cfd8c8c72f9"),
                         ObjectiveType.KILL_PLAYER_DIFFERENT_TEAM, null, 1, 95, 50, 0, FactionCardType.NONE, 6,
                         QuestCategory.DAILY),
-                new QuestTemplate("kill_player_diff_2", "双重打击", "击杀 2 名不同阵营玩家",
+                new QuestTemplate("kill_player_diff_2", SreI18n.tr("sre.auto.3505a8d7c9f1"), SreI18n.tr("sre.auto.3ab9a4a1bc43"),
                         ObjectiveType.KILL_PLAYER_DIFFERENT_TEAM, null, 2, 165, 90, 0, FactionCardType.NONE, 7,
                         QuestCategory.DAILY),
-                new QuestTemplate("kill_player_diff_3", "三连猎手", "击杀 3 名不同阵营玩家",
+                new QuestTemplate("kill_player_diff_3", SreI18n.tr("sre.auto.1244c651110a"), SreI18n.tr("sre.auto.9c84cf8123b5"),
                         ObjectiveType.KILL_PLAYER_DIFFERENT_TEAM, null, 3, 245, 130, 1, FactionCardType.NONE, 8,
                         QuestCategory.DAILY),
-                new QuestTemplate("finish_round_quest_2", "情绪管理专家", "完成 2 个局内任务",
+                new QuestTemplate("finish_round_quest_2", SreI18n.tr("sre.auto.e7d6e0a26299"), SreI18n.tr("sre.auto.060b84ac9d69"),
                         ObjectiveType.COMPLETE_ROUND_QUEST, null, 2, 80, 40, 0, FactionCardType.NONE, 9,
                         QuestCategory.DAILY),
-                new QuestTemplate("finish_round_quest_3", "全力以赴", "完成 3 个局内任务",
+                new QuestTemplate("finish_round_quest_3", SreI18n.tr("sre.auto.0def91df4409"), SreI18n.tr("sre.auto.79773be98bd5"),
                         ObjectiveType.COMPLETE_ROUND_QUEST, null, 3, 130, 65, 0, FactionCardType.NONE, 10,
                         QuestCategory.DAILY),
-                new QuestTemplate("survive_match", "沉默求生", "存活至游戏结束（1 局）",
+                new QuestTemplate("survive_match", SreI18n.tr("sre.auto.cdb3cf309691"), SreI18n.tr("sre.auto.8b5f78cd742a"),
                         ObjectiveType.SURVIVE_MATCH, null, 1, 100, 50, 0, FactionCardType.NONE, 11,
                         QuestCategory.DAILY),
-                new QuestTemplate("survive_match_2", "双倍谨慎", "存活至游戏结束（2 局）",
+                new QuestTemplate("survive_match_2", SreI18n.tr("sre.auto.df3dcec25203"), SreI18n.tr("sre.auto.51b76274a6ac"),
                         ObjectiveType.SURVIVE_MATCH, null, 2, 175, 85, 0, FactionCardType.NONE, 12,
                         QuestCategory.DAILY),
-                new QuestTemplate("be_killer", "危险倾向", "下一局成为杀手阵营",
+                new QuestTemplate("be_killer", SreI18n.tr("sre.auto.a671a2499c84"), SreI18n.tr("sre.auto.75e0c1ad310b"),
                         ObjectiveType.BECOME_FACTION, FactionCardType.KILLER.questKey,
                         1, 110, 30, 0, FactionCardType.KILLER, 13, QuestCategory.DAILY),
-                new QuestTemplate("be_civilian", "守序之心", "下一局成为平民阵营",
+                new QuestTemplate("be_civilian", SreI18n.tr("sre.auto.9db2ddc42009"), SreI18n.tr("sre.auto.7c00cb3dfdf8"),
                         ObjectiveType.BECOME_FACTION, FactionCardType.CIVILIAN.questKey,
                         1, 110, 30, 0, FactionCardType.CIVILIAN, 14, QuestCategory.DAILY),
-                new QuestTemplate("be_neutral", "灰色地带", "下一局成为中立阵营",
+                new QuestTemplate("be_neutral", SreI18n.tr("sre.auto.baceef3e8ce9"), SreI18n.tr("sre.auto.b9a37afda88b"),
                         ObjectiveType.BECOME_FACTION, FactionCardType.NEUTRAL.questKey,
                         1, 120, 35, 0, FactionCardType.NEUTRAL, 15, QuestCategory.DAILY),
-                new QuestTemplate("play_killer", "刀锋试炼", "完成 1 局杀手阵营对局",
+                new QuestTemplate("play_killer", SreI18n.tr("sre.auto.4abd874472f9"), SreI18n.tr("sre.auto.42c80778156b"),
                         ObjectiveType.PLAY_AS_FACTION, FactionCardType.KILLER.questKey,
                         1, 75, 50, 0, FactionCardType.NONE, 16, QuestCategory.DAILY),
-                new QuestTemplate("play_civilian", "乘客本能", "完成 1 局平民阵营对局",
+                new QuestTemplate("play_civilian", SreI18n.tr("sre.auto.1a732f55976b"), SreI18n.tr("sre.auto.b0890852adc1"),
                         ObjectiveType.PLAY_AS_FACTION, FactionCardType.CIVILIAN.questKey,
                         1, 75, 50, 0, FactionCardType.NONE, 17, QuestCategory.DAILY),
-                new QuestTemplate("play_neutral", "局外观察者", "完成 1 局中立阵营对局",
+                new QuestTemplate("play_neutral", SreI18n.tr("sre.auto.dd9fb8a2a1bc"), SreI18n.tr("sre.auto.a7d00d79d3ec"),
                         ObjectiveType.PLAY_AS_FACTION, FactionCardType.NEUTRAL.questKey,
                         1, 90, 55, 0, FactionCardType.NONE, 18, QuestCategory.DAILY),
-                new QuestTemplate("win_as_killer", "悄无声息", "以杀手阵营赢得 1 局",
+                new QuestTemplate("win_as_killer", SreI18n.tr("sre.auto.1df0a8ae0edb"), SreI18n.tr("sre.auto.34de3a88e8f3"),
                         ObjectiveType.WIN_AS_FACTION, FactionCardType.KILLER.questKey,
                         1, 150, 70, 0, FactionCardType.NONE, 19, QuestCategory.DAILY),
-                new QuestTemplate("win_as_civilian", "正义时刻", "以平民阵营赢得 1 局",
+                new QuestTemplate("win_as_civilian", SreI18n.tr("sre.auto.9255e183a6d1"), SreI18n.tr("sre.auto.32fa496fbb11"),
                         ObjectiveType.WIN_AS_FACTION, FactionCardType.CIVILIAN.questKey,
                         1, 140, 65, 0, FactionCardType.NONE, 20, QuestCategory.DAILY),
-                new QuestTemplate("win_as_neutral", "独立意志", "以中立阵营赢得 1 局",
+                new QuestTemplate("win_as_neutral", SreI18n.tr("sre.auto.3d877593df2f"), SreI18n.tr("sre.auto.a283a9d5e0e6"),
                         ObjectiveType.WIN_AS_FACTION, FactionCardType.NEUTRAL.questKey,
                         1, 155, 70, 0, FactionCardType.NONE, 21, QuestCategory.DAILY),
-                new QuestTemplate("pickup_item_5", "拾荒者", "拾取 5 个物品",
+                new QuestTemplate("pickup_item_5", SreI18n.tr("sre.auto.4003e99c4454"), SreI18n.tr("sre.auto.fcb27c0c19a7"),
                         ObjectiveType.PICKUP_ITEM, null, 5, 70, 35, 0, FactionCardType.NONE, 22, QuestCategory.DAILY));
 
         // ========== 内置周常回退模板（当本地 JSON 不可用时使用）==========
         private static final List<QuestTemplate> DEFAULT_WEEKLY_POOL = List.of(
-                new QuestTemplate("weekly_play_5", "周度列车员", "完成 5 局游戏",
+                new QuestTemplate("weekly_play_5", SreI18n.tr("sre.auto.dd08783e2097"), SreI18n.tr("sre.auto.57958d0fceb6"),
                         ObjectiveType.PLAY_MATCH, null, 5, 500, 200, 1, FactionCardType.NONE, 1, QuestCategory.WEEKLY),
-                new QuestTemplate("weekly_play_10", "资深旅客", "完成 10 局游戏",
+                new QuestTemplate("weekly_play_10", SreI18n.tr("sre.auto.9b7c5050e739"), SreI18n.tr("sre.auto.407521a648af"),
                         ObjectiveType.PLAY_MATCH, null, 10, 900, 350, 2, FactionCardType.NONE, 2, QuestCategory.WEEKLY),
-                new QuestTemplate("weekly_win_3", "列车周冠军", "赢下 3 局游戏",
+                new QuestTemplate("weekly_win_3", SreI18n.tr("sre.auto.21b355f5f834"), SreI18n.tr("sre.auto.e470c39420b7"),
                         ObjectiveType.WIN_MATCH, null, 3, 600, 250, 2, FactionCardType.NONE, 3, QuestCategory.WEEKLY),
-                new QuestTemplate("weekly_kill_diff_5", "周猎人", "累计击杀 5 名不同阵营玩家",
+                new QuestTemplate("weekly_kill_diff_5", SreI18n.tr("sre.auto.c2c1b21c1fc8"), SreI18n.tr("sre.auto.06f8ca9f38ad"),
                         ObjectiveType.KILL_PLAYER_DIFFERENT_TEAM, null, 5, 550, 220, 1, FactionCardType.NONE, 4,
                         QuestCategory.WEEKLY),
-                new QuestTemplate("weekly_kill_diff_10", "血腥收割", "累计击杀 10 名不同阵营玩家",
+                new QuestTemplate("weekly_kill_diff_10", SreI18n.tr("sre.auto.e9de18fba6d1"), SreI18n.tr("sre.auto.6c379ea98e67"),
                         ObjectiveType.KILL_PLAYER_DIFFERENT_TEAM, null, 10, 950, 380, 2, FactionCardType.NONE, 5,
                         QuestCategory.WEEKLY),
-                new QuestTemplate("weekly_quest_8", "专注使命", "完成 8 个局内任务",
+                new QuestTemplate("weekly_quest_8", SreI18n.tr("sre.auto.3edb72edd733"), SreI18n.tr("sre.auto.099ee172d386"),
                         ObjectiveType.COMPLETE_ROUND_QUEST, null, 8, 700, 280, 2, FactionCardType.NONE, 6,
                         QuestCategory.WEEKLY),
-                new QuestTemplate("weekly_survive_4", "幸存者本能", "存活至游戏结束（4 局）",
+                new QuestTemplate("weekly_survive_4", SreI18n.tr("sre.auto.2b0abb8589c9"), SreI18n.tr("sre.auto.cc005c907fdd"),
                         ObjectiveType.SURVIVE_MATCH, null, 4, 480, 190, 1, FactionCardType.NONE, 7,
                         QuestCategory.WEEKLY),
-                new QuestTemplate("weekly_win_killer", "精英杀手", "以杀手阵营赢得 2 局",
+                new QuestTemplate("weekly_win_killer", SreI18n.tr("sre.auto.0f03f7d82a48"), SreI18n.tr("sre.auto.d3beaa0704b5"),
                         ObjectiveType.WIN_AS_FACTION, FactionCardType.KILLER.questKey,
                         2, 650, 260, 1, FactionCardType.KILLER, 8, QuestCategory.WEEKLY),
-                new QuestTemplate("weekly_win_civilian", "正义守卫", "以平民阵营赢得 2 局",
+                new QuestTemplate("weekly_win_civilian", SreI18n.tr("sre.auto.6297d0b76a0c"), SreI18n.tr("sre.auto.7d0baf0dba3f"),
                         ObjectiveType.WIN_AS_FACTION, FactionCardType.CIVILIAN.questKey,
                         2, 620, 250, 1, FactionCardType.CIVILIAN, 9, QuestCategory.WEEKLY),
-                new QuestTemplate("weekly_win_neutral", "影中幕后", "以中立阵营赢得 2 局",
+                new QuestTemplate("weekly_win_neutral", SreI18n.tr("sre.auto.9147e4891c94"), SreI18n.tr("sre.auto.5294aceb7073"),
                         ObjectiveType.WIN_AS_FACTION, FactionCardType.NEUTRAL.questKey,
                         2, 660, 260, 1, FactionCardType.NEUTRAL, 10, QuestCategory.WEEKLY),
-                new QuestTemplate("weekly_pickup_30", "物资囤积", "拾取 30 个物品",
+                new QuestTemplate("weekly_pickup_30", SreI18n.tr("sre.auto.c2ec509381a1"), SreI18n.tr("sre.auto.082ff74c2838"),
                         ObjectiveType.PICKUP_ITEM, null, 30, 620, 260, 1, FactionCardType.NONE, 11,
                         QuestCategory.WEEKLY));
 
         // ========== 内置永久任务模板（不会刷新，固定存在）==========
         private static final List<QuestTemplate> DEFAULT_PERMANENT_POOL = List.of(
-                new QuestTemplate("permanent_be_any_faction", "熟悉阵营", "累计成为杀手/平民/中立阵营 12 次",
+                new QuestTemplate("permanent_be_any_faction", SreI18n.tr("sre.auto.a8de1fc14a24"), SreI18n.tr("sre.auto.b8576b9af511"),
                         ObjectiveType.BECOME_FACTION, "killer,civilian,neutral",
                         12, 800, 300, 2, FactionCardType.NONE, 1, QuestCategory.PERMANENT),
-                new QuestTemplate("permanent_use_medical_items", "应急补给", "累计使用牛奶桶或金苹果 6 次",
+                new QuestTemplate("permanent_use_medical_items", SreI18n.tr("sre.auto.2d43b9ee03d6"), SreI18n.tr("sre.auto.eca2b504bd43"),
                         ObjectiveType.USE_ITEM, "minecraft:milk_bucket,minecraft:golden_apple",
                         6, 600, 240, 1, FactionCardType.CIVILIAN, 2, QuestCategory.PERMANENT),
-                new QuestTemplate("permanent_kill_diff_20", "不同路", "累计击杀 20 名不同阵营玩家",
+                new QuestTemplate("permanent_kill_diff_20", SreI18n.tr("sre.auto.d44d38d15722"), SreI18n.tr("sre.auto.f83558336f93"),
                         ObjectiveType.KILL_PLAYER_DIFFERENT_TEAM, null,
                         20, 1200, 500, 3, FactionCardType.KILLER, 3, QuestCategory.PERMANENT),
-                new QuestTemplate("permanent_survive_20", "生存哲学", "累计存活至游戏结束 20 局",
+                new QuestTemplate("permanent_survive_20", SreI18n.tr("sre.auto.e90612ee6da7"), SreI18n.tr("sre.auto.8f1a00c0cc95"),
                         ObjectiveType.SURVIVE_MATCH, null,
                         20, 1000, 400, 2, FactionCardType.CIVILIAN, 4, QuestCategory.PERMANENT),
-                new QuestTemplate("permanent_pickup_item_50", "收集癖", "累计拾取 50 个物品",
+                new QuestTemplate("permanent_pickup_item_50", SreI18n.tr("sre.auto.2858a672cb29"), SreI18n.tr("sre.auto.6411347a4aa2"),
                         ObjectiveType.PICKUP_ITEM, null,
                         50, 650, 260, 1, FactionCardType.NONE, 5, QuestCategory.PERMANENT),
-                new QuestTemplate("permanent_play_match_30", "列车老手", "累计完成 30 局游戏",
+                new QuestTemplate("permanent_play_match_30", SreI18n.tr("sre.auto.646acbb8120e"), SreI18n.tr("sre.auto.94663158eed3"),
                         ObjectiveType.PLAY_MATCH, null,
                         30, 1500, 600, 3, FactionCardType.NONE, 6, QuestCategory.PERMANENT));
 

@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.content.command;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -47,7 +48,7 @@ public class CreateWaypointCommand {
             // 解析路径和名称
             String[] parts = pathName.split("/");
             if (parts.length < 2) {
-                source.sendFailure(Component.literal("路径格式错误，请使用格式: path/name 或 更深层级的路径"));
+                source.sendFailure(Component.literal(SreI18n.tr("sre.auto.dc2506591625")));
                 return 0;
             }
 
@@ -63,14 +64,14 @@ public class CreateWaypointCommand {
             manager.addWaypoint(path, name, pos, color);
 
             // 向玩家发送成功消息
-            source.sendSuccess(() -> Component.literal("成功创建路径点: " + path + "/" + name + " 在位置 " + pos), false);
+            source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.ef3908f12894") + path + "/" + name + SreI18n.tr("sre.auto.d85d80ce369e") + pos), false);
 
             // 同步到所有玩家（统一走 WaypointSync 全量重广播）
             io.wifi.starrailexpress.util.WaypointSync.syncToAll(source.getServer());
 
             return 1;
         } catch (Exception e) {
-            source.sendFailure(Component.literal("创建路径点时出错: " + e.getMessage()));
+            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.794f9d1d6422") + e.getMessage()));
             return 0;
         }
     }

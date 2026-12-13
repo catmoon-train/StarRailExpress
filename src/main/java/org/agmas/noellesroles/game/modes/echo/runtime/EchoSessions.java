@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.runtime;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import net.minecraft.server.MinecraftServer;
@@ -53,7 +54,7 @@ public final class EchoSessions {
         var prepared = PREPARED.remove(level);
         try {
             if (prepared == null || prepared.profile().playerCount() != players.size() || !CHUNKS.containsKey(level)) {
-                throw new IllegalStateException("回声最终预检快照或区块租约缺失");
+                throw new IllegalStateException(SreI18n.tr("sre.auto.3fcfa34365fa"));
             }
             MATCHES.put(level, new EchoMatch(level, prepared, players));
         } catch(RuntimeException failure) { releaseChunks(level); throw failure; }

@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.inventory;
+import io.wifi.utils.SreI18n;
 
 import java.util.*;
 
@@ -11,7 +12,7 @@ public final class EchoRequestWindow {
     public UUID epoch() { return epoch; }
     /** 客户端恢复本地状态后也不得重用已确认的请求号，否则会收到旧操作的缓存回复。 */
     public static long nextRequestId(long localSequence,long acknowledged) {
-        if(localSequence<0 || acknowledged<0) throw new IllegalArgumentException("请求序号不能为负");
+        if(localSequence<0 || acknowledged<0) throw new IllegalArgumentException(SreI18n.tr("sre.auto.b45212992220"));
         return Math.incrementExact(Math.max(localSequence,acknowledged));
     }
     public Optional<String> cached(long id) { return Optional.ofNullable(results.get(id)); }

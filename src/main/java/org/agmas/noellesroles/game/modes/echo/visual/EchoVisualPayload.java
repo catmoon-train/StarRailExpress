@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.visual;
+import io.wifi.utils.SreI18n;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -17,14 +18,14 @@ public record EchoVisualPayload(UUID match, ResourceLocation dimension, List<UUI
     public EchoVisualPayload {
         interceptors = List.copyOf(interceptors);
         if (interceptors.size() > MAX_PLAYERS || pressure < 0 || pressure > 100)
-            throw new IllegalArgumentException("无效回声视觉快照");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.af4402732aa6"));
     }
     public static final StreamCodec<RegistryFriendlyByteBuf, EchoVisualPayload> CODEC = StreamCodec.of((b, p) -> {
         b.writeUUID(p.match()); b.writeResourceLocation(p.dimension()); b.writeVarInt(p.interceptors().size());
         p.interceptors().forEach(b::writeUUID); b.writeVarInt(p.pressure());
     }, b -> {
         UUID match = b.readUUID(); var dimension = b.readResourceLocation(); int count = b.readVarInt();
-        if (count < 0 || count > MAX_PLAYERS) throw new IllegalArgumentException("过多回声视觉玩家");
+        if (count < 0 || count > MAX_PLAYERS) throw new IllegalArgumentException(SreI18n.tr("sre.auto.f49a0f8e9420"));
         List<UUID> players = new ArrayList<>(count);
         for (int i = 0; i < count; i++) players.add(b.readUUID());
         return new EchoVisualPayload(match, dimension, players, b.readVarInt());

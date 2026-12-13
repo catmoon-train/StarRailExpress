@@ -14,6 +14,7 @@
  */
 
 package io.wifi.utils.ai;
+import io.wifi.utils.SreI18n;
 
 import java.util.*;
 
@@ -837,14 +838,14 @@ public class SimpleKNN {
         
         // 无阈值预测
         int normalResult = knn.predict(feat);
-        System.out.println("无阈值预测结果: " + normalResult + (normalResult == 0 ? " (圆形)" : " (方形)"));
+        System.out.println(SreI18n.tr("sre.auto.a84356727e45") + normalResult + (normalResult == 0 ? SreI18n.tr("sre.auto.0af4df4e927b") : SreI18n.tr("sre.auto.f5f7b4fe1b62")));
         
         // 带阈值预测，要求至少 60% 的邻居投票一致
         int thresholdResult = knn.predictWithThreshold(feat, 0.6);
         if (thresholdResult == -1) {
-            System.out.println("带阈值(0.6)预测结果: 无法确定，匹配度不足");
+            System.out.println(SreI18n.tr("sre.auto.c23e1c31adcc"));
         } else {
-            System.out.println("带阈值(0.6)预测结果: " + thresholdResult + (thresholdResult == 0 ? " (圆形)" : " (方形)"));
+            System.out.println(SreI18n.tr("sre.auto.05bba759e01f") + thresholdResult + (thresholdResult == 0 ? SreI18n.tr("sre.auto.0af4df4e927b") : SreI18n.tr("sre.auto.f5f7b4fe1b62")));
         }
 
         // ---- 测试2: 一个完全不像训练数据的随机矩阵 ----
@@ -857,7 +858,7 @@ public class SimpleKNN {
         }
         double[] noiseFeat = matrixToFeature(noise);
         int noiseResult = knn.predictWithThreshold(noiseFeat, 0.6);
-        System.out.println("\n随机噪声预测结果: " + (noiseResult == -1 ? "无法识别" : "类别 " + noiseResult));
+        System.out.println(SreI18n.tr("sre.auto.367c59fe5a81") + (noiseResult == -1 ? SreI18n.tr("sre.auto.ad160baa2579") : SreI18n.tr("sre.auto.b5c1775ff474") + noiseResult));
     }
 
     /**

@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.content.command;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
@@ -162,16 +163,16 @@ public class ToggleWaypointsCommand {
         }
         
         // 发送反馈消息
-        String targetDesc = targets != null ? "指定玩家" : "所有玩家";
-        String visibilityDesc = newVisibilityState ? "显示" : "隐藏";
+        String targetDesc = targets != null ? SreI18n.tr("sre.auto.5f1a27620dff") : SreI18n.tr("sre.auto.be496820fe97");
+        String visibilityDesc = newVisibilityState ? SreI18n.tr("sre.auto.4d775d4cd79e") : SreI18n.tr("sre.auto.dce5379cb978");
         
-        source.sendSuccess(() -> Component.literal("路径点 '" + path + "/" + name + "' 已" + visibilityDesc + " - 已同步到" + targetDesc), false);
+        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.79d255946e1d") + path + "/" + name + SreI18n.tr("sre.auto.e5b784185941") + visibilityDesc + SreI18n.tr("sre.auto.97cf4040c4ef") + targetDesc), false);
         
         // 如果不是对所有玩家执行，也要通知执行者
         if (targets != null) {
             for (ServerPlayer player : targets) {
                 if (player != source.getEntity()) {
-                    player.sendSystemMessage(Component.literal("服务器已将路径点 '" + path + "/" + name + "' 设置为" + visibilityDesc));
+                    player.sendSystemMessage(Component.literal(SreI18n.tr("sre.auto.50498ea096d2") + path + "/" + name + SreI18n.tr("sre.auto.f3d3595eff6e") + visibilityDesc));
                 }
             }
         }
@@ -211,16 +212,16 @@ public class ToggleWaypointsCommand {
         }
         
         // 发送反馈消息
-        String targetDesc = targets != null ? "指定玩家" : "所有玩家";
-        String visibilityDesc = newVisibilityState ? "显示" : "隐藏";
+        String targetDesc = targets != null ? SreI18n.tr("sre.auto.5f1a27620dff") : SreI18n.tr("sre.auto.be496820fe97");
+        String visibilityDesc = newVisibilityState ? SreI18n.tr("sre.auto.4d775d4cd79e") : SreI18n.tr("sre.auto.dce5379cb978");
         
-        source.sendSuccess(() -> Component.literal("所有路径点已" + visibilityDesc + " - 已同步到" + targetDesc), false);
+        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.b3185ce01a19") + visibilityDesc + SreI18n.tr("sre.auto.97cf4040c4ef") + targetDesc), false);
         
         // 如果不是对所有玩家执行，也要通知执行者
         if (targets != null) {
             for (ServerPlayer player : targets) {
                 if (player != source.getEntity()) {
-                    player.sendSystemMessage(Component.literal("服务器已将您的所有路径点设置为" + visibilityDesc));
+                    player.sendSystemMessage(Component.literal(SreI18n.tr("sre.auto.e880c870e076") + visibilityDesc));
                 }
             }
         }

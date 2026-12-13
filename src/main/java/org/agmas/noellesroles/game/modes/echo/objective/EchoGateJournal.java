@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.objective;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.Gson;
 
@@ -23,7 +24,7 @@ public final class EchoGateJournal {
     private final Map<Pos,String> original,expected;
 
     public EchoGateJournal(Path world,UUID matchId,String dimension,String mapId,Map<Pos,String> originals) {
-        if(originals.isEmpty() || originals.size()>1024) throw new IllegalArgumentException("门体日志大小非法");
+        if(originals.isEmpty() || originals.size()>1024) throw new IllegalArgumentException(SreI18n.tr("sre.auto.0dabb1f22bc0"));
         this.matchId=Objects.requireNonNull(matchId); this.dimension=Objects.requireNonNull(dimension); this.mapId=Objects.requireNonNull(mapId);
         original=Map.copyOf(originals); expected=new LinkedHashMap<>(originals);
         file=world.resolve("echo_freight/recovery").resolve(matchId+".json");
@@ -33,7 +34,7 @@ public final class EchoGateJournal {
         List<Entry> entries=new ArrayList<>();
         for(var change:changes.entrySet()) {
             if(!expected.containsKey(change.getKey()) || !access.read(change.getKey()).equals(expected.get(change.getKey()))) {
-                throw new IOException("门体被外部修改: "+change.getKey());
+                throw new IOException(SreI18n.tr("sre.auto.de34790045e6")+change.getKey());
             }
         }
         for(var p:original.keySet()) {
@@ -93,18 +94,18 @@ public final class EchoGateJournal {
     }
 
     private static Document read(Path file) throws IOException {
-        if(Files.isSymbolicLink(file) || Files.size(file)>1024*1024) throw new IOException("非法恢复日志");
+        if(Files.isSymbolicLink(file) || Files.size(file)>1024*1024) throw new IOException(SreI18n.tr("sre.auto.3cabfb6c2955"));
         Document document=GSON.fromJson(Files.readString(file,StandardCharsets.UTF_8),Document.class);
         if(document==null || document.matchId()==null || document.dimension()==null || document.mapId()==null
                 || document.entries()==null || document.entries().size()>1024 || document.entries().isEmpty()
-                || !file.getFileName().toString().equals(document.matchId()+".json")) throw new IOException("恢复日志结构无效");
+                || !file.getFileName().toString().equals(document.matchId()+".json")) throw new IOException(SreI18n.tr("sre.auto.21c58ab77a0e"));
         Set<Pos> seen=new HashSet<>();
         for(Entry entry:document.entries()) {
             if(entry==null || entry.pos()==null || !seen.add(entry.pos()) || Math.abs((long)entry.pos().x())>30_000_000
                     || Math.abs((long)entry.pos().z())>30_000_000 || Math.abs((long)entry.pos().y())>4096
                     || entry.original()==null || entry.original().length()>4096 || entry.expected()==null
                     || entry.expected().isEmpty() || entry.expected().size()>2
-                    || entry.expected().stream().anyMatch(s -> s==null || s.length()>4096)) throw new IOException("恢复日志条目无效");
+                    || entry.expected().stream().anyMatch(s -> s==null || s.length()>4096)) throw new IOException(SreI18n.tr("sre.auto.8df5c4c25d4d"));
         }
         return document;
     }

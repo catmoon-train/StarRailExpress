@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.client.render.block_entity;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -65,9 +66,9 @@ public class FourthRoomTableBlockEntityRenderer implements BlockEntityRenderer<F
                 ? entity.getBlockState().getValue(FourthRoomTableBlock.FACING)
                 : Direction.NORTH;
         renderPile(entity, poseStack, bufferSource, packedOverlay, facing, TableEffectEvents.TableAnchor.DRAW_PILE,
-                Math.max(1, (int) Math.ceil(entity.drawPileSize() / 4.0D)), "牌库 x" + entity.drawPileSize(), false);
+                Math.max(1, (int) Math.ceil(entity.drawPileSize() / 4.0D)), SreI18n.tr("sre.auto.100380c5f7c4") + entity.drawPileSize(), false);
         renderPile(entity, poseStack, bufferSource, packedOverlay, facing, TableEffectEvents.TableAnchor.DISCARD_PILE,
-                Math.max(1, Math.min(6, entity.discardPileSize())), "弃牌堆 x" + entity.discardPileSize(), true);
+                Math.max(1, Math.min(6, entity.discardPileSize())), SreI18n.tr("sre.auto.6e2a336d4132") + entity.discardPileSize(), true);
         renderSeatStatus(entity, poseStack, bufferSource, facing, TableEffectEvents.TableAnchor.SLOT_A,
                 entity.seatAPlayerName(), entity.seatAPlayerUuid(), entity.seatAAlive(), entity.seatAHiddenIdentityCount(),
                 entity.seatAIdentitySlots());
@@ -107,7 +108,7 @@ public class FourthRoomTableBlockEntityRenderer implements BlockEntityRenderer<F
         }
         renderBillboardText(poseStack, bufferSource, Component.literal(playerName), offset.x, 1.05D, offset.z, color,
                 0.019F);
-        String status = !alive ? "已出局" : hiddenIdentities > 0 ? ("暗置身份 x" + hiddenIdentities) : "身份已翻开";
+        String status = !alive ? SreI18n.tr("sre.auto.1b15443062c0") : hiddenIdentities > 0 ? (SreI18n.tr("sre.auto.10ab1bc68f5c") + hiddenIdentities) : SreI18n.tr("sre.auto.ad8934dd76e7");
         renderBillboardText(poseStack, bufferSource, Component.literal(status), offset.x, 0.96D, offset.z,
                 alive ? 0xFFB6D4FF : 0xFF969696, 0.016F);
     }

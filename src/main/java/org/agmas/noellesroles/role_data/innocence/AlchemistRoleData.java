@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.role_data.innocence;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.api.data.RoleDataContext;
 import io.wifi.starrailexpress.api.impl.SimpleRoleData;
@@ -362,7 +363,7 @@ public class AlchemistRoleData extends SimpleRoleData {
             case POTION_ANTIBIOTIC -> Component.translatable("potion.noellesroles.antibiotic");
             case POTION_HEDINGHONG -> Component.translatable("potion.noellesroles.hedinghong");
             case POTION_DOGSKIN_PLASTER -> Component.translatable("potion.noellesroles.dogskin_plaster");
-            default -> Component.literal("未知药剂");
+            default -> Component.literal(SreI18n.tr("sre.auto.c72f389d34d3"));
         };
     }
 

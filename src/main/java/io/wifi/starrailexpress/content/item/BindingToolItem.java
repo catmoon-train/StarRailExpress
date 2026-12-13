@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.content.item;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.content.block.ZiplineBlock;
@@ -377,7 +378,7 @@ public class BindingToolItem extends Item {
             // 右键点击摄像头：保存摄像头位置
             lastCameraPos = pos;
             player.displayClientMessage(
-                    Component.literal("已绑定摄像头: X=" + pos.getX() + ", Y=" + pos.getY() + ", Z=" + pos.getZ())
+                    Component.literal(SreI18n.tr("sre.auto.d17ebe83ebbc") + pos.getX() + ", Y=" + pos.getY() + ", Z=" + pos.getZ())
                             .withStyle(ChatFormatting.GREEN),
                     true);
             if (SRE.REPLAY_MANAGER != null) {
@@ -389,18 +390,18 @@ public class BindingToolItem extends Item {
             if (lastCameraPos != null) {
                 SecurityMonitorBlockEntity monitorEntity = (SecurityMonitorBlockEntity) blockEntity;
                 monitorEntity.addCameraPosition(CalcRelativePosition(pos, lastCameraPos));
-                player.displayClientMessage(Component.literal("已将摄像头绑定到监控器").withStyle(ChatFormatting.AQUA), true);
-                player.displayClientMessage(Component.literal("摄像头位置: X=" + lastCameraPos.getX() + ", Y="
+                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.5e3b433909c7")).withStyle(ChatFormatting.AQUA), true);
+                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.acb6eb2a2c2d") + lastCameraPos.getX() + ", Y="
                         + lastCameraPos.getY() + ", Z=" + lastCameraPos.getZ()).withStyle(ChatFormatting.GRAY), false);
                 player.displayClientMessage(
-                        Component.literal("监控器位置: X=" + pos.getX() + ", Y=" + pos.getY() + ", Z=" + pos.getZ())
+                        Component.literal(SreI18n.tr("sre.auto.6927d293aaa0") + pos.getX() + ", Y=" + pos.getY() + ", Z=" + pos.getZ())
                                 .withStyle(ChatFormatting.GRAY),
                         false);
                 if (SRE.REPLAY_MANAGER != null) {
                     SRE.REPLAY_MANAGER.recordItemUse(player.getUUID(), BuiltInRegistries.ITEM.getKey(this));
                 }
             } else {
-                player.displayClientMessage(Component.literal("请先右键点击一个摄像头").withStyle(ChatFormatting.RED), true);
+                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.ccbc17bcd6e2")).withStyle(ChatFormatting.RED), true);
             }
             return InteractionResult.SUCCESS;
         } else if (blockEntity instanceof RemoteRedstoneBlockEntity re) {

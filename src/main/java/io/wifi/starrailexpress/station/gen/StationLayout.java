@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.station.gen;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.index.TMMBlocks;
 import io.wifi.starrailexpress.station.StationBlocks;
@@ -659,11 +660,11 @@ public final class StationLayout {
         }
 
         addArmillary(0, 4, 0, 3.8f, 9.2f, HoloArmillaryBlockEntity.MODE_CENTRAL_ARMILLARY,
-                "终末星象核心 · ASTRAL CORE");
+                SreI18n.tr("sre.auto.e8e567b9ad93"));
 
         addStartCrystal(0, 1, 12, "sre:station startvote",
-                "✦ 星穹启程水晶 · 投票发车 ✦",
-                "右键发起「模式 → 地图」投票 · /sre:station crystal 可改指令");
+                SreI18n.tr("sre.auto.c5236cbbd4f5"),
+                SreI18n.tr("sre.auto.61f2eaaa0731"));
 
         buildBioPod(-19, 1, -19, true);
         buildBioPod(19, 1, -19, false);
@@ -681,15 +682,15 @@ public final class StationLayout {
 
         // 实时战局总览大屏
         addHoloScreen(0, 1, -15, Direction.SOUTH,
-                "✦ 终末星空列车 · 实时战局总览 ✦",
-                "✦ 实时调度中心 · LIVE DISPATCH ✦",
+                SreI18n.tr("sre.auto.179b03d528b6"),
+                SreI18n.tr("sre.auto.6f9d709f73a9"),
                 List.of("正在同步服务器在线与模式状态..."),
                 7.2f, 3.2f, 2.8f, HoloScreenBlockEntity.STYLE_CYAN_HUD, 0, "directory", "hub_overview");
 
-        addTerminal(-4, 1, 14, Direction.SOUTH, "模式&地图投票", "一键发起模式与地图双段投票", "mode_vote", 0xFFD984);
-        addTerminal(4, 1, 14, Direction.SOUTH, "参战状态切换", "一键加入或退出下局游戏", "gm_participate", 0x7CEBFF);
-        addTerminal(-7, 1, 16, Direction.SOUTH, "空间站导览台", "全站 12 分区快捷目录", "directory", 0x66E5FF);
-        addTerminal(7, 1, 16, Direction.SOUTH, "历史战绩回放库", "查询过往对局记录与战报", "match_records", 0x9EEBFF);
+        addTerminal(-4, 1, 14, Direction.SOUTH, SreI18n.tr("sre.auto.76d4b14ccb5c"), SreI18n.tr("sre.auto.caee4aa3a945"), "mode_vote", 0xFFD984);
+        addTerminal(4, 1, 14, Direction.SOUTH, SreI18n.tr("sre.auto.8b72965cc987"), SreI18n.tr("sre.auto.9852cdc684da"), "gm_participate", 0x7CEBFF);
+        addTerminal(-7, 1, 16, Direction.SOUTH, SreI18n.tr("sre.auto.bcebea397efc"), SreI18n.tr("sre.auto.ff1a8916a98f"), "directory", 0x66E5FF);
+        addTerminal(7, 1, 16, Direction.SOUTH, SreI18n.tr("sre.auto.5862598a0de4"), SreI18n.tr("sre.auto.92e8dd202cfd"), "match_records", 0x9EEBFF);
     }
 
     private void buildMainEntranceAtrium() {
@@ -705,15 +706,15 @@ public final class StationLayout {
         }
 
         addHoloScreen(0, 1, cz - 5, Direction.SOUTH,
-                "终末星空列车 · THE ENDLESS STAR TRAIN",
-                "✦ 实时调度中心 · LIVE DISPATCH ✦",
+                SreI18n.tr("sre.auto.7caa4142c848"),
+                SreI18n.tr("sre.auto.6f9d709f73a9"),
                 List.of("欢迎登临星穹空间站 · 前方直达启程水晶"),
                 8.8f, 3.4f, 4.6f, HoloScreenBlockEntity.STYLE_AMBER_GOLD, 0, "directory", "hub_overview");
 
-        addTerminal(-5, 1, cz + 3, Direction.SOUTH, "入站导览台", "查看全站 12 分区快捷目录", "directory", 0x66E5FF);
-        addTerminal(5, 1, cz + 3, Direction.SOUTH, "乘车指南特刊", "阅读《空间站乘车与模式指南》", "newspaper_guide", 0xFFE38C);
-        addTerminal(-8, 1, cz + 2, Direction.SOUTH, "参战/观战切换", "切换是否参与下一局游戏", "gm_participate", 0x78F0C4);
-        addTerminal(8, 1, cz + 2, Direction.SOUTH, "历史战绩库", "打开全局战绩与往期回放", "match_records", 0xA3F4FF);
+        addTerminal(-5, 1, cz + 3, Direction.SOUTH, SreI18n.tr("sre.auto.42f67cf2dca8"), SreI18n.tr("sre.auto.6c9ae6148ce0"), "directory", 0x66E5FF);
+        addTerminal(5, 1, cz + 3, Direction.SOUTH, SreI18n.tr("sre.auto.49d2eff6e823"), SreI18n.tr("sre.auto.eabd9f652623"), "newspaper_guide", 0xFFE38C);
+        addTerminal(-8, 1, cz + 2, Direction.SOUTH, SreI18n.tr("sre.auto.f21fc2b627ac"), SreI18n.tr("sre.auto.62b3888491c0"), "gm_participate", 0x78F0C4);
+        addTerminal(8, 1, cz + 2, Direction.SOUTH, SreI18n.tr("sre.auto.42e8b2a25a7e"), SreI18n.tr("sre.auto.931e6ad446ef"), "match_records", 0xA3F4FF);
     }
 
     private void buildTrainHangarAndTrain() {
@@ -778,8 +779,8 @@ public final class StationLayout {
 
         // 月台实时列车与地图池总览大屏（避开 (0,1,56) 传送落点）
         addHoloScreen(0, 1, 54, Direction.SOUTH,
-                "终末星空列车 · 1号星轨月台",
-                "THE ENDLESS STAR TRAIN — 列车图池调度",
+                SreI18n.tr("sre.auto.612aa1dfacef"),
+                SreI18n.tr("sre.auto.234b8d685641"),
                 List.of("正在读取可用候选地图与当前模式..."),
                 6.8f, 3.0f, 3.0f, HoloScreenBlockEntity.STYLE_CYAN_HUD, 0, "train_info", "map_catalog");
 
@@ -787,9 +788,9 @@ public final class StationLayout {
         placeTrainTimetable(-10, 3, 54, Direction.SOUTH);
         placeVendingMachine(14, 0, 54, Direction.SOUTH);
 
-        addTerminal(-15, 1, 56, Direction.SOUTH, "地图机关图鉴", "浏览全地图结构与特色机制", "map_intro", 0x66E5FF);
-        addTerminal(-6, 1, 56, Direction.SOUTH, "地图轮换池", "查看当前启用的地图轮换列表", "map_rotation", 0x8CE8FF);
-        addTerminal(6, 1, 56, Direction.SOUTH, "线路概率详情", "输出当前模式可用地图与权重", "train_info", 0xFFE38C);
+        addTerminal(-15, 1, 56, Direction.SOUTH, SreI18n.tr("sre.auto.fd60cd8abfe3"), SreI18n.tr("sre.auto.2c5728020dba"), "map_intro", 0x66E5FF);
+        addTerminal(-6, 1, 56, Direction.SOUTH, SreI18n.tr("sre.auto.2ff6b9f64982"), SreI18n.tr("sre.auto.e6b120d8a1b6"), "map_rotation", 0x8CE8FF);
+        addTerminal(6, 1, 56, Direction.SOUTH, SreI18n.tr("sre.auto.ec4818032c5b"), SreI18n.tr("sre.auto.43aa2fa16d38"), "train_info", 0xFFE38C);
         placeGroundedWarpPad(10, 0, 56, StationZone.CENTRAL_HALL, 1.8f, WarpPadBlockEntity.COLOR_CYAN);
     }
 
@@ -888,8 +889,8 @@ public final class StationLayout {
             }
         }
         // 列车内互动终端
-        addTerminal(0, 3, centerZ + 1, Direction.NORTH, "乘务航行特刊", "阅读《终末星空列车风物志》", "newspaper_lore", 0xFFE38C);
-        addTerminal(-19, 3, centerZ + 1, Direction.NORTH, "地图图鉴终端", "预览本列车即将驶往的地图", "map_intro", 0x66E5FF);
+        addTerminal(0, 3, centerZ + 1, Direction.NORTH, SreI18n.tr("sre.auto.ce66e601ab9a"), SreI18n.tr("sre.auto.3d62cfb5ea68"), "newspaper_lore", 0xFFE38C);
+        addTerminal(-19, 3, centerZ + 1, Direction.NORTH, SreI18n.tr("sre.auto.98351edddb87"), SreI18n.tr("sre.auto.5f7413570d04"), "map_intro", 0x66E5FF);
     }
 
     private void buildCinemaHall() {
@@ -942,14 +943,14 @@ public final class StationLayout {
         }
 
         addHoloScreen(0, 1, cz - 8, Direction.SOUTH,
-                "✦ 星穹战局回放巨幕 · REPLAY IMAX ✦",
-                "上局战报摘要 · LAST MATCH SUMMARY",
+                SreI18n.tr("sre.auto.60eb28662416"),
+                SreI18n.tr("sre.auto.6c988575345e"),
                 List.of("右键屏幕重播本局回放 · 对局结束亦会自动播放"),
                 6.8f, 2.6f, 2.0f, HoloScreenBlockEntity.STYLE_AMBER_GOLD, 0, "replay_show", "last_match");
 
-        addTerminal(6, 1, cz - 8, Direction.SOUTH, "巨幕回放播放", "右键在巨幕播放本局战局回放", "replay_show", 0x66E5FF);
-        addTerminal(9, 1, cz - 8, Direction.SOUTH, "清空巨幕字幕", "一键清理巨幕上的回放文本", "replay_clear", 0xFF9F7A);
-        addTerminal(-6, 1, cz - 8, Direction.SOUTH, "全局历史战绩库", "打开所有历史对局列表与回放", "match_records", 0xFFE38C);
+        addTerminal(6, 1, cz - 8, Direction.SOUTH, SreI18n.tr("sre.auto.1cc152d62309"), SreI18n.tr("sre.auto.0b57105482b7"), "replay_show", 0x66E5FF);
+        addTerminal(9, 1, cz - 8, Direction.SOUTH, SreI18n.tr("sre.auto.bece1cac21a6"), SreI18n.tr("sre.auto.b4f685ec6264"), "replay_clear", 0xFF9F7A);
+        addTerminal(-6, 1, cz - 8, Direction.SOUTH, SreI18n.tr("sre.auto.fd1fb7963653"), SreI18n.tr("sre.auto.b6254ee761ab"), "match_records", 0xFFE38C);
         placeGroundedWarpPad(-8, 0, cz + 9, StationZone.CENTRAL_HALL, 1.8f, WarpPadBlockEntity.COLOR_CYAN);
     }
 
@@ -977,17 +978,17 @@ public final class StationLayout {
             set(cx + sx, 1, cz + 2, StationPalette.greenCouch(Direction.NORTH));
         }
 
-        addArmillary(cx, 1, cz, 1.45f, 3.3f, HoloArmillaryBlockEntity.MODE_ARCHIVE_GLOBE, "星象数字档案球");
+        addArmillary(cx, 1, cz, 1.45f, 3.3f, HoloArmillaryBlockEntity.MODE_ARCHIVE_GLOBE, SreI18n.tr("sre.auto.2d8d6ccb17ba"));
         addHoloScreen(cx, 1, cz - 7, Direction.SOUTH,
-                "星穹档案库 · ARCHIVES",
-                "全服职业图鉴 & 轮换池总览",
+                SreI18n.tr("sre.auto.1bec5a1827bb"),
+                SreI18n.tr("sre.auto.f715cbf2cba2"),
                 List.of("正在读取全服职业与修饰符统计..."),
                 6.2f, 2.8f, 2.5f, HoloScreenBlockEntity.STYLE_CYAN_HUD, 0, "roster", "roster_summary");
 
-        addTerminal(cx - 5, 1, cz - 6, Direction.SOUTH, "全职业百科图鉴", "浏览全职业技能与 Ponder 演示", "role_intro", 0x66E5FF);
-        addTerminal(cx + 5, 1, cz - 6, Direction.SOUTH, "历史战绩档案", "查询全服历史对局与回放", "match_records", 0xFFE38C);
-        addTerminal(cx - 5, 1, cz + 6, Direction.NORTH, "生涯统计终端", "查看个人生涯胜率与数据", "stats", 0x7CEBFF);
-        addTerminal(cx + 5, 1, cz + 6, Direction.NORTH, "职业轮换表", "查看本服当前启用的职业池", "roster", 0xA8F2FF);
+        addTerminal(cx - 5, 1, cz - 6, Direction.SOUTH, SreI18n.tr("sre.auto.dade4185d185"), SreI18n.tr("sre.auto.c36d11116f70"), "role_intro", 0x66E5FF);
+        addTerminal(cx + 5, 1, cz - 6, Direction.SOUTH, SreI18n.tr("sre.auto.d014b0716d8a"), SreI18n.tr("sre.auto.50cf527ecc32"), "match_records", 0xFFE38C);
+        addTerminal(cx - 5, 1, cz + 6, Direction.NORTH, SreI18n.tr("sre.auto.69bde32ea28d"), SreI18n.tr("sre.auto.2c0655e6f4ca"), "stats", 0x7CEBFF);
+        addTerminal(cx + 5, 1, cz + 6, Direction.NORTH, SreI18n.tr("sre.auto.db59f8a7dcd5"), SreI18n.tr("sre.auto.f63c32281cb2"), "roster", 0xA8F2FF);
         placeGroundedWarpPad(cx + 9, 0, cz + 6, StationZone.CENTRAL_HALL, 1.7f, WarpPadBlockEntity.COLOR_CYAN);
     }
 
@@ -1006,15 +1007,15 @@ public final class StationLayout {
         // 抽奖机
         placeLotteryMachine(cx - 8, 0, cz - 7, Direction.SOUTH);
 
-        addArmillary(cx, 1, cz, 1.35f, 3.5f, HoloArmillaryBlockEntity.MODE_CHANDELIER_HALO, "星芒对弈光环");
+        addArmillary(cx, 1, cz, 1.35f, 3.5f, HoloArmillaryBlockEntity.MODE_CHANDELIER_HALO, SreI18n.tr("sre.auto.6ab2ef0425df"));
         addHoloScreen(cx, 1, cz - 7, Direction.SOUTH,
-                "星穹棋牌室 · ROULETTE & LOUNGE",
-                "实景恶魔轮盘对战 & 战术推理俱乐部",
-                List.of("坐上两侧座椅后右键赌桌中心即可开始对局", "左侧配备星穹抽奖机与推理练习终端"),
+                SreI18n.tr("sre.auto.cbb566e2507e"),
+                SreI18n.tr("sre.auto.d4655b1d4a55"),
+                List.of("坐上两侧座椅后右键赌桌中心即可开始对局", SreI18n.tr("sre.auto.934774dba075")),
                 5.8f, 2.6f, 2.3f, HoloScreenBlockEntity.STYLE_AMBER_GOLD, 0, "roulette_guide");
 
-        addTerminal(cx + 5, 1, cz - 6, Direction.SOUTH, "恶魔轮盘规则", "查看坐席与开局操作说明", "roulette_guide", 0xFFE38C);
-        addTerminal(cx - 4, 1, cz - 6, Direction.SOUTH, "阵营推理练习", "打开阵营身份推理笔记面板", "role_guess", 0xFFB088);
+        addTerminal(cx + 5, 1, cz - 6, Direction.SOUTH, SreI18n.tr("sre.auto.6ce5a8c4713b"), SreI18n.tr("sre.auto.aa4f2a475c21"), "roulette_guide", 0xFFE38C);
+        addTerminal(cx - 4, 1, cz - 6, Direction.SOUTH, SreI18n.tr("sre.auto.dafa8fe446e5"), SreI18n.tr("sre.auto.7a63483bac04"), "role_guess", 0xFFB088);
         placeGroundedWarpPad(cx - 6, 0, cz + 7, StationZone.CENTRAL_HALL, 1.7f, WarpPadBlockEntity.COLOR_GOLD);
     }
 
@@ -1028,11 +1029,11 @@ public final class StationLayout {
         fillRing(cx, 0, cz, 3, 4, StationPalette.LIGHT_STRIP);
 
         addHoloScreen(cx, 1, cz - 8, Direction.SOUTH,
-                "教程与实训中心 · TRAINING & GUIDE",
-                "全职业百科 · 指令速查 · 体能热身器材",
+                SreI18n.tr("sre.auto.a275108c2715"),
+                SreI18n.tr("sre.auto.570cab8c4e1f"),
                 List.of("1. 右键「全职业百科」可预览各角色机制与 Ponder 演示",
-                        "2. 两侧实装可互动「跑步机」与「举重卧推架」",
-                        "3. 右键「乘车指南报纸」快速掌握全部发车与投票玩法"),
+                        SreI18n.tr("sre.auto.2126174bbc77"),
+                        SreI18n.tr("sre.auto.5668916de1ff")),
                 9.2f, 4.0f, 3.2f, HoloScreenBlockEntity.STYLE_TEAL_MINT, 0, "role_intro");
 
         // 真实 3D 跑步机与举重小游戏卧推架
@@ -1040,10 +1041,10 @@ public final class StationLayout {
         placeWeightliftingBench(cx + 8, 0, cz - 2, Direction.NORTH);
         buildBioPod(cx - 10, 1, cz + 5, true);
 
-        addTerminal(cx - 4, 1, cz - 3, Direction.SOUTH, "全职业百科图鉴", "含角色详情与 Ponder 动画演示", "role_intro", 0x66E5FF);
-        addTerminal(cx + 4, 1, cz - 3, Direction.SOUTH, "乘车指南报纸", "打开《星穹空间站乘车与模式指南》", "newspaper_guide", 0xFFE38C);
-        addTerminal(cx - 5, 1, cz + 2, Direction.EAST, "指令速查手册", "打开分类指令说明与一键复制", "command_manual", 0x7FF5D4);
-        addTerminal(cx + 5, 1, cz + 2, Direction.WEST, "职业轮换表", "查看本服当前启用的职业池", "roster", 0x9EEBFF);
+        addTerminal(cx - 4, 1, cz - 3, Direction.SOUTH, SreI18n.tr("sre.auto.dade4185d185"), SreI18n.tr("sre.auto.d02093317c34"), "role_intro", 0x66E5FF);
+        addTerminal(cx + 4, 1, cz - 3, Direction.SOUTH, SreI18n.tr("sre.auto.02fdc482bfd6"), SreI18n.tr("sre.auto.1530ddffdb79"), "newspaper_guide", 0xFFE38C);
+        addTerminal(cx - 5, 1, cz + 2, Direction.EAST, SreI18n.tr("sre.auto.d47fad986e4a"), SreI18n.tr("sre.auto.6fd71d859a18"), "command_manual", 0x7FF5D4);
+        addTerminal(cx + 5, 1, cz + 2, Direction.WEST, SreI18n.tr("sre.auto.db59f8a7dcd5"), SreI18n.tr("sre.auto.f63c32281cb2"), "roster", 0x9EEBFF);
         placeGroundedWarpPad(cx, 0, cz + 8, StationZone.CENTRAL_HALL, 1.7f, WarpPadBlockEntity.COLOR_CYAN);
     }
 
@@ -1057,16 +1058,16 @@ public final class StationLayout {
         fillRing(cx, 0, cz, 4, 5, StationPalette.VIOLET_GLASS);
 
         addHoloScreen(cx, 1, cz - 8, Direction.SOUTH,
-                "任务与通行证中枢 · MISSION CONTROL",
-                "星穹通行证 · 每日/周常委托 · 阵营卡",
-                List.of("右键屏幕打开图形化通行证与任务领取界面", "下方终端可实时速查个人等级、任务进度与阵营卡库存"),
+                SreI18n.tr("sre.auto.c436fe355337"),
+                SreI18n.tr("sre.auto.7415d6908d83"),
+                List.of("右键屏幕打开图形化通行证与任务领取界面", SreI18n.tr("sre.auto.2e670840a0c3")),
                 9.0f, 3.8f, 3.2f, HoloScreenBlockEntity.STYLE_VIOLET_WARP, 2, "progression");
 
-        addArmillary(cx, 1, cz, 1.3f, 2.9f, HoloArmillaryBlockEntity.MODE_MISSION_SPHERE, "任务星图核心");
+        addArmillary(cx, 1, cz, 1.3f, 2.9f, HoloArmillaryBlockEntity.MODE_MISSION_SPHERE, SreI18n.tr("sre.auto.d7b114c6c7da"));
         buildBioPod(cx + 10, 1, cz - 4, false);
-        addTerminal(cx - 4, 1, cz + 3, Direction.EAST, "通行证与任务", "打开星穹通行证面板", "progression", 0x9B7BFF);
-        addTerminal(cx + 4, 1, cz + 3, Direction.WEST, "个人任务速查", "在聊天栏汇总等级与任务完成度", "quest_summary", 0xFFD984);
-        addTerminal(cx - 5, 1, cz - 4, Direction.SOUTH, "生涯统计台", "查看战绩与积分面板", "stats", 0x66E5FF);
+        addTerminal(cx - 4, 1, cz + 3, Direction.EAST, SreI18n.tr("sre.auto.cf6d56481e7a"), SreI18n.tr("sre.auto.f3f45de6bc7f"), "progression", 0x9B7BFF);
+        addTerminal(cx + 4, 1, cz + 3, Direction.WEST, SreI18n.tr("sre.auto.1406c4b68c59"), SreI18n.tr("sre.auto.2634c6aa70db"), "quest_summary", 0xFFD984);
+        addTerminal(cx - 5, 1, cz - 4, Direction.SOUTH, SreI18n.tr("sre.auto.17ccf4bcc1ed"), SreI18n.tr("sre.auto.44ab46af6902"), "stats", 0x66E5FF);
         placeGroundedWarpPad(cx, 0, cz + 8, StationZone.CENTRAL_HALL, 1.7f, WarpPadBlockEntity.COLOR_VIOLET);
     }
 
@@ -1089,14 +1090,14 @@ public final class StationLayout {
         buildBioPod(cx - 10, 1, cz + 5, false);
 
         addHoloScreen(cx, 1, cz - 7, Direction.SOUTH,
-                "星穹休息区 · ASTRAL LOUNGE",
-                "全景太空观景 · 零重力舒缓体验舱",
-                List.of("右键屏幕或终端一键切换「零重力轻盈漂浮」", "提供《航行特刊》报纸、客户端显示设置与指令手册"),
+                SreI18n.tr("sre.auto.b51688b2107d"),
+                SreI18n.tr("sre.auto.a83e540b4b0d"),
+                List.of("右键屏幕或终端一键切换「零重力轻盈漂浮」", SreI18n.tr("sre.auto.44788e81856f")),
                 6.0f, 2.6f, 2.3f, HoloScreenBlockEntity.STYLE_SILVER_SIGN, 0, "lounge_relax");
 
-        addTerminal(cx - 4, 1, cz + 6, Direction.NORTH, "零重力开关", "开启/关闭 45s 轻盈漫步舒缓场", "lounge_relax", 0xB8F5FF);
-        addTerminal(cx, 1, cz + 6, Direction.NORTH, "航行特刊报纸", "阅读《终末星空列车 · 航行特刊》", "newspaper_lore", 0xFFE38C);
-        addTerminal(cx + 4, 1, cz + 6, Direction.NORTH, "客户端设置", "调整视角、音效与本能亮度选项", "client_settings", 0x9EEBFF);
+        addTerminal(cx - 4, 1, cz + 6, Direction.NORTH, SreI18n.tr("sre.auto.51830aac1d35"), SreI18n.tr("sre.auto.76b83eeb9af5"), "lounge_relax", 0xB8F5FF);
+        addTerminal(cx, 1, cz + 6, Direction.NORTH, SreI18n.tr("sre.auto.852d3eeed344"), SreI18n.tr("sre.auto.73262dc68fd7"), "newspaper_lore", 0xFFE38C);
+        addTerminal(cx + 4, 1, cz + 6, Direction.NORTH, SreI18n.tr("sre.auto.2cb96fdc6e19"), SreI18n.tr("sre.auto.7735ef50f4d4"), "client_settings", 0x9EEBFF);
         placeGroundedWarpPad(cx + 8, 0, cz - 5, StationZone.CENTRAL_HALL, 1.6f, WarpPadBlockEntity.COLOR_SILVER);
     }
 
@@ -1121,14 +1122,14 @@ public final class StationLayout {
         placeVendingMachine(cx + 7, 0, cz - 5, Direction.SOUTH);
 
         addHoloScreen(cx, 1, cz - 5, Direction.SOUTH,
-                "星穹兑换展厅 · STAR EXCHANGE",
-                "皮肤外观 · 抽奖机 · 售货机 · 行囊",
-                List.of("两侧实装「星穹抽奖机」与「自动售货机」", "下方终端可打开外观皮肤、行囊与个人金币资产"),
+                SreI18n.tr("sre.auto.5a7bb629fde2"),
+                SreI18n.tr("sre.auto.6dd1bc46b281"),
+                List.of("两侧实装「星穹抽奖机」与「自动售货机」", SreI18n.tr("sre.auto.2373ffd664dc")),
                 5.8f, 2.6f, 3.2f, HoloScreenBlockEntity.STYLE_AMBER_GOLD, 0, "skins");
 
-        addTerminal(cx - 4, 1, cz - 2, Direction.SOUTH, "皮肤兑换台", "打开列车外观管理界面", "skins", 0x66E5FF);
-        addTerminal(cx, 1, cz - 2, Direction.SOUTH, "星穹行囊台", "打开场外背包与阵营卡", "backpack", 0xFFE38C);
-        addTerminal(cx + 4, 1, cz - 2, Direction.SOUTH, "个人钱包速查", "查询星穹金币与抽奖券余额", "wallet_info", 0x99F0FF);
+        addTerminal(cx - 4, 1, cz - 2, Direction.SOUTH, SreI18n.tr("sre.auto.f8dbf94e772b"), SreI18n.tr("sre.auto.9bb63e1d2a2c"), "skins", 0x66E5FF);
+        addTerminal(cx, 1, cz - 2, Direction.SOUTH, SreI18n.tr("sre.auto.eb205cbf8b00"), SreI18n.tr("sre.auto.444f3a09c4c0"), "backpack", 0xFFE38C);
+        addTerminal(cx + 4, 1, cz - 2, Direction.SOUTH, SreI18n.tr("sre.auto.313940cf02dc"), SreI18n.tr("sre.auto.731195309bb3"), "wallet_info", 0x99F0FF);
     }
 
     private void buildDining() {
@@ -1160,13 +1161,13 @@ public final class StationLayout {
         }
 
         addHoloScreen(cx, 1, cz - 7, Direction.SOUTH,
-                "星穹餐饮区 · GALAXY BISTRO",
-                "星云特调饮品 & 冰椰补给站",
-                List.of("右键领取特调饮品增益并附赠「星穹冰椰特饮🥥」", "右侧配有自动售货机与休闲高脚吧台"),
+                SreI18n.tr("sre.auto.daf89d9100b3"),
+                SreI18n.tr("sre.auto.fa1da56de236"),
+                List.of("右键领取特调饮品增益并附赠「星穹冰椰特饮🥥」", SreI18n.tr("sre.auto.dc8da110359c")),
                 5.6f, 2.5f, 3.4f, HoloScreenBlockEntity.STYLE_AMBER_GOLD, 0, "dining_serve");
 
-        addTerminal(cx - 2, 1, cz - 5, Direction.SOUTH, "自动调饮吧台", "领取星穹特调与冰椰特饮", "dining_serve", 0xFFE38C);
-        addTerminal(cx + 2, 1, cz - 5, Direction.SOUTH, "航行特刊报纸", "边品尝特饮边阅读列车特刊", "newspaper_lore", 0x66E5FF);
+        addTerminal(cx - 2, 1, cz - 5, Direction.SOUTH, SreI18n.tr("sre.auto.aa8ae4dfe863"), SreI18n.tr("sre.auto.8100e444d77f"), "dining_serve", 0xFFE38C);
+        addTerminal(cx + 2, 1, cz - 5, Direction.SOUTH, SreI18n.tr("sre.auto.852d3eeed344"), SreI18n.tr("sre.auto.6ac8387b633d"), "newspaper_lore", 0x66E5FF);
     }
 
     private void buildGameManagementRoom() {
@@ -1183,25 +1184,25 @@ public final class StationLayout {
         }
 
         addHoloScreen(cx, 1, cz - 7, Direction.SOUTH,
-                "✦ 游戏管理室 · GAME CONTROL ✦",
-                "管理员集中调控中枢 · 实时遥测",
+                SreI18n.tr("sre.auto.8ef8264b846e"),
+                SreI18n.tr("sre.auto.22fa2b79b857"),
                 List.of("正在同步投票、自动开局与轮换池状态..."),
                 8.8f, 3.5f, 3.3f, HoloScreenBlockEntity.STYLE_CYAN_HUD, 0, "gm_panel", "game_control");
 
         // 前排控场终端：双段投票 / 直接地图投票 / 职业池投票 / 轮换随机刷新(78职/30修) / 轮换编辑
-        addTerminal(cx - 7, 1, cz - 4, Direction.SOUTH, "模式+地图投票", "启动两段式模式与地图投票 (OP)", "gm_mode_vote", 0xFFD984);
-        addTerminal(cx - 4, 1, cz - 4, Direction.SOUTH, "直接地图投票", "执行 /tmm:votemap (OP)", "gm_votemap", 0x66E5FF);
-        addTerminal(cx - 1, 1, cz - 4, Direction.SOUTH, "职业池投票", "开启发车前职业池投票 (OP)", "gm_pool_vote", 0xA88BFF);
-        addTerminal(cx + 2, 1, cz - 4, Direction.SOUTH, "随机78职/30修", "一键随机刷新并启用轮换 (OP)", "gm_roster_random", 0x66FFB8);
-        addTerminal(cx + 5, 1, cz - 4, Direction.SOUTH, "职业轮换编辑", "打开管理员职业池编辑 GUI (OP)", "gm_roster_admin", 0x8F75FF);
-        addTerminal(cx + 8, 1, cz - 4, Direction.SOUTH, "工作日/周末切换", "一键开启或禁用职业轮换限制 (OP)", "gm_roster_toggle", 0x7FE3FF);
+        addTerminal(cx - 7, 1, cz - 4, Direction.SOUTH, SreI18n.tr("sre.auto.7a8cbccb85a7"), SreI18n.tr("sre.auto.49454d3cb3c4"), "gm_mode_vote", 0xFFD984);
+        addTerminal(cx - 4, 1, cz - 4, Direction.SOUTH, SreI18n.tr("sre.auto.2a50ff122fe8"), SreI18n.tr("sre.auto.ff7451df7e0e"), "gm_votemap", 0x66E5FF);
+        addTerminal(cx - 1, 1, cz - 4, Direction.SOUTH, SreI18n.tr("sre.auto.9762e4518742"), SreI18n.tr("sre.auto.7089731c35bf"), "gm_pool_vote", 0xA88BFF);
+        addTerminal(cx + 2, 1, cz - 4, Direction.SOUTH, SreI18n.tr("sre.auto.c84bef89889d"), SreI18n.tr("sre.auto.5a1e55090cab"), "gm_roster_random", 0x66FFB8);
+        addTerminal(cx + 5, 1, cz - 4, Direction.SOUTH, SreI18n.tr("sre.auto.ee458974645f"), SreI18n.tr("sre.auto.f590685465b0"), "gm_roster_admin", 0x8F75FF);
+        addTerminal(cx + 8, 1, cz - 4, Direction.SOUTH, SreI18n.tr("sre.auto.b5dfa172b06e"), SreI18n.tr("sre.auto.d30f7d492a9a"), "gm_roster_toggle", 0x7FE3FF);
 
         // 后排控场终端：图形管理面板 / 自动开局 / 投票暂停开关 / 终止对局 / 参战切换
-        addTerminal(cx - 7, 1, cz + 4, Direction.NORTH, "图形管理总台", "打开全功能游戏管理界面 (OP)", "gm_panel", 0x66E5FF);
-        addTerminal(cx - 4, 1, cz + 4, Direction.NORTH, "自动开局开关", "切换 15s 自动开局倒计时 (OP)", "gm_autostart", 0x66FFB8);
-        addTerminal(cx - 1, 1, cz + 4, Direction.NORTH, "投票暂停/恢复", "切换地图投票系统暂停状态 (OP)", "gm_vote_pause_toggle", 0xFFE38C);
-        addTerminal(cx + 3, 1, cz + 4, Direction.NORTH, "终止当前对局", "执行 /tmm:stop 强制停局 (OP)", "gm_stop", 0xFF7B7B);
-        addTerminal(cx + 6, 1, cz + 4, Direction.NORTH, "参战状态切换", "所有玩家可切换参与/观战", "gm_participate", 0x99F0FF);
+        addTerminal(cx - 7, 1, cz + 4, Direction.NORTH, SreI18n.tr("sre.auto.c712eefe4288"), SreI18n.tr("sre.auto.dcececba6822"), "gm_panel", 0x66E5FF);
+        addTerminal(cx - 4, 1, cz + 4, Direction.NORTH, SreI18n.tr("sre.auto.1afce32f1b8f"), SreI18n.tr("sre.auto.fe5efd17ce82"), "gm_autostart", 0x66FFB8);
+        addTerminal(cx - 1, 1, cz + 4, Direction.NORTH, SreI18n.tr("sre.auto.b557f04cce35"), SreI18n.tr("sre.auto.8bdc6996cf97"), "gm_vote_pause_toggle", 0xFFE38C);
+        addTerminal(cx + 3, 1, cz + 4, Direction.NORTH, SreI18n.tr("sre.auto.9ba9afc3ebbe"), SreI18n.tr("sre.auto.279f1f49e8d1"), "gm_stop", 0xFF7B7B);
+        addTerminal(cx + 6, 1, cz + 4, Direction.NORTH, SreI18n.tr("sre.auto.8b72965cc987"), SreI18n.tr("sre.auto.6d8df59cdd4a"), "gm_participate", 0x99F0FF);
 
         placeGroundedWarpPad(cx, 0, cz + 7, StationZone.CENTRAL_HALL, 1.8f, WarpPadBlockEntity.COLOR_CYAN);
     }

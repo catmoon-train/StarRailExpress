@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.settlement;
+import io.wifi.utils.SreI18n;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,7 +24,7 @@ public final class SettlementChoreography {
      * <p>两排都落在真实地板上，不通过悬空半格假装抬台。超大阵容仍限制在舞台内。</p>
      */
     public static Slot winner(int index, int count) {
-        if (count < 1 || index < 0 || index >= count) throw new IllegalArgumentException("无效胜方序号");
+        if (count < 1 || index < 0 || index >= count) throw new IllegalArgumentException(SreI18n.tr("sre.auto.d4c192e38d00"));
         int front = count <= 9 ? count : (((count + 1) / 2) | 1);
         int back = count - front;
         double spacing = Math.min(WINNER_SPACING, 22.0 / Math.max(1, Math.max(front - 1, back)));

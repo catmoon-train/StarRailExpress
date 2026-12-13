@@ -1,4 +1,5 @@
 package net.exmo.sre.npc.item;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.index.DevItems;
 import net.exmo.sre.npc.block.NpcSpawnBlockEntity;
@@ -60,7 +61,7 @@ public class NpcEditorToolItem extends Item {
                 if (sp.isShiftKeyDown()) {
                     boolean next = !isPathMode(stack);
                     setPathMode(stack, next);
-                    sp.displayClientMessage(Component.literal(next ? "已开启路点录制模式（右键地面添加路径点）" : "已关闭路点录制模式")
+                    sp.displayClientMessage(Component.literal(next ? SreI18n.tr("sre.auto.ff4feccf5195") : SreI18n.tr("sre.auto.a8af5f4c22cf"))
                             .withStyle(next ? ChatFormatting.GREEN : ChatFormatting.YELLOW), true);
                 } else {
                     NpcPayloads.sendOpenBlockEditor(sp, pos, be.getConfig());
@@ -92,7 +93,7 @@ public class NpcEditorToolItem extends Item {
             if (sp.isShiftKeyDown()) {
                 boolean next = !isPathMode(realStack);
                 setPathMode(realStack, next);
-                sp.displayClientMessage(Component.literal(next ? "已开启路点录制模式（右键地面添加路径点）" : "已关闭路点录制模式")
+                sp.displayClientMessage(Component.literal(next ? SreI18n.tr("sre.auto.ff4feccf5195") : SreI18n.tr("sre.auto.a8af5f4c22cf"))
                         .withStyle(next ? ChatFormatting.GREEN : ChatFormatting.YELLOW), true);
             } else {
                 NpcPayloads.sendOpenEntityEditor(sp, npc);
@@ -145,7 +146,7 @@ public class NpcEditorToolItem extends Item {
                 }
             }
         } else {
-            sp.displayClientMessage(Component.literal("请先右键选中一个 NPC 或 NPC 生成方块").withStyle(ChatFormatting.RED), true);
+            sp.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.a3f39ee1c206")).withStyle(ChatFormatting.RED), true);
         }
     }
 
@@ -160,7 +161,7 @@ public class NpcEditorToolItem extends Item {
             if (!cfg.waypoints.isEmpty()) {
                 int removedIdx = cfg.waypoints.size();
                 cfg.waypoints.remove(cfg.waypoints.size() - 1);
-                sp.displayClientMessage(Component.literal("已撤销第 " + removedIdx + " 个路点 (剩余 " + cfg.waypoints.size() + ")").withStyle(ChatFormatting.YELLOW), true);
+                sp.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.0c7e4ac40e1f") + removedIdx + SreI18n.tr("sre.auto.7471a4c0aebe") + cfg.waypoints.size() + ")").withStyle(ChatFormatting.YELLOW), true);
             }
             return;
         }
@@ -172,7 +173,7 @@ public class NpcEditorToolItem extends Item {
                 double dz = wp.z - z;
                 if (dx * dx + dy * dy + dz * dz <= 0.85 * 0.85) {
                     cfg.waypoints.remove(i);
-                    sp.displayClientMessage(Component.literal("已移除第 " + (i + 1) + " 个路点 (剩余 " + cfg.waypoints.size() + ")").withStyle(ChatFormatting.YELLOW), true);
+                    sp.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.c53416e787e9") + (i + 1) + SreI18n.tr("sre.auto.7471a4c0aebe") + cfg.waypoints.size() + ")").withStyle(ChatFormatting.YELLOW), true);
                     return;
                 }
             }
@@ -243,8 +244,8 @@ public class NpcEditorToolItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.literal("右键 NPC / 生成方块：配置参数").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.literal("Shift+右键目标：切换路径录制").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.literal("录制模式：右键地面追加/点击删除，Shift+点地面撤销，Shift+点空气清空").withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.literal(SreI18n.tr("sre.auto.817b92240a4d")).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.literal(SreI18n.tr("sre.auto.e6b09d37f73e")).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.literal(SreI18n.tr("sre.auto.7c840631f88c")).withStyle(ChatFormatting.DARK_GRAY));
     }
 }

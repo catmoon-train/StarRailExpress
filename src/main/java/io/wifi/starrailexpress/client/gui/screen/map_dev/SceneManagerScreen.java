@@ -14,6 +14,7 @@
  */
 
 package io.wifi.starrailexpress.client.gui.screen.map_dev;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.client.SREClient;
@@ -43,7 +44,7 @@ public final class SceneManagerScreen extends Screen {
     private int page;
 
     public SceneManagerScreen(List<String> sceneIds, String currentSceneId) {
-        super(Component.literal("场景编辑器"));
+        super(Component.literal(SreI18n.tr("sre.auto.ae0016e31dc4")));
         this.sceneIds = List.copyOf(sceneIds);
         this.currentSceneId = currentSceneId == null ? "" : currentSceneId;
         int currentIndex = this.sceneIds.indexOf(this.currentSceneId);
@@ -59,12 +60,12 @@ public final class SceneManagerScreen extends Screen {
         int gap = 8;
         int full = PANEL_WIDTH - 20;
 
-        sceneIdBox = new EditBox(font, left + 10, top + 35, 224, 20, Component.literal("场景 ID"));
+        sceneIdBox = new EditBox(font, left + 10, top + 35, 224, 20, Component.literal(SreI18n.tr("sre.auto.941f6a8a084f")));
         sceneIdBox.setMaxLength(128);
         sceneIdBox.setValue(currentSceneId);
         addRenderableWidget(sceneIdBox);
 
-        addRenderableWidget(Button.builder(Component.literal("指定给地图"),
+        addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.fe92550161e3")),
                 button -> runAndRefresh("sre:scene library assign " + quotedId()))
                 .bounds(left + 242, top + 35, 128, 20).build());
 
@@ -82,14 +83,14 @@ public final class SceneManagerScreen extends Screen {
         }
 
         int navY = top + 180;
-        Button previous = Button.builder(Component.literal("上一页"), button -> {
+        Button previous = Button.builder(Component.literal(SreI18n.tr("sre.auto.f4f8531699ba")), button -> {
             page--;
             init(minecraft, width, height);
         }).bounds(left + 10, navY, 72, 20).build();
         previous.active = page > 0;
         addRenderableWidget(previous);
 
-        Button next = Button.builder(Component.literal("下一页"), button -> {
+        Button next = Button.builder(Component.literal(SreI18n.tr("sre.auto.b4e1b508d0e2")), button -> {
             page++;
             init(minecraft, width, height);
         }).bounds(left + 88, navY, 72, 20).build();
@@ -97,23 +98,23 @@ public final class SceneManagerScreen extends Screen {
         addRenderableWidget(next);
 
         addRenderableWidget(Button.builder(
-                Component.literal(SceneAssetClient.isMovingSceneEnabled() ? "客户端场景：开" : "客户端场景：关"),
+                Component.literal(SceneAssetClient.isMovingSceneEnabled() ? SreI18n.tr("sre.auto.1dbc80fcb783") : SreI18n.tr("sre.auto.e3acb8db33da")),
                 button -> {
                     SceneAssetClient.setMovingSceneEnabled(!SceneAssetClient.isMovingSceneEnabled());
                     init(minecraft, width, height);
                 }).bounds(left + 170, navY, 100, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("刷新列表"),
+        addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.93bc1f09e0fd")),
                 button -> sendCommand("sre:scene manager"))
                 .bounds(left + 278, navY, 92, 20).build());
 
         int selectY = top + 210;
-        addRenderableWidget(Button.builder(Component.literal("源区域最小角"),
+        addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.02742d2c3c2a")),
                 button -> sendCommandAtToolPos("sre:scene select source min"))
                 .bounds(left + 10, selectY, bw, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("源区域最大角"),
+        addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.06d440de1786")),
                 button -> sendCommandAtToolPos("sre:scene select source max"))
                 .bounds(left + 10 + bw + gap, selectY, bw, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("复制 playArea"),
+        addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.d3e6c72f76d2")),
                 button -> sendCommand("sre:scene select source from-play-area"))
                 .bounds(left + 10 + (bw + gap) * 2, selectY, bw, 20).build());
 
@@ -139,9 +140,9 @@ public final class SceneManagerScreen extends Screen {
         addRenderableWidget(offsetXBox);
         addRenderableWidget(offsetYBox);
         addRenderableWidget(offsetZBox);
-        addRenderableWidget(Button.builder(Component.literal("应用偏移"), button -> applySceneOffset())
+        addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.86015fdb4e11")), button -> applySceneOffset())
                 .bounds(left + 192, offsetY, 86, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("偏移归零"), button -> {
+        addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.8093ec9cb947")), button -> {
             offsetXBox.setValue("0");
             offsetYBox.setValue("0");
             offsetZBox.setValue("0");
@@ -149,45 +150,45 @@ public final class SceneManagerScreen extends Screen {
         }).bounds(left + 284, offsetY, 86, 20).build());
 
         int actionY = offsetY + 30;
-        addRenderableWidget(Button.builder(Component.literal("保存新场景"),
+        addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.8c831e156aab")),
                 button -> runAndRefresh("sre:scene library save " + quotedId()))
                 .bounds(left + 10, actionY, bw, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("覆盖场景"),
+        addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.ae950b6da03f")),
                 button -> runAndRefresh("sre:scene library save " + quotedId() + " force"))
                 .bounds(left + 10 + bw + gap, actionY, bw, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("删除场景"),
+        addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.f141ac85df56")),
                 button -> runAndRefresh("sre:scene library delete " + quotedId()))
                 .bounds(left + 10 + (bw + gap) * 2, actionY, bw, 20).build());
 
         int publishY = actionY + 26;
-        addRenderableWidget(Button.builder(Component.literal("刷新投影"),
+        addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.e20ebe6e61a8")),
                 button -> SceneAssetClient.refreshPreview())
                 .bounds(left + 10, publishY, bw, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("发布资产"),
+        addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.83628bc6c5c6")),
                 button -> sendCommand("sre:scene publish force"))
                 .bounds(left + 10 + bw + gap, publishY, bw, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("保存并发布"),
+        addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.14b0ced8b769")),
                 button -> publishSave())
                 .bounds(left + 10 + (bw + gap) * 2, publishY, bw, 20).build());
 
         int remoteY = publishY + 30;
-        remoteUrlBox = new EditBox(font, left + 10, remoteY, 244, 20, Component.literal("远程资产 URL"));
+        remoteUrlBox = new EditBox(font, left + 10, remoteY, 244, 20, Component.literal(SreI18n.tr("sre.auto.00bd802efb9c")));
         remoteUrlBox.setMaxLength(4096);
         remoteUrlBox.setValue(areas == null ? "" : areas.getSceneAssetRemoteUrl());
         addRenderableWidget(remoteUrlBox);
-        addRenderableWidget(Button.builder(Component.literal("保存远程 URL"), button -> {
+        addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.626cae5df64f")), button -> {
             String url = remoteUrlBox.getValue().trim();
             sendCommand(url.isEmpty() ? "sre:scene remote off" : "sre:scene remote " + url);
         }).bounds(left + 262, remoteY, 108, 20).build());
 
         boolean trusted = areas != null && areas.isSceneAssetTrusted();
         addRenderableWidget(Button.builder(
-                Component.literal(trusted ? "可信快速模式：开" : "可信快速模式：关"),
+                Component.literal(trusted ? SreI18n.tr("sre.auto.9f10b72b3faf") : SreI18n.tr("sre.auto.00a75818f86d")),
                 button -> {
                     sendCommand("sre:scene trust " + (trusted ? "off" : "on"));
                     sendCommand("sre:scene manager");
                 }).bounds(left + 10, top + 386, 176, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("关闭"),
+        addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.b15d91274e9f")),
                 button -> onClose())
                 .bounds(left + 194, top + 386, 176, 20).build());
     }
@@ -277,20 +278,20 @@ public final class SceneManagerScreen extends Screen {
         BlockPos pos = toolPos();
         graphics.drawCenteredString(font, title, width / 2, top + 10, 0xFFFFFF);
         graphics.drawString(font,
-                Component.literal("当前地图场景: " + (currentSceneId.isBlank() ? "未指定" : currentSceneId)),
+                Component.literal(SreI18n.tr("sre.auto.0268561e343a") + (currentSceneId.isBlank() ? SreI18n.tr("sre.auto.7598f152981c") : currentSceneId)),
                 left + 10, top + 23, 0x88DDFF, false);
         int pages = Math.max(1, (sceneIds.size() + PAGE_SIZE - 1) / PAGE_SIZE);
         graphics.drawString(font,
-                Component.literal("场景库: " + sceneIds.size() + " 个  第 " + (page + 1) + "/" + pages + " 页"),
+                Component.literal(SreI18n.tr("sre.auto.b3156a9c6290") + sceneIds.size() + SreI18n.tr("sre.auto.54b1fdb748b5") + (page + 1) + "/" + pages + SreI18n.tr("sre.auto.409f2af40298")),
                 left + 214, top + 57, 0x99AACC, false);
         graphics.drawString(font,
-                Component.literal("编辑坐标: " + pos.toShortString()),
+                Component.literal(SreI18n.tr("sre.auto.4f6291cbfdc9") + pos.toShortString()),
                 left + 10, top + 57, 0x99AACC, false);
         if (areas != null) {
             graphics.drawString(font,
-                    Component.literal("轴=" + areas.getSceneScroll()
-                            + "  选区=" + (areas.isSceneAreaConfigured() ? "完成" : "未完成")
-                            + "  资产=" + (areas.getSceneAssetHash().isBlank() ? "未发布" : "已发布")),
+                    Component.literal(SreI18n.tr("sre.auto.f2e476abe2fc") + areas.getSceneScroll()
+                            + SreI18n.tr("sre.auto.b87986b039af") + (areas.isSceneAreaConfigured() ? SreI18n.tr("sre.auto.769d88e425e0") : SreI18n.tr("sre.auto.cf0a3e55eb84"))
+                            + SreI18n.tr("sre.auto.3a37df6d04b1") + (areas.getSceneAssetHash().isBlank() ? SreI18n.tr("sre.auto.637e8ba48891") : SreI18n.tr("sre.auto.dca0c13b8326"))),
                     left + 10, top + PANEL_HEIGHT - 12, 0x88CC99, false);
         }
     }

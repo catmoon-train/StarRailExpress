@@ -13,6 +13,7 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 package org.agmas.noellesroles.game.minigame;
+import io.wifi.utils.SreI18n;
 
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
@@ -41,7 +42,7 @@ public final class DevilRouletteGame {
 
     public DevilRouletteGame(ArrayList<UUID> players, RandomSource random, Level level) {
         if (players == null || players.size() != 2 || players.contains(null) || players.get(0).equals(players.get(1)))
-            throw new IllegalArgumentException("轮盘赌需要两位不同玩家");
+            throw new IllegalArgumentException(SreI18n.tr("sre.auto.4cf003752a05"));
         this.players = new ArrayList<>(players);
         this.random = random;
         this.level = level;

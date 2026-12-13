@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.station.block;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.station.StationBlocks;
 import io.wifi.starrailexpress.station.StationInfoService;
@@ -40,17 +41,17 @@ public class HoloScreenBlockEntity extends BlockEntity {
     public static final int STYLE_TEAL_MINT = 5;
 
     private static final String[] CINEMA_CHANNELS = {
-            "频道 01 · 星穹奇点引力波",
-            "频道 02 · 终末列车曲速跃迁",
-            "频道 03 · 量子脉冲实时扫描",
-            "频道 04 · 极光深空星云观测"
+            SreI18n.tr("sre.auto.027765b82021"),
+            SreI18n.tr("sre.auto.a9ed1e219a44"),
+            SreI18n.tr("sre.auto.5bfa3cb49a0b"),
+            SreI18n.tr("sre.auto.ec4ca29661f8")
     };
 
-    private String title = "终末星空列车 · 全息终端";
+    private String title = SreI18n.tr("sre.auto.4bd87d93a52c");
     private String subtitle = "THE ENDLESS STAR TRAIN";
     private final List<String> lines = new ArrayList<>(List.of(
-            "系统状态: 在线 · 护盾正常",
-            "右键屏幕与空间站终端交互"
+            SreI18n.tr("sre.auto.dab5b86c7610"),
+            SreI18n.tr("sre.auto.50cf6e08e690")
     ));
     private float width = 4.2f;
     private float height = 2.4f;
@@ -129,7 +130,7 @@ public class HoloScreenBlockEntity extends BlockEntity {
                     SoundSource.BLOCKS, 0.8f, 1.15f + this.channel * 0.12f);
         }
         player.displayClientMessage(
-                Component.literal("✦ [星穹观影厅] 已切换投影：" + this.subtitle).withStyle(ChatFormatting.AQUA),
+                Component.literal(SreI18n.tr("sre.auto.9b862902d8a5") + this.subtitle).withStyle(ChatFormatting.AQUA),
                 true);
     }
 

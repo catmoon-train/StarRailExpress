@@ -14,6 +14,7 @@
  */
 
 package org.agmas.noellesroles.client.screen;
+import io.wifi.utils.SreI18n;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -87,9 +88,9 @@ public class VendingMachinesGui extends AbstractPixelScreen {
     private static final Component COLLECT_LABEL = UiText.of("Collect");
     private static final Component PICK_HINT = UiText.of("screen.vending_machine.click_to_pick");
     private static final Component KNOB_TOOLTIP = Component.translatableWithFallback(
-            "gui.vendingmachine.knob.tooltip", "点击购买选中商品");
+            "gui.vendingmachine.knob.tooltip", SreI18n.tr("sre.auto.cc5b95b39785"));
     private static final Component COLLECT_TOOLTIP = Component.translatableWithFallback(
-            "gui.vendingmachine.collect.tooltip", "点击收集商品");
+            "gui.vendingmachine.collect.tooltip", SreI18n.tr("sre.auto.82937e8cc610"));
 
     // Reserved texture layers (safe to replace with real textures later).
     private static final ResourceLocation LAYER_BG_TEXTURE = ResourceLocation.fromNamespaceAndPath("noellesroles",

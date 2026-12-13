@@ -1,4 +1,5 @@
 package org.agmas.noellesroles.game.modes.echo.anim;
+import io.wifi.utils.SreI18n;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -25,8 +26,8 @@ public record EchoHuntPayload(UUID match, UUID actor, Kind kind, int serial, lon
         Objects.requireNonNull(match);
         Objects.requireNonNull(actor);
         Objects.requireNonNull(kind);
-        if (serial < 0) throw new IllegalArgumentException("动作序号不能为负");
-        if (tick < 0) throw new IllegalArgumentException("动作 tick 不能为负");
+        if (serial < 0) throw new IllegalArgumentException(SreI18n.tr("sre.auto.30eefc4df8ad"));
+        if (tick < 0) throw new IllegalArgumentException(SreI18n.tr("sre.auto.2029cb8585e3"));
         if (style < NO_STYLE || style >= EchoSkillCastAnim.Style.values().length) style = NO_STYLE;
     }
 
