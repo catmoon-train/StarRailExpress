@@ -1425,7 +1425,9 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
             ShopEntry.Currency currency = liveEntry.currency() == null
                     ? ShopEntry.Currency.MONEY
                     : liveEntry.currency();
-            // 折扣券预览：玩家背包里有折扣券、且该商品以金币结算时，显示券面折扣 + 原价，并提示购买将消耗一张券。
+            // 折扣券预览：玩家背包里有折扣券、且该商品以金币结算时，价格直接显示折后价。
+            // 这里【不再】在商品上方绘制「折扣券 X 折（原价 Y）」「购买将消耗 1 张折扣券」等描述行：
+            // 商店条目一多，这些额外文字会与上一行商品的价格文字相互重叠。
             // 折后价与服务端结算保持同一算法（applyDiscount，向下取整），保证显示价 = 实际扣费价。
             ItemStack coupon = currency == ShopEntry.Currency.MONEY && bodyPlayer != null
                     ? io.wifi.starrailexpress.content.item.DiscountCouponItem.findBestCoupon(bodyPlayer)
@@ -1440,19 +1442,6 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
             int displayY = this.getY() - 9;
             List<Component> renders = new ArrayList<>();
 
-            if (coupon != null) {
-                // 折扣行（金色）：折扣券 X 折 + 原价
-                displayY -= 12;
-                renders.add(Component.translatable("gui.starrailexpress.shop.coupon_discount",
-                        io.wifi.starrailexpress.content.item.DiscountCouponItem.formatZhe(couponRate),
-                        couponRate,
-                        currency.formatAmount(effectivePrice).withStyle(net.minecraft.ChatFormatting.GRAY))
-                        .withStyle(net.minecraft.ChatFormatting.GOLD));
-                // 消耗提示（灰色）
-                displayY -= 12;
-                renders.add(Component.translatable("gui.starrailexpress.shop.coupon_consume")
-                        .withStyle(net.minecraft.ChatFormatting.GRAY));
-            }
             if (effectivePrice < basePrice) {
                 displayY -= 12;
                 renders.add(Component.translatable("gui.starrailexpress.shop.discount",
