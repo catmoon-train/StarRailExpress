@@ -239,7 +239,8 @@ public final class SREDoorGameMode extends GameMode {
             if (game != null && game.isRunning() && game.getGameMode() instanceof SREDoorGameMode) {
                 return !DoorItems.isDirectorTool(player.getMainHandItem());
             }
-            return true;
+            // 全局丢弃规则按任一命中放行，非 Doors 对局不能在此授予权限。
+            return false;
         });
     }
 
