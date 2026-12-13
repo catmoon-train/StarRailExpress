@@ -34,6 +34,7 @@ import org.agmas.noellesroles.content.item.ReinforcementItem;
 import org.agmas.noellesroles.content.item.SpecialWeaponHitFeedback;
 import org.agmas.noellesroles.game.modes.biohazard.BioFaction;
 import org.agmas.noellesroles.game.modes.biohazard.BiohazardRules;
+import org.agmas.noellesroles.game.modes.biohazard.BioStrain;
 import org.agmas.noellesroles.game.modes.biohazard.cinematic.BiohazardIntroService;
 import org.agmas.noellesroles.game.modes.biohazard.combat.BiohazardGunSpec;
 import org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem;
@@ -72,6 +73,13 @@ public final class BiohazardSession {
     public static final class PlayerState {
         public BioFaction faction = BioFaction.HUMAN;
         public boolean terminator = false;
+        public BioStrain strain;
+        private long strainDeadline;
+        public long strainEffectUntil;
+
+        private int strainBaseHp(int players) {
+            return strain == null ? BioStrain.unscaledHp(players, terminator, evolved) : strain.baseHp(players, evolved);
+        }
         public boolean evolved = false;
         public int rage = 0;
         public int draftCharge = 0;
@@ -494,6 +502,7 @@ public final class BiohazardSession {
 
             if (!GameUtils.isPlayerAliveAndSurvival(sp)) continue;
 
+            if (st.strainDeadline > 0 && now >= st.strainDeadline) pickStrain(sp, -1);
             int unlocked = BiohazardRules.draftSlotsAfterOutbreak(now - phaseStartedTick);
             while (st.draftSlots < unlocked && !st.permanentlyDead) {
                 st.draftSlots++;
@@ -691,6 +700,9 @@ public final class BiohazardSession {
         st.faction = BioFaction.INFECTED;
         st.commandoHero = false;
         st.terminator = terminator;
+        st.strain = null;
+        st.strainDeadline = level.getGameTime() + 20L * BioStrain.CHOICE_SECONDS;
+        st.strainEffectUntil = 0;
         st.evolved = terminator;
         st.rage = terminator ? 100 : 0;
         st.respawnAtTick = 0L;
@@ -698,7 +710,7 @@ public final class BiohazardSession {
         st.permanentlyDead = false;
 
         SRERole role = terminator ? BiohazardRoles.BIO_TERMINATOR : BiohazardRoles.BIO_INFECTED;
-        int baseHp = terminator ? BiohazardRules.terminatorBaseHp(totalPlayers) : BiohazardRules.infectedBaseHp(totalPlayers);
+        int baseHp = st.strainBaseHp(totalPlayers);
         if (st.ownedCards.contains(BiohazardCardId.Z_THICK_CARAPACE)) baseHp += 80;
         if (st.ownedCards.contains(BiohazardCardId.Z_CRIMSON_AURA)) baseHp += 100;
         if (hasSynergy(player.getUUID(), BiohazardSynergy.MUTATION)) {
@@ -718,6 +730,28 @@ public final class BiohazardSession {
             br.applyAppearance(player);
         }
         syncInfectedVirtualHealth(player, baseHp, true);
+        syncSinglePlayer(player);
+    }
+
+    public void pickStrain(ServerPlayer player, int id) {
+        PlayerState st = states.get(player.getUUID());
+        if ((phase != Phase.ACTIVE && phase != Phase.CLIMAX) || st == null || st.strain != null
+                || !st.faction.isInfected() || st.permanentlyDead || st.respawnAtTick > 0 || st.cocoonUntilTick > 0
+                || !GameUtils.isPlayerAliveAndSurvival(player)) return;
+        BioStrain selected = BioStrain.resolve(st.terminator, id, player.level().getGameTime(), st.strainDeadline);
+        if (selected == null) return;
+        DreamHealthComponent hp = DreamHealthComponent.KEY.get(player);
+        int before = st.maxVirtualHp;
+        int after = before - st.strainBaseHp(totalPlayers) + selected.baseHp(totalPlayers, st.evolved);
+        int current = BioStrain.adjustedHp(hp.currentHealth(), before, after);
+        if (current <= 0) return;
+        st.strain = selected;
+        st.strainDeadline = 0;
+        syncInfectedVirtualHealth(player, after, false);
+        hp.setHealth(current);
+        syncSinglePlayer(player);
+        player.displayClientMessage(Component.translatable("biohazard.strain.chosen",
+                Component.translatable(selected.key() + ".name")), true);
     }
 
     public void beginCocoonInfection(ServerLevel level, ServerPlayer victim, @Nullable ServerPlayer attacker) {
@@ -755,6 +789,8 @@ public final class BiohazardSession {
             PlayerState ast = states.get(attacker.getUUID());
             if (ast != null) {
                 ast.roundInfections++;
+                if (ast.strain == BioStrain.MATRON) healInfectedHp(attacker, 35);
+                if (ast.strain == BioStrain.LEECH) addDraftCharge(attacker, 20);
                 if (ast.ownedCards.contains(BiohazardCardId.Z_INCUBATOR)) addDraftCharge(attacker, 35);
                 if (ast.ownedCards.contains(BiohazardCardId.Z_SYMBIOSIS)) {
                     for (ServerPlayer ally : level.players()) {
@@ -809,6 +845,7 @@ public final class BiohazardSession {
             respawnTicks = Math.max(40, respawnTicks / 2);
         }
         st.respawnAtTick = level.getGameTime() + respawnTicks;
+        st.strainEffectUntil = 0;
         ParticleFx.sendCustom(level, BiohazardIntroService.FX_EXECUTION_FINISHER,
                 victim.position().add(0.0D, 0.85D, 0.0D), 18, 0.0F);
         level.playSound(null, victim.blockPosition(), SoundEvents.HUSK_DEATH, SoundSource.PLAYERS, 0.85F, 0.76F);
@@ -846,6 +883,7 @@ public final class BiohazardSession {
                 && !st.immortalCocoonConsumed && hasCard(victim.getUUID(), BiohazardCardId.Z_IMMORTAL_COCOON)) {
             st.immortalCocoonConsumed = true;
             st.respawnAtTick = level.getGameTime() + 12 * 20L;
+            st.strainEffectUntil = 0;
             victim.setGameMode(GameType.SPECTATOR);
             GameUtils.normalizeSpectatorFlightAbilities(victim);
             victim.displayClientMessage(Component.translatable("message.noellesroles.biohazard.immortal_cocoon_saved")
@@ -934,7 +972,8 @@ public final class BiohazardSession {
         int sprintTicks = hasCard(player.getUUID(), BiohazardCardId.Z_PHANTOM_STALK)
                 ? 5 * 20 : BiohazardRules.GHOST_SPRINT_TICKS;
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, sprintTicks, 1, false, true, true));
-        player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, sprintTicks, 0, false, false, true));
+        int stealthTicks = sprintTicks + (st.strain == BioStrain.SHADE ? 20 : 0);
+        player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, stealthTicks, 0, false, false, true));
         level.playSound(null, player.blockPosition(), SoundEvents.ZOMBIE_AMBIENT, SoundSource.PLAYERS, 0.9F, 0.85F);
     }
 
@@ -1074,9 +1113,7 @@ public final class BiohazardSession {
     public void boostInfectedMaxAndHealHp(ServerPlayer player, int bonusMaxHp, int healAmount, int maxExtraOverBase) {
         PlayerState st = states.get(player.getUUID());
         if (st == null || !st.faction.isInfected()) return;
-        int baseRoleHp = st.terminator
-                ? BiohazardRules.terminatorBaseHp(totalPlayers)
-                : (st.evolved ? BiohazardRules.bruteBaseHp(totalPlayers) : BiohazardRules.infectedBaseHp(totalPlayers));
+        int baseRoleHp = st.strainBaseHp(totalPlayers);
         if (hasCard(player.getUUID(), BiohazardCardId.Z_THICK_CARAPACE)) baseRoleHp += 80;
         if (hasCard(player.getUUID(), BiohazardCardId.Z_CRIMSON_AURA)) baseRoleHp += 100;
         if (st.mutationSynergyGranted) baseRoleHp += 60;
@@ -1121,7 +1158,7 @@ public final class BiohazardSession {
         }
         if (st.rage >= 100) {
             st.evolved = true;
-            int bruteHp = BiohazardRules.bruteBaseHp(totalPlayers);
+            int bruteHp = st.strainBaseHp(totalPlayers);
             if (hasCard(player.getUUID(), BiohazardCardId.Z_THICK_CARAPACE)) bruteHp += 80;
             if (hasCard(player.getUUID(), BiohazardCardId.Z_CRIMSON_AURA)) bruteHp += 100;
             if (st.mutationSynergyGranted) bruteHp += 60;
@@ -1275,6 +1312,11 @@ public final class BiohazardSession {
             if (attackerState != null) {
                 attackerState.spawnProtectUntilTick = 0L;
             }
+        }
+        if (vst.strain == BioStrain.WARDEN && isMelee) damage = Math.round(damage * 0.90F);
+        if (vst.strain == BioStrain.HUSK && isHeadshot) damage = Math.round(damage * 0.88F);
+        if (vst.strain == BioStrain.BASTION && !isMelee && now < vst.strainEffectUntil) {
+            damage = Math.round(damage * 0.70F);
         }
         if (vst.faction.isInfected() && now < vst.spawnProtectUntilTick) {
             damage = Math.max(1, Math.round(damage * 0.50F));
@@ -1531,8 +1573,10 @@ public final class BiohazardSession {
         if (!enhanced && !player.onGround()) return false;
         Vec3 look = player.getViewVector(1.0F).normalize();
         double speed = enhanced ? 1.30D : 0.70D;
+        if (st.strain == BioStrain.TEMPEST) speed *= 1.20D;
         double lift = enhanced ? Math.max(0.65D, look.y * 0.7D + 0.42D) : 0.60D + Math.max(0.0D, look.y) * 0.20D;
         if (st.ownedCards.contains(BiohazardCardId.Z_SPRING_TENDON)) lift += 0.12D;
+        if (st.strain == BioStrain.SKITTER) lift += 0.10D;
         player.setDeltaMovement(look.x * speed, lift, look.z * speed);
         if (st.ownedCards.contains(BiohazardCardId.Z_RUSH)) {
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 40, 1, false, false, true));
@@ -1731,7 +1775,8 @@ public final class BiohazardSession {
             DreamHealthComponent.KEY.get(p).init();
             SREArmorPlayerComponent.KEY.get(p).clear();
             ServerPlayNetworking.send(p, new BiohazardPayloads.BioStateSyncS2CPayload(
-                    false, Phase.ENDED.id, 0, 0, 0, 0, 0, 0, new byte[0], (byte) 0, 0, false, 0, false, 100, (byte) 0, 0));
+                    false, Phase.ENDED.id, 0, 0, 0, 0, 0, 0, new byte[0], (byte) 0, 0, false, 0, false, 100, (byte) 0, 0,
+                    (byte) -1, false, 0));
             ServerPlayNetworking.send(p, new BiohazardPayloads.BioZoneMarkerS2CPayload(List.of()));
         }
         doorManager.clear();
@@ -1791,7 +1836,10 @@ public final class BiohazardSession {
                 personalTimer,
                 blackoutPulseState,
                 currentHumanMoralePct(level),
-                (byte) BiohazardRules.tierForPlayers(totalPlayers).ordinal(), self == null ? 0 : self.draftSlots));
+                (byte) BiohazardRules.tierForPlayers(totalPlayers).ordinal(), self == null ? 0 : self.draftSlots,
+                (byte) (self == null || self.strain == null ? -1 : self.strain.ordinal()), self != null && self.terminator,
+                self == null || self.permanentlyDead || self.respawnAtTick > 0 || self.strainDeadline <= now
+                        ? 0 : (int) Math.ceilDiv(self.strainDeadline - now, 20L)));
     }
 
     private void syncZoneMarkers(ServerLevel level) {

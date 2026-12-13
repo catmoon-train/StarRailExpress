@@ -22,6 +22,7 @@ public final class BiohazardPayloads {
         if (registered) return;
         registered = true;
         PayloadTypeRegistry.playC2S().register(ClawSwing.ID, ClawSwing.CODEC);
+        PayloadTypeRegistry.playC2S().register(PickStrain.ID, PickStrain.CODEC);
         PayloadTypeRegistry.playC2S().register(BioGunActionC2SPayload.ID, BioGunActionC2SPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(BioDraftPickC2SPayload.ID, BioDraftPickC2SPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(BioGunShotFxS2CPayload.ID, BioGunShotFxS2CPayload.CODEC);
@@ -33,12 +34,23 @@ public final class BiohazardPayloads {
         PayloadTypeRegistry.playS2C().register(BioZoneMarkerS2CPayload.ID, BioZoneMarkerS2CPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(BioTacticalCueS2CPayload.ID, BioTacticalCueS2CPayload.CODEC);
 
+        ServerPlayNetworking.registerGlobalReceiver(PickStrain.ID, (payload, ctx) -> ctx.server().execute(() -> {
+            var session = BiohazardSessions.active(ctx.player().serverLevel());
+            if (session != null) session.pickStrain(ctx.player(), payload.id());
+        }));
         ServerPlayNetworking.registerGlobalReceiver(ClawSwing.ID, (payload, ctx) ->
                 ctx.server().execute(() -> BiohazardCombatService.swingClaw(ctx.player())));
         ServerPlayNetworking.registerGlobalReceiver(BioGunActionC2SPayload.ID, (payload, ctx) ->
                 ctx.server().execute(() -> BiohazardCombatService.handleGunAction(ctx.player(), payload)));
         ServerPlayNetworking.registerGlobalReceiver(BioDraftPickC2SPayload.ID, (payload, ctx) ->
                 ctx.server().execute(() -> BiohazardSessions.pickDraft(ctx.player(), payload.slotIndex())));
+    }
+
+    public record PickStrain(byte id) implements CustomPacketPayload {
+        public static final Type<PickStrain> ID = new Type<>(Noellesroles.id("bio_pick_strain"));
+        public static final StreamCodec<FriendlyByteBuf, PickStrain> CODEC = StreamCodec.of(
+                (buf, p) -> buf.writeByte(p.id()), buf -> new PickStrain(buf.readByte()));
+        @Override public Type<PickStrain> type() { return ID; }
     }
 
     public record ClawSwing() implements CustomPacketPayload {
@@ -209,7 +221,7 @@ public final class BiohazardPayloads {
             int personalTimerSeconds,
             boolean blackoutPulse,
             int moralePct,
-            byte scaleTier, int draftSlots) implements CustomPacketPayload {
+            byte scaleTier, int draftSlots, byte strainId, boolean mother, int strainSeconds) implements CustomPacketPayload {
         public static final Type<BioStateSyncS2CPayload> ID = new Type<>(Noellesroles.id("bio_state_sync"));
         public static final StreamCodec<FriendlyByteBuf, BioStateSyncS2CPayload> CODEC = StreamCodec.of(
                 (buf, p) -> {
@@ -232,6 +244,9 @@ public final class BiohazardPayloads {
                     buf.writeVarInt(p.moralePct());
                     buf.writeByte(p.scaleTier());
                     buf.writeVarInt(p.draftSlots());
+                    buf.writeByte(p.strainId());
+                    buf.writeBoolean(p.mother());
+                    buf.writeVarInt(p.strainSeconds());
                 },
                 buf -> {
                     boolean active = buf.readBoolean();
@@ -253,7 +268,8 @@ public final class BiohazardPayloads {
                     int moralePct = buf.readVarInt();
                     byte scaleTier = buf.readByte();
                     return new BioStateSyncS2CPayload(active, phase, humans, hunters, infected,
-                            rage, charge, pending, cards, crisisType, crisisSec, awaken, personalSec, pulse, moralePct, scaleTier, buf.readVarInt());
+                            rage, charge, pending, cards, crisisType, crisisSec, awaken, personalSec, pulse, moralePct, scaleTier,
+                            buf.readVarInt(), buf.readByte(), buf.readBoolean(), buf.readVarInt());
                 }
         );
 

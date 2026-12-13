@@ -16,6 +16,7 @@ import org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem;
 import org.agmas.noellesroles.game.modes.biohazard.network.BiohazardPayloads;
 import org.agmas.noellesroles.game.modes.biohazard.roguelike.BiohazardCardId;
 import org.agmas.noellesroles.game.modes.biohazard.session.BioClientStateBridge;
+import org.agmas.noellesroles.game.modes.biohazard.BioStrain;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -96,6 +97,9 @@ public final class BiohazardClientState {
     private static int moralePct = 100;
     private static byte scaleTier = 0;
     private static int draftSlots;
+    private static BioStrain strain;
+    private static boolean mother;
+    private static int strainSeconds;
 
     private static @Nullable BiohazardPayloads.BioDraftOfferS2CPayload currentOffer = null;
     private static final List<BiohazardPayloads.ZoneEntry> zoneMarkers = new CopyOnWriteArrayList<>();
@@ -123,6 +127,7 @@ public final class BiohazardClientState {
             @Override public boolean canAwakenHunter() { return active && canAwakenHunter; }
             @Override public boolean hasCard(BiohazardCardId card) { return ownedCards.contains(card); }
             @Override public boolean isEvolved() { return rage >= 100; }
+            @Override public BioStrain strain() { return strain; }
             @Override public boolean isBioModeActive() { return active; }
         });
 
@@ -209,6 +214,9 @@ public final class BiohazardClientState {
         moralePct = Math.max(100, pkt.moralePct());
         scaleTier = pkt.scaleTier();
         draftSlots = pkt.draftSlots();
+        strain = active ? BioStrain.byId(pkt.strainId()) : null;
+        mother = pkt.mother();
+        strainSeconds = active ? pkt.strainSeconds() : 0;
         if (!active) {
             currentOffer = null;
             zoneMarkers.clear();
@@ -410,6 +418,9 @@ public final class BiohazardClientState {
         moralePct = 100;
         scaleTier = 0;
         draftSlots = 0;
+        strain = null;
+        mother = false;
+        strainSeconds = 0;
         currentOffer = null;
         zoneMarkers.clear();
         tracers.clear();
@@ -445,6 +456,9 @@ public final class BiohazardClientState {
     public static int moralePct() { return moralePct; }
     public static byte scaleTier() { return scaleTier; }
     public static int draftSlots() { return draftSlots; }
+    public static BioStrain strain() { return strain; }
+    public static boolean mother() { return mother; }
+    public static int strainSeconds() { return strainSeconds; }
     public static long lastLocalFireClientMs() { return localLastFireClientMs; }
     public static @Nullable BiohazardPayloads.BioDraftOfferS2CPayload currentOffer() { return currentOffer; }
     public static List<BiohazardPayloads.ZoneEntry> zoneMarkers() { return zoneMarkers; }

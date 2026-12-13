@@ -316,6 +316,15 @@ public final class BiohazardHudRenderer {
 
         SREGameWorldComponent gwc = SREGameWorldComponent.KEY.get(player.level());
         boolean infected = gwc.isRole(player, BiohazardRoles.BIO_INFECTED) || gwc.isRole(player, BiohazardRoles.BIO_TERMINATOR);
+        var strain = BiohazardClientState.strain();
+        if (infected && strain != null) {
+            Component title = Component.translatable(strain.key() + ".name");
+            int left = right - font.width(title) - 14;
+            g.fill(left, y - 4, right, y + 12, 0xBC111823);
+            g.fill(left, y - 4, left + 2, y + 12, strain.color);
+            g.drawString(font, title, left + 8, y, strain.color, true);
+            y -= 20;
+        }
         if (infected && gwc.isRole(player, BiohazardRoles.BIO_INFECTED)) {
             int rage = BiohazardClientState.rage();
             Component rageTxt = rage >= 100

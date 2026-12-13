@@ -2,6 +2,9 @@ package org.agmas.noellesroles.game.modes.biohazard.role;
 
 import io.wifi.starrailexpress.api.InstinctType;
 import io.wifi.starrailexpress.api.RoleSkill;
+import org.agmas.noellesroles.game.modes.biohazard.BioStrain;
+import org.agmas.noellesroles.game.modes.biohazard.session.BioStrainSkills;
+import org.agmas.noellesroles.game.modes.biohazard.session.BioClientStateBridge;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import net.minecraft.resources.ResourceLocation;
@@ -27,6 +30,27 @@ public final class BiohazardRoles {
     private static boolean skillsRegistered = false;
 
     private BiohazardRoles() {}
+
+    private static void registerInfected(SRERole role, boolean mother, RoleSkill.Definition... shared) {
+        var skills = new java.util.ArrayList<RoleSkill.Definition>();
+        for (BioStrain strain : BioStrain.pool(mother)) {
+            String id = strain.name().toLowerCase(java.util.Locale.ROOT);
+            skills.add(RoleSkill.skill(Noellesroles.id("bio_strain_" + id), "skill.noellesroles.bio_strain." + id,
+                            ctx -> BioStrainSkills.cast(ctx.player(), strain))
+                    .cooldownSeconds(strain.cooldownSeconds)
+                    .showOnHud(true)
+                    .visibleWhen(p -> {
+                        if (p == null) return false;
+                        if (p.level().isClientSide) return BioClientStateBridge.client().strain() == strain;
+                        if (!(p instanceof net.minecraft.server.level.ServerPlayer sp)) return false;
+                        var session = BiohazardSessions.active(sp.serverLevel());
+                        var state = session == null ? null : session.state(sp.getUUID());
+                        return state != null && state.strain == strain;
+                    }).build());
+        }
+        java.util.Collections.addAll(skills, shared);
+        RoleSkill.register(role, skills.toArray(RoleSkill.Definition[]::new));
+    }
 
     private static SRERole configure(SRERole role) {
         return role
@@ -79,7 +103,7 @@ public final class BiohazardRoles {
                         .visibleWhen(p -> BiohazardSessions.clientHasCard(p, BiohazardCardId.H_CLOCK_STASIS))
                         .build());
 
-        RoleSkill.register(BIO_INFECTED,
+        registerInfected(BIO_INFECTED, false,
                 RoleSkill.skill(Noellesroles.id("bio_tyrant_surge"),
                                 "skill.noellesroles.bio_infected.surge",
                                 ctx -> {
@@ -111,7 +135,7 @@ public final class BiohazardRoles {
                         .showOnHud(true)
                         .build());
 
-        RoleSkill.register(BIO_TERMINATOR,
+        registerInfected(BIO_TERMINATOR, true,
                 RoleSkill.skill(Noellesroles.id("bio_shield_overload"),
                                 "skill.noellesroles.bio_terminator.overload",
                                 ctx -> {

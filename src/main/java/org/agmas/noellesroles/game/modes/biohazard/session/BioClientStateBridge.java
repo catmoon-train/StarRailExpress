@@ -7,6 +7,7 @@ public final class BioClientStateBridge {
         boolean canAwakenHunter();
         boolean hasCard(BiohazardCardId card);
         boolean isEvolved();
+        default org.agmas.noellesroles.game.modes.biohazard.BioStrain strain() { return null; }
         boolean isBioModeActive();
     }
 

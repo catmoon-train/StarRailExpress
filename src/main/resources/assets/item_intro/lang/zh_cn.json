@@ -393,7 +393,7 @@
   "item.noellesroles.bio_smg.desc": "36发极速射速冲锋枪，轻量化结构提升机动性，擅长近中距离持续减速风筝。",
   "item.noellesroles.bio_shotgun.desc": "8发单次6颗弹丸高冲击霰弹枪，近身爆头极易一击击退并破盾。",
   "item.noellesroles.bio_heavy_rifle.desc": "5发高爆重型狙击步枪，穿甲贯穿2名目标，爆头造成毁灭性虚拟伤害。",
-  "item.noellesroles.bio_knife.desc": "人类可造成51点基础伤害并永久处决残血感染体。\n感染者左键挥刀，挥空也需冷却1.3秒。",
+  "item.noellesroles.bio_knife.desc": "人类可造成51点基础伤害并永久处决残血感染体。\n感染者左键挥爪，冷却随形态变化，挥空也会触发。",
   "item.noellesroles.bio_wrench.desc": "消耗品：右键被撬坏的列车门进行抢修恢复，受8秒结构疲劳保护。",
   "item.noellesroles.bio_shock_grenade.desc": "人类战术消耗品：按住右键蓄力，松开投掷。\n蓄力越久投得越远，1 秒蓄满。\n命中后释放电磁脉冲，击退并大幅减速周围的感染体。",
   "item.noellesroles.bio_acid_orb.desc": "右键抛出酸球，撞到方块或敌人后溅射。\n对附近人类造成20点伤害并减速2秒。\n腐蚀加固或炸开未加固的门。",

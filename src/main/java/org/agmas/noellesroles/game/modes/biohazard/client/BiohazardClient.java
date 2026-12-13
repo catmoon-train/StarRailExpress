@@ -150,6 +150,16 @@ public final class BiohazardClient {
                 BiohazardClientState.requestWeaponInspect();
             }
 
+            boolean choosing = BiohazardClientState.strainSeconds() > 0 && !client.player.isSpectator();
+            if (!choosing && client.screen instanceof BioStrainScreen) client.setScreen(null);
+            if (choosing && (client.screen == null || client.screen instanceof BiohazardDraftScreen)) {
+                int players = switch (BiohazardClientState.scaleTier()) {
+                    case 1 -> 24;
+                    case 2 -> 32;
+                    default -> 12;
+                };
+                client.setScreen(new BioStrainScreen(BiohazardClientState.mother(), players));
+            }
             if (!BiohazardClientState.isActive()) {
                 return;
             }

@@ -33,6 +33,7 @@ import org.agmas.noellesroles.content.item.ReinforcementItem;
 import org.agmas.noellesroles.content.item.SpecialWeaponHitFeedback;
 import org.agmas.noellesroles.game.modes.biohazard.BioFaction;
 import org.agmas.noellesroles.game.modes.biohazard.BiohazardRules;
+import org.agmas.noellesroles.game.modes.biohazard.BioStrain;
 import org.agmas.noellesroles.game.modes.biohazard.cinematic.BiohazardIntroService;
 import org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem;
 import org.agmas.noellesroles.game.modes.biohazard.content.BiohazardItems;
@@ -359,6 +360,7 @@ public final class BiohazardCombatService {
                     * (spec == BiohazardGunSpec.SHOTGUN && c.dist() < 6.0D ? 1.35D : 1.0D)
                     * (session.hasCard(target.getUUID(), BiohazardCardId.Z_PHANTOM_STALK) ? 0.55D : 1.0D)
                     * (target.onGround() && session.hasCard(target.getUUID(), BiohazardCardId.Z_ANCHOR) ? 0.8D : 1.0D)
+                    * (session.state(target.getUUID()).strain == BioStrain.BASTION ? 0.75D : 1.0D)
                     * kbMult;
             SpecialWeaponHitFeedback.knockback(target, kb, -dir.x, -dir.z);
 
@@ -426,8 +428,12 @@ public final class BiohazardCombatService {
         if (now < state.nextClawTick || attacker.getCooldowns().isOnCooldown(held.getItem())) return;
 
         // 先消耗攻击机会，挥空和切换物品都不能跳过冷却。
-        state.nextClawTick = now + BiohazardRules.KNIFE_INFECTED_COOLDOWN_TICKS;
-        attacker.getCooldowns().addCooldown(held.getItem(), BiohazardRules.KNIFE_INFECTED_COOLDOWN_TICKS);
+        BioStrain strain = state.strain;
+        if (strain == null) return;
+        state.nextClawTick = now + strain.clawTicks;
+        attacker.getCooldowns().addCooldown(held.getItem(), strain.clawTicks);
+        boolean hidden = attacker.hasEffect(MobEffects.INVISIBILITY);
+        if (strain == BioStrain.SHADE && hidden) attacker.removeEffect(MobEffects.INVISIBILITY);
         attacker.swing(InteractionHand.MAIN_HAND, true);
         Vec3 eye = attacker.getEyePosition();
         Vec3 look = attacker.getViewVector(1.0F);
@@ -451,15 +457,22 @@ public final class BiohazardCombatService {
         level.sendParticles(ParticleTypes.CRIT, end.x, end.y, end.z, 9, 0.14, 0.18, 0.14, 0.12);
         BioFaction tf = session.factionOf(target.getUUID());
         boolean targetHunter = tf == BioFaction.GHOST_HUNTER;
-        int dmg = session.isTerminator(attacker.getUUID())
-                ? (targetHunter ? BiohazardRules.TERMINATOR_CLAW_VS_HUNTER : BiohazardRules.TERMINATOR_CLAW_VS_HUMAN)
-                : (targetHunter ? BiohazardRules.INFECTED_CLAW_VS_HUNTER : BiohazardRules.INFECTED_CLAW_VS_HUMAN);
+        int dmg = strain.damage(targetHunter);
+        if (strain == BioStrain.SEER) target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 60, 0, false, false, true));
+        if (strain == BioStrain.RAVAGER) {
+            session.healInfectedHp(attacker, 6);
+            if (now < state.strainEffectUntil) {
+                dmg += 5;
+                state.strainEffectUntil = 0;
+            }
+        }
+        int cardDamage = 0;
         if (session.hasCard(attacker.getUUID(), BiohazardCardId.Z_BLOOD_HOUND)) {
-            dmg += 10;
+            cardDamage += 10;
         }
         if (session.hasSynergy(attacker.getUUID(), BiohazardSynergy.STALKER)
-                && attacker.hasEffect(MobEffects.INVISIBILITY)) {
-            dmg += 20;
+                && hidden) {
+            cardDamage += 20;
             attacker.removeEffect(MobEffects.INVISIBILITY);
         }
         if (session.hasCard(attacker.getUUID(), BiohazardCardId.Z_PARASITIC_LEECH)) {
@@ -475,7 +488,7 @@ public final class BiohazardCombatService {
             attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20, 1, false, false, true));
         }
         SpecialWeaponHitFeedback.melee(attacker, target, attacker.isSprinting());
-        session.applyVirtualDamage(target, attacker, Math.round(dmg * 0.65F), GameConstants.DeathReasons.KNIFE, true, false);
+        session.applyVirtualDamage(target, attacker, dmg + Math.round(cardDamage * 0.65F), GameConstants.DeathReasons.KNIFE, true, false);
     }
 
     public static boolean handleMeleeStab(ServerPlayer attacker, int targetId) {
