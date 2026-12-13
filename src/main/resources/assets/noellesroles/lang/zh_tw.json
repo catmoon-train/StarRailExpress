@@ -658,7 +658,7 @@
   "entity.noellesroles.portable_camera": "隨身攝像頭",
   "item.noellesroles.dealer_package": "荷官包裹",
   "item.noellesroles.dealer_package.hotbar_full": "§c快捷欄已滿，無法打開荷官包裹",
-  "item.noellesroles.monitoring_terminal.tooltip": "右鍵安全監控器進行綁定，再次右鍵可取消綁定，對空氣右鍵可遠程查看綁定的監控器與隨身攝像頭",
+  "item.noellesroles.monitoring_terminal.tooltip": "右鍵安全監控器進行綁定，再次右鍵可取消綁定，對空氣右鍵可遠程查看綁定的監控器",
   "item.noellesroles.camera_helmet": "攝像頭盔",
   "item.noellesroles.camera_helmet.tooltip": "玩家可以按Q鍵丟出攝像頭盔，需要搭配記者終端使用",
   "item.noellesroles.reporter_terminal": "記者終端",
@@ -6538,10 +6538,6 @@
   "message.noellesroles.biohazard.crisis_start.toxic": "【毒霧洩漏預警】黃色警戒圈 5 秒後轉為劇毒區，人類切勿滯留！",
   "message.noellesroles.biohazard.airdrop_claimed": "成功開啟空投補給：獲得 %s 與一次稀有進化抽卡！",
   "message.noellesroles.biohazard.spore_claimed": "孢子巢已被吞噬！附近感染者恢復4層護盾並獲得大量狂暴與稀有進化！",
-  "game.win.star.biohazard.humans": "倖存者陣營勝利！",
-  "game.win.star.biohazard.humans_sub": "防線堅守到底，共有 %s 名人類與獵手成功生還",
-  "game.win.star.biohazard.infected": "感染者狂潮勝利！",
-  "game.win.star.biohazard.infected_sub": "星穹列車已被徹底吞噬（%s 名感染者獲勝）",
   "item.noellesroles.bio_shop.shield_vial": "戰術護盾注射劑 (+1層)",
   "item.noellesroles.bio_shop.gene_chip": "戰備基因晶片 (稀有3選1)",
   "message.noellesroles.biohazard.accountant_rebate": "審計戰備分紅：返還 %s 金幣！",
@@ -6737,5 +6733,9 @@
   "commands.noellesroles.biohazard.rage_added": "已為 %s 增加 %s 點狂暴怒氣。",
   "commands.noellesroles.biohazard.gun_given": "已向 %s 發放槍械：%s",
   "commands.noellesroles.biohazard.unknown_gun": "未知槍械 ID。可選：pistol, ak47, smg, shotgun, heavy_rifle, magnum, m4a1, lmg, plasma_rifle",
-  "game_mode.noellesroles.biohazard": "星穹列車 · 生化狂潮"
+  "game_mode.noellesroles.biohazard": "星穹列車 · 生化狂潮",
+  "message.noellesroles.director.entry": "有人將創作一部偉大的劇作",
+  "screen.noellesroles.scatterer.form.bat": "蝙蝠",
+  "screen.noellesroles.scatterer.form.bat.desc": "常駐變形為小型蝙蝠（0.35×0.38），移動敏捷但無法使用物品或武器。",
+  "skill.noellesroles.odm_scout.blade_dance": "迴旋刃舞"
 }

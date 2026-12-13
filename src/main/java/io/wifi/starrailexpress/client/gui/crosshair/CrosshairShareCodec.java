@@ -78,7 +78,7 @@ public final class CrosshairShareCodec {
 
     public static String encodeShareCode(String name, int size, int[] pixels, boolean autoOutline, float scale) {
         int s = CrosshairPixelCanvas.normalizeSize(size);
-        String safeName = name == null ? "自定义准心" : name.trim();
+        String safeName = name == null ? CrosshairI18n.get("gui.crosshair.default_name") : name.trim();
         if (safeName.length() > 32) {
             safeName = safeName.substring(0, 32);
         }

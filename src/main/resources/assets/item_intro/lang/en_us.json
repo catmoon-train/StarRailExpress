@@ -345,7 +345,7 @@
   "item.noellesroles.christmas_bell.desc": "Right-click to fire confetti and ring chimes, restoring mood and clearing slowness/blindness within 5 blocks.",
   "item.noellesroles.odm_gear.desc": "Exclusive gear for Mini Scout.\nEquip in your chest slot so right-clicking Scout Twin Blades fires twin cables up to 32 blocks.",
   "item.noellesroles.odm_blades.desc": "Exclusive twin blades for Mini Scout.\nLeft-click deals virtual health damage (3 ground, 5 airborne, 7 surged; 20s kill CD), Sneak+Left-click triggers Blade Dance, Right-click grapples.\nPsycho removes kill CD and enables a 3-hit combo.",
-  "item.noellesroles.odm_switch.desc": "Exclusive switch for Mini Scout.\nRight-click to play a transformation animation between normal form and extra-tiny ODM mode.",
+  "item.noellesroles.odm_switch.desc": "Exclusive switch for Mini Scout.\nRight-click to play a transformation animation between normal form and Tiny ODM Mode.",
   "item.noellesroles.silenced_revolver.desc": "Obtained by Agent 47 after completing 3 tasks. Shares all Revolver mechanics while firing with lower volume and higher pitch.",
   "item.noellesroles.intel.desc": "Agent 47 exclusive item. Right-click to reveal a random hidden target as an explicit target visible to Instinct.",
   "item.noellesroles.navigator_lantern.desc": "Navigator shop item (120 coins) that expires 30s after purchase.\nWhile in your hotbar, it restores Killer Instinct during blackouts and absorbs one non-forced lethal hit before vanishing.\nYou cannot kill other players while carrying it.",

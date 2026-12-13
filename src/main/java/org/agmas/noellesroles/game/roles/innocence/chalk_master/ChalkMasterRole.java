@@ -16,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.role_data.innocence.ChalkMasterRoleData;
+import org.agmas.noellesroles.utils.TestRoleHelper;
 
 import java.util.List;
 
@@ -23,6 +24,8 @@ public class ChalkMasterRole extends NormalRole {
 
     public ChalkMasterRole(ResourceLocation identifier) {
         super(identifier, 0xF2DFCE, true, false, MoodType.REAL, TMMRoles.CIVILIAN.getMaxSprintTime(), false);
+        // 粉笔大师是新加入的职业，标记为测试中职业
+        TestRoleHelper.markAsTestRole(this);
     }
 
     @Override

@@ -5,21 +5,21 @@ package io.wifi.starrailexpress.client.gui.crosshair;
  */
 public final class CrosshairTemplates {
     public enum Template {
-        STAR_RAIL("极简微星"),
-        TACTICAL_CROSS("极简十字"),
-        CIRCLE_DOT("圆点准心"),
-        SNIPER_RETICLE("极简 T 字"),
-        DIAMOND("极简菱形"),
-        CAT_PAW("微距括号");
+        STAR_RAIL("gui.crosshair.template.star_rail"),
+        TACTICAL_CROSS("gui.crosshair.template.tactical_cross"),
+        CIRCLE_DOT("gui.crosshair.template.circle_dot"),
+        SNIPER_RETICLE("gui.crosshair.template.sniper"),
+        DIAMOND("gui.crosshair.template.diamond"),
+        CAT_PAW("gui.crosshair.template.cat_paw");
 
-        private final String displayName;
+        private final String translationKey;
 
-        Template(String displayName) {
-            this.displayName = displayName;
+        Template(String translationKey) {
+            this.translationKey = translationKey;
         }
 
         public String displayName() {
-            return this.displayName;
+            return CrosshairI18n.get(this.translationKey);
         }
     }
 

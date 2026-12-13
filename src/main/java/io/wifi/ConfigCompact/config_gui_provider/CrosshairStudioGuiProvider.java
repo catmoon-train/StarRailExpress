@@ -49,9 +49,7 @@ public final class CrosshairStudioGuiProvider {
             super(fieldName, Optional::empty);
             this.value = value;
             this.launchButton = Button.builder(
-                    Component.translatableWithFallback(
-                            "screen.starrailexpress.settings.crosshair.open",
-                            "打开准心自定义与手绘画板..."),
+                    Component.translatable("screen.starrailexpress.settings.crosshair.open"),
                     btn -> {
                         Minecraft mc = Minecraft.getInstance();
                         mc.setScreen(new CrosshairEditorScreen(mc.screen));

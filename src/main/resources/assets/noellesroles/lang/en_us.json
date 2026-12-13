@@ -630,7 +630,7 @@
   "entity.noellesroles.portable_camera": "Portable Camera",
   "item.noellesroles.dealer_package": "Dealer Package",
   "item.noellesroles.dealer_package.hotbar_full": "§cHotbar is full, cannot open the Dealer Package",
-  "item.noellesroles.monitoring_terminal.tooltip": "Right-click a Security Camera to bind. Right-click again to unbind. Right-click air to remotely view bound cameras and portable cameras.",
+  "item.noellesroles.monitoring_terminal.tooltip": "Right-click a Security Camera to bind. Right-click again to unbind. Right-click air to remotely view the bound camera.",
   "item.noellesroles.camera_helmet": "Camera Helmet",
   "item.noellesroles.camera_helmet.tooltip": "Press Q to drop the camera helmet; pairs with the Reporter Terminal.",
   "item.noellesroles.reporter_terminal": "Reporter Terminal",
@@ -6500,10 +6500,6 @@
   "message.noellesroles.biohazard.crisis_start.toxic": "[TOXIC LEAK] Warning ring turns lethal in 5 seconds — evacuate!",
   "message.noellesroles.biohazard.airdrop_claimed": "Claimed Tactical Airdrop: received %s + Rare Mutation Draft!",
   "message.noellesroles.biohazard.spore_claimed": "Spore Nest consumed! Nearby infected healed +4 shields & surged!",
-  "game.win.star.biohazard.humans": "SURVIVORS VICTORY!",
-  "game.win.star.biohazard.humans_sub": "Held the express until containment: %s survivors endured",
-  "game.win.star.biohazard.infected": "INFECTED HORDE VICTORY!",
-  "game.win.star.biohazard.infected_sub": "The Astral Express was overrun (%s infected prevailed)",
   "item.noellesroles.bio_shop.shield_vial": "Tactical Shield Vial (+1)",
   "item.noellesroles.bio_shop.gene_chip": "Tactical Gene Chip (Rare Draft)",
   "message.noellesroles.biohazard.accountant_rebate": "War Dividend rebate: +%s Gold!",
@@ -6699,5 +6695,9 @@
   "commands.noellesroles.biohazard.rage_added": "Added %s rage to %s.",
   "commands.noellesroles.biohazard.gun_given": "Gave %s to %s.",
   "commands.noellesroles.biohazard.unknown_gun": "Unknown gun id. Valid: pistol, ak47, smg, shotgun, heavy_rifle, magnum, m4a1, lmg, plasma_rifle",
-  "game_mode.noellesroles.biohazard": "Astral Express: Biohazard"
+  "game_mode.noellesroles.biohazard": "Astral Express: Biohazard",
+  "message.noellesroles.director.entry": "Someone is about to create a great masterpiece",
+  "screen.noellesroles.scatterer.form.bat": "Bat",
+  "screen.noellesroles.scatterer.form.bat.desc": "Stay morphed as a compact Bat (0.35×0.38). Agile, but items and weapons are disabled.",
+  "skill.noellesroles.odm_scout.blade_dance": "Spinning Blade Dance"
 }
