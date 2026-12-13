@@ -54,12 +54,12 @@ final class SettlementHeroRenderer {
             RenderSystem.disableScissor();RenderSystem.depthMask(true);RenderSystem.colorMask(true,true,true,true);
             target.clear(Minecraft.ON_OSX);target.bindWrite(true);
             double local = Math.max(0, time - 202);
-            double zoomIn = SettlementPresentation.easeOut((local - 10) / 14);
-            double strikePush = SettlementPresentation.pulse(local, 17, 10) * .12;
-            float vertical = (float) (2.42 - .16 * zoomIn - strikePush);
+            double zoomIn = SettlementPresentation.easeOut((local - 10) / 16);
+            double strikePush = SettlementPresentation.pulse(local, 17, 10) * .06;
+            float vertical = (float) (2.18 - .10 * zoomIn - strikePush);
             float halfWidth=vertical*width/height/2;
             RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(-halfWidth,halfWidth,-vertical/2,vertical/2,.05f,20),VertexSorting.ORTHOGRAPHIC_Z);
-            RenderSystem.getModelViewStack().identity().mul(new Matrix4f().lookAt(0,1.16f,-6,0,1.16f,0,0,1,0));
+            RenderSystem.getModelViewStack().identity().mul(new Matrix4f().lookAt(0,1.02f,-6,0,1.02f,0,0,1,0));
             RenderSystem.applyModelViewMatrix();RenderSystem.setShaderColor(1,1,1,1);
             RenderSystem.enableDepthTest();RenderSystem.enableBlend();RenderSystem.defaultBlendFunc();
             SettlementStageRenderer.renderPortrait(new PoseStack(),buffers,actor,time,style,portraitItem);

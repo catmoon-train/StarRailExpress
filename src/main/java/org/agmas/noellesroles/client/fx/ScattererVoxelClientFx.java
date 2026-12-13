@@ -13,8 +13,9 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.BatModel;
 import net.minecraft.client.model.PigModel;
+import net.minecraft.client.model.RabbitModel;
+import net.minecraft.client.model.SilverfishModel;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -31,7 +32,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.ambient.Bat;
+import net.minecraft.world.entity.animal.Rabbit;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -49,7 +50,7 @@ import java.util.*;
 public final class ScattererVoxelClientFx {
     public enum LandingPreview { NONE, VALID, TARGET_LOCKED }
 
-    private static final int SCATTER = 1, PILE = 5, SHADOW = 6, CORPSE = 9, BAT = 10, PIG = 11, MORPH_TRANS = 12, ANCHOR = 13, CAST = 14;
+    private static final int SCATTER = 1, PILE = 5, SHADOW = 6, CORPSE = 9, SILVERFISH = 10, PIG = 11, MORPH_TRANS = 12, ANCHOR = 13, CAST = 14, RABBIT = 16;
     private static final int ECHO_TIMEOUT = 12;
     private static final int SPARK_POOL_SIZE = 768;
 
@@ -60,8 +61,9 @@ public final class ScattererVoxelClientFx {
     private static final int CRIMSON_DEEP = 0xFF8C112B;
     private static final int ABYSS_BLACK = 0xFF16131D;
 
-    private static final ResourceLocation BAT_TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/bat.png");
+    private static final ResourceLocation SILVERFISH_TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/silverfish.png");
     private static final ResourceLocation PIG_TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/pig/pig.png");
+    private static final ResourceLocation RABBIT_TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/rabbit/brown.png");
     private static final ResourceLocation WHITE = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
     private static final UV[] PLAIN = uv(0, 0, 4, 4, 4, 0, 0, 0, 4, 4, 4);
 
@@ -78,9 +80,10 @@ public final class ScattererVoxelClientFx {
     private static CameraType forcedCameraBeforeShadow;
     private static int clock, possessionStart, possessionEnd, sparkCursor;
     private static float camDist, prevCamDist;
-    private static Bat bat;
-    private static BatModel batModel;
+    private static HoppingRabbit rabbit;
+    private static SilverfishModel<AbstractClientPlayer> silverfishModel;
     private static PigModel<AbstractClientPlayer> pigModel;
+    private static RabbitModel<Rabbit> rabbitModel;
     private static LandingPreview localLandingPreview = LandingPreview.NONE;
 
     static {
@@ -105,9 +108,10 @@ public final class ScattererVoxelClientFx {
         if (f == null || !f.uuid.equals(player.getUUID()) || clock >= f.end) return -1;
         return switch (f.mode) {
             case SCATTER, CAST, PILE -> 0;
-            case BAT -> 1;
-            case PIG -> 2;
-            case CORPSE -> 3;
+            case SILVERFISH -> ScattererRoleData.FORM_SILVERFISH;
+            case PIG -> ScattererRoleData.FORM_PIG;
+            case RABBIT -> ScattererRoleData.FORM_RABBIT;
+            case CORPSE -> ScattererRoleData.FORM_CORPSE;
             default -> -1;
         };
     }
@@ -125,7 +129,7 @@ public final class ScattererVoxelClientFx {
         clock = possessionStart = possessionEnd = 0;
         camDist = prevCamDist = 0F;
         localLandingPreview = LandingPreview.NONE;
-        bat = null;
+        rabbit = null;
     }
 
     private static void tick(Minecraft mc) {
@@ -214,7 +218,7 @@ public final class ScattererVoxelClientFx {
             if (localForm != null) {
                 if (localForm.mode == SCATTER || localForm.mode == CAST || localForm.mode == PILE) {
                     targetCam = 3.25F;
-                } else if (localForm.mode == BAT || localForm.mode == PIG || localForm.mode == CORPSE) {
+                } else if (localForm.mode == SILVERFISH || localForm.mode == PIG || localForm.mode == RABBIT || localForm.mode == CORPSE) {
                     targetCam = 2.25F;
                 }
             }
@@ -386,20 +390,21 @@ public final class ScattererVoxelClientFx {
                 if (ent != null) ent.refreshDimensions();
                 if (local) restoreShadowCamera();
             }
-            case SCATTER, PILE, SHADOW, CORPSE, BAT, PIG, CAST, 15 -> {
+            case SCATTER, PILE, SHADOW, CORPSE, SILVERFISH, PIG, CAST, 15 -> {
+                int formMode = (mode == PIG && extra == 1) ? RABBIT : mode;
                 Form previous = FORMS.get(owner);
                 boolean continuation = previous != null && previous.uuid.equals(uuid)
-                        && (mode == previous.mode || (mode == SCATTER && previous.mode == CAST));
+                        && (formMode == previous.mode || (formMode == SCATTER && previous.mode == CAST));
                 int start = continuation ? previous.start : clock;
                 int morphStart = -100;
-                if (!continuation && (mode == BAT || mode == PIG || mode == CORPSE
-                        || (previous != null && previous.uuid.equals(uuid) && previous.mode != mode
-                        && previous.mode != CAST && mode != PILE && mode != SHADOW && mode != 15))) {
+                if (!continuation && (formMode == SILVERFISH || formMode == PIG || formMode == RABBIT || formMode == CORPSE
+                        || (previous != null && previous.uuid.equals(uuid) && previous.mode != formMode
+                        && previous.mode != CAST && formMode != PILE && formMode != SHADOW && formMode != 15))) {
                     morphStart = clock;
                     emitMorphBurst(point);
-                } else if (mode == PILE && !continuation) {
+                } else if (formMode == PILE && !continuation) {
                     emitPileBurst(point);
-                } else if (mode == CAST && !continuation) {
+                } else if (formMode == CAST && !continuation) {
                     for (int i = 0; i < 36; i++) {
                         double ang = i * Mth.TWO_PI / 18;
                         spawnSpark(point.x + Math.cos(ang) * 0.35, point.y + (i / 36.0) * 1.4, point.z + Math.sin(ang) * 0.35,
@@ -408,29 +413,29 @@ public final class ScattererVoxelClientFx {
                                 i % 3 == 0 ? CYAN_CORE : CYAN_BRIGHT, true);
                     }
                 }
-                int end = (mode == BAT || mode == PIG || mode == CORPSE) ? Integer.MAX_VALUE
-                        : mode == SCATTER ? Integer.MAX_VALUE
+                int end = (formMode == SILVERFISH || formMode == PIG || formMode == RABBIT || formMode == CORPSE) ? Integer.MAX_VALUE
+                        : formMode == SCATTER ? Integer.MAX_VALUE
                         : ticks > 0 ? clock + ticks
-                        : mode == CAST ? clock + 12
-                        : mode == SHADOW ? clock + 400
-                        : mode == PILE ? clock + 30
+                        : formMode == CAST ? clock + 12
+                        : formMode == SHADOW ? clock + 400
+                        : formMode == PILE ? clock + 30
                         : Integer.MAX_VALUE;
                 int expand = continuation ? previous.expand
-                        : mode == SCATTER && ticks > 0 ? Math.min(ticks, 12) : 12;
-                FORMS.put(owner, new Form(mode, uuid, start, end, expand, morphStart, extra));
+                        : formMode == SCATTER && ticks > 0 ? Math.min(ticks, 12) : 12;
+                FORMS.put(owner, new Form(formMode, uuid, start, end, expand, morphStart, extra));
                 if (ent instanceof AbstractClientPlayer player) {
                     VoxelRig rig = RIGS.computeIfAbsent(owner, k -> new VoxelRig(player));
-                    if (!continuation && mode == CORPSE) rig.resetCorpseFall();
+                    if (!continuation && formMode == CORPSE) rig.resetCorpseFall();
                     if (!continuation) rig.squash.vel -= 0.14F;
                 }
                 if (ent != null) ent.refreshDimensions();
 
-                if (mode == 15) {
+                if (formMode == 15) {
                     int sEnd = clock + (ticks > 0 ? ticks : 60);
                     SCENES.removeIf(s -> s.mode == 15 && s.uuid.equals(uuid));
                     SCENES.add(new Scene(15, 0, point, uuid, null, yaw, clock, sEnd));
                 }
-                if (local && mode == SHADOW) {
+                if (local && formMode == SHADOW) {
                     forceShadowCamera();
                 }
             }
@@ -535,10 +540,26 @@ public final class ScattererVoxelClientFx {
         Form current = form(player);
         if (isShadow(player)) return false;
         if (current != null && (current.mode == SCATTER || current.mode == CAST || current.mode == PILE
-                || current.mode == BAT || current.mode == PIG || current.mode == CORPSE)) {
+                || current.mode == SILVERFISH || current.mode == PIG || current.mode == RABBIT || current.mode == CORPSE)) {
             return true;
         }
         return cameraDistance(player, partial) > 0.12F;
+    }
+
+    public static Vec3 smoothRenderOffset(Entity entity, float partial) {
+        if (world == null || FORMS.isEmpty() || !(entity instanceof AbstractClientPlayer player)) return Vec3.ZERO;
+        Form current = form(player);
+        if (current == null || current.mode == 15) return Vec3.ZERO;
+        var mc = Minecraft.getInstance();
+        if (player == mc.player) {
+            return ScattererControls.sampleRenderShift(partial);
+        }
+        VoxelRig rig = RIGS.computeIfAbsent(player.getId(), k -> new VoxelRig(player));
+        Vec3 rawWorldPos = new Vec3(
+                Mth.lerp(partial, player.xOld, player.getX()),
+                Mth.lerp(partial, player.yOld, player.getY()),
+                Mth.lerp(partial, player.zOld, player.getZ()));
+        return rig.sampleRemoteShift(rawWorldPos, current.mode);
     }
 
     static int screenStage() {
@@ -598,7 +619,6 @@ public final class ScattererVoxelClientFx {
             if (camDistNow < 0.55F) selfAlpha = Math.round(Mth.lerp(camDistNow / 0.55F, 95F, 255F));
         }
 
-        Vec3 vShift = player == mc.player ? ScattererControls.interpolatedVisualOffset(partial) : Vec3.ZERO;
         Vec3 comLag = rig != null ? rig.interpolatedComLag(partial) : Vec3.ZERO;
         float stretch = rig != null ? rig.squash.lerp(partial) : 0F;
         float tanScale = ScattererPhysics.volumeConservingTangentialScale(stretch);
@@ -606,7 +626,7 @@ public final class ScattererVoxelClientFx {
 
         poses.pushPose();
         try {
-            poses.translate(x + vShift.x, y + vShift.y, z + vShift.z);
+            poses.translate(x, y, z);
             if (form.mode == MORPH_TRANS) {
                 float dur = Math.max(1F, form.end - form.start);
                 float p = clamp(age / dur);
@@ -673,7 +693,7 @@ public final class ScattererVoxelClientFx {
                                 0F, 0F, 0F, 0F, Math.round(fade * 170F));
                     }
                 }
-                case BAT, PIG -> {
+                case SILVERFISH, PIG, RABBIT -> {
                     poses.scale(tanScale, normScale, tanScale);
                     renderAnimal(player, form.mode, poses, buffers, light, age, yaw, partial, morphAge, rig);
                     if (morphAge >= 0 && morphAge < 12F) {
@@ -773,32 +793,42 @@ public final class ScattererVoxelClientFx {
             poses.scale(s, s, s);
         }
         float speed = rig != null ? rig.horizSpeed(partial) : 0F;
-        float spin = rig != null ? Mth.lerp(partial, rig.prevYawSpin, rig.yawSpin) : 0F;
         poses.mulPose(Axis.YP.rotationDegrees(180 - yaw));
-        if (mode == BAT) {
-            float hoverLift = Mth.clamp(speed * 2.5F, 0F, 1F);
-            float wingBob = Mth.sin(age * 0.42F) * (0.018F + 0.028F * hoverLift);
-            poses.translate(0, 0.08F + 0.12F * hoverLift + wingBob, 0);
-            poses.mulPose(Axis.XP.rotationDegrees(-speed * 38F));
-            poses.mulPose(Axis.ZP.rotationDegrees(Mth.clamp(spin * 0.65F, -22F, 22F)));
+        if (mode == SILVERFISH) {
+            float pitchTilt = rig != null ? Mth.clamp((float) rig.interpolatedMotion(partial).y * 20F, -12F, 12F) : 0F;
+            poses.mulPose(Axis.XP.rotationDegrees(pitchTilt));
+        } else if (mode == RABBIT) {
+            float walkPos = player.walkAnimation.position(partial);
+            float walkSpeed = player.walkAnimation.speed(partial);
+            float airBoost = player.onGround() ? 0F : 0.7F;
+            float hop = Math.max(airBoost, Math.abs(Mth.sin(walkPos * 0.65F)) * Mth.clamp(walkSpeed * 1.4F, 0F, 1F));
+            poses.translate(0, hop * 0.08F, 0);
         } else {
             float pitchTilt = rig != null ? Mth.clamp((float) rig.interpolatedMotion(partial).y * 28F, -14F, 14F) : 0F;
             poses.mulPose(Axis.XP.rotationDegrees(pitchTilt));
         }
         poses.scale(-1, -1, 1);
         poses.translate(0, -1.501, 0);
-        if (mode == BAT) {
-            if (bat == null) {
-                bat = EntityType.BAT.create(world);
-                if (bat == null) { poses.popPose(); return; }
-                bat.setResting(false);
-                bat.flyAnimationState.start(0);
-            }
-            if (batModel == null) batModel = new BatModel(BatModel.createBodyLayer().bakeRoot());
-            batModel.setupAnim(bat, 0, 0, age,
+        if (mode == SILVERFISH) {
+            if (silverfishModel == null) silverfishModel = new SilverfishModel<>(SilverfishModel.createBodyLayer().bakeRoot());
+            silverfishModel.setupAnim(player, player.walkAnimation.position(partial), player.walkAnimation.speed(partial),
+                    age * (1F + speed * 4.5F),
                     Mth.wrapDegrees(player.getViewYRot(partial) - yaw),
-                    Mth.clamp(player.getViewXRot(partial), -45F, 45F));
-            batModel.renderToBuffer(poses, buffers.getBuffer(RenderType.entityCutoutNoCull(BAT_TEXTURE)), light, OverlayTexture.NO_OVERLAY);
+                    Mth.clamp(player.getViewXRot(partial), -35F, 45F));
+            silverfishModel.renderToBuffer(poses, buffers.getBuffer(RenderType.entityCutoutNoCull(SILVERFISH_TEXTURE)), light, OverlayTexture.NO_OVERLAY);
+        } else if (mode == RABBIT) {
+            if (rabbit == null) rabbit = new HoppingRabbit(world);
+            if (rabbitModel == null) rabbitModel = new RabbitModel<>(RabbitModel.createBodyLayer().bakeRoot());
+            float walkPos = player.walkAnimation.position(partial);
+            float walkSpeed = player.walkAnimation.speed(partial);
+            float airBoost = player.onGround() ? 0F : 0.7F;
+            rabbit.hopCompletion = Math.max(airBoost, Math.abs(Mth.sin(walkPos * 0.65F)) * Mth.clamp(walkSpeed * 1.4F, 0F, 1F));
+            rabbitModel.young = false;
+            rabbitModel.prepareMobModel(rabbit, walkPos, walkSpeed, partial);
+            rabbitModel.setupAnim(rabbit, walkPos, walkSpeed, age,
+                    Mth.wrapDegrees(player.getViewYRot(partial) - yaw),
+                    Mth.clamp(player.getViewXRot(partial), -35F, 45F));
+            rabbitModel.renderToBuffer(poses, buffers.getBuffer(RenderType.entityCutoutNoCull(RABBIT_TEXTURE)), light, OverlayTexture.NO_OVERLAY);
         } else {
             if (pigModel == null) pigModel = new PigModel<>(PigModel.createBodyLayer(CubeDeformation.NONE).bakeRoot());
             pigModel.young = false;
@@ -1350,6 +1380,9 @@ public final class ScattererVoxelClientFx {
         float corpseFall = 1F, prevCorpseFall = 1F;
         private Direction lastSupport = Direction.DOWN;
         private int corpseAge;
+        private Vec3 smoothWorldPos;
+        private Vec3 cachedRenderShift = Vec3.ZERO;
+        private long lastRenderNanos;
 
         VoxelRig(AbstractClientPlayer player) {
             smoothYaw = prevSmoothYaw = player.yBodyRot;
@@ -1436,6 +1469,32 @@ public final class ScattererVoxelClientFx {
             double mz = Mth.lerp(partial, pvz, vz);
             return (float) Math.hypot(mx, mz);
         }
+
+        Vec3 sampleRemoteShift(Vec3 rawWorldPos, int mode) {
+            long now = System.nanoTime();
+            if (lastRenderNanos != 0L && now - lastRenderNanos < 500_000L) {
+                return cachedRenderShift;
+            }
+            double dt = lastRenderNanos == 0L ? 0.0 : Mth.clamp((now - lastRenderNanos) / 1.0e9, 0.0, 0.05);
+            lastRenderNanos = now;
+            double responsiveness = (mode == SHADOW || mode == SCATTER || mode == CAST) ? 22.0 : 28.0;
+            smoothWorldPos = ScattererPhysics.smoothFollow(smoothWorldPos, rawWorldPos, dt, responsiveness, 12.25);
+            cachedRenderShift = smoothWorldPos.subtract(rawWorldPos);
+            return cachedRenderShift;
+        }
+    }
+
+    private static final class HoppingRabbit extends Rabbit {
+        float hopCompletion;
+
+        HoppingRabbit(ClientLevel level) {
+            super(EntityType.RABBIT, level);
+        }
+
+        @Override
+        public float getJumpCompletion(float partialTick) {
+            return hopCompletion;
+        }
     }
 
     private static final class Spark {
@@ -1481,9 +1540,21 @@ public final class ScattererVoxelClientFx {
     private record Scene(int mode, int extra, Vec3 point, UUID uuid, PlayerSkin skin, float yaw, int start, int end) { }
 
     private static final class EchoActor extends RemotePlayer {
-        EchoActor(GameProfile profile) { super(world, profile); }
+        EchoActor(GameProfile profile) {
+            super(world, profile);
+            this.noPhysics = true;
+            this.setNoGravity(true);
+            this.setSilent(true);
+        }
 
         @Override public PlayerSkin getSkin() { return profileSkin(getUUID()); }
+
+        // 残响常借用已死亡玩家的 UUID，不能继承其观战者/隐身状态，否则 PlayerRenderer 只会渲染头部。
+        @Override public boolean isSpectator() { return false; }
+        @Override public boolean isCreative() { return false; }
+        @Override public boolean isInvisible() { return false; }
+        @Override public boolean isInvisibleTo(Player player) { return false; }
+        @Override public boolean shouldShowName() { return false; }
 
         @Override public boolean isModelPartShown(net.minecraft.world.entity.player.PlayerModelPart part) {
             var source = level().getPlayerByUUID(getUUID());

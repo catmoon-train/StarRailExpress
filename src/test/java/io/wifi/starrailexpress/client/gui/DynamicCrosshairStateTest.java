@@ -58,4 +58,37 @@ class DynamicCrosshairStateTest {
         assertEquals(1.0f, state.getSprintAlphaFactor(), 1e-6f);
         assertFalse(state.isHitActive());
     }
+
+    @Test
+    void lowFpsAndFrameSpikesNeverOscillateOrProduceNaN() {
+        float[] dts = { 0.05f, 0.04f, 1.0f / 30.0f };
+        for (float dt : dts) {
+            DynamicCrosshairState state = new DynamicCrosshairState();
+            long now = 1_000_000_000L;
+            float prev = 0.0f;
+            for (int i = 0; i < 500; i++) {
+                now += Math.round(dt * 1_000_000_000.0f);
+                state.update(dt, TargetKind.INTERACTABLE, false, now);
+                float cur = state.getExpand();
+                assertTrue(Float.isFinite(cur), "Expand became non-finite at dt=" + dt + " frame=" + i);
+                assertTrue(cur >= prev - 1e-5f,
+                        "Expand oscillated backward at dt=" + dt + " frame=" + i + ": " + prev + " -> " + cur);
+                assertTrue(cur <= 1.001f, "Expand overshot at dt=" + dt + " frame=" + i + ": " + cur);
+                prev = cur;
+            }
+            assertEquals(1.0f, state.getExpand(), 0.01f);
+        }
+
+        DynamicCrosshairState jitterState = new DynamicCrosshairState();
+        long now = 2_000_000_000L;
+        for (int i = 0; i < 200; i++) {
+            float dt = (i % 3 == 0) ? 0.05f : 0.016f;
+            now += Math.round(dt * 1_000_000_000.0f);
+            jitterState.update(dt, TargetKind.INTERACTABLE, (i % 5 == 0), now);
+            assertTrue(Float.isFinite(jitterState.getExpand()));
+            assertTrue(Float.isFinite(jitterState.getTargetWeight()));
+            assertTrue(Float.isFinite(jitterState.getSprintAlphaFactor()));
+        }
+        assertEquals(1.0f, jitterState.getExpand(), 0.01f);
+    }
 }

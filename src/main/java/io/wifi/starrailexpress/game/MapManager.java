@@ -532,6 +532,15 @@ public class MapManager {
         if (settings.skyboxType == null) {
             settings.skyboxType = io.wifi.starrailexpress.skybox.SkyboxType.PIXEL_NIGHT;
         }
+        if (settings.worldShaderPreset == null) {
+            settings.worldShaderPreset = AreasSettings.WorldShaderPreset.NONE;
+        }
+        if (!Float.isFinite(settings.worldShaderStrength) || settings.worldShaderStrength <= 0f) {
+            settings.worldShaderStrength = 0.92f;
+        }
+        if (settings.landscapeHorizonPreset == null) {
+            settings.landscapeHorizonPreset = AreasSettings.LandscapeHorizonPreset.NONE;
+        }
         if (settings.sceneOutsideSound == null) {
             settings.sceneOutsideSound = AreasSettings.BackgroundAmbienceSound.train;
         }
@@ -584,7 +593,12 @@ public class MapManager {
             }
             SRE.LOGGER.warn("Failed to load .sremap package '{}' via MapManager.loadMap, falling back to legacy JSON", mapName);
         }
-        if (!loadLegacyJsonMap(serverWorld, mapName)) return false;
+        if (!loadLegacyJsonMap(serverWorld, mapName)) {
+            if (io.wifi.starrailexpress.game.modes.doors.map.DoorMapConfig.isBuiltInId(mapName)) {
+                return io.wifi.starrailexpress.game.modes.doors.map.DoorMapConfig.applyBuiltInMap(serverWorld);
+            }
+            return false;
+        }
         io.wifi.starrailexpress.mapsystem.MapPackageLoader.clearDimension(serverWorld);
         return true;
     }
@@ -1071,6 +1085,9 @@ public class MapManager {
         availableMaps.removeIf(
                 e -> {
                     final var first = mapConfigHashMap.getOrDefault(e, null);
+                    if (io.wifi.starrailexpress.game.modes.doors.map.DoorMapConfig.isBuiltInId(e) && first == null) {
+                        return true;
+                    }
                     if (first == null && !allowN) {
                         // 不在地图里的地图是否参与随机
                         return true;
@@ -1119,8 +1136,14 @@ public class MapManager {
      */
     public static List<String> getAvailableMaps(ServerLevel serverWorld, boolean childFolder) {
         try {
-            return io.wifi.starrailexpress.mapsystem.MapPackageRepository.listAllMapIds(
-                    serverWorld.getServer(), childFolder);
+            List<String> list = new ArrayList<>(io.wifi.starrailexpress.mapsystem.MapPackageRepository.listAllMapIds(
+                    serverWorld.getServer(), childFolder));
+            String doorId = io.wifi.starrailexpress.game.modes.doors.map.DoorMapConfig.MAP_ID;
+            if (!list.contains(doorId)) {
+                list.add(doorId);
+                java.util.Collections.sort(list);
+            }
+            return list;
         } catch (Exception e) {
             SRE.LOGGER.error("Failed to list available maps", e);
             return new ArrayList<>();

@@ -31,6 +31,11 @@ public final class BioGunClientAnimState {
         public final float swayX;
         public final float swayY;
         public final float swayRoll;
+        public final float inspectProgress;
+        public final float walkBobX;
+        public final float walkBobY;
+        public final float verticalInertia;
+        public final float adsProgress;
 
         SampledAnim(
                 float recoil,
@@ -45,7 +50,12 @@ public final class BioGunClientAnimState {
                 float braceProgress,
                 float swayX,
                 float swayY,
-                float swayRoll) {
+                float swayRoll,
+                float inspectProgress,
+                float walkBobX,
+                float walkBobY,
+                float verticalInertia,
+                float adsProgress) {
             this.recoil = recoil;
             this.boltTravel = boltTravel;
             this.muzzleFlash = muzzleFlash;
@@ -59,6 +69,11 @@ public final class BioGunClientAnimState {
             this.swayX = swayX;
             this.swayY = swayY;
             this.swayRoll = swayRoll;
+            this.inspectProgress = inspectProgress;
+            this.walkBobX = walkBobX;
+            this.walkBobY = walkBobY;
+            this.verticalInertia = verticalInertia;
+            this.adsProgress = adsProgress;
         }
     }
 
@@ -69,6 +84,7 @@ public final class BioGunClientAnimState {
         boolean reloadInPlayed;
         boolean reloadLocal;
         long equipStartMs;
+        long inspectStartMs;
         BiohazardGunSpec lastSpec = BiohazardGunSpec.PISTOL;
         BiohazardGunSpec heldSpec = BiohazardGunSpec.PISTOL;
         float spreadBloom;
@@ -78,6 +94,12 @@ public final class BioGunClientAnimState {
         float swayX;
         float swayY;
         float swayRoll;
+        float walkPhase;
+        float walkBobX;
+        float walkBobY;
+        float verticalInertia;
+        float verticalVel;
+        boolean wasOnGround = true;
         float lastYaw;
         float lastPitch;
         boolean rotInit;
@@ -88,7 +110,12 @@ public final class BioGunClientAnimState {
     private static float cameraPitchOffset = 0.0F;
     private static float cameraYawOffset = 0.0F;
     private static float cameraRollTarget = 0.0F;
+    private static float recoverablePitch = 0.0F;
     private static long lastCamUpdateMs = System.currentTimeMillis();
+    private static long lastLocalShotMs = 0L;
+    private static boolean localAdsHeld = false;
+    private static float localAdsProgress = 0.0F;
+    private static long lastAdsUpdateMs = System.currentTimeMillis();
 
     private BioGunClientAnimState() {}
 
@@ -99,6 +126,7 @@ public final class BioGunClientAnimState {
         t.lastSpec = spec;
         t.heldSpec = spec;
         t.reloadDurationMs = 0L;
+        t.inspectStartMs = 0L;
         t.shotSeq++;
         t.spreadBloom = Math.min(1.0F, t.spreadBloom + (spec == BiohazardGunSpec.SMG || spec == BiohazardGunSpec.M4A1 ? 0.22F : 0.45F));
         float heatStep = spec == BiohazardGunSpec.LMG ? 0.055F : (spec == BiohazardGunSpec.PLASMA_RIFLE ? 0.12F : 0.08F);
@@ -106,11 +134,51 @@ public final class BioGunClientAnimState {
         t.lastUpdateMs = now;
 
         if (isLocal) {
-            cameraPitchOffset = Mth.clamp(cameraPitchOffset - spec.recoilPitch, -14.0F, 0.0F);
-            float jitter = ((now & 1L) == 0L ? 1.0F : -1.0F) * spec.recoilYaw * 0.65F;
-            cameraYawOffset = Mth.clamp(cameraYawOffset + jitter, -6.0F, 6.0F);
-            cameraRollTarget = Mth.clamp(spec.recoilPitch * 0.45F, 0.2F, 2.5F);
+            Minecraft mc = Minecraft.getInstance();
+            boolean crouched = mc.player != null && mc.player.isShiftKeyDown();
+            float crouchMult = crouched ? (spec == BiohazardGunSpec.LMG ? 0.55F : 0.75F) : 1.0F;
+            float adsMult = 1.0F - 0.30F * localAdsProgress;
+            float mult = crouchMult * adsMult;
+
+            float pitchKick = spec.recoilPitch * mult;
+            float rndJit = mc.player != null ? (mc.player.getRandom().nextFloat() - 0.5F) * 0.7F : 0.0F;
+            float dir = ((t.shotSeq & 1) == 0 ? 1.0F : -1.0F) + rndJit;
+            float yawKick = spec.recoilYaw * mult * dir;
+
+            if (mc.player != null) {
+                mc.player.setXRot(Mth.clamp(mc.player.getXRot() - pitchKick * 0.72F, -89.5F, 89.5F));
+                mc.player.setYRot(mc.player.getYRot() + yawKick * 0.72F);
+            }
+            recoverablePitch = Math.min(16.0F, recoverablePitch + pitchKick * 0.40F);
+            cameraPitchOffset = Mth.clamp(cameraPitchOffset - pitchKick * 0.65F, -12.0F, 0.0F);
+            cameraYawOffset = Mth.clamp(cameraYawOffset + yawKick * 0.55F, -6.0F, 6.0F);
+            cameraRollTarget = Mth.clamp(pitchKick * 0.45F, 0.2F, 2.8F);
+            lastLocalShotMs = now;
         }
+    }
+
+    public static void setLocalAdsHeld(boolean held, @Nullable BiohazardGunSpec spec) {
+        if (localAdsHeld != held) {
+            localAdsHeld = held;
+            if (spec != null) {
+                BioGunAudioClient.playAdsToggle(held);
+            }
+        }
+        if (held) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player != null) {
+                Track t = TRACKS.get(mc.player.getUUID());
+                if (t != null) t.inspectStartMs = 0L;
+            }
+        }
+    }
+
+    public static boolean isLocalAdsHeld() {
+        return localAdsHeld;
+    }
+
+    public static float localAdsProgress() {
+        return localAdsProgress;
     }
 
     public static void onReload(UUID entityUuid, BiohazardGunSpec spec, int reloadTicks) {
@@ -121,10 +189,20 @@ public final class BioGunClientAnimState {
         t.reloadStartMs = now;
         t.reloadDurationMs = Math.max(200L, reloadTicks * 50L);
         t.reloadInPlayed = false;
+        t.inspectStartMs = 0L;
         Minecraft mc = Minecraft.getInstance();
         t.reloadLocal = mc.player != null && mc.player.getUUID().equals(entityUuid);
         t.spreadBloom = 0.0F;
         t.lastUpdateMs = now;
+    }
+
+    public static void triggerInspect(UUID entityUuid) {
+        Track t = TRACKS.computeIfAbsent(entityUuid, k -> new Track());
+        if (t.reloadDurationMs > 0L) {
+            return;
+        }
+        t.inspectStartMs = System.currentTimeMillis();
+        BioGunAudioClient.playEquipFoley();
     }
 
     public static void updateLocalPose(AbstractClientPlayer player, BiohazardGunSpec spec) {
@@ -134,10 +212,44 @@ public final class BioGunClientAnimState {
             t.heldSpec = spec;
             t.equipStartMs = now;
             t.braceProgress = 0.0F;
+            t.inspectStartMs = 0L;
+            localAdsProgress = 0.0F;
+            BioGunAudioClient.playEquipFoley();
         }
+        if (player.isSprinting()) {
+            t.inspectStartMs = 0L;
+        }
+        float dtAds = Mth.clamp((now - lastAdsUpdateMs) / 1000.0F, 0.001F, 0.06F);
+        lastAdsUpdateMs = now;
+        boolean reloadingNow = t.reloadDurationMs > 0L && (now - t.reloadStartMs) < t.reloadDurationMs;
+        float adsTarget = (localAdsHeld && !reloadingNow && !player.isSprinting()) ? 1.0F : 0.0F;
+        localAdsProgress = Mth.clamp(
+                localAdsProgress + Math.signum(adsTarget - localAdsProgress)
+                        * Math.min(Math.abs(adsTarget - localAdsProgress), dtAds * spec.adsSpeedPerSec()),
+                0.0F, 1.0F);
         float dt = Mth.clamp((now - t.lastUpdateMs) / 1000.0F, 0.001F, 0.06F);
         float targetBrace = (player.isShiftKeyDown() && !player.isSprinting()) ? 1.0F : 0.0F;
         t.braceProgress = Mth.lerp(Math.min(1.0F, dt * 11.0F), t.braceProgress, targetBrace);
+
+        // 8字行走呼吸与落地回弹惯性
+        double hSpeed = player.getDeltaMovement().horizontalDistance();
+        float moveAmp = (player.onGround() && !player.isSprinting()) ? Mth.clamp((float) (hSpeed * 4.5D), 0.0F, 1.0F) : 0.0F;
+        t.walkPhase += dt * (4.0F + moveAmp * 7.5F);
+        float bobScale = moveAmp * 0.015F * (1.0F - t.braceProgress * 0.65F);
+        float targetBobX = Mth.sin(t.walkPhase) * bobScale;
+        float targetBobY = -Math.abs(Mth.cos(t.walkPhase)) * bobScale * 0.78F;
+        t.walkBobX = Mth.lerp(Math.min(1.0F, dt * 12.0F), t.walkBobX, targetBobX);
+        t.walkBobY = Mth.lerp(Math.min(1.0F, dt * 12.0F), t.walkBobY, targetBobY);
+
+        boolean onGround = player.onGround();
+        if (!t.wasOnGround && onGround) {
+            t.verticalVel -= 0.44F;
+        } else if (t.wasOnGround && !onGround && player.getDeltaMovement().y > 0.12D) {
+            t.verticalVel += 0.22F;
+        }
+        t.wasOnGround = onGround;
+        t.verticalVel += (-t.verticalInertia * 72.0F - t.verticalVel * 11.5F) * dt;
+        t.verticalInertia = Mth.clamp(t.verticalInertia + t.verticalVel * dt, -0.075F, 0.055F);
 
         float yaw = player.getYRot();
         float pitch = player.getXRot();
@@ -162,11 +274,11 @@ public final class BioGunClientAnimState {
 
     public static SampledAnim sample(@Nullable UUID entityUuid) {
         if (entityUuid == null) {
-            return new SampledAnim(0, 0, 0, 0, false, 0, 0, 0, 1, 0, 0, 0, 0);
+            return new SampledAnim(0, 0, 0, 0, false, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
         }
         Track t = TRACKS.get(entityUuid);
         if (t == null) {
-            return new SampledAnim(0, 0, 0, 0, false, 0, 0, 0, 1, 0, 0, 0, 0);
+            return new SampledAnim(0, 0, 0, 0, false, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
         }
         long now = System.currentTimeMillis();
         float dt = Math.max(0.0F, (now - t.lastUpdateMs) / 1000.0F);
@@ -219,20 +331,42 @@ public final class BioGunClientAnimState {
             }
         }
 
+        float inspectProgress = 0.0F;
+        if (t.inspectStartMs > 0L && !reloading) {
+            long iAge = now - t.inspectStartMs;
+            if (iAge >= 0L && iAge < 1900L) {
+                inspectProgress = (float) iAge / 1900.0F;
+            } else {
+                t.inspectStartMs = 0L;
+            }
+        }
+
+        Minecraft mc = Minecraft.getInstance();
+        float ads = (mc.player != null && mc.player.getUUID().equals(entityUuid) && !reloading)
+                ? localAdsProgress : 0.0F;
         return new SampledAnim(recoil, bolt, muzzle, reloadProgress, reloading, t.spreadBloom,
-                t.barrelHeat, t.shotSeq, equipProgress, t.braceProgress, t.swayX, t.swayY, t.swayRoll);
+                t.barrelHeat, t.shotSeq, equipProgress, t.braceProgress, t.swayX, t.swayY, t.swayRoll,
+                inspectProgress, t.walkBobX, t.walkBobY, t.verticalInertia, ads);
     }
 
     public static float[] sampleCameraOffsets() {
         long now = System.currentTimeMillis();
         float dt = Mth.clamp((now - lastCamUpdateMs) / 1000.0F, 0.0F, 0.1F);
         lastCamUpdateMs = now;
-        float decay = (float) Math.exp(-11.5D * dt);
+        float decay = (float) Math.exp(-12.0D * dt);
         cameraPitchOffset *= decay;
         cameraYawOffset *= decay;
         cameraRollTarget *= decay;
         if (Math.abs(cameraPitchOffset) < 0.005F) cameraPitchOffset = 0.0F;
         if (Math.abs(cameraYawOffset) < 0.005F) cameraYawOffset = 0.0F;
+        if (now - lastLocalShotMs > 135L && recoverablePitch > 0.01F) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player != null) {
+                float step = recoverablePitch * Math.min(1.0F, dt * 8.5F);
+                recoverablePitch = Math.max(0.0F, recoverablePitch - step);
+                mc.player.setXRot(Mth.clamp(mc.player.getXRot() + step, -89.5F, 89.5F));
+            }
+        }
         return new float[]{cameraPitchOffset, cameraYawOffset, cameraRollTarget};
     }
 
@@ -241,5 +375,8 @@ public final class BioGunClientAnimState {
         cameraPitchOffset = 0.0F;
         cameraYawOffset = 0.0F;
         cameraRollTarget = 0.0F;
+        recoverablePitch = 0.0F;
+        localAdsHeld = false;
+        localAdsProgress = 0.0F;
     }
 }

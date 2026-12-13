@@ -2,6 +2,7 @@ package org.agmas.noellesroles.game.modes.biohazard.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.event.client.ClientGameplayEvents;
 import io.wifi.starrailexpress.event.client.CommonInstinctEvents;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.util.TrueFalseAndCustomResult;
@@ -13,7 +14,11 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import org.agmas.noellesroles.game.modes.biohazard.client.BioGunClientAnimState;
+import org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem;
 import org.agmas.noellesroles.game.modes.biohazard.network.BiohazardPayloads;
 import org.agmas.noellesroles.game.modes.biohazard.roguelike.BiohazardCardId;
 import org.agmas.noellesroles.game.modes.biohazard.role.BiohazardRoles;
@@ -24,6 +29,7 @@ public final class BiohazardClient {
     private static boolean initialized = false;
     private static KeyMapping keyOpenDraft;
     private static KeyMapping keyReloadGun;
+    private static KeyMapping keyInspectGun;
 
     private BiohazardClient() {}
 
@@ -46,6 +52,11 @@ public final class BiohazardClient {
                 "key.noellesroles.bio_reload",
                 InputConstants.Type.KEYSYM,
                 GLFW.GLFW_KEY_R,
+                "category.noellesroles.biohazard"));
+        keyInspectGun = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.noellesroles.bio_inspect",
+                InputConstants.Type.KEYSYM,
+                GLFW.GLFW_KEY_V,
                 "category.noellesroles.biohazard"));
 
         registerNetworkReceivers();
@@ -74,13 +85,53 @@ public final class BiohazardClient {
 
         ClientPlayNetworking.registerGlobalReceiver(BiohazardPayloads.BioZoneMarkerS2CPayload.ID, (payload, ctx) ->
                 ctx.client().execute(() -> BiohazardClientState.onZoneMarkers(payload)));
+
+        ClientPlayNetworking.registerGlobalReceiver(BiohazardPayloads.BioTacticalCueS2CPayload.ID, (payload, ctx) ->
+                ctx.client().execute(() -> BiohazardClientState.onTacticalCue(payload)));
     }
 
     private static void registerHudAndTick() {
         HudRenderCallback.EVENT.register(BiohazardHudRenderer::render);
 
+        ClientGameplayEvents.WORLD_FOV.register((player, fov, partial) -> {
+            if (player == null || !(player.getMainHandItem().getItem() instanceof BioGunItem gunItem)) {
+                return fov;
+            }
+            float ads = BioGunClientAnimState.localAdsProgress();
+            if (ads <= 0.002F) {
+                return fov;
+            }
+            float inv = 1.0F - ads;
+            float eased = 1.0F - inv * inv * inv;
+            return fov * Mth.lerp(eased, 1.0F, gunItem.spec().adsZoomFovMult());
+        });
+
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (client.player == null || !BiohazardClientState.isActive()) {
+            if (client.player == null) {
+                return;
+            }
+            ItemStack held = client.player.getMainHandItem();
+            if (held.getItem() instanceof BioGunItem gunItem && client.screen == null && !client.player.isSpectator()) {
+                boolean wantAds = client.options.keyUse.isDown();
+                if (wantAds && client.player.isSprinting()) {
+                    client.player.setSprinting(false);
+                }
+                BioGunClientAnimState.setLocalAdsHeld(wantAds, gunItem.spec());
+                if (gunItem.spec().fullAuto && client.options.keyAttack.isDown()) {
+                    BiohazardClientState.handleLeftClickFire(client.player, held, gunItem, false);
+                }
+            } else {
+                BioGunClientAnimState.setLocalAdsHeld(false, null);
+            }
+
+            while (keyReloadGun.consumeClick()) {
+                BiohazardClientState.requestManualReload();
+            }
+            while (keyInspectGun.consumeClick()) {
+                BiohazardClientState.requestWeaponInspect();
+            }
+
+            if (!BiohazardClientState.isActive()) {
                 return;
             }
             while (keyOpenDraft.consumeClick()) {
@@ -88,9 +139,6 @@ public final class BiohazardClient {
                 if (offer != null && client.screen == null) {
                     client.setScreen(new BiohazardDraftScreen(offer));
                 }
-            }
-            while (keyReloadGun.consumeClick()) {
-                BiohazardClientState.requestManualReload();
             }
         });
 

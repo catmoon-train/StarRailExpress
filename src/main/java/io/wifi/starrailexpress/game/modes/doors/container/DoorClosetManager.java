@@ -10,12 +10,15 @@ import io.wifi.starrailexpress.game.modes.doors.DoorScalingProfile;
 import io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode;
 import io.wifi.starrailexpress.game.modes.doors.item.DoorItems;
 import io.wifi.starrailexpress.game.modes.doors.killer.DoorKillerRoles;
+import io.wifi.starrailexpress.game.modes.doors.killer.DoorKillerType;
 import io.wifi.starrailexpress.game.modes.doors.map.DoorMapManager;
 import io.wifi.starrailexpress.game.modes.doors.map.DoorRoomInstance;
+import io.wifi.starrailexpress.game.modes.doors.network.DoorStateS2CPayload;
 import io.wifi.starrailexpress.util.SREItemUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -28,7 +31,9 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.init.FunnyItems;
 
 import java.util.*;
@@ -46,10 +51,27 @@ public final class DoorClosetManager {
     private static final int FORCE_EJECT_TICKS = 18 * 20;
     private static final int CROWDED_CLAUSTROPHOBIA_START_TICKS = 7 * 20;
     private static final int CROWDED_FORCE_EJECT_TICKS = 14 * 20;
+    public static final long EXIT_DEBOUNCE_TICKS = 10L;
+
+    public static boolean shouldIgnoreExitClick(long enteredTick, long nowTick) {
+        return nowTick - enteredTick < EXIT_DEBOUNCE_TICKS;
+    }
+
+    public static Vec3 computeWardrobeInsidePos(BlockPos base, Direction roomFacing) {
+        Direction dir = roomFacing != null ? roomFacing : Direction.NORTH;
+        return new Vec3(
+                base.getX() + 0.5 - dir.getStepX() * 0.12,
+                base.getY() + 0.02,
+                base.getZ() + 0.5 - dir.getStepZ() * 0.12
+        );
+    }
 
     private record HidingState(
             int roomNumber,
             BlockPos spotPos,
+            double insideX,
+            double insideY,
+            double insideZ,
             double exitX,
             double exitY,
             double exitZ,
@@ -58,16 +80,39 @@ public final class DoorClosetManager {
     ) {
     }
 
+    private record AmbushState(
+            int roomNumber,
+            BlockPos wardrobePos,
+            double insideX,
+            double insideY,
+            double insideZ,
+            double exitX,
+            double exitY,
+            double exitZ,
+            long enteredTick
+    ) {
+    }
+
     private final Map<UUID, HidingState> hidingPlayers = new HashMap<>();
+    private final Map<UUID, AmbushState> ambushingHideKillers = new HashMap<>();
+    private final Set<UUID> waitingShiftRelease = new HashSet<>();
     private final Map<UUID, Long> closetBanUntil = new HashMap<>();
+    private final Map<BlockPos, Long> scheduledClosetCloseTicks = new HashMap<>();
 
     public void clear() {
         hidingPlayers.clear();
+        ambushingHideKillers.clear();
+        waitingShiftRelease.clear();
         closetBanUntil.clear();
+        scheduledClosetCloseTicks.clear();
     }
 
     public boolean isHiding(UUID uuid) {
         return uuid != null && hidingPlayers.containsKey(uuid);
+    }
+
+    public boolean isHideKillerAmbushing(UUID uuid) {
+        return uuid != null && ambushingHideKillers.containsKey(uuid);
     }
 
     public InteractionResult handleBlockUse(ServerLevel level, ServerPlayer player, BlockPos pos,
@@ -79,9 +124,21 @@ public final class DoorClosetManager {
         boolean isKiller = DoorKillerRoles.isDoorKiller(game.getRole(player));
         DoorScalingProfile profile = mapManager.getScalingProfile();
 
-        // 已在躲藏中点击衣柜或床位，直接走出
-        if (hidingPlayers.containsKey(player.getUUID())) {
+        // 已在躲藏中或潜柜伏击中点击衣柜/床位，防抖后主动走出
+        HidingState existingHide = hidingPlayers.get(player.getUUID());
+        if (existingHide != null) {
+            if (shouldIgnoreExitClick(existingHide.enteredTick(), level.getGameTime())) {
+                return InteractionResult.CONSUME;
+            }
             exitWardrobe(level, player, false);
+            return InteractionResult.CONSUME;
+        }
+        AmbushState existingAmbush = ambushingHideKillers.get(player.getUUID());
+        if (existingAmbush != null) {
+            if (shouldIgnoreExitClick(existingAmbush.enteredTick(), level.getGameTime())) {
+                return InteractionResult.CONSUME;
+            }
+            exitHideKillerAmbush(level, player);
             return InteractionResult.CONSUME;
         }
 
@@ -89,12 +146,18 @@ public final class DoorClosetManager {
         BlockPos wardrobeBase = resolveWardrobeBase(room, pos);
         if (wardrobeBase != null) {
             if (isKiller) {
+                SREDoorGameMode doorMode = game.getGameMode() instanceof SREDoorGameMode dm ? dm : null;
+                if (doorMode != null
+                        && doorMode.getKillerDirector().getKillerType(player.getUUID()) == DoorKillerType.HIDE
+                        && doorMode.getKillerDirector().isInDirectorPhase(player.getUUID())) {
+                    return enterHideKillerAmbush(level, player, room, wardrobeBase);
+                }
                 return InteractionResult.FAIL;
             }
             if (player.isShiftKeyDown()) {
                 return searchWardrobeStash(level, player, room, wardrobeBase, profile);
             }
-            return enterWardrobe(level, player, room, wardrobeBase, profile);
+            return enterWardrobe(level, player, room, wardrobeBase, profile, game);
         }
 
         // 2. 酒店床底躲藏（潜行右键钻床底；非潜行透传给原版睡觉任务）
@@ -144,9 +207,40 @@ public final class DoorClosetManager {
 
     private InteractionResult enterWardrobe(ServerLevel level, ServerPlayer player,
                                           DoorRoomInstance room, BlockPos wardrobeBase,
-                                          DoorScalingProfile profile) {
+                                          DoorScalingProfile profile, SREGameWorldComponent game) {
         UUID uuid = player.getUUID();
         long now = level.getGameTime();
+
+        // 若衣柜内正潜伏着 Hide 柜魔猎手，立即触发破柜伏击惊吓！
+        UUID ambusherId = room.ambushingHideKillers.get(wardrobeBase);
+        if (ambusherId != null) {
+            ServerPlayer hideKiller = level.getServer().getPlayerList().getPlayer(ambusherId);
+            SREDoorGameMode doorMode = game.getGameMode() instanceof SREDoorGameMode dm ? dm : null;
+            exitHideKillerAmbush(level, hideKiller);
+            setWardrobeOpen(level, wardrobeBase, true);
+            scheduledClosetCloseTicks.put(wardrobeBase, now + 40L);
+            room.wardrobeLockedUntil.put(wardrobeBase, now + 120L);
+            closetBanUntil.put(uuid, now + 80L);
+            level.sendParticles(ParticleTypes.EXPLOSION, wardrobeBase.getX() + 0.5, wardrobeBase.getY() + 1.1, wardrobeBase.getZ() + 0.5,
+                    2, 0.2, 0.3, 0.2, 0.0);
+            level.playSound(null, wardrobeBase, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, SoundSource.HOSTILE, 1.2F, 0.85F);
+            if (doorMode != null) {
+                DoorCombatManager.damageSurvivor(doorMode, player, 8.0f, hideKiller,
+                        ResourceLocation.fromNamespaceAndPath("starrailexpress", "door_hide"));
+                SREPlayerMoodComponent.KEY.get(player).addMood(-0.20f);
+                doorMode.sendClientAlert(player, DoorStateS2CPayload.ALERT_CLOSET_AMBUSH, 40);
+                if (hideKiller != null && GameUtils.isPlayerAliveAndSurvival(hideKiller)) {
+                    DoorMapManager map = SREDoorGameMode.activeMapManager();
+                    if (map != null) {
+                        doorMode.getKillerDirector().triggerHideClosetAmbushManifest(level, doorMode, map, hideKiller);
+                    }
+                    hideKiller.displayClientMessage(Component.translatable("message.sre.door_mode.hide_ambush_hit", player.getName())
+                            .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), true);
+                }
+            }
+            return InteractionResult.CONSUME;
+        }
+
         Long bannedUntil = closetBanUntil.get(uuid);
         if (bannedUntil != null && now < bannedUntil) {
             player.displayClientMessage(Component.translatable("message.sre.door_mode.closet.cooldown")
@@ -169,8 +263,8 @@ public final class DoorClosetManager {
             return InteractionResult.CONSUME;
         }
 
-        BlockState state = level.getBlockState(wardrobeBase);
-        Direction facing = state.hasProperty(CabinetBlock.FACING) ? state.getValue(CabinetBlock.FACING) : Direction.NORTH;
+        Direction facing = resolveWardrobeFacing(level, room, wardrobeBase);
+        Vec3 insidePos = computeWardrobeInsidePos(wardrobeBase, facing);
         double exitX = wardrobeBase.getX() + 0.5 + facing.getStepX() * 1.15;
         double exitY = wardrobeBase.getY();
         double exitZ = wardrobeBase.getZ() + 0.5 + facing.getStepZ() * 1.15;
@@ -187,13 +281,22 @@ public final class DoorClosetManager {
         }
 
         occupants.add(uuid);
-        hidingPlayers.put(uuid, new HidingState(room.roomNumber, wardrobeBase, exitX, exitY, exitZ, now, false));
-        setWardrobeOpen(level, wardrobeBase, false);
+        waitingShiftRelease.remove(uuid);
+        hidingPlayers.put(uuid, new HidingState(
+                room.roomNumber, wardrobeBase,
+                insidePos.x, insidePos.y, insidePos.z,
+                exitX, exitY, exitZ, now, false));
+        // 先推开门板 7 ticks 再砰然合上，呈现真实进柜关门动画
+        setWardrobeOpen(level, wardrobeBase, true);
+        scheduledClosetCloseTicks.put(wardrobeBase, now + 7L);
+        level.sendParticles(ParticleTypes.CLOUD, exitX, exitY + 0.8, exitZ, 5, 0.2, 0.3, 0.2, 0.01);
 
-        player.teleportTo(level, wardrobeBase.getX() + 0.5, wardrobeBase.getY() + 0.05, wardrobeBase.getZ() + 0.5,
-                Set.of(), player.getYRot(), player.getXRot());
+        player.setDeltaMovement(Vec3.ZERO);
+        player.hurtMarked = true;
+        player.teleportTo(level, insidePos.x, insidePos.y, insidePos.z,
+                Set.of(), facing.toYRot(), 0f);
         player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 40, 0, true, false, false));
-        level.playSound(null, wardrobeBase, SoundEvents.WOODEN_DOOR_CLOSE, SoundSource.BLOCKS, 0.9F, 0.95F);
+        level.playSound(null, wardrobeBase, SoundEvents.WOODEN_DOOR_OPEN, SoundSource.BLOCKS, 0.85F, 1.05F);
         player.displayClientMessage(Component.translatable(shared
                 ? "message.sre.door_mode.closet.crowded"
                 : "message.sre.door_mode.closet.entered")
@@ -224,13 +327,23 @@ public final class DoorClosetManager {
             return InteractionResult.CONSUME;
         }
 
+        double insideX = bedKey.getX() + 0.5;
+        double insideY = bedKey.getY() + 0.58;
+        double insideZ = bedKey.getZ() + 0.5;
         double exitX = player.getX();
         double exitY = clickedPos.getY() + 0.65;
         double exitZ = player.getZ();
 
         room.bedOccupants.put(bedKey, uuid);
-        hidingPlayers.put(uuid, new HidingState(room.roomNumber, bedKey, exitX, exitY, exitZ, now, true));
-        player.teleportTo(level, bedKey.getX() + 0.5, bedKey.getY() + 0.05, bedKey.getZ() + 0.5,
+        // 钻床底需按住潜行触发，需等待松开一次 Shift 再判定潜行退出
+        waitingShiftRelease.add(uuid);
+        hidingPlayers.put(uuid, new HidingState(
+                room.roomNumber, bedKey,
+                insideX, insideY, insideZ,
+                exitX, exitY, exitZ, now, true));
+        player.setDeltaMovement(Vec3.ZERO);
+        player.hurtMarked = true;
+        player.teleportTo(level, insideX, insideY, insideZ,
                 Set.of(), player.getYRot(), player.getXRot());
         player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 40, 0, true, false, false));
         level.playSound(null, clickedPos, SoundEvents.WOOL_STEP, SoundSource.BLOCKS, 0.85F, 0.8F);
@@ -239,8 +352,64 @@ public final class DoorClosetManager {
         return InteractionResult.CONSUME;
     }
 
+    private InteractionResult enterHideKillerAmbush(ServerLevel level, ServerPlayer killer,
+                                                    DoorRoomInstance room, BlockPos wardrobeBase) {
+        if (!room.getWardrobeOccupantSet(wardrobeBase).isEmpty() || room.ambushingHideKillers.containsKey(wardrobeBase)) {
+            killer.displayClientMessage(Component.translatable("message.sre.door_mode.closet.occupied")
+                    .withStyle(ChatFormatting.YELLOW), true);
+            return InteractionResult.CONSUME;
+        }
+        Direction facing = resolveWardrobeFacing(level, room, wardrobeBase);
+        Vec3 insidePos = computeWardrobeInsidePos(wardrobeBase, facing);
+        double exitX = wardrobeBase.getX() + 0.5 + facing.getStepX() * 1.15;
+        double exitY = wardrobeBase.getY();
+        double exitZ = wardrobeBase.getZ() + 0.5 + facing.getStepZ() * 1.15;
+
+        room.ambushingHideKillers.put(wardrobeBase, killer.getUUID());
+        ambushingHideKillers.put(killer.getUUID(),
+                new AmbushState(room.roomNumber, wardrobeBase,
+                        insidePos.x, insidePos.y, insidePos.z,
+                        exitX, exitY, exitZ, level.getGameTime()));
+        setWardrobeOpen(level, wardrobeBase, false);
+        killer.setDeltaMovement(Vec3.ZERO);
+        killer.hurtMarked = true;
+        killer.teleportTo(level, insidePos.x, insidePos.y, insidePos.z,
+                Set.of(), facing.toYRot(), 0f);
+        level.playSound(null, wardrobeBase, SoundEvents.WOODEN_TRAPDOOR_CLOSE, SoundSource.HOSTILE, 0.6F, 0.7F);
+        killer.displayClientMessage(Component.translatable("message.sre.door_mode.hide_ambush_entered")
+                .withStyle(ChatFormatting.RED), true);
+        return InteractionResult.CONSUME;
+    }
+
+    public void exitHideKillerAmbush(ServerLevel level, ServerPlayer killer) {
+        if (killer == null) return;
+        AmbushState st = ambushingHideKillers.remove(killer.getUUID());
+        if (st == null) return;
+        DoorMapManager map = SREDoorGameMode.activeMapManager();
+        if (map != null) {
+            DoorRoomInstance room = map.getRoom(st.roomNumber());
+            if (room != null) {
+                room.ambushingHideKillers.remove(st.wardrobePos(), killer.getUUID());
+            }
+        }
+        killer.teleportTo(level, st.exitX(), st.exitY(), st.exitZ(), Set.of(), killer.getYRot(), killer.getXRot());
+    }
+
+    public void burstHideKillerOut(ServerLevel level, SREDoorGameMode mode, DoorMapManager map, ServerPlayer killer) {
+        AmbushState st = ambushingHideKillers.get(killer.getUUID());
+        BlockPos wPos = st != null ? st.wardrobePos() : killer.blockPosition();
+        exitHideKillerAmbush(level, killer);
+        setWardrobeOpen(level, wPos, true);
+        scheduledClosetCloseTicks.put(wPos, level.getGameTime() + 40L);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, wPos.getX() + 0.5, wPos.getY() + 1.0, wPos.getZ() + 0.5,
+                18, 0.4, 0.6, 0.4, 0.05);
+        level.playSound(null, wPos, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, SoundSource.HOSTILE, 1.2F, 0.85F);
+        mode.getKillerDirector().triggerHideClosetAmbushManifest(level, mode, map, killer);
+    }
+
     public void exitWardrobe(ServerLevel level, ServerPlayer player, boolean forced) {
         UUID uuid = player.getUUID();
+        waitingShiftRelease.remove(uuid);
         HidingState state = hidingPlayers.remove(uuid);
         if (state == null) {
             return;
@@ -258,6 +427,10 @@ public final class DoorClosetManager {
                     }
                 }
             }
+        }
+        if (!state.underBed()) {
+            setWardrobeOpen(level, state.spotPos(), true);
+            scheduledClosetCloseTicks.put(state.spotPos(), level.getGameTime() + 12L);
         }
         player.removeEffect(MobEffects.INVISIBILITY);
         player.teleportTo(level, state.exitX(), state.exitY(), state.exitZ(),
@@ -283,6 +456,10 @@ public final class DoorClosetManager {
             if (room == null) continue;
             for (BlockPos wPos : room.wardrobePositions) {
                 room.wardrobeLockedUntil.put(wPos, now + 160L);
+                setWardrobeOpen(level, wPos, true);
+                scheduledClosetCloseTicks.put(wPos, now + 50L);
+                level.sendParticles(ParticleTypes.LARGE_SMOKE, wPos.getX() + 0.5, wPos.getY() + 1.0, wPos.getZ() + 0.5,
+                        8, 0.3, 0.5, 0.3, 0.03);
                 Set<UUID> occSet = new HashSet<>(room.getWardrobeOccupantSet(wPos));
                 for (UUID occupantId : occSet) {
                     if (ejectAndHurt(level, mode, hideKiller, occupantId)) {
@@ -316,6 +493,36 @@ public final class DoorClosetManager {
     public void tick(ServerLevel level, SREDoorGameMode mode) {
         long now = level.getGameTime();
         closetBanUntil.entrySet().removeIf(e -> now >= e.getValue());
+        Iterator<Map.Entry<BlockPos, Long>> closeIt = scheduledClosetCloseTicks.entrySet().iterator();
+        while (closeIt.hasNext()) {
+            var ce = closeIt.next();
+            if (now >= ce.getValue()) {
+                setWardrobeOpen(level, ce.getKey(), false);
+                level.playSound(null, ce.getKey(), SoundEvents.WOODEN_DOOR_CLOSE, SoundSource.BLOCKS, 0.75F, 0.95F);
+                closeIt.remove();
+            }
+        }
+        // 潜伏在衣柜中的 Hide：按潜行主动离开；每 50 ticks 溢出细微暗红粒子作为博弈破绽
+        for (var ae : new ArrayList<>(ambushingHideKillers.entrySet())) {
+            ServerPlayer hk = level.getServer().getPlayerList().getPlayer(ae.getKey());
+            AmbushState st = ae.getValue();
+            if (hk == null || !GameUtils.isPlayerAliveAndSurvival(hk)
+                    || (now - st.enteredTick() >= 10 && hk.isShiftKeyDown())) {
+                exitHideKillerAmbush(level, hk);
+                continue;
+            }
+            if (hk.distanceToSqr(st.insideX(), st.insideY(), st.insideZ()) > 0.36) {
+                hk.setDeltaMovement(Vec3.ZERO);
+                hk.hurtMarked = true;
+                hk.teleportTo(level, st.insideX(), st.insideY(), st.insideZ(),
+                        Set.of(), hk.getYRot(), hk.getXRot());
+            }
+            if ((now - st.enteredTick()) % 50L == 25L) {
+                level.sendParticles(ParticleTypes.CRIMSON_SPORE,
+                        st.wardrobePos().getX() + 0.5, st.wardrobePos().getY() + 1.1, st.wardrobePos().getZ() + 0.5,
+                        3, 0.3, 0.4, 0.3, 0.01);
+            }
+        }
         DoorMapManager map = SREDoorGameMode.activeMapManager();
 
         List<UUID> toExit = new ArrayList<>();
@@ -330,15 +537,21 @@ public final class DoorClosetManager {
                 continue;
             }
             long heldTicks = now - state.enteredTick();
-            if (heldTicks >= 8 && sp.isShiftKeyDown()) {
+            if (waitingShiftRelease.contains(uuid)) {
+                if (!sp.isShiftKeyDown()) {
+                    waitingShiftRelease.remove(uuid);
+                }
+            } else if (heldTicks >= 8 && sp.isShiftKeyDown()) {
                 toExit.add(uuid);
                 continue;
             }
             if (heldTicks % 20 == 0) {
                 sp.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 30, 0, true, false, false));
             }
-            if (sp.distanceToSqr(state.spotPos().getX() + 0.5, state.spotPos().getY(), state.spotPos().getZ() + 0.5) > 2.2) {
-                sp.teleportTo(level, state.spotPos().getX() + 0.5, state.spotPos().getY() + 0.05, state.spotPos().getZ() + 0.5,
+            if (sp.distanceToSqr(state.insideX(), state.insideY(), state.insideZ()) > 0.36) {
+                sp.setDeltaMovement(Vec3.ZERO);
+                sp.hurtMarked = true;
+                sp.teleportTo(level, state.insideX(), state.insideY(), state.insideZ(),
                         Set.of(), sp.getYRot(), sp.getXRot());
             }
 
@@ -508,10 +721,27 @@ public final class DoorClosetManager {
         return 5;
     }
 
+    private static Direction resolveWardrobeFacing(ServerLevel level, DoorRoomInstance room, BlockPos wardrobeBase) {
+        if (room != null) {
+            Direction stored = room.wardrobeFacings.get(wardrobeBase);
+            if (stored != null) return stored;
+        }
+        BlockState state = level.getBlockState(wardrobeBase);
+        if (state.hasProperty(DoorBlock.FACING)) {
+            return state.getValue(DoorBlock.FACING).getOpposite();
+        }
+        if (state.hasProperty(CabinetBlock.FACING)) {
+            return state.getValue(CabinetBlock.FACING);
+        }
+        return Direction.NORTH;
+    }
+
     private static void setWardrobeOpen(ServerLevel level, BlockPos basePos, boolean open) {
         for (BlockPos p : List.of(basePos, basePos.above())) {
             BlockState s = level.getBlockState(p);
-            if (s.hasProperty(CabinetBlock.OPEN)) {
+            if (s.hasProperty(DoorBlock.OPEN)) {
+                level.setBlock(p, s.setValue(DoorBlock.OPEN, open), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            } else if (s.hasProperty(CabinetBlock.OPEN)) {
                 level.setBlock(p, s.setValue(CabinetBlock.OPEN, open), 3);
             }
         }

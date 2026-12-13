@@ -128,4 +128,18 @@ class OdmScoutRulesTest {
                 JAVA.resolve("org/agmas/noellesroles/mixin/roles/odm_scout/OdmBladesSwingMixin.java"));
         assertTrue(swingMixin.contains("InteractionHand.MAIN_HAND"));
     }
+
+    @Test
+    void equipChestGearDoesNotClearNewlyEquippedArmorSlot() throws Exception {
+        String roleSource = Files.readString(
+                JAVA.resolve("org/agmas/noellesroles/role/vigilante/OdmScoutRole.java"));
+        int start = roleSource.indexOf("private static void equipChestGear(");
+        int end = roleSource.indexOf("private static void unequipChestGear(");
+        assertTrue(start >= 0 && end > start);
+        String body = roleSource.substring(start, end);
+        assertFalse(body.contains("SREItemUtils.clearItem(sp, ModItems.ODM_GEAR)"));
+        int clearIdx = body.indexOf("clearNonChestOdmGear(sp);");
+        int equipIdx = body.indexOf("sp.setItemSlot(EquipmentSlot.CHEST, new ItemStack(ModItems.ODM_GEAR));");
+        assertTrue(clearIdx >= 0 && equipIdx > clearIdx);
+    }
 }

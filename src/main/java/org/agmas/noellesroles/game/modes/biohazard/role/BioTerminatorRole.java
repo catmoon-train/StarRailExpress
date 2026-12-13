@@ -27,7 +27,7 @@ public class BioTerminatorRole extends BioInfectedBaseRole {
 
     @Override
     public int baseShieldLayers(int totalPlayers) {
-        return BiohazardRules.terminatorBaseShields(totalPlayers);
+        return 0;
     }
 
     @Override

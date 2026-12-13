@@ -767,9 +767,9 @@ public final class SettlementClient {
         // 演出一开始就接管机位：LOADING/READY 阶段用舞台中心，不能等到 PLAYING 才生效，
         // 否则这几帧会按玩家脚下的原始坐标取景，看起来像世界丢失。
         if (phase != Phase.PLAYING) {
-            Vec3 focus = new Vec3(snapshot.x() + .5, snapshot.y() + 3, snapshot.z() + .5);
+            Vec3 focus = new Vec3(snapshot.x() + .5, snapshot.y() + 1.75, snapshot.z() + .5);
             camera.setPosition(focus);
-            camera.setRotation(0, 12);
+            camera.setRotation(0, 2);
             lastCameraPosition = focus;
             return;
         }
@@ -785,7 +785,7 @@ public final class SettlementClient {
             if (entering != null) all = entering;
         }
         if (SettlementPresentation.stageTime(frame.time()) >= 150 && actors.size() > actors.stream().filter(a -> a.fact.winner()).count())
-            all = all.union(new SettlementPresentation.Bounds(-1.5,0,4.5,1.5,3.6,7.5));
+            all = all.union(new SettlementPresentation.Bounds(-1.4,0,4.2,1.4,2.05,6.6));
         ActorState primary = byId.get(frame.primary()), secondary = byId.get(frame.secondary());
         var subject = primary == null ? all : bounds(primary,frame.time());
         if (secondary != null) subject = subject.union(bounds(secondary,frame.time()));

@@ -5,6 +5,7 @@ import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.client.SansRenderer;
+import io.wifi.starrailexpress.jiangnan.client.JiangnanWorldShaderController;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -77,6 +78,8 @@ public final class PostProcessController {
 
     private static void registerBuiltInShaders() {
         // 阶段一：WORLD_DEPTH（手部清深度之前，DepthSampler 保留完整世界与实体深度）
+        registerContextual(PostProcessStage.WORLD_DEPTH, 90, SRE.id("jiangnan_world_ink"),
+                ctx -> JiangnanWorldShaderController.INSTANCE.renderWorldPass(ctx.partialTick()));
         registerContextual(PostProcessStage.WORLD_DEPTH, 100, SRE.id("art_style_world"),
                 ctx -> ImmersiveFilterShader.instance.renderArtStyleWorld(ctx.partialTick()));
         registerContextual(PostProcessStage.WORLD_DEPTH, 200, Noellesroles.id("blindness_vision_world"),
@@ -85,6 +88,8 @@ public final class PostProcessController {
                 ctx -> MyopiaShader.INSTANCE.renderPostProcess(ctx.partialTick()));
 
         // 阶段二：AFTER_LEVEL（世界与手持渲染完成后，进入 GUI 绘制之前）
+        registerContextual(PostProcessStage.AFTER_LEVEL, 90, SRE.id("jiangnan_hand_ink"),
+                ctx -> JiangnanWorldShaderController.INSTANCE.renderHandPass(ctx.partialTick()));
         registerContextual(PostProcessStage.AFTER_LEVEL, 100, SRE.id("art_style_hand"),
                 ctx -> ImmersiveFilterShader.instance.renderArtStyleHand(ctx.partialTick()));
         registerContextual(PostProcessStage.AFTER_LEVEL, 200, Noellesroles.id("immersive_filters"),
@@ -168,6 +173,7 @@ public final class PostProcessController {
             }
         }
         ImmersiveFilterShader.instance.resize(width, height);
+        JiangnanWorldShaderController.INSTANCE.resize(width, height);
         BlindnessVisionShader.INSTANCE.resize(width, height);
         MyopiaShader.INSTANCE.resize(width, height);
         FlowStateShader.INSTANCE.resize(width, height);
@@ -180,6 +186,7 @@ public final class PostProcessController {
     private static void handleReload() {
         releaseSharedTargets();
         ImmersiveFilterShader.instance.clearPostProcessor();
+        JiangnanWorldShaderController.INSTANCE.clearPostProcessor();
         BlindnessVisionShader.INSTANCE.clearPostProcessor();
         MyopiaShader.INSTANCE.clearPostProcessor();
         FlowStateShader.INSTANCE.clearPostProcessor();
@@ -243,5 +250,6 @@ public final class PostProcessController {
         }
         sharedWidth = 0;
         sharedHeight = 0;
+        JiangnanWorldShaderController.INSTANCE.releaseIrisTargets();
     }
 }

@@ -1,6 +1,7 @@
 package io.wifi.starrailexpress.game.modes.doors.map;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.phys.AABB;
 
 import java.util.*;
@@ -24,8 +25,10 @@ public final class DoorRoomInstance {
 
     public final List<BlockPos> lampPositions = new ArrayList<>();
     public final List<BlockPos> wardrobePositions = new ArrayList<>();
+    public final Map<BlockPos, Direction> wardrobeFacings = new HashMap<>();
     public final Map<BlockPos, Set<UUID>> wardrobeOccupants = new HashMap<>();
     public final Map<BlockPos, Long> wardrobeLockedUntil = new HashMap<>();
+    public final Map<BlockPos, UUID> ambushingHideKillers = new HashMap<>();
     public final Map<BlockPos, Integer> wardrobeStashCounts = new HashMap<>();
     public final Map<BlockPos, Set<UUID>> wardrobeStashSearchedBy = new HashMap<>();
 
@@ -51,6 +54,8 @@ public final class DoorRoomInstance {
     public final List<BlockPos> elevatorZonePositions = new ArrayList<>();
     public final List<UUID> spawnedEntityIds = new ArrayList<>();
     public UUID doorLabelEntityId;
+    public UUID sanctuaryCrystalId;
+    public UUID sanctuaryRingId;
 
     public DoorRoomInstance(
             DoorRoomPlanner.PlannedRoom plan,

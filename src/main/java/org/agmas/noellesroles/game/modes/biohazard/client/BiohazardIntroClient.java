@@ -1,5 +1,7 @@
 package org.agmas.noellesroles.game.modes.biohazard.client;
 
+import io.wifi.starrailexpress.cca.SREArmorPlayerComponent;
+import io.wifi.starrailexpress.game.GameUtils;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
@@ -8,6 +10,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import org.agmas.noellesroles.game.modes.biohazard.network.BiohazardPayloads;
+import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
 
 @Environment(EnvType.CLIENT)
 public final class BiohazardIntroClient {
@@ -35,7 +38,11 @@ public final class BiohazardIntroClient {
             boolean heartWarn = BiohazardClientState.phase() == 1
                     && BiohazardClientState.personalTimerSeconds() > 0
                     && BiohazardClientState.personalTimerSeconds() <= 5;
-            if (heartWarn || BiohazardClientState.isBlackoutPulse()) {
+            Minecraft mc = Minecraft.getInstance();
+            boolean lowHpDanger = mc.player != null && GameUtils.isPlayerAliveAndSurvival(mc.player)
+                    && DreamHealthComponent.KEY.get(mc.player).currentHealth() <= 22
+                    && SREArmorPlayerComponent.KEY.get(mc.player).getAllArmorCount() == 0;
+            if (heartWarn || BiohazardClientState.isBlackoutPulse() || lowHpDanger) {
                 float pulse = 0.5F + 0.5F * Mth.sin(now * 0.012F);
                 int alpha = (int) (35 + pulse * 55);
                 int col = (alpha << 24) | 0x991119;
@@ -90,7 +97,21 @@ public final class BiohazardIntroClient {
             int ta = (int) (255 * fade);
             if (ta > 8) {
                 Component title = Component.translatable("biohazard.intro.hunter.title");
+                Component sub = Component.translatable("biohazard.intro.hunter.sub");
                 g.drawCenteredString(font, title, width / 2, height / 4, (ta << 24) | 0x38E8C6);
+                g.drawCenteredString(font, sub, width / 2, height / 4 + 14, (ta << 24) | 0xD8DEE9);
+            }
+        } else if (activeCue == BiohazardPayloads.BioIntroCueS2CPayload.CUE_COMMANDO_AWAKEN) {
+            int flashAlpha = (int) (60 * Math.max(0.0F, 1.0F - t * 2.0F));
+            if (flashAlpha > 4) {
+                g.fill(0, 0, width, height, (flashAlpha << 24) | 0xE5A93B);
+            }
+            int ta = (int) (255 * fade);
+            if (ta > 8) {
+                Component title = Component.translatable("biohazard.intro.commando.title");
+                Component sub = Component.translatable("biohazard.intro.commando.sub");
+                g.drawCenteredString(font, title, width / 2, height / 4, (ta << 24) | 0xFFD166);
+                g.drawCenteredString(font, sub, width / 2, height / 4 + 14, (ta << 24) | 0xFFF1CC);
             }
         }
     }

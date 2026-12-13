@@ -20,6 +20,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.wifi.starrailexpress.client.DeathCinematicClient;
 import io.wifi.starrailexpress.client.ReviveCinematicClient;
 import io.wifi.starrailexpress.client.gui.ScopeOverlayRenderer;
+import io.wifi.starrailexpress.client.gui.anim.GuiAnim;
 import io.wifi.starrailexpress.util.AdventureUsable;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -47,6 +48,11 @@ public class GameRendererMixin {
     @Shadow
     @Final
     Minecraft minecraft;
+
+    @Inject(method = "render", at = @At("HEAD"))
+    private void sre$beginGuiAnimFrame(DeltaTracker deltaTracker, boolean renderLevel, CallbackInfo ci) {
+        GuiAnim.beginFrame();
+    }
 
     // 世界已绘制且 GUI 投影已就绪；隐藏普通 HUD 时原版仍会调用 Gui.render。
     @WrapOperation(method = "render", at = @At(value = "INVOKE",

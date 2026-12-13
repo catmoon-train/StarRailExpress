@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.game.modes.biohazard.combat.BiohazardGunSpec;
@@ -23,6 +24,10 @@ import java.util.List;
 
 @Environment(EnvType.CLIENT)
 public final class BiohazardHudRenderer {
+    private static float smoothHpDisplay = -1.0F;
+    private static float chipHpTrail = -1.0F;
+    private static long lastHpAnimMs = System.currentTimeMillis();
+
     private BiohazardHudRenderer() {}
 
     public static void render(GuiGraphics g, DeltaTracker delta) {
@@ -32,12 +37,27 @@ public final class BiohazardHudRenderer {
 
         BiohazardIntroClient.render(g, w, h);
 
-        if (!BiohazardClientState.isActive() || mc.player == null || mc.options.hideGui) {
+        if (!BiohazardClientState.isActive()) {
+            smoothHpDisplay = -1.0F;
+            chipHpTrail = -1.0F;
+            if (mc.player != null && !mc.options.hideGui && !mc.player.isSpectator()
+                    && mc.options.getCameraType().isFirstPerson()
+                    && !net.exmo.sre.camera.client.AdvancedCameraDirector.shouldHideHudForCamera()
+                    && mc.player.getMainHandItem().getItem() instanceof BioGunItem) {
+                renderCrosshairAndHitmarker(g, mc.font, mc.player, w, h);
+            }
+            return;
+        }
+        if (mc.player == null || mc.options.hideGui) {
+            smoothHpDisplay = -1.0F;
+            chipHpTrail = -1.0F;
             return;
         }
         Font font = mc.font;
 
         renderTopStatusBar(g, font, w);
+        renderTacticalFeed(g, font, w);
+        renderObjectiveCompass(g, font, mc.player, w, h);
         renderCrosshairAndHitmarker(g, font, mc.player, w, h);
         renderBottomRightPanels(g, font, mc.player, w, h);
     }
@@ -109,20 +129,76 @@ public final class BiohazardHudRenderer {
         if (held.getItem() instanceof BioGunItem gunItem) {
             BiohazardGunSpec spec = gunItem.spec();
             BioGunClientAnimState.SampledAnim anim = BioGunClientAnimState.sample(player.getUUID());
-            float speedFactor = (float) Math.min(1.0D, player.getDeltaMovement().horizontalDistance() * 6.0D);
-            float braceMult = 1.0F - anim.braceProgress * 0.35F;
-            int gap = Math.round((4 + spec.spread * 95.0F + anim.spreadBloom * 8.0F + speedFactor * 4.0F) * braceMult);
-            int len = 5;
-            int col = anim.reloading ? 0xFFEBCB8B : (anim.braceProgress > 0.5F ? 0xFF88E8C8 : 0xFFE5E9F0);
+            float ads = anim.reloading ? 0.0F : anim.adsProgress;
+            if (spec.hasScopeOverlay() && ads > 0.72F) {
+                renderSniperScopeOverlay(g, font, player, held, spec, ads, w, h);
+            }
+            float hipAlpha = Math.max(0.0F, 1.0F - ads * 1.45F);
+            if (hipAlpha > 0.05F) {
+                float speedFactor = (float) Math.min(1.0D, player.getDeltaMovement().horizontalDistance() * 6.0D);
+                float braceMult = 1.0F - anim.braceProgress * 0.35F;
+                int gap = Math.round((4 + spec.spread * 95.0F + anim.spreadBloom * 8.0F + speedFactor * 4.0F) * braceMult);
+                int len = 5;
+                int baseRgb = anim.reloading ? 0xEBCB8B : (anim.braceProgress > 0.5F ? 0x88E8C8 : 0xE5E9F0);
+                int col = (Math.round(255 * hipAlpha) << 24) | baseRgb;
 
-            g.fill(cx - gap - len, cy, cx - gap, cy + 1, col);
-            g.fill(cx + gap + 1, cy, cx + gap + 1 + len, cy + 1, col);
-            g.fill(cx, cy - gap - len, cx + 1, cy - gap, col);
-            g.fill(cx, cy + gap + 1, cx + 1, cy + gap + 1 + len, col);
+                g.fill(cx - gap - len, cy, cx - gap, cy + 1, col);
+                g.fill(cx + gap + 1, cy, cx + gap + 1 + len, cy + 1, col);
+                g.fill(cx, cy - gap - len, cx + 1, cy - gap, col);
+                g.fill(cx, cy + gap + 1, cx + 1, cy + gap + 1 + len, col);
 
-            boolean railReady = BiohazardClientState.ownedCards().contains(BiohazardCardId.H_RAILGUN_CAPACITOR)
-                    && (now - BiohazardClientState.lastLocalFireClientMs() >= 1200L);
-            g.fill(cx, cy, cx + 1, cy + 1, railReady ? 0xFF00E5FF : 0xFF4ECDC4);
+                boolean railReady = BiohazardClientState.ownedCards().contains(BiohazardCardId.H_RAILGUN_CAPACITOR)
+                        && (now - BiohazardClientState.lastLocalFireClientMs() >= 1200L);
+                int dotCol = (Math.round(255 * hipAlpha) << 24) | (railReady ? 0x00E5FF : 0x4ECDC4);
+                g.fill(cx, cy, cx + 1, cy + 1, dotCol);
+            }
+
+            if (anim.reloading) {
+                int barW = 36;
+                int bx = cx - barW / 2;
+                int by = cy + 12;
+                g.fill(bx - 1, by - 1, bx + barW + 1, by + 4, 0xB00B0E14);
+                g.fill(bx, by, bx + Math.round(barW * Mth.clamp(anim.reloadProgress, 0.0F, 1.0F)), by + 3, 0xFFFFD166);
+            } else if (!spec.hasInfiniteClip()) {
+                int curAmmo = BioGunItem.getAmmo(held, spec);
+                if (curAmmo <= Math.max(2, spec.magSize / 4)) {
+                    float pulse = 0.55F + 0.45F * Mth.sin(now * 0.014F);
+                    int alpha = Math.round(255 * pulse);
+                    int warnCol = (alpha << 24) | (curAmmo <= 0 ? 0xFF4444 : 0xFFD166);
+                    Component lowTxt = Component.translatable(
+                            curAmmo <= 0 ? "biohazard.hud.empty_mag" : "biohazard.hud.low_ammo");
+                    g.drawCenteredString(font, lowTxt, cx, cy + 11, warnCol);
+                }
+            }
+        }
+
+        // 受击方向指示弧（护盾青色 / 肉体猩红）
+        for (BiohazardClientState.HurtIndicator hi : BiohazardClientState.hurtIndicators()) {
+            long age = now - hi.spawnMs();
+            if (age < 0L || age >= 950L) continue;
+            float fade = 1.0F - (age / 950.0F);
+            double dx = hi.worldX() - player.getX();
+            double dz = hi.worldZ() - player.getZ();
+            double yawRad = Math.toRadians(player.getYRot());
+            double sinY = Math.sin(yawRad);
+            double cosY = Math.cos(yawRad);
+            double fwd = -dx * sinY + dz * cosY;
+            double right = -dx * cosY - dz * sinY;
+            double len = Math.sqrt(fwd * fwd + right * right);
+            if (len < 0.05D) continue;
+            double ux = right / len;
+            double uy = -fwd / len;
+            double px = cx + ux * 26.0D;
+            double py = cy + uy * 26.0D;
+            double tx = -uy;
+            double ty = ux;
+            int a = Math.max(20, Math.round(225.0F * fade));
+            int argb = (a << 24) | (hi.shieldHit() ? 0x38E8C6 : 0xFF3344);
+            for (int k = -3; k <= 3; k++) {
+                int ix = (int) Math.round(px + tx * k);
+                int iy = (int) Math.round(py + ty * k);
+                g.fill(ix - 1, iy - 1, ix + 1, iy + 1, argb);
+            }
         }
 
         long hitAge = now - BiohazardClientState.lastHitMarkerMs();
@@ -142,16 +218,30 @@ public final class BiohazardHudRenderer {
         }
 
         if (now < BiohazardClientState.targetBarExpireMs()) {
-            int bw = 110;
-            int bx = cx - bw / 2;
-            int by = cy + 20;
-            g.fill(bx - 1, by - 1, bx + bw + 1, by + 11, 0xA010141C);
-            float frac = Math.max(0.0F, Math.min(1.0F,
-                    (float) BiohazardClientState.targetHp() / (float) BiohazardClientState.targetMaxHp()));
-            g.fill(bx, by, bx + Math.round(bw * frac), by + 4, 0xFFFF595E);
-            String label = BiohazardClientState.targetName() + " [" + BiohazardClientState.targetHp()
-                    + " | " + BiohazardClientState.targetShields() + "S]";
-            g.drawCenteredString(font, label, cx, by + 5, 0xFFE5E9F0);
+            Minecraft mc = Minecraft.getInstance();
+            var targetEnt = mc.level != null && BiohazardClientState.targetEntityId() >= 0
+                    ? mc.level.getEntity(BiohazardClientState.targetEntityId())
+                    : null;
+            boolean deadTarget = BiohazardClientState.targetHp() <= 0
+                    || (BiohazardClientState.targetEntityId() >= 0 && (targetEnt == null || !targetEnt.isAlive()
+                    || (targetEnt instanceof Player tp && (tp.isSpectator() || DreamHealthComponent.KEY.get(tp).currentHealth() <= 0))));
+            if (deadTarget) {
+                BiohazardClientState.clearTargetBar();
+            } else {
+                int bw = 110;
+                int bx = cx - bw / 2;
+                int by = cy + 20;
+                g.fill(bx - 1, by - 1, bx + bw + 1, by + 11, 0xA010141C);
+                float frac = Math.max(0.0F, Math.min(1.0F,
+                        (float) BiohazardClientState.targetHp() / (float) BiohazardClientState.targetMaxHp()));
+                g.fill(bx, by, bx + Math.round(bw * frac), by + 4, 0xFFFF595E);
+                String label = BiohazardClientState.targetShields() > 0
+                        ? (BiohazardClientState.targetName() + " [" + BiohazardClientState.targetHp()
+                        + "/" + BiohazardClientState.targetMaxHp() + " | " + BiohazardClientState.targetShields() + "S]")
+                        : (BiohazardClientState.targetName() + " [" + BiohazardClientState.targetHp()
+                        + " / " + BiohazardClientState.targetMaxHp() + "]");
+                g.drawCenteredString(font, label, cx, by + 5, 0xFFE5E9F0);
+            }
         }
     }
 
@@ -162,11 +252,43 @@ public final class BiohazardHudRenderer {
         int vHp = DreamHealthComponent.KEY.get(player).currentHealth();
         int vMax = Math.max(20, DreamHealthComponent.KEY.get(player).effectiveMaxHealth());
         int shields = SREArmorPlayerComponent.KEY.get(player).getAllArmorCount();
-        Component selfHpTxt = Component.translatable("biohazard.hud.virtual_hp", vHp, vMax, shields);
+        long nowMs = System.currentTimeMillis();
+        float dtHp = Mth.clamp((nowMs - lastHpAnimMs) / 1000.0F, 0.001F, 0.1F);
+        lastHpAnimMs = nowMs;
+        if (smoothHpDisplay < 0.0F) {
+            smoothHpDisplay = vHp;
+            chipHpTrail = vHp;
+        } else {
+            smoothHpDisplay = Mth.lerp(Math.min(1.0F, dtHp * 16.0F), smoothHpDisplay, vHp);
+            chipHpTrail = Math.max(smoothHpDisplay, chipHpTrail - dtHp * 36.0F);
+        }
+
+        Component selfHpTxt = shields > 0
+                ? Component.translatable("biohazard.hud.virtual_hp", vHp, vMax, shields)
+                : Component.translatable("biohazard.hud.virtual_hp_pure", vHp, vMax);
         int sw = font.width(selfHpTxt);
-        g.fill(right - Math.max(120, sw + 12), y - 4, right, y + 12, 0x9C0B0E14);
+        int hpBoxW = Math.max(134, sw + 12);
+        g.fill(right - hpBoxW, y - 8, right, y + 12, 0xA80B0E14);
+        int barX = right - hpBoxW + 6;
+        int barY = y - 5;
+        int innerW = hpBoxW - 12;
+        g.fill(barX, barY, barX + innerW, barY + 3, 0xFF1A202C);
+        float trailFrac = Mth.clamp(chipHpTrail / (float) vMax, 0.0F, 1.0F);
+        float hpFrac = Mth.clamp(smoothHpDisplay / (float) vMax, 0.0F, 1.0F);
+        if (trailFrac > hpFrac) {
+            g.fill(barX, barY, barX + Math.round(innerW * trailFrac), barY + 3, 0xFFF5F5F5);
+        }
+        int hpBarCol = vHp <= 25 ? 0xFFFF4D6D : (shields > 0 ? 0xFF38E8C6 : 0xFF88E8C8);
+        g.fill(barX, barY, barX + Math.round(innerW * hpFrac), barY + 3, hpBarCol);
         g.drawString(font, selfHpTxt, right - sw - 6, y, 0xFF88E8C8, true);
-        y -= 20;
+        if (shields > 0) {
+            int pipCount = Math.min(14, shields);
+            int px = right - 9;
+            for (int p = 0; p < pipCount; p++) {
+                g.fill(px - p * 6, y - 12, px - p * 6 + 4, y - 9, 0xFF38E8C6);
+            }
+        }
+        y -= 24;
 
         ItemStack held = player.getMainHandItem();
         if (held.getItem() instanceof BioGunItem gunItem) {
@@ -255,5 +377,148 @@ public final class BiohazardHudRenderer {
                 y -= 16;
             }
         }
+    }
+
+    private static void renderTacticalFeed(GuiGraphics g, Font font, int w) {
+        List<BiohazardClientState.EventFeedEntry> entries = BiohazardClientState.eventFeed();
+        if (entries.isEmpty()) return;
+        long now = System.currentTimeMillis();
+        int y = 28;
+        int right = w - 8;
+        for (int i = entries.size() - 1; i >= 0; i--) {
+            BiohazardClientState.EventFeedEntry e = entries.get(i);
+            long age = now - e.spawnMs();
+            if (age < 0L || age >= 5500L) continue;
+            float slide = Mth.clamp(age / 160.0F, 0.0F, 1.0F);
+            float fade = age > 4700L ? Mth.clamp((5500L - age) / 800.0F, 0.0F, 1.0F) : 1.0F;
+            int xOff = Math.round((1.0F - slide) * 36.0F);
+            int accent;
+            Component msg;
+            switch (e.kind()) {
+                case BiohazardPayloads.BioTacticalCueS2CPayload.KIND_FEED_INFECT -> {
+                    accent = 0xFFFF595E;
+                    msg = Component.translatable("biohazard.feed.infect", e.actor(), e.target());
+                }
+                case BiohazardPayloads.BioTacticalCueS2CPayload.KIND_FEED_GUN_KO -> {
+                    accent = 0xFFFFD166;
+                    msg = Component.translatable("biohazard.feed.ko", e.actor(), e.target());
+                }
+                case BiohazardPayloads.BioTacticalCueS2CPayload.KIND_FEED_EXEC -> {
+                    accent = 0xFFFF4D6D;
+                    msg = Component.translatable("biohazard.feed.exec", e.actor(), e.target());
+                }
+                case BiohazardPayloads.BioTacticalCueS2CPayload.KIND_FEED_AWAKEN -> {
+                    accent = e.value() == 1 ? 0xFFFFD166 : 0xFF38E8C6;
+                    msg = Component.translatable(
+                            e.value() == 1 ? "biohazard.feed.commando" : "biohazard.feed.hunter", e.actor());
+                }
+                case BiohazardPayloads.BioTacticalCueS2CPayload.KIND_FEED_EVOLVE -> {
+                    accent = 0xFFD946EF;
+                    msg = Component.translatable("biohazard.feed.evolve", e.actor());
+                }
+                case BiohazardPayloads.BioTacticalCueS2CPayload.KIND_FEED_OBJECTIVE -> {
+                    if (e.value() == 1) {
+                        accent = 0xFF66E3FF;
+                        msg = Component.translatable("biohazard.feed.airdrop", e.actor(),
+                                Component.translatable("item.noellesroles." + e.target()));
+                    } else {
+                        accent = 0xFFFF5E7E;
+                        msg = Component.translatable("biohazard.feed.spore", e.actor());
+                    }
+                }
+                default -> { continue; }
+            }
+            int tw = font.width(msg);
+            int alphaText = Math.max(20, Math.round(255 * fade));
+            int alphaBg = Math.max(16, Math.round(168 * fade));
+            int bx0 = right - tw - 14 + xOff;
+            g.fill(bx0, y, right + xOff, y + 13, (alphaBg << 24) | 0x0B0E14);
+            g.fill(bx0, y, bx0 + 2, y + 13, (alphaText << 24) | (accent & 0xFFFFFF));
+            g.drawString(font, msg, bx0 + 6, y + 2, (alphaText << 24) | (accent & 0xFFFFFF), true);
+            y += 15;
+        }
+    }
+
+    private static void renderObjectiveCompass(GuiGraphics g, Font font, Player player, int w, int h) {
+        List<BiohazardPayloads.ZoneEntry> zones = BiohazardClientState.zoneMarkers();
+        if (zones.isEmpty()) return;
+        SREGameWorldComponent gwc = SREGameWorldComponent.KEY.get(player.level());
+        boolean infected = gwc.isRole(player, BiohazardRoles.BIO_INFECTED)
+                || gwc.isRole(player, BiohazardRoles.BIO_TERMINATOR);
+
+        int cx = w / 2;
+        int cy = h / 2;
+        double yawRad = Math.toRadians(player.getYRot());
+        double sinY = Math.sin(yawRad);
+        double cosY = Math.cos(yawRad);
+        int drawn = 0;
+
+        for (BiohazardPayloads.ZoneEntry z : zones) {
+            if (drawn >= 3) break;
+            boolean relevant = infected
+                    ? z.kind() == BiohazardPayloads.ZoneEntry.KIND_SPORE
+                    : (z.kind() == BiohazardPayloads.ZoneEntry.KIND_AIRDROP
+                    || z.kind() == BiohazardPayloads.ZoneEntry.KIND_SUPPLY_CACHE);
+            if (!relevant) continue;
+
+            double dx = z.x() - player.getX();
+            double dz = z.z() - player.getZ();
+            double dist = Math.sqrt(dx * dx + dz * dz);
+            if (dist < 4.0D) continue;
+            double fwd = -dx * sinY + dz * cosY;
+            double right = -dx * cosY - dz * sinY;
+            double cosCone = fwd / dist;
+            if (cosCone >= 0.78D) continue;
+
+            double ux = right / dist;
+            double uy = -fwd / dist;
+            int px = cx + (int) Math.round(ux * 124.0D);
+            int py = cy + (int) Math.round(uy * 74.0D);
+            int col = z.kind() == BiohazardPayloads.ZoneEntry.KIND_AIRDROP ? 0xFF66E3FF
+                    : (z.kind() == BiohazardPayloads.ZoneEntry.KIND_SPORE ? 0xFFFF5E7E : 0xFFFFD166);
+            String label = "◆ " + Math.round(dist) + "m";
+            int lw = font.width(label);
+            g.fill(px - lw / 2 - 4, py - 5, px + lw / 2 + 4, py + 7, 0xB80B0E14);
+            g.renderOutline(px - lw / 2 - 4, py - 5, lw + 8, 12, col);
+            g.drawCenteredString(font, label, px, py - 3, col);
+            drawn++;
+        }
+    }
+
+    private static void renderSniperScopeOverlay(
+            GuiGraphics g, Font font, Player player, ItemStack stack, BiohazardGunSpec spec, float ads, int w, int h) {
+        int cx = w / 2;
+        int cy = h / 2;
+        int rad = Math.max(84, Math.min(w, h) * 38 / 100);
+        int black = 0xFA05070A;
+
+        // 用阶梯圆形遮罩构造干净无材质依赖的狙击镜片视窗
+        g.fill(0, 0, w, Math.max(0, cy - rad), black);
+        g.fill(0, Math.min(h, cy + rad), w, h, black);
+        for (int dy = -rad; dy < rad; dy++) {
+            int halfChord = (int) Math.round(Math.sqrt(Math.max(0.0D, (double) rad * rad - (double) dy * dy)));
+            int y = cy + dy;
+            if (y < 0 || y >= h) continue;
+            if (cx - halfChord > 0) g.fill(0, y, cx - halfChord, y + 1, black);
+            if (cx + halfChord < w) g.fill(cx + halfChord, y, w, y + 1, black);
+        }
+
+        // 精密密位十字分划线与中心亮青准星点
+        g.fill(cx - rad, cy, cx + rad, cy + 1, 0xC0121820);
+        g.fill(cx, cy - rad, cx + 1, cy + rad, 0xC0121820);
+        g.fill(cx - rad, cy, cx - 22, cy + 1, 0xFF05070A);
+        g.fill(cx + 22, cy, cx + rad, cy + 1, 0xFF05070A);
+        g.fill(cx, cy + 20, cx + 1, cy + rad, 0xFF05070A);
+        for (int k = 1; k <= 4; k++) {
+            int off = k * 14;
+            int tickH = k % 2 == 0 ? 4 : 2;
+            g.fill(cx - off, cy - tickH, cx - off + 1, cy + tickH + 1, 0xCC0A0E14);
+            g.fill(cx + off, cy - tickH, cx + off + 1, cy + tickH + 1, 0xCC0A0E14);
+            g.fill(cx - tickH, cy + off, cx + tickH + 1, cy + off + 1, 0xCC0A0E14);
+        }
+        g.fill(cx - 1, cy - 1, cx + 2, cy + 2, 0xFF38E8C6);
+
+        String info = "2.6x  |  " + BioGunItem.getAmmo(stack, spec) + "/" + spec.magSize;
+        g.drawCenteredString(font, info, cx, cy + rad - 16, 0xAA88E8C8);
     }
 }

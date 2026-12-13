@@ -46,12 +46,13 @@ public final class BiohazardCommand {
     private static int status(CommandSourceStack src) {
         BiohazardSession session = BiohazardSessions.active(src.getLevel());
         if (session == null) {
-            src.sendFailure(Component.literal("No active Biohazard session."));
+            src.sendFailure(Component.translatable("commands.noellesroles.biohazard.no_session"));
             return 0;
         }
-        src.sendSuccess(() -> Component.literal("Biohazard phase=" + session.phase().name()
-                + ", crisis=" + session.crisis().activeTypeId()
-                + ", crisisSec=" + session.crisis().remainingSeconds(src.getLevel().getGameTime()))
+        src.sendSuccess(() -> Component.translatable("commands.noellesroles.biohazard.status",
+                        session.phase().name(),
+                        session.crisis().activeTypeId(),
+                        session.crisis().remainingSeconds(src.getLevel().getGameTime()))
                 .withStyle(ChatFormatting.AQUA), false);
         return 1;
     }
@@ -59,40 +60,40 @@ public final class BiohazardCommand {
     private static int grantDraft(CommandSourceStack src, ServerPlayer target, BiohazardCardId.Rarity min) {
         BiohazardSession session = BiohazardSessions.active(src.getLevel());
         if (session == null) {
-            src.sendFailure(Component.literal("No active Biohazard session."));
+            src.sendFailure(Component.translatable("commands.noellesroles.biohazard.no_session"));
             return 0;
         }
         session.queueGuaranteedOffer(target, min);
-        src.sendSuccess(() -> Component.literal("Queued draft offer for " + target.getScoreboardName()), true);
+        src.sendSuccess(() -> Component.translatable("commands.noellesroles.biohazard.draft_queued", target.getScoreboardName()), true);
         return 1;
     }
 
     private static int triggerCrisis(CommandSourceStack src, String typeName) {
         BiohazardSession session = BiohazardSessions.active(src.getLevel());
         if (session == null) {
-            src.sendFailure(Component.literal("No active Biohazard session."));
+            src.sendFailure(Component.translatable("commands.noellesroles.biohazard.no_session"));
             return 0;
         }
         for (BiohazardCrisisDirector.CrisisType type : BiohazardCrisisDirector.CrisisType.values()) {
             if (type != BiohazardCrisisDirector.CrisisType.NONE && type.cmdName.equalsIgnoreCase(typeName)) {
                 session.crisis().forceTrigger(src.getLevel(), session, type);
-                src.sendSuccess(() -> Component.literal("Triggered biohazard crisis: " + type.cmdName), true);
+                src.sendSuccess(() -> Component.translatable("commands.noellesroles.biohazard.crisis_triggered", type.cmdName), true);
                 return 1;
             }
         }
-        src.sendFailure(Component.literal("Unknown crisis type. Valid: blackout, short_circuit, airdrop, toxic, overdrive"));
+        src.sendFailure(Component.translatable("commands.noellesroles.biohazard.unknown_crisis"));
         return 0;
     }
 
     private static int addRage(CommandSourceStack src, ServerPlayer target, int amount) {
         BiohazardSession session = BiohazardSessions.active(src.getLevel());
         if (session == null) {
-            src.sendFailure(Component.literal("No active Biohazard session."));
+            src.sendFailure(Component.translatable("commands.noellesroles.biohazard.no_session"));
             return 0;
         }
         session.addRage(target, amount);
         session.syncSinglePlayer(target);
-        src.sendSuccess(() -> Component.literal("Added " + amount + " rage to " + target.getScoreboardName()), true);
+        src.sendSuccess(() -> Component.translatable("commands.noellesroles.biohazard.rage_added", amount, target.getScoreboardName()), true);
         return 1;
     }
 
@@ -102,11 +103,12 @@ public final class BiohazardCommand {
                 var stack = BiohazardItems.itemForGun(spec).getDefaultInstance();
                 BioGunItem.initStack(stack, spec);
                 target.addItem(stack);
-                src.sendSuccess(() -> Component.literal("Gave " + spec.itemId + " to " + target.getScoreboardName()), true);
+                src.sendSuccess(() -> Component.translatable("commands.noellesroles.biohazard.gun_given",
+                        Component.translatable("item.noellesroles." + spec.itemId), target.getScoreboardName()), true);
                 return 1;
             }
         }
-        src.sendFailure(Component.literal("Unknown gun id. Valid: pistol, ak47, smg, shotgun, heavy_rifle, magnum, m4a1, lmg, plasma_rifle"));
+        src.sendFailure(Component.translatable("commands.noellesroles.biohazard.unknown_gun"));
         return 0;
     }
 }

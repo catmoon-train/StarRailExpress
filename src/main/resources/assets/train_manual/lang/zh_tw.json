@@ -16,7 +16,6 @@
   "train_manual.category.misc": "名籤",
   "train_manual.category.client": "客戶端",
   "train_manual.category.mixin": "原版指令覆寫",
-
   "train_manual.entry.sre.help.name": "說明目錄",
   "train_manual.entry.sre.help.usage": "/sre:help [分類]",
   "train_manual.entry.sre.help.desc": "在遊戲內按分類列出本模組全部指令；也可執行 /sre:help <分類> 展開某一類。",
@@ -170,7 +169,6 @@
   "train_manual.entry.sre.block_cmd_perm.name": "指令區塊權限提升",
   "train_manual.entry.sre.block_cmd_perm.usage": "/sre:block_cmd_perm",
   "train_manual.entry.sre.block_cmd_perm.desc": "開啟後會把指令區塊與實體互動區塊的執行權限提升到 3 並持久化；無參數可檢視狀態。",
-
   "train_manual.entry.tmm.game.name": "遊戲工具組",
   "train_manual.entry.tmm.game.usage": "/tmm:game <子指令> [參數]",
   "train_manual.entry.tmm.game.desc": "局內控制指令總入口，包含視覺、計時、懲罰、職業、事件等子指令。",
@@ -234,7 +232,6 @@
   "train_manual.entry.tmm.game.timestop.name": "時停",
   "train_manual.entry.tmm.game.timestop.usage": "/tmm:game timestop <刻數> [文字] 或 /tmm:game timestop stop",
   "train_manual.entry.tmm.game.timestop.desc": "啟動或停止附帶提示訊息的全域時停效果。",
-
   "train_manual.entry.changerole.name": "改變職業",
   "train_manual.entry.changerole.usage": "/changeRole <玩家> <職業>",
   "train_manual.entry.changerole.desc": "改變玩家職業，可控制是否記錄回放與計入統計。",
@@ -280,7 +277,6 @@
   "train_manual.entry.managerolesui.name": "職業管理介面",
   "train_manual.entry.managerolesui.usage": "/manageRolesUI",
   "train_manual.entry.managerolesui.desc": "開啟職業管理 GUI，檢視職業與修飾符詳情。",
-
   "train_manual.entry.broadcast.name": "廣播",
   "train_manual.entry.broadcast.usage": "/broadcast <訊息>",
   "train_manual.entry.broadcast.desc": "向所有玩家廣播含格式的訊息。",
@@ -320,7 +316,6 @@
   "train_manual.entry.goods.list.name": "列出商品",
   "train_manual.entry.goods.list.usage": "/goods:list <座標>",
   "train_manual.entry.goods.list.desc": "列出某位置設定的商品。",
-
   "train_manual.entry.sre.give.name": "發放自訂內容",
   "train_manual.entry.sre.give.usage": "/sre:give [玩家] item|block <id>[組件] [數量]",
   "train_manual.entry.sre.give.desc": "發放自訂列車物品或方塊；物品支援原版組件語法，不寫玩家則發給自己。",
@@ -345,7 +340,6 @@
   "train_manual.entry.sre.reload.custom_blocks.name": "重載自訂方塊",
   "train_manual.entry.sre.reload.custom_blocks.usage": "/sre:reload custom_blocks",
   "train_manual.entry.sre.reload.custom_blocks.desc": "只重載自訂方塊設定並同步至客戶端。",
-
   "train_manual.entry.nametag.add.name": "新增名籤",
   "train_manual.entry.nametag.add.usage": "/nametag:add <玩家> <名籤>",
   "train_manual.entry.nametag.add.desc": "為玩家新增自訂名籤。",
@@ -367,7 +361,6 @@
   "train_manual.entry.nametag.sync.name": "同步名籤",
   "train_manual.entry.nametag.sync.usage": "/nametag:sync <玩家>",
   "train_manual.entry.nametag.sync.desc": "把玩家名籤同步至所有客戶端。",
-
   "train_manual.entry.sre.client.name": "客戶端設定",
   "train_manual.entry.sre.client.usage": "/sre:client <子指令>",
   "train_manual.entry.sre.client.desc": "客戶端指令，用於本機設定、介面與設定值，僅在客戶端執行。",
@@ -376,5 +369,8 @@
   "train_manual.entry.sreclient.scene.desc": "客戶端場景資源指令，僅在客戶端執行。",
   "train_manual.entry.kill.name": "擊殺（已覆寫）",
   "train_manual.entry.kill.usage": "/kill",
-  "train_manual.entry.kill.desc": "原版 /kill 被本模組覆寫：玩家需權限等級 3，指令區塊需等級 2。"
+  "train_manual.entry.kill.desc": "原版 /kill 被本模組覆寫：玩家需權限等級 3，指令區塊需等級 2。",
+  "train_manual.entry.biohazard.name": "生化狂潮管理",
+  "train_manual.entry.biohazard.usage": "/biohazard <status|draft|crisis|rage|gun>",
+  "train_manual.entry.biohazard.desc": "管理生化狂潮對局狀態、抽卡、危機事件、怒氣與槍械測試。"
 }

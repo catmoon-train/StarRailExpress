@@ -318,7 +318,10 @@
     "client.biohazard.BioGunRenderOwnerMixin",
     "client.biohazard.BioGunFirstPersonMixin",
     "client.biohazard.BioGunThirdPersonMixin",
-    "client.biohazard.BioGunCameraRecoilMixin"
+    "client.biohazard.BioGunCameraRecoilMixin",
+    "client.biohazard.BioGunInputMixin",
+    "client.biohazard.BioGunCooldownSoundMixin",
+    "client.biohazard.BioGunCrosshairMixin"
   ],
   "overwrites": {
     "requireAnnotations": true

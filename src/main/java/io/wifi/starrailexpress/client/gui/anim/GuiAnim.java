@@ -29,12 +29,39 @@ import net.minecraft.util.Mth;
 public final class GuiAnim {
     private static long lastFrameNanos = 0L;
     private static float lastDelta = 0.016f;
+    private static boolean frameClockActive = false;
 
     private GuiAnim() {
     }
 
+    /** 渲染帧入口推进一次时钟，避免同帧多控件重复读取导致后续 dt 趋近 0。 */
+    public static void beginFrame() {
+        beginFrame(System.nanoTime());
+    }
+
+    static void beginFrame(long nowNanos) {
+        frameClockActive = true;
+        if (lastFrameNanos == 0L) {
+            lastFrameNanos = nowNanos;
+            lastDelta = 0.016f;
+            return;
+        }
+        float dt = (nowNanos - lastFrameNanos) / 1_000_000_000f;
+        lastFrameNanos = nowNanos;
+        lastDelta = Mth.clamp(dt, 0f, 0.05f);
+    }
+
+    static void resetForTest() {
+        lastFrameNanos = 0L;
+        lastDelta = 0.016f;
+        frameClockActive = false;
+    }
+
     /** 每帧调用一次，返回距上一帧的时间（秒，钳制到 [0, 0.05] 防止卡顿跳变） */
     public static float frameDeltaSeconds() {
+        if (frameClockActive) {
+            return lastDelta;
+        }
         long now = System.nanoTime();
         if (lastFrameNanos == 0L) {
             lastFrameNanos = now;

@@ -246,6 +246,11 @@ public final class TwoDimensionalTaskArrowRenderer {
             case PRAY -> new int[] { 20 };
             case PRUNE_BUSH -> new int[] { 21 };
             case HARVEST_CROP -> new int[] { 22 };
+            case BREW_TEA -> new int[] { 31 };
+            case DYE_CLOTH -> new int[] { 32 };
+            case WRITE_SCROLL -> new int[] { 33 };
+            case DRAW_WELL_WATER -> new int[] { 34 };
+            case STRIKE_GONG -> new int[] { 35 };
             default -> new int[0];
         };
     }
@@ -269,6 +274,11 @@ public final class TwoDimensionalTaskArrowRenderer {
             case 20 -> new Color(255, 255, 180);
             case 21 -> new Color(173, 255, 47);
             case 22 -> new Color(218, 165, 32);
+            case 31 -> new Color(110, 198, 168);
+            case 32 -> new Color(96, 162, 224);
+            case 33 -> new Color(235, 210, 148);
+            case 34 -> new Color(104, 212, 220);
+            case 35 -> new Color(236, 178, 86);
             default -> Color.WHITE;
         };
     }

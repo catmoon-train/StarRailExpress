@@ -49,7 +49,7 @@ public final class DoorProceduralBuildTask extends ServerTaskInfoClasses.ServerT
                 ? startTime + scalingProfile.extraRoundMinutes() * 60 * 20
                 : startTime;
         this.mapManager = new DoorMapManager(SREDoorGameMode.PROCEDURAL_ORIGIN, world.random.nextLong(), scalingProfile);
-        gameMode.attachMapManager(areas, this.mapManager);
+        gameMode.applyDoorMapContext(world, areas, this.mapManager);
 
         int count = 0;
         for (int i = 0; i <= scalingProfile.preBuildAhead(); i++) {

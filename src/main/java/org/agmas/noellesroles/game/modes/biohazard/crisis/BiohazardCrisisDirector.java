@@ -208,7 +208,7 @@ public final class BiohazardCrisisDirector {
         if (activeCrisis == CrisisType.BLOOD_BLACKOUT) {
             for (ServerPlayer p : level.players()) {
                 if (GameUtils.isPlayerAliveAndSurvival(p) && session.factionOf(p.getUUID()).isHumanAligned()) {
-                    SREPlayerShopComponent.KEY.get(p).addToBalance(40);
+                    SREPlayerShopComponent.KEY.get(p).addToBalance(22);
                 }
             }
             broadcast(level, Component.translatable("message.noellesroles.biohazard.blackout_survived")
@@ -229,10 +229,14 @@ public final class BiohazardCrisisDirector {
                 if (!GameUtils.isPlayerAliveAndSurvival(p) || airdropClaimed.contains(p.getUUID())) continue;
                 if (session.factionOf(p.getUUID()).isHumanAligned() && p.position().distanceToSqr(spot) <= 2.3D * 2.3D) {
                     airdropClaimed.add(p.getUUID());
-                    SREPlayerShopComponent.KEY.get(p).addToBalance(100);
+                    SREPlayerShopComponent.KEY.get(p).addToBalance(45);
                     session.grantHumanShield(p, 1);
                     session.queueGuaranteedOffer(p, BiohazardCardId.Rarity.RARE);
                     BiohazardGunSpec grantedGun = grantRandomAirdropWeapon(p);
+                    var pst = session.state(p.getUUID());
+                    if (pst != null) pst.objectivesClaimed++;
+                    session.broadcastTacticalCue(level, BiohazardPayloads.BioTacticalCueS2CPayload.KIND_FEED_OBJECTIVE,
+                            1, p.getScoreboardName(), grantedGun.itemId);
                     p.displayClientMessage(Component.translatable("message.noellesroles.biohazard.airdrop_claimed",
                                     Component.translatable("item.noellesroles." + grantedGun.itemId))
                             .withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD), true);
@@ -253,9 +257,13 @@ public final class BiohazardCrisisDirector {
                 if (!GameUtils.isPlayerAliveAndSurvival(p)) continue;
                 if (session.factionOf(p.getUUID()).isInfected() && p.position().distanceToSqr(spot) <= 2.3D * 2.3D) {
                     sporeSpots.remove(i);
+                    var pst = session.state(p.getUUID());
+                    if (pst != null) pst.objectivesClaimed++;
+                    session.broadcastTacticalCue(level, BiohazardPayloads.BioTacticalCueS2CPayload.KIND_FEED_OBJECTIVE,
+                            2, p.getScoreboardName(), "");
                     for (ServerPlayer ally : level.players()) {
                         if (GameUtils.isPlayerAliveAndSurvival(ally) && session.factionOf(ally.getUUID()).isInfected()) {
-                            session.restoreInfectedShields(ally, 3);
+                            session.healInfectedHp(ally, 75);
                             session.addRage(ally, 35);
                         }
                     }
@@ -294,7 +302,7 @@ public final class BiohazardCrisisDirector {
                 p.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 60, 0, true, false, false));
                 session.applyToxicHazardDamage(p);
             } else {
-                session.restoreInfectedShields(p, 1);
+                session.healInfectedHp(p, 25);
             }
         }
     }
@@ -352,7 +360,7 @@ public final class BiohazardCrisisDirector {
                 if (!GameUtils.isPlayerAliveAndSurvival(p) || !session.factionOf(p.getUUID()).isHumanAligned()) continue;
                 if (p.position().distanceToSqr(pos) <= 1.9D * 1.9D) {
                     refillAllInventoryGuns(p);
-                    SREPlayerShopComponent.KEY.get(p).addToBalance(35);
+                    SREPlayerShopComponent.KEY.get(p).addToBalance(18);
                     session.addDraftCharge(p, 25);
                     DreamHealthComponent.KEY.get(p).restore(20);
                     if (session.hasCard(p.getUUID(), BiohazardCardId.H_SCAVENGER_BOUNTY)

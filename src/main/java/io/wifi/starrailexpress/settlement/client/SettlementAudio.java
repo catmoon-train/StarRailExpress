@@ -106,11 +106,11 @@ public final class SettlementAudio {
 
     /** 28 套连环漫画按招式模板映射真实高张力音效，带冷却节流防密集事件炸麦。 */
     static void comicCue(SettlementComic.Template tpl, String eventType, boolean climax, int playTick) {
-        if (playTick - lastPageTick >= 18) {
+        if ((climax || tpl != SettlementComic.Template.EXPRESS_CHRONICLE) && playTick - lastPageTick >= 36) {
             lastPageTick = playTick;
-            playCue(SoundEvents.BOOK_PAGE_TURN, climax ? .92f : 1.18f, climax ? .55f : .38f);
+            playCue(SoundEvents.BOOK_PAGE_TURN, climax ? .92f : 1.15f, climax ? .50f : .30f);
         }
-        if (!climax && playTick - lastCueTick < 10) return;
+        if (!climax && playTick - lastCueTick < 20) return;
         lastCueTick = playTick;
 
         switch (tpl) {

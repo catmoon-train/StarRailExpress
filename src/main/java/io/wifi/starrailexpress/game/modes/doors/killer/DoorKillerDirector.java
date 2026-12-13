@@ -6,9 +6,9 @@ import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.modes.doors.DoorCombatManager;
 import io.wifi.starrailexpress.game.modes.doors.DoorSanityHandler;
-import io.wifi.starrailexpress.game.modes.doors.DoorScalingProfile;
 import io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode;
 import io.wifi.starrailexpress.game.modes.doors.item.DoorDirectorToolItem;
+import io.wifi.starrailexpress.game.modes.doors.item.DoorFlashlightItem;
 import io.wifi.starrailexpress.game.modes.doors.item.DoorItems;
 import io.wifi.starrailexpress.game.modes.doors.map.DoorMapManager;
 import io.wifi.starrailexpress.game.modes.doors.map.DoorRoomInstance;
@@ -24,6 +24,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -39,7 +40,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.*;
 
 /**
- * 特殊杀手「暗影导演 + 实体降临」双态状态机与 8 大机制调度中心。
+ * 特殊杀手「暗影导演 + 实体降临」双态状态机、3D 降临化身模型驱动与 8 大二段微操调度中心。
  */
 public final class DoorKillerDirector {
     public enum Phase {
@@ -65,13 +66,17 @@ public final class DoorKillerDirector {
         long phaseEndTick = 0L;
         long cooldownUntilTick = 0L;
         long lastCoreBreakTick = -1000L;
+        long subSkillCooldownUntil = 0L;
         boolean dead = false;
 
-        // 专属猎杀运行时字段
         int rushReboundLeft = 1;
         UUID screechTargetId = null;
         long screechCheckTick = 0L;
         long haltNextTurnTick = 0L;
+        UUID haltTrialTargetId = null;
+        Vec3 haltTrialOrigin = null;
+        Vec3 haltForwardDir = null;
+        long haltTrialCheckTick = 0L;
         final List<UUID> decoyEntityIds = new ArrayList<>();
         final Map<UUID, Long> lastHitTicks = new HashMap<>();
 
@@ -88,8 +93,10 @@ public final class DoorKillerDirector {
     private final Map<Integer, Long> roomManifestStaggerUntil = new HashMap<>();
     private final Map<Integer, UUID> roomManifestOwner = new HashMap<>();
     private final Map<Integer, AssistTag> roomAssistTags = new HashMap<>();
+    private final DoorKillerAvatarRig avatarRig = new DoorKillerAvatarRig();
 
     public void clear(ServerLevel level) {
+        avatarRig.clearAll(level);
         for (UUID id : dupeDecoys) {
             if (level != null) {
                 Entity e = level.getEntity(id);
@@ -107,6 +114,16 @@ public final class DoorKillerDirector {
         sessions.put(killer.getUUID(), new KillerSession(killer.getUUID(), type, cores));
         killer.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 60, 0, true, false, false));
         killer.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 240, 0, true, false, false));
+    }
+
+    public DoorKillerType getKillerType(UUID uuid) {
+        KillerSession s = sessions.get(uuid);
+        return s != null ? s.type : null;
+    }
+
+    public boolean isInDirectorPhase(UUID uuid) {
+        KillerSession s = sessions.get(uuid);
+        return s != null && !s.dead && s.phase == Phase.DIRECTOR;
     }
 
     public boolean isManifested(UUID uuid) {
@@ -205,9 +222,14 @@ public final class DoorKillerDirector {
         if (s == null || s.dead) return;
         killer.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 9, false, true, true));
         killer.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 80, 0, false, true, false));
+        SREDoorGameMode mode = SREGameWorldComponent.KEY.get(level).getGameMode() instanceof SREDoorGameMode dm ? dm : null;
+        if (mode != null && victim != null) {
+            mode.sendClientAlert(victim, DoorStateS2CPayload.ALERT_CRUCIFIX_BANISH, 45);
+        }
         if (s.cores > 1) {
             breakOneCore(level, killer, victim);
         } else {
+            avatarRig.destroyRig(level, killer.getUUID());
             markFinalDeath(killer.getUUID());
             GameUtils.killPlayer(killer, true, victim,
                     ResourceLocation.fromNamespaceAndPath("starrailexpress", "door_crucifix"));
@@ -215,7 +237,72 @@ public final class DoorKillerDirector {
     }
 
     /**
-     * 响应特殊杀手快捷栏导演工具右键。
+     * 好人主动高举圣光十字架：封印并震碎 7.5 格内最近的一名实体降临态恶灵。
+     */
+    public ServerPlayer tryActiveCrucifixBanish(ServerLevel level, SREDoorGameMode mode, ServerPlayer holder, double radius) {
+        ServerPlayer nearest = null;
+        double bestSq = radius * radius;
+        for (KillerSession s : sessions.values()) {
+            if (s.dead || s.phase != Phase.MANIFESTED) continue;
+            if (isInCoreBreakGrace(level, mode, s.uuid)) continue;
+            ServerPlayer k = level.getServer().getPlayerList().getPlayer(s.uuid);
+            if (k != null && GameUtils.isPlayerAliveAndSurvival(k)) {
+                double dSq = k.distanceToSqr(holder);
+                if (dSq <= bestSq) {
+                    bestSq = dSq;
+                    nearest = k;
+                }
+            }
+        }
+        if (nearest != null) {
+            Vec3 push = nearest.position().subtract(holder.position());
+            if (push.lengthSqr() > 1e-4) {
+                Vec3 knock = push.normalize().scale(1.25);
+                nearest.setDeltaMovement(knock.x, 0.32, knock.z);
+                nearest.hurtMarked = true;
+            }
+            crucifixBanish(level, nearest, holder);
+        }
+        return nearest;
+    }
+
+    /**
+     * 手电筒聚光强闪：致盲并减速前方锥形视野 8.5 格内的实体态杀手 1.6 秒。
+     */
+    public int glareStunKillersInCone(ServerLevel level, ServerPlayer holder, double range) {
+        int stunned = 0;
+        Vec3 eye = holder.getEyePosition();
+        Vec3 look = holder.getViewVector(1.0F).normalize();
+        for (KillerSession s : sessions.values()) {
+            if (s.dead || s.phase != Phase.MANIFESTED) continue;
+            ServerPlayer k = level.getServer().getPlayerList().getPlayer(s.uuid);
+            if (k == null || !GameUtils.isPlayerAliveAndSurvival(k)) continue;
+            if (k.distanceToSqr(holder) > range * range) continue;
+            Vec3 toK = k.getEyePosition().subtract(eye).normalize();
+            if (look.dot(toK) >= 0.65 && hasLineOfSight(level, holder, k)) {
+                k.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 34, 3, false, true, true));
+                k.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 34, 0, false, true, false));
+                level.sendParticles(ParticleTypes.FLASH, k.getX(), k.getY() + 1.2, k.getZ(), 1, 0, 0, 0, 0);
+                k.displayClientMessage(Component.translatable("message.sre.door_mode.flashlight_glared_killer")
+                        .withStyle(ChatFormatting.YELLOW), true);
+                stunned++;
+            }
+        }
+        return stunned;
+    }
+
+    /**
+     * Hide（柜魔猎手）潜柜被好人打开或主动破柜而出时，免前摇直接进入狂暴实体态。
+     */
+    public void triggerHideClosetAmbushManifest(ServerLevel level, SREDoorGameMode mode, DoorMapManager map, ServerPlayer hideKiller) {
+        KillerSession s = sessions.get(hideKiller.getUUID());
+        if (s == null || s.dead) return;
+        enterManifested(level, mode, map, hideKiller, s);
+        hideKiller.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 80, 3, false, false, true));
+    }
+
+    /**
+     * 响应特殊杀手快捷栏导演工具右键（含实体态二段趣味微操）。
      */
     public boolean handleToolAction(ServerLevel level, SREDoorGameMode mode, DoorMapManager map,
                                     ServerPlayer killer, DoorDirectorToolItem.Action action) {
@@ -301,17 +388,17 @@ public final class DoorKillerDirector {
                 return true;
             }
             case MANIFEST -> {
-                if (s.phase == Phase.MANIFESTED && s.type == DoorKillerType.RUSH && s.rushReboundLeft > 0) {
-                    // Rush 实体态下可按大招键主动折返冲锋 1 次
-                    s.rushReboundLeft--;
-                    Vec3 rev = killer.getLookAngle().scale(-1.6);
-                    killer.setDeltaMovement(rev.x, 0.05, rev.z);
-                    killer.hurtMarked = true;
-                    level.playSound(null, killer.blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 1.4F, 0.8F);
-                    return true;
+                // 实体降临期间再次右键：触发 8 大特殊杀手各自的标志性二段微操
+                if (s.phase == Phase.MANIFESTED) {
+                    return handleManifestedSubSkill(level, mode, map, killer, s, now);
                 }
                 if (s.phase != Phase.DIRECTOR) {
                     return false;
+                }
+                // 若 Hide 正潜伏在衣柜内按下实体降临，直接破柜暴起！
+                if (s.type == DoorKillerType.HIDE && mode.getClosetManager().isHideKillerAmbushing(killer.getUUID())) {
+                    mode.getClosetManager().burstHideKillerOut(level, mode, map, killer);
+                    return true;
                 }
                 if (now < s.cooldownUntilTick) {
                     int sec = (int) Math.max(1L, (s.cooldownUntilTick - now + 19L) / 20L);
@@ -336,6 +423,149 @@ public final class DoorKillerDirector {
                     lockZoneManifest(now + staggerTicks, killer.getUUID(), roomNum);
                 }
                 beginWarning(level, mode, map, killer, s, roomNum);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 8 大特殊杀手实体态专属主动微操（统一复用第 4 格大招键，零多余键位）。
+     */
+    private boolean handleManifestedSubSkill(ServerLevel level, SREDoorGameMode mode, DoorMapManager map,
+                                             ServerPlayer killer, KillerSession s, long now) {
+        if (now < s.subSkillCooldownUntil) {
+            return false;
+        }
+        switch (s.type) {
+            case RUSH -> {
+                if (s.rushReboundLeft <= 0) return false;
+                s.rushReboundLeft--;
+                s.subSkillCooldownUntil = now + 40L;
+                Vec3 rev = killer.getLookAngle().scale(-1.65);
+                killer.setDeltaMovement(rev.x, 0.08, rev.z);
+                killer.hurtMarked = true;
+                // 咆哮冲击震灭 10 格内幸存者的手电筒 2.5 秒
+                for (ServerPlayer sp : level.players()) {
+                    if (GameUtils.isPlayerAliveAndSurvival(sp) && !isKiller(level, sp) && sp.distanceToSqr(killer) <= 100.0) {
+                        DoorFlashlightItem.temporarilyFlickerOff(sp);
+                    }
+                }
+                level.playSound(null, killer.blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 1.5F, 0.78F);
+                killer.displayClientMessage(Component.translatable("message.sre.door_mode.subskill.rush")
+                        .withStyle(ChatFormatting.GOLD), true);
+                return true;
+            }
+            case SEEK -> {
+                s.subSkillCooldownUntil = now + 70L;
+                map.addSeekHazard(killer.blockPosition(), now + 240L);
+                Vec3 fwd = killer.getLookAngle().multiply(1, 0, 1).normalize().scale(1.42);
+                killer.setDeltaMovement(fwd.x, 0.24, fwd.z);
+                killer.hurtMarked = true;
+                level.playSound(null, killer.blockPosition(), SoundEvents.PHANTOM_FLAP, SoundSource.HOSTILE, 1.2F, 0.75F);
+                killer.displayClientMessage(Component.translatable("message.sre.door_mode.subskill.seek")
+                        .withStyle(ChatFormatting.RED), true);
+                return true;
+            }
+            case FIGURE -> {
+                s.subSkillCooldownUntil = now + 90L;
+                level.playSound(null, killer.blockPosition(), SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.HOSTILE, 1.4F, 0.75F);
+                int detected = 0;
+                SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
+                for (ServerPlayer sp : level.players()) {
+                    if (!isTargetableSurvivor(mode, game, sp) || sp.distanceToSqr(killer) > 24.0 * 24.0) continue;
+                    boolean silentCrouch = sp.isShiftKeyDown() && sp.getDeltaMovement().horizontalDistanceSqr() < 0.008;
+                    if (silentCrouch) {
+                        sp.displayClientMessage(Component.translatable("message.sre.door_mode.figure_crouch_dodged")
+                                .withStyle(ChatFormatting.AQUA), true);
+                    } else {
+                        sp.addEffect(new MobEffectInstance(MobEffects.GLOWING, 60, 0, false, false, true));
+                        SREPlayerMoodComponent.KEY.get(sp).addMood(-0.05f);
+                        level.sendParticles(killer, ParticleTypes.SONIC_BOOM, true,
+                                sp.getX(), sp.getY() + 1.1, sp.getZ(), 1, 0, 0, 0, 0);
+                        detected++;
+                    }
+                }
+                killer.displayClientMessage(Component.translatable("message.sre.door_mode.subskill.figure", detected)
+                        .withStyle(ChatFormatting.GOLD), true);
+                return true;
+            }
+            case SCREECH -> {
+                s.subSkillCooldownUntil = now + 75L;
+                ServerPlayer next = findNearestSurvivor(level, killer, 24.0, true, map);
+                if (next == null) return false;
+                teleportBehindPlayer(level, killer, next, 2.1);
+                s.screechTargetId = next.getUUID();
+                s.screechCheckTick = now + 38L;
+                next.playNotifySound(SoundEvents.CAT_HISS, SoundSource.HOSTILE, 1.0F, 0.65F);
+                mode.sendClientAlert(next, DoorStateS2CPayload.ALERT_SCREECH_PSST, 38);
+                killer.displayClientMessage(Component.translatable("message.sre.door_mode.subskill.screech", next.getName())
+                        .withStyle(ChatFormatting.LIGHT_PURPLE), true);
+                return true;
+            }
+            case EYES -> {
+                s.subSkillCooldownUntil = now + 80L;
+                Vec3 eye = killer.getEyePosition();
+                Vec3 end = eye.add(killer.getLookAngle().multiply(1, 0, 1).normalize().scale(6.5));
+                var hit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, killer));
+                Vec3 dest = hit.getType() == HitResult.Type.MISS
+                        ? end
+                        : hit.getLocation().subtract(killer.getLookAngle().scale(0.8));
+                level.sendParticles(ParticleTypes.PORTAL, killer.getX(), killer.getY() + 1.0, killer.getZ(), 24, 0.4, 0.6, 0.4, 0.08);
+                killer.teleportTo(level, dest.x, killer.getY(), dest.z, Set.of(), killer.getYRot(), killer.getXRot());
+                level.playSound(null, killer.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 1.1F, 1.2F);
+                killer.displayClientMessage(Component.translatable("message.sre.door_mode.subskill.eyes")
+                        .withStyle(ChatFormatting.LIGHT_PURPLE), true);
+                return true;
+            }
+            case DUPE -> {
+                if (s.decoyEntityIds.isEmpty()) return false;
+                Entity pickDecoy = null;
+                double bestDot = -2.0;
+                Vec3 look = killer.getViewVector(1.0F).normalize();
+                for (UUID id : s.decoyEntityIds) {
+                    Entity e = level.getEntity(id);
+                    if (e != null && e.isAlive()) {
+                        double dot = look.dot(e.position().subtract(killer.position()).normalize());
+                        if (dot > bestDot) {
+                            bestDot = dot;
+                            pickDecoy = e;
+                        }
+                    }
+                }
+                if (pickDecoy == null) return false;
+                s.subSkillCooldownUntil = now + 65L;
+                Vec3 oldKillerPos = killer.position();
+                float oldYaw = killer.getYRot();
+                Vec3 decoyPos = pickDecoy.position();
+                float decoyYaw = pickDecoy.getYRot();
+
+                pickDecoy.teleportTo(oldKillerPos.x, oldKillerPos.y, oldKillerPos.z);
+                pickDecoy.setYRot(oldYaw);
+                killer.teleportTo(level, decoyPos.x, decoyPos.y, decoyPos.z, Set.of(), decoyYaw, killer.getXRot());
+                level.sendParticles(ParticleTypes.LARGE_SMOKE, decoyPos.x, decoyPos.y + 1.0, decoyPos.z, 16, 0.35, 0.6, 0.35, 0.03);
+                level.playSound(null, killer.blockPosition(), SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.HOSTILE, 1.0F, 1.05F);
+                killer.displayClientMessage(Component.translatable("message.sre.door_mode.subskill.dupe")
+                        .withStyle(ChatFormatting.GOLD), true);
+                return true;
+            }
+            case HALT -> {
+                s.subSkillCooldownUntil = now + 75L;
+                Vec3 dash = killer.getLookAngle().multiply(1, 0, 1).normalize().scale(1.35);
+                killer.setDeltaMovement(dash.x, 0.08, dash.z);
+                killer.hurtMarked = true;
+                level.playSound(null, killer.blockPosition(), SoundEvents.BREEZE_SLIDE, SoundSource.HOSTILE, 1.1F, 0.85F);
+                killer.displayClientMessage(Component.translatable("message.sre.door_mode.subskill.halt")
+                        .withStyle(ChatFormatting.AQUA), true);
+                return true;
+            }
+            case HIDE -> {
+                s.subSkillCooldownUntil = now + 80L;
+                map.addSnareTrap(killer.blockPosition(), killer.getUUID(), now + 600L);
+                killer.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 50, 3, false, false, true));
+                level.playSound(null, killer.blockPosition(), SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.HOSTILE, 0.85F, 1.2F);
+                killer.displayClientMessage(Component.translatable("message.sre.door_mode.subskill.hide")
+                        .withStyle(ChatFormatting.RED), true);
                 return true;
             }
         }
@@ -437,11 +667,14 @@ public final class DoorKillerDirector {
         long now = level.getGameTime();
         s.phase = Phase.MANIFESTED;
         s.phaseEndTick = now + s.type.manifestDurationTicks;
+        s.subSkillCooldownUntil = now + 15L;
         s.rushReboundLeft = 1;
         s.screechTargetId = null;
         s.haltNextTurnTick = now + 20L;
+        s.haltTrialTargetId = null;
         killer.removeEffect(MobEffects.INVISIBILITY);
         killer.addEffect(new MobEffectInstance(MobEffects.GLOWING, s.type.manifestDurationTicks, 0, true, false, false));
+        avatarRig.spawnRig(level, killer, s.type);
 
         int roomNum = map.resolvePlayerRoomNumber(killer);
         switch (s.type) {
@@ -494,6 +727,8 @@ public final class DoorKillerDirector {
         s.phase = Phase.DIRECTOR;
         s.cooldownUntilTick = level.getGameTime() + cooldownTicks;
         s.screechTargetId = null;
+        s.haltTrialTargetId = null;
+        avatarRig.destroyRig(level, killer.getUUID());
         clearDecoys(level, s);
         killer.removeEffect(MobEffects.GLOWING);
         killer.removeEffect(MobEffects.BLINDNESS);
@@ -513,9 +748,9 @@ public final class DoorKillerDirector {
             if (s.dead) continue;
             ServerPlayer killer = level.getServer().getPlayerList().getPlayer(s.uuid);
             if (killer == null || !GameUtils.isPlayerAliveAndSurvival(killer)) {
+                avatarRig.destroyRig(level, s.uuid);
                 continue;
             }
-            // 安全区保护：若杀手踏入第 0 关或第 52 关商店，实体化被迫取消
             if (s.phase == Phase.MANIFESTED && map.isInSafeMilestoneShop(killer)) {
                 retreatToDirector(level, killer, s, 120);
                 killer.displayClientMessage(Component.translatable("message.sre.door_mode.director.safe_room")
@@ -527,7 +762,9 @@ public final class DoorKillerDirector {
                 if (now % 20L == 0L) {
                     killer.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 45, 0, true, false, false));
                     killer.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 240, 0, true, false, false));
-                    killer.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 45, 1, true, false, false));
+                    if (!mode.getClosetManager().isHideKillerAmbushing(killer.getUUID())) {
+                        killer.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 45, 1, true, false, false));
+                    }
                 }
                 continue;
             }
@@ -539,11 +776,11 @@ public final class DoorKillerDirector {
                 continue;
             }
 
-            // MANIFESTED 期间各自执行特殊猎杀逻辑
             if (now >= s.phaseEndTick) {
                 retreatToDirector(level, killer, s, s.type.manifestCooldownTicks);
                 continue;
             }
+            avatarRig.tickRig(level, killer, s.type, now);
             tickManifestedBehavior(level, mode, map, game, killer, s, now);
         }
     }
@@ -613,13 +850,16 @@ public final class DoorKillerDirector {
                     }
                     Vec3 toKiller = killer.getEyePosition().subtract(target.getEyePosition()).normalize();
                     double dot = target.getViewVector(1.0F).normalize().dot(toKiller);
-                    if (dot > 0.82 && hasLineOfSight(level, target, killer)) {
-                        // 成功回头驱散：击退杀手并僵直 3.5s
+                    if (dot > 0.80 && hasLineOfSight(level, target, killer)) {
+                        // 成功回头瞪退：击退 Screech 并奖励幸存者勇气理智与金币
                         s.screechTargetId = null;
-                        killer.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 70, 4, false, true, true));
-                        Vec3 push = toKiller.scale(0.8);
+                        killer.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 4, false, true, true));
+                        Vec3 push = toKiller.scale(0.85);
                         killer.setDeltaMovement(push.x, 0.25, push.z);
                         killer.hurtMarked = true;
+                        SREPlayerMoodComponent.KEY.get(target).addMood(0.08f);
+                        SREPlayerMoodComponent.KEY.get(target).sync();
+                        SREPlayerShopComponent.KEY.get(target).addToBalance(10);
                         level.playSound(null, killer.blockPosition(), SoundEvents.GHAST_HURT, SoundSource.HOSTILE, 1.0F, 1.5F);
                         target.displayClientMessage(Component.translatable("message.sre.door_mode.screech_repelled")
                                 .withStyle(ChatFormatting.GREEN), true);
@@ -629,6 +869,8 @@ public final class DoorKillerDirector {
                                 ResourceLocation.fromNamespaceAndPath("starrailexpress", "door_screech"));
                         SREPlayerMoodComponent.KEY.get(target).addMood(-0.25f);
                         level.playSound(null, target.blockPosition(), SoundEvents.GHAST_SCREAM, SoundSource.HOSTILE, 1.1F, 1.3F);
+                        // 咬中后立即刷新二段鬼影跳冷却，可继续连环偷袭下一名幸存者
+                        s.subSkillCooldownUntil = now + 10L;
                     }
                 }
             }
@@ -651,6 +893,9 @@ public final class DoorKillerDirector {
                 }
             }
             case DUPE -> {
+                if (now % 10L == 0L) {
+                    animateDupeDecoys(level, killer, s, map);
+                }
                 for (ServerPlayer sp : level.players()) {
                     if (!isTargetableSurvivor(mode, game, sp)) continue;
                     if (sp.distanceToSqr(killer) <= 1.8 * 1.8 && canHitNow(s, sp.getUUID(), now, 30)) {
@@ -660,12 +905,33 @@ public final class DoorKillerDirector {
                 }
             }
             case HALT -> {
+                if (s.haltTrialTargetId != null && now >= s.haltTrialCheckTick) {
+                    ServerPlayer trialVictim = level.getServer().getPlayerList().getPlayer(s.haltTrialTargetId);
+                    if (trialVictim != null && GameUtils.isPlayerAliveAndSurvival(trialVictim)
+                            && s.haltTrialOrigin != null && s.haltForwardDir != null) {
+                        double retreatDist = trialVictim.position().subtract(s.haltTrialOrigin).dot(s.haltForwardDir.scale(-1.0));
+                        if (retreatDist >= 2.2) {
+                            SREPlayerMoodComponent.KEY.get(trialVictim).addMood(0.06f);
+                            SREPlayerMoodComponent.KEY.get(trialVictim).sync();
+                            trialVictim.displayClientMessage(Component.translatable("message.sre.door_mode.halt_turn_success")
+                                    .withStyle(ChatFormatting.AQUA), true);
+                        }
+                    }
+                    s.haltTrialTargetId = null;
+                }
                 if (now >= s.haltNextTurnTick) {
                     s.haltNextTurnTick = now + 70L;
                     ServerPlayer front = findNearestSurvivor(level, killer, 24.0, false, map);
                     if (front != null) {
-                        Vec3 ahead = front.position().add(front.getLookAngle().multiply(1, 0, 1).normalize().scale(5.5));
+                        Vec3 fwd = front.getLookAngle().multiply(1, 0, 1);
+                        if (fwd.lengthSqr() < 1e-4) fwd = new Vec3(0, 0, 1);
+                        fwd = fwd.normalize();
+                        Vec3 ahead = front.position().add(fwd.scale(5.5));
                         killer.teleportTo(level, ahead.x, front.getY(), ahead.z, Set.of(), front.getYRot() + 180f, 0f);
+                        s.haltTrialTargetId = front.getUUID();
+                        s.haltTrialOrigin = front.position();
+                        s.haltForwardDir = fwd;
+                        s.haltTrialCheckTick = now + 44L;
                         mode.sendClientAlert(front, DoorStateS2CPayload.ALERT_HALT_TURN, 36);
                         front.playNotifySound(SoundEvents.BELL_BLOCK, SoundSource.HOSTILE, 1.0F, 0.65F);
                     }
@@ -676,6 +942,7 @@ public final class DoorKillerDirector {
                         DoorCombatManager.damageSurvivor(mode, sp, 9.0f, killer,
                                 ResourceLocation.fromNamespaceAndPath("starrailexpress", "door_halt"));
                         SREPlayerMoodComponent.KEY.get(sp).addMood(-0.20f);
+                        sp.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 2, false, true, true));
                     }
                 }
             }
@@ -700,7 +967,9 @@ public final class DoorKillerDirector {
             ArmorStand stand = EntityType.ARMOR_STAND.create(level);
             if (stand != null) {
                 stand.setPos(killer.getX() + off[0], killer.getY(), killer.getZ() + off[1]);
+                stand.setShowArms(true);
                 stand.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.WITHER_SKELETON_SKULL));
+                stand.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.NETHERITE_CHESTPLATE));
                 stand.setCustomName(killer.getDisplayName());
                 stand.setCustomNameVisible(true);
                 stand.setGlowingTag(true);
@@ -708,6 +977,22 @@ public final class DoorKillerDirector {
                 dupeDecoys.add(stand.getUUID());
                 s.decoyEntityIds.add(stand.getUUID());
             }
+        }
+    }
+
+    private void animateDupeDecoys(ServerLevel level, ServerPlayer killer, KillerSession s, DoorMapManager map) {
+        ServerPlayer target = findNearestSurvivor(level, killer, 18.0, false, map);
+        if (target == null) return;
+        for (UUID id : s.decoyEntityIds) {
+            if (!(level.getEntity(id) instanceof ArmorStand stand) || !stand.isAlive()) continue;
+            Vec3 diff = target.position().subtract(stand.position());
+            double dist = diff.horizontalDistance();
+            if (dist > 1.2) {
+                Vec3 step = diff.normalize().scale(0.32);
+                stand.teleportTo(stand.getX() + step.x, target.getY(), stand.getZ() + step.z);
+            }
+            float yaw = (float) (Mth.atan2(diff.z, diff.x) * (180.0 / Math.PI)) - 90.0f;
+            stand.setYRot(yaw);
         }
     }
 

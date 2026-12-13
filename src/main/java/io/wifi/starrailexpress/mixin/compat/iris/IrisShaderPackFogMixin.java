@@ -1,6 +1,7 @@
 package io.wifi.starrailexpress.mixin.compat.iris;
 
 import io.wifi.starrailexpress.client.render.ShaderPackFog;
+import io.wifi.starrailexpress.jiangnan.client.JiangnanWorldShaderController;
 import io.wifi.starrailexpress.skybox.ShaderPackSkybox;
 import net.irisshaders.iris.uniforms.CapturedRenderingState;
 import net.irisshaders.iris.targets.RenderTargets;
@@ -41,11 +42,14 @@ public abstract class IrisShaderPackFogMixin {
         // 所以天空盒永远不会被雾盖住；这里把天空盒放到雾之后画，才能和无光影时表现一致。
         ShaderPackFog.render(state.getGbufferProjection(), state.getGbufferModelView());
         ShaderPackSkybox.render(this, state.getGbufferProjection(), state.getGbufferModelView());
+        JiangnanWorldShaderController.INSTANCE.renderIrisComposite(
+                state.getGbufferProjection(), renderTargets.getDepthTextureNoHand().getTextureId());
     }
 
     @Inject(method = "destroy", at = @At("HEAD"))
     private void sre$releaseFog(CallbackInfo ci) {
         ShaderPackSkybox.destroy();
         ShaderPackFog.destroy();
+        JiangnanWorldShaderController.INSTANCE.releaseIrisTargets();
     }
 }

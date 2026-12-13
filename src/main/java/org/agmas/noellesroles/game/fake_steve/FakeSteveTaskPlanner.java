@@ -65,7 +65,8 @@ public final class FakeSteveTaskPlanner {
         }
         return Optional.ofNullable(switch (task) {
             case SLEEP, RAED_BOOK, CHAIR, NOTE_BLOCK, TOILET,
-                    LIGHT_STOVE, CLEAN_DUST, TRANSPORT, PRUNE_BUSH -> Strategy.BLOCK_INTERACT;
+                    LIGHT_STOVE, CLEAN_DUST, TRANSPORT, PRUNE_BUSH,
+                    BREW_TEA, DYE_CLOTH, WRITE_SCROLL, DRAW_WELL_WATER, STRIKE_GONG -> Strategy.BLOCK_INTERACT;
             case EAT, DRINK -> Strategy.CONSUME;
             case EXERCISE, BATHE, BE_ALONE, BREATHE, OUTSIDE, PRAY -> Strategy.HOLD_POSITION;
             case MEDITATE -> Strategy.CROUCH;
@@ -496,6 +497,11 @@ public final class FakeSteveTaskPlanner {
             case PRAY -> new int[] { 20 };
             case PRUNE_BUSH -> new int[] { 21 };
             case HARVEST_CROP -> new int[] { 22 };
+            case BREW_TEA -> new int[] { 31 };
+            case DYE_CLOTH -> new int[] { 32 };
+            case WRITE_SCROLL -> new int[] { 33 };
+            case DRAW_WELL_WATER -> new int[] { 34 };
+            case STRIKE_GONG -> new int[] { 35 };
             default -> new int[0];
         };
     }

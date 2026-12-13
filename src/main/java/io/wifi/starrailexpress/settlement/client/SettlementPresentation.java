@@ -12,7 +12,7 @@ public final class SettlementPresentation {
     public static final int POSTER_TICKS=118;
     public static final int ENTRANCE_START=POSTER_TICKS+26, ENTRANCE_TICKS=30, ENTRANCE_STAGGER=6;
     public static final int ENTRANCE_END=ENTRANCE_START+ENTRANCE_TICKS+ENTRANCE_STAGGER;
-    public static final double ENTRANCE_HEIGHT=3.8;
+    public static final double ENTRANCE_HEIGHT=1.95;
     public static final int MAX_NAME_MARKERS=3, NAME_MARKER_WIDTH=78, NAME_MARKER_HEIGHT=12;
     public enum Action { STILL, PURCHASE, INTERACT, STRIKE, THROW, CAST, TRANSFORM }
     public enum Category { PURCHASE, INTERACTION, CONFLICT, CHANGE, STORY }
@@ -149,13 +149,11 @@ public final class SettlementPresentation {
         double detail = time < 320 ? hero : .94;
         UUID primary = snapshot.mvp(), secondary = null;
         Category category = Category.STORY;
-        double impact = pulse(time,ENTRANCE_END,13)*.55 + pulse(time,18,16)*.90;
+        double impact = pulse(time,ENTRANCE_END,12)*.42 + pulse(time,18,16)*.75;
         double st = stageTime(time);
-        double orbit = time < POSTER_TICKS ? -.14
-                : time < SettlementSnapshot.INTRO_TICKS
-                ? -.21 * (1 - smooth(st / 58)) + .055 * smooth((st - 28) / 36) * (1 - smooth((st - 132) / 56))
-                : 0;
-        double roll = -.018*hero;
+        double orbit = time < POSTER_TICKS ? -.08
+                : time < SettlementSnapshot.INTRO_TICKS ? -.11 * (1 - smooth(st / 64)) : 0;
+        double roll = -.012*hero;
         // 二分查找，不在每帧遍历大量回放。
         int low = 0, high = cues.size();
         while (low < high) { int mid = (low+high)>>>1; if (cues.get(mid).tick() <= time) low=mid+1; else high=mid; }
@@ -225,7 +223,7 @@ public final class SettlementPresentation {
     /** 正文字号固定，旁白高度按行数增长并封顶，超出部分由调用方裁剪滚动。 */
     public static Layout layout(int width, int height, boolean hero, boolean replay, int lines) {
         float ui = (float) clamp(Math.min(width/720.0, height/405.0), .72, 1.5);
-        double margin = Math.max(10, 22*ui), top = (hero||replay?32:62)*ui, footer = 22*ui;
+        double margin = Math.max(10, 22*ui), top = (hero||replay?28:44)*ui, footer = 20*ui;
         double captionW = Math.min(width-margin*2, 580*ui);
         double captionH = replay ? Math.min(height*.16, (24+Math.max(1, lines)*12)*ui) : 0;
         Rect caption = new Rect((width-captionW)/2, height-footer-captionH, captionW, captionH);
@@ -256,7 +254,7 @@ public final class SettlementPresentation {
     /** 以八个包围盒角点在机位基底中的范围拟合取景；道具、皇冠和双臂均由调用方纳入包围盒。 */
     public static Camera camera(Bounds bounds, Layout layout, Frame frame) {
         double aspect = layout.width/(double)layout.height;
-        double pitch = lerp(frame.detail, .055, -.020), yaw = frame.orbit;
+        double pitch = lerp(frame.detail, .016, -.010), yaw = frame.orbit;
         Vector3d forward = new Vector3d(Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
         Vector3d right = new Vector3d(forward).cross(0,1,0).normalize();
         Vector3d up = new Vector3d(right).cross(forward).normalize();
@@ -269,8 +267,8 @@ public final class SettlementPresentation {
             depth=Math.max(depth,Math.abs(d.dot(forward)));
         }
         // 取消大片职业面板预留，人物更充分填充实际安全画格。
-        double safeW=layout.safe.w/layout.width*.90, safeH=layout.safe.h/layout.height*.86;
-        double fov=lerp(frame.detail,40,30), tan=Math.tan(Math.toRadians(fov/2));
+        double safeW=layout.safe.w/layout.width*.88, safeH=layout.safe.h/layout.height*.82;
+        double fov=lerp(frame.detail,38,30), tan=Math.tan(Math.toRadians(fov/2));
         double distance=Math.max(3.3,depth+Math.max(extentX/(tan*aspect*safeW),extentY/(tan*safeH)));
         double maxDistance=Math.min(14.0,(center.z+13.5)/forward.z);
         if (distance > maxDistance) {

@@ -13,7 +13,7 @@ public final class DynamicCrosshairState {
     public static final float HIT_DURATION_MS = 85.0f;
     public static final float KILL_DURATION_MS = 140.0f;
 
-    private static final float SPRING_OMEGA = 26.0f;
+    private static final float SPRING_OMEGA = 22.0f;
 
     private float expand;
     private float expandVel;
@@ -37,7 +37,7 @@ public final class DynamicCrosshairState {
     }
 
     public void update(float dtSeconds, TargetKind kind, boolean sprinting, long nowNanos) {
-        float dt = Math.max(0.0f, Math.min(0.05f, dtSeconds));
+        float dt = Float.isFinite(dtSeconds) ? Math.max(0.0f, Math.min(0.05f, dtSeconds)) : 0.0f;
         this.targetKind = kind == null ? TargetKind.NONE : kind;
 
         float baseTargetExpand = switch (this.targetKind) {
@@ -46,21 +46,56 @@ public final class DynamicCrosshairState {
             case NONE -> 0.0f;
         };
         float desiredExpand = baseTargetExpand + this.recoilKick * 0.45f;
+        if (!Float.isFinite(this.expand) || !Float.isFinite(this.expandVel)) {
+            this.expand = Math.max(0.0f, Math.min(1.5f, desiredExpand));
+            this.expandVel = 0.0f;
+        }
         if (dt > 0.0f) {
-            // 临界阻尼弹簧，避免低帧率或突变时产生超调抖动
-            float force = -SPRING_OMEGA * SPRING_OMEGA * (this.expand - desiredExpand)
-                    - 2.0f * SPRING_OMEGA * this.expandVel;
-            this.expandVel += force * dt;
-            this.expand = Math.max(0.0f, Math.min(1.5f, this.expand + this.expandVel * dt));
+            // 闭式临界阻尼解析解：在任意帧率及掉帧 dt 下保持单调无超调稳定，避免欧拉积分发散成 NaN
+            float err = this.expand - desiredExpand;
+            float decay = (float) Math.exp(-SPRING_OMEGA * dt);
+            float c1 = this.expandVel + SPRING_OMEGA * err;
+            float nextExpand = desiredExpand + (err + c1 * dt) * decay;
+            float nextVel = (this.expandVel - c1 * SPRING_OMEGA * dt) * decay;
+            if (!Float.isFinite(nextExpand) || !Float.isFinite(nextVel)) {
+                this.expand = Math.max(0.0f, Math.min(1.5f, desiredExpand));
+                this.expandVel = 0.0f;
+            } else if (nextExpand <= 0.0f) {
+                this.expand = 0.0f;
+                this.expandVel = Math.max(0.0f, nextVel);
+            } else if (nextExpand >= 1.5f) {
+                this.expand = 1.5f;
+                this.expandVel = Math.min(0.0f, nextVel);
+            } else if (Math.abs(nextExpand - desiredExpand) < 0.0015f && Math.abs(nextVel) < 0.01f) {
+                this.expand = desiredExpand;
+                this.expandVel = 0.0f;
+            } else {
+                this.expand = nextExpand;
+                this.expandVel = nextVel;
+            }
 
             float targetDest = this.targetKind != TargetKind.NONE ? 1.0f : 0.0f;
-            this.targetWeight += (targetDest - this.targetWeight) * (1.0f - (float) Math.exp(-18.0f * dt));
+            if (!Float.isFinite(this.targetWeight)) {
+                this.targetWeight = targetDest;
+            } else {
+                this.targetWeight += (targetDest - this.targetWeight) * (1.0f - (float) Math.exp(-18.0f * dt));
+                if (Math.abs(targetDest - this.targetWeight) < 0.0015f) {
+                    this.targetWeight = targetDest;
+                }
+            }
 
             float sprintDest = sprinting ? 0.48f : 1.0f;
-            this.sprintAlphaFactor += (sprintDest - this.sprintAlphaFactor) * (1.0f - (float) Math.exp(-14.0f * dt));
+            if (!Float.isFinite(this.sprintAlphaFactor)) {
+                this.sprintAlphaFactor = sprintDest;
+            } else {
+                this.sprintAlphaFactor += (sprintDest - this.sprintAlphaFactor) * (1.0f - (float) Math.exp(-14.0f * dt));
+                if (Math.abs(sprintDest - this.sprintAlphaFactor) < 0.0015f) {
+                    this.sprintAlphaFactor = sprintDest;
+                }
+            }
 
             this.recoilKick *= (float) Math.exp(-16.0f * dt);
-            if (this.recoilKick < 0.001f) {
+            if (!Float.isFinite(this.recoilKick) || this.recoilKick < 0.001f) {
                 this.recoilKick = 0.0f;
             }
         }

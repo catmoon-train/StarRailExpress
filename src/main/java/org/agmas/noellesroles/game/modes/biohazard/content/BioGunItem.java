@@ -28,7 +28,6 @@ import java.util.List;
 
 public class BioGunItem extends Item implements HeldLikeRevolver, AdventureUsable {
     private static final String TAG_AMMO = "bio_ammo";
-    private static final String TAG_LAST_SHOT_TICK = "bio_last_shot";
 
     private final BiohazardGunSpec spec;
 
@@ -82,58 +81,12 @@ public class BioGunItem extends Item implements HeldLikeRevolver, AdventureUsabl
 
     @Override
     public @NotNull InteractionResultHolder<ItemStack> use(@NotNull Level world, @NotNull Player user, @NotNull InteractionHand hand) {
-        ItemStack stack = user.getItemInHand(hand);
-        if (hand != InteractionHand.MAIN_HAND || user.isSpectator()) {
-            return InteractionResultHolder.pass(stack);
-        }
-        if (user.getCooldowns().isOnCooldown(this)) {
-            return InteractionResultHolder.fail(stack);
-        }
-        if (world.isClientSide) {
-            if (!spec.hasInfiniteClip() && getAmmo(stack, spec) <= 0) {
-                BioGunClientBridge.requestReload(user, spec);
-                return InteractionResultHolder.fail(stack);
-            }
-            long now = world.getGameTime();
-            CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-            long last = tag.getLong(TAG_LAST_SHOT_TICK);
-            if (now - last >= Math.max(1, spec.fireIntervalTicks - 1)) {
-                BioGunClientBridge.requestFire(user, spec);
-            }
-        }
-        if (spec.fullAuto) {
-            user.startUsingItem(hand);
-            return InteractionResultHolder.consume(stack);
-        }
-        return InteractionResultHolder.consume(stack);
-    }
-
-    @Override
-    public void onUseTick(@NotNull Level world, @NotNull LivingEntity entity, @NotNull ItemStack stack, int remainingUseTicks) {
-        if (!spec.fullAuto || !(entity instanceof Player user) || user.isSpectator()) {
-            return;
-        }
-        if (!world.isClientSide) {
-            return;
-        }
-        if (user.getCooldowns().isOnCooldown(this)) {
-            return;
-        }
-        if (getAmmo(stack, spec) <= 0) {
-            BioGunClientBridge.requestReload(user, spec);
-            user.stopUsingItem();
-            return;
-        }
-        int used = getUseDuration(stack, entity) - remainingUseTicks;
-        int interval = Math.max(2, spec.fireIntervalTicks);
-        if (used > 0 && used % interval == 0) {
-            BioGunClientBridge.requestFire(user, spec);
-        }
+        return InteractionResultHolder.pass(user.getItemInHand(hand));
     }
 
     @Override
     public int getUseDuration(@NotNull ItemStack stack, @NotNull LivingEntity user) {
-        return spec.fullAuto ? 72000 : 0;
+        return 0;
     }
 
     @Override
@@ -171,7 +124,24 @@ public class BioGunItem extends Item implements HeldLikeRevolver, AdventureUsabl
             tooltip.add(Component.translatable("item.noellesroles.bio_gun.ammo",
                     getAmmo(stack, spec), spec.magSize).withStyle(ChatFormatting.AQUA));
         }
+        String bodyStr = spec.pellets > 1 ? (spec.bodyDamage + "x" + spec.pellets) : String.valueOf(spec.bodyDamage);
+        String headStr = spec.pellets > 1 ? (spec.headDamage + "x" + spec.pellets) : String.valueOf(spec.headDamage);
+        tooltip.add(Component.translatable("item.noellesroles.bio_gun.stat_dmg",
+                bodyStr, headStr, spec.maxPenetration).withStyle(ChatFormatting.GOLD));
+        int rpm = Math.round(1200.0F / Math.max(1, spec.fireIntervalTicks));
+        String reloadStr = spec.hasInfiniteClip() ? "0.0" : String.format(java.util.Locale.ROOT, "%.1f", spec.reloadTicks / 20.0F);
+        Component modeTxt = Component.translatable(spec.fullAuto
+                ? "item.noellesroles.bio_gun.mode_auto" : "item.noellesroles.bio_gun.mode_semi");
+        tooltip.add(Component.translatable("item.noellesroles.bio_gun.stat_handling",
+                modeTxt, rpm, reloadStr).withStyle(ChatFormatting.DARK_AQUA));
+        if (Math.abs(spec.moveSpeedBonus) > 1e-4F) {
+            int pct = Math.round(spec.moveSpeedBonus * 100.0F);
+            String signed = (pct > 0 ? "+" : "") + pct + "%";
+            tooltip.add(Component.translatable("item.noellesroles.bio_gun.stat_speed", signed)
+                    .withStyle(pct > 0 ? ChatFormatting.GREEN : ChatFormatting.RED));
+        }
         tooltip.add(Component.translatable("item.noellesroles." + spec.itemId + ".desc").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("item.noellesroles.bio_gun.controls_hint").withStyle(ChatFormatting.DARK_GRAY));
         super.appendHoverText(stack, context, tooltip, flag);
     }
 }

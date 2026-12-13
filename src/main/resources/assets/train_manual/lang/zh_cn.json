@@ -16,7 +16,6 @@
   "train_manual.category.misc": "名签",
   "train_manual.category.client": "客户端",
   "train_manual.category.mixin": "原版指令覆写",
-
   "train_manual.entry.sre.help.name": "帮助目录",
   "train_manual.entry.sre.help.usage": "/sre:help [分类]",
   "train_manual.entry.sre.help.desc": "在游戏内按分类列出本模组全部指令；也可执行 /sre:help <分类> 展开某一类。",
@@ -170,7 +169,6 @@
   "train_manual.entry.sre.block_cmd_perm.name": "命令方块权限提升",
   "train_manual.entry.sre.block_cmd_perm.usage": "/sre:block_cmd_perm",
   "train_manual.entry.sre.block_cmd_perm.desc": "开启后把命令方块与实体交互方块的执行权限提升到 3 并持久化；无参可查看状态。",
-
   "train_manual.entry.tmm.game.name": "游戏工具组",
   "train_manual.entry.tmm.game.usage": "/tmm:game <子命令> [参数]",
   "train_manual.entry.tmm.game.desc": "局内控制指令总入口，包含视觉、计时、惩罚、职业、事件等子命令。",
@@ -234,7 +232,6 @@
   "train_manual.entry.tmm.game.timestop.name": "时停",
   "train_manual.entry.tmm.game.timestop.usage": "/tmm:game timestop <刻数> [文本] 或 /tmm:game timestop stop",
   "train_manual.entry.tmm.game.timestop.desc": "启动或停止带提示消息的全局时停效果。",
-
   "train_manual.entry.changerole.name": "改变职业",
   "train_manual.entry.changerole.usage": "/changeRole <玩家> <职业>",
   "train_manual.entry.changerole.desc": "改变玩家职业，可控制是否记录回放与计入统计。",
@@ -280,7 +277,6 @@
   "train_manual.entry.managerolesui.name": "职业管理界面",
   "train_manual.entry.managerolesui.usage": "/manageRolesUI",
   "train_manual.entry.managerolesui.desc": "打开职业管理 GUI，查看职业与修饰符详情。",
-
   "train_manual.entry.broadcast.name": "广播",
   "train_manual.entry.broadcast.usage": "/broadcast <消息>",
   "train_manual.entry.broadcast.desc": "向所有玩家广播带格式的消息。",
@@ -320,7 +316,6 @@
   "train_manual.entry.goods.list.name": "列出商品",
   "train_manual.entry.goods.list.usage": "/goods:list <坐标>",
   "train_manual.entry.goods.list.desc": "列出某位置配置的商品。",
-
   "train_manual.entry.sre.give.name": "发放自定义内容",
   "train_manual.entry.sre.give.usage": "/sre:give [玩家] item|block <id>[组件] [数量]",
   "train_manual.entry.sre.give.desc": "发放自定义列车物品或方块；物品支持原版组件语法，不写玩家则发给自己。",
@@ -345,7 +340,6 @@
   "train_manual.entry.sre.reload.custom_blocks.name": "重载自定义方块",
   "train_manual.entry.sre.reload.custom_blocks.usage": "/sre:reload custom_blocks",
   "train_manual.entry.sre.reload.custom_blocks.desc": "只重载自定义方块配置并同步给客户端。",
-
   "train_manual.entry.nametag.add.name": "添加名签",
   "train_manual.entry.nametag.add.usage": "/nametag:add <玩家> <名签>",
   "train_manual.entry.nametag.add.desc": "为玩家添加自定义名签。",
@@ -367,7 +361,6 @@
   "train_manual.entry.nametag.sync.name": "同步名签",
   "train_manual.entry.nametag.sync.usage": "/nametag:sync <玩家>",
   "train_manual.entry.nametag.sync.desc": "把玩家名签同步到所有客户端。",
-
   "train_manual.entry.sre.client.name": "客户端设置",
   "train_manual.entry.sre.client.usage": "/sre:client <子命令>",
   "train_manual.entry.sre.client.desc": "客户端指令，用于本地设置、界面与配置，仅在客户端执行。",
@@ -376,5 +369,8 @@
   "train_manual.entry.sreclient.scene.desc": "客户端场景资源指令，仅在客户端执行。",
   "train_manual.entry.kill.name": "击杀（已覆写）",
   "train_manual.entry.kill.usage": "/kill",
-  "train_manual.entry.kill.desc": "原版 /kill 被本模组覆写：玩家需权限 3，命令方块需权限 2。"
+  "train_manual.entry.kill.desc": "原版 /kill 被本模组覆写：玩家需权限 3，命令方块需权限 2。",
+  "train_manual.entry.biohazard.name": "生化狂潮管理",
+  "train_manual.entry.biohazard.usage": "/biohazard <status|draft|crisis|rage|gun>",
+  "train_manual.entry.biohazard.desc": "管理生化狂潮对局状态、抽卡、危机事件、怒气与枪械测试。"
 }

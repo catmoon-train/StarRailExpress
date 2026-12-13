@@ -97,4 +97,14 @@ class CinematicSpringsTest {
         assertFalse(CinematicSprings.shouldExemptBlackoutVisionDarkening(false, false, false, 0));
         assertFalse(CinematicSprings.shouldExemptBlackoutVisionDarkening(true, true, true, 12));
     }
+
+    @Test
+    void landingParticlesRequireAtLeastSixBlocksFall() {
+        assertFalse(CinematicSprings.shouldSpawnLandingParticles(0.0));
+        assertFalse(CinematicSprings.shouldSpawnLandingParticles(1.25));
+        assertFalse(CinematicSprings.shouldSpawnLandingParticles(5.99));
+        assertFalse(CinematicSprings.shouldSpawnLandingParticles(Double.NaN));
+        assertTrue(CinematicSprings.shouldSpawnLandingParticles(6.0));
+        assertTrue(CinematicSprings.shouldSpawnLandingParticles(9.5));
+    }
 }

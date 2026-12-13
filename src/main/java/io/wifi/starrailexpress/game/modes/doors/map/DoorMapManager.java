@@ -1,5 +1,6 @@
 package io.wifi.starrailexpress.game.modes.doors.map;
 
+import com.mojang.math.Transformation;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREPlayerMoodComponent;
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
@@ -26,6 +27,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -42,6 +44,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.*;
 
@@ -225,6 +229,9 @@ public final class DoorMapManager {
         tickFlickerLights(level);
         tickHazardsAndTraps(level, mode, game);
         long now = level.getGameTime();
+        if (now % 8L == 0L) {
+            tickSanctuaryBeaconAnimations(level, now);
+        }
         if (now % 10L == 0L) {
             tickVoidLagCheck(level, mode, game);
         }
@@ -318,6 +325,33 @@ public final class DoorMapManager {
             }
             if (cullY > maxY) {
                 currentCullRoom = null;
+            }
+        }
+    }
+
+    private void tickSanctuaryBeaconAnimations(ServerLevel level, long now) {
+        float angle = (now % 200L) * (Mth.TWO_PI / 200.0f);
+        float bob = Mth.sin(angle * 2.0f) * 0.10f;
+        for (int num : new int[]{25, 75}) {
+            DoorRoomInstance room = activeRooms.get(num);
+            if (room == null) continue;
+            if (room.sanctuaryCrystalId != null && level.getEntity(room.sanctuaryCrystalId) instanceof Display.BlockDisplay core) {
+                core.setTransformationInterpolationDelay(0);
+                core.setTransformationInterpolationDuration(8);
+                Quaternionf rot = new Quaternionf().rotateY(angle * 1.4f).rotateX(0.62f).rotateZ(0.62f);
+                Vector3f half = new Vector3f(-0.26f, -0.26f, -0.26f);
+                rot.transform(half);
+                core.setTransformation(new Transformation(
+                        new Vector3f(half.x, half.y + bob, half.z), rot, new Vector3f(0.52f, 0.52f, 0.52f), new Quaternionf()));
+            }
+            if (room.sanctuaryRingId != null && level.getEntity(room.sanctuaryRingId) instanceof Display.BlockDisplay ring) {
+                ring.setTransformationInterpolationDelay(0);
+                ring.setTransformationInterpolationDuration(8);
+                Quaternionf rot = new Quaternionf().rotateY(-angle).rotateX(0.35f * Mth.cos(angle));
+                Vector3f half = new Vector3f(-0.46f, -0.06f, -0.46f);
+                rot.transform(half);
+                ring.setTransformation(new Transformation(
+                        new Vector3f(half.x, half.y + bob * 0.5f, half.z), rot, new Vector3f(0.92f, 0.12f, 0.92f), new Quaternionf()));
             }
         }
     }
@@ -722,6 +756,7 @@ public final class DoorMapManager {
 
             if (!room.doorOpened) {
                 room.doorOpened = true;
+                animateDoorPlaqueOpened(level, room);
                 onDoorFirstOpened(level, mode, game, player, nextDoorNum);
             }
             forceOpenDoor(level, lowerClicked);
@@ -765,6 +800,20 @@ public final class DoorMapManager {
         opener.displayClientMessage(Component.translatable("message.sre.door_mode.rally_waiting",
                 nearbyGood, required, remainSec).withStyle(ChatFormatting.GOLD), true);
         return InteractionResult.CONSUME;
+    }
+
+    private static void animateDoorPlaqueOpened(ServerLevel level, DoorRoomInstance room) {
+        if (room.doorLabelEntityId != null && level.getEntity(room.doorLabelEntityId) instanceof Display.TextDisplay td) {
+            int displayNum = Math.min(DoorRoomPlanner.TOTAL_DOORS, room.roomNumber + 1);
+            td.setText(Component.literal(String.format("§a§l✔ %04d", displayNum)));
+            td.setTransformationInterpolationDelay(0);
+            td.setTransformationInterpolationDuration(6);
+            td.setTransformation(new Transformation(
+                    new Vector3f(0f, 0.06f, 0f),
+                    new Quaternionf().rotationY((float) Math.PI),
+                    new Vector3f(1.18f, 1.18f, 1.18f),
+                    new Quaternionf()));
+        }
     }
 
     public static void forceOpenDoor(ServerLevel level, BlockPos lowerPos) {

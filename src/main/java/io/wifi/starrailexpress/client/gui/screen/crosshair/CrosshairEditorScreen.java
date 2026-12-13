@@ -66,7 +66,7 @@ public class CrosshairEditorScreen extends Screen {
     }
 
     private static final int[] PRESET_PALETTE = {
-            0xFFF4EDE0, 0xFFFFFFFF, 0xFFF0C878, 0xFFD9A441,
+            0xFFFFFFFF, 0xFFF4EDE0, 0xFFF0C878, 0xFFD9A441,
             0xFF72C17B, 0xFF5EB7D8, 0xFFE86A6A, 0xFFE06B65,
             0xFFFFB2C4, 0xFFC77DFF, 0xFF0A0A0A, 0xFF6B522D
     };
@@ -87,10 +87,10 @@ public class CrosshairEditorScreen extends Screen {
     private int templateCursor = 0;
 
     // HSVA 拾色器状态
-    private int activeBrushArgb = 0xFFF4EDE0;
-    private float hue = 0.10f;
-    private float sat = 0.08f;
-    private float val = 0.96f;
+    private int activeBrushArgb = 0xFFFFFFFF;
+    private float hue = 0.0f;
+    private float sat = 0.0f;
+    private float val = 1.0f;
     private float alpha = 1.0f;
     private EditBox hexInput;
     private boolean updatingHexInternally;
@@ -242,6 +242,8 @@ public class CrosshairEditorScreen extends Screen {
                     computeLayout();
                     if (mode == CrosshairMode.PARAMETRIC) {
                         setColorFromArgb(getParametricColorChannel(), true);
+                    } else if (mode == CrosshairMode.DYNAMIC_DEFAULT) {
+                        setColorFromArgb(this.config.primaryColor, true);
                     } else {
                         setColorFromArgb(this.activeBrushArgb, true);
                     }
@@ -416,13 +418,13 @@ public class CrosshairEditorScreen extends Screen {
         }
 
         // DYNAMIC_DEFAULT 模式说明与快捷控制
-        g.drawString(this.font, "极简动态默认准星", x, y, SRETheme.TITLE, false);
+        g.drawString(this.font, "纯色极简默认准心", x, y, SRETheme.TITLE, false);
         y += 13;
-        g.drawString(this.font, "· 自适应中心点+暗边", x, y, SRETheme.BODY, false);
+        g.drawString(this.font, "· 1px 纯色微点（无杂色暗边）", x, y, SRETheme.BODY, false);
         y += 11;
-        g.drawString(this.font, "· 交互/目标阻尼微张", x, y, SRETheme.BODY, false);
+        g.drawString(this.font, "· 交互恒稳阻尼微张", x, y, SRETheme.BODY, false);
         y += 11;
-        g.drawString(this.font, "· 零图集出血伪影", x, y, SRETheme.BODY, false);
+        g.drawString(this.font, "· 右侧色板可直接更换纯色", x, y, SRETheme.BODY, false);
         y += 16;
 
         drawChip(g, x, y, w, 16, "导入至手绘画板编辑 →", true, mouseX, mouseY, () -> {
@@ -1217,6 +1219,8 @@ public class CrosshairEditorScreen extends Screen {
                 case 2 -> this.config.combatColor = this.activeBrushArgb;
                 default -> this.config.primaryColor = this.activeBrushArgb;
             }
+        } else if (this.config.mode == CrosshairMode.DYNAMIC_DEFAULT) {
+            this.config.primaryColor = this.activeBrushArgb;
         }
     }
 

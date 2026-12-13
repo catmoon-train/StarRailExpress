@@ -8,6 +8,10 @@ import java.util.List;
  */
 public final class CrosshairConfigData {
     public static final int PROFILE_COUNT = 8;
+    public static final int CURRENT_SCHEMA_VERSION = 2;
+    private static final String[] LEGACY_TEMPLATE_NAMES = {
+            "星轨准心", "战术十字", "圆环微点", "狙击分划", "菱形刻度", "趣味猫爪"
+    };
 
     public enum CrosshairMode {
         DYNAMIC_DEFAULT("默认动态"),
@@ -61,6 +65,7 @@ public final class CrosshairConfigData {
         }
     }
 
+    public int schemaVersion = CURRENT_SCHEMA_VERSION;
     public CrosshairMode mode = CrosshairMode.DYNAMIC_DEFAULT;
     public float scale = 1.0f;
     public int offsetX = 0;
@@ -71,19 +76,19 @@ public final class CrosshairConfigData {
     public boolean showHitmarker = true;
     public boolean showAttackIndicator = true;
     public boolean dynamicColorTint = false;
-    public boolean pixelAutoOutline = true;
+    public boolean pixelAutoOutline = false;
 
     public ParametricShape parametricShape = ParametricShape.TACTICAL_CROSS;
-    public boolean centerDot = true;
-    public int dotSize = 2;
-    public int armLength = 5;
+    public boolean centerDot = false;
+    public int dotSize = 1;
+    public int armLength = 3;
     public int armThickness = 1;
-    public int centerGap = 3;
-    public boolean outline = true;
-    public int outlineAlpha = 140;
-    public int primaryColor = 0xFFF4EDE0;
-    public int interactColor = 0xFFF0C878;
-    public int combatColor = 0xFFE86A6A;
+    public int centerGap = 2;
+    public boolean outline = false;
+    public int outlineAlpha = 0;
+    public int primaryColor = 0xFFFFFFFF;
+    public int interactColor = 0xFFDCE8F8;
+    public int combatColor = 0xFFFF7A7A;
 
     public int activeProfileIndex = 0;
     public List<CrosshairCanvasProfile> profiles = new ArrayList<>();
@@ -110,6 +115,7 @@ public final class CrosshairConfigData {
         this.outlineAlpha = Math.max(0, Math.min(255, this.outlineAlpha));
 
         ensureProfiles();
+        migrateLegacyDefaultsIfNeeded();
         this.activeProfileIndex = Math.max(0, Math.min(this.profiles.size() - 1, this.activeProfileIndex));
         if (this.recentColors == null) {
             this.recentColors = new ArrayList<>();
@@ -136,6 +142,7 @@ public final class CrosshairConfigData {
     }
 
     public void resetToDefaults() {
+        this.schemaVersion = CURRENT_SCHEMA_VERSION;
         this.mode = CrosshairMode.DYNAMIC_DEFAULT;
         this.scale = 1.0f;
         this.offsetX = 0;
@@ -145,19 +152,19 @@ public final class CrosshairConfigData {
         this.showHitmarker = true;
         this.showAttackIndicator = true;
         this.dynamicColorTint = false;
-        this.pixelAutoOutline = true;
+        this.pixelAutoOutline = false;
 
         this.parametricShape = ParametricShape.TACTICAL_CROSS;
-        this.centerDot = true;
-        this.dotSize = 2;
-        this.armLength = 5;
+        this.centerDot = false;
+        this.dotSize = 1;
+        this.armLength = 3;
         this.armThickness = 1;
-        this.centerGap = 3;
-        this.outline = true;
-        this.outlineAlpha = 140;
-        this.primaryColor = 0xFFF4EDE0;
-        this.interactColor = 0xFFF0C878;
-        this.combatColor = 0xFFE86A6A;
+        this.centerGap = 2;
+        this.outline = false;
+        this.outlineAlpha = 0;
+        this.primaryColor = 0xFFFFFFFF;
+        this.interactColor = 0xFFDCE8F8;
+        this.combatColor = 0xFFFF7A7A;
 
         this.activeProfileIndex = 0;
         if (this.profiles == null) {
@@ -165,6 +172,60 @@ public final class CrosshairConfigData {
         }
         this.profiles.clear();
         ensureProfiles();
+    }
+
+    // 一次性升级 v1 暖白/粗描边默认配置到 v2 纯白极简配置，不覆盖用户显式改过的参数或手绘像素
+    private void migrateLegacyDefaultsIfNeeded() {
+        if (this.schemaVersion >= CURRENT_SCHEMA_VERSION) {
+            return;
+        }
+        if (this.primaryColor == 0xFFF4EDE0) {
+            this.primaryColor = 0xFFFFFFFF;
+        }
+        if (this.interactColor == 0xFFF0C878) {
+            this.interactColor = 0xFFDCE8F8;
+        }
+        if (this.combatColor == 0xFFE86A6A) {
+            this.combatColor = 0xFFFF7A7A;
+        }
+        this.pixelAutoOutline = false;
+        if (this.dotSize == 2 && this.armLength == 5 && this.armThickness == 1
+                && this.centerGap == 3 && this.outline && this.outlineAlpha == 140) {
+            this.centerDot = false;
+            this.dotSize = 1;
+            this.armLength = 3;
+            this.centerGap = 2;
+            this.outline = false;
+            this.outlineAlpha = 0;
+        }
+        CrosshairTemplates.Template[] presets = CrosshairTemplates.Template.values();
+        int count = Math.min(presets.length, this.profiles.size());
+        for (int i = 0; i < count; i++) {
+            CrosshairCanvasProfile p = this.profiles.get(i);
+            CrosshairTemplates.Template tpl = presets[i];
+            if (p != null && (LEGACY_TEMPLATE_NAMES[i].equals(p.name) || tpl.displayName().equals(p.name))) {
+                int[] pixels = CrosshairShareCodec.decodePixels(p.encodedPixels, p.size);
+                if (containsLegacyPresetPalette(pixels)) {
+                    int[] updated = CrosshairTemplates.generate(tpl, p.size);
+                    p.name = tpl.displayName();
+                    p.encodedPixels = CrosshairShareCodec.encodePixels(p.size, updated);
+                }
+            }
+        }
+        this.schemaVersion = CURRENT_SCHEMA_VERSION;
+    }
+
+    private static boolean containsLegacyPresetPalette(int[] pixels) {
+        if (pixels == null) {
+            return false;
+        }
+        for (int px : pixels) {
+            if (px == 0xFFF4EDE0 || px == 0xFFD9A441 || px == 0xFFF0C878
+                    || px == 0xFFFFB2C4 || px == 0xD8F0C878 || px == 0xB0F4EDE0 || px == 0xFFE86A6A) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void ensureProfiles() {

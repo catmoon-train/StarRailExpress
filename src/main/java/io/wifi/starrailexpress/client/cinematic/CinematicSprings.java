@@ -165,6 +165,12 @@ public final class CinematicSprings {
         return 0.15f + 0.20f * (1.0f - t) * (1.0f - t);
     }
 
+    public static final double LANDING_PARTICLE_MIN_FALL_BLOCKS = 6.0;
+
+    public static boolean shouldSpawnLandingParticles(double fallBlocks) {
+        return Double.isFinite(fallBlocks) && fallBlocks >= LANDING_PARTICLE_MIN_FALL_BLOCKS;
+    }
+
     public static boolean shouldExemptBlackoutVisionDarkening(boolean actualKillerTeam, boolean canIgnoreBlackout,
             boolean creativeOrSpectator, int currentPreviewTicks) {
         if (currentPreviewTicks > 0) {

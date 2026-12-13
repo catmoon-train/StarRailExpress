@@ -238,32 +238,35 @@ public final class SreExecuteConditionals {
                                 isIf,
                                 ctx -> SREGameTimeComponent.KEY.get(ctx.getSource().getLevel()).isTimeFrozen())));
 
+        // Brigadier 禁止对含子节点的节点调用 fork，子变体拆为平级条件
         root.then(addConditional.add(
                 commandNode,
-                Commands.literal("sre:blackout")
-                        .then(addConditional.add(
-                                commandNode,
-                                Commands.literal("night"),
-                                isIf,
-                                ctx -> SREWorldBlackoutComponent.KEY.get(ctx.getSource().getLevel())
-                                        .isNightEventActive()))
-                        .then(Commands.literal("remaining")
-                                .then(addConditional.add(
-                                        commandNode,
-                                        Commands.argument("range", RangeArgument.intRange()),
-                                        isIf,
-                                        ctx -> {
-                                            SREWorldBlackoutComponent blackout = SREWorldBlackoutComponent.KEY.get(
-                                                    ctx.getSource().getLevel());
-                                            return intRange(ctx).matches(
-                                                    SreExecuteConditionEval.ticksToSeconds(
-                                                            blackout.blackOutRemainingTicks));
-                                        }))),
+                Commands.literal("sre:blackout"),
                 isIf,
                 ctx -> {
                     SREWorldBlackoutComponent blackout = SREWorldBlackoutComponent.KEY.get(ctx.getSource().getLevel());
                     return blackout.isBlackoutActive() || blackout.isNightEventActive();
                 }));
+
+        root.then(addConditional.add(
+                commandNode,
+                Commands.literal("sre:blackout_night"),
+                isIf,
+                ctx -> SREWorldBlackoutComponent.KEY.get(ctx.getSource().getLevel()).isNightEventActive()));
+
+        root.then(
+                Commands.literal("sre:blackout_remaining")
+                        .then(addConditional.add(
+                                commandNode,
+                                Commands.argument("range", RangeArgument.intRange()),
+                                isIf,
+                                ctx -> {
+                                    SREWorldBlackoutComponent blackout = SREWorldBlackoutComponent.KEY.get(
+                                            ctx.getSource().getLevel());
+                                    return intRange(ctx).matches(
+                                            SreExecuteConditionEval.ticksToSeconds(
+                                                    blackout.blackOutRemainingTicks));
+                                })));
 
         root.then(addConditional.add(
                 commandNode,
@@ -375,41 +378,45 @@ public final class SreExecuteConditionals {
                 Commands.literal("sre:psycho")
                         .then(addConditional.add(
                                 commandNode,
-                                Commands.argument("target_player", EntityArgument.player())
-                                        .then(Commands.literal("ticks")
-                                                .then(addConditional.add(
-                                                        commandNode,
-                                                        Commands.argument("range", RangeArgument.intRange()),
-                                                        isIf,
-                                                        ctx -> {
-                                                            ServerPlayer player = EntityArgument.getPlayer(
-                                                                    ctx, "target_player");
-                                                            int ticks = Math.max(0,
-                                                                    SREPlayerPsychoComponent.KEY.get(player)
-                                                                            .getPsychoTicks());
-                                                            return intRange(ctx).matches(ticks);
-                                                        }))),
+                                Commands.argument("target_player", EntityArgument.player()),
                                 isIf,
                                 ctx -> SREPlayerPsychoComponent.KEY.get(
                                         EntityArgument.getPlayer(ctx, "target_player")).getPsychoTicks() > 0)));
 
         root.then(
+                Commands.literal("sre:psycho_ticks")
+                        .then(Commands.argument("target_player", EntityArgument.player())
+                                .then(addConditional.add(
+                                        commandNode,
+                                        Commands.argument("range", RangeArgument.intRange()),
+                                        isIf,
+                                        ctx -> {
+                                            ServerPlayer player = EntityArgument.getPlayer(ctx, "target_player");
+                                            int ticks = Math.max(0,
+                                                    SREPlayerPsychoComponent.KEY.get(player).getPsychoTicks());
+                                            return intRange(ctx).matches(ticks);
+                                        }))));
+
+        root.then(
                 Commands.literal("sre:poisoned")
                         .then(addConditional.add(
                                 commandNode,
-                                Commands.argument("target_player", EntityArgument.player())
-                                        .then(addConditional.add(
-                                                commandNode,
-                                                Commands.literal("real"),
-                                                isIf,
-                                                ctx -> {
-                                                    SREPlayerPoisonComponent poison = SREPlayerPoisonComponent.KEY.get(
-                                                            EntityArgument.getPlayer(ctx, "target_player"));
-                                                    return poison.getPoisonTicks() > 0 && !poison.fakePoison;
-                                                })),
+                                Commands.argument("target_player", EntityArgument.player()),
                                 isIf,
                                 ctx -> SREPlayerPoisonComponent.KEY.get(
                                         EntityArgument.getPlayer(ctx, "target_player")).getPoisonTicks() > 0)));
+
+        root.then(
+                Commands.literal("sre:poisoned_real")
+                        .then(addConditional.add(
+                                commandNode,
+                                Commands.argument("target_player", EntityArgument.player()),
+                                isIf,
+                                ctx -> {
+                                    SREPlayerPoisonComponent poison = SREPlayerPoisonComponent.KEY.get(
+                                            EntityArgument.getPlayer(ctx, "target_player"));
+                                    return poison.getPoisonTicks() > 0 && !poison.fakePoison;
+                                })));
 
         root.then(
                 Commands.literal("sre:cuffed")
@@ -436,24 +443,25 @@ public final class SreExecuteConditionals {
                                             return intRange(ctx).matches(hp);
                                         }))));
 
-        // 独立技能参数挂在 "skill" 字面量下，避免 <skill_id> 吞掉后续的 execute run/if 等关键字。
         root.then(
                 Commands.literal("sre:skill_ready")
                         .then(addConditional.add(
                                 commandNode,
-                                Commands.argument("target_player", EntityArgument.player())
-                                        .then(Commands.literal("skill")
-                                                .then(addConditional.add(
-                                                        commandNode,
-                                                        Commands.argument("skill_id", ResourceLocationArgument.id()),
-                                                        isIf,
-                                                        ctx -> SREAbilityPlayerComponent.KEY.get(
-                                                                EntityArgument.getPlayer(ctx, "target_player"))
-                                                                .canUseSkill(ResourceLocationArgument.getId(
-                                                                        ctx, "skill_id"))))),
+                                Commands.argument("target_player", EntityArgument.player()),
                                 isIf,
                                 ctx -> SREAbilityPlayerComponent.KEY.get(
                                         EntityArgument.getPlayer(ctx, "target_player")).canUseAbility())));
+
+        root.then(
+                Commands.literal("sre:skill_ready_id")
+                        .then(Commands.argument("target_player", EntityArgument.player())
+                                .then(addConditional.add(
+                                        commandNode,
+                                        Commands.argument("skill_id", ResourceLocationArgument.id()),
+                                        isIf,
+                                        ctx -> SREAbilityPlayerComponent.KEY.get(
+                                                EntityArgument.getPlayer(ctx, "target_player"))
+                                                .canUseSkill(ResourceLocationArgument.getId(ctx, "skill_id"))))));
 
         root.then(
                 Commands.literal("sre:skill_cooldown")

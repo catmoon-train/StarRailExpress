@@ -30,6 +30,7 @@ public final class BiohazardPayloads {
         PayloadTypeRegistry.playS2C().register(BioIntroCueS2CPayload.ID, BioIntroCueS2CPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(BioDraftOfferS2CPayload.ID, BioDraftOfferS2CPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(BioZoneMarkerS2CPayload.ID, BioZoneMarkerS2CPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(BioTacticalCueS2CPayload.ID, BioTacticalCueS2CPayload.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(BioGunActionC2SPayload.ID, (payload, ctx) ->
                 ctx.server().execute(() -> BiohazardCombatService.handleGunAction(ctx.player(), payload)));
@@ -40,6 +41,7 @@ public final class BiohazardPayloads {
     public record BioGunActionC2SPayload(byte action, float yaw, float pitch) implements CustomPacketPayload {
         public static final byte ACTION_FIRE = 0;
         public static final byte ACTION_RELOAD = 1;
+        public static final byte ACTION_FIRE_ADS = 2;
         public static final Type<BioGunActionC2SPayload> ID = new Type<>(Noellesroles.id("bio_gun_action"));
         public static final StreamCodec<FriendlyByteBuf, BioGunActionC2SPayload> CODEC = StreamCodec.of(
                 (buf, p) -> {
@@ -255,6 +257,7 @@ public final class BiohazardPayloads {
         public static final byte CUE_OPENING = 0;
         public static final byte CUE_OUTBREAK = 1;
         public static final byte CUE_HUNTER_AWAKEN = 2;
+        public static final byte CUE_COMMANDO_AWAKEN = 3;
 
         public static final Type<BioIntroCueS2CPayload> ID = new Type<>(Noellesroles.id("bio_intro_cue"));
         public static final StreamCodec<FriendlyByteBuf, BioIntroCueS2CPayload> CODEC = StreamCodec.of(
@@ -319,6 +322,46 @@ public final class BiohazardPayloads {
                     }
                     return new BioZoneMarkerS2CPayload(List.copyOf(list));
                 }
+        );
+
+        @Override
+        public @NotNull Type<? extends CustomPacketPayload> type() {
+            return ID;
+        }
+    }
+
+    public record BioTacticalCueS2CPayload(
+            byte cueKind,
+            float x,
+            float z,
+            int value,
+            String actor,
+            String target) implements CustomPacketPayload {
+        public static final byte KIND_HURT_DIR = 0;
+        public static final byte KIND_FEED_INFECT = 1;
+        public static final byte KIND_FEED_GUN_KO = 2;
+        public static final byte KIND_FEED_EXEC = 3;
+        public static final byte KIND_FEED_AWAKEN = 4;
+        public static final byte KIND_FEED_EVOLVE = 5;
+        public static final byte KIND_FEED_OBJECTIVE = 6;
+
+        public static final Type<BioTacticalCueS2CPayload> ID = new Type<>(Noellesroles.id("bio_tactical_cue"));
+        public static final StreamCodec<FriendlyByteBuf, BioTacticalCueS2CPayload> CODEC = StreamCodec.of(
+                (buf, p) -> {
+                    buf.writeByte(p.cueKind());
+                    buf.writeFloat(p.x());
+                    buf.writeFloat(p.z());
+                    buf.writeVarInt(p.value());
+                    buf.writeUtf(p.actor() == null ? "" : p.actor(), 64);
+                    buf.writeUtf(p.target() == null ? "" : p.target(), 64);
+                },
+                buf -> new BioTacticalCueS2CPayload(
+                        buf.readByte(),
+                        buf.readFloat(),
+                        buf.readFloat(),
+                        buf.readVarInt(),
+                        buf.readUtf(64),
+                        buf.readUtf(64))
         );
 
         @Override

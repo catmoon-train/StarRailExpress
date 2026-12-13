@@ -48,12 +48,14 @@ public class BioGunFirstPersonMixin {
                 : (player.getMainArm() == HumanoidArm.RIGHT ? -1 : 1);
 
         BioGunClientAnimState.SampledAnim anim = BioGunClientAnimState.sample(player.getUUID());
-        float tx = anim.swayX * 0.7F;
-        float ty = anim.swayY * 0.7F;
+        float ads = anim.reloading ? 0.0F : (1.0F - (1.0F - anim.adsProgress) * (1.0F - anim.adsProgress) * (1.0F - anim.adsProgress));
+        float hipScale = 1.0F - ads * 0.85F;
+        float tx = (anim.swayX * 0.7F + anim.walkBobX) * hipScale;
+        float ty = (anim.swayY * 0.7F + anim.walkBobY + anim.verticalInertia) * hipScale;
         float tz = 0.0F;
         float rx = 0.0F;
         float ry = 0.0F;
-        float rz = anim.swayRoll;
+        float rz = anim.swayRoll * hipScale;
 
         // 切枪上提过渡
         if (anim.equipProgress < 0.999F) {
@@ -66,16 +68,32 @@ public class BioGunFirstPersonMixin {
 
         // 呼吸轻微浮动 + 蹲姿侧倾战术据枪
         float breath = (player.tickCount + partialTicks) * 0.09F;
-        ty += Mth.sin(breath) * 0.004F * (1.0F - anim.braceProgress * 0.7F);
-        if (anim.braceProgress > 0.005F && !anim.reloading) {
-            float b = anim.braceProgress;
+        ty += Mth.sin(breath) * 0.004F * (1.0F - anim.braceProgress * 0.7F) * hipScale;
+        if (anim.braceProgress > 0.005F && !anim.reloading && ads < 0.85F) {
+            float b = anim.braceProgress * (1.0F - ads);
             tx -= 0.072F * b * side;
             ty += 0.022F * b;
             rz += 14.0F * b * side;
             ry -= 3.5F * b * side;
         }
 
-        if (player.isSprinting()) {
+        // 右键开镜将 3D 准星/瞄具精准对齐画面中央
+        if (ads > 0.001F && !anim.reloading) {
+            float fpScale = (spec == BiohazardGunSpec.PISTOL || spec == BiohazardGunSpec.MAGNUM) ? 1.02F : 0.96F;
+            float adsX = -0.65375F * side;
+            float adsY = 0.36375F - (0.95F * fpScale * spec.sightHeightY());
+            float adsZ = switch (spec) {
+                case HEAVY_RIFLE -> 0.24F;
+                case PISTOL, MAGNUM -> 0.08F;
+                case SMG, M4A1, PLASMA_RIFLE -> 0.20F;
+                default -> 0.16F;
+            };
+            tx += adsX * ads;
+            ty += adsY * ads;
+            tz += adsZ * ads;
+        }
+
+        if (player.isSprinting() && ads < 0.05F) {
             float t = (player.tickCount + partialTicks) * 0.45F;
             tx += -0.055F * side + Mth.sin(t) * 0.022F * side;
             ty -= 0.045F + Math.abs(Mth.cos(t)) * 0.018F;
@@ -83,15 +101,16 @@ public class BioGunFirstPersonMixin {
             rx -= 12.0F;
         }
 
-        // 欠阻尼弹簧后坐
+        // 欠阻尼弹簧后坐（按枪械后坐力等级缩放，开镜时略微收敛保持视野）
         if (Math.abs(anim.recoil) > 0.002F) {
             float kick = anim.recoil;
-            float heavy = (spec == BiohazardGunSpec.HEAVY_RIFLE || spec == BiohazardGunSpec.SHOTGUN || spec == BiohazardGunSpec.MAGNUM)
-                    ? 1.42F : 1.0F;
-            tz += 0.090F * kick * heavy;
-            ty += 0.024F * kick * heavy;
-            rx += 12.0F * kick * heavy;
-            rz += -3.8F * kick * side;
+            float kickScale = 0.85F + spec.recoilPitch * 0.35F;
+            float adsKickDamp = 1.0F - 0.28F * ads;
+            float k = kick * kickScale * adsKickDamp;
+            tz += 0.072F * k;
+            ty += 0.018F * k;
+            rx += 8.5F * k;
+            rz += -2.8F * k * side;
         }
 
         // 四段式战术换弹（抬枪露出弹仓 -> 退弹匣 -> 拍入新弹匣 -> 拉栓锁定）
@@ -113,6 +132,20 @@ public class BioGunFirstPersonMixin {
                 float rack = Mth.sin(((p - 0.72F) / 0.22F) * (float) Math.PI);
                 tz += 0.048F * rack;
                 rz += 7.0F * rack * side;
+            }
+        } else if (anim.inspectProgress > 0.002F) {
+            float p = anim.inspectProgress;
+            float env = p < 0.22F ? (p / 0.22F) : (p > 0.78F ? (1.0F - p) / 0.22F : 1.0F);
+            float ease = env * env * (3.0F - 2.0F * env);
+            tx -= 0.085F * ease * side;
+            ty += 0.038F * ease;
+            tz += 0.045F * ease;
+            rx -= 10.0F * ease;
+            ry += 42.0F * ease * side;
+            rz -= 24.0F * ease * side;
+            if (p >= 0.35F && p <= 0.70F) {
+                float flip = Mth.sin(((p - 0.35F) / 0.35F) * (float) Math.PI);
+                rz += 18.0F * flip * side;
             }
         }
 

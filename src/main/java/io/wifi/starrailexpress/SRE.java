@@ -145,6 +145,7 @@ public class SRE extends StarRailExpressID implements ModInitializer {
         io.wifi.starrailexpress.game.modes.funny.wheelchair_war.WheelchairWarRuinManager.registerEvents();
         io.wifi.starrailexpress.game.modes.funny.wheelchair_war.SREWheelchairWarGameMode.registerEvents();
         io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode.registerEvents();
+        io.wifi.starrailexpress.jiangnan.JiangnanModule.registerEvents();
 
     }
 
@@ -193,6 +194,8 @@ public class SRE extends StarRailExpressID implements ModInitializer {
         TMMBlockEntities.initialize();
         SREDisplayBlocks.initialize();
         io.wifi.starrailexpress.station.StationBlocks.initialize();
+        io.wifi.starrailexpress.jiangnan.JiangnanBlocks.initialize();
+        io.wifi.starrailexpress.jiangnan.JiangnanEntities.initialize();
         TMMParticles.initialize();
         TMMDescItems.register();
     }

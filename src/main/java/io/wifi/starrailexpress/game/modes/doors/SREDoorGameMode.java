@@ -12,6 +12,7 @@ import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import io.wifi.starrailexpress.event.AllowGameInitialize;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.game.MapManager;
 import io.wifi.starrailexpress.game.ServerTaskInfoClasses;
 import io.wifi.starrailexpress.game.modes.SREMurderGameMode;
 import io.wifi.starrailexpress.game.modes.doors.container.DoorClosetManager;
@@ -22,10 +23,13 @@ import io.wifi.starrailexpress.game.modes.doors.item.DoorItems;
 import io.wifi.starrailexpress.game.modes.doors.killer.AbstractDoorKillerRole;
 import io.wifi.starrailexpress.game.modes.doors.killer.DoorKillerDirector;
 import io.wifi.starrailexpress.game.modes.doors.killer.DoorKillerRoles;
+import io.wifi.starrailexpress.game.modes.doors.map.DoorMapConfig;
 import io.wifi.starrailexpress.game.modes.doors.map.DoorMapManager;
 import io.wifi.starrailexpress.game.modes.doors.map.DoorProceduralBuildTask;
 import io.wifi.starrailexpress.game.modes.doors.map.DoorRoomInstance;
 import io.wifi.starrailexpress.game.modes.doors.network.DoorStateS2CPayload;
+import io.wifi.starrailexpress.mapsystem.MapPackageLoader;
+import io.wifi.starrailexpress.scenery.server.SceneLibrary;
 import io.wifi.starrailexpress.game.utils.RoleInstance;
 import io.wifi.starrailexpress.network.original.AnnounceWelcomePayload;
 import io.wifi.starrailexpress.rules.DropRules;
@@ -76,10 +80,19 @@ public final class SREDoorGameMode extends GameMode {
     private int pendingPlayerCount = -1;
     private final DoorClosetManager closetManager = new DoorClosetManager();
     private final DoorKillerDirector killerDirector = new DoorKillerDirector();
-    private AABB backupPlayArea;
+    private DoorMapConfig.AreasBackup backupAreas;
     private boolean savedNaturalRegen = true;
     private boolean hasNaturalRegenBackup = false;
     private boolean roundEnding = false;
+
+    public static final float MOOD_TASK_SPEED_MULTIPLIER = 1.5f;
+
+    public static int scaleMoodTaskDuration(int baseDuration, float speedMultiplier) {
+        if (baseDuration <= 0 || speedMultiplier <= 1.0f) {
+            return baseDuration;
+        }
+        return Math.max(1, Math.round(baseDuration / speedMultiplier));
+    }
 
     public SREDoorGameMode(ResourceLocation identifier) {
         super(identifier, DEFAULT_TIME_MINUTES, MIN_PLAYER_COUNT);
@@ -87,6 +100,19 @@ public final class SREDoorGameMode extends GameMode {
 
     public static DoorMapManager activeMapManager() {
         return activeInstance != null ? activeInstance.mapManager : null;
+    }
+
+    /**
+     * 好人在酒店内完成日常室内任务（跑步机/餐盘进食/饮品/睡床等）时发放 +12 金币客房探索津贴。
+     */
+    public static void onSurvivorTaskCompleted(ServerPlayer sp) {
+        if (sp == null || activeInstance == null) return;
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.maybeGet(sp.level()).orElse(null);
+        if (game == null || !game.isRunning() || !(game.getGameMode() instanceof SREDoorGameMode)) return;
+        if (!GameUtils.isPlayerAliveAndSurvival(sp) || DoorKillerRoles.isDoorKiller(game.getRole(sp))) return;
+        SREPlayerShopComponent.KEY.get(sp).addToBalance(12);
+        sp.displayClientMessage(Component.translatable("message.sre.door_mode.task_coin_bonus", 12)
+                .withStyle(ChatFormatting.GOLD), true);
     }
 
     public DoorScalingProfile getActiveProfile() {
@@ -113,9 +139,29 @@ public final class SREDoorGameMode extends GameMode {
         return killerDirector;
     }
 
-    public void attachMapManager(AreasWorldComponent areas, DoorMapManager manager) {
-        this.backupPlayArea = areas != null ? areas.getPlayArea() : null;
+    public void applyDoorMapContext(ServerLevel world, AreasWorldComponent areas, DoorMapManager manager) {
+        if (this.backupAreas == null) {
+            this.backupAreas = DoorMapConfig.AreasBackup.capture(areas);
+        }
         this.mapManager = manager;
+        if (areas == null || world == null) {
+            return;
+        }
+        if (DoorMapConfig.hasCustomOverrideOnDisk(world.getServer())) {
+            MapManager.loadMap(world, DoorMapConfig.MAP_ID);
+            return;
+        }
+        // 已手动切换为 door_hotel 时保留服主自定义调优，仅清理遗留场景绑定；否则整包替换阻断旧图效果继承
+        if (DoorMapConfig.isBuiltInId(areas.mapName)) {
+            if (areas.areasSettings == null) {
+                areas.areasSettings = DoorMapConfig.createDefaultSettings();
+            }
+            SceneLibrary.clearScene(areas);
+            MapPackageLoader.clearDimension(world);
+            areas.sync();
+        } else {
+            DoorMapConfig.applyBuiltInMap(world);
+        }
     }
 
     /**
@@ -452,6 +498,7 @@ public final class SREDoorGameMode extends GameMode {
         mapManager.tick(serverWorld, this, gameWorldComponent);
         closetManager.tick(serverWorld, this);
         killerDirector.tick(serverWorld, this, mapManager, gameWorldComponent);
+        DoorJeffShopManager.tickAnimations(serverWorld);
 
         if (now % 20L == 0L) {
             List<ServerPlayer> killers = collectLivingKillers(serverWorld, gameWorldComponent);
@@ -504,16 +551,22 @@ public final class SREDoorGameMode extends GameMode {
         if (mapManager == null) return;
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(player.level());
         boolean killer = DoorKillerRoles.isDoorKiller(game.getRole(player));
+        boolean manifestedOrNearby = killer
+                ? killerDirector.isManifested(player.getUUID())
+                : killerDirector.anyManifestedNearby(player);
+        boolean hidingFlag = killer
+                ? closetManager.isHideKillerAmbushing(player.getUUID())
+                : closetManager.isHiding(player.getUUID());
         ServerPlayNetworking.send(player, new DoorStateS2CPayload(
                 true,
                 mapManager.getHighestOpenedDoor(),
                 mapManager.resolvePlayerRoomNumber(player),
                 killerDirector.getTotalLivingCores(),
                 killerDirector.getMaxTotalCores(),
-                killerDirector.anyManifestedNearby(player),
+                manifestedOrNearby,
                 alertType,
                 ticks,
-                closetManager.isHiding(player.getUUID()),
+                hidingFlag,
                 player.getHealth(),
                 player.getMaxHealth(),
                 killer,
@@ -529,11 +582,17 @@ public final class SREDoorGameMode extends GameMode {
         for (ServerPlayer p : level.players()) {
             boolean killer = DoorKillerRoles.isDoorKiller(game.getRole(p));
             int pDoor = mapManager != null ? mapManager.resolvePlayerRoomNumber(p) : 0;
+            boolean manifestedOrNearby = killer
+                    ? killerDirector.isManifested(p.getUUID())
+                    : killerDirector.anyManifestedNearby(p);
+            boolean hidingFlag = killer
+                    ? closetManager.isHideKillerAmbushing(p.getUUID())
+                    : closetManager.isHiding(p.getUUID());
             ServerPlayNetworking.send(p, new DoorStateS2CPayload(
                     true, highest, pDoor, cores, maxCores,
-                    killerDirector.anyManifestedNearby(p),
+                    manifestedOrNearby,
                     DoorStateS2CPayload.ALERT_NONE, 0,
-                    closetManager.isHiding(p.getUUID()),
+                    hidingFlag,
                     p.getHealth(), p.getMaxHealth(), killer, voidThreshold
             ));
         }
@@ -611,11 +670,14 @@ public final class SREDoorGameMode extends GameMode {
                     .set(savedNaturalRegen, serverWorld.getServer());
             hasNaturalRegenBackup = false;
         }
-        if (backupPlayArea != null) {
+        if (backupAreas != null) {
             AreasWorldComponent areas = AreasWorldComponent.KEY.get(serverWorld);
-            areas.setPlayArea(backupPlayArea);
-            areas.sync();
-            backupPlayArea = null;
+            if (DoorMapConfig.isBuiltInId(backupAreas.originalMapName())) {
+                backupAreas.restorePlayAreaOnly(areas);
+            } else {
+                backupAreas.restore(serverWorld, areas);
+            }
+            backupAreas = null;
         }
         for (ServerPlayer p : serverWorld.players()) {
             ServerPlayNetworking.send(p, new DoorStateS2CPayload(

@@ -108,6 +108,10 @@ public class BioHumanRole extends BioHumanBaseRole {
     }
 
     private static ShopEntry gunEntry(BiohazardGunSpec spec) {
+        return gunEntry(spec, false);
+    }
+
+    static ShopEntry gunEntry(BiohazardGunSpec spec, boolean commandoOnly) {
         ItemStack gunStack = BiohazardItems.itemForGun(spec).getDefaultInstance();
         BioGunItem.initStack(gunStack, spec);
         return createBioShopEntry(
@@ -115,7 +119,12 @@ public class BioHumanRole extends BioHumanBaseRole {
                 "item.noellesroles." + spec.itemId,
                 spec.shopPrice,
                 dev.doctor4t.wathe.util.ShopEntry.Type.WEAPON,
-                sp -> sp.getInventory().countItem(gunStack.getItem()) == 0,
+                sp -> {
+                    if (sp.getInventory().countItem(gunStack.getItem()) != 0) return false;
+                    if (!commandoOnly) return true;
+                    var session = BiohazardSessions.active(sp.serverLevel());
+                    return session != null && session.isCommandoHero(sp.getUUID());
+                },
                 sp -> {
                     ItemStack fresh = gunStack.copy();
                     BioGunItem.initStack(fresh, spec);

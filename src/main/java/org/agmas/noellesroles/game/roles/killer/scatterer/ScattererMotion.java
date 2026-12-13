@@ -25,6 +25,7 @@ import java.util.function.Predicate;
 public final class ScattererMotion {
     public static final int BUTTON_JUMP = 1;
     public static final int BUTTON_SNEAK = 2;
+    public static final double SHADOW_SPEED = 0.35;
 
     private static final double EPS = 0.00001;
     private static final double CONE_MIN_DOT = 0.913545; // cos(24 deg)
@@ -117,8 +118,24 @@ public final class ScattererMotion {
         return best;
     }
 
-    public static float width(int form) { return form == 1 ? .35F : form == 4 ? .58F : .50F; }
-    public static float height(int form) { return form == 1 ? .38F : form == 4 ? 1.76F : form == 2 ? .74F : .48F; }
+    public static float width(int form) {
+        return switch (form) {
+            case 1 -> 0.40F; // 蠹虫
+            case 3 -> 0.40F; // 兔子
+            case 5 -> 0.58F; // 借相玩家
+            default -> 0.50F; // 体素团 / 猪 / 尸体
+        };
+    }
+
+    public static float height(int form) {
+        return switch (form) {
+            case 1 -> 0.30F; // 蠹虫
+            case 2 -> 0.74F; // 猪
+            case 3 -> 0.50F; // 兔子
+            case 5 -> 1.76F; // 借相玩家
+            default -> 0.48F; // 体素团 / 尸体
+        };
+    }
 
     @Nullable
     public static Vec3 resolveStartPos(Player player) {
@@ -151,7 +168,7 @@ public final class ScattererMotion {
             double vert = (jump ? .78 : 0) - (sneak ? .78 : 0);
             Vec3 raw = look.scale(forward).add(right.scale(side)).add(0, vert, 0);
             boolean hasAny = hasMove || Math.abs(vert) > 1e-3;
-            Vec3 targetVel = raw.lengthSqr() > 1e-6 ? (raw.lengthSqr() > 1 ? raw.normalize() : raw).scale(.50) : Vec3.ZERO;
+            Vec3 targetVel = raw.lengthSqr() > 1e-6 ? (raw.lengthSqr() > 1 ? raw.normalize() : raw).scale(SHADOW_SPEED) : Vec3.ZERO;
             Vec3 vel = prev.vel().lerp(targetVel, hasAny ? .52 : .42);
             if (vel.lengthSqr() < 1e-5) vel = Vec3.ZERO;
             Vec3 next = point.add(vel);

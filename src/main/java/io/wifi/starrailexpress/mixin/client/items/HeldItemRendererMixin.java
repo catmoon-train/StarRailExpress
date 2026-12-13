@@ -22,6 +22,8 @@ import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.content.item.api.SREItemProperties.HeldLikeRevolver;
 import io.wifi.starrailexpress.event.AllowItemShowInHand;
+import io.wifi.starrailexpress.game.modes.doors.client.DoorClientAnimHandler;
+import io.wifi.starrailexpress.game.modes.doors.item.DoorFlashlightItem;
 import io.wifi.starrailexpress.index.tag.TMMItemTags;
 import io.wifi.starrailexpress.util.MatrixParticleManager;
 import io.wifi.starrailexpress.util.MatrixUtils;
@@ -60,6 +62,14 @@ public class HeldItemRendererMixin {
         // 修复原代码 bug：根据 mainHand 参数取对应手的物品
         ItemStack eventRes = AllowItemShowInHand.EVENT.invoker().allowShowInHand(player, stack, true);
         return eventRes != null ? eventRes : stack;
+    }
+
+    @Inject(method = "renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;ZLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At("HEAD"))
+    private void sre$doorFirstPersonAnim(LivingEntity entity, ItemStack stackD, ItemDisplayContext renderMode,
+            boolean leftHanded, PoseStack matrices, MultiBufferSource vertexConsumers, int light, CallbackInfo ci) {
+        if (!SRE.isLobby && renderMode.firstPerson()) {
+            DoorClientAnimHandler.applyFirstPersonTransform(renderMode, stackD, matrices);
+        }
     }
 
     @Inject(method = "renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;ZLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/ItemRenderer;renderStatic(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;ZLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/world/level/Level;III)V", shift = At.Shift.AFTER))
@@ -101,6 +111,11 @@ public class HeldItemRendererMixin {
         if (SRE.isLobby)
             return original;
         if (!original) {
+            if (this.mainHandItem.getItem() instanceof DoorFlashlightItem
+                    && newItemStack.getItem() instanceof DoorFlashlightItem
+                    && DoorFlashlightItem.isTurnedOn(this.mainHandItem) == DoorFlashlightItem.isTurnedOn(newItemStack)) {
+                return true;
+            }
             if (this.mainHandItem.is(TMMItemTags.HELD_LIKE_GUNS_ITEMS)
                     && newItemStack.is(TMMItemTags.HELD_LIKE_GUNS_ITEMS)
                     || (this.mainHandItem.getItem() instanceof HeldLikeRevolver)

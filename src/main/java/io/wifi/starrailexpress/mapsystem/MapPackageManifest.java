@@ -444,6 +444,9 @@ public final class MapPackageManifest {
         if (s.mapParticleId == null) s.mapParticleId = "";
         if (s.fogColor == null) s.fogColor = "";
         if (s.skyboxType == null) s.skyboxType = io.wifi.starrailexpress.skybox.SkyboxType.PIXEL_NIGHT;
+        if (s.worldShaderPreset == null) s.worldShaderPreset = AreasSettings.WorldShaderPreset.NONE;
+        if (!Float.isFinite(s.worldShaderStrength) || s.worldShaderStrength <= 0f) s.worldShaderStrength = 0.92f;
+        if (s.landscapeHorizonPreset == null) s.landscapeHorizonPreset = AreasSettings.LandscapeHorizonPreset.NONE;
         if (s.sceneInsideSound == null) s.sceneInsideSound = AreasSettings.BackgroundAmbienceSound.train;
         if (s.sceneOutsideSound == null) s.sceneOutsideSound = AreasSettings.BackgroundAmbienceSound.train;
         if (s.meetingVoteProcessor == null) s.meetingVoteProcessor = AreasSettings.VoteResultProcessor.GLOWING;
