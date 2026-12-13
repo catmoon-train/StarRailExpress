@@ -152,10 +152,17 @@ public final class BiohazardBootstrap {
                     return InteractionResult.SUCCESS;
                 }
             }
-            if (state.getBlock() instanceof SmallDoorBlock sb && !sb.isOpen(state)) {
-                sb.open(state, sl, door, pos);
+            if (state.getBlock() instanceof SmallDoorBlock sb) {
+                BiohazardDoorLocks.breakPlayerLock(sl, door);
+                BlockState lowerState = sl.getBlockState(lowerPos);
+                if (!sb.isOpen(lowerState)) {
+                    sb.open(lowerState, sl, door, lowerPos);
+                }
             }
             door.blast();
+            if (player instanceof ServerPlayer sp && session.hasCard(sp.getUUID(), BiohazardCardId.Z_BREACH_FEAST)) {
+                session.healInfectedHp(sp, 30);
+            }
             door.setChanged();
             session.doors().markFatigue(lowerPos, sl.getGameTime(), session.doorFatigueTicks());
             player.swing(InteractionHand.MAIN_HAND, true);

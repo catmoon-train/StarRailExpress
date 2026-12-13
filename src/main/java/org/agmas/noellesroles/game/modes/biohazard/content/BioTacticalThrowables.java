@@ -70,7 +70,7 @@ public final class BioTacticalThrowables {
                 return InteractionResultHolder.fail(stack);
             }
             if (!world.isClientSide && world instanceof ServerLevel level && user instanceof ServerPlayer sp) {
-                if (!BiohazardCombatService.useAcidBreachOrb(level, sp)) {
+                if (!BiohazardCombatService.throwAcidOrb(level, sp)) {
                     return InteractionResultHolder.fail(stack);
                 }
                 sp.getCooldowns().addCooldown(this, 60);

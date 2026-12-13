@@ -4,11 +4,15 @@ import io.wifi.starrailexpress.cca.SREArmorPlayerComponent;
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import io.wifi.starrailexpress.content.block_entity.SmallDoorBlockEntity;
 import io.wifi.starrailexpress.game.GameConstants;
+import io.wifi.starrailexpress.anticheat.ClickAntiCheat;
+import org.agmas.noellesroles.content.effects.StatusAilmentHandler;
+import net.minecraft.core.particles.ParticleTypes;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.index.TMMItems;
 import io.wifi.starrailexpress.index.TMMSounds;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -42,6 +46,7 @@ import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModEntities;
 import org.agmas.noellesroles.init.ModItems;
+import org.joml.Vector3f;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -53,6 +58,7 @@ public final class BiohazardCombatService {
 
     public static void clearRuntimeState() {
         LAST_SHOT_TICK.clear();
+        ACID_ORBS.clear();
     }
 
     public static void handleGunAction(ServerPlayer shooter, BiohazardPayloads.BioGunActionC2SPayload payload) {
@@ -396,6 +402,71 @@ public final class BiohazardCombatService {
         return new BiohazardPayloads.TraceSegment((float) finalPos.x, (float) finalPos.y, (float) finalPos.z, lastKind);
     }
 
+    public static void swingClaw(ServerPlayer attacker) {
+        ServerLevel level = attacker.serverLevel();
+        BiohazardSession session = BiohazardSessions.active(level);
+        if (session == null || (session.phase() != BiohazardSession.Phase.ACTIVE
+                && session.phase() != BiohazardSession.Phase.CLIMAX)) return;
+        var state = session.state(attacker.getUUID());
+        if (state == null || !state.faction.isInfected() || state.permanentlyDead || state.respawnAtTick > 0
+                || state.cocoonUntilTick > 0 || !GameUtils.isPlayerAliveAndSurvival(attacker)
+                || attacker.isUsingItem() || attacker.hasEffect(ModEffects.USED_BANED)
+                || ClickAntiCheat.isLocked(attacker) || StatusAilmentHandler.isIntellectLocked(attacker)) return;
+        ItemStack held = attacker.getMainHandItem();
+        if (!held.is(BiohazardItems.BIO_KNIFE) && !held.is(ModItems.DESPERADO_KNIFE)) return;
+        long now = level.getGameTime();
+        if (now < state.nextClawTick || attacker.getCooldowns().isOnCooldown(held.getItem())) return;
+
+        // 先消耗攻击机会，挥空和切换物品都不能跳过冷却。
+        state.nextClawTick = now + BiohazardRules.KNIFE_INFECTED_COOLDOWN_TICKS;
+        attacker.getCooldowns().addCooldown(held.getItem(), BiohazardRules.KNIFE_INFECTED_COOLDOWN_TICKS);
+        attacker.swing(InteractionHand.MAIN_HAND, true);
+        Vec3 eye = attacker.getEyePosition();
+        Vec3 look = attacker.getViewVector(1.0F);
+        Vec3 slash = eye.add(look.scale(0.85D)).add(0, -0.25D, 0);
+        level.sendParticles(ParticleTypes.SWEEP_ATTACK, slash.x, slash.y, slash.z, 1, 0, 0, 0, 0);
+        level.playSound(null, attacker.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8F, 0.9F);
+        Vec3 end = level.clip(new ClipContext(eye, eye.add(look.scale(3.25D)), ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, attacker)).getLocation();
+        ServerPlayer target = null;
+        for (ServerPlayer candidate : level.players()) {
+            var victim = session.state(candidate.getUUID());
+            if (victim == null || !victim.faction.isHumanAligned() || victim.cocoonUntilTick > 0
+                    || !GameUtils.isPlayerAliveAndSurvival(candidate)) continue;
+            AABB box = candidate.getBoundingBox();
+            Vec3 hit = box.contains(eye) ? eye : box.clip(eye, end).orElse(null);
+            if (hit == null) continue;
+            target = candidate;
+            end = hit;
+        }
+        if (target == null) return;
+        level.sendParticles(ParticleTypes.CRIT, end.x, end.y, end.z, 9, 0.14, 0.18, 0.14, 0.12);
+        BioFaction tf = session.factionOf(target.getUUID());
+        boolean targetHunter = tf == BioFaction.GHOST_HUNTER;
+        int dmg = session.isTerminator(attacker.getUUID())
+                ? (targetHunter ? BiohazardRules.TERMINATOR_CLAW_VS_HUNTER : BiohazardRules.TERMINATOR_CLAW_VS_HUMAN)
+                : (targetHunter ? BiohazardRules.INFECTED_CLAW_VS_HUNTER : BiohazardRules.INFECTED_CLAW_VS_HUMAN);
+        if (session.hasCard(attacker.getUUID(), BiohazardCardId.Z_BLOOD_HOUND)) {
+            dmg += 10;
+        }
+        if (session.hasSynergy(attacker.getUUID(), BiohazardSynergy.STALKER)
+                && attacker.hasEffect(MobEffects.INVISIBILITY)) {
+            dmg += 20;
+            attacker.removeEffect(MobEffects.INVISIBILITY);
+        }
+        if (session.hasCard(attacker.getUUID(), BiohazardCardId.Z_PARASITIC_LEECH)) {
+            session.healInfectedHp(attacker, 40);
+            SREPlayerShopComponent tShop = SREPlayerShopComponent.KEY.get(target);
+            int stolen = Math.min(25, tShop.balance);
+            if (stolen > 0) {
+                tShop.addToBalance(-stolen);
+                SREPlayerShopComponent.KEY.get(attacker).addToBalance(stolen);
+            }
+        }
+        SpecialWeaponHitFeedback.melee(attacker, target, attacker.isSprinting());
+        session.applyVirtualDamage(target, attacker, Math.round(dmg * 0.65F), GameConstants.DeathReasons.KNIFE, true, false);
+    }
+
     public static boolean handleMeleeStab(ServerPlayer attacker, int targetId) {
         ServerLevel level = attacker.serverLevel();
         BiohazardSession session = BiohazardSessions.active(level);
@@ -424,7 +495,7 @@ public final class BiohazardCombatService {
         }
         BioFaction af = session.factionOf(attacker.getUUID());
         BioFaction tf = session.factionOf(target.getUUID());
-        if (af.isHumanAligned() == tf.isHumanAligned()) {
+        if (!af.isHumanAligned() || !tf.isInfected()) {
             return true;
         }
         BiohazardSession.PlayerState tst = session.state(target.getUUID());
@@ -442,7 +513,7 @@ public final class BiohazardCombatService {
             if (session.hasSynergy(attacker.getUUID(), BiohazardSynergy.EXECUTION)) {
                 cd = Math.max(5, Math.round(cd * 0.70F));
             }
-        } else if (af == BioFaction.HUMAN) {
+        } else {
             int base = session.hasCard(attacker.getUUID(), BiohazardCardId.H_BLADE_MASTER)
                     ? BiohazardRules.HUMAN_BLADED_KNIFE_DAMAGE
                     : BiohazardRules.HUMAN_KNIFE_DAMAGE;
@@ -451,29 +522,6 @@ public final class BiohazardCombatService {
             if (session.hasSynergy(attacker.getUUID(), BiohazardSynergy.EXECUTION)) {
                 cd = Math.max(5, Math.round(cd * 0.70F));
             }
-        } else {
-            boolean targetHunter = tf == BioFaction.GHOST_HUNTER;
-            dmg = session.isTerminator(attacker.getUUID())
-                    ? (targetHunter ? BiohazardRules.TERMINATOR_CLAW_VS_HUNTER : BiohazardRules.TERMINATOR_CLAW_VS_HUMAN)
-                    : (targetHunter ? BiohazardRules.INFECTED_CLAW_VS_HUNTER : BiohazardRules.INFECTED_CLAW_VS_HUMAN);
-            if (session.hasCard(attacker.getUUID(), BiohazardCardId.Z_BLOOD_HOUND)) {
-                dmg += 10;
-            }
-            if (session.hasSynergy(attacker.getUUID(), BiohazardSynergy.STALKER)
-                    && attacker.hasEffect(MobEffects.INVISIBILITY)) {
-                dmg += 20;
-                attacker.removeEffect(MobEffects.INVISIBILITY);
-            }
-            if (session.hasCard(attacker.getUUID(), BiohazardCardId.Z_PARASITIC_LEECH)) {
-                session.healInfectedHp(attacker, 40);
-                SREPlayerShopComponent tShop = SREPlayerShopComponent.KEY.get(target);
-                int stolen = Math.min(25, tShop.balance);
-                if (stolen > 0) {
-                    tShop.addToBalance(-stolen);
-                    SREPlayerShopComponent.KEY.get(attacker).addToBalance(stolen);
-                }
-            }
-            cd = BiohazardRules.KNIFE_INFECTED_COOLDOWN_TICKS;
         }
 
         attacker.getCooldowns().addCooldown(held.getItem(), cd);
@@ -585,16 +633,85 @@ public final class BiohazardCombatService {
         }
     }
 
+    private static final DustParticleOptions ACID_TRAIL = new DustParticleOptions(new Vector3f(0.45F, 0.96F, 0.32F), 1.5F);
+    private static final List<AcidOrb> ACID_ORBS = new ArrayList<>();
+
+    private record AcidOrb(ServerLevel level, BiohazardSession session, UUID owner, Vec3 pos, Vec3 velocity, int life) {}
+
+    public static boolean throwAcidOrb(ServerLevel level, ServerPlayer caster) {
+        BiohazardSession session = BiohazardSessions.active(level);
+        if (session == null || session.phase() == BiohazardSession.Phase.ENDED
+                || !session.factionOf(caster.getUUID()).isInfected()) return false;
+        ACID_ORBS.add(new AcidOrb(level, session, caster.getUUID(), caster.getEyePosition(),
+                caster.getViewVector(1.0F).normalize().scale(1.6D), 60));
+        return true;
+    }
+
+    public static void tickAcidOrbs(ServerLevel level) {
+        if (ACID_ORBS.isEmpty()) return;
+        BiohazardSession session = BiohazardSessions.active(level);
+        for (int i = ACID_ORBS.size() - 1; i >= 0; i--) {
+            AcidOrb orb = ACID_ORBS.get(i);
+            if (orb.level != level) continue;
+            if (session != orb.session || session.phase() == BiohazardSession.Phase.ENDED
+                    || !(level.getPlayerByUUID(orb.owner) instanceof ServerPlayer caster)
+                    || !session.factionOf(orb.owner).isInfected()) {
+                ACID_ORBS.remove(i);
+                continue;
+            }
+
+            Vec3 from = orb.pos;
+            Vec3 next = from.add(orb.velocity);
+            BlockHitResult block = level.clip(new ClipContext(from, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
+            boolean collided = block.getType() == HitResult.Type.BLOCK;
+            Vec3 end = collided ? block.getLocation() : next;
+            // 只检测墙前的线段，并逐次缩短到最近的敌人。
+            for (ServerPlayer target : level.players()) {
+                if (!GameUtils.isPlayerAliveAndSurvival(target) || !session.factionOf(target.getUUID()).isHumanAligned()) continue;
+                AABB box = target.getBoundingBox();
+                Vec3 contact = box.contains(from) ? from : box.clip(from, end).orElse(null);
+                if (contact != null) {
+                    end = contact;
+                    collided = true;
+                }
+            }
+            ParticleFx.segment(level, ACID_TRAIL, from, end, 10, 0.035D, 0.0D);
+            if (collided) {
+                ACID_ORBS.remove(i);
+                // 从碰撞面外侧检查遮挡，避免溅射穿墙。
+                Vec3 origin = end.lerp(from, 0.001D);
+                resolveAcidImpact(level, session, caster, end, origin);
+                if (ACID_ORBS.isEmpty()) return;
+            } else if (orb.life <= 1) {
+                ACID_ORBS.remove(i);
+            } else {
+                ACID_ORBS.set(i, new AcidOrb(level, session, orb.owner, next, orb.velocity.add(0, -0.04D, 0), orb.life - 1));
+            }
+        }
+    }
+
+    private static boolean acidVisible(ServerLevel level, ServerPlayer caster, Vec3 origin, Vec3 point, BlockPos door) {
+        BlockHitResult obstruction = level.clip(new ClipContext(origin, point, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
+        return obstruction.getType() == HitResult.Type.MISS || obstruction.getBlockPos().equals(door);
+    }
+
+    // 职业技能仍使用原有即时落点，仅右键物品走逐帧投掷。
     public static boolean useAcidBreachOrb(ServerLevel level, ServerPlayer caster) {
         BiohazardSession session = BiohazardSessions.active(level);
         if (session == null) return false;
         Vec3 hit = traceArcImpact(level, caster, 16.0D);
+        resolveAcidImpact(level, session, caster, hit, null);
+        return true;
+    }
+
+    private static void resolveAcidImpact(ServerLevel level, BiohazardSession session, ServerPlayer caster, Vec3 hit, Vec3 origin) {
         ParticleFx.sendCustom(level, BiohazardIntroService.FX_ACID_SPLASH, hit, 32, 3.8F);
         level.playSound(null, BlockPos.containing(hit), SoundEvents.SLIME_SQUISH, SoundSource.PLAYERS, 1.1F, 0.75F);
 
         for (ServerPlayer target : level.players()) {
             if (!GameUtils.isPlayerAliveAndSurvival(target) || !session.factionOf(target.getUUID()).isHumanAligned()) continue;
-            if (target.position().distanceToSqr(hit) <= 3.8D * 3.8D) {
+            if (target.position().distanceToSqr(hit) <= 3.8D * 3.8D
+                    && (origin == null || acidVisible(level, caster, origin, target.getBoundingBox().getCenter(), null))) {
                 target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1, false, true, true));
                 session.applyVirtualDamage(target, caster, 20, GameConstants.DeathReasons.POISON, false, false);
             }
@@ -602,7 +719,8 @@ public final class BiohazardCombatService {
 
         BlockPos center = BlockPos.containing(hit);
         for (BlockPos p : BlockPos.betweenClosed(center.offset(-2, -1, -2), center.offset(2, 2, 2))) {
-            if (level.getBlockEntity(p) instanceof SmallDoorBlockEntity door && !door.isBlasted()) {
+            if (level.getBlockEntity(p) instanceof SmallDoorBlockEntity door && !door.isBlasted()
+                    && (origin == null || acidVisible(level, caster, origin, Vec3.atCenterOf(p), p))) {
                 if (ReinforcementItem.consumeReinforcement(door)) {
                     level.playSound(null, p, SoundEvents.SHIELD_BREAK, SoundSource.BLOCKS, 0.9F, 1.0F);
                 } else {
@@ -613,7 +731,6 @@ public final class BiohazardCombatService {
                 }
             }
         }
-        return true;
     }
 
     private static Vec3 traceArcImpact(ServerLevel level, ServerPlayer player, double maxRange) {

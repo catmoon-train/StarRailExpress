@@ -1,5 +1,12 @@
 package org.agmas.noellesroles.mixin.client.biohazard;
 
+import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import org.agmas.noellesroles.game.modes.biohazard.content.BiohazardItems;
+import org.agmas.noellesroles.game.modes.biohazard.role.BiohazardRoles;
+import org.agmas.noellesroles.game.modes.biohazard.network.BiohazardPayloads;
+import org.agmas.noellesroles.init.ModItems;
+import org.spongepowered.asm.mixin.Unique;
 import io.wifi.starrailexpress.content.block.LockableButtonBlock;
 import io.wifi.starrailexpress.content.block.SmallDoorBlock;
 import net.minecraft.client.Minecraft;
@@ -26,10 +33,26 @@ public class BioGunInputMixin {
     @Shadow @Nullable public Screen screen;
     @Shadow @Nullable public HitResult hitResult;
 
+    @Unique
+    private static boolean bio$holdingClaw(LocalPlayer p) {
+        if (!BiohazardClientState.isActive()) return false;
+        var held = p.getMainHandItem();
+        if (!held.is(BiohazardItems.BIO_KNIFE) && !held.is(ModItems.DESPERADO_KNIFE)) return false;
+        var game = SREGameWorldComponent.KEY.get(p.level());
+        return game.isRole(p, BiohazardRoles.BIO_INFECTED) || game.isRole(p, BiohazardRoles.BIO_TERMINATOR);
+    }
+
     @Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
     private void bio$onLeftClickFire(CallbackInfoReturnable<Boolean> cir) {
         LocalPlayer p = this.player;
         if (p == null || p.isSpectator() || this.screen != null) {
+            return;
+        }
+        if (bio$holdingClaw(p)) {
+            if (!p.getCooldowns().isOnCooldown(p.getMainHandItem().getItem())) {
+                ClientPlayNetworking.send(new BiohazardPayloads.ClawSwing());
+            }
+            cir.setReturnValue(false);
             return;
         }
         if (p.getMainHandItem().getItem() instanceof BioGunItem gunItem) {
@@ -44,6 +67,10 @@ public class BioGunInputMixin {
         if (p == null || p.isSpectator() || this.screen != null) {
             return;
         }
+        if (bio$holdingClaw(p)) {
+            ci.cancel();
+            return;
+        }
         if (p.getMainHandItem().getItem() instanceof BioGunItem gunItem) {
             if (leftClick && gunItem.spec().fullAuto) {
                 BiohazardClientState.handleLeftClickFire(p, p.getMainHandItem(), gunItem, false);
@@ -56,6 +83,10 @@ public class BioGunInputMixin {
     private void bio$onRightClickAds(CallbackInfo ci) {
         LocalPlayer p = this.player;
         if (p == null || p.isSpectator() || this.screen != null) {
+            return;
+        }
+        if (bio$holdingClaw(p) && !(this.hitResult instanceof BlockHitResult)) {
+            ci.cancel();
             return;
         }
         if (!(p.getMainHandItem().getItem() instanceof BioGunItem gunItem)) {

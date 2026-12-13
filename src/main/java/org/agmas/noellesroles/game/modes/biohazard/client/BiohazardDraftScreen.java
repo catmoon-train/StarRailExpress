@@ -54,7 +54,7 @@ public class BiohazardDraftScreen extends Screen {
                 ? SREPlayerShopComponent.KEY.get(this.minecraft.player).balance
                 : 0;
         Component slotsInfo = Component.translatable("biohazard.draft.slots",
-                BiohazardClientState.ownedCards().size(), BiohazardRules.MAX_DRAFT_SLOTS, balance);
+                BiohazardClientState.ownedCards().size(), BiohazardClientState.draftSlots(), balance);
         g.drawCenteredString(this.font, slotsInfo,
                 this.width / 2, Math.max(46, this.height / 2 - 86) + slideY, 0xFF88C0D0);
 

@@ -102,6 +102,7 @@ public final class BiohazardGameMode extends GameMode {
         if (session == null) {
             return;
         }
+        BiohazardCombatService.tickAcidOrbs(level);
         session.tick(level, gameComp);
     }
 

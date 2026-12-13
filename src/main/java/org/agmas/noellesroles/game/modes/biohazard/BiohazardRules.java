@@ -47,10 +47,10 @@ public final class BiohazardRules {
     public static final int HUMAN_BLADED_KNIFE_DAMAGE = 130;
     public static final int COMMANDO_KNIFE_DAMAGE = 117;
     public static final int HUNTER_BAT_DAMAGE = 120;
-    public static final int INFECTED_CLAW_VS_HUMAN = 28;
-    public static final int INFECTED_CLAW_VS_HUNTER = 55;
-    public static final int TERMINATOR_CLAW_VS_HUMAN = 55;
-    public static final int TERMINATOR_CLAW_VS_HUNTER = 83;
+    public static final int INFECTED_CLAW_VS_HUMAN = 22;
+    public static final int INFECTED_CLAW_VS_HUNTER = 44;
+    public static final int TERMINATOR_CLAW_VS_HUMAN = 38;
+    public static final int TERMINATOR_CLAW_VS_HUNTER = 64;
 
     public static final int KNIFE_HUMAN_COOLDOWN_TICKS = 10;
     public static final int BAT_HUNTER_COOLDOWN_TICKS = 10;
@@ -79,7 +79,13 @@ public final class BiohazardRules {
 
     public static final int WRENCH_PRICE = 30;
     public static final int DRAFT_REROLL_GOLD = 40;
-    public static final int MAX_DRAFT_SLOTS = 5;
+    public static final int INITIAL_DRAFT_SLOTS = 5;
+    public static final int MAX_DRAFT_SLOTS = 8;
+    public static final int SLOT_INTERVAL_TICKS = 90 * 20;
+
+    public static int draftSlotsAfterOutbreak(long elapsedTicks) {
+        return (int) Math.min(MAX_DRAFT_SLOTS, INITIAL_DRAFT_SLOTS + Math.max(0L, elapsedTicks) / SLOT_INTERVAL_TICKS);
+    }
 
     public static final int MORALE_PER_INFECTED_PCT = 8;
     public static final int MAX_MORALE_PCT = 180;

@@ -97,9 +97,19 @@ public class BiohazardRulesAndDraftTest {
     }
 
     @Test
+    void dnaCapacityUnlocksEveryNinetySecondsAfterOutbreak() {
+        assertEquals(5, BiohazardRules.draftSlotsAfterOutbreak(0));
+        assertEquals(5, BiohazardRules.draftSlotsAfterOutbreak(1799));
+        assertEquals(6, BiohazardRules.draftSlotsAfterOutbreak(1800));
+        assertEquals(7, BiohazardRules.draftSlotsAfterOutbreak(3600));
+        assertEquals(8, BiohazardRules.draftSlotsAfterOutbreak(5400));
+        assertEquals(8, BiohazardRules.draftSlotsAfterOutbreak(9000));
+    }
+
+    @Test
     void draftOffersSynergiesAndRerollExclusionsWork() {
-        assertEquals(5, BiohazardRules.MAX_DRAFT_SLOTS);
-        assertEquals(28, BiohazardCardId.values().length);
+        assertEquals(8, BiohazardRules.MAX_DRAFT_SLOTS);
+        assertEquals(32, BiohazardCardId.values().length);
 
         Random rng = new Random(42L);
         List<BiohazardCardId> offer = BiohazardDraftService.drawOffer(

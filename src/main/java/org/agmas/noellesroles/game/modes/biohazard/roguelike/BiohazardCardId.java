@@ -37,7 +37,13 @@ public enum BiohazardCardId {
     Z_IMMORTAL_COCOON("z_immortal_cocoon", BioFaction.INFECTED, Rarity.LEGENDARY, BiohazardSynergy.MUTATION, 35, 0xFFE63946),
     Z_CRIMSON_AURA("z_crimson_aura", BioFaction.INFECTED, Rarity.LEGENDARY, BiohazardSynergy.SWARM, 35, 0xFFFF006E),
     Z_SPLIT_MITOSIS("z_split_mitosis", BioFaction.INFECTED, Rarity.LEGENDARY, BiohazardSynergy.SWARM, 35, 0xFFFF595E),
-    Z_JUGGERNAUT_RAM("z_juggernaut_ram", BioFaction.INFECTED, Rarity.LEGENDARY, BiohazardSynergy.MUTATION, 35, 0xFFE07A5F);
+    Z_JUGGERNAUT_RAM("z_juggernaut_ram", BioFaction.INFECTED, Rarity.LEGENDARY, BiohazardSynergy.MUTATION, 35, 0xFFE07A5F),
+
+    // 网络同步使用序号，新卡只追加。
+    H_FIELD_RESEARCH("h_field_research", BioFaction.HUMAN, Rarity.COMMON, BiohazardSynergy.FORTRESS, 95, 0xFF5CE1E6),
+    H_SMOKE_ESCAPE("h_smoke_escape", BioFaction.HUMAN, Rarity.RARE, BiohazardSynergy.EXECUTION, 65, 0xFFB7B9E8),
+    Z_SPRING_TENDON("z_spring_tendon", BioFaction.INFECTED, Rarity.COMMON, BiohazardSynergy.STALKER, 95, 0xFFA8E36C),
+    Z_BREACH_FEAST("z_breach_feast", BioFaction.INFECTED, Rarity.RARE, BiohazardSynergy.MUTATION, 65, 0xFFEA6262);
 
     public enum Rarity {
         COMMON(0xFFD8DEE9),

@@ -75,6 +75,8 @@ public final class BiohazardSession {
         public boolean evolved = false;
         public int rage = 0;
         public int draftCharge = 0;
+        public long nextClawTick;
+        public int draftSlots = BiohazardRules.INITIAL_DRAFT_SLOTS;
         public int shopDraftCount = 0;
         public final List<BiohazardCardId> ownedCards = new ArrayList<>();
         public final Deque<List<BiohazardCardId>> pendingOffers = new ArrayDeque<>();
@@ -488,6 +490,14 @@ public final class BiohazardSession {
 
             if (!GameUtils.isPlayerAliveAndSurvival(sp)) continue;
 
+            int unlocked = BiohazardRules.draftSlotsAfterOutbreak(now - phaseStartedTick);
+            while (st.draftSlots < unlocked && !st.permanentlyDead) {
+                st.draftSlots++;
+                queueOffer(sp, BiohazardCardId.Rarity.COMMON);
+                sp.displayClientMessage(Component.translatable("biohazard.draft.unlocked", st.draftSlots)
+                        .withStyle(ChatFormatting.GREEN), true);
+            }
+
             // 厚皮再生角质：脱战 6s 后每 3s 回复 20 点虚拟生命值
             if (st.faction.isInfected() && hasCard(sp.getUUID(), BiohazardCardId.Z_THICK_CARAPACE)
                     && now - st.lastHurtTick >= 120L && now - st.lastRegenShieldTick >= 60L) {
@@ -762,11 +772,15 @@ public final class BiohazardSession {
         victim.removeEffect(ModEffects.INVINCIBLE);
 
         List<BiohazardCardId.Rarity> inherited = BiohazardDraftService.corruptToInfectedGuarantees(st.ownedCards);
+        int unclaimed = st.pendingOffers.size();
         st.ownedCards.clear();
         st.pendingOffers.clear();
         promoteToInfected(level, gameComp, victim, false);
         for (BiohazardCardId.Rarity r : inherited) {
             queueOffer(victim, r);
+        }
+        for (int i = 0; i < unclaimed; i++) {
+            queueOffer(victim, BiohazardCardId.Rarity.COMMON);
         }
         victim.displayClientMessage(Component.translatable("message.noellesroles.biohazard.infected_converted")
                 .withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
@@ -1106,7 +1120,7 @@ public final class BiohazardSession {
 
     public void addDraftCharge(ServerPlayer player, int amount) {
         PlayerState st = states.get(player.getUUID());
-        if (st == null || st.ownedCards.size() + st.pendingOffers.size() >= BiohazardRules.MAX_DRAFT_SLOTS) return;
+        if (st == null || st.ownedCards.size() + st.pendingOffers.size() >= st.draftSlots) return;
         st.draftCharge += Math.max(0, amount);
         if (st.draftCharge >= 100) {
             st.draftCharge -= 100;
@@ -1117,7 +1131,7 @@ public final class BiohazardSession {
     public boolean canBuyShopDraft(UUID uuid) {
         PlayerState st = states.get(uuid);
         return st != null && st.shopDraftCount < 2
-                && st.ownedCards.size() + st.pendingOffers.size() < BiohazardRules.MAX_DRAFT_SLOTS;
+                && st.ownedCards.size() + st.pendingOffers.size() < st.draftSlots;
     }
 
     public boolean buyShopDraft(ServerPlayer player) {
@@ -1130,7 +1144,7 @@ public final class BiohazardSession {
 
     public void queueOffer(ServerPlayer player, BiohazardCardId.Rarity min) {
         PlayerState st = states.get(player.getUUID());
-        if (st == null || st.ownedCards.size() + st.pendingOffers.size() >= BiohazardRules.MAX_DRAFT_SLOTS) return;
+        if (st == null || st.ownedCards.size() + st.pendingOffers.size() >= st.draftSlots) return;
         List<BiohazardCardId> offer = BiohazardDraftService.drawOffer(
                 st.faction, st.ownedCards, min, new Random(player.getRandom().nextLong()));
         st.pendingOffers.addLast(offer);
@@ -1138,16 +1152,18 @@ public final class BiohazardSession {
     }
 
     public void queueGuaranteedOffer(ServerPlayer player, BiohazardCardId.Rarity min) {
-        PlayerState st = states.get(player.getUUID());
-        if (st == null) return;
-        List<BiohazardCardId> offer = BiohazardDraftService.drawOffer(
-                st.faction, st.ownedCards, min, new Random(player.getRandom().nextLong()));
-        st.pendingOffers.addLast(offer);
-        sendTopOffer(player, st);
+        queueOffer(player, min);
     }
 
     private void sendTopOffer(ServerPlayer player, PlayerState st) {
         List<BiohazardCardId> top = st.pendingOffers.peekFirst();
+        // 队列中的后续选项可能包含刚拿到的卡，展示前重抽，避免吞掉选卡机会。
+        if (top != null && !Collections.disjoint(st.ownedCards, top)) {
+            var rarity = top.stream().map(c -> c.rarity).max(java.util.Comparator.naturalOrder()).orElse(BiohazardCardId.Rarity.COMMON);
+            top = BiohazardDraftService.drawOffer(st.faction, st.ownedCards, rarity, new Random(player.getRandom().nextLong()));
+            st.pendingOffers.removeFirst();
+            st.pendingOffers.addFirst(top);
+        }
         if (top != null && top.size() == 3) {
             ServerPlayNetworking.send(player, new BiohazardPayloads.BioDraftOfferS2CPayload(
                     (byte) top.get(0).ordinal(),
@@ -1391,6 +1407,9 @@ public final class BiohazardSession {
         }
 
         if (!victimInfected && !res.died() && res.shieldsBroken() > 0) {
+            if (vst.ownedCards.contains(BiohazardCardId.H_SMOKE_ESCAPE)) {
+                victim.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 30, 0, false, false, true));
+            }
             // 仅在人类未死亡时触发破盾反馈，避免 DreamHealthComponent 静态监听器复活归零玩家
             victim.playNotifySound(TMMSounds.ITEM_PSYCHO_ARMOUR, SoundSource.MASTER, 3.0F, 1.0F);
             if (attacker != null) {
@@ -1482,6 +1501,7 @@ public final class BiohazardSession {
         Vec3 look = player.getViewVector(1.0F).normalize();
         double speed = enhanced ? 1.30D : 0.70D;
         double lift = enhanced ? Math.max(0.65D, look.y * 0.7D + 0.42D) : 0.60D + Math.max(0.0D, look.y) * 0.20D;
+        if (st.ownedCards.contains(BiohazardCardId.Z_SPRING_TENDON)) lift += 0.12D;
         player.setDeltaMovement(look.x * speed, lift, look.z * speed);
         player.hurtMarked = true;
         player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PHANTOM_FLAP, SoundSource.PLAYERS, 1.0F, 0.8F);
@@ -1550,6 +1570,7 @@ public final class BiohazardSession {
         st.objectivesClaimed++;
         SREPlayerShopComponent.KEY.get(player).addToBalance(BiohazardRules.MINIGAME_QUEST_GOLD);
         addDraftCharge(player, BiohazardRules.MINIGAME_QUEST_CHARGE);
+        if (st.ownedCards.contains(BiohazardCardId.H_FIELD_RESEARCH)) addDraftCharge(player, 25);
         if (hasCard(player.getUUID(), BiohazardCardId.H_SCAVENGER_BOUNTY)) {
             grantHumanShield(player, 1);
         }
@@ -1670,7 +1691,7 @@ public final class BiohazardSession {
             DreamHealthComponent.KEY.get(p).init();
             SREArmorPlayerComponent.KEY.get(p).clear();
             ServerPlayNetworking.send(p, new BiohazardPayloads.BioStateSyncS2CPayload(
-                    false, Phase.ENDED.id, 0, 0, 0, 0, 0, 0, new byte[0], (byte) 0, 0, false, 0, false, 100, (byte) 0));
+                    false, Phase.ENDED.id, 0, 0, 0, 0, 0, 0, new byte[0], (byte) 0, 0, false, 0, false, 100, (byte) 0, 0));
             ServerPlayNetworking.send(p, new BiohazardPayloads.BioZoneMarkerS2CPayload(List.of()));
         }
         doorManager.clear();
@@ -1730,7 +1751,7 @@ public final class BiohazardSession {
                 personalTimer,
                 blackoutPulseState,
                 currentHumanMoralePct(level),
-                (byte) BiohazardRules.tierForPlayers(totalPlayers).ordinal()));
+                (byte) BiohazardRules.tierForPlayers(totalPlayers).ordinal(), self == null ? 0 : self.draftSlots));
     }
 
     private void syncZoneMarkers(ServerLevel level) {

@@ -95,6 +95,7 @@ public final class BiohazardClientState {
     private static boolean blackoutPulse = false;
     private static int moralePct = 100;
     private static byte scaleTier = 0;
+    private static int draftSlots;
 
     private static @Nullable BiohazardPayloads.BioDraftOfferS2CPayload currentOffer = null;
     private static final List<BiohazardPayloads.ZoneEntry> zoneMarkers = new CopyOnWriteArrayList<>();
@@ -207,6 +208,7 @@ public final class BiohazardClientState {
         blackoutPulse = pkt.blackoutPulse();
         moralePct = Math.max(100, pkt.moralePct());
         scaleTier = pkt.scaleTier();
+        draftSlots = pkt.draftSlots();
         if (!active) {
             currentOffer = null;
             zoneMarkers.clear();
@@ -407,6 +409,7 @@ public final class BiohazardClientState {
         blackoutPulse = false;
         moralePct = 100;
         scaleTier = 0;
+        draftSlots = 0;
         currentOffer = null;
         zoneMarkers.clear();
         tracers.clear();
@@ -441,6 +444,7 @@ public final class BiohazardClientState {
     public static boolean isBlackoutPulse() { return blackoutPulse; }
     public static int moralePct() { return moralePct; }
     public static byte scaleTier() { return scaleTier; }
+    public static int draftSlots() { return draftSlots; }
     public static long lastLocalFireClientMs() { return localLastFireClientMs; }
     public static @Nullable BiohazardPayloads.BioDraftOfferS2CPayload currentOffer() { return currentOffer; }
     public static List<BiohazardPayloads.ZoneEntry> zoneMarkers() { return zoneMarkers; }
