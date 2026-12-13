@@ -966,5 +966,15 @@
   "game.win.star.biohazard.humans": "HUMANS SURVIVED THE OUTBREAK",
   "game.win.star.biohazard.humans_sub": "%s survivors held the Astral Express line!",
   "game.win.star.biohazard.infected": "INFECTED OVERRAN THE EXPRESS",
-  "game.win.star.biohazard.infected_sub": "All resistance fell — %s infected claim the train!"
+  "game.win.star.biohazard.infected_sub": "All resistance fell — %s infected claim the train!",
+  "announcement.star.win.dark_role_pick": "Independent victory",
+  "game.win.star.dark_role_pick": "%s won Dark Free Pick",
+  "game.win.star.door_mode.escaped": "DOORS · Escaped the Hotel",
+  "game.win.star.door_mode.escaped_sub": "%s led the survivors through all 100 doors to the elevator!",
+  "game.win.star.door_mode.killers": "DOORS · Total Wipeout",
+  "game.win.star.door_mode.killers_sub": "No survivor made it out of the DOORS Hotel alive.",
+  "game.win.star.door_mode.slain": "DOORS · Entities Banished",
+  "game.win.star.door_mode.slain_sub": "Every Evil Core of all special killers has been shattered!",
+  "game.win.star.door_mode.timeout": "DOORS · Lost Forever",
+  "game.win.star.door_mode.timeout_sub": "Time expired before the survivors escaped Door 100."
 }
