@@ -19,6 +19,7 @@ public final class BiohazardRules {
     public static final int GHOST_SPRINT_TICKS = 3 * 20;
     public static final int INFECTION_COCOON_TICKS = 20;
     public static final int PASSIVE_INCOME_INTERVAL_TICKS = 40 * 20;
+    public static final int HUMAN_OUTBREAK_BONUS_GOLD = 200;
     public static final int HUMAN_PASSIVE_INCOME_GOLD = 24;
     public static final int INFECTED_PASSIVE_INCOME_GOLD = 45;
     public static final int PASSIVE_INCOME_GOLD = HUMAN_PASSIVE_INCOME_GOLD;
