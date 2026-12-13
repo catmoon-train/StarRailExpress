@@ -33,6 +33,7 @@ import org.agmas.harpymodloader.Harpymodloader;
 import org.agmas.harpymodloader.SREDisableManager;
 import org.agmas.harpymodloader.events.GameInitializeEvent;
 import org.agmas.harpymodloader.modded_murder.RoleAssignmentManager;
+import org.agmas.harpymodloader.modded_murder.ForcedRolePlanner;
 import org.agmas.harpymodloader.modifiers.EggModifier;
 import org.agmas.harpymodloader.modifiers.HMLModifiers;
 import org.agmas.harpymodloader.modifiers.SREModifier;
@@ -54,6 +55,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
+import java.util.UUID;
 
 public class InitModRolesMax {
     public static Random random = new Random();
@@ -344,7 +346,54 @@ public class InitModRolesMax {
 
             // 地图强制职业/修饰符：放在最后应用，覆盖上面全部概率判定结果
             applyMapForcedSettings(areasSettings);
+
+            // safe 模式强制职业校验：放在最后，此时地图信息与职业数量都已确定
+            applySafeForcedRoles(currentMap, areasSettings, players.size());
         });
+    }
+
+    /**
+     * safe 模式强制职业校验。
+     *
+     * <p>{@code /forceRole <玩家> <职业> safe} 表示「条件不满足就不要这个职业」：
+     * <ul>
+     * <li>职业（及其绑定生成的职业）只在这张地图上能刷新 → 地图不满足时强制职业作废；</li>
+     * <li>职业是领袖 → 场上必须存在可被领袖招募的中立，否则强制职业作废。</li>
+     * </ul>
+     *
+     * <p>作废的强制职业直接从强制表里移除：该玩家按正常流程参与分配，
+     * 阵营名额也没有被提前扣掉，因此职业池不会因此出现空缺。
+     */
+    private static void applySafeForcedRoles(String currentMap, AreasSettings areasSettings, int playerCount) {
+        if (Harpymodloader.FORCED_MODDED_ROLE.isEmpty())
+            return;
+        for (var entry : new ArrayList<>(Harpymodloader.FORCED_MODDED_ROLE.entrySet())) {
+            UUID playerId = entry.getKey();
+            if (!Harpymodloader.isForcedRoleSafe(playerId))
+                continue;
+            SRERole role = entry.getValue();
+            if (role == null)
+                continue;
+            // 地图条件：绑定生成链上的任意一个职业不满足，整组强制职业都不生效
+            boolean mapAllowed = true;
+            for (SRERole member : ForcedRolePlanner.expandBindings(role)) {
+                if (!ForcedRolePlanner.isMapAllowed(member, currentMap, areasSettings, playerCount)) {
+                    mapAllowed = false;
+                    break;
+                }
+            }
+            // 领袖条件：领袖必须有可被招募的中立
+            boolean leaderSatisfied = true;
+            if (mapAllowed && ForcedRolePlanner.isLeaderRole(role)) {
+                leaderSatisfied = ForcedRolePlanner.findLeaderFollowerCandidate() != null;
+            }
+            if (!ForcedRolePlanner.isSafeApplicable(role, mapAllowed, leaderSatisfied)) {
+                SRE.LOGGER.warn("[ForceRole] 强制职业 {} 在本局地图/条件下不满足，已忽略（safe 模式）",
+                        role.identifier().toString());
+                Harpymodloader.FORCED_MODDED_ROLE.remove(playerId);
+                Harpymodloader.FORCED_MODDED_ROLE_SAFE.remove(playerId);
+            }
+        }
     }
 
     /**

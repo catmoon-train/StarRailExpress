@@ -323,4 +323,23 @@ public class RoleAssignmentPool {
     public void removeRoleCount(SRERole role, int i) {
         addRoleCount(role, -i);
     }
+
+    /**
+     * 把职业彻底从池子里剔除：不管它还能生成几个，之后都不会再被抽中。
+     *
+     * <p>用于两种场景：
+     * <ul>
+     * <li>与强制职业互斥的职业（不能和强制职业同局出现）；</li>
+     * <li>绑定生成出来的职业（已经随主职业进池，不能再从池子里自然抽到一份）。</li>
+     * </ul>
+     *
+     * <p>与 {@link #removeRoleCount(SRERole, int)} 的区别：后者只是扣名额，
+     * 名额还有剩余时职业仍可被抽中。
+     */
+    public void excludeRole(SRERole role) {
+        if (role == null)
+            return;
+        roleCountMap.put(role.identifier(), 0);
+        roleWeights.removeKey(role);
+    }
 }

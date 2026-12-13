@@ -376,7 +376,7 @@ public final class SREDoorGameMode extends GameMode {
         int modifierCount = (int) ((float) players.size() * HarpyModLoaderConfig.HANDLER.instance().modifierMultiplier);
         SREMurderGameMode.assignModifiers(modifierCount, serverWorld, gameWorldComponent, players);
 
-        Harpymodloader.FORCED_MODDED_ROLE.clear();
+        Harpymodloader.clearAllForcedRoles();
         Harpymodloader.FORCED_MODDED_MODIFIER.clear();
         broadcastStateToAll(serverWorld, gameWorldComponent);
         Component summary = Component.translatable(

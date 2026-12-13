@@ -256,7 +256,7 @@ public class SREHideAndSeekGameMode extends SREMurderGameMode {
             }
         }
         // 分配修饰符（修饰符放在职业分配后）
-        Harpymodloader.FORCED_MODDED_ROLE.clear();
+        Harpymodloader.clearAllForcedRoles();
         FactionCardForcing.settleRound(serverWorld);
     }
 

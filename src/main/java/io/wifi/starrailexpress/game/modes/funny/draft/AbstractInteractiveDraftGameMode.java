@@ -5,6 +5,7 @@ import io.wifi.starrailexpress.SREConfig;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.backpack.FactionCardForcing;
+import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.cca.SREGameTimeComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREPlayerMoodComponent;
@@ -31,6 +32,7 @@ import org.agmas.harpymodloader.commands.RoleCountManager;
 import org.agmas.harpymodloader.config.HarpyModLoaderConfig;
 import org.agmas.harpymodloader.events.ModdedRoleAssigned;
 import org.agmas.harpymodloader.modded_murder.ForceTeamInfo.ForceTeamType;
+import org.agmas.harpymodloader.modded_murder.ForcedRolePlanner;
 import org.agmas.harpymodloader.modded_murder.PlayerRoleWeightManager;
 import org.agmas.harpymodloader.modded_murder.RoleAssignmentPool;
 import org.agmas.noellesroles.init.ModEffects;
@@ -130,24 +132,29 @@ public abstract class AbstractInteractiveDraftGameMode extends SREMurderGameMode
         }
 
         List<RoleInstance> result = new ArrayList<>();
-        int forceRoleCount = 0;
-        List<SRERole> forcedRoles = new ArrayList<>();
+        // 强制职业解析：展开绑定生成链、按真实占位扣减名额、safe 模式校验
+        Map<UUID, SRERole> applicableForcedRoles = new LinkedHashMap<>();
         for (var entry : Harpymodloader.FORCED_MODDED_ROLE.entrySet()) {
             if (players.stream().noneMatch(p -> p.getUUID().equals(entry.getKey())))
                 continue;
             SRERole role = entry.getValue();
             if (role == null)
                 continue;
-            result.add(new RoleInstance(UUID.randomUUID(), role));
-            forcedRoles.add(role);
-            forceRoleCount++;
-            switch (role.getRoleType()) {
-                case 2, 3 -> neutralsCount--;
-                case 4 -> killerCount--;
-                case 5 -> vigilanteCount--;
-                default -> {}
-            }
+            applicableForcedRoles.put(entry.getKey(), role);
         }
+        AreasWorldComponent areas = AreasWorldComponent.KEY.get(world);
+        ForcedRolePlanner.ForcedSet forcedSet = ForcedRolePlanner.resolve(applicableForcedRoles,
+                areas != null ? areas.mapName : null,
+                areas != null ? areas.areasSettings : null,
+                totalPlayers);
+        for (var entry : forcedSet.applied().entrySet()) {
+            result.add(new RoleInstance(UUID.randomUUID(), entry.getValue()));
+        }
+        // 强制职业占用的名额：迪奥占 2 位、教父占 3 位、迷失杀手不占位
+        int forceRoleCount = forcedSet.memberCount();
+        killerCount -= forcedSet.killerSlots();
+        vigilanteCount -= forcedSet.vigilanteSlots();
+        neutralsCount -= forcedSet.neutralSlots();
         killerCount = Math.max(0, killerCount);
         vigilanteCount = Math.max(0, vigilanteCount);
         neutralsCount = Math.max(0, neutralsCount);
@@ -156,7 +163,7 @@ public abstract class AbstractInteractiveDraftGameMode extends SREMurderGameMode
                 SREMurderGameMode.getAllRoles(
                         killerCount, vigilanteCount, neutralsCount,
                         totalPlayers, forceRoleCount,
-                        killerPool, neutralsPool, vigilantePool, civilianPool, true, forcedRoles),
+                        killerPool, neutralsPool, vigilantePool, civilianPool, true, forcedSet),
                 banned,
                 r -> DraftRoleConstraints.isAllowedByMapAndLobby(r, world, totalPlayers));
         for (RoleInstance inst : generated) {
@@ -264,7 +271,7 @@ public abstract class AbstractInteractiveDraftGameMode extends SREMurderGameMode
         });
         OnGameTrueStarted.EVENT.invoker().onGameTrueStarted(world);
         SREGameTimeComponent.KEY.get(world).setTimeFrozen(false);
-        Harpymodloader.FORCED_MODDED_ROLE.clear();
+        Harpymodloader.clearAllForcedRoles();
         Harpymodloader.FORCED_MODDED_MODIFIER.clear();
         FactionCardForcing.settleRound(world);
     }
