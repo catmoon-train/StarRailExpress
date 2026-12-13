@@ -2962,7 +2962,8 @@ public class ModRoles {
             new org.agmas.noellesroles.game.roles.innocence.chalk_master.ChalkMasterRole(CHALK_MASTER_ID))
             .setRoleData(org.agmas.noellesroles.role_data.innocence.ChalkMasterRoleData::new)
             .setCanSeeCoin(true)
-            .setDefaultMax(1);
+            .setDefaultMax(1)
+            .setDefaultEnableChance(4500);
 
     // 杀手阵营角色
     /**
@@ -3774,7 +3775,8 @@ public class ModRoles {
 
     public static SRERole SCATTERER = TMMRoles.registerRole(
             new org.agmas.noellesroles.game.roles.killer.scatterer.ScattererRole(SCATTERER_ID))
-            .setRoleData(ScattererRoleData::new).setCanSeeCoin(true).setDefaultMax(1);
+            .setRoleData(ScattererRoleData::new).setCanSeeCoin(true).setDefaultMax(1)
+            .setDefaultEnableChance(4000);
 
     public static SRERole NAVIGATOR = TMMRoles.registerRole(
             new org.agmas.noellesroles.game.roles.killer.navigator.NavigatorRole(NAVIGATOR_ID))
@@ -4123,6 +4125,7 @@ public class ModRoles {
             .setCanBeRandomedByOtherRoles(false)
             .setDefaultMax(1)
             .setDefaultEnableNeededPlayerCount(18)
+            .setDefaultEnableChance(3000)
             .setAddedVersion("4.5")
             .addFlag("player_voted")
             .setCustomMoodFlag("noellesroles:hud/mood_director");
