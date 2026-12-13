@@ -95,88 +95,87 @@ public final class SettlementStageRenderer {
         switch (s) {
             case BLADE -> {
                 float wind = (float) (SettlementPresentation.smooth(local / 10) * (1 - SettlementPresentation.smooth((local - 14) / 3)));
-                float slash = (float) SettlementPresentation.easeOut((local - 15) / 5);
-                float sheathe = (float) SettlementPresentation.smooth((local - 36) / 22);
-                model.body.yRot = -.52f * wind + (-.52f * (1 - slash) + .36f * slash) * (1 - wind) * (1 - sheathe * .45f);
-                model.body.xRot = .18f * wind + .05f * slash * (1 - sheathe) + breath * .022f;
-                model.head.yRot = .36f * entrance - .18f * slash * (1 - sheathe) + sway * .05f;
-                model.head.xRot = .10f * wind - .06f * slash + breath * .02f;
-                model.rightArm.xRot = .55f * wind + (-1.92f * slash * (1 - sheathe * .42f)) + breath * .05f;
-                model.rightArm.yRot = -.22f * slash - .25f * sheathe;
-                model.rightArm.zRot = .42f * slash * (1 - sheathe * .35f);
-                model.leftArm.xRot = .32f * slash - .22f * sheathe + breath * .025f;
-                model.leftArm.zRot = -.26f * entrance;
-                model.leftLeg.xRot = .20f * entrance;
-                model.rightLeg.xRot = -.22f * entrance;
+                float slash = (float) SettlementPresentation.easeOut((local - 15) / 6);
+                float guard = (float) SettlementPresentation.smooth((local - 36) / 22);
+                model.body.yRot = -.36f * wind + (-.36f * (1 - slash) + .24f * slash) * (1 - wind) * (1 - guard * .4f);
+                model.body.xRot = .10f * wind + .04f * slash * (1 - guard) + breath * .018f;
+                model.head.yRot = .28f * entrance - .12f * slash * (1 - guard) + sway * .035f;
+                model.head.xRot = .06f * wind - .03f * slash + breath * .016f;
+                model.rightArm.xRot = .34f * wind + (-1.12f * slash * (1 - guard * .18f)) + breath * .035f;
+                model.rightArm.yRot = -.34f * slash - .14f * guard;
+                model.rightArm.zRot = .26f * slash * (1 - guard * .25f);
+                model.leftArm.xRot = .20f * slash - .18f * guard + breath * .02f;
+                model.leftArm.zRot = -.18f * entrance;
+                model.leftLeg.xRot = .14f * entrance;
+                model.rightLeg.xRot = -.15f * entrance;
             }
             case GUN -> {
                 float draw = (float) SettlementPresentation.easeOut(local / 14);
                 float recoil = (float) SettlementPresentation.pulse(local, 15, 9);
-                model.body.yRot = -.32f * draw + sway * .03f;
-                model.body.xRot = -.09f * recoil + breath * .02f;
-                model.head.yRot = .28f * draw + sway * .04f;
-                model.head.xRot = -.07f * recoil + breath * .022f;
-                model.head.zRot = -.05f * draw;
-                model.rightArm.xRot = -1.48f * draw - .42f * recoil + breath * .04f;
-                model.rightArm.yRot = -.24f * draw;
-                model.rightArm.zRot = .12f * recoil;
-                model.leftArm.xRot = -.42f * draw + breath * .025f;
-                model.leftArm.zRot = -.28f * draw;
-                model.leftLeg.xRot = .14f * draw;
-                model.rightLeg.xRot = -.16f * draw;
+                float relax = (float) SettlementPresentation.smooth((local - 46) / 24);
+                model.body.yRot = -.26f * draw + sway * .025f;
+                model.body.xRot = -.06f * recoil + breath * .016f;
+                model.head.yRot = .24f * draw + sway * .03f;
+                model.head.xRot = -.04f * recoil + breath * .018f;
+                model.rightArm.xRot = (-1.34f + .26f * relax) * draw - .22f * recoil + breath * .03f;
+                model.rightArm.yRot = -.20f * draw;
+                model.rightArm.zRot = .08f * recoil;
+                model.leftArm.xRot = -.30f * draw + breath * .02f;
+                model.leftArm.zRot = -.20f * draw;
+                model.leftLeg.xRot = .10f * draw;
+                model.rightLeg.xRot = -.12f * draw;
             }
             case THROWABLE -> {
                 double tossAngle = SettlementPresentation.clamp(local / 20, 0, 1) * Math.PI;
                 float toss = (float) Math.sin(tossAngle);
                 float settle = (float) SettlementPresentation.smooth((local - 20) / 14);
-                float juggle = (float) Math.sin(Math.max(0, local - 22) * .15) * .12f * (float) (1 - SettlementPresentation.smooth((local - 64) / 36));
-                model.body.yRot = -.24f * entrance + sway * .04f;
-                model.body.zRot = -.05f * toss;
-                model.head.yRot = .20f * entrance + sway * .05f;
-                model.head.zRot = .08f * settle;
-                model.rightArm.xRot = (-1.10f * entrance - 1.32f * toss) * (1 - settle * .45f) + juggle;
-                model.rightArm.yRot = -.22f * settle;
-                model.rightArm.zRot = .18f * entrance;
-                model.leftArm.xRot = .28f * entrance + breath * .02f;
-                model.leftArm.zRot = -.22f * entrance;
-                model.leftLeg.xRot = .10f * entrance;
-                model.rightLeg.xRot = -.12f * entrance;
+                float pulse = (float) Math.sin(Math.max(0, local - 22) * .12) * .06f * (float) (1 - SettlementPresentation.smooth((local - 64) / 36));
+                model.body.yRot = -.20f * entrance + sway * .03f;
+                model.head.yRot = .18f * entrance + sway * .035f;
+                model.head.zRot = .05f * settle;
+                model.rightArm.xRot = (-.78f * entrance - .52f * toss) * (1 - settle * .15f) + pulse;
+                model.rightArm.yRot = -.18f * settle;
+                model.rightArm.zRot = .14f * entrance;
+                model.leftArm.xRot = .18f * entrance + breath * .018f;
+                model.leftArm.zRot = -.18f * entrance;
+                model.leftLeg.xRot = .08f * entrance;
+                model.rightLeg.xRot = -.10f * entrance;
             }
             case ARCANE -> {
                 float gather = (float) (SettlementPresentation.smooth(local / 12) * (1 - SettlementPresentation.smooth((local - 16) / 4)));
                 float unfold = (float) SettlementPresentation.easeOut((local - 16) / 14);
-                float hover = (float) Math.sin(local * .09) * .06f;
-                model.body.yRot = -.18f * entrance + sway * .04f;
-                model.body.xRot = .12f * gather - .06f * unfold + breath * .02f;
-                model.head.yRot = .16f * entrance + sway * .04f;
-                model.head.xRot = .12f * gather - .15f * unfold + breath * .025f;
-                model.rightArm.xRot = -.95f * gather - 1.72f * unfold + hover;
-                model.rightArm.zRot = -.32f * gather + .52f * unfold;
-                model.leftArm.xRot = -.95f * gather - 1.32f * unfold - hover;
-                model.leftArm.zRot = .32f * gather - .48f * unfold;
-                model.leftLeg.xRot = .08f * unfold;
-                model.rightLeg.xRot = -.10f * unfold;
+                float hover = (float) Math.sin(local * .08) * .04f;
+                model.body.yRot = -.16f * entrance + sway * .03f;
+                model.body.xRot = .08f * gather - .03f * unfold + breath * .016f;
+                model.head.yRot = .14f * entrance + sway * .03f;
+                model.head.xRot = .08f * gather - .05f * unfold + breath * .018f;
+                model.rightArm.xRot = -.75f * gather - 1.06f * unfold + hover;
+                model.rightArm.zRot = -.22f * gather + .34f * unfold;
+                model.leftArm.xRot = -.72f * gather - .86f * unfold - hover;
+                model.leftArm.zRot = .22f * gather - .30f * unfold;
+                model.leftLeg.xRot = .06f * unfold;
+                model.rightLeg.xRot = -.08f * unfold;
             }
             case HEROIC -> {
-                float salute = (float) (SettlementPresentation.smooth((local - 10) / 8) * (1 - SettlementPresentation.smooth((local - 48) / 16)));
-                model.body.yRot = -.22f * entrance + sway * .035f;
-                model.body.xRot = .03f * salute + breath * .02f;
-                model.head.yRot = .18f * entrance + sway * .04f;
-                model.head.xRot = -.04f + .08f * salute + breath * .02f;
-                model.rightArm.xRot = -.22f * entrance - 1.90f * salute + breath * .04f;
-                model.rightArm.zRot = .12f + .26f * salute;
-                model.rightArm.yRot = -.14f * salute;
-                model.leftArm.xRot = -.38f * entrance + breath * .025f;
-                model.leftArm.zRot = -.28f * entrance;
-                model.leftLeg.xRot = .12f * entrance;
-                model.rightLeg.xRot = -.14f * entrance;
+                float salute = (float) (SettlementPresentation.smooth((local - 10) / 8) * (1 - SettlementPresentation.smooth((local - 46) / 16)));
+                model.body.yRot = -.20f * entrance + sway * .025f;
+                model.body.xRot = .02f * salute + breath * .016f;
+                model.head.yRot = .16f * entrance + sway * .03f;
+                model.head.xRot = -.02f + .05f * salute + breath * .016f;
+                model.rightArm.xRot = -.34f * entrance - .96f * salute + breath * .03f;
+                model.rightArm.zRot = .10f + .18f * salute;
+                model.rightArm.yRot = -.12f * salute;
+                model.leftArm.xRot = -.28f * entrance + breath * .02f;
+                model.leftArm.zRot = -.22f * entrance;
+                model.leftLeg.xRot = .09f * entrance;
+                model.rightLeg.xRot = -.11f * entrance;
             }
         }
         model.hat.copyFrom(model.head);model.jacket.copyFrom(model.body);
         model.leftSleeve.copyFrom(model.leftArm);model.rightSleeve.copyFrom(model.rightArm);
         model.leftPants.copyFrom(model.leftLeg);model.rightPants.copyFrom(model.rightLeg);
         pose.pushPose();
-        double turnDeg = 22 - 34 * SettlementPresentation.easeOut(local / 18) + Math.sin(local * 0.045) * 4.5;
+        double turnDeg = 18 - 28 * SettlementPresentation.easeOut(local / 18) + Math.sin(local * 0.04) * 2.5;
         pose.mulPose(Axis.YP.rotationDegrees((float) turnDeg));
         pose.scale(-1,-1,1);pose.translate(0,-1.501,0);
         renderActor(pose,buffer,model,actor,skin,0xFFFFFFFF,true,0,false,portraitItem);
@@ -269,8 +268,8 @@ public final class SettlementStageRenderer {
             if(actor.fact.winner() && time<SettlementPresentation.ENTRANCE_END+18) {
                 float alpha=(float)(1-SettlementClient.smooth((time-SettlementPresentation.ENTRANCE_END-2)/16));
                 VertexConsumer lines = buffer.getBuffer(RenderType.lines());
-                line(pose, lines, x - .22, y + 1.45, z, x - .4, 12.8, z, .92f, .78f, .46f, alpha);
-                line(pose, lines, x + .22, y + 1.45, z, x + .4, 12.8, z, .92f, .78f, .46f, alpha);
+                line(pose, lines, x - .22, y + 1.45, z, x - .32, 3.85, z, .92f, .78f, .46f, alpha);
+                line(pose, lines, x + .22, y + 1.45, z, x + .32, 3.85, z, .92f, .78f, .46f, alpha);
             }
             // 皮肤专属的获胜者特效（本体不区分是哪款皮肤）
             if (settlementSkin != null && actor.fact.winner()) {

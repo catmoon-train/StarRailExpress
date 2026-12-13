@@ -253,5 +253,7 @@
   "sre.reload.custom_blocks.name": "重载自定义方块",
   "sre.reload.custom_blocks.desc": "只重载自定义方块配置并同步给客户端。",
   "sre.reload.name": "一键重载自定义内容",
-  "sre.reload.desc": "不带子命令时重载全部自定义内容（列车物品 / 方块 / 职业 / 修饰符）；也可以只重载其中一类。"
+  "sre.reload.desc": "不带子命令时重载全部自定义内容（列车物品 / 方块 / 职业 / 修饰符）；也可以只重载其中一类。",
+  "sre_commands.biohazard.name": "生化狂潮管理指令",
+  "sre_commands.biohazard.desc": "查看生化对局状态、发放进化三选一、强制触发列车危机、增加怒气或发放专用枪械。"
 }

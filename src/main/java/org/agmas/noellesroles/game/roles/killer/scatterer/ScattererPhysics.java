@@ -15,6 +15,29 @@ public final class ScattererPhysics {
         return 1.0F / (float) Math.sqrt(1.0F + clamped);
     }
 
+    /** 三次 Hermite 曲线相对原版线性插值的补偿偏移，骤停/折返或传送时退化为零。 */
+    public static Vec3 hermiteRenderDelta(Vec3 prevStep, Vec3 curStep, float partial) {
+        if (prevStep == null || curStep == null) return Vec3.ZERO;
+        double prevSq = prevStep.lengthSqr();
+        double curSq = curStep.lengthSqr();
+        if ((prevSq < 1e-10 && curSq < 1e-10) || prevSq > 2.25 || curSq > 2.25) return Vec3.ZERO;
+        if (prevStep.dot(curStep) <= 0.0) return Vec3.ZERO;
+        double t = Mth.clamp(partial, 0.0, 1.0);
+        double weight = 0.5 * t * (1.0 - t) * (1.0 - t);
+        return prevStep.subtract(curStep).scale(weight);
+    }
+
+    /** 帧率无关的指数平滑追赶；越过阈值直接瞬移对齐。 */
+    public static Vec3 smoothFollow(Vec3 current, Vec3 target, double dtSeconds, double responsiveness, double snapDistSq) {
+        if (target == null) return current;
+        if (current == null || current.distanceToSqr(target) > snapDistSq) return target;
+        double dt = Mth.clamp(dtSeconds, 0.0, 0.05);
+        if (dt <= 0.0) return current;
+        double alpha = 1.0 - Math.exp(-responsiveness * dt);
+        Vec3 next = current.lerp(target, alpha);
+        return next.distanceToSqr(target) < 1e-9 ? target : next;
+    }
+
     /** 零 GC 3D 弹簧阻尼质点：用于体素团质心惯性滞后与呼吸弹跳。 */
     public static final class SpringState {
         public float x, y, z;

@@ -29,6 +29,7 @@ public final class BiohazardIntroService {
     public static final ResourceLocation FX_PLASMA_ARC = Noellesroles.id("bio_plasma_arc");
     public static final ResourceLocation FX_FROST_BURST = Noellesroles.id("bio_frost_burst");
     public static final ResourceLocation FX_SONIC_SCREECH = Noellesroles.id("bio_sonic_screech");
+    public static final ResourceLocation FX_EXECUTION_FINISHER = Noellesroles.id("bio_execution_finisher");
 
     private BiohazardIntroService() {}
 
@@ -63,10 +64,16 @@ public final class BiohazardIntroService {
     }
 
     public static void sendHunterAwakening(ServerLevel level, ServerPlayer hunter, List<ServerPlayer> allPlayers) {
+        sendHunterAwakening(level, hunter, allPlayers, false);
+    }
+
+    public static void sendHunterAwakening(ServerLevel level, ServerPlayer hunter, List<ServerPlayer> allPlayers, boolean commando) {
         ParticleFx.sendCustom(level, FX_HUNTER_WAVE, hunter.position(), 40, 3.2F, 1.0F);
+        byte cue = commando
+                ? BiohazardPayloads.BioIntroCueS2CPayload.CUE_COMMANDO_AWAKEN
+                : BiohazardPayloads.BioIntroCueS2CPayload.CUE_HUNTER_AWAKEN;
         for (ServerPlayer p : allPlayers) {
-            ServerPlayNetworking.send(p, new BiohazardPayloads.BioIntroCueS2CPayload(
-                    BiohazardPayloads.BioIntroCueS2CPayload.CUE_HUNTER_AWAKEN, 60));
+            ServerPlayNetworking.send(p, new BiohazardPayloads.BioIntroCueS2CPayload(cue, 60));
         }
     }
 

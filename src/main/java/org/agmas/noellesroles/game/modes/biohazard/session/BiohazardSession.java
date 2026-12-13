@@ -89,6 +89,9 @@ public final class BiohazardSession {
         public long lastRegenShieldTick = 0L;
         public long lastTrapGrantTick = 0L;
         public int maxShields = 0;
+        public int maxVirtualHp = BiohazardRules.BASE_VIRTUAL_HP;
+        public long lastMonsterHurtSfxTick = 0L;
+        public int damageMilestoneCarry = 0;
         public int roundKills = 0;
         public int roundInfections = 0;
         public boolean freeRerollUsed = false;
@@ -109,6 +112,11 @@ public final class BiohazardSession {
         public final Map<UUID, Integer> damageByAttacker = new HashMap<>();
         public final Map<UUID, Long> damageTickByAttacker = new HashMap<>();
         public final Map<UUID, Long> recentShooterTick = new HashMap<>();
+        public String playerName = "";
+        public int totalDamageDealt = 0;
+        public int totalShieldsBroken = 0;
+        public int permExecutions = 0;
+        public int objectivesClaimed = 0;
     }
 
     private static final List<String> SAFE_MODIFIER_PATHS = List.of(
@@ -270,6 +278,7 @@ public final class BiohazardSession {
             PlayerState st = new PlayerState();
             st.faction = BioFaction.HUMAN;
             st.maxShields = 0;
+            st.playerName = sp.getScoreboardName();
             states.put(sp.getUUID(), st);
             gameComp.addRole(sp, BiohazardRoles.BIO_HUMAN, false);
         }
@@ -414,8 +423,13 @@ public final class BiohazardSession {
             lastIncomeTick = now;
             for (ServerPlayer sp : level.players()) {
                 if (!GameUtils.isPlayerAliveAndSurvival(sp)) continue;
-                int bonus = hasCard(sp.getUUID(), BiohazardCardId.H_ACCOUNTANT_DIVIDEND) ? 35 : 0;
-                SREPlayerShopComponent.KEY.get(sp).addToBalance(BiohazardRules.PASSIVE_INCOME_GOLD + bonus);
+                PlayerState pst = states.get(sp.getUUID());
+                if (pst == null) continue;
+                int base = pst.faction.isInfected()
+                        ? BiohazardRules.INFECTED_PASSIVE_INCOME_GOLD
+                        : BiohazardRules.HUMAN_PASSIVE_INCOME_GOLD;
+                int bonus = (!pst.faction.isInfected() && hasCard(sp.getUUID(), BiohazardCardId.H_ACCOUNTANT_DIVIDEND)) ? 16 : 0;
+                SREPlayerShopComponent.KEY.get(sp).addToBalance(base + bonus);
             }
         }
 
@@ -472,11 +486,11 @@ public final class BiohazardSession {
 
             if (!GameUtils.isPlayerAliveAndSurvival(sp)) continue;
 
-            // 厚皮再生角质：脱战 6s 后每 3s 回复 1 盾（+20 虚拟血量）
+            // 厚皮再生角质：脱战 6s 后每 3s 回复 20 点虚拟生命值
             if (st.faction.isInfected() && hasCard(sp.getUUID(), BiohazardCardId.Z_THICK_CARAPACE)
                     && now - st.lastHurtTick >= 120L && now - st.lastRegenShieldTick >= 60L) {
                 st.lastRegenShieldTick = now;
-                restoreInfectedShields(sp, 1);
+                healInfectedHp(sp, 20);
             }
 
             // 设陷者电磁绊雷：每 35s 获 1 枚震撼弹
@@ -522,9 +536,8 @@ public final class BiohazardSession {
             for (ServerPlayer sp : level.players()) {
                 PlayerState pst = states.get(sp.getUUID());
                 if (pst != null && !pst.permanentlyDead && pst.faction.isInfected() && GameUtils.isPlayerAliveAndSurvival(sp)) {
-                    restoreInfectedShields(sp, 2);
+                    boostInfectedMaxAndHealHp(sp, 40, 80, 120);
                     addRage(sp, 30);
-                    grantCarapaceShields(sp, 2, 12 * 20);
                 }
             }
             for (ServerPlayer sp : level.players()) {
@@ -649,7 +662,9 @@ public final class BiohazardSession {
             }
         }
         syncVirtualHealthAndShields(player, shields, true);
-        BiohazardIntroService.sendHunterAwakening(level, player, level.players());
+        BiohazardIntroService.sendHunterAwakening(level, player, level.players(), awakenCommando);
+        broadcastTacticalCue(level, BiohazardPayloads.BioTacticalCueS2CPayload.KIND_FEED_AWAKEN,
+                awakenCommando ? 1 : 0, player.getScoreboardName(), "");
         level.playSound(null, player.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 1.0F, 1.15F);
         syncAllPlayers(level);
         return true;
@@ -667,10 +682,15 @@ public final class BiohazardSession {
         st.permanentlyDead = false;
 
         SRERole role = terminator ? BiohazardRoles.BIO_TERMINATOR : BiohazardRoles.BIO_INFECTED;
-        int shields = ((org.agmas.noellesroles.game.modes.biohazard.role.BiohazardBaseRole) role).baseShieldLayers(totalPlayers);
-        if (st.ownedCards.contains(BiohazardCardId.Z_THICK_CARAPACE)) shields += 4;
-        if (st.ownedCards.contains(BiohazardCardId.Z_CRIMSON_AURA)) shields += 5;
-        st.maxShields = shields;
+        int baseHp = terminator ? BiohazardRules.terminatorBaseHp(totalPlayers) : BiohazardRules.infectedBaseHp(totalPlayers);
+        if (st.ownedCards.contains(BiohazardCardId.Z_THICK_CARAPACE)) baseHp += 80;
+        if (st.ownedCards.contains(BiohazardCardId.Z_CRIMSON_AURA)) baseHp += 100;
+        if (hasSynergy(player.getUUID(), BiohazardSynergy.MUTATION)) {
+            st.mutationSynergyGranted = true;
+            baseHp += 60;
+        }
+        st.maxShields = 0;
+        st.maxVirtualHp = baseHp;
 
         gameComp.addRole(player, role, true);
         ModdedRoleAssigned.EVENT.invoker().assignModdedRole(player, role);
@@ -681,7 +701,7 @@ public final class BiohazardSession {
         if (role instanceof org.agmas.noellesroles.game.modes.biohazard.role.BiohazardBaseRole br) {
             br.applyAppearance(player);
         }
-        syncVirtualHealthAndShields(player, shields, true);
+        syncInfectedVirtualHealth(player, baseHp, true);
     }
 
     public void beginCocoonInfection(ServerLevel level, ServerPlayer victim, @Nullable ServerPlayer attacker) {
@@ -721,11 +741,13 @@ public final class BiohazardSession {
                 ast.roundInfections++;
                 addRage(attacker, 35);
             }
+            broadcastTacticalCue(level, BiohazardPayloads.BioTacticalCueS2CPayload.KIND_FEED_INFECT,
+                    0, attacker.getScoreboardName(), victim.getScoreboardName());
             if (hasCard(attacker.getUUID(), BiohazardCardId.Z_CRIMSON_AURA)) {
                 for (ServerPlayer ally : level.players()) {
                     if (GameUtils.isPlayerAliveAndSurvival(ally) && factionOf(ally.getUUID()).isInfected()
                             && ally.distanceToSqr(attacker) <= 6.0D * 6.0D) {
-                        grantCarapaceShields(ally, 2, 12 * 20);
+                        boostInfectedMaxAndHealHp(ally, 30, 50, 120);
                     }
                 }
             }
@@ -758,6 +780,9 @@ public final class BiohazardSession {
             respawnTicks = Math.max(40, respawnTicks / 2);
         }
         st.respawnAtTick = level.getGameTime() + respawnTicks;
+        ParticleFx.sendCustom(level, BiohazardIntroService.FX_EXECUTION_FINISHER,
+                victim.position().add(0.0D, 0.85D, 0.0D), 18, 0.0F);
+        level.playSound(null, victim.blockPosition(), SoundEvents.HUSK_DEATH, SoundSource.PLAYERS, 0.85F, 0.76F);
         victim.setGameMode(GameType.SPECTATOR);
         GameUtils.normalizeSpectatorFlightAbilities(victim);
         victim.displayClientMessage(Component.translatable("message.noellesroles.biohazard.respawn_wait",
@@ -777,6 +802,8 @@ public final class BiohazardSession {
             SREPlayerShopComponent.KEY.get(killer).addToBalance(BiohazardRules.HUMAN_GUN_KILL_GOLD);
             PlayerState kst = states.get(killer.getUUID());
             if (kst != null) kst.roundKills++;
+            broadcastTacticalCue(level, BiohazardPayloads.BioTacticalCueS2CPayload.KIND_FEED_GUN_KO,
+                    0, killer.getScoreboardName(), victim.getScoreboardName());
         }
         rewardKillContributors(level, victim, st, killer);
         syncAllPlayers(level);
@@ -799,14 +826,24 @@ public final class BiohazardSession {
         }
         st.permanentlyDead = true;
         st.respawnAtTick = 0L;
+        ParticleFx.sendCustom(level, BiohazardIntroService.FX_EXECUTION_FINISHER,
+                victim.position().add(0.0D, 0.90D, 0.0D), 30, 1.0F);
+        level.playSound(null, victim.blockPosition(), SoundEvents.WITHER_BREAK_BLOCK, SoundSource.PLAYERS, 0.78F, 1.18F);
+        level.playSound(null, victim.blockPosition(), TMMSounds.ITEM_KNIFE_STAB, SoundSource.PLAYERS, 1.15F, 0.82F);
+        level.playSound(null, victim.blockPosition(), SoundEvents.WARDEN_DEATH, SoundSource.PLAYERS, 0.62F, 1.28F);
         GameUtils.forceKillPlayer(victim, true, killer, reason);
         if (killer != null) {
             SREPlayerShopComponent.KEY.get(killer).addToBalance(BiohazardRules.HUMAN_MELEE_KILL_GOLD);
             PlayerState kst = states.get(killer.getUUID());
-            if (kst != null) kst.roundKills++;
+            if (kst != null) {
+                kst.roundKills++;
+                kst.permExecutions++;
+            }
             if (hasCard(killer.getUUID(), BiohazardCardId.H_BLADE_MASTER)) {
                 grantHumanShield(killer, 2);
             }
+            broadcastTacticalCue(level, BiohazardPayloads.BioTacticalCueS2CPayload.KIND_FEED_EXEC,
+                    0, killer.getScoreboardName(), victim.getScoreboardName());
         }
         rewardKillContributors(level, victim, st, killer);
         syncAllPlayers(level);
@@ -814,7 +851,7 @@ public final class BiohazardSession {
 
     private void rewardKillContributors(ServerLevel level, ServerPlayer victim, PlayerState vst, @Nullable ServerPlayer killer) {
         long now = level.getGameTime();
-        if (killer != null && (vst.terminator || vst.roundInfections >= 2)) {
+        if (killer != null && (vst.terminator || vst.roundInfections >= 3)) {
             SREPlayerShopComponent.KEY.get(killer).addToBalance(BiohazardRules.SHUTDOWN_BOUNTY_GOLD);
             killer.displayClientMessage(Component.translatable("message.noellesroles.biohazard.shutdown_bounty",
                     BiohazardRules.SHUTDOWN_BOUNTY_GOLD).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), true);
@@ -822,7 +859,7 @@ public final class BiohazardSession {
         for (var entry : vst.damageByAttacker.entrySet()) {
             UUID aid = entry.getKey();
             if (killer != null && aid.equals(killer.getUUID())) continue;
-            if (entry.getValue() < 15) continue;
+            if (entry.getValue() < 30) continue;
             if (now - vst.damageTickByAttacker.getOrDefault(aid, 0L) > 200L) continue;
             ServerPlayer ally = level.getServer().getPlayerList().getPlayer(aid);
             if (ally == null || !GameUtils.isPlayerAliveAndSurvival(ally) || !factionOf(aid).isHumanAligned()) continue;
@@ -845,6 +882,8 @@ public final class BiohazardSession {
             SREPlayerShopComponent.KEY.get(killer).addToBalance(BiohazardRules.INFECTED_KILL_HUNTER_GOLD);
             PlayerState kst = states.get(killer.getUUID());
             if (kst != null) kst.roundKills++;
+            broadcastTacticalCue(level, BiohazardPayloads.BioTacticalCueS2CPayload.KIND_FEED_INFECT,
+                    1, killer.getScoreboardName(), victim.getScoreboardName());
         }
         syncAllPlayers(level);
     }
@@ -852,10 +891,10 @@ public final class BiohazardSession {
     private void respawnInfected(ServerLevel level, ServerPlayer player, PlayerState st) {
         Vec3 spawn = resolveTacticalInfectedSpawn(level);
         GameUtils.revivePlayer(player, spawn.x, spawn.y, spawn.z);
-        syncVirtualHealthAndShields(player, st.maxShields, true);
+        syncInfectedVirtualHealth(player, st.maxVirtualHp, true);
         st.spawnProtectUntilTick = level.getGameTime() + BiohazardRules.INFECTED_SPAWN_PROTECT_TICKS;
         if (hasCard(player.getUUID(), BiohazardCardId.Z_SPLIT_MITOSIS)) {
-            grantCarapaceShields(player, 3, 15 * 20);
+            boostInfectedMaxAndHealHp(player, 40, 60, 120);
             addRage(player, 35);
         }
         int sprintTicks = hasCard(player.getUUID(), BiohazardCardId.Z_PHANTOM_STALK)
@@ -940,22 +979,91 @@ public final class BiohazardSession {
                 && SREArmorPlayerComponent.KEY.get(player).getArmor() < cap;
     }
 
-    public void restoreInfectedShields(ServerPlayer player, int layers) {
+    public boolean canRestoreHeroShields(ServerPlayer player) {
         PlayerState st = states.get(player.getUUID());
-        if (st == null || !st.faction.isInfected()) return;
+        return st != null && st.faction == BioFaction.GHOST_HUNTER
+                && SREArmorPlayerComponent.KEY.get(player).getArmor() < st.maxShields;
+    }
+
+    public boolean restoreHeroShields(ServerPlayer player, int layers) {
+        PlayerState st = states.get(player.getUUID());
+        if (st == null || st.faction != BioFaction.GHOST_HUNTER) return false;
         SREArmorPlayerComponent armor = SREArmorPlayerComponent.KEY.get(player);
         int cur = armor.getArmor();
+        if (cur >= st.maxShields) return false;
         int next = Math.min(st.maxShields, cur + layers);
-        if (next > cur) {
-            int addedHp = (next - cur) * BiohazardRules.VIRTUAL_HP_PER_SHIELD;
-            syncVirtualHealthAndShields(player, next, false);
-            DreamHealthComponent.KEY.get(player).restore(addedHp);
+        int addedHp = (next - cur) * BiohazardRules.VIRTUAL_HP_PER_SHIELD;
+        syncVirtualHealthAndShields(player, next, false);
+        DreamHealthComponent.KEY.get(player).restore(addedHp);
+        return true;
+    }
+
+    public void syncInfectedVirtualHealth(ServerPlayer player, int maxHp, boolean refill) {
+        PlayerState st = states.get(player.getUUID());
+        int clampedMax = Math.max(BiohazardRules.BASE_VIRTUAL_HP, maxHp);
+        if (st != null) {
+            st.maxShields = 0;
+            st.maxVirtualHp = clampedMax;
         }
+        SREArmorPlayerComponent armor = SREArmorPlayerComponent.KEY.get(player);
+        if (armor.getAllArmorCount() > 0) {
+            armor.clear();
+        }
+        DreamHealthComponent hp = DreamHealthComponent.KEY.get(player);
+        hp.setBonusMaxHealth(clampedMax - BiohazardRules.BASE_VIRTUAL_HP);
+        if (refill) {
+            hp.setHealth(hp.effectiveMaxHealth());
+        } else if (hp.currentHealth() > hp.effectiveMaxHealth()) {
+            hp.setHealth(hp.effectiveMaxHealth());
+        } else {
+            hp.sync();
+        }
+    }
+
+    public void healInfectedHp(ServerPlayer player, int amount) {
+        PlayerState st = states.get(player.getUUID());
+        if (st == null || !st.faction.isInfected() || amount <= 0) return;
+        SREArmorPlayerComponent armor = SREArmorPlayerComponent.KEY.get(player);
+        if (armor.getAllArmorCount() > 0) {
+            armor.clear();
+        }
+        DreamHealthComponent hp = DreamHealthComponent.KEY.get(player);
+        int targetMax = Math.max(BiohazardRules.BASE_VIRTUAL_HP, st.maxVirtualHp);
+        if (hp.effectiveMaxHealth() != targetMax) {
+            hp.setBonusMaxHealth(targetMax - BiohazardRules.BASE_VIRTUAL_HP);
+        }
+        if (!hp.restore(amount)) {
+            hp.sync();
+        }
+    }
+
+    public void boostInfectedMaxAndHealHp(ServerPlayer player, int bonusMaxHp, int healAmount, int maxExtraOverBase) {
+        PlayerState st = states.get(player.getUUID());
+        if (st == null || !st.faction.isInfected()) return;
+        int baseRoleHp = st.terminator
+                ? BiohazardRules.terminatorBaseHp(totalPlayers)
+                : (st.evolved ? BiohazardRules.bruteBaseHp(totalPlayers) : BiohazardRules.infectedBaseHp(totalPlayers));
+        if (hasCard(player.getUUID(), BiohazardCardId.Z_THICK_CARAPACE)) baseRoleHp += 80;
+        if (hasCard(player.getUUID(), BiohazardCardId.Z_CRIMSON_AURA)) baseRoleHp += 100;
+        if (st.mutationSynergyGranted) baseRoleHp += 60;
+        int cap = baseRoleHp + Math.max(0, maxExtraOverBase);
+        int nextMax = Math.min(cap, Math.max(st.maxVirtualHp, baseRoleHp) + Math.max(0, bonusMaxHp));
+        syncInfectedVirtualHealth(player, nextMax, false);
+        healInfectedHp(player, healAmount);
+    }
+
+    public void restoreInfectedShields(ServerPlayer player, int layers) {
+        if (layers <= 0) return;
+        healInfectedHp(player, layers * BiohazardRules.VIRTUAL_HP_PER_SHIELD);
     }
 
     public void grantCarapaceShields(ServerPlayer player, int layers, int durationTicks) {
         PlayerState st = states.get(player.getUUID());
         if (st == null) return;
+        if (st.faction.isInfected()) {
+            boostInfectedMaxAndHealHp(player, layers * 10, layers * BiohazardRules.VIRTUAL_HP_PER_SHIELD, 120);
+            return;
+        }
         SREArmorPlayerComponent armor = SREArmorPlayerComponent.KEY.get(player);
         armor.addTimedArmor(layers, durationTicks, true, false);
         int total = armor.getAllArmorCount();
@@ -971,20 +1079,26 @@ public final class BiohazardSession {
         st.rage = Math.min(100, st.rage + Math.max(0, amount));
         if (st.rage >= 50 && !st.midEvolved) {
             st.midEvolved = true;
-            st.maxShields += 2;
-            restoreInfectedShields(player, 2);
+            syncInfectedVirtualHealth(player, st.maxVirtualHp + 40, false);
+            healInfectedHp(player, 40);
             player.displayClientMessage(Component.translatable("message.noellesroles.biohazard.rage_stage_two")
                     .withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
             player.playNotifySound(SoundEvents.ZOMBIE_INFECT, SoundSource.PLAYERS, 0.9F, 0.8F);
         }
         if (st.rage >= 100) {
             st.evolved = true;
-            st.maxShields = Math.max(st.maxShields, BiohazardRules.bruteBaseShields(totalPlayers));
+            int bruteHp = BiohazardRules.bruteBaseHp(totalPlayers);
+            if (hasCard(player.getUUID(), BiohazardCardId.Z_THICK_CARAPACE)) bruteHp += 80;
+            if (hasCard(player.getUUID(), BiohazardCardId.Z_CRIMSON_AURA)) bruteHp += 100;
+            if (st.mutationSynergyGranted) bruteHp += 60;
+            syncInfectedVirtualHealth(player, Math.max(st.maxVirtualHp, bruteHp), false);
             MorphApi.morphToTexture(player, BioInfectedRole.BRUTE_TEXTURE, false);
-            restoreInfectedShields(player, 3);
+            healInfectedHp(player, 80);
             player.displayClientMessage(Component.translatable("message.noellesroles.biohazard.evolved_brute")
                     .withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD), false);
             player.playNotifySound(SoundEvents.WARDEN_ROAR, SoundSource.PLAYERS, 1.0F, 1.1F);
+            broadcastTacticalCue(player.serverLevel(), BiohazardPayloads.BioTacticalCueS2CPayload.KIND_FEED_EVOLVE,
+                    0, player.getScoreboardName(), "");
         }
     }
 
@@ -1084,20 +1198,20 @@ public final class BiohazardSession {
             }
             case H_BARTENDER_MIXOLOGY -> grantHumanShield(player, 2);
             case Z_THICK_CARAPACE -> {
-                st.maxShields += 4;
-                restoreInfectedShields(player, 4);
+                syncInfectedVirtualHealth(player, st.maxVirtualHp + 80, false);
+                healInfectedHp(player, 80);
             }
             case Z_CRIMSON_AURA -> {
-                st.maxShields += 5;
-                restoreInfectedShields(player, 5);
+                syncInfectedVirtualHealth(player, st.maxVirtualHp + 100, false);
+                healInfectedHp(player, 100);
             }
             default -> {}
         }
         if (!st.mutationSynergyGranted && st.faction.isInfected()
                 && hasSynergy(player.getUUID(), BiohazardSynergy.MUTATION)) {
             st.mutationSynergyGranted = true;
-            st.maxShields += 3;
-            restoreInfectedShields(player, 3);
+            syncInfectedVirtualHealth(player, st.maxVirtualHp + 60, false);
+            healInfectedHp(player, 60);
         }
         player.displayClientMessage(Component.translatable("message.noellesroles.biohazard.card_equipped",
                 Component.translatable(card.nameKey())).withStyle(ChatFormatting.GOLD), true);
@@ -1151,32 +1265,66 @@ public final class BiohazardSession {
 
         DreamHealthComponent hpComp = DreamHealthComponent.KEY.get(victim);
         SREArmorPlayerComponent armorComp = SREArmorPlayerComponent.KEY.get(victim);
-        int shieldsBefore = armorComp.getAllArmorCount();
+        boolean victimInfected = vst.faction.isInfected();
+        int shieldsBefore = victimInfected ? 0 : armorComp.getAllArmorCount();
         int currentHp = hpComp.currentHealth();
 
-        BiohazardRules.DamageResolution res = BiohazardRules.resolveVirtualDamage(
-                currentHp, BiohazardRules.BASE_VIRTUAL_HP, shieldsBefore, damage);
+        BiohazardRules.DamageResolution res;
+        if (victimInfected) {
+            if (armorComp.getAllArmorCount() > 0) {
+                armorComp.clear();
+            }
+            int newHp = Math.max(0, currentHp - Math.max(0, damage));
+            res = new BiohazardRules.DamageResolution(newHp, 0, 0, newHp <= 0);
+        } else {
+            res = BiohazardRules.resolveVirtualDamage(
+                    currentHp, BiohazardRules.BASE_VIRTUAL_HP, shieldsBefore, damage);
+        }
 
         // 处决共鸣 (2+)：人类近战命中后若残血 <= 35 直接斩杀处决
-        if (!res.died() && isMelee && attacker != null && vst.faction.isInfected()
+        if (!res.died() && isMelee && attacker != null && victimInfected
                 && hasSynergy(attacker.getUUID(), BiohazardSynergy.EXECUTION)
                 && res.newHp() <= 35) {
-            res = new BiohazardRules.DamageResolution(0, 0, shieldsBefore, true);
+            res = new BiohazardRules.DamageResolution(0, 0, 0, true);
         }
 
         vst.lastHurtTick = now;
-        hpComp.setBonusMaxHealth(res.shieldsAfter() * BiohazardRules.VIRTUAL_HP_PER_SHIELD);
-        hpComp.setHealth(res.newHp());
-        if (res.shieldsAfter() != shieldsBefore) {
-            armorComp.setArmor(res.shieldsAfter(), true);
+        if (victimInfected) {
+            int expectedBonus = Math.max(0, vst.maxVirtualHp - BiohazardRules.BASE_VIRTUAL_HP);
+            if (hpComp.bonusMaxHealth != expectedBonus) {
+                hpComp.setBonusMaxHealth(expectedBonus);
+            }
+            hpComp.setHealth(res.newHp());
+        } else {
+            hpComp.setBonusMaxHealth(res.shieldsAfter() * BiohazardRules.VIRTUAL_HP_PER_SHIELD);
+            hpComp.setHealth(res.newHp());
+            if (res.shieldsAfter() != shieldsBefore) {
+                armorComp.setArmor(res.shieldsAfter(), true);
+            }
+        }
+
+        if (victimInfected && damage > 0 && !res.died() && now - vst.lastMonsterHurtSfxTick >= 3L) {
+            vst.lastMonsterHurtSfxTick = now;
+            if (vst.terminator || vst.evolved) {
+                victim.serverLevel().playSound(null, victim.blockPosition(),
+                        SoundEvents.WARDEN_HURT, SoundSource.PLAYERS, 0.72F, 1.15F);
+                victim.serverLevel().playSound(null, victim.blockPosition(),
+                        SoundEvents.ZOMBIE_HURT, SoundSource.PLAYERS, 0.50F, 0.68F);
+            } else {
+                float pitch = 0.78F + victim.getRandom().nextFloat() * 0.14F;
+                victim.serverLevel().playSound(null, victim.blockPosition(),
+                        SoundEvents.HUSK_HURT, SoundSource.PLAYERS, 0.85F, pitch);
+                victim.serverLevel().playSound(null, victim.blockPosition(),
+                        SoundEvents.SLIME_ATTACK, SoundSource.PLAYERS, 0.38F, 0.88F);
+            }
         }
 
         byte flags = 0;
         if (isHeadshot) flags |= BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_HEADSHOT;
-        if (res.shieldsBroken() > 0) flags |= BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_SHIELD_BREAK;
+        if (!victimInfected && res.shieldsBroken() > 0) flags |= BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_SHIELD_BREAK;
         if (res.died()) {
             flags |= BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_KILL;
-            if (isMelee) flags |= BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_PERM_KILL;
+            if (isMelee && victimInfected) flags |= BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_PERM_KILL;
         }
 
         if (attacker != null) {
@@ -1191,25 +1339,38 @@ public final class BiohazardSession {
                     res.shieldsAfter(),
                     flags));
             addDraftCharge(attacker, isMelee ? 45 : 14);
-            if (vst.faction.isInfected() && res.shieldsBroken() > 0) {
-                int shieldBonus = Math.min(BiohazardRules.SHIELD_BREAK_MAX_BONUS_GOLD,
-                        res.shieldsBroken() * BiohazardRules.SHIELD_BREAK_GOLD);
-                if (shieldBonus > 0) {
-                    SREPlayerShopComponent.KEY.get(attacker).addToBalance(shieldBonus);
+            PlayerState ast = states.get(attacker.getUUID());
+            int effectiveDealt = Math.min(currentHp, Math.max(0, damage));
+            if (ast != null && victimInfected) {
+                ast.totalDamageDealt += effectiveDealt;
+                ast.totalShieldsBroken += res.shieldsBroken();
+                ast.damageMilestoneCarry += effectiveDealt;
+                if (ast.damageMilestoneCarry >= BiohazardRules.HUMAN_DAMAGE_MILESTONE) {
+                    int chunks = ast.damageMilestoneCarry / BiohazardRules.HUMAN_DAMAGE_MILESTONE;
+                    ast.damageMilestoneCarry %= BiohazardRules.HUMAN_DAMAGE_MILESTONE;
+                    SREPlayerShopComponent.KEY.get(attacker).addToBalance(chunks * BiohazardRules.HUMAN_DAMAGE_MILESTONE_GOLD);
                 }
             }
-            PlayerState ast = states.get(attacker.getUUID());
+            if (damage > 0) {
+                ServerPlayNetworking.send(victim, new BiohazardPayloads.BioTacticalCueS2CPayload(
+                        BiohazardPayloads.BioTacticalCueS2CPayload.KIND_HURT_DIR,
+                        (float) attacker.getX(),
+                        (float) attacker.getZ(),
+                        damage,
+                        "",
+                        shieldsBefore > 0 ? "S" : "F"));
+            }
             if (ast != null && !isMelee && ast.faction.isHumanAligned()
                     && hasCard(attacker.getUUID(), BiohazardCardId.H_SCAVENGER_BOUNTY)
-                    && now - ast.lastScavengerGoldTick >= 20L) {
+                    && now - ast.lastScavengerGoldTick >= 40L) {
                 ast.lastScavengerGoldTick = now;
-                SREPlayerShopComponent.KEY.get(attacker).addToBalance(6);
+                SREPlayerShopComponent.KEY.get(attacker).addToBalance(3);
             }
         }
 
-        if (vst.faction.isInfected() && !res.died()) {
+        if (victimInfected && !res.died()) {
             addRage(victim, Math.max(4, damage / 4));
-            if (res.shieldsBroken() > 0 && hasCard(victim.getUUID(), BiohazardCardId.Z_NON_NEWTONIAN)) {
+            if (damage >= 18 && hasCard(victim.getUUID(), BiohazardCardId.Z_NON_NEWTONIAN)) {
                 victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20, 1, false, true, true));
             }
             if (hasCard(victim.getUUID(), BiohazardCardId.Z_EMP_SCREECH)) {
@@ -1227,8 +1388,8 @@ public final class BiohazardSession {
             }
         }
 
-        if (!res.died() && res.shieldsBroken() > 0) {
-            // 仅在未死亡时触发破盾反馈，避免 DreamHealthComponent 静态监听器复活归零玩家
+        if (!victimInfected && !res.died() && res.shieldsBroken() > 0) {
+            // 仅在人类未死亡时触发破盾反馈，避免 DreamHealthComponent 静态监听器复活归零玩家
             victim.playNotifySound(TMMSounds.ITEM_PSYCHO_ARMOUR, SoundSource.MASTER, 3.0F, 1.0F);
             if (attacker != null) {
                 ServerPlayNetworking.send(attacker, new BreakArmorPayload(victim.getX(), victim.getY(), victim.getZ()));
@@ -1284,7 +1445,7 @@ public final class BiohazardSession {
         PlayerState st = states.get(player.getUUID());
         if (st == null || !st.terminator) return false;
         player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
-        grantCarapaceShields(player, 3, 6 * 20);
+        boostInfectedMaxAndHealHp(player, 30, 90, 90);
         player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.0F, 1.3F);
         return true;
     }
@@ -1382,6 +1543,7 @@ public final class BiohazardSession {
     public void onMinigameCompleted(ServerPlayer player) {
         PlayerState st = states.get(player.getUUID());
         if (st == null || !st.faction.isHumanAligned()) return;
+        st.objectivesClaimed++;
         SREPlayerShopComponent.KEY.get(player).addToBalance(BiohazardRules.MINIGAME_QUEST_GOLD);
         addDraftCharge(player, BiohazardRules.MINIGAME_QUEST_CHARGE);
         if (hasCard(player.getUUID(), BiohazardCardId.H_SCAVENGER_BOUNTY)) {
@@ -1438,8 +1600,60 @@ public final class BiohazardSession {
                 ? "game.win.star.biohazard.humans_sub" : "game.win.star.biohazard.infected_sub", winners.size());
         roundEnd.setWinStatus(GameUtils.WinStatus.CUSTOM_COMPONENT);
         roundEnd.sync();
+        broadcastMatchReport(level);
         syncAllPlayers(level);
         GameUtils.stopGame(level);
+    }
+
+    public void broadcastTacticalCue(ServerLevel level, byte kind, int value, String actor, String target) {
+        var pkt = new BiohazardPayloads.BioTacticalCueS2CPayload(kind, 0.0F, 0.0F, value, actor, target);
+        for (ServerPlayer p : level.players()) {
+            ServerPlayNetworking.send(p, pkt);
+        }
+    }
+
+    private void broadcastMatchReport(ServerLevel level) {
+        PlayerState bestDmg = null;
+        PlayerState bestExec = null;
+        PlayerState bestInf = null;
+        for (PlayerState ps : states.values()) {
+            if (ps.totalDamageDealt > 0 && (bestDmg == null || ps.totalDamageDealt > bestDmg.totalDamageDealt)) {
+                bestDmg = ps;
+            }
+            if (ps.permExecutions > 0 && (bestExec == null || ps.permExecutions > bestExec.permExecutions)) {
+                bestExec = ps;
+            }
+            if (ps.roundInfections > 0 && (bestInf == null || ps.roundInfections > bestInf.roundInfections)) {
+                bestInf = ps;
+            }
+        }
+        Component header = Component.translatable("message.noellesroles.biohazard.report.header")
+                .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
+        for (ServerPlayer p : level.players()) {
+            p.displayClientMessage(header, false);
+            if (bestDmg != null) {
+                p.displayClientMessage(Component.translatable("message.noellesroles.biohazard.report.mvp_firepower",
+                        bestDmg.playerName, bestDmg.totalDamageDealt, bestDmg.totalShieldsBroken)
+                        .withStyle(ChatFormatting.AQUA), false);
+            }
+            if (bestExec != null) {
+                p.displayClientMessage(Component.translatable("message.noellesroles.biohazard.report.mvp_executioner",
+                        bestExec.playerName, bestExec.permExecutions)
+                        .withStyle(ChatFormatting.YELLOW), false);
+            }
+            if (bestInf != null) {
+                p.displayClientMessage(Component.translatable("message.noellesroles.biohazard.report.mvp_pathogen",
+                        bestInf.playerName, bestInf.roundInfections)
+                        .withStyle(ChatFormatting.RED), false);
+            }
+            PlayerState self = states.get(p.getUUID());
+            if (self != null) {
+                p.displayClientMessage(Component.translatable("message.noellesroles.biohazard.report.personal",
+                        self.totalDamageDealt, self.totalShieldsBroken, self.roundKills,
+                        self.permExecutions, self.roundInfections)
+                        .withStyle(ChatFormatting.GRAY), false);
+            }
+        }
     }
 
     public void finalizeCleanup(ServerLevel level) {

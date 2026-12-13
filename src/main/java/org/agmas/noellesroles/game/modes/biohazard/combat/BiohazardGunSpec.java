@@ -16,9 +16,9 @@ public enum BiohazardGunSpec {
             1,
             0.10D,
             0.0F,
-            0.48F,
-            0.22F,
-            2.4F
+            0.82F,
+            0.34F,
+            2.6F
     ),
     AK47(
             "bio_ak47",
@@ -35,9 +35,9 @@ public enum BiohazardGunSpec {
             1,
             0.14D,
             0.0F,
-            0.62F,
-            0.35F,
-            3.2F
+            1.38F,
+            0.68F,
+            3.8F
     ),
     SMG(
             "bio_smg",
@@ -54,9 +54,9 @@ public enum BiohazardGunSpec {
             1,
             0.07D,
             0.08F,
-            0.34F,
-            0.26F,
-            2.6F
+            0.62F,
+            0.46F,
+            2.8F
     ),
     SHOTGUN(
             "bio_shotgun",
@@ -73,9 +73,9 @@ public enum BiohazardGunSpec {
             1,
             0.55D,
             0.0F,
-            0.95F,
-            0.45F,
-            5.4F
+            2.65F,
+            0.85F,
+            6.2F
     ),
     HEAVY_RIFLE(
             "bio_heavy_rifle",
@@ -92,9 +92,9 @@ public enum BiohazardGunSpec {
             2,
             0.65D,
             -0.06F,
-            1.25F,
-            0.55F,
-            7.2F
+            3.40F,
+            0.95F,
+            8.2F
     ),
     MAGNUM(
             "bio_magnum",
@@ -111,9 +111,9 @@ public enum BiohazardGunSpec {
             2,
             0.38D,
             0.03F,
-            0.88F,
-            0.30F,
-            4.2F
+            2.35F,
+            0.65F,
+            5.2F
     ),
     M4A1(
             "bio_m4a1",
@@ -130,9 +130,9 @@ public enum BiohazardGunSpec {
             1,
             0.11D,
             0.02F,
-            0.28F,
-            0.16F,
-            1.9F
+            0.46F,
+            0.24F,
+            2.0F
     ),
     LMG(
             "bio_lmg",
@@ -149,9 +149,9 @@ public enum BiohazardGunSpec {
             1,
             0.19D,
             -0.05F,
-            0.56F,
-            0.34F,
-            3.6F
+            1.22F,
+            0.64F,
+            4.2F
     ),
     PLASMA_RIFLE(
             "bio_plasma_rifle",
@@ -168,9 +168,9 @@ public enum BiohazardGunSpec {
             1,
             0.22D,
             0.0F,
-            0.36F,
-            0.20F,
-            2.5F
+            0.72F,
+            0.35F,
+            2.7F
     );
 
     public final String itemId;
@@ -246,6 +246,47 @@ public enum BiohazardGunSpec {
 
     public boolean hasRevolvingCylinder() {
         return this == MAGNUM;
+    }
+
+    public boolean hasScopeOverlay() {
+        return this == HEAVY_RIFLE;
+    }
+
+    public boolean isTwoHandedGrip() {
+        return this != PISTOL;
+    }
+
+    public float adsZoomFovMult() {
+        return switch (this) {
+            case HEAVY_RIFLE -> 0.38F;
+            case M4A1, PLASMA_RIFLE -> 0.70F;
+            case AK47, LMG -> 0.76F;
+            case SMG, MAGNUM -> 0.80F;
+            case PISTOL, SHOTGUN -> 0.86F;
+        };
+    }
+
+    public float adsSpeedPerSec() {
+        return switch (this) {
+            case HEAVY_RIFLE -> 5.4F;
+            case LMG -> 5.8F;
+            case PISTOL, SMG, M4A1 -> 8.6F;
+            default -> 7.0F;
+        };
+    }
+
+    public float sightHeightY() {
+        return switch (this) {
+            case PISTOL -> 0.116F;
+            case AK47 -> 0.122F;
+            case SMG -> 0.146F;
+            case SHOTGUN -> 0.134F;
+            case HEAVY_RIFLE -> 0.178F;
+            case MAGNUM -> 0.136F;
+            case M4A1 -> 0.146F;
+            case LMG -> 0.126F;
+            case PLASMA_RIFLE -> 0.150F;
+        };
     }
 
     public static BiohazardGunSpec byOrdinal(int ordinal) {

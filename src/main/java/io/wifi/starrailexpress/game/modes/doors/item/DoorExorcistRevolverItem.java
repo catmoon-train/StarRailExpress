@@ -1,6 +1,7 @@
 package io.wifi.starrailexpress.game.modes.doors.item;
 
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.content.item.api.SREItemProperties;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.modes.doors.DoorCombatManager;
 import io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode;
@@ -12,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
@@ -31,7 +33,7 @@ import java.util.List;
 /**
  * 驱魔圣光左轮：好人在商店购买的反杀武器，命中实体降临态的特殊杀手时击碎其一颗灵核。
  */
-public class DoorExorcistRevolverItem extends Item {
+public class DoorExorcistRevolverItem extends Item implements SREItemProperties.HeldLikeRevolver {
     public static final double RANGE = 32.0;
     public static final int COOLDOWN_TICKS = 70;
 
@@ -101,11 +103,19 @@ public class DoorExorcistRevolverItem extends Item {
     private static void spawnBeamParticles(ServerLevel level, Vec3 start, Vec3 end) {
         Vec3 delta = end.subtract(start);
         double len = delta.length();
-        int steps = Math.max(4, Math.min(48, (int) (len * 2.0)));
+        if (len < 1e-3) return;
+        Vec3 dir = delta.normalize();
+        Vec3 upRef = Math.abs(dir.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
+        Vec3 sideA = dir.cross(upRef).normalize();
+        Vec3 sideB = dir.cross(sideA).normalize();
+        int steps = Math.max(6, Math.min(56, (int) (len * 2.4)));
         for (int i = 1; i <= steps; i++) {
             double t = i / (double) steps;
             Vec3 p = start.add(delta.scale(t));
-            level.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0.0);
+            level.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 1, 0.01, 0.01, 0.01, 0.0);
+            float theta = (float) (i * 0.75);
+            Vec3 spiral = p.add(sideA.scale(Mth.cos(theta) * 0.14)).add(sideB.scale(Mth.sin(theta) * 0.14));
+            level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, spiral.x, spiral.y, spiral.z, 1, 0.0, 0.0, 0.0, 0.0);
         }
     }
 

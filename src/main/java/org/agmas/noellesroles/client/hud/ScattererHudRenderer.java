@@ -218,10 +218,11 @@ public final class ScattererHudRenderer {
 
     private static Component resolveFormLabel(ScattererRoleData data) {
         return switch (data.displayedForm()) {
-            case 1 -> UiText.of("screen.noellesroles.scatterer.form.bat");
-            case 2 -> UiText.of("screen.noellesroles.scatterer.form.pig");
-            case 3 -> UiText.of("screen.noellesroles.scatterer.form.corpse");
-            case 4 -> {
+            case ScattererRoleData.FORM_SILVERFISH -> UiText.of("screen.noellesroles.scatterer.form.silverfish");
+            case ScattererRoleData.FORM_PIG -> UiText.of("screen.noellesroles.scatterer.form.pig");
+            case ScattererRoleData.FORM_RABBIT -> UiText.of("screen.noellesroles.scatterer.form.rabbit");
+            case ScattererRoleData.FORM_CORPSE -> UiText.of("screen.noellesroles.scatterer.form.corpse");
+            case ScattererRoleData.FORM_PLAYER -> {
                 var uuid = data.displayedFace();
                 String name = uuid != null ? data.getUnlocked().get(uuid) : null;
                 yield name != null ? UiText.literal(name) : UiText.of("screen.noellesroles.scatterer.form.self");

@@ -565,6 +565,7 @@ public class SREClient implements ClientModInitializer {
         BlockEntityRenderers.register(SREDisplayBlocks.ENTITY_DISPLAY_BLOCK_ENTITY,
                 io.wifi.starrailexpress.client.render.block_entity.EntityDisplayBlockEntityRenderer::new);
         io.wifi.starrailexpress.station.StationClient.initialize();
+        io.wifi.starrailexpress.jiangnan.client.JiangnanClient.initialize();
         io.wifi.starrailexpress.skybox.SkyboxShaders.register();
 
         AmbienceUtil.registerBackgroundAmbience(
@@ -626,6 +627,7 @@ public class SREClient implements ClientModInitializer {
                 io.wifi.starrailexpress.game.modes.doors.network.DoorStateS2CPayload.ID,
                 (payload, context) -> context.client().execute(() ->
                         io.wifi.starrailexpress.game.modes.doors.client.DoorHudRenderer.update(payload)));
+        io.wifi.starrailexpress.game.modes.doors.client.DoorClientAnimHandler.registerClient();
         ClientPlayNetworking.registerGlobalReceiver(io.wifi.starrailexpress.network.ClickLockoutPayload.TYPE,
                 (payload, context) -> io.wifi.starrailexpress.anticheat.ClickAntiCheatClient
                         .applyLockout(payload.remainingMillis()));

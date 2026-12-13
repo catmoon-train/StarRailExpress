@@ -8,7 +8,6 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CrosshairPixelCanvasTest {
@@ -128,6 +127,13 @@ class CrosshairPixelCanvasTest {
         assertTrue(CrosshairShareCodec.decodeShareCode("SREX1:" + "A".repeat(9000)).isEmpty());
 
         CrosshairConfigData cfg = new CrosshairConfigData();
+        assertEquals(0xFFFFFFFF, cfg.primaryColor);
+        assertFalse(cfg.pixelAutoOutline);
+        assertFalse(cfg.outline);
+        assertFalse(cfg.centerDot);
+        assertEquals(3, cfg.armLength);
+        assertEquals(2, cfg.centerGap);
+
         cfg.scale = 99.0f;
         cfg.offsetX = -999;
         cfg.armLength = 0;
@@ -139,7 +145,43 @@ class CrosshairPixelCanvasTest {
         assertEquals(CrosshairConfigData.PROFILE_COUNT - 1, cfg.activeProfileIndex);
         for (CrosshairTemplates.Template t : CrosshairTemplates.Template.values()) {
             int[] gen15 = CrosshairTemplates.generate(t, 15);
-            assertNotEquals(0, gen15[7 * 15 + 7]);
+            int nonEmptyCount = 0;
+            for (int px : gen15) {
+                if (px != 0) {
+                    assertEquals(WHITE, px, "Template " + t + " should use pure white pixels");
+                    nonEmptyCount++;
+                }
+            }
+            assertTrue(nonEmptyCount > 0, "Template " + t + " should not be empty");
         }
+
+        // 旧版本默认暖白配置自动迁移为纯白极简，用户自定义色与长度保留
+        CrosshairConfigData legacy = new CrosshairConfigData();
+        legacy.schemaVersion = 0;
+        legacy.primaryColor = 0xFFF4EDE0;
+        legacy.pixelAutoOutline = true;
+        legacy.centerDot = true;
+        legacy.dotSize = 2;
+        legacy.armLength = 5;
+        legacy.armThickness = 1;
+        legacy.centerGap = 3;
+        legacy.outline = true;
+        legacy.outlineAlpha = 140;
+        legacy.sanitize();
+        assertEquals(CrosshairConfigData.CURRENT_SCHEMA_VERSION, legacy.schemaVersion);
+        assertEquals(WHITE, legacy.primaryColor);
+        assertFalse(legacy.pixelAutoOutline);
+        assertFalse(legacy.outline);
+        assertFalse(legacy.centerDot);
+        assertEquals(3, legacy.armLength);
+        assertEquals(2, legacy.centerGap);
+
+        CrosshairConfigData customLegacy = new CrosshairConfigData();
+        customLegacy.schemaVersion = 0;
+        customLegacy.primaryColor = 0xFF72C17B;
+        customLegacy.armLength = 7;
+        customLegacy.sanitize();
+        assertEquals(0xFF72C17B, customLegacy.primaryColor);
+        assertEquals(7, customLegacy.armLength);
     }
 }

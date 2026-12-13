@@ -31,9 +31,9 @@ import java.util.*;
 /** 散相客的背包常驻变形台：扁平黄铜风格，第一排切换基础形态，第二排直选已击杀玩家头像。 */
 public final class ScattererRoleScreenExtension implements RoleInventoryScreenExtension {
     private static final String KEY = "screen.noellesroles.scatterer.form.";
-    private static final String[] FORMS = {"self", "bat", "pig", "corpse"};
-    private static final int[] FORM_BADGES = {0xFF3CF2DE, 0xFF7D6B9E, 0xFFE895A3, 0xFF9FB4C2};
-    private static final int PANEL_W = 204;
+    private static final String[] FORMS = {"self", "silverfish", "pig", "rabbit", "corpse"};
+    private static final int[] FORM_BADGES = {0xFF3CF2DE, 0xFF8A9BA8, 0xFFE895A3, 0xFFCFA27A, 0xFF9FB4C2};
+    private static final int PANEL_W = 264;
     private static final int PANEL_H = 82;
     private static final int PAD_X = 8;
     private static final int PAD_Y = 6;
@@ -153,7 +153,7 @@ public final class ScattererRoleScreenExtension implements RoleInventoryScreenEx
                 String name = unlocked.getOrDefault(targetId, "?");
                 btn.visible = true;
                 btn.active = enabled;
-                btn.bind(targetId, name, curForm == 4 && Objects.equals(targetId, curFace));
+                btn.bind(targetId, name, curForm == ScattererRoleData.FORM_PLAYER && Objects.equals(targetId, curFace));
             } else {
                 btn.visible = false;
                 btn.active = false;
@@ -174,10 +174,11 @@ public final class ScattererRoleScreenExtension implements RoleInventoryScreenEx
 
     private Component currentFormSummary(ScattererRoleData data) {
         return switch (data.displayedForm()) {
-            case 1 -> Component.translatable(KEY + "bat");
-            case 2 -> Component.translatable(KEY + "pig");
-            case 3 -> Component.translatable(KEY + "corpse");
-            case 4 -> {
+            case ScattererRoleData.FORM_SILVERFISH -> Component.translatable(KEY + "silverfish");
+            case ScattererRoleData.FORM_PIG -> Component.translatable(KEY + "pig");
+            case ScattererRoleData.FORM_RABBIT -> Component.translatable(KEY + "rabbit");
+            case ScattererRoleData.FORM_CORPSE -> Component.translatable(KEY + "corpse");
+            case ScattererRoleData.FORM_PLAYER -> {
                 UUID face = data.displayedFace();
                 String name = face != null ? unlocked.get(face) : null;
                 yield name != null ? Component.literal(name) : Component.translatable(KEY + "self");
@@ -270,11 +271,12 @@ public final class ScattererRoleScreenExtension implements RoleInventoryScreenEx
             if (form == 0 && screen.player != null) {
                 PlayerFaceRenderer.draw(g, screen.player.getSkin().texture(), iconX, iconY, 8);
             } else {
-                g.fill(iconX + 1, iconY + 1, iconX + 7, iconY + 7, FORM_BADGES[form]);
+                g.fill(iconX, iconY, iconX + 3, iconY + 8, FORM_BADGES[form]);
             }
             Font font = Minecraft.getInstance().font;
             int textColor = !active ? SRETheme.MUTED : (selected ? SRETheme.TITLE : SRETheme.TEXT);
-            UiText.drawCentered(g, font, getMessage(), getX() + 6 + (width - 6) / 2,
+            int padLeft = form == 0 ? 12 : 7;
+            UiText.drawCentered(g, font, getMessage(), getX() + padLeft + (width - padLeft) / 2,
                     getY() + (height - font.lineHeight) / 2, textColor);
         }
 
@@ -289,7 +291,7 @@ public final class ScattererRoleScreenExtension implements RoleInventoryScreenEx
 
         TargetFaceButton(int x, int y, int w, int h) {
             super(x, y, w, h, Component.empty(), b -> {
-                if (b instanceof TargetFaceButton tf && tf.targetId != null) sendForm(4, tf.targetId);
+                if (b instanceof TargetFaceButton tf && tf.targetId != null) sendForm(ScattererRoleData.FORM_PLAYER, tf.targetId);
             }, DEFAULT_NARRATION);
         }
 

@@ -29,6 +29,8 @@ public record DoorStateS2CPayload(
     public static final int ALERT_HALT_TURN = 2;
     public static final int ALERT_SCREECH_PSST = 3;
     public static final int ALERT_MANIFEST_FLICKER = 4;
+    public static final int ALERT_CRUCIFIX_BANISH = 5;
+    public static final int ALERT_CLOSET_AMBUSH = 6;
 
     public static final Type<DoorStateS2CPayload> ID = new Type<>(
             ResourceLocation.fromNamespaceAndPath(SRE.MOD_ID, "door_mode_state"));

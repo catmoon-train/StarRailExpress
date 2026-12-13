@@ -236,6 +236,35 @@ vec3 computeSkyboxColor(vec3 dir) {
         return col;
     }
 
+    // 江南山水宣纸画卷天空（Iris 兼容路径）
+    if (SreMode.x > 4.5 && SreMode.x < 5.5) {
+        vec3 moonDir = normalize(SreBandDir);
+        float zen = clamp(dir.y * 0.65 + 0.35, 0.0, 1.0);
+        vec3 col = mix(SreVoidA, SreVoidB, smoothstep(0.0, 0.85, zen));
+        float paperGrain = fbm(dir * 26.0) * 0.022 - 0.011;
+        col += paperGrain;
+
+        float drift = Time * 0.006;
+        vec3 cloudCoordA = vec3(dir.x * 2.1 + drift, dir.y * 5.2, dir.z * 2.1 - drift * 0.6);
+        vec3 cloudCoordB = vec3(dir.x * 4.4 - drift * 0.7, dir.y * 9.5 + 1.4, dir.z * 4.4 + drift * 0.4);
+        float cA = fbm(cloudCoordA);
+        float cB = fbm(cloudCoordB);
+        float skyBand = smoothstep(0.02, 0.38, dir.y) * (1.0 - smoothstep(0.55, 0.94, dir.y));
+        float cloudMask = clamp((cA * 0.68 + cB * 0.32 - 0.42) * 2.4 * SreParams0.w, 0.0, 1.0) * skyBand;
+        vec3 inkCloud = mix(SreNebA, SreNebB, smoothstep(0.45, 0.76, cB));
+        col = mix(col, inkCloud, cloudMask * 0.48);
+
+        float mAng = acos(clamp(dot(dir, moonDir), -1.0, 1.0));
+        float mR = max(SreParams2.x, 0.012);
+        float moonCore = 1.0 - smoothstep(mR * 0.86, mR * 1.15, mAng);
+        float moonHalo = exp(-mAng * 8.5) * SreParams2.y;
+        col = mix(col, SreHaloColor, moonCore * 0.72 * (1.0 - cloudMask * 0.45));
+        col += SreNebC * moonHalo * 0.22;
+
+        float mistBand = 1.0 - smoothstep(-0.08, 0.24, dir.y);
+        return clamp(mix(col, SreVoidA, mistBand * 0.88), 0.0, 1.0);
+    }
+
     // 通用深空银河星场模式
     float bandWidth = SreParams0.x;
     float bandStr = SreParams0.y;

@@ -37,7 +37,8 @@ public record ScattererFormC2SPayload(int form, @Nullable UUID target) implement
     }
 
     private static void receive(ScattererFormC2SPayload payload, ServerPlayNetworking.Context context) {
-        if (payload.form() < 0 || payload.form() > 4 || (payload.form() == 4) != (payload.target() != null)) return;
+        if (payload.form() < ScattererRoleData.FORM_SELF || payload.form() > ScattererRoleData.FORM_PLAYER
+                || (payload.form() == ScattererRoleData.FORM_PLAYER) != (payload.target() != null)) return;
         context.server().execute(() -> {
             var player = context.player();
             var game = SREGameWorldComponent.KEY.get(player.level());

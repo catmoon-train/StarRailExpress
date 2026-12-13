@@ -178,10 +178,20 @@ public final class DoorCombatManager {
     }
 
     public static void rewardCoreBreaker(ServerLevel level, @Nullable ServerPlayer attacker, ServerPlayer killer, int remain) {
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
         if (attacker != null && GameUtils.isPlayerAliveAndSurvival(attacker)) {
             SREPlayerShopComponent.KEY.get(attacker).addToBalance(40);
             SREPlayerMoodComponent.KEY.get(attacker).addMood(0.20f);
             SREPlayerMoodComponent.KEY.get(attacker).sync();
+            // 驱魔高光时刻：鼓舞 14 格内目睹战斗的好人队友恢复 +10% SAN
+            for (ServerPlayer ally : level.players()) {
+                if (ally != attacker && GameUtils.isPlayerAliveAndSurvival(ally)
+                        && !DoorKillerRoles.isDoorKiller(game.getRole(ally))
+                        && ally.distanceToSqr(attacker) <= 14.0 * 14.0) {
+                    SREPlayerMoodComponent.KEY.get(ally).addMood(0.10f);
+                    SREPlayerMoodComponent.KEY.get(ally).sync();
+                }
+            }
         }
         String attackerName = attacker != null ? attacker.getName().getString() : "神圣光芒";
         Component notice = Component.translatable("message.sre.door_mode.core_broken",

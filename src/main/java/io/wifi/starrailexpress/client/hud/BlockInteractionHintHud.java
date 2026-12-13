@@ -178,9 +178,37 @@ public final class BlockInteractionHintHud {
     private static String targetAction = "";
     /** 是否有目标（决定可见度的趋近方向）。 */
     private static boolean targeted;
+    private static boolean crosshairInteractable;
 
     public static boolean hasInteractableTarget() {
         return targeted;
+    }
+
+    /** 供准心渲染直查当前是否指向可交互方块，带小量距离迟滞以防边缘抖动闪烁。 */
+    public static boolean isLookingAtInteractableBlock(Minecraft client) {
+        if (client == null || client.player == null || client.level == null || client.options.hideGui
+                || client.screen != null
+                || !client.options.getCameraType().isFirstPerson()
+                || client.player.isSpectator()
+                || ScopeOverlayRenderer.shouldHideCrosshair()
+                || OpeningPresentationCoordinator.shouldSuppressGameplayHud()) {
+            crosshairInteractable = false;
+            return false;
+        }
+        HitResult hit = client.hitResult;
+        if (hit instanceof BlockHitResult blockHit && hit.getType() == HitResult.Type.BLOCK) {
+            BlockPos hitPos = blockHit.getBlockPos();
+            Level level = client.level;
+            if (level.isLoaded(hitPos) && canReachWithHysteresis(client, hitPos, crosshairInteractable)) {
+                BlockState state = level.getBlockState(hitPos);
+                if (actionKey(state.getBlock(), state, level, hitPos, client) != null) {
+                    crosshairInteractable = true;
+                    return true;
+                }
+            }
+        }
+        crosshairInteractable = false;
+        return false;
     }
     /** 当前可见度 0~1。 */
     private static float visibility;
@@ -287,6 +315,7 @@ public final class BlockInteractionHintHud {
 
     private static void reset() {
         targeted = false;
+        crosshairInteractable = false;
         visibility = 0.0F;
         lastAnimMs = 0L;
         targetId = null;
@@ -493,6 +522,10 @@ public final class BlockInteractionHintHud {
      * 世界刚加载 / 属性缺失时按原版默认值兜底。
      */
     private static boolean canReach(Minecraft client, BlockPos pos) {
+        return canReachWithHysteresis(client, pos, false);
+    }
+
+    private static boolean canReachWithHysteresis(Minecraft client, BlockPos pos, boolean currentlyActive) {
         if (client.player == null) {
             return false;
         }
@@ -501,11 +534,12 @@ public final class BlockInteractionHintHud {
         if (attribute != null) {
             range = attribute.getValue();
         }
+        double slack = REACH_SLACK + (currentlyActive ? 0.15 : 0.0);
         Vec3 eye = client.player.getEyePosition();
         Vec3 hit = client.hitResult instanceof BlockHitResult blockHit
                 ? blockHit.getLocation()
                 : Vec3.atCenterOf(pos);
-        return eye.distanceToSqr(hit) <= (range + REACH_SLACK) * (range + REACH_SLACK);
+        return eye.distanceToSqr(hit) <= (range + slack) * (range + slack);
     }
 
     // ══════════════════════════════════════════════════════════════════

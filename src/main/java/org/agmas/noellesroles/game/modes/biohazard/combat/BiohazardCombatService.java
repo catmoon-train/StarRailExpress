@@ -16,6 +16,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -35,6 +36,7 @@ import org.agmas.noellesroles.game.modes.biohazard.roguelike.BiohazardCardId;
 import org.agmas.noellesroles.game.modes.biohazard.roguelike.BiohazardSynergy;
 import org.agmas.noellesroles.game.modes.biohazard.session.BiohazardSession;
 import org.agmas.noellesroles.game.modes.biohazard.session.BiohazardSessions;
+import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModItems;
 
@@ -52,19 +54,7 @@ public final class BiohazardCombatService {
 
     public static void handleGunAction(ServerPlayer shooter, BiohazardPayloads.BioGunActionC2SPayload payload) {
         ServerLevel level = shooter.serverLevel();
-        BiohazardSession session = BiohazardSessions.active(level);
-        if (session == null || !GameUtils.isPlayerAliveAndSurvival(shooter)) {
-            return;
-        }
-        BiohazardSession.Phase phase = session.phase();
-        if (phase == BiohazardSession.Phase.INTRO || phase == BiohazardSession.Phase.ENDED) {
-            return;
-        }
-        BiohazardSession.PlayerState st = session.state(shooter.getUUID());
-        if (st == null || !st.faction.isHumanAligned() || st.cocoonUntilTick > 0L) {
-            return;
-        }
-        if (shooter.hasEffect(ModEffects.USED_BANED)) {
+        if (shooter.isSpectator() || shooter.hasEffect(ModEffects.USED_BANED)) {
             return;
         }
         ItemStack stack = shooter.getMainHandItem();
@@ -73,13 +63,32 @@ public final class BiohazardCombatService {
         }
         BiohazardGunSpec spec = gunItem.spec();
 
+        BiohazardSession session = BiohazardSessions.active(level);
+        BiohazardSession.PlayerState st = null;
+        if (session != null) {
+            if (!GameUtils.isPlayerAliveAndSurvival(shooter)) {
+                return;
+            }
+            BiohazardSession.Phase phase = session.phase();
+            if (phase == BiohazardSession.Phase.INTRO || phase == BiohazardSession.Phase.ENDED) {
+                return;
+            }
+            st = session.state(shooter.getUUID());
+            if (st == null || !st.faction.isHumanAligned() || st.cocoonUntilTick > 0L) {
+                return;
+            }
+        }
+
         if (payload.action() == BiohazardPayloads.BioGunActionC2SPayload.ACTION_RELOAD) {
             startReload(level, shooter, stack, gunItem, spec, session);
             return;
         }
-        if (payload.action() != BiohazardPayloads.BioGunActionC2SPayload.ACTION_FIRE) {
+        boolean isFire = payload.action() == BiohazardPayloads.BioGunActionC2SPayload.ACTION_FIRE
+                || payload.action() == BiohazardPayloads.BioGunActionC2SPayload.ACTION_FIRE_ADS;
+        if (!isFire) {
             return;
         }
+        boolean isAds = payload.action() == BiohazardPayloads.BioGunActionC2SPayload.ACTION_FIRE_ADS;
         if (shooter.getCooldowns().isOnCooldown(gunItem)) {
             return;
         }
@@ -89,8 +98,9 @@ public final class BiohazardCombatService {
                 startReload(level, shooter, stack, gunItem, spec, session);
                 return;
             }
-            boolean commando = session.isCommandoHero(shooter.getUUID());
-            boolean freeShot = commando || (session.hasCard(shooter.getUUID(), BiohazardCardId.H_GUNSMITH_OVERCLOCK)
+            boolean commando = session != null && session.isCommandoHero(shooter.getUUID());
+            boolean freeShot = commando || (session != null
+                    && session.hasCard(shooter.getUUID(), BiohazardCardId.H_GUNSMITH_OVERCLOCK)
                     && shooter.getRandom().nextFloat() < 0.25F);
             if (!freeShot) {
                 BioGunItem.setAmmo(stack, spec, ammo - 1);
@@ -104,26 +114,28 @@ public final class BiohazardCombatService {
         }
         LAST_SHOT_TICK.put(shooter.getUUID(), now);
 
-        if (!spec.fullAuto) {
-            shooter.getCooldowns().addCooldown(gunItem, spec.fireIntervalTicks);
+        if (st != null) {
+            st.shotCounter++;
         }
-
-        st.shotCounter++;
-        boolean silverShot = session.hasCard(shooter.getUUID(), BiohazardCardId.H_SHERIFF_SILVER_CORE)
-                && (st.shotCounter % 4 == 0);
-        boolean cryoShot = session.hasCard(shooter.getUUID(), BiohazardCardId.H_CRYO_ROUNDS)
-                && (st.shotCounter % 3 == 0);
-        boolean railShot = session.hasCard(shooter.getUUID(), BiohazardCardId.H_RAILGUN_CAPACITOR)
+        int shotIdx = st != null ? st.shotCounter : 0;
+        boolean silverShot = session != null && session.hasCard(shooter.getUUID(), BiohazardCardId.H_SHERIFF_SILVER_CORE)
+                && (shotIdx % 4 == 0);
+        boolean cryoShot = session != null && session.hasCard(shooter.getUUID(), BiohazardCardId.H_CRYO_ROUNDS)
+                && (shotIdx % 3 == 0);
+        boolean railShot = session != null && session.hasCard(shooter.getUUID(), BiohazardCardId.H_RAILGUN_CAPACITOR)
                 && (now - prev >= 24L);
-        boolean sniperFocus = session.hasCard(shooter.getUUID(), BiohazardCardId.H_EXECUTIONER_TRIGGER);
-        boolean ballisticSyn = session.hasSynergy(shooter.getUUID(), BiohazardSynergy.BALLISTIC);
-        int moralePct = session.currentHumanMoralePct(level);
+        boolean sniperFocus = session != null && session.hasCard(shooter.getUUID(), BiohazardCardId.H_EXECUTIONER_TRIGGER);
+        boolean ballisticSyn = session != null && session.hasSynergy(shooter.getUUID(), BiohazardSynergy.BALLISTIC);
+        int moralePct = session != null ? session.currentHumanMoralePct(level) : 100;
 
         float pitch = Mth.clamp(payload.pitch(), -90.0F, 90.0F);
         float yaw = payload.yaw();
         Vec3 forward = Vec3.directionFromRotation(pitch, yaw).normalize();
         Vec3 eye = shooter.getEyePosition(1.0F);
         float spread = spec.spread;
+        if (isAds) {
+            spread *= (spec == BiohazardGunSpec.HEAVY_RIFLE ? 0.14F : 0.48F);
+        }
         if (shooter.isShiftKeyDown()) {
             spread *= (spec == BiohazardGunSpec.LMG ? 0.45F : (spec == BiohazardGunSpec.M4A1 ? 0.50F : 0.65F));
         }
@@ -163,25 +175,27 @@ public final class BiohazardCombatService {
             return;
         }
         int reloadTicks = spec.reloadTicks;
-        if (session.hasCard(shooter.getUUID(), BiohazardCardId.H_SHERIFF_SILVER_CORE)) {
-            reloadTicks = Math.max(12, Math.round(reloadTicks * 0.72F));
-        }
-        if (session.hasCard(shooter.getUUID(), BiohazardCardId.H_GUNSMITH_OVERCLOCK)) {
-            reloadTicks = Math.max(10, Math.round(reloadTicks * 0.78F));
-        }
-        if (session.crisis().isOverdriveActive(level.getGameTime())) {
-            reloadTicks = Math.max(8, reloadTicks / 2);
-        }
-        if (session.isCommandoHero(shooter.getUUID())) {
-            reloadTicks = Math.min(reloadTicks, 10);
+        if (session != null) {
+            if (session.hasCard(shooter.getUUID(), BiohazardCardId.H_SHERIFF_SILVER_CORE)) {
+                reloadTicks = Math.max(12, Math.round(reloadTicks * 0.72F));
+            }
+            if (session.hasCard(shooter.getUUID(), BiohazardCardId.H_GUNSMITH_OVERCLOCK)) {
+                reloadTicks = Math.max(10, Math.round(reloadTicks * 0.78F));
+            }
+            if (session.crisis().isOverdriveActive(level.getGameTime())) {
+                reloadTicks = Math.max(8, reloadTicks / 2);
+            }
+            if (session.isCommandoHero(shooter.getUUID())) {
+                reloadTicks = Math.min(reloadTicks, 10);
+            }
         }
         shooter.getCooldowns().addCooldown(gunItem, reloadTicks);
         BioGunItem.setAmmo(stack, spec, spec.magSize);
 
-        if (session.hasCard(shooter.getUUID(), BiohazardCardId.H_ADRENALINE_STIM)) {
+        if (session != null && session.hasCard(shooter.getUUID(), BiohazardCardId.H_ADRENALINE_STIM)) {
             shooter.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 50, 1, false, true, true));
         }
-        if (session.hasSynergy(shooter.getUUID(), BiohazardSynergy.BALLISTIC)) {
+        if (session != null && session.hasSynergy(shooter.getUUID(), BiohazardSynergy.BALLISTIC)) {
             for (ServerPlayer z : level.players()) {
                 if (GameUtils.isPlayerAliveAndSurvival(z) && session.factionOf(z.getUUID()).isInfected()
                         && z.distanceToSqr(shooter) <= 3.2D * 3.2D) {
@@ -220,6 +234,35 @@ public final class BiohazardCombatService {
                 eye, maxEnd, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shooter));
         Vec3 wallEnd = blockHit.getType() != HitResult.Type.MISS ? blockHit.getLocation() : maxEnd;
         double maxDist = eye.distanceTo(wallEnd);
+        if (session == null) {
+            AABB sweepSandbox = new AABB(eye, wallEnd).inflate(0.5D);
+            LivingEntity bestMob = null;
+            double bestDist = maxDist;
+            Vec3 bestHit = wallEnd;
+            for (var ent : level.getEntities(shooter, sweepSandbox, e -> e instanceof LivingEntity && !(e instanceof net.minecraft.world.entity.player.Player) && e.isAlive())) {
+                Optional<Vec3> hitOpt = ent.getBoundingBox().inflate(0.14D).clip(eye, wallEnd);
+                if (hitOpt.isPresent()) {
+                    double d = eye.distanceTo(hitOpt.get());
+                    if (d < bestDist) {
+                        bestDist = d;
+                        bestMob = (LivingEntity) ent;
+                        bestHit = hitOpt.get();
+                    }
+                }
+            }
+            if (bestMob != null) {
+                bestMob.knockback(spec.knockback * 0.45D, -dir.x, -dir.z);
+                bestMob.hurtMarked = true;
+                boolean hs = bestHit.y >= bestMob.getY() + bestMob.getBbHeight() * 0.72D;
+                return new BiohazardPayloads.TraceSegment((float) bestHit.x, (float) bestHit.y, (float) bestHit.z,
+                        hs ? BiohazardPayloads.BioGunShotFxS2CPayload.HIT_HEADSHOT : BiohazardPayloads.BioGunShotFxS2CPayload.HIT_FLESH);
+            }
+            byte kind = spec.hasChainArc() ? BiohazardPayloads.BioGunShotFxS2CPayload.HIT_PLASMA
+                    : (blockHit.getType() != HitResult.Type.MISS
+                    ? BiohazardPayloads.BioGunShotFxS2CPayload.HIT_WALL
+                    : BiohazardPayloads.BioGunShotFxS2CPayload.HIT_AIR);
+            return new BiohazardPayloads.TraceSegment((float) wallEnd.x, (float) wallEnd.y, (float) wallEnd.z, kind);
+        }
 
         record HitCandidate(ServerPlayer player, double dist, Vec3 pos) {}
         List<HitCandidate> candidates = new ArrayList<>();
@@ -273,9 +316,8 @@ public final class BiohazardCombatService {
             if (headshot && ballisticSyn) dmg = Math.round(dmg * 1.12F);
             if (commando) dmg = Math.round(dmg * 1.18F);
 
-            int shields = SREArmorPlayerComponent.KEY.get(target).getAllArmorCount();
-            boolean hadShield = shields > 0;
-            if (cryoShot && hadShield) {
+            DreamHealthComponent targetHp = DreamHealthComponent.KEY.get(target);
+            if (cryoShot && targetHp.currentHealth() * 2 > targetHp.effectiveMaxHealth()) {
                 dmg += 8;
             }
             dmg = BiohazardRules.scaleDamageByMorale(dmg, moralePct);
@@ -287,8 +329,7 @@ public final class BiohazardCombatService {
             } else {
                 lastKind = headshot
                         ? BiohazardPayloads.BioGunShotFxS2CPayload.HIT_HEADSHOT
-                        : (hadShield ? BiohazardPayloads.BioGunShotFxS2CPayload.HIT_SHIELD
-                        : BiohazardPayloads.BioGunShotFxS2CPayload.HIT_FLESH);
+                        : BiohazardPayloads.BioGunShotFxS2CPayload.HIT_FLESH;
             }
 
             long hitNow = level.getGameTime();
@@ -418,7 +459,7 @@ public final class BiohazardCombatService {
                 attacker.removeEffect(MobEffects.INVISIBILITY);
             }
             if (session.hasCard(attacker.getUUID(), BiohazardCardId.Z_PARASITIC_LEECH)) {
-                session.restoreInfectedShields(attacker, 2);
+                session.healInfectedHp(attacker, 40);
                 SREPlayerShopComponent tShop = SREPlayerShopComponent.KEY.get(target);
                 int stolen = Math.min(25, tShop.balance);
                 if (stolen > 0) {

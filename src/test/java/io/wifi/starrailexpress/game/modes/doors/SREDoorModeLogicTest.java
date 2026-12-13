@@ -1,7 +1,13 @@
 package io.wifi.starrailexpress.game.modes.doors;
 
+import io.wifi.starrailexpress.api.AreasSettings;
+import io.wifi.starrailexpress.game.modes.doors.container.DoorClosetManager;
 import io.wifi.starrailexpress.game.modes.doors.killer.DoorKillerType;
+import io.wifi.starrailexpress.game.modes.doors.map.DoorMapConfig;
 import io.wifi.starrailexpress.game.modes.doors.map.DoorRoomPlanner;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -104,7 +110,144 @@ class SREDoorModeLogicTest {
     }
 
     @Test
-    void eightSpecialKillersDefined() {
+    void eightSpecialKillersDefinedAndModelsPresent() throws Exception {
         assertEquals(8, DoorKillerType.values().length);
+        for (DoorKillerType type : DoorKillerType.values()) {
+            assertTrue(type.manifestDurationTicks >= 120);
+            assertTrue(type.eventCost > 0);
+        }
+
+        java.nio.file.Path modelDir = java.nio.file.Paths.get(
+                "g:/exmo/StarRailExpress2/StarRailExpress/src/main/resources/assets/starrailexpress/models/item");
+        String[] threeDModels = {
+                "door_crucifix.json",
+                "door_flashlight.json",
+                "door_flashlight_on.json",
+                "door_exorcist_revolver.json",
+                "door_sanity_pill.json",
+                "door_vitamins.json"
+        };
+        for (String name : threeDModels) {
+            java.nio.file.Path p = modelDir.resolve(name);
+            assertTrue(java.nio.file.Files.exists(p), "3D 模型应存在: " + name);
+            String content = java.nio.file.Files.readString(p);
+            assertTrue(content.contains("\"elements\""), "模型应包含立体体素 elements: " + name);
+        }
+        String offFlashlight = java.nio.file.Files.readString(modelDir.resolve("door_flashlight.json"));
+        assertTrue(offFlashlight.contains("starrailexpress:lit"), "手电筒模型应包含 lit 动态开关 override");
+    }
+
+    @Test
+    void allDoorLocalizationKeysPresentAcrossLangPacks() throws Exception {
+        java.nio.file.Path assets = java.nio.file.Paths.get(
+                "g:/exmo/StarRailExpress2/StarRailExpress/src/main/resources/assets");
+        String[] locales = {"zh_cn", "zh_tw", "en_us"};
+        String[] killers = {"door_rush", "door_seek", "door_figure", "door_screech", "door_eyes", "door_dupe", "door_halt", "door_hide"};
+        String[] items = {
+                "door_crucifix", "door_exorcist_revolver", "door_sanity_pill", "door_vitamins",
+                "door_bandage", "door_flashlight", "door_skeleton_key", "door_room_key",
+                "door_director_blackout", "door_director_lock", "door_director_event", "door_director_manifest"
+        };
+        String[] deathReasons = {
+                "door_rush", "door_seek", "door_figure", "door_screech", "door_eyes", "door_dupe",
+                "door_halt", "door_hide", "door_snare", "door_void", "door_crucifix", "door_exorcism"
+        };
+
+        for (String loc : locales) {
+            String roleNames = java.nio.file.Files.readString(assets.resolve("role_name_goals/lang/" + loc + ".json"));
+            String roleIntros = java.nio.file.Files.readString(assets.resolve("role_modifier_intro/lang/" + loc + ".json"));
+            String skillIntros = java.nio.file.Files.readString(assets.resolve("skill_intro/lang/" + loc + ".json"));
+            String itemIntros = java.nio.file.Files.readString(assets.resolve("item_intro/lang/" + loc + ".json"));
+            String mainLang = java.nio.file.Files.readString(assets.resolve("starrailexpress/lang/" + loc + ".json"));
+
+            for (String k : killers) {
+                assertTrue(roleNames.contains("\"announcement.star.role." + k + "\""), loc + " 缺少职业名: " + k);
+                assertTrue(roleNames.contains("\"announcement.star.goals." + k + "\""), loc + " 缺少目标: " + k);
+                assertTrue(roleNames.contains("\"announcement.star.win." + k + "\""), loc + " 缺少胜利: " + k);
+                assertTrue(roleIntros.contains("\"info.screen.roleid." + k + "\""), loc + " 缺少详细介绍: " + k);
+                assertTrue(roleIntros.contains("\"info.screen.roleid." + k + ".simple\""), loc + " 缺少简短介绍: " + k);
+                assertTrue(skillIntros.contains("\"skill.intro.role." + k + "\""), loc + " 缺少技能说明: " + k);
+            }
+            for (String it : items) {
+                assertTrue(mainLang.contains("\"item.starrailexpress." + it + "\""), loc + " 缺少物品名: " + it);
+                assertTrue(itemIntros.contains("\"item.starrailexpress." + it + ".desc\""), loc + " 缺少物品介绍: " + it);
+            }
+            for (String dr : deathReasons) {
+                assertTrue(mainLang.contains("\"death_reason.starrailexpress." + dr + "\""), loc + " 缺少死因: " + dr);
+            }
+            assertTrue(roleNames.contains("\"announcement.star.win.door_mode\""), loc + " 缺少模式胜利标语");
+            assertTrue(mainLang.contains("\"hud.sre.tip.gamemode.door_mode\""), loc + " 缺少模式名");
+            assertTrue(mainLang.contains("\"map.sre.door_hotel.name\""), loc + " 缺少门模式地图名");
+            assertTrue(mainLang.contains("\"map.sre.door_hotel.desc\""), loc + " 缺少门模式地图描述");
+        }
+    }
+
+    @Test
+    void doorMapConfigShouldIsolateLegacyMapEffects() {
+        assertTrue(DoorMapConfig.isBuiltInId("door_hotel"));
+        assertTrue(DoorMapConfig.isBuiltInId("door_hotel.json"));
+        assertFalse(DoorMapConfig.isBuiltInId("areas1"));
+
+        AreasSettings s = DoorMapConfig.createDefaultSettings();
+        assertTrue(s.canJump);
+        assertTrue(s.noReset);
+        assertFalse(s.mustCopy);
+        assertTrue(s.mobEffects.isEmpty());
+        assertTrue(s.initialItems.isEmpty());
+        assertTrue(s.bannedBlock.isEmpty());
+        assertFalse(s.snowEnabled);
+        assertFalse(s.sandEnabled);
+        assertFalse(s.haveOutsideSound);
+        assertEquals(AreasSettings.BackgroundAmbienceSound.none, s.sceneInsideSound);
+        assertEquals(AreasSettings.BackgroundAmbienceSound.none, s.sceneOutsideSound);
+        assertEquals(0, s.deadInDarknessTime);
+        assertEquals(0.0, s.gravityModifier, 1e-6);
+        assertFalse(s.minigameQuestEnabled);
+        assertFalse(s.meetingEnabled);
+        assertFalse(s.planeCrashEventEnabled);
+        assertTrue(s.fogEnabled);
+        assertTrue(s.disabledTasks.contains("OUTSIDE"));
+    }
+
+    @Test
+    void wardrobeInsidePositionShouldNeverOverlapDoorOrWall() {
+        BlockPos base = new BlockPos(10, 97, 20);
+        double playerHalf = 0.30;
+        for (Direction dir : Direction.Plane.HORIZONTAL) {
+            Vec3 p = DoorClosetManager.computeWardrobeInsidePos(base, dir);
+            double minPx = p.x - playerHalf;
+            double maxPx = p.x + playerHalf;
+            double minPz = p.z - playerHalf;
+            double maxPz = p.z + playerHalf;
+
+            // 1. 不超出方块背墙或侧墙（留在 [0,1]x[0,1] 方块内腔）
+            assertTrue(minPx >= base.getX() + 0.01 && maxPx <= base.getX() + 0.99,
+                    "X 轴应完全位于衣柜内腔: " + dir + " -> " + p);
+            assertTrue(minPz >= base.getZ() + 0.01 && maxPz <= base.getZ() + 0.99,
+                    "Z 轴应完全位于衣柜内腔: " + dir + " -> " + p);
+
+            // 2. 不与走廊侧 3/16 (0.1875) 关门门板重叠
+            if (dir == Direction.EAST) {
+                assertTrue(maxPx <= base.getX() + 1.0 - 0.1875 - 0.01);
+            } else if (dir == Direction.WEST) {
+                assertTrue(minPx >= base.getX() + 0.1875 + 0.01);
+            } else if (dir == Direction.SOUTH) {
+                assertTrue(maxPz <= base.getZ() + 1.0 - 0.1875 - 0.01);
+            } else if (dir == Direction.NORTH) {
+                assertTrue(minPz >= base.getZ() + 0.1875 + 0.01);
+            }
+        }
+        assertTrue(DoorClosetManager.shouldIgnoreExitClick(100L, 100L));
+        assertTrue(DoorClosetManager.shouldIgnoreExitClick(100L, 109L));
+        assertFalse(DoorClosetManager.shouldIgnoreExitClick(100L, 110L));
+    }
+
+    @Test
+    void doorModeShouldSpeedUpMoodTasksByFiftyPercent() {
+        assertEquals(107, SREDoorGameMode.scaleMoodTaskDuration(160, SREDoorGameMode.MOOD_TASK_SPEED_MULTIPLIER));
+        assertEquals(80, SREDoorGameMode.scaleMoodTaskDuration(120, SREDoorGameMode.MOOD_TASK_SPEED_MULTIPLIER));
+        assertEquals(133, SREDoorGameMode.scaleMoodTaskDuration(200, SREDoorGameMode.MOOD_TASK_SPEED_MULTIPLIER));
+        assertEquals(7, SREDoorGameMode.scaleMoodTaskDuration(10, SREDoorGameMode.MOOD_TASK_SPEED_MULTIPLIER));
+        assertEquals(160, SREDoorGameMode.scaleMoodTaskDuration(160, 1.0f));
     }
 }

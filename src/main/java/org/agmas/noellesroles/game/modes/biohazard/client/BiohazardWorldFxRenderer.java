@@ -116,11 +116,49 @@ public final class BiohazardWorldFxRenderer {
             }
         });
 
+        CustomParticleHandlers.register(BiohazardIntroService.FX_EXECUTION_FINISHER, (level, origin, durationTicks, params) -> {
+            boolean permExec = params.length > 0 && params[0] >= 0.5F;
+            DustParticleOptions crimson = new DustParticleOptions(new Vector3f(0.98F, 0.14F, 0.26F), 2.1F);
+            if (permExec) {
+                DustParticleOptions cyan = new DustParticleOptions(new Vector3f(0.22F, 0.94F, 0.82F), 1.8F);
+                for (int i = -8; i <= 8; i++) {
+                    double t = i * 0.14D;
+                    level.addParticle(crimson, origin.x + t, origin.y + t * 0.7D, origin.z - t * 0.45D, 0.0D, 0.02D, 0.0D);
+                    level.addParticle(cyan, origin.x - t, origin.y + t * 0.7D, origin.z + t * 0.45D, 0.0D, 0.02D, 0.0D);
+                }
+                for (int i = 0; i < 24; i++) {
+                    double ang = (Math.PI * 2.0D * i) / 24.0D;
+                    double spd = 0.18D + level.random.nextDouble() * 0.18D;
+                    level.addParticle(ParticleTypes.CRIT, origin.x, origin.y, origin.z,
+                            Math.cos(ang) * spd, 0.12D + level.random.nextDouble() * 0.14D, Math.sin(ang) * spd);
+                    if (i < 16) {
+                        level.addParticle(ParticleTypes.SOUL_FIRE_FLAME, origin.x, origin.y, origin.z,
+                                Math.cos(ang) * 0.14D, 0.08D + level.random.nextDouble() * 0.12D, Math.sin(ang) * 0.14D);
+                        level.addParticle(ParticleTypes.ELECTRIC_SPARK, origin.x, origin.y + 0.15D, origin.z,
+                                Math.cos(ang) * 0.24D, 0.04D, Math.sin(ang) * 0.24D);
+                    }
+                }
+            } else {
+                for (int i = 0; i < 20; i++) {
+                    double ang = level.random.nextDouble() * Math.PI * 2.0D;
+                    double spd = 0.08D + level.random.nextDouble() * 0.14D;
+                    level.addParticle(crimson, origin.x, origin.y, origin.z,
+                            Math.cos(ang) * spd, 0.06D + level.random.nextDouble() * 0.10D, Math.sin(ang) * spd);
+                    if (i < 10) {
+                        level.addParticle(ParticleTypes.LARGE_SMOKE, origin.x, origin.y, origin.z,
+                                Math.cos(ang) * 0.06D, 0.05D, Math.sin(ang) * 0.06D);
+                    }
+                }
+            }
+        });
+
         WorldRenderEvents.AFTER_TRANSLUCENT.register(BiohazardWorldFxRenderer::renderWorldFx);
     }
 
     private static void renderWorldFx(WorldRenderContext ctx) {
-        if (!BiohazardClientState.isActive()) {
+        if (!BiohazardClientState.isActive()
+                && BiohazardClientState.tracers().isEmpty()
+                && BiohazardClientState.shells().isEmpty()) {
             return;
         }
         BiohazardClientState.tickPrune();
@@ -138,20 +176,30 @@ public final class BiohazardWorldFxRenderer {
         ps.translate(-camPos.x, -camPos.y, -camPos.z);
         Matrix4f mat = ps.last().pose();
 
-        // 1) 区域与危机信标（补给箱/孢子巢/毒雾圈）
+        // 1) 区域与危机信标（双层旋转环 + 悬空棱晶全息标）
+        float spin = (now % 4000L) / 4000.0F * (float) (Math.PI * 2.0D);
+        float bob = Mth.sin(now * 0.005F) * 0.18F;
         for (BiohazardPayloads.ZoneEntry z : BiohazardClientState.zoneMarkers()) {
             switch (z.kind()) {
-                case BiohazardPayloads.ZoneEntry.KIND_AIRDROP ->
-                        drawBeacon(glowVc, mat, z.x(), z.y(), z.z(), 0.28F, 12.0F, 90, 210, 255, 130);
-                case BiohazardPayloads.ZoneEntry.KIND_SPORE ->
-                        drawBeacon(glowVc, mat, z.x(), z.y(), z.z(), 0.34F, 12.0F, 225, 55, 85, 145);
+                case BiohazardPayloads.ZoneEntry.KIND_AIRDROP -> {
+                    drawBeacon(glowVc, mat, z.x(), z.y(), z.z(), 0.28F, 12.0F, 90, 210, 255, 130);
+                    drawArcRing(glowVc, mat, z.x(), z.y() + 0.16F, z.z(), 1.65F, spin, 90, 220, 255, 200);
+                    drawDiamondHolo(glowVc, mat, z.x(), z.y() + 1.85F + bob, z.z(), 0.26F, spin, 110, 235, 255, 220);
+                }
+                case BiohazardPayloads.ZoneEntry.KIND_SPORE -> {
+                    drawBeacon(glowVc, mat, z.x(), z.y(), z.z(), 0.34F, 12.0F, 225, 55, 85, 145);
+                    drawArcRing(glowVc, mat, z.x(), z.y() + 0.16F, z.z(), 1.65F, -spin, 240, 70, 105, 200);
+                    drawDiamondHolo(glowVc, mat, z.x(), z.y() + 1.85F + bob, z.z(), 0.28F, -spin, 245, 85, 120, 220);
+                }
                 case BiohazardPayloads.ZoneEntry.KIND_TOXIC_WARN ->
                         drawRing(glowVc, mat, z.x(), z.y() + 0.12F, z.z(), z.radius(), 255, 200, 50, 160);
                 case BiohazardPayloads.ZoneEntry.KIND_TOXIC_ACTIVE ->
                         drawRing(glowVc, mat, z.x(), z.y() + 0.15F, z.z(), z.radius(), 110, 245, 75, 195);
                 case BiohazardPayloads.ZoneEntry.KIND_SUPPLY_CACHE -> {
                     drawRing(glowVc, mat, z.x(), z.y() + 0.14F, z.z(), 1.35F, 78, 225, 185, 195);
+                    drawArcRing(glowVc, mat, z.x(), z.y() + 0.24F, z.z(), 1.05F, spin * 1.4F, 245, 215, 95, 200);
                     drawBeacon(glowVc, mat, z.x(), z.y(), z.z(), 0.16F, 3.6F, 245, 215, 95, 145);
+                    drawDiamondHolo(glowVc, mat, z.x(), z.y() + 1.25F + bob * 0.7F, z.z(), 0.19F, spin, 250, 225, 115, 225);
                 }
                 default -> {}
             }
@@ -170,36 +218,108 @@ public final class BiohazardWorldFxRenderer {
             drawRibbonSegment(glowVc, mat, tr.start, tr.end, thick * fade, r, g, b, (int) (195 * fade));
         }
 
-        // 3) 抛出黄铜弹壳粒子
+        // 3) 抛出黄铜弹壳粒子（含地面单次弹跳与翻滚姿态）
         for (BiohazardClientState.ShellFx sh : BiohazardClientState.shells()) {
             float sec = (now - sh.spawnMs) / 1000.0F;
-            Vec3 p = sh.origin.add(sh.vel.scale(sec * 8.0D)).add(0.0D, -4.9D * sec * sec, 0.0D);
-            drawRibbonSegment(glowVc, mat, p, p.add(0.04D, 0.04D, 0.0D), 0.018F, 235, 190, 75, 210);
+            double x = sh.origin.x + sh.vel.x * sec * 8.0D;
+            double z = sh.origin.z + sh.vel.z * sec * 8.0D;
+            double y = sh.origin.y + sh.vel.y * sec * 8.0D - 4.9D * sec * sec;
+            if (y < sh.floorY) {
+                double drop = sh.floorY - y;
+                y = sh.floorY + Math.min(0.28D, drop * 0.36D);
+            }
+            float ang = sh.spinPhase + sec * 18.0F;
+            double dx = Math.cos(ang) * 0.038D;
+            double dy = Math.sin(ang) * 0.032D;
+            double dz = Math.sin(ang * 0.7F) * 0.024D;
+            Vec3 p = new Vec3(x, y, z);
+            int alpha = Math.max(30, Math.round(220.0F * (1.0F - Math.min(1.0F, sec / 0.8F))));
+            drawRibbonSegment(glowVc, mat, p, p.add(dx, dy, dz), 0.018F, 240, 195, 80, alpha);
         }
         ps.popPose();
 
-        // 4) 3D 飘字伤害数字（爆头金红 / 破盾青色 / 常规白字）
+        // 4) 3D 飘字伤害数字与距离路标
         Font font = mc.font;
+        for (BiohazardPayloads.ZoneEntry z : BiohazardClientState.zoneMarkers()) {
+            String key = switch (z.kind()) {
+                case BiohazardPayloads.ZoneEntry.KIND_AIRDROP -> "biohazard.zone.airdrop";
+                case BiohazardPayloads.ZoneEntry.KIND_SPORE -> "biohazard.zone.spore";
+                case BiohazardPayloads.ZoneEntry.KIND_SUPPLY_CACHE -> "biohazard.zone.supply";
+                case BiohazardPayloads.ZoneEntry.KIND_TOXIC_WARN, BiohazardPayloads.ZoneEntry.KIND_TOXIC_ACTIVE -> "biohazard.zone.toxic";
+                default -> null;
+            };
+            if (key == null) continue;
+            double dist = Math.sqrt(camPos.distanceToSqr(z.x(), z.y(), z.z()));
+            if (dist > 48.0D || dist < 1.5D) continue;
+            int col = switch (z.kind()) {
+                case BiohazardPayloads.ZoneEntry.KIND_AIRDROP -> 0xFF66E3FF;
+                case BiohazardPayloads.ZoneEntry.KIND_SPORE -> 0xFFFF5E7E;
+                case BiohazardPayloads.ZoneEntry.KIND_SUPPLY_CACHE -> 0xFFFFD166;
+                default -> 0xFF8CE99A;
+            };
+            float yOff = z.kind() == BiohazardPayloads.ZoneEntry.KIND_SUPPLY_CACHE ? 1.85F : 2.55F;
+            ps.pushPose();
+            ps.translate(z.x() - camPos.x, z.y() + yOff + bob - camPos.y, z.z() - camPos.z);
+            ps.mulPose(ctx.camera().rotation());
+            float s = (float) (-0.020D * Math.max(1.0D, dist * 0.085D));
+            ps.scale(s, s, s);
+            Component lbl = Component.translatable(key, Math.round(dist));
+            font.drawInBatch(lbl, -font.width(lbl) / 2.0F, 0.0F, col, true, ps.last().pose(), consumers,
+                    Font.DisplayMode.SEE_THROUGH, 0x55000000, 0x00F000F0);
+            ps.popPose();
+        }
+
         for (BiohazardClientState.DamagePopup dp : BiohazardClientState.popups()) {
             float u = (float) (now - dp.spawnMs) / 900.0F;
             if (u < 0.0F || u > 1.0F) continue;
             boolean hs = (dp.flags & BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_HEADSHOT) != 0;
             boolean sb = (dp.flags & BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_SHIELD_BREAK) != 0;
-            int col = hs ? 0xFFFFD166 : (sb ? 0xFF38E8C6 : 0xFFFFFFFF);
+            boolean perm = (dp.flags & BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_PERM_KILL) != 0;
+            int col = perm ? 0xFFFF4D6D : (hs ? 0xFFFFD166 : (sb ? 0xFF38E8C6 : 0xFFFFFFFF));
             int alpha = Math.max(20, (int) (255 * (1.0F - u * u)));
             int argb = (alpha << 24) | (col & 0xFFFFFF);
 
             ps.pushPose();
-            ps.translate(dp.pos.x - camPos.x, dp.pos.y + u * 0.65D - camPos.y, dp.pos.z - camPos.z);
+            ps.translate(dp.pos.x + dp.vx * u - camPos.x,
+                    dp.pos.y + u * 0.72D - u * u * 0.16D - camPos.y,
+                    dp.pos.z + dp.vz * u - camPos.z);
             ps.mulPose(ctx.camera().rotation());
-            float scale = hs ? -0.036F : -0.026F;
+            float scale = perm ? -0.040F : (hs ? -0.036F : -0.026F);
             ps.scale(scale, scale, scale);
-            Component text = Component.literal((hs ? "CRIT " : "-") + dp.damage);
+            String prefix = perm ? "⚔ -" : (hs ? "CRIT " : "-");
+            Component text = Component.literal(prefix + dp.damage);
             float tw = -font.width(text) / 2.0F;
             font.drawInBatch(text, tw, 0.0F, argb, true, ps.last().pose(), consumers,
                     Font.DisplayMode.SEE_THROUGH, 0, 0x00F000F0);
             ps.popPose();
         }
+    }
+
+    private static void drawArcRing(VertexConsumer vc, Matrix4f m, float cx, float cy, float cz,
+                                    float radius, float phaseOffset, int r, int g, int b, int a) {
+        int segs = 24;
+        float w = 0.07F;
+        for (int i = 0; i < segs; i += 2) {
+            double a0 = phaseOffset + Math.PI * 2.0D * i / segs;
+            double a1 = phaseOffset + Math.PI * 2.0D * (i + 1) / segs;
+            float x0 = cx + (float) Math.cos(a0) * radius;
+            float z0 = cz + (float) Math.sin(a0) * radius;
+            float x1 = cx + (float) Math.cos(a1) * radius;
+            float z1 = cz + (float) Math.sin(a1) * radius;
+            drawQuad(vc, m, x0, cy, z0, x1, cy, z1, x1, cy + w, z1, x0, cy + w, z0, r, g, b, a);
+        }
+    }
+
+    private static void drawDiamondHolo(VertexConsumer vc, Matrix4f m, float cx, float cy, float cz,
+                                        float size, float spin, int r, int g, int b, int a) {
+        float c = (float) Math.cos(spin) * size;
+        float s = (float) Math.sin(spin) * size;
+        float top = cy + size * 1.35F;
+        float bot = cy - size * 1.35F;
+        drawQuad(vc, m, cx + c, cy, cz + s, cx - s, cy, cz + c, cx, top, cz, cx, top, cz, r, g, b, a);
+        drawQuad(vc, m, cx - s, cy, cz + c, cx - c, cy, cz - s, cx, top, cz, cx, top, cz, r, g, b, a);
+        drawQuad(vc, m, cx - c, cy, cz - s, cx + s, cy, cz - c, cx, bot, cz, cx, bot, cz, r, g, b, a);
+        drawQuad(vc, m, cx + s, cy, cz - c, cx + c, cy, cz + s, cx, bot, cz, cx, bot, cz, r, g, b, a);
     }
 
     private static void drawBeacon(VertexConsumer vc, Matrix4f m, float x, float y, float z,

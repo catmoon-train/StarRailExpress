@@ -670,11 +670,11 @@ public final class SreVisualInspectorBuilder {
                     boolean val = br.get().getAsBoolean();
                     int bx = x + contentW - 58;
                     g.fill(bx, curY + 2, bx + 54, curY + rh - 2, val ? 0xFF2E6B3E : 0xFF3C3C3C);
-                    g.drawCenteredString(font, val ? "TRUE" : "FALSE", bx + 27, curY + 6, 0xFFFFFFFF);
+                    g.drawCenteredString(font, val ? "开启" : "关闭", bx + 27, curY + 6, 0xFFFFFFFF);
                 } else if (row instanceof TriBoolRow tb) {
                     drawLabelAndBox(g, tb.label(), curY, contentW);
                     Boolean val = tb.get().get();
-                    String txt = val == null ? "DEFAULT" : (val ? "TRUE" : "FALSE");
+                    String txt = val == null ? "默认" : (val ? "开启" : "关闭");
                     int bg = val == null ? 0xFF3C3C3C : (val ? 0xFF2E6B3E : 0xFF7A2D2D);
                     int bx = x + contentW - 64;
                     g.fill(bx, curY + 2, bx + 60, curY + rh - 2, bg);
@@ -702,6 +702,7 @@ public final class SreVisualInspectorBuilder {
                         activeBox.setHeight(rh - 4);
                         activeBox.visible = true;
                         activeBox.active = true;
+                        activeBox.render(g, mouseX, mouseY, 0.0F);
                         positionedBox = true;
                     } else {
                         g.fill(bx, curY + 2, bx + bw, curY + rh - 2, 0xFF3C3C3C);
@@ -723,6 +724,7 @@ public final class SreVisualInspectorBuilder {
                         activeBox.setHeight(rh - 4);
                         activeBox.visible = true;
                         activeBox.active = true;
+                        activeBox.render(g, mouseX, mouseY, 0.0F);
                         positionedBox = true;
                     } else {
                         g.fill(bx, curY + 2, bx + bw, curY + rh - 2, 0xFF3C3C3C);

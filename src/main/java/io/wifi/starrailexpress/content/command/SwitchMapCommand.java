@@ -173,6 +173,10 @@ public class SwitchMapCommand {
       final int total = availableMaps.size();
       final AreasWorldComponent areas = AreasWorldComponent.KEY.get(serverWorld);
       for (final String mapName : availableMaps) {
+        if (io.wifi.starrailexpress.game.modes.doors.map.DoorMapConfig.isBuiltInId(mapName)
+            && !io.wifi.starrailexpress.game.modes.doors.map.DoorMapConfig.hasCustomOverrideOnDisk(serverWorld.getServer())) {
+          continue;
+        }
         idx++;
         final int now = idx;
         GameUtils.serverTaskQueue.add(new ServerTaskInfoClasses.SchedulerTask(20, () -> {
@@ -269,6 +273,10 @@ public class SwitchMapCommand {
       final int total = availableMaps.size();
       final AreasWorldComponent areas = AreasWorldComponent.KEY.get(serverWorld);
       for (final String mapName : availableMaps) {
+        if (io.wifi.starrailexpress.game.modes.doors.map.DoorMapConfig.isBuiltInId(mapName)
+            && !io.wifi.starrailexpress.game.modes.doors.map.DoorMapConfig.hasCustomOverrideOnDisk(serverWorld.getServer())) {
+          continue;
+        }
         idx++;
         final int now = idx;
         GameUtils.serverTaskQueue.add(new ServerTaskInfoClasses.SchedulerTask(20, () -> {

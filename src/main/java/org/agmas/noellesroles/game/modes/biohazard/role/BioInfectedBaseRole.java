@@ -42,7 +42,7 @@ public abstract class BioInfectedBaseRole extends BiohazardBaseRole {
                         sp -> {
                             var session = BiohazardSessions.active(sp.serverLevel());
                             if (session == null) return false;
-                            session.grantCarapaceShields(sp, 4, 20 * 20);
+                            session.boostInfectedMaxAndHealHp(sp, 40, 100, 120);
                             sp.displayClientMessage(Component.translatable("message.noellesroles.biohazard.bought_carapace")
                                     .withStyle(ChatFormatting.GREEN), true);
                             return true;

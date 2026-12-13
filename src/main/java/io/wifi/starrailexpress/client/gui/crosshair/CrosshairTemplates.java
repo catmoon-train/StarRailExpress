@@ -23,10 +23,7 @@ public final class CrosshairTemplates {
         }
     }
 
-    private static final int WARM_WHITE = 0xFFF4EDE0;
-    private static final int BRASS = 0xFFD9A441;
-    private static final int BRASS_BRIGHT = 0xFFF0C878;
-    private static final int PAW_PINK = 0xFFFFB2C4;
+    private static final int PURE_WHITE = 0xFFFFFFFF;
 
     private CrosshairTemplates() {
     }
@@ -35,85 +32,55 @@ public final class CrosshairTemplates {
         int size = CrosshairPixelCanvas.normalizeSize(requestedSize);
         CrosshairPixelCanvas canvas = new CrosshairPixelCanvas(size);
         int c = size / 2;
-        int span = size >= 31 ? 7 : (size >= 21 ? 5 : 4);
+        int outer = size >= 31 ? 4 : 3;
 
         switch (template) {
             case STAR_RAIL -> {
-                canvas.setPixelRaw(c, c, WARM_WHITE);
-                int inner = 2;
-                int outer = span;
-                for (int d = inner; d <= outer; d++) {
-                    int col = d == outer ? BRASS_BRIGHT : BRASS;
-                    canvas.setPixelRaw(c - d, c, col);
-                    canvas.setPixelRaw(c + d, c, col);
-                    canvas.setPixelRaw(c, c - d, col);
-                    canvas.setPixelRaw(c, c + d, col);
-                }
-                int diag = outer - 1;
-                canvas.setPixelRaw(c - diag, c - diag, 0xD8F0C878);
-                canvas.setPixelRaw(c + diag, c - diag, 0xD8F0C878);
-                canvas.setPixelRaw(c - diag, c + diag, 0xD8F0C878);
-                canvas.setPixelRaw(c + diag, c + diag, 0xD8F0C878);
+                canvas.setPixelRaw(c, c, PURE_WHITE);
+                canvas.setPixelRaw(c - 2, c, PURE_WHITE);
+                canvas.setPixelRaw(c + 2, c, PURE_WHITE);
+                canvas.setPixelRaw(c, c - 2, PURE_WHITE);
+                canvas.setPixelRaw(c, c + 2, PURE_WHITE);
             }
             case TACTICAL_CROSS -> {
-                canvas.setPixelRaw(c, c, WARM_WHITE);
-                for (int d = 2; d <= span; d++) {
-                    int col = d == span ? BRASS_BRIGHT : WARM_WHITE;
-                    canvas.setPixelRaw(c - d, c, col);
-                    canvas.setPixelRaw(c + d, c, col);
-                    canvas.setPixelRaw(c, c - d, col);
-                    canvas.setPixelRaw(c, c + d, col);
+                for (int d = 2; d <= outer; d++) {
+                    canvas.setPixelRaw(c - d, c, PURE_WHITE);
+                    canvas.setPixelRaw(c + d, c, PURE_WHITE);
+                    canvas.setPixelRaw(c, c - d, PURE_WHITE);
+                    canvas.setPixelRaw(c, c + d, PURE_WHITE);
                 }
             }
             case CIRCLE_DOT -> {
-                canvas.setPixelRaw(c, c, WARM_WHITE);
-                int r = size >= 31 ? 6 : (size >= 21 ? 4 : 3);
-                canvas.drawCircleOutline(c, c, c + r, c, BRASS_BRIGHT, CrosshairPixelCanvas.Symmetry.NONE);
+                canvas.setPixelRaw(c, c, PURE_WHITE);
+                int r = size >= 31 ? 4 : 3;
+                canvas.drawCircleOutline(c, c, c + r, c, PURE_WHITE, CrosshairPixelCanvas.Symmetry.NONE);
             }
             case SNIPER_RETICLE -> {
-                canvas.setPixelRaw(c, c, 0xFFE86A6A);
-                int maxArm = size / 2 - 1;
-                for (int d = 2; d <= maxArm; d++) {
-                    int col = (d % 2 == 0) ? WARM_WHITE : 0xB0F4EDE0;
-                    canvas.setPixelRaw(c - d, c, col);
-                    canvas.setPixelRaw(c + d, c, col);
-                    canvas.setPixelRaw(c, c + d, col);
-                    if (d >= 3 && d % 2 == 1 && d < maxArm) {
-                        canvas.setPixelRaw(c, c + d - 1, BRASS);
-                    }
+                for (int d = 2; d <= outer; d++) {
+                    canvas.setPixelRaw(c - d, c, PURE_WHITE);
+                    canvas.setPixelRaw(c + d, c, PURE_WHITE);
+                    canvas.setPixelRaw(c, c + d, PURE_WHITE);
                 }
-                canvas.setPixelRaw(c - 1, c + 3, BRASS_BRIGHT);
-                canvas.setPixelRaw(c + 1, c + 3, BRASS_BRIGHT);
             }
             case DIAMOND -> {
-                canvas.setPixelRaw(c, c, WARM_WHITE);
-                int r = size >= 31 ? 6 : (size >= 21 ? 4 : 3);
+                int r = size >= 31 ? 3 : 2;
                 for (int i = 0; i <= r; i++) {
-                    int col = (i == 0 || i == r) ? BRASS_BRIGHT : WARM_WHITE;
-                    canvas.setPixelRaw(c + i, c - (r - i), col);
-                    canvas.setPixelRaw(c + i, c + (r - i), col);
-                    canvas.setPixelRaw(c - i, c - (r - i), col);
-                    canvas.setPixelRaw(c - i, c + (r - i), col);
+                    canvas.setPixelRaw(c + i, c - (r - i), PURE_WHITE);
+                    canvas.setPixelRaw(c + i, c + (r - i), PURE_WHITE);
+                    canvas.setPixelRaw(c - i, c - (r - i), PURE_WHITE);
+                    canvas.setPixelRaw(c - i, c + (r - i), PURE_WHITE);
                 }
             }
             case CAT_PAW -> {
-                // 中心准点保留在肉垫中心便于实战瞄准
-                for (int dy = 1; dy <= 2; dy++) {
-                    for (int dx = -2; dx <= 2; dx++) {
-                        if (Math.abs(dx) == 2 && dy == 1) continue;
-                        canvas.setPixelRaw(c + dx, c + dy, PAW_PINK);
-                    }
+                canvas.setPixelRaw(c, c, PURE_WHITE);
+                for (int dy = -1; dy <= 1; dy++) {
+                    canvas.setPixelRaw(c - 3, c + dy, PURE_WHITE);
+                    canvas.setPixelRaw(c + 3, c + dy, PURE_WHITE);
                 }
-                canvas.setPixelRaw(c, c, WARM_WHITE);
-                // 四个小猫爪趾头
-                canvas.setPixelRaw(c - 3, c - 1, PAW_PINK);
-                canvas.setPixelRaw(c - 3, c - 2, PAW_PINK);
-                canvas.setPixelRaw(c - 1, c - 3, PAW_PINK);
-                canvas.setPixelRaw(c - 1, c - 4, PAW_PINK);
-                canvas.setPixelRaw(c + 1, c - 3, PAW_PINK);
-                canvas.setPixelRaw(c + 1, c - 4, PAW_PINK);
-                canvas.setPixelRaw(c + 3, c - 1, PAW_PINK);
-                canvas.setPixelRaw(c + 3, c - 2, PAW_PINK);
+                canvas.setPixelRaw(c - 2, c - 1, PURE_WHITE);
+                canvas.setPixelRaw(c - 2, c + 1, PURE_WHITE);
+                canvas.setPixelRaw(c + 2, c - 1, PURE_WHITE);
+                canvas.setPixelRaw(c + 2, c + 1, PURE_WHITE);
             }
         }
         return canvas.copyPixels();

@@ -40,7 +40,7 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
     private static final Gson PRETTY_GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     private static final int TITLE_H = 24;
     private static final int STATUS_H = 18;
-    private static final int ACTIVITY_W = 38;
+    private static final int ACTIVITY_W = 44;
     private static final int SIDEBAR_W = 166;
     private static final int MODE_TAB_H = 22;
 
@@ -68,7 +68,7 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
     private String externalBackingCmdLabel = "";
 
     private final List<UiBtn> frameButtons = new ArrayList<>();
-    private String statusText = "Ready";
+    private String statusText = "就绪";
     private boolean statusError = false;
     private boolean dirty = false;
 
@@ -102,8 +102,10 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
 
         sidebarFilterBox = new EditBox(this.font, ACTIVITY_W + 6, TITLE_H + 22, SIDEBAR_W - 12, 16, Component.literal("Filter"));
         sidebarFilterBox.setMaxLength(128);
+        sidebarFilterBox.setHint(Component.literal("搜索 ID / 名称..."));
         inspectorSearchBox = new EditBox(this.font, 0, 0, 200, 16, Component.literal("Search Props"));
         inspectorSearchBox.setMaxLength(128);
+        inspectorSearchBox.setHint(Component.literal("搜索属性 (如: 金币 / 技能 / 护盾)..."));
         inspectorSearchBox.setResponder(q -> inspector.setSearchQuery(q));
 
         inspectorInlineBox = new EditBox(this.font, 0, 0, 140, 18, Component.literal("Edit"));
@@ -176,7 +178,7 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
         selectedRoleIdx = roles.isEmpty() ? -1 : 0;
         dirty = false;
         bindSelection();
-        setStatus("Loaded " + items.size() + " items, " + roles.size() + " roles", false);
+        setStatus("已加载 " + items.size() + " 个物品、" + roles.size() + " 个职业", false);
     }
 
     private CustomItemData currentItem() {
@@ -549,43 +551,41 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
         Minecraft.getInstance().setScreen(new CustomRoleScreen(role));
     }
 
+    // 覆盖为空防止 MC 1.21.1 Screen.render 触发背景重绘覆盖已绘制内容
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        g.fill(0, 0, width, height, 0xFF1E1E1E);
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         frameButtons.clear();
-        renderBackground(g, mouseX, mouseY, partialTick);
+        g.fill(0, 0, width, height, 0xFF1E1E1E);
 
         renderTitleBar(g, mouseX, mouseY);
         renderActivityBar(g, mouseX, mouseY);
-        renderSidebar(g, mouseX, mouseY);
-        renderMainArea(g, mouseX, mouseY);
+        renderSidebar(g, mouseX, mouseY, partialTick);
+        renderMainArea(g, mouseX, mouseY, partialTick);
         renderStatusBar(g, mouseX, mouseY);
-
-        super.render(g, mouseX, mouseY, partialTick);
     }
 
     private void renderTitleBar(GuiGraphics g, int mouseX, int mouseY) {
         g.fill(0, 0, width, TITLE_H, 0xFF3C3C3C);
         g.fill(0, TITLE_H - 1, width, TITLE_H, 0xFF454545);
-        String conn = Minecraft.getInstance().getSingleplayerServer() != null ? "[Singleplayer]" : "[Remote OP]";
+        String conn = Minecraft.getInstance().getSingleplayerServer() != null ? "[本地存档]" : "[远程 OP]";
         String idLbl = domain == Domain.ITEM
-                ? (currentItem() != null ? currentItem().id : "(none)")
-                : (currentRole() != null ? currentRole().englishId : "(none)");
-        String title = "SRE VSCode Workbench " + conn + "  >  " + domain.name() + ": " + idLbl;
+                ? (currentItem() != null ? currentItem().id : "(无)")
+                : (currentRole() != null ? currentRole().englishId : "(无)");
+        String title = "SRE 工作台 " + conn + " > " + (domain == Domain.ITEM ? "物品" : "职业") + ": " + idLbl;
 
         int rx = width - 6;
-        rx = addRightBtn(g, rx, 3, dirty ? "Save & Sync*" : "Save & Sync", dirty ? 0xFF007ACC : 0xFF2E6B3E, false,
+        rx = addRightBtn(g, rx, 3, dirty ? "保存并同步*" : "保存并同步", dirty ? 0xFF007ACC : 0xFF2E6B3E, false,
                 mouseX, mouseY, this::saveAllToServer);
-        rx = addRightBtn(g, rx, 3, "Reload", 0xFF3C3C3C, false, mouseX, mouseY, this::loadFromLiveSource);
+        rx = addRightBtn(g, rx, 3, "重新加载", 0xFF3C3C3C, false, mouseX, mouseY, this::loadFromLiveSource);
         if (viewMode == ViewMode.JSON || viewMode == ViewMode.SPLIT) {
-            rx = addRightBtn(g, rx, 3, "Fmt JSON", 0xFF3C3C3C, false, mouseX, mouseY, () -> codePane.formatJson(true));
-            rx = addRightBtn(g, rx, 3, "Apply JSON", 0xFF0E639C, false, mouseX, mouseY, () -> {
+            rx = addRightBtn(g, rx, 3, "格式化 JSON", 0xFF3C3C3C, false, mouseX, mouseY, () -> codePane.formatJson(true));
+            rx = addRightBtn(g, rx, 3, "应用 JSON", 0xFF0E639C, false, mouseX, mouseY, () -> {
                 if (applyJsonPaneToModel()) {
-                    setStatus("Applied JSON to inspector", false);
+                    setStatus("已将 JSON 应用到属性面板", false);
                 }
             });
         }
@@ -598,7 +598,7 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
         g.fill(0, top, ACTIVITY_W, bot, 0xFF333333);
         g.fill(ACTIVITY_W - 1, top, ACTIVITY_W, bot, 0xFF454545);
 
-        addBtn(g, 2, top + 6, ACTIVITY_W - 4, 24, "Items",
+        addBtn(g, 2, top + 6, ACTIVITY_W - 4, 24, "物品",
                 domain == Domain.ITEM ? 0xFF252526 : 0xFF333333, domain == Domain.ITEM, mouseX, mouseY, () -> {
                     inspector.commitActiveEdit();
                     if (viewMode == ViewMode.STORY) {
@@ -609,7 +609,7 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
                     externalBackingCmdList = null;
                     bindSelection();
                 });
-        addBtn(g, 2, top + 34, ACTIVITY_W - 4, 24, "Roles",
+        addBtn(g, 2, top + 34, ACTIVITY_W - 4, 24, "职业",
                 domain == Domain.ROLE ? 0xFF252526 : 0xFF333333, domain == Domain.ROLE, mouseX, mouseY, () -> {
                     inspector.commitActiveEdit();
                     domain = Domain.ROLE;
@@ -617,26 +617,30 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
                     bindSelection();
                 });
         if (hasFunctionEditer()) {
-            addBtn(g, 2, bot - 30, ACTIVITY_W - 4, 24, "FE", 0xFF0E639C, false, mouseX, mouseY, () -> {
+            addBtn(g, 2, bot - 30, ACTIVITY_W - 4, 24, "数据包", 0xFF0E639C, false, mouseX, mouseY, () -> {
                 Object fn = FabricLoader.getInstance().getObjectShare().get("function_editer:open_editor");
                 if (fn instanceof Runnable r) r.run();
             });
         }
     }
 
-    private void renderSidebar(GuiGraphics g, int mouseX, int mouseY) {
+    private void renderSidebar(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         int sx = ACTIVITY_W;
         int top = TITLE_H;
         int bot = height - STATUS_H;
         g.fill(sx, top, sx + SIDEBAR_W, bot, 0xFF252526);
         g.fill(sx + SIDEBAR_W - 1, top, sx + SIDEBAR_W, bot, 0xFF454545);
-        g.drawString(font, domain == Domain.ITEM ? "CUSTOM ITEMS" : "CUSTOM ROLES", sx + 8, top + 6, 0xFF858585, false);
+        g.drawString(font, domain == Domain.ITEM ? "自定义物品列表" : "自定义职业列表", sx + 8, top + 6, 0xFF858585, false);
+        sidebarFilterBox.setX(sx + 6);
+        sidebarFilterBox.setY(top + 22);
+        sidebarFilterBox.setWidth(SIDEBAR_W - 12);
+        sidebarFilterBox.render(g, mouseX, mouseY, partialTick);
 
         int tbY = top + 42;
         int bx = sx + 6;
-        bx = addBtn(g, bx, tbY, 38, 16, "+New", 0xFF007ACC, false, mouseX, mouseY, this::createNewEntry) + 3;
-        bx = addBtn(g, bx, tbY, 36, 16, "Dup", 0xFF3C3C3C, false, mouseX, mouseY, this::duplicateEntry) + 3;
-        addBtn(g, bx, tbY, 36, 16, "Del", 0xFF7A2D2D, false, mouseX, mouseY, this::deleteEntry);
+        bx = addBtn(g, bx, tbY, 44, 16, "+新建", 0xFF007ACC, false, mouseX, mouseY, this::createNewEntry) + 3;
+        bx = addBtn(g, bx, tbY, 42, 16, "复制", 0xFF3C3C3C, false, mouseX, mouseY, this::duplicateEntry) + 3;
+        addBtn(g, bx, tbY, 42, 16, "删除", 0xFF7A2D2D, false, mouseX, mouseY, this::deleteEntry);
 
         int ly = tbY + 20;
         String filter = sidebarFilterBox.getValue().trim().toLowerCase(Locale.ROOT);
@@ -678,7 +682,7 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
         g.disableScissor();
     }
 
-    private void renderMainArea(GuiGraphics g, int mouseX, int mouseY) {
+    private void renderMainArea(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         int ex = ACTIVITY_W + SIDEBAR_W;
         int ew = Math.max(80, width - ex);
         int top = TITLE_H;
@@ -687,28 +691,30 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
         g.fill(ex, top, ex + ew, top + MODE_TAB_H, 0xFF252526);
         g.fill(ex, top + MODE_TAB_H - 1, ex + ew, top + MODE_TAB_H, 0xFF454545);
         int tx = ex + 6;
-        tx = addModeTab(g, tx, top + 2, "Inspector", ViewMode.INSPECTOR, mouseX, mouseY) + 4;
-        tx = addModeTab(g, tx, top + 2, "Split", ViewMode.SPLIT, mouseX, mouseY) + 4;
-        tx = addModeTab(g, tx, top + 2, "Raw JSON", ViewMode.JSON, mouseX, mouseY) + 4;
+        tx = addModeTab(g, tx, top + 2, "属性表单", ViewMode.INSPECTOR, mouseX, mouseY) + 4;
+        tx = addModeTab(g, tx, top + 2, "分栏编辑", ViewMode.SPLIT, mouseX, mouseY) + 4;
+        tx = addModeTab(g, tx, top + 2, "JSON 源码", ViewMode.JSON, mouseX, mouseY) + 4;
         if (domain == Domain.ROLE) {
-            tx = addModeTab(g, tx, top + 2, "Story", ViewMode.STORY, mouseX, mouseY) + 4;
+            tx = addModeTab(g, tx, top + 2, "职业故事", ViewMode.STORY, mouseX, mouseY) + 4;
         }
-        addModeTab(g, tx, top + 2, "Command Pad", ViewMode.COMMAND_PAD, mouseX, mouseY);
+        addModeTab(g, tx, top + 2, "命令面板", ViewMode.COMMAND_PAD, mouseX, mouseY);
 
         int contentY = top + MODE_TAB_H;
         int contentH = Math.max(40, bot - contentY);
         if ((domain == Domain.ITEM && currentItem() == null) || (domain == Domain.ROLE && currentRole() == null)) {
-            g.drawCenteredString(font, "No entry selected. Click +New in the sidebar.", ex + ew / 2, contentY + contentH / 2, 0xFF858585);
+            g.drawCenteredString(font, "未选中任何条目，请在左侧点击 +新建 创建。", ex + ew / 2, contentY + contentH / 2, 0xFF858585);
             return;
         }
 
         if (viewMode == ViewMode.INSPECTOR) {
             layoutInspectorSearch(ex, contentY, ew);
+            inspectorSearchBox.render(g, mouseX, mouseY, partialTick);
             inspector.setBounds(ex, contentY + 22, ew, contentH - 22);
             inspector.render(g, mouseX, mouseY, width, height);
         } else if (viewMode == ViewMode.SPLIT) {
             int leftW = ew / 2;
             layoutInspectorSearch(ex, contentY, leftW);
+            inspectorSearchBox.render(g, mouseX, mouseY, partialTick);
             inspector.setBounds(ex, contentY + 22, leftW, contentH - 22);
             inspector.render(g, mouseX, mouseY, width, height);
             g.fill(ex + leftW, contentY, ex + leftW + 1, bot, 0xFF454545);
@@ -735,7 +741,7 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
                         }) + 3;
             }
             if (hasFunctionEditer()) {
-                addRightBtn(g, ex + ew - 6, contentY + 3, "Export .mcfunction -> FE", 0xFF2E6B3E, false,
+                addRightBtn(g, ex + ew - 6, contentY + 3, "导出 .mcfunction → 数据包编辑器", 0xFF2E6B3E, false,
                         mouseX, mouseY, this::exportToFunctionEditer);
             }
             codePane.setBounds(ex, contentY + 24, ew, contentH - 24);
@@ -768,7 +774,7 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
         int sy = height - STATUS_H;
         g.fill(0, sy, width, height, statusError ? 0xFFCA5100 : 0xFF007ACC);
         g.drawString(font, font.plainSubstrByWidth(statusText, width - 160), 8, sy + 5, 0xFFFFFFFF, false);
-        String right = "Ln " + (codePane.cursorLine() + 1) + ", Col " + (codePane.cursorCol() + 1) + " | Ctrl+S Save";
+        String right = "第 " + (codePane.cursorLine() + 1) + " 行, 第 " + (codePane.cursorCol() + 1) + " 列 | Ctrl+S 保存";
         g.drawString(font, right, width - font.width(right) - 8, sy + 5, 0xFFFFFFFF, false);
     }
 

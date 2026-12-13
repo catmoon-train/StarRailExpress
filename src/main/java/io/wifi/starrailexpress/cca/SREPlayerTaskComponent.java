@@ -322,6 +322,7 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
             if (this.player instanceof ServerPlayer sp) {
                 // 网警：完成普通任务获得游戏代币
                 org.agmas.noellesroles.role_data.vigilante.NetCopRoleData.grantTokenOnNormalTask(sp);
+                io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode.onSurvivorTaskCompleted(sp);
                 notifyNearbyTaskComplete(sp);
             }
         }
@@ -360,6 +361,7 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
         ServerPlayNetworking.send(sp, new TaskCompletePayload());
         io.wifi.starrailexpress.api.RoleMethodDispatcher.callOnFinishQuest(sp, quest, this.taskStreak, false);
         this.taskStreak++;
+        io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode.onSurvivorTaskCompleted(sp);
         notifyNearbyTaskComplete(sp);
         this.sync();
     }
@@ -798,7 +800,14 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
             }
             return null;
         }
-        TrainTask task = createFreshTask(taskType);
+        float speedMultiplier = 1.0f;
+        if (this.player != null && !this.player.level().isClientSide) {
+            SREGameWorldComponent gwc = SREGameWorldComponent.KEY.maybeGet(this.player.level()).orElse(null);
+            if (gwc != null && gwc.getGameMode() instanceof io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode) {
+                speedMultiplier = io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode.MOOD_TASK_SPEED_MULTIPLIER;
+            }
+        }
+        TrainTask task = createFreshTask(taskType, speedMultiplier);
         if (task instanceof SceneTriggeredTask && this.player instanceof ServerPlayer sp) {
             SceneTaskManager.Type sceneType = sceneTypeOf(taskType);
             if (sceneType != null) {
@@ -814,20 +823,24 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
      * 任务会在下一 tick 被 isFulfilled() 判定为已完成。
      */
     public static @Nullable TrainTask createFreshTask(Task taskType) {
+        return createFreshTask(taskType, 1.0f);
+    }
+
+    public static @Nullable TrainTask createFreshTask(Task taskType, float speedMultiplier) {
         return switch (taskType) {
-            case SLEEP -> new SleepTask(GameConstants.SLEEP_TASK_DURATION);
-            case OUTSIDE -> new OutsideTask(GameConstants.OUTSIDE_TASK_DURATION);
-            case RAED_BOOK -> new ReadBookTask(GameConstants.READ_BOOK_TASK_DURATION);
+            case SLEEP -> new SleepTask(io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode.scaleMoodTaskDuration(GameConstants.SLEEP_TASK_DURATION, speedMultiplier));
+            case OUTSIDE -> new OutsideTask(io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode.scaleMoodTaskDuration(GameConstants.OUTSIDE_TASK_DURATION, speedMultiplier));
+            case RAED_BOOK -> new ReadBookTask(io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode.scaleMoodTaskDuration(GameConstants.READ_BOOK_TASK_DURATION, speedMultiplier));
             case EAT -> new EatTask();
             case DRINK -> new DrinkTask();
-            case EXERCISE -> new ExerciseTask(GameConstants.EXERCISE_TASK_DURATION);
-            case MEDITATE -> new MeditateTask(GameConstants.MEDITATE_TASK_DURATION);
-            case BATHE -> new BatheTask(GameConstants.BATHE_TASK_DURATION);
-            case NOTE_BLOCK -> new NoteBlockTask(GameConstants.NOTE_BLOCK_TASK_CLICK_COUNTS);
-            case TOILET -> new ToiletTask(GameConstants.TOILET_TASK_DURATION);
-            case CHAIR -> new ChairTask(GameConstants.CHAIR_TASK_DURATION);
-            case BREATHE -> new BreatheTask(GameConstants.BREATHE_TASK_DURATION);
-            case BE_ALONE -> new BeAloneTask(GameConstants.BE_ALONE_TASK_DURATION);
+            case EXERCISE -> new ExerciseTask(io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode.scaleMoodTaskDuration(GameConstants.EXERCISE_TASK_DURATION, speedMultiplier));
+            case MEDITATE -> new MeditateTask(io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode.scaleMoodTaskDuration(GameConstants.MEDITATE_TASK_DURATION, speedMultiplier));
+            case BATHE -> new BatheTask(io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode.scaleMoodTaskDuration(GameConstants.BATHE_TASK_DURATION, speedMultiplier));
+            case NOTE_BLOCK -> new NoteBlockTask(io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode.scaleMoodTaskDuration(GameConstants.NOTE_BLOCK_TASK_CLICK_COUNTS, speedMultiplier));
+            case TOILET -> new ToiletTask(io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode.scaleMoodTaskDuration(GameConstants.TOILET_TASK_DURATION, speedMultiplier));
+            case CHAIR -> new ChairTask(io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode.scaleMoodTaskDuration(GameConstants.CHAIR_TASK_DURATION, speedMultiplier));
+            case BREATHE -> new BreatheTask(io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode.scaleMoodTaskDuration(GameConstants.BREATHE_TASK_DURATION, speedMultiplier));
+            case BE_ALONE -> new BeAloneTask(io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode.scaleMoodTaskDuration(GameConstants.BE_ALONE_TASK_DURATION, speedMultiplier));
             case LIGHT_STOVE -> new SceneTriggeredTask("light_stove");
             case CLEAN_DUST -> new SceneTriggeredTask("clean_dust");
             case TRANSPORT -> new SceneTriggeredTask("transport");
@@ -836,8 +849,27 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
             case HARVEST_CROP -> new SceneTriggeredTask("harvest_crop");
             case MANIC -> new ManicTask();
             case MINIGAME -> new MinigameTask("");
+            case BREW_TEA -> new SceneTriggeredTask("brew_tea");
+            case DYE_CLOTH -> new SceneTriggeredTask("dye_cloth");
+            case WRITE_SCROLL -> new SceneTriggeredTask("write_scroll");
+            case DRAW_WELL_WATER -> new SceneTriggeredTask("draw_well_water");
+            case STRIKE_GONG -> new SceneTriggeredTask("strike_gong");
             default -> null;
         };
+    }
+
+    public boolean hasActiveTask(Task taskType) {
+        TrainTask task = this.tasks.get(taskType);
+        return task != null && !task.isFulfilled(this.player);
+    }
+
+    public boolean completeSceneTriggeredTask(Task taskType) {
+        if (this.tasks.get(taskType) instanceof SceneTriggeredTask stt && !stt.isFulfilled(this.player)) {
+            stt.setFulfilled(true);
+            this.sync();
+            return true;
+        }
+        return false;
     }
 
     public static @Nullable SceneTaskManager.Type sceneTypeOf(Task taskType) {
@@ -936,7 +968,12 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
         CUSTOM(nbt -> new CustomTask(nbt.getString("customName"), nbt.getString("customId")),
                 TaskCategory.NON_REFRESHABLE),
         MANIC(nbt -> new ManicTask(), TaskCategory.NON_REFRESHABLE),
-        MINIGAME(nbt -> new MinigameTask(nbt.getString("minigameId")), TaskCategory.ACTIVE);
+        MINIGAME(nbt -> new MinigameTask(nbt.getString("minigameId")), TaskCategory.ACTIVE),
+        BREW_TEA(nbt -> new SceneTriggeredTask("brew_tea"), TaskCategory.SOOTHING),
+        DYE_CLOTH(nbt -> new SceneTriggeredTask("dye_cloth"), TaskCategory.ACTIVE),
+        WRITE_SCROLL(nbt -> new SceneTriggeredTask("write_scroll"), TaskCategory.STATIC),
+        DRAW_WELL_WATER(nbt -> new SceneTriggeredTask("draw_well_water"), TaskCategory.ACTIVE),
+        STRIKE_GONG(nbt -> new SceneTriggeredTask("strike_gong"), TaskCategory.ACTIVE);
 
         /**
          * 任务种类：用于任务生成时的权重调整。
@@ -962,7 +999,8 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
             if (this.category == TaskCategory.NON_REFRESHABLE)
                 return true;
             return switch (this) {
-                case BREATHE, LIGHT_STOVE, CLEAN_DUST, TRANSPORT, PRAY, PRUNE_BUSH, HARVEST_CROP, MINIGAME -> true;
+                case BREATHE, LIGHT_STOVE, CLEAN_DUST, TRANSPORT, PRAY, PRUNE_BUSH, HARVEST_CROP, MINIGAME,
+                        BREW_TEA, DYE_CLOTH, WRITE_SCROLL, DRAW_WELL_WATER, STRIKE_GONG -> true;
                 default -> false;
             };
         }
@@ -987,7 +1025,8 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
 
         /** 场景任务列表（仅在地图启用时才能刷出）。 */
         private static final List<Task> sceneTasksList = List.of(
-                BREATHE, LIGHT_STOVE, CLEAN_DUST, TRANSPORT, PRAY, PRUNE_BUSH, HARVEST_CROP);
+                BREATHE, LIGHT_STOVE, CLEAN_DUST, TRANSPORT, PRAY, PRUNE_BUSH, HARVEST_CROP,
+                BREW_TEA, DYE_CLOTH, WRITE_SCROLL, DRAW_WELL_WATER, STRIKE_GONG);
 
         public static List<Task> getSceneTasksList() {
             return sceneTasksList;

@@ -18,6 +18,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Brightness;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Display;
@@ -75,6 +77,7 @@ public final class DoorJeffShopManager {
 
     private static final Map<UUID, ShopOffer> activeOffers = new HashMap<>();
     private static final Map<UUID, UUID> offerTextDisplays = new HashMap<>();
+    private static final Map<UUID, UUID> offerItemDisplays = new HashMap<>();
     private static final Map<Item, Integer> globalRemainingStock = new HashMap<>();
     private static final Map<UUID, Map<Item, Integer>> playerPurchasedCounts = new HashMap<>();
 
@@ -84,6 +87,7 @@ public final class DoorJeffShopManager {
     public static void clear() {
         activeOffers.clear();
         offerTextDisplays.clear();
+        offerItemDisplays.clear();
         globalRemainingStock.clear();
         playerPurchasedCounts.clear();
     }
@@ -119,17 +123,20 @@ public final class DoorJeffShopManager {
             double py = y + 0.35;
             double pz = startZ + i * stepZ + 0.5;
 
+            UUID itemDisplayId = null;
             Display.ItemDisplay itemDisplay = EntityType.ITEM_DISPLAY.create(level);
             if (itemDisplay != null) {
-                itemDisplay.setPos(px, py + 0.25, pz);
+                itemDisplay.setPos(px, py + 0.30, pz);
                 itemDisplay.setItemStack(new ItemStack(offer.item()));
-                itemDisplay.setItemTransform(ItemDisplayContext.GROUND);
-                itemDisplay.setBillboardConstraints(Display.BillboardConstraints.VERTICAL);
+                itemDisplay.setItemTransform(ItemDisplayContext.FIXED);
+                itemDisplay.setTransformationInterpolationDuration(8);
+                itemDisplay.setBrightnessOverride(Brightness.FULL_BRIGHT);
                 itemDisplay.setTransformation(new Transformation(
-                        new Vector3f(0f, 0f, 0f), new Quaternionf(),
-                        new Vector3f(0.85f, 0.85f, 0.85f), new Quaternionf()));
+                        new Vector3f(0f, 0f, 0f), new Quaternionf().rotateY(i * 0.8f),
+                        new Vector3f(0.58f, 0.58f, 0.58f), new Quaternionf()));
                 level.addFreshEntity(itemDisplay);
-                room.spawnedEntityIds.add(itemDisplay.getUUID());
+                itemDisplayId = itemDisplay.getUUID();
+                room.spawnedEntityIds.add(itemDisplayId);
             }
 
             UUID textId = null;
@@ -154,7 +161,30 @@ public final class DoorJeffShopManager {
                 if (textId != null) {
                     offerTextDisplays.put(hitBox.getUUID(), textId);
                 }
+                if (itemDisplayId != null) {
+                    offerItemDisplays.put(hitBox.getUUID(), itemDisplayId);
+                }
             }
+        }
+    }
+
+    public static void tickAnimations(ServerLevel level) {
+        if (offerItemDisplays.isEmpty()) return;
+        long now = level.getGameTime();
+        if (now % 8L != 0L) return;
+        float angle = (now % 160L) * (Mth.TWO_PI / 160.0f);
+        int idx = 0;
+        for (UUID displayId : offerItemDisplays.values()) {
+            idx++;
+            if (!(level.getEntity(displayId) instanceof Display.ItemDisplay id)) continue;
+            float bob = Mth.sin(angle * 2.0f + idx * 0.9f) * 0.06f;
+            id.setTransformationInterpolationDelay(0);
+            id.setTransformationInterpolationDuration(8);
+            id.setTransformation(new Transformation(
+                    new Vector3f(0f, bob, 0f),
+                    new Quaternionf().rotateY(angle + idx * 0.7f).rotateX(0.18f),
+                    new Vector3f(0.58f, 0.58f, 0.58f),
+                    new Quaternionf()));
         }
     }
 

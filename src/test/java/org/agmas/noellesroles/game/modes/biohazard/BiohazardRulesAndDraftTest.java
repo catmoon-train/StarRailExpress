@@ -150,8 +150,14 @@ public class BiohazardRulesAndDraftTest {
         assertEquals(390, BiohazardRules.matchDurationSeconds(24));
         assertEquals(450, BiohazardRules.matchDurationSeconds(32));
 
-        assertTrue(BiohazardRules.infectedBaseShields(32) > BiohazardRules.infectedBaseShields(12));
-        assertTrue(BiohazardRules.terminatorBaseShields(32) > BiohazardRules.terminatorBaseShields(12));
+        assertEquals(0, BiohazardRules.infectedBaseShields(12));
+        assertEquals(0, BiohazardRules.bruteBaseShields(24));
+        assertEquals(0, BiohazardRules.terminatorBaseShields(32));
+        assertTrue(BiohazardRules.infectedBaseHp(32) > BiohazardRules.infectedBaseHp(12));
+        assertTrue(BiohazardRules.bruteBaseHp(32) > BiohazardRules.bruteBaseHp(12));
+        assertTrue(BiohazardRules.terminatorBaseHp(32) > BiohazardRules.terminatorBaseHp(12));
+        assertTrue(BiohazardRules.HUMAN_PASSIVE_INCOME_GOLD < BiohazardRules.INFECTED_PASSIVE_INCOME_GOLD);
+        assertTrue(BiohazardRules.HUMAN_GUN_KILL_GOLD < 60 && BiohazardRules.HUMAN_MELEE_KILL_GOLD < 180);
         assertTrue(BiohazardRules.doorFatigueTicks(32) > BiohazardRules.doorFatigueTicks(12));
         assertTrue(BiohazardRules.crowbarCooldownTicks(32) < BiohazardRules.crowbarCooldownTicks(12));
         assertEquals(1, BiohazardRules.airdropSpotCount(12));
@@ -169,5 +175,40 @@ public class BiohazardRulesAndDraftTest {
         float crowdHit = BiohazardRules.computeKnockbackDiminishingMultiplier(7, 4, true);
         assertEquals(1.0F, singleHit, 0.001F);
         assertTrue(crowdHit < 0.35F && crowdHit >= 0.15F);
+    }
+
+    @Test
+    void gunStatsRpmAndMobilityInvariantsHold() {
+        for (BiohazardGunSpec spec : BiohazardGunSpec.values()) {
+            assertTrue(spec.fireIntervalTicks >= 1, spec.itemId);
+            assertTrue(spec.bodyDamage > 0 && spec.headDamage >= spec.bodyDamage, spec.itemId);
+            assertTrue(spec.maxPenetration >= 1, spec.itemId);
+            assertTrue(spec.moveSpeedBonus >= -0.10F && spec.moveSpeedBonus <= 0.15F, spec.itemId);
+            int rpm = Math.round(1200.0F / Math.max(1, spec.fireIntervalTicks));
+            assertTrue(rpm >= 40 && rpm <= 600, spec.itemId);
+            if (!spec.hasInfiniteClip()) {
+                assertTrue(spec.magSize > 0 && spec.reloadTicks > 0, spec.itemId);
+            }
+        }
+    }
+
+    @Test
+    void adsSightMetadataAndRecoilHierarchyHold() {
+        assertTrue(BiohazardGunSpec.HEAVY_RIFLE.hasScopeOverlay());
+        assertFalse(BiohazardGunSpec.AK47.hasScopeOverlay());
+        assertFalse(BiohazardGunSpec.PISTOL.isTwoHandedGrip());
+        for (BiohazardGunSpec spec : BiohazardGunSpec.values()) {
+            if (spec != BiohazardGunSpec.PISTOL) {
+                assertTrue(spec.isTwoHandedGrip(), spec.itemId);
+            }
+            assertTrue(spec.sightHeightY() >= 0.10F && spec.sightHeightY() <= 0.22F, spec.itemId);
+            assertTrue(spec.adsSpeedPerSec() >= 5.0F, spec.itemId);
+            assertTrue(spec.adsZoomFovMult() > 0.25F && spec.adsZoomFovMult() < 1.0F, spec.itemId);
+        }
+        assertTrue(BiohazardGunSpec.HEAVY_RIFLE.adsZoomFovMult() < BiohazardGunSpec.M4A1.adsZoomFovMult());
+        assertTrue(BiohazardGunSpec.M4A1.adsZoomFovMult() < BiohazardGunSpec.PISTOL.adsZoomFovMult());
+        assertTrue(BiohazardGunSpec.HEAVY_RIFLE.recoilPitch > BiohazardGunSpec.SHOTGUN.recoilPitch);
+        assertTrue(BiohazardGunSpec.SHOTGUN.recoilPitch > BiohazardGunSpec.AK47.recoilPitch);
+        assertTrue(BiohazardGunSpec.AK47.recoilPitch > BiohazardGunSpec.M4A1.recoilPitch);
     }
 }

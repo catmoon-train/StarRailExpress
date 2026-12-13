@@ -193,17 +193,18 @@ public final class SkyboxRenderer {
         shader.safeGetUniform("SreParams1")
                 .set(style.starScale(), style.starDens(), style.starBright(), style.haloStr());
         shader.safeGetUniform("SreMeteorStr").set(style.meteorStr());
-        // 渲染模式：0 = 深空银河，1 = 云隙光，2 = 黑洞，3 = 东方快车夜雪，4 = 太极
+        // 渲染模式：0 = 深空银河，1 = 云隙光，2 = 黑洞，3 = 东方快车夜雪，4 = 太极，5 = 江南水墨山水
         shader.safeGetUniform("SreMode").set(style.mode(), 0.0F, 0.0F, 0.0F);
-        if (style.mode() > 1.5F) {
+        if (style.mode() > 4.5F) {
+            shader.safeGetUniform("SreParams2").set(style.taiji(), style.haloStr(), style.bandWidth(), style.meteorStr());
+        } else if (style.mode() > 1.5F) {
             // 黑洞及其之后的模式额外参数：SreParams2 = (-, -, 引力透镜/图案强度, 光子环强度)
             shader.safeGetUniform("SreParams2").set(0.0F, 0.0F, style.taiji(), style.meteorStr());
         } else {
             shader.safeGetUniform("SreParams2").set(0.0F, 0.0F, 0.0F, 0.0F);
         }
-        // 太极图案：只在 mode = 4 时启用，其值是缩放（0.5~3 之间比较合适）。
-        // 不能用「taiji > 0」当开关 —— 黑洞 / 东方快车模式会复用这个数值做别的用途。
-        if (style.mode() > 3.5F) {
+        // 太极图案：只在 mode = 4 时启用，避免 mode >= 5 的扩展模式误触太极分支。
+        if (style.mode() > 3.5F && style.mode() < 4.5F) {
             shader.safeGetUniform("SreTaiji").set(1.0F, style.taiji(), 0.0F, 0.0F);
         } else {
             shader.safeGetUniform("SreTaiji").set(0.0F, 1.6F, 0.0F, 0.0F);

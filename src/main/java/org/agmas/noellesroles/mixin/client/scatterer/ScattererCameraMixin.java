@@ -40,13 +40,19 @@ public abstract class ScattererCameraMixin {
                 setRotation(getYRot() + swayYaw, Mth.clamp(getXRot() + swayPitch, -85F, 85F));
             }
         }
+        if (entity == mc.player && ScattererControls.isSmoothingActive()) {
+            Vec3 visualShift = ScattererControls.sampleRenderShift(partial);
+            if (visualShift.lengthSqr() > 1e-9) {
+                Vec3 base = getPosition().add(visualShift);
+                setPosition(base.x, base.y, base.z);
+            }
+        }
         if (thirdPerson || detached) return;
         float distance = ScattererVoxelClientFx.cameraDistance(entity, partial);
         if (distance <= .001F) return;
 
         Vec3 normOffset = ScattererVoxelClientFx.cameraNormalOffset(partial);
-        Vec3 visualShift = ScattererControls.interpolatedVisualOffset(partial);
-        Vec3 base = getPosition().add(normOffset).add(visualShift);
+        Vec3 base = getPosition().add(normOffset);
         setPosition(base.x, base.y, base.z);
 
         float zoom = getMaxZoom(distance);

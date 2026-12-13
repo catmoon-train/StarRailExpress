@@ -1,0 +1,91 @@
+package io.wifi.starrailexpress.jiangnan.client.renderer;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import io.wifi.starrailexpress.jiangnan.JiangnanBlocks;
+import io.wifi.starrailexpress.jiangnan.block.*;
+import io.wifi.starrailexpress.jiangnan.client.mesh.JiangnanMeshPrimitives;
+import io.wifi.starrailexpress.jiangnan.mesh.JiangnanMeshGeometry;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.List;
+
+public class JiangnanArchBlockEntityRenderer implements BlockEntityRenderer<JiangnanArchBlockEntity> {
+    public JiangnanArchBlockEntityRenderer(BlockEntityRendererProvider.Context ctx) {
+    }
+
+    @Override
+    public void render(JiangnanArchBlockEntity be, float partialTick, PoseStack poseStack,
+                       MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
+        BlockState state = be.getBlockState();
+        Block block = state.getBlock();
+        poseStack.pushPose();
+
+        if (block == JiangnanBlocks.CURVED_EAVE) {
+            Direction facing = state.getValue(JiangnanCurvedEaveBlock.FACING);
+            rotateHorizontal(poseStack, facing);
+            JiangnanCurvedEaveBlock.EaveShape shape = state.getValue(JiangnanCurvedEaveBlock.SHAPE);
+            List<JiangnanMeshGeometry.Quad> quads = switch (shape) {
+                case OUTER_CORNER -> JiangnanMeshPrimitives.EAVE_OUTER;
+                case INNER_CORNER -> JiangnanMeshPrimitives.EAVE_INNER;
+                case RIDGE_END -> JiangnanMeshPrimitives.EAVE_RIDGE;
+                default -> JiangnanMeshPrimitives.EAVE_STRAIGHT;
+            };
+            JiangnanMeshPrimitives.submitQuads(poseStack, bufferSource, quads, packedLight);
+            if (shape == JiangnanCurvedEaveBlock.EaveShape.OUTER_CORNER) {
+                // 檐角铜风铎微摆
+                Level lvl = be.getLevel();
+                float time = lvl != null ? (lvl.getGameTime() + partialTick) * 0.08f : 0f;
+                float sway = Mth.sin(time + be.getBlockPos().getX() * 0.7f) * 6.0f;
+                poseStack.pushPose();
+                poseStack.translate(0.98f, 0.44f, -0.08f);
+                poseStack.mulPose(Axis.ZP.rotationDegrees(sway));
+                VertexConsumer vc = bufferSource.getBuffer(JiangnanMeshPrimitives.SOLID_PAINT);
+                JiangnanMeshPrimitives.drawBoxImmediate(poseStack, vc, -0.04f, -0.20f, -0.04f, 0.04f, 0.0f, 0.04f,
+                        0.68f, 0.54f, 0.28f, 1.0f, packedLight);
+                poseStack.popPose();
+            }
+        } else if (block == JiangnanBlocks.PAVILION_ROOF) {
+            JiangnanMeshPrimitives.submitQuads(poseStack, bufferSource, JiangnanMeshPrimitives.PAVILION_ROOF, packedLight);
+        } else if (block == JiangnanBlocks.ARCH_BRIDGE_TRIM) {
+            Direction facing = state.getValue(JiangnanArchBridgeTrimBlock.FACING);
+            rotateHorizontal(poseStack, facing);
+            int idx = state.getValue(JiangnanArchBridgeTrimBlock.PART).ordinal();
+            JiangnanMeshPrimitives.submitQuads(poseStack, bufferSource, JiangnanMeshPrimitives.BRIDGE_PARTS[idx], packedLight);
+        } else if (block == JiangnanBlocks.LATTICE_PANEL) {
+            Direction facing = state.getValue(JiangnanLatticePanelBlock.FACING);
+            rotateHorizontal(poseStack, facing);
+            if (state.getValue(JiangnanLatticePanelBlock.OPEN)) {
+                poseStack.translate(0.10f, 0.0f, 0.0f);
+                poseStack.mulPose(Axis.YP.rotationDegrees(72.0f));
+            }
+            JiangnanMeshPrimitives.submitQuads(poseStack, bufferSource, JiangnanMeshPrimitives.LATTICE_PANEL, packedLight);
+        }
+
+        poseStack.popPose();
+    }
+
+    static void rotateHorizontal(PoseStack poseStack, Direction facing) {
+        poseStack.translate(0.5, 0.0, 0.5);
+        poseStack.mulPose(Axis.YP.rotationDegrees(180.0f - facing.toYRot()));
+        poseStack.translate(-0.5, 0.0, -0.5);
+    }
+
+    @Override
+    public boolean shouldRenderOffScreen(JiangnanArchBlockEntity be) {
+        return be.getBlockState().getBlock() == JiangnanBlocks.PAVILION_ROOF;
+    }
+
+    @Override
+    public int getViewDistance() {
+        return 144;
+    }
+}

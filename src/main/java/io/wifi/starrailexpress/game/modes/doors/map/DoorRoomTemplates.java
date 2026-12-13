@@ -17,6 +17,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.network.Filterable;
+import net.minecraft.util.Brightness;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
@@ -24,12 +25,14 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.WrittenBookContent;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
 import org.agmas.noellesroles.content.block.scene.TreadmillMachineBlock;
@@ -229,13 +232,13 @@ public final class DoorRoomTemplates {
             case INFIRMARY_OUTPOST ->
                     populateSanctuaryOutpost(list, postTasks, room, occupiedFloor, minX, maxX, minY, minZ, maxZ, safeProfile, true);
             case GRAND_LIBRARY ->
-                    populateGrandLibrary(list, room, occupiedFloor, minX, maxX, minY, minZ, maxZ, safeProfile);
+                    populateGrandLibrary(list, postTasks, room, occupiedFloor, minX, maxX, minY, minZ, maxZ, safeProfile);
             case JEFF_SHOP ->
                     populateJeffShop(list, postTasks, room, occupiedFloor, minX, maxX, minY, minZ, maxZ, safeProfile);
             case GUIDING_CHAPEL ->
                     populateSanctuaryOutpost(list, postTasks, room, occupiedFloor, minX, maxX, minY, minZ, maxZ, safeProfile, false);
             case ELECTRICAL_ELEVATOR ->
-                    populateElectricalRoom(list, room, occupiedFloor, minX, maxX, minY, minZ, maxZ, safeProfile);
+                    populateElectricalRoom(list, postTasks, room, occupiedFloor, minX, maxX, minY, minZ, maxZ, safeProfile);
             case GREENHOUSE_DARK ->
                     populateGreenhouse(list, postTasks, room, occupiedFloor, minX, maxX, minY, minZ, maxZ, safeProfile, rng);
             default ->
@@ -293,6 +296,39 @@ public final class DoorRoomTemplates {
         }
     }
 
+    private static void spawnSanctuaryBeaconRig(ServerLevel level, DoorRoomInstance room, double cx, double cy, double cz) {
+        Display.BlockDisplay core = EntityType.BLOCK_DISPLAY.create(level);
+        if (core != null) {
+            core.setPos(cx, cy, cz);
+            core.setBlockState(Blocks.SEA_LANTERN.defaultBlockState());
+            core.setBrightnessOverride(Brightness.FULL_BRIGHT);
+            core.setTransformationInterpolationDuration(8);
+            core.setGlowColorOverride(0x66F2FF);
+            core.setGlowingTag(true);
+            Quaternionf rot = new Quaternionf().rotateX(0.62f).rotateZ(0.62f);
+            Vector3f half = new Vector3f(-0.26f, -0.26f, -0.26f);
+            rot.transform(half);
+            core.setTransformation(new Transformation(half, rot, new Vector3f(0.52f, 0.52f, 0.52f), new Quaternionf()));
+            level.addFreshEntity(core);
+            room.sanctuaryCrystalId = core.getUUID();
+            room.spawnedEntityIds.add(core.getUUID());
+        }
+        Display.BlockDisplay ring = EntityType.BLOCK_DISPLAY.create(level);
+        if (ring != null) {
+            ring.setPos(cx, cy, cz);
+            ring.setBlockState(Blocks.GOLD_BLOCK.defaultBlockState());
+            ring.setBrightnessOverride(Brightness.FULL_BRIGHT);
+            ring.setTransformationInterpolationDuration(8);
+            Quaternionf rot = new Quaternionf().rotateX(0.35f);
+            Vector3f half = new Vector3f(-0.46f, -0.06f, -0.46f);
+            rot.transform(half);
+            ring.setTransformation(new Transformation(half, rot, new Vector3f(0.92f, 0.12f, 0.92f), new Quaternionf()));
+            level.addFreshEntity(ring);
+            room.sanctuaryRingId = ring.getUUID();
+            room.spawnedEntityIds.add(ring.getUUID());
+        }
+    }
+
     private static void populateReceptionLobby(List<BlockPlacement> list, List<Consumer<ServerLevel>> postTasks,
                                                DoorRoomInstance room, Set<BlockPos> occupied,
                                                int minX, int maxX, int minY, int minZ, int maxZ,
@@ -308,9 +344,9 @@ public final class DoorRoomTemplates {
 
         tryPlaceCabinet(list, room, occupied, new BlockPos(maxX - 1, floorY, minZ + 4), Direction.WEST, true);
         tryPlaceCabinet(list, room, occupied, new BlockPos(maxX - 1, floorY, minZ + 6), Direction.WEST, true);
-        tryPlaceWardrobe(list, room, occupied, new BlockPos(maxX - 1, floorY, minZ + 9), Direction.WEST);
+        tryPlaceWardrobe(list, postTasks, room, occupied, new BlockPos(maxX - 1, floorY, minZ + 9), Direction.WEST);
         if (profile.wardrobesMin() >= 3) {
-            tryPlaceWardrobe(list, room, occupied, new BlockPos(maxX - 1, floorY, maxZ - 3), Direction.WEST);
+            tryPlaceWardrobe(list, postTasks, room, occupied, new BlockPos(maxX - 1, floorY, maxZ - 3), Direction.WEST);
         }
         tryPlaceFoodPlatter(list, postTasks, room, occupied, new BlockPos(maxX - 2, floorY, minZ + 2), false);
         tryPlaceDrinkTray(list, postTasks, room, occupied, new BlockPos(maxX - 3, floorY, minZ + 2));
@@ -337,7 +373,7 @@ public final class DoorRoomTemplates {
             postTasks.add(level -> DoorJeffShopManager.spawnChapelShop(level, room, shopX, floorY + 1, minZ + 4));
         }
 
-        // 中央 3×3 圣光休整平台
+        // 中央 3×3 圣光休整平台 + 悬浮引导圣晶棱塔构装体
         int centerX = (minX + maxX) / 2;
         int centerZ = (minZ + maxZ) / 2;
         for (int dx = -1; dx <= 1; dx++) {
@@ -350,6 +386,7 @@ public final class DoorRoomTemplates {
                 occupied.add(floorPos.above());
             }
         }
+        postTasks.add(level -> spawnSanctuaryBeaconRig(level, room, centerX + 0.5, floorY + 2.1, centerZ + 0.5));
 
         tryPlaceFoodPlatter(list, postTasks, room, occupied, new BlockPos(maxX - 2, floorY, minZ + 4), true);
         tryPlaceDrinkTray(list, postTasks, room, occupied, new BlockPos(maxX - 2, floorY, minZ + 6));
@@ -360,13 +397,14 @@ public final class DoorRoomTemplates {
 
         int placedWardrobes = 0;
         for (int z = minZ + 3; z <= maxZ - 3 && placedWardrobes < Math.max(2, profile.wardrobesMin() / 2 + 1); z += 3) {
-            if (tryPlaceWardrobe(list, room, occupied, new BlockPos(maxX - 1, floorY, z), Direction.WEST)) {
+            if (tryPlaceWardrobe(list, postTasks, room, occupied, new BlockPos(maxX - 1, floorY, z), Direction.WEST)) {
                 placedWardrobes++;
             }
         }
     }
 
-    private static void populateGrandLibrary(List<BlockPlacement> list, DoorRoomInstance room, Set<BlockPos> occupied,
+    private static void populateGrandLibrary(List<BlockPlacement> list, List<Consumer<ServerLevel>> postTasks,
+                                             DoorRoomInstance room, Set<BlockPos> occupied,
                                              int minX, int maxX, int minY, int minZ, int maxZ,
                                              DoorScalingProfile profile) {
         int floorY = minY + 1;
@@ -406,10 +444,10 @@ public final class DoorRoomTemplates {
         int desired = Math.max(2, profile.wardrobesMin());
         int placed = 0;
         for (int z = minZ + 3; z <= maxZ - 3 && placed < desired; z += 3) {
-            if (tryPlaceWardrobe(list, room, occupied, new BlockPos(minX + 1, floorY, z), Direction.EAST)) {
+            if (tryPlaceWardrobe(list, postTasks, room, occupied, new BlockPos(minX + 1, floorY, z), Direction.EAST)) {
                 placed++;
             }
-            if (placed < desired && tryPlaceWardrobe(list, room, occupied, new BlockPos(maxX - 1, floorY, z), Direction.WEST)) {
+            if (placed < desired && tryPlaceWardrobe(list, postTasks, room, occupied, new BlockPos(maxX - 1, floorY, z), Direction.WEST)) {
                 placed++;
             }
         }
@@ -434,13 +472,14 @@ public final class DoorRoomTemplates {
             tryPlaceFoodPlatter(list, postTasks, room, occupied, new BlockPos(maxX - 2, floorY, maxZ - 5), true);
             tryPlaceDrinkTray(list, postTasks, room, occupied, new BlockPos(maxX - 2, floorY, maxZ - 3));
         }
-        tryPlaceWardrobe(list, room, occupied, new BlockPos(maxX - 1, floorY, minZ + 9), Direction.WEST);
+        tryPlaceWardrobe(list, postTasks, room, occupied, new BlockPos(maxX - 1, floorY, minZ + 9), Direction.WEST);
         if (profile.wardrobesMin() >= 3) {
-            tryPlaceWardrobe(list, room, occupied, new BlockPos(maxX - 1, floorY, maxZ - 4), Direction.WEST);
+            tryPlaceWardrobe(list, postTasks, room, occupied, new BlockPos(maxX - 1, floorY, maxZ - 4), Direction.WEST);
         }
     }
 
-    private static void populateElectricalRoom(List<BlockPlacement> list, DoorRoomInstance room, Set<BlockPos> occupied,
+    private static void populateElectricalRoom(List<BlockPlacement> list, List<Consumer<ServerLevel>> postTasks,
+                                               DoorRoomInstance room, Set<BlockPos> occupied,
                                                int minX, int maxX, int minY, int minZ, int maxZ,
                                                DoorScalingProfile profile) {
         int floorY = minY + 1;
@@ -484,10 +523,10 @@ public final class DoorRoomTemplates {
         int wDesired = Math.max(2, profile.wardrobesMin() / 2 + 1);
         int wPlaced = 0;
         for (int z = minZ + 3; z <= maxZ - 3 && wPlaced < wDesired; z += 3) {
-            if (tryPlaceWardrobe(list, room, occupied, new BlockPos(maxX - 1, floorY, z), Direction.WEST)) {
+            if (tryPlaceWardrobe(list, postTasks, room, occupied, new BlockPos(maxX - 1, floorY, z), Direction.WEST)) {
                 wPlaced++;
             }
-            if (wPlaced < wDesired && tryPlaceWardrobe(list, room, occupied, new BlockPos(minX + 1, floorY, z), Direction.EAST)) {
+            if (wPlaced < wDesired && tryPlaceWardrobe(list, postTasks, room, occupied, new BlockPos(minX + 1, floorY, z), Direction.EAST)) {
                 wPlaced++;
             }
         }
@@ -501,8 +540,8 @@ public final class DoorRoomTemplates {
         int wTarget = Math.max(2, profile.wardrobesMin());
         int placedW = 0;
         for (int z = minZ + 3; z <= maxZ - 3 && placedW < wTarget; z += 3) {
-            if (tryPlaceWardrobe(list, room, occupied, new BlockPos(minX + 1, floorY, z), Direction.EAST)) placedW++;
-            if (placedW < wTarget && tryPlaceWardrobe(list, room, occupied, new BlockPos(maxX - 1, floorY, z), Direction.WEST)) placedW++;
+            if (tryPlaceWardrobe(list, postTasks, room, occupied, new BlockPos(minX + 1, floorY, z), Direction.EAST)) placedW++;
+            if (placedW < wTarget && tryPlaceWardrobe(list, postTasks, room, occupied, new BlockPos(maxX - 1, floorY, z), Direction.WEST)) placedW++;
         }
 
         int dTarget = Math.max(2, profile.drawersMin() / 2 + 1);
@@ -542,7 +581,7 @@ public final class DoorRoomTemplates {
         while (slotIdx < wallSlots.size() && wardrobesPlaced < wardrobeTarget) {
             BlockPos wp = wallSlots.get(slotIdx++);
             Direction face = wp.getX() < centerX ? Direction.EAST : Direction.WEST;
-            if (tryPlaceWardrobe(list, room, occupied, wp, face)) {
+            if (tryPlaceWardrobe(list, postTasks, room, occupied, wp, face)) {
                 wardrobesPlaced++;
             }
         }
@@ -659,17 +698,56 @@ public final class DoorRoomTemplates {
         return candidates;
     }
 
-    private static boolean tryPlaceWardrobe(List<BlockPlacement> list, DoorRoomInstance room,
-                                            Set<BlockPos> occupied, BlockPos pos, Direction facing) {
+    private static boolean tryPlaceWardrobe(List<BlockPlacement> list, List<Consumer<ServerLevel>> postTasks,
+                                            DoorRoomInstance room, Set<BlockPos> occupied,
+                                            BlockPos pos, Direction facing) {
         if (occupied.contains(pos)) return false;
         occupied.add(pos);
-        BlockState state = TMMBlocks.EBONY_CABINET.defaultBlockState()
-                .setValue(CabinetBlock.FACING, facing)
-                .setValue(CabinetBlock.OPEN, false);
-        list.add(new BlockPlacement(pos, state));
-        list.add(new BlockPlacement(pos.above(), state));
+        // 原版 DoorBlock 关门门板位于 FACING 反侧边缘，设成 facing.getOpposite() 让门板贴走廊侧并留出中空内腔
+        BlockState doorState = Blocks.DARK_OAK_DOOR.defaultBlockState()
+                .setValue(DoorBlock.FACING, facing.getOpposite())
+                .setValue(DoorBlock.OPEN, false)
+                .setValue(DoorBlock.POWERED, false)
+                .setValue(DoorBlock.HINGE, DoorHingeSide.LEFT);
+        list.add(new BlockPlacement(pos, doorState.setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER)));
+        list.add(new BlockPlacement(pos.above(), doorState.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER)));
         room.wardrobePositions.add(pos);
+        room.wardrobeFacings.put(pos, facing);
+        postTasks.add(level -> spawnWardrobeFrameDisplays(level, room, pos, facing));
         return true;
+    }
+
+    private static void spawnWardrobeFrameDisplays(ServerLevel level, DoorRoomInstance room,
+                                                 BlockPos pos, Direction roomFacing) {
+        BlockState frameMat = TMMBlocks.SMOOTH_EBONY.defaultBlockState();
+        Direction sideDir = roomFacing.getClockWise();
+        float sx = Math.abs(sideDir.getStepX()) > 0 ? 0.08f : 0.86f;
+        float sz = Math.abs(sideDir.getStepZ()) > 0 ? 0.08f : 0.86f;
+        double cx = pos.getX() + 0.5 - roomFacing.getStepX() * 0.07;
+        double cz = pos.getZ() + 0.5 - roomFacing.getStepZ() * 0.07;
+        for (int sign : new int[]{-1, 1}) {
+            double px = cx + sideDir.getStepX() * 0.46 * sign - sx * 0.5;
+            double pz = cz + sideDir.getStepZ() * 0.46 * sign - sz * 0.5;
+            spawnStaticBoxDisplay(level, room, frameMat, px, pos.getY(), pz, sx, 2.0f, sz);
+        }
+        spawnStaticBoxDisplay(level, room, frameMat,
+                pos.getX() + 0.01, pos.getY() + 1.98, pos.getZ() + 0.01,
+                0.98f, 0.10f, 0.98f);
+    }
+
+    private static void spawnStaticBoxDisplay(ServerLevel level, DoorRoomInstance room, BlockState state,
+                                              double x, double y, double z, float sx, float sy, float sz) {
+        Display.BlockDisplay disp = EntityType.BLOCK_DISPLAY.create(level);
+        if (disp == null) return;
+        disp.setPos(x, y, z);
+        disp.setBlockState(state);
+        disp.setTransformation(new Transformation(
+                new Vector3f(0f, 0f, 0f),
+                new Quaternionf(),
+                new Vector3f(sx, sy, sz),
+                new Quaternionf()));
+        level.addFreshEntity(disp);
+        room.spawnedEntityIds.add(disp.getUUID());
     }
 
     private static boolean tryPlaceCabinet(List<BlockPlacement> list, DoorRoomInstance room,

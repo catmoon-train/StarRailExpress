@@ -67,6 +67,12 @@ public final class ScattererRoleData extends SimpleRoleData {
     public static final int SHADOW_TICKS = 400;
     public static final int ECHO_DELAY_TICKS = 60;
     public static final int ECHO_REPLAY_TICKS = 200;
+    public static final int FORM_SELF = 0;
+    public static final int FORM_SILVERFISH = 1;
+    public static final int FORM_PIG = 2;
+    public static final int FORM_RABBIT = 3;
+    public static final int FORM_CORPSE = 4;
+    public static final int FORM_PLAYER = 5;
     private static final String COPY = "sre_scatterer_copy";
     private static final Map<UUID, ScattererRoleData> POSSESSIONS = new HashMap<>();
     private static final Map<ServerLevel, Map<UUID, Purchase>> PURCHASES = new WeakHashMap<>();
@@ -115,9 +121,9 @@ public final class ScattererRoleData extends SimpleRoleData {
     public boolean moving() { return phase != Phase.HUMAN; }
     public boolean shadow() { return phase == Phase.SHADOW; }
     public int activeForm() { return form; }
-    public boolean isCorpseInHuman() { return phase == Phase.HUMAN && form == 3; }
+    public boolean isCorpseInHuman() { return phase == Phase.HUMAN && form == FORM_CORPSE; }
     public int displayedForm() { return form; }
-    public @Nullable UUID displayedFace() { return form == 4 ? borrowedTarget : null; }
+    public @Nullable UUID displayedFace() { return form == FORM_PLAYER ? borrowedTarget : null; }
     public boolean canChooseForm() { return phase == Phase.HUMAN || phase == Phase.SCATTER || phase == Phase.TRANSITION; }
     public int clientCoreCooldownTicks() { return clientCoreCooldownTicks; }
     public int clientEchoRemainingTicks() { return clientEchoRemainingTicks; }
@@ -133,7 +139,7 @@ public final class ScattererRoleData extends SimpleRoleData {
     public int hitboxForm() {
         return switch (phase) {
             case TRANSITION, SCATTER, REFORMING, COLLAPSED -> 0;
-            case HUMAN -> (form >= 1 && form <= 3) ? form : -1;
+            case HUMAN -> (form >= FORM_SILVERFISH && form <= FORM_CORPSE) ? form : -1;
             case SHADOW -> -1;
         };
     }
@@ -149,9 +155,16 @@ public final class ScattererRoleData extends SimpleRoleData {
                 && !player.hasEffect(ModEffects.USED_BANED) && !StatusAilmentHandler.isIntellectLocked(player);
     }
     private static long now(Player player) { return player.level().getGameTime(); }
+    public static int tierForCount(int playerCount) {
+        return ScattererNeedleRules.tierForCount(playerCount);
+    }
+
+    public static int killCooldownTicks(int playerCount) {
+        return ScattererNeedleRules.killCooldownTicks(playerCount);
+    }
+
     private static int tier(Player player) {
-        int n = matchSize(player);
-        return n >= 24 ? 3 : n >= 16 ? 2 : n >= 10 ? 1 : 0;
+        return tierForCount(matchSize(player));
     }
     private static Purchase purchases(ServerPlayer p) {
         return PURCHASES.computeIfAbsent(p.serverLevel(), k -> new HashMap<>())
@@ -187,10 +200,13 @@ public final class ScattererRoleData extends SimpleRoleData {
             if (captor != null) captor.releaseTarget(false);
         });
         OnPlayerDeathWithKiller.FINAL_EVENT.register((victim, killer, reason) -> {
-            ScattererRoleData data = killer instanceof ServerPlayer sp ? get(sp) : null;
-            if (data != null && victim != killer) {
-                data.unlocked.put(victim.getUUID(), victim.getGameProfile().getName());
-                data.sync();
+            if (killer instanceof ServerPlayer sp) {
+                ScattererRoleData data = get(sp);
+                if (data != null && victim != sp) {
+                    data.unlocked.put(victim.getUUID(), victim.getGameProfile().getName());
+                    data.applyKillCooldown(sp);
+                    data.sync();
+                }
             }
             var fallen = get(victim);
             if (fallen != null && victim instanceof ServerPlayer sp) fallen.resetCompletely(sp);
@@ -256,7 +272,7 @@ public final class ScattererRoleData extends SimpleRoleData {
     }
 
     private boolean restrictsItems() {
-        return moving() || (phase == Phase.HUMAN && form >= 1 && form <= 3);
+        return moving() || (phase == Phase.HUMAN && form >= FORM_SILVERFISH && form <= FORM_CORPSE);
     }
 
     private static boolean blockUse(Player player, ItemStack stack) {
@@ -270,7 +286,7 @@ public final class ScattererRoleData extends SimpleRoleData {
 
     private static boolean allowWeapon(Player player, ItemStack stack) {
         var d = get(player);
-        return !possessed(player) && (d == null || !d.restrictsItems()) && (!isCopy(stack) || (d != null && d.form == 4));
+        return !possessed(player) && (d == null || !d.restrictsItems()) && (!isCopy(stack) || (d != null && d.form == FORM_PLAYER));
     }
 
     public static boolean isCopy(ItemStack stack) {
@@ -457,12 +473,12 @@ public final class ScattererRoleData extends SimpleRoleData {
     }
 
     public void requestForm(int requested, @Nullable UUID target) {
-        if (!(player instanceof ServerPlayer p) || !canAct(p) || !canChooseForm() || requested < 0 || requested > 4
-                || requested == 4 && (target == null || !unlocked.containsKey(target))) return;
-        if (requested == form && (requested != 4 || Objects.equals(target, borrowedTarget))) return;
+        if (!(player instanceof ServerPlayer p) || !canAct(p) || !canChooseForm() || requested < FORM_SELF || requested > FORM_PLAYER
+                || requested == FORM_PLAYER && (target == null || !unlocked.containsKey(target))) return;
+        if (requested == form && (requested != FORM_PLAYER || Objects.equals(target, borrowedTarget))) return;
 
         if (phase == Phase.HUMAN) {
-            if (requested == 0 || requested == 4) {
+            if (requested == FORM_SELF || requested == FORM_PLAYER) {
                 Vec3 standPos = ScattererMotion.resolveStandingPos(p);
                 if (standPos == null) {
                     notifyNoSpace(p);
@@ -497,8 +513,8 @@ public final class ScattererRoleData extends SimpleRoleData {
     private void applyResidentMorphState(ServerPlayer p, int requested, @Nullable UUID target) {
         clearBorrow(p);
         form = requested;
-        borrowedTarget = requested == 4 ? target : null;
-        corpseAnchor = (phase == Phase.HUMAN && requested == 3) ? p.position() : null;
+        borrowedTarget = requested == FORM_PLAYER ? target : null;
+        corpseAnchor = (phase == Phase.HUMAN && requested == FORM_CORPSE) ? p.position() : null;
         if (borrowedTarget != null) {
             morph = MorphApi.morphToPlayer(p, borrowedTarget);
             if (!morph) {
@@ -546,17 +562,18 @@ public final class ScattererRoleData extends SimpleRoleData {
     private void clearBorrow(ServerPlayer p) {
         if (morph) { MorphApi.clearMorph(p); morph = false; }
         borrowedTarget = null;
-        if (form == 4) removeCopy(p);
-        form = 0;
+        if (form == FORM_PLAYER) removeCopy(p);
+        form = FORM_SELF;
         corpseAnchor = null;
     }
 
     private void broadcastResidentVisual(ServerPlayer p, boolean transitionOnZero) {
         switch (form) {
-            case 1 -> ScattererVisuals.send(p, 10, p.position(), 0);
-            case 2 -> ScattererVisuals.send(p, 11, p.position(), 0);
-            case 3 -> ScattererVisuals.send(p, 9, p.position(), 0);
-            case 4 -> ScattererVisuals.send(p, 12, p.position(), 14, 0);
+            case FORM_SILVERFISH -> ScattererVisuals.send(p, 10, p.position(), 0, 0);
+            case FORM_PIG -> ScattererVisuals.send(p, 11, p.position(), 0, 0);
+            case FORM_RABBIT -> ScattererVisuals.send(p, 11, p.position(), 0, 1);
+            case FORM_CORPSE -> ScattererVisuals.send(p, 9, p.position(), 0, 0);
+            case FORM_PLAYER -> ScattererVisuals.send(p, 12, p.position(), 14, 0);
             default -> {
                 if (transitionOnZero) ScattererVisuals.send(p, 12, p.position(), 14, 1);
                 else ScattererVisuals.send(p, 0, p.position(), 0);
@@ -576,9 +593,10 @@ public final class ScattererRoleData extends SimpleRoleData {
                 if (anchor != null) ScattererVisuals.sendToViewer(viewer, owner, 13, anchor, rem, 0);
             }
             case HUMAN -> {
-                if (form == 1) ScattererVisuals.sendToViewer(viewer, owner, 10, owner.position(), 0, 0);
-                else if (form == 2) ScattererVisuals.sendToViewer(viewer, owner, 11, owner.position(), 0, 0);
-                else if (form == 3) ScattererVisuals.sendToViewer(viewer, owner, 9, owner.position(), 0, 0);
+                if (form == FORM_SILVERFISH) ScattererVisuals.sendToViewer(viewer, owner, 10, owner.position(), 0, 0);
+                else if (form == FORM_PIG) ScattererVisuals.sendToViewer(viewer, owner, 11, owner.position(), 0, 0);
+                else if (form == FORM_RABBIT) ScattererVisuals.sendToViewer(viewer, owner, 11, owner.position(), 0, 1);
+                else if (form == FORM_CORPSE) ScattererVisuals.sendToViewer(viewer, owner, 9, owner.position(), 0, 0);
             }
         }
     }
@@ -621,10 +639,34 @@ public final class ScattererRoleData extends SimpleRoleData {
 
     private void resetCompletely(ServerPlayer p) {
         finish(p, false, 0, false);
+        readyAt = 0;
         clearBorrow(p);
         ScattererVisuals.send(p, 0, p.position(), 0);
         p.refreshDimensions();
         sync();
+    }
+
+    private boolean inScatterCycle() {
+        return phase == Phase.TRANSITION || phase == Phase.SCATTER || phase == Phase.REFORMING;
+    }
+
+    private void applySkillCooldown(ServerPlayer p, int cooldownTicks) {
+        long nowTick = now(p);
+        if (cooldownTicks > 0) {
+            readyAt = Math.max(readyAt, nowTick + cooldownTicks);
+        }
+        if (inScatterCycle()) return;
+        int remaining = (int) Math.max(0L, readyAt - nowTick);
+        if (remaining <= 0) return;
+        var ability = SREAbilityPlayerComponent.KEY.get(p);
+        if (remaining > ability.getSkillState(SKILL).cooldown) {
+            ability.setSkillCooldown(SKILL, remaining);
+        }
+    }
+
+    private void applyKillCooldown(ServerPlayer p) {
+        if (!active(p) || !SREGameWorldComponent.KEY.get(p.level()).isRole(p, ModRoles.SCATTERER)) return;
+        applySkillCooldown(p, killCooldownTicks(matchSize(p)));
     }
 
     private void finish(ServerPlayer p, boolean returnSafely, int cooldown, boolean keepResidentMorph) {
@@ -661,12 +703,9 @@ public final class ScattererRoleData extends SimpleRoleData {
             }
         }
         activeLevel = null;
-        if (cooldown > 0) {
-            readyAt = Math.max(readyAt, now(p) + cooldown);
-            SREAbilityPlayerComponent.KEY.get(p).setSkillCooldown(SKILL, cooldown);
-        }
+        applySkillCooldown(p, cooldown);
         if (keepResidentMorph) {
-            if (form == 3) corpseAnchor = p.position();
+            if (form == FORM_CORPSE) corpseAnchor = p.position();
             if (returnSafely) broadcastResidentVisual(p, true);
         } else {
             ScattererVisuals.send(p, 0, p.position(), 0);
@@ -677,7 +716,7 @@ public final class ScattererRoleData extends SimpleRoleData {
 
     private boolean canStandInForm(ServerPlayer p, Vec3 point) {
         if (point == null) return false;
-        if (form >= 1 && form <= 3) {
+        if (form >= FORM_SILVERFISH && form <= FORM_CORPSE) {
             return ScattererMotion.inside(p, point)
                     && !p.level().getBlockCollisions(p,
                             net.minecraft.world.entity.EntityDimensions.scalable(
@@ -861,7 +900,7 @@ public final class ScattererRoleData extends SimpleRoleData {
         }
         finish(p, false, COOLDOWNS[tier(p)], true);
         sendPosition(p, point, yaw, pitch);
-        if (form == 3) corpseAnchor = point;
+        if (form == FORM_CORPSE) corpseAnchor = point;
         broadcastResidentVisual(p, true);
         p.playSound(SoundEvents.AMETHYST_BLOCK_BREAK, .9F, .72F);
         if (!p.getCooldowns().isOnCooldown(TMMItems.KNIFE)) p.getCooldowns().addCooldown(TMMItems.KNIFE, 120);
@@ -912,9 +951,9 @@ public final class ScattererRoleData extends SimpleRoleData {
     @Override public void readFromSyncNbt(CompoundTag tag, HolderLookup.Provider provider) {
         if (!player.level().isClientSide()) return;
         phase = Phase.values()[Mth.clamp(tag.getInt("phase"), 0, Phase.values().length - 1)];
-        form = Mth.clamp(tag.getInt("form"), 0, 4);
+        form = Mth.clamp(tag.getInt("form"), FORM_SELF, FORM_PLAYER);
         corePurchasedCount = tag.getInt("purchases");
-        borrowedTarget = form == 4 && tag.hasUUID("activeFace") ? tag.getUUID("activeFace") : null;
+        borrowedTarget = form == FORM_PLAYER && tag.hasUUID("activeFace") ? tag.getUUID("activeFace") : null;
         clientCoreCooldownTicks = Math.max(0, tag.getInt("coreCd"));
         clientEchoRemainingTicks = Math.max(0, tag.getInt("echoRem"));
         clientEchoDelayTicks = Math.max(0, tag.getInt("echoDelay"));

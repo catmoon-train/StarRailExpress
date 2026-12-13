@@ -83,6 +83,7 @@ public final class CinematicFeelClient {
     // 移动与落地状态
     private static boolean wasOnGround = true;
     private static double minAirborneVelY = 0.0;
+    private static double maxAirborneY = Double.NaN;
     private static float prevPlayerYaw = 0f;
     private static boolean hasPrevYaw = false;
     private static float prevBankRoll = 0f;
@@ -136,6 +137,7 @@ public final class CinematicFeelClient {
         }
         registered = true;
         CrosshairaddonsCompat.CLIENT_ATTACK_HOOK = CinematicFeelClient::onMeleeHit;
+        CrosshairaddonsCompat.CLIENT_HITMARKER_HOOK = () -> io.wifi.starrailexpress.client.gui.CrosshairRenderer.triggerHitmarker(false);
         ClientTickEvents.END_CLIENT_TICK.register(CinematicFeelClient::onClientTick);
         UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
             if (world.isClientSide && isEnabled()) {
@@ -187,6 +189,7 @@ public final class CinematicFeelClient {
     public static void clearAll() {
         wasOnGround = true;
         minAirborneVelY = 0.0;
+        maxAirborneY = Double.NaN;
         hasPrevYaw = false;
         prevBankRoll = 0f;
         smoothBankRoll = 0f;
@@ -245,6 +248,7 @@ public final class CinematicFeelClient {
             clearTransientOffsets();
             wasOnGround = player.onGround();
             minAirborneVelY = 0.0;
+            maxAirborneY = player.getY();
             hasPrevYaw = false;
             return;
         }
@@ -260,16 +264,21 @@ public final class CinematicFeelClient {
         if (ignoreFall) {
             wasOnGround = player.onGround();
             minAirborneVelY = 0.0;
+            maxAirborneY = player.getY();
         } else {
             boolean onGround = player.onGround();
             if (!onGround) {
                 minAirborneVelY = Math.min(minAirborneVelY, player.getDeltaMovement().y);
+                maxAirborneY = Double.isNaN(maxAirborneY) ? player.getY() : Math.max(maxAirborneY, player.getY());
             } else if (!wasOnGround && minAirborneVelY < -0.22) {
+                double fallBlocks = Double.isNaN(maxAirborneY) ? 0.0 : Math.max(0.0, maxAirborneY - player.getY());
                 float strength = Mth.clamp((float) ((-minAirborneVelY - 0.20) / 0.65), 0.0f, 1.0f);
-                triggerLanding(player, level, strength, true);
+                triggerLanding(player, level, strength, CinematicSprings.shouldSpawnLandingParticles(fallBlocks));
                 minAirborneVelY = 0.0;
+                maxAirborneY = player.getY();
             } else {
                 minAirborneVelY = 0.0;
+                maxAirborneY = player.getY();
             }
             wasOnGround = onGround;
         }

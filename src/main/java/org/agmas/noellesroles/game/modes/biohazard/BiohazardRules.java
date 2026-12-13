@@ -18,8 +18,10 @@ public final class BiohazardRules {
     public static final int RESPAWN_TICKS = 10 * 20;
     public static final int GHOST_SPRINT_TICKS = 3 * 20;
     public static final int INFECTION_COCOON_TICKS = 20;
-    public static final int PASSIVE_INCOME_INTERVAL_TICKS = 30 * 20;
-    public static final int PASSIVE_INCOME_GOLD = 50;
+    public static final int PASSIVE_INCOME_INTERVAL_TICKS = 40 * 20;
+    public static final int HUMAN_PASSIVE_INCOME_GOLD = 24;
+    public static final int INFECTED_PASSIVE_INCOME_GOLD = 45;
+    public static final int PASSIVE_INCOME_GOLD = HUMAN_PASSIVE_INCOME_GOLD;
     public static final int CRISIS_INTERVAL_TICKS = 65 * 20;
     public static final int CRISIS_WARN_TICKS = 10 * 20;
     public static final int FIELD_SUPPLY_INTERVAL_TICKS = 25 * 20;
@@ -53,18 +55,18 @@ public final class BiohazardRules {
     public static final int KNIFE_INFECTED_COOLDOWN_TICKS = 40;
     public static final int CROWBAR_INFECTED_COOLDOWN_TICKS = 200;
 
-    public static final int HUMAN_GUN_KILL_GOLD = 100;
-    public static final int HUMAN_MELEE_KILL_GOLD = 300;
+    public static final int HUMAN_GUN_KILL_GOLD = 45;
+    public static final int HUMAN_MELEE_KILL_GOLD = 135;
     public static final int INFECTED_KILL_HUMAN_GOLD = 100;
     public static final int INFECTED_KILL_HUNTER_GOLD = 500;
-    public static final int MINIGAME_QUEST_GOLD = 60;
+    public static final int MINIGAME_QUEST_GOLD = 32;
     public static final int MINIGAME_QUEST_CHARGE = 35;
 
-    public static final int SHIELD_BREAK_GOLD = 8;
-    public static final int SHIELD_BREAK_MAX_BONUS_GOLD = 24;
-    public static final int ASSIST_REWARD_GOLD = 35;
+    public static final int HUMAN_DAMAGE_MILESTONE = 120;
+    public static final int HUMAN_DAMAGE_MILESTONE_GOLD = 8;
+    public static final int ASSIST_REWARD_GOLD = 18;
     public static final int ASSIST_REWARD_CHARGE = 18;
-    public static final int SHUTDOWN_BOUNTY_GOLD = 60;
+    public static final int SHUTDOWN_BOUNTY_GOLD = 35;
 
     public static final int INFECTED_SPAWN_PROTECT_TICKS = 50;
     public static final int CROWD_ARMOR_SHOOTER_THRESHOLD = 4;
@@ -104,9 +106,9 @@ public final class BiohazardRules {
 
     public static int startingGold(int totalPlayers) {
         return switch (tierForPlayers(totalPlayers)) {
-            case TACTICAL_12 -> 35;
-            case ASSAULT_24 -> 45;
-            case CATACLYSM_32 -> 60;
+            case TACTICAL_12 -> 20;
+            case ASSAULT_24 -> 25;
+            case CATACLYSM_32 -> 35;
         };
     }
 
@@ -130,28 +132,40 @@ public final class BiohazardRules {
         return 4;
     }
 
-    public static int infectedBaseShields(int totalPlayers) {
+    public static int infectedBaseHp(int totalPlayers) {
         return switch (tierForPlayers(totalPlayers)) {
-            case TACTICAL_12 -> 9;
-            case ASSAULT_24 -> 11;
-            case CATACLYSM_32 -> 13;
+            case TACTICAL_12 -> 200;
+            case ASSAULT_24 -> 240;
+            case CATACLYSM_32 -> 280;
         };
+    }
+
+    public static int bruteBaseHp(int totalPlayers) {
+        return switch (tierForPlayers(totalPlayers)) {
+            case TACTICAL_12 -> 260;
+            case ASSAULT_24 -> 320;
+            case CATACLYSM_32 -> 360;
+        };
+    }
+
+    public static int terminatorBaseHp(int totalPlayers) {
+        return switch (tierForPlayers(totalPlayers)) {
+            case TACTICAL_12 -> 300;
+            case ASSAULT_24 -> 360;
+            case CATACLYSM_32 -> 420;
+        };
+    }
+
+    public static int infectedBaseShields(int totalPlayers) {
+        return 0;
     }
 
     public static int bruteBaseShields(int totalPlayers) {
-        return switch (tierForPlayers(totalPlayers)) {
-            case TACTICAL_12 -> 12;
-            case ASSAULT_24 -> 15;
-            case CATACLYSM_32 -> 17;
-        };
+        return 0;
     }
 
     public static int terminatorBaseShields(int totalPlayers) {
-        return switch (tierForPlayers(totalPlayers)) {
-            case TACTICAL_12 -> 14;
-            case ASSAULT_24 -> 17;
-            case CATACLYSM_32 -> 20;
-        };
+        return 0;
     }
 
     public static int maxGhostHunters(int totalPlayers) {

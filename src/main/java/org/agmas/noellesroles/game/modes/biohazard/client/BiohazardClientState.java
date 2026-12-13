@@ -1,5 +1,6 @@
 package org.agmas.noellesroles.game.modes.biohazard.client;
 
+import io.wifi.starrailexpress.index.TMMParticles;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -43,11 +44,15 @@ public final class BiohazardClientState {
     public static final class ShellFx {
         public final Vec3 origin;
         public final Vec3 vel;
+        public final double floorY;
+        public final float spinPhase;
         public final long spawnMs;
 
-        ShellFx(Vec3 origin, Vec3 vel, long spawnMs) {
+        ShellFx(Vec3 origin, Vec3 vel, double floorY, float spinPhase, long spawnMs) {
             this.origin = origin;
             this.vel = vel;
+            this.floorY = floorY;
+            this.spinPhase = spinPhase;
             this.spawnMs = spawnMs;
         }
     }
@@ -56,15 +61,23 @@ public final class BiohazardClientState {
         public final Vec3 pos;
         public final int damage;
         public final byte flags;
+        public final double vx;
+        public final double vz;
         public final long spawnMs;
 
-        DamagePopup(Vec3 pos, int damage, byte flags, long spawnMs) {
+        DamagePopup(Vec3 pos, int damage, byte flags, double vx, double vz, long spawnMs) {
             this.pos = pos;
             this.damage = damage;
             this.flags = flags;
+            this.vx = vx;
+            this.vz = vz;
             this.spawnMs = spawnMs;
         }
     }
+
+    public record EventFeedEntry(byte kind, int value, String actor, String target, long spawnMs) {}
+
+    public record HurtIndicator(float worldX, float worldZ, boolean shieldHit, long spawnMs) {}
 
     private static boolean active = false;
     private static byte phase = 0;
@@ -88,9 +101,12 @@ public final class BiohazardClientState {
     private static final List<TracerFx> tracers = new CopyOnWriteArrayList<>();
     private static final List<ShellFx> shells = new CopyOnWriteArrayList<>();
     private static final List<DamagePopup> popups = new CopyOnWriteArrayList<>();
+    private static final List<EventFeedEntry> eventFeed = new CopyOnWriteArrayList<>();
+    private static final List<HurtIndicator> hurtIndicators = new CopyOnWriteArrayList<>();
 
     private static byte lastHitFlags = 0;
     private static long lastHitMarkerMs = 0L;
+    private static int targetEntityId = -1;
     private static String targetName = "";
     private static int targetHp = 0;
     private static int targetMaxHp = 20;
@@ -109,6 +125,8 @@ public final class BiohazardClientState {
             @Override public boolean isBioModeActive() { return active; }
         });
 
+        BioGunClientBridge.setDryFireHandler((player, spec) -> BioGunAudioClient.playDryFire());
+
         BioGunClientBridge.setHandler((player, spec, isReload) -> {
             if (isReload) {
                 ClientPlayNetworking.send(new BiohazardPayloads.BioGunActionC2SPayload(
@@ -116,6 +134,10 @@ public final class BiohazardClientState {
                         player.getYRot(), player.getXRot()));
                 return;
             }
+            BioGunClientBridge.requestFire(player, spec, BioGunClientAnimState.localAdsProgress() >= 0.55F);
+        });
+
+        BioGunClientBridge.setFireHandler((player, spec, ads) -> {
             long now = System.currentTimeMillis();
             long minMs = Math.max(45L, (spec.fireIntervalTicks * 50L) - 18L);
             if (now - localLastFireClientMs < minMs) {
@@ -123,11 +145,37 @@ public final class BiohazardClientState {
             }
             localLastFireClientMs = now;
             ClientPlayNetworking.send(new BiohazardPayloads.BioGunActionC2SPayload(
-                    BiohazardPayloads.BioGunActionC2SPayload.ACTION_FIRE,
+                    ads ? BiohazardPayloads.BioGunActionC2SPayload.ACTION_FIRE_ADS : BiohazardPayloads.BioGunActionC2SPayload.ACTION_FIRE,
                     player.getYRot(), player.getXRot()));
-            // 本地即时预测动画与空弹壳，消除网络往返迟滞感
+            // 本地即时预测动画与开火声效，消除网络往返迟滞
             BioGunClientAnimState.onShot(player.getUUID(), spec, true);
+            BioGunAudioClient.playGunshot(spec, player.getEyePosition(1.0F), true);
+            ItemStack main = player.getMainHandItem();
+            if (!spec.hasInfiniteClip() && main.getItem() instanceof BioGunItem bg && bg.spec() == spec) {
+                int ammoAfter = BioGunItem.getAmmo(main, spec) - 1;
+                if (ammoAfter > 0 && ammoAfter <= Math.max(2, spec.magSize / 4)) {
+                    BioGunAudioClient.playLowAmmoTick();
+                }
+            }
         });
+    }
+
+    public static void handleLeftClickFire(Player player, ItemStack stack, BioGunItem gunItem, boolean initialClick) {
+        BiohazardGunSpec spec = gunItem.spec();
+        if (player.getCooldowns().isOnCooldown(gunItem)) {
+            if (initialClick) {
+                BioGunAudioClient.playDryFire();
+            }
+            return;
+        }
+        if (!spec.hasInfiniteClip() && BioGunItem.getAmmo(stack, spec) <= 0) {
+            if (initialClick) {
+                BioGunAudioClient.playDryFire();
+            }
+            BioGunClientBridge.requestReload(player, spec);
+            return;
+        }
+        BioGunClientBridge.requestFire(player, spec, BioGunClientAnimState.localAdsProgress() >= 0.55F);
     }
 
     public static void onStateSync(BiohazardPayloads.BioStateSyncS2CPayload pkt) {
@@ -193,13 +241,24 @@ public final class BiohazardClientState {
         if (shooter != null && !isSelf) {
             BioGunClientAnimState.onShot(shooter.getUUID(), spec, false);
         }
-        BioGunAudioClient.playGunshot(spec, origin, isSelf);
+        boolean alreadyPlayedLocal = isSelf && (System.currentTimeMillis() - localLastFireClientMs) < 450L;
+        if (!alreadyPlayedLocal) {
+            BioGunAudioClient.playGunshot(spec, origin, isSelf);
+        }
 
         if (shooter != null) {
             Vec3 right = Vec3.directionFromRotation(0.0F, shooter.getYRot() + 90.0F).scale(0.18D);
             Vec3 ejectOrigin = origin.add(right).add(0.0D, -0.05D, 0.0D);
-            Vec3 ejectVel = right.scale(0.8D).add(0.0D, 0.14D, 0.0D);
-            shells.add(new ShellFx(ejectOrigin, ejectVel, System.currentTimeMillis()));
+            Vec3 ejectVel = right.scale(0.85D).add(0.0D, 0.16D, 0.0D);
+            float spin = (System.nanoTime() % 628L) * 0.01F;
+            shells.add(new ShellFx(ejectOrigin, ejectVel, shooter.getY() + 0.04D, spin, System.currentTimeMillis()));
+            mc.level.addParticle(ParticleTypes.SMOKE, origin.x, origin.y + 0.02D, origin.z, 0.0D, 0.015D, 0.0D);
+            if (!isSelf || !mc.options.getCameraType().isFirstPerson()) {
+                Vec3 fwd = shooter.getViewVector(1.0F).normalize().scale(0.55D);
+                mc.level.addParticle(TMMParticles.GUNSHOT,
+                        origin.x + fwd.x, origin.y + fwd.y, origin.z + fwd.z,
+                        0.0D, 0.0D, 0.0D);
+            }
         }
 
         long now = System.currentTimeMillis();
@@ -246,28 +305,64 @@ public final class BiohazardClientState {
         lastHitMarkerMs = now;
         boolean headshot = (pkt.flags() & BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_HEADSHOT) != 0;
         boolean shieldBreak = (pkt.flags() & BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_SHIELD_BREAK) != 0;
+        boolean kill = (pkt.flags() & BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_KILL) != 0;
+        boolean permKill = (pkt.flags() & BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_PERM_KILL) != 0;
         BioGunAudioClient.playHit(headshot, shieldBreak);
-
-        Minecraft mc = Minecraft.getInstance();
-        String name = "Target";
-        if (mc.level != null) {
-            Entity e = mc.level.getEntity(pkt.targetId());
-            if (e instanceof Player p) {
-                name = p.getScoreboardName();
-            }
+        if (kill) {
+            BioGunAudioClient.playKillConfirm(permKill);
         }
-        targetName = name;
-        targetHp = pkt.remainingHp();
-        targetMaxHp = Math.max(1, pkt.maxHp());
-        targetShields = pkt.remainingShields();
-        targetBarExpireMs = now + 2600L;
 
-        popups.add(new DamagePopup(new Vec3(pkt.x(), pkt.y(), pkt.z()), pkt.damage(), pkt.flags(), now));
+        if (kill || pkt.remainingHp() <= 0) {
+            clearTargetBar();
+        } else {
+            Minecraft mc = Minecraft.getInstance();
+            String name = "Target";
+            if (mc.level != null) {
+                Entity e = mc.level.getEntity(pkt.targetId());
+                if (e instanceof Player p) {
+                    name = p.getScoreboardName();
+                }
+            }
+            targetEntityId = pkt.targetId();
+            targetName = name;
+            targetHp = pkt.remainingHp();
+            targetMaxHp = Math.max(1, pkt.maxHp());
+            targetShields = pkt.remainingShields();
+            targetBarExpireMs = now + 2600L;
+        }
+
+        double angle = ((popups.size() * 2.39996D) + (now % 100L) * 0.031D);
+        double spd = 0.28D;
+        popups.add(new DamagePopup(new Vec3(pkt.x(), pkt.y(), pkt.z()), pkt.damage(), pkt.flags(),
+                Math.cos(angle) * spd, Math.sin(angle) * spd, now));
+    }
+
+    public static void onTacticalCue(BiohazardPayloads.BioTacticalCueS2CPayload pkt) {
+        long now = System.currentTimeMillis();
+        if (pkt.cueKind() == BiohazardPayloads.BioTacticalCueS2CPayload.KIND_HURT_DIR) {
+            hurtIndicators.add(new HurtIndicator(pkt.x(), pkt.z(), "S".equals(pkt.target()), now));
+            while (hurtIndicators.size() > 8) {
+                hurtIndicators.removeFirst();
+            }
+            return;
+        }
+        eventFeed.add(new EventFeedEntry(pkt.cueKind(), pkt.value(), pkt.actor(), pkt.target(), now));
+        while (eventFeed.size() > 5) {
+            eventFeed.removeFirst();
+        }
+    }
+
+    public static void requestWeaponInspect() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        if (mc.player.getMainHandItem().getItem() instanceof BioGunItem) {
+            BioGunClientAnimState.triggerInspect(mc.player.getUUID());
+        }
     }
 
     public static void requestManualReload() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || !active) return;
+        if (mc.player == null) return;
         ItemStack stack = mc.player.getMainHandItem();
         if (stack.getItem() instanceof BioGunItem gunItem && !gunItem.spec().hasInfiniteClip()) {
             BioGunClientBridge.requestReload(mc.player, gunItem.spec());
@@ -277,8 +372,10 @@ public final class BiohazardClientState {
     public static void tickPrune() {
         long now = System.currentTimeMillis();
         pruneList(tracers, t -> now - t.spawnMs > t.lifeMs);
-        pruneList(shells, s -> now - s.spawnMs > 550L);
+        pruneList(shells, s -> now - s.spawnMs > 800L);
         pruneList(popups, p -> now - p.spawnMs > 900L);
+        pruneList(eventFeed, e -> now - e.spawnMs() > 5500L);
+        pruneList(hurtIndicators, h -> now - h.spawnMs() > 950L);
     }
 
     private static <T> void pruneList(List<T> list, java.util.function.Predicate<T> expired) {
@@ -312,9 +409,17 @@ public final class BiohazardClientState {
         tracers.clear();
         shells.clear();
         popups.clear();
+        eventFeed.clear();
+        hurtIndicators.clear();
+        targetEntityId = -1;
         targetBarExpireMs = 0L;
         lastHitMarkerMs = 0L;
         BioGunClientAnimState.clear();
+    }
+
+    public static void clearTargetBar() {
+        targetEntityId = -1;
+        targetBarExpireMs = 0L;
     }
 
     public static boolean isActive() { return active; }
@@ -339,8 +444,11 @@ public final class BiohazardClientState {
     public static List<TracerFx> tracers() { return tracers; }
     public static List<ShellFx> shells() { return shells; }
     public static List<DamagePopup> popups() { return popups; }
+    public static List<EventFeedEntry> eventFeed() { return eventFeed; }
+    public static List<HurtIndicator> hurtIndicators() { return hurtIndicators; }
     public static byte lastHitFlags() { return lastHitFlags; }
     public static long lastHitMarkerMs() { return lastHitMarkerMs; }
+    public static int targetEntityId() { return targetEntityId; }
     public static String targetName() { return targetName; }
     public static int targetHp() { return targetHp; }
     public static int targetMaxHp() { return targetMaxHp; }

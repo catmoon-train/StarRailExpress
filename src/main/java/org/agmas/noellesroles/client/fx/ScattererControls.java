@@ -12,6 +12,7 @@ import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.client.hud.ScattererHudRenderer;
 import org.agmas.noellesroles.game.roles.killer.scatterer.ScattererInput;
 import org.agmas.noellesroles.game.roles.killer.scatterer.ScattererMotion;
+import org.agmas.noellesroles.game.roles.killer.scatterer.ScattererPhysics;
 import org.agmas.noellesroles.packet.ScattererFormC2SPayload;
 import org.agmas.noellesroles.packet.ScattererSyncS2CPayload;
 import org.agmas.noellesroles.role_data.killer.ScattererRoleData;
@@ -34,8 +35,11 @@ public final class ScattererControls {
     private static int nextSeq = 1;
     private static boolean wasMoving;
     private static ScattererMotion.State predictedState;
-    private static Vec3 visualOffset = Vec3.ZERO;
-    private static Vec3 prevVisualOffset = Vec3.ZERO;
+    private static Vec3 smoothVisualOffset = Vec3.ZERO;
+    private static Vec3 prevStepVel = Vec3.ZERO;
+    private static Vec3 curStepVel = Vec3.ZERO;
+    private static Vec3 cachedFrameShift = Vec3.ZERO;
+    private static long lastRenderNanos;
     private static int remainingTicks;
     private static int prevRemainingTicks;
     private static int totalTicks = 1;
@@ -91,16 +95,14 @@ public final class ScattererControls {
             if (!wasMoving) {
                 wasMoving = true;
                 predictedState = ScattererMotion.State.at(p.position());
-                visualOffset = prevVisualOffset = Vec3.ZERO;
+                smoothVisualOffset = prevStepVel = curStepVel = cachedFrameShift = Vec3.ZERO;
+                lastRenderNanos = 0L;
                 HISTORY.clear();
             }
 
             prevRemainingTicks = remainingTicks;
             if (remainingTicks > 0) remainingTicks--;
             prevPossessProgress = possessProgress;
-
-            prevVisualOffset = visualOffset;
-            visualOffset = visualOffset.lengthSqr() < 1e-6 ? Vec3.ZERO : visualOffset.scale(0.62);
 
             float side = 0, forward = 0;
             int buttons = 0;
@@ -142,7 +144,8 @@ public final class ScattererControls {
         wasMoving = false;
         predictedState = null;
         HISTORY.clear();
-        visualOffset = prevVisualOffset = Vec3.ZERO;
+        smoothVisualOffset = prevStepVel = curStepVel = cachedFrameShift = Vec3.ZERO;
+        lastRenderNanos = 0L;
         remainingTicks = prevRemainingTicks = 0;
         totalTicks = 1;
         shadowArmour = true;
@@ -151,6 +154,8 @@ public final class ScattererControls {
     }
 
     private static void applyPredictedPos(Player p, Vec3 nextPos) {
+        prevStepVel = curStepVel;
+        curStepVel = nextPos.subtract(p.position());
         p.xo = p.xOld = p.getX();
         p.yo = p.yOld = p.getY();
         p.zo = p.zOld = p.getZ();
@@ -189,7 +194,8 @@ public final class ScattererControls {
 
         if (!movable) {
             predictedState = reconciled;
-            visualOffset = prevVisualOffset = Vec3.ZERO;
+            smoothVisualOffset = prevStepVel = curStepVel = cachedFrameShift = Vec3.ZERO;
+            lastRenderNanos = 0L;
             return;
         }
 
@@ -204,11 +210,11 @@ public final class ScattererControls {
             predictedState = new ScattererMotion.State(p.position(), reconciled.vel(),
                     reconciled.surface(), reconciled.detachTicks());
         } else if (errSqr <= 2.25) {
-            Vec3 combined = visualOffset.add(diff);
+            Vec3 combined = smoothVisualOffset.add(diff);
             if (combined.lengthSqr() > 0.64) {
                 combined = combined.normalize().scale(0.8);
             }
-            visualOffset = combined;
+            smoothVisualOffset = combined;
             Vec3 shift = reconciled.pos().subtract(p.position());
             p.xo += shift.x; p.xOld = p.xo;
             p.yo += shift.y; p.yOld = p.yo;
@@ -220,7 +226,8 @@ public final class ScattererControls {
             p.xo = p.xOld = reconciled.pos().x;
             p.yo = p.yOld = reconciled.pos().y;
             p.zo = p.zOld = reconciled.pos().z;
-            visualOffset = prevVisualOffset = Vec3.ZERO;
+            smoothVisualOffset = prevStepVel = curStepVel = cachedFrameShift = Vec3.ZERO;
+            lastRenderNanos = 0L;
             predictedState = reconciled;
         }
     }
@@ -228,15 +235,36 @@ public final class ScattererControls {
     public static void onAuthoritativeTeleport(double x, double y, double z) {
         HISTORY.clear();
         predictedState = ScattererMotion.State.at(new Vec3(x, y, z));
-        visualOffset = prevVisualOffset = Vec3.ZERO;
+        smoothVisualOffset = prevStepVel = curStepVel = cachedFrameShift = Vec3.ZERO;
+        lastRenderNanos = 0L;
     }
 
     public static @Nullable Direction predictedSurface() {
         return predictedState == null ? null : predictedState.surface();
     }
 
+    public static boolean isSmoothingActive() {
+        return wasMoving;
+    }
+
+    public static Vec3 sampleRenderShift(float partial) {
+        if (!wasMoving) return Vec3.ZERO;
+        long now = System.nanoTime();
+        if (lastRenderNanos != 0L && now - lastRenderNanos < 500_000L) {
+            return cachedFrameShift;
+        }
+        double dt = lastRenderNanos == 0L ? 0.0 : Mth.clamp((now - lastRenderNanos) / 1.0e9, 0.0, 0.05);
+        lastRenderNanos = now;
+        if (dt > 0.0 && smoothVisualOffset.lengthSqr() > 1e-10) {
+            smoothVisualOffset = smoothVisualOffset.scale(Math.exp(-16.0 * dt));
+            if (smoothVisualOffset.lengthSqr() < 1e-10) smoothVisualOffset = Vec3.ZERO;
+        }
+        cachedFrameShift = ScattererPhysics.hermiteRenderDelta(prevStepVel, curStepVel, partial).add(smoothVisualOffset);
+        return cachedFrameShift;
+    }
+
     public static Vec3 interpolatedVisualOffset(float partial) {
-        return prevVisualOffset.lerp(visualOffset, partial);
+        return sampleRenderShift(partial);
     }
 
     public static int remainingTicks() { return remainingTicks; }
@@ -253,24 +281,25 @@ public final class ScattererControls {
 
     public static List<FormOption> buildFormOptions(ScattererRoleData data) {
         List<FormOption> list = new ArrayList<>();
-        list.add(new FormOption(0, null, "self"));
-        list.add(new FormOption(1, null, "bat"));
-        list.add(new FormOption(2, null, "pig"));
-        list.add(new FormOption(3, null, "corpse"));
+        list.add(new FormOption(ScattererRoleData.FORM_SELF, null, "self"));
+        list.add(new FormOption(ScattererRoleData.FORM_SILVERFISH, null, "silverfish"));
+        list.add(new FormOption(ScattererRoleData.FORM_PIG, null, "pig"));
+        list.add(new FormOption(ScattererRoleData.FORM_RABBIT, null, "rabbit"));
+        list.add(new FormOption(ScattererRoleData.FORM_CORPSE, null, "corpse"));
         Map<UUID, String> unlocked = data.getUnlocked();
         unlocked.keySet().stream()
                 .sorted((a, b) -> {
                     int cmp = unlocked.get(a).compareToIgnoreCase(unlocked.get(b));
                     return cmp != 0 ? cmp : a.compareTo(b);
                 })
-                .forEach(uuid -> list.add(new FormOption(4, uuid, unlocked.get(uuid))));
+                .forEach(uuid -> list.add(new FormOption(ScattererRoleData.FORM_PLAYER, uuid, unlocked.get(uuid))));
         return list;
     }
 
     public static int currentOptionIndex(List<FormOption> options, int displayedForm, @Nullable UUID displayedFace) {
         for (int i = 0; i < options.size(); i++) {
             FormOption opt = options.get(i);
-            if (opt.form() == displayedForm && (displayedForm != 4 || Objects.equals(opt.face(), displayedFace))) {
+            if (opt.form() == displayedForm && (displayedForm != ScattererRoleData.FORM_PLAYER || Objects.equals(opt.face(), displayedFace))) {
                 return i;
             }
         }

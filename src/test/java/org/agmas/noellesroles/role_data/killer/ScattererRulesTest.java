@@ -2,6 +2,7 @@ package org.agmas.noellesroles.role_data.killer;
 
 import com.google.gson.JsonParser;
 import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.game.roles.killer.scatterer.ScattererMotion;
 import org.agmas.noellesroles.game.roles.killer.scatterer.ScattererPhysics;
 import org.agmas.noellesroles.game.roles.killer.scatterer.ScattererVisuals;
 import org.junit.jupiter.api.Test;
@@ -33,6 +34,20 @@ class ScattererRulesTest {
         assertEquals(96, ScattererNeedleRules.cooldownSeconds(24));
         assertEquals(1, ScattererNeedleRules.cooldownSeconds(120));
         assertEquals(1, ScattererNeedleRules.cooldownSeconds(150));
+    }
+
+    @Test void killCooldownScalesAround32SecondsByPlayerCount() {
+        assertEquals(720, ScattererNeedleRules.killCooldownTicks(8));
+        assertEquals(640, ScattererNeedleRules.killCooldownTicks(10));
+        assertEquals(640, ScattererNeedleRules.killCooldownTicks(15));
+        assertEquals(560, ScattererNeedleRules.killCooldownTicks(16));
+        assertEquals(480, ScattererNeedleRules.killCooldownTicks(24));
+        int prev = Integer.MAX_VALUE;
+        for (int n = 0; n <= 30; n++) {
+            int cd = ScattererNeedleRules.killCooldownTicks(n);
+            assertTrue(cd > 0 && cd <= prev, "Kill cooldown must remain positive and non-increasing at " + n);
+            prev = cd;
+        }
     }
 
     @Test void visualsBitPackingRoundTripsLosslesslyWithinFloat24Bits() {
@@ -70,6 +85,37 @@ class ScattererRulesTest {
 
         float tan = ScattererPhysics.volumeConservingTangentialScale(0.25F);
         assertEquals(1.0F, (1.0F + 0.25F) * tan * tan, 1e-4F);
+    }
+
+    @Test void shadowSpeedReducedAndAnimalHitboxesMatch() {
+        assertEquals(0.35, ScattererMotion.SHADOW_SPEED, 1e-6);
+        assertEquals(0.40F, ScattererMotion.width(1), 1e-6);
+        assertEquals(0.30F, ScattererMotion.height(1), 1e-6);
+        assertEquals(0.40F, ScattererMotion.width(3), 1e-6);
+        assertEquals(0.50F, ScattererMotion.height(3), 1e-6);
+    }
+
+    @Test void hermiteDeltaAndSmoothFollowBehaveContinuously() {
+        Vec3 straight = ScattererPhysics.hermiteRenderDelta(new Vec3(0.3, 0, 0), new Vec3(0.3, 0, 0), 0.5F);
+        assertEquals(0.0, straight.length(), 1e-9);
+        assertEquals(0.0, ScattererPhysics.hermiteRenderDelta(new Vec3(0.3, 0, 0), new Vec3(0.2, 0, 0.2), 0F).length(), 1e-9);
+        assertEquals(0.0, ScattererPhysics.hermiteRenderDelta(new Vec3(0.3, 0, 0), new Vec3(0.2, 0, 0.2), 1F).length(), 1e-9);
+
+        Vec3 turn = ScattererPhysics.hermiteRenderDelta(new Vec3(0.3, 0, 0), new Vec3(0.2, 0, 0.2), 0.5F);
+        assertTrue(turn.length() > 1e-4, "Turning should produce non-zero Hermite curve compensation");
+
+        Vec3 reversed = ScattererPhysics.hermiteRenderDelta(new Vec3(0.3, 0, 0), new Vec3(-0.3, 0, 0), 0.5F);
+        assertEquals(0.0, reversed.length(), 1e-9);
+
+        Vec3 tele = ScattererPhysics.hermiteRenderDelta(new Vec3(2.0, 0, 0), new Vec3(0.2, 0, 0), 0.5F);
+        assertEquals(0.0, tele.length(), 1e-9);
+
+        Vec3 origin = new Vec3(0, 64, 0);
+        Vec3 target = new Vec3(1, 64, 0);
+        assertEquals(origin, ScattererPhysics.smoothFollow(origin, target, 0.0, 22.0, 12.25));
+        Vec3 stepped = ScattererPhysics.smoothFollow(origin, target, 0.016, 22.0, 12.25);
+        assertTrue(stepped.x > 0.0 && stepped.x < 1.0);
+        assertEquals(new Vec3(5, 64, 0), ScattererPhysics.smoothFollow(origin, new Vec3(5, 64, 0), 0.016, 22.0, 12.25));
     }
 
     @Test void echoTimelineSmoothsJitterAndWrapsYawAcross180() {
@@ -114,8 +160,9 @@ class ScattererRulesTest {
                 "screen.noellesroles.scatterer.panel_title",
                 "screen.noellesroles.scatterer.scatter_pending_hint",
                 "screen.noellesroles.scatterer.form.self.desc",
-                "screen.noellesroles.scatterer.form.bat.desc",
+                "screen.noellesroles.scatterer.form.silverfish.desc",
                 "screen.noellesroles.scatterer.form.pig.desc",
+                "screen.noellesroles.scatterer.form.rabbit.desc",
                 "screen.noellesroles.scatterer.form.corpse.desc",
                 "screen.noellesroles.scatterer.form.player_tip"
         );

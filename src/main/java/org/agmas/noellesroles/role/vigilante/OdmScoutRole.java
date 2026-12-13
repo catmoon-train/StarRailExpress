@@ -361,11 +361,59 @@ public class OdmScoutRole extends NormalRole {
 
     private static void equipChestGear(ServerPlayer sp, OdmScoutRoleData data) {
         ItemStack chest = sp.getItemBySlot(EquipmentSlot.CHEST);
-        if (!chest.is(ModItems.ODM_GEAR)) {
+        boolean alreadyEquipped = chest.is(ModItems.ODM_GEAR);
+        if (!alreadyEquipped) {
             data.savedChestItem = chest.isEmpty() ? ItemStack.EMPTY : chest.copy();
-            sp.setItemSlot(EquipmentSlot.CHEST, new ItemStack(ModItems.ODM_GEAR));
         }
-        SREItemUtils.clearItem(sp, ModItems.ODM_GEAR);
+        // SREItemUtils.clearItem 会遍历包含 armor 在内的全部 compartments，不能在穿戴后直接调用
+        clearNonChestOdmGear(sp);
+        if (!alreadyEquipped) {
+            sp.setItemSlot(EquipmentSlot.CHEST, new ItemStack(ModItems.ODM_GEAR));
+            sp.inventoryMenu.broadcastChanges();
+        }
+    }
+
+    private static void clearNonChestOdmGear(ServerPlayer sp) {
+        boolean removed = false;
+        var inv = sp.getInventory();
+        for (int i = 0; i < inv.items.size(); i++) {
+            if (inv.items.get(i).is(ModItems.ODM_GEAR)) {
+                inv.items.set(i, ItemStack.EMPTY);
+                removed = true;
+            }
+        }
+        for (int i = 0; i < inv.offhand.size(); i++) {
+            if (inv.offhand.get(i).is(ModItems.ODM_GEAR)) {
+                inv.offhand.set(i, ItemStack.EMPTY);
+                removed = true;
+            }
+        }
+        int chestIdx = EquipmentSlot.CHEST.getIndex();
+        for (int i = 0; i < inv.armor.size(); i++) {
+            if (i != chestIdx && inv.armor.get(i).is(ModItems.ODM_GEAR)) {
+                inv.armor.set(i, ItemStack.EMPTY);
+                removed = true;
+            }
+        }
+        var craftSlots = sp.inventoryMenu.getCraftSlots();
+        for (int i = 0; i < craftSlots.getContainerSize(); i++) {
+            if (craftSlots.getItem(i).is(ModItems.ODM_GEAR)) {
+                craftSlots.setItem(i, ItemStack.EMPTY);
+                removed = true;
+            }
+        }
+        if (sp.containerMenu.getCarried().is(ModItems.ODM_GEAR)) {
+            sp.containerMenu.setCarried(ItemStack.EMPTY);
+            removed = true;
+        }
+        if (sp.inventoryMenu != sp.containerMenu && sp.inventoryMenu.getCarried().is(ModItems.ODM_GEAR)) {
+            sp.inventoryMenu.setCarried(ItemStack.EMPTY);
+            removed = true;
+        }
+        if (removed) {
+            sp.containerMenu.broadcastChanges();
+            sp.inventoryMenu.slotsChanged(inv);
+        }
     }
 
     private static void unequipChestGear(ServerPlayer sp, OdmScoutRoleData data) {
