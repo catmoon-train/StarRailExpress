@@ -369,7 +369,7 @@
   "item.noellesroles.bio_smg.desc": "36-round rapid-fire submachine gun with +8% mobility for close-quarters kiting.",
   "item.noellesroles.bio_shotgun.desc": "8-shell pump shotgun firing 6 pellets per blast for high close-range knockback.",
   "item.noellesroles.bio_heavy_rifle.desc": "5-round heavy precision rifle piercing 2 targets with devastating headshot damage.",
-  "item.noellesroles.bio_knife.desc": "Deals 39 base melee virtual damage for humans to permanently execute infected; infects humans when wielded by infected.",
+  "item.noellesroles.bio_knife.desc": "Deals 51 base melee virtual damage for humans to permanently execute infected; infects humans when wielded by infected.",
   "item.noellesroles.bio_wrench.desc": "Consumable: right-click a blasted train door to repair it, subject to 8s structural fatigue.",
   "item.noellesroles.bio_shock_grenade.desc": "Human tactical grenade: hold right-click to charge, then release to throw.\nCharge for up to 1 second to throw farther.\nOn impact, an EMP knocks back and greatly slows nearby infected.",
   "item.noellesroles.bio_acid_orb.desc": "Infected grenade: splashes corrosive acid onto humans and blasts unreinforced doors.",

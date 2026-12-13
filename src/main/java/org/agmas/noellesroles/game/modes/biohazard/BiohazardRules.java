@@ -19,6 +19,8 @@ public final class BiohazardRules {
     public static final int GHOST_SPRINT_TICKS = 3 * 20;
     public static final int INFECTION_COCOON_TICKS = 20;
     public static final int PASSIVE_INCOME_INTERVAL_TICKS = 40 * 20;
+    public static final int STARTING_GOLD = 100;
+    public static final int HUMAN_OUTBREAK_BONUS_GOLD = 200;
     public static final int HUMAN_PASSIVE_INCOME_GOLD = 24;
     public static final int INFECTED_PASSIVE_INCOME_GOLD = 45;
     public static final int PASSIVE_INCOME_GOLD = HUMAN_PASSIVE_INCOME_GOLD;
@@ -41,18 +43,18 @@ public final class BiohazardRules {
     public static final int LESSER_TERMINATOR_SHIELDS = 13;
     public static final int TERMINATOR_BASE_SHIELDS = 15;
 
-    public static final int HUMAN_KNIFE_DAMAGE = 60;
-    public static final int HUMAN_BLADED_KNIFE_DAMAGE = 100;
-    public static final int COMMANDO_KNIFE_DAMAGE = 90;
+    public static final int HUMAN_KNIFE_DAMAGE = 78;
+    public static final int HUMAN_BLADED_KNIFE_DAMAGE = 130;
+    public static final int COMMANDO_KNIFE_DAMAGE = 117;
     public static final int HUNTER_BAT_DAMAGE = 120;
-    public static final int INFECTED_CLAW_VS_HUMAN = 20;
-    public static final int INFECTED_CLAW_VS_HUNTER = 40;
-    public static final int TERMINATOR_CLAW_VS_HUMAN = 40;
-    public static final int TERMINATOR_CLAW_VS_HUNTER = 60;
+    public static final int INFECTED_CLAW_VS_HUMAN = 24;
+    public static final int INFECTED_CLAW_VS_HUNTER = 48;
+    public static final int TERMINATOR_CLAW_VS_HUMAN = 48;
+    public static final int TERMINATOR_CLAW_VS_HUNTER = 72;
 
     public static final int KNIFE_HUMAN_COOLDOWN_TICKS = 10;
     public static final int BAT_HUNTER_COOLDOWN_TICKS = 10;
-    public static final int KNIFE_INFECTED_COOLDOWN_TICKS = 40;
+    public static final int KNIFE_INFECTED_COOLDOWN_TICKS = 32;
     public static final int CROWBAR_INFECTED_COOLDOWN_TICKS = 200;
 
     public static final int HUMAN_GUN_KILL_GOLD = 45;
@@ -104,14 +106,6 @@ public final class BiohazardRules {
         };
     }
 
-    public static int startingGold(int totalPlayers) {
-        return switch (tierForPlayers(totalPlayers)) {
-            case TACTICAL_12 -> 20;
-            case ASSAULT_24 -> 25;
-            case CATACLYSM_32 -> 35;
-        };
-    }
-
     public static int initialTerminatorCount(int totalPlayers) {
         if (totalPlayers < 2) {
             return 0;
@@ -134,25 +128,25 @@ public final class BiohazardRules {
 
     public static int infectedBaseHp(int totalPlayers) {
         return switch (tierForPlayers(totalPlayers)) {
-            case TACTICAL_12 -> 260;
-            case ASSAULT_24 -> 312;
-            case CATACLYSM_32 -> 364;
+            case TACTICAL_12 -> 182;
+            case ASSAULT_24 -> 218;
+            case CATACLYSM_32 -> 255;
         };
     }
 
     public static int bruteBaseHp(int totalPlayers) {
         return switch (tierForPlayers(totalPlayers)) {
-            case TACTICAL_12 -> 338;
-            case ASSAULT_24 -> 416;
-            case CATACLYSM_32 -> 468;
+            case TACTICAL_12 -> 237;
+            case ASSAULT_24 -> 291;
+            case CATACLYSM_32 -> 328;
         };
     }
 
     public static int terminatorBaseHp(int totalPlayers) {
         return switch (tierForPlayers(totalPlayers)) {
-            case TACTICAL_12 -> 390;
-            case ASSAULT_24 -> 468;
-            case CATACLYSM_32 -> 546;
+            case TACTICAL_12 -> 273;
+            case ASSAULT_24 -> 328;
+            case CATACLYSM_32 -> 382;
         };
     }
 
@@ -183,17 +177,17 @@ public final class BiohazardRules {
 
     public static int ghostHunterShields(int totalPlayers) {
         return switch (tierForPlayers(totalPlayers)) {
-            case TACTICAL_12 -> 12;
-            case ASSAULT_24 -> 15;
-            case CATACLYSM_32 -> 18;
+            case TACTICAL_12 -> 9;
+            case ASSAULT_24 -> 12;
+            case CATACLYSM_32 -> 15;
         };
     }
 
     public static int commandoHeroShields(int totalPlayers) {
         return switch (tierForPlayers(totalPlayers)) {
-            case TACTICAL_12 -> 10;
-            case ASSAULT_24 -> 13;
-            case CATACLYSM_32 -> 15;
+            case TACTICAL_12 -> 7;
+            case ASSAULT_24 -> 10;
+            case CATACLYSM_32 -> 12;
         };
     }
 

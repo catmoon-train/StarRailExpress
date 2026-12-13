@@ -287,7 +287,6 @@ public final class BiohazardSession {
         for (ServerPlayer sp : players) {
             ModdedRoleAssigned.EVENT.invoker().assignModdedRole(sp, BiohazardRoles.BIO_HUMAN);
             equipHumanDefault(sp);
-            SREPlayerShopComponent.KEY.get(sp).setBalance(BiohazardRules.startingGold(totalPlayers));
             syncVirtualHealthAndShields(sp, 0, true);
             lockPlayerForIntro(sp, BiohazardRules.INTRO_TICKS);
         }
@@ -388,6 +387,9 @@ public final class BiohazardSession {
         assignCompatibleModifiers(level, candidates);
 
         for (ServerPlayer sp : candidates) {
+            if (states.get(sp.getUUID()).faction == BioFaction.HUMAN) {
+                SREPlayerShopComponent.KEY.get(sp).addToBalance(BiohazardRules.HUMAN_OUTBREAK_BONUS_GOLD);
+            }
             queueOffer(sp, BiohazardCardId.Rarity.COMMON);
         }
         if (mainTerminator != null) {
