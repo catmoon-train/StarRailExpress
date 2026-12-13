@@ -108,7 +108,8 @@ public class LooseEndRole extends OriginalRole {
             return;
         if (!killer.hasEffect(ModEffects.PURGATORY))
             return;
-        CrosshairaddonsCompat.onAttack(victim);
+        // 击杀事件只取准星命中标记：这里不是近战命中，不要触发左键近战的重击音效与红色血雾。
+        CrosshairaddonsCompat.onHit(victim);
         if (killer != null && killer.level() instanceof ServerLevel serverLevel) {
             specialEffect(victim, killer, serverLevel);
         }

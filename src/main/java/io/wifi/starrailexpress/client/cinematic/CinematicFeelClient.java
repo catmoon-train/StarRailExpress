@@ -139,7 +139,10 @@ public final class CinematicFeelClient {
             return;
         }
         registered = true;
-        CustomParticleHandlers.register(MeleeHitFeedback.ID, (level, origin, ticks, params) -> playMeleeHit(origin));
+        CustomParticleHandlers.register(MeleeHitFeedback.ID, (level, origin, ticks, params) ->
+                playMeleeHit(origin,
+                        params.length > 0 && params[0] > 0.5F,
+                        params.length > 1 && params[1] > 0.5F));
         CrosshairaddonsCompat.CLIENT_ATTACK_HOOK = CinematicFeelClient::onMeleeHit;
         CrosshairaddonsCompat.CLIENT_HITMARKER_HOOK = () -> io.wifi.starrailexpress.client.gui.CrosshairRenderer.triggerHitmarker(false);
         ClientTickEvents.END_CLIENT_TICK.register(CinematicFeelClient::onClientTick);
@@ -347,11 +350,34 @@ public final class CinematicFeelClient {
         }
     }
 
+    /**
+     * 客户端即时的近战命中反馈（拿不到暴击信息，按普通命中处理）。
+     *
+     * <p>真正的左键命中由服务端确认后下发（见 {@code MeleeHitFeedback}），那条路径才有暴击判定。
+     */
     public static void onMeleeHit(@Nullable Entity target) {
-        playMeleeHit(target == null ? null : target.position().add(0.0, target.getBbHeight() * 0.58, 0.0));
+        playMeleeHit(target == null ? null : target.position().add(0.0, target.getBbHeight() * 0.58, 0.0),
+                false, true);
     }
 
-    private static void playMeleeHit(@Nullable Vec3 hitPos) {
+    /**
+     * 近战命中演出。
+     *
+     * <p>左键攻击玩家<b>并不总是暴击</b>，所以这里按原版语义分开：
+     * <ul>
+     * <li>真暴击（蓄满 + 空中下劈等）：播「暴击」音（{@code attack.crit}）+ 暴击火花；</li>
+     * <li>非暴击：播「重击」音（{@code attack.strong}，满蓄力）或「弱击」音（{@code attack.weak}），
+     * 不生成暴击火花。</li>
+     * </ul>
+     *
+     * <p>非近战命中（右键刺杀等自带音效的动作）不要走这里，否则会把「重击 / 暴击」音
+     * 串到非近战动作上；它们只保留准星命中标记。
+     *
+     * @param hitPos     命中位置
+     * @param crit       是否为原版暴击
+     * @param fullCharge 是否满蓄力（决定非暴击时播「重击」还是「弱击」）
+     */
+    private static void playMeleeHit(@Nullable Vec3 hitPos, boolean crit, boolean fullCharge) {
         if (!isEnabled()) {
             return;
         }
@@ -378,9 +404,12 @@ public final class CinematicFeelClient {
             hitPos = player.getEyePosition(1.0f).add(player.getLookAngle().scale(1.8));
         }
 
-        spawnCrimsonImpactParticles(level, hitPos, player.getLookAngle(), 12, 5);
+        // 血雾（红色）每次近战命中都有；暴击火花只有真暴击才生成。
+        spawnCrimsonImpactParticles(level, hitPos, player.getLookAngle(), 12, crit ? 5 : 0);
         level.playLocalSound(hitPos.x, hitPos.y, hitPos.z,
-                SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 0.55f, 0.68f, false);
+                crit ? SoundEvents.PLAYER_ATTACK_CRIT
+                        : (fullCharge ? SoundEvents.PLAYER_ATTACK_STRONG : SoundEvents.PLAYER_ATTACK_WEAK),
+                SoundSource.PLAYERS, 0.55f, 0.68f, false);
         level.playLocalSound(player.getX(), player.getY(), player.getZ(),
                 SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 0.42f, 1.35f, false);
     }

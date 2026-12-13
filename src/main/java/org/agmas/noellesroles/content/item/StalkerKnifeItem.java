@@ -143,7 +143,9 @@ public class StalkerKnifeItem extends KnifeItem {
                 SRE.REPLAY_MANAGER.recordItemUse(user.getUUID(), BuiltInRegistries.ITEM.getKey(this));
             }
             ClientPlayNetworking.send(new KnifeStabPayload(target.getId()));
-            CrosshairaddonsCompat.onAttack(target);
+            // 右键刺杀只取准星命中标记：本物品已有专属击中特效（血溅 + 红色粒子 + 冲击波），
+            // 不应再叠加左键近战的重击音效与红色血雾。
+            CrosshairaddonsCompat.onHit(target);
 
             // ── 客户端炫酷击中特效 ────────────────────────────────────────
             spawnHitEffects(world, attacker, target);
