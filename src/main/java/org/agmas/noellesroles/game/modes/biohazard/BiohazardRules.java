@@ -41,9 +41,9 @@ public final class BiohazardRules {
     public static final int LESSER_TERMINATOR_SHIELDS = 13;
     public static final int TERMINATOR_BASE_SHIELDS = 15;
 
-    public static final int HUMAN_KNIFE_DAMAGE = 60;
-    public static final int HUMAN_BLADED_KNIFE_DAMAGE = 100;
-    public static final int COMMANDO_KNIFE_DAMAGE = 90;
+    public static final int HUMAN_KNIFE_DAMAGE = 78;
+    public static final int HUMAN_BLADED_KNIFE_DAMAGE = 130;
+    public static final int COMMANDO_KNIFE_DAMAGE = 117;
     public static final int HUNTER_BAT_DAMAGE = 120;
     public static final int INFECTED_CLAW_VS_HUMAN = 20;
     public static final int INFECTED_CLAW_VS_HUNTER = 40;
@@ -134,25 +134,25 @@ public final class BiohazardRules {
 
     public static int infectedBaseHp(int totalPlayers) {
         return switch (tierForPlayers(totalPlayers)) {
-            case TACTICAL_12 -> 260;
-            case ASSAULT_24 -> 312;
-            case CATACLYSM_32 -> 364;
+            case TACTICAL_12 -> 182;
+            case ASSAULT_24 -> 218;
+            case CATACLYSM_32 -> 255;
         };
     }
 
     public static int bruteBaseHp(int totalPlayers) {
         return switch (tierForPlayers(totalPlayers)) {
-            case TACTICAL_12 -> 338;
-            case ASSAULT_24 -> 416;
-            case CATACLYSM_32 -> 468;
+            case TACTICAL_12 -> 237;
+            case ASSAULT_24 -> 291;
+            case CATACLYSM_32 -> 328;
         };
     }
 
     public static int terminatorBaseHp(int totalPlayers) {
         return switch (tierForPlayers(totalPlayers)) {
-            case TACTICAL_12 -> 390;
-            case ASSAULT_24 -> 468;
-            case CATACLYSM_32 -> 546;
+            case TACTICAL_12 -> 273;
+            case ASSAULT_24 -> 328;
+            case CATACLYSM_32 -> 382;
         };
     }
 
