@@ -335,6 +335,17 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
         out.add(new CommandSlot("abilitySkillCommands", r.abilitySkillCommands));
         out.add(new CommandSlot("abilityDelayedCommands", r.abilityDelayedCommands));
         out.add(new CommandSlot("abilityToggleOffCommands", r.abilityToggleOffCommands));
+        // 切换技能：每个技能模块各有自己的命令列表
+        if (r.enableSkillSwitch) {
+            for (int i = 0; i < r.skillModules.size(); i++) {
+                CustomRoleData.SkillData sd = r.skillModules.get(i);
+                String p = "skill" + (i + 1) + ".";
+                out.add(new CommandSlot(p + "commands", sd.commands));
+                out.add(new CommandSlot(p + "delayedCommands", sd.delayedCommands));
+                out.add(new CommandSlot(p + "toggleOffCommands", sd.toggleOffCommands));
+                out.add(new CommandSlot(p + "gameEndCommands", sd.gameEndCommands));
+            }
+        }
         out.add(new CommandSlot("onStartCommands", r.onStartCommands));
         out.add(new CommandSlot("onKillCommands", r.onKillCommands));
         out.add(new CommandSlot("onDeathCommands", r.onDeathCommands));
@@ -525,6 +536,13 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
             editedItemIds.add(currentItem().id);
         } else if (domain == Domain.ROLE && currentRole() != null) {
             editedRoleIds.add(currentRole().englishId);
+            // 技能模块增删 / 切换开关后，命令面板的可选列表也要跟着变
+            if (viewMode != ViewMode.COMMAND_PAD) {
+                commandSlots = buildRoleCommandSlots(currentRole());
+                if (activeCommandSlotIdx >= commandSlots.size()) {
+                    activeCommandSlotIdx = 0;
+                }
+            }
         }
         if (viewMode == ViewMode.SPLIT || viewMode == ViewMode.JSON) {
             refreshCodePaneFromModel();
