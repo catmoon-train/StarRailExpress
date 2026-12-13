@@ -715,6 +715,18 @@ public class NoellesrolesClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(org.agmas.noellesroles.packet.DirectorScreensSyncS2CPacket.ID,
                 (payload, context) -> context.client().execute(() -> DirectorClientScreens.update(payload)));
 
+        // 记者终端：接收摄像头盔佩戴者的第一人称视角 + 「是否被观察」通知
+        ClientPlayNetworking.registerGlobalReceiver(
+                org.agmas.noellesroles.packet.CameraHelmetLookS2CPacket.ID,
+                (payload, context) -> context.client().execute(() ->
+                        io.wifi.starrailexpress.client.ReporterTerminalClient.applyLook(
+                                payload.wearerId(), payload.yaw(), payload.pitch())));
+        ClientPlayNetworking.registerGlobalReceiver(
+                org.agmas.noellesroles.packet.CameraHelmetWatchedS2CPacket.ID,
+                (payload, context) -> context.client().execute(() ->
+                        io.wifi.starrailexpress.client.CameraHelmetLookReporter.setWatched(payload.watched())));
+        io.wifi.starrailexpress.client.CameraHelmetLookReporter.register();
+
         ClientPlayNetworking.registerGlobalReceiver(org.agmas.noellesroles.packet.SpeakerS2CPacket.ID,
                 (payload, context) -> context.client().execute(() ->
                         org.agmas.noellesroles.client.sound.SpeakerClientSounds

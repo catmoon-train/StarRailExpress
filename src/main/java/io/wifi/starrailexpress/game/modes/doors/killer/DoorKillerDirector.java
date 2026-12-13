@@ -97,6 +97,21 @@ public final class DoorKillerDirector {
 
     public void clear(ServerLevel level) {
         avatarRig.clearAll(level);
+        // 清理杀手的临时状态：致盲等效果残留会让玩家在大厅/下一局一直黑屏
+        for (KillerSession s : sessions.values()) {
+            if (level == null) {
+                continue;
+            }
+            ServerPlayer killer = level.getServer().getPlayerList().getPlayer(s.uuid);
+            if (killer == null) {
+                continue;
+            }
+            killer.removeEffect(MobEffects.BLINDNESS);
+            killer.removeEffect(MobEffects.INVISIBILITY);
+            killer.removeEffect(MobEffects.GLOWING);
+            killer.removeEffect(MobEffects.MOVEMENT_SPEED);
+            killer.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        }
         for (UUID id : dupeDecoys) {
             if (level != null) {
                 Entity e = level.getEntity(id);
@@ -189,13 +204,28 @@ public final class DoorKillerDirector {
                 .withStyle(ChatFormatting.DARK_PURPLE), true);
     }
 
-    public void markFinalDeath(UUID uuid) {
+    /**
+     * 判定杀手终死：灵核全部碎尽后必须完成死亡结算，同时清理实体降临模型。
+     */
+    public void markFinalDeath(ServerLevel level, UUID uuid) {
         KillerSession s = sessions.get(uuid);
         if (s != null) {
             s.cores = 0;
             s.dead = true;
             s.phase = Phase.DIRECTOR;
         }
+        if (level != null) {
+            avatarRig.destroyRig(level, uuid);
+        }
+    }
+
+    /**
+     * 是否已被判定终死（灵核全碎）。
+     * 该状态下暗影导演态免伤不再生效，否则强制死亡会被二次拦截，杀手变成打不死的状态。
+     */
+    public boolean isFinalDeathMarked(UUID uuid) {
+        KillerSession s = sessions.get(uuid);
+        return s != null && s.dead;
     }
 
     public boolean isInCoreBreakGrace(ServerLevel level, SREDoorGameMode mode, UUID uuid) {
@@ -229,9 +259,9 @@ public final class DoorKillerDirector {
         if (s.cores > 1) {
             breakOneCore(level, killer, victim);
         } else {
-            avatarRig.destroyRig(level, killer.getUUID());
-            markFinalDeath(killer.getUUID());
-            GameUtils.killPlayer(killer, true, victim,
+            markFinalDeath(level, killer.getUUID());
+            // 十字架反杀属于强制死亡：必须无视酒保护盾 / 免死职业 / 护盾事件直接结算死亡
+            GameUtils.forceKillPlayer(killer, true, victim,
                     ResourceLocation.fromNamespaceAndPath("starrailexpress", "door_crucifix"));
         }
     }
@@ -323,8 +353,8 @@ public final class DoorKillerDirector {
                     return false;
                 }
                 shop.addToBalance(-COST_BLACKOUT);
-                map.setRoomBlackout(level, roomNum, false, 0);
-                map.setRoomBlackout(level, Math.min(100, roomNum + 1), false, 0);
+                map.setRoomBlackout(level, roomNum, false, 0, DoorMapManager.DEFAULT_BLACKOUT_TICKS);
+                map.setRoomBlackout(level, Math.min(100, roomNum + 1), false, 0, DoorMapManager.DEFAULT_BLACKOUT_TICKS);
                 registerDirectorAssist(level, killer, roomNum, "message.sre.door_mode.director.team_blackout");
                 killer.getCooldowns().addCooldown(DoorItems.DOOR_DIRECTOR_BLACKOUT, 300);
                 level.playSound(null, killer.blockPosition(), TMMSounds.AMBIENT_BLACKOUT, SoundSource.HOSTILE, 0.8F, 0.9F);
@@ -598,7 +628,7 @@ public final class DoorKillerDirector {
             }
             case SCREECH -> {
                 for (int r = roomNum; r <= Math.min(100, roomNum + 2); r++) {
-                    map.setRoomBlackout(level, r, true, 300);
+                    map.setRoomBlackout(level, r, true, 300, DoorMapManager.DEFAULT_BLACKOUT_TICKS);
                 }
                 level.playSound(null, killer.blockPosition(), SoundEvents.PHANTOM_AMBIENT, SoundSource.HOSTILE, 1.0F, 0.5F);
                 killer.displayClientMessage(Component.translatable("message.sre.door_mode.event.screech").withStyle(ChatFormatting.DARK_PURPLE), true);
@@ -792,7 +822,8 @@ public final class DoorKillerDirector {
                 int rNum = map.resolvePlayerRoomNumber(killer);
                 DoorRoomInstance room = map.getRoom(rNum);
                 if (room != null && !room.darkRoom) {
-                    map.setRoomBlackout(level, rNum, false, 0);
+                    // 降临期间熄灯压迫，实体态结束后自动复电
+                    map.setRoomBlackout(level, rNum, false, 0, s.type.manifestDurationTicks);
                 }
                 level.sendParticles(ParticleTypes.LARGE_SMOKE, killer.getX(), killer.getY() + 1.0, killer.getZ(),
                         5, 0.5, 0.5, 0.5, 0.02);

@@ -1127,6 +1127,17 @@ public class ModPacketsReciever {
         (payload, context) -> context.server().execute(() ->
             org.agmas.noellesroles.game.roles.innocence.central_control.CentralControlRole
                 .updateViewerLook(resolveActor(context), payload.cameraPos(), payload.lookYaw(), payload.lookPitch())));
+    // 记者终端：观察关系 + 摄像头盔佩戴者的第一人称视角（薄转发到状态类）
+    ServerPlayNetworking.registerGlobalReceiver(
+        org.agmas.noellesroles.packet.ReporterTerminalWatchC2SPacket.ID,
+        (payload, context) -> context.server().execute(() ->
+            io.wifi.starrailexpress.network.ReporterTerminalServerState.onWatchRequest(
+                context.player(), payload.watching(), payload.targetId())));
+    ServerPlayNetworking.registerGlobalReceiver(
+        org.agmas.noellesroles.packet.CameraHelmetLookC2SPacket.ID,
+        (payload, context) -> context.server().execute(() ->
+            io.wifi.starrailexpress.network.ReporterTerminalServerState.onLookReport(
+                context.player(), payload.yaw(), payload.pitch())));
     ServerPlayNetworking.registerGlobalReceiver(AbilityWithTargetC2SPacket.ID, (payload, context) -> {
       ServerPlayer actor = resolveActor(context);
       if (org.agmas.noellesroles.game.fake_steve.FakeSteveDirector.handleAbilityInput(actor)) return;

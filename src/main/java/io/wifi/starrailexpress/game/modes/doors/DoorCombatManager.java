@@ -30,6 +30,7 @@ import org.jetbrains.annotations.Nullable;
  * Door 模式混合承伤与杀手多重灵核管理：
  * - 好人：20 HP 血条承担环境/Void/技能伤害；杀手正面处决走 GameUtils.killPlayer（兼容酒保护盾与十字架）
  * - 特殊杀手：暗影导演态免疫一切伤害；实体降临态受致命攻击或驱魔射击时碎裂 1 颗灵核并打回冷却
+ * - 强制死亡（驱魔处决 / 十字架反杀）不受暗影导演态免伤与碎核无敌帧拦截，杀手不会被保护成打不死状态
  */
 public final class DoorCombatManager {
     private static final ResourceLocation EXORCISM_REASON = ResourceLocation.fromNamespaceAndPath("starrailexpress", "door_exorcism");
@@ -68,6 +69,15 @@ public final class DoorCombatManager {
         // 1. 特殊杀手承伤拦截（暗影导演态免伤；碎核刚触发后的无敌帧免连发碎核；实体态碎裂灵核）
         if (DoorKillerRoles.isDoorKiller(game.getRole(spVictim))) {
             var director = doorMode.getKillerDirector();
+            // 强制死亡（驱魔处决 / 十字架反杀）必须落地：
+            // 暗影导演态免伤与碎核无敌帧都不得再拦截，否则杀手会变成打不死的状态。
+            if (GameUtils.isForcedDeathInProgress()) {
+                return true;
+            }
+            // 灵核已全部碎尽（已判定终死）的杀手必须完成死亡结算，不得被暗影态免伤二次拦截。
+            if (director.isFinalDeathMarked(spVictim.getUUID())) {
+                return true;
+            }
             if (!director.isManifested(spVictim.getUUID())
                     || director.isInCoreBreakGrace(spVictim.serverLevel(), doorMode, spVictim.getUUID())) {
                 return false;
@@ -78,12 +88,13 @@ public final class DoorCombatManager {
                 director.breakOneCore(spVictim.serverLevel(), spVictim, spKiller);
                 return false;
             }
-            director.markFinalDeath(spVictim.getUUID());
+            director.markFinalDeath(spVictim.serverLevel(), spVictim.getUUID());
             return true;
         }
 
         // 2. 好人持有十字架自动拦截致命伤害（并反震击杀源灵核）
-        if (consumeCrucifixIfHeld(spVictim)) {
+        // 强制死亡不消耗十字架：直接放行，避免十字架被白白消耗掉人却还是死了
+        if (!GameUtils.isForcedDeathInProgress() && consumeCrucifixIfHeld(spVictim)) {
             spVictim.setHealth(Math.max(8.0f, spVictim.getHealth()));
             if (killer instanceof ServerPlayer spKiller && DoorKillerRoles.isDoorKiller(game.getRole(spKiller))) {
                 doorMode.getKillerDirector().crucifixBanish(spVictim.serverLevel(), spKiller, spVictim);
@@ -174,8 +185,9 @@ public final class DoorCombatManager {
         if (remain > 1) {
             director.breakOneCore(killer.serverLevel(), killer, shooter);
         } else {
-            director.markFinalDeath(killer.getUUID());
-            GameUtils.killPlayer(killer, true, shooter, EXORCISM_REASON);
+            director.markFinalDeath(killer.serverLevel(), killer.getUUID());
+            // 驱魔处决属于强制死亡：无视酒保护盾 / 免死职业 / 护盾事件直接结算死亡
+            GameUtils.forceKillPlayer(killer, true, shooter, EXORCISM_REASON);
         }
     }
 

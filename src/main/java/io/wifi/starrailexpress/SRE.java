@@ -134,6 +134,7 @@ public class SRE extends StarRailExpressID implements ModInitializer {
         io.wifi.starrailexpress.game.modes.funny.DarkPickMenu.register();
         PayloadBootstrap.registerAll();
         SREReceiverRegister.registerGlobalReceivers();
+        io.wifi.starrailexpress.network.ReporterTerminalServerState.register();
         SREEventRegister.registerPlayerCopyEvent();
         initScheduler();
         initCCAAuto();
