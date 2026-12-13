@@ -191,6 +191,8 @@
   "announcement.star.role.engineer": "Engineer",
   "announcement.star.goals.engineer": "Use repair tools, alarm traps, and locks to protect passengers and stop killers from breaking in!",
   "announcement.star.win.engineer": "Passenger team wins!",
+  "announcement.star.role.wheelchair_engineer": "Wheelchair Engineer",
+  "announcement.star.goals.wheelchair_engineer": "Use your wheelchair engineering skills to help the Passengers!",
   "announcement.star.role.example_neutral": "Example Neutral",
   "announcement.star.goals.example_neutral": "Achieve your unique victory condition.",
   "announcement.star.win.example_neutral": "Neutral team wins!",

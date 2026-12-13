@@ -5,7 +5,6 @@ uniform sampler2D DepthSampler;
 uniform mat4 ProjectionInv;
 uniform vec2 OutSize;
 uniform float Strength;
-uniform float Time;
 uniform float HandPass;
 uniform float BlackoutFactor;
 
@@ -156,12 +155,12 @@ void main() {
     // 景深烟雨江雾，与停电打更熄灯联动收拢雾距
     float blk = clamp(BlackoutFactor, 0.0, 1.0);
     if (HandPass < 0.5) {
-        float drift = noise2(vec2(texCoord.x * 3.8 - Time * 0.018, texCoord.y * 3.4 + 0.9));
+        // 仅按景深混雾，避免大块屏幕空间雾纹在转动视角时从背景上滑过。
         vec3 mistyCol = mix(mix(vec3(0.78, 0.84, 0.82), xuanPaper, 0.58), vec3(0.12, 0.15, 0.18), blk * 0.84);
         float mistStart = mix(26.0, 10.0, blk);
         float mistEnd = mix(68.0, 28.0, blk);
         float mistW = isSky ? mix(0.24, 0.55, blk) : smoothstep(mistStart, mistEnd, dist) * mix(0.46, 0.78, blk);
-        painted = mix(painted, mistyCol, mistW * (0.58 + 0.42 * drift));
+        painted = mix(painted, mistyCol, mistW * 0.79);
     }
     painted *= mix(1.0, 0.68, blk * 0.55);
 

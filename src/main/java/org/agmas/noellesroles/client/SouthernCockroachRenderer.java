@@ -9,6 +9,8 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.api.visual.SouthernCockroachVisualState;
 
 /** 世界与附着目标的镜头共用同一个趴伏模型。 */
@@ -18,6 +20,16 @@ public final class SouthernCockroachRenderer {
     private static final SouthernCockroachModel MODEL = new SouthernCockroachModel();
 
     private SouthernCockroachRenderer() {}
+
+    /** 相机、方块射线和准星距离校验必须使用同一高度。 */
+    public static Vec3 firstPersonEye(Entity entity, Vec3 eye) {
+        Minecraft mc = Minecraft.getInstance();
+        if (entity == mc.player && mc.player != null && mc.options.getCameraType().isFirstPerson()
+                && SouthernCockroachVisualState.wearsCostume(mc.player)) {
+            return eye.add(0.0D, 0.35D, 0.0D);
+        }
+        return eye;
+    }
 
     private static int previousInput;
 
@@ -53,7 +65,8 @@ public final class SouthernCockroachRenderer {
         poses.scale(-1, -1, 1);
         float size = player.getScale();
         poses.scale(size, size, size);
-        draw(player, poses, buffers, partial, light);
+        float flight = player.isFallFlying() ? Mth.clamp((player.getFallFlyingTicks() + partial) / 3F, 0F, 1F) : 0F;
+        draw(player, poses, buffers, partial, light, flight);
         poses.popPose();
         return true;
     }
@@ -68,13 +81,13 @@ public final class SouthernCockroachRenderer {
         poses.mulPose(Axis.ZP.rotationDegrees(-18));
         poses.mulPose(Axis.XP.rotationDegrees(60));
         poses.scale(-0.45F, -0.45F, 0.45F);
-        draw(player, poses, buffers, partial, light);
+        draw(player, poses, buffers, partial, light, 0F);
         poses.popPose();
     }
 
     private static void draw(AbstractClientPlayer player, PoseStack poses, MultiBufferSource buffers,
-            float partial, int light) {
-        MODEL.setupAnim(player, 0, 0, player.tickCount + partial, 0, 0);
+            float partial, int light, float flight) {
+        MODEL.setupAnim(player, 0, flight, player.tickCount + partial, 0, 0);
         MODEL.renderToBuffer(poses, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)),
                 light, OverlayTexture.NO_OVERLAY, -1);
     }

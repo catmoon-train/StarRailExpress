@@ -268,7 +268,10 @@ public final class DreamerVoiceClientManager {
         }
 
         try {
-            playback.channel.play(frame);
+            synchronized (PLAYBACK_LOCK) {
+                if (activePlayback != playback || playback.stopped) return;
+                playback.channel.play(frame);
+            }
         } catch (Throwable ignored) {
             cancelPlayback(playback);
         }

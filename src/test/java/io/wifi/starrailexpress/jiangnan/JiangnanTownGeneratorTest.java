@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static io.wifi.starrailexpress.jiangnan.gen.JiangnanTownPlanner.Cell.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class JiangnanTownGeneratorTest {
@@ -24,6 +25,41 @@ class JiangnanTownGeneratorTest {
             assertTrue(report.chairCount() >= 32, "Seed " + seed + " needs >= 32 meeting seats");
             assertTrue(plan.culvertHatches.size() >= 8, "Seed " + seed + " needs >= 8 culvert hatches");
         }
+    }
+
+    @Test
+    void streetscapeFillsOpenLotsWithoutBlockingRoutesThroughPavilions() {
+        var plan = JiangnanTownPlanner.generate(20261212L);
+        int ground = JiangnanWaterwaySpec.GROUND_Y;
+        int[][] sites = {{39, 27}, {78, 15}, {37, 98}, {82, 98}, {14, 50}, {103, 50}, {46, 110}, {76, 110}};
+        for (int[] site : sites) {
+            int x = site[0], z = site[1];
+            assertEquals(DARK_ROOF, plan.get(x, ground + 6, z), "Missing pavilion at " + x + "," + z);
+            assertEquals(PLANK_FLOOR, plan.get(x, ground, z));
+            for (int offset = -5; offset <= 5; offset++) {
+                for (int dy = 1; dy <= 2; dy++) {
+                    assertEquals(AIR, plan.get(x + offset, ground + dy, z));
+                    if (Math.abs(offset) <= 4) assertEquals(AIR, plan.get(x, ground + dy, z + offset));
+                }
+            }
+        }
+        int paths = 0;
+        int plantsAndRocks = 0;
+        for (int x = 0; x < plan.width; x++) {
+            for (int z = 0; z < plan.depth; z++) {
+                if (plan.get(x, ground, z) == FLAGSTONE_PATH) {
+                    assertFalse(JiangnanWaterwaySpec.isCanal(x, z));
+                    paths++;
+                }
+                var prop = plan.get(x, ground + 1, z);
+                if (prop == WILLOW || prop == BAMBOO || prop == TAIHU_ROCK) {
+                    assertFalse(JiangnanWaterwaySpec.isCanal(x, z));
+                    plantsAndRocks++;
+                }
+            }
+        }
+        assertTrue(paths >= 500, "Expected paved links and plazas across the town");
+        assertTrue(plantsAndRocks >= 70, "Expected landscape clusters beyond the original garden");
     }
 
     @Test

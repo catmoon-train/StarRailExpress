@@ -15,6 +15,23 @@ public final class JiangnanTownValidator {
 
     public static ValidationReport validate(TownPlan plan) {
         List<String> errors = new ArrayList<>();
+        // 水下、四角和高处同样必须封闭，避免生成时被桥或岸边装饰覆盖。
+        for (int y = JiangnanWaterwaySpec.BED_Y + 1; y < plan.height; y++) {
+            for (int x = 0; x < plan.width; x++) {
+                if (plan.get(x, y, 0) != Cell.BARRIER_WATER_EDGE
+                        || plan.get(x, y, plan.depth - 1) != Cell.BARRIER_WATER_EDGE) {
+                    errors.add("North/south barrier gap at x=" + x + ", y=" + y);
+                    break;
+                }
+            }
+            for (int z = 1; z < plan.depth - 1; z++) {
+                if (plan.get(0, y, z) != Cell.BARRIER_WATER_EDGE
+                        || plan.get(plan.width - 1, y, z) != Cell.BARRIER_WATER_EDGE) {
+                    errors.add("West/east barrier gap at z=" + z + ", y=" + y);
+                    break;
+                }
+            }
+        }
         if (plan.rooms.size() != 32) {
             errors.add("Expected 32 rooms, got " + plan.rooms.size());
         }
@@ -68,6 +85,9 @@ public final class JiangnanTownValidator {
             int[] first = plan.culvertHatches.get(0);
             boolean[][][] under = runWalkableBfs(plan, first[0], JiangnanWaterwaySpec.CULVERT_FLOOR_Y + 1, first[2]);
             for (int[] h : plan.culvertHatches) {
+                if (plan.get(h[0], h[1], h[2]) != Cell.CULVERT_HATCH_FLOOR) {
+                    errors.add("Culvert hatch overwritten at " + h[0] + "," + h[2]);
+                }
                 if (!under[h[0]][JiangnanWaterwaySpec.CULVERT_FLOOR_Y + 1][h[2]]) {
                     errors.add("Culvert hatch disconnected at " + h[0] + "," + h[2]);
                 }
@@ -165,7 +185,9 @@ public final class JiangnanTownValidator {
 
     private static boolean isSolid(Cell c) {
         return c == Cell.STONE_GROUND
+                || c == Cell.BARRIER_WATER_EDGE
                 || c == Cell.COBBLE_STREET
+                || c == Cell.FLAGSTONE_PATH
                 || c == Cell.PLANK_FLOOR
                 || c == Cell.BRICK_WALL
                 || c == Cell.WHITE_WALL

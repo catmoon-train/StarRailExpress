@@ -219,28 +219,6 @@ public class AreasSettings {
     @Category("visual")
     public boolean sandEnabled = false;
 
-    // 自定义地图环境粒子（留空保持原有雪花/沙尘默认行为）
-    @Category("visual")
-    public String mapParticleId = "";
-
-    @Category("visual")
-    public int mapParticleCount = 120;
-
-    @Category("visual")
-    public float mapParticleRange = 20.0f;
-
-    @Category("visual")
-    public float mapParticleSpeedX = 0.0f;
-
-    @Category("visual")
-    public float mapParticleSpeedY = -0.05f;
-
-    @Category("visual")
-    public float mapParticleSpeedZ = 0.0f;
-
-    @Category("visual")
-    public boolean mapParticleRequireSky = true;
-
     // 雾气效果配置（默认启用）
     @Category("visual")
     public boolean fogEnabled = true;

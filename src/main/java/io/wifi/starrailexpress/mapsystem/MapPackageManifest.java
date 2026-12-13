@@ -441,7 +441,6 @@ public final class MapPackageManifest {
         if (s.mapStatusBar == null) s.mapStatusBar = io.wifi.starrailexpress.game.data.MapStatusBarType.NONE;
         if (s.weather == null) s.weather = AreasSettings.MinecraftWeather.clear;
         if (s.fogShape == null) s.fogShape = AreasSettings.FogShape.SPHERE;
-        if (s.mapParticleId == null) s.mapParticleId = "";
         if (s.fogColor == null) s.fogColor = "";
         if (s.skyboxType == null) s.skyboxType = io.wifi.starrailexpress.skybox.SkyboxType.PIXEL_NIGHT;
         if (s.worldShaderPreset == null) s.worldShaderPreset = AreasSettings.WorldShaderPreset.NONE;
@@ -963,13 +962,6 @@ public final class MapPackageManifest {
             }
             if (root.has("snowEnabled")) settings.snowEnabled = root.get("snowEnabled").getAsBoolean();
             if (root.has("sandEnabled")) settings.sandEnabled = root.get("sandEnabled").getAsBoolean();
-            if (root.has("mapParticleId") && root.get("mapParticleId").isJsonPrimitive()) settings.mapParticleId = root.get("mapParticleId").getAsString();
-            if (root.has("mapParticleCount")) settings.mapParticleCount = root.get("mapParticleCount").getAsInt();
-            if (root.has("mapParticleRange")) settings.mapParticleRange = root.get("mapParticleRange").getAsFloat();
-            if (root.has("mapParticleSpeedX")) settings.mapParticleSpeedX = root.get("mapParticleSpeedX").getAsFloat();
-            if (root.has("mapParticleSpeedY")) settings.mapParticleSpeedY = root.get("mapParticleSpeedY").getAsFloat();
-            if (root.has("mapParticleSpeedZ")) settings.mapParticleSpeedZ = root.get("mapParticleSpeedZ").getAsFloat();
-            if (root.has("mapParticleRequireSky")) settings.mapParticleRequireSky = root.get("mapParticleRequireSky").getAsBoolean();
             if (root.has("fogEnabled")) settings.fogEnabled = root.get("fogEnabled").getAsBoolean();
             if (root.has("fogEnd")) settings.fogEnd = root.get("fogEnd").getAsFloat();
             if (root.has("fogShape")) settings.fogShape = AreasSettings.FogShape.valueOf(root.get("fogShape").getAsString().toUpperCase(Locale.ROOT));

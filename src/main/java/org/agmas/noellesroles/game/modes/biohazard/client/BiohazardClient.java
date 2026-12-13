@@ -108,20 +108,21 @@ public final class BiohazardClient {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null) {
+                BioGunClientAnimState.resetAds();
                 return;
             }
             ItemStack held = client.player.getMainHandItem();
-            if (held.getItem() instanceof BioGunItem gunItem && client.screen == null && !client.player.isSpectator()) {
-                boolean wantAds = client.options.keyUse.isDown();
-                if (wantAds && client.player.isSprinting()) {
+            if (held.getItem() instanceof BioGunItem gunItem && client.screen == null && client.isWindowActive()
+                    && client.player.isAlive() && !client.player.isSpectator()) {
+                BioGunClientAnimState.tickAds(gunItem.spec(), client.player.getInventory().selected, client.options.keyUse.isDown());
+                if (BioGunClientAnimState.isLocalAdsHeld() && client.player.isSprinting()) {
                     client.player.setSprinting(false);
                 }
-                BioGunClientAnimState.setLocalAdsHeld(wantAds, gunItem.spec());
                 if (gunItem.spec().fullAuto && client.options.keyAttack.isDown()) {
                     BiohazardClientState.handleLeftClickFire(client.player, held, gunItem, false);
                 }
             } else {
-                BioGunClientAnimState.setLocalAdsHeld(false, null);
+                BioGunClientAnimState.resetAds();
             }
 
             while (keyReloadGun.consumeClick()) {
@@ -149,6 +150,15 @@ public final class BiohazardClient {
     }
 
     private static void registerInstinctHighlights() {
+        CommonInstinctEvents.ALIVE_COMMON_BEFORE_EVENT.register((self, target, isInstinctEnabled) -> {
+            if (!BiohazardClientState.isActive() || self == null || !(target instanceof Player tp)) {
+                return TrueFalseAndCustomResult.pass();
+            }
+            SREGameWorldComponent gwc = SREGameWorldComponent.KEY.get(self.level());
+            boolean human = gwc.isRole(self, BiohazardRoles.BIO_HUMAN) || gwc.isRole(self, BiohazardRoles.BIO_GHOST_HUNTER);
+            boolean infected = gwc.isRole(tp, BiohazardRoles.BIO_INFECTED) || gwc.isRole(tp, BiohazardRoles.BIO_TERMINATOR);
+            return human && infected ? TrueFalseAndCustomResult.disallow() : TrueFalseAndCustomResult.pass();
+        });
         CommonInstinctEvents.ALIVE_COMMON_AFTER_EVENT.register((self, target, isInstinctEnabled) -> {
             if (!BiohazardClientState.isActive() || self == null || !(target instanceof Player tp) || tp == self) {
                 return TrueFalseAndCustomResult.pass();
@@ -167,9 +177,6 @@ public final class BiohazardClient {
                 if (climax || pulse || (stalk && self.distanceToSqr(tp) <= 22.0D * 22.0D)) {
                     return TrueFalseAndCustomResult.custom(0xFFE63946);
                 }
-            } else if (gwc.isRole(self, BiohazardRoles.BIO_GHOST_HUNTER) && targetInf
-                    && self.distanceToSqr(tp) <= 18.0D * 18.0D) {
-                return TrueFalseAndCustomResult.custom(0xFF38E8C6);
             }
             return TrueFalseAndCustomResult.pass();
         });

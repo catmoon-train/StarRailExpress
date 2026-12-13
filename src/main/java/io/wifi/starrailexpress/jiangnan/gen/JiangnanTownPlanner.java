@@ -9,6 +9,7 @@ public final class JiangnanTownPlanner {
         AIR,
         STONE_GROUND,
         COBBLE_STREET,
+        FLAGSTONE_PATH,
         WATER,
         WHITE_WALL,
         DARK_TIMBER,
@@ -103,9 +104,9 @@ public final class JiangnanTownPlanner {
         public final List<MinigameData> minigames = new ArrayList<>();
         public final List<int[]> culvertHatches = new ArrayList<>();
         public final List<WaypointSpec> waypoints = new ArrayList<>();
-        public int meetingX = 53;
-        public int meetingY = 13;
-        public int meetingZ = 53;
+        public int meetingX = 40;
+        public int meetingY = JiangnanWaterwaySpec.GROUND_Y + 1;
+        public int meetingZ = 40;
 
         TownPlan(long seed) {
             this.seed = seed;
@@ -147,17 +148,17 @@ public final class JiangnanTownPlanner {
         // 四大坊区 32 间独立钥匙厢房（每坊 8 间）
         int nextRoom = 1;
         // 西北坊（翰林书院学舍 1..8）
-        nextRoom = buildRoomCluster(plan, 12, 14, true, nextRoom, rng);
-        nextRoom = buildRoomCluster(plan, 12, 34, true, nextRoom, rng);
+        nextRoom = buildRoomCluster(plan, 7, 8, true, nextRoom, rng);
+        nextRoom = buildRoomCluster(plan, 7, 28, true, nextRoom, rng);
         // 东北坊（望江茶街客栈 9..16）
-        nextRoom = buildRoomCluster(plan, 108, 14, false, nextRoom, rng);
-        nextRoom = buildRoomCluster(plan, 114, 42, false, nextRoom, rng);
+        nextRoom = buildRoomCluster(plan, 92, 8, false, nextRoom, rng);
+        nextRoom = buildRoomCluster(plan, 92, 28, false, nextRoom, rng);
         // 西南坊（织造染坊民居 17..24）
-        nextRoom = buildRoomCluster(plan, 12, 92, true, nextRoom, rng);
-        nextRoom = buildRoomCluster(plan, 12, 118, true, nextRoom, rng);
+        nextRoom = buildRoomCluster(plan, 7, 74, true, nextRoom, rng);
+        nextRoom = buildRoomCluster(plan, 7, 94, true, nextRoom, rng);
         // 东南坊（曲水园林雅居 25..32）
-        nextRoom = buildRoomCluster(plan, 108, 92, false, nextRoom, rng);
-        buildRoomCluster(plan, 108, 118, false, nextRoom, rng);
+        nextRoom = buildRoomCluster(plan, 92, 74, false, nextRoom, rng);
+        buildRoomCluster(plan, 92, 94, false, nextRoom, rng);
 
         // 四大地标风貌区
         buildNorthWestAcademy(plan);
@@ -166,6 +167,7 @@ public final class JiangnanTownPlanner {
         buildSouthEastGarden(plan, rng);
 
         placeStreetLanterns(plan);
+        buildStreetscape(plan);
         registerWaypoints(plan);
         return plan;
     }
@@ -177,20 +179,12 @@ public final class JiangnanTownPlanner {
         for (int x = 0; x < plan.width; x++) {
             for (int z = 0; z < plan.depth; z++) {
                 boolean border = x < 4 || x >= plan.width - 4 || z < 4 || z >= plan.depth - 4;
-                if (border) {
-                    for (int y = 0; y <= by; y++) {
-                        plan.set(x, y, z, Cell.STONE_GROUND);
+                if (x == 0 || z == 0 || x == plan.width - 1 || z == plan.depth - 1) {
+                    // 四面连续封边，河床以上包括水下两层；不修改存档的全局世界边界。
+                    for (int y = 0; y < plan.height; y++) {
+                        plan.set(x, y, z, y <= by ? Cell.STONE_GROUND : Cell.BARRIER_WATER_EDGE);
                     }
-                    plan.set(x, by + 1, z, Cell.WATER);
-                    plan.set(x, wy, z, Cell.WATER);
-                    // 边界隐形水栅防止掉出游玩区
-                    if (x == 3 || x == plan.width - 4 || z == 3 || z == plan.depth - 4) {
-                        plan.set(x, wy + 1, z, Cell.BARRIER_WATER_EDGE);
-                        plan.set(x, wy + 2, z, Cell.BARRIER_WATER_EDGE);
-                    }
-                    continue;
-                }
-                if (JiangnanWaterwaySpec.isCanal(x, z)) {
+                } else if (border || JiangnanWaterwaySpec.isCanal(x, z)) {
                     for (int y = 0; y <= by; y++) {
                         plan.set(x, y, z, Cell.STONE_GROUND);
                     }
@@ -213,8 +207,8 @@ public final class JiangnanTownPlanner {
             }
         }
 
-        // 亲水河埠头台阶：沿河两岸每隔 24 格布置落水爬岸踏步
-        int[] landings = {22, 46, 104, 128};
+        // 两岸埠头与乌篷船的停靠点对齐。
+        int[] landings = {12, 36, 84, 108};
         for (int lz : landings) {
             int cx = JiangnanWaterwaySpec.northSouthCanalCenterX(lz);
             int hw = JiangnanWaterwaySpec.northSouthCanalHalfWidth(lz);
@@ -242,38 +236,28 @@ public final class JiangnanTownPlanner {
     /** 河床下青砖暗渠网：井字闭合通道 + 8 个井口/水门。 */
     private static void buildCulvertNetwork(TownPlan plan) {
         int fy = JiangnanWaterwaySpec.CULVERT_FLOOR_Y;
-        // 南北两条主暗渠 x=36, 116; 东西两条主暗渠 z=36, 116
-        int[] lines = {36, 116};
+        // 两条内街下方的井字暗渠，井口避开厢房屋檐与桥头。
+        int west = 29, east = 90;
+        int[] lines = {west, east};
         for (int lx : lines) {
-            for (int z = 35; z <= 117; z++) {
+            for (int z = west - 1; z <= east + 1; z++) {
                 carveCulvertCell(plan, lx, fy, z);
                 carveCulvertCell(plan, lx + 1, fy, z);
             }
         }
         for (int lz : lines) {
-            for (int x = 35; x <= 117; x++) {
+            for (int x = west - 1; x <= east + 1; x++) {
                 carveCulvertCell(plan, x, fy, lz);
                 carveCulvertCell(plan, x, fy, lz + 1);
             }
         }
         // 四坊地面枯井盖（4 处）+ 四坊外延水门井口（4 处），共 8 个井口
         int[][] shafts = {
-                {36, 36}, {116, 36}, {36, 116}, {116, 116},
-                {36, 62}, {116, 62}, {62, 36}, {62, 116}
+                {west, west}, {east, west}, {west, east}, {east, east},
+                {west, 48}, {east, 48}, {48, west}, {48, east}
         };
         for (int[] s : shafts) {
             int sx = s[0], sz = s[1];
-            // 确保延伸支线接到井字网
-            int tx = (Math.abs(sx - 36) <= Math.abs(sx - 116)) ? 36 : 116;
-            int tz = (Math.abs(sz - 36) <= Math.abs(sz - 116)) ? 36 : 116;
-            for (int x = Math.min(sx, tx); x <= Math.max(sx, tx); x++) {
-                carveCulvertCell(plan, x, fy, sz);
-                carveCulvertCell(plan, x, fy, sz + 1);
-            }
-            for (int z = Math.min(sz, tz); z <= Math.max(sz, tz); z++) {
-                carveCulvertCell(plan, sx, fy, z);
-                carveCulvertCell(plan, sx + 1, fy, z);
-            }
             // 竖井直通地面
             for (int y = fy + 1; y <= JiangnanWaterwaySpec.GROUND_Y; y++) {
                 plan.set(sx, y, sz, Cell.LADDER_N);
@@ -304,11 +288,11 @@ public final class JiangnanTownPlanner {
 
     /** 6 座双曲飞虹石拱桥：跨河 5 格宽，桥下净空 >= 3 格供乌篷船通行。 */
     private static void buildArchBridges(TownPlan plan) {
-        int[] nsBridgesZ = {28, 54, 122};
+        int[] nsBridgesZ = {24, 43, 90};
         for (int bz : nsBridgesZ) {
             buildEastWestSpanBridge(plan, bz);
         }
-        int[] ewBridgesX = {28, 54, 122};
+        int[] ewBridgesX = {24, 43, 96};
         for (int bx : ewBridgesX) {
             buildNorthSouthSpanBridge(plan, bx);
         }
@@ -369,11 +353,12 @@ public final class JiangnanTownPlanner {
         }
     }
 
-    /** 中心祠堂议事广场 (42..65, 42..65)：古钟楼、36 座围坐太师椅/圆鼓凳、临水戏台。 */
+    /** 中心祠堂议事广场：古钟楼、36 座围坐太师椅/圆鼓凳、临水戏台。 */
     private static void buildCentralAncestralPlaza(TownPlan plan) {
         int gy = JiangnanWaterwaySpec.GROUND_Y;
-        for (int x = 42; x <= 65; x++) {
-            for (int z = 42; z <= 65; z++) {
+        int mx = plan.meetingX, mz = plan.meetingZ;
+        for (int x = mx - 9; x <= mx + 9; x++) {
+            for (int z = mz - 8; z <= mz + 9; z++) {
                 if (!JiangnanWaterwaySpec.isCanal(x, z)) {
                     plan.set(x, gy, z, Cell.COBBLE_STREET);
                     for (int y = gy + 1; y <= gy + 12; y++) {
@@ -383,33 +368,31 @@ public final class JiangnanTownPlanner {
             }
         }
 
-        // 中心古钟楼 (x=51..55, z=51..55)
-        int[][] bellPillars = {{51, 51}, {55, 51}, {51, 55}, {55, 55}};
+        int[][] bellPillars = {{mx - 2, mz - 2}, {mx + 2, mz - 2}, {mx - 2, mz + 2}, {mx + 2, mz + 2}};
         for (int[] p : bellPillars) {
             for (int y = gy + 1; y <= gy + 5; y++) {
                 plan.set(p[0], y, p[1], Cell.DARK_TIMBER);
             }
         }
-        for (int x = 51; x <= 55; x++) {
-            for (int z = 51; z <= 55; z++) {
+        for (int x = mx - 2; x <= mx + 2; x++) {
+            for (int z = mz - 2; z <= mz + 2; z++) {
                 plan.set(x, gy + 6, z, Cell.DARK_ROOF);
             }
         }
-        plan.set(53, gy + 7, 53, Cell.PAVILION_ROOF);
-        plan.set(53, gy + 1, 53, Cell.BRONZE_BELL);
+        plan.set(mx, gy + 7, mz, Cell.PAVILION_ROOF);
+        plan.set(mx, gy + 1, mz, Cell.BRONZE_BELL);
 
-        // 围绕 (53, 13, 53) 对称排布 36 把椅子（避开柱子与过道，全部在 scanBox [-15..15] 内）
+        // 围绕古钟对称排布 36 把椅子，避开柱子与过道。
         int placedChairs = 0;
         for (int r = 4; r <= 10 && placedChairs < 36; r += 2) {
             for (int d = -r; d <= r && placedChairs < 36; d += 2) {
                 int[][] ringSpots = {
-                        {53 + d, 53 - r}, {53 + d, 53 + r},
-                        {53 - r, 53 + d}, {53 + r, 53 + d}
+                        {mx + d, mz - r}, {mx + d, mz + r},
+                        {mx - r, mz + d}, {mx + r, mz + d}
                 };
                 for (int[] sp : ringSpots) {
                     if (placedChairs >= 36) break;
                     int cx = sp[0], cz = sp[1];
-                    if (cx < 43 || cx > 64 || cz < 43 || cz > 64) continue;
                     if (JiangnanWaterwaySpec.isCanal(cx, cz)) continue;
                     if (plan.get(cx, gy + 1, cz) != Cell.AIR) continue;
                     plan.set(cx, gy + 1, cz, (placedChairs % 2 == 0) ? Cell.TAISHI_CHAIR : Cell.DRUM_STOOL);
@@ -418,15 +401,15 @@ public final class JiangnanTownPlanner {
             }
         }
 
-        // 临水梨园戏台 (x=44..49, z=60..64)
-        for (int x = 44; x <= 49; x++) {
-            for (int z = 60; z <= 64; z++) {
+        // 临水梨园戏台
+        for (int x = mx - 9; x <= mx - 4; x++) {
+            for (int z = mz + 7; z <= mz + 11; z++) {
                 plan.set(x, gy, z, Cell.PLANK_FLOOR);
             }
         }
-        plan.set(45, gy + 1, 62, Cell.OPERA_GONG);
-        plan.set(48, gy + 1, 62, Cell.NOTE_BLOCK);
-        plan.set(46, gy + 1, 64, Cell.PALACE_LANTERN);
+        plan.set(mx - 8, gy + 1, mz + 9, Cell.OPERA_GONG);
+        plan.set(mx - 5, gy + 1, mz + 9, Cell.NOTE_BLOCK);
+        plan.set(mx - 7, gy + 1, mz + 11, Cell.PALACE_LANTERN);
     }
 
     /** 每组院落建筑生成 4 间独立双出口厢房，保证无死胡同且自带钥匙门、床、净房与座椅。 */
@@ -510,7 +493,7 @@ public final class JiangnanTownPlanner {
     /** 西北坊：翰林书院与藏书阁（挥毫画案、讲台、静修雕像、锻炼草垫、小游戏台）。 */
     private static void buildNorthWestAcademy(TownPlan plan) {
         int gy = JiangnanWaterwaySpec.GROUND_Y;
-        int ax = 44, az = 14;
+        int ax = 33, az = 7;
         for (int x = ax; x <= ax + 14; x++) {
             for (int z = az; z <= az + 14; z++) {
                 plan.set(x, gy, z, Cell.PLANK_FLOOR);
@@ -542,7 +525,7 @@ public final class JiangnanTownPlanner {
     /** 东北坊：三层望江大茶楼与酒肆街（登高观景 + 煮茶席 + 饮食盘 + 售货机 + 补给箱）。 */
     private static void buildNorthEastTeaTower(TownPlan plan) {
         int gy = JiangnanWaterwaySpec.GROUND_Y;
-        int tx = 89, tz = 43;
+        int tx = 72, tz = 33;
         int w = 13, d = 13;
         for (int floor = 0; floor < 3; floor++) {
             int base = gy + floor * 5;
@@ -613,7 +596,7 @@ public final class JiangnanTownPlanner {
     /** 西南坊：织造染坊（成排蓝印花布迷阵）、古井打水、船坞货运与清扫台。 */
     private static void buildSouthWestDyeWorkshop(TownPlan plan) {
         int gy = JiangnanWaterwaySpec.GROUND_Y;
-        int dx = 42, dz = 90;
+        int dx = 31, dz = 71;
         for (int x = dx; x <= dx + 18; x++) {
             for (int z = dz; z <= dz + 18; z++) {
                 plan.set(x, gy, z, Cell.COBBLE_STREET);
@@ -635,13 +618,13 @@ public final class JiangnanTownPlanner {
         plan.set(dx + 9, gy + 1, dz + 16, Cell.MINIGAME_QUEST);
         plan.minigames.add(new MinigameData(dx + 9, gy + 1, dz + 16, "wire_connect"));
         // 东北坊河岸货运终点站
-        plan.set(88, gy + 1, 24, Cell.TRANSPORT_END);
+        plan.set(70, gy + 1, 19, Cell.TRANSPORT_END);
     }
 
     /** 东南坊：曲水流觞私家园林（湖心六角亭、荷塘、太湖石、垂柳、修竹与修剪花木）。 */
     private static void buildSouthEastGarden(TownPlan plan, Random rng) {
         int gy = JiangnanWaterwaySpec.GROUND_Y;
-        int gx = 88, gz = 88;
+        int gx = 70, gz = 72;
         // 园林池塘挖深两格注水 + 荷叶锦鲤
         for (int x = gx + 3; x <= gx + 15; x++) {
             for (int z = gz + 3; z <= gz + 15; z++) {
@@ -686,9 +669,106 @@ public final class JiangnanTownPlanner {
         plan.minigames.add(new MinigameData(gx + 14, gy + 1, gz + 17, "box_sort"));
     }
 
+    /** 用临水歇亭和外街庭院打断大块空地，亭内与街道均可穿行。 */
+    private static void buildStreetscape(TownPlan plan) {
+        // 每行：亭心坐标、接入原有街区的路口坐标。南北贯通的亭心与两侧柱列错开。
+        int[][] sites = {
+                {39, 27, 40, 22}, {78, 15, 78, 32}, {37, 98, 40, 90}, {82, 98, 79, 90},
+                {14, 50, 10, 45}, {103, 50, 107, 45}, {46, 110, 37, 103}, {76, 110, 82, 103}
+        };
+        for (int[] site : sites) {
+            int x = site[0], z = site[1];
+            buildStreetPavilion(plan, x, z);
+            paveLane(plan, x, z, x, site[3]);
+            paveLane(plan, x, site[3], site[2], site[3]);
+        }
+
+        // 沿外街与河畔留出连续步道，树、竹、叠石只占巷道旁的小片空地。
+        int[][] groves = {
+                {6, 25}, {27, 6}, {30, 18}, {51, 14}, {51, 32}, {26, 51},
+                {72, 7}, {86, 23}, {77, 28}, {110, 25}, {86, 42}, {76, 50},
+                {11, 69}, {30, 69}, {52, 78}, {29, 99}, {33, 110}, {14, 113},
+                {72, 95}, {88, 109}, {88, 71}, {103, 70}, {111, 91}, {99, 113}
+        };
+        for (int[] grove : groves) {
+            int x = grove[0], z = grove[1];
+            placeGroveProp(plan, x, z, Cell.WILLOW);
+            placeGroveProp(plan, x + 2, z - 1, Cell.BAMBOO);
+            placeGroveProp(plan, x + 3, z, Cell.BAMBOO);
+            placeGroveProp(plan, x - 2, z + 1, Cell.TAIHU_ROCK);
+        }
+    }
+
+    private static void buildStreetPavilion(TownPlan plan, int x, int z) {
+        int ground = JiangnanWaterwaySpec.GROUND_Y;
+        // 整座亭子只落在空地；无论如何不覆盖原有屋檐、桥头或玩法方块。
+        for (int dx = -5; dx <= 5; dx++) {
+            for (int dz = -4; dz <= 4; dz++) {
+                if (!isOpenGround(plan, x + dx, z + dz, 7)) return;
+            }
+        }
+        for (int dx = -5; dx <= 5; dx++) {
+            for (int dz = -4; dz <= 4; dz++) {
+                plan.set(x + dx, ground, z + dz, Math.abs(dx) <= 3 && Math.abs(dz) <= 2
+                        ? Cell.PLANK_FLOOR : Cell.FLAGSTONE_PATH);
+            }
+        }
+        // 四面敞开、两坡叠瓦，两个方向都能穿过。
+        for (int dx : new int[]{-3, 3}) {
+            for (int dz : new int[]{-2, 2}) {
+                for (int dy = 1; dy <= 4; dy++) {
+                    plan.set(x + dx, ground + dy, z + dz, Cell.DARK_TIMBER);
+                }
+            }
+            for (int dz = -1; dz <= 1; dz++) {
+                plan.set(x + dx, ground + 4, z + dz, Cell.DARK_TIMBER);
+            }
+            plan.set(x + dx, ground + 3, z, Cell.PALACE_LANTERN);
+        }
+        for (int dx = -4; dx <= 4; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                int roofY = ground + 6 - Math.abs(dz);
+                plan.set(x + dx, roofY, z + dz, Cell.DARK_ROOF);
+                if (dz != 0) plan.set(x + dx, roofY - 1, z + dz, Cell.DARK_ROOF);
+            }
+            plan.set(x + dx, ground + 4, z - 3, Cell.CURVED_EAVE_N);
+            plan.set(x + dx, ground + 4, z + 3, Cell.CURVED_EAVE_S);
+        }
+    }
+
+    private static void paveLane(TownPlan plan, int x0, int z0, int x1, int z1) {
+        int ground = JiangnanWaterwaySpec.GROUND_Y;
+        boolean alongZ = x0 == x1;
+        for (int x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) {
+            for (int z = Math.min(z0, z1); z <= Math.max(z0, z1); z++) {
+                for (int w = -1; w <= 1; w++) {
+                    int px = x + (alongZ ? w : 0), pz = z + (alongZ ? 0 : w);
+                    if (isOpenGround(plan, px, pz, 2)) plan.set(px, ground, pz, Cell.FLAGSTONE_PATH);
+                }
+            }
+        }
+    }
+
+    private static void placeGroveProp(TownPlan plan, int x, int z, Cell prop) {
+        if (plan.get(x, JiangnanWaterwaySpec.GROUND_Y, z) == Cell.STONE_GROUND && isOpenGround(plan, x, z, 5)) {
+            plan.set(x, JiangnanWaterwaySpec.GROUND_Y + 1, z, prop);
+        }
+    }
+
+    private static boolean isOpenGround(TownPlan plan, int x, int z, int clearance) {
+        int ground = JiangnanWaterwaySpec.GROUND_Y;
+        if (JiangnanWaterwaySpec.isCanal(x, z)) return false;
+        Cell floor = plan.get(x, ground, z);
+        if (floor != Cell.STONE_GROUND && floor != Cell.COBBLE_STREET) return false;
+        for (int y = ground + 1; y <= ground + clearance; y++) {
+            if (plan.get(x, y, z) != Cell.AIR) return false;
+        }
+        return true;
+    }
+
     private static void placeStreetLanterns(TownPlan plan) {
         int gy = JiangnanWaterwaySpec.GROUND_Y;
-        for (int i = 18; i <= 134; i += 18) {
+        for (int i = 14; i < plan.width - 4; i += 16) {
             int cx = JiangnanWaterwaySpec.northSouthCanalCenterX(i);
             int hw = JiangnanWaterwaySpec.northSouthCanalHalfWidth(i) + 1;
             tryPlaceStoneLantern(plan, cx - hw, gy + 1, i);
@@ -709,9 +789,9 @@ public final class JiangnanTownPlanner {
     private static void registerWaypoints(TownPlan plan) {
         int gy = JiangnanWaterwaySpec.GROUND_Y + 2;
         plan.waypoints.add(new WaypointSpec("祠堂钟楼", plan.meetingX, gy, plan.meetingZ, 0xFFD4AF37));
-        plan.waypoints.add(new WaypointSpec("烟雨茶楼", 95, gy, 49, 0xFF6EC6A8));
-        plan.waypoints.add(new WaypointSpec("翰林书院", 51, gy, 21, 0xFFEBD294));
-        plan.waypoints.add(new WaypointSpec("织造染坊", 51, gy, 99, 0xFF60A2E0));
-        plan.waypoints.add(new WaypointSpec("曲水园林", 97, gy, 97, 0xFF7BC47F));
+        plan.waypoints.add(new WaypointSpec("烟雨茶楼", 78, gy, 39, 0xFF6EC6A8));
+        plan.waypoints.add(new WaypointSpec("翰林书院", 40, gy, 14, 0xFFEBD294));
+        plan.waypoints.add(new WaypointSpec("织造染坊", 40, gy, 80, 0xFF60A2E0));
+        plan.waypoints.add(new WaypointSpec("曲水园林", 79, gy, 81, 0xFF7BC47F));
     }
 }

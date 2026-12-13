@@ -1,5 +1,6 @@
 package org.agmas.noellesroles.game.modes.biohazard.client;
 
+import org.agmas.noellesroles.config.NoellesRolesConfig;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
@@ -114,6 +115,9 @@ public final class BioGunClientAnimState {
     private static long lastCamUpdateMs = System.currentTimeMillis();
     private static long lastLocalShotMs = 0L;
     private static boolean localAdsHeld = false;
+    private static boolean adsPressConsumed;
+    private static BiohazardGunSpec adsSpec;
+    private static int adsSlot = -1;
     private static float localAdsProgress = 0.0F;
     private static long lastAdsUpdateMs = System.currentTimeMillis();
 
@@ -140,16 +144,19 @@ public final class BioGunClientAnimState {
             float adsMult = 1.0F - 0.30F * localAdsProgress;
             float mult = crouchMult * adsMult;
 
-            float pitchKick = spec.recoilPitch * mult;
+            // 连射时逐渐增加上抬，松开后沿用原有回正逻辑，不叠加第二次开火事件。
+            float pitchKick = spec.recoilPitch * mult * (1.12F + (spec.fullAuto ? 0.18F * t.spreadBloom : 0.0F));
             float rndJit = mc.player != null ? (mc.player.getRandom().nextFloat() - 0.5F) * 0.7F : 0.0F;
             float dir = ((t.shotSeq & 1) == 0 ? 1.0F : -1.0F) + rndJit;
             float yawKick = spec.recoilYaw * mult * dir;
 
             if (mc.player != null) {
-                mc.player.setXRot(Mth.clamp(mc.player.getXRot() - pitchKick * 0.72F, -89.5F, 89.5F));
+                float pitch = mc.player.getXRot();
+                float raised = Mth.clamp(pitch - pitchKick * 0.76F, -90.0F, 90.0F);
+                mc.player.setXRot(raised);
+                recoverablePitch = Math.min(16.0F, recoverablePitch + (pitch - raised) * 0.58F);
                 mc.player.setYRot(mc.player.getYRot() + yawKick * 0.72F);
             }
-            recoverablePitch = Math.min(16.0F, recoverablePitch + pitchKick * 0.40F);
             cameraPitchOffset = Mth.clamp(cameraPitchOffset - pitchKick * 0.65F, -12.0F, 0.0F);
             cameraYawOffset = Mth.clamp(cameraYawOffset + yawKick * 0.55F, -6.0F, 6.0F);
             cameraRollTarget = Mth.clamp(pitchKick * 0.45F, 0.2F, 2.8F);
@@ -157,12 +164,43 @@ public final class BioGunClientAnimState {
         }
     }
 
-    public static void setLocalAdsHeld(boolean held, @Nullable BiohazardGunSpec spec) {
+    public static boolean adsPressConsumed() {
+        return adsPressConsumed;
+    }
+
+    public static void pressAds(BiohazardGunSpec spec, int slot) {
+        if (adsSlot != slot || adsSpec != spec) resetAds();
+        adsSlot = slot;
+        adsSpec = spec;
+        adsPressConsumed = true;
+        setLocalAdsHeld(NoellesRolesConfig.instance().bioAdsMode != NoellesRolesConfig.BioAdsMode.TOGGLE || !localAdsHeld);
+    }
+
+    public static void tickAds(BiohazardGunSpec spec, int slot, boolean down) {
+        if (adsSpec != null && (adsSpec != spec || adsSlot != slot)) {
+            resetAds();
+            adsPressConsumed = down;
+        }
+        if (!down) {
+            adsPressConsumed = false;
+            if (NoellesRolesConfig.instance().bioAdsMode != NoellesRolesConfig.BioAdsMode.TOGGLE) {
+                setLocalAdsHeld(false);
+            }
+        }
+    }
+
+    public static void resetAds() {
+        adsSpec = null;
+        adsSlot = -1;
+        adsPressConsumed = false;
+        localAdsHeld = false;
+        localAdsProgress = 0.0F;
+    }
+
+    private static void setLocalAdsHeld(boolean held) {
         if (localAdsHeld != held) {
             localAdsHeld = held;
-            if (spec != null) {
-                BioGunAudioClient.playAdsToggle(held);
-            }
+            BioGunAudioClient.playAdsToggle(held);
         }
         if (held) {
             Minecraft mc = Minecraft.getInstance();
@@ -313,7 +351,7 @@ public final class BioGunClientAnimState {
                     t.reloadInPlayed = true;
                     Minecraft mc = Minecraft.getInstance();
                     if (t.reloadLocal && mc.player != null) {
-                        BioGunAudioClient.playReload(t.lastSpec, mc.player.position(), true);
+                        BioGunAudioClient.playReload(t.lastSpec, mc.player.position(), true, true);
                     }
                 }
             } else {
@@ -376,7 +414,6 @@ public final class BioGunClientAnimState {
         cameraYawOffset = 0.0F;
         cameraRollTarget = 0.0F;
         recoverablePitch = 0.0F;
-        localAdsHeld = false;
-        localAdsProgress = 0.0F;
+        resetAds();
     }
 }

@@ -21,7 +21,9 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.systems.RenderSystem;
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.AreasSettings;
+import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.jiangnan.client.JiangnanRenderArea;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -57,9 +59,10 @@ public class BackgroundRendererMixin {
     private static float[] sre_cachedFogColorRgb = null;
 
     @WrapOperation(method = "setupColor", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/CubicSampler;gaussianSampleVec3(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/util/CubicSampler$Vec3Fetcher;)Lnet/minecraft/world/phys/Vec3;"))
-    private static Vec3 tmm$overrideFogColor(Vec3 pos, CubicSampler.Vec3Fetcher rgbFetcher, Operation<Vec3> original, @Local(argsOnly = true) ClientLevel world) {
+    private static Vec3 tmm$overrideFogColor(Vec3 pos, CubicSampler.Vec3Fetcher rgbFetcher, Operation<Vec3> original,
+            @Local(argsOnly = true) ClientLevel world, @Local(argsOnly = true) Camera camera) {
         if (!SRE.isLobby) {
-            float[] customRgb = sre_resolveCustomFogColor();
+            float[] customRgb = sre_resolveCustomFogColor(world, camera);
             if (customRgb != null) {
                 return new Vec3(customRgb[0], customRgb[1], customRgb[2]);
             }
@@ -82,7 +85,7 @@ public class BackgroundRendererMixin {
         if (player == null || player.hasEffect(MobEffects.BLINDNESS) || player.hasEffect(MobEffects.DARKNESS)) {
             return;
         }
-        float[] customRgb = sre_resolveCustomFogColor();
+        float[] customRgb = sre_resolveCustomFogColor(level, camera);
         if (customRgb == null) {
             return;
         }
@@ -94,11 +97,12 @@ public class BackgroundRendererMixin {
 
     @Unique
     @Nullable
-    private static float[] sre_resolveCustomFogColor() {
-        if (SREClient.areaComponent == null) {
+    private static float[] sre_resolveCustomFogColor(ClientLevel level, Camera camera) {
+        var areas = AreasWorldComponent.KEY.get(level);
+        if (JiangnanRenderArea.isOutsideJiangnan(areas, level, camera)) {
             return null;
         }
-        AreasSettings settings = SREClient.areaComponent.areasSettings;
+        AreasSettings settings = areas.areasSettings;
         if (settings == null || settings.fogColor == null) {
             return null;
         }

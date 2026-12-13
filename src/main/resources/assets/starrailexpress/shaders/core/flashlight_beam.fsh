@@ -28,7 +28,7 @@ void main() {
     float hotspot = exp(-7.0 * radial * radial);
     float rim = smoothstep(0.64, 0.78, radial) * (1.0 - smoothstep(0.78, 0.99, radial));
     float incidence = abs(dot(normal, surface)) / max(length(normal) * length(surface), 0.000001);
-    float range = (1.0 - smoothstep(BeamShape.y * 0.62, BeamShape.y, along)) / (1.0 + 0.022 * along * along);
-    float amount = (0.18 * spill + 0.22 * hotspot + 0.10 * rim) * range * mix(0.40, 1.0, incidence);
+    float range = (1.0 - smoothstep(BeamShape.y * 0.72, BeamShape.y, along)) / (1.0 + 0.012 * along * along);
+    float amount = (0.30 * spill + 0.36 * hotspot + 0.14 * rim) * range * mix(0.55, 1.0, incidence);
     fragColor = vec4(1.0, 0.93, 0.77, amount);
 }

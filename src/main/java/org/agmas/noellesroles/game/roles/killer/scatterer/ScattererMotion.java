@@ -25,7 +25,7 @@ import java.util.function.Predicate;
 public final class ScattererMotion {
     public static final int BUTTON_JUMP = 1;
     public static final int BUTTON_SNEAK = 2;
-    public static final double SHADOW_SPEED = 0.35;
+    public static final double SHADOW_SPEED = 0.35 * 0.85;
 
     private static final double EPS = 0.00001;
     private static final double CONE_MIN_DOT = 0.913545; // cos(24 deg)

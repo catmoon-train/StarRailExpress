@@ -95,13 +95,6 @@ public final class DoorMapConfig {
 
         s.snowEnabled = false;
         s.sandEnabled = false;
-        s.mapParticleId = "";
-        s.mapParticleCount = 0;
-        s.mapParticleRange = 20.0f;
-        s.mapParticleSpeedX = 0.0f;
-        s.mapParticleSpeedY = -0.05f;
-        s.mapParticleSpeedZ = 0.0f;
-        s.mapParticleRequireSky = true;
 
         s.fogEnabled = true;
         s.fogEnd = 42.0f;

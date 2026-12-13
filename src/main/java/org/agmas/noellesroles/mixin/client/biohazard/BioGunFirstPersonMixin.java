@@ -23,7 +23,8 @@ public class BioGunFirstPersonMixin {
     private static final float ANCHOR_Y = -0.52F;
     private static final float ANCHOR_Z = -0.72F;
 
-    @Inject(method = "renderArmWithItem", at = @At("HEAD"))
+    @Inject(method = "renderArmWithItem", at = @At(value = "INVOKE", ordinal = 0, shift = At.Shift.AFTER,
+            target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V"))
     private void bio$applyGunHandAnim(
             AbstractClientPlayer player,
             float partialTicks,
@@ -49,7 +50,7 @@ public class BioGunFirstPersonMixin {
 
         BioGunClientAnimState.SampledAnim anim = BioGunClientAnimState.sample(player.getUUID());
         float ads = anim.reloading ? 0.0F : (1.0F - (1.0F - anim.adsProgress) * (1.0F - anim.adsProgress) * (1.0F - anim.adsProgress));
-        float hipScale = 1.0F - ads * 0.85F;
+        float hipScale = 1.0F - ads;
         float tx = (anim.swayX * 0.7F + anim.walkBobX) * hipScale;
         float ty = (anim.swayY * 0.7F + anim.walkBobY + anim.verticalInertia) * hipScale;
         float tz = 0.0F;
@@ -77,21 +78,13 @@ public class BioGunFirstPersonMixin {
             ry -= 3.5F * b * side;
         }
 
-        // 右键开镜将 3D 准星/瞄具精准对齐画面中央
-        if (ads > 0.001F && !anim.reloading) {
-            float fpScale = (spec == BiohazardGunSpec.PISTOL || spec == BiohazardGunSpec.MAGNUM) ? 1.02F : 0.96F;
-            float adsX = -0.65375F * side;
-            float adsY = 0.36375F - (0.95F * fpScale * spec.sightHeightY());
-            float adsZ = switch (spec) {
-                case HEAVY_RIFLE -> 0.24F;
-                case PISTOL, MAGNUM -> 0.08F;
-                case SMG, M4A1, PLASMA_RIFLE -> 0.20F;
-                default -> 0.16F;
-            };
-            tx += adsX * ads;
-            ty += adsY * ads;
-            tz += adsZ * ads;
-        }
+        // 原版锚点只补偿一次。腰射收向画面内侧，开镜沿同一条曲线归中。
+        boolean compact = spec == BiohazardGunSpec.PISTOL || spec == BiohazardGunSpec.MAGNUM;
+        float scale = compact ? 0.96F : 0.88F;
+        tx += ((compact ? 0.29F : 0.345F) * hipScale - ANCHOR_X) * side;
+        ty += Mth.lerp(ads, compact ? -0.29F : -0.325F, -scale * spec.sightHeightY()) - ANCHOR_Y;
+        tz += Mth.lerp(ads, compact ? -0.65F : -0.74F, compact ? -0.59F : -0.64F) - ANCHOR_Z;
+        ry += 8.0F * hipScale * side;
 
         if (player.isSprinting() && ads < 0.05F) {
             float t = (player.tickCount + partialTicks) * 0.45F;
@@ -104,10 +97,10 @@ public class BioGunFirstPersonMixin {
         // 欠阻尼弹簧后坐（按枪械后坐力等级缩放，开镜时略微收敛保持视野）
         if (Math.abs(anim.recoil) > 0.002F) {
             float kick = anim.recoil;
-            float kickScale = 0.85F + spec.recoilPitch * 0.35F;
-            float adsKickDamp = 1.0F - 0.28F * ads;
+            float kickScale = Math.min(1.75F, 0.96F + spec.recoilPitch * 0.36F);
+            float adsKickDamp = 1.0F - 0.42F * ads;
             float k = kick * kickScale * adsKickDamp;
-            tz += 0.072F * k;
+            tz += 0.084F * k;
             ty += 0.018F * k;
             rx += 8.5F * k;
             rz += -2.8F * k * side;
@@ -149,15 +142,12 @@ public class BioGunFirstPersonMixin {
             }
         }
 
-        if (tx != 0.0F || ty != 0.0F || tz != 0.0F) {
-            poseStack.translate(tx, ty, tz);
-        }
-        if (rx != 0.0F || ry != 0.0F || rz != 0.0F) {
-            poseStack.translate(ANCHOR_X * side, ANCHOR_Y, ANCHOR_Z);
-            if (rz != 0.0F) poseStack.mulPose(Axis.ZP.rotationDegrees(rz));
-            if (ry != 0.0F) poseStack.mulPose(Axis.YP.rotationDegrees(ry));
-            if (rx != 0.0F) poseStack.mulPose(Axis.XP.rotationDegrees(rx));
-            poseStack.translate(-ANCHOR_X * side, -ANCHOR_Y, -ANCHOR_Z);
-        }
+        // 在原版手持锚点周围缩放与旋转，避免平移量跟随模型尺寸变化。
+        poseStack.translate(tx + ANCHOR_X * side, ty + ANCHOR_Y, tz + ANCHOR_Z);
+        if (rz != 0.0F) poseStack.mulPose(Axis.ZP.rotationDegrees(rz));
+        if (ry != 0.0F) poseStack.mulPose(Axis.YP.rotationDegrees(ry));
+        if (rx != 0.0F) poseStack.mulPose(Axis.XP.rotationDegrees(rx));
+        poseStack.scale(scale, scale, scale);
+        poseStack.translate(-ANCHOR_X * side, -ANCHOR_Y, -ANCHOR_Z);
     }
 }

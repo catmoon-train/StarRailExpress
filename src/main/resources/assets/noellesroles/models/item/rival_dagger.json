@@ -1,4 +1,4 @@
 {
   "parent": "minecraft:item/handheld",
-  "textures": {"layer0": "noellesroles:item/ninja_knife"}
+  "textures": {"layer0": "noellesroles:item/rival_dagger"}
 }

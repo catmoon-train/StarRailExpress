@@ -35,6 +35,9 @@ public final class CockroachRole extends CustomWinnerRole {
                 MoodType.FAKE, Integer.MAX_VALUE, true);
         setRoleData(CockroachRoleData::new);
         setSpecialNeutral(true);
+        setCanIncreaseSurvivingInnocents(false);
+        setCanIncreaseSurvivingKillers(false);
+        setNotCountedInOtherRoleVictory(true);
         setCanSeeCoin(true);
         setPassiveIncome(false);
         setCanAutoAddMoney(false);

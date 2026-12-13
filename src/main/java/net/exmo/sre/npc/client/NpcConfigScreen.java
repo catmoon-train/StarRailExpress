@@ -290,6 +290,13 @@ public class NpcConfigScreen extends Screen {
             config.killable = !config.killable;
             rebuildTab();
         }).bounds(x, y + 4, 130, 20).build());
+        this.addRenderableWidget(Button.builder(Component.translatable("screen.starrailexpress.npc.faction",
+                Component.translatable("screen.starrailexpress.npc.faction." + config.faction.name().toLowerCase(java.util.Locale.ROOT))), b -> {
+            commitCurrentTab();
+            NpcConfigData.Faction[] factions = NpcConfigData.Faction.values();
+            config.faction = factions[(config.faction.ordinal() + 1) % factions.length];
+            rebuildTab();
+        }).bounds(x, y + 212, 150, 20).build());
 
         EditBox hpBox = addBox(x + 140, y, 80, "最大血量", String.valueOf(config.maxHealth), 10);
         EditBox respawnBox = addBox(x + 228, y, 90, "复活tick(-1不复活)", String.valueOf(config.respawnDelayTicks), 10);

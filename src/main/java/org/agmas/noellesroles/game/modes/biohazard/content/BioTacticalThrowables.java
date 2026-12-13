@@ -7,11 +7,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import org.agmas.noellesroles.content.item.IncendiaryGrenadeItem;
 import org.agmas.noellesroles.game.modes.biohazard.combat.BiohazardCombatService;
 import org.jetbrains.annotations.NotNull;
 
@@ -20,27 +22,32 @@ import java.util.List;
 public final class BioTacticalThrowables {
     private BioTacticalThrowables() {}
 
-    public static class BioShockGrenadeItem extends Item implements AdventureUsable {
+    public static class BioShockGrenadeItem extends IncendiaryGrenadeItem implements AdventureUsable {
         public BioShockGrenadeItem(Properties properties) {
             super(properties);
         }
 
         @Override
         public @NotNull InteractionResultHolder<ItemStack> use(@NotNull Level world, @NotNull Player user, @NotNull InteractionHand hand) {
-            ItemStack stack = user.getItemInHand(hand);
-            if (user.isSpectator() || user.getCooldowns().isOnCooldown(this)) {
-                return InteractionResultHolder.fail(stack);
+            if (user.isSpectator() || user.getCooldowns().isOnCooldown(this)
+                    || (user instanceof ServerPlayer sp && !BiohazardCombatService.canUseShockGrenade(sp))) {
+                return InteractionResultHolder.fail(user.getItemInHand(hand));
             }
-            if (!world.isClientSide && world instanceof ServerLevel level && user instanceof ServerPlayer sp) {
-                if (!BiohazardCombatService.useShockGrenade(level, sp)) {
-                    return InteractionResultHolder.fail(stack);
-                }
+            return super.use(world, user, hand);
+        }
+
+        @Override
+        public void releaseUsing(ItemStack stack, Level world, LivingEntity user, int remainingUseTicks) {
+            if (!(world instanceof ServerLevel level) || !(user instanceof ServerPlayer sp)
+                    || !stack.is(this) || sp.getCooldowns().isOnCooldown(this)) {
+                return;
+            }
+            int chargeTime = Math.clamp(getUseDuration(stack, user) - remainingUseTicks, 0, MAX_CHARGE_TIME);
+            float velocity = 0.4F + 0.75F * chargeTime / MAX_CHARGE_TIME;
+            if (BiohazardCombatService.useShockGrenade(level, sp, stack, velocity)) {
                 sp.getCooldowns().addCooldown(this, 60);
-                if (!sp.isCreative()) {
-                    stack.shrink(1);
-                }
+                stack.consume(1, sp);
             }
-            return InteractionResultHolder.consume(stack);
         }
 
         @Override

@@ -80,8 +80,7 @@ public record ZeroOneFiveShootPayload(int target) implements CustomPacketPayload
                 ZeroOneFiveGunItem.onHitDummy(player, dummy);
             } else if (aimed instanceof UndeadEntity undead
                     && undead.distanceToSqr(player) < 30 * 30) {
-                // 015 手枪同样能摧毁亡灵；打掉亡灵不算「打中人」，这一枪不进入冷却。
-                if (undead.shotByGun(player)) {
+                if (undead.shotByGun(player) && !undead.isLordSummoned()) {
                     player.getCooldowns().removeCooldown(mainHandStack.getItem());
                 }
             }

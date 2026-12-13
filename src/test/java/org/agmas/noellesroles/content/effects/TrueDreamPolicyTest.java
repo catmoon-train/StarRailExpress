@@ -37,11 +37,12 @@ class TrueDreamPolicyTest {
         int dreamerBed = TrueDreamPolicy.dreamerBedDurationTicks(77);
         assertTrue(dreamerBed >= 1200 && dreamerBed <= TrueDreamPolicy.MAX_DREAM_DURATION_TICKS);
 
-        assertEquals(1800 - 440, TrueDreamPolicy.applyTimeReduction(1800, TrueDreamPolicy.STIMULUS_SEVERE_REDUCTION_TICKS));
+        assertEquals(1800, TrueDreamPolicy.applyTimeReduction(1800, TrueDreamPolicy.STIMULUS_MILD_REDUCTION_TICKS));
+        assertEquals(1740, TrueDreamPolicy.applyTimeReduction(1800, TrueDreamPolicy.STIMULUS_SEVERE_REDUCTION_TICKS));
+        assertEquals(1560, TrueDreamPolicy.applyTimeReduction(1800, TrueDreamPolicy.FLAW_FOUND_REDUCTION_TICKS));
         assertEquals(TrueDreamPolicy.SHATTER_PHASE_TICKS,
                 TrueDreamPolicy.applyTimeReduction(320, TrueDreamPolicy.FLAW_FOUND_REDUCTION_TICKS));
-        int inShatter = TrueDreamPolicy.applyTimeReduction(90, TrueDreamPolicy.STIMULUS_MILD_REDUCTION_TICKS);
-        assertTrue(inShatter >= 12 && inShatter < 90);
+        assertEquals(90, TrueDreamPolicy.applyTimeReduction(90, TrueDreamPolicy.STIMULUS_MILD_REDUCTION_TICKS));
 
         assertEquals(500, TrueDreamPolicy.DREAMER_MODIFIER_CHANCE);
     }
@@ -142,6 +143,7 @@ class TrueDreamPolicyTest {
                 "client.general.TrueDreamCameraMixin",
                 "client.general.TrueDreamLivingRenderMixin",
                 "client.general.TrueDreamMinecraftMixin",
+                "client.general.TrueDreamDoorSyncMixin",
                 "client.general.TrueDreamEffectHideMixin"
         ));
 

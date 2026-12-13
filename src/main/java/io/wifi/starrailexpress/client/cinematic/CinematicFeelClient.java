@@ -15,6 +15,8 @@ import io.wifi.starrailexpress.client.gui.ScopeOverlayRenderer;
 import io.wifi.starrailexpress.compat.CrosshairaddonsCompat;
 import io.wifi.starrailexpress.content.block.SmallDoorBlock;
 import io.wifi.starrailexpress.settlement.client.SettlementClient;
+import io.wifi.starrailexpress.client.particle.CustomParticleHandlers;
+import io.wifi.starrailexpress.game.MeleeHitFeedback;
 import io.wifi.starrailexpress.util.MatrixParticleManager;
 import net.exmo.sre.camera.client.AdvancedCameraDirector;
 import net.fabricmc.api.EnvType;
@@ -136,6 +138,7 @@ public final class CinematicFeelClient {
             return;
         }
         registered = true;
+        CustomParticleHandlers.register(MeleeHitFeedback.ID, (level, origin, ticks, params) -> playMeleeHit(origin));
         CrosshairaddonsCompat.CLIENT_ATTACK_HOOK = CinematicFeelClient::onMeleeHit;
         CrosshairaddonsCompat.CLIENT_HITMARKER_HOOK = () -> io.wifi.starrailexpress.client.gui.CrosshairRenderer.triggerHitmarker(false);
         ClientTickEvents.END_CLIENT_TICK.register(CinematicFeelClient::onClientTick);
@@ -216,7 +219,6 @@ public final class CinematicFeelClient {
         demoActive = false;
         demoStage = 0;
         CinematicDynamicLights.clear();
-        IndoorDustMotesClient.clear();
         BlackoutCinematicClient.clear();
     }
 
@@ -231,14 +233,12 @@ public final class CinematicFeelClient {
             clearTransientOffsets();
             BlackoutCinematicClient.clear();
             CinematicDynamicLights.clear();
-            IndoorDustMotesClient.clear();
             demoActive = false;
             return;
         }
 
         BlackoutCinematicClient.tick(client);
         CinematicDynamicLights.tick(client);
-        IndoorDustMotesClient.tick(client);
 
         if (demoActive) {
             tickDemoTour(player);
@@ -347,6 +347,10 @@ public final class CinematicFeelClient {
     }
 
     public static void onMeleeHit(@Nullable Entity target) {
+        playMeleeHit(target == null ? null : target.position().add(0.0, target.getBbHeight() * 0.58, 0.0));
+    }
+
+    private static void playMeleeHit(@Nullable Vec3 hitPos) {
         if (!isEnabled()) {
             return;
         }
@@ -369,10 +373,7 @@ public final class CinematicFeelClient {
             return;
         }
 
-        Vec3 hitPos;
-        if (target != null) {
-            hitPos = target.position().add(0.0, target.getBbHeight() * 0.58, 0.0);
-        } else {
+        if (hitPos == null) {
             hitPos = player.getEyePosition(1.0f).add(player.getLookAngle().scale(1.8));
         }
 

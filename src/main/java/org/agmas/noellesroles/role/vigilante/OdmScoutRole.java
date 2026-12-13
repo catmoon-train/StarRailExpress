@@ -3,6 +3,7 @@ package org.agmas.noellesroles.role.vigilante;
 import io.wifi.starrailexpress.api.NormalRole;
 import io.wifi.starrailexpress.api.RoleSkill.RoleSkillContext;
 import io.wifi.starrailexpress.api.SRERole;
+import io.wifi.starrailexpress.SREConfig;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREPlayerPsychoComponent;
@@ -46,6 +47,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.Noellesroles;
+import io.wifi.starrailexpress.index.TMMItems;
 import org.agmas.noellesroles.content.item.SpecialWeaponHitFeedback;
 import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
 import org.agmas.noellesroles.init.ModItems;
@@ -66,7 +68,7 @@ import java.util.function.Predicate;
 /**
  * 微型调查兵（杀手阵营低概率职业）：
  * 平时为正常人形伪装，使用开关动画切换至 0.18 倍小型立体机动模式（装置穿于胸口）；
- * 右键双刃武器发射钢索，左键连斩/Shift+左键回旋刃舞扣除虚拟生命（击杀后进入 20 秒击杀冷却）；
+ * 右键双刃武器发射钢索，左键连斩/Shift+左键回旋刃舞扣除虚拟生命（击杀后进入 10 秒击杀冷却）；
  * 疯魔模式下恢复正常体型、无实体碰撞、无击杀冷却、伤害 +50% 并可打出三段连招。
  */
 public class OdmScoutRole extends NormalRole {
@@ -77,7 +79,6 @@ public class OdmScoutRole extends NormalRole {
 
     public static final int GAS_REFILL_PRICE = 80;
     public static final int SHARP_BLADE_PRICE = 100;
-    public static final int SWITCH_COOLDOWN_TICKS = 80;
     public static final int BLADE_MISS_COOLDOWN_TICKS = 8;
     public static final int BLADE_HIT_COOLDOWN_TICKS = 12;
     public static final double BLADE_SLASH_RANGE = 3.8D;
@@ -157,6 +158,8 @@ public class OdmScoutRole extends NormalRole {
         if (data != null) {
             data.stopGrapple(sp, false);
             data.miniMode = false;
+            data.miniModeTicks = 0;
+            data.autoTransform = false;
             data.transformTicks = 0;
             data.psychoActive = false;
             data.removeScale(sp);
@@ -171,7 +174,7 @@ public class OdmScoutRole extends NormalRole {
 
     @Override
     public List<ShopEntry> getShopEntries() {
-        List<ShopEntry> shop = ShopContent.getDefaultKnifeEntries();
+        List<ShopEntry> shop = new ArrayList<>();
 
         ItemStack gasIcon = Items.BREEZE_ROD.getDefaultInstance();
         gasIcon.set(DataComponents.CUSTOM_NAME, Component.translatable("message.noellesroles.odm_scout.shop_gas_name"));
@@ -234,6 +237,11 @@ public class OdmScoutRole extends NormalRole {
                 return true;
             }
         });
+
+        shop.add(ShopContent.getBlackoutShopEntry());
+        shop.add(ShopContent.getPsychoShopEntry());
+        shop.add(new ShopEntry(TMMItems.LOCKPICK.getDefaultInstance(), SREConfig.instance().lockpickPrice,
+                ShopEntry.Type.TOOL));
 
         return shop;
     }
@@ -474,9 +482,6 @@ public class OdmScoutRole extends NormalRole {
                 SoundSource.PLAYERS, 0.7F, toMini ? 1.4F : 0.9F);
         ParticleFx.sendCustom(serverLevel, SWITCH_FX, sp.getBoundingBox().getCenter(), 16,
                 toMini ? 1.0F : 0.0F);
-        if (!sp.isCreative()) {
-            sp.getCooldowns().addCooldown(ModItems.ODM_SWITCH, SWITCH_COOLDOWN_TICKS);
-        }
         sp.swing(hand, true);
         return InteractionResultHolder.consume(stack);
     }
@@ -491,6 +496,8 @@ public class OdmScoutRole extends NormalRole {
     /** 开关动画结束时完成模式切换、胸口穿戴立体机动与双刃同步。 */
     public static void finishTransform(ServerPlayer sp, OdmScoutRoleData data, boolean toMini) {
         data.miniMode = toMini;
+        data.miniModeTicks = toMini ? OdmScoutPhysics.MINI_MODE_TICKS : 0;
+        data.autoTransform = false;
         if (toMini) {
             data.ensureMiniScale(sp);
             equipChestGear(sp, data);
@@ -501,6 +508,7 @@ public class OdmScoutRole extends NormalRole {
             sp.displayClientMessage(Component.translatable("message.noellesroles.odm_scout.mode_mini")
                     .withStyle(ChatFormatting.GREEN), true);
         } else {
+            sp.getCooldowns().addCooldown(ModItems.ODM_SWITCH, OdmScoutPhysics.SWITCH_COOLDOWN_TICKS);
             data.stopGrapple(sp, false);
             data.removeScale(sp);
             unequipChestGear(sp, data);
@@ -640,7 +648,7 @@ public class OdmScoutRole extends NormalRole {
 
     /**
      * 调查兵团双刃统一左键入口（由 {@code onServerAttack} 与挥手包共享，同 tick 去重）。
-     * 不写入原版 ItemCooldown，确保 20 秒击杀冷却绝不阻断右键立体机动。
+     * 不写入原版 ItemCooldown，确保 10 秒击杀冷却绝不阻断右键立体机动。
      */
     public static void handleBladeLeftClick(ServerPlayer sp, @Nullable Entity directTarget) {
         if (!GameUtils.isPlayerAliveAndSurvival(sp) || !isOdmScout(sp)) {
@@ -1025,7 +1033,8 @@ public class OdmScoutRole extends NormalRole {
         if (level == null || shooter == null || filter == null) {
             return null;
         }
-        AABB padded = searchBox.inflate(OdmScoutPhysics.HURTBOX_SEARCH_PAD);
+        boolean gun = shooter instanceof Player player && isGun(player.getMainHandItem());
+        AABB padded = searchBox.inflate(gun ? OdmScoutPhysics.GUN_HURTBOX_WIDTH / 2 : OdmScoutPhysics.HURTBOX_SEARCH_PAD);
         List<Entity> candidates = level.getEntities(shooter, padded,
                 entity -> isTinyOdmActive(entity) && filter.test(entity));
         if (candidates.isEmpty()) {
@@ -1037,7 +1046,8 @@ public class OdmScoutRole extends NormalRole {
         double bestDistSq = maxDistSqr;
 
         for (Entity candidate : candidates) {
-            AABB expanded = OdmScoutPhysics.expandedHurtbox(candidate.getBoundingBox());
+            AABB expanded = gun ? OdmScoutPhysics.gunHurtbox(candidate.getBoundingBox())
+                    : OdmScoutPhysics.expandedHurtbox(candidate.getBoundingBox());
             Optional<Vec3> hitOpt = expanded.contains(start)
                     ? Optional.of(start)
                     : expanded.clip(start, end);
@@ -1106,5 +1116,12 @@ public class OdmScoutRole extends NormalRole {
             bestDistSq = distSq;
         }
         return best != null ? new EntityHitResult(best, best.getBoundingBox().getCenter()) : null;
+    }
+
+    private static boolean isGun(ItemStack stack) {
+        return stack.is(io.wifi.starrailexpress.index.tag.TMMItemTags.GUNS)
+                || stack.is(TMMItems.SNIPER_RIFLE)
+                || io.wifi.starrailexpress.customitem.CustomItemRuntime.isKind(stack,
+                        io.wifi.starrailexpress.customitem.CustomItemData.Kind.GUN);
     }
 }

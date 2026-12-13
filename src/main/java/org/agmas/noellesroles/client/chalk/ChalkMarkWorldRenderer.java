@@ -391,6 +391,7 @@ public final class ChalkMarkWorldRenderer {
             float cx, float cy, float cz,
             float nx, float ny, float nz,
             float halfWidth, float r, float g, float b, float a) {
+        halfWidth *= 0.8F;
         float dx = cx - px;
         float dy = cy - py;
         float dz = cz - pz;
@@ -421,6 +422,7 @@ public final class ChalkMarkWorldRenderer {
             float tx, float ty, float tz,
             float bx, float by, float bz,
             float rSize, float r, float g, float b, float a) {
+        rSize *= 0.8F;
         emitRotatedQuad(builder, matrix, cx, cy, cz, tx, ty, tz, bx, by, bz, rSize, r, g, b, a);
         float invSqrt2 = 0.70710677F;
         float tx2 = (tx + bx) * invSqrt2;

@@ -510,6 +510,9 @@ public class TrainDummyEntity extends LivingEntity {
     }
 
     public void showHit(@Nullable Entity attacker) {
+        if (!level().isClientSide && canReceiveHits()) {
+            io.wifi.starrailexpress.game.MeleeHitFeedback.confirm(attacker, this);
+        }
         this.entityData.set(HIT_FLASH, HIT_FLASH_TICKS);
         if (attacker instanceof Player player) {
             this.entityData.set(DISTANCE_TENTHS, (int) Math.round(player.distanceTo(this) * 10.0D));

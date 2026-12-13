@@ -31,8 +31,8 @@ import java.util.Arrays;
 
 /** 客户端方块光快照：区块构建线程只读已发布的数据，不访问玩家状态或做射线检测。 */
 public final class FlashlightLight {
-    public static final float RADIUS = 5.0F;
-    public static final float DEPTH = 12.0F;
+    public static final float RADIUS = 6.0F;
+    public static final float DEPTH = 14.0F;
     static final double TAN_ANGLE = RADIUS / DEPTH;
     private static volatile Snapshot visible;
     private static Aim lastAim;
@@ -197,7 +197,7 @@ public final class FlashlightLight {
         if (radial >= 1.0) return 0;
         double edge = 1.0 - Mth.smoothstep(Mth.clamp((radial - 0.38) / 0.62, 0, 1));
         double distance = 1.0 - Mth.smoothstep(Mth.clamp((along - depth * 0.62) / (depth * 0.38), 0, 1));
-        return Mth.floor(15 * edge * distance / (1 + along * along * 0.009));
+        return Mth.floor(15 * edge * distance / (1 + along * along * 0.003));
     }
 
     private record Aim(Vec3 origin, Vec3 forward) {}

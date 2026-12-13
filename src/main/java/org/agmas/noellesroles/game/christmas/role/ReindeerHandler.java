@@ -10,11 +10,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import org.agmas.noellesroles.game.christmas.ChristmasItems;
 import org.agmas.noellesroles.game.christmas.ChristmasRuntime;
 
 public final class ReindeerHandler {
@@ -26,8 +24,8 @@ public final class ReindeerHandler {
         registered = true;
         RoleSkill.register(ReindeerRole.register(), RoleSkill.skill(
                 ResourceLocation.fromNamespaceAndPath("noellesroles", "christmas_reindeer_dash"),
-                "skill.noellesroles.christmas_reindeer.dash", context -> dash(context.player()))
-                .cooldownTicks(0).showOnHud(true).build());
+                "skill.noellesroles.christmas_reindeer.dash", ReindeerHandler::dash)
+                .showOnHud(true).build());
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
             if (hand != InteractionHand.MAIN_HAND || !(entity instanceof Player) || !ChristmasRuntime.isEnabled(level)
                     || !ChristmasRoleRules.isRole(player, ReindeerRole.ID)
@@ -43,7 +41,9 @@ public final class ReindeerHandler {
         ReindeerData data = RoleData.getNullable(ReindeerData.class, player);
         if (data != null && data.session != ChristmasRuntime.session(player.serverLevel())) {
             data.session = ChristmasRuntime.session(player.serverLevel());
-            data.disarmCooldown = data.dashCooldown = 0; data.target = null;
+            data.disarmCooldown = 0;
+            data.target = null;
+            data.clear();
         }
         return data;
     }
@@ -53,7 +53,6 @@ public final class ReindeerHandler {
             ReindeerData data = data(player);
             if (data == null) continue;
             if (data.disarmCooldown > 0) data.disarmCooldown--;
-            if (data.dashCooldown > 0) data.dashCooldown--;
             if (data.target != null) {
                 ServerPlayer target = level.getServer().getPlayerList().getPlayer(data.target);
                 if (target == null || !ChristmasRoleRules.reachable(player,target) || !data.session.bombs.has(target)) data.target = null;
@@ -69,11 +68,16 @@ public final class ReindeerHandler {
         }
     }
 
-    public static boolean dash(ServerPlayer player) {
+    private static boolean dash(RoleSkill.RoleSkillContext context) {
+        ServerPlayer player = context.player();
         ReindeerData data = data(player);
-        if (data == null || data.dashCooldown > 0) return false;
-        data.dashCooldown = data.session.tier.reindeerDashCooldownTicks;
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, data.session.tier.reindeerDashDurationTicks, 1));
+        if (data == null || player.isPassenger() || ReindeerData.isDashing(player)) return false;
+        var tier = data.session.tier;
+        int duration = tier.reindeerDashDurationTicks;
+        if (duration <= 0) return false;
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, duration, 1));
+        data.startDash(duration);
+        context.setSkillCooldown(tier.reindeerDashCooldownTicks);
         return true;
     }
 

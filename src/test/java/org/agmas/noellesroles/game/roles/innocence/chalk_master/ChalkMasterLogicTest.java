@@ -47,15 +47,15 @@ class ChalkMasterLogicTest {
     @Test
     void chalkTypesMatchSpecification() {
         assertEquals(50, ChalkType.NORMAL.price());
-        assertEquals(100, ChalkType.NORMAL.maxDurability());
+        assertEquals(130, ChalkType.NORMAL.maxDurability());
         assertEquals(120 * 20, ChalkType.NORMAL.durationTicks());
         assertNull(ChalkType.NORMAL.requiredColor());
         assertTrue(ChalkType.NORMAL.canDrawOnEntity());
         assertFalse(ChalkType.NORMAL.isSpecialGlowing());
 
         assertEquals(150, ChalkType.FORBID.price());
-        assertEquals(25, ChalkType.FORBID.maxDurability());
-        assertEquals(8 * 20, ChalkType.FORBID.durationTicks());
+        assertEquals(20, ChalkType.FORBID.maxDurability());
+        assertEquals(70, ChalkType.FORBID.durationTicks());
         assertEquals(ChalkColor.RED, ChalkType.FORBID.requiredColor());
         assertTrue(ChalkType.FORBID.isSpecialGlowing());
 
@@ -68,7 +68,7 @@ class ChalkMasterLogicTest {
         assertEquals(125, ChalkType.DARKNESS.price());
         assertEquals(25, ChalkType.DARKNESS.maxDurability());
         assertEquals(45 * 20, ChalkType.DARKNESS.durationTicks());
-        assertEquals(ChalkColor.BLUE, ChalkType.DARKNESS.requiredColor());
+        assertEquals(ChalkColor.PURPLE, ChalkType.DARKNESS.requiredColor());
         assertTrue(ChalkType.DARKNESS.isSpecialGlowing());
 
         assertEquals(125, ChalkType.NIGHT_VISION.price());

@@ -3,10 +3,10 @@ package org.agmas.noellesroles.game.roles.innocence.chalk_master;
 import org.jetbrains.annotations.Nullable;
 
 public enum ChalkType {
-    NORMAL("chalk_normal", 50, 100, 120 * 20, null, 0xF5F5F5, true, false),
-    FORBID("chalk_forbid", 150, 25, 8 * 20, ChalkColor.RED, 0xFF2A2A, false, true),
+    NORMAL("chalk_normal", 50, 130, 120 * 20, null, 0xF5F5F5, true, false),
+    FORBID("chalk_forbid", 150, 20, 70, ChalkColor.RED, 0xFF2A2A, false, true),
     SPEED("chalk_speed", 125, 25, 45 * 20, ChalkColor.BLUE, 0x42B6FF, false, true),
-    DARKNESS("chalk_darkness", 125, 25, 45 * 20, ChalkColor.BLUE, 0x3647A8, false, true),
+    DARKNESS("chalk_darkness", 125, 25, 45 * 20, ChalkColor.PURPLE, 0x3647A8, false, true),
     NIGHT_VISION("chalk_night_vision", 125, 25, 45 * 20, ChalkColor.GREEN, 0x3DFF78, false, true),
     DASH("chalk_dash", 140, 10, 25 * 20, ChalkColor.BLACK, 0xFFFFFF, false, true);
 

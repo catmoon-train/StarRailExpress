@@ -310,7 +310,7 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
             }
             return true;
         } catch (Exception e) {
-            setStatus("JSON error: " + e.getMessage(), true);
+            setStatus(SreVisualInspectorBuilder.translate("status.json_error", "JSON error: %s", e.getMessage()), true);
             return false;
         }
     }
@@ -364,7 +364,7 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
         } else {
             CustomRoleData role = new CustomRoleData();
             role.englishId = "custom_role_" + (roles.size() + 1);
-            role.displayName = "New Role " + (roles.size() + 1);
+            role.displayName = SreVisualInspectorBuilder.translate("role.new_name", "New Role %s", roles.size() + 1);
             role.sourcePack = "world";
             roles.add(role);
             selectedRoleIdx = roles.size() - 1;
@@ -379,7 +379,9 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
         }
         dirty = true;
         bindSelection();
-        setStatus("Created new " + domain.name().toLowerCase(Locale.ROOT), false);
+        setStatus(domain == Domain.ITEM
+                ? SreVisualInspectorBuilder.translate("status.created_item", "Created new item")
+                : SreVisualInspectorBuilder.translate("status.created_role", "Created new role"), false);
     }
 
     private void duplicateEntry() {
@@ -453,11 +455,11 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
                 io.wifi.starrailexpress.client.model.CustomItemModelPlugin.rebakeIfNeeded();
             } catch (Exception ignored) {}
 
-            setStatus("Saving custom items to server...", false);
+            setStatus(SreVisualInspectorBuilder.translate("status.saving_items", "Saving custom items to server..."), false);
             ContentSyncClient.submitSave(ContentChannel.CUSTOM_ITEM, cfg.toJson(), (ok, msg) ->
                     Minecraft.getInstance().execute(() -> {
                         dirty = !ok;
-                        setStatus((ok ? "Saved Items: " : "Save Failed: ") + msg, !ok);
+                        showSaveResult(ok, msg);
                     }));
         } else {
             CustomRoleConfig cfg = CustomRoleConfig.getInstance();
@@ -477,20 +479,25 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
             cfg.saveToDefaultPath();
             CustomRoleLoader.reloadClient();
 
-            setStatus("Saving custom roles to server...", false);
+            setStatus(SreVisualInspectorBuilder.translate("status.saving_roles", "Saving custom roles to server..."), false);
             ContentSyncClient.submitSave(ContentChannel.CUSTOM_ROLE, cfg.toJson(), (ok, msg) ->
                     Minecraft.getInstance().execute(() -> {
                         dirty = !ok;
-                        setStatus((ok ? "Saved Roles: " : "Save Failed: ") + msg, !ok);
+                        showSaveResult(ok, msg);
                     }));
         }
+    }
+
+    private void showSaveResult(boolean ok, String message) {
+        setStatus(ok ? SreVisualInspectorBuilder.translate("status.saved", "Saved: %s", message)
+                : SreVisualInspectorBuilder.translate("status.save_failed", "Save failed: %s", message), !ok);
     }
 
     @SuppressWarnings("unchecked")
     private void exportToFunctionEditer() {
         Object handler = FabricLoader.getInstance().getObjectShare().get("function_editer:create_and_open_mcfunction");
         if (!(handler instanceof BiConsumer<?, ?> raw)) {
-            setStatus("Function-Editer mod is not loaded", true);
+            setStatus(SreVisualInspectorBuilder.translate("status.editor_missing", "Function-Editer mod is not loaded"), true);
             return;
         }
         String entryId = domain == Domain.ITEM
@@ -728,11 +735,13 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
             int px = ex + 6;
             for (int i = 0; i < commandSlots.size(); i++) {
                 CommandSlot slot = commandSlots.get(i);
-                int sw = font.width(slot.label()) + 10;
+                String label = domain == Domain.ROLE
+                        ? SreVisualInspectorBuilder.roleFieldLabel(slot.label(), slot.label()) : slot.label();
+                int sw = font.width(label) + 10;
                 if (px + sw > ex + ew - 140) break;
                 final int idx = i;
                 boolean sel = externalBackingCmdList == null && i == activeCommandSlotIdx;
-                px = addBtn(g, px, contentY + 4, sw, 16, slot.label(),
+                px = addBtn(g, px, contentY + 4, sw, 16, label,
                         sel ? 0xFF007ACC : 0xFF3C3C3C, sel, mouseX, mouseY, () -> {
                             flushCommandPadToModel();
                             externalBackingCmdList = null;

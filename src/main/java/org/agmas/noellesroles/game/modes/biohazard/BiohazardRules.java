@@ -134,25 +134,25 @@ public final class BiohazardRules {
 
     public static int infectedBaseHp(int totalPlayers) {
         return switch (tierForPlayers(totalPlayers)) {
-            case TACTICAL_12 -> 200;
-            case ASSAULT_24 -> 240;
-            case CATACLYSM_32 -> 280;
+            case TACTICAL_12 -> 260;
+            case ASSAULT_24 -> 312;
+            case CATACLYSM_32 -> 364;
         };
     }
 
     public static int bruteBaseHp(int totalPlayers) {
         return switch (tierForPlayers(totalPlayers)) {
-            case TACTICAL_12 -> 260;
-            case ASSAULT_24 -> 320;
-            case CATACLYSM_32 -> 360;
+            case TACTICAL_12 -> 338;
+            case ASSAULT_24 -> 416;
+            case CATACLYSM_32 -> 468;
         };
     }
 
     public static int terminatorBaseHp(int totalPlayers) {
         return switch (tierForPlayers(totalPlayers)) {
-            case TACTICAL_12 -> 300;
-            case ASSAULT_24 -> 360;
-            case CATACLYSM_32 -> 420;
+            case TACTICAL_12 -> 390;
+            case ASSAULT_24 -> 468;
+            case CATACLYSM_32 -> 546;
         };
     }
 

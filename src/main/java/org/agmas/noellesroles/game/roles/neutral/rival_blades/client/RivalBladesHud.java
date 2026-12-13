@@ -14,6 +14,7 @@ import org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRules;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.packet.RivalBladeClashStateS2CPacket;
 import org.agmas.noellesroles.role.ModRoles;
+import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
 import org.agmas.noellesroles.role_data.neutral.RivalBladesRoleData;
 
 import java.util.ArrayList;
@@ -128,7 +129,7 @@ public final class RivalBladesHud {
 
     private static void renderDuelSidebar(
             FakeGuiGraphics context, Minecraft client, RivalBladesRoleData data) {
-        List<HudLine> lines = new ArrayList<>(5);
+        List<HudLine> lines = new ArrayList<>(7);
 
         if (data.tournament && (data.tournamentCandidate || data.rivalUuid == null)) {
             int maxShields = Math.max(1, data.tournamentBaseShields) + data.tournamentBonusShields;
@@ -143,14 +144,24 @@ public final class RivalBladesHud {
             return;
         }
 
-        // 1. 当前目标（锦标赛与常规对局均展示）
-        if (data.rivalUuid != null) {
-            lines.add(new HudLine(
-                    Component.translatable("hud.noellesroles.rival_blades.target",
-                            resolvePlayerName(client, data.rivalUuid)),
-                    0xFFFF5555));
+        long gameTime = client.player.level().getGameTime();
+        DreamHealthComponent selfHealth = DreamHealthComponent.KEY.get(client.player);
+        lines.add(new HudLine(Component.literal("自身虚拟血量：" + selfHealth.getEffectiveHealth(gameTime)
+                + " / " + selfHealth.effectiveMaxHealth()), 0xFF66FFCC));
+
+        // 目标虚拟血量直接读取目标实体的已同步组件，避免只显示客户端默认值 0。
+        if (data.rivalUuid != null && client.level != null
+                && client.level.getPlayerByUUID(data.rivalUuid) instanceof Player rival) {
+            DreamHealthComponent rivalHealth = DreamHealthComponent.KEY.get(rival);
+            lines.add(new HudLine(Component.literal("目标虚拟血量：" + rivalHealth.getEffectiveHealth(gameTime)
+                    + " / " + rivalHealth.effectiveMaxHealth()), 0xFFFF7777));
         }
 
+        // 当前目标
+        if (data.rivalUuid != null) {
+            lines.add(new HudLine(Component.translatable("hud.noellesroles.rival_blades.target",
+                    resolvePlayerName(client, data.rivalUuid)), 0xFFFF5555));
+        }
         // 2. 锦标赛击杀与满盾上限
         if (data.tournament) {
             int maxShields = Math.max(1, data.tournamentBaseShields) + data.tournamentBonusShields;

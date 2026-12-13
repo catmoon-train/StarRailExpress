@@ -1736,8 +1736,18 @@ public final class BiohazardSession {
                     fp.getX() + 0.5F, fp.getY() + 1.0F, fp.getZ() + 0.5F, 1.0F));
         }
         var pkt = new BiohazardPayloads.BioZoneMarkerS2CPayload(list);
+        // 每轮空投每人只能领取一次；保留其他玩家可见的剩余名额。
+        BiohazardPayloads.BioZoneMarkerS2CPayload withoutAirdrops = null;
         for (ServerPlayer p : level.players()) {
-            ServerPlayNetworking.send(p, pkt);
+            if (crisisDirector.hasClaimedAirdrop(p.getUUID())) {
+                if (withoutAirdrops == null) {
+                    withoutAirdrops = new BiohazardPayloads.BioZoneMarkerS2CPayload(list.stream()
+                            .filter(z -> z.kind() != BiohazardPayloads.ZoneEntry.KIND_AIRDROP).toList());
+                }
+                ServerPlayNetworking.send(p, withoutAirdrops);
+            } else {
+                ServerPlayNetworking.send(p, pkt);
+            }
         }
     }
 

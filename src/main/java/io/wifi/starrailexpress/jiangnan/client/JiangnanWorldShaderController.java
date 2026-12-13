@@ -9,7 +9,6 @@ import io.wifi.starrailexpress.api.AreasSettings;
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.cca.SREWorldBlackoutComponent;
 import io.wifi.starrailexpress.client.PostProcessor;
-import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.compat.IrisHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
 import net.minecraft.client.Minecraft;
@@ -37,8 +36,8 @@ public final class JiangnanWorldShaderController {
     private PostProcessor vanillaPost;
     private float fade = 0.0f;
     private float blackoutSmooth = 0.0f;
-    private float totalTime = 0.0f;
     private float handPass = 0.0f;
+    private float currentStrength;
 
     @Nullable
     private static ShaderInstance irisInkShader;
@@ -66,7 +65,7 @@ public final class JiangnanWorldShaderController {
         vanillaPost = new PostProcessor();
         vanillaPost.addLazySinglePassEntry(
                 "jiangnan_ink_shanshui",
-                () -> !IrisHelper.isIrisShaderPackInUse() && (isWorldShaderWanted(mc) || fade > 0.01f),
+                () -> !IrisHelper.isIrisShaderPackInUse(),
                 pass -> pass.addAuxAsset("DepthSampler", () -> {
                     int id = mc.getMainRenderTarget().getDepthTextureId();
                     GlStateManager._bindTexture(id);
@@ -76,22 +75,12 @@ public final class JiangnanWorldShaderController {
                     return id;
                 }, mc.getMainRenderTarget().width, mc.getMainRenderTarget().height),
                 pass -> {
-                    if (IrisHelper.isIrisShaderPackInUse() || mc.player == null || mc.level == null) {
-                        return false;
-                    }
-                    if (handPass < 0.5f) {
-                        stepFadeAndUniformState(mc);
-                    }
-                    if (fade <= 0.01f) {
-                        return false;
-                    }
                     EffectInstance effect = pass.getEffect();
                     if (effect == null) {
                         return false;
                     }
-                    float strength = resolveTargetStrength(mc) * fade;
+                    float strength = currentStrength * fade;
                     setUniform(effect, "Strength", strength);
-                    setUniform(effect, "Time", totalTime);
                     setUniform(effect, "HandPass", handPass);
                     setUniform(effect, "BlackoutFactor", blackoutSmooth);
                     setUniform(effect, "ProjectionInv", projInverse);
@@ -104,12 +93,15 @@ public final class JiangnanWorldShaderController {
             return false;
         }
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null) {
+        if (!updateArea(mc)) {
             return false;
         }
         ensureVanillaPost();
         handPass = 0.0f;
-        totalTime += 0.016f;
+        stepFadeAndUniformState(mc);
+        if (fade <= 0.01f) {
+            return false;
+        }
         projMatrix.set(mc.gameRenderer.getProjectionMatrix(mc.options.fov().get()));
         projMatrix.invert(projInverse);
         return vanillaPost.renderAndReportAlways(partialTick);
@@ -120,7 +112,7 @@ public final class JiangnanWorldShaderController {
             return false;
         }
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null || fade <= 0.01f) {
+        if (!updateArea(mc) || fade <= 0.01f) {
             return false;
         }
         ensureVanillaPost();
@@ -132,10 +124,9 @@ public final class JiangnanWorldShaderController {
 
     public void renderIrisComposite(Matrix4fc gbufferProjection, int depthTexId) {
         Minecraft mc = Minecraft.getInstance();
-        if (irisInkShader == null || mc.level == null || mc.player == null || depthTexId <= 0) {
+        if (!updateArea(mc) || irisInkShader == null || depthTexId <= 0) {
             return;
         }
-        totalTime += 0.016f;
         stepFadeAndUniformState(mc);
         if (fade <= 0.01f) {
             return;
@@ -146,7 +137,7 @@ public final class JiangnanWorldShaderController {
             return;
         }
         ensureIrisCopyTargets(main.width, main.height);
-        float strength = resolveTargetStrength(mc) * fade;
+        float strength = currentStrength * fade;
 
         try (GlStateBackup ignored = new GlStateBackup()) {
             // 先把主颜色缓冲区拷贝到独立纹理，避免采样与写入同纹理产生 feedback loop
@@ -180,7 +171,6 @@ public final class JiangnanWorldShaderController {
             irisInkShader.safeGetUniform("InverseProjection").set(new Matrix4f(gbufferProjection).invert());
             irisInkShader.safeGetUniform("OutSize").set((float) main.width, (float) main.height);
             irisInkShader.safeGetUniform("Strength").set(strength);
-            irisInkShader.safeGetUniform("Time").set(totalTime);
             irisInkShader.safeGetUniform("BlackoutFactor").set(blackoutSmooth);
 
             RenderSystem.setShader(() -> irisInkShader);
@@ -248,7 +238,7 @@ public final class JiangnanWorldShaderController {
     }
 
     private void stepFadeAndUniformState(Minecraft mc) {
-        boolean wanted = isWorldShaderWanted(mc) && !hasCompetingEffect(mc, mc.player);
+        boolean wanted = !hasCompetingEffect(mc, mc.player);
         fade = Mth.approach(fade, wanted ? 1.0f : 0.0f, 0.06f);
         boolean blackoutActive = false;
         if (mc.level != null) {
@@ -258,20 +248,18 @@ public final class JiangnanWorldShaderController {
         blackoutSmooth = Mth.approach(blackoutSmooth, blackoutActive ? 1.0f : 0.0f, 0.05f);
     }
 
-    private static boolean isWorldShaderWanted(Minecraft mc) {
-        AreasWorldComponent areas = SREClient.areaComponent;
-        if (areas == null || areas.areasSettings == null || mc.level == null) {
+    private boolean updateArea(Minecraft mc) {
+        AreasWorldComponent areas = JiangnanRenderArea.activeAreas(mc.level, mc.gameRenderer.getMainCamera());
+        AreasSettings settings = areas == null ? null : areas.areasSettings;
+        if (mc.player == null || settings == null
+                || settings.worldShaderPreset != AreasSettings.WorldShaderPreset.JIANGNAN_INK_SHANSHUI) {
+            // 离开地图、切图或切维度时立即清状态，不能把上一张地图的淡出叠在画面上。
+            fade = 0.0f;
+            blackoutSmooth = 0.0f;
             return false;
         }
-        return areas.areasSettings.worldShaderPreset == AreasSettings.WorldShaderPreset.JIANGNAN_INK_SHANSHUI;
-    }
-
-    private static float resolveTargetStrength(Minecraft mc) {
-        AreasWorldComponent areas = SREClient.areaComponent;
-        if (areas == null || areas.areasSettings == null) {
-            return 0.92f;
-        }
-        return Mth.clamp(areas.areasSettings.worldShaderStrength, 0.0f, 1.0f);
+        currentStrength = Mth.clamp(settings.worldShaderStrength, 0.0f, 1.0f);
+        return true;
     }
 
     private static boolean hasCompetingEffect(Minecraft mc, @Nullable LocalPlayer player) {

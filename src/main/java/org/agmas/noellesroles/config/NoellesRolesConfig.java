@@ -140,6 +140,11 @@ public class NoellesRolesConfig implements ConfigData {
 
     public boolean enableClientBlood = true;
 
+    public enum BioAdsMode { HOLD, TOGGLE }
+
+    // 仅本地输入使用，不参与服务端配置同步。
+    public BioAdsMode bioAdsMode = BioAdsMode.HOLD;
+
     /**
      * (Server Side) Enable the gun-fire tracer line effect broadcast on every gunshot
      */

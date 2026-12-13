@@ -140,6 +140,16 @@ public abstract class MobEffectKeyMixin {
 
     @ModifyReturnValue(method = "consumeClick", at = @At("RETURN"))
     private boolean noe$restrainWasPressedKeys(boolean original) {
+        // USED_BANED 会先吞掉点击；只交给梦境，不向其他物品或技能放行。
+        if (original && org.agmas.noellesroles.client.dream.TrueDreamClient.isImmersed()) {
+            Minecraft mc = Minecraft.getInstance();
+            if ((Object) this == mc.options.keyUse || (Object) this == mc.options.keyAttack) {
+                if (mc.screen == null) {
+                    org.agmas.noellesroles.client.dream.TrueDreamClient.onLocalInteract((Object) this == mc.options.keyUse);
+                }
+                return false;
+            }
+        }
         return original && !this.shouldSuppressKey();
     }
 

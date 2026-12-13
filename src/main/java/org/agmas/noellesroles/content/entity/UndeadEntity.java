@@ -83,6 +83,7 @@ public class UndeadEntity extends PathfinderMob implements IsTargetObject {
             UndeadEntity.class, EntityDataSerializers.INT);
 
     public static final int DEFAULT_LIFETIME = 90 * 20;
+    public static final int LORD_SHOT_COOLDOWN_TICKS = 5 * 20;
     private static final int WARNING_FADE_TICKS = 30 * 20;
     private static final int WARNING_FLICKER_TICKS = 10 * 20;
     private static final double PERCEPTION_RANGE = 40.0D;
@@ -531,25 +532,32 @@ public class UndeadEntity extends PathfinderMob implements IsTargetObject {
      * 被任意枪械命中：直接摧毁该亡灵（任意持枪玩家均可击杀）。
      * 由各射击入口（{@code GunShootPayload}、狙击枪、强盗左轮等）调用，绕过常规伤害免疫。
      *
-     * @return 是否确实摧毁了一只亡灵；调用方据此判断这一枪该不该让枪械进入冷却
+     * @return 是否确实摧毁了一只亡灵
      */
     public boolean shotByGun(ServerPlayer shooter) {
-        if (level() instanceof ServerLevel serverLevel) {
-            serverLevel.playSound(null, blockPosition(), SoundEvents.ZOMBIE_DEATH,
-                    SoundSource.HOSTILE, 1.0f, 0.7f);
-            disappear(serverLevel, false);
-            return true;
+        if (!isRemoved() && level() instanceof ServerLevel serverLevel) {
+            if (isLordSummoned()) {
+                shooter.getCooldowns().addCooldown(shooter.getMainHandItem().getItem(), LORD_SHOT_COOLDOWN_TICKS);
+            }
+            return destroyByGun(serverLevel);
         }
         return false;
     }
 
+    /** 自定义枪械使用独立冷却键，由射击流程在该发结算完毕后写入。 */
+    public boolean shotByCustomGun() {
+        return !isRemoved() && level() instanceof ServerLevel serverLevel && destroyByGun(serverLevel);
+    }
+
+    private boolean destroyByGun(ServerLevel serverLevel) {
+        serverLevel.playSound(null, blockPosition(), SoundEvents.ZOMBIE_DEATH,
+                SoundSource.HOSTILE, 1.0f, 0.7f);
+        disappear(serverLevel, false);
+        return true;
+    }
+
     /**
      * 枪械命中亡灵的统一入口：目标在射程内时直接摧毁。
-     *
-     * <p>
-     * 亡灵不是「打中人」，被枪械打掉不消耗枪械冷却，因此各射击入口都用本方法的返回值
-     * 决定是否跳过冷却写入，避免出现「打掉亡灵反而要等冷却」的荒唐手感。
-     * </p>
      *
      * @return 是否打掉了一只亡灵
      */
@@ -578,11 +586,7 @@ public class UndeadEntity extends PathfinderMob implements IsTargetObject {
     /** 服务端通用命中结算：命中即被枪械摧毁，调用方跳过默认的玩家击杀逻辑。 */
     @Override
     public boolean onWeaponHit(Player attacker, HitType type) {
-        if (attacker instanceof ServerPlayer shooter) {
-            shotByGun(shooter);
-            return true;
-        }
-        return false;
+        return type.isRanged() && attacker instanceof ServerPlayer shooter && shotByGun(shooter);
     }
 
     @Override

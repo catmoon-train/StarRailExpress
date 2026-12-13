@@ -26,6 +26,8 @@ public final class SouthernCockroachVisualState {
     }
 
     public interface Accessor {
+        org.joml.Vector3f southernCockroach$offset();
+        void southernCockroach$setOffset(org.joml.Vector3f offset);
         boolean southernCockroach$isRoleEnabled();
         boolean southernCockroach$isSkillAttached();
         void southernCockroach$setRoleEnabled(boolean enabled);

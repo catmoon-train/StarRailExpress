@@ -307,16 +307,20 @@ public final class BiohazardCrisisDirector {
         }
     }
 
+    public boolean hasClaimedAirdrop(UUID player) {
+        return airdropClaimed.contains(player);
+    }
+
     public List<BiohazardPayloads.ZoneEntry> collectZoneMarkers(ServerLevel level) {
         long now = level.getGameTime();
         List<BiohazardPayloads.ZoneEntry> zones = new ArrayList<>();
         for (Vec3 spot : airdropSpots) {
             zones.add(new BiohazardPayloads.ZoneEntry(BiohazardPayloads.ZoneEntry.KIND_AIRDROP,
-                    (float) spot.x, (float) spot.y, (float) spot.z, 2.0F));
+                    (float) spot.x, (float) spot.y, (float) spot.z, 2.3F));
         }
         for (Vec3 spot : sporeSpots) {
             zones.add(new BiohazardPayloads.ZoneEntry(BiohazardPayloads.ZoneEntry.KIND_SPORE,
-                    (float) spot.x, (float) spot.y, (float) spot.z, 2.0F));
+                    (float) spot.x, (float) spot.y, (float) spot.z, 2.3F));
         }
         byte toxicKind = now < toxicActiveTick ? BiohazardPayloads.ZoneEntry.KIND_TOXIC_WARN : BiohazardPayloads.ZoneEntry.KIND_TOXIC_ACTIVE;
         for (Vec3 center : toxicCenters) {
@@ -325,7 +329,7 @@ public final class BiohazardCrisisDirector {
         }
         for (Vec3 cache : fieldCaches) {
             zones.add(new BiohazardPayloads.ZoneEntry(BiohazardPayloads.ZoneEntry.KIND_SUPPLY_CACHE,
-                    (float) cache.x, (float) cache.y, (float) cache.z, 1.8F));
+                    (float) cache.x, (float) cache.y, (float) cache.z, 1.9F));
         }
         return zones;
     }

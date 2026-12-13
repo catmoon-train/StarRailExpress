@@ -15,10 +15,12 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.game.roles.SmallRoleJump;
 import org.agmas.noellesroles.role.vigilante.OdmScoutPhysics;
 import org.agmas.noellesroles.role.vigilante.OdmScoutRole;
 
@@ -31,6 +33,7 @@ public class OdmScoutRoleData extends SimpleRoleData {
     public static final ResourceLocation SCALE_ID = Noellesroles.id("odm_scout_scale");
 
     public boolean miniMode;
+    private final SmallRoleJump mapJump = new SmallRoleJump();
     public int transformTicks;
     public boolean transformToMini;
     public boolean psychoActive;
@@ -65,12 +68,15 @@ public class OdmScoutRoleData extends SimpleRoleData {
     private int syncThrottleTick;
     private boolean appliedNoGravity;
     private long lastAirHopGameTime = -100L;
+    private long lastGroundTakeoffTime = -100L;
     private long bladeCooldownUntil;
     private long bladeDanceCooldownUntil;
     private long psychoSwingCooldownUntil;
-    private long psychoComboResetAt;
     private final Map<UUID, Long> bumpCooldowns = new HashMap<>();
-
+    private long psychoComboResetAt;
+    /** 小型模式剩余时间（tick）。 */
+    public int miniModeTicks;
+    public boolean autoTransform;
     public OdmScoutRoleData(RoleDataContext context) {
         super(context);
     }
@@ -86,7 +92,8 @@ public class OdmScoutRoleData extends SimpleRoleData {
         if (!(player instanceof ServerPlayer sp)) {
             return;
         }
-        miniMode = false;
+        miniModeTicks = 0;
+        autoTransform = false;
         transformTicks = 0;
         transformToMini = false;
         psychoActive = false;
@@ -150,6 +157,15 @@ public class OdmScoutRoleData extends SimpleRoleData {
     }
 
     @Override
+    public void clientTick() {
+        if (miniMode && !psychoActive && transformTicks == 0 && miniModeTicks > 0
+                && SREGameWorldComponent.KEY.get(player.level()).getGameStatus() == SREGameWorldComponent.GameStatus.ACTIVE
+                && GameUtils.isPlayerAliveAndSurvival(player)) {
+            miniModeTicks--;
+        }
+    }
+
+    @Override
     public void serverTick() {
         if (!(player instanceof ServerPlayer sp)) {
             return;
@@ -203,6 +219,10 @@ public class OdmScoutRoleData extends SimpleRoleData {
                 return;
             }
         } else if (miniMode) {
+            if (miniModeTicks > 0 && --miniModeTicks == 0) {
+                beginAutoNormalTransform(sp, this);
+                return;
+            }
             ensureMiniScale(sp);
             pushAwayOverlappingPlayers(sp, now);
         } else {
@@ -341,7 +361,14 @@ public class OdmScoutRoleData extends SimpleRoleData {
         }
         this.transformToMini = toMini;
         this.transformTicks = OdmScoutPhysics.TRANSFORM_TICKS;
+        mapJump.restore(sp);
         sync();
+    }
+
+    /** 计时结束后自动开始恢复正常体型。 */
+    public static void beginAutoNormalTransform(ServerPlayer player, OdmScoutRoleData data) {
+        data.autoTransform = true;
+        data.beginTransform(player, false);
     }
 
     public void startGrapple(ServerPlayer sp, Vec3 left, Vec3 right) {
@@ -378,6 +405,19 @@ public class OdmScoutRoleData extends SimpleRoleData {
         }
     }
 
+    public boolean tryGroundTakeoff(Player player) {
+        if (infiniteGasTicks <= 0 && gas < OdmScoutPhysics.GROUND_TAKEOFF_GAS_COST) return false;
+        lastGroundTakeoffTime = player.level().getGameTime();
+        if (infiniteGasTicks <= 0) gas -= OdmScoutPhysics.GROUND_TAKEOFF_GAS_COST;
+        if (player instanceof ServerPlayer) sync();
+        return true;
+    }
+
+    public boolean justTookOff(Player player) {
+        long elapsed = player.level().getGameTime() - lastGroundTakeoffTime;
+        return elapsed >= 0 && elapsed <= 1;
+    }
+
     public void handleClientInput(ServerPlayer sp, boolean detach, boolean boostHold, boolean airHop) {
         if (!OdmScoutRole.canUseOdmGear(sp)) {
             if (grappling) {
@@ -395,7 +435,7 @@ public class OdmScoutRoleData extends SimpleRoleData {
         } else {
             this.boostHolding = grappling && boostHold;
         }
-        if (airHop && !grappling && !sp.onGround()) {
+        if (airHop && !grappling && !sp.onGround() && !justTookOff(sp)) {
             long now = sp.level().getGameTime();
             if (now - lastAirHopGameTime >= 10L
                     && (infiniteGasTicks > 0 || gas >= OdmScoutPhysics.AIR_HOP_GAS_COST)) {
@@ -530,6 +570,7 @@ public class OdmScoutRoleData extends SimpleRoleData {
     }
 
     public void ensureMiniScale(ServerPlayer sp) {
+        mapJump.enable(sp);
         var scale = sp.getAttribute(Attributes.SCALE);
         if (scale == null) {
             return;
@@ -556,6 +597,7 @@ public class OdmScoutRoleData extends SimpleRoleData {
     }
 
     public void removeScale(ServerPlayer sp) {
+        mapJump.restore(sp);
         var scale = sp.getAttribute(Attributes.SCALE);
         if (scale != null && scale.getModifier(SCALE_ID) != null) {
             scale.removeModifier(SCALE_ID);
@@ -566,6 +608,8 @@ public class OdmScoutRoleData extends SimpleRoleData {
     @Override
     public void writeToSyncNbt(CompoundTag tag, HolderLookup.Provider provider) {
         tag.putBoolean("mini", miniMode);
+        tag.putInt("miniTicks", miniModeTicks);
+        tag.putBoolean("autoTransform", autoTransform);
         tag.putInt("tfTicks", transformTicks);
         tag.putBoolean("tfToMini", transformToMini);
         tag.putBoolean("psycho", psychoActive);
@@ -591,6 +635,8 @@ public class OdmScoutRoleData extends SimpleRoleData {
     @Override
     public void readFromSyncNbt(CompoundTag tag, HolderLookup.Provider provider) {
         miniMode = tag.getBoolean("mini");
+        miniModeTicks = tag.getInt("miniTicks");
+        autoTransform = tag.getBoolean("autoTransform");
         transformTicks = tag.getInt("tfTicks");
         transformToMini = tag.getBoolean("tfToMini");
         psychoActive = tag.getBoolean("psycho");

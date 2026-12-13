@@ -29,6 +29,7 @@ import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.content.block_entity.DevilRouletteTableEntity;
 import org.agmas.noellesroles.game.command_block.CommandBlockThrownEntity;
 import org.agmas.noellesroles.content.entity.*;
+import org.agmas.noellesroles.game.modes.biohazard.content.BioShockGrenadeEntity;
 
 public class ModEntities {
     public static final EntityType<Error404PuppetEntity> ERROR404_PUPPET = Registry.register(
@@ -93,6 +94,12 @@ public class ModEntities {
                     .trackRangeBlocks(4)
                     .trackedUpdateRate(10)
                     .build());
+
+    public static final EntityType<BioShockGrenadeEntity> BIO_SHOCK_GRENADE = Registry.register(
+            BuiltInRegistries.ENTITY_TYPE, Noellesroles.id("bio_shock_grenade"),
+            EntityType.Builder.<BioShockGrenadeEntity>of(BioShockGrenadeEntity::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(1)
+                    .noSave().noSummon().build("bio_shock_grenade"));
 
     /** 鸟兽兽专属燃烧弹实体，使用更快的燃烧击杀计时。 */
     @SuppressWarnings("deprecation")

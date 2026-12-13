@@ -144,6 +144,9 @@ public final class BiohazardClientState {
                 return;
             }
             localLastFireClientMs = now;
+            if (player.isSprinting()) {
+                player.setSprinting(false);
+            }
             ClientPlayNetworking.send(new BiohazardPayloads.BioGunActionC2SPayload(
                     ads ? BiohazardPayloads.BioGunActionC2SPayload.ACTION_FIRE_ADS : BiohazardPayloads.BioGunActionC2SPayload.ACTION_FIRE,
                     player.getYRot(), player.getXRot()));
@@ -153,7 +156,7 @@ public final class BiohazardClientState {
             ItemStack main = player.getMainHandItem();
             if (!spec.hasInfiniteClip() && main.getItem() instanceof BioGunItem bg && bg.spec() == spec) {
                 int ammoAfter = BioGunItem.getAmmo(main, spec) - 1;
-                if (ammoAfter > 0 && ammoAfter <= Math.max(2, spec.magSize / 4)) {
+                if (ammoAfter == Math.max(2, spec.magSize / 4) || ammoAfter == 1) {
                     BioGunAudioClient.playLowAmmoTick();
                 }
             }
@@ -295,7 +298,7 @@ public final class BiohazardClientState {
         Entity e = mc.level.getEntity(pkt.playerId());
         if (e != null) {
             BioGunClientAnimState.onReload(e.getUUID(), spec, pkt.reloadTicks());
-            BioGunAudioClient.playReload(spec, e.position(), false);
+            BioGunAudioClient.playReload(spec, e.position(), false, e == mc.player);
         }
     }
 

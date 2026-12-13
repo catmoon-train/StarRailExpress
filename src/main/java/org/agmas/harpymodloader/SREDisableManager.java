@@ -29,10 +29,14 @@ import org.agmas.harpymodloader.config.HarpyModLoaderConfig;
 import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.client.utils.RoleDisabledUtilsForClient;
 
+import org.agmas.noellesroles.utils.TestRoleHelper;
 import java.util.Set;
 
 public class SREDisableManager {
     public static HarpyModLoaderConfig config = HarpyModLoaderConfig.instance();
+
+    /** 运行期临时放行测试中职业，不写入配置文件。 */
+    public static volatile boolean testRolesTemporarilyEnabled = false;
 
     /** 地图禁用的职业 ID；组件或设置缺失时返回空集合。 */
     private static Set<String> areaDisabledRoles(AreasWorldComponent areas) {
@@ -49,6 +53,8 @@ public class SREDisableManager {
     }
 
     public static boolean isRoleDisabled(SRERole role) {
+        if (role != null && testRolesTemporarilyEnabled && TestRoleHelper.isTestRole(role))
+            return false;
         if (role == null)
             return true;
         if (FabricLoader.getInstance().getEnvironmentType().equals(EnvType.CLIENT)) {

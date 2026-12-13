@@ -88,7 +88,7 @@ class ScattererRulesTest {
     }
 
     @Test void shadowSpeedReducedAndAnimalHitboxesMatch() {
-        assertEquals(0.35, ScattererMotion.SHADOW_SPEED, 1e-6);
+        assertEquals(0.2975, ScattererMotion.SHADOW_SPEED, 1e-6);
         assertEquals(0.40F, ScattererMotion.width(1), 1e-6);
         assertEquals(0.30F, ScattererMotion.height(1), 1e-6);
         assertEquals(0.40F, ScattererMotion.width(3), 1e-6);

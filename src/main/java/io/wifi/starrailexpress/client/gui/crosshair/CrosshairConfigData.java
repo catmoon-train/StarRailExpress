@@ -74,16 +74,16 @@ public final class CrosshairConfigData {
     public boolean dynamicExpand = true;
     public boolean sprintFade = true;
     public boolean showHitmarker = true;
-    public boolean showAttackIndicator = true;
+    public boolean showAttackIndicator = false;
     public boolean dynamicColorTint = false;
     public boolean pixelAutoOutline = false;
 
     public ParametricShape parametricShape = ParametricShape.TACTICAL_CROSS;
     public boolean centerDot = false;
     public int dotSize = 1;
-    public int armLength = 3;
+    public int armLength = 2;
     public int armThickness = 1;
-    public int centerGap = 2;
+    public int centerGap = 1;
     public boolean outline = false;
     public int outlineAlpha = 0;
     public int primaryColor = 0xFFFFFFFF;
@@ -150,16 +150,16 @@ public final class CrosshairConfigData {
         this.dynamicExpand = true;
         this.sprintFade = true;
         this.showHitmarker = true;
-        this.showAttackIndicator = true;
+        this.showAttackIndicator = false;
         this.dynamicColorTint = false;
         this.pixelAutoOutline = false;
 
         this.parametricShape = ParametricShape.TACTICAL_CROSS;
         this.centerDot = false;
         this.dotSize = 1;
-        this.armLength = 3;
+        this.armLength = 2;
         this.armThickness = 1;
-        this.centerGap = 2;
+        this.centerGap = 1;
         this.outline = false;
         this.outlineAlpha = 0;
         this.primaryColor = 0xFFFFFFFF;

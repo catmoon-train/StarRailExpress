@@ -262,13 +262,12 @@ public class ImmersiveFilterShader {
                     if (strength <= 0.01F) {
                         return false;
                     }
-                    totalTime += 0.016f;
+                    float seconds = (player.tickCount + mc.getTimer().getGameTimeDeltaPartialTick(false)) / 20F;
                     var effect = pass.getEffect();
                     if (effect == null) return false;
                     setUniform(effect, "Strength", strength);
-                    setUniform(effect, "Time", totalTime);
-                    setUniform(effect, "EffectTime", totalTime);
-                    setUniform(effect, "Darkness", 0.0f);
+                    setUniform(effect, "Time", seconds);
+                    setUniform(effect, "Memory", org.agmas.noellesroles.client.dream.TrueDreamClient.getMemoryTint());
                     return true;
                 }));
     }

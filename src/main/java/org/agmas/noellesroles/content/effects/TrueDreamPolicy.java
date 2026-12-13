@@ -21,9 +21,9 @@ public final class TrueDreamPolicy {
     public static final int ABYSS_PHASE_TICKS = 85;
     public static final int REBROADCAST_INTERVAL_TICKS = 40;
 
-    public static final int STIMULUS_MILD_REDUCTION_TICKS = 200;
-    public static final int STIMULUS_SEVERE_REDUCTION_TICKS = 440;
-    public static final int FLAW_FOUND_REDUCTION_TICKS = 640;
+    public static final int STIMULUS_MILD_REDUCTION_TICKS = 0;
+    public static final int STIMULUS_SEVERE_REDUCTION_TICKS = 3 * 20;
+    public static final int FLAW_FOUND_REDUCTION_TICKS = 12 * 20;
 
     public static final int DREAMER_MODIFIER_CHANCE = 500;
     public static final float SLUMBER_CHANCE = 0.60F;

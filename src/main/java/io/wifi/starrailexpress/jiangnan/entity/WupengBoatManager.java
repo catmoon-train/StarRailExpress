@@ -37,7 +37,9 @@ public final class WupengBoatManager {
         }
 
         BlockPos origin = resolveOrigin(level, areas);
-        List<List<JiangnanWaterwaySpec.RoutePoint>> routes = JiangnanWaterwaySpec.buildClosedBoatRoutes();
+        AABB play = areas.getPlayArea();
+        int width = play == null ? JiangnanWaterwaySpec.WIDTH : JiangnanWaterwaySpec.layoutWidth(play.getXsize());
+        List<List<JiangnanWaterwaySpec.RoutePoint>> routes = JiangnanWaterwaySpec.buildClosedBoatRoutes(width);
         for (List<JiangnanWaterwaySpec.RoutePoint> route : routes) {
             if (route.isEmpty()) {
                 continue;

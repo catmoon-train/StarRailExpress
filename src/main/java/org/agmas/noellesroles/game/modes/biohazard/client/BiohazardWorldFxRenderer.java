@@ -171,6 +171,21 @@ public final class BiohazardWorldFxRenderer {
         Vec3 camPos = ctx.camera().getPosition();
         long now = System.currentTimeMillis();
 
+        // 先提交不透明箱体，再获取光效缓冲，避免切换渲染层后复用已结束的缓冲。
+        for (var zone : BiohazardClientState.zoneMarkers()) {
+            boolean airdrop = zone.kind() == BiohazardPayloads.ZoneEntry.KIND_AIRDROP;
+            if (!airdrop && zone.kind() != BiohazardPayloads.ZoneEntry.KIND_SUPPLY_CACHE) continue;
+            if (camPos.distanceToSqr(zone.x(), zone.y(), zone.z()) > 48 * 48) continue;
+            var pos = net.minecraft.core.BlockPos.containing(zone.x(), zone.y(), zone.z());
+            if (!mc.level.hasChunkAt(pos)) continue;
+            int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(mc.level, pos);
+            ps.pushPose();
+            ps.translate(zone.x() - camPos.x, zone.y() - camPos.y, zone.z() - camPos.z);
+            if (airdrop) ps.scale(1.25F, 1.45F, 1.25F);
+            BioGun3DRenderer.drawSupplyCase(ps, consumers, light, airdrop);
+            ps.popPose();
+        }
+
         VertexConsumer glowVc = consumers.getBuffer(RenderType.lightning());
         ps.pushPose();
         ps.translate(-camPos.x, -camPos.y, -camPos.z);
@@ -178,17 +193,17 @@ public final class BiohazardWorldFxRenderer {
 
         // 1) 区域与危机信标（双层旋转环 + 悬空棱晶全息标）
         float spin = (now % 4000L) / 4000.0F * (float) (Math.PI * 2.0D);
-        float bob = Mth.sin(now * 0.005F) * 0.18F;
+        float bob = Mth.sin((now % 2000L) * Mth.TWO_PI / 2000.0F) * 0.085F;
         for (BiohazardPayloads.ZoneEntry z : BiohazardClientState.zoneMarkers()) {
             switch (z.kind()) {
                 case BiohazardPayloads.ZoneEntry.KIND_AIRDROP -> {
-                    drawBeacon(glowVc, mat, z.x(), z.y(), z.z(), 0.28F, 12.0F, 90, 210, 255, 130);
-                    drawArcRing(glowVc, mat, z.x(), z.y() + 0.16F, z.z(), 1.65F, spin, 90, 220, 255, 200);
-                    drawDiamondHolo(glowVc, mat, z.x(), z.y() + 1.85F + bob, z.z(), 0.26F, spin, 110, 235, 255, 220);
+                    drawBeacon(glowVc, mat, z.x(), z.y() + 0.92F, z.z(), 0.09F, 5.0F, 90, 210, 255, 85);
+                    drawArcRing(glowVc, mat, z.x(), z.y() + 0.04F, z.z(), z.radius(), spin, 90, 220, 255, 175);
+                    drawDiamondHolo(glowVc, mat, z.x(), z.y() + 1.43F + bob, z.z(), 0.18F, spin, 110, 235, 255, 220);
                 }
                 case BiohazardPayloads.ZoneEntry.KIND_SPORE -> {
                     drawBeacon(glowVc, mat, z.x(), z.y(), z.z(), 0.34F, 12.0F, 225, 55, 85, 145);
-                    drawArcRing(glowVc, mat, z.x(), z.y() + 0.16F, z.z(), 1.65F, -spin, 240, 70, 105, 200);
+                    drawArcRing(glowVc, mat, z.x(), z.y() + 0.04F, z.z(), z.radius(), -spin, 240, 70, 105, 180);
                     drawDiamondHolo(glowVc, mat, z.x(), z.y() + 1.85F + bob, z.z(), 0.28F, -spin, 245, 85, 120, 220);
                 }
                 case BiohazardPayloads.ZoneEntry.KIND_TOXIC_WARN ->
@@ -196,10 +211,8 @@ public final class BiohazardWorldFxRenderer {
                 case BiohazardPayloads.ZoneEntry.KIND_TOXIC_ACTIVE ->
                         drawRing(glowVc, mat, z.x(), z.y() + 0.15F, z.z(), z.radius(), 110, 245, 75, 195);
                 case BiohazardPayloads.ZoneEntry.KIND_SUPPLY_CACHE -> {
-                    drawRing(glowVc, mat, z.x(), z.y() + 0.14F, z.z(), 1.35F, 78, 225, 185, 195);
-                    drawArcRing(glowVc, mat, z.x(), z.y() + 0.24F, z.z(), 1.05F, spin * 1.4F, 245, 215, 95, 200);
-                    drawBeacon(glowVc, mat, z.x(), z.y(), z.z(), 0.16F, 3.6F, 245, 215, 95, 145);
-                    drawDiamondHolo(glowVc, mat, z.x(), z.y() + 1.25F + bob * 0.7F, z.z(), 0.19F, spin, 250, 225, 115, 225);
+                    drawArcRing(glowVc, mat, z.x(), z.y() + 0.04F, z.z(), z.radius(), spin, 245, 215, 95, 155);
+                    drawDiamondHolo(glowVc, mat, z.x(), z.y() + 1.02F + bob, z.z(), 0.14F, spin, 250, 225, 115, 215);
                 }
                 default -> {}
             }
@@ -249,7 +262,8 @@ public final class BiohazardWorldFxRenderer {
                 default -> null;
             };
             if (key == null) continue;
-            double dist = Math.sqrt(camPos.distanceToSqr(z.x(), z.y(), z.z()));
+            Vec3 origin = mc.player == null ? camPos : mc.player.position();
+            double dist = Math.sqrt(origin.distanceToSqr(z.x(), z.y(), z.z()));
             if (dist > 48.0D || dist < 1.5D) continue;
             int col = switch (z.kind()) {
                 case BiohazardPayloads.ZoneEntry.KIND_AIRDROP -> 0xFF66E3FF;
@@ -257,9 +271,13 @@ public final class BiohazardWorldFxRenderer {
                 case BiohazardPayloads.ZoneEntry.KIND_SUPPLY_CACHE -> 0xFFFFD166;
                 default -> 0xFF8CE99A;
             };
-            float yOff = z.kind() == BiohazardPayloads.ZoneEntry.KIND_SUPPLY_CACHE ? 1.85F : 2.55F;
+            float yOff = switch (z.kind()) {
+                case BiohazardPayloads.ZoneEntry.KIND_SUPPLY_CACHE -> 1.45F;
+                case BiohazardPayloads.ZoneEntry.KIND_AIRDROP -> 1.95F;
+                default -> 2.55F;
+            };
             ps.pushPose();
-            ps.translate(z.x() - camPos.x, z.y() + yOff + bob - camPos.y, z.z() - camPos.z);
+            ps.translate(z.x() - camPos.x, z.y() + yOff - camPos.y, z.z() - camPos.z);
             ps.mulPose(ctx.camera().rotation());
             float s = (float) (-0.020D * Math.max(1.0D, dist * 0.085D));
             ps.scale(s, s, s);

@@ -108,6 +108,7 @@ public class OtherRolesHudRegister {
         ZhangAngelHud.register();
         ChinoHeadRideHud.register();
         SilverWingHud.register();
+        SouthernCockroachHud.register();
         AsatyaHud.register();
         PoolerHud.register();
         StarGathererHud.register();

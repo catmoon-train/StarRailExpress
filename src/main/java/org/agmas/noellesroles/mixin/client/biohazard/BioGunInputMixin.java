@@ -61,13 +61,17 @@ public class BioGunInputMixin {
         if (!(p.getMainHandItem().getItem() instanceof BioGunItem gunItem)) {
             return;
         }
+        if (BioGunClientAnimState.adsPressConsumed()) {
+            ci.cancel();
+            return;
+        }
         if (!BioGunClientAnimState.isLocalAdsHeld() && this.hitResult instanceof BlockHitResult bhr) {
             Block b = p.level().getBlockState(bhr.getBlockPos()).getBlock();
             if (b instanceof SmallDoorBlock || b instanceof LockableButtonBlock || b instanceof ButtonBlock) {
                 return;
             }
         }
-        BioGunClientAnimState.setLocalAdsHeld(true, gunItem.spec());
+        BioGunClientAnimState.pressAds(gunItem.spec(), p.getInventory().selected);
         ci.cancel();
     }
 }

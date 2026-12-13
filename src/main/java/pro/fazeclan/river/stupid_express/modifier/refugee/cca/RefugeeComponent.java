@@ -63,6 +63,7 @@ import org.agmas.noellesroles.role_data.neutral.MonokumaRoleData;
 import org.agmas.noellesroles.game.moment.MomentManager;
 import org.agmas.noellesroles.game.moment.MomentType;
 import org.agmas.noellesroles.role_data.neutral.AmonRoleData;
+import org.agmas.noellesroles.role_data.neutral.CockroachRoleData;
 import org.agmas.noellesroles.api.time.TimeRewind;
 import org.agmas.noellesroles.api.time.TimeRewindAreaResult;
 import org.agmas.noellesroles.api.time.TimeRewindAreaSnapshot;
@@ -361,6 +362,11 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
         List<ServerPlayer> players = serverLevel.getServer().getPlayerList().getPlayers();
         players_stats.clear();
         playerTimeRewindSnapshots.clear();
+        // 先清理附着和宿主减速，避免玩家遍历顺序影响回溯快照。
+        for (ServerPlayer player : players) {
+            var cockroach = RoleData.getNullable(CockroachRoleData.class, player);
+            if (cockroach != null) cockroach.pounce.clear(player);
+        }
         suspendedAmons.clear();
         for (var player : players) {
             boolean isAlive = GameUtils.isPlayerAliveAndSurvival(player);
@@ -409,6 +415,10 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
                     .suspendForRefugee(player);
             org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole
                     .suspendForRefugee(player);
+            var cockroach = RoleData.getNullable(CockroachRoleData.class, player);
+            if (cockroach != null && players_stats.containsKey(player.getUUID())) {
+                cockroach.suspendForRefugee(player);
+            }
         }
         SREGameWorldComponent.KEY.get(level).sync();
     }

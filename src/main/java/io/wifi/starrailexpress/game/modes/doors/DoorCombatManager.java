@@ -42,7 +42,8 @@ public final class DoorCombatManager {
         AllowPlayerPunching.EVENT.register(player -> {
             SREGameWorldComponent game = SREGameWorldComponent.KEY.maybeGet(player.level()).orElse(null);
             if (game == null || !game.isRunning() || !(game.getGameMode() instanceof SREDoorGameMode doorMode)) {
-                return true;
+                // 这是放行事件，返回 true 会绕过其他模式的默认近战限制。
+                return false;
             }
             if (DoorKillerRoles.isDoorKiller(game.getRole(player))) {
                 return doorMode.getKillerDirector().isManifested(player.getUUID());

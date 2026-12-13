@@ -41,28 +41,35 @@ public final class SreVisualInspectorBuilder {
     }
 
     private record SectionRow(String id, String title) implements Row {
+        private SectionRow {
+            if (id.startsWith("role_")) title = translate("section." + id, title);
+        }
         @Override public String searchText() { return title; }
         @Override public int height() { return 22; }
     }
 
     private record BoolRow(String section, String label, String key, BooleanSupplier get, Consumer<Boolean> set) implements Row {
+        private BoolRow { label = fieldLabel(section, key, label); }
         @Override public String searchText() { return section + " " + label + " " + key; }
         @Override public int height() { return 20; }
     }
 
     private record TriBoolRow(String section, String label, String key, Supplier<Boolean> get, Consumer<Boolean> set) implements Row {
+        private TriBoolRow { label = fieldLabel(section, key, label); }
         @Override public String searchText() { return section + " " + label + " " + key; }
         @Override public int height() { return 20; }
     }
 
     private record TextRow(String section, String label, String key, Supplier<String> get, Consumer<String> set,
                            SreFieldAutocompleteOverlay.Kind acKind) implements Row {
+        private TextRow { label = fieldLabel(section, key, label); }
         @Override public String searchText() { return section + " " + label + " " + key; }
         @Override public int height() { return 22; }
     }
 
     private record EnumRow(String section, String label, String key, Supplier<String> get, String[] options,
                            Consumer<String> set) implements Row {
+        private EnumRow { label = fieldLabel(section, key, label); }
         @Override public String searchText() { return section + " " + label + " " + key; }
         @Override public int height() { return 20; }
     }
@@ -73,8 +80,11 @@ public final class SreVisualInspectorBuilder {
         @Override public int height() { return 20; }
     }
 
-    private record ActionRow(String section, String label, String btnLabel, Runnable action) implements Row {
-        @Override public String searchText() { return section + " " + label + " " + btnLabel; }
+    private record ActionRow(String section, String label, String btnLabel, Runnable action, String key) implements Row {
+        private ActionRow(String section, String label, String btnLabel, Runnable action) {
+            this(section, label, btnLabel, action, "");
+        }
+        @Override public String searchText() { return section + " " + label + " " + btnLabel + " " + key; }
         @Override public int height() { return 22; }
     }
 
@@ -105,6 +115,18 @@ public final class SreVisualInspectorBuilder {
     public SreVisualInspectorBuilder(Font font, HostCallbacks host) {
         this.font = font;
         this.host = host;
+    }
+
+    static String translate(String key, String fallback, Object... args) {
+        return Component.translatableWithFallback("sre.vscode_workbench." + key, fallback, args).getString();
+    }
+
+    static String roleFieldLabel(String key, String fallback) {
+        return translate("role.field." + key, fallback);
+    }
+
+    private static String fieldLabel(String section, String key, String fallback) {
+        return section.startsWith("role_") ? roleFieldLabel(key, fallback) : fallback;
     }
 
     public void attachEditBox(EditBox box) {
@@ -349,7 +371,8 @@ public final class SreVisualInspectorBuilder {
         out.add(new TextRow(s0, "Goals", "goals", () -> r.goals, v -> { r.goals = v; changed(); }, null));
         out.add(new TextRow(s0, "Description", "description", () -> r.description, v -> { r.description = v; changed(); }, null));
         out.add(new TextRow(s0, "Story (\\n multiline)", "story", () -> r.story, v -> { r.story = v; changed(); }, null));
-        out.add(new ActionRow(s0, "Multi-line Story Editor", "Edit Story", host::openRoleStoryEditor));
+        out.add(new ActionRow(s0, translate("role.story_editor", "Multi-line Story Editor"),
+                translate("action.edit_story", "Edit Story"), host::openRoleStoryEditor));
         out.add(intRow(s0, "Color R (0-255)", "colorR", () -> r.colorR, v -> { r.colorR = Mth.clamp(v, 0, 255); changed(); }));
         out.add(intRow(s0, "Color G (0-255)", "colorG", () -> r.colorG, v -> { r.colorG = Mth.clamp(v, 0, 255); changed(); }));
         out.add(intRow(s0, "Color B (0-255)", "colorB", () -> r.colorB, v -> { r.colorB = Mth.clamp(v, 0, 255); changed(); }));
@@ -359,7 +382,8 @@ public final class SreVisualInspectorBuilder {
         out.add(new TriBoolRow(s0, "Neutral For Killer", "setNeutralForKiller", () -> r.setNeutralForKiller, v -> { r.setNeutralForKiller = v; changed(); }));
         out.add(new TriBoolRow(s0, "Neutral For Innocent", "neutralForInnocent", () -> r.neutralForInnocent, v -> { r.neutralForInnocent = v; changed(); }));
         out.add(new EnumRow(s0, "Hidden Team", "hiddenTeam", () -> r.hiddenTeam, new String[]{"", "INNOCENT", "KILLER", "NEUTRAL"}, v -> { r.hiddenTeam = v; changed(); }));
-        out.add(new ActionRow(s0, "Classic Full Editor (Shop/Instinct)", "Open Classic Form", () -> host.openClassicRoleForm(r)));
+        out.add(new ActionRow(s0, translate("role.classic_editor", "Classic Full Editor (Shop/Instinct)"),
+                translate("action.open_classic", "Open Classic Form"), () -> host.openClassicRoleForm(r)));
 
         String sEco = "role_economy";
         out.add(new SectionRow(sEco, "Starting Coins & Economy / 开局金币与经济"));
@@ -503,7 +527,8 @@ public final class SreVisualInspectorBuilder {
     }
 
     private void addPassiveList(List<Row> out, String sec, List<CustomRoleData.PassiveModuleData> list) {
-        out.add(new ActionRow(sec, "Passive Modules (" + list.size() + ")", "+ Add Passive", () -> {
+        out.add(new ActionRow(sec, translate("role.passive_count", "Passive Modules (%s)", list.size()),
+                translate("action.add_passive", "+ Add Passive"), () -> {
             CustomRoleData.PassiveModuleData pm = new CustomRoleData.PassiveModuleData();
             pm.name = "passive_" + (list.size() + 1);
             pm.intervalTicks = 20;
@@ -514,7 +539,7 @@ public final class SreVisualInspectorBuilder {
         for (int i = 0; i < list.size(); i++) {
             final int idx = i;
             CustomRoleData.PassiveModuleData pm = list.get(i);
-            out.add(new ListItemRow(sec, "Passive #" + (i + 1) + " (name,ticks,alive,fn)", "passiveModules",
+            out.add(new ListItemRow(sec, translate("role.passive_entry", "Passive #%s (name,ticks,alive,fn)", i + 1), "passiveModules",
                     () -> idx < list.size()
                             ? list.get(idx).name + "," + list.get(idx).intervalTicks + ","
                                 + list.get(idx).requireAlive + "," + list.get(idx).functionId
@@ -531,16 +556,19 @@ public final class SreVisualInspectorBuilder {
                     },
                     () -> { if (idx < list.size()) { list.remove(idx); changed(); rebuild(); } },
                     SreFieldAutocompleteOverlay.Kind.FUNCTION_ID));
-            out.add(new ActionRow(sec, "  Passive #" + (i + 1) + " Cmds (" + pm.commands.size() + ")", "Open Pad",
+            out.add(new ActionRow(sec, translate("role.passive_commands", "Passive #%s Cmds (%s)", i + 1, pm.commands.size()),
+                    translate("action.open_pad", "Open Pad"),
                     () -> host.openCommandSlot("passive_" + (idx + 1), pm.commands)));
         }
     }
 
     private void addCommandList(List<Row> out, String sec, String label, String key, List<String> list) {
-        out.add(new ActionRow(sec, label + " (" + list.size() + ")", "Open Pad / +Add", () -> host.openCommandSlot(key, list)));
+        String displayLabel = fieldLabel(sec, key, label);
+        out.add(new ActionRow(sec, displayLabel + " (" + list.size() + ")",
+                translate("action.open_pad", "Open Pad"), () -> host.openCommandSlot(key, list), key));
         for (int i = 0; i < list.size(); i++) {
             final int idx = i;
-            out.add(new ListItemRow(sec, label + " #" + (i + 1), key,
+            out.add(new ListItemRow(sec, displayLabel + " #" + (i + 1), key,
                     () -> idx < list.size() ? list.get(idx) : "",
                     v -> { if (idx < list.size()) { list.set(idx, v); changed(); } },
                     () -> { if (idx < list.size()) { list.remove(idx); changed(); rebuild(); } },
@@ -550,14 +578,15 @@ public final class SreVisualInspectorBuilder {
 
     private void addStringList(List<Row> out, String sec, String label, String key, List<String> list,
                                SreFieldAutocompleteOverlay.Kind acKind) {
-        out.add(new ActionRow(sec, label + " (" + list.size() + ")", "+ Add", () -> {
+        String displayLabel = fieldLabel(sec, key, label);
+        out.add(new ActionRow(sec, displayLabel + " (" + list.size() + ")", translate("action.add", "+ Add"), () -> {
             list.add("");
             changed();
             rebuild();
-        }));
+        }, key));
         for (int i = 0; i < list.size(); i++) {
             final int idx = i;
-            out.add(new ListItemRow(sec, label + " #" + (i + 1), key,
+            out.add(new ListItemRow(sec, displayLabel + " #" + (i + 1), key,
                     () -> idx < list.size() ? list.get(idx) : "",
                     v -> { if (idx < list.size()) { list.set(idx, v); changed(); } },
                     () -> { if (idx < list.size()) { list.remove(idx); changed(); rebuild(); } },
@@ -661,7 +690,8 @@ public final class SreVisualInspectorBuilder {
                         g.fill(x + 14, curY + 8, x + 46, curY + 40, col);
                         g.renderOutline(x + 14, curY + 8, 32, 32, 0xFF454545);
                         String dp = (pr.role().sourcePack != null && pr.role().sourcePack.startsWith("datapack:")) ? " [DP]" : "";
-                        g.drawString(font, "Role: " + pr.role().englishId + dp, x + 56, curY + 10, 0xFFD4D4D4, false);
+                        g.drawString(font, translate("role.preview", "Role: %s", pr.role().englishId) + dp,
+                                x + 56, curY + 10, 0xFFD4D4D4, false);
                         g.drawString(font, "RGB(" + pr.role().colorR + "," + pr.role().colorG + "," + pr.role().colorB + ")",
                                 x + 56, curY + 24, 0xFF858585, false);
                     }
@@ -670,11 +700,11 @@ public final class SreVisualInspectorBuilder {
                     boolean val = br.get().getAsBoolean();
                     int bx = x + contentW - 58;
                     g.fill(bx, curY + 2, bx + 54, curY + rh - 2, val ? 0xFF2E6B3E : 0xFF3C3C3C);
-                    g.drawCenteredString(font, val ? "开启" : "关闭", bx + 27, curY + 6, 0xFFFFFFFF);
+                    g.drawCenteredString(font, toggleLabel(val), bx + 27, curY + 6, 0xFFFFFFFF);
                 } else if (row instanceof TriBoolRow tb) {
                     drawLabelAndBox(g, tb.label(), curY, contentW);
                     Boolean val = tb.get().get();
-                    String txt = val == null ? "默认" : (val ? "开启" : "关闭");
+                    String txt = val == null ? translate("value.default", "Default") : toggleLabel(val);
                     int bg = val == null ? 0xFF3C3C3C : (val ? 0xFF2E6B3E : 0xFF7A2D2D);
                     int bx = x + contentW - 64;
                     g.fill(bx, curY + 2, bx + 60, curY + rh - 2, bg);
@@ -684,7 +714,8 @@ public final class SreVisualInspectorBuilder {
                     int bx = x + Math.max(100, contentW / 2);
                     int bw = Math.max(60, x + contentW - bx - 4);
                     g.fill(bx, curY + 2, bx + bw, curY + rh - 2, 0xFF0E639C);
-                    g.drawString(font, font.plainSubstrByWidth(er.get().get(), bw - 8), bx + 4, curY + 6, 0xFFFFFFFF, false);
+                    String displayValue = enumLabel(er, er.get().get());
+                    g.drawString(font, font.plainSubstrByWidth(displayValue, bw - 8), bx + 4, curY + 6, 0xFFFFFFFF, false);
                 } else if (row instanceof ActionRow ar) {
                     drawLabelAndBox(g, ar.label(), curY, contentW);
                     int bw = Math.max(70, font.width(ar.btnLabel()) + 14);
@@ -745,6 +776,17 @@ public final class SreVisualInspectorBuilder {
         if (autocomplete.isVisible() && activeBox != null && activeBox.visible) {
             autocomplete.render(g, font, activeBox.getX(), activeBox.getY() + activeBox.getHeight() + 2, screenW, screenH);
         }
+    }
+
+    private static String toggleLabel(boolean value) {
+        return value ? translate("value.on", "On") : translate("value.off", "Off");
+    }
+
+    private static String enumLabel(EnumRow row, String value) {
+        if (value == null) return "";
+        if (!row.section().startsWith("role_") || !Arrays.asList(row.options()).contains(value)) return value;
+        return value.isEmpty() ? translate("value.default", "Default")
+                : translate("role.option." + row.key() + "." + value.toLowerCase(Locale.ROOT), value);
     }
 
     private void drawLabelAndBox(GuiGraphics g, String label, int curY, int contentW) {

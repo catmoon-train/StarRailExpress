@@ -58,6 +58,11 @@ public final class MuffledHearingClientHandle {
     public static volatile boolean active;
     private static volatile int level;
     private static volatile float cinematicLowPass;
+    private static volatile float dreamLowPass;
+
+    public static void clearDreamFilter() {
+        dreamLowPass = 0.0F;
+    }
     private static volatile int lowPassFilter;
     private static volatile int reverbSlot;
     private static volatile int reverbEffect;
@@ -79,7 +84,7 @@ public final class MuffledHearingClientHandle {
     }
 
     public static boolean isFilteringActive() {
-        return active || cinematicLowPass > 0.01f;
+        return active || Math.max(cinematicLowPass, dreamLowPass) > 0.01f;
     }
 
     /** 在 Minecraft 的音频线程中为一个 OpenAL 声源应用或移除滤波器。 */
@@ -90,7 +95,7 @@ public final class MuffledHearingClientHandle {
     /** 按通道状态同步滤波器，仅在先前由本模组写入时清除，避免覆盖 Sound Physics Remastered 的通道滤镜。 */
     public static int syncSource(int source, boolean hadDirectFilter, boolean hadReverbSend) {
         if (!active) {
-            float muffle = cinematicLowPass;
+            float muffle = Math.max(cinematicLowPass, dreamLowPass);
             int mask = 0;
             if (muffle > 0.01f) {
                 int filter = getOrCreateFilter();
@@ -182,6 +187,7 @@ public final class MuffledHearingClientHandle {
         reverbSlot = 0;
         reverbEffect = 0;
         cinematicLowPass = 0.0f;
+        clearDreamFilter();
         efxUnavailable = false;
     }
 
@@ -330,6 +336,7 @@ public final class MuffledHearingClientHandle {
         level = newLevel;
         if (active) {
             cinematicLowPass = 0.0f;
+            clearDreamFilter();
             // Same mechanism as Wind Yaose: refresh every currently playing
             // MASTER sound source to the selected fraction of its normal volume.
             ModSoundManager.setGameSoundLevel(getVolumeMultiplier());
@@ -339,14 +346,14 @@ public final class MuffledHearingClientHandle {
                 ModSoundManager.resetGameSoundLevel();
                 masterVolumeApplied = false;
             }
-            float dreamMuffle = org.agmas.noellesroles.client.dream.TrueDreamClient.getShatteringMuffleStrength();
+            dreamLowPass = org.agmas.noellesroles.client.dream.TrueDreamClient.getShatteringMuffleStrength();
             float baseMuffle = 0.0f;
             if (io.wifi.starrailexpress.client.cinematic.CinematicFeelClient.isEnabled()) {
                 baseMuffle = Math.max(
                         SackGhostRealmFx.currentMuffleStrength() * 0.82f,
                         io.wifi.starrailexpress.client.cinematic.BlackoutCinematicClient.currentAudioMuffle());
             }
-            float targetMuffle = Math.max(baseMuffle, dreamMuffle);
+            float targetMuffle = baseMuffle;
             if (targetMuffle > 0.0f || cinematicLowPass > 0.0f) {
                 cinematicLowPass += (targetMuffle - cinematicLowPass) * 0.25f;
                 if (cinematicLowPass < 0.005f) {

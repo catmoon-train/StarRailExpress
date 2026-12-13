@@ -5,7 +5,6 @@ uniform sampler2D DepthSampler;
 uniform mat4 InverseProjection;
 uniform vec2 OutSize;
 uniform float Strength;
-uniform float Time;
 uniform float BlackoutFactor;
 
 in vec2 texCoord;
@@ -143,12 +142,12 @@ void main() {
     painted = mix(painted, pineInk, contour * 0.48);
 
     float blk = clamp(BlackoutFactor, 0.0, 1.0);
-    float drift = noise2(vec2(texCoord.x * 3.8 - Time * 0.018, texCoord.y * 3.4 + 0.9));
+    // 距离雾不使用屏幕坐标噪声，避免随转头滑动。
     vec3 mistyCol = mix(mix(vec3(0.78, 0.84, 0.82), xuanPaper, 0.58), vec3(0.12, 0.15, 0.18), blk * 0.84);
     float mistStart = mix(26.0, 10.0, blk);
     float mistEnd = mix(68.0, 28.0, blk);
     float mistW = isSky ? mix(0.24, 0.55, blk) : smoothstep(mistStart, mistEnd, dist) * mix(0.46, 0.78, blk);
-    painted = mix(painted, mistyCol, mistW * (0.58 + 0.42 * drift));
+    painted = mix(painted, mistyCol, mistW * 0.79);
     painted *= mix(1.0, 0.68, blk * 0.55);
 
     vec2 centered = (texCoord - 0.5) * 2.0;

@@ -3,6 +3,7 @@ package io.wifi.starrailexpress.client.gui;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.math.Axis;
 import io.wifi.starrailexpress.SREClientConfig;
+import io.wifi.starrailexpress.client.cinematic.BlackoutCinematicClient;
 import io.wifi.starrailexpress.client.gui.DynamicCrosshairState.TargetKind;
 import io.wifi.starrailexpress.client.gui.crosshair.CrosshairConfigData;
 import io.wifi.starrailexpress.client.gui.crosshair.CrosshairConfigData.CrosshairMode;
@@ -21,9 +22,11 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -70,10 +73,8 @@ public class CrosshairRenderer {
 
         boolean cinematicOn = SREClientConfig.instance().cinematicFeel;
         if (!cinematicOn && cfg.mode == CrosshairMode.DYNAMIC_DEFAULT) {
+            // 默认模式使用紧凑准心，不绘制攻击指示条，避免中心下方出现额外像素。
             renderDynamicDefault(context, cx, cy, cfg, TargetKind.NONE, 1.0f, 0.0f, 0.0f);
-            if (cfg.showAttackIndicator) {
-                renderAttackIndicator(client, player, context, cx, cy, 1.0f);
-            }
             RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
             return;
         }
@@ -84,7 +85,7 @@ public class CrosshairRenderer {
 
         TargetKind targetKind = resolveTargetKind(client);
         STATE.update(dt, targetKind, player.isSprinting(), now);
-
+        boolean suppressExpansion = suppressDynamicExpansion(client, player);
         renderReticleAt(
                 context,
                 cx,
@@ -92,9 +93,9 @@ public class CrosshairRenderer {
                 cfg,
                 null,
                 targetKind,
-                cfg.sprintFade ? STATE.getSprintAlphaFactor() : 1.0f,
-                STATE.getExpand(),
-                STATE.getTargetWeight(),
+                cfg.sprintFade ? (suppressExpansion ? 1.0f : STATE.getSprintAlphaFactor()) : 1.0f,
+                suppressExpansion ? 0.0f : STATE.getExpand(),
+                suppressExpansion ? 0.0f : STATE.getTargetWeight(),
                 STATE.getHitFlash(),
                 STATE.getKillFlash());
 
@@ -182,8 +183,8 @@ public class CrosshairRenderer {
         if (cfg.dynamicExpand) {
             float ringVis = Math.max(targetWeight, Math.min(1.0f, expand * 0.7f));
             if (ringVis > 0.03f) {
-                int gap = 2 + Math.round(expand * 1.0f);
-                int arm = targetKind == TargetKind.COMBAT ? 2 : 1;
+                int gap = 1 + Math.round(expand * 0.75f);
+                int arm = 1;
                 int tickAlpha = Math.round(baseAlpha * 0.85f * ringVis * clampedSprint);
                 drawOuterMicroTicks(context, cx, cy, gap, arm, activeArgb & 0x00FFFFFF, tickAlpha, false);
             }
@@ -515,6 +516,20 @@ public class CrosshairRenderer {
             return client.level.getBlockState(pos).getMenuProvider(client.level, pos) != null;
         }
         return false;
+    }
+
+    private static boolean suppressDynamicExpansion(Minecraft client, LocalPlayer player) {
+        if (client == null || player == null || client.level == null) {
+            return true;
+        }
+        if (player.hasEffect(MobEffects.BLINDNESS) || player.hasEffect(MobEffects.DARKNESS)) {
+            return true;
+        }
+        BlockPos eye = BlockPos.containing(player.getEyePosition());
+        int blockLight = client.level.getBrightness(LightLayer.BLOCK, eye);
+        int skyLight = client.level.getBrightness(LightLayer.SKY, eye);
+        return (blockLight <= 1 && skyLight <= 2) || BlackoutCinematicClient.hasLightModulation()
+                || io.wifi.starrailexpress.client.DeathCinematicClient.isActive();
     }
 
     private static CrosshairConfigData safeConfig() {

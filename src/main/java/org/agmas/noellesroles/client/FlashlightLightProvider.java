@@ -30,8 +30,8 @@ import java.util.ArrayList;
 public class FlashlightLightProvider implements DynamicLightBehavior {
 
     // ===== 可调参数 =====
-    private static final float RADIUS = 5.0F; // 锥体底部半径（方块单位）
-    private static final float DEPTH = 10.0F; // 锥体深度（长度）
+    private static final float RADIUS = 6.0F; // 锥体底部半径（方块单位）
+    private static final float DEPTH = 14.0F; // 锥体深度（长度）
     private static final float DISTANCE_DELTA = 0.5F; // 锥体起点前移偏移（让光源从眼睛前方开始）
 
     // ===== 实体与缓存 =====
@@ -86,9 +86,9 @@ public class FlashlightLightProvider implements DynamicLightBehavior {
             return 0;
         }
 
-        // 6. 计算亮度：距离顶点越近越亮（距离衰减指数 1.5）
-        double distance = depth / 2 - local.y - DISTANCE_DELTA;
-        double intensity = depth / Math.pow(distance, 1.5);
+        // 距离衰减放缓，保证远处仍有清晰照明。
+        double distance = Math.max(1.0, depth / 2 - local.y - DISTANCE_DELTA);
+        double intensity = depth / Math.pow(distance, 1.15);
         double light = intensity * 15.0;
 
         // 7. 用 smoothstep 对边缘进行柔和过渡

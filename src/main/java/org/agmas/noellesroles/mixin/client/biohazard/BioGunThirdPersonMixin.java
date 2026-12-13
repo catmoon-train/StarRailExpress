@@ -21,14 +21,11 @@ public abstract class BioGunThirdPersonMixin<T extends LivingEntity> {
     @Shadow @Final public ModelPart leftArm;
     @Shadow @Final public ModelPart head;
 
-    @Inject(method = "poseRightArm", at = @At("TAIL"))
-    private void bio$poseRightArm(T entity, CallbackInfo ci) {
-        bio$applyTwoHandedGunPose(entity, HumanoidArm.RIGHT, this.rightArm, this.leftArm);
-    }
-
-    @Inject(method = "poseLeftArm", at = @At("TAIL"))
-    private void bio$poseLeftArm(T entity, CallbackInfo ci) {
-        bio$applyTwoHandedGunPose(entity, HumanoidArm.LEFT, this.leftArm, this.rightArm);
+    // 等两臂的原版姿态全部计算完再统一校正，避免后计算的一侧把托举姿态覆盖掉。
+    @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
+    private void bio$poseArms(T entity, float limbSwing, float amount, float age, float yaw, float pitch, CallbackInfo ci) {
+        bio$applyTwoHandedGunPose(entity, HumanoidArm.RIGHT, rightArm, leftArm);
+        bio$applyTwoHandedGunPose(entity, HumanoidArm.LEFT, leftArm, rightArm);
     }
 
     private void bio$applyTwoHandedGunPose(T entity, HumanoidArm armSide, ModelPart mainArm, ModelPart offArm) {
@@ -44,14 +41,14 @@ public abstract class BioGunThirdPersonMixin<T extends LivingEntity> {
         float reloadDrop = anim.reloading ? 0.35F * (float) Math.sin(anim.reloadProgress * Math.PI) : 0.0F;
 
         mainArm.xRot = -1.42F + this.head.xRot * 0.85F - recoilUp + reloadDrop;
-        mainArm.yRot = -0.10F * sign + this.head.yRot * 0.75F;
+        mainArm.yRot = -0.19F * sign + this.head.yRot * 0.85F;
         mainArm.zRot = 0.0F;
 
-        if (spec != BiohazardGunSpec.PISTOL) {
+        if (spec.isTwoHandedGrip() && entity.getMainArm() == armSide && entity.getOffhandItem().isEmpty()) {
             // 长枪双手持握：副手前托护木，换弹时回落至弹匣位置
-            offArm.xRot = -1.32F + this.head.xRot * 0.85F - recoilUp * 0.7F + reloadDrop * 0.85F;
-            offArm.yRot = 0.48F * sign + this.head.yRot * 0.75F;
-            offArm.zRot = 0.0F;
+            offArm.xRot = mainArm.xRot + 0.09F + reloadDrop * 0.28F;
+            offArm.yRot = (0.65F + reloadDrop * 0.32F) * sign + this.head.yRot * 0.85F;
+            offArm.zRot = -0.06F * sign;
         }
     }
 }

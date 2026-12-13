@@ -55,6 +55,9 @@ public final class GameUtilityRoleHooks {
         AllowSpectatorPlayerInAreas.EVENT.register(GameUtilityRoleHooks::allowSpectatingInActiveDomain);
         GameUtilityEvents.BEFORE_INITIALIZE.register(PlayerResetHooks::beforeInitialize);
         GameUtilityEvents.AFTER_RESET.register(PlayerResetHooks::afterReset);
+        GameUtilityEvents.BEFORE_KILL.register((victim, body, killer, reason, force) ->
+                !(victim instanceof ServerPlayer player
+                        && org.agmas.noellesroles.content.effects.TrueDreamManager.isImmersed(player)));
         GameUtilityEvents.BEFORE_KILL.register(GameUtilityRoleHooks::environmentalImmunity);
         GameUtilityEvents.BEFORE_KILL.register(GameUtilityRoleHooks::executionerConfirm);
         GameUtilityEvents.BEFORE_KILL.register(GameUtilityRoleHooks::increaseMoney);

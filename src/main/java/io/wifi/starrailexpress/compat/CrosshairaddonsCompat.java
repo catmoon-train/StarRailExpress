@@ -25,6 +25,7 @@ public class CrosshairaddonsCompat {
     public static Runnable CLIENT_HITMARKER_HOOK;
 
     public static void onAttack(Entity target) {
+        if (!target.level().isClientSide()) return;
         if (CLIENT_HITMARKER_HOOK != null) {
             CLIENT_HITMARKER_HOOK.run();
         }

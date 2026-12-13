@@ -376,27 +376,6 @@ public class MapManager {
             if (jsonObject.has("sandEnabled")) {
                 settings.sandEnabled = jsonObject.get("sandEnabled").getAsBoolean();
             }
-            if (jsonObject.has("mapParticleId") && jsonObject.get("mapParticleId").isJsonPrimitive()) {
-                settings.mapParticleId = jsonObject.get("mapParticleId").getAsString();
-            }
-            if (jsonObject.has("mapParticleCount")) {
-                settings.mapParticleCount = jsonObject.get("mapParticleCount").getAsInt();
-            }
-            if (jsonObject.has("mapParticleRange")) {
-                settings.mapParticleRange = jsonObject.get("mapParticleRange").getAsFloat();
-            }
-            if (jsonObject.has("mapParticleSpeedX")) {
-                settings.mapParticleSpeedX = jsonObject.get("mapParticleSpeedX").getAsFloat();
-            }
-            if (jsonObject.has("mapParticleSpeedY")) {
-                settings.mapParticleSpeedY = jsonObject.get("mapParticleSpeedY").getAsFloat();
-            }
-            if (jsonObject.has("mapParticleSpeedZ")) {
-                settings.mapParticleSpeedZ = jsonObject.get("mapParticleSpeedZ").getAsFloat();
-            }
-            if (jsonObject.has("mapParticleRequireSky")) {
-                settings.mapParticleRequireSky = jsonObject.get("mapParticleRequireSky").getAsBoolean();
-            }
             if (jsonObject.has("fogEnabled")) {
                 settings.fogEnabled = jsonObject.get("fogEnabled").getAsBoolean();
             }
@@ -522,9 +501,6 @@ public class MapManager {
         }
         if (settings.fogShape == null) {
             settings.fogShape = AreasSettings.FogShape.SPHERE;
-        }
-        if (settings.mapParticleId == null) {
-            settings.mapParticleId = "";
         }
         if (settings.fogColor == null) {
             settings.fogColor = "";

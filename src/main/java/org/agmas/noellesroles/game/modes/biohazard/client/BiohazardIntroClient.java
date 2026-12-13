@@ -31,6 +31,33 @@ public final class BiohazardIntroClient {
         cueDurationMs = 0L;
     }
 
+    // 用同一批顶点平滑插值暗角，边缘连续，四角加深；中心区域完全透明。
+    private static void drawWarning(GuiGraphics g, int w, int h, int peak) {
+        var vertices = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.gui());
+        var matrix = g.pose().last().pose();
+        int steps = 20;
+        for (int row = 0; row < steps; row++) {
+            float y0 = (float) row / steps;
+            float y1 = (float) (row + 1) / steps;
+            for (int col = 0; col < steps; col++) {
+                if (row >= 5 && row < 15 && col >= 5 && col < 15) continue;
+                float x0 = (float) col / steps;
+                float x1 = (float) (col + 1) / steps;
+                vertices.addVertex(matrix, x0 * w, y0 * h, 0).setColor(edgeColor(x0, y0, peak));
+                vertices.addVertex(matrix, x0 * w, y1 * h, 0).setColor(edgeColor(x0, y1, peak));
+                vertices.addVertex(matrix, x1 * w, y1 * h, 0).setColor(edgeColor(x1, y1, peak));
+                vertices.addVertex(matrix, x1 * w, y0 * h, 0).setColor(edgeColor(x1, y0, peak));
+            }
+        }
+    }
+
+    private static int edgeColor(float x, float y, int peak) {
+        float u = Math.max(0, Math.abs(x * 2 - 1) * 2 - 1);
+        float v = Math.max(0, Math.abs(y * 2 - 1) * 2 - 1);
+        float intensity = (u * u * u + v * v * v) * 0.5F;
+        return (Math.round(peak * intensity) << 24) | 0xB20F26;
+    }
+
     public static void render(GuiGraphics g, int width, int height) {
         long now = System.currentTimeMillis();
         if (BiohazardClientState.isActive()) {
@@ -43,14 +70,10 @@ public final class BiohazardIntroClient {
                     && DreamHealthComponent.KEY.get(mc.player).currentHealth() <= 22
                     && SREArmorPlayerComponent.KEY.get(mc.player).getAllArmorCount() == 0;
             if (heartWarn || BiohazardClientState.isBlackoutPulse() || lowHpDanger) {
-                float pulse = 0.5F + 0.5F * Mth.sin(now * 0.012F);
-                int alpha = (int) (35 + pulse * 55);
-                int col = (alpha << 24) | 0x991119;
-                int border = 14;
-                g.fill(0, 0, width, border, col);
-                g.fill(0, height - border, width, height, col);
-                g.fill(0, border, border, height - border, col);
-                g.fill(width - border, border, width, height - border, col);
+                float phase = (now % 900L) / 900.0F;
+                float beat = 0.5F - 0.5F * Mth.cos(phase * Mth.TWO_PI);
+                int alpha = Math.round((lowHpDanger ? 88 : 62) + beat * beat * 64);
+                drawWarning(g, width, height, alpha);
             }
         }
 

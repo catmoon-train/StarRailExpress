@@ -2,6 +2,7 @@ package org.agmas.noellesroles.game.roles.neutral.cockroach;
 
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import io.wifi.starrailexpress.game.GameUtils;
+import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -54,11 +55,18 @@ public final class CockroachPounce {
             dive(player, data);
             return;
         }
-        angle += side * 0.13;
+        if (player.getVehicle() != target) {
+            clear(player);
+            return;
+        }
+        angle -= side * 0.13;
         height = Math.clamp(height + vertical * 0.04, 0.0, 1.0);
         follow(player);
         elapsed++;
-        if (elapsed % 20 == 0) transferOne(player, data);
+        if (elapsed % 20 == 0) {
+            transferOne(player, data);
+            if (elapsed < ATTACH_TICKS) data.sync();
+        }
         if (elapsed >= ATTACH_TICKS) clear(player);
         else if (!target.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)) slow();
     }
@@ -71,6 +79,10 @@ public final class CockroachPounce {
                 clear(player);
                 return;
             }
+            if (player.isPassenger() || target.isVehicle() || !player.startRiding(target, true)) {
+                clear(player);
+                return;
+            }
             attached = true;
             angle = Math.atan2(-delta.z, -delta.x);
             height = 0.55;
@@ -78,6 +90,7 @@ public final class CockroachPounce {
             data.setCrawling(true);
             slow();
             follow(player);
+            target.connection.send(new ClientboundSetPassengersPacket(target));
             return;
         }
         if (++diveTicks > 12 || !player.hasLineOfSight(target)) {
@@ -94,17 +107,23 @@ public final class CockroachPounce {
         target.addEffect(ownSlow);
     }
 
-    /** 把方向投影至矩形边缘，随目标姿势实时更新可攀爬高度。 */
+    /** 只同步相对挂点，宿主的移动由原版乘客系统在两端跟随。 */
     private void follow(ServerPlayer player) {
         var box = target.getBoundingBox();
         double dx = Math.cos(angle), dz = Math.sin(angle);
         double extent = Math.max(Math.abs(dx), Math.abs(dz));
-        double x = box.getCenter().x + dx / extent * (box.getXsize() + player.getBbWidth()) / 2;
-        double z = box.getCenter().z + dz / extent * (box.getZsize() + player.getBbWidth()) / 2;
-        double y = box.minY + height * Math.max(0, box.getYsize() - player.getBbHeight());
-        if (!move(player, new Vec3(x, y, z))) {
-            // 宿主贴墙时退回碰撞箱内侧，避免把蟑螂塞进墙里。
-            move(player, new Vec3(box.getCenter().x, y, box.getCenter().z));
+        double x = dx / extent * (box.getXsize() + player.getBbWidth()) / 2;
+        double z = dz / extent * (box.getZsize() + player.getBbWidth()) / 2;
+        double y = height * Math.max(0, box.getYsize() - player.getBbHeight());
+        // 贴墙时逐步收回，避免在边缘和宿主中心之间来回跳动。
+        for (int i = 8; i >= 0; i--) {
+            Vec3 offset = new Vec3(x * i / 8, y, z * i / 8);
+            var next = player.getBoundingBox().move(target.position().add(offset).subtract(player.position()));
+            if (player.level().getBlockCollisions(player, next).iterator().hasNext()) continue;
+            ((SouthernCockroachVisualState.Accessor) target).southernCockroach$setOffset(offset.toVector3f());
+            player.fallDistance = 0;
+            target.positionRider(player);
+            return;
         }
     }
 
@@ -134,6 +153,8 @@ public final class CockroachPounce {
     public void clear(ServerPlayer player) {
         if (target == null) return;
         if (attached) {
+            if (player.getVehicle() == target) player.stopRiding();
+            if (!target.isRemoved()) target.connection.send(new ClientboundSetPassengersPacket(target));
             SouthernCockroachVisualState.setSkillAttached(target, false);
             var current = target.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
             if (current != null && current == ownSlow && current.getAmplifier() == 0
@@ -146,5 +167,9 @@ public final class CockroachPounce {
         attached = false;
         ownSlow = null;
         target = null;
+    }
+
+    public int remainingSeconds() {
+        return attached ? (ATTACH_TICKS - elapsed + 19) / 20 : 0;
     }
 }

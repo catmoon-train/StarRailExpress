@@ -3,6 +3,7 @@ package org.agmas.noellesroles.content.effects;
 import io.wifi.starrailexpress.content.item.SleepingBagManager;
 import io.wifi.starrailexpress.event.OnGameEnd;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -88,7 +89,6 @@ public final class TrueDreamManager {
         boolean wasNoGravity;
         boolean singleEpisode;
         boolean shatteringSent;
-        long lastMildStimulusTick = -1000L;
         long lastSevereStimulusTick = -1000L;
         long lastFlawTick = -1000L;
         final List<Holder<MobEffect>> addedEffects = new ArrayList<>();
@@ -123,6 +123,8 @@ public final class TrueDreamManager {
         }
         registered = true;
         ServerTickEvents.END_SERVER_TICK.register(TrueDreamManager::tickServer);
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
+                !(entity instanceof ServerPlayer player && isImmersed(player)));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> syncActiveSleepersTo(handler.player));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             cleanupPlayer(handler.player);
@@ -168,7 +170,7 @@ public final class TrueDreamManager {
         if (bed == null) {
             return false;
         }
-        return startImmediateBedEpisode(player, bed, player.position(), durationTicks);
+        return startImmediateEpisode(player, bed, player.position(), durationTicks);
     }
 
     /**
@@ -187,10 +189,16 @@ public final class TrueDreamManager {
         if (bed == null) {
             return false;
         }
-        return startImmediateBedEpisode(player, bed, wakeStandPos, durationTicks);
+        return startImmediateEpisode(player, bed, wakeStandPos, durationTicks);
     }
 
-    private static boolean startImmediateBedEpisode(ServerPlayer player, BedSpot bed,
+    public static void startWalkingDream(ServerPlayer player, int durationTicks) {
+        if (!player.hasEffect(ModEffects.TRUE_DREAM) && !isImmersed(player) && !ModEffects.isInAnyDomain(player)) {
+            startImmediateEpisode(player, null, player.position(), durationTicks);
+        }
+    }
+
+    private static boolean startImmediateEpisode(ServerPlayer player, @Nullable BedSpot bed,
                                                     Vec3 startViewPos, int rawDurationTicks) {
         cleanupPlayer(player);
         int dreamTicks = Mth.clamp(rawDurationTicks, 100, TrueDreamPolicy.MAX_DREAM_DURATION_TICKS);
@@ -220,22 +228,16 @@ public final class TrueDreamManager {
             case TrueDreamActionC2SPacket.ACTION_REPORT_CHUNK ->
                     TrueDreamChunkLoader.updateFocus(player.serverLevel(), player,
                             new net.minecraft.world.level.ChunkPos(packet.chunkX(), packet.chunkZ()));
-            case TrueDreamActionC2SPacket.ACTION_STIMULUS_MILD -> {
-                if (now - session.lastMildStimulusTick >= 50L) {
-                    session.lastMildStimulusTick = now;
-                    session.remainingTicks = TrueDreamPolicy.applyTimeReduction(
-                            session.remainingTicks, TrueDreamPolicy.STIMULUS_MILD_REDUCTION_TICKS);
-                }
-            }
+            // 被动事件不再削减时长，主动接近惊吓事件最多每 20 秒扣 3 秒。
             case TrueDreamActionC2SPacket.ACTION_STIMULUS_SEVERE -> {
-                if (now - session.lastSevereStimulusTick >= 60L) {
+                if (!session.shatteringSent && now - session.lastSevereStimulusTick >= 400L) {
                     session.lastSevereStimulusTick = now;
                     session.remainingTicks = TrueDreamPolicy.applyTimeReduction(
                             session.remainingTicks, TrueDreamPolicy.STIMULUS_SEVERE_REDUCTION_TICKS);
                 }
             }
             case TrueDreamActionC2SPacket.ACTION_FLAW_FOUND -> {
-                if (now - session.lastFlawTick >= 15L) {
+                if (!session.shatteringSent && now - session.lastFlawTick >= 50L) {
                     session.lastFlawTick = now;
                     session.remainingTicks = TrueDreamPolicy.applyTimeReduction(
                             session.remainingTicks, TrueDreamPolicy.FLAW_FOUND_REDUCTION_TICKS);
@@ -500,11 +502,6 @@ public final class TrueDreamManager {
             return;
         }
 
-        // 外界肉身受击视为强烈的现实刺激，迅速推入破碎惊醒而不是生硬瞬间跳过。
-        if (player.hurtTime > 0 && session.remainingTicks > 35) {
-            session.remainingTicks = 35;
-        }
-
         player.setNoGravity(true);
         player.setDeltaMovement(Vec3.ZERO);
         player.fallDistance = 0.0F;
@@ -568,11 +565,28 @@ public final class TrueDreamManager {
         player.setNoGravity(session.wasNoGravity);
         player.setPose(Pose.STANDING);
         player.refreshDimensions();
-        if (session.usedBed && player.position().distanceToSqr(session.liePos) <= BED_RETURN_DISTANCE_SQR) {
-            AABB standingBox = player.getDimensions(Pose.STANDING).makeBoundingBox(session.wakePos);
-            if (player.serverLevel().noCollision(player, standingBox)) {
-                player.teleportTo(player.serverLevel(), session.wakePos.x, session.wakePos.y, session.wakePos.z,
-                        RELATIVE_ROTATION, 0.0F, 0.0F);
+        if (player.level().dimension() == session.dimension
+                && player.position().distanceToSqr(session.liePos) <= BED_RETURN_DISTANCE_SQR) {
+            ServerLevel level = player.serverLevel();
+            Vec3 target = session.wakePos;
+            if (!canWakeAt(player, target)) {
+                BlockPos head = BlockPos.containing(session.liePos);
+                BlockState state = level.getBlockState(head);
+                target = session.usedBed && state.getBlock() instanceof BedBlock
+                        ? BedBlock.findStandUpPosition(player.getType(), level, head, state.getValue(BedBlock.FACING),
+                                player.getYRot()).filter(pos -> canWakeAt(player, pos)).orElse(null) : null;
+                if (target == null) {
+                    for (BlockPos pos : BlockPos.withinManhattan(BlockPos.containing(session.wakePos), 2, 1, 2)) {
+                        Vec3 candidate = Vec3.atBottomCenterOf(pos);
+                        if (canWakeAt(player, candidate)) {
+                            target = candidate;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (target != null && player.position().distanceToSqr(target) > 1.0E-6D) {
+                player.teleportTo(level, target.x, target.y, target.z, RELATIVE_ROTATION, 0.0F, 0.0F);
             }
         }
         for (Holder<MobEffect> added : session.addedEffects) {
@@ -580,6 +594,13 @@ public final class TrueDreamManager {
         }
         session.addedEffects.clear();
         sendAwake(player, broadcastToAll);
+    }
+
+    private static boolean canWakeAt(ServerPlayer player, Vec3 target) {
+        ServerLevel level = player.serverLevel();
+        AABB box = player.getDimensions(Pose.STANDING).makeBoundingBox(target);
+        return level.hasChunkAt(BlockPos.containing(target)) && level.getWorldBorder().isWithinBounds(box)
+                && level.noCollision(player, box) && !level.noBlockCollision(player, box.move(0, -0.08, 0));
     }
 
     private static void sendAwake(ServerPlayer player, boolean broadcastToAll) {
@@ -625,7 +646,8 @@ public final class TrueDreamManager {
                 || headState.getValue(BedBlock.OCCUPIED)) {
             return null;
         }
-        Vec3 liePos = new Vec3(headPos.getX() + 0.5D, headPos.getY() + 0.5625D, headPos.getZ() + 0.5D);
+        // 对齐原版 LivingEntity.setPosToBed，渲染器再根据朝向将脚移向床尾。
+        Vec3 liePos = Vec3.atBottomCenterOf(headPos).add(0.0D, 0.6875D, 0.0D);
         if (isBedOccupiedBySleeper(level, liePos, selfId)) {
             return null;
         }

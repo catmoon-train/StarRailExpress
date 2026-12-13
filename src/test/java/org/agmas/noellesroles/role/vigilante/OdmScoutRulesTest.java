@@ -53,23 +53,40 @@ class OdmScoutRulesTest {
     }
 
     @Test
-    void damageCurvesReflect30PercentReductionAndPsycho50PercentBoost() {
-        assertEquals(3, OdmScoutPhysics.resolveBladeDamage(false, false, false, false));
-        assertEquals(5, OdmScoutPhysics.resolveBladeDamage(true, false, false, false));
-        assertEquals(7, OdmScoutPhysics.resolveBladeDamage(false, true, false, false));
-        assertEquals(8, OdmScoutPhysics.resolveBladeDamage(false, true, true, false));
+    void gunHurtboxGrowsThirtyPercentWithoutChangingMelee() {
+        AABB tiny = new AABB(1, 2, 3, 1.1, 2.3, 3.1);
+        AABB melee = OdmScoutPhysics.expandedHurtbox(tiny);
+        AABB gun = OdmScoutPhysics.gunHurtbox(tiny);
+        assertEquals(2.6D, melee.getXsize(), 1.0E-6D);
+        assertEquals(3.77D, gun.getXsize(), 1.0E-6D);
+        assertEquals(3.77D, gun.getZsize(), 1.0E-6D);
+        assertEquals(3.38D, gun.getYsize(), 1.0E-6D);
+        assertEquals(0.0D, melee.getCenter().distanceTo(gun.getCenter()), 1.0E-6D);
+    }
 
-        assertEquals(5, OdmScoutPhysics.resolvePsychoComboDamage(0, false, false));
-        assertEquals(6, OdmScoutPhysics.resolvePsychoComboDamage(1, false, false));
-        assertEquals(9, OdmScoutPhysics.resolvePsychoComboDamage(2, false, false));
-        assertEquals(20,
+    @Test
+    void normalKillCooldownIsTenSeconds() {
+        assertEquals(200, OdmScoutPhysics.KILL_COOLDOWN_TICKS);
+    }
+
+    @Test
+    void damageReducedByFortyPercentAfterBonuses() {
+        assertEquals(2, OdmScoutPhysics.resolveBladeDamage(false, false, false, false));
+        assertEquals(3, OdmScoutPhysics.resolveBladeDamage(true, false, false, false));
+        assertEquals(4, OdmScoutPhysics.resolveBladeDamage(false, true, false, false));
+        assertEquals(5, OdmScoutPhysics.resolveBladeDamage(false, true, true, false));
+
+        assertEquals(3, OdmScoutPhysics.resolvePsychoComboDamage(0, false, false));
+        assertEquals(4, OdmScoutPhysics.resolvePsychoComboDamage(1, false, false));
+        assertEquals(5, OdmScoutPhysics.resolvePsychoComboDamage(2, false, false));
+        assertEquals(12,
                 OdmScoutPhysics.resolvePsychoComboDamage(0, false, false)
                         + OdmScoutPhysics.resolvePsychoComboDamage(1, false, false)
                         + OdmScoutPhysics.resolvePsychoComboDamage(2, false, false));
 
-        assertEquals(4, OdmScoutPhysics.resolveBladeDanceDamage(true, false, false));
-        assertEquals(3, OdmScoutPhysics.resolveBladeDanceDamage(false, false, false));
-        assertEquals(6, OdmScoutPhysics.resolveBladeDanceDamage(true, false, true));
+        assertEquals(2, OdmScoutPhysics.resolveBladeDanceDamage(true, false, false));
+        assertEquals(2, OdmScoutPhysics.resolveBladeDanceDamage(false, false, false));
+        assertEquals(4, OdmScoutPhysics.resolveBladeDanceDamage(true, false, true));
     }
 
     @Test

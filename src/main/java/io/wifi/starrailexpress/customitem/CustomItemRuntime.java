@@ -83,6 +83,7 @@ import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.harpymodloader.events.GameInitializeEvent;
 import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.component.FoodDrinkGlowComponent;
+import org.agmas.noellesroles.content.entity.UndeadEntity;
 import org.agmas.noellesroles.content.item.HandCuffsItem;
 import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
 import org.agmas.noellesroles.client.gunfx.GunTracers;
@@ -134,6 +135,7 @@ public final class CustomItemRuntime {
         int fired;
         int total;
         long nextShotTick;
+        boolean killedLordUndead;
     }
 
     private static String key(UUID uuid, String itemId) {
@@ -842,7 +844,7 @@ public final class CustomItemRuntime {
         if (!canFire(player, stack, data)) {
             return false;
         }
-        fireGun(player, stack, data, false);
+        fireGun(player, stack, data, null);
         return true;
     }
 
@@ -893,13 +895,16 @@ public final class CustomItemRuntime {
         state.fired = 0;
         AUTO_FIRES.put(key(player.getUUID(), data.id), state);
 
-        ServerPlayer victim = fireGun(player, stack, data, true);
+        ServerPlayer victim = fireGun(player, stack, data, state);
         state.fired = 1;
         state.nextShotTick = player.level().getGameTime() + Math.max(1, data.autoShotIntervalTicks);
         if (victim != null && state.fired >= Math.max(1, data.autoShotsToFinal)) {
             triggerFinalEffect(player, victim, stack, data);
         }
-        if (state.fired >= state.total) {
+        if (state.killedLordUndead) {
+            applyCooldown(player, stack, UndeadEntity.LORD_SHOT_COOLDOWN_TICKS);
+        }
+        if (state.killedLordUndead || state.fired >= state.total) {
             AUTO_FIRES.remove(key(player.getUUID(), data.id));
         }
         return true;
@@ -954,8 +959,8 @@ public final class CustomItemRuntime {
                 continue;
             }
 
-            ServerPlayer victim = fireGun(shooter, stack, data, true);
-            if (victim == null && !canFire(shooter, stack, data)) {
+            ServerPlayer victim = fireGun(shooter, stack, data, state);
+            if (!state.killedLordUndead && victim == null && !canFire(shooter, stack, data)) {
                 // 打不出来（冷却 / 没子弹）：结束本次自动射击
                 iterator.remove();
                 continue;
@@ -966,7 +971,10 @@ public final class CustomItemRuntime {
             if (victim != null && state.fired >= Math.max(1, data.autoShotsToFinal)) {
                 triggerFinalEffect(shooter, victim, stack, data);
             }
-            if (state.fired >= state.total) {
+            if (state.killedLordUndead) {
+                applyCooldown(shooter, stack, UndeadEntity.LORD_SHOT_COOLDOWN_TICKS);
+            }
+            if (state.killedLordUndead || state.fired >= state.total) {
                 iterator.remove();
             }
         }
@@ -984,7 +992,8 @@ public final class CustomItemRuntime {
      *
      * @return 命中的玩家（未命中 / 未开火返回 null）
      */
-    private static ServerPlayer fireGun(ServerPlayer shooter, ItemStack stack, CustomItemData data, boolean autoMode) {
+    private static ServerPlayer fireGun(ServerPlayer shooter, ItemStack stack, CustomItemData data, AutoFire autoFire) {
+        boolean autoMode = autoFire != null;
         // 与模组自带枪械（{@code GunShootPayload} 只拦旁观）一致：创造模式也能开枪，
         // 否则在创造模式下测试时枪会完全没有反馈（无音效 / 无弹道 / 不命中），很难排查
         if (shooter.isSpectator()) {
@@ -1013,10 +1022,11 @@ public final class CustomItemRuntime {
         Set<Integer> hitEntityIds = new java.util.HashSet<>();
         ServerPlayer victim = null;
         boolean killedUndead = false;
+        boolean killedLordUndead = false;
         for (int pierce = 0; pierce < maxPierce; pierce++) {
             java.util.function.Predicate<Entity> gunTargets = entity -> !hitEntityIds.contains(entity.getId())
                     && (isValidTarget(shooter, entity)
-                            || org.agmas.noellesroles.content.entity.UndeadEntity.isGunTarget(entity))
+                            || UndeadEntity.isGunTarget(entity))
                     && io.wifi.starrailexpress.event.TargetingEvents.ALLOW_GUN_TARGET.invoker().allow(shooter, entity);
             HitResult hit = data.tracerThroughBarrier
                     ? io.wifi.starrailexpress.util.SniperProjectileUtil.getSniperHitResult(shooter, gunTargets, data.gunRange)
@@ -1063,15 +1073,19 @@ public final class CustomItemRuntime {
                 if (data.lethalOnRayHit || data.lethalOnFinal) {
                     npc.killByWeapon(shooter, parseDeathReason(data.lethalDeathReason, GameConstants.DeathReasons.REVOLVER));
                 }
-            } else if (targetEntity instanceof org.agmas.noellesroles.content.entity.UndeadEntity undead) {
-                // 自定义枪械同样能摧毁亡灵，与模组自带手枪保持一致；打掉亡灵不消耗枪械冷却。
-                if (undead.shotByGun(shooter)) {
+            } else if (targetEntity instanceof UndeadEntity undead) {
+                if (undead.shotByCustomGun()) {
                     killedUndead = true;
+                    killedLordUndead |= undead.isLordSummoned();
                 }
             }
         }
 
-        if (!autoMode && !killedUndead) {
+        if (autoMode) {
+            autoFire.killedLordUndead = killedLordUndead;
+        } else if (killedLordUndead) {
+            applyCooldown(shooter, stack, UndeadEntity.LORD_SHOT_COOLDOWN_TICKS);
+        } else if (!killedUndead) {
             applyCooldown(shooter, stack, data.shotCooldownTicks);
         }
         return victim;

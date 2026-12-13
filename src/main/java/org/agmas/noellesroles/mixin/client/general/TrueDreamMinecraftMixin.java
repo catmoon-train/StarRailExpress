@@ -14,7 +14,7 @@ public class TrueDreamMinecraftMixin {
     @Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
     private void noellesroles$dreamAttack(CallbackInfoReturnable<Boolean> cir) {
         if (TrueDreamClient.isImmersed()) {
-            TrueDreamClient.onLocalInteract();
+            TrueDreamClient.onLocalInteract(false);
             cir.setReturnValue(false);
         }
     }
@@ -29,7 +29,7 @@ public class TrueDreamMinecraftMixin {
     @Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
     private void noellesroles$dreamUse(CallbackInfo ci) {
         if (TrueDreamClient.isImmersed()) {
-            TrueDreamClient.onLocalInteract();
+            TrueDreamClient.onLocalInteract(true);
             ci.cancel();
         }
     }

@@ -197,10 +197,6 @@ public final class JiangnanArchitectureBuilder {
         s.fogEnd = 118.0f;
         s.fogColor = "#DCE2DF";
         s.time = 6000;
-        s.mapParticleId = "minecraft:falling_water";
-        s.mapParticleCount = 95;
-        s.mapParticleRange = 24.0f;
-        s.mapParticleRequireSky = true;
 
         s.haveOutsideSound = true;
         s.sceneOutsideSound = AreasSettings.BackgroundAmbienceSound.flower_sea;
@@ -316,6 +312,11 @@ public final class JiangnanArchitectureBuilder {
         if (cell == Cell.COBBLE_STREET && ((x * 3 + z * 5) & 7) == 0) {
             return Blocks.MOSSY_COBBLESTONE.defaultBlockState();
         }
+        if (cell == Cell.FLAGSTONE_PATH) {
+            int pattern = Math.floorMod(x * 13 + z * 23, 17);
+            if (pattern == 0) return Blocks.MOSSY_STONE_BRICKS.defaultBlockState();
+            if (pattern <= 2) return Blocks.CRACKED_STONE_BRICKS.defaultBlockState();
+        }
         if (cell == Cell.TAIHU_ROCK) {
             int variant = Math.floorMod(x * 7 + z * 13, 3);
             return JiangnanBlocks.TAIHU_ROCK.defaultBlockState().setValue(JiangnanTaihuRockBlock.VARIANT, variant);
@@ -327,6 +328,7 @@ public final class JiangnanArchitectureBuilder {
         Map<Cell, BlockState> m = new EnumMap<>(Cell.class);
         m.put(Cell.STONE_GROUND, Blocks.STONE.defaultBlockState());
         m.put(Cell.COBBLE_STREET, Blocks.COBBLESTONE.defaultBlockState());
+        m.put(Cell.FLAGSTONE_PATH, Blocks.STONE_BRICKS.defaultBlockState());
         m.put(Cell.WATER, Blocks.WATER.defaultBlockState());
         m.put(Cell.WHITE_WALL, Blocks.CALCITE.defaultBlockState());
         m.put(Cell.DARK_TIMBER, Blocks.DARK_OAK_LOG.defaultBlockState());

@@ -63,6 +63,7 @@ public class SREEventRegister {
 
     public static void registerEventHandlers() {
         PlayerInteractionHandler.register();
+        io.wifi.starrailexpress.game.MeleeHitFeedback.register();
         EntityInteractionHandler.register();
         io.wifi.starrailexpress.station.StationEvents.register();
         AFKEventHandler.register();

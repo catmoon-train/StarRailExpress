@@ -21,7 +21,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -42,8 +42,7 @@ import java.util.UUID;
  */
 @Environment(EnvType.CLIENT)
 public final class DreamWorldDirector {
-    private static final int TARGET_WANDER_MIN = 3;
-    private static final int TARGET_WANDER_MAX = 6;
+    private static final int TARGET_WANDERERS = 3;
     private static final int LINE_COUNT = 12;
 
     private record IdentityTemplate(
@@ -54,9 +53,13 @@ public final class DreamWorldDirector {
     ) {
     }
 
+    private int echoCooldown = 230;
+    private boolean echoOnly;
     private final List<DreamActor> actors = new ArrayList<>();
     private final List<IdentityTemplate> identityPool = new ArrayList<>();
     private final RandomSource rng;
+    final DreamDoors doors;
+    private int nextUseTick;
 
     private int elapsedTicks;
     private int identityCursor;
@@ -78,15 +81,42 @@ public final class DreamWorldDirector {
 
     public DreamWorldDirector(Minecraft mc, long seed) {
         this.rng = RandomSource.create(seed);
+        this.doors = new DreamDoors(mc.level);
         buildIdentityPool(mc);
 
-        this.vanishCooldown = 60 + rng.nextInt(55);
-        this.messengerCooldown = 45 + rng.nextInt(55);
-        this.murderCooldown = 90 + rng.nextInt(70);
-        this.sceneShiftCooldown = 140 + rng.nextInt(70);
-        this.abyssCooldown = 420 + rng.nextInt(260);
-        this.voiceHallucinationCooldown = 55 + rng.nextInt(55);
-        this.apparitionCooldown = 85 + rng.nextInt(75);
+        this.vanishCooldown = 240 + rng.nextInt(101);
+        this.messengerCooldown = 110 + rng.nextInt(61);
+        this.murderCooldown = 360 + rng.nextInt(121);
+        this.sceneShiftCooldown = 620 + rng.nextInt(161);
+        this.abyssCooldown = 960 + rng.nextInt(201);
+        this.voiceHallucinationCooldown = 180 + rng.nextInt(81);
+        this.apparitionCooldown = 290 + rng.nextInt(91);
+    }
+
+    boolean beginUse() {
+        if (elapsedTicks < nextUseTick) {
+            return false;
+        }
+        nextUseTick = elapsedTicks + 5;
+        return true;
+    }
+
+    void close() {
+        stopPlayback();
+        actors.clear();
+        doors.restore();
+    }
+
+    boolean playingMemory() {
+        DreamMemories memory = TrueDreamClient.memories();
+        return memory != null && memory.playing();
+    }
+
+    void stopPlayback() {
+        if (playingMemory()) {
+            TrueDreamClient.memories().stop();
+            actors.clear();
+        }
     }
 
     public List<DreamActor> getActors() {
@@ -99,6 +129,15 @@ public final class DreamWorldDirector {
             return;
         }
         this.elapsedTicks++;
+        doors.tick();
+        if (playingMemory()) {
+            if (shiftWindupTicks > 0) shiftWindupTicks--;
+            if (shattering || !TrueDreamClient.memories().advance(level, walker, actors)) {
+                stopPlayback();
+                shiftWindupTicks = 0;
+            }
+            return;
+        }
         if (this.tremorPulseTicks > 0) {
             this.tremorPulseTicks--;
         }
@@ -111,8 +150,8 @@ public final class DreamWorldDirector {
         Vec3 lookDir = Vec3.directionFromRotation(walker.getInterpolatedPitch(1.0F), walker.getInterpolatedYaw(1.0F));
 
         tickActors(mc, level, walker, camPos, lookDir, viewDir);
-
         if (shattering) {
+            this.shiftWindupTicks = 0;
             if (walker.isAbyssPlunging()) {
                 walker.recoverFromAbyss(this.preAbyssAnchor);
             }
@@ -125,13 +164,31 @@ public final class DreamWorldDirector {
         }
 
         maintainWanderers(mc, level, walker, viewDir);
+        if (this.shiftWindupTicks > 0) {
+            tickSceneShiftEvent(level, walker, camPos, viewDir);
+            return;
+        }
         tickVanishEvent(level, camPos, viewDir);
         tickMessengerEvent(mc, level, walker, camPos, viewDir);
         tickVoiceHallucinationEvent(walker, camPos, viewDir);
         tickApparitionEvent(mc, level, walker, camPos, viewDir);
-        tickMurderEvent(level, walker, viewDir);
+        if (this.actors.stream().anyMatch(actor -> actor.getBehavior() == DreamActor.RoleBehavior.MURDER_KILLER)) {
+            return;
+        }
+        DreamMemories memory = TrueDreamClient.memories();
+        if (memory != null && memory.ready() && --echoCooldown <= 0) {
+            echoCooldown = 450;
+            echoOnly = true;
+            shiftWindupTicks = 14;
+            return;
+        }
         tickSceneShiftEvent(level, walker, camPos, viewDir);
-        tickAbyssTrigger(level, walker);
+        if (this.shiftWindupTicks == 0) {
+            tickAbyssTrigger(level, walker);
+            if (this.abyssActiveTicks == 0) {
+                tickMurderEvent(level, walker, viewDir);
+            }
+        }
     }
 
     /**
@@ -141,7 +198,8 @@ public final class DreamWorldDirector {
         if (mc.level == null) {
             return false;
         }
-        Vec3 end = eyePos.add(lookDir.scale(5.2D));
+        Vec3 end = mc.level.clip(new ClipContext(eyePos, eyePos.add(lookDir.scale(5.2D)),
+                ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, walker)).getLocation();
         DreamActor best = null;
         double bestDistSqr = Double.MAX_VALUE;
         for (DreamActor actor : this.actors) {
@@ -200,7 +258,6 @@ public final class DreamWorldDirector {
                 actor.markRemovedFromDream();
             }
             if (actor.isPendingRemoval()) {
-                spawnPoof(level, actor.position().add(0.0D, 1.0D, 0.0D), 8);
                 it.remove();
             }
         }
@@ -237,9 +294,13 @@ public final class DreamWorldDirector {
         this.tremorPulseTicks = Math.max(this.tremorPulseTicks, 14);
 
         Vec3 toKiller = pos.add(0.0D, 1.2D, 0.0D).subtract(camPos);
-        if (toKiller.lengthSqr() <= 14.0D * 14.0D && toKiller.normalize().dot(viewDir) > 0.05D) {
-            ClientPlayNetworking.send(new TrueDreamActionC2SPacket(
-                    TrueDreamActionC2SPacket.ACTION_STIMULUS_SEVERE, 0, 0));
+        if (toKiller.lengthSqr() <= 14.0D * 14.0D && toKiller.normalize().dot(viewDir) > 0.45D
+                && level.clip(new ClipContext(camPos, camPos.add(toKiller), ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, killer)).getType() == HitResult.Type.MISS) {
+            if (TrueDreamClient.isWalking() && toKiller.lengthSqr() <= 36.0D) {
+                ClientPlayNetworking.send(new TrueDreamActionC2SPacket(
+                        TrueDreamActionC2SPacket.ACTION_STIMULUS_SEVERE, 0, 0));
+            }
             if (rng.nextFloat() < 0.45F) {
                 killer.triggerPlayerLunge();
             }
@@ -257,15 +318,12 @@ public final class DreamWorldDirector {
                 flawCount++;
             }
         }
-        int desired = TARGET_WANDER_MIN + (this.elapsedTicks % 3 == 0 ? 1 : 0);
-        if (wanderCount >= TARGET_WANDER_MAX || wanderCount >= desired) {
+        if (this.elapsedTicks < 60 || wanderCount >= TARGET_WANDERERS || this.elapsedTicks % 30 != 1) {
             return;
         }
-        if (this.elapsedTicks > 6 && this.elapsedTicks % 16 != 0) {
-            return;
-        }
-        Vec3 spot = findWalkableSpot(level, walker.position(), 3.0D, 14.0D, false, viewDir);
-        if (spot == null) {
+        Vec3 spot = findWalkableSpot(level, walker.position(), 5.0D, 13.0D, false, viewDir.reverse());
+        if (spot != null && spot.subtract(walker.position()).normalize().dot(viewDir) > 0.42D) return;
+        if (spot == null || this.actors.stream().anyMatch(actor -> actor.distanceToSqr(spot) < 2.25D)) {
             return;
         }
         ItemStack prop = switch (rng.nextInt(6)) {
@@ -278,15 +336,16 @@ public final class DreamWorldDirector {
             flaw = switch (rng.nextInt(4)) {
                 case 0 -> DreamActor.FlawKind.DOPPELGANGER;
                 case 1 -> DreamActor.FlawKind.TWISTED_NECK;
-                case 2 -> DreamActor.FlawKind.FLOATING;
+                case 2 -> DreamActor.FlawKind.STARING;
                 default -> DreamActor.FlawKind.TIME_GLITCH;
             };
         }
 
         float yaw = rng.nextFloat() * 360.0F;
         DreamActor actor = spawnActor(mc, level, DreamActor.RoleBehavior.WANDER, flaw, spot, yaw, prop,
-                160 + rng.nextInt(140));
-        actor.setMoveSpeed(rng.nextInt(4) == 0 ? 0.135F : 0.08F);
+                300 + rng.nextInt(181));
+        actor.setMoveSpeed(0.055F + rng.nextFloat() * 0.025F);
+        actor.setPauseTicks(8 + rng.nextInt(33));
         this.actors.add(actor);
     }
 
@@ -294,7 +353,7 @@ public final class DreamWorldDirector {
         if (--this.vanishCooldown > 0) {
             return;
         }
-        this.vanishCooldown = 70 + rng.nextInt(61);
+        this.vanishCooldown = 260 + rng.nextInt(141);
 
         DreamActor target = null;
         for (DreamActor candidate : this.actors) {
@@ -302,7 +361,7 @@ public final class DreamWorldDirector {
                 continue;
             }
             Vec3 to = candidate.position().add(0.0D, 1.2D, 0.0D).subtract(camPos);
-            if (to.lengthSqr() < 16.0D * 16.0D && to.normalize().dot(viewDir) > 0.15D) {
+            if (to.lengthSqr() > 25.0D && to.normalize().dot(viewDir) < 0.10D) {
                 target = candidate;
                 break;
             }
@@ -311,40 +370,24 @@ public final class DreamWorldDirector {
             return;
         }
 
-        Vec3 vanishPos = target.position();
-        float oldYaw = target.getYRot();
-        this.actors.remove(target);
-        spawnPoof(level, vanishPos.add(0.0D, 1.0D, 0.0D), 18);
-        TrueDreamClient.playDreamSound(SoundEvents.ENDERMAN_TELEPORT, vanishPos, 0.28F, 0.55F);
-
-        if (vanishPos.distanceToSqr(camPos) <= 10.0D * 10.0D) {
-            ClientPlayNetworking.send(new TrueDreamActionC2SPacket(
-                    TrueDreamActionC2SPacket.ACTION_STIMULUS_MILD, 0, 0));
-        }
-
-        if (rng.nextFloat() < 0.35F) {
-            DreamActor replacement = spawnActor(Minecraft.getInstance(), level,
-                    DreamActor.RoleBehavior.WANDER, DreamActor.FlawKind.NONE,
-                    vanishPos, oldYaw + 35.0F, ItemStack.EMPTY, 150 + rng.nextInt(100));
-            this.actors.add(replacement);
-        }
+        target.fadeAway();
     }
 
     private void tickMessengerEvent(Minecraft mc, ClientLevel level, DreamWalker walker, Vec3 camPos, Vec3 viewDir) {
         if (--this.messengerCooldown > 0) {
             return;
         }
-        this.messengerCooldown = 95 + rng.nextInt(65);
+        this.messengerCooldown = 320 + rng.nextInt(121);
 
         Vec3 sideDir = new Vec3(-viewDir.z, 0.0D, viewDir.x);
-        Vec3 spawn = findWalkableSpot(level, walker.position(), 2.8D, 8.5D, false,
+        Vec3 spawn = findWalkableSpot(level, walker.position(), 4.0D, 8.5D, true,
                 rng.nextBoolean() ? sideDir : viewDir.scale(-1.0D));
-        if (spawn == null) {
+        if (spawn == null || spawn.subtract(walker.position()).normalize().dot(viewDir) > 0.58D) {
             return;
         }
         float yawToPlayer = (float) (Math.toDegrees(Math.atan2(camPos.z - spawn.z, camPos.x - spawn.x)) - 90.0D);
         DreamActor messenger = spawnActor(mc, level, DreamActor.RoleBehavior.MESSENGER, DreamActor.FlawKind.NONE,
-                spawn, yawToPlayer, ItemStack.EMPTY, 135);
+                spawn, yawToPlayer, ItemStack.EMPTY, 190);
         boolean usedRecordedVoice = false;
         if (DreamerVoiceClientManager.hasSavedClips() && rng.nextFloat() < 0.65F) {
             DreamHallucinationAudio.SavedVoiceClip clip = DreamerVoiceClientManager.pickClip(false, rng.nextInt());
@@ -361,23 +404,15 @@ public final class DreamWorldDirector {
             int lineIdx = 1 + rng.nextInt(LINE_COUNT);
             Component line = Component.translatable("message.noellesroles.true_dream.line." + lineIdx);
             messenger.say(line, 95);
-            if (mc.gui != null && mc.gui.getChat() != null) {
-                mc.gui.getChat().addMessage(Component.translatable(
-                        "message.noellesroles.true_dream.chat_format",
-                        messenger.getDisguisedName(), line));
-            }
         }
         this.actors.add(messenger);
-
-        spawnPoof(level, spawn.add(0.0D, 1.0D, 0.0D), 10);
-        TrueDreamClient.playDreamSound(SoundEvents.ALLAY_AMBIENT_WITHOUT_ITEM, spawn, 0.42F, 0.65F);
     }
 
     private void tickVoiceHallucinationEvent(DreamWalker walker, Vec3 camPos, Vec3 viewDir) {
         if (--this.voiceHallucinationCooldown > 0) {
             return;
         }
-        this.voiceHallucinationCooldown = 100 + rng.nextInt(76);
+        this.voiceHallucinationCooldown = 250 + rng.nextInt(111);
         if (!DreamerVoiceClientManager.hasSavedClips()) {
             return;
         }
@@ -440,7 +475,7 @@ public final class DreamWorldDirector {
         if (--this.apparitionCooldown > 0) {
             return;
         }
-        this.apparitionCooldown = 145 + rng.nextInt(86);
+        this.apparitionCooldown = 340 + rng.nextInt(131);
 
         for (DreamActor existing : this.actors) {
             if (existing.isPhantomApparition()) {
@@ -484,16 +519,17 @@ public final class DreamWorldDirector {
         if (--this.murderCooldown > 0) {
             return;
         }
-        this.murderCooldown = 210 + rng.nextInt(90);
+        this.murderCooldown = 510 + rng.nextInt(161);
 
         Vec3 victimSpot = findWalkableSpot(level, walker.position(), 4.2D, 10.5D, true, viewDir);
         if (victimSpot == null) {
             this.murderCooldown = 25;
             return;
         }
-        Vec3 killerSpot = findWalkableSpot(level, victimSpot, 2.2D, 5.2D, false, viewDir);
+        Vec3 killerSpot = findWalkableSpot(level, victimSpot, 2.2D, 5.2D, true, viewDir);
         if (killerSpot == null) {
-            killerSpot = victimSpot;
+            this.murderCooldown = 60;
+            return;
         }
 
         boolean useRevolver = rng.nextBoolean();
@@ -526,6 +562,19 @@ public final class DreamWorldDirector {
         if (this.shiftWindupTicks > 0) {
             this.shiftWindupTicks--;
             if (this.shiftWindupTicks == 8) {
+                DreamMemories memory = TrueDreamClient.memories();
+                boolean onlyReplay = echoOnly;
+                echoOnly = false;
+                if (memory != null && memory.start(level, walker, rng)) {
+                    echoCooldown = 450;
+                    sceneShiftCooldown = Math.max(sceneShiftCooldown, 300);
+                    tremorPulseTicks = 0;
+                    murderFlashTicks = 0;
+                    actors.clear();
+                    DreamerVoiceClientManager.stopPlayback();
+                    return;
+                }
+                if (onlyReplay) return;
                 Vec3 dest = findWalkableSpot(level, walker.position(), 6.0D, 20.0D, false, viewDir);
                 if (dest != null) {
                     float yawDelta = (rng.nextFloat() - 0.5F) * 140.0F;
@@ -533,8 +582,6 @@ public final class DreamWorldDirector {
                     TrueDreamClient.playDreamSound(SoundEvents.ENDERMAN_TELEPORT, dest, 0.35F, 0.52F);
                     this.actors.removeIf(actor -> actor.getBehavior() == DreamActor.RoleBehavior.WANDER);
                     reshufflePoolOrder();
-                    ClientPlayNetworking.send(new TrueDreamActionC2SPacket(
-                            TrueDreamActionC2SPacket.ACTION_STIMULUS_MILD, 0, 0));
                 }
             }
             return;
@@ -542,7 +589,7 @@ public final class DreamWorldDirector {
         if (--this.sceneShiftCooldown > 0) {
             return;
         }
-        this.sceneShiftCooldown = 145 + rng.nextInt(65);
+        this.sceneShiftCooldown = 600 + rng.nextInt(181);
         this.shiftWindupTicks = 26;
         TrueDreamClient.playDreamSound(TMMSounds.UI_RISER, camPos, 0.38F, 0.72F);
     }
@@ -551,7 +598,7 @@ public final class DreamWorldDirector {
         if (--this.abyssCooldown > 0) {
             return;
         }
-        this.abyssCooldown = 520 + rng.nextInt(200);
+        this.abyssCooldown = 960 + rng.nextInt(201);
         this.preAbyssAnchor = walker.position();
         this.abyssActiveTicks = 68;
         this.tremorPulseTicks = 18;
@@ -585,9 +632,7 @@ public final class DreamWorldDirector {
         }
         if (this.abyssActiveTicks <= 0) {
             walker.recoverFromAbyss(this.preAbyssAnchor);
-            this.shiftWindupTicks = 12;
-            ClientPlayNetworking.send(new TrueDreamActionC2SPacket(
-                    TrueDreamActionC2SPacket.ACTION_STIMULUS_SEVERE, 0, 0));
+            this.tremorPulseTicks = 8;
         }
     }
 
@@ -608,6 +653,18 @@ public final class DreamWorldDirector {
                     heldItem,
                     lifeTicks
             );
+        }
+        // 旁观者不参与常规错配，偶尔让已离场者以自己的名字和完整皮肤重现。
+        if (behavior == DreamActor.RoleBehavior.WANDER && flaw == DreamActor.FlawKind.NONE
+                && mc.getConnection() != null && rng.nextFloat() < 0.20F) {
+            var departed = mc.getConnection().getOnlinePlayers().stream()
+                    .filter(info -> info.getGameMode() == GameType.SPECTATOR).toList();
+            if (!departed.isEmpty()) {
+                PlayerInfo source = departed.get(rng.nextInt(departed.size()));
+                GameProfile profile = source.getProfile();
+                return new DreamActor(level, new GameProfile(UUID.randomUUID(), profile.getName()), profile.getId(),
+                        source.getSkin(), Component.literal(profile.getName()), behavior, flaw, pos, yaw, heldItem, lifeTicks);
+            }
         }
         IdentityTemplate template = nextIdentity();
         return new DreamActor(
@@ -646,6 +703,9 @@ public final class DreamWorldDirector {
         ClientPacketListener conn = mc.getConnection();
         if (conn != null) {
             for (PlayerInfo info : conn.getOnlinePlayers()) {
+                if (info.getGameMode() == GameType.SPECTATOR) {
+                    continue;
+                }
                 GameProfile gp = info.getProfile();
                 profiles.add(gp);
                 skinIds.add(gp.getId());
@@ -796,23 +856,13 @@ public final class DreamWorldDirector {
             int x = Mth.floor(center.x + Math.cos(angle) * dist);
             int z = Mth.floor(center.z + Math.sin(angle) * dist);
             int baseY = Mth.floor(center.y);
-            for (int dy = 2; dy >= -2; dy--) {
+            for (int dy : new int[]{0, -1, 1}) {
                 int y = baseY + dy;
                 BlockPos feetPos = new BlockPos(x, y, z);
-                BlockPos floorPos = feetPos.below();
-                BlockPos headPos = feetPos.above();
-                if (!level.hasChunkAt(floorPos)) {
+                Vec3 candidate = Vec3.atBottomCenterOf(feetPos);
+                if (!DreamGround.canStand(level, candidate)) {
                     continue;
                 }
-                BlockState floor = level.getBlockState(floorPos);
-                if (floor.getCollisionShape(level, floorPos).isEmpty()) {
-                    continue;
-                }
-                if (!level.getBlockState(feetPos).getCollisionShape(level, feetPos).isEmpty()
-                        || !level.getBlockState(headPos).getCollisionShape(level, headPos).isEmpty()) {
-                    continue;
-                }
-                Vec3 candidate = new Vec3(x + 0.5D, y, z + 0.5D);
                 if (requireLineOfSight) {
                     HitResult hit = level.clip(new ClipContext(
                             center.add(0.0D, 1.5D, 0.0D),
@@ -858,7 +908,7 @@ public final class DreamWorldDirector {
         }
         if (this.shiftWindupTicks >= 6 && this.shiftWindupTicks <= 12) {
             float d = Math.abs(this.shiftWindupTicks - 9) / 3.0F;
-            return (1.0F - d) * 0.72F;
+            return (1.0F - d) * 0.44F;
         }
         return 0.0F;
     }
@@ -878,10 +928,10 @@ public final class DreamWorldDirector {
         float offset = 0.0F;
         if (this.shiftWindupTicks > 0) {
             float p = 1.0F - (this.shiftWindupTicks / 26.0F);
-            offset += (float) Math.sin(p * Math.PI) * 14.0F;
+            offset += (float) Math.sin(p * Math.PI) * 8.0F;
         }
         if (walker.isAbyssPlunging()) {
-            offset += getAbyssProgress(walker) * 24.0F;
+            offset += getAbyssProgress(walker) * 15.0F;
         }
         return offset;
     }

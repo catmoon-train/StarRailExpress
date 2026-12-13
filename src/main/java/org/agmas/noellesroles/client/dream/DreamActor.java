@@ -46,7 +46,7 @@ public final class DreamActor extends RemotePlayer {
         NONE,
         DOPPELGANGER,
         TWISTED_NECK,
-        FLOATING,
+        STARING,
         TIME_GLITCH
     }
 
@@ -55,12 +55,13 @@ public final class DreamActor extends RemotePlayer {
     private final Component disguisedName;
     private final RoleBehavior behavior;
     private final FlawKind flawKind;
-    private final Vec3 glitchOrigin;
 
     private float targetYaw;
     private float moveSpeed;
     private int pauseTicks;
+    private int routeTicks;
     private int ageTicks;
+    private int replayRemaining;
     private int maxLifeTicks;
     private boolean pendingRemoval;
 
@@ -103,14 +104,11 @@ public final class DreamActor extends RemotePlayer {
         this.flawKind = flawKind;
         this.maxLifeTicks = maxLifeTicks;
         this.targetYaw = initialYaw;
-        this.moveSpeed = behavior == RoleBehavior.MURDER_VICTIM ? 0.165F
-                : (behavior == RoleBehavior.MURDER_KILLER ? 0.18F : 0.085F);
-
-        double startY = flawKind == FlawKind.FLOATING ? spawnPos.y + 0.42D : spawnPos.y;
-        this.glitchOrigin = new Vec3(spawnPos.x, startY, spawnPos.z);
-
-        this.noPhysics = flawKind == FlawKind.FLOATING;
-        this.setNoGravity(flawKind == FlawKind.FLOATING);
+        this.moveSpeed = behavior == RoleBehavior.MURDER_VICTIM ? 0.105F
+                : (behavior == RoleBehavior.MURDER_KILLER ? 0.145F : 0.07F);
+        double startY = spawnPos.y;
+        this.noPhysics = false;
+        this.setNoGravity(false);
         this.setSilent(true);
         this.setPos(spawnPos.x, startY, spawnPos.z);
         this.xo = this.xOld = spawnPos.x;
@@ -168,6 +166,21 @@ public final class DreamActor extends RemotePlayer {
             return 0.0F;
         }
         return Mth.clamp((this.dissolveTicks + partialTick) / 8.0F, 0.0F, 1.0F);
+    }
+
+    public float opacity(float partialTick) {
+        float age = ageTicks + partialTick;
+        float fade = age / (maxLifeTicks == 0 ? 5F : 16F);
+        if (maxLifeTicks == 0) fade = Math.min(fade, (replayRemaining - partialTick) / 8F);
+        if (corpseState) fade = Math.min(fade, (95 - corpseTicks - partialTick) / 16F);
+        else if (maxLifeTicks > 0) fade = Math.min(fade, (maxLifeTicks - age) / 16F);
+        if (dissolving) fade = Math.min(fade, 1F - getDissolveProgress(partialTick));
+        fade = Mth.clamp(fade, 0F, 1F);
+        return fade * fade * (3F - 2F * fade);
+    }
+
+    void fadeAway() {
+        maxLifeTicks = Math.min(maxLifeTicks, ageTicks + 16);
     }
 
     public int getAgeTicks() {
@@ -238,6 +251,22 @@ public final class DreamActor extends RemotePlayer {
         this.speechBubble = null;
     }
 
+    void replayStep(Vec3 pos, float yaw, float pitch, int remaining) {
+        replayRemaining = remaining;
+        ageTicks++;
+        tickCount++;
+        xo = xOld = getX();
+        yo = yOld = getY();
+        zo = zOld = getZ();
+        yRotO = yBodyRotO = yHeadRotO = getYRot();
+        xRotO = getXRot();
+        walkAnimation.update((float) Math.min(1, position().distanceTo(pos) * 4), 0.5F);
+        setPos(pos);
+        setYRot(yaw);
+        yBodyRot = yHeadRot = yaw;
+        setXRot(pitch);
+    }
+
     public void tickActor(Vec3 dreamCameraPos, RandomSource rng) {
         tickActor(dreamCameraPos, Vec3.ZERO, rng);
     }
@@ -281,15 +310,19 @@ public final class DreamActor extends RemotePlayer {
             return;
         }
 
-        if (this.flawKind == FlawKind.TIME_GLITCH && this.ageTicks % 28 == 0) {
-            this.setPos(this.glitchOrigin.x, this.glitchOrigin.y, this.glitchOrigin.z);
-            this.xo = this.xOld = this.glitchOrigin.x;
-            this.yo = this.yOld = this.glitchOrigin.y;
-            this.zo = this.zOld = this.glitchOrigin.z;
+        if (!DreamGround.supported(level(), position(), 0.65D)
+                || level().getBlockCollisions(this, getBoundingBox().deflate(0.001D)).iterator().hasNext()) {
+            this.pendingRemoval = true;
+            return;
+        }
+        if (this.flawKind == FlawKind.TIME_GLITCH && this.ageTicks % 68 < 14) {
+            // 时间停顿而不是瞬移回出生点，避免穿过已经关闭的门。
+            applyPhysicsStep(0.0F);
+            return;
         }
 
         switch (this.behavior) {
-            case WANDER -> tickWander(rng);
+            case WANDER -> tickWander(dreamCameraPos, rng);
             case MESSENGER -> tickMessenger(dreamCameraPos);
             case MURDER_VICTIM -> tickVictim(rng);
             case MURDER_KILLER -> tickKiller(dreamCameraPos);
@@ -313,14 +346,14 @@ public final class DreamActor extends RemotePlayer {
 
         if (this.dissolving) {
             this.dissolveTicks++;
-            applyPhysicsStep(0.0F, false);
+            applyPhysicsStep(0.0F);
             if (this.dissolveTicks >= 8) {
                 this.pendingRemoval = true;
             }
             return;
         }
 
-        applyPhysicsStep(this.ageTicks <= 10 ? 0.025F : 0.0F, false);
+        applyPhysicsStep(this.ageTicks <= 10 ? 0.025F : 0.0F);
 
         Vec3 targetCenter = this.position().add(0.0D, 1.35D, 0.0D);
         Vec3 toActor = targetCenter.subtract(dreamCameraPos);
@@ -355,59 +388,74 @@ public final class DreamActor extends RemotePlayer {
         }
     }
 
-    private void tickWander(RandomSource rng) {
-        if (this.flawKind == FlawKind.FLOATING) {
-            stepYawTowardTarget(6.0F);
-            double yawRad = Math.toRadians(this.getYRot());
-            double hoverY = this.glitchOrigin.y + Math.sin(this.ageTicks * 0.14D) * 0.12D;
-            this.setPos(
-                    this.getX() - Math.sin(yawRad) * 0.055D,
-                    hoverY,
-                    this.getZ() + Math.cos(yawRad) * 0.055D
-            );
-            this.walkAnimation.setSpeed(0.0F);
-            if (this.ageTicks % 45 == 0) {
-                this.targetYaw += 110.0F;
-            }
+    private void tickWander(Vec3 camera, RandomSource rng) {
+        if (this.flawKind == FlawKind.STARING) {
+            this.targetYaw = (float) Math.toDegrees(Math.atan2(camera.z - getZ(), camera.x - getX())) - 90.0F;
+            stepYawTowardTarget(5.0F);
+            applyPhysicsStep(0.0F);
             return;
         }
         if (this.pauseTicks > 0) {
             this.pauseTicks--;
-            applyPhysicsStep(0.0F, false);
+            applyPhysicsStep(0.0F);
             return;
         }
-        if (rng.nextInt(55) == 0) {
-            this.pauseTicks = 12 + rng.nextInt(25);
-        } else if (rng.nextInt(32) == 0) {
-            this.targetYaw += (rng.nextFloat() - 0.5F) * 95.0F;
+        if (this.routeTicks <= 0 || this.horizontalCollision) {
+            chooseRoute(rng);
         }
-        stepYawTowardTarget(10.0F);
-        applyPhysicsStep(this.moveSpeed, false);
-        if (this.horizontalCollision) {
-            this.targetYaw += rng.nextBoolean() ? 105.0F : -105.0F;
+        stepYawTowardTarget(7.0F);
+        boolean aligned = Math.abs(Mth.wrapDegrees(this.targetYaw - this.getYRot())) < 12.0F;
+        if (!aligned || this.routeTicks <= 0) {
+            applyPhysicsStep(0.0F);
+            return;
         }
+        applyPhysicsStep(this.moveSpeed);
+        if (--this.routeTicks == 0 && rng.nextFloat() < 0.45F) {
+            this.pauseTicks = 18 + rng.nextInt(33);
+        }
+    }
+
+    private void chooseRoute(RandomSource rng) {
+        // 先尝试沿走廊直行，碰壁时试两侧，最后才回头。选定之后走完一段再决策。
+        float side = rng.nextBoolean() ? 90.0F : -90.0F;
+        float facing = Math.round(this.getYRot() / 90.0F) * 90.0F;
+        for (float turn : new float[]{0.0F, side, -side, 180.0F}) {
+            float yaw = facing + turn;
+            if (turn == 0.0F && this.horizontalCollision) {
+                continue;
+            }
+            Vec3 ahead = Vec3.directionFromRotation(0.0F, yaw).scale(0.9D);
+            if (this.level().noCollision(this, getBoundingBox().expandTowards(ahead)) && hasFloorAhead(ahead)) {
+                this.targetYaw = yaw;
+                this.routeTicks = 45 + rng.nextInt(46);
+                return;
+            }
+        }
+        this.routeTicks = 0;
+        this.pauseTicks = 20;
+    }
+
+    private boolean hasFloorAhead(Vec3 offset) {
+        return DreamGround.supported(level(), position().add(offset), 0.6D);
     }
 
     private void tickMessenger(Vec3 dreamCameraPos) {
         double dx = dreamCameraPos.x - this.getX();
         double dz = dreamCameraPos.z - this.getZ();
         float faceCameraYaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0D);
-        if (this.ageTicks < 24) {
-            this.targetYaw = faceCameraYaw;
-            stepYawTowardTarget(12.0F);
-            applyPhysicsStep(0.075F, false);
-        } else if (this.ageTicks < 92) {
+        if (this.ageTicks < 112) {
             this.targetYaw = faceCameraYaw;
             stepYawTowardTarget(8.0F);
-            applyPhysicsStep(0.0F, false);
+            applyPhysicsStep(this.ageTicks < 40 && dx * dx + dz * dz > 4.0D ? 0.06F : 0.0F);
         } else {
-            if (this.ageTicks == 92) {
-                this.targetYaw = faceCameraYaw + 145.0F;
+            if (this.ageTicks == 112) {
+                this.targetYaw = faceCameraYaw + 180.0F;
             }
-            stepYawTowardTarget(12.0F);
-            applyPhysicsStep(0.11F, false);
+            stepYawTowardTarget(9.0F);
+            applyPhysicsStep(this.ageTicks < 130 ? 0.0F : 0.075F);
         }
     }
+
 
     private void tickVictim(RandomSource rng) {
         if (this.pairedTarget != null) {
@@ -420,10 +468,7 @@ public final class DreamActor extends RemotePlayer {
             this.targetYaw += (rng.nextFloat() - 0.5F) * 70.0F;
         }
         stepYawTowardTarget(14.0F);
-        applyPhysicsStep(this.moveSpeed, false);
-        if (this.horizontalCollision) {
-            this.targetYaw += rng.nextBoolean() ? 85.0F : -85.0F;
-        }
+        applyPhysicsStep(this.moveSpeed);
     }
 
     private void tickKiller(Vec3 dreamCameraPos) {
@@ -434,7 +479,7 @@ public final class DreamActor extends RemotePlayer {
                 double distSq = dx * dx + dz * dz;
                 this.targetYaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0D);
                 stepYawTowardTarget(24.0F);
-                applyPhysicsStep(0.22F, false);
+                applyPhysicsStep(0.22F);
                 if (distSq < 2.2D || this.ageTicks > this.murderWindupTicks + 26) {
                     this.swing(InteractionHand.MAIN_HAND);
                     this.pendingRemoval = true;
@@ -442,10 +487,10 @@ public final class DreamActor extends RemotePlayer {
                 return;
             }
             if (this.ageTicks < this.murderWindupTicks + 24) {
-                applyPhysicsStep(0.0F, false);
+                applyPhysicsStep(0.0F);
             } else {
                 stepYawTowardTarget(12.0F);
-                applyPhysicsStep(0.14F, false);
+                applyPhysicsStep(0.14F);
             }
             return;
         }
@@ -461,44 +506,27 @@ public final class DreamActor extends RemotePlayer {
 
         if (this.useRevolver) {
             this.setPose(Pose.STANDING);
-            applyPhysicsStep(dist > 4.6D ? 0.13F : 0.0F, false);
+            applyPhysicsStep(dist > 4.6D ? 0.13F : 0.0F);
             return;
         }
-        applyPhysicsStep(dist > 1.2D ? this.moveSpeed : 0.04F, false);
+        applyPhysicsStep(dist > 1.2D ? this.moveSpeed : 0.04F);
     }
 
     public boolean tryExecuteMurderStep() {
-        if (this.murderExecuted || this.pairedTarget == null) {
+        if (this.pendingRemoval || this.murderExecuted || this.pairedTarget == null || this.pairedTarget.isPendingRemoval()) {
             return false;
         }
         double distSqr = this.distanceToSqr(this.pairedTarget);
-        if (this.useRevolver) {
-            if (this.ageTicks >= 26 && distSqr <= 121.0D) {
-                this.swing(InteractionHand.MAIN_HAND);
-                this.pairedTarget.becomeCorpse();
-                this.murderExecuted = true;
-                this.murderWindupTicks = this.ageTicks;
-                this.targetYaw += 160.0F;
-                return true;
-            }
+        if (this.ageTicks < 35 || distSqr > (this.useRevolver ? 121.0D : 2.4D)
+                || !hasLineOfSight(this.pairedTarget)) {
             return false;
         }
-        if (distSqr <= 2.4D || this.ageTicks >= 75) {
-            if (distSqr > 2.4D) {
-                Vec3 dir = this.pairedTarget.position().subtract(this.position());
-                if (dir.lengthSqr() > 0.01D) {
-                    Vec3 snap = this.pairedTarget.position().subtract(dir.normalize().scale(1.1D));
-                    this.setPos(snap.x, snap.y, snap.z);
-                }
-            }
-            this.swing(InteractionHand.MAIN_HAND);
-            this.pairedTarget.becomeCorpse();
-            this.murderExecuted = true;
-            this.murderWindupTicks = this.ageTicks;
-            this.targetYaw += 150.0F;
-            return true;
-        }
-        return false;
+        this.swing(InteractionHand.MAIN_HAND);
+        this.pairedTarget.becomeCorpse();
+        this.murderExecuted = true;
+        this.murderWindupTicks = this.ageTicks;
+        this.targetYaw += 150.0F;
+        return true;
     }
 
     private void stepYawTowardTarget(float maxStep) {
@@ -508,27 +536,22 @@ public final class DreamActor extends RemotePlayer {
         this.yHeadRot = this.flawKind == FlawKind.TWISTED_NECK ? nextYaw + 180.0F : nextYaw;
     }
 
-    private void applyPhysicsStep(float speed, boolean tryJump) {
-        double yawRad = Math.toRadians(this.getYRot());
-        double vx = -Math.sin(yawRad) * speed;
-        double vz = Math.cos(yawRad) * speed;
-        double vy = this.getDeltaMovement().y;
-        if (this.onGround() && (tryJump || (this.horizontalCollision && speed > 0.01F))) {
-            vy = 0.38D;
-        } else {
-            vy = (vy - 0.08D) * 0.98D;
+    private void applyPhysicsStep(float speed) {
+        Vec3 direction = Vec3.directionFromRotation(0.0F, getYRot());
+        if (speed > 0.0F && (!hasFloorAhead(direction.scale(speed)) || !hasFloorAhead(direction.scale(0.45D)))) {
+            speed = 0.0F;
+            this.routeTicks = 0;
         }
-        this.move(MoverType.SELF, new Vec3(vx, vy, vz));
-        if (this.verticalCollision) {
-            this.setDeltaMovement(this.getDeltaMovement().x, 0.0D, this.getDeltaMovement().z);
-        }
+        double vy = (this.getDeltaMovement().y - 0.08D) * 0.98D;
+        this.move(MoverType.SELF, new Vec3(direction.x * speed, vy, direction.z * speed));
+        this.setDeltaMovement(0.0D, this.verticalCollision ? 0.0D : vy, 0.0D);
         float moved = (float) Math.hypot(this.getX() - this.xo, this.getZ() - this.zo);
         this.walkAnimation.update(moved * 4.0F, 0.4F);
         this.walkAnimation.setSpeed(Math.min(1.0F, moved * 6.5F));
     }
 
-    @Override
-    public @Nullable PlayerInfo getPlayerInfo() {
+    // 只借用皮肤，不能把死者的旁观模式交给玩家渲染器，否则只显示头部。
+    private @Nullable PlayerInfo skinSource() {
         if (this.skinSourceUuid == null) {
             return null;
         }
@@ -538,7 +561,7 @@ public final class DreamActor extends RemotePlayer {
 
     @Override
     public PlayerSkin getSkin() {
-        PlayerInfo info = getPlayerInfo();
+        PlayerInfo info = skinSource();
         return info != null && info.getSkin() != null ? info.getSkin() : this.fallbackSkin;
     }
 

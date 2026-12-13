@@ -180,6 +180,7 @@ public class Harpymodloader {
             ForceRoleCommand.register(dispatcher);
             SetEnabledRoleCommand.register(dispatcher);
             ListRolesCommand.register(dispatcher);
+            TestRolesCommand.register(dispatcher);
             ForceModifierCommand.register(dispatcher);
             SetEnabledModifierCommand.register(dispatcher);
             RoleCountManager.registerCommands(dispatcher);

@@ -27,6 +27,7 @@ import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
 import org.agmas.noellesroles.game.roles.killer.dream.VirtualShieldComponent;
 import org.agmas.noellesroles.role_data.killer.DreamRoleData;
 import org.agmas.noellesroles.init.ModEffects;
+import org.agmas.noellesroles.role.ModRoles;
 
 /**
  * Dream（Dream）客户端逻辑。
@@ -39,7 +40,7 @@ import org.agmas.noellesroles.init.ModEffects;
  * 通过 {@code OnRenderRoleName.RENDER_PLAYER_EXTRA} 事件挂入，未受伤不显示。</li>
  * <li><b>虚拟护盾条</b>：目标身上有虚拟护盾（见 {@link VirtualShieldComponent}）时，
  * 在虚拟血量条<b>所处的同一个位置</b>绘制淡灰色护盾条，并因此不再绘制虚拟血量条；护盾为 0 时不渲染。
- * 可见性门禁与虚拟血量完全一致（护士 / {@code canUseSpVanillaWeapon}）。</li>
+ * 可见性门禁与虚拟血量完全一致。</li>
  * <li><b>追杀音乐谓词</b>：{@link #isAnyDreamBerserk()} 供
  * {@code NoellesrolesClientAmbientSounds} 驱动
  * {@code NRSounds.MANHUNT_CHASE}。</li>
@@ -76,12 +77,12 @@ public class DreamClientHandler {
             player.turn(yawDrift / 0.15f, pitchDrift / 0.15f);
         });
 
-        // 虚拟护盾条 + 虚拟血量条；只有护士与开了 canUseSpVanillaWeapon 的职业能看到，平民不可见
+        // 虚拟护盾条与虚拟血量条共用可见性判定。
         OnRenderRoleName.RENDER_PLAYER_EXTRA.register((self, target, context, tickCounter, renderer) -> {
             if (self == null || target == null || self.level() == null) {
                 return;
             }
-            // 可见性门禁：观察者必须是护士，或开启了 canUseSpVanillaWeapon 的职业
+            // 只对有资格查看虚拟血量的职业显示。
             if (!canViewerSeeVirtualHealth(self)) {
                 return;
             }
@@ -139,20 +140,20 @@ public class DreamClientHandler {
     /** 本地玩家（观察者）是否是护士：护士始终能看到其它玩家的虚拟血量条。 */
     private static boolean isViewerNurse(Player viewer) {
         var gameComponent = io.wifi.starrailexpress.client.SREClient.gameComponent;
-        return gameComponent != null && gameComponent.isRole(viewer,
-                org.agmas.noellesroles.role.ModRoles.NURSE);
+        return gameComponent != null && gameComponent.isRole(viewer, ModRoles.NURSE);
     }
 
     /**
      * 观察者能否看到其它玩家的虚拟血量条：
-     * 护士始终可见；开启了 {@code canUseSpVanillaWeapon} 的职业可见；平民等其余职业不可见。
+     * 护士、微型调查兵和允许使用特殊原版武器的职业可见。
      */
     private static boolean canViewerSeeVirtualHealth(Player viewer) {
         var gameComponent = io.wifi.starrailexpress.client.SREClient.gameComponent;
         if (gameComponent == null) {
             return false;
         }
-        if (isViewerNurse(viewer)) {
+        if (isViewerNurse(viewer) || gameComponent.isRole(viewer, ModRoles.ODM_SCOUT)
+                || gameComponent.isRole(viewer, ModRoles.RIVAL_BLADES)) {
             return true;
         }
         io.wifi.starrailexpress.api.SRERole role = gameComponent.getRole(viewer);

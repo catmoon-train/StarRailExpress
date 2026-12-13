@@ -12,12 +12,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.EntityRenderer;
-import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -52,6 +54,12 @@ public final class BioGun3DRenderer {
 
     private BioGun3DRenderer() {}
 
+    // 独立原版模型，避免 PlayerRenderer.setupAnim 把第三人称的持枪旋转再叠到第一人称。
+    private static final class Arms {
+        static final ModelPart WIDE = Minecraft.getInstance().getEntityModels().bakeLayer(ModelLayers.PLAYER);
+        static final ModelPart SLIM = Minecraft.getInstance().getEntityModels().bakeLayer(ModelLayers.PLAYER_SLIM);
+    }
+
     public static void register() {
         BuiltinItemRendererRegistry.INSTANCE.register(BiohazardItems.BIO_PISTOL, BioGun3DRenderer::render);
         BuiltinItemRendererRegistry.INSTANCE.register(BiohazardItems.BIO_AK47, BioGun3DRenderer::render);
@@ -70,7 +78,7 @@ public final class BioGun3DRenderer {
             return;
         }
         BiohazardGunSpec spec = gunItem.spec();
-        LivingEntity owner = BioGunClientAnimState.CURRENT_RENDER_OWNER.get();
+        LivingEntity owner = mode == ItemDisplayContext.GUI ? null : BioGunClientAnimState.CURRENT_RENDER_OWNER.get();
         BioGunClientAnimState.SampledAnim anim = owner != null
                 ? BioGunClientAnimState.sample(owner.getUUID())
                 : BioGunClientAnimState.sample(null);
@@ -81,7 +89,7 @@ public final class BioGun3DRenderer {
 
         poseStack.pushPose();
         poseStack.translate(0.5F, 0.5F, 0.5F);
-        applyDisplayTransform(spec, mode, poseStack, anim.reloading ? 0.0F : anim.adsProgress);
+        applyDisplayTransform(spec, mode, poseStack);
 
         VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(PALETTE_TEX));
         float bolt = Math.max(0.0F, anim.boltTravel);
@@ -140,28 +148,35 @@ public final class BioGun3DRenderer {
         poseStack.popPose();
     }
 
-    private static void applyDisplayTransform(BiohazardGunSpec spec, ItemDisplayContext mode, PoseStack ps, float adsRaw) {
+    private static void applyDisplayTransform(BiohazardGunSpec spec, ItemDisplayContext mode, PoseStack ps) {
         if (mode == ItemDisplayContext.GUI) {
-            float s = (spec == BiohazardGunSpec.PISTOL || spec == BiohazardGunSpec.MAGNUM) ? 1.12F
-                    : (spec == BiohazardGunSpec.HEAVY_RIFLE || spec == BiohazardGunSpec.LMG ? 0.68F : 0.86F);
-            ps.mulPose(Axis.YP.rotationDegrees(45.0F));
-            ps.mulPose(Axis.XP.rotationDegrees(18.0F));
-            ps.scale(s, s, s);
+            // 以各模型的前后端中点为中心，沿槽位横向展示，略微倾斜露出顶部细节。
+            float scale = switch (spec) {
+                case PISTOL -> 1.94F;
+                case MAGNUM -> 1.60F;
+                case SMG -> 1.23F;
+                case HEAVY_RIFLE -> 0.70F;
+                case LMG -> 0.76F;
+                case PLASMA_RIFLE -> 0.91F;
+                default -> 0.84F;
+            };
+            float centerOffset = switch (spec) {
+                case SMG -> 0.03F;
+                case HEAVY_RIFLE -> 0.20F;
+                case MAGNUM -> 0.18F;
+                case LMG -> 0.15F;
+                case M4A1, PISTOL -> 0.125F;
+                default -> 0.10F;
+            };
+            ps.mulPose(Axis.ZP.rotationDegrees(13));
+            ps.mulPose(Axis.XP.rotationDegrees(9));
+            ps.mulPose(Axis.YP.rotationDegrees(-90));
+            ps.scale(scale, scale * 1.10F, scale);
+            ps.translate(0, 0.012F, centerOffset);
         } else if (mode == ItemDisplayContext.GROUND || mode == ItemDisplayContext.FIXED) {
             float s = (spec == BiohazardGunSpec.HEAVY_RIFLE || spec == BiohazardGunSpec.LMG) ? 0.66F : 0.85F;
             ps.scale(s, s, s);
-        } else if (mode.firstPerson()) {
-            int side = mode == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND ? 1 : -1;
-            float inv = 1.0F - adsRaw;
-            float ads = 1.0F - inv * inv * inv;
-            // 抵消 item model JSON 中 ±8° 偏转，使开镜时瞄具轴线垂直居中
-            if (ads > 0.001F) {
-                ps.mulPose(Axis.YP.rotationDegrees(8.0F * side * ads));
-            }
-            ps.translate(0.02F * side * (1.0F - ads), -0.02F * (1.0F - ads), 0.05F);
-            float s = (spec == BiohazardGunSpec.PISTOL || spec == BiohazardGunSpec.MAGNUM) ? 1.02F : 0.96F;
-            ps.scale(s, s, s);
-        } else {
+        } else if (!mode.firstPerson()) {
             ps.translate(0.0F, 0.02F, 0.04F);
             float s = (spec == BiohazardGunSpec.PISTOL || spec == BiohazardGunSpec.MAGNUM) ? 0.88F : 0.92F;
             ps.scale(s, s, s);
@@ -172,24 +187,16 @@ public final class BioGun3DRenderer {
             PoseStack ps, MultiBufferSource buffer, int light, AbstractClientPlayer cp,
             ItemDisplayContext mode, BiohazardGunSpec spec, BioGunClientAnimState.SampledAnim anim,
             float bolt, float magDrop) {
-        EntityRenderer<? super AbstractClientPlayer> er = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(cp);
-        if (!(er instanceof PlayerRenderer pr)) {
-            return;
-        }
-        int side = mode == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND ? 1 : -1;
-        boolean mainIsRight = cp.getMainArm() == HumanoidArm.RIGHT;
-        if (mode == ItemDisplayContext.FIRST_PERSON_LEFT_HAND) {
-            mainIsRight = false;
-        } else if (mode == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND) {
-            mainIsRight = true;
-        }
+        boolean mainIsRight = mode == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND;
+        int side = mainIsRight ? 1 : -1;
+        boolean slim = cp.getSkin().model() == PlayerSkin.Model.SLIM;
+        ModelPart arms = slim ? Arms.SLIM : Arms.WIDE;
 
         // 主手始终稳固扣握各枪械主握把
-        float mainX = 0.024F * side;
-        float mainY = -0.095F;
-        float mainZ = (spec == BiohazardGunSpec.PISTOL || spec == BiohazardGunSpec.MAGNUM) ? 0.055F : 0.068F;
-        renderSkinnedArm(ps, buffer, light, cp, pr, mainIsRight,
-                mainX, mainY, mainZ, -72.0F, 14.0F * side, 0.0F, 0.72F);
+        float mainZ = (spec == BiohazardGunSpec.PISTOL || spec == BiohazardGunSpec.MAGNUM) ? 0.042F : 0.068F;
+        renderSkinnedArm(ps, buffer, light, cp, arms, mainIsRight,
+                0.038F * side, -0.084F, mainZ, -59.0F, 21.0F * side, 4.0F * side, 0.64F);
+        if (mainIsRight != (cp.getMainArm() == HumanoidArm.RIGHT) || !cp.getOffhandItem().isEmpty()) return;
 
         // 副手根据武器结构执行双手托枪 / 泵动拉栓 / 换弹协同动作
         boolean offIsRight = !mainIsRight;
@@ -201,11 +208,11 @@ public final class BioGun3DRenderer {
             }
             float lift = reloadP < 0.20F ? reloadP / 0.20F : (reloadP > 0.86F ? (1.0F - reloadP) / 0.14F : 1.0F);
             if (reloadP <= 0.72F) {
-                renderSkinnedArm(ps, buffer, light, cp, pr, offIsRight,
+                renderSkinnedArm(ps, buffer, light, cp, arms, offIsRight,
                         -0.025F * side, -0.14F - magDrop * 0.75F + 0.04F * lift, 0.04F,
                         -68.0F, -20.0F * side, -16.0F * side, 0.70F);
             } else {
-                renderSkinnedArm(ps, buffer, light, cp, pr, offIsRight,
+                renderSkinnedArm(ps, buffer, light, cp, arms, offIsRight,
                         -0.048F * side, 0.048F, -0.07F + bolt * 0.085F,
                         -64.0F, -24.0F * side, -28.0F * side, 0.70F);
             }
@@ -215,8 +222,8 @@ public final class BioGun3DRenderer {
         float offX;
         float offY;
         float offZ;
-        float offYaw = -24.0F * side;
-        float offRoll = -22.0F * side;
+        float offYaw = -36.0F * side;
+        float offRoll = -10.0F * side;
         if (anim.reloading) {
             if (spec == BiohazardGunSpec.MAGNUM) {
                 offX = -0.072F * side;
@@ -234,7 +241,7 @@ public final class BioGun3DRenderer {
         } else {
             switch (spec) {
                 case MAGNUM -> {
-                    offX = -0.030F * side;
+                    offX = -0.066F * side;
                     offY = -0.105F;
                     offZ = 0.072F;
                     offYaw = -16.0F * side;
@@ -268,13 +275,13 @@ public final class BioGun3DRenderer {
                 }
             }
         }
-        renderSkinnedArm(ps, buffer, light, cp, pr, offIsRight,
-                offX, offY, offZ, -68.0F, offYaw, offRoll, 0.72F);
+        renderSkinnedArm(ps, buffer, light, cp, arms, offIsRight,
+                offX - 0.014F * side, offY - 0.031F, offZ, -57.0F, offYaw, offRoll, 0.62F);
     }
 
     private static void renderSkinnedArm(
             PoseStack ps, MultiBufferSource buffer, int light,
-            AbstractClientPlayer cp, PlayerRenderer pr, boolean rightArm,
+            AbstractClientPlayer cp, ModelPart arms, boolean rightArm,
             float fistX, float fistY, float fistZ,
             float pitchBackDeg, float yawInDeg, float rollDeg, float armScale) {
         ps.pushPose();
@@ -282,18 +289,21 @@ public final class BioGun3DRenderer {
         if (yawInDeg != 0.0F) {
             ps.mulPose(Axis.YP.rotationDegrees(yawInDeg));
         }
-        ps.mulPose(Axis.XP.rotationDegrees(pitchBackDeg));
+        ps.mulPose(Axis.XP.rotationDegrees(180.0F + pitchBackDeg));
         if (rollDeg != 0.0F) {
             ps.mulPose(Axis.ZP.rotationDegrees(rollDeg));
         }
-        ps.scale(armScale, armScale, armScale);
-        float centerX = rightArm ? -0.055F : 0.055F;
-        // PlayerModel 手臂末端（拳心）位于本地 y=+0.56，向后拉回使肩部朝 +Z/-Y 延伸出画外
-        ps.translate(-centerX, -0.56F, 0.0F);
-        if (rightArm) {
-            pr.renderRightHand(ps, buffer, light, cp);
-        } else {
-            pr.renderLeftHand(ps, buffer, light, cp);
+        // 原版模型 Y 轴向下，手臂含肩部偏移；拳心在手臂末端向内两像素。
+        boolean slim = arms == Arms.SLIM;
+        float centerX = (rightArm ? -1 : 1) * (slim ? 5.5F : 6.0F);
+        ps.scale(-armScale, -armScale * 1.32F, armScale);
+        ps.translate(-centerX / 16, -10.0F / 16, 0);
+        var skin = cp.getSkin().texture();
+        arms.getChild(rightArm ? "right_arm" : "left_arm").render(ps,
+                buffer.getBuffer(RenderType.entitySolid(skin)), light, OverlayTexture.NO_OVERLAY);
+        if (cp.isModelPartShown(rightArm ? PlayerModelPart.RIGHT_SLEEVE : PlayerModelPart.LEFT_SLEEVE)) {
+            arms.getChild(rightArm ? "right_sleeve" : "left_sleeve").render(ps,
+                    buffer.getBuffer(RenderType.entityTranslucent(skin)), light, OverlayTexture.NO_OVERLAY);
         }
         ps.popPose();
     }
@@ -667,6 +677,29 @@ public final class BioGun3DRenderer {
         if (rx != 0.0F) ps.mulPose(Axis.XP.rotationDegrees(rx));
         box(ps, vc, light, ov, mat, lx, ly, lz, w, h, d);
         ps.popPose();
+    }
+
+    // 补给箱与装备共用金属调色板和方盒顶点，只有锁扣指示灯自发光。
+    static void drawSupplyCase(PoseStack ps, MultiBufferSource buffers, int light, boolean airdrop) {
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(PALETTE_TEX));
+        int ov = OverlayTexture.NO_OVERLAY;
+        int accent = airdrop ? MAT_CYAN_LENS : MAT_BRASS;
+        int panel = airdrop ? MAT_STEEL : MAT_OLIVE;
+        box(ps, vc, light, ov, MAT_POLYMER, -0.5F, 0, -0.34F, 1, 0.08F, 0.68F);
+        box(ps, vc, light, ov, panel, -0.48F, 0.08F, -0.32F, 0.96F, 0.36F, 0.64F);
+        box(ps, vc, light, ov, MAT_GUNMETAL, -0.5F, 0.44F, -0.34F, 1, 0.12F, 0.68F);
+        box(ps, vc, light, ov, panel, -0.46F, 0.56F, -0.30F, 0.92F, 0.04F, 0.60F);
+        for (int side = -1; side <= 1; side += 2) {
+            float x = side * 0.32F;
+            box(ps, vc, light, ov, MAT_POLYMER, x - 0.05F, 0.01F, -0.35F, 0.10F, 0.61F, 0.70F);
+            box(ps, vc, light, ov, accent, x - 0.026F, 0.62F, -0.35F, 0.052F, 0.012F, 0.70F);
+            for (int face = -1; face <= 1; face += 2) {
+                box(ps, vc, light, ov, MAT_TITANIUM, x - 0.064F, 0.32F, face * 0.35F - 0.016F, 0.128F, 0.17F, 0.032F);
+                box(ps, vc, 0xF000F0, ov, accent, x - 0.038F, 0.36F, face * 0.37F - 0.008F, 0.076F, 0.04F, 0.016F);
+            }
+        }
+        box(ps, vc, light, ov, accent, -0.15F, 0.60F, -0.045F, 0.30F, 0.012F, 0.09F);
+        box(ps, vc, light, ov, accent, -0.045F, 0.60F, -0.15F, 0.09F, 0.014F, 0.30F);
     }
 
     private static void box(PoseStack ps, VertexConsumer vc, int light, int ov, int matIndex,

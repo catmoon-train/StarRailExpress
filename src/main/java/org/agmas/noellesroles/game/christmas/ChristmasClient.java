@@ -1,5 +1,7 @@
 package org.agmas.noellesroles.game.christmas;
 
+import io.wifi.starrailexpress.event.AllowOtherCameraType;
+import org.agmas.noellesroles.game.christmas.role.ReindeerData;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -69,6 +71,9 @@ public final class ChristmasClient {
     public static void register() {
         if (registered) return;
         registered = true;
+        AllowOtherCameraType.EVENT.register((original, player) -> ReindeerData.isDashing(player)
+                ? AllowOtherCameraType.ReturnCameraType.THIRD_PERSON_BACK
+                : AllowOtherCameraType.ReturnCameraType.NO_CHANGE);
         ClientPlayNetworking.registerGlobalReceiver(ChristmasNetwork.Snapshot.ID, (packet, context) ->
                 context.client().execute(() -> {
                     ClientLevel level = context.client().level;

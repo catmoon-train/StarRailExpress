@@ -6,6 +6,7 @@ import io.wifi.starrailexpress.content.block_entity.SmallDoorBlockEntity;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.index.TMMItems;
+import io.wifi.starrailexpress.index.TMMSounds;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -31,6 +32,7 @@ import org.agmas.noellesroles.game.modes.biohazard.BiohazardRules;
 import org.agmas.noellesroles.game.modes.biohazard.cinematic.BiohazardIntroService;
 import org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem;
 import org.agmas.noellesroles.game.modes.biohazard.content.BiohazardItems;
+import org.agmas.noellesroles.game.modes.biohazard.content.BioShockGrenadeEntity;
 import org.agmas.noellesroles.game.modes.biohazard.network.BiohazardPayloads;
 import org.agmas.noellesroles.game.modes.biohazard.roguelike.BiohazardCardId;
 import org.agmas.noellesroles.game.modes.biohazard.roguelike.BiohazardSynergy;
@@ -38,6 +40,7 @@ import org.agmas.noellesroles.game.modes.biohazard.session.BiohazardSession;
 import org.agmas.noellesroles.game.modes.biohazard.session.BiohazardSessions;
 import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
 import org.agmas.noellesroles.init.ModEffects;
+import org.agmas.noellesroles.init.ModEntities;
 import org.agmas.noellesroles.init.ModItems;
 
 import java.util.*;
@@ -113,6 +116,9 @@ public final class BiohazardCombatService {
             return;
         }
         LAST_SHOT_TICK.put(shooter.getUUID(), now);
+        if (shooter.isSprinting()) {
+            shooter.setSprinting(false);
+        }
 
         if (st != null) {
             st.shotCounter++;
@@ -474,7 +480,7 @@ public final class BiohazardCombatService {
         attacker.swing(InteractionHand.MAIN_HAND, true);
         level.playSound(null, attacker.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.9F, 1.15F);
         SpecialWeaponHitFeedback.melee(attacker, target, attacker.isSprinting());
-        session.applyVirtualDamage(target, attacker, dmg, GameConstants.DeathReasons.KNIFE, true, false);
+        session.applyVirtualDamage(target, attacker, Math.round(dmg * 0.65F), GameConstants.DeathReasons.KNIFE, true, false);
         return true;
     }
 
@@ -539,10 +545,30 @@ public final class BiohazardCombatService {
         return true;
     }
 
-    public static boolean useShockGrenade(ServerLevel level, ServerPlayer thrower) {
+    public static boolean canUseShockGrenade(ServerPlayer thrower) {
+        BiohazardSession session = BiohazardSessions.active(thrower.serverLevel());
+        return session != null && !session.isResultFrozen() && session.phase() != BiohazardSession.Phase.ENDED
+                && session.phase() != BiohazardSession.Phase.INTRO && !thrower.isSpectator() && thrower.isAlive()
+                && session.factionOf(thrower.getUUID()).isHumanAligned();
+    }
+
+    public static boolean useShockGrenade(ServerLevel level, ServerPlayer thrower, ItemStack stack, float velocity) {
+        if (!canUseShockGrenade(thrower)) return false;
+        BioShockGrenadeEntity grenade = new BioShockGrenadeEntity(ModEntities.BIO_SHOCK_GRENADE, level);
+        grenade.setOwner(thrower);
+        grenade.setItem(stack);
+        grenade.setPos(thrower.getX(), thrower.getEyeY() - 0.1D, thrower.getZ());
+        grenade.shootFromRotation(thrower, thrower.getXRot(), thrower.getYRot(), 0.0F, velocity, 1.0F);
+        if (!level.addFreshEntity(grenade)) return false;
+        level.playSound(null, thrower.getX(), thrower.getY(), thrower.getZ(), TMMSounds.ITEM_GRENADE_THROW,
+                SoundSource.NEUTRAL, 0.5F, 1.0F + (level.random.nextFloat() - 0.5F) / 10.0F);
+        return true;
+    }
+
+    public static void resolveShockGrenadeImpact(ServerLevel level, ServerPlayer thrower, Vec3 hit) {
         BiohazardSession session = BiohazardSessions.active(level);
-        if (session == null) return false;
-        Vec3 hit = traceArcImpact(level, thrower, 18.0D);
+        if (session == null || session.isResultFrozen() || session.phase() == BiohazardSession.Phase.ENDED
+                || !session.factionOf(thrower.getUUID()).isHumanAligned()) return;
         ParticleFx.sendCustom(level, BiohazardIntroService.FX_SHOCK_WAVE, hit, 28, 4.5F);
         level.playSound(null, BlockPos.containing(hit), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.85F, 1.35F);
         for (ServerPlayer target : level.players()) {
@@ -557,7 +583,6 @@ public final class BiohazardCombatService {
                 session.applyVirtualDamage(target, thrower, 25, GameConstants.DeathReasons.GRENADE, false, false);
             }
         }
-        return true;
     }
 
     public static boolean useAcidBreachOrb(ServerLevel level, ServerPlayer caster) {

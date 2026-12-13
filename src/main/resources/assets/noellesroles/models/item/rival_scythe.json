@@ -1,4 +1,4 @@
 {
   "parent": "minecraft:item/handheld",
-  "textures": {"layer0": "noellesroles:item/reaper_scythe"}
+  "textures": {"layer0": "noellesroles:item/rival_scythe"}
 }

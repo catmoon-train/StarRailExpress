@@ -8,16 +8,19 @@ public final class OdmScoutPhysics {
     public static final double PLAYER_SCALE = 0.18D;
     public static final double NORMAL_SCALE = 1.00D;
     public static final int TRANSFORM_TICKS = 16;
+    public static final int MINI_MODE_TICKS = 20 * 20;
+    public static final int SWITCH_COOLDOWN_TICKS = 40 * 20;
 
     public static final float MAX_GAS = 100.0F;
     public static final float LAUNCH_GAS_COST = 10.0F;
     public static final float AIR_HOP_GAS_COST = 10.0F;
+    public static final float GROUND_TAKEOFF_GAS_COST = 10.0F;
     public static final float SURGE_GAS_COST = 25.0F;
     public static final float BLADE_DANCE_GAS_COST = 31.25F;
     public static final float GRAPPLE_GAS_DRAIN_PER_TICK = 0.4375F;
     public static final float BOOST_HOLD_EXTRA_DRAIN = 0.9375F;
-    public static final float GROUND_GAS_REGEN_PER_TICK = 1.4F;
-    public static final float AIR_GAS_REGEN_PER_TICK = 0.65F;
+    public static final float GROUND_GAS_REGEN_PER_TICK = 1.4F * 0.85F;
+    public static final float AIR_GAS_REGEN_PER_TICK = 0.65F * 0.85F;
 
     public static final double GRAPPLE_RANGE = 32.0D;
     public static final int MAX_GRAPPLE_TICKS = 140;
@@ -39,11 +42,13 @@ public final class OdmScoutPhysics {
     public static final int SHARP_BLADE_BONUS = 1;
     public static final float PSYCHO_DAMAGE_MULTIPLIER = 1.5F;
 
-    public static final int KILL_COOLDOWN_TICKS = 20 * 20;
+    public static final int KILL_COOLDOWN_TICKS = 10 * 20;
     public static final int BLADE_DANCE_COOLDOWN_TICKS = 12 * 20;
 
     public static final double HURTBOX_SIZE = 2.6D;
     public static final double HURTBOX_SEARCH_PAD = 1.6D;
+    public static final double GUN_HURTBOX_WIDTH = (HURTBOX_SIZE + 0.30D) * 1.30D;
+    private static final double GUN_HURTBOX_HEIGHT = HURTBOX_SIZE * 1.30D;
     public static final double KNIFE_VULNERABLE_CLIENT_RANGE = 5.5D;
     public static final float KNIFE_VULNERABLE_SERVER_RANGE = 6.0F;
 
@@ -63,6 +68,11 @@ public final class OdmScoutPhysics {
     public static AABB expandedHurtbox(AABB baseBox) {
         AABB expanded = AABB.ofSize(baseBox.getCenter(), HURTBOX_SIZE, HURTBOX_SIZE, HURTBOX_SIZE);
         return expanded.minmax(baseBox);
+    }
+
+    public static AABB gunHurtbox(AABB baseBox) {
+        return AABB.ofSize(baseBox.getCenter(), GUN_HURTBOX_WIDTH, GUN_HURTBOX_HEIGHT, GUN_HURTBOX_WIDTH)
+                .minmax(baseBox);
     }
 
     /** 推进一 tick 瓦斯消耗或恢复，并夹紧到合法范围。 */
@@ -153,15 +163,20 @@ public final class OdmScoutPhysics {
         return new Vec3(vx, vy, vz);
     }
 
+    /** 以原有整数结算值为基准，所有加成结算后再降低 40%。 */
+    private static int reducedDamage(int damage) {
+        return Math.round(damage * 0.6F);
+    }
+
     /** 按空中/突袭/刀片强化/疯魔状态计算双刃单次虚拟生命伤害。 */
     public static int resolveBladeDamage(boolean aerialOrFast, boolean surgeBuff,
             boolean sharpBuff, boolean psychoActive) {
         int base = surgeBuff ? BLADE_SURGE_DAMAGE : (aerialOrFast ? BLADE_AERIAL_DAMAGE : BLADE_BASE_DAMAGE);
         int raw = base + (sharpBuff ? SHARP_BLADE_BONUS : 0);
-        return psychoActive ? Math.round(raw * PSYCHO_DAMAGE_MULTIPLIER) : raw;
+        return reducedDamage(psychoActive ? Math.round(raw * PSYCHO_DAMAGE_MULTIPLIER) : raw);
     }
 
-    /** 疯魔模式三段连招伤害：横斩 5 -> 交叉突刺 6 -> 旋风重劈 9（带突袭 +3，刀片强化 +2）。 */
+    /** 疯魔三段连招的基础值及加成统一在最后折算。 */
     public static int resolvePsychoComboDamage(int comboStep, boolean surgeBuff, boolean sharpBuff) {
         int base = switch (Math.floorMod(comboStep, 3)) {
             case 0 -> 5;
@@ -174,14 +189,14 @@ public final class OdmScoutPhysics {
         if (sharpBuff) {
             base += 2;
         }
-        return base;
+        return reducedDamage(base);
     }
 
     /** Shift+左键回旋刃舞两段脉冲虚拟生命伤害。 */
     public static int resolveBladeDanceDamage(boolean firstPulse, boolean sharpBuff, boolean psychoActive) {
         int base = firstPulse ? BLADE_DANCE_FIRST_DAMAGE : BLADE_DANCE_SECOND_DAMAGE;
         int raw = base + (sharpBuff ? SHARP_BLADE_BONUS : 0);
-        return psychoActive ? Math.round(raw * PSYCHO_DAMAGE_MULTIPLIER) : raw;
+        return reducedDamage(psychoActive ? Math.round(raw * PSYCHO_DAMAGE_MULTIPLIER) : raw);
     }
 
     /** 计算玩家碰撞时「把自身推离对方」的水平单位向量。 */

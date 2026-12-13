@@ -227,8 +227,15 @@ public final class ScattererVoxelClientFx {
         camDist = Mth.lerp(0.28F, camDist, targetCam);
         if (Math.abs(camDist - targetCam) < 0.005F) camDist = targetCam;
 
-        if (mc.player == null || !isShadow(mc.player)) restoreShadowCamera();
-        else if (!mc.options.getCameraType().isFirstPerson()) mc.options.setCameraType(CameraType.FIRST_PERSON);
+        if (possessionEnd > clock) {
+            if (mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK) {
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            }
+        } else if (mc.player == null || !isShadow(mc.player)) {
+            restoreShadowCamera();
+        } else if (!mc.options.getCameraType().isFirstPerson()) {
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+        }
     }
 
     private static void emitMovementTrail(AbstractClientPlayer player, Form form, VoxelRig rig) {
@@ -452,9 +459,14 @@ public final class ScattererVoxelClientFx {
             case 7 -> {
                 if (!local) return;
                 possessionStart = clock;
-                possessionEnd = clock + (ticks > 0 ? ticks : 60);
+                possessionEnd = clock + (ticks > 0 ? ticks : 69);
             }
-            case 8 -> { if (local) possessionEnd = 0; }
+            case 8 -> {
+                if (local) {
+                    possessionEnd = 0;
+                    Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
+                }
+            }
             case 2, 3, 4, ANCHOR -> {
                 PlayerSkin skin = null;
                 if (mode == ANCHOR && ent instanceof AbstractClientPlayer player && player.getUUID().equals(uuid)) {

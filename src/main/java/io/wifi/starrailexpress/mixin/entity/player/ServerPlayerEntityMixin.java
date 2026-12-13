@@ -18,7 +18,7 @@ package io.wifi.starrailexpress.mixin.entity.player;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.wifi.starrailexpress.SRE;
-import io.wifi.starrailexpress.compat.CrosshairaddonsCompat;
+import io.wifi.starrailexpress.game.MeleeHitFeedback;
 import io.wifi.starrailexpress.content.item.api.SREItemProperties;
 import io.wifi.starrailexpress.content.item.api.SREItemProperties.DropAndClearItem;
 import io.wifi.starrailexpress.game.GameConstants;
@@ -120,7 +120,6 @@ public class ServerPlayerEntityMixin {
         var mainhandItem = self.getMainHandItem();
         if (target instanceof io.wifi.starrailexpress.traindummy.TrainDummyEntity trainDummy
                 && io.wifi.starrailexpress.traindummy.TrainDummyWeapons.handleAttack(self, trainDummy, mainhandItem)) {
-            CrosshairaddonsCompat.onAttack(target);
             ci.cancel();
             return;
         }
@@ -130,12 +129,11 @@ public class ServerPlayerEntityMixin {
                 GameUtils.killPlayer(playerTarget, true, self, GameConstants.DeathReasons.BAT);
             }
             if (target instanceof PuppeteerBodyEntity puppeteerBodyEntity) {
-                puppeteerBodyEntity.playerHurt(self);
+                if (puppeteerBodyEntity.playerHurt(self)) MeleeHitFeedback.confirm(self, target);
             }
             if (target instanceof net.exmo.sre.npc.entity.SreNpcEntity npc && npc.canReceiveHits()) {
                 npc.killByWeapon(self, GameConstants.DeathReasons.BAT);
             }
-            CrosshairaddonsCompat.onAttack(target);
             self.level().playSound(null, self.blockPosition(), TMMSounds.ITEM_BAT_HIT, SoundSource.PLAYERS, 3f, 1f);
             ci.cancel();
             return;
@@ -151,7 +149,7 @@ public class ServerPlayerEntityMixin {
                 original = htit.onServerAttack(self, playerTarget, mainhandItem);
             }
             if (target instanceof PuppeteerBodyEntity puppeteerBodyEntity) {
-                puppeteerBodyEntity.playerHurt(self);
+                if (puppeteerBodyEntity.playerHurt(self)) MeleeHitFeedback.confirm(self, target);
             }
             if (target instanceof net.exmo.sre.npc.entity.SreNpcEntity npc) {
                 if (npc.canReceiveHits()) {
@@ -163,7 +161,6 @@ public class ServerPlayerEntityMixin {
             }
             // self.level().playSound(null, self.blockPosition(), TMMSounds.ITEM_BAT_HIT,
             // SoundSource.PLAYERS, 3f, 1f);
-            CrosshairaddonsCompat.onAttack(target);
             if (!original) {
                 ci.cancel();
             }
@@ -178,7 +175,6 @@ public class ServerPlayerEntityMixin {
             int direction = isShiftLeftClick ? 2 : 1; // Shift+左键=2(向后), 左键=1(向右)
             io.wifi.starrailexpress.network.original.NunchuckHitPayload
                     .onHurt(spself, playerTarget, direction);
-            CrosshairaddonsCompat.onAttack(target);
             ci.cancel();
             return;
         }

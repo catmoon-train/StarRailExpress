@@ -16,6 +16,8 @@ public class NpcConfigData {
     public static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     public static final List<String> EQUIPMENT_KEYS = List.of("mainhand", "offhand", "head", "chest", "legs", "feet");
 
+
+    public enum Faction { NONE, CIVILIAN, KILLER, NEUTRAL }
     // 身份与归属
     public String id = "";
     public String name = "NPC";
@@ -23,6 +25,7 @@ public class NpcConfigData {
     public String nameColor = "#FFFFFF";
     public boolean showName = true;
     public boolean persistentLobby = false;
+    public Faction faction = Faction.NONE;
 
     // 外观与模型
     public String modelType = "minecraft:player";
@@ -743,6 +746,7 @@ public class NpcConfigData {
     }
 
     public void normalize() {
+        if (faction == null) faction = Faction.NONE;
         id = safeTrim(id);
         name = (name == null || name.isBlank()) ? "NPC" : name.trim();
         subtitle = safeTrim(subtitle);

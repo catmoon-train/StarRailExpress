@@ -22,61 +22,50 @@ public final class BioGunAudioClient {
     }
 
     public static void playGunshot(BiohazardGunSpec spec, Vec3 pos, boolean isSelf) {
-        float jitter = 0.96F + (System.nanoTime() % 9L) * 0.010F;
-        float distAtten = computeAtten(pos, isSelf);
-        if (distAtten <= 0.02F) {
-            return;
-        }
-        switch (spec) {
-            case PISTOL -> {
-                playLayer(TMMSounds.ITEM_REVOLVER_SHOOT, pos, isSelf, 0.56F * distAtten, 0.68F * jitter);
-                playLayer(SoundEvents.PISTON_CONTRACT, pos, isSelf, 0.26F * distAtten, 1.45F * jitter);
-            }
-            case M4A1 -> {
-                playLayer(TMMSounds.ITEM_REVOLVER_SHOOT, pos, isSelf, 0.60F * distAtten, 0.62F * jitter);
-                playLayer(TMMSounds.ITEM_DERRINGER_RELOAD, pos, isSelf, 0.30F * distAtten, 1.42F * jitter);
-            }
-            case SMG -> {
-                playLayer(TMMSounds.ITEM_REVOLVER_SHOOT, pos, isSelf, 0.62F * distAtten, 0.78F * jitter);
-                playLayer(SoundEvents.DISPENSER_DISPENSE, pos, isSelf, 0.28F * distAtten, 0.84F * jitter);
-            }
-            case AK47 -> {
-                playLayer(TMMSounds.ITEM_REVOLVER_SHOOT, pos, isSelf, 0.90F * distAtten, 0.55F * jitter);
-                playLayer(SoundEvents.FIREWORK_ROCKET_BLAST, pos, isSelf, 0.52F * distAtten, 0.56F * jitter);
-                playLayer(TMMSounds.ITEM_DERRINGER_RELOAD, pos, isSelf, 0.26F * distAtten, 0.90F);
-            }
-            case LMG -> {
-                playLayer(TMMSounds.ITEM_SNIPER_RIFLE_SHOOT, pos, isSelf, 0.78F * distAtten, 0.62F * jitter);
-                playLayer(SoundEvents.GENERIC_EXPLODE.value(), pos, isSelf, 0.26F * distAtten, 0.68F * jitter);
-            }
-            case MAGNUM -> {
-                playLayer(TMMSounds.ITEM_REVOLVER_SHOOT, pos, isSelf, 0.98F * distAtten, 0.57F * jitter);
-                playLayer(TMMSounds.ITEM_SNIPER_RIFLE_SHOOT, pos, isSelf, 0.50F * distAtten, 0.72F * jitter);
-            }
-            case SHOTGUN -> {
-                playLayer(TMMSounds.ITEM_SNIPER_RIFLE_SHOOT, pos, isSelf, 0.94F * distAtten, 0.54F * jitter);
-                playLayer(SoundEvents.GENERIC_EXPLODE.value(), pos, isSelf, 0.44F * distAtten, 0.62F * jitter);
-            }
-            case HEAVY_RIFLE -> {
-                playLayer(TMMSounds.ITEM_SNIPER_RIFLE_SHOOT, pos, isSelf, 1.05F * distAtten, 0.50F * jitter);
-                playLayer(SoundEvents.GENERIC_EXPLODE.value(), pos, isSelf, 0.56F * distAtten, 0.50F * jitter);
-                playLayer(TMMSounds.ITEM_SNIPER_RIFLE_RELOAD, pos, isSelf, 0.36F * distAtten, 0.82F);
-            }
-            case PLASMA_RIFLE -> {
-                playLayer(SoundEvents.WARDEN_SONIC_BOOM, pos, isSelf, 0.48F * distAtten, 1.38F * jitter);
-                playLayer(TMMSounds.ITEM_REVOLVER_SHOOT, pos, isSelf, 0.52F * distAtten, 0.72F * jitter);
-                playLayer(SoundEvents.RESPAWN_ANCHOR_CHARGE, pos, isSelf, 0.32F * distAtten, 1.55F * jitter);
-            }
-        }
+        // 每次只保留一层主声，近场再补一层短促细节，防止连射时低频尾音堆积。
+        float gain = computeAtten(pos, isSelf);
+        if (gain <= 0.02F) return;
+        float jitter = 0.975F + java.util.concurrent.ThreadLocalRandom.current().nextFloat() * 0.05F;
+        SoundEvent body = switch (spec) {
+            case LMG, SHOTGUN, HEAVY_RIFLE -> TMMSounds.ITEM_SNIPER_RIFLE_SHOOT;
+            case PLASMA_RIFLE -> SoundEvents.WARDEN_SONIC_BOOM;
+            default -> TMMSounds.ITEM_REVOLVER_SHOOT;
+        };
+        float pitch = switch (spec) {
+            case PISTOL -> 1.06F;
+            case SMG -> 1.24F;
+            case M4A1 -> 0.98F;
+            case AK47 -> 0.82F;
+            case MAGNUM -> 0.72F;
+            case LMG -> 1.13F;
+            case SHOTGUN -> 0.85F;
+            case HEAVY_RIFLE -> 0.69F;
+            case PLASMA_RIFLE -> 1.65F;
+        };
+        float volume = switch (spec) {
+            case SMG, PLASMA_RIFLE -> 0.48F;
+            case LMG, M4A1, PISTOL -> 0.58F;
+            case HEAVY_RIFLE -> 0.88F;
+            default -> 0.72F;
+        };
+        playLayer(body, pos, isSelf, volume * gain, pitch * jitter);
+        if (gain < 0.45F) return;
+        SoundEvent detail = switch (spec) {
+            case MAGNUM, AK47 -> TMMSounds.ITEM_SNIPER_RIFLE_SHOOT;
+            case HEAVY_RIFLE, SHOTGUN -> TMMSounds.ITEM_REVOLVER_SHOOT;
+            case PLASMA_RIFLE -> SoundEvents.RESPAWN_ANCHOR_CHARGE;
+            default -> TMMSounds.ITEM_REVOLVER_CLICK;
+        };
+        playLayer(detail, pos, isSelf, (spec.fullAuto ? 0.12F : 0.21F) * gain * gain, 1.38F * jitter);
     }
 
-    public static void playReload(BiohazardGunSpec spec, Vec3 pos, boolean finish) {
-        float distAtten = computeAtten(pos, true);
-        if (spec == BiohazardGunSpec.HEAVY_RIFLE || spec == BiohazardGunSpec.LMG) {
-            playLayer(TMMSounds.ITEM_SNIPER_RIFLE_RELOAD, pos, true, 0.68F * distAtten, finish ? 1.06F : 0.84F);
-        } else {
-            playLayer(TMMSounds.ITEM_DERRINGER_RELOAD, pos, true, 0.72F * distAtten, finish ? 1.12F : 0.88F);
-        }
+    public static void playReload(BiohazardGunSpec spec, Vec3 pos, boolean finish, boolean isSelf) {
+        float gain = computeAtten(pos, isSelf);
+        if (gain <= 0.02F) return;
+        boolean heavy = spec == BiohazardGunSpec.HEAVY_RIFLE || spec == BiohazardGunSpec.LMG;
+        SoundEvent sound = finish ? TMMSounds.ITEM_REVOLVER_CLICK
+                : heavy ? TMMSounds.ITEM_SNIPER_RIFLE_RELOAD : TMMSounds.ITEM_DERRINGER_RELOAD;
+        playLayer(sound, pos, isSelf, (finish ? 0.38F : 0.54F) * gain, heavy ? 0.9F : 1.08F);
     }
 
     public static void playHit(boolean headshot, boolean shieldBreak) {

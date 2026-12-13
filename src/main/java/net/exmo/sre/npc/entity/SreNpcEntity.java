@@ -49,6 +49,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.init.XiaoNaoHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
@@ -1040,6 +1041,7 @@ public class SreNpcEntity extends PathfinderMob implements IsTargetObject {
             return;
         }
         weaponDeathHandled = true;
+        io.wifi.starrailexpress.game.MeleeHitFeedback.confirm(attacker, this);
         handleNpcDeath(attacker, deathReason);
     }
 
@@ -1152,6 +1154,11 @@ public class SreNpcEntity extends PathfinderMob implements IsTargetObject {
             this.getNavigation().stop();
         } else {
             this.discard();
+        }
+
+        if (attackerSp != null && config.killable && !config.persistentLobby
+                && config.faction == NpcConfigData.Faction.CIVILIAN) {
+            XiaoNaoHandler.onCivilianNpcKilled(serverLevel, attackerSp, deathReason);
         }
     }
 

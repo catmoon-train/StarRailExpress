@@ -1171,10 +1171,10 @@ public class RivalBladesRole extends CustomWinnerRole {
 
         self.displayClientMessage(
                 Component.translatable("message.noellesroles.rival_blades.pair_repaired")
-                        .withStyle(ChatFormatting.GOLD), false);
+                        .withStyle(ChatFormatting.GOLD), true);
         candidate.displayClientMessage(
                 Component.translatable("message.noellesroles.rival_blades.pair_repaired")
-                        .withStyle(ChatFormatting.GOLD), false);
+                        .withStyle(ChatFormatting.GOLD), true);
         syncAll(level);
         return true;
     }
@@ -1248,7 +1248,7 @@ public class RivalBladesRole extends CustomWinnerRole {
             default -> null;
         };
         if (key != null) {
-            player.displayClientMessage(Component.translatable(key).withStyle(ChatFormatting.GOLD), false);
+            player.displayClientMessage(Component.translatable(key).withStyle(ChatFormatting.GOLD), true);
             player.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8F, 1.25F);
         }
     }

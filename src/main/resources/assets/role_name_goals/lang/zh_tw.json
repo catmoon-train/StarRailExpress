@@ -209,6 +209,8 @@
   "announcement.star.role.engineer": "工程師",
   "announcement.star.goals.engineer": "保護你的房門！",
   "announcement.star.win.engineer": "乘客勝利！",
+  "announcement.star.role.wheelchair_engineer": "輪椅工程師",
+  "announcement.star.goals.wheelchair_engineer": "用你的輪椅工程技術幫助乘客！",
   "announcement.star.role.entity_303": "實體303",
   "announcement.star.goals.entity_303": "撕開他們的臉。",
   "announcement.star.role.entity_null": "Null",

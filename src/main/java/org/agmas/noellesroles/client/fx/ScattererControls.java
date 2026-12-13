@@ -169,7 +169,7 @@ public final class ScattererControls {
         totalTicks = Math.max(1, msg.totalTicks());
         shadowArmour = (msg.flags() & 1) != 0;
         possessing = (msg.flags() & 2) != 0;
-        possessProgress = Mth.clamp(((msg.flags() >>> 2) & 63) / 60F, 0F, 1F);
+        possessProgress = ((msg.flags() >>> 2) & 63) / 63F;
         if (!possessing) prevPossessProgress = 0;
 
         var p = mc.player;

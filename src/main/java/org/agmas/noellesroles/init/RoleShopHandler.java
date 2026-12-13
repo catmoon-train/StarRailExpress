@@ -368,7 +368,20 @@ public class RoleShopHandler {
             shop.add(new ShopEntry(ModItems.SCATTER_DECOY.getDefaultInstance(),
                     SREConfig.instance().knifePrice * 40 / 100, ShopEntry.Type.WEAPON));
             shop.add(new ShopEntry(ModItems.SCATTER_BURST.getDefaultInstance(),
-                    SREConfig.instance().grenadePrice, ShopEntry.Type.WEAPON));
+                    SREConfig.instance().grenadePrice, ShopEntry.Type.WEAPON) {
+                @Override
+                public boolean onBuy(@NotNull Player player) {
+                    if (!(player instanceof ServerPlayer) || !super.onBuy(player)) return false;
+                    if (price() > 0) {
+                        DynamicShopComponent dynamicShop = DynamicShopComponent.KEY.get(player);
+                        String item = DynamicShopComponent.keyOf(stack());
+                        int count = dynamicShop.recordPurchase(item);
+                        double multiplier = Math.min(Math.pow(1.10, count), Integer.MAX_VALUE / (double) price());
+                        dynamicShop.setMultiplier(item, multiplier);
+                    }
+                    return true;
+                }
+            });
             shop.add(new ShopEntry(ModItems.SCATTER_CORE.getDefaultInstance(),
                     ScattererRoleData.corePrice(0), ShopEntry.Type.TOOL) {
                 @Override

@@ -15,6 +15,7 @@
 
 package org.agmas.noellesroles.init;
 
+import io.wifi.starrailexpress.api.RoleTeam;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREPlayerPsychoComponent;
@@ -24,8 +25,10 @@ import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.TeamKillViolationHandler;
 import io.wifi.starrailexpress.game.modes.funny.SREDarkRoleGameMode;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import io.wifi.starrailexpress.api.data.RoleData;
+import io.wifi.starrailexpress.training.TrainingRules;
 import org.agmas.noellesroles.config.NoellesRolesConfig;
 import org.agmas.noellesroles.role_data.killer.BloodFeudistRoleData;
 import org.agmas.noellesroles.role_data.innocence.AvengerRoleData;
@@ -33,6 +36,7 @@ import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role.touhou.THMiscRoles;
 import org.agmas.noellesroles.utils.RoleUtils;
 
+import org.jetbrains.annotations.Nullable;
 /**
  * 小脑惩罚
  */
@@ -109,27 +113,8 @@ public class XiaoNaoHandler {
                         return;
                     // 小脑(误杀)惩罚写这里
                     TeamKillViolationHandler.handle(victim, killer, isInnocent, deathReason);
-                    if (NoellesRolesConfig.HANDLER.instance().accidentalKillPunishment) {
-                        boolean isXiaonao = isXiaoNaoReason(deathReason);
-                        if (!isXiaonao) {
-                            if (deathReason.equals(GameConstants.DeathReasons.DERRINGER)) {
-                                if (RoleUtils.isPlayerTheJob(killer, THMiscRoles.SHIKIEIKI)) {
-                                    isXiaonao = true;
-                                }
-                            }
-                        }
-                        if (isXiaonao) {
-                            GameUtils.killPlayer(killer, true, null, GameConstants.DeathReasons.SHOT_INNOCENT);
-                            // 仇杀客事件：误杀发生时强化仇杀客
-                            for (ServerPlayer player : victim.serverLevel().players()) {
-                                if (gameWorldComponent.isRole(player, ModRoles.BLOOD_FEUDIST)) {
-                                    var bfData = RoleData.getNullable(BloodFeudistRoleData.class, player);
-                                    if (bfData != null) {
-                                        bfData.onAccidentalKill();
-                                    }
-                                }
-                            }
-                        }
+                    if (isPunishableWeapon(killer, deathReason)) {
+                        punishAccidentalKill(victim.serverLevel(), gameWorldComponent, killer);
                     }
                 } else {
                     var victimRole = gameWorldComponent.getAllegianceRole(victim);
@@ -157,6 +142,46 @@ public class XiaoNaoHandler {
                 }
             }
         });
+    }
+
+    /** 平民 NPC 只触发对局内的小脑惩罚，不记为玩家互杀违规。 */
+    public static void onCivilianNpcKilled(ServerLevel level, ServerPlayer killer,
+            @Nullable ResourceLocation deathReason) {
+        if (killer.serverLevel() != level || killer.isCreative() || !GameUtils.isPlayerAliveAndSurvival(killer)
+                || TrainingRules.suppressFriendlyPenalty(killer) || SREDarkRoleGameMode.hasDropOnlyPenalty(killer)) {
+            return;
+        }
+        var game = SREGameWorldComponent.KEY.get(level);
+        if (game.getGameStatus() != SREGameWorldComponent.GameStatus.ACTIVE
+                || !RoleTeam.isInnocentTeamReal(game.getAllegianceRole(killer))) {
+            return;
+        }
+        var role = game.getRole(killer);
+        ResourceLocation reason = deathReason != null ? deathReason : GameConstants.DeathReasons.GENERIC;
+        // NPC 没有玩家受害者；这里仅检查击杀者职业自身的豁免设置。
+        if (role == null || role.canXiaonao(null, killer, reason)) {
+            return;
+        }
+        if (reason.equals(GameConstants.DeathReasons.GENERIC) || isPunishableWeapon(killer, reason)) {
+            punishAccidentalKill(level, game, killer);
+        }
+    }
+
+    private static boolean isPunishableWeapon(ServerPlayer killer, ResourceLocation deathReason) {
+        return isXiaoNaoReason(deathReason) || (deathReason.equals(GameConstants.DeathReasons.DERRINGER)
+                && RoleUtils.isPlayerTheJob(killer, THMiscRoles.SHIKIEIKI));
+    }
+
+    private static void punishAccidentalKill(ServerLevel level, SREGameWorldComponent game, ServerPlayer killer) {
+        if (!NoellesRolesConfig.HANDLER.instance().accidentalKillPunishment) return;
+        GameUtils.killPlayer(killer, true, null, GameConstants.DeathReasons.SHOT_INNOCENT);
+        // 仇杀客事件：误杀发生时强化仇杀客
+        for (ServerPlayer player : level.players()) {
+            if (game.isRole(player, ModRoles.BLOOD_FEUDIST)) {
+                var bfData = RoleData.getNullable(BloodFeudistRoleData.class, player);
+                if (bfData != null) bfData.onAccidentalKill();
+            }
+        }
     }
 
     public static boolean isXiaoNaoReason(ResourceLocation deathReason) {

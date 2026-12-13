@@ -29,7 +29,8 @@ public abstract class SkyboxMixin {
             // 已经被别的 Mixin 取消（例如结算演出），不要再画天空盒
             return;
         }
-        if (!SkyboxRenderer.isActive()) {
+        // 失明或黑暗时交给原版：它仍会设置雾，但不会绘制天空。
+        if (!SkyboxRenderer.isActive() || SkyboxRenderer.isSkyBlockedByEffects(camera)) {
             return;
         }
         // 原版 renderSky 的第一条指令就是 fogCallback.run()（设置天空雾）。

@@ -119,7 +119,6 @@ public record BanditRevolverShootPayload(int target) implements CustomPacketPayl
                 } else if (var6 instanceof UndeadEntity undead
                         && (double) undead.distanceTo(player) < (double) 30) {
                     // 强盗左轮走的独立射击包，同样需要能打掉亡灵，行为与左轮一致。
-                    // 打掉亡灵不算「打中人」，这一枪不进入冷却。
                     killedUndead = undead.shotByGun(player);
                 }
 

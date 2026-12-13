@@ -1,5 +1,6 @@
 package org.agmas.noellesroles.game.modes.biohazard.client;
 
+import com.mojang.math.Axis;
 import io.wifi.starrailexpress.cca.SREArmorPlayerComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import net.fabricmc.api.EnvType;
@@ -441,48 +442,58 @@ public final class BiohazardHudRenderer {
 
     private static void renderObjectiveCompass(GuiGraphics g, Font font, Player player, int w, int h) {
         List<BiohazardPayloads.ZoneEntry> zones = BiohazardClientState.zoneMarkers();
-        if (zones.isEmpty()) return;
+        if (zones.isEmpty() || player.isSpectator() || h < 150) return;
         SREGameWorldComponent gwc = SREGameWorldComponent.KEY.get(player.level());
         boolean infected = gwc.isRole(player, BiohazardRoles.BIO_INFECTED)
                 || gwc.isRole(player, BiohazardRoles.BIO_TERMINATOR);
 
-        int cx = w / 2;
-        int cy = h / 2;
-        double yawRad = Math.toRadians(player.getYRot());
-        double sinY = Math.sin(yawRad);
-        double cosY = Math.cos(yawRad);
-        int drawn = 0;
-
+        // 只提示最近的可领取目标。方位相对相机，距离按服务端的玩家脚底坐标计算。
+        BiohazardPayloads.ZoneEntry nearest = null;
+        double best = Double.POSITIVE_INFINITY;
         for (BiohazardPayloads.ZoneEntry z : zones) {
-            if (drawn >= 3) break;
             boolean relevant = infected
                     ? z.kind() == BiohazardPayloads.ZoneEntry.KIND_SPORE
                     : (z.kind() == BiohazardPayloads.ZoneEntry.KIND_AIRDROP
                     || z.kind() == BiohazardPayloads.ZoneEntry.KIND_SUPPLY_CACHE);
             if (!relevant) continue;
-
-            double dx = z.x() - player.getX();
-            double dz = z.z() - player.getZ();
-            double dist = Math.sqrt(dx * dx + dz * dz);
-            if (dist < 4.0D) continue;
-            double fwd = -dx * sinY + dz * cosY;
-            double right = -dx * cosY - dz * sinY;
-            double cosCone = fwd / dist;
-            if (cosCone >= 0.78D) continue;
-
-            double ux = right / dist;
-            double uy = -fwd / dist;
-            int px = cx + (int) Math.round(ux * 124.0D);
-            int py = cy + (int) Math.round(uy * 74.0D);
-            int col = z.kind() == BiohazardPayloads.ZoneEntry.KIND_AIRDROP ? 0xFF66E3FF
-                    : (z.kind() == BiohazardPayloads.ZoneEntry.KIND_SPORE ? 0xFFFF5E7E : 0xFFFFD166);
-            String label = "◆ " + Math.round(dist) + "m";
-            int lw = font.width(label);
-            g.fill(px - lw / 2 - 4, py - 5, px + lw / 2 + 4, py + 7, 0xB80B0E14);
-            g.renderOutline(px - lw / 2 - 4, py - 5, lw + 8, 12, col);
-            g.drawCenteredString(font, label, px, py - 3, col);
-            drawn++;
+            double distance = player.distanceToSqr(z.x(), z.y(), z.z());
+            if (distance <= z.radius() * z.radius() || distance >= best) continue;
+            nearest = z;
+            best = distance;
         }
+        if (nearest == null) return;
+        double dx = nearest.x() - player.getX();
+        double dz = nearest.z() - player.getZ();
+        double dy = nearest.y() - player.getY();
+        float yaw = Minecraft.getInstance().gameRenderer.getMainCamera().getYRot();
+        float angle = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-dx, dz)) - yaw);
+        boolean vertical = dx * dx + dz * dz < 0.25D;
+        int col = nearest.kind() == BiohazardPayloads.ZoneEntry.KIND_AIRDROP ? 0xFF66E3FF
+                : infected ? 0xFFFF5E7E : 0xFFFFD166;
+        String key = nearest.kind() == BiohazardPayloads.ZoneEntry.KIND_AIRDROP ? "biohazard.zone.airdrop"
+                : infected ? "biohazard.zone.spore" : "biohazard.zone.supply";
+        var label = Component.translatable(key, Math.round(Math.sqrt(best)));
+        if (Math.abs(dy) >= 1.8D) label.append((dy > 0 ? "  ↑" : "  ↓") + Math.round(Math.abs(dy)) + "m");
+        int width = font.width(label) + 24;
+        int x = (w - width) / 2;
+        int y = BiohazardClientState.crisisType() == 0 ? 28 : 44;
+        g.fill(x, y, x + width, y + 14, 0xBB0B1018);
+        g.fill(x, y + 13, x + width, y + 14, (col & 0xFFFFFF) | 0x66000000);
+        g.drawString(font, label, x + 18, y + 3, col, true);
+        // 旋转箭头只表达水平转向，楼层差单独标注；正上/下方不再给出任意转向。
+        if (vertical) {
+            g.drawCenteredString(font, "◆", x + 9, y + 3, col);
+            return;
+        }
+        g.pose().pushPose();
+        g.pose().translate(x + 9, y + 7, 0);
+        g.pose().mulPose(Axis.ZP.rotationDegrees(angle));
+        g.fill(-1, -4, 1, 4, col);
+        for (int i = 1; i <= 3; i++) {
+            g.fill(-i - 1, -4 + i, -i, -2 + i, col);
+            g.fill(i, -4 + i, i + 1, -2 + i, col);
+        }
+        g.pose().popPose();
     }
 
     private static void renderSniperScopeOverlay(

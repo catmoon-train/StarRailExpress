@@ -65,6 +65,7 @@ public final class ScattererRoleData extends SimpleRoleData {
     public static final ResourceLocation REFORM = Noellesroles.id("scatterer_reform");
     public static final ResourceLocation POSSESSED = Noellesroles.id("scatterer_possessed");
     public static final int SHADOW_TICKS = 400;
+    public static final int POSSESSION_TICKS = 69;
     public static final int ECHO_DELAY_TICKS = 60;
     public static final int ECHO_REPLAY_TICKS = 200;
     public static final int FORM_SELF = 0;
@@ -412,7 +413,7 @@ public final class ScattererRoleData extends SimpleRoleData {
     }
 
     public void tryPossessByAim(ServerPlayer p) {
-        if (!canAct(p) || !shadow() || possessed != null || now(p) < nextPossess || deadline - now(p) < ECHO_DELAY_TICKS) return;
+        if (!canAct(p) || !shadow() || possessed != null || now(p) < nextPossess || deadline - now(p) < POSSESSION_TICKS) return;
         Vec3 look = Vec3.directionFromRotation(pitch, yaw);
         ServerPlayer target = ScattererMotion.findPossessTarget(p, look, 3.4,
                 other -> other instanceof ServerPlayer sp && enemy(p, sp) && !possessed(sp));
@@ -420,7 +421,7 @@ public final class ScattererRoleData extends SimpleRoleData {
     }
 
     private void possess(ServerPlayer p, ServerPlayer target) {
-        if (!canAct(p) || possessed != null || now(p) < nextPossess || deadline - now(p) < ECHO_DELAY_TICKS
+        if (!canAct(p) || possessed != null || now(p) < nextPossess || deadline - now(p) < POSSESSION_TICKS
                 || p.distanceToSqr(target) > 12.25 || !enemy(p, target) || possessed(target)
                 || !AllowPlayerControlled.EVENT.invoker().allowControlled(p, target)) return;
         target.stopRiding();
@@ -430,12 +431,12 @@ public final class ScattererRoleData extends SimpleRoleData {
         targetOrigin = target.position();
         targetYaw = target.getYRot();
         targetPitch = target.getXRot();
-        possessionEnd = now(p) + ECHO_DELAY_TICKS;
+        possessionEnd = now(p) + POSSESSION_TICKS;
         POSSESSIONS.put(target.getUUID(), this);
-        ScattererVisuals.send(target, 7, targetOrigin, ECHO_DELAY_TICKS);
+        ScattererVisuals.send(target, 7, targetOrigin, POSSESSION_TICKS);
         if (ScattererMotion.inside(p, targetOrigin)) movePreservingLook(p, targetOrigin);
         motionState = ScattererMotion.State.at(targetOrigin);
-        ScattererVisuals.send(p, 15, targetOrigin, ECHO_DELAY_TICKS + 10);
+        ScattererVisuals.send(p, 15, targetOrigin, POSSESSION_TICKS + 10);
     }
 
     private void releaseTarget(boolean restore) {
@@ -772,8 +773,9 @@ public final class ScattererRoleData extends SimpleRoleData {
         if (shadow() && SREPlayerPsychoComponent.KEY.get(p).getArmour() > 0) flags |= 1;
         if (shadow() && possessed != null) {
             flags |= 2;
-            int elapsed = Mth.clamp((int) (ECHO_DELAY_TICKS - (possessionEnd - tick)), 0, ECHO_DELAY_TICKS);
-            flags |= (elapsed & 63) << 2;
+            int elapsed = Mth.clamp((int) (POSSESSION_TICKS - (possessionEnd - tick)), 0, POSSESSION_TICKS);
+            // 高六位存进度比例，避免 69 tick 的计时溢出。
+            flags |= Math.round(elapsed * 63F / POSSESSION_TICKS) << 2;
         }
         short rem = (short) Mth.clamp((int) Math.max(0, deadline - tick), 0, Short.MAX_VALUE);
         short tot = (short) Mth.clamp(totalDuration, 1, Short.MAX_VALUE);

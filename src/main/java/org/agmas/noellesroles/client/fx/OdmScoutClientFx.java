@@ -102,7 +102,7 @@ public final class OdmScoutClientFx {
         int parity;
     }
 
-    private record StatusBadge(String text, int borderColor, int textColor) {
+    private record StatusBadge(String text, int textColor) {
     }
 
     private static boolean registered;
@@ -167,7 +167,7 @@ public final class OdmScoutClientFx {
         Font font = client.font;
         int screenWidth = client.getWindow().getGuiScaledWidth();
         int screenHeight = client.getWindow().getGuiScaledHeight();
-        int baseY = screenHeight - 92;
+        int baseY = screenHeight - 80;
 
         if (data.transformTicks > 0) {
             float progress = 1.0F - Mth.clamp(data.transformTicks / (float) OdmScoutPhysics.TRANSFORM_TICKS, 0.0F, 1.0F);
@@ -175,7 +175,6 @@ public final class OdmScoutClientFx {
             int cardH = 24;
             int x0 = screenWidth / 2 - cardW / 2;
             int y0 = baseY - cardH;
-            drawBrassCard(graphics, x0, y0, cardW, cardH, SRETheme.BORDER);
 
             Component title = Component.translatable(data.transformToMini
                     ? "message.noellesroles.odm_scout.hud_transform_mini"
@@ -199,11 +198,8 @@ public final class OdmScoutClientFx {
             displayedGas = OdmScoutPhysics.MAX_GAS;
             Component label = Component.translatable("message.noellesroles.odm_scout.hud_normal");
             int textW = font.width(label);
-            int cardW = Math.max(128, textW + 16);
             int cardH = 16;
-            int x0 = screenWidth / 2 - cardW / 2;
             int y0 = baseY - cardH;
-            drawBrassCard(graphics, x0, y0, cardW, cardH, SRETheme.CARD_BORDER);
             graphics.drawString(font, label, screenWidth / 2 - textW / 2, y0 + 4, SRETheme.BRASS, true);
             return;
         }
@@ -216,12 +212,16 @@ public final class OdmScoutClientFx {
         int cardH = 26;
         int x0 = screenWidth / 2 - cardW / 2;
         int y0 = baseY - cardH;
-        int cardBorder = psycho ? 0xFFB0343F : (data.grappling ? 0xFF4CAEC8 : SRETheme.BORDER);
-        drawBrassCard(graphics, x0, y0, cardW, cardH, cardBorder);
 
         String modeText = psycho ? "疯魔连招" : (data.grappling ? "钢索牵引" : "小型机动");
         int modeColor = psycho ? 0xFFFF8C96 : (data.grappling ? 0xFF9DF2FF : SRETheme.TITLE);
         graphics.drawString(font, modeText, x0 + 6, y0 + 4, modeColor, true);
+        if (!psycho && data.miniModeTicks > 0) {
+            int seconds = Math.ceilDiv(data.miniModeTicks, 20);
+            Component remaining = Component.translatable("message.noellesroles.odm_scout.hud_mini_remaining", seconds);
+            graphics.drawString(font, remaining, screenWidth / 2 - font.width(remaining) / 2, y0 + 4,
+                    seconds <= 5 ? SRETheme.RED : SRETheme.BRASS_BRIGHT, true);
+        }
 
         if (psycho) {
             int pipStartX = x0 + 6 + font.width(modeText) + 5;
@@ -264,38 +264,29 @@ public final class OdmScoutClientFx {
             int secs = Math.max(1, Mth.ceil(data.bladeCooldownTicks / 20.0F));
             badges.add(new StatusBadge(
                     Component.translatable("message.noellesroles.odm_scout.hud_kill_cd", String.format("%d", secs)).getString(),
-                    SRETheme.RED, 0xFFFFA6A2));
+                    0xFFFFA6A2));
         }
         if (data.bladeDanceCooldownTicks > 0) {
             int secs = Math.max(1, Mth.ceil(data.bladeDanceCooldownTicks / 20.0F));
             badges.add(new StatusBadge(
                     Component.translatable("message.noellesroles.odm_scout.hud_dance_cd", String.format("%d", secs)).getString(),
-                    SRETheme.BLUE, 0xFFAEDFFF));
+                    0xFFAEDFFF));
         }
         if (data.surgeBuffTicks > 0) {
             int secs = Math.max(1, Math.round(data.surgeBuffTicks / 20.0F));
             badges.add(new StatusBadge(
                     Component.translatable("message.noellesroles.odm_scout.hud_surge_buff", String.format("%d", secs)).getString(),
-                    SRETheme.BRASS, SRETheme.BRASS_BRIGHT));
+                    SRETheme.BRASS_BRIGHT));
         }
         if (data.sharpBladeTicks > 0) {
             int secs = Math.max(1, Math.round(data.sharpBladeTicks / 20.0F));
             badges.add(new StatusBadge(
                     Component.translatable("message.noellesroles.odm_scout.hud_sharp_buff", String.format("%d", secs)).getString(),
-                    SRETheme.AMBER, 0xFFFFE599));
+                    0xFFFFE599));
         }
         if (!badges.isEmpty()) {
             drawStatusRow(graphics, font, screenWidth / 2, y0 - 16, badges);
         }
-    }
-
-    private static void drawBrassCard(FakeGuiGraphics graphics, int x, int y, int w, int h, int borderColor) {
-        graphics.fill(x, y, x + w, y + h, SRETheme.SURFACE_TOP_SOFT);
-        graphics.fill(x, y, x + w, y + 1, borderColor);
-        graphics.fill(x, y + h - 1, x + w, y + h, borderColor);
-        graphics.fill(x, y, x + 1, y + h, borderColor);
-        graphics.fill(x + w - 1, y, x + w, y + h, borderColor);
-        graphics.fill(x + 1, y + 1, x + w - 1, y + 2, SRETheme.BEVEL_TOP);
     }
 
     private static void drawStatusRow(FakeGuiGraphics graphics, Font font, int centerX, int y, List<StatusBadge> badges) {
@@ -310,7 +301,6 @@ public final class OdmScoutClientFx {
         int curX = centerX - totalW / 2;
         for (StatusBadge badge : badges) {
             int w = font.width(badge.text()) + 10;
-            drawBrassCard(graphics, curX, y, w, 13, badge.borderColor());
             graphics.drawString(font, badge.text(), curX + 5, y + 3, badge.textColor(), true);
             curX += w + gap;
         }
@@ -343,6 +333,7 @@ public final class OdmScoutClientFx {
         boolean boostHold = data.grappling && jumpDown;
         boolean airHop = !data.grappling && !player.onGround() && !player.isInWater()
                 && jumpDown && !prevJumpDown && clientAirHopCooldown <= 0
+                && !data.justTookOff(player)
                 && (data.infiniteGasTicks > 0 || data.gas >= OdmScoutPhysics.AIR_HOP_GAS_COST);
         prevJumpDown = jumpDown;
 
@@ -613,22 +604,41 @@ public final class OdmScoutClientFx {
                 continue;
             }
             boolean psycho = data.psychoActive || OdmScoutRole.isPsychoActive(player);
-            Vec3 interpPos = player.getPosition(partial);
-            float bodyYaw = Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot);
-            double yawRad = Math.toRadians(bodyYaw);
-            Vec3 right = new Vec3(-Math.cos(yawRad), 0.0D, -Math.sin(yawRad));
-
-            boolean localFirstPerson = client.player == player && client.options.getCameraType().isFirstPerson();
-            Vec3 waistCenter = localFirstPerson
-                    ? player.getEyePosition(partial).add(0.0D, -0.18D, 0.0D)
-                    : interpPos.add(0.0D, player.getBbHeight() * 0.52D, 0.0D);
-
-            double hipOffset = localFirstPerson ? 0.24D : Math.max(0.12D, player.getBbWidth() * 0.65D);
+            var camera = client.gameRenderer.getMainCamera();
+            boolean localFirstPerson = camera.getEntity() == player && !camera.isDetached();
+            Vec3 waistCenter;
+            Vec3 right;
+            if (localFirstPerson) {
+                // 在镜头前方出索，俯仰和快速转身时不让线段起点穿过近裁剪面。
+                waistCenter = camera.getPosition().add(new Vec3(camera.getLookVector()).scale(0.32D))
+                        .subtract(new Vec3(camera.getUpVector()).scale(0.18D));
+                right = new Vec3(camera.getLeftVector()).scale(-1.0D);
+            } else {
+                double yaw = Math.toRadians(Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot));
+                right = new Vec3(-Math.cos(yaw), 0.0D, -Math.sin(yaw));
+                waistCenter = player.getPosition(partial).add(0.0D, player.getBbHeight() * 0.52D, 0.0D);
+            }
+            double hipOffset = localFirstPerson ? 0.24D : player.getBbWidth() * 0.65D;
             Vec3 leftStart = waistCenter.subtract(right.scale(hipOffset));
             Vec3 rightStart = waistCenter.add(right.scale(hipOffset));
 
             Vec3 leftEnd = new Vec3(data.leftAnchorX, data.leftAnchorY, data.leftAnchorZ);
             Vec3 rightEnd = new Vec3(data.rightAnchorX, data.rightAnchorY, data.rightAnchorZ);
+            double maxLength = OdmScoutPhysics.GRAPPLE_RANGE + 16.0D;
+            if (!(waistCenter.distanceToSqr(leftEnd) <= maxLength * maxLength
+                    && waistCenter.distanceToSqr(rightEnd) <= maxLength * maxLength)) {
+                continue;
+            }
+            // 转过锚点后选用较短的配对，避免左右钢索交叉。
+            if (rightEnd.subtract(leftEnd).dot(right) < 0.0D) {
+                Vec3 swap = leftEnd;
+                leftEnd = rightEnd;
+                rightEnd = swap;
+            }
+            if (localFirstPerson && data.getAnchorCenter().subtract(waistCenter)
+                    .dot(new Vec3(camera.getLookVector())) <= 0.0D) {
+                continue;
+            }
 
             float r = outerGlow ? (psycho ? 0.90F : 0.52F) : (psycho ? 1.00F : 0.95F);
             float g = outerGlow ? (psycho ? 0.22F : 0.78F) : (psycho ? 0.86F : 0.98F);
@@ -649,7 +659,7 @@ public final class OdmScoutClientFx {
         if (dist < 1.0E-4D) {
             return;
         }
-        int segs = 6;
+        int segs = Mth.clamp(Mth.ceil(dist * 0.75D), 6, 32);
         double sag = Math.min(0.32D, dist * 0.012D);
         Vec3 prev = start;
         for (int i = 1; i <= segs; i++) {

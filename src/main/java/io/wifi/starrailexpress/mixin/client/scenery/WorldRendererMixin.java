@@ -22,7 +22,9 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.AreasSettings;
+import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.jiangnan.client.JiangnanRenderArea;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -77,7 +79,13 @@ public abstract class WorldRendererMixin {
                 float start = org.agmas.noellesroles.game.night.NightRoundState.fogStart(RenderSystem.getShaderFogStart(), end);
                 tmm$doFog(start, end);
             }
-            io.wifi.starrailexpress.client.render.ShaderPackFog.refreshCapturedFog();
+            if (fogType == FogRenderer.FogMode.FOG_TERRAIN
+                    && io.wifi.starrailexpress.skybox.SkyboxRenderer.isSkyBlockedByEffects(camera)) {
+                // 地图未启用自定义雾时，Iris 也需要捕获原版的失明、黑暗地形雾。
+                io.wifi.starrailexpress.client.render.ShaderPackFog.capture();
+            } else {
+                io.wifi.starrailexpress.client.render.ShaderPackFog.refreshCapturedFog();
+            }
         }
     }
 
@@ -112,8 +120,11 @@ public abstract class WorldRendererMixin {
             original.call(camera,fogType,viewDistance,thickFog,tickDelta);
             tmm$echoFogApplied=false;
         }
+        var level = Minecraft.getInstance().level;
+        var areas = level == null ? null : AreasWorldComponent.KEY.get(level);
+        boolean outsideJiangnan = areas != null && JiangnanRenderArea.isOutsideJiangnan(areas, level, camera);
         if (SREClient.shouldRenderVanillaHud()) {
-            if (SREClient.isGameRunning()) {
+            if (outsideJiangnan || SREClient.isGameRunning()) {
                 original.call(camera, fogType, viewDistance, thickFog, tickDelta);
             }
             return;
@@ -128,11 +139,16 @@ public abstract class WorldRendererMixin {
             tmm$doFog(start, end);
             return;
         }
+        if (outsideJiangnan) {
+            original.call(camera, fogType, viewDistance, thickFog, tickDelta);
+            return;
+        }
         {
             if (SREClient.isPlayerAliveAndInSurvival() && SREClient.isGameRunning()) {
+                AreasSettings settings = areas == null ? null : areas.areasSettings;
                 if ((SREClient.trainComponent != null
                         && SREClient.trainComponent.isFoggy() && SREClient.isTrainMoving())
-                        || (SREClient.areaComponent != null && SREClient.areaComponent.areasSettings.fogEnabled)) {
+                        || (settings != null && settings.fogEnabled)) {
 
                     if (player.hasEffect(ModEffects.OTHERWORLD_AURA)) {
                         if (SREClient.gameComponent == null || !SREClient.gameComponent.canUseKillerFeatures(player)) {
@@ -150,8 +166,8 @@ public abstract class WorldRendererMixin {
                     }
                     // 如果地图未自定义 fogEnd，则使用原默认值100
                     tmm$doFog(0,
-                            SREClient.areaComponent.areasSettings.fogEnd,
-                            SREClient.areaComponent.areasSettings.fogShape);
+                            settings == null ? 100.0F : settings.fogEnd,
+                            settings == null ? AreasSettings.FogShape.SPHERE : settings.fogShape);
                 } else {
                     original.call(camera, fogType, viewDistance, thickFog, tickDelta);
                 }

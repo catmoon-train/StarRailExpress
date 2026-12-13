@@ -58,6 +58,7 @@ public final class DreamWalker extends RemotePlayer {
     private boolean abyssPlunging;
     private int abyssTicks;
     private final double minSafeY;
+    private Vec3 lastSafePos;
 
     private int lastReportedChunkX = Integer.MIN_VALUE;
     private int lastReportedChunkZ = Integer.MIN_VALUE;
@@ -80,12 +81,20 @@ public final class DreamWalker extends RemotePlayer {
         this.setXRot(this.dreamPitch);
         this.xRotO = this.dreamPitch;
         this.minSafeY = level.getMinBuildHeight() - 8.0D;
+        this.lastSafePos = startPos;
 
         if (seamlessStart) {
             this.standUpAge = STAND_UP_TICKS;
             this.standUpProgress = 1.0F;
             this.prevStandUpProgress = 1.0F;
+            LocalPlayer self = Minecraft.getInstance().player;
+            if (self != null && self.position().distanceToSqr(startPos) < 1.0D) {
+                this.velX = self.getDeltaMovement().x;
+                this.velZ = self.getDeltaMovement().z;
+                setOnGround(self.onGround());
+            }
         }
+        ensureClear();
         reportChunkIfNeeded(true);
     }
 
@@ -103,6 +112,22 @@ public final class DreamWalker extends RemotePlayer {
         // 同步推进 prev 角，避免高频鼠标输入在 60/144Hz 渲染插值时产生一帧滞后感。
         this.prevDreamYaw += dy;
         this.prevDreamPitch = Mth.clamp(this.prevDreamPitch + (this.dreamPitch - beforePitch), -90.0F, 90.0F);
+    }
+
+    void replayStep(Vec3 pos, float yaw, float pitch, boolean first) {
+        tickCount++;
+        xo = xOld = getX();
+        yo = yOld = getY();
+        zo = zOld = getZ();
+        prevDreamYaw = dreamYaw;
+        prevDreamPitch = first ? pitch : dreamPitch;
+        dreamYaw = yaw;
+        dreamPitch = pitch;
+        prevWalkBobAmount = walkBobAmount = 0;
+        setPos(pos);
+        lastSafePos = pos;
+        if (chunkReportCooldown > 0) chunkReportCooldown--;
+        reportChunkIfNeeded(false);
     }
 
     public void tickMove(boolean forward, boolean backward, boolean left, boolean right,
@@ -161,6 +186,10 @@ public final class DreamWalker extends RemotePlayer {
                 : AIR_ACCEL;
 
         double inputLen = Math.hypot(moveFwd, moveStrafe);
+        if (onGround() && inputLen == 0) {
+            velX *= 0.28D;
+            velZ *= 0.28D;
+        }
         if (inputLen > 1.0E-4D) {
             double nf = moveFwd / Math.max(1.0D, inputLen);
             double ns = moveStrafe / Math.max(1.0D, inputLen);
@@ -182,6 +211,8 @@ public final class DreamWalker extends RemotePlayer {
 
         double preY = this.getY();
         boolean wasGrounded = this.onGround();
+        // 原版每帧向下探地；竖直速度为零会让接地和空中阻力交替生效。
+        if (wasGrounded && velY == 0) velY = -GRAVITY * 0.98D;
         this.move(MoverType.SELF, new Vec3(this.velX, this.velY, this.velZ));
 
         if (this.horizontalCollision) {
@@ -194,11 +225,12 @@ public final class DreamWalker extends RemotePlayer {
             this.eyeStepOffset -= (float) stepDelta;
         }
 
-        if (this.verticalCollision) {
-            this.velY = 0.0D;
-        } else {
-            this.velY = (this.velY - GRAVITY) * 0.98D;
+        this.velY = ((this.verticalCollision ? 0.0D : this.velY) - GRAVITY) * 0.98D;
+        if (!DreamGround.clear(this, position())) {
+            ensureClear();
+            return;
         }
+        if (onGround() && DreamGround.supported(level(), position(), 0.08D)) lastSafePos = position();
 
         double drag = this.onGround() ? GROUND_FRICTION : AIR_FRICTION;
         this.velX *= drag;
@@ -223,7 +255,7 @@ public final class DreamWalker extends RemotePlayer {
         reportChunkIfNeeded(false);
 
         if (this.getY() < this.minSafeY) {
-            startAbyssPlunge();
+            teleportDreamPos(lastSafePos, 0.0F);
         }
     }
 
@@ -253,7 +285,17 @@ public final class DreamWalker extends RemotePlayer {
                 TrueDreamActionC2SPacket.ACTION_REPORT_CHUNK, current.x, current.z));
     }
 
-    public void teleportDreamPos(Vec3 newPos, float yawDelta) {
+    void ensureClear() {
+        if (!abyssPlunging && !DreamGround.clear(this, position())) {
+            teleportDreamPos(lastSafePos, 0.0F);
+        }
+    }
+
+    public boolean teleportDreamPos(Vec3 newPos, float yawDelta) {
+        Vec3 landing = DreamGround.nearbyLanding(this, newPos);
+        if (landing == null) landing = DreamGround.nearbyLanding(this, lastSafePos);
+        if (landing == null) return false;
+        newPos = lastSafePos = landing;
         this.setPos(newPos.x, newPos.y, newPos.z);
         this.xo = this.xOld = newPos.x;
         this.yo = this.yOld = newPos.y;
@@ -263,10 +305,13 @@ public final class DreamWalker extends RemotePlayer {
         this.velZ = 0.0D;
         this.eyeStepOffset = 0.0F;
         this.prevEyeStepOffset = 0.0F;
+        this.walkBobAmount = this.prevWalkBobAmount = 0;
+        setOnGround(true);
         this.setDeltaMovement(Vec3.ZERO);
         this.dreamYaw += yawDelta;
         this.prevDreamYaw = this.dreamYaw;
         reportChunkIfNeeded(true);
+        return true;
     }
 
     public void startAbyssPlunge() {

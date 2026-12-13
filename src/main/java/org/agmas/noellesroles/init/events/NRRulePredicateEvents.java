@@ -229,6 +229,7 @@ public class NRRulePredicateEvents {
                 "noellesroles:night_vision_glasses",
                 "noellesroles:life_and_death_shape",
                 "noellesroles:noell_paperclip",
+                "noellesroles:christmas_hot_cocoa",
                 "noellesroles:jetpack",
                 "minecraft:clock",
                 "minecraft:lantern",

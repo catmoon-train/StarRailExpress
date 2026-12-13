@@ -120,8 +120,7 @@ public record GunShootPayload(int target) implements CustomPacketPayload {
             }
             SREGameWorldComponent game = SREGameWorldComponent.KEY.get(player.level());
             Entity hitEntity = player.serverLevel().getEntity(targetId);
-            // 亡灵（亡灵之主召唤的亡灵、活动亡灵等）被枪械命中即消散，不属于「打中人」：
-            // 这一枪不消耗枪械冷却，枪声与弹道照常。
+            // 亡灵被枪械命中即消散；不触发打中玩家的惩罚和常规冷却。
             boolean killedUndead = UndeadEntity.destroyByGun(hitEntity, player, 30.0D);
             if (killedUndead) {
                 // 亡灵已消散，后续按「没打中任何实体」处理。
