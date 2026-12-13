@@ -29,6 +29,7 @@ public final class SantaRole extends CustomWinnerRole {
         setCanBeRandomedByOtherRoles(false);
         setCanSpawnInMap((map, settings) -> ChristmasRuntime.isChristmasMap(map, settings));
         setSpecialMapRole(io.wifi.starrailexpress.api.AreasSettingUtils.MapSpecialFeatures.CHRISTMAS);
+        setAddedVersion("4.5"); // versiontag 4.5
     }
 
     public static SantaRole register() {

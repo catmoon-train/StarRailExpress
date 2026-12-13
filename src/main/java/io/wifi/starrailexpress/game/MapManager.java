@@ -566,6 +566,18 @@ public class MapManager {
         // 优先加载统一压缩地图包 (.sremap)，失败或不存在时回退旧版 train_maps/*.json
         if (io.wifi.starrailexpress.mapsystem.MapPackageRepository.hasPackage(serverWorld.getServer(), mapName)) {
             if (io.wifi.starrailexpress.mapsystem.MapPackageLoader.tryLoadPackageConfigSync(serverWorld, mapName, null)) {
+                // 地图包被应用后如果一个可用的重置区域都没有，说明这是一次「空打包」或损坏的导出
+                //（模板区与粘贴区同时为 0,0,0,0,0,0）。此时若旧版 JSON 配置可用，优先回退到 JSON，
+                // 否则玩家会被送到默认游玩区（世界原点）而不是真正的地图。
+                if (!AreasWorldComponent.KEY.get(serverWorld).hasUsableResetRegion()
+                        && legacyConfigHasUsableResetArea(serverWorld, mapName)) {
+                    SRE.LOGGER.warn(
+                            "Map package '{}' carries no usable reset area (empty/broken export); "
+                                    + "falling back to legacy JSON config in train_maps.",
+                            mapName);
+                    io.wifi.starrailexpress.mapsystem.MapPackageLoader.clearDimension(serverWorld);
+                    return loadLegacyJsonMap(serverWorld, mapName);
+                }
                 return true;
             }
             SRE.LOGGER.warn("Failed to load .sremap package '{}' via MapManager.loadMap, falling back to legacy JSON", mapName);
@@ -578,6 +590,72 @@ public class MapManager {
         }
         io.wifi.starrailexpress.mapsystem.MapPackageLoader.clearDimension(serverWorld);
         return true;
+    }
+
+    /**
+     * 检查旧版 {@code train_maps/<name>.json} 是否存在可用的重置区域。
+     *
+     * <p>用于判定「地图包是空导出、旧版 JSON 才是真正的配置」这一情形，避免空地图包遮蔽正确的 JSON。
+     */
+    public static boolean legacyConfigHasUsableResetArea(ServerLevel serverWorld, String mapName) {
+        try {
+            Path path = resolveMapConfigPath(serverWorld, mapName);
+            if (!Files.isRegularFile(path)) return false;
+            JsonObject root = JsonParser
+                    .parseString(Files.readString(path, StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+            return !isDegenerateJsonBox(root, "resetPasteArea")
+                    || !isDegenerateJsonBox(root, "resetTemplateArea");
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static boolean isDegenerateJsonBox(JsonObject root, String key) {
+        if (!root.has(key) || !root.get(key).isJsonObject()) return true;
+        JsonObject box = root.getAsJsonObject(key);
+        double minX = box.has("minX") ? box.get("minX").getAsDouble() : 0.0D;
+        double minY = box.has("minY") ? box.get("minY").getAsDouble() : 0.0D;
+        double minZ = box.has("minZ") ? box.get("minZ").getAsDouble() : 0.0D;
+        double maxX = box.has("maxX") ? box.get("maxX").getAsDouble() : 0.0D;
+        double maxY = box.has("maxY") ? box.get("maxY").getAsDouble() : 0.0D;
+        double maxZ = box.has("maxZ") ? box.get("maxZ").getAsDouble() : 0.0D;
+        return (maxX - minX) <= 0.001 && (maxY - minY) <= 0.001 && (maxZ - minZ) <= 0.001;
+    }
+
+    /**
+     * 描述当前地图配置的实际来源，便于排查「改了 JSON 却没生效」的问题。
+     *
+     * <p>优先级：{@code <world>/sre_maps/<id>.sremap} &gt; {@code <gameDir>/sre_maps/<id>.sremap} &gt;
+     * {@code <world>/train_maps/<id>.json}。地图包存在时会遮蔽同名的旧版 JSON。
+     */
+    public static String describeConfigSource(ServerLevel serverWorld, String mapName) {
+        if (mapName == null || mapName.isBlank()) return "(no map loaded)";
+        StringBuilder sb = new StringBuilder();
+        try {
+            var pkgPath = io.wifi.starrailexpress.mapsystem.MapPackageRepository.findPackageFile(
+                    serverWorld.getServer(), mapName);
+            Path legacyPath = resolveMapConfigPath(serverWorld, mapName);
+            boolean legacyExists = Files.isRegularFile(legacyPath);
+            boolean packageActive = io.wifi.starrailexpress.mapsystem.MapPackageLoader.activeState(serverWorld)
+                    .map(state -> state.mapId().equals(mapName))
+                    .orElse(false);
+            if (pkgPath.isPresent()) {
+                sb.append("sremap package: ").append(pkgPath.get());
+                sb.append(packageActive ? " [ACTIVE]" : " [will shadow legacy JSON on next load]");
+            } else if (legacyExists) {
+                sb.append("legacy JSON: ").append(legacyPath);
+            } else {
+                sb.append("(no config file found for '").append(mapName).append("')");
+                return sb.toString();
+            }
+            if (pkgPath.isPresent() && legacyExists) {
+                sb.append(" | legacy JSON (shadowed): ").append(legacyPath);
+            }
+        } catch (Exception e) {
+            sb.append("(failed to resolve config source: ").append(e.getMessage()).append(")");
+        }
+        return sb.toString();
     }
 
     /** 兼容旧版 train_maps/*.json 的加载实现。 */

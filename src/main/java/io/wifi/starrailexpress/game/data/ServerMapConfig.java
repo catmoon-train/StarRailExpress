@@ -16,6 +16,7 @@
 package io.wifi.starrailexpress.game.data;
 
 import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.SREConfig;
@@ -27,11 +28,13 @@ import net.minecraft.world.level.storage.LevelResource;
 
 import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.Writer;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -39,7 +42,11 @@ import java.util.Random;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class ServerMapConfig {
-    private static final Gson gson = new Gson();
+    /**
+     * 写回 {@code train_vote_maps.json} 时必须使用「格式化输出」，
+     * 否则 Gson 会把整份配置压成一行，把管理员手写的换行/缩进全部破坏掉。
+     */
+    private static final Gson gson = new GsonBuilder().setPrettyPrinting().create();
     private static ServerMapConfig instance;
 
     private List<MapConfig.MapEntry> maps;
@@ -197,8 +204,22 @@ public class ServerMapConfig {
             MapConfig tempConfig = new MapConfig();
             tempConfig.maps = this.maps;
 
-            try (Writer writer = Files.newBufferedWriter(configPath, StandardCharsets.UTF_8)) {
-                gson.toJson(tempConfig, writer);
+            // 格式化输出（带换行与缩进），末尾补一个换行符，避免文件结尾突兀。
+            String json = gson.toJson(tempConfig) + "\n";
+
+            // 先写临时文件再原子替换：避免写入过程中崩溃/断电把整份配置写成半截。
+            Path tmp = Files.createTempFile(configPath.getParent(), ".train_vote_maps-", ".tmp");
+            try {
+                Files.writeString(tmp, json, StandardCharsets.UTF_8);
+                try {
+                    Files.move(tmp, configPath, StandardCopyOption.ATOMIC_MOVE,
+                            StandardCopyOption.REPLACE_EXISTING);
+                } catch (AtomicMoveNotSupportedException | FileAlreadyExistsException e) {
+                    // 部分平台不支持原子替换，或原子替换不允许覆盖已存在文件，退化为普通替换。
+                    Files.move(tmp, configPath, StandardCopyOption.REPLACE_EXISTING);
+                }
+            } finally {
+                Files.deleteIfExists(tmp);
             }
         } catch (IOException e) {
             e.printStackTrace();

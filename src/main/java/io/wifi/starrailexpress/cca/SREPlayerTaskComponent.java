@@ -176,6 +176,7 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
             boolean minigameDispatched = false;
             SREPlayerMinigameTaskComponent minigameComponent = null;
             boolean rotationActive = false;
+            ServerPlayer serverPlayer = this.player instanceof ServerPlayer sp0 ? sp0 : null;
             SRERole playerRole = gameWorldComponent.getRole(this.player);
             boolean independentMinigameTiming = playerRole != null && playerRole.hasIndependentMinigameTiming();
             boolean parallelMinigame = SREConfig.instance().minigameTaskParallelMode;
@@ -195,10 +196,12 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
                 }
             }
 
+            Task normalTaskType = null;
             if ((!minigameDispatched || parallelMinigame)
                     && !gameWorldComponent.getGameMode().suppressMoodTasks()) {
                 TrainTask task = this.generateTask();
                 if (task != null) {
+                    normalTaskType = task.getType();
                     this.tasks.put(task.getType(), task);
                     this.onTaskAssigned(task.getType());
                     // 任务出现时通过字幕报幕通知玩家（TOP 模式，兼容 broadcast）
@@ -213,6 +216,28 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
                         if (minigameComponent != null) {
                             minigameComponent.onNormalTaskGenerated(sp);
                         }
+                        // 较难的小游戏任务（2048/点灯/华容道/扫雷）照常派发，
+                        // 但额外再刷新一个普通任务，让玩家可以选做普通任务跳过它
+                        if (isHardMinigameTask(task)) {
+                            assignSkippableNormalTask(sp);
+                        }
+                    }
+                }
+            }
+            // 轮换模式派发的较难小游戏任务（待办系统）：同样要给玩家一个可用来跳过的普通任务
+            if (minigameDispatched && minigameComponent != null
+                    && minigameComponent.isPendingMinigameSkippable()) {
+                if (normalTaskType != null) {
+                    // 本次刷新已派发普通任务：把它标记为「可跳过该小游戏」的那一个
+                    minigameComponent.markPendingMinigameSkippable(normalTaskType);
+                } else {
+                    Task existingNormalTask = findNormalTaskType();
+                    if (existingNormalTask != null) {
+                        // 任务栏里已有普通任务：直接标记它
+                        minigameComponent.markPendingMinigameSkippable(existingNormalTask);
+                    } else if (serverPlayer != null) {
+                        // 还没有普通任务：额外再刷新一个供玩家跳过小游戏
+                        assignSkippableNormalTask(serverPlayer);
                     }
                 }
             }
@@ -308,6 +333,11 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
         for (TrainTask task : removals) {
             this.tasks.remove(task.getType());
             this.parallelTaskTypes.remove(task.getType());
+            // 较难的小游戏任务可以被普通任务跳过：
+            // 玩家完成了那个普通任务即视为跳过该待办小游戏任务
+            if (task.getType() != Task.MINIGAME && this.player instanceof ServerPlayer sp) {
+                SREPlayerMinigameTaskComponent.KEY.get(sp).skipPendingMinigameTaskIfSkippable(task.getType());
+            }
             // 更新计分板上的任务计数
             if (this.player instanceof ServerPlayer) {
                 // 调用角色的任务完成方法（完整奖励，并列任务不再减少奖励）
@@ -333,6 +363,9 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
             this.tasks.remove(task.getType());
             this.parallelTaskTypes.remove(task.getType());
             clearSceneTask(task.getType());
+            // 较难的小游戏任务被「跳过」时只会走到这里：仅移除任务，
+            // 不发放任何小游戏奖励（代币、额外金币、心情等价完成等
+            // 只在 completeMinigameTask / onMinigameBlockCompleted 中发放）。
             shouldSync = true;
         }
         // 所有任务完成后重置并列任务追踪
@@ -626,7 +659,20 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
     }
 
     public @Nullable TrainTask generateTaskInternal() {
-        if (this.player instanceof ServerPlayer sp
+        return generateTaskInternal(true);
+    }
+
+    /**
+     * 生成任务。
+     * <p>
+     * {@code allowMinigame} 为 false 时只生成普通任务（用于给「较难的小游戏任务」
+     * 追加一个可供玩家跳过的普通任务，见 {@link #assignSkippableNormalTask}）。
+     *
+     * @param allowMinigame 是否允许把小游戏任务纳入候选池。
+     */
+    private @Nullable TrainTask generateTaskInternal(boolean allowMinigame) {
+        if (allowMinigame
+                && this.player instanceof ServerPlayer sp
                 && sp.level() instanceof ServerLevel sl
                 && SREPlayerMinigameTaskComponent.isOnlyMinigameTaskModeActive(sl)) {
             AreasWorldComponent areas = AreasWorldComponent.KEY.maybeGet(sl).orElse(null);
@@ -702,7 +748,8 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
         }
 
         // 小游戏并入 Mood 任务候选池
-        if (this.player instanceof ServerPlayer sp
+        if (allowMinigame
+                && this.player instanceof ServerPlayer sp
                 && sp.level() instanceof ServerLevel sl
                 && SREPlayerMinigameTaskComponent.isMoodMinigameModeActive(sl)
                 && !this.tasks.containsKey(Task.MINIGAME)
@@ -730,6 +777,58 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
             random -= entry.getValue();
             if (random <= 0) {
                 return createTaskInstance(entry.getKey());
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 判断任务是否为「较难」的小游戏任务（2048 / 点灯 / 华容道 / 扫雷）。
+     * 这类小游戏任务单独作为任务刷新时，会额外再刷新一个普通任务，
+     * 让玩家可以选做普通任务来跳过这个小游戏任务。
+     */
+    public static boolean isHardMinigameTask(@Nullable TrainTask task) {
+        if (task instanceof MinigameTask mt) {
+            return io.wifi.starrailexpress.content.minigame.QuestMinigames.isHard(mt.getMinigameId());
+        }
+        return false;
+    }
+
+    /**
+     * 为「较难的小游戏任务」追加一个普通任务（并列任务）。
+     * <p>
+     * 小游戏任务（2048 / 点灯 / 华容道 / 扫雷）本身照常派发，
+     * 但玩家同时会多出一个普通任务：完成这个普通任务即可跳过该小游戏任务。
+     * <ul>
+     *   <li>小游戏任务在任务栏里时：按并列任务规则，完成普通任务会让小游戏任务自动消失；</li>
+     *   <li>小游戏任务是待办派发时：完成该普通任务会清掉这条待办小游戏任务。</li>
+     * </ul>
+     *
+     * @return 是否成功追加
+     */
+    private boolean assignSkippableNormalTask(ServerPlayer sp) {
+        TrainTask normalTask = generateTaskInternal(false);
+        if (normalTask == null || this.tasks.containsKey(normalTask.getType())) {
+            return false;
+        }
+        this.tasks.put(normalTask.getType(), normalTask);
+        this.parallelTaskTypes.add(normalTask.getType());
+        this.onTaskAssigned(normalTask.getType());
+        // 标记为并列任务：完成其中任意一个，另一个自动消失（普通任务即「跳过小游戏」）
+        this.parallelTaskGenerated = true;
+        // 待办系统里的小游戏任务：记录「该普通任务可以跳过它」
+        SREPlayerMinigameTaskComponent mgComp = SREPlayerMinigameTaskComponent.KEY.get(sp);
+        if (mgComp != null && mgComp.isPendingMinigameSkippable()) {
+            mgComp.markPendingMinigameSkippable(normalTask.getType());
+        }
+        return true;
+    }
+
+    /** 任务栏中已存在的普通任务类型（没有则返回 null）。 */
+    private @Nullable Task findNormalTaskType() {
+        for (Task type : this.tasks.keySet()) {
+            if (type != Task.MINIGAME && type != Task.CUSTOM && type != Task.MANIC) {
+                return type;
             }
         }
         return null;

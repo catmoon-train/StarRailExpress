@@ -1008,5 +1008,19 @@
   "game.win.star.biohazard.humans": "人类防线胜利 · 黎明幸存",
   "game.win.star.biohazard.humans_sub": "%s 名幸存者守住了星穹列车防线！",
   "game.win.star.biohazard.infected": "狂潮吞噬 · 感染阵营胜利",
-  "game.win.star.biohazard.infected_sub": "列车全员沦陷，%s 名感染体统治了车厢！"
+  "game.win.star.biohazard.infected_sub": "列车全员沦陷，%s 名感染体统治了车厢！",
+  "announcement.star.win.dark_role_pick": "独立胜利",
+  "game.win.star.dark_role_pick": "%s 达成了黑暗自选的胜利条件",
+  "game.win.star.wheelchair_war.extracted": "轮椅大战 · 撤离成功",
+  "game.win.star.wheelchair_war.subtitle": "共有 %s 名轮椅工程师成功带出战利品",
+  "game.win.star.wheelchair_war.none": "轮椅大战 · 无人撤离",
+  "game.win.star.wheelchair_war.none_subtitle": "所有参赛者均未能携带战利品撤离",
+  "game.win.star.door_mode.escaped": "诡门酒店 · 逃出生天",
+  "game.win.star.door_mode.escaped_sub": "%s 带领队伍闯过 100 关开启逃生电梯",
+  "game.win.star.door_mode.slain": "诡门酒店 · 恶灵退散",
+  "game.win.star.door_mode.slain_sub": "所有特殊机制杀手的灵核已被全部击碎",
+  "game.win.star.door_mode.killers": "诡门酒店 · 全员沦陷",
+  "game.win.star.door_mode.killers_sub": "没有任何闯关者从诡门酒店生还",
+  "game.win.star.door_mode.timeout": "诡门酒店 · 迷失永恒",
+  "game.win.star.door_mode.timeout_sub": "倒计时归零，众人未能逃出第 100 关"
 }

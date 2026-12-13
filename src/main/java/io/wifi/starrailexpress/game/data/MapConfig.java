@@ -126,6 +126,45 @@ public class MapConfig {
             return Math.round(probability * 10.0D) / 10.0D;
         }
 
+        /**
+         * 把另一份条目中「确实给出了有效值」的字段合并进当前条目。
+         *
+         * <p>用于地图包同步投票配置：地图包只携带展示元数据，不应该把管理员在
+         * {@code train_vote_maps.json} 里手写的名称 / 描述 / 颜色 / 抽取权重 / 可选状态清空。
+         * 其中抽取概率与是否可选只由本文件维护，任何同步都不会覆盖。
+         */
+        public void mergeFrom(MapEntry incoming) {
+            if (incoming == null) {
+                return;
+            }
+            if (incoming.displayName != null && !incoming.displayName.isBlank()
+                    && !incoming.displayName.equals(this.id)) {
+                this.displayName = incoming.displayName;
+            }
+            if (incoming.description != null && !incoming.description.isBlank()) {
+                this.description = incoming.description;
+            }
+            if (incoming.color != null && !incoming.color.isBlank()
+                    && !"0xFFFFFFFF".equalsIgnoreCase(incoming.color)) {
+                this.color = incoming.color;
+                // parsedColor 是运行时缓存，换色后必须失效，否则界面仍显示旧颜色。
+                this.parsedColor = 0;
+            }
+            if (incoming.minCount >= 0) {
+                this.minCount = incoming.minCount;
+            }
+            if (incoming.maxCount >= 0) {
+                this.maxCount = incoming.maxCount;
+            }
+            if (incoming.gameModes != null && !incoming.gameModes.isEmpty()) {
+                this.gameModes = incoming.gameModes;
+            }
+            if (incoming.repair != null) {
+                this.repair = incoming.repair;
+            }
+            // probability 与 canSelect 只由 train_vote_maps.json 维护，同步不覆盖管理员的设置。
+        }
+
         public boolean isSupportedGameMode(String gameModePath) {
             if (gameModePath == null || gameModes == null || gameModes.isEmpty() || gameModes.getFirst().isBlank())
                 return true;

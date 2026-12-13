@@ -107,6 +107,18 @@ public class SREPlayerMinigameTaskComponent implements RoleComponent, ServerTick
     public int nextMinigameAfter = 0;
     /** 本局最近一次完成的小游戏 ID，仅用于降低连续抽中同类型的概率。 */
     public transient String lastCompletedMinigameId = null;
+    /**
+     * 当前待办的小游戏任务是否可以被普通任务跳过。
+     * <p>
+     * 较难的小游戏（2048 / 点灯 / 华容道 / 扫雷）单独作为任务刷新时，
+     * 会额外再刷新一个普通任务：玩家完成该普通任务即可跳过这个小游戏任务。
+     */
+    public boolean pendingMinigameSkippable = false;
+    /**
+     * 能够跳过当前待办小游戏任务的普通任务类型（null 表示还没有指定）。
+     * 只有这一个普通任务被完成时，才会跳过该待办小游戏任务。
+     */
+    public transient SREPlayerTaskComponent.Task skippableByTaskType = null;
 
     public SREPlayerMinigameTaskComponent(Player player) {
         this.player = player;
@@ -132,6 +144,8 @@ public class SREPlayerMinigameTaskComponent implements RoleComponent, ServerTick
         this.normalTasksSinceMinigame = 0;
         this.nextMinigameAfter = 0;
         this.lastCompletedMinigameId = null;
+        this.pendingMinigameSkippable = false;
+        this.skippableByTaskType = null;
         this.sync();
     }
 
@@ -178,11 +192,31 @@ public class SREPlayerMinigameTaskComponent implements RoleComponent, ServerTick
     /**
      * 本玩家使用该任务点后开始复用冷却（{@link SREConfig#minigameBlockCooldownSeconds} 秒）。
      * 冷却期间该点对本玩家不可再次使用、且不显示金色任务透视（各玩家独立）。
+     * <p>
+     * 注意：冷却只在「小游戏真正完成并结算成功」后开始（见
+     * {@link #startBlockCooldownFor(ServerPlayer, BlockPos)}）。若在打开任务点时就进入冷却，
+     * 玩家中途关闭小游戏界面（任务未完成）时任务点会被锁死，再也无法重新打开界面。
      */
     public void startBlockCooldown(BlockPos pos) {
         long cooldownTicks = (long) SREConfig.instance().minigameBlockCooldownSeconds * 20;
         this.blockCooldownUntil.put(pos.asLong(), this.player.level().getGameTime() + cooldownTicks);
         this.sync();
+    }
+
+    /**
+     * 为玩家开始任务点复用冷却（小游戏完成后调用）。
+     * 双人格场景下本体与宿主本体可能不是同一个玩家，两边都写入冷却，
+     * 保证 {@link #isBlockUsed(BlockPos)} 在任意视角下都能正确判定。
+     */
+    public static void startBlockCooldownFor(ServerPlayer sp, BlockPos pos) {
+        if (sp == null || pos == null) {
+            return;
+        }
+        KEY.get(sp).startBlockCooldown(pos);
+        Player effective = resolveEffectivePlayer(sp.level(), sp);
+        if (effective != null && effective != sp) {
+            KEY.get(effective).startBlockCooldown(pos);
+        }
     }
 
     public void addTokens(int amount) {
@@ -321,11 +355,15 @@ public class SREPlayerMinigameTaskComponent implements RoleComponent, ServerTick
         if (picked != null && !picked.isEmpty()) {
             this.pendingMinigameTasks++;
             this.targetMinigameId = picked;
+            this.pendingMinigameSkippable = false;
+            this.skippableByTaskType = null;
             this.sync();
             return true;
         }
         // 兜底：没有可用小游戏种类则不指派特定种类
         this.targetMinigameId = null;
+        this.pendingMinigameSkippable = false;
+        this.skippableByTaskType = null;
         return false;
     }
 
@@ -453,12 +491,63 @@ public class SREPlayerMinigameTaskComponent implements RoleComponent, ServerTick
         if (!hasActiveMinigameTask(level, effective)) {
             return false;
         }
+        String targetId = getActiveMinigameTargetId(level, effective);
         SREPlayerMinigameTaskComponent mgComp = KEY.maybeGet(effective).orElse(null);
         if (mgComp != null && mgComp.isBlockUsed(pos)) {
+            // 冷却期内默认不可复用该点；但若地图上已不存在其它可用的（未冷却）同类型任务点，
+            // 则放行当前点，避免玩家因冷却彻底无法打开任何任务点界面（死锁）。
+            // 放行判定只在服务端执行：服务端才是能否打开界面的权威方，
+            // 客户端仍按冷却隐藏金色标记，避免与服务端表现不一致。
+            if (level.isClientSide() || !hasOtherUsableMinigameBlock(level, pos, effective, targetId)) {
+                return false;
+            }
+        }
+        return targetId == null || targetId.isEmpty() || targetId.equals(blockMgId);
+    }
+
+    /**
+     * 判断地图上除 {@code self} 之外，是否还存在可供该玩家使用的普通小游戏任务点。
+     * <p>
+     * 「可用」= 未处于该玩家的复用冷却中、非破坏任务触发点、已配置小游戏类型，
+     * 且（{@code targetId} 为空表示任意类型时不限类型，否则类型需与目标一致）。
+     */
+    private static boolean hasOtherUsableMinigameBlock(Level level, BlockPos self, Player player,
+            @Nullable String targetId) {
+        Map<BlockPos, Integer> taskBlocks = GameUtils.taskBlocks;
+        if (taskBlocks == null || taskBlocks.isEmpty()) {
             return false;
         }
-        String targetId = getActiveMinigameTargetId(level, effective);
-        return targetId == null || targetId.isEmpty() || targetId.equals(blockMgId);
+        ServerLevel serverLevel = level instanceof ServerLevel sl ? sl : null;
+        SREPlayerMinigameTaskComponent mgComp = KEY.maybeGet(player).orElse(null);
+        for (Map.Entry<BlockPos, Integer> entry : taskBlocks.entrySet()) {
+            BlockPos pos = entry.getKey();
+            int type = entry.getValue();
+            if (type != 14 && type != 15) {
+                continue;
+            }
+            if (pos.equals(self)) {
+                continue;
+            }
+            if (serverLevel != null && !serverLevel.isLoaded(pos)) {
+                continue;
+            }
+            if (mgComp != null && mgComp.isBlockUsed(pos)) {
+                continue;
+            }
+            if (!(level.getBlockEntity(pos) instanceof MinigameQuestBlockEntity questBe)
+                    || questBe.isSabotageTrigger()) {
+                continue;
+            }
+            String mgId = questBe.getMinigameId();
+            if (mgId == null || mgId.isEmpty()) {
+                continue;
+            }
+            if (targetId != null && !targetId.isEmpty() && !targetId.equals(mgId)) {
+                continue;
+            }
+            return true;
+        }
+        return false;
     }
 
     public static boolean canTriggerSabotage(Level level, BlockPos pos, Player player,
@@ -517,14 +606,61 @@ public class SREPlayerMinigameTaskComponent implements RoleComponent, ServerTick
         return this.pendingMinigameTasks < 1 && this.normalTasksSinceMinigame >= this.nextMinigameAfter;
     }
 
-    /** 轮换模式：在普通任务的刷新槽位上派发小游戏任务，成功后重置轮换计数。 */
+    /**
+     * 轮换模式：在普通任务的刷新槽位上派发小游戏任务，成功后重置轮换计数。
+     * <p>
+     * 若抽到的是「较难」的小游戏（2048 / 点灯 / 华容道 / 扫雷），
+     * 该待办会被标记为「可被普通任务跳过」（见 {@link #skipPendingMinigameTaskIfSkippable}），
+     * 调用方需额外给玩家刷新一个普通任务。
+     */
     public boolean dispatchRotationTask(ServerPlayer sp, ServerLevel serverLevel) {
         if (!dispatchMinigameTask(sp, serverLevel)) {
             return false;
         }
+        this.pendingMinigameSkippable = QuestMinigames.isHard(this.targetMinigameId);
+        this.skippableByTaskType = null;
         this.normalTasksSinceMinigame = 0;
         this.nextMinigameAfter = rollNextMinigameAfter(sp);
         return true;
+    }
+
+    /** 当前待办的小游戏任务是否可以被普通任务跳过。 */
+    public boolean isPendingMinigameSkippable() {
+        return this.pendingMinigameSkippable && this.pendingMinigameTasks > 0;
+    }
+
+    /**
+     * 标记当前待办的「较难」小游戏任务可被指定类型的普通任务跳过。
+     *
+     * @param taskType 能够跳过它的那个普通任务的类型
+     */
+    public void markPendingMinigameSkippable(@Nullable SREPlayerTaskComponent.Task taskType) {
+        if (!isPendingMinigameSkippable()) {
+            return;
+        }
+        this.skippableByTaskType = taskType;
+    }
+
+    /**
+     * 玩家完成了普通任务：若是指定的那一个，则跳过当前待办的「较难」小游戏任务。
+     * <p>
+     * 仅对待办中、被标记为「可跳过」且与完成的任务类型一致时生效，
+     * 其余情况不做任何处理。
+     *
+     * @param completedTaskType 刚完成的普通任务类型
+     */
+    public void skipPendingMinigameTaskIfSkippable(@Nullable SREPlayerTaskComponent.Task completedTaskType) {
+        if (!isPendingMinigameSkippable()) {
+            return;
+        }
+        if (this.skippableByTaskType == null || this.skippableByTaskType != completedTaskType) {
+            return;
+        }
+        this.pendingMinigameTasks--;
+        this.targetMinigameId = null;
+        this.pendingMinigameSkippable = false;
+        this.skippableByTaskType = null;
+        this.sync();
     }
 
     private void rollNextMinigameAfterIfNeeded(ServerPlayer sp) {
@@ -592,7 +728,8 @@ public class SREPlayerMinigameTaskComponent implements RoleComponent, ServerTick
 
     /**
      * 完成某个小游戏方块时调用：若玩家有待办小游戏任务则兑现一个任务并发放代币。
-     * 复用冷却已在打开任务点（{@link #startBlockCooldown}）时开始，此处不再处理。
+     * 复用冷却在小游戏真正完成并结算成功后才开始（见 {@link #startBlockCooldownFor(ServerPlayer, BlockPos)}），
+     * 此处不再处理。
      * <p>
      * 仅当该任务点的 minigameId 与 {@link #targetMinigameId} 匹配（或 targetMinigameId
      * 为空/任意）时才发放奖励。
@@ -614,6 +751,8 @@ public class SREPlayerMinigameTaskComponent implements RoleComponent, ServerTick
         }
         this.pendingMinigameTasks--;
         this.targetMinigameId = null; // 完成后清除目标，等待下次刷新
+        this.pendingMinigameSkippable = false;
+        this.skippableByTaskType = null;
         this.lastCompletedMinigameId = blockMinigameId;
         addTokens(reward);
         // 暴民模式：按阵营发放金币，跳过轮换金币以免叠算

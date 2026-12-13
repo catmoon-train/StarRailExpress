@@ -96,6 +96,8 @@ public final class SreVisualInspectorBuilder {
 
     private final Font font;
     private final HostCallbacks host;
+    /** 技能模块行的分组名：故意不以 {@code role_} 开头，这样字段名保留「技能 #N · 」前缀。 */
+    private static final String SKILL_MODULE_SECTION = "skill_module";
     private final Set<String> collapsedSections = new HashSet<>();
     private final List<Row> rows = new ArrayList<>();
     private final SreFieldAutocompleteOverlay autocomplete = new SreFieldAutocompleteOverlay();
@@ -430,29 +432,42 @@ public final class SreVisualInspectorBuilder {
         String s3 = "role_ability";
         out.add(new SectionRow(s3, SreI18n.tr("sre.auto.89c9d928b26c")));
         out.add(new BoolRow(s3, "Enable Ability", "enableAbility", () -> r.enableAbility, v -> { r.enableAbility = v; changed(); }));
-        out.add(new TextRow(s3, "Ability Name", "abilityName", () -> r.abilityName, v -> { r.abilityName = v; changed(); }, null));
-        out.add(intRow(s3, "Cooldown (s)", "abilityCooldownSeconds", () -> r.abilityCooldownSeconds, v -> { r.abilityCooldownSeconds = Math.max(0, v); changed(); }));
-        out.add(intRow(s3, "Initial CD (s)", "abilityInitialCooldownSeconds", () -> r.abilityInitialCooldownSeconds, v -> { r.abilityInitialCooldownSeconds = Math.max(0, v); changed(); }));
-        out.add(intRow(s3, "Cost Coins", "abilityCostCoins", () -> r.abilityCostCoins, v -> { r.abilityCostCoins = Math.max(0, v); changed(); }));
-        out.add(floatRow(s3, "Cost Mood", "abilityCostMood", () -> r.abilityCostMood, v -> { r.abilityCostMood = Math.max(0.0F, v); changed(); }));
-        out.add(intRow(s3, "Max Uses (-1=inf)", "abilityMaxUsesPerRound", () -> r.abilityMaxUsesPerRound, v -> { r.abilityMaxUsesPerRound = v; changed(); }));
-        out.add(new TextRow(s3, "Cast Sound ID", "abilityCastSound", () -> r.abilityCastSound, v -> { r.abilityCastSound = v; changed(); }, SreFieldAutocompleteOverlay.Kind.SOUND_ID));
-        out.add(new TextRow(s3, "Ability Fn ID", "abilityFunctionId", () -> r.abilityFunctionId, v -> { r.abilityFunctionId = v; changed(); }, SreFieldAutocompleteOverlay.Kind.FUNCTION_ID));
-        out.add(new BoolRow(s3, "Require Target", "abilityRequireTarget", () -> r.abilityRequireTarget, v -> { r.abilityRequireTarget = v; changed(); }));
-        out.add(doubleRow(s3, "Max Target Range", "abilityMaxTargetRange", () -> r.abilityMaxTargetRange, v -> { r.abilityMaxTargetRange = Math.max(1.0, v); changed(); }));
-        out.add(new BoolRow(s3, "Require Sneak (Shift+G)", "abilityRequireSneak", () -> r.abilityRequireSneak, v -> { r.abilityRequireSneak = v; changed(); }));
-        out.add(new BoolRow(s3, "Toggleable Skill", "abilityToggleable", () -> r.abilityToggleable, v -> { r.abilityToggleable = v; changed(); }));
-        out.add(new TextRow(s3, "Toggle-Off Fn ID", "abilityToggleOffFunctionId", () -> r.abilityToggleOffFunctionId, v -> { r.abilityToggleOffFunctionId = v; changed(); }, SreFieldAutocompleteOverlay.Kind.FUNCTION_ID));
-        addCommandList(out, s3, "Toggle-Off Cmd", "abilityToggleOffCommands", r.abilityToggleOffCommands);
-        out.add(new BoolRow(s3, "Announce Cast Self", "abilityAnnounceCast", () -> r.abilityAnnounceCast, v -> { r.abilityAnnounceCast = v; changed(); }));
-        out.add(new TextRow(s3, "Cast Particle ID", "abilityCastParticle", () -> r.abilityCastParticle, v -> { r.abilityCastParticle = v; changed(); }, SreFieldAutocompleteOverlay.Kind.PARTICLE_ID));
-        out.add(intRow(s3, "Cast Particle Count", "abilityCastParticleCount", () -> r.abilityCastParticleCount, v -> { r.abilityCastParticleCount = Mth.clamp(v, 1, 200); changed(); }));
-        out.add(intRow(s3, "Grant Timed Shield Layers", "abilityGrantTimedArmorLayers", () -> r.abilityGrantTimedArmorLayers, v -> { r.abilityGrantTimedArmorLayers = Mth.clamp(v, 0, 20); changed(); }));
-        out.add(intRow(s3, "Grant Timed Shield (s)", "abilityGrantTimedArmorSeconds", () -> r.abilityGrantTimedArmorSeconds, v -> { r.abilityGrantTimedArmorSeconds = Math.max(0, v); changed(); }));
-        addCommandList(out, s3, "Ability Cmd", "abilitySkillCommands", r.abilitySkillCommands);
-        out.add(intRow(s3, "Delay (s)", "abilityDelaySeconds", () -> r.abilityDelaySeconds, v -> { r.abilityDelaySeconds = Math.max(0, v); changed(); }));
-        out.add(new TextRow(s3, "Delayed Fn ID", "abilityDelayedFunctionId", () -> r.abilityDelayedFunctionId, v -> { r.abilityDelayedFunctionId = v; changed(); }, SreFieldAutocompleteOverlay.Kind.FUNCTION_ID));
-        addCommandList(out, s3, "Delayed Cmd", "abilityDelayedCommands", r.abilityDelayedCommands);
+        // 切换技能（多技能模块）：开 → 编辑技能模块列表；关 → 编辑旧的单技能字段
+        out.add(new BoolRow(s3, "Enable Skill Switch", "enableSkillSwitch", () -> r.enableSkillSwitch, v -> {
+            r.enableSkillSwitch = v;
+            if (v && r.skillModules.isEmpty()) {
+                r.skillModules.add(new CustomRoleData.SkillData());
+            }
+            changed();
+            rebuild();
+        }));
+        if (r.enableSkillSwitch) {
+            addSkillModuleRows(out, s3, r);
+        } else {
+            out.add(new TextRow(s3, "Ability Name", "abilityName", () -> r.abilityName, v -> { r.abilityName = v; changed(); }, null));
+            out.add(intRow(s3, "Cooldown (s)", "abilityCooldownSeconds", () -> r.abilityCooldownSeconds, v -> { r.abilityCooldownSeconds = Math.max(0, v); changed(); }));
+            out.add(intRow(s3, "Initial CD (s)", "abilityInitialCooldownSeconds", () -> r.abilityInitialCooldownSeconds, v -> { r.abilityInitialCooldownSeconds = Math.max(0, v); changed(); }));
+            out.add(intRow(s3, "Cost Coins", "abilityCostCoins", () -> r.abilityCostCoins, v -> { r.abilityCostCoins = Math.max(0, v); changed(); }));
+            out.add(floatRow(s3, "Cost Mood", "abilityCostMood", () -> r.abilityCostMood, v -> { r.abilityCostMood = Math.max(0.0F, v); changed(); }));
+            out.add(intRow(s3, "Max Uses (-1=inf)", "abilityMaxUsesPerRound", () -> r.abilityMaxUsesPerRound, v -> { r.abilityMaxUsesPerRound = v; changed(); }));
+            out.add(new TextRow(s3, "Cast Sound ID", "abilityCastSound", () -> r.abilityCastSound, v -> { r.abilityCastSound = v; changed(); }, SreFieldAutocompleteOverlay.Kind.SOUND_ID));
+            out.add(new TextRow(s3, "Ability Fn ID", "abilityFunctionId", () -> r.abilityFunctionId, v -> { r.abilityFunctionId = v; changed(); }, SreFieldAutocompleteOverlay.Kind.FUNCTION_ID));
+            out.add(new BoolRow(s3, "Require Target", "abilityRequireTarget", () -> r.abilityRequireTarget, v -> { r.abilityRequireTarget = v; changed(); }));
+            out.add(doubleRow(s3, "Max Target Range", "abilityMaxTargetRange", () -> r.abilityMaxTargetRange, v -> { r.abilityMaxTargetRange = Math.max(1.0, v); changed(); }));
+            out.add(new BoolRow(s3, "Require Sneak (Shift+G)", "abilityRequireSneak", () -> r.abilityRequireSneak, v -> { r.abilityRequireSneak = v; changed(); }));
+            out.add(new BoolRow(s3, "Toggleable Skill", "abilityToggleable", () -> r.abilityToggleable, v -> { r.abilityToggleable = v; changed(); }));
+            out.add(new TextRow(s3, "Toggle-Off Fn ID", "abilityToggleOffFunctionId", () -> r.abilityToggleOffFunctionId, v -> { r.abilityToggleOffFunctionId = v; changed(); }, SreFieldAutocompleteOverlay.Kind.FUNCTION_ID));
+            addCommandList(out, s3, "Toggle-Off Cmd", "abilityToggleOffCommands", r.abilityToggleOffCommands);
+            out.add(new BoolRow(s3, "Announce Cast Self", "abilityAnnounceCast", () -> r.abilityAnnounceCast, v -> { r.abilityAnnounceCast = v; changed(); }));
+            out.add(new TextRow(s3, "Cast Particle ID", "abilityCastParticle", () -> r.abilityCastParticle, v -> { r.abilityCastParticle = v; changed(); }, SreFieldAutocompleteOverlay.Kind.PARTICLE_ID));
+            out.add(intRow(s3, "Cast Particle Count", "abilityCastParticleCount", () -> r.abilityCastParticleCount, v -> { r.abilityCastParticleCount = Mth.clamp(v, 1, 200); changed(); }));
+            out.add(intRow(s3, "Grant Timed Shield Layers", "abilityGrantTimedArmorLayers", () -> r.abilityGrantTimedArmorLayers, v -> { r.abilityGrantTimedArmorLayers = Mth.clamp(v, 0, 20); changed(); }));
+            out.add(intRow(s3, "Grant Timed Shield (s)", "abilityGrantTimedArmorSeconds", () -> r.abilityGrantTimedArmorSeconds, v -> { r.abilityGrantTimedArmorSeconds = Math.max(0, v); changed(); }));
+            addCommandList(out, s3, "Ability Cmd", "abilitySkillCommands", r.abilitySkillCommands);
+            out.add(intRow(s3, "Delay (s)", "abilityDelaySeconds", () -> r.abilityDelaySeconds, v -> { r.abilityDelaySeconds = Math.max(0, v); changed(); }));
+            out.add(new TextRow(s3, "Delayed Fn ID", "abilityDelayedFunctionId", () -> r.abilityDelayedFunctionId, v -> { r.abilityDelayedFunctionId = v; changed(); }, SreFieldAutocompleteOverlay.Kind.FUNCTION_ID));
+            addCommandList(out, s3, "Delayed Cmd", "abilityDelayedCommands", r.abilityDelayedCommands);
+        }
 
         String sFn = "role_functions";
         out.add(new SectionRow(sFn, SreI18n.tr("sre.auto.a97853d91c9b")));
@@ -527,6 +542,119 @@ public final class SreVisualInspectorBuilder {
         addStringList(out, s4, "Tag", "tags", r.tags, null);
     }
 
+    /**
+     * 多技能模块（可切换技能）：每个模块 = 一行模块头（技能名 + 右侧 × 删除）+ 一组字段行。
+     *
+     * <p>
+     * 模块行使用的 section 是 {@link #SKILL_MODULE_SECTION}（<b>不</b>以 {@code role_} 开头），
+     * 这样字段名不会被「单技能字段」的翻译覆盖，能保留「技能 #N · 」前缀区分不同模块。
+     */
+    private void addSkillModuleRows(List<Row> out, String sec, CustomRoleData r) {
+        out.add(new ActionRow(sec, translate("role.skill_count", "Skill Modules (%s)", r.skillModules.size()),
+                translate("action.add_skill", "+ Add Skill"), () -> {
+            CustomRoleData.SkillData sd = new CustomRoleData.SkillData();
+            r.skillModules.add(sd);
+            changed();
+            rebuild();
+        }));
+        for (int i = 0; i < r.skillModules.size(); i++) {
+            final int idx = i;
+            CustomRoleData.SkillData sd = r.skillModules.get(idx);
+            String prefix = translate("role.skill_entry", "Skill #%s", i + 1) + " · ";
+            // 模块头：技能名（右侧 × 删除本模块）
+            out.add(new ListItemRow(SKILL_MODULE_SECTION, prefix + skillField("abilityName", "Ability Name"),
+                    "skillModules",
+                    () -> idx < r.skillModules.size() ? r.skillModules.get(idx).name : "",
+                    v -> { if (idx < r.skillModules.size()) { r.skillModules.get(idx).name = v; changed(); } },
+                    () -> { if (idx < r.skillModules.size()) { r.skillModules.remove(idx); changed(); rebuild(); } },
+                    null));
+            out.add(skillIntRow(prefix, "abilityCooldownSeconds", "Cooldown (s)",
+                    () -> sd.cooldownSeconds, v -> { sd.cooldownSeconds = Math.max(0, v); changed(); }));
+            out.add(skillIntRow(prefix, "abilityInitialCooldownSeconds", "Initial CD (s)",
+                    () -> sd.initialCooldownSeconds, v -> { sd.initialCooldownSeconds = Math.max(0, v); changed(); }));
+            out.add(skillIntRow(prefix, "abilityCostCoins", "Cost Coins",
+                    () -> sd.costCoins, v -> { sd.costCoins = Math.max(0, v); changed(); }));
+            out.add(skillFloatRow(prefix, "abilityCostMood", "Cost Mood",
+                    () -> sd.costMood, v -> { sd.costMood = Math.max(0.0F, v); changed(); }));
+            out.add(skillIntRow(prefix, "abilityMaxUsesPerRound", "Max Uses (-1=inf)",
+                    () -> sd.maxUsesPerRound, v -> { sd.maxUsesPerRound = v; changed(); }));
+            out.add(skillTextRow(prefix, "abilityCastSound", "Cast Sound ID",
+                    () -> sd.castSound, v -> { sd.castSound = v; changed(); },
+                    SreFieldAutocompleteOverlay.Kind.SOUND_ID));
+            out.add(skillTextRow(prefix, "abilityFunctionId", "Ability Fn ID",
+                    () -> sd.functionId, v -> { sd.functionId = v; changed(); },
+                    SreFieldAutocompleteOverlay.Kind.FUNCTION_ID));
+            out.add(skillBoolRow(prefix, "abilityRequireTarget", "Require Target",
+                    () -> sd.requireTarget, v -> { sd.requireTarget = v; changed(); }));
+            out.add(skillDoubleRow(prefix, "abilityMaxTargetRange", "Max Target Range",
+                    () -> sd.maxTargetRange, v -> { sd.maxTargetRange = Math.max(1.0, v); changed(); }));
+            out.add(skillBoolRow(prefix, "abilityRequireSneak", "Require Sneak (Shift+G)",
+                    () -> sd.requireSneak, v -> { sd.requireSneak = v; changed(); }));
+            out.add(skillBoolRow(prefix, "abilityToggleable", "Toggleable Skill",
+                    () -> sd.toggleable, v -> { sd.toggleable = v; changed(); }));
+            out.add(skillTextRow(prefix, "abilityToggleOffFunctionId", "Toggle-Off Fn ID",
+                    () -> sd.toggleOffFunctionId, v -> { sd.toggleOffFunctionId = v; changed(); },
+                    SreFieldAutocompleteOverlay.Kind.FUNCTION_ID));
+            out.add(skillBoolRow(prefix, "abilityAnnounceCast", "Announce Cast Self",
+                    () -> sd.announceCast, v -> { sd.announceCast = v; changed(); }));
+            out.add(skillTextRow(prefix, "abilityCastParticle", "Cast Particle ID",
+                    () -> sd.castParticle, v -> { sd.castParticle = v; changed(); },
+                    SreFieldAutocompleteOverlay.Kind.PARTICLE_ID));
+            out.add(skillIntRow(prefix, "abilityCastParticleCount", "Cast Particle Count",
+                    () -> sd.castParticleCount, v -> { sd.castParticleCount = Mth.clamp(v, 1, 200); changed(); }));
+            out.add(skillIntRow(prefix, "abilityGrantTimedArmorLayers", "Grant Timed Shield Layers",
+                    () -> sd.grantTimedArmorLayers, v -> { sd.grantTimedArmorLayers = Mth.clamp(v, 0, 20); changed(); }));
+            out.add(skillIntRow(prefix, "abilityGrantTimedArmorSeconds", "Grant Timed Shield (s)",
+                    () -> sd.grantTimedArmorSeconds, v -> { sd.grantTimedArmorSeconds = Math.max(0, v); changed(); }));
+            addCommandList(out, SKILL_MODULE_SECTION, prefix + skillField("abilitySkillCommands", "Ability Cmd"),
+                    "abilitySkillCommands", sd.commands, prefix + "abilitySkillCommands");
+            out.add(skillIntRow(prefix, "abilityDelaySeconds", "Delay (s)",
+                    () -> sd.delaySeconds, v -> { sd.delaySeconds = Math.max(0, v); changed(); }));
+            out.add(skillTextRow(prefix, "abilityDelayedFunctionId", "Delayed Fn ID",
+                    () -> sd.delayedFunctionId, v -> { sd.delayedFunctionId = v; changed(); },
+                    SreFieldAutocompleteOverlay.Kind.FUNCTION_ID));
+            addCommandList(out, SKILL_MODULE_SECTION, prefix + skillField("abilityDelayedCommands", "Delayed Cmd"),
+                    "abilityDelayedCommands", sd.delayedCommands, prefix + "abilityDelayedCommands");
+            addCommandList(out, SKILL_MODULE_SECTION, prefix + skillField("abilityToggleOffCommands", "Toggle-Off Cmd"),
+                    "abilityToggleOffCommands", sd.toggleOffCommands, prefix + "abilityToggleOffCommands");
+            addCommandList(out, SKILL_MODULE_SECTION, prefix + skillField("gameEndCommands", "Game End Cmd"),
+                    "gameEndCommands", sd.gameEndCommands, prefix + "gameEndCommands");
+        }
+    }
+
+    /** 技能模块字段名（复用单技能字段的翻译键，保证多语言一致）。 */
+    private static String skillField(String key, String fallback) {
+        return translate("role.field." + key, fallback);
+    }
+
+    private TextRow skillTextRow(String prefix, String key, String fallback, Supplier<String> get,
+                                 Consumer<String> set, SreFieldAutocompleteOverlay.Kind acKind) {
+        return new TextRow(SKILL_MODULE_SECTION, prefix + skillField(key, fallback), key, get, set, acKind);
+    }
+
+    private TextRow skillIntRow(String prefix, String key, String fallback, Supplier<Integer> get,
+                                Consumer<Integer> set) {
+        return new TextRow(SKILL_MODULE_SECTION, prefix + skillField(key, fallback), key,
+                () -> String.valueOf(get.get()), v -> set.accept(parseIntSafe(v, get.get())), null);
+    }
+
+    private TextRow skillFloatRow(String prefix, String key, String fallback, Supplier<Float> get,
+                                  Consumer<Float> set) {
+        return new TextRow(SKILL_MODULE_SECTION, prefix + skillField(key, fallback), key,
+                () -> String.valueOf(get.get()), v -> set.accept(parseFloatSafe(v, get.get())), null);
+    }
+
+    private TextRow skillDoubleRow(String prefix, String key, String fallback, Supplier<Double> get,
+                                   Consumer<Double> set) {
+        return new TextRow(SKILL_MODULE_SECTION, prefix + skillField(key, fallback), key,
+                () -> String.valueOf(get.get()), v -> set.accept(parseDoubleSafe(v, get.get())), null);
+    }
+
+    private BoolRow skillBoolRow(String prefix, String key, String fallback, BooleanSupplier get,
+                                 Consumer<Boolean> set) {
+        return new BoolRow(SKILL_MODULE_SECTION, prefix + skillField(key, fallback), key, get, set);
+    }
+
     private void addPassiveList(List<Row> out, String sec, List<CustomRoleData.PassiveModuleData> list) {
         out.add(new ActionRow(sec, translate("role.passive_count", "Passive Modules (%s)", list.size()),
                 translate("action.add_passive", "+ Add Passive"), () -> {
@@ -564,9 +692,18 @@ public final class SreVisualInspectorBuilder {
     }
 
     private void addCommandList(List<Row> out, String sec, String label, String key, List<String> list) {
+        addCommandList(out, sec, label, key, list, key);
+    }
+
+    /**
+     * 命令列表行；{@code padLabel} 是「打开命令面板」后显示的标题
+     * （多技能模块里同名列表有多个，标题要能看出是哪个模块的）。
+     */
+    private void addCommandList(List<Row> out, String sec, String label, String key, List<String> list,
+            String padLabel) {
         String displayLabel = fieldLabel(sec, key, label);
         out.add(new ActionRow(sec, displayLabel + " (" + list.size() + ")",
-                translate("action.open_pad", "Open Pad"), () -> host.openCommandSlot(key, list), key));
+                translate("action.open_pad", "Open Pad"), () -> host.openCommandSlot(padLabel, list), key));
         for (int i = 0; i < list.size(); i++) {
             final int idx = i;
             out.add(new ListItemRow(sec, displayLabel + " #" + (i + 1), key,

@@ -10,6 +10,7 @@ import io.wifi.starrailexpress.content.block.ToggleableFacingLightBlock;
 import io.wifi.starrailexpress.content.block_entity.BeveragePlateBlockEntity;
 import io.wifi.starrailexpress.content.block_entity.SmallDoorBlockEntity;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.game.modes.doors.DoorBlindnessController;
 import io.wifi.starrailexpress.game.modes.doors.DoorCombatManager;
 import io.wifi.starrailexpress.game.modes.doors.DoorScalingProfile;
 import io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode;
@@ -56,6 +57,8 @@ public final class DoorMapManager {
     private static final int RALLY_COUNTDOWN_TICKS = 240; // 集结门最长等待 12 秒自动解锁
     private static final int ELEVATOR_EMERGENCY_TICKS = 300; // 第 100 关电梯最长等待 15 秒紧急升空
     private static final int ELEVATOR_FAST_HOLD_TICKS = 60; // 过半数集齐保持 3 秒立即撤离
+    /** 停电默认时长（20 秒）：到期自动复电，避免房间永久黑暗导致玩家一直黑屏。 */
+    public static final int DEFAULT_BLACKOUT_TICKS = 400;
 
     private final BlockPos baseOrigin;
     private final long seed;
@@ -80,6 +83,7 @@ public final class DoorMapManager {
     private final Map<UUID, Long> voidWarningTicks = new HashMap<>();
     private final Map<Integer, Long> flickerEndTicks = new HashMap<>();
     private final Map<Integer, Long> darkDoubledUntil = new HashMap<>();
+    private final Map<Integer, Long> blackoutUntilTicks = new HashMap<>();
     private final List<SeekHazard> seekHazards = new ArrayList<>();
     private final List<SnareTrap> snareTraps = new ArrayList<>();
 
@@ -227,6 +231,7 @@ public final class DoorMapManager {
         processStreamingBuild(level);
         processStreamingCull(level);
         tickFlickerLights(level);
+        tickRoomBlackouts(level);
         tickHazardsAndTraps(level, mode, game);
         long now = level.getGameTime();
         if (now % 8L == 0L) {
@@ -450,12 +455,48 @@ public final class DoorMapManager {
     }
 
     public void setRoomBlackout(ServerLevel level, int roomNum, boolean darkDrainDoubled, int doubledTicks) {
+        setRoomBlackout(level, roomNum, darkDrainDoubled, doubledTicks, DEFAULT_BLACKOUT_TICKS);
+    }
+
+    /**
+     * 房间停电：熄灯并把房间标记为暗房。
+     * 停电必须在 blackoutTicks 后自动复电，否则房间会永久停留在黑暗里（玩家几乎全黑 + SAN 持续流失）。
+     */
+    public void setRoomBlackout(ServerLevel level, int roomNum, boolean darkDrainDoubled, int doubledTicks,
+                                int blackoutTicks) {
         DoorRoomInstance room = activeRooms.get(roomNum);
         if (room == null) return;
         room.darkRoom = true;
         setRoomLights(level, room, false);
         if (darkDrainDoubled) {
             darkDoubledUntil.put(roomNum, level.getGameTime() + doubledTicks);
+        }
+        if (blackoutTicks > 0) {
+            blackoutUntilTicks.merge(roomNum, level.getGameTime() + blackoutTicks, Math::max);
+        }
+    }
+
+    /**
+     * 停电到期复电：恢复房间原本的明暗状态（温室等天生暗房继续保持黑暗）。
+     */
+    private void tickRoomBlackouts(ServerLevel level) {
+        if (blackoutUntilTicks.isEmpty()) {
+            return;
+        }
+        long now = level.getGameTime();
+        Iterator<Map.Entry<Integer, Long>> it = blackoutUntilTicks.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<Integer, Long> entry = it.next();
+            if (now < entry.getValue()) {
+                continue;
+            }
+            it.remove();
+            DoorRoomInstance room = activeRooms.get(entry.getKey());
+            if (room == null) {
+                continue;
+            }
+            room.darkRoom = room.initialDark;
+            setRoomLights(level, room, !room.darkRoom);
         }
     }
 
@@ -547,6 +588,7 @@ public final class DoorMapManager {
             UUID uuid = player.getUUID();
             if (!GameUtils.isPlayerAliveAndSurvival(player) || DoorKillerRoles.isDoorKiller(game.getRole(player))) {
                 voidWarningTicks.remove(uuid);
+                DoorBlindnessController.removeBlindEffects(player);
                 continue;
             }
             int pDoor = resolvePlayerRoomNumber(player);
@@ -554,11 +596,14 @@ public final class DoorMapManager {
                 Long startedAt = voidWarningTicks.get(uuid);
                 if (startedAt == null) {
                     voidWarningTicks.put(uuid, now);
-                    player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, graceTicks + 15, 0, true, false, false));
+                    // 落后警告：黑暗效果必须可见（粒子 + HUD 图标），否则玩家只看到黑屏却不知原因
+                    DoorBlindnessController.applyBlindness(player, graceTicks + 15, false);
                     player.playNotifySound(SoundEvents.WARDEN_SONIC_BOOM, SoundSource.HOSTILE, 0.7F, 0.65F);
                     mode.sendVoidAlert(player);
                 } else if (now - startedAt >= graceTicks) {
                     voidWarningTicks.remove(uuid);
+                    // 惩罚已结算：立刻解除黑暗，禁止残留黑屏
+                    DoorBlindnessController.removeBlindEffects(player);
                     int targetRoomNum = Math.max(0, highestOpenedDoor - 1);
                     DoorRoomInstance targetRoom = activeRooms.get(targetRoomNum);
                     if (targetRoom != null) {
@@ -575,7 +620,9 @@ public final class DoorMapManager {
                             .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD), true);
                 }
             } else {
+                // 追平进度：立刻解除黑暗，禁止残留黑屏
                 voidWarningTicks.remove(uuid);
+                DoorBlindnessController.removeBlindEffects(player);
             }
         }
     }
@@ -938,7 +985,12 @@ public final class DoorMapManager {
         currentCullRoom = null;
         flickerEndTicks.clear();
         darkDoubledUntil.clear();
+        blackoutUntilTicks.clear();
         voidWarningTicks.clear();
+        // 回合结束清除残留黑暗，避免下一局开局仍然黑屏
+        for (ServerPlayer player : level.players()) {
+            DoorBlindnessController.removeBlindEffects(player);
+        }
         elevatorUnlocked = false;
         elevatorGroupStayTicks = 0;
         elevatorEmergencyDeadlineTick = -1L;

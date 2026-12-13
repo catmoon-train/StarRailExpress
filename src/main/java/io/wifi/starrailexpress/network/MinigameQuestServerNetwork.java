@@ -117,10 +117,17 @@ public class MinigameQuestServerNetwork {
                         .getMinigameTokenReward(actor.level());
                 boolean completedMoodMinigame = io.wifi.starrailexpress.cca.SREPlayerTaskComponent.KEY.get(actor)
                         .completeMinigameTask(actor, pos, tokenReward, questBe.getMinigameId());
+                boolean completed = completedMoodMinigame;
                 if (!completedMoodMinigame
                         && io.wifi.starrailexpress.cca.AreasWorldComponent.KEY.get(actor.level()).areasSettings.minigameQuestEnabled) {
-                    io.wifi.starrailexpress.cca.SREPlayerMinigameTaskComponent.KEY.get(actor)
+                    completed = io.wifi.starrailexpress.cca.SREPlayerMinigameTaskComponent.KEY.get(actor)
                             .onMinigameBlockCompleted(actor, pos, tokenReward, questBe.getMinigameId());
+                }
+                // 任务点复用冷却只在「真正完成并结算成功」后开始。
+                // 若在打开任务点时就进入冷却，玩家中途关闭小游戏界面（任务未完成）时
+                // 任务点会被锁死，再也无法重新打开该界面，只能干等冷却结束。
+                if (completed) {
+                    io.wifi.starrailexpress.cca.SREPlayerMinigameTaskComponent.startBlockCooldownFor(actor, pos);
                 }
             }
         });

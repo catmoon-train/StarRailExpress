@@ -19,7 +19,7 @@ import org.agmas.noellesroles.init.ModItems;
 
 /** 蟑螂专用烟花：致盲周围敌人后为自己提供鞘翅推进。 */
 public final class CockroachFireworkItem extends Item {
-    public static final int PRICE = 3;
+    public static final int PRICE = 15;
     private static final double BLAST_RADIUS = 4.0D;
 
     public CockroachFireworkItem(Properties properties) { super(properties); }

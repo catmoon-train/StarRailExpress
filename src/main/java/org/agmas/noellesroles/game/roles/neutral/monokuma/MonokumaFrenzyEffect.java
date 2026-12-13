@@ -29,7 +29,7 @@ import org.agmas.noellesroles.Noellesroles;
  * 当黑白触发狂暴前奏时，给全服所有存活玩家施加此效果：
  * - 移速减少20%
  * - 无法打开背包（客户端拦截）
- * - 客户端应用水墨风shader
+ * - 客户端把视野附近的方块替换为黑白混凝土（黑白场景，全场可见）
  *
  * 效果持续60秒
  */
@@ -57,7 +57,7 @@ public class MonokumaFrenzyEffect extends MobEffect {
 
     @Override
     public boolean applyEffectTick(LivingEntity entity, int amplifier) {
-        // 效果在客户端用于shader判断，服务端用于移速减缓
+        // 服务端用于移速减缓，客户端用于判断黑白场景是否进行中
         return super.applyEffectTick(entity, amplifier);
     }
 }

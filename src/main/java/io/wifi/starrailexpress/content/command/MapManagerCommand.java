@@ -512,6 +512,7 @@ public class MapManagerCommand {
     sb.append("roomPositions: ").append(formatRoomPositions(areas.getRoomPositions())).append("\n");
     sb.append("Vote List Display Name: \"").append(areas.mapDisplayName).append("\"\n");
     sb.append("mapName: \"").append(areas.mapName).append("\"\n");
+    sb.append("Config Source: ").append(MapManager.describeConfigSource(source.getLevel(), areas.mapName)).append("\n");
     AreasSettings settings = areas.areasSettings;
     sb.append("disabledTasks: ").append(formatDisabledTasks(settingsOf(settings, s -> s.disabledTasks))).append("\n");
     sb.append("disabledRoles: ").append(formatDisabledTasks(settingsOf(settings, s -> s.disabledRoles))).append("\n");

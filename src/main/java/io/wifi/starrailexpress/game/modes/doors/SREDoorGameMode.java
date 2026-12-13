@@ -315,6 +315,7 @@ public final class SREDoorGameMode extends GameMode {
         killerDirector.clear(serverWorld);
         DoorJeffShopManager.resetForNewMatch(activeProfile);
         DoorSanityHandler.clear();
+        DoorBlindnessController.clear();
         Harpymodloader.refreshRoles();
         gameWorldComponent.clearRoleMap();
 
@@ -662,6 +663,7 @@ public final class SREDoorGameMode extends GameMode {
         killerDirector.clear(serverWorld);
         DoorJeffShopManager.clear();
         DoorSanityHandler.clear();
+        DoorBlindnessController.clear();
         if (mapManager != null) {
             mapManager.cleanupAll(serverWorld);
             mapManager = null;

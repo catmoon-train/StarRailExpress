@@ -567,6 +567,20 @@ public class ModPackets {
                 org.agmas.noellesroles.packet.CameraViewLookC2SPacket.ID,
                 org.agmas.noellesroles.packet.CameraViewLookC2SPacket.CODEC);
 
+        // 记者终端：观察关系 + 摄像头盔佩戴者的第一人称视角同步
+        PayloadTypeRegistry.playC2S().register(
+                org.agmas.noellesroles.packet.ReporterTerminalWatchC2SPacket.ID,
+                org.agmas.noellesroles.packet.ReporterTerminalWatchC2SPacket.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                org.agmas.noellesroles.packet.CameraHelmetLookC2SPacket.ID,
+                org.agmas.noellesroles.packet.CameraHelmetLookC2SPacket.CODEC);
+        PayloadTypeRegistry.playS2C().register(
+                org.agmas.noellesroles.packet.CameraHelmetLookS2CPacket.ID,
+                org.agmas.noellesroles.packet.CameraHelmetLookS2CPacket.CODEC);
+        PayloadTypeRegistry.playS2C().register(
+                org.agmas.noellesroles.packet.CameraHelmetWatchedS2CPacket.ID,
+                org.agmas.noellesroles.packet.CameraHelmetWatchedS2CPacket.CODEC);
+
         // 传递盒：非果果快递 / 文文新闻玩家的通用会话状态同步
         // （这类玩家没有 AyayayaRoleData，走不了 CCA 的 RoleData 同步）
         PayloadTypeRegistry.playS2C().register(PostmanDeliveryStateS2CPacket.ID,

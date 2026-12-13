@@ -1,6 +1,5 @@
 package io.wifi.starrailexpress.client.cinematic;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREWorldBlackoutComponent;
@@ -23,7 +22,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import org.joml.Vector3f;
-import org.joml.Vector3fc;
 import pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient;
 
 import java.util.ArrayList;
@@ -290,40 +288,92 @@ public final class BlackoutCinematicClient {
         return 0.72f * (1.0f - t) * (1.0f - t);
     }
 
-    /** 在世界光照贴图阶段融入跳闸闪烁与停电应急压暗（豁免杀手与无视停电职业）。 */
-    public static Vector3f applyLightmap(Vector3f instance, Vector3fc other, float baseAmount,
-                                         Operation<Vector3f> original) {
-        Vector3f result = original.call(instance, other, baseAmount);
-        if (!CinematicFeelClient.isEnabled() || isLocalPlayerExemptFromDarkening(Minecraft.getInstance())) {
-            return result;
-        }
+    /**
+     * 光照贴图里 HUD 文字/物品图标统一采样的「全亮」像素（方块光 15 + 天空光 15）。
+     *
+     * <p>原版文本与物品着色器为 {@code vertexColor = Color * texelFetch(Sampler2, UV2 / 16, 0)}，
+     * UI 使用 {@code LightTexture.pack(15,15)} 即命中该像素；若停电压暗一并作用到它，
+     * 关灯时 HUD 与字体会被压成近黑，因此压暗时必须跳过该像素。
+     */
+    private static final int GUI_FULLBRIGHT_TEXEL = 15;
+
+    private static boolean darkenActive = false;
+    private static float darkenFactor = 1f;
+    private static float darkenTintR = 0f;
+    private static float darkenTintG = 0f;
+    private static float darkenTintB = 0f;
+
+    /**
+     * 每次光照贴图刷新前调用一次，计算本轮的停电压暗参数（避免逐像素重复计算豁免判定）。
+     *
+     * <p>没有停电演出时直接返回：连豁免角色判定都不做，静止状态零额外开销。
+     */
+    public static void beginLightmapUpdate() {
+        darkenActive = false;
+        darkenFactor = 1f;
+        darkenTintR = 0f;
+        darkenTintG = 0f;
+        darkenTintB = 0f;
         long now = System.currentTimeMillis();
+        boolean recovering = recoverStartMs > 0L && (now - recoverStartMs) < RECOVER_DURATION_MS;
+        if (!blackoutActive && !recovering) {
+            return;
+        }
+        if (!CinematicFeelClient.isEnabled() || isLocalPlayerExemptFromDarkening(Minecraft.getInstance())) {
+            return;
+        }
         if (blackoutActive) {
             long elapsed = now - tripStartMs;
             float flicker = CinematicSprings.blackoutTripFlicker(elapsed);
             if (elapsed < CinematicSprings.BLACKOUT_TRIP_DURATION_MS) {
-                float factor = Mth.lerp(flicker, 0.34f, 1.05f);
-                result.mul(factor);
+                darkenFactor = Mth.lerp(flicker, 0.34f, 1.05f);
                 if (flicker > 0.9f) {
-                    result.add(-0.02f, 0.01f, 0.06f);
+                    // 跳闸冷弧：偏蓝的冷色闪
+                    darkenTintR = -0.02f;
+                    darkenTintG = 0.01f;
+                    darkenTintB = 0.06f;
                 }
             } else {
+                darkenFactor = 0.36f;
                 float pulse = CinematicSprings.emergencyBeaconPulse(now, 0);
-                result.mul(0.36f);
-                result.add(0.055f * pulse, 0.004f * pulse, 0.008f);
+                // 停电稳态：应急红灯呼吸带来的暖色偏移
+                darkenTintR = 0.055f * pulse;
+                darkenTintG = 0.004f * pulse;
+                darkenTintB = 0.008f * pulse;
             }
-        } else if (recoverStartMs > 0L) {
-            long elapsed = now - recoverStartMs;
-            if (elapsed < RECOVER_DURATION_MS) {
-                float t = elapsed / (float) RECOVER_DURATION_MS;
-                float factor = Mth.lerp(t * t, 0.42f, 1.0f);
-                result.mul(factor);
-            }
+            darkenActive = true;
+        } else {
+            float t = (now - recoverStartMs) / (float) RECOVER_DURATION_MS;
+            darkenFactor = Mth.lerp(t * t, 0.42f, 1.0f);
+            darkenActive = true;
         }
-        result.set(Mth.clamp(result.x, 0.0f, 1.0f),
-                Mth.clamp(result.y, 0.0f, 1.0f),
-                Mth.clamp(result.z, 0.0f, 1.0f));
-        return result;
+    }
+
+    /**
+     * 把停电压暗应用到单个光照贴图像素。
+     *
+     * <p>GUI 全亮像素 (15,15) 原样返回：HUD 文字、物品图标等 UI 元素采样该像素，
+     * 跳过它即可做到「世界变黑、UI 不变黑」。
+     */
+    public static int applyDarkenToLightPixel(int x, int y, int argb) {
+        if (!darkenActive) {
+            return argb;
+        }
+        if (x == GUI_FULLBRIGHT_TEXEL && y == GUI_FULLBRIGHT_TEXEL) {
+            return argb;
+        }
+        int r = argb & 0xFF;
+        int g = (argb >> 8) & 0xFF;
+        int b = (argb >> 16) & 0xFF;
+        r = scaleLightChannel(r, darkenTintR);
+        g = scaleLightChannel(g, darkenTintG);
+        b = scaleLightChannel(b, darkenTintB);
+        return (argb & 0xFF000000) | (b << 16) | (g << 8) | r;
+    }
+
+    private static int scaleLightChannel(int base, float tint) {
+        float value = base * darkenFactor + tint * 255f;
+        return Mth.clamp((int) value, 0, 255);
     }
 
     /** 跳闸瞬间的微弱电弧闪与停电期间极淡（<= 5.5%）的应急红环境边缘呼吸。 */

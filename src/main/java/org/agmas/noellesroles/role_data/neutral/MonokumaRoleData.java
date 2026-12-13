@@ -222,6 +222,9 @@ public class MonokumaRoleData extends SimpleRoleData {
             if (p.hasEffect(ModEffects.MONOKUMA_FRENZY)) {
                 p.removeEffect(ModEffects.MONOKUMA_FRENZY);
             }
+            if (p.hasEffect(ModEffects.MONOKUMA_INK_FILTER)) {
+                p.removeEffect(ModEffects.MONOKUMA_INK_FILTER);
+            }
         }
     }
 
@@ -258,7 +261,7 @@ public class MonokumaRoleData extends SimpleRoleData {
         SREPlayerPsychoComponent psychoComp = SREPlayerPsychoComponent.KEY.get(sp);
         psychoComp.startPsycho();
         psychoComp.setPsychoTicks(FRENZY_DURATION);
-        // 给全服施加狂暴前奏效果（移速减少、无法打开背包、水墨风shader）
+        // 给全服施加狂暴前奏效果（移速减少、无法打开背包、领域内的黑白场景）
         ServerLevel serverLevel = sp.serverLevel();
         for (ServerPlayer p : serverLevel.players()) {
             if (GameUtils.isPlayerAliveAndSurvival(p)) {
@@ -269,6 +272,12 @@ public class MonokumaRoleData extends SimpleRoleData {
                         true, false, false));
             }
         }
+        // 黑白滤镜由独立效果提供，只给黑白本人；其它玩家不会拿到这个效果
+        sp.addEffect(new MobEffectInstance(
+                ModEffects.MONOKUMA_INK_FILTER,
+                FRENZY_DURATION + 20,
+                0,
+                true, false, false));
         MutableComponent append = Component.translatable("message.noellesroles.monokuma.frenzy_start")
                 .withStyle(ChatFormatting.GRAY)
                 .append(Component.translatable("message.noellesroles.monokuma.frenzy_triggered")
@@ -437,6 +446,8 @@ public class MonokumaRoleData extends SimpleRoleData {
             net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p, packet);
             if (p.hasEffect(ModEffects.MONOKUMA_FRENZY))
                 p.removeEffect(ModEffects.MONOKUMA_FRENZY);
+            if (p.hasEffect(ModEffects.MONOKUMA_INK_FILTER))
+                p.removeEffect(ModEffects.MONOKUMA_INK_FILTER);
         }
 
         // 播放音效
@@ -494,6 +505,7 @@ public class MonokumaRoleData extends SimpleRoleData {
             setScaleModifier(target, SMALL_BEAR_SCALE);
             target.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, -1, 0, true, false, false));
             target.removeEffect(ModEffects.MONOKUMA_FRENZY);
+            target.removeEffect(ModEffects.MONOKUMA_INK_FILTER);
             data.sync();
             RoleUtils.sendWelcomeAnnouncement(target);
         } catch (Exception e) {

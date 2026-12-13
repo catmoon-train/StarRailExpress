@@ -158,7 +158,10 @@ public final class Agent47Role extends CustomWinnerRole {
             if (!(victim instanceof ServerPlayer victimSp) || !(victim.level() instanceof ServerLevel level)) {
                 return;
             }
-            reassignTargetAcrossAgents(level, victimSp.getUUID());
+            // 死亡管线先触发 OnPlayerDeath，再触发 OnPlayerDeathWithKiller。
+            // 此处只记录"死者曾是我的目标"的快照，不动目标名单；名单的移除与补位统一留到击杀结算阶段，
+            // 否则结算时名单里已无此人，会被误判成"误杀非目标"从而扣钱甚至自杀。
+            markPendingTargetDeath(level, victimSp.getUUID());
         });
     }
 
@@ -234,6 +237,7 @@ public final class Agent47Role extends CustomWinnerRole {
 
         data.explicitTargets.clear();
         data.hiddenTargets.clear();
+        data.pendingTargetDeaths.clear();
         data.requiredKills = total;
         data.killedTargets = 0;
         data.initialized = true;
@@ -258,7 +262,9 @@ public final class Agent47Role extends CustomWinnerRole {
             if (data != null) {
                 boolean wasExplicit = data.explicitTargets.remove(victim.getUUID());
                 boolean wasHidden = data.hiddenTargets.remove(victim.getUUID());
-                if (wasExplicit || wasHidden) {
+                // 名单可能已被 tick 补位逻辑清掉，此时用快照兜底，避免把击杀目标误判成误杀
+                boolean wasTarget = data.pendingTargetDeaths.remove(victim.getUUID());
+                if (wasExplicit || wasHidden || wasTarget) {
                     if (wasExplicit) {
                         addReplacementTarget(killer, data, true);
                     }
@@ -312,6 +318,32 @@ public final class Agent47Role extends CustomWinnerRole {
         reassignTargetAcrossAgents(level, victim.getUUID());
     }
 
+    /**
+     * 记录"该死者曾是某些代号47 的目标"的快照，不修改目标名单。
+     *
+     * <p>死亡管线会先触发 {@code OnPlayerDeath}、再触发 {@code OnPlayerDeathWithKiller}，
+     * 若在前者里就把目标从名单移除，击杀结算阶段就再也认不出这是自己的目标。</p>
+     */
+    private static void markPendingTargetDeath(ServerLevel level, UUID deadId) {
+        for (ServerPlayer player : level.players()) {
+            if (!isAgent47(player) || !GameUtils.isPlayerAliveAndSurvival(player)) {
+                continue;
+            }
+            Agent47RoleData data = data(player);
+            if (data == null || !data.initialized) {
+                continue;
+            }
+            if (data.isAnyTarget(deadId)) {
+                data.pendingTargetDeaths.add(deadId);
+            }
+        }
+    }
+
+    /**
+     * 把死者从所有代号47 的目标名单中移除，并补上同类型的新目标。
+     *
+     * <p>由击杀结算阶段统一调用，避免在死亡事件阶段提前清空名单导致目标被误判成"误杀"。</p>
+     */
     private static void reassignTargetAcrossAgents(ServerLevel level, UUID deadId) {
         for (ServerPlayer player : level.players()) {
             if (!isAgent47(player) || !GameUtils.isPlayerAliveAndSurvival(player)) {
@@ -323,6 +355,7 @@ public final class Agent47Role extends CustomWinnerRole {
             }
             boolean removedExplicit = data.explicitTargets.remove(deadId);
             boolean removedHidden = data.hiddenTargets.remove(deadId);
+            data.pendingTargetDeaths.remove(deadId);
             if (removedExplicit) {
                 addReplacementTarget(player, data, true);
             }

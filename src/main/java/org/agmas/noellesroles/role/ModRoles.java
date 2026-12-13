@@ -3783,6 +3783,7 @@ public class ModRoles {
     public static SRERole NAVIGATOR = TMMRoles.registerRole(
             new org.agmas.noellesroles.game.roles.killer.navigator.NavigatorRole(NAVIGATOR_ID))
             .setCanBeRandomedByOtherRoles(false)
+            .setDefaultEnableNeededPlayerCount(18)
             .setDefaultEnableChance(3000)
             .setDefaultMax(1)
             .setAddedVersion("4.5")
@@ -4235,6 +4236,8 @@ public class ModRoles {
         // 迷航者与船长单向互斥（移除自然生成的船长）且绑定生成一个船长
         ModRoles.NAVIGATOR.addOpposingRole(ModRoles.CONDUCTOR);
         ModRoles.NAVIGATOR.addOccupationRole(ModRoles.CONDUCTOR);
+
+        // 粉笔大师不与其他职业互斥生成：可以与画家、记者、作家、厨师等同时出现在一局。
 
         RoleSkill.register(ModRoles.THE_FOOL, FoolRoleData::useSkill);
 

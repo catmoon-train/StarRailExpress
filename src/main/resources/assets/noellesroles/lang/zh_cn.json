@@ -1167,6 +1167,8 @@
   "item.noellesroles.yinyang_sword": "阴阳剑",
   "item.noellesroles.yinyang_sword.tooltip": "右键蓄力1秒释放4格AOE击杀\nQ键冲刺6格",
   "mob_effect.noellesroles.monokuma_frenzy": "黑白狂暴",
+  "mob_effect.noellesroles.monokuma_ink_filter": "黑白滤镜",
+  "effect.noellesroles.monokuma_ink_filter": "黑白滤镜",
   "item.noellesroles.boxing_glove": "拳套",
   "item.noellesroles.boxing_glove.tooltip": "蓄力0.4秒后攻击，命中使目标眩晕并封印物品1.5秒",
   "item.noellesroles.master_key_p": "乘务员钥匙",

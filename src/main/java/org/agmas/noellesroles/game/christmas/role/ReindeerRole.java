@@ -20,6 +20,7 @@ public final class ReindeerRole extends NormalRole {
         setCanSpawnInMap((map, settings) -> org.agmas.noellesroles.game.christmas.ChristmasRuntime.isChristmasMap(map, settings));
         // 仅「圣诞地图」刷新：打开 christmasEventEnabled 的地图自带 CHRISTMAS 特性标签。
         setSpecialMapRole(io.wifi.starrailexpress.api.AreasSettingUtils.MapSpecialFeatures.CHRISTMAS);
+        setAddedVersion("4.5"); // versiontag 4.5
     }
     public static ReindeerRole register() {
         if (ROLE == null) { ROLE = new ReindeerRole(); TMMRoles.registerRole(ROLE); }

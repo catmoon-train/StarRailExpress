@@ -2324,6 +2324,10 @@ public class ModRolesInitialEventRegister {
                             return true;
                         })
                         .cooldownTicks(0)
+                        // G 键冷却由 SwapperRoleData.frontSwapCooldown 管理，
+                        // 背包交换技能使用旧的 SREAbilityPlayerComponent.cooldown。
+                        // 若让该技能回写旧字段，mirrorSelectedSkill 每 tick 会把背包冷却覆盖成 0。
+                        .noCastCCA(true)
                         .showOnHud(true)
                         .build());
 

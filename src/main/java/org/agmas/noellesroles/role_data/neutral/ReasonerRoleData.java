@@ -22,6 +22,7 @@ import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.replay.GameReplayUtils;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.cca.SREPlayerMinigameTaskComponent;
 import io.wifi.starrailexpress.cca.SREPlayerTaskComponent;
 import io.wifi.starrailexpress.content.entity.PlayerBodyEntity;
 import io.wifi.starrailexpress.game.GameUtils;
@@ -262,7 +263,7 @@ public class ReasonerRoleData extends SimpleRoleData {
         List<ServerPlayer> taskTargets = alive.stream()
                 .filter(p -> !p.getUUID().equals(self))
                 .filter(this::isInnocentNonNeutral)
-                .filter(p -> !SREPlayerTaskComponent.KEY.get(p).tasks.isEmpty())
+                .filter(this::hasAnyTask)
                 .toList();
         if (taskQuestionTarget == null || taskTargets.stream().noneMatch(p -> p.getUUID().equals(taskQuestionTarget))) {
             taskQuestionTarget = pickRandomUuid(taskTargets);
@@ -332,10 +333,29 @@ public class ReasonerRoleData extends SimpleRoleData {
         }
         try {
             SREPlayerTaskComponent.Task task = SREPlayerTaskComponent.Task.valueOf(answer);
+            if (task == SREPlayerTaskComponent.Task.MINIGAME) {
+                // 小游戏任务按笼统判定：不论具体要完成哪种小游戏，
+                // 只要该玩家当前有尚未完成的小游戏任务即算正确
+                // （含独立计时/轮换派发的小游戏任务，它们不在任务栏内）
+                return SREPlayerMinigameTaskComponent.hasActiveMinigameTask(level, target);
+            }
             return SREPlayerTaskComponent.KEY.get(target).tasks.containsKey(task);
         } catch (IllegalArgumentException ignored) {
             return false;
         }
+    }
+
+    /**
+     * 该玩家是否持有任何待完成任务。
+     * <p>
+     * 任务栏为空不代表没有任务：独立计时/轮换派发的小游戏任务记录在
+     * {@link SREPlayerMinigameTaskComponent} 中，不占用任务栏条目。
+     */
+    private boolean hasAnyTask(ServerPlayer target) {
+        if (!SREPlayerTaskComponent.KEY.get(target).tasks.isEmpty()) {
+            return true;
+        }
+        return SREPlayerMinigameTaskComponent.hasActiveMinigameTask(target.level(), target);
     }
 
     private boolean checkKillerCountAnswer(ServerLevel level, String answer) {

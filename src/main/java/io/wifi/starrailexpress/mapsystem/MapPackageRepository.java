@@ -396,6 +396,12 @@ public final class MapPackageRepository {
         AreasWorldComponent areas = AreasWorldComponent.KEY.get(level);
         if (!normalized.equals(areas.mapName)) return CompletableFuture.completedFuture(OperationResult.fail(normalized,
                 SreI18n.tr("sre.auto.229c8412ec0e")));
+        // 拒绝把「仍是默认值」的世界组件打成地图包：这种包会被 loadMap 当成优先来源，
+        // 却把玩家送到默认游玩区（世界原点）而不是真正的地图。
+        if (!areas.areasSettings.noReset && !areas.hasUsableResetRegion()) {
+            return CompletableFuture.completedFuture(OperationResult.fail(normalized,
+                    SreI18n.tr("sre.auto.eadf55aa71f1")));
+        }
         AABB captureAabb = pickCaptureAabb(areas);
         if (MapPackageManifest.isDegenerate(captureAabb)) {
             return CompletableFuture.completedFuture(OperationResult.fail(normalized,
@@ -671,20 +677,19 @@ public final class MapPackageRepository {
         if (list == null) {
             return;
         }
-        MapConfig.MapEntry updated = manifest.toVoteEntry();
+        MapConfig.MapEntry incoming = manifest.toVoteEntry();
         boolean replaced = false;
         for (int i = 0; i < list.size(); i++) {
             MapConfig.MapEntry existing = list.get(i);
             if (existing != null && manifest.id.equals(existing.id)) {
-                // 概率只由 train_vote_maps.json 维护，地图包同步不应覆盖玩家设置。
-                updated.probability = existing.probability;
-                list.set(i, updated);
+                // 只让地图包覆盖它确实给出了有效值的字段，管理员手写的内容保持不变。
+                existing.mergeFrom(incoming);
                 replaced = true;
                 break;
             }
         }
         if (!replaced) {
-            list.add(updated);
+            list.add(incoming);
         }
         config.saveConfig(server);
         MapIntroData.invalidate();

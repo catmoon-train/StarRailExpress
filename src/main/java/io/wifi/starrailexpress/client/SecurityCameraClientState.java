@@ -72,6 +72,17 @@ public final class SecurityCameraClientState {
     /** 监控台自身的绝对位置（服务端已把绑定时的相对偏移加回去了）。 */
     private static BlockPos currentMonitorPos = null;
     private static float currentYaw = 0.0f;
+    /**
+     * 斗场观战（双刃斗场观战器）的机位与角度。
+     * <p>
+     * 与上面的监控台状态<b>完全分开存放</b>：观战器只是「借用监控的虚拟相机」，
+     * 但机位、角度都不写进监控的字段，避免观战与看监控互相串味，
+     * 也避免同一客户端上两个来源抢占同一份相机状态。
+     */
+    private static BlockPos arenaCameraPos = null;
+    private static float arenaYaw = 0.0f;
+    /** 当前机位序号（0~3），-1 表示没有在观战。 */
+    private static int arenaAngle = -1;
     public static float lastCameraYaw;
     public static float lastCameraPitch;
     public static float yawIncrease;
@@ -215,6 +226,26 @@ public final class SecurityCameraClientState {
         hasMonitorFeed = true;
         resetViewOffset();
         lastCameraId = -1;
+        clearArenaView();
+    }
+
+    /** 写入斗场观战机位（机位坐标、朝向、当前机位序号）。 */
+    public static void setArenaView(BlockPos cameraPos, float yaw, int angle) {
+        arenaCameraPos = cameraPos;
+        arenaYaw = yaw;
+        arenaAngle = angle;
+    }
+
+    /** 清空斗场观战机位。 */
+    public static void clearArenaView() {
+        arenaCameraPos = null;
+        arenaYaw = 0.0F;
+        arenaAngle = -1;
+    }
+
+    /** 当前斗场观战机位序号（0~3），-1 表示没有在观战。 */
+    public static int getArenaAngle() {
+        return arenaAngle;
     }
 
     public static boolean setupCameraMod(Camera camera, BlockGetter level, Entity entity,
@@ -250,12 +281,12 @@ public final class SecurityCameraClientState {
             pitchIncrease = 0;
             return true;
         }
-        BlockPos cameraPos = getCurrentCameraPos();
+        BlockPos cameraPos = arenaViewer ? arenaCameraPos : getCurrentCameraPos();
         if (cameraPos == null)
             return false;
 
         // 基础角度来自摄像头方块的朝向；动态模块在此基础上叠加玩家自己转出来的偏移。
-        float targetYaw = currentYaw;
+        float targetYaw = arenaViewer ? arenaYaw : currentYaw;
         float targetPitch = arenaViewer ? 20.0F : 0.0F;
 
         if (!arenaViewer && level != null) {
@@ -433,6 +464,8 @@ public final class SecurityCameraClientState {
         }
         if (!arena || !arenaViewer) arenaExitRequested = false;
         arenaViewer = arena;
+        // 退出观战时清掉机位，避免残留的机位被下一次「进入监控」误用。
+        if (!arena) clearArenaView();
     }
 
     public static BlockPos getCurrentCameraPos() {

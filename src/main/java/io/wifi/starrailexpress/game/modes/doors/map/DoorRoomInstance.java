@@ -19,6 +19,8 @@ public final class DoorRoomInstance {
 
     public boolean locked;
     public boolean darkRoom;
+    /** 房间生成时是否天生暗房（温室等）：停电到期复电时用于恢复原本明暗。 */
+    public final boolean initialDark;
     public boolean darkDrainDoubled;
     public boolean doorOpened;
     public boolean culled;
@@ -70,6 +72,7 @@ public final class DoorRoomInstance {
         this.exitDoorLowerPos = exitDoorLowerPos;
         this.locked = plan.initialLocked();
         this.darkRoom = plan.initialDark();
+        this.initialDark = plan.initialDark();
         this.milestone = plan.type() == DoorRoomPlanner.RoomType.RECEPTION_LOBBY
                 || plan.type() == DoorRoomPlanner.RoomType.INFIRMARY_OUTPOST
                 || plan.type() == DoorRoomPlanner.RoomType.GRAND_LIBRARY

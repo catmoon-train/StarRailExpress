@@ -13,7 +13,9 @@ import org.agmas.noellesroles.game.roles.neutral.agent47.Agent47Role;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 public class Agent47RoleData extends SimpleRoleData {
@@ -23,6 +25,14 @@ public class Agent47RoleData extends SimpleRoleData {
 
     public final List<UUID> explicitTargets = new ArrayList<>();
     public final List<UUID> hiddenTargets = new ArrayList<>();
+    /**
+     * 已死亡但尚未完成击杀结算的"曾是我的目标"快照（仅服务端使用，不参与同步）。
+     *
+     * <p>死亡管线会先触发 {@code OnPlayerDeath}、再触发 {@code OnPlayerDeathWithKiller}，
+     * 若在前者里就把目标从名单移除，后者判定"是否是我的目标"时就会误判成误杀，
+     * 从而扣金币甚至让代号47 自杀。这里先记快照，等结算阶段再真正移除名单。</p>
+     */
+    public final Set<UUID> pendingTargetDeaths = new HashSet<>();
     public final List<StolenShopRef> stolenShopEntries = new ArrayList<>();
     public int requiredKills = 0;
     public int killedTargets = 0;

@@ -1157,6 +1157,8 @@
   "item.noellesroles.yinyang_sword": "Yin-Yang Sword",
   "item.noellesroles.yinyang_sword.tooltip": "Right-click charge 1s for 4-block AOE kill\nLeft-click dash 6 blocks for a kill",
   "mob_effect.noellesroles.monokuma_frenzy": "Monokuma Frenzy",
+  "mob_effect.noellesroles.monokuma_ink_filter": "Monokuma Ink Filter",
+  "effect.noellesroles.monokuma_ink_filter": "Monokuma Ink Filter",
   "item.noellesroles.boxing_glove": "Boxing Glove",
   "item.noellesroles.boxing_glove.tooltip": "Attack after 0.4s charge. Hit stuns the target and seals their items for 1.5s.",
   "item.noellesroles.master_key_p": "Attendant Key",

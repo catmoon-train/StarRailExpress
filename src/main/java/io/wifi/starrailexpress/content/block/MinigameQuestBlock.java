@@ -135,11 +135,9 @@ public class MinigameQuestBlock extends BaseEntityBlock
                 if (minigameId == null || minigameId.isEmpty()) {
                     return InteractionResult.PASS;
                 }
-                if (!questBe.isSabotageTrigger()) {
-                    Player effective = SREPlayerMinigameTaskComponent.resolveEffectivePlayer(world, sp);
-                    Player target = effective != null ? effective : sp;
-                    SREPlayerMinigameTaskComponent.KEY.get(target).startBlockCooldown(pos);
-                }
+                // 注意：此处不要开始任务点复用冷却。
+                // 冷却只在「小游戏真正完成并结算成功」后开始（见 MinigameQuestServerNetwork#handleCompleteGame），
+                // 否则玩家中途关闭小游戏界面（任务未完成）时任务点会被锁死，再也无法重新打开界面。
                 ServerPlayNetworking.send(sp, new MinigameQuestPayload.OpenGame(pos, minigameId));
                 return InteractionResult.SUCCESS;
             }

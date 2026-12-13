@@ -1,4 +1,8 @@
 #version 150
+// 江南水乡·山峦/水面网格着色器
+//
+// 辅助函数一律使用 sreJnMesh 前缀的独占名字，避免与 Iris 注入到 core 着色器里的
+// 工具函数（noise2 / hash21 等）撞名，导致 Iris 下编译失败、资源重载失败。
 
 uniform float Time;
 uniform float BlackoutFactor;
@@ -10,19 +14,19 @@ in vec4 vColor;
 
 out vec4 fragColor;
 
-float hash21(vec2 p) {
+float sreJnMeshHash21(vec2 p) {
     p = fract(p * vec2(127.1, 311.7));
     p += dot(p, p + 45.3);
     return fract(p.x * p.y);
 }
 
-float sreNoise2D(vec2 p) {
+float sreJnMeshNoise2(vec2 p) {
     vec2 i = floor(p);
     vec2 f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
     return mix(
-        mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
-        mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+        mix(sreJnMeshHash21(i), sreJnMeshHash21(i + vec2(1.0, 0.0)), f.x),
+        mix(sreJnMeshHash21(i + vec2(0.0, 1.0)), sreJnMeshHash21(i + vec2(1.0, 1.0)), f.x),
         f.y
     );
 }
@@ -35,7 +39,7 @@ void main() {
 
     if (vProps.x < -0.5) {
         // 外江镜面水波：随微风荡漾的水墨天光倒影
-        float wave = sreNoise2D(vLocalPos.xz * 0.14 + vec2(Time * 0.15, -Time * 0.08));
+        float wave = sreJnMeshNoise2(vLocalPos.xz * 0.14 + vec2(Time * 0.15, -Time * 0.08));
         float distFade = smoothstep(78.0, 320.0, length(vLocalPos.xz));
         vec3 riverBase = mix(vec3(0.46, 0.56, 0.56), vec3(0.72, 0.78, 0.76), wave * 0.45);
         col = mix(riverBase, mistPaper, distFade * 0.88);
@@ -54,7 +58,7 @@ void main() {
     // 江南群山：山顶焦墨披麻皴，山腰石青石绿晕染，山麓化入宣纸留白
     float h = clamp(vProps.x, 0.0, 1.0);
     float layer = clamp(vProps.y, 0.0, 2.0);
-    float cun = sreNoise2D(vec2(vLocalPos.x * 0.08 + vLocalPos.z * 0.08, vLocalPos.y * 0.35));
+    float cun = sreJnMeshNoise2(vec2(vLocalPos.x * 0.08 + vLocalPos.z * 0.08, vLocalPos.y * 0.35));
     float stroke = smoothstep(0.48, 0.85, cun) * h;
 
     vec3 ridgeInk = mix(vec3(0.11, 0.15, 0.17), vec3(0.26, 0.34, 0.38), layer * 0.45);
