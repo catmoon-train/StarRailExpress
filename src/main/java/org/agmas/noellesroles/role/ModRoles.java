@@ -3783,6 +3783,7 @@ public class ModRoles {
     public static SRERole NAVIGATOR = TMMRoles.registerRole(
             new org.agmas.noellesroles.game.roles.killer.navigator.NavigatorRole(NAVIGATOR_ID))
             .setCanBeRandomedByOtherRoles(false)
+            .setDefaultEnableNeededPlayerCount(18)
             .setDefaultEnableChance(3000)
             .setDefaultMax(1)
             .setAddedVersion("4.5")

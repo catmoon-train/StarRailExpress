@@ -1,6 +1,7 @@
 package org.agmas.noellesroles.game.halloween.item;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -19,6 +20,9 @@ import java.util.List;
 
 /** 只负责本模块的右键消耗品；武器和魂契均为无动作的独立注册物品。 */
 public class HalloweenItem extends Item {
+    /** 悬停说明最多支持的额外行数（.tooltip2 ~ .tooltipN）。 */
+    private static final int MAX_TOOLTIP_LINES = 12;
+
     public enum Action { NONE, PRESIDENT, HEART, COIN, CANDY, BAG }
     private final Action action;
 
@@ -71,6 +75,13 @@ public class HalloweenItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable(getDescriptionId() + ".tooltip").withStyle(ChatFormatting.GRAY));
+        // 悬停说明按整条 Component 渲染，语言文件里的 \n 不会断行；多行说明改用 .tooltip2 / .tooltip3 ... 逐条追加。
+        Language lang = Language.getInstance();
+        for (int i = 2; i <= MAX_TOOLTIP_LINES; i++) {
+            String key = getDescriptionId() + ".tooltip" + i;
+            if (!lang.has(key)) break;
+            tooltip.add(Component.translatable(key).withStyle(ChatFormatting.GRAY));
+        }
         tooltip.add(Component.translatable("tooltip.noellesroles.halloween.only_event").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

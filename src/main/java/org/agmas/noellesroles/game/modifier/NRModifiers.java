@@ -282,7 +282,7 @@ public class NRModifiers {
             null,
             false,
             false))
-            .setDefaultMax(2)
+            .setDefaultMax(1)
             .setDefaultEnableChance(TrueDreamPolicy.DREAMER_MODIFIER_CHANCE)
             .setAddedVersion("4.5");
 
