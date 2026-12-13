@@ -47,14 +47,14 @@ public final class BiohazardRules {
     public static final int HUMAN_BLADED_KNIFE_DAMAGE = 130;
     public static final int COMMANDO_KNIFE_DAMAGE = 117;
     public static final int HUNTER_BAT_DAMAGE = 120;
-    public static final int INFECTED_CLAW_VS_HUMAN = 24;
-    public static final int INFECTED_CLAW_VS_HUNTER = 48;
-    public static final int TERMINATOR_CLAW_VS_HUMAN = 48;
-    public static final int TERMINATOR_CLAW_VS_HUNTER = 72;
+    public static final int INFECTED_CLAW_VS_HUMAN = 28;
+    public static final int INFECTED_CLAW_VS_HUNTER = 55;
+    public static final int TERMINATOR_CLAW_VS_HUMAN = 55;
+    public static final int TERMINATOR_CLAW_VS_HUNTER = 83;
 
     public static final int KNIFE_HUMAN_COOLDOWN_TICKS = 10;
     public static final int BAT_HUNTER_COOLDOWN_TICKS = 10;
-    public static final int KNIFE_INFECTED_COOLDOWN_TICKS = 32;
+    public static final int KNIFE_INFECTED_COOLDOWN_TICKS = 26;
     public static final int CROWBAR_INFECTED_COOLDOWN_TICKS = 200;
 
     public static final int HUMAN_GUN_KILL_GOLD = 45;
@@ -128,25 +128,25 @@ public final class BiohazardRules {
 
     public static int infectedBaseHp(int totalPlayers) {
         return switch (tierForPlayers(totalPlayers)) {
-            case TACTICAL_12 -> 182;
-            case ASSAULT_24 -> 218;
-            case CATACLYSM_32 -> 255;
+            case TACTICAL_12 -> 209;
+            case ASSAULT_24 -> 251;
+            case CATACLYSM_32 -> 293;
         };
     }
 
     public static int bruteBaseHp(int totalPlayers) {
         return switch (tierForPlayers(totalPlayers)) {
-            case TACTICAL_12 -> 237;
-            case ASSAULT_24 -> 291;
-            case CATACLYSM_32 -> 328;
+            case TACTICAL_12 -> 273;
+            case ASSAULT_24 -> 335;
+            case CATACLYSM_32 -> 377;
         };
     }
 
     public static int terminatorBaseHp(int totalPlayers) {
         return switch (tierForPlayers(totalPlayers)) {
-            case TACTICAL_12 -> 273;
-            case ASSAULT_24 -> 328;
-            case CATACLYSM_32 -> 382;
+            case TACTICAL_12 -> 314;
+            case ASSAULT_24 -> 377;
+            case CATACLYSM_32 -> 439;
         };
     }
 

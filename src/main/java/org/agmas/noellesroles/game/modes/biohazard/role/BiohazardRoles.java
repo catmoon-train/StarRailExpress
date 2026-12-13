@@ -97,7 +97,6 @@ public final class BiohazardRoles {
                                     return session != null && session.castAcidSkill(ctx.player());
                                 })
                         .cooldownSeconds(18)
-                        .shifted(true)
                         .showOnHud(true)
                         .visibleWhen(p -> BiohazardSessions.clientHasCard(p, BiohazardCardId.Z_CORROSIVE_ACID))
                         .build(),
@@ -110,7 +109,6 @@ public final class BiohazardRoles {
                         .cooldownSeconds(5)
                         .shifted(true)
                         .showOnHud(true)
-                        .visibleWhen(p -> BiohazardSessions.clientHasCard(p, BiohazardCardId.Z_LEAPING_PREDATOR))
                         .build());
 
         RoleSkill.register(BIO_TERMINATOR,
@@ -130,7 +128,6 @@ public final class BiohazardRoles {
                                     return session != null && session.castAcidSkill(ctx.player());
                                 })
                         .cooldownSeconds(18)
-                        .shifted(true)
                         .showOnHud(true)
                         .visibleWhen(p -> BiohazardSessions.clientHasCard(p, BiohazardCardId.Z_CORROSIVE_ACID))
                         .build(),
@@ -143,7 +140,6 @@ public final class BiohazardRoles {
                         .cooldownSeconds(5)
                         .shifted(true)
                         .showOnHud(true)
-                        .visibleWhen(p -> BiohazardSessions.clientHasCard(p, BiohazardCardId.Z_LEAPING_PREDATOR))
                         .build());
     }
 }

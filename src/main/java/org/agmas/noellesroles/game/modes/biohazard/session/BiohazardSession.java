@@ -1476,11 +1476,13 @@ public final class BiohazardSession {
 
     public boolean castPredatorLeap(ServerPlayer player) {
         PlayerState st = states.get(player.getUUID());
-        if (st == null || !st.faction.isInfected() || !hasCard(player.getUUID(), BiohazardCardId.Z_LEAPING_PREDATOR)) {
-            return false;
-        }
+        if (st == null || !st.faction.isInfected() || !GameUtils.isPlayerAliveAndSurvival(player)) return false;
+        boolean enhanced = st.ownedCards.contains(BiohazardCardId.Z_LEAPING_PREDATOR);
+        if (!enhanced && !player.onGround()) return false;
         Vec3 look = player.getViewVector(1.0F).normalize();
-        player.setDeltaMovement(look.x * 1.30D, Math.max(0.42D, look.y * 0.7D + 0.42D), look.z * 1.30D);
+        double speed = enhanced ? 1.30D : 0.70D;
+        double lift = enhanced ? Math.max(0.65D, look.y * 0.7D + 0.42D) : 0.60D + Math.max(0.0D, look.y) * 0.20D;
+        player.setDeltaMovement(look.x * speed, lift, look.z * speed);
         player.hurtMarked = true;
         player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PHANTOM_FLAP, SoundSource.PLAYERS, 1.0F, 0.8F);
         return true;
