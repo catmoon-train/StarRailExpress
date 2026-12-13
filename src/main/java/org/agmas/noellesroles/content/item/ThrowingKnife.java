@@ -59,7 +59,8 @@ public class ThrowingKnife extends KnifeItem {
                         }
 
                         ClientPlayNetworking.send(new KnifeStabPayload(target.getId()));
-                        CrosshairaddonsCompat.onAttack(target);
+                        // 右键命中只取准星标记，不触发左键近战的重击音效与红色血雾。
+                        CrosshairaddonsCompat.onHit(target);
                     } else {
                         // 发射飞刀
                         if (attacker.getMainHandItem().is(ModItems.THROWING_KNIFE)) {

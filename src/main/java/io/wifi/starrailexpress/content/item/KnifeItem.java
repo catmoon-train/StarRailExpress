@@ -137,7 +137,9 @@ public class KnifeItem extends SkinableItem implements TrainWeapon {
                 SRE.REPLAY_MANAGER.recordItemUse(user.getUUID(), BuiltInRegistries.ITEM.getKey(this));
             }
             ClientPlayNetworking.send(new KnifeStabPayload(target.getId()));
-            CrosshairaddonsCompat.onAttack(target);
+            // 右键刺杀只取准星命中标记：左键近战的重击音效与红色血雾由服务端确认命中后单独下发，
+            // 这里复用近战回调会把那套表现串到右键上。
+            CrosshairaddonsCompat.onHit(target);
         }
     }
 
