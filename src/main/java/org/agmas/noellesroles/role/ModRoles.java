@@ -942,7 +942,7 @@ public class ModRoles {
             .setCanXiaonao(false)
             .setCanBeXiaonao(true)
             .setDefaultMax(1)
-            .setDefaultEnableChance(500)
+            .setDefaultEnableChance(2000)
             .setAddedVersion("4.4");
 
     /**
