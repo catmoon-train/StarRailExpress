@@ -4,9 +4,26 @@ public final class BiohazardRules {
     private BiohazardRules() {}
 
     public enum ScaleTier {
-        TACTICAL_12,
-        ASSAULT_24,
-        CATACLYSM_32
+        TACTICAL_12(3, 20, 84, 16),
+        ASSAULT_24(4, 30, 78, 14),
+        CATACLYSM_32(4, 36, 72, 12);
+
+        public final int armorShooters;
+        public final int armorReductionPct;
+        public final int moraleScale;
+        public final int rangedCharge;
+
+        ScaleTier(int armorShooters, int armorReductionPct, int moraleScale, int rangedCharge) {
+            this.armorShooters = armorShooters;
+            this.armorReductionPct = armorReductionPct;
+            this.moraleScale = moraleScale;
+            this.rangedCharge = rangedCharge;
+        }
+
+        // 同一刻的多弹丸、穿透和连锁伤害共享两次命中的充能额度。
+        public int rangedChargeGain(int earnedThisTick) {
+            return Math.clamp(2 * rangedCharge - earnedThisTick, 0, rangedCharge);
+        }
     }
 
     public static final int DEFAULT_TIME_MINUTES = 6;
@@ -71,10 +88,8 @@ public final class BiohazardRules {
     public static final int SHUTDOWN_BOUNTY_GOLD = 35;
 
     public static final int INFECTED_SPAWN_PROTECT_TICKS = 50;
-    public static final int CROWD_ARMOR_SHOOTER_THRESHOLD = 4;
     public static final int CROWD_ARMOR_WINDOW_TICKS = 40;
     public static final int CROWD_ARMOR_DURATION_TICKS = 60;
-    public static final int CROWD_ARMOR_DR_PCT = 30;
     public static final int MAX_MUTATION_WAVES = 2;
 
     public static final int WRENCH_PRICE = 30;
@@ -291,7 +306,7 @@ public final class BiohazardRules {
         }
         int active = Math.max(1, aliveInfected + Math.max(0, aliveHumans));
         float infectedShare = Math.min(1.0F, (float) aliveInfected / Math.max(active, Math.max(1, totalPlayers) / 2.0F));
-        int bonus = Math.round(infectedShare * 82.0F) + Math.min(10, aliveInfected / 3);
+        int bonus = Math.round(infectedShare * tierForPlayers(totalPlayers).moraleScale);
         return Math.min(MAX_MORALE_PCT, Math.max(100, 100 + bonus));
     }
 

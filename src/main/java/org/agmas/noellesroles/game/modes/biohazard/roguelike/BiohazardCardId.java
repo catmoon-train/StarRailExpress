@@ -3,7 +3,7 @@ package org.agmas.noellesroles.game.modes.biohazard.roguelike;
 import org.agmas.noellesroles.game.modes.biohazard.BioFaction;
 
 public enum BiohazardCardId {
-    // 人类阵营 (14)
+    // 人类阵营
     H_ENGINEER_PROTOCOL("h_engineer_protocol", BioFaction.HUMAN, Rarity.COMMON, BiohazardSynergy.FORTRESS, 100, 0xFF4ECDC4),
     H_PLAGUE_ANTISERUM("h_plague_antiserum", BioFaction.HUMAN, Rarity.COMMON, BiohazardSynergy.FORTRESS, 100, 0xFF7AE582),
     H_ACCOUNTANT_DIVIDEND("h_accountant_dividend", BioFaction.HUMAN, Rarity.COMMON, BiohazardSynergy.EXECUTION, 100, 0xFFFFD166),
@@ -21,7 +21,7 @@ public enum BiohazardCardId {
     H_BLADE_MASTER("h_blade_master", BioFaction.HUMAN, Rarity.LEGENDARY, BiohazardSynergy.EXECUTION, 35, 0xFF00F5D4),
     H_RAILGUN_CAPACITOR("h_railgun_capacitor", BioFaction.HUMAN, Rarity.LEGENDARY, BiohazardSynergy.BALLISTIC, 35, 0xFF00BBF9),
 
-    // 感染者阵营 (14)
+    // 感染者阵营
     Z_BREAKER_BEAST("z_breaker_beast", BioFaction.INFECTED, Rarity.COMMON, BiohazardSynergy.MUTATION, 100, 0xFFFF6B6B),
     Z_THICK_CARAPACE("z_thick_carapace", BioFaction.INFECTED, Rarity.COMMON, BiohazardSynergy.MUTATION, 100, 0xFF95D5B2),
     Z_BLOOD_HOUND("z_blood_hound", BioFaction.INFECTED, Rarity.COMMON, BiohazardSynergy.SWARM, 100, 0xFFF4A261),
@@ -43,7 +43,26 @@ public enum BiohazardCardId {
     H_FIELD_RESEARCH("h_field_research", BioFaction.HUMAN, Rarity.COMMON, BiohazardSynergy.FORTRESS, 95, 0xFF5CE1E6),
     H_SMOKE_ESCAPE("h_smoke_escape", BioFaction.HUMAN, Rarity.RARE, BiohazardSynergy.EXECUTION, 65, 0xFFB7B9E8),
     Z_SPRING_TENDON("z_spring_tendon", BioFaction.INFECTED, Rarity.COMMON, BiohazardSynergy.STALKER, 95, 0xFFA8E36C),
-    Z_BREACH_FEAST("z_breach_feast", BioFaction.INFECTED, Rarity.RARE, BiohazardSynergy.MUTATION, 65, 0xFFEA6262);
+    Z_BREACH_FEAST("z_breach_feast", BioFaction.INFECTED, Rarity.RARE, BiohazardSynergy.MUTATION, 65, 0xFFEA6262),
+
+    H_STABLE("h_stable", BioFaction.HUMAN, Rarity.COMMON, BiohazardSynergy.BALLISTIC, 95, 0xFF70D6FF),
+    H_BUDDY("h_buddy", BioFaction.HUMAN, Rarity.COMMON, BiohazardSynergy.FORTRESS, 95, 0xFF80ED99),
+    H_COURIER("h_courier", BioFaction.HUMAN, Rarity.COMMON, BiohazardSynergy.EXECUTION, 95, 0xFFFFD166),
+    H_SNAPSHOT("h_snapshot", BioFaction.HUMAN, Rarity.RARE, BiohazardSynergy.BALLISTIC, 60, 0xFF4CC9F0),
+    H_RESERVE("h_reserve", BioFaction.HUMAN, Rarity.RARE, BiohazardSynergy.FORTRESS, 60, 0xFF90BE6D),
+    H_HAMSTRING("h_hamstring", BioFaction.HUMAN, Rarity.RARE, BiohazardSynergy.EXECUTION, 60, 0xFFF8961E),
+    H_REBOUND("h_rebound", BioFaction.HUMAN, Rarity.RARE, BiohazardSynergy.BALLISTIC, 60, 0xFF48CAE4),
+    H_LIFELINE("h_lifeline", BioFaction.HUMAN, Rarity.LEGENDARY, BiohazardSynergy.FORTRESS, 32, 0xFF06D6A0),
+    H_MOMENTUM("h_momentum", BioFaction.HUMAN, Rarity.LEGENDARY, BiohazardSynergy.EXECUTION, 32, 0xFFF9C74F),
+    Z_METABOLISM("z_metabolism", BioFaction.INFECTED, Rarity.COMMON, BiohazardSynergy.MUTATION, 95, 0xFFB5E48C),
+    Z_SCENT("z_scent", BioFaction.INFECTED, Rarity.COMMON, BiohazardSynergy.STALKER, 95, 0xFFC77DFF),
+    Z_SCAVENGE("z_scavenge", BioFaction.INFECTED, Rarity.COMMON, BiohazardSynergy.SWARM, 95, 0xFFF28482),
+    Z_ANCHOR("z_anchor", BioFaction.INFECTED, Rarity.RARE, BiohazardSynergy.MUTATION, 60, 0xFF95D5B2),
+    Z_RUSH("z_rush", BioFaction.INFECTED, Rarity.RARE, BiohazardSynergy.STALKER, 60, 0xFF9D4EDD),
+    Z_INCUBATOR("z_incubator", BioFaction.INFECTED, Rarity.RARE, BiohazardSynergy.SWARM, 60, 0xFFEF476F),
+    Z_REENTRY("z_reentry", BioFaction.INFECTED, Rarity.RARE, BiohazardSynergy.STALKER, 60, 0xFFE0AAFF),
+    Z_CHITIN("z_chitin", BioFaction.INFECTED, Rarity.LEGENDARY, BiohazardSynergy.MUTATION, 32, 0xFF52B788),
+    Z_SYMBIOSIS("z_symbiosis", BioFaction.INFECTED, Rarity.LEGENDARY, BiohazardSynergy.SWARM, 32, 0xFFFF758F);
 
     public enum Rarity {
         COMMON(0xFFD8DEE9),

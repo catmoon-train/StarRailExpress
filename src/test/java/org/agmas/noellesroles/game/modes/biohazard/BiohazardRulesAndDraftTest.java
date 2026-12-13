@@ -107,9 +107,47 @@ public class BiohazardRulesAndDraftTest {
     }
 
     @Test
+    void balanceScalesWithLobbySizeAndCapsMultiHits() {
+        assertEquals(BiohazardRules.ScaleTier.TACTICAL_12, BiohazardRules.tierForPlayers(15));
+        assertEquals(BiohazardRules.ScaleTier.ASSAULT_24, BiohazardRules.tierForPlayers(16));
+        assertEquals(BiohazardRules.ScaleTier.ASSAULT_24, BiohazardRules.tierForPlayers(27));
+        assertEquals(BiohazardRules.ScaleTier.CATACLYSM_32, BiohazardRules.tierForPlayers(28));
+        assertBalance(12, 3, 20, 142, 16);
+        assertBalance(24, 4, 30, 139, 14);
+        assertBalance(32, 4, 36, 136, 12);
+    }
+
+    private static void assertBalance(int players, int shooters, int reduction, int morale, int charge) {
+        var tier = BiohazardRules.tierForPlayers(players);
+        assertEquals(shooters, tier.armorShooters);
+        assertEquals(reduction, tier.armorReductionPct);
+        assertEquals(morale, BiohazardRules.computeRatioMoralePct(players / 2, players / 2, players));
+        assertEquals(charge, tier.rangedChargeGain(0));
+        assertEquals(charge, tier.rangedChargeGain(charge));
+        assertEquals(0, tier.rangedChargeGain(2 * charge));
+    }
+
+    @Test
+    void bothFactionsCanDrawAllTwentyFiveCards() {
+        for (var faction : List.of(BioFaction.HUMAN, BioFaction.INFECTED)) {
+            Set<String> ids = new HashSet<>();
+            Random random = new Random(42);
+            for (int i = 0; i < 500; i++) {
+                var offer = BiohazardDraftService.drawOffer(faction, List.of(), BiohazardCardId.Rarity.COMMON, random);
+                assertEquals(3, new HashSet<>(offer).size());
+                for (var card : offer) {
+                    assertEquals(faction, card.faction);
+                    ids.add(card.id);
+                }
+            }
+            assertEquals(25, ids.size());
+        }
+    }
+
+    @Test
     void draftOffersSynergiesAndRerollExclusionsWork() {
         assertEquals(8, BiohazardRules.MAX_DRAFT_SLOTS);
-        assertEquals(32, BiohazardCardId.values().length);
+        assertEquals(50, BiohazardCardId.values().length);
 
         Random rng = new Random(42L);
         List<BiohazardCardId> offer = BiohazardDraftService.drawOffer(

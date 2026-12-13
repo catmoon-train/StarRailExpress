@@ -150,6 +150,7 @@ public final class BiohazardCombatService {
         }
         if (shooter.isShiftKeyDown()) {
             spread *= (spec == BiohazardGunSpec.LMG ? 0.45F : (spec == BiohazardGunSpec.M4A1 ? 0.50F : 0.65F));
+            if (session != null && session.hasCard(shooter.getUUID(), BiohazardCardId.H_STABLE)) spread *= 0.8F;
         }
         if (sniperFocus) spread *= 0.55F;
 
@@ -202,6 +203,9 @@ public final class BiohazardCombatService {
             }
         }
         shooter.getCooldowns().addCooldown(gunItem, reloadTicks);
+        if (session != null && session.hasCard(shooter.getUUID(), BiohazardCardId.H_REBOUND)) {
+            shooter.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 30, 0, false, false, true));
+        }
         BioGunItem.setAmmo(stack, spec, spec.magSize);
 
         if (session != null && session.hasCard(shooter.getUUID(), BiohazardCardId.H_ADRENALINE_STIM)) {
@@ -327,6 +331,9 @@ public final class BiohazardCombatService {
             if (sniperFocus) dmg = Math.round(dmg * (headshot ? 1.25F : 1.15F));
             if (headshot && ballisticSyn) dmg = Math.round(dmg * 1.12F);
             if (commando) dmg = Math.round(dmg * 1.18F);
+            if (c.dist() > 12.0D && session.hasCard(shooter.getUUID(), BiohazardCardId.H_SNAPSHOT)) {
+                dmg = Math.round(dmg * 1.08F);
+            }
 
             DreamHealthComponent targetHp = DreamHealthComponent.KEY.get(target);
             if (cryoShot && targetHp.currentHealth() * 2 > targetHp.effectiveMaxHealth()) {
@@ -351,6 +358,7 @@ public final class BiohazardCombatService {
                     * (railShot ? 1.5D : 1.0D)
                     * (spec == BiohazardGunSpec.SHOTGUN && c.dist() < 6.0D ? 1.35D : 1.0D)
                     * (session.hasCard(target.getUUID(), BiohazardCardId.Z_PHANTOM_STALK) ? 0.55D : 1.0D)
+                    * (target.onGround() && session.hasCard(target.getUUID(), BiohazardCardId.Z_ANCHOR) ? 0.8D : 1.0D)
                     * kbMult;
             SpecialWeaponHitFeedback.knockback(target, kb, -dir.x, -dir.z);
 
@@ -463,6 +471,9 @@ public final class BiohazardCombatService {
                 SREPlayerShopComponent.KEY.get(attacker).addToBalance(stolen);
             }
         }
+        if (state.ownedCards.contains(BiohazardCardId.Z_SCENT)) {
+            attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20, 1, false, false, true));
+        }
         SpecialWeaponHitFeedback.melee(attacker, target, attacker.isSprinting());
         session.applyVirtualDamage(target, attacker, Math.round(dmg * 0.65F), GameConstants.DeathReasons.KNIFE, true, false);
     }
@@ -527,6 +538,9 @@ public final class BiohazardCombatService {
         attacker.getCooldowns().addCooldown(held.getItem(), cd);
         attacker.swing(InteractionHand.MAIN_HAND, true);
         level.playSound(null, attacker.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.9F, 1.15F);
+        if (session.hasCard(attacker.getUUID(), BiohazardCardId.H_HAMSTRING)) {
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 0, false, false, true));
+        }
         SpecialWeaponHitFeedback.melee(attacker, target, attacker.isSprinting());
         session.applyVirtualDamage(target, attacker, Math.round(dmg * 0.65F), GameConstants.DeathReasons.KNIFE, true, false);
         return true;

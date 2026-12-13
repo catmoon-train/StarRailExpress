@@ -160,6 +160,9 @@ public final class BiohazardBootstrap {
                 }
             }
             door.blast();
+            if (session.hasCard(player.getUUID(), BiohazardCardId.Z_SCAVENGE)) {
+                io.wifi.starrailexpress.cca.SREPlayerShopComponent.KEY.get(player).addToBalance(18);
+            }
             if (player instanceof ServerPlayer sp && session.hasCard(sp.getUUID(), BiohazardCardId.Z_BREACH_FEAST)) {
                 session.healInfectedHp(sp, 30);
             }

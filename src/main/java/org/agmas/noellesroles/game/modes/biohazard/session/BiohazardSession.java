@@ -76,6 +76,9 @@ public final class BiohazardSession {
         public int rage = 0;
         public int draftCharge = 0;
         public long nextClawTick;
+        private int lifelineTasks;
+        private long rangedChargeTick;
+        private int rangedChargeThisTick;
         public int draftSlots = BiohazardRules.INITIAL_DRAFT_SLOTS;
         public int shopDraftCount = 0;
         public final List<BiohazardCardId> ownedCards = new ArrayList<>();
@@ -434,6 +437,7 @@ public final class BiohazardSession {
                         : BiohazardRules.HUMAN_PASSIVE_INCOME_GOLD;
                 int bonus = (!pst.faction.isInfected() && hasCard(sp.getUUID(), BiohazardCardId.H_ACCOUNTANT_DIVIDEND)) ? 16 : 0;
                 SREPlayerShopComponent.KEY.get(sp).addToBalance(base + bonus);
+                if (pst.ownedCards.contains(BiohazardCardId.Z_METABOLISM)) healInfectedHp(sp, 18);
             }
         }
 
@@ -751,6 +755,15 @@ public final class BiohazardSession {
             PlayerState ast = states.get(attacker.getUUID());
             if (ast != null) {
                 ast.roundInfections++;
+                if (ast.ownedCards.contains(BiohazardCardId.Z_INCUBATOR)) addDraftCharge(attacker, 35);
+                if (ast.ownedCards.contains(BiohazardCardId.Z_SYMBIOSIS)) {
+                    for (ServerPlayer ally : level.players()) {
+                        if (ally != attacker && attacker.distanceToSqr(ally) <= 36.0D
+                                && GameUtils.isPlayerAliveAndSurvival(ally) && factionOf(ally.getUUID()).isInfected()) {
+                            healInfectedHp(ally, 25);
+                        }
+                    }
+                }
                 addRage(attacker, 35);
             }
             broadcastTacticalCue(level, BiohazardPayloads.BioTacticalCueS2CPayload.KIND_FEED_INFECT,
@@ -850,6 +863,9 @@ public final class BiohazardSession {
         GameUtils.forceKillPlayer(victim, true, killer, reason);
         if (killer != null) {
             SREPlayerShopComponent.KEY.get(killer).addToBalance(BiohazardRules.HUMAN_MELEE_KILL_GOLD);
+            if (hasCard(killer.getUUID(), BiohazardCardId.H_MOMENTUM)) {
+                killer.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 60, 2, false, false, true));
+            }
             PlayerState kst = states.get(killer.getUUID());
             if (kst != null) {
                 kst.roundKills++;
@@ -879,7 +895,8 @@ public final class BiohazardSession {
             if (now - vst.damageTickByAttacker.getOrDefault(aid, 0L) > 200L) continue;
             ServerPlayer ally = level.getServer().getPlayerList().getPlayer(aid);
             if (ally == null || !GameUtils.isPlayerAliveAndSurvival(ally) || !factionOf(aid).isHumanAligned()) continue;
-            SREPlayerShopComponent.KEY.get(ally).addToBalance(BiohazardRules.ASSIST_REWARD_GOLD);
+            int extra = hasCard(aid, BiohazardCardId.H_BUDDY) ? 10 : 0;
+            SREPlayerShopComponent.KEY.get(ally).addToBalance(BiohazardRules.ASSIST_REWARD_GOLD + extra);
             addDraftCharge(ally, BiohazardRules.ASSIST_REWARD_CHARGE);
         }
         vst.damageByAttacker.clear();
@@ -909,6 +926,7 @@ public final class BiohazardSession {
         GameUtils.revivePlayer(player, spawn.x, spawn.y, spawn.z);
         syncInfectedVirtualHealth(player, st.maxVirtualHp, true);
         st.spawnProtectUntilTick = level.getGameTime() + BiohazardRules.INFECTED_SPAWN_PROTECT_TICKS;
+        if (st.ownedCards.contains(BiohazardCardId.Z_REENTRY)) st.spawnProtectUntilTick += 20L;
         if (hasCard(player.getUUID(), BiohazardCardId.Z_SPLIT_MITOSIS)) {
             boostInfectedMaxAndHealHp(player, 40, 60, 120);
             addRage(player, 35);
@@ -1210,6 +1228,7 @@ public final class BiohazardSession {
 
     private void applyCardOnAcquire(ServerPlayer player, PlayerState st, BiohazardCardId card) {
         switch (card) {
+            case H_RESERVE -> player.getInventory().placeItemBackInInventory(new ItemStack(BiohazardItems.BIO_SHOCK_GRENADE, 2));
             case H_ENGINEER_PROTOCOL -> {
                 player.addItem(ModItems.REINFORCEMENT.getDefaultInstance());
                 player.addItem(ModItems.ALARM_TRAP.getDefaultInstance());
@@ -1261,19 +1280,21 @@ public final class BiohazardSession {
             damage = Math.max(1, Math.round(damage * 0.50F));
         }
         if (vst.faction.isInfected() && !isMelee) {
+            var tier = BiohazardRules.tierForPlayers(totalPlayers);
+            if (isHeadshot && vst.ownedCards.contains(BiohazardCardId.Z_CHITIN)) damage = Math.round(damage * 0.85F);
             if (attacker != null) {
                 vst.recentShooterTick.put(attacker.getUUID(), now);
             }
             vst.recentShooterTick.entrySet().removeIf(e -> now - e.getValue() > BiohazardRules.CROWD_ARMOR_WINDOW_TICKS);
-            if (vst.recentShooterTick.size() >= BiohazardRules.CROWD_ARMOR_SHOOTER_THRESHOLD
+            if (vst.recentShooterTick.size() >= tier.armorShooters
                     && now >= vst.crowdArmorUntilTick) {
                 vst.crowdArmorUntilTick = now + BiohazardRules.CROWD_ARMOR_DURATION_TICKS;
-                victim.displayClientMessage(Component.translatable("message.noellesroles.biohazard.crowd_armor_triggered")
+                victim.displayClientMessage(Component.translatable("message.noellesroles.biohazard.crowd_armor_triggered", tier.armorReductionPct)
                         .withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD), true);
                 victim.playNotifySound(SoundEvents.IRON_GOLEM_HURT, SoundSource.PLAYERS, 0.9F, 0.75F);
             }
             if (now < vst.crowdArmorUntilTick) {
-                damage = Math.max(1, Math.round(damage * (100 - BiohazardRules.CROWD_ARMOR_DR_PCT) / 100.0F));
+                damage = Math.max(1, Math.round(damage * (100 - tier.armorReductionPct) / 100.0F));
             }
         }
         if (attacker != null && vst.faction.isInfected() && damage > 0) {
@@ -1356,8 +1377,18 @@ public final class BiohazardSession {
                     hpComp.effectiveMaxHealth(),
                     res.shieldsAfter(),
                     flags));
-            addDraftCharge(attacker, isMelee ? 45 : 14);
             PlayerState ast = states.get(attacker.getUUID());
+            if (isMelee) {
+                addDraftCharge(attacker, 45);
+            } else if (ast != null) {
+                if (ast.rangedChargeTick != now) {
+                    ast.rangedChargeTick = now;
+                    ast.rangedChargeThisTick = 0;
+                }
+                int gain = BiohazardRules.tierForPlayers(totalPlayers).rangedChargeGain(ast.rangedChargeThisTick);
+                ast.rangedChargeThisTick += gain;
+                if (gain > 0) addDraftCharge(attacker, gain);
+            }
             int effectiveDealt = Math.min(currentHp, Math.max(0, damage));
             if (ast != null && victimInfected) {
                 ast.totalDamageDealt += effectiveDealt;
@@ -1503,6 +1534,9 @@ public final class BiohazardSession {
         double lift = enhanced ? Math.max(0.65D, look.y * 0.7D + 0.42D) : 0.60D + Math.max(0.0D, look.y) * 0.20D;
         if (st.ownedCards.contains(BiohazardCardId.Z_SPRING_TENDON)) lift += 0.12D;
         player.setDeltaMovement(look.x * speed, lift, look.z * speed);
+        if (st.ownedCards.contains(BiohazardCardId.Z_RUSH)) {
+            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 40, 1, false, false, true));
+        }
         player.hurtMarked = true;
         player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PHANTOM_FLAP, SoundSource.PLAYERS, 1.0F, 0.8F);
         return true;
@@ -1568,6 +1602,12 @@ public final class BiohazardSession {
         PlayerState st = states.get(player.getUUID());
         if (st == null || !st.faction.isHumanAligned()) return;
         st.objectivesClaimed++;
+        if (st.ownedCards.contains(BiohazardCardId.H_COURIER)) {
+            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 80, 1, false, false, true));
+        }
+        if (st.ownedCards.contains(BiohazardCardId.H_LIFELINE) && ++st.lifelineTasks % 2 == 0) {
+            grantHumanShield(player, 1);
+        }
         SREPlayerShopComponent.KEY.get(player).addToBalance(BiohazardRules.MINIGAME_QUEST_GOLD);
         addDraftCharge(player, BiohazardRules.MINIGAME_QUEST_CHARGE);
         if (st.ownedCards.contains(BiohazardCardId.H_FIELD_RESEARCH)) addDraftCharge(player, 25);
