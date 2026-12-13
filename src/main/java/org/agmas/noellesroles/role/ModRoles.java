@@ -2042,6 +2042,7 @@ public class ModRoles {
             .setCanSeeCoin(true)
             .setDefaultMax(1)
             .setDefaultEnableChance(500)
+            .setDefaultEnableNeededPlayerCount(18)
             .setCanBeRandomedByOtherRoles(false)
             .setRoleData(org.agmas.noellesroles.role_data.vigilante.OdmScoutRoleData::new)
             .setAddedVersion("4.5");
@@ -3776,6 +3777,7 @@ public class ModRoles {
     public static SRERole SCATTERER = TMMRoles.registerRole(
             new org.agmas.noellesroles.game.roles.killer.scatterer.ScattererRole(SCATTERER_ID))
             .setRoleData(ScattererRoleData::new).setCanSeeCoin(true).setDefaultMax(1)
+            .setDefaultEnableNeededPlayerCount(18)
             .setDefaultEnableChance(4000);
 
     public static SRERole NAVIGATOR = TMMRoles.registerRole(
