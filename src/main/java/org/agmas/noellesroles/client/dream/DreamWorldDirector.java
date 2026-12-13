@@ -119,6 +119,30 @@ public final class DreamWorldDirector {
         }
     }
 
+    void interruptScene(DreamWalker walker) {
+        stopPlayback();
+        if (walker.isAbyssPlunging()) walker.recoverFromAbyss(preAbyssAnchor);
+        shiftWindupTicks = abyssActiveTicks = tremorPulseTicks = murderFlashTicks = 0;
+        actors.clear();
+        doors.restore();
+        DreamerVoiceClientManager.stopPlayback();
+    }
+
+    void beginHunt(Minecraft mc, DreamWalker walker) {
+        interruptScene(walker);
+        Vec3 forward = Vec3.directionFromRotation(0, walker.getInterpolatedYaw(1));
+        Vec3 spot = findWalkableSpot(mc.level, walker.position(), 3, 7, true, forward);
+        if (spot == null) return;
+        float yaw = (float) Math.toDegrees(Math.atan2(walker.getZ() - spot.z, walker.getX() - spot.x)) - 90F;
+        actors.add(spawnActor(mc, mc.level, DreamActor.RoleBehavior.PURSUER, DreamActor.FlawKind.NONE,
+                spot, yaw, ItemStack.EMPTY, TrueDreamPolicy.HUNT_TICKS + 20));
+    }
+
+    void tickHunt(DreamWalker walker) {
+        for (DreamActor actor : actors) actor.tickActor(walker.getInterpolatedEyePos(1), rng);
+        actors.removeIf(DreamActor::isPendingRemoval);
+    }
+
     public List<DreamActor> getActors() {
         return this.actors;
     }
@@ -571,7 +595,6 @@ public final class DreamWorldDirector {
                     tremorPulseTicks = 0;
                     murderFlashTicks = 0;
                     actors.clear();
-                    DreamerVoiceClientManager.stopPlayback();
                     return;
                 }
                 if (onlyReplay) return;

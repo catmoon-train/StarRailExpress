@@ -13,6 +13,19 @@ public final class TrueDreamPolicy {
     public static final byte STAGE_DROWSY = 1;
     public static final byte STAGE_IMMERSED = 2;
     public static final byte STAGE_SHATTERING = 3;
+    public static final byte STAGE_LOOP = 4;
+    public static final byte STAGE_HUNT = 5;
+    public static final byte STAGE_ORB = 6;
+    public static final byte STAGE_ORB_POSITION = 7;
+    public static final byte STAGE_RELEASE = 8;
+    public static final byte STAGE_ORB_END = 9;
+    public static final int HUNT_TICKS = 100;
+    public static final int ORB_TICKS = 30 * 20;
+    public static final double ORB_STEP = 0.20D;
+
+    public static boolean orbAfterDeath(int roll) {
+        return roll == 0; // 服务端每次梦内死亡只掷一次 nextInt(100)。
+    }
 
     public static final int DEFAULT_DROWSY_TICKS = 50;
     public static final int SHORT_EFFECT_THRESHOLD_TICKS = 240;
@@ -25,7 +38,7 @@ public final class TrueDreamPolicy {
     public static final int STIMULUS_SEVERE_REDUCTION_TICKS = 3 * 20;
     public static final int FLAW_FOUND_REDUCTION_TICKS = 12 * 20;
 
-    public static final int DREAMER_MODIFIER_CHANCE = 500;
+    public static final int DREAMER_MODIFIER_CHANCE = 1000;
     public static final float SLUMBER_CHANCE = 0.60F;
     public static final float WAKE_INTO_DREAM_CHANCE = 0.75F;
 
@@ -69,11 +82,8 @@ public final class TrueDreamPolicy {
         return 1200 + Math.floorMod(randomRoll, MAX_DREAM_DURATION_TICKS - 1200 + 1);
     }
 
-    public static int awakeIntervalTicks(int amplifier, int randomRoll) {
-        int amp = Math.max(0, amplifier);
-        int min = Math.max(200, 440 - amp * 80);
-        int max = Math.max(min + 120, 720 - amp * 80);
-        return min + Math.floorMod(randomRoll, max - min + 1);
+    public static boolean normalDreamCoolingDown(long lastWake, long now) {
+        return lastWake != Long.MIN_VALUE && now - lastWake < 60L * 20;
     }
 
     /**

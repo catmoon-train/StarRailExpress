@@ -223,6 +223,17 @@ public class Preset {
         /**
          * 获取所有预设及其描述
          */
+        public static String getDisplayName(String name) {
+            if (name == null) return "";
+            if (name.equals("low_level")) return SreI18n.tr("preset.noellesroles.low_level");
+            if (name.equals("medium_level")) return SreI18n.tr("preset.noellesroles.medium_level");
+            if (name.equals("high_level")) return SreI18n.tr("preset.noellesroles.high_level");
+            return name;
+        }
+
+        /**
+         * 获取所有预设及其描述
+         */
         public static Map<String, String> getAllPresetDescriptions() {
             Map<String, String> descriptions = new HashMap<>();
             for (Map.Entry<String, Preset> entry : defaultPresets.entrySet()) {

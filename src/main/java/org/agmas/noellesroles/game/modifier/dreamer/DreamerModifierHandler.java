@@ -28,7 +28,6 @@ import java.util.concurrent.ConcurrentHashMap;
  * 梦者：起床或持续步行时可能无缝进入梦境。
  */
 public final class DreamerModifierHandler {
-    private static final long WAKE_RETRIGGER_COOLDOWN_TICKS = 300L;
     private static final int SAMPLE_TICKS = 5;
     private static final Map<UUID, Walk> WALKS = new ConcurrentHashMap<>();
     private record Walk(ResourceKey<Level> dimension, Vec3 position, int movingTicks) {}
@@ -62,9 +61,7 @@ public final class DreamerModifierHandler {
             if (TrueDreamManager.isImmersed(player)) {
                 return;
             }
-            long lastWake = TrueDreamManager.getLastWakeGameTime(player.getUUID());
-            if (lastWake != Long.MIN_VALUE
-                    && player.serverLevel().getGameTime() - lastWake < WAKE_RETRIGGER_COOLDOWN_TICKS) {
+            if (TrueDreamManager.normalDreamCoolingDown(player)) {
                 return;
             }
             if (player.getRandom().nextFloat() < TrueDreamPolicy.SLUMBER_CHANCE) {
@@ -131,8 +128,7 @@ public final class DreamerModifierHandler {
             WALKS.remove(id);
             return;
         }
-        long lastWake = TrueDreamManager.getLastWakeGameTime(id);
-        if (lastWake != Long.MIN_VALUE && player.level().getGameTime() - lastWake < 90 * 20L) {
+        if (TrueDreamManager.normalDreamCoolingDown(player)) {
             WALKS.remove(id);
             return;
         }

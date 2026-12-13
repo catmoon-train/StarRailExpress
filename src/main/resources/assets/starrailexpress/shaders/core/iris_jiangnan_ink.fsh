@@ -16,7 +16,7 @@ float hash21(vec2 p) {
     return fract(p.x * p.y);
 }
 
-float noise2(vec2 p) {
+float sreNoise2D(vec2 p) {
     vec2 i = floor(p);
     vec2 f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
@@ -77,7 +77,7 @@ float brushContour(vec2 uv, vec2 px, vec2 fragPx, float centerDepth, float cente
     float crease = 1.0 - clamp(dot(nC, nOpp), -1.0, 1.0);
     float normalEdge = smoothstep(0.38, 0.86, crease) * 0.60;
 
-    float feibai = 0.78 + 0.22 * noise2(fragPx * 0.085);
+    float feibai = 0.78 + 0.22 * sreNoise2D(fragPx * 0.085);
     float distFade = 1.0 - smoothstep(26.0, 60.0, centerDist);
     return clamp(max(silEdge, normalEdge) * feibai * distFade, 0.0, 1.0);
 }
@@ -95,7 +95,7 @@ void main() {
     float dist = viewDist(texCoord, centerDepth);
     bool isSky = centerDepth >= 0.9992;
 
-    float paperFiber = noise2(fragPx * 0.34) * 0.6 + noise2(fragPx * 0.92) * 0.4;
+    float paperFiber = sreNoise2D(fragPx * 0.34) * 0.6 + sreNoise2D(fragPx * 0.92) * 0.4;
     vec3 xuanPaper = vec3(0.945, 0.928, 0.876) * (0.985 + 0.024 * paperFiber);
     vec3 pineInk = vec3(0.09, 0.105, 0.115);
 

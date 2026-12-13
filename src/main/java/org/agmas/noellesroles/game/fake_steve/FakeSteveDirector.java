@@ -482,6 +482,11 @@ public final class FakeSteveDirector {
     }
 
     /** 伪人时刻是否正处于全员本人操控的 2 分钟窗口内。 */
+    static boolean canOpenMomentDoor(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        return isMomentControlActive(level, session(level)) && isManualControl(player);
+    }
+
     private static boolean isMomentControlActive(ServerLevel level, Session session) {
         return session != null && !session.momentTimedOut && session.momentEndTick >= 0L
                 && level.getGameTime() < session.momentEndTick;

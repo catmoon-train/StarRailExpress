@@ -48,6 +48,7 @@ public final class DreamWalker extends RemotePlayer {
     private int standUpAge;
 
     private float walkBobPhase;
+    private final DreamSteps steps = new DreamSteps();
     private float prevWalkBobPhase;
     private float walkBobAmount;
     private float prevWalkBobAmount;
@@ -123,9 +124,15 @@ public final class DreamWalker extends RemotePlayer {
         prevDreamPitch = first ? pitch : dreamPitch;
         dreamYaw = yaw;
         dreamPitch = pitch;
-        prevWalkBobAmount = walkBobAmount = 0;
+        prevWalkBobPhase = walkBobPhase;
+        prevWalkBobAmount = walkBobAmount;
         setPos(pos);
-        lastSafePos = pos;
+        double distance = Math.hypot(pos.x - xo, pos.z - zo);
+        if (onGround()) walkBobPhase += (float) (distance / DreamSteps.STRIDE);
+        walkBobAmount = Mth.lerp(0.28F, walkBobAmount, (float) Math.min(0.55D, distance * 2.7D));
+        if (onGround()) steps.advance(this, distance, isShiftKeyDown(), isSprinting() ? 0.15F : 0.11F);
+        syncLocalHandBob(walkBobAmount * 0.1F);
+        if (onGround()) lastSafePos = pos;
         if (chunkReportCooldown > 0) chunkReportCooldown--;
         reportChunkIfNeeded(false);
     }
@@ -246,7 +253,8 @@ public final class DreamWalker extends RemotePlayer {
         double horizDist = Math.hypot(this.getX() - this.xo, this.getZ() - this.zo);
         float targetBob = this.onGround() ? (float) Math.min(0.1D, horizDist * 0.6F) : 0.0F;
         if (this.onGround() && horizDist > 0.008D) {
-            this.walkBobPhase += (float) (horizDist * 2.45D);
+            this.walkBobPhase += (float) (horizDist / DreamSteps.STRIDE);
+            steps.advance(this, horizDist, sneak, sprint ? 0.20F : 0.15F);
             this.walkBobAmount = Mth.lerp(0.28F, this.walkBobAmount, (float) Math.min(1.0D, horizDist * 4.2D));
         } else {
             this.walkBobAmount = Mth.lerp(0.22F, this.walkBobAmount, 0.0F);
@@ -257,6 +265,12 @@ public final class DreamWalker extends RemotePlayer {
         if (this.getY() < this.minSafeY) {
             teleportDreamPos(lastSafePos, 0.0F);
         }
+    }
+
+    void applyHandSway(com.mojang.blaze3d.vertex.PoseStack pose, float partial) {
+        float phase = Mth.lerp(partial, prevWalkBobPhase, walkBobPhase) * Mth.PI;
+        float amount = Mth.lerp(partial, prevWalkBobAmount, walkBobAmount);
+        pose.translate(Mth.sin(phase) * 0.025F * amount, -Math.abs(Mth.cos(phase)) * 0.022F * amount, 0);
     }
 
     private void syncLocalHandBob(float targetBob) {
@@ -306,6 +320,8 @@ public final class DreamWalker extends RemotePlayer {
         this.eyeStepOffset = 0.0F;
         this.prevEyeStepOffset = 0.0F;
         this.walkBobAmount = this.prevWalkBobAmount = 0;
+        steps.reset();
+        prevWalkBobPhase = walkBobPhase = 0;
         setOnGround(true);
         this.setDeltaMovement(Vec3.ZERO);
         this.dreamYaw += yawDelta;

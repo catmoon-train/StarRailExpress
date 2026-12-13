@@ -344,6 +344,9 @@ public class InitModRolesMax {
 
             // 地图强制职业/修饰符：放在最后应用，覆盖上面全部概率判定结果
             applyMapForcedSettings(areasSettings);
+            // 旧配置和地图强制刷新也不得分配多个梦者，保留未抽中或禁用的结果。
+            Harpymodloader.MODIFIER_MAX.computeIfPresent(org.agmas.noellesroles.game.modifier.NRModifiers.DREAMER.identifier(),
+                    (id, count) -> count == MODIFIER_MAX_UNLIMITED || count > 1 ? 1 : count);
         });
     }
 

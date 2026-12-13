@@ -45,9 +45,7 @@ public abstract class TrueDreamCameraMixin {
         if (TrueDreamClient.isImmersed()) {
             setPosition(TrueDreamClient.getCameraPos(tickDelta));
             setRotation(TrueDreamClient.getCameraYaw(tickDelta), TrueDreamClient.getCameraPitch(tickDelta));
-            if (TrueDreamClient.shouldRenderSleepingBody()) {
-                this.detached = true;
-            }
+            this.detached = false;
             return;
         }
         float wakePitch = TrueDreamClient.getWakeBreathPitchOffset(tickDelta);

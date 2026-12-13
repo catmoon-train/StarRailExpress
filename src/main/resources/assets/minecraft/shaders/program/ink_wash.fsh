@@ -17,7 +17,7 @@ float hash21(vec2 p) {
     return fract(p.x * p.y);
 }
 
-float noise2(vec2 p) {
+float sreNoise2D(vec2 p) {
     vec2 i = floor(p);
     vec2 f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
@@ -79,7 +79,7 @@ float brushSilhouette(vec2 uv, vec2 px, vec2 fragPx, float centerDepth, float ce
     float normalEdge = smoothstep(0.36, 0.85, crease) * 0.65;
 
     // 静态毛笔飞白韵律（不随时间蠕动闪烁）
-    float brushVar = 0.78 + 0.22 * noise2(fragPx * 0.09);
+    float brushVar = 0.78 + 0.22 * sreNoise2D(fragPx * 0.09);
     float distFade = 1.0 - smoothstep(26.0, 60.0, centerDist);
     return clamp(max(silEdge, normalEdge) * brushVar * distFade, 0.0, 1.0);
 }
@@ -103,7 +103,7 @@ void main() {
     bool isSky = centerDepth >= 0.9992;
 
     // 1. 细腻静态生宣纸肌理
-    float fiber = noise2(fragPx * 0.35) * 0.65 + noise2(fragPx * 0.95) * 0.35;
+    float fiber = sreNoise2D(fragPx * 0.35) * 0.65 + sreNoise2D(fragPx * 0.95) * 0.35;
     vec3 xuanPaper = vec3(0.945, 0.928, 0.885) * (0.985 + 0.025 * fiber);
     vec3 pineInk = vec3(0.085, 0.092, 0.105);
 
@@ -134,7 +134,7 @@ void main() {
 
     // 5. 真实景深远山云烟留白（仅作用于远景与天际，近中景清晰锐利）
     if (HandPass < 0.5) {
-        float mistPattern = noise2(vec2(texCoord.x * 4.0 - Time * 0.018, texCoord.y * 3.0)) * 0.6 + 0.4;
+        float mistPattern = sreNoise2D(vec2(texCoord.x * 4.0 - Time * 0.018, texCoord.y * 3.0)) * 0.6 + 0.4;
         float farMist = isSky ? 0.28 : smoothstep(28.0, 68.0, dist) * 0.46;
         inkCol = mix(inkCol, xuanPaper, farMist * mistPattern);
     }

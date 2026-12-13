@@ -57,6 +57,10 @@ public final class ScattererMotion {
                         EntityType.PLAYER.getDimensions().makeBoundingBox(point).deflate(EPS)).iterator().hasNext();
     }
 
+    public static AABB reformBox(Vec3 point) {
+        return box(point, 1.6, 1.7);
+    }
+
     private static AABB box(Vec3 point, double width, double height) {
         double radius = width * .5;
         return new AABB(point.x - radius, point.y, point.z - radius, point.x + radius, point.y + height, point.z + radius);

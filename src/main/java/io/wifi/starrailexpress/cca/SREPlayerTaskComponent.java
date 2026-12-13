@@ -45,6 +45,7 @@ import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.noellesroles.role_data.neutral.RavenRoleData;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role.ModifierEffects;
+import org.agmas.noellesroles.game.modifier.NRModifiers;
 import org.agmas.noellesroles.role.TraitorAndModifiers;
 import org.agmas.noellesroles.client.scene.SceneTaskManager;
 import org.jetbrains.annotations.NotNull;
@@ -768,7 +769,8 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
             case TOILET -> modifiers.isModifier(uuid, TraitorAndModifiers.NATURE_CALLS) ? weight * 1.75f : weight;
             case EXERCISE -> modifiers.isModifier(uuid, TraitorAndModifiers.SWEATING) ? weight * 1.75f : weight;
             case MEDITATE -> modifiers.isModifier(uuid, TraitorAndModifiers.DEEP_THOUGHT) ? weight * 1.75f : weight;
-            case SLEEP -> modifiers.isModifier(uuid, TraitorAndModifiers.SLEEPY) ? weight * 1.75f : weight;
+            case SLEEP -> (modifiers.isModifier(uuid, TraitorAndModifiers.SLEEPY)
+                    || modifiers.isModifier(uuid, NRModifiers.DREAMER)) ? weight * 1.75f : weight;
             default -> weight;
         };
     }

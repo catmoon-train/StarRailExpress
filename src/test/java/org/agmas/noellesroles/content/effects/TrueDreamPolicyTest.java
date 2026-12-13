@@ -23,6 +23,9 @@ class TrueDreamPolicyTest {
 
     @Test
     void scheduleCapsAtNinetySecondsAndHandlesReduction() {
+        assertFalse(TrueDreamPolicy.normalDreamCoolingDown(Long.MIN_VALUE, 0));
+        assertTrue(TrueDreamPolicy.normalDreamCoolingDown(100, 1299));
+        assertFalse(TrueDreamPolicy.normalDreamCoolingDown(100, 1300));
         assertEquals(15, TrueDreamPolicy.initialDelayTicks(160, 0, 17));
         int longDelay = TrueDreamPolicy.initialDelayTicks(1200, 0, 5);
         assertTrue(longDelay >= 40 && longDelay <= 80, "long delay out of range: " + longDelay);
@@ -44,7 +47,10 @@ class TrueDreamPolicyTest {
                 TrueDreamPolicy.applyTimeReduction(320, TrueDreamPolicy.FLAW_FOUND_REDUCTION_TICKS));
         assertEquals(90, TrueDreamPolicy.applyTimeReduction(90, TrueDreamPolicy.STIMULUS_MILD_REDUCTION_TICKS));
 
-        assertEquals(500, TrueDreamPolicy.DREAMER_MODIFIER_CHANCE);
+        assertEquals(1000, TrueDreamPolicy.DREAMER_MODIFIER_CHANCE);
+        assertEquals(1, java.util.stream.IntStream.range(0, 100).filter(TrueDreamPolicy::orbAfterDeath).count());
+        assertFalse(TrueDreamPolicy.orbAfterDeath(-1));
+        assertFalse(TrueDreamPolicy.orbAfterDeath(100));
     }
 
     @Test
@@ -106,6 +112,11 @@ class TrueDreamPolicyTest {
                 "message.noellesroles.true_dream.murder.help",
                 "message.noellesroles.true_dream.murder.killer",
                 "command.noellesroles.true_dream.no_bed",
+                "command.noellesroles.true_dream.orb",
+                "command.noellesroles.true_dream.wake",
+                "command.noellesroles.true_dream.unavailable",
+                "message.noellesroles.true_dream.revive_light",
+                "message.noellesroles.true_dream.wake_light",
                 "command.noellesroles.true_dream.started"
         );
         for (String lang : List.of("zh_cn", "zh_tw", "en_us")) {
@@ -136,11 +147,15 @@ class TrueDreamPolicyTest {
 
         Path mixinsPath = Path.of("src/main/resources/noellesroles.mixins.json");
         JsonObject mixinsJson = GSON.fromJson(Files.readString(mixinsPath, StandardCharsets.UTF_8), JsonObject.class);
-        verifyMixinsExist(mixinsJson.getAsJsonArray("mixins"), List.of("effects.TrueDreamPoseMixin"));
+        verifyMixinsExist(mixinsJson.getAsJsonArray("mixins"), List.of("effects.TrueDreamPoseMixin", "effects.DreamDeathCameraMixin"));
         verifyMixinsExist(mixinsJson.getAsJsonArray("client"), List.of(
                 "client.general.TrueDreamInputMixin",
                 "client.general.TrueDreamTurnMixin",
                 "client.general.TrueDreamCameraMixin",
+                "client.general.TrueDreamBodyMixin",
+                "client.general.TrueDreamHandMixin",
+                "client.general.TrueDreamChannelMixin",
+                "client.general.TrueDreamTalkBubblesMixin",
                 "client.general.TrueDreamLivingRenderMixin",
                 "client.general.TrueDreamMinecraftMixin",
                 "client.general.TrueDreamDoorSyncMixin",

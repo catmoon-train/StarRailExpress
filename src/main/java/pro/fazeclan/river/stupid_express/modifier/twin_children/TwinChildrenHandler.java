@@ -117,7 +117,14 @@ public final class TwinChildrenHandler {
             }
         });
         GameInitializeEvent.EVENT.register((level, game, players) -> PAIRS.clear());
+        net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((attacker, level, hand, target, hit) ->
+                !level.isClientSide && target instanceof Player victim && areTwins(attacker, victim)
+                        ? net.minecraft.world.InteractionResult.FAIL : net.minecraft.world.InteractionResult.PASS);
+        io.wifi.starrailexpress.event.GameplayExtensionEvents.ALLOW_KILL_ENTRY.register(
+                (victim, body, killer, reason, forced) -> forced || killer == null || !areTwins(killer, victim));
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
+            if (entity instanceof Player victim && source.getEntity() instanceof Player attacker
+                    && areTwins(attacker, victim)) return false;
             if (!(entity instanceof Player player) || !source.is(DamageTypes.IN_WALL)) {
                 return true;
             }
@@ -125,6 +132,11 @@ public final class TwinChildrenHandler {
             // 会被顶进天花板。这并非玩家自己卡墙，故免除窒息伤害；溺水等其它伤害照常。
             return !isStackedUpper(player);
         });
+    }
+
+    private static boolean areTwins(Player attacker, Player victim) {
+        Pair pair = PAIRS.get(attacker.getUUID());
+        return pair != null && !attacker.getUUID().equals(victim.getUUID()) && pair == PAIRS.get(victim.getUUID());
     }
 
     public static float stackedHeightScale(float currentUnscaledHeight) {

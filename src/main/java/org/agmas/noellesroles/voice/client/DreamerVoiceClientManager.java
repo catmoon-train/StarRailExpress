@@ -1,321 +1,321 @@
 package org.agmas.noellesroles.voice.client;
 
+import de.maxhenkel.voicechat.VoicechatClient;
 import de.maxhenkel.voicechat.api.VoicechatClientApi;
-import de.maxhenkel.voicechat.api.audiochannel.ClientLocationalAudioChannel;
+import de.maxhenkel.voicechat.api.events.ClientEvent;
 import de.maxhenkel.voicechat.api.events.ClientReceiveSoundEvent;
 import de.maxhenkel.voicechat.api.events.ClientSoundEvent;
 import de.maxhenkel.voicechat.api.events.ClientVoicechatConnectionEvent;
 import de.maxhenkel.voicechat.api.events.EventRegistration;
+import de.maxhenkel.voicechat.voice.client.ClientManager;
+import net.exmo.sre.meeting.client.MeetingClientHandler;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.client.dream.TrueDreamAudioClient;
+import org.agmas.noellesroles.client.dream.TrueDreamClient;
 import org.agmas.noellesroles.content.effects.DreamHallucinationAudio;
+import org.agmas.noellesroles.content.effects.DreamHallucinationAudio.SavedVoiceClip;
 import org.agmas.noellesroles.game.halloween.village.VillageGhostAudio;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 
-/**
- * 「梦者」客户端 SVC 语音切片记录器与 3D 空间幻听回放管理器。
- */
+/** SVC 线程仅在画面窗口内复制获准的 PCM。记忆和旧幻听均只在游戏线程本地播放。 */
 @Environment(EnvType.CLIENT)
 public final class DreamerVoiceClientManager {
-    private static final long IDLE_FLUSH_NANOS = 350_000_000L;
-    private static final int FADE_OUT_FRAMES = 9; // ~180 ms
+    public static final int MEMORY_TICKS = 80;
+    private static final int TICK_SAMPLES = DreamHallucinationAudio.SAMPLE_RATE / 20;
+    private static final int FRAME = DreamHallucinationAudio.FRAME_SAMPLES;
+    private static final int MAX_MEMORIES = 4;
+    private static final long EXPIRE_NS = 90_000_000_000L;
+    private static final int FADE_TICKS = 4;
+    private static final LinkedHashMap<UUID, Memory> memories = new LinkedHashMap<>();
+    private static Memory capture;
+    private static volatile boolean immersed;
+    private static VoicechatClientApi api;
+    private static UUID owner;
+    private static UUID playing;
+    private static SavedVoiceClip hallucination;
+    private static Supplier<Vec3> follow;
+    private static int fade = -1;
+    private static int remaining;
 
-    private static final DreamHallucinationAudio.ClipRingBuffer CLIP_BUFFER = new DreamHallucinationAudio.ClipRingBuffer();
-    private static final AtomicLong CHANNEL_NONCE = new AtomicLong(1L);
-    private static final Object PLAYBACK_LOCK = new Object();
+    private static final class Memory {
+        final UUID id;
+        final UUID self;
+        final long started = System.nanoTime();
+        final Map<UUID, Track> tracks = new HashMap<>();
+        Map<UUID, Double> distances = Map.of();
+        int tick = -1;
+        int playerTick;
+        long frameTime;
 
-    private static final ScheduledExecutorService SCHEDULER = Executors.newSingleThreadScheduledExecutor(r -> {
-        Thread t = new Thread(r, "SRE-DreamerVoicePlayback");
-        t.setDaemon(true);
-        return t;
-    });
-
-    private static volatile boolean recordingEnabled;
-    private static volatile @Nullable UUID localPlayerUuid;
-    private static volatile @Nullable VoicechatClientApi clientApi;
-    private static volatile boolean svcConnected;
-
-    private static @Nullable ActivePlayback activePlayback;
-
-    private static final class ActivePlayback {
-        final short[] pcm;
-        final @Nullable ClientLocationalAudioChannel channel;
-        final boolean usesOpenAl;
-        volatile Vec3 worldPos;
-        @Nullable Supplier<Vec3> livePosSupplier;
-        @Nullable ScheduledFuture<?> future;
-        int cursor;
-        volatile int fadeFramesRemaining = -1;
-        volatile boolean stopped;
-
-        ActivePlayback(short[] pcm, @Nullable ClientLocationalAudioChannel channel,
-                       boolean usesOpenAl, Vec3 initialPos, @Nullable Supplier<Vec3> livePosSupplier) {
-            this.pcm = pcm;
-            this.channel = channel;
-            this.usesOpenAl = usesOpenAl;
-            this.worldPos = initialPos;
-            this.livePosSupplier = livePosSupplier;
+        Memory(UUID id, UUID self) {
+            this.id = id;
+            this.self = self;
         }
     }
 
-    private DreamerVoiceClientManager() {
+    private static final class Track {
+        final SavedVoiceClip clip;
+        int cursor;
+
+        Track(UUID speaker, boolean self) {
+            clip = new SavedVoiceClip(speaker, self, new short[MEMORY_TICKS * TICK_SAMPLES]);
+        }
+
+        void append(short[] pcm, int offset) {
+            // 保留停顿和重叠发言，连续包消除小幅到达抖动，不把沉默裁掉后拼接。
+            if (cursor == 0 || offset - cursor > FRAME) cursor = offset;
+            if (cursor - offset > FRAME * 2 || cursor >= clip.pcm().length) return;
+            int count = Math.min(pcm.length, clip.pcm().length - cursor);
+            System.arraycopy(pcm, 0, clip.pcm(), cursor, count);
+            cursor += count;
+        }
     }
+
+    private DreamerVoiceClientManager() {}
 
     public static void registerVoicechat(EventRegistration registration) {
         registration.registerEvent(ClientVoicechatConnectionEvent.class, event -> {
-            clientApi = event.getVoicechat();
-            svcConnected = event.isConnected();
-            if (!svcConnected) {
-                stopPlayback();
+            synchronized (DreamerVoiceClientManager.class) {
+                api = event.isConnected() ? event.getVoicechat() : null;
+                if (capture != null) capture.tracks.clear();
+                memories.values().forEach(m -> m.tracks.clear());
             }
+            if (!event.isConnected()) Minecraft.getInstance().execute(DreamerVoiceClientManager::stopPlayback);
         });
-        registration.registerEvent(ClientReceiveSoundEvent.EntitySound.class, DreamerVoiceClientManager::onReceiveSound);
-        registration.registerEvent(ClientReceiveSoundEvent.LocationalSound.class, DreamerVoiceClientManager::onReceiveSound);
-        registration.registerEvent(ClientReceiveSoundEvent.StaticSound.class, DreamerVoiceClientManager::onReceiveSound);
-        registration.registerEvent(ClientSoundEvent.class, DreamerVoiceClientManager::onLocalMicSound);
+        // SVC 2.6 接收事件不可取消；在其他效果之后覆写最终 PCM。不能只拦实体声。
+        registration.registerEvent(ClientReceiveSoundEvent.EntitySound.class, DreamerVoiceClientManager::onReceiveSound, Integer.MIN_VALUE);
+        registration.registerEvent(ClientReceiveSoundEvent.LocationalSound.class, DreamerVoiceClientManager::onReceiveSound, Integer.MIN_VALUE);
+        registration.registerEvent(ClientReceiveSoundEvent.StaticSound.class, DreamerVoiceClientManager::onReceiveSound, Integer.MIN_VALUE);
+        registration.registerEvent(ClientSoundEvent.class, DreamerVoiceClientManager::onLocalMicSound, Integer.MIN_VALUE);
     }
 
     private static void onReceiveSound(ClientReceiveSoundEvent event) {
-        if (!recordingEnabled || event.isCancelled()) {
+        if (immersed || TrueDreamClient.isAudioIsolated()) {
+            short[] pcm = event.getRawAudio();
+            if (pcm != null) Arrays.fill(pcm, (short) 0);
             return;
         }
-        UUID speaker = event.getId();
-        if (speaker == null
-                || DreamHallucinationAudio.isHallucinationChannel(speaker)
-                || VillageGhostAudio.isGhostChannel(speaker)) {
-            return;
-        }
-        short[] pcm = event.getRawAudio();
-        if (pcm == null || pcm.length == 0) {
-            return;
-        }
-        CLIP_BUFFER.appendFrame(speaker, false, pcm, System.nanoTime());
+        if (event.isCancelled() || !(event instanceof ClientReceiveSoundEvent.EntitySound entity)) return;
+        UUID speaker = entity.getEntityId();
+        if (speaker == null || !speaker.equals(entity.getId()) || DreamHallucinationAudio.isHallucinationChannel(speaker)
+                || VillageGhostAudio.isGhostChannel(speaker)) return;
+        append(speaker, entity.getDistance(), event);
     }
 
     private static void onLocalMicSound(ClientSoundEvent event) {
-        if (!recordingEnabled || event.isCancelled()) {
-            return;
-        }
-        UUID self = localPlayerUuid;
-        if (self == null) {
-            return;
-        }
-        short[] pcm = event.getRawAudio();
-        if (pcm == null || pcm.length == 0) {
-            return;
-        }
-        CLIP_BUFFER.appendFrame(self, true, pcm, System.nanoTime());
+        if (!event.isCancelled()) append(null, 0, event);
     }
 
-    /**
-     * 每客户端 tick 同步「梦者」录制开关、清理无词条缓存并跟踪活跃幻听声源坐标。
-     */
-    public static void updateClientTick(Minecraft mc, boolean hasDreamerModifier, boolean immersed) {
-        if (mc.player == null || mc.level == null) {
-            recordingEnabled = false;
-            localPlayerUuid = null;
-            CLIP_BUFFER.clear();
-            stopPlayback();
+    private static synchronized void append(@Nullable UUID speaker, float range, ClientEvent event) {
+        Memory m = capture;
+        if (m == null || api == null || immersed || TrueDreamClient.isAudioIsolated() || TrueDreamClient.isDrowsy()) return;
+        long elapsed = System.nanoTime() - m.frameTime;
+        if (elapsed < 0 || elapsed >= 100_000_000L) return;
+        boolean self = speaker == null;
+        if (self) speaker = m.self;
+        else if (speaker.equals(m.self) || !Float.isFinite(range) || range <= 0
+                || m.distances.getOrDefault(speaker, Double.MAX_VALUE) >= range * range) return;
+        if (gain(speaker, self) <= 0) return;
+        try {
+            // 2.6.18 的 isTalking(UUID) 丢弃了 TalkCache 的返回值；直接读同一份 SVC 状态。
+            if (self ? !api.isTalking() : !ClientManager.getClient().getTalkCache().isTalking(speaker)) return;
+        } catch (RuntimeException | LinkageError unavailable) {
             return;
         }
-        localPlayerUuid = mc.player.getUUID();
-        if (!hasDreamerModifier) {
-            recordingEnabled = false;
-            CLIP_BUFFER.clear();
-            return;
+        short[] pcm = event instanceof ClientSoundEvent mic ? mic.getRawAudio() : ((ClientReceiveSoundEvent) event).getRawAudio();
+        if (pcm == null || pcm.length != FRAME) return;
+        Track track = m.tracks.get(speaker);
+        if (track == null) {
+            // 最多八名旁人；人员进出也不能挤掉本人的轨道。
+            if (!self && m.tracks.size() >= (m.tracks.containsKey(m.self) ? 9 : 8)) return;
+            track = new Track(speaker, self);
+            m.tracks.put(speaker, track);
         }
+        int withinTick = (int) (Math.min(elapsed, 49_999_999L) * TICK_SAMPLES / 50_000_000L);
+        track.append(pcm, m.tick * TICK_SAMPLES + withinTick);
+    }
 
-        // 仅在梦者存活且非旁观的清醒期间记录听到的语音，避免在梦中录到虚假幻觉。
-        boolean canRecord = !immersed && mc.player.isAlive() && !mc.player.isSpectator();
-        recordingEnabled = canRecord;
-        if (canRecord) {
-            CLIP_BUFFER.flushIdleSpeakers(System.nanoTime(), IDLE_FLUSH_NANOS);
-        }
-
-        ActivePlayback current;
-        synchronized (PLAYBACK_LOCK) {
-            current = activePlayback;
-        }
-        if (current != null && !current.stopped) {
-            Vec3 updated = current.worldPos;
-            if (current.livePosSupplier != null) {
-                Vec3 next = current.livePosSupplier.get();
-                if (next != null) {
-                    updated = next;
-                    current.worldPos = next;
-                }
+    /** 接收回调发生在 SVC 音量处理前，因此采集和回放都须检查个人音量。状态未知则静默。 */
+    private static float gain(UUID speaker, boolean self) {
+        try {
+            if (api == null || api.isDisabled() || api.isDisconnected()) return 0;
+            double gain = VoicechatClient.CLIENT_CONFIG.voiceChatVolume.get();
+            if (self) {
+                if (api.isMuted()) return 0;
+            } else {
+                if (api.isDisabled(speaker) || api.isDisconnected(speaker) || !VoicechatClient.USERNAME_CACHE.has(speaker)) return 0;
+                gain *= VoicechatClient.PLAYER_VOLUME_CONFIG.getVolume(speaker);
             }
-            if (current.usesOpenAl) {
-                float gainScale = current.fadeFramesRemaining >= 0
-                        ? Math.max(0.0F, (float) current.fadeFramesRemaining / FADE_OUT_FRAMES)
-                        : 1.0F;
-                if (current.fadeFramesRemaining > 0) {
-                    current.fadeFramesRemaining--;
-                } else if (current.fadeFramesRemaining == 0) {
-                    stopPlayback();
-                    return;
-                }
-                TrueDreamAudioClient.updateSpatialHallucination(updated, gainScale);
-            }
+            return gain > 0 ? (float) Math.min(1, gain) : 0;
+        } catch (RuntimeException | LinkageError unavailable) {
+            return 0;
         }
     }
 
-    public static boolean hasSavedClips() {
-        return !CLIP_BUFFER.isEmpty();
-    }
-
-    public static @Nullable DreamHallucinationAudio.SavedVoiceClip pickClip(boolean preferSelf, int randomBits) {
-        return CLIP_BUFFER.pickClip(preferSelf, randomBits);
-    }
-
-    public static boolean playHallucination(
-            @Nullable DreamHallucinationAudio.SavedVoiceClip clip,
-            DreamHallucinationAudio.Style style,
-            Vec3 initialPos,
-            @Nullable Supplier<Vec3> livePosSupplier,
-            float maxDistance,
-            long seed
-    ) {
-        if (clip == null || clip.pcm() == null || clip.pcm().length == 0 || initialPos == null) {
-            return false;
-        }
-        short[] processed = DreamHallucinationAudio.processHallucinationPcm(clip.pcm(), style, seed);
-        if (processed.length == 0) {
-            return false;
-        }
-
-        stopPlayback();
-
-        VoicechatClientApi api = clientApi;
-        if (api != null && svcConnected && !api.isDisabled()) {
-            try {
-                UUID channelId = DreamHallucinationAudio.createHallucinationChannelId(CHANNEL_NONCE.getAndIncrement());
-                ClientLocationalAudioChannel channel = api.createLocationalAudioChannel(
-                        channelId,
-                        api.createPosition(initialPos.x, initialPos.y, initialPos.z)
-                );
-                if (channel != null) {
-                    channel.setDistance(Math.max(4.0F, maxDistance));
-                    ActivePlayback playback = new ActivePlayback(processed, channel, false, initialPos, livePosSupplier);
-                    synchronized (PLAYBACK_LOCK) {
-                        activePlayback = playback;
-                        playback.future = SCHEDULER.scheduleAtFixedRate(
-                                () -> pushSvcFrame(playback, api),
-                                0L, 20L, TimeUnit.MILLISECONDS
-                        );
-                    }
-                    return true;
-                }
-            } catch (Throwable ignored) {
-            }
-        }
-
-        float fallbackGain = style == DreamHallucinationAudio.Style.EERIE_WHISPER ? 0.72F : 0.90F;
-        TrueDreamAudioClient.playSpatialHallucinationPcm(processed, initialPos, fallbackGain, maxDistance);
-        ActivePlayback fallback = new ActivePlayback(processed, null, true, initialPos, livePosSupplier);
-        synchronized (PLAYBACK_LOCK) {
-            activePlayback = fallback;
+    /** 仅由清醒的 DreamMemories.record 驱动。没有 SVC 时仍可生成无声片段。 */
+    public static synchronized boolean captureFrame(UUID id, UUID self, int playerTick, int tick, Map<UUID, Double> distances) {
+        long now = System.nanoTime();
+        Minecraft mc = Minecraft.getInstance();
+        if (immersed || !self.equals(owner) || mc.isPaused() || mc.screen != null
+                || MeetingClientHandler.participants.contains(self)) return false;
+        if (tick == 0) capture = new Memory(id, self);
+        Memory m = capture;
+        if (m == null || !m.id.equals(id) || tick != m.tick + 1 || tick > MEMORY_TICKS
+                || (tick != 0 && now - m.frameTime > 250_000_000L)) return false;
+        m.frameTime = now;
+        m.tick = tick;
+        m.playerTick = playerTick;
+        m.distances = Map.copyOf(distances);
+        if (tick == MEMORY_TICKS) {
+            capture = null;
+            memories.put(id, m);
+            if (memories.size() > MAX_MEMORIES) memories.pollFirstEntry();
         }
         return true;
     }
 
-    private static void pushSvcFrame(ActivePlayback playback, VoicechatClientApi api) {
-        if (playback.stopped || playback.channel == null) {
-            cancelPlayback(playback);
+    public static synchronized void discardCapture(UUID id) {
+        if (capture != null && capture.id.equals(id)) capture = null;
+    }
+
+    public static synchronized boolean hasMemory(UUID id) {
+        return memories.containsKey(id);
+    }
+
+    public static synchronized boolean hasMemoryAudio(UUID id) {
+        Memory m = memories.get(id);
+        return m != null && !m.tracks.isEmpty();
+    }
+
+    public static synchronized void updateClientTick(Minecraft mc, boolean hasDreamerModifier, boolean inDream) {
+        boolean wake = immersed && !inDream;
+        boolean entering = !immersed && inDream;
+        if (mc.player == null || mc.level == null || !hasDreamerModifier
+                || (!inDream && (!mc.player.isAlive() || mc.player.isSpectator()))) {
+            if (owner != null) clearAll();
+            immersed = inDream;
             return;
         }
-        if (playback.cursor >= playback.pcm.length) {
-            cancelPlayback(playback);
-            return;
+        UUID self = mc.player.getUUID();
+        if (wake || !self.equals(owner)) clearAll();
+        else if (entering) stopPlayback();
+        immersed = inDream;
+        owner = self;
+        if (capture != null && (inDream || mc.isPaused() || mc.screen != null || TrueDreamClient.isDrowsy()
+                || capture.playerTick != mc.player.tickCount)) capture = null;
+        long now = System.nanoTime();
+        for (Memory m : memories.values()) {
+            if (!inDream && now - m.started > EXPIRE_NS) m.tracks.clear();
         }
-
-        Vec3 pos = playback.worldPos;
-        try {
-            playback.channel.setLocation(api.createPosition(pos.x, pos.y, pos.z));
-        } catch (Throwable ignored) {
-        }
-
-        int frameLen = Math.min(DreamHallucinationAudio.FRAME_SAMPLES, playback.pcm.length - playback.cursor);
-        short[] frame = new short[DreamHallucinationAudio.FRAME_SAMPLES];
-        System.arraycopy(playback.pcm, playback.cursor, frame, 0, frameLen);
-        playback.cursor += frameLen;
-
-        int fadeRem = playback.fadeFramesRemaining;
-        if (fadeRem >= 0) {
-            double startScale = Math.max(0.0D, (double) fadeRem / FADE_OUT_FRAMES);
-            double endScale = Math.max(0.0D, (double) Math.max(0, fadeRem - 1) / FADE_OUT_FRAMES);
-            for (int i = 0; i < frame.length; i++) {
-                double t = (double) i / frame.length;
-                double s = startScale + (endScale - startScale) * t;
-                frame[i] = (short) Math.round(frame[i] * s);
-            }
-            playback.fadeFramesRemaining = Math.max(0, fadeRem - 1);
-            if (fadeRem == 0) {
-                cancelPlayback(playback);
+        if (playing != null && !hasMemoryAudio(playing)) TrueDreamAudioClient.stopMemoryVoices();
+        if (hallucination != null) {
+            float volume = gain(hallucination.speakerUuid(), hallucination.selfVoice());
+            if (volume <= 0 || --remaining <= 0 || fade == 0 || !saved(hallucination)) {
+                stopPlayback();
                 return;
             }
-        }
-
-        try {
-            synchronized (PLAYBACK_LOCK) {
-                if (activePlayback != playback || playback.stopped) return;
-                playback.channel.play(frame);
-            }
-        } catch (Throwable ignored) {
-            cancelPlayback(playback);
+            if (fade > 0) volume *= (float) fade-- / FADE_TICKS;
+            TrueDreamAudioClient.updateSpatialHallucination(follow == null ? null : follow.get(), volume);
         }
     }
 
-    public static void fadeOutActivePlayback() {
-        synchronized (PLAYBACK_LOCK) {
-            if (activePlayback != null && !activePlayback.stopped && activePlayback.fadeFramesRemaining < 0) {
-                activePlayback.fadeFramesRemaining = FADE_OUT_FRAMES;
-            }
+    public static synchronized void startMemory(UUID id, Map<UUID, Vec3> positions) {
+        stopPlayback();
+        if (!immersed || !hasMemory(id)) return;
+        playing = id;
+        advanceMemory(id, 0, positions);
+    }
+
+    public static synchronized void advanceMemory(UUID id, int tick, Map<UUID, Vec3> positions) {
+        if (!id.equals(playing) || !immersed) return;
+        Memory m = memories.get(id);
+        if (m == null || tick >= MEMORY_TICKS) {
+            stopPlayback();
+            return;
+        }
+        for (Track track : m.tracks.values()) {
+            SavedVoiceClip clip = track.clip;
+            UUID speaker = clip.speakerUuid();
+            Vec3 pos = clip.selfVoice() ? Vec3.ZERO : positions.get(speaker);
+            float volume = gain(speaker, clip.selfVoice());
+            TrueDreamAudioClient.syncMemoryVoice(speaker, clip.pcm(), clip.selfVoice(), pos,
+                    volume * 0.8F, tick * TICK_SAMPLES);
         }
     }
 
-    public static void stopPlayback() {
-        ActivePlayback prev;
-        synchronized (PLAYBACK_LOCK) {
-            prev = activePlayback;
-            activePlayback = null;
-        }
-        if (prev != null) {
-            prev.stopped = true;
-            if (prev.future != null) {
-                prev.future.cancel(false);
+    // 旧幻听接口只引用已完成窗口中的轨道，不再维护另一份连续录音缓存。
+    public static synchronized boolean hasSavedClips() {
+        return pickClip(false, 0) != null;
+    }
+
+    public static synchronized @Nullable SavedVoiceClip pickClip(boolean preferSelf, int randomBits) {
+        List<SavedVoiceClip> candidates = new ArrayList<>();
+        for (Memory memory : memories.values()) {
+            for (Track track : memory.tracks.values()) {
+                SavedVoiceClip clip = track.clip;
+                if (gain(clip.speakerUuid(), clip.selfVoice()) > 0) candidates.add(clip);
             }
         }
+        if (candidates.isEmpty()) return null;
+        if (candidates.stream().anyMatch(c -> c.selfVoice() == preferSelf)) candidates.removeIf(c -> c.selfVoice() != preferSelf);
+        return candidates.get(Math.floorMod(randomBits, candidates.size()));
+    }
+
+    private static boolean saved(SavedVoiceClip clip) {
+        for (Memory memory : memories.values()) {
+            Track track = memory.tracks.get(clip.speakerUuid());
+            if (track != null && track.clip == clip) return true;
+        }
+        return false;
+    }
+
+    public static synchronized boolean playHallucination(@Nullable SavedVoiceClip clip, DreamHallucinationAudio.Style style,
+            Vec3 initialPos, @Nullable Supplier<Vec3> livePosSupplier, float maxDistance, long seed) {
+        if (playing != null || clip == null || initialPos == null || !saved(clip)) return false;
+        float volume = gain(clip.speakerUuid(), clip.selfVoice());
+        if (volume <= 0) return false;
+        short[] pcm = DreamHallucinationAudio.processHallucinationPcm(clip.pcm(), style, seed);
+        if (pcm.length == 0) return false;
+        stopPlayback();
+        hallucination = clip;
+        follow = livePosSupplier;
+        remaining = (pcm.length + TICK_SAMPLES - 1) / TICK_SAMPLES + 1;
+        float base = style == DreamHallucinationAudio.Style.EERIE_WHISPER ? 0.72F : 0.9F;
+        TrueDreamAudioClient.playSpatialHallucinationPcm(pcm, initialPos, base, maxDistance);
+        TrueDreamAudioClient.updateSpatialHallucination(initialPos, volume);
+        return true;
+    }
+
+    public static synchronized void fadeOutActivePlayback() {
+        if (hallucination != null && fade < 0) fade = FADE_TICKS;
+    }
+
+    public static synchronized void stopPlayback() {
+        playing = null;
+        hallucination = null;
+        follow = null;
+        fade = -1;
+        TrueDreamAudioClient.stopMemoryVoices();
         TrueDreamAudioClient.stopSpatialHallucination();
     }
 
-    public static void clearAll() {
-        recordingEnabled = false;
-        localPlayerUuid = null;
-        CLIP_BUFFER.clear();
+    public static synchronized void clearAll() {
+        immersed = TrueDreamClient.isAudioIsolated();
+        owner = null;
+        capture = null;
+        memories.clear();
         stopPlayback();
-    }
-
-    private static void cancelPlayback(ActivePlayback playback) {
-        playback.stopped = true;
-        if (playback.future != null) {
-            playback.future.cancel(false);
-        }
-        synchronized (PLAYBACK_LOCK) {
-            if (activePlayback == playback) {
-                activePlayback = null;
-            }
-        }
     }
 }

@@ -29,11 +29,16 @@ class ScattererRulesTest {
         assertEquals(2, ScattererNeedleRules.purchaseLimit(16));
     }
 
-    @Test void cooldownCannotBecomeZeroOrNegative() {
-        assertEquals(112, ScattererNeedleRules.cooldownSeconds(8));
-        assertEquals(96, ScattererNeedleRules.cooldownSeconds(24));
-        assertEquals(1, ScattererNeedleRules.cooldownSeconds(120));
-        assertEquals(1, ScattererNeedleRules.cooldownSeconds(150));
+    @Test void collapseCooldownIsFiveMinutesRegardlessOfLobbySize() {
+        assertEquals(300, ScattererNeedleRules.cooldownSeconds(8));
+        assertEquals(300, ScattererNeedleRules.cooldownSeconds(24));
+    }
+
+    @Test void reformBoxWidensHorizontallyOnly() {
+        var box = ScattererMotion.reformBox(Vec3.ZERO);
+        assertTrue(box.contains(.79, 1.69, -.79));
+        assertFalse(box.contains(.81, 1, 0));
+        assertFalse(box.contains(0, 1.71, 0));
     }
 
     @Test void killCooldownScalesAround32SecondsByPlayerCount() {

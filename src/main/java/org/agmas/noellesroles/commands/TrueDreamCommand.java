@@ -29,6 +29,10 @@ public final class TrueDreamCommand {
         dispatcher.register(Commands.literal(root)
                 .requires(source -> source.hasPermission(2))
                 .executes(ctx -> startDream(ctx.getSource(), ctx.getSource().getPlayerOrException(), DEFAULT_SECONDS))
+                .then(Commands.literal("wake").then(Commands.argument("target", EntityArgument.player())
+                        .executes(ctx -> manage(ctx, false))))
+                .then(Commands.literal("orb").then(Commands.argument("target", EntityArgument.player())
+                        .executes(ctx -> manage(ctx, true))))
                 .then(Commands.argument("player", EntityArgument.player())
                         .executes(ctx -> startDream(ctx.getSource(),
                                 EntityArgument.getPlayer(ctx, "player"), DEFAULT_SECONDS))
@@ -36,6 +40,19 @@ public final class TrueDreamCommand {
                                 .executes(ctx -> startDream(ctx.getSource(),
                                         EntityArgument.getPlayer(ctx, "player"),
                                         IntegerArgumentType.getInteger(ctx, "seconds"))))));
+    }
+
+    private static int manage(CommandContext<CommandSourceStack> ctx, boolean orb) throws CommandSyntaxException {
+        ServerPlayer target = EntityArgument.getPlayer(ctx, "target");
+        boolean success = orb ? org.agmas.noellesroles.content.effects.DreamLoopManager.spawnOrb(target)
+                : org.agmas.noellesroles.content.effects.DreamLoopManager.wake(target);
+        if (!success) {
+            ctx.getSource().sendFailure(Component.translatable("command.noellesroles.true_dream.unavailable", target.getName()));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.translatable(orb ? "command.noellesroles.true_dream.orb"
+                : "command.noellesroles.true_dream.wake", target.getName()), false);
+        return 1;
     }
 
     private static int startDream(CommandSourceStack source, ServerPlayer target, int seconds)

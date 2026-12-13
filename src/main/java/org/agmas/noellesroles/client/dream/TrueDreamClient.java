@@ -80,6 +80,7 @@ public final class TrueDreamClient {
         return memories;
     }
     private static @Nullable DreamActor wakingApparition;
+    private static final DreamAfterimage afterimage = new DreamAfterimage();
     private static int wakingHallucinationCooldown = 360;
 
     private static boolean inputForward;
@@ -121,7 +122,18 @@ public final class TrueDreamClient {
         });
     }
 
+    private static final DreamLoopClient loop = new DreamLoopClient();
+
+    public static boolean isPermanentDream() {
+        return loop.permanent;
+    }
+
+    public static boolean isAudioIsolated() {
+        return isImmersed() || loop.deafened();
+    }
+
     public static void forceReset() {
+        if (memories != null) memories.clear();
         memoryOwner = null;
         memories = null;
         CLIENT_LYING_YAW.clear();
@@ -198,6 +210,7 @@ public final class TrueDreamClient {
     }
 
     public static boolean shouldRenderSleepingBody() {
+        if (loop.permanent) return false;
         if (!isImmersed() || walker == null || walker.tickCount < 60 || (director != null && director.playingMemory())) {
             return false;
         }
@@ -241,6 +254,7 @@ public final class TrueDreamClient {
     }
 
     public static void onLocalInteract(boolean use) {
+        if (loop.busy()) return;
         Minecraft mc = Minecraft.getInstance();
         if (director != null && director.playingMemory()) {
             director.stopPlayback();
@@ -312,14 +326,24 @@ public final class TrueDreamClient {
         return (float) Math.toRadians(deg) * Mth.clamp((t - 60) / 100, 0, 1);
     }
 
+    public static void applyHandSway(PoseStack pose, float partial) {
+        if (isImmersed() && walker != null && Minecraft.getInstance().options.bobView().get()) {
+            walker.applyHandSway(pose, partial);
+        }
+    }
+
     public static void playDreamSound(SoundEvent sound, Vec3 pos, float volume, float pitch) {
+        playDreamSound(sound, SoundSource.AMBIENT, pos, volume, pitch);
+    }
+
+    static void playDreamSound(SoundEvent sound, SoundSource source, Vec3 pos, float volume, float pitch) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || sound == null) {
             return;
         }
         playingDreamSound = true;
         try {
-            var instance = new SimpleSoundInstance(sound, SoundSource.AMBIENT, volume, pitch,
+            var instance = new SimpleSoundInstance(sound, source, volume, pitch,
                     mc.level.random, pos.x, pos.y, pos.z);
             var manager = mc.getSoundManager();
             dreamSounds.removeIf(previous -> !manager.isActive(previous));
@@ -348,6 +372,23 @@ public final class TrueDreamClient {
             return;
         }
 
+        if (packet.stage() == TrueDreamPolicy.STAGE_RELEASE) {
+            CLIENT_LYING_YAW.remove(packet.playerUuid());
+            clearLocalDream(false);
+            loop.release();
+            return;
+        }
+        if (packet.stage() == TrueDreamPolicy.STAGE_LOOP) {
+            CLIENT_LYING_YAW.remove(packet.playerUuid());
+            io.wifi.starrailexpress.client.DeathCinematicClient.cancel();
+            enterLocalImmersed(mc, packet);
+            return;
+        }
+        if (packet.stage() >= TrueDreamPolicy.STAGE_HUNT) {
+            if (isImmersed() && director != null && mc.level != null) loop.packet(mc, packet, director, walker);
+            return;
+        }
+        if (loop.permanent) return;
         if (packet.stage() == TrueDreamPolicy.STAGE_DROWSY) {
             clearLocalDream(false);
             localStage = TrueDreamPolicy.STAGE_DROWSY;
@@ -382,6 +423,7 @@ public final class TrueDreamClient {
         }
         clearLocalDream(false);
         localStage = TrueDreamPolicy.STAGE_IMMERSED;
+        loop.permanent = packet.stage() == TrueDreamPolicy.STAGE_LOOP;
         currentSeed = packet.seed();
         drowsyTicks = 0;
         shattering = false;
@@ -394,15 +436,20 @@ public final class TrueDreamClient {
         Vec3 startPos = (packet.startX() != 0.0D || packet.startY() != 0.0D || packet.startZ() != 0.0D)
                 ? new Vec3(packet.startX(), packet.startY(), packet.startZ())
                 : mc.player.position();
-        walker = new DreamWalker(mc.level, startPos, mc.player.getYRot(), mc.player.getXRot(),
+        walker = new DreamWalker(mc.level, startPos, mc.player.getYRot(), loop.permanent ? 4F : mc.player.getXRot(),
                 packet.seamlessStart());
         director = new DreamWorldDirector(mc, packet.seed());
-        if (!packet.seamlessStart()) {
+        if (loop.permanent) {
+            wakeAnimTicks = WAKE_ANIM_TICKS;
+            TrueDreamAudioClient.playWakeGasp();
+        } else if (!packet.seamlessStart()) {
             playDreamSound(SoundEvents.AMETHYST_BLOCK_CHIME, startPos, 0.35F, 0.55F);
         }
     }
 
     private static void clearLocalDream(boolean triggerWakeGasp) {
+        loop.reset();
+        afterimage.onExit(triggerWakeGasp, Minecraft.getInstance().player);
         localStage = TrueDreamPolicy.STAGE_AWAKE;
         currentSeed = 0L;
         drowsyTicks = 0;
@@ -438,6 +485,7 @@ public final class TrueDreamClient {
     }
 
     private static void tick(Minecraft mc) {
+        loop.tickTransition();
         LocalPlayer player = mc.player;
         if (player == null || mc.level == null) {
             forceReset();
@@ -451,22 +499,23 @@ public final class TrueDreamClient {
             forceReset();
             return;
         }
-        if ((isDrowsy() || isImmersed()) && (!player.isAlive() || player.isSpectator()
+        if (!loop.permanent && (isDrowsy() || isImmersed()) && (!player.isAlive() || player.isSpectator()
                 || !player.hasEffect(ModEffects.TRUE_DREAM))) {
             boolean wasImmersed = isImmersed();
             CLIENT_LYING_YAW.remove(player.getUUID());
             clearLocalDream(wasImmersed);
         }
 
-        boolean isDreamer = RoleUtils.isPlayerTheModifier(player, NRModifiers.DREAMER);
-        boolean eligible = isDreamer && player.isAlive() && !player.isSpectator()
+        boolean isDreamer = loop.permanent || RoleUtils.isPlayerTheModifier(player, NRModifiers.DREAMER);
+        boolean eligible = isDreamer && player.isAlive() && (loop.permanent || !player.isSpectator())
                 && io.wifi.starrailexpress.cca.SREGameWorldComponent.KEY.get(mc.level).isRunning();
         if (memoryOwner != null && (!eligible || memoryOwner != player)) {
             if (director != null) director.stopPlayback();
+            if (memories != null) memories.clear();
             memories = null;
             memoryOwner = null;
         }
-        if (eligible && localStage == TrueDreamPolicy.STAGE_AWAKE && wakeAnimTicks == 0
+        if (eligible && localStage == TrueDreamPolicy.STAGE_AWAKE && wakeAnimTicks == 0 && !loop.deafened()
                 && !mc.isPaused() && mc.screen == null && !SleepingBagManager.isSleeping(player.getUUID())) {
             if (memories == null) {
                 memoryOwner = player;
@@ -474,7 +523,7 @@ public final class TrueDreamClient {
             }
             memories.record(mc.level, player);
         }
-        DreamerVoiceClientManager.updateClientTick(mc, isDreamer, isImmersed());
+        DreamerVoiceClientManager.updateClientTick(mc, isDreamer, isAudioIsolated());
 
         memoryTint = Mth.lerp(0.16F, memoryTint, director != null && director.playingMemory() ? 1F : 0F);
         float wake = (float) wakeAnimTicks / WAKE_ANIM_TICKS;
@@ -509,14 +558,20 @@ public final class TrueDreamClient {
                 shatterElapsedTicks = Math.min(shatterTotalTicks, shatterElapsedTicks + 1);
                 TrueDreamAudioClient.updateTinnitus(TrueDreamPolicy.shatterTinnitusGain(shatterProgress()));
             }
+            if (loop.tick(mc, walker, director, (inputForward ? 1 : 0) - (inputBackward ? 1 : 0),
+                    (inputLeft ? 1 : 0) - (inputRight ? 1 : 0))) return;
             boolean sprint = mc.options.keySprint.isDown();
             if (!director.playingMemory()) {
                 walker.tickMove(inputForward, inputBackward, inputLeft, inputRight, inputJump, inputSneak, sprint);
             }
             director.tick(mc, walker, shattering);
+            afterimage.observe(director, walker);
             return;
         }
 
+        if (loop.deafened()) return;
+        if (wakeAnimTicks == 0) afterimage.tick(mc, player);
+        if (afterimage.visible() != null) return;
         tickWakingDreamerHallucinations(mc, player, isDreamer);
     }
 
@@ -635,7 +690,7 @@ public final class TrueDreamClient {
         }
         boolean hasImmersedActors = isImmersed() && director != null;
         boolean hasWakingPhantom = localStage == TrueDreamPolicy.STAGE_AWAKE && wakeAnimTicks == 0
-                && wakingApparition != null;
+                && (wakingApparition != null || afterimage.visible() != null);
         if (!hasImmersedActors && !hasWakingPhantom) {
             return;
         }
@@ -648,6 +703,8 @@ public final class TrueDreamClient {
             for (DreamActor actor : director.getActors()) {
                 renderDreamActor(mc, context, poseStack, actor, camera, partialTick);
             }
+        } else if (afterimage.visible() != null) {
+            renderDreamActor(mc, context, poseStack, afterimage.visible(), camera, partialTick);
         } else if (wakingApparition != null) {
             renderDreamActor(mc, context, poseStack, wakingApparition, camera, partialTick);
         }
@@ -727,6 +784,7 @@ public final class TrueDreamClient {
     private static void renderHud(FakeGuiGraphics graphics, float partialTick) {
         int w = graphics.guiWidth();
         int h = graphics.guiHeight();
+        loop.overlay(graphics, partialTick);
 
         if (wakeAnimTicks > 0) {
             float progress = Mth.clamp((WAKE_ANIM_TICKS - wakeAnimTicks + partialTick) / WAKE_ANIM_TICKS, 0.0F, 1.0F);

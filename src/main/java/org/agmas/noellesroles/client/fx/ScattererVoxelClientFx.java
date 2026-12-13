@@ -100,6 +100,9 @@ public final class ScattererVoxelClientFx {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> reset(null));
         WorldRenderEvents.AFTER_ENTITIES.register(ScattererVoxelClientFx::renderScenes);
         ScattererPossessionPost.register();
+        io.wifi.starrailexpress.event.AllowOtherCameraType.EVENT.register((original, player) ->
+                possessionCamera(player) ? io.wifi.starrailexpress.event.AllowOtherCameraType.ReturnCameraType.THIRD_PERSON_BACK
+                        : io.wifi.starrailexpress.event.AllowOtherCameraType.ReturnCameraType.NO_CHANGE);
     }
 
     private static int resolveClientHitbox(Player player) {
@@ -227,11 +230,8 @@ public final class ScattererVoxelClientFx {
         camDist = Mth.lerp(0.28F, camDist, targetCam);
         if (Math.abs(camDist - targetCam) < 0.005F) camDist = targetCam;
 
-        if (possessionEnd > clock) {
-            if (mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK) {
-                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-            }
-        } else if (mc.player == null || !isShadow(mc.player)) {
+        if (mc.player != null && possessionCamera(mc.player)) return;
+        if (mc.player == null || !isShadow(mc.player)) {
             restoreShadowCamera();
         } else if (!mc.options.getCameraType().isFirstPerson()) {
             mc.options.setCameraType(CameraType.FIRST_PERSON);
@@ -464,7 +464,6 @@ public final class ScattererVoxelClientFx {
             case 8 -> {
                 if (local) {
                     possessionEnd = 0;
-                    Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
                 }
             }
             case 2, 3, 4, ANCHOR -> {
@@ -538,6 +537,12 @@ public final class ScattererVoxelClientFx {
     }
 
     public static LandingPreview localLandingPreview() { return localLandingPreview; }
+
+    private static boolean possessionCamera(AbstractClientPlayer player) {
+        Form current = form(player);
+        // 模式 15 是施术者，独立的附身计时只发给被附身者。
+        return possessionEnd > clock || (current != null && current.mode == 15);
+    }
 
     public static boolean isShadow(AbstractClientPlayer player) {
         Form current = form(player);
@@ -928,7 +933,7 @@ public final class ScattererVoxelClientFx {
             return;
         }
         boolean locked = false;
-        AABB killBox = new AABB(pt.x - .58, pt.y, pt.z - .58, pt.x + .58, pt.y + 1.7, pt.z + .58);
+        AABB killBox = ScattererMotion.reformBox(pt);
         var game = SREClient.gameComponent;
         for (Player other : world.players()) {
             if (other != mc.player && other.isAlive() && !other.isSpectator()

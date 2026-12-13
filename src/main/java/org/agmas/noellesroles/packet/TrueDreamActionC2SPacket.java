@@ -15,6 +15,8 @@ public record TrueDreamActionC2SPacket(
     public static final byte ACTION_STIMULUS_MILD = 1;
     public static final byte ACTION_STIMULUS_SEVERE = 2;
     public static final byte ACTION_FLAW_FOUND = 3;
+    // 光团阶段复用两个整数：量化后的水平移动方向与本轮令牌。
+    public static final byte ACTION_ORB_MOVE = 4;
 
     public static final Type<TrueDreamActionC2SPacket> ID = new Type<>(
             Noellesroles.id("true_dream_action"));

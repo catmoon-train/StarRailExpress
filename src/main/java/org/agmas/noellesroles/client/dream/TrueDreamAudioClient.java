@@ -6,9 +6,13 @@ import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.content.effects.DreamHallucinationAudio;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.openal.AL10;
+import org.lwjgl.openal.AL11;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * 真实梦境专用 OpenAL 程序化音效合成器：提供濒碎时的高频耳鸣持续音与惊醒瞬间的大口倒吸气喘息声。
@@ -26,6 +30,13 @@ public final class TrueDreamAudioClient {
     private static int spatialBuffer;
     private static int spatialSource;
     private static float spatialBaseGain = 0.85F;
+    private record Voice(int source, int buffer) {
+        void close() {
+            deleteSource(source);
+            deleteBuffer(buffer);
+        }
+    }
+    private static final Map<UUID, Voice> voices = new HashMap<>();
 
     private TrueDreamAudioClient() {
     }
@@ -103,6 +114,53 @@ public final class TrueDreamAudioClient {
         }
     }
 
+    /** 每人一条本地音轨。本人始终在听者中心，其他声音随回忆人物移动，不创建 SVC 频道。 */
+    public static void syncMemoryVoice(UUID speaker, short[] pcm, boolean self, Vec3 pos, float gain, int offset) {
+        Voice voice = voices.get(speaker);
+        if (pos == null || gain <= 0 || unavailable || offset >= pcm.length) {
+            if (voice != null) voices.remove(speaker).close();
+            return;
+        }
+        int source = 0, buffer = 0;
+        try {
+            if (voice == null) {
+                buffer = AL10.alGenBuffers();
+                if (buffer == 0) return;
+                AL10.alBufferData(buffer, AL10.AL_FORMAT_MONO16, pcm, SAMPLE_RATE);
+                source = AL10.alGenSources();
+                if (source == 0) {
+                    deleteBuffer(buffer);
+                    return;
+                }
+                AL10.alSourcei(source, AL10.AL_BUFFER, buffer);
+                AL10.alSourcei(source, AL10.AL_SOURCE_RELATIVE, self ? AL10.AL_TRUE : AL10.AL_FALSE);
+                AL10.alSourcef(source, AL10.AL_REFERENCE_DISTANCE, 2.4F);
+                AL10.alSourcef(source, AL10.AL_MAX_DISTANCE, 16F);
+                voices.put(speaker, new Voice(source, buffer));
+            } else {
+                source = voice.source();
+                buffer = voice.buffer();
+            }
+            AL10.alSource3f(source, AL10.AL_POSITION, (float) pos.x, (float) pos.y, (float) pos.z);
+            AL10.alSourcef(source, AL10.AL_GAIN, gain);
+            // 同一 tick 时间轴，正常播放时不逐帧跳转；卡顿或人物重新出现时才校正。
+            boolean playing = AL10.alGetSourcei(source, AL10.AL_SOURCE_STATE) == AL10.AL_PLAYING;
+            if (!playing || Math.abs(AL10.alGetSourcei(source, AL11.AL_SAMPLE_OFFSET) - offset) > SAMPLE_RATE / 10) {
+                AL10.alSourcei(source, AL11.AL_SAMPLE_OFFSET, offset);
+            }
+            if (!playing) AL10.alSourcePlay(source);
+        } catch (RuntimeException | LinkageError ignored) {
+            voices.remove(speaker);
+            deleteSource(source);
+            deleteBuffer(buffer);
+        }
+    }
+
+    public static void stopMemoryVoices() {
+        voices.values().forEach(Voice::close);
+        voices.clear();
+    }
+
     public static void playSpatialHallucinationPcm(short[] pcm, Vec3 pos, float gain, float maxDistance) {
         if (pcm == null || pcm.length == 0 || pos == null || unavailable) {
             return;
@@ -168,6 +226,7 @@ public final class TrueDreamAudioClient {
         deleteBuffer(tinnitusBuffer);
         deleteBuffer(gaspBuffer);
         stopSpatialHallucination();
+        stopMemoryVoices();
         tinnitusSource = 0;
         gaspSource = 0;
         tinnitusBuffer = 0;

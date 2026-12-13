@@ -1849,7 +1849,7 @@ public class ModPacketsReciever {
     ServerPlayNetworking.registerGlobalReceiver(TrueDreamActionC2SPacket.ID,
         (payload, context) -> context.server().execute(() ->
             org.agmas.noellesroles.content.effects.TrueDreamManager
-                .handleClientAction(resolveActor(context), payload)));
+                .handleClientAction(context.player(), payload)));
   }
 
   private static boolean isChefCookableFood(ItemStack food) {

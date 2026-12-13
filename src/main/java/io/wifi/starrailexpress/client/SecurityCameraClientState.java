@@ -176,6 +176,7 @@ public final class SecurityCameraClientState {
                 : options.keyTogglePerspective.matches(key, scanCode))) return true;
         if ((isArenaViewer() || spectatorHasViewer)
                 && (mouse ? options.keyUse.matchesMouse(key) : options.keyUse.matches(key, scanCode))) {
+            if (action == GLFW.GLFW_RELEASE) return false;
             if (action == GLFW.GLFW_PRESS && !arenaExitRequested) ClientPlayNetworking.send(new Control(Control.NEXT));
             return true;
         }
@@ -424,6 +425,12 @@ public final class SecurityCameraClientState {
     }
 
     public static void setArenaViewer(boolean arena) {
+        if (arena && !arenaViewer) {
+            // 打开终端的按下事件由原版处理，接管输入时不能让它继续长按使用物品。
+            var use = Minecraft.getInstance().options.keyUse;
+            use.setDown(false);
+            while (use.consumeClick()) { /* 丢弃进入观战前排队的使用动作 */ }
+        }
         if (!arena || !arenaViewer) arenaExitRequested = false;
         arenaViewer = arena;
     }

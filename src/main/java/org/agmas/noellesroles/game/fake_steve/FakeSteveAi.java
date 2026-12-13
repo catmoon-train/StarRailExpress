@@ -85,9 +85,24 @@ public class FakeSteveAi {
     }
 
     static void register() {
-        if (registered)
-            return;
+        if (registered) return;
         registered = true;
+        net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
+            if (hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer body)
+                    || !(world instanceof ServerLevel level) || !FakeSteveDirector.canOpenMomentDoor(body)) {
+                return net.minecraft.world.InteractionResult.PASS;
+            }
+            // 手控时不运行寻路，点击门的任一半都沿用伪人的开门规则。
+            BlockPos pos = hit.getBlockPos();
+            var state = level.getBlockState(pos);
+            if (state.getBlock() instanceof SmallDoorBlock
+                    && level.getBlockEntity(FakeSteveDoorAccess.lowerHalf(state, pos)) instanceof SmallDoorBlockEntity door
+                    && !door.isInCooldown() && openDoorAt(level, body, pos, state)) {
+                return net.minecraft.world.InteractionResult.CONSUME;
+            }
+            return net.minecraft.world.InteractionResult.PASS;
+        });
+
         ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((message, sender, bound) -> {
             onChat(sender, message.signedContent());
             return true;

@@ -57,7 +57,7 @@ public class PresetCommand {
                 .then(Commands.argument("name", StringArgumentType.string())
                         .suggests((context, builder) -> {
                             for (String name : Preset.PresetManager.getAllPresetNames()) {
-                                builder.suggest(name);
+                                builder.suggest(name, Component.literal(Preset.PresetManager.getDisplayName(name)));
                             }
                             return builder.buildFuture();
                         })
@@ -91,7 +91,7 @@ public class PresetCommand {
                         .suggests((context, builder) -> {
                             for (String name : Preset.PresetManager.getAllPresetNames()) {
                                 if (!Preset.PresetManager.isDefaultPreset(name)) {
-                                    builder.suggest(name);
+                                    builder.suggest(name, Component.literal(Preset.PresetManager.getDisplayName(name)));
                                 }
                             }
                             return builder.buildFuture();
@@ -126,7 +126,7 @@ public class PresetCommand {
         int rolesApplied = applyRoles(roleSettings);
         int modifiersApplied = applyModifiers(modifierSettings);
 
-        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.7cde9fe39201") + presetName), true);
+        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.7cde9fe39201") + Preset.PresetManager.getDisplayName(presetName)), true);
         context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.09a1a88dc9b5") + rolesApplied + SreI18n.tr("sre.auto.3463aeb9c763")), false);
         context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.ded547d61267") + roleSettings.getDisabled().size() + SreI18n.tr("sre.auto.3463aeb9c763")), false);
         context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.09a1a88dc9b5") + modifiersApplied + SreI18n.tr("sre.auto.a3b64126319e")), false);
@@ -228,7 +228,7 @@ public class PresetCommand {
         for (Map.Entry<String, String> entry : descriptions.entrySet()) {
             final String key = entry.getKey();
             final String value = entry.getValue();
-            String line = "  " + key;
+            String line = "  " + Preset.PresetManager.getDisplayName(key);
             if (value != null && !value.isEmpty()) {
                 line += " - " + value;
             }

@@ -22,6 +22,12 @@
 
 ## 一、核心命令（tmm: / sre: 常用）
 
+### 真实梦境（权限 2，别名 `/truedream`）
+
+- `/sre:dream [玩家] [秒数]`：目标附近需要空床；10～90 秒，默认 90 秒。
+- `/sre:dream wake <玩家>`：立即切出普通或永久梦境，不复活旁观者。
+- `/sre:dream orb <玩家>`：在目标当前的梦境中生成光团。接触后普通梦者醒来，永久梦者按对局复活规则尝试复活。须在切出梦境前使用。
+
 ### `tmm:start <gameMode> [startTimeInMinutes]`
 开始游戏。
 - **权限**：`SREConfig.startGameRequiredPermission`（默认 1）

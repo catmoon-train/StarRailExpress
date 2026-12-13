@@ -113,6 +113,10 @@ public final class TrueDreamManager {
         return session != null && session.phase == Phase.IMMERSED;
     }
 
+    public static boolean normalDreamCoolingDown(ServerPlayer player) {
+        return TrueDreamPolicy.normalDreamCoolingDown(getLastWakeGameTime(player.getUUID()), player.level().getGameTime());
+    }
+
     public static long getLastWakeGameTime(UUID playerId) {
         return LAST_WAKE_TICK.getOrDefault(playerId, Long.MIN_VALUE);
     }
@@ -123,10 +127,14 @@ public final class TrueDreamManager {
         }
         registered = true;
         ServerTickEvents.END_SERVER_TICK.register(TrueDreamManager::tickServer);
+        io.wifi.starrailexpress.event.OnPlayerDeath.EVENT.register((victim, reason) -> {
+            if (victim instanceof ServerPlayer player) DreamLoopManager.onDeath(player);
+        });
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
                 !(entity instanceof ServerPlayer player && isImmersed(player)));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> syncActiveSleepersTo(handler.player));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            DreamLoopManager.disconnect(handler.player);
             cleanupPlayer(handler.player);
             LAST_WAKE_TICK.remove(handler.player.getUUID());
         });
@@ -139,6 +147,7 @@ public final class TrueDreamManager {
         if (player == null || SUPPRESS_EFFECT_ENDED.contains(player.getUUID())) {
             return;
         }
+        if (DreamLoopManager.active(player)) return;
         cleanupPlayer(player);
     }
 
@@ -178,7 +187,7 @@ public final class TrueDreamManager {
      */
     public static boolean startSeamlessBedDream(ServerPlayer player, @Nullable BlockPos bedPos,
                                                 Vec3 wakeStandPos, int durationTicks) {
-        if (player == null || !player.isAlive() || player.isSpectator() || ModEffects.isInAnyDomain(player)) {
+        if (player == null || !player.isAlive() || player.isSpectator() || normalDreamCoolingDown(player) || ModEffects.isInAnyDomain(player)) {
             return false;
         }
         ServerLevel level = player.serverLevel();
@@ -193,7 +202,7 @@ public final class TrueDreamManager {
     }
 
     public static void startWalkingDream(ServerPlayer player, int durationTicks) {
-        if (!player.hasEffect(ModEffects.TRUE_DREAM) && !isImmersed(player) && !ModEffects.isInAnyDomain(player)) {
+        if (!normalDreamCoolingDown(player) && !player.hasEffect(ModEffects.TRUE_DREAM) && !isImmersed(player) && !ModEffects.isInAnyDomain(player)) {
             startImmediateEpisode(player, null, player.position(), durationTicks);
         }
     }
@@ -215,10 +224,16 @@ public final class TrueDreamManager {
         return true;
     }
 
+    static void endEpisode(ServerPlayer player) {
+        cleanupPlayer(player);
+        removeTrueDreamSilently(player);
+    }
+
     public static void handleClientAction(ServerPlayer player, TrueDreamActionC2SPacket packet) {
         if (player == null || packet == null) {
             return;
         }
+        if (DreamLoopManager.handle(player, packet)) return;
         DreamSession session = SESSIONS.get(player.getUUID());
         if (session == null || session.phase != Phase.IMMERSED) {
             return;
@@ -268,6 +283,7 @@ public final class TrueDreamManager {
     }
 
     private static void clearLevel(ServerLevel level) {
+        DreamLoopManager.unload(level);
         ResourceKey<Level> dim = level.dimension();
         for (ServerPlayer player : level.players()) {
             DreamSession session = SESSIONS.get(player.getUUID());
@@ -280,6 +296,7 @@ public final class TrueDreamManager {
     }
 
     private static void clearAll(MinecraftServer server) {
+        DreamLoopManager.clear(server);
         if (server != null) {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 cleanupPlayer(player);
@@ -309,6 +326,7 @@ public final class TrueDreamManager {
 
     private static void tickServer(MinecraftServer server) {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (DreamLoopManager.tick(player)) continue;
             tickPlayer(player);
         }
         SESSIONS.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
@@ -357,7 +375,7 @@ public final class TrueDreamManager {
     }
 
     private static void tickIdle(ServerPlayer player, DreamSession session, MobEffectInstance effect) {
-        if (ModEffects.isInAnyDomain(player)) {
+        if (normalDreamCoolingDown(player) || ModEffects.isInAnyDomain(player)) {
             return;
         }
         if (player.isSleeping() || SleepingBagManager.isSleeping(player.getUUID())) {
@@ -557,8 +575,8 @@ public final class TrueDreamManager {
         }
         session.phase = Phase.IDLE;
         session.shatteringSent = false;
-        session.remainingTicks = TrueDreamPolicy.awakeIntervalTicks(
-                session.amplifier, player.getRandom().nextInt());
+        // 由上次醒来的时间统一控制间隔，避免叠加随机等待。
+        session.remainingTicks = 1;
     }
 
     private static void restoreBody(ServerPlayer player, DreamSession session, boolean broadcastToAll) {
@@ -596,7 +614,7 @@ public final class TrueDreamManager {
         sendAwake(player, broadcastToAll);
     }
 
-    private static boolean canWakeAt(ServerPlayer player, Vec3 target) {
+    static boolean canWakeAt(ServerPlayer player, Vec3 target) {
         ServerLevel level = player.serverLevel();
         AABB box = player.getDimensions(Pose.STANDING).makeBoundingBox(target);
         return level.hasChunkAt(BlockPos.containing(target)) && level.getWorldBorder().isWithinBounds(box)

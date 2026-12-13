@@ -7,7 +7,7 @@ final class ScattererNeedleRules {
     private ScattererNeedleRules() {}
 
     static int price(int count) { return 120 + (Math.max(0, count) * 3 + 1) / 2; }
-    static int cooldownSeconds(int count) { return Math.max(1, 120 - Math.max(0, count)); }
+    static int cooldownSeconds(int count) { return 300; }
     static int purchaseLimit(int count) { return Math.max(0, count) / 8; }
 
     static int tierForCount(int count) {

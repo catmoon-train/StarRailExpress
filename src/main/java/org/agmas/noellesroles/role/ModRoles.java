@@ -4236,12 +4236,6 @@ public class ModRoles {
         ModRoles.NAVIGATOR.addOpposingRole(ModRoles.CONDUCTOR);
         ModRoles.NAVIGATOR.addOccupationRole(ModRoles.CONDUCTOR);
 
-        // 粉笔大师与文学类职业（画家、记者、作家）及厨师互斥
-        ModRoles.CHALK_MASTER.addTwoWayOpposingRole(ModRoles.PAINTER);
-        ModRoles.CHALK_MASTER.addTwoWayOpposingRole(ModRoles.AWESOME_BINGLUS);
-        ModRoles.CHALK_MASTER.addTwoWayOpposingRole(BounsRoles.WRITER);
-        ModRoles.CHALK_MASTER.addTwoWayOpposingRole(ModRoles.CHEF);
-
         RoleSkill.register(ModRoles.THE_FOOL, FoolRoleData::useSkill);
 
         // 初始化叛徒职业和新修饰符

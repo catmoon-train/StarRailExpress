@@ -24,6 +24,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.content.effects.DreamHallucinationAudio;
+import org.agmas.noellesroles.content.effects.TrueDreamPolicy;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
@@ -39,7 +40,9 @@ public final class DreamActor extends RemotePlayer {
         MESSENGER,
         MURDER_VICTIM,
         MURDER_KILLER,
-        PHANTOM_APPARITION
+        PHANTOM_APPARITION,
+        PURSUER,
+        AFTERIMAGE
     }
 
     public enum FlawKind {
@@ -58,6 +61,9 @@ public final class DreamActor extends RemotePlayer {
 
     private float targetYaw;
     private float moveSpeed;
+    private final DreamSteps steps = new DreamSteps();
+    private float strideSpeed;
+    private int glanceTicks;
     private int pauseTicks;
     private int routeTicks;
     private int ageTicks;
@@ -170,6 +176,10 @@ public final class DreamActor extends RemotePlayer {
 
     public float opacity(float partialTick) {
         float age = ageTicks + partialTick;
+        if (behavior == RoleBehavior.AFTERIMAGE) {
+            float f = Mth.clamp(Math.min(age / 3F, (maxLifeTicks - age) / 7F), 0F, 1F);
+            return 0.82F * f * f * (3F - 2F * f);
+        }
         float fade = age / (maxLifeTicks == 0 ? 5F : 16F);
         if (maxLifeTicks == 0) fade = Math.min(fade, (replayRemaining - partialTick) / 8F);
         if (corpseState) fade = Math.min(fade, (95 - corpseTicks - partialTick) / 16F);
@@ -251,19 +261,26 @@ public final class DreamActor extends RemotePlayer {
         this.speechBubble = null;
     }
 
-    void replayStep(Vec3 pos, float yaw, float pitch, int remaining) {
+    void replayStep(Vec3 pos, float yaw, float bodyYaw, float pitch, boolean sneaking, int remaining) {
         replayRemaining = remaining;
         ageTicks++;
         tickCount++;
         xo = xOld = getX();
         yo = yOld = getY();
         zo = zOld = getZ();
-        yRotO = yBodyRotO = yHeadRotO = getYRot();
+        yRotO = getYRot();
+        yBodyRotO = yBodyRot;
+        yHeadRotO = yHeadRot;
         xRotO = getXRot();
-        walkAnimation.update((float) Math.min(1, position().distanceTo(pos) * 4), 0.5F);
+        double distance = Math.hypot(pos.x - getX(), pos.z - getZ());
+        walkAnimation.update((float) Math.min(1, distance * 4), 0.35F);
+        setShiftKeyDown(sneaking);
+        setPose(sneaking ? Pose.CROUCHING : Pose.STANDING);
         setPos(pos);
+        if (onGround()) steps.advance(this, distance, sneaking, 0.065F);
         setYRot(yaw);
-        yBodyRot = yHeadRot = yaw;
+        yBodyRot = bodyYaw;
+        yHeadRot = yaw;
         setXRot(pitch);
     }
 
@@ -322,7 +339,20 @@ public final class DreamActor extends RemotePlayer {
         }
 
         switch (this.behavior) {
-            case WANDER -> tickWander(dreamCameraPos, rng);
+            case WANDER -> {
+                tickWander(dreamCameraPos, rng);
+                if (flawKind != FlawKind.TWISTED_NECK && flawKind != FlawKind.STARING) {
+                    glanceAround(dreamCameraPos, rng);
+                }
+            }
+            case PURSUER -> {
+                Vec3 to = dreamCameraPos.subtract(getEyePosition());
+                targetYaw = (float) Math.toDegrees(Math.atan2(to.z, to.x)) - 90F;
+                stepYawTowardTarget(16F);
+                applyPhysicsStep(to.horizontalDistanceSqr() > 0.94 ? Math.min(0.29F, ageTicks * 0.005F) : 0);
+                if (ageTicks == TrueDreamPolicy.HUNT_TICKS - 15) swing(InteractionHand.MAIN_HAND);
+            }
+            case AFTERIMAGE -> applyPhysicsStep(0.115F);
             case MESSENGER -> tickMessenger(dreamCameraPos);
             case MURDER_VICTIM -> tickVictim(rng);
             case MURDER_KILLER -> tickKiller(dreamCameraPos);
@@ -386,6 +416,27 @@ public final class DreamActor extends RemotePlayer {
             this.justStartedDissolving = true;
             this.dissolveTicks = 0;
         }
+    }
+
+    private void glanceAround(Vec3 camera, RandomSource rng) {
+        Vec3 toward = camera.subtract(getEyePosition());
+        if (glanceTicks == 0 && toward.lengthSqr() < 36 && rng.nextInt(95) == 0
+                && level().clip(new ClipContext(getEyePosition(), camera, ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS) {
+            glanceTicks = 14 + rng.nextInt(14);
+        }
+        float offset = Mth.clamp(Mth.wrapDegrees(targetYaw - getYRot()), -28F, 28F);
+        float pitch = 1.5F * Mth.sin((ageTicks + getId()) * 0.065F);
+        if (glanceTicks > 0) {
+            glanceTicks--;
+            float yaw = (float) Math.toDegrees(Math.atan2(toward.z, toward.x)) - 90F;
+            offset = Mth.clamp(Mth.wrapDegrees(yaw - getYRot()), -52F, 52F);
+            pitch = (float) Mth.clamp(-Math.toDegrees(Math.atan2(toward.y, toward.horizontalDistance())), -24D, 24D);
+        } else if (pauseTicks > 0) {
+            offset += 17F * Mth.sin((ageTicks + getId()) * 0.072F);
+        }
+        yHeadRot = Mth.rotLerp(0.22F, yHeadRotO, getYRot() + offset);
+        setXRot(Mth.lerp(0.18F, getXRot(), pitch));
     }
 
     private void tickWander(Vec3 camera, RandomSource rng) {
@@ -530,13 +581,19 @@ public final class DreamActor extends RemotePlayer {
     }
 
     private void stepYawTowardTarget(float maxStep) {
-        float nextYaw = this.getYRot() + Mth.clamp(Mth.wrapDegrees(this.targetYaw - this.getYRot()), -maxStep, maxStep);
+        float turn = Mth.wrapDegrees(targetYaw - getYRot());
+        float nextYaw = getYRot() + Mth.clamp(turn * 0.3F, -maxStep, maxStep);
         this.setYRot(nextYaw);
-        this.yBodyRot = nextYaw;
+        this.yBodyRot = Mth.rotLerp(0.48F, yBodyRot, nextYaw);
         this.yHeadRot = this.flawKind == FlawKind.TWISTED_NECK ? nextYaw + 180.0F : nextYaw;
     }
 
     private void applyPhysicsStep(float speed) {
+        if (behavior == RoleBehavior.WANDER || behavior == RoleBehavior.MESSENGER) {
+            float pace = 1F + 0.045F * Mth.sin((getId() + ageTicks) * 0.19F);
+            speed = Mth.lerp(speed > strideSpeed ? 0.25F : 0.42F, strideSpeed, speed * pace);
+            if (speed < 0.002F) speed = 0F;
+        }
         Vec3 direction = Vec3.directionFromRotation(0.0F, getYRot());
         if (speed > 0.0F && (!hasFloorAhead(direction.scale(speed)) || !hasFloorAhead(direction.scale(0.45D)))) {
             speed = 0.0F;
@@ -546,8 +603,11 @@ public final class DreamActor extends RemotePlayer {
         this.move(MoverType.SELF, new Vec3(direction.x * speed, vy, direction.z * speed));
         this.setDeltaMovement(0.0D, this.verticalCollision ? 0.0D : vy, 0.0D);
         float moved = (float) Math.hypot(this.getX() - this.xo, this.getZ() - this.zo);
-        this.walkAnimation.update(moved * 4.0F, 0.4F);
-        this.walkAnimation.setSpeed(Math.min(1.0F, moved * 6.5F));
+        strideSpeed = moved;
+        this.walkAnimation.update(Math.min(1F, moved * 4.6F), 0.35F);
+        if (onGround() && behavior != RoleBehavior.AFTERIMAGE && !isPhantomApparition()) {
+            steps.advance(this, moved, false, 0.075F);
+        }
     }
 
     // 只借用皮肤，不能把死者的旁观模式交给玩家渲染器，否则只显示头部。

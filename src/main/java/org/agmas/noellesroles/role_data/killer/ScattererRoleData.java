@@ -9,14 +9,11 @@ import io.wifi.starrailexpress.api.impl.SimpleRoleData;
 import io.wifi.starrailexpress.cca.SREAbilityPlayerComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREPlayerPsychoComponent;
-import io.wifi.starrailexpress.content.entity.PlayerBodyEntity;
-import io.wifi.starrailexpress.content.item.api.SREItemProperties.DoorCustomOpenItem;
 import io.wifi.starrailexpress.event.*;
 import io.wifi.starrailexpress.game.GameConstants.DeathReasons;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.index.TMMItems;
 import io.wifi.starrailexpress.morph.MorphApi;
-import io.wifi.starrailexpress.plush.PlushEquipmentIdentity;
 import io.wifi.starrailexpress.training.TrainingRules;
 import net.exmo.sre.meeting.MeetingManager;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -27,7 +24,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
@@ -94,7 +90,6 @@ public final class ScattererRoleData extends SimpleRoleData {
     private boolean morph, oldGravity;
     private UUID borrowedTarget;
     private final Map<UUID, String> unlocked = new LinkedHashMap<>();
-    private final Set<UUID> copiedBodies = new HashSet<>();
     private final PoseFrame[] history = new PoseFrame[ECHO_DELAY_TICKS + 1];
     private long echoEnds;
     private UUID echoModel;
@@ -220,7 +215,7 @@ public final class ScattererRoleData extends SimpleRoleData {
             if (data == null || !active(sp)) return true;
             if (data.shadow()) { data.shadowHit(sp); return false; }
             if (data.phase == Phase.COLLAPSED) return false;
-            if (data.phase == Phase.SCATTER || data.phase == Phase.REFORMING) { data.collapse(sp); return false; }
+            if (data.phase == Phase.SCATTER || data.phase == Phase.REFORMING) return !data.tryCollapse(sp);
             return true;
         });
         AfterShieldAllowPlayerDeathWithKiller.EVENT.register((victim, killer, reason) -> {
@@ -237,7 +232,7 @@ public final class ScattererRoleData extends SimpleRoleData {
             if (!(source.getEntity() instanceof Player attacker) || attacker == sp) return true;
             if (data.shadow()) { data.shadowHit(sp); return false; }
             if (data.phase == Phase.COLLAPSED) return false;
-            if (data.phase == Phase.SCATTER || data.phase == Phase.REFORMING) { data.collapse(sp); return false; }
+            if (data.phase == Phase.SCATTER || data.phase == Phase.REFORMING) return !data.tryCollapse(sp);
             if (amount < sp.getHealth() + sp.getAbsorptionAmount()) return true;
             boolean gun = source.getDirectEntity() != attacker && source.is(DamageTypeTags.IS_PROJECTILE);
             return data.allowFatal(sp, attacker, gun ? DeathReasons.ARROW : DeathReasons.GENERAL_ATTACK);
@@ -314,15 +309,12 @@ public final class ScattererRoleData extends SimpleRoleData {
                 || reason.equals(DeathReasons.GUN_SHOT) || reason.equals(DeathReasons.REVOLVER)
                 || reason.equals(DeathReasons.DERRINGER) || reason.equals(DeathReasons.SNIPER_RIFLE)
                 || reason.equals(DeathReasons.ZERO_ONE_FIVE) || reason.equals(DeathReasons.ARROW)) return true;
-        var purchase = purchases(p);
-        if (now(p) < purchase.nextCore) return true;
         for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
             ItemStack stack = p.getInventory().getItem(i);
             if (!stack.is(ModItems.SCATTER_CORE) || isCopy(stack)) continue;
+            if (!tryCollapse(p)) return true;
             stack.shrink(1);
             p.getInventory().setChanged();
-            purchase.nextCore = now(p) + coreCooldown(matchSize(p)) * 20L;
-            collapse(p);
             return false;
         }
         return true;
@@ -521,42 +513,7 @@ public final class ScattererRoleData extends SimpleRoleData {
             if (!morph) {
                 form = 0;
                 borrowedTarget = null;
-            } else {
-                copyFromBody(p, borrowedTarget);
             }
-        }
-    }
-
-    private void copyFromBody(ServerPlayer p, UUID target) {
-        for (var entity : p.serverLevel().getAllEntities()) {
-            if (!(entity instanceof PlayerBodyEntity body) || body.isRemoved() || !target.equals(body.getPlayerUuid())
-                    || copiedBodies.contains(body.getUUID())) continue;
-            var inv = body.getComponent().getCorpseInventory();
-            List<ItemStack> choices = new ArrayList<>();
-            for (int i = 0; i < inv.getContainerSize(); i++) {
-                ItemStack stack = inv.getItem(i);
-                String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
-                if (stack.isEmpty() || isCopy(stack) || stack.is(TMMItems.LETTER) || stack.is(TMMItems.NOTE)
-                        || stack.getItem() instanceof DoorCustomOpenItem || PlushEquipmentIdentity.isPlushItem(stack)
-                        || path.contains("key") || path.contains("fumo") || path.contains("letter")
-                        || stack.has(DataComponents.CONTAINER) || stack.has(DataComponents.BUNDLE_CONTENTS)) continue;
-                choices.add(stack);
-            }
-            if (choices.isEmpty()) return;
-            int selected = p.getInventory().selected;
-            int slot = p.getMainHandItem().isEmpty() ? selected : p.getInventory().getFreeSlot();
-            if (slot < 0) return;
-            ItemStack copy = choices.get(p.getRandom().nextInt(choices.size())).copyWithCount(1);
-            CustomData.update(DataComponents.CUSTOM_DATA, copy, tag -> tag.putBoolean(COPY, true));
-            p.getInventory().setItem(slot, copy);
-            if (slot != selected) {
-                ItemStack original = p.getInventory().getItem(selected);
-                p.getInventory().setItem(slot, original);
-                p.getInventory().setItem(selected, copy);
-            }
-            p.getInventory().setChanged();
-            copiedBodies.add(body.getUUID());
-            return;
         }
     }
 
@@ -623,7 +580,11 @@ public final class ScattererRoleData extends SimpleRoleData {
         sendSync(p, now(p));
     }
 
-    private void collapse(ServerPlayer p) {
+    private boolean tryCollapse(ServerPlayer p) {
+        Purchase purchase = purchases(p);
+        long tick = now(p);
+        if (tick < purchase.nextCore) return false;
+        purchase.nextCore = tick + coreCooldown(matchSize(p)) * 20L;
         corpseAnchor = null;
         if (moving()) {
             phase = Phase.COLLAPSED;
@@ -636,6 +597,7 @@ public final class ScattererRoleData extends SimpleRoleData {
         } else enter(p, Phase.COLLAPSED, 600);
         p.stopUsingItem();
         ScattererVisuals.send(p, 5, p.position(), 600);
+        return true;
     }
 
     private void resetCompletely(ServerPlayer p) {
@@ -906,8 +868,9 @@ public final class ScattererRoleData extends SimpleRoleData {
         broadcastResidentVisual(p, true);
         p.playSound(SoundEvents.AMETHYST_BLOCK_BREAK, .9F, .72F);
         if (!p.getCooldowns().isOnCooldown(TMMItems.KNIFE)) p.getCooldowns().addCooldown(TMMItems.KNIFE, 120);
+        AABB killBox = ScattererMotion.reformBox(point);
         ServerPlayer target = p.serverLevel().players().stream().filter(other -> enemy(p, other)
-                && other.getBoundingBox().intersects(new AABB(point.x - .58, point.y, point.z - .58, point.x + .58, point.y + 1.7, point.z + .58))
+                && other.getBoundingBox().intersects(killBox)
                 && visible(p, point.add(0, .5, 0), other.getBoundingBox().getCenter()))
                 .min(Comparator.comparingDouble(other -> other.distanceToSqr(point))).orElse(null);
         ScattererVisuals.send(p, 4, point, target != null ? 28 : 18, target != null ? 1 : 0);

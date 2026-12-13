@@ -39,6 +39,9 @@ import net.minecraft.world.item.ItemStack;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.harpymodloader.events.ModdedRoleRemoved;
 import org.agmas.noellesroles.commands.BroadcastCommand;
+import io.wifi.starrailexpress.game.GameUtils;
+import org.agmas.noellesroles.game.roles.neutral.pelican.PelicanManager;
+import pro.fazeclan.river.stupid_express.modifier.twin_children.TwinChildrenHandler;
 import org.agmas.noellesroles.component.DeathPenaltyComponent;
 import org.agmas.noellesroles.component.ModComponents;
 import org.agmas.noellesroles.content.item.*;
@@ -239,7 +242,37 @@ public class NRInteractionEvents {
 
     // --- 聊天事件 ---
 
+    private static boolean radioEnabled(ServerPlayer player) {
+        return RadioItem.RADIO_GROUP.contains(player.getUUID())
+                && org.agmas.noellesroles.utils.MCItemsUtils.hasItem(player, ModItems.RADIO);
+    }
+
+    private static void broadcastLinkedChat(ServerPlayer sender, String text) {
+        var game = SREGameWorldComponent.KEY.get(sender.level());
+        if (!game.isRunning() || !GameUtils.isPlayerAliveAndSurvival(sender)
+                || PelicanManager.isExcludedFromOtherRoleChannels(sender, game)) return;
+        ServerPlayer twin = TwinChildrenHandler.getPartner(sender);
+        boolean radio = radioEnabled(sender);
+        if (twin == null && !radio) return;
+
+        // 同时是双生搭档和频道成员时只显示一次。
+        for (ServerPlayer receiver : sender.serverLevel().players()) {
+            if (receiver == sender || (receiver != twin && !(radio && radioEnabled(receiver)))) continue;
+            if (!GameUtils.isPlayerAliveAndSurvival(receiver)
+                    || PelicanManager.isExcludedFromOtherRoleChannels(receiver, game)) continue;
+            String channel = receiver == twin ? "announcement.star.modifier.stupid_express.twin_children"
+                    : "item.noellesroles.radio";
+            BroadcastCommand.BroadcastMessage(receiver, Component.literal("[")
+                    .append(Component.translatable(channel)).append("] ")
+                    .withStyle(receiver == twin ? ChatFormatting.AQUA : ChatFormatting.GREEN)
+                    .append(sender.getDisplayName()).append(Component.literal(": " + text).withStyle(ChatFormatting.WHITE)));
+        }
+    }
+
     private static void registerChatEvents() {
+        // 只转发已通过禁言和特殊频道检查的普通聊天。
+        ServerMessageEvents.CHAT_MESSAGE.register((message, sender, bound) ->
+                broadcastLinkedChat(sender, message.signedContent()));
         // 分裂人格聊天广播
         ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((message, serverPlayer, bound) -> {
             if (serverPlayer.hasEffect(ModEffects.CHAT_BAN)) return false;

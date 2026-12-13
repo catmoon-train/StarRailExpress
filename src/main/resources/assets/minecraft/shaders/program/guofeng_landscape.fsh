@@ -17,7 +17,7 @@ float hash21(vec2 p) {
     return fract(p.x * p.y);
 }
 
-float noise2(vec2 p) {
+float sreNoise2D(vec2 p) {
     vec2 i = floor(p);
     vec2 f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
@@ -101,7 +101,7 @@ void main() {
     bool isSky = centerDepth >= 0.9992;
 
     // 1. 细腻古绢熟宣纹理
-    float silkGrain = noise2(fragPx * 0.30) * 0.6 + noise2(fragPx * 0.85) * 0.4;
+    float silkGrain = sreNoise2D(fragPx * 0.30) * 0.6 + sreNoise2D(fragPx * 0.85) * 0.4;
     vec3 warmSilk = vec3(0.955, 0.922, 0.838) * (0.985 + 0.024 * silkGrain);
 
     // 2. 极轻保边柔化（告别重影模糊）
@@ -143,7 +143,7 @@ void main() {
 
     // 5. 基于真实景深的远山青黛云岚（不遮挡近景与室内）
     if (HandPass < 0.5) {
-        float drift = noise2(vec2(texCoord.x * 3.5 - Time * 0.02, texCoord.y * 4.0 + 1.3));
+        float drift = sreNoise2D(vec2(texCoord.x * 3.5 - Time * 0.02, texCoord.y * 4.0 + 1.3));
         vec3 mountainMist = mix(vec3(0.68, 0.80, 0.78), warmSilk, 0.55);
         float mistDepth = isSky ? 0.22 : smoothstep(26.0, 64.0, dist) * 0.44;
         painted = mix(painted, mountainMist, mistDepth * (0.55 + 0.45 * drift));
