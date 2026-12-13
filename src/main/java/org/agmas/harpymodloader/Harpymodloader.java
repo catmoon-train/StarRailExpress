@@ -31,6 +31,7 @@ import org.agmas.harpymodloader.commands.*;
 import org.agmas.harpymodloader.commands.argument.ModifierArgumentType;
 import org.agmas.harpymodloader.commands.argument.RoleArgumentType;
 import org.agmas.harpymodloader.modded_murder.ModdedWeights;
+import org.agmas.harpymodloader.modded_murder.ForcedRolePlanner;
 import org.agmas.harpymodloader.modded_murder.PlayerRoleWeightManager;
 import org.agmas.harpymodloader.modifiers.HMLModifiers;
 import org.agmas.harpymodloader.modifiers.SREModifier;
@@ -76,6 +77,16 @@ public class Harpymodloader {
     public static HashSet<ResourceLocation> MAP_FORCED_ROLES = new HashSet<>();
 
     public static HashMap<UUID, SRERole> FORCED_MODDED_ROLE = new HashMap<>();
+
+    /**
+     * 强制职业的安全模式标记：{@code true} 表示该强制职业需要满足「地图条件 / 领袖条件」
+     * 才会生效，否则整条强制职业作废（玩家按正常流程分配）。
+     *
+     * <p>默认（{@code false}）即 unsafe：管理员点名要的职业一定会出现，不做任何前置校验。
+     *
+     * @see ForcedRolePlanner
+     */
+    public static HashMap<UUID, Boolean> FORCED_MODDED_ROLE_SAFE = new HashMap<>();
 
     public static HashMap<UUID, List<SREModifier>> FORCED_MODDED_MODIFIER = new HashMap<>();
 
@@ -144,9 +155,37 @@ public class Harpymodloader {
 
     public static void clearForcedRoles(Player player) {
         FORCED_MODDED_ROLE.remove(player.getUUID());
+        FORCED_MODDED_ROLE_SAFE.remove(player.getUUID());
     }
+
     public static void addToForcedRoles(SRERole role, Player player) {
+        addToForcedRoles(role, player, false);
+    }
+
+    /**
+     * 登记强制职业。
+     *
+     * @param safe true = safe 模式（地图条件 / 领袖条件不满足时该强制职业不生效）；
+     *             false = unsafe 模式（默认，强制职业一定生效）
+     */
+    public static void addToForcedRoles(SRERole role, Player player, boolean safe) {
         FORCED_MODDED_ROLE.put(player.getUUID(), role);
+        if (safe) {
+            FORCED_MODDED_ROLE_SAFE.put(player.getUUID(), Boolean.TRUE);
+        } else {
+            FORCED_MODDED_ROLE_SAFE.remove(player.getUUID());
+        }
+    }
+
+    /** 该玩家的强制职业是否为 safe 模式。默认 false（unsafe）。 */
+    public static boolean isForcedRoleSafe(UUID playerId) {
+        return Boolean.TRUE.equals(FORCED_MODDED_ROLE_SAFE.get(playerId));
+    }
+
+    /** 清空本局所有强制职业（含 safe 标记）。 */
+    public static void clearAllForcedRoles() {
+        FORCED_MODDED_ROLE.clear();
+        FORCED_MODDED_ROLE_SAFE.clear();
     }
 
     public static void setModifierMaximum(SREModifier modifier, Integer max) {

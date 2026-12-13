@@ -411,7 +411,7 @@ public class SREEvilWarGameMode extends WTLooseEndsGameMode {
             } else
                 gameWorldComponent.addRole(playersWithoutForcedRoles.get(i), TMMRoles.KILLER);
         }
-        Harpymodloader.FORCED_MODDED_ROLE.clear();
+        Harpymodloader.clearAllForcedRoles();
     }
 
     /** 为邪恶战争特定职业添加特有物品 */

@@ -108,7 +108,7 @@ public class SRECustomRoleGameMode extends SREMurderGameMode {
             assignModifiersForRound(serverWorld, gameWorldComponent, players);
             Harpymodloader.FORCED_MODDED_MODIFIER.clear();
         }
-        Harpymodloader.FORCED_MODDED_ROLE.clear();
+        Harpymodloader.clearAllForcedRoles();
     }
 
     /**
