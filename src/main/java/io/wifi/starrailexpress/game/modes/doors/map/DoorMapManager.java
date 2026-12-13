@@ -10,6 +10,7 @@ import io.wifi.starrailexpress.content.block.ToggleableFacingLightBlock;
 import io.wifi.starrailexpress.content.block_entity.BeveragePlateBlockEntity;
 import io.wifi.starrailexpress.content.block_entity.SmallDoorBlockEntity;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.game.modes.doors.DoorBlindnessController;
 import io.wifi.starrailexpress.game.modes.doors.DoorCombatManager;
 import io.wifi.starrailexpress.game.modes.doors.DoorScalingProfile;
 import io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode;
@@ -587,7 +588,7 @@ public final class DoorMapManager {
             UUID uuid = player.getUUID();
             if (!GameUtils.isPlayerAliveAndSurvival(player) || DoorKillerRoles.isDoorKiller(game.getRole(player))) {
                 voidWarningTicks.remove(uuid);
-                player.removeEffect(MobEffects.DARKNESS);
+                DoorBlindnessController.removeBlindEffects(player);
                 continue;
             }
             int pDoor = resolvePlayerRoomNumber(player);
@@ -596,13 +597,13 @@ public final class DoorMapManager {
                 if (startedAt == null) {
                     voidWarningTicks.put(uuid, now);
                     // 落后警告：黑暗效果必须可见（粒子 + HUD 图标），否则玩家只看到黑屏却不知原因
-                    player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, graceTicks + 15, 0, false, true, true));
+                    DoorBlindnessController.applyBlindness(player, graceTicks + 15, false);
                     player.playNotifySound(SoundEvents.WARDEN_SONIC_BOOM, SoundSource.HOSTILE, 0.7F, 0.65F);
                     mode.sendVoidAlert(player);
                 } else if (now - startedAt >= graceTicks) {
                     voidWarningTicks.remove(uuid);
                     // 惩罚已结算：立刻解除黑暗，禁止残留黑屏
-                    player.removeEffect(MobEffects.DARKNESS);
+                    DoorBlindnessController.removeBlindEffects(player);
                     int targetRoomNum = Math.max(0, highestOpenedDoor - 1);
                     DoorRoomInstance targetRoom = activeRooms.get(targetRoomNum);
                     if (targetRoom != null) {
@@ -621,7 +622,7 @@ public final class DoorMapManager {
             } else {
                 // 追平进度：立刻解除黑暗，禁止残留黑屏
                 voidWarningTicks.remove(uuid);
-                player.removeEffect(MobEffects.DARKNESS);
+                DoorBlindnessController.removeBlindEffects(player);
             }
         }
     }
@@ -988,7 +989,7 @@ public final class DoorMapManager {
         voidWarningTicks.clear();
         // 回合结束清除残留黑暗，避免下一局开局仍然黑屏
         for (ServerPlayer player : level.players()) {
-            player.removeEffect(MobEffects.DARKNESS);
+            DoorBlindnessController.removeBlindEffects(player);
         }
         elevatorUnlocked = false;
         elevatorGroupStayTicks = 0;

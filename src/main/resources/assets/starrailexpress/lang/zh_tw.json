@@ -5689,6 +5689,7 @@
   "message.sre.door_mode.subskill.seek": "✦ 暗影飛撲！身後已留下幽匿泥沼！",
   "message.sre.door_mode.subskill.figure": "✦ 回聲定位怒吼！感知並標記了 %s 名發出聲響的獵物！",
   "message.sre.door_mode.figure_crouch_dodged": "你屏息蹲伏靜止，成功躲過了盲聽巨獸的聲呐感知！",
+  "message.sre.door_mode.blind_resisted": "✦ 視野保護中，本次致盲被抵消（你還有 10 秒看清場景）",
   "message.sre.door_mode.subskill.screech": "Psst... 鬼影連跳！已瞬移附身至 %s 背後！",
   "message.sre.door_mode.subskill.eyes": "✦ 視界閃現！已瞬移切入前方走廊視野！",
   "message.sre.door_mode.subskill.dupe": "✦ 幻影移形！已與擬態分身瞬間互換位置！",

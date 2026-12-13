@@ -126,6 +126,7 @@
     "client.MinecraftProfileAccessor",
     "client.StationSkyMixin",
     "client.FlashlightLightEngineMixin",
+    "client.FogRendererMobEffectFogFunctionMixin",
     "client.TrueDarknessLightmapTextureManagerMixin",
     "client.hakoniwa.HakoniwaEntityCullMixin",
     "client.hakoniwa.HakoniwaRenderChunkRegionMixin",

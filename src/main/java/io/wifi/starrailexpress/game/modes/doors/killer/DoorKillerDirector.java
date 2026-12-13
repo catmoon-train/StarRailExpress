@@ -4,6 +4,7 @@ import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREPlayerMoodComponent;
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.game.modes.doors.DoorBlindnessController;
 import io.wifi.starrailexpress.game.modes.doors.DoorCombatManager;
 import io.wifi.starrailexpress.game.modes.doors.DoorSanityHandler;
 import io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode;
@@ -106,7 +107,7 @@ public final class DoorKillerDirector {
             if (killer == null) {
                 continue;
             }
-            killer.removeEffect(MobEffects.BLINDNESS);
+            DoorBlindnessController.clearBlindness(killer);
             killer.removeEffect(MobEffects.INVISIBILITY);
             killer.removeEffect(MobEffects.GLOWING);
             killer.removeEffect(MobEffects.MOVEMENT_SPEED);
@@ -251,7 +252,7 @@ public final class DoorKillerDirector {
         KillerSession s = sessions.get(killer.getUUID());
         if (s == null || s.dead) return;
         killer.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 9, false, true, true));
-        killer.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 80, 0, false, true, false));
+        DoorBlindnessController.applyBlindness(killer, 80);
         SREDoorGameMode mode = SREGameWorldComponent.KEY.get(level).getGameMode() instanceof SREDoorGameMode dm ? dm : null;
         if (mode != null && victim != null) {
             mode.sendClientAlert(victim, DoorStateS2CPayload.ALERT_CRUCIFIX_BANISH, 45);
@@ -311,7 +312,7 @@ public final class DoorKillerDirector {
             Vec3 toK = k.getEyePosition().subtract(eye).normalize();
             if (look.dot(toK) >= 0.65 && hasLineOfSight(level, holder, k)) {
                 k.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 34, 3, false, true, true));
-                k.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 34, 0, false, true, false));
+                DoorBlindnessController.applyBlindness(k, 34);
                 level.sendParticles(ParticleTypes.FLASH, k.getX(), k.getY() + 1.2, k.getZ(), 1, 0, 0, 0, 0);
                 k.displayClientMessage(Component.translatable("message.sre.door_mode.flashlight_glared_killer")
                         .withStyle(ChatFormatting.YELLOW), true);
@@ -657,7 +658,7 @@ public final class DoorKillerDirector {
                 for (ServerPlayer p : level.players()) {
                     if (GameUtils.isPlayerAliveAndSurvival(p) && !isKiller(level, p)
                             && map.resolvePlayerRoomNumber(p) == roomNum) {
-                        p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 100, 0, false, false, false));
+                        DoorBlindnessController.applyBlindness(p, 100);
                     }
                 }
                 level.playSound(null, killer.blockPosition(), SoundEvents.BELL_RESONATE, SoundSource.HOSTILE, 1.2F, 0.6F);
@@ -717,7 +718,8 @@ public final class DoorKillerDirector {
                 level.playSound(null, killer.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.3F, 0.85F);
             }
             case FIGURE -> {
-                killer.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, s.type.manifestDurationTicks, 0, false, false, false));
+                // 盲眼巨颅：致盲最多 6 秒，之后留出可见窗口，避免整个实体态全程黑屏
+                DoorBlindnessController.applyBlindness(killer, s.type.manifestDurationTicks);
                 killer.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, s.type.manifestDurationTicks, 1, false, false, true));
                 level.playSound(null, killer.blockPosition(), SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 1.5F, 0.7F);
             }
@@ -761,7 +763,8 @@ public final class DoorKillerDirector {
         avatarRig.destroyRig(level, killer.getUUID());
         clearDecoys(level, s);
         killer.removeEffect(MobEffects.GLOWING);
-        killer.removeEffect(MobEffects.BLINDNESS);
+        // 提前结束致盲，让玩家立刻看清场景（可见窗口计时保持不变）
+        DoorBlindnessController.removeBlindEffects(killer);
         killer.removeEffect(MobEffects.MOVEMENT_SPEED);
         killer.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
         killer.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 60, 0, true, false, false));

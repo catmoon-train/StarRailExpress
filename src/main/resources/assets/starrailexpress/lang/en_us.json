@@ -5559,6 +5559,7 @@
   "message.sre.door_mode.subskill.seek": "✦ Shadow Lunge! Left a mire hazard behind!",
   "message.sre.door_mode.subskill.figure": "✦ Echolocation Roar! Highlighted %s noisy survivor(s)!",
   "message.sre.door_mode.figure_crouch_dodged": "You crouched still and evaded Figure's echolocation!",
+  "message.sre.door_mode.blind_resisted": "✦ Sight protection active - this blind was negated (10s to see the scene)",
   "message.sre.door_mode.subskill.screech": "Psst... Chain Leap behind %s!",
   "message.sre.door_mode.screech_repelled": "Repelled Screech! (+8%% Courage SAN, +10 Gold)",
   "message.sre.door_mode.subskill.eyes": "✦ Sightline Blink! Teleported into the corridor ahead!",
