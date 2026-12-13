@@ -682,7 +682,8 @@ public final class MapPackageRepository {
         for (int i = 0; i < list.size(); i++) {
             MapConfig.MapEntry existing = list.get(i);
             if (existing != null && manifest.id.equals(existing.id)) {
-                list.set(i, mergeVoteEntry(existing, incoming));
+                // 只让地图包覆盖它确实给出了有效值的字段，管理员手写的内容保持不变。
+                existing.mergeFrom(incoming);
                 replaced = true;
                 break;
             }
@@ -693,49 +694,6 @@ public final class MapPackageRepository {
         config.saveConfig(server);
         MapIntroData.invalidate();
         SyncMapConfigPayload.sendToAllPlayers();
-    }
-
-    /**
-     * 把地图包携带的投票元数据合并进 {@code train_vote_maps.json} 里已有的条目。
-     *
-     * <p>原则：<b>只让地图包覆盖它确实给出了有效值的字段</b>，其余字段
-     * （抽取概率、是否可选、修复模式配置等）保持管理员在 JSON 里手写的值不变。
-     * 否则每同步一次地图包，配置里的展示名/描述/颜色/修复配置就会被清空或降级。
-     */
-    private static MapConfig.MapEntry mergeVoteEntry(MapConfig.MapEntry existing, MapConfig.MapEntry incoming) {
-        if (existing == null) {
-            return incoming;
-        }
-        if (incoming == null) {
-            return existing;
-        }
-        if (incoming.displayName != null && !incoming.displayName.isBlank()
-                && !incoming.displayName.equals(existing.id)) {
-            existing.displayName = incoming.displayName;
-        }
-        if (incoming.description != null && !incoming.description.isBlank()) {
-            existing.description = incoming.description;
-        }
-        if (incoming.color != null && !incoming.color.isBlank()
-                && !"0xFFFFFFFF".equalsIgnoreCase(incoming.color)) {
-            existing.color = incoming.color;
-            // parsedColor 是运行时缓存，换色后必须失效，否则 UI 仍显示旧颜色。
-            existing.parsedColor = 0;
-        }
-        if (incoming.minCount >= 0) {
-            existing.minCount = incoming.minCount;
-        }
-        if (incoming.maxCount >= 0) {
-            existing.maxCount = incoming.maxCount;
-        }
-        if (incoming.gameModes != null && !incoming.gameModes.isEmpty()) {
-            existing.gameModes = incoming.gameModes;
-        }
-        if (incoming.repair != null) {
-            existing.repair = incoming.repair;
-        }
-        // 概率与 canSelect 只由 train_vote_maps.json 维护，地图包同步不覆盖管理员的设置。
-        return existing;
     }
 
     // ======================== Internal Helpers ========================
