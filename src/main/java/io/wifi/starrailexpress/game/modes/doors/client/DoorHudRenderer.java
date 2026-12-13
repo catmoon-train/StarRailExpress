@@ -103,7 +103,7 @@ public final class DoorHudRenderer {
 <<<<<<< Updated upstream
         // 顶部 DOORS 门牌进度（带推门金色点亮动效）与灵核计数器
         boolean doorPulse = (nowMs - doorAdvanceAnimMs) < 900L;
-        String prefix = doorPulse ? "✦ 诡门推进: " : "诡门进度: ";
+        String prefix = doorPulse ? SreI18n.tr("sre.auto.d53f46f19169") : SreI18n.tr("sre.auto.23e2e8b4f5e2");
         String progressStr = String.format("%s%04d / 0100", prefix, currentHighestDoor);
         Component progressComp = Component.literal(progressStr)
                 .withStyle(doorPulse ? ChatFormatting.GREEN : ChatFormatting.GOLD, ChatFormatting.BOLD);

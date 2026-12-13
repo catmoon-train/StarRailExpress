@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.client.gui.crosshair;
+import io.wifi.utils.SreI18n;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -10,7 +11,7 @@ public final class CrosshairConfigData {
     public static final int PROFILE_COUNT = 8;
     public static final int CURRENT_SCHEMA_VERSION = 2;
     private static final String[] LEGACY_TEMPLATE_NAMES = {
-            "星轨准心", "战术十字", "圆环微点", "狙击分划", "菱形刻度", "趣味猫爪"
+            SreI18n.tr("sre.auto.b1d15ccc956b"), SreI18n.tr("sre.auto.cacb290af084"), SreI18n.tr("sre.auto.6616a4803a55"), SreI18n.tr("sre.auto.9237216589f1"), SreI18n.tr("sre.auto.cba8319fb673"), SreI18n.tr("sre.auto.b67ba2edd866")
     };
 
     public enum CrosshairMode {

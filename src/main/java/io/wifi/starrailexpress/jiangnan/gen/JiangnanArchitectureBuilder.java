@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.jiangnan.gen;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.api.AreasSettingUtils;
 import io.wifi.starrailexpress.api.AreasSettings;
@@ -154,8 +155,8 @@ public final class JiangnanArchitectureBuilder {
         m.updatedAtEpochMs = System.currentTimeMillis();
         m.author = "StarRailExpress Procedural";
 
-        m.vote.displayName = "江南小镇 · 烟雨水墨";
-        m.vote.description = "烟雨入江南，山水如墨染。双河十字水巷、四坊三十二厢房、乌篷摇橹、古钟议事与地下暗渠，专为 32 人社交推理打造。";
+        m.vote.displayName = SreI18n.tr("sre.auto.c4179348cd15");
+        m.vote.description = SreI18n.tr("sre.auto.211548528827");
         m.vote.color = "0xFF6EC6A8";
         m.vote.minCount = 6;
         m.vote.maxCount = 36;

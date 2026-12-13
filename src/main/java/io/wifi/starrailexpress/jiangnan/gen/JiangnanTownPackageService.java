@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.jiangnan.gen;
+import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.mapsystem.MapAsyncExecutor;
@@ -49,7 +50,7 @@ public final class JiangnanTownPackageService {
             JiangnanTownValidator.ValidationReport report = JiangnanTownValidator.validate(plan);
             if (!report.valid()) {
                 return MapPackageRepository.OperationResult.fail(MAP_ID,
-                        "拓扑自检失败: " + String.join("; ", report.errors()));
+                        SreI18n.tr("sre.auto.af8bbef1c2e7") + String.join("; ", report.errors()));
             }
             MapPackageCodec.MapPackage pkg = JiangnanArchitectureBuilder.compile(plan, registryAccess);
             return MapPackageRepository.savePackageAsync(server, pkg.manifest(), pkg.blocks(), overwrite, true, true).join();
@@ -58,13 +59,13 @@ public final class JiangnanTownPackageService {
 
     public static int executeGenerateCommand(CommandSourceStack source, long seed, @Nullable BlockPos origin) {
         ServerLevel level = source.getLevel();
-        source.sendSuccess(() -> Component.literal("正在生成江南小镇 (seed=" + seed + ") ...").withStyle(ChatFormatting.AQUA), false);
+        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.967020d3c9f0") + seed + ") ...").withStyle(ChatFormatting.AQUA), false);
         generateAndSaveAsync(source.getServer(), seed, true).whenComplete((res, err) -> source.getServer().execute(() -> {
             if (err != null || !res.success()) {
                 source.sendFailure(Component.literal(err != null ? err.getMessage() : res.message()));
                 return;
             }
-            source.sendSuccess(() -> Component.literal("江南小镇已打包入库: " + res.message()).withStyle(ChatFormatting.GREEN), true);
+            source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.cc308280ef86") + res.message()).withStyle(ChatFormatting.GREEN), true);
             if (origin != null) {
                 MapPackageLoader.loadMapAsync(level, MAP_ID, origin, true, true).whenComplete((loadRes, loadErr) ->
                         source.getServer().execute(() -> {

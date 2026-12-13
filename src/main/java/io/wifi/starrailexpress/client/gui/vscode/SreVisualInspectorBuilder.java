@@ -671,11 +671,11 @@ public final class SreVisualInspectorBuilder {
                     boolean val = br.get().getAsBoolean();
                     int bx = x + contentW - 58;
                     g.fill(bx, curY + 2, bx + 54, curY + rh - 2, val ? 0xFF2E6B3E : 0xFF3C3C3C);
-                    g.drawCenteredString(font, val ? "开启" : "关闭", bx + 27, curY + 6, 0xFFFFFFFF);
+                    g.drawCenteredString(font, val ? SreI18n.tr("sre.auto.cc42dd3170fd") : SreI18n.tr("sre.auto.b15d91274e9f"), bx + 27, curY + 6, 0xFFFFFFFF);
                 } else if (row instanceof TriBoolRow tb) {
                     drawLabelAndBox(g, tb.label(), curY, contentW);
                     Boolean val = tb.get().get();
-                    String txt = val == null ? "默认" : (val ? "开启" : "关闭");
+                    String txt = val == null ? SreI18n.tr("sre.auto.18c63459a2c0") : (val ? SreI18n.tr("sre.auto.cc42dd3170fd") : SreI18n.tr("sre.auto.b15d91274e9f"));
                     int bg = val == null ? 0xFF3C3C3C : (val ? 0xFF2E6B3E : 0xFF7A2D2D);
                     int bx = x + contentW - 64;
                     g.fill(bx, curY + 2, bx + 60, curY + rh - 2, bg);

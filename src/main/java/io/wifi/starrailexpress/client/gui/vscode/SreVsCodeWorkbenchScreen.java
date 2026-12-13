@@ -1,4 +1,5 @@
 package io.wifi.starrailexpress.client.gui.vscode;
+import io.wifi.utils.SreI18n;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -68,7 +69,7 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
     private String externalBackingCmdLabel = "";
 
     private final List<UiBtn> frameButtons = new ArrayList<>();
-    private String statusText = "就绪";
+    private String statusText = SreI18n.tr("sre.auto.c0d2181d579c");
     private boolean statusError = false;
     private boolean dirty = false;
 
@@ -102,10 +103,10 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
 
         sidebarFilterBox = new EditBox(this.font, ACTIVITY_W + 6, TITLE_H + 22, SIDEBAR_W - 12, 16, Component.literal("Filter"));
         sidebarFilterBox.setMaxLength(128);
-        sidebarFilterBox.setHint(Component.literal("搜索 ID / 名称..."));
+        sidebarFilterBox.setHint(Component.literal(SreI18n.tr("sre.auto.54946072508b")));
         inspectorSearchBox = new EditBox(this.font, 0, 0, 200, 16, Component.literal("Search Props"));
         inspectorSearchBox.setMaxLength(128);
-        inspectorSearchBox.setHint(Component.literal("搜索属性 (如: 金币 / 技能 / 护盾)..."));
+        inspectorSearchBox.setHint(Component.literal(SreI18n.tr("sre.auto.c9def52dde1b")));
         inspectorSearchBox.setResponder(q -> inspector.setSearchQuery(q));
 
         inspectorInlineBox = new EditBox(this.font, 0, 0, 140, 18, Component.literal("Edit"));
@@ -178,7 +179,7 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
         selectedRoleIdx = roles.isEmpty() ? -1 : 0;
         dirty = false;
         bindSelection();
-        setStatus("已加载 " + items.size() + " 个物品、" + roles.size() + " 个职业", false);
+        setStatus(SreI18n.tr("sre.auto.fff23a7513af") + items.size() + SreI18n.tr("sre.auto.abcec44c4626") + roles.size() + SreI18n.tr("sre.auto.3463aeb9c763"), false);
     }
 
     private CustomItemData currentItem() {
@@ -571,21 +572,21 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
     private void renderTitleBar(GuiGraphics g, int mouseX, int mouseY) {
         g.fill(0, 0, width, TITLE_H, 0xFF3C3C3C);
         g.fill(0, TITLE_H - 1, width, TITLE_H, 0xFF454545);
-        String conn = Minecraft.getInstance().getSingleplayerServer() != null ? "[本地存档]" : "[远程 OP]";
+        String conn = Minecraft.getInstance().getSingleplayerServer() != null ? SreI18n.tr("sre.auto.8478ffc24f5a") : SreI18n.tr("sre.auto.edcc1d2ef0e9");
         String idLbl = domain == Domain.ITEM
-                ? (currentItem() != null ? currentItem().id : "(无)")
-                : (currentRole() != null ? currentRole().englishId : "(无)");
-        String title = "SRE 工作台 " + conn + " > " + (domain == Domain.ITEM ? "物品" : "职业") + ": " + idLbl;
+                ? (currentItem() != null ? currentItem().id : SreI18n.tr("sre.auto.64ace489c3c0"))
+                : (currentRole() != null ? currentRole().englishId : SreI18n.tr("sre.auto.64ace489c3c0"));
+        String title = SreI18n.tr("sre.auto.68be498453b9") + conn + " > " + (domain == Domain.ITEM ? SreI18n.tr("sre.auto.1a96c7061fe4") : SreI18n.tr("sre.auto.7379c919057d")) + ": " + idLbl;
 
         int rx = width - 6;
-        rx = addRightBtn(g, rx, 3, dirty ? "保存并同步*" : "保存并同步", dirty ? 0xFF007ACC : 0xFF2E6B3E, false,
+        rx = addRightBtn(g, rx, 3, dirty ? SreI18n.tr("sre.auto.0e1c50c78afe") : SreI18n.tr("sre.auto.09047250dc76"), dirty ? 0xFF007ACC : 0xFF2E6B3E, false,
                 mouseX, mouseY, this::saveAllToServer);
-        rx = addRightBtn(g, rx, 3, "重新加载", 0xFF3C3C3C, false, mouseX, mouseY, this::loadFromLiveSource);
+        rx = addRightBtn(g, rx, 3, SreI18n.tr("sre.auto.64ca9bab920a"), 0xFF3C3C3C, false, mouseX, mouseY, this::loadFromLiveSource);
         if (viewMode == ViewMode.JSON || viewMode == ViewMode.SPLIT) {
-            rx = addRightBtn(g, rx, 3, "格式化 JSON", 0xFF3C3C3C, false, mouseX, mouseY, () -> codePane.formatJson(true));
-            rx = addRightBtn(g, rx, 3, "应用 JSON", 0xFF0E639C, false, mouseX, mouseY, () -> {
+            rx = addRightBtn(g, rx, 3, SreI18n.tr("sre.auto.9c5b4afa0e64"), 0xFF3C3C3C, false, mouseX, mouseY, () -> codePane.formatJson(true));
+            rx = addRightBtn(g, rx, 3, SreI18n.tr("sre.auto.5ecb90ee5b98"), 0xFF0E639C, false, mouseX, mouseY, () -> {
                 if (applyJsonPaneToModel()) {
-                    setStatus("已将 JSON 应用到属性面板", false);
+                    setStatus(SreI18n.tr("sre.auto.90828bb01ede"), false);
                 }
             });
         }
@@ -598,7 +599,7 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
         g.fill(0, top, ACTIVITY_W, bot, 0xFF333333);
         g.fill(ACTIVITY_W - 1, top, ACTIVITY_W, bot, 0xFF454545);
 
-        addBtn(g, 2, top + 6, ACTIVITY_W - 4, 24, "物品",
+        addBtn(g, 2, top + 6, ACTIVITY_W - 4, 24, SreI18n.tr("sre.auto.1a96c7061fe4"),
                 domain == Domain.ITEM ? 0xFF252526 : 0xFF333333, domain == Domain.ITEM, mouseX, mouseY, () -> {
                     inspector.commitActiveEdit();
                     if (viewMode == ViewMode.STORY) {
@@ -609,7 +610,7 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
                     externalBackingCmdList = null;
                     bindSelection();
                 });
-        addBtn(g, 2, top + 34, ACTIVITY_W - 4, 24, "职业",
+        addBtn(g, 2, top + 34, ACTIVITY_W - 4, 24, SreI18n.tr("sre.auto.7379c919057d"),
                 domain == Domain.ROLE ? 0xFF252526 : 0xFF333333, domain == Domain.ROLE, mouseX, mouseY, () -> {
                     inspector.commitActiveEdit();
                     domain = Domain.ROLE;
@@ -617,7 +618,7 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
                     bindSelection();
                 });
         if (hasFunctionEditer()) {
-            addBtn(g, 2, bot - 30, ACTIVITY_W - 4, 24, "数据包", 0xFF0E639C, false, mouseX, mouseY, () -> {
+            addBtn(g, 2, bot - 30, ACTIVITY_W - 4, 24, SreI18n.tr("sre.auto.1d5e0d0cfa28"), 0xFF0E639C, false, mouseX, mouseY, () -> {
                 Object fn = FabricLoader.getInstance().getObjectShare().get("function_editer:open_editor");
                 if (fn instanceof Runnable r) r.run();
             });
@@ -630,7 +631,7 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
         int bot = height - STATUS_H;
         g.fill(sx, top, sx + SIDEBAR_W, bot, 0xFF252526);
         g.fill(sx + SIDEBAR_W - 1, top, sx + SIDEBAR_W, bot, 0xFF454545);
-        g.drawString(font, domain == Domain.ITEM ? "自定义物品列表" : "自定义职业列表", sx + 8, top + 6, 0xFF858585, false);
+        g.drawString(font, domain == Domain.ITEM ? SreI18n.tr("sre.auto.c0a5989a1cd0") : SreI18n.tr("sre.auto.8fe063c1c43f"), sx + 8, top + 6, 0xFF858585, false);
         sidebarFilterBox.setX(sx + 6);
         sidebarFilterBox.setY(top + 22);
         sidebarFilterBox.setWidth(SIDEBAR_W - 12);
@@ -638,9 +639,9 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
 
         int tbY = top + 42;
         int bx = sx + 6;
-        bx = addBtn(g, bx, tbY, 44, 16, "+新建", 0xFF007ACC, false, mouseX, mouseY, this::createNewEntry) + 3;
-        bx = addBtn(g, bx, tbY, 42, 16, "复制", 0xFF3C3C3C, false, mouseX, mouseY, this::duplicateEntry) + 3;
-        addBtn(g, bx, tbY, 42, 16, "删除", 0xFF7A2D2D, false, mouseX, mouseY, this::deleteEntry);
+        bx = addBtn(g, bx, tbY, 44, 16, SreI18n.tr("sre.auto.4818f00cd1ad"), 0xFF007ACC, false, mouseX, mouseY, this::createNewEntry) + 3;
+        bx = addBtn(g, bx, tbY, 42, 16, SreI18n.tr("sre.auto.79d3abe929f6"), 0xFF3C3C3C, false, mouseX, mouseY, this::duplicateEntry) + 3;
+        addBtn(g, bx, tbY, 42, 16, SreI18n.tr("sre.auto.2f4aaddde33c"), 0xFF7A2D2D, false, mouseX, mouseY, this::deleteEntry);
 
         int ly = tbY + 20;
         String filter = sidebarFilterBox.getValue().trim().toLowerCase(Locale.ROOT);
@@ -691,18 +692,18 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
         g.fill(ex, top, ex + ew, top + MODE_TAB_H, 0xFF252526);
         g.fill(ex, top + MODE_TAB_H - 1, ex + ew, top + MODE_TAB_H, 0xFF454545);
         int tx = ex + 6;
-        tx = addModeTab(g, tx, top + 2, "属性表单", ViewMode.INSPECTOR, mouseX, mouseY) + 4;
-        tx = addModeTab(g, tx, top + 2, "分栏编辑", ViewMode.SPLIT, mouseX, mouseY) + 4;
-        tx = addModeTab(g, tx, top + 2, "JSON 源码", ViewMode.JSON, mouseX, mouseY) + 4;
+        tx = addModeTab(g, tx, top + 2, SreI18n.tr("sre.auto.3bed6d80558d"), ViewMode.INSPECTOR, mouseX, mouseY) + 4;
+        tx = addModeTab(g, tx, top + 2, SreI18n.tr("sre.auto.1bea02867077"), ViewMode.SPLIT, mouseX, mouseY) + 4;
+        tx = addModeTab(g, tx, top + 2, SreI18n.tr("sre.auto.036994519638"), ViewMode.JSON, mouseX, mouseY) + 4;
         if (domain == Domain.ROLE) {
-            tx = addModeTab(g, tx, top + 2, "职业故事", ViewMode.STORY, mouseX, mouseY) + 4;
+            tx = addModeTab(g, tx, top + 2, SreI18n.tr("sre.auto.a3f21499e710"), ViewMode.STORY, mouseX, mouseY) + 4;
         }
-        addModeTab(g, tx, top + 2, "命令面板", ViewMode.COMMAND_PAD, mouseX, mouseY);
+        addModeTab(g, tx, top + 2, SreI18n.tr("sre.auto.93e40c8484f0"), ViewMode.COMMAND_PAD, mouseX, mouseY);
 
         int contentY = top + MODE_TAB_H;
         int contentH = Math.max(40, bot - contentY);
         if ((domain == Domain.ITEM && currentItem() == null) || (domain == Domain.ROLE && currentRole() == null)) {
-            g.drawCenteredString(font, "未选中任何条目，请在左侧点击 +新建 创建。", ex + ew / 2, contentY + contentH / 2, 0xFF858585);
+            g.drawCenteredString(font, SreI18n.tr("sre.auto.1fcdaebd8f07"), ex + ew / 2, contentY + contentH / 2, 0xFF858585);
             return;
         }
 
@@ -741,7 +742,7 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
                         }) + 3;
             }
             if (hasFunctionEditer()) {
-                addRightBtn(g, ex + ew - 6, contentY + 3, "导出 .mcfunction → 数据包编辑器", 0xFF2E6B3E, false,
+                addRightBtn(g, ex + ew - 6, contentY + 3, SreI18n.tr("sre.auto.0d9659a42f32"), 0xFF2E6B3E, false,
                         mouseX, mouseY, this::exportToFunctionEditer);
             }
             codePane.setBounds(ex, contentY + 24, ew, contentH - 24);
@@ -774,7 +775,7 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
         int sy = height - STATUS_H;
         g.fill(0, sy, width, height, statusError ? 0xFFCA5100 : 0xFF007ACC);
         g.drawString(font, font.plainSubstrByWidth(statusText, width - 160), 8, sy + 5, 0xFFFFFFFF, false);
-        String right = "第 " + (codePane.cursorLine() + 1) + " 行, 第 " + (codePane.cursorCol() + 1) + " 列 | Ctrl+S 保存";
+        String right = SreI18n.tr("sre.auto.4d1c5c81072b") + (codePane.cursorLine() + 1) + SreI18n.tr("sre.auto.53a62647deb8") + (codePane.cursorCol() + 1) + SreI18n.tr("sre.auto.74128877562d");
         g.drawString(font, right, width - font.width(right) - 8, sy + 5, 0xFFFFFFFF, false);
     }
 
