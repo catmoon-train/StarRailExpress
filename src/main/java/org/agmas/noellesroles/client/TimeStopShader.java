@@ -248,9 +248,9 @@ public class TimeStopShader {
             return blackScreenStrength > 0.01f;
         }));
 
-        // 水墨风着色器
+        // 黑白滤镜：按药水效果判定，持有该效果的玩家都会看到黑白画面
         m_post.addLazySinglePassEntry("monokuma_ink",
-                () -> mc.player != null && (mc.player.hasEffect(ModEffects.MONOKUMA_FRENZY) || inkStrength > 0.01f),
+                () -> mc.player != null && (mc.player.hasEffect(ModEffects.MONOKUMA_INK_FILTER) || inkStrength > 0.01f),
                 null,
                 pass -> processPlayer(mc.player, () -> {
             if (mc.player == null)
@@ -258,8 +258,8 @@ public class TimeStopShader {
 
             totalTime += 0.016f;
 
-            // 狂暴前奏效果会发给全场存活玩家；每个客户端均应显示对应滤镜。
-            boolean isActive = mc.player.hasEffect(ModEffects.MONOKUMA_FRENZY);
+            // 客户端只按效果判定，不判断职业：有没有这个效果决定是否显示黑白滤镜。
+            boolean isActive = mc.player.hasEffect(ModEffects.MONOKUMA_INK_FILTER);
 
             if (isActive) {
                 inkStrength = Math.min(1.0f, inkStrength + INK_FADE_IN_SPEED);

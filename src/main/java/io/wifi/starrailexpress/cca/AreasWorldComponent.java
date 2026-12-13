@@ -312,6 +312,24 @@ public class AreasWorldComponent implements AutoSyncedComponent {
         this.resetPasteArea = resetPasteArea;
     }
 
+    /**
+     * 是否存在可用的重置区域。
+     *
+     * <p>模板区与粘贴区同时退化（都是 0,0,0,0,0,0）意味着这份地图配置没有任何可复制的地形，
+     * 通常是「空打包」或「加载失败后残留的默认值」。此时玩家会被传送到默认游玩区
+     * （世界原点附近）而不是真正的地图，进而掉落虚空死亡。
+     */
+    public boolean hasUsableResetRegion() {
+        return !isDegenerateBox(this.resetPasteArea) || !isDegenerateBox(this.resetTemplateArea);
+    }
+
+    private static boolean isDegenerateBox(AABB box) {
+        if (box == null) return true;
+        return (box.maxX - box.minX) <= 0.001
+                && (box.maxY - box.minY) <= 0.001
+                && (box.maxZ - box.minZ) <= 0.001;
+    }
+
     public int getRoomCount() {
         return roomCount;
     }

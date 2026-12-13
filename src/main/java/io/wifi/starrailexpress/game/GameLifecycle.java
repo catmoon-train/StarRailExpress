@@ -67,6 +67,7 @@ import io.wifi.starrailexpress.index.TMMItems;
 import io.wifi.starrailexpress.network.CloseUiPayload;
 import io.wifi.starrailexpress.network.MapDepartCancelPayload;
 import io.wifi.starrailexpress.util.SRENetworkMessageUtils;
+import io.wifi.utils.SreI18n;
 import net.exmo.sre.nametag.NameTagInventoryComponent;
 import net.exmo.sre.subtitle.SubtitleS2CPayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -146,6 +147,18 @@ final class GameLifecycle {
             clearForcedReadyPlayers();
             return;
         }
+        // 地图配置体检：配置损坏时直接取消开局，避免把玩家送到默认游玩区（世界原点）后集体掉落虚空。
+        String invalidReason = validateMapAreasForStart(world, areas);
+        if (invalidReason != null) {
+            SRE.LOGGER.error("地图 {} 配置不可用（{}），已取消开局", areas.mapName, invalidReason);
+            world.getServer().getPlayerList().broadcastSystemMessage(
+                    Component.literal(SreI18n.tr("sre.auto.a6f908a80f4d", invalidReason))
+                            .withStyle(ChatFormatting.RED),
+                    false);
+            isStartingGame = false;
+            clearForcedReadyPlayers();
+            return;
+        }
         MapResetManager.loadArea(world);
         if (areas.areasSettings.noReset) {
             resetEntities(world);
@@ -166,6 +179,42 @@ final class GameLifecycle {
         }
     }
 
+
+    /**
+     * 开局前的地图配置体检。
+     *
+     * <p>返回 {@code null} 表示配置可用；否则返回问题描述，用于取消开局。
+     *
+     * <p>典型坏情况：地图包（或 JSON）被打包成了空配置 —— 重置模板区与粘贴区同时为 0,0,0,0,0,0、
+     * 房间锚点只有原点一个。此时玩家会被传送到默认游玩区（世界原点），摔进虚空，
+     * 而 {@code SpawnMixin} 又把所有死亡原因改写成「被列车碾压」，看起来像列车杀人。
+     */
+    private static String validateMapAreasForStart(ServerLevel world, AreasWorldComponent areas) {
+        if (areas.mapName == null || areas.mapName.isBlank()) {
+            return SreI18n.tr("sre.auto.5e25168a8c2a");
+        }
+        // 有方块数据的 .sremap 走 FastMapPaster 差分还原，不依赖模板区/粘贴区。
+        boolean packageProvidesBlocks = io.wifi.starrailexpress.mapsystem.MapPackageLoader.activeState(world)
+                .filter(state -> state.mapId().equals(areas.mapName))
+                .map(state -> state.pkg().hasBlocks())
+                .orElse(false);
+        if (!areas.areasSettings.noReset && !packageProvidesBlocks && !areas.hasUsableResetRegion()) {
+            return SreI18n.tr("sre.auto.9a85e1d8edd3");
+        }
+        // 房间锚点缺失不会直接致命，但对应玩家不会被传送进地图，必须提前警告。
+        int roomCount = areas.getRoomCount();
+        if (roomCount > 1) {
+            List<Integer> missing = new ArrayList<>();
+            for (int room = 1; room <= roomCount; room++) {
+                if (areas.getRoomPosition(room) == null) missing.add(room);
+            }
+            if (!missing.isEmpty()) {
+                SRE.LOGGER.warn("地图 {} 缺少房间锚点 {}，这些房间的玩家不会被传送进地图。",
+                        areas.mapName, missing);
+            }
+        }
+        return null;
+    }
 
     public static void trueStartGame(ServerLevel world, GameMode gameMode, int time) {
         if (SRE.isLobby)

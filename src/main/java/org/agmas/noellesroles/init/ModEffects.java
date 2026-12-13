@@ -657,8 +657,22 @@ public class ModEffects {
      */
     public static final Holder<MobEffect> CHAT_BAN = register("chat_ban",
             new SimpleMobEffect(MobEffectCategory.HARMFUL, 0x666666));
+    /**
+     * 黑白领域（狂暴前奏）：<b>全场</b>生效的机制效果。
+     * <p>
+     * 包含移速 -20%、无法打开背包，以及领域内的黑白场景（视野附近的方块替换为黑白混凝土）。
+     */
     public static final Holder<MobEffect> MONOKUMA_FRENZY = register("monokuma_frenzy",
             new org.agmas.noellesroles.game.roles.neutral.monokuma.MonokumaFrenzyEffect());
+
+    /**
+     * 黑白滤镜（纯视觉）：驱动客户端全屏黑白（水墨）滤镜。
+     * <p>
+     * 这是<b>通用</b>效果：任何持有它的玩家都会看到黑白画面，客户端只按效果判定，不判断职业。
+     * 服务端目前只在黑白触发狂暴前奏时给黑白本人施加，其它玩家不会拿到这个效果。
+     */
+    public static final Holder<MobEffect> MONOKUMA_INK_FILTER = register("monokuma_ink_filter",
+            new SimpleMobEffect(MobEffectCategory.HARMFUL, 0x808080));
 
     /**
      * 伪装效果
