@@ -381,9 +381,6 @@ public final class BiohazardCombatService {
                 target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 16, 3, false, true, true));
                 ParticleFx.sendCustom(level, BiohazardIntroService.FX_FROST_BURST, c.pos(), 12, 1.2F);
             }
-            if (silverShot) {
-                target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 80, 0, false, false, true));
-            }
             session.applyVirtualDamage(target, shooter, dmg, GameConstants.DeathReasons.GUN_SHOT, false, headshot);
 
             if (spec.hasChainArc() && i == 0) {
@@ -458,7 +455,7 @@ public final class BiohazardCombatService {
         BioFaction tf = session.factionOf(target.getUUID());
         boolean targetHunter = tf == BioFaction.GHOST_HUNTER;
         int dmg = strain.damage(targetHunter);
-        if (strain == BioStrain.SEER) target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 60, 0, false, false, true));
+        if (strain == BioStrain.SEER) attacker.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
         if (strain == BioStrain.RAVAGER) {
             session.healInfectedHp(attacker, 6);
             if (now < state.strainEffectUntil) {

@@ -2,7 +2,8 @@ package org.agmas.noellesroles.game.modes.biohazard.session;
 
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
-import net.minecraft.core.particles.ParticleTypes;
+import io.wifi.starrailexpress.util.ParticleFx;
+import org.agmas.noellesroles.Noellesroles;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -42,6 +43,7 @@ public final class BioStrainSkills {
         var state = session.state(player.getUUID());
         if (!available(player, state) || !state.faction.isInfected() || state.strain != strain) return false;
         long now = level.getGameTime();
+        Vec3 direction = Vec3.directionFromRotation(0, player.getYRot());
         switch (strain) {
             case BASTION -> state.strainEffectUntil = now + 80;
             case MATRON -> {
@@ -57,18 +59,28 @@ public final class BioStrainSkills {
                 player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
                 player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 60, 2, false, true, true));
             }
-            case SEER, WARDEN -> {
-                boolean reveal = strain == BioStrain.SEER;
-                var humans = nearby(session, player, reveal ? 14 : 5, false, !reveal);
+            case SEER -> {
+                Vec3 facing = direction;
+                var targets = nearby(session, player, 7, false, true).stream().filter(p -> {
+                    Vec3 offset = p.position().subtract(player.position()).multiply(1, 0, 1);
+                    return offset.lengthSqr() > 1 && facing.dot(offset.normalize()) >= 0.5D;
+                }).limit(2).toList();
+                if (targets.isEmpty()) return false;
+                for (ServerPlayer target : targets) {
+                    Vec3 pull = player.position().subtract(target.position()).multiply(1, 0, 1).normalize();
+                    target.setDeltaMovement(pull.x * 0.62D, target.getDeltaMovement().y, pull.z * 0.62D);
+                    target.hurtMarked = true;
+                }
+            }
+            case WARDEN -> {
+                var humans = nearby(session, player, 5, false, true);
                 if (humans.isEmpty()) return false;
-                humans.stream().limit(reveal ? 4 : 3).forEach(p -> p.addEffect(reveal
-                        ? new MobEffectInstance(MobEffects.GLOWING, 100, 0, false, false, true)
-                        : new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1, false, true, true)));
+                humans.stream().limit(3).forEach(p -> p.addEffect(
+                        new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1, false, true, true)));
             }
             case RAVAGER -> state.strainEffectUntil = now + 100;
             case SKITTER -> {
-                Vec3 forward = Vec3.directionFromRotation(0, player.getYRot());
-                player.setDeltaMovement(forward.x * 1.15D, Math.max(0.12D, player.getDeltaMovement().y), forward.z * 1.15D);
+                player.setDeltaMovement(direction.x * 1.15D, Math.max(0.12D, player.getDeltaMovement().y), direction.z * 1.15D);
                 player.hurtMarked = true;
             }
             case SHADE -> player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 60, 0, false, false, true));
@@ -79,6 +91,7 @@ public final class BioStrainSkills {
                 var hp = DreamHealthComponent.KEY.get(target);
                 int before = hp.currentHealth();
                 if (before <= 1) return false;
+                direction = target.position().subtract(player.position());
                 session.applyVirtualDamage(target, player, Math.min(8, before - 1), GameConstants.DeathReasons.POISON, false, false);
                 session.healInfectedHp(player, 2 * Math.max(0, before - hp.currentHealth()));
             }
@@ -89,12 +102,22 @@ public final class BioStrainSkills {
                 session.healInfectedHp(player, 28);
             }
         }
-        if (strain != BioStrain.SHADE) {
-            level.sendParticles(strain.mother ? ParticleTypes.SOUL : ParticleTypes.SPORE_BLOSSOM_AIR,
-                    player.getX(), player.getY() + 1, player.getZ(), 14, 0.5, 0.45, 0.5, 0.03);
-        }
-        level.playSound(null, player.blockPosition(), SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.PLAYERS,
-                0.7F, strain.mother ? 0.75F : 1.3F);
+        ParticleFx.sendCustom(level, Noellesroles.id("bio_strain_cast"), player.position(), 12,
+                strain.ordinal(), (float) direction.x, (float) direction.y, (float) direction.z);
+        var sound = switch (strain) {
+            case BASTION -> SoundEvents.IRON_GOLEM_REPAIR;
+            case MATRON -> SoundEvents.AMETHYST_BLOCK_CHIME;
+            case TEMPEST -> SoundEvents.PHANTOM_FLAP;
+            case SEER -> SoundEvents.ENDERMAN_TELEPORT;
+            case WARDEN -> SoundEvents.RAVAGER_STEP;
+            case RAVAGER -> SoundEvents.RAVAGER_ROAR;
+            case SKITTER -> SoundEvents.SPIDER_STEP;
+            case SHADE -> SoundEvents.FIRE_EXTINGUISH;
+            case LEECH -> SoundEvents.SCULK_CATALYST_BLOOM;
+            case HUSK -> SoundEvents.TURTLE_EGG_CRACK;
+        };
+        level.playSound(null, player.blockPosition(), sound, SoundSource.PLAYERS,
+                strain == BioStrain.SHADE ? 0.35F : 0.7F, strain.mother ? 0.8F : 1.25F);
         return true;
     }
 }

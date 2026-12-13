@@ -20,7 +20,6 @@ import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.game.modes.biohazard.client.BioGunClientAnimState;
 import org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem;
 import org.agmas.noellesroles.game.modes.biohazard.network.BiohazardPayloads;
-import org.agmas.noellesroles.game.modes.biohazard.roguelike.BiohazardCardId;
 import org.agmas.noellesroles.game.modes.biohazard.role.BiohazardRoles;
 import org.lwjgl.glfw.GLFW;
 
@@ -201,8 +200,7 @@ public final class BiohazardClient {
             if (selfInf && !targetInf) {
                 boolean climax = BiohazardClientState.phase() == 3;
                 boolean pulse = BiohazardClientState.isBlackoutPulse();
-                boolean stalk = BiohazardClientState.ownedCards().contains(BiohazardCardId.Z_PHANTOM_STALK);
-                boolean tracked = climax || pulse || (stalk && self.distanceToSqr(tp) <= 22.0D * 22.0D);
+                boolean tracked = climax || pulse;
                 if ((isInstinctEnabled || tracked) && gwc.isRole(tp, BiohazardRoles.BIO_HUMAN)) {
                     return TrueFalseAndCustomResult.custom(0xFF55FF55);
                 }

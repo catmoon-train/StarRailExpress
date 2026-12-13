@@ -2,7 +2,7 @@
   "skill.noellesroles.bio_strain.bastion.desc": "4秒內受到的遠程傷害降低30%%",
   "skill.noellesroles.bio_strain.matron.desc": "自身回復20點生命，8格內最多3名受傷的感染隊友各回復45點",
   "skill.noellesroles.bio_strain.tempest.desc": "解除減速，獲得3秒速度III",
-  "skill.noellesroles.bio_strain.seer.desc": "使14格內最多4名人類發光5秒，隔牆可見",
+  "skill.noellesroles.bio_strain.seer.desc": "拉近前方7格內最多2名可見人類，不造成傷害。\n沒有合適目標時不消耗冷卻。",
   "skill.noellesroles.bio_strain.warden.desc": "使5格內最多3名視線內的人類獲得2秒緩慢II",
   "skill.noellesroles.bio_strain.ravager.desc": "5秒內下次爪擊額外造成5點傷害",
   "skill.noellesroles.bio_strain.skitter.desc": "向前水平衝刺",

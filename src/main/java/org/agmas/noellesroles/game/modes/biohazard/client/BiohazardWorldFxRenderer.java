@@ -32,6 +32,7 @@ public final class BiohazardWorldFxRenderer {
             return;
         }
         registered = true;
+        BioStrainFx.register();
 
         CustomParticleHandlers.register(BiohazardIntroService.FX_OUTBREAK_PILLAR, (level, origin, durationTicks, params) -> {
             DustParticleOptions red = new DustParticleOptions(new Vector3f(0.95F, 0.14F, 0.22F), 1.8F);
