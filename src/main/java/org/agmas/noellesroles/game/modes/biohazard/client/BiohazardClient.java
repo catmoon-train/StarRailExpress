@@ -192,7 +192,11 @@ public final class BiohazardClient {
                 boolean climax = BiohazardClientState.phase() == 3;
                 boolean pulse = BiohazardClientState.isBlackoutPulse();
                 boolean stalk = BiohazardClientState.ownedCards().contains(BiohazardCardId.Z_PHANTOM_STALK);
-                if (climax || pulse || (stalk && self.distanceToSqr(tp) <= 22.0D * 22.0D)) {
+                boolean tracked = climax || pulse || (stalk && self.distanceToSqr(tp) <= 22.0D * 22.0D);
+                if ((isInstinctEnabled || tracked) && gwc.isRole(tp, BiohazardRoles.BIO_HUMAN)) {
+                    return TrueFalseAndCustomResult.custom(0xFF55FF55);
+                }
+                if (tracked) {
                     return TrueFalseAndCustomResult.custom(0xFFE63946);
                 }
             }

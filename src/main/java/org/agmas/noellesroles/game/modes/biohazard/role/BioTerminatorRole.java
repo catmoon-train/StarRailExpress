@@ -19,7 +19,7 @@ public class BioTerminatorRole extends BioInfectedBaseRole {
     public static final ResourceLocation BOSS_TEXTURE = Noellesroles.id("textures/entity/sixty_seconds_boss.png");
     public static final ResourceLocation SCALE_MODIFIER_ID = Noellesroles.id("bio_terminator_scale");
     private static final AttributeModifier TERMINATOR_SCALE = new AttributeModifier(
-            SCALE_MODIFIER_ID, 0.12D, AttributeModifier.Operation.ADD_VALUE);
+            SCALE_MODIFIER_ID, 0.05D, AttributeModifier.Operation.ADD_VALUE); // 站立高度 1.89 格，能通过两格高通道。
 
     public BioTerminatorRole(ResourceLocation identifier) {
         super(identifier, 0xFFE63946);
