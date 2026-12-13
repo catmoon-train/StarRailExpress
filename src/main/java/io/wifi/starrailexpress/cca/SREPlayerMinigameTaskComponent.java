@@ -478,7 +478,9 @@ public class SREPlayerMinigameTaskComponent implements RoleComponent, ServerTick
         if (mgComp != null && mgComp.isBlockUsed(pos)) {
             // 冷却期内默认不可复用该点；但若地图上已不存在其它可用的（未冷却）同类型任务点，
             // 则放行当前点，避免玩家因冷却彻底无法打开任何任务点界面（死锁）。
-            if (!hasOtherUsableMinigameBlock(level, pos, effective, targetId)) {
+            // 放行判定只在服务端执行：服务端才是能否打开界面的权威方，
+            // 客户端仍按冷却隐藏金色标记，避免与服务端表现不一致。
+            if (level.isClientSide() || !hasOtherUsableMinigameBlock(level, pos, effective, targetId)) {
                 return false;
             }
         }
