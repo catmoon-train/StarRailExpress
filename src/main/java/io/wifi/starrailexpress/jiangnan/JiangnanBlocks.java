@@ -44,6 +44,13 @@ public interface JiangnanBlocks {
                     .noOcclusion()),
             ModSceneBlocks.SCENE_CREATIVE_GROUP);
 
+    Block MOON_BRIDGE = BLOCKS.createWithItem("jiangnan_moon_bridge",
+            new JiangnanMoonBridgeBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.NONE).sound(SoundType.STONE)
+                    .strength(-1.0f, 3600000.0f).noCollission().noOcclusion().noLootTable()
+                    .pushReaction(PushReaction.BLOCK)),
+            ModSceneBlocks.SCENE_CREATIVE_GROUP);
+
     Block LATTICE_PANEL = BLOCKS.createWithItem("jiangnan_lattice_panel",
             new JiangnanLatticePanelBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.WOOD)
@@ -203,7 +210,7 @@ public interface JiangnanBlocks {
 
     BlockEntityType<JiangnanArchBlockEntity> ARCH_BE = BLOCK_ENTITIES.create("jiangnan_arch",
             BlockEntityType.Builder.of(JiangnanArchBlockEntity::new,
-                    CURVED_EAVE, PAVILION_ROOF, ARCH_BRIDGE_TRIM, LATTICE_PANEL));
+                    CURVED_EAVE, PAVILION_ROOF, ARCH_BRIDGE_TRIM, LATTICE_PANEL, MOON_BRIDGE));
 
     BlockEntityType<JiangnanNatureBlockEntity> NATURE_BE = BLOCK_ENTITIES.create("jiangnan_nature",
             BlockEntityType.Builder.of(JiangnanNatureBlockEntity::new,
