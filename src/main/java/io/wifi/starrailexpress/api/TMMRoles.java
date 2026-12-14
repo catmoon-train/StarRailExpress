@@ -25,11 +25,19 @@ import net.minecraft.world.item.ItemStack;
 import org.ladysnake.cca.api.v3.component.ComponentKey;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 public class TMMRoles {
-    public static final Map<String, SRERole> ROLES_BY_PATH = new HashMap<>();
-    public static final Map<ResourceLocation, SRERole> ROLES = new HashMap<>();
+    /**
+     * 注册表用并发 Map：自定义职业热重载（例如服务端 tick 期间收到重载请求）会往这里增删职业，
+     * 而 {@link io.wifi.starrailexpress.backpack.BackpackManager#selectableRoleIds()} 等调用方会在
+     * tick 中遍历 {@link #ROLES}。原先的普通 HashMap 在这种情况下会抛
+     * {@link java.util.ConcurrentModificationException} 导致服务端崩溃；ConcurrentHashMap 的迭代器
+     * 是弱一致的，不会再抛该异常。
+     */
+    public static final Map<String, SRERole> ROLES_BY_PATH = new ConcurrentHashMap<>();
+    public static final Map<ResourceLocation, SRERole> ROLES = new ConcurrentHashMap<>();
     private static final HashSet<String> CACHED_VERSIONS_LIST = new HashSet<>();
     /**
      * 声明过专属随机事件（{@link SRERole#setEventEnableChance(java.util.function.BiConsumer, int)}）的职业。
