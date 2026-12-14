@@ -112,6 +112,10 @@
     - [ParticleFx — 服务端粒子助手](#particlefx--服务端粒子助手)
     - [SceneParticles — 场景方块粒子](#sceneparticles--场景方块粒子)
     - [自定义形状粒子 / Custom Shape Particles](#自定义形状粒子--custom-shape-particles)
+18. [时刻系统 / Moment System](#时刻系统--moment-system)
+    - [MomentType — 时刻定义](#momenttype--时刻定义)
+    - [MomentManager — 统一时刻管理](#momentmanager--统一时刻管理)
+    - [接入流程与红线](#接入流程与红线)
 
 ---
 
@@ -2796,6 +2800,73 @@ CustomParticleHandlers.register(SHOCK_WAVE, (level, origin, durationTicks, param
 | 调试 | `CustomParticleHandlers.isRegistered(id)` / `registeredIds()` |
 
 包 id 为 `starrailexpress:custom_particle_s2c`（`CustomParticleS2CPayload.ID`），类型注册在 `SREPayloadRegister`，客户端接收在 `SREClient`。
+
+---
+
+## 时刻系统 / Moment System
+
+> **红线：任何「时刻」都必须走统一的 `MomentManager` + `MomentType`。**
+> 不要在职业 / 模式里各自实现倒计时、一局一次守卫、亡命徒暂停判断或循环音乐——
+> 这些职责已全部集中到统一管理器。重复实现会导致亡命徒插队期间计时不冻结、
+> 时刻结束后音乐残留，以及跨局状态串味。
+
+### MomentType — 时刻定义
+
+所有时刻先在 `org.agmas.noellesroles.game.moment.MomentType` 登记一项，声明：
+
+- `id`：稳定字符串 ID（调试 / 命令 / 存档用）。
+- `music`：主题循环音乐；`null` 表示该时刻没有音乐。
+- `cue`：触发瞬间的一次性音效（音效 + 声道 + 音量 + 音调），不循环、不参与音乐裁决。
+- `volume` / `source` / `fadeIn` / `fadeOut`：音乐播放参数。
+- `repeatable`：仅由难民修饰符触发的亡命徒时刻为 `true`，其余一律 `false`（一局一次）。
+
+新增枚举项后**无需**在客户端注册音乐：`MomentMusicClient` 会遍历所有带 `music()` 的时刻各注册一条环境音，
+由服务端下发的选择结果决定是否播放。
+
+### MomentManager — 统一时刻管理
+
+`MomentManager` 按 `ServerLevel` 保存状态，统一负责：
+
+| 能力 | API | 说明 |
+| --- | --- | --- |
+| 一局一次 | `trigger` / `canTrigger` / `hasTriggered` / `reserve` | `trigger` 是唯一推荐触发入口，第一次返回 `true`，之后返回 `false`；调用方保持已触发状态，不要重复开场。`reserve` + `begin` 用于「提示音先响、音乐延迟开始」的延迟开场。 |
+| 起止 | `begin` / `end` / `isActive` | `begin` 入栈，`end` 出栈；**所有结束路径都要调用 `end`，包括 `clear*` 清理路径**，否则音乐不会停。 |
+| 计时 | `progress` / `setProgress` | 每 tick 自动为活动时刻累加，亡命徒插队期间自动冻结。有时长的时刻应读 `progress` 判断到点，不要在职业里自存 `remainingTicks--`。 |
+| 暂停 | `isPaused` / `isDesperadoActive` | 亡命徒插队期间除亡命徒外的时刻全部暂停；业务侧一律用 `isPaused(level, 自己的MomentType)`，不要另读 `RefugeeComponent.isAnyRevivals` 自造一套。 |
+| 音乐 | 内部 `refreshMusic` | 取栈顶最近的带音乐时刻：新时刻覆盖旧时刻、新时刻无音乐则保持、旧时刻结束后回退；`end` 后立即停播。客户端统一由 `MomentMusicClient` 处理。 |
+| 亡命徒插队 | `yieldToDesperado` / `resumeFromDesperado` | 难民修饰符调用；其它时刻自动暂停且进度冻结，结束后按回溯结果恢复。 |
+
+### 接入流程与红线
+
+1. **定义**：在 `MomentType` 加枚举项，填好 `music` / `cue` / 音量声道等；没有专属音乐就填 `null`，开场音效填 `cue`，不要自己 `playSound` 循环。
+2. **触发**：在自己的开局逻辑里调用 `MomentManager.trigger(level, type)`，只在返回 `true` 时做开场演出与初始化；不要自己写「一局只触发一次」的静态布尔。
+3. **计时**：用 `MomentManager.progress(level, type) >= 时长(tick)` 判断到点。HUD 要显示剩余时间时同样用 `时长 - progress` 推导，不要在会话 / RoleData 里再存一份倒计时。
+4. **暂停**：所有「亡命徒期间暂停」的判断统一写 `MomentManager.isPaused(level, type)`；亡命徒期间不推进的演出、不结算的死亡拦截都用它，不要再读 `MomentManager.isDesperadoActive` 或 `RefugeeComponent.isAnyRevivals` 自行拼装。
+5. **结束**：正常结束、超时、相关玩家死亡、解锁条件达成、`clear` / `clearAll` / `clearAllMaps` 清理路径，全部调用 `MomentManager.end(level, type)`；不要直接操作客户端音乐包。
+6. **回放**：时刻触发时用 `ReplayEventLog.record("replay.event.moment.<id>", ...)`，文案键放在 `assets/starrailexpress/lang/`。
+
+参考实现：`LicensedVillainRoleData`（时长 + 到点击杀）、`DirectorOpeningManager`（时长 + 亡命徒暂停 + 多路径结束）、
+`RefugeeComponent`（亡命徒插队）、`FakeSteveDirector`（事件驱动型时刻）。
+
+```java
+// 触发：一局一次由管理器保证
+if (!MomentManager.trigger(level, MomentType.MY_MOMENT)) {
+    return;
+}
+ReplayEventLog.record("replay.event.moment.my_moment", ReplayEventLog.player(actor));
+
+// tick：统一进度计时，亡命徒插队期间自动冻结
+if (MomentManager.isPaused(level, MomentType.MY_MOMENT)) {
+    return;
+}
+if (MomentManager.progress(level, MomentType.MY_MOMENT) >= MY_DURATION_TICKS) {
+    onTimeout(level);
+    return;
+}
+
+// 结束：所有路径统一出栈，音乐随之停止
+MomentManager.end(level, MomentType.MY_MOMENT);
+```
 
 ---
 
