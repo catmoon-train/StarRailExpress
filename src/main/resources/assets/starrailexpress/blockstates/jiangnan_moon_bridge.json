@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x,wide=true": {
+      "model": "starrailexpress:block/jiangnan_moon_bridge"
+    },
+    "axis=x,wide=false": {
+      "model": "starrailexpress:block/jiangnan_moon_bridge"
+    },
+    "axis=z,wide=true": {
+      "model": "starrailexpress:block/jiangnan_moon_bridge"
+    },
+    "axis=z,wide=false": {
+      "model": "starrailexpress:block/jiangnan_moon_bridge"
+    }
+  }
+}

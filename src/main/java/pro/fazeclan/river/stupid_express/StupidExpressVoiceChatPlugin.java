@@ -23,6 +23,7 @@ import de.maxhenkel.voicechat.api.events.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
+import org.agmas.noellesroles.game.roles.neutral.pelican.PelicanManager;
 import pro.fazeclan.river.stupid_express.constants.SEModifiers;
 import pro.fazeclan.river.stupid_express.modifier.split_personality.cca.SplitPersonalityComponent;
 
@@ -60,7 +61,8 @@ public class StupidExpressVoiceChatPlugin implements VoicechatPlugin {
                     // sender 旁观，给双重人格发语音
                     sender.level().players().forEach((p) -> {
                         if (p != sender) {
-                            if (modifierComponent.isModifier(p, SEModifiers.SPLIT_PERSONALITY)) {
+                            if (modifierComponent.isModifier(p, SEModifiers.SPLIT_PERSONALITY)
+                                    && !PelicanManager.shouldCancelVoice(sender.getUUID(), p.getUUID())) {
                                 {
                                     VoicechatConnection con = api.getConnectionOf(p.getUUID());
                                     api.sendLocationalSoundPacketTo(con,

@@ -7,7 +7,12 @@ import io.wifi.starrailexpress.jiangnan.JiangnanBlocks;
 import io.wifi.starrailexpress.jiangnan.block.*;
 import io.wifi.starrailexpress.jiangnan.client.mesh.JiangnanMeshPrimitives;
 import io.wifi.starrailexpress.jiangnan.mesh.JiangnanMeshGeometry;
+import io.wifi.starrailexpress.jiangnan.mesh.JiangnanMoonBridgeGeometry;
+import io.wifi.starrailexpress.jiangnan.mesh.JiangnanMoonBridgeGeometry.Part;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.core.BlockPos;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
@@ -19,7 +24,39 @@ import net.minecraft.world.level.block.state.BlockState;
 import java.util.List;
 
 public class JiangnanArchBlockEntityRenderer implements BlockEntityRenderer<JiangnanArchBlockEntity> {
+    private static final List<Part> WIDE_X = JiangnanMoonBridgeGeometry.build(false, true);
+    private static final List<Part> WIDE_Z = JiangnanMoonBridgeGeometry.build(true, true);
+    private static final List<Part> NARROW_X = JiangnanMoonBridgeGeometry.build(false, false);
+    private static final List<Part> NARROW_Z = JiangnanMoonBridgeGeometry.build(true, false);
+    private final BlockRenderDispatcher blocks;
+
     public JiangnanArchBlockEntityRenderer(BlockEntityRendererProvider.Context ctx) {
+        blocks = ctx.getBlockRenderDispatcher();
+    }
+
+    private void renderMoonBridge(JiangnanArchBlockEntity be, PoseStack pose, MultiBufferSource buffers,
+                                  int fallbackLight, int overlay) {
+        BlockState state = be.getBlockState();
+        boolean alongZ = state.getValue(JiangnanMoonBridgeBlock.AXIS) == Direction.Axis.Z;
+        boolean wide = state.getValue(JiangnanMoonBridgeBlock.WIDE);
+        List<Part> parts = alongZ ? (wide ? WIDE_Z : NARROW_Z) : (wide ? WIDE_X : NARROW_X);
+        // 缓存按负轴侧建模；反向时把模型和取光点同时平移到锚点另一侧。
+        int shift = JiangnanMoonBridgeGeometry.transverseShift(state.getValue(JiangnanMoonBridgeBlock.REVERSED));
+        int dx = alongZ ? shift : 0, dz = alongZ ? 0 : shift;
+        pose.translate(dx, 0, dz);
+        Level level = be.getLevel();
+        BlockPos.MutableBlockPos sample = new BlockPos.MutableBlockPos();
+        for (Part part : parts) {
+            sample.setWithOffset(be.getBlockPos(), part.lightX() + dx, part.lightY(), part.lightZ() + dz);
+            int light = level != null && level.hasChunkAt(sample) ? LevelRenderer.getLightColor(level, sample) : fallbackLight;
+            pose.pushPose();
+            pose.translate(part.x(), part.y(), part.z());
+            pose.mulPose(part.rotation());
+            pose.scale(part.scaleX(), part.scaleY(), part.scaleZ());
+            pose.translate(-.5, -.5, -.5);
+            blocks.renderSingleBlock(part.material().defaultBlockState(), pose, buffers, light, overlay);
+            pose.popPose();
+        }
     }
 
     @Override
@@ -55,6 +92,8 @@ public class JiangnanArchBlockEntityRenderer implements BlockEntityRenderer<Jian
             }
         } else if (block == JiangnanBlocks.PAVILION_ROOF) {
             JiangnanMeshPrimitives.submitQuads(poseStack, bufferSource, JiangnanMeshPrimitives.PAVILION_ROOF, packedLight);
+        } else if (block == JiangnanBlocks.MOON_BRIDGE) {
+            renderMoonBridge(be, poseStack, bufferSource, packedLight, packedOverlay);
         } else if (block == JiangnanBlocks.ARCH_BRIDGE_TRIM) {
             Direction facing = state.getValue(JiangnanArchBridgeTrimBlock.FACING);
             rotateHorizontal(poseStack, facing);
@@ -81,7 +120,8 @@ public class JiangnanArchBlockEntityRenderer implements BlockEntityRenderer<Jian
 
     @Override
     public boolean shouldRenderOffScreen(JiangnanArchBlockEntity be) {
-        return be.getBlockState().getBlock() == JiangnanBlocks.PAVILION_ROOF;
+        Block block = be.getBlockState().getBlock();
+        return block == JiangnanBlocks.PAVILION_ROOF || block == JiangnanBlocks.MOON_BRIDGE;
     }
 
     @Override

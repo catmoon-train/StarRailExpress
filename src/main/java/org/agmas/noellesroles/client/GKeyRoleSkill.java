@@ -19,6 +19,8 @@ import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.client.gui.RoleNameRenderer;
+import io.wifi.starrailexpress.content.entity.PlayerBodyEntity;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
@@ -176,10 +178,20 @@ public final class GKeyRoleSkill {
             return true;
         });
         register(ModRoles.VULTURE, false, (client, gameWorld) -> {
-            if (NoellesrolesClient.targetBody == null) {
+            // 保持原有的 2 格射线判定（射程仍由 getPlayerRange 决定，含望远镜/旁观加成），
+            // 但改在技能键按下时现场检测：水下昏暗会让 OnRenderRoleName.RENDER_END 回调
+            // 提前返回，导致 HUD 里的 targetBody 永不刷新。现场检测绕开这一渲染依赖。
+            // 用 client.player 作为射线起点，与 HUD 回调里的 player 参数保持一致
+            Player shooter = client.player;
+            HitResult line = ProjectileUtil.getHitResultOnViewVector(shooter,
+                    entity -> entity instanceof PlayerBodyEntity || entity instanceof Player,
+                    RoleNameRenderer.getPlayerRange(shooter));
+            PlayerBodyEntity target = line instanceof EntityHitResult ehr
+                    && ehr.getEntity() instanceof PlayerBodyEntity body ? body : NoellesrolesClient.targetBody;
+            if (target == null) {
                 return true;
             }
-            ClientPlayNetworking.send(new VultureEatC2SPacket(NoellesrolesClient.targetBody.getUUID()));
+            ClientPlayNetworking.send(new VultureEatC2SPacket(target.getUUID()));
             return true;
         });
         register(ModRoles.PELICAN, true, (client, gameWorld) -> {

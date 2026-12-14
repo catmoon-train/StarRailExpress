@@ -7,6 +7,7 @@ import io.wifi.starrailexpress.content.block.api.LightBlockInterface;
 import io.wifi.starrailexpress.jiangnan.block.*;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -41,6 +42,13 @@ public interface JiangnanBlocks {
                     .strength(-1.0f, 3600000.0f)
                     .sound(SoundType.STONE)
                     .noOcclusion()),
+            ModSceneBlocks.SCENE_CREATIVE_GROUP);
+
+    Block MOON_BRIDGE = BLOCKS.createWithItem("jiangnan_moon_bridge",
+            new JiangnanMoonBridgeBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.NONE).sound(SoundType.STONE)
+                    .strength(-1.0f, 3600000.0f).noCollission().noOcclusion().noLootTable()
+                    .pushReaction(PushReaction.BLOCK)),
             ModSceneBlocks.SCENE_CREATIVE_GROUP);
 
     Block LATTICE_PANEL = BLOCKS.createWithItem("jiangnan_lattice_panel",
@@ -180,9 +188,29 @@ public interface JiangnanBlocks {
                     .noOcclusion()),
             ModSceneBlocks.SCENE_CREATIVE_GROUP);
 
+    // 大面积重复铺设的装饰统一使用静态模型，不加入下方的方块实体注册表。
+    Block MOON_WINDOW = joinery("jiangnan_moon_window", JiangnanJoineryBlock.Profile.WINDOW, Blocks.DARK_OAK_PLANKS);
+    Block DIAMOND_WINDOW = joinery("jiangnan_diamond_window", JiangnanJoineryBlock.Profile.WINDOW, Blocks.DARK_OAK_PLANKS);
+    Block TRANSOM = joinery("jiangnan_transom", JiangnanJoineryBlock.Profile.WINDOW, Blocks.SPRUCE_PLANKS);
+    Block CARVED_APRON = joinery("jiangnan_carved_apron", JiangnanJoineryBlock.Profile.PANEL, Blocks.MANGROVE_PLANKS);
+    Block GILT_PLAQUE = joinery("jiangnan_gilt_plaque", JiangnanJoineryBlock.Profile.PANEL, Blocks.DARK_OAK_PLANKS);
+    Block TIMBER_BRACKET = joinery("jiangnan_timber_bracket", JiangnanJoineryBlock.Profile.BRACKET, Blocks.DARK_OAK_PLANKS);
+    Block DRIP_EAVE = joinery("jiangnan_drip_eave", JiangnanJoineryBlock.Profile.EAVE, Blocks.DEEPSLATE_TILES);
+    Block ROOF_RIDGE = joinery("jiangnan_roof_ridge", JiangnanJoineryBlock.Profile.RIDGE, Blocks.DEEPSLATE_TILES);
+    Block STONE_BALUSTRADE = joinery("jiangnan_stone_balustrade", JiangnanJoineryBlock.Profile.RAILING, Blocks.STONE_BRICKS);
+    Block SILK_LANTERN = BLOCKS.createWithItem("jiangnan_silk_lantern",
+            new LanternBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.LANTERN)
+                    .mapColor(MapColor.COLOR_RED).strength(-1.0f, 3600000.0f).noLootTable()),
+            ModSceneBlocks.SCENE_CREATIVE_GROUP);
+
+    private static Block joinery(String id, JiangnanJoineryBlock.Profile profile, Block material) {
+        return BLOCKS.createWithItem(id, new JiangnanJoineryBlock(profile, BlockBehaviour.Properties.ofFullCopy(material)
+                .strength(-1.0f, 3600000.0f).noOcclusion().noLootTable()), ModSceneBlocks.SCENE_CREATIVE_GROUP);
+    }
+
     BlockEntityType<JiangnanArchBlockEntity> ARCH_BE = BLOCK_ENTITIES.create("jiangnan_arch",
             BlockEntityType.Builder.of(JiangnanArchBlockEntity::new,
-                    CURVED_EAVE, PAVILION_ROOF, ARCH_BRIDGE_TRIM, LATTICE_PANEL));
+                    CURVED_EAVE, PAVILION_ROOF, ARCH_BRIDGE_TRIM, LATTICE_PANEL, MOON_BRIDGE));
 
     BlockEntityType<JiangnanNatureBlockEntity> NATURE_BE = BLOCK_ENTITIES.create("jiangnan_nature",
             BlockEntityType.Builder.of(JiangnanNatureBlockEntity::new,

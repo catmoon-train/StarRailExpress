@@ -25,6 +25,7 @@ import net.minecraft.server.level.ServerPlayer;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.game.roles.killer.embalmer.EmbalmerVoiceSwapManager;
 import org.agmas.noellesroles.game.roles.killer.embalmer.EmbalmerVoiceSwapManager.Route;
+import org.agmas.noellesroles.game.roles.neutral.pelican.PelicanManager;
 
 /**
  * 嬉命人·语音互换的语音路由。
@@ -87,7 +88,8 @@ public final class EmbalmerVoiceSwapHook {
             double maxDistance = Math.max(distance, api.getBroadcastRange());
             for (de.maxhenkel.voicechat.api.ServerPlayer listener : api.getPlayersInRange(level, position,
                     maxDistance)) {
-                if (listener.getUuid().equals(speaker.getUUID())) {
+                if (listener.getUuid().equals(speaker.getUUID())
+                        || PelicanManager.shouldCancelVoice(speaker.getUUID(), listener.getUuid())) {
                     continue;
                 }
                 VoicechatConnection connection = api.getConnectionOf(listener.getUuid());
