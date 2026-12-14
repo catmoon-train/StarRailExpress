@@ -417,7 +417,7 @@
   "item.starrailexpress.door_director_lock.desc": "特殊殺手專屬暗影導演工具：花費 45 惡念金幣反鎖未開啟的普通出口門，並將鑰匙藏入房間抽屜中。",
   "item.starrailexpress.door_director_event.desc": "特殊殺手專屬暗影導演工具：花費惡念金幣觸發你所屬角色的專屬災變事件。",
   "item.starrailexpress.door_director_manifest.desc": "特殊殺手核心工具：在非安全區燈光預警後化身 3D 惡靈實體獵殺倖存者；\n現身期間再次右鍵可發動各自角色的專屬二段技（櫃魔獵手在暗影態對空衣櫃右鍵可潛入埋伏）。",
-  "item.noellesroles.bio_shop.carapace.desc": "立即回復100點虛擬生命，並永久提升40點本局血量上限（最高+120）。",
+  "item.noellesroles.bio_shop.carapace.desc": "本局生命上限增加40點，累計最多增加120點。\n按提升後的生命上限回復25%%生命。",
   "item.noellesroles.bio_shop.shield_vial.desc": "為自身立即補充1層戰術護盾（+20虛擬生命上限），上限3層（鐵壁共鳴5層）。",
   "item.noellesroles.bio_shop.hero_shield.desc": "立即恢復2層英雄應急護盾（+40虛擬生命），僅限幽靈獵手/突擊英雄購買。",
   "item.noellesroles.bio_shop.gene_chip.desc": "立即開啟一次稀有保底的三選一肉鴿進化（每局最多在商店購買2次）。",
