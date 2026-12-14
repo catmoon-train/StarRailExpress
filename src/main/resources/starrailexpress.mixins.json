@@ -51,6 +51,7 @@
     "network.ClickAntiCheatMixin",
     "network.NetworkStatisticsMixin",
     "network.ServerListFixMixin",
+    "network.ServerChatPacketFilterMixin",
     "network.ServerPlayNetworkHandlerMixin",
     "server.DecServerJoinPlayer",
     "server.DedicatedPlayerManagerMixin",

@@ -1,6 +1,7 @@
 package io.wifi.starrailexpress.game;
 
 import io.wifi.starrailexpress.compat.TrainVoicePlugin;
+import org.agmas.noellesroles.game.roles.neutral.pelican.PelicanManager;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -28,7 +29,8 @@ public final class PendingDeathVoiceManager {
 
     /** 登记延迟加入死亡语音频道。 */
     public static void deferSpectatorVoice(ServerPlayer player) {
-        if (player == null || player.getServer() == null || TrainVoicePlugin.isVoiceChatMissing()) {
+        if (player == null || player.getServer() == null || TrainVoicePlugin.isVoiceChatMissing()
+                || PelicanManager.isStashed(player)) {
             return;
         }
         long deadline = player.getServer().getTickCount() + FALLBACK_DELAY_TICKS;
@@ -41,7 +43,9 @@ public final class PendingDeathVoiceManager {
             return;
         }
         PENDING_DEADLINES.remove(player.getUUID());
-        if (!TrainVoicePlugin.isVoiceChatMissing() && GameUtils.isPlayerSpectator(player)) {
+        // 被吞玩家是旁观者，但不是死者，不能进死者语音频道。
+        if (!TrainVoicePlugin.isVoiceChatMissing() && GameUtils.isPlayerSpectator(player)
+                && !PelicanManager.isStashed(player)) {
             TrainVoicePlugin.addPlayer(player.getUUID());
         }
     }
@@ -72,7 +76,8 @@ public final class PendingDeathVoiceManager {
             UUID uuid = entry.getKey();
             it.remove();
             ServerPlayer player = server.getPlayerList().getPlayer(uuid);
-            if (player != null && !TrainVoicePlugin.isVoiceChatMissing() && GameUtils.isPlayerSpectator(player)) {
+            if (player != null && !TrainVoicePlugin.isVoiceChatMissing() && GameUtils.isPlayerSpectator(player)
+                    && !PelicanManager.isStashed(player)) {
                 TrainVoicePlugin.addPlayer(uuid);
             }
         }

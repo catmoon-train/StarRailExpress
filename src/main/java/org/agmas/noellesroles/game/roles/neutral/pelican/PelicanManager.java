@@ -214,16 +214,14 @@ public final class PelicanManager {
                             .withStyle(ChatFormatting.YELLOW);
 
                     BroadcastCommand.BroadcastMessage(serverPlayer, broadcastMessage);
-                    serverPlayer.getServer().getPlayerList().getPlayers().forEach((p) -> {
-                        var role = gameWorldComponent.getRole(p.getUUID());
-                        if (role == null)
-                            return;
-                        if (PelicanManager.isStashed(p)) {
-                            BroadcastCommand.BroadcastMessage(p, broadcastMessage);
-                            p.displayClientMessage(broadcastMessage, false);
-                            return;
-                        }
-                    });
+                    // 只发给同一只鹈鹕肚子里的人，不能跨鹈鹕/跨肚子串听。
+                    for (UUID receiverId : PelicanManager.getBellyReceivers(serverPlayer.getUUID())) {
+                        ServerPlayer receiver = serverPlayer.server.getPlayerList().getPlayer(receiverId);
+                        if (receiver == null)
+                            continue;
+                        BroadcastCommand.BroadcastMessage(receiver, broadcastMessage);
+                        receiver.displayClientMessage(broadcastMessage, false);
+                    }
                 }
             }
             return true;
@@ -243,15 +241,13 @@ public final class PelicanManager {
                             Component.literal(message.signedContent()).withStyle(ChatFormatting.WHITE))
                     .withStyle(ChatFormatting.DARK_PURPLE);
             // BroadcastCommand.BroadcastMessage(serverPlayer, broadcastMessage);
-            serverPlayer.server.getPlayerList().getPlayers().forEach((p) -> {
-                if (gameWorldComponent.isRole(p, ModRoles.PELICAN)) {
-                    { // 鹈鹕
-                        BroadcastCommand.BroadcastMessage(p, broadcastMessage);
-                    }
-                } else if (PelicanManager.isStashed(p)) {
-                    BroadcastCommand.BroadcastMessage(p, broadcastMessage);
+            // 只发给自己的鹈鹕和同一肚子里的其他玩家。
+            for (UUID receiverId : PelicanManager.getBellyReceivers(serverPlayer.getUUID())) {
+                ServerPlayer receiver = serverPlayer.server.getPlayerList().getPlayer(receiverId);
+                if (receiver != null) {
+                    BroadcastCommand.BroadcastMessage(receiver, broadcastMessage);
                 }
-            });
+            }
             return true;
 
         });

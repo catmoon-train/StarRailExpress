@@ -25,6 +25,7 @@ import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent.GameStatus;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.game.PendingDeathVoiceManager;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import org.agmas.noellesroles.Noellesroles;
@@ -62,6 +63,11 @@ public class NoellesrolesVoiceChatPlugin implements VoicechatPlugin {
 
   public static boolean isAlive(Player player) {
     return GameUtils.isPlayerAliveAndSurvivalIgnoreShitSplit(player);
+  }
+
+  /** 手工转发语音包时也要走鹈鹕肚子隔离，避免直发路径绕过 shouldBanVoice。 */
+  private static boolean canForwardVoiceTo(Player sender, Player receiver) {
+    return !PelicanManager.shouldCancelVoice(sender.getUUID(), receiver.getUUID());
   }
 
   public static boolean shouldBanVoice(VoicechatConnection senderConnection, VoicechatConnection receiverConnection) {
@@ -186,7 +192,8 @@ public class NoellesrolesVoiceChatPlugin implements VoicechatPlugin {
     }
     double maxDistance = api.getVoiceChatDistance() * 8.0;
     players.forEach((p) -> {
-      if (p.getUUID() != player.getUUID() && player.distanceTo(p) <= maxDistance) {
+      if (p.getUUID() != player.getUUID() && player.distanceTo(p) <= maxDistance
+          && canForwardVoiceTo(player, p)) {
         VoicechatConnection con = api.getConnectionOf(p.getUUID());
         if (con != null && con.isInstalled() && con.isConnected()) {
           api.sendLocationalSoundPacketTo(con, event.getPacket()
@@ -262,7 +269,7 @@ public class NoellesrolesVoiceChatPlugin implements VoicechatPlugin {
             if (possessedTarget != null) {
               event.cancel();
               ServerPlayer rp = player.serverLevel().getServer().getPlayerList().getPlayer(possessedTarget);
-              if (rp != null) {
+              if (rp != null && canForwardVoiceTo(player, rp)) {
                 VoicechatConnection con = api.getConnectionOf(rp.getUUID());
                 if (con != null && con.isInstalled() && con.isConnected()) {
                   api.sendLocationalSoundPacketTo(con, event.getPacket()
@@ -284,7 +291,8 @@ public class NoellesrolesVoiceChatPlugin implements VoicechatPlugin {
                   return;
                 }
                 players.forEach((p) -> {
-                  if (p.getUUID() != player.getUUID() && player.distanceTo(p) <= maxDistance) {
+                  if (p.getUUID() != player.getUUID() && player.distanceTo(p) <= maxDistance
+                      && canForwardVoiceTo(player, p)) {
                     VoicechatConnection con = api.getConnectionOf(p.getUUID());
                     if (con != null && con.isInstalled() && con.isConnected()) {
                       api.sendLocationalSoundPacketTo(con, event.getPacket()
@@ -310,7 +318,8 @@ public class NoellesrolesVoiceChatPlugin implements VoicechatPlugin {
                 players.forEach((p) -> {
                   if (p.getUUID() != player.getUUID()) {
                     double rangeMultiplier = 2;
-                    if (player.distanceTo(p) <= api.getVoiceChatDistance() * rangeMultiplier) {
+                    if (player.distanceTo(p) <= api.getVoiceChatDistance() * rangeMultiplier
+                        && canForwardVoiceTo(player, p)) {
                       VoicechatConnection con = api.getConnectionOf(p.getUUID());
                       if (con != null && con.isInstalled() && con.isConnected()) {
                         api.sendLocationalSoundPacketTo(con, event.getPacket()
@@ -387,6 +396,8 @@ public class NoellesrolesVoiceChatPlugin implements VoicechatPlugin {
    * 鹈鹕吞噬时调用 - 将被吞玩家移出任何语音组，防止被自动拉入死者频道
    */
   public static void onPelicanStash(UUID targetId, UUID pelicanId) {
+    // 吞人之前可能刚触发死亡演出，先撤掉待加入死者语音频道任务。
+    PendingDeathVoiceManager.cancel(targetId);
     if (SERVER_API == null)
       return;
     VoicechatConnection con = SERVER_API.getConnectionOf(targetId);
