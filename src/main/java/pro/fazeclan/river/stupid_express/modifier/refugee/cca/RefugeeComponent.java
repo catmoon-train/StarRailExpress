@@ -57,6 +57,7 @@ import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.noellesroles.component.DeathPenaltyComponent;
 import org.agmas.noellesroles.component.DefibrillatorComponent;
 import org.agmas.noellesroles.content.item.GroselleJourneyManager;
+import org.agmas.noellesroles.game.command_block.CommandBlockDirector;
 import org.agmas.noellesroles.game.roles.innocence.fool.TarotAssemblyManager;
 import org.agmas.noellesroles.game.roles.killer.warlock.WarlockDomainManager;
 import org.agmas.noellesroles.role_data.neutral.MonokumaRoleData;
@@ -356,6 +357,8 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
         if (!(level instanceof ServerLevel serverLevel)) {
             return;
         }
+        // 亡命徒时刻期间的死亡会推进命令方块破坏进度，回溯时要一并还原，先记录节点前的值。
+        CommandBlockDirector.captureDestructionForLooseEnd();
         // 先关闭专属轮盘并返还背包，回溯节点不能保存已清理黑室或临时库存。
         org.agmas.noellesroles.game.roles.neutral.roulette_devil.RouletteDevilSessions
                 .cancelAllForRefugee(serverLevel.getServer());
@@ -561,6 +564,8 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
         }
         suspendedAmons.clear();
         org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesArena.restoreAfterRefugee(serverLevel);
+        // 回溯已完成，把亡命徒时期新增的命令方块破坏进度还原回节点前的值。
+        CommandBlockDirector.restoreDestructionForLooseEnd(serverLevel);
         SREGameWorldComponent.KEY.get(level).sync();
         bodies.clear();
         ModEventsRegister.reJudgeSpectatorsPenalty(level);

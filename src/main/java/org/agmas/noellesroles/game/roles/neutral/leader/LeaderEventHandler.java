@@ -16,6 +16,7 @@
 package org.agmas.noellesroles.game.roles.neutral.leader;
 
 import io.wifi.starrailexpress.api.RoleSkill;
+import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
@@ -385,6 +386,14 @@ public final class LeaderEventHandler {
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(player.level());
         if (game.isRole(player, ModRoles.GODFATHER)) {
             return true;
+        }
+        // 已被改职成非家族职业（如被命令方块异常改写）的玩家，即使 UUID 还残留在
+        // familyMembers 中，也不再算家族成员，避免"互不可伤"把异常玩家当成队友。
+        SRERole role = game.getRole(player);
+        boolean familyRole = role != null && (role.isMafiaTeam()
+                || role.identifier().equals(ModRoles.LEADER.identifier()));
+        if (!familyRole) {
+            return false;
         }
         for (ServerPlayer p : player.serverLevel().getServer().getPlayerList().getPlayers()) {
             if (!game.isRole(p, ModRoles.GODFATHER)) {

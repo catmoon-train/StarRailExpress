@@ -105,6 +105,14 @@ public final class CommandBlockDirector {
     private static boolean occupySlots;
     private static boolean suppressOfficialRoll;
     private static Session session;
+    /**
+     * 亡命徒时刻开始时记录的破坏进度（半点）。null 表示当前没有待还原的快照。
+     *
+     * <p>亡命徒时刻回溯玩家与区域，但本类的静态会话不在回溯范围内；期间因死亡/裂缝
+     * 新增的破坏进度必须单独记下来，在回溯结束时还原，否则回溯只复原玩家而
+     * 留下多扣的血量。</p>
+     */
+    private static Integer looseEndDestructionHalves;
 
     private CommandBlockDirector() {
     }
@@ -916,6 +924,38 @@ public final class CommandBlockDirector {
     /** 挂异常修饰符的玩家死亡只扣正常杀手死亡的一半。 */
     public static void addMarkedDestruction(ServerLevel level) {
         addDestructionHalves(level, CommandBlockRules.MARKED_DEATH_HALVES);
+    }
+
+    /**
+     * 亡命徒时刻开始时记录当前破坏进度。
+     *
+     * <p>由 {@code RefugeeComponent#SavePlayersStats()} 在保存回溯节点时调用，
+     * 只在本会话仍在进行时记录。</p>
+     */
+    public static void captureDestructionForLooseEnd() {
+        looseEndDestructionHalves = (session != null && !session.ended)
+                ? Integer.valueOf(session.destructionHalves) : null;
+    }
+
+    /**
+     * 亡命徒时刻回溯完成后，把破坏进度还原到时刻开始前的数值。
+     *
+     * <p>回溯会把亡命徒时期的死亡全部撤销，因此这些死亡期间新增的破坏也要一并撤销。
+     * 会话已因破坏打满而结束时不改写结果，避免把已结算的对局改回未结束状态。</p>
+     */
+    public static void restoreDestructionForLooseEnd(ServerLevel level) {
+        if (looseEndDestructionHalves == null) {
+            return;
+        }
+        int halves = looseEndDestructionHalves;
+        looseEndDestructionHalves = null;
+        if (session == null || session.ended) {
+            return;
+        }
+        if (session.destructionHalves != halves) {
+            session.destructionHalves = halves;
+            syncProgress(level);
+        }
     }
 
     /**

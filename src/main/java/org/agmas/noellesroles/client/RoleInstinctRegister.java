@@ -904,7 +904,15 @@ public class RoleInstinctRegister {
     /** 玩家是否属于任意教父的家族成员（读取 familyMembers，含被教父招募的领袖等非 mafia 职业） */
     private static boolean isInAnyGodfatherFamily(Player target) {
         Minecraft client = Minecraft.getInstance();
-        if (client.level == null) {
+        if (client.level == null || SREClient.gameComponent == null) {
+            return false;
+        }
+        // 已被改职成非家族职业（如被命令方块异常改写）的玩家，即使 UUID 还残留在
+        // familyMembers 中，也不再算家族成员，家族透视不应继续显示其为队友。
+        var targetRole = SREClient.gameComponent.getRole(target);
+        boolean familyRole = targetRole != null && (targetRole.isMafiaTeam()
+                || targetRole.identifier().equals(ModRoles.LEADER.identifier()));
+        if (!familyRole) {
             return false;
         }
         for (Player p : client.level.players()) {

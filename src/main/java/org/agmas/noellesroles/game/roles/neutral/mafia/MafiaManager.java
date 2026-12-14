@@ -36,6 +36,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
+import org.agmas.harpymodloader.events.ModdedRoleAssigned;
 import org.agmas.noellesroles.events.OnShopPurchase;
 import org.agmas.noellesroles.init.NRSounds;
 import org.agmas.noellesroles.packet.MafiaActionC2SPacket;
@@ -98,6 +99,28 @@ public final class MafiaManager {
                         return;
                     }
                 }
+            }
+        });
+
+        // 家族成员被其它机制改职（命令方块异常改写、死亡后换阵营等）时，从同步给客户端的
+        // familyMembers 中移除，否则家族透视/互不可伤会把已转职的人继续当成队友。
+        // 教父招募时新职业仍是 mafia 家族职业，不会命中这里的清理。
+        // 注意：保留 godfatherByMember/previousRoleByMember 反向索引，亡命徒回溯把职业复原后，
+        // 教父死亡时仍需要它们还原成员的原始职业；这两张表由 onGodfatherDeath/clearAll 统一清理。
+        ModdedRoleAssigned.EVENT.register((player, newRole) -> {
+            if (newRole != null && newRole.isMafiaTeam())
+                return;
+            UUID memberId = player.getUUID();
+            UUID godfatherId = godfatherByMember.get(memberId);
+            if (godfatherId == null)
+                return;
+            ServerPlayer godfather = resolveOnline(godfatherId);
+            if (godfather == null)
+                return;
+            var data = io.wifi.starrailexpress.api.data.RoleData.getNullable(
+                    org.agmas.noellesroles.role_data.neutral.GodfatherRoleData.class, godfather);
+            if (data != null && data.familyMembers.remove(memberId)) {
+                data.sync();
             }
         });
     }
