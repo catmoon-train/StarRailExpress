@@ -5,6 +5,7 @@ import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.client.ClientGameplayEvents;
 import io.wifi.starrailexpress.event.client.CommonInstinctEvents;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.rules.ChatHudRules;
 import io.wifi.starrailexpress.util.TrueFalseAndCustomResult;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -17,6 +18,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import org.agmas.noellesroles.game.modes.biohazard.BiohazardGameMode;
 import org.agmas.noellesroles.game.modes.biohazard.client.BioGunClientAnimState;
 import org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem;
 import org.agmas.noellesroles.game.modes.biohazard.network.BiohazardPayloads;
@@ -39,6 +41,8 @@ public final class BiohazardClient {
         initialized = true;
 
         BiohazardClientState.installBridges();
+        ChatHudRules.canUseChatHudPlayer.add(player -> player != null
+                && SREGameWorldComponent.KEY.get(player.level()).getGameMode() instanceof BiohazardGameMode);
         BioGun3DRenderer.register();
         BiohazardWorldFxRenderer.register();
 

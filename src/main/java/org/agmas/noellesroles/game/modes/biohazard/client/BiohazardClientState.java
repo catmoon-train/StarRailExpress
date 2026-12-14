@@ -96,6 +96,7 @@ public final class BiohazardClientState {
     private static int crisisSeconds = 0;
     private static boolean canAwakenHunter = false;
     private static int personalTimerSeconds = 0;
+    private static int respawnDurationSeconds;
     private static boolean blackoutPulse = false;
     private static int moralePct = 100;
     private static byte scaleTier = 0;
@@ -219,6 +220,12 @@ public final class BiohazardClientState {
         crisisSeconds = pkt.crisisSeconds();
         canAwakenHunter = pkt.canAwakenHunter();
         personalTimerSeconds = pkt.personalTimerSeconds();
+        // 个人计时也用于潜伏期，仅对战阶段的正数表示服务端安排了复活。
+        if (active && (phase == 2 || phase == 3) && personalTimerSeconds > 0) {
+            respawnDurationSeconds = Math.max(respawnDurationSeconds, personalTimerSeconds);
+        } else {
+            respawnDurationSeconds = 0;
+        }
         blackoutPulse = pkt.blackoutPulse();
         moralePct = Math.max(100, pkt.moralePct());
         scaleTier = pkt.scaleTier();
@@ -447,6 +454,7 @@ public final class BiohazardClientState {
         crisisSeconds = 0;
         canAwakenHunter = false;
         personalTimerSeconds = 0;
+        respawnDurationSeconds = 0;
         blackoutPulse = false;
         moralePct = 100;
         scaleTier = 0;
@@ -490,6 +498,7 @@ public final class BiohazardClientState {
     public static int crisisSeconds() { return crisisSeconds; }
     public static boolean canAwakenHunter() { return canAwakenHunter; }
     public static int personalTimerSeconds() { return personalTimerSeconds; }
+    public static int respawnDurationSeconds() { return respawnDurationSeconds; }
     public static boolean isBlackoutPulse() { return blackoutPulse; }
     public static int moralePct() { return moralePct; }
     public static byte scaleTier() { return scaleTier; }

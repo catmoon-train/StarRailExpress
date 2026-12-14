@@ -525,6 +525,7 @@ public final class BiohazardSession {
                 if (now >= st.respawnAtTick) {
                     st.respawnAtTick = 0L;
                     respawnInfected(level, sp, st);
+                    syncSinglePlayer(sp);
                 }
                 continue;
             }
