@@ -277,7 +277,7 @@ public abstract class AbstractInteractiveDraftGameMode extends SREMurderGameMode
         OnGameTrueStarted.EVENT.invoker().onGameTrueStarted(world);
         SREGameTimeComponent.KEY.get(world).setTimeFrozen(false);
         Harpymodloader.clearAllForcedRoles();
-        Harpymodloader.FORCED_MODDED_MODIFIER.clear();
+        Harpymodloader.clearAllForcedModifiers();
         FactionCardForcing.settleRound(world);
     }
 

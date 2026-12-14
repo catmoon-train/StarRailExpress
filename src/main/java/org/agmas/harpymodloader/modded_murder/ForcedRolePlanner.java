@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * 强制职业（{@code /forceRole}）的解析与校验。
@@ -255,12 +256,22 @@ public final class ForcedRolePlanner {
      * 收集与给定职业互斥的职业（双向判定）。
      *
      * <p>互斥关系可以单向声明（迷航者 → 船长），所以除了「自己声明的互斥」之外，
-     * 还要反向扫描全部职业，找出「声明了与本组互斥」的职业。
+     * 还要反向扫描职业注册表，找出「声明了与本组互斥」的职业。
      *
      * <p>组内成员自身不会被算作互斥对象 —— 迷航者与船长正是「既互斥又绑定」的一对，
      * 船长必须随迷航者一起进池，不能因为互斥关系被踢掉。
      */
     public static Set<SRERole> collectOpposing(Collection<SRERole> group) {
+        return collectOpposing(group, TMMRoles.ROLES.values());
+    }
+
+    /**
+     * 收集与给定职业互斥的职业（双向判定）。
+     *
+     * @param group    本组职业
+     * @param registry 职业注册表（用于反向扫描单向声明的互斥关系）
+     */
+    public static Set<SRERole> collectOpposing(Collection<SRERole> group, Collection<SRERole> registry) {
         Set<SRERole> result = new LinkedHashSet<>();
         if (group == null || group.isEmpty()) {
             return result;
@@ -281,7 +292,10 @@ public final class ForcedRolePlanner {
                 }
             }
         }
-        for (SRERole other : TMMRoles.ROLES.values()) {
+        if (registry == null) {
+            return result;
+        }
+        for (SRERole other : registry) {
             if (other == null || groupIds.contains(other.identifier())) {
                 continue;
             }
@@ -423,15 +437,33 @@ public final class ForcedRolePlanner {
     // ────────────────────────────── 解析入口 ──────────────────────────────
 
     /**
+     * 解析上下文。
+     *
+     * <p>把「地图信息」「职业注册表」「地图条件判定」打包在一起，
+     * 单测可以注入替身，避免在单元测试环境里加载依赖游戏运行时的全局状态。
+     *
+     * @param mapName      本局地图名，{@code null} 表示不做地图限制
+     * @param settings     本局地图设置
+     * @param playerCount  本局玩家数，用于人数上下限判定
+     * @param roleRegistry 职业注册表，用于互斥关系的反向扫描
+     * @param mapCondition 地图条件判定（某个职业在本局地图上是否允许生成）
+     */
+    public record Context(String mapName, AreasSettings settings, int playerCount,
+            Collection<SRERole> roleRegistry, Predicate<SRERole> mapCondition) {
+
+        /** 生产环境用的上下文：真实地图条件 + 完整职业注册表。 */
+        public static Context of(String mapName, AreasSettings settings, int playerCount) {
+            return new Context(mapName, settings, playerCount, TMMRoles.ROLES.values(),
+                    role -> isMapAllowed(role, mapName, settings, playerCount));
+        }
+    }
+
+    /**
      * 解析本局的强制职业，得到可以直接喂给角色池的强制职业集合。
      *
-     * @param entries     玩家 UUID → 强制职业
-     * @param mapName     本局地图名，用于 safe 模式的地图条件判定；{@code null} 表示不做地图限制
-     * @param settings    本局地图设置
-     * @param playerCount 本局玩家数，用于人数上下限判定
+     * @param entries 玩家 UUID → 强制职业
      */
-    public static ForcedSet resolve(Map<UUID, SRERole> entries, String mapName, AreasSettings settings,
-            int playerCount) {
+    public static ForcedSet resolve(Map<UUID, SRERole> entries, Context context) {
         if (entries == null || entries.isEmpty()) {
             return ForcedSet.empty();
         }
@@ -453,19 +485,15 @@ public final class ForcedRolePlanner {
                 // 地图条件：组内任意一个职业不满足，整组强制职业都不生效（保持整组一致）
                 boolean mapAllowed = true;
                 for (SRERole member : group) {
-                    if (!isMapAllowed(member, mapName, settings, playerCount)) {
+                    if (!isMapAllowed(member, context)) {
                         mapAllowed = false;
                         break;
                     }
                 }
-                // 领袖条件：领袖必须场上存在可被招募的中立。
-                // 这里只做「有没有这种中立职业」的预判，真正的判定发生在开池之后
-                // （getAllRoles 会检查这一局的中立池里到底有没有可招募的中立）。
-                boolean leaderSatisfied = true;
-                if (mapAllowed && isLeaderRole(role)) {
-                    leaderSatisfied = findLeaderFollowerCandidate() != null;
-                }
-                if (!isSafeApplicable(role, mapAllowed, leaderSatisfied)) {
+                // 领袖的「场上必须有可被招募的中立」由开池后的判定负责：
+                // getAllRoles 抽完中立后会检查这一局到底有没有可招募的中立，
+                // 不满足就把整条强制领袖作废（而不是给它安排追随者）。
+                if (!mapAllowed) {
                     dropped.add(role);
                     continue;
                 }
@@ -481,6 +509,36 @@ public final class ForcedRolePlanner {
 
         List<SRERole> members = new ArrayList<>(primaries);
         members.addAll(companions);
-        return new ForcedSet(primaries, companions, collectOpposing(members), applied, dropped, safePrimaries);
+        Collection<SRERole> registry = context == null ? null : context.roleRegistry();
+        return new ForcedSet(primaries, companions, collectOpposing(members, registry), applied, dropped,
+                safePrimaries);
+    }
+
+    /**
+     * 解析本局的强制职业，得到可以直接喂给角色池的强制职业集合。
+     *
+     * @param entries     玩家 UUID → 强制职业
+     * @param mapName     本局地图名，用于 safe 模式的地图条件判定；{@code null} 表示不做地图限制
+     * @param settings    本局地图设置
+     * @param playerCount 本局玩家数，用于人数上下限判定
+     */
+    public static ForcedSet resolve(Map<UUID, SRERole> entries, String mapName, AreasSettings settings,
+            int playerCount) {
+        return resolve(entries, Context.of(mapName, settings, playerCount));
+    }
+
+    /** 结合上下文判定某个职业在本局是否允许生成。 */
+    private static boolean isMapAllowed(SRERole role, Context context) {
+        if (role == null) {
+            return false;
+        }
+        if (context == null) {
+            return true;
+        }
+        Predicate<SRERole> condition = context.mapCondition();
+        if (condition != null) {
+            return condition.test(role);
+        }
+        return isMapAllowed(role, context.mapName(), context.settings(), context.playerCount());
     }
 }

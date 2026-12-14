@@ -35,6 +35,19 @@ import org.agmas.harpymodloader.Harpymodloader;
 import org.agmas.harpymodloader.commands.argument.ModifierArgumentType;
 import org.agmas.harpymodloader.modifiers.SREModifier;
 
+/**
+ * {@code /forceModifier <玩家> <修饰符> [safe|unsafe]}
+ *
+ * <p>强制修饰符除了「把修饰符塞给玩家」，还必须满足局内的成对 / 绑定逻辑、
+ * 修饰符之间的互斥逻辑以及职业与修饰符之间的互斥逻辑，
+ * 详见 {@link org.agmas.harpymodloader.modifiers.ForcedModifierPlanner}。
+ *
+ * <p>{@code safe} / {@code unsafe} 为可选项，缺省为 {@code unsafe}：
+ * <ul>
+ * <li>{@code unsafe}（默认）：管理员点名要的修饰符一定给到；</li>
+ * <li>{@code safe}：若玩家的阵营 / 职业不满足该修饰符的适用条件，该条强制修饰符不生效。</li>
+ * </ul>
+ */
 public class ForceModifierCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("forceModifier")
@@ -47,7 +60,11 @@ public class ForceModifierCommand {
                         .then(Commands.argument("modifier", ModifierArgumentType.create())
                                 .executes(ForceModifierCommand::execute)
                                 .then(Commands.literal("remove")
-                                        .executes(ForceModifierCommand::remove)))));
+                                        .executes(ForceModifierCommand::remove))
+                                .then(Commands.literal("safe")
+                                        .executes(context -> execute(context, true)))
+                                .then(Commands.literal("unsafe")
+                                        .executes(context -> execute(context, false))))));
     }
 
     private static int query(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
@@ -69,12 +86,19 @@ public class ForceModifierCommand {
             return 0;
         }
 
-        Component modifierTexts = (ComponentUtils.formatList(modifiers,
-                modifier -> Component.translatable("[%s]", modifier.getName(false))
-                        .withStyle(style -> style.withHoverEvent(
-                                new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                                        Component.literal(modifier.identifier().toString()))))
-                        .withColor(modifier.color)))
+        Component modifierTexts = ComponentUtils.formatList(modifiers,
+                modifier -> {
+                    Component text = Component.translatable("[%s]", modifier.getName(false))
+                            .withStyle(style -> style.withHoverEvent(
+                                    new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                                            Component.literal(modifier.identifier().toString()))))
+                            .withColor(modifier.color);
+                    if (Harpymodloader.isForcedModifierSafe(targetPlayer.getUUID(), modifier)) {
+                        text = text.copy().append(Component.translatable("commands.forcemodifier.safe_tag")
+                                .withStyle(style -> style.withColor(net.minecraft.ChatFormatting.GREEN)));
+                    }
+                    return text;
+                })
                 .copy();
         context.getSource().sendSuccess(
                 () -> Component.translatable("commands.forcemodifier.query", targetPlayer.getName(), modifierTexts),
@@ -82,17 +106,23 @@ public class ForceModifierCommand {
         return 1;
     }
 
+    /** {@code /forceModifier <玩家> <修饰符>}：默认 unsafe 模式。 */
     private static int execute(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        return execute(context, false);
+    }
+
+    private static int execute(CommandContext<CommandSourceStack> context, boolean safe) throws CommandSyntaxException {
         if (!Harpymodloader.officialVerify) {
             return 1;
         }
         ServerPlayer targetPlayer = EntityArgument.getPlayer(context, "player");
         SREModifier modifier = ModifierArgumentType.getModifier(context, "modifier");
-        Harpymodloader.addToForcedModifiers(modifier, targetPlayer);
+        Harpymodloader.addToForcedModifiers(modifier, targetPlayer, safe);
         final MutableComponent modifierName = modifier.getName(true).withStyle(style -> style.withHoverEvent(
                 new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(modifier.identifier().toString()))));
         context.getSource().sendSuccess(
-                () -> Component.translatable("commands.forcemodifier.success", modifierName, targetPlayer.getName()),
+                () -> Component.translatable(safe ? "commands.forcemodifier.success.safe"
+                        : "commands.forcemodifier.success", modifierName, targetPlayer.getName()),
                 true);
         return 1;
     }
@@ -110,9 +140,7 @@ public class ForceModifierCommand {
             return 0;
         }
 
-        var m = Harpymodloader.FORCED_MODDED_MODIFIER.get(targetPlayer.getUUID());
-        if (m != null)
-            m.remove(modifier);
+        Harpymodloader.removeForcedModifier(modifier, targetPlayer);
         final MutableComponent modifierName = modifier.getName(true).withStyle(style -> style.withHoverEvent(
                 new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(modifier.identifier().toString()))));
         context.getSource().sendSuccess(
@@ -123,7 +151,7 @@ public class ForceModifierCommand {
 
     private static int clear(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer targetPlayer = EntityArgument.getPlayer(context, "player");
-        Harpymodloader.FORCED_MODDED_MODIFIER.remove(targetPlayer.getUUID());
+        Harpymodloader.clearForcedModifiers(targetPlayer);
 
         context.getSource().sendSuccess(
                 () -> Component.translatable("commands.forcemodifier.success.clear", targetPlayer.getName()), true);

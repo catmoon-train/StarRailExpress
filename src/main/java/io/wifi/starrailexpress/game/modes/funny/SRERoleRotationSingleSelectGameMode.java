@@ -228,7 +228,7 @@ public class SRERoleRotationSingleSelectGameMode extends SREMurderGameMode {
         OnGameTrueStarted.EVENT.invoker().onGameTrueStarted(world);
 
         Harpymodloader.clearAllForcedRoles();
-        Harpymodloader.FORCED_MODDED_MODIFIER.clear();
+        Harpymodloader.clearAllForcedModifiers();
         io.wifi.starrailexpress.backpack.FactionCardForcing.settleRound(world);
     }
 

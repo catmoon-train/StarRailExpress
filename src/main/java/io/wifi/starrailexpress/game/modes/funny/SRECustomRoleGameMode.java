@@ -106,7 +106,7 @@ public class SRECustomRoleGameMode extends SREMurderGameMode {
         gameWorldComponent.syncRoles();
         if (!deferModifiersUntilRoleSelected()) {
             assignModifiersForRound(serverWorld, gameWorldComponent, players);
-            Harpymodloader.FORCED_MODDED_MODIFIER.clear();
+            Harpymodloader.clearAllForcedModifiers();
         }
         Harpymodloader.clearAllForcedRoles();
     }
@@ -327,7 +327,7 @@ public class SRECustomRoleGameMode extends SREMurderGameMode {
         if (deferModifiersUntilRoleSelected()) {
             // 职业已全部落定，这时才分配修饰符，判定依据是玩家真正的职业
             assignModifiersForRound(serverWorld, gameWorldComponent, players);
-            Harpymodloader.FORCED_MODDED_MODIFIER.clear();
+            Harpymodloader.clearAllForcedModifiers();
         }
         GameUtils.recordPlayerStats(serverWorld, gameWorldComponent, new ArrayList<>(serverWorld.players()));
         int SAFE_TIME_COOLDOWN = SREConfig.instance().safeTimeCooldown * 20;

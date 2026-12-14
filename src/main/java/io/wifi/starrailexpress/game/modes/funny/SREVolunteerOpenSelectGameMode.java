@@ -371,7 +371,7 @@ public class SREVolunteerOpenSelectGameMode extends SREMurderGameMode {
         OnGameTrueStarted.EVENT.invoker().onGameTrueStarted(world);
         SREGameTimeComponent.KEY.get(world).setTimeFrozen(false);
         Harpymodloader.clearAllForcedRoles();
-        Harpymodloader.FORCED_MODDED_MODIFIER.clear();
+        Harpymodloader.clearAllForcedModifiers();
         io.wifi.starrailexpress.backpack.FactionCardForcing.settleRound(world);
     }
 

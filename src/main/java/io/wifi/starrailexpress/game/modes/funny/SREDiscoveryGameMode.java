@@ -95,7 +95,7 @@ public class SREDiscoveryGameMode extends SREMurderGameMode {
 
         // 清理强制角色/修饰符（游客模式不使用这些）
         Harpymodloader.clearAllForcedRoles();
-        Harpymodloader.FORCED_MODDED_MODIFIER.clear();
+        Harpymodloader.clearAllForcedModifiers();
         io.wifi.starrailexpress.backpack.FactionCardForcing.settleRound(serverWorld);
     }
 

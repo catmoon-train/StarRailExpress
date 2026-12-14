@@ -3,7 +3,6 @@ package org.agmas.harpymodloader.modded_murder;
 import io.wifi.starrailexpress.api.NormalRole;
 import io.wifi.starrailexpress.api.RoleTeam;
 import io.wifi.starrailexpress.api.SRERole;
-import io.wifi.starrailexpress.api.TMMRoles;
 import net.minecraft.SharedConstants;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
@@ -17,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -25,6 +25,10 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * <p>覆盖需求里的几个要点：绑定生成、互斥生成、占用位置、迷航者这种「既互斥又绑定」的特殊组合、
  * 多条件叠加（祈月者 + 摘星者）以及 safe 模式的放行判定。
+ *
+ * <p>单元测试环境里加载不了游戏运行时（配置目录、物品注册表等），
+ * 所以这里不登记职业表，而是把「职业注册表」与「地图条件判定」通过
+ * {@link ForcedRolePlanner.Context} 注入替身。
  */
 class ForcedRolePlannerTest {
 
@@ -34,17 +38,25 @@ class ForcedRolePlannerTest {
         Bootstrap.bootStrap();
     }
 
-    /** 造一个测试用职业并登记进职业表（互斥的反向扫描需要遍历职业表）。 */
+    /** 造一个测试用职业（不登记进全局职业表）。 */
     private static NormalRole role(String path, RoleTeam team) {
-        NormalRole role = new NormalRole(
+        return new NormalRole(
                 ResourceLocation.fromNamespaceAndPath("sretest", path),
                 0xFFFFFF,
                 team,
                 SRERole.MoodType.REAL,
                 200,
                 false);
-        TMMRoles.registerRole(role);
-        return role;
+    }
+
+    /** 解析上下文：不做地图限制，职业注册表由测试自己给。 */
+    private static ForcedRolePlanner.Context context(SRERole... registry) {
+        return new ForcedRolePlanner.Context(null, null, 12, java.util.Arrays.asList(registry), role -> true);
+    }
+
+    /** 解析上下文：注入自定义的地图条件判定。 */
+    private static ForcedRolePlanner.Context mapContext(Predicate<SRERole> mapCondition, SRERole... registry) {
+        return new ForcedRolePlanner.Context("desert_map", null, 12, java.util.Arrays.asList(registry), mapCondition);
     }
 
     // ───────────────────────── 绑定生成 ─────────────────────────
@@ -98,9 +110,11 @@ class ForcedRolePlannerTest {
         // 单向互斥：只有愚者声明了与祈月者互斥
         theFool.opposingRoles.add(pooler);
 
-        Set<SRERole> opposing = ForcedRolePlanner.collectOpposing(List.of(pooler));
+        Set<SRERole> opposing = ForcedRolePlanner.collectOpposing(List.of(pooler),
+                List.of(pooler, waterGhost, theFool));
         assertTrue(opposing.contains(waterGhost), "双向互斥必须被收集");
         assertTrue(opposing.contains(theFool), "反向声明的互斥必须被收集");
+        assertFalse(opposing.contains(pooler), "自己不能算作互斥对象");
     }
 
     @Test
@@ -114,7 +128,7 @@ class ForcedRolePlannerTest {
         List<SRERole> group = ForcedRolePlanner.expandBindings(navigator);
         assertEquals(List.of(navigator, conductor), group);
 
-        Set<SRERole> opposing = ForcedRolePlanner.collectOpposing(group);
+        Set<SRERole> opposing = ForcedRolePlanner.collectOpposing(group, List.of(navigator, conductor));
         assertFalse(opposing.contains(conductor), "组内成员不能因为互斥关系被踢掉");
     }
 
@@ -151,7 +165,7 @@ class ForcedRolePlannerTest {
         Map<UUID, SRERole> forced = new HashMap<>();
         forced.put(playerId, boomManiac);
 
-        ForcedRolePlanner.ForcedSet set = ForcedRolePlanner.resolve(forced, null, null, 12);
+        ForcedRolePlanner.ForcedSet set = ForcedRolePlanner.resolve(forced, context(boomManiac, nurse));
         assertEquals(List.of(boomManiac), set.primaries());
         assertEquals(List.of(nurse), set.companions(), "绑定生成的职业必须进池");
         assertEquals(2, set.memberCount());
@@ -164,8 +178,8 @@ class ForcedRolePlannerTest {
     @Test
     void resolveHandlesPoolerAndStarGathererCombination() {
         // 祈月者 + 摘星者：既是绑定刷新，又与水鬼 / 愚者互斥，而且各占 2 个位置
-        NormalRole pooler = role("pooler_combo", RoleTeam.KILLER).setOccupiedRoleCount(2);
-        NormalRole starGatherer = role("star_gatherer_combo", RoleTeam.SHERIFF).setOccupiedRoleCount(2);
+        SRERole pooler = role("pooler_combo", RoleTeam.KILLER).setOccupiedRoleCount(2);
+        SRERole starGatherer = role("star_gatherer_combo", RoleTeam.SHERIFF).setOccupiedRoleCount(2);
         NormalRole waterGhost = role("water_ghost_combo", RoleTeam.NEUTRAL);
         NormalRole theFool = role("the_fool_combo", RoleTeam.NEUTRAL);
         pooler.addOccupationRoleOnce(starGatherer);
@@ -177,7 +191,8 @@ class ForcedRolePlannerTest {
         Map<UUID, SRERole> forced = new HashMap<>();
         forced.put(playerId, pooler);
 
-        ForcedRolePlanner.ForcedSet set = ForcedRolePlanner.resolve(forced, null, null, 12);
+        ForcedRolePlanner.ForcedSet set = ForcedRolePlanner.resolve(forced,
+                context(pooler, starGatherer, waterGhost, theFool));
         assertEquals(List.of(pooler), set.primaries());
         assertEquals(List.of(starGatherer), set.companions());
         assertEquals(2, set.memberCount());
@@ -199,7 +214,7 @@ class ForcedRolePlannerTest {
         Map<UUID, SRERole> forced = new HashMap<>();
         forced.put(playerId, navigator);
 
-        ForcedRolePlanner.ForcedSet set = ForcedRolePlanner.resolve(forced, null, null, 12);
+        ForcedRolePlanner.ForcedSet set = ForcedRolePlanner.resolve(forced, context(navigator, conductor));
         assertEquals(List.of(navigator), set.primaries());
         assertEquals(List.of(conductor), set.companions(), "迷航者必须带上船长");
         assertTrue(set.opposing().isEmpty(), "船长既在组内就不该再被剔除");
@@ -208,20 +223,20 @@ class ForcedRolePlannerTest {
     @Test
     void zeroSlotRoleDoesNotConsumeFactionBudget() {
         // 迷失杀手：占 0 个位置
-        NormalRole lostKiller = role("lost_killer_resolve", RoleTeam.KILLER).setOccupiedRoleCount(0);
+        SRERole lostKiller = role("lost_killer_resolve", RoleTeam.KILLER).setOccupiedRoleCount(0);
 
         UUID playerId = UUID.randomUUID();
         Map<UUID, SRERole> forced = new HashMap<>();
         forced.put(playerId, lostKiller);
 
-        ForcedRolePlanner.ForcedSet set = ForcedRolePlanner.resolve(forced, null, null, 12);
+        ForcedRolePlanner.ForcedSet set = ForcedRolePlanner.resolve(forced, context(lostKiller));
         assertEquals(1, set.memberCount(), "迷失杀手照样要有人扮演");
         assertEquals(0, set.killerSlots(), "迷失杀手不占杀手位");
     }
 
     @Test
     void multiSlotRoleConsumesItsRealOccupancy() {
-        NormalRole dio = role("dio_resolve", RoleTeam.KILLER).setOccupiedRoleCount(2);
+        SRERole dio = role("dio_resolve", RoleTeam.KILLER).setOccupiedRoleCount(2);
         NormalRole jojo = role("jojo_resolve", RoleTeam.KILLER);
         dio.addOccupationRoleOnce(jojo);
 
@@ -229,7 +244,7 @@ class ForcedRolePlannerTest {
         Map<UUID, SRERole> forced = new HashMap<>();
         forced.put(playerId, dio);
 
-        ForcedRolePlanner.ForcedSet set = ForcedRolePlanner.resolve(forced, null, null, 12);
+        ForcedRolePlanner.ForcedSet set = ForcedRolePlanner.resolve(forced, context(dio, jojo));
         assertEquals(List.of(jojo), set.companions());
         assertEquals(3, set.killerSlots(), "迪奥 2 位 + 乔乔 1 位");
     }
@@ -239,7 +254,6 @@ class ForcedRolePlannerTest {
     @Test
     void safeForcedRoleIsDroppedWhenMapDoesNotAllowIt() {
         NormalRole pooler = role("pooler_safe", RoleTeam.KILLER);
-        pooler.setDefaultSpawnMaps("underwater_map");
 
         UUID playerId = UUID.randomUUID();
         Harpymodloader.FORCED_MODDED_ROLE_SAFE.put(playerId, Boolean.TRUE);
@@ -247,7 +261,8 @@ class ForcedRolePlannerTest {
             Map<UUID, SRERole> forced = new HashMap<>();
             forced.put(playerId, pooler);
 
-            ForcedRolePlanner.ForcedSet set = ForcedRolePlanner.resolve(forced, "desert_map", null, 12);
+            ForcedRolePlanner.ForcedSet set = ForcedRolePlanner.resolve(forced,
+                    mapContext(member -> !member.equals(pooler), pooler));
             assertTrue(set.primaries().isEmpty(), "地图不满足时强制职业不生效");
             assertTrue(set.companions().isEmpty());
             assertEquals(List.of(pooler), set.dropped());
@@ -259,13 +274,13 @@ class ForcedRolePlannerTest {
     @Test
     void unsafeForcedRoleIgnoresMapRestriction() {
         NormalRole pooler = role("pooler_unsafe", RoleTeam.KILLER);
-        pooler.setDefaultSpawnMaps("underwater_map");
 
         UUID playerId = UUID.randomUUID();
         Map<UUID, SRERole> forced = new HashMap<>();
         forced.put(playerId, pooler);
 
-        ForcedRolePlanner.ForcedSet set = ForcedRolePlanner.resolve(forced, "desert_map", null, 12);
+        ForcedRolePlanner.ForcedSet set = ForcedRolePlanner.resolve(forced,
+                mapContext(member -> !member.equals(pooler), pooler));
         assertEquals(List.of(pooler), set.primaries(), "unsafe 模式不做前置校验");
         assertTrue(set.dropped().isEmpty());
     }
@@ -275,7 +290,6 @@ class ForcedRolePlannerTest {
         NormalRole pooler = role("pooler_group_safe", RoleTeam.KILLER);
         NormalRole starGatherer = role("star_gatherer_group_safe", RoleTeam.SHERIFF);
         pooler.addOccupationRoleOnce(starGatherer);
-        starGatherer.setDefaultSpawnMaps("underwater_map");
 
         UUID playerId = UUID.randomUUID();
         Harpymodloader.FORCED_MODDED_ROLE_SAFE.put(playerId, Boolean.TRUE);
@@ -283,7 +297,9 @@ class ForcedRolePlannerTest {
             Map<UUID, SRERole> forced = new HashMap<>();
             forced.put(playerId, pooler);
 
-            ForcedRolePlanner.ForcedSet set = ForcedRolePlanner.resolve(forced, "desert_map", null, 12);
+            // 主职业满足条件、绑定职业不满足 → 整组作废
+            ForcedRolePlanner.ForcedSet set = ForcedRolePlanner.resolve(forced,
+                    mapContext(member -> !member.equals(starGatherer), pooler, starGatherer));
             assertTrue(set.primaries().isEmpty(), "绑定职业不满足地图条件时整组都不生效");
             assertEquals(List.of(pooler), set.dropped());
         } finally {
@@ -292,7 +308,7 @@ class ForcedRolePlannerTest {
     }
 
     @Test
-    void leaderNeedsRecruitableNeutralInSafeMode() {
+    void safeLeaderNeedsRecruitableNeutralInSafeMode() {
         NormalRole leader = role("leader", RoleTeam.NEUTRAL);
         assertTrue(ForcedRolePlanner.isLeaderRole(leader));
         assertFalse(ForcedRolePlanner.isSafeApplicable(leader, true, false), "没有可招募中立时领袖不能生效");
@@ -301,7 +317,7 @@ class ForcedRolePlannerTest {
     }
 
     @Test
-    void safeLeaderEitherDropsOrStaysWithoutAFollower() {
+    void safeLeaderIsNeverGivenAFollower() {
         NormalRole leader = role("leader_safe", RoleTeam.NEUTRAL);
         UUID playerId = UUID.randomUUID();
         Harpymodloader.FORCED_MODDED_ROLE_SAFE.put(playerId, Boolean.TRUE);
@@ -309,16 +325,11 @@ class ForcedRolePlannerTest {
             Map<UUID, SRERole> forced = new HashMap<>();
             forced.put(playerId, leader);
 
-            ForcedRolePlanner.ForcedSet set = ForcedRolePlanner.resolve(forced, null, null, 12);
-            SRERole candidate = ForcedRolePlanner.findLeaderFollowerCandidate();
-            if (candidate == null) {
-                assertTrue(set.primaries().isEmpty(), "没有可招募中立时safe 强制领袖必须作废");
-                assertEquals(List.of(leader), set.dropped());
-            } else {
-                assertEquals(List.of(leader), set.primaries());
-                assertTrue(set.companions().isEmpty(), "safe 模式不应该给领袖安排追随者");
-            }
-            assertTrue(set.safePrimaries().contains(leader) || set.dropped().contains(leader));
+            ForcedRolePlanner.ForcedSet set = ForcedRolePlanner.resolve(forced, context(leader));
+            assertEquals(List.of(leader), set.primaries());
+            assertTrue(set.companions().isEmpty(), "safe 模式不应该给领袖安排追随者");
+            assertTrue(set.safePrimaries().contains(leader),
+                    "safe 领袖要留给开池后的判定：场上没有可招募中立时整条作废");
         } finally {
             Harpymodloader.FORCED_MODDED_ROLE_SAFE.remove(playerId);
         }
@@ -349,7 +360,7 @@ class ForcedRolePlannerTest {
 
     @Test
     void emptyForcedSetHasNoMembers() {
-        ForcedRolePlanner.ForcedSet set = ForcedRolePlanner.resolve(new HashMap<>(), null, null, 12);
+        ForcedRolePlanner.ForcedSet set = ForcedRolePlanner.resolve(new HashMap<>(), context());
         assertEquals(0, set.memberCount());
         assertTrue(set.members().isEmpty());
         assertTrue(set.opposing().isEmpty());

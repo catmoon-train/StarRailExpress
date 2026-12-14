@@ -123,7 +123,7 @@ public class SREGamblerGameMode extends SREMurderGameMode {
                 * HarpyModLoaderConfig.HANDLER.instance().modifierMultiplier);
         assignModifiers(modifierRoleCount, serverWorld, gameWorldComponent, players);
         Harpymodloader.clearAllForcedRoles();
-        Harpymodloader.FORCED_MODDED_MODIFIER.clear();
+        Harpymodloader.clearAllForcedModifiers();
         io.wifi.starrailexpress.backpack.FactionCardForcing.settleRound(serverWorld);
     }
 

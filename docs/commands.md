@@ -450,13 +450,29 @@
 
 ### `forceRole` — 强制分配职业
 - **权限**: `SREConfig.forceRoleRequiredPermission`（默认 2）
-- **结构**: `<player> [role]`
+- **结构**: `<player> [role] [safe/unsafe]`
 - **用途**: 为玩家强制分配职业
+- **强制职业规则**（与池子里自然抽出来的职业一致）：
+  - **绑定生成**：主职业带出的绑定职业会一起进池（爆炸狂 → 护士、祈月者 → 摘星者、迪奥 → 乔乔）；
+  - **互斥生成**：与强制职业互斥的职业会从池子里剔除；
+  - **占用位置**：迪奥占 2 位、教父占 3 位、迷失杀手不占位，强制职业按真实占位扣减阵营名额；
+  - **特殊职业**：迷航者与船长既互斥又绑定，船长不会自然刷新，但会随迷航者一起进池。
+- **`safe` / `unsafe`**（可选项，缺省 `unsafe`）：
+  - `unsafe`：管理员点名要的职业一定出现；
+  - `safe`：本局地图不满足该职业（含绑定职业）的生成条件，或该职业是领袖而场上没有可被招募的中立时，
+    这条强制职业不生效（玩家按正常流程分配），且不会在职业池里留下空缺。
 
 ### `forceModifier` — 强制分配修饰符
 - **权限**: `SREConfig.forceModifierRequiredPermission`（默认 2）
-- **结构**: `<player> <modifier>`
+- **结构**: `<player> <modifier> [safe/unsafe]`、`<player> <modifier> remove`、`<player> clear`
 - **用途**: 为指定玩家强制分配修饰符
+- **强制修饰符规则**：
+  - **成对 / 绑定逻辑**：恋人、双生之子、双重人格这类成对出现的修饰符，强制分配同样会补齐另一半；
+  - **修饰符之间互斥**：与强制修饰符互斥的修饰符不会留在同一个玩家身上；
+  - **职业与修饰符**：职业绑定的修饰符照常发给该职业的玩家；职业 / 阵营限制按 `RoleUtils.isModifierApplicable` 判定。
+- **`safe` / `unsafe`**（可选项，缺省 `unsafe`）：
+  - `unsafe`：管理员点名要的修饰符一定给到；
+  - `safe`：玩家的阵营 / 职业不满足该修饰符的适用条件时，这条强制修饰符不生效。
 
 ### `setRoleCount` — 设置职业数量
 - **权限**: `SREConfig.modifyEnableStatusRequiredPermission`（默认 1）
