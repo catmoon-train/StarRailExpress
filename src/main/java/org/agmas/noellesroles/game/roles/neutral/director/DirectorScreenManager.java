@@ -27,6 +27,7 @@ import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.content.item.FilmItem;
 import org.agmas.noellesroles.packet.DirectorScreensSyncS2CPacket;
 import org.agmas.noellesroles.role.ModRoles;
+import org.agmas.noellesroles.utils.ReplayEventLog;
 import org.agmas.noellesroles.utils.RoleUtils;
 import org.agmas.noellesroles.utils.WeaponDestructibleTargets;
 
@@ -264,6 +265,9 @@ public final class DirectorScreenManager {
             if (!RoleUtils.insertStackInFreeSlot(director, film)) {
                 director.drop(film, false);
             }
+            // 回放记录：导演用银幕成功记录一次死因
+            ReplayEventLog.record("replay.event.director.film_recorded",
+                    ReplayEventLog.player(director), weapon.displayName());
             director.displayClientMessage(
                     Component.translatable("message.noellesroles.director.film_captured", weapon.displayName())
                             .withStyle(ChatFormatting.GOLD),

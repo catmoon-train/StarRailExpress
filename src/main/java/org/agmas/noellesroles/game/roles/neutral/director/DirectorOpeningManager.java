@@ -307,6 +307,9 @@ public final class DirectorOpeningManager {
         clearWeaponType(actor, completedWeapon);
         actor.addEffect(new MobEffectInstance(MobEffects.GLOWING, ACT_GLOW_TICKS, 0, false, false, true));
         actor.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 1.0F, 1.2F);
+        // 回放记录：主演完成一次演绎（须在结算改变职业前记录，保证显示为主演）
+        ReplayEventLog.record("replay.event.lead_actor.act_completed",
+                ReplayEventLog.player(actor), completedWeapon.displayName());
 
         session.currentIndex++;
         if (session.currentIndex >= session.rehearsalList.size()) {

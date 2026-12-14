@@ -4608,6 +4608,8 @@
   "replay.event.moment.refugee": "§c🔫§r %s triggered the Desperado moment (Refugee)",
   "replay.event.moment.fake_steve": "§8🎭§r The Fake Steve moment has begun",
   "replay.event.moment.director_opening": "§6🎬§r %s triggered the Director Opening moment",
+  "replay.event.director.film_recorded": "§6🎬§r %s successfully recorded %s as a film",
+  "replay.event.lead_actor.act_completed": "§6🎭§r %s successfully completed a performance of %s",
   "replay.event.sabotage.started": "%s started a sabotage",
   "replay.event.sabotage.repaired": "The sabotage has been repaired",
   "replay.event.modifier.rebel": "§c⚔️§r %s's Rebel modifier was triggered",

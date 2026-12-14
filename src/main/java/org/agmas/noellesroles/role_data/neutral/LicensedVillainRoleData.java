@@ -89,8 +89,6 @@ public class LicensedVillainRoleData extends SimpleRoleData {
     public boolean momentTriggered = false;
     /** 当前目标阵营阶段。会同步给客户端用于透视。 */
     public int targetPhase = PHASE_NONE;
-    /** 黑警时刻剩余时长（tick）；{@code <= 0} 表示未在倒计时。 */
-    private int momentTicksRemaining = 0;
 
     public LicensedVillainRoleData(RoleDataContext context) {
         super(context);
@@ -137,9 +135,10 @@ public class LicensedVillainRoleData extends SimpleRoleData {
                 momentTriggered = false;
                 return;
             }
-            // 黑警时刻限时 3 分钟：时间耗尽则黑警立刻死于「到达不了那个地方」。
-            if (--momentTicksRemaining <= 0) {
-                momentTicksRemaining = 0;
+            // 黑警时刻限时 3 分钟：直接用统一时刻管理器的进度计时，
+            // 亡命徒时刻插队期间进度暂停，结束后继续累计，到点立即结束并停播时刻音乐。
+            if (MomentManager.progress((ServerLevel) player.level(), MomentType.LICENSED_VILLAIN)
+                    >= MOMENT_DURATION_TICKS) {
                 onMomentTimeout();
             }
             return;
@@ -223,7 +222,6 @@ public class LicensedVillainRoleData extends SimpleRoleData {
                 if (data instanceof LicensedVillainRoleData lv) {
                     lv.momentTriggered = true;
                     lv.targetPhase = phase;
-                    lv.momentTicksRemaining = MOMENT_DURATION_TICKS;
                     lv.sync();
                 }
             }
@@ -245,7 +243,6 @@ public class LicensedVillainRoleData extends SimpleRoleData {
             RoleData data = RoleData.getNullable(sp);
             if (data instanceof LicensedVillainRoleData lv) {
                 lv.momentTriggered = false;
-                lv.momentTicksRemaining = 0;
                 lv.targetPhase = PHASE_NONE;
                 lv.sync();
             }

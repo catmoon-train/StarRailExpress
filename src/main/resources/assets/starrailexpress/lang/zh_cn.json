@@ -4605,6 +4605,8 @@
   "replay.event.moment.refugee": "§c🔫§r %s 触发了亡命徒时刻",
   "replay.event.moment.fake_steve": "§8🎭§r 伪人时刻已开启",
   "replay.event.moment.director_opening": "§6🎬§r %s 触发了导演开幕时刻",
+  "replay.event.director.film_recorded": "§6🎬§r %s 成功将 %s 记录为胶卷",
+  "replay.event.lead_actor.act_completed": "§6🎭§r %s 成功完成了一次对 %s 的演绎",
   "replay.event.sabotage.started": "§c⚔️§r %s 开启了破坏任务",
   "replay.event.sabotage.repaired": "§c🛡️§r 破坏任务已被修复",
   "replay.event.modifier.rebel": "§c⚔️§r %s 的起义军修饰符被触发",

@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.content.item.FilmItem;
 import org.agmas.noellesroles.init.ModItems;
+import org.agmas.noellesroles.utils.ReplayEventLog;
 import org.agmas.noellesroles.utils.RoleUtils;
 
 import java.util.HashMap;
@@ -166,6 +167,9 @@ public final class DirectorRecorderManager {
             if (!RoleUtils.insertStackInFreeSlot(owner, film)) {
                 owner.drop(film, false);
             }
+            // 回放记录：导演用录像机成功记录一次死因
+            ReplayEventLog.record("replay.event.director.film_recorded",
+                    ReplayEventLog.player(owner), weapon.displayName());
             owner.displayClientMessage(
                     Component.translatable("message.noellesroles.director.recorder_captured",
                             weapon.displayName())
