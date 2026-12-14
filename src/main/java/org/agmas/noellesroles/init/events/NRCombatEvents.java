@@ -22,6 +22,7 @@ import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.ServerTaskInfoClasses;
 import io.wifi.starrailexpress.index.TMMItems;
 import io.wifi.starrailexpress.index.tag.TMMItemTags;
+import io.wifi.starrailexpress.util.TrueFalseResult;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -40,6 +41,7 @@ import org.agmas.noellesroles.game.roles.innocence.tailor.TailorClothesHandler;
 import org.agmas.noellesroles.game.roles.innocence.veteran.VeteranKnifeHandler;
 import org.agmas.noellesroles.game.roles.innocence.voodoo.VoodooDeathHandler;
 import org.agmas.noellesroles.game.roles.killer.ma_chen_xu.MaChenXuEventHandler;
+import org.agmas.noellesroles.game.roles.neutral.agent47.Agent47Role;
 import org.agmas.noellesroles.game.roles.neutral.cuckoo.CuckooEggHandler;
 import org.agmas.noellesroles.game.roles.neutral.gambler.GamblerHandler;
 import org.agmas.noellesroles.game.roles.neutral.skeleton.SkeletonRole;
@@ -79,6 +81,15 @@ public class NRCombatEvents {
     // --- AllowShootRevolverDrop ---
 
     private static void registerAllowShootRevolverDrop() {
+        // 代号47用消音左轮击杀平民时不掉枪；其他职业或击杀杀手时保持原规则
+        AllowShootRevolverDrop.EVENT.register((player, target) -> {
+            if (player.getMainHandItem().is(ModItems.SILENCED_REVOLVER)
+                    && Agent47Role.isAgent47(player)
+                    && SREGameWorldComponent.KEY.get(player.level()).isInnocent(target)) {
+                return TrueFalseResult.FALSE;
+            }
+            return TrueFalseResult.PASS;
+        });
     }
 
     // --- OnRevolverUsed (合并为单一注册) ---

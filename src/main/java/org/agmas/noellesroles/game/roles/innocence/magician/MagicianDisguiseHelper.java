@@ -143,7 +143,7 @@ public final class MagicianDisguiseHelper {
 
     /**
      * 基础可伪装性判定（不看场上已有职业）：必须是杀手职业，且
-     * 非多狼位、非地图特色职业、无绑定生成关系、非迷失杀手，并且可以自然刷新。
+     * 非多狼位、非地图特色职业、无绑定生成关系、非迷失杀手与迷航者，并且可以自然刷新。
      */
     public static boolean isDisguisableBase(@Nullable SRERole role) {
         if (role == null) {
@@ -155,6 +155,10 @@ public final class MagicianDisguiseHelper {
         }
         // 迷失杀手：不占杀手位、没有杀手透视，属于特殊规则职业
         if (role.identifier().equals(ModRoles.LOST_KILLER_ID)) {
+            return false;
+        }
+        // 迷航者：规则特殊（迷航 / 提灯机制），不在魔术师可扮演的杀手名单内
+        if (role.identifier().equals(ModRoles.NAVIGATOR_ID)) {
             return false;
         }
         // 普通杀手本体（killer）不作为伪装身份
