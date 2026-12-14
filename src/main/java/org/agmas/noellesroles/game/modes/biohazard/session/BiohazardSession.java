@@ -1,5 +1,6 @@
 package org.agmas.noellesroles.game.modes.biohazard.session;
 
+import com.mojang.authlib.GameProfile;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.*;
 import io.wifi.starrailexpress.content.block_entity.SmallDoorBlockEntity;
@@ -1707,6 +1708,19 @@ public final class BiohazardSession {
                 ? "game.win.star.biohazard.humans" : "game.win.star.biohazard.infected");
         roundEnd.CustomWinnerSubtitle = Component.translatable(humansWin
                 ? "game.win.star.biohazard.humans_sub" : "game.win.star.biohazard.infected_sub", winners.size());
+        // 生化不写默认职业统计，玩家名单必须在这里按本局 states 重建。
+        // 既保留断线但仍在 states 中的参赛者，也把本局真实胜负写进 hasWin，
+        // 否则结算舞台拿到的会是空名单或上一局残留的头像/职业/胜负。
+        roundEnd.players.clear();
+        for (Map.Entry<UUID, PlayerState> e : states.entrySet()) {
+            UUID id = e.getKey();
+            PlayerState st = e.getValue();
+            ServerPlayer online = level.getServer().getPlayerList().getPlayer(id);
+            boolean dead = st.permanentlyDead
+                    || (online != null && !GameUtils.isPlayerAliveAndSurvival(online));
+            roundEnd.players.add(roundEnd.new RoundEndData(
+                    new GameProfile(id, st.playerName), dead, winners.contains(id)));
+        }
         roundEnd.setWinStatus(GameUtils.WinStatus.CUSTOM_COMPONENT);
         roundEnd.sync();
         broadcastMatchReport(level);

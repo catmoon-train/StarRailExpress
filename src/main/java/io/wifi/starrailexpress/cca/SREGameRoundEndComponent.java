@@ -65,8 +65,14 @@ public class SREGameRoundEndComponent implements AutoSyncedComponent {
 
     /**
      * 重置本局自定义胜利相关状态，避免上一局写入的获胜职业/文案残留到下一局。
+     *
+     * <p>此处同时清空 {@link #players}：它是随世界 NBT 持久化的字段，若不在开局清理，
+     * 不主动写入名单的模式会把上一局的玩家条目带进本局结算，造成头像、职业与胜负错配。
+     * 本方法不清 {@code CustomWinnerID/Title/Subtitle}——它们要留给结算 HUD 解析文案，
+     * 完整清理同样在下一局开头由本方法完成。
      */
     public void resetCustomWinnerData() {
+        this.players.clear();
         this.CustomWinnerPlayers.clear();
         this.CustomWinnerExtraRoleIds.clear();
         this.CustomWinnerTitle = null;

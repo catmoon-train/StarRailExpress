@@ -137,7 +137,9 @@ public final class BiohazardGameMode extends GameMode {
             SRERole role,
             SREGameRoundEndComponent round,
             SREGameWorldComponent component) {
-        BiohazardSession session = BiohazardSessions.getRaw(level);
-        return session != null && session.winners().contains(player.getUUID());
+        // finalizeGame 会先移除 session，结算阶段的 capture/recordWinStats 不能再读它；
+        // 胜负已在 finishRound 写入 CustomWinnerPlayers，且该列表在 capture 之后才被清理。
+        return round != null && round.CustomWinnerPlayers != null
+                && round.CustomWinnerPlayers.contains(player.getUUID());
     }
 }
