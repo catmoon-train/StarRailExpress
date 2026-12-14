@@ -14,7 +14,7 @@ public final class GoblinRole extends NormalRole {
     public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("noellesroles", "christmas_goblin");
     public static GoblinRole ROLE;
     private GoblinRole() {
-        super(ID, 0x547C35, RoleTeam.KILLER, MoodType.FAKE, Integer.MAX_VALUE, true);
+        super(ID, 0x547C35, RoleTeam.NEUTRAL_KILLER, MoodType.FAKE, Integer.MAX_VALUE, true);
         setRoleData(GoblinData::new);
         setDefaultMax(1);
         setCanSetSpawnInfoInConfig(false);
@@ -28,6 +28,7 @@ public final class GoblinRole extends NormalRole {
         if (ROLE == null) { ROLE = new GoblinRole(); TMMRoles.registerRole(ROLE); }
         return ROLE;
     }
+
     @Override public boolean canBeRandomed() { return false; }
     @Override public List<ShopEntry> getShopEntries(net.minecraft.world.entity.player.Player player) {
         var session = player instanceof net.minecraft.server.level.ServerPlayer p ? org.agmas.noellesroles.game.christmas.ChristmasRuntime.session(p.serverLevel()) : null;

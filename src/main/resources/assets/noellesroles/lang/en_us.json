@@ -32,6 +32,7 @@
   "message.noellesroles.christmas.bomb_armed": "Coal bomb armed! %s seconds remaining.",
   "message.noellesroles.christmas.bomb_countdown": "Coal bomb: %s seconds remaining.",
   "message.noellesroles.christmas.bomb_expired": "The coal bomb has gone off!",
+  "skill.noellesroles.christmas_goblin.escape": "Snowy Getaway",
   "skill.noellesroles.christmas_reindeer.dash": "Reindeer Dash",
   "item.noellesroles.wheelchair_warranty": "Wheelchair Warranty",
   "shop.noellesroles.warranty.buy": "Left-click to buy for %s coins",

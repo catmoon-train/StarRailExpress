@@ -32,6 +32,7 @@
   "message.noellesroles.christmas.bomb_armed": "煤炭炸弹已启动！剩余 %s 秒。",
   "message.noellesroles.christmas.bomb_countdown": "煤炭炸弹剩余 %s 秒。",
   "message.noellesroles.christmas.bomb_expired": "煤炭炸弹已触发！",
+  "skill.noellesroles.christmas_goblin.escape": "雪地开溜",
   "skill.noellesroles.christmas_reindeer.dash": "驯鹿冲刺",
   "item.noellesroles.wheelchair_warranty": "保修单",
   "shop.noellesroles.warranty.buy": "左键购买，%s 金币",

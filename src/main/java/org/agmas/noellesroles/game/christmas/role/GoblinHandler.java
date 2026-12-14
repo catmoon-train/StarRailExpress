@@ -1,16 +1,23 @@
 package org.agmas.noellesroles.game.christmas.role;
 
+import io.wifi.starrailexpress.api.RoleSkill;
 import io.wifi.starrailexpress.api.data.RoleData;
+import io.wifi.starrailexpress.event.GameplayExtensionEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.game.christmas.ChristmasItems;
 import org.agmas.noellesroles.game.christmas.ChristmasRuntime;
+import org.agmas.noellesroles.game.economy.MoneyFlow;
+import org.agmas.noellesroles.utils.MoneyUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,7 +30,12 @@ public final class GoblinHandler {
     public static void register() {
         if (registered) return;
         registered = true;
-        GoblinRole.register();
+        RoleSkill.register(GoblinRole.register(), RoleSkill.skill(
+                ResourceLocation.fromNamespaceAndPath("noellesroles", "christmas_goblin_escape"),
+                "skill.noellesroles.christmas_goblin.escape", GoblinHandler::escape)
+                .cooldownTicks(30 * 20).showOnHud(true).build());
+        GameplayExtensionEvents.QUEST_REWARD.register((player, quest, streak, parallel, reward) ->
+                player instanceof ServerPlayer sp && ChristmasRoleRules.allowed(sp, GoblinRole.ID) ? 50 : reward);
         io.wifi.starrailexpress.event.ItemGameplayEvents.BEFORE_KNIFE_COOLDOWN.register((player, target) -> {
             if (!ChristmasRoleRules.allowed(player, GoblinRole.ID)) return;
             GoblinData d = data(player);
@@ -39,11 +51,20 @@ public final class GoblinHandler {
         });
     }
 
+    private static boolean escape(RoleSkill.RoleSkillContext context) {
+        ServerPlayer player = context.player();
+        if (!ChristmasRoleRules.allowed(player, GoblinRole.ID)) return false;
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 5 * 20, 1));
+        player.addEffect(new MobEffectInstance(MobEffects.JUMP, 5 * 20, 0));
+        return true;
+    }
+
     private static GoblinData data(ServerPlayer player) {
         if (!ChristmasRoleRules.allowed(player, GoblinRole.ID)) return null;
         GoblinData data = RoleData.getNullable(GoblinData.class, player);
         if (data != null && data.session != ChristmasRuntime.session(player.serverLevel())) {
             data.session = ChristmasRuntime.session(player.serverLevel());
+            data.incomeTicks = 0;
             data.cooldown = data.swapCooldown = data.bombCooldown = data.boughtBombs = 0;
             data.swapping = null;
         }
@@ -54,6 +75,11 @@ public final class GoblinHandler {
         for (ServerPlayer player : level.players()) {
             GoblinData data = data(player);
             if (data == null) continue;
+            if (++data.incomeTicks >= 5 * 20) {
+                data.incomeTicks = 0;
+                MoneyFlow.recordIncome(player, MoneyFlow.IncomeType.PASSIVE, 5);
+                MoneyUtils.addToBalance(player, 5);
+            }
             if (data.extendKnifeCooldown) {
                 data.extendKnifeCooldown = false;
                 var knife = io.wifi.starrailexpress.index.TMMItems.KNIFE;

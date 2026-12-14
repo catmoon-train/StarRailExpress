@@ -8,6 +8,7 @@ import org.agmas.noellesroles.game.christmas.ChristmasRuntime;
 
 public final class GoblinData extends SimpleRoleData {
     ChristmasRuntime.Session session;
+    int incomeTicks;
     int cooldown;
     int swapCooldown, bombCooldown, boughtBombs;
     net.minecraft.core.BlockPos swapping;

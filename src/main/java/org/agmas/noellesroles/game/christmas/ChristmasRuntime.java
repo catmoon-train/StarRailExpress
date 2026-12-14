@@ -153,7 +153,7 @@ public final class ChristmasRuntime {
         keepUnique(roles, santa, TMMRoles.CIVILIAN);
         replace(level, roles, goblin, RoleTeam::isKiller);
         replace(level, roles, reindeer, role -> RoleTeam.CIVILIAN.matches(role));
-        if (!replace(level, roles, santa, RoleTeam::isNeutralTeam)) {
+        if (!replace(level, roles, santa, role -> role != goblin && RoleTeam.isNeutralTeam(role))) {
             replace(level, roles, santa, role -> RoleTeam.CIVILIAN.matches(role) && role != reindeer);
         }
     }
