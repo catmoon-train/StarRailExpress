@@ -11,6 +11,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -43,6 +44,25 @@ public final class DirectorScreenManager {
 
     public static final int MAX_SCREENS = 3;
     public static final String STAND_TAG = "sre.director_camera_stand";
+
+    /**
+     * 相机架的实体名翻译键：自定义名仅用于客户端识别，不显示为名牌。
+     */
+    public static final String STAND_NAME_KEY = "entity.exposure.camera_stand";
+
+    /**
+     * 判断一个名称是否是导演相机架的标识名。兼容旧世界里以字面量标签作自定义名的相机架。
+     */
+    public static boolean isDirectorStandName(Component name) {
+        if (name == null) {
+            return false;
+        }
+        if (STAND_TAG.equals(name.getString())) {
+            return true;
+        }
+        return name.getContents() instanceof TranslatableContents contents
+                && STAND_NAME_KEY.equals(contents.getKey());
+    }
 
     /**
      * 相机架「拍照显现」时长（tick）：仅在记录到杀人现场时显现，4 秒后重新变为仅导演可见。
@@ -154,7 +174,8 @@ public final class DirectorScreenManager {
         stand.setOwnerPlayer(player);
         stand.setCamera(Exposure.Items.CAMERA.get().getDefaultInstance());
         stand.addTag(STAND_TAG);
-        stand.setCustomName(Component.literal(STAND_TAG));
+        // 不再用字面量标签当实体名；名称改为可翻译键，且始终不显示名牌。
+        stand.setCustomName(Component.translatable(STAND_NAME_KEY));
         stand.setCustomNameVisible(false);
         ((SreDirectorCameraStand) stand).sre$setDirectorCameraStand(true);
         ((SreDirectorCameraStand) stand).sre$setDirectorCameraRevealed(false);
@@ -347,8 +368,7 @@ public final class DirectorScreenManager {
             if (entity instanceof CameraStandEntity stand
                     && (((SreDirectorCameraStand) stand).sre$isDirectorCameraStand()
                             || entity.getTags().contains(STAND_TAG)
-                            || (entity.getCustomName() != null
-                                    && STAND_TAG.equals(entity.getCustomName().getString())))) {
+                            || isDirectorStandName(entity.getCustomName()))) {
                 toDiscard.add(entity);
             }
         }

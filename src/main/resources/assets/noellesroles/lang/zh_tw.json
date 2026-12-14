@@ -46,6 +46,7 @@
   "chair.module.noellesroles.budget_wheel": "廉價輪胎模組",
   "chair.cannon_load_interrupted": "裝載中斷，請保持手持所選彈藥",
   "entity.noellesroles.cannon_potato": "火炮土豆",
+  "entity.exposure.camera_stand": "相機支架",
   "chair.cannon_no_shell": "請手持鉛彈、火炮炮彈或生土豆",
   "chair.cannon_loaded": "已裝載[%s]",
   "chair.cannon_empty": "未裝載彈藥",

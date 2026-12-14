@@ -6,6 +6,7 @@ import io.wifi.starrailexpress.api.hit.HitType;
 import io.wifi.starrailexpress.api.hit.IsTargetObject;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -59,8 +60,7 @@ public abstract class CameraStandEntityMixin implements SreDirectorCameraStand, 
         if (this.sre$directorStand || DirectorScreenGeometry.isClientDirectorStand(self.getId())) {
             return true;
         }
-        var name = self.getCustomName();
-        return name != null && DirectorScreenManager.STAND_TAG.equals(name.getString());
+        return DirectorScreenManager.isDirectorStandName(self.getCustomName());
     }
 
     @Unique
@@ -119,6 +119,12 @@ public abstract class CameraStandEntityMixin implements SreDirectorCameraStand, 
     private void sre$loadDirectorStand(CompoundTag tag, CallbackInfo ci) {
         this.sre$directorStand = tag.getBoolean("SreDirectorCameraStand");
         this.sre$directorRevealed = tag.getBoolean("SreDirectorCameraRevealed");
+        CameraStandEntity self = (CameraStandEntity) (Object) this;
+        if (this.sre$directorStand && DirectorScreenManager.isDirectorStandName(self.getCustomName())) {
+            // 旧存档里的字面量标签改为可翻译实体名，且继续隐藏名牌。
+            self.setCustomName(Component.translatable(DirectorScreenManager.STAND_NAME_KEY));
+            self.setCustomNameVisible(false);
+        }
     }
 
     @Override

@@ -46,6 +46,7 @@
   "chair.module.noellesroles.budget_wheel": "Budget Tire Module",
   "chair.cannon_load_interrupted": "Loading interrupted: keep the selected ammunition in hand",
   "entity.noellesroles.cannon_potato": "Launched Potato",
+  "entity.exposure.camera_stand": "Camera Stand",
   "chair.cannon_no_shell": "Hold lead shot, a cannon shell, or a raw potato",
   "chair.cannon_loaded": "Loaded [%s]",
   "chair.cannon_empty": "No ammunition loaded",
