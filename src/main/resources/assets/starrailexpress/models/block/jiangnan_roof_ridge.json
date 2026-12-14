@@ -1,0 +1,16 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "minecraft:block/polished_deepslate",
+    "tile": "minecraft:block/deepslate_tiles",
+    "edge": "minecraft:block/polished_deepslate"
+  },
+  "elements": [
+    {"from": [0,0,4], "to": [16,2,12], "faces": {"down": {"texture": "#tile"}, "up": {"texture": "#tile"}, "north": {"texture": "#tile"}, "south": {"texture": "#tile"}, "west": {"texture": "#tile"}, "east": {"texture": "#tile"}}},
+    {"from": [0,2,5], "to": [16,6,11], "faces": {"down": {"texture": "#edge"}, "up": {"texture": "#edge"}, "north": {"texture": "#edge"}, "south": {"texture": "#edge"}, "west": {"texture": "#edge"}, "east": {"texture": "#edge"}}},
+    {"from": [0,6,6], "to": [16,8,10], "faces": {"down": {"texture": "#tile"}, "up": {"texture": "#tile"}, "north": {"texture": "#tile"}, "south": {"texture": "#tile"}, "west": {"texture": "#tile"}, "east": {"texture": "#tile"}}},
+    {"from": [0,8,7], "to": [16,9,9], "faces": {"down": {"texture": "#edge"}, "up": {"texture": "#edge"}, "north": {"texture": "#edge"}, "south": {"texture": "#edge"}, "west": {"texture": "#edge"}, "east": {"texture": "#edge"}}},
+    {"from": [0,3,4.7], "to": [16,4,5], "faces": {"down": {"texture": "#edge"}, "up": {"texture": "#edge"}, "north": {"texture": "#edge"}, "south": {"texture": "#edge"}, "west": {"texture": "#edge"}, "east": {"texture": "#edge"}}},
+    {"from": [0,3,11], "to": [16,4,11.3], "faces": {"down": {"texture": "#edge"}, "up": {"texture": "#edge"}, "north": {"texture": "#edge"}, "south": {"texture": "#edge"}, "west": {"texture": "#edge"}, "east": {"texture": "#edge"}}}
+  ]
+}

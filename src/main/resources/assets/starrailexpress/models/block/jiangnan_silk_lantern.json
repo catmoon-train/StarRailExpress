@@ -1,0 +1,17 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "starrailexpress:block/jiangnan_silk",
+    "wood": "minecraft:block/dark_oak_planks",
+    "gold": "minecraft:block/yellow_terracotta",
+    "silk": "starrailexpress:block/jiangnan_silk"
+  },
+  "elements": [
+    {"from": [5,0,5], "to": [11,1,11], "faces": {"down": {"texture": "#wood"}, "up": {"texture": "#wood"}, "north": {"texture": "#wood"}, "south": {"texture": "#wood"}, "west": {"texture": "#wood"}, "east": {"texture": "#wood"}}},
+    {"from": [4.5,1,4.5], "to": [11.5,2,11.5], "faces": {"down": {"texture": "#gold"}, "up": {"texture": "#gold"}, "north": {"texture": "#gold"}, "south": {"texture": "#gold"}, "west": {"texture": "#gold"}, "east": {"texture": "#gold"}}},
+    {"from": [3.5,2,3.5], "to": [12.5,9,12.5], "faces": {"down": {"texture": "#silk"}, "up": {"texture": "#silk"}, "north": {"texture": "#silk"}, "south": {"texture": "#silk"}, "west": {"texture": "#silk"}, "east": {"texture": "#silk"}}},
+    {"from": [4.5,9,4.5], "to": [11.5,10,11.5], "faces": {"down": {"texture": "#gold"}, "up": {"texture": "#gold"}, "north": {"texture": "#gold"}, "south": {"texture": "#gold"}, "west": {"texture": "#gold"}, "east": {"texture": "#gold"}}},
+    {"from": [5,10,5], "to": [11,11,11], "faces": {"down": {"texture": "#wood"}, "up": {"texture": "#wood"}, "north": {"texture": "#wood"}, "south": {"texture": "#wood"}, "west": {"texture": "#wood"}, "east": {"texture": "#wood"}}},
+    {"from": [7,11,7], "to": [9,13,9], "faces": {"down": {"texture": "#gold"}, "up": {"texture": "#gold"}, "north": {"texture": "#gold"}, "south": {"texture": "#gold"}, "west": {"texture": "#gold"}, "east": {"texture": "#gold"}}}
+  ]
+}
