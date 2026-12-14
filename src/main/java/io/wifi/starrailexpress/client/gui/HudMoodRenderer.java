@@ -69,7 +69,7 @@ public class HudMoodRenderer {
             "anatman", "asatya", "cuckoo", "pelican", "godfather", "mafioso", "janitor",
             "nutritionist", "parasol", "raven", "doomed_sinner", "lin_family", "amon",
             "reasoner", "dummy_bird", "pumpkin_spirit", "roulette_devil", "leader",
-            "bee_queen", "bee_wasp", "bee_worker",
+            "bee_queen", "bee_wasp", "bee_worker", "wheelchair_engineer",
             "huziwara_no_mokou", "houraisan_kaguya");
     public static final Map<SREPlayerTaskComponent.Task, TaskRenderer> renderers = new HashMap<>();
     // 预分配的列表，避免每帧创建新对象
