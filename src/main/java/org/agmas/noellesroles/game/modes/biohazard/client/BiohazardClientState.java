@@ -61,13 +61,15 @@ public final class BiohazardClientState {
 
     public static final class DamagePopup {
         public final Vec3 pos;
+        public final int targetId;
         public final int damage;
         public final byte flags;
         public final double vx;
         public final double vz;
         public final long spawnMs;
 
-        DamagePopup(Vec3 pos, int damage, byte flags, double vx, double vz, long spawnMs) {
+        DamagePopup(int targetId, Vec3 pos, int damage, byte flags, double vx, double vz, long spawnMs) {
+            this.targetId = targetId;
             this.pos = pos;
             this.damage = damage;
             this.flags = flags;
@@ -115,6 +117,7 @@ public final class BiohazardClientState {
     private static final List<HurtIndicator> hurtIndicators = new CopyOnWriteArrayList<>();
 
     private static byte lastHitFlags = 0;
+    private static int lastHitDamage;
     private static long lastHitMarkerMs = 0L;
     private static int targetEntityId = -1;
     private static String targetName = "";
@@ -325,14 +328,31 @@ public final class BiohazardClientState {
     }
 
     public static void onHitFeedback(BiohazardPayloads.BioHitFeedbackS2CPayload pkt) {
+        if (!active || pkt.damage() <= 0) return;
         long now = System.currentTimeMillis();
-        lastHitFlags = pkt.flags();
+        // 同一目标短时间多段命中合并，保留爆头、破盾等高优先级反馈。
+        int total = pkt.damage();
+        byte flags = pkt.flags();
+        long start = now;
+        for (int i = popups.size() - 1; i >= 0; i--) {
+            DamagePopup old = popups.get(i);
+            if (old.targetId != pkt.targetId() || now - old.spawnMs >= 90L) continue;
+            total += old.damage;
+            flags |= old.flags;
+            start = old.spawnMs;
+            popups.remove(i);
+            break;
+        }
+        lastHitFlags = flags;
+        lastHitDamage = total;
         lastHitMarkerMs = now;
         boolean headshot = (pkt.flags() & BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_HEADSHOT) != 0;
         boolean shieldBreak = (pkt.flags() & BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_SHIELD_BREAK) != 0;
         boolean kill = (pkt.flags() & BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_KILL) != 0;
         boolean permKill = (pkt.flags() & BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_PERM_KILL) != 0;
-        BioGunAudioClient.playHit(headshot, shieldBreak);
+        if (total == pkt.damage() || headshot || shieldBreak) {
+            BioGunAudioClient.playHit(headshot, shieldBreak, pkt.flags());
+        }
         if (kill) {
             BioGunAudioClient.playKillConfirm(permKill);
         }
@@ -358,8 +378,9 @@ public final class BiohazardClientState {
 
         double angle = ((popups.size() * 2.39996D) + (now % 100L) * 0.031D);
         double spd = 0.28D;
-        popups.add(new DamagePopup(new Vec3(pkt.x(), pkt.y(), pkt.z()), pkt.damage(), pkt.flags(),
-                Math.cos(angle) * spd, Math.sin(angle) * spd, now));
+        if (popups.size() >= 24) popups.removeFirst();
+        popups.add(new DamagePopup(pkt.targetId(), new Vec3(pkt.x(), pkt.y(), pkt.z()), total, flags,
+                Math.cos(angle) * spd, Math.sin(angle) * spd, start));
     }
 
     public static void onTacticalCue(BiohazardPayloads.BioTacticalCueS2CPayload pkt) {
@@ -446,6 +467,8 @@ public final class BiohazardClientState {
         targetEntityId = -1;
         targetBarExpireMs = 0L;
         lastHitMarkerMs = 0L;
+        lastHitDamage = 0;
+        lastHitFlags = 0;
         BioGunClientAnimState.clear();
     }
 
@@ -490,6 +513,7 @@ public final class BiohazardClientState {
     public static List<EventFeedEntry> eventFeed() { return eventFeed; }
     public static List<HurtIndicator> hurtIndicators() { return hurtIndicators; }
     public static byte lastHitFlags() { return lastHitFlags; }
+    public static int lastHitDamage() { return lastHitDamage; }
     public static long lastHitMarkerMs() { return lastHitMarkerMs; }
     public static int targetEntityId() { return targetEntityId; }
     public static String targetName() { return targetName; }

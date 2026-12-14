@@ -178,6 +178,8 @@ public final class BiohazardPayloads {
         public static final byte FLAG_SHIELD_BREAK = 2;
         public static final byte FLAG_KILL = 4;
         public static final byte FLAG_PERM_KILL = 8;
+        public static final byte FLAG_MELEE = 16;
+        public static final byte FLAG_CLAW = 32;
 
         public static final Type<BioHitFeedbackS2CPayload> ID = new Type<>(Noellesroles.id("bio_hit_feedback"));
         public static final StreamCodec<FriendlyByteBuf, BioHitFeedbackS2CPayload> CODEC = StreamCodec.of(

@@ -298,7 +298,10 @@ public final class BiohazardWorldFxRenderer {
             boolean hs = (dp.flags & BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_HEADSHOT) != 0;
             boolean sb = (dp.flags & BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_SHIELD_BREAK) != 0;
             boolean perm = (dp.flags & BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_PERM_KILL) != 0;
-            int col = perm ? 0xFFFF4D6D : (hs ? 0xFFFFD166 : (sb ? 0xFF38E8C6 : 0xFFFFFFFF));
+            boolean claw = (dp.flags & BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_CLAW) != 0;
+            boolean melee = (dp.flags & BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_MELEE) != 0;
+            int col = perm ? 0xFFFF4D6D : hs ? 0xFFFFD166 : sb ? 0xFF38E8C6
+                    : claw ? 0xFFB7F765 : melee ? 0xFF87CBFF : 0xFFFFFFFF;
             int alpha = Math.max(20, (int) (255 * (1.0F - u * u)));
             int argb = (alpha << 24) | (col & 0xFFFFFF);
 
@@ -308,6 +311,7 @@ public final class BiohazardWorldFxRenderer {
                     dp.pos.z + dp.vz * u - camPos.z);
             ps.mulPose(ctx.camera().rotation());
             float scale = perm ? -0.040F : (hs ? -0.036F : -0.026F);
+            scale *= 1.0F + 0.24F * Math.max(0F, 1F - u * 6F);
             ps.scale(scale, scale, scale);
             String prefix = perm ? "⚔ -" : (hs ? "CRIT " : "-");
             Component text = Component.literal(prefix + dp.damage);

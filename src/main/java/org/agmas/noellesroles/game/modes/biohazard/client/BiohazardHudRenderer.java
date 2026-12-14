@@ -211,19 +211,52 @@ public final class BiohazardHudRenderer {
             }
         }
 
+        if (!BiohazardClientState.isActive()) return;
         long hitAge = now - BiohazardClientState.lastHitMarkerMs();
-        if (hitAge >= 0L && hitAge < 190L) {
+        if (hitAge >= 0L && hitAge < 750L && BiohazardClientState.lastHitDamage() > 0) {
             byte flags = BiohazardClientState.lastHitFlags();
             boolean hs = (flags & BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_HEADSHOT) != 0;
             boolean kill = (flags & BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_KILL) != 0;
             boolean sb = (flags & BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_SHIELD_BREAK) != 0;
-            int color = kill ? 0xFFFF3B3B : (hs ? 0xFFFFD166 : (sb ? 0xFF38E8C6 : 0xFFFFFFFF));
-            int reach = hs || kill ? 8 : 6;
-            for (int d = 3; d <= reach; d++) {
-                g.fill(cx - d, cy - d, cx - d + 1, cy - d + 1, color);
-                g.fill(cx + d, cy - d, cx + d + 1, cy - d + 1, color);
-                g.fill(cx - d, cy + d, cx - d + 1, cy + d + 1, color);
-                g.fill(cx + d, cy + d, cx + d + 1, cy + d + 1, color);
+            boolean claw = (flags & BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_CLAW) != 0;
+            boolean melee = (flags & BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_MELEE) != 0;
+            int rgb = kill ? 0xFF535B : sb ? 0x38E8C6 : hs ? 0xFFD166 : claw ? 0xB7F765 : melee ? 0x87CBFF : 0xFFFFFF;
+            float age = hitAge / 750F;
+            int alpha = Math.max(4, Math.round(255 * (1 - age * age)));
+            float scale = (kill || hs || sb ? 1.18F : 1F) + 0.24F * Math.max(0, 1 - age * 5);
+            g.pose().pushPose();
+            g.pose().translate(cx + 17, cy - 9 - 8 * age, 0);
+            g.pose().scale(scale, scale, 1);
+            g.drawString(font, "-" + BiohazardClientState.lastHitDamage(), 0, 0, alpha << 24 | rgb, true);
+            g.pose().popPose();
+            if (hitAge < 230L) {
+                float t = hitAge / 230F;
+                int color = Math.round(255 * (1 - t * t)) << 24 | rgb;
+                int gap = 3 + Math.round(4 * Math.max(0, 1 - 3 * t));
+                int length = hs || kill || sb ? 6 : 4;
+                if (claw) {
+                    for (int i = -1; i <= 1; i++) {
+                        for (int d = -length; d <= length; d++) {
+                            int x = cx + 4 * i - d / 2;
+                            g.fill(x, cy + d, x + 1, cy + d + 1, color);
+                        }
+                    }
+                } else {
+                    for (int d = gap; d < gap + length; d++) {
+                        int width = melee ? 2 : 1;
+                        g.fill(cx - d, cy - d, cx - d + width, cy - d + 1, color);
+                        g.fill(cx + d, cy + d, cx + d + width, cy + d + 1, color);
+                        if (!melee || kill) {
+                            g.fill(cx + d, cy - d, cx + d + 1, cy - d + 1, color);
+                            g.fill(cx - d, cy + d, cx - d + 1, cy + d + 1, color);
+                        }
+                    }
+                }
+                if (sb) {
+                    int offset = 9 + Math.round(5 * t);
+                    g.fill(cx - offset - 1, cy - 3, cx - offset + 1, cy + 4, color);
+                    g.fill(cx + offset - 1, cy - 3, cx + offset + 1, cy + 4, color);
+                }
             }
         }
 

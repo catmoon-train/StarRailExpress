@@ -14,6 +14,8 @@ import org.agmas.noellesroles.game.modes.biohazard.combat.BiohazardGunSpec;
 @Environment(EnvType.CLIENT)
 public final class BioGunAudioClient {
     private static long lastDryFireMs = 0L;
+    private static long lastImpactMs;
+    private static int lastImpactPriority;
 
     private BioGunAudioClient() {}
 
@@ -68,7 +70,12 @@ public final class BioGunAudioClient {
         playLayer(sound, pos, isSelf, (finish ? 0.38F : 0.54F) * gain, heavy ? 0.9F : 1.08F);
     }
 
-    public static void playHit(boolean headshot, boolean shieldBreak) {
+    public static void playHit(boolean headshot, boolean shieldBreak, byte flags) {
+        long now = System.currentTimeMillis();
+        int priority = shieldBreak ? 3 : headshot ? 2 : 1;
+        if (now - lastImpactMs < 65L && priority <= lastImpactPriority) return;
+        lastImpactMs = now;
+        lastImpactPriority = priority;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         Vec3 pos = mc.player.getEyePosition(1.0F);
@@ -77,6 +84,10 @@ public final class BioGunAudioClient {
             playLayer(SoundEvents.PLAYER_ATTACK_CRIT, pos, true, 0.55F, 1.25F);
         } else if (shieldBreak) {
             playLayer(SoundEvents.SHIELD_BREAK, pos, true, 0.70F, 1.15F);
+        } else if ((flags & org.agmas.noellesroles.game.modes.biohazard.network.BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_CLAW) != 0) {
+            playLayer(SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, pos, true, 0.28F, 1.55F);
+        } else if ((flags & org.agmas.noellesroles.game.modes.biohazard.network.BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_MELEE) != 0) {
+            playLayer(SoundEvents.PLAYER_ATTACK_STRONG, pos, true, 0.55F, 1.1F);
         } else {
             playLayer(SoundEvents.PLAYER_HURT_SWEET_BERRY_BUSH, pos, true, 0.42F, 1.25F);
         }

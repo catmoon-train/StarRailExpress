@@ -1516,6 +1516,8 @@ public final class BiohazardSession {
         }
 
         byte flags = 0;
+        if (isMelee) flags |= victimInfected ? BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_MELEE
+                : BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_CLAW;
         if (isHeadshot) flags |= BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_HEADSHOT;
         if (!victimInfected && res.shieldsBroken() > 0) flags |= BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_SHIELD_BREAK;
         if (res.died()) {
@@ -1529,7 +1531,7 @@ public final class BiohazardSession {
                     (float) victim.getX(),
                     (float) (victim.getY() + victim.getBbHeight() + 0.35D),
                     (float) victim.getZ(),
-                    damage,
+                    Math.max(0, currentHp - res.newHp()),
                     res.newHp(),
                     hpComp.effectiveMaxHealth(),
                     res.shieldsAfter(),
