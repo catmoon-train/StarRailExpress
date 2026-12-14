@@ -36,26 +36,33 @@ public final class DirectorEventHandler {
         WeaponDestructibleTargets.registerAim();
 
         ServerTickEvents.END_WORLD_TICK.register(DirectorOpeningManager::tickWorld);
+        ServerTickEvents.END_WORLD_TICK.register(DirectorScreenManager::tickWorld);
+        ServerTickEvents.END_WORLD_TICK.register(DirectorRecorderManager::tickWorld);
 
         OnGameInitialized.EVENT.register(level -> {
             DirectorScreenManager.clearAll(level.getServer());
             DirectorOpeningManager.clearAll(level.getServer());
+            DirectorRecorderManager.clearAll();
         });
         OnGameTrueStarted.EVENT.register(level -> {
             DirectorScreenManager.clearAll(level.getServer());
             DirectorOpeningManager.clearAll(level.getServer());
+            DirectorRecorderManager.clearAll();
         });
         OnGameEnd.EVENT.register((level, game) -> {
             DirectorScreenManager.clearAll(level.getServer());
             DirectorOpeningManager.clearAll(level.getServer());
+            DirectorRecorderManager.clearAll();
         });
         ServerWorldEvents.UNLOAD.register((server, level) -> {
             DirectorScreenManager.clear(level);
             DirectorOpeningManager.clear(level);
+            DirectorRecorderManager.clear(level);
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             DirectorScreenManager.clearAllMaps();
             DirectorOpeningManager.clearAllMaps();
+            DirectorRecorderManager.clearAll();
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             DirectorScreenManager.syncToPlayer(handler.player);
@@ -69,6 +76,7 @@ public final class DirectorEventHandler {
                 DirectorScreenManager.onPlayerDeath(sp, deathReason);
             }
             DirectorOpeningManager.onPlayerDeath(victim);
+            DirectorRecorderManager.onPlayerDeath(victim, killer, deathReason);
         });
 
         ModdedRoleRemoved.EVENT.register((player, role) -> {

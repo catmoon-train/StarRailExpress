@@ -251,6 +251,8 @@ public class NoellesrolesClient implements ClientModInitializer {
         org.agmas.noellesroles.client.roulette.RouletteClient.register();
         org.agmas.noellesroles.client.RouletteDevilClient.register();
         org.agmas.noellesroles.client.decree.DecreeClient.register();
+        // Exposure（拾光定影）相机页面：开局 / 结算与远距离传送时强制关闭相机视角、界面与 GUI
+        org.agmas.noellesroles.client.exposure.ExposureCameraCleaner.register();
         org.agmas.noellesroles.client.events.ClientRoleEventHandlers.register();
         org.agmas.noellesroles.game.command_block.SteveMiner.clientTaskBlock =
                 pos -> taskBlocks.containsKey(pos) || TaskBlockOverlayRenderer.RoomDoorPositions.contains(pos);

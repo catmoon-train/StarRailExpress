@@ -406,8 +406,72 @@ public class GameConstants {
         public static ResourceLocation HIM_VOID_DOMAIN = Noellesroles.id("him_void_domain");
         public static ResourceLocation HIM_JUDGMENT = Noellesroles.id("him_judgment");
 
+        // 以下死因此前只存在于语言文件（尸体上已能显示文本），但没有登记进常量表，
+        // 因此不会出现在死因列表、独裁者「选择死因」界面、指令补全与训练假人界面中。
+        // 补登记后即可被正常选择。
+        /** 代号47误杀平民 */
+        public static ResourceLocation AGENT47_MISKILL_CIVILIAN = Noellesroles.id("agent47_miskill_civilian");
+        /** 催化剂中毒 */
+        public static ResourceLocation CATALYST_POISON = Noellesroles.id("catalyst_poison");
+        /** 命令方块「him」虚空瞬移 */
+        public static ResourceLocation HIM_VOID_BLINK = Noellesroles.id("him_void_blink");
+        /** 足球运动员「比赛用球」命中 */
+        public static ResourceLocation MATCH_BALL = Noellesroles.id("match_ball");
+        /** 导演：主演演绎失败，导演随之而死 */
+        public static ResourceLocation PERFORMANCE_FAILED = Noellesroles.id("performance_failed");
+        /** 对立双刃：长刀致死 */
+        public static ResourceLocation RIVAL_LONGBLADE = Noellesroles.id("rival_longblade");
+        /** 对立双刃：脱离战斗后衰竭而死 */
+        public static ResourceLocation RIVAL_OUT_OF_COMBAT = Noellesroles.id("rival_out_of_combat");
+        /** 散播者：附身状态 */
+        public static ResourceLocation SCATTERER_POSSESSED = Noellesroles.id("scatterer_possessed");
+        /** 散播者：重塑 */
+        public static ResourceLocation SCATTERER_REFORM = Noellesroles.id("scatterer_reform");
+
+        /** 周年庆糖果：贪食第三颗糖果而流血不止 */
+        public static ResourceLocation ANNIVERSARY_CANDY_GREED = SRE.id("anniversary_candy_greed");
+        /** 周年庆粉色糖果 */
+        public static ResourceLocation ANNIVERSARY_PINK_CANDY = SRE.id("anniversary_pink_candy");
+
+        // 回廊（doors）模式死因
+        /** 神圣十字架驱逐 */
+        public static ResourceLocation DOOR_Crucifix = SRE.id("door_crucifix");
+        /** Dupe 伏击 */
+        public static ResourceLocation DOOR_DUPE = SRE.id("door_dupe");
+        /** 驱魔之火净化 */
+        public static ResourceLocation DOOR_EXORCISM = SRE.id("door_exorcism");
+        /** Eyes 之凝视灼烧 */
+        public static ResourceLocation DOOR_EYES = SRE.id("door_eyes");
+        /** Figure 吞噬 */
+        public static ResourceLocation DOOR_FIGURE = SRE.id("door_figure");
+        /** Halt 索命 */
+        public static ResourceLocation DOOR_HALT = SRE.id("door_halt");
+        /** Hide 撕咬 */
+        public static ResourceLocation DOOR_HIDE = SRE.id("door_hide");
+        /** Rush 冲撞 */
+        public static ResourceLocation DOOR_RUSH = SRE.id("door_rush");
+        /** Screech 啃咬 */
+        public static ResourceLocation DOOR_SCREECH = SRE.id("door_screech");
+        /** Seek 捕获 */
+        public static ResourceLocation DOOR_SEEK = SRE.id("door_seek");
+        /** 暗影陷阱穿刺 */
+        public static ResourceLocation DOOR_SNARE = SRE.id("door_snare");
+        /** 被虚空吞噬 */
+        public static ResourceLocation DOOR_VOID = SRE.id("door_void");
+
         private static ResourceLocation itemId(Item item) {
             return BuiltInRegistries.ITEM.getKey(item);
+        }
+
+        /**
+         * 是否为回廊（doors）模式的死因。
+         *
+         * <p>回廊死因只在回廊玩法里出现，普通对局（推理师罗盘等）不应把它们列进死因列表。</p>
+         */
+        public static boolean isDoorDeathReason(ResourceLocation reason) {
+            return reason != null
+                    && SRE.MOD_ID.equals(reason.getNamespace())
+                    && reason.getPath().startsWith("door_");
         }
 
         public static Set<ResourceLocation> getConstantDeathReasons() {

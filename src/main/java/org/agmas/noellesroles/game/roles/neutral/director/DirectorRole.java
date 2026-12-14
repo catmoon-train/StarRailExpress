@@ -20,6 +20,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.player.Player;
 import org.agmas.noellesroles.content.item.FilmItem;
 import org.agmas.noellesroles.game.fake_steve.FakeSteveDirector;
 import org.agmas.noellesroles.init.ModEffects;
@@ -27,6 +28,7 @@ import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role_data.neutral.DirectorRoleData;
 import org.agmas.noellesroles.utils.TestRoleHelper;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,6 +41,7 @@ public class DirectorRole extends CustomWinnerRole {
 
     public static final int SILVER_SCREEN_PRICE = 100;
     public static final int LOCKPICK_PRICE = 150;
+    public static final int RECORDER_PRICE = 100;
     public static final int CONCEIVE_DURATION_TICKS = 40 * 20;
     public static final int CONCEIVE_COOLDOWN_SECONDS = 100;
 
@@ -51,15 +54,37 @@ public class DirectorRole extends CustomWinnerRole {
 
     @Override
     public List<ItemStack> getDefaultItems() {
-        return List.of(ModItems.SILVER_SCREEN.getDefaultInstance());
+        return List.of(ModItems.SILVER_SCREEN.getDefaultInstance(), ModItems.RECORDER.getDefaultInstance());
     }
 
     @Override
     public List<ShopEntry> getShopEntries() {
+        return getShopEntries(null);
+    }
+
+    @Override
+    public List<ShopEntry> getShopEntries(@Nullable Player player) {
         List<ShopEntry> shop = new ArrayList<>();
         shop.add(new ShopEntry(ModItems.SILVER_SCREEN.getDefaultInstance(), SILVER_SCREEN_PRICE, ShopEntry.Type.TOOL));
         shop.add(new ShopEntry(TMMItems.LOCKPICK.getDefaultInstance(), LOCKPICK_PRICE, ShopEntry.Type.TOOL));
+        // 录像机：背包里已经有时不重复出售。
+        if (player == null || !hasRecorder(player)) {
+            shop.add(new ShopEntry(ModItems.RECORDER.getDefaultInstance(), RECORDER_PRICE, ShopEntry.Type.TOOL));
+        }
         return shop;
+    }
+
+    /** 玩家背包（含副手）中是否已有录像机。 */
+    public static boolean hasRecorder(Player player) {
+        if (player == null) {
+            return false;
+        }
+        for (ItemStack stack : player.getInventory().items) {
+            if (stack.is(ModItems.RECORDER)) {
+                return true;
+            }
+        }
+        return player.getOffhandItem().is(ModItems.RECORDER);
     }
 
     @Override

@@ -1349,7 +1349,6 @@
   "death_reason.starrailexpress.revolver_shot": "Revolver",
   "death_reason.starrailexpress.self_explosion": "Self-destructed",
   "death_reason.starrailexpress.self_lost": "Lost themselves",
-  "death_reason.starrailexpress.shot_innocent": "Died from shooting an innocent",
   "death_reason.starrailexpress.sniper_rifle": "Sniper Rifle",
   "death_reason.starrailexpress.sniper_rifle_backfire": "Sniper rifle backfire",
   "death_reason.starrailexpress.stalactite_impale": "Impaled by a stalactite",
@@ -2017,6 +2016,7 @@
   "item.starrailexpress.custom_modifier_tool.info": "Right-click to open the custom modifier editor",
   "item.starrailexpress.custom_modifier_tool.tooltip": "§7Right-click to open the custom modifier editor",
   "sre.custom_item.title": "Custom Train Item",
+  "sre.map.import.overlap": "Import rejected: the target coordinates overlap existing map(s) (%s). Use offset <x> <y> <z> to shift the import, or add force to import anyway.",
   "sre.custom_item.manage": "§6Manage Items",
   "sre.custom_item.save": "§aSave",
   "sre.custom_item.cancel": "§cCancel",
@@ -4607,6 +4607,9 @@
   "replay.event.moment.furandoru": "§c🌙§r %s triggered the Flandre moment",
   "replay.event.moment.refugee": "§c🔫§r %s triggered the Desperado moment (Refugee)",
   "replay.event.moment.fake_steve": "§8🎭§r The Fake Steve moment has begun",
+  "replay.event.moment.director_opening": "§6🎬§r %s triggered the Director Opening moment",
+  "replay.event.director.film_recorded": "§6🎬§r %s successfully recorded %s as a film",
+  "replay.event.lead_actor.act_completed": "§6🎭§r %s successfully completed a performance of %s",
   "replay.event.sabotage.started": "%s started a sabotage",
   "replay.event.sabotage.repaired": "The sabotage has been repaired",
   "replay.event.modifier.rebel": "§c⚔️§r %s's Rebel modifier was triggered",
@@ -9176,5 +9179,6 @@
   "sre.auto.6c5da462b5b2": "烟雨茶楼",
   "sre.auto.f8cc8018aec9": "翰林书院",
   "sre.auto.5ebc2c35f7a1": "织造染坊",
-  "sre.auto.986e55c9b1c7": "曲水园林"
+  "sre.auto.986e55c9b1c7": "曲水园林",
+  "death_reason.starrailexpress.trident": "Struck by a trident"
 }

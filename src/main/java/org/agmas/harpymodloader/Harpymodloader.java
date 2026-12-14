@@ -43,6 +43,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 public class Harpymodloader {
@@ -89,6 +90,16 @@ public class Harpymodloader {
     public static HashMap<UUID, Boolean> FORCED_MODDED_ROLE_SAFE = new HashMap<>();
 
     public static HashMap<UUID, List<SREModifier>> FORCED_MODDED_MODIFIER = new HashMap<>();
+
+    /**
+     * 强制修饰符的安全模式标记：登记在这里的修饰符需要满足「职业 / 阵营适用性」
+     * 才会生效，否则该条强制修饰符作废（玩家拿不到这个修饰符）。
+     *
+     * <p>默认（不在集合里）即 unsafe：管理员点名要的修饰符一定给到，不做前置校验。
+     *
+     * @see org.agmas.harpymodloader.modifiers.ForcedModifierPlanner
+     */
+    public static HashMap<UUID, Set<ResourceLocation>> FORCED_MODDED_MODIFIER_SAFE = new HashMap<>();
 
     public static ArrayList<SRERole> VANNILA_ROLES = new ArrayList<>();
     public static ArrayList<SRERole> SPECIAL_ROLES = new ArrayList<>();
@@ -148,9 +159,60 @@ public class Harpymodloader {
     }
 
     public static void addToForcedModifiers(SREModifier modifier, Player player) {
+        addToForcedModifiers(modifier, player, false);
+    }
+
+    /**
+     * 登记强制修饰符。
+     *
+     * @param safe true = safe 模式（该修饰符不适用于玩家当前的职业 / 阵营时不生效）；
+     *             false = unsafe 模式（默认，强制修饰符一定给到）
+     */
+    public static void addToForcedModifiers(SREModifier modifier, Player player, boolean safe) {
         if (!FORCED_MODDED_MODIFIER.containsKey(player.getUUID()))
             FORCED_MODDED_MODIFIER.put(player.getUUID(), new ArrayList<>());
         FORCED_MODDED_MODIFIER.get(player.getUUID()).add(modifier);
+        if (safe) {
+            FORCED_MODDED_MODIFIER_SAFE.computeIfAbsent(player.getUUID(), k -> new HashSet<>())
+                    .add(modifier.identifier());
+        } else {
+            Set<ResourceLocation> safeModifiers = FORCED_MODDED_MODIFIER_SAFE.get(player.getUUID());
+            if (safeModifiers != null) {
+                safeModifiers.remove(modifier.identifier());
+            }
+        }
+    }
+
+    /** 该玩家的这条强制修饰符是否为 safe 模式。默认 false（unsafe）。 */
+    public static boolean isForcedModifierSafe(UUID playerId, SREModifier modifier) {
+        Set<ResourceLocation> safeModifiers = FORCED_MODDED_MODIFIER_SAFE.get(playerId);
+        return safeModifiers != null && modifier != null && safeModifiers.contains(modifier.identifier());
+    }
+
+    /** 清空该玩家的强制修饰符（含 safe 标记）。 */
+    public static void clearForcedModifiers(Player player) {
+        FORCED_MODDED_MODIFIER.remove(player.getUUID());
+        FORCED_MODDED_MODIFIER_SAFE.remove(player.getUUID());
+    }
+
+    /** 移除该玩家的某条强制修饰符（含 safe 标记）。 */
+    public static void removeForcedModifier(SREModifier modifier, Player player) {
+        if (modifier == null || player == null)
+            return;
+        List<SREModifier> list = FORCED_MODDED_MODIFIER.get(player.getUUID());
+        if (list != null) {
+            list.remove(modifier);
+        }
+        Set<ResourceLocation> safeModifiers = FORCED_MODDED_MODIFIER_SAFE.get(player.getUUID());
+        if (safeModifiers != null) {
+            safeModifiers.remove(modifier.identifier());
+        }
+    }
+
+    /** 清空全部强制修饰符（含 safe 标记）。 */
+    public static void clearAllForcedModifiers() {
+        FORCED_MODDED_MODIFIER.clear();
+        FORCED_MODDED_MODIFIER_SAFE.clear();
     }
 
     public static void clearForcedRoles(Player player) {

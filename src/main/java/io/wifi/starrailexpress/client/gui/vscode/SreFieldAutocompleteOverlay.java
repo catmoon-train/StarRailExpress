@@ -53,11 +53,11 @@ public final class SreFieldAutocompleteOverlay {
     );
 
     private static final List<String> COMMON_DEATH_REASONS = List.of(
-            "starrailexpress:revolver",
-            "starrailexpress:knife",
+            "starrailexpress:revolver_shot",
+            "starrailexpress:knife_stab",
             "starrailexpress:grenade",
             "starrailexpress:poison",
-            "starrailexpress:bat",
+            "starrailexpress:bat_hit",
             "starrailexpress:fell_out_of_train",
             "starrailexpress:generic",
             "noellesroles:dream_axe"

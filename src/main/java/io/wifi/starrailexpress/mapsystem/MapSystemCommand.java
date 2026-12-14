@@ -17,8 +17,11 @@ package io.wifi.starrailexpress.mapsystem;
 import io.wifi.utils.SreI18n;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.ArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.content.command.argument.MapLoadArgumentType;
 import io.wifi.starrailexpress.jiangnan.gen.JiangnanTownPackageService;
@@ -150,21 +153,28 @@ public final class MapSystemCommand {
                                                 .suggests(MapLoadArgumentType.SUGGESTIONS)
                                                 .executes(ctx -> executeImport(ctx.getSource(),
                                                         StringArgumentType.getString(ctx, "filename"),
-                                                        StringArgumentType.getString(ctx, "mapName"), null, false))
+                                                        StringArgumentType.getString(ctx, "mapName"), null, null, false))
                                                 .then(Commands.literal("force")
                                                         .executes(ctx -> executeImport(ctx.getSource(),
                                                                 StringArgumentType.getString(ctx, "filename"),
-                                                                StringArgumentType.getString(ctx, "mapName"), null, true)))
+                                                                StringArgumentType.getString(ctx, "mapName"), null, null, true)))
+                                                .then(offsetArgument((ctx, off, force) -> executeImport(ctx.getSource(),
+                                                        StringArgumentType.getString(ctx, "filename"),
+                                                        StringArgumentType.getString(ctx, "mapName"), null, off, force)))
                                                 .then(Commands.argument("origin", BlockPosArgument.blockPos())
                                                         .executes(ctx -> executeImport(ctx.getSource(),
                                                                 StringArgumentType.getString(ctx, "filename"),
                                                                 StringArgumentType.getString(ctx, "mapName"),
-                                                                BlockPosArgument.getBlockPos(ctx, "origin"), false))
+                                                                BlockPosArgument.getBlockPos(ctx, "origin"), null, false))
                                                         .then(Commands.literal("force")
                                                                 .executes(ctx -> executeImport(ctx.getSource(),
                                                                         StringArgumentType.getString(ctx, "filename"),
                                                                         StringArgumentType.getString(ctx, "mapName"),
-                                                                        BlockPosArgument.getBlockPos(ctx, "origin"), true))))))))
+                                                                        BlockPosArgument.getBlockPos(ctx, "origin"), null, true)))
+                                                        .then(offsetArgument((ctx, off, force) -> executeImport(ctx.getSource(),
+                                                                StringArgumentType.getString(ctx, "filename"),
+                                                                StringArgumentType.getString(ctx, "mapName"),
+                                                                BlockPosArgument.getBlockPos(ctx, "origin"), off, force))))))))
                 .then(Commands.literal("migrate")
                         .requires(s -> s.hasPermission(3))
                         .then(Commands.argument("mapName", MapLoadArgumentType.string())
@@ -354,8 +364,10 @@ public final class MapSystemCommand {
     }
 
     private static int executeImport(CommandSourceStack source, String filename, String mapName,
-                                     BlockPos customOrigin, boolean overwrite) {
-        MapPackageRepository.importPackageAsync(source.getServer(), filename, mapName, customOrigin, overwrite)
+                                     BlockPos customOrigin, BlockPos offset, boolean overwrite) {
+        String dimension = source.getLevel().dimension().location().toString();
+        MapPackageRepository.importPackageAsync(source.getServer(), filename, mapName,
+                        customOrigin, offset, dimension, overwrite)
                 .whenComplete((res, err) -> source.getServer().execute(() -> {
                     if (err != null || !res.success()) {
                         source.sendFailure(Component.literal(err != null ? err.getMessage() : res.message()));
@@ -364,6 +376,32 @@ public final class MapSystemCommand {
                     }
                 }));
         return 1;
+    }
+
+    /** 导入偏移量参数的执行器。 */
+    private interface ImportOffsetExecutor {
+        int run(CommandContext<CommandSourceStack> ctx, BlockPos offset, boolean force);
+    }
+
+    /**
+     * 构建 {@code offset <x> <y> <z>} 参数节点。
+     * <p>
+     * 用于在导入地图时整体平移地图位置，使其避开现有地图的配置坐标。
+     */
+    private static ArgumentBuilder<CommandSourceStack, ?> offsetArgument(ImportOffsetExecutor executor) {
+        return Commands.argument("offsetX", IntegerArgumentType.integer())
+                .then(Commands.argument("offsetY", IntegerArgumentType.integer())
+                        .then(Commands.argument("offsetZ", IntegerArgumentType.integer())
+                                .executes(ctx -> executor.run(ctx, readOffset(ctx), false))
+                                .then(Commands.literal("force")
+                                        .executes(ctx -> executor.run(ctx, readOffset(ctx), true)))));
+    }
+
+    private static BlockPos readOffset(CommandContext<CommandSourceStack> ctx) {
+        return new BlockPos(
+                IntegerArgumentType.getInteger(ctx, "offsetX"),
+                IntegerArgumentType.getInteger(ctx, "offsetY"),
+                IntegerArgumentType.getInteger(ctx, "offsetZ"));
     }
 
     private static int executeMigrate(CommandSourceStack source, String mapName) {

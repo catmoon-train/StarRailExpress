@@ -11,6 +11,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -26,6 +27,7 @@ import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.content.item.FilmItem;
 import org.agmas.noellesroles.packet.DirectorScreensSyncS2CPacket;
 import org.agmas.noellesroles.role.ModRoles;
+import org.agmas.noellesroles.utils.ReplayEventLog;
 import org.agmas.noellesroles.utils.RoleUtils;
 import org.agmas.noellesroles.utils.WeaponDestructibleTargets;
 
@@ -44,6 +46,30 @@ public final class DirectorScreenManager {
     public static final int MAX_SCREENS = 3;
     public static final String STAND_TAG = "sre.director_camera_stand";
 
+    /**
+     * 相机架的实体名翻译键：自定义名仅用于客户端识别，不显示为名牌。
+     */
+    public static final String STAND_NAME_KEY = "entity.exposure.camera_stand";
+
+    /**
+     * 判断一个名称是否是导演相机架的标识名。兼容旧世界里以字面量标签作自定义名的相机架。
+     */
+    public static boolean isDirectorStandName(Component name) {
+        if (name == null) {
+            return false;
+        }
+        if (STAND_TAG.equals(name.getString())) {
+            return true;
+        }
+        return name.getContents() instanceof TranslatableContents contents
+                && STAND_NAME_KEY.equals(contents.getKey());
+    }
+
+    /**
+     * 相机架「拍照显现」时长（tick）：仅在记录到杀人现场时显现，4 秒后重新变为仅导演可见。
+     */
+    public static final int REVEAL_DURATION_TICKS = 4 * 20;
+
     private static final Map<ServerLevel, List<ScreenRecord>> SCREENS = new IdentityHashMap<>();
 
     public static final class ScreenRecord {
@@ -55,6 +81,8 @@ public final class DirectorScreenManager {
         public final double oz;
         public final float yaw;
         public boolean revealed;
+        /** 本次拍照显现的到期时间（世界游戏时间）；{@code <= 0} 表示当前未显现。 */
+        public long revealUntilTick;
 
         public ScreenRecord(int standEntityId, UUID standUuid, UUID ownerUuid,
                 double ox, double oy, double oz, float yaw, boolean revealed) {
@@ -147,7 +175,8 @@ public final class DirectorScreenManager {
         stand.setOwnerPlayer(player);
         stand.setCamera(Exposure.Items.CAMERA.get().getDefaultInstance());
         stand.addTag(STAND_TAG);
-        stand.setCustomName(Component.literal(STAND_TAG));
+        // 不再用字面量标签当实体名；名称改为可翻译键，且始终不显示名牌。
+        stand.setCustomName(Component.translatable(STAND_NAME_KEY));
         stand.setCustomNameVisible(false);
         ((SreDirectorCameraStand) stand).sre$setDirectorCameraStand(true);
         ((SreDirectorCameraStand) stand).sre$setDirectorCameraRevealed(false);
@@ -222,6 +251,8 @@ public final class DirectorScreenManager {
             ((SreDirectorCameraStand) stand).sre$setDirectorCameraRevealed(true);
             syncAll(level);
         }
+        // 相机架只在拍照时显现：每次记录到杀人现场重新计时，4 秒后重新变为仅导演可见。
+        best.revealUntilTick = level.getGameTime() + REVEAL_DURATION_TICKS;
 
         level.playSound(null, best.ox, best.oy + 1.0D, best.oz,
                 Exposure.SoundEvents.SHUTTER_OPEN.get(), SoundSource.PLAYERS, 1.3F, 1.0F);
@@ -234,6 +265,9 @@ public final class DirectorScreenManager {
             if (!RoleUtils.insertStackInFreeSlot(director, film)) {
                 director.drop(film, false);
             }
+            // 回放记录：导演用银幕成功记录一次死因
+            ReplayEventLog.record("replay.event.director.film_recorded",
+                    ReplayEventLog.player(director), weapon.displayName());
             director.displayClientMessage(
                     Component.translatable("message.noellesroles.director.film_captured", weapon.displayName())
                             .withStyle(ChatFormatting.GOLD),
@@ -338,8 +372,7 @@ public final class DirectorScreenManager {
             if (entity instanceof CameraStandEntity stand
                     && (((SreDirectorCameraStand) stand).sre$isDirectorCameraStand()
                             || entity.getTags().contains(STAND_TAG)
-                            || (entity.getCustomName() != null
-                                    && STAND_TAG.equals(entity.getCustomName().getString())))) {
+                            || isDirectorStandName(entity.getCustomName()))) {
                 toDiscard.add(entity);
             }
         }
@@ -361,6 +394,36 @@ public final class DirectorScreenManager {
 
     public static void clearAllMaps() {
         SCREENS.clear();
+    }
+
+    /**
+     * 世界逐 tick：相机架的拍照显现到期（默认 4 秒）后重新变为「仅导演可见」。
+     */
+    public static void tickWorld(ServerLevel level) {
+        if (level == null) {
+            return;
+        }
+        List<ScreenRecord> records = SCREENS.get(level);
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        long now = level.getGameTime();
+        boolean changed = false;
+        for (ScreenRecord record : records) {
+            if (!record.revealed || record.revealUntilTick <= 0L || now < record.revealUntilTick) {
+                continue;
+            }
+            record.revealed = false;
+            record.revealUntilTick = 0L;
+            Entity entity = level.getEntity(record.standUuid);
+            if (entity instanceof CameraStandEntity stand) {
+                ((SreDirectorCameraStand) stand).sre$setDirectorCameraRevealed(false);
+            }
+            changed = true;
+        }
+        if (changed) {
+            syncAll(level);
+        }
     }
 
     private static List<ScreenRecord> pruneAndGet(ServerLevel level) {

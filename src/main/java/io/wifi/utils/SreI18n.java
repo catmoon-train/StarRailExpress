@@ -59,4 +59,31 @@ public final class SreI18n {
         String pattern = tr(key);
         return args.length == 0 ? pattern : String.format(Locale.ROOT, pattern, args);
     }
+
+    /**
+     * 解析翻译键；未命中时返回调用方给定的默认值。
+     * <p>
+     * 用于「键由玩家自定义」的场景（例如自定义物品 id）：有翻译键就用译文，
+     * 没有就退回配置里玩家自己填的名字，而不是把键名暴露给玩家。
+     */
+    public static String trOrDefault(String key, String fallback) {
+        if (key != null && !key.isEmpty()) {
+            try {
+                Language language = Language.getInstance();
+                if (language.has(key)) {
+                    String value = language.getOrDefault(key, "");
+                    if (value != null && !value.isEmpty()) {
+                        return value;
+                    }
+                }
+            } catch (Throwable ignored) {
+                // 语言表不可用时走源语言回退
+            }
+            String source = SOURCE_FALLBACK.get(key);
+            if (source != null && !source.isEmpty()) {
+                return source;
+            }
+        }
+        return fallback;
+    }
 }

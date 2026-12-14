@@ -1349,7 +1349,6 @@
   "death_reason.starrailexpress.revolver_shot": "左轮手枪",
   "death_reason.starrailexpress.self_explosion": "自爆而亡",
   "death_reason.starrailexpress.self_lost": "迷失自我",
-  "death_reason.starrailexpress.shot_innocent": "误杀平民而亡",
   "death_reason.starrailexpress.sniper_rifle": "狙击枪",
   "death_reason.starrailexpress.sniper_rifle_backfire": "狙击枪走火",
   "death_reason.starrailexpress.stalactite_impale": "滴水石锥穿刺",
@@ -2014,6 +2013,7 @@
   "item.starrailexpress.custom_modifier_tool.info": "右键打开自定义修饰符编辑页面",
   "item.starrailexpress.custom_modifier_tool.tooltip": "§7右键打开自定义修饰符编辑页面",
   "sre.custom_item.title": "自定义列车物品",
+  "sre.map.import.overlap": "导入被拒绝：目标坐标与现有地图（%s）重叠。请使用 offset <x> <y> <z> 调整导入位置，或加上 force 强制导入。",
   "sre.custom_item.manage": "§6管理物品",
   "sre.custom_item.save": "§a保存",
   "sre.custom_item.cancel": "§c取消",
@@ -4604,6 +4604,9 @@
   "replay.event.moment.furandoru": "§c🌙§r %s 触发了恶魔之妹时刻",
   "replay.event.moment.refugee": "§c🔫§r %s 触发了亡命徒时刻",
   "replay.event.moment.fake_steve": "§8🎭§r 伪人时刻已开启",
+  "replay.event.moment.director_opening": "§6🎬§r %s 触发了导演开幕时刻",
+  "replay.event.director.film_recorded": "§6🎬§r %s 成功将 %s 记录为胶卷",
+  "replay.event.lead_actor.act_completed": "§6🎭§r %s 成功完成了一次对 %s 的演绎",
   "replay.event.sabotage.started": "§c⚔️§r %s 开启了破坏任务",
   "replay.event.sabotage.repaired": "§c🛡️§r 破坏任务已被修复",
   "replay.event.modifier.rebel": "§c⚔️§r %s 的起义军修饰符被触发",
@@ -9250,5 +9253,6 @@
   "sre.auto.6c5da462b5b2": "烟雨茶楼",
   "sre.auto.f8cc8018aec9": "翰林书院",
   "sre.auto.5ebc2c35f7a1": "织造染坊",
-  "sre.auto.986e55c9b1c7": "曲水园林"
+  "sre.auto.986e55c9b1c7": "曲水园林",
+  "death_reason.starrailexpress.trident": "被三叉戟刺死"
 }

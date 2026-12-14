@@ -377,7 +377,7 @@ public final class SREDoorGameMode extends GameMode {
         SREMurderGameMode.assignModifiers(modifierCount, serverWorld, gameWorldComponent, players);
 
         Harpymodloader.clearAllForcedRoles();
-        Harpymodloader.FORCED_MODDED_MODIFIER.clear();
+        Harpymodloader.clearAllForcedModifiers();
         broadcastStateToAll(serverWorld, gameWorldComponent);
         Component summary = Component.translatable(
                 "message.sre.door_mode.match_profile",

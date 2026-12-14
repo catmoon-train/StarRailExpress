@@ -1799,6 +1799,14 @@ public class ModItems {
             new FilmItem(new Item.Properties().stacksTo(1)),
             "film", ROLE_ITEMS_GROUP, TOOLS_GROUP);
 
+    /**
+     * 录像机：导演专属道具，右键开始 20 秒录制，记录前方锥形范围内的杀人现场并给出胶片。
+     * 模型与材质继承前置模组 Exposure 的照相机物品。
+     */
+    public static final Item RECORDER = register(
+            new RecorderItem(new Item.Properties().stacksTo(1)),
+            "recorder", ROLE_ITEMS_GROUP, TOOLS_GROUP);
+
     public static final Item CHALK_NORMAL = register(
             new ChalkItem(org.agmas.noellesroles.game.roles.innocence.chalk_master.ChalkType.NORMAL,
                     new Item.Properties().durability(org.agmas.noellesroles.game.roles.innocence.chalk_master.ChalkType.NORMAL.maxDurability())),

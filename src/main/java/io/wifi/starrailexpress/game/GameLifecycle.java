@@ -685,6 +685,14 @@ final class GameLifecycle {
 
         TimeStopEffect.canMovePlayers.clear();
         SRE.REPLAY_MANAGER.finalizeReplay(roundEnd.getWinStatus(), roundEnd);
+        // 兜底：开局已清空 players，而部分模式（生化、门战、轮椅战等）只写 CustomWinner*
+        // 不重建名单。这里用本局在线玩家补回，避免结算用空名单或上一局残留判定头像/职业/胜负。
+        // Echo 等模式在结束前已全量重建 players，不会被这里覆盖。
+        if (roundEnd.players.isEmpty()
+                && roundEnd.getWinStatus() != GameUtils.WinStatus.NONE
+                && roundEnd.getWinStatus() != GameUtils.WinStatus.NO_PLAYER) {
+            roundEnd.setRoundEndData(new ArrayList<>(world.players()), roundEnd.getWinStatus());
+        }
         // 对局结束后把完整回放时间线作为全局战绩异步保存到远端数据库（未开启 MySQL 同步时自动跳过）。
         net.exmo.sre.record.MatchRecordService.recordFinishedMatch(world);
 

@@ -32,8 +32,8 @@ import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role_data.neutral.DirectorRoleData;
 import org.agmas.noellesroles.role_data.neutral.LeadActorRoleData;
 import org.agmas.noellesroles.utils.RoleUtils;
+import org.agmas.noellesroles.utils.ReplayEventLog;
 import org.jetbrains.annotations.Nullable;
-import pro.fazeclan.river.stupid_express.modifier.refugee.cca.RefugeeComponent;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -65,7 +65,6 @@ public final class DirectorOpeningManager {
         final List<ItemStack> savedOffhand;
         final List<DirectorWeaponType> rehearsalList;
         int currentIndex = 0;
-        int remainingTicks = OPENING_DURATION_TICKS;
         int intervalTicks = 0;
         boolean pausedForDesperado = false;
         boolean leaderSpeedBoost = false;
@@ -95,11 +94,9 @@ public final class DirectorOpeningManager {
     private DirectorOpeningManager() {
     }
 
+    /** 是否因亡命徒插队而暂停：统一走时刻管理器的暂停判定，不在本类另写一套。 */
     public static boolean isDesperadoPaused(ServerLevel level) {
-        if (level == null) {
-            return false;
-        }
-        return MomentManager.isDesperadoActive(level) || RefugeeComponent.KEY.get(level).isAnyRevivals;
+        return MomentManager.isPaused(level, MomentType.DIRECTOR_OPENING);
     }
 
     public static boolean startOpening(ServerPlayer director, DirectorRoleData data) {
@@ -189,6 +186,9 @@ public final class DirectorOpeningManager {
         // 触发统一时刻
         MomentManager.trigger(level, MomentType.DIRECTOR_OPENING);
 
+        // 回放记录：导演开幕时刻触发
+        ReplayEventLog.record("replay.event.moment.director_opening", ReplayEventLog.player(director));
+
         // 发放第一段演绎的武器
         DirectorWeaponType firstWeapon = session.rehearsalList.get(0);
         giveWeaponToActor(target, firstWeapon);
@@ -224,8 +224,9 @@ public final class DirectorOpeningManager {
             syncSessionToBoth(level, session, null, null);
         }
 
-        session.remainingTicks--;
-        if (session.remainingTicks <= 0) {
+        // 倒计时统一取时刻管理器的进度：亡命徒插队期间由管理器冻结，不在此另算。
+        int remaining = remainingTicks(level);
+        if (remaining <= 0) {
             handleTimeout(level, session);
             return;
         }
@@ -247,9 +248,14 @@ public final class DirectorOpeningManager {
             }
         }
 
-        if (urgentSync || session.remainingTicks % 20 == 0) {
+        if (urgentSync || remaining % 20 == 0) {
             syncSessionToBoth(level, session, null, null);
         }
+    }
+
+    /** 剩余时长（tick）：由统一时刻管理器的进度推导，避免在会话里另存一份倒计时。 */
+    private static int remainingTicks(ServerLevel level) {
+        return Math.max(0, OPENING_DURATION_TICKS - MomentManager.progress(level, MomentType.DIRECTOR_OPENING));
     }
 
     /**
@@ -303,6 +309,9 @@ public final class DirectorOpeningManager {
         clearWeaponType(actor, completedWeapon);
         actor.addEffect(new MobEffectInstance(MobEffects.GLOWING, ACT_GLOW_TICKS, 0, false, false, true));
         actor.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 1.0F, 1.2F);
+        // 回放记录：主演完成一次演绎（须在结算改变职业前记录，保证显示为主演）
+        ReplayEventLog.record("replay.event.lead_actor.act_completed",
+                ReplayEventLog.player(actor), completedWeapon.displayName());
 
         session.currentIndex++;
         if (session.currentIndex >= session.rehearsalList.size()) {
@@ -562,6 +571,7 @@ public final class DirectorOpeningManager {
         int weaponOrd = (session.intervalTicks <= 0 && session.currentIndex < session.rehearsalList.size())
                 ? session.rehearsalList.get(session.currentIndex).ordinal()
                 : -1;
+        int remaining = remainingTicks(level);
 
         if (director != null) {
             DirectorRoleData dData = RoleData.getNullable(DirectorRoleData.class, director);
@@ -569,7 +579,7 @@ public final class DirectorOpeningManager {
                 dData.openingActive = true;
                 dData.openingPaused = session.pausedForDesperado;
                 dData.currentActIndex = session.currentIndex;
-                dData.remainingOpeningTicks = session.remainingTicks;
+                dData.remainingOpeningTicks = remaining;
                 dData.intervalTicks = session.intervalTicks;
                 dData.sync();
             }
@@ -583,7 +593,7 @@ public final class DirectorOpeningManager {
                 aData.completedCount = session.currentIndex;
                 aData.totalCount = session.rehearsalList.size();
                 aData.intervalTicks = session.intervalTicks;
-                aData.remainingOpeningTicks = session.remainingTicks;
+                aData.remainingOpeningTicks = remaining;
                 aData.pausedForDesperado = session.pausedForDesperado;
                 aData.hasLeaderSpeedBoost = session.leaderSpeedBoost;
                 aData.sync();
@@ -625,22 +635,26 @@ public final class DirectorOpeningManager {
     }
 
     public static void clear(ServerLevel level) {
-        if (level != null) {
-            SESSIONS.remove(level);
+        if (level != null && SESSIONS.remove(level) != null) {
+            // 清理路径也要出栈，避免统一管理器里残留活动时刻导致音乐不停止。
+            MomentManager.end(level, MomentType.DIRECTOR_OPENING);
         }
     }
 
     public static void clearAll(MinecraftServer server) {
         if (server == null) {
-            SESSIONS.clear();
+            clearAllMaps();
             return;
         }
         for (ServerLevel level : server.getAllLevels()) {
-            SESSIONS.remove(level);
+            clear(level);
         }
     }
 
     public static void clearAllMaps() {
+        for (ServerLevel level : new ArrayList<>(SESSIONS.keySet())) {
+            MomentManager.end(level, MomentType.DIRECTOR_OPENING);
+        }
         SESSIONS.clear();
     }
 }

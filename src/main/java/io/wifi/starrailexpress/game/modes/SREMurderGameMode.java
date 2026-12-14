@@ -63,6 +63,7 @@ import org.agmas.harpymodloader.modded_murder.PlayerRoleWeightManager;
 import org.agmas.harpymodloader.modded_murder.RoleAssignmentManager;
 import org.agmas.harpymodloader.modded_murder.RoleAssignmentPool;
 import org.agmas.harpymodloader.modded_murder.ForceTeamInfo.ForceTeamType;
+import org.agmas.harpymodloader.modifiers.ForcedModifierPlanner;
 import org.agmas.harpymodloader.modifiers.HMLModifiers;
 import org.agmas.harpymodloader.modifiers.ModifierOpposingHelper;
 import org.agmas.harpymodloader.modifiers.SREModifier;
@@ -175,7 +176,7 @@ public class SREMurderGameMode extends GameMode {
         assignModifiers(modifierRoleCount, serverWorld, gameWorldComponent, players);
 
         Harpymodloader.clearAllForcedRoles();
-        Harpymodloader.FORCED_MODDED_MODIFIER.clear();
+        Harpymodloader.clearAllForcedModifiers();
         FactionCardForcing.settleRound(serverWorld);
     }
 
@@ -236,8 +237,21 @@ public class SREMurderGameMode extends GameMode {
         // 修饰符轮换名单接管：仅当名单启用且管理员已在名单中配置了至少一个修饰符时，
         // 才由名单决定修饰符的启用/禁用（取代 disabledModifiers），但数量仍沿用 MODIFIER_MAX，
         // 地图限制也仍然生效。未配置任何修饰符时保持原有行为，避免老名单升级后修饰符全部消失。
+        // 强制修饰符解析：safe 模式下，玩家当前的职业 / 阵营不满足该修饰符的适用条件时，
+        // 这条强制修饰符作废（成对修饰符的配对、职业绑定等仍照常由局内逻辑处理）。
+        Map<UUID, SRERole> playerRoles = new HashMap<>();
+        for (ServerPlayer player : players) {
+            playerRoles.put(player.getUUID(), gameWorldComponent.getRole(player.getUUID()));
+        }
+        ForcedModifierPlanner.Resolved resolvedForcedModifiers = ForcedModifierPlanner.resolve(
+                Harpymodloader.FORCED_MODDED_MODIFIER, playerRoles);
+        for (SREModifier voided : resolvedForcedModifiers.voidedModifiers()) {
+            Harpymodloader.LOGGER.warn("[ForceModifier] 强制修饰符 {} 不适用于玩家当前的职业/阵营，已忽略（safe 模式）",
+                    voided.identifier().toString());
+        }
+
         final HashMap<SREModifier, List<UUID>> FORCED_MODDED_MODIFIER_FLIP = new HashMap<>();
-        for (var pu : Harpymodloader.FORCED_MODDED_MODIFIER.entrySet()) {
+        for (var pu : resolvedForcedModifiers.effective().entrySet()) {
             UUID puid = pu.getKey();
             List<SREModifier> modifiers = pu.getValue();
             if (modifiers != null) {
@@ -264,6 +278,9 @@ public class SREMurderGameMode extends GameMode {
             if (FORCED_MODDED_MODIFIER_FLIP.containsKey(mod)) {
                 for (ServerPlayer player : shuffledPlayers) {
                     if (FORCED_MODDED_MODIFIER_FLIP.get(mod).contains(player.getUUID())) {
+                        // 强制优先：先清掉该玩家身上与它互斥的修饰符，
+                        // 否则两个互斥修饰符会同时留在同一个玩家身上
+                        removeOpposingAssignments(tempModifierAssignments, player.getUUID(), mod);
                         // 不限制数量
                         // 临时存储，稍后统一添加
                         if (addModifierAssignment(tempModifierAssignments, player.getUUID(), mod)) {
@@ -332,7 +349,14 @@ public class SREMurderGameMode extends GameMode {
             if (player instanceof ServerPlayer sp)
                 role.onAssignedModifiers(sp, modifiers);
 
-            for (SREModifier mod : modifiers) {
+            // 强制修饰符最后应用：强制优先于随机分配与职业绑定修饰符，
+            // 这样互斥时留下的永远是管理员点名要的那个
+            List<SREModifier> ordered = new ArrayList<>(modifiers);
+            ordered.sort(Comparator.comparingInt(
+                    mod -> FORCED_MODDED_MODIFIER_FLIP.containsKey(mod)
+                            && FORCED_MODDED_MODIFIER_FLIP.get(mod).contains(playerUuid) ? 1 : 0));
+
+            for (SREModifier mod : ordered) {
                 worldModifierComponent.addModifier(playerUuid, mod, false);
                 ModifierAssigned.EVENT.invoker().assignModifier(player, mod);
             }
@@ -367,6 +391,22 @@ public class SREMurderGameMode extends GameMode {
         }
         playerModifiers.add(modifier);
         return true;
+    }
+
+    /**
+     * 把玩家身上与指定修饰符互斥的修饰符从临时分配表里剔除。
+     *
+     * <p>强制分配走的是「先收集、最后统一添加」的流程，
+     * 所以这里剔除后，玩家身上就不会同时留下两个互斥修饰符
+     * （体型类：tiny / tall / twin_children 等）。
+     */
+    private static void removeOpposingAssignments(Map<UUID, HashSet<SREModifier>> modifierAssignments, UUID playerUuid,
+            SREModifier modifier) {
+        Set<SREModifier> playerModifiers = modifierAssignments.get(playerUuid);
+        if (playerModifiers == null || playerModifiers.isEmpty() || modifier == null) {
+            return;
+        }
+        playerModifiers.removeIf(other -> other != null && other != modifier && modifier.isOpposingModifier(other));
     }
 
     private static boolean canAssignModifierToPlayer(SREModifier modifier, ServerPlayer player,

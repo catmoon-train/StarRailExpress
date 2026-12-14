@@ -64,10 +64,7 @@ public final class DirectorClientScreens {
         boolean isDirectorStand = ((SreDirectorCameraStand) stand).sre$isDirectorCameraStand()
                 || DirectorScreenGeometry.isClientDirectorStand(id);
         if (!isDirectorStand) {
-            var name = stand.getCustomName();
-            if (name != null && DirectorScreenManager.STAND_TAG.equals(name.getString())) {
-                isDirectorStand = true;
-            }
+            isDirectorStand = DirectorScreenManager.isDirectorStandName(stand.getCustomName());
         }
         if (!isDirectorStand) {
             return true;
