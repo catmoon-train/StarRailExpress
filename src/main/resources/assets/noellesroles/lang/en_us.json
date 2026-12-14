@@ -6754,6 +6754,7 @@
   "skill.noellesroles.bio_strain.shade": "Vanish",
   "skill.noellesroles.bio_strain.leech": "Siphon",
   "skill.noellesroles.bio_strain.husk": "Molt",
+  "biohazard.growth.up": "Infected Lv. %s · +%s max HP · Recover %s HP every 5s out of combat",
   "biohazard.strain.mother": "Choose a Mother Strain",
   "biohazard.strain.infected": "Choose an Infected Strain",
   "biohazard.strain.stats": "HP %s · Human/Hero DMG %s · Claw CD %ss",

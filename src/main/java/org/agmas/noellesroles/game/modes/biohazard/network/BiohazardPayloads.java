@@ -221,7 +221,7 @@ public final class BiohazardPayloads {
             int personalTimerSeconds,
             boolean blackoutPulse,
             int moralePct,
-            byte scaleTier, int draftSlots, byte strainId, boolean mother, int strainSeconds) implements CustomPacketPayload {
+            byte scaleTier, int draftSlots, byte strainId, boolean mother, int strainSeconds, int growthXp) implements CustomPacketPayload {
         public static final Type<BioStateSyncS2CPayload> ID = new Type<>(Noellesroles.id("bio_state_sync"));
         public static final StreamCodec<FriendlyByteBuf, BioStateSyncS2CPayload> CODEC = StreamCodec.of(
                 (buf, p) -> {
@@ -247,6 +247,7 @@ public final class BiohazardPayloads {
                     buf.writeByte(p.strainId());
                     buf.writeBoolean(p.mother());
                     buf.writeVarInt(p.strainSeconds());
+                    buf.writeVarInt(p.growthXp());
                 },
                 buf -> {
                     boolean active = buf.readBoolean();
@@ -269,7 +270,7 @@ public final class BiohazardPayloads {
                     byte scaleTier = buf.readByte();
                     return new BioStateSyncS2CPayload(active, phase, humans, hunters, infected,
                             rage, charge, pending, cards, crisisType, crisisSec, awaken, personalSec, pulse, moralePct, scaleTier,
-                            buf.readVarInt(), buf.readByte(), buf.readBoolean(), buf.readVarInt());
+                            buf.readVarInt(), buf.readByte(), buf.readBoolean(), buf.readVarInt(), buf.readVarInt());
                 }
         );
 

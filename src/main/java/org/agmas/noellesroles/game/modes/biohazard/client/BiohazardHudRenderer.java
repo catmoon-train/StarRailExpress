@@ -13,6 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import org.agmas.noellesroles.game.modes.biohazard.InfectedGrowth;
 import org.agmas.noellesroles.game.modes.biohazard.combat.BiohazardGunSpec;
 import org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem;
 import org.agmas.noellesroles.game.modes.biohazard.network.BiohazardPayloads;
@@ -318,7 +319,10 @@ public final class BiohazardHudRenderer {
         boolean infected = gwc.isRole(player, BiohazardRoles.BIO_INFECTED) || gwc.isRole(player, BiohazardRoles.BIO_TERMINATOR);
         var strain = BiohazardClientState.strain();
         if (infected && strain != null) {
-            Component title = Component.translatable(strain.key() + ".name");
+            int xp = BiohazardClientState.growthXp();
+            int rank = InfectedGrowth.level(xp);
+            String progress = rank == InfectedGrowth.MAX_LEVEL ? "MAX" : (xp % InfectedGrowth.XP_PER_LEVEL) + "/" + InfectedGrowth.XP_PER_LEVEL;
+            Component title = Component.translatable(strain.key() + ".name").append("  Lv." + rank + "  " + progress);
             int left = right - font.width(title) - 14;
             g.fill(left, y - 4, right, y + 12, 0xBC111823);
             g.fill(left, y - 4, left + 2, y + 12, strain.color);

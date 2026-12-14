@@ -100,6 +100,7 @@ public final class BiohazardClientState {
     private static BioStrain strain;
     private static boolean mother;
     private static int strainSeconds;
+    private static int growthXp;
 
     private static @Nullable BiohazardPayloads.BioDraftOfferS2CPayload currentOffer = null;
     private static final List<BiohazardPayloads.ZoneEntry> zoneMarkers = new CopyOnWriteArrayList<>();
@@ -217,6 +218,7 @@ public final class BiohazardClientState {
         strain = active ? BioStrain.byId(pkt.strainId()) : null;
         mother = pkt.mother();
         strainSeconds = active ? pkt.strainSeconds() : 0;
+        growthXp = active ? pkt.growthXp() : 0;
         if (!active) {
             currentOffer = null;
             zoneMarkers.clear();
@@ -421,6 +423,7 @@ public final class BiohazardClientState {
         strain = null;
         mother = false;
         strainSeconds = 0;
+        growthXp = 0;
         currentOffer = null;
         zoneMarkers.clear();
         tracers.clear();
@@ -459,6 +462,7 @@ public final class BiohazardClientState {
     public static BioStrain strain() { return strain; }
     public static boolean mother() { return mother; }
     public static int strainSeconds() { return strainSeconds; }
+    public static int growthXp() { return growthXp; }
     public static long lastLocalFireClientMs() { return localLastFireClientMs; }
     public static @Nullable BiohazardPayloads.BioDraftOfferS2CPayload currentOffer() { return currentOffer; }
     public static List<BiohazardPayloads.ZoneEntry> zoneMarkers() { return zoneMarkers; }

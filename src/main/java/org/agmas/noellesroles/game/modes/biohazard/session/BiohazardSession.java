@@ -35,6 +35,7 @@ import org.agmas.noellesroles.content.item.SpecialWeaponHitFeedback;
 import org.agmas.noellesroles.game.modes.biohazard.BioFaction;
 import org.agmas.noellesroles.game.modes.biohazard.BiohazardRules;
 import org.agmas.noellesroles.game.modes.biohazard.BioStrain;
+import org.agmas.noellesroles.game.modes.biohazard.InfectedGrowth;
 import org.agmas.noellesroles.game.modes.biohazard.cinematic.BiohazardIntroService;
 import org.agmas.noellesroles.game.modes.biohazard.combat.BiohazardGunSpec;
 import org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem;
@@ -77,8 +78,11 @@ public final class BiohazardSession {
         private long strainDeadline;
         public long strainEffectUntil;
 
+        private final InfectedGrowth growth = new InfectedGrowth();
+
         private int strainBaseHp(int players) {
-            return strain == null ? BioStrain.unscaledHp(players, terminator, evolved) : strain.baseHp(players, evolved);
+            int base = strain == null ? BioStrain.unscaledHp(players, terminator, evolved) : strain.baseHp(players, evolved);
+            return growth.maxHp(base);
         }
         public boolean evolved = false;
         public int rage = 0;
@@ -503,6 +507,14 @@ public final class BiohazardSession {
             if (!GameUtils.isPlayerAliveAndSurvival(sp)) continue;
 
             if (st.strainDeadline > 0 && now >= st.strainDeadline) pickStrain(sp, -1);
+            if (st.faction.isInfected() && !st.permanentlyDead) {
+                int previousLevel = st.growth.level();
+                int regen = st.growth.tickAlive();
+                applyLevelUp(sp, st, previousLevel);
+                if (regen > 0 && DreamHealthComponent.KEY.get(sp).currentHealth() < st.maxVirtualHp) {
+                    healInfectedHp(sp, regen);
+                }
+            }
             int unlocked = BiohazardRules.draftSlotsAfterOutbreak(now - phaseStartedTick);
             while (st.draftSlots < unlocked && !st.permanentlyDead) {
                 st.draftSlots++;
@@ -742,7 +754,7 @@ public final class BiohazardSession {
         if (selected == null) return;
         DreamHealthComponent hp = DreamHealthComponent.KEY.get(player);
         int before = st.maxVirtualHp;
-        int after = before - st.strainBaseHp(totalPlayers) + selected.baseHp(totalPlayers, st.evolved);
+        int after = before - st.strainBaseHp(totalPlayers) + st.growth.maxHp(selected.baseHp(totalPlayers, st.evolved));
         int current = BioStrain.adjustedHp(hp.currentHealth(), before, after);
         if (current <= 0) return;
         st.strain = selected;
@@ -789,6 +801,11 @@ public final class BiohazardSession {
             PlayerState ast = states.get(attacker.getUUID());
             if (ast != null) {
                 ast.roundInfections++;
+                if (canEarnGrowth(attacker, ast)) {
+                    int previousLevel = ast.growth.level();
+                    ast.growth.gain(InfectedGrowth.INFECTION_XP);
+                    applyLevelUp(attacker, ast, previousLevel);
+                }
                 if (ast.strain == BioStrain.MATRON) healInfectedHp(attacker, 35);
                 if (ast.strain == BioStrain.LEECH) addDraftCharge(attacker, 20);
                 if (ast.ownedCards.contains(BiohazardCardId.Z_INCUBATOR)) addDraftCharge(attacker, 35);
@@ -1093,6 +1110,24 @@ public final class BiohazardSession {
         }
     }
 
+    private static boolean canEarnGrowth(ServerPlayer player, PlayerState st) {
+        return st != null && st.faction.isInfected() && !st.permanentlyDead && st.respawnAtTick == 0
+                && st.cocoonUntilTick == 0 && GameUtils.isPlayerAliveAndSurvival(player);
+    }
+
+    private void applyLevelUp(ServerPlayer player, PlayerState st, int previousLevel) {
+        if (st.growth.level() == previousLevel) return;
+        int base = st.strain == null ? BioStrain.unscaledHp(totalPlayers, st.terminator, st.evolved)
+                : st.strain.baseHp(totalPlayers, st.evolved);
+        int extra = st.growth.maxHp(base) - InfectedGrowth.maxHpAtLevel(base, previousLevel);
+        syncInfectedVirtualHealth(player, st.maxVirtualHp + extra, false);
+        healInfectedHp(player, extra);
+        player.displayClientMessage(Component.translatable("biohazard.growth.up", st.growth.level(), extra,
+                st.growth.regeneration()).withStyle(ChatFormatting.GREEN), true);
+        player.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.65F, 1.15F);
+        syncSinglePlayer(player);
+    }
+
     public void healInfectedHp(ServerPlayer player, int amount) {
         PlayerState st = states.get(player.getUUID());
         if (st == null || !st.faction.isInfected() || amount <= 0) return;
@@ -1118,7 +1153,7 @@ public final class BiohazardSession {
         if (hasCard(player.getUUID(), BiohazardCardId.Z_CRIMSON_AURA)) baseRoleHp += 100;
         if (st.mutationSynergyGranted) baseRoleHp += 60;
         int cap = baseRoleHp + Math.max(0, maxExtraOverBase);
-        int nextMax = Math.min(cap, Math.max(st.maxVirtualHp, baseRoleHp) + Math.max(0, bonusMaxHp));
+        int nextMax = Math.max(st.maxVirtualHp, Math.min(cap, Math.max(st.maxVirtualHp, baseRoleHp) + Math.max(0, bonusMaxHp)));
         syncInfectedVirtualHealth(player, nextMax, false);
         healInfectedHp(player, healAmount);
     }
@@ -1318,6 +1353,7 @@ public final class BiohazardSession {
         if (vst.strain == BioStrain.BASTION && !isMelee && now < vst.strainEffectUntil) {
             damage = Math.round(damage * 0.70F);
         }
+        if (vst.faction.isInfected() && damage > 0) vst.growth.onCombat();
         if (vst.faction.isInfected() && now < vst.spawnProtectUntilTick) {
             damage = Math.max(1, Math.round(damage * 0.50F));
         }
@@ -1432,6 +1468,11 @@ public final class BiohazardSession {
                 if (gain > 0) addDraftCharge(attacker, gain);
             }
             int effectiveDealt = Math.min(currentHp, Math.max(0, damage));
+            if (vst.faction.isHumanAligned() && effectiveDealt > 0 && canEarnGrowth(attacker, ast)) {
+                int previousLevel = ast.growth.level();
+                ast.growth.onHit(now);
+                applyLevelUp(attacker, ast, previousLevel);
+            }
             if (ast != null && victimInfected) {
                 ast.totalDamageDealt += effectiveDealt;
                 ast.totalShieldsBroken += res.shieldsBroken();
@@ -1776,7 +1817,7 @@ public final class BiohazardSession {
             SREArmorPlayerComponent.KEY.get(p).clear();
             ServerPlayNetworking.send(p, new BiohazardPayloads.BioStateSyncS2CPayload(
                     false, Phase.ENDED.id, 0, 0, 0, 0, 0, 0, new byte[0], (byte) 0, 0, false, 0, false, 100, (byte) 0, 0,
-                    (byte) -1, false, 0));
+                    (byte) -1, false, 0, 0));
             ServerPlayNetworking.send(p, new BiohazardPayloads.BioZoneMarkerS2CPayload(List.of()));
         }
         doorManager.clear();
@@ -1839,7 +1880,8 @@ public final class BiohazardSession {
                 (byte) BiohazardRules.tierForPlayers(totalPlayers).ordinal(), self == null ? 0 : self.draftSlots,
                 (byte) (self == null || self.strain == null ? -1 : self.strain.ordinal()), self != null && self.terminator,
                 self == null || self.permanentlyDead || self.respawnAtTick > 0 || self.strainDeadline <= now
-                        ? 0 : (int) Math.ceilDiv(self.strainDeadline - now, 20L)));
+                        ? 0 : (int) Math.ceilDiv(self.strainDeadline - now, 20L),
+                self == null || !self.faction.isInfected() ? 0 : self.growth.xp()));
     }
 
     private void syncZoneMarkers(ServerLevel level) {

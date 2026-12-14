@@ -6889,6 +6889,7 @@
   "skill.noellesroles.bio_strain.shade": "匿蹤",
   "skill.noellesroles.bio_strain.leech": "汲取",
   "skill.noellesroles.bio_strain.husk": "蛻殼",
+  "biohazard.growth.up": "感染等級 %s · 生命上限 +%s · 脫戰每5秒回復 %s 點",
   "biohazard.strain.mother": "選擇母體形態",
   "biohazard.strain.infected": "選擇感染體形態",
   "biohazard.strain.stats": "HP %s · 對人/英雄傷害 %s · 爪擊間隔 %s秒",
