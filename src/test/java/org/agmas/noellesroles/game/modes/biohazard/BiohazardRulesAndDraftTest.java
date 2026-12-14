@@ -239,13 +239,35 @@ public class BiohazardRulesAndDraftTest {
     }
 
     @Test
+    void slowMeleeRespawnCannotKeepAnEliminatedTeamAlive() {
+        assertEquals(3600, BiohazardRules.MELEE_RESPAWN_TICKS);
+        assertTrue(BiohazardRules.infectedWipedOut(0, 0, 1, 1));
+        assertTrue(BiohazardRules.infectedWipedOut(0, 0, 3, 1));
+        assertTrue(BiohazardRules.infectedWipedOut(0, 0, 0, 0));
+        assertFalse(BiohazardRules.infectedWipedOut(0, 0, 2, 0));
+        assertFalse(BiohazardRules.infectedWipedOut(0, 1, 2, 1));
+        assertFalse(BiohazardRules.infectedWipedOut(1, 0, 1, 1));
+    }
+
+    @Test
+    void clawSweepAndLateGameLimits() {
+        assertTrue(BiohazardRules.inClawArc(3.25 * 3.25, Math.cos(Math.toRadians(49))));
+        assertFalse(BiohazardRules.inClawArc(4, Math.cos(Math.toRadians(51))));
+        assertFalse(BiohazardRules.inClawArc(11, 1));
+        assertEquals(8, BiohazardRules.clawSplashDamage(15));
+        assertEquals(141, BiohazardRules.computeRatioMoralePct(24, 8, 32));
+        assertEquals(31, BiohazardRules.reloadDuration(BiohazardGunSpec.M4A1.reloadTicks));
+        assertEquals(0, BiohazardRules.reloadDuration(0));
+    }
+
+    @Test
     void startingPistolAndSuppressionHaveSeparateBudgets() {
         assertEquals(60, BiohazardRules.INFECTION_COCOON_TICKS);
         assertEquals(24, BiohazardGunSpec.PISTOL.bodyDamage);
         assertEquals(34, BiohazardGunSpec.PISTOL.headDamage);
-        assertEquals(0.09D, BiohazardGunSpec.PISTOL.knockback, 1e-6);
-        assertEquals(9, BiohazardRules.pressureTicks(10, false));
-        assertEquals(6, BiohazardRules.pressureTicks(10, true));
+        assertEquals(0.0765D, BiohazardGunSpec.PISTOL.knockback, 1e-6);
+        assertEquals(8, BiohazardRules.pressureTicks(10, false));
+        assertEquals(5, BiohazardRules.pressureTicks(10, true));
         var pair = List.of(BiohazardCardId.Z_QUICK_RECOVERY, BiohazardCardId.Z_BREAKTHROUGH);
         assertTrue(BiohazardSynergy.activeSynergies(pair).contains(BiohazardSynergy.COUNTERFLOW));
     }

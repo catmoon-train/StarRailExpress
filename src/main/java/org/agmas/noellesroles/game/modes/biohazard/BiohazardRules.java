@@ -33,10 +33,12 @@ public final class BiohazardRules {
     public static final int INCUBATION_TICKS = 20 * 20;
     public static final int HEARTBEAT_WARN_TICKS = 5 * 20;
     public static final int RESPAWN_TICKS = 10 * 20;
+    public static final int MELEE_RESPAWN_TICKS = 180 * 20;
+    public static final float COMMANDO_DAMAGE_SCALE = 1.10F;
     public static final int GHOST_SPRINT_TICKS = 3 * 20;
     public static final int INFECTION_COCOON_TICKS = 3 * 20;
     public static final double INFECTED_SPEED_BONUS = 0.15D;
-    public static final double RANGED_PRESSURE = 0.90D;
+    public static final double RANGED_PRESSURE = 0.90D * 0.85D;
     public static final int PASSIVE_INCOME_INTERVAL_TICKS = 40 * 20;
     public static final int STARTING_GOLD = 100;
     public static final int HUMAN_OUTBREAK_BONUS_GOLD = 200;
@@ -167,9 +169,9 @@ public final class BiohazardRules {
 
     public static int terminatorBaseHp(int totalPlayers) {
         return switch (tierForPlayers(totalPlayers)) {
-            case TACTICAL_12 -> 824;
-            case ASSAULT_24 -> 990;
-            case CATACLYSM_32 -> 1152;
+            case TACTICAL_12 -> 1236;
+            case ASSAULT_24 -> 1485;
+            case CATACLYSM_32 -> 1728;
         };
     }
 
@@ -308,7 +310,9 @@ public final class BiohazardRules {
         }
         int active = Math.max(1, aliveInfected + Math.max(0, aliveHumans));
         float infectedShare = Math.min(1.0F, (float) aliveInfected / Math.max(active, Math.max(1, totalPlayers) / 2.0F));
-        int bonus = Math.round(infectedShare * tierForPlayers(totalPlayers).moraleScale);
+        // 感染者过半后保留追赶机制，但新增士气只按原斜率的 30% 增长。
+        float weightedShare = Math.min(0.5F, infectedShare) + Math.max(0F, infectedShare - 0.5F) * 0.30F;
+        int bonus = Math.round(weightedShare * tierForPlayers(totalPlayers).moraleScale);
         return Math.min(MAX_MORALE_PCT, Math.max(100, 100 + bonus));
     }
 
@@ -340,6 +344,23 @@ public final class BiohazardRules {
         }
         return aliveHumanOnly <= climaxHumanThreshold(totalPlayers)
                 || (remainingTicks > 0 && remainingTicks <= climaxRemainingTicks(totalPlayers));
+    }
+
+    public static int reloadDuration(int adjustedTicks) {
+        return Math.round(adjustedTicks * 1.20F);
+    }
+
+    public static boolean infectedWipedOut(int living, int transforming, int waiting, int slowRespawns) {
+        // 纯远程击倒仍可正常复活；有手刃重伤者时，等待复活的队友不能延续对局。
+        return living == 0 && transforming == 0 && (waiting == 0 || slowRespawns > 0);
+    }
+
+    public static boolean inClawArc(double distanceSquared, double facingDot) {
+        return distanceSquared <= 3.25D * 3.25D && facingDot >= Math.cos(Math.toRadians(50));
+    }
+
+    public static int clawSplashDamage(int baseDamage) {
+        return Math.max(1, Math.round(baseDamage * 0.50F));
     }
 
     public static int pressureTicks(int ticks, boolean resistant) {

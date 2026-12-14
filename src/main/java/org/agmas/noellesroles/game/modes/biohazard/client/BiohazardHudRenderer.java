@@ -66,10 +66,29 @@ public final class BiohazardHudRenderer {
         Font font = mc.font;
 
         renderTopStatusBar(g, font, w);
+        renderRespawnTimer(g, font, w, h);
         renderTacticalFeed(g, font, w);
         renderObjectiveCompass(g, font, mc.player, w, h);
         renderCrosshairAndHitmarker(g, font, mc.player, w, h);
         renderBottomRightPanels(g, font, mc.player, w, h);
+    }
+
+    private static void renderRespawnTimer(GuiGraphics g, Font font, int w, int h) {
+        int duration = BiohazardClientState.respawnDurationSeconds();
+        if (duration <= 0) return;
+        int seconds = BiohazardClientState.personalTimerSeconds();
+        String time = seconds / 60 + ":" + (seconds % 60 < 10 ? "0" : "") + seconds % 60;
+        Component label = Component.translatable("biohazard.hud.respawn", time);
+        int width = Math.max(128, font.width(label) + 24);
+        int left = (w - width) / 2;
+        int y = Math.min(h / 2 + 38, h - 62);
+        int accent = seconds <= 5 ? 0xFF79EDB6 : 0xFFFFD166;
+        g.fill(left, y, left + width, y + 25, 0xDE0D121A);
+        g.renderOutline(left, y, width, 25, 0xFF394557);
+        g.drawCenteredString(font, label, w / 2, y + 5, accent);
+        g.fill(left + 6, y + 18, left + width - 6, y + 21, 0xFF303B4C);
+        int filled = Math.round((width - 12) * (1F - seconds / (float) duration));
+        g.fill(left + 6, y + 18, left + 6 + filled, y + 21, accent);
     }
 
     private static void renderTopStatusBar(GuiGraphics g, Font font, int w) {
@@ -469,7 +488,8 @@ public final class BiohazardHudRenderer {
                 }
                 case BiohazardPayloads.BioTacticalCueS2CPayload.KIND_FEED_EXEC -> {
                     accent = 0xFFFF4D6D;
-                    msg = Component.translatable("biohazard.feed.exec", e.actor(), e.target());
+                    msg = Component.translatable(e.value() == 1 ? "biohazard.feed.melee_down" : "biohazard.feed.exec",
+                            e.actor(), e.target());
                 }
                 case BiohazardPayloads.BioTacticalCueS2CPayload.KIND_FEED_AWAKEN -> {
                     accent = e.value() == 1 ? 0xFFFFD166 : 0xFF38E8C6;

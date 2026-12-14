@@ -60,7 +60,11 @@ public class BioGunInputMixin {
         // 单击立即请求，不推迟长按节拍；同 tick 的按下和持续输入只发一次。
         if (now == bio$lastClawRequest || (!pressed && now < bio$nextHeldClaw)) return;
         bio$lastClawRequest = now;
-        if (now >= bio$nextHeldClaw) bio$nextHeldClaw = now + strain.clawTicks;
+        if (now >= bio$nextHeldClaw) {
+            bio$nextHeldClaw = now + strain.clawTicks;
+            // 空挥也立即给本地动作反馈，伤害和群体判定仍以服务端为准。
+            p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, false);
+        }
         ClientPlayNetworking.send(new BiohazardPayloads.ClawSwing());
     }
 

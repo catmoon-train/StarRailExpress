@@ -33,6 +33,16 @@ public final class BiohazardWorldFxRenderer {
         }
         registered = true;
         BioStrainFx.register();
+        CustomParticleHandlers.register(BiohazardIntroService.FX_CLAW_ARC, (level, origin, ticks, params) -> {
+            if (params.length != 3) return;
+            var color = params[2] > 0 ? new Vector3f(1F, 0.30F, 0.15F) : new Vector3f(0.66F, 0.93F, 0.30F);
+            var dust = new DustParticleOptions(color, 0.85F);
+            for (int i = -8; i <= 8; i++) {
+                Vec3 dir = Vec3.directionFromRotation(params[1] + i, params[0] + i * 6.25F);
+                Vec3 point = origin.add(dir.scale(1.45D));
+                level.addParticle(dust, point.x, point.y, point.z, 0, -0.02D, 0);
+            }
+        });
 
         CustomParticleHandlers.register(BiohazardIntroService.FX_OUTBREAK_PILLAR, (level, origin, durationTicks, params) -> {
             DustParticleOptions red = new DustParticleOptions(new Vector3f(0.95F, 0.14F, 0.22F), 1.8F);

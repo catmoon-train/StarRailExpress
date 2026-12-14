@@ -24,6 +24,7 @@ public final class BiohazardIntroService {
     public static final ResourceLocation FX_HUNTER_WAVE = Noellesroles.id("bio_hunter_wave");
     public static final ResourceLocation FX_STASIS_RING = Noellesroles.id("bio_stasis_ring");
     public static final ResourceLocation FX_COCOON_HELIX = Noellesroles.id("bio_cocoon_helix");
+    public static final ResourceLocation FX_CLAW_ARC = Noellesroles.id("bio_claw_arc");
     public static final ResourceLocation FX_SHOCK_WAVE = Noellesroles.id("bio_shock_wave");
     public static final ResourceLocation FX_ACID_SPLASH = Noellesroles.id("bio_acid_splash");
     public static final ResourceLocation FX_PLASMA_ARC = Noellesroles.id("bio_plasma_arc");

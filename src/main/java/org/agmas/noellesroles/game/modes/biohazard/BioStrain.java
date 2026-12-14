@@ -29,8 +29,8 @@ public enum BioStrain {
     BioStrain(boolean mother, int hpPercent, int civilianDamage, int heroDamage, int clawTicks, int cooldownSeconds, int color) {
         this.mother = mother;
         this.hpPercent = hpPercent;
-        this.civilianDamage = civilianDamage;
-        this.heroDamage = heroDamage;
+        this.civilianDamage = mother ? Math.round(civilianDamage * 1.5F) : civilianDamage;
+        this.heroDamage = mother ? Math.round(heroDamage * 1.5F) : heroDamage;
         this.clawTicks = clawTicks;
         this.cooldownSeconds = cooldownSeconds;
         this.color = color;

@@ -21,6 +21,7 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.Level;
 import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.game.modes.biohazard.BiohazardRules;
 import org.agmas.noellesroles.game.modes.biohazard.combat.BiohazardGunSpec;
 import org.jetbrains.annotations.NotNull;
 
@@ -129,7 +130,8 @@ public class BioGunItem extends Item implements HeldLikeRevolver, AdventureUsabl
         tooltip.add(Component.translatable("item.noellesroles.bio_gun.stat_dmg",
                 bodyStr, headStr, spec.maxPenetration).withStyle(ChatFormatting.GOLD));
         int rpm = Math.round(1200.0F / Math.max(1, spec.fireIntervalTicks));
-        String reloadStr = spec.hasInfiniteClip() ? "0.0" : String.format(java.util.Locale.ROOT, "%.1f", spec.reloadTicks / 20.0F);
+        String reloadStr = spec.hasInfiniteClip() ? "0.0" : String.format(java.util.Locale.ROOT, "%.2f",
+                BiohazardRules.reloadDuration(spec.reloadTicks) / 20.0F);
         Component modeTxt = Component.translatable(spec.fullAuto
                 ? "item.noellesroles.bio_gun.mode_auto" : "item.noellesroles.bio_gun.mode_semi");
         tooltip.add(Component.translatable("item.noellesroles.bio_gun.stat_handling",
