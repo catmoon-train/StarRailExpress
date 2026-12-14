@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "starrailexpress:block/jiangnan_silk_lantern"
+    },
+    "hanging=true": {
+      "model": "starrailexpress:block/jiangnan_silk_lantern_hanging"
+    }
+  }
+}

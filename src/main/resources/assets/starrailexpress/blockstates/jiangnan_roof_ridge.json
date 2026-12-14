@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "starrailexpress:block/jiangnan_roof_ridge"
+    },
+    "facing=east": {
+      "model": "starrailexpress:block/jiangnan_roof_ridge",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "starrailexpress:block/jiangnan_roof_ridge",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "starrailexpress:block/jiangnan_roof_ridge",
+      "y": 270
+    }
+  }
+}
