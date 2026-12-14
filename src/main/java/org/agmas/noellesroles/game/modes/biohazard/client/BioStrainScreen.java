@@ -10,6 +10,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import org.agmas.noellesroles.game.modes.biohazard.BioStrain;
+import org.agmas.noellesroles.game.modes.biohazard.BiohazardRules;
 import org.agmas.noellesroles.game.modes.biohazard.network.BiohazardPayloads;
 import org.lwjgl.glfw.GLFW;
 
@@ -71,7 +72,8 @@ public final class BioStrainScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         int seconds = Math.max(0, BiohazardClientState.strainSeconds());
-        int timerColor = seconds <= 3 ? 0xFFFF7376 : CYAN;
+        int protection = BiohazardClientState.transformationTicks();
+        int timerColor = protection > 0 ? 0xFF79EDB6 : 0xFFFF9C78;
         double mx = (mouseX - left) / scale;
         double my = (mouseY - top) / scale;
         g.fill(0, 0, width, height, 0x88090C10);
@@ -81,8 +83,11 @@ public final class BioStrainScreen extends Screen {
         g.fill(0, 0, panelW, PANEL_H, 0xEE0D121A);
         g.renderOutline(0, 0, panelW, PANEL_H, 0xFF394557);
         label(g, title, 8, 8, panelW - 16, GOLD, true);
-        label(g, Component.translatable(PREFIX + "timeout", seconds), 8, 22, panelW - 16, timerColor, true);
-        int progress = Math.round((panelW - 16) * Math.min(1.0F, seconds / (float) initialSeconds));
+        Component timer = protection > 0 ? Component.translatable(PREFIX + "protected", Math.ceilDiv(protection, 20), seconds)
+                : Component.translatable(PREFIX + "timeout", seconds);
+        label(g, timer, 8, 22, panelW - 16, timerColor, true);
+        float remaining = protection > 0 ? protection / (float) BiohazardRules.INFECTION_COCOON_TICKS : seconds / (float) initialSeconds;
+        int progress = Math.round((panelW - 16) * Math.min(1.0F, remaining));
         g.fill(8, 35, panelW - 8, 38, 0xFF303B4C);
         g.fill(8, 35, 8 + progress, 38, timerColor);
 

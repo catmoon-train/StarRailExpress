@@ -128,7 +128,7 @@ public class BiohazardRulesAndDraftTest {
     }
 
     @Test
-    void bothFactionsCanDrawAllTwentyFiveCards() {
+    void bothFactionsCanDrawTheirEntirePool() {
         for (var faction : List.of(BioFaction.HUMAN, BioFaction.INFECTED)) {
             Set<String> ids = new HashSet<>();
             Random random = new Random(42);
@@ -140,14 +140,14 @@ public class BiohazardRulesAndDraftTest {
                     ids.add(card.id);
                 }
             }
-            assertEquals(25, ids.size());
+            assertEquals(faction.isInfected() ? 28 : 25, ids.size());
         }
     }
 
     @Test
     void draftOffersSynergiesAndRerollExclusionsWork() {
         assertEquals(8, BiohazardRules.MAX_DRAFT_SLOTS);
-        assertEquals(50, BiohazardCardId.values().length);
+        assertEquals(53, BiohazardCardId.values().length);
 
         Random rng = new Random(42L);
         List<BiohazardCardId> offer = BiohazardDraftService.drawOffer(
@@ -236,6 +236,18 @@ public class BiohazardRulesAndDraftTest {
         float crowdHit = BiohazardRules.computeKnockbackDiminishingMultiplier(7, 4, true);
         assertEquals(1.0F, singleHit, 0.001F);
         assertTrue(crowdHit < 0.35F && crowdHit >= 0.15F);
+    }
+
+    @Test
+    void startingPistolAndSuppressionHaveSeparateBudgets() {
+        assertEquals(60, BiohazardRules.INFECTION_COCOON_TICKS);
+        assertEquals(24, BiohazardGunSpec.PISTOL.bodyDamage);
+        assertEquals(34, BiohazardGunSpec.PISTOL.headDamage);
+        assertEquals(0.09D, BiohazardGunSpec.PISTOL.knockback, 1e-6);
+        assertEquals(9, BiohazardRules.pressureTicks(10, false));
+        assertEquals(6, BiohazardRules.pressureTicks(10, true));
+        var pair = List.of(BiohazardCardId.Z_QUICK_RECOVERY, BiohazardCardId.Z_BREAKTHROUGH);
+        assertTrue(BiohazardSynergy.activeSynergies(pair).contains(BiohazardSynergy.COUNTERFLOW));
     }
 
     @Test

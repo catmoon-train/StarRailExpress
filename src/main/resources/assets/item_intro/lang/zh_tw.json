@@ -391,7 +391,7 @@
   "item.noellesroles.bio_smg.desc": "36發極速射速衝鋒槍，輕量化結構提升機動性，擅長近中距離持續減速風箏。",
   "item.noellesroles.bio_shotgun.desc": "8發單次6顆彈丸高衝擊霰彈槍，近身爆頭極易一擊擊退並破盾。",
   "item.noellesroles.bio_heavy_rifle.desc": "5發高爆重型狙擊步槍，穿甲貫穿2名目標，爆頭造成毀滅性虛擬傷害。",
-  "item.noellesroles.bio_knife.desc": "人類可造成51點基礎傷害並永久處決殘血感染體。\n感染者左鍵揮爪，冷卻隨形態變化，揮空也會觸發。",
+  "item.noellesroles.bio_knife.desc": "人類可造成51點基礎傷害並永久處決殘血感染體。\n按住左鍵自動揮爪，間隔由形態決定。\n連續命中第三次額外造成25%%基礎傷害，揮空或停頓過久會重置連擊。",
   "item.noellesroles.bio_wrench.desc": "消耗品：右鍵被撬壞的列車門進行搶修恢復，受8秒結構疲勞保護。",
   "item.noellesroles.bio_shock_grenade.desc": "人類戰術消耗品：按住右鍵蓄力，鬆開投擲。\n蓄力越久投得越遠，1 秒蓄滿。\n命中後釋放電磁脈衝，擊退並大幅減速周圍的感染體。",
   "item.noellesroles.bio_acid_orb.desc": "右鍵拋出酸球，撞到方塊或敵人後濺射。\n對附近人類造成20點傷害並減速2秒。\n腐蝕加固或炸開未加固的門。",

@@ -17,6 +17,7 @@ import org.agmas.noellesroles.game.modes.biohazard.network.BiohazardPayloads;
 import org.agmas.noellesroles.game.modes.biohazard.roguelike.BiohazardCardId;
 import org.agmas.noellesroles.game.modes.biohazard.session.BioClientStateBridge;
 import org.agmas.noellesroles.game.modes.biohazard.BioStrain;
+import org.agmas.noellesroles.game.modes.biohazard.role.BioHumanSkill;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -101,6 +102,9 @@ public final class BiohazardClientState {
     private static boolean mother;
     private static int strainSeconds;
     private static int growthXp;
+    private static final BioHumanSkill[] HUMAN_SKILLS = BioHumanSkill.values();
+    private static BioHumanSkill humanSkill;
+    private static long transformationEnd;
 
     private static @Nullable BiohazardPayloads.BioDraftOfferS2CPayload currentOffer = null;
     private static final List<BiohazardPayloads.ZoneEntry> zoneMarkers = new CopyOnWriteArrayList<>();
@@ -129,6 +133,7 @@ public final class BiohazardClientState {
             @Override public boolean hasCard(BiohazardCardId card) { return ownedCards.contains(card); }
             @Override public boolean isEvolved() { return rage >= 100; }
             @Override public BioStrain strain() { return strain; }
+            @Override public BioHumanSkill humanSkill() { return humanSkill; }
             @Override public boolean isBioModeActive() { return active; }
         });
 
@@ -219,6 +224,11 @@ public final class BiohazardClientState {
         mother = pkt.mother();
         strainSeconds = active ? pkt.strainSeconds() : 0;
         growthXp = active ? pkt.growthXp() : 0;
+        int skill = pkt.humanSkillId();
+        humanSkill = active && skill >= 0 && skill < HUMAN_SKILLS.length ? HUMAN_SKILLS[skill] : null;
+        var world = Minecraft.getInstance().level;
+        transformationEnd = active && world != null && pkt.transformationTicks() > 0
+                ? world.getGameTime() + pkt.transformationTicks() : 0;
         if (!active) {
             currentOffer = null;
             zoneMarkers.clear();
@@ -424,6 +434,8 @@ public final class BiohazardClientState {
         mother = false;
         strainSeconds = 0;
         growthXp = 0;
+        humanSkill = null;
+        transformationEnd = 0;
         currentOffer = null;
         zoneMarkers.clear();
         tracers.clear();
@@ -463,6 +475,12 @@ public final class BiohazardClientState {
     public static boolean mother() { return mother; }
     public static int strainSeconds() { return strainSeconds; }
     public static int growthXp() { return growthXp; }
+    public static BioHumanSkill humanSkill() { return humanSkill; }
+    public static int transformationTicks() {
+        var world = Minecraft.getInstance().level;
+        return !active || world == null ? 0 : (int) Math.max(0, transformationEnd - world.getGameTime());
+    }
+    public static boolean isTransforming() { return transformationTicks() > 0; }
     public static long lastLocalFireClientMs() { return localLastFireClientMs; }
     public static @Nullable BiohazardPayloads.BioDraftOfferS2CPayload currentOffer() { return currentOffer; }
     public static List<BiohazardPayloads.ZoneEntry> zoneMarkers() { return zoneMarkers; }

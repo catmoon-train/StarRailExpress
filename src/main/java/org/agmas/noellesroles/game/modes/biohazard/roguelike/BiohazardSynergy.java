@@ -13,7 +13,8 @@ public enum BiohazardSynergy {
 
     MUTATION("mutation", BioFaction.INFECTED, 0xFF95D5B2, 2),
     SWARM("swarm", BioFaction.INFECTED, 0xFFFF595E, 2),
-    STALKER("stalker", BioFaction.INFECTED, 0xFFB388FF, 2);
+    STALKER("stalker", BioFaction.INFECTED, 0xFFB388FF, 2),
+    COUNTERFLOW("counterflow", BioFaction.INFECTED, 0xFF75D6EE, 2);
 
     public final String id;
     public final BioFaction faction;

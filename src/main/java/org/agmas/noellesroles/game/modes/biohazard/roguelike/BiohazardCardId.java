@@ -62,7 +62,10 @@ public enum BiohazardCardId {
     Z_INCUBATOR("z_incubator", BioFaction.INFECTED, Rarity.RARE, BiohazardSynergy.SWARM, 60, 0xFFEF476F),
     Z_REENTRY("z_reentry", BioFaction.INFECTED, Rarity.RARE, BiohazardSynergy.STALKER, 60, 0xFFE0AAFF),
     Z_CHITIN("z_chitin", BioFaction.INFECTED, Rarity.LEGENDARY, BiohazardSynergy.MUTATION, 32, 0xFF52B788),
-    Z_SYMBIOSIS("z_symbiosis", BioFaction.INFECTED, Rarity.LEGENDARY, BiohazardSynergy.SWARM, 32, 0xFFFF758F);
+    Z_SYMBIOSIS("z_symbiosis", BioFaction.INFECTED, Rarity.LEGENDARY, BiohazardSynergy.SWARM, 32, 0xFFFF758F),
+    Z_SHOCK_ABSORBER("z_shock_absorber", BioFaction.INFECTED, Rarity.COMMON, BiohazardSynergy.COUNTERFLOW, 90, 0xFF75D6EE),
+    Z_QUICK_RECOVERY("z_quick_recovery", BioFaction.INFECTED, Rarity.RARE, BiohazardSynergy.COUNTERFLOW, 60, 0xFF90E0EF),
+    Z_BREAKTHROUGH("z_breakthrough", BioFaction.INFECTED, Rarity.LEGENDARY, BiohazardSynergy.COUNTERFLOW, 35, 0xFF00B4D8);
 
     public enum Rarity {
         COMMON(0xFFD8DEE9),

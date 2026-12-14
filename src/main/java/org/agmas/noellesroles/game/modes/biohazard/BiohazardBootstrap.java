@@ -127,6 +127,7 @@ public final class BiohazardBootstrap {
             if (session == null) {
                 return null;
             }
+            if (session.isTransforming(player.getUUID())) return InteractionResult.FAIL;
             BlockPos pos = context.getClickedPos();
             BlockState state = sl.getBlockState(pos);
             BlockPos lowerPos = pos;

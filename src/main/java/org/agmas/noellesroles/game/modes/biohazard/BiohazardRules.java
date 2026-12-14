@@ -34,7 +34,9 @@ public final class BiohazardRules {
     public static final int HEARTBEAT_WARN_TICKS = 5 * 20;
     public static final int RESPAWN_TICKS = 10 * 20;
     public static final int GHOST_SPRINT_TICKS = 3 * 20;
-    public static final int INFECTION_COCOON_TICKS = 20;
+    public static final int INFECTION_COCOON_TICKS = 3 * 20;
+    public static final double INFECTED_SPEED_BONUS = 0.15D;
+    public static final double RANGED_PRESSURE = 0.90D;
     public static final int PASSIVE_INCOME_INTERVAL_TICKS = 40 * 20;
     public static final int STARTING_GOLD = 100;
     public static final int HUMAN_OUTBREAK_BONUS_GOLD = 200;
@@ -338,6 +340,10 @@ public final class BiohazardRules {
         }
         return aliveHumanOnly <= climaxHumanThreshold(totalPlayers)
                 || (remainingTicks > 0 && remainingTicks <= climaxRemainingTicks(totalPlayers));
+    }
+
+    public static int pressureTicks(int ticks, boolean resistant) {
+        return Math.max(1, (int) Math.round(ticks * RANGED_PRESSURE * (resistant ? 0.65D : 1.0D)));
     }
 
     public static SlownessResult computeNextSlowness(boolean hasSpeed, int currentSlowAmplifier, boolean capAtLevelOne) {

@@ -46,7 +46,7 @@ class BioStrainTest {
         for (var s : BioStrain.values()) {
             assertEquals(s.mother, s.damage(false) >= BiohazardRules.BASE_VIRTUAL_HP);
             double heroDps = s.damage(true) * 20.0 / s.clawTicks;
-            assertTrue(s.mother ? heroDps >= 25 && heroDps <= 32 : heroDps >= 19 && heroDps <= 23, s.name());
+            assertTrue(s.mother ? heroDps >= 27 && heroDps <= 34 : heroDps >= 20 && heroDps <= 24, s.name());
             assertTrue(s.cooldownSeconds >= 14 && s.cooldownSeconds <= 25);
         }
     }

@@ -369,7 +369,7 @@ public final class BiohazardCrisisDirector {
                     DreamHealthComponent.KEY.get(p).restore(20);
                     if (session.hasCard(p.getUUID(), BiohazardCardId.H_SCAVENGER_BOUNTY)
                             || SREArmorPlayerComponent.KEY.get(p).getAllArmorCount() < 1) {
-                        session.grantHumanShield(p, 1);
+                        session.grantTemporaryShield(p, 1, 20 * 20);
                     }
                     p.displayClientMessage(Component.translatable("message.noellesroles.biohazard.supply_cache_claimed")
                             .withStyle(ChatFormatting.GREEN), true);

@@ -49,6 +49,7 @@ import org.agmas.noellesroles.game.modes.biohazard.roguelike.BiohazardSynergy;
 import org.agmas.noellesroles.game.modes.biohazard.role.BioInfectedRole;
 import org.agmas.noellesroles.game.modes.biohazard.role.BioTerminatorRole;
 import org.agmas.noellesroles.game.modes.biohazard.role.BiohazardRoles;
+import org.agmas.noellesroles.game.modes.biohazard.role.BioHumanSkill;
 import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModItems;
@@ -87,7 +88,11 @@ public final class BiohazardSession {
         public boolean evolved = false;
         public int rage = 0;
         public int draftCharge = 0;
+        public BioHumanSkill humanSkill;
         public long nextClawTick;
+        public int clawHits;
+        public long breakthroughUntil;
+        Vec3 cocoonAnchor;
         private int lifelineTasks;
         private long rangedChargeTick;
         private int rangedChargeThisTick;
@@ -97,7 +102,6 @@ public final class BiohazardSession {
         public final Deque<List<BiohazardCardId>> pendingOffers = new ArrayDeque<>();
         public long respawnAtTick = 0L;
         public long cocoonUntilTick = 0L;
-        public UUID cocoonInfector = null;
         public boolean permanentlyDead = false;
         public boolean antiserumConsumed = false;
         public boolean immortalCocoonConsumed = false;
@@ -226,6 +230,11 @@ public final class BiohazardSession {
         return winners;
     }
 
+    public boolean isTransforming(UUID uuid) {
+        PlayerState st = states.get(uuid);
+        return st != null && st.cocoonUntilTick > 0;
+    }
+
     public @Nullable PlayerState state(UUID uuid) {
         return states.get(uuid);
     }
@@ -274,6 +283,7 @@ public final class BiohazardSession {
         states.clear();
         winners.clear();
         doorManager.clear();
+        temporaryShields.clear();
         resultFrozen = false;
         humansWon = false;
         totalPlayers = players.size();
@@ -291,10 +301,17 @@ public final class BiohazardSession {
         crisisDirector.reset(now + BiohazardRules.INTRO_TICKS + BiohazardRules.INCUBATION_TICKS, totalPlayers);
 
         gameComp.clearRoleMap();
+        List<BioHumanSkill> identities = new ArrayList<>();
+        Random identityRandom = new Random(level.random.nextLong());
         for (ServerPlayer sp : players) {
+            if (identities.isEmpty()) {
+                Collections.addAll(identities, BioHumanSkill.values());
+                Collections.shuffle(identities, identityRandom);
+            }
             PlayerState st = new PlayerState();
             st.faction = BioFaction.HUMAN;
             st.maxShields = 0;
+            st.humanSkill = identities.removeLast();
             st.playerName = sp.getScoreboardName();
             states.put(sp.getUUID(), st);
             gameComp.addRole(sp, BiohazardRoles.BIO_HUMAN, false);
@@ -319,6 +336,7 @@ public final class BiohazardSession {
             return;
         }
         long now = level.getGameTime();
+        tickTemporaryShields(level);
         if (phase == Phase.INTRO) {
             if (now - phaseStartedTick >= BiohazardRules.INTRO_TICKS) {
                 finishIntroBeginIncubation(level);
@@ -361,6 +379,11 @@ public final class BiohazardSession {
             sp.removeEffect(ModEffects.MOVE_BANED);
             sp.removeEffect(ModEffects.USED_BANED);
             sp.removeEffect(ModEffects.SKILL_BANED);
+            var state = states.get(sp.getUUID());
+            if (state != null && state.humanSkill != null) {
+                sp.displayClientMessage(Component.translatable("biohazard.identity.assigned",
+                        Component.translatable(state.humanSkill.nameKey())).withStyle(ChatFormatting.AQUA), false);
+            }
             sp.displayClientMessage(Component.translatable("message.noellesroles.biohazard.incubation_started")
                     .withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD), true);
         }
@@ -484,15 +507,14 @@ public final class BiohazardSession {
             PlayerState st = states.get(sp.getUUID());
             if (st == null) continue;
 
-            // 原地 1s 病毒结茧转化
+            // 转化开始就开放选择，提早确认也必须等满三秒。
             if (st.cocoonUntilTick > 0L) {
                 if (now < st.cocoonUntilTick) {
-                    ParticleFx.sendCustom(level, BiohazardIntroService.FX_COCOON_HELIX, sp.position(), 2, 0.9F);
+                    BioTransformation.hold(sp, st);
                     continue;
                 }
-                st.cocoonUntilTick = 0L;
-                completeCocoonInfection(level, gameComp, sp, st);
-                continue;
+                BioTransformation.finish(sp, st);
+                syncSinglePlayer(sp);
             }
 
             // 远程阵亡 10s 复活
@@ -539,11 +561,11 @@ public final class BiohazardSession {
                 }
             }
 
-            // 铁壁共鸣 (2+)：脱战 12s 后每 18s 自动恢复 1 护盾
+            // 铁壁共鸣 (2+)：脱战 12s 后每 18s 获得 1 层持续 18s 的临时护盾
             if (st.faction.isHumanAligned() && hasSynergy(sp.getUUID(), BiohazardSynergy.FORTRESS)
                     && now - st.lastHurtTick >= 12 * 20L && now - st.lastFortressRegenTick >= 18 * 20L) {
                 st.lastFortressRegenTick = now;
-                grantHumanShield(sp, 1);
+                grantTemporaryShield(sp, 1, 18 * 20);
             }
 
             // 尸潮共鸣 (2+)：每 2s 被动 +4 怒气
@@ -712,6 +734,10 @@ public final class BiohazardSession {
         st.faction = BioFaction.INFECTED;
         st.commandoHero = false;
         st.terminator = terminator;
+        st.humanSkill = null;
+        st.clawHits = 0;
+        st.nextClawTick = 0;
+        st.breakthroughUntil = 0;
         st.strain = null;
         st.strainDeadline = level.getGameTime() + 20L * BioStrain.CHOICE_SECONDS;
         st.strainEffectUntil = 0;
@@ -742,13 +768,14 @@ public final class BiohazardSession {
             br.applyAppearance(player);
         }
         syncInfectedVirtualHealth(player, baseHp, true);
+        BioTransformation.begin(player, st);
         syncSinglePlayer(player);
     }
 
     public void pickStrain(ServerPlayer player, int id) {
         PlayerState st = states.get(player.getUUID());
         if ((phase != Phase.ACTIVE && phase != Phase.CLIMAX) || st == null || st.strain != null
-                || !st.faction.isInfected() || st.permanentlyDead || st.respawnAtTick > 0 || st.cocoonUntilTick > 0
+                || !st.faction.isInfected() || st.permanentlyDead || st.respawnAtTick > 0
                 || !GameUtils.isPlayerAliveAndSurvival(player)) return;
         BioStrain selected = BioStrain.resolve(st.terminator, id, player.level().getGameTime(), st.strainDeadline);
         if (selected == null) return;
@@ -788,12 +815,7 @@ public final class BiohazardSession {
             return;
         }
 
-        st.cocoonUntilTick = level.getGameTime() + BiohazardRules.INFECTION_COCOON_TICKS;
-        st.cocoonInfector = attacker != null ? attacker.getUUID() : null;
         lastInfectionOrOutbreakTick = level.getGameTime();
-        victim.addEffect(new MobEffectInstance(ModEffects.MOVE_BANED, 25, 0, false, false, false));
-        victim.addEffect(new MobEffectInstance(ModEffects.USED_BANED, 25, 0, false, false, false));
-        victim.addEffect(new MobEffectInstance(ModEffects.INVINCIBLE, 25, 0, false, false, false));
         level.playSound(null, victim.blockPosition(), SoundEvents.ZOMBIE_INFECT, SoundSource.PLAYERS, 1.0F, 0.9F);
 
         if (attacker != null) {
@@ -830,13 +852,7 @@ public final class BiohazardSession {
                 }
             }
         }
-    }
-
-    private void completeCocoonInfection(ServerLevel level, SREGameWorldComponent gameComp, ServerPlayer victim, PlayerState st) {
-        victim.removeEffect(ModEffects.MOVE_BANED);
-        victim.removeEffect(ModEffects.USED_BANED);
-        victim.removeEffect(ModEffects.INVINCIBLE);
-
+        SREGameWorldComponent gameComp = SREGameWorldComponent.KEY.get(level);
         List<BiohazardCardId.Rarity> inherited = BiohazardDraftService.corruptToInfectedGuarantees(st.ownedCards);
         int unclaimed = st.pendingOffers.size();
         st.ownedCards.clear();
@@ -927,7 +943,7 @@ public final class BiohazardSession {
                 kst.permExecutions++;
             }
             if (hasCard(killer.getUUID(), BiohazardCardId.H_BLADE_MASTER)) {
-                grantHumanShield(killer, 2);
+                grantTemporaryShield(killer, 2, 10 * 20);
             }
             broadcastTacticalCue(level, BiohazardPayloads.BioTacticalCueS2CPayload.KIND_FEED_EXEC,
                     0, killer.getScoreboardName(), victim.getScoreboardName());
@@ -979,6 +995,9 @@ public final class BiohazardSession {
     private void respawnInfected(ServerLevel level, ServerPlayer player, PlayerState st) {
         Vec3 spawn = resolveTacticalInfectedSpawn(level);
         GameUtils.revivePlayer(player, spawn.x, spawn.y, spawn.z);
+        st.clawHits = 0;
+        st.breakthroughUntil = 0;
+        BioTransformation.grantSpeed(player);
         syncInfectedVirtualHealth(player, st.maxVirtualHp, true);
         st.spawnProtectUntilTick = level.getGameTime() + BiohazardRules.INFECTED_SPAWN_PROTECT_TICKS;
         if (st.ownedCards.contains(BiohazardCardId.Z_REENTRY)) st.spawnProtectUntilTick += 20L;
@@ -1041,22 +1060,83 @@ public final class BiohazardSession {
         return areas.getSpawnPos().pos;
     }
 
+    private final Map<UUID, BioTemporaryShields> temporaryShields = new HashMap<>();
+
+    /** 每个服务端对局 tick 调用一次；组件只移除到期层，不会同步生化虚拟血量。 */
+    private void tickTemporaryShields(ServerLevel level) {
+        if (temporaryShields.isEmpty()) return;
+        for (ServerPlayer player : level.players()) {
+            if (!temporaryShields.containsKey(player.getUUID())) continue;
+            PlayerState st = states.get(player.getUUID());
+            if (st == null || !st.faction.isHumanAligned() || st.permanentlyDead) {
+                temporaryShields.remove(player.getUUID());
+            } else if (GameUtils.isPlayerAliveAndSurvival(player)) {
+                reconcileTemporaryShields(player, SREArmorPlayerComponent.KEY.get(player));
+            }
+        }
+    }
+
+    private void reconcileTemporaryShields(ServerPlayer player, SREArmorPlayerComponent armor) {
+        BioTemporaryShields shields = temporaryShields.get(player.getUUID());
+        if (shields == null) return;
+        // 授盾或受伤可能早于同 tick 的组件清理，使用与组件一致的计时基准和到期边界。
+        long now = GameUtils.getTicksFromGameStart(player.level());
+        if (!armor.timedArmor.isEmpty() && armor.timedArmor.firstKey() <= now) {
+            armor.timedArmor.headMap(now, true).clear();
+            armor.bartenderVisibleTimedArmor.headMap(now, true).clear();
+        }
+        DreamHealthComponent hp = DreamHealthComponent.KEY.get(player);
+        int current = hp.currentHealth();
+        int permanentMax = DreamHealthComponent.maxHealth() + armor.getNormalArmor() * BiohazardRules.VIRTUAL_HP_PER_SHIELD;
+        int expiredHp = shields.reconcile(armor.timedArmor, current, permanentMax);
+        if (shields.isEmpty()) temporaryShields.remove(player.getUUID());
+        if (expiredHp > 0) {
+            armor.sync();
+            hp.setBonusMaxHealth(armor.getAllArmorCount() * BiohazardRules.VIRTUAL_HP_PER_SHIELD);
+            hp.setHealth(Math.max(current > 0 ? 1 : 0, current - expiredHp));
+        }
+    }
+
+    /** 人类及英雄的临时盾，按到期时间叠加，不占商店额度或提升修复上限。 */
+    public boolean grantTemporaryShield(ServerPlayer player, int layers, int ticks) {
+        if (player == null || layers <= 0 || ticks <= 0 || phase == Phase.ENDED || resultFrozen) return false;
+        PlayerState st = states.get(player.getUUID());
+        if (st == null || !st.faction.isHumanAligned() || st.permanentlyDead || st.cocoonUntilTick > 0
+                || st.respawnAtTick > 0 || !GameUtils.isPlayerAliveAndSurvival(player)) return false;
+        SREArmorPlayerComponent armor = SREArmorPlayerComponent.KEY.get(player);
+        reconcileTemporaryShields(player, armor);
+        DreamHealthComponent hp = DreamHealthComponent.KEY.get(player);
+        int current = hp.currentHealth();
+        if (current <= 0 || layers > (Integer.MAX_VALUE - hp.effectiveMaxHealth()) / BiohazardRules.VIRTUAL_HP_PER_SHIELD) return false;
+        long expiry = GameUtils.getTicksFromGameStart(player.level()) + ticks;
+        armor.addTimedArmor(layers, ticks);
+        temporaryShields.computeIfAbsent(player.getUUID(), id -> new BioTemporaryShields()).add(expiry, layers);
+        hp.setBonusMaxHealth(armor.getAllArmorCount() * BiohazardRules.VIRTUAL_HP_PER_SHIELD);
+        hp.setHealth(current + layers * BiohazardRules.VIRTUAL_HP_PER_SHIELD);
+        return true;
+    }
+
+    private void addPermanentShields(ServerPlayer player, SREArmorPlayerComponent armor, int layers, boolean refill) {
+        reconcileTemporaryShields(player, armor);
+        DreamHealthComponent hp = DreamHealthComponent.KEY.get(player);
+        int current = hp.currentHealth();
+        armor.setArmor(armor.getNormalArmor() + layers, false);
+        hp.setBonusMaxHealth(armor.getAllArmorCount() * BiohazardRules.VIRTUAL_HP_PER_SHIELD);
+        hp.setHealth(refill ? hp.effectiveMaxHealth() : current + layers * BiohazardRules.VIRTUAL_HP_PER_SHIELD);
+    }
+
     public boolean grantHumanShield(ServerPlayer player, int layers) {
         PlayerState st = states.get(player.getUUID());
         if (st == null || !st.faction.isHumanAligned()) return false;
         SREArmorPlayerComponent armor = SREArmorPlayerComponent.KEY.get(player);
-        int cur = armor.getArmor();
+        int cur = armor.getNormalArmor();
         int cap = hasSynergy(player.getUUID(), BiohazardSynergy.FORTRESS)
                 ? BiohazardRules.HUMAN_FORTRESS_STORE_SHIELDS
                 : BiohazardRules.HUMAN_MAX_STORE_SHIELDS;
-        if (st.faction == BioFaction.HUMAN && cur >= cap) {
-            return false;
-        }
-        int next = st.faction == BioFaction.HUMAN
-                ? Math.min(cap, cur + layers)
-                : cur + layers;
-        st.maxShields = Math.max(st.maxShields, next);
-        syncVirtualHealthAndShields(player, next, true);
+        if (st.faction == BioFaction.HUMAN) layers = Math.min(layers, cap - cur);
+        if (layers <= 0) return false;
+        st.maxShields = Math.max(st.maxShields, cur + layers);
+        addPermanentShields(player, armor, layers, true);
         return true;
     }
 
@@ -1066,29 +1146,27 @@ public final class BiohazardSession {
                 ? BiohazardRules.HUMAN_FORTRESS_STORE_SHIELDS
                 : BiohazardRules.HUMAN_MAX_STORE_SHIELDS;
         return st != null && st.faction == BioFaction.HUMAN
-                && SREArmorPlayerComponent.KEY.get(player).getArmor() < cap;
+                && SREArmorPlayerComponent.KEY.get(player).getNormalArmor() < cap;
     }
 
     public boolean canRestoreHeroShields(ServerPlayer player) {
         PlayerState st = states.get(player.getUUID());
         return st != null && st.faction == BioFaction.GHOST_HUNTER
-                && SREArmorPlayerComponent.KEY.get(player).getArmor() < st.maxShields;
+                && SREArmorPlayerComponent.KEY.get(player).getNormalArmor() < st.maxShields;
     }
 
     public boolean restoreHeroShields(ServerPlayer player, int layers) {
         PlayerState st = states.get(player.getUUID());
         if (st == null || st.faction != BioFaction.GHOST_HUNTER) return false;
         SREArmorPlayerComponent armor = SREArmorPlayerComponent.KEY.get(player);
-        int cur = armor.getArmor();
-        if (cur >= st.maxShields) return false;
-        int next = Math.min(st.maxShields, cur + layers);
-        int addedHp = (next - cur) * BiohazardRules.VIRTUAL_HP_PER_SHIELD;
-        syncVirtualHealthAndShields(player, next, false);
-        DreamHealthComponent.KEY.get(player).restore(addedHp);
+        int added = Math.min(layers, st.maxShields - armor.getNormalArmor());
+        if (added <= 0) return false;
+        addPermanentShields(player, armor, added, false);
         return true;
     }
 
     public void syncInfectedVirtualHealth(ServerPlayer player, int maxHp, boolean refill) {
+        temporaryShields.remove(player.getUUID());
         PlayerState st = states.get(player.getUUID());
         int clampedMax = Math.max(BiohazardRules.BASE_VIRTUAL_HP, maxHp);
         if (st != null) {
@@ -1170,13 +1248,7 @@ public final class BiohazardSession {
             boostInfectedMaxAndHealHp(player, layers * 10, layers * BiohazardRules.VIRTUAL_HP_PER_SHIELD, 120);
             return;
         }
-        SREArmorPlayerComponent armor = SREArmorPlayerComponent.KEY.get(player);
-        armor.addTimedArmor(layers, durationTicks, true, false);
-        int total = armor.getAllArmorCount();
-        st.maxShields = Math.max(st.maxShields, total);
-        DreamHealthComponent hp = DreamHealthComponent.KEY.get(player);
-        hp.setBonusMaxHealth(total * BiohazardRules.VIRTUAL_HP_PER_SHIELD);
-        hp.restore(layers * BiohazardRules.VIRTUAL_HP_PER_SHIELD);
+        grantTemporaryShield(player, layers, durationTicks);
     }
 
     public void addRage(ServerPlayer player, int amount) {
@@ -1339,7 +1411,7 @@ public final class BiohazardSession {
             boolean isMelee,
             boolean isHeadshot) {
         PlayerState vst = states.get(victim.getUUID());
-        if (vst == null || vst.cocoonUntilTick > 0L) return;
+        if (vst == null || vst.cocoonUntilTick > 0L || (attacker != null && isTransforming(attacker.getUUID()))) return;
 
         long now = victim.level().getGameTime();
         if (attacker != null) {
@@ -1383,6 +1455,7 @@ public final class BiohazardSession {
         DreamHealthComponent hpComp = DreamHealthComponent.KEY.get(victim);
         SREArmorPlayerComponent armorComp = SREArmorPlayerComponent.KEY.get(victim);
         boolean victimInfected = vst.faction.isInfected();
+        if (!victimInfected) reconcileTemporaryShields(victim, armorComp);
         int shieldsBefore = victimInfected ? 0 : armorComp.getAllArmorCount();
         int currentHp = hpComp.currentHealth();
 
@@ -1394,8 +1467,14 @@ public final class BiohazardSession {
             int newHp = Math.max(0, currentHp - Math.max(0, damage));
             res = new BiohazardRules.DamageResolution(newHp, 0, 0, newHp <= 0);
         } else {
-            res = BiohazardRules.resolveVirtualDamage(
-                    currentHp, BiohazardRules.BASE_VIRTUAL_HP, shieldsBefore, damage);
+            BioTemporaryShields shields = temporaryShields.get(victim.getUUID());
+            int baseHp = DreamHealthComponent.maxHealth();
+            if (shields == null) {
+                res = BiohazardRules.resolveVirtualDamage(currentHp, baseHp, shieldsBefore, damage);
+            } else {
+                res = shields.damage(currentHp, baseHp, shieldsBefore, damage);
+                if (shields.isEmpty()) temporaryShields.remove(victim.getUUID());
+            }
         }
 
         // 处决共鸣 (2+)：人类近战命中后若残血 <= 35 直接斩杀处决
@@ -1415,8 +1494,8 @@ public final class BiohazardSession {
         } else {
             hpComp.setBonusMaxHealth(res.shieldsAfter() * BiohazardRules.VIRTUAL_HP_PER_SHIELD);
             hpComp.setHealth(res.newHp());
-            if (res.shieldsAfter() != shieldsBefore) {
-                armorComp.setArmor(res.shieldsAfter(), true);
+            if (res.shieldsBroken() > 0) {
+                armorComp.triggerAndRemoveArmor(res.shieldsBroken());
             }
         }
 
@@ -1569,6 +1648,7 @@ public final class BiohazardSession {
         level.playSound(null, BlockPos.containing(center), SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 1.0F, 0.7F);
         for (ServerPlayer p : level.players()) {
             if (GameUtils.isPlayerAliveAndSurvival(p) && factionOf(p.getUUID()).isInfected()
+                    && !isTransforming(p.getUUID())
                     && p.position().distanceToSqr(center) <= 25.0D) {
                 p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 3, false, true, true));
                 p.addEffect(new MobEffectInstance(ModEffects.MOVE_BANED, 15, 0, false, false, false));
@@ -1577,6 +1657,7 @@ public final class BiohazardSession {
     }
 
     public boolean castTerminatorOverload(ServerPlayer player) {
+        if (isTransforming(player.getUUID())) return false;
         PlayerState st = states.get(player.getUUID());
         if (st == null || !st.terminator) return false;
         player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
@@ -1586,6 +1667,7 @@ public final class BiohazardSession {
     }
 
     public boolean castTyrantSurge(ServerPlayer player) {
+        if (isTransforming(player.getUUID())) return false;
         PlayerState st = states.get(player.getUUID());
         if (st == null || !st.evolved) return false;
         Vec3 look = player.getViewVector(1.0F);
@@ -1602,12 +1684,14 @@ public final class BiohazardSession {
     }
 
     public boolean castAcidSkill(ServerPlayer player) {
+        if (isTransforming(player.getUUID())) return false;
         if (!hasCard(player.getUUID(), BiohazardCardId.Z_CORROSIVE_ACID)) return false;
         return org.agmas.noellesroles.game.modes.biohazard.combat.BiohazardCombatService
                 .useAcidBreachOrb(player.serverLevel(), player);
     }
 
     public boolean castPredatorLeap(ServerPlayer player) {
+        if (isTransforming(player.getUUID())) return false;
         PlayerState st = states.get(player.getUUID());
         if (st == null || !st.faction.isInfected() || !GameUtils.isPlayerAliveAndSurvival(player)) return false;
         boolean enhanced = st.ownedCards.contains(BiohazardCardId.Z_LEAPING_PREDATOR);
@@ -1618,6 +1702,10 @@ public final class BiohazardSession {
         double lift = enhanced ? Math.max(0.65D, look.y * 0.7D + 0.42D) : 0.60D + Math.max(0.0D, look.y) * 0.20D;
         if (st.ownedCards.contains(BiohazardCardId.Z_SPRING_TENDON)) lift += 0.12D;
         if (st.strain == BioStrain.SKITTER) lift += 0.10D;
+        if (st.ownedCards.contains(BiohazardCardId.Z_BREAKTHROUGH)) {
+            st.breakthroughUntil = player.level().getGameTime() + 30;
+            player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        }
         player.setDeltaMovement(look.x * speed, lift, look.z * speed);
         if (st.ownedCards.contains(BiohazardCardId.Z_RUSH)) {
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 40, 1, false, false, true));
@@ -1691,13 +1779,13 @@ public final class BiohazardSession {
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 80, 1, false, false, true));
         }
         if (st.ownedCards.contains(BiohazardCardId.H_LIFELINE) && ++st.lifelineTasks % 2 == 0) {
-            grantHumanShield(player, 1);
+            grantTemporaryShield(player, 1, 30 * 20);
         }
         SREPlayerShopComponent.KEY.get(player).addToBalance(BiohazardRules.MINIGAME_QUEST_GOLD);
         addDraftCharge(player, BiohazardRules.MINIGAME_QUEST_CHARGE);
         if (st.ownedCards.contains(BiohazardCardId.H_FIELD_RESEARCH)) addDraftCharge(player, 25);
         if (hasCard(player.getUUID(), BiohazardCardId.H_SCAVENGER_BOUNTY)) {
-            grantHumanShield(player, 1);
+            grantTemporaryShield(player, 1, 20 * 20);
         }
         player.displayClientMessage(Component.translatable("message.noellesroles.biohazard.task_reward",
                 BiohazardRules.MINIGAME_QUEST_GOLD, BiohazardRules.MINIGAME_QUEST_CHARGE).withStyle(ChatFormatting.GOLD), true);
@@ -1705,6 +1793,8 @@ public final class BiohazardSession {
     }
 
     public void onDisconnect(ServerLevel level, SREGameWorldComponent gameComp, ServerPlayer player) {
+        BioTransformation.clear(player);
+        temporaryShields.remove(player.getUUID());
         PlayerState st = states.get(player.getUUID());
         if (st == null) return;
         st.permanentlyDead = true;
@@ -1812,15 +1902,17 @@ public final class BiohazardSession {
             MorphApi.clearAllMorphs(level.getServer());
         }
         for (ServerPlayer p : level.players()) {
+            BioTransformation.clear(p);
             BioTerminatorRole.clearScale(p);
             DreamHealthComponent.KEY.get(p).init();
             SREArmorPlayerComponent.KEY.get(p).clear();
             ServerPlayNetworking.send(p, new BiohazardPayloads.BioStateSyncS2CPayload(
                     false, Phase.ENDED.id, 0, 0, 0, 0, 0, 0, new byte[0], (byte) 0, 0, false, 0, false, 100, (byte) 0, 0,
-                    (byte) -1, false, 0, 0));
+                    (byte) -1, false, 0, 0, 0, (byte) -1));
             ServerPlayNetworking.send(p, new BiohazardPayloads.BioZoneMarkerS2CPayload(List.of()));
         }
         doorManager.clear();
+        temporaryShields.clear();
     }
 
     public void syncAllPlayers(ServerLevel level) {
@@ -1881,7 +1973,9 @@ public final class BiohazardSession {
                 (byte) (self == null || self.strain == null ? -1 : self.strain.ordinal()), self != null && self.terminator,
                 self == null || self.permanentlyDead || self.respawnAtTick > 0 || self.strainDeadline <= now
                         ? 0 : (int) Math.ceilDiv(self.strainDeadline - now, 20L),
-                self == null || !self.faction.isInfected() ? 0 : self.growth.xp()));
+                self == null || !self.faction.isInfected() ? 0 : self.growth.xp(),
+                self == null ? 0 : (int) Math.max(0L, self.cocoonUntilTick - now),
+                (byte) (self == null || self.humanSkill == null ? -1 : self.humanSkill.ordinal())));
     }
 
     private void syncZoneMarkers(ServerLevel level) {
@@ -1906,7 +2000,9 @@ public final class BiohazardSession {
         }
     }
 
+    /** 仅开局或觉醒重置整套护盾。日常购买、修复不得清空限时层。 */
     public void syncVirtualHealthAndShields(ServerPlayer player, int shields, boolean refill) {
+        temporaryShields.remove(player.getUUID());
         int clamped = Math.max(0, shields);
         SREArmorPlayerComponent armor = SREArmorPlayerComponent.KEY.get(player);
         armor.setArmor(clamped, true);

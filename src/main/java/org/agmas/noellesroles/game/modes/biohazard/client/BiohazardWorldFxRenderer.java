@@ -62,12 +62,16 @@ public final class BiohazardWorldFxRenderer {
         });
 
         CustomParticleHandlers.register(BiohazardIntroService.FX_COCOON_HELIX, (level, origin, durationTicks, params) -> {
-            DustParticleOptions crimson = new DustParticleOptions(new Vector3f(0.85F, 0.08F, 0.25F), 1.4F);
-            double phase = (System.currentTimeMillis() % 1000L) * 0.00628D;
-            for (int i = 0; i < 8; i++) {
-                double ang = phase + i * (Math.PI / 4.0D);
-                level.addParticle(crimson, origin.x + Math.cos(ang) * 0.75D, origin.y + 0.2D + i * 0.22D,
-                        origin.z + Math.sin(ang) * 0.75D, 0, 0.02D, 0);
+            float t = params.length == 0 ? 0F : Mth.clamp(params[0], 0F, 1F);
+            var shell = new DustParticleOptions(new Vector3f(0.95F - t * 0.55F, 0.08F + t * 0.85F, 0.28F), 1.25F);
+            for (int i = 0; i < 16; i++) {
+                double h = (i % 8) / 7.0;
+                double a = t * Math.PI * 6 + h * Math.PI + (i / 8) * Math.PI;
+                double radius = (0.55 + Math.sin(h * Math.PI) * 0.4) * (1 - 0.5 * t);
+                double x = Math.cos(a), z = Math.sin(a);
+                level.addParticle(t >= 1 ? ParticleTypes.CRIT : shell, origin.x + x * radius,
+                        origin.y + 0.08 + h * 1.9, origin.z + z * radius,
+                        t >= 1 ? x * 0.5 : 0, 0.035, t >= 1 ? z * 0.5 : 0);
             }
         });
 

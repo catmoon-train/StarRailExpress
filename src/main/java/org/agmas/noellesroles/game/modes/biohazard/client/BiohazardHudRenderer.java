@@ -38,6 +38,14 @@ public final class BiohazardHudRenderer {
         int h = mc.getWindow().getGuiScaledHeight();
 
         BiohazardIntroClient.render(g, w, h);
+        int sealed = BiohazardClientState.transformationTicks();
+        if (sealed > 0 && mc.screen == null) {
+            int edge = 12 + Math.round(6 * Mth.sin(sealed * 0.3F));
+            g.fillGradient(0, 0, w, edge, 0xB592163C, 0x0092163C);
+            g.fillGradient(0, h - edge, w, h, 0x0092163C, 0xB592163C);
+            g.drawCenteredString(mc.font, Component.translatable("biohazard.hud.transforming", Math.ceilDiv(sealed, 20)),
+                    w / 2, h / 2 + 24, 0xFF8BF3C9);
+        }
 
         if (!BiohazardClientState.isActive()) {
             smoothHpDisplay = -1.0F;
@@ -340,6 +348,15 @@ public final class BiohazardHudRenderer {
             y -= 20;
         }
 
+        var identity = BiohazardClientState.humanSkill();
+        if (!infected && identity != null) {
+            Component name = Component.translatable(identity.nameKey());
+            int left = right - font.width(name) - 14;
+            g.fill(left, y - 4, right, y + 12, 0xBC111823);
+            g.fill(left, y - 4, left + 2, y + 12, 0xFF69DDC5);
+            g.drawString(font, name, left + 8, y, 0xFF96EFDC, true);
+            y -= 20;
+        }
         int pending = BiohazardClientState.pendingOffers();
         if (pending > 0 && BiohazardClientState.currentOffer() != null) {
             Component draftTxt = Component.translatable("biohazard.hud.draft_ready", pending);

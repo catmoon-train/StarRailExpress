@@ -1,6 +1,7 @@
 package org.agmas.noellesroles.game.modes.biohazard.session;
 
 import org.agmas.noellesroles.game.modes.biohazard.roguelike.BiohazardCardId;
+import org.agmas.noellesroles.game.modes.biohazard.role.BioHumanSkill;
 
 public final class BioClientStateBridge {
     public interface Reader {
@@ -8,6 +9,7 @@ public final class BioClientStateBridge {
         boolean hasCard(BiohazardCardId card);
         boolean isEvolved();
         default org.agmas.noellesroles.game.modes.biohazard.BioStrain strain() { return null; }
+        default BioHumanSkill humanSkill() { return null; }
         boolean isBioModeActive();
     }
 

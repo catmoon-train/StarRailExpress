@@ -42,6 +42,28 @@ public class BioGunInputMixin {
         return game.isRole(p, BiohazardRoles.BIO_INFECTED) || game.isRole(p, BiohazardRoles.BIO_TERMINATOR);
     }
 
+    @Unique private int bio$clawPlayerId;
+    @Unique private int bio$lastClawRequest = -1;
+    @Unique private int bio$nextHeldClaw;
+
+    @Unique
+    private void bio$requestClaw(LocalPlayer p, boolean pressed) {
+        var strain = BiohazardClientState.strain();
+        if (strain == null || BiohazardClientState.isTransforming() || p.isUsingItem()) return;
+
+        int now = p.tickCount;
+        if (bio$clawPlayerId != p.getId() || now < bio$lastClawRequest) {
+            bio$clawPlayerId = p.getId();
+            bio$lastClawRequest = -1;
+            bio$nextHeldClaw = 0;
+        }
+        // 单击立即请求，不推迟长按节拍；同 tick 的按下和持续输入只发一次。
+        if (now == bio$lastClawRequest || (!pressed && now < bio$nextHeldClaw)) return;
+        bio$lastClawRequest = now;
+        if (now >= bio$nextHeldClaw) bio$nextHeldClaw = now + strain.clawTicks;
+        ClientPlayNetworking.send(new BiohazardPayloads.ClawSwing());
+    }
+
     @Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
     private void bio$onLeftClickFire(CallbackInfoReturnable<Boolean> cir) {
         LocalPlayer p = this.player;
@@ -49,9 +71,7 @@ public class BioGunInputMixin {
             return;
         }
         if (bio$holdingClaw(p)) {
-            if (!p.getCooldowns().isOnCooldown(p.getMainHandItem().getItem())) {
-                ClientPlayNetworking.send(new BiohazardPayloads.ClawSwing());
-            }
+            bio$requestClaw(p, true);
             cir.setReturnValue(false);
             return;
         }
@@ -68,6 +88,7 @@ public class BioGunInputMixin {
             return;
         }
         if (bio$holdingClaw(p)) {
+            if (leftClick) bio$requestClaw(p, false);
             ci.cancel();
             return;
         }

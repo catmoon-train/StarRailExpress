@@ -215,6 +215,7 @@ public final class BiohazardCombatService {
         if (session != null && session.hasSynergy(shooter.getUUID(), BiohazardSynergy.BALLISTIC)) {
             for (ServerPlayer z : level.players()) {
                 if (GameUtils.isPlayerAliveAndSurvival(z) && session.factionOf(z.getUUID()).isInfected()
+                        && !session.isTransforming(z.getUUID())
                         && z.distanceToSqr(shooter) <= 3.2D * 3.2D) {
                     Vec3 push = z.position().subtract(shooter.position());
                     if (push.lengthSqr() > 1e-4) {
@@ -355,7 +356,12 @@ public final class BiohazardCombatService {
             long hitNow = level.getGameTime();
             SpecialWeaponHitFeedback.hit(shooter, target);
             float kbMult = session.recordHitAndGetKnockbackMult(target, shooter, hitNow, true);
+            var targetState = session.state(target.getUUID());
+            boolean breakthrough = hitNow < targetState.breakthroughUntil;
+            boolean recovery = targetState.ownedCards.contains(BiohazardCardId.Z_QUICK_RECOVERY);
             double kb = spec.knockback
+                    * (breakthrough ? 0.5D : 1.0D)
+                    * (targetState.ownedCards.contains(BiohazardCardId.Z_SHOCK_ABSORBER) ? 0.8D : 1.0D)
                     * (railShot ? 1.5D : 1.0D)
                     * (spec == BiohazardGunSpec.SHOTGUN && c.dist() < 6.0D ? 1.35D : 1.0D)
                     * (session.hasCard(target.getUUID(), BiohazardCardId.Z_PHANTOM_STALK) ? 0.55D : 1.0D)
@@ -366,19 +372,20 @@ public final class BiohazardCombatService {
 
             MobEffectInstance speed = target.getEffect(MobEffects.MOVEMENT_SPEED);
             MobEffectInstance slow = target.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
-            boolean capAtOne = session.hasCard(target.getUUID(), BiohazardCardId.Z_PHANTOM_STALK)
+            boolean capAtOne = breakthrough || session.hasCard(target.getUUID(), BiohazardCardId.Z_PHANTOM_STALK)
                     || session.hasCrowdArmor(target.getUUID(), hitNow);
             BiohazardRules.SlownessResult sr = BiohazardRules.computeNextSlowness(
                     speed != null, slow != null ? slow.getAmplifier() : -1, capAtOne);
-            if (sr.removeSpeed()) {
+            if (sr.removeSpeed() && !session.hasSynergy(target.getUUID(), BiohazardSynergy.COUNTERFLOW)) {
                 target.removeEffect(MobEffects.MOVEMENT_SPEED);
             }
-            int slowTicks = spec == BiohazardGunSpec.SMG ? 9 : sr.durationTicks();
+            int slowTicks = BiohazardRules.pressureTicks(spec == BiohazardGunSpec.SMG ? 9 : sr.durationTicks(), recovery);
             target.addEffect(new MobEffectInstance(
                     MobEffects.MOVEMENT_SLOWDOWN, slowTicks, sr.amplifier(), false, true, true));
 
             if (cryoShot) {
-                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 16, 3, false, true, true));
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
+                        BiohazardRules.pressureTicks(16, recovery), breakthrough ? 0 : 3, false, true, true));
                 ParticleFx.sendCustom(level, BiohazardIntroService.FX_FROST_BURST, c.pos(), 12, 1.2F);
             }
             session.applyVirtualDamage(target, shooter, dmg, GameConstants.DeathReasons.GUN_SHOT, false, headshot);
@@ -397,7 +404,9 @@ public final class BiohazardCombatService {
                     if (ast == null || !ast.faction.isInfected() || ast.cocoonUntilTick > 0L) continue;
                     if (arcTarget.position().distanceToSqr(target.position()) <= chainRangeSq) {
                         chained++;
-                        arcTarget.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10, 1, false, true, true));
+                        int arcSlow = BiohazardRules.pressureTicks(10, ast.ownedCards.contains(BiohazardCardId.Z_QUICK_RECOVERY));
+                        arcTarget.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, arcSlow,
+                                hitNow < ast.breakthroughUntil ? 0 : 1, false, true, true));
                         session.applyVirtualDamage(arcTarget, shooter,
                                 BiohazardRules.scaleDamageByMorale(8, moralePct),
                                 GameConstants.DeathReasons.GUN_SHOT, false, false);
@@ -416,19 +425,19 @@ public final class BiohazardCombatService {
                 && session.phase() != BiohazardSession.Phase.CLIMAX)) return;
         var state = session.state(attacker.getUUID());
         if (state == null || !state.faction.isInfected() || state.permanentlyDead || state.respawnAtTick > 0
-                || state.cocoonUntilTick > 0 || !GameUtils.isPlayerAliveAndSurvival(attacker)
+                || state.cocoonUntilTick > 0 || session.isTransforming(attacker.getUUID())
+                || !GameUtils.isPlayerAliveAndSurvival(attacker)
                 || attacker.isUsingItem() || attacker.hasEffect(ModEffects.USED_BANED)
                 || ClickAntiCheat.isLocked(attacker) || StatusAilmentHandler.isIntellectLocked(attacker)) return;
         ItemStack held = attacker.getMainHandItem();
         if (!held.is(BiohazardItems.BIO_KNIFE) && !held.is(ModItems.DESPERADO_KNIFE)) return;
         long now = level.getGameTime();
-        if (now < state.nextClawTick || attacker.getCooldowns().isOnCooldown(held.getItem())) return;
-
-        // 先消耗攻击机会，挥空和切换物品都不能跳过冷却。
         BioStrain strain = state.strain;
-        if (strain == null) return;
+        if (strain == null || now < state.nextClawTick) return;
+
+        // 两种刀共用玩家的出手节拍。到期后多留半秒续击，挥空也消耗本次机会。
+        if (now > state.nextClawTick + 10L) state.clawHits = 0;
         state.nextClawTick = now + strain.clawTicks;
-        attacker.getCooldowns().addCooldown(held.getItem(), strain.clawTicks);
         boolean hidden = attacker.hasEffect(MobEffects.INVISIBILITY);
         if (strain == BioStrain.SHADE && hidden) attacker.removeEffect(MobEffects.INVISIBILITY);
         attacker.swing(InteractionHand.MAIN_HAND, true);
@@ -450,11 +459,25 @@ public final class BiohazardCombatService {
             target = candidate;
             end = hit;
         }
-        if (target == null) return;
-        level.sendParticles(ParticleTypes.CRIT, end.x, end.y, end.z, 9, 0.14, 0.18, 0.14, 0.12);
+        if (target == null) {
+            state.clawHits = 0;
+            return;
+        }
         BioFaction tf = session.factionOf(target.getUUID());
         boolean targetHunter = tf == BioFaction.GHOST_HUNTER;
         int dmg = strain.damage(targetHunter);
+        // 连击只跟随攻击者；仅强化形态基础伤害，不放大技能和卡牌。
+        if (++state.clawHits >= 3) {
+            state.clawHits = 0;
+            int bonus = Math.round(dmg * 0.25F);
+            dmg += bonus;
+            ParticleFx.burst(level, ParticleTypes.ENCHANTED_HIT, end.x, end.y, end.z, 22, 0.24, 0.28, 0.24, 0.18);
+            level.playSound(null, target.blockPosition(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 0.9F, 0.85F);
+            attacker.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                    "message.noellesroles.biohazard.claw_combo", bonus).withColor(strain.color & 0xFFFFFF), true);
+        } else {
+            ParticleFx.burst(level, ParticleTypes.CRIT, end.x, end.y, end.z, 9, 0.14, 0.18, 0.14, 0.12);
+        }
         if (strain == BioStrain.SEER) attacker.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
         if (strain == BioStrain.RAVAGER) {
             session.healInfectedHp(attacker, 6);
@@ -571,7 +594,7 @@ public final class BiohazardCombatService {
         }
         BioFaction af = session.factionOf(attacker.getUUID());
         BioFaction tf = session.factionOf(target.getUUID());
-        if (!af.isHumanAligned() || !tf.isInfected()) {
+        if (!af.isHumanAligned() || !tf.isInfected() || session.isTransforming(target.getUUID())) {
             return;
         }
         int cd = BiohazardRules.BAT_HUNTER_COOLDOWN_TICKS;
@@ -599,7 +622,7 @@ public final class BiohazardCombatService {
         double bestDist = 3.8D;
         for (ServerPlayer candidate : level.players()) {
             if (candidate == attacker || !GameUtils.isPlayerAliveAndSurvival(candidate)) continue;
-            if (!session.factionOf(candidate.getUUID()).isInfected()) continue;
+            if (!session.factionOf(candidate.getUUID()).isInfected() || session.isTransforming(candidate.getUUID())) continue;
             Vec3 to = candidate.getEyePosition(1.0F).subtract(eye);
             double dist = to.length();
             if (dist <= bestDist && dist > 1e-4 && to.normalize().dot(look) > 0.55D) {
@@ -644,6 +667,7 @@ public final class BiohazardCombatService {
         ParticleFx.sendCustom(level, BiohazardIntroService.FX_SHOCK_WAVE, hit, 28, 4.5F);
         level.playSound(null, BlockPos.containing(hit), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.85F, 1.35F);
         for (ServerPlayer target : level.players()) {
+            if (session.isTransforming(target.getUUID())) continue;
             if (!GameUtils.isPlayerAliveAndSurvival(target) || !session.factionOf(target.getUUID()).isInfected()) continue;
             if (target.position().distanceToSqr(hit) <= 4.5D * 4.5D) {
                 target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 2, false, true, true));
@@ -666,6 +690,7 @@ public final class BiohazardCombatService {
         BiohazardSession session = BiohazardSessions.active(level);
         if (session == null || session.phase() == BiohazardSession.Phase.ENDED
                 || !session.factionOf(caster.getUUID()).isInfected()) return false;
+        if (session.isTransforming(caster.getUUID())) return false;
         ACID_ORBS.add(new AcidOrb(level, session, caster.getUUID(), caster.getEyePosition(),
                 caster.getViewVector(1.0F).normalize().scale(1.6D), 60));
         return true;

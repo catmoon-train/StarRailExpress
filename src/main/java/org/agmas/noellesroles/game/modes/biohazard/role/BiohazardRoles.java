@@ -31,6 +31,47 @@ public final class BiohazardRoles {
 
     private BiohazardRoles() {}
 
+    // 每个职业只注册一次；身份占普通 G 的第一个可见槽，觉醒参与切换，潜行技能独立。
+    private static void registerHuman(SRERole role, RoleSkill.Definition... shared) {
+        var skills = new java.util.ArrayList<RoleSkill.Definition>();
+        for (BioHumanSkill skill : BioHumanSkill.values()) {
+            skills.add(RoleSkill.skill(identityId(role, skill), skill.nameKey(),
+                            ctx -> BioHumanSkills.cast(ctx.player(), skill))
+                    .cooldownSeconds(skill.cooldownSeconds)
+                    .showOnHud(true)
+                    .visibleWhen(p -> {
+                        if (p == null) return false;
+                        if (p.level().isClientSide) return BioClientStateBridge.client().humanSkill() == skill;
+                        if (!(p instanceof net.minecraft.server.level.ServerPlayer sp)) return false;
+                        var session = BiohazardSessions.active(sp.serverLevel());
+                        var state = session == null ? null : session.state(sp.getUUID());
+                        return state != null && state.faction.isHumanAligned() && state.humanSkill == skill;
+                    }).build());
+        }
+        java.util.Collections.addAll(skills, shared);
+        RoleSkill.register(role, skills.toArray(RoleSkill.Definition[]::new));
+    }
+
+    private static ResourceLocation identityId(SRERole role, BioHumanSkill skill) {
+        return Noellesroles.id(role.identifier().getPath() + "_identity_" + skill.id);
+    }
+
+    private static boolean awaken(RoleSkill.RoleSkillContext ctx) {
+        var player = ctx.player();
+        var session = BiohazardSessions.active(player.serverLevel());
+        if (session == null || session.isTransforming(player.getUUID())) return false;
+        var state = session.state(player.getUUID());
+        if (state == null) return false;
+        // 全局技能表按 ID 索引职业，觉醒使用独立 ID，但不能借换职刷新身份冷却。
+        var skill = state.humanSkill;
+        var ability = ctx.abilityCCA();
+        int remaining = skill == null ? 0 : ability.getSkillState(identityId(BIO_HUMAN, skill)).cooldown;
+        if (!session.tryAwakenGhostHunter(player)) return false;
+        if (remaining > 0) ability.setSkillCooldown(identityId(BIO_GHOST_HUNTER, skill), remaining);
+        ability.selectSkill(0, RoleSkill.getSelectableDefinitions(BIO_GHOST_HUNTER, player));
+        return true;
+    }
+
     private static void registerInfected(SRERole role, boolean mother, RoleSkill.Definition... shared) {
         var skills = new java.util.ArrayList<RoleSkill.Definition>();
         for (BioStrain strain : BioStrain.pool(mother)) {
@@ -67,13 +108,9 @@ public final class BiohazardRoles {
         if (skillsRegistered) return;
         skillsRegistered = true;
 
-        RoleSkill.register(BIO_HUMAN,
+        registerHuman(BIO_HUMAN,
                 RoleSkill.skill(Noellesroles.id("bio_awaken_hunter"),
-                                "skill.noellesroles.bio_human.awaken",
-                                ctx -> {
-                                    var session = BiohazardSessions.active(ctx.player().serverLevel());
-                                    return session != null && session.tryAwakenGhostHunter(ctx.player());
-                                })
+                                "skill.noellesroles.bio_human.awaken", BiohazardRoles::awaken)
                         .cooldownSeconds(2)
                         .showOnHud(true)
                         .visibleWhen(p -> BiohazardSessions.canClientAwakenHunter(p))
@@ -90,7 +127,7 @@ public final class BiohazardRoles {
                         .visibleWhen(p -> BiohazardSessions.clientHasCard(p, BiohazardCardId.H_CLOCK_STASIS))
                         .build());
 
-        RoleSkill.register(BIO_GHOST_HUNTER,
+        registerHuman(BIO_GHOST_HUNTER,
                 RoleSkill.skill(Noellesroles.id("bio_hunter_stasis"),
                                 "skill.noellesroles.bio_human.stasis",
                                 ctx -> {

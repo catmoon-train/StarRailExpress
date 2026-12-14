@@ -215,13 +215,14 @@ public enum BiohazardGunSpec {
         this.fireIntervalTicks = fireIntervalTicks;
         this.reloadTicks = reloadTicks;
         this.shopPrice = shopPrice;
-        this.bodyDamage = bodyDamage;
-        this.headDamage = headDamage;
+        float damageScale = magSize == 0 ? 1.20F : 1.10F;
+        this.bodyDamage = Math.round(bodyDamage * damageScale);
+        this.headDamage = Math.round(headDamage * damageScale);
         this.pellets = pellets;
         this.range = range;
         this.spread = spread;
         this.maxPenetration = maxPenetration;
-        this.knockback = knockback;
+        this.knockback = knockback * org.agmas.noellesroles.game.modes.biohazard.BiohazardRules.RANGED_PRESSURE;
         this.moveSpeedBonus = moveSpeedBonus;
         this.recoilPitch = recoilPitch;
         this.recoilYaw = recoilYaw;
