@@ -21,6 +21,18 @@ public final class CockroachGrowth {
         stolen = 0;
     }
 
+    /**
+     * 把当前体型步数直接翻倍（领袖招募蟑螂时的加成）。
+     *
+     * <p>这里改写的是「已统计到的金币数」，让 {@link #sizeSteps()} 自然翻倍，
+     * 从而复用蟑螂原本的体型路线（{@code SCALE_ID} 属性修饰符 + 服务端 / 客户端同步），
+     * 不需要额外新增属性修饰符。</p>
+     */
+    public void doubleSize() {
+        int steps = sizeSteps();
+        stolen = Math.max(0, steps * 2 - 1) * coinsPerStep;
+    }
+
     public static boolean canScare(int steps) {
         return steps >= 10;
     }

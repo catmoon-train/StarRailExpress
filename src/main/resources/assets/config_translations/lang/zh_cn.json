@@ -59,6 +59,8 @@
   "text.autoconfig.starrailexpress-client.option.showInfoLinesInHud.@Tooltip": "开启后，帮助提示等信息行在普通界面（即不打开物品栏界面时会显示）",
   "text.autoconfig.starrailexpress-client.option.showDisguiseHud": "显示当前伪装状态",
   "text.autoconfig.starrailexpress-client.option.showDisguiseHud.@Tooltip": "被伪装时，在左上角信息行下方显示一行「当前伪装：xxx」，涵盖实体伪装、职业形态（猪 / 兔 / 番茄头 / 悦灵 / 熊猫）与皮肤变形。",
+  "text.autoconfig.starrailexpress-client.option.disableCockroachPounceFace": "关闭蟑螂突脸",
+  "text.autoconfig.starrailexpress-client.option.disableCockroachPounceFace.@Tooltip": "开启后，南方大蟑螂使用「突脸」技能扑到你身上时，屏幕上不再显示蟑螂的模型。",
   "text.autoconfig.starrailexpress-client.option.showItemPickupHud": "显示拾取物品提示",
   "text.autoconfig.starrailexpress-client.option.showItemPickupHud.@Tooltip": "对局进行中拾取地面物品时，在屏幕左下角显示一行「图标 + 物品名 + 数量」。同名物品会折叠成同一行并累加数量，从下往上滚动，停留片刻后淡出。",
   "text.autoconfig.starrailexpress-client.option.showItemCooldownOverlayNum": "物品栏上物品冷却显示数字",

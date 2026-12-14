@@ -370,7 +370,7 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
         if (domain == Domain.ITEM) {
             CustomItemData item = new CustomItemData();
             item.id = "custom_item_" + (items.size() + 1);
-            item.displayName = "New Item " + (items.size() + 1);
+            item.displayName = SreVisualInspectorBuilder.translate("item.new_name", "New Item %s", items.size() + 1);
             items.add(item);
             selectedItemIdx = items.size() - 1;
         } else {
@@ -682,7 +682,8 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
                     boolean sel = i == selectedItemIdx;
                     g.fill(sx + 1, ry, sx + SIDEBAR_W - 1, ry + rowH, sel ? 0xFF04395E : 0xFF252526);
                     String dp = (item.sourcePack != null && item.sourcePack.startsWith("datapack:")) ? "[DP] " : "";
-                    String txt = dp + item.id + (item.displayName.isEmpty() ? "" : " - " + item.displayName);
+                    String shown = SreI18n.trOrDefault("sre.custom_item.name." + item.id, item.displayName);
+                    String txt = dp + item.id + (shown == null || shown.isEmpty() ? "" : " - " + shown);
                     g.drawString(font, font.plainSubstrByWidth(txt, SIDEBAR_W - 12), sx + 6, ry + 5, 0xFFD4D4D4, false);
                 }
                 drawIdx++;

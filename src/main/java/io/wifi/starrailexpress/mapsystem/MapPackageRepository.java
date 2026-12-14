@@ -570,12 +570,18 @@ public final class MapPackageRepository {
     /**
      * 异步导入外部地图文件（支持 {@code .sremap} 和旧版 {@code .json}），来源支持
      * {@code <world>/map_imports/} 和全局共享目录 {@code <gameDir>/sre_maps/}，支持指定新的默认原点。
+     *
+     * @param customOrigin 指定新的投放原点；为空时沿用包内默认原点
+     * @param offset       整体偏移量（叠加在原点之上），用于把地图挪到与现有地图不重叠的位置
+     * @param dimension    目标维度（用于与已投放地图做重叠检测）；为空时跳过重叠检测
      */
     public static CompletableFuture<OperationResult> importPackageAsync(
             MinecraftServer server,
             String filename,
             String targetMapId,
             BlockPos customOrigin,
+            BlockPos offset,
+            String dimension,
             boolean overwrite) {
         return MapAsyncExecutor.supplyAsync(() -> {
             try {
@@ -595,6 +601,13 @@ public final class MapPackageRepository {
                     if (customOrigin != null) {
                         manifest.defaultOrigin = MapPackageManifest.IntPos.from(customOrigin);
                     }
+                    if (offset != null) {
+                        manifest.defaultOrigin = manifest.defaultOrigin.offset(offset.getX(), offset.getY(), offset.getZ());
+                    }
+                    String overlap = findImportOverlap(dimension, id, manifest, overwrite);
+                    if (overlap != null) {
+                        return OperationResult.fail(id, overlap);
+                    }
                     Path target = resolveWorldPackagePath(server, id);
                     if (Files.exists(target) && !overwrite) {
                         return OperationResult.fail(id, SreI18n.tr("sre.auto.d3aedfdd2741"));
@@ -609,10 +622,21 @@ public final class MapPackageRepository {
                 } else {
                     // 兼容旧版 JSON 导入并自动转存为紧凑 .sremap（同时保留元数据兼容）
                     JsonObject root = JsonParser.parseString(Files.readString(source, StandardCharsets.UTF_8)).getAsJsonObject();
-                    MapPackageManifest manifest = MapPackageManifest.fromLegacyJson(
+                    MapPackageManifest raw = MapPackageManifest.fromLegacyJson(
                             id, root, null, List.of(), Map.of(), List.of(), List.of(), List.of());
+                    // 归一化为以原默认原点为锚点的局部坐标，后续设置原点 / 偏移时整张地图会一起平移。
+                    MapPackageManifest manifest = raw.resolveToWorld(raw.defaultOrigin.toBlockPos())
+                            .toLocalSpace(raw.defaultOrigin.toBlockPos());
+                    manifest.id = id;
                     if (customOrigin != null) {
                         manifest.defaultOrigin = MapPackageManifest.IntPos.from(customOrigin);
+                    }
+                    if (offset != null) {
+                        manifest.defaultOrigin = manifest.defaultOrigin.offset(offset.getX(), offset.getY(), offset.getZ());
+                    }
+                    String overlap = findImportOverlap(dimension, id, manifest, overwrite);
+                    if (overlap != null) {
+                        return OperationResult.fail(id, overlap);
                     }
                     Path target = resolveWorldPackagePath(server, id);
                     if (Files.exists(target) && !overwrite) {
@@ -627,6 +651,27 @@ public final class MapPackageRepository {
                 return OperationResult.fail(targetMapId, SreI18n.tr("sre.auto.45332d135f83") + e.getMessage());
             }
         });
+    }
+
+    /**
+     * 导入前的重叠检测：目标坐标与现有已投放地图重叠时返回拒绝原因，否则返回 {@code null}。
+     *
+     * <p>重叠时直接拒绝导入并提示玩家改用 {@code offset <x> <y> <z>} 调整导入位置；
+     * {@code force} 表示管理员强制导入，跳过该检测。</p>
+     */
+    private static String findImportOverlap(String dimension, String mapId,
+            MapPackageManifest manifest, boolean overwrite) {
+        if (dimension == null || dimension.isBlank() || overwrite) {
+            return null;
+        }
+        BlockPos target = manifest.defaultOrigin.toBlockPos();
+        var bounds = MapPlacementRegistry.computeWorldBounds(manifest, target);
+        var conflicts = MapPlacementRegistry.findOverlaps(dimension, mapId, bounds);
+        if (conflicts.isEmpty()) {
+            return null;
+        }
+        List<String> ids = conflicts.stream().map(record -> record.mapId).toList();
+        return SreI18n.tr("sre.map.import.overlap", String.join(", ", ids));
     }
 
     public static void invalidateCache(Path path) {

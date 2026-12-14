@@ -76,6 +76,8 @@ public final class SouthernCockroachRenderer {
         Minecraft mc = Minecraft.getInstance();
         if (mc.getCameraEntity() != player || !mc.options.getCameraType().isFirstPerson()
                 || !SouthernCockroachVisualState.seesAttachedCostume(player)) return;
+        // 客户端配置「关闭蟑螂突脸」：开启后被突脸时不再绘制蟑螂模型。
+        if (io.wifi.starrailexpress.SREClientConfig.instance().disableCockroachPounceFace) return;
         poses.pushPose();
         poses.translate(0.20, -0.20, -0.90);
         poses.mulPose(Axis.ZP.rotationDegrees(-18));

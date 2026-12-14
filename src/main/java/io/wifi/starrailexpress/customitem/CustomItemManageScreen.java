@@ -62,7 +62,8 @@ public class CustomItemManageScreen extends CustomContentManageScreen<CustomItem
 
     @Override
     protected String rowName(CustomItemData row) {
-        return row.displayName;
+        // 优先使用翻译键（sre.custom_item.name.<id>），没有则回退到配置里玩家填的名字。
+        return io.wifi.utils.SreI18n.trOrDefault("sre.custom_item.name." + row.id, row.displayName);
     }
 
     @Override

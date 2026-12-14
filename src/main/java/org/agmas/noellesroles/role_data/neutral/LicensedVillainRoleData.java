@@ -20,6 +20,7 @@ import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.api.data.RoleDataContext;
 import io.wifi.starrailexpress.api.impl.SimpleRoleData;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
 import org.agmas.noellesroles.init.NRSounds;
 import org.agmas.noellesroles.packet.BroadcastMessageS2CPacket;
@@ -77,10 +78,19 @@ public class LicensedVillainRoleData extends SimpleRoleData {
      */
     public static final int MOMENT_ALIVE_PERCENT = 40;
 
+    /**
+     * 黑警时刻的持续时长（tick）：3 分钟。
+     * <p>
+     * 时间耗尽即视为黑警时刻结束：黑警会立刻死于「到达不了那个地方」（亡语杀手同款死因）。
+     */
+    public static final int MOMENT_DURATION_TICKS = 3 * 60 * 20;
+
     /** 本实例（黑警）已知黑警时刻已触发。会同步给客户端用于透视。 */
     public boolean momentTriggered = false;
     /** 当前目标阵营阶段。会同步给客户端用于透视。 */
     public int targetPhase = PHASE_NONE;
+    /** 黑警时刻剩余时长（tick）；{@code <= 0} 表示未在倒计时。 */
+    private int momentTicksRemaining = 0;
 
     public LicensedVillainRoleData(RoleDataContext context) {
         super(context);
@@ -125,6 +135,12 @@ public class LicensedVillainRoleData extends SimpleRoleData {
                             OptionalInt.of(LICENSED_VILLAIN_COLOR));
                 }
                 momentTriggered = false;
+                return;
+            }
+            // 黑警时刻限时 3 分钟：时间耗尽则黑警立刻死于「到达不了那个地方」。
+            if (--momentTicksRemaining <= 0) {
+                momentTicksRemaining = 0;
+                onMomentTimeout();
             }
             return;
         }
@@ -207,11 +223,37 @@ public class LicensedVillainRoleData extends SimpleRoleData {
                 if (data instanceof LicensedVillainRoleData lv) {
                     lv.momentTriggered = true;
                     lv.targetPhase = phase;
+                    lv.momentTicksRemaining = MOMENT_DURATION_TICKS;
                     lv.sync();
                 }
             }
         }
 
+    }
+
+    /**
+     * 黑警时刻超时（3 分钟耗尽）：统一结束时刻，并让所有黑警立刻死于「到达不了那个地方」。
+     */
+    private void onMomentTimeout() {
+        ServerLevel level = (ServerLevel) player.level();
+        SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(level);
+        MomentManager.end(level, MomentType.LICENSED_VILLAIN);
+        for (ServerPlayer sp : level.players()) {
+            if (!gameWorld.isRole(sp, BounsRoles.LICENSED_VILLAIN)) {
+                continue;
+            }
+            RoleData data = RoleData.getNullable(sp);
+            if (data instanceof LicensedVillainRoleData lv) {
+                lv.momentTriggered = false;
+                lv.momentTicksRemaining = 0;
+                lv.targetPhase = PHASE_NONE;
+                lv.sync();
+            }
+            if (GameUtils.isPlayerAliveAndSurvival(sp)) {
+                GameUtils.forceKillPlayer(sp, true, null,
+                        GameConstants.DeathReasons.INSANE_KILLER_DEATH);
+            }
+        }
     }
 
     /** 统计当前存活玩家数。 */

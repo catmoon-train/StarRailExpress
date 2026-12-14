@@ -32,6 +32,7 @@ import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role_data.neutral.DirectorRoleData;
 import org.agmas.noellesroles.role_data.neutral.LeadActorRoleData;
 import org.agmas.noellesroles.utils.RoleUtils;
+import org.agmas.noellesroles.utils.ReplayEventLog;
 import org.jetbrains.annotations.Nullable;
 import pro.fazeclan.river.stupid_express.modifier.refugee.cca.RefugeeComponent;
 
@@ -188,6 +189,9 @@ public final class DirectorOpeningManager {
 
         // 触发统一时刻
         MomentManager.trigger(level, MomentType.DIRECTOR_OPENING);
+
+        // 回放记录：导演开幕时刻触发
+        ReplayEventLog.record("replay.event.moment.director_opening", ReplayEventLog.player(director));
 
         // 发放第一段演绎的武器
         DirectorWeaponType firstWeapon = session.rehearsalList.get(0);

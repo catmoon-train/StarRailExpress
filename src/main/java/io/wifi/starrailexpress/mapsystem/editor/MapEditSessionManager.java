@@ -521,7 +521,8 @@ public final class MapEditSessionManager {
                         ? BlockPos.containing(action.x(), action.y(), action.z()) : null;
                 boolean overwrite = "force".equalsIgnoreCase(action.paramB());
                 MapEditorFlow.run(level, player, SreI18n.tr("sre.auto.d7af13bac2d5"), () ->
-                        MapPackageRepository.importPackageAsync(level.getServer(), action.paramA(), action.targetId(), customOrigin, overwrite))
+                        MapPackageRepository.importPackageAsync(level.getServer(), action.paramA(), action.targetId(),
+                                customOrigin, null, level.dimension().location().toString(), overwrite))
                         .thenAccept(result -> { if (result.success()) pushMapListToEditors(level); });
             }
             case MIGRATE_LEGACY -> MapEditorFlow.run(level, player, SreI18n.tr("sre.auto.6f185ef4aae2"), () ->

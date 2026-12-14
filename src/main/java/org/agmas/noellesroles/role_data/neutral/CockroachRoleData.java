@@ -155,6 +155,22 @@ public final class CockroachRoleData extends SimpleRoleData {
         sync();
     }
 
+    /**
+     * 领袖招募加成：体型翻倍。
+     *
+     * <p>完全复用蟑螂自身的体型路线：把 {@link CockroachGrowth} 里已统计的金币数折算出的体型步数翻倍，
+     * 再走 {@link #applySize(ServerPlayer)} 刷新 {@link #SCALE_ID} 属性修饰符，
+     * 服务端与客户端（{@code CockroachScaleMixin}）拿到的体型依旧一致。</p>
+     */
+    public void doubleSizeByLeader(ServerPlayer sp) {
+        if (growth == null) {
+            return;
+        }
+        growth.doubleSize();
+        applySize(sp);
+        sync();
+    }
+
     private void applySize(ServerPlayer sp) {
         sizeSteps = growth.sizeSteps();
         var scale = sp.getAttribute(Attributes.SCALE);

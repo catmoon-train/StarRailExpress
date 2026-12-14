@@ -106,6 +106,10 @@ public class SREClientConfig implements ConfigData {
 
     @Category("style")
     @ConfigEntry.Gui.Tooltip
+    public boolean disableCockroachPounceFace = false; // 关闭蟑螂突脸：被南方大蟑螂突脸时不再显示蟑螂模型
+
+    @Category("style")
+    @ConfigEntry.Gui.Tooltip
     public boolean newspaperOpenAnimation = true; // 报纸界面打开时的自下而上入场动画
 
     @Category("style")

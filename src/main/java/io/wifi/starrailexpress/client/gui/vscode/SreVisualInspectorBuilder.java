@@ -44,6 +44,7 @@ public final class SreVisualInspectorBuilder {
     private record SectionRow(String id, String title) implements Row {
         private SectionRow {
             if (id.startsWith("role_")) title = translate("section." + id, title);
+            else if (id.startsWith("item_")) title = translate("section." + id, title);
         }
         @Override public String searchText() { return title; }
         @Override public int height() { return 22; }
@@ -128,8 +129,15 @@ public final class SreVisualInspectorBuilder {
         return translate("role.field." + key, fallback);
     }
 
+    /** 自定义物品字段标签（{@code sre.vscode_workbench.item.field.*}）。 */
+    static String itemFieldLabel(String key, String fallback) {
+        return translate("item.field." + key, fallback);
+    }
+
     private static String fieldLabel(String section, String key, String fallback) {
-        return section.startsWith("role_") ? roleFieldLabel(key, fallback) : fallback;
+        if (section.startsWith("role_")) return roleFieldLabel(key, fallback);
+        if (section.startsWith("item_")) return itemFieldLabel(key, fallback);
+        return fallback;
     }
 
     public void attachEditBox(EditBox box) {
@@ -283,7 +291,7 @@ public final class SreVisualInspectorBuilder {
         out.add(new TextRow(s4, "Use Only Modifiers", "useOnlyModifiers", () -> d.useOnlyModifiers, v -> { d.useOnlyModifiers = v; changed(); }, SreFieldAutocompleteOverlay.Kind.MODIFIER_ID));
 
         String s5 = "item_kind";
-        out.add(new SectionRow(s5, SreI18n.tr("sre.auto.0eca839722e8") + d.kind + ")"));
+        out.add(new SectionRow(s5, SreI18n.tr("sre.auto.0eca839722e8")));
         switch (d.kind()) {
             case BASIC -> {
                 out.add(intRow(s5, "Cooldown Ticks", "cooldownTicks", () -> d.cooldownTicks, v -> { d.cooldownTicks = Math.max(0, v); changed(); }));
@@ -819,8 +827,10 @@ public final class SreVisualInspectorBuilder {
                     if (pr.item() != null) {
                         renderItemPreview(g, pr.item(), x + 14, curY + 6, 36);
                         String dp = (pr.item().sourcePack != null && pr.item().sourcePack.startsWith("datapack:")) ? " [DP]" : "";
-                        g.drawString(font, "Item: " + pr.item().id + dp, x + 58, curY + 10, 0xFFD4D4D4, false);
-                        g.drawString(font, "Kind: " + pr.item().kind + " | Stack: " + pr.item().maxStackSize,
+                        g.drawString(font, translate("item.preview", "Item: %s", pr.item().id) + dp,
+                                x + 58, curY + 10, 0xFFD4D4D4, false);
+                        g.drawString(font, translate("item.preview_kind", "Kind: %s | Stack: %s",
+                                        pr.item().kind, pr.item().maxStackSize),
                                 x + 58, curY + 24, 0xFF858585, false);
                     } else if (pr.role() != null) {
                         int col = 0xFF000000 | ((pr.role().colorR & 0xFF) << 16)
@@ -922,9 +932,13 @@ public final class SreVisualInspectorBuilder {
 
     private static String enumLabel(EnumRow row, String value) {
         if (value == null) return "";
-        if (!row.section().startsWith("role_") || !Arrays.asList(row.options()).contains(value)) return value;
-        return value.isEmpty() ? translate("value.default", "Default")
-                : translate("role.option." + row.key() + "." + value.toLowerCase(Locale.ROOT), value);
+        boolean role = row.section().startsWith("role_");
+        boolean item = row.section().startsWith("item_");
+        if (!role && !item) return value;
+        if (!Arrays.asList(row.options()).contains(value)) return value;
+        if (value.isEmpty()) return translate("value.default", "Default");
+        String prefix = role ? "role.option." : "item.option.";
+        return translate(prefix + row.key() + "." + value.toLowerCase(Locale.ROOT), value);
     }
 
     private void drawLabelAndBox(GuiGraphics g, String label, int curY, int contentW) {

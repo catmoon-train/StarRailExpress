@@ -78,6 +78,11 @@ public class ReasonerCompassScreen extends Screen {
 
     private List<String> allDeathReasonIds() {
         List<String> reasons = new ArrayList<>(GameConstants.DeathReasons.getAllDeathReasonIds());
+        // 回廊（doors）模式的死因只在回廊玩法里出现，普通对局不作为推理选项。
+        reasons.removeIf(id -> {
+            ResourceLocation parsed = ResourceLocation.tryParse(id);
+            return parsed != null && GameConstants.DeathReasons.isDoorDeathReason(parsed);
+        });
         reasons.sort(Comparator.naturalOrder());
         return reasons;
     }

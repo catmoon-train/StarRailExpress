@@ -58,6 +58,8 @@
     "text.autoconfig.starrailexpress-client.option.showInfoLinesInHud.@Tooltip": "When enabled, info lines such as help hints are shown on the normal HUD (i.e. when the inventory screen is not open).",
     "text.autoconfig.starrailexpress-client.option.showDisguiseHud": "Show current disguise state",
     "text.autoconfig.starrailexpress-client.option.showDisguiseHud.@Tooltip": "When disguised, shows a line \"Current disguise: xxx\" below the top-left info lines, covering entity disguises, role forms (pig / rabbit / tomato head / allay / panda) and skin morphs.",
+  "text.autoconfig.starrailexpress-client.option.disableCockroachPounceFace": "Disable Cockroach Face",
+  "text.autoconfig.starrailexpress-client.option.disableCockroachPounceFace.@Tooltip": "When enabled, the cockroach model is no longer drawn on your screen while the Southern Cockroach pounces on you.",
     "text.autoconfig.starrailexpress-client.option.showItemPickupHud": "Show item pickup notice",
     "text.autoconfig.starrailexpress-client.option.showItemPickupHud.@Tooltip": "While a round is in progress, picking up an item from the ground shows a row at the bottom-left corner with its icon, name and count. Identical items fold into one row with a running total; rows scroll upward and fade out after a short while.",
     "text.autoconfig.starrailexpress-client.option.showItemCooldownOverlayNum": "Show cooldown numbers on items in the inventory",

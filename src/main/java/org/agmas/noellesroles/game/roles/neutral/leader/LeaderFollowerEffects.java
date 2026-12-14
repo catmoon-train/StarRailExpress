@@ -43,6 +43,8 @@ import org.agmas.noellesroles.game.roles.neutral.director.DirectorOpeningManager
 import org.agmas.noellesroles.game.roles.neutral.director.DirectorRole;
 import org.agmas.noellesroles.game.roles.neutral.director.DirectorWeaponType;
 import org.agmas.noellesroles.role_data.neutral.CandleBearerRoleData;
+import org.agmas.noellesroles.api.visual.SouthernCockroachVisualState;
+import org.agmas.noellesroles.role_data.neutral.CockroachRoleData;
 import org.agmas.noellesroles.game.roles.neutral.eagle.EagleRole;
 import org.agmas.noellesroles.role_data.neutral.DaywalkerRoleData;
 import org.agmas.noellesroles.role_data.neutral.GodfatherRoleData;
@@ -107,6 +109,9 @@ public final class LeaderFollowerEffects {
 
     /** 追随者逐日者立即获得的金币数 */
     private static final int DAYWALKER_FOLLOWER_COINS = 50;
+
+    /** 追随者南方大蟑螂立即获得的金币数 */
+    private static final int COCKROACH_FOLLOWER_COINS = 50;
 
     /** 森近霖之助 / 河城荷取（金币依附角色） */
     public static boolean isCoinDependentRole(SRERole role) {
@@ -227,6 +232,7 @@ public final class LeaderFollowerEffects {
 
             case "rival_blades" -> applyRivalBlades(leader, follower);
             case "director" -> applyDirector(leader, follower);
+            case "southern_cockroach" -> applySouthernCockroach(leader, follower);
             case "agent47" -> applyAgent47(leader, follower);
             default -> applyGeneric(leader, follower);
         }
@@ -605,6 +611,31 @@ public final class LeaderFollowerEffects {
                 false);
         leader.displayClientMessage(
                 Component.translatable("message.noellesroles.leader.daywalker_bonus"), false);
+    }
+
+    /**
+     * 追随者：南方大蟑螂——蟑螂立即获得 50 金币、永久速度 2 与体积翻倍；领袖则伪装成大蟑螂（体积不变）。
+     */
+    private static void applySouthernCockroach(ServerPlayer leader, ServerPlayer follower) {
+        // 蟑螂：立即获得 50 金币
+        MoneyUtils.addToBalance(follower, COCKROACH_FOLLOWER_COINS);
+        // 蟑螂：永久速度 2（amplifier = 1 即速度 II），持续至游戏结束
+        permanentEffect(follower, MobEffects.MOVEMENT_SPEED, 1);
+        // 蟑螂：体积翻倍（走蟑螂自身的体型路线：体型步数翻倍 + SCALE_ID 修饰符刷新）
+        if (RoleData.getNullable(follower) instanceof CockroachRoleData cockroach) {
+            cockroach.doubleSizeByLeader(follower);
+        }
+
+        // 领袖：伪装成大蟑螂（仅外观，体积不变）
+        SouthernCockroachVisualState.setRoleEnabled(leader, true);
+
+        follower.displayClientMessage(
+                Component.translatable("message.noellesroles.leader.cockroach_bonus_follower",
+                        COCKROACH_FOLLOWER_COINS),
+                false);
+        leader.displayClientMessage(
+                Component.translatable("message.noellesroles.leader.cockroach_bonus"),
+                false);
     }
 
     /** 追随者：导演——导演获得 100 金币与 (目标数/3，至少 1) 个随机胶片，其主演永久速度 1；领袖获刀与一次性手枪。 */

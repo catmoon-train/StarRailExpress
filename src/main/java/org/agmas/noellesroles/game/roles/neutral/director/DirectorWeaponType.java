@@ -5,7 +5,6 @@ import io.wifi.starrailexpress.index.TMMItems;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.init.ModItems;
 import org.jetbrains.annotations.Nullable;
 
@@ -26,8 +25,6 @@ public enum DirectorWeaponType {
     THROWING_AXE("throwing_axe", ModItems.THROWING_AXE_DEATH_REASON,
             () -> ModItems.THROWING_AXE.getDefaultInstance()),
     DANMUKU("danmuku", GameConstants.DeathReasons.DANMUKU, () -> ModItems.DANMUKU.getDefaultInstance());
-
-    private static final ResourceLocation THROWING_AXE_HIT_COMPAT = Noellesroles.id("throwing_axe_hit");
 
     private final String id;
     private final ResourceLocation deathReason;
@@ -65,9 +62,6 @@ public enum DirectorWeaponType {
         if (this == REVOLVER) {
             return GameConstants.DeathReasons.GUN_SHOT.equals(reason)
                     || GameConstants.DeathReasons.REVOLVER.equals(reason);
-        }
-        if (this == THROWING_AXE) {
-            return THROWING_AXE_HIT_COMPAT.equals(reason);
         }
         return false;
     }
