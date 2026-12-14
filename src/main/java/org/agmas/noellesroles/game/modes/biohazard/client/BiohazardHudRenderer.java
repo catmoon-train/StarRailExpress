@@ -66,6 +66,12 @@ public final class BiohazardHudRenderer {
         Font font = mc.font;
 
         renderTopStatusBar(g, font, w);
+        int waiting = BiohazardClientState.personalTimerSeconds();
+        if (mc.player.isSpectator() && BiohazardClientState.phase() >= 2 && waiting > 0) {
+            String timer = String.format(java.util.Locale.ROOT, "%d:%02d", waiting / 60, waiting % 60);
+            g.drawCenteredString(font, Component.translatable("biohazard.hud.respawn", timer),
+                    w / 2, h / 2 + 28, 0xFFFFD166);
+        }
         renderTacticalFeed(g, font, w);
         renderObjectiveCompass(g, font, mc.player, w, h);
         renderCrosshairAndHitmarker(g, font, mc.player, w, h);
@@ -469,7 +475,8 @@ public final class BiohazardHudRenderer {
                 }
                 case BiohazardPayloads.BioTacticalCueS2CPayload.KIND_FEED_EXEC -> {
                     accent = 0xFFFF4D6D;
-                    msg = Component.translatable("biohazard.feed.exec", e.actor(), e.target());
+                    msg = Component.translatable(e.value() == 1 ? "biohazard.feed.melee_down" : "biohazard.feed.exec",
+                            e.actor(), e.target());
                 }
                 case BiohazardPayloads.BioTacticalCueS2CPayload.KIND_FEED_AWAKEN -> {
                     accent = e.value() == 1 ? 0xFFFFD166 : 0xFF38E8C6;

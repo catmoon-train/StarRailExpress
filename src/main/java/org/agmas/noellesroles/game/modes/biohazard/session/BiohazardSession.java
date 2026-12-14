@@ -96,6 +96,7 @@ public final class BiohazardSession {
         Vec3 cocoonAnchor;
         private int lifelineTasks;
         private long rangedChargeTick;
+        private long lastClawChargeTick = -1;
         private int rangedChargeThisTick;
         public int draftSlots = BiohazardRules.INITIAL_DRAFT_SLOTS;
         public int shopDraftCount = 0;
@@ -105,7 +106,8 @@ public final class BiohazardSession {
         public long cocoonUntilTick = 0L;
         public boolean permanentlyDead = false;
         public boolean antiserumConsumed = false;
-        public boolean immortalCocoonConsumed = false;
+        public boolean meleeDeathUsed;
+        public boolean slowRespawn;
         public int shotCounter = 0;
         public long lastHurtTick = 0L;
         public long lastRegenShieldTick = 0L;
@@ -614,17 +616,18 @@ public final class BiohazardSession {
         int aliveHumans = 0;
         int aliveHunters = 0;
         int aliveInfected = 0;
-        int waitingRespawnOrCocoon = 0;
+        int transforming = 0, waiting = 0, slowRespawns = 0;
 
         for (ServerPlayer sp : level.players()) {
             PlayerState st = states.get(sp.getUUID());
             if (st == null || st.permanentlyDead) continue;
             if (st.cocoonUntilTick > 0L) {
-                waitingRespawnOrCocoon++;
+                transforming++;
                 continue;
             }
             if (st.respawnAtTick > 0L) {
-                waitingRespawnOrCocoon++;
+                waiting++;
+                if (st.slowRespawn) slowRespawns++;
                 continue;
             }
             if (!GameUtils.isPlayerAliveAndSurvival(sp)) continue;
@@ -633,11 +636,11 @@ public final class BiohazardSession {
             else aliveInfected++;
         }
 
-        if (aliveHumans + aliveHunters <= 0 && waitingRespawnOrCocoon == 0) {
+        if (aliveHumans + aliveHunters <= 0 && transforming == 0) {
             finishRound(level, gameComp, false);
             return;
         }
-        if (aliveInfected <= 0 && waitingRespawnOrCocoon == 0) {
+        if (BiohazardRules.infectedWipedOut(aliveInfected, transforming, waiting, slowRespawns)) {
             finishRound(level, gameComp, true);
             return;
         }
@@ -909,19 +912,25 @@ public final class BiohazardSession {
         syncAllPlayers(level);
     }
 
-    public void killInfectedPermanently(ServerLevel level, ServerPlayer victim, @Nullable ServerPlayer killer, ResourceLocation reason) {
+    private void handleInfectedMeleeDeath(ServerLevel level, ServerPlayer victim, @Nullable ServerPlayer killer, ResourceLocation reason) {
         PlayerState st = states.get(victim.getUUID());
         if (st == null) return;
-        // 不朽母体血茧：首次被普通人类小刀永久处决时免疫，12s 后复活
-        if (killer != null && factionOf(killer.getUUID()) == BioFaction.HUMAN
-                && !st.immortalCocoonConsumed && hasCard(victim.getUUID(), BiohazardCardId.Z_IMMORTAL_COCOON)) {
-            st.immortalCocoonConsumed = true;
-            st.respawnAtTick = level.getGameTime() + 12 * 20L;
+        if (!st.meleeDeathUsed) {
+            st.meleeDeathUsed = true;
+            st.slowRespawn = true;
+            st.respawnAtTick = level.getGameTime() + BiohazardRules.MELEE_RESPAWN_TICKS;
             st.strainEffectUntil = 0;
             victim.setGameMode(GameType.SPECTATOR);
             GameUtils.normalizeSpectatorFlightAbilities(victim);
-            victim.displayClientMessage(Component.translatable("message.noellesroles.biohazard.immortal_cocoon_saved")
-                    .withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD), true);
+            victim.displayClientMessage(Component.translatable("biohazard.melee.down").withStyle(ChatFormatting.RED), false);
+            if (killer != null) {
+                SREPlayerShopComponent.KEY.get(killer).addToBalance(BiohazardRules.HUMAN_GUN_KILL_GOLD);
+                PlayerState kst = states.get(killer.getUUID());
+                if (kst != null) kst.roundKills++;
+                broadcastTacticalCue(level, BiohazardPayloads.BioTacticalCueS2CPayload.KIND_FEED_EXEC,
+                        1, killer.getScoreboardName(), victim.getScoreboardName());
+            }
+            rewardKillContributors(level, victim, st, killer);
             syncAllPlayers(level);
             return;
         }
@@ -1001,6 +1010,11 @@ public final class BiohazardSession {
         BioTransformation.grantSpeed(player);
         syncInfectedVirtualHealth(player, st.maxVirtualHp, true);
         st.spawnProtectUntilTick = level.getGameTime() + BiohazardRules.INFECTED_SPAWN_PROTECT_TICKS;
+        if (st.slowRespawn && st.ownedCards.contains(BiohazardCardId.Z_IMMORTAL_COCOON)) {
+            st.spawnProtectUntilTick += 60;
+            player.displayClientMessage(Component.translatable("message.noellesroles.biohazard.immortal_cocoon_saved"), true);
+        }
+        st.slowRespawn = false;
         if (st.ownedCards.contains(BiohazardCardId.Z_REENTRY)) st.spawnProtectUntilTick += 20L;
         if (hasCard(player.getUUID(), BiohazardCardId.Z_SPLIT_MITOSIS)) {
             boostInfectedMaxAndHealHp(player, 40, 60, 120);
@@ -1412,7 +1426,8 @@ public final class BiohazardSession {
             boolean isMelee,
             boolean isHeadshot) {
         PlayerState vst = states.get(victim.getUUID());
-        if (vst == null || vst.cocoonUntilTick > 0L || (attacker != null && isTransforming(attacker.getUUID()))) return;
+        if (vst == null || vst.permanentlyDead || vst.respawnAtTick > 0 || vst.cocoonUntilTick > 0L
+                || (attacker != null && isTransforming(attacker.getUUID()))) return;
 
         long now = victim.level().getGameTime();
         if (attacker != null) {
@@ -1523,7 +1538,7 @@ public final class BiohazardSession {
         if (!victimInfected && res.shieldsBroken() > 0) flags |= BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_SHIELD_BREAK;
         if (res.died()) {
             flags |= BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_KILL;
-            if (isMelee && victimInfected) flags |= BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_PERM_KILL;
+            if (isMelee && victimInfected && vst.meleeDeathUsed) flags |= BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_PERM_KILL;
         }
 
         if (attacker != null) {
@@ -1539,7 +1554,10 @@ public final class BiohazardSession {
                     flags));
             PlayerState ast = states.get(attacker.getUUID());
             if (isMelee) {
-                addDraftCharge(attacker, 45);
+                if (ast != null && (victimInfected || ast.lastClawChargeTick != now)) {
+                    addDraftCharge(attacker, 45);
+                    if (!victimInfected) ast.lastClawChargeTick = now;
+                }
             } else if (ast != null) {
                 if (ast.rangedChargeTick != now) {
                     ast.rangedChargeTick = now;
@@ -1628,7 +1646,7 @@ public final class BiohazardSession {
         if (res.died()) {
             if (vst.faction.isInfected()) {
                 if (isMelee) {
-                    killInfectedPermanently(victim.serverLevel(), victim, attacker, reason);
+                    handleInfectedMeleeDeath(victim.serverLevel(), victim, attacker, reason);
                 } else {
                     scheduleInfectedRespawn(victim.serverLevel(), victim, attacker);
                 }

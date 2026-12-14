@@ -10,7 +10,8 @@ class InfectedGrowthTest {
         for (int[] tier : tiers) {
             assertEquals(Math.round(tier[1] * 1.5F), BiohazardRules.infectedBaseHp(tier[0]));
             assertEquals(Math.round(tier[2] * 1.5F), BiohazardRules.bruteBaseHp(tier[0]));
-            assertEquals(Math.round(tier[3] * 1.5F * 1.75F), BiohazardRules.terminatorBaseHp(tier[0]));
+            int previousMother = Math.round(tier[3] * 1.5F * 1.75F);
+            assertEquals(Math.round(previousMother * 1.5F), BiohazardRules.terminatorBaseHp(tier[0]));
         }
     }
 

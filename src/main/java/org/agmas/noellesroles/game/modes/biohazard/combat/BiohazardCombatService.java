@@ -102,6 +102,9 @@ public final class BiohazardCombatService {
         if (shooter.getCooldowns().isOnCooldown(gunItem)) {
             return;
         }
+        long now = level.getGameTime();
+        long prev = LAST_SHOT_TICK.getOrDefault(shooter.getUUID(), 0L);
+        if (now - prev < Math.max(1, spec.fireIntervalTicks - 1)) return;
         if (!spec.hasInfiniteClip()) {
             int ammo = BioGunItem.getAmmo(stack, spec);
             if (ammo <= 0) {
@@ -117,11 +120,6 @@ public final class BiohazardCombatService {
             }
         }
 
-        long now = level.getGameTime();
-        long prev = LAST_SHOT_TICK.getOrDefault(shooter.getUUID(), 0L);
-        if (now - prev < Math.max(1, spec.fireIntervalTicks - 1)) {
-            return;
-        }
         LAST_SHOT_TICK.put(shooter.getUUID(), now);
         if (shooter.isSprinting()) {
             shooter.setSprinting(false);
@@ -203,6 +201,7 @@ public final class BiohazardCombatService {
                 reloadTicks = Math.min(reloadTicks, 10);
             }
         }
+        if (session != null) reloadTicks = BiohazardRules.reloadDuration(reloadTicks);
         shooter.getCooldowns().addCooldown(gunItem, reloadTicks);
         if (session != null && session.hasCard(shooter.getUUID(), BiohazardCardId.H_REBOUND)) {
             shooter.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 30, 0, false, false, true));
@@ -332,7 +331,7 @@ public final class BiohazardCombatService {
             if (railShot) dmg = Math.round(dmg * 1.6F);
             if (sniperFocus) dmg = Math.round(dmg * (headshot ? 1.25F : 1.15F));
             if (headshot && ballisticSyn) dmg = Math.round(dmg * 1.12F);
-            if (commando) dmg = Math.round(dmg * 1.18F);
+            if (commando) dmg = Math.round(dmg * BiohazardRules.COMMANDO_DAMAGE_SCALE);
             if (c.dist() > 12.0D && session.hasCard(shooter.getUUID(), BiohazardCardId.H_SNAPSHOT)) {
                 dmg = Math.round(dmg * 1.08F);
             }
@@ -440,29 +439,36 @@ public final class BiohazardCombatService {
         state.nextClawTick = now + strain.clawTicks;
         boolean hidden = attacker.hasEffect(MobEffects.INVISIBILITY);
         if (strain == BioStrain.SHADE && hidden) attacker.removeEffect(MobEffects.INVISIBILITY);
-        attacker.swing(InteractionHand.MAIN_HAND, true);
+        attacker.swing(InteractionHand.MAIN_HAND, false);
         Vec3 eye = attacker.getEyePosition();
         Vec3 look = attacker.getViewVector(1.0F);
-        Vec3 slash = eye.add(look.scale(0.85D)).add(0, -0.25D, 0);
-        level.sendParticles(ParticleTypes.SWEEP_ATTACK, slash.x, slash.y, slash.z, 1, 0, 0, 0, 0);
+        ParticleFx.sendCustom(level, BiohazardIntroService.FX_CLAW_ARC, eye.add(0, -0.25D, 0), 5,
+                attacker.getYRot(), attacker.getXRot(), state.clawHits == 2 ? 1F : 0F);
         level.playSound(null, attacker.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8F, 0.9F);
-        Vec3 end = level.clip(new ClipContext(eye, eye.add(look.scale(3.25D)), ClipContext.Block.COLLIDER,
-                ClipContext.Fluid.NONE, attacker)).getLocation();
-        ServerPlayer target = null;
+        // 先选准星直击，其余按距离排序；即使准星落在空气也能扫到面前的人。
+        record ClawHit(ServerPlayer player, Vec3 point, boolean direct) {}
+        List<ClawHit> hits = new ArrayList<>(3);
+        Vec3 reach = eye.add(look.scale(3.25D));
         for (ServerPlayer candidate : level.players()) {
             var victim = session.state(candidate.getUUID());
-            if (victim == null || !victim.faction.isHumanAligned() || victim.cocoonUntilTick > 0
+            if (victim == null || !victim.faction.isHumanAligned() || victim.cocoonUntilTick > 0 || victim.permanentlyDead
                     || !GameUtils.isPlayerAliveAndSurvival(candidate)) continue;
             AABB box = candidate.getBoundingBox();
-            Vec3 hit = box.contains(eye) ? eye : box.clip(eye, end).orElse(null);
-            if (hit == null) continue;
-            target = candidate;
-            end = hit;
+            Vec3 direct = box.contains(eye) ? eye : box.clip(eye, reach).orElse(null);
+            Vec3 point = direct != null ? direct : box.getCenter();
+            Vec3 delta = point.subtract(eye);
+            if (direct == null && !BiohazardRules.inClawArc(delta.lengthSqr(), look.dot(delta.normalize()))) continue;
+            if (level.clip(new ClipContext(eye, point, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, attacker))
+                    .getType() != HitResult.Type.MISS) continue;
+            hits.add(new ClawHit(candidate, point, direct != null));
         }
-        if (target == null) {
+        if (hits.isEmpty()) {
             state.clawHits = 0;
             return;
         }
+        hits.sort(Comparator.comparing(ClawHit::direct).reversed().thenComparingDouble(hit -> hit.point().distanceToSqr(eye)));
+        ServerPlayer target = hits.getFirst().player();
+        Vec3 end = hits.getFirst().point();
         BioFaction tf = session.factionOf(target.getUUID());
         boolean targetHunter = tf == BioFaction.GHOST_HUNTER;
         int dmg = strain.damage(targetHunter);
@@ -509,6 +515,14 @@ public final class BiohazardCombatService {
         }
         SpecialWeaponHitFeedback.melee(attacker, target, attacker.isSprinting());
         session.applyVirtualDamage(target, attacker, dmg + Math.round(cardDamage * 0.65F), GameConstants.DeathReasons.KNIFE, true, false);
+        for (int i = 1; i < Math.min(3, hits.size()); i++) {
+            ServerPlayer secondary = hits.get(i).player();
+            var faction = session.factionOf(secondary.getUUID());
+            if (!faction.isHumanAligned() || !GameUtils.isPlayerAliveAndSurvival(secondary)) continue;
+            int splash = BiohazardRules.clawSplashDamage(strain.damage(faction == BioFaction.GHOST_HUNTER));
+            SpecialWeaponHitFeedback.melee(attacker, secondary, false);
+            session.applyVirtualDamage(secondary, attacker, splash, GameConstants.DeathReasons.KNIFE, true, false);
+        }
     }
 
     public static boolean handleMeleeStab(ServerPlayer attacker, int targetId) {
