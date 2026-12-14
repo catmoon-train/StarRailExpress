@@ -1239,6 +1239,17 @@ public final class BiohazardSession {
         }
     }
 
+    public boolean buyCarapace(ServerPlayer player) {
+        PlayerState st = states.get(player.getUUID());
+        if (!canEarnGrowth(player, st)) return false;
+        DreamHealthComponent hp = DreamHealthComponent.KEY.get(player);
+        int before = hp.currentHealth();
+        if (before <= 0) return false;
+        boostInfectedMaxAndHealHp(player, 40, 0, 120);
+        hp.setHealth(BiohazardRules.carapaceHealth(before, hp.effectiveMaxHealth()));
+        return true;
+    }
+
     public void boostInfectedMaxAndHealHp(ServerPlayer player, int bonusMaxHp, int healAmount, int maxExtraOverBase) {
         PlayerState st = states.get(player.getUUID());
         if (st == null || !st.faction.isInfected()) return;

@@ -395,7 +395,7 @@
   "item.starrailexpress.door_director_lock.desc": "Director tool (45 Gold): Lock an unopened standard exit door and stash its key in a drawer.",
   "item.starrailexpress.door_director_event.desc": "Director tool: Spend Malice Gold to trigger your role's signature hazard.",
   "item.starrailexpress.door_director_manifest.desc": "Core hunt tool: Flicker lights and manifest as a 3D entity outside safe shops; click again while manifested to use your sub-skill (Hide can right-click empty wardrobes to ambush).",
-  "item.noellesroles.bio_shop.carapace.desc": "Instantly heal 100 Virtual HP and gain +40 Max HP for this match (up to +120).",
+  "item.noellesroles.bio_shop.carapace.desc": "Gain 40 max HP this match (up to +120).\nRestore 25%% of your new maximum HP.",
   "item.noellesroles.bio_shop.shield_vial.desc": "Gain +1 tactical shield layer (+20 Max HP), up to 3 layers (5 with Fortress).",
   "item.noellesroles.bio_shop.hero_shield.desc": "Restore 2 Hero shield layers (+40 HP). Ghost Hunter / Commando only.",
   "item.noellesroles.bio_shop.gene_chip.desc": "Trigger a Rare-guaranteed 3-pick Roguelike evolution draft (max 2 per match).",

@@ -261,6 +261,14 @@ public class BiohazardRulesAndDraftTest {
     }
 
     @Test
+    void carapaceRestoresOnlyOneQuarterOfTheNewMaximum() {
+        assertEquals(130, BiohazardRules.carapaceHealth(30, 400));
+        assertEquals(442, BiohazardRules.carapaceHealth(10, 1728));
+        assertEquals(400, BiohazardRules.carapaceHealth(390, 400));
+        assertEquals(110, BiohazardRules.carapaceHealth(10, 403));
+    }
+
+    @Test
     void startingPistolAndSuppressionHaveSeparateBudgets() {
         assertEquals(60, BiohazardRules.INFECTION_COCOON_TICKS);
         assertEquals(24, BiohazardGunSpec.PISTOL.bodyDamage);

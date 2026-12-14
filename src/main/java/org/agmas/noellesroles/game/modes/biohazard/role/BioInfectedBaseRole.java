@@ -41,8 +41,7 @@ public abstract class BioInfectedBaseRole extends BiohazardBaseRole {
                         sp -> sp.level() instanceof ServerLevel sl && BiohazardSessions.active(sl) != null,
                         sp -> {
                             var session = BiohazardSessions.active(sp.serverLevel());
-                            if (session == null) return false;
-                            session.boostInfectedMaxAndHealHp(sp, 40, 100, 120);
+                            if (session == null || !session.buyCarapace(sp)) return false;
                             sp.displayClientMessage(Component.translatable("message.noellesroles.biohazard.bought_carapace")
                                     .withStyle(ChatFormatting.GREEN), true);
                             return true;

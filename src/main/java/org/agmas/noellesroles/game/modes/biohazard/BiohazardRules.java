@@ -346,6 +346,10 @@ public final class BiohazardRules {
                 || (remainingTicks > 0 && remainingTicks <= climaxRemainingTicks(totalPlayers));
     }
 
+    public static int carapaceHealth(int current, int newMax) {
+        return Math.min(newMax, current + newMax / 4);
+    }
+
     public static int reloadDuration(int adjustedTicks) {
         return Math.round(adjustedTicks * 1.20F);
     }
