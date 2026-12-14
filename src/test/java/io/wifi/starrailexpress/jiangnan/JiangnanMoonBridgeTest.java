@@ -2,10 +2,14 @@ package io.wifi.starrailexpress.jiangnan;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import io.wifi.starrailexpress.jiangnan.block.JiangnanMoonBridgeBlock.Orientation;
 import io.wifi.starrailexpress.jiangnan.mesh.JiangnanMoonBridgeGeometry;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -25,6 +29,36 @@ class JiangnanMoonBridgeTest {
     static void bootstrap() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+    }
+
+    @Test
+    void structureTransformsKeepCenterOnCorrectSide() {
+        for (Direction.Axis axis : List.of(Direction.Axis.X, Direction.Axis.Z)) {
+            for (boolean reversed : new boolean[]{false, true}) {
+                var original = new Orientation(axis, reversed);
+                Direction center = axis == Direction.Axis.X ? Direction.NORTH : Direction.WEST;
+                if (reversed) center = center.getOpposite();
+                for (Mirror mirror : Mirror.values()) {
+                    for (Rotation rotation : Rotation.values()) {
+                        var result = original.transform(mirror, Rotation.NONE).transform(Mirror.NONE, rotation);
+                        Direction expected = rotation.rotate(mirror.mirror(center));
+                        boolean alongZ = result.axis() == Direction.Axis.Z;
+                        int shift = JiangnanMoonBridgeGeometry.transverseShift(result.reversed());
+                        for (boolean wide : new boolean[]{false, true}) {
+                            var parts = JiangnanMoonBridgeGeometry.build(alongZ, wide);
+                            double x = parts.stream().mapToDouble(p -> p.x() - .5).average().orElseThrow();
+                            double z = parts.stream().mapToDouble(p -> p.z() - .5).average().orElseThrow();
+                            assertEquals(4 * expected.getStepX(), x + (alongZ ? shift : 0), 1e-6);
+                            assertEquals(4 * expected.getStepZ(), z + (alongZ ? 0 : shift), 1e-6);
+                            for (var part : parts) {
+                                int light = (alongZ ? part.lightX() : part.lightZ()) + shift;
+                                assertEquals(4, Math.abs(light - 4 * (expected.getStepX() + expected.getStepZ())));
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     @Test

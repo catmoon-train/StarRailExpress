@@ -13,6 +13,12 @@ import static java.lang.Math.*;
 public final class JiangnanMoonBridgeGeometry {
     private static final double BASE = 62.45;
     private static final double CROWN = 5.65;
+    private static final int CENTER_DISTANCE = 4;
+
+    public static int transverseShift(boolean reversed) {
+        return reversed ? 2 * CENTER_DISTANCE : 0;
+    }
+
     private final boolean alongZ;
     private final int half;
     private final double bay;
@@ -75,11 +81,11 @@ public final class JiangnanMoonBridgeGeometry {
 
     private void add(double a, double height, double b, double w, double h, double d, Block stone, double angle) {
         // 锚点在桥心正侧四格、标高 69。绕构件中心旋转，Z 向桥交换长宽并绕负 X 轴旋转。
-        double x = .5 + (alongZ ? b - 4 : a), y = height - 69, z = .5 + (alongZ ? a : b - 4);
+        double x = .5 + (alongZ ? b - CENTER_DISTANCE : a), y = height - 69, z = .5 + (alongZ ? a : b - CENTER_DISTANCE);
         float sine = (float) sin(angle / 2);
         Quaternionf rotation = new Quaternionf(alongZ ? -sine : 0, 0, alongZ ? 0 : sine, (float) cos(angle / 2));
         // 栏杆和望柱的中心可能在实心石材内，沿桥侧向外取光。
-        int across = b > 0 ? 0 : -8;
+        int across = b > 0 ? 0 : -2 * CENTER_DISTANCE;
         parts.add(new Part(stone, x, y, z, rotation, (float) (alongZ ? d : w), (float) h, (float) (alongZ ? w : d),
                 alongZ ? across : (int) floor(x), (int) floor(y), alongZ ? (int) floor(z) : across));
     }

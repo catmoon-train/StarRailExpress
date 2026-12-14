@@ -40,10 +40,14 @@ public class JiangnanArchBlockEntityRenderer implements BlockEntityRenderer<Jian
         boolean alongZ = state.getValue(JiangnanMoonBridgeBlock.AXIS) == Direction.Axis.Z;
         boolean wide = state.getValue(JiangnanMoonBridgeBlock.WIDE);
         List<Part> parts = alongZ ? (wide ? WIDE_Z : NARROW_Z) : (wide ? WIDE_X : NARROW_X);
+        // 缓存按负轴侧建模；反向时把模型和取光点同时平移到锚点另一侧。
+        int shift = JiangnanMoonBridgeGeometry.transverseShift(state.getValue(JiangnanMoonBridgeBlock.REVERSED));
+        int dx = alongZ ? shift : 0, dz = alongZ ? 0 : shift;
+        pose.translate(dx, 0, dz);
         Level level = be.getLevel();
         BlockPos.MutableBlockPos sample = new BlockPos.MutableBlockPos();
         for (Part part : parts) {
-            sample.setWithOffset(be.getBlockPos(), part.lightX(), part.lightY(), part.lightZ());
+            sample.setWithOffset(be.getBlockPos(), part.lightX() + dx, part.lightY(), part.lightZ() + dz);
             int light = level != null && level.hasChunkAt(sample) ? LevelRenderer.getLightColor(level, sample) : fallbackLight;
             pose.pushPose();
             pose.translate(part.x(), part.y(), part.z());
