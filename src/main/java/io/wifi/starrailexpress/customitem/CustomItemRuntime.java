@@ -472,14 +472,13 @@ public final class CustomItemRuntime {
     /** 使用限制不满足时向玩家提示并返回 false；满足时返回 true。 */
     public static boolean ensureCanUse(ServerPlayer player, CustomItemData data) {
         if (!canUse(player, data)) {
-            player.displayClientMessage(Component.translatable("sre.custom_item.use_denied"), true);
-            return false;
+            return ActiveItemUse.deny(player, data, Component.translatable("sre.custom_item.use_denied"));
         }
         if (data.requireCoins > 0) {
             SREPlayerShopComponent shop = SREPlayerShopComponent.KEY.get(player);
             if (shop.balance < data.requireCoins) {
-                player.displayClientMessage(Component.translatable("sre.custom_item.insufficient_coins", data.requireCoins), true);
-                return false;
+                return ActiveItemUse.deny(player, data,
+                        Component.translatable("sre.custom_item.insufficient_coins", data.requireCoins));
             }
         }
         return true;
@@ -572,35 +571,37 @@ public final class CustomItemRuntime {
     // ==================== 基础道具 ====================
 
     /** 基础道具：右键执行指令 + 通用反馈 + 冷却 + 是否消耗。 */
-    public static void executeBasic(ServerPlayer player, ItemStack stack, CustomItemData data) {
-        if (!ensureCanUse(player, data)) {
-            return;
-        }
-        if (isOnCooldown(player, stack)) {
-            return;
+    public static boolean executeBasic(ServerPlayer player, ItemStack stack, CustomItemData data) {
+        if (!ActiveItemUse.begin(player, stack, data)) {
+            return false;
         }
         CustomItemLoader.executeCommands(data.commands, player);
-        applyCommonUseFeedback(player, data);
+        finishActiveUse(player, data);
         applyCooldown(player, stack, data.cooldownTicks);
         consumeItem(player, stack, data.consumeItem);
+        return true;
     }
 
     /** 潜行（Shift+右键）触发扩展功能。 */
-    public static void executeSneakUse(ServerPlayer player, ItemStack stack, CustomItemData data) {
-        if (!ensureCanUse(player, data) || isOnCooldown(player, stack)) {
-            return;
+    public static boolean executeSneakUse(ServerPlayer player, ItemStack stack, CustomItemData data) {
+        if (!ActiveItemUse.begin(player, stack, data)) {
+            return false;
         }
         CustomItemLoader.executeCommands(data.sneakCommands, player);
-        applyCommonUseFeedback(player, data);
+        finishActiveUse(player, data);
         applyCooldown(player, stack, data.sneakCooldownTicks);
         consumeItem(player, stack, data.sneakConsumeItem);
+        return true;
     }
 
     /** 右键玩家扩展交互。 */
-    public static void executeEntityInteract(ServerPlayer player, ItemStack stack, CustomItemData data, Player target) {
-        if (!ensureCanUse(player, data) || isOnCooldown(player, stack) || !(target instanceof ServerPlayer serverTarget)) {
-            return;
+    public static boolean executeEntityInteract(ServerPlayer player, ItemStack stack, CustomItemData data, Player target) {
+        if (!(target instanceof ServerPlayer serverTarget) || serverTarget == player || serverTarget.isSpectator()
+                || !serverTarget.isAlive()) {
+            return false;
         }
+        if (!ActiveItemUse.matchesTargetTags(data, serverTarget.getTags())) return ActiveItemUse.denied(player, data);
+        if (!ActiveItemUse.begin(player, stack, data)) return false;
         String targetName = serverTarget.getGameProfile().getName();
         List<String> resolved = new ArrayList<>();
         if (data.entityInteractCommands != null) {
@@ -611,9 +612,11 @@ public final class CustomItemRuntime {
             }
         }
         CustomItemLoader.executeCommands(resolved, player, serverTarget);
-        applyCommonUseFeedback(player, data);
+        finishActiveUse(player, data);
+        ActiveItemUse.target(serverTarget, data);
         applyCooldown(player, stack, data.entityInteractCooldownTicks);
         consumeItem(player, stack, data.entityInteractConsumeItem);
+        return true;
     }
 
     /** 通用使用反馈：音效、单包粒子、心情(san)增减与金币增减。 */
@@ -645,6 +648,11 @@ public final class CustomItemRuntime {
         }
     }
 
+    private static void finishActiveUse(ServerPlayer player, CustomItemData data) {
+        applyCommonUseFeedback(player, data);
+        ActiveItemUse.finish(player, data);
+    }
+
     // ==================== 蓄力道具 ====================
 
     /** 蓄力是否完成（{@code chargedTicks} = 已蓄力刻数）。 */
@@ -658,12 +666,6 @@ public final class CustomItemRuntime {
      * @return 是否成功触发（触发了才走冷却与消耗）
      */
     public static boolean completeCharge(ServerPlayer player, ItemStack stack, CustomItemData data) {
-        if (!ensureCanUse(player, data)) {
-            return false;
-        }
-        if (isOnCooldown(player, stack)) {
-            return false;
-        }
         long now = player.level().getGameTime();
         String dedupeKey = key(player.getUUID(), data.id);
         Long last = CHARGE_FIRED.get(dedupeKey);
@@ -671,25 +673,28 @@ public final class CustomItemRuntime {
             // releaseUsing 与 finishUsingItem 同一次使用内的重复回调
             return false;
         }
+        // 在打开界面和扣费前确定本次目标，后续指令和效果只使用这份名单。
+        List<ServerPlayer> targets = data.affectOthers ? findTargets(player, data) : List.of();
+        if (data.affectOthers && ActiveItemUse.hasTargetGate(data) && targets.isEmpty()) {
+            return ActiveItemUse.denied(player, data);
+        }
+        if (!ActiveItemUse.begin(player, stack, data)) return false;
         CHARGE_FIRED.put(dedupeKey, now);
 
         // 使用者自身指令
         CustomItemLoader.executeCommands(data.selfCommands, player);
-        applyCommonUseFeedback(player, data);
+        finishActiveUse(player, data);
 
         // 对其它玩家作用
-        boolean hitAnyone = false;
-        if (data.affectOthers) {
-            List<ServerPlayer> targets = findTargets(player, data);
-            hitAnyone = !targets.isEmpty();
-            for (ServerPlayer target : targets) {
-                // <attacker> = 手持该道具的使用者
-                CustomItemLoader.executeCommands(data.targetCommands, target, player);
-            }
+        for (ServerPlayer target : targets) {
+            // <attacker> = 手持该道具的使用者
+            CustomItemLoader.executeCommands(data.targetCommands, target, player);
+            ActiveItemUse.target(target, data);
         }
 
         // 空放：配置了「对其它玩家作用」，但蓄力完成时没有命中任何玩家
-        if (data.affectOthers && !hitAnyone) {
+        if (data.affectOthers && targets.isEmpty()) {
+            ActiveItemUse.function(player, data.emptyFireFunction);
             // 空放提示：把配置的文本通过 actionbar 提示使用者
             if (data.emptyFireMessageEnabled && data.emptyFireMessage != null
                     && !data.emptyFireMessage.isBlank()) {
@@ -719,7 +724,8 @@ public final class CustomItemRuntime {
                     entity -> isValidTarget(player, entity)
                             && isTerminalRangeTarget(player.getEyePosition(), entity.getEyePosition(), data), range);
             if (hit instanceof EntityHitResult entityHit && entityHit.getEntity() instanceof ServerPlayer target) {
-                if (isTerminalRangeTarget(player.getEyePosition(), target.getEyePosition(), data)) {
+                if (target.isAlive() && ActiveItemUse.matchesTargetTags(data, target.getTags())
+                        && isTerminalRangeTarget(player.getEyePosition(), target.getEyePosition(), data)) {
                     result.add(target);
                 }
             }
@@ -732,7 +738,7 @@ public final class CustomItemRuntime {
 
         for (ServerPlayer other : level.players()) {
             // 与枪械命中同一条判定，避免「射线不认、范围技能也不认」这类静默跳过
-            if (!isValidTarget(player, other)) {
+            if (!isValidTarget(player, other) || !other.isAlive() || !ActiveItemUse.matchesTargetTags(data, other.getTags())) {
                 continue;
             }
             Vec3 targetPos = other.getEyePosition();
@@ -1249,16 +1255,14 @@ public final class CustomItemRuntime {
     // ==================== 特殊原版物品 ====================
 
     /** 特殊原版物品右键：执行指令 + 通用反馈 + 冷却。 */
-    public static void useVanillaWeapon(ServerPlayer player, ItemStack stack, CustomItemData data) {
-        if (!ensureCanUse(player, data)) {
-            return;
-        }
-        if (isOnCooldown(player, stack)) {
-            return;
+    public static boolean useVanillaWeapon(ServerPlayer player, ItemStack stack, CustomItemData data) {
+        if (!ActiveItemUse.begin(player, stack, data)) {
+            return false;
         }
         CustomItemLoader.executeCommands(data.weaponRightClickCommands, player);
-        applyCommonUseFeedback(player, data);
+        finishActiveUse(player, data);
         applyCooldown(player, stack, data.weaponRightClickCooldownTicks);
+        return true;
     }
 
     /**
@@ -1322,9 +1326,7 @@ public final class CustomItemRuntime {
 
     /** 食物 / 饮料食用后的统一处理（指令 + 冷却 + 与 Cocktail 一致的饮食表现）。 */
     public static void onFoodConsumed(ServerPlayer player, ItemStack stack, CustomItemData data) {
-        if (!ensureCanUse(player, data)) {
-            return;
-        }
+        // 已在原版进食前校验并扣费，不能再用消耗后的栈或玩家状态重新判定。
         if (data.isDrink) {
             SREPlayerMoodComponent.KEY.get(player).drinkCocktail();
             FoodDrinkGlowComponent.playerDrink(player, stack);
@@ -1333,8 +1335,8 @@ public final class CustomItemRuntime {
             FoodDrinkGlowComponent.playerEat(player, stack);
         }
         CustomItemLoader.executeCommands(data.eatCommands, player);
-        applyCommonUseFeedback(player, data);
-        applyCooldown(player, stack, data.eatCooldownTicks);
+        finishActiveUse(player, data);
+        applyCooldown(player, data.id, data.eatCooldownTicks);
     }
 
     /** 食用但不消耗时，手动结算食物数值（跳过原版的 shrink）。 */
@@ -1772,7 +1774,7 @@ public final class CustomItemRuntime {
     }
 
     /** 把配置里填的药水效果 id 解析成效果（解析失败返回 null）。 */
-    private static Holder<MobEffect> resolveEffect(String id) {
+    static Holder<MobEffect> resolveEffect(String id) {
         if (id == null || id.isBlank()) {
             return null;
         }

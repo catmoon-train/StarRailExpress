@@ -86,6 +86,9 @@ public final class ChalkMarkWorldRenderer {
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
             RenderSystem.disableCull();
+            // 显式检查场景深度，避免继承其他渲染器的透墙状态。
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
             RenderSystem.depthMask(false);
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
             BufferUploader.drawWithShader(mesh);

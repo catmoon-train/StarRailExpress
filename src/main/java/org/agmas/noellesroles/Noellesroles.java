@@ -194,6 +194,7 @@ public class Noellesroles implements ModInitializer {
         org.agmas.noellesroles.game.halloween.pumpkin.PumpkinSpiritRole.register();
         org.agmas.noellesroles.game.modes.echo.EchoBootstrap.initialize();
         org.agmas.noellesroles.game.modes.biohazard.BiohazardBootstrap.initialize();
+        org.agmas.noellesroles.game.modes.breach.BreachMode.register();
         // 初始化修饰符
         NRModifiers.init();
         // 初始化初始物品映射

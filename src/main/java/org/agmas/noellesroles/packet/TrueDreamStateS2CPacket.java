@@ -17,8 +17,14 @@ public record TrueDreamStateS2CPacket(
         boolean seamlessStart,
         double startX,
         double startY,
-        double startZ
+        double startZ,
+        UUID pursuer
 ) implements CustomPacketPayload {
+    public TrueDreamStateS2CPacket(UUID playerUuid, byte stage, float lockedYaw, int phaseTicks,
+                                   long seed, boolean seamlessStart, double startX, double startY, double startZ) {
+        this(playerUuid, stage, lockedYaw, phaseTicks, seed, seamlessStart, startX, startY, startZ, null);
+    }
+
     public static final Type<TrueDreamStateS2CPacket> ID = new Type<>(
             Noellesroles.id("true_dream_state"));
 
@@ -35,6 +41,7 @@ public record TrueDreamStateS2CPacket(
         buf.writeDouble(startX);
         buf.writeDouble(startY);
         buf.writeDouble(startZ);
+        if (pursuer != null) buf.writeUUID(pursuer);
     }
 
     private static TrueDreamStateS2CPacket read(FriendlyByteBuf buf) {
@@ -47,7 +54,8 @@ public record TrueDreamStateS2CPacket(
                 buf.readBoolean(),
                 buf.readDouble(),
                 buf.readDouble(),
-                buf.readDouble()
+                buf.readDouble(),
+                buf.readableBytes() >= 16 ? buf.readUUID() : null
         );
     }
 

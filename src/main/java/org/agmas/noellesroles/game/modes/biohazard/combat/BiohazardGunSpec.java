@@ -171,8 +171,30 @@ public enum BiohazardGunSpec {
             0.72F,
             0.35F,
             2.7F
-    );
+    ),
+    // 序号随特效包传输，只在末尾追加。生化模板和外形分类独立（例如短霰仍是副武器）。
+    SPARK(PISTOL),
+    DUET(SHOTGUN),
+    FLUX(SMG),
+    VEIL(PISTOL),
+    ROOK(MAGNUM),
+    CROWN(MAGNUM),
+    ZIP(SMG),
+    WHISPER(SMG),
+    DRIFT(SHOTGUN),
+    FORGE(SHOTGUN),
+    HOUND(AK47),
+    BEACON(M4A1),
+    MIST(M4A1),
+    RIFT(AK47),
+    CREST(M4A1),
+    KITE(HEAVY_RIFLE),
+    TWIN(HEAVY_RIFLE),
+    ECLIPSE(HEAVY_RIFLE),
+    TIDE(LMG),
+    TITAN(LMG);
 
+    public final BiohazardGunSpec profile;
     public final String itemId;
     public final int magSize;
     public final boolean fullAuto;
@@ -190,6 +212,28 @@ public enum BiohazardGunSpec {
     public final float recoilPitch;
     public final float recoilYaw;
     public final float crosshairKick;
+
+    // 直接复制已结算的值，不能再乘一次伤害和压制系数。
+    BiohazardGunSpec(BiohazardGunSpec template) {
+        profile = template.profile;
+        itemId = "bio_" + name().toLowerCase(java.util.Locale.ROOT);
+        magSize = template.magSize;
+        fullAuto = template.fullAuto;
+        fireIntervalTicks = template.fireIntervalTicks;
+        reloadTicks = template.reloadTicks;
+        shopPrice = template.shopPrice;
+        bodyDamage = template.bodyDamage;
+        headDamage = template.headDamage;
+        pellets = template.pellets;
+        range = template.range;
+        spread = template.spread;
+        maxPenetration = template.maxPenetration;
+        knockback = template.knockback;
+        moveSpeedBonus = template.moveSpeedBonus;
+        recoilPitch = template.recoilPitch;
+        recoilYaw = template.recoilYaw;
+        crosshairKick = template.crosshairKick;
+    }
 
     BiohazardGunSpec(
             String itemId,
@@ -209,6 +253,7 @@ public enum BiohazardGunSpec {
             float recoilPitch,
             float recoilYaw,
             float crosshairKick) {
+        this.profile = this;
         this.itemId = itemId;
         this.magSize = magSize;
         this.fullAuto = fullAuto;
@@ -234,7 +279,7 @@ public enum BiohazardGunSpec {
     }
 
     public boolean isSuppressed() {
-        return this == PISTOL || this == SMG || this == M4A1;
+        return this == PISTOL || this == SMG || this == M4A1 || this == VEIL || this == WHISPER || this == MIST;
     }
 
     public boolean hasChainArc() {
@@ -242,33 +287,40 @@ public enum BiohazardGunSpec {
     }
 
     public boolean isDrumFed() {
-        return this == LMG;
+        return profile == LMG;
     }
 
     public boolean hasRevolvingCylinder() {
-        return this == MAGNUM;
+        return this == MAGNUM || this == CROWN;
     }
 
     public boolean hasScopeOverlay() {
-        return this == HEAVY_RIFLE;
+        return profile == HEAVY_RIFLE;
     }
 
     public boolean isTwoHandedGrip() {
-        return this != PISTOL;
+        return profile != PISTOL;
+    }
+
+    public boolean isSidearm() {
+        return switch (this) {
+            case PISTOL, MAGNUM, SPARK, DUET, FLUX, VEIL, ROOK, CROWN -> true;
+            default -> false;
+        };
     }
 
     public float adsZoomFovMult() {
-        return switch (this) {
+        return switch (profile) {
             case HEAVY_RIFLE -> 0.38F;
             case M4A1, PLASMA_RIFLE -> 0.70F;
             case AK47, LMG -> 0.76F;
             case SMG, MAGNUM -> 0.80F;
-            case PISTOL, SHOTGUN -> 0.86F;
+            default -> 0.86F;
         };
     }
 
     public float adsSpeedPerSec() {
-        return switch (this) {
+        return switch (profile) {
             case HEAVY_RIFLE -> 5.4F;
             case LMG -> 5.8F;
             case PISTOL, SMG, M4A1 -> 8.6F;
@@ -278,15 +330,11 @@ public enum BiohazardGunSpec {
 
     public float sightHeightY() {
         return switch (this) {
-            case PISTOL -> 0.116F;
-            case AK47 -> 0.122F;
-            case SMG -> 0.146F;
-            case SHOTGUN -> 0.134F;
-            case HEAVY_RIFLE -> 0.178F;
-            case MAGNUM -> 0.136F;
-            case M4A1 -> 0.146F;
-            case LMG -> 0.126F;
-            case PLASMA_RIFLE -> 0.150F;
+            case PISTOL, SPARK, VEIL -> 0.138F;
+            case MAGNUM, DUET, FLUX, ROOK, CROWN -> 0.158F;
+            case HEAVY_RIFLE, KITE, TWIN, ECLIPSE -> 0.207F;
+            case LMG, TITAN, FORGE, TIDE, BEACON, CREST -> 0.188F;
+            default -> 0.168F;
         };
     }
 

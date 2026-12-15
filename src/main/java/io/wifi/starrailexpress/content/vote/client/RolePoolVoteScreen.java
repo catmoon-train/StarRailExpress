@@ -287,7 +287,9 @@ public final class RolePoolVoteScreen extends Screen {
             state = Component.translatable("gui.sre.role_pool_vote.hint_sent");
             stateColor = VoteFlowFrame.GOLD;
         } else if (selection.isEmpty()) {
-            state = Component.translatable("gui.sre.role_pool_vote.hint_select", maxSelect());
+            state = Component.translatable(io.wifi.starrailexpress.unlock.RoleJourneyClient.state().includeBase()
+                    && RolePoolRegistry.basePool() != null ? "gui.sre.role_pool_vote.hint_select"
+                    : "journey.vote.no_base", maxSelect());
             stateColor = VoteFlowFrame.MUTED;
         } else if (selection.size() < maxSelect()) {
             state = Component.translatable("gui.sre.role_pool_vote.hint_keep_clicking",

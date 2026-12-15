@@ -260,6 +260,7 @@ public class NoellesrolesClient implements ClientModInitializer {
         org.agmas.noellesroles.game.modes.echo.client.EchoEditorClient.initialize();
         org.agmas.noellesroles.game.modes.echo.client.EchoIntroClient.initialize();
         org.agmas.noellesroles.game.modes.biohazard.client.BiohazardClient.initialize();
+        org.agmas.noellesroles.game.modes.breach.client.BreachClient.register();
         FakeSteveClient.register();
         PurpleMonsterClient.register();
         ZhangAngelLampClient.register();

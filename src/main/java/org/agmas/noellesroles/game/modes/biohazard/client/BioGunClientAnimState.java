@@ -126,21 +126,25 @@ public final class BioGunClientAnimState {
     public static void onShot(UUID entityUuid, BiohazardGunSpec spec, boolean isLocal) {
         long now = System.currentTimeMillis();
         Track t = TRACKS.computeIfAbsent(entityUuid, k -> new Track());
+        if (t.heldSpec != spec) {
+            t.shotSeq = 0;
+            t.spreadBloom = t.barrelHeat = 0;
+        }
         t.lastShotMs = now;
         t.lastSpec = spec;
         t.heldSpec = spec;
         t.reloadDurationMs = 0L;
         t.inspectStartMs = 0L;
         t.shotSeq++;
-        t.spreadBloom = Math.min(1.0F, t.spreadBloom + (spec == BiohazardGunSpec.SMG || spec == BiohazardGunSpec.M4A1 ? 0.22F : 0.45F));
-        float heatStep = spec == BiohazardGunSpec.LMG ? 0.055F : (spec == BiohazardGunSpec.PLASMA_RIFLE ? 0.12F : 0.08F);
+        t.spreadBloom = Math.min(1.0F, t.spreadBloom + (spec.profile == BiohazardGunSpec.SMG || spec.profile == BiohazardGunSpec.M4A1 ? 0.22F : 0.45F));
+        float heatStep = spec.isDrumFed() ? 0.055F : (spec == BiohazardGunSpec.PLASMA_RIFLE ? 0.12F : 0.08F);
         t.barrelHeat = Math.min(1.0F, t.barrelHeat + heatStep);
         t.lastUpdateMs = now;
 
         if (isLocal) {
             Minecraft mc = Minecraft.getInstance();
             boolean crouched = mc.player != null && mc.player.isShiftKeyDown();
-            float crouchMult = crouched ? (spec == BiohazardGunSpec.LMG ? 0.55F : 0.75F) : 1.0F;
+            float crouchMult = crouched ? (spec.isDrumFed() ? 0.55F : 0.75F) : 1.0F;
             float adsMult = 1.0F - 0.30F * localAdsProgress;
             float mult = crouchMult * adsMult;
 
@@ -236,7 +240,7 @@ public final class BioGunClientAnimState {
 
     public static void triggerInspect(UUID entityUuid) {
         Track t = TRACKS.computeIfAbsent(entityUuid, k -> new Track());
-        if (t.reloadDurationMs > 0L) {
+        if (localAdsHeld || System.currentTimeMillis() - t.reloadStartMs < t.reloadDurationMs) {
             return;
         }
         t.inspectStartMs = System.currentTimeMillis();
@@ -248,6 +252,9 @@ public final class BioGunClientAnimState {
         Track t = TRACKS.computeIfAbsent(player.getUUID(), k -> new Track());
         if (t.heldSpec != spec) {
             t.heldSpec = spec;
+            t.lastShotMs = t.reloadDurationMs = 0L;
+            t.shotSeq = 0;
+            t.spreadBloom = t.barrelHeat = 0;
             t.equipStartMs = now;
             t.braceProgress = 0.0F;
             t.inspectStartMs = 0L;
@@ -325,7 +332,7 @@ public final class BioGunClientAnimState {
         t.barrelHeat = Math.max(0.0F, t.barrelHeat - dt * 0.28F);
 
         float shotAgeMs = Math.max(0L, now - t.lastShotMs);
-        float recoilWindowMs = Math.max(130.0F, t.lastSpec.fireIntervalTicks * 50.0F + 100.0F);
+        float recoilWindowMs = Mth.clamp(t.lastSpec.fireIntervalTicks * 40.0F + 128, 170, 650);
         float recoil = 0.0F;
         float bolt = 0.0F;
         float muzzle = 0.0F;
@@ -333,8 +340,9 @@ public final class BioGunClientAnimState {
             float u = shotAgeMs / recoilWindowMs;
             // 欠阻尼弹簧回弹：先强踢上抬再轻微回沉锁定
             recoil = (1.0F - u) * (float) Math.exp(-2.8D * u) * Mth.cos(u * (float) Math.PI * 1.15F);
-            float boltCycle = Math.min(1.0F, shotAgeMs / Math.min(240.0F, recoilWindowMs));
-            bolt = Mth.sin(boltCycle * (float) Math.PI);
+            boolean delayed = t.lastSpec.hasScopeOverlay() || t.lastSpec.pellets > 1;
+            float cycle = delayed ? (shotAgeMs - 112) / 300 : shotAgeMs / (t.lastSpec.fullAuto ? 96 : 148);
+            bolt = Mth.sin(Mth.clamp(cycle, 0, 1) * Mth.PI);
         }
         if (shotAgeMs < 58.0F) {
             muzzle = 1.0F - (shotAgeMs / 58.0F);

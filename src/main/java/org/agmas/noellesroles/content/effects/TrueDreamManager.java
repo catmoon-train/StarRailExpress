@@ -127,8 +127,8 @@ public final class TrueDreamManager {
         }
         registered = true;
         ServerTickEvents.END_SERVER_TICK.register(TrueDreamManager::tickServer);
-        io.wifi.starrailexpress.event.OnPlayerDeath.EVENT.register((victim, reason) -> {
-            if (victim instanceof ServerPlayer player) DreamLoopManager.onDeath(player);
+        io.wifi.starrailexpress.event.OnPlayerDeathWithKiller.EVENT.register((victim, killer, reason) -> {
+            if (victim instanceof ServerPlayer player) DreamLoopManager.onDeath(player, killer);
         });
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
                 !(entity instanceof ServerPlayer player && isImmersed(player)));

@@ -2,11 +2,16 @@ package org.agmas.noellesroles.mixin.client.general;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import org.agmas.noellesroles.client.dream.DreamActor;
+import org.agmas.noellesroles.client.dream.DreamWanderPose;
 import org.agmas.noellesroles.client.dream.TrueDreamClient;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -29,10 +34,36 @@ public class TrueDreamLivingRenderMixin {
         if (entity instanceof DreamActor actor) {
             int alpha = Math.round((color >>> 24) * actor.opacity(partialTick));
             color = (color & 0xFFFFFF) | (alpha << 24);
+            if (model instanceof PlayerModel<?> player && actor.getWanderAction() != DreamActor.WanderAction.WALK) {
+                int tint = color;
+                DreamWanderPose.draw(player, actor, partialTick,
+                        () -> original.call(model, stack, vertices, light, overlay, tint));
+                return;
+            }
         }
         original.call(model, stack, vertices, light, overlay, color);
     }
 
+    // 主模型画完已恢复。手持层单独借用同一姿势；无头人不画可能补回头饰的附加层。
+    @WrapOperation(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/layers/RenderLayer;render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/Entity;FFFFFF)V"))
+    private void noellesroles$wanderLayer(RenderLayer<?, ?> layer, PoseStack poses, MultiBufferSource buffers,
+            int light, Entity entity, float stride, float speed, float partial, float age, float yaw, float pitch,
+            Operation<Void> original) {
+        if (entity instanceof DreamActor actor && actor.getWanderAction() != DreamActor.WanderAction.WALK) {
+            if (layer instanceof ItemInHandLayer<?, ?>) {
+                if (actor.getWanderAction() == DreamActor.WanderAction.SMOKE_TOSS) return;
+                if (layer.getParentModel() instanceof PlayerModel<?> model) {
+                    DreamWanderPose.draw(model, actor, partial, () -> original.call(layer, poses, buffers, light,
+                            entity, stride, speed, partial, age, yaw, pitch));
+                    return;
+                }
+            } else if (actor.getWanderAction() == DreamActor.WanderAction.HEADLESS) {
+                return;
+            }
+        }
+        original.call(layer, poses, buffers, light, entity, stride, speed, partial, age, yaw, pitch);
+    }
 
     @Inject(method = "shouldShowName", at = @At("HEAD"), cancellable = true)
     private void noellesroles$hideRealNameInDream(LivingEntity entity, CallbackInfoReturnable<Boolean> cir) {
@@ -79,7 +110,7 @@ public class TrueDreamLivingRenderMixin {
         }
         if (TrueDreamClient.isImmersed()) {
             Minecraft mc = Minecraft.getInstance();
-            if (player != mc.player && !(player instanceof DreamActor)) {
+            if (player != mc.player && !(player instanceof DreamActor) && !TrueDreamClient.canSeeRealPlayer(player)) {
                 ci.cancel();
             }
         }

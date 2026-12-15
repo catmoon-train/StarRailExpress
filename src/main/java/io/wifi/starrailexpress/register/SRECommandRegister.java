@@ -114,6 +114,7 @@ public class SRECommandRegister {
             io.wifi.starrailexpress.content.command.MinigameTaskCommand.register(dispatcher);
             io.wifi.starrailexpress.cca.network.SkinsNetworkSyncCommand.register(dispatcher);
             io.wifi.starrailexpress.customrole.CustomRoleReloadCommand.register(dispatcher);
+            io.wifi.starrailexpress.customgui.CustomGuiManager.register(dispatcher);
             io.wifi.starrailexpress.custommodifier.CustomModifierReloadCommand.register(dispatcher);
             io.wifi.starrailexpress.customitem.CustomItemReloadCommand.register(dispatcher);
             io.wifi.starrailexpress.customblock.CustomBlockReloadCommand.register(dispatcher);
@@ -129,7 +130,7 @@ public class SRECommandRegister {
             net.exmo.sre.camera.AdvancedCameraCommand.register(dispatcher);
             net.exmo.sre.npc.command.NpcCommand.register(dispatcher);
             net.exmo.sre.npc.command.DialogueCommand.register(dispatcher);
-            // io.wifi.starrailexpress.contents.command.UnlockAllRolesCommand.register(dispatcher);
+            io.wifi.starrailexpress.unlock.RoleJourney.registerCommands(dispatcher);
             StartCommand.register(dispatcher);
             io.wifi.starrailexpress.content.command.RoundSettingsCommand.register(dispatcher);
             StopCommand.register(dispatcher);

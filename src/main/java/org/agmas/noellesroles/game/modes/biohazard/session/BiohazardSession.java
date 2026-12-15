@@ -699,7 +699,7 @@ public final class BiohazardSession {
         ServerLevel level = player.serverLevel();
 
         boolean awakenCommando = player.getMainHandItem().getItem() instanceof BioGunItem heldGun
-                && heldGun.spec() != BiohazardGunSpec.PISTOL;
+                && heldGun.spec().profile != BiohazardGunSpec.PISTOL;
         st.faction = BioFaction.GHOST_HUNTER;
         st.commandoHero = awakenCommando;
         int shields = awakenCommando

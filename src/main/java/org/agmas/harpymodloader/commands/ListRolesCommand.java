@@ -77,6 +77,10 @@ public class ListRolesCommand {
     }
 
     private static int showRoleDetails(CommandContext<CommandSourceStack> ctx, SRERole role) {
+        if (io.wifi.starrailexpress.unlock.RoleJourney.locked(role.identifier().toString())) {
+            ctx.getSource().sendFailure(Component.translatable("journey.locked"));
+            return 0;
+        }
         var message = Component.literal("\n");
         message.append(Component.translatable("commands.listroles.detail.name.role",
                 RoleUtils.getRoleOrModifierOrItemNameWithColor(role).withStyle(ChatFormatting.BOLD))
@@ -151,7 +155,8 @@ public class ListRolesCommand {
         HashMap<ResourceLocation, Boolean> roleInfos = new HashMap<>();
         HashMap<ResourceLocation, Boolean> modifierInfos = new HashMap<>();
         for (var info : TMMRoles.ROLES.keySet()) {
-            if (HarpyModLoaderConfig.HANDLER.instance().disabled.contains(info.toString())) {
+            if (io.wifi.starrailexpress.unlock.RoleJourney.locked(info.toString())
+                    || HarpyModLoaderConfig.HANDLER.instance().disabled.contains(info.toString())) {
                 roleInfos.put(info, false);
             } else {
                 roleInfos.put(info, true);
@@ -251,6 +256,8 @@ public class ListRolesCommand {
         } else {
             Noellesroles.sortRoles(roleList, false, false);
         }
+        roleList.sort(java.util.Comparator.comparing(role ->
+                io.wifi.starrailexpress.unlock.RoleJourney.locked(role.identifier().toString())));
         // 准备修饰符列表
         List<SREModifier> modifierList = new ArrayList<>(HMLModifiers.MODIFIERS);
         // 构建消息
@@ -281,6 +288,12 @@ public class ListRolesCommand {
             final var CONFIG = HarpyModLoaderConfig.HANDLER.instance();
             for (Object entry : subList) {
                 if (entry instanceof SRERole role) {
+                    if (io.wifi.starrailexpress.unlock.RoleJourney.locked(role.identifier().toString())) {
+                        message.append(Component.translatable("journey.locked").withStyle(ChatFormatting.DARK_GRAY))
+                                .append(" ").append(role.getName().copy().withStyle(ChatFormatting.GRAY,
+                                        ChatFormatting.STRIKETHROUGH)).append("\n");
+                        continue;
+                    }
                     boolean configDisabled = CONFIG.getDisabled()
                             .contains(role.identifier().toString());
                     boolean disabled = HarpyModLoaderConfig.HANDLER.instance().getDisabled()

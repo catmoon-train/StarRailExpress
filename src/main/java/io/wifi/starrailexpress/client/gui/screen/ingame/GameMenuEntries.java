@@ -20,6 +20,7 @@ import io.wifi.starrailexpress.SREClientConfig;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.client.gui.screen.BackpackScreen;
 import io.wifi.starrailexpress.client.gui.screen.MapIntroduceScreen;
+import io.wifi.starrailexpress.client.gui.screen.RoleJourneyScreen;
 import io.wifi.starrailexpress.client.gui.screen.SkinManagementScreen;
 import io.wifi.starrailexpress.client.gui.screen.roster.RoleRosterEditScreen;
 import io.wifi.starrailexpress.client.gui.screen.roster.RoleRosterViewScreen;
@@ -113,6 +114,10 @@ public class GameMenuEntries {
     }
     public static ArrayList<MenuEntry> entries_hub(Minecraft minecraft, Screen parent, Consumer<Boolean> toggleViewMenu) {
         ArrayList<MenuEntry> entries = new ArrayList<>();
+        entries.add(new MenuEntry(RoleJourneyScreen.HUB_LABEL, btn -> {
+            toggleViewMenu.accept(false);
+            minecraft.setScreen(new RoleJourneyScreen(parent));
+        }));
         // 职业介绍
         entries.add(new MenuEntry(Component.translatable("screen.limited_inventory.menu.introduction"), (btn) -> {
             var role = SREGameWorldComponent.KEY.get(minecraft.level).getRole(minecraft.player);

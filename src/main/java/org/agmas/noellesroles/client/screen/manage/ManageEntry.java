@@ -128,6 +128,19 @@ public sealed interface ManageEntry {
     // 3. 开关 / 数字
     // ══════════════════════════════════════════════════════════════════
 
+    /** 未解锁职业只提供搜索与展示，不持有开关、滑块或重置回调。 */
+    record LockedRole(Component text, String roleId) implements ManageEntry {
+        @Override
+        public int height() {
+            return ROW_H;
+        }
+
+        @Override
+        public String searchText() {
+            return text.getString() + " " + roleId;
+        }
+    }
+
     /**
      * 开关行：右边一枚胶囊开关（{@code UiSurface.switchTrack}）。
      *

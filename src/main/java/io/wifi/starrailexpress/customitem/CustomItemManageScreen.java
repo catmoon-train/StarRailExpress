@@ -49,7 +49,7 @@ public class CustomItemManageScreen extends CustomContentManageScreen<CustomItem
     @Override
     protected List<CustomItemData> rows() {
         if (cached == null) {
-            config = CustomItemConfig.loadPreferWorldPath(minecraft == null ? null : minecraft.getSingleplayerServer());
+            config = CustomItemScreen.editorConfig(minecraft == null ? null : minecraft.getSingleplayerServer());
             cached = config.items;
         }
         return cached;

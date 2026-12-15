@@ -33,6 +33,7 @@ public final class BiohazardHudRenderer {
     private BiohazardHudRenderer() {}
 
     public static void render(GuiGraphics g, DeltaTracker delta) {
+        if (org.agmas.noellesroles.game.modes.breach.client.BreachClient.active()) return;
         Minecraft mc = Minecraft.getInstance();
         int w = mc.getWindow().getGuiScaledWidth();
         int h = mc.getWindow().getGuiScaledHeight();
@@ -427,7 +428,7 @@ public final class BiohazardHudRenderer {
 
         if (BiohazardClientState.canAwakenHunter()) {
             boolean commandoReady = player.getMainHandItem().getItem() instanceof BioGunItem bg
-                    && bg.spec() != BiohazardGunSpec.PISTOL;
+                    && bg.spec().profile != BiohazardGunSpec.PISTOL;
             boolean selected = io.wifi.starrailexpress.cca.SREAbilityPlayerComponent.KEY.get(player).getSelectedSkill() == 0;
             Component hunterTxt = selected ? Component.translatable(
                     commandoReady ? "biohazard.hud.commando_ready" : "biohazard.hud.hunter_ready",
@@ -585,6 +586,10 @@ public final class BiohazardHudRenderer {
 
     private static void renderSniperScopeOverlay(
             GuiGraphics g, Font font, Player player, ItemStack stack, BiohazardGunSpec spec, float ads, int w, int h) {
+        drawScope(g, font, w, h, BioGunItem.getAmmo(stack, spec), spec.magSize);
+    }
+
+    public static void drawScope(GuiGraphics g, Font font, int w, int h, int ammo, int capacity) {
         int cx = w / 2;
         int cy = h / 2;
         int rad = Math.max(84, Math.min(w, h) * 38 / 100);
@@ -616,7 +621,7 @@ public final class BiohazardHudRenderer {
         }
         g.fill(cx - 1, cy - 1, cx + 2, cy + 2, 0xFF38E8C6);
 
-        String info = "2.6x  |  " + BioGunItem.getAmmo(stack, spec) + "/" + spec.magSize;
+        String info = "2.6x  |  " + ammo + "/" + capacity;
         g.drawCenteredString(font, info, cx, cy + rad - 16, 0xAA88E8C8);
     }
 }

@@ -59,6 +59,7 @@ public class CustomRoleScreen extends CustomEditorScreen {
     private static final String[] TABS = { "basic", "advanced", "ability", "generation", "shop" };
 
     private CustomRoleData data = new CustomRoleData();
+    private final java.util.Set<Object> expandedModules = new java.util.HashSet<>();
     private String originalEnglishId = "";
     private int moodIndex;
     /** 隐藏阵营按钮下标：0=默认，1=好人团队，2=杀手团队，3=中立团队。 */
@@ -86,7 +87,7 @@ public class CustomRoleScreen extends CustomEditorScreen {
     public CustomRoleScreen(CustomRoleData d) {
         super(Component.translatable(PREFIX + ".title"));
         if (d != null) {
-            this.data = d;
+            this.data = d.copy();
             this.originalEnglishId = d.englishId == null ? "" : d.englishId;
         }
         syncToggles();
@@ -774,6 +775,8 @@ public class CustomRoleScreen extends CustomEditorScreen {
                             value -> mode.unlimitedTeammate = value, false));
         }
 
+        r = eventRows(gap(r));
+
         // ═══ 技能 ═══
         r = gap(r);
         r = cluster(r, null,
@@ -800,6 +803,7 @@ public class CustomRoleScreen extends CustomEditorScreen {
                             () -> data.skillModules.remove(moduleIndex));
                     r = textRow(r, PREFIX + ".skill_name", skill.name, LIMIT_NAME, null,
                             value -> skill.name = value);
+                    r = skillExtras(r, skill);
                     r = stringList(r, skill.commands, PREFIX + ".label.ability_commands", 220,
                             PREFIX + ".hint.command");
                     r = numRow(r, PREFIX + ".label.ability_cooldown", String.valueOf(skill.cooldownSeconds), 80,
@@ -839,6 +843,7 @@ public class CustomRoleScreen extends CustomEditorScreen {
                 // ===== 单技能（旧字段，向后兼容） =====
                 r = textRow(r, PREFIX + ".ability_name", data.abilityName, LIMIT_NAME, null,
                         value -> data.abilityName = value);
+                r = skillExtras(r, null);
                 r = stringList(r, data.abilitySkillCommands, PREFIX + ".label.ability_commands", 220,
                         PREFIX + ".hint.command");
                 r = numRow(r, PREFIX + ".label.ability_cooldown",
@@ -870,6 +875,150 @@ public class CustomRoleScreen extends CustomEditorScreen {
                         PREFIX + ".hint.command_no_slash");
             }
         }
+    }
+
+    private int eventRows(int r) {
+        for (int i = 0; i < data.eventModules.size(); i++) {
+            CustomRoleData.EventModuleData m = data.eventModules.get(i);
+            r = cardBegin(r, "role_event_" + i, Component.literal("事件模块 " + (i + 1)),
+                    Component.literal(m.name), () -> data.eventModules.remove(m));
+            r = textRow(r, "模块备注", m.name, LIMIT_NAME, null, v -> m.name = v);
+            CustomRoleData.Trigger[] events = CustomRoleData.Trigger.values();
+            int index = -1;
+            for (int j = 0; j < events.length; j++) if (events[j].name().equals(m.event)) index = j;
+            String label = index < 0 ? m.event : switch (events[index]) {
+                case START -> "职业初始化";
+                case TICK -> "存活周期";
+                case TASK_FINISH -> "完成任务";
+                case KILL -> "击杀";
+                case DEATH -> "死亡";
+                case DEATH_PREVENTED -> "触发免死";
+                case SHIELD_BROKEN -> "护盾破碎";
+                case PSYCHO_START -> "进入疯狂";
+                case PSYCHO_OVER -> "退出疯狂";
+                case RIGHT_CLICK -> "右键玩家";
+                case LEFT_CLICK -> "左键玩家";
+                case SKILL_CAST -> "施放技能";
+                case ITEM_USE -> "使用自定义物品";
+            };
+            int next = (index + 1) % events.length;
+            r = cluster(r, "触发事件", fixedButton(Component.literal(label + "  ›"), 130, () -> {
+                m.event = events[next].name();
+                requestRebuild();
+            }));
+            if ("TICK".equals(m.event)) r = moduleInt(r, "间隔（刻）", m.intervalTicks, v -> m.intervalTicks = v);
+            if ("RIGHT_CLICK".equals(m.event)) {
+                r = cluster(r, null, toggleCell("启用职业右键交互", data.enableRightClickPlayer,
+                        v -> data.enableRightClickPlayer = v, true));
+                r = moduleInt(r, "右键冷却（刻）", data.rightClickPlayerCooldownTicks, v -> data.rightClickPlayerCooldownTicks = v);
+            }
+            if ("LEFT_CLICK".equals(m.event)) {
+                r = cluster(r, null, toggleCell("启用职业左键交互", data.enableLeftClickPlayer,
+                        v -> data.enableLeftClickPlayer = v, true));
+                r = moduleInt(r, "左键冷却（刻）", data.leftClickPlayerCooldownTicks, v -> data.leftClickPlayerCooldownTicks = v);
+            }
+            r = moduleInt(r, "每满足几次", m.every, v -> m.every = v);
+            r = moduleInt(r, "概率（万分比）", m.chance, v -> m.chance = v);
+            r = moduleInt(r, "模块冷却（刻）", m.cooldownTicks, v -> m.cooldownTicks = v);
+            r = moduleInt(r, "触发上限（-1不限）", m.maxTriggers, v -> m.maxTriggers = v);
+            r = moduleRows(r, m.conditions, m.rewards);
+            r = textRow(r, "函数 ID", m.functionId, LIMIT_PATH, "namespace:path", v -> m.functionId = v);
+            r = stringList(r, m.commands, "触发指令", 220, PREFIX + ".hint.command_no_slash");
+            r = gap(cardEnd(gap(r)));
+        }
+        if (data.eventModules.size() >= CustomRoleModules.MAX_MODULES) return r;
+        return addRow(r, Component.literal("＋ 添加事件模块"), () -> {
+            data.eventModules.add(new CustomRoleData.EventModuleData());
+            requestRebuild();
+        });
+    }
+
+    /** skill 为空时编辑旧版单技能根字段。 */
+    private int skillExtras(int r, CustomRoleData.SkillData skill) {
+        boolean single = skill == null;
+        r = textRow(r, "打开界面 ID", single ? data.abilityOpenGui : skill.openGui, LIMIT_PATH, "namespace:path",
+                v -> { if (single) data.abilityOpenGui = v; else skill.openGui = v; });
+        r = moduleInt(r, "消耗游戏币", single ? data.abilityCostTokens : skill.costTokens,
+                v -> { if (single) data.abilityCostTokens = v; else skill.costTokens = v; });
+        r = textRow(r, "消耗主手物品 ID", single ? data.abilityCostItem : skill.costItem, LIMIT_PATH, "namespace:path",
+                v -> { if (single) data.abilityCostItem = v; else skill.costItem = v; });
+        r = moduleInt(r, "消耗数量", single ? data.abilityCostItemCount : skill.costItemCount,
+                v -> { if (single) data.abilityCostItemCount = v; else skill.costItemCount = v; });
+        r = cluster(r, null, toggleCell("选取玩家目标", single ? data.abilityRequireTarget : skill.requireTarget,
+                v -> { if (single) data.abilityRequireTarget = v; else skill.requireTarget = v; }, false));
+        return moduleRows(r, single ? data.abilityConditions : skill.conditions, single ? data.abilityRewards : skill.rewards);
+    }
+
+    private int moduleInt(int r, String label, int current, java.util.function.IntConsumer setter) {
+        return numRow(r, label, Integer.toString(current), 80, null, v -> {
+            try { setter.accept(Integer.parseInt(v)); } catch (NumberFormatException ignored) {}
+        });
+    }
+
+    private int moduleFloat(int r, String label, float current, Consumer<Float> setter) {
+        return numRow(r, label, Float.toString(current), 80, null, v -> {
+            try {
+                float value = Float.parseFloat(v);
+                if (Float.isFinite(value)) setter.accept(value);
+            } catch (NumberFormatException ignored) {}
+        });
+    }
+
+    private int foldModule(int r, String label, Object section) {
+        return addRow(r, Component.literal((expandedModules.contains(section) ? "－ 收起" : "＋ 编辑") + label), () -> {
+            if (!expandedModules.remove(section)) expandedModules.add(section);
+            requestRebuild();
+        });
+    }
+
+    private int moduleRows(int r, CustomRoleData.Conditions c, CustomRoleData.Rewards a) {
+        r = foldModule(r, "条件（-1 不限）", c);
+        if (expandedModules.contains(c)) {
+            r = moduleInt(r, "最低金币", c.minCoins, v -> c.minCoins = v);
+            r = moduleInt(r, "最低游戏币", c.minTokens, v -> c.minTokens = v);
+            r = moduleFloat(r, "最低心情", c.minMood, v -> c.minMood = v);
+            r = moduleFloat(r, "最高心情", c.maxMood, v -> c.maxMood = v);
+            r = moduleInt(r, "最低护盾", c.minArmor, v -> c.minArmor = v);
+            r = moduleInt(r, "最高虚拟血量", c.maxVirtualHealth, v -> c.maxVirtualHealth = v);
+            r = cluster(r, null, toggleCell("需潜行", c.requireSneak, v -> c.requireSneak = v, false),
+                    toggleCell("需疾跑", c.requireSprint, v -> c.requireSprint = v, false),
+                    toggleCell("需落地", c.requireGround, v -> c.requireGround = v, false));
+            r = cluster(r, null, toggleCell("需在水中", c.requireWater, v -> c.requireWater = v, false),
+                    toggleCell("需疯狂中", c.requirePsycho, v -> c.requirePsycho = v, false),
+                    toggleCell("需看见目标", c.requireSight, v -> c.requireSight = v, false));
+            r = textRow(r, "主手物品 ID", c.heldItem, LIMIT_PATH, "namespace:path", v -> c.heldItem = v);
+            r = textRow(r, "限定使用物品 ID", c.usedItemId, LIMIT_PATH, "仅使用物品事件，不带命名空间", v -> c.usedItemId = v);
+            r = textRow(r, "自身必需标签", c.requireTag, 64, "如 ticket_ready", v -> c.requireTag = v);
+            r = textRow(r, "自身禁止标签", c.forbidTag, 64, "如 ticket_used", v -> c.forbidTag = v);
+            r = textRow(r, "所需效果 ID", c.effectId, LIMIT_PATH, "namespace:path", v -> c.effectId = v);
+            r = moduleInt(r, "附近半径（格）", c.nearbyRadius, v -> c.nearbyRadius = v);
+            r = moduleInt(r, "附近最少人数", c.minNearby, v -> c.minNearby = v);
+            r = moduleInt(r, "附近最多人数", c.maxNearby, v -> c.maxNearby = v);
+            r = textRow(r, "目标职业 ID", c.targetRole, LIMIT_PATH, null, v -> c.targetRole = v);
+            r = textRow(r, "限定任务名", c.task, LIMIT_NAME, null, v -> c.task = v);
+            r = textRow(r, "限定技能名", c.skill, LIMIT_NAME, null, v -> c.skill = v);
+        }
+        r = foldModule(r, "奖励", a);
+        if (!expandedModules.contains(a)) return r;
+        r = cluster(r, null, toggleCell("改为奖励目标", a.toTarget, v -> a.toTarget = v, false),
+                toggleCell("灭火", a.extinguish, v -> a.extinguish = v, false));
+        r = moduleInt(r, "奖励金币", a.coins, v -> a.coins = v);
+        r = moduleInt(r, "奖励游戏币", a.tokens, v -> a.tokens = v);
+        r = moduleFloat(r, "恢复心情", a.mood, v -> a.mood = v);
+        r = moduleInt(r, "恢复虚拟血量", a.virtualHealth, v -> a.virtualHealth = v);
+        r = moduleInt(r, "普通护盾层数", a.armor, v -> a.armor = v);
+        r = moduleInt(r, "临时护盾层数", a.timedArmor, v -> a.timedArmor = v);
+        r = moduleInt(r, "护盾时长（秒）", a.timedArmorSeconds, v -> a.timedArmorSeconds = v);
+        r = moduleInt(r, "减少冷却（秒）", a.reduceCooldownSeconds, v -> a.reduceCooldownSeconds = v);
+        r = textRow(r, "奖励物品 ID", a.itemId, LIMIT_PATH, "namespace:path", v -> a.itemId = v);
+        r = moduleInt(r, "发放数量", a.itemCount, v -> a.itemCount = v);
+        r = textRow(r, "移除实体标签", a.removeTag, 64, "如 ticket_ready", v -> a.removeTag = v);
+        r = textRow(r, "添加实体标签", a.addTag, 64, "如 ticket_used", v -> a.addTag = v);
+        r = textRow(r, "移除效果 ID", a.removeEffectId, LIMIT_PATH, "namespace:path", v -> a.removeEffectId = v);
+        r = textRow(r, "给予效果 ID", a.effectId, LIMIT_PATH, "namespace:path", v -> a.effectId = v);
+        r = moduleInt(r, "效果时长（秒）", a.effectSeconds, v -> a.effectSeconds = v);
+        r = moduleInt(r, "效果等级（0为I）", a.amplifier, v -> a.amplifier = v);
+        return textRow(r, "快捷栏提示", a.message, LIMIT_TEXT, null, v -> a.message = v);
     }
 
     /** 「物品 id + 数量 ±」条目行。 */
@@ -1488,6 +1637,13 @@ public class CustomRoleScreen extends CustomEditorScreen {
 
     @Override
     protected void onSave() {
+        data.sanitize();
+        String moduleError = CustomRoleModules.validate(data);
+        if (moduleError != null) {
+            if (minecraft.player != null) minecraft.player.displayClientMessage(Component.literal(moduleError), false);
+            requestRebuild();
+            return;
+        }
         CustomRoleConfig config = CustomRoleConfig.getInstance();
         if (originalEnglishId != null && !originalEnglishId.isBlank()) {
             config.removeRole(originalEnglishId);

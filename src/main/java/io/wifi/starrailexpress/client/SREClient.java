@@ -1172,23 +1172,7 @@ public class SREClient implements ClientModInitializer {
                         ? new io.wifi.starrailexpress.client.gui.screen.roster.RoleRosterEditScreen()
                         : new io.wifi.starrailexpress.client.gui.screen.roster.RoleRosterViewScreen())));
         // 邮箱客户端接收器已移除：邮箱系统迁移至网站端。
-        // ClientPlayNetworking.registerGlobalReceiver(
-        // io.wifi.starrailexpress.network.OpenRoleUnlockScreenPayload.ID, (payload,
-        // context) -> {
-        // context.client().execute(() -> {
-        // io.wifi.starrailexpress.unlock.RoleUnlockManager.getInstance()
-        // .updateClientData(payload.globalGamesPlayed(), payload.forceUnlockedRoles());
-        // context.client().setScreen(
-        // new io.wifi.starrailexpress.client.gui.screen.RoleUnlockProgressScreen());
-        // });
-        // });
-        // ClientPlayNetworking.registerGlobalReceiver(
-        // io.wifi.starrailexpress.network.RoleUnlockedHudPayload.ID, (payload, context)
-        // -> {
-        // context.client().execute(() ->
-        // io.wifi.starrailexpress.client.gui.RoleUnlockHudRenderer
-        // .enqueue(payload.globalGamesPlayed(), payload.unlockedRoleIds()));
-        // });
+        io.wifi.starrailexpress.unlock.RoleJourneyClient.register();
         ClientPlayNetworking.registerGlobalReceiver(CloseUiPayload.ID, (payload, context) -> {
             context.client().execute(() -> {
                 if (io.wifi.starrailexpress.client.gui.OpeningPresentationCoordinator.shouldHoldVoteGui()) {

@@ -145,10 +145,10 @@ public final class BiohazardCombatService {
         Vec3 eye = shooter.getEyePosition(1.0F);
         float spread = spec.spread;
         if (isAds) {
-            spread *= (spec == BiohazardGunSpec.HEAVY_RIFLE ? 0.14F : 0.48F);
+            spread *= (spec.profile == BiohazardGunSpec.HEAVY_RIFLE ? 0.14F : 0.48F);
         }
         if (shooter.isShiftKeyDown()) {
-            spread *= (spec == BiohazardGunSpec.LMG ? 0.45F : (spec == BiohazardGunSpec.M4A1 ? 0.50F : 0.65F));
+            spread *= (spec.profile == BiohazardGunSpec.LMG ? 0.45F : (spec.profile == BiohazardGunSpec.M4A1 ? 0.50F : 0.65F));
             if (session != null && session.hasCard(shooter.getUUID(), BiohazardCardId.H_STABLE)) spread *= 0.8F;
         }
         if (sniperFocus) spread *= 0.55F;
@@ -311,7 +311,7 @@ public final class BiohazardCombatService {
         }
 
         int pen = spec.maxPenetration + (ballisticSyn ? 1 : 0) + (railShot ? 1 : 0)
-                + (spec == BiohazardGunSpec.LMG && shooter.isShiftKeyDown() ? 1 : 0);
+                + (spec.profile == BiohazardGunSpec.LMG && shooter.isShiftKeyDown() ? 1 : 0);
         boolean commando = session.isCommandoHero(shooter.getUUID());
         int maxHits = Math.min(pen, candidates.size());
         byte lastKind = BiohazardPayloads.BioGunShotFxS2CPayload.HIT_FLESH;
@@ -362,7 +362,7 @@ public final class BiohazardCombatService {
                     * (breakthrough ? 0.5D : 1.0D)
                     * (targetState.ownedCards.contains(BiohazardCardId.Z_SHOCK_ABSORBER) ? 0.8D : 1.0D)
                     * (railShot ? 1.5D : 1.0D)
-                    * (spec == BiohazardGunSpec.SHOTGUN && c.dist() < 6.0D ? 1.35D : 1.0D)
+                    * (spec.profile == BiohazardGunSpec.SHOTGUN && c.dist() < 6.0D ? 1.35D : 1.0D)
                     * (session.hasCard(target.getUUID(), BiohazardCardId.Z_PHANTOM_STALK) ? 0.55D : 1.0D)
                     * (target.onGround() && session.hasCard(target.getUUID(), BiohazardCardId.Z_ANCHOR) ? 0.8D : 1.0D)
                     * (session.state(target.getUUID()).strain == BioStrain.BASTION ? 0.75D : 1.0D)
@@ -378,7 +378,7 @@ public final class BiohazardCombatService {
             if (sr.removeSpeed() && !session.hasSynergy(target.getUUID(), BiohazardSynergy.COUNTERFLOW)) {
                 target.removeEffect(MobEffects.MOVEMENT_SPEED);
             }
-            int slowTicks = BiohazardRules.pressureTicks(spec == BiohazardGunSpec.SMG ? 9 : sr.durationTicks(), recovery);
+            int slowTicks = BiohazardRules.pressureTicks(spec.profile == BiohazardGunSpec.SMG ? 9 : sr.durationTicks(), recovery);
             target.addEffect(new MobEffectInstance(
                     MobEffects.MOVEMENT_SLOWDOWN, slowTicks, sr.amplifier(), false, true, true));
 

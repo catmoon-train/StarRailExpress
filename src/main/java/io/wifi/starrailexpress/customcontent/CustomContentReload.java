@@ -83,6 +83,7 @@ public final class CustomContentReload {
     private static void reloadOne(MinecraftServer server, ContentChannel channel) {
         switch (channel) {
             case CUSTOM_ITEM -> {
+                io.wifi.starrailexpress.customgui.CustomGuiManager.reload(server);
                 io.wifi.starrailexpress.customitem.CustomItemLoader.reload(server);
                 io.wifi.starrailexpress.network.CustomItemServerNetwork.clearCache();
                 io.wifi.starrailexpress.network.CustomItemServerNetwork.syncToAllPlayers(server);

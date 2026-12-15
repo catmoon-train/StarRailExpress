@@ -1,0 +1,6 @@
+{
+  "parent": "noellesroles:item/bio_gun_base",
+  "textures": {
+    "particle": "noellesroles:item/bio_titan"
+  }
+}

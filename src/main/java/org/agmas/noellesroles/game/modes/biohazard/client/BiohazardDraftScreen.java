@@ -191,12 +191,14 @@ public class BiohazardDraftScreen extends Screen {
     }
 
     private void pickSlot(int slot) {
+        if (!BiohazardClientState.isActive()) return;
         ClientPlayNetworking.send(new BiohazardPayloads.BioDraftPickC2SPayload((byte) slot));
         BiohazardClientState.clearDraftOffer();
         this.onClose();
     }
 
     private void requestReroll() {
+        if (!BiohazardClientState.isActive()) return;
         ClientPlayNetworking.send(new BiohazardPayloads.BioDraftPickC2SPayload(BiohazardPayloads.BioDraftPickC2SPayload.SLOT_REROLL));
     }
 }

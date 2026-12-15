@@ -1,6 +1,7 @@
 package org.agmas.noellesroles.client.dream;
 
 import io.wifi.starrailexpress.content.block.LockableButtonBlock;
+import io.wifi.starrailexpress.content.block.MountableBlock;
 import io.wifi.starrailexpress.content.block.SmallDoorBlock;
 import io.wifi.starrailexpress.content.block.TMMButtonBlock;
 import io.wifi.starrailexpress.content.block.UpSmallDoorBlock;
@@ -42,12 +43,17 @@ final class DreamDoors {
     }
 
     boolean tryUse(DreamWalker walker, Vec3 eye, Vec3 look) {
-        if (walker.isAbyssPlunging()) return false;
+        if (walker.isAbyssPlunging() || TrueDreamClient.replaying()) return false;
         var hit = level.clip(new ClipContext(eye, eye.add(look.scale(4.5)), ClipContext.Block.OUTLINE,
                 ClipContext.Fluid.NONE, walker));
         if (hit.getType() != HitResult.Type.BLOCK) return false;
         BlockPos pos = hit.getBlockPos();
         BlockState state = level.getBlockState(pos);
+        if (state.getBlock() instanceof MountableBlock seat) {
+            walker.trySit(pos, state, seat);
+            // 即使座位被挡住，也消耗本次本地使用，不能继续点中后面的破绽。
+            return true;
+        }
         if (state.getBlock() instanceof ButtonBlock) {
             if (state.getValue(POWERED)) return true;
             if ((state.getBlock() instanceof TMMButtonBlock && !state.getValue(TMMButtonBlock.ACTIVE))

@@ -162,6 +162,7 @@ class ScattererRulesTest {
                 "hud.noellesroles.scatterer.armour_broken",
                 "hud.noellesroles.scatterer.core_cooldown",
                 "hud.noellesroles.scatterer.scatter_hint",
+                "hud.noellesroles.scatterer.escape_hint",
                 "screen.noellesroles.scatterer.panel_title",
                 "screen.noellesroles.scatterer.scatter_pending_hint",
                 "screen.noellesroles.scatterer.form.self.desc",

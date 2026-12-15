@@ -51,7 +51,7 @@ import java.util.function.DoubleConsumer;
  * （窄屏自动落回内容区里的一行），因此永远压在字段上。
  *
  * <p>
- * 所有文案均走翻译键（{@code sre.custom_item.*}），代码中不出现硬编码文案。
+ * 文案走翻译键（{@code sre.custom_item.*}），主动使用扩展在无对应语言包时回退中文。
  */
 @Environment(EnvType.CLIENT)
 public class CustomItemScreen extends CustomEditorScreen {
@@ -272,6 +272,79 @@ public class CustomItemScreen extends CustomEditorScreen {
                 Component.translatable(PREFIX + ".hint.use_only_modifiers"),
                 value -> data.useOnlyModifiers = value);
         r = teamList(r, PREFIX + ".label.use_only_teams", data.useOnlyTeams);
+        activeUseRows(r);
+    }
+
+    private static String activeLabel(String key, String fallback) {
+        return io.wifi.utils.SreI18n.trOrDefault(PREFIX + ".active." + key, fallback);
+    }
+
+    private int activeId(int r, String key, String label, String value, Consumer<String> setter) {
+        return textRow(r, activeLabel(key, label), value, LIMIT_ID, Component.literal("namespace:path"), setter);
+    }
+
+    private int activeTag(int r, String key, String label, String value, Consumer<String> setter) {
+        return textRow(r, activeLabel(key, label), value, 64, Component.literal("vip"), setter);
+    }
+
+    private void activeUseRows(int r) {
+        r = section(r, activeLabel("conditions", "主动使用 · 条件（全部满足）"));
+        r = note(r, activeLabel("scope", "适用于基础右键、蓄力、饮食、特殊原版右键、潜行功能与玩家交互。"), SREPanelStyle.MUTED);
+        r = boolRow(r, activeLabel("requireGameRunning", "仅对局中"), data.requireGameRunning, v -> data.requireGameRunning = v);
+        r = boolRow(r, activeLabel("requireBlackout", "仅关灯时"), data.requireBlackout, v -> data.requireBlackout = v);
+        r = boolRow(r, activeLabel("requireOnGround", "必须落地"), data.requireOnGround, v -> data.requireOnGround = v);
+        r = boolRow(r, activeLabel("requireInWater", "必须在水中"), data.requireInWater, v -> data.requireInWater = v);
+        r = boolRow(r, activeLabel("requireSneaking", "必须潜行"), data.requireSneaking, v -> data.requireSneaking = v);
+        r = boolRow(r, activeLabel("requireEmptyOffhand", "必须空副手"), data.requireEmptyOffhand, v -> data.requireEmptyOffhand = v);
+        r = boolRow(r, activeLabel("requireOpenSky", "必须露天"), data.requireOpenSky, v -> data.requireOpenSky = v);
+        r = boolRow(r, activeLabel("requireInjured", "生命值未满"), data.requireInjured, v -> data.requireInjured = v);
+        r = activeId(r, "requireDimension", "限定维度", data.requireDimension, v -> data.requireDimension = v);
+        r = activeId(r, "requireBlockBelow", "脚下方块", data.requireBlockBelow, v -> data.requireBlockBelow = v);
+        r = activeId(r, "requireEffect", "所需药水效果", data.requireEffect, v -> data.requireEffect = v);
+        r = activeTag(r, "requireTag", "必需标签", data.requireTag, v -> data.requireTag = v);
+        r = activeTag(r, "forbidTag", "禁止标签", data.forbidTag, v -> data.forbidTag = v);
+        r = intRow(r, activeLabel("requireNearbyPlayer", "附近需有他人"), data.requireNearbyPlayer,
+                activeLabel("radius", "格（0 关闭，最多 64）"), v -> data.requireNearbyPlayer = v);
+
+        r = section(r, activeLabel("costs", "主动使用 · 额外消耗（创造也扣除）"));
+        r = activeId(r, "costItem", "消耗材料", data.costItem, v -> data.costItem = v);
+        r = note(r, activeLabel("materialHint", "自定义材料填 customitem:编号。不计当前物品栈与盔甲。"), SREPanelStyle.MUTED);
+        r = intRow(r, activeLabel("costItemCount", "材料数量"), data.costItemCount, "1~64", v -> data.costItemCount = v);
+        r = intRow(r, activeLabel("costLevels", "消耗经验等级"), data.costLevels, "0~100", v -> data.costLevels = v);
+        r = intRow(r, activeLabel("costFood", "消耗饥饿值"), data.costFood, "0~20", v -> data.costFood = v);
+
+        r = section(r, activeLabel("actions", "主动使用 · 自身效果与界面"));
+        r = activeId(r, "returnItem", "成功返还物品", data.returnItem, v -> data.returnItem = v);
+        r = intRow(r, activeLabel("returnItemCount", "返还数量"), data.returnItemCount, "1~64", v -> data.returnItemCount = v);
+        r = note(r, activeLabel("returnHint", "自定义物品填 customitem:编号。每次成功只返还一次，背包放不下的掉落。"), SREPanelStyle.MUTED);
+        r = activeId(r, "openGui", "打开自定义界面", data.openGui, v -> data.openGui = v);
+        r = intRow(r, activeLabel("healHealth", "恢复生命点"), data.healHealth, "0~40", v -> data.healHealth = v);
+        r = boolRow(r, activeLabel("extinguish", "自身灭火"), data.extinguish, v -> data.extinguish = v);
+        r = boolRow(r, activeLabel("refillAir", "补满氧气"), data.refillAir, v -> data.refillAir = v);
+        r = boolRow(r, activeLabel("resetFallDistance", "清零坠落距离"), data.resetFallDistance, v -> data.resetFallDistance = v);
+        r = activeTag(r, "removeTag", "移除标签", data.removeTag, v -> data.removeTag = v);
+        r = activeTag(r, "addTag", "添加标签", data.addTag, v -> data.addTag = v);
+        r = activeId(r, "removeEffect", "移除药水效果", data.removeEffect, v -> data.removeEffect = v);
+        r = effectList(r, activeLabel("useEffects", "施加自身效果"), data.useEffects);
+        r = activeId(r, "useFunction", "成功使用函数", data.useFunction, v -> data.useFunction = v);
+
+        r = section(r, activeLabel("targets", "玩家交互与蓄力目标"));
+        r = boolRow(r, activeLabel("enableSneakUse", "启用潜行右键"), data.enableSneakUse, v -> data.enableSneakUse = v);
+        r = boolRow(r, activeLabel("enableEntityInteract", "启用右键玩家"), data.enableEntityInteract, v -> data.enableEntityInteract = v);
+        r = activeTag(r, "requireTargetTag", "目标必需标签", data.requireTargetTag, v -> data.requireTargetTag = v);
+        r = activeTag(r, "forbidTargetTag", "目标禁止标签", data.forbidTargetTag, v -> data.forbidTargetTag = v);
+        r = note(r, activeLabel("targetTagHint", "设置任一目标条件后，无符合条件的目标则拒绝，不扣费、不算空放。"), SREPanelStyle.MUTED);
+        r = activeTag(r, "removeTargetTag", "移除目标标签", data.removeTargetTag, v -> data.removeTargetTag = v);
+        r = activeTag(r, "addTargetTag", "添加目标标签", data.addTargetTag, v -> data.addTargetTag = v);
+        r = effectList(r, activeLabel("targetEffects", "施加目标效果"), data.targetEffects);
+        r = activeId(r, "targetFunction", "每名目标的函数", data.targetFunction, v -> data.targetFunction = v);
+        r = activeId(r, "emptyFireFunction", "蓄力空放函数", data.emptyFireFunction, v -> data.emptyFireFunction = v);
+
+        r = section(r, activeLabel("feedback", "主动使用 · 文字反馈"));
+        Component hint = Component.literal("<player> / <item>");
+        r = textRow(r, activeLabel("useMessage", "成功提示"), data.useMessage, 256, hint, v -> data.useMessage = v);
+        r = textRow(r, activeLabel("denyMessage", "失败提示"), data.denyMessage, 256, hint, v -> data.denyMessage = v);
+        textRow(r, activeLabel("useTitle", "成功标题"), data.useTitle, 256, hint, v -> data.useTitle = v);
     }
 
     /**
@@ -663,7 +736,8 @@ public class CustomItemScreen extends CustomEditorScreen {
     private int effectList(int r, String labelKey, List<CustomItemData.EffectData> effects) {
         r = labelRow(r, labelKey);
         r = note(r, PREFIX + ".hint.effects", SREPanelStyle.MUTED);
-        if (effects.isEmpty()) {
+        boolean active = effects == data.useEffects || effects == data.targetEffects;
+        if (!active && effects.isEmpty()) {
             effects.add(new CustomItemData.EffectData());
         }
         for (int i = 0; i < effects.size(); i++) {
@@ -683,6 +757,7 @@ public class CustomItemScreen extends CustomEditorScreen {
                         requestRebuild();
                     }));
         }
+        if (active && effects.size() >= 16) return r;
         return cluster(r, null, fixedButton(Component.translatable(PREFIX + ".add_effect"), 160, () -> {
             effects.add(new CustomItemData.EffectData());
             requestRebuild();
@@ -826,56 +901,48 @@ public class CustomItemScreen extends CustomEditorScreen {
             showMessage(Component.translatable(PREFIX + ".error.empty_id"));
             return;
         }
-        data.sanitize();
-        CustomItemConfig config = CustomItemConfig.getInstance();
-        if (config.isIdTaken(data.id, originalId, data)) {
+        // 校验副本；失败时编辑框仍绑定原列表，可直接删改不合法的效果。
+        CustomItemData draft = data.copy();
+        String error = ActiveItemUse.registrationError(draft);
+        if (!error.isEmpty()) {
+            showMessage(Component.literal(error));
+            return;
+        }
+        if (draft.id.isBlank()) {
+            showMessage(Component.translatable(PREFIX + ".error.empty_id"));
+            return;
+        }
+        CustomItemConfig config = editorConfig(minecraft.getSingleplayerServer());
+        if (config.isIdTaken(draft.id, originalId, draft)) {
             showMessage(Component.translatable(PREFIX + ".error.duplicate_id", data.id));
             return;
         }
-        if (!originalId.isBlank()) {
-            config.removeItem(originalId);
-        }
-        config.removeItem(data.id);
-        config.addItem(data);
-        config.savePreferWorldPath(minecraft.getSingleplayerServer());
+        // 不提前更改客户端索引。单人走存档写入与联动重载，联机以服务端确认及回推为准。
+        CustomItemConfig pending = new CustomItemConfig();
+        pending.items.addAll(config.items);
+        if (!originalId.isBlank()) pending.removeItem(originalId);
+        pending.removeItem(draft.id);
+        pending.addItem(draft);
+        io.wifi.starrailexpress.client.network.ContentSyncClient.submitSave(
+                io.wifi.starrailexpress.synccontent.ContentChannel.CUSTOM_ITEM, pending.toJson(), (ok, msg) -> {
+                    if (!ok) {
+                        showMessage(Component.literal("[CustomItem] " + msg));
+                        return;
+                    }
+                    originalId = draft.id;
+                    showMessage(Component.translatable(PREFIX + ".saved", draft.id));
+                    if (minecraft.screen == this) onClose();
+                });
+    }
 
-        try {
-            config.saveToDefaultPath();
-            CustomItemLoader.reloadClient();
-            CustomItemRenderer.clearCache();
-            // 刚填的「模型地址」还没被烘焙过：自动重载一次资源（等价于 F3+T）把它烘焙上
-            io.wifi.starrailexpress.client.model.CustomItemModelPlugin.rebakeIfNeeded();
-        } catch (Exception ignored) {
-        }
-        var server = minecraft.getSingleplayerServer();
-        if (server != null) {
-            server.execute(() -> {
-                try {
-                    // 走重载命令的路径：除了重建物品索引与重新握手，还会连带重新注册引用这些物品的
-                    // 自定义职业（初始物品 / 任务奖励 / 商店条目）与修饰符
-                    CustomItemReloadCommand.reload(server);
-                } catch (Exception ignored) {
-                }
-            });
-        } else if (minecraft.getConnection() != null) {
-            io.wifi.starrailexpress.client.network.ContentSyncClient.submitSave(
-                    io.wifi.starrailexpress.synccontent.ContentChannel.CUSTOM_ITEM,
-                    config.toJson(),
-                    (ok, msg) -> {
-                        if (!ok) {
-                            showMessage(Component.literal("[CustomItem] " + msg));
-                        }
-                    });
-        }
-        originalId = data.id;
-        showMessage(Component.translatable(PREFIX + ".saved", data.id));
-        onClose();
+    /** 只读取当前世界或本次连接的同步副本，不能从其它存档挑选非空配置。 */
+    static CustomItemConfig editorConfig(net.minecraft.server.MinecraftServer server) {
+        return server == null ? CustomItemConfig.loadFromDefaultPath()
+                : CustomItemConfig.loadFromFile(server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT));
     }
 
     @Override
     protected void onOpenManage() {
-        CustomItemConfig config = CustomItemConfig.getInstance();
-        config.savePreferWorldPath(minecraft.getSingleplayerServer());
         minecraft.setScreen(new CustomItemManageScreen(() -> new CustomItemScreen()));
     }
 

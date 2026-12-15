@@ -171,7 +171,11 @@ public class SREEventRegister {
             io.wifi.starrailexpress.mapsystem.FastMapPaster.clearJobs();
             io.wifi.starrailexpress.mapsystem.MapPackageLoader.clearAll();
         });
+        ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
+            if (success) io.wifi.starrailexpress.customgui.CustomGuiManager.reload(server);
+        });
         ServerLifecycleEvents.SERVER_STOPPED.register((server) -> {
+            io.wifi.starrailexpress.customgui.CustomGuiManager.clear();
             org.agmas.noellesroles.game.train.TrainRuntime.onServerStopped();
             SRE.SERVER = null;
         });

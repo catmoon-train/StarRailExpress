@@ -9,6 +9,8 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -52,6 +54,36 @@ public final class DreamActor extends RemotePlayer {
         STARING,
         TIME_GLITCH
     }
+
+    /** 前三种为持续路线，其余动作演完一次后回到普通游走。 */
+    public enum WanderAction {
+        WALK(0), HEADLESS(0), RUN_THROUGH(0),
+        WAIT(78), LOOK_BACK(38), CHECK_WRIST(44), STRETCH(57), SHIVER(48), RUB_EYES(46),
+        INSPECT_FLOOR(54), WAVE(42), BOW(36), BECKON(46), SHAKE_HEAD(34), POINT(45),
+        YIELD(36), SMOKE_TOSS(56);
+
+        final int duration;
+
+        WanderAction(int duration) {
+            this.duration = duration;
+        }
+    }
+
+    private static final WanderAction[] IDLE_ACTIONS = {
+            WanderAction.WAIT, WanderAction.LOOK_BACK, WanderAction.CHECK_WRIST, WanderAction.STRETCH,
+            WanderAction.SHIVER, WanderAction.RUB_EYES, WanderAction.INSPECT_FLOOR, WanderAction.POINT
+    };
+    private static final WanderAction[] GREETINGS = {
+            WanderAction.WAVE, WanderAction.BOW, WanderAction.BECKON, WanderAction.SHAKE_HEAD
+    };
+
+    private WanderAction wanderAction = WanderAction.WALK;
+    private @Nullable DreamActor interactionPartner;
+    private int actionTicks;
+    private float actionYaw;
+    private int side;
+    private @Nullable Vec3 glimmer;
+    private int mistTicks;
 
     private final @Nullable UUID skinSourceUuid;
     private final PlayerSkin fallbackSkin;
@@ -229,6 +261,38 @@ public final class DreamActor extends RemotePlayer {
         this.pauseTicks = Math.max(0, ticks);
     }
 
+    private boolean ordinaryPassenger() {
+        return behavior == RoleBehavior.WANDER && flawKind == FlawKind.NONE && maxLifeTicks > 0
+                && !corpseState && !pendingRemoval;
+    }
+
+    public WanderAction getWanderAction() {
+        return ordinaryPassenger() ? wanderAction : WanderAction.WALK;
+    }
+
+    public void setWanderAction(WanderAction action) {
+        setWanderAction(action, null);
+    }
+
+    /** 互动默认看梦境镜头；传入同场乘客可编排对话。不会驱动对方，也不修改其状态。 */
+    public void setWanderAction(WanderAction action, @Nullable DreamActor partner) {
+        if (!ordinaryPassenger()) return;
+        wanderAction = action;
+        interactionPartner = partner;
+        actionTicks = 0;
+        actionYaw = getYRot();
+        side = (getId() & 1) == 0 ? 1 : -1;
+        glimmer = null;
+        mistTicks = 0;
+        glanceTicks = routeTicks = pauseTicks = 0;
+        targetYaw = actionYaw;
+        setSprinting(action == WanderAction.RUN_THROUGH);
+    }
+
+    float actionTime(float partialTick) {
+        return Math.max(0F, actionTicks - 1 + partialTick);
+    }
+
     public void configureMurderPair(DreamActor target, boolean useRevolver) {
         this.pairedTarget = target;
         this.useRevolver = useRevolver;
@@ -340,6 +404,7 @@ public final class DreamActor extends RemotePlayer {
 
         switch (this.behavior) {
             case WANDER -> {
+                if (ordinaryPassenger() && tickPassenger(dreamCameraPos)) return;
                 tickWander(dreamCameraPos, rng);
                 if (flawKind != FlawKind.TWISTED_NECK && flawKind != FlawKind.STARING) {
                     glanceAround(dreamCameraPos, rng);
@@ -439,6 +504,131 @@ public final class DreamActor extends RemotePlayer {
         setXRot(Mth.lerp(0.18F, getXRot(), pitch));
     }
 
+    /** 返回 false 时由原游走路线和视线接管。 */
+    private boolean tickPassenger(Vec3 camera) {
+        if (wanderAction.duration > 0 && actionTicks >= wanderAction.duration) {
+            setWanderAction(WanderAction.WALK);
+        }
+        if (wanderAction == WanderAction.WALK || wanderAction == WanderAction.HEADLESS) return false;
+        if (pauseTicks > 0) {
+            pauseTicks--;
+            applyPhysicsStep(0F);
+            return true;
+        }
+        actionTicks++;
+        float speed = 0F;
+        float offset = 0F;
+        float pitch = 0F;
+        float travelYaw = getYRot();
+        float blend = Mth.clamp(Math.min(actionTicks, wanderAction.duration - actionTicks) / 7F, 0F, 1F);
+        switch (wanderAction) {
+            case RUN_THROUGH -> {
+                // 沿导演给的朝向跑过，前路受阻就收步淡出，不掉头追人。
+                stepYawTowardTarget(12F);
+                travelYaw = getYRot();
+                if (horizontalCollision || !passable(travelYaw, 0.52D)) {
+                    fadeAway();
+                    strideSpeed = 0;
+                } else if (maxLifeTicks - ageTicks > 16) {
+                    speed = Mth.clamp(moveSpeed * 3.5F, 0.19F, 0.29F);
+                }
+                pitch = 7F;
+            }
+            case WAIT -> {
+                offset = 48F * Mth.sin(actionTicks * 0.092F) * blend;
+                pitch = -8F * blend;
+            }
+            case LOOK_BACK -> {
+                targetYaw = actionYaw + side * 42F * blend;
+                stepYawTowardTarget(8F);
+                offset = side * 66F * blend;
+                speed = moveSpeed * 0.55F;
+            }
+            case CHECK_WRIST -> { offset = 16F * blend; pitch = 36F * blend; }
+            case STRETCH -> pitch = -27F * blend;
+            case SHIVER -> pitch = (18F + 3F * Mth.sin(actionTicks * 1.5F)) * blend;
+            case RUB_EYES -> pitch = 12F * blend;
+            case INSPECT_FLOOR -> {
+                pitch = 63F * blend;
+                offset = 16F * Mth.sin(actionTicks * 0.15F) * blend;
+            }
+            case POINT -> offset = 32F * blend;
+            case WAVE, BOW, BECKON, SHAKE_HEAD, YIELD -> {
+                DreamActor partner = interactionPartner;
+                Vec3 eye = partner == null ? camera : partner.getEyePosition();
+                if ((partner != null && (partner == this || partner.level() != level()
+                        || partner.isPendingRemoval() || partner.isCorpseState())) || !canGreet(eye)) {
+                    setWanderAction(WanderAction.WALK);
+                    return false;
+                }
+                Vec3 to = eye.subtract(getEyePosition());
+                targetYaw = (float) Math.toDegrees(Math.atan2(to.z, to.x)) - 90F;
+                stepYawTowardTarget(13F);
+                offset = Mth.clamp(Mth.wrapDegrees(targetYaw - getYRot()), -55F, 55F);
+                pitch = (float) Mth.clamp(-Math.toDegrees(Math.atan2(to.y, to.horizontalDistance())), -22, 22);
+                if (wanderAction == WanderAction.BOW) pitch += 39F * Mth.sin(actionTicks * Mth.PI / wanderAction.duration);
+                if (wanderAction == WanderAction.SHAKE_HEAD) offset += 26F * Mth.sin(actionTicks * 0.48F) * blend;
+                if (wanderAction == WanderAction.YIELD) {
+                    if (actionTicks == 1 && !passable(actionYaw + side * 90F, 0.85D)) side = -side;
+                    travelYaw = actionYaw + side * 90F;
+                    if (actionTicks <= 13 && passable(travelYaw, 0.45D)) speed = 0.08F;
+                }
+            }
+            case SMOKE_TOSS -> {
+                tickMist();
+                pitch = actionTicks < 17 ? -10F : 22F * blend;
+            }
+        }
+        yHeadRot = Mth.rotLerp(0.32F, yHeadRotO, getYRot() + offset);
+        setXRot(Mth.lerp(0.3F, getXRot(), pitch));
+        applyPhysicsStep(speed, travelYaw);
+        return true;
+    }
+
+    private boolean canGreet(Vec3 eye) {
+        double distance = eye.distanceToSqr(getEyePosition());
+        return distance > 0.16D && distance < 49D && level().clip(new ClipContext(getEyePosition(), eye,
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS;
+    }
+
+    private boolean passable(float yaw, double distance) {
+        Vec3 ahead = Vec3.directionFromRotation(0F, yaw).scale(distance);
+        return DreamGround.clear(this, position().add(ahead)) && hasFloorAhead(ahead)
+                && level().noCollision(this, getBoundingBox().expandTowards(ahead));
+    }
+
+    // 只画一条逐段裁剪的幻光曲线；没有实体、物品使用、命中或世界写入。
+    private void tickMist() {
+        int frame = actionTicks - 16;
+        if (frame < 0) return;
+        ClientLevel world = (ClientLevel) level();
+        if (frame == 0) glimmer = getEyePosition().add(0, -0.24D, 0);
+        if (glimmer == null) return;
+        if (mistTicks == 0) {
+            double t = frame / 16D;
+            Vec3 forward = Vec3.directionFromRotation(0F, actionYaw);
+            Vec3 next = position().add(forward.scale(0.45D + 2.5D * t))
+                    .add(-forward.z * 0.28D, 1.38D + 2.8D * t * (1D - t) - 1.25D * t, forward.x * 0.28D);
+            if (!world.hasChunkAt(BlockPos.containing(next))) {
+                glimmer = null;
+                return;
+            }
+            HitResult hit = world.clip(new ClipContext(glimmer, next, ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, this));
+            if (hit.getType() == HitResult.Type.MISS) {
+                glimmer = next;
+                DreamParticles.add(world, ParticleTypes.END_ROD, next.x, next.y, next.z, 0, 0, 0);
+                if (frame < 16) return;
+            }
+        }
+        for (int i = 0; i < 3; i++) {
+            double a = mistTicks * 0.8D + i * 2.094D;
+            DreamParticles.add(world, ParticleTypes.CLOUD, glimmer.x, glimmer.y, glimmer.z,
+                    Math.cos(a) * 0.045D, 0.035D, Math.sin(a) * 0.045D);
+        }
+        if (++mistTicks >= 9) glimmer = null;
+    }
+
     private void tickWander(Vec3 camera, RandomSource rng) {
         if (this.flawKind == FlawKind.STARING) {
             this.targetYaw = (float) Math.toDegrees(Math.atan2(camera.z - getZ(), camera.x - getX())) - 90.0F;
@@ -461,8 +651,15 @@ public final class DreamActor extends RemotePlayer {
             return;
         }
         applyPhysicsStep(this.moveSpeed);
-        if (--this.routeTicks == 0 && rng.nextFloat() < 0.45F) {
-            this.pauseTicks = 18 + rng.nextInt(33);
+        if (--this.routeTicks == 0 && wanderAction != WanderAction.HEADLESS && rng.nextFloat() < 0.45F) {
+            if (!ordinaryPassenger()) {
+                this.pauseTicks = 18 + rng.nextInt(33);
+            } else if (canGreet(camera) && rng.nextBoolean()) {
+                setWanderAction(camera.distanceToSqr(getEyePosition()) < 4D ? WanderAction.YIELD
+                        : GREETINGS[rng.nextInt(GREETINGS.length)]);
+            } else {
+                setWanderAction(IDLE_ACTIONS[rng.nextInt(IDLE_ACTIONS.length)]);
+            }
         }
     }
 
@@ -589,15 +786,21 @@ public final class DreamActor extends RemotePlayer {
     }
 
     private void applyPhysicsStep(float speed) {
+        applyPhysicsStep(speed, getYRot());
+    }
+
+    private void applyPhysicsStep(float speed, float travelYaw) {
         if (behavior == RoleBehavior.WANDER || behavior == RoleBehavior.MESSENGER) {
             float pace = 1F + 0.045F * Mth.sin((getId() + ageTicks) * 0.19F);
             speed = Mth.lerp(speed > strideSpeed ? 0.25F : 0.42F, strideSpeed, speed * pace);
             if (speed < 0.002F) speed = 0F;
         }
-        Vec3 direction = Vec3.directionFromRotation(0.0F, getYRot());
-        if (speed > 0.0F && (!hasFloorAhead(direction.scale(speed)) || !hasFloorAhead(direction.scale(0.45D)))) {
+        Vec3 direction = Vec3.directionFromRotation(0.0F, travelYaw);
+        if (speed > 0.0F && (!hasFloorAhead(direction.scale(speed)) || !hasFloorAhead(direction.scale(0.45D))
+                || (ordinaryPassenger() && !DreamGround.clear(this, position().add(direction.scale(speed)))))) {
             speed = 0.0F;
             this.routeTicks = 0;
+            if (ordinaryPassenger() && wanderAction == WanderAction.RUN_THROUGH) fadeAway();
         }
         double vy = (this.getDeltaMovement().y - 0.08D) * 0.98D;
         this.move(MoverType.SELF, new Vec3(direction.x * speed, vy, direction.z * speed));
@@ -623,6 +826,11 @@ public final class DreamActor extends RemotePlayer {
     public PlayerSkin getSkin() {
         PlayerInfo info = skinSource();
         return info != null && info.getSkin() != null ? info.getSkin() : this.fallbackSkin;
+    }
+
+    @Override
+    public boolean isSpectator() {
+        return false;
     }
 
     @Override

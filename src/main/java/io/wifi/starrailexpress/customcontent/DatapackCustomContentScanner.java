@@ -1,6 +1,7 @@
 package io.wifi.starrailexpress.customcontent;
 
 import com.google.gson.*;
+import io.wifi.starrailexpress.customgui.GuiDefinition;
 import io.wifi.starrailexpress.customitem.CustomItemConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -54,7 +55,34 @@ public final class DatapackCustomContentScanner {
         return mergeRoles(datapacksRoot, enabledFilePacks, worldCfg);
     }
 
-    /** 检查数据包下是否有任何 SRE 自定义职业或物品文件。 */
+    /** 只加载明确启用的数据包，按原版优先级覆盖同名界面。 */
+    public static Map<String, GuiDefinition> loadGuis(MinecraftServer server) {
+        var enabled = new LinkedHashSet<String>();
+        for (String id : server.getPackRepository().getSelectedIds()) {
+            if (id.startsWith("file/")) enabled.add(id.substring(5));
+        }
+        return scanGuis(server.getWorldPath(LevelResource.DATAPACK_DIR), enabled);
+    }
+
+    static Map<String, GuiDefinition> scanGuis(Path root, Set<String> enabled) {
+        var result = new LinkedHashMap<String, GuiDefinition>();
+        List<String> priority = List.copyOf(enabled);
+        var files = scanDatapackJsonFiles(root, enabled, "sre_guis");
+        files.sort(Comparator.comparingInt(f -> priority.indexOf(f.packName)));
+        for (ScannedJson file : files) {
+            String prefix = "data/" + file.namespace + "/sre_guis/";
+            String id = file.namespace + ":" + file.relPath.substring(prefix.length(), file.relPath.length() - 5);
+            try {
+                if (!GuiDefinition.validId(id)) throw new IllegalArgumentException(id);
+                result.put(id, GuiDefinition.parse(file.element));
+            } catch (RuntimeException e) {
+                LOGGER.warn("[SRE GUI] {}: {}", file.sourceTag(), e.getMessage());
+            }
+        }
+        return result;
+    }
+
+    /** 检查数据包下是否有任何 SRE 自定义内容。 */
     public static boolean hasAnyDatapackContent(MinecraftServer server) {
         if (server == null) {
             return false;
@@ -65,7 +93,8 @@ public final class DatapackCustomContentScanner {
         }
         Set<String> enabled = resolveEnabledPackNames(server);
         return !scanDatapackJsonFiles(datapacksRoot, enabled, "sre_roles").isEmpty()
-                || !scanDatapackJsonFiles(datapacksRoot, enabled, "sre_items").isEmpty();
+                || !scanDatapackJsonFiles(datapacksRoot, enabled, "sre_items").isEmpty()
+                || !scanDatapackJsonFiles(datapacksRoot, enabled, "sre_guis").isEmpty();
     }
 
     static CustomItemConfig mergeItems(Path datapacksRoot, Set<String> enabledPackNames, CustomItemConfig worldCfg) {

@@ -72,7 +72,7 @@ public class MapVotingManager {
             SRE.LOGGER.warn("Voting start failed: role pool vote is already running!");
             return;
         }
-        if (SREConfig.instance().enableRolePoolVote
+        if (io.wifi.starrailexpress.unlock.RoleJourney.shouldVote()
                 && RolePoolVote.start(RolePoolVote.DURATION_SECONDS,
                         () -> beginMapVoting(votingTimeSeconds))) {
             return;

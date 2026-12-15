@@ -40,6 +40,7 @@ import io.wifi.starrailexpress.custommodifier.CustomModifierScreen;
 import io.wifi.starrailexpress.customrole.CustomRoleManageScreen;
 import io.wifi.starrailexpress.customrole.CustomRoleScreen;
 import io.wifi.starrailexpress.training.TrainingGameMode;
+import io.wifi.starrailexpress.unlock.RoleJourneyClient;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
@@ -56,6 +57,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.Supplier;
 
 /**
@@ -256,30 +258,16 @@ public final class ManageCatalog {
                 () -> RoleManageConfigUI.forcedNeutralCount, () -> RoleManageConfigUI.autoNeutralCount));
 
         out.add(label("screen.game_manage.section.role_switch", SRETheme.GOLD));
-        out.add(new ManageEntry.Command(tr("screen.game_manage.row.enable_all"), "setEnabledRole enableAll"));
-        out.add(new ManageEntry.Command(tr("screen.game_manage.row.disable_all"), "setEnabledRole disableAll"));
+        Set<String> locked = RoleJourneyClient.state().locked();
+        // 全量指令没有排除职业的参数，存在锁定项时只允许逐项编辑。
+        if (locked.isEmpty()) {
+            out.add(new ManageEntry.Command(tr("screen.game_manage.row.enable_all"), "setEnabledRole enableAll"));
+            out.add(new ManageEntry.Command(tr("screen.game_manage.row.disable_all"), "setEnabledRole disableAll"));
+        }
         out.add(new ManageEntry.Command(tr("screen.game_manage.row.resync"), "manageRolesUI silent"));
 
         out.add(label("screen.game_manage.section.role_list", SRETheme.GOLD));
-        List<SRERole> roles = sortedRoles();
-        for (RoleTeam team : ROLE_TEAM_ORDER) {
-            List<SRERole> group = roles.stream().filter(team::matches).toList();
-            if (group.isEmpty()) {
-                continue;
-            }
-            out.add(new ManageEntry.Label(Component.translatable(team.displayKey()), team.color()));
-            for (SRERole role : group) {
-                out.add(roleToggle(role, ctx));
-            }
-        }
-        List<SRERole> rest = roles.stream().filter(role -> ROLE_TEAM_ORDER.stream().noneMatch(t -> t.matches(role)))
-                .toList();
-        if (!rest.isEmpty()) {
-            out.add(new ManageEntry.Label(Component.translatable("display.type.role"), SRETheme.GOLD_DIM));
-            for (SRERole role : rest) {
-                out.add(roleToggle(role, ctx));
-            }
-        }
+        addRoleRows(out, ctx, locked, false);
 
         out.add(label("screen.game_manage.section.role_entry", SRETheme.GOLD_DIM));
         out.add(new ManageEntry.Nav(tr("screen.game_manage.nav.roster_edit"), RoleRosterEditScreen::new));
@@ -303,28 +291,48 @@ public final class ManageCatalog {
                     RoleManageConfigUI.useCustomRoleWeights = enabled;
                     ctx.command("toggleCustomRoleWeights " + enabled);
                 }));
-        out.add(new ManageEntry.Command(tr("screen.game_manage.row.reset_all_weights"), "setRoleWeight resetAll"));
+        Set<String> locked = RoleJourneyClient.state().locked();
+        if (locked.isEmpty()) {
+            out.add(new ManageEntry.Command(tr("screen.game_manage.row.reset_all_weights"), "setRoleWeight resetAll"));
+        }
         out.add(new ManageEntry.Command(tr("screen.game_manage.row.resync"), "manageRolesUI silent"));
 
-        List<SRERole> roles = sortedRoles();
+        addRoleRows(out, ctx, locked, true);
+    }
+
+    /** 先按原阵营顺序排列可编辑的职业；未解锁项统一放在末尾，也不计入阵营权重。 */
+    private static void addRoleRows(List<ManageEntry> out, Context ctx, Set<String> locked, boolean weights) {
+        List<SRERole> sorted = sortedRoles();
+        List<SRERole> roles = sorted.stream().filter(r -> !locked.contains(r.identifier().toString())).toList();
         for (RoleTeam team : ROLE_TEAM_ORDER) {
             List<SRERole> group = roles.stream().filter(team::matches).toList();
             if (group.isEmpty()) {
                 continue;
             }
-            Supplier<Float> totalWeight = groupTotalWeight(group);
+            Supplier<Float> totalWeight = weights ? groupTotalWeight(group) : null;
             out.add(new ManageEntry.Label(Component.translatable(team.displayKey()), team.color()));
             for (SRERole role : group) {
-                out.add(roleWeightEntry(role, totalWeight, ctx));
+                out.add(weights ? roleWeightEntry(role, totalWeight, ctx) : roleToggle(role, ctx));
             }
         }
         List<SRERole> rest = roles.stream().filter(role -> ROLE_TEAM_ORDER.stream().noneMatch(t -> t.matches(role)))
                 .toList();
         if (!rest.isEmpty()) {
-            Supplier<Float> totalWeight = groupTotalWeight(rest);
+            Supplier<Float> totalWeight = weights ? groupTotalWeight(rest) : null;
             out.add(new ManageEntry.Label(Component.translatable("display.type.role"), SRETheme.GOLD_DIM));
             for (SRERole role : rest) {
-                out.add(roleWeightEntry(role, totalWeight, ctx));
+                out.add(weights ? roleWeightEntry(role, totalWeight, ctx) : roleToggle(role, ctx));
+            }
+        }
+        boolean first = true;
+        for (SRERole role : sorted) {
+            String id = role.identifier().toString();
+            if (locked.contains(id)) {
+                if (first) {
+                    out.add(label("screen.game_manage.role_locked", SRETheme.RED));
+                    first = false;
+                }
+                out.add(new ManageEntry.LockedRole(RoleUtils.getRoleName(role), id));
             }
         }
     }

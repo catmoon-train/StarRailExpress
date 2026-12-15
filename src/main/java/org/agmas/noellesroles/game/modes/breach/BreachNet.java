@@ -1,0 +1,75 @@
+package org.agmas.noellesroles.game.modes.breach;
+
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.Noellesroles;
+
+import java.util.List;
+import static org.agmas.noellesroles.game.modes.breach.SkillStock.Skill.*;
+
+public final class BreachNet {
+    public static final int MAX_HP = 100;
+    public enum Action { FIRE, RELOAD, AIM, INTERACT, BUY, SELECT, SKILL, DROP, LOCK, BUY_SKILL }
+    public enum Phase { BUY, LIVE, ARMED, END, DRAFT }
+    public enum Role {
+        ENTRY, FOLLOW, INTEL, SENTINEL, SMOKE;
+        public final String key = "breach.role." + name().toLowerCase(java.util.Locale.ROOT);
+    }
+    public enum Agent {
+        JETSTREAM(0xff5eeded, Role.ENTRY, DASH, UPDRAFT, TAILWIND),
+        ECHO(0xff79adff, Role.INTEL, SCAN, SONAR, JAM),
+        FROST(0xffb0eaff, Role.FOLLOW, FREEZE, SHELL, CHILL),
+        BLOOM(0xff73edac, Role.FOLLOW, HEAL, SEED, CLEANSE),
+        VOLT(0xffffd14f, Role.ENTRY, SPRINT, SLIDE, ARC),
+        MIRAGE(0xffbd8bff, Role.SMOKE, DOME, FADE, ECLIPSE),
+        ANCHOR(0xffff9869, Role.SENTINEL, PLATE, FORTIFY, REPEL),
+        PULSE(0xff90a3ff, Role.INTEL, SILENCE, PING, RESET),
+        LATTICE(0xffff85b6, Role.SENTINEL, TRAP, SNARE, THREAD),
+        VORTEX(0xffda98ff, Role.SMOKE, CURTAIN, PULL, ORBIT);
+
+        public final int color;
+        public final Role role;
+        public final List<SkillStock.Skill> skills;
+        Agent(int color, Role role, SkillStock.Skill main, SkillStock.Skill first, SkillStock.Skill second) {
+            this.role = role;
+            this.color = color;
+            this.skills = List.of(main, first, second);
+        }
+
+        /** 每列同一定位，保持网络枚举序号不变。 */
+        public static final List<Agent> DRAFT = List.of(JETSTREAM, FROST, ECHO, ANCHOR, MIRAGE,
+                VOLT, BLOOM, PULSE, LATTICE, VORTEX);
+    }
+    public record Input(Action action, int value) implements CustomPacketPayload {
+        public static final Type<Input> ID = new Type<>(Noellesroles.id("breach_input"));
+        static final StreamCodec<FriendlyByteBuf, Input> CODEC = StreamCodec.of(
+                (b, p) -> { b.writeEnum(p.action); b.writeInt(p.value); },
+                b -> new Input(b.readEnum(Action.class), b.readInt()));
+        @Override public Type<Input> type() { return ID; }
+    }
+
+    public record Update(String event, CompoundTag data) implements CustomPacketPayload {
+        public static final Type<Update> ID = new Type<>(Noellesroles.id("breach_update"));
+        static final StreamCodec<FriendlyByteBuf, Update> CODEC = StreamCodec.of(
+                (b, p) -> { b.writeUtf(p.event); b.writeNbt(p.data); },
+                b -> new Update(b.readUtf(), b.readNbt()));
+        @Override public Type<Update> type() { return ID; }
+    }
+
+    static void send(ServerPlayer player, String event, CompoundTag data) {
+        ServerPlayNetworking.send(player, new Update(event, data));
+    }
+    static void register() {
+        PayloadTypeRegistry.playC2S().register(Input.ID, Input.CODEC);
+        PayloadTypeRegistry.playS2C().register(Update.ID, Update.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Input.ID, (input, ctx) -> {
+            var match = BreachMode.active(ctx.player().serverLevel());
+            if (match != null) match.handle(ctx.player(), input);
+        });
+    }
+}

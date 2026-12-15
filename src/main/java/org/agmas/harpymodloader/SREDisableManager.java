@@ -53,6 +53,8 @@ public class SREDisableManager {
     }
 
     public static boolean isRoleDisabled(SRERole role) {
+        if (role != null && io.wifi.starrailexpress.unlock.RoleJourney.locked(role.identifier().toString()))
+            return true;
         if (role != null && testRolesTemporarilyEnabled && TestRoleHelper.isTestRole(role))
             return false;
         if (role == null)
@@ -189,6 +191,8 @@ public class SREDisableManager {
     }
 
     public static boolean isRoleConfigDisabled(SRERole role) {
+        if (role != null && io.wifi.starrailexpress.unlock.RoleJourney.locked(role.identifier().toString()))
+            return true;
         if (FabricLoader.getInstance().getEnvironmentType().equals(EnvType.CLIENT)) {
             if (!RoleManageConfigUI.RoleEnableStatus.isEmpty()) {
                 if (!RoleManageConfigUI.RoleEnableStatus.getOrDefault(role.identifier().toString(), true))

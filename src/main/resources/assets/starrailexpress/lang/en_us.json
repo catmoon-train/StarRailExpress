@@ -152,6 +152,7 @@
   "training.sre.ui.team.innocent": "Innocent",
   "training.sre.ui.team.sheriff": "Sheriff",
   "training.sre.ui.team.neutral": "Neutral",
+  "training.sre.ui.team.custom": "Custom",
   "training.sre.ui.ai_hint": "Real Carpet fake players retain role passives and normal damage rules. Basic combat covers movement, pursuit and standard knife/gun attacks, not intelligent use of role active skills.",
   "training.sre.ui.batch": "Group setup",
   "training.sre.ui.enemy_count": "Enemy count",

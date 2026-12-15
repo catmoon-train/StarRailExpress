@@ -37,17 +37,17 @@ public abstract class BioGunThirdPersonMixin<T extends LivingEntity> {
         BioGunClientAnimState.SampledAnim anim = BioGunClientAnimState.sample(entity.getUUID());
         int sign = armSide == HumanoidArm.RIGHT ? 1 : -1;
 
-        float recoilUp = anim.recoil * (spec == BiohazardGunSpec.HEAVY_RIFLE ? 0.24F : 0.14F);
+        float recoilUp = anim.recoil * (spec.hasScopeOverlay() ? 0.24F : spec.isSidearm() ? 0.19F : 0.13F);
         float reloadDrop = anim.reloading ? 0.35F * (float) Math.sin(anim.reloadProgress * Math.PI) : 0.0F;
 
-        mainArm.xRot = -1.42F + this.head.xRot * 0.85F - recoilUp + reloadDrop;
+        mainArm.xRot = (spec.isSidearm() ? -1.48F : -1.43F) + this.head.xRot * 0.85F - recoilUp + reloadDrop;
         mainArm.yRot = -0.19F * sign + this.head.yRot * 0.85F;
-        mainArm.zRot = 0.0F;
+        mainArm.zRot = -reloadDrop * (spec.hasRevolvingCylinder() ? 1.1F : 0.55F) * sign;
 
         if (spec.isTwoHandedGrip() && entity.getMainArm() == armSide && entity.getOffhandItem().isEmpty()) {
             // 长枪双手持握：副手前托护木，换弹时回落至弹匣位置
             offArm.xRot = mainArm.xRot + 0.09F + reloadDrop * 0.28F;
-            offArm.yRot = (0.65F + reloadDrop * 0.32F) * sign + this.head.yRot * 0.85F;
+            offArm.yRot = ((spec.isSidearm() ? 0.83F : 0.64F) + reloadDrop * 0.32F) * sign + this.head.yRot * 0.85F;
             offArm.zRot = -0.06F * sign;
         }
     }

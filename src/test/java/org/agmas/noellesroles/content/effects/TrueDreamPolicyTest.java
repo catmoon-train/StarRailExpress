@@ -147,13 +147,18 @@ class TrueDreamPolicyTest {
 
         Path mixinsPath = Path.of("src/main/resources/noellesroles.mixins.json");
         JsonObject mixinsJson = GSON.fromJson(Files.readString(mixinsPath, StandardCharsets.UTF_8), JsonObject.class);
-        verifyMixinsExist(mixinsJson.getAsJsonArray("mixins"), List.of("effects.TrueDreamPoseMixin", "effects.DreamDeathCameraMixin"));
+        verifyMixinsExist(mixinsJson.getAsJsonArray("mixins"), List.of("effects.TrueDreamPoseMixin",
+                "effects.DreamDeathCameraMixin", "effects.TrueDreamChunkMapMixin"));
         verifyMixinsExist(mixinsJson.getAsJsonArray("client"), List.of(
                 "client.general.TrueDreamInputMixin",
                 "client.general.TrueDreamTurnMixin",
                 "client.general.TrueDreamCameraMixin",
                 "client.general.TrueDreamBodyMixin",
                 "client.general.TrueDreamHandMixin",
+                "client.general.DreamSpectatorArmMixin",
+                "client.general.DreamArmModelMixin",
+                "client.general.DreamChatMixin",
+                "client.general.DreamParticleMixin",
                 "client.general.TrueDreamChannelMixin",
                 "client.general.TrueDreamTalkBubblesMixin",
                 "client.general.TrueDreamLivingRenderMixin",

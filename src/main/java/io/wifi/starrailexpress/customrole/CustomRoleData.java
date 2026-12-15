@@ -460,6 +460,21 @@ public class CustomRoleData {
     @SerializedName("abilityGrantTimedArmorSeconds")
     public int abilityGrantTimedArmorSeconds = 0;
 
+    @SerializedName("abilityOpenGui")
+    public String abilityOpenGui = "";
+    @SerializedName("abilityConditions")
+    public Conditions abilityConditions = new Conditions();
+    @SerializedName("abilityRewards")
+    public Rewards abilityRewards = new Rewards();
+    @SerializedName("abilityCostTokens")
+    public int abilityCostTokens;
+    @SerializedName("abilityCostItem")
+    public String abilityCostItem = "";
+    @SerializedName("abilityCostItemCount")
+    public int abilityCostItemCount = 1;
+    @SerializedName("eventModules")
+    public List<EventModuleData> eventModules = new ArrayList<>();
+
     // ============ 数据包 .mcfunction 直接绑定（支持 1.21.1 $ 宏变量） ============
     @SerializedName("onStartFunction")
     public String onStartFunction = "";
@@ -1077,6 +1092,137 @@ public class CustomRoleData {
 
         @SerializedName("grantTimedArmorSeconds")
         public int grantTimedArmorSeconds = 0;
+
+        @SerializedName("openGui")
+        public String openGui = "";
+        @SerializedName("conditions")
+        public Conditions conditions = new Conditions();
+        @SerializedName("rewards")
+        public Rewards rewards = new Rewards();
+        @SerializedName("costTokens")
+        public int costTokens;
+        @SerializedName("costItem")
+        public String costItem = "";
+        @SerializedName("costItemCount")
+        public int costItemCount = 1;
+    }
+
+    public enum Trigger {
+        START, TICK, TASK_FINISH, KILL, DEATH, DEATH_PREVENTED, SHIELD_BROKEN,
+        PSYCHO_START, PSYCHO_OVER, RIGHT_CLICK, LEFT_CLICK, SKILL_CAST, ITEM_USE
+    }
+
+    public static class EventModuleData {
+        public String name = "";
+        public String event = Trigger.TASK_FINISH.name();
+        public int intervalTicks = 20;
+        public int every = 1;
+        public int chance = 10000;
+        public int cooldownTicks;
+        public int maxTriggers = -1;
+        public Conditions conditions = new Conditions();
+        public Rewards rewards = new Rewards();
+        public List<String> commands = new ArrayList<>();
+        public String functionId = "";
+
+        boolean active() {
+            return maxTriggers != 0 && chance > 0 && (rewards.hasAction() || !commands.isEmpty() || !functionId.isEmpty());
+        }
+
+        void sanitize() {
+            name = nonNull(name);
+            event = nonNull(event).toUpperCase(java.util.Locale.ROOT);
+            functionId = nonNull(functionId);
+            commands = commands == null ? new ArrayList<>() : new ArrayList<>(commands);
+            commands.removeIf(s -> s == null || s.isBlank());
+            intervalTicks = Math.clamp(intervalTicks, 1, 72000);
+            every = Math.clamp(every, 1, 10000);
+            chance = Math.clamp(chance, 0, 10000);
+            cooldownTicks = Math.clamp(cooldownTicks, 0, 72000);
+            maxTriggers = Math.clamp(maxTriggers, -1, 10000);
+            conditions = Conditions.clean(conditions);
+            rewards = Rewards.clean(rewards);
+        }
+    }
+
+    /** 技能与事件共用；阈值 -1 表示不限制。 */
+    public static class Conditions {
+        public int minCoins = -1, minTokens = -1;
+        public float minMood = -1, maxMood = -1;
+        public int minArmor = -1, maxVirtualHealth = -1;
+        public boolean requireSneak, requireSprint, requireGround, requireWater, requirePsycho;
+        public String heldItem = "", effectId = "";
+        public String usedItemId = "", requireTag = "", forbidTag = "";
+        public int nearbyRadius = 6, minNearby = -1, maxNearby = -1;
+        public String targetRole = "";
+        public boolean requireSight;
+        public String task = "", skill = "";
+
+        static Conditions clean(Conditions c) {
+            if (c == null) return new Conditions();
+            c.minCoins = Math.clamp(c.minCoins, -1, 1000000);
+            c.minTokens = Math.clamp(c.minTokens, -1, 1000000);
+            c.minMood = moodLimit(c.minMood);
+            c.maxMood = moodLimit(c.maxMood);
+            c.minArmor = Math.clamp(c.minArmor, -1, 1000);
+            c.maxVirtualHealth = Math.clamp(c.maxVirtualHealth, -1, 1000);
+            c.nearbyRadius = Math.clamp(c.nearbyRadius, 1, 64);
+            c.minNearby = Math.clamp(c.minNearby, -1, 1000);
+            c.maxNearby = Math.clamp(c.maxNearby, -1, 1000);
+            c.heldItem = nonNull(c.heldItem);
+            c.usedItemId = nonNull(c.usedItemId);
+            c.requireTag = nonNull(c.requireTag);
+            c.forbidTag = nonNull(c.forbidTag);
+            c.effectId = nonNull(c.effectId);
+            c.targetRole = nonNull(c.targetRole);
+            c.task = nonNull(c.task);
+            c.skill = nonNull(c.skill);
+            return c;
+        }
+
+        private static float moodLimit(float value) {
+            return Float.isFinite(value) && value >= 0 ? Math.min(value, 100) : -1;
+        }
+    }
+
+    public static class Rewards {
+        public boolean toTarget;
+        public int coins, tokens, virtualHealth, armor, timedArmor, timedArmorSeconds, reduceCooldownSeconds;
+        public float mood;
+        public String itemId = "", effectId = "", removeEffectId = "", message = "";
+        public String addTag = "", removeTag = "";
+        public int itemCount = 1, effectSeconds = 10, amplifier;
+        public boolean extinguish;
+
+        boolean hasAction() {
+            return coins > 0 || tokens > 0 || virtualHealth > 0 || mood > 0 || armor > 0 || extinguish
+                    || (timedArmor > 0 && timedArmorSeconds > 0) || reduceCooldownSeconds > 0
+                    || !nonNull(itemId).isEmpty() || !nonNull(effectId).isEmpty()
+                    || !nonNull(addTag).isEmpty() || !nonNull(removeTag).isEmpty()
+                    || !nonNull(removeEffectId).isEmpty() || !nonNull(message).isEmpty();
+        }
+
+        static Rewards clean(Rewards r) {
+            if (r == null) return new Rewards();
+            r.coins = Math.clamp(r.coins, 0, 1000000);
+            r.tokens = Math.clamp(r.tokens, 0, 1000000);
+            r.virtualHealth = Math.clamp(r.virtualHealth, 0, 200);
+            r.mood = Float.isFinite(r.mood) ? Math.clamp(r.mood, 0f, 100f) : 0;
+            r.armor = Math.clamp(r.armor, 0, 20);
+            r.timedArmor = Math.clamp(r.timedArmor, 0, 20);
+            r.timedArmorSeconds = Math.clamp(r.timedArmorSeconds, 0, 3600);
+            r.reduceCooldownSeconds = Math.clamp(r.reduceCooldownSeconds, 0, 3600);
+            r.itemCount = Math.clamp(r.itemCount, 1, 64);
+            r.effectSeconds = Math.clamp(r.effectSeconds, 1, 3600);
+            r.amplifier = Math.clamp(r.amplifier, 0, 255);
+            r.itemId = nonNull(r.itemId);
+            r.effectId = nonNull(r.effectId);
+            r.removeEffectId = nonNull(r.removeEffectId);
+            r.addTag = nonNull(r.addTag);
+            r.removeTag = nonNull(r.removeTag);
+            r.message = nonNull(r.message);
+            return r;
+        }
     }
 
     /**
@@ -1101,8 +1247,9 @@ public class CustomRoleData {
 
     private static boolean hasSkillAction(SkillData sd) {
         if (sd == null) return false;
-        return (sd.commands != null && !sd.commands.isEmpty())
-                || (sd.delayedCommands != null && !sd.delayedCommands.isEmpty())
+        return !nonNull(sd.openGui).isEmpty() || (sd.rewards != null && sd.rewards.hasAction())
+                || (sd.commands != null && sd.commands.stream().anyMatch(s -> s != null && !s.isBlank()))
+                || (sd.delayedCommands != null && sd.delayedCommands.stream().anyMatch(s -> s != null && !s.isBlank()))
                 || (sd.functionId != null && !sd.functionId.isBlank())
                 || (sd.delayedFunctionId != null && !sd.delayedFunctionId.isBlank())
                 || sd.grantTimedArmorLayers > 0;
@@ -1115,7 +1262,7 @@ public class CustomRoleData {
      */
     public List<SkillData> getEffectiveSkills() {
         List<SkillData> result = new ArrayList<>();
-        if (enableSkillSwitch && !skillModules.isEmpty()) {
+        if (enableSkillSwitch && skillModules != null && !skillModules.isEmpty()) {
             for (SkillData sd : skillModules) {
                 if (!hasSkillAction(sd)) continue;
                 result.add(sd);
@@ -1145,6 +1292,12 @@ public class CustomRoleData {
             sd.castParticleCount = abilityCastParticleCount;
             sd.grantTimedArmorLayers = abilityGrantTimedArmorLayers;
             sd.grantTimedArmorSeconds = abilityGrantTimedArmorSeconds;
+            sd.openGui = abilityOpenGui;
+            sd.conditions = abilityConditions;
+            sd.rewards = abilityRewards;
+            sd.costTokens = abilityCostTokens;
+            sd.costItem = abilityCostItem;
+            sd.costItemCount = abilityCostItemCount;
             if (hasSkillAction(sd)) {
                 result.add(sd);
             }
@@ -1237,8 +1390,24 @@ public class CustomRoleData {
         abilityToggleOffFunctionId = nonNull(abilityToggleOffFunctionId);
         abilityCastParticle = nonNull(abilityCastParticle);
         abilityCastSound = nonNull(abilityCastSound);
+        abilityOpenGui = nonNull(abilityOpenGui);
+        abilityConditions = Conditions.clean(abilityConditions);
+        abilityRewards = Rewards.clean(abilityRewards);
+        abilityCostTokens = Math.clamp(abilityCostTokens, 0, 1000000);
+        abilityCostItem = nonNull(abilityCostItem);
+        abilityCostItemCount = Math.clamp(abilityCostItemCount, 1, 64);
+        eventModules = eventModules == null ? new ArrayList<>() : new ArrayList<>(eventModules);
+        eventModules.removeIf(java.util.Objects::isNull);
+        eventModules.forEach(EventModuleData::sanitize);
+        skillModules = new ArrayList<>(skillModules);
+        skillModules.removeIf(java.util.Objects::isNull);
         for (SkillData sd : skillModules) {
-            if (sd == null) continue;
+            sd.openGui = nonNull(sd.openGui);
+            sd.conditions = Conditions.clean(sd.conditions);
+            sd.rewards = Rewards.clean(sd.rewards);
+            sd.costTokens = Math.clamp(sd.costTokens, 0, 1000000);
+            sd.costItem = nonNull(sd.costItem);
+            sd.costItemCount = Math.clamp(sd.costItemCount, 1, 64);
             sd.name = sd.name == null ? "" : sd.name;
             sd.commands = sd.commands == null ? new ArrayList<>() : sd.commands;
             sd.delayedCommands = sd.delayedCommands == null ? new ArrayList<>() : sd.delayedCommands;

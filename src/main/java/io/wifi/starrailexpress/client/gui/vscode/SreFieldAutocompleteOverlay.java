@@ -43,6 +43,7 @@ public final class SreFieldAutocompleteOverlay {
         PARTICLE_ID,
         DEATH_REASON,
         FUNCTION_ID,
+        GUI_ID,
         RESOURCE
     }
 
@@ -146,6 +147,11 @@ public final class SreFieldAutocompleteOverlay {
                     }
                 }
             }
+            case GUI_ID -> {
+                for (String gui : workspaceIds("list_guis")) {
+                    if (gui.contains(typed) && seen.add(gui)) out.add(new Candidate(gui, gui, "[GUI]", wordStart, col));
+                }
+            }
             case FUNCTION_ID -> {
                 for (String fn : getExternalWorkspaceFunctions()) {
                     if (fn.toLowerCase(Locale.ROOT).contains(typed) && seen.add(fn)) {
@@ -230,8 +236,12 @@ public final class SreFieldAutocompleteOverlay {
 
     @SuppressWarnings("unchecked")
     private static List<String> getExternalWorkspaceFunctions() {
+        return workspaceIds("list_functions");
+    }
+
+    private static List<String> workspaceIds(String key) {
         try {
-            Object raw = FabricLoader.getInstance().getObjectShare().get("function_editer:list_functions");
+            Object raw = FabricLoader.getInstance().getObjectShare().get("function_editer:" + key);
             if (raw instanceof Supplier<?> sup) {
                 Object val = sup.get();
                 if (val instanceof List<?> list) {

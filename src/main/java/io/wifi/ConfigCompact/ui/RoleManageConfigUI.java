@@ -17,9 +17,11 @@ package io.wifi.ConfigCompact.ui;
 
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
+import io.wifi.starrailexpress.unlock.RoleJourneyClient;
 import me.shedaniel.clothconfig2.api.ConfigBuilder;
 import me.shedaniel.clothconfig2.api.ConfigCategory;
 import me.shedaniel.clothconfig2.api.ConfigEntryBuilder;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -31,7 +33,9 @@ import org.agmas.noellesroles.utils.RoleUtils;
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map.Entry;
+import java.util.Set;
 
 public class RoleManageConfigUI {
 
@@ -234,20 +238,37 @@ public class RoleManageConfigUI {
             }
         }
         ArrayList<Entry<String, Boolean>> entrySets = new ArrayList<>(RoleEnableStatus.entrySet());
-        sortRoles(entrySets);
+        Set<String> lockedAtOpen = Set.copyOf(RoleJourneyClient.state().locked());
+        var changedRoles = new HashMap<String, Boolean>();
+        sortRoles(entrySets, lockedAtOpen);
         for (var info : entrySets) {
             var roleId = info.getKey();
+            Component label = Component.translatable("option.starrailexpress.role_enable_option",
+                    RoleUtils.getTeamName(ResourceLocation.tryParse(roleId)),
+                    RoleUtils.getRoleName(ResourceLocation.tryParse(roleId)), roleId);
+            if (lockedAtOpen.contains(roleId)) {
+                // 只读文字没有开关和「重置」按钮，也不会参与 Cloth 的批量重置。
+                roleCategory.addEntry(entryBuilder.startTextDescription(Component.empty()
+                        .append(Component.translatable("screen.game_manage.role_locked")
+                                .withStyle(ChatFormatting.RED, ChatFormatting.BOLD))
+                        .append("  ")
+                        .append(label.copy().withStyle(ChatFormatting.GRAY, ChatFormatting.STRIKETHROUGH)))
+                        .build());
+                continue;
+            }
             roleCategory.addEntry(
-                    entryBuilder
-                            .startBooleanToggle(
-                                    Component.translatable("option.starrailexpress.role_enable_option",
-                                            RoleUtils.getTeamName(ResourceLocation.tryParse(roleId)),
-                                            RoleUtils.getRoleName(ResourceLocation.tryParse(roleId)), roleId),
-                                    info.getValue())
+                    entryBuilder.startBooleanToggle(label, info.getValue())
+                            .setRequirement(() -> !RoleJourneyClient.state().locked().contains(roleId))
                             .setDefaultValue(true) // Recommended: Used when user click "Reset"
                             .setTooltip(Component.translatable("option.starrailexpress.role_id_tooltip",
                                     info.getKey().toString(), RoleUtils.getRoleDescription(roleId)))
-                            .setSaveConsumer(newValue -> RoleEnableStatus.put(roleId, newValue))
+                            .setSaveConsumer(newValue -> {
+                                if (!RoleJourneyClient.state().locked().contains(roleId)
+                                        && !newValue.equals(RoleEnableStatus.get(roleId))) {
+                                    changedRoles.put(roleId, newValue);
+                                    RoleEnableStatus.put(roleId, newValue);
+                                }
+                            })
                             .build());
         }
         for (var info : ModifierEnableStatus.entrySet()) {
@@ -266,10 +287,14 @@ public class RoleManageConfigUI {
         }
 
         builder.setSavingRunnable(() -> {
-            HarpyModLoaderConfig.HANDLER.instance().disabled.clear();
+            // 保存其它职业或修饰符时，保留锁定职业的原始配置，不把解锁限制写成永久禁用。
+            Set<String> locked = new HashSet<>(lockedAtOpen);
+            locked.addAll(RoleJourneyClient.state().locked());
+            var disabled = HarpyModLoaderConfig.HANDLER.instance().disabled;
+            disabled.retainAll(locked);
             for (Entry<String, Boolean> entry : RoleEnableStatus.entrySet()) {
-                if (!entry.getValue()) {
-                    HarpyModLoaderConfig.HANDLER.instance().disabled.add(entry.getKey());
+                if (!locked.contains(entry.getKey()) && !entry.getValue()) {
+                    disabled.add(entry.getKey());
                 }
             }
             HarpyModLoaderConfig.HANDLER.instance().disabledModifiers.clear();
@@ -285,17 +310,27 @@ public class RoleManageConfigUI {
                 if (Minecraft.getInstance().player.hasPermissions(2)) {
                     String roleCommandPrefix = "setEnabledRole";
                     String modifierCommandPrefix = "setEnabledModifier";
-                    {
+                    if (locked.isEmpty()) {
                         Minecraft.getInstance().player.connection.sendCommand(roleCommandPrefix + " enableAll");
-                        Minecraft.getInstance().player.connection.sendCommand(modifierCommandPrefix + " enableAll");
+                    } else {
+                        // 全量启用再逐个禁用会短暂放开未解锁职业，只发送已解锁项的实际改动。
+                        for (var change : changedRoles.entrySet()) {
+                            if (!locked.contains(change.getKey())) {
+                                Minecraft.getInstance().player.connection.sendCommand(
+                                        roleCommandPrefix + " " + change.getKey() + " " + change.getValue());
+                            }
+                        }
                     }
+                    Minecraft.getInstance().player.connection.sendCommand(modifierCommandPrefix + " enableAll");
                     for (var role : HarpyModLoaderConfig.HANDLER.instance().disabledModifiers) {
                         Minecraft.getInstance().player.connection
                                 .sendCommand(modifierCommandPrefix + " " + role + " false");
                     }
-                    for (var role : HarpyModLoaderConfig.HANDLER.instance().getDisabled()) {
-                        Minecraft.getInstance().player.connection
-                                .sendCommand(roleCommandPrefix + " " + role + " false");
+                    if (locked.isEmpty()) {
+                        for (var role : disabled) {
+                            Minecraft.getInstance().player.connection
+                                    .sendCommand(roleCommandPrefix + " " + role + " false");
+                        }
                     }
                 }
             }
@@ -303,10 +338,14 @@ public class RoleManageConfigUI {
         return builder.build();
     }
 
-    private static void sortRoles(ArrayList<Entry<String, Boolean>> clone) {
+    private static void sortRoles(ArrayList<Entry<String, Boolean>> clone, Set<String> locked) {
         Collator collator = Collator.getInstance();
         boolean killerFirst = false;
         clone.sort((ea, eb) -> {
+            int lockOrder = Boolean.compare(locked.contains(ea.getKey()), locked.contains(eb.getKey()));
+            if (lockOrder != 0) {
+                return lockOrder;
+            }
             SRERole a = TMMRoles.ROLES.get(ResourceLocation.parse(ea.getKey()));
             SRERole b = TMMRoles.ROLES.get(ResourceLocation.parse(eb.getKey()));
             int rt_a = RoleUtils.getRoleType(a);

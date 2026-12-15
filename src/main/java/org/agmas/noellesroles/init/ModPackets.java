@@ -197,6 +197,7 @@ public class ModPackets {
                 TrueDreamStateS2CPacket.CODEC);
         PayloadTypeRegistry.playC2S().register(TrueDreamActionC2SPacket.ID,
                 TrueDreamActionC2SPacket.CODEC);
+        org.agmas.noellesroles.packet.TrueDreamChunkRepairC2SPacket.register();
         PayloadTypeRegistry.playS2C().register(ProblemScreenOpenC2SPacket.ID,
                 ProblemScreenOpenC2SPacket.CODEC);
         PayloadTypeRegistry.playC2S().register(ExecutionerSelectTargetC2SPacket.ID,

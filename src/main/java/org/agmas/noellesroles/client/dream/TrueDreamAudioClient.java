@@ -115,9 +115,11 @@ public final class TrueDreamAudioClient {
     }
 
     /** 每人一条本地音轨。本人始终在听者中心，其他声音随回忆人物移动，不创建 SVC 频道。 */
-    public static void syncMemoryVoice(UUID speaker, short[] pcm, boolean self, Vec3 pos, float gain, int offset) {
+    public static void syncMemoryVoice(UUID speaker, short[] pcm, boolean self, Vec3 pos, float gain,
+                                       int from, int until, int offset) {
         Voice voice = voices.get(speaker);
-        if (pos == null || gain <= 0 || unavailable || offset >= pcm.length) {
+        if (pos == null || gain <= 0 || unavailable || from < 0 || until > pcm.length
+                || offset < 0 || offset >= until - from) {
             if (voice != null) voices.remove(speaker).close();
             return;
         }
@@ -126,7 +128,15 @@ public final class TrueDreamAudioClient {
             if (voice == null) {
                 buffer = AL10.alGenBuffers();
                 if (buffer == 0) return;
-                AL10.alBufferData(buffer, AL10.AL_FORMAT_MONO16, pcm, SAMPLE_RATE);
+                // 只提交所选区间，游戏线程卡住也不会播出闪回之外的内容。首尾各淡化 5ms。
+                short[] segment = java.util.Arrays.copyOfRange(pcm, from, until);
+                int ramp = Math.min(segment.length / 2, SAMPLE_RATE / 200);
+                for (int i = 0; i < ramp; i++) {
+                    segment[i] = (short) (segment[i] * i / ramp);
+                    int tail = segment.length - i - 1;
+                    segment[tail] = (short) (segment[tail] * i / ramp);
+                }
+                AL10.alBufferData(buffer, AL10.AL_FORMAT_MONO16, segment, SAMPLE_RATE);
                 source = AL10.alGenSources();
                 if (source == 0) {
                     deleteBuffer(buffer);
@@ -144,6 +154,9 @@ public final class TrueDreamAudioClient {
             AL10.alSource3f(source, AL10.AL_POSITION, (float) pos.x, (float) pos.y, (float) pos.z);
             AL10.alSourcef(source, AL10.AL_GAIN, gain);
             // 同一 tick 时间轴，正常播放时不逐帧跳转；卡顿或人物重新出现时才校正。
+            // 自然播完时不要因客户端晚到一帧而再次播放尾音。
+            if (voice != null && AL10.alGetSourcei(source, AL10.AL_SOURCE_STATE) == AL10.AL_STOPPED
+                    && until - from - offset <= SAMPLE_RATE / 10) return;
             boolean playing = AL10.alGetSourcei(source, AL10.AL_SOURCE_STATE) == AL10.AL_PLAYING;
             if (!playing || Math.abs(AL10.alGetSourcei(source, AL11.AL_SAMPLE_OFFSET) - offset) > SAMPLE_RATE / 10) {
                 AL10.alSourcei(source, AL11.AL_SAMPLE_OFFSET, offset);

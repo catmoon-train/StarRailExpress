@@ -1,0 +1,107 @@
+{
+  "kill1": {
+    "sounds": [
+      "breach:kill1"
+    ]
+  },
+  "kill2": {
+    "sounds": [
+      "breach:kill2"
+    ]
+  },
+  "kill3": {
+    "sounds": [
+      "breach:kill3"
+    ]
+  },
+  "kill4": {
+    "sounds": [
+      "breach:kill4"
+    ]
+  },
+  "kill5": {
+    "sounds": [
+      "breach:kill5"
+    ]
+  },
+  "head": {
+    "sounds": [
+      "breach:head"
+    ]
+  },
+  "hit": {
+    "sounds": [
+      "breach:hit"
+    ]
+  },
+  "plant": {
+    "sounds": [
+      "breach:plant"
+    ]
+  },
+  "defuse": {
+    "sounds": [
+      "breach:defuse"
+    ]
+  },
+  "pulse": {
+    "sounds": [
+      "breach:pulse"
+    ]
+  },
+  "win": {
+    "sounds": [
+      "breach:win"
+    ]
+  },
+  "loss": {
+    "sounds": [
+      "breach:loss"
+    ]
+  },
+  "live": {
+    "sounds": [
+      "breach:live"
+    ]
+  },
+  "buy": {
+    "sounds": [
+      "breach:buy"
+    ]
+  },
+  "side": {
+    "sounds": [
+      "breach:side"
+    ]
+  },
+  "smg": {
+    "sounds": [
+      "breach:smg"
+    ]
+  },
+  "shot": {
+    "sounds": [
+      "breach:shot"
+    ]
+  },
+  "rifle": {
+    "sounds": [
+      "breach:rifle"
+    ]
+  },
+  "scope": {
+    "sounds": [
+      "breach:scope"
+    ]
+  },
+  "heavy": {
+    "sounds": [
+      "breach:heavy"
+    ]
+  },
+  "reload": {
+    "sounds": [
+      "breach:reload"
+    ]
+  }
+}

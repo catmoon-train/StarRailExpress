@@ -220,7 +220,7 @@ public final class BioStrainScreen extends Screen {
     }
 
     private void confirm() {
-        if (submitted || minecraft == null || minecraft.screen != this || BiohazardClientState.strainSeconds() <= 0) return;
+        if (!BiohazardClientState.isActive() || submitted || minecraft == null || minecraft.screen != this || BiohazardClientState.strainSeconds() <= 0) return;
         // 保持锁定直到服务端同步结束，避免旧的倒计时触发重复开屏或重复提交。
         submitted = true;
         ClientPlayNetworking.send(new BiohazardPayloads.PickStrain((byte) selected.ordinal()));

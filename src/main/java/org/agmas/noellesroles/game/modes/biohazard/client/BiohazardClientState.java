@@ -18,6 +18,7 @@ import org.agmas.noellesroles.game.modes.biohazard.roguelike.BiohazardCardId;
 import org.agmas.noellesroles.game.modes.biohazard.session.BioClientStateBridge;
 import org.agmas.noellesroles.game.modes.biohazard.BioStrain;
 import org.agmas.noellesroles.game.modes.biohazard.role.BioHumanSkill;
+import org.agmas.noellesroles.game.modes.breach.client.BreachClient;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -144,6 +145,7 @@ public final class BiohazardClientState {
         BioGunClientBridge.setDryFireHandler((player, spec) -> BioGunAudioClient.playDryFire());
 
         BioGunClientBridge.setHandler((player, spec, isReload) -> {
+            if (BreachClient.active()) return;
             if (isReload) {
                 ClientPlayNetworking.send(new BiohazardPayloads.BioGunActionC2SPayload(
                         BiohazardPayloads.BioGunActionC2SPayload.ACTION_RELOAD,
@@ -154,6 +156,7 @@ public final class BiohazardClientState {
         });
 
         BioGunClientBridge.setFireHandler((player, spec, ads) -> {
+            if (BreachClient.active()) return;
             long now = System.currentTimeMillis();
             long minMs = Math.max(45L, (spec.fireIntervalTicks * 50L) - 18L);
             if (now - localLastFireClientMs < minMs) {
@@ -180,6 +183,10 @@ public final class BiohazardClientState {
     }
 
     public static void handleLeftClickFire(Player player, ItemStack stack, BioGunItem gunItem, boolean initialClick) {
+        if (BreachClient.active()) {
+            BreachClient.fire(initialClick);
+            return;
+        }
         BiohazardGunSpec spec = gunItem.spec();
         if (player.getCooldowns().isOnCooldown(gunItem)) {
             if (initialClick) {
@@ -265,6 +272,7 @@ public final class BiohazardClientState {
     }
 
     public static void onGunShotFx(BiohazardPayloads.BioGunShotFxS2CPayload pkt) {
+        if (BreachClient.active()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         BiohazardGunSpec[] specs = BiohazardGunSpec.values();
@@ -323,6 +331,7 @@ public final class BiohazardClientState {
     }
 
     public static void onReloadState(BiohazardPayloads.BioReloadStateS2CPayload pkt) {
+        if (BreachClient.active()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         BiohazardGunSpec[] specs = BiohazardGunSpec.values();
@@ -414,6 +423,10 @@ public final class BiohazardClientState {
     }
 
     public static void requestManualReload() {
+        if (BreachClient.active()) {
+            BreachClient.reload();
+            return;
+        }
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         ItemStack stack = mc.player.getMainHandItem();
@@ -485,7 +498,7 @@ public final class BiohazardClientState {
         targetBarExpireMs = 0L;
     }
 
-    public static boolean isActive() { return active; }
+    public static boolean isActive() { return active && !BreachClient.active(); }
     public static byte phase() { return phase; }
     public static int aliveHumans() { return aliveHumans; }
     public static int aliveHunters() { return aliveHunters; }

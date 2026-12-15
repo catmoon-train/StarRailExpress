@@ -265,6 +265,51 @@ public final class SreVisualInspectorBuilder {
         out.add(intRow(s2, "Require Min Coins", "requireCoins", () -> d.requireCoins, v -> { d.requireCoins = Math.max(0, v); changed(); }));
         out.add(intRow(s2, "Coin Delta (+/-)", "coinDelta", () -> d.coinDelta, v -> { d.coinDelta = v; changed(); }));
 
+        String req = "item_require";
+        out.add(new SectionRow(req, "Use requirements and costs"));
+        out.add(new BoolRow(req, "Require game running", "requireGameRunning", () -> d.requireGameRunning, v -> { d.requireGameRunning = v; changed(); }));
+        out.add(new BoolRow(req, "Require blackout", "requireBlackout", () -> d.requireBlackout, v -> { d.requireBlackout = v; changed(); }));
+        out.add(new BoolRow(req, "Require on ground", "requireOnGround", () -> d.requireOnGround, v -> { d.requireOnGround = v; changed(); }));
+        out.add(new BoolRow(req, "Require in water", "requireInWater", () -> d.requireInWater, v -> { d.requireInWater = v; changed(); }));
+        out.add(new BoolRow(req, "Require sneaking", "requireSneaking", () -> d.requireSneaking, v -> { d.requireSneaking = v; changed(); }));
+        out.add(new BoolRow(req, "Require empty offhand", "requireEmptyOffhand", () -> d.requireEmptyOffhand, v -> { d.requireEmptyOffhand = v; changed(); }));
+        out.add(new BoolRow(req, "Require open sky", "requireOpenSky", () -> d.requireOpenSky, v -> { d.requireOpenSky = v; changed(); }));
+        out.add(new BoolRow(req, "Require injured", "requireInjured", () -> d.requireInjured, v -> { d.requireInjured = v; changed(); }));
+        out.add(new TextRow(req, "Require dimension", "requireDimension", () -> d.requireDimension, v -> { d.requireDimension = v; changed(); }, null));
+        out.add(new TextRow(req, "Require block below", "requireBlockBelow", () -> d.requireBlockBelow, v -> { d.requireBlockBelow = v; changed(); }, null));
+        out.add(new TextRow(req, "Require tag", "requireTag", () -> d.requireTag, v -> { d.requireTag = v; changed(); }, null));
+        out.add(new TextRow(req, "Required target tag", "requireTargetTag", () -> d.requireTargetTag, v -> { d.requireTargetTag = v; changed(); }, null));
+        out.add(new TextRow(req, "Blocked target tag", "forbidTargetTag", () -> d.forbidTargetTag, v -> { d.forbidTargetTag = v; changed(); }, null));
+        out.add(new TextRow(req, "Forbid tag", "forbidTag", () -> d.forbidTag, v -> { d.forbidTag = v; changed(); }, null));
+        out.add(new TextRow(req, "Require effect", "requireEffect", () -> d.requireEffect, v -> { d.requireEffect = v; changed(); }, SreFieldAutocompleteOverlay.Kind.EFFECT_ID));
+        out.add(intRow(req, "Require nearby player", "requireNearbyPlayer", () -> d.requireNearbyPlayer, v -> { d.requireNearbyPlayer = v; changed(); }));
+        out.add(new TextRow(req, "Cost item", "costItem", () -> d.costItem, v -> { d.costItem = v; changed(); }, SreFieldAutocompleteOverlay.Kind.ITEM_ID));
+        out.add(intRow(req, "Cost item count", "costItemCount", () -> d.costItemCount, v -> { d.costItemCount = v; changed(); }));
+        out.add(intRow(req, "Cost levels", "costLevels", () -> d.costLevels, v -> { d.costLevels = v; changed(); }));
+        out.add(intRow(req, "Cost food", "costFood", () -> d.costFood, v -> { d.costFood = v; changed(); }));
+        String use = "item_use";
+        out.add(new SectionRow(use, "Use actions and GUI"));
+        out.add(new TextRow(use, "Open gui", "openGui", () -> d.openGui, v -> { d.openGui = v; changed(); }, SreFieldAutocompleteOverlay.Kind.GUI_ID));
+        out.add(intRow(use, "Heal health", "healHealth", () -> d.healHealth, v -> { d.healHealth = v; changed(); }));
+        out.add(new BoolRow(use, "Extinguish", "extinguish", () -> d.extinguish, v -> { d.extinguish = v; changed(); }));
+        out.add(new BoolRow(use, "Refill air", "refillAir", () -> d.refillAir, v -> { d.refillAir = v; changed(); }));
+        out.add(new BoolRow(use, "Reset fall distance", "resetFallDistance", () -> d.resetFallDistance, v -> { d.resetFallDistance = v; changed(); }));
+        out.add(new TextRow(use, "Remove effect", "removeEffect", () -> d.removeEffect, v -> { d.removeEffect = v; changed(); }, SreFieldAutocompleteOverlay.Kind.EFFECT_ID));
+        out.add(new TextRow(use, "Add tag", "addTag", () -> d.addTag, v -> { d.addTag = v; changed(); }, null));
+        out.add(new TextRow(use, "Remove tag", "removeTag", () -> d.removeTag, v -> { d.removeTag = v; changed(); }, null));
+        out.add(new TextRow(use, "Use function", "useFunction", () -> d.useFunction, v -> { d.useFunction = v; changed(); }, SreFieldAutocompleteOverlay.Kind.FUNCTION_ID));
+        out.add(new TextRow(use, "Target function", "targetFunction", () -> d.targetFunction, v -> { d.targetFunction = v; changed(); }, SreFieldAutocompleteOverlay.Kind.FUNCTION_ID));
+        out.add(new TextRow(use, "Empty fire function", "emptyFireFunction", () -> d.emptyFireFunction, v -> { d.emptyFireFunction = v; changed(); }, SreFieldAutocompleteOverlay.Kind.FUNCTION_ID));
+        out.add(new TextRow(use, "Use message", "useMessage", () -> d.useMessage, v -> { d.useMessage = v; changed(); }, null));
+        out.add(new TextRow(use, "Deny message", "denyMessage", () -> d.denyMessage, v -> { d.denyMessage = v; changed(); }, null));
+        out.add(new TextRow(use, "Use title", "useTitle", () -> d.useTitle, v -> { d.useTitle = v; changed(); }, null));
+        addEffectList(out, use, "Use effects", "useEffects", d.useEffects);
+        addEffectList(out, use, "Target effects", "targetEffects", d.targetEffects);
+        out.add(new TextRow(use, "Add target tag", "addTargetTag", () -> d.addTargetTag, v -> { d.addTargetTag = v; changed(); }, null));
+        out.add(new TextRow(use, "Remove target tag", "removeTargetTag", () -> d.removeTargetTag, v -> { d.removeTargetTag = v; changed(); }, null));
+        out.add(new TextRow(use, "Return item", "returnItem", () -> d.returnItem, v -> { d.returnItem = v; changed(); }, SreFieldAutocompleteOverlay.Kind.ITEM_ID));
+        out.add(intRow(use, "Return count", "returnItemCount", () -> d.returnItemCount, v -> { d.returnItemCount = Math.clamp(v, 1, 64); changed(); }));
+
         String s3 = "item_passive";
         out.add(new SectionRow(s3, SreI18n.tr("sre.auto.e95e687be673")));
         out.add(intRow(s3, "Hold Tick Interval", "holdTickInterval", () -> d.holdTickInterval, v -> { d.holdTickInterval = Math.max(1, v); changed(); }));
@@ -437,6 +482,7 @@ public final class SreVisualInspectorBuilder {
         addCommandList(out, s2, "RightClick Cmd (<target>)", "rightClickPlayerCommands", r.rightClickPlayerCommands);
         addCommandList(out, s2, "Game End Cmd", "gameEndCommands", r.gameEndCommands);
 
+        addEvents(out, r.eventModules);
         String s3 = "role_ability";
         out.add(new SectionRow(s3, SreI18n.tr("sre.auto.89c9d928b26c")));
         out.add(new BoolRow(s3, "Enable Ability", "enableAbility", () -> r.enableAbility, v -> { r.enableAbility = v; changed(); }));
@@ -459,6 +505,11 @@ public final class SreVisualInspectorBuilder {
             out.add(floatRow(s3, "Cost Mood", "abilityCostMood", () -> r.abilityCostMood, v -> { r.abilityCostMood = Math.max(0.0F, v); changed(); }));
             out.add(intRow(s3, "Max Uses (-1=inf)", "abilityMaxUsesPerRound", () -> r.abilityMaxUsesPerRound, v -> { r.abilityMaxUsesPerRound = v; changed(); }));
             out.add(new TextRow(s3, "Cast Sound ID", "abilityCastSound", () -> r.abilityCastSound, v -> { r.abilityCastSound = v; changed(); }, SreFieldAutocompleteOverlay.Kind.SOUND_ID));
+            out.add(new TextRow(s3, "Open gui", "abilityOpenGui", () -> r.abilityOpenGui, v -> { r.abilityOpenGui = v; changed(); }, SreFieldAutocompleteOverlay.Kind.GUI_ID));
+            out.add(new TextRow(s3, "Cost item", "abilityCostItem", () -> r.abilityCostItem, v -> { r.abilityCostItem = v; changed(); }, SreFieldAutocompleteOverlay.Kind.ITEM_ID));
+            out.add(intRow(s3, "Cost item count", "abilityCostItemCount", () -> r.abilityCostItemCount, v -> { r.abilityCostItemCount = v; changed(); }));
+            out.add(intRow(s3, "Cost tokens", "abilityCostTokens", () -> r.abilityCostTokens, v -> { r.abilityCostTokens = v; changed(); }));
+            addRules(out, "", r.abilityConditions, r.abilityRewards);
             out.add(new TextRow(s3, "Ability Fn ID", "abilityFunctionId", () -> r.abilityFunctionId, v -> { r.abilityFunctionId = v; changed(); }, SreFieldAutocompleteOverlay.Kind.FUNCTION_ID));
             out.add(new BoolRow(s3, "Require Target", "abilityRequireTarget", () -> r.abilityRequireTarget, v -> { r.abilityRequireTarget = v; changed(); }));
             out.add(doubleRow(s3, "Max Target Range", "abilityMaxTargetRange", () -> r.abilityMaxTargetRange, v -> { r.abilityMaxTargetRange = Math.max(1.0, v); changed(); }));
@@ -589,6 +640,11 @@ public final class SreVisualInspectorBuilder {
             out.add(skillTextRow(prefix, "abilityCastSound", "Cast Sound ID",
                     () -> sd.castSound, v -> { sd.castSound = v; changed(); },
                     SreFieldAutocompleteOverlay.Kind.SOUND_ID));
+            out.add(new TextRow(SKILL_MODULE_SECTION, prefix + roleFieldLabel("abilityOpenGui", "Open gui"), "abilityOpenGui", () -> sd.openGui, v -> { sd.openGui = v; changed(); }, SreFieldAutocompleteOverlay.Kind.GUI_ID));
+            out.add(new TextRow(SKILL_MODULE_SECTION, prefix + roleFieldLabel("abilityCostItem", "Cost item"), "abilityCostItem", () -> sd.costItem, v -> { sd.costItem = v; changed(); }, SreFieldAutocompleteOverlay.Kind.ITEM_ID));
+            out.add(intRow(SKILL_MODULE_SECTION, prefix + roleFieldLabel("abilityCostItemCount", "Cost item count"), "abilityCostItemCount", () -> sd.costItemCount, v -> { sd.costItemCount = v; changed(); }));
+            out.add(intRow(SKILL_MODULE_SECTION, prefix + roleFieldLabel("abilityCostTokens", "Cost tokens"), "abilityCostTokens", () -> sd.costTokens, v -> { sd.costTokens = v; changed(); }));
+            addRules(out, prefix, sd.conditions, sd.rewards);
             out.add(skillTextRow(prefix, "abilityFunctionId", "Ability Fn ID",
                     () -> sd.functionId, v -> { sd.functionId = v; changed(); },
                     SreFieldAutocompleteOverlay.Kind.FUNCTION_ID));
@@ -661,6 +717,90 @@ public final class SreVisualInspectorBuilder {
     private BoolRow skillBoolRow(String prefix, String key, String fallback, BooleanSupplier get,
                                  Consumer<Boolean> set) {
         return new BoolRow(SKILL_MODULE_SECTION, prefix + skillField(key, fallback), key, get, set);
+    }
+
+    private void addEvents(List<Row> out, List<CustomRoleData.EventModuleData> modules) {
+        String sec = "role_events";
+        out.add(new SectionRow(sec, "Event modules"));
+        out.add(new ActionRow(sec, roleFieldLabel("eventModules", "Events") + " (" + modules.size() + "/64)",
+                translate("action.add", "+ Add"), () -> {
+            if (modules.size() >= 64) return;
+            modules.add(new CustomRoleData.EventModuleData());
+            changed();
+            rebuild();
+        }));
+        for (int i = 0; i < modules.size(); i++) {
+            var m = modules.get(i);
+            String prefix = "#" + (i + 1) + " · ";
+            out.add(new ListItemRow(sec, prefix + roleFieldLabel("eventModules", "Event"), "eventModules",
+                    () -> m.name, v -> { m.name = v; changed(); },
+                    () -> { modules.remove(m); changed(); rebuild(); }, null));
+            out.add(new EnumRow(sec, "Trigger", "event", () -> m.event, enumNames(CustomRoleData.Trigger.values()),
+                    v -> {
+                        m.event = v;
+                        if (!CustomRoleData.Trigger.ITEM_USE.name().equals(v)) m.conditions.usedItemId = "";
+                        changed();
+                        rebuild();
+                    }));
+            out.add(intRow(sec, "Interval ticks", "intervalTicks", () -> m.intervalTicks, v -> { m.intervalTicks = v; changed(); }));
+            out.add(intRow(sec, "Every", "every", () -> m.every, v -> { m.every = v; changed(); }));
+            out.add(intRow(sec, "Chance", "chance", () -> m.chance, v -> { m.chance = v; changed(); }));
+            out.add(intRow(sec, "Cooldown ticks", "cooldownTicks", () -> m.cooldownTicks, v -> { m.cooldownTicks = v; changed(); }));
+            out.add(intRow(sec, "Max triggers", "maxTriggers", () -> m.maxTriggers, v -> { m.maxTriggers = v; changed(); }));
+            out.add(new TextRow(sec, "Function id", "functionId", () -> m.functionId, v -> { m.functionId = v; changed(); }, SreFieldAutocompleteOverlay.Kind.FUNCTION_ID));
+            addCommandList(out, sec, "Event commands", "eventCommands", m.commands, prefix + m.event);
+            if (CustomRoleData.Trigger.ITEM_USE.name().equals(m.event)) {
+                out.add(skillTextRow(prefix, "conditions.usedItemId", "Used custom item ID", () -> m.conditions.usedItemId,
+                        v -> { m.conditions.usedItemId = v; changed(); }, null));
+            }
+            addRules(out, prefix, m.conditions, m.rewards);
+        }
+    }
+
+    private void addRules(List<Row> out, String prefix, CustomRoleData.Conditions c, CustomRoleData.Rewards rwd) {
+        String cond = prefix + translate("role.conditions", "If · ");
+        out.add(intRow(SKILL_MODULE_SECTION, cond + roleFieldLabel("conditions.minCoins", "Min coins"), "conditions.minCoins", () -> c.minCoins, v -> { c.minCoins = v; changed(); }));
+        out.add(intRow(SKILL_MODULE_SECTION, cond + roleFieldLabel("conditions.minTokens", "Min tokens"), "conditions.minTokens", () -> c.minTokens, v -> { c.minTokens = v; changed(); }));
+        out.add(floatRow(SKILL_MODULE_SECTION, cond + roleFieldLabel("conditions.minMood", "Min mood"), "conditions.minMood", () -> c.minMood, v -> { c.minMood = v; changed(); }));
+        out.add(floatRow(SKILL_MODULE_SECTION, cond + roleFieldLabel("conditions.maxMood", "Max mood"), "conditions.maxMood", () -> c.maxMood, v -> { c.maxMood = v; changed(); }));
+        out.add(intRow(SKILL_MODULE_SECTION, cond + roleFieldLabel("conditions.minArmor", "Min armor"), "conditions.minArmor", () -> c.minArmor, v -> { c.minArmor = v; changed(); }));
+        out.add(intRow(SKILL_MODULE_SECTION, cond + roleFieldLabel("conditions.maxVirtualHealth", "Max virtual health"), "conditions.maxVirtualHealth", () -> c.maxVirtualHealth, v -> { c.maxVirtualHealth = v; changed(); }));
+        out.add(new BoolRow(SKILL_MODULE_SECTION, cond + roleFieldLabel("conditions.requireSneak", "Require sneak"), "conditions.requireSneak", () -> c.requireSneak, v -> { c.requireSneak = v; changed(); }));
+        out.add(new BoolRow(SKILL_MODULE_SECTION, cond + roleFieldLabel("conditions.requireSprint", "Require sprint"), "conditions.requireSprint", () -> c.requireSprint, v -> { c.requireSprint = v; changed(); }));
+        out.add(new BoolRow(SKILL_MODULE_SECTION, cond + roleFieldLabel("conditions.requireGround", "Require ground"), "conditions.requireGround", () -> c.requireGround, v -> { c.requireGround = v; changed(); }));
+        out.add(new BoolRow(SKILL_MODULE_SECTION, cond + roleFieldLabel("conditions.requireWater", "Require water"), "conditions.requireWater", () -> c.requireWater, v -> { c.requireWater = v; changed(); }));
+        out.add(new BoolRow(SKILL_MODULE_SECTION, cond + roleFieldLabel("conditions.requirePsycho", "Require psycho"), "conditions.requirePsycho", () -> c.requirePsycho, v -> { c.requirePsycho = v; changed(); }));
+        out.add(new TextRow(SKILL_MODULE_SECTION, cond + roleFieldLabel("conditions.heldItem", "Held item"), "conditions.heldItem", () -> c.heldItem, v -> { c.heldItem = v; changed(); }, SreFieldAutocompleteOverlay.Kind.ITEM_ID));
+        out.add(new TextRow(SKILL_MODULE_SECTION, cond + roleFieldLabel("conditions.effectId", "Effect id"), "conditions.effectId", () -> c.effectId, v -> { c.effectId = v; changed(); }, SreFieldAutocompleteOverlay.Kind.EFFECT_ID));
+        out.add(intRow(SKILL_MODULE_SECTION, cond + roleFieldLabel("conditions.nearbyRadius", "Nearby radius"), "conditions.nearbyRadius", () -> c.nearbyRadius, v -> { c.nearbyRadius = v; changed(); }));
+        out.add(intRow(SKILL_MODULE_SECTION, cond + roleFieldLabel("conditions.minNearby", "Min nearby"), "conditions.minNearby", () -> c.minNearby, v -> { c.minNearby = v; changed(); }));
+        out.add(intRow(SKILL_MODULE_SECTION, cond + roleFieldLabel("conditions.maxNearby", "Max nearby"), "conditions.maxNearby", () -> c.maxNearby, v -> { c.maxNearby = v; changed(); }));
+        out.add(new TextRow(SKILL_MODULE_SECTION, cond + roleFieldLabel("conditions.targetRole", "Target role"), "conditions.targetRole", () -> c.targetRole, v -> { c.targetRole = v; changed(); }, SreFieldAutocompleteOverlay.Kind.ROLE_ID));
+        out.add(new BoolRow(SKILL_MODULE_SECTION, cond + roleFieldLabel("conditions.requireSight", "Require sight"), "conditions.requireSight", () -> c.requireSight, v -> { c.requireSight = v; changed(); }));
+        out.add(skillTextRow(cond, "conditions.requireTag", "Required tag", () -> c.requireTag, v -> { c.requireTag = v; changed(); }, null));
+        out.add(skillTextRow(cond, "conditions.forbidTag", "Blocked tag", () -> c.forbidTag, v -> { c.forbidTag = v; changed(); }, null));
+        out.add(new TextRow(SKILL_MODULE_SECTION, cond + roleFieldLabel("conditions.task", "Task"), "conditions.task", () -> c.task, v -> { c.task = v; changed(); }, null));
+        out.add(new TextRow(SKILL_MODULE_SECTION, cond + roleFieldLabel("conditions.skill", "Skill"), "conditions.skill", () -> c.skill, v -> { c.skill = v; changed(); }, null));
+        String grant = prefix + translate("role.rewards", "Grant · ");
+        out.add(new BoolRow(SKILL_MODULE_SECTION, grant + roleFieldLabel("rewards.toTarget", "To target"), "rewards.toTarget", () -> rwd.toTarget, v -> { rwd.toTarget = v; changed(); }));
+        out.add(intRow(SKILL_MODULE_SECTION, grant + roleFieldLabel("rewards.coins", "Coins"), "rewards.coins", () -> rwd.coins, v -> { rwd.coins = v; changed(); }));
+        out.add(intRow(SKILL_MODULE_SECTION, grant + roleFieldLabel("rewards.tokens", "Tokens"), "rewards.tokens", () -> rwd.tokens, v -> { rwd.tokens = v; changed(); }));
+        out.add(floatRow(SKILL_MODULE_SECTION, grant + roleFieldLabel("rewards.mood", "Mood"), "rewards.mood", () -> rwd.mood, v -> { rwd.mood = v; changed(); }));
+        out.add(intRow(SKILL_MODULE_SECTION, grant + roleFieldLabel("rewards.virtualHealth", "Virtual health"), "rewards.virtualHealth", () -> rwd.virtualHealth, v -> { rwd.virtualHealth = v; changed(); }));
+        out.add(intRow(SKILL_MODULE_SECTION, grant + roleFieldLabel("rewards.armor", "Armor"), "rewards.armor", () -> rwd.armor, v -> { rwd.armor = v; changed(); }));
+        out.add(intRow(SKILL_MODULE_SECTION, grant + roleFieldLabel("rewards.timedArmor", "Timed armor"), "rewards.timedArmor", () -> rwd.timedArmor, v -> { rwd.timedArmor = v; changed(); }));
+        out.add(intRow(SKILL_MODULE_SECTION, grant + roleFieldLabel("rewards.timedArmorSeconds", "Timed armor seconds"), "rewards.timedArmorSeconds", () -> rwd.timedArmorSeconds, v -> { rwd.timedArmorSeconds = v; changed(); }));
+        out.add(intRow(SKILL_MODULE_SECTION, grant + roleFieldLabel("rewards.reduceCooldownSeconds", "Reduce cooldown seconds"), "rewards.reduceCooldownSeconds", () -> rwd.reduceCooldownSeconds, v -> { rwd.reduceCooldownSeconds = v; changed(); }));
+        out.add(new TextRow(SKILL_MODULE_SECTION, grant + roleFieldLabel("rewards.itemId", "Item id"), "rewards.itemId", () -> rwd.itemId, v -> { rwd.itemId = v; changed(); }, SreFieldAutocompleteOverlay.Kind.ITEM_ID));
+        out.add(intRow(SKILL_MODULE_SECTION, grant + roleFieldLabel("rewards.itemCount", "Item count"), "rewards.itemCount", () -> rwd.itemCount, v -> { rwd.itemCount = v; changed(); }));
+        out.add(new TextRow(SKILL_MODULE_SECTION, grant + roleFieldLabel("rewards.effectId", "Effect id"), "rewards.effectId", () -> rwd.effectId, v -> { rwd.effectId = v; changed(); }, SreFieldAutocompleteOverlay.Kind.EFFECT_ID));
+        out.add(intRow(SKILL_MODULE_SECTION, grant + roleFieldLabel("rewards.effectSeconds", "Effect seconds"), "rewards.effectSeconds", () -> rwd.effectSeconds, v -> { rwd.effectSeconds = v; changed(); }));
+        out.add(intRow(SKILL_MODULE_SECTION, grant + roleFieldLabel("rewards.amplifier", "Amplifier"), "rewards.amplifier", () -> rwd.amplifier, v -> { rwd.amplifier = v; changed(); }));
+        out.add(new TextRow(SKILL_MODULE_SECTION, grant + roleFieldLabel("rewards.removeEffectId", "Remove effect id"), "rewards.removeEffectId", () -> rwd.removeEffectId, v -> { rwd.removeEffectId = v; changed(); }, SreFieldAutocompleteOverlay.Kind.EFFECT_ID));
+        out.add(new BoolRow(SKILL_MODULE_SECTION, grant + roleFieldLabel("rewards.extinguish", "Extinguish"), "rewards.extinguish", () -> rwd.extinguish, v -> { rwd.extinguish = v; changed(); }));
+        out.add(skillTextRow(grant, "rewards.addTag", "Add tag", () -> rwd.addTag, v -> { rwd.addTag = v; changed(); }, null));
+        out.add(skillTextRow(grant, "rewards.removeTag", "Remove tag", () -> rwd.removeTag, v -> { rwd.removeTag = v; changed(); }, null));
+        out.add(new TextRow(SKILL_MODULE_SECTION, grant + roleFieldLabel("rewards.message", "Message"), "rewards.message", () -> rwd.message, v -> { rwd.message = v; changed(); }, null));
     }
 
     private void addPassiveList(List<Row> out, String sec, List<CustomRoleData.PassiveModuleData> list) {
@@ -741,7 +881,8 @@ public final class SreVisualInspectorBuilder {
     }
 
     private void addEffectList(List<Row> out, String sec, String label, String key, List<CustomItemData.EffectData> list) {
-        out.add(new ActionRow(sec, label + " (" + list.size() + ")", "+ Add Effect", () -> {
+        String displayLabel = fieldLabel(sec, key, label);
+        out.add(new ActionRow(sec, displayLabel + " (" + list.size() + ")", translate("action.add", "+ Add"), () -> {
             CustomItemData.EffectData ed = new CustomItemData.EffectData();
             ed.effectId = "minecraft:speed";
             list.add(ed);
@@ -750,7 +891,7 @@ public final class SreVisualInspectorBuilder {
         }));
         for (int i = 0; i < list.size(); i++) {
             final int idx = i;
-            out.add(new ListItemRow(sec, label + " #" + (i + 1) + " (id,amp,sec)", key,
+            out.add(new ListItemRow(sec, displayLabel + " #" + (i + 1) + " (" + translate("action.effect_format", "ID,amp,sec") + ")", key,
                     () -> {
                         if (idx >= list.size()) return "";
                         CustomItemData.EffectData ed = list.get(idx);

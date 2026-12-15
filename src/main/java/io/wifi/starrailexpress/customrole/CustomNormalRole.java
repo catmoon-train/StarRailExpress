@@ -211,6 +211,7 @@ public class CustomNormalRole extends ExtraEffectRole implements CustomWinnerRol
         if (state != null) {
             state.skillUses.clear();
             state.activeToggles.clear();
+            state.eventProgress.clear();
             state.lastRightClickTick = Long.MIN_VALUE;
             state.lastLeftClickTick = Long.MIN_VALUE;
             state.remainingDeathSaves = Math.max(0, cd.preventDeathCharges);
@@ -229,6 +230,7 @@ public class CustomNormalRole extends ExtraEffectRole implements CustomWinnerRol
         if (cd.initialCoinCount >= 0) {
             SREPlayerShopComponent.KEY.get(player).setBalance(cd.initialCoinCount);
         }
+        CustomRoleModules.fire(cd, CustomRoleData.Trigger.START, player, null, null);
         runCommandsAndFunction(cd.onStartCommands, cd.onStartFunction, player, Map.of());
     }
 
@@ -252,6 +254,7 @@ public class CustomNormalRole extends ExtraEffectRole implements CustomWinnerRol
     public void serverTick(ServerPlayer player) {
         super.serverTick(player);
         CustomRoleData cd = CustomRoleLoader.getCustomRoleData(this.identifier().getPath());
+        if (cd != null) CustomRoleModules.fire(cd, CustomRoleData.Trigger.TICK, player, null, null);
         if (cd != null && cd.passiveTickInterval > 0
                 && ((cd.passiveTickCommands != null && !cd.passiveTickCommands.isEmpty())
                         || (cd.passiveTickFunction != null && !cd.passiveTickFunction.isBlank()))) {
@@ -280,6 +283,7 @@ public class CustomNormalRole extends ExtraEffectRole implements CustomWinnerRol
         } else if (cd.killReduceCooldownSeconds > 0) {
             SREAbilityPlayerComponent.KEY.get(sp).reduceCooldowns(cd.killReduceCooldownSeconds * 20);
         }
+        CustomRoleModules.fire(cd, CustomRoleData.Trigger.KILL, sp, victim, null);
         String victimName = victim != null ? victim.getGameProfile().getName() : "";
         runCommandsAndFunction(cd.onKillCommands, cd.onKillFunction, sp, Map.of("<victim>", victimName));
     }
@@ -314,6 +318,7 @@ public class CustomNormalRole extends ExtraEffectRole implements CustomWinnerRol
                                             se, SoundSource.PLAYERS, 1.0F, 1.0F));
                         }
                     }
+                    CustomRoleModules.fire(cd, CustomRoleData.Trigger.DEATH_PREVENTED, sp, killer, null);
                     String killerName = killer != null ? killer.getGameProfile().getName() : "";
                     runCommandsAndFunction(cd.onDeathPreventedCommands, cd.onDeathPreventedFunction,
                             sp, Map.of("<killer>", killerName));
@@ -331,6 +336,7 @@ public class CustomNormalRole extends ExtraEffectRole implements CustomWinnerRol
         if (victim instanceof ServerPlayer sp) {
             CustomRoleData cd = CustomRoleLoader.getCustomRoleData(this.identifier().getPath());
             if (cd != null) {
+                CustomRoleModules.fire(cd, CustomRoleData.Trigger.DEATH, sp, killer, null);
                 String killerName = killer != null ? killer.getGameProfile().getName() : "";
                 runCommandsAndFunction(cd.onDeathCommands, cd.onDeathFunction, sp, Map.of("<killer>", killerName));
             }
@@ -353,6 +359,7 @@ public class CustomNormalRole extends ExtraEffectRole implements CustomWinnerRol
         if (player instanceof ServerPlayer sp) {
             CustomRoleData cd = CustomRoleLoader.getCustomRoleData(this.identifier().getPath());
             if (cd != null) {
+                CustomRoleModules.fire(cd, CustomRoleData.Trigger.PSYCHO_START, sp, null, null);
                 runCommandsAndFunction(cd.onPsychoStartCommands, cd.onPsychoStartFunction, sp, Map.of());
             }
         }
@@ -364,6 +371,7 @@ public class CustomNormalRole extends ExtraEffectRole implements CustomWinnerRol
         if (player instanceof ServerPlayer sp) {
             CustomRoleData cd = CustomRoleLoader.getCustomRoleData(this.identifier().getPath());
             if (cd != null) {
+                CustomRoleModules.fire(cd, CustomRoleData.Trigger.PSYCHO_OVER, sp, null, null);
                 runCommandsAndFunction(cd.onPsychoOverCommands, cd.onPsychoOverFunction, sp, Map.of());
             }
         }
@@ -444,6 +452,7 @@ public class CustomNormalRole extends ExtraEffectRole implements CustomWinnerRol
         if (player instanceof ServerPlayer sp) {
             CustomRoleData cd = CustomRoleLoader.getCustomRoleData(this.identifier().getPath());
             if (cd != null) {
+                CustomRoleModules.fire(cd, CustomRoleData.Trigger.TASK_FINISH, sp, null, quest);
                 runCommandsAndFunction(cd.onTaskFinishCommands, cd.onTaskFinishFunction,
                         sp, Map.of("<task>", quest == null ? "" : quest));
             }
@@ -457,7 +466,8 @@ public class CustomNormalRole extends ExtraEffectRole implements CustomWinnerRol
         }
         CustomRoleData cd = CustomRoleLoader.getCustomRoleData(this.identifier().getPath());
         boolean hasAction = cd != null && ((cd.rightClickPlayerCommands != null && !cd.rightClickPlayerCommands.isEmpty())
-                || (cd.rightClickPlayerFunction != null && !cd.rightClickPlayerFunction.isBlank()));
+                || (cd.rightClickPlayerFunction != null && !cd.rightClickPlayerFunction.isBlank())
+                || CustomRoleModules.listens(cd, CustomRoleData.Trigger.RIGHT_CLICK));
         if (cd == null || !cd.enableRightClickPlayer || !hasAction) {
             return super.rightClickEntity(player, victim);
         }
@@ -480,6 +490,7 @@ public class CustomNormalRole extends ExtraEffectRole implements CustomWinnerRol
             state.lastRightClickTick = now;
             state.sync();
         }
+        CustomRoleModules.fire(cd, CustomRoleData.Trigger.RIGHT_CLICK, sp, target, null);
         runCommandsAndFunction(cd.rightClickPlayerCommands, cd.rightClickPlayerFunction,
                 sp, Map.of("<target>", target.getGameProfile().getName()));
         return InteractionResult.SUCCESS;
@@ -492,7 +503,8 @@ public class CustomNormalRole extends ExtraEffectRole implements CustomWinnerRol
         }
         CustomRoleData cd = CustomRoleLoader.getCustomRoleData(this.identifier().getPath());
         boolean hasAction = cd != null && ((cd.leftClickPlayerCommands != null && !cd.leftClickPlayerCommands.isEmpty())
-                || (cd.leftClickPlayerFunction != null && !cd.leftClickPlayerFunction.isBlank()));
+                || (cd.leftClickPlayerFunction != null && !cd.leftClickPlayerFunction.isBlank())
+                || CustomRoleModules.listens(cd, CustomRoleData.Trigger.LEFT_CLICK));
         if (cd == null || !cd.enableLeftClickPlayer || !hasAction) {
             return super.leftClickEntity(player, victim);
         }
@@ -509,6 +521,7 @@ public class CustomNormalRole extends ExtraEffectRole implements CustomWinnerRol
             state.lastLeftClickTick = now;
             state.sync();
         }
+        CustomRoleModules.fire(cd, CustomRoleData.Trigger.LEFT_CLICK, sp, target, null);
         runCommandsAndFunction(cd.leftClickPlayerCommands, cd.leftClickPlayerFunction,
                 sp, Map.of("<target>", target.getGameProfile().getName()));
         return cd.leftClickPlayerCancelAttack ? InteractionResult.CONSUME : InteractionResult.PASS;
@@ -810,7 +823,7 @@ public class CustomNormalRole extends ExtraEffectRole implements CustomWinnerRol
         return role.isKiller() && winStatus.isKillerWin();
     }
 
-    private static boolean roleIdMatches(SRERole role, String configuredId) {
+    static boolean roleIdMatches(SRERole role, String configuredId) {
         if (configuredId == null) {
             return false;
         }

@@ -21,6 +21,7 @@ import io.wifi.starrailexpress.client.gui.widget.SwitchState;
 import io.wifi.starrailexpress.client.ui.SRETheme;
 import io.wifi.starrailexpress.client.ui.UiSurface;
 import io.wifi.starrailexpress.client.ui.UiText;
+import io.wifi.starrailexpress.unlock.RoleJourneyClient;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -37,6 +38,7 @@ import org.agmas.noellesroles.client.screen.manage.ManageEntry;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.Supplier;
 
 /**
@@ -90,6 +92,7 @@ public class GameManagementScreen extends Screen implements ManageCatalog.Contex
 
     private final Screen parent;
     private final List<ManageEntry> entries = new ArrayList<>();
+    private Set<String> lockedRoles = Set.of();
 
     private int panelX;
     private int panelY;
@@ -202,11 +205,24 @@ public class GameManagementScreen extends Screen implements ManageCatalog.Contex
 
     private void rebuildEntries() {
         draggingWeightEntry = null;
+        lockedRoles = Set.copyOf(RoleJourneyClient.state().locked());
         entries.clear();
         entries.addAll(ManageCatalog.build(selectedCatIdx, filter, this));
         java.util.Arrays.fill(hoverAnims, 0F);
         maxScroll = Math.max(0, totalEntriesHeight() - contentH);
         scrollOffset = Mth.clamp(scrollOffset, 0, maxScroll);
+    }
+
+    /** 同步可能在两帧之间到达。重排行后丢弃旧坐标上的点击和未提交的拖动。 */
+    private boolean refreshRoleLocks() {
+        if (lockedRoles.equals(RoleJourneyClient.state().locked())) {
+            return false;
+        }
+        if (draggingWeightEntry != null) {
+            requestRoleStateSync(); // 丢弃本地滑块预览，重新读服务端权重
+        }
+        rebuildEntries();
+        return true;
     }
 
     private void selectCategory(int index) {
@@ -358,6 +374,7 @@ public class GameManagementScreen extends Screen implements ManageCatalog.Contex
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        refreshRoleLocks();
         if (tabsNeedRebuild) {
             tabsNeedRebuild = false;
             rebuildTabsOnly();
@@ -421,6 +438,18 @@ public class GameManagementScreen extends Screen implements ManageCatalog.Contex
         }
         if (entry instanceof ManageEntry.Divider) {
             UiSurface.divider(g, x + 2, y + h / 2, w - 4);
+            return;
+        }
+
+        if (entry instanceof ManageEntry.LockedRole locked) {
+            UiSurface.card(g, x, y, w, h - 1, SRETheme.CARD_BG, SRETheme.CARD_BORDER, UiSurface.RADIUS_ROW);
+            int textY = y + (h - 1 - 8) / 2;
+            Component badge = Component.translatable("screen.game_manage.role_locked").withStyle(ChatFormatting.BOLD);
+            int lineEnd = x + w - font.width(badge) - 14;
+            String name = MapUiGraphics.clip(font, locked.text().getString(), Math.max(0, lineEnd - x - 8));
+            UiText.draw(g, font, UiText.literal(name), x + 7, textY, SRETheme.MUTED);
+            g.fill(x + 5, textY + 4, lineEnd, textY + 5, SRETheme.RED);
+            UiText.drawRight(g, font, badge, x + w - 6, textY, SRETheme.RED);
             return;
         }
 
@@ -633,6 +662,9 @@ public class GameManagementScreen extends Screen implements ManageCatalog.Contex
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (button == 0) {
+            if (refreshRoleLocks()) {
+                return true;
+            }
             int mouseX = (int) mx;
             int mouseY = (int) my;
 
@@ -661,6 +693,9 @@ public class GameManagementScreen extends Screen implements ManageCatalog.Contex
     /** 命中一行后要做的事（按行类型分派）。 */
     private boolean activate(ManageEntry entry, int mouseX, int mouseY, int y) {
         switch (entry) {
+            case ManageEntry.LockedRole ignored -> {
+                return true;
+            }
             case ManageEntry.Command command -> {
                 click();
                 command(command.command());
@@ -743,6 +778,9 @@ public class GameManagementScreen extends Screen implements ManageCatalog.Contex
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
         if (draggingWeightEntry != null && button == 0) {
+            if (refreshRoleLocks()) {
+                return true;
+            }
             draggingWeightEntry.preview().accept(sliderWeightFromMouse((int) mx, draggingSliderX, draggingSliderW));
             return true;
         }
@@ -758,6 +796,9 @@ public class GameManagementScreen extends Screen implements ManageCatalog.Contex
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
         if (draggingWeightEntry != null && button == 0) {
+            if (refreshRoleLocks()) {
+                return true;
+            }
             ManageEntry.Weight entry = draggingWeightEntry;
             draggingWeightEntry = null;
             click();

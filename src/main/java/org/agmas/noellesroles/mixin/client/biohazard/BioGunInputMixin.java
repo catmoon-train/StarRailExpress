@@ -97,7 +97,8 @@ public class BioGunInputMixin {
             return;
         }
         if (p.getMainHandItem().getItem() instanceof BioGunItem gunItem) {
-            if (leftClick && gunItem.spec().fullAuto) {
+            // 爆破的持续输入只走 END_CLIENT_TICK，由爆破独立判断是否允许连发。
+            if (leftClick && gunItem.spec().fullAuto && !org.agmas.noellesroles.game.modes.breach.client.BreachClient.active()) {
                 BiohazardClientState.handleLeftClickFire(p, p.getMainHandItem(), gunItem, false);
             }
             ci.cancel();

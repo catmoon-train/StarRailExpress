@@ -157,8 +157,10 @@ public class CustomRoleLoader {
             for (String w : vr.warnings()) {
                 SRE.LOGGER.warn("[CustomRole] Role '{}' warning: {}", data.englishId, w);
             }
-            if (!vr.valid()) {
-                String msg = "Invalid role '" + data.englishId + "': " + String.join("; ", vr.errors());
+            String moduleError = CustomRoleModules.validate(data);
+            if (!vr.valid() || moduleError != null) {
+                String msg = "Invalid role '" + data.englishId + "': "
+                        + (moduleError != null ? moduleError : String.join("; ", vr.errors()));
                 errors.add(msg);
                 SRE.LOGGER.error("[CustomRole] {}", msg);
                 continue;
@@ -235,7 +237,8 @@ public class CustomRoleLoader {
         if (raw == null) return false;
         CustomRoleData data = raw.copy();
         data.sanitize();
-        if (data.englishId.isBlank() || !CustomContentValidator.validateRole(data).valid()) {
+        if (data.englishId.isBlank() || !CustomContentValidator.validateRole(data).valid()
+                || CustomRoleModules.validate(data) != null) {
             return false;
         }
         unloadSingleRole(data.englishId);
@@ -311,6 +314,12 @@ public class CustomRoleLoader {
         CustomRoleConfig config = CustomRoleConfig.loadFromDefaultPath();
         for (CustomRoleData data : config.roles) {
             try {
+                data.sanitize();
+                String error = CustomRoleModules.validate(data);
+                if (error != null) {
+                    SRE.LOGGER.warn("[CustomRole] Invalid role '{}': {}", data.englishId, error);
+                    continue;
+                }
                 SRERole role = createRole(data);
                 var result = TMMRoles.registerCustomRole(role);
                 if (result == null) {
@@ -418,6 +427,11 @@ public class CustomRoleLoader {
         }
     }
 
+    private static CustomRoleData checkedFallback(CustomRoleData data) {
+        CustomRoleData copy = data.copy();
+        return CustomRoleModules.validate(copy) == null ? copy : null;
+    }
+
     public static CustomRoleData getCustomRoleData(String englishId) {
         var result = loadedRoles.get(englishId);
         if (result != null)
@@ -428,7 +442,7 @@ public class CustomRoleLoader {
                 var cfg = CustomRoleConfig.loadPreferWorldPath(io.wifi.starrailexpress.SRE.SERVER);
                 var found = cfg.findRole(englishId);
                 if (found != null)
-                    return found;
+                    return checkedFallback(found);
             }
         } catch (Exception ignored) {
         }
@@ -439,14 +453,14 @@ public class CustomRoleLoader {
                 var cfg = CustomRoleConfig.loadFromDefaultPath();
                 var found = cfg.findRole(englishId);
                 if (found != null)
-                    return found;
+                    return checkedFallback(found);
             } catch (Exception ignored) {
             }
             // 最终回退：尝试从客户端内存中的网络同步数据
             try {
                 var cd = io.wifi.starrailexpress.client.network.CustomRoleClientNetwork.getSyncedRole(englishId);
                 if (cd != null)
-                    return cd;
+                    return checkedFallback(cd);
             } catch (Throwable ignored) {
             }
         }
@@ -963,6 +977,7 @@ public class CustomRoleLoader {
                                 }
                             }
 
+                            if (!CustomRoleModules.prepareCast(sd, player, targetPlayer)) return false;
                             if (costCoins > 0) {
                                 SREPlayerShopComponent.KEY.get(player).addToBalance(-costCoins);
                             }
@@ -1005,6 +1020,8 @@ public class CustomRoleLoader {
                                     ? Map.of("<target>", targetPlayer.getGameProfile().getName(), "<skill>", skillLabel)
                                     : Map.of("<skill>", skillLabel);
 
+                            CustomRoleModules.reward(sd.rewards, player, targetPlayer, data.initialArmorBartenderVisible);
+                            CustomRoleModules.fire(data, CustomRoleData.Trigger.SKILL_CAST, player, targetPlayer, skillLabel);
                             CustomNormalRole.runCommandsAndFunction(commands, functionId, player, tokens);
 
                             if ((!delayedCommands.isEmpty() || !delayedFunctionId.isEmpty()) && delaySeconds > 0) {
@@ -1117,6 +1134,7 @@ public class CustomRoleLoader {
             SRERole role = SREGameWorldComponent.KEY.get(sp.level()).getRole(sp);
             if (role instanceof CustomNormalRole) {
                 CustomRoleData cd = getCustomRoleData(role.identifier().getPath());
+                if (cd != null) CustomRoleModules.fire(cd, CustomRoleData.Trigger.SHIELD_BROKEN, sp, killer, null);
                 if (cd != null && ((cd.onShieldBrokenCommands != null && !cd.onShieldBrokenCommands.isEmpty())
                         || (cd.onShieldBrokenFunction != null && !cd.onShieldBrokenFunction.isBlank()))) {
                     String killerName = killer != null ? killer.getGameProfile().getName() : "";

@@ -30,9 +30,6 @@ public final class RolePoolReloadListener implements SimpleSynchronousResourceRe
 
     @Override
     public void onResourceManagerReload(ResourceManager resourceManager) {
-        RolePoolRegistry.reload(RolePoolLoader.load(resourceManager));
-        if (SRE.SERVER != null) {
-            RolePoolSyncServer.sendToAll();
-        }
+        io.wifi.starrailexpress.unlock.RoleJourney.reloadPools(RolePoolLoader.load(resourceManager));
     }
 }

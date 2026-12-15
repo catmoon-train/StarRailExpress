@@ -37,6 +37,7 @@ public final class DreamLoopManager {
         final ServerLevel level;
         final boolean dead;
         final Vec3 origin;
+        UUID pursuer;
         int remaining;
         boolean hunting;
         boolean pendingOrb;
@@ -55,15 +56,21 @@ public final class DreamLoopManager {
     }
 
     public static boolean active(ServerPlayer player) {
-        Session session = SESSIONS.get(player.getUUID());
+        return active(player.getUUID());
+    }
+
+    public static boolean active(UUID playerId) {
+        Session session = SESSIONS.get(playerId);
         return session != null && session.dead;
     }
 
-    static void onDeath(ServerPlayer player) {
+    static void onDeath(ServerPlayer player, @Nullable net.minecraft.world.entity.player.Player killer) {
         if (!player.isSpectator() || !SREGameWorldComponent.KEY.get(player.level()).isRunning()
                 || !RoleUtils.isPlayerTheModifier(player, NRModifiers.DREAMER) || active(player)) return;
         TrueDreamManager.endEpisode(player);
         Session session = new Session(player, true);
+        // 无击杀者时也固定一个身份，避免每次假醒都换人。
+        session.pursuer = killer == null ? UUID.randomUUID() : killer.getUUID();
         SESSIONS.put(player.getUUID(), session);
         player.setCamera(player);
         begin(player, session);
@@ -77,7 +84,8 @@ public final class DreamLoopManager {
         Vec3 start = bedExit(player, session.origin);
         session.feet = start;
         TrueDreamChunkLoader.updateFocus(session.level, player, new ChunkPos(BlockPos.containing(start)));
-        send(player, STAGE_LOOP, session.remaining, player.getRandom().nextLong(), start);
+        ServerPlayNetworking.send(player, new TrueDreamStateS2CPacket(player.getUUID(), STAGE_LOOP, player.getYRot(),
+                session.remaining, player.getRandom().nextLong(), false, start.x, start.y, start.z, session.pursuer));
     }
 
     private static Vec3 bedExit(ServerPlayer player, Vec3 fallback) {
@@ -228,6 +236,9 @@ public final class DreamLoopManager {
     public static boolean wake(ServerPlayer player) {
         if (active(player)) {
             finish(player);
+            if (player.isSpectator()) {
+                io.wifi.starrailexpress.game.PendingDeathVoiceManager.completeSpectatorVoice(player);
+            }
             return true;
         }
         if (!TrueDreamManager.isImmersed(player) && !player.hasEffect(org.agmas.noellesroles.init.ModEffects.TRUE_DREAM)) return false;

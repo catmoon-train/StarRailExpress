@@ -28,12 +28,12 @@ public final class BioGunAudioClient {
         float gain = computeAtten(pos, isSelf);
         if (gain <= 0.02F) return;
         float jitter = 0.975F + java.util.concurrent.ThreadLocalRandom.current().nextFloat() * 0.05F;
-        SoundEvent body = switch (spec) {
+        SoundEvent body = switch (spec.profile) {
             case LMG, SHOTGUN, HEAVY_RIFLE -> TMMSounds.ITEM_SNIPER_RIFLE_SHOOT;
             case PLASMA_RIFLE -> SoundEvents.WARDEN_SONIC_BOOM;
             default -> TMMSounds.ITEM_REVOLVER_SHOOT;
         };
-        float pitch = switch (spec) {
+        float pitch = switch (spec.profile) {
             case PISTOL -> 1.06F;
             case SMG -> 1.24F;
             case M4A1 -> 0.98F;
@@ -43,16 +43,17 @@ public final class BioGunAudioClient {
             case SHOTGUN -> 0.85F;
             case HEAVY_RIFLE -> 0.69F;
             case PLASMA_RIFLE -> 1.65F;
+            default -> 1.0F;
         };
-        float volume = switch (spec) {
+        float volume = switch (spec.profile) {
             case SMG, PLASMA_RIFLE -> 0.48F;
             case LMG, M4A1, PISTOL -> 0.58F;
             case HEAVY_RIFLE -> 0.88F;
             default -> 0.72F;
         };
-        playLayer(body, pos, isSelf, volume * gain, pitch * jitter);
+        playLayer(body, pos, isSelf, volume * gain * (spec.isSuppressed() && spec.profile != spec ? 0.60F : 1.0F), pitch * jitter);
         if (gain < 0.45F) return;
-        SoundEvent detail = switch (spec) {
+        SoundEvent detail = switch (spec.profile) {
             case MAGNUM, AK47 -> TMMSounds.ITEM_SNIPER_RIFLE_SHOOT;
             case HEAVY_RIFLE, SHOTGUN -> TMMSounds.ITEM_REVOLVER_SHOOT;
             case PLASMA_RIFLE -> SoundEvents.RESPAWN_ANCHOR_CHARGE;
@@ -64,7 +65,7 @@ public final class BioGunAudioClient {
     public static void playReload(BiohazardGunSpec spec, Vec3 pos, boolean finish, boolean isSelf) {
         float gain = computeAtten(pos, isSelf);
         if (gain <= 0.02F) return;
-        boolean heavy = spec == BiohazardGunSpec.HEAVY_RIFLE || spec == BiohazardGunSpec.LMG;
+        boolean heavy = spec.hasScopeOverlay() || spec.isDrumFed();
         SoundEvent sound = finish ? TMMSounds.ITEM_REVOLVER_CLICK
                 : heavy ? TMMSounds.ITEM_SNIPER_RIFLE_RELOAD : TMMSounds.ITEM_DERRINGER_RELOAD;
         playLayer(sound, pos, isSelf, (finish ? 0.38F : 0.54F) * gain, heavy ? 0.9F : 1.08F);

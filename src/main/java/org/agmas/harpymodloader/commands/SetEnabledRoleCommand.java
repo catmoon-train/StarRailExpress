@@ -56,8 +56,9 @@ public class SetEnabledRoleCommand {
         if (!Harpymodloader.officialVerify) {
             return 1;
         }
-        HarpyModLoaderConfig.HANDLER.instance().disabled.clear();
+        HarpyModLoaderConfig.HANDLER.instance().disabled.removeIf(id -> !io.wifi.starrailexpress.unlock.RoleJourney.locked(id));
         HarpyModLoaderConfig.HANDLER.save();
+        io.wifi.starrailexpress.unlock.RoleJourney.syncSoon();
         context.getSource()
                 .sendSuccess(() -> Component.translatable("commands.setenabledrole.enable.success", "ALL"), true);
 
@@ -68,11 +69,13 @@ public class SetEnabledRoleCommand {
         if (!Harpymodloader.officialVerify) {
             return 1;
         }
-        HarpyModLoaderConfig.HANDLER.instance().disabled.clear();
+        HarpyModLoaderConfig.HANDLER.instance().disabled.removeIf(id -> !io.wifi.starrailexpress.unlock.RoleJourney.locked(id));
         for (var role : TMMRoles.ROLES.keySet()) {
+            if (io.wifi.starrailexpress.unlock.RoleJourney.locked(role.toString())) continue;
             HarpyModLoaderConfig.HANDLER.instance().disabled.add(role.toString());
         }
         HarpyModLoaderConfig.HANDLER.save();
+        io.wifi.starrailexpress.unlock.RoleJourney.syncSoon();
         context.getSource()
                 .sendSuccess(() -> Component.translatable("commands.setenabledrole.disable.success", "ALL"), true);
 
@@ -86,6 +89,10 @@ public class SetEnabledRoleCommand {
         SRERole role = RoleArgumentType.getRole(context, "role");
         boolean enabled = BoolArgumentType.getBool(context, "enabled");
         String roleId = role.identifier().toString();
+        if (io.wifi.starrailexpress.unlock.RoleJourney.locked(roleId)) {
+            context.getSource().sendFailure(Component.translatable("journey.locked"));
+            return 0;
+        }
         boolean disabled = HarpyModLoaderConfig.HANDLER.instance().getDisabled().contains(roleId);
         Component roleText = Harpymodloader.getRoleName(role).withColor(role.color()).withStyle(
                 style -> style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(roleId))));
@@ -104,6 +111,7 @@ public class SetEnabledRoleCommand {
             throw ROLE_UNCHANGED_EXCEPTION.create();
 
         HarpyModLoaderConfig.HANDLER.save();
+        io.wifi.starrailexpress.unlock.RoleJourney.syncSoon();
         if (page > 0) {
             ListRolesCommand.showRole(context, page);
         }

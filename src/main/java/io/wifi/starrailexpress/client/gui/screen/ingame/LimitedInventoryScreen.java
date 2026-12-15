@@ -29,6 +29,7 @@ import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.DynamicShopComponent;
 import io.wifi.starrailexpress.cca.ParticipationComponent;
 import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.client.gui.screen.RoleJourneyScreen;
 import io.wifi.starrailexpress.client.gui.StoreRenderer;
 import io.wifi.starrailexpress.client.gui.anim.GuiAnim;
 import io.wifi.starrailexpress.client.stats.ClientPlayerStatsCache;
@@ -1340,9 +1341,12 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
 
     /** 等待面板中部格子按钮：短版 ESC 同款按钮材质，长标题按四个中文字的宽度折行。 */
     public class WaitingMenuCellButton extends Button {
+        private final boolean journey;
+
         public WaitingMenuCellButton(@NotNull Component label, @NotNull OnPress onPress) {
             super(0, -scaled(MENU_BTN_H), scaled(MENU_BTN_W), scaled(MENU_BTN_H), label, onPress,
                     DEFAULT_NARRATION);
+            journey = RoleJourneyScreen.HUB_LABEL.equals(label);
         }
 
         @Override
@@ -1350,6 +1354,18 @@ public class LimitedInventoryScreen extends LimitedHandledScreen<InventoryMenu> 
             if (!this.visible)
                 return;
             Font font = LimitedInventoryScreen.this.font;
+            if (journey) {
+                int cx = getX() + width / 2;
+                int cy = getY() + height / 2;
+                int accent = isHoveredOrFocused() ? SRETheme.BRASS_BRIGHT : SRETheme.GOLD;
+                context.drawCenteredString(font, getMessage(), cx, cy - 11, SRETheme.TEXT);
+                context.drawCenteredString(font, RoleJourneyScreen.hubCount(), cx, cy + 1, accent);
+                context.fill(cx - 13, cy + 12, cx + 13, cy + 13, accent);
+                if (isHoveredOrFocused()) {
+                    LimitedInventoryScreen.this.setTooltipForNextRenderPass(RoleJourneyScreen.hubHint());
+                }
+                return;
+            }
 
             int maxLineWidth = Math.min(Math.max(20, this.width - 6), font.width(FOUR_CJK_CHARACTERS));
             List<FormattedCharSequence> lines = font.split(this.getMessage(), maxLineWidth);

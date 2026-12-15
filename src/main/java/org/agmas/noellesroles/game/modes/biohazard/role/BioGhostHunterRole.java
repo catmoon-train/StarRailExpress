@@ -98,6 +98,11 @@ public class BioGhostHunterRole extends BioHumanBaseRole {
                 BioHumanRole.gunEntry(BiohazardGunSpec.LMG, true),
                 BioHumanRole.gunEntry(BiohazardGunSpec.HEAVY_RIFLE, true),
                 BioHumanRole.gunEntry(BiohazardGunSpec.PLASMA_RIFLE, true),
+                BioHumanRole.gunEntry(BiohazardGunSpec.KITE, true),
+                BioHumanRole.gunEntry(BiohazardGunSpec.TWIN, true),
+                BioHumanRole.gunEntry(BiohazardGunSpec.ECLIPSE, true),
+                BioHumanRole.gunEntry(BiohazardGunSpec.TIDE, true),
+                BioHumanRole.gunEntry(BiohazardGunSpec.TITAN, true),
                 createBioShopEntry(
                         Items.EMERALD.getDefaultInstance(),
                         "item.noellesroles.bio_shop.gene_chip",

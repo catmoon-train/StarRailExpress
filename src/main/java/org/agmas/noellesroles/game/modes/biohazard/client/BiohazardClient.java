@@ -19,7 +19,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.game.modes.biohazard.BiohazardGameMode;
-import org.agmas.noellesroles.game.modes.biohazard.client.BioGunClientAnimState;
+import org.agmas.noellesroles.game.modes.breach.client.BreachClient;
 import org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem;
 import org.agmas.noellesroles.game.modes.biohazard.network.BiohazardPayloads;
 import org.agmas.noellesroles.game.modes.biohazard.role.BiohazardRoles;
@@ -139,7 +139,7 @@ public final class BiohazardClient {
                 if (BioGunClientAnimState.isLocalAdsHeld() && client.player.isSprinting()) {
                     client.player.setSprinting(false);
                 }
-                if (gunItem.spec().fullAuto && client.options.keyAttack.isDown()) {
+                if ((BreachClient.active() || gunItem.spec().fullAuto) && client.options.keyAttack.isDown()) {
                     BiohazardClientState.handleLeftClickFire(client.player, held, gunItem, false);
                 }
             } else {
@@ -153,6 +153,12 @@ public final class BiohazardClient {
                 BiohazardClientState.requestWeaponInspect();
             }
 
+            if (BreachClient.active()) {
+                if (client.screen instanceof BioStrainScreen || client.screen instanceof BiohazardDraftScreen) {
+                    client.setScreen(null);
+                }
+                return;
+            }
             boolean choosing = BiohazardClientState.strainSeconds() > 0 && !client.player.isSpectator();
             if (!choosing && client.screen instanceof BioStrainScreen) client.setScreen(null);
             if (choosing && (client.screen == null || client.screen instanceof BiohazardDraftScreen)) {

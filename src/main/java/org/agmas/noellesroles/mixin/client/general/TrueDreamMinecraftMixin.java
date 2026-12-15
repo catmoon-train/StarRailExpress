@@ -10,6 +10,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Minecraft.class)
 public class TrueDreamMinecraftMixin {
+    @Inject(method = "openChatScreen", at = @At("HEAD"), cancellable = true)
+    private void noellesroles$hideDreamChatInput(String initial, CallbackInfo ci) {
+        if (TrueDreamClient.isPermanentDream()) ci.cancel();
+    }
 
     @Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
     private void noellesroles$dreamAttack(CallbackInfoReturnable<Boolean> cir) {

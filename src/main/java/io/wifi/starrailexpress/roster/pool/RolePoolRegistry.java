@@ -95,7 +95,7 @@ public final class RolePoolRegistry {
         return pools;
     }
 
-    /** 基础池（常驻池）的 id：投票结果永远与它合并，投票只决定额外再加哪些池子。 */
+    /** 默认自动合并的基础池；OP 可在职业之旅关闭投票合并。 */
     public static final String BASE_POOL_ID = "resident";
 
     /** 基础池；数据包里没有这个池子（或被数据包删掉）时返回 {@code null}。 */
@@ -191,11 +191,16 @@ public final class RolePoolRegistry {
         return roles;
     }
 
-    /** 池内职业按阵营分组，顺序与 {@link #rolesOf(RolePool)} 一致。 */
+    public static List<SRERole> unlockedRoles(RolePool pool) {
+        return rolesOf(pool).stream().filter(role -> !io.wifi.starrailexpress.unlock.RoleJourney
+                .locked(role.identifier().toString())).toList();
+    }
+
+    /** 投票只展示已解锁的职业，编辑页仍用完整的 rolesOf。 */
     public static List<FactionGroup> groupsOf(RolePool pool) {
         Map<Integer, List<SRERole>> byOrder = new TreeMap<>();
         Map<Integer, RoleTeam> teamByOrder = new LinkedHashMap<>();
-        for (SRERole role : rolesOf(pool)) {
+        for (SRERole role : unlockedRoles(pool)) {
             int order = RoleTeam.factionDisplayOrder(role);
             byOrder.computeIfAbsent(order, key -> new ArrayList<>()).add(role);
             teamByOrder.putIfAbsent(order, RoleTeam.of(role));
@@ -245,9 +250,10 @@ public final class RolePoolRegistry {
         Map<String, SREModifier> modifiers = new LinkedHashMap<>();
         boolean allModifiers = false;
         List<String> poolNames = new ArrayList<>();
+        // 投票详细名单、计数和实际应用共用同一过滤规则。
         for (RolePool pool : pools) {
             poolNames.add(pool.displayName().getString());
-            for (SRERole role : rolesOf(pool)) {
+            for (SRERole role : unlockedRoles(pool)) {
                 roles.putIfAbsent(role.identifier().toString(), role);
             }
             if (pool.allModifiers()) {
@@ -264,6 +270,7 @@ public final class RolePoolRegistry {
                 modifiers.put(modifier.identifier().toString(), modifier);
             }
         }
+        if (roles.isEmpty()) return 0;
         RoleRosterManager.applyAsPool(roles.values(), modifiers.values());
         SRE.LOGGER.info("[RolePool] 已应用职业池 {}：{} 个职业 / {} 个修饰符",
                 String.join(" + ", poolNames), roles.size(), modifiers.size());

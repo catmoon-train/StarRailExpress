@@ -35,7 +35,7 @@ public class BioGunFirstPersonMixin {
             float equippedProgress,
             PoseStack poseStack,
             MultiBufferSource buffer,
-            int light,
+            int packedLight,
             CallbackInfo ci) {
         if (player == null || !(stack.getItem() instanceof BioGunItem gunItem)) {
             return;
@@ -79,12 +79,15 @@ public class BioGunFirstPersonMixin {
         }
 
         // 原版锚点只补偿一次。腰射收向画面内侧，开镜沿同一条曲线归中。
-        boolean compact = spec == BiohazardGunSpec.PISTOL || spec == BiohazardGunSpec.MAGNUM;
-        float scale = compact ? 0.96F : 0.88F;
-        tx += ((compact ? 0.29F : 0.345F) * hipScale - ANCHOR_X) * side;
-        ty += Mth.lerp(ads, compact ? -0.29F : -0.325F, -scale * spec.sightHeightY()) - ANCHOR_Y;
-        tz += Mth.lerp(ads, compact ? -0.65F : -0.74F, compact ? -0.59F : -0.64F) - ANCHOR_Z;
-        ry += 8.0F * hipScale * side;
+        boolean compact = spec.isSidearm();
+        boolean heavy = spec.isDrumFed() || spec.hasScopeOverlay();
+        boolean light = !compact && spec.profile == BiohazardGunSpec.SMG;
+        float scale = compact ? 1.01F : heavy ? 0.83F : light ? 0.955F : 0.90F;
+        tx += ((compact ? 0.255F : light ? 0.286F : 0.317F) * hipScale - ANCHOR_X) * side;
+        ty += Mth.lerp(ads, compact ? -0.267F : heavy ? -0.347F : -0.305F, -scale * spec.sightHeightY()) - ANCHOR_Y;
+        tz += Mth.lerp(ads, compact ? -0.58F : light ? -0.706F : -0.765F, compact ? -0.54F : -0.668F) - ANCHOR_Z;
+        ry += (compact ? 10 : 8) * hipScale * side;
+        rz -= (compact ? 4 : light ? 3 : 1.5F) * hipScale * side;
 
         if (player.isSprinting() && ads < 0.05F) {
             float t = (player.tickCount + partialTicks) * 0.45F;
@@ -100,21 +103,23 @@ public class BioGunFirstPersonMixin {
             float kickScale = Math.min(1.75F, 0.96F + spec.recoilPitch * 0.36F);
             float adsKickDamp = 1.0F - 0.42F * ads;
             float k = kick * kickScale * adsKickDamp;
-            tz += 0.084F * k;
-            ty += 0.018F * k;
-            rx += 8.5F * k;
-            rz += -2.8F * k * side;
+            tz += (heavy ? 0.083F : 0.064F) * k;
+            ty += 0.014F * k;
+            rx += (compact ? 9.6F : heavy ? 5.2F : 6.9F) * k;
+            rz -= (spec.hasRevolvingCylinder() ? 5.8F : 2.5F) * k * side;
+            ry += ((anim.shotSeq & 1) == 0 ? 1 : -1) * k * 0.85F;
         }
 
         // 四段式战术换弹（抬枪露出弹仓 -> 退弹匣 -> 拍入新弹匣 -> 拉栓锁定）
         if (anim.reloading) {
             float p = anim.reloadProgress;
             float lift = p < 0.18F ? p / 0.18F : (p > 0.84F ? (1.0F - p) / 0.16F : 1.0F);
-            ty -= 0.13F * lift;
+            lift = lift * lift * (3 - 2 * lift);
+            ty -= (compact ? 0.045F : 0.066F) * lift;
             tx -= 0.055F * lift * side;
-            rx -= 24.0F * lift;
-            ry += 28.0F * lift * side;
-            rz -= 22.0F * lift * side;
+            rx -= (heavy ? 9 : 14) * lift;
+            ry += (compact ? 36 : 25) * lift * side;
+            rz -= (spec.hasRevolvingCylinder() ? 49 : heavy ? 15 : 26) * lift * side;
 
             if (p >= 0.56F && p <= 0.70F) {
                 float slap = Mth.sin(((p - 0.56F) / 0.14F) * (float) Math.PI);
@@ -134,7 +139,7 @@ public class BioGunFirstPersonMixin {
             ty += 0.038F * ease;
             tz += 0.045F * ease;
             rx -= 10.0F * ease;
-            ry += 42.0F * ease * side;
+            ry += (compact ? 58 : heavy ? 33 : 43) * ease * side;
             rz -= 24.0F * ease * side;
             if (p >= 0.35F && p <= 0.70F) {
                 float flip = Mth.sin(((p - 0.35F) / 0.35F) * (float) Math.PI);

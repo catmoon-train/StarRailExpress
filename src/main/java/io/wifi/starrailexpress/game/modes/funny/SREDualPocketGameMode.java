@@ -31,6 +31,7 @@ import org.agmas.harpymodloader.modifiers.HMLModifiers;
 import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.content.item.LetterItem;
 import org.agmas.noellesroles.init.ModItems;
+import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.utils.RoleUtils;
 
 import java.util.*;
@@ -38,6 +39,15 @@ import java.util.*;
 public class SREDualPocketGameMode extends SREMurderGameMode {
 
     private DualPocketState state;
+    private final Set<UUID> pendingPlayers = new HashSet<>();
+    private final Set<UUID> swappedPlayers = new HashSet<>();
+
+    @Override
+    protected void assignOpeningModifiers(ServerLevel world, SREGameWorldComponent gameComp, List<ServerPlayer> players) {
+        pendingPlayers.clear();
+        swappedPlayers.clear();
+        players.forEach(player -> pendingPlayers.add(player.getUUID()));
+    }
 
     public SREDualPocketGameMode(ResourceLocation identifier) {
         super(identifier);
@@ -178,6 +188,16 @@ public class SREDualPocketGameMode extends SREMurderGameMode {
                 changed = true;
             }
         }
+        if (changed) {
+            modComp.syncNow();
+        }
+        swappedPlayers.add(uuid);
+    }
+
+    private void addMissingBoundModifiers(ServerLevel world, ServerPlayer player, SRERole newRole) {
+        WorldModifierComponent modComp = WorldModifierComponent.KEY.get(world);
+        UUID uuid = player.getUUID();
+        boolean changed = false;
         for (SREModifier mod : HMLModifiers.MODIFIERS) {
             if (mod == null || !mod.boundRoles.contains(newRole) || SREDisableManager.isModifierDisabled(mod))
                 continue;
@@ -227,12 +247,32 @@ public class SREDualPocketGameMode extends SREMurderGameMode {
                 }
             }
         }
+        // 全员提前锁定只关闭选职界面，安全时间结束后才按最终职业抽取一次。
+        if (state == null && !pendingPlayers.isEmpty()) {
+            List<ServerPlayer> alive = world.getPlayers(p -> pendingPlayers.contains(p.getUUID())
+                    && GameUtils.isPlayerAliveAndSurvivalIgnoreShitSplit(p));
+            if (alive.stream().noneMatch(p -> p.hasEffect(ModEffects.SAFE_TIME))) {
+                pendingPlayers.clear();
+                for (ServerPlayer player : alive) {
+                    if (swappedPlayers.contains(player.getUUID())) {
+                        addMissingBoundModifiers(world, player, gameComp.getRole(player));
+                    }
+                }
+                swappedPlayers.clear();
+                super.assignOpeningModifiers(world, gameComp, alive);
+            }
+        }
         super.tickServerGameLoop(world, gameComp);
     }
 
     @Override
     public void finalizeGame(ServerLevel serverWorld, SREGameWorldComponent gameWorldComponent) {
         state = null;
+        if (!pendingPlayers.isEmpty()) {
+            Harpymodloader.clearAllForcedModifiers();
+            pendingPlayers.clear();
+        }
+        swappedPlayers.clear();
         broadcastInactive(serverWorld);
         super.finalizeGame(serverWorld, gameWorldComponent);
     }

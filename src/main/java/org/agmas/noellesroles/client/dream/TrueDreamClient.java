@@ -15,6 +15,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.gui.Font;
+import io.wifi.starrailexpress.event.client.OnRenderRoleName;
+import io.wifi.starrailexpress.util.TrueFalseResult;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
@@ -74,7 +76,24 @@ public final class TrueDreamClient {
     private static @Nullable DreamWalker walker;
     private static @Nullable DreamWorldDirector director;
     private static @Nullable DreamMemories memories;
-    private static @Nullable LocalPlayer memoryOwner;
+    private static @Nullable UUID memoryOwner;
+    private static int memoryGrace;
+
+    public static boolean replaying() {
+        return memories != null && memories.playing();
+    }
+
+    public static net.minecraft.world.item.ItemStack replayItem(InteractionHand hand, net.minecraft.world.item.ItemStack fallback) {
+        return replaying() ? memories.heldItem(hand) : fallback;
+    }
+
+    public static @Nullable InteractionHand replayUsingHand() {
+        return replaying() ? memories.usingHand() : null;
+    }
+
+    public static int replayUseTicks() {
+        return replaying() ? memories.useTicksRemaining() : 0;
+    }
 
     static @Nullable DreamMemories memories() {
         return memories;
@@ -101,6 +120,14 @@ public final class TrueDreamClient {
             return;
         }
         registered = true;
+        OnRenderRoleName.RENDER_ALL.register((self, graphics, delta, font) ->
+                isImmersed() ? TrueFalseResult.FALSE : TrueFalseResult.PASS);
+        net.fabricmc.loader.api.FabricLoader.getInstance().getObjectShare().put("noellesroles:death_dream",
+                (java.util.function.BooleanSupplier) TrueDreamClient::isPermanentDream);
+        io.wifi.starrailexpress.event.client.OnGameFinishedClient.EVENT.register(() ->
+                Minecraft.getInstance().execute(TrueDreamClient::forceReset));
+        io.wifi.starrailexpress.event.client.OnGameStartedClient.EVENT.register(() ->
+                Minecraft.getInstance().execute(TrueDreamClient::forceReset));
         TrueDreamManager.clientLyingPredicate = player -> player != null && CLIENT_LYING_YAW.containsKey(player.getUUID());
 
         ClientPlayNetworking.registerGlobalReceiver(TrueDreamStateS2CPacket.ID,
@@ -108,7 +135,7 @@ public final class TrueDreamClient {
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> forceReset());
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> forceReset());
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
-            DreamerVoiceClientManager.clearAll();
+            forceReset();
             TrueDreamAudioClient.release();
         });
         ClientTickEvents.END_CLIENT_TICK.register(TrueDreamClient::tick);
@@ -118,11 +145,20 @@ public final class TrueDreamClient {
             if (!isImmersed() || walker == null || director == null) {
                 return fov;
             }
-            return fov + director.getFovOffset(walker);
+            return fov + director.getFovOffset(walker) + loop.fovOffset(partialTick);
         });
     }
 
     private static final DreamLoopClient loop = new DreamLoopClient();
+    private static final DreamGlimpse glimpse = new DreamGlimpse();
+
+    static boolean showingReality() {
+        return glimpse.active();
+    }
+
+    public static boolean canSeeRealPlayer(Player player) {
+        return isImmersed() && !loop.busy() && glimpse.shows(player, Minecraft.getInstance().player);
+    }
 
     public static boolean isPermanentDream() {
         return loop.permanent;
@@ -135,6 +171,7 @@ public final class TrueDreamClient {
     public static void forceReset() {
         if (memories != null) memories.clear();
         memoryOwner = null;
+        memoryGrace = 0;
         memories = null;
         CLIENT_LYING_YAW.clear();
         clearLocalDream(false);
@@ -169,6 +206,7 @@ public final class TrueDreamClient {
     }
 
     public static float getShatteringBlurStrength() {
+        if (loop.pressure() > 0) return loop.defocus() * 0.88F;
         if (!isShattering()) {
             return 0.0F;
         }
@@ -176,6 +214,7 @@ public final class TrueDreamClient {
     }
 
     public static float getShatteringBlurFocusBlocks() {
+        if (loop.pressure() > 0) return TrueDreamPolicy.shatterBlurFocusBlocks(loop.defocus());
         if (!isShattering()) {
             return 64.0F;
         }
@@ -183,6 +222,7 @@ public final class TrueDreamClient {
     }
 
     public static float getShatteringMuffleStrength() {
+        if (loop.pressure() > 0) return 0.92F * loop.defocus();
         if (!isShattering()) {
             return 0.0F;
         }
@@ -243,7 +283,7 @@ public final class TrueDreamClient {
 
     public static void onMouseTurn(double deltaYaw, double deltaPitch) {
         if (walker != null) {
-            if (director == null || !director.playingMemory()) walker.turnDreamView(deltaYaw, deltaPitch);
+            if (!loop.falling() && (director == null || !director.playingMemory())) walker.turnDreamView(deltaYaw, deltaPitch);
         }
     }
 
@@ -283,7 +323,11 @@ public final class TrueDreamClient {
             return Vec3.ZERO;
         }
         Vec3 pos = walker.getInterpolatedEyePos(partialTick);
-        if (director != null) {
+        if (loop.falling()) {
+            double floor = Mth.lerp(partialTick, walker.yo, walker.getY());
+            return new Vec3(pos.x, Mth.lerp(loop.collapse(partialTick), pos.y, floor + 0.22D), pos.z);
+        }
+        if (director != null && loop.pressure() == 0F) {
             float tremor = director.getTremorProgress();
             float shatter = isShattering() ? shatterProgress() * 0.35F : 0.0F;
             float shake = Math.max(tremor, shatter);
@@ -303,7 +347,9 @@ public final class TrueDreamClient {
     }
 
     public static float getCameraPitch(float partialTick) {
-        return walker == null ? 0.0F : walker.getInterpolatedPitch(partialTick);
+        if (walker == null) return 0F;
+        float view = walker.getInterpolatedPitch(partialTick) + (loop.permanent ? getWakeBreathPitchOffset(partialTick) : 0F);
+        return Mth.clamp(loop.pitch(partialTick, view), -89F, 89F);
     }
 
     public static float getDrowsyPitchOffset(float partialTick) {
@@ -323,7 +369,8 @@ public final class TrueDreamClient {
         float t = walker.tickCount + partialTick;
         float deg = TrueDreamPolicy.dreamRollDegrees(
                 t, director.getTremorProgress(), director.getAbyssProgress(walker));
-        return (float) Math.toRadians(deg) * Mth.clamp((t - 60) / 100, 0, 1);
+        float sway = deg * Mth.clamp((t - 60) / 100, 0, 1);
+        return (float) Math.toRadians(Mth.lerp(loop.collapse(partialTick), sway, 78F));
     }
 
     public static void applyHandSway(PoseStack pose, float partial) {
@@ -421,9 +468,11 @@ public final class TrueDreamClient {
         if (mc.level == null || mc.player == null) {
             return;
         }
+        DreamWorldDirector previous = loop.permanent ? director : null;
         clearLocalDream(false);
         localStage = TrueDreamPolicy.STAGE_IMMERSED;
         loop.permanent = packet.stage() == TrueDreamPolicy.STAGE_LOOP;
+        if (loop.permanent && previous != null) loop.startReopening();
         currentSeed = packet.seed();
         drowsyTicks = 0;
         shattering = false;
@@ -440,6 +489,7 @@ public final class TrueDreamClient {
                 packet.seamlessStart());
         director = new DreamWorldDirector(mc, packet.seed());
         if (loop.permanent) {
+            director.rememberPursuer(mc, packet.pursuer() != null ? packet.pursuer() : packet.playerUuid(), previous);
             wakeAnimTicks = WAKE_ANIM_TICKS;
             TrueDreamAudioClient.playWakeGasp();
         } else if (!packet.seamlessStart()) {
@@ -449,6 +499,7 @@ public final class TrueDreamClient {
 
     private static void clearLocalDream(boolean triggerWakeGasp) {
         loop.reset();
+        glimpse.reset();
         afterimage.onExit(triggerWakeGasp, Minecraft.getInstance().player);
         localStage = TrueDreamPolicy.STAGE_AWAKE;
         currentSeed = 0L;
@@ -507,9 +558,14 @@ public final class TrueDreamClient {
         }
 
         boolean isDreamer = loop.permanent || RoleUtils.isPlayerTheModifier(player, NRModifiers.DREAMER);
-        boolean eligible = isDreamer && player.isAlive() && (loop.permanent || !player.isSpectator())
-                && io.wifi.starrailexpress.cca.SREGameWorldComponent.KEY.get(mc.level).isRunning();
-        if (memoryOwner != null && (!eligible || memoryOwner != player)) {
+        boolean running = io.wifi.starrailexpress.cca.SREGameWorldComponent.KEY.get(mc.level).getGameStatus()
+                == io.wifi.starrailexpress.cca.SREGameWorldComponent.GameStatus.ACTIVE;
+        boolean eligible = running && isDreamer && player.isAlive() && !player.isSpectator();
+        boolean switching = !player.isAlive() || player.isSpectator();
+        if (eligible || loop.permanent) memoryGrace = 40;
+        else if (memoryGrace > 0) memoryGrace--;
+        boolean retain = running && (eligible || loop.permanent || (switching && memoryGrace > 0));
+        if (memoryOwner != null && (!retain || !memoryOwner.equals(player.getUUID()))) {
             if (director != null) director.stopPlayback();
             if (memories != null) memories.clear();
             memories = null;
@@ -518,7 +574,7 @@ public final class TrueDreamClient {
         if (eligible && localStage == TrueDreamPolicy.STAGE_AWAKE && wakeAnimTicks == 0 && !loop.deafened()
                 && !mc.isPaused() && mc.screen == null && !SleepingBagManager.isSleeping(player.getUUID())) {
             if (memories == null) {
-                memoryOwner = player;
+                memoryOwner = player.getUUID();
                 memories = new DreamMemories();
             }
             memories.record(mc.level, player);
@@ -539,6 +595,7 @@ public final class TrueDreamClient {
             targetShader = Math.max(Math.max(base, memoryTint * 0.76F),
                     Math.max(tremor * 0.6F, Math.max(abyss * 0.85F, shatter * 0.95F)));
         }
+        targetShader = Math.max(targetShader, loop.pressure() * 0.9F);
         shaderWeight = Mth.lerp(0.14F, shaderWeight, targetShader);
         if (shaderWeight < 0.005F && targetShader == 0.0F) {
             shaderWeight = 0.0F;
@@ -558,6 +615,7 @@ public final class TrueDreamClient {
                 shatterElapsedTicks = Math.min(shatterTotalTicks, shatterElapsedTicks + 1);
                 TrueDreamAudioClient.updateTinnitus(TrueDreamPolicy.shatterTinnitusGain(shatterProgress()));
             }
+            glimpse.tick(mc, walker, loop.busy() || shattering || director.blocksGlimpse() || walker.isAbyssPlunging());
             if (loop.tick(mc, walker, director, (inputForward ? 1 : 0) - (inputBackward ? 1 : 0),
                     (inputLeft ? 1 : 0) - (inputRight ? 1 : 0))) return;
             boolean sprint = mc.options.keySprint.isDown();
@@ -771,7 +829,7 @@ public final class TrueDreamClient {
         }
     }
 
-    private static void eyelids(FakeGuiGraphics graphics, int w, int h, float amount) {
+    static void eyelids(FakeGuiGraphics graphics, int w, int h, float amount) {
         int height = Math.round(h * 0.53F * amount);
         int feather = Math.max(2, Math.round(h * 0.11F));
         int color = (Math.min(255, (int) (amount * 1600)) << 24) | 0x05030A;
@@ -784,7 +842,7 @@ public final class TrueDreamClient {
     private static void renderHud(FakeGuiGraphics graphics, float partialTick) {
         int w = graphics.guiWidth();
         int h = graphics.guiHeight();
-        loop.overlay(graphics, partialTick);
+        if (!isImmersed()) loop.overlay(graphics, partialTick);
 
         if (wakeAnimTicks > 0) {
             float progress = Mth.clamp((WAKE_ANIM_TICKS - wakeAnimTicks + partialTick) / WAKE_ANIM_TICKS, 0.0F, 1.0F);
@@ -809,6 +867,8 @@ public final class TrueDreamClient {
             return;
         }
 
+        loop.overlay(graphics, partialTick);
+        if (loop.falling()) return;
         float murderAlpha = director.getMurderFlashAlpha();
         if (murderAlpha > 0.01F) {
             int ma = Mth.clamp((int) (murderAlpha * 255.0F), 0, 255);

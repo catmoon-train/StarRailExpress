@@ -130,6 +130,11 @@ public final class CustomItemLoader {
                 if (data.id.isBlank()) {
                     continue;
                 }
+                String error = ActiveItemUse.registrationError(data);
+                if (!error.isEmpty()) {
+                    SRE.LOGGER.error("[CustomItem] Invalid active use settings for '{}': {}", data.id, error);
+                    continue;
+                }
                 if (loadedItems.containsKey(data.id)) {
                     SRE.LOGGER.error("[CustomItem] Duplicated item id: {}", data.id);
                     continue;

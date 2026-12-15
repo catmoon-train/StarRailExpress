@@ -445,11 +445,17 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
         }
 
         if (domain == Domain.ITEM) {
+            for (CustomItemData item : items) {
+                if (item.id == null || item.id.isBlank()) continue;
+                item.sanitize();
+                if (item.sourcePack.startsWith("datapack:") && !editedItemIds.contains(item.id)) continue;
+                String error = item.activeUseError();
+                if (!error.isEmpty()) { setStatus(item.id + ": " + error, true); return; }
+            }
             CustomItemConfig cfg = CustomItemConfig.getInstance();
             cfg.items.clear();
             for (CustomItemData d : items) {
                 if (d.id != null && !d.id.isBlank()) {
-                    d.sanitize();
                     // 未修改的数据包条目不主动覆盖进 world 配置，保留数据包原生来源
                     boolean isUntouchedDp = d.sourcePack.startsWith("datapack:") && !editedItemIds.contains(d.id);
                     if (!isUntouchedDp) {
@@ -474,11 +480,17 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
                         showSaveResult(ok, msg);
                     }));
         } else {
+            for (CustomRoleData role : roles) {
+                if (role.englishId == null || role.englishId.isBlank()) continue;
+                role.sanitize();
+                if (role.sourcePack.startsWith("datapack:") && !editedRoleIds.contains(role.englishId)) continue;
+                String error = io.wifi.starrailexpress.customrole.CustomRoleModules.validate(role);
+                if (error != null) { setStatus(role.englishId + ": " + error, true); return; }
+            }
             CustomRoleConfig cfg = CustomRoleConfig.getInstance();
             cfg.roles.clear();
             for (CustomRoleData r : roles) {
                 if (r.englishId != null && !r.englishId.isBlank()) {
-                    r.sanitize();
                     boolean isUntouchedDp = r.sourcePack.startsWith("datapack:") && !editedRoleIds.contains(r.englishId);
                     if (!isUntouchedDp) {
                         if (r.sourcePack.startsWith("datapack:")) {

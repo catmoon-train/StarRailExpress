@@ -100,7 +100,24 @@ public final class ContentEditServer {
         MinecraftServer server = player.getServer();
         try {
             String json = SyncCodec.inflateToString(merged);
-            JsonParser.parseString(json);
+            var root = JsonParser.parseString(json);
+            if (channel == ContentChannel.CUSTOM_ITEM || channel == ContentChannel.CUSTOM_ROLE) {
+                boolean items = channel == ContentChannel.CUSTOM_ITEM;
+                var gson = new com.google.gson.Gson();
+                for (var entry : root.getAsJsonObject().getAsJsonArray(items ? "items" : "roles")) {
+                    if (items) {
+                        var data = gson.fromJson(entry, io.wifi.starrailexpress.customitem.CustomItemData.class);
+                        data.sanitize();
+                        String error = data.activeUseError();
+                        if (!error.isEmpty()) throw new IllegalArgumentException(data.id + ": " + error);
+                    } else {
+                        var data = gson.fromJson(entry, io.wifi.starrailexpress.customrole.CustomRoleData.class);
+                        data.sanitize();
+                        String error = io.wifi.starrailexpress.customrole.CustomRoleModules.validate(data);
+                        if (error != null) throw new IllegalArgumentException(data.englishId + ": " + error);
+                    }
+                }
+            }
             Path target = server.getWorldPath(LevelResource.ROOT).resolve(channel.fileName());
             Files.createDirectories(target.getParent());
             Files.writeString(target, json, StandardCharsets.UTF_8);

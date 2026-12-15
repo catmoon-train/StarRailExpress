@@ -17,6 +17,7 @@ package org.agmas.noellesroles.voice;
 
 import de.maxhenkel.voicechat.api.VoicechatApi;
 import de.maxhenkel.voicechat.api.VoicechatConnection;
+import org.agmas.noellesroles.content.effects.DreamLoopManager;
 import de.maxhenkel.voicechat.api.VoicechatPlugin;
 import de.maxhenkel.voicechat.api.VoicechatServerApi;
 import de.maxhenkel.voicechat.api.events.*;
@@ -70,7 +71,12 @@ public class NoellesrolesVoiceChatPlugin implements VoicechatPlugin {
     return !PelicanManager.shouldCancelVoice(sender.getUUID(), receiver.getUUID());
   }
 
+  private static boolean inDeathDream(VoicechatConnection connection) {
+    return connection != null && connection.getPlayer() != null && DreamLoopManager.active(connection.getPlayer().getUuid());
+  }
+
   public static boolean shouldBanVoice(VoicechatConnection senderConnection, VoicechatConnection receiverConnection) {
+    if (inDeathDream(senderConnection) || inDeathDream(receiverConnection)) return true;
     if (senderConnection == null || receiverConnection == null)
       return false;
     if (!(senderConnection.getPlayer().getPlayer() instanceof Player senderPlayer))
@@ -207,6 +213,10 @@ public class NoellesrolesVoiceChatPlugin implements VoicechatPlugin {
   }
 
   public void paranoidEvent(MicrophonePacketEvent event) {
+    if (inDeathDream(event.getSenderConnection())) {
+      event.cancel();
+      return;
+    }
     VoicechatServerApi api = event.getVoicechat();
     var connection = event.getSenderConnection();
     if (connection != null && connection.isInstalled() && connection.isConnected()) {

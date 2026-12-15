@@ -1504,9 +1504,21 @@ public class ModRolesInitialEventRegister {
         // 散相客的残响是独立的第二技能，借相选择走背包控件。
         RoleSkill.register(ModRoles.SCATTERER,
                 RoleSkill.skill(ScattererRoleData.SKILL, "skill.noellesroles.scatterer.reform",
-                        context -> RoleData.getOptional(ScattererRoleData.class, context.player())
-                                .map(data -> data.useSkill(context.player())).orElse(false))
-                        .showOnHud(true).initialCooldownSeconds(20).recordReplay().build(),
+                        context -> {
+                            var data = ScattererRoleData.get(context.player());
+                            if (data == null) return false;
+                            if (!context.skillReady() && !data.escapeOnly()) {
+                                context.abilityCCA().showUnavailableMessage(context.skillId());
+                                return false;
+                            }
+                            boolean exiting = data.escapeOnly();
+                            if (!data.useSkill(context.player())) return false;
+                            // 开关型技能不走框架的自动回放记录。
+                            if (!exiting && SRE.REPLAY_MANAGER != null) {
+                                SRE.REPLAY_MANAGER.recordSkillUsedId(context.player(), context.definition().nameKey(), null);
+                            }
+                            return true;
+                        }).toggleable(true).showOnHud(true).initialCooldownSeconds(20).build(),
                 RoleSkill.skill(SRE.id("scatterer_echo"), "skill.noellesroles.scatterer.echo",
                         context -> RoleData.getOptional(ScattererRoleData.class, context.player())
                                 .map(data -> data.useEcho(context.player())).orElse(false))

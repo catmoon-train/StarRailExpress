@@ -44,6 +44,7 @@ public final class TrainingScreen extends Screen {
     private static final String[] TABS = {"overview", "items", "roles", "enemies", "settings"};
     private static final String[] CATEGORIES = {"all", "weapons", "ammo", "consumables", "functional", "role"};
     private static final String[] TEAMS = {"all", "killer", "innocent", "sheriff", "neutral"};
+    private static final String[] PLAYER_FILTERS = {"all", "killer", "innocent", "sheriff", "neutral", "custom"};
     private static final String[] BEHAVIORS = {"stationary", "moving", "combat"};
     private static final String[] EQUIPMENT = {"knife", "gun"};
     private static final String[] AREAS = {"range", "arena", "train"};
@@ -407,7 +408,8 @@ public final class TrainingScreen extends Screen {
         if (!wide && roleDetail) { buildRoleDetail(r, picking, true); return; }
         String searchId = picking ? "picker" : "roles";
         search(searchId, new Rect(r.x, r.y, r.w, 20));
-        filter(new Rect(r.x, r.y + 24, r.w, 20), "team", TEAMS, () -> team, value -> {
+        filter(new Rect(r.x, r.y + 24, r.w, 20), "team", picking ? TEAMS : PLAYER_FILTERS, () -> team, value -> {
+            if (!picking && !team.equals(value)) { selectedRole = ""; roleDetail = false; }
             team = value; pages.put(searchId, 0); rebuild = true;
         });
         Rect heading = new Rect(r.x, r.y + 48, r.w, 20);
@@ -422,7 +424,9 @@ public final class TrainingScreen extends Screen {
         Rect content = new Rect(r.x, r.y + 72, r.w, Math.max(1, r.h - 72));
         Rect list = wide ? new Rect(content.x, content.y, content.w * 2 / 5, content.h) : content;
         if (wide || !roleDetail) {
-            List<CompoundTag> filtered = roles.stream().filter(entry -> (team.equals("all") || team.equals(entry.getString("team")))
+            List<CompoundTag> filtered = roles.stream().filter(entry -> (team.equals("custom")
+                    ? entry.getString("id").startsWith("customrole:")
+                    : team.equals("all") || team.equals(entry.getString("team")))
                     && contains(query(searchId), roleName(entry.getString("id")).getString(), entry.getString("id"), entry.getString("name"))).toList();
             int capacity = Math.max(1, (list.h - 24) / 24);
             int start = page(searchId, filtered.size(), capacity) * capacity;
@@ -584,6 +588,7 @@ public final class TrainingScreen extends Screen {
 
     private void openPicker(String target) {
         if (!TrainingClient.hasCatalogue()) { localMessage = "loading"; return; }
+        if (team.equals("custom")) team = "all";
         picker = target; selectedRole = target.equals("batch") ? settings().getString("enemyRole") : botString("role");
         roleDetail = false; rebuild = true;
     }

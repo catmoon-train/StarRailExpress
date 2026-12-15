@@ -95,9 +95,14 @@ public class BioGunItem extends Item implements HeldLikeRevolver, AdventureUsabl
         return UseAnim.NONE;
     }
 
+    public static boolean isBreachStack(ItemStack stack) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        return data != null && data.copyTag().getInt("breach_mag") > 0;
+    }
+
     @Override
     public boolean isBarVisible(@NotNull ItemStack stack) {
-        return !spec.hasInfiniteClip();
+        return !spec.hasInfiniteClip() && !isBreachStack(stack);
     }
 
     @Override
@@ -119,6 +124,10 @@ public class BioGunItem extends Item implements HeldLikeRevolver, AdventureUsabl
     @Override
     public void appendHoverText(@NotNull ItemStack stack, @NotNull TooltipContext context,
             @NotNull List<Component> tooltip, @NotNull TooltipFlag flag) {
+        if (isBreachStack(stack)) {
+            super.appendHoverText(stack, context, tooltip, flag);
+            return;
+        }
         if (spec.hasInfiniteClip()) {
             tooltip.add(Component.translatable("item.noellesroles.bio_gun.ammo_infinite").withStyle(ChatFormatting.AQUA));
         } else {

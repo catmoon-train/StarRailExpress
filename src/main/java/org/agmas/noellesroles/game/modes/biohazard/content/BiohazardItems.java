@@ -12,33 +12,42 @@ import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.game.modes.biohazard.combat.BiohazardGunSpec;
 
 public final class BiohazardItems {
-    public static final BioGunItem BIO_PISTOL = reg(
-            new BioGunItem(BiohazardGunSpec.PISTOL, new Item.Properties()),
-            BiohazardGunSpec.PISTOL.itemId, TMMItems.WEAPONS_GROUP);
-    public static final BioGunItem BIO_AK47 = reg(
-            new BioGunItem(BiohazardGunSpec.AK47, new Item.Properties()),
-            BiohazardGunSpec.AK47.itemId, TMMItems.WEAPONS_GROUP);
-    public static final BioGunItem BIO_SMG = reg(
-            new BioGunItem(BiohazardGunSpec.SMG, new Item.Properties()),
-            BiohazardGunSpec.SMG.itemId, TMMItems.WEAPONS_GROUP);
-    public static final BioGunItem BIO_SHOTGUN = reg(
-            new BioGunItem(BiohazardGunSpec.SHOTGUN, new Item.Properties()),
-            BiohazardGunSpec.SHOTGUN.itemId, TMMItems.WEAPONS_GROUP);
-    public static final BioGunItem BIO_HEAVY_RIFLE = reg(
-            new BioGunItem(BiohazardGunSpec.HEAVY_RIFLE, new Item.Properties()),
-            BiohazardGunSpec.HEAVY_RIFLE.itemId, TMMItems.WEAPONS_GROUP);
-    public static final BioGunItem BIO_MAGNUM = reg(
-            new BioGunItem(BiohazardGunSpec.MAGNUM, new Item.Properties()),
-            BiohazardGunSpec.MAGNUM.itemId, TMMItems.WEAPONS_GROUP);
-    public static final BioGunItem BIO_M4A1 = reg(
-            new BioGunItem(BiohazardGunSpec.M4A1, new Item.Properties()),
-            BiohazardGunSpec.M4A1.itemId, TMMItems.WEAPONS_GROUP);
-    public static final BioGunItem BIO_LMG = reg(
-            new BioGunItem(BiohazardGunSpec.LMG, new Item.Properties()),
-            BiohazardGunSpec.LMG.itemId, TMMItems.WEAPONS_GROUP);
-    public static final BioGunItem BIO_PLASMA_RIFLE = reg(
-            new BioGunItem(BiohazardGunSpec.PLASMA_RIFLE, new Item.Properties()),
-            BiohazardGunSpec.PLASMA_RIFLE.itemId, TMMItems.WEAPONS_GROUP);
+    private static final java.util.EnumMap<BiohazardGunSpec, BioGunItem> GUNS = new java.util.EnumMap<>(BiohazardGunSpec.class);
+    static {
+        for (BiohazardGunSpec spec : BiohazardGunSpec.values()) {
+            GUNS.put(spec, reg(new BioGunItem(spec, new Item.Properties()), spec.itemId, TMMItems.WEAPONS_GROUP));
+        }
+    }
+
+    public static final BioGunItem BIO_PISTOL = itemForGun(BiohazardGunSpec.PISTOL);
+    public static final BioGunItem BIO_AK47 = itemForGun(BiohazardGunSpec.AK47);
+    public static final BioGunItem BIO_SMG = itemForGun(BiohazardGunSpec.SMG);
+    public static final BioGunItem BIO_SHOTGUN = itemForGun(BiohazardGunSpec.SHOTGUN);
+    public static final BioGunItem BIO_HEAVY_RIFLE = itemForGun(BiohazardGunSpec.HEAVY_RIFLE);
+    public static final BioGunItem BIO_MAGNUM = itemForGun(BiohazardGunSpec.MAGNUM);
+    public static final BioGunItem BIO_M4A1 = itemForGun(BiohazardGunSpec.M4A1);
+    public static final BioGunItem BIO_LMG = itemForGun(BiohazardGunSpec.LMG);
+    public static final BioGunItem BIO_PLASMA_RIFLE = itemForGun(BiohazardGunSpec.PLASMA_RIFLE);
+    public static final BioGunItem BIO_SPARK = itemForGun(BiohazardGunSpec.SPARK);
+    public static final BioGunItem BIO_DUET = itemForGun(BiohazardGunSpec.DUET);
+    public static final BioGunItem BIO_FLUX = itemForGun(BiohazardGunSpec.FLUX);
+    public static final BioGunItem BIO_VEIL = itemForGun(BiohazardGunSpec.VEIL);
+    public static final BioGunItem BIO_ROOK = itemForGun(BiohazardGunSpec.ROOK);
+    public static final BioGunItem BIO_CROWN = itemForGun(BiohazardGunSpec.CROWN);
+    public static final BioGunItem BIO_ZIP = itemForGun(BiohazardGunSpec.ZIP);
+    public static final BioGunItem BIO_WHISPER = itemForGun(BiohazardGunSpec.WHISPER);
+    public static final BioGunItem BIO_DRIFT = itemForGun(BiohazardGunSpec.DRIFT);
+    public static final BioGunItem BIO_FORGE = itemForGun(BiohazardGunSpec.FORGE);
+    public static final BioGunItem BIO_HOUND = itemForGun(BiohazardGunSpec.HOUND);
+    public static final BioGunItem BIO_BEACON = itemForGun(BiohazardGunSpec.BEACON);
+    public static final BioGunItem BIO_MIST = itemForGun(BiohazardGunSpec.MIST);
+    public static final BioGunItem BIO_RIFT = itemForGun(BiohazardGunSpec.RIFT);
+    public static final BioGunItem BIO_CREST = itemForGun(BiohazardGunSpec.CREST);
+    public static final BioGunItem BIO_KITE = itemForGun(BiohazardGunSpec.KITE);
+    public static final BioGunItem BIO_TWIN = itemForGun(BiohazardGunSpec.TWIN);
+    public static final BioGunItem BIO_ECLIPSE = itemForGun(BiohazardGunSpec.ECLIPSE);
+    public static final BioGunItem BIO_TIDE = itemForGun(BiohazardGunSpec.TIDE);
+    public static final BioGunItem BIO_TITAN = itemForGun(BiohazardGunSpec.TITAN);
 
     public static final BioKnifeItem BIO_KNIFE = reg(
             new BioKnifeItem(new Item.Properties().stacksTo(1)),
@@ -67,17 +76,7 @@ public final class BiohazardItems {
     }
 
     public static BioGunItem itemForGun(BiohazardGunSpec spec) {
-        return switch (spec) {
-            case PISTOL -> BIO_PISTOL;
-            case AK47 -> BIO_AK47;
-            case SMG -> BIO_SMG;
-            case SHOTGUN -> BIO_SHOTGUN;
-            case HEAVY_RIFLE -> BIO_HEAVY_RIFLE;
-            case MAGNUM -> BIO_MAGNUM;
-            case M4A1 -> BIO_M4A1;
-            case LMG -> BIO_LMG;
-            case PLASMA_RIFLE -> BIO_PLASMA_RIFLE;
-        };
+        return GUNS.get(spec);
     }
 
     public static void register() {

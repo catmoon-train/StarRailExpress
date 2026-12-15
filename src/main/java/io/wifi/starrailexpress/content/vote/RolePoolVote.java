@@ -41,7 +41,7 @@ import net.minecraft.server.level.ServerPlayer;
  * 复用通用投票系统（{@link VoteManager}），投票类型为 {@link #TYPE_ID}。
  *
  * <p>
- * 本局职业池 = <b>基础池（{@link RolePoolRegistry#BASE_POOL_ID}）</b> + 投票选出的池子：
+ * 本局职业池 = 可选基础池（{@link RolePoolRegistry#BASE_POOL_ID}） + 投票选出的池子：
  * 选项是从基础池以外的池子里随机抽出的 {@link #CANDIDATE_POOL_COUNT} 个，
  * 由 {@link SREConfig#rolePoolVoteSelectCount} 决定每人可选几个；投票结束后取票数最高的前 N 个，
  * 与基础池<b>合并</b>写入职业轮换名单（{@link RolePoolRegistry#applyToRoster(java.util.Collection)}），
@@ -116,8 +116,10 @@ public final class RolePoolVote {
         if (server == null) {
             return false;
         }
-        // 基础池永远生效，投票只在其余池子里随机抽 CANDIDATE_POOL_COUNT 个
-        List<RolePool> votable = RolePoolRegistry.votablePools();
+        boolean includeBase = io.wifi.starrailexpress.unlock.RoleJourney.includeBase();
+        List<RolePool> votable = RolePoolRegistry.votablePools().stream()
+                .filter(pool -> !pool.id().equals(RolePoolRegistry.BASE_POOL_ID))
+                .filter(pool -> !RolePoolRegistry.unlockedRoles(pool).isEmpty()).toList();
         if (votable.isEmpty()) {
             return false;
         }
@@ -140,13 +142,13 @@ public final class RolePoolVote {
             builder.addOption(
                     VoteOption.text(pool.displayName(),
                             Component.translatable("gui.sre.role_pool_vote.option_hint",
-                                    RolePoolRegistry.rolesOf(pool).size())),
+                                    RolePoolRegistry.unlockedRoles(pool).size())),
                     pool.voteResultId());
         }
         builder.callback(session -> {
             running = false;
-            // 本局职业池 = 基础池 + 票数最高的池子，合并后写入名单（禁用仍在分配阶段生效）
-            List<RolePool> applied = RolePoolRegistry.withBasePool(winners(session, select));
+            List<RolePool> selected = winners(session, select);
+            List<RolePool> applied = includeBase ? RolePoolRegistry.withBasePool(selected) : selected;
             int roleCount = RolePoolRegistry.applyToRoster(applied);
             announce(applied, roleCount);
             if (onFinished != null) {
@@ -157,7 +159,7 @@ public final class RolePoolVote {
             return false;
         }
         running = true;
-        SRE.LOGGER.info("[RolePool] 职业池投票已开始：基础池固定生效，可投 {} 个池子中随机抽 {} 个候选，每人可选 {} 个，时长 {} 秒",
+        SRE.LOGGER.info("[RolePool] 职业池投票已开始：可投 {} 个池子中随机抽 {} 个候选，每人可选 {} 个，时长 {} 秒",
                 votable.size(), candidates.size(), select, durationSeconds);
         return true;
     }

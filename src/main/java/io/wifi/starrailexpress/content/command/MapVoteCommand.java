@@ -143,6 +143,10 @@ public class MapVoteCommand {
       return 0;
     }
     int count = RolePoolRegistry.applyToRoster(List.of(pool));
+    if (count == 0) {
+      source.sendFailure(Component.translatable("gui.sre.role_pool_vote.empty"));
+      return 0;
+    }
     source.sendSuccess(() -> Component.translatable("command.sre.rolepool.applied",
         pool.displayName(), count), true);
     return 1;

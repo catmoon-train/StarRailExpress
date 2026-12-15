@@ -174,7 +174,8 @@ public final class ScattererHudRenderer {
             String abilityKey = NoellesrolesClient.abilityBind.getTranslatedKeyMessage().getString();
             String shiftKey = mc.options.keyShift.getTranslatedKeyMessage().getString();
             rows.add(new Row(
-                    UiText.of("hud.noellesroles.scatterer.scatter_hint", abilityKey, shiftKey, abilityKey),
+                    data.escapeOnly() ? UiText.of("hud.noellesroles.scatterer.escape_hint", abilityKey)
+                            : UiText.of("hud.noellesroles.scatterer.scatter_hint", abilityKey, shiftKey, abilityKey),
                     SRETheme.MUTED, null, 0));
         }
 

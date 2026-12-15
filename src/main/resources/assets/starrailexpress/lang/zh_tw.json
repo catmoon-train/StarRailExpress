@@ -188,6 +188,7 @@
   "training.sre.ui.team.innocent": "平民",
   "training.sre.ui.team.sheriff": "警長",
   "training.sre.ui.team.neutral": "中立",
+  "training.sre.ui.team.custom": "自訂",
   "training.sre.ui.ai_hint": "Carpet 真實假玩家保留職業被動與正常傷害規則。基礎對戰僅含移動、追擊與常規槍刀攻擊，不包含職業主動技能的智能決策。",
   "training.sre.ui.batch": "整組配置",
   "training.sre.ui.enemy_count": "敵人數",

@@ -15,14 +15,26 @@ final class DreamGround {
 
     static boolean canStand(Level level, Vec3 feet) {
         AABB body = new AABB(feet.x - 0.3, feet.y, feet.z - 0.3, feet.x + 0.3, feet.y + 1.8, feet.z + 0.3);
-        return supported(level, feet, 0.06) && !level.getBlockCollisions(null, body).iterator().hasNext();
+        return loaded(level, body) && supported(level, feet, 0.06)
+                && !level.getBlockCollisions(null, body).iterator().hasNext();
+    }
+
+    // ClientLevel.hasChunk 始终为真，必须查询真实缓存，不能把占位空区块当空气。
+    static boolean loaded(Level level, AABB box) {
+        int maxX = (int) Math.floor(box.maxX) >> 4;
+        int maxZ = (int) Math.floor(box.maxZ) >> 4;
+        for (int x = (int) Math.floor(box.minX) >> 4; x <= maxX; x++) {
+            for (int z = (int) Math.floor(box.minZ) >> 4; z <= maxZ; z++) {
+                if (level.getChunkSource().getChunkNow(x, z) == null) return false;
+            }
+        }
+        return true;
     }
 
     static boolean clear(Entity entity, Vec3 feet) {
         Level level = entity.level();
         AABB box = entity.getBoundingBox().move(feet.subtract(entity.position()));
-        return level.hasChunksAt(BlockPos.containing(box.minX, box.minY, box.minZ),
-                BlockPos.containing(box.maxX, box.maxY, box.maxZ))
+        return loaded(level, box)
                 && level.getWorldBorder().isWithinBounds(box)
                 && level.noBlockCollision(entity, box.deflate(1.0E-6D));
     }
@@ -42,11 +54,9 @@ final class DreamGround {
     }
 
     static boolean supported(Level level, Vec3 feet, double depth) {
-        if (!level.hasChunkAt(BlockPos.containing(feet))) {
-            return false;
-        }
         AABB footprint = new AABB(feet.x - 0.12, feet.y - depth, feet.z - 0.12,
                 feet.x + 0.12, feet.y, feet.z + 0.12);
+        if (!loaded(level, footprint)) return false;
         for (var shape : level.getBlockCollisions(null, footprint)) {
             for (AABB box : shape.toAabbs()) {
                 if (box.maxY <= feet.y + 0.001 && box.maxY >= feet.y - depth

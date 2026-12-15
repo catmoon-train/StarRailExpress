@@ -209,8 +209,15 @@ public class BiohazardRulesAndDraftTest {
     }
 
     @Test
-    void allNineFirearmSpecsSanityChecks() {
-        assertEquals(9, BiohazardGunSpec.values().length);
+    void allFirearmSpecsSanityChecks() {
+        assertEquals(29, BiohazardGunSpec.values().length);
+        for (var spec : BiohazardGunSpec.values()) {
+            assertEquals(spec.profile.bodyDamage, spec.bodyDamage, spec.itemId);
+            assertEquals(spec.profile.headDamage, spec.headDamage, spec.itemId);
+            assertEquals(spec.profile.magSize, spec.magSize, spec.itemId);
+            assertEquals(spec.profile.fireIntervalTicks, spec.fireIntervalTicks, spec.itemId);
+            assertEquals(spec.profile.shopPrice, spec.shopPrice, spec.itemId);
+        }
         assertTrue(BiohazardGunSpec.PISTOL.hasInfiniteClip());
         assertTrue(BiohazardGunSpec.MAGNUM.hasRevolvingCylinder());
         assertEquals(2, BiohazardGunSpec.MAGNUM.maxPenetration);
@@ -322,9 +329,9 @@ public class BiohazardRulesAndDraftTest {
         assertFalse(BiohazardGunSpec.AK47.hasScopeOverlay());
         assertFalse(BiohazardGunSpec.PISTOL.isTwoHandedGrip());
         for (BiohazardGunSpec spec : BiohazardGunSpec.values()) {
-            if (spec != BiohazardGunSpec.PISTOL) {
-                assertTrue(spec.isTwoHandedGrip(), spec.itemId);
-            }
+            boolean singleHand = spec == BiohazardGunSpec.PISTOL || spec == BiohazardGunSpec.SPARK
+                    || spec == BiohazardGunSpec.VEIL;
+            assertEquals(!singleHand, spec.isTwoHandedGrip(), spec.itemId);
             assertTrue(spec.sightHeightY() >= 0.10F && spec.sightHeightY() <= 0.22F, spec.itemId);
             assertTrue(spec.adsSpeedPerSec() >= 5.0F, spec.itemId);
             assertTrue(spec.adsZoomFovMult() > 0.25F && spec.adsZoomFovMult() < 1.0F, spec.itemId);

@@ -923,7 +923,7 @@ public final class ScattererVoxelClientFx {
             return;
         }
         var data = ScattererRoleData.get(mc.player);
-        if (data == null || data.phase() != ScattererRoleData.Phase.SCATTER) {
+        if (data == null || data.phase() != ScattererRoleData.Phase.SCATTER || data.escapeOnly()) {
             localLandingPreview = LandingPreview.NONE;
             return;
         }

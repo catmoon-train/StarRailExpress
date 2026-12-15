@@ -169,15 +169,26 @@ public class SREMurderGameMode extends GameMode {
                     .apply(serverWorld, gameWorldComponent, players, welcomePayload));
             ModdedRoleAssigned.EVENT.invoker().assignModdedRole(player, role);
         }
-        // 分配修饰符（修饰符放在职业分配后）
+        if (gameWorldComponent.getGameMode() instanceof SREMurderGameMode mode) {
+            mode.assignOpeningModifiers(serverWorld, gameWorldComponent, players);
+        } else {
+            assignDefaultOpeningModifiers(serverWorld, gameWorldComponent, players);
+        }
+        Harpymodloader.clearAllForcedRoles();
+        FactionCardForcing.settleRound(serverWorld);
+    }
 
+    protected void assignOpeningModifiers(ServerLevel serverWorld, SREGameWorldComponent gameWorldComponent,
+            List<ServerPlayer> players) {
+        assignDefaultOpeningModifiers(serverWorld, gameWorldComponent, players);
+    }
+
+    private static void assignDefaultOpeningModifiers(ServerLevel serverWorld, SREGameWorldComponent gameWorldComponent,
+            List<ServerPlayer> players) {
         int modifierRoleCount = (int) ((float) players.size()
                 * HarpyModLoaderConfig.HANDLER.instance().modifierMultiplier);
         assignModifiers(modifierRoleCount, serverWorld, gameWorldComponent, players);
-
-        Harpymodloader.clearAllForcedRoles();
         Harpymodloader.clearAllForcedModifiers();
-        FactionCardForcing.settleRound(serverWorld);
     }
 
     // 执行指定函数的辅助方法

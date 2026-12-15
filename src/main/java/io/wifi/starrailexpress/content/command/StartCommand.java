@@ -83,6 +83,7 @@ public class StartCommand {
     // 检查当前地图是否支持该游戏模式
     AreasWorldComponent areas = AreasWorldComponent.KEY.get(source.getLevel());
     if (!gameMode.identifier.equals(SREGameModes.MOB_RIOT_MODE_ID)
+        && !(gameMode instanceof org.agmas.noellesroles.game.modes.breach.BreachMode)
         && areas.gameModes != null && !areas.gameModes.isEmpty()) {
       // 随机模式按候选池判断：只要地图支持池内至少一个模式即可，
       // 抽取时会优先从地图支持的模式里选（见 SRERandomGameMode.pick）。

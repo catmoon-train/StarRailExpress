@@ -327,6 +327,60 @@ public class CustomItemData {
     @SerializedName("useOnlyTeams")
     public List<String> useOnlyTeams = new ArrayList<>();
 
+    // ==================== 主动使用扩展（全部可选，字段与旧配置同级） ====================
+
+    @SerializedName("requireGameRunning") public boolean requireGameRunning;
+    @SerializedName("requireBlackout") public boolean requireBlackout;
+    @SerializedName("requireOnGround") public boolean requireOnGround;
+    @SerializedName("requireInWater") public boolean requireInWater;
+    @SerializedName("requireSneaking") public boolean requireSneaking;
+    @SerializedName("requireEmptyOffhand") public boolean requireEmptyOffhand;
+    @SerializedName("requireOpenSky") public boolean requireOpenSky;
+    @SerializedName("requireInjured") public boolean requireInjured;
+    @SerializedName("requireDimension") public String requireDimension = "";
+    @SerializedName("requireBlockBelow") public String requireBlockBelow = "";
+    @SerializedName("requireTag") public String requireTag = "";
+    @SerializedName("forbidTag") public String forbidTag = "";
+    @SerializedName("requireEffect") public String requireEffect = "";
+    /** 检测半径（格），0 不检测。 */
+    @SerializedName("requireNearbyPlayer") public int requireNearbyPlayer;
+
+    @SerializedName("costItem") public String costItem = "";
+    @SerializedName("costItemCount") public int costItemCount = 1;
+    @SerializedName("costLevels") public int costLevels;
+    @SerializedName("costFood") public int costFood;
+    @SerializedName("returnItem") public String returnItem = "";
+    @SerializedName("returnItemCount") public int returnItemCount = 1;
+
+    @SerializedName("openGui") public String openGui = "";
+    @SerializedName("healHealth") public int healHealth;
+    @SerializedName("extinguish") public boolean extinguish;
+    @SerializedName("refillAir") public boolean refillAir;
+    @SerializedName("resetFallDistance") public boolean resetFallDistance;
+    @SerializedName("removeEffect") public String removeEffect = "";
+    @SerializedName("useEffects") public List<EffectData> useEffects = new ArrayList<>();
+    @SerializedName("addTag") public String addTag = "";
+    @SerializedName("removeTag") public String removeTag = "";
+    @SerializedName("useFunction") public String useFunction = "";
+    @SerializedName("requireTargetTag") public String requireTargetTag = "";
+    @SerializedName("forbidTargetTag") public String forbidTargetTag = "";
+    @SerializedName("addTargetTag") public String addTargetTag = "";
+    @SerializedName("removeTargetTag") public String removeTargetTag = "";
+    @SerializedName("targetEffects") public List<EffectData> targetEffects = new ArrayList<>();
+    @SerializedName("targetFunction") public String targetFunction = "";
+    @SerializedName("emptyFireFunction") public String emptyFireFunction = "";
+    @SerializedName("useMessage") public String useMessage = "";
+    @SerializedName("denyMessage") public String denyMessage = "";
+    @SerializedName("useTitle") public String useTitle = "";
+
+    /** 只有目标动作或限制时，普通右键仍然透传，不吞掉副手交互。 */
+    boolean hasActiveAction() {
+        return !openGui.isEmpty() || healHealth > 0 || extinguish || refillAir || resetFallDistance
+                || !removeEffect.isEmpty() || !useEffects.isEmpty() || !addTag.isEmpty() || !removeTag.isEmpty()
+                || !useFunction.isEmpty() || !useMessage.isEmpty() || !useTitle.isEmpty()
+                || !costItem.isEmpty() || !returnItem.isEmpty() || costLevels > 0 || costFood > 0;
+    }
+
     // ==================== 性质：基础道具 ====================
 
     /** 玩家右键执行的指令（<player> = 使用物品的玩家）。 */
@@ -355,7 +409,7 @@ public class CustomItemData {
                 && coinDelta == 0
                 && (useSound == null || useSound.isBlank())
                 && (useParticle == null || useParticle.isBlank())
-                && !enableSneakUse;
+                && !enableSneakUse && !hasActiveAction();
     }
 
     // ==================== 性质：蓄力道具 ====================
@@ -644,7 +698,7 @@ public class CustomItemData {
      * 这种情况服务端 {@code useVanillaWeapon} 只是空转，所以客户端不该摆臂。
      */
     public boolean weaponDoesNothing() {
-        return weaponRightClickCommands == null || weaponRightClickCommands.isEmpty();
+        return (weaponRightClickCommands == null || weaponRightClickCommands.isEmpty()) && !hasActiveAction();
     }
 
     /** 成功把目标虚拟血量削减至 0 时，物品进入的冷却（tick）。 */
@@ -1115,6 +1169,35 @@ public class CustomItemData {
      * 收敛到合法区间，并保证所有列表非 null。反序列化后与保存前都调用一次。
      */
     public void sanitize() {
+        requireDimension = clean(requireDimension);
+        requireBlockBelow = clean(requireBlockBelow);
+        requireTag = clean(requireTag);
+        forbidTag = clean(forbidTag);
+        requireEffect = clean(requireEffect);
+        requireNearbyPlayer = clamp(requireNearbyPlayer, 0, 64);
+        costItem = clean(costItem);
+        costItemCount = clamp(costItemCount, 1, 64);
+        costLevels = clamp(costLevels, 0, 100);
+        costFood = clamp(costFood, 0, 20);
+        returnItem = clean(returnItem);
+        returnItemCount = clamp(returnItemCount, 1, 64);
+        openGui = clean(openGui);
+        healHealth = clamp(healHealth, 0, 40);
+        removeEffect = clean(removeEffect);
+        addTag = clean(addTag);
+        removeTag = clean(removeTag);
+        useFunction = clean(useFunction);
+        requireTargetTag = clean(requireTargetTag);
+        forbidTargetTag = clean(forbidTargetTag);
+        addTargetTag = clean(addTargetTag);
+        removeTargetTag = clean(removeTargetTag);
+        targetFunction = clean(targetFunction);
+        emptyFireFunction = clean(emptyFireFunction);
+        useMessage = clean(useMessage);
+        denyMessage = clean(denyMessage);
+        useTitle = clean(useTitle);
+        useEffects = normalizeEffects(useEffects);
+        targetEffects = normalizeEffects(targetEffects);
         if (id == null) {
             id = "";
         }
@@ -1311,6 +1394,77 @@ public class CustomItemData {
         if (kind().requiresAmmo()) {
             // 弹药系统依赖物品上的 AMMO_COUNT 组件（组件不存在时按满弹处理）
         }
+    }
+    /**
+     * 编辑器保存前、物品注册时共用。先调用 sanitize()；错误时保留原值供修正，
+     * 尤其不能把错误的条件、费用或界面 ID 清空后放行。空串表示通过。
+     */
+    public String activeUseError() {
+        if (!optionalId(openGui)) return "打开界面：请填写 namespace:path";
+        if (!optionalId(requireDimension)) return "限定维度：请填写 namespace:path";
+        if (!optionalId(requireBlockBelow)) return "脚下方块：请填写 namespace:path";
+        if (!optionalId(requireEffect)) return "所需效果：请填写 namespace:path";
+        if (!optionalId(costItem)) return "消耗材料：请填写 namespace:path";
+        if (!optionalId(returnItem)) return "返还物品：请填写 namespace:path";
+        if (!optionalId(removeEffect)) return "移除效果：请填写 namespace:path";
+        if (!optionalId(useFunction)) return "使用函数：只填函数 ID（namespace:path）";
+        if (!optionalId(targetFunction)) return "目标函数：只填函数 ID（namespace:path）";
+        if (!optionalId(emptyFireFunction)) return "空放函数：只填函数 ID（namespace:path）";
+        for (String tag : List.of(requireTag, forbidTag, addTag, removeTag,
+                requireTargetTag, forbidTargetTag, addTargetTag, removeTargetTag)) {
+            if (!tag.isEmpty() && !TAG_PATTERN.matcher(tag).matches()) {
+                return "标签最多 64 位，只能含英文、数字及 _ . + -";
+            }
+        }
+        if (!requireTag.isEmpty() && requireTag.equals(forbidTag)) return "必需标签与禁止标签不能相同";
+        if (!requireTargetTag.isEmpty() && requireTargetTag.equals(forbidTargetTag)) {
+            return "目标必需标签与目标禁止标签不能相同";
+        }
+        for (String message : List.of(useMessage, denyMessage, useTitle)) {
+            if (message.length() > 256 || message.chars().anyMatch(Character::isISOControl)) {
+                return "提示和标题须为 256 字符以内的单行文本";
+            }
+        }
+        String error = effectsError(useEffects, "自身效果");
+        return error.isEmpty() ? effectsError(targetEffects, "目标效果") : error;
+    }
+
+    private static final java.util.regex.Pattern TAG_PATTERN = java.util.regex.Pattern.compile("[A-Za-z0-9_.+-]{1,64}");
+
+    private static boolean optionalId(String value) {
+        if (value.isEmpty()) return true;
+        int split = value.indexOf(':');
+        return value.length() <= 128 && split > 0 && split < value.length() - 1
+                && !value.contains("..") && !value.contains("//")
+                && ResourceLocation.tryParse(value) != null;
+    }
+
+    private static String effectsError(List<EffectData> effects, String label) {
+        if (effects.size() > 16) return label + "最多 16 项";
+        for (int i = 0; i < effects.size(); i++) {
+            String id = effects.get(i).effectId;
+            if (id.isEmpty() || !optionalId(id)) return label + "第 " + (i + 1) + " 项：请填写 namespace:path";
+        }
+        return "";
+    }
+
+
+    private static String clean(String value) {
+        return value == null ? "" : value.strip();
+    }
+
+    private static List<EffectData> normalizeEffects(List<EffectData> effects) {
+        List<EffectData> result = new ArrayList<>();
+        if (effects != null) {
+            for (EffectData entry : effects) {
+                if (entry == null) continue;
+                entry.effectId = clean(entry.effectId);
+                entry.amplifier = clamp(entry.amplifier, 0, 255);
+                entry.durationSeconds = clamp(entry.durationSeconds, 1, 600);
+                result.add(entry);
+            }
+        }
+        return result;
     }
 
     private static List<String> safeList(List<String> list) {

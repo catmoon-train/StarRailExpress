@@ -182,10 +182,7 @@ public class SREPayloadRegister {
         PayloadTypeRegistry.playS2C().register(io.wifi.starrailexpress.network.OpenBackpackScreenPayload.ID,
                 io.wifi.starrailexpress.network.OpenBackpackScreenPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(OpenClueArchivePayload.ID, OpenClueArchivePayload.CODEC);
-        PayloadTypeRegistry.playS2C().register(io.wifi.starrailexpress.network.OpenRoleUnlockScreenPayload.ID,
-                io.wifi.starrailexpress.network.OpenRoleUnlockScreenPayload.CODEC);
-        PayloadTypeRegistry.playS2C().register(io.wifi.starrailexpress.network.RoleUnlockedHudPayload.ID,
-                io.wifi.starrailexpress.network.RoleUnlockedHudPayload.CODEC);
+        io.wifi.starrailexpress.unlock.JourneyPackets.register();
         PayloadTypeRegistry.playS2C().register(io.wifi.starrailexpress.network.packet.SyncWaypointsPacket.ID,
                 io.wifi.starrailexpress.network.packet.SyncWaypointsPacket.CODEC);
         PayloadTypeRegistry.playS2C().register(

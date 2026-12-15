@@ -72,6 +72,8 @@ public final class MapPackageManifest {
     public int roomCount = 1;
     public Map<Integer, Vec3Data> roomPositions = new LinkedHashMap<>();
     public List<String> gameModes = new ArrayList<>();
+    /** 爆破专属的局部坐标分区，每条为类型和两角坐标；普通地图不写此字段。 */
+    public List<int[]> breachZones;
 
     /** 场景系统配置。 */
     public String sceneId = "";
