@@ -534,6 +534,9 @@ public class ModEffects {
     public static final Holder<MobEffect> INK_WASH_FILTER = register("ink_wash_filter",
             new SimpleMobEffect(MobEffectCategory.NEUTRAL, 0xD4D1C8));
 
+    public static final Holder<MobEffect> QINGXI_RED_SUN = register("qingxi_red_sun",
+            new SimpleMobEffect(MobEffectCategory.NEUTRAL, 0xC74332));
+
     /**
      * 玩家隔离：看不见/听不见其他玩家
      */

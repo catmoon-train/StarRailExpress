@@ -256,7 +256,7 @@ public final class JiangnanWorldShaderController {
     private boolean updateArea(Minecraft mc) {
         AreasWorldComponent areas = JiangnanRenderArea.activeAreas(mc.level, mc.gameRenderer.getMainCamera());
         AreasSettings settings = areas == null ? null : areas.areasSettings;
-        if (mc.player == null || settings == null
+        if (mc.player == null || QingxiRedSun.requested(mc) || settings == null
                 || settings.worldShaderPreset != AreasSettings.WorldShaderPreset.JIANGNAN_INK_SHANSHUI) {
             // 离开地图、切图或切维度时立即清状态，不能把上一张地图的淡出叠在画面上。
             fade = 0.0f;
