@@ -97,6 +97,12 @@ public final class BiohazardRules {
     public static final int MAX_MUTATION_WAVES = 2;
 
     public static final int WRENCH_PRICE = 30;
+    public static final int ACID_ORB_PRICE = Math.round(90 * 1.25F * 1.25F);
+    public static final int ACID_ORB_COOLDOWN_TICKS = 30 * 20;
+    public static final int ACID_ORB_DAMAGE = 14;
+    public static final double ACID_ORB_RADIUS = 2.28D;
+    public static final double ACID_ORB_LIFT = 0.28D;
+    public static final double ACID_ORB_GRAVITY = 0.055D;
     public static final int DRAFT_REROLL_GOLD = 40;
     public static final int INITIAL_DRAFT_SLOTS = 5;
     public static final int MAX_DRAFT_SLOTS = 8;

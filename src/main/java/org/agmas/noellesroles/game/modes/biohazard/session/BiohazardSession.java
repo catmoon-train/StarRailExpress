@@ -672,10 +672,10 @@ public final class BiohazardSession {
         }
     }
 
-    public boolean tryAwakenGhostHunter(ServerPlayer player) {
-        if (phase != Phase.ACTIVE && phase != Phase.CLIMAX) return false;
+    public boolean canAwakenGhostHunter(ServerPlayer player) {
+        if (phase != Phase.CLIMAX || resultFrozen || !GameUtils.isPlayerAliveAndSurvival(player)) return false;
         PlayerState st = states.get(player.getUUID());
-        if (st == null || st.faction != BioFaction.HUMAN || st.cocoonUntilTick > 0L) return false;
+        if (st == null || st.faction != BioFaction.HUMAN || st.permanentlyDead || st.cocoonUntilTick > 0L) return false;
 
         ServerLevel level = player.serverLevel();
         int aliveHumans = 0;
@@ -687,9 +687,13 @@ public final class BiohazardSession {
             else if (ps.faction == BioFaction.GHOST_HUNTER) currentHunters++;
         }
         int remaining = SREGameTimeComponent.KEY.get(level).getTime();
-        if (!BiohazardRules.canAwakenGhostHunter(aliveHumans, totalPlayers, remaining, currentHunters)) {
-            return false;
-        }
+        return BiohazardRules.canAwakenGhostHunter(aliveHumans, totalPlayers, remaining, currentHunters);
+    }
+
+    public boolean tryAwakenGhostHunter(ServerPlayer player) {
+        if (!canAwakenGhostHunter(player)) return false;
+        PlayerState st = states.get(player.getUUID());
+        ServerLevel level = player.serverLevel();
 
         boolean awakenCommando = player.getMainHandItem().getItem() instanceof BioGunItem heldGun
                 && heldGun.spec() != BiohazardGunSpec.PISTOL;
@@ -1990,8 +1994,7 @@ public final class BiohazardSession {
                 cards[i] = (byte) self.ownedCards.get(i).ordinal();
             }
         }
-        boolean canAwaken = phase == Phase.CLIMAX && self != null && self.faction == BioFaction.HUMAN
-                && BiohazardRules.canAwakenGhostHunter(humans, totalPlayers, SREGameTimeComponent.KEY.get(level).getTime(), hunters);
+        boolean canAwaken = canAwakenGhostHunter(sp);
         int personalTimer = 0;
         if (phase == Phase.INCUBATION) {
             personalTimer = (int) Math.max(0L, Math.ceil((BiohazardRules.INCUBATION_TICKS - (now - phaseStartedTick)) / 20.0D));

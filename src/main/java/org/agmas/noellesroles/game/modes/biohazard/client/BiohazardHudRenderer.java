@@ -428,8 +428,12 @@ public final class BiohazardHudRenderer {
         if (BiohazardClientState.canAwakenHunter()) {
             boolean commandoReady = player.getMainHandItem().getItem() instanceof BioGunItem bg
                     && bg.spec() != BiohazardGunSpec.PISTOL;
-            Component hunterTxt = Component.translatable(
-                    commandoReady ? "biohazard.hud.commando_ready" : "biohazard.hud.hunter_ready");
+            boolean selected = io.wifi.starrailexpress.cca.SREAbilityPlayerComponent.KEY.get(player).getSelectedSkill() == 0;
+            Component hunterTxt = selected ? Component.translatable(
+                    commandoReady ? "biohazard.hud.commando_ready" : "biohazard.hud.hunter_ready",
+                    org.agmas.noellesroles.client.NoellesrolesClient.abilityBind.getTranslatedKeyMessage())
+                    : Component.translatable("biohazard.hud.switch_awaken",
+                    org.agmas.noellesroles.client.NoellesrolesClient.nextAbilityBind.getTranslatedKeyMessage());
             int hw = font.width(hunterTxt);
             int bgCol = commandoReady ? 0xC02B1F0B : 0xC00B2B29;
             int fgCol = commandoReady ? 0xFFFFD166 : 0xFF38E8C6;

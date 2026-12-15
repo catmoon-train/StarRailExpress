@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import org.agmas.noellesroles.content.item.IncendiaryGrenadeItem;
+import org.agmas.noellesroles.game.modes.biohazard.BiohazardRules;
 import org.agmas.noellesroles.game.modes.biohazard.combat.BiohazardCombatService;
 import org.jetbrains.annotations.NotNull;
 
@@ -73,7 +74,7 @@ public final class BioTacticalThrowables {
                 if (!BiohazardCombatService.throwAcidOrb(level, sp)) {
                     return InteractionResultHolder.fail(stack);
                 }
-                sp.getCooldowns().addCooldown(this, 60);
+                sp.getCooldowns().addCooldown(this, BiohazardRules.ACID_ORB_COOLDOWN_TICKS);
                 if (!sp.isCreative()) {
                     stack.shrink(1);
                 }

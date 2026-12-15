@@ -31,9 +31,10 @@ public final class BiohazardRoles {
 
     private BiohazardRoles() {}
 
-    // 每个职业只注册一次；身份占普通 G 的第一个可见槽，觉醒参与切换，潜行技能独立。
+    // 觉醒可用时优先占普通技能首槽；身份技能仍可切换，潜行技能放在最后。
     private static void registerHuman(SRERole role, RoleSkill.Definition... shared) {
         var skills = new java.util.ArrayList<RoleSkill.Definition>();
+        for (var skill : shared) if (!skill.shifted()) skills.add(skill);
         for (BioHumanSkill skill : BioHumanSkill.values()) {
             skills.add(RoleSkill.skill(identityId(role, skill), skill.nameKey(),
                             ctx -> BioHumanSkills.cast(ctx.player(), skill))
@@ -48,7 +49,7 @@ public final class BiohazardRoles {
                         return state != null && state.faction.isHumanAligned() && state.humanSkill == skill;
                     }).build());
         }
-        java.util.Collections.addAll(skills, shared);
+        for (var skill : shared) if (skill.shifted()) skills.add(skill);
         RoleSkill.register(role, skills.toArray(RoleSkill.Definition[]::new));
     }
 

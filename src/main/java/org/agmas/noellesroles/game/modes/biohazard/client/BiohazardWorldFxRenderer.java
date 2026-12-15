@@ -99,7 +99,7 @@ public final class BiohazardWorldFxRenderer {
             DustParticleOptions acid = new DustParticleOptions(new Vector3f(0.45F, 0.96F, 0.32F), 1.7F);
             for (int i = 0; i < 32; i++) {
                 double ang = level.random.nextDouble() * Math.PI * 2.0D;
-                double dist = level.random.nextDouble() * 3.2D;
+                double dist = level.random.nextDouble() * (params.length > 0 ? Math.min(3.2D, params[0]) : 3.2D);
                 level.addParticle(acid, origin.x + Math.cos(ang) * dist, origin.y + 0.25D, origin.z + Math.sin(ang) * dist, 0, 0.06D, 0);
             }
         });

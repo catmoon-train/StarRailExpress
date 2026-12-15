@@ -706,7 +706,7 @@ public final class BiohazardCombatService {
                 || !session.factionOf(caster.getUUID()).isInfected()) return false;
         if (session.isTransforming(caster.getUUID())) return false;
         ACID_ORBS.add(new AcidOrb(level, session, caster.getUUID(), caster.getEyePosition(),
-                caster.getViewVector(1.0F).normalize().scale(1.6D), 60));
+                caster.getViewVector(1.0F).normalize().scale(1.25D).add(0, BiohazardRules.ACID_ORB_LIFT, 0), 60));
         return true;
     }
 
@@ -748,7 +748,8 @@ public final class BiohazardCombatService {
             } else if (orb.life <= 1) {
                 ACID_ORBS.remove(i);
             } else {
-                ACID_ORBS.set(i, new AcidOrb(level, session, orb.owner, next, orb.velocity.add(0, -0.04D, 0), orb.life - 1));
+                ACID_ORBS.set(i, new AcidOrb(level, session, orb.owner, next,
+                        orb.velocity.add(0, -BiohazardRules.ACID_ORB_GRAVITY, 0), orb.life - 1));
             }
         }
     }
@@ -768,21 +769,25 @@ public final class BiohazardCombatService {
     }
 
     private static void resolveAcidImpact(ServerLevel level, BiohazardSession session, ServerPlayer caster, Vec3 hit, Vec3 origin) {
-        ParticleFx.sendCustom(level, BiohazardIntroService.FX_ACID_SPLASH, hit, 32, 3.8F);
+        // 只有商店投掷物提供碰撞面外侧的溅射起点，职业技能保持原数值。
+        double radius = origin == null ? 3.8D : BiohazardRules.ACID_ORB_RADIUS;
+        int damage = origin == null ? 20 : BiohazardRules.ACID_ORB_DAMAGE;
+        ParticleFx.sendCustom(level, BiohazardIntroService.FX_ACID_SPLASH, hit, 32, (float) radius);
         level.playSound(null, BlockPos.containing(hit), SoundEvents.SLIME_SQUISH, SoundSource.PLAYERS, 1.1F, 0.75F);
 
         for (ServerPlayer target : level.players()) {
             if (!GameUtils.isPlayerAliveAndSurvival(target) || !session.factionOf(target.getUUID()).isHumanAligned()) continue;
-            if (target.position().distanceToSqr(hit) <= 3.8D * 3.8D
+            if (target.position().distanceToSqr(hit) <= radius * radius
                     && (origin == null || acidVisible(level, caster, origin, target.getBoundingBox().getCenter(), null))) {
                 target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1, false, true, true));
-                session.applyVirtualDamage(target, caster, 20, GameConstants.DeathReasons.POISON, false, false);
+                session.applyVirtualDamage(target, caster, damage, GameConstants.DeathReasons.POISON, false, false);
             }
         }
 
         BlockPos center = BlockPos.containing(hit);
         for (BlockPos p : BlockPos.betweenClosed(center.offset(-2, -1, -2), center.offset(2, 2, 2))) {
             if (level.getBlockEntity(p) instanceof SmallDoorBlockEntity door && !door.isBlasted()
+                    && (origin == null || Vec3.atCenterOf(p).distanceToSqr(hit) <= radius * radius)
                     && (origin == null || acidVisible(level, caster, origin, Vec3.atCenterOf(p), p))) {
                 if (ReinforcementItem.consumeReinforcement(door)) {
                     level.playSound(null, p, SoundEvents.SHIELD_BREAK, SoundSource.BLOCKS, 0.9F, 1.0F);

@@ -32,7 +32,8 @@ public abstract class BioInfectedBaseRole extends BiohazardBaseRole {
 
     @Override
     public List<ShopEntry> getShopEntries() {
-        return List.of(
+        var entries = new java.util.ArrayList<ShopEntry>();
+        entries.add(
                 createBioShopEntry(
                         TMMItems.DEFENSE_VIAL.getDefaultInstance(),
                         "item.noellesroles.bio_shop.carapace",
@@ -45,14 +46,19 @@ public abstract class BioInfectedBaseRole extends BiohazardBaseRole {
                             sp.displayClientMessage(Component.translatable("message.noellesroles.biohazard.bought_carapace")
                                     .withStyle(ChatFormatting.GREEN), true);
                             return true;
-                        }),
-                createBioShopEntry(
+                        }));
+        if (this instanceof BioTerminatorRole) {
+            entries.add(createBioShopEntry(
                         BiohazardItems.BIO_ACID_ORB.getDefaultInstance(),
                         "item.noellesroles.bio_acid_orb",
-                        90,
+                        org.agmas.noellesroles.game.modes.biohazard.BiohazardRules.ACID_ORB_PRICE,
                         dev.doctor4t.wathe.util.ShopEntry.Type.WEAPON,
-                        null,
-                        null),
+                        sp -> {
+                            var session = BiohazardSessions.active(sp.serverLevel());
+                            return session != null && session.isTerminator(sp.getUUID());
+                        }, null));
+        }
+        entries.addAll(List.of(
                 createBioShopEntry(
                         Items.REDSTONE.getDefaultInstance(),
                         "item.noellesroles.bio_shop.rage_syringe",
@@ -81,6 +87,7 @@ public abstract class BioInfectedBaseRole extends BiohazardBaseRole {
                             var session = BiohazardSessions.active(sp.serverLevel());
                             return session != null && session.buyShopDraft(sp);
                         })
-        );
+        ));
+        return List.copyOf(entries);
     }
 }

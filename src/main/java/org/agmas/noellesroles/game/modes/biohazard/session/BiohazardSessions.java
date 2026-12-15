@@ -55,7 +55,7 @@ public final class BiohazardSessions {
         }
         if (player instanceof ServerPlayer sp) {
             BiohazardSession s = active(sp.serverLevel());
-            return s != null && s.phase() == BiohazardSession.Phase.CLIMAX;
+            return s != null && s.canAwakenGhostHunter(sp);
         }
         return false;
     }
