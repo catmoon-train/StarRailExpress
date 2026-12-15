@@ -26,8 +26,18 @@ public final class BreachMode extends GameMode {
     private static final Map<ServerLevel, Match> MATCHES = new IdentityHashMap<>();
     private BreachMode() { super(Noellesroles.id("breach"), 30, 2); }
     static Match active(ServerLevel level) { return MATCHES.get(level); }
+    public static boolean inMatch(ServerPlayer p) { return active(p.serverLevel()) != null && !p.isSpectator(); }
+    @Override public boolean shouldStopWhenNoPlayers() { return false; }
 
     public static void register() {
+        BreachItems.register();
+        BreachRules.register();
+        net.fabricmc.fabric.api.message.v1.ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((message, sender, bound) -> {
+            var match = active(sender.serverLevel());
+            if (match == null) return true;
+            if (!sender.hasEffect(org.agmas.noellesroles.init.ModEffects.CHAT_BAN)) match.chat(sender, message);
+            return false;
+        });
         SREGameModes.registerGameMode(new BreachMode());
         BreachMap.register();
         BreachNet.register();

@@ -33,6 +33,7 @@
     "halloween.pumpkin.PumpkinHeadMenuMixin",
     "AbstractContainerMenuMixin",
     "network.EchoHotbarPacketMixin",
+    "network.BreachInventoryMixin",
     "DecServerJoinPlayer",
     "EntityMixinForInvisible",
     "FireworkRocketMixin",
@@ -338,6 +339,8 @@
     "client.biohazard.BioGunFirstPersonMixin",
     "client.biohazard.BioGunThirdPersonMixin",
     "client.biohazard.BioGunCameraRecoilMixin",
+    "client.breach.BreachKeysMixin",
+    "client.breach.BreachScrollMixin",
     "client.biohazard.BioGunInputMixin"
   ],
   "overwrites": {

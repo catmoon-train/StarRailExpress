@@ -74,6 +74,10 @@ public class BioGunInputMixin {
         if (p == null || p.isSpectator() || this.screen != null) {
             return;
         }
+        if (org.agmas.noellesroles.game.modes.breach.client.BreachClient.blade(p, 0)) {
+            cir.setReturnValue(false);
+            return;
+        }
         if (bio$holdingClaw(p)) {
             bio$requestClaw(p, true);
             cir.setReturnValue(false);
@@ -89,6 +93,10 @@ public class BioGunInputMixin {
     private void bio$onLeftHoldFire(boolean leftClick, CallbackInfo ci) {
         LocalPlayer p = this.player;
         if (p == null || p.isSpectator() || this.screen != null) {
+            return;
+        }
+        if (org.agmas.noellesroles.game.modes.breach.client.BreachClient.blade(p, -1)) {
+            ci.cancel();
             return;
         }
         if (bio$holdingClaw(p)) {
@@ -109,6 +117,10 @@ public class BioGunInputMixin {
     private void bio$onRightClickAds(CallbackInfo ci) {
         LocalPlayer p = this.player;
         if (p == null || p.isSpectator() || this.screen != null) {
+            return;
+        }
+        if (org.agmas.noellesroles.game.modes.breach.client.BreachClient.blade(p, 1)) {
+            ci.cancel();
             return;
         }
         if (bio$holdingClaw(p) && !(this.hitResult instanceof BlockHitResult)) {

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:builtin/entity",
+  "textures": { "particle": "noellesroles:item/breach_blade" },
+  "display": {
+    "ground": { "rotation": [0, 0, 75], "translation": [0, 2, 0], "scale": [0.55, 0.55, 0.55] },
+    "fixed": { "rotation": [0, 180, -38], "scale": [0.77, 0.77, 0.77] }
+  }
+}

@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
+import org.agmas.noellesroles.init.events.BreachMapHooks;
 import org.ladysnake.cca.api.v3.component.ComponentProvider;
 
 import io.wifi.starrailexpress.api.replay.GameReplayManager;
@@ -163,6 +164,13 @@ public class PlayerJoinUtils {
         // }
         // }
         if (gameWorldComponent.getGameStatus() == GameStatus.ACTIVE) {
+            // 即时和延迟检查都不能把爆破旁观者拉回列车，也不能覆盖参赛者重连后的模式。
+            if (BreachMapHooks.usesIndependentArena(gameWorldComponent)) {
+                if (!serverPlayer.isSpectator() && gameWorldComponent.getRole(serverPlayer) == null) {
+                    serverPlayer.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+                }
+                return;
+            }
             if (serverPlayer.level() instanceof ServerLevel serverWorld) {
 
                 AreasWorldComponent areas = AreasWorldComponent.KEY.get(serverWorld);

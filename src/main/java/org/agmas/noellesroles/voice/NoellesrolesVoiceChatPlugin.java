@@ -77,6 +77,9 @@ public class NoellesrolesVoiceChatPlugin implements VoicechatPlugin {
 
   public static boolean shouldBanVoice(VoicechatConnection senderConnection, VoicechatConnection receiverConnection) {
     if (inDeathDream(senderConnection) || inDeathDream(receiverConnection)) return true;
+    if (senderConnection != null && receiverConnection != null && senderConnection.getPlayer() != null
+        && receiverConnection.getPlayer() != null && org.agmas.noellesroles.game.modes.breach.BreachVoice.blocked(
+            senderConnection.getPlayer().getUuid(), receiverConnection.getPlayer().getUuid())) return true;
     if (senderConnection == null || receiverConnection == null)
       return false;
     if (!(senderConnection.getPlayer().getPlayer() instanceof Player senderPlayer))
@@ -150,6 +153,7 @@ public class NoellesrolesVoiceChatPlugin implements VoicechatPlugin {
       }
     }
 
+    if (org.agmas.noellesroles.game.modes.breach.BreachVoice.member(receiverPlayer.getUUID())) return false;
     var pvc = PlayerVolumeComponent.KEY.get(receiverPlayer);
     if (receiverPlayer.isSpectator() && pvc.vtMode) {
       if (senderPlayer.isSpectator()
@@ -236,6 +240,10 @@ public class NoellesrolesVoiceChatPlugin implements VoicechatPlugin {
           // SREGameWorldComponent，旧写法会让整段逻辑被静默跳过 —— 技能提示成功、
           // 冷却开始走，但语音完全没变化，日志里也不会留下任何错误。
           // 语音互换只依赖主线程发布的不可变路由快照，不需要游戏状态就能工作。
+          if (org.agmas.noellesroles.game.modes.breach.BreachVoice.member(player.getUUID())) {
+            if (!org.agmas.noellesroles.game.modes.breach.BreachVoice.ready(connection)) event.cancel();
+            return;
+          }
           if (EmbalmerVoiceSwapHook.handle(event, api, player)) {
             return;
           }

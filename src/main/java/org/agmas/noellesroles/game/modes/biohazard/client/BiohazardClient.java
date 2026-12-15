@@ -147,10 +147,10 @@ public final class BiohazardClient {
             }
 
             while (keyReloadGun.consumeClick()) {
-                BiohazardClientState.requestManualReload();
+                if (!BreachClient.active()) BiohazardClientState.requestManualReload();
             }
             while (keyInspectGun.consumeClick()) {
-                BiohazardClientState.requestWeaponInspect();
+                if (!BreachClient.active()) BiohazardClientState.requestWeaponInspect();
             }
 
             if (BreachClient.active()) {

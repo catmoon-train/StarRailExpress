@@ -27,6 +27,7 @@ public class NREventRegister {
     public static void registerWorldSystemsAndEvents() {
         io.wifi.starrailexpress.api.RoleSkill.registerInitialCooldownEvents();
         org.agmas.noellesroles.game.roles.innocence.decree.DecreeService.register();
+        org.agmas.noellesroles.init.events.BreachMapHooks.register();
         org.agmas.noellesroles.init.events.GameUtilityRoleHooks.register();
         org.agmas.noellesroles.init.events.ShopRoleEventHandlers.register();
         org.agmas.noellesroles.game.roles.neutral.cockroach.CockroachRole.registerEvents();

@@ -22,6 +22,11 @@ import static org.agmas.noellesroles.game.modes.breach.BreachNet.Phase.*;
 
 final class Match {
     private final ServerLevel level;
+    private final BreachRules rules;
+    private final GearDrops gear;
+    private final Set<UUID> queue = new LinkedHashSet<>();
+    private final BreachVoice voice = new BreachVoice();
+    private final Set<UUID> allChat = new HashSet<>();
     private final BreachMap map;
     private final Map<UUID, Operator> roster = new LinkedHashMap<>();
     private final int[] score = new int[2], losses = new int[2];
@@ -35,10 +40,13 @@ final class Match {
 
     Match(ServerLevel level, BreachMap map, List<ServerPlayer> players) {
         this.level = level;
+        this.rules = BreachRules.load(level);
+        this.gear = new GearDrops(level);
         this.map = map;
         var shuffled = new ArrayList<>(players);
         Collections.shuffle(shuffled);
         for (var p : shuffled) roster.put(p.getUUID(), new Operator(p, roster.size()));
+        roster.forEach((id, o) -> voice.join(id, o.team));
         radar.putIntArray("rects", map.radar().stream().flatMapToInt(Arrays::stream).toArray());
     }
     private void each(BiConsumer<ServerPlayer, Operator> action) {
@@ -130,12 +138,51 @@ final class Match {
         } else if (clock % 4 == 0) sync();
     }
 
+    private int online(int team) {
+        return (int) roster.values().stream().filter(o -> o.online && o.team == team).count();
+    }
+
+    private void admitQueued() {
+        var waiting = new ArrayDeque<ServerPlayer>();
+        var participation = io.wifi.starrailexpress.cca.ParticipationComponent.KEY.get(level);
+        for (var id : queue) {
+            ServerPlayer p = level.getServer().getPlayerList().getPlayer(id);
+            if (p != null && p.serverLevel() == level && participation.isParticipating(p)) waiting.add(p);
+        }
+        queue.clear();
+        int[] count = {online(0), online(1)};
+        var game = io.wifi.starrailexpress.cca.SREGameWorldComponent.KEY.get(level);
+        boolean changed = false;
+        while (!waiting.isEmpty()) {
+            int team = Reinforcements.team(count[0], count[1], waiting.size());
+            if (team < 0) break;
+            var p = waiting.removeFirst();
+            var members = roster.values().stream().filter(o -> o.team == team).toList();
+            var op = new Operator(p, members.size()*2 + team);
+            op.cash = (int)members.stream().filter(o -> o.online).mapToInt(o -> o.cash).average().orElse(800);
+            roster.put(p.getUUID(), op);
+            voice.join(p.getUUID(), team);
+            lock(op);
+            game.addRole(p, io.wifi.starrailexpress.api.TMMRoles.DISCOVERY_CIVILIAN, false);
+            p.sendSystemMessage(Component.translatable("breach.admitted", Component.translatable("breach.agent."+op.agent.ordinal())));
+            count[team]++;
+            changed = true;
+        }
+        for (var p : waiting) queue.add(p.getUUID());
+        if (changed) {
+            game.syncRolesNow();
+            broadcast("lineup", lineup(-1));
+        }
+    }
+
     private void begin() {
         round++;
-        attack = round <= 4 ? 0 : 1;
+        attack = rules.attack(round);
+        gear.clear();
+        SREGameTimeComponent.KEY.get(level).reset();
         phase = BUY;
-        time = 25 * 20;
-        boolean reset = round == 1 || round == 5;
+        time = rules.buy() * 20;
+        boolean reset = rules.reset(round);
         // 包括离线玩家，避免跨半场重连后保留旧库存。
         roster.values().forEach(o -> o.skills.beginRound(o.agent.skills, reset));
         if (reset) {
@@ -145,23 +192,33 @@ final class Match {
         result = "";
         checkpoint = pickupAfter = 0;
         defuser = carrier = null;
-        core = null;
+        core = map.coreSpawn();
+        pickupAfter = clock + 10;
         map.curtains(level, true);
         each((p, o) -> {
             p.setCamera(p);
             p.setGameMode(GameType.ADVENTURE);
             relocate(p, o);
+            int missing = Math.max(0, online(1-o.team)-online(o.team));
+            if (missing > 0 && rules.bonus() > 0 && round > 1) {
+                int before = o.cash;
+                o.earn(Math.min(9000, missing * rules.bonus()));
+                if (o.cash > before) p.sendSystemMessage(Component.translatable("breach.bonus", o.cash-before));
+            }
             o.spawn(p, reset);
-            if (o.team == attack && carrier == null) carrier = o;
             BreachNet.send(p, "map", radar);
         });
         sync();
         broadcast("buy", new CompoundTag());
     }
     void leave(ServerPlayer p) {
+        queue.remove(p.getUUID());
+        voice.leave(p.getUUID());
+        allChat.remove(p.getUUID());
         var o = roster.get(p.getUUID());
         if (o == null) return;
         drop(p, o);
+        if (o.hp > 0 && (phase == LIVE || phase == ARMED || phase == BUY)) gear.drop(p, o, true);
         o.online = false;
         o.hp = 0;
         if (phase == DRAFT) draftUpdate();
@@ -170,8 +227,17 @@ final class Match {
     }
     void rejoin(ServerPlayer p) {
         var o = roster.get(p.getUUID());
-        if (o == null) return;
+        if (o == null) {
+            if (!p.isSpectator()) p.setGameMode(GameType.SPECTATOR);
+            bringObserver(p);
+            if (io.wifi.starrailexpress.cca.ParticipationComponent.KEY.get(level).isParticipating(p)) {
+                queue.add(p.getUUID());
+                p.sendSystemMessage(Component.translatable("breach.queued"));
+            }
+            return;
+        }
         o.online = true;
+        voice.join(p.getUUID(), o.team);
         if (phase == DRAFT) {
             prepare(p, o);
             draftUpdate();
@@ -184,7 +250,10 @@ final class Match {
         BreachNet.send(p, "map", radar);
     }
     void close() {
+        voice.close(roster.keySet());
         if (phase == null) return;
+        gear.clear();
+        queue.clear();
         map.curtains(level, false);
         each((p, o) -> {
             Operator.scale(p, false);
@@ -192,11 +261,45 @@ final class Match {
             p.getInventory().clearContent();
             BreachNet.send(p, "clear", new CompoundTag());
         });
+        for (var observer : level.players()) if (!roster.containsKey(observer.getUUID()))
+            BreachNet.send(observer, "observer_core", new CompoundTag());
+    }
+    private void bringObserver(ServerPlayer p) {
+        if (map.contains(p.position())) return;
+        Vec3 pos = map.spawn(false, 0);
+        p.setCamera(p);
+        p.teleportTo(level, pos.x, pos.y + 1, pos.z, 0, 0);
+    }
+
+    private void coreSound(String event) {
+        CompoundTag tag = new CompoundTag();
+        tag.putDouble("x", core.x);
+        tag.putDouble("y", core.y);
+        tag.putDouble("z", core.z);
+        for (var player : level.players()) {
+            if (player.position().distanceToSqr(core) <= BreachNet.CORE_RADIUS * BreachNet.CORE_RADIUS)
+                BreachNet.send(player, event, tag);
+        }
+    }
+
+    private void localEvent(ServerPlayer actor, String event) {
+        var data = new CompoundTag();
+        data.putUUID("actor", actor.getUUID());
+        data.putDouble("x", actor.getX());
+        data.putDouble("y", actor.getY());
+        data.putDouble("z", actor.getZ());
+        for (var listener : level.players()) {
+            int range = event.endsWith("work") ? BreachNet.CORE_RADIUS : 32;
+            if (listener.distanceToSqr(actor) <= range * range) BreachNet.send(listener, event, data);
+        }
     }
     private void drop(ServerPlayer p, Operator o) {
         if (o == carrier) {
             carrier = null;
-            core = map.contains(p.position()) ? p.position() : map.spawn(true, 0);
+            var floor = level.clip(new ClipContext(p.getEyePosition(), p.position().add(0,-12,0),
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+            core = floor.getType() == HitResult.Type.BLOCK && map.contains(floor.getLocation())
+                    ? floor.getLocation() : map.coreSpawn();
             pickupAfter = clock + 10;
         }
         if (defuser == o) defuser = null;
@@ -208,39 +311,69 @@ final class Match {
                 ClipContext.Fluid.NONE, p)).getType() == HitResult.Type.MISS;
     }
     private void objective(ServerPlayer p, Operator o) {
-        if (phase == LIVE && carrier == null && o.team == attack && clock >= pickupAfter && near(p)) {
+        if ((phase == BUY || phase == LIVE) && carrier == null && o.team == attack && clock >= pickupAfter
+                && near(p) && core.distanceToSqr(p.position()) <= 1.44) {
             carrier = o;
             core = null;
+            p.displayClientMessage(Component.translatable("breach.has_core"), true);
         }
-        boolean planting = phase == LIVE && o == carrier && map.site(p.position()) != 0;
+        boolean planting = phase == LIVE && o.team == attack && o == carrier && core == null && map.site(p.position()) != 0;
         boolean disarming = phase == ARMED && o.team != attack && near(p) && (defuser == null || defuser == o);
-        if (clock > o.useUntil || !p.onGround() || o.speed > .035 || o.reload > 0 || (!planting && !disarming)) {
+        if (clock > o.useUntil || o.interactionSlot != p.getInventory().selected || o.strikeAt > 0
+                || !p.onGround() || o.speed > .035 || o.reload > 0 || (!planting && !disarming)) {
             if (defuser == o) defuser = null;
             o.progress = 0;
             return;
         }
+        if (o.progress % 13 == 0) localEvent(p, planting ? "plant_work" : "defuse_work");
         if (planting) {
             if (++o.progress < 80) return;
             phase = ARMED;
-            time = 45 * 20;
+            time = rules.fuse() * 20;
             core = p.position();
             carrier = null;
-            o.progress = 0;
+            o.useUntil = o.progress = 0;
             roster.values().forEach(a -> { if (a.team == attack) a.earn(300); });
-            broadcast("plant", new CompoundTag());
+            String site = map.site(core) == 1 ? "A" : "B";
+            for (var player : level.players()) player.sendSystemMessage(Component.translatable("breach.planted", site, rules.fuse()));
+            coreSound("plant");
         } else {
             defuser = o;
             o.progress = Math.max(checkpoint, o.progress) + 1;
             if (o.progress >= 70) checkpoint = 70;
             if (o.progress >= 140) {
-                broadcast("defuse", new CompoundTag());
+                coreSound("defuse");
                 end(1 - attack, "defuse");
             }
         }
     }
+    void chat(ServerPlayer sender, net.minecraft.network.chat.PlayerChatMessage message) {
+        Operator author = roster.get(sender.getUUID());
+        boolean global = author == null || allChat.contains(sender.getUUID());
+        for (ServerPlayer recipient : level.players()) {
+            Operator reader = roster.get(recipient.getUUID());
+            boolean ally = author != null && reader != null && author.team == reader.team;
+            if (!global && !ally) continue;
+            String body = sender.shouldFilterMessageTo(recipient) ? message.filterMask().apply(message.signedContent()) : message.signedContent();
+            if (body == null) continue;
+            boolean neutral = author == null || reader == null;
+            String relation = neutral ? "observer" : ally ? "team" : "enemy";
+            var color = neutral ? net.minecraft.ChatFormatting.GRAY : ally ? net.minecraft.ChatFormatting.BLUE : net.minecraft.ChatFormatting.RED;
+            var line = Component.empty();
+            if (global) line.append(Component.translatable("breach.chat.all"));
+            line.append(Component.translatable("breach.chat." + relation)).append(" " + sender.getScoreboardName() + ": " + body);
+            recipient.sendSystemMessage(line.withStyle(color));
+        }
+    }
+
     void handle(ServerPlayer p, Input input) {
+        if (input.action() == Action.CHANNEL) {
+            if (roster.containsKey(p.getUUID()) && input.value() == 1) allChat.add(p.getUUID());
+            else allChat.remove(p.getUUID());
+            return;
+        }
         Operator o = roster.get(p.getUUID());
-        if (phase == null || phase == END || o == null || !o.online || o.hp <= 0 || p.isSpectator()
+        if (phase == null || phase == END || phase == WAVE || o == null || !o.online || o.hp <= 0 || p.isSpectator()
                 || SREGameTimeComponent.KEY.get(level).isTimeFrozen()) return;
         int value = input.value();
         if (phase == DRAFT) {
@@ -254,18 +387,45 @@ final class Match {
             draftUpdate();
             return;
         }
+        if (input.action() == Action.DROP_GEAR) {
+            if (o.progress == 0 && o.strikeAt == 0) gear.drop(p, o, false);
+            return;
+        }
+        if (input.action() == Action.DROP) {
+            if (carrier == o) drop(p, o);
+            return;
+        }
         if (phase == BUY) {
             if (!map.inBuy(o.team == attack, p.position())) return;
-            if (input.action() == Action.BUY) o.buy(p, value);
+            int before = o.cash;
+            boolean sell = input.action() == Action.SELL_ARMOR;
+            boolean success = false;
+            if (input.action() == Action.BUY || sell) success = o.buy(p, value, sell);
             if (input.action() == Action.BUY_SKILL) o.cash = o.skills.purchase(value, o.cash);
+            if (success || before != o.cash) BreachNet.send(p, o.cash > before ? "refund" : "purchase", new CompoundTag());
             return;
         }
         switch (input.action()) {
-            case INTERACT -> o.useUntil = value == 1 ? clock + 4 : 0;
+            case INTERACT -> {
+                if (value == 1 && o.strikeAt == 0 && (phase == LIVE && carrier == o && o.team == attack
+                        || phase == ARMED && o.team != attack)) {
+                    if (o.progress == 0) o.interactionSlot = p.getInventory().selected;
+                    o.useUntil = clock + 4;
+                } else {
+                    if (defuser == o) defuser = null;
+                    o.useUntil = o.progress = 0;
+                }
+            }
+            case SWING -> {
+                if (!o.blade(p) || o.progress > 0 || o.strikeAt != 0 || clock < o.nextSwing || (value != 0 && value != 1)) return;
+                o.heavy = value == 1;
+                o.strikeAt = clock + (o.heavy ? 8 : 4);
+                o.nextSwing = clock + (o.heavy ? 18 : 10);
+                localEvent(p, o.heavy ? "heavy_swipe" : "swipe");
+            }
             case AIM -> o.aim = value == 1 ? clock + 5 : 0;
-            case DROP -> drop(p, o);
             case SKILL -> {
-                if (o.progress != 0 || o.silenced > 0) return;
+                if (o.progress != 0 || o.silenced > 0 || o.strikeAt != 0) return;
                 o.skills.use(value, clock, skill -> Abilities.cast(p, o, roster, skill, smoke));
             }
             case RELOAD, FIRE -> {
@@ -287,17 +447,18 @@ final class Match {
                     o.lastShot = clock;
                     o.ammo[slot]--;
                     broadcast("shot", fx);
-                    Combat.fire(p, o, clock, roster, (hit, damage) -> hit(p, o, hit, damage));
+                    Combat.fire(p, o, clock, roster, (hit, damage) -> hit(p, o, hit, damage, gun.ordinal()));
                     o.chain++;
                 }
             }
             default -> { }
         }
     }
-    private void hit(ServerPlayer p, Operator o, HitRig.Hit hit, int damage) {
+    private void hit(ServerPlayer p, Operator o, HitRig.Hit hit, int damage, int weapon) {
         ServerPlayer target = hit.target();
         Operator victim = roster.get(target.getUUID());
-        victim.damage(damage);
+        if (weapon < 0) victim.hp = Math.max(0, victim.hp - damage);
+        else victim.damage(damage);
         CompoundTag fx = new CompoundTag();
         fx.putBoolean("head", hit.bone() == Arsenal.Bone.HEAD);
         fx.putInt("damage", damage);
@@ -305,30 +466,64 @@ final class Match {
         BreachNet.send(target, "hurt", fx);
         if (victim.hp > 0) return;
         drop(target, victim);
+        gear.drop(target, victim, true);
         target.getInventory().clearContent();
         target.setGameMode(GameType.SPECTATOR);
         o.earn(200);
         fx.putUUID("actor", p.getUUID());
         fx.putString("killer", p.getScoreboardName());
         fx.putString("target", target.getScoreboardName());
-        fx.putInt("gun", o.held.ordinal());
+        fx.putInt("gun", weapon);
         fx.putInt("streak", ++o.kills);
         broadcast("kill", fx);
     }
     void tick() {
+        if (clock % 10 == 0) each((p, o) -> voice.join(p.getUUID(), o.team));
+        if (clock % 20 == 0) for (var observer : level.players()) {
+            if (observer.isSpectator() && !roster.containsKey(observer.getUUID())) bringObserver(observer);
+        }
         clock++;
+        if (roster.values().stream().noneMatch(o -> o.online) && queue.isEmpty()) { GameUtils.stopGame(level); return; }
+        if (phase == WAVE) {
+            double radius = BreachNet.waveRadius(--time);
+            each((p,o) -> {
+                if (o.hp <= 0 || p.position().distanceToSqr(core) > radius*radius) return;
+                o.hp = 0;
+                gear.drop(p,o,true);
+                p.getInventory().clearContent();
+                p.setGameMode(GameType.SPECTATOR);
+            });
+            sync();
+            if (time == 0) end(attack, "burst");
+            return;
+        }
         if (phase == null || phase == DRAFT) { draftTick(); return; }
         if (phase == END) {
             if (--time <= 0) {
-                if (score[winner] >= 5 || roster.values().stream().noneMatch(a -> a.online && a.team != winner)) finish();
-                else begin();
+                if (rules.won(score[winner], score[1-winner])) finish();
+                else {
+                    admitQueued();
+                    if (online(0) == 0 || online(1) == 0) GameUtils.stopGame(level);
+                    else begin();
+                }
             } else if (time % 5 == 0) sync();
             return;
         }
         smoke.tick();
         int[] live = new int[2];
         each((p, o) -> {
+            if (o.strikeAt > 0 && o.hp > 0 && !p.isSpectator()) {
+                if (!o.blade(p)) o.strikeAt = 0;
+                else if (clock >= o.strikeAt) {
+                    o.strikeAt = 0;
+                    var strike = BladeStrike.resolve(p, o, roster);
+                    if (strike != null) hit(p, o, strike.hit(), strike.damage(), -1);
+                }
+            }
+        });
+        each((p, o) -> {
             if (o.hp <= 0) {
+                if (p.isSpectator() && p.getCamera() == p) bringObserver(p);
                 if (p.isSpectator()) {
                     var watching = roster.get(p.getCamera().getUUID());
                     if (watching == null || watching.team != o.team || watching.hp <= 0) {
@@ -341,12 +536,13 @@ final class Match {
                 }
                 return;
             }
-            if (p.isSpectator() || !p.isAlive()) { drop(p, o); o.hp = 0; return; }
+            if (p.isSpectator() || !p.isAlive()) { drop(p, o); gear.drop(p,o,true); o.hp = 0; return; }
             live[o.team]++;
             if (!map.contains(p.position()) || (phase == BUY && !map.inBuy(o.team == attack, p.position()))) relocate(p, o);
             o.tick(p);
+            gear.tick(p, o);
             if (o.field != null) Abilities.tick(p, o, roster);
-            if (phase == LIVE || phase == ARMED) objective(p, o);
+            if (phase == BUY || phase == LIVE || phase == ARMED) objective(p, o);
         });
         if (phase == END) return;
         if (live[1 - attack] == 0) end(attack, "wipe");
@@ -355,20 +551,26 @@ final class Match {
             if (phase == BUY) {
                 map.curtains(level, false);
                 phase = LIVE;
-                time = 100 * 20;
+                time = rules.live() * 20;
                 broadcast("live", new CompoundTag());
             } else if (phase == ARMED) {
                 level.sendParticles(ParticleTypes.SONIC_BOOM, core.x, core.y + .5, core.z, 1, 0, 0, 0, 0);
-                each((p, o) -> { if (p.position().distanceToSqr(core) < 144) o.hp = 0; });
-                end(attack, "burst");
+                phase = WAVE;
+                time = BreachNet.WAVE_TICKS;
+                smoke.clear();
+                coreSound("burst");
+                each((p,o) -> { o.progress = o.strikeAt = o.useUntil = 0; });
+                sync();
+                return;
             } else end(1 - attack, "time");
         }
-        if (phase == ARMED && time % (time <= 200 ? 5 : 20) == 0) broadcast("pulse", new CompoundTag());
+        if (phase == ARMED && time % (time <= 200 ? 5 : 20) == 0) coreSound("pulse");
         if (clock % 2 == 0) sync();
     }
     private void end(int team, String reason) {
         phase = END;
         smoke.clear();
+        gear.clear();
         winner = team;
         result = reason;
         time = 100;
@@ -398,6 +600,16 @@ final class Match {
         GameUtils.stopGame(level);
     }
     private void sync() {
+        CompoundTag view = new CompoundTag();
+        if (core != null && phase != END) {
+            view.putInt("phase", phase.ordinal());
+            view.putInt("time", time);
+            view.putDouble("x", core.x);
+            view.putDouble("y", core.y);
+            view.putDouble("z", core.z);
+        }
+        for (var observer : level.players()) if (observer.isSpectator() && !roster.containsKey(observer.getUUID()))
+            BreachNet.send(observer, "observer_core", view);
         int[] clouds = smoke.encode();
         each((p, o) -> {
             CompoundTag tag = new CompoundTag();
@@ -405,6 +617,8 @@ final class Match {
             if (clouds.length != 0) tag.putIntArray("smoke", clouds);
             tag.putInt("time", time);
             tag.putInt("round", round);
+            tag.putInt("target", rules.target());
+            tag.putBoolean("overtime", rules.overtime(score[0], score[1]));
             tag.putInt("us", score[o.team]);
             tag.putInt("them", score[1-o.team]);
             tag.putBoolean("attack", o.team == attack);
@@ -417,6 +631,8 @@ final class Match {
             tag.putInt("concealed", o.concealed);
             tag.putBoolean("locked", o.locked);
             tag.putInt("armor", o.armor);
+            tag.putInt("armorPaid", o.armorPaid);
+            tag.putInt("oldArmor", o.oldArmor);
             tag.putInt("cash", o.cash);
             tag.putInt("agent", o.agent.ordinal());
             tag.putIntArray("charges", o.skills.snapshot());
@@ -433,7 +649,7 @@ final class Match {
             tag.putBoolean("carrier", carrier == o);
             tag.putInt("site", map.site(p.position()));
             tag.putInt("progress", o.progress);
-            if (core != null && (phase == ARMED || o.team == attack)) {
+            if (core != null && (phase == WAVE || phase == ARMED || o.team == attack)) {
                 tag.putDouble("x", core.x);
                 tag.putDouble("y", core.y);
                 tag.putDouble("z", core.z);
