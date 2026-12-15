@@ -32,6 +32,9 @@ final class Match {
     private final int[] score = new int[2], losses = new int[2];
     private final CompoundTag radar = new CompoundTag();
     private final SmokeFields smoke = new SmokeFields();
+    private record Aim(int token, int expires, Vec3 origin) {}
+    private final Map<UUID, Aim> smokeAims = new HashMap<>();
+    private int nextToken;
     private Phase phase;
     private int round, attack, time, clock, checkpoint, winner, pickupAfter;
     private Operator carrier, defuser;
@@ -49,6 +52,7 @@ final class Match {
         roster.forEach((id, o) -> voice.join(id, o.team));
         radar.putIntArray("rects", map.radar().stream().flatMapToInt(Arrays::stream).toArray());
         radar.putIntArray("lanes", map.callouts().stream().flatMapToInt(Arrays::stream).toArray());
+        radar.putIntArray("heights", map.heightRange());
     }
     private void each(BiConsumer<ServerPlayer, Operator> action) {
         for (var p : level.players()) {
@@ -213,6 +217,7 @@ final class Match {
         broadcast("buy", new CompoundTag());
     }
     void leave(ServerPlayer p) {
+        smokeAims.remove(p.getUUID());
         queue.remove(p.getUUID());
         voice.leave(p.getUUID());
         allChat.remove(p.getUUID());
@@ -251,6 +256,7 @@ final class Match {
         BreachNet.send(p, "map", radar);
     }
     void close() {
+        smokeAims.clear();
         voice.close(roster.keySet());
         if (phase == null) return;
         gear.clear();
@@ -367,6 +373,25 @@ final class Match {
         }
     }
 
+    private void stopAiming(ServerPlayer player) {
+        if (smokeAims.remove(player.getUUID()) != null) BreachNet.send(player, "smoke_stop", new CompoundTag());
+    }
+
+    void targetSmoke(ServerPlayer p, SmokeTarget target) {
+        Aim aim = smokeAims.get(p.getUUID());
+        if (aim == null || aim.token != target.token()) return;
+        stopAiming(p);
+        var o = roster.get(p.getUUID());
+        if (target.cancel() || (phase != LIVE && phase != ARMED) || clock >= aim.expires
+                || o == null || !o.online || o.hp <= 0 || !p.isAlive() || p.isSpectator() || o.silenced > 0
+                || o.progress != 0 || !o.skills.canAim(clock) || SREGameTimeComponent.KEY.get(level).isTimeFrozen()) return;
+        Vec3 center = new Vec3(target.x(), target.y(), target.z());
+        if (!map.contains(center) || o.skills.use(0, clock, skill ->
+                smoke.place(p, center, target.yaw(), skill == SkillStock.Skill.CURTAIN)) == null) {
+            p.displayClientMessage(Component.translatable("breach.smoke.invalid"), true);
+        }
+    }
+
     void handle(ServerPlayer p, Input input) {
         if (input.action() == Action.CHANNEL) {
             if (roster.containsKey(p.getUUID()) && input.value() == 1) allChat.add(p.getUUID());
@@ -376,6 +401,7 @@ final class Match {
         Operator o = roster.get(p.getUUID());
         if (phase == null || phase == END || phase == WAVE || o == null || !o.online || o.hp <= 0 || p.isSpectator()
                 || SREGameTimeComponent.KEY.get(level).isTimeFrozen()) return;
+        if (smokeAims.containsKey(p.getUUID())) return;
         int value = input.value();
         if (phase == DRAFT) {
             if (o.locked || (input.action() != Action.SELECT && input.action() != Action.LOCK)
@@ -427,7 +453,15 @@ final class Match {
             case AIM -> o.aim = value == 1 ? clock + 5 : 0;
             case SKILL -> {
                 if (o.progress != 0 || o.silenced > 0 || o.strikeAt != 0) return;
-                o.skills.use(value, clock, skill -> Abilities.cast(p, o, roster, skill, smoke));
+                if (value == 0 && o.agent.role == Role.SMOKE) {
+                    if (!o.skills.canAim(clock) || o.reload > 0) return;
+                    var aim = new Aim(++nextToken, clock + SmokeFields.AIM_TICKS, p.position());
+                    smokeAims.put(p.getUUID(), aim);
+                    o.aim = o.useUntil = 0;
+                    var tag = new CompoundTag();
+                    tag.putInt("token", aim.token);
+                    BreachNet.send(p, "smoke_start", tag);
+                } else o.skills.use(value, clock, skill -> Abilities.cast(p, o, roster, skill));
             }
             case RELOAD, FIRE -> {
                 var gun = o.selected(p);
@@ -476,6 +510,7 @@ final class Match {
         BreachNet.send(p, "hit", fx);
         BreachNet.send(target, "hurt", fx);
         if (victim.hp > 0) return;
+        stopAiming(target);
         drop(target, victim);
         gear.drop(target, victim, true);
         target.getInventory().clearContent();
@@ -547,10 +582,14 @@ final class Match {
                 }
                 return;
             }
-            if (p.isSpectator() || !p.isAlive()) { drop(p, o); gear.drop(p,o,true); o.hp = 0; return; }
+            if (p.isSpectator() || !p.isAlive()) { stopAiming(p); drop(p, o); gear.drop(p,o,true); o.hp = 0; return; }
             live[o.team]++;
             if (!map.contains(p.position()) || (phase == BUY && !map.inDeployment(o.team == attack, p.position()))) relocate(p, o);
             o.tick(p);
+            if (phase == LIVE || phase == ARMED) o.skills.tickSmoke();
+            Aim aim = smokeAims.get(p.getUUID());
+            if (aim != null && (clock >= aim.expires || o.silenced > 0 || p.position().distanceToSqr(aim.origin) > 2.25))
+                stopAiming(p);
             gear.tick(p, o);
             if (o.field != null) Abilities.tick(p, o, roster);
             if (phase == BUY || phase == LIVE || phase == ARMED) objective(p, o);
@@ -567,6 +606,7 @@ final class Match {
             } else if (phase == ARMED) {
                 level.sendParticles(ParticleTypes.SONIC_BOOM, core.x, core.y + .5, core.z, 1, 0, 0, 0, 0);
                 phase = WAVE;
+                each((p,o) -> stopAiming(p));
                 time = BreachNet.WAVE_TICKS;
                 smoke.clear();
                 coreSound("burst");
@@ -580,6 +620,7 @@ final class Match {
     }
     private void end(int team, String reason) {
         phase = END;
+        each((p,o) -> stopAiming(p));
         smoke.clear();
         gear.clear();
         winner = team;
@@ -647,6 +688,7 @@ final class Match {
             tag.putInt("cash", o.cash);
             tag.putInt("agent", o.agent.ordinal());
             tag.putIntArray("charges", o.skills.snapshot());
+            tag.putInt("smokeRefill", o.skills.refillTicks());
             tag.putInt("reload", o.reload);
             tag.putBoolean("moving", o.speed > .033 || !p.onGround());
             tag.putInt("bloom", o.held == null ? 0 : o.held.recoveredChain(o.chain, clock-o.lastShot));

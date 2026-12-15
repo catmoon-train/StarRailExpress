@@ -32,7 +32,8 @@ public class PlayerIsolationClientMixin {
     private void hideName(LivingEntity entity, CallbackInfoReturnable<Boolean> cir) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
-        if (!mc.player.hasEffect(ModEffects.PLAYER_ISOLATION)) return;
+        if (!mc.player.hasEffect(ModEffects.PLAYER_ISOLATION)
+                && !org.agmas.noellesroles.game.modes.breach.client.SmokeAim.active()) return;
         if (entity instanceof Player && entity != mc.player) cir.setReturnValue(false);
     }
 
@@ -40,7 +41,8 @@ public class PlayerIsolationClientMixin {
     private void hideModel(LivingEntity entity, float entityYaw, float partialTick, com.mojang.blaze3d.vertex.PoseStack poseStack, net.minecraft.client.renderer.MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
-        if (!mc.player.hasEffect(ModEffects.PLAYER_ISOLATION)) return;
+        if (!mc.player.hasEffect(ModEffects.PLAYER_ISOLATION)
+                && !org.agmas.noellesroles.game.modes.breach.client.SmokeAim.active()) return;
         if (entity instanceof Player && entity != mc.player) ci.cancel();
     }
 }

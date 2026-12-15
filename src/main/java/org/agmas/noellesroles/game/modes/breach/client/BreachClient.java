@@ -35,12 +35,13 @@ public final class BreachClient {
             binding("shop", GLFW.GLFW_KEY_B), binding("drop", GLFW.GLFW_KEY_Y), binding("interact", GLFW.GLFW_KEY_4),
             binding("reload", GLFW.GLFW_KEY_R), binding("inspect", GLFW.GLFW_KEY_V), binding("gear", GLFW.GLFW_KEY_Q)
     };
+    static boolean mainHeld() { return KEYS[0].isDown(); }
     private static int holdSlot = -1;
     private static boolean waitRelease;
     static String key(int slot) { return KEYS[slot].getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT); }
     public static boolean blade(net.minecraft.client.player.LocalPlayer p, int action) {
         if (!active() || !p.getMainHandItem().is(org.agmas.noellesroles.game.modes.breach.BreachItems.BLADE)) return false;
-        if (action >= 0 && !using && (phase() == Phase.LIVE || phase() == Phase.ARMED)) send(Action.SWING, action);
+        if (action >= 0 && !using && !SmokeAim.active() && (phase() == Phase.LIVE || phase() == Phase.ARMED)) send(Action.SWING, action);
         return true;
     }
     public static boolean active() { return state != null; }
@@ -61,6 +62,7 @@ public final class BreachClient {
         WorldRenderEvents.AFTER_ENTITIES.register(TeamSight::markers);
     }
     private static void clear(Minecraft mc) {
+        SmokeAim.exit();
         if (mc.screen instanceof BuyScreen || mc.screen instanceof DraftScreen) mc.setScreen(null);
         if (active()) {
             BioGunClientAnimState.clear();
@@ -90,10 +92,13 @@ public final class BreachClient {
         String event = packet.event();
         switch (event) {
             case "clear" -> clear(mc);
+            case "smoke_start" -> SmokeAim.enter(mc, data.getInt("token"));
+            case "smoke_stop" -> SmokeAim.exit();
             case "observer_core" -> CoreRenderer.observer = data;
             case "map" -> {
                 radar = data.getIntArray("rects");
                 lanes = data.getIntArray("lanes");
+                SmokeAim.heights = data.getIntArray("heights");
             }
             case "lineup" -> lineup = data;
             case "state" -> {
@@ -174,7 +179,7 @@ public final class BreachClient {
     }
     public static void fire(boolean pressed) {
         var mc = Minecraft.getInstance();
-        if (!active() || mc.player == null || mc.screen != null || sent == mc.player.tickCount || using
+        if (!active() || SmokeAim.active() || mc.player == null || mc.screen != null || sent == mc.player.tickCount || using
                 || (phase() != Phase.LIVE && phase() != Phase.ARMED) || state.getInt("reload") > 0) return;
         int id = state.getInt("gun");
         if (id < 0 || (!pressed && !Arsenal.values()[id].automatic)) return;
@@ -194,6 +199,11 @@ public final class BreachClient {
         boolean ready = mc.screen == null && mc.isWindowActive() && !mc.player.isSpectator();
         if (ready && phase() == Phase.BUY && shop) mc.setScreen(new BuyScreen());
         boolean live = ready && (phase() == Phase.LIVE || phase() == Phase.ARMED);
+        if (SmokeAim.active()) {
+            SmokeAim.tick(mc, live, skill);
+            using = aiming = false;
+            return;
+        }
         if (live && (skill || first || second)) send(Action.SKILL, skill ? 0 : first ? 1 : 2);
         if (live || ready && phase() == Phase.BUY) {
             if (drop && state.getBoolean("carrier")) send(Action.DROP, 0);

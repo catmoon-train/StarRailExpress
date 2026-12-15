@@ -126,6 +126,11 @@ public final class YouluFreeCamClient {
 
     /** 用移动键的物理按键状态驱动相机移动（朝向取本体视角）。 */
     private static void moveCamera(Minecraft client, LocalPlayer player) {
+        camPos = camPos.add(movement(client, player));
+    }
+
+    /** 幽露与爆破烟位共用自由视角移动键和速度，不共享摄像机生命周期。 */
+    public static Vec3 movement(Minecraft client, LocalPlayer player) {
         double speed = isPhysicallyDown(client, client.options.keySprint) ? CAM_SPEED * 2 : CAM_SPEED;
 
         float yawRad = (float) Math.toRadians(player.getYRot());
@@ -140,9 +145,7 @@ public final class YouluFreeCamClient {
         if (isPhysicallyDown(client, client.options.keyJump)) delta = delta.add(0, 1, 0);
         if (isPhysicallyDown(client, client.options.keyShift)) delta = delta.add(0, -1, 0);
 
-        if (delta.lengthSqr() > 1.0e-6) {
-            camPos = camPos.add(delta.normalize().scale(speed));
-        }
+        return delta.normalize().scale(speed);
     }
 
     /** 读取按键映射对应物理键的原始按下状态（绕过 MOVE_BANED 的游戏内按键拦截）。 */

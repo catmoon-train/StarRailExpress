@@ -35,8 +35,8 @@ final class BuyScreen extends Screen {
             return true;
         }
         if (id < 0 || button != 0) return false;
-        if (id > 22) send(Action.BUY_SKILL, id - 22);
-        else if (id < 22) send(Action.BUY, id);
+        if (id >= 22) send(Action.BUY_SKILL, id - 22);
+        else send(Action.BUY, id);
         return true;
     }
     @Override public void render(GuiGraphics g, int mx, int my, float partial) {
@@ -81,10 +81,12 @@ final class BuyScreen extends Screen {
             var skill = kit.get(i);
             int x = 7 + i * 158;
             boolean full = charges[i] >= skill.limit;
-            int tint = full ? MINT : cash >= skill.cost ? -1 : 0xff91a1af;
+            int unitPrice = skill.smoke() ? org.agmas.noellesroles.game.modes.breach.SkillStock.EXTRA_SMOKE_COST : skill.cost;
+            int tint = full ? MINT : cash >= unitPrice ? -1 : 0xff91a1af;
             tile(g, x, 190, 156, 24, hover == i+22, full);
             String name = "[" + key(i) + "] " + Component.translatable(skill.key).getString();
-            String cost = i == 0 ? Component.translatable("breach.free").getString() : "$" + skill.cost;
+            String cost = skill.smoke() ? (full ? "MAX" : "+1 $" + unitPrice)
+                    : i == 0 ? Component.translatable("breach.free").getString() : "$" + skill.cost;
             g.drawString(font, font.plainSubstrByWidth(name, 108), x+6, 193, tint);
             g.drawString(font, cost, x+150-font.width(cost), 193, tint);
             for (int n = 0; n < skill.limit; n++) {

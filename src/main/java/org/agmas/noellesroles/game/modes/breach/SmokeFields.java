@@ -1,6 +1,7 @@
 package org.agmas.noellesroles.game.modes.breach;
 
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.Vec3;
 
@@ -10,6 +11,8 @@ import java.util.List;
 /** 局内烟幕与角色的持续技能分别计时。网络端点使用方块坐标，避免大坐标下浮点精度损失。 */
 public final class SmokeFields {
     public static final int STRIDE = 7;
+    public static final int RANGE = 80, AIM_TICKS = 20 * 20;
+    public record Shape(Vec3 a, Vec3 b, double radius) {}
     private final List<Cloud> clouds = new ArrayList<>();
     private static final class Cloud {
         final Vec3 a, b;
@@ -23,28 +26,28 @@ public final class SmokeFields {
         }
     }
 
-    private static Vec3 clip(ServerPlayer player, Vec3 from, Vec3 to) {
-        return player.serverLevel().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
+    private static Vec3 clip(Player player, Vec3 from, Vec3 to) {
+        return player.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, player)).getLocation();
     }
 
-    boolean place(ServerPlayer p, boolean curtain) {
-        Vec3 eye = p.getEyePosition();
-        Vec3 hit = clip(p, eye, eye.add(p.getLookAngle().scale(32)));
-        Vec3 back = hit.lerp(eye, Math.min(1, .35 / Math.max(.01, hit.distanceTo(eye))));
-        Vec3 floor = clip(p, back, back.add(0, -8, 0));
-        if (back.y - floor.y >= 7.999) return false;
-        Vec3 center = floor.add(0, 1.1, 0);
-        if (!curtain) {
-            clouds.add(new Cloud(center, center, 4, 240));
-        } else {
-            double yaw = Math.toRadians(p.getYRot());
-            Vec3 right = new Vec3(Math.cos(yaw), 0, Math.sin(yaw)).scale(7);
-            Vec3 a = clip(p, center, center.subtract(right));
-            Vec3 b = clip(p, center, center.add(right));
-            if (a.distanceToSqr(b) < 4) return false;
-            clouds.add(new Cloud(a, b, 1.25, 180));
-        }
+    /** 相机所在位置即烟幕中心；两端按同一套规则裁剪，供客户端预览与服务端确认。 */
+    public static Shape shape(Player p, Vec3 center, float yaw, boolean curtain) {
+        if (!Float.isFinite(yaw) || !(p.getEyePosition().distanceToSqr(center) <= RANGE * RANGE)) return null;
+        BlockPos pos = BlockPos.containing(center);
+        if (!p.level().hasChunkAt(pos) || !p.level().getBlockState(pos).getCollisionShape(p.level(), pos).isEmpty()) return null;
+        if (!curtain) return new Shape(center, center, 4);
+        double angle = Math.toRadians(yaw);
+        Vec3 right = new Vec3(Math.cos(angle), 0, Math.sin(angle)).scale(7);
+        Vec3 a = clip(p, center, center.subtract(right));
+        Vec3 b = clip(p, center, center.add(right));
+        return a.distanceToSqr(b) < 4 ? null : new Shape(a, b, 1.25);
+    }
+
+    boolean place(Player player, Vec3 center, float yaw, boolean curtain) {
+        Shape shape = shape(player, center, yaw, curtain);
+        if (shape == null) return false;
+        clouds.add(new Cloud(shape.a, shape.b, shape.radius, curtain ? 180 : 240));
         return true;
     }
 

@@ -70,8 +70,21 @@ public final class BreachNet {
     static void send(ServerPlayer player, String event, CompoundTag data) {
         ServerPlayNetworking.send(player, new Update(event, data));
     }
+    public record SmokeTarget(int token, double x, double y, double z, float yaw, boolean cancel) implements CustomPacketPayload {
+        static final Type<SmokeTarget> ID = new Type<>(Noellesroles.id("breach_smoke_target"));
+        static final StreamCodec<FriendlyByteBuf, SmokeTarget> CODEC = StreamCodec.of(
+                (b, p) -> b.writeInt(p.token).writeDouble(p.x).writeDouble(p.y).writeDouble(p.z).writeFloat(p.yaw).writeBoolean(p.cancel),
+                b -> new SmokeTarget(b.readInt(), b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readBoolean()));
+        @Override public Type<SmokeTarget> type() { return ID; }
+    }
+
     static void register() {
         PayloadTypeRegistry.playC2S().register(Input.ID, Input.CODEC);
+        PayloadTypeRegistry.playC2S().register(SmokeTarget.ID, SmokeTarget.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(SmokeTarget.ID, (target, ctx) -> {
+            var match = BreachMode.active(ctx.player().serverLevel());
+            if (match != null) match.targetSmoke(ctx.player(), target);
+        });
         PayloadTypeRegistry.playS2C().register(Update.ID, Update.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Input.ID, (input, ctx) -> {
             var match = BreachMode.active(ctx.player().serverLevel());

@@ -101,6 +101,12 @@ final class BreachHud {
         else if (field > 0) label = tr("field") + " " + field + "s";
         g.drawString(f,label,w-92,h-23,silence > 0 ? RED : MINT);
         int[] charges = state.getIntArray("charges");
+        int refill = state.getInt("smokeRefill");
+        if (refill > 0 && (phase() == Phase.LIVE || phase() == Phase.ARMED)) {
+            int duration = org.agmas.noellesroles.game.modes.breach.SkillStock.REFILL_TICKS;
+            g.fill(x-60,h-48,x-60+38*(duration-refill)/duration,h-46,MINT);
+            g.drawCenteredString(f, "+1  "+((refill+19)/20)+"s",x-41,h-72,MINT);
+        }
         for (int i=0; i<charges.length; i++) {
             int sx = x-60 + i*41;
             int tint = silence > 0 ? RED : charges[i] == 0 ? 0xff8091a0 : i == 0 ? MINT : GOLD;
@@ -137,7 +143,8 @@ final class BreachHud {
         else if (phase() == Phase.LIVE && attack && state.contains("x")) hint = tr("pickup_core");
         else if (armed && !attack && state.getBoolean("near")) hint = Component.translatable("breach.disarm",key(5)).getString();
         if (state.getInt("reload") > 0) hint = tr("reload") + " " + (state.getInt("reload")+19)/20;
-        if (phase() != Phase.END) g.drawCenteredString(f,hint,x,y+18,GOLD);
+        if (SmokeAim.active()) SmokeAim.hud(g,x,y);
+        else if (phase() != Phase.END) g.drawCenteredString(f,hint,x,y+18,GOLD);
         if (state.getInt("progress") > 0) {
             g.fill(x-40,y+30,x+40,y+34,DARK);
             g.fill(x-40,y+30,x-40+state.getInt("progress")*80/(armed?140:80),y+34,MINT);
@@ -182,6 +189,7 @@ final class BreachHud {
             int x=6+(int)((state.getDouble("x")-left)*scale), z=6+(int)((state.getDouble("z")-top)*scale);
             g.renderOutline(x-3,z-3,7,7,ticks%12<6?GOLD:RED);
         }
+        if (SmokeAim.active()) SmokeAim.radar(g,left,top,scale);
         var p = Minecraft.getInstance().player;
         int x=6+(int)((p.getX()-left)*scale), z=6+(int)((p.getZ()-top)*scale);
         g.fill(x-1,z-1,x+2,z+2,-1);

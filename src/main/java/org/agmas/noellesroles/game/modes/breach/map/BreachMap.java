@@ -114,6 +114,10 @@ public final class BreachMap {
         return deployment == null ? List.of() : deployment.callouts();
     }
 
+    public int[] heightRange() {
+        return new int[]{regions[BOUNDS].min().getY(), regions[BOUNDS].max().getY()};
+    }
+
     public boolean contains(Vec3 p) {
         return regions[BOUNDS].contains(p);
     }

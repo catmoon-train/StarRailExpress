@@ -65,6 +65,11 @@ public abstract class MobEffectKeyMixin {
             return false;
         }
         final var options = instance.options;
+        if (org.agmas.noellesroles.game.modes.breach.client.SmokeAim.active()
+                && (this.same(options.keyUp) || this.same(options.keyDown) || this.same(options.keyLeft)
+                || this.same(options.keyRight) || this.same(options.keySprint) || this.same(options.keyJump)
+                || this.same(options.keyShift) || this.same(options.keyAttack) || this.same(options.keyUse)
+                || this.same(options.keyTogglePerspective))) return true;
         if (MirrorReunionSceneManager.INSTANCE.blocksPlayerControl()
                 || org.agmas.noellesroles.client.CommandBlockFinaleClient.blocksPlayerControl()) {
             if (this.same(options.keyJump) || this.same(options.keyLeft) || this.same(options.keyRight)

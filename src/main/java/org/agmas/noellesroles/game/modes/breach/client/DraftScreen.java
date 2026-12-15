@@ -84,7 +84,8 @@ final class DraftScreen extends Screen {
             g.fill(332,y,504,y+14,detail == slot ? 0xff314961 : 0xff162739);
             String label = "[" + key(slot) + "] " + Component.translatable(skill.key).getString();
             g.drawString(font,font.plainSubstrByWidth(label,105),336,y+3,detail == slot ? current.color : -1);
-            String price = slot == 0 ? text("free").getString() : "$"+skill.cost+" x"+skill.limit;
+            String price = skill.smoke() ? "1 + $"+org.agmas.noellesroles.game.modes.breach.SkillStock.EXTRA_SMOKE_COST
+                    : slot == 0 ? text("free").getString() : "$"+skill.cost+" x"+skill.limit;
             g.drawString(font,price,499-font.width(price),y+3,MUTED);
         }
         g.drawWordWrap(font,Component.translatable(current.skills.get(detail).key+".hint"),335,201,166,0xffd4e4ed);

@@ -6,8 +6,9 @@ import java.util.Locale;
 
 /** 每个参赛者一份；角色在选角结束时确定，客户端只能指定槽位。 */
 public final class SkillStock {
+    public static final int EXTRA_SMOKE_COST = 200, REFILL_TICKS = 40 * 20;
     public enum Skill {
-        DASH, SCAN, FREEZE, HEAL, SPRINT, DOME, PLATE, SILENCE, TRAP, CURTAIN,
+        DASH, SCAN, FREEZE, HEAL, SPRINT, DOME(0, 2), PLATE, SILENCE, TRAP, CURTAIN(0, 2),
         UPDRAFT(150, 2), TAILWIND(250, 1),
         SONAR(200, 2), JAM(200, 1),
         SHELL(200, 1), CHILL(150, 2),
@@ -22,6 +23,7 @@ public final class SkillStock {
         public final int cost, limit;
         public final String key;
         Skill() { this(0, 1); }
+        public boolean smoke() { return this == DOME || this == CURTAIN; }
         Skill(int cost, int limit) {
             this.cost = cost;
             this.limit = limit;
@@ -32,17 +34,41 @@ public final class SkillStock {
     private final int[] charges = new int[3];
     private List<Skill> kit = List.of();
     private int nextCast;
+    private boolean boughtSmoke;
+    private int refill;
+
+    boolean canAim(int tick) {
+        return !kit.isEmpty() && kit.getFirst().smoke() && charges[0] > 0 && tick >= nextCast;
+    }
+
+    void tickSmoke() {
+        if (refill <= 0 || --refill > 0) return;
+        charges[0]++;
+        if (charges[0] < kit.getFirst().limit) refill = REFILL_TICKS;
+    }
+
+    int refillTicks() { return refill; }
 
     void beginRound(List<Skill> skills, boolean reset) {
-        if (reset || !skills.equals(kit)) Arrays.fill(charges, 0);
+        if (reset || !skills.equals(kit)) {
+            Arrays.fill(charges, 0);
+            boughtSmoke = false;
+        }
         kit = skills;
-        charges[0] = 1;
+        charges[0] = boughtSmoke ? 2 : 1;
+        refill = 0;
         nextCast = 0;
     }
 
     /** 返回扣款后的余额；无效请求不改变库存或余额。 */
     int purchase(int slot, int cash) {
-        if (slot <= 0 || slot >= kit.size()) return cash;
+        if (slot < 0 || slot >= kit.size()) return cash;
+        if (slot == 0) {
+            if (!kit.getFirst().smoke() || boughtSmoke || refill != 0 || charges[0] != 1 || cash < EXTRA_SMOKE_COST) return cash;
+            boughtSmoke = true;
+            charges[0]++;
+            return cash - EXTRA_SMOKE_COST;
+        }
         Skill skill = kit.get(slot);
         if (cash < skill.cost || charges[slot] >= skill.limit) return cash;
         charges[slot]++;
@@ -54,6 +80,10 @@ public final class SkillStock {
         Skill skill = kit.get(slot);
         if (!cast.test(skill)) return null;
         charges[slot]--;
+        if (skill.smoke()) {
+            if (charges[0] == 0) boughtSmoke = false;
+            if (refill == 0) refill = REFILL_TICKS;
+        }
         nextCast = tick + 5;
         return skill;
     }

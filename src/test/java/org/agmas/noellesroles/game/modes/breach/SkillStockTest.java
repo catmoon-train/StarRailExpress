@@ -9,6 +9,38 @@ import java.util.EnumSet;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SkillStockTest {
+    @Test void bothSmokeKitsAllowOneExtraAndRechargeInSequence() {
+        for (var agent : new Agent[]{Agent.MIRAGE, Agent.VORTEX}) {
+            var stock = new SkillStock();
+            stock.beginRound(agent.skills, true);
+            assertEquals(1, stock.snapshot()[0]);
+            assertEquals(199, stock.purchase(0, 199));
+            assertEquals(600, stock.purchase(0, 800));
+            assertEquals(600, stock.purchase(0, 600));
+            assertEquals(2, stock.snapshot()[0]);
+            assertNull(stock.use(0, 1, skill -> false));
+            assertEquals(0, stock.refillTicks());
+            assertNotNull(stock.use(0, 2, skill -> true));
+            for (int i = 0; i < 400; i++) stock.tickSmoke();
+            assertNotNull(stock.use(0, 402, skill -> true));
+            assertEquals(400, stock.refillTicks());
+            for (int i = 0; i < 399; i++) stock.tickSmoke();
+            assertEquals(0, stock.snapshot()[0]);
+            stock.tickSmoke();
+            assertEquals(1, stock.snapshot()[0]);
+            for (int i = 0; i < 1600; i++) stock.tickSmoke();
+            assertEquals(2, stock.snapshot()[0]);
+            assertEquals(0, stock.refillTicks());
+            stock.beginRound(agent.skills, false);
+            assertEquals(1, stock.snapshot()[0]);
+            stock.purchase(0, 200);
+            stock.beginRound(agent.skills, false);
+            assertEquals(2, stock.snapshot()[0]);
+            stock.beginRound(agent.skills, true);
+            assertEquals(1, stock.snapshot()[0]);
+        }
+    }
+
     @Test void draftColumnsPairEveryRoleAndBothSmokeKitsRefill() {
         var roles = BreachNet.Role.values();
         assertEquals(5, roles.length);

@@ -44,7 +44,7 @@ final class Abilities {
         target.hurtMarked = true;
     }
 
-    static boolean cast(ServerPlayer p, Operator caster, Map<UUID, Operator> roster, Skill skill, SmokeFields smoke) {
+    static boolean cast(ServerPlayer p, Operator caster, Map<UUID, Operator> roster, Skill skill) {
         Vec3 at = p.position();
         switch (skill) {
             case DASH -> {
@@ -81,7 +81,7 @@ final class Abilities {
                 burst(p, ParticleTypes.ELECTRIC_SPARK, at, 32, .35);
             }
             case DOME, CURTAIN -> {
-                return smoke.place(p, skill == Skill.CURTAIN);
+                return false; // 烟位只能通过带有选点会话的确认包施放。
             }
             case PLATE, SHELL -> {
                 if (!support(p, caster, roster, at, skill == Skill.PLATE ? 6 : 0, (other, op) -> {
