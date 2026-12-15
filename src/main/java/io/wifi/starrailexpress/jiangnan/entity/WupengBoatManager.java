@@ -63,32 +63,70 @@ public final class WupengBoatManager {
         if (areas == null) {
             return 0;
         }
-        AABB scanBox = routeScanBox(areas);
-        if (scanBox == null) {
+        java.util.Set<BlockPos> visited = new java.util.HashSet<>();
+        int spawned = scanRoutes(level, areas.getResetPasteArea(), "重置粘贴区", visited);
+        if (spawned == 0) {
+            // 没有配置粘贴区，或粘贴区里没有可用的航线时，退化为扫描游玩区
+            spawned = scanRoutes(level, areas.getPlayArea(), "游玩区", visited);
+        }
+        return spawned;
+    }
+
+    /**
+     * 扫描一个区域内的全部航线方块，并对每个「已收尾的起点」生成一艘船。
+     *
+     * <p>全过程打日志，出问题时可以照日志定位是「范围不对 / 方块没数据 / 航线没收尾 / 生成失败」。</p>
+     */
+    private static int scanRoutes(ServerLevel level, AABB box, String label,
+            java.util.Set<BlockPos> visited) {
+        if (!isUsable(box)) {
+            SRE.LOGGER.info("[BoatRoute] {} 未配置或退化为空，跳过扫描", label);
             return 0;
         }
-        BlockPos min = BlockPos.containing(scanBox.minX, scanBox.minY, scanBox.minZ);
-        BlockPos max = BlockPos.containing(scanBox.maxX, scanBox.maxY, scanBox.maxZ);
+        BlockPos min = BlockPos.containing(box.minX, box.minY, box.minZ);
+        BlockPos max = BlockPos.containing(box.maxX, box.maxY, box.maxZ);
         long volume = (long) (max.getX() - min.getX() + 1)
                 * (long) (max.getY() - min.getY() + 1)
                 * (long) (max.getZ() - min.getZ() + 1);
         if (volume > MAX_SCAN_VOLUME) {
-            SRE.LOGGER.warn("[BoatRoute] 游玩区过大（{} 格），跳过航线方块扫描", volume);
+            SRE.LOGGER.warn("[BoatRoute] {} 过大（{} 格），跳过航线方块扫描", label, volume);
             return 0;
         }
-
         Block routeBlock = JiangnanBlocks.BOAT_ROUTE;
+        int blocks = 0;
+        int anchors = 0;
         int spawned = 0;
         for (BlockPos pos : BlockPos.betweenClosed(min, max)) {
             if (!level.getBlockState(pos).is(routeBlock)) {
                 continue;
             }
-            BlockPos anchorPos = pos.immutable();
-            if (level.getBlockEntity(anchorPos) instanceof BoatRouteBlockEntity route
-                    && spawnBoat(level, route)) {
+            BlockPos routePos = pos.immutable();
+            if (!visited.add(routePos)) {
+                continue;
+            }
+            blocks++;
+            if (!(level.getBlockEntity(routePos) instanceof BoatRouteBlockEntity route)) {
+                SRE.LOGGER.warn("[BoatRoute] 航线方块 {} 没有方块实体（航线数据丢失），已跳过",
+                        routePos.toShortString());
+                continue;
+            }
+            if (!route.isAnchor()) {
+                continue;
+            }
+            anchors++;
+            if (!route.isSailable()) {
+                SRE.LOGGER.warn("[BoatRoute] 航线起点 {} 不可用（已收尾={}，航点数={}），已跳过",
+                        routePos.toShortString(), route.isFinished(), route.getPath().size());
+                continue;
+            }
+            if (spawnBoat(level, route)) {
                 spawned++;
+            } else {
+                SRE.LOGGER.warn("[BoatRoute] 航线起点 {} 生成船失败", routePos.toShortString());
             }
         }
+        SRE.LOGGER.info("[BoatRoute] 扫描 {}（{}）：航线方块 {} 个，起点 {} 个，生成船 {} 艘",
+                label, box, blocks, anchors, spawned);
         return spawned;
     }
 
@@ -125,18 +163,6 @@ public final class WupengBoatManager {
         return level.addFreshEntity(boat);
     }
 
-    /**
-     * 航线方块的扫描范围：优先「重置粘贴区」（运行时地图真正所在的位置，
-     * 与项目地图扫描用的范围一致），没有粘贴区时退化为「游玩区」。
-     */
-    private static AABB routeScanBox(AreasWorldComponent areas) {
-        AABB paste = areas.getResetPasteArea();
-        if (isUsable(paste)) {
-            return paste;
-        }
-        AABB play = areas.getPlayArea();
-        return isUsable(play) ? play : null;
-    }
 
     private static boolean isUsable(AABB box) {
         return box != null

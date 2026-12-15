@@ -115,10 +115,14 @@ public class BoatRouteBlock extends BaseEntityBlock implements SimpleWaterlogged
             // 其它物品（含方块物品）放行，交给物品自身的逻辑
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
-        if (!level.isClientSide) {
-            showRouteInfo(level, pos, player);
+        // 空手：只有创造模式玩家查看航线信息；其它模式不打扰（不弹提示、不消费交互）
+        if (player != null && player.isCreative()) {
+            if (!level.isClientSide) {
+                showRouteInfo(level, pos, player);
+            }
+            return ItemInteractionResult.CONSUME;
         }
-        return ItemInteractionResult.CONSUME;
+        return super.useItemOn(stack, state, level, pos, player, hand, hit);
     }
 
     /** 兜底：万一某条交互路径不经过 {@link #useItemOn}，空手查看/工具绑定仍然可用。 */
@@ -131,6 +135,9 @@ public class BoatRouteBlock extends BaseEntityBlock implements SimpleWaterlogged
             }
             return BindingToolItem.bindBoatRoute(level, pos, player);
         }
+        if (player == null || !player.isCreative()) {
+            return InteractionResult.PASS;
+        }
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
         }
@@ -138,9 +145,10 @@ public class BoatRouteBlock extends BaseEntityBlock implements SimpleWaterlogged
         return InteractionResult.SUCCESS;
     }
 
-    /** 把航线信息发给玩家（只在服务端调用）。 */
+    /** 把航线信息发给创造模式玩家（只在服务端调用）。 */
     private static void showRouteInfo(Level level, BlockPos pos, Player player) {
-        if (player == null || !(level.getBlockEntity(pos) instanceof BoatRouteBlockEntity route)) {
+        if (player == null || !player.isCreative()
+                || !(level.getBlockEntity(pos) instanceof BoatRouteBlockEntity route)) {
             return;
         }
         if (route.isAnchor()) {
