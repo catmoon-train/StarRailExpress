@@ -76,6 +76,11 @@ public final class TrainWeatherRibbonRenderer {
 
     /** 复用的光照采样坐标：每帧上千个顶点，避免逐个 new BlockPos。 */
     private static final BlockPos.MutableBlockPos LIGHT_SAMPLE = new BlockPos.MutableBlockPos();
+    /**
+     * 飘带滚动时钟（单位 tick），由每帧真实时长累加，不依赖任何会被服务端覆盖的计数器。
+     */
+    private static double SCROLL_TICKS;
+
     /** 单段长度（格）：越小越贴合曲线，越大越省顶点。 */
     private static final double SEGMENT_LENGTH = 4.0D;
     /** 贴图平铺尺寸（格），必须与贴图的 2:1 比例一致（512×256）。 */
@@ -124,7 +129,10 @@ public final class TrainWeatherRibbonRenderer {
 
     public static void register() {
         WorldRenderEvents.AFTER_TRANSLUCENT.register(TrainWeatherRibbonRenderer::render);
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> WeatherBlend.reset());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            WeatherBlend.reset();
+            SCROLL_TICKS = 0.0D;
+        });
     }
 
     private static void render(WorldRenderContext context) {
@@ -200,7 +208,12 @@ public final class TrainWeatherRibbonRenderer {
                 ? RenderType.entityTranslucentEmissive(TEXTURE)
                 : RenderType.entityTranslucent(TEXTURE);
 
-        double tick = level.getGameTime() + context.tickCounter().getGameTimeDeltaPartialTick(false);
+        // 动画时钟用每帧真实时长累加：
+        // level.getGameTime() 是「客户端本地自增 + 服务端每 20 tick 用时间包覆盖」的计数，
+        // 客户端跑得比服务端快时每次覆盖都会把计数往回拉，飘带就会「走一段、倒跳一下」；
+        // trainComponent.getTime() 同样是每 10 秒被服务端覆盖一次，同样会顿卡。
+        SCROLL_TICKS += Mth.clamp(context.tickCounter().getRealtimeDeltaTicks(), 0.0F, 5.0F);
+        double tick = SCROLL_TICKS;
 
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
         VertexConsumer vertices = buffers.getBuffer(type);
