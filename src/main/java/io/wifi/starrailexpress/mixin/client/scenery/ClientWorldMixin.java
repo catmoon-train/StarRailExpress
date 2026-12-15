@@ -15,8 +15,11 @@
 
 package io.wifi.starrailexpress.mixin.client.scenery;
 
+import io.wifi.starrailexpress.SREClientConfig;
+import io.wifi.starrailexpress.api.AreasSettings;
 import io.wifi.starrailexpress.cca.SREGameTimeComponent;
 import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.client.render.weather.WeatherBlend;
 import io.wifi.starrailexpress.index.SREBlocks;
 import io.wifi.starrailexpress.index.SREDisplayBlocks;
 import io.wifi.starrailexpress.index.TMMBlocks;
@@ -31,6 +34,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.item.Item;
@@ -43,6 +47,7 @@ import org.agmas.noellesroles.init.ModBlocks;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -85,15 +90,15 @@ public abstract class ClientWorldMixin extends Level {
     @Mutable
     private static Set<Item> MARKER_PARTICLE_ITEMS;
 
-    // 雪花效果性能优化：节流计数器
-    private static int sre_snowFrameCount = 0;
-    private static final int SRE_SNOW_UPDATE_INTERVAL = 3; // 每3tick更新一次（约50ms）
-    private static final int SRE_SNOW_PARTICLES_PER_TICK = 150; // 减少粒子数量
-
-    // 沙尘暴效果性能优化：节流计数器
-    private static int sre_sandFrameCount = 0;
-    private static final int SRE_SAND_UPDATE_INTERVAL = 3; // 每3tick更新一次
-    private static final int SRE_SAND_PARTICLES_PER_TICK = 500; // 粒子数量（比雪花更密集）
+    // ==================== 天气粒子（雪 / 沙尘） ====================
+    /** 生成预算的余数：速率可以不是整数颗/tick，也不会被节流攒成脉冲。 */
+    @Unique
+    private static float sre$snowBudget;
+    @Unique
+    private static float sre$sandBudget;
+    /** 复用的取样坐标，避免每颗粒子 new 一个 BlockPos。 */
+    @Unique
+    private static final BlockPos.MutableBlockPos sre$weatherSample = new BlockPos.MutableBlockPos();
 
     @SuppressWarnings("rawtypes")
     @Inject(method = "<init>", at = @At("TAIL"))
@@ -122,111 +127,127 @@ public abstract class ClientWorldMixin extends Level {
         MARKER_PARTICLE_ITEMS.add(SREBlocks.NPC_SPAWN_BLOCK.asItem());
     }
 
+    /** 室内/室外过渡系数每 tick 推进一次，粒子率与飘带层都读同一个值。 */
+    @Inject(method = "tick", at = @At("TAIL"))
+    public void sre$updateWeatherBlend(BooleanSupplier shouldKeepTicking, CallbackInfo ci) {
+        if (!sre$weatherActive(true) && !sre$weatherActive(false)) {
+            WeatherBlend.reset();
+            return;
+        }
+        LocalPlayer player = minecraft.player;
+        boolean outside = player != null && minecraft.level != null
+                && minecraft.level.canSeeSky(player.blockPosition());
+        WeatherBlend.tick(outside, SREClientConfig.instance().weatherBlendTicks);
+    }
+
     @Inject(method = "tick", at = @At("TAIL"))
     public void tmm$addSnowflakes(BooleanSupplier shouldKeepTicking, CallbackInfo ci) {
-        // 第1级过滤：快速检查所有条件（零开销）
-        // 雪花效果依赖列车移动、下雪启用和地图配置
-        if (SREClient.getTrainComponent() == null || !SREClient.isTrainMoving() ||
-                !SREClient.getTrainComponent().isSnowing() ||
-                SREClient.areaComponent == null ||
-                !SREClient.areaComponent.areasSettings.snowEnabled) {
+        if (!sre$weatherActive(true)) {
+            sre$snowBudget = 0.0F;
             return;
         }
-
-        // 第2级过滤：节流机制，每3tick更新一次（降低CPU负载66%）
-        sre_snowFrameCount++;
-        if (sre_snowFrameCount % SRE_SNOW_UPDATE_INTERVAL != 0) {
-            return;
-        }
-
         LocalPlayer player = minecraft.player;
-        if (player == null)
+        if (player == null || minecraft.level == null) {
+            sre$snowBudget = 0.0F;
             return;
-
-        RandomSource random = player.getRandom();
-        Vec3 playerVel = player.getKnownMovement();
-
-        // 预计算玩家位置（避免重复调用）
-        double playerX = player.getX();
-        double playerY = player.getY();
-        double playerZ = player.getZ();
-
-        // 性能优化：减少粒子数量从200降到50
-        for (int i = 0; i < SRE_SNOW_PARTICLES_PER_TICK; i++) {
-            // 使用局部变量减少对象创建
-            float randX = random.nextFloat();
-            float randY = random.nextFloat();
-            float randZ = random.nextFloat();
-
-            // 计算粒子位置（内联计算，避免创建中间Vec3对象）
-            double posX = playerX - 20f + randX + playerVel.x();
-            double posY = playerY + (randY * 2 - 1) * 10f + playerVel.y();
-            double posZ = playerZ + (randZ * 2 - 1) * 10f + playerVel.z();
-
-            // 性能优化：只在部分粒子上检查天空可见性（降低75%的canSeeSky调用）
-            boolean shouldCheckSky = (i % 4 == 0);
-
-            if (!shouldCheckSky || this.minecraft.level.canSeeSky(BlockPos.containing(posX, posY, posZ))) {
-                // 添加雪花粒子
-                this.addParticle(
-                        TMMParticles.SNOWFLAKE,
-                        posX, posY, posZ,
-                        2 + playerVel.x(),
-                        playerVel.y(),
-                        playerVel.z());
-            }
         }
+
+        SREClientConfig config = SREClientConfig.instance();
+        // 内外景分档：室内低速率、室外高速率；切换时由 WeatherBlend 平滑过渡，不会突跳
+        float rate = Mth.lerp(WeatherBlend.outdoor(),
+                (float) config.snowParticlesPerTickIndoor, (float) config.snowParticlesPerTick);
+        if (config.isUltraPerfMode()) {
+            rate = Math.min(rate, (float) config.snowParticlesPerTickIndoor);
+        }
+
+        // 预算累加器：允许速率是小数，也不会因为整 tick 取整而攒出脉冲
+        sre$snowBudget += Math.max(0.0F, rate);
+        int count = (int) sre$snowBudget;
+        sre$snowBudget -= count;
+        if (count <= 0) {
+            return;
+        }
+
+        sre$spawnWeatherParticles(TMMParticles.SNOWFLAKE, player, count, 20.0D, 1.0D, 10.0F);
     }
 
     @Inject(method = "tick", at = @At("TAIL"))
     public void tmm$addSandstorm(BooleanSupplier shouldKeepTicking, CallbackInfo ci) {
-        // 第1级过滤：快速检查所有条件
-        if (SREClient.getTrainComponent() == null || (!SREClient.isTrainMoving()
-                ||
-                !SREClient.getTrainComponent().isSandEnabled() ||
-                SREClient.areaComponent == null ||
-                !SREClient.areaComponent.areasSettings.sandEnabled)) {
+        if (!sre$weatherActive(false)) {
+            sre$sandBudget = 0.0F;
             return;
         }
-
-        // 第2级过滤：节流机制，每3tick更新一次
-        sre_sandFrameCount++;
-        if (sre_sandFrameCount % SRE_SAND_UPDATE_INTERVAL != 0) {
-            return;
-        }
-
         LocalPlayer player = minecraft.player;
-        if (player == null)
+        if (player == null || minecraft.level == null) {
+            sre$sandBudget = 0.0F;
             return;
+        }
 
+        SREClientConfig config = SREClientConfig.instance();
+        float rate = Mth.lerp(WeatherBlend.outdoor(),
+                (float) config.sandParticlesPerTickIndoor, (float) config.sandParticlesPerTick);
+        if (config.isUltraPerfMode()) {
+            rate = Math.min(rate, (float) config.sandParticlesPerTickIndoor);
+        }
+
+        sre$sandBudget += Math.max(0.0F, rate);
+        int count = (int) sre$sandBudget;
+        sre$sandBudget -= count;
+        if (count <= 0) {
+            return;
+        }
+
+        sre$spawnWeatherParticles(TMMParticles.SAND, player, count, 25.0D, 10.0D, 12.0F);
+    }
+
+    /**
+     * 在玩家前方一段箱体内撒粒子。
+     *
+     * @param lead      出生箱前缘相对玩家的距离
+     * @param spread    X 方向的宽度（雪只有 1 格，沙尘扩散到 10 格）
+     * @param halfRange Y/Z 方向的半高
+     */
+    @Unique
+    private void sre$spawnWeatherParticles(ParticleOptions particle, LocalPlayer player, int count,
+            double lead, double spread, float halfRange) {
         RandomSource random = player.getRandom();
-        Vec3 playerVel = player.getKnownMovement();
-
+        Vec3 movement = player.getKnownMovement();
         double playerX = player.getX();
         double playerY = player.getY();
         double playerZ = player.getZ();
+        double velocityX = 2.0D + movement.x();
+        // 室外基本处处见天，不必逐颗取样；室内才逐颗判定，避免雪/沙尘穿进车厢
+        boolean checkSky = WeatherBlend.outdoor() < 0.99F;
 
-        for (int i = 0; i < SRE_SAND_PARTICLES_PER_TICK; i++) {
-            float randX = random.nextFloat();
-            float randY = random.nextFloat();
-            float randZ = random.nextFloat();
+        for (int i = 0; i < count; i++) {
+            double posX = playerX - lead + random.nextFloat() * spread + movement.x();
+            double posY = playerY + (random.nextFloat() * 2.0D - 1.0D) * halfRange + movement.y();
+            double posZ = playerZ + (random.nextFloat() * 2.0D - 1.0D) * halfRange + movement.z();
 
-            // 沙尘暴粒子：在玩家周围更大的范围生成
-            double posX = playerX - 25f + randX * 10f + playerVel.x();
-            double posY = playerY + (randY * 2 - 1) * 12f + playerVel.y();
-            double posZ = playerZ + (randZ * 2 - 1) * 12f + playerVel.z();
-
-            // 性能优化：只在部分粒子上检查天空可见性（降低75%的canSeeSky调用）
-            boolean shouldCheckSky = (i % 4 == 0);
-
-            if (!shouldCheckSky || this.minecraft.level.canSeeSky(BlockPos.containing(posX, posY, posZ))) {
-                this.addParticle(
-                        TMMParticles.SAND,
-                        posX, posY, posZ,
-                        2 + playerVel.x(),
-                        playerVel.y(),
-                        playerVel.z());
+            if (checkSky) {
+                sre$weatherSample.set(Mth.floor(posX), Mth.floor(posY), Mth.floor(posZ));
+                if (!minecraft.level.canSeeSky(sre$weatherSample)) {
+                    continue;
+                }
             }
+
+            this.addParticle(particle, posX, posY, posZ, velocityX, movement.y(), movement.z());
         }
+    }
+
+    /** 雪 / 沙尘的启用条件：列车在跑、对应天气开启、地图配置也允许。 */
+    @Unique
+    private static boolean sre$weatherActive(boolean snow) {
+        if (SREClient.getTrainComponent() == null || !SREClient.isTrainMoving()
+                || SREClient.areaComponent == null) {
+            return false;
+        }
+        AreasSettings settings = SREClient.areaComponent.areasSettings;
+        if (settings == null) {
+            return false;
+        }
+        return snow
+                ? SREClient.getTrainComponent().isSnowing() && settings.snowEnabled
+                : SREClient.getTrainComponent().isSandEnabled() && settings.sandEnabled;
     }
 }

@@ -170,6 +170,51 @@ public class SREClientConfig implements ConfigData {
     @ConfigEntry.Gui.Tooltip
     public boolean cinematicFeel = true; // Phase 1 全局电影感表现增强（落地缓冲/顿帧/暗角/绝杀推镜）
 
+
+    // ==================== 天气：雪 / 沙尘 ====================
+    @Category("weather")
+    @ConfigEntry.Gui.Tooltip
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 200)
+    public int snowParticlesPerTick = 50; // 室外（能看到天空）每 tick 生成的雪花数
+
+    @Category("weather")
+    @ConfigEntry.Gui.Tooltip
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 200)
+    public int snowParticlesPerTickIndoor = 8; // 室内（看不到天空）每 tick 生成的雪花数
+
+    @Category("weather")
+    @ConfigEntry.Gui.Tooltip
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 300)
+    public int sandParticlesPerTick = 160; // 室外每 tick 生成的沙尘数
+
+    @Category("weather")
+    @ConfigEntry.Gui.Tooltip
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 300)
+    public int sandParticlesPerTickIndoor = 0; // 室内每 tick 生成的沙尘数
+
+    @Category("weather")
+    @ConfigEntry.Gui.Tooltip
+    @ConfigEntry.BoundedDiscrete(min = 1, max = 100)
+    public int weatherBlendTicks = 20; // 室内/室外强度的过渡时长（tick）
+
+    @Category("weather")
+    @ConfigEntry.Gui.Tooltip
+    public boolean weatherRibbons = true; // 雪/沙尘的 2D 飘带层（用几何体补足体积感）
+
+    @Category("weather")
+    @ConfigEntry.Gui.Tooltip
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 100)
+    public int weatherRibbonOpacityPercent = 65; // 飘带层不透明度（百分比）
+
+    @Category("weather")
+    @ConfigEntry.Gui.Tooltip
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 400)
+    public int weatherRibbonSpeedPercent = 160; // 飘带层流动速度（百分比）
+
+    @Category("weather")
+    @ConfigEntry.Gui.Tooltip
+    public boolean emissiveWeatherRibbons = false; // 飘带层自发光（不受场景光照影响）
+
     public static final class CrosshairStudioLauncher {
     }
 
