@@ -10,6 +10,7 @@ import static org.lwjgl.opengl.GL33C.*;
 
 /** Color-only draw target: neither depth texture is ever attached while sampled. */
 final class QingxiRedSunComposite implements AutoCloseable {
+    private final QingxiWaterSurface water = new QingxiWaterSurface();
     private int fbo, copy, sampler, vao, vbo, width, height;
 
     private void prepare(int w, int h) {
@@ -43,7 +44,8 @@ final class QingxiRedSunComposite implements AutoCloseable {
         }
     }
 
-    void draw(RenderTarget main, ShaderInstance shader, int worldDepth, int handDepth) {
+    void draw(RenderTarget main, ShaderInstance shader, int worldDepth, int handDepth,
+              net.minecraft.client.multiplayer.ClientLevel level, net.minecraft.world.phys.Vec3 eye) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             var mask = stack.malloc(4);
             glGetBooleanv(GL_COLOR_WRITEMASK, mask);
@@ -54,9 +56,9 @@ final class QingxiRedSunComposite implements AutoCloseable {
             int array = glGetInteger(GL_VERTEX_ARRAY_BINDING), buffer = glGetInteger(GL_ARRAY_BUFFER_BINDING);
             boolean blend = glIsEnabled(GL_BLEND), cull = glIsEnabled(GL_CULL_FACE);
             boolean depth = glIsEnabled(GL_DEPTH_TEST), scissor = glIsEnabled(GL_SCISSOR_TEST);
-            var textures = stack.mallocInt(3);
-            var samplers = stack.mallocInt(3);
-            for (int i = 0; i < 3; i++) {
+            var textures = stack.mallocInt(4);
+            var samplers = stack.mallocInt(4);
+            for (int i = 0; i < 4; i++) {
                 RenderSystem.activeTexture(GL_TEXTURE0 + i);
                 textures.put(i, glGetInteger(GL_TEXTURE_BINDING_2D));
                 samplers.put(i, glGetInteger(GL_SAMPLER_BINDING));
@@ -78,6 +80,9 @@ final class QingxiRedSunComposite implements AutoCloseable {
                 glBindSampler(0, 0);
                 glBindSampler(1, sampler);
                 glBindSampler(2, sampler);
+                glBindSampler(3, sampler);
+                RenderSystem.activeTexture(GL_TEXTURE3);
+                water.bind(level, eye, shader);
                 shader.setSampler("DiffuseSampler", copy);
                 shader.setSampler("DepthSampler", worldDepth);
                 shader.setSampler("HandDepthSampler", handDepth);
@@ -92,7 +97,7 @@ final class QingxiRedSunComposite implements AutoCloseable {
                 glBindVertexArray(array);
                 glBindBuffer(GL_ARRAY_BUFFER, buffer);
                 glUseProgram(program);
-                for (int i = 0; i < 3; i++) {
+                for (int i = 0; i < 4; i++) {
                     RenderSystem.activeTexture(GL_TEXTURE0 + i);
                     GlStateManager._bindTexture(textures.get(i));
                     glBindSampler(i, samplers.get(i));
@@ -111,6 +116,7 @@ final class QingxiRedSunComposite implements AutoCloseable {
     }
 
     @Override public void close() {
+        water.close();
         if (fbo == 0) return;
         glDeleteFramebuffers(fbo);
         GlStateManager._deleteTexture(copy);

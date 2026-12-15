@@ -3,9 +3,6 @@ package io.wifi.starrailexpress.jiangnan.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import io.wifi.starrailexpress.SRE;
-import io.wifi.starrailexpress.cca.AreasWorldComponent;
-import io.wifi.starrailexpress.cca.MapVotingComponent;
-import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREWorldBlackoutComponent;
 import io.wifi.starrailexpress.compat.IrisHelper;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -13,10 +10,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.client.server.IntegratedServer;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.LevelResource;
 import org.agmas.noellesroles.client.dream.TrueDreamClient;
 import org.agmas.noellesroles.init.ModEffects;
 import org.joml.Matrix4f;
@@ -28,9 +22,7 @@ final class QingxiRedSun {
     private static final Logger LOG = LoggerFactory.getLogger("QingxiRedSun");
     private static final QingxiRedSunComposite PASS = new QingxiRedSunComposite();
     private static ShaderInstance shader; // Minecraft owns the program and closes it on reload.
-    private static IntegratedServer owner;
-    private static long checkedAt;
-    private static boolean marked, failed;
+    private static boolean failed;
     private static String active;
 
     private QingxiRedSun() {}
@@ -50,31 +42,25 @@ final class QingxiRedSun {
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> release());
     }
 
+    static boolean requested(Minecraft mc) {
+        return QingxiRedSunGate.requested(shader != null && !failed,
+                mc.player != null && mc.player.hasEffect(ModEffects.QINGXI_RED_SUN));
+    }
+
     private static boolean enabled(Minecraft mc) {
+        if (!requested(mc)) return false;
         var level = mc.level;
         var player = mc.player;
-        var server = mc.getSingleplayerServer();
         var camera = mc.gameRenderer.getMainCamera();
-        if (level == null || player == null || server == null || !mc.isLocalServer() || server.isPublished()
-                || level.dimension() != Level.OVERWORLD || !camera.isInitialized() || camera.getEntity() == null
+        if (level == null || player == null || !camera.isInitialized() || camera.getEntity() == null
                 || camera.getEntity().level() != level || player.level() != level) return false;
-        long now = System.nanoTime();
-        if (owner != server || now - checkedAt >= 500_000_000L) {
-            owner = server;
-            checkedAt = now;
-            marked = QingxiRedSunGate.marked(server.getWorldPath(LevelResource.ROOT));
-        }
-        if (!marked) return false;
-        var pos = camera.getPosition();
-        return new QingxiRedSunGate(mc.isLocalServer(), server.isPublished(), level.dimension() == Level.OVERWORLD, marked,
-                AreasWorldComponent.KEY.get(level).mapName, MapVotingComponent.KEY.get(level).isVotingActive(),
-                SREGameWorldComponent.KEY.get(level).isRunning(), SREWorldBlackoutComponent.KEY.get(level).isBlackoutActive(),
+        return QingxiRedSunGate.permits(
+                SREWorldBlackoutComponent.KEY.get(level).isBlackoutActive(),
                 JiangnanWorldShaderController.hasCompetingEffect(mc, player)
                         || player.hasEffect(ModEffects.FAIRYLAND_FILTER)
                         || player.hasEffect(ModEffects.MONOKUMA_INK_FILTER)
                         || player.hasEffect(ModEffects.TIME_STOP_FILTER)
-                        || TrueDreamClient.getDreamShaderWeight() > 0.01f)
-                .permits(pos.x, pos.y, pos.z);
+                        || TrueDreamClient.getDreamShaderWeight() > 0.01f);
     }
 
     static boolean render(Matrix4fc irisProjection, int noHandDepth) {
@@ -102,11 +88,13 @@ final class QingxiRedSun {
             shader.safeGetUniform("OutSize").set((float)main.width, (float)main.height);
             float tick = mc.getTimer().getGameTimeDeltaPartialTick(true);
             float daylight = (float)Math.max(0, Math.cos(mc.level.getSunAngle(tick)));
+            float sunset = (float)Math.max(0, 1 - Math.abs((mc.level.getDayTime() % 24000L + tick) - 12000) / 1700);
+            shader.safeGetUniform("Sunset").set(sunset * sunset * (3 - 2 * sunset));
             shader.safeGetUniform("Daylight").set(daylight);
             // Interpolate game ticks, not wall time: pause freezes the 3600-second cycle.
             shader.safeGetUniform("Time").set((mc.level.getGameTime() % 72_000L + tick) / 20f);
             shader.safeGetUniform("IrisPass").set(iris ? 1f : 0f);
-            PASS.draw(main, shader, iris ? noHandDepth : handDepth, handDepth);
+            PASS.draw(main, shader, iris ? noHandDepth : handDepth, handDepth, mc.level, pos);
             String route = iris ? "Iris" : "vanilla";
             if (!route.equals(active)) {
                 active = route;
@@ -125,8 +113,6 @@ final class QingxiRedSun {
     static void release() {
         if (active != null) LOG.info("[QingxiRedSun] OFF {}", active);
         active = null;
-        owner = null;
-        marked = false;
         PASS.close();
     }
 }

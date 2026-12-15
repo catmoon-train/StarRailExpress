@@ -9,6 +9,10 @@ uniform vec3 CameraPosition;
 uniform vec2 OutSize;
 uniform float Daylight;
 uniform float Time;
+uniform float Sunset;
+uniform sampler2D WaterSampler;
+uniform vec2 WaterOrigin;
+const vec3 sunAxis = vec3(0.299844, 0.241922, -0.922806);
 uniform float IrisPass;
 
 in vec2 texCoord;
@@ -126,15 +130,25 @@ float qxRsDash(vec2 p, float width) {
 
 vec3 qxRsScroll(vec3 ray, float aa, vec3 paper, vec3 ink, float day) {
     float el = asin(clamp(ray.y, -1.0, 1.0));
-    if (el > 0.54 || el < -0.15) return paper;
+    if (el > 0.91 || el < -0.15) return paper;
     float az = atan(ray.x, -ray.z);
     vec2 angle = vec2(az, el);
     vec2 compass = normalize(ray.xz);
     // North is -Z. Chord length gives a circular 6 degree cap on the sphere.
-    vec3 axis = vec3(0.299844, 0.241922, -0.922806);
+    vec3 axis = sunAxis;
     float disc = 1.0 - smoothstep(0.104672 - aa, 0.104672 + aa, length(ray - axis));
     vec3 pigment = mix(vec3(0.95, 0.925, 0.817), vec3(0.665, 0.249, 0.238), day);
-    vec3 scroll = mix(paper, pigment, disc);
+    // Warm washes stay behind the ridges; preserve cool ink on the near hills.
+    float glow = exp(-2.8 * length(ray - axis));
+    float band = exp(-5.4 * abs(el - 0.18));
+    float silk = qxRsNoise(vec2(compass.x * 4.0 + compass.y, el * 36.0));
+    float warmth = day * (0.62 + 0.35 * Sunset);
+    vec3 dusk = mix(vec3(0.77, 0.62, 0.65), vec3(1.0, 0.62, 0.39), band);
+    dusk = mix(dusk, vec3(1.0, 0.865, 0.56), smoothstep(0.28, 0.84, glow));
+    vec3 sky = mix(paper, dusk, warmth * (0.30 + 0.46 * band + 0.24 * glow + 0.15 * (silk - 0.5)));
+    sky += vec3(0.09, 0.038, 0.01) * glow * day;
+    pigment = mix(pigment, vec3(0.98, 0.255, 0.108), day * (0.56 + 0.38 * Sunset));
+    vec3 scroll = mix(sky, pigment, disc);
 
     if (el < 0.53) {
         float grain = qxRsHash(floor(angle * 980.0)) - 0.5;
@@ -172,15 +186,16 @@ vec3 qxRsScroll(vec3 ray, float aa, vec3 paper, vec3 ink, float day) {
             density *= 0.95 + (0.12 + 0.052 * k) * (rockFace - 0.5) + 0.093 * grain;
             density *= 1.0 - (0.045 + 0.060 * k) * dry * smoothstep(0.02, 0.29, down);
             float mist = 1.0 - smoothstep(0.0, 0.044, abs(el - foot));
-            scroll = mix(scroll, mix(paper, ink, density), cover * smoothstep(foot - 0.012, foot + 0.016, el));
-            scroll = mix(scroll, paper, mist * (0.21 + 0.26 * cloud + 0.55 * strokes) * (1.0 - disc));
+            vec3 haze = mix(paper, sky, 0.89 - 0.13 * k);
+            scroll = mix(scroll, mix(haze, ink, density), cover * smoothstep(foot - 0.012, foot + 0.016, el));
+            scroll = mix(scroll, haze, mist * (0.21 + 0.26 * cloud + 0.55 * strokes) * (1.0 - disc));
         }
     }
     if (el > 0.09) {
         float birds = max(qxRsFlight(angle, 0.0, aa), qxRsFlight(angle, 1.0, aa));
         scroll = mix(scroll, ink, birds);
     }
-    return scroll;
+    return mix(scroll, paper, max(smoothstep(0.39, 0.91, el), 1.0 - smoothstep(-0.15, -0.06, el)));
 }
 
 // Depth is affine on a projected plane. Second differences pick out creases
@@ -190,7 +205,132 @@ vec2 qxRsTap(vec2 uv, vec2 halfPx) {
     return vec2(texture(DepthSampler, uv).r, qxRsLuma(texture(DiffuseSampler, uv).rgb));
 }
 
+float waterLevel(vec2 p) {
+    vec2 uv = floor(p - WaterOrigin);
+    if (any(lessThan(uv, vec2(0))) || any(greaterThanEqual(uv, vec2(textureSize(WaterSampler, 0))))) return -10000.0;
+    return texelFetch(WaterSampler, ivec2(uv), 0).r;
+}
+
+// Interpolate occupancy, not heights: the missing-water sentinel is not a depth.
+float bankWash(vec2 p, float h) {
+    vec2 cell = floor(p - 0.5) + 0.5;
+    vec2 f = smoothstep(vec2(0), vec2(1), p - cell);
+    vec4 levels = vec4(waterLevel(cell), waterLevel(cell + vec2(1,0)),
+                       waterLevel(cell + vec2(0,1)), waterLevel(cell + vec2(1)));
+    vec4 dry = step(vec4(0.1), abs(levels - h));
+    return mix(mix(dry.x, dry.y, f.x), mix(dry.z, dry.w, f.x), f.y);
+}
+
+// One call paints a loose family of tapered strokes. Offset rows instead of
+// scrolling a texture, so the tips stay attached to the same patch of river.
+float waterBrush(vec2 uv, float aa, float grain, float seed) {
+    float row = floor(uv.y);
+    uv.x += qxRsHash(vec2(row, seed)) * 6.0;
+    vec2 id = floor(uv) + seed;
+    float r = qxRsHash(id), k = qxRsHash(id + 7.3);
+    vec2 v = fract(uv) - 0.5;
+    float x = v.x / (0.18 + 0.30 * k);
+    float belly = max(0.0, 1.0 - x * x);
+    float bend = (r - 0.45) * 0.23 * belly + (k - 0.5) * 0.16 * x;
+    float y = v.y - (k - 0.5) * 0.28 - bend - 0.028 * sin(x * 4.0 + r * 9.0);
+    float width = (0.012 + 0.032 * r) * belly * (0.87 + 0.34 * grain);
+    float gap = 0.084 + 0.09 * r;
+    float d = abs(y);
+    float split = smoothstep(0.13, 0.54, abs(x + 0.62 - k));
+    if (k > 0.34) d = min(d, abs(y + gap + x * 0.053) * 1.6 + 0.006 + 0.085 * split);
+    if (r > 0.70) d = min(d, abs(y - gap * 0.76 + 0.035 * x) * 2.0 + 0.01 + 0.09 * (1.0 - split));
+    float tip = smoothstep(0.0, 0.24, belly);
+    float dry = smoothstep(0.22, 0.49, grain + 0.11 * belly - 0.12 * k);
+    return tip * dry * smoothstep(0.12, 0.39, r) * (1.0 - smoothstep(width - aa, width + aa, d))
+           * min(1.0, width / aa) * (1.0 - smoothstep(0.06, 0.19, aa));
+}
+
+// Sparse broken rings. Keep each event inside its own world-space cell.
+float rippleInk(vec2 q, float footprint) {
+    vec2 grid = q / 4.6;
+    vec2 cell = floor(grid);
+    float seed = qxRsHash(cell + 17.4);
+    float age = fract(Time / 10.0 + seed);
+    float fade = smoothstep(0.0, 0.045, age) * (1.0 - smoothstep(0.09, 0.34, age));
+    if (fade <= 0.0 || footprint > 0.075) return 0.0;
+    vec2 delta = 4.6 * (fract(grid) - 0.5) - 1.65 * (vec2(qxRsHash(cell + 1.8), qxRsHash(cell - 2.4)) - 0.5);
+    float radius = length(delta);
+    float front = 0.04 + 1.22 * (1.0 - exp(-4.3 * age));
+    float gap = radius - front + 0.055 * (qxRsNoise(delta * 4.0 + cell) - 0.5);
+    float aa = max(0.018, footprint * 0.74);
+    float edge = abs(gap);
+    float arcs = smoothstep(0.36, 0.74, qxRsNoise(delta * 3.1 + cell));
+    return fade * arcs * (1.0 - smoothstep(0.006, 0.016 + aa, edge)) * (1.0 - smoothstep(0.025, 0.075, footprint));
+}
+
+vec3 river(vec3 ray, float t, float h, vec3 ink, vec3 paper, float day, float luma) {
+    vec2 p = CameraPosition.xz + ray.xz * t;
+    vec2 north = normalize(sunAxis.xz);
+    vec2 q = vec2(dot(p, vec2(-north.y, north.x)), dot(p, north));
+    float footprint = t / max(0.025, -ray.y) / OutSize.y;
+    float wash = qxRsNoise(q * vec2(0.34, 0.63));
+    float bleed = qxRsNoise(q * vec2(1.3, 3.2));
+    float grain = qxRsNoise(q * vec2(6.7, 21.0));
+    float pulse = sin(Time * qxRsTau / 8.0 + wash * 6.0);
+    vec2 bank = p + vec2(bleed - 0.5, wash - 0.5) * 0.65;
+    float shore = 0.0;
+    for (int i = 0; i < 4; i++) {
+        vec2 axis = i == 0 ? vec2(1,0) : i == 1 ? vec2(-1,0) : i == 2 ? vec2(0,1) : vec2(0,-1);
+        shore = max(shore, 0.60 * bankWash(bank + axis * 0.62, h)
+                         + 0.40 * bankWash(bank + axis * (1.42 + wash), h));
+    }
+    float near = 1.0 - smoothstep(31.0, 58.0, t);
+    shore *= near * (0.63 + 0.28 * bleed + 0.09 * grain);
+    // Leave the paper exposed in the channel. Pool pale blue ink at the banks.
+    vec3 blueInk = mix(ink, vec3(0.235, 0.34, 0.35), 0.80 * day);
+    float pool = smoothstep(0.27, 0.76, 0.72 * wash + 0.28 * bleed);
+    float eddy = qxRsNoise(q * vec2(0.64, 2.8) + 2.5 * wash);
+    float stain = smoothstep(0.25, 0.69, eddy + 0.23 * bleed);
+    float density = 0.095 + 0.145 * pool + shore * (0.44 + 0.29 * stain);
+    density += 0.16 * smoothstep(0.48, 0.80, wash) * stain;
+    density += 0.105 * (1.0 - smoothstep(0.035, 0.24, luma)) * (0.4 + shore);
+    vec3 paint = mix(paper, blueInk, min(0.91, density + 0.17 * (1.0 - day)));
+    float breeze = sin(1.7 * q.x + 3.3 * q.y + Time * qxRsTau / 5.0 + 1.4 * wash);
+    // At arm's length replace enlarged calligraphic marks with feathered
+    // pigment. Keep the fine wash fixed in the same world frame as the lines.
+    float closeUp = 1.0 - smoothstep(2.4, 8.5, t);
+    vec2 fibre = vec2(q.x + 0.12 * eddy, q.y + 0.21 * wash + 0.056 * bleed + 0.015 * breeze);
+    float wet = qxRsNoise(fibre * vec2(2.8, 8.5) + 0.09 * pulse);
+    float dryEdge = qxRsNoise(fibre * vec2(8.7, 26.0) + 1.3 * wet);
+    float stainEdge = smoothstep(0.47, 0.81, wet * 0.71 + dryEdge * 0.29);
+    paint = mix(paint, blueInk, closeUp * (0.035 + 0.13 * stainEdge) * (0.43 + 0.57 * eddy));
+    vec2 stroke = q + vec2(0.022 * pulse, 0.13 * wash + 0.035 * bleed + 0.024 * pulse + 0.018 * breeze);
+    stroke.y += closeUp * (0.044 * wet + 0.012 * dryEdge);
+    float lines = waterBrush(stroke / vec2(2.85, 0.86), max(0.007 + 0.023 * closeUp, footprint), grain, 3.1);
+    float wisps = waterBrush(stroke / vec2(1.32, 0.46) + 11.6, max(0.009, footprint * 1.9), grain, 43.7);
+    float marks = max(lines, wisps * 0.63) * (0.36 + 0.45 * pool + 0.19 * shore);
+    marks *= mix(1.0, 0.04 + 0.15 * stainEdge, closeUp);
+    paint = mix(paint, ink, marks * (0.52 + 0.09 * pulse + 0.055 * breeze));
+    paint = mix(paint, blueInk, (0.24 - 0.115 * closeUp) * rippleInk(q, footprint) * (1.0 - 0.65 * shore));
+    float facing = dot(normalize(ray.xz + vec2(0.00001)), north);
+    float light = day * exp(-4.2 * abs(-ray.y - sunAxis.y)) * (1.0 - 0.85 * shore);
+    float path = light * smoothstep(0.963, 0.998, facing);
+    float flecks = qxRsDash(stroke * vec2(1.18, 5.3), 0.17) * (1.0 - smoothstep(0.04, 0.14, footprint));
+    vec3 vermilion = mix(vec3(0.82, 0.27, 0.15), vec3(1.0, 0.75, 0.39), bleed);
+    paint = mix(paint, vec3(0.99, 0.71, 0.49), 0.23 * light * smoothstep(0.74, 1.0, facing));
+    float glint = mix(max(flecks, lines), 0.34 * stainEdge, closeUp);
+    return mix(paint, vermilion, path * glint * (0.67 + 0.18 * breeze));
+}
+
 vec3 qxRsTown(vec3 src, float depth, vec3 ray, float dist, vec3 paper, vec3 ink, float day) {
+    if (ray.y < -0.005) {
+        vec3 hit = CameraPosition + dist * ray;
+        float h = waterLevel(hit.xz);
+        // Iris may retain the bed or displace the water mesh. Validate the
+        // ray/plane intersection instead of using the bed's XZ as a mask.
+        if (h < -9999.0) h = waterLevel(CameraPosition.xz);
+        float tolerance = mix(0.025, 0.19, IrisPass);
+        if (h > -9999.0 && CameraPosition.y > h && hit.y <= h + tolerance) {
+            float t = (h - CameraPosition.y) / ray.y;
+            if (abs(waterLevel(CameraPosition.xz + ray.xz * t) - h) < 0.02)
+                return river(ray, t, h, ink, paper, day, qxRsLuma(src));
+        }
+    }
     vec2 px = 1.0 / max(OutSize, vec2(1.0));
     vec2 stride = px * max(1.0, floor(OutSize.y / 900.0 + 0.5));
     vec2 a = qxRsTap(texCoord - vec2(stride.x, 0), 0.5 * px);
@@ -224,22 +364,6 @@ vec3 qxRsTown(vec3 src, float depth, vec3 ray, float dist, vec3 paper, vec3 ink,
     float red = smoothstep(0.10, 0.31, src.r - max(src.g, src.b)) * smoothstep(0.24, 0.60, src.r);
     paint = mix(paint, vec3(0.86, 0.225, 0.135) * (0.34 + 0.72 * src.r), 0.91 * red);
 
-    // Some translucent passes retain the bed depth. Accept that case only
-    // for cool water colours behind the plane, never for a wall in front.
-    vec3 world = CameraPosition + dist * ray;
-    if (CameraPosition.y > 62.89 && ray.y < -0.001 && world.y < 63.01) {
-        float surface = 1.0 - smoothstep(0.036, 0.118, abs(world.y - 62.89));
-        float submerged = smoothstep(0.015, 0.105, src.b - src.r) * smoothstep(-0.04, 0.06, src.g - src.r);
-        float water = max(surface, submerged * smoothstep(0.0, 0.19, 62.89 - world.y));
-        float t = (62.89 - CameraPosition.y) / ray.y;
-        vec2 p = vec2(atan(ray.x, -ray.z), log(1.0 + t));
-        float ripple = qxRsDash(p * vec2(13.0, 48.0) + vec2(0.042 * Time, 0), 0.16);
-        float glint = qxRsDash(p * vec2(23.0, 67.0) - vec2(0.058 * Time, 0), 0.21);
-        float reflection = 0.66 + 0.27 * tone - 0.31 * ripple + 0.28 * glint;
-        paint = mix(paint, mix(ink, paper, clamp(reflection, 0.0, 1.0)), water);
-        detail *= 1.0 - water;
-        dist = mix(dist, t, water);
-    }
     float contour = max(line * 0.86, detail * 0.64);
     paint = mix(paint, ink, contour * (1.0 - 0.45 * smoothstep(36.0, 110.0, dist)));
     // Fog is pigment dilution, not transparency into the painted sky.
@@ -273,7 +397,7 @@ void main() {
         fragColor = src;
         return;
     }
-    float day = clamp(Daylight, 0.0, 1.0);
+    float day = max(smoothstep(0.0, 0.42, Daylight), Sunset);
     vec3 paper = mix(vec3(0.392, 0.409, 0.445), vec3(0.940, 0.925, 0.890), day);
     vec3 ink = mix(vec3(0.035, 0.038, 0.051), vec3(0.085, 0.084, 0.090), day);
     vec3 color;
