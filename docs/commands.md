@@ -472,7 +472,8 @@
   - **职业与修饰符**：职业绑定的修饰符照常发给该职业的玩家；职业 / 阵营限制按 `RoleUtils.isModifierApplicable` 判定。
 - **`safe` / `unsafe`**（可选项，缺省 `unsafe`）：
   - `unsafe`：管理员点名要的修饰符一定给到；
-  - `safe`：玩家的阵营 / 职业不满足该修饰符的适用条件时，这条强制修饰符不生效。
+  - `safe`：玩家的阵营 / 职业不满足该修饰符的适用条件，或该修饰符声明了绑定职业（`bindRoles` / `addBoundRole`）而玩家的职业不在其中时，这条强制修饰符不生效；
+    已写显式职业白名单（`canOnlyBeAppliedTo`）的修饰符以白名单为准（如「神的使命」只认钟表匠）。
 
 ### `setRoleCount` — 设置职业数量
 - **权限**: `SREConfig.modifyEnableStatusRequiredPermission`（默认 1）

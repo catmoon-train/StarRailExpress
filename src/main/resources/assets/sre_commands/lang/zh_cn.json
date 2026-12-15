@@ -167,7 +167,7 @@
   "sre_commands.forcerole.name": "强制职业",
   "sre_commands.forcerole.desc": "为玩家在下次分配中强制指定职业，可选 safe 模式让地图或领袖条件不满足时不生效。",
   "sre_commands.forcemodifier.name": "强制修饰符",
-  "sre_commands.forcemodifier.desc": "为玩家强制分配修饰符，可选 safe 模式让玩家阵营不满足时不生效。",
+  "sre_commands.forcemodifier.desc": "为玩家强制分配修饰符，可选 safe 模式让玩家阵营或职业不符时不生效。",
   "sre_commands.setrolecount.name": "设置职业数量",
   "sre_commands.setrolecount.desc": "覆盖自动计算的杀手/警长/中立数量, 或重置为自动。",
   "sre_commands.setroleweight.name": "设置职业权重",

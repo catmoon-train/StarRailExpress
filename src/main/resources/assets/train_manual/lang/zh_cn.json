@@ -243,7 +243,7 @@
   "train_manual.entry.forcerole.desc": "为玩家在下次分配中强制指定职业。绑定生成、互斥生成与占用位置都按职业池的规则处理；safe 模式下地图条件或领袖条件不满足时该职业不生效。",
   "train_manual.entry.forcemodifier.name": "强制修饰符",
   "train_manual.entry.forcemodifier.usage": "/forceModifier <玩家> <修饰符> [safe|unsafe]",
-  "train_manual.entry.forcemodifier.desc": "为玩家强制分配修饰符。成对修饰符、互斥关系与职业阵营限制都按局内规则处理；safe 模式下玩家阵营不满足时该修饰符不生效。",
+  "train_manual.entry.forcemodifier.desc": "为玩家强制分配修饰符。成对修饰符、互斥关系与职业阵营限制都按局内规则处理；safe 模式下玩家阵营或职业不符（含绑定职业）时该修饰符不生效。",
   "train_manual.entry.setrolecount.name": "设置阵营人数",
   "train_manual.entry.setrolecount.usage": "/setRoleCount <killer|vigilante|neutral> <数量> 或 /setRoleCount reset",
   "train_manual.entry.setrolecount.desc": "覆盖自动计算的杀手/义警/中立人数；reset 或无参恢复自动。",

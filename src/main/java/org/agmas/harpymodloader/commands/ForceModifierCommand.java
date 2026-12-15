@@ -45,7 +45,8 @@ import org.agmas.harpymodloader.modifiers.SREModifier;
  * <p>{@code safe} / {@code unsafe} 为可选项，缺省为 {@code unsafe}：
  * <ul>
  * <li>{@code unsafe}（默认）：管理员点名要的修饰符一定给到；</li>
- * <li>{@code safe}：若玩家的阵营 / 职业不满足该修饰符的适用条件，该条强制修饰符不生效。</li>
+ * <li>{@code safe}：若玩家的阵营 / 职业不满足该修饰符的适用条件，或该修饰符声明了绑定职业
+ * 而玩家的职业不在其中，该条强制修饰符不生效。</li>
  * </ul>
  */
 public class ForceModifierCommand {

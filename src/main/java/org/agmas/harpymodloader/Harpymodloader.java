@@ -92,8 +92,8 @@ public class Harpymodloader {
     public static HashMap<UUID, List<SREModifier>> FORCED_MODDED_MODIFIER = new HashMap<>();
 
     /**
-     * 强制修饰符的安全模式标记：登记在这里的修饰符需要满足「职业 / 阵营适用性」
-     * 才会生效，否则该条强制修饰符作废（玩家拿不到这个修饰符）。
+     * 强制修饰符的安全模式标记：登记在这里的修饰符需要满足「职业 / 阵营适用性」与
+     * 「绑定职业匹配」才会生效，否则该条强制修饰符作废（玩家拿不到这个修饰符）。
      *
      * <p>默认（不在集合里）即 unsafe：管理员点名要的修饰符一定给到，不做前置校验。
      *

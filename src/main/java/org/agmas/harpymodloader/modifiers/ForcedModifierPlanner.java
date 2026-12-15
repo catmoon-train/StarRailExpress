@@ -45,7 +45,8 @@ import java.util.UUID;
  * （{@code cannotBeAppliedTo} / {@code canOnlyBeAppliedTo} /
  * {@code cannotBeAppliedToTeams} / {@code canOnlyBeAppliedToTeams} /
  * {@code killerOnly} / {@code civilianOnly} / {@code notVigilante}）。</li>
- * <li><b>safe 模式</b>：玩家的阵营不满足该修饰符的适用条件时，这条强制修饰符作废。</li>
+ * <li><b>safe 模式</b>：玩家的阵营 / 职业不满足该修饰符的适用条件，或修饰符声明了绑定职业
+ * 而玩家的职业不在其中时，这条强制修饰符作废。</li>
  * </ol>
  *
  * <p>本类只做「纯计算」，方便写单元测试。
@@ -101,6 +102,33 @@ public final class ForcedModifierPlanner {
     }
 
     /**
+     * 修饰符声明的「绑定职业」是否与玩家职业相符。
+     *
+     * <p>用于 safe 模式的第二道校验：只有 {@code bindRoles} / {@link SREModifier#addBoundRole}
+     * 这类「必然发给某职业」的修饰符才有绑定职业（如自定义修饰符的 {@code bindRoles}），
+     * 玩家的职业不在绑定列表里就说明这条修饰符挂错了人。
+     *
+     * <p>显式职业白名单（{@code canOnlyBeAppliedTo}）优先：作者已经写了「只发给这些职业」时，
+     * 以白名单为准（已由 {@link #isApplicableToRole} 判定），不再用绑定职业二次收窄。
+     *
+     * @param modifier 修饰符，{@code null} 时返回 {@code false}
+     * @param role     玩家本局职业
+     * @return 没有职业限制 / 显式白名单 / 职业命中绑定列表时为 {@code true}
+     */
+    public static boolean isBoundRoleSatisfied(SREModifier modifier, SRERole role) {
+        if (modifier == null) {
+            return false;
+        }
+        if (modifier.canOnlyBeAppliedTo != null && !modifier.canOnlyBeAppliedTo.isEmpty()) {
+            return true;
+        }
+        if (modifier.boundRoles == null || modifier.boundRoles.isEmpty()) {
+            return true;
+        }
+        return role != null && modifier.boundRoles.contains(role);
+    }
+
+    /**
      * 解析强制修饰符。
      *
      * @param forced 玩家 UUID → 强制修饰符列表
@@ -125,9 +153,10 @@ public final class ForcedModifierPlanner {
                 if (modifier == null) {
                     continue;
                 }
-                // safe 模式：玩家的阵营 / 职业不满足该修饰符的适用条件时，这条强制修饰符作废
+                // safe 模式：玩家的阵营 / 职业不满足该修饰符的适用条件，
+                // 或修饰符声明了绑定职业而玩家的职业不在其中时，这条强制修饰符作废
                 if (Harpymodloader.isForcedModifierSafe(playerId, modifier)
-                        && !isApplicableToRole(modifier, role)) {
+                        && (!isApplicableToRole(modifier, role) || !isBoundRoleSatisfied(modifier, role))) {
                     dead.add(modifier);
                     continue;
                 }
