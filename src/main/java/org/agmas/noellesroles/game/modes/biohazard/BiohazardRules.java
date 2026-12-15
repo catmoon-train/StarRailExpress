@@ -57,6 +57,7 @@ public final class BiohazardRules {
     public static final int MAX_SLOWNESS_AMPLIFIER = 2;
 
     public static final int BASE_VIRTUAL_HP = 20;
+    public static final int CIVILIAN_HP = 32;
     public static final int VIRTUAL_HP_PER_SHIELD = 20;
     public static final int HUMAN_MAX_STORE_SHIELDS = 3;
     public static final int HUMAN_FORTRESS_STORE_SHIELDS = 5;
@@ -97,8 +98,8 @@ public final class BiohazardRules {
     public static final int MAX_MUTATION_WAVES = 2;
 
     public static final int WRENCH_PRICE = 30;
-    public static final int ACID_ORB_PRICE = Math.round(90 * 1.25F * 1.25F);
-    public static final int ACID_ORB_COOLDOWN_TICKS = 30 * 20;
+    public static final int ACID_ORB_PRICE = 99;
+    public static final int ACID_ORB_COOLDOWN_TICKS = 10 * 20;
     public static final int ACID_ORB_DAMAGE = 14;
     public static final double ACID_ORB_RADIUS = 2.28D;
     public static final double ACID_ORB_LIFT = 0.28D;
@@ -300,6 +301,10 @@ public final class BiohazardRules {
             case ASSAULT_24 -> 55 * 20;
             case CATACLYSM_32 -> 48 * 20;
         };
+    }
+
+    public static int humanBaseHp(BioFaction faction, int defaultHp) {
+        return faction == BioFaction.HUMAN ? CIVILIAN_HP : defaultHp;
     }
 
     public static int maxVirtualHpForShields(int shields) {

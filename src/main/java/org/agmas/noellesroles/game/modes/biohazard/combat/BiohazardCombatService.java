@@ -513,6 +513,7 @@ public final class BiohazardCombatService {
         if (state.ownedCards.contains(BiohazardCardId.Z_SCENT)) {
             attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20, 1, false, false, true));
         }
+        dmg += session.primaryClawEffects(attacker, target, state.clawHits == 0, hits.size() > 1);
         SpecialWeaponHitFeedback.melee(attacker, target, attacker.isSprinting());
         session.applyVirtualDamage(target, attacker, dmg + Math.round(cardDamage * 0.65F), GameConstants.DeathReasons.KNIFE, true, false);
         for (int i = 1; i < Math.min(3, hits.size()); i++) {

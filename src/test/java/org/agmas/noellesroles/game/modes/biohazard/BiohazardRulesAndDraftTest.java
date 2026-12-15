@@ -15,6 +15,22 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class BiohazardRulesAndDraftTest {
     @Test
+    void civilianHealthAndShopOrbAreModeSpecific() {
+        assertEquals(99, BiohazardRules.ACID_ORB_PRICE);
+        assertEquals(200, BiohazardRules.ACID_ORB_COOLDOWN_TICKS);
+        assertEquals(14, BiohazardRules.ACID_ORB_DAMAGE);
+        assertEquals(2.28, BiohazardRules.ACID_ORB_RADIUS);
+        int base = BiohazardRules.humanBaseHp(BioFaction.HUMAN, 20);
+        assertEquals(32, base);
+        assertEquals(20, BiohazardRules.humanBaseHp(BioFaction.GHOST_HUNTER, 20));
+        assertEquals(300, BiohazardRules.humanBaseHp(BioFaction.INFECTED, 300));
+        var first = BiohazardRules.resolveVirtualDamage(72, base, 2, 20);
+        assertEquals(new BiohazardRules.DamageResolution(52, 1, 1, false), first);
+        assertEquals(new BiohazardRules.DamageResolution(32, 0, 1, false),
+                BiohazardRules.resolveVirtualDamage(first.newHp(), base, first.shieldsAfter(), 20));
+    }
+
+    @Test
     void virtualHealthAndShieldOverflowResolvesCorrectly() {
         int maxHp = BiohazardRules.maxVirtualHpForShields(10);
         assertEquals(220, maxHp);
@@ -140,14 +156,19 @@ public class BiohazardRulesAndDraftTest {
                     ids.add(card.id);
                 }
             }
-            assertEquals(faction.isInfected() ? 28 : 25, ids.size());
+            assertEquals(faction.isInfected() ? 43 : 40, ids.size());
         }
     }
 
     @Test
     void draftOffersSynergiesAndRerollExclusionsWork() {
         assertEquals(8, BiohazardRules.MAX_DRAFT_SLOTS);
-        assertEquals(53, BiohazardCardId.values().length);
+        assertEquals(83, BiohazardCardId.values().length);
+        assertEquals(BiohazardCardId.Z_BREAKTHROUGH, BiohazardCardId.byOrdinal(52));
+        for (var card : BiohazardCardId.values()) {
+            assertSame(card, BiohazardCardId.byOrdinal((byte) card.ordinal()));
+            assertEquals(card.faction, card.synergy.faction);
+        }
 
         Random rng = new Random(42L);
         List<BiohazardCardId> offer = BiohazardDraftService.drawOffer(
