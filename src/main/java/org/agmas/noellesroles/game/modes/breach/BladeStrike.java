@@ -25,7 +25,7 @@ record BladeStrike(HitRig.Hit hit, int damage) {
             var point = box.contains(eye) ? eye : box.clip(eye, end).orElse(null);
             if (point == null || !actor.hasLineOfSight(player)) continue;
             double distance = point.distanceTo(eye);
-            if (nearest == null || distance < nearest.distance()) nearest = new HitRig.Hit(player, Arsenal.Bone.CHEST, distance);
+            if (nearest == null || distance < nearest.distance()) nearest = new HitRig.Hit(player, Arsenal.Bone.CHEST, distance, point);
         }
         if (nearest == null) return null;
         var target = nearest.target();

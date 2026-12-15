@@ -20,6 +20,7 @@ public final class BreachMap {
     private final List<MapZone> zones;
     private final MapZone[] regions = new MapZone[CURTAIN];
     private final List<Vec3> attackers, defenders;
+    private final TerminalDeployment deployment;
 
     public static void register() {
         BreachCommands.register();
@@ -52,6 +53,7 @@ public final class BreachMap {
         defenders = stands(regions[DEFENSE]);
         stands(regions[A]);
         stands(regions[B]);
+        deployment = TerminalDeployment.from(zones);
     }
 
     static boolean empty(ServerLevel level, BlockPos p) {
@@ -101,6 +103,15 @@ public final class BreachMap {
 
     public boolean inBuy(boolean attack, Vec3 p) {
         return regions[attack ? ATTACK : DEFENSE].contains(p);
+    }
+
+    public boolean inDeployment(boolean attack, Vec3 p) {
+        return deployment == null ? inBuy(attack, p) : deployment.contains(attack, p);
+    }
+
+    /** A大、A小、中路、B小、B大；返回世界坐标，矩形包括两端。 */
+    public List<int[]> callouts() {
+        return deployment == null ? List.of() : deployment.callouts();
     }
 
     public boolean contains(Vec3 p) {

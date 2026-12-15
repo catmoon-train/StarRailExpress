@@ -341,6 +341,10 @@
     "client.biohazard.BioGunCameraRecoilMixin",
     "client.breach.BreachKeysMixin",
     "client.breach.BreachScrollMixin",
+    "client.biohazard.BioGunLivingRenderMixin",
+    "client.biohazard.BioGunModelPartMixin",
+    "client.breach.BreachGlowMixin",
+    "client.breach.BreachColorMixin",
     "client.biohazard.BioGunInputMixin"
   ],
   "overwrites": {

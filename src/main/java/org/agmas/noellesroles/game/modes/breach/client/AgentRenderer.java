@@ -33,7 +33,7 @@ final class AgentRenderer extends RenderLayer<AbstractClientPlayer, PlayerModel<
             "textures/entity/disguise/disguise_skin_white.png");
     private static final EnumMap<Agent, Suit> MODELS = new EnumMap<>(Agent.class);
     private static final int INK = 0xff182233, STEEL = 0xff42566e, SILVER = 0xffd6e5f0, TEAM = 0;
-    private static final int ALLY = 0xff41ffd7, FOE = 0xffff5362;
+    private static final int ALLY = TeamSight.BLUE, FOE = 0xffff283e;
     private enum Joint { HEAD, BODY, LEFT_ARM, RIGHT_ARM, LEFT_LEG, RIGHT_LEG }
     private record Panel(ModelPart model, int tint, boolean glow) {}
 
@@ -51,8 +51,10 @@ final class AgentRenderer extends RenderLayer<AbstractClientPlayer, PlayerModel<
         if (!data.getBoolean("locked")) return;
         int team = BreachClient.lineup.getCompound(local.getStringUUID()).getInt("team");
         Agent agent = Agent.values()[data.getInt("agent")];
-        MODELS.computeIfAbsent(agent, Suit::new).draw(ps, out, light, getParentModel(),
-                data.getInt("team") == team ? ALLY : FOE, false);
+        var suit = MODELS.computeIfAbsent(agent, Suit::new);
+        boolean enemy = data.getInt("team") != team;
+        suit.draw(ps, out, light, getParentModel(), enemy ? FOE : ALLY, false);
+        if (enemy) suit.draw(ps, out, LightTexture.FULL_BRIGHT, getParentModel(), 0x52ff142c, false);
     }
 
     static void preview(GuiGraphics g, Agent agent, int x, int y, float size, float yaw, boolean portrait) {
@@ -298,7 +300,10 @@ final class AgentRenderer extends RenderLayer<AbstractClientPlayer, PlayerModel<
         }
         void draw(PoseStack ps, MultiBufferSource out, int light, PlayerModel<AbstractClientPlayer> model,
                   int team, boolean portrait) {
-            VertexConsumer vertices = out.getBuffer(RenderType.entityCutoutNoCull(WHITE));
+            // 红色叠层只用普通深度测试的自发光材质，不进原版穿墙描边通道。
+            boolean highlight = (team >>> 24) != 255;
+            VertexConsumer vertices = out.getBuffer(highlight ? RenderType.entityTranslucentEmissive(WHITE, false)
+                    : RenderType.entityCutoutNoCull(WHITE));
             for (var entry : parts.entrySet()) {
                 Joint bone = entry.getKey();
                 if (portrait && bone != Joint.HEAD) continue;
@@ -313,6 +318,7 @@ final class AgentRenderer extends RenderLayer<AbstractClientPlayer, PlayerModel<
                         case RIGHT_LEG -> model.rightLeg;
                     };
                     joint.translateAndRotate(ps);
+                    // 局内头部由 ModelPart 变换缩放，不能再乘一次。
                 } else switch (bone) {
                     case LEFT_ARM, RIGHT_ARM -> {
                         int sign = bone == Joint.LEFT_ARM ? 1 : -1;
@@ -322,8 +328,12 @@ final class AgentRenderer extends RenderLayer<AbstractClientPlayer, PlayerModel<
                     case LEFT_LEG, RIGHT_LEG -> ps.translate(bone==Joint.LEFT_LEG?.13:-.13,.75,0);
                     default -> { }
                 }
+                if (model == null && bone == Joint.HEAD && !portrait) {
+                    float scale = org.agmas.noellesroles.game.modes.breach.BreachNet.HEAD_SCALE;
+                    ps.scale(scale, scale, scale);
+                }
                 for (var part : entry.getValue()) part.model.render(ps, vertices, part.glow ? LightTexture.FULL_BRIGHT : light,
-                        OverlayTexture.NO_OVERLAY, part.tint == TEAM ? team : part.tint);
+                        OverlayTexture.NO_OVERLAY, highlight || part.tint == TEAM ? team : part.tint);
                 ps.popPose();
             }
         }

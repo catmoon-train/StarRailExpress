@@ -48,6 +48,7 @@ final class Match {
         for (var p : shuffled) roster.put(p.getUUID(), new Operator(p, roster.size()));
         roster.forEach((id, o) -> voice.join(id, o.team));
         radar.putIntArray("rects", map.radar().stream().flatMapToInt(Arrays::stream).toArray());
+        radar.putIntArray("lanes", map.callouts().stream().flatMapToInt(Arrays::stream).toArray());
     }
     private void each(BiConsumer<ServerPlayer, Operator> action) {
         for (var p : level.players()) {
@@ -396,7 +397,7 @@ final class Match {
             return;
         }
         if (phase == BUY) {
-            if (!map.inBuy(o.team == attack, p.position())) return;
+            if (!map.inDeployment(o.team == attack, p.position())) return;
             int before = o.cash;
             boolean sell = input.action() == Action.SELL_ARMOR;
             boolean success = false;
@@ -436,16 +437,21 @@ final class Match {
                 fx.putUUID("actor", p.getUUID());
                 fx.putInt("gun", gun.ordinal());
                 if (input.action() == Action.RELOAD || o.ammo[slot] == 0) {
+                    if (o.ammo[slot] == 0 && o.reserve[slot] == 0 && clock >= o.nextDry) {
+                        o.nextDry = clock + 10;
+                        BreachNet.send(p, "dry", fx);
+                    }
                     if (o.ammo[slot] < gun.capacity && o.reserve[slot] > 0) {
                         o.reload = gun.reloadTicks();
                         broadcast("reload", fx);
                     }
                 } else if (clock >= o.nextShot && o.lastShot != clock) {
-                    if (clock - o.lastShot > 5) o.chain = 0;
+                    o.chain = gun.recoveredChain(o.chain, clock - o.lastShot);
                     // 仅连续开火保留不足一 tick 的余数，停火期间不积攒额外射速。
                     o.nextShot = (clock - o.nextShot < 1 ? o.nextShot : clock) + gun.period(o.chain);
                     o.lastShot = clock;
                     o.ammo[slot]--;
+                    fx.putInt("chain", o.chain);
                     broadcast("shot", fx);
                     Combat.fire(p, o, clock, roster, (hit, damage) -> hit(p, o, hit, damage, gun.ordinal()));
                     o.chain++;
@@ -457,11 +463,16 @@ final class Match {
     private void hit(ServerPlayer p, Operator o, HitRig.Hit hit, int damage, int weapon) {
         ServerPlayer target = hit.target();
         Operator victim = roster.get(target.getUUID());
+        int oldArmor = victim.armor, oldHp = victim.hp;
         if (weapon < 0) victim.hp = Math.max(0, victim.hp - damage);
         else victim.damage(damage);
         CompoundTag fx = new CompoundTag();
         fx.putBoolean("head", hit.bone() == Arsenal.Bone.HEAD);
-        fx.putInt("damage", damage);
+        fx.putInt("damage", oldHp + oldArmor - victim.hp - victim.armor);
+        fx.putBoolean("broken", oldArmor > 0 && victim.armor == 0);
+        fx.putDouble("x", hit.point().x);
+        fx.putDouble("y", hit.point().y);
+        fx.putDouble("z", hit.point().z);
         BreachNet.send(p, "hit", fx);
         BreachNet.send(target, "hurt", fx);
         if (victim.hp > 0) return;
@@ -538,7 +549,7 @@ final class Match {
             }
             if (p.isSpectator() || !p.isAlive()) { drop(p, o); gear.drop(p,o,true); o.hp = 0; return; }
             live[o.team]++;
-            if (!map.contains(p.position()) || (phase == BUY && !map.inBuy(o.team == attack, p.position()))) relocate(p, o);
+            if (!map.contains(p.position()) || (phase == BUY && !map.inDeployment(o.team == attack, p.position()))) relocate(p, o);
             o.tick(p);
             gear.tick(p, o);
             if (o.field != null) Abilities.tick(p, o, roster);
@@ -638,6 +649,7 @@ final class Match {
             tag.putIntArray("charges", o.skills.snapshot());
             tag.putInt("reload", o.reload);
             tag.putBoolean("moving", o.speed > .033 || !p.onGround());
+            tag.putInt("bloom", o.held == null ? 0 : o.held.recoveredChain(o.chain, clock-o.lastShot));
             tag.putInt("gun", o.held == null ? -1 : o.held.ordinal());
             if (o.held != null) {
                 tag.putInt("ammo", o.ammo[o.held.slot()]);
@@ -656,13 +668,22 @@ final class Match {
                 tag.putBoolean("near", near(p));
             }
             List<Integer> dots = new ArrayList<>();
+            List<Integer> allies = new ArrayList<>();
             each((other, a) -> {
                 if (p == other || a.hp == 0 || (a.team != o.team && (a.revealed <= 0 || a.concealed > 0))) return;
+                if (a.team == o.team) {
+                    allies.add(other.getId());
+                    allies.add((int)Math.round(other.getX()*32));
+                    allies.add((int)Math.round(other.getY()*32));
+                    allies.add((int)Math.round(other.getZ()*32));
+                    allies.add(Math.round(other.getBbHeight()*100));
+                }
                 dots.add(other.getBlockX());
                 dots.add(other.getBlockZ());
                 dots.add(a.team != o.team ? 2 : a == carrier ? 1 : 0);
             });
             tag.putIntArray("dots", dots);
+            tag.putIntArray("allies", allies);
             BreachNet.send(p, "state", tag);
         });
     }

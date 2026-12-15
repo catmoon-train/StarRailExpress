@@ -124,6 +124,11 @@ public final class BioGunClientAnimState {
     private BioGunClientAnimState() {}
 
     public static void onShot(UUID entityUuid, BiohazardGunSpec spec, boolean isLocal) {
+        onShot(entityUuid, spec, isLocal, -1);
+    }
+
+    /** 爆破由服务端确认连射段，生化传 -1，保持原有反馈。 */
+    public static void onShot(UUID entityUuid, BiohazardGunSpec spec, boolean isLocal, int chain) {
         long now = System.currentTimeMillis();
         Track t = TRACKS.computeIfAbsent(entityUuid, k -> new Track());
         if (t.heldSpec != spec) {
@@ -147,18 +152,20 @@ public final class BioGunClientAnimState {
             float crouchMult = crouched ? (spec.isDrumFed() ? 0.55F : 0.75F) : 1.0F;
             float adsMult = 1.0F - 0.30F * localAdsProgress;
             float mult = crouchMult * adsMult;
+            if (chain >= 0) mult *= .68f + .04f * Math.min(8, chain);
 
             // 连射时逐渐增加上抬，松开后沿用原有回正逻辑，不叠加第二次开火事件。
             float pitchKick = spec.recoilPitch * mult * (1.12F + (spec.fullAuto ? 0.18F * t.spreadBloom : 0.0F));
             float rndJit = mc.player != null ? (mc.player.getRandom().nextFloat() - 0.5F) * 0.7F : 0.0F;
             float dir = ((t.shotSeq & 1) == 0 ? 1.0F : -1.0F) + rndJit;
-            float yawKick = spec.recoilYaw * mult * dir;
+            float yawKick = spec.recoilYaw * mult * dir * (chain < 0 ? 1f : .3f + .07f*Math.min(8,chain));
 
             if (mc.player != null) {
                 float pitch = mc.player.getXRot();
                 float raised = Mth.clamp(pitch - pitchKick * 0.76F, -90.0F, 90.0F);
                 mc.player.setXRot(raised);
-                recoverablePitch = Math.min(16.0F, recoverablePitch + (pitch - raised) * 0.58F);
+                float recovery = chain < 0 ? .58f : chain < 3 ? .9f : .68f;
+                recoverablePitch = Math.min(16.0F, recoverablePitch + (pitch - raised) * recovery);
                 mc.player.setYRot(mc.player.getYRot() + yawKick * 0.72F);
             }
             cameraPitchOffset = Mth.clamp(cameraPitchOffset - pitchKick * 0.65F, -12.0F, 0.0F);

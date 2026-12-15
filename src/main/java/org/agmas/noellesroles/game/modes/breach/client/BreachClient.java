@@ -24,6 +24,7 @@ public final class BreachClient {
     static CompoundTag state;
     static CompoundTag lineup = new CompoundTag();
     static int[] radar = {};
+    static int[] lanes = {};
     private static boolean using, aiming;
     private static int sent = -1;
     private static KeyMapping binding(String action, int code) {
@@ -57,6 +58,7 @@ public final class BreachClient {
         AgentRenderer.register();
         WorldRenderEvents.AFTER_ENTITIES.register(CoreRenderer::render);
         WorldRenderEvents.AFTER_ENTITIES.register(SmokeRenderer::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(TeamSight::markers);
     }
     private static void clear(Minecraft mc) {
         if (mc.screen instanceof BuyScreen || mc.screen instanceof DraftScreen) mc.setScreen(null);
@@ -72,6 +74,7 @@ public final class BreachClient {
         waitRelease = false;
         lineup = new CompoundTag();
         radar = new int[0];
+        lanes = new int[0];
         using = aiming = false;
         sent = -1;
         BreachHud.reset();
@@ -88,7 +91,10 @@ public final class BreachClient {
         switch (event) {
             case "clear" -> clear(mc);
             case "observer_core" -> CoreRenderer.observer = data;
-            case "map" -> radar = data.getIntArray("rects");
+            case "map" -> {
+                radar = data.getIntArray("rects");
+                lanes = data.getIntArray("lanes");
+            }
             case "lineup" -> lineup = data;
             case "state" -> {
                 boolean entering = !active();
@@ -102,7 +108,7 @@ public final class BreachClient {
                 if (mc.screen instanceof BuyScreen && phase() != Phase.BUY) mc.setScreen(null);
             }
             case "buy" -> { BladeRenderer.clear(); BreachHud.reset(); cue(mc, event); }
-            case "purchase", "refund" -> cue(mc, event);
+            case "purchase", "refund", "dry" -> cue(mc, event);
             case "plant_work", "defuse_work", "swipe", "heavy_swipe" -> {
                 if (mc.player == null || mc.level == null) return;
                 var actor = data.getUUID("actor");
@@ -117,12 +123,15 @@ public final class BreachClient {
                 var gun = Arsenal.values()[data.getInt("gun")];
                 boolean local = id.equals(mc.player.getUUID());
                 boolean firing = event.equals("shot");
-                if (firing) BioGunClientAnimState.onShot(id, gun.model(), local);
+                if (firing) BioGunClientAnimState.onShot(id, gun.model(), local, data.getInt("chain"));
                 else BioGunClientAnimState.onReload(id, gun.model(), gun.reloadTicks());
                 String name = firing ? gun.kind.name().toLowerCase(Locale.ROOT) : event;
                 if (local) {
-                    cue(mc, name);
-                    if (firing) BreachHud.kick = Math.min(10, BreachHud.kick + 3);
+                    if (firing) {
+                        float pitch = 1 + (mc.level.random.nextFloat() - .5f) * .065f;
+                        mc.getSoundManager().play(SimpleSoundInstance.forUI(sound(name), pitch, gun.automatic ? .58f : .75f));
+                        BreachHud.kick = Math.min(6, BreachHud.kick + (gun.pellets > 1 ? 5 : 2));
+                    } else cue(mc, name);
                 } else {
                     var entity = mc.level.getPlayerByUUID(id);
                     if (entity != null) mc.level.playLocalSound(entity.getX(), entity.getEyeY(), entity.getZ(),
@@ -130,9 +139,22 @@ public final class BreachClient {
                 }
             }
             case "hit" -> {
-                BreachHud.hit = 7;
+                BreachHud.hit = 9;
                 BreachHud.head = data.getBoolean("head");
                 BreachHud.damage = data.getInt("damage");
+                BreachHud.broken = data.getBoolean("broken");
+                if (BreachHud.broken) cue(mc,"armor_break");
+                if (mc.level != null) {
+                    var type = BreachHud.broken ? net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK
+                            : BreachHud.head ? net.minecraft.core.particles.ParticleTypes.FIREWORK
+                            : net.minecraft.core.particles.ParticleTypes.CRIT;
+                    int count = BreachHud.head || BreachHud.broken ? 12 : 6;
+                    for (int i = 0; i < count; i++) {
+                        double angle = i * Math.PI * 2 / count;
+                        mc.level.addParticle(type, data.getDouble("x"),data.getDouble("y"),data.getDouble("z"),
+                                Math.cos(angle)*.13, .045+mc.level.random.nextDouble()*.12, Math.sin(angle)*.13);
+                    }
+                }
                 cue(mc, BreachHud.head ? "head" : "hit");
             }
             case "hurt" -> BreachHud.hurt = 6;

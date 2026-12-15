@@ -139,6 +139,15 @@ public final class BioGun3DRenderer {
             float s = Math.min(fit, 1.05F);
             ps.scale(s, s, s);
             ps.translate(0, 0, center);
+        } else if (mode == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || mode == ItemDisplayContext.THIRD_PERSON_LEFT_HAND) {
+            int sign = mode == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND ? 1 : -1;
+            // 抵消 ItemInHandLayer 和 bio_gun_base 的偏移，将握把中心放在拳心（距肩 8.5 像素）。
+            // 左右手的横向定位和细臂修正仍由原版负责，模型的 -Z 已沿手臂向前。
+            ps.translate(0, -4F / (16F * 0.95F), 3F / (16F * 0.95F));
+            ps.mulPose(Axis.YP.rotation(-sign * BioGunThirdPersonPose.INWARD_YAW));
+            float s = spec.isSidearm() ? 0.94F : spec.isDrumFed() ? 0.90F : 0.97F;
+            ps.scale(s, s, s);
+            ps.translate(0, 0.060F, -0.026F);
         } else if (!mode.firstPerson()) {
             ps.translate(0, -0.048F, 0.068F);
             float s = spec.isSidearm() ? 0.94F : spec.isDrumFed() ? 0.90F : 0.97F;

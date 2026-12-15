@@ -15,7 +15,7 @@ final class BreachHud {
     private static final ArrayDeque<Entry> feed = new ArrayDeque<>();
     private static int ticks, medal, streak;
     static int kick, hit, hurt, damage;
-    static boolean head;
+    static boolean head, broken;
     static void reset() { feed.clear(); ticks = medal = kick = hit = hurt = 0; }
     static void tick() {
         ticks++;
@@ -84,7 +84,7 @@ final class BreachHud {
         g.fill(w-98,h-43,w-5,h-11,DARK);
         if (state.getInt("gun") >= 0) {
             g.drawString(f,state.getInt("ammo")+" / "+state.getInt("reserve")+"   ["+key(6)+"]",w-92,h-38,state.getInt("ammo") < 4 ? RED : -1);
-            int gap = 2 + kick + (state.getBoolean("moving") ? 6 : 0);
+            int gap = 2 + kick + Math.min(7, state.getInt("bloom")) + (state.getBoolean("moving") ? 6 : 0);
             for (int i : new int[]{-1,1}) {
                 g.fill(x+i*gap,y,x+i*(gap+4),y+1,MINT);
                 g.fill(x,y+i*gap,x+1,y+i*(gap+4),MINT);
@@ -109,10 +109,12 @@ final class BreachHud {
             g.drawCenteredString(f,f.plainSubstrByWidth(key(i),17)+"  "+charges[i],sx+19,h-59,tint);
         }
         if (hit > 0) {
-            int col = head ? GOLD : -1;
-            for (int i = 4; i < 9; i++) for (int a : new int[]{-1,1}) for (int b : new int[]{-1,1})
+            int col = head ? GOLD : broken ? 0xff76ddff : -1;
+            int ring = 4 + Math.max(0, hit-6);
+            for (int i = ring; i < ring+(head?7:5); i++) for (int a : new int[]{-1,1}) for (int b : new int[]{-1,1})
                 g.fill(x+a*i,y+b*i,x+a*i+2,y+b*i+2,col);
-            g.drawString(f,""+damage,x+12,y-14,col);
+            if (broken) g.renderOutline(x-11,y-11,23,23,0xb070dfff);
+            g.drawString(f,""+damage,x+14,y-20+hit,col);
         }
         if (medal > 0) {
             int cy = y+38, radius = 10+Math.max(0,medal-32);
@@ -155,10 +157,26 @@ final class BreachHud {
             if (type == 2 || type == 3) g.drawCenteredString(Minecraft.getInstance().font,type==2?"A":"B",(x+x2)/2,(z+z2)/2-4,GOLD);
         }
         SmokeRenderer.radar(g, left, top, scale);
+        var local = Minecraft.getInstance().player;
+        String where = state.getInt("site") == 1 ? "A" : state.getInt("site") == 2 ? "B" : "";
+        for (int i=0; i+4<lanes.length; i+=5) {
+            String name = tr("lane."+lanes[i]);
+            int mx = 6+(int)(((lanes[i+1]+lanes[i+3]+1)*.5-left)*scale);
+            int mz = 6+(int)(((lanes[i+2]+lanes[i+4]+1)*.5-top)*scale);
+            g.pose().pushPose();
+            g.pose().translate(mx,mz,0);
+            float shrink = Math.min(.74f, (float)size/145f);
+            g.pose().scale(shrink,shrink,1);
+            g.drawCenteredString(Minecraft.getInstance().font,name,0,-4,0xffe1efff);
+            g.pose().popPose();
+            if (where.isEmpty() && local.getBlockX() >= lanes[i+1] && local.getBlockX() <= lanes[i+3]
+                    && local.getBlockZ() >= lanes[i+2] && local.getBlockZ() <= lanes[i+4]) where = name;
+        }
+        if (!where.isEmpty()) g.drawCenteredString(Minecraft.getInstance().font,where,6+size/2,size+9,-1);
         int[] dots = state.getIntArray("dots");
         for (int i=0; i+2<dots.length; i+=3) {
             int x=6+(int)((dots[i]-left)*scale), z=6+(int)((dots[i+1]-top)*scale);
-            g.fill(x-1,z-1,x+2,z+2,dots[i+2]==2?RED:dots[i+2]==1?GOLD:MINT);
+            g.fill(x-1,z-1,x+2,z+2,dots[i+2]==2?RED:dots[i+2]==1?GOLD:TeamSight.BLUE);
         }
         if (state.contains("x")) {
             int x=6+(int)((state.getDouble("x")-left)*scale), z=6+(int)((state.getDouble("z")-top)*scale);

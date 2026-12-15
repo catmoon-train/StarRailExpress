@@ -2,7 +2,6 @@ package org.agmas.noellesroles.game.modes.breach.map;
 
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.ServerTaskInfoClasses;
-import io.wifi.starrailexpress.mapsystem.MapPackageCodec;
 import io.wifi.starrailexpress.network.MapDepartCancelPayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
@@ -19,7 +18,7 @@ import org.agmas.noellesroles.Noellesroles;
 import java.io.IOException;
 import java.util.*;
 
-/** 独立场地不注册进公共地图仓库。只填空格，不清除已有建筑。 */
+/** 独立场地不注册进公共地图仓库。新建只补空格；已发布的旧版需完整验证后才能升级。 */
 public final class TerminalStartTask extends ServerTaskInfoClasses.ServerTaskInfo {
     private static final TicketType<UUID> TICKET = TicketType.create("sre_breach_build", Comparator.<UUID>naturalOrder());
     private final UUID id = UUID.randomUUID();
@@ -27,7 +26,8 @@ public final class TerminalStartTask extends ServerTaskInfoClasses.ServerTaskInf
     private final Runnable start;
     private final List<ChunkPos> chunks = new ArrayList<>();
     private final List<BlockPos> missing = new ArrayList<>();
-    private List<MapZone> zones;
+    private List<MapZone> zones, initial;
+    private LegacyTerminal upgrade;
     private BlockState[] blocks;
     private BlockPos origin;
     private int ticks, cursor, written;
@@ -38,39 +38,19 @@ public final class TerminalStartTask extends ServerTaskInfoClasses.ServerTaskInf
         this.start = start;
     }
 
-    static MapPackageCodec.MapPackage read() throws IOException {
-        try (var input = TerminalStartTask.class.getResourceAsStream("/breach/aurora_terminal.sremap")) {
-            if (input == null) throw new IOException("缺少极光转运站地图包");
-            return MapPackageCodec.decode(input.readAllBytes());
-        }
-    }
-
     private void prepare(BreachData data) throws IOException {
-        var pkg = read();
-        var m = pkg.manifest();
-        var payload = pkg.blocks();
-        origin = new BlockPos(m.defaultOrigin.x, m.defaultOrigin.y, m.defaultOrigin.z);
-        if (payload == null || payload.sizeX != 105 || payload.sizeY != 14 || payload.sizeZ != 113
-                || !origin.offset(52, 0, 56).equals(new BlockPos(100000, 100, 100000)))
-            throw new IOException("地图包尺寸或坐标错误");
-        var defaults = m.breachZones.stream().map(a -> new MapZone(a[0], origin.offset(a[1],a[2],a[3]),
-                origin.offset(a[4],a[5],a[6]))).toList();
-        zones = data.active.isEmpty() ? defaults : data.active;
+        origin = AuroraTerminal.DEFAULT;
+        initial = data.active;
+        var defaults = AuroraTerminal.zones(origin);
+        zones = initial.isEmpty() ? defaults : initial;
         MapZone.validate(level, zones);
-        builtin = zones.getFirst().equals(defaults.getFirst());
         var bounds = zones.getFirst();
-        if (builtin) {
-            if (data.draft != null && data.active.isEmpty()) throw new IOException("请先保存或丢弃爆破地图草稿");
-            blocks = new BlockState[(int)payload.volume()];
-            Arrays.fill(blocks, Blocks.AIR.defaultBlockState());
-            var palette = payload.resolvePalette();
-            for (var section : payload.sections) {
-                for (int i=0; i<4096; i++) {
-                    int x=section.sx*16+(i&15), y=section.sy*16+(i>>8), z=section.sz*16+((i>>4)&15);
-                    if (x >= 105 || y >= 14 || z >= 113) continue;
-                    blocks[(y*113+z)*105+x] = palette[section.paletteIndexAt(x&15,y&15,z&15)];
-                }
-            }
+        if (initial.isEmpty() && data.draft != null) throw new IOException("请先保存或丢弃爆破地图草稿");
+        builtin = zones.equals(defaults);
+        if (builtin) blocks = AuroraTerminal.blocks();
+        else if (data.draft == null && data.placed.isEmpty() && LegacyTerminal.matches(initial)) {
+            MapZone.validate(level, defaults);
+            upgrade = new LegacyTerminal(defaults);
         }
         ChunkPos.rangeClosed(new ChunkPos(bounds.min()), new ChunkPos(bounds.max())).forEach(c -> {
             level.getChunkSource().addRegionTicket(TICKET, c, 1, id);
@@ -112,13 +92,16 @@ public final class TerminalStartTask extends ServerTaskInfoClasses.ServerTaskInf
             if (++ticks == 1) prepare(data);
             if (ticks > 2400) throw new IllegalStateException("区块加载超时");
             for (var c : chunks) if (level.getChunkSource().getChunkNow(c.x,c.z) == null) return false;
-            if (!data.active.isEmpty() && !data.active.equals(zones)) throw new IllegalStateException("场地配置已变更");
+            if (!data.active.equals(initial)) throw new IllegalStateException("场地配置已变更");
+            if (upgrade != null) return upgrade.tick(level, data);
+            if (initial.isEmpty() && data.draft != null) throw new IllegalStateException("场地配置已变更");
             if (builtin && !build(data)) return false;
             new BreachMap(level,zones);
             if (data.active.isEmpty()) data.publish(zones);
             return true;
         } catch (Exception e) {
             cancelled = true;
+            if (upgrade != null) upgrade.rollback(level);
             release();
             GameUtils.isStartingGame = false;
             GameUtils.clearForcedReadyPlayers();

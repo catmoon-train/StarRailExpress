@@ -73,8 +73,16 @@ public enum Arsenal {
         return 20.0 / (rate + (this == TITAN ? Math.min(3.6, chain * 0.24) : 0));
     }
     public double spread(double speed, boolean grounded, int chain, boolean ads) {
-        double movement = !grounded ? .105 : Math.clamp((speed - .033) * .39, 0, .085);
+        double movement = !grounded ? .105 : Math.clamp((speed - .033) * .34, 0, .078);
         double base = pellets > 1 ? .063 : kind == Kind.SCOPE && !ads ? .038 : .00065;
-        return base + movement + Math.min(.032, chain * .0038) * (ads ? .66 : 1);
+        double bloom = Math.min(.032, Math.min(2, chain)*.0018 + Math.max(0,chain-2)*.0042);
+        return base + movement + bloom * (ads ? .66 : 1);
+    }
+
+    public int recoveredChain(int chain, int elapsed) {
+        if (chain <= 0 || elapsed <= 0) return Math.max(0, chain);
+        int grace = automatic ? (int)Math.ceil(period(chain)) : 2;
+        if (elapsed <= grace) return chain;
+        return Math.max(0, Math.min(chain, 10) - (elapsed - grace)*3);
     }
 }

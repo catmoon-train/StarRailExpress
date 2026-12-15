@@ -133,5 +133,15 @@
     "sounds": [
       "breach:heavy_swipe"
     ]
+  },
+  "armor_break": {
+    "sounds": [
+      "breach:armor_break"
+    ]
+  },
+  "dry": {
+    "sounds": [
+      "breach:dry"
+    ]
   }
 }

@@ -24,7 +24,7 @@ final class Operator {
     int hp = BreachNet.MAX_HP;
     final SkillStock skills = new SkillStock();
     int cash, armor, kills, revealed, reload, lastShot, chain, aim, useUntil, progress;
-    int silenced, fieldTicks, concealed, guard;
+    int silenced, fieldTicks, concealed, guard, nextDry;
     Vec3 field;
     double nextShot, speed;
     Vec3 lastPos;
