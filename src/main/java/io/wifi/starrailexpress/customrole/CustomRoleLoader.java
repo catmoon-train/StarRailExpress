@@ -2254,7 +2254,8 @@ public class CustomRoleLoader {
         int alivePlayerCount = 0;
         for (var p : serverLevel.players()) {
             if (GameUtils.isPlayerAliveAndSurvival(p)) {
-                // 「不计入其它职业胜利结算」的职业（黑白、轮盘恶魔）不参与存活人数统计，
+                // 「不计入其它职业胜利结算」标记的职业（黑白、轮盘恶魔、对立双刃、领袖、
+                // 南方大蟑螂及配置了该开关的自定义职业）不参与存活人数统计，
                 // 避免其在「只剩自己/只剩自己和指定职业」判定中阻挡游戏结束。
                 if (SRERole.isVictoryCountExcluded(p))
                     continue;

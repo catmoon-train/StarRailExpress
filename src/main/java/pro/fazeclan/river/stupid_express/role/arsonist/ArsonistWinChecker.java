@@ -1,5 +1,6 @@
 package pro.fazeclan.river.stupid_express.role.arsonist;
 
+import io.wifi.starrailexpress.api.VictoryExclusionApi;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.GameplayExtensionEvents;
 import io.wifi.starrailexpress.game.GameUtils;
@@ -39,8 +40,12 @@ public final class ArsonistWinChecker {
                 var data = ArsonistRoleData.of(player);
                 if (data == null || data.settlementUnlocked) continue;
                 if (data.introTicks > 0) return GameUtils.WinStatus.NONE;
+                // 与 ArsonistRoleData#aliveOthers 同一口径：被「不计入其它职业胜利结算」标记的职业
+                // （黑白 / 轮盘恶魔 / 对立双刃 / 领袖 / 南方大蟑螂等）不算对手，
+                // 否则场上只剩纵火犯与这些职业时会一直锁局到时间耗尽。
                 if (level.getServer().getPlayerList().getPlayers().stream()
-                        .noneMatch(p -> p != player && GameUtils.isPlayerAliveAndSurvival(p))) {
+                        .noneMatch(p -> p != player && GameUtils.isPlayerAliveAndSurvival(p)
+                                && !VictoryExclusionApi.isExcluded(p, SERoles.ARSONIST.identifier()))) {
                     data.win();
                     return GameUtils.WinStatus.CUSTOM;
                 }
