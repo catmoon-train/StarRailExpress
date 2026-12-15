@@ -6398,7 +6398,7 @@
   "item.noellesroles.bio_wrench.desc": "Consumable: right-click a blasted train door to repair it, subject to 8s structural fatigue.",
   "item.noellesroles.bio_shock_grenade": "EMP Shock Grenade",
   "item.noellesroles.bio_acid_orb": "Acid Breach Orb",
-  "item.noellesroles.bio_acid_orb.desc": "Only Mothers can buy this orb.\nRight-click to lob it on a 10s cooldown.\nDeals 14 damage and slows humans within 2.28 blocks for 2s.\nStrips reinforcement or blasts open unreinforced doors.",
+  "item.noellesroles.bio_acid_orb.desc": "Only Mothers can buy this orb.\nRight-click to lob it on a 10s cooldown.\nDeals 20 damage and slows humans within 2.28 blocks for 2s.\nStrips reinforcement or blasts open unreinforced doors.",
   "item.noellesroles.bio_shop.shield": "Tactical Shield Layer (+1)",
   "item.noellesroles.bio_shop.carapace": "Carapace Mutagen (+100 HP)",
   "item.noellesroles.bio_shop.rage_syringe": "Rage Syringe (+50 Rage)",

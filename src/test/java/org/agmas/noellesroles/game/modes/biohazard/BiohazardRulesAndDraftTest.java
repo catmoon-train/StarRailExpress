@@ -18,7 +18,7 @@ public class BiohazardRulesAndDraftTest {
     void civilianHealthAndShopOrbAreModeSpecific() {
         assertEquals(99, BiohazardRules.ACID_ORB_PRICE);
         assertEquals(200, BiohazardRules.ACID_ORB_COOLDOWN_TICKS);
-        assertEquals(14, BiohazardRules.ACID_ORB_DAMAGE);
+        assertEquals(20, BiohazardRules.ACID_ORB_DAMAGE);
         assertEquals(2.28, BiohazardRules.ACID_ORB_RADIUS);
         int base = BiohazardRules.humanBaseHp(BioFaction.HUMAN, 20);
         assertEquals(32, base);

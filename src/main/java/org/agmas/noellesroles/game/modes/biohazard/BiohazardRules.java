@@ -100,7 +100,7 @@ public final class BiohazardRules {
     public static final int WRENCH_PRICE = 30;
     public static final int ACID_ORB_PRICE = 99;
     public static final int ACID_ORB_COOLDOWN_TICKS = 10 * 20;
-    public static final int ACID_ORB_DAMAGE = 14;
+    public static final int ACID_ORB_DAMAGE = 20;
     public static final double ACID_ORB_RADIUS = 2.28D;
     public static final double ACID_ORB_LIFT = 0.28D;
     public static final double ACID_ORB_GRAVITY = 0.055D;

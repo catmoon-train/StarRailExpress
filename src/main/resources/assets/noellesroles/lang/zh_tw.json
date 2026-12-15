@@ -6532,7 +6532,7 @@
   "item.noellesroles.bio_wrench.desc": "消耗品：右鍵被撬壞的列車門進行搶修恢復，受8秒結構疲勞保護。",
   "item.noellesroles.bio_shock_grenade": "電磁震撼彈",
   "item.noellesroles.bio_acid_orb": "酸蝕破門球",
-  "item.noellesroles.bio_acid_orb.desc": "僅母體可購買。\n右鍵沿拋物線投擲，冷卻10秒。\n命中後對2.28格內的人類造成14點傷害並減速2秒。\n腐蝕加固或炸開未加固的門。",
+  "item.noellesroles.bio_acid_orb.desc": "僅母體可購買。\n右鍵沿拋物線投擲，冷卻10秒。\n命中後對2.28格內的人類造成20點傷害並減速2秒。\n腐蝕加固或炸開未加固的門。",
   "item.noellesroles.bio_shop.shield": "戰術護盾層 (+1)",
   "item.noellesroles.bio_shop.carapace": "甲殼增生試劑 (+100生命)",
   "item.noellesroles.bio_shop.rage_syringe": "狂暴注射劑 (+50怒氣)",

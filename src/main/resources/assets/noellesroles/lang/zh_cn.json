@@ -6532,7 +6532,7 @@
   "item.noellesroles.bio_wrench.desc": "消耗品：右键被撬坏的列车门进行抢修恢复，受8秒结构疲劳保护。",
   "item.noellesroles.bio_shock_grenade": "电磁震撼弹",
   "item.noellesroles.bio_acid_orb": "酸蚀破门球",
-  "item.noellesroles.bio_acid_orb.desc": "仅母体可购买。\n右键沿抛物线投掷，冷却10秒。\n命中后对2.28格内的人类造成14点伤害并减速2秒。\n腐蚀加固或炸开未加固的门。",
+  "item.noellesroles.bio_acid_orb.desc": "仅母体可购买。\n右键沿抛物线投掷，冷却10秒。\n命中后对2.28格内的人类造成20点伤害并减速2秒。\n腐蚀加固或炸开未加固的门。",
   "item.noellesroles.bio_shop.shield": "战术护盾层 (+1)",
   "item.noellesroles.bio_shop.carapace": "甲壳增生试剂 (+100生命)",
   "item.noellesroles.bio_shop.rage_syringe": "狂暴注射剂 (+50怒气)",
