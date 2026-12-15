@@ -27,6 +27,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.harpymodloader.events.GameInitializeEvent;
+import org.agmas.noellesroles.game.moment.MomentManager;
 import org.agmas.noellesroles.packet.BroadcastMessageS2CPacket;
 import org.agmas.noellesroles.packet.ReturnVigilantePlayerListS2CPacket;
 import org.agmas.noellesroles.packet.ReturnVigilantePossessC2SPacket;
@@ -117,13 +118,18 @@ public class ReturnVigilanteRole extends NormalRole {
             SREGameWorldComponent game = SREGameWorldComponent.KEY.get(sp.level());
             SRERole role = game.getRole(sp);
             if (role == null || !role.identifier().equals(TMMRoles.VIGILANTE.identifier())) return;
-            component.setRebornTransition(true);
-            RoleUtils.changeRole(sp, ModRoles.RETURN_VIGILANTE, true, false, false, false, true);
-            component.setRebornTransition(false);
-            sp.setGameMode(GameType.SPECTATOR);
-            sp.setCamera(sp);
-            component.onRebornDeath(sp);
-            RoleUtils.sendWelcomeAnnouncement(sp, ModRoles.RETURN_VIGILANTE);
+            // 亡命徒时刻期间，死亡会在时刻结束时被整局回溯撤销，玩家会带着义警身份复活。
+            // 此时若立刻转回返魂义警，回溯后的职业（返魂义警）与快照里的职业（义警）不一致，
+            // RoleData 复原会抛错，死于时刻期间的玩家复活后会卡在「活着却无法再复生的返魂义警」。
+            // 所以时刻期间只保持旁观身份，等回溯把义警身份还回来；若回溯没能把他复活，
+            // 由 ReturnVigilantePlayerComponent#serverTick 在时刻结束后补做这个转职。
+            if (MomentManager.isDesperadoActive(sp.serverLevel())) {
+                component.releasePossession(sp);
+                sp.setGameMode(GameType.SPECTATOR);
+                sp.setCamera(sp);
+                return;
+            }
+            completeSuspendedDeath(sp);
         });
 
         // 旁观等待期间断线：按 UUID 记账；玩家组件不跨重连，不能把判定留在 JOIN 时读组件。
@@ -168,6 +174,31 @@ public class ReturnVigilanteRole extends NormalRole {
             }
             return true;
         });
+    }
+
+    /**
+     * 完成「义警死亡」：转回返魂义警、进入旁观并恢复等待复生状态。
+     *
+     * <p>正常死亡时由 {@code OnPlayerDeath} 直接调用。亡命徒时刻期间不会立刻转职
+     * （回溯会把义警身份还回来），若时刻结束、回溯也已收尾而玩家仍在旁观，
+     * 由 {@link ReturnVigilantePlayerComponent#serverTick} 调用这里补做转职，
+     * 避免永久卡在死亡的义警状态。</p>
+     */
+    public static void completeSuspendedDeath(ServerPlayer sp) {
+        if (sp == null || sp.level().isClientSide()) return;
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(sp.level());
+        if (!game.isRunning()) return;
+        SRERole role = game.getRole(sp);
+        if (role == null || !role.identifier().equals(TMMRoles.VIGILANTE.identifier())) return;
+        ReturnVigilantePlayerComponent component = ReturnVigilantePlayerComponent.KEY.get(sp);
+        if (!component.isReborn() || component.isTrulyDead()) return;
+        component.setRebornTransition(true);
+        RoleUtils.changeRole(sp, ModRoles.RETURN_VIGILANTE, true, false, false, false, true);
+        component.setRebornTransition(false);
+        sp.setGameMode(GameType.SPECTATOR);
+        sp.setCamera(sp);
+        component.onRebornDeath(sp);
+        RoleUtils.sendWelcomeAnnouncement(sp, ModRoles.RETURN_VIGILANTE);
     }
 
     private static void onGameStarted(ServerLevel level) {

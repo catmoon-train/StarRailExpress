@@ -18,6 +18,10 @@ import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import io.wifi.starrailexpress.content.item.BindingToolItem;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.material.FluidState;
@@ -89,17 +93,55 @@ public class BoatRouteBlock extends BaseEntityBlock implements SimpleWaterlogged
     }
 
     /**
-     * 空手右键查看航线信息，方便地图制作者确认绑定结果。
-     * 手持绑定工具时走 {@code BindingToolItem#useOn}，不会进到这里。
+     * 右键交互总入口。
+     *
+     * <p>
+     * 手持绑定工具时<b>直接在本方块里处理航线绑定</b>，不依赖物品 {@code useOn} 是否被调用：
+     * 方块覆写的 {@code useWithoutItem} 会抢先吃掉右键，这正是「怎么点都只提示航线标记点」的原因。
+     * 其它物品放行给物品自身逻辑（例如放置方块），空手则显示航线信息。
+     * </p>
      */
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+            Player player, InteractionHand hand, BlockHitResult hit) {
+        if (isHoldingBindingTool(player)) {
+            if (level.isClientSide) {
+                return ItemInteractionResult.SUCCESS;
+            }
+            BindingToolItem.bindBoatRoute(level, pos, player);
+            return ItemInteractionResult.CONSUME;
+        }
+        if (!stack.isEmpty()) {
+            // 其它物品（含方块物品）放行，交给物品自身的逻辑
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (!level.isClientSide) {
+            showRouteInfo(level, pos, player);
+        }
+        return ItemInteractionResult.CONSUME;
+    }
+
+    /** 兜底：万一某条交互路径不经过 {@link #useItemOn}，空手查看/工具绑定仍然可用。 */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
             BlockHitResult hit) {
+        if (isHoldingBindingTool(player)) {
+            if (level.isClientSide) {
+                return InteractionResult.SUCCESS;
+            }
+            return BindingToolItem.bindBoatRoute(level, pos, player);
+        }
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
         }
-        if (!(level.getBlockEntity(pos) instanceof BoatRouteBlockEntity route)) {
-            return InteractionResult.PASS;
+        showRouteInfo(level, pos, player);
+        return InteractionResult.SUCCESS;
+    }
+
+    /** 把航线信息发给玩家（只在服务端调用）。 */
+    private static void showRouteInfo(Level level, BlockPos pos, Player player) {
+        if (player == null || !(level.getBlockEntity(pos) instanceof BoatRouteBlockEntity route)) {
+            return;
         }
         if (route.isAnchor()) {
             player.displayClientMessage(Component
@@ -113,7 +155,15 @@ public class BoatRouteBlock extends BaseEntityBlock implements SimpleWaterlogged
                     .translatable("message.starrailexpress.boat_route.marker")
                     .withStyle(ChatFormatting.GRAY), true);
         }
-        return InteractionResult.SUCCESS;
+    }
+
+    /** 玩家主手或副手是否拿着绑定工具。 */
+    private static boolean isHoldingBindingTool(Player player) {
+        if (player == null) {
+            return false;
+        }
+        return player.getMainHandItem().getItem() instanceof BindingToolItem
+                || player.getOffhandItem().getItem() instanceof BindingToolItem;
     }
 
     @Nullable

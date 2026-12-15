@@ -23,6 +23,7 @@ import net.minecraft.util.CommonColors;
 import io.wifi.starrailexpress.api.data.RoleData;
 import org.agmas.noellesroles.client.NoellesrolesClient;
 import org.agmas.noellesroles.client.event.RoleHudRenderCallback;
+import org.agmas.noellesroles.client.hud.UnifiedSkillHud;
 import org.agmas.noellesroles.role_data.innocence.BoxerRoleData;
 import org.agmas.noellesroles.role.ModRoles;
 
@@ -45,13 +46,10 @@ public class BoxerHud {
             if (boxerData.isEmpty()) return;
             var boxerComponent = boxerData.get();
 
-            // 渲染位置 - 右下角
-            int screenWidth = client.getWindow().getGuiScaledWidth();
-            int screenHeight = client.getWindow().getGuiScaledHeight();
-            int x = screenWidth - 150; // 距离右边缘
-            int y = screenHeight - 30; // 距离底部
-
+            // 渲染位置 - 贴统一技能 HUD 面板上方，按右边缘对齐，避免压住面板边框
+            int rightEdge = context.guiWidth() - 8;
             Font textRenderer = client.font;
+            int y = UnifiedSkillHud.getExtraContentBottomY(context.guiHeight(), textRenderer.lineHeight);
 
             // 检查无敌状态
             if (boxerComponent.isInvulnerable) {
@@ -61,7 +59,7 @@ public class BoxerHud {
 
                 // 使用黄色表示无敌激活
                 int color = 0xFFFF00; // 黄色
-                context.drawString(textRenderer, activeText, x, y, color);
+                context.drawString(textRenderer, activeText, rightEdge - textRenderer.width(activeText), y, color);
 
             } else if (boxerComponent.cooldown > 0) {
                 // 显示技能冷却
@@ -70,13 +68,15 @@ public class BoxerHud {
                         String.format("%.1f", cdSeconds));
 
                 // 红色文字表示冷却中
-                context.drawString(textRenderer, cdText, x, y, CommonColors.RED);
+                context.drawString(textRenderer, cdText, rightEdge - textRenderer.width(cdText), y,
+                        CommonColors.RED);
 
             } else {
                 // 技能就绪 - 显示绿色提示
                 Component readyText = Component.translatable("hud.noellesroles.boxer.ready",
                         NoellesrolesClient.abilityBind.getTranslatedKeyMessage());
-                context.drawString(textRenderer, readyText, x, y, CommonColors.GREEN);
+                context.drawString(textRenderer, readyText, rightEdge - textRenderer.width(readyText), y,
+                        CommonColors.GREEN);
             }
         });
     }

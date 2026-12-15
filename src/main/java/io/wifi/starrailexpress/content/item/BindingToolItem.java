@@ -313,7 +313,7 @@ public class BindingToolItem extends Item {
     }
 
     /**
-     * 乌篷船航线绑定。
+     * 乌篷船航线绑定（绑定工具的 {@code useOn} 与航线方块自身交互共用的唯一入口）。
      *
      * <p>
      * 蹲下右键第一个航线方块设为起点；之后普通右键其它航线方块依次串出航点；
@@ -323,11 +323,15 @@ public class BindingToolItem extends Item {
      * 蹲下右键起点自身可以取消正在进行的绑定。
      * </p>
      */
-    private InteractionResult handleBoatRouteBind(BlockPos pos,
-            io.wifi.starrailexpress.jiangnan.block.BoatRouteBlockEntity clicked, Player player) {
+    public static InteractionResult bindBoatRoute(Level level, BlockPos pos, Player player) {
+        if (level.isClientSide || player == null) {
+            return InteractionResult.PASS;
+        }
+        if (!(level.getBlockEntity(pos) instanceof BoatRouteBlockEntity clicked)) {
+            return InteractionResult.PASS;
+        }
         UUID playerId = player.getUUID();
         BlockPos pending = BOAT_ROUTE_ANCHORS.get(playerId);
-        Level level = player.level();
 
         if (player.isShiftKeyDown()) {
             if (pending == null) {
@@ -446,8 +450,8 @@ public class BindingToolItem extends Item {
         }
 
         // 乌篷船航线绑定：蹲下右键起点 → 依次右键串航点 → 再次蹲下右键收尾
-        if (clicked instanceof io.wifi.starrailexpress.jiangnan.block.BoatRouteBlockEntity route) {
-            return handleBoatRouteBind(pos, route, player);
+        if (clicked instanceof BoatRouteBlockEntity) {
+            return bindBoatRoute(world, pos, player);
         }
 
         if (!player.isCreative()) {

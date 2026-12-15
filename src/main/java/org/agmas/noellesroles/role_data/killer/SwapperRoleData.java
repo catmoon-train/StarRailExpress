@@ -15,7 +15,6 @@
 
 package org.agmas.noellesroles.role_data.killer;
 
-import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.api.data.RoleDataContext;
 import io.wifi.starrailexpress.api.impl.SimpleRoleData;
 import io.wifi.starrailexpress.SRE;
@@ -28,6 +27,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -47,8 +47,8 @@ public class SwapperRoleData extends SimpleRoleData {
     public int swapTimer = 0;
     public UUID target1 = null;
     public UUID target2 = null;
-    /** G 键瞬移交换技能的剩余冷却（tick）。 */
-    public int frontSwapCooldown = 0;
+    /** 正前方瞬移交换技能 id，需与 {@code ModRolesInitialEventRegister} 中的注册保持一致。 */
+    public static final ResourceLocation FRONT_SWAP_SKILL_ID = SRE.id("swapper_front_swap");
 
     public SwapperRoleData(RoleDataContext context) {
         super(context);
@@ -64,12 +64,6 @@ public class SwapperRoleData extends SimpleRoleData {
 
     @Override
     public void serverTick() {
-        if (frontSwapCooldown > 0) {
-            frontSwapCooldown--;
-            if (frontSwapCooldown % 20 == 0 || frontSwapCooldown == 0) {
-                sync();
-            }
-        }
         if (isSwapping) {
             swapTimer--;
             if (swapTimer <= 0) {
@@ -148,9 +142,11 @@ public class SwapperRoleData extends SimpleRoleData {
         if (!gw.isRole(sp, ModRoles.SWAPPER) || !GameUtils.isPlayerAliveAndSurvival(sp)) {
             return;
         }
-        if (frontSwapCooldown > 0) {
+        SREAbilityPlayerComponent ability = SREAbilityPlayerComponent.KEY.get(sp);
+        int remainingCooldown = ability.getSkillState(FRONT_SWAP_SKILL_ID).cooldown;
+        if (remainingCooldown > 0) {
             sp.displayClientMessage(Component.translatable("message.noellesroles.swapper.front_cooldown",
-                    (frontSwapCooldown + 19) / 20).withStyle(ChatFormatting.RED), true);
+                    (remainingCooldown + 19) / 20).withStyle(ChatFormatting.RED), true);
             return;
         }
         NoellesRolesConfig cfg = NoellesRolesConfig.HANDLER.instance();
@@ -185,12 +181,8 @@ public class SwapperRoleData extends SimpleRoleData {
                         GameReplayUtils.getReplayPlayerDisplayText(sp, true),
                         GameReplayUtils.getReplayPlayerDisplayText(target, true)));
 
-        frontSwapCooldown = GameConstants.getInTicks(0, cfg.swapperFrontSwapCooldown);
-        {
-            var __rd = RoleData.getNullable(SwapperRoleData.class, sp);
-            if (__rd != null)
-                __rd.sync();
-        }
+        // 冷却写进技能状态：统一技能 HUD 直接读该状态显示倒计时，不再另存逐 tick 的自定义字段。
+        ability.setSkillCooldown(FRONT_SWAP_SKILL_ID, GameConstants.getInTicks(0, cfg.swapperFrontSwapCooldown));
 
         sp.level().playSound(null, targetPos.x, targetPos.y, targetPos.z,
                 SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0f, 1.0f);
@@ -259,7 +251,6 @@ public class SwapperRoleData extends SimpleRoleData {
     public void readFromSyncNbt(CompoundTag tag, HolderLookup.Provider registryLookup) {
         isSwapping = tag.getBoolean("isSwapping");
         swapTimer = tag.getInt("swapTimer");
-        frontSwapCooldown = tag.getInt("frontSwapCooldown");
         if (tag.hasUUID("target1"))
             target1 = tag.getUUID("target1");
         if (tag.hasUUID("target2"))
@@ -270,7 +261,6 @@ public class SwapperRoleData extends SimpleRoleData {
     public void writeToSyncNbt(CompoundTag tag, HolderLookup.Provider registryLookup) {
         tag.putBoolean("isSwapping", isSwapping);
         tag.putInt("swapTimer", swapTimer);
-        tag.putInt("frontSwapCooldown", frontSwapCooldown);
         if (target1 != null)
             tag.putUUID("target1", target1);
         if (target2 != null)
@@ -283,7 +273,6 @@ public class SwapperRoleData extends SimpleRoleData {
         swapTimer = 0;
         target1 = null;
         target2 = null;
-        frontSwapCooldown = 0;
     }
 
     @Override

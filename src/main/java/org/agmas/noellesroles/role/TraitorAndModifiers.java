@@ -32,6 +32,7 @@ import net.minecraft.network.chat.Component;
 import org.agmas.noellesroles.game.modifier.vengeful_spirit.VengefulSpiritManager;
 import org.agmas.noellesroles.utils.ReplayEventLog;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -52,6 +53,7 @@ import org.agmas.harpymodloader.modifiers.HMLModifiers;
 import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.component.DeathPenaltyComponent;
+import org.agmas.noellesroles.game.moment.MomentManager;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.packet.BroadcastMessageS2CPacket;
 import org.agmas.noellesroles.role.touhou.THLostForestRoles;
@@ -556,6 +558,13 @@ public class TraitorAndModifiers {
             SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(player.level());
             if (gameWorld == null || !gameWorld.isRunning())
                 return true;
+            // 亡命徒时刻期间死亡会在时刻结束时被整局回溯撤销，这里不能触发起义军转职：
+            // 否则回溯后职业（叛徒）与快照里的职业（平民）不一致，RoleData 复原会失败，
+            // 复活后的玩家会卡在错误的职业状态里。
+            if (player.level() instanceof ServerLevel rebelLevel
+                    && MomentManager.isDesperadoActive(rebelLevel)) {
+                return true;
+            }
 
             if (killer == null)
                 return true;

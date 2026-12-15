@@ -20,6 +20,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import org.agmas.noellesroles.client.event.RoleHudRenderCallback;
+import org.agmas.noellesroles.client.hud.UnifiedSkillHud;
 import org.agmas.noellesroles.role.ModRoles;
 
 public final class VeteranHud {
@@ -29,7 +30,7 @@ public final class VeteranHud {
             if (client.player == null) return;
             var ability = SREAbilityPlayerComponent.KEY.get(client.player);
             int x = context.guiWidth() - 10;
-            int y = context.guiHeight() - 10 - client.font.lineHeight;
+            int y = UnifiedSkillHud.getExtraContentBottomY(context.guiHeight(), client.font.lineHeight);
             var font = client.font;
             if (ability.cooldown > 0) {
                 double seconds = ability.cooldown / 20.0;
