@@ -274,7 +274,7 @@ public class NRModifiers {
             .setDefaultEnableChance(1000)
             .setAddedVersion("4.4");
 
-    /** 梦者修饰符：仅平民 10% 概率获得，睡觉任务权重提升 75%，睡觉有概率进入梦乡，醒来瞬间有概率坠入真实梦境 */
+    /** 梦者修饰符：仅平民 5% 概率获得，睡觉任务权重提升 75%，睡觉有概率进入梦乡，醒来瞬间有概率坠入真实梦境 */
     public static final SREModifier DREAMER = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("dreamer"),
             0x9E86FF,

@@ -63,7 +63,8 @@ public class CustomWinnerClass {
         boolean hasFurandoru = false;
         boolean hasThiefAlive = false;
         boolean hasPelicanAlive = false;
-        // 「不计入其它职业胜利结算」的职业（黑白、轮盘恶魔）不计入这条存活人数统计，
+        // 「不计入其它职业胜利结算」的职业（黑白、轮盘恶魔、对立双刃、领袖、南方大蟑螂，
+        // 以及配置了该标记的自定义职业）不计入这条存活人数统计，
         // 其它职业无需击杀它们即可完成只剩自己类结算。
         // int thiefCount = 0;
         int alivePlayerCount = 0;

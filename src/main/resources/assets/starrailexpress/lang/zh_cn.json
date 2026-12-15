@@ -2722,6 +2722,7 @@
   "message.sre.sticky_grenade.stuck": "你被粘性雷粘住了！",
   "message.sre.task_reward_received": "你完成了任务奖励条件，获得奖励物品！",
   "message.starrailexpress.effect_generator.saved": "药水效果发生器配置已保存",
+  "message.starrailexpress.ponderer.scene_creation_blocked": "Starrailexpress模组自动禁用了ponderer创建自己的场景，请在SRE配置中进行调整",
   "message.starrailexpress.emoji_helmet.selected": "已切换到Emoji %s",
   "message.starrailexpress.ticket_gate.bound": "已将入场券绑定到检票门",
   "message.starrailexpress.ticket_gate.invalid_ticket": "这张入场券没有有效绑定数据",

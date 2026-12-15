@@ -767,6 +767,16 @@ public class SREConfig implements ConfigData {
     @ConfigEntry.BoundedDiscrete(min = 1, max = 10)
     public int trafficParticleFrequencyDivisor = 1;
 
+    /** 是否阻止玩家通过 Ponderer 功能页或命令新建自己的思索场景。 */
+    @ConfigEntry.Category(value = "ponderer")
+    @Tooltip
+    public boolean blockPondererCreateScene = true;
+
+    /** 是否阻止 Ponderer 已创建场景对应的物品触发按 W 的物品思索。 */
+    @ConfigEntry.Category(value = "ponderer")
+    @Tooltip
+    public boolean blockPondererItemPonder = true;
+
     public static boolean isUltraPerfMode() {
         return SREClientConfig.instance().ultraPerfMode;
     }

@@ -406,7 +406,23 @@ public class RoleShopHandler {
                 }
             });
             shop.add(new ShopEntry(ModItems.AREA_BLACKOUT.getDefaultInstance(),
-                    SREConfig.instance().blackoutPrice, ShopEntry.Type.TOOL));
+                    SREConfig.instance().blackoutPrice, ShopEntry.Type.TOOL) {
+                @Override
+                public boolean onBuy(@NotNull Player player) {
+                    if (player.getCooldowns().isOnCooldown(ModItems.AREA_BLACKOUT)) {
+                        return false;
+                    }
+                    SREWorldBlackoutComponent blackout = SREWorldBlackoutComponent.KEY.get(player.level());
+                    if (blackout.isBlackoutActive()
+                            || !blackout.triggerBlackout(player.blockPosition(), 30, true,
+                                    SREWorldBlackoutComponent.getMaxDuration(player.level()))) {
+                        return false;
+                    }
+                    player.getCooldowns().addCooldown(ModItems.AREA_BLACKOUT,
+                            Math.max(2 * 60 * 20, GameConstants.getBlackoutCooldownGlobal()));
+                    return true;
+                }
+            });
             ShopContent.customEntries.put(ModRoles.SCATTERER.getIdentifier(), shop);
         }
         // 初始化其他角色商店

@@ -6,7 +6,8 @@
   "client": [
     "PonderEditorModuleMixin",
     "DynamicPonderPluginRoleMixin",
-    "SceneItemBindingsRoleMixin"
+    "SceneItemBindingsRoleMixin",
+    "PondererSceneCreationBlockMixin"
   ],
   "injectors": {
     "defaultRequire": 0

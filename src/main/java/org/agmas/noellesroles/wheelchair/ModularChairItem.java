@@ -27,13 +27,13 @@ public final class ModularChairItem extends Item {
         var chassis = catalog.chassis;
         if (chassis == null) return false;
         var modules = new HashMap<>(chassis.modules());
-        for (var part : Map.of("body", "seat", "axle", "rigid_bearing").entrySet()) {
+        for (var part : Map.of("body", "seat", "axle", "differential_bearing").entrySet()) {
             var slot = chassis.slots().get(part.getKey());
             var type = Noellesroles.id(part.getValue());
             if (slot == null || !slot.accepts(type, catalog.definitions.get(type))) return false;
             modules.put(part.getKey(), new ChairData.ModuleInstance(type, 0, false, List.of()));
         }
-        var axle=catalog.definitions.get(Noellesroles.id("rigid_bearing"));
+        var axle=catalog.definitions.get(Noellesroles.id("differential_bearing"));
         var wheel=Noellesroles.id("wheel");
         if (axle==null) return false;
         for (String side : List.of("left","right")) {

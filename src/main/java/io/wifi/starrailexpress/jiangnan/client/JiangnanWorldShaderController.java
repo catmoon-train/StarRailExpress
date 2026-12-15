@@ -94,7 +94,7 @@ public final class JiangnanWorldShaderController {
         }
         Minecraft mc = Minecraft.getInstance();
         if (!updateArea(mc)) {
-            return false;
+            return QingxiRedSun.render(null, 0);
         }
         ensureVanillaPost();
         handPass = 0.0f;
@@ -124,7 +124,11 @@ public final class JiangnanWorldShaderController {
 
     public void renderIrisComposite(Matrix4fc gbufferProjection, int depthTexId) {
         Minecraft mc = Minecraft.getInstance();
-        if (!updateArea(mc) || irisInkShader == null || depthTexId <= 0) {
+        if (!updateArea(mc)) {
+            QingxiRedSun.render(gbufferProjection, depthTexId);
+            return;
+        }
+        if (irisInkShader == null || depthTexId <= 0) {
             return;
         }
         stepFadeAndUniformState(mc);
@@ -197,6 +201,7 @@ public final class JiangnanWorldShaderController {
     }
 
     public void releaseIrisTargets() {
+        QingxiRedSun.release();
         if (irisReadFbo != 0) {
             GlStateManager._glDeleteFramebuffers(irisReadFbo);
             irisReadFbo = 0;
@@ -251,18 +256,19 @@ public final class JiangnanWorldShaderController {
     private boolean updateArea(Minecraft mc) {
         AreasWorldComponent areas = JiangnanRenderArea.activeAreas(mc.level, mc.gameRenderer.getMainCamera());
         AreasSettings settings = areas == null ? null : areas.areasSettings;
-        if (mc.player == null || settings == null
+        if (mc.player == null || QingxiRedSun.requested(mc) || settings == null
                 || settings.worldShaderPreset != AreasSettings.WorldShaderPreset.JIANGNAN_INK_SHANSHUI) {
             // 离开地图、切图或切维度时立即清状态，不能把上一张地图的淡出叠在画面上。
             fade = 0.0f;
             blackoutSmooth = 0.0f;
             return false;
         }
+        QingxiRedSun.release();
         currentStrength = Mth.clamp(settings.worldShaderStrength, 0.0f, 1.0f);
         return true;
     }
 
-    private static boolean hasCompetingEffect(Minecraft mc, @Nullable LocalPlayer player) {
+    static boolean hasCompetingEffect(Minecraft mc, @Nullable LocalPlayer player) {
         if (player == null) {
             return true;
         }

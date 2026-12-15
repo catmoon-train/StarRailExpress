@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** 注册职业场景时改用专属虚拟组件，取消与真实物品的绑定。 */
+/** 注册职业场景与被限制的场景时改用专属虚拟组件，取消与真实物品的绑定。 */
 @Mixin(value = DynamicPonderPlugin.class, remap = false)
 public class DynamicPonderPluginRoleMixin {
     private static final String REGISTER_SCENE =

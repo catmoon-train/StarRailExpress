@@ -38,7 +38,7 @@ public final class TrueDreamPolicy {
     public static final int STIMULUS_SEVERE_REDUCTION_TICKS = 3 * 20;
     public static final int FLAW_FOUND_REDUCTION_TICKS = 12 * 20;
 
-    public static final int DREAMER_MODIFIER_CHANCE = 1000;
+    public static final int DREAMER_MODIFIER_CHANCE = 500;
     public static final float SLUMBER_CHANCE = 0.60F;
     public static final float WAKE_INTO_DREAM_CHANCE = 0.75F;
 

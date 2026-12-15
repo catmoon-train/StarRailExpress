@@ -1,0 +1,23 @@
+{
+  "blend": {"func": "add", "srcrgb": "one", "dstrgb": "zero"},
+  "vertex": "starrailexpress:qingxi_red_sun",
+  "fragment": "starrailexpress:qingxi_red_sun",
+  "attributes": ["Position"],
+  "samplers": [
+    {"name": "DiffuseSampler"},
+    {"name": "DepthSampler"},
+    {"name": "HandDepthSampler"},
+    {"name": "WaterSampler"}
+  ],
+  "uniforms": [
+    {"name": "InverseProjection", "type": "matrix4x4", "count": 16, "values": [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},
+    {"name": "InverseView", "type": "matrix4x4", "count": 16, "values": [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},
+    {"name": "CameraPosition", "type": "float", "count": 3, "values": [0,0,0]},
+    {"name": "OutSize", "type": "float", "count": 2, "values": [1,1]},
+    {"name": "WaterOrigin", "type": "float", "count": 2, "values": [0, 0]},
+    {"name": "Sunset", "type": "float", "count": 1, "values": [0]},
+    {"name": "Daylight", "type": "float", "count": 1, "values": [1]},
+    {"name": "Time", "type": "float", "count": 1, "values": [0]},
+    {"name": "IrisPass", "type": "float", "count": 1, "values": [0]}
+  ]
+}

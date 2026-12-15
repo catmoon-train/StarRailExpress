@@ -354,6 +354,21 @@ ShopContent.customEntries.put(ModRoles.MY_ROLE_ID, myShopEntries);
 
 > 价格若要可配置：优先在 `NoellesRolesConfig` 加字段；`SREConfig`（`io.wifi`）里的价格字段只读不改。
 
+### 购买即使用类条目（关灯 / 监控失灵 / 疯狂模式）
+
+关灯、监控失灵、疯狂模式在商店里都是**购买即使用**：`onBuy` 必须直接触发效果并返回是否成功，**不要**用裸 `ShopEntry` 只把道具塞进背包（那样购买后还要右键，与物品介绍文案不符）。优先调用 `io/wifi/starrailexpress/game/ShopContent.java` 里的现成工厂：
+
+- `ShopContent.getBlackoutShopEntry()`：普通关灯，内含动态加价与 `SREPlayerShopComponent.useBlackout()`；需要不同价格/加价幅度的用 `getBlackoutShopEntry(basePrice, discount, maxDiscountCount)` 或 `getBlackoutShopEntry(priceModifier)` 重载。
+- `ShopContent.getPsychoShopEntry()`：疯狂模式，内含冷却校验与 `SREPlayerShopComponent.usePsychoMode()`。
+- 监控失灵：暂无工厂，手写条目时在 `onBuy` 中调用 `SREPlayerShopComponent.useMonitorBroken(player, durationTicks)`（duration 单位为 tick，见 `SREConfig.instance().monitorBrokenDuration * 20`），并把它的返回值作为 `onBuy` 返回值。
+
+范围关灯（`ModItems.AREA_BLACKOUT`）同样购买即生效，需在 `onBuy` 中先检查 `player.getCooldowns().isOnCooldown(ModItems.AREA_BLACKOUT)` 与 `SREWorldBlackoutComponent.KEY.get(player.level()).isBlackoutActive()`，再调用 `blackout.triggerBlackout(player.blockPosition(), radius, true, SREWorldBlackoutComponent.getMaxDuration(player.level()))`，成功后给对应冷却（建议取道具冷却与 `GameConstants.getBlackoutCooldownGlobal()` 的较大值）并返回 `true`，失败返回 `false`（不扣钱）。可参考 `NatureSpiritRole`、`NiaoshoushouRole` 与 `RoleShopHandler` 中散相客商店的写法。
+
+要点：
+- 效果触发、全局冷却、回放记录统一走 `SREPlayerShopComponent` / `SREWorldBlackoutComponent` 的 API，不在商店条目里复制状态逻辑。
+- 失败时返回 `false`，购买流程不会扣钱（见下节），不要先发货再判定。
+- 商店条目 `stack()` 里的物品只是显示图标/描述；如果文案写「购买后立即生效」，就必须在 `onBuy` 里触发效果，不能依赖玩家自行右键。
+
 ### 购买流程与校验（了解即可）
 
 购买 UI 在 `client/gui/screen/ingame/LimitedInventoryScreen.java` → 发 `StoreBuyPayload` → 服务端 `SREPlayerShopComponent.tryBuy(index)`：检查安全时间、`SHOP_BANNED`、条目冷却、动态价格、余额、`canDisplay/canBuy/isSafeTime`，最后 `onBuy` 并扣钱 + 记录回放。
