@@ -53,6 +53,21 @@ class TrainingDomainIntegrationTest {
         assertFalse(membership.contains("havingMeeting"));
     }
 
+    /**
+     * 对立双刃竞技场必须作为一个独立领域接入：占用一个未被其它领域使用的新等级，
+     * 在场内挂标记、离场清除，并且通用领域判定 {@code isInAnyDomain} 能认出它。
+     */
+    @Test void rivalBladesArenaUsesOwnDomainMarkLevel() throws Exception {
+        String arena = source("org/agmas/noellesroles/game/roles/neutral/rival_blades/RivalBladesArena.java");
+        assertTrue(arena.contains("DOMAIN_MARK_LEVEL = 6"));
+        assertTrue(arena.contains("player.addEffect(new MobEffectInstance(ModEffects.DOMAIN_MARK, -1, DOMAIN_MARK_LEVEL,"));
+        assertTrue(arena.contains("player.removeEffect(ModEffects.DOMAIN_MARK)"));
+        String effects = source("org/agmas/noellesroles/init/ModEffects.java");
+        String membership = effects.substring(effects.indexOf("public static boolean isInAnyDomain("),
+                effects.indexOf("public static boolean isInBackworldOrWraithDimension("));
+        assertTrue(membership.contains("RivalBladesArena.inDomain(uuid)"));
+    }
+
     @Test void trainingDoesNotReclaimDomainPositionOrReviveParticipants() throws Exception {
         String session = source("io/wifi/starrailexpress/training/TrainingSession.java");
         assertTrue(session.contains("owner.serverLevel() == level() && org.agmas.noellesroles.init.ModEffects.isInAnyDomain(owner)"));

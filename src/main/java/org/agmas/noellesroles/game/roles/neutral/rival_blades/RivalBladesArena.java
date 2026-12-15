@@ -12,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
@@ -20,6 +21,7 @@ import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.role_data.neutral.RivalBladesRoleData;
 import org.jetbrains.annotations.Nullable;
 
@@ -38,6 +40,14 @@ public final class RivalBladesArena {
     private static final int UPDATE = Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS;
     private static final TicketType<UUID> TICKET = TicketType.create("sre_rival_blades", Comparator.<UUID>naturalOrder());
     private static final Map<ServerLevel, RivalBladesArena> ACTIVE = new HashMap<>();
+    /**
+     * 对立双刃竞技场的领域标记等级：amplifier 6 = 游戏内 7 级。
+     *
+     * <p>规范（见 {@link ModEffects#DOMAIN_MARK}）：一个领域只占一个等级，同等级不指代多个领域。
+     * 0~5 已分别归愚者开会、咒术师角斗场、冒险家游记、吞月、水中镜、轮盘决斗所有，
+     * 竞技场按顺序取下一个未占用等级，禁止复用。
+     */
+    static final int DOMAIN_MARK_LEVEL = 6;
 
     private final ServerLevel level;
     private final BlockPos origin;
@@ -80,6 +90,48 @@ public final class RivalBladesArena {
                 && RivalBladesRole.isDueling(player);
     }
 
+    /**
+     * 通用领域判定（{@code ModEffects.isInAnyDomain}）用的服务端权威成员记录：
+     * 是参赛者、仍在对决且人在场地范围内。
+     */
+    public static boolean inDomain(UUID id) {
+        for (RivalBladesArena arena : ACTIVE.values()) {
+            if (!arena.entrants.containsKey(id)) continue;
+            ServerPlayer player = arena.level.getServer().getPlayerList().getPlayer(id);
+            if (player != null && player.serverLevel() == arena.level && RivalBladesRole.isDueling(player)
+                    && arena.bounds.contains(player.position())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 同步竞技场的领域标记：在场内挂上竞技场等级（amplifier {@link #DOMAIN_MARK_LEVEL}），
+     * 离场立刻清除。只处理竞技场自己那一级，其它领域的标记一律不碰。
+     */
+    private void syncDomainMark(ServerPlayer player, boolean inside) {
+        if (inside) {
+            if (ModEffects.getDomainMarkLevel(player) != DOMAIN_MARK_LEVEL) {
+                player.addEffect(new MobEffectInstance(ModEffects.DOMAIN_MARK, -1, DOMAIN_MARK_LEVEL,
+                        false, false, false));
+            }
+            return;
+        }
+        if (ModEffects.getDomainMarkLevel(player) == DOMAIN_MARK_LEVEL) {
+            player.removeEffect(ModEffects.DOMAIN_MARK);
+        }
+    }
+
+    /** 场地不存在时的兜底清理：只清竞技场等级，避免残留标记把玩家永久判成「在领域内」。 */
+    private static void clearStaleMarks(ServerLevel level) {
+        for (ServerPlayer player : level.players()) {
+            if (ModEffects.getDomainMarkLevel(player) == DOMAIN_MARK_LEVEL) {
+                player.removeEffect(ModEffects.DOMAIN_MARK);
+            }
+        }
+    }
+
     static void enterPair(ServerPlayer first, ServerPlayer second) {
         ServerLevel level = first.serverLevel();
         var game = SREGameWorldComponent.KEY.get(level);
@@ -105,7 +157,11 @@ public final class RivalBladesArena {
 
     private void enter(ServerPlayer player) {
         entrants.putIfAbsent(player.getUUID(), new ReturnPos(player.position(), player.getYRot(), player.getXRot()));
-        if (!bounds.contains(player.position())) teleportToSide(player);
+        if (!bounds.contains(player.position())) {
+            teleportToSide(player);
+        } else if (RivalBladesRole.isDueling(player)) {
+            syncDomainMark(player, true);
+        }
     }
 
     /** 亡命徒恢复完角色和地图快照后，确保既有决斗仍在原场地。 */
@@ -139,9 +195,13 @@ public final class RivalBladesArena {
         Vec3 spawn = Vec3.atBottomCenterOf(origin.offset(RivalBladesArenaLayout.spawnX(side),
                 RivalBladesArenaLayout.SPAWN_Y, RivalBladesArenaLayout.SPAWN_Z));
         teleport(player, spawn, side == 1 ? 90 : -90, 0);
+        // 送入场内即挂上竞技场领域标记，与传送同一 tick，不留「在场内但无标记」的空窗。
+        syncDomainMark(player, true);
     }
 
     private void returnToRoom(ServerPlayer player) {
+        // 离开竞技场领域：立刻清除竞技场那一级的领域标记。
+        syncDomainMark(player, false);
         if (GameUtils.getPlayerRoomSpawnPos(player) != null) {
             resetMovement(player);
             GameUtils.teleportBackToRoom(player);
@@ -166,7 +226,11 @@ public final class RivalBladesArena {
 
     private static void tick(ServerLevel level) {
         RivalBladesArena arena = ACTIVE.get(level);
-        if (arena == null) return;
+        if (arena == null) {
+            // 场地已关闭：兜底清理竞技场等级的领域标记（跨维度、掉线重连等没走到即时清理的路径）。
+            if (level.getGameTime() % 20 == 0) clearStaleMarks(level);
+            return;
+        }
         var game = SREGameWorldComponent.KEY.get(level);
         if (!game.isRunning()) {
             closeRound(level);
@@ -174,18 +238,30 @@ public final class RivalBladesArena {
         }
         boolean hasDuel = false;
         for (ServerPlayer player : level.players()) {
-            if (!arena.entrants.containsKey(player.getUUID())) continue;
+            if (!arena.entrants.containsKey(player.getUUID())) {
+                arena.syncDomainMark(player, false);
+                continue;
+            }
             if (!RivalBladesRole.isDueling(player)) {
+                arena.syncDomainMark(player, false);
                 if (!player.isSpectator() && arena.bounds.contains(player.position())) arena.returnToRoom(player);
                 continue;
             }
             var data = RoleData.getNullable(RivalBladesRoleData.class, player);
-            if (data == null) continue;
+            if (data == null) {
+                arena.syncDomainMark(player, false);
+                continue;
+            }
             if (data.refugee.pending()) {
+                // 亡命徒挂起期间玩家不在场内，领域标记按实际所在位置同步。
+                arena.syncDomainMark(player, arena.bounds.contains(player.position()));
                 hasDuel = true;
             } else if (GameUtils.isPlayerAliveAndSurvival(player)) {
                 hasDuel = true;
                 if (!arena.bounds.contains(player.position())) arena.teleportToSide(player);
+                arena.syncDomainMark(player, arena.bounds.contains(player.position()));
+            } else {
+                arena.syncDomainMark(player, false);
             }
         }
         if (!hasDuel) arena.close();
@@ -199,6 +275,11 @@ public final class RivalBladesArena {
     private void close() {
         RivalBladesArenaViewer.onArenaClosed(level);
         ACTIVE.remove(level);
+        // 场地已不存在：所有参赛者（含不在场内、跨维度的）立刻清掉竞技场领域标记。
+        for (UUID id : entrants.keySet()) {
+            ServerPlayer entrant = level.getServer().getPlayerList().getPlayer(id);
+            if (entrant != null) syncDomainMark(entrant, false);
+        }
         for (ServerPlayer player : level.players()) {
             if (bounds.contains(player.position()) && entrants.containsKey(player.getUUID())) returnToRoom(player);
         }
