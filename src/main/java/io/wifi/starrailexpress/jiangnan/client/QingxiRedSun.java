@@ -8,6 +8,7 @@ import io.wifi.starrailexpress.compat.IrisHelper;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.fabricmc.loader.api.FabricLoader;
@@ -22,6 +23,7 @@ final class QingxiRedSun {
     private static final Logger LOG = LoggerFactory.getLogger("QingxiRedSun");
     private static final QingxiRedSunComposite PASS = new QingxiRedSunComposite();
     private static ShaderInstance shader; // Minecraft owns the program and closes it on reload.
+    private static final boolean EARLY_WORLD_PASS = FabricLoader.getInstance().isModLoaded("livinghorizons");
     private static boolean failed;
     private static String active;
 
@@ -30,6 +32,11 @@ final class QingxiRedSun {
     static void register() {
         // The standalone mod already injects into both passes. Leave it sole ownership.
         if (FabricLoader.getInstance().isModLoaded("qingxi_red_sun")) return;
+        // Living Horizons 在 LevelRenderer 返回后处理世界光照，随后主目标的深度可能已被清空。
+        // 提前在世界绘制结束时合成一次；Iris 光影仍使用独立的无手部深度。
+        if (EARLY_WORLD_PASS) {
+            WorldRenderEvents.END.register(context -> render(null, 0));
+        }
         CoreShaderRegistrationCallback.EVENT.register(ctx -> ctx.register(
                 SRE.id("qingxi_red_sun"), DefaultVertexFormat.POSITION,
                 loaded -> {
@@ -61,6 +68,10 @@ final class QingxiRedSun {
                         || player.hasEffect(ModEffects.MONOKUMA_INK_FILTER)
                         || player.hasEffect(ModEffects.TIME_STOP_FILTER)
                         || TrueDreamClient.getDreamShaderWeight() > 0.01f);
+    }
+
+    static boolean renderVanillaPost() {
+        return !EARLY_WORLD_PASS && render(null, 0);
     }
 
     static boolean render(Matrix4fc irisProjection, int noHandDepth) {

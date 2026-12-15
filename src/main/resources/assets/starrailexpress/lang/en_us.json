@@ -4473,6 +4473,7 @@
   "sre.map_helper.settings.forcedModifiers.@tooltip": "Guaranteed in the pool with no count limit, assigned to as many players as possible.",
   "gui.starrailexpress.role_screen.search": "Search player names...",
   "sre.map_helper.settings.skyboxType.JIANGNAN_SHANSHUI": "Jiangnan Ink Shanshui",
+  "sre.map_helper.settings.skyboxType.QINGXI_RED_SUN": "Qingxi Red Sun",
   "sre.map_helper.settings.worldShaderPreset": "World visual shader preset",
   "sre.map_helper.settings.worldShaderPreset.@tooltip": "Map-bound stylized world post shader (works in both Vanilla and Iris).",
   "sre.map_helper.settings.worldShaderPreset.NONE": "None",

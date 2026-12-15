@@ -4470,6 +4470,7 @@
   "sre.map_helper.settings.forcedModifiers.@tooltip": "保證進入選擇池且不限制數量，盡可能多地分配給玩家。",
   "gui.starrailexpress.role_screen.search": "搜索玩家名…",
   "sre.map_helper.settings.skyboxType.JIANGNAN_SHANSHUI": "江南水墨丹青",
+  "sre.map_helper.settings.skyboxType.QINGXI_RED_SUN": "青溪紅日",
   "sre.map_helper.settings.worldShaderPreset": "世界特殊視覺濾鏡",
   "sre.map_helper.settings.worldShaderPreset.@tooltip": "綁定到當前地圖的世界級水墨/風格化螢幕著色器（原版與 Iris 光影通用）。",
   "sre.map_helper.settings.worldShaderPreset.NONE": "無",

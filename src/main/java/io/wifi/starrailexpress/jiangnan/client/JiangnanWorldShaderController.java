@@ -94,7 +94,7 @@ public final class JiangnanWorldShaderController {
         }
         Minecraft mc = Minecraft.getInstance();
         if (!updateArea(mc)) {
-            return QingxiRedSun.render(null, 0);
+            return QingxiRedSun.renderVanillaPost();
         }
         ensureVanillaPost();
         handPass = 0.0f;
