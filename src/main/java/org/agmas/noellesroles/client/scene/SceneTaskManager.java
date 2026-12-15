@@ -295,9 +295,25 @@ public final class SceneTaskManager {
 
     public static void reportTransportDeliver(ServerPlayer player) {
         State s = stateOf(player, Type.TRANSPORT);
-        if (s != null && s.carrying) {
+        if (s == null) {
+            return;
+        }
+        // 手上确实拿着运输物品就算送达：状态里的 carrying 可能因为回溯 / 重连 / 状态重建丢失，
+        // 只认标记会出现「物品被收走但任务没完成」的死局（再取货又被 already_has 挡住）。
+        if (s.carrying || carriesTransportPackage(player)) {
             complete(player, Type.TRANSPORT);
         }
+    }
+
+    /** 背包里是否还有运输物品。 */
+    private static boolean carriesTransportPackage(ServerPlayer player) {
+        net.minecraft.world.entity.player.Inventory inv = player.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            if (inv.getItem(i).is(org.agmas.noellesroles.init.ModItems.TRANSPORT_PACKAGE)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static void reportBushPruned(ServerPlayer player) {
