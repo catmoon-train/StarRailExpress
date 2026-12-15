@@ -73,6 +73,7 @@ import pro.fazeclan.river.stupid_express.modifier.refugee.cca.RefugeeComponent;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -208,6 +209,13 @@ public class RivalBladesRole extends CustomWinnerRole {
             case NEUTRAL -> RivalBladesRules.isIndependentNeutralVictory(winStatus, customWinnerId);
             case NONE -> false;
         };
+    }
+
+    @Override
+    public boolean canBeXiaonao(Player victim, Player killer, ResourceLocation deathReason) {
+        var data = RoleData.getNullable(RivalBladesRoleData.class, victim);
+        return data == null || data.phase != RivalBladesRoleData.Phase.WON_DECIDED
+                || data.chosenFaction != RivalBladesRoleData.ChosenFaction.CIVILIAN;
     }
 
     public static boolean isRivalBlade(@Nullable Player player) {
@@ -368,7 +376,17 @@ public class RivalBladesRole extends CustomWinnerRole {
         OnGameEnd.EVENT.register((level, game) -> cleanupAfterGame(level));
 
         // 免疫外部强制致死、非对立双刃玩家的伤害，以及坠落列车扣盾回房复活（宿敌未死前）
+        net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((actor, world, hand, target, hit) -> {
+            if (actor instanceof ServerPlayer sp && target instanceof ServerPlayer other && sp != other
+                    && GameUtils.isPlayerAliveAndSurvival(other)) {
+                breakStealth(sp);
+            }
+            return net.minecraft.world.InteractionResult.PASS;
+        });
         GameplayExtensionEvents.ALLOW_KILL_ENTRY.register((victim, body, killer, reason, forced) -> {
+            if (killer instanceof ServerPlayer attacker && attacker != victim) {
+                breakStealth(attacker);
+            }
             if (!(victim instanceof ServerPlayer sp) || !isDueling(sp)) {
                 return true;
             }
@@ -379,11 +397,17 @@ public class RivalBladesRole extends CustomWinnerRole {
             if (killer != null && !(killer instanceof Player kp && isRivalBlade(kp))) {
                 return false;
             }
-            if ((forced || GameUtils.isForcedDeathInProgress()) && !RivalBladeCombat.isAuthorizedRivalKill()) {
-                return false;
+            if (forced || GameUtils.isForcedDeathInProgress()) {
+                // 已结算的致死命中只放行一次，枪击也不能再扣一轮虚拟血量。
+                RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, sp);
+                if (data == null || data.pendingKill == null
+                        || !data.pendingKill.equals(new RivalBladesRoleData.PendingKill(
+                                killer == null ? null : killer.getUUID(), reason))) {
+                    return false;
+                }
+                data.pendingKill = null;
+                return true;
             }
-            // 枪械（左轮 / 德林加 / 通用枪击）不直接致死，改为按虚拟血量 + 护盾结算。
-            // 原版枪击走的是普通 killPlayer，会绕过护盾与虚拟血量，表现为「打不死 / 打不掉血」。
             if (RivalBladeCombat.isGunDeathReason(reason)) {
                 ServerPlayer shooter = killer instanceof ServerPlayer sk ? sk : null;
                 return !RivalBladeCombat.handleGunHit(sp, shooter, reason);
@@ -427,6 +451,19 @@ public class RivalBladesRole extends CustomWinnerRole {
         // 宿敌死亡（含环境/他杀/自杀）后立即结算胜者（难民亡命徒压制期间除外）
         OnPlayerDeathWithKiller.EVENT.register((victim, killer, deathReason) -> {
             if (victim instanceof ServerPlayer sp) {
+                if (killer instanceof ServerPlayer attacker && isRivalBlade(sp)) {
+                    var game = SREGameWorldComponent.KEY.get(sp.level());
+                    var role = game.getAllegianceRole(sp);
+                    var source = game.getAllegianceRole(attacker);
+                    var data = RoleData.getNullable(RivalBladesRoleData.class, sp);
+                    // 特殊中立不走普通平民误杀分支，仅补发未由 GameMode 触发的事件。
+                    if (role != null && !role.isInnocent() && source != null && source.isInnocent()
+                            && data != null && data.phase == RivalBladesRoleData.Phase.WON_DECIDED
+                            && data.chosenFaction == RivalBladesRoleData.ChosenFaction.CIVILIAN) {
+                        io.wifi.starrailexpress.event.OnTeammateKilledTeammate.EVENT.invoker()
+                                .playerKilled(sp, attacker, true, deathReason);
+                    }
+                }
                 handlePossibleRivalDeath(sp, killer instanceof ServerPlayer sk ? sk : null);
             }
         });
@@ -957,6 +994,24 @@ public class RivalBladesRole extends CustomWinnerRole {
         return active || d.refugee.pending();
     }
 
+    private static void breakStealth(ServerPlayer player) {
+        if (!isRivalBlade(player)) return;
+        var data = RoleData.getNullable(RivalBladesRoleData.class, player);
+        if (data == null || !data.isNeutralWinner()) return;
+        stopStealth(player, data);
+        data.stealthReadyAt = player.level().getGameTime() + 60 * 20;
+        data.sync();
+    }
+
+    private static void stopStealth(ServerPlayer player, RivalBladesRoleData data) {
+        var effect = player.getEffect(MobEffects.INVISIBILITY);
+        if (data.crouchTicks >= 20 && effect != null && effect.getAmplifier() == 0
+                && !effect.isInfiniteDuration() && effect.getDuration() <= 3) {
+            player.removeEffect(MobEffects.INVISIBILITY);
+        }
+        data.crouchTicks = 0;
+    }
+
     public static void tick(ServerPlayer player, RivalBladesRoleData data) {
         ServerLevel level = player.serverLevel();
         long gameTime = level.getGameTime();
@@ -978,6 +1033,13 @@ public class RivalBladesRole extends CustomWinnerRole {
 
         // 自带无碰撞：由职业常驻维持，重连 / 效果被清除后自动补回
         ensureNoCollide(player);
+        if (data.isNeutralWinner()) {
+            if (!player.isShiftKeyDown() || gameTime < data.stealthReadyAt || player.hasEffect(ModEffects.SKILL_BANED)) {
+                stopStealth(player, data);
+            } else if (++data.crouchTicks >= 20) {
+                player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 3, 0, false, false, false));
+            }
+        }
 
         if (data.phase == RivalBladesRoleData.Phase.DUELING) {
             tickDueling(player, data, level, game, gameTime);
@@ -1427,6 +1489,9 @@ public class RivalBladesRole extends CustomWinnerRole {
         }
 
         data.chosenFaction = chosen;
+        if (chosen == RivalBladesRoleData.ChosenFaction.NEUTRAL) {
+            SREArmorPlayerComponent.KEY.get(player).addArmor();
+        }
         data.phase = RivalBladesRoleData.Phase.WON_DECIDED;
         if (chosen == RivalBladesRoleData.ChosenFaction.KILLER) {
             SREPlayerShopComponent.KEY.get(player).setBalance(RivalBladesRules.KILLER_INITIAL_COINS);
@@ -1447,6 +1512,15 @@ public class RivalBladesRole extends CustomWinnerRole {
         player.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 1.0F, 1.0F);
         data.sync();
         syncAll(player.serverLevel());
+
+        Component faction = Component.translatable("screen.noellesroles.rival_blades.faction_"
+                + chosen.name().toLowerCase(Locale.ROOT));
+        Component banner = Component.translatable("message.noellesroles.rival_blades.faction_broadcast",
+                player.getDisplayName(), faction).withStyle(ChatFormatting.GOLD);
+        for (ServerPlayer viewer : player.serverLevel().players()) {
+            BroadcastCommand.BroadcastMessage(viewer, banner, 100);
+            viewer.sendSystemMessage(banner);
+        }
     }
 
     /** 白板长刀真正击杀玩家后，写入 30 秒原版物品冷却，并同步到客户端。 */

@@ -75,8 +75,6 @@ public final class RivalBladeCombat {
     /** 格挡窗口内再次按下可续接的宽限（tick），让连续格挡不再出现空档。 */
     public static final int PARRY_REPRESS_GRACE_TICKS = 6;
 
-    private static final ThreadLocal<Boolean> AUTHORIZED_RIVAL_KILL = ThreadLocal.withInitial(() -> Boolean.FALSE);
-
     private static final class ActiveLunge {
         final ServerLevel level;
         final UUID attackerId;
@@ -95,17 +93,24 @@ public final class RivalBladeCombat {
 
     private static final Map<UUID, ActiveLunge> ACTIVE_LUNGES = new HashMap<>();
 
-    public static boolean isAuthorizedRivalKill() {
-        return Boolean.TRUE.equals(AUTHORIZED_RIVAL_KILL.get());
-    }
-
     public static void killRivalAuthorized(
             ServerPlayer victim, @Nullable ServerPlayer attacker, ResourceLocation deathReason) {
-        AUTHORIZED_RIVAL_KILL.set(Boolean.TRUE);
+        RivalBladesRoleData data = RoleData.getNullable(RivalBladesRoleData.class, victim);
+        if (data == null || data.pendingKill != null) {
+            return;
+        }
+        // 普攻处理网络包时，GameDeath 的 server.execute 会排队，不能用调用栈内的临时标记。
+        var pending = new RivalBladesRoleData.PendingKill(attacker == null ? null : attacker.getUUID(), deathReason);
+        data.pendingKill = pending;
         try {
             GameUtils.forceKillPlayer(victim, true, attacker, deathReason);
         } finally {
-            AUTHORIZED_RIVAL_KILL.set(Boolean.FALSE);
+            // 同一队列中排在击杀之后；若被其他监听器提前否决，只回收这一次未使用的授权。
+            victim.serverLevel().getServer().execute(() -> {
+                if (data.pendingKill == pending) {
+                    data.pendingKill = null;
+                }
+            });
         }
     }
 

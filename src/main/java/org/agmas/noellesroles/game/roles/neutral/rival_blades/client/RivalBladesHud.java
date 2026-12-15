@@ -74,9 +74,15 @@ public final class RivalBladesHud {
 
             if (data.phase == RivalBladesRoleData.Phase.DUELING) {
                 renderDuelSidebar(context, client, data);
-            } else if (data.phase == RivalBladesRoleData.Phase.WON_PENDING_FACTION) {
+            } else if (data.phase == RivalBladesRoleData.Phase.WON_PENDING_FACTION || data.isNeutralWinner()) {
                 var font = client.font;
                 Component prompt = Component.translatable("hud.noellesroles.rival_blades.pending_faction");
+                if (data.isNeutralWinner()) {
+                    long left = data.stealthReadyAt - client.player.level().getGameTime();
+                    prompt = left > 0 ? Component.translatable("hud.noellesroles.rival_blades.stealth_cd", (left + 19) / 20)
+                            : Component.translatable(client.player.isInvisible() && client.player.isShiftKeyDown()
+                                    ? "hud.noellesroles.rival_blades.hidden" : "hud.noellesroles.rival_blades.ready");
+                }
                 int x = 12;
                 int y = context.guiHeight() - font.lineHeight - 12;
                 context.fill(x - 4, y - 3, x + font.width(prompt) + 4, y + font.lineHeight + 2, 0x80101218);
