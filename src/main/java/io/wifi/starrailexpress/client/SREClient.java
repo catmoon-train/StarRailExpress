@@ -1348,6 +1348,8 @@ public class SREClient implements ClientModInitializer {
         });
         // Run map rules inside the project's frame lifecycle so text remains visible
         // while a Letter is held.
+        // 雪/沙尘的 2D 飘带层：用几何体补足天气的体积感（参数见客户端配置 weather 分类）
+        io.wifi.starrailexpress.client.render.weather.TrainWeatherRibbonRenderer.register();
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width,
                 height) -> net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register(
                         (renderedScreen, graphics, mouseX, mouseY,
