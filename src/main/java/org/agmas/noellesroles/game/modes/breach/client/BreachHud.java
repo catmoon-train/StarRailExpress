@@ -26,7 +26,8 @@ final class BreachHud {
         while (!feed.isEmpty() && ticks >= feed.getLast().expires) feed.removeLast();
     }
     static void kill(CompoundTag tag, boolean self) {
-        String name = Component.translatable("item.noellesroles." + Arsenal.values()[tag.getInt("gun")].model().itemId).getString();
+        int weapon = tag.getInt("gun");
+        String name = Component.translatable("item.noellesroles." + (weapon < 0 ? "breach_blade" : Arsenal.values()[weapon].model().itemId)).getString();
         String text = tag.getString("killer") + "  / " + name + (tag.getBoolean("head") ? " * " : " / ") + tag.getString("target");
         feed.addFirst(new Entry(text, self ? MINT : -1, ticks+85));
         if (feed.size() > 4) feed.removeLast();
@@ -59,7 +60,8 @@ final class BreachHud {
         g.drawCenteredString(f, ""+state.getInt("us"), x-49, 9, MINT);
         g.drawCenteredString(f, ""+state.getInt("them"), x+49, 9, RED);
         g.drawCenteredString(f, sec/60 + ":" + (sec%60 < 10 ? "0" : "") + sec%60,x,7,color);
-        g.drawCenteredString(f, "R"+state.getInt("round")+"  "+tr(attack ? "attack" : "defend")+"  "+tr("phase."+phase().ordinal()), x,19,-1);
+        String round = state.getBoolean("overtime") ? tr("overtime") : "R"+state.getInt("round")+" / "+state.getInt("target");
+        g.drawCenteredString(f,round+"  "+tr(attack ? "attack" : "defend")+"  "+tr("phase."+phase().ordinal()), x,19,-1);
         if (phase() == Phase.END) {
             boolean won = state.getBoolean("won");
             g.fill(x-73,35,x+73,54,DARK);
@@ -81,7 +83,7 @@ final class BreachHud {
         g.drawString(f,"$ "+state.getInt("cash"),10,h-22,GOLD);
         g.fill(w-98,h-43,w-5,h-11,DARK);
         if (state.getInt("gun") >= 0) {
-            g.drawString(f,state.getInt("ammo")+" / "+state.getInt("reserve")+"   [R]",w-92,h-38,state.getInt("ammo") < 4 ? RED : -1);
+            g.drawString(f,state.getInt("ammo")+" / "+state.getInt("reserve")+"   ["+key(6)+"]",w-92,h-38,state.getInt("ammo") < 4 ? RED : -1);
             int gap = 2 + kick + (state.getBoolean("moving") ? 6 : 0);
             for (int i : new int[]{-1,1}) {
                 g.fill(x+i*gap,y,x+i*(gap+4),y+1,MINT);
@@ -127,9 +129,11 @@ final class BreachHud {
             g.drawCenteredString(f,tr("kill."+Math.min(5,streak)),x,cy+13,MINT);
         }
         String hint = "";
-        if (phase() == Phase.BUY) hint = "[B] " + tr("shop");
-        else if (state.getBoolean("carrier")) hint = state.getInt("site") > 0 ? tr("plant") : tr("carry");
-        else if (armed && !attack && state.getBoolean("near")) hint = tr("disarm");
+        if (phase() == Phase.BUY) hint = "["+key(3)+"] " + tr("shop") + (state.getBoolean("carrier") ? "  /  "+tr("has_core") : "");
+        else if (state.getBoolean("carrier")) hint = state.getInt("site") > 0
+                ? Component.translatable("breach.plant", key(5)).getString() : Component.translatable("breach.carry",key(4)).getString();
+        else if (phase() == Phase.LIVE && attack && state.contains("x")) hint = tr("pickup_core");
+        else if (armed && !attack && state.getBoolean("near")) hint = Component.translatable("breach.disarm",key(5)).getString();
         if (state.getInt("reload") > 0) hint = tr("reload") + " " + (state.getInt("reload")+19)/20;
         if (phase() != Phase.END) g.drawCenteredString(f,hint,x,y+18,GOLD);
         if (state.getInt("progress") > 0) {

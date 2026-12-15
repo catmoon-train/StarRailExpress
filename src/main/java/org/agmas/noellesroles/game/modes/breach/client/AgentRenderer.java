@@ -81,11 +81,24 @@ final class AgentRenderer extends RenderLayer<AbstractClientPlayer, PlayerModel<
         private Joint joint;
         Suit(Agent agent) {
             accent = agent.color;
+            // 哑光外壳与自发光条分色，远看也能区分同定位角色。
+            int shell = switch (agent) {
+                case JETSTREAM -> 0xff29637a;
+                case ECHO -> 0xff384b87;
+                case FROST -> 0xff9bbad1;
+                case BLOOM -> 0xff39786e;
+                case VOLT -> 0xff925321;
+                case MIRAGE -> 0xff523e74;
+                case ANCHOR -> 0xff873f35;
+                case PULSE -> 0xff414372;
+                case LATTICE -> 0xff803e65;
+                case VORTEX -> 0xff683c88;
+            };
             joint = Joint.HEAD;
             box(INK, 0,-4,0, 9.2f,9.2f,9.2f);
-            box(STEEL, 0,-7.4f,0, 9.5f,2.8f,9.5f);
+            box(shell, 0,-7.4f,0, 9.5f,2.8f,9.5f);
             box(0xff081725, 0,-4.6f,-4.6f, 9.35f,3.4f,.8f);
-            box(accent, 0,-4.6f,-5, 7.7f,.85f,.45f);
+            visor(agent);
             box(STEEL, 0,-1.6f,-4.8f, 4.1f,2.5f,1);
             box(TEAM, 0,-1.6f,-5.35f, 2,.5f,.25f);
             for (int s : new int[]{-1, 1}) {
@@ -94,25 +107,90 @@ final class AgentRenderer extends RenderLayer<AbstractClientPlayer, PlayerModel<
             }
             joint = Joint.BODY;
             box(INK,0,6,0, 8.7f,12.7f,4.8f);
-            box(STEEL,0,3,-2.4f, 8.9f,5.5f,1);
+            box(shell,0,3,-2.4f, 8.9f,5.5f,1);
             box(TEAM,0,2.2f,-3, 5,.7f,.4f);
-            box(accent,0,4.2f,-3, 1.6f,1.6f,.5f);
+            fin(INK,0,4.2f,-3, 2,2,.4f,.7854f);
+            fin(accent,0,4.2f,-3.25f, 1.2f,1.2f,.28f,.7854f);
+            for (int i=0;i<3;i++) box(STEEL,0,6.4f+i,-2.48f, 6-i,.65f,.45f);
             box(STEEL,0,10,0, 9.1f,1.5f,5.5f);
             box(SILVER,0,10,-2.9f, 2,1.7f,.5f);
             box(TEAM,0,3,2.65f, 6,1,.6f);
             for (int s : new int[]{-1, 1}) {
+                joint = Joint.BODY;
+                fin(STEEL,s*3.42f,.96f,-2.97f, 1.35f,3,.55f,-s*.48f);
+                box(shell,s*3,10.45f,-2.84f, 2.2f,2.6f,.82f);
+                box(INK,s*3,10,-3.32f, 1.85f,.45f,.25f);
                 joint = s > 0 ? Joint.LEFT_ARM : Joint.RIGHT_ARM;
                 box(INK,s,4,0, 4.8f,12.6f,4.8f);
-                box(STEEL,s,-.4f,0, 5.2f,4.1f,5.2f);
+                box(shell,s,-.4f,0, 5.2f,4.1f,5.2f);
                 box(TEAM,s,1,0, 5.3f,.8f,5.3f);
-                box(accent,s,6.8f,0, 5,1.4f,5);
+                box(STEEL,s,5,0, 4.95f,3.35f,5);
+                box(accent,s,6.8f,0, 5,.74f,5.1f);
+                box(shell,s,8.5f,-2.4f, 3.35f,1.8f,.55f);
                 joint = s > 0 ? Joint.LEFT_LEG : Joint.RIGHT_LEG;
                 box(INK,0,6,0, 4.4f,12.4f,4.7f);
                 box(STEEL,0,6,-2.4f, 3.7f,3,.7f);
+                box(shell,0,6,-2.84f, 2.9f,2,.4f);
+                box(STEEL,s*2.24f,2,0, .58f,3.5f,3.25f);
                 box(accent,0,9.5f,0, 4.55f,.7f,5);
                 box(STEEL,0,11,0, 4.55f,2.4f,5.2f);
             }
             signature(agent);
+        }
+        // 头像与场内共用面甲，保留下颌的队色识别灯。
+        private void visor(Agent agent) {
+            switch (agent) {
+                case ECHO -> {
+                    box(STEEL,-1.75f,-4.55f,-5.1f, 3.6f,3,.6f);
+                    box(accent,-1.75f,-4.55f,-5.5f, 2.55f,2.2f,.42f);
+                    box(INK,-1.75f,-4.55f,-5.78f, 1.22f,1.1f,.25f);
+                    for (int i=0;i<3;i++) box(accent,1.1f+i,-4.55f,-5.12f, .55f,2.1f-i*.55f,.45f);
+                }
+                case MIRAGE -> {
+                    box(accent,0,-4.44f,-5.13f, 6.9f,.4f,.42f);
+                    fin(SILVER,0,-5.45f,-5.32f, 1.56f,1.56f,.5f,.7854f);
+                    fin(accent,0,-5.45f,-5.64f, 1,1,.22f,.7854f);
+                }
+                case PULSE -> {
+                    int[] wave = {1,2,4,2,1,3,5,2,1};
+                    for (int i=0;i<wave.length;i++) box(accent,(i-4)*.88f,-4.6f,-5.16f, .58f,wave[i]*.5f,.4f);
+                }
+                case VORTEX -> {
+                    for (int i=0;i<8;i++) {
+                        float a = i*.7854f;
+                        fin(accent,1.5f*(float)Math.sin(a),-4.6f-1.5f*(float)Math.cos(a),-5.2f, 1.25f,.51f,.42f,a);
+                    }
+                    box(SILVER,0,-4.6f,-5.32f, .85f,.85f,.5f);
+                }
+                default -> {
+                    for (int s : new int[]{-1,1}) switch (agent) {
+                        case JETSTREAM -> {
+                            fin(accent,2*s,-4.6f,-5.2f, 3.95f,.84f,.45f,-s*.32f);
+                            fin(SILVER,3.4f*s,-4.97f,-5.47f, .68f,1.38f,.28f,-s*.32f);
+                        }
+                        case FROST -> {
+                            fin(accent,2*s,-4.7f,-5.13f, 3.6f,1.66f,.42f,-s*.14f);
+                            fin(SILVER,1.75f*s,-4.7f,-5.44f, .55f,2.16f,.28f,s*.38f);
+                        }
+                        case BLOOM -> {
+                            box(accent,2*s,-4.45f,-5.16f, 2.5f,1.95f,.4f);
+                            box(INK,2*s,-4.04f,-5.46f, 1.23f,1.24f,.28f);
+                        }
+                        case VOLT -> {
+                            fin(accent,2.56f*s,-4.95f,-5.18f, 2.82f,.95f,.4f,-s*.4f);
+                            fin(accent,1.14f*s,-4.1f,-5.23f, 1.5f,.84f,.43f,-s*.92f);
+                        }
+                        case ANCHOR -> {
+                            box(accent,2*s,-4.64f,-5.15f, 3.37f,.7f,.4f);
+                            for (int i=0;i<3;i++) box(INK,s*(1.7f+i),-4.64f,-5.44f, .3f,1.7f,.28f);
+                        }
+                        case LATTICE -> {
+                            fin(accent,2*s,-4.5f,-5.16f, 3.22f,.57f,.41f,s*.61f);
+                            fin(accent,2*s,-4.5f,-5.21f, 3.22f,.57f,.45f,-s*.61f);
+                        }
+                    }
+                }
+            }
         }
         private void signature(Agent agent) {
             for (int s : new int[]{-1,1}) {
@@ -120,6 +198,9 @@ final class AgentRenderer extends RenderLayer<AbstractClientPlayer, PlayerModel<
                 switch (agent) {
                     case JETSTREAM -> {
                         fin(accent,s*4,-8,2, 1,5,2,-.55f*s);
+                        fin(SILVER,s*4.85f,-5,1, .72f,1.5f,8,-.23f*s);
+                        joint = s>0?Joint.LEFT_ARM:Joint.RIGHT_ARM;
+                        for (int i=0;i<2;i++) fin(accent,s,3.95f+i*1.28f,-2.62f, 3,.53f,.36f,-s*.35f);
                         joint = Joint.BODY;
                         fin(SILVER,s*5,3,3.6f, 1.6f,10,1.6f,.56f*s);
                         fin(accent,s*5,5,3.5f, .8f,8,1.8f,.56f*s);
@@ -129,14 +210,22 @@ final class AgentRenderer extends RenderLayer<AbstractClientPlayer, PlayerModel<
                         box(accent,s*5.9f,-4,0, .5f,2.8f,2.8f);
                         box(INK,s*5,-8,1, .6f,s>0?7:4,.6f);
                         box(accent,s*5,s>0?-11.5f:-10,1, 1,1,1);
+                        joint = Joint.BODY;
+                        box(STEEL,s*2.4f,5,3.14f, 3,8,1.4f);
+                        for (int i=0;i<3;i++) box(accent,s*2.4f,5+i*1.2f,3.96f, 2.36f-i*.58f,.55f,.38f);
                     }
                     case FROST -> {
                         fin(SILVER,s*2,-9,0, 2,4,6,.28f*s);
+                        fin(accent,s*2.1f,-9.24f,-3.08f, .65f,3.34f,.42f,.28f*s);
+                        joint = s>0?Joint.LEFT_ARM:Joint.RIGHT_ARM;
+                        fin(SILVER,s*2.9f,-1,0, 1.55f,5.2f,5.48f,.33f*s);
                         joint = Joint.BODY;
                         for (int i=0;i<3;i++) fin(i==1?SILVER:accent,s*(3+i),2+i,3.5f, 1.2f,8-i,1.5f,.35f*s);
                     }
                     case BLOOM -> {
                         fin(accent,s*2,-9,1, 2,4,2,.85f*s);
+                        fin(SILVER,s*3.82f,-7.95f,-3, 1.48f,3.6f,2.15f,1.05f*s);
+                        box(accent,s*3.91f,-2,-5.18f, .9f,.92f,.45f);
                         joint = Joint.BODY;
                         box(SILVER,s*3,6,3.5f, 2,8,2);
                         box(accent,s*3,6,4.5f, 1.5f,5,1);
@@ -145,31 +234,40 @@ final class AgentRenderer extends RenderLayer<AbstractClientPlayer, PlayerModel<
                     }
                     case VOLT -> {
                         for (int i=0;i<3;i++) fin(i==1?SILVER:accent,s,-9-i*.4f,3-i*2, 1,3,1.5f,s*.28f);
+                        joint = Joint.BODY;
+                        fin(accent,s*2.88f,5.3f,-3, .58f,4.15f,.4f,.42f*s);
+                        fin(SILVER,s*2.65f,8,-2.83f, .72f,2.58f,.4f,-.6f*s);
                         joint = s>0?Joint.LEFT_LEG:Joint.RIGHT_LEG;
                         fin(accent,s*2,8,2, 1,6,1.2f,s*.3f);
                     }
                     case MIRAGE -> {
                         box(0xff392950,s*4.5f,-4,1, 1.45f,10,8);
                         box(accent,s*2,-7,-5, 3.8f,.5f,.6f);
+                        fin(0xff674683,s*3.5f,-1.62f,-5.2f, 2.6f,3.67f,.5f,s*.44f);
+                        fin(accent,s*4.24f,-1.55f,-5.58f, .42f,3.35f,.32f,s*.44f);
                         joint = Joint.BODY;
                         fin(0xff453659,s*2.6f,10,3.6f, 4.6f,18,1,-s*.11f);
                         fin(accent,s*4.5f,10,4, .6f,17,.6f,-s*.11f);
                     }
                     case ANCHOR -> {
                         box(SILVER,s*3,-7.4f,0, 1.4f,3.6f,10);
+                        box(STEEL,s*3.38f,-1.94f,-5.09f, 2,2.83f,1.2f);
+                        for (int i=0;i<2;i++) box(INK,s*3.38f,-2.5f+i,-5.78f, 1.52f,.48f,.32f);
                         joint = s>0?Joint.LEFT_ARM:Joint.RIGHT_ARM;
                         box(STEEL,s*1.4f,0,0, 6,6,6);
                         box(accent,s*4.5f,0,0, .6f,5,5);
                         box(TEAM,s*1.4f,0,-3, 4,1,.6f);
                     }
                     case PULSE -> {
-                        box(accent,s*2,-4.5f,-5.3f, .7f,3,.6f);
+                        for (int i=0;i<3;i++) box(i==1?accent:STEEL,s*(4.96f+i*.51f),-4.74f,0, .6f,5-i,3.8f-i);
                         joint = Joint.BODY;
                         for (int i=0;i<4;i++) box(i%2==0?accent:SILVER,s*3,2+i*2,3.5f, 3,1,2);
                     }
                     case LATTICE -> {
                         box(STEEL,s*2.8f,-7,0, 6,1,12);
                         box(accent,s*2.8f,-7.6f,0, 5.6f,.4f,10);
+                        box(SILVER,s*5.19f,-4.64f,-3.2f, .32f,4.28f,.32f);
+                        fin(accent,s*5.19f,-2.28f,-3.2f, 1.21f,1.21f,.68f,.7854f);
                         joint = Joint.BODY;
                         fin(accent,s*1.8f,6,3.5f, 1,11,1,-s*.45f);
                         fin(SILVER,s*1.8f,6,3.6f, 1,11,1,s*.45f);
@@ -183,6 +281,9 @@ final class AgentRenderer extends RenderLayer<AbstractClientPlayer, PlayerModel<
                         }
                         joint = Joint.HEAD;
                         fin(accent,s*2,-8.5f,-4.8f,1,3,1,-s*.7f);
+                        fin(SILVER,s*3.25f,-6.56f,-5.07f, 3.16f,.58f,.5f,s*.37f);
+                        joint = s>0?Joint.LEFT_ARM:Joint.RIGHT_ARM;
+                        for (int i=0;i<2;i++) fin(accent,s,3.14f+i*1.53f,0, 5.16f,.45f,5.25f,s*.16f);
                     }
                 }
             }

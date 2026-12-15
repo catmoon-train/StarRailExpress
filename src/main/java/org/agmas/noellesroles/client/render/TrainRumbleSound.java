@@ -16,12 +16,14 @@
 package org.agmas.noellesroles.client.render;
 
 import io.wifi.starrailexpress.api.AreasSettings;
+import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.client.util.MyBackgroundAmbientLoop;
 import io.wifi.starrailexpress.index.TMMSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.sounds.SoundSource;
+import org.agmas.noellesroles.init.events.BreachMapHooks;
 
 /** 列车行驶时的轰鸣声：复用「列车音效 / 户外音效」，附近没有列车时淡出停止。 */
 public final class TrainRumbleSound {
@@ -33,7 +35,7 @@ public final class TrainRumbleSound {
     public static void update(boolean shouldPlay) {
         Minecraft client = Minecraft.getInstance();
         SoundManager manager = client.getSoundManager();
-        if (client.player == null || manager == null) {
+        if (client.player == null || manager == null || BreachMapHooks.usesIndependentArena(SREClient.gameComponent)) {
             stop();
             return;
         }

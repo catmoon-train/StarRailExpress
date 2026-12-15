@@ -87,6 +87,13 @@ public final class BreachMap {
         return slots;
     }
 
+    /** 在大厅中线前方选一个已验证可落脚的空位，而非直接放在首个出生槽。 */
+    public Vec3 coreSpawn() {
+        Vec3 nearGate = attackers.getFirst().add(0, 0, -4);
+        return attackers.stream().min(java.util.Comparator.comparingDouble(p -> p.distanceToSqr(nearGate)))
+                .orElseThrow();
+    }
+
     public Vec3 spawn(boolean attack, int slot) {
         List<Vec3> slots = attack ? attackers : defenders;
         return slots.get(Math.floorMod(slot, slots.size()));

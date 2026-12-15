@@ -30,6 +30,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import org.agmas.noellesroles.init.NRSounds;
+import org.agmas.noellesroles.init.events.BreachMapHooks;
 
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -123,6 +124,7 @@ public class OutsideSoundManager {
     public static boolean shouldPlaySound(Minecraft client) {
         return SREClient.gameComponent != null
                 && SREClient.isGameRunning()
+                && !BreachMapHooks.usesIndependentArena(SREClient.gameComponent)
                 && SREClient.areaComponent != null
                 && SREClient.areaComponent.areasSettings != null
                 && SREClient.areaComponent.areasSettings.haveOutsideSound

@@ -103,5 +103,35 @@
     "sounds": [
       "breach:reload"
     ]
+  },
+  "plant_work": {
+    "sounds": [
+      "breach:plant_work"
+    ]
+  },
+  "defuse_work": {
+    "sounds": [
+      "breach:defuse_work"
+    ]
+  },
+  "purchase": {
+    "sounds": [
+      "breach:purchase"
+    ]
+  },
+  "refund": {
+    "sounds": [
+      "breach:refund"
+    ]
+  },
+  "swipe": {
+    "sounds": [
+      "breach:swipe"
+    ]
+  },
+  "heavy_swipe": {
+    "sounds": [
+      "breach:heavy_swipe"
+    ]
   }
 }

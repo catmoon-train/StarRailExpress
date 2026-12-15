@@ -30,6 +30,10 @@ final class BuyScreen extends Screen {
     }
     @Override public boolean mouseClicked(double x, double y, int button) {
         int id = pick(x, y);
+        if (button == 1 && (id == 20 || id == 21)) {
+            send(Action.SELL_ARMOR, id);
+            return true;
+        }
         if (id < 0 || button != 0) return false;
         if (id > 22) send(Action.BUY_SKILL, id - 22);
         else if (id < 22) send(Action.BUY, id);
@@ -63,8 +67,13 @@ final class BuyScreen extends Screen {
         }
         for (int i = 0; i < 2; i++) {
             int x = 7 + 238*i;
-            tile(g, x, 168, 236, 20, hover == 20+i, state.getInt("armor") == 25*(i+1));
-            g.drawCenteredString(font, Component.translatable("breach.armor", 25*(i+1), i == 0 ? 400 : 1000), x+118, 174, GOLD);
+            int cost = org.agmas.noellesroles.game.modes.breach.ArmorTrade.price(20+i);
+            int price = cost - state.getInt("armorPaid");
+            boolean owned = price == 0, blocked = state.getInt("oldArmor") >= 25*(i+1);
+            tile(g, x, 168, 236, 20, hover == 20+i, owned);
+            Component label = owned ? Component.translatable("breach.sell", 25*(i+1), cost)
+                    : Component.translatable("breach.armor", 25*(i+1), price < 0 ? "+"+(-price) : price);
+            g.drawCenteredString(font, label, x+118, 174, owned ? MINT : blocked || cash < price ? 0xff81909d : GOLD);
         }
         var kit = Agent.values()[agent].skills;
         int[] charges = state.getIntArray("charges");

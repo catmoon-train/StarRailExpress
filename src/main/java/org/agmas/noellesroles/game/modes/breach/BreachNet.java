@@ -14,8 +14,12 @@ import static org.agmas.noellesroles.game.modes.breach.SkillStock.Skill.*;
 
 public final class BreachNet {
     public static final int MAX_HP = 100;
-    public enum Action { FIRE, RELOAD, AIM, INTERACT, BUY, SELECT, SKILL, DROP, LOCK, BUY_SKILL }
-    public enum Phase { BUY, LIVE, ARMED, END, DRAFT }
+    public enum Action { FIRE, RELOAD, AIM, INTERACT, BUY, SELECT, SKILL, DROP, LOCK, BUY_SKILL, SELL_ARMOR, SWING, DROP_GEAR, CHANNEL }
+    public enum Phase { BUY, LIVE, ARMED, END, DRAFT, WAVE }
+    public static final int WAVE_TICKS = 60, CORE_RADIUS = 40;
+    public static double waveRadius(int remaining) {
+        return CORE_RADIUS * Math.clamp(1.0 - (double)remaining/WAVE_TICKS, 0, 1);
+    }
     public enum Role {
         ENTRY, FOLLOW, INTEL, SENTINEL, SMOKE;
         public final String key = "breach.role." + name().toLowerCase(java.util.Locale.ROOT);
