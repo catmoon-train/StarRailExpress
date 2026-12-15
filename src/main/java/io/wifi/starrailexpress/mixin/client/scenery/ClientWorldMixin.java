@@ -21,6 +21,7 @@ import io.wifi.starrailexpress.cca.SREGameTimeComponent;
 import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.client.render.weather.WeatherBlend;
 import io.wifi.starrailexpress.index.SREBlocks;
+import io.wifi.starrailexpress.jiangnan.JiangnanBlocks;
 import io.wifi.starrailexpress.index.SREDisplayBlocks;
 import io.wifi.starrailexpress.index.TMMBlocks;
 import io.wifi.starrailexpress.index.TMMParticles;
@@ -125,6 +126,8 @@ public abstract class ClientWorldMixin extends Level {
         // 太空空气默认不渲染，只有手持它时才画出屏障粒子
         MARKER_PARTICLE_ITEMS.add(SREBlocks.SPACE_AIR.asItem());
         MARKER_PARTICLE_ITEMS.add(SREBlocks.NPC_SPAWN_BLOCK.asItem());
+        // 航线方块默认不渲染，只有手持它时才画出屏障粒子
+        MARKER_PARTICLE_ITEMS.add(JiangnanBlocks.BOAT_ROUTE.asItem());
     }
 
     /** 室内/室外过渡系数每 tick 推进一次，粒子率与飘带层都读同一个值。 */

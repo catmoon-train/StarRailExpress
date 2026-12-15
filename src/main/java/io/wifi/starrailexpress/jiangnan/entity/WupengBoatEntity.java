@@ -35,6 +35,10 @@ public class WupengBoatEntity extends Entity {
     private int currentWaypoint = 0;
     private int dockPauseTicks = 0;
     private float oarPhase = 0.0f;
+    /** 是否沿航线来回行驶（true：到两端原路折返；false：闭合环线绕圈）。 */
+    private boolean pingPong = false;
+    /** 往返模式下的行驶方向（+1 朝航线末尾，-1 朝航线起点）。 */
+    private int travelDirection = 1;
 
     public WupengBoatEntity(EntityType<?> entityType, Level level) {
         super(entityType, level);
@@ -53,6 +57,17 @@ public class WupengBoatEntity extends Entity {
         this.routePoints.addAll(points);
         this.dockPoints.addAll(docks);
         this.currentWaypoint = points.isEmpty() ? 0 : Math.floorMod(startIndex, points.size());
+        this.travelDirection = 1;
+    }
+
+    /** 设置是否沿航线来回行驶（默认 false，即沿闭合环线一直绕圈）。 */
+    public void setPingPong(boolean pingPong) {
+        this.pingPong = pingPong;
+    }
+
+    /** 是否沿航线来回行驶。 */
+    public boolean isPingPong() {
+        return pingPong;
     }
 
     public float getOarPhase() {
@@ -129,7 +144,7 @@ public class WupengBoatEntity extends Entity {
 
         if (distSq < 0.16) {
             boolean shouldDock = currentWaypoint < dockPoints.size() && dockPoints.get(currentWaypoint);
-            currentWaypoint = (currentWaypoint + 1) % routePoints.size();
+            advanceWaypoint();
             if (shouldDock) {
                 dockPauseTicks = DOCK_PAUSE_TICKS;
                 entityData.set(DATA_DOCKED, true);
@@ -152,6 +167,25 @@ public class WupengBoatEntity extends Entity {
 
         oarPhase = (oarPhase + 0.14f) % (Mth.TWO_PI);
         entityData.set(DATA_OAR_PHASE, oarPhase);
+    }
+
+    /** 前移到下一个航点；往返模式下走到端点会自动掉头。 */
+    private void advanceWaypoint() {
+        int size = routePoints.size();
+        if (size <= 1) {
+            currentWaypoint = 0;
+            return;
+        }
+        if (!pingPong) {
+            currentWaypoint = (currentWaypoint + 1) % size;
+            return;
+        }
+        int next = currentWaypoint + travelDirection;
+        if (next < 0 || next >= size) {
+            travelDirection = -travelDirection;
+            next = currentWaypoint + travelDirection;
+        }
+        currentWaypoint = Mth.clamp(next, 0, size - 1);
     }
 
     private void carryDeckWalkers(double mx, double mz) {
@@ -180,6 +214,8 @@ public class WupengBoatEntity extends Entity {
             currentWaypoint = Math.floorMod(currentWaypoint, routePoints.size());
         }
         dockPauseTicks = tag.getInt("DockPause");
+        pingPong = tag.getBoolean("PingPong");
+        travelDirection = tag.getInt("TravelDirection") < 0 ? -1 : 1;
     }
 
     @Override
@@ -197,5 +233,7 @@ public class WupengBoatEntity extends Entity {
         tag.put("Route", list);
         tag.putInt("WaypointIndex", currentWaypoint);
         tag.putInt("DockPause", dockPauseTicks);
+        tag.putBoolean("PingPong", pingPong);
+        tag.putInt("TravelDirection", travelDirection);
     }
 }

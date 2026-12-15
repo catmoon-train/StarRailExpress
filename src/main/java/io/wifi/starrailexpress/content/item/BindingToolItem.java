@@ -31,6 +31,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import io.wifi.starrailexpress.jiangnan.block.BoatRouteBlockEntity;
+import java.util.UUID;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 public class BindingToolItem extends Item {
@@ -42,6 +44,9 @@ public class BindingToolItem extends Item {
     private BlockPos lastLaserCenterPos = null;
     /** 列车出发点/终点绑定时上一次选中的端点。 */
     private BlockPos lastTrainEndpointPos = null;
+    /** 每个玩家正在绑定的航线起点（按玩家隔离，避免多人同时绑定互相干扰）。 */
+    private static final java.util.Map<UUID, BlockPos> BOAT_ROUTE_ANCHORS = new java.util.HashMap<>();
+
 
     public BindingToolItem(Properties settings) {
         super(settings);
@@ -307,6 +312,82 @@ public class BindingToolItem extends Item {
         return InteractionResult.SUCCESS;
     }
 
+    /**
+     * 乌篷船航线绑定。
+     *
+     * <p>
+     * 蹲下右键第一个航线方块设为起点；之后普通右键其它航线方块依次串出航点；
+     * 再次蹲下右键某个航线方块即为终点（同时也是最后一个航点）。
+     * 整条航线写进起点方块的方块实体，且以<b>相对起点的偏移</b>保存，
+     * 因此地图从复制模板区偏移到粘贴区、或换地图包原点后航线依然对齐。
+     * 蹲下右键起点自身可以取消正在进行的绑定。
+     * </p>
+     */
+    private InteractionResult handleBoatRouteBind(BlockPos pos,
+            io.wifi.starrailexpress.jiangnan.block.BoatRouteBlockEntity clicked, Player player) {
+        UUID playerId = player.getUUID();
+        BlockPos pending = BOAT_ROUTE_ANCHORS.get(playerId);
+        Level level = player.level();
+
+        if (player.isShiftKeyDown()) {
+            if (pending == null) {
+                clicked.beginRoute();
+                BOAT_ROUTE_ANCHORS.put(playerId, pos.immutable());
+                player.displayClientMessage(Component
+                        .translatable("message.item.starrailexpress.binding_tool.boat_route_started")
+                        .withStyle(ChatFormatting.AQUA), true);
+                return InteractionResult.SUCCESS;
+            }
+            if (pending.equals(pos)) {
+                clicked.clearRoute();
+                BOAT_ROUTE_ANCHORS.remove(playerId);
+                player.displayClientMessage(Component
+                        .translatable("message.item.starrailexpress.binding_tool.boat_route_cancelled")
+                        .withStyle(ChatFormatting.YELLOW), true);
+                return InteractionResult.SUCCESS;
+            }
+            if (!(level.getBlockEntity(pending) instanceof BoatRouteBlockEntity anchor)) {
+                BOAT_ROUTE_ANCHORS.remove(playerId);
+                player.displayClientMessage(Component
+                        .translatable("message.item.starrailexpress.binding_tool.boat_route_anchor_missing")
+                        .withStyle(ChatFormatting.RED), true);
+                return InteractionResult.SUCCESS;
+            }
+            anchor.appendRoutePoint(pos);
+            anchor.finishRoute();
+            BOAT_ROUTE_ANCHORS.remove(playerId);
+            player.displayClientMessage(Component
+                    .translatable("message.item.starrailexpress.binding_tool.boat_route_finished",
+                            anchor.getPath().size())
+                    .withStyle(ChatFormatting.GREEN), true);
+            return InteractionResult.SUCCESS;
+        }
+
+        if (pending == null) {
+            player.displayClientMessage(Component
+                    .translatable("message.item.starrailexpress.binding_tool.boat_route_need_start")
+                    .withStyle(ChatFormatting.RED), true);
+            return InteractionResult.SUCCESS;
+        }
+        if (!(level.getBlockEntity(pending) instanceof BoatRouteBlockEntity anchor)) {
+            BOAT_ROUTE_ANCHORS.remove(playerId);
+            player.displayClientMessage(Component
+                    .translatable("message.item.starrailexpress.binding_tool.boat_route_anchor_missing")
+                    .withStyle(ChatFormatting.RED), true);
+            return InteractionResult.SUCCESS;
+        }
+        if (!anchor.appendRoutePoint(pos)) {
+            player.displayClientMessage(Component
+                    .translatable("message.item.starrailexpress.binding_tool.boat_route_duplicate")
+                    .withStyle(ChatFormatting.YELLOW), true);
+            return InteractionResult.SUCCESS;
+        }
+        player.displayClientMessage(Component
+                .translatable("message.item.starrailexpress.binding_tool.boat_route_point_added",
+                        anchor.getPath().size())
+                .withStyle(ChatFormatting.AQUA), true);
+        return InteractionResult.SUCCESS;
+    }
     public static BlockPos CalcRelativePosition(BlockPos from, BlockPos to) {
         var x1 = from.getX();
         var x2 = to.getX();
@@ -362,6 +443,11 @@ public class BindingToolItem extends Item {
         }
         if (clicked instanceof org.agmas.noellesroles.content.block_entity.scene.TrainDestinationBlockEntity) {
             return handleTrainBind(world, pos, player, false);
+        }
+
+        // 乌篷船航线绑定：蹲下右键起点 → 依次右键串航点 → 再次蹲下右键收尾
+        if (clicked instanceof io.wifi.starrailexpress.jiangnan.block.BoatRouteBlockEntity route) {
+            return handleBoatRouteBind(pos, route, player);
         }
 
         if (!player.isCreative()) {

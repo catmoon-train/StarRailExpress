@@ -107,6 +107,7 @@ public class EntityClearUtils {
                 entity instanceof Minecart ||
                 entity instanceof SREMinecart ||
                 entity instanceof Boat ||
+                entity instanceof io.wifi.starrailexpress.jiangnan.entity.WupengBoatEntity ||
                 entity instanceof MummyEntity ||
                 entity instanceof GrenadeEntity ||
                 entity instanceof SmokeGrenadeEntity ||
