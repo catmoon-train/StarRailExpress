@@ -12,6 +12,7 @@ public final class JiangnanClient {
 
     public static void initialize() {
         JiangnanWorldShaderController.registerCoreShaders();
+        QingxiRedSun.register();
         JiangnanLandscapeRenderer.register();
 
         BlockEntityRenderers.register(JiangnanBlocks.ARCH_BE, JiangnanArchBlockEntityRenderer::new);
