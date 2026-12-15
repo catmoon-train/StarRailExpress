@@ -112,6 +112,15 @@ public final class DirectorOpeningManager {
                     true);
             return false;
         }
+        // 统一时刻「一局一次」：本局已经播过开幕（例如导演中途被重新赋予职业、openingUsed 被重置）时不再重开，
+        // 否则 MomentManager.trigger 会失败而进度永远停在 0，开幕既不倒计时也不会超时结算。
+        if (!MomentManager.canTrigger(level, MomentType.DIRECTOR_OPENING)) {
+            director.displayClientMessage(
+                    Component.translatable("message.noellesroles.director.opening_already_used")
+                            .withStyle(ChatFormatting.RED),
+                    true);
+            return false;
+        }
         if (SESSIONS.containsKey(level)) {
             return false;
         }
@@ -185,7 +194,7 @@ public final class DirectorOpeningManager {
             applyLeaderSpeedToActor(target, actorData, session);
         }
 
-        // 触发统一时刻
+        // 触发统一时刻（上面已按「一局一次」预检，此处必定成功）
         MomentManager.trigger(level, MomentType.DIRECTOR_OPENING);
 
         // 回放记录：导演开幕时刻触发
