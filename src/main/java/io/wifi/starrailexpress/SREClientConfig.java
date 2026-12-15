@@ -170,6 +170,9 @@ public class SREClientConfig implements ConfigData {
     @ConfigEntry.Gui.Tooltip
     public boolean cinematicFeel = true; // Phase 1 全局电影感表现增强（落地缓冲/顿帧/暗角/绝杀推镜）
 
+    @Category("style")
+    @ConfigEntry.Gui.Tooltip
+    public boolean enableMapSkybox = true; // 启用地图天空盒效果；关闭后即使地图配置了特殊天空盒也只画原版天空
 
     // ==================== 天气：雪 / 沙尘 ====================
     @Category("weather")
@@ -196,6 +199,10 @@ public class SREClientConfig implements ConfigData {
     @ConfigEntry.Gui.Tooltip
     @ConfigEntry.BoundedDiscrete(min = 1, max = 100)
     public int weatherBlendTicks = 20; // 室内/室外强度的过渡时长（tick）
+
+    @Category("weather")
+    @ConfigEntry.Gui.Tooltip
+    public boolean enableMapWeather = true; // 启用地图天气效果（雪花/沙尘暴粒子与飘带幕布）
 
     @Category("weather")
     @ConfigEntry.Gui.Tooltip

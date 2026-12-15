@@ -246,6 +246,10 @@ public abstract class ClientWorldMixin extends Level {
         if (settings == null) {
             return false;
         }
+        // 客户端总开关：关闭后不再生成雪花/沙尘暴粒子（同时也会清空两者的生成预算）
+        if (!SREClientConfig.instance().enableMapWeather) {
+            return false;
+        }
         return snow
                 ? SREClient.getTrainComponent().isSnowing() && settings.snowEnabled
                 : SREClient.getTrainComponent().isSandEnabled() && settings.sandEnabled;

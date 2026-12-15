@@ -11,6 +11,7 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
 
+import io.wifi.starrailexpress.SREClientConfig;
 import io.wifi.starrailexpress.api.AreasSettings;
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
@@ -211,7 +212,9 @@ public final class SkyboxRenderer {
         AreasSettings settings = areas.areasSettings;
         // 即使此帧没有可用天空盒，也维护既有开局滞回状态。
         boolean started = isGameStarted();
-        if (settings == null || !settings.skyboxEnabled || settings.skyboxType == null) {
+        // 客户端总开关：关闭后即使地图配置了特殊天空盒，也只画原版天空。
+        if (!SREClientConfig.instance().enableMapSkybox || settings == null || !settings.skyboxEnabled
+                || settings.skyboxType == null) {
             return null;
         }
         SkyboxType type = settings.skyboxType;

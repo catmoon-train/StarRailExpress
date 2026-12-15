@@ -137,7 +137,8 @@ public final class TrainWeatherRibbonRenderer {
 
     private static void render(WorldRenderContext context) {
         SREClientConfig config = SREClientConfig.instance();
-        if (!config.weatherRibbons) {
+        // 客户端总开关关闭时，雪/沙尘的移动幕布整体不画
+        if (!config.enableMapWeather || !config.weatherRibbons) {
             return;
         }
         ClientLevel level = context.world();
