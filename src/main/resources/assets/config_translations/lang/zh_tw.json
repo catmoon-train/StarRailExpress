@@ -95,6 +95,8 @@
   "text.autoconfig.starrailexpress-client.option.enableSecurityCameraHUD": "啟用安全監視器的HUD",
   "text.autoconfig.starrailexpress-client.option.disableStaminaBarSmoothing": "禁用耐力條平滑動畫",
   "text.autoconfig.starrailexpress-client.option.disableScreenShake": "禁用螢幕抖動",
+  "text.autoconfig.starrailexpress-client.option.preventMotionSickness": "防止暈3D",
+  "text.autoconfig.starrailexpress-client.option.preventMotionSickness.@Tooltip": "開啟後所有純裝飾性的螢幕晃動與鏡頭抖動都完全消失：轉頭慣性側傾、落地緩衝、車廂與風力顛簸、受擊震屏、恐懼與夢境傾斜、旁觀橫移側傾、鏡子迴廊與飛船墜毀抖動等。不影響視角操作、瞄準與玩法判定。",
   "text.autoconfig.starrailexpress-client.option.disableWaypoints": "禁用記錄點",
   "text.autoconfig.starrailexpress-client.option.creativeNoFog": "創造無霧",
   "text.autoconfig.starrailexpress-client.option.enableMovingScenes": "啟用地圖移動場景",

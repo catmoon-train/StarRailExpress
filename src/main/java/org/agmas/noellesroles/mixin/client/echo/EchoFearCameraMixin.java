@@ -22,6 +22,8 @@ public abstract class EchoFearCameraMixin {
                                  boolean inverseView, float partialTick, CallbackInfo ci) {
         var client = Minecraft.getInstance();
         if (focusedEntity != client.player || client.level == null) return;
+        // 「禁用屏幕抖动」/「防止晕 3D」：恐惧压力导致的镜头晃动直接取消。
+        if (io.wifi.starrailexpress.SREClientConfig.screenShakeDisabled()) return;
         float pressure = EchoAtmosphereClient.cameraPressure();
         if (pressure <= 0F) return;
         // setup 每帧重建位置，因此不保存偏移，也不会多帧/多杀手无限叠加。

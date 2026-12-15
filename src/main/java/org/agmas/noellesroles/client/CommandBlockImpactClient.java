@@ -55,7 +55,7 @@ public final class CommandBlockImpactClient {
      * @return 要叠加到相机上的偏移；没有震动时返回 {@link CameraJitter#NONE}
      */
     public static CameraJitter computeCamera(float tickDelta) {
-        if (tremorTicks <= 0 || SREClientConfig.instance().disableScreenShake) {
+        if (tremorTicks <= 0 || SREClientConfig.screenShakeDisabled()) {
             return CameraJitter.NONE;
         }
         float t = tremorDuration - tremorTicks + tickDelta;

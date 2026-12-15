@@ -54,6 +54,13 @@ public abstract class MirrorReunionCameraMixin {
         if (intensity <= 0.001f && Math.abs(fallY) < 0.001f) {
             return;
         }
+        // 「禁用屏幕抖动」/「防止晕 3D」：只保留场景驱动的缓慢下沉，抖动与位移偏移全部取消。
+        if (io.wifi.starrailexpress.SREClientConfig.screenShakeDisabled()) {
+            if (Math.abs(fallY) > 0.001f) {
+                setPosition(getPosition().add(0.0D, fallY, 0.0D));
+            }
+            return;
+        }
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) {
             return;

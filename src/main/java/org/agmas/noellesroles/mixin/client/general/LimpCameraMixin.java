@@ -50,6 +50,10 @@ public abstract class LimpCameraMixin {
         if (thirdPerson || !(focusedEntity instanceof LocalPlayer player)) {
             return;
         }
+        // 「禁用屏幕抖动」/「防止晕 3D」：跛行带来的镜头起伏一并取消。
+        if (io.wifi.starrailexpress.SREClientConfig.screenShakeDisabled()) {
+            return;
+        }
         int amplifier = LimpEffect.amplifierOf(player);
         if (amplifier < 0 || !player.onGround() || player.getVehicle() != null) {
             return;

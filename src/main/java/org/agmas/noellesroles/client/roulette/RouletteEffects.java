@@ -139,7 +139,7 @@ public final class RouletteEffects {
     public static float shake(float partialTick) {
         var mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || mc.getCameraEntity() != mc.player
-                || SREClientConfig.instance().disableScreenShake || AdvancedCameraDirector.shouldOverride()
+                || SREClientConfig.screenShakeDisabled() || AdvancedCameraDirector.shouldOverride()
                 || AdvancedCameraDirector.isPresentationActive() || org.agmas.noellesroles.client.PriestHeavenClient.isOverheadCamera()
                 || io.wifi.starrailexpress.client.SecurityCameraClientState.isInSecurityMode()) return 0;
         var state = shakeTable == null ? null : RouletteClient.get(shakeTable);

@@ -70,7 +70,7 @@ public final class RefugeeDesperadoClientFx {
     }
 
     public static CameraJitter computeCamera(float tickDelta) {
-        if (tremorTicks <= 0 || SREClientConfig.instance().disableScreenShake) {
+        if (tremorTicks <= 0 || SREClientConfig.screenShakeDisabled()) {
             return CameraJitter.NONE;
         }
         float t = tremorDuration - tremorTicks + tickDelta;

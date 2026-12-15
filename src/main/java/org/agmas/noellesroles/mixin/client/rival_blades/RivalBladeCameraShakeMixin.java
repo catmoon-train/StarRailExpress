@@ -19,6 +19,10 @@ public class RivalBladeCameraShakeMixin {
     @Inject(method = "setup", at = @At("RETURN"))
     private void rivalBlades$applyCombatShake(BlockGetter area, Entity focusedEntity,
             boolean thirdPerson, boolean inverseView, float tickDelta, CallbackInfo ci) {
+        // 「禁用屏幕抖动」/「防止晕 3D」：拼刀与斩击震屏整体取消。
+        if (io.wifi.starrailexpress.SREClientConfig.screenShakeDisabled()) {
+            return;
+        }
         float amp = RivalBladesClientState.currentShakeAmplitude();
         if (amp <= 0.001F) {
             return;

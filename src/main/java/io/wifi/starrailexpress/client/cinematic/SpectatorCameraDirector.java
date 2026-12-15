@@ -167,7 +167,10 @@ public final class SpectatorCameraDirector {
             double rightX = Math.cos(yawRad);
             double rightZ = Math.sin(yawRad);
             double lateralSpeed = vel.x * rightX + vel.z * rightZ;
-            float targetRoll = Mth.clamp((float) (-lateralSpeed * 2.4), -1.5f, 1.5f);
+            // 「禁用屏幕抖动」/「防止晕 3D」：旁观模式的横移侧倾一并取消。
+            float targetRoll = SREClientConfig.screenShakeDisabled()
+                    ? 0.0f
+                    : Mth.clamp((float) (-lateralSpeed * 2.4), -1.5f, 1.5f);
             float rollFactor = 1.0f - (float) Math.exp(-12.0f * dt);
             strafeRoll += (targetRoll - strafeRoll) * rollFactor;
             if (Math.abs(strafeRoll) > 0.01f) {

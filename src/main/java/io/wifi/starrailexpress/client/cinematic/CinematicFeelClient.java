@@ -176,8 +176,8 @@ public final class CinematicFeelClient {
     }
 
     public static boolean isCameraMotionAllowed() {
-        SREClientConfig cfg = SREClientConfig.instance();
-        return isEnabled() && (cfg == null || !cfg.disableScreenShake) && !isSuppressedByDirector();
+        // 「禁用屏幕抖动」或「防止晕 3D」开启时，侧倾 / 落地下沉 / FOV 脉冲一律不做。
+        return isEnabled() && !SREClientConfig.screenShakeDisabled() && !isSuppressedByDirector();
     }
 
     public static boolean isSuppressedByDirector() {
@@ -564,6 +564,10 @@ public final class CinematicFeelClient {
     }
 
     public static void applyHandTransform(PoseStack poseStack, InteractionHand hand, float partialTick) {
+        // 「禁用屏幕抖动」/「防止晕 3D」：手部滞后偏移与落地压手一并取消。
+        if (SREClientConfig.screenShakeDisabled()) {
+            return;
+        }
         long now = System.currentTimeMillis();
         float swayX = Mth.lerp(partialTick, prevHandSwayX, handSwayX);
         float swayY = Mth.lerp(partialTick, prevHandSwayY, handSwayY);

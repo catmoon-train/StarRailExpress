@@ -98,6 +98,10 @@ public final class PlaneCrashClientEffects {
         if (tremorTicks <= 0 && warningTicks <= 0) {
             return CameraJitter.NONE;
         }
+        // 「禁用屏幕抖动」/「防止晕 3D」：抖动与世界倾斜一并归零。
+        if (SREClientConfig.screenShakeDisabled()) {
+            return CameraJitter.NONE;
+        }
         boolean warningOnly = tremorTicks <= 0;
         float intensity = warningOnly ? warningIntensity(tickDelta) : intensity(tickDelta);
         float yawJitter = 0.0F;
@@ -105,17 +109,15 @@ public final class PlaneCrashClientEffects {
         double ox = 0.0D;
         double oy = 0.0D;
         double oz = 0.0D;
-        if (!SREClientConfig.instance().disableScreenShake) {
-            float t = warningOnly
-                    ? warningDuration - warningTicks + tickDelta
-                    : tremorDuration - tremorTicks + tickDelta;
-            float shake = warningOnly ? 0.28F : 1.0F;
-            yawJitter = Mth.sin(t * 1.7F) * 1.35F * intensity * shake;
-            pitchJitter = Mth.cos(t * 2.1F) * 1.05F * intensity * shake;
-            ox = Mth.sin(t * 2.4F) * 0.16F * intensity * shake;
-            oy = Mth.cos(t * 1.9F) * 0.10F * intensity * shake;
-            oz = Mth.sin(t * 1.3F) * 0.16F * intensity * shake;
-        }
+        float t = warningOnly
+                ? warningDuration - warningTicks + tickDelta
+                : tremorDuration - tremorTicks + tickDelta;
+        float shake = warningOnly ? 0.28F : 1.0F;
+        yawJitter = Mth.sin(t * 1.7F) * 1.35F * intensity * shake;
+        pitchJitter = Mth.cos(t * 2.1F) * 1.05F * intensity * shake;
+        ox = Mth.sin(t * 2.4F) * 0.16F * intensity * shake;
+        oy = Mth.cos(t * 1.9F) * 0.10F * intensity * shake;
+        oz = Mth.sin(t * 1.3F) * 0.16F * intensity * shake;
         float rollScale = warningOnly ? 0.35F : 1.0F;
         float worldRoll = worldSpaceRoll(camera.getYRot()) * MAX_ROLL * intensity * rollScale;
         return new CameraJitter(yawJitter, pitchJitter, ox, oy, oz, worldRoll);

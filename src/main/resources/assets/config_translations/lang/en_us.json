@@ -99,6 +99,8 @@
     "text.autoconfig.starrailexpress-client.option.enableSecurityCameraHUD": "Enable security camera HUD",
     "text.autoconfig.starrailexpress-client.option.disableStaminaBarSmoothing": "Disable stamina bar smoothing animation",
     "text.autoconfig.starrailexpress-client.option.disableScreenShake": "Disable screen shake",
+    "text.autoconfig.starrailexpress-client.option.preventMotionSickness": "Prevent motion sickness",
+    "text.autoconfig.starrailexpress-client.option.preventMotionSickness.@Tooltip": "Removes every purely cosmetic screen shake and camera sway: view-turn banking, landing dip, train and wind rattle, hit shakes, fear and dream tilt, spectator strafe roll, mirror reunion and plane crash tremor. Camera control, aiming and gameplay remain untouched.",
     "text.autoconfig.starrailexpress-client.option.disableWaypoints": "Disable waypoints",
     "text.autoconfig.starrailexpress-client.option.creativeNoFog": "No fog in creative",
     "text.autoconfig.starrailexpress-client.option.enableMovingScenes": "Enable moving window scenes",

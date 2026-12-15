@@ -953,8 +953,9 @@ public final class CommandBlockFinaleClient {
     }
 
     private static CameraPose buildPose(Vec3 pos, Vec3 lookAt, float fov, float roll, float shake, float t) {
-        boolean dampShake = io.wifi.starrailexpress.SREClientConfig.instance().disableScreenShake;
-        float s = dampShake ? shake * 0.15F : shake;
+        boolean muteShake = io.wifi.starrailexpress.SREClientConfig.preventMotionSicknessEnabled();
+        boolean dampShake = muteShake || io.wifi.starrailexpress.SREClientConfig.instance().disableScreenShake;
+        float s = muteShake ? 0.0F : (dampShake ? shake * 0.15F : shake);
         float shakeYaw = (Mth.sin(t * 3.2F) * 1.10F + Mth.cos(t * 6.8F) * 0.48F) * s;
         float shakePitch = (Mth.cos(t * 2.8F) * 0.90F + Mth.sin(t * 6.0F) * 0.40F) * s;
         double sx = Mth.sin(t * 4.3F) * 0.14D * s;
@@ -967,7 +968,8 @@ public final class CommandBlockFinaleClient {
         float yaw = (float) (Math.atan2(delta.z, delta.x) * (180.0D / Math.PI)) - 90.0F + shakeYaw;
         float pitch = Mth.clamp((float) (-(Math.atan2(delta.y, Math.max(0.0001D, horiz)) * (180.0D / Math.PI))) + shakePitch,
                 -89.5F, 89.5F);
-        float finalRoll = dampShake ? roll * 0.25F : roll;
+        // 「防止晕 3D」：演出镜头倾斜直接归零；仅「禁用屏幕抖动」时按原来的 25% 减弱。
+        float finalRoll = muteShake ? 0.0F : (dampShake ? roll * 0.25F : roll);
         return new CameraPose(true, finalPos, yaw, pitch, finalRoll, Mth.clamp(fov, 38.0F, 112.0F));
     }
 

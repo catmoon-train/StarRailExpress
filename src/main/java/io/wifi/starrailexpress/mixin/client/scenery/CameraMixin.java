@@ -74,7 +74,7 @@ public class CameraMixin {
     @Inject(method = "setup", at = @At("RETURN"))
     private void tmm$doScreenshake(BlockGetter area, Entity focusedEntity, boolean thirdPerson, boolean inverseView,
             float tickDelta, CallbackInfo ci) {
-        if (SREClient.isTrainMoving() && !SREClientConfig.instance().disableScreenShake && SREClient.gameComponent.isRunning()
+        if (SREClient.isTrainMoving() && !SREClientConfig.screenShakeDisabled() && SREClient.gameComponent.isRunning()
                 && SREClient.gameComponent.isOutsideSoundsAvailable()
                 && BackgroundAmbienceSound.train.equals(SREClient.areaComponent.areasSettings.sceneOutsideSound)
                 && SREClient.isPlayerAliveAndInSurvivalIgnoreShitSplit()) {

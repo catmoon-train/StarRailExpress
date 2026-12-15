@@ -125,6 +125,9 @@ public class SREClientConfig implements ConfigData {
     public boolean disableCustomTitleScreen = false;
     public boolean disableCustomLoadingScreen = false;
     public boolean disableScreenShake = false;
+    /** 防止晕 3D：开启后所有纯装饰性的屏幕晃动 / 镜头抖动都完全归零（不影响视角操作与瞄准）。 */
+    @ConfigEntry.Gui.Tooltip
+    public boolean preventMotionSickness = false;
     public boolean disableWaypoints = false;
     public boolean creativeNoFog = true;
     @ConfigEntry.Gui.Tooltip
@@ -329,6 +332,23 @@ public class SREClientConfig implements ConfigData {
      * 接口不需要了
      */
     public void init() {
+    }
+
+    /**
+     * 是否应抑制装饰性的屏幕晃动。
+     *
+     * <p>「禁用屏幕抖动」与「防止晕 3D」任一开启都返回 true：前者是原有的抖动量调节，
+     * 后者要求所有屏幕晃动完全消失，所以统一从这里判定，避免各处漏接。
+     */
+    public static boolean screenShakeDisabled() {
+        SREClientConfig cfg = instance();
+        return cfg != null && (cfg.disableScreenShake || cfg.preventMotionSickness);
+    }
+
+    /** 「防止晕 3D」是否开启；用于需要把晃动直接归零而不是减弱的位置。 */
+    public static boolean preventMotionSicknessEnabled() {
+        SREClientConfig cfg = instance();
+        return cfg != null && cfg.preventMotionSickness;
     }
 
     public static SREClientConfig instance() {
