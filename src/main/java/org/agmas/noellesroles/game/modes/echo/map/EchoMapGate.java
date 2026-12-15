@@ -1,5 +1,6 @@
 package org.agmas.noellesroles.game.modes.echo.map;
 
+import org.agmas.noellesroles.game.modes.echo.EchoBootstrap;
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 
 import java.util.ArrayList;
@@ -18,9 +19,16 @@ public final class EchoMapGate {
 
     private EchoMapGate() { }
 
-    /** 当前地图是否显式声明支持回响。 */
+    /**
+     * 当前地图是否显式声明支持回响。
+     *
+     * <p>{@code gameModes} 里写 {@code echo_freight}（旧写法）或 {@code noellesroles:echo_freight}
+     * （带命名空间）都算已声明；空列表不算声明。
+     */
     public static boolean supported(AreasWorldComponent areas) {
-        return areas != null && areas.gameModes != null && areas.gameModes.contains(MODE_ID);
+        return areas != null && areas.gameModes != null && !areas.gameModes.isEmpty()
+                && io.wifi.starrailexpress.api.GameModeIds.matchesAny(areas.gameModes,
+                        EchoBootstrap.ID.toString());
     }
 
     /**
@@ -31,10 +39,15 @@ public final class EchoMapGate {
     public static boolean setSupported(AreasWorldComponent areas, boolean supported) {
         if (areas == null) return false;
         if (areas.gameModes == null) areas.gameModes = new ArrayList<>();
-        boolean declared = areas.gameModes.contains(MODE_ID);
+        boolean declared = supported(areas);
         if (supported == declared) return false;
-        if (supported) areas.gameModes.add(MODE_ID);
-        else areas.gameModes.removeIf(MODE_ID::equals);
+        if (supported) {
+            areas.gameModes.add(MODE_ID);
+        } else {
+            // 旧写法与带命名空间的写法都要能取消掉，否则会出现「关不掉」的地图。
+            areas.gameModes.removeIf(entry -> io.wifi.starrailexpress.api.GameModeIds.matches(entry,
+                    EchoBootstrap.ID.toString()));
+        }
         return true;
     }
 

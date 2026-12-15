@@ -106,8 +106,10 @@ public class ChairWheelRaceGame extends GameMode {
             return Optional.of(Component.translatable(MAP_POOL_I18N_KEY + "none"));
         }
         AreasWorldComponent areas = AreasWorldComponent.KEY.get(serverLevel);
-        boolean declared = areas != null && areas.gameModes != null
-                && areas.gameModes.contains(modePath());
+        // 必须显式声明（空列表不算），命名空间写法与旧 path 写法都认。
+        boolean declared = areas != null && areas.gameModes != null && !areas.gameModes.isEmpty()
+                && io.wifi.starrailexpress.api.GameModeIds.matchesAny(areas.gameModes,
+                        identifier.toString());
         if (!declared) {
             return Optional.of(Component.translatable(MAP_POOL_I18N_KEY + "not_declared",
                     currentMapName(areas)));

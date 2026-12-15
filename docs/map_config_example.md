@@ -20,7 +20,7 @@
       "probability": 100.0,                                      // [可选] 选入投票图池的权重, 默认 100.0, 支持一位小数
       "description": "gui.sre.map_selector.random.desc",         // [可选] 描述(支持翻译键)
       "color": "0xFF4CC9F0",                                     // [可选] 颜色, ARGB 格式
-      "gameModes": [],                                           // [可选] 支持的游戏模式, 空列表 = 所有模式
+      "gameModes": [],                                           // [可选] 模式限制, 空列表 = 所有模式; 写法见下方「关于 gameModes」
       "repair": {}                                               // [可选] 修复模式配置
     },
 
@@ -44,7 +44,7 @@
       "color": "0xFFF72585",                                     // [可选] UI 中显示的颜色 (AARRGGBB)
 
       // --- 模式限制 ---
-      "gameModes": [],                                           // [可选] 限制地图出现的游戏模式, 空列表 = 所有模式
+      "gameModes": ["sre:murder", "wathe:loose_ends"],           // [可选] 模式限制(可写多项), 空列表 = 所有模式
 
       // --- 修复模式配置(可选) ---
       "repair": {
@@ -115,6 +115,17 @@
 ```
 
 **关于 `probability`（投票权重）**：它是地图被抽入投票图池的权重，不是最终得票率。不填默认为 `100.0`（各图权重相同），支持一位小数；数值越低越不容易出现在投票候选中，填 `0` 则不会被随机抽中。只有在配置 `mapRandomCount >= 0`（即从图池中随机抽取若干张）时才会生效；`mapRandomCount = -1` 时所有可选地图都会进入投票，权重不影响结果。若全部候选权重都是 `0`，会退化为等概率抽取。
+
+**关于 `gameModes`（模式限制）**：这一项决定「这张图在哪些模式下能出现在投票图池里」。
+
+- 空列表（不填、`[]`、或只写了空白字符串）表示**不限制模式**，任何模式下都能被投到。
+- 可以写**多项**，多项之间是「或」的关系：任意一项匹配当前模式，这张图就会进图池。
+- 每一项推荐写**带命名空间的完整模式 ID**，即模式注册时用的 ID，例如 `sre:murder`、`wathe:loose_ends`、`haiman:role_rotation`、`canyuesama:mob_riot`、`noellesroles:chair_wheel_race`、`noellesroles:echo_freight`。完整 ID 可在 `/tmm:votemap setmode` 的补全列表里看到。
+- 为了兼容老配置，只写 path（如 `murder`、`loose_ends`）仍然有效，但对任何命名空间都算匹配；同一个 path 在多个命名空间下都有模式时会有歧义，新配置请写完整 ID。
+- 命名空间 `sre` 与 `starrailexpress` 是同一个模组的短/长 ID，按等价处理。
+- 投票流程会**先投票确定模式、再抽地图**：模式确定后，`gameModes` 不含该模式的地图不会出现在下一步的地图投票里；投票结果选「随机」时同样只从该模式支持的图里随机。
+- 若某个模式的 `gameModes` 把整张图池筛空，服务器会在日志里警告「过滤后没有可投票地图」；`gameModes` 里写了未注册的模式名也会在加载配置时逐条告警。
+- 地图实例配置（第 2 层，`<world>/train_maps/<map>.json`）里的同名 `gameModes` 字段用同一套写法，但它是**开局校验**用的：开局时若当前地图没声明支持该模式，`/tmm:start` 会直接拒绝。
 
 ## 第 2 层：地图实例配置
 **文件路径：** `<world>/train_maps/<mapName>.json`（支持子目录，如 `<world>/train_maps/season1/ice.json`，此时 id 为 `season1/ice`）
@@ -213,8 +224,8 @@
     "minecraft:iron_sword;1"
   ],
 
-  // 支持的游戏模式列表 — 空数组 = 所有模式可用
-  "gameModes": [],
+  // 支持的游戏模式列表 — 空数组 = 所有模式可用；可写多项，推荐写完整模式 ID（如 "sre:murder"），也兼容只写 path（如 "murder"）
+  "gameModes": ["sre:murder", "wathe:loose_ends"],
 
   // 禁用的任务 / 职业 / 修饰符 ID 列表
   // 已迁移到 "settings"（见下文「职业 / 修饰符 / 任务」）；写在根级仍会被读取，

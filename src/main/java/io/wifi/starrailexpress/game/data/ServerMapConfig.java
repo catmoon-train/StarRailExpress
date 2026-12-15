@@ -98,6 +98,11 @@ public class ServerMapConfig {
     public List<MapEntry> getRandomMaps(int count, String gameMode) {
         final int countLimit = count;
         ArrayList<MapEntry> a = filterMaps(new ArrayList<>(this.maps), gameMode);
+        if (a.isEmpty() && gameMode != null && !gameMode.isBlank()) {
+            // 不是崩溃点，但基本一定是配置写错了：当前模式的 gameModes / 人数限制把整张图池清空了。
+            SRE.LOGGER.warn("按游戏模式 {} 过滤后没有可投票地图，请检查各地图条目 gameModes 与人数限制的配置",
+                    gameMode);
+        }
         if (countLimit < 0) {
             cache_maps = a;
             return a;
@@ -148,7 +153,13 @@ public class ServerMapConfig {
         return picked;
     }
 
-    /** 按可选中状态、人数区间、游戏模式支持情况过滤地图列表。 */
+    /**
+     * 按可选中状态、人数区间、游戏模式支持情况过滤地图列表。
+     *
+     * <p>{@code gameMode} 传空表示不按模式过滤；模式匹配走
+     * {@link MapEntry#isSupportedGameMode(String)}，因此 {@code gameModes} 里带命名空间
+     * （{@code "sre:murder"}）或只写 path（{@code "murder"}）都能识别。
+     */
     private static ArrayList<MapEntry> filterMaps(ArrayList<MapEntry> a, String gameMode) {
         int pCount = -1;
         if (SRE.SERVER != null) {
@@ -179,6 +190,7 @@ public class ServerMapConfig {
                 MapConfig loadedConfig = gson.fromJson(reader, MapConfig.class);
                 if (loadedConfig != null && loadedConfig.getMaps() != null) {
                     config.maps = loadedConfig.getMaps();
+                    warnUnknownGameModes(config.maps);
                     return config;
                 }
             } catch (IOException e) {
@@ -191,6 +203,32 @@ public class ServerMapConfig {
         config.maps = defaultConfig.getMaps();
         config.saveConfig(sl);
         return config;
+    }
+
+    /**
+     * 加载配置时提示写错的 {@code gameModes} 条目。
+     *
+     * <p>写错的模式名不会报错，只会让这张图在所有模式下都消失，很难排查；
+     * 因此这里把注册表里查不到的条目按地图逐条打印出来。仅告警，不改动配置内容。
+     */
+    private static void warnUnknownGameModes(List<MapEntry> entries) {
+        if (entries == null) {
+            return;
+        }
+        for (MapEntry entry : entries) {
+            if (entry == null || entry.gameModes == null || entry.gameModes.isEmpty()) {
+                continue;
+            }
+            for (String mode : entry.gameModes) {
+                if (mode == null || mode.isBlank()
+                        || io.wifi.starrailexpress.api.GameModeIds.isKnown(mode)) {
+                    continue;
+                }
+                SRE.LOGGER.warn("train_vote_maps.json：地图 {} 的 gameModes 条目 \"{}\" 不是已注册的游戏模式，"
+                        + "这张图在该模式下不会进入投票池（模式 ID 可参考 /tmm:votemap setmode 的补全列表）",
+                        entry.id, mode);
+            }
+        }
     }
 
     public void saveConfig(MinecraftServer sl) {
