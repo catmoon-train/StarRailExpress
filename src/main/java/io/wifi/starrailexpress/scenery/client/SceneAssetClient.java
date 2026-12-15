@@ -336,6 +336,16 @@ public final class SceneAssetClient {
                 && isFormalSceneVisible();
     }
 
+    /**
+     * 仅供渲染热点循环（每帧上千次）使用：只查活跃 section 集合，跳过配置与生命周期判定。
+     *
+     * <p>调用方必须先用 {@link #hasActiveAsset()} 做过一次整体判定，再把本方法当作
+     * {@link #isActiveSection(int, int, int)} 的廉价版本使用——两者对同一帧内的判定结果一致。
+     */
+    public static boolean isActiveSectionFast(int sectionX, int sectionY, int sectionZ) {
+        return ACTIVE_SECTIONS.contains(SectionPos.asLong(sectionX, sectionY, sectionZ));
+    }
+
     public static long[] activeSections() {
         return activeSectionSnapshot.length > 0 && isFormalSceneVisible()
                 ? activeSectionSnapshot : it.unimi.dsi.fastutil.longs.LongArrays.EMPTY_ARRAY;
