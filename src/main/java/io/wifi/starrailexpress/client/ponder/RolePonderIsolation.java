@@ -8,6 +8,7 @@ import com.nododiiiii.ponderer.runtime.api.SceneCatalog;
 import com.nododiiiii.ponderer.runtime.mixin.PonderUIAccessor;
 import com.nododiiiii.ponderer.scene.DslScene;
 import com.nododiiiii.ponderer.scene.SceneSnapshot;
+import io.wifi.starrailexpress.SREConfig;
 import net.createmod.ponder.foundation.PonderScene;
 import net.createmod.ponder.foundation.ui.PonderUI;
 import net.minecraft.client.Minecraft;
@@ -34,6 +35,9 @@ public final class RolePonderIsolation {
     /** 虚拟组件前缀，只存在于 Ponder 注册表，不对应任何真实物品。 */
     private static final String COMPONENT_PREFIX = "starrailexpress:role_ponder_";
 
+    /** Ponderer 功能页新建场景使用的命名空间，这类场景可能占用真实物品的物品思索。 */
+    private static final String PONDERER_SCENE_PREFIX = "ponderer:";
+
     private static final ThreadLocal<List<String>> ORIGINAL_ITEMS = new ThreadLocal<>();
 
     private RolePonderIsolation() {
@@ -55,20 +59,38 @@ public final class RolePonderIsolation {
         return binding != null && binding.startsWith(COMPONENT_PREFIX);
     }
 
-    /** 注册阶段临时替换场景载体，避免职业场景占用真实物品的 Ponder 索引。 */
+    /** 是否是 Ponderer 自己新建的场景。 */
+    public static boolean isPondererCreatedScene(DslScene scene) {
+        return scene != null && scene.id != null && scene.id.startsWith(PONDERER_SCENE_PREFIX);
+    }
+
+    /** Ponderer 自建场景在注册表中使用的专属虚拟组件 id。 */
+    private static String pondererBinding(DslScene scene) {
+        String suffix = scene.id.substring(PONDERER_SCENE_PREFIX.length())
+                .replaceAll("[^a-z0-9_./-]", "_");
+        return COMPONENT_PREFIX + "ponderer_" + suffix;
+    }
+
+    /**
+     * 注册阶段临时替换场景载体，避免职业场景与 Ponderer 自建场景占用真实物品的 Ponder 索引。
+     */
     public static void detachForRegistration(DslScene scene) {
-        if (!isRoleScene(scene)) {
-            return;
+        ORIGINAL_ITEMS.remove();
+        if (isRoleScene(scene)) {
+            ORIGINAL_ITEMS.set(scene.items);
+            scene.items = List.of(componentBinding(scene));
+        } else if (!isRoleScene(scene) && isPondererCreatedScene(scene)
+                && SREConfig.instance().blockPondererItemPonder) {
+            ORIGINAL_ITEMS.set(scene.items);
+            scene.items = List.of(pondererBinding(scene));
         }
-        ORIGINAL_ITEMS.set(scene.items);
-        scene.items = List.of(componentBinding(scene));
     }
 
     /** 注册结束后还原快照，保证目录中的场景定义仍是原样。 */
     public static void restoreAfterRegistration(DslScene scene) {
         List<String> original = ORIGINAL_ITEMS.get();
         ORIGINAL_ITEMS.remove();
-        if (original != null && isRoleScene(scene)) {
+        if (original != null) {
             scene.items = original;
         }
     }

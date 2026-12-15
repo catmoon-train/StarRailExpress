@@ -2724,6 +2724,7 @@
   "message.sre.sticky_grenade.stuck": "You are stuck by a sticky grenade!",
   "message.sre.task_reward_received": "You met the task reward condition and received a reward item!",
   "message.starrailexpress.effect_generator.saved": "Potion effect generator config saved",
+  "message.starrailexpress.ponderer.scene_creation_blocked": "Starrailexpress has disabled Ponderer's own scene creation. Adjust it in the SRE config.",
   "message.starrailexpress.emoji_helmet.selected": "Switched to Emoji %s",
   "message.starrailexpress.ticket_gate.bound": "Ticket bound to the ticket gate",
   "message.starrailexpress.ticket_gate.invalid_ticket": "This ticket has no valid binding data",
