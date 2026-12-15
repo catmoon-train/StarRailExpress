@@ -520,7 +520,6 @@ public final class DirectorOpeningManager {
     private static void applyControlEffects(ServerPlayer target) {
         target.addEffect(new MobEffectInstance(ModEffects.MOVE_BANED, HIT_CONTROL_TICKS, 0, false, false, true));
         target.addEffect(new MobEffectInstance(ModEffects.TURN_BANED, HIT_CONTROL_TICKS, 0, false, false, true));
-        target.addEffect(new MobEffectInstance(ModEffects.USED_BANED, HIT_CONTROL_TICKS, 0, false, false, true));
     }
 
     private static void clearExceptKeysAndLetters(ServerPlayer player) {

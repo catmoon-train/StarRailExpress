@@ -128,6 +128,9 @@ public class SREClientConfig implements ConfigData {
     /** 防止晕 3D：开启后所有纯装饰性的屏幕晃动 / 镜头抖动都完全归零（不影响视角操作与瞄准）。 */
     @ConfigEntry.Gui.Tooltip
     public boolean preventMotionSickness = false;
+    /** 取消转向时晃动视角：开启后转动视角不再让画面轻微侧倾（横移侧倾等其余镜头表现不变）。 */
+    @ConfigEntry.Gui.Tooltip
+    public boolean disableTurnViewSway = false;
     public boolean disableWaypoints = false;
     public boolean creativeNoFog = true;
     @ConfigEntry.Gui.Tooltip
@@ -209,7 +212,7 @@ public class SREClientConfig implements ConfigData {
 
     @Category("weather")
     @ConfigEntry.Gui.Tooltip
-    public boolean weatherRibbons = true; // 雪/沙尘的 2D 飘带层（用几何体补足体积感）
+    public boolean weatherRibbons = true; // 雪天的 2D 飘带层（用几何体补足体积感）
 
     @Category("weather")
     @ConfigEntry.Gui.Tooltip
@@ -219,7 +222,7 @@ public class SREClientConfig implements ConfigData {
     @Category("weather")
     @ConfigEntry.Gui.Tooltip
     @ConfigEntry.BoundedDiscrete(min = 0, max = 400)
-    public int weatherRibbonSpeedPercent = 160; // 飘带层流动速度（百分比）
+    public int weatherRibbonSpeedPercent = 30; // 飘带层横向流动速度（百分比），默认很慢
 
     @Category("weather")
     @ConfigEntry.Gui.Tooltip
@@ -343,6 +346,12 @@ public class SREClientConfig implements ConfigData {
     public static boolean screenShakeDisabled() {
         SREClientConfig cfg = instance();
         return cfg != null && (cfg.disableScreenShake || cfg.preventMotionSickness);
+    }
+
+    /** 「取消转向时晃动视角」是否开启：只取消由转头速度驱动的那部分镜头侧倾。 */
+    public static boolean turnViewSwayDisabled() {
+        SREClientConfig cfg = instance();
+        return cfg != null && cfg.disableTurnViewSway;
     }
 
     /** 「防止晕 3D」是否开启；用于需要把晃动直接归零而不是减弱的位置。 */

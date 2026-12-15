@@ -39,15 +39,12 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 /**
- * 雪 / 沙尘的 2D 飘带层：用几何体（贴着车体的一圈长条四边形，滚动 UV）补足体积感，
- * 让「雪很大」不必靠堆几千颗粒子来达成。
+ * 雪天的 2D 飘带层：用几何体（贴着车体的一圈长条四边形，滚动 UV）补足体积感，
+ * 让「雪很大」不必靠堆几千颗粒子来达成。沙尘暴不使用飘带（只有粒子）。
  *
  * <p>绘制思路：以地图的游玩区（车体）为基准，向外一层层铺竖直幕布 + 顶面，
- * 每层沿列车前进方向切成 4 格一段的长条；U 沿前进方向滚动、V 按跨距取贴图，
- * 两端按距离渐隐，逐顶点采样光照贴图，让飘带吃场景明暗。
- *
- * <p>贴图是纯白的雪点（512×256，2:1），颜色全部由顶点色决定：雪用白，沙尘用具
- * {@code SandParticle} 同款的沙黄色，这样两种天气共用一张贴图也不会串色。
+ * 每层沿列车前进方向切成 4 格一段的长条；U 沿前进方向滚动（方向与窗外场景的
+ * 滚动方向一致）、V 缓慢下移模拟落雪，两端按距离渐隐，逐顶点采样光照贴图。
  *
  * <p>所有参数来自 {@link SREClientConfig} 的 weather 分类；室内层用
  * {@link WeatherBlend} 的内外过渡系数淡入淡出，进出车厢时不会硬闪。
@@ -55,18 +52,6 @@ import org.joml.Matrix4f;
 public final class TrainWeatherRibbonRenderer {
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath("starrailexpress",
             "textures/environment/train_snow_ribbon.png");
-
-    /** 雪：保持贴图原色（粒子也是纯白）。 */
-    private static final int SNOW_R = 255;
-    private static final int SNOW_G = 255;
-    private static final int SNOW_B = 255;
-    /**
-     * 沙尘：与 {@code SandParticle} 的 rCol/gCol/bCol（0.76~0.91 / 0.65~0.80 / 0.45~0.55）取中值，
-     * 否则同一张白贴图会在沙尘暴里刷出「白雪」，和沙尘粒子对不上。
-     */
-    private static final int SAND_R = 214;
-    private static final int SAND_G = 186;
-    private static final int SAND_B = 132;
 
     private static final int MAX_OUTSIDE_LAYERS = 3;
     private static final int MAX_INSIDE_LAYERS = 2;
@@ -88,8 +73,11 @@ public final class TrainWeatherRibbonRenderer {
     private static final double TILE_HEIGHT = 8.0D;
     /** 两端渐隐宽度（格），避免飘带边缘出现硬切。 */
     private static final double END_FADE = 8.0D;
-    /** V 方向每秒漂移量，模拟雪花下落。 */
-    private static final double FALL_SPEED = 0.06D;
+    /**
+     * V 方向每 tick 的漂移量（格），模拟落雪。必须与横向滚动速度分开：
+     * 之前两侧幕布误用了横向速度做 V 滚动，导致雪花以 30 多格/秒斜着往上飞。
+     */
+    private static final double FALL_SPEED = 0.08D;
     private static final double HULL_PADDING = 0.75D;
     private static final double VIEW_RANGE = 40.0D;
     private static final double OUTSIDE_FIRST_DISTANCE = 2.0D;
@@ -137,7 +125,7 @@ public final class TrainWeatherRibbonRenderer {
 
     private static void render(WorldRenderContext context) {
         SREClientConfig config = SREClientConfig.instance();
-        // 客户端总开关关闭时，雪/沙尘的移动幕布整体不画
+        // 客户端总开关关闭时，雪天的移动幕布整体不画
         if (!config.enableMapWeather || !config.weatherRibbons) {
             return;
         }
@@ -155,9 +143,9 @@ public final class TrainWeatherRibbonRenderer {
         if (settings == null) {
             return;
         }
+        // 只有雪天画飘带：沙尘暴的表现交给粒子
         boolean snow = SREClient.trainComponent.isSnowing() && settings.snowEnabled;
-        boolean sand = SREClient.trainComponent.isSandEnabled() && settings.sandEnabled;
-        if (!snow && !sand) {
+        if (!snow) {
             return;
         }
 
@@ -223,35 +211,19 @@ public final class TrainWeatherRibbonRenderer {
                 .translate((float) -camera.x, (float) -camera.y, (float) -camera.z);
 
         float insideOpacity = opacity * WeatherBlend.inside();
-        if (snow) {
-            drawWeatherLayers(vertices, matrix, level, hull, alongMin, alongMax, tick, speed,
-                    opacity, insideOpacity, SNOW_R, SNOW_G, SNOW_B);
-        }
-        if (sand) {
-            drawWeatherLayers(vertices, matrix, level, hull, alongMin, alongMax, tick, speed,
-                    opacity, insideOpacity, SAND_R, SAND_G, SAND_B);
+        drawStack(vertices, matrix, level, hull, alongMin, alongMax, tick, speed,
+                MAX_OUTSIDE_LAYERS, OUTSIDE_FIRST_DISTANCE, OUTSIDE_SPACING, opacity, 0);
+        if (insideOpacity >= 0.01F) {
+            drawStack(vertices, matrix, level, hull, alongMin, alongMax, tick, speed,
+                    MAX_INSIDE_LAYERS, INSIDE_FIRST_DISTANCE, INSIDE_SPACING, insideOpacity, MAX_OUTSIDE_LAYERS);
         }
 
         buffers.endBatch(type);
     }
 
-    /** 一种天气的内外两层幕布：室外层常驻，室内层按能见度淡入淡出。 */
-    private static void drawWeatherLayers(VertexConsumer vertices, Matrix4f matrix, ClientLevel level, Hull hull,
-            double alongMin, double alongMax, double tick, double speed,
-            float opacity, float insideOpacity, int tintR, int tintG, int tintB) {
-        drawStack(vertices, matrix, level, hull, alongMin, alongMax, tick, speed,
-                MAX_OUTSIDE_LAYERS, OUTSIDE_FIRST_DISTANCE, OUTSIDE_SPACING, opacity, 0, tintR, tintG, tintB);
-        if (insideOpacity >= 0.01F) {
-            drawStack(vertices, matrix, level, hull, alongMin, alongMax, tick, speed,
-                    MAX_INSIDE_LAYERS, INSIDE_FIRST_DISTANCE, INSIDE_SPACING, insideOpacity,
-                    MAX_OUTSIDE_LAYERS, tintR, tintG, tintB);
-        }
-    }
-
     private static void drawStack(VertexConsumer vertices, Matrix4f matrix, ClientLevel level, Hull hull,
             double alongMin, double alongMax, double tick, double speed,
-            int layers, double firstDistance, double spacing, float opacity, int phaseLayerBase,
-            int tintR, int tintG, int tintB) {
+            int layers, double firstDistance, double spacing, float opacity, int phaseLayerBase) {
         // 由远及近绘制，混合顺序更接近物理直觉
         for (int layer = layers - 1; layer >= 0; layer--) {
             double distance = firstDistance + layer * spacing;
@@ -262,29 +234,28 @@ public final class TrainWeatherRibbonRenderer {
             int base = (phaseLayerBase + layer) * FACES_PER_LAYER;
 
             drawSideStrip(vertices, matrix, level, hull, alongMin, alongMax, tick, speed,
-                    minY, maxY, crossNear, opacity, PHASES[base], tintR, tintG, tintB);
+                    minY, maxY, crossNear, opacity, PHASES[base]);
             drawSideStrip(vertices, matrix, level, hull, alongMin, alongMax, tick, speed,
-                    minY, maxY, crossFar, opacity, PHASES[base + 1], tintR, tintG, tintB);
+                    minY, maxY, crossFar, opacity, PHASES[base + 1]);
             drawTopStrip(vertices, matrix, level, hull, alongMin, alongMax, tick, speed,
-                    maxY, crossNear, crossFar, opacity, PHASES[base + 2], tintR, tintG, tintB);
+                    maxY, crossNear, crossFar, opacity, PHASES[base + 2]);
         }
     }
 
     /** 竖直幕布：沿前进方向延伸，纵向跨越 minY..maxY，横向固定在 cross。 */
     private static void drawSideStrip(VertexConsumer vertices, Matrix4f matrix, ClientLevel level, Hull hull,
             double alongMin, double alongMax, double tick, double speed,
-            double minY, double maxY, double cross, float opacity, Phase phase,
-            int tintR, int tintG, int tintB) {
+            double minY, double maxY, double cross, float opacity, Phase phase) {
         double spanY = maxY - minY;
         if (spanY <= 0.0D) {
             return;
         }
 
         double uOrigin = scrollOrigin(alongMin, tick, speed, phase, TILE_WIDTH);
-        double vOrigin = scrollOrigin(0.0D, tick, speed, phase, TILE_HEIGHT) - TILE_HEIGHT;
-        vOrigin -= Math.floor(vOrigin);
-        float v0 = (float) vOrigin;
-        float v1 = (float) (vOrigin + spanY / TILE_HEIGHT);
+        // V 随时间增大 → 图案在屏幕上下落（雪落的方向）
+        double vOrigin = fallOrigin(tick, phase);
+        float vBottom = (float) vOrigin;
+        float vTop = (float) (vOrigin + spanY / TILE_HEIGHT);
 
         double along = alongMin;
         while (along < alongMax) {
@@ -294,24 +265,19 @@ public final class TrainWeatherRibbonRenderer {
             int alpha0 = edgeAlpha(along, alongMin, alongMax, opacity);
             int alpha1 = edgeAlpha(next, alongMin, alongMax, opacity);
 
-            vertex(vertices, matrix, level, hull.x(along, cross), minY, hull.z(along, cross), u0, v0, alpha0,
-                    tintR, tintG, tintB);
-            vertex(vertices, matrix, level, hull.x(next, cross), minY, hull.z(next, cross), u1, v0, alpha1,
-                    tintR, tintG, tintB);
-            vertex(vertices, matrix, level, hull.x(next, cross), maxY, hull.z(next, cross), u1, v1, alpha1,
-                    tintR, tintG, tintB);
-            vertex(vertices, matrix, level, hull.x(along, cross), maxY, hull.z(along, cross), u0, v1, alpha0,
-                    tintR, tintG, tintB);
+            vertex(vertices, matrix, level, hull.x(along, cross), minY, hull.z(along, cross), u0, vBottom, alpha0);
+            vertex(vertices, matrix, level, hull.x(next, cross), minY, hull.z(next, cross), u1, vBottom, alpha1);
+            vertex(vertices, matrix, level, hull.x(next, cross), maxY, hull.z(next, cross), u1, vTop, alpha1);
+            vertex(vertices, matrix, level, hull.x(along, cross), maxY, hull.z(along, cross), u0, vTop, alpha0);
 
             along = next;
         }
     }
 
-    /** 顶面幕布：固定高度，横向铺满 crossNear..crossFar。 */
+    /** 顶面幕布：固定高度，横向铺满 crossNear..crossFar；V 不滚动，避免看起来像在横着滑。 */
     private static void drawTopStrip(VertexConsumer vertices, Matrix4f matrix, ClientLevel level, Hull hull,
             double alongMin, double alongMax, double tick, double speed,
-            double y, double crossNear, double crossFar, float opacity, Phase phase,
-            int tintR, int tintG, int tintB) {
+            double y, double crossNear, double crossFar, float opacity, Phase phase) {
         double spanCross = crossFar - crossNear;
         if (spanCross <= 0.0D) {
             return;
@@ -329,22 +295,24 @@ public final class TrainWeatherRibbonRenderer {
             int alpha0 = edgeAlpha(along, alongMin, alongMax, opacity);
             int alpha1 = edgeAlpha(next, alongMin, alongMax, opacity);
 
-            vertex(vertices, matrix, level, hull.x(along, crossNear), y, hull.z(along, crossNear), u0, v0, alpha0,
-                    tintR, tintG, tintB);
-            vertex(vertices, matrix, level, hull.x(next, crossNear), y, hull.z(next, crossNear), u1, v0, alpha1,
-                    tintR, tintG, tintB);
-            vertex(vertices, matrix, level, hull.x(next, crossFar), y, hull.z(next, crossFar), u1, v1, alpha1,
-                    tintR, tintG, tintB);
-            vertex(vertices, matrix, level, hull.x(along, crossFar), y, hull.z(along, crossFar), u0, v1, alpha0,
-                    tintR, tintG, tintB);
+            vertex(vertices, matrix, level, hull.x(along, crossNear), y, hull.z(along, crossNear), u0, v0, alpha0);
+            vertex(vertices, matrix, level, hull.x(next, crossNear), y, hull.z(next, crossNear), u1, v0, alpha1);
+            vertex(vertices, matrix, level, hull.x(next, crossFar), y, hull.z(next, crossFar), u1, v1, alpha1);
+            vertex(vertices, matrix, level, hull.x(along, crossFar), y, hull.z(along, crossFar), u0, v1, alpha0);
 
             along = next;
         }
     }
 
-    /** U/V 起点：按时间滚动后取小数部分，保证贴图无缝循环。 */
+    /** U 起点：按时间横向滚动后取小数部分，保证贴图无缝循环。 */
     private static double scrollOrigin(double origin, double tick, double speed, Phase phase, double tile) {
         double value = origin / tile + phase.u() + phase.v() - tick * speed * phase.speedScale() / tile;
+        return value - Math.floor(value);
+    }
+
+    /** V 起点：随时间增大（图案下落），速度固定走 {@link #FALL_SPEED}，与横向滚动速度无关。 */
+    private static double fallOrigin(double tick, Phase phase) {
+        double value = phase.u() + phase.v() + tick * FALL_SPEED * phase.speedScale() / TILE_HEIGHT;
         return value - Math.floor(value);
     }
 
@@ -355,14 +323,13 @@ public final class TrainWeatherRibbonRenderer {
     }
 
     private static void vertex(VertexConsumer vertices, Matrix4f matrix, ClientLevel level,
-            float x, double y, float z, float u, float v, int alpha,
-            int tintR, int tintG, int tintB) {
+            float x, double y, float z, float u, float v, int alpha) {
         LIGHT_SAMPLE.set(Mth.floor(x), Mth.floor(y), Mth.floor(z));
         int light = LightTexture.pack(
                 level.getBrightness(LightLayer.BLOCK, LIGHT_SAMPLE),
                 Math.max(10, level.getBrightness(LightLayer.SKY, LIGHT_SAMPLE)));
         vertices.addVertex(matrix, x, (float) y, z)
-                .setColor(tintR, tintG, tintB, Math.max(0, alpha))
+                .setColor(255, 255, 255, Math.max(0, alpha))
                 .setUv(u, v)
                 .setOverlay(OverlayTexture.NO_OVERLAY)
                 .setLight(light)

@@ -300,7 +300,11 @@ public final class CinematicFeelClient {
         prevPlayerYaw = player.getYRot();
         hasPrevYaw = true;
 
-        float targetBank = Mth.clamp(strafe * 4.5f + Mth.clamp(yawDelta * 0.06f, -1.2f, 1.2f), -2.1f, 2.1f);
+        // 「取消转向时晃动视角」：丢掉转头速度项，只保留横移速度侧倾。
+        float turnBank = SREClientConfig.turnViewSwayDisabled()
+                ? 0.0f
+                : Mth.clamp(yawDelta * 0.06f, -1.2f, 1.2f);
+        float targetBank = Mth.clamp(strafe * 4.5f + turnBank, -2.1f, 2.1f);
         smoothBankRoll = Mth.lerp(0.32f, smoothBankRoll, targetBank);
 
         float targetHandX = Mth.clamp(-strafe * 0.08f - yawDelta * 0.0022f, -0.045f, 0.045f);
