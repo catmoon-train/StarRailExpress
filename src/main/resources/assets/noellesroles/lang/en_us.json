@@ -6490,6 +6490,7 @@
   "message.noellesroles.director.no_actor_selected": "Select a Lead Actor from your inventory first!",
   "message.noellesroles.director.not_enough_films": "You need %s films in the rehearsal list (%s/%s)!",
   "message.noellesroles.director.opening_started": "Opening has begun! %s is now your Lead Actor—complete all acts within 3m30s.",
+  "message.noellesroles.director.opening_broadcast": "🎬 A great masterpiece officially opens",
   "message.noellesroles.director.act_completed": "Lead Actor completed the \"%s\" act! (%s/%s)",
   "message.noellesroles.lead_actor.assigned_weapon": "You received your act prop: %s!",
   "message.noellesroles.lead_actor.cannot_hit_director": "Hitting the Director does not complete an act!",

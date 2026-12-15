@@ -6624,6 +6624,7 @@
   "message.noellesroles.director.no_actor_selected": "请先在背包中选择一名玩家作为主演！",
   "message.noellesroles.director.not_enough_films": "预演名单尚需集齐 %s 张胶片（当前 %s/%s）！",
   "message.noellesroles.director.opening_started": "「开幕」已启动！%s 成为了你的主演，请在 3 分 30 秒内完成所有演绎。",
+  "message.noellesroles.director.opening_broadcast": "🎬 伟大的剧作正式开幕",
   "message.noellesroles.director.act_completed": "主演完成了「%s」演绎！（%s/%s）",
   "message.noellesroles.lead_actor.assigned_weapon": "你已收到本幕演绎道具：%s！",
   "message.noellesroles.lead_actor.cannot_hit_director": "你无法通过命中导演完成演绎！",

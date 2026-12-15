@@ -66,6 +66,8 @@ public final class DirectorOpeningManager {
         final List<DirectorWeaponType> rehearsalList;
         int currentIndex = 0;
         int intervalTicks = 0;
+        /** 上一次推进演绎的世界时间（tick），用于保证同一次命中只算一次演绎。 */
+        long lastActGameTime = Long.MIN_VALUE;
         boolean pausedForDesperado = false;
         boolean leaderSpeedBoost = false;
         boolean ending = false;
@@ -189,6 +191,12 @@ public final class DirectorOpeningManager {
         // 回放记录：导演开幕时刻触发
         ReplayEventLog.record("replay.event.moment.director_opening", ReplayEventLog.player(director));
 
+        // 全服广播：让所有玩家知道剧作正式开演（不暴露主演身份）
+        level.getServer().getPlayerList().broadcastSystemMessage(
+                Component.translatable("message.noellesroles.director.opening_broadcast")
+                        .withStyle(ChatFormatting.GOLD),
+                false);
+
         // 发放第一段演绎的武器
         DirectorWeaponType firstWeapon = session.rehearsalList.get(0);
         giveWeaponToActor(target, firstWeapon);
@@ -289,6 +297,8 @@ public final class DirectorOpeningManager {
             if (session != null && !session.ending && session.leadActorUuid.equals(actor.getUUID())
                     && !session.pausedForDesperado && !isDesperadoPaused(level)
                     && session.intervalTicks <= 0
+                    // 同一次命中（例如手榴弹一次爆炸同时命中多名玩家）只算一次演绎
+                    && level.getGameTime() != session.lastActGameTime
                     && session.currentIndex < session.rehearsalList.size()) {
                 DirectorWeaponType expected = session.rehearsalList.get(session.currentIndex);
                 if (expected.matchesDeathReason(deathReason)) {
@@ -306,6 +316,7 @@ public final class DirectorOpeningManager {
 
     private static void advanceAct(ServerLevel level, OpeningSession session, ServerPlayer actor,
             DirectorWeaponType completedWeapon) {
+        session.lastActGameTime = level.getGameTime();
         clearWeaponType(actor, completedWeapon);
         actor.addEffect(new MobEffectInstance(MobEffects.GLOWING, ACT_GLOW_TICKS, 0, false, false, true));
         actor.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 1.0F, 1.2F);
@@ -329,14 +340,14 @@ public final class DirectorOpeningManager {
         syncSessionToBoth(level, session, null, actor);
         actor.displayClientMessage(
                 Component.translatable("message.noellesroles.lead_actor.act_completed",
-                        session.currentIndex, session.rehearsalList.size(), ACT_INTERVAL_TICKS / 20)
+                        completedWeapon.displayName(), session.currentIndex, session.rehearsalList.size())
                         .withStyle(ChatFormatting.GREEN),
                 true);
         ServerPlayer director = resolvePlayer(level, session.directorUuid);
         if (director != null) {
             director.displayClientMessage(
                     Component.translatable("message.noellesroles.director.act_completed",
-                            session.currentIndex, session.rehearsalList.size())
+                            completedWeapon.displayName(), session.currentIndex, session.rehearsalList.size())
                             .withStyle(ChatFormatting.GREEN),
                     true);
         }
