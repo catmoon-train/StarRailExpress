@@ -1,0 +1,149 @@
+{
+  "gamemode_intro.tab": "模式介紹",
+  "gamemode_intro.no_desc": "該模式暫無介紹。",
+  "gamemode_intro.min_players": "至少 %s 人",
+  "gamemode_intro.running_marker": " · 本局進行中",
+  "gamemode_intro.group.entertainment": "娛樂模式",
+  "gamemode_intro.group.traditional_pick": "傳統選角模式",
+  "gamemode_intro.group.other": "其它模式",
+  "gamemode_intro.detail.group": "分類：%s",
+  "gamemode_intro.detail.min_players": "最少開局人數：%s 人",
+  "gamemode_intro.detail.map": "地圖要求：%s",
+  "gamemode_intro.detail.running": "這是本局正在進行的模式",
+
+  "gamemode_intro.loose_ends.name": "亡命徒模式",
+  "gamemode_intro.loose_ends.desc": "場上沒有平民、警長與殺手之分，所有人都是亡命徒。\n每人開局拿到一把手槍，沒有任務也沒有隊友。\n把其他所有人放倒，獨自活到最後的玩家獲勝。",
+
+  "gamemode_intro.gambler.name": "賭徒模式",
+  "gamemode_intro.gambler.desc": "開局會隨機抽出一部分玩家成為賭徒，其餘玩家一半是殺手、一半是義警。\n殺手和義警照常互相搏殺，賭徒只靠自己的運氣取勝。\n賭徒開局有一把只能開一槍的左輪手槍，開局一小段時間內還用不了技能。\n賭徒必須在限定時間內決出勝負，超時後仍活著的賭徒會當場自盡。",
+
+  "gamemode_intro.lover.name": "戀人模式",
+  "gamemode_intro.lover.desc": "開局會給部分玩家兩兩配對成戀人，其餘玩家照常分配平民、警長與殺手。\n戀人只要兩個人一起活到最後就能獲勝。",
+
+  "gamemode_intro.refugee.name": "難民模式",
+  "gamemode_intro.refugee.desc": "開局會給部分玩家附上難民修飾符，其餘玩家照常分配平民、警長與殺手。\n被選中的難民要在混戰裡找活路，誰能撐到最後誰就贏。",
+
+  "gamemode_intro.refugee_lover.name": "難民戀人模式",
+  "gamemode_intro.refugee_lover.desc": "難民模式與戀人模式的合體：開局同時會給玩家附上難民與戀人修飾符。\n其餘玩家照常分配平民、警長與殺手。\n既要躲過殺手，又要護住自己的伴侶。",
+
+  "gamemode_intro.hide_and_seek.name": "躲貓貓模式",
+  "gamemode_intro.hide_and_seek.desc": "玩家會被分成躲藏者與尋找者兩方。\n躲藏者開局拿到 10 秒隱身藥水、加速藥水和一束煙花火箭，尋找者拿到兩瓶加速藥水。\n尋找者要找到並擊倒躲藏者，躲藏者要撐到時間結束。\n尋找者被擊倒後 6 秒內既走不動也用不了物品。\n最後 1 分鐘全體都會獲得無限體力並持續發光。",
+
+  "gamemode_intro.tnt_tag.name": "燙手的山芋模式",
+  "gamemode_intro.tnt_tag.desc": "所有人都是遊客職業並攜帶探索修飾符，保衛職業在本局被禁用。\n場上的山芋只會在玩家之間傳遞，拿到山芋的人必須在倒計時結束前把它丟給別人。\n山芋在誰手裡炸開，誰就出局。\n最後活下來的玩家獲勝。",
+
+  "gamemode_intro.fourth_room.name": "第四房間",
+  "gamemode_intro.fourth_room.desc": "上手一張牌桌，每人有自己的手牌、金幣和任務。\n輪到你時可以出牌或結束回合，用道具互相攻擊、防守，也可以直接打掉對手。\n牌桌之外還能搜尋筆記、查看牌堆，決鬥隨時可能開始。\n對局上限 45 分鐘。",
+
+  "gamemode_intro.chair_wheel_race.name": "輪椅競速",
+  "gamemode_intro.chair_wheel_race.desc": "所有人都是遊客職業，駕駛輪椅在專門準備的地圖上賽跑。\n誰先到達終點線誰就獲勝，其餘玩家按到達順序排名。",
+
+  "gamemode_intro.wheelchair_war.name": "輪椅大戰模式",
+  "gamemode_intro.wheelchair_war.desc": "開局會用程式生成的 3D 迷宮和遺跡容器替換當前地圖內容。\n系統按人數自動分成單人、雙人或三人一隊，隊友顯示藍框、敵人顯示紅框。\n開局前可以在戰備倉庫裡整理要帶進圖裡的裝備。\n局中搜刮普通箱子、炸開保險箱，再從撤離點把戰利品帶出來。\n活到最後或成功撤離都能拿到收益。",
+
+  "gamemode_intro.mob_riot.name": "暴民模式",
+  "gamemode_intro.mob_riot.desc": "白天與黑夜會反覆交替：白天 60 秒，夜晚 90 秒。\n白天好人能拿到金幣與體力加成；夜晚視野受限、會議關閉，殺手還能獲得速度與偽裝。\n平民與中立要靠做任務收集夠代幣來解鎖通關，解鎖後可以回自己房間睡覺直接退出對局。\n殺手則要繼續狩獵，不讓好人順利通關。",
+  "gamemode_intro.mob_riot.map": "地圖必須是會議地圖",
+
+  "gamemode_intro.door_mode.name": "詭門酒店",
+  "gamemode_intro.door_mode.desc": "好人依然是平民、警長等常規職業，殺手則是 8 種擁有兩種形態的特殊殺手。\n酒店會不斷向前推進，一共 100 關，被隊伍落下會受到懲罰。\n心情值太低會使自身行動受限，玩家可以躲藏在櫃子裡，也可以在商店中購買補給。\n此模式參考了Doors。",
+  "gamemode_intro.door_mode.map": "不需要專門的地圖：開局會用程式生成的酒店樓層替換當前地圖內容。",
+
+  "gamemode_intro.ant_war.name": "螞蟻大戰模式",
+  "gamemode_intro.ant_war.desc": "所有人都會被縮小體型並獲得加速，像螞蟻一樣在場景裡亂竄。\n場上還有巡警手槍和時停錶等特殊道具。\n把其他人全部放倒、獨自活到最後的玩家獲勝。",
+
+  "gamemode_intro.sniper_war.name": "狙擊模式",
+  "gamemode_intro.sniper_war.desc": "所有人都會拿到一把狙擊槍和大量子彈，地圖不鎖定。\n就是一場純粹的狙擊對射，活到最後的人獲勝。",
+
+  "gamemode_intro.evil_war.name": "邪惡戰爭",
+  "gamemode_intro.evil_war.desc": "每 7 名狼人對戰 1 名變種亡命徒。\n狼人開局有 1000 金幣，亡命徒沒有隊友透視，但必定是矮小體型。\n亡命徒一方（普通、超級、幽靈亡命徒）只要出現在勝利名單裡就算獲勝。",
+
+  "gamemode_intro.thief_mode.name": "小偷模式",
+  "gamemode_intro.thief_mode.desc": "全員都是小偷，活到最後或者攢夠錢成功撤離就能獲勝。\n局內會隨機觸發各種事件：物品雨、隨機戀人、轉職、佛說、盜竊違法、保安返廠、寶石追捕等等。\n每次偷竊都要小心，做過案的人會成為保安的目標。",
+
+  "gamemode_intro.devil_roulette.name": "輪盤賭錦標賽",
+  "gamemode_intro.devil_roulette.desc": "玩家兩兩分組，先後進行多輪賭局。\n每輪結束可以用這一輪剩下的生命值換到的金幣買道具：局內道具便宜，能提高本輪勝算；場外道具更貴，可以直接把對手打死。\n生命值耗盡或被場外道具擊殺就出局，累計死亡次數到上限後轉為旁觀。\n對局時長 30 分鐘。",
+  "gamemode_intro.devil_roulette.map": "此模式擁有自己的地圖，需手動選擇該地圖",
+
+  "gamemode_intro.three_way_war.name": "三方會戰",
+  "gamemode_intro.three_way_war.desc": "場上不分配任何修飾符，除林家子弟外的所有人開局都帶著一筆金幣。\n人數會被平均分成教父組、蜜蜂組、兔兔組和輔助組。\n教父組、蜜蜂組、兔兔組彼此對立，任一方達成自己的勝利條件就單獨結算。\n輔助組不是三方之一，只按自己職業的判定結算。\n本模式裡兔兔萬歲的技能冷卻固定，所有存活玩家每 30 秒還會發光 8 秒。",
+
+  "gamemode_intro.dark_role_mode.name": "黑暗自選模式",
+  "gamemode_intro.dark_role_mode.desc": "開局由玩家自己給別人搶選職業，你搶到什麼別人就玩什麼。\n本模式按「自己和對手的立場」單獨結算：\n好人對著好人時隨好人獲勝，好人對著狼人或中立時隨對方獲勝。\n狼人對著好人或狼人都隨狼人獲勝，狼人對著中立時兩人各自獨立結算。\n中立職業始終按自己原本的勝利條件結算。",
+
+  "gamemode_intro.class_change.name": "職業變換模式",
+  "gamemode_intro.class_change.desc": "開局與普通謀殺一樣分配職業。\n之後每過 2 分鐘，場上玩家的職業會隨機換成別的職業，身上的修飾符也會重新隨機，同時背包裡除鑰匙和信件以外的物品會被清空。\n想贏就得跟著新身份不斷改打法。",
+
+  "gamemode_intro.rival_blades_tournament.name": "對立雙刃錦標賽",
+  "gamemode_intro.rival_blades_tournament.desc": "所有人都是對立雙刃，開局隨機兩兩配對互為宿敵。\n擊倒自己的目標後立刻會獲得新目標，直到只剩最後一人。\n人數為奇數時多出來的那個人本輪輪空，等下一輪有人倒下後再分配目標。",
+
+  "gamemode_intro.breach.name": "稜界爆破",
+  "gamemode_intro.breach.desc": "分成進攻方與防守方，按回合進行：採購、交鋒，另一方則要安裝或拆除稜芯。\n手持稜芯走到 A 點或 B 點站定安裝，過載結束即爆破成功；防守方要在時間內把稜芯拆掉。\n每回合開始都能用金幣買護甲與武器，陣亡後下一回合歸隊。\n對局時長 30 分鐘。",
+
+  "gamemode_intro.biohazard.name": "星穹列車·生化狂潮",
+  "gamemode_intro.biohazard.desc": "開局有 20 秒潛伏期，之後被感染的人開始傳播。\n人類一方要撐滿 6 分鐘並清理掉感染者，感染者要把所有人變成同類。\n局內可以三選一拿隨機強化卡牌，陣亡後過一段時間還能復活。",
+
+  "gamemode_intro.echo_freight.name": "回聲託運站",
+  "gamemode_intro.echo_freight.desc": "託運者採集晶體、修機充能信標、爭奪核心區鑰匙並撤離。\n截流者負責擊倒託運者、拖延信標充能，還能用技能封門。\n投機客靠交易和個人契約獨立退場獲勝。\n局內用回響幣買物資包，三選一抽卡，同系列卡牌還能二合一升級。",
+  "gamemode_intro.echo_freight.map": "地圖必須在配置裡顯式聲明支持回聲託運站，並綁定對應的地圖側文件。",
+
+  "gamemode_intro.goose_duck.name": "鵝鴨殺",
+  "gamemode_intro.goose_duck.desc": "鵝與鴨的對決：鴨要淘汰所有鵝，鵝要把鴨全部投票放逐。\n全程俯視視角並用滑鼠指針操作，任務只來自小遊戲任務點。\n右鍵屍體可以上報並召開會議投票，鴨還能關燈搞破壞。\n對局時長 10 分鐘。",
+
+  "gamemode_intro.murder.name": "謀殺模式",
+  "gamemode_intro.murder.desc": "最基礎的玩法：系統隨機給每個人分配平民、警長、殺手或中立職業。\n平民做任務攢錢，警長保護平民，殺手要放倒其他人，中立各有自己的取勝辦法。\n好人把殺手全部出局、或者撐到時間結束就獲勝，殺手把好人清空就獲勝。",
+
+  "gamemode_intro.tradition.name": "傳統模式",
+  "gamemode_intro.tradition.desc": "只保留最經典的三類職業：殺手、義警與平民。\n不生成任何中立職業，也沒有修飾符。\n其餘規則與普通謀殺模式一致。",
+
+  "gamemode_intro.role_rotation.name": "職業輪選模式",
+  "gamemode_intro.role_rotation.desc": "開局後每個人同時從給出的候選職業裡挑一個，也可以直接選隨機。\n所有人確認後職業落定，對局開始。",
+
+  "gamemode_intro.role_rotation_single_select.name": "職業輪抽單選模式",
+  "gamemode_intro.role_rotation_single_select.desc": "與前一個模式不同，玩家是一個一個按順序挑選職業的，每人只有 4 秒。\n每次給出 3 個候選職業外加一個隨機選項。\n前面的玩家挑走的職業就不會再出現在後面的候選裡。",
+
+  "gamemode_intro.dark_role_rotation.name": "不光明輪抽模式",
+  "gamemode_intro.dark_role_rotation.desc": "職業輪選模式的一種玩法：別人選了什麼不會被公開。\n左側玩家列表裡也看不到其他人的職業，只能靠場上行為推斷。",
+
+  "gamemode_intro.risky_reroll_rotation.name": "代價重隨輪抽",
+  "gamemode_intro.risky_reroll_rotation.desc": "職業輪選模式的一種玩法：不滿意當前候選可以重新抽取。\n每重隨一次，開局就會額外背上一個負面修飾符，重隨越多代價越多。",
+
+  "gamemode_intro.volunteer.name": "陽光志願模式",
+  "gamemode_intro.volunteer.desc": "開局時每個人填寫自己想玩的職業志願，並且可以調整志願順序。\n志願填了不保證一定能選中，同一志願會按權重分配。\n提交後由系統統一結算，再公佈你的最終職業。",
+
+  "gamemode_intro.volunteer_open_select.name": "志願海選模式",
+  "gamemode_intro.volunteer_open_select.desc": "分為三個階段。\n一階段用 8 秒填寫一個志願職業，它只會作為二階段的提示。\n二階段按序號至多分成五組依次挑選，每組開始時隨機揭曉與本組人數相同的職業，持有陣營卡的人還能額外看到本陣營的職業。\n最後按按鈕確認自己的職業。",
+
+  "gamemode_intro.role_pick.name": "陽光自選模式",
+  "gamemode_intro.role_pick.desc": "開局由玩家自己挑選想要的職業，全部鎖定後對局開始。\n其餘規則與普通謀殺模式一致。",
+
+  "gamemode_intro.ban_pick_draft.name": "BP 禁選徵召模式",
+  "gamemode_intro.ban_pick_draft.desc": "開局先匿名投票禁用職業：每人禁掉 1 個自己最不想見到的職業。\n被禁的職業會由同陣營的替補職業頂上，禁用結果會公示出來。\n禁用結束後照常進行輪選挑選職業。",
+
+  "gamemode_intro.pass_the_pack.name": "傳包輪抽模式",
+  "gamemode_intro.pass_the_pack.desc": "職業被打包成一份一份，按順序在玩家之間傳遞。\n輪到誰，誰就從手上這個職業包裡挑 1 張留給自己，再把剩下的傳給下一個人。\n包的張數會一輪一輪減少。",
+
+  "gamemode_intro.white_elephant_draft.name": "白象搶牌輪抽",
+  "gamemode_intro.white_elephant_draft.desc": "桌上擺著若干職業，其中一部分是沒翻開的盲盒。\n輪到你時可以點擊盲盒翻開一個，也可以直接搶走別人已經翻出來的職業，同一個位置最多被搶有限次數。\n每人最終拿到一個職業。",
+
+  "gamemode_intro.blind_auction_draft.name": "暗標競拍模式",
+  "gamemode_intro.blind_auction_draft.desc": "職業會分成幾批拿出來匿名競拍，每人手裡有固定籌碼。\n選中要拍職業後匿名出價，價高者得。\n沒花完的籌碼會按 1:1 折算成開局金幣。",
+
+  "gamemode_intro.dual_pocket.name": "雙身份潛伏開局",
+  "gamemode_intro.dual_pocket.desc": "每人開局會拿到兩張職業：一個主身份和一個備選身份。\n在安全時間內可以隨時定型並棄掉另一張，超時則保留主身份。\n定型後按選定的職業開始對局。",
+
+  "gamemode_intro.three_random.name": "三項隨機模式",
+  "gamemode_intro.three_random.desc": "發車時從陽光志願、職業輪選、志願海選三個模式裡等概率抽一個。\n抽中哪個就按那個模式的規則打完這一局。",
+
+  "gamemode_intro.five_random.name": "五項隨機模式",
+  "gamemode_intro.five_random.desc": "發車時從謀殺、職業輪選、志願海選、陽光志願、陽光自選五個模式裡等概率抽一個。\n抽中哪個就按那個模式的規則打完這一局。",
+
+  "gamemode_intro.discovery.name": "遊客模式",
+  "gamemode_intro.discovery.desc": "所有人都是遊客職業，也不會刷新修飾符。\n每人有一把萬能鑰匙，可以隨意在場景裡逛。\n只能靠倒計時歸零結束對局，很適合用來熟悉地圖。",
+
+  "gamemode_intro.training.name": "訓練場",
+  "gamemode_intro.training.desc": "在訓練場裡和訓練假人陪練，可以自選職業與物品，並隨時調整訓練場的設定。\n不進行正常的勝負結算。",
+
+  "gamemode_intro.debug.name": "分配測試模式",
+  "gamemode_intro.debug.desc": "用來測試職業分配的模式，不進行正常的對局流程。"
+}

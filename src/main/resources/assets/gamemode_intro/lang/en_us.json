@@ -1,0 +1,149 @@
+{
+  "gamemode_intro.tab": "Mode Intro",
+  "gamemode_intro.no_desc": "No introduction for this mode yet.",
+  "gamemode_intro.min_players": "At least %s players",
+  "gamemode_intro.running_marker": " · In progress this round",
+  "gamemode_intro.group.entertainment": "Casual Modes",
+  "gamemode_intro.group.traditional_pick": "Classic Role-Pick Modes",
+  "gamemode_intro.group.other": "Other Modes",
+  "gamemode_intro.detail.group": "Category: %s",
+  "gamemode_intro.detail.min_players": "Minimum players to start: %s",
+  "gamemode_intro.detail.map": "Map requirement: %s",
+  "gamemode_intro.detail.running": "This is the mode running this round",
+
+  "gamemode_intro.loose_ends.name": "Loose End mode",
+  "gamemode_intro.loose_ends.desc": "There are no civilians, sheriffs or killers here, everyone is a loose end.\nEveryone starts with a handgun and there are no tasks or teammates.\nTake down everybody else and be the last one standing to win.",
+
+  "gamemode_intro.gambler.name": "Gambler mode",
+  "gamemode_intro.gambler.desc": "At the start a random part of the players become gamblers, and the rest are half killers and half vigilantes.\nKillers and vigilantes fight as usual, gamblers win purely by luck.\nA gambler starts with a revolver holding a single shot and cannot use skills for a short while.\nGamblers must settle the round within the time limit, and any gambler still alive after that dies on the spot.",
+
+  "gamemode_intro.lover.name": "Lovers mode",
+  "gamemode_intro.lover.desc": "At the start some players are paired up as lovers, and the rest get civilians, sheriffs and killers as usual.\nA pair of lovers wins as long as both of them survive to the end.",
+
+  "gamemode_intro.refugee.name": "Refugee mode",
+  "gamemode_intro.refugee.desc": "At the start some players receive the refugee modifier, and the rest get civilians, sheriffs and killers as usual.\nThe refugees have to find a way through the chaos, and whoever lasts to the end wins.",
+
+  "gamemode_intro.refugee_lover.name": "Refugee Lovers mode",
+  "gamemode_intro.refugee_lover.desc": "Refugee and Lovers combined: players start with both the refugee and lovers modifiers.\nThe rest get civilians, sheriffs and killers as usual.\nYou have to dodge the killers while keeping your partner alive.",
+
+  "gamemode_intro.hide_and_seek.name": "Hide and Seek mode",
+  "gamemode_intro.hide_and_seek.desc": "Players are split into hiders and seekers.\nHiders start with a 10-second invisibility vial, speed potions and a bundle of firework rockets; seekers get two speed potions.\nSeekers have to find and take down the hiders, hiders have to survive until the time runs out.\nA seeker that gets taken down cannot move or use items for 6 seconds.\nIn the last minute everybody gets unlimited stamina and keeps glowing.",
+
+  "gamemode_intro.tnt_tag.name": "Hot Potato mode",
+  "gamemode_intro.tnt_tag.desc": "Everyone is the tourist role and carries the expedition modifier, and guard roles are disabled this round.\nThe hot potato is only passed between players, and whoever holds it must throw it to someone else before the countdown ends.\nWhoever is holding it when it blows up is out.\nThe last player standing wins.",
+
+  "gamemode_intro.fourth_room.name": "Fourth Room",
+  "gamemode_intro.fourth_room.desc": "Take a seat at a card table, each player has their own hand, coins and tasks.\nOn your turn you can play cards or end the turn, attack each other with items, defend, or finish off an opponent directly.\nOff the table you can search notes and peek at the deck, and duels can start at any moment.\nA round lasts at most 45 minutes.",
+
+  "gamemode_intro.chair_wheel_race.name": "Wheelchair Race",
+  "gamemode_intro.chair_wheel_race.desc": "Everyone is the tourist role and races in wheelchairs on maps prepared for this mode.\nWhoever reaches the finish line first wins, the rest are ranked by arrival order.",
+
+  "gamemode_intro.wheelchair_war.name": "Wheelchair War mode",
+  "gamemode_intro.wheelchair_war.desc": "The round replaces the current map with a procedurally generated 3D maze and relic containers.\nPlayers are sorted into solo, duo or trio teams by headcount, teammates get a blue outline and enemies a red outline.\nBefore the round you can sort the gear you want to bring in the stash.\nDuring the round you loot normal crates, blow open safes and carry the loot out through extraction points.\nSurviving to the end or extracting successfully both pay out.",
+
+  "gamemode_intro.mob_riot.name": "Mob Riot mode",
+  "gamemode_intro.mob_riot.desc": "Day and night keep alternating: 60 seconds of day, 90 seconds of night.\nBy day the good guys get coins and stamina bonuses; by night vision is limited and meetings are closed, while killers gain speed and a disguise.\nCivilians and neutrals have to finish tasks to collect enough tokens to unlock the exit, and once unlocked they can go back to their own room and sleep to leave the round.\nKillers keep hunting so the good guys cannot get out.",
+  "gamemode_intro.mob_riot.map": "The map must be a meeting map.",
+
+  "gamemode_intro.door_mode.name": "DOORS Hotel Mode",
+  "gamemode_intro.door_mode.desc": "The good guys keep the usual civilian and sheriff roles, while the killers are eight special killers with two forms each.\nThe hotel keeps pushing forward for 100 floors, and falling behind the group is punished.\nLow mood restricts what you can do, players can hide in lockers and buy supplies in the shop.\nThis mode is inspired by DOORS.",
+  "gamemode_intro.door_mode.map": "No special map needed: the round replaces the current map with procedurally generated hotel floors.",
+
+  "gamemode_intro.ant_war.name": "Ant War mode",
+  "gamemode_intro.ant_war.desc": "Everyone is shrunk and sped up, scurrying around the scene like ants.\nSpecial items such as the patrol revolver and the time-stop watch are on the field.\nTake down everybody else and be the last one standing to win.",
+
+  "gamemode_intro.sniper_war.name": "Sniper mode",
+  "gamemode_intro.sniper_war.desc": "Everyone gets a sniper rifle and plenty of ammo, and the map is not restricted.\nIt is a pure sniper duel, and the last one standing wins.",
+
+  "gamemode_intro.evil_war.name": "Evil War",
+  "gamemode_intro.evil_war.desc": "Every 7 wolves fight 1 mutant loose end.\nThe wolves start with 1000 coins; the loose end has no teammate vision but is always tiny.\nAny loose end variant (normal, super or ghost) counts as a win as long as it is on the winner list.",
+
+  "gamemode_intro.thief_mode.name": "Thief mode",
+  "gamemode_intro.thief_mode.desc": "Everyone is a thief, and you win by surviving to the end or by gathering enough money to extract.\nRandom events fire during the round: item rain, random lovers, job change, Buddha says, theft alarm, guards returning, gem pursuit and more.\nBe careful every time you steal, anyone who has committed a theft becomes a guard target.",
+
+  "gamemode_intro.devil_roulette.name": "Devil Roulette Tournament",
+  "gamemode_intro.devil_roulette.desc": "Players are paired up and play several rounds of roulette one after another.\nAfter each round you can spend the coins converted from your remaining health on items: in-game items are cheap and improve your odds, out-of-game items cost more but can kill an opponent outright.\nRunning out of health or being killed by an out-of-game item puts you out, and once your death count hits the cap you become a spectator.\nA round lasts 30 minutes.",
+  "gamemode_intro.devil_roulette.map": "This mode has its own maps, you have to pick one manually.",
+
+  "gamemode_intro.three_way_war.name": "Three Way War",
+  "gamemode_intro.three_way_war.desc": "No modifiers are handed out, and everyone except the Lin family heir starts with a pile of coins.\nPlayers are split evenly into the Godfather group, the Bee group, the Rabbit group and the support group.\nThe Godfather, Bee and Rabbit groups are hostile to each other, and whoever reaches its own win condition settles separately.\nThe support group is not one of the three and is only judged by its own roles.\nIn this mode the Rabbit skill cooldown is fixed, and every living player glows for 8 seconds every 30 seconds.",
+
+  "gamemode_intro.dark_role_mode.name": "Dark Free Pick",
+  "gamemode_intro.dark_role_mode.desc": "Players pick roles for someone else at the start: whatever you grab is what somebody else plays.\nThis mode settles each player separately against their opponent's side:\nA good guy facing a good guy follows the good guys, a good guy facing a wolf or a neutral follows that opponent.\nA wolf facing a good guy or a wolf follows the wolves, and a wolf facing a neutral settles independently.\nNeutral roles always keep their own original win condition.",
+
+  "gamemode_intro.class_change.name": "Role Swap mode",
+  "gamemode_intro.class_change.desc": "Roles are handed out like a normal murder round at the start.\nEvery 2 minutes after that, living players get a random new role, their modifiers are rerolled, and everything in their inventory except keys and letters is cleared.\nTo win you have to keep adapting your play to a brand new identity.",
+
+  "gamemode_intro.rival_blades_tournament.name": "Rival Blades",
+  "gamemode_intro.rival_blades_tournament.desc": "Everyone is a Rival Blades, paired up at random into sworn enemies at the start.\nTaking down your target immediately gives you a new one, until only one player is left.\nWhen the player count is odd, the extra player sits out that round and gets a target once someone falls in the next round.",
+
+  "gamemode_intro.breach.name": "Prism Breach",
+  "gamemode_intro.breach.desc": "Attackers and defenders play in rounds: buy phase, then the clash, while the defenders must plant or defuse the prism core.\nCarry the core to site A or B, stand still to plant it, and the overload finishing means the breach succeeds; defenders have to defuse it in time.\nYou can buy armour and weapons with coins at the start of every round, and dying means you are back in the next round.\nA round lasts 30 minutes.",
+
+  "gamemode_intro.biohazard.name": "Astral Express: Biohazard",
+  "gamemode_intro.biohazard.desc": "The round opens with a 20-second incubation, after which the infected start spreading.\nHumans have to last the full 6 minutes and clear out the infected, while the infected want to convert everyone.\nYou can pick one of three random upgrade cards during the round, and dying does not keep you down for long.",
+
+  "gamemode_intro.echo_freight.name": "Echo Freight",
+  "gamemode_intro.echo_freight.desc": "Haulers gather crystals, repair machines to charge beacons, fight over the vault key and extract.\nInterceptors take down haulers, stall beacon charging and can seal doors with a skill.\nBrokers win on their own by trading and completing personal contracts.\nDuring the round you buy supply packs with echo coins, draw one of three cards, and two cards of the same series can be merged into an upgrade.",
+  "gamemode_intro.echo_freight.map": "The map must explicitly declare support for Echo Freight in its config and be bound to the matching map side file.",
+
+  "gamemode_intro.goose_duck.name": "Goose Duck",
+  "gamemode_intro.goose_duck.desc": "Geese versus ducks: ducks want to wipe out every goose, geese want to vote out every duck.\nThe whole round is played from a top-down view with a mouse pointer, and tasks only come from minigame task spots.\nRight-click a body to report it and start a meeting vote, and ducks can also sabotage the lights.\nA round lasts 10 minutes.",
+
+  "gamemode_intro.murder.name": "Murder mode",
+  "gamemode_intro.murder.desc": "The most basic mode: the game randomly hands out civilians, sheriffs, killers and neutral roles.\nCivilians do tasks for coins, sheriffs protect civilians, killers take everyone else down, and neutrals each have their own way to win.\nThe good guys win by eliminating every killer or surviving to the end of the timer, killers win by wiping out the good guys.",
+
+  "gamemode_intro.tradition.name": "Classic mode",
+  "gamemode_intro.tradition.desc": "Only the three classic roles remain: killer, vigilante and civilian.\nNo neutral roles are handed out and there are no modifiers.\nEvery other rule is the same as a normal murder round.",
+
+  "gamemode_intro.role_rotation.name": "Role Rotation mode",
+  "gamemode_intro.role_rotation.desc": "After the round starts, everyone picks one role from the offered candidates at the same time, or just picks random.\nOnce everybody confirms, roles are locked and the round begins.",
+
+  "gamemode_intro.role_rotation_single_select.name": "Single-Select Role Rotation",
+  "gamemode_intro.role_rotation_single_select.desc": "Unlike the previous mode, players pick their roles one by one in order, with only 4 seconds each.\nYou get 3 candidate roles plus one random option each time.\nRoles picked by earlier players no longer show up in later candidates.",
+
+  "gamemode_intro.dark_role_rotation.name": "Blind Role Rotation",
+  "gamemode_intro.dark_role_rotation.desc": "A twist on Role Rotation: what other players picked stays private.\nThe player list on the left no longer shows their roles either, so you have to read the round from their actions.",
+
+  "gamemode_intro.risky_reroll_rotation.name": "Risky Reroll Rotation",
+  "gamemode_intro.risky_reroll_rotation.desc": "A twist on Role Rotation: if you dislike your candidates you can reroll them.\nEvery reroll adds one extra negative modifier when the round begins, so the more you reroll the more it costs.",
+
+  "gamemode_intro.volunteer.name": "Sunshine Volunteer mode",
+  "gamemode_intro.volunteer.desc": "At the start everyone fills in the roles they want to play and can reorder their wishes.\nFilling in a wish does not guarantee getting it, and players wishing for the same role are sorted by weight.\nAfter you submit, the game settles everything at once and announces your final role.",
+
+  "gamemode_intro.volunteer_open_select.name": "Open Volunteer Draft mode",
+  "gamemode_intro.volunteer_open_select.desc": "There are three phases.\nPhase one gives you 8 seconds to enter one wished role, which only serves as a hint for phase two.\nIn phase two players are split into at most five groups by index and pick in turn; each group starts by revealing a random pool the same size as the group, and faction card holders also see their own faction's roles.\nFinally press the button to confirm your role.",
+
+  "gamemode_intro.role_pick.name": "Sunshine Free-Pick mode",
+  "gamemode_intro.role_pick.desc": "At the start players pick the roles they want, and once everything is locked the round begins.\nEvery other rule is the same as a normal murder round.",
+
+  "gamemode_intro.ban_pick_draft.name": "Ban-Pick Draft",
+  "gamemode_intro.ban_pick_draft.desc": "The round opens with an anonymous role ban vote: everyone bans the one role they least want to see.\nBanned roles are replaced by substitutes from the same faction, and the ban results are announced.\nAfter the bans the usual rotation pick runs as normal.",
+
+  "gamemode_intro.pass_the_pack.name": "Pass-the-Pack Draft",
+  "gamemode_intro.pass_the_pack.desc": "Roles are packed into bundles that travel between players in order.\nOn your turn you keep 1 card from the bundle in your hands and pass the rest on.\nThe bundle gets smaller with every round of passing.",
+
+  "gamemode_intro.white_elephant_draft.name": "White Elephant Draft",
+  "gamemode_intro.white_elephant_draft.desc": "Several roles sit on the table, some of them still face down as mystery boxes.\nOn your turn you can flip a mystery box or steal a role someone else already opened, and each slot can only be stolen a limited number of times.\nEveryone ends up with one role.",
+
+  "gamemode_intro.blind_auction_draft.name": "Blind Auction Draft",
+  "gamemode_intro.blind_auction_draft.desc": "Roles are auctioned in several batches, and everyone holds a fixed number of chips.\nPick the role you want and bid anonymously, the highest bid wins.\nChips you did not spend convert into starting coins at a 1:1 rate.",
+
+  "gamemode_intro.dual_pocket.name": "Dual-Pocket Opening",
+  "gamemode_intro.dual_pocket.desc": "Everyone starts with two roles: a primary identity and an alternate one.\nDuring the safe time you can lock in either one and discard the other, and if time runs out the primary one is kept.\nOnce locked, the round starts with your chosen role.",
+
+  "gamemode_intro.three_random.name": "Random of 3 Modes",
+  "gamemode_intro.three_random.desc": "When the round starts, one of Sunshine Volunteer, Role Rotation and Open Volunteer Draft is drawn with equal chance.\nThe whole round is then played by the rules of the drawn mode.",
+
+  "gamemode_intro.five_random.name": "Random of 5 Modes",
+  "gamemode_intro.five_random.desc": "When the round starts, one of Murder, Role Rotation, Open Volunteer Draft, Sunshine Volunteer and Sunshine Free-Pick is drawn with equal chance.\nThe whole round is then played by the rules of the drawn mode.",
+
+  "gamemode_intro.discovery.name": "Tourist mode",
+  "gamemode_intro.discovery.desc": "Everyone is the tourist role and no modifiers are rolled.\nEveryone gets a master key and can wander around freely.\nThe round only ends when the timer reaches zero, which makes it a great way to learn a map.",
+
+  "gamemode_intro.training.name": "Training Ground",
+  "gamemode_intro.training.desc": "Practise against training dummies, pick your own role and items, and adjust the training settings at any time.\nNo normal win or loss is recorded.",
+
+  "gamemode_intro.debug.name": "Assignment Test mode",
+  "gamemode_intro.debug.desc": "A mode for testing role assignment; it does not run a normal round."
+}

@@ -21,6 +21,7 @@ import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.Multimap;
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.AreasSettings;
+import io.wifi.starrailexpress.api.GameModeIntroEntry;
 import io.wifi.starrailexpress.api.RoleTeam;
 import io.wifi.starrailexpress.api.SREAbstractInfoClass;
 import io.wifi.starrailexpress.api.SRERole;
@@ -719,6 +720,8 @@ public class RoleUtils extends MCItemsUtils {
             return java.awt.Color.CYAN.getRGB();
         } else if (role instanceof AreasSettings) {
             return java.awt.Color.WHITE.getRGB();
+        } else if (role instanceof GameModeIntroEntry entry) {
+            return entry.color();
         } else if (role instanceof TermIntroEntry) {
             return TermIntroEntry.CATEGORY_COLOR;
         }
@@ -756,6 +759,8 @@ public class RoleUtils extends MCItemsUtils {
         } else if (selectedRole instanceof AreasSettings) {
             return Component.translatable("screen.roleintroduce.detail.map_areas_settings")
                     .withStyle(ChatFormatting.GREEN);
+        } else if (selectedRole instanceof GameModeIntroEntry entry) {
+            return entry.getNameWithColor();
         } else if (selectedRole instanceof TermIntroEntry term) {
             return term.getNameWithColor();
         } else {
@@ -788,6 +793,8 @@ public class RoleUtils extends MCItemsUtils {
                 return ResourceLocation.fromNamespaceAndPath("areas", a);
             }
             return ResourceLocation.fromNamespaceAndPath("areas", "areas_settings");
+        } else if (selectedRole instanceof GameModeIntroEntry entry) {
+            return entry.identifier();
         } else if (selectedRole instanceof TermIntroEntry term) {
             return term.identifier();
         } else {
@@ -802,6 +809,8 @@ public class RoleUtils extends MCItemsUtils {
             return it.getDescription().copy();
         } else if (selectedRole instanceof AreasSettings) {
             return Component.translatable("screen.roleintroduce.detail.map_areas_settings");
+        } else if (selectedRole instanceof GameModeIntroEntry entry) {
+            return entry.getName();
         } else if (selectedRole instanceof TermIntroEntry term) {
             return term.getName();
         } else {
@@ -816,6 +825,8 @@ public class RoleUtils extends MCItemsUtils {
             return Component.translatable("display.type.item");
         } else if (role instanceof AreasSettings) {
             return Component.translatable("screen.roleintroduce.detail.map_areas_settings");
+        } else if (role instanceof GameModeIntroEntry entry) {
+            return entry.getTypeName();
         } else if (role instanceof TermIntroEntry) {
             return Component.translatable("term_intro.type");
         } else {
@@ -824,7 +835,9 @@ public class RoleUtils extends MCItemsUtils {
     }
 
     public static MutableComponent getRoleOrModifierOrItemSimpleDescription(Object selectedRole) {
-        if (selectedRole instanceof TermIntroEntry term) {
+        if (selectedRole instanceof GameModeIntroEntry entry) {
+            return entry.getDescription();
+        } else if (selectedRole instanceof TermIntroEntry term) {
             return term.getSimpleDescription();
         } else if (selectedRole instanceof IntroMobEffect effect) {
             return getEffectDescription(effect);
@@ -845,7 +858,9 @@ public class RoleUtils extends MCItemsUtils {
     }
 
     public static MutableComponent getRoleOrModifierOrItemDescription(Object selectedRole) {
-        if (selectedRole instanceof TermIntroEntry term) {
+        if (selectedRole instanceof GameModeIntroEntry entry) {
+            return entry.getDescription();
+        } else if (selectedRole instanceof TermIntroEntry term) {
             return term.getDescription();
         } else if (selectedRole instanceof IntroMobEffect effect) {
             return getEffectDescription(effect);
