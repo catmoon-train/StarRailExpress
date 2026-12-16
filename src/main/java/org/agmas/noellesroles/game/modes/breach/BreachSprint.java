@@ -6,6 +6,7 @@ import net.minecraft.world.entity.player.Player;
 public final class BreachSprint {
     static final int RECOVERY_TICKS = 6, RAMP_TICKS = 8;
     private int blockedUntil, runningTicks;
+    public final BreachFootwork footwork = new BreachFootwork();
 
     public interface Access {
         BreachSprint breach$sprint();
@@ -27,6 +28,7 @@ public final class BreachSprint {
 
     public void reset() {
         blockedUntil = runningTicks = 0;
+        footwork.reset();
     }
 
     public boolean blocked(int tick) { return tick < blockedUntil; }

@@ -5,6 +5,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import org.agmas.noellesroles.game.modes.breach.Arsenal;
+import org.agmas.noellesroles.game.modes.breach.BreachFootwork;
 import org.agmas.noellesroles.game.modes.breach.BreachNet.Phase;
 import java.util.ArrayDeque;
 import static org.agmas.noellesroles.game.modes.breach.client.BreachClient.*;
@@ -15,7 +16,7 @@ final class BreachHud {
     private static final Arsenal[] GUNS = Arsenal.values();
     private static final org.agmas.noellesroles.game.modes.breach.BreachNet.Agent[] AGENTS =
             org.agmas.noellesroles.game.modes.breach.BreachNet.Agent.values();
-    private static float gap = 2;
+    private static float gap = 2, movementGap;
     private static long frame;
     private record Entry(String label, int color, int expires) {}
     private static final ArrayDeque<Entry> feed = new ArrayDeque<>();
@@ -35,6 +36,7 @@ final class BreachHud {
         kick = hit = damage = 0;
         head = broken = false;
         gap = 2;
+        movementGap = 0;
         frame = 0;
     }
     static void tick() {
@@ -249,8 +251,10 @@ final class BreachHud {
         long now=System.nanoTime();
         double dt=frame==0?0:Math.min(.1,(now-frame)*1e-9);
         frame=now;
-        float target=2+kick+Math.min(7,state.getInt("bloom"))+(state.getBoolean("moving")?6:0);
-        // 指数趋近独立于帧率；急停时慢收，开火时快开，不改变服务端判定。
+        // 单独处理移动扩张，急停收拢提速不影响开火回弹。
+        float run = state.getBoolean("moving") ? 6 : 0;
+        movementGap += (run-movementGap)*(float)-Math.expm1(-dt*(run>movementGap ? 24 : 12*BreachFootwork.STOP_RATE));
+        float target=2+kick+Math.min(7,state.getInt("bloom"));
         gap+=(target-gap)*(float)-Math.expm1(-dt*(target>gap?24:12));
         var pose=g.pose();
         pose.pushPose();
@@ -259,7 +263,7 @@ final class BreachHud {
             for (int i=0;i<4;i++) {
                 pose.pushPose();
                 pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(90*i));
-                pose.translate(gap,0,0);
+                pose.translate(gap+movementGap,0,0);
                 pose.scale(.5f,.5f,1);
                 g.fill(-1,-2,9,2,0xb0061520);
                 g.fill(0,-1,8,1,MINT);
