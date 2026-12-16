@@ -38,6 +38,13 @@ public final class BreachMode extends GameMode {
         return running == null ? null : running.match();
     }
     public static boolean inMatch(ServerPlayer p) { return active(p.serverLevel()) != null && !p.isSpectator(); }
+
+    /** 两端共用移速和体力判定，不写入永久属性或药水效果。 */
+    public static boolean controlsMovement(net.minecraft.world.entity.player.Player player) {
+        if (player.isSpectator() || player.isCreative() || !player.isAlive()) return false;
+        var game = SREGameWorldComponent.KEY.get(player.level());
+        return game.isRunning() && game.getGameMode() instanceof BreachMode && game.getRole(player) != null;
+    }
     @Override public boolean shouldStopWhenNoPlayers() { return false; }
 
     public static void register() {

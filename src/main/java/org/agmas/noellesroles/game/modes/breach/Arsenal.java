@@ -73,16 +73,46 @@ public enum Arsenal {
         return 20.0 / (rate + (this == TITAN ? Math.min(3.6, chain * 0.24) : 0));
     }
     public double spread(double speed, boolean grounded, int chain, boolean ads) {
-        double movement = !grounded ? .105 : Math.clamp((speed - .033) * .34, 0, .078);
-        double base = pellets > 1 ? .063 : kind == Kind.SCOPE && !ads ? .038 : .00065;
-        double bloom = Math.min(.032, Math.min(2, chain)*.0018 + Math.max(0,chain-2)*.0042);
-        return base + movement + bloom * (ads ? .66 : 1);
+        double movement = !grounded ? .072 : Math.clamp((speed - .033) * .23, 0, .046);
+        double base = pellets > 1 ? .048 : kind == Kind.SCOPE && !ads ? .026 : .00035;
+        double bloom = Math.min(.004, Math.max(0, chain-1)*.00045);
+        return base + movement + bloom * (ads ? .65 : 1);
+    }
+
+    /** 连射曲线表示相对原始视角的累计偏移，不是逐发累加的增量。 */
+    public record Recoil(float pitch, float yaw) {
+        public static final Recoil ZERO = new Recoil(0,0);
+    }
+    private static final float[] RISE = {0, .72f, 1.65f, 2.85f, 4.2f, 5.6f, 6.95f, 8.1f, 9.05f, 9.7f, 10.1f};
+    private static final float[] SWAY = {0, .12f, .32f, .18f, -.38f, -.98f, -1.46f, -1.1f, -.3f, .68f};
+    private static final float[] LOOP = {1.78f, 2.8f, 3.42f, 3.16f, 2.36f, 1.25f, .05f,
+            -1.2f, -2.46f, -3.18f, -3.32f, -2.65f, -1.7f, -.52f, .65f};
+
+    public Recoil recoil(int shots) {
+        if (shots <= 0) return Recoil.ZERO;
+        float strength = switch (kind) {
+            case SMG -> .82f;
+            case SIDE -> automatic ? .9f : 1.32f;
+            case SHOT -> 2.2f;
+            case SCOPE -> 3.2f;
+            case RIFLE -> this == RIFT ? 1.12f : 1f;
+            case HEAVY -> 1.2f;
+        };
+        float yaw = shots < SWAY.length ? SWAY[shots] : LOOP[(shots-SWAY.length)%LOOP.length];
+        return new Recoil(-RISE[Math.min(shots,RISE.length-1)] * strength, yaw * strength);
+    }
+
+    /** 停火后沿当前偏移直接回中，避免反向重放整个横摆序列。 */
+    public float recovery(int shots, double elapsedTicks) {
+        int grace = automatic ? (int)Math.ceil(period(shots)) : 2;
+        double duration = Math.min(7, 2 + shots*.6);
+        double t = Math.clamp((elapsedTicks-grace)/duration,0,1);
+        return (float)(1-t*t*(3-2*t));
     }
 
     public int recoveredChain(int chain, int elapsed) {
-        if (chain <= 0 || elapsed <= 0) return Math.max(0, chain);
-        int grace = automatic ? (int)Math.ceil(period(chain)) : 2;
-        if (elapsed <= grace) return chain;
-        return Math.max(0, Math.min(chain, 10) - (elapsed - grace)*3);
+        if (chain <= 0) return 0;
+        float remaining = recovery(chain, elapsed);
+        return remaining >= 1 ? chain : Math.round(Math.min(chain, 10)*remaining);
     }
 }

@@ -5,115 +5,220 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.game.modes.biohazard.content.BiohazardItems;
+import org.agmas.noellesroles.game.modes.breach.ArmorTrade;
 import org.agmas.noellesroles.game.modes.breach.Arsenal;
 import org.agmas.noellesroles.game.modes.breach.BreachNet.Action;
 import org.agmas.noellesroles.game.modes.breach.BreachNet.Agent;
+import org.agmas.noellesroles.game.modes.breach.BreachNet.Phase;
+import org.agmas.noellesroles.game.modes.breach.SkillStock.Skill;
+
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.agmas.noellesroles.game.modes.breach.client.BreachClient.*;
 
 final class BuyScreen extends Screen {
-    private static final int W = 490, H = 248, MINT = 0xff76ffe0, GOLD = 0xffffcb76;
-    private final ItemStack[] icons = new ItemStack[20];
+    private static final int W = 540, H = 322, ARMOR = 20, SKILL = 22;
+    private static final int MINT = 0xff70ffdb, GOLD = 0xffffd487, DIM = 0xff92a8b9, WHITE = 0xffeffaff, RED = 0xffff958b;
+    private static final Arsenal[] GUNS = Arsenal.values();
+    private static final Agent[] AGENTS = Agent.values();
+    private final ItemStack[] icons = new ItemStack[GUNS.length];
+    private final List<Card> cards = new ArrayList<>();
+    private final List<Heading> headings = new ArrayList<>();
+
+    private record Heading(Arsenal.Kind kind, int x, int y) {}
+    private record Card(int id, int x, int y, int w, int h) {}
+
     BuyScreen() {
         super(Component.translatable("breach.shop"));
-        for (var gun : Arsenal.values()) icons[gun.ordinal()] = new ItemStack(BiohazardItems.itemForGun(gun.model()));
+        for (var gun : GUNS) icons[gun.ordinal()] = new ItemStack(BiohazardItems.itemForGun(gun.model()));
+        category(Arsenal.Kind.SIDE, 0, 32, 216);
+        category(Arsenal.Kind.SMG, 1, 32, 122);
+        category(Arsenal.Kind.SHOT, 1, 126, 216);
+        category(Arsenal.Kind.RIFLE, 2, 32, 216);
+        category(Arsenal.Kind.SCOPE, 3, 32, 138);
+        category(Arsenal.Kind.HEAVY, 3, 142, 216);
+        for (int i = 0; i < 2; i++) cards.add(new Card(ARMOR + i, 8 + i * 102, 234, 98, 38));
+        for (int i = 0; i < 3; i++) cards.add(new Card(SKILL + i, 212 + i * 108, 234, 104, 38));
     }
-    @Override public boolean isPauseScreen() { return false; }
-    private float scale() { return Math.min(1.5f, Math.min((width - 8f) / W, (height - 8f) / H)); }
-    private int pick(double mx, double my) {
-        double x = (mx - width / 2f) / scale() + W / 2f - 7;
-        double y = (my - height / 2f) / scale() + H / 2f - 28;
-        if (x < 0 || x >= 476 || y < 0) return -1;
-        if (y < 140) return (int)(x / 119) * 5 + (int)(y / 28);
-        if (y < 162) return 20 + (int)(x / 238);
-        if (y < 186 && x < 474) return 22 + (int)(x / 158);
-        return -1;
-    }
-    @Override public boolean mouseClicked(double x, double y, int button) {
-        int id = pick(x, y);
-        if (button == 1 && (id == 20 || id == 21)) {
-            send(Action.SELL_ARMOR, id);
-            return true;
+
+    // 分类按枪种排列，绘制和点击共用同一批矩形，不改变协议中的商品编号。
+    private void category(Arsenal.Kind kind, int column, int top, int bottom) {
+        int x = 8 + column * 132, y = top + 14;
+        headings.add(new Heading(kind, x, top));
+        int count = 0;
+        for (var gun : GUNS) if (gun.kind == kind) count++;
+        int row = 0;
+        for (var gun : GUNS) {
+            if (gun.kind != kind) continue;
+            int start = y + row * (bottom - y + 2) / count;
+            int end = y + (++row) * (bottom - y + 2) / count - 2;
+            cards.add(new Card(gun.ordinal(), x, start, 128, end - start));
         }
-        if (id < 0 || button != 0) return false;
-        if (id >= 22) send(Action.BUY_SKILL, id - 22);
-        else send(Action.BUY, id);
+    }
+
+    @Override public boolean isPauseScreen() { return false; }
+    private float scale() { return Math.max(.01f, Math.min(2f, Math.min((width - 8f) / W, (height - 8f) / H))); }
+
+    private Card pick(double mx, double my) {
+        double x = (mx - width / 2f) / scale() + W / 2f;
+        double y = (my - height / 2f) / scale() + H / 2f;
+        for (var c : cards) if (x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h) return c;
+        return null;
+    }
+
+    private static String tr(String key, Object... args) { return Component.translatable("breach." + key, args).getString(); }
+    private static int at(String field, int i) {
+        int[] values = state.getIntArray(field);
+        return i < values.length ? values[i] : 0;
+    }
+    private static Skill skill(int slot) { return AGENTS[state.getInt("agent")].skills.get(slot); }
+
+    /** 锁定购买与可退次数独立：例如已买一次的双充能技能可以同时购买和退还。 */
+    private record Offer(int cost, int credit, int refundable, String locked) {
+        boolean shortfall() { return locked == null && cost > state.getInt("cash"); }
+        boolean available() { return locked == null && !shortfall(); }
+        String amount() {
+            String price = cost < 0 ? "+$" + (-cost) : "$" + cost;
+            return credit == 0 || refundable > 0 ? price : tr("shop.delta", price);
+        }
+        String label() {
+            if (refundable > 0) return tr("shop.return", credit);
+            return locked == null ? amount() : locked;
+        }
+        String prompt() {
+            String left = locked != null ? locked : shortfall() ? tr("shop.short", cost - state.getInt("cash"))
+                    : tr("shop.buy", amount());
+            String right = refundable > 0 ? tr("shop.refund", credit, refundable) : tr("shop.no_refund");
+            return left + "    /    " + right;
+        }
+    }
+
+    private Offer offer(int id) {
+        if (id < ARMOR) {
+            var gun = GUNS[id];
+            int paid = at("paid", gun.slot());
+            boolean owned = state.getInt(gun.slot() == 0 ? "primary" : "secondary") == id;
+            return new Offer(gun.price - paid, paid, owned && paid > 0 ? 1 : 0, owned ? tr("shop.owned") : null);
+        }
+        if (id < SKILL) {
+            int paid = state.getInt("armorPaid"), cost = ArmorTrade.price(id), points = (id - ARMOR + 1) * 25;
+            String locked = state.getInt("armor") == points ? tr("shop.owned")
+                    : state.getInt("oldArmor") >= points ? tr("shop.covered") : null;
+            return new Offer(cost - paid, paid, paid == cost ? 1 : 0, locked);
+        }
+        int i = id - SKILL;
+        var skill = skill(i);
+        String locked = skill.price() == 0 ? tr("free") : at("charges", i) >= skill.limit ? tr("shop.full") : null;
+        int count = at("skillPaid", i);
+        return new Offer(skill.price(), count > 0 ? skill.price() : 0, count, locked);
+    }
+
+    @Override public boolean mouseClicked(double x, double y, int button) {
+        if (!active() || phase() != Phase.BUY || button != 0 && button != 1) return false;
+        Card card = pick(x, y);
+        if (card == null) return false;
+        int id = card.id;
+        Offer offer = offer(id);
+        if (button == 0 && offer.available()) {
+            if (id >= SKILL) send(Action.BUY_SKILL, id - SKILL);
+            else send(Action.BUY, id);
+        } else if (button == 1 && offer.refundable > 0) {
+            if (id >= SKILL) send(Action.SELL_SKILL, id - SKILL);
+            else send(id >= ARMOR ? Action.SELL_ARMOR : Action.SELL_GUN, id);
+        }
         return true;
     }
+
     @Override public void render(GuiGraphics g, int mx, int my, float partial) {
-        if (!active()) return;
-        g.fill(0, 0, width, height, 0xa7050d19);
-        int hover = pick(mx, my), cash = state.getInt("cash"), agent = state.getInt("agent");
+        if (!active() || phase() != Phase.BUY) return;
+        g.fill(0, 0, width, height, 0xb4050d19);
+        Card hover = pick(mx, my);
         g.pose().pushPose();
         g.pose().translate(width / 2f, height / 2f, 0);
         g.pose().scale(scale(), scale(), 1);
         g.pose().translate(-W / 2f, -H / 2f, 0);
-        g.fillGradient(0, 0, W, H, 0xff142739, 0xff08141f);
+        g.fillGradient(0, 0, W, H, 0xff152c40, 0xff08141f);
         g.fill(0, 0, W, 2, MINT);
-        g.drawString(font, title, 10, 10, MINT);
-        g.drawCenteredString(font, "R" + state.getInt("round") + "   /   " + ((state.getInt("time") + 19) / 20) + "s", W/2, 10, -1);
-        g.drawString(font, "$ " + cash, W - 85, 10, GOLD);
-        int[] paid = state.getIntArray("paid");
-        for (var gun : Arsenal.values()) {
-            int i = gun.ordinal(), x = 7 + i / 5 * 119, y = 28 + i % 5 * 28;
-            boolean owned = state.getInt(gun.slot() == 0 ? "primary" : "secondary") == i;
-            int price = gun.price - paid[gun.slot()];
-            int tint = owned ? MINT : price <= cash ? -1 : 0xff81909d;
-            tile(g, x, y, 117, 26, hover == i, owned);
-            g.renderItem(icons[i], x+3, y+5);
-            g.drawString(font, icons[i].getHoverName(), x+23, y+3, tint);
-            g.drawString(font, Component.translatable("breach.type." + gun.kind.ordinal()), x+23, y+15, 0xff95acbf);
-            String amount = owned ? "OK" : "$" + price;
-            g.drawString(font, amount, x+113-font.width(amount), y+15, tint);
-        }
-        for (int i = 0; i < 2; i++) {
-            int x = 7 + 238*i;
-            int cost = org.agmas.noellesroles.game.modes.breach.ArmorTrade.price(20+i);
-            int price = cost - state.getInt("armorPaid");
-            boolean owned = price == 0, blocked = state.getInt("oldArmor") >= 25*(i+1);
-            tile(g, x, 168, 236, 20, hover == 20+i, owned);
-            Component label = owned ? Component.translatable("breach.sell", 25*(i+1), cost)
-                    : Component.translatable("breach.armor", 25*(i+1), price < 0 ? "+"+(-price) : price);
-            g.drawCenteredString(font, label, x+118, 174, owned ? MINT : blocked || cash < price ? 0xff81909d : GOLD);
-        }
-        var kit = Agent.values()[agent].skills;
-        int[] charges = state.getIntArray("charges");
-        for (int i = 0; i < kit.size(); i++) {
-            var skill = kit.get(i);
-            int x = 7 + i * 158;
-            boolean full = charges[i] >= skill.limit;
-            int unitPrice = skill.smoke() ? org.agmas.noellesroles.game.modes.breach.SkillStock.EXTRA_SMOKE_COST : skill.cost;
-            int tint = full ? MINT : cash >= unitPrice ? -1 : 0xff91a1af;
-            tile(g, x, 190, 156, 24, hover == i+22, full);
-            String name = "[" + key(i) + "] " + Component.translatable(skill.key).getString();
-            String cost = skill.smoke() ? (full ? "MAX" : "+1 $" + unitPrice)
-                    : i == 0 ? Component.translatable("breach.free").getString() : "$" + skill.cost;
-            BreachIcons.icon(g,skill,x+10,197,11,tint);
-            g.drawString(font, font.plainSubstrByWidth(name, 131-font.width(cost)), x+19, 193, tint);
-            g.drawString(font, cost, x+150-font.width(cost), 193, tint);
-            for (int n = 0; n < skill.limit; n++) {
-                int step = 112 / skill.limit;
-                g.fill(x+6+n*step,207,x+4+(n+1)*step,210,n<charges[i]?MINT:0xff445970);
-            }
-            g.drawString(font, charges[i]+"/"+skill.limit, x+126, 204, tint);
-        }
-        Component hint = hover >= 22 ? Component.translatable(kit.get(hover-22).key + ".hint")
-                : Component.translatable("breach.stock");
-        if (hover >= 0 && hover < 20) {
-            var gun = Arsenal.values()[hover];
-            var band = gun.at(0);
-            hint = Component.translatable("breach.stats", gun.price, gun.capacity, gun.rate, band.head(), band.body(), band.leg(), gun.pellets);
-        }
-        float fit = Math.min(1f, (W-16f)/Math.max(1,font.width(hint)));
-        g.pose().pushPose();
-        g.pose().translate(W/2f,219,0);
-        g.pose().scale(fit,fit,1);
-        g.drawCenteredString(font, hint, 0, 0, MINT);
-        g.pose().popPose();
-        g.drawCenteredString(font, Component.translatable("breach.exchange"), W/2, 233, 0xffa4bdd0);
+        g.fill(8, 27, W - 8, 28, 0xff365167);
+        text(g, title.getString(), 10, 11, 165, MINT, false);
+        int seconds = (state.getInt("time") + 19) / 20;
+        text(g, "R" + state.getInt("round") + "   /   " + seconds + "s", 180, 11, 180, seconds <= 5 ? RED : WHITE, true);
+        g.fill(W - 106, 7, W - 8, 23, 0xff393a37);
+        text(g, "$ " + state.getInt("cash"), W - 104, 11, 94, GOLD, true);
+        for (var h : headings) header(g, tr("type." + h.kind.ordinal()), h.x, h.y, 128);
+        header(g, tr("shop.armor", state.getInt("armor")), 8, 220, 200);
+        header(g, tr("shop.skills"), 212, 220, 320);
+        for (var c : cards) tile(g, c, c == hover, offer(c.id));
+        g.fill(8, 276, W - 8, 304, 0xff102637);
+        text(g, hover == null ? tr("stock") : details(hover.id), 12, 280, W - 24, WHITE, true);
+        text(g, hover == null ? tr("shop.rules") : offer(hover.id).prompt(), 12, 292, W - 24, MINT, true);
+        text(g, tr("exchange"), 8, 309, W - 16, DIM, true);
         g.pose().popPose();
     }
-    private void tile(GuiGraphics g, int x, int y, int w, int h, boolean hover, boolean owned) {
-        g.fill(x,y,x+w,y+h,hover ? 0xff30566a : owned ? 0xff185055 : 0xff1e3344);
-        if (hover || owned) g.fill(x,y,x+2,y+h,hover ? GOLD : MINT);
+
+    private String details(int id) {
+        if (id >= SKILL) return Component.translatable(skill(id - SKILL).key + ".hint").getString();
+        if (id >= ARMOR) return tr("shop.restore", ArmorTrade.price(id), state.getInt("oldArmor"));
+        var gun = GUNS[id];
+        var band = gun.at(0);
+        return tr("stats", gun.price, gun.capacity, gun.rate, band.head(), band.body(), band.leg(), gun.pellets);
+    }
+
+    private void header(GuiGraphics g, String name, int x, int y, int w) {
+        g.fill(x, y + 1, x + 2, y + 10, MINT);
+        text(g, name, x + 6, y + 2, w - 10, MINT, false);
+    }
+
+    private void tile(GuiGraphics g, Card c, boolean hover, Offer offer) {
+        int x = c.x, y = c.y, w = c.w, h = c.h;
+        boolean refundable = offer.refundable > 0;
+        int tint = refundable ? MINT : offer.shortfall() ? RED : offer.available() ? GOLD : DIM;
+        int ink = offer.shortfall() ? DIM : WHITE;
+        g.fill(x, y, x + w, y + h, hover ? 0xff325669 : refundable ? 0xff16484c : offer.shortfall() ? 0xff192d3e : 0xff203b50);
+        if (refundable) g.fill(x, y, x + 2, y + h, MINT);
+        if (hover) g.renderOutline(x, y, w, h, GOLD);
+        if (c.id < ARMOR) {
+            var gun = GUNS[c.id];
+            int mid = y + h / 2;
+            g.pose().pushPose();
+            g.pose().translate(x + 5, mid - 10, 0);
+            g.pose().scale(1.25f, 1.25f, 1);
+            g.renderItem(icons[c.id], 0, 0);
+            g.pose().popPose();
+            text(g, icons[c.id].getHoverName().getString(), x + 29, mid - 10, w - 33, ink, false);
+            text(g, tr("shop.mag", gun.capacity, gun.rate), x + 29, mid + 2, 43, DIM, false);
+            text(g, offer.label(), x + 74, mid + 2, w - 77, tint, true);
+        } else if (c.id < SKILL) {
+            int points = 25 * (c.id - ARMOR + 1);
+            BreachIcons.icon(g, Skill.PLATE, x + 15, y + 18, 20, tint);
+            text(g, tr("shop.plate", points), x + 29, y + 8, w - 33, ink, false);
+            text(g, offer.label(), x + 29, y + 21, w - 33, tint, false);
+        } else {
+            int i = c.id - SKILL, count = at("charges", i);
+            Skill skill = skill(i);
+            BreachIcons.icon(g, skill, x + 13, y + 15, 16, AGENTS[state.getInt("agent")].color);
+            text(g, "[" + key(i) + "] " + Component.translatable(skill.key).getString(), x + 26, y + 5, w - 30, ink, false);
+            text(g, offer.label(), x + 26, y + 17, w - 54, tint, false);
+            text(g, count + "/" + skill.limit, x + w - 27, y + 17, 23, WHITE, true);
+            int step = (w - 8) / skill.limit;
+            for (int n = 0; n < skill.limit; n++) {
+                int color = n >= count ? 0xff476076 : n >= count - offer.refundable ? MINT : 0xffa2bdde;
+                g.fill(x + 5 + n * step, y + 30, x + 3 + (n + 1) * step, y + 33, color);
+            }
+        }
+    }
+
+    // 标题、热键、物品名和提示均按各自的可用宽度排版；极长文本保留可读字号并省略。
+    private void text(GuiGraphics g, String value, int x, int y, int width, int color, boolean centered) {
+        int max = (int)(width / .78f);
+        if (font.width(value) > max) value = font.plainSubstrByWidth(value, max - font.width("...")) + "...";
+        int length = font.width(value);
+        float fit = Math.min(1f, (float)width / Math.max(1, length));
+        g.pose().pushPose();
+        g.pose().translate(x + (centered ? (width - length * fit) / 2 : 0), y + (1 - fit) * 4, 0);
+        g.pose().scale(fit, fit, 1);
+        g.drawString(font, value, 0, 0, color, false);
+        g.pose().popPose();
     }
 }

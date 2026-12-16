@@ -14,10 +14,12 @@ final class Combat {
         }
     }
     static void fire(ServerPlayer player, Operator shooter, int clock, Map<UUID, Operator> roster,
-                     ObjIntConsumer<HitRig.Hit> apply) {
+                     Arsenal.Recoil offset, float recovery, ObjIntConsumer<HitRig.Hit> apply) {
         var level = player.serverLevel();
         var gun = shooter.held;
-        Vec3 origin = player.getEyePosition(), look = player.getLookAngle();
+        Vec3 origin = player.getEyePosition();
+        Vec3 look = Vec3.directionFromRotation(Math.clamp(player.getXRot()+offset.pitch()*recovery,-90f,90f),
+                player.getYRot()+offset.yaw()*recovery);
         double spread = gun.spread(shooter.speed, player.onGround(), shooter.chain, shooter.aim >= clock);
         List<HitRig> rigs = new ArrayList<>();
         for (var p : level.players()) {
@@ -28,8 +30,10 @@ final class Combat {
         var random = level.random;
         Vec3 marker = null;
         for (int i = 0; i < gun.pellets; i++) {
-            Vec3 dir = look.add(random.nextGaussian() * spread, random.nextGaussian() * spread,
-                    random.nextGaussian() * spread).normalize();
+            // 限制尾部极端偏差，不让低概率离群值主导命中结果。
+            Vec3 noise = new Vec3(random.nextGaussian(),random.nextGaussian(),random.nextGaussian());
+            if (noise.lengthSqr() > 4) noise = noise.normalize().scale(2);
+            Vec3 dir = look.add(noise.scale(spread)).normalize();
             var block = level.clip(new ClipContext(origin, origin.add(dir.scale(128)), ClipContext.Block.COLLIDER,
                     ClipContext.Fluid.NONE, player));
             HitRig.Hit first = null;

@@ -35,7 +35,7 @@ public final class GunTracerRenderer {
     private static final int GRADIENT_SEGMENTS = 10;
     private static final List<Tracer> TRACERS = new ArrayList<>();
 
-    private record Tracer(Vec3 from, Vec3 to, double travelTicks, long bornGameTime) {
+    private record Tracer(Vec3 from, Vec3 to, double travelTicks, long bornGameTime, boolean breach) {
     }
 
     private GunTracerRenderer() {
@@ -64,7 +64,7 @@ public final class GunTracerRenderer {
         }
         double distance = from.distanceTo(to);
         double travelTicks = Mth.clamp(0.85D + distance / 38.0D, 1.15D, 3.4D);
-        TRACERS.add(new Tracer(from, to, travelTicks, client.level.getGameTime()));
+        TRACERS.add(new Tracer(from, to, travelTicks, client.level.getGameTime(), packet.style() == GunTracerS2CPacket.STYLE_BREACH));
     }
 
     public static void render(WorldRenderContext context) {
@@ -84,10 +84,20 @@ public final class GunTracerRenderer {
         }
         Vec3 cameraPos = context.camera().getPosition();
         PoseStack matrices = context.matrixStack();
-        WeaponTrailImmediateDraw.drawLines(3.6F,
-                consumer -> drawPass(matrices, cameraPos, now, consumer, true));
-        WeaponTrailImmediateDraw.drawLines(1.05F,
-                consumer -> drawPass(matrices, cameraPos, now, consumer, false));
+        boolean normal = false, breach = false;
+        for (Tracer tracer : TRACERS) {
+            if (tracer.breach) breach = true;
+            else normal = true;
+        }
+        if (normal) passes(matrices, cameraPos, now, false);
+        if (breach) passes(matrices, cameraPos, now, true);
+    }
+
+    private static void passes(PoseStack matrices, Vec3 cameraPos, double now, boolean breach) {
+        WeaponTrailImmediateDraw.drawLines(breach ? 5.6F : 3.6F,
+                consumer -> drawPass(matrices, cameraPos, now, consumer, true, breach));
+        WeaponTrailImmediateDraw.drawLines(breach ? 2.15F : 1.05F,
+                consumer -> drawPass(matrices, cameraPos, now, consumer, false, breach));
     }
 
     private static void pruneExpired(double now) {
@@ -99,25 +109,27 @@ public final class GunTracerRenderer {
     }
 
     private static void drawPass(PoseStack matrices, Vec3 cameraPos, double now,
-            VertexConsumer consumer, boolean glow) {
+            VertexConsumer consumer, boolean glow, boolean breach) {
         for (Tracer tracer : TRACERS) {
+            if (tracer.breach != breach) continue;
             double age = now - tracer.bornGameTime();
             double distance = tracer.from().distanceTo(tracer.to());
             double linearHead = clamp(age / tracer.travelTicks());
             double head = 1.0D - Math.pow(1.0D - linearHead, 2.4D);
-            double streakLength = Math.max(1.05D, Math.min(5.8D, distance * 0.22D));
+            double streakLength = breach ? Math.clamp(distance * .84, 3, 54)
+                    : Math.max(1.05D, Math.min(5.8D, distance * 0.22D));
             double tail = Math.max(0.0D, head - streakLength / distance);
             if (age > tracer.travelTicks()) {
                 double shrink = clamp((age - tracer.travelTicks()) / (LIFE_TICKS - tracer.travelTicks()));
-                tail += (head - tail) * (0.35D + 0.65D * shrink);
+                tail += (head - tail) * (breach ? shrink * shrink : 0.35D + 0.65D * shrink);
             }
             float fade = (float) Math.pow(1.0D - clamp(age / LIFE_TICKS), 0.55D);
             matrices.pushPose();
             matrices.translate(tracer.from().x - cameraPos.x, tracer.from().y - cameraPos.y,
                     tracer.from().z - cameraPos.z);
             gradientLine(matrices.last(), consumer, tracer.to().subtract(tracer.from()),
-                    tail, head, 1.00F, glow ? 0.78F : 0.96F, glow ? 0.38F : 0.82F,
-                    fade * (glow ? 0.20F : 0.90F));
+                    tail, head, 1.00F, glow ? (breach ? .56F : .78F) : .96F, glow ? (breach ? .09F : .38F) : .82F,
+                    fade * (breach ? (glow ? .5F : 1F) : (glow ? .20F : .90F)));
             matrices.popPose();
         }
     }

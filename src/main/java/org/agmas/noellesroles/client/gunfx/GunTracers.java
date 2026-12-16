@@ -86,7 +86,7 @@ public final class GunTracers {
     public static void toPoint(ServerPlayer shooter, Vec3 endpoint) {
         if (!NoellesRolesConfig.instance().gunTracerEffect) return;
         Vec3 from = WeaponTrailGeometry.muzzlePoint(shooter, shooter.getEyePosition(), shooter.getLookAngle());
-        send(shooter, from, endpoint, GunTracerS2CPacket.STYLE_DEFAULT);
+        send(shooter, from, endpoint, GunTracerS2CPacket.STYLE_BREACH);
     }
 
     private static void send(ServerPlayer shooter, Vec3 from, Vec3 to, int style) {

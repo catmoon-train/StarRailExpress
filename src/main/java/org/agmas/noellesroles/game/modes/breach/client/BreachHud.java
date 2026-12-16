@@ -19,25 +19,48 @@ final class BreachHud {
     private static long frame;
     private record Entry(String label, int color, int expires) {}
     private static final ArrayDeque<Entry> feed = new ArrayDeque<>();
-    private static int ticks, medal, streak;
+    private static int ticks;
+    private static boolean wasLocal;
     static int kick, hit, hurt, damage;
     static boolean head, broken;
-    static void reset() { feed.clear(); ticks = medal = kick = hit = hurt = 0; gap = 2; frame = 0; }
+    static void reset() {
+        feed.clear();
+        ticks = 0;
+        wasLocal = false;
+        clearLocal();
+        BreachAfterimage.reset();
+    }
+    private static void clearLocal() {
+        BreachFeedback.reset();
+        kick = hit = damage = 0;
+        head = broken = false;
+        gap = 2;
+        frame = 0;
+    }
     static void tick() {
         ticks++;
-        if (medal > 0) medal--;
+        BreachAfterimage.tick();
+        boolean local = BreachFeedback.local();
+        if (!local && (wasLocal || kick > 0 || hit > 0 || hurt > 0)) clearLocal();
+        wasLocal = local;
         if (kick > 0) kick--;
         if (hit > 0) hit--;
         if (hurt > 0) hurt--;
         while (!feed.isEmpty() && ticks >= feed.getLast().expires) feed.removeLast();
     }
+    static void death(CompoundTag tag) {
+        var player = Minecraft.getInstance().player;
+        if (player != null && tag.hasUUID("victim") && player.getUUID().equals(tag.getUUID("victim"))) clearLocal();
+        BreachAfterimage.spawn(tag);
+    }
     static void kill(CompoundTag tag, boolean self) {
+        death(tag);
         int weapon = tag.getInt("gun");
         String name = Component.translatable("item.noellesroles." + (weapon < 0 ? "breach_blade" : Arsenal.values()[weapon].model().itemId)).getString();
         String text = tag.getString("killer") + "  / " + name + (tag.getBoolean("head") ? " * " : " / ") + tag.getString("target");
         feed.addFirst(new Entry(text, self ? MINT : -1, ticks+85));
         if (feed.size() > 4) feed.removeLast();
-        if (self) { streak = tag.getInt("streak"); medal = 38; }
+        if (self) BreachFeedback.award(tag);
     }
     private static String tr(String key) { return Component.translatable("breach." + key).getString(); }
     static void draw(GuiGraphics g) {
@@ -57,10 +80,7 @@ final class BreachHud {
                     g, f, w, h, state.getInt("ammo"), GUNS[gunId].capacity);
             g.pose().popPose();
         }
-        if (hurt > 0) {
-            g.fillGradient(0,0,w,32,(hurt*21 << 24) | 0xff3030,0);
-            g.fillGradient(0,h-32,w,h,0,(hurt*21 << 24) | 0xff3030);
-        }
+        BreachFeedback.vignette(g);
         int sec = (state.getInt("time") + 19)/20;
         boolean attack = state.getBoolean("attack"), armed = phase() == Phase.ARMED;
         int color = armed || sec <= 10 ? RED : -1;
@@ -115,20 +135,7 @@ final class BreachHud {
             label(g,Component.translatable("breach.watching",state.getString("watchName")).getString(),x,h-64,1,ICE);
             return;
         }
-        if (medal > 0) {
-            int cy = y+38, radius = 10+Math.max(0,medal-32);
-            for (int i=-radius;i<=radius;i++) {
-                int dx = radius-Math.abs(i);
-                g.fill(x-dx,cy+i,x+dx+1,cy+i+1,GOLD);
-                if (dx>1) g.fill(x-dx+1,cy+i,x+dx,cy+i+1,DARK);
-            }
-            for (int i=0; i<Math.min(streak,5); i++) {
-                g.fill(x-18-i*5,cy-2,x-15-i*5,cy+3,MINT);
-                g.fill(x+16+i*5,cy-2,x+19+i*5,cy+3,MINT);
-            }
-            g.drawCenteredString(f,""+streak,x,cy-4,GOLD);
-            g.drawCenteredString(f,tr("kill."+Math.min(5,streak)),x,cy+13,MINT);
-        }
+        BreachFeedback.medal(g, x, y);
         String hint = "";
         if (phase() == Phase.BUY) hint = "["+key(3)+"] " + tr("shop") + (state.getBoolean("carrier") ? "  /  "+tr("has_core") : "");
         else if (state.getBoolean("carrier")) hint = state.getInt("site") > 0
@@ -252,8 +259,10 @@ final class BreachHud {
                 pose.popPose();
             }
         }
-        if (hit>0) {
-            int color=head?GOLD:-1, r=4+Math.max(0,hit-6), len=head?6:3;
+        if (hit>0 && BreachFeedback.local()) {
+            float left = hit-Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+            int color=head?GOLD:-1, len=head?6:3;
+            float r=4+Math.max(0,left-6);
             for (int i=0;i<4;i++) {
                 BreachIcons.line(g,r,r,r+len,r+len,color);
                 pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(90));
@@ -263,8 +272,9 @@ final class BreachHud {
                 BreachIcons.line(g,0,-16,5,-12,GOLD);
             }
             var font=Minecraft.getInstance().font;
-            g.drawString(font,(head?tr("headshot")+"  ":"")+damage,15,-22+hit,color);
-            if (broken) g.drawString(font,tr("broken"),15,-11+hit,ICE);
+            pose.translate(0,left,0);
+            g.drawString(font,(head?tr("headshot")+"  ":"")+damage,15,-22,color);
+            if (broken) g.drawString(font,tr("broken"),15,-11,ICE);
         }
         pose.popPose();
     }

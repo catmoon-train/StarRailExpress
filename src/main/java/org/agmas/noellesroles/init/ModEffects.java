@@ -1095,6 +1095,8 @@ public class ModEffects {
     }
 
     public static boolean hasInfiniteStamina(LivingEntity entity) {
+        if (entity instanceof net.minecraft.world.entity.player.Player player
+                && org.agmas.noellesroles.game.modes.breach.BreachMode.controlsMovement(player)) return true;
         if (entity.hasEffect(NO_STAMINA))
             return false;
         return entity.hasEffect(INFINITE_STAMINA);

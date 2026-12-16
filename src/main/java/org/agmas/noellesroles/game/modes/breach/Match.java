@@ -430,11 +430,8 @@ final class Match {
         if (phase == BUY) {
             if (!map.inDeployment(o.team == attack, p.position())) return;
             int before = o.cash;
-            boolean sell = input.action() == Action.SELL_ARMOR;
-            boolean success = false;
-            if (input.action() == Action.BUY || sell) success = o.buy(p, value, sell);
-            if (input.action() == Action.BUY_SKILL) o.cash = o.skills.purchase(value, o.cash);
-            if (success || before != o.cash) BreachNet.send(p, o.cash > before ? "refund" : "purchase", new CompoundTag());
+            if (o.trade(p, input.action(), value))
+                BreachNet.send(p, o.cash > before ? "refund" : "purchase", new CompoundTag());
             return;
         }
         switch (input.action()) {
@@ -482,9 +479,12 @@ final class Match {
                     }
                     if (o.ammo[slot] < gun.capacity && o.reserve[slot] > 0) {
                         o.reload = gun.reloadTicks();
+                        o.chain = 0;
                         broadcast("reload", fx);
                     }
                 } else if (clock >= o.nextShot && o.lastShot != clock) {
+                    var offset = gun.recoil(o.chain);
+                    float recovery = gun.recovery(o.chain, clock - o.lastShot);
                     o.chain = gun.recoveredChain(o.chain, clock - o.lastShot);
                     // 仅连续开火保留不足一 tick 的余数，停火期间不积攒额外射速。
                     o.nextShot = (clock - o.nextShot < 1 ? o.nextShot : clock) + gun.period(o.chain);
@@ -492,7 +492,8 @@ final class Match {
                     o.ammo[slot]--;
                     fx.putInt("chain", o.chain);
                     broadcast("shot", fx);
-                    Combat.fire(p, o, clock, roster, (hit, damage) -> hit(p, o, hit, damage, gun.ordinal()));
+                    Combat.fire(p, o, clock, roster, offset, recovery,
+                            (hit, damage) -> hit(p, o, hit, damage, gun.ordinal()));
                     o.chain++;
                 }
             }
@@ -502,6 +503,8 @@ final class Match {
     private void hit(ServerPlayer p, Operator o, HitRig.Hit hit, int damage, int weapon) {
         ServerPlayer target = hit.target();
         Operator victim = roster.get(target.getUUID());
+        if (victim == null || !victim.online || victim.hp <= 0 || victim.team == o.team
+                || !target.isAlive() || target.isSpectator() || target.serverLevel() != level) return;
         int oldArmor = victim.armor, oldHp = victim.hp;
         if (weapon < 0) victim.hp = Math.max(0, victim.hp - damage);
         else victim.damage(damage);
@@ -515,6 +518,8 @@ final class Match {
         BreachNet.send(p, "hit", fx);
         BreachNet.send(target, "hurt", fx);
         if (victim.hp > 0) return;
+        // setCamera 会将旁观者移到队友处，提前保留出局位置与身高。
+        CompoundTag kill = deathEvent(target, victim);
         stopAiming(target);
         drop(target, victim);
         gear.drop(target, victim, true);
@@ -522,12 +527,26 @@ final class Match {
         target.setGameMode(GameType.SPECTATOR);
         follow(target, victim);
         o.earn(200);
-        fx.putUUID("actor", p.getUUID());
-        fx.putString("killer", p.getScoreboardName());
-        fx.putString("target", target.getScoreboardName());
-        fx.putInt("gun", weapon);
-        fx.putInt("streak", ++o.kills);
-        broadcast("kill", fx);
+        // 命中包可能还在网络线程编码，不能再向它写入击败数据。
+        kill.putBoolean("head", fx.getBoolean("head"));
+        kill.putUUID("actor", p.getUUID());
+        kill.putString("killer", p.getScoreboardName());
+        kill.putString("target", target.getScoreboardName());
+        kill.putInt("gun", weapon);
+        kill.putInt("streak", ++o.kills);
+        broadcast("kill", kill);
+    }
+
+    private static CompoundTag deathEvent(ServerPlayer target, Operator victim) {
+        CompoundTag data = new CompoundTag();
+        data.putUUID("victim", target.getUUID());
+        data.putInt("agent", victim.agent.ordinal());
+        data.putDouble("px", target.getX());
+        data.putDouble("py", target.getY());
+        data.putDouble("pz", target.getZ());
+        data.putFloat("yaw", target.yBodyRot);
+        data.putFloat("height", target.getBbHeight());
+        return data;
     }
     private int[] teamIcons(int team) {
         return roster.values().stream().filter(o -> o.team == team)
@@ -562,6 +581,7 @@ final class Match {
             each((p,o) -> {
                 if (o.hp <= 0 || p.position().distanceToSqr(core) > radius*radius) return;
                 o.hp = 0;
+                broadcast("death", deathEvent(p, o));
                 gear.drop(p,o,true);
                 p.getInventory().clearContent();
                 p.setGameMode(GameType.SPECTATOR);
@@ -585,16 +605,23 @@ final class Match {
         }
         smoke.tick();
         int[] live = new int[2];
+        // 近战结算会切换玩家模式和相机，先收集到期的挥击，再在遍历之外结算。
+        List<ServerPlayer> strikes = new ArrayList<>();
         each((p, o) -> {
             if (o.strikeAt > 0 && o.hp > 0 && !p.isSpectator()) {
                 if (!o.blade(p)) o.strikeAt = 0;
                 else if (clock >= o.strikeAt) {
                     o.strikeAt = 0;
-                    var strike = BladeStrike.resolve(p, o, roster);
-                    if (strike != null) hit(p, o, strike.hit(), strike.damage(), -1);
+                    strikes.add(p);
                 }
             }
         });
+        for (ServerPlayer p : strikes) {
+            Operator o = roster.get(p.getUUID());
+            if (o == null || !o.online || o.hp <= 0 || !p.isAlive() || p.isSpectator() || !o.blade(p)) continue;
+            var strike = BladeStrike.resolve(p, o, roster);
+            if (strike != null) hit(p, o, strike.hit(), strike.damage(), -1);
+        }
         each((p, o) -> {
             if (o.hp <= 0) {
                 follow(p, o);
@@ -734,6 +761,7 @@ final class Match {
             tag.putInt("cash", o.cash);
             tag.putInt("agent", o.agent.ordinal());
             tag.putIntArray("charges", o.skills.snapshot());
+            if (phase == BUY) tag.putIntArray("skillPaid", o.skills.refundable());
             tag.putInt("smokeRefill", o.skills.refillTicks());
             tag.putInt("reload", o.reload);
             tag.putBoolean("moving", o.speed > .033 || !p.onGround());

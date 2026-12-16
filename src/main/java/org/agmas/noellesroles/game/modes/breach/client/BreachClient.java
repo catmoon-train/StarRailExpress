@@ -65,6 +65,7 @@ public final class BreachClient {
         HudRenderCallback.EVENT.register((g, delta) -> { if (active()) BreachHud.draw(g); });
         AgentRenderer.register();
         WorldRenderEvents.AFTER_ENTITIES.register(CoreRenderer::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(BreachAfterimage::render);
         WorldRenderEvents.AFTER_ENTITIES.register(SmokeRenderer::render);
         WorldRenderEvents.AFTER_ENTITIES.register(TeamSight::markers);
     }
@@ -79,6 +80,7 @@ public final class BreachClient {
             KeyMapping.resetMapping();
         }
         BladeRenderer.clear();
+        BreachRecoil.clear();
         CoreRenderer.observer = null;
         waitRelease = false;
         lineup = new CompoundTag();
@@ -110,6 +112,8 @@ public final class BreachClient {
             case "lineup" -> lineup = data;
             case "state" -> {
                 boolean entering = !active();
+                if (entering || data.getInt("gun") != state.getInt("gun") || data.contains("watch")
+                        || data.getInt("hp") <= 0 || data.getInt("reload") > 0) BreachRecoil.clear();
                 state = data;
                 CoreRenderer.observer = null;
                 if (entering) {
@@ -119,7 +123,7 @@ public final class BreachClient {
                 if (mc.screen instanceof DraftScreen && phase() != Phase.DRAFT) mc.setScreen(null);
                 if (mc.screen instanceof BuyScreen && phase() != Phase.BUY) mc.setScreen(null);
             }
-            case "buy" -> { BladeRenderer.clear(); BreachHud.reset(); cue(mc, event); }
+            case "buy" -> { BladeRenderer.clear(); BreachRecoil.clear(); BreachHud.reset(); cue(mc, event); }
             case "purchase", "refund", "dry" -> cue(mc, event);
             case "plant_work", "defuse_work", "swipe", "heavy_swipe" -> {
                 if (mc.player == null || mc.level == null) return;
@@ -135,8 +139,14 @@ public final class BreachClient {
                 var gun = Arsenal.values()[data.getInt("gun")];
                 boolean local = id.equals(mc.player.getUUID());
                 boolean firing = event.equals("shot");
-                if (firing) BioGunClientAnimState.onShot(id, gun.model(), local, data.getInt("chain"));
-                else BioGunClientAnimState.onReload(id, gun.model(), gun.reloadTicks());
+                if (firing) {
+                    // 复用枪模动作，不能再让生化逻辑二次修改玩家朝向。
+                    BioGunClientAnimState.onShot(id, gun.model(), false);
+                    if (local) BreachRecoil.shot(gun, data.getInt("chain"));
+                } else {
+                    BioGunClientAnimState.onReload(id, gun.model(), gun.reloadTicks());
+                    if (local) BreachRecoil.clear();
+                }
                 String name = firing ? gun.kind.name().toLowerCase(Locale.ROOT) : event;
                 if (local) {
                     if (firing) {
@@ -169,7 +179,8 @@ public final class BreachClient {
                 }
                 cue(mc, BreachHud.head ? "head" : "hit");
             }
-            case "hurt" -> BreachHud.hurt = 6;
+            case "hurt" -> BreachFeedback.hurt(data);
+            case "death" -> BreachHud.death(data);
             case "kill" -> {
                 boolean self = mc.player != null && mc.player.getUUID().equals(data.getUUID("actor"));
                 BreachHud.kill(data, self);

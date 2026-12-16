@@ -28,6 +28,14 @@ public class BioGunCameraRecoilMixin {
         if (mc.isPaused()) {
             return;
         }
+        if (org.agmas.noellesroles.game.modes.breach.client.BreachClient.active()) {
+            var off = org.agmas.noellesroles.game.modes.breach.client.BreachRecoil.camera();
+            if (off.pitch() != 0 || off.yaw() != 0) {
+                Camera camera = (Camera) (Object) this;
+                camera.setRotation(camera.getYRot() + off.yaw(), Math.clamp(camera.getXRot() + off.pitch(), -90f, 90f));
+            }
+            return;
+        }
         float[] off = BioGunClientAnimState.sampleCameraOffsets();
         if (off[0] == 0.0F && off[1] == 0.0F) {
             return;
