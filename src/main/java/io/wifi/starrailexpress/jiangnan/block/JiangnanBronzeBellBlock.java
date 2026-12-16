@@ -2,6 +2,7 @@ package io.wifi.starrailexpress.jiangnan.block;
 
 import com.mojang.serialization.MapCodec;
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
+import io.wifi.starrailexpress.content.block.api.LightBlockInterface;
 import io.wifi.starrailexpress.content.block.api.TaskInstinctShowableInterface;
 import io.wifi.starrailexpress.jiangnan.JiangnanBlocks;
 import net.exmo.sre.meeting.MeetingManager;
@@ -36,14 +37,15 @@ import org.jetbrains.annotations.Nullable;
 
 import java.awt.Color;
 
-public class JiangnanBronzeBellBlock extends BaseEntityBlock implements TaskInstinctShowableInterface {
+public class JiangnanBronzeBellBlock extends BaseEntityBlock implements TaskInstinctShowableInterface, LightBlockInterface {
     public static final MapCodec<JiangnanBronzeBellBlock> CODEC = simpleCodec(JiangnanBronzeBellBlock::new);
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     private static final VoxelShape SHAPE = Block.box(2, 0, 2, 14, 16, 14);
 
     public JiangnanBronzeBellBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH)
+                .setValue(LIT, true).setValue(ACTIVE, true));
     }
 
     @Override
@@ -79,7 +81,7 @@ public class JiangnanBronzeBellBlock extends BaseEntityBlock implements TaskInst
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, LIT, ACTIVE);
     }
 
     @Override

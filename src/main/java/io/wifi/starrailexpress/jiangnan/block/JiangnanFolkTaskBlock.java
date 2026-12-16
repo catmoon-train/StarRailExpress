@@ -5,6 +5,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.wifi.starrailexpress.cca.SREPlayerTaskComponent;
 import io.wifi.starrailexpress.content.block.api.AutoResetBlockInterface;
+import io.wifi.starrailexpress.content.block.api.LightBlockInterface;
 import io.wifi.starrailexpress.content.block.api.TaskInstinctShowableInterface;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.jiangnan.JiangnanBlocks;
@@ -45,8 +46,7 @@ import org.jetbrains.annotations.Nullable;
 import java.awt.Color;
 
 public class JiangnanFolkTaskBlock extends BaseEntityBlock
-        implements TaskInstinctShowableInterface, AutoResetBlockInterface {
-
+        implements TaskInstinctShowableInterface, AutoResetBlockInterface, LightBlockInterface {
     public enum TaskKind implements StringRepresentable {
         TEA_STOVE("tea_stove", SREPlayerTaskComponent.Task.BREW_TEA, 31, new Color(110, 198, 168), SoundEvents.CAMPFIRE_CRACKLE),
         DYE_RACK("dye_rack", SREPlayerTaskComponent.Task.DYE_CLOTH, 32, new Color(96, 162, 224), SoundEvents.WOOL_PLACE),
@@ -87,7 +87,8 @@ public class JiangnanFolkTaskBlock extends BaseEntityBlock
     public JiangnanFolkTaskBlock(TaskKind kind, Properties properties) {
         super(properties);
         this.kind = kind;
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH)
+                .setValue(LIT, true).setValue(ACTIVE, true));
     }
 
     public TaskKind getKind() {
@@ -127,7 +128,7 @@ public class JiangnanFolkTaskBlock extends BaseEntityBlock
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, LIT, ACTIVE);
     }
 
     @Override

@@ -9,7 +9,10 @@ package io.wifi.starrailexpress.index;
 
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.content.block.DecorativePortalBlock;
+import io.wifi.starrailexpress.content.block.DecorativeTorchBlock;
+import io.wifi.starrailexpress.content.block.DecorativeWallTorchBlock;
 import io.wifi.starrailexpress.content.block.FakeSunBlock;
+import io.wifi.starrailexpress.content.block.SimpleTrainLightBlock;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.core.Registry;
@@ -37,9 +40,7 @@ import net.minecraft.world.level.block.FlowerBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
-import net.minecraft.world.level.block.TorchBlock;
 import net.minecraft.world.level.block.WallBlock;
-import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.core.Direction;
@@ -117,10 +118,13 @@ public final class SREDecorationBlocks {
             new DirtPathBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.DIRT_PATH)));
 
     public static final Block BLUE_TORCH = registerBlock("blue_torch",
-            new TorchBlock(ParticleTypes.SOUL_FIRE_FLAME, BlockBehaviour.Properties.ofFullCopy(Blocks.TORCH)));
+            new DecorativeTorchBlock(ParticleTypes.SOUL_FIRE_FLAME,
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.TORCH)
+                            .lightLevel(state -> SimpleTrainLightBlock.lightBlockSupplier(14, state))));
     public static final Block WALL_BLUE_TORCH = registerBlock("wall_blue_torch",
-            new WallTorchBlock(ParticleTypes.SOUL_FIRE_FLAME,
-                    BlockBehaviour.Properties.ofFullCopy(Blocks.WALL_TORCH)));
+            new DecorativeWallTorchBlock(ParticleTypes.SOUL_FIRE_FLAME,
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.WALL_TORCH)
+                            .lightLevel(state -> SimpleTrainLightBlock.lightBlockSupplier(14, state))));
     public static final Block BLACK_TALL_GRASS = registerBlock("black_tall_grass",
             new DoublePlantBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.TALL_GRASS)));
     public static final Block LIGHT_BLUE_FLOWERING_AZALEA = registerBlock("light_blue_flowering_azalea",
