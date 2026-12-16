@@ -17,7 +17,11 @@ public final class BreachNet {
     public static final float HEAD_SCALE = .70f;
     public static final int MAX_HP = 100;
     public enum Action { FIRE, RELOAD, AIM, INTERACT, BUY, SELECT, SKILL, DROP, LOCK, BUY_SKILL, SELL_ARMOR, SWING, DROP_GEAR, CHANNEL, SWAP, SELL_GUN, SELL_SKILL, PING }
-    public enum Phase { BUY, LIVE, ARMED, END, DRAFT, WAVE }
+    public enum Phase {
+        BUY, LIVE, ARMED, END, DRAFT, WAVE;
+
+        public boolean allowsFollow() { return this == LIVE || this == ARMED || this == WAVE; }
+    }
     public static final int WAVE_TICKS = 60, CORE_RADIUS = 40;
     public static double waveRadius(int remaining) {
         return CORE_RADIUS * Math.clamp(1.0 - (double)remaining/WAVE_TICKS, 0, 1);

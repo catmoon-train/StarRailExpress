@@ -545,8 +545,15 @@ final class Match {
                     o.ammo[slot]--;
                     BreachSprint.interrupt(p);
                     fx.putInt("chain", o.chain);
-                    broadcast("shot", fx);
                     Combat.fire(p, o, clock, roster, offset, recovery,
+                            (from, ends) -> {
+                                ShotTrails.write(fx, from, ends);
+                                broadcast("shot", fx);
+                                for (var viewer : level.players()) {
+                                    if (viewer.isSpectator() && !roster.containsKey(viewer.getUUID()) && map.contains(viewer.position()))
+                                        BreachNet.send(viewer, "shot", fx);
+                                }
+                            },
                             (hit, damage) -> hit(p, o, hit, damage, gun.ordinal()));
                     o.chain++;
                 }
@@ -610,6 +617,10 @@ final class Match {
     // 相机和 HUD 使用同一名存活队友，重连、队友离线和过载波出局时也重新校验。
     private ServerPlayer follow(ServerPlayer viewer, Operator member) {
         if (!viewer.isSpectator()) return viewer;
+        if (!phase.allowsFollow()) {
+            if (viewer.getCamera() != viewer) viewer.setCamera(viewer);
+            return viewer;
+        }
         ServerPlayer next = viewer;
         for (var candidate : level.players()) {
             Operator ally = roster.get(candidate.getUUID());
@@ -730,6 +741,7 @@ final class Match {
         losses[team] = 0;
         losses[1-team]++;
         each((p, o) -> {
+            if (p.getCamera() != p) p.setCamera(p);
             o.progress = 0;
             o.earn(o.team == team ? 3000 : Math.min(2900, 1400 + losses[o.team] * 500));
             BreachNet.send(p, o.team == team ? "win" : "loss", new CompoundTag());
@@ -779,7 +791,7 @@ final class Match {
         int[][] sides = {teamIcons(0),teamIcons(1)};
         int[] clouds = smoke.encode();
         each((recipient, member) -> {
-            ServerPlayer p = member.hp <= 0 ? follow(recipient, member) : recipient;
+            ServerPlayer p = member.hp <= 0 && phase.allowsFollow() ? follow(recipient, member) : recipient;
             Operator o = p == recipient ? member : roster.get(p.getUUID());
             CompoundTag tag = new CompoundTag();
             tag.putInt("phase", phase.ordinal());

@@ -260,12 +260,19 @@ final class BreachHud {
         pose.pushPose();
         pose.translate(g.guiWidth()*.5f,g.guiHeight()*.5f,0);
         if (visible) {
+            // 低界面倍率下至少保留一个物理像素，中心点不跟随移动或开火扩张。
+            float halfWidth = Math.max(.3f, .55f/(float)Minecraft.getInstance().getWindow().getGuiScale());
+            pose.pushPose();
+            pose.scale(.56f,.56f,1);
+            g.fill(-2,-2,2,2,0x99061520);
+            g.fill(-1,-1,1,1,MINT);
+            pose.popPose();
             for (int i=0;i<4;i++) {
                 pose.pushPose();
                 pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(90*i));
                 pose.translate(gap+movementGap,0,0);
-                pose.scale(.5f,.5f,1);
-                g.fill(-1,-2,9,2,0xb0061520);
+                pose.scale(.46f,halfWidth,1);
+                g.fill(-1,-2,9,2,0x99061520);
                 g.fill(0,-1,8,1,MINT);
                 pose.popPose();
             }

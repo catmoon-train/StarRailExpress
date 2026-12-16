@@ -12,17 +12,39 @@ import java.util.List;
 public final class SmokeFields {
     public static final int STRIDE = 7;
     public static final int RANGE = 80, AIM_TICKS = 20 * 20;
+    public static final int DOME_TICKS = 15 * 20, CURTAIN_TICKS = 12 * 20;
+    public static final int OPEN_TICKS = 10, FADE_TICKS = 20;
+
+    /** 场景、雷达和视线检测统一按剩余比赛时间缩放，避免动画与遮挡范围脱节。 */
+    public static float size(boolean curtain, float remaining) {
+        float age = (curtain ? CURTAIN_TICKS : DOME_TICKS) - remaining;
+        float t = Math.clamp(Math.min(age/OPEN_TICKS, remaining/FADE_TICKS),0f,1f);
+        return t*t*(3-2*t);
+    }
+
+    static Shape scaled(Shape shape, float size) {
+        if (size >= 1) return shape;
+        double inset = (1.0-size)*.5;
+        return new Shape(shape.a.lerp(shape.b,inset),shape.b.lerp(shape.a,inset),shape.radius*size);
+    }
     public record Shape(Vec3 a, Vec3 b, double radius) {}
     public static final float DOME_HEIGHT = 3.8f, CURTAIN_HEIGHT = 3.3f;
     static final double DOME_RADIUS = 4, CURTAIN_RADIUS = 1.25;
     private final List<Cloud> clouds = new ArrayList<>();
     private static final class Cloud {
         final Shape shape;
+        Shape visible;
         int ticks;
         Cloud(Shape shape, int ticks) {
             // 判定使用与客户端一致的 1/16 格坐标，避免远处边缘两端不一致。
             this.shape = new Shape(snap(shape.a), snap(shape.b), shape.radius);
             this.ticks = ticks;
+            visible = scaled(this.shape, 0);
+        }
+        boolean advance() {
+            if (--ticks <= 0) return true;
+            visible = scaled(shape, size(!shape.a.equals(shape.b),ticks));
+            return false;
         }
     }
 
@@ -53,16 +75,16 @@ public final class SmokeFields {
     boolean place(Player player, Vec3 center, float yaw, boolean curtain) {
         Shape shape = shape(player, center, yaw, curtain);
         if (shape == null) return false;
-        clouds.add(new Cloud(shape, curtain ? 180 : 240));
+        clouds.add(new Cloud(shape, curtain ? CURTAIN_TICKS : DOME_TICKS));
         return true;
     }
 
-    void tick() { clouds.removeIf(c -> --c.ticks <= 0); }
+    void tick() { clouds.removeIf(Cloud::advance); }
     void clear() { clouds.clear(); }
 
     /** 烟内起点、终点及相切均遮挡。仅用于视野判定，不改变实体碰撞。 */
     boolean blocksView(Vec3 from, Vec3 to) {
-        for (Cloud cloud : clouds) if (intersects(cloud.shape, from, to)) return true;
+        for (Cloud cloud : clouds) if (intersects(cloud.visible, from, to)) return true;
         return false;
     }
 
@@ -70,8 +92,9 @@ public final class SmokeFields {
     static boolean intersects(Shape shape, Vec3 from, Vec3 to) {
         double u = shape.b.x - shape.a.x, v = shape.b.z - shape.a.z;
         double length2 = u*u + v*v;
-        double height = length2 == 0 ? DOME_HEIGHT : CURTAIN_HEIGHT;
         double r = shape.radius;
+        if (r <= 0) return false;
+        double height = length2 == 0 ? DOME_HEIGHT * r / DOME_RADIUS : CURTAIN_HEIGHT * r / CURTAIN_RADIUS;
         if (Math.min(from.y, to.y) > shape.a.y + height || Math.max(from.y, to.y) < shape.a.y - height
                 || Math.min(from.x, to.x) > Math.max(shape.a.x, shape.b.x) + r
                 || Math.max(from.x, to.x) < Math.min(shape.a.x, shape.b.x) - r

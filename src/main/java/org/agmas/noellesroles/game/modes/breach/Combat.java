@@ -14,7 +14,8 @@ final class Combat {
         }
     }
     static void fire(ServerPlayer player, Operator shooter, int clock, Map<UUID, Operator> roster,
-                     Arsenal.Recoil offset, float recovery, ObjIntConsumer<HitRig.Hit> apply) {
+                     Arsenal.Recoil offset, float recovery, java.util.function.BiConsumer<Vec3, Vec3[]> trails,
+                     ObjIntConsumer<HitRig.Hit> apply) {
         var level = player.serverLevel();
         var gun = shooter.held;
         Vec3 origin = player.getEyePosition();
@@ -29,6 +30,7 @@ final class Combat {
         Map<UUID, Impact> impacts = new LinkedHashMap<>();
         var random = level.random;
         Vec3 marker = null;
+        Vec3[] endpoints = new Vec3[gun.pellets];
         for (int i = 0; i < gun.pellets; i++) {
             // 限制尾部极端偏差，不让低概率离群值主导命中结果。
             Vec3 noise = new Vec3(random.nextGaussian(),random.nextGaussian(),random.nextGaussian());
@@ -38,6 +40,7 @@ final class Combat {
                     ClipContext.Fluid.NONE, player));
             HitRig.Hit first = null;
             for (HitRig rig : rigs) first = rig.nearer(origin, block.getLocation(), first);
+            endpoints[i] = first == null ? block.getLocation() : first.point();
             if (first == null) {
                 if (marker == null) marker = block.getLocation();
                 continue;
@@ -47,9 +50,8 @@ final class Combat {
         }
         if (marker != null && impacts.isEmpty()) level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
                 marker.x, marker.y, marker.z, 3, .03, .03, .03, .02);
-        // 散射也只发送一条真实轨迹，优先选择已确认的命中点。
-        Vec3 endpoint = impacts.isEmpty() ? marker : impacts.values().iterator().next().hit.point();
-        if (endpoint != null) org.agmas.noellesroles.client.gunfx.GunTracers.toPoint(player, endpoint);
+        // 伤害仍按受击者合并，轨迹则保留每条射线最先遇到的表面。
+        trails.accept(org.agmas.noellesroles.client.gunfx.WeaponTrailGeometry.muzzlePoint(player, origin, look), endpoints);
         impacts.values().forEach(impact -> apply.accept(impact.hit, impact.damage));
     }
 }

@@ -17,6 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import org.agmas.noellesroles.game.modes.biohazard.client.BioGunClientAnimState;
+import org.agmas.noellesroles.client.gunfx.GunTracerRenderer;
 import org.agmas.noellesroles.game.modes.breach.Arsenal;
 import org.agmas.noellesroles.game.modes.breach.BreachSprint;
 import org.agmas.noellesroles.game.modes.breach.BreachNet.*;
@@ -71,7 +72,7 @@ public final class BreachClient {
         ClientGameplayEvents.ALLOW_CROSSHAIR_RENDER.register(p -> !active());
         ClientGameplayEvents.INSTINCT_OVERRIDE.register(p -> spectatorWithoutInstinct()
                 ? io.wifi.starrailexpress.util.TrueFalseResult.FALSE : io.wifi.starrailexpress.util.TrueFalseResult.PASS);
-        AllowOtherCameraType.EVENT.register((original, p) -> active() && state.contains("watch")
+        AllowOtherCameraType.EVENT.register((original, p) -> watching()
                 ? AllowOtherCameraType.ReturnCameraType.FIRST_PERSON : AllowOtherCameraType.ReturnCameraType.NO_CHANGE);
         for (var mapping : KEYS) KeyBindingHelper.registerKeyBinding(mapping);
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(mc -> KeyMapping.resetMapping());
@@ -87,10 +88,23 @@ public final class BreachClient {
         WorldRenderEvents.AFTER_ENTITIES.register(TeamSight::markers);
         WorldRenderEvents.AFTER_ENTITIES.register(TeamPings::render);
     }
+    private static boolean watching() {
+        return active() && phase().allowsFollow() && state.hasUUID("watch");
+    }
+
+    // 原版相机包可能先于比赛状态包到达。解绑时只归还本模式接管的玩家视角。
+    private static void releaseWatch(Minecraft mc) {
+        if (mc.player != null && mc.getCameraEntity() instanceof net.minecraft.world.entity.player.Player target
+                && target != mc.player && active() && state.hasUUID("watch")) {
+            mc.setCameraEntity(mc.player);
+        }
+    }
+
     private static void clear(Minecraft mc) {
         SmokeAim.exit();
         if (mc.screen instanceof BuyScreen || mc.screen instanceof DraftScreen || mc.screen instanceof TacticalMapScreen) mc.setScreen(null);
         if (active()) {
+            releaseWatch(mc);
             BioGunClientAnimState.clear();
             state = null;
             BreachChat.reset();
@@ -109,6 +123,7 @@ public final class BreachClient {
         sent = -1;
         BreachHud.reset();
         TeamPings.clear();
+        GunTracerRenderer.clearBreach();
     }
     private static SoundEvent sound(String name) {
         return SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("breach", name));
@@ -136,7 +151,9 @@ public final class BreachClient {
                 boolean entering = !active();
                 if (entering || data.getInt("gun") != state.getInt("gun") || data.contains("watch")
                         || data.getInt("hp") <= 0 || data.getInt("reload") > 0) BreachRecoil.clear();
+                if (!data.hasUUID("watch") || !Phase.values()[data.getInt("phase")].allowsFollow()) releaseWatch(mc);
                 state = data;
+                if (data.contains("smoke")) SmokeRenderer.update(mc, data.getIntArray("smoke"));
                 if (data.getInt("draw") > 0) BioGunClientAnimState.resetAds();
                 CoreRenderer.observer = null;
                 if (entering) {
@@ -149,6 +166,7 @@ public final class BreachClient {
                 if (phase() == Phase.END || phase() == Phase.DRAFT) TeamPings.clear();
             }
             case "buy" -> {
+                GunTracerRenderer.clearBreach();
                 if (mc.player != null) BreachSprint.of(mc.player).reset();
                 BladeRenderer.clear(); BreachRecoil.clear(); BreachHud.reset(); cue(mc, event);
             }
@@ -168,6 +186,7 @@ public final class BreachClient {
                 boolean local = id.equals(mc.player.getUUID());
                 boolean firing = event.equals("shot");
                 if (firing) {
+                    GunTracerRenderer.breachShot(id, data, gun.pellets);
                     // 复用枪模动作，不能再让生化逻辑二次修改玩家朝向。
                     BioGunClientAnimState.onShot(id, gun.model(), false);
                     if (local && !mc.player.isSpectator()) {
@@ -247,7 +266,7 @@ public final class BreachClient {
         BreachHud.tick();
         TeamPings.tick();
         // 远处队友可能晚于相机包进入追踪范围，等实体加载后再绑定。
-        if (state.contains("watch") && mc.player.isSpectator() && mc.level != null) {
+        if (watching() && mc.player.isSpectator() && mc.level != null) {
             var target = mc.level.getPlayerByUUID(state.getUUID("watch"));
             if (target != null && mc.getCameraEntity() != target) mc.setCameraEntity(target);
         }
