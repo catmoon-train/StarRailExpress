@@ -32,7 +32,10 @@ import net.minecraft.util.Mth;
 
 /** Dedicated departure-board presentation for game-mode votes. */
 public final class GameModeVoteScreen extends Screen {
+    private final VoteStyle.Menu styleMenu = new VoteStyle.Menu(this::styleChanged);
+
     private static final int ROW_H = 31;
+    private ChristmasModeTickets tickets;
     private int focusIndex;
     private int hoveredIndex = -1;
     private float scroll;
@@ -51,13 +54,18 @@ public final class GameModeVoteScreen extends Screen {
             focusIndex = Mth.clamp(focusIndex, 0, size - 1);
     }
 
+    private void styleChanged() {
+        tickets = null;
+        if (!VoteStyle.isChristmas()) revealFocus();
+    }
+
     @Override
     protected void init() {
+        styleMenu.close();
+        tickets = null;
         openedAt = System.currentTimeMillis();
         focusChangedAt = openedAt;
-        if (!ClientVoteCache.getSelectedIndices().isEmpty()) {
-            focusIndex = ClientVoteCache.getSelectedIndices().iterator().next();
-        }
+        changeFocus(ClientVoteCache.getSelectedIndices().stream().findFirst().orElse(focusIndex));
     }
 
     @Override
@@ -67,12 +75,31 @@ public final class GameModeVoteScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        VoteFlowFrame.renderBackground(g, width, height);
+        if (VoteStyle.isChristmas()) {
+            tickets().renderBackground(g, (System.currentTimeMillis() - openedAt) / 1000F);
+        } else {
+            VoteFlowFrame.renderBackground(g, width, height);
+        }
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
+        if (VoteStyle.isChristmas()) {
+            tickets().render(g, mouseX, mouseY, focusIndex);
+        } else {
+            renderDepartureBoard(g, mouseX, mouseY);
+        }
+        styleMenu.render(g, font, width, mouseX, mouseY);
+        VoteFlowTransition.render(g, width, height);
+    }
+
+    private ChristmasModeTickets tickets() {
+        if (tickets == null) tickets = new ChristmasModeTickets(font, width, height);
+        return tickets;
+    }
+
+    private void renderDepartureBoard(GuiGraphics g, int mouseX, int mouseY) {
         VoteFlowFrame.Bounds b = VoteFlowFrame.layout(width, height);
         VoteFlowFrame.renderProgress(g, font, b, VoteFlowFrame.STEP_MODE, null,
                 ClientVoteCache.getRemainingSeconds());
@@ -94,7 +121,6 @@ public final class GameModeVoteScreen extends Screen {
                 for (int i = 0; i < Math.min(2, lines.size()); i++)
                     g.drawString(font, lines.get(i), b.x() + 12, textY + 12 + i * 11, VoteFlowFrame.MUTED, false);
             }
-            VoteFlowTransition.render(g, width, height);
             return;
         }
         int listW = Mth.clamp((int) (b.w() * 0.50F), 210, 390);
@@ -107,7 +133,6 @@ public final class GameModeVoteScreen extends Screen {
 
         renderBoard(g, mouseX, mouseY, b.x() - slide, contentY, listW, contentH);
         renderDetail(g, detailX + slide, contentY, detailW, contentH);
-        VoteFlowTransition.render(g, width, height);
     }
 
     private void renderBoard(GuiGraphics g, int mouseX, int mouseY, int x, int y, int w, int h) {
@@ -209,8 +234,22 @@ public final class GameModeVoteScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0 && hoveredIndex >= 0) {
-            changeFocus(hoveredIndex);
+        if (styleMenu.click(width, mouseX, mouseY, button)) {
+            hoveredIndex = -1;
+            return true;
+        }
+        if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
+        int index = hoveredIndex;
+        if (VoteStyle.isChristmas()) {
+            int step = tickets().pageStep(mouseX, mouseY);
+            if (step != 0) {
+                moveFocus(step);
+                return true;
+            }
+            index = tickets().ticketAt(mouseX, mouseY);
+        }
+        if (index >= 0 && index < ClientVoteCache.getOptions().size()) {
+            changeFocus(index);
             submit();
             return true;
         }
@@ -219,14 +258,29 @@ public final class GameModeVoteScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        if (styleMenu.isOpen()) return true;
+        if (VoteStyle.isChristmas()) {
+            if (verticalAmount == 0) return false;
+            moveFocus(verticalAmount < 0 ? 1 : -1);
+            return true;
+        }
         scrollTarget -= (float) verticalAmount * ROW_H * 1.5F;
         return true;
     }
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == 264 || keyCode == 265) {
-            moveFocus(keyCode == 264 ? 1 : -1);
+        if (styleMenu.keyPressed(keyCode)) return true;
+        boolean christmas = VoteStyle.isChristmas();
+        int direction = switch (keyCode) {
+            case 262 -> christmas ? 1 : 0;
+            case 263 -> christmas ? -1 : 0;
+            case 264 -> christmas ? tickets().columns() : 1;
+            case 265 -> christmas ? -tickets().columns() : -1;
+            default -> 0;
+        };
+        if (direction != 0) {
+            moveFocus(direction);
             return true;
         }
         if (keyCode == 257 || keyCode == 335) {
@@ -240,12 +294,16 @@ public final class GameModeVoteScreen extends Screen {
         int size = ClientVoteCache.getOptions().size();
         if (size == 0) return;
         changeFocus(Mth.clamp(focusIndex + direction, 0, size - 1));
+        if (!VoteStyle.isChristmas()) revealFocus();
+        playClick(1.15F);
+    }
+
+    private void revealFocus() {
         float rowTop = focusIndex * ROW_H;
         VoteFlowFrame.Bounds b = VoteFlowFrame.layout(width, height);
         int viewportH = b.h() - (b.w() < 500 ? 152 : 108);
         if (rowTop < scrollTarget) scrollTarget = rowTop;
         if (rowTop + ROW_H > scrollTarget + viewportH) scrollTarget = rowTop + ROW_H - viewportH;
-        playClick(1.15F);
     }
 
     private void changeFocus(int index) {

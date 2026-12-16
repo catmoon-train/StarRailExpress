@@ -32,6 +32,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
@@ -50,6 +51,8 @@ import net.minecraft.util.Mth;
  * （{@link RolePoolRegistry}），拿不到时回退到选项自带的说明文字。
  */
 public final class RolePoolVoteScreen extends Screen {
+    private final VoteStyle.Menu styleMenu = new VoteStyle.Menu(this::styleChanged);
+
     private static final int ROW_H = 31;
     private static final int HEADER_H = 28;
     private static final int DETAIL_LINE_H = 11;
@@ -60,6 +63,12 @@ public final class RolePoolVoteScreen extends Screen {
     private float scroll;
     private float scrollTarget;
     private int detailScroll;
+    private ChristmasPoolView christmas;
+
+    private ChristmasPoolView christmas() {
+        if (christmas == null) christmas = new ChristmasPoolView();
+        return christmas;
+    }
     private long openedAt;
     private long focusChangedAt;
     /** 详情行缓存键（焦点 + 面板宽度），避免每帧重排长文本。 */
@@ -101,8 +110,13 @@ public final class RolePoolVoteScreen extends Screen {
         sentSelection.addAll(selection);
     }
 
+    private void styleChanged() {
+        revealFocus();
+    }
+
     @Override
     protected void init() {
+        styleMenu.close();
         openedAt = System.currentTimeMillis();
         focusChangedAt = openedAt;
         // 模式投票 → 职业池投票的过场（如果刚才是模式投票）
@@ -125,12 +139,26 @@ public final class RolePoolVoteScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        VoteFlowFrame.renderBackground(g, width, height);
+        if (VoteStyle.isChristmas()) {
+            christmas().backdrop.render(g, width, height, (System.currentTimeMillis() - openedAt) / 1000F);
+        } else {
+            VoteFlowFrame.renderBackground(g, width, height);
+        }
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
+        if (VoteStyle.isChristmas()) {
+            christmas().render(g, mouseX, mouseY);
+        } else {
+            renderClassic(g, mouseX, mouseY);
+        }
+        styleMenu.render(g, font, width, mouseX, mouseY);
+        VoteFlowTransition.render(g, width, height);
+    }
+
+    private void renderClassic(GuiGraphics g, int mouseX, int mouseY) {
         VoteFlowFrame.Bounds b = VoteFlowFrame.layout(width, height);
         VoteFlowFrame.renderProgress(g, font, b, VoteFlowFrame.STEP_ROLE_POOL, null,
                 ClientVoteCache.getRemainingSeconds());
@@ -148,7 +176,6 @@ public final class RolePoolVoteScreen extends Screen {
 
         renderBoard(g, mouseX, mouseY, b.x() - slide, contentY, listW, contentH);
         renderDetail(g, detailX + slide, contentY, detailW, contentH);
-        VoteFlowTransition.render(g, width, height);
     }
 
     // ── 左：池子列表 ────────────────────────────────────────────
@@ -277,6 +304,10 @@ public final class RolePoolVoteScreen extends Screen {
                     y + h - 34, VoteFlowFrame.MUTED, false);
         }
 
+        renderState(g, x, y + h - 18, w);
+    }
+
+    private void renderState(GuiGraphics g, int x, int textY, int w) {
         Component state;
         int stateColor;
         if (ClientVoteCache.hasVoted()) {
@@ -299,7 +330,7 @@ public final class RolePoolVoteScreen extends Screen {
             state = Component.translatable("gui.sre.role_pool_vote.hint_confirm", selection.size(), maxSelect());
             stateColor = VoteFlowFrame.GOLD_DIM;
         }
-        g.drawCenteredString(font, MapUiGraphics.clip(font, state.getString(), w - 24), x + w / 2, y + h - 18,
+        g.drawCenteredString(font, MapUiGraphics.clip(font, state.getString(), w - 24), x + w / 2, textY,
                 stateColor);
     }
 
@@ -365,6 +396,144 @@ public final class RolePoolVoteScreen extends Screen {
         return body;
     }
 
+    /** 票面只负责布局与命中；选择、发包和回执仍由外层界面处理。 */
+    private final class ChristmasPoolView {
+        private static final int PAPER = 0xFFFFF1D3;
+        private static final int GOLD = 0xFFFFCE76;
+        private static final int INK = 0xFF123D37;
+        private static final int RED = 0xFFA02426;
+        private static final int BRASS = 0xFFBC945B;
+        private static final ResourceLocation TICKET = ResourceLocation.fromNamespaceAndPath(
+                "starrailexpress", "textures/gui/vote/christmas/ticket.png");
+        private static final ResourceLocation CHECKED = ResourceLocation.fromNamespaceAndPath(
+                "starrailexpress", "textures/gui/vote/christmas/checked.png");
+        private final ChristmasVoteBackdrop backdrop = new ChristmasVoteBackdrop();
+        private int offset;
+
+        private int header() { return Mth.clamp(height / 5, 58, 108); }
+        private int top() { return header() + 4 + Math.max(0, height - header() - 46 - 354) / 2; }
+        private int bodyH() { return Math.min(354, height - top() - 42); }
+        private int bodyW() { return Math.min(width - 24, Math.min(700, bodyH() * 2 + 120)); }
+        private int left() { return (width - bodyW()) / 2; }
+        private int stride() { return Math.min(bodyH() / 3, bodyW() * 5 / 28 + 6); }
+        private int ticketW() { return (stride() - 6) * 12 / 5; }
+        private int detailX() { return left() + ticketW() + 12; }
+        private int maxOffset() { return Math.max(0, ClientVoteCache.getOptions().size() * stride() - bodyH()); }
+
+        void scrollBy(double rows) {
+            offset = Mth.clamp(offset + (int) Math.round(rows * stride()), 0, maxOffset());
+        }
+
+        void revealFocus() {
+            int row = focusIndex * stride();
+            offset = Mth.clamp(offset, Math.max(0, row + stride() - bodyH()), row);
+        }
+
+        int ticketAt(double mx, double my) {
+            if (mx < left() || mx >= left() + ticketW() || my < top() || my >= top() + bodyH()) return -1;
+            int dy = (int) (my - top()) + offset;
+            int i = dy / stride();
+            return i < ClientVoteCache.getOptions().size() && dy % stride() < stride() - 6 ? i : -1;
+        }
+
+        void render(GuiGraphics g, int mouseX, int mouseY) {
+            ChristmasVoteBackdrop.renderHeader(g, font, width, header(), VoteFlowFrame.STEP_ROLE_POOL);
+            var options = ClientVoteCache.getOptions();
+            offset = Mth.clamp(offset, 0, maxOffset());
+            int hovered = ticketAt(mouseX, mouseY);
+            g.enableScissor(left() - 3, top() - 2, detailX(), top() + bodyH());
+            for (int i = 0; i < options.size(); i++) {
+                int y = top() + i * stride() - offset;
+                if (y + stride() <= top() || y >= top() + bodyH()) continue;
+                ticket(g, options.get(i), i, left(), y, i == hovered);
+            }
+            g.disableScissor();
+            if (maxOffset() > 0) {
+                int thumb = Math.max(10, bodyH() * bodyH() / (bodyH() + maxOffset()));
+                int y = top() + (bodyH() - thumb) * offset / maxOffset();
+                g.fill(detailX() - 6, y, detailX() - 4, y + thumb, GOLD);
+            }
+            int right = left() + bodyW();
+            ledger(g, detailX(), top(), right - detailX(), bodyH() - 6, options);
+            int y = top() + bodyH() + 2;
+            g.fill(left(), y, right, y + 24, 0xF510192E);
+            g.renderOutline(left(), y, bodyW(), 24, BRASS);
+            int seconds = ClientVoteCache.getRemainingSeconds();
+            int timerW = 0;
+            if (seconds >= 0) {
+                Component timer = Component.translatable("gui.sre.vote_flow.time", seconds);
+                timerW = font.width(timer) + 22;
+                g.fill(right - timerW, y + 5, right - timerW + 1, y + 19, BRASS);
+                g.drawCenteredString(font, timer, right - timerW / 2, y + 8, seconds <= 10 ? 0xFFFF9583 : GOLD);
+            }
+            renderState(g, left(), y + 8, bodyW() - timerW);
+        }
+
+        private void ticket(GuiGraphics g, VoteOption option, int i, int x, int y, boolean hover) {
+            int w = ticketW(), h = stride() - 6;
+            int pick = selectionOrder(i);
+            boolean selected = pick > 0;
+            if (hover || i == focusIndex) g.renderOutline(x - 2, y - 2, w + 4, h + 4, hover ? PAPER : GOLD);
+            g.blit(selected ? CHECKED : TICKET, x, y, w, h, 0, 0, 600, 250, 600, 250);
+            int ink = selected ? RED : INK;
+            int stub = x + w * 89 / 100;
+            Component label = Component.translatable("gui.sre.role_pool_vote.list_header").append(String.format("  %02d", i + 1));
+            fit(g, label, x + w * 46 / 100, y + h / 10, w / 2, Math.min(1F, h / 55F), PAPER);
+            fit(g, rowName(option).copy().withStyle(ChatFormatting.BOLD), x + w * 39 / 100,
+                    y + h * 42 / 100, w * 7 / 10, Math.min(1.6F, h / 54F), ink);
+            if (ClientVoteCache.isShowResults()) {
+                fit(g, Component.translatable("gui.sre.vote_flow.votes"), stub, y + h / 10, w / 5, 0.9F, ink);
+                fit(g, Component.literal(String.valueOf(ClientVoteCache.getResults().getOrDefault(i, 0))),
+                        stub, y + h / 2, w / 6, Math.min(1.8F, h / 38F), ink);
+            }
+            if (selected) {
+                fit(g, Component.literal("#" + pick + " / " + maxSelect()),
+                        x + w * 39 / 100, y + h * 63 / 100, w / 2, Math.min(1F, h / 57F), RED);
+            }
+        }
+
+        private void fit(GuiGraphics g, Component text, int cx, int cy, int maxW, float size, int color) {
+            float scale = Math.min(size, maxW / (float) Math.max(1, font.width(text)));
+            VoteFlowFrame.scaledCentered(g, font, text, cx, cy - 4 * scale, scale, color);
+        }
+
+        private void ledger(GuiGraphics g, int x, int y, int w, int h, List<VoteOption> options) {
+            g.fill(x, y, x + w, y + h, 0xF50C2228);
+            g.renderOutline(x, y, w, h, GOLD);
+            g.renderOutline(x + 3, y + 3, w - 6, h - 6, BRASS);
+            if (options.isEmpty()) return;
+            focusIndex = Mth.clamp(focusIndex, 0, options.size() - 1);
+            VoteOption option = options.get(focusIndex);
+            int bar = Mth.clamp(h / 4, 34, 60);
+            g.fill(x + 4, y + 4, x + w - 4, y + bar, 0xFF153F39);
+            ChristmasVoteBackdrop.globe(g, focusIndex, x + 8, y + 6, bar - 8);
+            int cx = x + (w + bar) / 2;
+            fit(g, Component.translatable("gui.sre.role_pool_vote.detail_header"), cx, y + bar / 3, w - bar - 20, 1, GOLD);
+            fit(g, rowName(option).copy().withStyle(ChatFormatting.BOLD), cx, y + bar * 2 / 3 + 2,
+                    w - bar - 20, Math.min(1.5F, bar / 36F), PAPER);
+            g.fill(x + 4, y + bar, x + w - 4, y + bar + 1, BRASS);
+            int start = y + bar + 10;
+            var lines = detailLines(option, w - 32);
+            int content = lines.size() * DETAIL_LINE_H;
+            int view = y + h - 12 - start;
+            if (content > view) {
+                view -= 14;
+                fit(g, Component.translatable("gui.sre.role_pool_vote.scroll_hint"), x + w / 2, y + h - 13, w - 20, 1, GOLD);
+                int thumb = Math.max(8, view * view / content);
+                int pos = start + (view - thumb) * Mth.clamp(detailScroll, 0, content - view) / (content - view);
+                g.fill(x + w - 10, pos, x + w - 8, pos + thumb, GOLD);
+            }
+            detailScroll = Mth.clamp(detailScroll, 0, Math.max(0, content - view));
+            g.enableScissor(x + 8, start, x + w - 8, start + view);
+            for (int i = detailScroll / DETAIL_LINE_H; i < lines.size(); i++) {
+                int lineY = start + i * DETAIL_LINE_H - detailScroll;
+                if (lineY >= start + view) break;
+                g.drawString(font, lines.get(i), x + 15, lineY, PAPER, false);
+            }
+            g.disableScissor();
+        }
+    }
+
     // ── 交互 ────────────────────────────────────────────────────
 
     private int maxSelect() {
@@ -384,6 +553,11 @@ public final class RolePoolVoteScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (styleMenu.click(width, mouseX, mouseY, button)) {
+            hoveredIndex = -1;
+            return true;
+        }
+        if (VoteStyle.isChristmas()) hoveredIndex = christmas().ticketAt(mouseX, mouseY);
         if (button == 0 && hoveredIndex >= 0) {
             changeFocus(hoveredIndex);
             onRowClicked(hoveredIndex);
@@ -459,8 +633,14 @@ public final class RolePoolVoteScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        if (styleMenu.isOpen()) return true;
         VoteFlowFrame.Bounds b = VoteFlowFrame.layout(width, height);
         int listW = Mth.clamp((int) (b.w() * 0.42F), 180, 320);
+        if (VoteStyle.isChristmas()) {
+            if (mouseX < christmas().detailX()) christmas().scrollBy(-verticalAmount);
+            else detailScroll -= (int) Math.round(verticalAmount * DETAIL_LINE_H * 3);
+            return true;
+        }
         if (mouseX < b.x() + listW) {
             scrollTarget -= (float) verticalAmount * ROW_H * 1.5F;
         } else {
@@ -471,6 +651,7 @@ public final class RolePoolVoteScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (styleMenu.keyPressed(keyCode)) return true;
         switch (keyCode) {
             case 264, 265 -> { // 上 / 下
                 moveFocus(keyCode == 264 ? 1 : -1);
@@ -500,6 +681,15 @@ public final class RolePoolVoteScreen extends Screen {
             return;
         }
         changeFocus(Mth.clamp(focusIndex + direction, 0, size - 1));
+        revealFocus();
+        playClick(1.15F);
+    }
+
+    private void revealFocus() {
+        if (VoteStyle.isChristmas()) {
+            christmas().revealFocus();
+            return;
+        }
         float rowTop = focusIndex * ROW_H;
         VoteFlowFrame.Bounds b = VoteFlowFrame.layout(width, height);
         int viewportH = Math.max(10, b.h() - 72 - HEADER_H - 8);
@@ -509,7 +699,6 @@ public final class RolePoolVoteScreen extends Screen {
         if (rowTop + ROW_H > scrollTarget + viewportH) {
             scrollTarget = rowTop + ROW_H - viewportH;
         }
-        playClick(1.15F);
     }
 
     private void changeFocus(int index) {

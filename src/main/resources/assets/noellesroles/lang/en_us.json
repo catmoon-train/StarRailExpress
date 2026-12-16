@@ -1,4 +1,8 @@
 {
+  "gui.sre.vote_flow.christmas": "Christmas Express",
+  "gui.sre.vote_flow.style.title": "Style: %s",
+  "gui.sre.vote_flow.style.classic": "Classic",
+  "gui.sre.vote_flow.style.christmas": "Christmas",
   "gui.sre.journey.hub": "Roles",
   "gui.sre.journey.title": "Role Journey",
   "gui.sre.journey.tab.progress": "Progress",

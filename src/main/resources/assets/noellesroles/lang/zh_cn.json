@@ -1,4 +1,8 @@
 {
+  "gui.sre.vote_flow.christmas": "圣诞特快",
+  "gui.sre.vote_flow.style.title": "风格：%s",
+  "gui.sre.vote_flow.style.classic": "经典",
+  "gui.sre.vote_flow.style.christmas": "圣诞",
   "gui.sre.journey.hub": "职业之旅",
   "gui.sre.journey.title": "职业之旅",
   "gui.sre.journey.tab.progress": "解锁进度",
