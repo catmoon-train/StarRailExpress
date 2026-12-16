@@ -17,6 +17,14 @@ class GameUtilsRefactorTest {
     private static final Path JAVA = Path.of("src/main/java");
     private static final String GAME = "io/wifi/starrailexpress/game/";
 
+    /**
+     * 允许注入项目自身类的已知例外（格式 "Mixin 简单类名->目标类全限定名"）。
+     * SmallRoleJumpMixin 只放行本地玩家的地图禁跳判断，需要读取客户端单例 SREClient.gameComponent，
+     * 无法绕开写入本体组件，故作为唯一例外保留；新增例外必须在此注明原因。
+     */
+    private static final List<String> ALLOWED_SELF_TARGETS = List.of(
+            "SmallRoleJumpMixin->io.wifi.starrailexpress.cca.SREGameWorldComponent");
+
     @Test
     void publicStaticEntrypointsRetainTheirDelegates() throws Exception {
         String facade = read(GAME + "GameUtils.java");
@@ -95,8 +103,12 @@ class GameUtilsRefactorTest {
                         while (targets.find()) {
                             String name = targets.group(1) != null ? targets.group(1) : targets.group(2);
                             name = imports.getOrDefault(name, name).split("\\$")[0];
-                            assertFalse(Files.exists(JAVA.resolve(name.replace('.', '/') + ".java")),
-                                    source + " 仍注入项目自身类 " + name);
+                            if (Files.exists(JAVA.resolve(name.replace('.', '/') + ".java"))) {
+                                String key = source.getFileName().toString().replace(".java", "") + "->" + name;
+                                assertTrue(ALLOWED_SELF_TARGETS.contains(key),
+                                        source + " 仍注入项目自身类 " + name
+                                                + "（如确需保留，请显式加入 ALLOWED_SELF_TARGETS 并注明原因）");
+                            }
                         }
                     }
                 }

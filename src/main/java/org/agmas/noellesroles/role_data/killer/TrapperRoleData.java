@@ -49,6 +49,7 @@ import org.agmas.noellesroles.utils.RoleUtils;
 import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public class TrapperRoleData extends SimpleRoleData {
@@ -88,6 +89,12 @@ public class TrapperRoleData extends SimpleRoleData {
 
     /** 最大瞄准放置距离（格） */
     public static final double MAX_PLACE_DISTANCE = 8.0;
+
+    /** 蹲下拆除自己陷阱时的最大瞄准距离（格） */
+    public static final double MAX_REMOVE_DISTANCE = 6.0;
+
+    /** 拆除瞄准判定时对陷阱包围盒的宽容度（格）：陷阱实体很薄，需要放宽判定 */
+    private static final double REMOVE_AIM_TOLERANCE = 0.5;
 
     // ==================== 陷阱类型 ====================
 
@@ -271,6 +278,94 @@ public class TrapperRoleData extends SimpleRoleData {
 
         startWindup(sp, serverLevel, tripwire, tripwireGeo, mudHit);
         return true;
+    }
+
+    // ==================== 拆除自己的陷阱（蹲下 + 技能键） ====================
+
+    /**
+     * 蹲下并对准自己放下的绊线 / 泥沼陷阱时，按技能键拆除该陷阱（不返还泥沼花费的金币，也不重置冷却）。
+     *
+     * @return 是否成功拆除
+     */
+    public boolean tryRemoveAimedTrap() {
+        if (!(player instanceof ServerPlayer sp) || !(player.level() instanceof ServerLevel serverLevel)) {
+            return false;
+        }
+        if (!GameUtils.isPlayerAliveAndSurvival(sp) || windupActive) {
+            return false;
+        }
+        if (!sp.isShiftKeyDown()) {
+            return false; // 必须蹲下才能拆除
+        }
+        Entity trap = findAimedOwnTrap(sp, serverLevel);
+        if (trap == null) {
+            return false;
+        }
+        removeTrap(sp, serverLevel, trap);
+        return true;
+    }
+
+    /** 视线命中的最近的自身陷阱（绊线 / 泥沼）。 */
+    private Entity findAimedOwnTrap(ServerPlayer sp, ServerLevel serverLevel) {
+        Vec3 eyePos = sp.getEyePosition();
+        Vec3 endPos = eyePos.add(sp.getViewVector(1.0f).scale(MAX_REMOVE_DISTANCE));
+        AABB searchBox = new AABB(eyePos, endPos).inflate(REMOVE_AIM_TOLERANCE + 0.5);
+        List<Entity> candidates = new ArrayList<>();
+        candidates.addAll(serverLevel.getEntitiesOfClass(TripwireTrapEntity.class, searchBox));
+        candidates.addAll(serverLevel.getEntitiesOfClass(MudTrapEntity.class, searchBox));
+        Entity nearest = null;
+        double nearestDistSqr = Double.MAX_VALUE;
+        for (Entity candidate : candidates) {
+            if (!isOwnTrap(sp, candidate)) {
+                continue;
+            }
+            Optional<Vec3> hit = candidate.getBoundingBox().inflate(REMOVE_AIM_TOLERANCE).clip(eyePos, endPos);
+            if (hit.isEmpty()) {
+                continue;
+            }
+            double distSqr = hit.get().distanceToSqr(eyePos);
+            if (distSqr < nearestDistSqr) {
+                nearestDistSqr = distSqr;
+                nearest = candidate;
+            }
+        }
+        return nearest;
+    }
+
+    /** 该陷阱是否由这名玩家自己放下。 */
+    private static boolean isOwnTrap(ServerPlayer sp, Entity trap) {
+        Optional<UUID> ownerUuid;
+        if (trap instanceof TripwireTrapEntity wire) {
+            ownerUuid = wire.getOwnerUuid();
+        } else if (trap instanceof MudTrapEntity mud) {
+            ownerUuid = mud.getOwnerUuid();
+        } else {
+            return false;
+        }
+        return ownerUuid.isPresent() && ownerUuid.get().equals(sp.getUUID());
+    }
+
+    /** 移除陷阱：清掉记录与实体并立即刷新 HUD 同步。 */
+    private void removeTrap(ServerPlayer sp, ServerLevel serverLevel, Entity trap) {
+        Vec3 pos = trap.position();
+        if (trap instanceof TripwireTrapEntity) {
+            placedTripwires.remove(trap.getUUID());
+            serverLevel.playSound(null, pos.x, pos.y, pos.z,
+                    SoundEvents.TRIPWIRE_CLICK_OFF, SoundSource.PLAYERS, 0.8f, 1.2f);
+        } else if (trap instanceof MudTrapEntity) {
+            placedMuds.remove(trap.getUUID());
+            // 泥沼对其他玩家不可见，拆除音效只通知自己
+            sp.playNotifySound(SoundEvents.MUD_PLACE, SoundSource.PLAYERS, 0.8f, 1.2f);
+        } else {
+            return;
+        }
+        trap.discard();
+        pruneTraps(serverLevel);
+        syncedTripwireCount = placedTripwires.size();
+        syncedTotalCount = placedTripwires.size() + placedMuds.size();
+        sync();
+        sp.displayClientMessage(Component.translatable("message.noellesroles.trapper.trap_removed")
+                .withStyle(ChatFormatting.GREEN), true);
     }
 
     // ==================== 前摇 ====================

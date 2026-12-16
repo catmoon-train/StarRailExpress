@@ -104,6 +104,9 @@ public class SREClientConfig implements ConfigData {
     @ConfigEntry.Gui.Tooltip
     public boolean useLegacyMapSelector = false; // 使用旧版地图投票界面（卡片墙）
 
+    @ConfigEntry.Gui.Excluded
+    public String voteStyle = "classic"; // 在投票界面切换，仅影响本客户端
+
     @Category("style")
     @ConfigEntry.Gui.Tooltip
     public boolean disableCockroachPounceFace = false; // 关闭蟑螂突脸：被南方大蟑螂突脸时不再显示蟑螂模型

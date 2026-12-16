@@ -27,11 +27,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -49,6 +53,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * 每 tick 都会把姿态改回去，所以用 {@code SleepingBagPoseMixin} 在 {@code isLying} 时接管；
  * 两端都靠 {@link #isLying} 判断，服务端查会话表，客户端查 {@link #CLIENT_LYING}，
  * 由 {@link SleepingBagPosePayload} 同步。</p>
+ *
+ * <p>受击判定：{@link Pose#SLEEPING} 的原版碰撞箱只有 0.2×0.2×0.2 且贴在脚部锚点上，
+ * 覆盖不到平躺的身体，刀、枪等射线判定几乎打不中；因此命中判定统一走 {@link #clipLyingHitBox}
+ * 的躺卧受击盒（见 {@code ProjectileUtilMixin}），物理碰撞箱保持原样不动。
  */
 public final class SleepingBagManager {
     /** 躺下持续时间（tick）：30 秒。 */
@@ -61,6 +69,12 @@ public final class SleepingBagManager {
     private static final double SNAP_DISTANCE_SQR = 0.0625D;
     /** 每隔多少 tick 重新广播一次姿态，让中途进入视野的客户端也能正确显示躺姿。 */
     private static final int REBROADCAST_INTERVAL = 20;
+    /** 躺卧受击盒：自脚部锚点沿身体（脚 → 头）方向的长度；原版睡姿渲染的身体约 1.76 格。 */
+    public static final double LYING_HIT_LENGTH = 1.8D;
+    /** 躺卧受击盒：横向半宽。 */
+    public static final double LYING_HIT_HALF_WIDTH = 0.3D;
+    /** 躺卧受击盒：自地面（脚部锚点）起算的高度。 */
+    public static final double LYING_HIT_HEIGHT = 0.45D;
 
     private SleepingBagManager() {
     }
@@ -113,6 +127,90 @@ public final class SleepingBagManager {
     @Nullable
     public static Float getClientLyingYaw(net.minecraft.world.entity.player.Player player) {
         return player == null ? null : CLIENT_LYING_YAW.get(player.getUUID());
+    }
+
+    // ------------------------------------------------------------------
+    // 两端通用：躺卧受击盒（供射线命中判定使用）
+    // ------------------------------------------------------------------
+
+    /**
+     * 所有正在躺卧的玩家；绝大多数时刻为空，射线检测据此零开销跳过躺卧受击盒那一轮。
+     */
+    public static List<Player> lyingPlayers(Level level) {
+        if (level == null) {
+            return List.of();
+        }
+        boolean anyLying = level.isClientSide() ? !CLIENT_LYING.isEmpty() : !SESSIONS.isEmpty();
+        if (!anyLying) {
+            return List.of();
+        }
+        List<Player> lying = new ArrayList<>(1);
+        for (Player player : level.players()) {
+            if (isLying(player)) {
+                lying.add(player);
+            }
+        }
+        return lying;
+    }
+
+    /**
+     * 两端通用：躺卧朝向（度）。躺下后锁定为入睡那一刻的朝向，不跟着视角转；
+     * 未躺卧时退化为玩家当前朝向。
+     */
+    public static float getLyingYaw(Player player) {
+        if (player == null) {
+            return 0.0F;
+        }
+        if (player.level().isClientSide()) {
+            Float locked = CLIENT_LYING_YAW.get(player.getUUID());
+            return locked != null ? locked : player.getYRot();
+        }
+        Session session = SESSIONS.get(player.getUUID());
+        return session != null ? session.yRot() : player.getYRot();
+    }
+
+    /**
+     * 射线与躺卧受击盒求交，返回世界坐标命中点；未躺卧或没打中返回 {@code null}。
+     *
+     * <p>受击盒是一根沿身体平放的长方体：自脚部锚点（实体坐标，即躺下时的站立位置）
+     * 沿「脚 → 头」方向延伸 {@link #LYING_HIT_LENGTH}，横向宽 2×{@link #LYING_HIT_HALF_WIDTH}，
+     * 自锚点起算高 {@link #LYING_HIT_HEIGHT}。原版 {@code Pose.SLEEPING} 的碰撞箱只有
+     * 0.2×0.2×0.2 且贴在脚部锚点上，躺着的身体基本覆盖不到，刀、枪这类射线判定几乎打不中。
+     *
+     * <p>「脚 → 头」方向取 {@code (-cos yaw, 0, sin yaw)}：与客户端
+     * {@code LivingEntityRenderer#setupRotations} 的睡姿变换一致（无床时旋转角直接取
+     * {@code yBodyRot}，模型自实体坐标起沿该方向平躺约 1.76 格）。
+     */
+    @Nullable
+    public static Vec3 clipLyingHitBox(Player player, Vec3 from, Vec3 to) {
+        if (player == null || from == null || to == null || !isLying(player)) {
+            return null;
+        }
+        Vec3 anchor = player.position();
+        double rad = Math.toRadians(getLyingYaw(player));
+        // 身体（脚 → 头）方向的水平单位向量。
+        double dirX = -Math.cos(rad);
+        double dirZ = Math.sin(rad);
+
+        // 转到身体局部坐标：x 沿身体方向，z 为水平垂直方向，y 保持世界坐标。
+        Vec3 localFrom = toLyingLocal(anchor, dirX, dirZ, from);
+        Vec3 localTo = toLyingLocal(anchor, dirX, dirZ, to);
+        AABB localBox = new AABB(0.0D, anchor.y, -LYING_HIT_HALF_WIDTH,
+                LYING_HIT_LENGTH, anchor.y + LYING_HIT_HEIGHT, LYING_HIT_HALF_WIDTH);
+        var hit = localBox.clip(localFrom, localTo);
+        if (hit.isEmpty()) {
+            return null;
+        }
+        Vec3 localHit = hit.get();
+        return new Vec3(anchor.x + localHit.x * dirX - localHit.z * dirZ, localHit.y,
+                anchor.z + localHit.x * dirZ + localHit.z * dirX);
+    }
+
+    /** 世界坐标 → 躺卧身体局部坐标（x 沿身体方向，z 为水平垂直方向，y 不变）。 */
+    private static Vec3 toLyingLocal(Vec3 anchor, double dirX, double dirZ, Vec3 point) {
+        double dx = point.x - anchor.x;
+        double dz = point.z - anchor.z;
+        return new Vec3(dx * dirX + dz * dirZ, point.y, -dx * dirZ + dz * dirX);
     }
 
     // ------------------------------------------------------------------

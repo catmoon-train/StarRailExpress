@@ -47,7 +47,8 @@ class TrueDreamPolicyTest {
                 TrueDreamPolicy.applyTimeReduction(320, TrueDreamPolicy.FLAW_FOUND_REDUCTION_TICKS));
         assertEquals(90, TrueDreamPolicy.applyTimeReduction(90, TrueDreamPolicy.STIMULUS_MILD_REDUCTION_TICKS));
 
-        assertEquals(1000, TrueDreamPolicy.DREAMER_MODIFIER_CHANCE);
+        // 梦者修饰符默认启用概率按 0~1000 计（500 = 概率减半）
+        assertEquals(500, TrueDreamPolicy.DREAMER_MODIFIER_CHANCE);
         assertEquals(1, java.util.stream.IntStream.range(0, 100).filter(TrueDreamPolicy::orbAfterDeath).count());
         assertFalse(TrueDreamPolicy.orbAfterDeath(-1));
         assertFalse(TrueDreamPolicy.orbAfterDeath(100));

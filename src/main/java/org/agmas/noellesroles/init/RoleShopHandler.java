@@ -107,6 +107,8 @@ public class RoleShopHandler {
     /** 破法者商店：破法药剂的价格（金币） */
     private static final int SPELLBREAKER_POTION_PRICE = 35;
 
+    /** 散相核心的注册名只在首次用到时解析一次；原先每 tick 都 toString 生成新字符串。 */
+    private static String scattererCoreItemKey;
     private static void registerScattererCorePrice() {
         // 付款前解析动态价的兜底；无玩家的静态价格表继续使用 0 人时的基价。
         ShopEvents.MODIFY_ENTRIES.register((role, player, entries) -> {
@@ -123,11 +125,21 @@ public class RoleShopHandler {
         int size = ScattererRoleData.matchSize(player);
         if (size <= 0) return;
         DynamicShopComponent shop = DynamicShopComponent.KEY.get(player);
-        String item = BuiltInRegistries.ITEM.getKey(ModItems.SCATTER_CORE).toString();
+        String item = scattererCoreKey();
         if (!shop.hasModifier(item)) {
             int basePrice = ScattererRoleData.corePrice(0);
             shop.setMultiplier(item, ScattererRoleData.corePrice(size) / (double) basePrice);
         }
+    }
+
+    /** 懒解析散相核心的物品注册名；原先每次同步都要重新拼一遍字符串。 */
+    private static String scattererCoreKey() {
+        String key = scattererCoreItemKey;
+        if (key == null) {
+            key = BuiltInRegistries.ITEM.getKey(ModItems.SCATTER_CORE).toString();
+            scattererCoreItemKey = key;
+        }
+        return key;
     }
 
     private static boolean hasNetCopDreamWeapon(Player player) {

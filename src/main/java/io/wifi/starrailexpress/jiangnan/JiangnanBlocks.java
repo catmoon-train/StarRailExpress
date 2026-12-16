@@ -3,11 +3,10 @@ package io.wifi.starrailexpress.jiangnan;
 import dev.doctor4t.ratatouille.util.registrar.BlockEntityTypeRegistrar;
 import dev.doctor4t.ratatouille.util.registrar.BlockRegistrar;
 import io.wifi.starrailexpress.SRE;
-import io.wifi.starrailexpress.content.block.api.LightBlockInterface;
+import io.wifi.starrailexpress.content.block.SimpleTrainLightBlock;
 import io.wifi.starrailexpress.jiangnan.block.*;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -102,7 +101,7 @@ public interface JiangnanBlocks {
                     .strength(-1.0f, 3600000.0f)
                     .sound(SoundType.ANVIL)
                     .noOcclusion()
-                    .lightLevel(s -> 6)),
+                    .lightLevel(state -> SimpleTrainLightBlock.lightBlockSupplier(6, state))),
             ModSceneBlocks.SCENE_CREATIVE_GROUP);
 
     Block TAISHI_CHAIR = BLOCKS.createWithItem("jiangnan_taishi_chair",
@@ -136,7 +135,7 @@ public interface JiangnanBlocks {
                     .strength(-1.0f, 3600000.0f)
                     .sound(SoundType.WOOD)
                     .noOcclusion()
-                    .lightLevel(s -> s.getValue(LightBlockInterface.LIT) ? 15 : 0)),
+                    .lightLevel(state -> SimpleTrainLightBlock.lightBlockSupplier(15, state))),
             ModSceneBlocks.SCENE_CREATIVE_GROUP);
 
     Block STONE_LANTERN = BLOCKS.createWithItem("jiangnan_stone_lantern",
@@ -145,7 +144,7 @@ public interface JiangnanBlocks {
                     .strength(-1.0f, 3600000.0f)
                     .sound(SoundType.STONE)
                     .noOcclusion()
-                    .lightLevel(s -> s.getValue(LightBlockInterface.LIT) ? 14 : 0)),
+                    .lightLevel(state -> SimpleTrainLightBlock.lightBlockSupplier(14, state))),
             ModSceneBlocks.SCENE_CREATIVE_GROUP);
 
     Block TEA_STOVE = BLOCKS.createWithItem("jiangnan_tea_stove",
@@ -154,7 +153,7 @@ public interface JiangnanBlocks {
                     .strength(-1.0f, 3600000.0f)
                     .sound(SoundType.STONE)
                     .noOcclusion()
-                    .lightLevel(s -> 7)),
+                    .lightLevel(state -> SimpleTrainLightBlock.lightBlockSupplier(7, state))),
             ModSceneBlocks.SCENE_CREATIVE_GROUP);
 
     Block DYE_RACK = BLOCKS.createWithItem("jiangnan_dye_rack",
@@ -217,8 +216,9 @@ public interface JiangnanBlocks {
     Block ROOF_RIDGE = joinery("jiangnan_roof_ridge", JiangnanJoineryBlock.Profile.RIDGE, Blocks.DEEPSLATE_TILES);
     Block STONE_BALUSTRADE = joinery("jiangnan_stone_balustrade", JiangnanJoineryBlock.Profile.RAILING, Blocks.STONE_BRICKS);
     Block SILK_LANTERN = BLOCKS.createWithItem("jiangnan_silk_lantern",
-            new LanternBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.LANTERN)
-                    .mapColor(MapColor.COLOR_RED).strength(-1.0f, 3600000.0f).noLootTable()),
+            new JiangnanSilkLanternBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.LANTERN)
+                    .mapColor(MapColor.COLOR_RED).strength(-1.0f, 3600000.0f).noLootTable()
+                    .lightLevel(state -> SimpleTrainLightBlock.lightBlockSupplier(15, state))),
             ModSceneBlocks.SCENE_CREATIVE_GROUP);
 
     private static Block joinery(String id, JiangnanJoineryBlock.Profile profile, Block material) {

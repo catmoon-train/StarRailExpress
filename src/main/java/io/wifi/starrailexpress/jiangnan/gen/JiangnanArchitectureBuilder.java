@@ -267,7 +267,10 @@ public final class JiangnanArchitectureBuilder {
             case STATUE_SCENE -> taskPoints.add(new MapPackageManifest.TaskPointEntry(x, y, z, 20, "", false));
             case BUSH_SCENE -> taskPoints.add(new MapPackageManifest.TaskPointEntry(x, y, z, 21, "", false));
             case CROP_SCENE -> taskPoints.add(new MapPackageManifest.TaskPointEntry(x, y, z, 22, "", false));
-            case BRONZE_BELL -> taskPoints.add(new MapPackageManifest.TaskPointEntry(x, y, z, 24, "", false));
+            case BRONZE_BELL -> {
+                resetPoints.add(new MapPackageManifest.IntPos(x, y, z));
+                taskPoints.add(new MapPackageManifest.TaskPointEntry(x, y, z, 24, "", false));
+            }
             case TEA_STOVE -> {
                 resetPoints.add(new MapPackageManifest.IntPos(x, y, z));
                 taskPoints.add(new MapPackageManifest.TaskPointEntry(x, y, z, 31, "", false));

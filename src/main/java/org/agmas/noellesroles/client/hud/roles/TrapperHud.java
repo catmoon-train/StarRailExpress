@@ -47,9 +47,18 @@ public class TrapperHud {
             int screenWidth = client.getWindow().getGuiScaledWidth();
             int screenHeight = client.getWindow().getGuiScaledHeight();
             int x = screenWidth - 150;
-            int y = screenHeight - 86;
 
             Font font = client.font;
+
+            // 固定行距 12 像素，共 8 行内容；下方超出屏幕时整体上移
+            final int lineHeight = 12;
+            final int lineCount = 8;
+            int contentHeight = (lineCount - 1) * lineHeight + font.lineHeight;
+            int bottomLimit = screenHeight - 2;
+            int y = screenHeight - 86;
+            if (y + contentHeight > bottomLimit) {
+                y = bottomLimit - contentHeight;
+            }
 
             // 切换陷阱类型提示
             Component toggleText = Component.translatable("hud.trapper.toggle_mode",
@@ -62,29 +71,34 @@ public class TrapperHud {
                 case TrapperRoleData.TRAP_TYPE_NET -> 0xE0E0E0;
                 default -> 0xFF8C00;
             };
-            context.drawString(font, Component.translatable(comp.getTrapTypeName()), x, y + 12, typeColor);
+            context.drawString(font, Component.translatable(comp.getTrapTypeName()), x, y + lineHeight, typeColor);
 
             // 数量：绊线 x/4，总数 x/5
             context.drawString(font, Component.translatable("hud.noellesroles.trapper.tripwires",
-                    comp.syncedTripwireCount, TrapperRoleData.MAX_TRIPWIRES), x, y + 24, 0xFF8C00);
+                    comp.syncedTripwireCount, TrapperRoleData.MAX_TRIPWIRES), x, y + lineHeight * 2, 0xFF8C00);
             context.drawString(font, Component.translatable("hud.noellesroles.trapper.total",
-                    comp.syncedTotalCount, TrapperRoleData.MAX_TOTAL_TRAPS), x, y + 36, 0xFFFF00);
+                    comp.syncedTotalCount, TrapperRoleData.MAX_TOTAL_TRAPS), x, y + lineHeight * 3, 0xFFFF00);
 
             // 独立冷却：绊线 / 泥沼
-            drawCooldown(context, font, x, y + 48, "hud.noellesroles.trapper.cd.tripwire",
+            drawCooldown(context, font, x, y + lineHeight * 4, "hud.noellesroles.trapper.cd.tripwire",
                     comp.tripwireCooldownTicks);
-            drawCooldown(context, font, x, y + 60, "hud.noellesroles.trapper.cd.mud",
+            drawCooldown(context, font, x, y + lineHeight * 5, "hud.noellesroles.trapper.cd.mud",
                     comp.mudCooldownTicks);
 
             // 大招状态：未购买显示价格；已购买显示技能冷却
             if (comp.hasNetGun) {
-                drawCooldown(context, font, x, y + 72, "hud.noellesroles.trapper.cd.net",
+                drawCooldown(context, font, x, y + lineHeight * 6, "hud.noellesroles.trapper.cd.net",
                         comp.netGunCooldownTicks);
             } else {
                 context.drawString(font, Component.translatable("hud.noellesroles.trapper.net_cost",
                         TrapperRoleData.NET_GUN_COST, NoellesrolesClient.abilityBind.getTranslatedKeyMessage()),
-                        x, y + 72, 0xAAAAAA);
+                        x, y + lineHeight * 6, 0xAAAAAA);
             }
+
+            // 大招捕网下方：对着陷阱蹲下 + 技能键可移除自己放下的陷阱
+            context.drawString(font, Component.translatable("hud.noellesroles.trapper.remove_hint",
+                    NoellesrolesClient.abilityBind.getTranslatedKeyMessage()),
+                    x, y + lineHeight * 7, 0xAAAAAA);
         });
     }
 

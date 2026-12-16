@@ -1412,17 +1412,28 @@ public class ModRolesInitialEventRegister {
                         "skill.noellesroles.trapper.ability",
                         context -> {
                             TrapperRoleData trapper = RoleData.getNullable(TrapperRoleData.class, context.player());
-                            return trapper != null && trapper.tryPlaceTrap();
+                            if (trapper == null) {
+                                return false;
+                            }
+                            // 蹲下并对准自己的陷阱时按技能键拆除它，否则正常布设陷阱
+                            if (trapper.tryRemoveAimedTrap()) {
+                                return true;
+                            }
+                            return trapper.tryPlaceTrap();
                         }).build(),
                 RoleSkill.skill(SRE.id("trapper_toggle_mode"),
                         "skill.noellesroles.trapper.toggle_mode",
                         context -> {
                             TrapperRoleData trapper = RoleData.getNullable(TrapperRoleData.class, context.player());
-                            if (trapper != null) {
-                                trapper.switchTrapType();
+                            if (trapper == null) {
+                                return false;
+                            }
+                            // 蹲下并对准自己的陷阱时（潜行技能键路由到这里）改为拆除该陷阱，而不是切换类型
+                            if (trapper.tryRemoveAimedTrap()) {
                                 return true;
                             }
-                            return false;
+                            trapper.switchTrapType();
+                            return true;
                         }).shifted(true).modeSwitch(true).announceToSelf(false).showOnHud(false).build());
 
         // ==================== 模仿者技能注册：普通按 G 使用技能，按技能切换键(Y) 切换槽位 ====================

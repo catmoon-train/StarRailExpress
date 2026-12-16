@@ -75,6 +75,17 @@ public final class ScattererVoxelClientFx {
     private static final Spark[] SPARKS = new Spark[SPARK_POOL_SIZE];
     private static final Random RNG = new Random(0x5CA77E2L);
 
+    /** 渲染类型按纹理缓存：原版 entityTranslucent/cutout 工厂每次调用都会新建 CompositeRenderType，
+     *  导致每帧重建材质状态，且同一个 RenderType 实例才能被 BufferSource 合并成同一次批次。 */
+    private static final Map<ResourceLocation, RenderType> TRANSLUCENT_RENDER_TYPES = new HashMap<>();
+    private static final Map<ResourceLocation, RenderType> CUTOUT_NO_CULL_RENDER_TYPES = new HashMap<>();
+    private static final Map<ResourceLocation, RenderType> CUTOUT_RENDER_TYPES = new HashMap<>();
+    private static final int MAX_SCENES = 256;
+    private static final int MAX_ECHOES = 64;
+    private static final int ORPHAN_FORM_TICKS = 60;
+    private static int previewClock = Integer.MIN_VALUE;
+    private static Vec3 previewPoint;
+    private static boolean previewLocked;
     private static final Body[] WIDE = body(4), SLIM = body(3);
     private static ClientLevel world;
     private static CameraType forcedCameraBeforeShadow;
@@ -91,6 +102,18 @@ public final class ScattererVoxelClientFx {
     }
 
     private ScattererVoxelClientFx() { }
+
+    private static RenderType translucentType(ResourceLocation texture) {
+        return TRANSLUCENT_RENDER_TYPES.computeIfAbsent(texture, RenderType::entityTranslucent);
+    }
+
+    private static RenderType cutoutNoCullType(ResourceLocation texture) {
+        return CUTOUT_NO_CULL_RENDER_TYPES.computeIfAbsent(texture, RenderType::entityCutoutNoCull);
+    }
+
+    private static RenderType cutoutType(ResourceLocation texture) {
+        return CUTOUT_RENDER_TYPES.computeIfAbsent(texture, RenderType::entityCutout);
+    }
 
     public static void register() {
         ScattererVisuals.setClientHitboxResolver(ScattererVoxelClientFx::resolveClientHitbox);
@@ -128,11 +151,23 @@ public final class ScattererVoxelClientFx {
         ANCHORS.clear();
         ECHOES.clear();
         SCENES.clear();
+        TRANSLUCENT_RENDER_TYPES.clear();
+        CUTOUT_NO_CULL_RENDER_TYPES.clear();
+        CUTOUT_RENDER_TYPES.clear();
         for (Spark s : SPARKS) s.active = false;
         clock = possessionStart = possessionEnd = 0;
         camDist = prevCamDist = 0F;
         localLandingPreview = LandingPreview.NONE;
+        previewClock = Integer.MIN_VALUE;
+        previewPoint = null;
+        previewLocked = false;
         rabbit = null;
+    }
+
+    /** 玩家是否仍在服务器玩家列表里；用于判断本地残留的形态是否还有生命期。 */
+    private static boolean stillOnline(UUID uuid) {
+        var connection = Minecraft.getInstance().getConnection();
+        return connection != null && connection.getPlayerInfo(uuid) != null;
     }
 
     private static void tick(Minecraft mc) {
@@ -153,7 +188,11 @@ public final class ScattererVoxelClientFx {
                 Entity ent = world.getEntity(id);
                 boolean dead = ent instanceof AbstractClientPlayer player
                         && player.getUUID().equals(form.uuid) && (player.isSpectator() || !player.isAlive());
-                if (clock >= form.end || dead) {
+                // 常驻形态与散相态的 end 是 Integer.MAX_VALUE，不会自然过期。实体丢了（清场包丢失、玩家离线）
+                // 或实体 id 被别的玩家复用时必须硬兜底移除，否则 Form/VoxelRig 会常驻在静态表里。
+                boolean orphan = ent == null && !stillOnline(form.uuid) && clock - form.start > ORPHAN_FORM_TICKS;
+                boolean reused = ent instanceof AbstractClientPlayer other && !other.getUUID().equals(form.uuid);
+                if (clock >= form.end || dead || orphan || reused) {
                     it.remove();
                     RIGS.remove(id);
                     if (ent != null) ent.refreshDimensions();
@@ -204,6 +243,9 @@ public final class ScattererVoxelClientFx {
                 echoIt.remove();
             }
         }
+
+        if (SCENES.size() > MAX_SCENES) SCENES.clear();
+        if (ECHOES.size() > MAX_ECHOES) ECHOES.clear();
 
         if (mc.player == null || mc.player.isRemoved() || mc.player.isSpectator() || !mc.player.isAlive()) {
             possessionEnd = 0;
@@ -772,7 +814,7 @@ public final class ScattererVoxelClientFx {
     }
 
     private static void drawShadowOrbitVoxels(PoseStack poses, MultiBufferSource buffers, float age) {
-        VertexConsumer solid = buffers.getBuffer(RenderType.entityTranslucent(WHITE));
+        VertexConsumer solid = buffers.getBuffer(translucentType(WHITE));
         VertexConsumer glow = buffers.getBuffer(RenderType.lightning());
         for (int i = 0; i < 12; i++) {
             boolean inner = i % 2 == 0;
@@ -832,7 +874,7 @@ public final class ScattererVoxelClientFx {
                     age * (1F + speed * 4.5F),
                     Mth.wrapDegrees(player.getViewYRot(partial) - yaw),
                     Mth.clamp(player.getViewXRot(partial), -35F, 45F));
-            silverfishModel.renderToBuffer(poses, buffers.getBuffer(RenderType.entityCutoutNoCull(SILVERFISH_TEXTURE)), light, OverlayTexture.NO_OVERLAY);
+            silverfishModel.renderToBuffer(poses, buffers.getBuffer(cutoutNoCullType(SILVERFISH_TEXTURE)), light, OverlayTexture.NO_OVERLAY);
         } else if (mode == RABBIT) {
             if (rabbit == null) rabbit = new HoppingRabbit(world);
             if (rabbitModel == null) rabbitModel = new RabbitModel<>(RabbitModel.createBodyLayer().bakeRoot());
@@ -845,14 +887,14 @@ public final class ScattererVoxelClientFx {
             rabbitModel.setupAnim(rabbit, walkPos, walkSpeed, age,
                     Mth.wrapDegrees(player.getViewYRot(partial) - yaw),
                     Mth.clamp(player.getViewXRot(partial), -35F, 45F));
-            rabbitModel.renderToBuffer(poses, buffers.getBuffer(RenderType.entityCutoutNoCull(RABBIT_TEXTURE)), light, OverlayTexture.NO_OVERLAY);
+            rabbitModel.renderToBuffer(poses, buffers.getBuffer(cutoutNoCullType(RABBIT_TEXTURE)), light, OverlayTexture.NO_OVERLAY);
         } else {
             if (pigModel == null) pigModel = new PigModel<>(PigModel.createBodyLayer(CubeDeformation.NONE).bakeRoot());
             pigModel.young = false;
             pigModel.setupAnim(player, player.walkAnimation.position(partial), player.walkAnimation.speed(partial),
                     age, Mth.wrapDegrees(player.getViewYRot(partial) - yaw),
                     Mth.clamp(player.getViewXRot(partial), -35F, 45F));
-            pigModel.renderToBuffer(poses, buffers.getBuffer(RenderType.entityCutout(PIG_TEXTURE)), light, OverlayTexture.NO_OVERLAY);
+            pigModel.renderToBuffer(poses, buffers.getBuffer(cutoutType(PIG_TEXTURE)), light, OverlayTexture.NO_OVERLAY);
         }
         poses.popPose();
     }
@@ -883,7 +925,7 @@ public final class ScattererVoxelClientFx {
     }
 
     private static void renderSparks(PoseStack poses, MultiBufferSource buffers, Vec3 camera, float partial) {
-        VertexConsumer solid = buffers.getBuffer(RenderType.entityTranslucent(WHITE));
+        VertexConsumer solid = buffers.getBuffer(translucentType(WHITE));
         for (Spark s : SPARKS) {
             if (!s.active || s.additive) continue;
             drawSparkCube(poses, solid, camera, s, partial);
@@ -918,31 +960,39 @@ public final class ScattererVoxelClientFx {
 
     private static void renderLocalLandingPreview(PoseStack poses, MultiBufferSource buffers, Vec3 camera, float now) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || !mc.player.isAlive() || mc.player.isSpectator()) {
-            localLandingPreview = LandingPreview.NONE;
-            return;
+        // 落点射线与锁定判定按客户端 tick 缓存：原先每 render 帧都重算一次 raycast 与碰撞扫描。
+        if (previewClock != clock) {
+            previewClock = clock;
+            previewPoint = null;
+            previewLocked = false;
+            var self = mc.player;
+            if (self != null && self.isAlive() && !self.isSpectator()) {
+                var data = ScattererRoleData.get(self);
+                if (data != null && data.phase() == ScattererRoleData.Phase.SCATTER && !data.escapeOnly()) {
+                    Vec3 candidate = ScattererMotion.findLanding(self, self.getYRot(), self.getXRot(),
+                            ScattererRoleData.landingRange(self));
+                    if (candidate != null) {
+                        previewPoint = candidate;
+                        AABB killBox = ScattererMotion.reformBox(candidate);
+                        var game = SREClient.gameComponent;
+                        for (Player other : world.players()) {
+                            if (other != self && other.isAlive() && !other.isSpectator()
+                                    && (game == null || !game.isKillerTeam(other))
+                                    && other.getBoundingBox().intersects(killBox)) {
+                                previewLocked = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
         }
-        var data = ScattererRoleData.get(mc.player);
-        if (data == null || data.phase() != ScattererRoleData.Phase.SCATTER || data.escapeOnly()) {
-            localLandingPreview = LandingPreview.NONE;
-            return;
-        }
-        Vec3 pt = ScattererMotion.findLanding(mc.player, mc.player.getYRot(), mc.player.getXRot(), ScattererRoleData.landingRange(mc.player));
+        Vec3 pt = previewPoint;
         if (pt == null) {
             localLandingPreview = LandingPreview.NONE;
             return;
         }
-        boolean locked = false;
-        AABB killBox = ScattererMotion.reformBox(pt);
-        var game = SREClient.gameComponent;
-        for (Player other : world.players()) {
-            if (other != mc.player && other.isAlive() && !other.isSpectator()
-                    && (game == null || !game.isKillerTeam(other))
-                    && other.getBoundingBox().intersects(killBox)) {
-                locked = true;
-                break;
-            }
-        }
+        boolean locked = previewLocked;
         localLandingPreview = locked ? LandingPreview.TARGET_LOCKED : LandingPreview.VALID;
 
         int col = locked ? CRIMSON_BRIGHT : CYAN_BRIGHT;
@@ -1007,7 +1057,7 @@ public final class ScattererVoxelClientFx {
     }
 
     private static void warning(PoseStack poses, MultiBufferSource buffers, PlayerSkin skin, float progress, float age) {
-        VertexConsumer solid = buffers.getBuffer(RenderType.entityTranslucent(WHITE));
+        VertexConsumer solid = buffers.getBuffer(translucentType(WHITE));
         VertexConsumer glow = buffers.getBuffer(RenderType.lightning());
         PoseStack.Pose pose = poses.last();
 
@@ -1033,7 +1083,7 @@ public final class ScattererVoxelClientFx {
                     0.04F, h, 0.04F, i % 2 == 0 ? CYAN_CORE : CYAN_BRIGHT, 0xF000F0, false);
         }
 
-        VertexConsumer out = buffers.getBuffer(RenderType.entityTranslucent(skin.texture()));
+        VertexConsumer out = buffers.getBuffer(translucentType(skin.texture()));
         Body[] body = parts(skin);
         for (int i = 4; i < 6; i++) {
             Body foot = body[i];
@@ -1052,7 +1102,7 @@ public final class ScattererVoxelClientFx {
     }
 
     private static void drawImpactWave(PoseStack poses, MultiBufferSource buffers, float progress, float age, int extra) {
-        VertexConsumer solid = buffers.getBuffer(RenderType.entityTranslucent(WHITE));
+        VertexConsumer solid = buffers.getBuffer(translucentType(WHITE));
         VertexConsumer glow = buffers.getBuffer(RenderType.lightning());
         PoseStack.Pose pose = poses.last();
         float ease = smooth(progress);
@@ -1104,7 +1154,7 @@ public final class ScattererVoxelClientFx {
     }
 
     private static void drawPossessionStorm(PoseStack poses, MultiBufferSource buffers, float progress, float age) {
-        VertexConsumer solid = buffers.getBuffer(RenderType.entityTranslucent(WHITE));
+        VertexConsumer solid = buffers.getBuffer(translucentType(WHITE));
         VertexConsumer glow = buffers.getBuffer(RenderType.lightning());
         PoseStack.Pose pose = poses.last();
         double baseR = Mth.lerp(smooth(progress), 1.25F, 0.28F);
@@ -1141,7 +1191,7 @@ public final class ScattererVoxelClientFx {
         poses.mulPose(Axis.YP.rotationDegrees(-yaw));
         poses.translate(0, 0.10F + Mth.sin(age * 0.08F) * 0.035F, 0);
         poses.mulPose(Axis.XP.rotationDegrees(16F));
-        drawBody(poses, buffers.getBuffer(RenderType.entityTranslucent(skin.texture())), skin, light,
+        drawBody(poses, buffers.getBuffer(translucentType(skin.texture())), skin, light,
                 0xC392AAB8, 26F, 0F, 0F, 0F, true);
         VertexConsumer glow = buffers.getBuffer(RenderType.lightning());
         poses.translate(0, 1.05F, 0);
@@ -1167,7 +1217,7 @@ public final class ScattererVoxelClientFx {
         poses.translate(0, Mth.lerp(eased, 0.0F, 0.135F) + bounce, Mth.lerp(eased, 0.0F, 0.80F));
         poses.mulPose(Axis.XP.rotationDegrees(Mth.lerp(eased, 0F, -89F)));
         int tint = (alpha << 24) | 0x00FFFFFF;
-        drawCorpseBody(poses, buffers.getBuffer(RenderType.entityTranslucent(skin.texture())), skin, light, tint, eased);
+        drawCorpseBody(poses, buffers.getBuffer(translucentType(skin.texture())), skin, light, tint, eased);
         poses.popPose();
     }
 
@@ -1253,7 +1303,7 @@ public final class ScattererVoxelClientFx {
                                    float age, float spread, boolean pile, float motionX, float motionY, float motionZ,
                                    float swirl, int alpha) {
         if (alpha <= 4) return;
-        VertexConsumer out = buffers.getBuffer(RenderType.entityTranslucent(skin.texture()));
+        VertexConsumer out = buffers.getBuffer(translucentType(skin.texture()));
         int tint = (alpha << 24) | 0x00FFFFFF;
         for (Body part : parts(skin)) {
             renderVoxelList(poses, out, part.voxels, light, age, spread, pile, motionX, motionY, motionZ, swirl, tint, 1F, 0.58F);
