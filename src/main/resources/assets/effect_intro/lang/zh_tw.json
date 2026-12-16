@@ -60,6 +60,7 @@
   "effect.noellesroles.turn_baned.desc": "無法轉動視角。",
   "effect.noellesroles.used_baned.desc": "無法使用物品與多數按鍵交互。",
   "effect.noellesroles.mouse_upside_down.desc": "滑鼠上下方向顛倒。",
+  "effect.noellesroles.weapon_pass.desc": "持有期間依藥水等級獲得額外的武器使用資格。\n1 級：可以使用特殊原版武器，削減其他玩家的虛擬血量並將其擊殺。\n2 級：在 1 級基礎上可以使用弓與弩擊殺。\n3 級：在 2 級基礎上可以使用三叉戟擊殺。\n效果結束時立刻失去這些資格。",
   "effect.noellesroles.move_upside_down.desc": "移動前後/左右方向顛倒。",
   "effect.noellesroles.upside_down.desc": "你看到的其他生物都是倒立的。",
   "effect.noellesroles.gravity_flip.desc": "重力顛倒：垂直方向的重力反向。你會向天空墜落，撞到頭頂的方塊才算落地（可以站在天花板上），跳躍改為向下蹬。",

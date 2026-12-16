@@ -15,6 +15,7 @@
 
 package org.agmas.noellesroles.mixin;
 
+import org.agmas.noellesroles.content.effects.WeaponPassEffect;
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.game.GameUtils;
@@ -85,8 +86,7 @@ public class RiptideTridentMixin {
         this.riptideActiveBeforeTick = player.isAutoSpinAttack();
 
         // 检查是否能用三叉戟杀人（海王/水鬼等）
-        var role = SREGameWorldComponent.KEY.get(serverLevel).getRole(player.getUUID());
-        boolean canTridentKill = role != null && role.canKillWithTrident();
+        boolean canTridentKill = WeaponPassEffect.canKillWithTrident(serverPlayer);
         boolean isSeaKing = SREGameWorldComponent.KEY.get(serverLevel).isRole(player.getUUID(), ModRoles.SEA_KING);
         boolean isWaterGhost = SREGameWorldComponent.KEY.get(serverLevel).isRole(player.getUUID(), ModRoles.WATER_GHOST);
 
@@ -226,8 +226,7 @@ public class RiptideTridentMixin {
             return;
 
         ServerLevel serverLevel = serverPlayer.serverLevel();
-        var role = SREGameWorldComponent.KEY.get(serverLevel).getRole(player.getUUID());
-        if (role == null || !role.canKillWithTrident())
+        if (!WeaponPassEffect.canKillWithTrident(serverPlayer))
             return;
         if (!player.isInWaterOrRain())
             return;

@@ -15,6 +15,7 @@
 
 package org.agmas.noellesroles.mixin;
 
+import org.agmas.noellesroles.content.effects.WeaponPassEffect;
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
@@ -49,9 +50,8 @@ public class TridentMixin {
         if (!(trident.getOwner() instanceof ServerPlayer thrower)) return;
         if (lastHitPlayer == player) return;
 
-        // 仅 canKillWithTrident 的角色才能用投掷三叉戟杀人
-        SRERole role = SREGameWorldComponent.KEY.get(thrower.level()).getRole(thrower);
-        if (role == null || !role.canKillWithTrident()) return;
+        // 仅「可用三叉戟杀人」的职业或「武器通行证」3 级持有者才能用投掷三叉戟杀人
+        if (!WeaponPassEffect.canKillWithTrident(thrower)) return;
 
         lastHitPlayer = player;
         if (!thrower.isSpectator()) {

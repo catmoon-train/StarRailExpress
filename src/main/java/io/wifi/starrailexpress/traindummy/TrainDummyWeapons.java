@@ -222,9 +222,8 @@ public final class TrainDummyWeapons {
         if (attacker.getAttackStrengthScale(0.5F) < 1.0F) {
             return false;
         }
-        var game = SREGameWorldComponent.KEY.get(attacker.level());
-        var role = game == null ? null : game.getRole(attacker);
-        return role != null && role.canUseSpVanillaWeapon();
+        // 资格来源：职业开关或「武器通行证」药水效果（1 级及以上），见 WeaponPassEffect
+        return org.agmas.noellesroles.content.effects.WeaponPassEffect.canUseSpecialVanillaWeapon(attacker);
     }
 
     private static boolean broken(ItemStack stack) {

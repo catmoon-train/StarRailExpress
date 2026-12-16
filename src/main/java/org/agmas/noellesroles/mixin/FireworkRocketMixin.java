@@ -70,8 +70,8 @@ public abstract class FireworkRocketMixin {
         if (!(rocket.getOwner() instanceof ServerPlayer shooter)) {
             return false;
         }
-        SRERole role = SREGameWorldComponent.KEY.get(rocket.level()).getRole(shooter);
-        if (role == null || !role.canUseSpVanillaWeapon()) {
+        // 资格来源：职业开关或「武器通行证」药水效果（1 级及以上），见 WeaponPassEffect
+        if (!org.agmas.noellesroles.content.effects.WeaponPassEffect.canUseSpecialVanillaWeapon(shooter)) {
             return false;
         }
         if (shooterHolder != null && shooterHolder.length > 0) {

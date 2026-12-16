@@ -156,8 +156,8 @@ public class DreamClientHandler {
                 || gameComponent.isRole(viewer, ModRoles.RIVAL_BLADES)) {
             return true;
         }
-        io.wifi.starrailexpress.api.SRERole role = gameComponent.getRole(viewer);
-        return role != null && role.canUseSpVanillaWeapon();
+        // 资格来源：职业开关或「武器通行证」药水效果（1 级及以上），见 WeaponPassEffect
+        return org.agmas.noellesroles.content.effects.WeaponPassEffect.canUseSpecialVanillaWeapon(viewer);
     }
 
     /**

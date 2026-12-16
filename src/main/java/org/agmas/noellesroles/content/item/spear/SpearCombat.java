@@ -237,9 +237,7 @@ public final class SpearCombat {
 
     /** 持矛者的职业是否允许用矛削减他人虚拟血量并击杀。 */
     public static boolean canKillWithSpear(ServerPlayer attacker) {
-        var gameWorld = SREGameWorldComponent.KEY.get(attacker.level());
-        var role = gameWorld == null ? null : gameWorld.getRole(attacker);
-        return role != null && role.canUseSpVanillaWeapon();
+        return org.agmas.noellesroles.content.effects.WeaponPassEffect.canUseSpecialVanillaWeapon(attacker);
     }
 
     // ───────────────────────── 客户端直刺请求 ─────────────────────────

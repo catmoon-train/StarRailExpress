@@ -37,6 +37,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.config.NoellesRolesConfig;
 import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
+import org.agmas.noellesroles.content.effects.WeaponPassEffect;
 import org.agmas.noellesroles.content.item.katana.KatanaHandler;
 import org.agmas.noellesroles.role_data.killer.DreamRoleData;
 
@@ -73,9 +74,8 @@ public class DreamAxeItem extends Item implements SREItemProperties.LeftClickHur
         if (!GameUtils.isPlayerAliveAndSurvival(attacker) || !GameUtils.isPlayerAliveAndSurvival(target)) {
             return false;
         }
-        SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(attacker.level());
-        // 持斧者职业需开启 canUseSpVanillaWeapon（由 SRERole 通用方法决定，与具体职业解耦）
-        if (!gameWorld.getRole(attacker).canUseSpVanillaWeapon()) {
+        // 持斧者需具备「可使用特殊原版武器」资格（职业开关或「武器通行证」药水效果，见 WeaponPassEffect）
+        if (!WeaponPassEffect.canUseSpecialVanillaWeapon(attacker)) {
             return false;
         }
         // 物品冷却中（如网警击杀后的 20 秒武器冷却）无法左键攻击

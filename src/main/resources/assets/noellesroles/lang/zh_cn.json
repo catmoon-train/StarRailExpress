@@ -950,6 +950,8 @@
   "item.noellesroles.recovery_reagent.tooltip": "丢出后使落地半径4格内的玩家获得虚拟血量恢复效果，持续30秒",
   "effect.noellesroles.virtual_health_restore": "虚拟血量恢复",
   "mob_effect.noellesroles.virtual_health_restore": "虚拟血量恢复",
+  "effect.noellesroles.weapon_pass": "武器通行证",
+  "mob_effect.noellesroles.weapon_pass": "武器通行证",
   "effect.noellesroles.peer_xray": "同级透视",
   "mob_effect.noellesroles.peer_xray": "同级透视",
   "effect.noellesroles.instinct_conceal": "本能隐匿",

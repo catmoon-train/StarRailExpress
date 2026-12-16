@@ -15,6 +15,7 @@
 
 package org.agmas.noellesroles.mixin.roles.elf;
 
+import org.agmas.noellesroles.content.effects.WeaponPassEffect;
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.data.RoleData;
@@ -105,10 +106,9 @@ public class ArrowMixin {
             ci.cancel();
             return;
         }
-        // 「能用弓/弩和箭杀人」的唯一判定入口：游侠、猎人、达达利亚，以及自定义职业里勾选该开关的职业。
-        // 这里只管「能不能用箭矢击杀」，死因与冷却由下面的各分支决定
-        SRERole killerRole = cca.getRole(killer);
-        if (killerRole == null || !killerRole.canKillWithBowAndCrossbow()) {
+        // 「能用弓/弩和箭杀人」的唯一判定入口：职业开关（游侠、猎人、达达利亚、自定义职业开关）
+        // 或「武器通行证」药水效果 2 级及以上，统一由 WeaponPassEffect 合并判断；死因与冷却由下面的各分支决定
+        if (!WeaponPassEffect.canKillWithBowAndCrossbow(killer)) {
             return;
         }
         // 达达利亚：击杀资格同样来自上面的职业开关，但死因与冷却走自己的专属分支
@@ -169,8 +169,7 @@ public class ArrowMixin {
                 final var cca = SREGameWorldComponent.KEY.get(serverPlayer.serverLevel());
                 // 与击杀判定共用同一个职业开关：能用弓/弩杀人的职业（游侠、猎人、达达利亚、自定义开关职业）
                 // 才能读到光灵箭落地时的附近人数提示
-                SRERole shooterRole = cca.getRole(serverPlayer);
-                if (shooterRole != null && shooterRole.canKillWithBowAndCrossbow()) {
+                if (WeaponPassEffect.canKillWithBowAndCrossbow(serverPlayer)) {
                     // 获取箭矢击中的位置
                     BlockPos hitPos = blockHitResult.getBlockPos();
                     // 获取附近玩家列表（例如半径为5格）
