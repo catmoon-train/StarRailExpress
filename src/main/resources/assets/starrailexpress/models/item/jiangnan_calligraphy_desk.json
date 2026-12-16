@@ -1,6 +1,3 @@
 {
-  "parent": "minecraft:block/cube_all",
-  "textures": {
-    "all": "minecraft:block/spruce_planks"
-  }
+  "parent": "starrailexpress:block/jiangnan_calligraphy_desk"
 }

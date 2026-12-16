@@ -1,6 +1,3 @@
 {
-  "parent": "minecraft:block/cube_all",
-  "textures": {
-    "all": "minecraft:block/raw_gold_block"
-  }
+  "parent": "starrailexpress:block/jiangnan_opera_gong"
 }

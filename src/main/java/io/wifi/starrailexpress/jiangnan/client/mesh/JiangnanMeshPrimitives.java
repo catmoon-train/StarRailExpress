@@ -117,6 +117,86 @@ public final class JiangnanMeshPrimitives {
         }
     }
 
+    /**
+     * 贴图渲染类型：alpha 裁剪、双面可见的实体贴图，供民俗任务点方块的像素贴图使用。
+     */
+    public static RenderType texturedCutout(ResourceLocation texture) {
+        return RenderType.entityCutoutNoCull(texture);
+    }
+
+    /**
+     * 六面贴图立方体：每个面铺满整张贴图（0..1 UV）。
+     */
+    public static void drawTexturedBox(PoseStack poseStack, VertexConsumer vc,
+            float x0, float y0, float z0, float x1, float y1, float z1, int packedLight) {
+        PoseStack.Pose pose = poseStack.last();
+        Matrix4f mat = pose.pose();
+        // up / down / north / south / west / east
+        texturedFace(vc, pose, mat, x0, y1, z1, x1, y1, z1, x1, y1, z0, x0, y1, z0, 0f, 1f, 0f, packedLight);
+        texturedFace(vc, pose, mat, x0, y0, z1, x1, y0, z1, x1, y0, z0, x0, y0, z0, 0f, -1f, 0f, packedLight);
+        texturedFace(vc, pose, mat, x1, y0, z0, x0, y0, z0, x0, y1, z0, x1, y1, z0, 0f, 0f, -1f, packedLight);
+        texturedFace(vc, pose, mat, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1, 0f, 0f, 1f, packedLight);
+        texturedFace(vc, pose, mat, x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0, -1f, 0f, 0f, packedLight);
+        texturedFace(vc, pose, mat, x1, y0, z1, x1, y0, z0, x1, y1, z0, x1, y1, z1, 1f, 0f, 0f, packedLight);
+    }
+
+    /**
+     * 竖直双面贴图薄片（布料、纸面等）：上边缘在 zTop、下边缘在 zBottom，整张贴图铺满。
+     */
+    public static void drawTexturedCard(PoseStack poseStack, VertexConsumer vc,
+            float x0, float x1, float yTop, float yBottom, float zTop, float zBottom, int packedLight) {
+        PoseStack.Pose pose = poseStack.last();
+        Matrix4f mat = pose.pose();
+        emitTextured(vc, pose, mat, x0, yTop, zTop, 0f, 0f, 1f, 0f, 0f, packedLight);
+        emitTextured(vc, pose, mat, x1, yTop, zTop, 0f, 0f, 1f, 1f, 0f, packedLight);
+        emitTextured(vc, pose, mat, x1, yBottom, zBottom, 0f, 0f, 1f, 1f, 1f, packedLight);
+        emitTextured(vc, pose, mat, x0, yBottom, zBottom, 0f, 0f, 1f, 0f, 1f, packedLight);
+    }
+
+    /**
+     * 径向 UV 贴图圆盘（锣面等）：整张贴图按半径铺开。
+     */
+    public static void drawTexturedDisc(PoseStack poseStack, VertexConsumer vc,
+            float y, float rInner, float rOuter, int segments, int packedLight) {
+        PoseStack.Pose pose = poseStack.last();
+        Matrix4f mat = pose.pose();
+        float innerRatio = rInner / rOuter;
+        for (int i = 0; i < segments; i++) {
+            double a0 = Math.PI * 2.0 * i / segments;
+            double a1 = Math.PI * 2.0 * (i + 1) / segments;
+            float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0);
+            float c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
+            emitTextured(vc, pose, mat, c0 * rInner, y, s0 * rInner, 0f, 1f, 0f,
+                    0.5f + 0.5f * c0 * innerRatio, 0.5f + 0.5f * s0 * innerRatio, packedLight);
+            emitTextured(vc, pose, mat, c0 * rOuter, y, s0 * rOuter, 0f, 1f, 0f,
+                    0.5f + 0.5f * c0, 0.5f + 0.5f * s0, packedLight);
+            emitTextured(vc, pose, mat, c1 * rOuter, y, s1 * rOuter, 0f, 1f, 0f,
+                    0.5f + 0.5f * c1, 0.5f + 0.5f * s1, packedLight);
+            emitTextured(vc, pose, mat, c1 * rInner, y, s1 * rInner, 0f, 1f, 0f,
+                    0.5f + 0.5f * c1 * innerRatio, 0.5f + 0.5f * s1 * innerRatio, packedLight);
+        }
+    }
+
+    private static void texturedFace(VertexConsumer vc, PoseStack.Pose pose, Matrix4f mat,
+            float x0, float y0, float z0, float x1, float y1, float z1,
+            float x2, float y2, float z2, float x3, float y3, float z3,
+            float nx, float ny, float nz, int packedLight) {
+        emitTextured(vc, pose, mat, x0, y0, z0, nx, ny, nz, 0f, 1f, packedLight);
+        emitTextured(vc, pose, mat, x1, y1, z1, nx, ny, nz, 1f, 1f, packedLight);
+        emitTextured(vc, pose, mat, x2, y2, z2, nx, ny, nz, 1f, 0f, packedLight);
+        emitTextured(vc, pose, mat, x3, y3, z3, nx, ny, nz, 0f, 0f, packedLight);
+    }
+
+    private static void emitTextured(VertexConsumer vc, PoseStack.Pose pose, Matrix4f mat,
+            float x, float y, float z, float nx, float ny, float nz, float u, float v, int light) {
+        vc.addVertex(mat, x, y, z)
+                .setColor(1f, 1f, 1f, 1f)
+                .setUv(u, v)
+                .setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(light)
+                .setNormal(pose, nx, ny, nz);
+    }
+
     private static void emitVertex(VertexConsumer vc, PoseStack.Pose pose, Matrix4f mat,
             float x, float y, float z, float nx, float ny, float nz,
             float r, float g, float b, float a, int light) {
