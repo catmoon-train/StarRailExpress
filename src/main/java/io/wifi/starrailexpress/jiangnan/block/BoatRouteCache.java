@@ -106,6 +106,49 @@ public final class BoatRouteCache {
     private BoatRouteCache() {
     }
 
+    /** 本轮「重置复制」（模板区 → 粘贴区）收集到的航线，坐标已换算到粘贴区。 */
+    private static final List<Route> copied = new ArrayList<>();
+
+    /** 重置复制开始时调用：清空上一轮复制收集结果。 */
+    public static void beginCopyCollection() {
+        copied.clear();
+    }
+
+    /**
+     * 重置复制逐格推进时顺带刷新航线（模板区 {@code fromPos} → 粘贴区 {@code toPos}）。
+     *
+     * <p>
+     * 航线数据存在起点方块实体里，航点是相对起点的偏移，所以复制时直接把源方块实体的航点
+     * 搬到粘贴区坐标即可，不需要在开局后再扫一遍整张地图。这里只有航线方块才会读方块实体，
+     * 其它方块的开销就是一次方块状态判断。
+     * </p>
+     */
+    public static void collectCopiedBlock(ServerLevel level, BlockPos fromPos, BlockPos toPos,
+            BlockState state) {
+        if (!state.is(JiangnanBlocks.BOAT_ROUTE)) {
+            return;
+        }
+        if (!(level.getBlockEntity(fromPos) instanceof BoatRouteBlockEntity route)) {
+            return;
+        }
+        if (!route.isAnchor() || !route.isSailable()) {
+            return;
+        }
+        copied.add(new Route(toPos.immutable(), route.getPath()));
+    }
+
+    /** 重置复制结束时调用：把本轮收集到的航线写入缓存（等价于旧行为「复制后自动刷新」）。 */
+    public static void finishCopyAndSave(ServerLevel level, AreasWorldComponent areas) {
+        if (areas == null || areas.areasSettings.noReset) {
+            // 无重置地图不做模板区 → 粘贴区复制，缓存保持原样
+            copied.clear();
+            return;
+        }
+        saveArea(level, areas, copied);
+        copied.clear();
+    }
+
+
     /**
      * 注册到地图扫描流程：重置点扫描的那一趟方块遍历顺带收集航线，扫描结束时落盘。
      *

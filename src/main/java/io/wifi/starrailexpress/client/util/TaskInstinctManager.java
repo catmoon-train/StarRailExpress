@@ -84,6 +84,11 @@ public class TaskInstinctManager {
         result.put(25, Component.translatable("hud.noellesroles.task_instinct.render.manhole"));
         result.put(26, Component.translatable("echo.machine.tasks.filter"));
         result.put(27, Component.translatable("hud.noellesroles.task_instinct.render.christmas_tree_log"));
+        result.put(31, Component.translatable("hud.noellesroles.task_instinct.render.task.brew_tea"));
+        result.put(32, Component.translatable("hud.noellesroles.task_instinct.render.task.dye_cloth"));
+        result.put(33, Component.translatable("hud.noellesroles.task_instinct.render.task.write_scroll"));
+        result.put(34, Component.translatable("hud.noellesroles.task_instinct.render.task.draw_well_water"));
+        result.put(35, Component.translatable("hud.noellesroles.task_instinct.render.task.strike_gong"));
         return result;
     }
 
