@@ -144,6 +144,7 @@ public class NoellesRolesConfig implements ConfigData {
 
     // 仅本地输入使用，不参与服务端配置同步。
     public BioAdsMode bioAdsMode = BioAdsMode.HOLD;
+    public BioAdsMode breachAdsMode = BioAdsMode.TOGGLE;
 
     /**
      * (Server Side) Enable the gun-fire tracer line effect broadcast on every gunshot

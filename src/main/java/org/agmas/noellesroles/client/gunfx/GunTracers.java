@@ -79,6 +79,17 @@ public final class GunTracers {
                 to = blockHit.getLocation();
             }
         }
+        send(shooter, from, to, style);
+    }
+
+    /** 已有命中点的模式直接复用判定结果，不沿准心重新计算。 */
+    public static void toPoint(ServerPlayer shooter, Vec3 endpoint) {
+        if (!NoellesRolesConfig.instance().gunTracerEffect) return;
+        Vec3 from = WeaponTrailGeometry.muzzlePoint(shooter, shooter.getEyePosition(), shooter.getLookAngle());
+        send(shooter, from, endpoint, GunTracerS2CPacket.STYLE_DEFAULT);
+    }
+
+    private static void send(ServerPlayer shooter, Vec3 from, Vec3 to, int style) {
         GunTracerS2CPacket packet = new GunTracerS2CPacket(shooter.getId(),
                 from.x, from.y, from.z, to.x, to.y, to.z, style);
         for (ServerPlayer tracking : PlayerLookup.tracking(shooter)) {

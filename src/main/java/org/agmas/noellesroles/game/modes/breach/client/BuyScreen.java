@@ -87,7 +87,8 @@ final class BuyScreen extends Screen {
             String name = "[" + key(i) + "] " + Component.translatable(skill.key).getString();
             String cost = skill.smoke() ? (full ? "MAX" : "+1 $" + unitPrice)
                     : i == 0 ? Component.translatable("breach.free").getString() : "$" + skill.cost;
-            g.drawString(font, font.plainSubstrByWidth(name, 108), x+6, 193, tint);
+            BreachIcons.icon(g,skill,x+10,197,11,tint);
+            g.drawString(font, font.plainSubstrByWidth(name, 131-font.width(cost)), x+19, 193, tint);
             g.drawString(font, cost, x+150-font.width(cost), 193, tint);
             for (int n = 0; n < skill.limit; n++) {
                 int step = 112 / skill.limit;
@@ -102,7 +103,12 @@ final class BuyScreen extends Screen {
             var band = gun.at(0);
             hint = Component.translatable("breach.stats", gun.price, gun.capacity, gun.rate, band.head(), band.body(), band.leg(), gun.pellets);
         }
-        g.drawCenteredString(font, hint, W/2, 219, MINT);
+        float fit = Math.min(1f, (W-16f)/Math.max(1,font.width(hint)));
+        g.pose().pushPose();
+        g.pose().translate(W/2f,219,0);
+        g.pose().scale(fit,fit,1);
+        g.drawCenteredString(font, hint, 0, 0, MINT);
+        g.pose().popPose();
         g.drawCenteredString(font, Component.translatable("breach.exchange"), W/2, 233, 0xffa4bdd0);
         g.pose().popPose();
     }

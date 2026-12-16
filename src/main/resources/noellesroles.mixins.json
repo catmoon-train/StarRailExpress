@@ -340,6 +340,7 @@
     "client.biohazard.BioGunThirdPersonMixin",
     "client.biohazard.BioGunCameraRecoilMixin",
     "client.breach.BreachKeysMixin",
+    "client.breach.BreachHotbarMixin",
     "client.breach.BreachScrollMixin",
     "client.biohazard.BioGunLivingRenderMixin",
     "client.biohazard.BioGunModelPartMixin",

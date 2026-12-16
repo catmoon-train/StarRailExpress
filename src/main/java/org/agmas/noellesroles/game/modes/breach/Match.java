@@ -414,6 +414,11 @@ final class Match {
             draftUpdate();
             return;
         }
+        if (input.action() == Action.SWAP) {
+            if (o.progress == 0 && o.strikeAt == 0 && gear.swap(p, o, value))
+                BreachNet.send(p, "purchase", new CompoundTag());
+            return;
+        }
         if (input.action() == Action.DROP_GEAR) {
             if (o.progress == 0 && o.strikeAt == 0) gear.drop(p, o, false);
             return;
@@ -515,6 +520,7 @@ final class Match {
         gear.drop(target, victim, true);
         target.getInventory().clearContent();
         target.setGameMode(GameType.SPECTATOR);
+        follow(target, victim);
         o.earn(200);
         fx.putUUID("actor", p.getUUID());
         fx.putString("killer", p.getScoreboardName());
@@ -523,6 +529,27 @@ final class Match {
         fx.putInt("streak", ++o.kills);
         broadcast("kill", fx);
     }
+    private int[] teamIcons(int team) {
+        return roster.values().stream().filter(o -> o.team == team)
+                .mapToInt(o -> o.online && o.hp > 0 ? o.agent.ordinal() : ~o.agent.ordinal()).toArray();
+    }
+
+    // 相机和 HUD 使用同一名存活队友，重连、队友离线和过载波出局时也重新校验。
+    private ServerPlayer follow(ServerPlayer viewer, Operator member) {
+        if (!viewer.isSpectator()) return viewer;
+        ServerPlayer next = viewer;
+        for (var candidate : level.players()) {
+            Operator ally = roster.get(candidate.getUUID());
+            if (ally == null || ally.team != member.team || !ally.online || ally.hp <= 0
+                    || candidate.isSpectator() || !candidate.isAlive()) continue;
+            if (candidate == viewer.getCamera()) return candidate;
+            if (next == viewer) next = candidate;
+        }
+        if (viewer.getCamera() != next) viewer.setCamera(next);
+        if (next == viewer) bringObserver(viewer);
+        return next;
+    }
+
     void tick() {
         if (clock % 10 == 0) each((p, o) -> voice.join(p.getUUID(), o.team));
         if (clock % 20 == 0) for (var observer : level.players()) {
@@ -538,6 +565,7 @@ final class Match {
                 gear.drop(p,o,true);
                 p.getInventory().clearContent();
                 p.setGameMode(GameType.SPECTATOR);
+                follow(p, o);
             });
             sync();
             if (time == 0) end(attack, "burst");
@@ -569,17 +597,7 @@ final class Match {
         });
         each((p, o) -> {
             if (o.hp <= 0) {
-                if (p.isSpectator() && p.getCamera() == p) bringObserver(p);
-                if (p.isSpectator()) {
-                    var watching = roster.get(p.getCamera().getUUID());
-                    if (watching == null || watching.team != o.team || watching.hp <= 0) {
-                        var ally = level.players().stream().filter(candidate -> {
-                            var a = roster.get(candidate.getUUID());
-                            return a != null && a.online && a.team == o.team && a.hp > 0;
-                        }).findFirst().orElse(p);
-                        if (ally != p.getCamera()) p.setCamera(ally);
-                    }
-                }
+                follow(p, o);
                 return;
             }
             if (p.isSpectator() || !p.isAlive()) { stopAiming(p); drop(p, o); gear.drop(p,o,true); o.hp = 0; return; }
@@ -591,7 +609,7 @@ final class Match {
             if (aim != null && (clock >= aim.expires || o.silenced > 0 || p.position().distanceToSqr(aim.origin) > 2.25))
                 stopAiming(p);
             gear.tick(p, o);
-            if (o.field != null) Abilities.tick(p, o, roster);
+            if (o.field != null) Abilities.tick(p, o, roster, smoke);
             if (phase == BUY || phase == LIVE || phase == ARMED) objective(p, o);
         });
         if (phase == END) return;
@@ -662,8 +680,25 @@ final class Match {
         }
         for (var observer : level.players()) if (observer.isSpectator() && !roster.containsKey(observer.getUUID()))
             BreachNet.send(observer, "observer_core", view);
+        // 只向对方共享当下看得见的位置，技能暴露另行计算，不把全员坐标下发给客户端筛选。
+        Set<Operator> spotted = new HashSet<>();
+        if (phase == LIVE || phase == ARMED) each((viewer, source) -> {
+            if (source.hp <= 0 || viewer.isSpectator() || smokeAims.containsKey(viewer.getUUID())
+                    || viewer.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)) return;
+            Vec3 eye = viewer.getEyePosition(), look = viewer.getLookAngle();
+            each((target, other) -> {
+                if (other.team == source.team || other.hp <= 0 || other.concealed > 0 || other.revealed > 0
+                        || spotted.contains(other) || target.isSpectator() || target.isInvisibleTo(viewer)) return;
+                Vec3 end = target.getEyePosition();
+                if (eye.distanceToSqr(end) > 128*128 || look.dot(end.subtract(eye).normalize()) < .64) return;
+                if (!smoke.blocksView(eye, end) && viewer.hasLineOfSight(target)) spotted.add(other);
+            });
+        });
+        int[][] sides = {teamIcons(0),teamIcons(1)};
         int[] clouds = smoke.encode();
-        each((p, o) -> {
+        each((recipient, member) -> {
+            ServerPlayer p = member.hp <= 0 ? follow(recipient, member) : recipient;
+            Operator o = p == recipient ? member : roster.get(p.getUUID());
             CompoundTag tag = new CompoundTag();
             tag.putInt("phase", phase.ordinal());
             if (clouds.length != 0) tag.putIntArray("smoke", clouds);
@@ -676,6 +711,17 @@ final class Match {
             tag.putBoolean("attack", o.team == attack);
             tag.putString("result", result);
             tag.putBoolean("won", o.team == winner);
+            if (phase != DRAFT) {
+                tag.putIntArray("friends", sides[o.team]);
+                tag.putIntArray("enemies", sides[1-o.team]);
+            }
+            tag.putInt("slot", p.getInventory().selected);
+            if (p != recipient) {
+                tag.putUUID("watch", p.getUUID());
+                tag.putString("watchName", p.getScoreboardName());
+                tag.putBoolean("watchAds", o.aim >= clock);
+            } else if (o.hp > 0 && o.progress == 0 && o.strikeAt == 0 && !smokeAims.containsKey(p.getUUID())
+                    && (phase == BUY || phase == LIVE || phase == ARMED)) gear.hint(p, tag);
             tag.putInt("hp", o.hp);
             tag.putInt("silenced", o.silenced);
             tag.putInt("field", o.fieldTicks);
@@ -712,7 +758,7 @@ final class Match {
             List<Integer> dots = new ArrayList<>();
             List<Integer> allies = new ArrayList<>();
             each((other, a) -> {
-                if (p == other || a.hp == 0 || (a.team != o.team && (a.revealed <= 0 || a.concealed > 0))) return;
+                if (p == other || a.hp == 0 || (a.team != o.team && (a.concealed > 0 || a.revealed <= 0 && !spotted.contains(a)))) return;
                 if (a.team == o.team) {
                     allies.add(other.getId());
                     allies.add((int)Math.round(other.getX()*32));
@@ -726,7 +772,7 @@ final class Match {
             });
             tag.putIntArray("dots", dots);
             tag.putIntArray("allies", allies);
-            BreachNet.send(p, "state", tag);
+            BreachNet.send(recipient, "state", tag);
         });
     }
 }

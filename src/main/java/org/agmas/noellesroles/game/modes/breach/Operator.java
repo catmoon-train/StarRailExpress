@@ -96,6 +96,13 @@ final class Operator {
         putGear(p, gun, loaded, spare);
         return true;
     }
+    void replaceGear(ServerPlayer p, Arsenal gun, int loaded, int spare) {
+        int slot = gun.slot();
+        p.getInventory().selected = slot;
+        reload = chain = aim = 0;
+        putGear(p, gun, loaded, spare);
+        p.connection.send(new ClientboundSetCarriedItemPacket(slot));
+    }
     void removeGear(ServerPlayer p, int i, boolean death) {
         if (i == 1 && !death) {
             equip(p, Arsenal.SPARK);

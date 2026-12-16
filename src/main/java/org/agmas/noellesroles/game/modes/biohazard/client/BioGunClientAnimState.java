@@ -179,12 +179,19 @@ public final class BioGunClientAnimState {
         return adsPressConsumed;
     }
 
+    private static boolean toggleAds() {
+        var config = NoellesRolesConfig.instance();
+        var mode = org.agmas.noellesroles.game.modes.breach.client.BreachClient.active()
+                ? config.breachAdsMode : config.bioAdsMode;
+        return mode == NoellesRolesConfig.BioAdsMode.TOGGLE;
+    }
+
     public static void pressAds(BiohazardGunSpec spec, int slot) {
         if (adsSlot != slot || adsSpec != spec) resetAds();
         adsSlot = slot;
         adsSpec = spec;
         adsPressConsumed = true;
-        setLocalAdsHeld(NoellesRolesConfig.instance().bioAdsMode != NoellesRolesConfig.BioAdsMode.TOGGLE || !localAdsHeld);
+        setLocalAdsHeld(!toggleAds() || !localAdsHeld);
     }
 
     public static void tickAds(BiohazardGunSpec spec, int slot, boolean down) {
@@ -194,7 +201,7 @@ public final class BioGunClientAnimState {
         }
         if (!down) {
             adsPressConsumed = false;
-            if (NoellesRolesConfig.instance().bioAdsMode != NoellesRolesConfig.BioAdsMode.TOGGLE) {
+            if (!toggleAds()) {
                 setLocalAdsHeld(false);
             }
         }

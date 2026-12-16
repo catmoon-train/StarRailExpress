@@ -1,5 +1,7 @@
 package org.agmas.noellesroles.game.modes.breach.client;
 
+import io.wifi.starrailexpress.event.AllowOtherCameraType;
+import io.wifi.starrailexpress.event.client.ClientGameplayEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -49,6 +51,11 @@ public final class BreachClient {
     static void send(Action action, int value) { ClientPlayNetworking.send(new Input(action, value)); }
     public static void register() {
         BreachChat.register();
+        SkillEffects.register();
+        ClientGameplayEvents.ALLOW_AUXILIARY_HUD.register(p -> !active());
+        ClientGameplayEvents.ALLOW_CROSSHAIR_RENDER.register(p -> !active());
+        AllowOtherCameraType.EVENT.register((original, p) -> active() && state.contains("watch")
+                ? AllowOtherCameraType.ReturnCameraType.FIRST_PERSON : AllowOtherCameraType.ReturnCameraType.NO_CHANGE);
         for (var mapping : KEYS) KeyBindingHelper.registerKeyBinding(mapping);
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(mc -> KeyMapping.resetMapping());
         BladeRenderer.register();
@@ -190,6 +197,11 @@ public final class BreachClient {
     private static void tick(Minecraft mc) {
         if (!active() || mc.player == null) return;
         BreachHud.tick();
+        // 远处队友可能晚于相机包进入追踪范围，等实体加载后再绑定。
+        if (state.contains("watch") && mc.player.isSpectator() && mc.level != null) {
+            var target = mc.level.getPlayerByUUID(state.getUUID("watch"));
+            if (target != null && mc.getCameraEntity() != target) mc.setCameraEntity(target);
+        }
         if (phase() == Phase.DRAFT && mc.screen == null) mc.setScreen(new DraftScreen());
         boolean shop = KEYS[3].consumeClick(), drop = KEYS[4].consumeClick();
         boolean skill = KEYS[0].consumeClick(), first = KEYS[1].consumeClick(), second = KEYS[2].consumeClick();
@@ -206,7 +218,10 @@ public final class BreachClient {
         }
         if (live && (skill || first || second)) send(Action.SKILL, skill ? 0 : first ? 1 : 2);
         if (live || ready && phase() == Phase.BUY) {
-            if (drop && state.getBoolean("carrier")) send(Action.DROP, 0);
+            if (drop && !using) {
+                if (state.contains("swapId")) send(Action.SWAP, state.getInt("swapId"));
+                else if (state.getBoolean("carrier")) send(Action.DROP, 0);
+            }
             if (gear) send(Action.DROP_GEAR, 0);
         }
         if (live && reload) reload();

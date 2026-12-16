@@ -1,11 +1,14 @@
 package org.agmas.noellesroles.game.modes.breach;
 
+import net.minecraft.resources.ResourceLocation;
+
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
 /** 每个参赛者一份；角色在选角结束时确定，客户端只能指定槽位。 */
 public final class SkillStock {
+    public static final ResourceLocation FX_ID = ResourceLocation.fromNamespaceAndPath("noellesroles", "breach_skill");
     public static final int EXTRA_SMOKE_COST = 200, REFILL_TICKS = 40 * 20;
     public enum Skill {
         DASH, SCAN, FREEZE, HEAL, SPRINT, DOME(0, 2), PLATE, SILENCE, TRAP, CURTAIN(0, 2),
@@ -24,6 +27,44 @@ public final class SkillStock {
         public final String key;
         Skill() { this(0, 1); }
         public boolean smoke() { return this == DOME || this == CURTAIN; }
+
+        /** 范围判定和客户端预警共用；零表示自身技能，烟幕单独用实际轮廓。 */
+        public int radius() {
+            return switch (this) {
+                case SCAN -> 18;
+                case JAM, PING -> 10;
+                case RESET -> 9;
+                case HEAL, CLEANSE -> 8;
+                case TAILWIND, SONAR -> 7;
+                case PLATE, SILENCE, CHILL, ECLIPSE, THREAD -> 6;
+                case FREEZE, PULL, REPEL, ORBIT -> 5;
+                case SEED, ARC -> 4;
+                case TRAP, SNARE -> 3;
+                default -> 0;
+            };
+        }
+
+        int aimRange() {
+            return switch (this) {
+                case SONAR -> 30;
+                case SILENCE -> 26;
+                case FREEZE -> 23;
+                case SEED, PULL -> 22;
+                case SNARE -> 18;
+                case ORBIT -> 16;
+                case ARC -> 14;
+                default -> 0;
+            };
+        }
+
+        int windup() {
+            return switch (this) {
+                case FREEZE, ECLIPSE -> 8;
+                case SILENCE, SONAR -> 10;
+                default -> 0;
+            };
+        }
+
         Skill(int cost, int limit) {
             this.cost = cost;
             this.limit = limit;
@@ -36,6 +77,8 @@ public final class SkillStock {
     private int nextCast;
     private boolean boughtSmoke;
     private int refill;
+    // 与 Operator.field / fieldTicks 配对，同一个角色只有一种需要持续推进的技能。
+    Skill fieldSkill;
 
     boolean canAim(int tick) {
         return !kit.isEmpty() && kit.getFirst().smoke() && charges[0] > 0 && tick >= nextCast;
@@ -58,6 +101,7 @@ public final class SkillStock {
         charges[0] = boughtSmoke ? 2 : 1;
         refill = 0;
         nextCast = 0;
+        fieldSkill = null;
     }
 
     /** 返回扣款后的余额；无效请求不改变库存或余额。 */

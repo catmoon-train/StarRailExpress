@@ -13,17 +13,21 @@ public final class SmokeFields {
     public static final int STRIDE = 7;
     public static final int RANGE = 80, AIM_TICKS = 20 * 20;
     public record Shape(Vec3 a, Vec3 b, double radius) {}
+    public static final float DOME_HEIGHT = 3.8f, CURTAIN_HEIGHT = 3.3f;
+    static final double DOME_RADIUS = 4, CURTAIN_RADIUS = 1.25;
     private final List<Cloud> clouds = new ArrayList<>();
     private static final class Cloud {
-        final Vec3 a, b;
-        final double radius;
+        final Shape shape;
         int ticks;
-        Cloud(Vec3 a, Vec3 b, double radius, int ticks) {
-            this.a = a;
-            this.b = b;
-            this.radius = radius;
+        Cloud(Shape shape, int ticks) {
+            // 判定使用与客户端一致的 1/16 格坐标，避免远处边缘两端不一致。
+            this.shape = new Shape(snap(shape.a), snap(shape.b), shape.radius);
             this.ticks = ticks;
         }
+    }
+
+    private static Vec3 snap(Vec3 v) {
+        return new Vec3(pack(v.x)/16.0, pack(v.y)/16.0, pack(v.z)/16.0);
     }
 
     private static Vec3 clip(Player player, Vec3 from, Vec3 to) {
@@ -36,23 +40,57 @@ public final class SmokeFields {
         if (!Float.isFinite(yaw) || !(p.getEyePosition().distanceToSqr(center) <= RANGE * RANGE)) return null;
         BlockPos pos = BlockPos.containing(center);
         if (!p.level().hasChunkAt(pos) || !p.level().getBlockState(pos).getCollisionShape(p.level(), pos).isEmpty()) return null;
-        if (!curtain) return new Shape(center, center, 4);
+        if (!curtain) return new Shape(center, center, DOME_RADIUS);
         double angle = Math.toRadians(yaw);
         Vec3 right = new Vec3(Math.cos(angle), 0, Math.sin(angle)).scale(7);
+        if (!p.level().hasChunkAt(BlockPos.containing(center.subtract(right)))
+                || !p.level().hasChunkAt(BlockPos.containing(center.add(right)))) return null;
         Vec3 a = clip(p, center, center.subtract(right));
         Vec3 b = clip(p, center, center.add(right));
-        return a.distanceToSqr(b) < 4 ? null : new Shape(a, b, 1.25);
+        return a.distanceToSqr(b) < 4 ? null : new Shape(a, b, CURTAIN_RADIUS);
     }
 
     boolean place(Player player, Vec3 center, float yaw, boolean curtain) {
         Shape shape = shape(player, center, yaw, curtain);
         if (shape == null) return false;
-        clouds.add(new Cloud(shape.a, shape.b, shape.radius, curtain ? 180 : 240));
+        clouds.add(new Cloud(shape, curtain ? 180 : 240));
         return true;
     }
 
     void tick() { clouds.removeIf(c -> --c.ticks <= 0); }
     void clear() { clouds.clear(); }
+
+    /** 烟内起点、终点及相切均遮挡。仅用于视野判定，不改变实体碰撞。 */
+    boolean blocksView(Vec3 from, Vec3 to) {
+        for (Cloud cloud : clouds) if (intersects(cloud.shape, from, to)) return true;
+        return false;
+    }
+
+    /** 竖轴缩放为圆截面，求视线段与烟幕水平中轴段之间的最短距离。 */
+    static boolean intersects(Shape shape, Vec3 from, Vec3 to) {
+        double u = shape.b.x - shape.a.x, v = shape.b.z - shape.a.z;
+        double length2 = u*u + v*v;
+        double height = length2 == 0 ? DOME_HEIGHT : CURTAIN_HEIGHT;
+        double r = shape.radius;
+        if (Math.min(from.y, to.y) > shape.a.y + height || Math.max(from.y, to.y) < shape.a.y - height
+                || Math.min(from.x, to.x) > Math.max(shape.a.x, shape.b.x) + r
+                || Math.max(from.x, to.x) < Math.min(shape.a.x, shape.b.x) - r
+                || Math.min(from.z, to.z) > Math.max(shape.a.z, shape.b.z) + r
+                || Math.max(from.z, to.z) < Math.min(shape.a.z, shape.b.z) - r) return false;
+        double x = from.x - shape.a.x, y = (from.y - shape.a.y) * r / height, z = from.z - shape.a.z;
+        double dx = to.x - from.x, dy = (to.y - from.y) * r / height, dz = to.z - from.z;
+        double ray2 = dx*dx + dy*dy + dz*dz;
+        double dot = dx*u + dz*v, start = x*u + z*v, along = x*dx + y*dy + z*dz;
+        // 先解无限直线，再把最近点裁回线段；平行或零长度时从起点投影即可。
+        double det = ray2*length2 - dot*dot;
+        double t = det > 1e-12 ? Math.clamp((dot*start - length2*along)/det, 0, 1) : 0;
+        double s = length2 == 0 ? 0 : Math.clamp((start + t*dot)/length2, 0, 1);
+        if (ray2 > 0 && (s == 0 || s == 1)) t = Math.clamp((s*dot - along)/ray2, 0, 1);
+        x += t*dx - s*u;
+        y += t*dy;
+        z += t*dz - s*v;
+        return x*x + y*y + z*z <= r*r + 1e-9;
+    }
 
     // X/Z 取整格基准 + 1/16 格小数。世界边界 × 16 仍在 int 范围内。
     private static int pack(double n) { return (int)Math.round(n * 16); }
@@ -60,9 +98,9 @@ public final class SmokeFields {
         int[] data = new int[clouds.size() * STRIDE];
         int i = 0;
         for (Cloud c : clouds) {
-            data[i++] = pack(c.a.x); data[i++] = pack(c.a.y); data[i++] = pack(c.a.z);
-            data[i++] = pack(c.b.x); data[i++] = pack(c.b.z);
-            data[i++] = pack(c.radius); data[i++] = c.ticks;
+            data[i++] = pack(c.shape.a.x); data[i++] = pack(c.shape.a.y); data[i++] = pack(c.shape.a.z);
+            data[i++] = pack(c.shape.b.x); data[i++] = pack(c.shape.b.z);
+            data[i++] = pack(c.shape.radius); data[i++] = c.ticks;
         }
         return data;
     }

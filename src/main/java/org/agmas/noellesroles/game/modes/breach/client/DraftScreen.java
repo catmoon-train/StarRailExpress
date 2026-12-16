@@ -125,6 +125,7 @@ final class DraftScreen extends Screen {
             g.fill(x,y,x+56,y+2,color);
             if (card==current || hover==i) g.renderOutline(x,y,56,70,card==current?color:-1);
             g.drawString(font,""+((i+1)%10),x+3,y+5,MUTED);
+            BreachIcons.agent(g,card.ordinal(),x+47,y+10,12,color);
             g.drawCenteredString(font,text("agent."+card.ordinal()),x+28,y+54,blocked?MUTED:-1);
         }
         AgentRenderer.previews(g, () -> {

@@ -43,6 +43,9 @@ final class Combat {
         }
         if (marker != null && impacts.isEmpty()) level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
                 marker.x, marker.y, marker.z, 3, .03, .03, .03, .02);
+        // 散射也只发送一条真实轨迹，优先选择已确认的命中点。
+        Vec3 endpoint = impacts.isEmpty() ? marker : impacts.values().iterator().next().hit.point();
+        if (endpoint != null) org.agmas.noellesroles.client.gunfx.GunTracers.toPoint(player, endpoint);
         impacts.values().forEach(impact -> apply.accept(impact.hit, impact.damage));
     }
 }
