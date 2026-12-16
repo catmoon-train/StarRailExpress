@@ -167,7 +167,7 @@
   "sre_commands.forcerole.name": "強制職業",
   "sre_commands.forcerole.desc": "為玩家在下次分配中強制指定職業，可選 safe 模式讓地圖或領袖條件不滿足時不生效。",
   "sre_commands.forcemodifier.name": "強制修飾符",
-  "sre_commands.forcemodifier.desc": "為玩家強制分配修飾符，可選 safe 模式讓玩家陣營不滿足時不生效。",
+  "sre_commands.forcemodifier.desc": "為玩家強制分配修飾符，可選 safe 模式讓玩家陣營或職業不符時不生效。",
   "sre_commands.setrolecount.name": "設置職業數量",
   "sre_commands.setrolecount.desc": "覆蓋自動計算的殺手/警長/中立數量, 或重置為自動。",
   "sre_commands.setroleweight.name": "設置職業權重",

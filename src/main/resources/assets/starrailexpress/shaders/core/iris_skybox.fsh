@@ -26,6 +26,8 @@ uniform float SreMeteorStr;
 uniform vec4 SreTaiji;
 uniform vec4 SreMode;
 
+#moj_import <sre_qingxi_sky.glsl>
+
 in vec2 texCoord;
 out vec4 fragColor;
 
@@ -103,6 +105,9 @@ vec3 diskSample(vec3 ray, vec3 center, vec3 diskN, vec3 basisX, vec3 basisY,
 }
 
 vec3 computeSkyboxColor(vec3 dir) {
+    if (SreMode.x > 5.5 && SreMode.x < 6.5) {
+        return qxRsSky(dir);
+    }
     if (SreTaiji.x > 0.5) {
         float ang = atan(dir.z, dir.x) + SreTaiji.z;
         float u = ang / SRE_PI;

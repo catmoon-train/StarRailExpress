@@ -118,7 +118,13 @@ public enum SkyboxType {
             new Vec3(0.96, 0.93, 0.86), new Vec3(0.48, 0.34, -0.81),
             2.2f, 0.75f, 2.8f, 0.85f,
             40.0f, 0.99f, 0.0f, 0.45f,
-            0.35f, 0.038f, 5.0f));
+            0.35f, 0.038f, 5.0f)),
+
+    /** 青溪红日：独立于玩家水墨滤镜的动态山水画卷。 */
+    QINGXI_RED_SUN(new Style(
+            Vec3.ZERO, Vec3.ZERO, Vec3.ZERO, Vec3.ZERO, Vec3.ZERO,
+            Vec3.ZERO, new Vec3(0.299844, 0.241922, -0.922806),
+            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 6.0f));
 
     /**
      * 程序化天空的参数。

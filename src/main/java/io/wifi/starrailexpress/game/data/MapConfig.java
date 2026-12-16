@@ -65,7 +65,13 @@ public class MapConfig {
         @SerializedName("color")
         public String color;
 
-        // 支持的游戏模式列表（如 "repairmode", "murder" 等），为空表示支持所有模式。不包含namespace，只包含path
+        /**
+         * 支持的游戏模式列表，空列表表示支持所有模式。
+         *
+         * <p>每一项既可以写带命名空间的完整模式 ID（如 {@code "sre:murder"}、{@code "wathe:loose_ends"}），
+         * 也可以沿用旧写法只写 path（如 {@code "murder"}）。可以写多项，任意一项匹配即算支持；
+         * 具体匹配规则见 {@link io.wifi.starrailexpress.api.GameModeIds}。
+         */
         @SerializedName("gameModes")
         public List<String> gameModes = new ArrayList<>();
 
@@ -165,10 +171,17 @@ public class MapConfig {
             // probability 与 canSelect 只由 train_vote_maps.json 维护，同步不覆盖管理员的设置。
         }
 
-        public boolean isSupportedGameMode(String gameModePath) {
-            if (gameModePath == null || gameModes == null || gameModes.isEmpty() || gameModes.getFirst().isBlank())
+        /**
+         * 该地图是否支持给定的游戏模式。
+         *
+         * @param gameMode 游戏模式的完整 ID 或 path（运行时通常传 path）
+         * @return {@code gameModes} 为空（或只有空白项）时恒为 true；否则任意一项匹配即返回 true
+         */
+        public boolean isSupportedGameMode(String gameMode) {
+            if (gameMode == null) {
                 return true;
-            return gameModes.contains(gameModePath);
+            }
+            return io.wifi.starrailexpress.api.GameModeIds.matchesAny(gameModes, gameMode);
         }
 
         // Getter方法用于序列化

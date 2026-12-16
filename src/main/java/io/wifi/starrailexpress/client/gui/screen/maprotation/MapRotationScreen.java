@@ -786,13 +786,12 @@ public class MapRotationScreen extends Screen {
             return info.withCanSelect(enabled);
         }
 
-        /** 空的 gameModes 表示支持所有模式，与 {@code MapConfig.MapEntry.isSupportedGameMode} 一致。 */
+        /**
+         * 空的 gameModes 表示支持所有模式，与 {@code MapConfig.MapEntry.isSupportedGameMode} 一致；
+         * 条目写命名空间（{@code "sre:murder"}）或只写 path（{@code "murder"}）都认。
+         */
         private boolean supportsMode(String mode) {
-            List<String> modes = info.gameModes();
-            if (modes == null || modes.isEmpty() || modes.getFirst().isBlank()) {
-                return true;
-            }
-            return modes.contains(mode);
+            return io.wifi.starrailexpress.api.GameModeIds.matchesAny(info.gameModes(), mode);
         }
 
         /** 悬停时展开的副标题：游戏模式 + 人数区间。 */

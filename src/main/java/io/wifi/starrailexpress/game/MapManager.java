@@ -1125,14 +1125,22 @@ public class MapManager {
     }
 
     /**
-     * 随机加载一个可用的地图配置
-     * 
+     * 随机加载一个可用的地图配置。
+     *
+     * <p>除了 {@code canSelect} 与人数区间，还会按当前预设游戏模式过滤：
+     * {@code train_vote_maps.json} 里 {@code gameModes} 不包含该模式的地图不会参与随机，
+     * 这样投票结果选择「随机」时也不会落到只为别的模式准备的图上。
+     *
      * @param serverWorld 服务器世界
      * @return 是否成功加载随机地图
      */
     public static boolean loadRandomMap(ServerLevel serverWorld) {
         List<String> availableMaps = getAvailableMaps(serverWorld);
         boolean allowN = SREConfig.instance().allowRandomChooseMapNotInMapConfig;
+        // 预设模式为空时视为「不按模式过滤」，避免配置异常把所有地图都筛没。
+        String rawPresetMode = io.wifi.starrailexpress.cca.MapVotingComponent.KEY.get(serverWorld)
+                .getPresetGameMode();
+        final String presetMode = rawPresetMode == null || rawPresetMode.isBlank() ? null : rawPresetMode;
         HashMap<String, MapConfig.MapEntry> mapConfigHashMap = new HashMap<>();
         for (MapEntry map : ServerMapConfig.getInstance(serverWorld).getMaps()) {
             mapConfigHashMap.put(map.id, map);
@@ -1150,6 +1158,7 @@ public class MapManager {
                     AtomicBoolean isNotAvailable = new AtomicBoolean(false);
                     if (first != null) {
                         isNotAvailable.set(!first.canSelect
+                                || !first.isSupportedGameMode(presetMode)
                                 || (first.maxCount >= 0
                                         && serverWorld.players().size() > first.maxCount)
                                 || (first.minCount >= 0

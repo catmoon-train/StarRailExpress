@@ -167,7 +167,7 @@
   "sre_commands.forcerole.name": "Force role",
   "sre_commands.forcerole.desc": "Force a player into a specified role on the next assignment; safe mode skips it when the map or leader condition is not met.",
   "sre_commands.forcemodifier.name": "Force modifier",
-  "sre_commands.forcemodifier.desc": "Force-assign a modifier to a player; safe mode skips it when the player faction does not allow it.",
+  "sre_commands.forcemodifier.desc": "Force-assign a modifier to a player; safe mode skips it when the player faction or role does not allow it.",
   "sre_commands.setrolecount.name": "Set role count",
   "sre_commands.setrolecount.desc": "Override the automatically calculated Killer/Sheriff/Neutral counts, or reset to automatic.",
   "sre_commands.setroleweight.name": "Set role weight",

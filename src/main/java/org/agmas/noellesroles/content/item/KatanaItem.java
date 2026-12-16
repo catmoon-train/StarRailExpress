@@ -71,9 +71,7 @@ public class KatanaItem extends Item
      * {@code canUseSpVanillaWeapon} 的职业才能使用。双端统一判定。
      */
     public static boolean canPlayerUse(Player player) {
-        var gameWorld = SREGameWorldComponent.KEY.get(player.level());
-        var role = gameWorld == null ? null : gameWorld.getRole(player);
-        return role != null && role.canUseSpVanillaWeapon();
+        return org.agmas.noellesroles.content.effects.WeaponPassEffect.canUseSpecialVanillaWeapon(player);
     }
 
     // ── 右键：格挡 ────────────────────────────────────────────────

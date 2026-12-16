@@ -5,7 +5,7 @@
 ## 1. 配置归属与加载
 
 ```text
-<world>/train_vote_maps.json                 已有地图列表；gameModes填path
+<world>/train_vote_maps.json                 已有地图列表；gameModes 填 noellesroles:echo_freight（也兼容旧写法 echo_freight）
 <world>/train_maps/season1/echo_station.json 已有Areas地图配置
 <world>/echo_freight/maps/season1/echo_station.json  拟新增模式点位
 <world>/echo_freight/rules.json              拟新增数值覆盖，冻结到每局
@@ -13,7 +13,7 @@
 <world>/echo_freight/results/<matchId>.json   终局报告，见06
 ```
 
-两侧 mapId 必须一致。vote/Areas 的 `gameModes` 使用 `echo_freight`（path，不带命名空间），模式注册 ID 使用 `noellesroles:echo_freight`。侧文件不向旧 MapConfig.RepairConfig 塞字段，不修改 AreasSettings 来承载整套新玩法。
+两侧 mapId 必须一致。vote/Areas 的 `gameModes` 写 `noellesroles:echo_freight`（带命名空间的完整模式 ID）即可，旧写法 `echo_freight`（path）仍然兼容；两者都不会误匹配别的模式。侧文件不向旧 MapConfig.RepairConfig 塞字段，不修改 AreasSettings 来承载整套新玩法。
 
 EchoMapRepository 按当前 `AreasWorldComponent.mapName` 读取侧文件；对 mapId 做相对路径白名单校验和 normalize/startsWith(root) 检查：允许小写字母、数字、`_ - /`，拒绝绝对路径、空段、`.`、`..`、反斜杠、冒号、符号链接越界。读取限1MiB，schemaVersion未知拒绝；不下载网络配置。
 

@@ -54,6 +54,7 @@ import org.agmas.noellesroles.content.effects.DeathReactionHandler;
 import org.agmas.noellesroles.content.effects.StatusAilmentHandler;
 import org.agmas.noellesroles.content.effects.TimeStopEffect;
 import org.agmas.noellesroles.content.effects.TomatoFormMobEffect;
+import org.agmas.noellesroles.content.effects.WeaponPassEffect;
 import org.agmas.noellesroles.game.backworld.BackworldOutlineEffectSync;
 import org.agmas.noellesroles.game.roles.killer.nostalgist.NostalgistBackworldEffectSync;
 import org.agmas.noellesroles.game.roles.killer.wraith_assassin.WraithDimensionEffectSync;
@@ -308,6 +309,27 @@ public class ModEffects {
      */
     public static final Holder<MobEffect> VIRTUAL_HEALTH_RESTORE = register("virtual_health_restore",
             new VirtualHealthRestoreEffect(MobEffectCategory.BENEFICIAL, 0xFF6B9D));
+
+    /**
+     * 武器通行证
+     * - 有益效果，金色
+     * - 1 级：可使用特殊原版武器（对他人虚拟血量造成伤害与击杀）
+     * - 2 级：在 1 级基础上追加弓 / 弩
+     * - 3 级：在 2 级基础上追加三叉戟
+     * - 效果本身不做 tick 逻辑，判定入口见 {@link WeaponPassEffect} 的静态方法；
+     * 与职业开关取「或」的关系：职业本来就有资格时不重复生效。
+     */
+    public static final Holder<MobEffect> WEAPON_PASS = register("weapon_pass", new WeaponPassEffect());
+
+    /**
+     * 攀爬
+     * - 有益效果，木棕色
+     * - 效果期间玩家可以空手对着紧贴的墙面右键开始攀爬，走的是侦察兵 / 冒险家同一套攀爬管线
+     * （判定入口 {@code ScoutRole#roleAllowsClimb(Player)}，客户端预判与服务端校验都会放行）；
+     * 仍然遵守空手抓墙、按空格或潜行松手、耗体力等既有规则
+     */
+    public static final Holder<MobEffect> CLIMB = register("climb",
+            new SimpleMobEffect(MobEffectCategory.BENEFICIAL, 0x7A5B34));
 
     /**
      * 同级透视

@@ -1,10 +1,14 @@
 package io.wifi.starrailexpress.skybox;
 
+import io.wifi.starrailexpress.api.AreasSettings;
+import io.wifi.starrailexpress.mapsystem.MapPackageManifest;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -58,10 +62,30 @@ class SkyboxShaderPackCompatTest {
             }
             SkyboxType.Style style = type.getStyle();
             assertNotNull(style, type + " 缺少程序化天空参数，原版与光影路径都会画不出来");
-            assertTrue(style.mode() >= 0.0F && style.mode() <= 5.0F, type + " 的渲染模式超出着色器支持范围");
+            assertTrue(style.mode() >= 0.0F && style.mode() <= 6.0F, type + " 的渲染模式超出着色器支持范围");
         }
         // 用户报障的类型：银河
         assertNotNull(SkyboxType.GALAXY.getStyle(), "银河必须有程序化天空参数");
+    }
+
+    @Test
+    void qingxiSkyDoesNotEnableWorldFilter() {
+        var manifest = MapPackageManifest.fromJson("""
+                {"settings":{"skyboxEnabled":true,"skyboxType":"QINGXI_RED_SUN"}}
+                """);
+        var settings = manifest.copy().settings;
+        assertTrue(settings.skyboxEnabled);
+        assertEquals(SkyboxType.QINGXI_RED_SUN, settings.skyboxType);
+        assertEquals(6.0F, settings.skyboxType.getStyle().mode());
+        assertEquals(AreasSettings.WorldShaderPreset.NONE, settings.worldShaderPreset);
+    }
+
+    @Test
+    void qingxiFilterDoesNotPaintSky() throws Exception {
+        String filter = Files.readString(SHADERS.resolve("qingxi_red_sun.fsh"));
+        assertFalse(filter.contains("qxRsScroll("));
+        assertFalse(filter.contains("qxRsSky("));
+        assertTrue(filter.contains("depth > 0.0 && depth < 1.0"), "无场景深度时应保留原始画面");
     }
 
     @Test
@@ -70,6 +94,8 @@ class SkyboxShaderPackCompatTest {
         String iris = Files.readString(SHADERS.resolve("iris_skybox.fsh"));
         for (String source : new String[]{vanilla, iris}) {
             assertTrue(source.contains("SreMode"), "着色器必须按模式分支渲染");
+            assertTrue(source.contains("#moj_import <sre_qingxi_sky.glsl>"));
+            assertTrue(source.contains("qxRsSky(dir)"), "原版和光影应使用同一幅青溪红日画卷");
             assertTrue(source.contains("SreTaiji"), "着色器必须支持太极图案");
             assertTrue(source.contains("starLayer"), "着色器必须支持程序化星点");
             assertTrue(source.contains("fbm"), "着色器必须支持程序化星云");

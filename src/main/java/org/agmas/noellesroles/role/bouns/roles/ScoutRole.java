@@ -181,14 +181,25 @@ public class ScoutRole extends EggRole {
     /**
      * 该玩家此刻是否被允许攀爬。
      *
-     * <p>完全交给职业自己的 {@link SRERole#canClimbWalls(Player)} 决定：
-     * 默认只看 {@code setCanClimbWalls} 的开关，职业也可以覆写成「按玩家状态 / 当前地图判断」
-     * —— 例如冒险家只在 PEAK 爬山图上能爬。
+     * <p>两个来源取「或」：
+     * <ul>
+     * <li>职业开关 {@link SRERole#canClimbWalls(Player)}：默认只看 {@code setCanClimbWalls}，
+     * 职业也可以覆写成「按玩家状态 / 当前地图判断」——例如冒险家只在 PEAK 爬山图上能爬</li>
+     * <li>「攀爬」药水效果 {@code ModEffects.CLIMB}：效果期间任何玩家都被允许攀爬</li>
+     * </ul>
      *
      * <p>两端都会调用（攀爬状态两端各自维护、不额外同步），所以这里用到的信息两端都要有：
-     * 地图特性已经随 {@code AreasWorldComponent} 同步到客户端，{@link #isPeakMap} 两端都能算。
+     * 地图特性已经随 {@code AreasWorldComponent} 同步到客户端，{@link #isPeakMap} 两端都能算；
+     * 药水效果本身就是玩家自己的状态，两端都能读。
      */
     public static boolean roleAllowsClimb(Player player) {
+        if (player == null) {
+            return false;
+        }
+        // 「攀爬」药水效果：效果期间允许空手右键抓墙，不需要职业开关
+        if (player.hasEffect(ModEffects.CLIMB)) {
+            return true;
+        }
         SRERole role = roleOf(player);
         return role != null && role.canClimbWalls(player);
     }

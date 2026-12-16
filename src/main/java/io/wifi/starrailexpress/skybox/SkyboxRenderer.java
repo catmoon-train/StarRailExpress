@@ -11,6 +11,7 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
 
+import io.wifi.starrailexpress.SREClientConfig;
 import io.wifi.starrailexpress.api.AreasSettings;
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
@@ -158,6 +159,19 @@ public final class SkyboxRenderer {
      * 将 {@link SkyboxType.Style} 的全部程序化天空参数写入给定着色器（原版天空盒与 Iris 兼容天空盒共用）。
      */
     public static void applyStyleUniforms(ShaderInstance shader, SkyboxType.Style style, float time, float intensity) {
+        float daylight = 0.0F;
+        float sunset = 0.0F;
+        if (style.mode() == 6.0F) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.level != null) {
+                float tick = mc.getTimer().getGameTimeDeltaPartialTick(true);
+                daylight = (float) Math.max(0, Math.cos(mc.level.getSunAngle(tick)));
+                sunset = Math.max(0.0F, 1.0F - Math.abs((mc.level.getDayTime() % 24000L + tick) - 12000) / 1700);
+                sunset = sunset * sunset * (3 - 2 * sunset);
+                // 飞鸟的所有周期均整除一小时；先取模再插值，避免长时间运行后丢失精度。
+                time = (mc.level.getGameTime() % 72_000L + tick) / 20.0F;
+            }
+        }
         shader.safeGetUniform("Time").set(time);
         shader.safeGetUniform("Intensity").set(intensity);
         shader.safeGetUniform("SreVoidA")
@@ -179,8 +193,8 @@ public final class SkyboxRenderer {
         shader.safeGetUniform("SreParams1")
                 .set(style.starScale(), style.starDens(), style.starBright(), style.haloStr());
         shader.safeGetUniform("SreMeteorStr").set(style.meteorStr());
-        // 渲染模式：0 = 深空银河，1 = 云隙光，2 = 黑洞，3 = 东方快车夜雪，4 = 太极，5 = 江南水墨山水
-        shader.safeGetUniform("SreMode").set(style.mode(), 0.0F, 0.0F, 0.0F);
+        // 渲染模式：0 = 深空银河，1 = 云隙光，2 = 黑洞，3 = 东方快车夜雪，4 = 太极，5 = 江南水墨山水，6 = 青溪红日
+        shader.safeGetUniform("SreMode").set(style.mode(), daylight, sunset, 0.0F);
         if (style.mode() > 4.5F) {
             shader.safeGetUniform("SreParams2").set(style.taiji(), style.haloStr(), style.bandWidth(), style.meteorStr());
         } else if (style.mode() > 1.5F) {
@@ -211,10 +225,16 @@ public final class SkyboxRenderer {
         AreasSettings settings = areas.areasSettings;
         // 即使此帧没有可用天空盒，也维护既有开局滞回状态。
         boolean started = isGameStarted();
-        if (settings == null || !settings.skyboxEnabled || settings.skyboxType == null) {
+        // 客户端总开关：关闭后即使地图配置了特殊天空盒，也只画原版天空。
+        if (!SREClientConfig.instance().enableMapSkybox || settings == null || !settings.skyboxEnabled
+                || settings.skyboxType == null) {
             return null;
         }
         SkyboxType type = settings.skyboxType;
+        if (type == SkyboxType.QINGXI_RED_SUN) {
+            // 地图配置生效时即可预览，不依赖江南生成地图的 ID 或玩家药水。
+            return camera.getFluidInCamera() == FogType.NONE ? type : null;
+        }
         if (type == SkyboxType.JIANGNAN_SHANSHUI) {
             // 江南远山在等待开局时也绘制，水墨天空必须与它使用同一空间范围。
             return camera.getFluidInCamera() == FogType.NONE

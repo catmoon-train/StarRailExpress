@@ -167,7 +167,7 @@
   "probability": 20.5, // 选入投票图池的权重，默认 100，支持一位小数；数值越低越不容易出现在投票中
   "description": "一座废弃的轨道空间站，维修小队需要重启核心反应堆。", // 描述。支持翻译键。
   "color": "0xFF3A86FF", // 显示的卡片的颜色
-  "gameModes": ["repairmode", "murder"] // 支持的游戏模式ID的path（如游戏模式sre:murder的path为murder）
+  "gameModes": ["sre:murder", "wathe:loose_ends"] // 支持的游戏模式 ID（可写多项）。推荐写「命名空间:路径」，如 sre:murder；只写 path（如 murder）也兼容
 }
 ```
 

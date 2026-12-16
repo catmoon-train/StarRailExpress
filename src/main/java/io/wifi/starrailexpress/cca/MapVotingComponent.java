@@ -54,7 +54,7 @@ public class MapVotingComponent implements AutoSyncedComponent, CommonTickingCom
     private boolean votingSystemPaused = false;
     private int votingTimeLeft = 0;
     private int totalVotingTime = 0;
-    private String presetGameMode = "murder"; // 预设游戏模式，默认murder
+    private String presetGameMode = "murder"; // 预设游戏模式（只存 path），默认murder
     private final Map<String, Integer> votes = new HashMap<>();
     private final Map<UUID, String> playerVotes = new HashMap<>(); // 记录每个玩家的投票
     private boolean shouldSync = false;
@@ -72,10 +72,7 @@ public class MapVotingComponent implements AutoSyncedComponent, CommonTickingCom
         this.votingSystemPaused = tag.getBoolean("VotingSystemPaused");
         this.votingTimeLeft = tag.getInt("VotingTimeLeft");
         this.totalVotingTime = tag.getInt("TotalVotingTime");
-        this.presetGameMode = tag.getString("PresetGameMode");
-        if (this.presetGameMode.isEmpty()) {
-            this.presetGameMode = "murder"; // 默认值
-        }
+        this.presetGameMode = normalizePresetGameMode(tag.getString("PresetGameMode"));
 
         // 读取投票数据
         this.votes.clear();
@@ -207,9 +204,23 @@ public class MapVotingComponent implements AutoSyncedComponent, CommonTickingCom
         this.shouldSync = true;
     }
 
+    /**
+     * 设置预设游戏模式。
+     *
+     * <p>这里统一只存 path：模式投票、{@code /tmm:votemap setmode}、棋盘数据包都可能塞进带命名空间的
+     * 完整 ID（{@code "sre:murder"}），而中文名翻译键、轮椅模式判断、模式解析等下游逻辑都按 path 比较，
+     * 因此在入口处归一化，避免同一份数据出现两种形态。地图配置的 {@code gameModes} 匹配则不依赖这里的形态，
+     * 由 {@link io.wifi.starrailexpress.api.GameModeIds} 同时兼容 path 与完整 ID。
+     */
     public void setPresetGameMode(String presetGameMode) {
-        this.presetGameMode = presetGameMode;
+        this.presetGameMode = normalizePresetGameMode(presetGameMode);
         this.shouldSync = true;
+    }
+
+    /** 把完整模式 ID / path 归一化成 path；空值退回默认模式。 */
+    private static String normalizePresetGameMode(String raw) {
+        String path = io.wifi.starrailexpress.api.GameModeIds.pathOf(raw);
+        return path == null || path.isBlank() ? "murder" : path;
     }
 
     // 投票管理方法

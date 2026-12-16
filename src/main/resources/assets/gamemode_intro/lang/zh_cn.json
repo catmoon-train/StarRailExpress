@@ -1,0 +1,158 @@
+{
+  "gamemode_intro.tab": "模式介绍",
+  "gamemode_intro.no_desc": "该模式暂无介绍。",
+  "gamemode_intro.min_players": "至少 %s 人",
+  "gamemode_intro.running_marker": " · 本局进行中",
+  "gamemode_intro.group.entertainment": "娱乐模式",
+  "gamemode_intro.group.traditional_pick": "传统选角模式",
+  "gamemode_intro.group.other": "其它模式",
+  "gamemode_intro.detail.group": "分类：%s",
+  "gamemode_intro.detail.min_players": "最少开局人数：%s 人",
+  "gamemode_intro.detail.map": "地图要求：%s",
+  "gamemode_intro.detail.running": "这是本局正在进行的模式",
+
+  "gamemode_intro.start.title": "开始模式",
+  "gamemode_intro.start.subtitle": "点击模式即可开始对局 · 点击「?」查看该模式介绍",
+  "gamemode_intro.start.hint": "滚轮滚动 · ESC 关闭",
+  "gamemode_intro.start.help_tip": "查看该模式的介绍",
+  "gamemode_intro.start.map": "当前地图：%s",
+  "gamemode_intro.start.map.none": "尚未选择地图",
+  "gamemode_intro.start.no_map": "尚未选择地图：请先用 /tmm:switchmap 选择地图，再回来开始对局。",
+  "gamemode_intro.start.builtin_map": "自带地图",
+
+  "gamemode_intro.loose_ends.name": "亡命徒模式",
+  "gamemode_intro.loose_ends.desc": "场上没有平民、警长与杀手之分，所有人都是亡命徒。\n每人开局拿到一把手枪，没有任务也没有队友。\n把其他所有人放倒，独自活到最后的玩家获胜。",
+
+  "gamemode_intro.gambler.name": "赌徒模式",
+  "gamemode_intro.gambler.desc": "开局会随机抽出一部分玩家成为赌徒，其余玩家一半是杀手、一半是义警。\n杀手和义警照常互相搏杀，赌徒只靠自己的运气取胜。\n赌徒开局有一把只能开一枪的左轮手枪，开局一小段时间内还用不了技能。\n赌徒必须在限定时间内决出胜负，超时后仍活着的赌徒会当场自尽。",
+
+  "gamemode_intro.lover.name": "恋人模式",
+  "gamemode_intro.lover.desc": "开局会给部分玩家两两配对成恋人，其余玩家照常分配平民、警长与杀手。\n恋人只要两个人一起活到最后就能获胜。",
+
+  "gamemode_intro.refugee.name": "难民模式",
+  "gamemode_intro.refugee.desc": "开局会给部分玩家附上难民修饰符，其余玩家照常分配平民、警长与杀手。\n被选中的难民要在混战里找活路，谁能撑到最后谁就赢。",
+
+  "gamemode_intro.refugee_lover.name": "难民恋人模式",
+  "gamemode_intro.refugee_lover.desc": "难民模式与恋人模式的合体：开局同时会给玩家附上难民与恋人修饰符。\n其余玩家照常分配平民、警长与杀手。\n既要躲过杀手，又要护住自己的伴侣。",
+
+  "gamemode_intro.hide_and_seek.name": "躲猫猫模式",
+  "gamemode_intro.hide_and_seek.desc": "玩家会被分成躲藏者与寻找者两方。\n躲藏者开局拿到 10 秒隐身药水、加速药水和一束烟花火箭，寻找者拿到两瓶加速药水。\n寻找者要找到并击倒躲藏者，躲藏者要撑到时间结束。\n寻找者被击倒后 6 秒内既走不动也用不了物品。\n最后 1 分钟全体都会获得无限体力并持续发光。",
+
+  "gamemode_intro.tnt_tag.name": "烫手的山芋模式",
+  "gamemode_intro.tnt_tag.desc": "所有人都是游客职业并携带探索修饰符，保卫职业在本局被禁用。\n场上的山芋只会在玩家之间传递，拿到山芋的人必须在倒计时结束前把它丢给别人。\n山芋在谁手里炸开，谁就出局。\n最后活下来的玩家获胜。",
+
+  "gamemode_intro.fourth_room.name": "第四房间",
+  "gamemode_intro.fourth_room.desc": "上手一张牌桌，每人有自己的手牌、金币和任务。\n轮到你时可以出牌或结束回合，用道具互相攻击、防守，也可以直接打掉对手。\n牌桌之外还能搜索笔记、查看牌堆，决斗随时可能开始。\n对局上限 45 分钟。",
+
+  "gamemode_intro.chair_wheel_race.name": "轮椅竞速",
+  "gamemode_intro.chair_wheel_race.desc": "所有人都是游客职业，驾驶轮椅在专门准备的地图上赛跑。\n谁先到达终点线谁就获胜，其余玩家按到达顺序排名。",
+
+  "gamemode_intro.wheelchair_war.name": "轮椅大战模式",
+  "gamemode_intro.wheelchair_war.desc": "开局会用程序生成的 3D 迷宫和遗迹容器替换当前地图内容。\n系统按人数自动分成单人、双人或三人一队，队友显示蓝框、敌人显示红框。\n开局前可以在战备仓库里整理要带进图里的装备。\n局中搜刮普通箱子、炸开保险箱，再从撤离点把战利品带出来。\n活到最后或成功撤离都能拿到收益。",
+
+  "gamemode_intro.mob_riot.name": "暴民模式",
+  "gamemode_intro.mob_riot.desc": "白天与黑夜会反复交替：白天 60 秒，夜晚 90 秒。\n白天好人能拿到金币与体力加成；夜晚视野受限、会议关闭，杀手还能获得速度与伪装。\n平民与中立要靠做任务收集够代币来解锁通关，解锁后可以回自己房间睡觉直接退出对局。\n杀手则要继续狩猎，不让好人顺利通关。",
+  "gamemode_intro.mob_riot.map": "地图必须是会议地图",
+
+  "gamemode_intro.door_mode.name": "诡门酒店",
+  "gamemode_intro.door_mode.desc": "好人依然是平民、警长等常规职业，杀手则是 8 种拥有两种形态的特殊杀手。\n酒店会不断向前推进，一共 100 关，被队伍落下会受到惩罚。\n心情值太低会使自身行动受限，玩家可以躲藏在柜子里，也可以在商店中购买补给。\n此模式参考了Doors。",
+  "gamemode_intro.door_mode.map": "不需要专门的地图：开局会用程序生成的酒店楼层替换当前地图内容。",
+
+  "gamemode_intro.ant_war.name": "蚂蚁大战模式",
+  "gamemode_intro.ant_war.desc": "所有人都会被缩小体型并获得加速，像蚂蚁一样在场景里乱窜。\n场上还有巡警手枪和时停表等特殊道具。\n把其他人全部放倒、独自活到最后的玩家获胜。",
+
+  "gamemode_intro.sniper_war.name": "狙击模式",
+  "gamemode_intro.sniper_war.desc": "所有人都会拿到一把狙击枪和大量子弹，地图不锁定。\n就是一场纯粹的狙击对射，活到最后的人获胜。",
+
+  "gamemode_intro.evil_war.name": "邪恶战争",
+  "gamemode_intro.evil_war.desc": "每 7 名狼人对战 1 名变种亡命徒。\n狼人开局有 1000 金币，亡命徒没有队友透视，但必定是矮小体型。\n亡命徒一方（普通、超级、幽灵亡命徒）只要出现在胜利名单里就算获胜。",
+
+  "gamemode_intro.thief_mode.name": "小偷模式",
+  "gamemode_intro.thief_mode.desc": "全员都是小偷，活到最后或者攒够钱成功撤离就能获胜。\n局内会随机触发各种事件：物品雨、随机恋人、转职、佛说、盗窃违法、保安返厂、宝石追捕等等。\n每次偷窃都要小心，做过案的人会成为保安的目标。",
+
+  "gamemode_intro.devil_roulette.name": "轮盘赌锦标赛",
+  "gamemode_intro.devil_roulette.desc": "玩家两两分组，先后进行多轮赌局。\n每轮结束可以用这一轮剩下的生命值换到的金币买道具：局内道具便宜，能提高本轮胜算；场外道具更贵，可以直接把对手打死。\n生命值耗尽或被场外道具击杀就出局，累计死亡次数到上限后转为旁观。\n对局时长 30 分钟。",
+  "gamemode_intro.devil_roulette.map": "此模式拥有自己的地图，需手动选择该地图",
+
+  "gamemode_intro.three_way_war.name": "三方会战",
+  "gamemode_intro.three_way_war.desc": "场上不分配任何修饰符，除林家子弟外的所有人开局都带着一笔金币。\n人数会被平均分成教父组、蜜蜂组、兔兔组和辅助组。\n教父组、蜜蜂组、兔兔组彼此对立，任一方达成自己的胜利条件就单独结算。\n辅助组不是三方之一，只按自己职业的判定结算。\n本模式里兔兔万岁的技能冷却固定，所有存活玩家每 30 秒还会发光 8 秒。",
+
+  "gamemode_intro.dark_role_mode.name": "黑暗自选模式",
+  "gamemode_intro.dark_role_mode.desc": "开局由玩家自己给别人抢选职业，你抢到什么别人就玩什么。\n本模式按「自己和对手的立场」单独结算：\n好人对着好人时随好人获胜，好人对着狼人或中立时随对方获胜。\n狼人对着好人或狼人都随狼人获胜，狼人对着中立时两人各自独立结算。\n中立职业始终按自己原本的胜利条件结算。",
+
+  "gamemode_intro.class_change.name": "职业变换模式",
+  "gamemode_intro.class_change.desc": "开局与普通谋杀一样分配职业。\n之后每过 2 分钟，场上玩家的职业会随机换成别的职业，身上的修饰符也会重新随机，同时背包里除钥匙和信件以外的物品会被清空。\n想赢就得跟着新身份不断改打法。",
+
+  "gamemode_intro.rival_blades_tournament.name": "对立双刃锦标赛",
+  "gamemode_intro.rival_blades_tournament.desc": "所有人都是对立双刃，开局随机两两配对互为宿敌。\n击倒自己的目标后立刻会获得新目标，直到只剩最后一人。\n人数为奇数时多出来的那个人本轮轮空，等下一轮有人倒下后再分配目标。",
+
+  "gamemode_intro.breach.name": "棱界爆破",
+  "gamemode_intro.breach.desc": "分成进攻方与防守方，按回合进行：采购、交锋，另一方则要安装或拆除棱芯。\n手持棱芯走到 A 点或 B 点站定安装，过载结束即爆破成功；防守方要在时间内把棱芯拆掉。\n每回合开始都能用金币买护甲与武器，阵亡后下一回合归队。\n对局时长 30 分钟。",
+
+  "gamemode_intro.biohazard.name": "星穹列车·生化狂潮",
+  "gamemode_intro.biohazard.desc": "开局有 20 秒潜伏期，之后被感染的人开始传播。\n人类一方要撑满 6 分钟并清理掉感染者，感染者要把所有人变成同类。\n局内可以三选一拿随机强化卡牌，阵亡后过一段时间还能复活。",
+
+  "gamemode_intro.echo_freight.name": "回声托运站",
+  "gamemode_intro.echo_freight.desc": "托运者采集晶体、修机充能信标、争夺核心区钥匙并撤离。\n截流者负责击倒托运者、拖延信标充能，还能用技能封门。\n投机客靠交易和个人契约独立退场获胜。\n局内用回响币买物资包，三选一抽卡，同系列卡牌还能二合一升级。",
+  "gamemode_intro.echo_freight.map": "地图必须在配置里显式声明支持回声托运站，并绑定对应的地图侧文件。",
+
+  "gamemode_intro.goose_duck.name": "鹅鸭杀",
+  "gamemode_intro.goose_duck.desc": "鹅与鸭的对决：鸭要淘汰所有鹅，鹅要把鸭全部投票放逐。\n全程俯视视角并用鼠标指针操作，任务只来自小游戏任务点。\n右键尸体可以上报并召开会议投票，鸭还能关灯搞破坏。\n对局时长 10 分钟。",
+
+  "gamemode_intro.murder.name": "谋杀模式",
+  "gamemode_intro.murder.desc": "最基础的玩法：系统随机给每个人分配平民、警长、杀手或中立职业。\n平民做任务攒钱，警长保护平民，杀手要放倒其他人，中立各有自己的取胜办法。\n好人把杀手全部出局、或者撑到时间结束就获胜，杀手把好人清空就获胜。",
+
+  "gamemode_intro.tradition.name": "传统模式",
+  "gamemode_intro.tradition.desc": "只保留最经典的三类职业：杀手、义警与平民。\n不生成任何中立职业，也没有修饰符。\n其余规则与普通谋杀模式一致。",
+
+  "gamemode_intro.role_rotation.name": "职业轮选模式",
+  "gamemode_intro.role_rotation.desc": "开局后每个人同时从给出的候选职业里挑一个，也可以直接选随机。\n所有人确认后职业落定，对局开始。",
+
+  "gamemode_intro.role_rotation_single_select.name": "职业轮抽单选模式",
+  "gamemode_intro.role_rotation_single_select.desc": "与前一个模式不同，玩家是一个一个按顺序挑选职业的，每人只有 4 秒。\n每次给出 3 个候选职业外加一个随机选项。\n前面的玩家挑走的职业就不会再出现在后面的候选里。",
+
+  "gamemode_intro.dark_role_rotation.name": "不光明轮抽模式",
+  "gamemode_intro.dark_role_rotation.desc": "职业轮选模式的一种玩法：别人选了什么不会被公开。\n左侧玩家列表里也看不到其他人的职业，只能靠场上行为推断。",
+
+  "gamemode_intro.risky_reroll_rotation.name": "代价重随轮抽",
+  "gamemode_intro.risky_reroll_rotation.desc": "职业轮选模式的一种玩法：不满意当前候选可以重新抽取。\n每重随一次，开局就会额外背上一个负面修饰符，重随越多代价越多。",
+
+  "gamemode_intro.volunteer.name": "阳光志愿模式",
+  "gamemode_intro.volunteer.desc": "开局时每个人填写自己想玩的职业志愿，并且可以调整志愿顺序。\n志愿填了不保证一定能选中，同一志愿会按权重分配。\n提交后由系统统一结算，再公布你的最终职业。",
+
+  "gamemode_intro.volunteer_open_select.name": "志愿海选模式",
+  "gamemode_intro.volunteer_open_select.desc": "分为三个阶段。\n一阶段用 8 秒填写一个志愿职业，它只会作为二阶段的提示。\n二阶段按序号至多分成五组依次挑选，每组开始时随机揭晓与本组人数相同的职业，持有阵营卡的人还能额外看到本阵营的职业。\n最后按按钮确认自己的职业。",
+
+  "gamemode_intro.role_pick.name": "阳光自选模式",
+  "gamemode_intro.role_pick.desc": "开局由玩家自己挑选想要的职业，全部锁定后对局开始。\n其余规则与普通谋杀模式一致。",
+
+  "gamemode_intro.ban_pick_draft.name": "BP 禁选征召模式",
+  "gamemode_intro.ban_pick_draft.desc": "开局先匿名投票禁用职业：每人禁掉 1 个自己最不想见到的职业。\n被禁的职业会由同阵营的替补职业顶上，禁用结果会公示出来。\n禁用结束后照常进行轮选挑选职业。",
+
+  "gamemode_intro.pass_the_pack.name": "传包轮抽模式",
+  "gamemode_intro.pass_the_pack.desc": "职业被打包成一份一份，按顺序在玩家之间传递。\n轮到谁，谁就从手上这个职业包里挑 1 张留给自己，再把剩下的传给下一个人。\n包的张数会一轮一轮减少。",
+
+  "gamemode_intro.white_elephant_draft.name": "白象抢牌轮抽",
+  "gamemode_intro.white_elephant_draft.desc": "桌上摆着若干职业，其中一部分是没翻开的盲盒。\n轮到你时可以点击盲盒翻开一个，也可以直接抢走别人已经翻出来的职业，同一个位置最多被抢有限次数。\n每人最终拿到一个职业。",
+
+  "gamemode_intro.blind_auction_draft.name": "暗标竞拍模式",
+  "gamemode_intro.blind_auction_draft.desc": "职业会分成几批拿出来匿名竞拍，每人手里有固定筹码。\n选中要拍职业后匿名出价，价高者得。\n没花完的筹码会按 1:1 折算成开局金币。",
+
+  "gamemode_intro.dual_pocket.name": "双身份潜伏开局",
+  "gamemode_intro.dual_pocket.desc": "每人开局会拿到两张职业：一个主身份和一个备选身份。\n在安全时间内可以随时定型并弃掉另一张，超时则保留主身份。\n定型后按选定的职业开始对局。",
+
+  "gamemode_intro.three_random.name": "三项随机模式",
+  "gamemode_intro.three_random.desc": "发车时从阳光志愿、职业轮选、志愿海选三个模式里等概率抽一个。\n抽中哪个就按那个模式的规则打完这一局。",
+
+  "gamemode_intro.five_random.name": "五项随机模式",
+  "gamemode_intro.five_random.desc": "发车时从谋杀、职业轮选、志愿海选、阳光志愿、阳光自选五个模式里等概率抽一个。\n抽中哪个就按那个模式的规则打完这一局。",
+
+  "gamemode_intro.discovery.name": "游客模式",
+  "gamemode_intro.discovery.desc": "所有人都是游客职业，也不会刷新修饰符。\n每人有一把万能钥匙，可以随意在场景里逛。\n只能靠倒计时归零结束对局，很适合用来熟悉地图。",
+
+  "gamemode_intro.training.name": "训练场",
+  "gamemode_intro.training.desc": "在训练场里和训练假人陪练，可以自选职业与物品，并随时调整训练设置。\n不进行正常的胜负结算。",
+
+  "gamemode_intro.debug.name": "分配测试模式",
+  "gamemode_intro.debug.desc": "用来测试职业分配的模式，不进行正常的对局流程。"
+}

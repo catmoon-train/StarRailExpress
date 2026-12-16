@@ -181,8 +181,9 @@ class ForcedModifierPlannerTest {
         try {
             ForcedModifierPlanner.Resolved resolved = ForcedModifierPlanner.resolve(
                     Harpymodloader.FORCED_MODDED_MODIFIER, Map.of(playerId, civilian));
-            assertTrue(resolved.effective().isEmpty());
-            assertEquals(2, resolved.voidedModifiers().size());
+            // 平民命中「只给杀手阵营」的白名单 → 作废；「排除警长」的黑名单对平民不生效 → 保留
+            assertEquals(List.of(noSheriff), resolved.effective().get(playerId));
+            assertEquals(List.of(killerOnlyTeam), resolved.voidedModifiers());
         } finally {
             cleanup(playerId);
         }
@@ -217,6 +218,99 @@ class ForcedModifierPlannerTest {
         } finally {
             cleanup(playerId);
         }
+    }
+
+    // ──────────────────── safe 模式的职业绑定判定（神的使命类修饰符） ────────────────────
+
+    @Test
+    void safeModifierBoundToAnotherRoleIsDropped() {
+        NormalRole clockmaker = role("mod_bound_clockmaker", RoleTeam.CIVILIAN);
+        NormalRole civilian = role("mod_bound_civilian", RoleTeam.CIVILIAN);
+        SREModifier godsMission = modifier("mod_gods_mission_like");
+        godsMission.addBoundRole(clockmaker);
+
+        UUID playerId = force(godsMission, true);
+        try {
+            ForcedModifierPlanner.Resolved resolved = ForcedModifierPlanner.resolve(
+                    Harpymodloader.FORCED_MODDED_MODIFIER, Map.of(playerId, civilian));
+            assertTrue(resolved.effective().isEmpty(), "职业不在绑定列表里时 safe 强制修饰符必须作废");
+            assertEquals(List.of(godsMission), resolved.voidedModifiers());
+        } finally {
+            cleanup(playerId);
+        }
+    }
+
+    @Test
+    void safeModifierBoundToTheSameRoleSurvives() {
+        NormalRole clockmaker = role("mod_bound_clockmaker_ok", RoleTeam.CIVILIAN);
+        SREModifier godsMission = modifier("mod_gods_mission_like_ok");
+        godsMission.addBoundRole(clockmaker);
+
+        UUID playerId = force(godsMission, true);
+        try {
+            ForcedModifierPlanner.Resolved resolved = ForcedModifierPlanner.resolve(
+                    Harpymodloader.FORCED_MODDED_MODIFIER, Map.of(playerId, clockmaker));
+            assertEquals(List.of(godsMission), resolved.effective().get(playerId));
+            assertTrue(resolved.voidedModifiers().isEmpty());
+        } finally {
+            cleanup(playerId);
+        }
+    }
+
+    @Test
+    void unsafeModifierIgnoresTheRoleBinding() {
+        NormalRole clockmaker = role("mod_bound_unsafe_clockmaker", RoleTeam.CIVILIAN);
+        NormalRole civilian = role("mod_bound_unsafe_civilian", RoleTeam.CIVILIAN);
+        SREModifier godsMission = modifier("mod_gods_mission_like_unsafe");
+        godsMission.addBoundRole(clockmaker);
+
+        UUID playerId = force(godsMission, false);
+        try {
+            ForcedModifierPlanner.Resolved resolved = ForcedModifierPlanner.resolve(
+                    Harpymodloader.FORCED_MODDED_MODIFIER, Map.of(playerId, civilian));
+            assertEquals(List.of(godsMission), resolved.effective().get(playerId),
+                    "unsafe 模式不做职业绑定校验");
+            assertTrue(resolved.voidedModifiers().isEmpty());
+        } finally {
+            cleanup(playerId);
+        }
+    }
+
+    @Test
+    void explicitRoleWhitelistTakesPrecedenceOverTheRoleBinding() {
+        // 与「神的使命」一致：只写了 canOnlyBeAppliedTo 白名单时以白名单为准，
+        // 白名单之外的职业才作废，白名单内的职业即使不是绑定职业也照常生效
+        NormalRole clockmaker = role("mod_whitelist_clockmaker", RoleTeam.CIVILIAN);
+        NormalRole allowed = role("mod_whitelist_allowed", RoleTeam.CIVILIAN);
+        SREModifier godsMission = modifier("mod_whitelist_gods_mission");
+        godsMission.addBoundRole(clockmaker);
+        HashSet<SRERole> whitelist = new HashSet<>();
+        whitelist.add(clockmaker);
+        whitelist.add(allowed);
+        godsMission.setCanOnlyBeAppliedTo(whitelist);
+
+        assertTrue(ForcedModifierPlanner.isBoundRoleSatisfied(godsMission, allowed),
+                "显式白名单优先：绑定职业不再二次收窄，交由 isApplicableToRole 判定");
+        NormalRole other = role("mod_whitelist_other", RoleTeam.CIVILIAN);
+        assertFalse(ForcedModifierPlanner.isApplicableToRole(godsMission, other),
+                "白名单之外的职业仍然由 isApplicableToRole 否决");
+
+        UUID playerId = force(godsMission, true);
+        try {
+            ForcedModifierPlanner.Resolved resolved = ForcedModifierPlanner.resolve(
+                    Harpymodloader.FORCED_MODDED_MODIFIER, Map.of(playerId, allowed));
+            assertEquals(List.of(godsMission), resolved.effective().get(playerId));
+        } finally {
+            cleanup(playerId);
+        }
+    }
+
+    @Test
+    void boundRoleCheckIsPermissiveWithoutBindings() {
+        NormalRole civilian = role("mod_bound_none", RoleTeam.CIVILIAN);
+        assertTrue(ForcedModifierPlanner.isBoundRoleSatisfied(modifier("mod_bound_none_plain"), civilian),
+                "没有绑定职业时不限制");
+        assertFalse(ForcedModifierPlanner.isBoundRoleSatisfied(null, civilian));
     }
 
     // ───────────────────────── 修饰符之间的互斥 ─────────────────────────

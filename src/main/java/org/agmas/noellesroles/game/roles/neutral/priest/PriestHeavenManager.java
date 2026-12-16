@@ -20,6 +20,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.game.moment.MomentManager;
 import org.agmas.noellesroles.game.modifier.NRModifiers;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.packet.PriestHeavenStateS2CPacket;
@@ -174,6 +175,11 @@ public final class PriestHeavenManager {
 
     public static boolean tryTransform(ServerLevel level) {
         if (session != null || level == null) {
+            return false;
+        }
+        // 亡命徒时刻期间大量玩家处于「已死亡、但会在回溯时复活」的状态，存活人数被压到极少，
+        // 此时不能把「只剩一名平民」当成真正的终局条件，否则神父会在时刻中被误触发。
+        if (MomentManager.isDesperadoActive(level)) {
             return false;
         }
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);

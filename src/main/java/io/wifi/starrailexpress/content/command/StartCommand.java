@@ -89,7 +89,8 @@ public class StartCommand {
       // 抽取时会优先从地图支持的模式里选（见 SRERandomGameMode.pick）。
       boolean isSupported = gameMode instanceof SRERandomGameMode randomMode
           ? !randomMode.candidatesFor(areas.gameModes).isEmpty()
-          : areas.gameModes.contains(gameMode.identifier.getPath());
+          : io.wifi.starrailexpress.api.GameModeIds.matchesAny(areas.gameModes,
+              gameMode.identifier.toString());
       if (!isSupported) {
         source.sendFailure(Component.translatable("commands.sre.start.error.map_not_supported",
             gameMode.getName(), areas.mapName != null ? areas.mapName : "unknown"));

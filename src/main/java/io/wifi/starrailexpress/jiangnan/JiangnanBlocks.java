@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.level.material.PushReaction;
 import org.agmas.noellesroles.init.ModSceneBlocks;
 
@@ -189,6 +190,23 @@ public interface JiangnanBlocks {
             ModSceneBlocks.SCENE_CREATIVE_GROUP);
 
     // 大面积重复铺设的装饰统一使用静态模型，不加入下方的方块实体注册表。
+
+    /**
+     * 航线方块：乌篷船的航线标记点。
+     * 透明、无碰撞、可含水（丢进水里就是 waterlogged），只在手持物品时显示屏障粒子。
+     * 同时放进「SRE场景方块」与「管理员」两类创造标签页，与屏障/小游戏任务点方块一致。
+     */
+    Block BOAT_ROUTE = BLOCKS.createWithItem("boat_route",
+            new BoatRouteBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.NONE)
+                    .strength(-1.0f, 3600000.0f)
+                    .sound(SoundType.STONE)
+                    .noOcclusion()
+                    .noCollission()
+                    .noLootTable()
+                    .isValidSpawn(Blocks::never)
+                    .pushReaction(PushReaction.BLOCK)),
+            CreativeModeTabs.OP_BLOCKS, ModSceneBlocks.SCENE_CREATIVE_GROUP);
     Block MOON_WINDOW = joinery("jiangnan_moon_window", JiangnanJoineryBlock.Profile.WINDOW, Blocks.DARK_OAK_PLANKS);
     Block DIAMOND_WINDOW = joinery("jiangnan_diamond_window", JiangnanJoineryBlock.Profile.WINDOW, Blocks.DARK_OAK_PLANKS);
     Block TRANSOM = joinery("jiangnan_transom", JiangnanJoineryBlock.Profile.WINDOW, Blocks.SPRUCE_PLANKS);
@@ -230,6 +248,9 @@ public interface JiangnanBlocks {
             BlockEntityType.Builder.of(JiangnanFolkTaskBlockEntity::new,
                     TEA_STOVE, DYE_RACK, CALLIGRAPHY_DESK, WELL_WINCH, OPERA_GONG));
 
+
+    BlockEntityType<BoatRouteBlockEntity> BOAT_ROUTE_BE = BLOCK_ENTITIES.create("boat_route",
+            BlockEntityType.Builder.of(BoatRouteBlockEntity::new, BOAT_ROUTE));
     static void initialize() {
         BLOCKS.registerEntries();
         BLOCK_ENTITIES.registerEntries();

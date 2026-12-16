@@ -25,8 +25,10 @@ uniform vec4 SreParams2;
 uniform float SreMeteorStr; // 流星强度
 // 太极图案：x=启用(0/1) y=缩放 z=旋转(弧度) w=边缘柔化
 uniform vec4 SreTaiji;
-// 模式：x=0 星空，x=1 云隙光
+// x=模式，青溪红日（6）使用 y=日照、z=晚霞。
 uniform vec4 SreMode;
+
+#moj_import <sre_qingxi_sky.glsl>
 
 in vec3 vDir;
 in vec4 vColor;
@@ -134,6 +136,10 @@ void main() {
         discard;
     }
     vec3 dir = normalize(vDir);
+    if (SreMode.x > 5.5 && SreMode.x < 6.5) {
+        fragColor = vec4(qxRsSky(dir) * ColorModulator.rgb, clamp(Intensity, 0.0, 1.0) * vColor.a);
+        return;
+    }
 
     // 太极图案：把经典的太极图按等距柱状投影卷到球面上。
     // 纯解析式计算，不采样任何贴图，所以放大后也不会有像素感。

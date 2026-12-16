@@ -176,8 +176,8 @@ public final class CinematicFeelClient {
     }
 
     public static boolean isCameraMotionAllowed() {
-        SREClientConfig cfg = SREClientConfig.instance();
-        return isEnabled() && (cfg == null || !cfg.disableScreenShake) && !isSuppressedByDirector();
+        // 「禁用屏幕抖动」或「防止晕 3D」开启时，侧倾 / 落地下沉 / FOV 脉冲一律不做。
+        return isEnabled() && !SREClientConfig.screenShakeDisabled() && !isSuppressedByDirector();
     }
 
     public static boolean isSuppressedByDirector() {
@@ -300,7 +300,11 @@ public final class CinematicFeelClient {
         prevPlayerYaw = player.getYRot();
         hasPrevYaw = true;
 
-        float targetBank = Mth.clamp(strafe * 4.5f + Mth.clamp(yawDelta * 0.06f, -1.2f, 1.2f), -2.1f, 2.1f);
+        // 「取消转向时晃动视角」：丢掉转头速度项，只保留横移速度侧倾。
+        float turnBank = SREClientConfig.turnViewSwayDisabled()
+                ? 0.0f
+                : Mth.clamp(yawDelta * 0.06f, -1.2f, 1.2f);
+        float targetBank = Mth.clamp(strafe * 4.5f + turnBank, -2.1f, 2.1f);
         smoothBankRoll = Mth.lerp(0.32f, smoothBankRoll, targetBank);
 
         float targetHandX = Mth.clamp(-strafe * 0.08f - yawDelta * 0.0022f, -0.045f, 0.045f);
@@ -564,6 +568,10 @@ public final class CinematicFeelClient {
     }
 
     public static void applyHandTransform(PoseStack poseStack, InteractionHand hand, float partialTick) {
+        // 「禁用屏幕抖动」/「防止晕 3D」：手部滞后偏移与落地压手一并取消。
+        if (SREClientConfig.screenShakeDisabled()) {
+            return;
+        }
         long now = System.currentTimeMillis();
         float swayX = Mth.lerp(partialTick, prevHandSwayX, handSwayX);
         float swayY = Mth.lerp(partialTick, prevHandSwayY, handSwayY);

@@ -98,6 +98,15 @@ public final class SREWheelchairWarGameMode extends GameMode {
         return false;
     }
 
+    /**
+     * 本模式自带程序生成的地图，玩家和旁观者都不在 Areas 游玩区内，
+     * 因此不再把旁观者限制在游玩区域里。
+     */
+    @Override
+    public void limitSpectatorPlayer(ServerPlayer player, SREGameWorldComponent gameWorldComponent,
+            AreasWorldComponent areas) {
+    }
+
     @Override
     public boolean hasMood() {
         return false;

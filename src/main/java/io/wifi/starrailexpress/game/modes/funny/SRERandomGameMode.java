@@ -16,6 +16,7 @@
 package io.wifi.starrailexpress.game.modes.funny;
 
 import io.wifi.starrailexpress.api.GameMode;
+import io.wifi.starrailexpress.api.GameModeIds;
 import io.wifi.starrailexpress.api.SREGameModes;
 import io.wifi.starrailexpress.game.modes.SREMurderGameMode;
 import net.minecraft.resources.ResourceLocation;
@@ -62,13 +63,16 @@ public class SRERandomGameMode extends SREMurderGameMode {
     /**
      * 按地图模式白名单过滤候选池。白名单为空表示不限制；
      * 返回空列表表示该地图不支持池内任何模式。
+     *
+     * <p>白名单条目既可以写带命名空间的完整模式 ID（{@code "sre:murder"}），
+     * 也可以只写 path（{@code "murder"}），匹配规则见 {@link GameModeIds#matchesAny}。
      */
     public List<GameMode> candidatesFor(@Nullable List<String> allowedModePaths) {
         if (allowedModePaths == null || allowedModePaths.isEmpty()) {
             return candidates;
         }
         return candidates.stream()
-                .filter(mode -> allowedModePaths.contains(mode.identifier.getPath()))
+                .filter(mode -> GameModeIds.matchesAny(allowedModePaths, mode.identifier.toString()))
                 .toList();
     }
 

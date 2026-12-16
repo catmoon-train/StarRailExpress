@@ -1279,9 +1279,8 @@ public final class CustomItemRuntime {
         if (!GameUtils.isPlayerAliveAndSurvival(attacker) || !GameUtils.isPlayerAliveAndSurvival(target)) {
             return false;
         }
-        SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(attacker.level());
-        SRERole role = gameWorld == null ? null : gameWorld.getRole(attacker);
-        if (role == null || !role.canUseSpVanillaWeapon()) {
+        // 资格来源：职业开关或「武器通行证」药水效果（1 级及以上），见 WeaponPassEffect
+        if (!org.agmas.noellesroles.content.effects.WeaponPassEffect.canUseSpecialVanillaWeapon(attacker)) {
             return false;
         }
         if (isOnCooldown(attacker, stack)) {

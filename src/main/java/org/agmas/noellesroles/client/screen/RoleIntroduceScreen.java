@@ -145,7 +145,7 @@ public class RoleIntroduceScreen extends Screen {
     }
 
     /**
-     * 一级分类：所有、平民阵营、警长阵营、杀手阵营、中立阵营（聚合，可点开展开二级）、修饰符、物品、药水、其他、专有名词、赞助者。
+     * 一级分类：所有、平民阵营、警长阵营、杀手阵营、中立阵营（聚合，可点开展开二级）、修饰符、物品、药水、地图模式、专有名词、赞助者。
      */
     public static final List<RoleCategory> CATEGORIES = new ArrayList<>();
     /**
@@ -164,6 +164,8 @@ public class RoleIntroduceScreen extends Screen {
     public static final int MODIFIER_CATEGORY_INDEX = 5;
     /** 一级菜单中「赞助者」所在下标。 */
     public static final int SPONSOR_CATEGORY_INDEX = 10;
+    /** 一级菜单中「地图模式」（原「其他」）所在下标。 */
+    public static final int MAP_MODE_CATEGORY_INDEX = 8;
 
     static {
         CATEGORIES.add(new RoleCategory("screen.roleintroduce.category.all", COLOR_NEUTRAL_BAR, item -> true));
@@ -183,8 +185,9 @@ public class RoleIntroduceScreen extends Screen {
                 .add(new RoleCategory("screen.roleintroduce.category.item", 0x55FF22BB, item -> item instanceof Item));
         CATEGORIES.add(new RoleCategory("screen.roleintroduce.category.potion", 0xFF66CCEE,
                 item -> item instanceof IntroMobEffect || (item instanceof Item it && TMMDescEffects.isPotionItem(it))));
+        // 地图模式：本张地图的信息 + 全部游戏模式（含分类、最少开局人数与模式介绍）
         CATEGORIES.add(new RoleCategory("screen.roleintroduce.category.other", 0xFFFF66AA,
-                item -> item instanceof AreasSettings));
+                item -> item instanceof AreasSettings || item instanceof GameModeIntroEntry));
         // 专有名词：条目与文案全部来自独立语言文件夹 assets/term_intro/lang
         CATEGORIES.add(new RoleCategory("term_intro.category", TermIntroEntry.CATEGORY_COLOR,
                 item -> item instanceof TermIntroEntry));
@@ -382,6 +385,21 @@ public class RoleIntroduceScreen extends Screen {
         Minecraft.getInstance().setScreen(screen);
     }
 
+    /**
+     * 打开职业介绍的「地图模式」类别并停在指定的游戏模式上，返回时回到 {@code parent}。
+     * <p>
+     * 「开始模式」页面里每个模式后面的「?」按钮走这里。
+     */
+    public static void openOn(GameModeIntroEntry entry, Screen parent) {
+        if (entry == null)
+            return;
+        RoleIntroduceScreen screen = new RoleIntroduceScreen(parent);
+        screen.selectedRole = entry;
+        screen.currentMode = IntroductionGameMode.ALL;
+        screen.selectedCategoryIndex = MAP_MODE_CATEGORY_INDEX;
+        Minecraft.getInstance().setScreen(screen);
+    }
+
     private static int categoryFor(SRERole role) {
         for (int i = 1; i < CATEGORIES.size(); i++) {
             if (CATEGORIES.get(i).filter.test(role)) {
@@ -554,6 +572,17 @@ public class RoleIntroduceScreen extends Screen {
                 if (cat.filter.test(SREClient.areaComponent.areasSettings))
                     filteredItems.add(SREClient.areaComponent.areasSettings);
             }
+        }
+
+        // 地图模式：列出游戏模式（对局中只列本局模式），最少人数等数值都直接读代码
+        for (GameModeIntroEntry entry : mapModeEntries()) {
+            if (!cat.filter.test(entry))
+                continue;
+            String name = entry.getName().getString();
+            if (searchContent == null || name.toLowerCase().contains(searchContent.toLowerCase())
+                    || entry.identifier().toString().contains(searchContent.toLowerCase())
+                    || PinYinUtils.contains(searchContent, name))
+                filteredItems.add(entry);
         }
         for (Item item : io.wifi.starrailexpress.client.data.ClientSponsorCache.getPlushItems()) {
             if (!cat.filter.test(item))
@@ -767,11 +796,64 @@ public class RoleIntroduceScreen extends Screen {
             onSelectionChanged();
             return;
         }
+        // 「地图模式」类别：优先停在本局正在进行的模式（对局外则停在本张地图的信息）
+        if (isMapModeCategory() && !filteredItems.contains(selectedRole)) {
+            Object preferred = preferredMapModeEntry();
+            if (preferred != null) {
+                clearPrevStatus();
+                selectedRole = preferred;
+                onSelectionChanged();
+                return;
+            }
+        }
         if (selectedRole != null && !filteredItems.contains(selectedRole)) {
             clearPrevStatus();
             selectedRole = filteredItems.isEmpty() ? null : filteredItems.get(0);
             onSelectionChanged();
         }
+    }
+
+    /** 一级菜单里当前是否是「地图模式」类别。 */
+    private boolean isMapModeCategory() {
+        return !inNeutralSubMenu && selectedCategoryIndex == MAP_MODE_CATEGORY_INDEX;
+    }
+
+    /**
+     * 「地图模式」类别切换过来时的默认选中项：
+     * 本局正在运行的模式 → 本张地图的信息 → 列表第一条。
+     */
+    private Object preferredMapModeEntry() {
+        GameMode running = runningGameMode();
+        if (running != null) {
+            for (Object o : filteredItems) {
+                if (o instanceof GameModeIntroEntry entry && entry.isRunningMode(running))
+                    return o;
+            }
+        }
+        for (Object o : filteredItems) {
+            if (o instanceof AreasSettings)
+                return o;
+        }
+        return filteredItems.isEmpty() ? null : filteredItems.get(0);
+    }
+
+    /** 本局正在运行的游戏模式；当前没有对局时返回 {@code null}。 */
+    private static GameMode runningGameMode() {
+        if (SREClient.gameComponent == null || !SREClient.gameComponent.isRunning())
+            return null;
+        return SREClient.gameComponent.getGameMode();
+    }
+
+    /**
+     * 「地图模式」类别下要列出的游戏模式条目。
+     * 对局中且处于「当前 / 本局」筛选时只列本局模式，其它情况列出全部已注册模式。
+     */
+    private List<GameModeIntroEntry> mapModeEntries() {
+        if (currentMode == IntroductionGameMode.CURRENT || currentMode == IntroductionGameMode.CURRENT_ROUND) {
+            GameMode running = runningGameMode();
+            return running == null ? List.of() : List.of(new GameModeIntroEntry(running));
+        }
+        return GameModeIntroEntry.all();
     }
 
     private int listAreaH() {
@@ -870,6 +952,9 @@ public class RoleIntroduceScreen extends Screen {
             if (selectedRole == null)
                 return false;
             if ((selectedRole instanceof AreasSettings))
+                return false;
+            // 游戏模式条目只使用自己的「模式介绍」栏位
+            if (selectedRole instanceof GameModeIntroEntry)
                 return false;
             return true;
         }
@@ -2018,6 +2103,71 @@ public class RoleIntroduceScreen extends Screen {
         }
     }
 
+    /**
+     * 「模式介绍」栏位：显示「地图模式」类别下某个游戏模式的分类、最少开局人数、地图要求与玩法介绍。
+     * <p>
+     * 最少开局人数与模式 ID 直接读代码里的 {@link GameMode}，不在语言文件里硬编码；
+     * 面向玩家的文案全部来自独立语言文件夹 {@code assets/gamemode_intro/lang}。
+     */
+    private class GameModeIntroTab extends AbstractTextTab {
+        @Override
+        public Component getTitle() {
+            return Component.translatable("gamemode_intro.tab");
+        }
+
+        @Override
+        public boolean isVisible() {
+            return selectedRole instanceof GameModeIntroEntry;
+        }
+
+        @Override
+        public int getColor() {
+            return 0xFF66CCFF;
+        }
+
+        @Override
+        protected void prepareLines() {
+            lines.clear();
+            if (!(selectedRole instanceof GameModeIntroEntry entry))
+                return;
+            int textW = rightW - PANEL_PAD * 2 - SCROLL_W - 4;
+            int dashCount = textW / Math.max(1, font.width("─"));
+            Component dashes = Component.literal("─".repeat(dashCount)).withStyle(ChatFormatting.DARK_GRAY);
+
+            // 模式名 + 模式 ID
+            Component nameComp = entry.getName().copy().withStyle(ChatFormatting.BOLD);
+            Component idComp = Component
+                    .translatable("screen.roleintroduce.detail.name.id.warp", entry.identifier().toString())
+                    .withStyle(ChatFormatting.DARK_GRAY);
+            lines.addAll(font.split(Component.literal("").append(nameComp).append(idComp), textW));
+
+            lines.add(FormattedCharSequence.EMPTY);
+            GameMode running = runningGameMode();
+            if (running != null && entry.isRunningMode(running)) {
+                lines.addAll(font.split(Component.translatable("gamemode_intro.detail.running")
+                        .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD), textW));
+            }
+            // 分类（娱乐模式 / 传统选角模式 / 其它模式）
+            lines.addAll(font.split(Component.translatable("gamemode_intro.detail.group",
+                    entry.getTypeName().withStyle(ChatFormatting.AQUA)), textW));
+            // 最少开局人数：直接取代码里的最小人数需求
+            lines.addAll(font.split(Component.translatable("gamemode_intro.detail.min_players",
+                    entry.minPlayerCount()).withStyle(ChatFormatting.YELLOW), textW));
+            // 该模式对地图的特殊要求（只有写了文案的模式才显示）
+            if (entry.hasMapNote()) {
+                lines.addAll(font.split(Component.translatable("gamemode_intro.detail.map",
+                        entry.getMapNote().copy().withStyle(ChatFormatting.WHITE))
+                        .withStyle(ChatFormatting.GOLD), textW));
+            }
+
+            lines.add(FormattedCharSequence.EMPTY);
+            lines.addAll(font.split(Component.translatable("gamemode_intro.tab")
+                    .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD), textW));
+            lines.addAll(font.split(dashes, textW));
+            lines.addAll(font.split(entry.getDescription().copy().withStyle(ChatFormatting.WHITE), textW));
+        }
+    }
+
     private void buildTabs() {
         tabs.clear();
         if (selectedRole == null) {
@@ -2222,6 +2372,9 @@ public class RoleIntroduceScreen extends Screen {
             }
         });
         tabs.add(new RelatedObjectTab());
+
+        // 模式介绍（仅「地图模式」类别下的游戏模式条目使用）
+        tabs.add(new GameModeIntroTab());
         // 返回
         tabs.add(new AbstractTextTab() {
             @Override
@@ -2597,7 +2750,10 @@ public class RoleIntroduceScreen extends Screen {
         int iconX = x + 1 + barW + 5, iconY = y + (h - ICON_SIZE) / 2;
         g.fill(iconX, iconY, iconX + ICON_SIZE, iconY + ICON_SIZE, blendColors(SRETheme.SCROLL_TRACK, roleColor, 0.25f));
         boolean iconOk = false;
-        if (role instanceof Item it) {
+        if (role instanceof GameModeIntroEntry modeEntry) {
+            iconOk = true;
+            g.renderItem(modeEntry.group().icon.getDefaultInstance(), iconX + 5, iconY + 5);
+        } else if (role instanceof Item it) {
             iconOk = true;
             g.renderItem(it.getDefaultInstance(), iconX + 5, iconY + 5);
         } else if (role instanceof IntroMobEffect effect && this.minecraft != null) {
@@ -2671,6 +2827,16 @@ public class RoleIntroduceScreen extends Screen {
             // 走 RoleUtils：会按 RoleTeam 把中立细分为偏好 / 杀手方 / 事件 / 特殊 / 独立胜利中立
             return RoleUtils.getRoleTypeName(r);
         }
+        if (role instanceof GameModeIntroEntry entry) {
+            MutableComponent text = Component
+                    .translatable("gamemode_intro.min_players", entry.minPlayerCount())
+                    .withColor(entry.group().color);
+            GameMode running = runningGameMode();
+            if (running != null && entry.isRunningMode(running))
+                text.append(Component.translatable("gamemode_intro.running_marker"));
+            return text;
+        }
+
         if (role instanceof IntroMobEffect effect) {
             return RoleUtils.getEffectCategoryName(effect);
         }
@@ -2742,7 +2908,10 @@ public class RoleIntroduceScreen extends Screen {
         int bIconX = rightX + PANEL_PAD, bIconY = panelY + 3;
         g.fill(bIconX, bIconY, bIconX + bIconSize, bIconY + bIconSize,
                 blendColors(SRETheme.SCROLL_TRACK, rawColor | 0xFF000000, 0.3f));
-        if (selectedRole instanceof Item it) {
+        if (selectedRole instanceof GameModeIntroEntry modeEntry) {
+            g.renderItem(modeEntry.group().icon.getDefaultInstance(), bIconX + (bIconSize - 16) / 2,
+                    bIconY + (bIconSize - 16) / 2);
+        } else if (selectedRole instanceof Item it) {
             g.renderItem(it.getDefaultInstance(), bIconX + (bIconSize - 16) / 2, bIconY + (bIconSize - 16) / 2);
         } else if (selectedRole instanceof IntroMobEffect effect && this.minecraft != null) {
             TextureAtlasSprite sprite = this.minecraft.getMobEffectTextures().get(effect.holder);

@@ -214,10 +214,8 @@ public final class KatanaCombat {
 
     /** 武士刀的使用资格：职业门禁 + 物品冷却 + 满蓄力。 */
     private static boolean canUseKatana(ServerPlayer attacker, ItemStack stack) {
-        // 武士刀只有开启了 canUseSpVanillaWeapon 的职业才能使用
-        var gameWorld = SREGameWorldComponent.KEY.get(attacker.level());
-        var role = gameWorld == null ? null : gameWorld.getRole(attacker);
-        if (role == null || !role.canUseSpVanillaWeapon()) {
+        // 职业开关或「武器通行证」药水效果（1 级及以上）才能使用武士刀，统一由 WeaponPassEffect 判断
+        if (!org.agmas.noellesroles.content.effects.WeaponPassEffect.canUseSpecialVanillaWeapon(attacker)) {
             return false;
         }
         // 物品冷却中（击杀后的 10 秒冷却）无法攻击

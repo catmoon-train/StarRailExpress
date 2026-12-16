@@ -410,15 +410,14 @@ public class WayfarerRoleData extends SimpleRoleData {
                 }
             }
             if (!hasKey) {
-                int roomNumber = GameUtils.roomToPlayer.getOrDefault(be.getPlayerUuid(), 0);
-                String roomName = "Room " + roomNumber;
-                var keyItem = TMMItems.KEY.getDefaultInstance();
-                ItemStack itemStack = new ItemStack(TMMItems.KEY);
-                var keyLore = new ItemLore(Component.literal(roomName)
-                        .toFlatList(
-                                net.minecraft.network.chat.Style.EMPTY.withItalic(false).withColor(16747520)));
-                itemStack.set(DataComponents.LORE, keyLore);
-                RoleUtils.insertStackInFreeSlot(player, keyItem);
+                // 钥匙能不能开门只看 LORE 首行：SmallDoorBlock 用「手上钥匙 LORE 首行 == 门 keyName」
+                // 判定是否是对应房间的钥匙，开局发的钥匙正是「Room N」。
+                // 之前这里造了带 LORE 的 itemStack，却把没有 LORE 的默认钥匙发给了玩家，
+                // 于是第三阶段拿到的钥匙打不开任何房间门。
+                ItemStack roomKey = createRoomKey(be.getPlayerUuid());
+                if (!roomKey.isEmpty()) {
+                    RoleUtils.insertStackInFreeSlot(player, roomKey);
+                }
             }
             var item = TMMItems.INIT_ITEMS.LETTER.getDefaultInstance();
             if (player instanceof ServerPlayer sp) {
@@ -445,5 +444,26 @@ public class WayfarerRoleData extends SimpleRoleData {
         this.player.displayClientMessage(Component.translatable("", targetKiller.getName()), true);
         this.deathReason = ResourceLocation.tryParse(be.getDeathReason());
         this.sync();
+    }
+
+    /**
+     * 按死亡玩家的房间号构造房间钥匙。
+     *
+     * <p>解锁判定是钥匙 LORE 首行字符串与门上的 {@code keyName} 全等，因此这里必须写成与开局
+     * 发钥匙时一致的「Room N」。没有房间映射（中途加入、非房间玩法等）时不发钥匙，
+     * 避免给出一把开不了任何门的空钥匙。</p>
+     */
+    private static ItemStack createRoomKey(@Nullable UUID victimUuid) {
+        if (victimUuid == null) {
+            return ItemStack.EMPTY;
+        }
+        Integer roomNumber = GameUtils.roomToPlayer.get(victimUuid);
+        if (roomNumber == null || roomNumber <= 0) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack key = new ItemStack(TMMItems.KEY);
+        key.set(DataComponents.LORE, new ItemLore(Component.literal("Room " + roomNumber)
+                .toFlatList(net.minecraft.network.chat.Style.EMPTY.withItalic(false).withColor(0xFF8C00))));
+        return key;
     }
 }

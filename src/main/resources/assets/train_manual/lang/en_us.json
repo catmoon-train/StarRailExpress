@@ -243,7 +243,7 @@
   "train_manual.entry.forcerole.desc": "Force a specified role for a player on the next assignment. Linked roles, opposing roles and slot occupancy follow the role pool rules; in safe mode the role does not apply when the map or leader condition is not met.",
   "train_manual.entry.forcemodifier.name": "Force Modifier",
   "train_manual.entry.forcemodifier.usage": "/forceModifier <player> <modifier> [safe|unsafe]",
-  "train_manual.entry.forcemodifier.desc": "Force-assign a modifier to a player. Paired modifiers, opposing relations and role/faction limits follow the in-game rules; in safe mode the modifier does not apply when the player faction does not allow it.",
+  "train_manual.entry.forcemodifier.desc": "Force-assign a modifier to a player. Paired modifiers, opposing relations and role/faction limits follow the in-game rules; in safe mode the modifier does not apply when the player faction does not allow it or the role is not one of the modifier's bound roles.",
   "train_manual.entry.setrolecount.name": "Set Faction Count",
   "train_manual.entry.setrolecount.usage": "/setRoleCount <killer|vigilante|neutral> <count> or /setRoleCount reset",
   "train_manual.entry.setrolecount.desc": "Override the automatically calculated killer/vigilante/neutral counts; reset (or no args) restores automatic calculation.",

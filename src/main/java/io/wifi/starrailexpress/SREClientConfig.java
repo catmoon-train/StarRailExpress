@@ -125,6 +125,12 @@ public class SREClientConfig implements ConfigData {
     public boolean disableCustomTitleScreen = false;
     public boolean disableCustomLoadingScreen = false;
     public boolean disableScreenShake = false;
+    /** 防止晕 3D：开启后所有纯装饰性的屏幕晃动 / 镜头抖动都完全归零（不影响视角操作与瞄准）。 */
+    @ConfigEntry.Gui.Tooltip
+    public boolean preventMotionSickness = false;
+    /** 取消转向时晃动视角：开启后转动视角不再让画面轻微侧倾（横移侧倾等其余镜头表现不变）。 */
+    @ConfigEntry.Gui.Tooltip
+    public boolean disableTurnViewSway = false;
     public boolean disableWaypoints = false;
     public boolean creativeNoFog = true;
     @ConfigEntry.Gui.Tooltip
@@ -170,6 +176,9 @@ public class SREClientConfig implements ConfigData {
     @ConfigEntry.Gui.Tooltip
     public boolean cinematicFeel = true; // Phase 1 全局电影感表现增强（落地缓冲/顿帧/暗角/绝杀推镜）
 
+    @Category("style")
+    @ConfigEntry.Gui.Tooltip
+    public boolean enableMapSkybox = true; // 启用地图天空盒效果；关闭后即使地图配置了特殊天空盒也只画原版天空
 
     // ==================== 天气：雪 / 沙尘 ====================
     @Category("weather")
@@ -199,7 +208,11 @@ public class SREClientConfig implements ConfigData {
 
     @Category("weather")
     @ConfigEntry.Gui.Tooltip
-    public boolean weatherRibbons = true; // 雪/沙尘的 2D 飘带层（用几何体补足体积感）
+    public boolean enableMapWeather = true; // 启用地图天气效果（雪花/沙尘暴粒子与飘带幕布）
+
+    @Category("weather")
+    @ConfigEntry.Gui.Tooltip
+    public boolean weatherRibbons = true; // 雪天的 2D 飘带层（用几何体补足体积感）
 
     @Category("weather")
     @ConfigEntry.Gui.Tooltip
@@ -209,7 +222,7 @@ public class SREClientConfig implements ConfigData {
     @Category("weather")
     @ConfigEntry.Gui.Tooltip
     @ConfigEntry.BoundedDiscrete(min = 0, max = 400)
-    public int weatherRibbonSpeedPercent = 160; // 飘带层流动速度（百分比）
+    public int weatherRibbonSpeedPercent = 30; // 飘带层横向流动速度（百分比），默认很慢
 
     @Category("weather")
     @ConfigEntry.Gui.Tooltip
@@ -322,6 +335,29 @@ public class SREClientConfig implements ConfigData {
      * 接口不需要了
      */
     public void init() {
+    }
+
+    /**
+     * 是否应抑制装饰性的屏幕晃动。
+     *
+     * <p>「禁用屏幕抖动」与「防止晕 3D」任一开启都返回 true：前者是原有的抖动量调节，
+     * 后者要求所有屏幕晃动完全消失，所以统一从这里判定，避免各处漏接。
+     */
+    public static boolean screenShakeDisabled() {
+        SREClientConfig cfg = instance();
+        return cfg != null && (cfg.disableScreenShake || cfg.preventMotionSickness);
+    }
+
+    /** 「取消转向时晃动视角」是否开启：只取消由转头速度驱动的那部分镜头侧倾。 */
+    public static boolean turnViewSwayDisabled() {
+        SREClientConfig cfg = instance();
+        return cfg != null && cfg.disableTurnViewSway;
+    }
+
+    /** 「防止晕 3D」是否开启；用于需要把晃动直接归零而不是减弱的位置。 */
+    public static boolean preventMotionSicknessEnabled() {
+        SREClientConfig cfg = instance();
+        return cfg != null && cfg.preventMotionSickness;
     }
 
     public static SREClientConfig instance() {
