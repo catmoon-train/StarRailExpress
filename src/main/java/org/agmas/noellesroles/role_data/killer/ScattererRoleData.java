@@ -614,8 +614,17 @@ public final class ScattererRoleData extends SimpleRoleData {
     }
 
     private void resetCompletely(ServerPlayer p) {
-        finish(p, false, 0, false);
+        // 死亡后到本局结束之间 serverTick 每 tick 都会走到这里。若已经没有任何形态/状态需要清除，
+        // 直接返回：否则每 tick 都会向全服广播一条「清除外观」包，并把 sync NBT 重发给客户端。
+        boolean dirty = phase != Phase.HUMAN || form != FORM_SELF || morph || borrowedTarget != null
+                || corpseAnchor != null || echoModel != null || possessed != null
+                || hits != 0 || pendingJump != 0 || buttons != 0 || side != 0F || forward != 0F;
         readyAt = 0;
+        escapeOnly = false;
+        echoModel = null;
+        echoWasPlaying = false;
+        if (!dirty) return;
+        finish(p, false, 0, false);
         clearBorrow(p);
         ScattererVisuals.send(p, 0, p.position(), 0);
         p.refreshDimensions();
@@ -769,7 +778,6 @@ public final class ScattererRoleData extends SimpleRoleData {
         if (!active(p) || SREGameWorldComponent.KEY.get(p.level()).getRole(p) != ModRoles.SCATTERER
                 || (activeLevel != null && p.level() != activeLevel)) {
             resetCompletely(p);
-            echoModel = null;
             return;
         }
         tickEcho(p, tick);
