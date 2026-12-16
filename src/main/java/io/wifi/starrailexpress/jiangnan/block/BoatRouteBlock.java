@@ -48,8 +48,10 @@ import org.jetbrains.annotations.Nullable;
  * </p>
  *
  * <p>
- * 地图内只要存在已收尾的航线起点方块，本局游戏正式开始时会沿航线生成乌篷船，
- * 游戏开始与结束时都会清除旧船。
+ * 航线在地图制作阶段随 {@code /tmm:game scan} 一起被扫描并写入
+ * {@code map_boat_route_caches/<地图名>.cache.json}（见 {@link BoatRouteCache}），本局游戏
+ * 正式开始时才按缓存沿途生成乌篷船（游戏开始与结束时都会清除旧船）。修改航线、或者换了
+ * 地图粘贴区 / 地图配置之后，需要重新执行一次 {@code /tmm:game scan}。
  * </p>
  */
 public class BoatRouteBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {

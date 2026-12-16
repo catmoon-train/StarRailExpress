@@ -4,16 +4,15 @@ import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.event.OnGameEnd;
 import io.wifi.starrailexpress.event.OnGameStarted;
-import io.wifi.starrailexpress.jiangnan.JiangnanBlocks;
 import io.wifi.starrailexpress.jiangnan.JiangnanEntities;
 import io.wifi.starrailexpress.jiangnan.block.BoatRouteBlockEntity;
+import io.wifi.starrailexpress.jiangnan.block.BoatRouteCache;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -22,19 +21,24 @@ import java.util.List;
  *
  * <p>
  * 船的航线完全由地图里的<b>航线方块</b>决定（见 {@code BoatRouteBlock}），代码里不再
- * 保留任何「只对某张地图生效」的写死航线：游戏正式开始（{@link OnGameStarted}）时扫描
- * 当前游玩地图（优先重置粘贴区，退化时用游玩区），只要扫描到已收尾的航线起点方块，
- * 就沿它的航线生成一艘乌篷船；游戏开始与结束时都会先清掉旧的船。
+ * 保留任何「只对某张地图生效」的写死航线。
  * </p>
  *
  * <p>
- * 航线坐标保存在起点方块实体里且是相对偏移，因此扫描到的绝对是<b>当前地图</b>的坐标，
- * 地图从复制模板区偏移到粘贴区、或换地图包原点都不需要重新绑定。
+ * 扫描发生在<b>地图制作阶段</b>：{@code /tmm:game scan}（以及批量扫描地图等所有走
+ * {@code MapResetManager.scanArea} 的流程）会顺带收集已收尾的航线起点，写入
+ * {@code <world>/map_boat_route_caches/<mapName>.cache.json}（见 {@link BoatRouteCache}）。
+ * 游戏正式开始（{@link OnGameStarted}）时只读这份缓存生成船 ——
+ * 开局阶段绝不做逐方块的全图扫描，否则会同步加载上千个区块把服务器卡死。
+ * </p>
+ *
+ * <p>
+ * 航线坐标保存在起点方块实体里且是相对偏移，缓存里同样只存「起点世界坐标 + 相对偏移」，
+ * 因此地图从复制模板区偏移到粘贴区、或换地图包原点都不需要重新绑定；但更换粘贴区之后
+ * 需要重新跑一次 {@code /tmm:game scan}。
  * </p>
  */
 public final class WupengBoatManager {
-    /** 单次扫描的方块数量上限：超大游玩区直接跳过，避免开局卡主线程。 */
-    private static final long MAX_SCAN_VOLUME = 8_000_000L;
 
     private WupengBoatManager() {
     }
@@ -44,17 +48,17 @@ public final class WupengBoatManager {
         OnGameEnd.EVENT.register((level, gameComponent) -> clearBoats(level));
     }
 
-    /** 游戏正式开始：先清掉旧船，再按地图内的航线方块重新生成。 */
+    /** 游戏正式开始：先清掉旧船，再按地图制作阶段缓存的航线生成。 */
     private static void onGameStarted(ServerLevel level) {
         clearBoats(level);
         int spawned = spawnFromRoutes(level);
         if (spawned > 0) {
-            SRE.LOGGER.info("[BoatRoute] 按航线方块生成了 {} 艘乌篷船", spawned);
+            SRE.LOGGER.info("[BoatRoute] 按航线缓存生成了 {} 艘乌篷船", spawned);
         }
     }
 
     /**
-     * 扫描当前游玩地图里的航线方块并生成船。
+     * 按当前地图的航线缓存生成船（不扫描方块）。
      *
      * @return 成功生成的船数量
      */
@@ -63,70 +67,17 @@ public final class WupengBoatManager {
         if (areas == null) {
             return 0;
         }
-        java.util.Set<BlockPos> visited = new java.util.HashSet<>();
-        int spawned = scanRoutes(level, areas.getResetPasteArea(), "重置粘贴区", visited);
-        if (spawned == 0) {
-            // 没有配置粘贴区，或粘贴区里没有可用的航线时，退化为扫描游玩区
-            spawned = scanRoutes(level, areas.getPlayArea(), "游玩区", visited);
-        }
-        return spawned;
-    }
-
-    /**
-     * 扫描一个区域内的全部航线方块，并对每个「已收尾的起点」生成一艘船。
-     *
-     * <p>全过程打日志，出问题时可以照日志定位是「范围不对 / 方块没数据 / 航线没收尾 / 生成失败」。</p>
-     */
-    private static int scanRoutes(ServerLevel level, AABB box, String label,
-            java.util.Set<BlockPos> visited) {
-        if (!isUsable(box)) {
-            SRE.LOGGER.info("[BoatRoute] {} 未配置或退化为空，跳过扫描", label);
-            return 0;
-        }
-        BlockPos min = BlockPos.containing(box.minX, box.minY, box.minZ);
-        BlockPos max = BlockPos.containing(box.maxX, box.maxY, box.maxZ);
-        long volume = (long) (max.getX() - min.getX() + 1)
-                * (long) (max.getY() - min.getY() + 1)
-                * (long) (max.getZ() - min.getZ() + 1);
-        if (volume > MAX_SCAN_VOLUME) {
-            SRE.LOGGER.warn("[BoatRoute] {} 过大（{} 格），跳过航线方块扫描", label, volume);
-            return 0;
-        }
-        Block routeBlock = JiangnanBlocks.BOAT_ROUTE;
-        int blocks = 0;
-        int anchors = 0;
+        List<BoatRouteCache.Route> routes = BoatRouteCache.loadArea(level, areas.mapName);
         int spawned = 0;
-        for (BlockPos pos : BlockPos.betweenClosed(min, max)) {
-            if (!level.getBlockState(pos).is(routeBlock)) {
-                continue;
-            }
-            BlockPos routePos = pos.immutable();
-            if (!visited.add(routePos)) {
-                continue;
-            }
-            blocks++;
-            if (!(level.getBlockEntity(routePos) instanceof BoatRouteBlockEntity route)) {
-                SRE.LOGGER.warn("[BoatRoute] 航线方块 {} 没有方块实体（航线数据丢失），已跳过",
-                        routePos.toShortString());
-                continue;
-            }
-            if (!route.isAnchor()) {
-                continue;
-            }
-            anchors++;
-            if (!route.isSailable()) {
-                SRE.LOGGER.warn("[BoatRoute] 航线起点 {} 不可用（已收尾={}，航点数={}），已跳过",
-                        routePos.toShortString(), route.isFinished(), route.getPath().size());
-                continue;
-            }
+        for (BoatRouteCache.Route route : routes) {
             if (spawnBoat(level, route)) {
                 spawned++;
             } else {
-                SRE.LOGGER.warn("[BoatRoute] 航线起点 {} 生成船失败", routePos.toShortString());
+                BlockPos anchor = route.anchorPos();
+                SRE.LOGGER.warn("[BoatRoute] 航线起点 {} 生成船失败（缓存数据不可用）",
+                        anchor == null ? "未知" : anchor.toShortString());
             }
         }
-        SRE.LOGGER.info("[BoatRoute] 扫描 {}（{}）：航线方块 {} 个，起点 {} 个，生成船 {} 艘",
-                label, box, blocks, anchors, spawned);
         return spawned;
     }
 
@@ -140,14 +91,19 @@ public final class WupengBoatManager {
         }
     }
 
-    /** 按一条已收尾的航线生成一艘来回行驶的乌篷船。 */
-    private static boolean spawnBoat(ServerLevel level, BoatRouteBlockEntity route) {
-        if (!route.isSailable()) {
+    /** 按一条缓存航线生成一艘来回行驶的乌篷船。 */
+    private static boolean spawnBoat(ServerLevel level, BoatRouteCache.Route route) {
+        BlockPos anchor = route.anchorPos();
+        List<BlockPos> offsets = route.pathOffsets();
+        if (anchor == null || offsets.size() < 2) {
             return false;
         }
-        List<Vec3> points = route.worldWaypoints();
-        if (points.size() < 2) {
-            return false;
+        List<Vec3> points = new ArrayList<>(offsets.size());
+        for (BlockPos offset : offsets) {
+            points.add(new Vec3(
+                    anchor.getX() + offset.getX() + 0.5D,
+                    anchor.getY() + offset.getY() + BoatRouteBlockEntity.WAYPOINT_Y_OFFSET,
+                    anchor.getZ() + offset.getZ() + 0.5D));
         }
         WupengBoatEntity boat = JiangnanEntities.WUPENG_BOAT.create(level);
         if (boat == null) {
@@ -161,13 +117,5 @@ public final class WupengBoatManager {
         boat.setRoute(points, Collections.nCopies(points.size(), Boolean.FALSE), 1);
         boat.setPingPong(true);
         return level.addFreshEntity(boat);
-    }
-
-
-    private static boolean isUsable(AABB box) {
-        return box != null
-                && (box.maxX - box.minX) > 0.001D
-                && (box.maxY - box.minY) > 0.001D
-                && (box.maxZ - box.minZ) > 0.001D;
     }
 }

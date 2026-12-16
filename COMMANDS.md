@@ -349,7 +349,7 @@
 | `tmm:game tasks` | 清空或取消排队/列表中的服务器任务 |
 | `tmm:game win` | 手动触发胜利条件，可选自定义颜色或完全自定义文本 |
 | `tmm:game reset` | 重置地图方块（从备份或简单方式）并清除实体 |
-| `tmm:game scan` | 扫描并更新地图数据，如重置点与任务点 |
+| `tmm:game scan` | 扫描并更新地图数据：重置点、任务点与乌篷船航线（航线只在这里扫描，开局不再全图扫描） |
 | `tmm:game blackout` | 触发或停止全图关灯效果 |
 | `tmm:game monitor_broken` | 触发或停止安全监控损坏效果 |
 | `tmm:game psycho` | 触发或停止心理屏幕效果 |

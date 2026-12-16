@@ -40,6 +40,7 @@ import java.io.FileWriter;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.List;
 
 public class MapResetManager {
     public static class CachedBlockPos {
@@ -85,14 +86,56 @@ public class MapResetManager {
 
     public static Gson gson = new Gson();
 
+    /**
+     * 地图扫描（{@link #scanArea}）时的额外收集器。
+     *
+     * <p>
+     * 重置点是引擎自己的数据；其它模块（例如江南乌篷船航线方块）需要在同一趟方块遍历里
+     * 收集自己的点位时注册一个监听器即可，不必为各自的数据再把整张地图扫一遍 ——
+     * 逐方块 {@code getBlockState} 会同步加载海量区块，多扫一趟就多卡一次主线程。
+     * </p>
+     */
+    public interface AreaScanListener {
+        /** 一次区域扫描开始（清空上一轮的收集结果）。 */
+        default void onScanBegin(ServerLevel level, AreasWorldComponent areas) {
+        }
+
+        /** 遍历到某个方块（发生在重置点判定之前，与重置点共用同一次遍历）。 */
+        default void onBlockScanned(ServerLevel level, BlockPos pos, BlockState state) {
+        }
+
+        /** 一次区域扫描结束（在这里把收集结果落盘）。 */
+        default void onScanEnd(ServerLevel level, AreasWorldComponent areas) {
+        }
+    }
+
+    private static final List<AreaScanListener> areaScanListeners = new ArrayList<>();
+
+    /** 注册一个区域扫描监听器（重复注册同一个实例会被忽略）。 */
+    public static void registerAreaScanListener(AreaScanListener listener) {
+        if (listener != null && !areaScanListeners.contains(listener)) {
+            areaScanListeners.add(listener);
+        }
+    }
+
     public static void scanArea(ServerLevel serverWorld, AreasWorldComponent areas) {
         GameUtils.resetPoints.clear();
 
-        if (areas.areasSettings.noReset) {
+        boolean collectResetPoints = !areas.areasSettings.noReset;
+        if (!collectResetPoints) {
             SRE.LOGGER.info("No nedd to scan: no reset flag found. " + areas.toString());
-            return;
+            // 监听器（例如江南乌篷船航线缓存）有自己的点位要收集，仍需走完这一趟遍历
+            if (areaScanListeners.isEmpty()) {
+                return;
+            }
+        } else {
+            SRE.LOGGER.info("Scanning train " + areas.mapName);
         }
-        SRE.LOGGER.info("Scanning train " + areas.mapName);
+
+        AreaScanListener[] listeners = areaScanListeners.toArray(new AreaScanListener[0]);
+        for (AreaScanListener listener : listeners) {
+            listener.onScanBegin(serverWorld, areas);
+        }
 
         BlockPos backupMinPos = BlockPos.containing(areas.getResetTemplateArea().getMinPosition());
         BlockPos backupMaxPos = BlockPos.containing(areas.getResetTemplateArea().getMaxPosition());
@@ -105,6 +148,12 @@ public class MapResetManager {
                 for (int m = trainBox.minX(); m <= trainBox.maxX(); m++) {
                     BlockPos blockPos6 = new BlockPos(m, l, k);
                     BlockState blockState = serverWorld.getBlockState(blockPos6);
+                    for (AreaScanListener listener : listeners) {
+                        listener.onBlockScanned(serverWorld, blockPos6, blockState);
+                    }
+                    if (!collectResetPoints) {
+                        continue;
+                    }
                     if (blockState.getBlock() instanceof ToiletBlock) {
                         GameUtils.resetPoints.add(blockPos6);
                     } else if (blockState.getBlock() instanceof SmallDoorBlock) {
@@ -142,7 +191,9 @@ public class MapResetManager {
                 }
             }
         }
-
+        for (AreaScanListener listener : listeners) {
+            listener.onScanEnd(serverWorld, areas);
+        }
     }
 
     public static void saveArea(ServerLevel world) {

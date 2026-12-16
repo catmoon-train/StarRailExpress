@@ -2690,7 +2690,7 @@
   "message.item.starrailexpress.binding_tool.zipline_too_far": "Zipline posts are too far apart (max %s blocks)",
   "message.item.starrailexpress.binding_tool.boat_route_started": "Route start set. Right-click other route blocks to chain the route.",
   "message.item.starrailexpress.binding_tool.boat_route_point_added": "Waypoint #%s added",
-  "message.item.starrailexpress.binding_tool.boat_route_finished": "Route finished with %s waypoints",
+  "message.item.starrailexpress.binding_tool.boat_route_finished": "Route finished with %s waypoints (run /tmm:game scan to cache the route)",
   "message.item.starrailexpress.binding_tool.boat_route_need_start": "Sneak + right-click a route block to set the start first",
   "message.item.starrailexpress.binding_tool.boat_route_duplicate": "That block is already the previous waypoint",
   "message.item.starrailexpress.binding_tool.boat_route_anchor_missing": "Route start block not found (maybe removed). Binding reset.",
