@@ -35,7 +35,8 @@ class FlashlightLightTest {
         int far = light(new BlockPos(0, 1, 10), origin, forward);
         assertTrue(near > center && center > far && far > 0);
         assertTrue(center > edge && edge > 0);
-        assertEquals(0, light(new BlockPos(0, 1, 12), origin, forward));
+        // 光照深度为 FlashlightLight.DEPTH（14 格），超出该距离才完全熄灭
+        assertEquals(0, light(new BlockPos(0, 1, 15), origin, forward));
         assertEquals(0, light(new BlockPos(0, 1, 6), origin, new Vec3(1, 0, 0)));
     }
 
