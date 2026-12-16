@@ -39,6 +39,7 @@ import org.agmas.noellesroles.game.modes.biohazard.BioStrain;
 import org.agmas.noellesroles.game.modes.biohazard.InfectedGrowth;
 import org.agmas.noellesroles.game.modes.biohazard.cinematic.BiohazardIntroService;
 import org.agmas.noellesroles.game.modes.biohazard.combat.BiohazardGunSpec;
+import org.agmas.noellesroles.game.modes.biohazard.combat.ClawTiming;
 import org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem;
 import org.agmas.noellesroles.game.modes.biohazard.content.BiohazardItems;
 import org.agmas.noellesroles.game.modes.biohazard.crisis.BiohazardCrisisDirector;
@@ -90,6 +91,7 @@ public final class BiohazardSession {
         public int rage = 0;
         public int draftCharge = 0;
         public BioHumanSkill humanSkill;
+        public ClawTiming clawTiming = new ClawTiming();
         public long nextClawTick;
         public int clawHits;
         public long breakthroughUntil;
@@ -342,6 +344,11 @@ public final class BiohazardSession {
         }
         long now = level.getGameTime();
         tickTemporaryShields(level);
+        for (ServerPlayer player : level.players()) {
+            if (states.containsKey(player.getUUID()) && GameUtils.isPlayerAliveAndSurvival(player)) {
+                returnDuplicateGuns(player);
+            }
+        }
         if (phase == Phase.INTRO) {
             if (now - phaseStartedTick >= BiohazardRules.INTRO_TICKS) {
                 finishIntroBeginIncubation(level);
@@ -750,6 +757,7 @@ public final class BiohazardSession {
         st.cards = new BioCardState();
         st.clawHits = 0;
         st.nextClawTick = 0;
+        st.clawTiming = new ClawTiming();
         st.breakthroughUntil = 0;
         st.strain = null;
         st.strainDeadline = level.getGameTime() + 20L * BioStrain.CHOICE_SECONDS;
@@ -1017,6 +1025,8 @@ public final class BiohazardSession {
         Vec3 spawn = resolveTacticalInfectedSpawn(level);
         GameUtils.revivePlayer(player, spawn.x, spawn.y, spawn.z);
         st.clawHits = 0;
+        st.nextClawTick = 0;
+        st.clawTiming = new ClawTiming();
         st.cards.respawn(level.getGameTime(), st.ownedCards.contains(BiohazardCardId.Z_UNBOUND));
         st.breakthroughUntil = 0;
         BioTransformation.grantSpeed(player);
@@ -1479,6 +1489,9 @@ public final class BiohazardSession {
         }
         if (attacker != null && vst.faction.isInfected() && damage > 0) {
             damage += cardEffects.hitInfected(attacker, victim, vst, reason, isHeadshot, now);
+            if (isCommandoHero(attacker.getUUID())) {
+                damage = Math.round(damage * BiohazardRules.COMMANDO_ALL_DAMAGE_SCALE);
+            }
         }
         if (vst.strain == BioStrain.WARDEN && isMelee) damage = Math.round(damage * 0.90F);
         if (vst.strain == BioStrain.HUSK && isHeadshot) damage = Math.round(damage * 0.88F);
@@ -1999,7 +2012,7 @@ public final class BiohazardSession {
             SREArmorPlayerComponent.KEY.get(p).clear();
             ServerPlayNetworking.send(p, new BiohazardPayloads.BioStateSyncS2CPayload(
                     false, Phase.ENDED.id, 0, 0, 0, 0, 0, 0, new byte[0], (byte) 0, 0, false, 0, false, 100, (byte) 0, 0,
-                    (byte) -1, false, 0, 0, 0, (byte) -1));
+                    (byte) -1, false, 0, 0, 0, (byte) -1, null));
             ServerPlayNetworking.send(p, new BiohazardPayloads.BioZoneMarkerS2CPayload(List.of()));
         }
         doorManager.clear();
@@ -2014,17 +2027,33 @@ public final class BiohazardSession {
 
     public void syncSinglePlayer(ServerPlayer sp) {
         ServerLevel level = sp.serverLevel();
+        PlayerState self = states.get(sp.getUUID());
+        boolean tracking = (phase == Phase.ACTIVE || phase == Phase.CLIMAX)
+                && self != null && self.faction.isInfected() && !self.permanentlyDead
+                && self.respawnAtTick == 0 && self.cocoonUntilTick == 0 && GameUtils.isPlayerAliveAndSurvival(sp);
+        ServerPlayer nearest = null;
+        double nearestDistance = Double.MAX_VALUE;
         int humans = 0;
         int hunters = 0;
         int infected = 0;
         for (ServerPlayer p : level.players()) {
             PlayerState ps = states.get(p.getUUID());
             if (ps == null || ps.permanentlyDead) continue;
+            // 复用人数统计遍历。先选最近的可见人类，再由客户端判断是否超出渲染距离。
+            if (tracking && ps.faction.isHumanAligned() && ps.cocoonUntilTick == 0 && ps.respawnAtTick == 0
+                    && !p.isInvisible() && !p.hasEffect(MobEffects.INVISIBILITY) && GameUtils.isPlayerAliveAndSurvival(p)) {
+                double distance = sp.distanceToSqr(p);
+                if (distance < nearestDistance) {
+                    nearestDistance = distance;
+                    nearest = p;
+                }
+            }
             if (ps.faction == BioFaction.HUMAN) humans++;
             else if (ps.faction == BioFaction.GHOST_HUNTER) hunters++;
             else infected++;
         }
-        PlayerState self = states.get(sp.getUUID());
+        var contact = nearest == null ? null : new BiohazardPayloads.HumanContact(nearest.getId(),
+                nearest.blockPosition(), factionOf(nearest.getUUID()) == BioFaction.GHOST_HUNTER);
         long now = level.getGameTime();
         int rage = self != null ? self.rage : 0;
         int charge = self != null ? self.draftCharge : 0;
@@ -2065,7 +2094,7 @@ public final class BiohazardSession {
                         ? 0 : (int) Math.ceilDiv(self.strainDeadline - now, 20L),
                 self == null || !self.faction.isInfected() ? 0 : self.growth.xp(),
                 self == null ? 0 : (int) Math.max(0L, self.cocoonUntilTick - now),
-                (byte) (self == null || self.humanSkill == null ? -1 : self.humanSkill.ordinal())));
+                (byte) (self == null || self.humanSkill == null ? -1 : self.humanSkill.ordinal()), contact));
     }
 
     private void syncZoneMarkers(ServerLevel level) {
@@ -2102,6 +2131,24 @@ public final class BiohazardSession {
             hp.setHealth(hp.effectiveMaxHealth());
         } else if (hp.currentHealth() > hp.effectiveMaxHealth()) {
             hp.setHealth(hp.effectiveMaxHealth());
+        }
+    }
+
+    /** 容器移入或外部直接写入背包时兜底，优先保留主手，重复枪原样退回地面。 */
+    private static void returnDuplicateGuns(ServerPlayer player) {
+        var inventory = player.getInventory();
+        long seen = 0L;
+        for (int i = -1; i < inventory.getContainerSize(); i++) {
+            if (i == inventory.selected) continue;
+            int slot = i < 0 ? inventory.selected : i;
+            ItemStack stack = inventory.getItem(slot);
+            if (!(stack.getItem() instanceof BioGunItem gun)) continue;
+            long bit = 1L << gun.spec().ordinal();
+            if ((seen & bit) != 0 && player.drop(stack.copy(), false) != null) {
+                inventory.setItem(slot, ItemStack.EMPTY);
+                inventory.setChanged();
+            }
+            seen |= bit;
         }
     }
 

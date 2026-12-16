@@ -23,6 +23,7 @@ final class JourneyData extends SavedData {
     private static final Gson GSON = new Gson();
     final Map<String, Edit> edits = new LinkedHashMap<>();
     final Set<String> earned = new HashSet<>();
+    final Set<String> excludedPools = new HashSet<>();
     boolean enabled, forceVote;
     boolean includeBase = true;
     int interval = 1, progress, games;
@@ -65,6 +66,7 @@ final class JourneyData extends SavedData {
         tag.putInt("Games", games);
         tag.putString("Latest", latest);
         tag.put("Earned", strings(earned));
+        tag.put("ExcludedPools", strings(excludedPools));
         ListTag pools = new ListTag();
         for (Edit edit : edits.values()) {
             CompoundTag pool = new CompoundTag();
@@ -87,6 +89,7 @@ final class JourneyData extends SavedData {
         data.games = Math.max(0, tag.getInt("Games"));
         data.latest = tag.getString("Latest");
         tag.getList("Earned", Tag.TAG_STRING).forEach(id -> data.earned.add(id.getAsString()));
+        tag.getList("ExcludedPools", Tag.TAG_STRING).forEach(id -> data.excludedPools.add(id.getAsString()));
         for (Tag entry : tag.getList("Pools", Tag.TAG_COMPOUND)) {
             CompoundTag pool = (CompoundTag) entry;
             String id = pool.getString("Id");

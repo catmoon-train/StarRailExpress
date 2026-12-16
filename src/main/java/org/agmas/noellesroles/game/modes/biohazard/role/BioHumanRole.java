@@ -120,7 +120,6 @@ public class BioHumanRole extends BioHumanBaseRole {
                 spec.shopPrice,
                 dev.doctor4t.wathe.util.ShopEntry.Type.WEAPON,
                 sp -> {
-                    if (sp.getInventory().countItem(gunStack.getItem()) != 0) return false;
                     if (!commandoOnly) return true;
                     var session = BiohazardSessions.active(sp.serverLevel());
                     return session != null && session.isCommandoHero(sp.getUUID());

@@ -69,6 +69,12 @@ public final class UnifiedSkillHud {
     /** 额外信息与技能框之间的垂直留白。 */
     private static final int EXTRA_GAP = 4;
 
+    private static int bottomMargin(int guiWidth) {
+        // 生化模式窄屏下，技能和上方状态共用同一基线，避开中央快捷栏。
+        return guiWidth < 520 && org.agmas.noellesroles.game.modes.biohazard.client.BiohazardClientState.isActive()
+                ? 44 : MARGIN_BOTTOM;
+    }
+
     /**
      * 返回职业自定义 HUD 最后一行信息应当绘制的顶部 Y 坐标。
      * 该坐标位于统一技能 HUD 面板之上，保证额外信息不遮挡技能名/冷却。
@@ -89,7 +95,7 @@ public final class UnifiedSkillHud {
         }
         int panelH = PAD_Y * 2 + skillCount * ROW_H
                 + (hasPassives ? (skillCount > 0 ? PASSIVE_GAP : 0) + PASSIVE_ROW_H : 0);
-        int panelTopY = guiHeight - panelH - MARGIN_BOTTOM;
+        int panelTopY = guiHeight - panelH - bottomMargin(client.getWindow().getGuiScaledWidth());
         return panelTopY - EXTRA_GAP - fontLineHeight;
     }
 
@@ -222,7 +228,7 @@ public final class UnifiedSkillHud {
             int panelH = PAD_Y * 2 + skillCount * ROW_H
                     + (hasPassives ? (skillCount > 0 ? PASSIVE_GAP : 0) + PASSIVE_ROW_H : 0);
             int baseX = graphics.guiWidth() - panelW - MARGIN_RIGHT;
-            int baseY = graphics.guiHeight() - panelH - MARGIN_BOTTOM;
+            int baseY = graphics.guiHeight() - panelH - bottomMargin(graphics.guiWidth());
             int right = baseX + panelW;
 
             UiSurface.card(graphics, baseX, baseY, panelW, panelH, PANEL_BG, PANEL_BORDER, UiSurface.RADIUS_ROW);

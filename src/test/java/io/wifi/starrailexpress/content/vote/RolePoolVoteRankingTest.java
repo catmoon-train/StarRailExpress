@@ -21,6 +21,15 @@ import io.wifi.starrailexpress.roster.pool.RolePool;
 class RolePoolVoteRankingTest {
 
     @Test
+    void skipsRolePoolOnlyForModesWithTheirOwnAssignments() {
+        for (String mode : List.of("biohazard", "echo_freight", "breach")) {
+            assertEquals(false, RolePoolVote.supportsMode(mode), mode);
+        }
+        assertTrue(RolePoolVote.supportsMode("murder"));
+        assertTrue(RolePoolVote.supportsMode("role_rotation"));
+    }
+
+    @Test
     void highestTalliesComeFirst() {
         assertEquals(List.of(1, 2), RolePoolVote.rankedIndices(List.of(0, 5, 3), 2, new Random(1)));
         assertEquals(List.of(0), RolePoolVote.rankedIndices(List.of(9, 1), 1, new Random(1)));

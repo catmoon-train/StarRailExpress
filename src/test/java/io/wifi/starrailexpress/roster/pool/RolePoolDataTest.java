@@ -131,6 +131,18 @@ class RolePoolDataTest {
     }
 
     @Test
+    void customRoleIdsMatchRegisteredPathsAcrossPatches() {
+        var base = RolePoolLoader.applyPatch("""
+                {"id":"demo","roles":["customrole:ticket_agent","ticket_agent","old_role"]}
+                """, RolePoolLoader.loadFromClasspath());
+        var snapshot = RolePoolLoader.applyPatch("""
+                {"id":"demo","addRoles":["customrole:new_role"],"removeRoles":["customrole:old_role"]}
+                """, base);
+        assertEquals(List.of("ticket_agent", "new_role"), snapshot.pools().stream()
+                .filter(p -> p.id().equals("demo")).findFirst().orElseThrow().rolePaths());
+    }
+
+    @Test
     void jsonPatchCanModifyAddAndRemovePools() {
         String patch = """
                 {"pools":[

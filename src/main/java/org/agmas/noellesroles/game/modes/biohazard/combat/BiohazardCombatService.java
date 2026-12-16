@@ -407,7 +407,7 @@ public final class BiohazardCombatService {
                         arcTarget.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, arcSlow,
                                 hitNow < ast.breakthroughUntil ? 0 : 1, false, true, true));
                         session.applyVirtualDamage(arcTarget, shooter,
-                                BiohazardRules.scaleDamageByMorale(8, moralePct),
+                                BiohazardRules.scaleDamageByMorale(BiohazardGunSpec.boostedDamage(8), moralePct),
                                 GameConstants.DeathReasons.GUN_SHOT, false, false);
                     }
                 }
@@ -432,24 +432,28 @@ public final class BiohazardCombatService {
         if (!held.is(BiohazardItems.BIO_KNIFE) && !held.is(ModItems.DESPERADO_KNIFE)) return;
         long now = level.getGameTime();
         BioStrain strain = state.strain;
-        if (strain == null || now < state.nextClawTick) return;
+        ClawTiming timing = state.clawTiming;
+        if (strain == null || !timing.beginCheck(now)) return;
 
-        // 两种刀共用玩家的出手节拍。到期后多留半秒续击，挥空也消耗本次机会。
+        // 连续输入逐刻检测，动作与音效按挥爪节拍播放，伤害单独按目标限频。
         if (now > state.nextClawTick + 10L) state.clawHits = 0;
-        state.nextClawTick = now + strain.clawTicks;
         boolean hidden = attacker.hasEffect(MobEffects.INVISIBILITY);
         if (strain == BioStrain.SHADE && hidden) attacker.removeEffect(MobEffects.INVISIBILITY);
-        attacker.swing(InteractionHand.MAIN_HAND, false);
         Vec3 eye = attacker.getEyePosition();
         Vec3 look = attacker.getViewVector(1.0F);
-        ParticleFx.sendCustom(level, BiohazardIntroService.FX_CLAW_ARC, eye.add(0, -0.25D, 0), 5,
-                attacker.getYRot(), attacker.getXRot(), state.clawHits == 2 ? 1F : 0F);
-        level.playSound(null, attacker.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8F, 0.9F);
+        boolean swing = timing.startSwing(now);
+        if (swing) {
+            attacker.swing(InteractionHand.MAIN_HAND, false);
+            ParticleFx.sendCustom(level, BiohazardIntroService.FX_CLAW_ARC, eye.add(0, -0.25D, 0), ClawTiming.SWING_TICKS,
+                    attacker.getYRot(), attacker.getXRot(), state.clawHits == 2 ? 1F : 0F);
+            level.playSound(null, attacker.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.45F, 0.9F);
+        }
         // 先选准星直击，其余按距离排序；即使准星落在空气也能扫到面前的人。
         record ClawHit(ServerPlayer player, Vec3 point, boolean direct) {}
         List<ClawHit> hits = new ArrayList<>(3);
         Vec3 reach = eye.add(look.scale(3.25D));
         for (ServerPlayer candidate : level.players()) {
+            if (!timing.canHit(candidate.getUUID(), now)) continue;
             var victim = session.state(candidate.getUUID());
             if (victim == null || !victim.faction.isHumanAligned() || victim.cocoonUntilTick > 0 || victim.permanentlyDead
                     || !GameUtils.isPlayerAliveAndSurvival(candidate)) continue;
@@ -463,7 +467,8 @@ public final class BiohazardCombatService {
             hits.add(new ClawHit(candidate, point, direct != null));
         }
         if (hits.isEmpty()) {
-            state.clawHits = 0;
+            // 等待上一次命中的间隔时，连续播放的空挥不打断连击。
+            if (swing && now >= state.nextClawTick) state.clawHits = 0;
             return;
         }
         hits.sort(Comparator.comparing(ClawHit::direct).reversed().thenComparingDouble(hit -> hit.point().distanceToSqr(eye)));
@@ -513,7 +518,9 @@ public final class BiohazardCombatService {
         if (state.ownedCards.contains(BiohazardCardId.Z_SCENT)) {
             attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20, 1, false, false, true));
         }
+        state.nextClawTick = now + strain.clawTicks;
         dmg += session.primaryClawEffects(attacker, target, state.clawHits == 0, hits.size() > 1);
+        timing.recordHit(target.getUUID(), state.nextClawTick);
         SpecialWeaponHitFeedback.melee(attacker, target, attacker.isSprinting());
         session.applyVirtualDamage(target, attacker, dmg + Math.round(cardDamage * 0.65F), GameConstants.DeathReasons.KNIFE, true, false);
         for (int i = 1; i < Math.min(3, hits.size()); i++) {
@@ -521,6 +528,7 @@ public final class BiohazardCombatService {
             var faction = session.factionOf(secondary.getUUID());
             if (!faction.isHumanAligned() || !GameUtils.isPlayerAliveAndSurvival(secondary)) continue;
             int splash = BiohazardRules.clawSplashDamage(strain.damage(faction == BioFaction.GHOST_HUNTER));
+            timing.recordHit(secondary.getUUID(), state.nextClawTick);
             SpecialWeaponHitFeedback.melee(attacker, secondary, false);
             session.applyVirtualDamage(secondary, attacker, splash, GameConstants.DeathReasons.KNIFE, true, false);
         }

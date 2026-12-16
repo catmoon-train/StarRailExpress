@@ -14,6 +14,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.game.modes.biohazard.BioFaction;
+import org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem;
 import org.agmas.noellesroles.game.modes.biohazard.roguelike.BiohazardCardId;
 import org.agmas.noellesroles.game.modes.biohazard.session.BiohazardSessions;
 import org.agmas.noellesroles.utils.TestRoleHelper;
@@ -67,6 +68,7 @@ public abstract class BiohazardBaseRole extends NormalRole {
             @Override
             public boolean canBuy(@NotNull Player player) {
                 if (!super.canBuy(player)) return false;
+                if (iconStack.getItem() instanceof BioGunItem gun && gun.alreadyOwned(player)) return false;
                 if (player instanceof ServerPlayer sp && canBuyFn != null) {
                     return canBuyFn.test(sp);
                 }

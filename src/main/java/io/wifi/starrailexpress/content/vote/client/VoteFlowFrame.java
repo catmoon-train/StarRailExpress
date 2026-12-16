@@ -86,17 +86,24 @@ public final class VoteFlowFrame {
 
     public static void renderProgress(GuiGraphics g, Font font, Bounds b, int activeStep, String modeLabel,
             int seconds) {
+        renderProgress(g, font, b, activeStep, modeLabel, seconds, true);
+    }
+
+    public static void renderProgress(GuiGraphics g, Font font, Bounds b, int activeStep, String modeLabel,
+            int seconds, boolean showRolePool) {
         int y = b.y + 8;
         int left = b.x + 8;
         int right = b.x + b.w - 8;
-        int segment = Math.max(1, (right - left) / STEP_COUNT);
+        int steps = showRolePool ? STEP_COUNT : STEP_COUNT - 1;
+        int segment = Math.max(1, (right - left) / steps);
         g.fill(left, y + 23, right, y + 24, SRETheme.withAlpha(SRETheme.CARD_BORDER, 0x40));
-        for (int i = 0; i < STEP_COUNT; i++) {
-            int x = left + i * segment;
+        for (int slot = 0; slot < steps; slot++) {
+            int i = !showRolePool && slot >= STEP_ROLE_POOL ? slot + 1 : slot;
+            int x = left + slot * segment;
             boolean done = i < activeStep;
             boolean active = i == activeStep;
             int color = done || active ? GOLD : MUTED;
-            g.drawString(font, "0" + (i + 1), x, y + 3, done || active ? GOLD_DIM : MUTED, false);
+            g.drawString(font, "0" + (slot + 1), x, y + 3, done || active ? GOLD_DIM : MUTED, false);
             if (done || active) g.fill(x, y + 23, x + segment - 10, y + 24, color);
             if (active) g.fill(x, y + 22, x + 4, y + 26, GOLD);
             Component label = switch (i) {

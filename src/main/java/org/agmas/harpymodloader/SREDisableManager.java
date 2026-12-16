@@ -59,7 +59,9 @@ public class SREDisableManager {
             return false;
         if (role == null)
             return true;
-        if (FabricLoader.getInstance().getEnvironmentType().equals(EnvType.CLIENT)) {
+        // 单人及局域网房主的服务端也运行在 CLIENT 环境，开局应读取本局名单而非异步同步的界面缓存。
+        if (FabricLoader.getInstance().getEnvironmentType().equals(EnvType.CLIENT)
+                && (SRE.SERVER == null || !SRE.SERVER.isSameThread())) {
             if (SREClient.areaComponent != null) {
                 if (SREPlayerMinigameTaskComponent.isOnlyMinigameTaskModeActive(SREClient.areaComponent.areasSettings)
                         && SREPlayerMinigameTaskComponent.isRoleExcludedInMinigameOnlyMode(role.identifier())) {

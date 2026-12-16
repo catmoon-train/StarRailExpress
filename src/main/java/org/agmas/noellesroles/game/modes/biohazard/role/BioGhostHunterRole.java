@@ -3,6 +3,7 @@ package org.agmas.noellesroles.game.modes.biohazard.role;
 import io.wifi.starrailexpress.index.TMMItems;
 import io.wifi.starrailexpress.util.ShopEntry;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -12,6 +13,7 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.Level;
 import org.agmas.noellesroles.game.modes.biohazard.BioFaction;
 import org.agmas.noellesroles.game.modes.biohazard.BiohazardRules;
@@ -48,8 +50,11 @@ public class BioGhostHunterRole extends BioHumanBaseRole {
     public List<ItemStack> getDefaultItems() {
         ItemStack magnum = BiohazardItems.BIO_MAGNUM.getDefaultInstance();
         BioGunItem.initStack(magnum, BiohazardGunSpec.MAGNUM);
+        // 普通球棒的原版蓄力为 1 秒。猎手球棒由生化冷却限制攻速，避免左键被额外限速。
+        ItemStack bat = TMMItems.BAT.getDefaultInstance();
+        bat.set(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
         return List.of(
-                TMMItems.BAT.getDefaultInstance(),
+                bat,
                 magnum,
                 TMMItems.CROWBAR.getDefaultInstance()
         );

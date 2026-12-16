@@ -26,6 +26,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import org.agmas.noellesroles.content.item.ReinforcementItem;
 import org.agmas.noellesroles.game.modes.biohazard.combat.BiohazardCombatService;
+import org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem;
 import org.agmas.noellesroles.game.modes.biohazard.content.BiohazardItems;
 import org.agmas.noellesroles.game.modes.biohazard.network.BiohazardPayloads;
 import org.agmas.noellesroles.game.modes.biohazard.roguelike.BiohazardCardId;
@@ -53,7 +54,15 @@ public final class BiohazardBootstrap {
         registerEvents();
     }
 
+    private static boolean allowGunTransfer(Player player, net.minecraft.world.item.ItemStack stack) {
+        return !(stack.getItem() instanceof BioGunItem gun) || !(player instanceof ServerPlayer sp)
+                || BiohazardSessions.active(sp.serverLevel()) == null || !gun.alreadyOwned(sp);
+    }
+
     private static void registerEvents() {
+        ItemGameplayEvents.ALLOW_WORLD_PICKUP.register(BiohazardBootstrap::allowGunTransfer);
+        io.wifi.starrailexpress.event.ItemTransferEvents.ALLOW_HOTBAR_INSERT.register(BiohazardBootstrap::allowGunTransfer);
+
         GameplayExtensionEvents.ALLOW_DEFAULT_INTRO.register(player -> {
             if (player.level() instanceof ServerLevel sl) {
                 return BiohazardSessions.active(sl) == null;

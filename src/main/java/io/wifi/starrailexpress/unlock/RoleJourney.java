@@ -58,6 +58,11 @@ public final class RoleJourney {
                 ? SREConfig.instance().enableRolePoolVote : serverState.shouldVote());
     }
 
+    public static boolean isVotable(String id) {
+        JourneyState state = serverState;
+        return (state == null ? JourneyState.EMPTY : state).isVotable(id);
+    }
+
     public static boolean includeBase() {
         return serverState == null || serverState.includeBase();
     }
@@ -139,7 +144,8 @@ public final class RoleJourney {
         }
         return new JourneyState(data.enabled, data.games, data.interval, data.progress, data.forceVote,
                 data.includeBase, SREConfig.instance().enableRoster && SREConfig.instance().enableRolePoolVote, locked,
-                Set.copyOf(HarpyModLoaderConfig.HANDLER.instance().getDisabled()), eligible, false, data.latest);
+                Set.copyOf(HarpyModLoaderConfig.HANDLER.instance().getDisabled()), eligible, data.excludedPools,
+                false, data.latest);
     }
 
     private static void refreshPools(MinecraftServer server) {
@@ -162,7 +168,7 @@ public final class RoleJourney {
         if (player.hasPermissions(2)) {
             editors.add(player.getUUID());
             s = new JourneyState(s.enabled(), s.games(), s.interval(), s.progress(), s.forceVote(), s.includeBase(),
-                    s.voteEnabled(), s.locked(), s.disabled(), s.eligible(), true, s.latest());
+                    s.voteEnabled(), s.locked(), s.disabled(), s.eligible(), s.excludedPools(), true, s.latest());
         } else {
             editors.remove(player.getUUID());
         }
@@ -193,11 +199,23 @@ public final class RoleJourney {
                 yield true;
             }
             case SAVE -> savePool(data, p);
-            case RESET -> data.edits.remove(p.id()) != null;
+            case SET_VOTABLE -> {
+                if (RolePoolRegistry.BASE_POOL_ID.equals(p.id()) || RolePoolRegistry.byId(p.id()) == null) yield false;
+                if (p.enabled()) data.excludedPools.remove(p.id());
+                else data.excludedPools.add(p.id());
+                yield true;
+            }
+            case RESET -> {
+                if (data.edits.remove(p.id()) == null) yield false;
+                if (defaults.pools().stream().noneMatch(pool -> pool.id().equals(p.id())))
+                    data.excludedPools.remove(p.id());
+                yield true;
+            }
         };
         if (ok) {
             data.setDirty();
-            if (p.action() == JourneyPackets.Action.SETTINGS) publish(server, Set.of(), "");
+            if (p.action() == JourneyPackets.Action.SETTINGS || p.action() == JourneyPackets.Action.SET_VOTABLE)
+                publish(server, Set.of(), "");
             else refreshPools(server);
         }
         player.displayClientMessage(Component.translatable(ok ? "journey.saved" : "journey.invalid"), true);

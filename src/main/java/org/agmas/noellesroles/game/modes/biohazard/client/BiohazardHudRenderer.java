@@ -13,6 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import org.agmas.noellesroles.client.hud.UnifiedSkillHud;
 import org.agmas.noellesroles.game.modes.biohazard.InfectedGrowth;
 import org.agmas.noellesroles.game.modes.biohazard.combat.BiohazardGunSpec;
 import org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem;
@@ -68,10 +69,11 @@ public final class BiohazardHudRenderer {
 
         renderTopStatusBar(g, font, w);
         renderRespawnTimer(g, font, w, h);
-        renderTacticalFeed(g, font, w);
         renderObjectiveCompass(g, font, mc.player, w, h);
         renderCrosshairAndHitmarker(g, font, mc.player, w, h);
-        renderBottomRightPanels(g, font, mc.player, w, h);
+        int statusTop = renderBottomRightPanels(g, font, mc.player, w, h);
+        renderTacticalFeed(g, font, w, statusTop - 4);
+        renderCardBadges(g, font, w, h);
     }
 
     private static void renderRespawnTimer(GuiGraphics g, Font font, int w, int h) {
@@ -308,9 +310,26 @@ public final class BiohazardHudRenderer {
         }
     }
 
-    private static void renderBottomRightPanels(GuiGraphics g, Font font, Player player, int w, int h) {
-        int right = w - 10;
-        int y = h - 22;
+    private static int renderBottomRightPanels(GuiGraphics g, Font font, Player player, int w, int h) {
+        int bottom = UnifiedSkillHud.getExtraContentBottomY(h, 0);
+        ItemStack held = player.getMainHandItem();
+        SREGameWorldComponent gwc = SREGameWorldComponent.KEY.get(player.level());
+        boolean showRage = gwc.isRole(player, BiohazardRoles.BIO_INFECTED);
+        boolean infected = showRage || gwc.isRole(player, BiohazardRoles.BIO_TERMINATOR);
+        var strain = BiohazardClientState.strain();
+        var identity = BiohazardClientState.humanSkill();
+        boolean awaken = BiohazardClientState.canAwakenHunter();
+        // 血条和进化提示常驻，其余按实际行数预留；优先压缩战报区域。
+        int rows = 1 + (held.getItem() instanceof BioGunItem ? 1 : 0)
+                + ((infected ? strain != null : identity != null) ? 1 : 0)
+                + (showRage ? 1 : 0) + (awaken ? 1 : 0);
+        float scale = Math.min(1F, Math.min((w / 2 - 24) / 160F, (bottom - 62F) / (20 + rows * 20)));
+        if (scale <= 0) return bottom;
+        g.pose().pushPose();
+        g.pose().translate(w - 8, bottom, 0);
+        g.pose().scale(scale, scale, 1F);
+        int right = 0;
+        int y = -12;
 
         int vHp = DreamHealthComponent.KEY.get(player).currentHealth();
         int vMax = Math.max(20, DreamHealthComponent.KEY.get(player).effectiveMaxHealth());
@@ -353,7 +372,6 @@ public final class BiohazardHudRenderer {
         }
         y -= 24;
 
-        ItemStack held = player.getMainHandItem();
         if (held.getItem() instanceof BioGunItem gunItem) {
             BiohazardGunSpec spec = gunItem.spec();
             BioGunClientAnimState.SampledAnim anim = BioGunClientAnimState.sample(player.getUUID());
@@ -376,9 +394,6 @@ public final class BiohazardHudRenderer {
             y -= 20;
         }
 
-        SREGameWorldComponent gwc = SREGameWorldComponent.KEY.get(player.level());
-        boolean infected = gwc.isRole(player, BiohazardRoles.BIO_INFECTED) || gwc.isRole(player, BiohazardRoles.BIO_TERMINATOR);
-        var strain = BiohazardClientState.strain();
         if (infected && strain != null) {
             int xp = BiohazardClientState.growthXp();
             int rank = InfectedGrowth.level(xp);
@@ -390,7 +405,7 @@ public final class BiohazardHudRenderer {
             g.drawString(font, title, left + 8, y, strain.color, true);
             y -= 20;
         }
-        if (infected && gwc.isRole(player, BiohazardRoles.BIO_INFECTED)) {
+        if (showRage) {
             int rage = BiohazardClientState.rage();
             Component rageTxt = rage >= 100
                     ? Component.translatable("biohazard.hud.evolved_brute")
@@ -401,7 +416,6 @@ public final class BiohazardHudRenderer {
             y -= 20;
         }
 
-        var identity = BiohazardClientState.humanSkill();
         if (!infected && identity != null) {
             Component name = Component.translatable(identity.nameKey());
             int left = right - font.width(name) - 14;
@@ -426,7 +440,7 @@ public final class BiohazardHudRenderer {
             y -= 20;
         }
 
-        if (BiohazardClientState.canAwakenHunter()) {
+        if (awaken) {
             boolean commandoReady = player.getMainHandItem().getItem() instanceof BioGunItem bg
                     && bg.spec().profile != BiohazardGunSpec.PISTOL;
             boolean selected = io.wifi.starrailexpress.cca.SREAbilityPlayerComponent.KEY.get(player).getSelectedSkill() == 0;
@@ -444,36 +458,54 @@ public final class BiohazardHudRenderer {
             y -= 20;
         }
 
-        List<BiohazardCardId> cards = BiohazardClientState.ownedCards();
-        if (!cards.isEmpty()) {
-            for (int i = cards.size() - 1; i >= 0; i--) {
-                BiohazardCardId c = cards.get(i);
-                Component cName = Component.translatable(c.nameKey());
-                int cw = font.width(cName);
-                g.fill(right - cw - 12, y - 3, right, y + 11, 0x8810141C);
-                g.drawString(font, cName, right - cw - 6, y, c.badgeColor, true);
-                y -= 15;
-            }
-            List<BiohazardSynergy> synergies = BiohazardSynergy.activeSynergies(cards);
-            for (int i = synergies.size() - 1; i >= 0; i--) {
-                BiohazardSynergy s = synergies.get(i);
-                Component sName = Component.translatable("biohazard.hud.synergy_badge", Component.translatable(s.nameKey()));
-                int sw2 = font.width(sName);
-                g.fill(right - sw2 - 14, y - 3, right, y + 11, 0xB8182230);
-                g.renderOutline(right - sw2 - 14, y - 3, sw2 + 14, 14, s.color);
-                g.drawString(font, sName, right - sw2 - 7, y, s.color, true);
-                y -= 16;
-            }
-        }
+        g.pose().popPose();
+        return bottom + Mth.floor((y + 16) * scale);
     }
 
-    private static void renderTacticalFeed(GuiGraphics g, Font font, int w) {
+    private static void renderCardBadges(GuiGraphics g, Font font, int w, int h) {
+        List<BiohazardCardId> cards = BiohazardClientState.ownedCards();
+        if (cards.isEmpty()) return;
+        List<BiohazardSynergy> synergies = BiohazardSynergy.activeSynergies(cards);
+        int rows = cards.size() + synergies.size();
+        float scale = Mth.clamp((h - 112F) / (rows * 16), 0.75F, 1F);
+        int capacity = Math.max(1, Mth.floor((h - 112) / (16 * scale)));
+        int maxWidth = Mth.floor((w / 2 - 32) / scale) - 14;
+        g.pose().pushPose();
+        g.pose().translate(8, 62, 0);
+        g.pose().scale(scale, scale, 1F);
+        for (int i = 0; i < Math.min(rows, capacity); i++) {
+            Component label;
+            int color;
+            boolean synergy = i < synergies.size();
+            if (i == capacity - 1 && rows > capacity) {
+                label = Component.literal("+" + (rows - i));
+                color = 0xFFD8DEE9;
+                synergy = false;
+            } else if (synergy) {
+                BiohazardSynergy s = synergies.get(i);
+                label = Component.translatable("biohazard.hud.synergy_badge", Component.translatable(s.nameKey()));
+                color = s.color;
+            } else {
+                BiohazardCardId card = cards.get(rows - 1 - i);
+                label = Component.translatable(card.nameKey());
+                color = card.badgeColor;
+            }
+            int y = i * 16;
+            int width = Math.min(maxWidth, font.width(label)) + 14;
+            g.fill(0, y, width, y + 14, synergy ? 0xB8182230 : 0x8810141C);
+            if (synergy) g.renderOutline(0, y, width, 14, color);
+            g.drawString(font, font.plainSubstrByWidth(label.getString(), maxWidth), 7, y + 3, color, true);
+        }
+        g.pose().popPose();
+    }
+
+    private static void renderTacticalFeed(GuiGraphics g, Font font, int w, int bottom) {
         List<BiohazardClientState.EventFeedEntry> entries = BiohazardClientState.eventFeed();
         if (entries.isEmpty()) return;
         long now = System.currentTimeMillis();
-        int y = 28;
+        int y = 62;
         int right = w - 8;
-        for (int i = entries.size() - 1; i >= 0; i--) {
+        for (int i = entries.size() - 1; i >= 0 && y + 13 <= bottom; i--) {
             BiohazardClientState.EventFeedEntry e = entries.get(i);
             long age = now - e.spawnMs();
             if (age < 0L || age >= 5500L) continue;
@@ -517,20 +549,21 @@ public final class BiohazardHudRenderer {
                 }
                 default -> { continue; }
             }
-            int tw = font.width(msg);
+            String text = font.plainSubstrByWidth(msg.getString(), w / 2 - 30);
+            int tw = font.width(text);
             int alphaText = Math.max(20, Math.round(255 * fade));
             int alphaBg = Math.max(16, Math.round(168 * fade));
             int bx0 = right - tw - 14 + xOff;
             g.fill(bx0, y, right + xOff, y + 13, (alphaBg << 24) | 0x0B0E14);
             g.fill(bx0, y, bx0 + 2, y + 13, (alphaText << 24) | (accent & 0xFFFFFF));
-            g.drawString(font, msg, bx0 + 6, y + 2, (alphaText << 24) | (accent & 0xFFFFFF), true);
+            g.drawString(font, text, bx0 + 6, y + 2, (alphaText << 24) | (accent & 0xFFFFFF), true);
             y += 15;
         }
     }
 
     private static void renderObjectiveCompass(GuiGraphics g, Font font, Player player, int w, int h) {
         List<BiohazardPayloads.ZoneEntry> zones = BiohazardClientState.zoneMarkers();
-        if (zones.isEmpty() || player.isSpectator() || h < 150) return;
+        if (player.isSpectator() || h < 150) return;
         SREGameWorldComponent gwc = SREGameWorldComponent.KEY.get(player.level());
         boolean infected = gwc.isRole(player, BiohazardRoles.BIO_INFECTED)
                 || gwc.isRole(player, BiohazardRoles.BIO_TERMINATOR);
@@ -549,25 +582,47 @@ public final class BiohazardHudRenderer {
             nearest = z;
             best = distance;
         }
+        var contact = infected ? BiohazardClientState.nearestHuman() : null;
+        if (contact != null) {
+            var entity = player.level().getEntity(contact.entityId());
+            // 只判断追踪和距离，不把转身、遮挡或隐身当成超距。
+            if (entity instanceof Player human) {
+                if (BiohazardClient.hiddenFromInstinct(human) || !human.isAlive() || human.isSpectator()
+                        || human.shouldRenderAtSqrDistance(player.distanceToSqr(human))) contact = null;
+            } else if (entity != null || contact.pos().closerToCenterThan(player.position(), 16)) {
+                contact = null;
+            }
+        }
+        if (contact != null) {
+            var pos = contact.pos();
+            drawCompassMarker(g, font, w, nearest == null ? 0 : -1,
+                    pos.getX() + 0.5D - player.getX(), pos.getY() - player.getY(), pos.getZ() + 0.5D - player.getZ(),
+                    contact.awakened() ? BiohazardClient.HERO_COLOR : BiohazardClient.CIVILIAN_COLOR,
+                    contact.awakened() ? "biohazard.zone.hero" : "biohazard.zone.civilian");
+        }
         if (nearest == null) return;
-        double dx = nearest.x() - player.getX();
-        double dz = nearest.z() - player.getZ();
-        double dy = nearest.y() - player.getY();
+        boolean airdrop = nearest.kind() == BiohazardPayloads.ZoneEntry.KIND_AIRDROP;
+        drawCompassMarker(g, font, w, contact == null ? 0 : 1,
+                nearest.x() - player.getX(), nearest.y() - player.getY(), nearest.z() - player.getZ(),
+                airdrop ? 0xFF66E3FF : infected ? 0xFFFF5E7E : 0xFFFFD166,
+                airdrop ? "biohazard.zone.airdrop" : infected ? "biohazard.zone.spore" : "biohazard.zone.supply");
+    }
+
+    private static void drawCompassMarker(GuiGraphics g, Font font, int w, int side,
+            double dx, double dy, double dz, int col, String key) {
         float yaw = Minecraft.getInstance().gameRenderer.getMainCamera().getYRot();
         float angle = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-dx, dz)) - yaw);
         boolean vertical = dx * dx + dz * dz < 0.25D;
-        int col = nearest.kind() == BiohazardPayloads.ZoneEntry.KIND_AIRDROP ? 0xFF66E3FF
-                : infected ? 0xFFFF5E7E : 0xFFFFD166;
-        String key = nearest.kind() == BiohazardPayloads.ZoneEntry.KIND_AIRDROP ? "biohazard.zone.airdrop"
-                : infected ? "biohazard.zone.spore" : "biohazard.zone.supply";
-        var label = Component.translatable(key, Math.round(Math.sqrt(best)));
+        var label = Component.translatable(key, Math.round(Math.sqrt(dx * dx + dy * dy + dz * dz)));
         if (Math.abs(dy) >= 1.8D) label.append((dy > 0 ? "  ↑" : "  ↓") + Math.round(Math.abs(dy)) + "m");
-        int width = font.width(label) + 24;
-        int x = (w - width) / 2;
+        int maxWidth = (side == 0 ? w : w / 2) - 10;
+        String text = font.plainSubstrByWidth(label.getString(), maxWidth - 24);
+        int width = font.width(text) + 24;
+        int x = side == 0 ? (w - width) / 2 : side < 0 ? w / 2 - width - 2 : w / 2 + 2;
         int y = BiohazardClientState.crisisType() == 0 ? 28 : 44;
         g.fill(x, y, x + width, y + 14, 0xBB0B1018);
         g.fill(x, y + 13, x + width, y + 14, (col & 0xFFFFFF) | 0x66000000);
-        g.drawString(font, label, x + 18, y + 3, col, true);
+        g.drawString(font, text, x + 18, y + 3, col, true);
         // 旋转箭头只表达水平转向，楼层差单独标注；正上/下方不再给出任意转向。
         if (vertical) {
             g.drawCenteredString(font, "◆", x + 9, y + 3, col);

@@ -64,6 +64,11 @@ public final class RolePoolVote {
 
     private static boolean running;
 
+    /** 使用独立身份分配的模式直接进入地图投票，强制投票也不例外。 */
+    public static boolean supportsMode(String modePath) {
+        return !"biohazard".equals(modePath) && !"echo_freight".equals(modePath) && !"breach".equals(modePath);
+    }
+
     private static final Random RANDOM = new Random();
 
     private RolePoolVote() {
@@ -113,12 +118,13 @@ public final class RolePoolVote {
             return false;
         }
         MinecraftServer server = SRE.SERVER;
-        if (server == null) {
+        if (server == null || !supportsMode(io.wifi.starrailexpress.cca.MapVotingComponent.KEY
+                .get(server.overworld()).getPresetGameMode())) {
             return false;
         }
         boolean includeBase = io.wifi.starrailexpress.unlock.RoleJourney.includeBase();
         List<RolePool> votable = RolePoolRegistry.votablePools().stream()
-                .filter(pool -> !pool.id().equals(RolePoolRegistry.BASE_POOL_ID))
+                .filter(pool -> io.wifi.starrailexpress.unlock.RoleJourney.isVotable(pool.id()))
                 .filter(pool -> !RolePoolRegistry.unlockedRoles(pool).isEmpty()).toList();
         if (votable.isEmpty()) {
             return false;

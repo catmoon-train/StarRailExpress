@@ -74,6 +74,11 @@ public class BioGunItem extends Item implements HeldLikeRevolver, AdventureUsabl
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putInt(TAG_AMMO, clamped));
     }
 
+    /** 同款按注册物品判定，不受弹量、名称或其他组件的影响。 */
+    public boolean alreadyOwned(Player player) {
+        return player.getInventory().countItem(this) > 0 || player.containerMenu.getCarried().is(this);
+    }
+
     public static void initStack(ItemStack stack, BiohazardGunSpec spec) {
         if (!spec.hasInfiniteClip()) {
             setAmmo(stack, spec, spec.magSize);
