@@ -5,18 +5,18 @@ import java.util.Locale;
 
 /** 两个独立形态池。界面和服务端共享同一组数值；只缩放基础血量，不放大卡牌。 */
 public enum BioStrain {
-    // 母体、生命百分比、对平民/英雄的基础结算伤害、爪击间隔(tick)、专属技能冷却(秒)、主题色
-    BASTION(true, 110, 23, 41, 30, 24, 0xFF83BDDF),
-    MATRON(true, 100, 23, 39, 28, 25, 0xFF7ADAB0),
-    TEMPEST(true, 88, 24, 39, 23, 18, 0xFFFFAD62),
-    SEER(true, 94, 26, 43, 26, 22, 0xFFC7A2FF),
-    WARDEN(true, 103, 27, 46, 30, 23, 0xFFFF7979),
+    // 母体、生命百分比、对平民/英雄的实际基础伤害、同目标伤害间隔(tick)、专属技能冷却(秒)、主题色
+    BASTION(true, 110, 20, 41, 30, 24, 0xFF83BDDF),
+    MATRON(true, 100, 20, 39, 28, 25, 0xFF7ADAB0),
+    TEMPEST(true, 88, 19, 39, 23, 18, 0xFFFFAD62),
+    SEER(true, 94, 22, 43, 26, 22, 0xFFC7A2FF),
+    WARDEN(true, 103, 23, 46, 30, 23, 0xFFFF7979),
 
-    RAVAGER(false, 97, 15, 31, 26, 18, 0xFFFF806B),
-    SKITTER(false, 86, 13, 27, 23, 14, 0xFFFFCA65),
-    SHADE(false, 90, 16, 33, 28, 22, 0xFFBB94FF),
-    LEECH(false, 96, 13, 28, 26, 20, 0xFF69DDB9),
-    HUSK(false, 115, 15, 32, 31, 24, 0xFF85B8F3);
+    RAVAGER(false, 97, 11, 23, 26, 18, 0xFFFF806B),
+    SKITTER(false, 86, 9, 20, 23, 14, 0xFFFFCA65),
+    SHADE(false, 90, 12, 25, 28, 22, 0xFFBB94FF),
+    LEECH(false, 96, 10, 21, 26, 20, 0xFF69DDB9),
+    HUSK(false, 115, 11, 24, 31, 24, 0xFF85B8F3);
 
     public static final int CHOICE_SECONDS = 15;
     private static final List<BioStrain> MOTHERS = List.of(BASTION, MATRON, TEMPEST, SEER, WARDEN);
@@ -29,8 +29,8 @@ public enum BioStrain {
     BioStrain(boolean mother, int hpPercent, int civilianDamage, int heroDamage, int clawTicks, int cooldownSeconds, int color) {
         this.mother = mother;
         this.hpPercent = hpPercent;
-        this.civilianDamage = mother ? Math.round(civilianDamage * 1.5F) : civilianDamage;
-        this.heroDamage = mother ? Math.round(heroDamage * 1.5F) : heroDamage;
+        this.civilianDamage = civilianDamage;
+        this.heroDamage = heroDamage;
         this.clawTicks = clawTicks;
         this.cooldownSeconds = cooldownSeconds;
         this.color = color;

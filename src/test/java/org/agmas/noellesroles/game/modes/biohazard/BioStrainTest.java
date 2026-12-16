@@ -44,9 +44,19 @@ class BioStrainTest {
     @Test
     void clawDamageHasSeparateSustainedOutputBudgets() {
         for (var s : BioStrain.values()) {
-            assertEquals(s.mother, s.damage(false) >= BiohazardRules.BASE_VIRTUAL_HP);
+            int hp = BiohazardRules.CIVILIAN_HP;
+            int damage = s.damage(false);
+            int combo = Math.round(damage * 0.25F);
+            // 无卡牌时，母体即使带着第三爪连击换目标，也不能一击击倒满血平民。
+            assertTrue(damage + combo < hp, s.name());
+            if (s.mother) {
+                assertTrue(2 * damage >= hp, s.name());
+            } else {
+                assertTrue(2 * damage + combo < hp && 4 * damage + combo >= hp, s.name());
+            }
+            assertTrue(BiohazardRules.clawSplashDamage(damage) * 2 < hp, s.name());
             double heroDps = s.damage(true) * 20.0 / s.clawTicks;
-            assertTrue(s.mother ? heroDps >= 41 && heroDps <= 52 : heroDps >= 20 && heroDps <= 24, s.name());
+            assertTrue(s.mother ? heroDps >= 27 && heroDps <= 34 : heroDps >= 15 && heroDps <= 18, s.name());
             assertTrue(s.cooldownSeconds >= 14 && s.cooldownSeconds <= 25);
         }
     }
