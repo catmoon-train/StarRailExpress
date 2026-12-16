@@ -343,6 +343,8 @@
     "client.breach.BreachKeysMixin",
     "client.breach.BreachHotbarMixin",
     "client.breach.BreachCameraMixin",
+    "client.breach.BreachSprintFovMixin",
+    "client.breach.BreachSprintInputMixin",
     "client.breach.BreachScrollMixin",
     "client.biohazard.BioGunLivingRenderMixin",
     "client.biohazard.BioGunModelPartMixin",

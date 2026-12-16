@@ -18,6 +18,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import org.agmas.noellesroles.game.modes.biohazard.client.BioGunClientAnimState;
 import org.agmas.noellesroles.game.modes.breach.Arsenal;
+import org.agmas.noellesroles.game.modes.breach.BreachSprint;
 import org.agmas.noellesroles.game.modes.breach.BreachNet.*;
 
 import java.util.Locale;
@@ -98,6 +99,7 @@ public final class BreachClient {
         }
         BladeRenderer.clear();
         BreachRecoil.clear();
+        if (mc.player != null) BreachSprint.of(mc.player).reset();
         CoreRenderer.observer = null;
         waitRelease = false;
         lineup = new CompoundTag();
@@ -146,7 +148,10 @@ public final class BreachClient {
                 if (mc.screen instanceof TacticalMapScreen && !canMap()) mc.setScreen(null);
                 if (phase() == Phase.END || phase() == Phase.DRAFT) TeamPings.clear();
             }
-            case "buy" -> { BladeRenderer.clear(); BreachRecoil.clear(); BreachHud.reset(); cue(mc, event); }
+            case "buy" -> {
+                if (mc.player != null) BreachSprint.of(mc.player).reset();
+                BladeRenderer.clear(); BreachRecoil.clear(); BreachHud.reset(); cue(mc, event);
+            }
             case "purchase", "refund", "dry" -> cue(mc, event);
             case "plant_work", "defuse_work", "swipe", "heavy_swipe" -> {
                 if (mc.player == null || mc.level == null) return;
@@ -165,7 +170,10 @@ public final class BreachClient {
                 if (firing) {
                     // 复用枪模动作，不能再让生化逻辑二次修改玩家朝向。
                     BioGunClientAnimState.onShot(id, gun.model(), false);
-                    if (local) BreachRecoil.shot(gun, data.getInt("chain"));
+                    if (local && !mc.player.isSpectator()) {
+                        BreachSprint.interrupt(mc.player);
+                        BreachRecoil.shot(gun, data.getInt("chain"));
+                    }
                 } else {
                     BioGunClientAnimState.onReload(id, gun.model(), gun.reloadTicks());
                     if (local) BreachRecoil.clear();
@@ -225,6 +233,9 @@ public final class BreachClient {
         int id = state.getInt("gun");
         if (id < 0 || (!pressed && !Arsenal.values()[id].automatic)) return;
         sent = mc.player.tickCount;
+        // 只预测当前可发射的第一发；持续按键请求不延长恢复时间，后续由确认包刷新。
+        if (mc.player.isSprinting() && state.getInt("ammo") > 0 && !state.getBoolean("fireDelay")
+                && state.getInt("progress") == 0) BreachSprint.interrupt(mc.player);
         send(Action.FIRE, id);
     }
     private static boolean canMap() {

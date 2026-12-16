@@ -90,11 +90,13 @@ public class BioGunFirstPersonMixin {
         rz -= (compact ? 4 : light ? 3 : 1.5F) * hipScale * side;
 
         if (player.isSprinting() && ads < 0.05F) {
+            float run = org.agmas.noellesroles.game.modes.breach.client.BreachClient.active()
+                    ? org.agmas.noellesroles.game.modes.breach.BreachSprint.of(player).progress(partialTicks) : 1f;
             float t = (player.tickCount + partialTicks) * 0.45F;
-            tx += -0.055F * side + Mth.sin(t) * 0.022F * side;
-            ty -= 0.045F + Math.abs(Mth.cos(t)) * 0.018F;
-            ry += 20.0F * side;
-            rx -= 12.0F;
+            tx += (-0.055F + Mth.sin(t) * 0.022F) * side * run;
+            ty -= (0.045F + Math.abs(Mth.cos(t)) * 0.018F) * run;
+            ry += 20.0F * side * run;
+            rx -= 12.0F * run;
         }
 
         // 欠阻尼弹簧后坐（按枪械后坐力等级缩放，开镜时略微收敛保持视野）

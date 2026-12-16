@@ -213,6 +213,7 @@ final class Match {
                 if (o.cash > before) p.sendSystemMessage(Component.translatable("breach.bonus", o.cash-before));
             }
             o.spawn(p, reset);
+            BreachSprint.of(p).reset();
             BreachNet.send(p, "map", radar);
         });
         sync();
@@ -542,6 +543,7 @@ final class Match {
                     o.nextShot = (clock - o.nextShot < 1 ? o.nextShot : clock) + gun.period(o.chain);
                     o.lastShot = clock;
                     o.ammo[slot]--;
+                    BreachSprint.interrupt(p);
                     fx.putInt("chain", o.chain);
                     broadcast("shot", fx);
                     Combat.fire(p, o, clock, roster, offset, recovery,
@@ -818,6 +820,7 @@ final class Match {
             tag.putInt("smokeRefill", o.skills.refillTicks());
             tag.putInt("reload", o.reload);
             tag.putInt("draw", o.draw.remaining(clock));
+            if (o.nextShot > clock || o.lastShot == clock) tag.putBoolean("fireDelay", true);
             tag.putBoolean("moving", o.speed > .033 || !p.onGround());
             tag.putInt("bloom", o.held == null ? 0 : o.held.recoveredChain(o.chain, clock-o.lastShot));
             tag.putInt("gun", o.held == null ? -1 : o.held.ordinal());
