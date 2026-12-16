@@ -18,8 +18,35 @@ import static org.agmas.noellesroles.game.modes.breach.map.AuroraTerminal.*;
 
 /** 旧包的两个独立指纹：按存档顺序的大端世界坐标分区、按 YZX 顺序的全部方块 ID（含空气，NUL 分隔）。 */
 final class LegacyTerminal {
-    private static final String ZONES = "aed268436e6a8ac8f4e6feccea94016842d020ed21e55b9908c54e0972d38b7c";
-    private static final String BLOCKS = "6b64ca13534f2864714223907fa39644704588ba35f4a50a675866a8c666d9dd";
+    enum Version {
+        ORIGINAL(128, "aed268436e6a8ac8f4e6feccea94016842d020ed21e55b9908c54e0972d38b7c",
+                "6b64ca13534f2864714223907fa39644704588ba35f4a50a675866a8c666d9dd"),
+        FIVE_LANES(65, "632e54242c119ed7cb97ee5af84d47b363b0fec6719c944bd91c8f08e223e4a4",
+                "e2d82bbe6f66ace56e198eafcf9aa9f71556389d3d8b1349794993ec7da7184f");
+
+        final int count;
+        final String zones, blocks;
+
+        Version(int count, String zones, String blocks) {
+            this.count = count;
+            this.zones = zones;
+            this.blocks = blocks;
+        }
+
+        // 平移匹配仅用于保留旧版部署和报点，绝不能据此升级命令生成的异地场地。
+        boolean matchesLayout(List<MapZone> layout) {
+            if (layout.size() != count) return false;
+            var offset = DEFAULT.subtract(layout.getFirst().min());
+            var buf = ByteBuffer.allocate(count * 7 * Integer.BYTES);
+            for (var zone : layout) {
+                var shifted = new MapZone(zone.type(), zone.min().offset(offset), zone.max().offset(offset));
+                for (int n : shifted.encode()) buf.putInt(n);
+            }
+            return zones.equals(HexFormat.of().formatHex(sha256().digest(buf.array())));
+        }
+    }
+
+    private final Version source;
     private final List<MapZone> target;
     private final BlockState[] before, after;
     private final MessageDigest hash = sha256();
@@ -34,14 +61,14 @@ final class LegacyTerminal {
         }
     }
 
-    static boolean matches(List<MapZone> layout) {
-        if (layout.size() != 128) return false;
-        var buf = ByteBuffer.allocate(128 * 7 * Integer.BYTES);
-        for (var zone : layout) for (int n : zone.encode()) buf.putInt(n);
-        return ZONES.equals(HexFormat.of().formatHex(sha256().digest(buf.array())));
+    static Version upgradeFrom(List<MapZone> layout) {
+        if (layout.isEmpty() || !DEFAULT.equals(layout.getFirst().min())) return null;
+        for (Version version : Version.values()) if (version.matchesLayout(layout)) return version;
+        return null;
     }
 
-    LegacyTerminal(List<MapZone> target) throws IOException {
+    LegacyTerminal(Version source, List<MapZone> target) throws IOException {
+        this.source = source;
         this.target = target;
         after = blocks();
         before = new BlockState[after.length];
@@ -65,7 +92,7 @@ final class LegacyTerminal {
                         .getBytes(StandardCharsets.UTF_8)));
             }
             if (scanned < before.length) return false;
-            if (!BLOCKS.equals(HexFormat.of().formatHex(hash.digest()))) return keep(level, data);
+            if (!source.blocks.equals(HexFormat.of().formatHex(hash.digest()))) return keep(level, data);
         }
         // 完整匹配后才逐批替换差异。写前再次核对，避免覆盖扫描后发生的编辑。
         int budget = 2048;

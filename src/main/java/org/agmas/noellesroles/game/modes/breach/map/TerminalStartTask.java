@@ -48,9 +48,12 @@ public final class TerminalStartTask extends ServerTaskInfoClasses.ServerTaskInf
         if (initial.isEmpty() && data.draft != null) throw new IOException("请先保存或丢弃爆破地图草稿");
         builtin = zones.equals(defaults);
         if (builtin) blocks = AuroraTerminal.blocks();
-        else if (data.draft == null && data.placed.isEmpty() && LegacyTerminal.matches(initial)) {
-            MapZone.validate(level, defaults);
-            upgrade = new LegacyTerminal(defaults);
+        else if (data.draft == null && data.placed.isEmpty()) {
+            var source = LegacyTerminal.upgradeFrom(initial);
+            if (source != null) {
+                MapZone.validate(level, defaults);
+                upgrade = new LegacyTerminal(source, defaults);
+            }
         }
         ChunkPos.rangeClosed(new ChunkPos(bounds.min()), new ChunkPos(bounds.max())).forEach(c -> {
             level.getChunkSource().addRegionTicket(TICKET, c, 1, id);

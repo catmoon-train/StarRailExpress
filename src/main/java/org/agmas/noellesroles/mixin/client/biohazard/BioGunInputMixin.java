@@ -130,8 +130,13 @@ public class BioGunInputMixin {
         if (!(p.getMainHandItem().getItem() instanceof BioGunItem gunItem)) {
             return;
         }
-        if (org.agmas.noellesroles.game.modes.breach.client.BreachClient.drawing(p)
-                || BioGunClientAnimState.adsPressConsumed()) {
+        // 爆破不走普通门与按钮的使用分支，避免准心指向可交互方块时吞掉开镜。
+        if (org.agmas.noellesroles.game.modes.breach.client.BreachClient.active()) {
+            BioGunClientAnimState.breachAimClick();
+            ci.cancel();
+            return;
+        }
+        if (BioGunClientAnimState.adsPressConsumed()) {
             ci.cancel();
             return;
         }

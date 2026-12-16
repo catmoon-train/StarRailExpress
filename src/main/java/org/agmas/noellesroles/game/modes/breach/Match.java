@@ -337,7 +337,7 @@ final class Match {
         }
         if (o.progress % 13 == 0) localEvent(p, planting ? "plant_work" : "defuse_work");
         if (planting) {
-            if (++o.progress < 80) return;
+            if (++o.progress < BreachNet.PLANT_TICKS) return;
             phase = ARMED;
             time = rules.fuse() * 20;
             core = p.position();
@@ -350,8 +350,8 @@ final class Match {
         } else {
             defuser = o;
             o.progress = Math.max(checkpoint, o.progress) + 1;
-            if (o.progress >= 70) checkpoint = 70;
-            if (o.progress >= 140) {
+            if (o.progress >= BreachNet.DEFUSE_CHECKPOINT) checkpoint = BreachNet.DEFUSE_CHECKPOINT;
+            if (o.progress >= BreachNet.DEFUSE_TICKS) {
                 coreSound("defuse");
                 end(1 - attack, "defuse");
             }

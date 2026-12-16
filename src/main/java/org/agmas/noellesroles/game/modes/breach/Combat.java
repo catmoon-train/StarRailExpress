@@ -32,10 +32,13 @@ final class Combat {
         Vec3 marker = null;
         Vec3[] endpoints = new Vec3[gun.pellets];
         for (int i = 0; i < gun.pellets; i++) {
-            // 限制尾部极端偏差，不让低概率离群值主导命中结果。
-            Vec3 noise = new Vec3(random.nextGaussian(),random.nextGaussian(),random.nextGaussian());
-            if (noise.lengthSqr() > 4) noise = noise.normalize().scale(2);
-            Vec3 dir = look.add(noise.scale(spread)).normalize();
+            // 多弹丸保留一颗沿本次准心方向飞行，其余仍按移动和连射状态散布。
+            Vec3 dir = look;
+            if (gun.pellets == 1 || i != 0) {
+                Vec3 noise = new Vec3(random.nextGaussian(),random.nextGaussian(),random.nextGaussian());
+                if (noise.lengthSqr() > 4) noise = noise.normalize().scale(2);
+                dir = look.add(noise.scale(spread)).normalize();
+            }
             var block = level.clip(new ClipContext(origin, origin.add(dir.scale(128)), ClipContext.Block.COLLIDER,
                     ClipContext.Fluid.NONE, player));
             HitRig.Hit first = null;

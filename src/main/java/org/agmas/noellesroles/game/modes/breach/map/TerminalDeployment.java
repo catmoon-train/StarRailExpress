@@ -9,22 +9,25 @@ import java.util.List;
 
 import static org.agmas.noellesroles.game.modes.breach.map.MapZone.*;
 
-/** 只识别与整份五路蓝图一致的分区（允许平移）。闭幕拓扑在加载时计算一次。 */
+/** 只识别与完整蓝图一致的分区（允许平移）。闭幕拓扑在加载时计算一次。 */
 final class TerminalDeployment {
     private final BlockPos origin;
+    private final boolean legacy;
     private final int[] cells = new int[105 * 113];
 
     static TerminalDeployment from(List<MapZone> zones) {
         BlockPos origin = zones.getFirst().min();
+        if (LegacyTerminal.Version.FIVE_LANES.matchesLayout(zones)) return new TerminalDeployment(origin, zones, true);
         try {
             if (!zones.equals(AuroraTerminal.zones(origin))) return null;
         } catch (IOException unavailable) {
             return null;
         }
-        return new TerminalDeployment(origin, zones);
+        return new TerminalDeployment(origin, zones, false);
     }
 
-    private TerminalDeployment(BlockPos origin, List<MapZone> zones) {
+    private TerminalDeployment(BlockPos origin, List<MapZone> zones, boolean legacy) {
+        this.legacy = legacy;
         this.origin = origin;
         for (MapZone zone : zones) {
             if (zone.type() != WALL && zone.type() != CURTAIN) continue;
@@ -64,10 +67,13 @@ final class TerminalDeployment {
 
     List<int[]> callouts() {
         int x = origin.getX()+52, z = origin.getZ()+56;
+        // 新版两端已封，小路报点包含通向中路和大路的横向门洞，不能延伸到包点或出生厅。
+        int near = legacy ? 15 : 10, far = legacy ? 27 : 33;
+        int north = z - (legacy ? 9 : 1), south = z + (legacy ? 40 : 22);
         return List.of(new int[]{0, x-51, z-6, x-34, z+40},
-                new int[]{1, x-27, z-9, x-15, z+40},
+                new int[]{1, x-far, north, x-near, south},
                 new int[]{2, x-9, z-34, x+9, z+40},
-                new int[]{3, x+15, z-9, x+27, z+40},
+                new int[]{3, x+near, north, x+far, south},
                 new int[]{4, x+34, z-6, x+51, z+40});
     }
 }

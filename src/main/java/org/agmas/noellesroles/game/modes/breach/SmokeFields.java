@@ -12,7 +12,7 @@ import java.util.List;
 public final class SmokeFields {
     public static final int STRIDE = 7;
     public static final int RANGE = 80, AIM_TICKS = 20 * 20;
-    public static final int DOME_TICKS = 15 * 20, CURTAIN_TICKS = 12 * 20;
+    public static final int DOME_TICKS = 450, CURTAIN_TICKS = 360;
     public static final int OPEN_TICKS = 10, FADE_TICKS = 20;
 
     /** 场景、雷达和视线检测统一按剩余比赛时间缩放，避免动画与遮挡范围脱节。 */

@@ -72,15 +72,17 @@ def pod(x, z, a, c, paint, height=3):
                     blocks[i, height+1, k] = 'amethyst_block'
 
 
-def sign(x, z, paint, *glyphs):
+def sign(x, z, paint, *glyphs, facing=0):
+    # 横向换乘口的站牌沿 Z 排字；从中路和外线读到的字都朝正向。
+    dx, dz = (0, facing) if facing else (1, 0)
     w = sum(len(g[0])+1 for g in glyphs) // 2
-    fill(x-w, 5, z, x+w, 11, z, paint)
-    left = x-w+1
+    fill(x-dx*w, 5, z-dz*w, x+dx*w, 11, z+dz*w, paint)
+    left = 1-w
     for glyph in glyphs:
         for row, line in enumerate(glyph):
             for col, pixel in enumerate(line):
                 if pixel == '#':
-                    blocks[left+col, 10-row, z] = LIGHT
+                    blocks[x+dx*(left+col), 10-row, z+dz*(left+col)] = LIGHT
         left += len(glyph[0])+1
 
 
@@ -130,16 +132,18 @@ def wing(s):
     wall(12*s, -55, 51*s, -41, paint)
     wall(37*s, -40, 51*s, -30, paint)
     wall(15*s, -34, 24*s, -30, paint)
-    wall(10*s, -34, 14*s, 40, paint)
-    wall(28*s, -6, 33*s, 40, paint)
+    # 两端封到穹顶：北侧包点与南侧出生厅均不能直入小路。
+    wall(10*s, -34, 14*s, 5, paint)
+    wall(10*s, 13, 14*s, 22, paint)
+    wall(15*s, -6, 33*s, -2, paint)
+    wall(10*s, 23, 33*s, 40, paint)
     # 南侧分流站台：交错的站务亭打断横向通视，不开侧门。
     wall(28*s, 48, 33*s, 55, paint)
     wall(44*s, 47, 51*s, 55, paint)
     floor(5*s, 44, 39*s, 44, paint)
     floor(5*s, -38, 30*s, -38, paint)
     floor(30*s, -38, 30*s, -25, paint)
-    for x in (24*s, 38*s):
-        floor(x, 44, x, 31, paint)
+    floor(38*s, 44, 38*s, 31, paint)
     # 外线：全景装卸月台，九格宽门，通道在挡舱外沿绕行。
     for z in (-2, 26):
         wall(43*s, z-2, 51*s, z+2, paint)
@@ -151,18 +155,17 @@ def wing(s):
         fill(37*s, 7, z, 48*s, 7, z, LIGHT if z % 2 else paint)
     for x in (46*s, 48*s):
         floor(x, 1, x, 23, 'iron_block')
-    # 内线：短驳隧道，七格宽门；挡舱与外线反向，内弯净宽六格。
-    for z in (-5, 19):
-        wall(15*s, z-1, 20*s, z+1, paint)
-        gate(24*s, 3, z, paint, letter, SMALL)
-    wall(21*s, 5, 27*s, 9, paint)
-    pod(15*s, 26, 21*s, 31, material)
-    for z in range(23, 40):
-        fill(15*s, 6, z, 27*s, 6, z, EDGE if z % 4 == 0 else 'tinted_glass')
-        for x in (17*s, 25*s):
-            blocks[x, 6, z] = LIGHT
-    for z in range(-1, 16):
-        fill(15*s, 6, z, 27*s, 6, z, paint if z % 4 == 0 else STEEL)
+    # 小路完全位于光幕之间。中路横穿钟座南侧，两翼各有两个错开的七格宽外线口。
+    wall(22*s, 6, 33*s, 15, paint)
+    for inner, outer, z, facing in ((10, 14, 9, s), (33, 28, 2, -s), (33, 28, 19, -s)):
+        fill(inner*s, 5, z-3, outer*s, TOP, z+3, STEEL)
+        sign(inner*s, z, paint, letter, SMALL, facing=facing)
+        floor(inner*s, z-3, inner*s, z+3, LIGHT)
+        floor(inner*s, z, 18*s, z, paint)
+    floor(18*s, 2, 18*s, 19, paint)
+    for z in range(-1, 23):
+        edge = 21 if 6 <= z <= 15 else 27
+        fill(15*s, 6, z, edge*s, 6, z, paint if z % 4 == 0 else STEEL)
         blocks[18*s, 6, z] = LIGHT
     # 包点两侧成组货柜 / 晶圃，中央保留整块可用地面。
     zone(2 if s < 0 else 3, 27*s, 1, -23, 37*s, 3, -13)
@@ -224,9 +227,9 @@ def clock_hall():
         for z in (-23, 25, 37):
             fill(9*s, 7, z, 0, 8, z, STEEL)
             fill(7*s, 7, z, 2*s, 7, z, LIGHT)
-    pod(-9, -26, -3, -22, MID, 4)
-    pod(3, 24, 9, 29, MID, 4)
-    pod(-5, 35, 1, 40, MID, 4)
+        pod(3*s, -26, 9*s, -22, MID, 4)
+        pod(3*s, 24, 9*s, 29, MID, 4)
+    pod(-3, 35, 3, 40, MID, 4)
 
 
 def plan():
@@ -346,36 +349,50 @@ def verify(blob):
             glass += len(cells)*b
             for i, k in cells:
                 assert all(((i, j, k) in tiles) == (j > b) for j in range(1, TOP+1))
-    assert len(gates) == 10 and glass <= 1024
+    assert len(gates) == 6 and glass <= 1024
     for x, z in areas[0]:
         assert (x, 0, z) in tiles and (x, TOP, z) in tiles
         if abs(x) == X or abs(z) == Z:
             assert all((x, y, z) in tiles for y in range(1, TOP+1))
     walk = {(x, z) for x, z in areas[0] if (x, 1, z) not in tiles and (x, 2, z) not in tiles}
     assert areas[1] == areas[0]-walk and areas[6] <= walk
-    assert all((x, 3, z) in tiles for x, z in areas[1])
+    # 所有道路均可正常跳跃；雷达中的墙体和掩体落地且不能借一级台阶翻过。
+    assert all((x, y, z) in tiles for x, z in areas[1] for y in range(1, 4))
+    assert all((x, y, z) not in tiles for x, z in walk for y in (3, 4))
+    assert walk == {(-x, z) for x, z in walk} and areas[6] == {(-x, z) for x, z in areas[6]}
     closed = walk-areas[6]
     attack, defense = reach((0, 50), closed), reach((0, -50), closed)
     assert areas[4] <= attack.keys() and areas[2] | areas[3] | areas[5] <= defense.keys()
     assert not attack.keys() & defense.keys()
-    rest = closed-attack.keys()-defense.keys()
+    neutral = closed-attack.keys()-defense.keys()
+    assert reach((0, 9), closed).keys() == neutral
+    assert set(rect(-21, 6, 21, 12)) <= neutral
+    mid = set(rect(-9, -14, 9, 15))
+    for s in (-1, 1):
+        big = set(rect(34*s, -2, 51*s, 26))
+        small = walk & set(rect(10*s, -1, 33*s, 22))
+        assert small <= neutral
+        for z in (2, 19):
+            assert set(rect(18*s, z-3, 38*s, z+3)) <= neutral
+        # 只切断同侧大路和中路，另一侧及两家、两包点全部保留，仍不能进入小路。
+        assert reach((18*s, 9), walk-mid-big).keys() == small
     print(f'zones={len(layout)} blocks={len(tiles)} walls={len(areas[1])} glass={glass} walk={len(walk)}')
     print('closed attack/defense:', len(attack), len(defense), 'sites:', len(areas[2]), len(areas[3]))
     print('defense to site centers:', defense[-32, -18], defense[32, -18])
     ordered = sorted(gates, key=lambda g: (min(g)[0], min(g)[1]))
-    for name, dg, ag in zip(('A大', 'A小', '中路', 'B小', 'B大'), ordered[::2], ordered[1::2]):
+    for name, dg, ag in zip(('A大', '中路', 'B大'), ordered[::2], ordered[1::2]):
         (dx, dz), (ax, az) = sorted(dg)[len(dg)//2], sorted(ag)[len(ag)//2]
-        lane = reach((dx, dz+1), closed)
-        assert lane.keys() <= rest and (ax, az-1) in lane
-        rest -= lane.keys()
+        # 每条主路都能独立走通，不靠横道绕过挡舱。
+        lane = reach((dx, dz+1), neutral & mid if dx == 0 else {p for p in neutral if abs(p[0]) >= 34})
+        assert (ax, az-1) in lane
         assert all((x, z-1) in defense and (x, z+1) in lane for x, z in dg)
         assert all((x, z+1) in attack and (x, z-1) in lane for x, z in ag)
         assert not any(all((round(x+(t-x)*i/((az-dz)*4)), round(dz+i/4)) in walk
                            for i in range((az-dz)*4+1)) for x, _ in dg for t, _ in ag)
-        print(name, 'gap:', az-dz-1, 'neutral:', len(lane), 'attack/defense to gate:',
+        print(name, 'gap:', az-dz-1, 'attack/defense to gate:',
               attack[ax, az+1], defense[dx, dz-1])
-    assert not rest and reach((0, 50), walk).keys() == walk
-    print('open: 1 component; closed: 7 components; sha256:', hashlib.sha256(blob).hexdigest())
+    assert reach((0, 50), walk).keys() == walk
+    print('open: 1 component; closed: 3 components; neutral:', len(neutral), 'sha256:', hashlib.sha256(blob).hexdigest())
 
 
 if __name__ == '__main__':

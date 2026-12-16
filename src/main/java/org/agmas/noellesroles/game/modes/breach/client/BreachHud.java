@@ -72,9 +72,7 @@ final class BreachHud {
         int w = g.guiWidth(), h = g.guiHeight(), x = w/2, y = h/2;
         var f = mc.font;
         int gunId = state.getInt("gun");
-        boolean scoped = gunId >= 0 && state.getInt("hp") > 0 && state.getInt("reload") == 0
-                && GUNS[gunId].kind == Arsenal.Kind.SCOPE
-                && (state.getBoolean("watchAds") || org.agmas.noellesroles.game.modes.biohazard.client.BioGunClientAnimState.localAdsProgress() > .72f);
+        boolean scoped = sniperScopeVisible();
         if (scoped) {
             g.pose().pushPose();
             g.pose().translate(w*.5f-x-.5f,h*.5f-y-.5f,0);
@@ -154,7 +152,10 @@ final class BreachHud {
         }
         if (state.getInt("progress") > 0) {
             g.fill(x-40,y+30,x+40,y+34,DARK);
-            g.fill(x-40,y+30,x-40+state.getInt("progress")*80/(armed?140:80),y+34,MINT);
+            int duration = armed ? org.agmas.noellesroles.game.modes.breach.BreachNet.DEFUSE_TICKS
+                    : org.agmas.noellesroles.game.modes.breach.BreachNet.PLANT_TICKS;
+            g.fill(x-40,y+30,x-40+state.getInt("progress")*80/duration,y+34,MINT);
+            if (armed) g.fill(x,y+30,x+1,y+34,GOLD);
         }
     }
     private static String weapon(int id) {

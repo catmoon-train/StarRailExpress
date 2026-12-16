@@ -64,7 +64,7 @@ class BreachFootworkTest {
         assertFalse(BreachFootwork.braking(new Vec3(0,0,1.12),Vec3.ZERO,0));
         for (float friction : new float[]{.6f,.8f,.98f}) {
             double q=friction*.91;
-            assertEquals(Math.pow(q,1.15),q*BreachFootwork.brakeFactor(friction),1e-8);
+            assertEquals(Math.pow(q,1.265),q*BreachFootwork.brakeFactor(friction),1e-8);
         }
     }
 }

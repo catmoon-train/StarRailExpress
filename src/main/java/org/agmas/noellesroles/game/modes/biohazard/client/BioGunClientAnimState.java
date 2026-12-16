@@ -114,6 +114,8 @@ public final class BioGunClientAnimState {
     private static float recoverablePitch = 0.0F;
     private static long lastCamUpdateMs = System.currentTimeMillis();
     private static long lastLocalShotMs = 0L;
+    private static final org.agmas.noellesroles.game.modes.breach.client.BreachAimInput BREACH_AIM =
+            new org.agmas.noellesroles.game.modes.breach.client.BreachAimInput();
     private static boolean localAdsHeld = false;
     private static boolean adsPressConsumed;
     private static BiohazardGunSpec adsSpec;
@@ -186,6 +188,8 @@ public final class BioGunClientAnimState {
         return mode == NoellesRolesConfig.BioAdsMode.TOGGLE;
     }
 
+    public static void breachAimClick() { BREACH_AIM.click(); }
+
     public static void pressAds(BiohazardGunSpec spec, int slot) {
         if (adsSlot != slot || adsSpec != spec) resetAds();
         adsSlot = slot;
@@ -195,6 +199,20 @@ public final class BioGunClientAnimState {
     }
 
     public static void tickAds(BiohazardGunSpec spec, int slot, boolean down) {
+        if (org.agmas.noellesroles.game.modes.breach.client.BreachClient.active()) {
+            var player = Minecraft.getInstance().player;
+            if (player == null || !org.agmas.noellesroles.game.modes.breach.client.BreachClient.canAim()) {
+                resetAds();
+                return;
+            }
+            boolean drawing = org.agmas.noellesroles.game.modes.breach.client.BreachClient.drawing(player);
+            if (drawing || adsSpec != spec || adsSlot != slot) localAdsProgress = 0;
+            adsSpec = spec;
+            adsSlot = slot;
+            setLocalAdsHeld(BREACH_AIM.update(spec.ordinal(), toggleAds(), down, drawing));
+            advanceBreachAds();
+            return;
+        }
         if (adsSpec != null && (adsSpec != spec || adsSlot != slot)) {
             resetAds();
             adsPressConsumed = down;
@@ -208,6 +226,7 @@ public final class BioGunClientAnimState {
     }
 
     public static void resetAds() {
+        BREACH_AIM.reset();
         adsSpec = null;
         adsSlot = -1;
         adsPressConsumed = false;
@@ -234,7 +253,22 @@ public final class BioGunClientAnimState {
     }
 
     public static float localAdsProgress() {
+        if (org.agmas.noellesroles.game.modes.breach.client.BreachClient.active()) advanceBreachAds();
         return localAdsProgress;
+    }
+
+    // 爆破的镜头进度由输入帧和视野采样共同推进，隐藏手部或替换手持渲染也能开镜。
+    private static void advanceBreachAds() {
+        if (adsSpec == null) return;
+        var player = Minecraft.getInstance().player;
+        if (player == null) return;
+        long now = System.currentTimeMillis();
+        float dt = Mth.clamp((now-lastAdsUpdateMs)/1000f, 0f, .06f);
+        lastAdsUpdateMs = now;
+        Track track = TRACKS.get(player.getUUID());
+        boolean reloading = track != null && track.heldSpec == adsSpec && now-track.reloadStartMs < track.reloadDurationMs;
+        boolean aim = localAdsHeld && !reloading && !player.isSprinting();
+        localAdsProgress = Mth.clamp(localAdsProgress + (aim ? 1 : -1)*dt*adsSpec.adsSpeedPerSec(), 0f, 1f);
     }
 
     public static void onReload(UUID entityUuid, BiohazardGunSpec spec, int reloadTicks) {
@@ -272,20 +306,19 @@ public final class BioGunClientAnimState {
             t.equipStartMs = now;
             t.braceProgress = 0.0F;
             t.inspectStartMs = 0L;
-            localAdsProgress = 0.0F;
+            if (!org.agmas.noellesroles.game.modes.breach.client.BreachClient.active()) localAdsProgress = 0.0F;
             BioGunAudioClient.playEquipFoley();
         }
         if (player.isSprinting()) {
             t.inspectStartMs = 0L;
         }
-        float dtAds = Mth.clamp((now - lastAdsUpdateMs) / 1000.0F, 0.001F, 0.06F);
-        lastAdsUpdateMs = now;
-        boolean reloadingNow = t.reloadDurationMs > 0L && (now - t.reloadStartMs) < t.reloadDurationMs;
-        float adsTarget = (localAdsHeld && !reloadingNow && !player.isSprinting()) ? 1.0F : 0.0F;
-        localAdsProgress = Mth.clamp(
-                localAdsProgress + Math.signum(adsTarget - localAdsProgress)
-                        * Math.min(Math.abs(adsTarget - localAdsProgress), dtAds * spec.adsSpeedPerSec()),
-                0.0F, 1.0F);
+        if (!org.agmas.noellesroles.game.modes.breach.client.BreachClient.active()) {
+            float dtAds = Mth.clamp((now - lastAdsUpdateMs) / 1000.0F, 0.001F, 0.06F);
+            lastAdsUpdateMs = now;
+            boolean reloadingNow = t.reloadDurationMs > 0L && (now - t.reloadStartMs) < t.reloadDurationMs;
+            boolean aim = localAdsHeld && !reloadingNow && !player.isSprinting();
+            localAdsProgress = Mth.clamp(localAdsProgress + (aim ? 1 : -1)*dtAds*spec.adsSpeedPerSec(), 0f, 1f);
+        }
         float dt = Mth.clamp((now - t.lastUpdateMs) / 1000.0F, 0.001F, 0.06F);
         float targetBrace = (player.isShiftKeyDown() && !player.isSprinting()) ? 1.0F : 0.0F;
         t.braceProgress = Mth.lerp(Math.min(1.0F, dt * 11.0F), t.braceProgress, targetBrace);

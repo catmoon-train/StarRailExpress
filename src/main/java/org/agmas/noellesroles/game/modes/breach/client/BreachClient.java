@@ -29,6 +29,7 @@ public final class BreachClient {
     static CompoundTag lineup = new CompoundTag();
     static int[] radar = {};
     static int[] lanes = {};
+    private static final Arsenal[] GUNS = Arsenal.values();
     private static boolean using, aiming;
     private static int sent = -1;
     private static KeyMapping binding(String action, int code) {
@@ -52,8 +53,24 @@ public final class BreachClient {
         return true;
     }
     public static boolean active() { return state != null; }
+    public static boolean canAim() {
+        return active() && !using && !SmokeAim.active() && !watching() && state.getInt("hp") > 0
+                && (phase() == Phase.BUY || phase() == Phase.LIVE || phase() == Phase.ARMED);
+    }
     public static boolean drawing(net.minecraft.client.player.LocalPlayer player) {
         return active() && player != null && (player.getInventory().selected != state.getInt("slot") || state.getInt("draw") > 0);
+    }
+    /** 镜片与鼠标倍率共用开镜阈值，防止未开镜、换弹或切枪时残留低灵敏度。 */
+    public static boolean sniperScopeVisible() {
+        if (!active() || state.getInt("hp") <= 0 || state.getInt("reload") > 0 || state.getInt("draw") > 0
+                || phase() == Phase.END || phase() == Phase.DRAFT || SmokeAim.active()) return false;
+        int id = state.getInt("gun");
+        if (id < 0 || id >= GUNS.length || GUNS[id].kind != Arsenal.Kind.SCOPE) return false;
+        if (watching()) return state.getBoolean("watchAds");
+        var p = Minecraft.getInstance().player;
+        return p != null && !p.isSpectator() && !drawing(p)
+                && p.getMainHandItem().getItem() instanceof org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem gun
+                && gun.spec() == GUNS[id].model() && BioGunClientAnimState.localAdsProgress() > .72f;
     }
     public static boolean spectatorWithoutInstinct() {
         var player = Minecraft.getInstance().player;
@@ -154,7 +171,7 @@ public final class BreachClient {
                 if (!data.hasUUID("watch") || !Phase.values()[data.getInt("phase")].allowsFollow()) releaseWatch(mc);
                 state = data;
                 if (data.contains("smoke")) SmokeRenderer.update(mc, data.getIntArray("smoke"));
-                if (data.getInt("draw") > 0) BioGunClientAnimState.resetAds();
+                if (phase() == Phase.END || data.getInt("hp") <= 0 || watching()) BioGunClientAnimState.resetAds();
                 CoreRenderer.observer = null;
                 if (entering) {
                     KeyMapping.releaseAll();
@@ -182,7 +199,7 @@ public final class BreachClient {
             case "shot", "reload" -> {
                 if (mc.player == null || mc.level == null) return;
                 var id = data.getUUID("actor");
-                var gun = Arsenal.values()[data.getInt("gun")];
+                var gun = GUNS[data.getInt("gun")];
                 boolean local = id.equals(mc.player.getUUID());
                 boolean firing = event.equals("shot");
                 if (firing) {
@@ -250,7 +267,7 @@ public final class BreachClient {
         if (!active() || SmokeAim.active() || mc.player == null || drawing(mc.player) || mc.screen != null || sent == mc.player.tickCount || using
                 || (phase() != Phase.LIVE && phase() != Phase.ARMED) || state.getInt("reload") > 0) return;
         int id = state.getInt("gun");
-        if (id < 0 || (!pressed && !Arsenal.values()[id].automatic)) return;
+        if (id < 0 || (!pressed && !GUNS[id].automatic)) return;
         sent = mc.player.tickCount;
         // 只预测当前可发射的第一发；持续按键请求不延长恢复时间，后续由确认包刷新。
         if (mc.player.isSprinting() && state.getInt("ammo") > 0 && !state.getBoolean("fireDelay")

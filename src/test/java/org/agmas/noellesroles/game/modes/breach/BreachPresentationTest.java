@@ -35,7 +35,7 @@ class BreachPresentationTest {
 
     @Test void smokeOpensAndDispersesWithinTheExtendedLifetime() {
         for (boolean wall : new boolean[]{false,true}) {
-            int duration = wall ? 240 : 300;
+            int duration = wall ? 360 : 450;
             assertEquals(0f,SmokeFields.size(wall,duration));
             assertEquals(.5f,SmokeFields.size(wall,duration-5));
             assertEquals(1f,SmokeFields.size(wall,duration-10));

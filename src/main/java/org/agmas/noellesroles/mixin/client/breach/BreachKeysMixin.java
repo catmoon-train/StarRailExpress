@@ -36,5 +36,10 @@ abstract class BreachKeysMixin {
                 }
             }
         }
+        // 同一物理键只保留一个映射，优先保留玩家自定义的使用键。
+        if (BreachClient.active()) {
+            var use = net.minecraft.client.Minecraft.getInstance().options.keyUse;
+            if (!use.isUnbound()) MAP.put(KeyBindingHelper.getBoundKeyOf(use), use);
+        }
     }
 }

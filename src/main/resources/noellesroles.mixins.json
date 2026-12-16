@@ -345,6 +345,7 @@
     "client.breach.BreachCameraMixin",
     "client.breach.BreachSprintFovMixin",
     "client.breach.BreachSprintInputMixin",
+    "client.breach.BreachScopeMouseMixin",
     "client.breach.BreachScrollMixin",
     "client.biohazard.BioGunLivingRenderMixin",
     "client.biohazard.BioGunModelPartMixin",
