@@ -952,6 +952,8 @@
   "mob_effect.noellesroles.virtual_health_restore": "虚拟血量恢复",
   "effect.noellesroles.weapon_pass": "武器通行证",
   "mob_effect.noellesroles.weapon_pass": "武器通行证",
+  "effect.noellesroles.climb": "攀爬",
+  "mob_effect.noellesroles.climb": "攀爬",
   "effect.noellesroles.peer_xray": "同级透视",
   "mob_effect.noellesroles.peer_xray": "同级透视",
   "effect.noellesroles.instinct_conceal": "本能隐匿",

@@ -322,6 +322,16 @@ public class ModEffects {
     public static final Holder<MobEffect> WEAPON_PASS = register("weapon_pass", new WeaponPassEffect());
 
     /**
+     * 攀爬
+     * - 有益效果，木棕色
+     * - 效果期间玩家可以空手对着紧贴的墙面右键开始攀爬，走的是侦察兵 / 冒险家同一套攀爬管线
+     * （判定入口 {@code ScoutRole#roleAllowsClimb(Player)}，客户端预判与服务端校验都会放行）；
+     * 仍然遵守空手抓墙、按空格或潜行松手、耗体力等既有规则
+     */
+    public static final Holder<MobEffect> CLIMB = register("climb",
+            new SimpleMobEffect(MobEffectCategory.BENEFICIAL, 0x7A5B34));
+
+    /**
      * 同级透视
      * - 正面（BENEFICIAL）效果，白色
      * - 仅作为「客户端渲染标记」：持有该效果的玩家之间，<b>药水等级相同</b>时互相透视
