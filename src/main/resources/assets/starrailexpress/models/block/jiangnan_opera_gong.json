@@ -1,5 +1,20 @@
 {
+  "parent": "minecraft:block/block",
+  "credit": "StarRail Express",
   "textures": {
-    "particle": "minecraft:block/raw_gold_block"
-  }
+    "particle": "starrailexpress:block/jiangnan_opera_gong_lacquer",
+    "lacquer": "starrailexpress:block/jiangnan_opera_gong_lacquer",
+    "brass": "starrailexpress:block/jiangnan_opera_gong_brass"
+  },
+  "elements": [
+    {"from": [1.2, 0, 7.0], "to": [2.4, 22.4, 8.8], "faces": {"down": {"texture": "#lacquer"}, "up": {"texture": "#lacquer"}, "north": {"texture": "#lacquer"}, "south": {"texture": "#lacquer"}, "west": {"texture": "#lacquer"}, "east": {"texture": "#lacquer"}}},
+    {"from": [13.6, 0, 7.0], "to": [14.8, 22.4, 8.8], "faces": {"down": {"texture": "#lacquer"}, "up": {"texture": "#lacquer"}, "north": {"texture": "#lacquer"}, "south": {"texture": "#lacquer"}, "west": {"texture": "#lacquer"}, "east": {"texture": "#lacquer"}}},
+    {"from": [1.2, 21.0, 6.8], "to": [14.8, 22.4, 8.6], "faces": {"down": {"texture": "#lacquer"}, "up": {"texture": "#lacquer"}, "north": {"texture": "#lacquer"}, "south": {"texture": "#lacquer"}, "west": {"texture": "#lacquer"}, "east": {"texture": "#lacquer"}}},
+    {"from": [1.2, 0, 7.0], "to": [14.8, 1.2, 8.8], "faces": {"down": {"texture": "#lacquer"}, "up": {"texture": "#lacquer"}, "north": {"texture": "#lacquer"}, "south": {"texture": "#lacquer"}, "west": {"texture": "#lacquer"}, "east": {"texture": "#lacquer"}}},
+    {"from": [5.0, 17.2, 7.7], "to": [5.4, 21.0, 8.1], "faces": {"down": {"texture": "#lacquer"}, "up": {"texture": "#lacquer"}, "north": {"texture": "#lacquer"}, "south": {"texture": "#lacquer"}, "west": {"texture": "#lacquer"}, "east": {"texture": "#lacquer"}}},
+    {"from": [10.6, 17.2, 7.7], "to": [11.0, 21.0, 8.1], "faces": {"down": {"texture": "#lacquer"}, "up": {"texture": "#lacquer"}, "north": {"texture": "#lacquer"}, "south": {"texture": "#lacquer"}, "west": {"texture": "#lacquer"}, "east": {"texture": "#lacquer"}}},
+    {"from": [3.0, 11.4, 7.5], "to": [13.0, 15.4, 8.5], "faces": {"down": {"texture": "#brass"}, "up": {"texture": "#brass"}, "north": {"texture": "#brass"}, "south": {"texture": "#brass"}, "west": {"texture": "#brass"}, "east": {"texture": "#brass"}}},
+    {"from": [5.8, 8.4, 7.5], "to": [10.2, 18.4, 8.5], "faces": {"down": {"texture": "#brass"}, "up": {"texture": "#brass"}, "north": {"texture": "#brass"}, "south": {"texture": "#brass"}, "west": {"texture": "#brass"}, "east": {"texture": "#brass"}}},
+    {"from": [4.5, 9.9, 7.5], "to": [11.5, 16.9, 8.5], "rotation": {"origin": [8, 13.4, 8], "axis": "z", "angle": 45}, "faces": {"down": {"texture": "#brass"}, "up": {"texture": "#brass"}, "north": {"texture": "#brass"}, "south": {"texture": "#brass"}, "west": {"texture": "#brass"}, "east": {"texture": "#brass"}}}
+  ]
 }

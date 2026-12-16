@@ -113,6 +113,32 @@ public class MapScannerManager {
         saveArea(serverWorld);
     }
 
+    /**
+     * 发布「已经收集好」的任务点并落盘（不再重新扫描方块）。
+     *
+     * <p>
+     * 地图重置复制（{@code FullTrainResetTask}）在逐格复制的那一趟读取里就已经把任务点收齐，
+     * 这里只把结果同步回 {@link AreasWorldComponent} 并写缓存，避免复制完成后在开局那一 tick
+     * 再把整张地图逐方块扫一遍（那会同步加载海量区块，直接把服务器卡住）。
+     * </p>
+     */
+    public static void publishCollectedTaskPoints(ServerLevel world, AreasWorldComponent areas,
+            HashSet<String> collectedMinigameIds, HashSet<String> sabotageMinigameIds) {
+        if (areas.areasSettings.noReset) {
+            SRE.LOGGER.info("No need to scan: no reset flag found. " + areas.toString());
+            return;
+        }
+        collectedMinigameIds.removeAll(sabotageMinigameIds);
+        areas.availableMinigameIds.clear();
+        areas.availableMinigameIds.addAll(collectedMinigameIds);
+        areas.sabotageMinigameIds.clear();
+        areas.sabotageMinigameIds.addAll(sabotageMinigameIds);
+        areas.sync();
+        saveArea(world);
+        SRE.LOGGER.info("Successed scanned task points! Total {}. Minigame types: {}. Sabotage minigame types: {}.",
+                GameUtils.taskBlocks.size(), collectedMinigameIds.size(), sabotageMinigameIds.size());
+    }
+
     public static void saveArea(ServerLevel world) {
         var areaC = AreasWorldComponent.KEY.get(world);
         Path mapsDirPath = Paths.get(world.getServer().getWorldPath(LevelResource.ROOT).toString(),

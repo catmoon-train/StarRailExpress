@@ -43,7 +43,7 @@ public enum AreaMapPointCategory {
     NOTE(0xFF7994FF, 10),
     SHOP(0xFFFF66AA, 11, 12, 23),
     MINIGAME(SRETheme.AMBER, 14, 15),
-    SCENE(0xFFB18AE6, 16, 17, 18, 19, 20, 21),
+    SCENE(0xFFB18AE6, 16, 17, 18, 19, 20, 21, 22, 31, 32, 33, 34, 35),
     BELL(0xFFFFD700, 24);
 
     /** ARGB 显示颜色。 */

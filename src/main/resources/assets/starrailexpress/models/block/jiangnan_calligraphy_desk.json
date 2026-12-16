@@ -1,5 +1,23 @@
 {
+  "parent": "minecraft:block/block",
+  "credit": "StarRail Express",
   "textures": {
-    "particle": "minecraft:block/spruce_planks"
-  }
+    "particle": "starrailexpress:block/jiangnan_calligraphy_desk_wood",
+    "wood": "starrailexpress:block/jiangnan_calligraphy_desk_wood",
+    "paper": "starrailexpress:block/jiangnan_calligraphy_desk_paper",
+    "ink": "starrailexpress:block/jiangnan_folk_inkstone"
+  },
+  "elements": [
+    {"from": [1.0, 10.0, 2.6], "to": [15.0, 11.6, 13.4], "faces": {"down": {"texture": "#wood"}, "up": {"texture": "#wood"}, "north": {"texture": "#wood"}, "south": {"texture": "#wood"}, "west": {"texture": "#wood"}, "east": {"texture": "#wood"}}},
+    {"from": [1.8, 0, 3.2], "to": [3.0, 10.0, 4.4], "faces": {"down": {"texture": "#wood"}, "up": {"texture": "#wood"}, "north": {"texture": "#wood"}, "south": {"texture": "#wood"}, "west": {"texture": "#wood"}, "east": {"texture": "#wood"}}},
+    {"from": [13.0, 0, 3.2], "to": [14.2, 10.0, 4.4], "faces": {"down": {"texture": "#wood"}, "up": {"texture": "#wood"}, "north": {"texture": "#wood"}, "south": {"texture": "#wood"}, "west": {"texture": "#wood"}, "east": {"texture": "#wood"}}},
+    {"from": [1.8, 0, 11.6], "to": [3.0, 10.0, 12.8], "faces": {"down": {"texture": "#wood"}, "up": {"texture": "#wood"}, "north": {"texture": "#wood"}, "south": {"texture": "#wood"}, "west": {"texture": "#wood"}, "east": {"texture": "#wood"}}},
+    {"from": [13.0, 0, 11.6], "to": [14.2, 10.0, 12.8], "faces": {"down": {"texture": "#wood"}, "up": {"texture": "#wood"}, "north": {"texture": "#wood"}, "south": {"texture": "#wood"}, "west": {"texture": "#wood"}, "east": {"texture": "#wood"}}},
+    {"from": [3.0, 8.6, 2.8], "to": [13.0, 10.0, 3.6], "faces": {"down": {"texture": "#wood"}, "up": {"texture": "#wood"}, "north": {"texture": "#wood"}, "south": {"texture": "#wood"}, "west": {"texture": "#wood"}, "east": {"texture": "#wood"}}},
+    {"from": [3.0, 8.6, 12.4], "to": [13.0, 10.0, 13.2], "faces": {"down": {"texture": "#wood"}, "up": {"texture": "#wood"}, "north": {"texture": "#wood"}, "south": {"texture": "#wood"}, "west": {"texture": "#wood"}, "east": {"texture": "#wood"}}},
+    {"from": [3.4, 11.6, 4.2], "to": [12.6, 11.9, 11.8], "faces": {"down": {"texture": "#paper"}, "up": {"texture": "#paper"}, "north": {"texture": "#paper"}, "south": {"texture": "#paper"}, "west": {"texture": "#paper"}, "east": {"texture": "#paper"}}},
+    {"from": [12.8, 11.6, 4.6], "to": [14.6, 12.3, 7.4], "faces": {"down": {"texture": "#ink"}, "up": {"texture": "#ink"}, "north": {"texture": "#ink"}, "south": {"texture": "#ink"}, "west": {"texture": "#ink"}, "east": {"texture": "#ink"}}},
+    {"from": [5.0, 11.9, 6.2], "to": [9.6, 12.3, 6.8], "faces": {"down": {"texture": "#wood"}, "up": {"texture": "#wood"}, "north": {"texture": "#wood"}, "south": {"texture": "#wood"}, "west": {"texture": "#wood"}, "east": {"texture": "#wood"}}},
+    {"from": [9.6, 11.9, 6.2], "to": [10.6, 12.25, 6.8], "faces": {"down": {"texture": "#ink"}, "up": {"texture": "#ink"}, "north": {"texture": "#ink"}, "south": {"texture": "#ink"}, "west": {"texture": "#ink"}, "east": {"texture": "#ink"}}}
+  ]
 }

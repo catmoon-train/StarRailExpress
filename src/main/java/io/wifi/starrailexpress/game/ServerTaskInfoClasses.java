@@ -95,6 +95,9 @@ public class ServerTaskInfoClasses {
         int totalProgress = 0;
         BlockPos offsetBlockPos;
         List<BoundingBox> resetChunks; // ← 新增：预计算的分块列表
+        /** 复制过程中顺带收集的小游戏种类 ID（原先是复制完成后把粘贴区整图重扫得到的）。 */
+        private final java.util.HashSet<String> copyMinigameIds = new java.util.HashSet<>();
+        private final java.util.HashSet<String> copySabotageMinigameIds = new java.util.HashSet<>();
 
         // ── 构造器 ─────────────────────────────────────────────────────────────
         public FullTrainResetTask(AreasWorldComponent areas, ServerLevel world, GameMode gameMode, int gameStartTime,
@@ -108,6 +111,16 @@ public class ServerTaskInfoClasses {
                 SRE.LOGGER.info("Resetting train " + areas.mapName);
             }
             GameUtils.resetPoints.clear();
+            if (!areas.areasSettings.noReset) {
+                // 任务点与乌篷船航线都在下面 resetBlock 的逐格复制里顺带收集（不再在复制完成后整图重扫）
+                if (GameUtils.taskBlocks == null) {
+                    GameUtils.taskBlocks = new java.util.HashMap<>();
+                }
+                GameUtils.taskBlocks.clear();
+                copyMinigameIds.clear();
+                copySabotageMinigameIds.clear();
+                io.wifi.starrailexpress.jiangnan.block.BoatRouteCache.beginCopyCollection();
+            }
             backupMinPos = BlockPos.containing(areas.getResetTemplateArea().getMinPosition());
             backupMaxPos = BlockPos.containing(areas.getResetTemplateArea().getMaxPosition());
             backupTrainBox = BoundingBox.fromCorners(backupMinPos, backupMaxPos);
@@ -207,6 +220,13 @@ public class ServerTaskInfoClasses {
                                 // 自定义方块勾了「受关灯影响」时才登记（关灯事件按这份点位表工作）
                                 GameUtils.resetPoints.add(targetPos);
                             }
+                            // 任务点：原先是在整张地图复制完之后再把粘贴区逐格扫一遍，现在顺带在
+                            // 同一趟逐格读取里收集（读取模板区 fromPos，登记到粘贴区 targetPos）
+                            org.agmas.noellesroles.utils.MapScanner.testTaskBlocksAndAddToGameUtils(
+                                    copySabotageMinigameIds, copyMinigameIds, serverWorld, fromPos, targetPos);
+                            // 乌篷船航线：同样顺带刷新（读取源方块实体里的相对航点，换算到粘贴区坐标）
+                            io.wifi.starrailexpress.jiangnan.block.BoatRouteCache.collectCopiedBlock(
+                                    serverWorld, fromPos, targetPos, blockState);
                         }
                     }
                 }
@@ -287,7 +307,9 @@ public class ServerTaskInfoClasses {
                 GameUtils.serverTaskQueue.addLast(task);
             }
             MapResetManager.saveArea(serverWorld);
-            MapScannerManager.scanAndSaveScannerArea(serverWorld, area);
+            // 任务点与乌篷船航线在 resetBlock 的逐格复制里已顺带收齐，这里只发布 + 落盘，不再整图重扫
+            MapScannerManager.publishCollectedTaskPoints(serverWorld, area, copyMinigameIds, copySabotageMinigameIds);
+            io.wifi.starrailexpress.jiangnan.block.BoatRouteCache.finishCopyAndSave(serverWorld, area);
         }
     }
 

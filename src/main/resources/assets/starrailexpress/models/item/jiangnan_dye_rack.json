@@ -1,6 +1,3 @@
 {
-  "parent": "minecraft:block/cube_all",
-  "textures": {
-    "all": "minecraft:block/blue_wool"
-  }
+  "parent": "starrailexpress:block/jiangnan_dye_rack"
 }

@@ -1,5 +1,27 @@
 {
+  "parent": "minecraft:block/block",
+  "credit": "StarRail Express",
   "textures": {
-    "particle": "minecraft:block/cobblestone"
-  }
+    "particle": "starrailexpress:block/jiangnan_well_winch_stone",
+    "stone": "starrailexpress:block/jiangnan_well_winch_stone",
+    "wood": "starrailexpress:block/jiangnan_folk_wood",
+    "water": "starrailexpress:block/jiangnan_well_winch_water"
+  },
+  "elements": [
+    {"from": [3.6, 0, 3.6], "to": [12.4, 5.6, 5.6], "faces": {"down": {"texture": "#stone"}, "up": {"texture": "#stone"}, "north": {"texture": "#stone"}, "south": {"texture": "#stone"}, "west": {"texture": "#stone"}, "east": {"texture": "#stone"}}},
+    {"from": [3.6, 0, 10.4], "to": [12.4, 5.6, 12.4], "faces": {"down": {"texture": "#stone"}, "up": {"texture": "#stone"}, "north": {"texture": "#stone"}, "south": {"texture": "#stone"}, "west": {"texture": "#stone"}, "east": {"texture": "#stone"}}},
+    {"from": [3.6, 0, 5.6], "to": [5.6, 5.6, 10.4], "faces": {"down": {"texture": "#stone"}, "up": {"texture": "#stone"}, "north": {"texture": "#stone"}, "south": {"texture": "#stone"}, "west": {"texture": "#stone"}, "east": {"texture": "#stone"}}},
+    {"from": [10.4, 0, 5.6], "to": [12.4, 5.6, 10.4], "faces": {"down": {"texture": "#stone"}, "up": {"texture": "#stone"}, "north": {"texture": "#stone"}, "south": {"texture": "#stone"}, "west": {"texture": "#stone"}, "east": {"texture": "#stone"}}},
+    {"from": [3.4, 5.6, 3.4], "to": [5.8, 7.2, 5.8], "faces": {"down": {"texture": "#stone"}, "up": {"texture": "#stone"}, "north": {"texture": "#stone"}, "south": {"texture": "#stone"}, "west": {"texture": "#stone"}, "east": {"texture": "#stone"}}},
+    {"from": [10.2, 5.6, 3.4], "to": [12.6, 7.2, 5.8], "faces": {"down": {"texture": "#stone"}, "up": {"texture": "#stone"}, "north": {"texture": "#stone"}, "south": {"texture": "#stone"}, "west": {"texture": "#stone"}, "east": {"texture": "#stone"}}},
+    {"from": [3.4, 5.6, 10.2], "to": [5.8, 7.2, 12.6], "faces": {"down": {"texture": "#stone"}, "up": {"texture": "#stone"}, "north": {"texture": "#stone"}, "south": {"texture": "#stone"}, "west": {"texture": "#stone"}, "east": {"texture": "#stone"}}},
+    {"from": [10.2, 5.6, 10.2], "to": [12.6, 7.2, 12.6], "faces": {"down": {"texture": "#stone"}, "up": {"texture": "#stone"}, "north": {"texture": "#stone"}, "south": {"texture": "#stone"}, "west": {"texture": "#stone"}, "east": {"texture": "#stone"}}},
+    {"from": [5.6, 4.2, 5.6], "to": [10.4, 4.6, 10.4], "faces": {"down": {"texture": "#water"}, "up": {"texture": "#water"}, "north": {"texture": "#stone"}, "south": {"texture": "#stone"}, "west": {"texture": "#stone"}, "east": {"texture": "#stone"}}},
+    {"from": [1.4, 0, 7.0], "to": [2.6, 18.6, 8.8], "faces": {"down": {"texture": "#wood"}, "up": {"texture": "#wood"}, "north": {"texture": "#wood"}, "south": {"texture": "#wood"}, "west": {"texture": "#wood"}, "east": {"texture": "#wood"}}},
+    {"from": [13.4, 0, 7.0], "to": [14.6, 18.6, 8.8], "faces": {"down": {"texture": "#wood"}, "up": {"texture": "#wood"}, "north": {"texture": "#wood"}, "south": {"texture": "#wood"}, "west": {"texture": "#wood"}, "east": {"texture": "#wood"}}},
+    {"from": [1.4, 17.0, 6.8], "to": [14.6, 18.2, 8.6], "faces": {"down": {"texture": "#wood"}, "up": {"texture": "#wood"}, "north": {"texture": "#wood"}, "south": {"texture": "#wood"}, "west": {"texture": "#wood"}, "east": {"texture": "#wood"}}},
+    {"from": [6.4, 13.2, 6.8], "to": [9.6, 16.4, 9.2], "faces": {"down": {"texture": "#wood"}, "up": {"texture": "#wood"}, "north": {"texture": "#wood"}, "south": {"texture": "#wood"}, "west": {"texture": "#wood"}, "east": {"texture": "#wood"}}},
+    {"from": [7.8, 8.6, 7.8], "to": [8.2, 13.2, 8.2], "faces": {"down": {"texture": "#wood"}, "up": {"texture": "#wood"}, "north": {"texture": "#wood"}, "south": {"texture": "#wood"}, "west": {"texture": "#wood"}, "east": {"texture": "#wood"}}},
+    {"from": [6.8, 5.4, 6.8], "to": [9.2, 8.6, 9.2], "faces": {"down": {"texture": "#wood"}, "up": {"texture": "#wood"}, "north": {"texture": "#wood"}, "south": {"texture": "#wood"}, "west": {"texture": "#wood"}, "east": {"texture": "#wood"}}}
+  ]
 }

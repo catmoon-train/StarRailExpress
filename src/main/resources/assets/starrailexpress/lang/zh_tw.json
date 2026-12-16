@@ -2687,7 +2687,7 @@
   "message.item.starrailexpress.binding_tool.zipline_too_far": "兩根滑索柱相距太遠（上限 %s 格）",
   "message.item.starrailexpress.binding_tool.boat_route_started": "已設為航線起點，接著右鍵其它航線方塊串出航線",
   "message.item.starrailexpress.binding_tool.boat_route_point_added": "已新增航點 #%s",
-  "message.item.starrailexpress.binding_tool.boat_route_finished": "航線綁定完成，共 %s 個航點",
+  "message.item.starrailexpress.binding_tool.boat_route_finished": "航線綁定完成，共 %s 個航點（記得執行 /tmm:game scan 儲存航線快取）",
   "message.item.starrailexpress.binding_tool.boat_route_need_start": "請先蹲下右鍵一個航線方塊作為起點",
   "message.item.starrailexpress.binding_tool.boat_route_duplicate": "這個方塊已經是上一個航點",
   "message.item.starrailexpress.binding_tool.boat_route_anchor_missing": "找不到航線起點方塊（可能已被破壞），綁定已重置",

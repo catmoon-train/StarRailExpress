@@ -1,6 +1,3 @@
 {
-  "parent": "minecraft:block/cube_all",
-  "textures": {
-    "all": "minecraft:block/mud_bricks"
-  }
+  "parent": "starrailexpress:block/jiangnan_tea_stove"
 }

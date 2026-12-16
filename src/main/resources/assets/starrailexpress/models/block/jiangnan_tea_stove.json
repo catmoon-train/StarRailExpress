@@ -1,5 +1,22 @@
 {
+  "parent": "minecraft:block/block",
+  "credit": "StarRail Express",
   "textures": {
-    "particle": "minecraft:block/mud_bricks"
-  }
+    "particle": "starrailexpress:block/jiangnan_tea_stove_clay",
+    "clay": "starrailexpress:block/jiangnan_tea_stove_clay",
+    "ember": "starrailexpress:block/jiangnan_tea_stove_ember",
+    "kettle": "starrailexpress:block/jiangnan_tea_stove_kettle"
+  },
+  "elements": [
+    {"from": [4, 0, 4], "to": [12, 6, 12], "faces": {"down": {"texture": "#clay"}, "up": {"texture": "#clay"}, "north": {"texture": "#clay"}, "south": {"texture": "#clay"}, "west": {"texture": "#clay"}, "east": {"texture": "#clay"}}},
+    {"from": [3.2, 6, 3.2], "to": [12.8, 7.2, 12.8], "faces": {"down": {"texture": "#clay"}, "up": {"texture": "#clay"}, "north": {"texture": "#clay"}, "south": {"texture": "#clay"}, "west": {"texture": "#clay"}, "east": {"texture": "#clay"}}},
+    {"from": [5.5, 1, 2.6], "to": [10.5, 4, 4.4], "faces": {"down": {"texture": "#clay"}, "up": {"texture": "#clay"}, "north": {"texture": "#ember"}, "south": {"texture": "#clay"}, "west": {"texture": "#ember"}, "east": {"texture": "#ember"}}},
+    {"from": [6, 7.2, 6], "to": [10, 10.2, 10], "faces": {"down": {"texture": "#kettle"}, "up": {"texture": "#kettle"}, "north": {"texture": "#kettle"}, "south": {"texture": "#kettle"}, "west": {"texture": "#kettle"}, "east": {"texture": "#kettle"}}},
+    {"from": [6.6, 10.2, 6.6], "to": [9.4, 10.8, 9.4], "faces": {"down": {"texture": "#kettle"}, "up": {"texture": "#kettle"}, "north": {"texture": "#kettle"}, "south": {"texture": "#kettle"}, "west": {"texture": "#kettle"}, "east": {"texture": "#kettle"}}},
+    {"from": [7.6, 10.8, 7.6], "to": [8.4, 11.3, 8.4], "faces": {"down": {"texture": "#kettle"}, "up": {"texture": "#kettle"}, "north": {"texture": "#kettle"}, "south": {"texture": "#kettle"}, "west": {"texture": "#kettle"}, "east": {"texture": "#kettle"}}},
+    {"from": [5.9, 10.2, 7.4], "to": [6.5, 11.9, 8.6], "faces": {"down": {"texture": "#kettle"}, "up": {"texture": "#kettle"}, "north": {"texture": "#kettle"}, "south": {"texture": "#kettle"}, "west": {"texture": "#kettle"}, "east": {"texture": "#kettle"}}},
+    {"from": [9.5, 10.2, 7.4], "to": [10.1, 11.9, 8.6], "faces": {"down": {"texture": "#kettle"}, "up": {"texture": "#kettle"}, "north": {"texture": "#kettle"}, "south": {"texture": "#kettle"}, "west": {"texture": "#kettle"}, "east": {"texture": "#kettle"}}},
+    {"from": [5.9, 11.9, 7.4], "to": [10.1, 12.6, 8.6], "faces": {"down": {"texture": "#kettle"}, "up": {"texture": "#kettle"}, "north": {"texture": "#kettle"}, "south": {"texture": "#kettle"}, "west": {"texture": "#kettle"}, "east": {"texture": "#kettle"}}},
+    {"from": [10, 8.2, 7.4], "to": [11.4, 8.9, 8.6], "faces": {"down": {"texture": "#kettle"}, "up": {"texture": "#kettle"}, "north": {"texture": "#kettle"}, "south": {"texture": "#kettle"}, "west": {"texture": "#kettle"}, "east": {"texture": "#kettle"}}}
+  ]
 }

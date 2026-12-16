@@ -48,11 +48,11 @@ import java.awt.Color;
 public class JiangnanFolkTaskBlock extends BaseEntityBlock
         implements TaskInstinctShowableInterface, AutoResetBlockInterface, LightBlockInterface {
     public enum TaskKind implements StringRepresentable {
-        TEA_STOVE("tea_stove", SREPlayerTaskComponent.Task.BREW_TEA, 31, new Color(110, 198, 168), SoundEvents.CAMPFIRE_CRACKLE),
-        DYE_RACK("dye_rack", SREPlayerTaskComponent.Task.DYE_CLOTH, 32, new Color(96, 162, 224), SoundEvents.WOOL_PLACE),
-        CALLIGRAPHY_DESK("calligraphy_desk", SREPlayerTaskComponent.Task.WRITE_SCROLL, 33, new Color(235, 210, 148), SoundEvents.BOOK_PAGE_TURN),
-        WELL_WINCH("well_winch", SREPlayerTaskComponent.Task.DRAW_WELL_WATER, 34, new Color(104, 212, 220), SoundEvents.BUCKET_FILL),
-        OPERA_GONG("opera_gong", SREPlayerTaskComponent.Task.STRIKE_GONG, 35, new Color(236, 178, 86), SoundEvents.ANVIL_LAND);
+        TEA_STOVE("tea_stove", SREPlayerTaskComponent.Task.BREW_TEA, 31, new Color(0, 240, 112), SoundEvents.CAMPFIRE_CRACKLE),
+        DYE_RACK("dye_rack", SREPlayerTaskComponent.Task.DYE_CLOTH, 32, new Color(240, 64, 160), SoundEvents.WOOL_PLACE),
+        CALLIGRAPHY_DESK("calligraphy_desk", SREPlayerTaskComponent.Task.WRITE_SCROLL, 33, new Color(96, 240, 16), SoundEvents.BOOK_PAGE_TURN),
+        WELL_WINCH("well_winch", SREPlayerTaskComponent.Task.DRAW_WELL_WATER, 34, new Color(20, 190, 150), SoundEvents.BUCKET_FILL),
+        OPERA_GONG("opera_gong", SREPlayerTaskComponent.Task.STRIKE_GONG, 35, new Color(190, 220, 255), SoundEvents.ANVIL_LAND);
 
         public static final Codec<TaskKind> CODEC = StringRepresentable.fromEnum(TaskKind::values);
         private final String id;

@@ -406,6 +406,22 @@ public class TaskBlockOverlayRenderer {
                     case HARVEST_CROP:
                         shouldDisplay[22] = true; // 草垫 — 棕黄色
                         break;
+
+                    case BREW_TEA:
+                        shouldDisplay[31] = true; // 茶灶（煮茶）
+                        break;
+                    case DYE_CLOTH:
+                        shouldDisplay[32] = true; // 晾布架（染布）
+                        break;
+                    case WRITE_SCROLL:
+                        shouldDisplay[33] = true; // 画案（写卷轴）
+                        break;
+                    case DRAW_WELL_WATER:
+                        shouldDisplay[34] = true; // 井辘轳（打井水）
+                        break;
+                    case STRIKE_GONG:
+                        shouldDisplay[35] = true; // 铜锣架（敲锣）
+                        break;
                     default:
                         break;
 
@@ -450,6 +466,11 @@ public class TaskBlockOverlayRenderer {
                     case 20 -> shouldDisplay[type] ? new Color(255, 255, 180) : null;
                     case 21 -> shouldDisplay[type] ? new Color(173, 255, 47) : null;
                     case 22 -> shouldDisplay[type] ? new Color(218, 165, 32) : null;
+                    case 31 -> shouldDisplay[type] ? new Color(0, 240, 112) : null;
+                    case 32 -> shouldDisplay[type] ? new Color(240, 64, 160) : null;
+                    case 33 -> shouldDisplay[type] ? new Color(96, 240, 16) : null;
+                    case 34 -> shouldDisplay[type] ? new Color(20, 190, 150) : null;
+                    case 35 -> shouldDisplay[type] ? new Color(190, 220, 255) : null;
                     case 24 -> isBellMeetingEnabled(renderContext) ? new Color(255, 215, 0) : null;
                     default -> TaskInstinctManager.isTaskInstinctTypeShowable(type)
                             && state.getBlock() instanceof TaskInstinctShowableInterface task
