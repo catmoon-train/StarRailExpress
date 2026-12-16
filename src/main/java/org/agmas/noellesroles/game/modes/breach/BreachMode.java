@@ -38,6 +38,19 @@ public final class BreachMode extends GameMode {
         return running == null ? null : running.match();
     }
     public static boolean inMatch(ServerPlayer p) { return active(p.serverLevel()) != null && !p.isSpectator(); }
+    public static void selected(ServerPlayer player) {
+        Match match = active(player.serverLevel());
+        if (match != null) match.selected(player);
+    }
+
+    public static float movementFactor(net.minecraft.world.entity.player.Player player) {
+        if (!controlsMovement(player)) return 1f;
+        var hand = player.getMainHandItem();
+        if (hand.is(BreachItems.BLADE)) return .9f;
+        if (hand.getItem() instanceof org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem gun)
+            return Arsenal.moveFactor(gun.spec());
+        return .8f;
+    }
 
     /** 两端共用移速和体力判定，不写入永久属性或药水效果。 */
     public static boolean controlsMovement(net.minecraft.world.entity.player.Player player) {

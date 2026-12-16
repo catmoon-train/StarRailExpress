@@ -31,6 +31,7 @@ final class Operator {
     double nextShot, speed;
     Vec3 lastPos;
     Arsenal held;
+    final EquipDelay draw = new EquipDelay();
     boolean online = true;
 
     Operator(ServerPlayer player, int index) {
@@ -72,6 +73,7 @@ final class Operator {
         player.getInventory().setItem(2, new ItemStack(BreachItems.BLADE));
         equip(player, guns[1]);
         if (guns[0] != null) equip(player, guns[0]);
+        draw.reset(player.getMainHandItem());
     }
     static ItemStack gearStack(Arsenal gun) {
         var stack = new ItemStack(BiohazardItems.itemForGun(gun.model()));
@@ -140,6 +142,11 @@ final class Operator {
         }
         if (gear(p.containerMenu.getCarried())) p.containerMenu.setCarried(ItemStack.EMPTY);
         updateHeld(p);
+    }
+    void checkHand(ServerPlayer p, int clock) {
+        if (!draw.observe(p.getMainHandItem(), clock)) return;
+        updateHeld(p);
+        strikeAt = reload = chain = aim = 0;
     }
     private void updateHeld(ServerPlayer p) {
         Arsenal selected = selected(p);

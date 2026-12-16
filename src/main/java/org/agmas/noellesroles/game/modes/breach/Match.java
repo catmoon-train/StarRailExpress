@@ -35,6 +35,7 @@ final class Match {
     private record Aim(int token, int expires, Vec3 origin) {}
     private final Map<UUID, Aim> smokeAims = new HashMap<>();
     private int nextToken;
+    private final Map<UUID, Integer> lastPing = new HashMap<>();
     private Phase phase;
     private int round, attack, time, clock, checkpoint, winner, pickupAfter;
     private Operator carrier, defuser;
@@ -181,6 +182,7 @@ final class Match {
     }
 
     private void begin() {
+        lastPing.clear();
         round++;
         attack = rules.attack(round);
         gear.clear();
@@ -392,6 +394,47 @@ final class Match {
         }
     }
 
+    private void ping(ServerPlayer p, Operator o, int value) {
+        UUID id = p.getUUID();
+        var data = new CompoundTag();
+        data.putUUID("owner", id);
+        if (value == TacticalPing.CLEAR) {
+            Integer last = lastPing.get(id);
+            if (last == null || last < 0 || clock-last >= TacticalPing.LIFE) return;
+            lastPing.put(id, ~last);
+        } else {
+            TacticalPing type = TacticalPing.type(value);
+            if (type == null) return;
+            Integer last = lastPing.get(id);
+            if (last != null && clock-(last < 0 ? ~last : last) < TacticalPing.INTERVAL) return;
+            Vec3 pos;
+            if (value < 0) {
+                Vec3 from = p.getEyePosition(), far = from.add(p.getLookAngle().scale(128));
+                var hit = level.clip(new ClipContext(from, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+                pos = hit.getType() == HitResult.Type.MISS ? p.position() : hit.getLocation().lerp(from,.001);
+                if (!map.contains(pos)) pos = p.position();
+            } else {
+                int[] rect = radar.getIntArray("rects");
+                pos = new Vec3(rect[1]+TacticalPing.x(value)+.5, p.getY(), rect[2]+TacticalPing.z(value)+.5);
+            }
+            if (!map.contains(pos)) return;
+            lastPing.put(id, clock);
+            data.putInt("type", type.ordinal());
+            data.putString("name", p.getScoreboardName());
+            data.putDouble("x", pos.x);
+            data.putDouble("y", pos.y);
+            data.putDouble("z", pos.z);
+        }
+        each((member, ally) -> {
+            if (ally.team == o.team) BreachNet.send(member, "ping", data);
+        });
+    }
+
+    void selected(ServerPlayer p) {
+        var o = roster.get(p.getUUID());
+        if (o != null && o.online && o.hp > 0 && !p.isSpectator()) o.checkHand(p, clock);
+    }
+
     void handle(ServerPlayer p, Input input) {
         if (input.action() == Action.CHANNEL) {
             if (roster.containsKey(p.getUUID()) && input.value() == 1) allChat.add(p.getUUID());
@@ -414,6 +457,15 @@ final class Match {
             draftUpdate();
             return;
         }
+        if (input.action() == Action.PING) {
+            if (p.isAlive()) ping(p, o, value);
+            return;
+        }
+        o.checkHand(p, clock);
+        if (o.draw.remaining(clock) > 0 && switch (input.action()) {
+            case SWING, FIRE, RELOAD, AIM -> true;
+            default -> false;
+        }) return;
         if (input.action() == Action.SWAP) {
             if (o.progress == 0 && o.strikeAt == 0 && gear.swap(p, o, value))
                 BreachNet.send(p, "purchase", new CompoundTag());
@@ -636,6 +688,7 @@ final class Match {
             if (aim != null && (clock >= aim.expires || o.silenced > 0 || p.position().distanceToSqr(aim.origin) > 2.25))
                 stopAiming(p);
             gear.tick(p, o);
+            o.checkHand(p, clock);
             if (o.field != null) Abilities.tick(p, o, roster, smoke);
             if (phase == BUY || phase == LIVE || phase == ARMED) objective(p, o);
         });
@@ -764,6 +817,7 @@ final class Match {
             if (phase == BUY) tag.putIntArray("skillPaid", o.skills.refundable());
             tag.putInt("smokeRefill", o.skills.refillTicks());
             tag.putInt("reload", o.reload);
+            tag.putInt("draw", o.draw.remaining(clock));
             tag.putBoolean("moving", o.speed > .033 || !p.onGround());
             tag.putInt("bloom", o.held == null ? 0 : o.held.recoveredChain(o.chain, clock-o.lastShot));
             tag.putInt("gun", o.held == null ? -1 : o.held.ordinal());

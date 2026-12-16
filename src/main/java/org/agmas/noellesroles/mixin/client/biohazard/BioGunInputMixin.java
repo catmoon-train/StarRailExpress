@@ -130,7 +130,8 @@ public class BioGunInputMixin {
         if (!(p.getMainHandItem().getItem() instanceof BioGunItem gunItem)) {
             return;
         }
-        if (BioGunClientAnimState.adsPressConsumed()) {
+        if (org.agmas.noellesroles.game.modes.breach.client.BreachClient.drawing(p)
+                || BioGunClientAnimState.adsPressConsumed()) {
             ci.cancel();
             return;
         }

@@ -65,7 +65,7 @@ final class BreachHud {
     private static String tr(String key) { return Component.translatable("breach." + key).getString(); }
     static void draw(GuiGraphics g) {
         var mc = Minecraft.getInstance();
-        if (mc.player == null || mc.options.hideGui || mc.screen instanceof BuyScreen) return;
+        if (mc.player == null || mc.options.hideGui || mc.screen instanceof BuyScreen || mc.screen instanceof TacticalMapScreen) return;
         if (phase() == Phase.DRAFT) return;
         int w = g.guiWidth(), h = g.guiHeight(), x = w/2, y = h/2;
         var f = mc.font;
@@ -119,7 +119,7 @@ final class BreachHud {
             g.fill(x-73,40,x+73,59,DARK);
             g.drawCenteredString(f, tr(won ? "win" : "loss")+"  /  "+tr(state.getString("result")),x,46,won ? MINT : RED);
         }
-        drawMap(g,mapSize);
+        drawMap(g,mapSize,false);
         int row = phase()==Phase.END ? 62 : 39;
         for (var e : feed) {
             String line = f.plainSubstrByWidth(e.label, w/3);
@@ -211,6 +211,13 @@ final class BreachHud {
             g.fill(right-102,-11,right-102+bar,-9,reload>0?GOLD:col);
             if (reload>0) label(g,tr("reload")+"  "+((reload+19)/20)+"s",right-54,-34,.8f,GOLD);
         } else if (state.getInt("slot")==2) label(g,weapon(-1),right-54,-19,1,MINT);
+        int draw = state.getInt("draw");
+        if (draw>0 && (gun>=0 || state.getInt("slot")==2)) {
+            int duration = org.agmas.noellesroles.game.modes.breach.EquipDelay.TICKS;
+            g.fill(right-102,-6,right-6,-3,0xff35495a);
+            g.fill(right-102,-6,right-6-96*draw/duration,-3,GOLD);
+            label(g,"0."+((draw+1)/2)+"s",right-54,-34,.8f,GOLD);
+        }
         int[] charges=state.getIntArray("charges");
         int silence=state.getInt("silenced"), refill=state.getInt("smokeRefill");
         for (int i=0;i<charges.length;i++) {
@@ -279,12 +286,13 @@ final class BreachHud {
         pose.popPose();
     }
 
-    private static void drawMap(GuiGraphics g, int size) {
+    static void drawMap(GuiGraphics g, int size, boolean expanded) {
         if (radar.length < 5) return;
         double scale = (double)size / Math.max(1, Math.max(radar[3]-radar[1]+1, radar[4]-radar[2]+1));
         int left = radar[1], top = radar[2];
-        g.fill(4,4,size+8,size+8,0x9b08121e);
-        g.renderOutline(4,4,size+4,size+4,0x9c83bfce);
+        int width=(int)Math.ceil((radar[3]-left+1)*scale), height=(int)Math.ceil((radar[4]-top+1)*scale);
+        g.fill(4,4,width+8,height+8,0x9b08121e);
+        g.renderOutline(4,4,width+4,height+4,0x9c83bfce);
         int[] colors = {0xd50a1622, 0xff465e70, 0xff896735, 0xff896735, 0xff5b384a, 0xff245962, 0xff9aeaff};
         for (int i=0; i+4<radar.length; i+=5) {
             int type = radar[i];
@@ -311,7 +319,10 @@ final class BreachHud {
             if (where.isEmpty() && local.getBlockX() >= lanes[i+1] && local.getBlockX() <= lanes[i+3]
                     && local.getBlockZ() >= lanes[i+2] && local.getBlockZ() <= lanes[i+4]) where = name;
         }
-        if (!where.isEmpty()) g.drawCenteredString(Minecraft.getInstance().font,where,6+size/2,size+9,-1);
+        if (!expanded) {
+            String mapKey = MAP.getTranslatedKeyMessage().getString().toUpperCase(java.util.Locale.ROOT);
+            g.drawCenteredString(Minecraft.getInstance().font,"["+mapKey+"]  "+where,6+size/2,size+9,-1);
+        }
         int[] dots = state.getIntArray("dots");
         for (int i=0; i+2<dots.length; i+=3) {
             int x=6+(int)((dots[i]-left)*scale), z=6+(int)((dots[i+1]-top)*scale);
@@ -325,6 +336,7 @@ final class BreachHud {
             g.renderOutline(x-3,z-3,7,7,ticks%12<6?GOLD:RED);
         }
         if (SmokeAim.active()) SmokeAim.radar(g,left,top,scale);
+        TeamPings.radar(g,left,top,scale,expanded);
         if (state.getInt("hp")<=0) return;
         var p = local;
         int x=6+(int)((p.getX()-left)*scale), z=6+(int)((p.getZ()-top)*scale);

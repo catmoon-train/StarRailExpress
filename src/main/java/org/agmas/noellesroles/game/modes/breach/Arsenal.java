@@ -25,7 +25,17 @@ public enum Arsenal {
     TIDE(Kind.HEAVY, 1600,50,13,true,1, band(0,75,30,25), band(30,70,28,23)),
     TITAN(Kind.HEAVY, 3200,100,12,true,1, band(0,95,38,32), band(30,77,31,26));
 
-    public enum Kind { SIDE, SMG, SHOT, RIFLE, SCOPE, HEAVY }
+    public enum Kind {
+        SIDE(.85f), SMG(.83f), SHOT(.78f), RIFLE(.8f), SCOPE(.76f), HEAVY(.73f);
+        public final float movement;
+        Kind(float movement) { this.movement = movement; }
+    }
+
+    private static final java.util.EnumMap<BiohazardGunSpec, Kind> KINDS = new java.util.EnumMap<>(BiohazardGunSpec.class);
+    static {
+        for (var gun : values()) KINDS.put(gun.model(), gun.kind);
+    }
+    public static float moveFactor(BiohazardGunSpec spec) { return KINDS.getOrDefault(spec, Kind.RIFLE).movement; }
     public enum Bone { HEAD, CHEST, LEFT_ARM, RIGHT_ARM, LEFT_LEG, RIGHT_LEG }
     public record Band(int from, int head, int body, int leg) {
         public int damage(Bone bone) {

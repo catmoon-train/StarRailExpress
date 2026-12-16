@@ -12,6 +12,6 @@ abstract class BreachMovementMixin {
     @WrapMethod(method = "getSpeed")
     private float breach$movement(Operation<Float> original) {
         float speed = original.call();
-        return BreachMode.controlsMovement((Player)(Object)this) ? speed * .8f : speed;
+        return speed * BreachMode.movementFactor((Player)(Object)this);
     }
 }
