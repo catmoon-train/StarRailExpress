@@ -385,6 +385,21 @@ public class RoleIntroduceScreen extends Screen {
         Minecraft.getInstance().setScreen(screen);
     }
 
+    /**
+     * 打开职业介绍的「地图模式」类别并停在指定的游戏模式上，返回时回到 {@code parent}。
+     * <p>
+     * 「开始模式」页面里每个模式后面的「?」按钮走这里。
+     */
+    public static void openOn(GameModeIntroEntry entry, Screen parent) {
+        if (entry == null)
+            return;
+        RoleIntroduceScreen screen = new RoleIntroduceScreen(parent);
+        screen.selectedRole = entry;
+        screen.currentMode = IntroductionGameMode.ALL;
+        screen.selectedCategoryIndex = MAP_MODE_CATEGORY_INDEX;
+        Minecraft.getInstance().setScreen(screen);
+    }
+
     private static int categoryFor(SRERole role) {
         for (int i = 1; i < CATEGORIES.size(); i++) {
             if (CATEGORIES.get(i).filter.test(role)) {

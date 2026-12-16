@@ -11,6 +11,15 @@
   "gamemode_intro.detail.map": "Map requirement: %s",
   "gamemode_intro.detail.running": "This is the mode running this round",
 
+  "gamemode_intro.start.title": "Start Mode",
+  "gamemode_intro.start.subtitle": "Click a mode to start the round · Click \"?\" for its introduction",
+  "gamemode_intro.start.hint": "Scroll wheel · ESC to close",
+  "gamemode_intro.start.help_tip": "Open this mode's introduction",
+  "gamemode_intro.start.map": "Current map: %s",
+  "gamemode_intro.start.map.none": "No map selected",
+  "gamemode_intro.start.no_map": "No map selected: use /tmm:switchmap to pick a map before starting a round.",
+  "gamemode_intro.start.builtin_map": "Built-in map",
+
   "gamemode_intro.loose_ends.name": "Loose End mode",
   "gamemode_intro.loose_ends.desc": "There are no civilians, sheriffs or killers here, everyone is a loose end.\nEveryone starts with a handgun and there are no tasks or teammates.\nTake down everybody else and be the last one standing to win.",
 

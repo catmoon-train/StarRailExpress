@@ -11,6 +11,15 @@
   "gamemode_intro.detail.map": "地圖要求：%s",
   "gamemode_intro.detail.running": "這是本局正在進行的模式",
 
+  "gamemode_intro.start.title": "開始模式",
+  "gamemode_intro.start.subtitle": "點擊模式即可開始對局 · 點擊「?」查看該模式介紹",
+  "gamemode_intro.start.hint": "滾輪滾動 · ESC 關閉",
+  "gamemode_intro.start.help_tip": "查看該模式的介紹",
+  "gamemode_intro.start.map": "當前地圖：%s",
+  "gamemode_intro.start.map.none": "尚未選擇地圖",
+  "gamemode_intro.start.no_map": "尚未選擇地圖：請先用 /tmm:switchmap 選擇地圖，再回來開始對局。",
+  "gamemode_intro.start.builtin_map": "自帶地圖",
+
   "gamemode_intro.loose_ends.name": "亡命徒模式",
   "gamemode_intro.loose_ends.desc": "場上沒有平民、警長與殺手之分，所有人都是亡命徒。\n每人開局拿到一把手槍，沒有任務也沒有隊友。\n把其他所有人放倒，獨自活到最後的玩家獲勝。",
 

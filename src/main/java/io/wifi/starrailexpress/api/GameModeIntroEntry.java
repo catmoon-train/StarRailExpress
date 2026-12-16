@@ -143,6 +143,16 @@ public record GameModeIntroEntry(GameMode mode) {
         return mode.minPlayerCount;
     }
 
+    /**
+     * 该模式是否自带程序生成的地图。
+     * <p>
+     * 这类模式开局会重建自己的场景（如诡门酒店、轮椅大战、棱界爆破），因此不需要玩家事先用
+     * {@code /tmm:switchmap} 选好地图就能直接开始；其它模式仍然必须先选地图。
+     */
+    public boolean usesProceduralMap() {
+        return mode.usesProceduralMap();
+    }
+
     private String key(String suffix) {
         return NAMESPACE + "." + path() + "." + suffix;
     }

@@ -68,6 +68,11 @@ public class SREClientCommand {
             }
             return 1;
           }));
+          dispatcher.register(ClientCommandManager.literal("sre:start_mode").executes(ctx -> {
+            ClientScheduler.schedule(() -> ctx.getSource().getClient()
+                .setScreen(new org.agmas.noellesroles.client.screen.GameModeStartScreen()), 1);
+            return 1;
+          }));
           dispatcher.register(ClientCommandManager.literal("sre:client")
               .then(
                   ClientCommandManager.literal("resource")
