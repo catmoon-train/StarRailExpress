@@ -235,10 +235,12 @@ public final class SkyboxRenderer {
             // 地图配置生效时即可预览，不依赖江南生成地图的 ID 或玩家药水。
             return camera.getFluidInCamera() == FogType.NONE ? type : null;
         }
-        if (type == SkyboxType.JIANGNAN_SHANSHUI) {
-            // 江南远山在等待开局时也绘制，水墨天空必须与它使用同一空间范围。
-            return camera.getFluidInCamera() == FogType.NONE
-                    && JiangnanRenderArea.activeAreas(mc.level, camera) != null ? type : null;
+        // 江南水墨丹青是通用天空盒，任何地图都能用；
+        // 但在江南水乡地图里，远山在等待开局时也绘制，水墨天空必须与它使用同一空间范围（并避开水中宿雾）。
+        // 不满足这个特例时，一律按通用天空盒处理，与其他类型一样在开局后生效。
+        if (type == SkyboxType.JIANGNAN_SHANSHUI
+                && JiangnanRenderArea.activeAreas(mc.level, camera) != null) {
+            return camera.getFluidInCamera() == FogType.NONE ? type : null;
         }
         return started && type != SkyboxType.NONE ? type : null;
     }

@@ -101,4 +101,27 @@ class SkyboxShaderPackCompatTest {
             assertTrue(source.contains("fbm"), "着色器必须支持程序化星云");
         }
     }
+
+    @Test
+    void jiangnanVisualsAreNotBoundToASpecificMap() throws Exception {
+        String area = Files.readString(JAVA.resolve(
+                "io/wifi/starrailexpress/jiangnan/client/JiangnanRenderArea.java"));
+        String skybox = Files.readString(JAVA.resolve(
+                "io/wifi/starrailexpress/skybox/SkyboxRenderer.java"));
+        assertFalse(area.contains("MAP_ID"), "江南视觉效果不能按地图 ID 拦截，只能按地图设置生效");
+        assertFalse(area.contains("mapName"), "江南视觉效果不能按地图 ID 拦截，只能按地图设置生效");
+        assertFalse(skybox.contains("MAP_ID"), "江南水墨天空盒必须是通用天空盒，不绑定任何地图 ID");
+    }
+
+    @Test
+    void inkSkyboxFallsBackToGenericRules() throws Exception {
+        String skybox = Files.readString(JAVA.resolve(
+                "io/wifi/starrailexpress/skybox/SkyboxRenderer.java"));
+        int inkBranch = skybox.indexOf("type == SkyboxType.JIANGNAN_SHANSHUI");
+        int genericReturn = skybox.indexOf("return started && type != SkyboxType.NONE ? type : null;");
+        assertTrue(inkBranch > 0 && genericReturn > 0, "水墨天空应保留江南特例并回落到通用判定");
+        assertTrue(inkBranch < genericReturn, "江南特例必须写在通用判定之前，否则永远走不到");
+        assertFalse(skybox.contains("JiangnanRenderArea.activeAreas(mc.level, camera) != null ? type : null"),
+                "水墨天空盒不能因为镜头不在江南可玩区域就整块不生效");
+    }
 }
