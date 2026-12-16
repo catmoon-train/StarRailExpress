@@ -166,9 +166,11 @@ public class MapVoteScreen extends Screen {
         routePosition = MapUiGraphics.approach(routePosition, focusIndex, dt, 13);
         var l = MapVoteLayout.of(width, height);
         super.render(g, mouseX, mouseY, partialTick);
+        var voting = votingComponent();
         VoteFlowFrame.renderProgress(g, font, l.board(),
                 isShowingResult() ? VoteFlowFrame.STEP_START : VoteFlowFrame.STEP_MAP, modeName(),
-                isShowingResult() ? -1 : remainingSeconds());
+                isShowingResult() ? -1 : remainingSeconds(),
+                voting == null || io.wifi.starrailexpress.content.vote.RolePoolVote.supportsMode(voting.getPresetGameMode()));
         renderDestination(g, l);
         float result = resultProgress();
         if (result < 1) {

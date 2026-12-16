@@ -239,6 +239,14 @@ public abstract class PlayerEntityMixin extends LivingEntity implements PlayerSt
                 }
             }
         }
+        // 物品与目标事件也能单独放行近战，必须在这些分支前拦住门模式杀手。
+        if (target instanceof Player && !self.isCreative() && !self.isSpectator()) {
+            SREGameWorldComponent game = SREGameWorldComponent.KEY.get(self.level());
+            if (game.isRunning() && game.getGameMode() instanceof io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode
+                    && io.wifi.starrailexpress.game.modes.doors.killer.DoorKillerRoles.isDoorKiller(game.getRole(self))) {
+                return;
+            }
+        }
         if ((self.isSpectator() || self.isCreative()) || this.getMainHandItem().is(TMMItems.KNIFE)
                 || this.getMainHandItem().getItem() instanceof SREItemProperties.LeftClickHurtable
                 || IsPlayerPunchable.EVENT.invoker().gotPunchable(target)

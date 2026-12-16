@@ -1307,6 +1307,12 @@ public class CustomRoleData {
 
     /** 数值边界收敛与空字段兜底。 */
     public void sanitize() {
+        // 只填写杀手标志时，默认的平民标志会让两个分配池都拒绝该职业。
+        if (canUseKiller && !Boolean.TRUE.equals(setVigilanteTeam) && !Boolean.TRUE.equals(setNeutrals)
+                && !Boolean.TRUE.equals(setNeutralForKiller) && !Boolean.TRUE.equals(neutralForInnocent)
+                && !Boolean.TRUE.equals(specialNeutral)) {
+            isInnocent = false;
+        }
         englishId = englishId == null ? "" : englishId.trim().toLowerCase(java.util.Locale.ROOT);
         sourcePack = sourcePack == null ? "" : sourcePack.trim();
         displayName = displayName == null ? "" : displayName;

@@ -172,7 +172,9 @@ public final class RoleJourneyScreen extends Screen {
         for (int i = 0; i < capacity && start + i < pools.size(); i++) {
             RolePool pool = pools.get(start + i);
             int n = pool.allRoles() ? TMMRoles.ROLES.size() : pool.rolePaths().size();
-            var label = Component.literal(n + "  ").withStyle(ChatFormatting.GOLD)
+            boolean excluded = state.excludedPools().contains(pool.id());
+            var label = Component.literal((excluded ? "✕ " : "") + n + "  ")
+                    .withStyle(excluded ? ChatFormatting.RED : ChatFormatting.GOLD)
                     .append(pool.displayName().copy().withStyle(ChatFormatting.WHITE));
             var tile = button(x + i % cols * stride, y + 24 + i / cols * 24, stride - 4, label, () -> {
                 poolPage = page;
@@ -209,6 +211,12 @@ public final class RoleJourneyScreen extends Screen {
     private void buildRoles(RolePool pool) {
         int top = y;
         if (pool != null) {
+            if (state.canEdit() && !RolePoolRegistry.BASE_POOL_ID.equals(pool.id())) {
+                boolean active = !state.excludedPools().contains(pool.id());
+                addRenderableWidget(SreSwitchButton.toggle(font, tr("votable"), active, null,
+                        value -> RoleJourneyClient.setVotable(pool.id(), value))
+                        .at(x + w - (editable(pool) ? 240 : 100), top, 100, 19));
+            }
             if (state.canEdit() && editable(pool)) {
                 button(x + w - 136, top, 57, tr("edit"), () -> edit(pool));
                 button(x + w - 75, top, 75, tr("reset"), () -> reset(pool)).setTooltipText(tr("reset_hint"));
@@ -358,7 +366,11 @@ public final class RoleJourneyScreen extends Screen {
     private void drawRoles(GuiGraphics g, int mx, int my) {
         if (poolId != null) {
             RolePool pool = RolePoolRegistry.byId(poolId);
-            if (pool != null) line(g, pool.displayName(), x, y + 6, w - (state.canEdit() && editable(pool) ? 142 : 0), SRETheme.GOLD);
+            if (pool != null) {
+                int controls = state.canEdit() && !RolePoolRegistry.BASE_POOL_ID.equals(pool.id())
+                        ? (editable(pool) ? 244 : 104) : 0;
+                line(g, pool.displayName(), x, y + 6, w - controls, SRETheme.GOLD);
+            }
         }
         g.drawString(font, tr("results", resultCount), x, bottom + 6, SRETheme.BODY, false);
         if (shown.isEmpty()) g.drawCenteredString(font, tr("empty"), width / 2, (gridY + bottom) / 2 - 4, SRETheme.MUTED);

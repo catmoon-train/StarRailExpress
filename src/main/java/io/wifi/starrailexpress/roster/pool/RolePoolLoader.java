@@ -186,13 +186,13 @@ public final class RolePoolLoader {
                 entry.order = config.order;
             }
             if (config.roles != null) {
-                entry.roles = cleanList(config.roles);
+                entry.roles = rolePaths(config.roles);
             }
             if (config.addRoles != null) {
-                entry.roles = addAll(entry.roles, config.addRoles);
+                entry.roles = addAll(entry.roles, rolePaths(config.addRoles));
             }
             if (config.removeRoles != null) {
-                entry.roles = removeAll(entry.roles, config.removeRoles);
+                entry.roles = removeAll(entry.roles, rolePaths(config.removeRoles));
             }
             if (config.modifiers != null) {
                 entry.modifiers = cleanList(config.modifiers);
@@ -232,6 +232,14 @@ public final class RolePoolLoader {
             array.add(value);
         }
         return array;
+    }
+
+    // 职业池和编辑器使用唯一的 path，数据包也可填写自定义职业的完整 ID。
+    private static List<String> rolePaths(List<String> values) {
+        String prefix = "customrole:";
+        return cleanList(values).stream()
+                .map(id -> id.startsWith(prefix) && id.length() > prefix.length() ? id.substring(prefix.length()) : id)
+                .distinct().toList();
     }
 
     private static List<String> cleanList(List<String> values) {

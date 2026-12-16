@@ -105,6 +105,11 @@ public final class BreachMap {
         return regions[attack ? ATTACK : DEFENSE].contains(p);
     }
 
+    /** 仅匹配完整的极光转运站蓝图，含命令生成的平移版本。 */
+    public boolean isBuiltinTerminal() {
+        return deployment != null;
+    }
+
     public boolean inDeployment(boolean attack, Vec3 p) {
         return deployment == null ? inBuy(attack, p) : deployment.contains(attack, p);
     }

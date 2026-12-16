@@ -35,6 +35,7 @@ public final class BiohazardRules {
     public static final int RESPAWN_TICKS = 10 * 20;
     public static final int MELEE_RESPAWN_TICKS = 180 * 20;
     public static final float COMMANDO_DAMAGE_SCALE = 1.10F;
+    public static final float COMMANDO_ALL_DAMAGE_SCALE = 1.10F;
     public static final int GHOST_SPRINT_TICKS = 3 * 20;
     public static final int INFECTION_COCOON_TICKS = 3 * 20;
     public static final double INFECTED_SPEED_BONUS = 0.15D;
@@ -68,14 +69,14 @@ public final class BiohazardRules {
     public static final int HUMAN_KNIFE_DAMAGE = 78;
     public static final int HUMAN_BLADED_KNIFE_DAMAGE = 130;
     public static final int COMMANDO_KNIFE_DAMAGE = 117;
-    public static final int HUNTER_BAT_DAMAGE = 120;
+    public static final int HUNTER_BAT_DAMAGE = 145;
     public static final int INFECTED_CLAW_VS_HUMAN = 22;
     public static final int INFECTED_CLAW_VS_HUNTER = 44;
     public static final int TERMINATOR_CLAW_VS_HUMAN = 38;
     public static final int TERMINATOR_CLAW_VS_HUNTER = 64;
 
     public static final int KNIFE_HUMAN_COOLDOWN_TICKS = 10;
-    public static final int BAT_HUNTER_COOLDOWN_TICKS = 10;
+    public static final int BAT_HUNTER_COOLDOWN_TICKS = 7;
     public static final int KNIFE_INFECTED_COOLDOWN_TICKS = 26;
     public static final int CROWBAR_INFECTED_COOLDOWN_TICKS = 200;
 

@@ -108,6 +108,9 @@ public final class BiohazardClientState {
     private static int growthXp;
     private static final BioHumanSkill[] HUMAN_SKILLS = BioHumanSkill.values();
     private static BioHumanSkill humanSkill;
+    private static BiohazardPayloads.HumanContact nearestHuman;
+
+    public static BiohazardPayloads.HumanContact nearestHuman() { return nearestHuman; }
     private static long transformationEnd;
 
     private static @Nullable BiohazardPayloads.BioDraftOfferS2CPayload currentOffer = null;
@@ -241,6 +244,7 @@ public final class BiohazardClientState {
         mother = pkt.mother();
         strainSeconds = active ? pkt.strainSeconds() : 0;
         growthXp = active ? pkt.growthXp() : 0;
+        nearestHuman = active ? pkt.nearestHuman() : null;
         int skill = pkt.humanSkillId();
         humanSkill = active && skill >= 0 && skill < HUMAN_SKILLS.length ? HUMAN_SKILLS[skill] : null;
         var world = Minecraft.getInstance().level;
@@ -477,6 +481,7 @@ public final class BiohazardClientState {
         strainSeconds = 0;
         growthXp = 0;
         humanSkill = null;
+        nearestHuman = null;
         transformationEnd = 0;
         currentOffer = null;
         zoneMarkers.clear();

@@ -12,6 +12,7 @@ import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem;
 import org.agmas.noellesroles.game.modes.biohazard.content.BiohazardItems;
+import org.agmas.noellesroles.game.modes.breach.BreachNet.Action;
 import org.agmas.noellesroles.game.modes.breach.BreachNet.Agent;
 
 final class Operator {
@@ -19,6 +20,7 @@ final class Operator {
     final int team, slot;
     final Arsenal[] guns = {null, Arsenal.SPARK};
     final int[] ammo = new int[2], reserve = new int[2], paid = new int[2];
+    private final GunTrade.Gear[] original = new GunTrade.Gear[2];
     Agent agent;
     boolean locked;
     int hp = BreachNet.MAX_HP;
@@ -29,6 +31,7 @@ final class Operator {
     double nextShot, speed;
     Vec3 lastPos;
     Arsenal held;
+    final EquipDelay draw = new EquipDelay();
     boolean online = true;
 
     Operator(ServerPlayer player, int index) {
@@ -60,7 +63,8 @@ final class Operator {
         hp = BreachNet.MAX_HP;
         field = null;
         fieldTicks = silenced = concealed = guard = 0;
-        paid[0] = paid[1] = kills = revealed = reload = chain = aim = useUntil = progress = 0;
+        for (int i = 0; i < guns.length; i++) clearPurchase(i);
+        kills = revealed = reload = chain = aim = useUntil = progress = 0;
         nextShot = speed = 0;
         lastShot = -100;
         lastPos = player.position();
@@ -69,6 +73,7 @@ final class Operator {
         player.getInventory().setItem(2, new ItemStack(BreachItems.BLADE));
         equip(player, guns[1]);
         if (guns[0] != null) equip(player, guns[0]);
+        draw.reset(player.getMainHandItem());
     }
     static ItemStack gearStack(Arsenal gun) {
         var stack = new ItemStack(BiohazardItems.itemForGun(gun.model()));
@@ -81,12 +86,17 @@ final class Operator {
         putGear(p, gun, gun.capacity, gun.capacity * 3);
         p.connection.send(new ClientboundSetCarriedItemPacket(i));
     }
+    // 捡取、地面换枪、丢弃和跨轮均切断购买凭证，哪怕拿回的是同款枪。
+    private void clearPurchase(int slot) {
+        original[slot] = null;
+        paid[slot] = 0;
+    }
     private void putGear(ServerPlayer p, Arsenal gun, int loaded, int spare) {
         int i = gun.slot();
         guns[i] = gun;
         ammo[i] = loaded;
         reserve[i] = spare;
-        paid[i] = 0; // 只有商店购买能重新赋予退款额度。
+        clearPurchase(i);
         p.getInventory().setItem(i, gearStack(gun));
         updateHeld(p);
     }
@@ -96,6 +106,13 @@ final class Operator {
         putGear(p, gun, loaded, spare);
         return true;
     }
+    void replaceGear(ServerPlayer p, Arsenal gun, int loaded, int spare) {
+        int slot = gun.slot();
+        p.getInventory().selected = slot;
+        reload = chain = aim = 0;
+        putGear(p, gun, loaded, spare);
+        p.connection.send(new ClientboundSetCarriedItemPacket(slot));
+    }
     void removeGear(ServerPlayer p, int i, boolean death) {
         if (i == 1 && !death) {
             equip(p, Arsenal.SPARK);
@@ -103,7 +120,8 @@ final class Operator {
         }
         // 同步和下回合生成都要求副槽非空；死亡时仅留逻辑占位。
         guns[i] = i == 1 ? Arsenal.SPARK : null;
-        ammo[i] = reserve[i] = paid[i] = 0;
+        ammo[i] = reserve[i] = 0;
+        clearPurchase(i);
         p.getInventory().setItem(i, ItemStack.EMPTY);
         updateHeld(p);
     }
@@ -125,30 +143,55 @@ final class Operator {
         if (gear(p.containerMenu.getCarried())) p.containerMenu.setCarried(ItemStack.EMPTY);
         updateHeld(p);
     }
+    void checkHand(ServerPlayer p, int clock) {
+        if (!draw.observe(p.getMainHandItem(), clock)) return;
+        updateHeld(p);
+        strikeAt = reload = chain = aim = 0;
+    }
     private void updateHeld(ServerPlayer p) {
         Arsenal selected = selected(p);
         if (held == selected) return;
         held = selected;
         reload = chain = aim = 0;
     }
-    boolean buy(ServerPlayer p, int id, boolean sell) {
+    /** Match 校验采购期及采购区；这里只接受对应商品类型的动作。 */
+    boolean trade(ServerPlayer p, Action action, int id) {
+        if (action == Action.BUY_SKILL || action == Action.SELL_SKILL) {
+            int before = cash;
+            cash = action == Action.BUY_SKILL ? skills.purchase(id, cash) : skills.refund(id, cash);
+            return cash != before;
+        }
         if (id == 20 || id == 21) {
+            if (action != Action.BUY && action != Action.SELL_ARMOR) return false;
+            boolean sell = action == Action.SELL_ARMOR;
             var trade = new ArmorTrade(oldArmor, armorPaid, armor, cash).exchange(id, sell);
             if (trade.paid() == armorPaid) return false;
             cash = trade.cash();
             armor = trade.points();
             armorPaid = trade.paid();
             return true;
-        } else if (!sell && id >= 0 && id < Arsenal.values().length) {
-            var gun = Arsenal.values()[id];
-            int i = gun.slot();
-            if (guns[i] == gun || cash + paid[i] < gun.price) return false;
-            cash += paid[i] - gun.price;
-            equip(p, gun);
-            paid[i] = gun.price;
-            return true;
         }
-        return false;
+        if (action != Action.BUY && action != Action.SELL_GUN) return false;
+        if (id < 0 || id >= Arsenal.values().length) return false;
+        Arsenal target = Arsenal.values()[id];
+        int i = target.slot();
+        var current = new GunTrade.Gear(guns[i], ammo[i], reserve[i]);
+        var before = new GunTrade(current, original[i], cash);
+        var after = before.exchange(target, action == Action.SELL_GUN);
+        if (before == after) return false;
+        var gear = after.current();
+        if (gear.gun() == null) {
+            removeGear(p, i, false);
+            if (p.getInventory().selected == i) {
+                p.getInventory().selected = 1;
+                p.connection.send(new ClientboundSetCarriedItemPacket(1));
+                updateHeld(p);
+            }
+        } else replaceGear(p, gear.gun(), gear.loaded(), gear.spare());
+        original[i] = after.original();
+        paid[i] = after.paid();
+        cash = after.cash();
+        return true;
     }
     Arsenal selected(ServerPlayer p) {
         int i = p.getInventory().selected;

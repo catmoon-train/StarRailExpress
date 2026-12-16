@@ -17,15 +17,22 @@ final class SmokeRenderer {
             "starrailexpress", "textures/entity/disguise/disguise_skin_white.png"));
     private static final int SEGMENTS = 24;
     private static final float[] COS = new float[SEGMENTS], SIN = new float[SEGMENTS];
+    private static final float[] WIDTH = new float[13], HEIGHT = new float[13];
     static {
         for (int i = 0; i < SEGMENTS; i++) {
             double angle = Math.PI * (i + .5) * 2 / SEGMENTS;
             COS[i] = (float)Math.cos(angle);
             SIN[i] = (float)Math.sin(angle);
         }
+        for (int i = 0; i <= 12; i++) {
+            double pitch = (i-6)*Math.PI/12;
+            WIDTH[i] = i == 0 || i == 12 ? 0 : (float)Math.cos(pitch);
+            HEIGHT[i] = (float)Math.sin(pitch);
+        }
     }
 
     static void render(WorldRenderContext ctx) {
+        SkillEffects.render(ctx, MATERIAL);
         if (!BreachClient.active() || !BreachClient.state.contains("smoke")) return;
         var pose = ctx.matrixStack();
         var out = ctx.consumers();
@@ -56,13 +63,18 @@ final class SmokeRenderer {
     }
 
     private static void vertex(VertexConsumer out, PoseStack.Pose pose, float half, float radius, int band, int k, int time) {
-        float pitch = band * (float)Math.PI / 12;
-        float r = Math.max(0, (float)Math.cos(pitch)) * radius;
-        float y = (float)Math.sin(pitch) * (half == 0 ? 3.8f : 3.3f);
+        boolean dome = half == 0;
+        float r = WIDTH[band+6]*radius;
+        float y = HEIGHT[band+6]*(dome ? SmokeFields.DOME_HEIGHT : SmokeFields.CURTAIN_HEIGHT);
         float x = Math.copySign(half, COS[k]) + COS[k]*r;
-        int value = 80 + band*5 + (int)(13*Math.sin(.1*time + band*1.4 + k*Math.PI/3));
-        int warning = time <= 40 ? 36 : 0;
-        out.addVertex(pose, x,y,SIN[k]*r).setColor(value+warning, value+(half == 0 ? -9 : 20), value+49, 255)
+        // 暮穹为旋转的紫色经线，潮幕为青色横向波带；末两秒亮起琥珀色倒计时条，不提前减小体积。
+        float phase = dome ? k*1.0472f + band*.6f + time*.075f : k*.26f + band*1.7f - time*.14f;
+        int value = 75 + band*4 + (int)(18*net.minecraft.util.Mth.sin(phase));
+        boolean stripe = time <= 40 && Math.abs(band) == (time-1)/8;
+        int red = stripe ? 236 : dome ? value+17 : value-14;
+        int green = stripe ? 151 : dome ? value-8 : value+38;
+        int blue = stripe ? 88 : value+66;
+        out.addVertex(pose, x,y,SIN[k]*r).setColor(red, green, blue, 255)
                 .setUv(.5f,.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT)
                 .setNormal(pose,0,1,0);
     }

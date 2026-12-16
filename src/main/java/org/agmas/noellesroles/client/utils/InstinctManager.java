@@ -20,6 +20,7 @@ import java.util.OptionalInt;
 
 import org.agmas.noellesroles.content.entity.PuppeteerBodyEntity;
 import org.agmas.noellesroles.content.entity.YouluAnchorEntity;
+import org.agmas.noellesroles.game.modes.biohazard.client.BiohazardClient;
 import org.agmas.noellesroles.game.modifier.NRModifiers;
 import io.wifi.starrailexpress.api.data.RoleData;
 import org.agmas.noellesroles.role_data.innocence.MagicianRoleData;
@@ -75,6 +76,10 @@ public class InstinctManager {
     public static OptionalInt getInstinctHighlight(Entity target) {
         Minecraft client = Minecraft.getInstance();
         if (client == null || client.player == null || SREClient.gameComponent == null) {
+            return OptionalInt.empty();
+        }
+        // 生化局的隐身优先于死亡惩罚的白框、旁观直觉和终局追踪。
+        if (target instanceof Player player && BiohazardClient.hiddenFromInstinct(player)) {
             return OptionalInt.empty();
         }
         boolean instinctEnabled = SREClient.isInstinctEnabled();

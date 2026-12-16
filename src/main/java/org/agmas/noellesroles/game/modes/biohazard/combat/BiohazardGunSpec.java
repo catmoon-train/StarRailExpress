@@ -201,6 +201,10 @@ public enum BiohazardGunSpec {
     public final int fireIntervalTicks;
     public final int reloadTicks;
     public final int shopPrice;
+    static int boostedDamage(int damage) {
+        return Math.round(damage * 1.20F);
+    }
+
     public final int bodyDamage;
     public final int headDamage;
     public final int pellets;
@@ -261,8 +265,9 @@ public enum BiohazardGunSpec {
         this.reloadTicks = reloadTicks;
         this.shopPrice = shopPrice;
         float damageScale = magSize == 0 ? 1.20F : 1.10F;
-        this.bodyDamage = Math.round(bodyDamage * damageScale);
-        this.headDamage = Math.round(headDamage * damageScale);
+        // 在原有整数面板值上提升 20%，衍生型号直接继承，不再次加成。
+        this.bodyDamage = boostedDamage(Math.round(bodyDamage * damageScale));
+        this.headDamage = boostedDamage(Math.round(headDamage * damageScale));
         this.pellets = pellets;
         this.range = range;
         this.spread = spread;

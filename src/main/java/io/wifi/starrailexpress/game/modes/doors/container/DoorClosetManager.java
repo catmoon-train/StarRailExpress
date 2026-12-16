@@ -10,7 +10,6 @@ import io.wifi.starrailexpress.game.modes.doors.DoorScalingProfile;
 import io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode;
 import io.wifi.starrailexpress.game.modes.doors.item.DoorItems;
 import io.wifi.starrailexpress.game.modes.doors.killer.DoorKillerRoles;
-import io.wifi.starrailexpress.game.modes.doors.killer.DoorKillerType;
 import io.wifi.starrailexpress.game.modes.doors.map.DoorMapManager;
 import io.wifi.starrailexpress.game.modes.doors.map.DoorRoomInstance;
 import io.wifi.starrailexpress.game.modes.doors.network.DoorStateS2CPayload;
@@ -148,8 +147,8 @@ public final class DoorClosetManager {
             if (isKiller) {
                 SREDoorGameMode doorMode = game.getGameMode() instanceof SREDoorGameMode dm ? dm : null;
                 if (doorMode != null
-                        && doorMode.getKillerDirector().getKillerType(player.getUUID()) == DoorKillerType.HIDE
-                        && doorMode.getKillerDirector().isInDirectorPhase(player.getUUID())) {
+                        && !mapManager.isInSafeMilestoneShop(player)
+                        && doorMode.getKillerDirector().canAmbush(player.getUUID(), level.getGameTime())) {
                     return enterHideKillerAmbush(level, player, room, wardrobeBase);
                 }
                 return InteractionResult.FAIL;

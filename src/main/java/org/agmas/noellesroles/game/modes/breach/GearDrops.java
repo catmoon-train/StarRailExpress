@@ -89,6 +89,48 @@ final class GearDrops {
         }
     }
 
+    private Drop target(ServerPlayer p) {
+        if (drops.isEmpty() || p.isSpectator() || !p.isAlive()) return null;
+        Vec3 eye = p.getEyePosition(), look = p.getLookAngle();
+        Drop best = null;
+        double nearest = 3.5;
+        for (var drop : drops) {
+            var item = drop.display();
+            if (item.isRemoved() || (p.getUUID().equals(drop.owner()) && level.getGameTime() < drop.ownerReady())) continue;
+            Vec3 delta = item.position().subtract(eye);
+            double along = look.dot(delta);
+            if (along <= 0 || along > nearest || delta.lengthSqr() - along*along > .35*.35) continue;
+            if (clip(p,eye,item.position()).getType() != HitResult.Type.MISS) continue;
+            nearest = along;
+            best = drop;
+        }
+        return best;
+    }
+
+    void hint(ServerPlayer p, net.minecraft.nbt.CompoundTag tag) {
+        Drop drop = target(p);
+        if (drop == null) return;
+        tag.putInt("swapId", drop.display().getId());
+        tag.putInt("swapGun", drop.gun().ordinal());
+    }
+
+    boolean swap(ServerPlayer p, Operator o, int displayId) {
+        Drop drop = target(p);
+        if (drop == null || drop.display().getId() != displayId) return false;
+        int slot = drop.gun().slot();
+        Arsenal old = o.guns[slot];
+        // 先生成旧装备，生成失败时双方都不变。新实体 ID 也让过期请求失效。
+        if (old != null && old != Arsenal.SPARK) {
+            var replacement = new GearDisplay(level, old, drop.display().position());
+            if (!level.addFreshEntity(replacement)) return false;
+            drops.add(new Drop(replacement, old, o.ammo[slot], o.reserve[slot], p.getUUID(), level.getGameTime()+20));
+        }
+        drops.remove(drop);
+        drop.display().discard();
+        o.replaceGear(p,drop.gun(),drop.loaded(),drop.spare());
+        return true;
+    }
+
     void clear() {
         for (Drop drop : drops) drop.display().discard();
         drops.clear();

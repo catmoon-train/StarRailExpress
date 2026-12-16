@@ -20,7 +20,8 @@ record BladeStrike(HitRig.Hit hit, int damage) {
         HitRig.Hit nearest = null;
         for (var player : level.players()) {
             var op = roster.get(player.getUUID());
-            if (op == null || !op.online || op.hp <= 0 || op.team == source.team || player.isSpectator()) continue;
+            if (op == null || !op.online || op.hp <= 0 || op.team == source.team
+                    || !player.isAlive() || player.isSpectator()) continue;
             var box = player.getBoundingBox().inflate(.09);
             var point = box.contains(eye) ? eye : box.clip(eye, end).orElse(null);
             if (point == null || !actor.hasLineOfSight(player)) continue;

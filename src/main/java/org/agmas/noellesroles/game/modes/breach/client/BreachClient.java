@@ -1,5 +1,7 @@
 package org.agmas.noellesroles.game.modes.breach.client;
 
+import io.wifi.starrailexpress.event.AllowOtherCameraType;
+import io.wifi.starrailexpress.event.client.ClientGameplayEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -16,6 +18,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import org.agmas.noellesroles.game.modes.biohazard.client.BioGunClientAnimState;
 import org.agmas.noellesroles.game.modes.breach.Arsenal;
+import org.agmas.noellesroles.game.modes.breach.BreachSprint;
 import org.agmas.noellesroles.game.modes.breach.BreachNet.*;
 
 import java.util.Locale;
@@ -30,10 +33,13 @@ public final class BreachClient {
     private static KeyMapping binding(String action, int code) {
         return new KeyMapping("key.breach."+action, code, "category.noellesroles.breach");
     }
+    static final KeyMapping MAP = binding("map", GLFW.GLFW_KEY_M);
+    static final KeyMapping PING = new KeyMapping("key.breach.ping", com.mojang.blaze3d.platform.InputConstants.Type.MOUSE,
+            GLFW.GLFW_MOUSE_BUTTON_MIDDLE, "category.noellesroles.breach");
     private static final KeyMapping[] KEYS = {
             binding("main", GLFW.GLFW_KEY_G), binding("first", GLFW.GLFW_KEY_C), binding("second", GLFW.GLFW_KEY_X),
             binding("shop", GLFW.GLFW_KEY_B), binding("drop", GLFW.GLFW_KEY_Y), binding("interact", GLFW.GLFW_KEY_4),
-            binding("reload", GLFW.GLFW_KEY_R), binding("inspect", GLFW.GLFW_KEY_V), binding("gear", GLFW.GLFW_KEY_Q)
+            binding("reload", GLFW.GLFW_KEY_R), binding("inspect", GLFW.GLFW_KEY_V), binding("gear", GLFW.GLFW_KEY_Q), MAP, PING
     };
     static boolean mainHeld() { return KEYS[0].isDown(); }
     private static int holdSlot = -1;
@@ -41,14 +47,32 @@ public final class BreachClient {
     static String key(int slot) { return KEYS[slot].getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT); }
     public static boolean blade(net.minecraft.client.player.LocalPlayer p, int action) {
         if (!active() || !p.getMainHandItem().is(org.agmas.noellesroles.game.modes.breach.BreachItems.BLADE)) return false;
-        if (action >= 0 && !using && !SmokeAim.active() && (phase() == Phase.LIVE || phase() == Phase.ARMED)) send(Action.SWING, action);
+        if (action >= 0 && !drawing(p) && !using && !SmokeAim.active() && (phase() == Phase.LIVE || phase() == Phase.ARMED)) send(Action.SWING, action);
         return true;
     }
     public static boolean active() { return state != null; }
+    public static boolean drawing(net.minecraft.client.player.LocalPlayer player) {
+        return active() && player != null && (player.getInventory().selected != state.getInt("slot") || state.getInt("draw") > 0);
+    }
+    public static boolean spectatorWithoutInstinct() {
+        var player = Minecraft.getInstance().player;
+        if (player == null || !player.isSpectator()) return false;
+        // 局外旁观者只收到棱芯数据，没有参赛者的状态包。
+        var game = io.wifi.starrailexpress.client.SREClient.gameComponent;
+        return active() || (game != null && game.isRunning()
+                && game.getGameMode() instanceof org.agmas.noellesroles.game.modes.breach.BreachMode);
+    }
     static Phase phase() { return Phase.values()[state.getInt("phase")]; }
     static void send(Action action, int value) { ClientPlayNetworking.send(new Input(action, value)); }
     public static void register() {
         BreachChat.register();
+        SkillEffects.register();
+        ClientGameplayEvents.ALLOW_AUXILIARY_HUD.register(p -> !active());
+        ClientGameplayEvents.ALLOW_CROSSHAIR_RENDER.register(p -> !active());
+        ClientGameplayEvents.INSTINCT_OVERRIDE.register(p -> spectatorWithoutInstinct()
+                ? io.wifi.starrailexpress.util.TrueFalseResult.FALSE : io.wifi.starrailexpress.util.TrueFalseResult.PASS);
+        AllowOtherCameraType.EVENT.register((original, p) -> active() && state.contains("watch")
+                ? AllowOtherCameraType.ReturnCameraType.FIRST_PERSON : AllowOtherCameraType.ReturnCameraType.NO_CHANGE);
         for (var mapping : KEYS) KeyBindingHelper.registerKeyBinding(mapping);
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(mc -> KeyMapping.resetMapping());
         BladeRenderer.register();
@@ -58,12 +82,14 @@ public final class BreachClient {
         HudRenderCallback.EVENT.register((g, delta) -> { if (active()) BreachHud.draw(g); });
         AgentRenderer.register();
         WorldRenderEvents.AFTER_ENTITIES.register(CoreRenderer::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(BreachAfterimage::render);
         WorldRenderEvents.AFTER_ENTITIES.register(SmokeRenderer::render);
         WorldRenderEvents.AFTER_ENTITIES.register(TeamSight::markers);
+        WorldRenderEvents.AFTER_ENTITIES.register(TeamPings::render);
     }
     private static void clear(Minecraft mc) {
         SmokeAim.exit();
-        if (mc.screen instanceof BuyScreen || mc.screen instanceof DraftScreen) mc.setScreen(null);
+        if (mc.screen instanceof BuyScreen || mc.screen instanceof DraftScreen || mc.screen instanceof TacticalMapScreen) mc.setScreen(null);
         if (active()) {
             BioGunClientAnimState.clear();
             state = null;
@@ -72,6 +98,8 @@ public final class BreachClient {
             KeyMapping.resetMapping();
         }
         BladeRenderer.clear();
+        BreachRecoil.clear();
+        if (mc.player != null) BreachSprint.of(mc.player).reset();
         CoreRenderer.observer = null;
         waitRelease = false;
         lineup = new CompoundTag();
@@ -80,6 +108,7 @@ public final class BreachClient {
         using = aiming = false;
         sent = -1;
         BreachHud.reset();
+        TeamPings.clear();
     }
     private static SoundEvent sound(String name) {
         return SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("breach", name));
@@ -95,7 +124,9 @@ public final class BreachClient {
             case "smoke_start" -> SmokeAim.enter(mc, data.getInt("token"));
             case "smoke_stop" -> SmokeAim.exit();
             case "observer_core" -> CoreRenderer.observer = data;
+            case "ping" -> TeamPings.receive(data);
             case "map" -> {
+                TeamPings.clear();
                 radar = data.getIntArray("rects");
                 lanes = data.getIntArray("lanes");
                 SmokeAim.heights = data.getIntArray("heights");
@@ -103,7 +134,10 @@ public final class BreachClient {
             case "lineup" -> lineup = data;
             case "state" -> {
                 boolean entering = !active();
+                if (entering || data.getInt("gun") != state.getInt("gun") || data.contains("watch")
+                        || data.getInt("hp") <= 0 || data.getInt("reload") > 0) BreachRecoil.clear();
                 state = data;
+                if (data.getInt("draw") > 0) BioGunClientAnimState.resetAds();
                 CoreRenderer.observer = null;
                 if (entering) {
                     KeyMapping.releaseAll();
@@ -111,8 +145,13 @@ public final class BreachClient {
                 }
                 if (mc.screen instanceof DraftScreen && phase() != Phase.DRAFT) mc.setScreen(null);
                 if (mc.screen instanceof BuyScreen && phase() != Phase.BUY) mc.setScreen(null);
+                if (mc.screen instanceof TacticalMapScreen && !canMap()) mc.setScreen(null);
+                if (phase() == Phase.END || phase() == Phase.DRAFT) TeamPings.clear();
             }
-            case "buy" -> { BladeRenderer.clear(); BreachHud.reset(); cue(mc, event); }
+            case "buy" -> {
+                if (mc.player != null) BreachSprint.of(mc.player).reset();
+                BladeRenderer.clear(); BreachRecoil.clear(); BreachHud.reset(); cue(mc, event);
+            }
             case "purchase", "refund", "dry" -> cue(mc, event);
             case "plant_work", "defuse_work", "swipe", "heavy_swipe" -> {
                 if (mc.player == null || mc.level == null) return;
@@ -128,8 +167,17 @@ public final class BreachClient {
                 var gun = Arsenal.values()[data.getInt("gun")];
                 boolean local = id.equals(mc.player.getUUID());
                 boolean firing = event.equals("shot");
-                if (firing) BioGunClientAnimState.onShot(id, gun.model(), local, data.getInt("chain"));
-                else BioGunClientAnimState.onReload(id, gun.model(), gun.reloadTicks());
+                if (firing) {
+                    // 复用枪模动作，不能再让生化逻辑二次修改玩家朝向。
+                    BioGunClientAnimState.onShot(id, gun.model(), false);
+                    if (local && !mc.player.isSpectator()) {
+                        BreachSprint.interrupt(mc.player);
+                        BreachRecoil.shot(gun, data.getInt("chain"));
+                    }
+                } else {
+                    BioGunClientAnimState.onReload(id, gun.model(), gun.reloadTicks());
+                    if (local) BreachRecoil.clear();
+                }
                 String name = firing ? gun.kind.name().toLowerCase(Locale.ROOT) : event;
                 if (local) {
                     if (firing) {
@@ -162,7 +210,8 @@ public final class BreachClient {
                 }
                 cue(mc, BreachHud.head ? "head" : "hit");
             }
-            case "hurt" -> BreachHud.hurt = 6;
+            case "hurt" -> BreachFeedback.hurt(data);
+            case "death" -> BreachHud.death(data);
             case "kill" -> {
                 boolean self = mc.player != null && mc.player.getUUID().equals(data.getUUID("actor"));
                 BreachHud.kill(data, self);
@@ -179,24 +228,41 @@ public final class BreachClient {
     }
     public static void fire(boolean pressed) {
         var mc = Minecraft.getInstance();
-        if (!active() || SmokeAim.active() || mc.player == null || mc.screen != null || sent == mc.player.tickCount || using
+        if (!active() || SmokeAim.active() || mc.player == null || drawing(mc.player) || mc.screen != null || sent == mc.player.tickCount || using
                 || (phase() != Phase.LIVE && phase() != Phase.ARMED) || state.getInt("reload") > 0) return;
         int id = state.getInt("gun");
         if (id < 0 || (!pressed && !Arsenal.values()[id].automatic)) return;
         sent = mc.player.tickCount;
+        // 只预测当前可发射的第一发；持续按键请求不延长恢复时间，后续由确认包刷新。
+        if (mc.player.isSprinting() && state.getInt("ammo") > 0 && !state.getBoolean("fireDelay")
+                && state.getInt("progress") == 0) BreachSprint.interrupt(mc.player);
         send(Action.FIRE, id);
     }
-    public static void reload() { if (active()) send(Action.RELOAD, 0); }
+    private static boolean canMap() {
+        return radar.length >= 5 && !SmokeAim.active() && (phase()==Phase.BUY || phase()==Phase.LIVE || phase()==Phase.ARMED);
+    }
+    public static void reload() { if (active() && !drawing(Minecraft.getInstance().player)) send(Action.RELOAD, 0); }
     private static void tick(Minecraft mc) {
         if (!active() || mc.player == null) return;
         BreachHud.tick();
+        TeamPings.tick();
+        // 远处队友可能晚于相机包进入追踪范围，等实体加载后再绑定。
+        if (state.contains("watch") && mc.player.isSpectator() && mc.level != null) {
+            var target = mc.level.getPlayerByUUID(state.getUUID("watch"));
+            if (target != null && mc.getCameraEntity() != target) mc.setCameraEntity(target);
+        }
         if (phase() == Phase.DRAFT && mc.screen == null) mc.setScreen(new DraftScreen());
         boolean shop = KEYS[3].consumeClick(), drop = KEYS[4].consumeClick();
         boolean skill = KEYS[0].consumeClick(), first = KEYS[1].consumeClick(), second = KEYS[2].consumeClick();
         boolean reload = KEYS[6].consumeClick(), inspect = KEYS[7].consumeClick();
         boolean gear = KEYS[8].consumeClick();
         while (KEYS[5].consumeClick()) { /* 交互只读长按 */ }
+        boolean openMap = MAP.consumeClick(), ping = PING.consumeClick();
+        if (openMap && mc.screen == null && mc.isWindowActive() && canMap()) mc.setScreen(new TacticalMapScreen());
         boolean ready = mc.screen == null && mc.isWindowActive() && !mc.player.isSpectator();
+        if (ready && ping && canMap()) send(Action.PING, mc.options.keyShift.isDown()
+                ? org.agmas.noellesroles.game.modes.breach.TacticalPing.QUICK_DANGER
+                : org.agmas.noellesroles.game.modes.breach.TacticalPing.QUICK);
         if (ready && phase() == Phase.BUY && shop) mc.setScreen(new BuyScreen());
         boolean live = ready && (phase() == Phase.LIVE || phase() == Phase.ARMED);
         if (SmokeAim.active()) {
@@ -206,7 +272,10 @@ public final class BreachClient {
         }
         if (live && (skill || first || second)) send(Action.SKILL, skill ? 0 : first ? 1 : 2);
         if (live || ready && phase() == Phase.BUY) {
-            if (drop && state.getBoolean("carrier")) send(Action.DROP, 0);
+            if (drop && !using) {
+                if (state.contains("swapId")) send(Action.SWAP, state.getInt("swapId"));
+                else if (state.getBoolean("carrier")) send(Action.DROP, 0);
+            }
             if (gear) send(Action.DROP_GEAR, 0);
         }
         if (live && reload) reload();
@@ -218,7 +287,7 @@ public final class BreachClient {
                 : phase() == Phase.ARMED && !state.getBoolean("attack") && state.getBoolean("near");
         boolean hold = live && eligible && pressed && !waitRelease;
         if (hold && !using) holdSlot = mc.player.getInventory().selected;
-        boolean ads = live && BioGunClientAnimState.isLocalAdsHeld();
+        boolean ads = live && !drawing(mc.player) && BioGunClientAnimState.isLocalAdsHeld();
         if (hold != using || (hold && mc.player.tickCount % 3 == 0)) send(Action.INTERACT, hold ? 1 : 0);
         if (ads != aiming || (ads && mc.player.tickCount % 4 == 0)) send(Action.AIM, ads ? 1 : 0);
         using = hold;

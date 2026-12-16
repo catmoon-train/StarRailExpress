@@ -68,6 +68,7 @@ public final class DoorKillerDirector {
         long cooldownUntilTick = 0L;
         long lastCoreBreakTick = -1000L;
         long subSkillCooldownUntil = 0L;
+        long attackReadyTick;
         boolean dead = false;
 
         int rushReboundLeft = 1;
@@ -140,6 +141,11 @@ public final class DoorKillerDirector {
     public boolean isInDirectorPhase(UUID uuid) {
         KillerSession s = sessions.get(uuid);
         return s != null && !s.dead && s.phase == Phase.DIRECTOR;
+    }
+
+    public boolean canAmbush(UUID uuid, long now) {
+        KillerSession s = sessions.get(uuid);
+        return isInDirectorPhase(uuid) && s.type == DoorKillerType.HIDE && now >= s.cooldownUntilTick;
     }
 
     public boolean isManifested(UUID uuid) {
@@ -327,7 +333,7 @@ public final class DoorKillerDirector {
      */
     public void triggerHideClosetAmbushManifest(ServerLevel level, SREDoorGameMode mode, DoorMapManager map, ServerPlayer hideKiller) {
         KillerSession s = sessions.get(hideKiller.getUUID());
-        if (s == null || s.dead) return;
+        if (!canAmbush(hideKiller.getUUID(), level.getGameTime()) || map.isInSafeMilestoneShop(hideKiller)) return;
         enterManifested(level, mode, map, hideKiller, s);
         hideKiller.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 80, 3, false, false, true));
     }
@@ -465,7 +471,7 @@ public final class DoorKillerDirector {
      */
     private boolean handleManifestedSubSkill(ServerLevel level, SREDoorGameMode mode, DoorMapManager map,
                                              ServerPlayer killer, KillerSession s, long now) {
-        if (now < s.subSkillCooldownUntil) {
+        if (now < s.subSkillCooldownUntil || now >= s.phaseEndTick || map.isInSafeMilestoneShop(killer)) {
             return false;
         }
         switch (s.type) {
@@ -522,9 +528,10 @@ public final class DoorKillerDirector {
                 return true;
             }
             case SCREECH -> {
-                s.subSkillCooldownUntil = now + 75L;
+                if (s.screechTargetId != null) return false;
                 ServerPlayer next = findNearestSurvivor(level, killer, 24.0, true, map);
                 if (next == null) return false;
+                s.subSkillCooldownUntil = now + 75L;
                 teleportBehindPlayer(level, killer, next, 2.1);
                 s.screechTargetId = next.getUUID();
                 s.screechCheckTick = now + 38L;
@@ -698,6 +705,8 @@ public final class DoorKillerDirector {
         long now = level.getGameTime();
         s.phase = Phase.MANIFESTED;
         s.phaseEndTick = now + s.type.manifestDurationTicks;
+        // 降临后留出反应时间，避免贴脸现身和破柜伤害立即叠加。
+        s.attackReadyTick = now + (s.type == DoorKillerType.HIDE ? 20L : 10L);
         s.subSkillCooldownUntil = now + 15L;
         s.rushReboundLeft = 1;
         s.screechTargetId = null;
@@ -784,7 +793,7 @@ public final class DoorKillerDirector {
                 avatarRig.destroyRig(level, s.uuid);
                 continue;
             }
-            if (s.phase == Phase.MANIFESTED && map.isInSafeMilestoneShop(killer)) {
+            if (s.phase != Phase.DIRECTOR && map.isInSafeMilestoneShop(killer)) {
                 retreatToDirector(level, killer, s, 120);
                 killer.displayClientMessage(Component.translatable("message.sre.door_mode.director.safe_room")
                         .withStyle(ChatFormatting.YELLOW), true);
@@ -831,8 +840,7 @@ public final class DoorKillerDirector {
                 level.sendParticles(ParticleTypes.LARGE_SMOKE, killer.getX(), killer.getY() + 1.0, killer.getZ(),
                         5, 0.5, 0.5, 0.5, 0.02);
                 for (ServerPlayer sp : level.players()) {
-                    if (!isTargetableSurvivor(mode, game, sp)) continue;
-                    if (sp.distanceToSqr(killer) <= 2.3 * 2.3 && canHitNow(s, sp.getUUID(), now, 40)) {
+                    if (canContact(mode, game, map, s, killer, sp, now, 1.8)) {
                         DoorCombatManager.executeSurvivor(mode, sp, killer,
                                 ResourceLocation.fromNamespaceAndPath("starrailexpress", "door_rush"));
                     }
@@ -848,8 +856,7 @@ public final class DoorKillerDirector {
                 level.sendParticles(ParticleTypes.CRIMSON_SPORE, killer.getX(), killer.getY() + 1.1, killer.getZ(),
                         6, 0.4, 0.6, 0.4, 0.02);
                 for (ServerPlayer sp : level.players()) {
-                    if (!isTargetableSurvivor(mode, game, sp)) continue;
-                    if (sp.distanceToSqr(killer) <= 1.85 * 1.85 && canHitNow(s, sp.getUUID(), now, 40)) {
+                    if (canContact(mode, game, map, s, killer, sp, now, 1.5)) {
                         DoorCombatManager.executeSurvivor(mode, sp, killer,
                                 ResourceLocation.fromNamespaceAndPath("starrailexpress", "door_seek"));
                     }
@@ -868,8 +875,7 @@ public final class DoorKillerDirector {
                     }
                 }
                 for (ServerPlayer sp : level.players()) {
-                    if (!isTargetableSurvivor(mode, game, sp)) continue;
-                    if (sp.distanceToSqr(killer) <= 2.0 * 2.0 && canHitNow(s, sp.getUUID(), now, 40)) {
+                    if (canContact(mode, game, map, s, killer, sp, now, 1.6)) {
                         DoorCombatManager.executeSurvivor(mode, sp, killer,
                                 ResourceLocation.fromNamespaceAndPath("starrailexpress", "door_figure"));
                     }
@@ -878,7 +884,8 @@ public final class DoorKillerDirector {
             case SCREECH -> {
                 if (s.screechTargetId != null) {
                     ServerPlayer target = level.getServer().getPlayerList().getPlayer(s.screechTargetId);
-                    if (target == null || !GameUtils.isPlayerAliveAndSurvival(target)) {
+                    if (target == null || target.level() != level || !isTargetableSurvivor(mode, game, target)
+                            || map.isInSafeMilestoneShop(target)) {
                         s.screechTargetId = null;
                         return;
                     }
@@ -899,12 +906,12 @@ public final class DoorKillerDirector {
                                 .withStyle(ChatFormatting.GREEN), true);
                     } else if (now >= s.screechCheckTick) {
                         s.screechTargetId = null;
+                        if (target.distanceToSqr(killer) > 8.0 * 8.0 || !hasLineOfSight(level, target, killer)) return;
                         DoorCombatManager.damageSurvivor(mode, target, 8.0f, killer,
                                 ResourceLocation.fromNamespaceAndPath("starrailexpress", "door_screech"));
                         SREPlayerMoodComponent.KEY.get(target).addMood(-0.25f);
                         level.playSound(null, target.blockPosition(), SoundEvents.GHAST_SCREAM, SoundSource.HOSTILE, 1.1F, 1.3F);
-                        // 咬中后立即刷新二段鬼影跳冷却，可继续连环偷袭下一名幸存者
-                        s.subSkillCooldownUntil = now + 10L;
+                        s.subSkillCooldownUntil = Math.max(s.subSkillCooldownUntil, now + 30L);
                     }
                 }
             }
@@ -913,12 +920,13 @@ public final class DoorKillerDirector {
                         10, 0.5, 0.6, 0.5, 0.05);
                 if (now % 10L == 0L) {
                     for (ServerPlayer sp : level.players()) {
-                        if (!isTargetableSurvivor(mode, game, sp)) continue;
+                        if (s.dead || s.phase != Phase.MANIFESTED || now < s.attackReadyTick) return;
+                        if (!isTargetableSurvivor(mode, game, sp) || map.isInSafeMilestoneShop(sp)) continue;
                         if (sp.distanceToSqr(killer) <= 18.0 * 18.0) {
                             Vec3 toKiller = killer.getEyePosition().subtract(sp.getEyePosition()).normalize();
                             double dot = sp.getViewVector(1.0F).normalize().dot(toKiller);
-                            if (dot > 0.57 && hasLineOfSight(level, sp, killer)) {
-                                DoorCombatManager.damageSurvivor(mode, sp, 3.0f, killer,
+                            if (dot > 0.70 && hasLineOfSight(level, sp, killer)) {
+                                DoorCombatManager.damageSurvivor(mode, sp, 2.0f, killer,
                                         ResourceLocation.fromNamespaceAndPath("starrailexpress", "door_eyes"));
                                 SREPlayerMoodComponent.KEY.get(sp).addMood(-0.06f);
                             }
@@ -931,8 +939,7 @@ public final class DoorKillerDirector {
                     animateDupeDecoys(level, killer, s, map);
                 }
                 for (ServerPlayer sp : level.players()) {
-                    if (!isTargetableSurvivor(mode, game, sp)) continue;
-                    if (sp.distanceToSqr(killer) <= 1.8 * 1.8 && canHitNow(s, sp.getUUID(), now, 30)) {
+                    if (canContact(mode, game, map, s, killer, sp, now, 1.5)) {
                         DoorCombatManager.damageSurvivor(mode, sp, 6.0f, killer,
                                 ResourceLocation.fromNamespaceAndPath("starrailexpress", "door_dupe"));
                     }
@@ -971,9 +978,8 @@ public final class DoorKillerDirector {
                     }
                 }
                 for (ServerPlayer sp : level.players()) {
-                    if (!isTargetableSurvivor(mode, game, sp)) continue;
-                    if (sp.distanceToSqr(killer) <= 1.8 * 1.8 && canHitNow(s, sp.getUUID(), now, 30)) {
-                        DoorCombatManager.damageSurvivor(mode, sp, 9.0f, killer,
+                    if (canContact(mode, game, map, s, killer, sp, now, 1.5)) {
+                        DoorCombatManager.damageSurvivor(mode, sp, 7.0f, killer,
                                 ResourceLocation.fromNamespaceAndPath("starrailexpress", "door_halt"));
                         SREPlayerMoodComponent.KEY.get(sp).addMood(-0.20f);
                         sp.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 2, false, true, true));
@@ -984,9 +990,8 @@ public final class DoorKillerDirector {
                 level.sendParticles(ParticleTypes.SMOKE, killer.getX(), killer.getY() + 1.0, killer.getZ(),
                         4, 0.3, 0.5, 0.3, 0.01);
                 for (ServerPlayer sp : level.players()) {
-                    if (!isTargetableSurvivor(mode, game, sp)) continue;
-                    if (sp.distanceToSqr(killer) <= 1.85 * 1.85 && canHitNow(s, sp.getUUID(), now, 30)) {
-                        DoorCombatManager.damageSurvivor(mode, sp, 7.0f, killer,
+                    if (canContact(mode, game, map, s, killer, sp, now, 1.5)) {
+                        DoorCombatManager.damageSurvivor(mode, sp, 6.0f, killer,
                                 ResourceLocation.fromNamespaceAndPath("starrailexpress", "door_hide"));
                     }
                 }
@@ -1039,12 +1044,20 @@ public final class DoorKillerDirector {
         s.decoyEntityIds.clear();
     }
 
-    private static boolean canHitNow(KillerSession s, UUID victimId, long now, int minGapTicks) {
+    private static boolean canContact(SREDoorGameMode mode, SREGameWorldComponent game, DoorMapManager map,
+                                      KillerSession s, ServerPlayer killer, ServerPlayer victim, long now, double radius) {
+        // 十字架驱逐后同一轮不再命中其他人。
+        if (s.dead || s.phase != Phase.MANIFESTED || now < s.attackReadyTick
+                || victim.distanceToSqr(killer) > radius * radius || !isTargetableSurvivor(mode, game, victim)
+                || map.isInSafeMilestoneShop(victim) || !hasLineOfSight(killer.serverLevel(), killer, victim)) return false;
+        UUID victimId = victim.getUUID();
+        int minGapTicks = 40;
         Long last = s.lastHitTicks.get(victimId);
         if (last != null && now - last < minGapTicks) {
             return false;
         }
         s.lastHitTicks.put(victimId, now);
+        s.attackReadyTick = now + 15L;
         return true;
     }
 
@@ -1058,8 +1071,10 @@ public final class DoorKillerDirector {
                                                     boolean preferDark, DoorMapManager map) {
         ServerPlayer best = null;
         double bestScore = Double.MAX_VALUE;
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
+        if (!(game.getGameMode() instanceof SREDoorGameMode mode)) return null;
         for (ServerPlayer sp : level.players()) {
-            if (!GameUtils.isPlayerAliveAndSurvival(sp) || isKiller(level, sp)) continue;
+            if (!isTargetableSurvivor(mode, game, sp) || map.isInSafeMilestoneShop(sp)) continue;
             double dSq = sp.distanceToSqr(killer);
             if (dSq > range * range) continue;
             double score = dSq;

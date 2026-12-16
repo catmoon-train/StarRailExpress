@@ -16,6 +16,14 @@ class CustomRoleModulesTest {
     }
 
     @Test
+    void killerDoesNotFallBetweenCivilianAndKillerPools() {
+        var killer = read("{\"englishId\":\"demo\",\"canUseKiller\":true}");
+        assertTrue(killer.canUseKiller && !killer.isInnocent);
+        assertTrue(read("{}").isInnocent);
+        assertTrue(read("{\"setVigilanteTeam\":true,\"canUseKiller\":true}").isInnocent);
+    }
+
+    @Test
     void legacyAndGuiOnlySkills() {
         var legacy = read("""
                 {"enableAbility":true,"abilitySkillCommands":["say ok"]}

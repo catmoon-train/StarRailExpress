@@ -2,6 +2,7 @@ package org.agmas.noellesroles.mixin.client.biohazard;
 
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import org.agmas.noellesroles.game.modes.biohazard.combat.ClawTiming;
 import org.agmas.noellesroles.game.modes.biohazard.content.BiohazardItems;
 import org.agmas.noellesroles.game.modes.biohazard.role.BiohazardRoles;
 import org.agmas.noellesroles.game.modes.biohazard.network.BiohazardPayloads;
@@ -47,9 +48,8 @@ public class BioGunInputMixin {
     @Unique private int bio$nextHeldClaw;
 
     @Unique
-    private void bio$requestClaw(LocalPlayer p, boolean pressed) {
-        var strain = BiohazardClientState.strain();
-        if (strain == null || BiohazardClientState.isTransforming() || p.isUsingItem()) return;
+    private void bio$requestClaw(LocalPlayer p) {
+        if (BiohazardClientState.strain() == null || BiohazardClientState.isTransforming() || p.isUsingItem()) return;
 
         int now = p.tickCount;
         if (bio$clawPlayerId != p.getId() || now < bio$lastClawRequest) {
@@ -57,11 +57,11 @@ public class BioGunInputMixin {
             bio$lastClawRequest = -1;
             bio$nextHeldClaw = 0;
         }
-        // 单击立即请求，不推迟长按节拍；同 tick 的按下和持续输入只发一次。
-        if (now == bio$lastClawRequest || (!pressed && now < bio$nextHeldClaw)) return;
+        // 单击和长按共用一次请求；动作独立于同一目标的伤害间隔。
+        if (now == bio$lastClawRequest) return;
         bio$lastClawRequest = now;
         if (now >= bio$nextHeldClaw) {
-            bio$nextHeldClaw = now + strain.clawTicks;
+            bio$nextHeldClaw = now + ClawTiming.SWING_TICKS;
             // 空挥也立即给本地动作反馈，伤害和群体判定仍以服务端为准。
             p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, false);
         }
@@ -79,7 +79,7 @@ public class BioGunInputMixin {
             return;
         }
         if (bio$holdingClaw(p)) {
-            bio$requestClaw(p, true);
+            bio$requestClaw(p);
             cir.setReturnValue(false);
             return;
         }
@@ -100,7 +100,7 @@ public class BioGunInputMixin {
             return;
         }
         if (bio$holdingClaw(p)) {
-            if (leftClick) bio$requestClaw(p, false);
+            if (leftClick) bio$requestClaw(p);
             ci.cancel();
             return;
         }
@@ -130,7 +130,8 @@ public class BioGunInputMixin {
         if (!(p.getMainHandItem().getItem() instanceof BioGunItem gunItem)) {
             return;
         }
-        if (BioGunClientAnimState.adsPressConsumed()) {
+        if (org.agmas.noellesroles.game.modes.breach.client.BreachClient.drawing(p)
+                || BioGunClientAnimState.adsPressConsumed()) {
             ci.cancel();
             return;
         }

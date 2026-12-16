@@ -45,6 +45,10 @@ public final class RoleJourneyClient {
         ClientPlayNetworking.send(new Change(Action.SAVE, false, 0, false, false, id, name, List.copyOf(paths)));
     }
 
+    public static void setVotable(String id, boolean enabled) {
+        ClientPlayNetworking.send(new Change(Action.SET_VOTABLE, enabled, 0, false, false, id, "", List.of()));
+    }
+
     public static void resetPool(String id) {
         ClientPlayNetworking.send(new Change(Action.RESET, false, 0, false, false, id, "", List.of()));
     }

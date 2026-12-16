@@ -119,4 +119,50 @@ class SkillStockTest {
         assertEquals(Skill.SEED, stock.use(1, 21, s -> true));
         assertArrayEquals(new int[]{1, 0, 0}, stock.snapshot());
     }
+
+    @Test void refundOnlyCurrentPurchasesOneChargeAtATime() {
+        for (Agent agent : Agent.values()) {
+            var stock = new SkillStock();
+            stock.beginRound(agent.skills, true);
+            for (int i = 0; i < 3; i++) {
+                var skill = agent.skills.get(i);
+                int units = skill.limit - stock.snapshot()[i];
+                int cash = 800;
+                for (int n = 0; n < units; n++) cash = stock.purchase(i, cash);
+                for (int n = units; n > 0; n--) {
+                    assertEquals(n, stock.refundable()[i]);
+                    assertEquals(800 - n * skill.price(), cash);
+                    cash = stock.refund(i, cash);
+                }
+                assertEquals(800, cash);
+                assertEquals(cash, stock.refund(i, cash));
+                assertArrayEquals(new int[]{1, 0, 0}, stock.snapshot());
+                assertArrayEquals(new int[3], stock.refundable());
+            }
+        }
+    }
+
+    @Test void refundsCannotCashOutCarryoversOrRegeneratedSmoke() {
+        var stock = new SkillStock();
+        stock.beginRound(Agent.JETSTREAM.skills, true);
+        stock.purchase(1, 800);
+        stock.beginRound(Agent.JETSTREAM.skills, false);
+        assertEquals(800, stock.refund(1, stock.purchase(1, 800)));
+        assertEquals(800, stock.refund(1, 800));
+        assertEquals(1, stock.snapshot()[1]);
+        for (var agent : new Agent[]{Agent.MIRAGE, Agent.VORTEX}) {
+            stock.beginRound(agent.skills, true);
+            assertEquals(800, stock.refund(0, stock.purchase(0, 800)));
+            assertEquals(600, stock.purchase(0, 800));
+            stock.beginRound(agent.skills, false);
+            assertEquals(2, stock.snapshot()[0]);
+            assertEquals(600, stock.refund(0, 600));
+            assertNotNull(stock.use(0, 1, s -> true));
+            for (int i = 0; i < SkillStock.REFILL_TICKS; i++) stock.tickSmoke();
+            assertEquals(2, stock.snapshot()[0]);
+            assertEquals(600, stock.refund(0, 600));
+            assertEquals(600, stock.refund(-1, 600));
+            assertEquals(600, stock.refund(3, 600));
+        }
+    }
 }

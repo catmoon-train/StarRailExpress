@@ -16,7 +16,7 @@ public final class JourneyPackets {
         PayloadTypeRegistry.playS2C().register(Sync.TYPE, Sync.CODEC);
     }
 
-    enum Action { SETTINGS, SAVE, RESET }
+    enum Action { SETTINGS, SAVE, RESET, SET_VOTABLE }
 
     record Change(Action action, boolean enabled, int interval, boolean forceVote, boolean includeBase,
                   String id, String name, List<String> paths) implements CustomPacketPayload {
@@ -58,12 +58,13 @@ public final class JourneyPackets {
             buf.writeCollection(s.locked(), (b, id) -> b.writeUtf(id));
             buf.writeCollection(s.disabled(), (b, id) -> b.writeUtf(id));
             buf.writeCollection(s.eligible(), (b, id) -> b.writeUtf(id));
+            buf.writeCollection(s.excludedPools(), (b, id) -> b.writeUtf(id));
             buf.writeBoolean(s.canEdit());
             buf.writeUtf(s.latest());
             buf.writeBoolean(p.showReward);
             buf.writeUtf(p.reward);
         }, buf -> new Sync(new JourneyState(buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
-                buf.readBoolean(), buf.readBoolean(), buf.readBoolean(), ids(buf), ids(buf), ids(buf),
+                buf.readBoolean(), buf.readBoolean(), buf.readBoolean(), ids(buf), ids(buf), ids(buf), ids(buf),
                 buf.readBoolean(), buf.readUtf()), buf.readBoolean(), buf.readUtf()));
         private static Set<String> ids(RegistryFriendlyByteBuf buf) {
             return Set.copyOf(buf.readList(b -> b.readUtf()));

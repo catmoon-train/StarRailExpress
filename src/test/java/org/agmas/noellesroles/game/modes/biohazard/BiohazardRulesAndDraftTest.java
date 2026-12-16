@@ -299,8 +299,8 @@ public class BiohazardRulesAndDraftTest {
     @Test
     void startingPistolAndSuppressionHaveSeparateBudgets() {
         assertEquals(60, BiohazardRules.INFECTION_COCOON_TICKS);
-        assertEquals(24, BiohazardGunSpec.PISTOL.bodyDamage);
-        assertEquals(34, BiohazardGunSpec.PISTOL.headDamage);
+        assertEquals(29, BiohazardGunSpec.PISTOL.bodyDamage);
+        assertEquals(41, BiohazardGunSpec.PISTOL.headDamage);
         assertEquals(0.0765D, BiohazardGunSpec.PISTOL.knockback, 1e-6);
         assertEquals(8, BiohazardRules.pressureTicks(10, false));
         assertEquals(5, BiohazardRules.pressureTicks(10, true));

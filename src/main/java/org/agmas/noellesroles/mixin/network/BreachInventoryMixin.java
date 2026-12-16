@@ -16,6 +16,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ServerGamePacketListenerImpl.class)
 abstract class BreachInventoryMixin {
     @Shadow public ServerPlayer player;
+
+    @Inject(method="handleSetCarriedItem", at=@At("TAIL"))
+    private void breach$selected(CallbackInfo ci) {
+        BreachMode.selected(player);
+    }
+
     @Inject(method="handlePlayerAction", at=@At("HEAD"), cancellable=true)
     private void breach$action(ServerboundPlayerActionPacket packet, CallbackInfo ci) {
         PacketUtils.ensureRunningOnSameThread(packet,(ServerGamePacketListenerImpl)(Object)this, player.serverLevel());

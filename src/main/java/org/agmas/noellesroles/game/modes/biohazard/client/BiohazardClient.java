@@ -186,37 +186,31 @@ public final class BiohazardClient {
         });
     }
 
+    static final int CIVILIAN_COLOR = 0xFF42E5E1;
+    static final int HERO_COLOR = 0xFFFFCC54;
+
+    public static boolean hiddenFromInstinct(Player target) {
+        return BiohazardClientState.isActive()
+                && (target.isInvisible() || target.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY));
+    }
+
     private static void registerInstinctHighlights() {
         CommonInstinctEvents.ALIVE_COMMON_BEFORE_EVENT.register((self, target, isInstinctEnabled) -> {
             if (!BiohazardClientState.isActive() || self == null || !(target instanceof Player tp)) {
                 return TrueFalseAndCustomResult.pass();
             }
-            SREGameWorldComponent gwc = SREGameWorldComponent.KEY.get(self.level());
-            boolean human = gwc.isRole(self, BiohazardRoles.BIO_HUMAN) || gwc.isRole(self, BiohazardRoles.BIO_GHOST_HUNTER);
-            boolean infected = gwc.isRole(tp, BiohazardRoles.BIO_INFECTED) || gwc.isRole(tp, BiohazardRoles.BIO_TERMINATOR);
-            return human && infected ? TrueFalseAndCustomResult.disallow() : TrueFalseAndCustomResult.pass();
-        });
-        CommonInstinctEvents.ALIVE_COMMON_AFTER_EVENT.register((self, target, isInstinctEnabled) -> {
-            if (!BiohazardClientState.isActive() || self == null || !(target instanceof Player tp) || tp == self) {
-                return TrueFalseAndCustomResult.pass();
-            }
-            if (!GameUtils.isPlayerAliveAndSurvival(tp)) {
-                return TrueFalseAndCustomResult.pass();
-            }
+            if (tp == self) return TrueFalseAndCustomResult.pass();
             SREGameWorldComponent gwc = SREGameWorldComponent.KEY.get(self.level());
             boolean selfInf = gwc.isRole(self, BiohazardRoles.BIO_INFECTED) || gwc.isRole(self, BiohazardRoles.BIO_TERMINATOR);
             boolean targetInf = gwc.isRole(tp, BiohazardRoles.BIO_INFECTED) || gwc.isRole(tp, BiohazardRoles.BIO_TERMINATOR);
-
-            if (selfInf && !targetInf) {
-                boolean climax = BiohazardClientState.phase() == 3;
-                boolean pulse = BiohazardClientState.isBlackoutPulse();
-                boolean tracked = climax || pulse;
-                if ((isInstinctEnabled || tracked) && gwc.isRole(tp, BiohazardRoles.BIO_HUMAN)) {
-                    return TrueFalseAndCustomResult.custom(0xFF55FF55);
-                }
-                if (tracked) {
-                    return TrueFalseAndCustomResult.custom(0xFFE63946);
-                }
+            if (targetInf && (gwc.isRole(self, BiohazardRoles.BIO_HUMAN)
+                    || gwc.isRole(self, BiohazardRoles.BIO_GHOST_HUNTER))) {
+                return TrueFalseAndCustomResult.disallow();
+            }
+            if (selfInf && !targetInf && GameUtils.isPlayerAliveAndSurvival(tp)
+                    && (isInstinctEnabled || BiohazardClientState.phase() == 3 || BiohazardClientState.isBlackoutPulse())) {
+                if (gwc.isRole(tp, BiohazardRoles.BIO_HUMAN)) return TrueFalseAndCustomResult.custom(CIVILIAN_COLOR);
+                if (gwc.isRole(tp, BiohazardRoles.BIO_GHOST_HUNTER)) return TrueFalseAndCustomResult.custom(HERO_COLOR);
             }
             return TrueFalseAndCustomResult.pass();
         });

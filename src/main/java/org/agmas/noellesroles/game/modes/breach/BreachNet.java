@@ -16,7 +16,7 @@ public final class BreachNet {
     /** 仅追加到原有角色缩放后的头部，身体与原版碰撞宽高不再二次缩放。 */
     public static final float HEAD_SCALE = .70f;
     public static final int MAX_HP = 100;
-    public enum Action { FIRE, RELOAD, AIM, INTERACT, BUY, SELECT, SKILL, DROP, LOCK, BUY_SKILL, SELL_ARMOR, SWING, DROP_GEAR, CHANNEL }
+    public enum Action { FIRE, RELOAD, AIM, INTERACT, BUY, SELECT, SKILL, DROP, LOCK, BUY_SKILL, SELL_ARMOR, SWING, DROP_GEAR, CHANNEL, SWAP, SELL_GUN, SELL_SKILL, PING }
     public enum Phase { BUY, LIVE, ARMED, END, DRAFT, WAVE }
     public static final int WAVE_TICKS = 60, CORE_RADIUS = 40;
     public static double waveRadius(int remaining) {

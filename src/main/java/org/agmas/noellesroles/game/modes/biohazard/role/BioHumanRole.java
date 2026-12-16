@@ -91,26 +91,6 @@ public class BioHumanRole extends BioHumanBaseRole {
                 gunEntry(BiohazardGunSpec.LMG),
                 gunEntry(BiohazardGunSpec.HEAVY_RIFLE),
                 gunEntry(BiohazardGunSpec.PLASMA_RIFLE),
-                gunEntry(BiohazardGunSpec.SPARK),
-                gunEntry(BiohazardGunSpec.DUET),
-                gunEntry(BiohazardGunSpec.FLUX),
-                gunEntry(BiohazardGunSpec.VEIL),
-                gunEntry(BiohazardGunSpec.ROOK),
-                gunEntry(BiohazardGunSpec.CROWN),
-                gunEntry(BiohazardGunSpec.ZIP),
-                gunEntry(BiohazardGunSpec.WHISPER),
-                gunEntry(BiohazardGunSpec.DRIFT),
-                gunEntry(BiohazardGunSpec.FORGE),
-                gunEntry(BiohazardGunSpec.HOUND),
-                gunEntry(BiohazardGunSpec.BEACON),
-                gunEntry(BiohazardGunSpec.MIST),
-                gunEntry(BiohazardGunSpec.RIFT),
-                gunEntry(BiohazardGunSpec.CREST),
-                gunEntry(BiohazardGunSpec.KITE),
-                gunEntry(BiohazardGunSpec.TWIN),
-                gunEntry(BiohazardGunSpec.ECLIPSE),
-                gunEntry(BiohazardGunSpec.TIDE),
-                gunEntry(BiohazardGunSpec.TITAN),
                 createBioShopEntry(
                         Items.EMERALD.getDefaultInstance(),
                         "item.noellesroles.bio_shop.gene_chip",
@@ -140,7 +120,6 @@ public class BioHumanRole extends BioHumanBaseRole {
                 spec.shopPrice,
                 dev.doctor4t.wathe.util.ShopEntry.Type.WEAPON,
                 sp -> {
-                    if (sp.getInventory().countItem(gunStack.getItem()) != 0) return false;
                     if (!commandoOnly) return true;
                     var session = BiohazardSessions.active(sp.serverLevel());
                     return session != null && session.isCommandoHero(sp.getUUID());
