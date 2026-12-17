@@ -1,4 +1,8 @@
 {
+  "skill.noellesroles.dragon_summon.desc": "相认后按 G 召来恶龙，冷却 75 秒。\n在受击前后 1 秒内召唤，可让恶龙替你承受这一次伤害，包括致命伤。",
+  "skill.noellesroles.dragon_claw.desc": "相认后对准 3.5 格内的敌人按 G，造成 10 点虚拟伤害，冷却 30 秒。",
+  "skill.noellesroles.dragon_vault.desc": "相认后按潜行 + G 向前腾跃并化为黑烟 5 秒，冷却 30 秒。\n飞行时改为让两人一同化烟，期间不能杀人。",
+  "skill.noellesroles.dragon_flame.desc": "飞行时按 G 发射火球，冷却 7.5 秒。\n直接命中敌人即可击杀，否则落点 3 格内的非杀手方玩家燃烧 15 秒，每秒受到 1 点虚拟伤害。\n火球可暂时破坏方块。",
   "skill.noellesroles.bio_identity.noisemaker.desc": "扩音6秒，并击退前方6格扇形内最多3名感染者，使其眩晕1秒。\n冷却22秒。",
   "skill.noellesroles.bio_identity.jade_general.desc": "向前飞踢，击退前方5格内首名感染者并定身1秒，撞墙时延长至2秒。\n冷却18秒。",
   "skill.noellesroles.bio_identity.leon.desc": "踢退瞄准的3格内一名感染者，使其获得2秒缓慢III。\n冷却12秒。",

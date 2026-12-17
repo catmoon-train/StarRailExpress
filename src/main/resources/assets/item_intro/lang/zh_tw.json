@@ -1,4 +1,5 @@
 {
+  "item.noellesroles.dragon_spear.desc": "惡龍少年專屬。\n手持時，虛擬生命低於 15 點的敵人顯示為藍色。\n右鍵投出一支石矛，造成 15 點虛擬傷害，不穿透，冷卻 20 秒。\n瘋魔期間投擲不消耗石矛，尺寸和命中範圍翻倍，冷卻縮短至 7.5 秒。",
   "item.noellesroles.bio_spark.desc": "星火 · 副武器。生化模式移動時無需急停。",
   "item.noellesroles.bio_duet.desc": "雙奏 · 副武器。生化模式移動時無需急停。",
   "item.noellesroles.bio_flux.desc": "流電 · 副武器。生化模式移動時無需急停。",

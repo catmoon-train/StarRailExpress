@@ -1,4 +1,10 @@
 {
+  "announcement.star.role.dragon_boy": "Dragon Rider",
+  "announcement.star.goals.dragon_boy": "Find your dragon and hunt civilians from the sky.",
+  "announcement.star.win.dragon_boy": "Red wings overhead. A spear from the sky.",
+  "announcement.star.role.evil_dragon": "Evil Dragon",
+  "announcement.star.goals.evil_dragon": "Find and protect the Dragon Rider. Help the killers win.",
+  "announcement.star.win.evil_dragon": "As long as our bond holds, the fire burns.",
   "announcement.star.win.breach": "Prism Breach / Match over",
   "game.win.star.breach": "Prism Breach / Match over",
   "announcement.star.role.auto_mechanic": "Auto Mechanic",

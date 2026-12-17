@@ -89,6 +89,7 @@ public final class EmbalmerVoiceSwapHook {
             for (de.maxhenkel.voicechat.api.ServerPlayer listener : api.getPlayersInRange(level, position,
                     maxDistance)) {
                 if (listener.getUuid().equals(speaker.getUUID())
+                        || org.agmas.noellesroles.game.dragon.link.DragonLink.relays(speaker.getUUID(), listener.getUuid())
                         || PelicanManager.shouldCancelVoice(speaker.getUUID(), listener.getUuid())) {
                     continue;
                 }

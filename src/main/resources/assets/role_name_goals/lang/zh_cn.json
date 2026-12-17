@@ -1,4 +1,10 @@
 {
+  "announcement.star.role.dragon_boy": "恶龙少年",
+  "announcement.star.goals.dragon_boy": "找到恶龙，骑龙投矛，消灭平民。",
+  "announcement.star.win.dragon_boy": "赤翼掠过，长矛已至。",
+  "announcement.star.role.evil_dragon": "恶龙",
+  "announcement.star.goals.evil_dragon": "与恶龙少年相认，保护他并协助杀手获胜。",
+  "announcement.star.win.evil_dragon": "只要契约还在，龙焰就不会熄灭。",
   "announcement.star.win.breach": "棱界爆破 · 胜负已定",
   "game.win.star.breach": "棱界爆破 · 胜负已定",
   "announcement.star.role.auto_mechanic": "汽车修理工",

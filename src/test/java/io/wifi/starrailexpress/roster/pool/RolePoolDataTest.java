@@ -40,9 +40,12 @@ class RolePoolDataTest {
     @Test
     void everyPoolKeepsItsRoleCount() {
         assertEquals(81, pool("resident").rolePaths().size());
-        assertEquals(72, pool("blast_carnival").rolePaths().size());
+        assertEquals(74, pool("blast_carnival").rolePaths().size());
         assertEquals(41, pool("touhou_night").rolePaths().size());
-        assertEquals(79, pool("dark_hours").rolePaths().size());
+        assertEquals(81, pool("dark_hours").rolePaths().size());
+        for (String id : List.of("blast_carnival", "dark_hours")) {
+            assertTrue(pool(id).rolePaths().containsAll(List.of("dragon_boy", "evil_dragon")));
+        }
         assertTrue(pool("touhou").rolePaths().size() > pool("touhou_night").rolePaths().size());
     }
 

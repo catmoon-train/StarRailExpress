@@ -1,4 +1,8 @@
 {
+  "skill.noellesroles.dragon_summon.desc": "After bonding, press G to call your dragon. Cooldown: 75s.\nSummon within 1s before or after a hit to transfer it to your dragon, even if lethal.",
+  "skill.noellesroles.dragon_claw.desc": "After bonding, aim at an enemy within 3.5 blocks and press G to deal 10 virtual damage. Cooldown: 30s.",
+  "skill.noellesroles.dragon_vault.desc": "After bonding, sneak and press G to leap forward and turn into smoke for 5s. Cooldown: 30s.\nIn flight, both partners turn into smoke instead. Neither can kill while in smoke form.",
+  "skill.noellesroles.dragon_flame.desc": "Press G in flight to launch a fireball. Cooldown: 7.5s.\nA direct hit kills an enemy. Otherwise, non-killers within 3 blocks of impact burn for 15s, taking 1 virtual damage per second.\nFireballs can temporarily break blocks.",
   "skill.noellesroles.bio_identity.noisemaker.desc": "Amplify your voice for 6s and knock back up to 3 infected in a 6-block cone, stunning them for 1s.\nCooldown: 22s.",
   "skill.noellesroles.bio_identity.jade_general.desc": "Lunge forward and knock back the first infected within 5 blocks, rooting them for 1s or 2s if they hit a wall.\nCooldown: 18s.",
   "skill.noellesroles.bio_identity.leon.desc": "Kick back one targeted infected within 3 blocks and inflict Slowness III for 2s.\nCooldown: 12s.",

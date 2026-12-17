@@ -26,6 +26,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
 
 import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.game.dragon.weapon.DragonProjectile;
 import org.agmas.noellesroles.content.block_entity.DevilRouletteTableEntity;
 import org.agmas.noellesroles.game.command_block.CommandBlockThrownEntity;
 import org.agmas.noellesroles.content.entity.*;
@@ -178,6 +179,12 @@ public class ModEntities {
                     .trackRangeBlocks(8)
                     .trackedUpdateRate(1)
                     .build());
+
+    public static final EntityType<DragonProjectile> DRAGON_PROJECTILE = Registry.register(
+            BuiltInRegistries.ENTITY_TYPE, Noellesroles.id("dragon_projectile"),
+            EntityType.Builder.<DragonProjectile>of(DragonProjectile::new, MobCategory.MISC)
+                    .sized(.4f, .4f).clientTrackingRange(8).updateInterval(1)
+                    .noSave().build("dragon_projectile"));
 
     /**
      * 竹枪延伸体：沿视线伸长最多 10 格 / 3 秒。
