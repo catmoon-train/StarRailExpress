@@ -43,6 +43,22 @@ public class SREClientConfig implements ConfigData {
     public boolean enhancedChatHud = true;
     public boolean bgsoundForSpectator = false;
 
+    @Category("bioAudio")
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 100)
+    public int bioSelfShotVolume = 45;
+    @Category("bioAudio")
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 100)
+    public int bioOtherShotVolume = 35;
+    @Category("bioAudio")
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 100)
+    public int bioHitVolume = 55;
+    @Category("bioAudio")
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 100)
+    public int bioHurtVolume = 40;
+    @Category("bioAudio")
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 100)
+    public int bioHandlingVolume = 60;
+
     @ConfigEntry.Gui.Excluded
     public HashMap<Integer, Boolean> taskStatus = new LinkedHashMap<>();
 

@@ -336,6 +336,8 @@
     "client.roles.odm_scout.OdmSwitchHandMixin",
     "client.roles.odm_scout.OdmScoutBodyAnimMixin",
     "client.director.DirectorCameraStandRenderMixin",
+    "client.biohazard.BioSoundOptionsMixin",
+    "client.biohazard.BioSoundEngineMixin",
     "client.biohazard.BioGunRenderOwnerMixin",
     "client.biohazard.BioGunFirstPersonMixin",
     "client.biohazard.BioGunThirdPersonMixin",

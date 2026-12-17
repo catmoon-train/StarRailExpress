@@ -1,5 +1,6 @@
 package org.agmas.noellesroles.game.modes.biohazard.client;
 
+import io.wifi.starrailexpress.SREClientConfig;
 import io.wifi.starrailexpress.index.TMMSounds;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -13,6 +14,8 @@ import org.agmas.noellesroles.game.modes.biohazard.combat.BiohazardGunSpec;
 
 @Environment(EnvType.CLIENT)
 public final class BioGunAudioClient {
+    private enum Channel { SHOT, HIT, HANDLING }
+
     private static long lastDryFireMs = 0L;
     private static long lastImpactMs;
     private static int lastImpactPriority;
@@ -51,7 +54,7 @@ public final class BioGunAudioClient {
             case HEAVY_RIFLE -> 0.88F;
             default -> 0.72F;
         };
-        playLayer(body, pos, isSelf, volume * gain * (spec.isSuppressed() && spec.profile != spec ? 0.60F : 1.0F), pitch * jitter);
+        playLayer(Channel.SHOT, body, pos, isSelf, volume * gain * (spec.isSuppressed() && spec.profile != spec ? 0.60F : 1.0F), pitch * jitter);
         if (gain < 0.45F) return;
         SoundEvent detail = switch (spec.profile) {
             case MAGNUM, AK47 -> TMMSounds.ITEM_SNIPER_RIFLE_SHOOT;
@@ -59,7 +62,7 @@ public final class BioGunAudioClient {
             case PLASMA_RIFLE -> SoundEvents.RESPAWN_ANCHOR_CHARGE;
             default -> TMMSounds.ITEM_REVOLVER_CLICK;
         };
-        playLayer(detail, pos, isSelf, (spec.fullAuto ? 0.12F : 0.21F) * gain * gain, 1.38F * jitter);
+        playLayer(Channel.SHOT, detail, pos, isSelf, (spec.fullAuto ? 0.12F : 0.21F) * gain * gain, 1.38F * jitter);
     }
 
     public static void playReload(BiohazardGunSpec spec, Vec3 pos, boolean finish, boolean isSelf) {
@@ -68,7 +71,7 @@ public final class BioGunAudioClient {
         boolean heavy = spec.hasScopeOverlay() || spec.isDrumFed();
         SoundEvent sound = finish ? TMMSounds.ITEM_REVOLVER_CLICK
                 : heavy ? TMMSounds.ITEM_SNIPER_RIFLE_RELOAD : TMMSounds.ITEM_DERRINGER_RELOAD;
-        playLayer(sound, pos, isSelf, (finish ? 0.38F : 0.54F) * gain, heavy ? 0.9F : 1.08F);
+        playLayer(Channel.HANDLING, sound, pos, isSelf, (finish ? 0.38F : 0.54F) * gain, heavy ? 0.9F : 1.08F);
     }
 
     public static void playHit(boolean headshot, boolean shieldBreak, byte flags) {
@@ -81,16 +84,16 @@ public final class BioGunAudioClient {
         if (mc.player == null) return;
         Vec3 pos = mc.player.getEyePosition(1.0F);
         if (headshot) {
-            playLayer(SoundEvents.ARROW_HIT_PLAYER, pos, true, 0.75F, 1.48F);
-            playLayer(SoundEvents.PLAYER_ATTACK_CRIT, pos, true, 0.55F, 1.25F);
+            playLayer(Channel.HIT, SoundEvents.ARROW_HIT_PLAYER, pos, true, 0.75F, 1.48F);
+            playLayer(Channel.HIT, SoundEvents.PLAYER_ATTACK_CRIT, pos, true, 0.55F, 1.25F);
         } else if (shieldBreak) {
-            playLayer(SoundEvents.SHIELD_BREAK, pos, true, 0.70F, 1.15F);
+            playLayer(Channel.HIT, SoundEvents.SHIELD_BREAK, pos, true, 0.70F, 1.15F);
         } else if ((flags & org.agmas.noellesroles.game.modes.biohazard.network.BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_CLAW) != 0) {
-            playLayer(SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, pos, true, 0.28F, 1.55F);
+            playLayer(Channel.HIT, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, pos, true, 0.28F, 1.55F);
         } else if ((flags & org.agmas.noellesroles.game.modes.biohazard.network.BiohazardPayloads.BioHitFeedbackS2CPayload.FLAG_MELEE) != 0) {
-            playLayer(SoundEvents.PLAYER_ATTACK_STRONG, pos, true, 0.55F, 1.1F);
+            playLayer(Channel.HIT, SoundEvents.PLAYER_ATTACK_STRONG, pos, true, 0.55F, 1.1F);
         } else {
-            playLayer(SoundEvents.PLAYER_HURT_SWEET_BERRY_BUSH, pos, true, 0.42F, 1.25F);
+            playLayer(Channel.HIT, SoundEvents.PLAYER_HURT_SWEET_BERRY_BUSH, pos, true, 0.42F, 1.25F);
         }
     }
 
@@ -102,13 +105,13 @@ public final class BioGunAudioClient {
         lastDryFireMs = now;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
-        playLayer(TMMSounds.ITEM_REVOLVER_CLICK, mc.player.getEyePosition(1.0F), true, 0.65F, 1.15F);
+        playLayer(Channel.HANDLING, TMMSounds.ITEM_REVOLVER_CLICK, mc.player.getEyePosition(1.0F), true, 0.65F, 1.15F);
     }
 
     public static void playLowAmmoTick() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
-        playLayer(TMMSounds.ITEM_REVOLVER_CLICK, mc.player.getEyePosition(1.0F), true, 0.35F, 1.55F);
+        playLayer(Channel.HANDLING, TMMSounds.ITEM_REVOLVER_CLICK, mc.player.getEyePosition(1.0F), true, 0.35F, 1.55F);
     }
 
     public static void playKillConfirm(boolean permKill) {
@@ -116,24 +119,24 @@ public final class BioGunAudioClient {
         if (mc.player == null) return;
         Vec3 pos = mc.player.getEyePosition(1.0F);
         if (permKill) {
-            playLayer(SoundEvents.PLAYER_ATTACK_CRIT, pos, true, 0.85F, 0.90F);
-            playLayer(SoundEvents.ANVIL_LAND, pos, true, 0.25F, 1.65F);
+            playLayer(Channel.HIT, SoundEvents.PLAYER_ATTACK_CRIT, pos, true, 0.85F, 0.90F);
+            playLayer(Channel.HIT, SoundEvents.ANVIL_LAND, pos, true, 0.25F, 1.65F);
         } else {
-            playLayer(SoundEvents.EXPERIENCE_ORB_PICKUP, pos, true, 0.55F, 1.18F);
+            playLayer(Channel.HIT, SoundEvents.EXPERIENCE_ORB_PICKUP, pos, true, 0.55F, 1.18F);
         }
     }
 
     public static void playEquipFoley() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
-        playLayer(SoundEvents.ARMOR_EQUIP_IRON.value(), mc.player.getEyePosition(1.0F), true,
+        playLayer(Channel.HANDLING, SoundEvents.ARMOR_EQUIP_IRON.value(), mc.player.getEyePosition(1.0F), true,
                 0.30F, 1.32F + (System.nanoTime() % 5L) * 0.02F);
     }
 
     public static void playAdsToggle(boolean enter) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
-        playLayer(enter ? TMMSounds.ITEM_SCOPE_ATTACH : TMMSounds.ITEM_SCOPE_DETACH,
+        playLayer(Channel.HANDLING, enter ? TMMSounds.ITEM_SCOPE_ATTACH : TMMSounds.ITEM_SCOPE_DETACH,
                 mc.player.getEyePosition(1.0F), true, 0.38F, enter ? 1.08F : 0.94F);
     }
 
@@ -152,10 +155,20 @@ public final class BioGunAudioClient {
         return (float) Math.max(0.08D, 1.0D / (1.0D + dist * 0.12D));
     }
 
-    private static void playLayer(SoundEvent event, Vec3 pos, boolean isSelf, float volume, float pitch) {
+    private static void playLayer(Channel channel, SoundEvent event, Vec3 pos, boolean isSelf, float volume, float pitch) {
         Minecraft mc = Minecraft.getInstance();
         if (event == null || mc.level == null) {
             return;
+        }
+        if (BiohazardClientState.isActive()) {
+            SREClientConfig config = SREClientConfig.instance();
+            int percent = switch (channel) {
+                case SHOT -> isSelf ? config.bioSelfShotVolume : config.bioOtherShotVolume;
+                case HIT -> config.bioHitVolume;
+                case HANDLING -> config.bioHandlingVolume;
+            };
+            volume = BioSoundVolume.scale(volume, percent);
+            if (volume <= 0.0F) return;
         }
         if (isSelf) {
             mc.getSoundManager().play(SimpleSoundInstance.forUI(event, pitch, volume));
