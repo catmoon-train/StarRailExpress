@@ -24,7 +24,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.GameType;
 import org.agmas.noellesroles.client.widget.ExamplerPlayerWidget;
-import org.agmas.noellesroles.client.widget.SwapperPlayerWidget;
 import org.agmas.noellesroles.role.ModRoles;
 
 import java.awt.Color;
@@ -78,11 +77,5 @@ public final class ExamplerRoleScreenExtension extends PlayerListRoleScreenExten
                 .filter(a -> a.getProfile().getId() != client.player.getUUID()
                         && a.getGameMode() == GameType.ADVENTURE)
                 .collect(Collectors.toList());
-    }
-
-    @Override
-    public void onInventoryScreenInit(LimitedInventoryScreen screen) {
-        SwapperPlayerWidget.playerChoiceOne = null;
-        super.onInventoryScreenInit(screen);
     }
 }

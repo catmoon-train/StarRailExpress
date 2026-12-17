@@ -29,7 +29,6 @@ import org.agmas.noellesroles.role.ModRoles;
 import java.awt.Color;
 import java.awt.Point;
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -37,8 +36,6 @@ import java.util.stream.Collectors;
  */
 public final class EmbalmerRoleScreenExtension extends PlayerListRoleScreenExtension<PlayerInfo> {
 
-    /** 上一次渲染时的可选目标 UUID 列表，用于检测「有人死亡/离场」并触发重建列表。 */
-    private List<UUID> lastTargetSignature = List.of();
 
     public EmbalmerRoleScreenExtension() {
     }
@@ -110,47 +107,18 @@ public final class EmbalmerRoleScreenExtension extends PlayerListRoleScreenExten
                 && entity.isAlive();
     }
 
-    /**
-     * 每帧比对可选目标集合；有人死亡/离场时立即重建列表并重新排序，
-     * 避免背包界面停留在打开那一刻的快照。
-     */
+    /** 候选集合变化后（有人死亡/离场/复活）清理已失效的第一选择，避免残留一个无效目标。 */
     @Override
-    public void onInventoryScreenRender(LimitedInventoryScreen screen, GuiGraphics graphics, int mouseX, int mouseY,
-            float delta) {
-        refreshIfTargetSetChanged(screen);
-        super.onInventoryScreenRender(screen, graphics, mouseX, mouseY, delta);
-    }
-
-    private void refreshIfTargetSetChanged(LimitedInventoryScreen screen) {
-        List<UUID> signature = getEligiblePlayers().stream()
-                .map(info -> info.getProfile().getId())
-                .collect(Collectors.toList());
-        if (signature.equals(lastTargetSignature)) {
-            return;
-        }
-        lastTargetSignature = signature;
-
-        RoleScreenHelper<PlayerInfo> helper = getHelper(screen.player);
-        if (!helper.isRoleActive()) {
-            return;
-        }
-        // 已选中的人若已死亡，清掉选择，避免残留一个无效的第一选择
-        if (EmbalmerVoiceSwapWidget.playerChoiceOne != null && !signature.contains(
-                EmbalmerVoiceSwapWidget.playerChoiceOne)) {
+    protected void onEntriesRefreshed(LimitedInventoryScreen screen, List<PlayerInfo> entries) {
+        if (EmbalmerVoiceSwapWidget.playerChoiceOne != null
+                && !entriesContain(entries, EmbalmerVoiceSwapWidget.playerChoiceOne)) {
             EmbalmerVoiceSwapWidget.playerChoiceOne = null;
         }
-        helper.getPaginationHelper().setPlayerEntries(getEligiblePlayers());
-        helper.getPaginationHelper().refreshPage(screen);
     }
 
     @Override
     public void onInventoryScreenInit(LimitedInventoryScreen screen) {
         EmbalmerVoiceSwapWidget.playerChoiceOne = null;
-        lastTargetSignature = List.of();
         super.onInventoryScreenInit(screen);
-        // super 已经填充过一次列表，同步签名，避免开包第一帧又重建一次
-        lastTargetSignature = getEligiblePlayers().stream()
-                .map(info -> info.getProfile().getId())
-                .collect(Collectors.toList());
     }
 }

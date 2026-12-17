@@ -17,15 +17,20 @@ package io.wifi.starrailexpress.client.gui.screen.ingame;
 
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.client.SREClient;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameType;
 import pro.fazeclan.river.stupid_express.client.modifier.split_personality.SplitPersonalityControlClient;
 
 import java.awt.Point;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -48,6 +53,8 @@ public class RoleScreenHelper<T> {
     private final Predicate<LocalPlayer> isActivePredicate;
     private final LocalPlayer player;
     private List<T> lastVisibleEntries = List.of();
+    /** 最近一次从 entriesSupplier 拉取到的条目，供扩展判断候选集合是否变化。 */
+    private List<T> lastEntries = List.of();
 
     /**
      * 共享头像候选门禁；非玩家条目与暂未加载的玩家资料保持原有行为。
@@ -55,12 +62,41 @@ public class RoleScreenHelper<T> {
      */
     public boolean isSkillTargetEntry(T entry) {
         Player body = SplitPersonalityControlClient.resolveBodyPlayer(player);
-        java.util.UUID id = entry instanceof java.util.UUID uuid ? uuid
-                : entry instanceof net.minecraft.client.multiplayer.PlayerInfo info ? info.getProfile().getId()
-                : entry instanceof net.minecraft.world.entity.player.Player target ? target.getUUID() : null;
+        UUID id = entryUuid(entry);
         var target = id == null ? null : body.level().getPlayerByUUID(id);
         return target == null || io.wifi.starrailexpress.event.TargetingEvents.ALLOW_SKILL_TARGET
                 .invoker().allow(body, target);
+    }
+
+    /**
+     * 从条目解析出对应的玩家 UUID；非玩家条目返回 {@code null}。
+     *
+     * @param entry 选人列表条目（{@link UUID} / {@link PlayerInfo} / {@link Player}）
+     */
+    public static UUID entryUuid(Object entry) {
+        return entry instanceof UUID uuid ? uuid
+                : entry instanceof PlayerInfo info ? info.getProfile().getId()
+                : entry instanceof Player target ? target.getUUID() : null;
+    }
+
+    /**
+     * 条目的"身份 + 当前存活状态"签名。候选集合或其中任一玩家的游戏模式发生变化时签名即改变，
+     * 扩展据此重建头像控件（这样界面开着时死亡/复活的玩家能被及时剔除或刷新"已死亡"标签）。
+     */
+    public static String entrySignature(Object entry) {
+        UUID id = entryUuid(entry);
+        GameType mode = null;
+        if (entry instanceof PlayerInfo info) {
+            mode = info.getGameMode();
+        } else if (entry instanceof Player target) {
+            mode = target.isSpectator() ? GameType.SPECTATOR : GameType.ADVENTURE;
+        } else if (id != null) {
+            var connection = Minecraft.getInstance().getConnection();
+            PlayerInfo info = connection == null ? null : connection.getPlayerInfo(id);
+            mode = info == null ? null : info.getGameMode();
+        }
+        String identity = id != null ? id.toString() : "obj#";
+        return identity + "@" + (mode == null ? -1 : mode.getId());
     }
 
     /**
@@ -155,9 +191,40 @@ public class RoleScreenHelper<T> {
         }
         paginationHelper.clearManagedWidgets(screen);
         List<T> entries = entriesSupplier.get();
+        setLastEntries(entries);
         paginationHelper.setPlayerEntries(entries);
         lastVisibleEntries = List.copyOf(paginationHelper.getVisibleEntries());
         paginationHelper.addPageWidgets(screen);
+    }
+
+    /** 最近一次拉取到的条目（未经过搜索/门禁过滤的原始候选集）。 */
+    public List<T> getLastEntries() {
+        return lastEntries;
+    }
+
+    /** 向候选集供应商拉取当前条目，供扩展比较签名使用（不改变界面状态）。 */
+    public List<T> fetchEntries() {
+        return entriesSupplier.get();
+    }
+
+    /**
+     * 用给定的新候选集重建当前页控件，并尽量保留原页码与搜索内容。
+     * 用于界面打开期间有人死亡/复活/离场时刷新头像列表。
+     */
+    public void applyEntries(LimitedInventoryScreen screen, List<T> entries) {
+        if (!isRoleActive()) {
+            return;
+        }
+        int page = paginationHelper.getCurrentPage();
+        setLastEntries(entries);
+        paginationHelper.setPlayerEntries(entries);
+        lastVisibleEntries = List.copyOf(paginationHelper.getVisibleEntries());
+        paginationHelper.refreshPage(screen);
+        paginationHelper.jumpToPage(screen, page);
+    }
+
+    private void setLastEntries(List<T> entries) {
+        lastEntries = List.copyOf(new ArrayList<>(entries));
     }
 
     /**
