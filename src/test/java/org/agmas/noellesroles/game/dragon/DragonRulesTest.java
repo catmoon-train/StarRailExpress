@@ -1,5 +1,6 @@
 package org.agmas.noellesroles.game.dragon;
 
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -38,5 +39,13 @@ class DragonRulesTest {
         assertEquals(-.4, DragonRules.verticalSpeed(15, -.4));
         assertEquals(-.25, DragonRules.verticalSpeed(15.25, 0));
         assertEquals(-.65, DragonRules.verticalSpeed(30, .5));
+    }
+
+    @Test void bothRolesRequireMoreThanEighteenPlayers() {
+        for (boolean boy : new boolean[] {true, false}) {
+            var role = new DragonRole(ResourceLocation.fromNamespaceAndPath("noellesroles",
+                    boy ? "dragon_boy" : "evil_dragon"), boy);
+            assertEquals(19, role.spawnInfo.minEnabledPlayer);
+        }
     }
 }

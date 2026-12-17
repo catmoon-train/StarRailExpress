@@ -1,5 +1,5 @@
 {
-  "item.noellesroles.dragon_spear.desc": "Dragon Rider only.\nWhile held, enemies below 15 virtual health appear blue.\nRight-click to throw one spear for 15 virtual damage. It does not pierce. Cooldown: 20s.\nIn Psycho mode, spears are reusable, double in size and hit radius, and recharge in 7.5s.",
+  "item.noellesroles.dragon_spear.desc": "Dragon Rider only.\nWhile held, enemies below 15 virtual health are highlighted in blue.\nRight-click to throw a spear for 15 virtual damage. It does not pierce, consumes one spear, and has a 20s cooldown.\nIn Psycho mode, spears double in size and hit radius, are not consumed, and have a 7.5s cooldown.",
   "item.noellesroles.bio_spark.desc": "Spark / Sidearm. No movement penalty in Biohazard.",
   "item.noellesroles.bio_duet.desc": "Duet / Sidearm. No movement penalty in Biohazard.",
   "item.noellesroles.bio_flux.desc": "Flux / Sidearm. No movement penalty in Biohazard.",

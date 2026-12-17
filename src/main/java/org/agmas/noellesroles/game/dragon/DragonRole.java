@@ -25,6 +25,8 @@ public final class DragonRole extends NormalRole {
         this.boy = boy;
         setRoleData(DragonData::new);
         setDefaultMax(1);
+        // 仅在超过 18 人的对局中自然刷新（至少 19 人）。
+        setDefaultEnableNeededPlayerCount(19);
         setCanBeRandomedByOtherRoles(false);
         setCanSeeCoin(true);
         setCanPickUpRevolver(false);
