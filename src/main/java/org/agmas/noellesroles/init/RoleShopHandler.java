@@ -62,6 +62,7 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import org.agmas.noellesroles.commands.BroadcastCommand;
 import org.agmas.noellesroles.config.NoellesRolesConfig;
 import org.agmas.noellesroles.content.item.TimeStopClock;
+import org.agmas.noellesroles.content.item.ConspiracyPageShopEntry;
 import org.agmas.noellesroles.content.item.ToxinShopEntry;
 import org.agmas.noellesroles.role_data.innocence.AccountantRoleData;
 import org.agmas.noellesroles.role_data.innocence.SingerRoleData;
@@ -580,10 +581,8 @@ public class RoleShopHandler {
 
         // 阴谋家商店
         {
-            CONSPIRATOR_SHOP.add(new ShopEntry(
-                    ModItems.CONSPIRACY_PAGE.getDefaultInstance(),
-                    100,
-                    ShopEntry.Type.TOOL));
+            // 阴谋书页：基础价 100，每次购买后降价 10，第 3 次购买起停在最低价 80
+            CONSPIRATOR_SHOP.add(new ConspiracyPageShopEntry());
 
             CONSPIRATOR_SHOP.add(new KillerKnifeShopEntry(
                     SREConfig.instance().knifePrice));

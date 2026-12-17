@@ -51,8 +51,19 @@ public class ConspiratorRoleData extends SimpleRoleData {
     /** 组件键 - 用于从玩家获取此组件 */
 
 
-    // 死亡倒计时：5秒 = 400 ticks
+    // 死亡倒计时：10秒 = 200 ticks
     public static final int DEATH_COUNTDOWN = 10 * 20;
+
+    /** 写中目标时立刻发放的金币。 */
+    public static final int REWARD_ON_CORRECT_GUESS = 50;
+
+    /**
+     * 目标因书页真正死亡时再发放的金币（写中 + 死亡合计 100）。
+     *
+     * <p>奖励必须拆成两笔：写中后就给全额的话，护盾 / 无敌挡下死亡时目标不会死，
+     * 而书页可以反复写同一名玩家，配上「吝啬」这类收入 / 返还修饰符就成了无限刷钱。</p>
+     */
+    public static final int REWARD_ON_TARGET_DEATH = 50;
 
 
     // 目标玩家信息类
@@ -191,8 +202,8 @@ public class ConspiratorRoleData extends SimpleRoleData {
                 newTarget.guessCorrect = true;
                 newTarget.deathCountdown = DEATH_COUNTDOWN;
             }
-            final var playerShopComponent = SREPlayerShopComponent.KEY.get(player);
-            playerShopComponent.setBalance(100 + playerShopComponent.balance);
+            // 写中先给第一笔金币；目标真正死亡后再给第二笔（见 REWARD_ON_TARGET_DEATH）
+            grantReward(REWARD_ON_CORRECT_GUESS);
 
             serverPlayer.displayClientMessage(
                     Component.translatable("message.noellesroles.conspirator.correct", targetName)
@@ -318,6 +329,17 @@ public class ConspiratorRoleData extends SimpleRoleData {
 
             // 如果有正在进行的死亡倒计时
             if (targetInfo.deathCountdown > 0 && targetInfo.guessCorrect && targetInfo.targetPlayer != null) {
+                Player target = player.level().getPlayerByUUID(targetInfo.targetPlayer);
+
+                // 目标在倒计时期间被其它方式杀死：击杀仍归实际凶手（不重复记击杀），
+                // 但书页的死亡奖励照发，随后结束这条倒计时。
+                if (target != null && !GameUtils.isPlayerAliveAndSurvival(target)) {
+                    grantReward(REWARD_ON_TARGET_DEATH);
+                    targetList.remove(targetInfo);
+                    this.sync();
+                    continue;
+                }
+
                 targetInfo.deathCountdown--;
 
                 // 每秒同步一次
@@ -326,7 +348,6 @@ public class ConspiratorRoleData extends SimpleRoleData {
 
                     // 每10秒提醒目标玩家
                     if (targetInfo.deathCountdown % 200 == 0 && targetInfo.deathCountdown > 0) {
-                        Player target = player.level().getPlayerByUUID(targetInfo.targetPlayer);
                         if (target instanceof ServerPlayer targetServer
                                 && GameUtils.isPlayerAliveAndSurvival(target)) {
                             targetServer.displayClientMessage(
@@ -341,24 +362,29 @@ public class ConspiratorRoleData extends SimpleRoleData {
 
                 // 倒计时结束，目标死亡
                 if (targetInfo.deathCountdown <= 0) {
-                    Player target = player.level().getPlayerByUUID(targetInfo.targetPlayer);
                     if (target != null && GameUtils.isPlayerAliveAndSurvival(target)) {
                         // 使用心脏麻痹死因（隐藏真实原因）
                         ResourceLocation deathReason = Noellesroles.id("heart_attack");
                         GameUtils.killPlayer(target, true, player, deathReason);
-                        // 猜人不指向凶手：不在尸体上留下阴谋家证据，只在死亡处播放匿名的紫色特效
-                        spawnPurpleDeathEffect(target);
+                        // 护盾 / 无敌等可能挡下这次死亡：只有目标真的死了才结算死亡奖励与击杀提示
+                        if (!GameUtils.isPlayerAliveAndSurvival(target)) {
+                            // 猜人不指向凶手：不在尸体上留下阴谋家证据，只在死亡处播放匿名的紫色特效
+                            spawnPurpleDeathEffect(target);
 
-                        this.hasKilled = true;
+                            this.hasKilled = true;
 
-                        // 通知阴谋家
-                        if (player instanceof ServerPlayer serverPlayer) {
-                            serverPlayer.displayClientMessage(
-                                    Component
-                                            .translatable("message.noellesroles.conspirator.killed",
-                                                    targetInfo.targetName)
-                                            .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD),
-                                    true);
+                            // 通知阴谋家
+                            if (player instanceof ServerPlayer serverPlayer) {
+                                serverPlayer.displayClientMessage(
+                                        Component
+                                                .translatable("message.noellesroles.conspirator.killed",
+                                                        targetInfo.targetName)
+                                                .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD),
+                                        true);
+                            }
+
+                            // 第二笔金币：目标因书页真正死亡
+                            grantReward(REWARD_ON_TARGET_DEATH);
                         }
                     }
 
@@ -375,6 +401,19 @@ public class ConspiratorRoleData extends SimpleRoleData {
             if (listener instanceof ServerPlayer serverListener) {
                 serverListener.playNotifySound(SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.MASTER, 0.8F, 0.55F);
             }
+        }
+    }
+
+    /**
+     * 给阴谋家发金币。走 {@code addToBalance}，与击杀金币一样可被收入修饰符结算。
+     */
+    private void grantReward(int amount) {
+        if (amount <= 0) {
+            return;
+        }
+        SREPlayerShopComponent shop = SREPlayerShopComponent.KEY.get(player);
+        if (shop != null) {
+            shop.addToBalance(amount);
         }
     }
 
