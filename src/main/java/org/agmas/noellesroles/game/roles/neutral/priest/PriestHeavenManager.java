@@ -122,27 +122,52 @@ public final class PriestHeavenManager {
         return 1.0F + (float) MAX_SPEED_MULTIPLIER * ramp;
     }
 
-    public static void reset() {
-        if (session != null && session.frozeGameTime) {
-            // 游戏已结束时世界可能还在，解冻留给 OnGameEnd 前的 level
-        }
-        session = null;
-    }
-
+    /**
+     * 复位神父序列（游戏开始 / 游戏结束都走这里）。
+     *
+     * <p>解冻判定看「归属」：要么本次序列是神父冻结的（{@code session.frozeGameTime}），
+     * 要么持久化标记记着上一次神父冻结过（服务器崩溃 / 强停后 {@code session} 已丢失）。
+     * 其它玩法自己设置的冻结不会被这里清掉。
+     */
     public static void reset(ServerLevel level) {
-        if (session != null && session.frozeGameTime && level != null) {
+        if (level == null) {
+            session = null;
+            return;
+        }
+        PriestHeavenFreezeData freezeData = PriestHeavenFreezeData.get(level);
+        boolean priestOwnedFreeze = (session != null && session.frozeGameTime) || freezeData.isFrozenByPriest();
+        if (priestOwnedFreeze) {
             SREGameTimeComponent time = SREGameTimeComponent.KEY.get(level);
             time.setTimeFrozen(false);
+            freezeData.setFrozenByPriest(false);
         }
-        if (level != null) {
-            for (ServerPlayer player : level.players()) {
-                clearMobility(player);
-            }
-            session = null;
-            syncToAll(level, PriestHeavenStateS2CPacket.SOUND_NONE);
-        } else {
-            session = null;
+        for (ServerPlayer player : level.players()) {
+            clearMobility(player);
         }
+        session = null;
+        syncToAll(level, PriestHeavenStateS2CPacket.SOUND_NONE);
+    }
+
+    /**
+     * 服务器启动（世界加载）时清掉上一个进程遗留的神父冻结。
+     *
+     * <p>此刻没有任何玩法持有冻结（抽卡 / 志愿 / 回响等模式的冻结都是本进程开局时才设置的），
+     * 所以标记仍然为真就说明上一位神父在加速 / 终章阶段崩溃或强停。必须解冻，否则
+     * {@code SREGameTimeComponent.timeFrozen} 会跟着存档一直冻着局内时间。
+     */
+    public static void clearStaleFreezeOnServerStart(ServerLevel level) {
+        if (level == null) {
+            return;
+        }
+        session = null;
+        PriestHeavenFreezeData freezeData = PriestHeavenFreezeData.get(level);
+        if (!freezeData.isFrozenByPriest()) {
+            return;
+        }
+        SREGameTimeComponent time = SREGameTimeComponent.KEY.get(level);
+        time.setTimeFrozen(false);
+        freezeData.setFrozenByPriest(false);
+        Noellesroles.LOGGER.info("[Priest] 已清理上次服务器进程遗留的时间冻结");
     }
 
     public static WinStatus allowGameEnd(ServerLevel level, WinStatus proposed) {
@@ -314,6 +339,8 @@ public final class PriestHeavenManager {
         if (!time.isTimeFrozen()) {
             time.setTimeFrozen(true);
             session.frozeGameTime = true;
+            // 记录冻结归属：进程崩溃 / 强停后 session 会丢失，只能靠这份持久化标记在重启时解冻。
+            PriestHeavenFreezeData.get(level).setFrozenByPriest(true);
         }
         session.accelStartTime = Math.max(0, time.getTime());
         session.visualTime = session.accelStartTime;
@@ -488,8 +515,10 @@ public final class PriestHeavenManager {
     }
 
     private static void cancel(ServerLevel level) {
-        if (session != null && session.frozeGameTime) {
+        PriestHeavenFreezeData freezeData = PriestHeavenFreezeData.get(level);
+        if ((session != null && session.frozeGameTime) || freezeData.isFrozenByPriest()) {
             SREGameTimeComponent.KEY.get(level).setTimeFrozen(false);
+            freezeData.setFrozenByPriest(false);
         }
         if (session != null) {
             ServerPlayer priest = level.getServer().getPlayerList().getPlayer(session.priestId);

@@ -21,8 +21,30 @@ public final class DraftRoleConstraints {
     private DraftRoleConstraints() {
     }
 
+    /**
+     * 两个职业是否属于「绑定生成」的一对（父职业会带上随从职业一起生成）。
+     *
+     * <p>{@link SRERole#occupationRoles} 与 {@link SRERole#occupationedRoles} 任一方向命中即算绑定，
+     * 与 {@link #isLinkedRole(SRERole)} 的口径一致。
+     */
+    public static boolean isBoundPair(SRERole a, SRERole b) {
+        if (a == null || b == null)
+            return false;
+        return a.occupationRoles.contains(b) || a.occupationedRoles.contains(b)
+                || b.occupationRoles.contains(a) || b.occupationedRoles.contains(a);
+    }
+
+    /**
+     * 两个职业是否互斥（不能同时出现在同一局的抽卡 / 轮抽池里）。
+     *
+     * <p>绑定生成的一对不算互斥：像迷航者与船长是「既互斥又绑定」——移除自然刷新的船长、改由迷航者
+     * 绑定生成一名船长，两者本来就要同时在场。若不排除这种自相矛盾，迷航者会被
+     * {@link #hasIncompatibleCompanion(SRERole, Predicate)} 判成「和自己的随从互斥」，直接从抽卡池消失。
+     */
     public static boolean isOpposing(SRERole a, SRERole b) {
         if (a == null || b == null || a.equals(b))
+            return false;
+        if (isBoundPair(a, b))
             return false;
         return a.opposingRoles.contains(b) || b.opposingRoles.contains(a);
     }
@@ -151,10 +173,32 @@ public final class DraftRoleConstraints {
         return usedCount < maxCount;
     }
 
+    /**
+     * 展开绑定生成链之后再过一遍「本局是否允许」的清洗。
+     *
+     * <p>绑定随从职业必须跟着父职业一起留下：随从本来就靠绑定出现（例如船长本局刷新名额为 0，
+     * 只能随迷航者生成），不能因为它自己被名额 / 概率筛掉就把整对绑定拆散。
+     * 被玩家 ban 掉的职业仍然一律剔除，不论它是不是随从。
+     */
     public static List<RoleInstance> sanitizePostExpandPool(List<RoleInstance> pool,
             Set<ResourceLocation> bannedRoleIds, Predicate<SRERole> roleAllowed) {
         if (pool == null || pool.isEmpty())
             return List.of();
+        Set<ResourceLocation> boundCompanionIds = new HashSet<>();
+        for (RoleInstance inst : pool) {
+            SRERole role = inst == null ? null : inst.role();
+            if (role == null)
+                continue;
+            if (bannedRoleIds != null && bannedRoleIds.contains(role.identifier()))
+                continue;
+            if (roleAllowed != null && !roleAllowed.test(role))
+                continue;
+            for (SRERole companion : Harpymodloader.getOccupationRoles(role)) {
+                if (companion != null) {
+                    boundCompanionIds.add(companion.identifier());
+                }
+            }
+        }
         List<RoleInstance> sanitized = new ArrayList<>(pool.size());
         List<SRERole> keptRoles = new ArrayList<>(pool.size());
         for (RoleInstance inst : pool) {
@@ -163,7 +207,9 @@ public final class DraftRoleConstraints {
             SRERole role = inst.role();
             if (bannedRoleIds != null && bannedRoleIds.contains(role.identifier()))
                 continue;
-            if (roleAllowed != null && !roleAllowed.test(role))
+            boolean allowed = roleAllowed == null || roleAllowed.test(role)
+                    || boundCompanionIds.contains(role.identifier());
+            if (!allowed)
                 continue;
             if (conflictsWithAny(role, keptRoles))
                 continue;
@@ -196,6 +242,34 @@ public final class DraftRoleConstraints {
         return mapEnabled || Harpymodloader.ROLE_MAX.getOrDefault(role.identifier(), 1) > 0;
     }
 
+    /**
+     * 绑定随从职业能否随父职业一起进局。
+     *
+     * <p>只看「职业是否被禁用、能不能在这张地图刷新、玩家人数门槛」，不看本局刷新名额与概率：
+     * 随从职业本来就靠绑定出现（船长的刷新名额为 0，只能随迷航者生成），拿它自己的名额去卡父职业
+     * 会让「既互斥又绑定」的职业永远进不了抽卡池。
+     */
+    public static boolean isAllowedAsBoundCompanion(SRERole role, ServerLevel world, int playerCount) {
+        if (role == null || Harpymodloader.VANNILA_ROLES.contains(role) || role.isOtherModeRole())
+            return false;
+        if (SREDisableManager.isRoleDisabled(role))
+            return false;
+        if (world != null) {
+            AreasWorldComponent areas = AreasWorldComponent.KEY.get(world);
+            if (!role.canSpawnInMap(areas.mapName, areas.areasSettings))
+                return false;
+            if (role.spawnInfo != null) {
+                if (!role.spawnInfo.map.isEmpty() && !role.spawnInfo.map.contains(areas.mapName))
+                    return false;
+                if (role.spawnInfo.minEnabledPlayer >= 0 && playerCount < role.spawnInfo.minEnabledPlayer)
+                    return false;
+                if (role.spawnInfo.maxEnabledPlayer >= 0 && playerCount > role.spawnInfo.maxEnabledPlayer)
+                    return false;
+            }
+        }
+        return true;
+    }
+
     public static boolean isAllowedInMainDraftPool(SRERole role, ServerLevel world, int playerCount,
             Set<ResourceLocation> bannedRoleIds) {
         if (role == null)
@@ -206,7 +280,8 @@ public final class DraftRoleConstraints {
             return false;
         return !hasIncompatibleCompanion(role,
                 comp -> (bannedRoleIds == null || !bannedRoleIds.contains(comp.identifier()))
-                        && isAllowedByMapAndLobby(comp, world, playerCount));
+                        && (isAllowedByMapAndLobby(comp, world, playerCount)
+                                || isAllowedAsBoundCompanion(comp, world, playerCount)));
     }
 
     public static boolean isAllowedAsRandomBackup(SRERole role, ServerLevel world, int playerCount) {

@@ -138,24 +138,29 @@ public final class PriestHeavenClient {
     }
 
     public static void apply(PriestHeavenStateS2CPacket packet) {
+        int soundIndex = packet.soundIndex();
+        if (packet.phase() == PHASE_IDLE) {
+            // 序列结束：走全量复位（含 clockAngle / 终章音效标记 / 滤镜强度 / 相机锚点），
+            // 这样即使某次结束没收到游戏结束包，也不会把残留特效带进下一局。
+            // 待播的终章音效要保留：它由游戏结束事件里的 consumePendingEnding() 消费。
+            boolean keepPendingEnding = pendingEnding || soundIndex == PriestHeavenStateS2CPacket.SOUND_ENDING;
+            reset();
+            pendingEnding = keepPendingEnding;
+            return;
+        }
         int previous = phase;
         phase = packet.phase();
         lyricIndex = packet.lyricIndex();
         chantRemain = packet.chantRemain();
         accelElapsed = packet.accelElapsed();
         visualTime = packet.visualTime();
-        if (phase == PHASE_IDLE) {
-            shaderStrength = 0;
-            localVisualTime = 0;
-            cameraLift = 0;
-            clearCameraAnchor();
-        } else if (Math.abs(localVisualTime - packet.visualTime()) > 40) {
+        if (Math.abs(localVisualTime - packet.visualTime()) > 40) {
             localVisualTime = packet.visualTime();
         }
         if (previous != PHASE_ACCELERATING && previous != PHASE_FINALE && isOverheadCamera()) {
             clearCameraAnchor();
         }
-        playReservedSound(packet.soundIndex());
+        playReservedSound(soundIndex);
     }
 
     public static void renderHud(FakeGuiGraphics graphics, DeltaTracker deltaTracker) {
