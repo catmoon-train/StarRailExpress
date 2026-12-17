@@ -18,6 +18,7 @@ package io.wifi.starrailexpress.client;
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.SREClientConfig;
 import io.wifi.starrailexpress.api.AreasSettings.BackgroundAmbienceSound;
+import io.wifi.starrailexpress.client.audio.SREClientAudioChannel;
 import io.wifi.starrailexpress.client.util.MyBackgroundAmbientLoop;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.index.TMMSounds;
@@ -184,7 +185,7 @@ public class OutsideSoundManager {
                 SoundSource.MASTER,
                 volume,
                 t -> soundAlivePredicate(false),
-                20, 10);
+                20, 10, SREClientAudioChannel.MAP_AMBIENT);
         switchToNewSound(soundManager, instance);
         isNowPlayingInside.set(false);
     }
@@ -206,7 +207,7 @@ public class OutsideSoundManager {
                 SoundSource.MASTER,
                 volume,
                 t -> soundAlivePredicate(true),
-                20, 10);
+                20, 10, SREClientAudioChannel.MAP_AMBIENT);
         switchToNewSound(soundManager, instance);
         isNowPlayingInside.set(true);
     }

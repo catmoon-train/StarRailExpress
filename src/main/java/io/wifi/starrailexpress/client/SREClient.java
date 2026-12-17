@@ -578,6 +578,8 @@ public class SREClient implements ClientModInitializer {
         OutsideSoundManager.registerEvents();
         // 音乐盒：装配后在地图无背景音、非命令方块事件局时循环播放
         MusicBoxAmbientSound.register();
+        // SRE 额外分类音量（时刻/角色/音响/地图/事件/开场）：滑块改动延迟写回配置
+        io.wifi.starrailexpress.client.audio.SREClientAudioVolume.register();
 
         // Caching components
         ClientTickEvents.START_WORLD_TICK.register(clientWorld -> {

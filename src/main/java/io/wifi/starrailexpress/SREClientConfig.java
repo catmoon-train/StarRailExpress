@@ -59,6 +59,25 @@ public class SREClientConfig implements ConfigData {
     @ConfigEntry.BoundedDiscrete(min = 0, max = 100)
     public int bioHandlingVolume = 60;
 
+    @Category("sreAudio")
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 100)
+    public int momentMusicVolume = 100;
+    @Category("sreAudio")
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 100)
+    public int roleMusicVolume = 100;
+    @Category("sreAudio")
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 100)
+    public int speakerMusicVolume = 100;
+    @Category("sreAudio")
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 100)
+    public int mapAmbientVolume = 100;
+    @Category("sreAudio")
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 100)
+    public int eventAmbientVolume = 100;
+    @Category("sreAudio")
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 100)
+    public int openingMusicVolume = 100;
+
     @ConfigEntry.Gui.Excluded
     public HashMap<Integer, Boolean> taskStatus = new LinkedHashMap<>();
 

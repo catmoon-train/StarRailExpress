@@ -15,6 +15,8 @@
 
 package org.agmas.noellesroles.client.sound;
 
+import io.wifi.starrailexpress.client.audio.SREClientAudioCategorized;
+import io.wifi.starrailexpress.client.audio.SREClientAudioChannel;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundEvent;
@@ -28,7 +30,7 @@ import java.util.UUID;
 /**
  * 跟随玩家肩部的循环音源。位置由 tick 与 mixin 每帧刷新。
  */
-public class SpeakerSoundInstance extends AbstractTickableSoundInstance {
+public class SpeakerSoundInstance extends AbstractTickableSoundInstance implements SREClientAudioCategorized {
     private final UUID ownerId;
     private boolean released;
 
@@ -87,5 +89,10 @@ public class SpeakerSoundInstance extends AbstractTickableSoundInstance {
         if (released) {
             this.stop();
         }
+    }
+
+    @Override
+    public SREClientAudioChannel sre$audioChannel() {
+        return SREClientAudioChannel.SPEAKER_MUSIC;
     }
 }

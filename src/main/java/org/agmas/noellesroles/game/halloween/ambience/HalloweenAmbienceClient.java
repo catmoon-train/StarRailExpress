@@ -9,6 +9,8 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.AbstractSoundInstance;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import io.wifi.starrailexpress.client.audio.SREClientAudioCategorized;
+import io.wifi.starrailexpress.client.audio.SREClientAudioChannel;
 import org.agmas.noellesroles.game.halloween.HalloweenRuntime;
 
 /** 仅在活动地图局内持有一个流式循环；不每 tick 重播，也不停止唱片或语音。 */
@@ -68,7 +70,7 @@ public final class HalloweenAmbienceClient {
         }
     }
 
-    private static final class TownMusic extends AbstractSoundInstance {
+    private static final class TownMusic extends AbstractSoundInstance implements SREClientAudioCategorized {
         private TownMusic() {
             super(HalloweenAmbience.TOWN_MUSIC, SoundSource.MUSIC, RandomSource.create());
             volume = 1.0F;
@@ -77,6 +79,11 @@ public final class HalloweenAmbienceClient {
             delay = 0;
             relative = true;
             attenuation = Attenuation.NONE;
+        }
+
+        @Override
+        public SREClientAudioChannel sre$audioChannel() {
+            return SREClientAudioChannel.EVENT_AMBIENT;
         }
     }
 }

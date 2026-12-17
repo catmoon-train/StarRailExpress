@@ -16,6 +16,7 @@
 package org.agmas.noellesroles.client;
 
 import dev.doctor4t.ratatouille.client.util.ambience.AmbienceUtil;
+import io.wifi.starrailexpress.client.audio.SREClientAudioChannel;
 import io.wifi.starrailexpress.client.util.MyBackgroundAmbience;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import org.agmas.noellesroles.game.moment.MomentType;
@@ -57,7 +58,7 @@ public final class MomentMusicClient {
             AmbienceUtil.registerBackgroundAmbience(new MyBackgroundAmbience(
                     type.music(), type.source(),
                     player -> current == moment,
-                    type.volume(), type.fadeIn(), type.fadeOut()));
+                    type.volume(), type.fadeIn(), type.fadeOut(), SREClientAudioChannel.MOMENT_MUSIC));
         }
         ClientPlayNetworking.registerGlobalReceiver(MomentMusicS2CPacket.ID, (payload, ctx) -> ctx.client().execute(
                 () -> current = MomentType.byOrdinal(payload.ordinal())));

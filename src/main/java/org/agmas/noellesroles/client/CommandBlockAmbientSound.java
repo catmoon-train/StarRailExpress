@@ -15,6 +15,7 @@
 
 package org.agmas.noellesroles.client;
 
+import io.wifi.starrailexpress.client.audio.SREClientAudioChannel;
 import io.wifi.starrailexpress.client.util.MyBackgroundAmbientLoop;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
@@ -87,7 +88,7 @@ public final class CommandBlockAmbientSound {
                         SoundSource.AMBIENT,
                         VOLUME,
                         CommandBlockAmbientSound::alive,
-                        FADE_IN, FADE_OUT);
+                        FADE_IN, FADE_OUT, SREClientAudioChannel.EVENT_AMBIENT);
                 CURRENT.set(nextSound);
                 stage = next;
                 soundManager.play(nextSound);

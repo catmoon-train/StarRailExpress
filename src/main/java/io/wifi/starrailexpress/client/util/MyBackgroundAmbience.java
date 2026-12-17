@@ -15,6 +15,7 @@
 
 package io.wifi.starrailexpress.client.util;
 
+import io.wifi.starrailexpress.client.audio.SREClientAudioChannel;
 import dev.doctor4t.ratatouille.client.util.ambience.BackgroundAmbience;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -28,14 +29,18 @@ public class MyBackgroundAmbience extends BackgroundAmbience {
    private final SoundFactory factory;
    private SoundInstance soundInstance;
 
-   public MyBackgroundAmbience(SoundEvent soundEvent, SoundSource soundCategory, PlayPredicate predicate, float volume,
-         int fadeIn, int fadeOut) {
-      super(soundEvent, predicate, fadeIn);
-      this.factory = (player) -> new MyBackgroundAmbientLoop(player, soundEvent, soundCategory, volume, predicate,
-            fadeIn,
-            fadeOut);
-      this.predicate = predicate;
-   }
+    public MyBackgroundAmbience(SoundEvent soundEvent, SoundSource soundCategory, PlayPredicate predicate, float volume,
+            int fadeIn, int fadeOut) {
+        this(soundEvent, soundCategory, predicate, volume, fadeIn, fadeOut, SREClientAudioChannel.NONE);
+    }
+
+    public MyBackgroundAmbience(SoundEvent soundEvent, SoundSource soundCategory, PlayPredicate predicate, float volume,
+            int fadeIn, int fadeOut, SREClientAudioChannel audioChannel) {
+        super(soundEvent, predicate, fadeIn);
+        this.factory = (player) -> new MyBackgroundAmbientLoop(player, soundEvent, soundCategory, volume, predicate,
+                fadeIn, fadeOut, audioChannel);
+        this.predicate = predicate;
+    }
 
    public boolean tryStarting(LocalPlayer player, SoundManager soundManager) {
       if (this.soundInstance != null

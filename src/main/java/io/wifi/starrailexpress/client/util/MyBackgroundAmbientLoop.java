@@ -15,6 +15,8 @@
 
 package io.wifi.starrailexpress.client.util;
 
+import io.wifi.starrailexpress.client.audio.SREClientAudioCategorized;
+import io.wifi.starrailexpress.client.audio.SREClientAudioChannel;
 import dev.doctor4t.ratatouille.client.util.ambience.BackgroundAmbience;
 import dev.doctor4t.ratatouille.client.util.ambience.BackgroundAmbience.PlayPredicate;
 import dev.doctor4t.ratatouille.client.util.ambience.BackgroundAmbientLoop;
@@ -22,13 +24,14 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 
-public class MyBackgroundAmbientLoop extends BackgroundAmbientLoop {
+public class MyBackgroundAmbientLoop extends BackgroundAmbientLoop implements SREClientAudioCategorized {
     private final LocalPlayer player;
     private int transitionTimer;
     private final BackgroundAmbience.PlayPredicate playPredicate;
     private final int fadeIn;
     private final int fadeOut;
     private final float maxVolume;
+    private final SREClientAudioChannel audioChannel;
     private boolean tryStop = false;
 
     public void tryStop() {
@@ -61,6 +64,11 @@ public class MyBackgroundAmbientLoop extends BackgroundAmbientLoop {
 
     public MyBackgroundAmbientLoop(LocalPlayer player, SoundEvent soundEvent, SoundSource soundCategory, float volume,
             PlayPredicate playPredicate, int fadeIn, int fadeOut) {
+        this(player, soundEvent, soundCategory, volume, playPredicate, fadeIn, fadeOut, SREClientAudioChannel.NONE);
+    }
+
+    public MyBackgroundAmbientLoop(LocalPlayer player, SoundEvent soundEvent, SoundSource soundCategory, float volume,
+            PlayPredicate playPredicate, int fadeIn, int fadeOut, SREClientAudioChannel audioChannel) {
         super(player, soundEvent, soundCategory, playPredicate, fadeIn, fadeOut);
         this.player = player;
         this.looping = true;
@@ -71,6 +79,7 @@ public class MyBackgroundAmbientLoop extends BackgroundAmbientLoop {
         this.playPredicate = playPredicate;
         this.fadeIn = fadeIn;
         this.fadeOut = fadeOut;
+        this.audioChannel = audioChannel == null ? SREClientAudioChannel.NONE : audioChannel;
     }
 
     @Override
@@ -103,5 +112,10 @@ public class MyBackgroundAmbientLoop extends BackgroundAmbientLoop {
             return false;
         }
         return this.playPredicate.shouldPlay(this.player);
+    }
+
+    @Override
+    public SREClientAudioChannel sre$audioChannel() {
+        return this.audioChannel;
     }
 }
