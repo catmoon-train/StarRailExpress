@@ -2816,7 +2816,8 @@ public class RoleIntroduceScreen extends Screen {
 
     private boolean isItemDisabled(Object role) {
         if (role instanceof SRERole r)
-            return SREDisableManager.isRoleDisabled(r);
+            // 展示用判定：不把「角色旅程未解锁」算作禁用（U 键介绍页不因旅程锁显示禁用）
+            return SREDisableManager.isRoleDisabledForDisplay(r);
         if (role instanceof SREModifier m)
             return SREDisableManager.isModifierDisabled(m);
         return false;

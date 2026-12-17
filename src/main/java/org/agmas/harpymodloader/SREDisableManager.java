@@ -52,13 +52,43 @@ public class SREDisableManager {
         return areas.areasSettings.disabledModifiers;
     }
 
+    /**
+     * 该职业是否被当前地图的 {@code AreasSettings.forcedRoles} 强制选择（每局开局时由
+     * {@code InitModRolesMax} 刷新，对局结束后清空）。
+     *
+     * <p>地图强制职业的口径是「无视一切无法生成 / 禁用条件，本局必然入池」，
+     * 因此它在所有禁用判定中都被视为可用。
+     */
+    public static boolean isMapForced(SRERole role) {
+        return role != null && Harpymodloader.MAP_FORCED_ROLES != null
+                && Harpymodloader.MAP_FORCED_ROLES.contains(role.identifier());
+    }
+
     public static boolean isRoleDisabled(SRERole role) {
-        if (role != null && io.wifi.starrailexpress.unlock.RoleJourney.locked(role.identifier().toString()))
-            return true;
-        if (role != null && testRolesTemporarilyEnabled && TestRoleHelper.isTestRole(role))
-            return false;
+        return isRoleDisabledInternal(role, true);
+    }
+
+    /**
+     * 仅用于界面展示（如 U 键职业介绍页）：不把「角色旅程未解锁」算作禁用，
+     * 其余禁用来源（配置禁用 / 职业轮换名单 / 地图 disabledRoles / 小游戏 only 模式）
+     * 与 {@link #isRoleDisabled(SRERole)} 完全一致。
+     */
+    public static boolean isRoleDisabledForDisplay(SRERole role) {
+        return isRoleDisabledInternal(role, false);
+    }
+
+    private static boolean isRoleDisabledInternal(SRERole role, boolean respectJourneyLock) {
         if (role == null)
             return true;
+        // 地图 forcedRoles：无视一切禁用（配置禁用 / 角色旅程锁定 / 职业轮换名单 / 地图
+        // disabledRoles / 小游戏 only 模式），本局必然入池。
+        if (isMapForced(role))
+            return false;
+        if (respectJourneyLock
+                && io.wifi.starrailexpress.unlock.RoleJourney.locked(role.identifier().toString()))
+            return true;
+        if (testRolesTemporarilyEnabled && TestRoleHelper.isTestRole(role))
+            return false;
         // 单人及局域网房主的服务端也运行在 CLIENT 环境，开局应读取本局名单而非异步同步的界面缓存。
         if (FabricLoader.getInstance().getEnvironmentType().equals(EnvType.CLIENT)
                 && (SRE.SERVER == null || !SRE.SERVER.isSameThread())) {

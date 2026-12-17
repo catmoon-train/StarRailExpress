@@ -26,6 +26,7 @@ import io.wifi.starrailexpress.api.TouhouRoleInterface;
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.roster.RoleRosterManager;
+import io.wifi.starrailexpress.event.OnGameEnd;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -189,7 +190,16 @@ public class InitModRolesMax {
     }
 
     public static void registerDynamic() {
+        // 对局结束后清掉地图强制 / 地图启用集合：它们只在本局有效，避免残留到下一局的大厅阶段
+        // （尤其是被 forcedRoles 放行的禁用职业，不该在局外继续被视为启用）。
+        OnGameEnd.EVENT.register((level, game) -> {
+            Harpymodloader.MAP_ENABLED_ROLES.clear();
+            Harpymodloader.MAP_FORCED_ROLES.clear();
+        });
         GameInitializeEvent.EVENT.register((serverLevel, gameWorldComponent, players) -> {
+            // 每局开局先清空，再在最后一步（applyMapForcedSettings）按当前地图重新登记。
+            Harpymodloader.MAP_ENABLED_ROLES.clear();
+            Harpymodloader.MAP_FORCED_ROLES.clear();
             // 从配置应用角色概率
             applyRoleChanceFromConfig();
 
@@ -435,15 +445,16 @@ public class InitModRolesMax {
      * <li>{@code enabled*}：强制进入选择池，数量取该职业/修饰符配置的最大数量（未配置则为 1）</li>
      * <li>{@code forced*}：在 enabled 的基础上，职业池内权重拉满（优先被抽中），修饰符不限制数量（尽可能多分配）</li>
      * </ul>
-     * 被禁用的职业/修饰符不会被强制（禁用优先），只记录一条警告日志。
+     * 职业：{@code forcedRoles} 优先级最高 —— 无视一切禁用与生成限制（配置禁用 / 角色旅程锁定 /
+     * 职业轮换名单 / 地图 disabledRoles / 地图与人数限制 / 概率 / 刷新数量上限），本局必然入池；
+     * {@code enabledRoles} 仍遵守「禁用优先」，被禁用时不生效并记录警告日志。
+     * 修饰符：被禁用的修饰符不会被强制（禁用优先），只记录一条警告日志。
      * 互斥（opposing）与关联职业逻辑不受影响。
      */
     private static void applyMapForcedSettings(AreasSettings areasSettings) {
         if (areasSettings == null)
             return;
-        // 每局刷新，避免上一局的强制职业残留
-        Harpymodloader.MAP_ENABLED_ROLES.clear();
-        Harpymodloader.MAP_FORCED_ROLES.clear();
+        // MAP_ENABLED_ROLES / MAP_FORCED_ROLES 已在本监听器开头清空，这里只负责按当前地图重新登记。
 
         for (String id : safeSet(areasSettings.enabledRoles)) {
             applyRoleSetting(id, false);
@@ -466,17 +477,27 @@ public class InitModRolesMax {
             SRE.LOGGER.warn("[MapForce] 地图 {} 里的职业 '{}' 不存在，已忽略", listName, rawId);
             return;
         }
+        int maxCount = role.spawnInfo != null && role.spawnInfo.maxSpawn > 0 ? role.spawnInfo.maxSpawn : 1;
+        if (forced) {
+            // 地图 forcedRoles：无视一切禁用 / 无法生成条件，本局必然入池。
+            boolean wasDisabled = SREDisableManager.isRoleDisabled(role);
+            // 先登记进集合：SREDisableManager#isRoleDisabled 会据此放行该职业（含后续所有选角模式）。
+            Harpymodloader.MAP_FORCED_ROLES.add(role.identifier());
+            Harpymodloader.MAP_ENABLED_ROLES.add(role.identifier());
+            Harpymodloader.setRoleMaximum(role, Math.max(1, maxCount));
+            if (wasDisabled) {
+                SRE.LOGGER.info("[MapForce] 职业 {} 本处于禁用 / 无法生成状态，但已被地图 forcedRoles 覆盖：本局必然入池",
+                        role.identifier());
+            }
+            return;
+        }
         if (SREDisableManager.isRoleDisabled(role)) {
             SRE.LOGGER.warn("[MapForce] 职业 {} 已被禁用，{} 不生效", role.identifier(), listName);
             return;
         }
-        Harpymodloader.setRoleMaximum(role,
-                role.spawnInfo != null && role.spawnInfo.maxSpawn > 0 ? role.spawnInfo.maxSpawn : 1);
+        Harpymodloader.setRoleMaximum(role, Math.max(1, maxCount));
         // 同时登记到池构建阶段，保证后续监听器把 ROLE_MAX 改成 0 时它依然能进池
         Harpymodloader.MAP_ENABLED_ROLES.add(role.identifier());
-        if (forced) {
-            Harpymodloader.MAP_FORCED_ROLES.add(role.identifier());
-        }
     }
 
     private static void applyModifierSetting(String rawId, boolean forced) {

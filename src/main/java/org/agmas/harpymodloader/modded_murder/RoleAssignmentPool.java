@@ -45,6 +45,11 @@ public class RoleAssignmentPool {
     private final boolean allowUnlimitedRepeats;
     public boolean ignoreeRoleOccupiedCount = false;
     private final Map<ResourceLocation, Integer> cardRequests = new java.util.LinkedHashMap<>();
+    /**
+     * 本池已经优先抽过的地图 forcedRoles。地图强制职业只需“必然入池一次”，
+     * 无限重复池（邪恶战争等）里不应该每次都优先抽它导致整队同职业。
+     */
+    private final java.util.Set<ResourceLocation> mapForcedPicked = new java.util.HashSet<>();
 
     /** Only actual participants' requests, never administrator force-role requests. */
     public void prioritizeCards(List<ServerPlayer> players) {
@@ -267,6 +272,18 @@ public class RoleAssignmentPool {
         var roleWeights2 = roleWeights.filter(r -> condition.test(r)
                 && roleCountMap.getOrDefault(r.identifier(), 1) > 0);
         SRERole selectedRole = null;
+        // 地图 forcedRoles：必然入池 —— 池内只要还有可用名额就无条件优先选中，不再依赖权重抽签。
+        for (ResourceLocation forcedId : Harpymodloader.MAP_FORCED_ROLES) {
+            if (forcedId == null || mapForcedPicked.contains(forcedId)) {
+                continue;
+            }
+            selectedRole = roleWeights2.getKeys().stream()
+                    .filter(r -> forcedId.equals(r.identifier())).findFirst().orElse(null);
+            if (selectedRole != null) {
+                mapForcedPicked.add(forcedId);
+                break;
+            }
+        }
         for (var request : cardRequests.entrySet()) {
             if (request.getValue() <= 0) continue;
             selectedRole = roleWeights2.getKeys().stream()

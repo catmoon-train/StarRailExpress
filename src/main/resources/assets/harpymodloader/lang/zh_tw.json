@@ -33,6 +33,8 @@
   "commands.listroles.status.config_disabled.hover": "\u00a7a點擊切換至啟用狀態\n%s",
   "commands.listroles.status.other_disabled.text": "\u00a7d[其他禁用]",
   "commands.listroles.status.other_disabled.hover": "\u00a7e配置未禁用，但可能因為其他功能禁用了此職業（比如職業輪換、地圖禁用等）。\n\u00a7c點擊切換至配置禁用狀態\n%s",
+  "commands.listroles.status.roster_disabled.text": "§c[輪換名單禁用]",
+  "commands.listroles.status.roster_disabled.hover": "§e職業輪換名單目前未包含此職業（名單啟用時按白名單接管職業啟用/禁用）。\n§a點擊開啟職業輪換名單 %s",
   "commands.listroles.status.all_disabled.text": "\u00a74[配置+其他禁用]",
   "commands.listroles.status.all_disabled.hover": "\u00a7e配置禁用，且其他功能同樣禁用了此職業（比如職業輪換、地圖禁用等）。\n\u00a7a點擊切換至啟用狀態\n%s",
   "commands.listroles.status.disabled.hover": "§a點擊切換至啟用狀態\n%s",

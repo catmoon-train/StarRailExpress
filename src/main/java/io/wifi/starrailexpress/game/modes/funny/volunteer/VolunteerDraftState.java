@@ -282,6 +282,45 @@ public class VolunteerDraftState {
 
             candidatePool.put(pid, chosen);
         }
+        // 地图 forcedRoles：无视禁用与候选抽样，保证至少出现在一名玩家的候选列表里（必然入池）
+        if (Harpymodloader.MAP_FORCED_ROLES != null && !Harpymodloader.MAP_FORCED_ROLES.isEmpty()) {
+            for (var forcedId : Harpymodloader.MAP_FORCED_ROLES) {
+                SRERole forcedRole = null;
+                for (SRERole r : globalRolePool) {
+                    if (r != null && forcedId.equals(r.identifier())) {
+                        forcedRole = r;
+                        break;
+                    }
+                }
+                if (forcedRole == null)
+                    continue;
+                boolean alreadyOffered = false;
+                for (List<SRERole> list : candidatePool.values()) {
+                    if (list != null && list.contains(forcedRole)) {
+                        alreadyOffered = true;
+                        break;
+                    }
+                }
+                if (alreadyOffered)
+                    continue;
+                ServerPlayer target = null;
+                int roleType = PlayerRoleWeightManager.getRoleType(forcedRole);
+                for (ServerPlayer p : shuffledPlayers) {
+                    var info = PlayerRoleWeightManager.ForcePlayerTeam.get(p.getUUID());
+                    if (info != null && normalizeCardType(info.roleType()) == roleType) {
+                        target = p;
+                        break;
+                    }
+                }
+                if (target == null && !shuffledPlayers.isEmpty())
+                    target = shuffledPlayers.get(0);
+                if (target == null)
+                    continue;
+                List<SRERole> targetList = candidatePool.get(target.getUUID());
+                if (targetList != null)
+                    targetList.add(forcedRole);
+            }
+        }
     }
 
     private List<SRERole> getFactionPool(ServerPlayer player) {

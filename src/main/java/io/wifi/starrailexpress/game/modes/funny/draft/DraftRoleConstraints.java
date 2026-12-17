@@ -189,7 +189,8 @@ public final class DraftRoleConstraints {
             SRERole role = inst == null ? null : inst.role();
             if (role == null)
                 continue;
-            if (bannedRoleIds != null && bannedRoleIds.contains(role.identifier()))
+            if (bannedRoleIds != null && bannedRoleIds.contains(role.identifier())
+                    && !isMapForcedRole(role))
                 continue;
             if (roleAllowed != null && !roleAllowed.test(role))
                 continue;
@@ -205,7 +206,8 @@ public final class DraftRoleConstraints {
             if (inst == null || inst.role() == null)
                 continue;
             SRERole role = inst.role();
-            if (bannedRoleIds != null && bannedRoleIds.contains(role.identifier()))
+            if (bannedRoleIds != null && bannedRoleIds.contains(role.identifier())
+                    && !isMapForcedRole(role))
                 continue;
             boolean allowed = roleAllowed == null || roleAllowed.test(role)
                     || boundCompanionIds.contains(role.identifier());
@@ -218,10 +220,18 @@ public final class DraftRoleConstraints {
         }
         return sanitized;
     }
+    /** 轻量版地图强制判定：只读 {@link Harpymodloader#MAP_FORCED_ROLES}，不触发 SREDisableManager 的配置初始化。 */
+    private static boolean isMapForcedRole(SRERole role) {
+        return role != null && Harpymodloader.MAP_FORCED_ROLES != null
+                && Harpymodloader.MAP_FORCED_ROLES.contains(role.identifier());
+    }
 
     public static boolean isAllowedByMapAndLobby(SRERole role, ServerLevel world, int playerCount) {
         if (role == null || Harpymodloader.VANNILA_ROLES.contains(role) || role.isOtherModeRole())
             return false;
+        // 地图 forcedRoles：无视禁用、地图 / 人数限制与职业池数量上限，必然进入候选池。
+        if (SREDisableManager.isMapForced(role))
+            return true;
         if (SREDisableManager.isRoleDisabled(role))
             return false;
         if (world != null) {
@@ -252,6 +262,9 @@ public final class DraftRoleConstraints {
     public static boolean isAllowedAsBoundCompanion(SRERole role, ServerLevel world, int playerCount) {
         if (role == null || Harpymodloader.VANNILA_ROLES.contains(role) || role.isOtherModeRole())
             return false;
+        // 地图 forcedRoles：绑定随从同样无视禁用与地图 / 人数限制。
+        if (SREDisableManager.isMapForced(role))
+            return true;
         if (SREDisableManager.isRoleDisabled(role))
             return false;
         if (world != null) {
@@ -274,6 +287,9 @@ public final class DraftRoleConstraints {
             Set<ResourceLocation> bannedRoleIds) {
         if (role == null)
             return false;
+        // 地图 forcedRoles：无视一切禁用 / banned / 绑定随从兼容性，必然进入轮抽主池。
+        if (SREDisableManager.isMapForced(role))
+            return true;
         if (bannedRoleIds != null && bannedRoleIds.contains(role.identifier()))
             return false;
         if (!isAllowedByMapAndLobby(role, world, playerCount))
@@ -285,10 +301,16 @@ public final class DraftRoleConstraints {
     }
 
     public static boolean isAllowedAsRandomBackup(SRERole role, ServerLevel world, int playerCount) {
+        if (role == null)
+            return false;
+        // 地图 forcedRoles：可作为随机保底候选。
+        if (SREDisableManager.isMapForced(role))
+            return true;
         if (!isAllowedByMapAndLobby(role, world, playerCount))
             return false;
         if (!BackpackManager.isDraftSelectable(role) || !role.canBeRandomed(world))
             return false;
+
         if (role == TMMRoles.CIVILIAN && !HarpyModLoaderConfig.HANDLER.instance().enableCivilianInPool)
             return false;
         return true;
