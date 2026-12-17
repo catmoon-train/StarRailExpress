@@ -332,6 +332,18 @@ public class ModEffects {
             new SimpleMobEffect(MobEffectCategory.BENEFICIAL, 0x7A5B34));
 
     /**
+     * 穿门
+     * - 有益效果，木棕色
+     * - 效果期间玩家可以直接穿过门（房门、列车门等所有门方块），不需要钥匙、撬锁或把门打开；
+     * 走的是与牧师 / 对立双刃完全相同的一套判定：{@code CoreGameplayRoleEvents}
+     * 在 {@code GameplayExtensionEvents.DOOR_COLLISION} 里对该玩家返回空碰撞箱。
+     * - 效果本身不做 tick 逻辑；判定只看持有者自己的 {@code hasEffect}，
+     * 原版会把自身效果同步给本机玩家，因此不需要额外广播。
+     */
+    public static final Holder<MobEffect> DOOR_PASS = register("door_pass",
+            new SimpleMobEffect(MobEffectCategory.BENEFICIAL, 0xA9713F));
+
+    /**
      * 同级透视
      * - 正面（BENEFICIAL）效果，白色
      * - 仅作为「客户端渲染标记」：持有该效果的玩家之间，<b>药水等级相同</b>时互相透视

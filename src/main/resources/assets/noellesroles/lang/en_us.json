@@ -969,6 +969,8 @@
   "mob_effect.noellesroles.weapon_pass": "Weapon Pass",
   "effect.noellesroles.climb": "Climbing",
   "mob_effect.noellesroles.climb": "Climbing",
+  "effect.noellesroles.door_pass": "Door Pass",
+  "mob_effect.noellesroles.door_pass": "Door Pass",
   "effect.noellesroles.peer_xray": "Peer See-Through",
   "mob_effect.noellesroles.peer_xray": "Peer See-Through",
   "effect.noellesroles.instinct_conceal": "Instinct Concealment",

@@ -998,6 +998,8 @@
   "mob_effect.noellesroles.weapon_pass": "武器通行证",
   "effect.noellesroles.climb": "攀爬",
   "mob_effect.noellesroles.climb": "攀爬",
+  "effect.noellesroles.door_pass": "穿门",
+  "mob_effect.noellesroles.door_pass": "穿门",
   "effect.noellesroles.peer_xray": "同级透视",
   "mob_effect.noellesroles.peer_xray": "同级透视",
   "effect.noellesroles.instinct_conceal": "本能隐匿",
