@@ -25,6 +25,7 @@ import org.agmas.harpymodloader.modded_murder.ForceTeamInfo;
 import org.agmas.harpymodloader.modded_murder.ForceTeamInfo.ForceTeamType;
 import org.agmas.harpymodloader.modded_murder.PlayerRoleWeightManager;
 import org.agmas.harpymodloader.modded_murder.RoleAssignmentPool;
+import org.agmas.harpymodloader.modded_murder.ForcedRolePlanner;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role.touhou.THRedHouseRoles;
 import org.agmas.noellesroles.utils.RoleUtils;
@@ -33,6 +34,8 @@ import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.backpack.FactionCardForcing;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.game.modes.SREMurderGameMode;
+import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.game.utils.RoleInstance;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -142,13 +145,49 @@ public class SingleSelectDraftState {
         for (RoleAssignmentPool pool : List.of(killerPool, vigilantePool, neutralsPool, civilianPool)) {
             pool.prioritizeCards(participants);
         }
+        // 强制职业解析：与谋杀模式一致（展开绑定生成链、按 occupiedRoleCount 扣减阵营名额、
+        // 剔除互斥职业、safe 校验），单人单抽模式不再忽略 /forceRole。
+        Map<UUID, SRERole> applicableForcedRoles = new LinkedHashMap<>();
+        for (var entry : Harpymodloader.FORCED_MODDED_ROLE.entrySet()) {
+            if (!playerOrder.containsKey(entry.getKey()))
+                continue;
+            SRERole role = entry.getValue();
+            if (role != null)
+                applicableForcedRoles.put(entry.getKey(), role);
+        }
+        AreasWorldComponent areas = AreasWorldComponent.KEY.get(world);
+        ForcedRolePlanner.ForcedSet forcedSet = ForcedRolePlanner.resolve(applicableForcedRoles,
+                areas != null ? areas.mapName : null,
+                areas != null ? areas.areasSettings : null,
+                totalPlayers);
+        for (SRERole dropped : forcedSet.dropped()) {
+            SRE.LOGGER.warn("[ForceRole] 强制职业 {} 在本局地图/条件下不满足，已忽略（safe 模式）",
+                    dropped.identifier().toString());
+        }
+        killerCount = Math.max(0, killerCount - forcedSet.killerSlots());
+        vigilanteCount = Math.max(0, vigilanteCount - forcedSet.vigilanteSlots());
+        neutralsCount = Math.max(0, neutralsCount - forcedSet.neutralSlots());
+
         List<RoleInstance> baseRoles = SREMurderGameMode.getAllRoles(killerCount, vigilanteCount, neutralsCount,
-                totalPlayers + 5, 0, killerPool, neutralsPool, vigilantePool, civilianPool, true);
+                totalPlayers + 5, forcedSet.memberCount(), killerPool, neutralsPool, vigilantePool, civilianPool,
+                true, forcedSet);
 
         for (RoleInstance inst : baseRoles) {
             if (inst.role() != null) {
                 rolePool.add(inst.role());
             }
+        }
+        // safe 模式作废的强制职业（如领袖场上没有可被招募的中立）不进入本局角色池
+        if (!forcedSet.voided().isEmpty()) {
+            rolePool.removeIf(forcedSet::isVoided);
+        }
+        // 强制主职业直接分给对应玩家（与谋杀模式的 applied 语义一致，该玩家不再参与选角）
+        for (var entry : forcedSet.applied().entrySet()) {
+            SRERole role = entry.getValue();
+            if (role == null || forcedSet.isVoided(role))
+                continue;
+            selectedRoles.put(entry.getKey(), role);
+            randomChoosers.add(entry.getKey());
         }
 
         List<RoleInstance> available = new ArrayList<>(baseRoles);

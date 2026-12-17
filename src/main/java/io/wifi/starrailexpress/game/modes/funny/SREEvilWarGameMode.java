@@ -48,7 +48,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.FireworkExplosion;
 import net.minecraft.world.level.Level;
 import org.agmas.harpymodloader.Harpymodloader;
-import org.agmas.harpymodloader.SREDisableManager;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.harpymodloader.modded_murder.RoleAssignmentPool;
 import org.agmas.noellesroles.commands.BroadcastCommand;
@@ -274,7 +273,7 @@ public class SREEvilWarGameMode extends WTLooseEndsGameMode {
                         !role.isInnocent() &&
                         role != TMMRoles.CIVILIAN &&
                         // 禁用角色
-                        (role.canBeRandomed(world) || SREDisableManager.isMapForced(role)) &&
+                        role.canBeRandomed(world) &&
                         !BANED_ROLES.contains(role));
     }
 
