@@ -463,6 +463,8 @@
   "chair.tip.shock_gun": "Stored charge %s · Right-click to aim and left-click to shock players within 5 blocks in front\nEach shot costs 100 charge.\nA powered battery recharges the gun in 30 seconds.",
   "chair.children": "Remove attached modules first",
   "chair.no_seat": "Install a seat first",
+  "chair.unsupported": " · Off the ground",
+  "chair.tip.wheel_radius": "Wheel radius %s blocks",
   "chair.tip.tire": "Grip %s · Rolling resistance %s",
   "item.noellesroles.chair_wheel": "Standard wheel",
   "chair.module.noellesroles.wheel": "Standard wheel",

@@ -463,6 +463,8 @@
   "chair.tip.shock_gun": "儲存電量 %s · 右鍵瞄準，左鍵電擊前方 5 格內的玩家\n每次消耗 100 點電量，車載電池供電充足時 30 秒充滿。",
   "chair.children": "請先拆下子模組",
   "chair.no_seat": "需要安裝座位",
+  "chair.unsupported": " · 懸空",
+  "chair.tip.wheel_radius": "輪胎半徑 %s 格",
   "chair.tip.tire": "抓地係數 %s · 滾動阻力 %s",
   "item.noellesroles.chair_wheel": "普通車輪",
   "chair.module.noellesroles.wheel": "普通車輪",

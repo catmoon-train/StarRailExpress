@@ -111,6 +111,7 @@ public final class ChairModuleItem extends Item {
         if (def.behavior().equals("wheel") || def.behavior().equals("track"))
             tips.add(Component.translatable("chair.tip.tire", module.grip(def), def.rollingResistance()));
         if (def.behavior().equals("wheel")) {
+            tips.add(Component.translatable("chair.tip.wheel_radius", def.radius()));
             tips.add(module.connected() ? Component.translatable("chair.tip.connected", module.connector().getHoverName())
                 : Component.translatable("chair.tip.passive"));
             tips.add(Component.translatable("chair.tip.transmission"));

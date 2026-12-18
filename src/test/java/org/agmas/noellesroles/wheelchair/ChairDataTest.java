@@ -8,6 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import java.io.InputStreamReader;
@@ -81,5 +82,66 @@ class ChairDataTest {
                 List.of("*"), List.of("#light"), front.install(), front.remove());
         assertFalse(denied.accepts(id, def));
         assertFalse(front.accepts(id, new ModuleDefinition("lamp", def.icon(), def.tags(), 100, 0)));
+    }
+
+    private ModuleDefinition wheel(String name) throws Exception {
+        try (var reader = new InputStreamReader(Objects.requireNonNull(getClass().getResourceAsStream(
+                "/data/noellesroles/wheelchair/modules/" + name + ".json")), StandardCharsets.UTF_8)) {
+            return ModuleDefinition.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(reader)).getOrThrow();
+        }
+    }
+
+    @Test void mixedAxlesPitchWithoutLosingContact() throws Exception {
+        var support = new ChairGroundSupport();
+        var small = wheel("wheel");
+        var medium = wheel("4wd_wheel");
+        for (int side : new int[]{-1, 1}) {
+            support.add("front" + side, new Vec3(.67 * side, 0, .72), small, 0);
+            support.add("rear" + side, new Vec3(.67 * side, 0, -.72), medium, 0);
+        }
+        var pose = support.solve();
+        assertEquals(0, pose.side(), .001);
+        assertEquals(-.10 / 1.44, pose.forward(), .001);
+        for (int side : new int[]{-1, 1}) {
+            assertTrue(support.grounded("front" + side));
+            assertTrue(support.grounded("rear" + side));
+        }
+    }
+
+    @Test void threeLargeWheelsLeaveSmallCornerUnsupported() throws Exception {
+        var support = new ChairGroundSupport();
+        var medium = wheel("4wd_wheel");
+        support.add("small", new Vec3(.67, 0, .72), wheel("wheel"), 0);
+        support.add("left", new Vec3(.67, 0, -.72), medium, 0);
+        support.add("right", new Vec3(-.67, 0, -.72), medium, 0);
+        support.add("front", new Vec3(-.67, 0, .72), medium, 0);
+        var pose = support.solve();
+        assertEquals(.10, pose.height(), .001);
+        assertFalse(support.grounded("small"));
+        assertEquals(0f, support.loadFactor("small"));
+        for (String id : List.of("left", "right", "front")) assertTrue(support.grounded(id));
+    }
+
+    @Test void sparseSupportsBalanceAndRespectSuspensionTravel() throws Exception {
+        var support = new ChairGroundSupport();
+        assertEquals(ChairBodyPose.LEVEL, support.solve());
+        var medium = wheel("4wd_wheel");
+        support.add("left", new Vec3(.67, 0, 0), medium, 0);
+        var single = support.solve();
+        assertEquals(0f, single.side());
+        assertEquals(.10, single.height(), .001);
+        support.add("right", new Vec3(-.67, 0, 0), wheel("wheel"), 0);
+        var pair = support.solve();
+        assertEquals(.10 / 1.34, pair.side(), .001);
+        assertEquals(0f, pair.forward(), .0001f);
+
+        var uneven = new ChairGroundSupport();
+        uneven.add("left", new Vec3(.67, 0, 0), medium, 0);
+        uneven.add("right", new Vec3(-.67, 0, 0), medium, 0);
+        uneven.add("center", Vec3.ZERO, medium, -.03);
+        uneven.solve();
+        assertTrue(uneven.grounded("center"));
+        assertEquals(-.03, uneven.travel("center"), .001);
+        assertTrue(uneven.loadFactor("center") < uneven.loadFactor("left"));
     }
 }

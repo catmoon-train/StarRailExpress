@@ -30,12 +30,14 @@ public final class ChairModuleRenderer extends EntityRenderer<WheelchairModuleEn
             local = local.subtract(pivot).yRot((float)Math.toRadians(-turn)).add(pivot);
             heading += turn;
         }
-        var anchor = WheelchairModuleEntity.worldAnchor(chair.getPosition(delta), bodyYaw, local);
-        // The dispatcher starts at the independently tracked part; draw relative to the rendered chassis.
+        var body = chair.bodyPose(delta);
+        var anchor = body.world(chair.getPosition(delta), bodyYaw, local);
         var offset = anchor.subtract(part.getPosition(delta));
         pose.pushPose();
         pose.translate(offset.x, offset.y, offset.z);
-        draw(items, part.getItem(), part.getBbWidth(), bodyYaw + heading, part.aimPitch(), pose, buffers, light, part.level());
+        pose.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
+        pose.mulPose(body.rotation());
+        draw(items, part.getItem(), part.getBbWidth(), heading, part.aimPitch(), pose, buffers, light, part.level());
         pose.popPose();
     }
     static void draw(ItemRenderer items, net.minecraft.world.item.ItemStack stack, float size, float yaw,

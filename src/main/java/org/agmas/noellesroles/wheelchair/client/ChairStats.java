@@ -4,6 +4,10 @@ import com.google.gson.JsonObject;
 import net.minecraft.resources.ResourceLocation;
 import org.agmas.noellesroles.wheelchair.ChairData.ModuleInstance;
 import org.agmas.noellesroles.wheelchair.DrivePhysics;
+import org.agmas.noellesroles.wheelchair.ChairGroundSupport;
+import org.agmas.noellesroles.wheelchair.ChairGuide;
+import net.minecraft.world.phys.Vec3;
+import java.util.ArrayList;
 import org.jetbrains.annotations.Nullable;
 
 final class ChairStats {
@@ -30,6 +34,9 @@ final class ChairStats {
             return new Snapshot(0, 0, 0.6f, 0, 0, false, 0, 0, 0, 0, false);
         }
 
+        record Gear(String id, boolean track, float rolling, float grip) {}
+        var gears = new ArrayList<Gear>();
+        var support = new ChairGroundSupport();
         int contacts = 0;
         float drivenGrip = 0, rolling = 0;
         int trackCount = 0;
@@ -44,7 +51,6 @@ final class ChairStats {
         long totalWeight = 0;
         int weapons = 0;
         float handling = 0f;
-        boolean hasDriveGear = false;
 
         boolean replacing = previewSlot != null && previewModuleId != null;
 
@@ -97,11 +103,13 @@ final class ChairStats {
 
             switch (behavior) {
                 case "wheel", "track" -> {
-                    hasDriveGear = true;
-                    if (behavior.equals("track")) trackCount++;
-                    contacts++;
-                    rolling += def.has("rolling_resistance") ? def.get("rolling_resistance").getAsFloat() : .018f;
-                    if (connected || behavior.equals("track")) drivenGrip += grip;
+                    var definition = ChairGuide.client.modules().get(ResourceLocation.parse(modId));
+                    if (definition == null) continue;
+                    var pos = entry.getAsJsonObject("spec").getAsJsonArray("position");
+                    support.add(id, new Vec3(pos.get(0).getAsDouble(), pos.get(1).getAsDouble(),
+                        pos.get(2).getAsDouble()), definition, 0);
+                    boolean track = behavior.equals("track");
+                    gears.add(new Gear(id, track, definition.rollingResistance(), connected || track ? grip : 0));
                 }
                 case "motor" -> {
                     motorCount++;
@@ -126,10 +134,19 @@ final class ChairStats {
             }
         }
 
+        support.solve();
+        for (var gear : gears) {
+            if (!support.grounded(gear.id())) continue;
+            contacts++;
+            if (gear.track()) trackCount++;
+            float load = support.loadFactor(gear.id());
+            rolling += gear.rolling() * load;
+            drivenGrip += gear.grip() * load;
+        }
         float available = DrivePhysics.MANUAL_POWER + (hasChargedBattery ? motorPower : 0);
         float effectiveSpeed = contacts == 0 || seats == 0 ? 0 : DrivePhysics.estimate(
             available, DrivePhysics.traction(drivenGrip, contacts), rolling / contacts);
-        float totalHandling = (hasDriveGear ? 0.40f : 0f) + handling;
+        float totalHandling = (contacts > 0 ? 0.40f : 0f) + handling;
         float stepHeight = 0.6f + Math.min(4, trackCount) * 0.5f;
         boolean unpoweredMotors = motorCount > 0 && !hasChargedBattery;
 

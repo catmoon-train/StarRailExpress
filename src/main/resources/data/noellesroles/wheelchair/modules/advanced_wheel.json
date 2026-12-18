@@ -6,6 +6,7 @@
     "wheel"
   ],
   "weight": 2,
+  "radius": 0.20,
   "grip": 1.35,
   "rolling_resistance": 0.012
 }

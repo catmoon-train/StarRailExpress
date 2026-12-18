@@ -25,13 +25,13 @@ public final class ChairData {
 
     public record ModuleDefinition(String behavior, ResourceLocation icon, List<String> tags, int weight, int capacity, float grip,
                                    Map<String, SlotSpec> slots, boolean inheritRules, float mountSize,
-                                   float rollingResistance, float power) implements SocketModule {
+                                   float rollingResistance, float power, float radius) implements SocketModule {
         public float displaySize(float slotSize) {
             return behavior.equals("wheel") ? Math.min(slotSize, mountSize) : slotSize;
         }
 
         public ModuleDefinition(String behavior, ResourceLocation icon, List<String> tags, int weight, int capacity) {
-            this(behavior, icon, tags, weight, capacity, 1f, Map.of(), false, .34f, .018f, .65f);
+            this(behavior, icon, tags, weight, capacity, 1f, Map.of(), false, .34f, .018f, .65f, .20f);
         }
         public static final Codec<ModuleDefinition> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("behavior").forGetter(ModuleDefinition::behavior),
@@ -44,7 +44,8 @@ public final class ChairData {
             Codec.BOOL.optionalFieldOf("inherit_rules", false).forGetter(ModuleDefinition::inheritRules),
             Codec.floatRange(Float.MIN_NORMAL,Float.MAX_VALUE).optionalFieldOf("mount_size",.34f).forGetter(ModuleDefinition::mountSize),
             Codec.floatRange(0, 1).optionalFieldOf("rolling_resistance", .018f).forGetter(ModuleDefinition::rollingResistance),
-            Codec.floatRange(0, 4).optionalFieldOf("power", .65f).forGetter(ModuleDefinition::power)
+            Codec.floatRange(0, 4).optionalFieldOf("power", .65f).forGetter(ModuleDefinition::power),
+            Codec.floatRange(.05f, .8f).optionalFieldOf("radius", .20f).forGetter(ModuleDefinition::radius)
         ).apply(i, ModuleDefinition::new));
     }
 
