@@ -23,13 +23,13 @@ class DragonRulesTest {
         assertTrue(new DragonRules.Shield().intact());
     }
 
-    @Test void oddCoinsAlternateEvenWhenTheEarnerChanges() {
-        var ledger = new DragonRules.Income();
-        assertEquals(new DragonRules.Split(3, 2), ledger.split(5));
-        assertEquals(new DragonRules.Split(10, 10), ledger.split(20));
-        assertEquals(new DragonRules.Split(2, 3), ledger.split(5));
-        assertEquals(new DragonRules.Split(1, 0), ledger.split(1));
-        assertEquals(new DragonRules.Split(0, 1), ledger.split(1));
+    @Test void bondedKillsPaySixtyPercentButOtherIncomeIsNotReduced() {
+        assertEquals(60, DragonRules.riderIncome(100, true));
+        assertEquals(12, DragonRules.riderIncome(20, true));
+        assertEquals(20, DragonRules.riderIncome(20, false));
+        assertEquals(1, DragonRules.riderIncome(1, false));
+        assertEquals(4, DragonRules.riderIncome(7, true));
+        assertEquals(0, DragonRules.riderIncome(1, true));
     }
 
     @Test void altitudeLimitStopsClimbingButAllowsDescent() {

@@ -64,8 +64,14 @@ public final class DragonBond {
             }
             return InteractionResult.PASS;
         });
+        io.wifi.starrailexpress.event.ShouldGiveKillerBalance.EVENT.register((victim, killer, reason) ->
+                killer instanceof ServerPlayer sp && DragonData.isDragon(sp) && DragonData.partner(sp) != null
+                        ? io.wifi.starrailexpress.util.TrueFalseResult.TRUE : io.wifi.starrailexpress.util.TrueFalseResult.PASS);
         GameplayExtensionEvents.QUEST_REWARD.register((p, quest, streak, parallel, reward) -> DragonData.isDragon(p) ? 20 : reward);
-        ShopEvents.MODIFY_INCOME.register(DragonBond::split);
+        // 在税收等金额转换前认领原始流水，转入后只走一次收款人的收入修正。
+        var phase = Noellesroles.id("dragon_income");
+        ShopEvents.MODIFY_INCOME.addPhaseOrdering(phase, net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE);
+        ShopEvents.MODIFY_INCOME.register(phase, DragonBond::routeIncome);
         GameplayExtensionEvents.ALLOW_KILL_ENTRY.register(DragonDamage::allowKill);
         RoleSkill.register(ModRoles.DRAGON_BOY, RoleSkill.skill(SUMMON, "skill.noellesroles.dragon_summon",
                 ctx -> summon(ctx.player())).cooldownSeconds(75).showOnHud(true).recordReplay().build());
@@ -89,23 +95,23 @@ public final class DragonBond {
                 && GameUtils.isPlayerAliveAndSurvival(other);
     }
 
-    // 非收入（扣款、直接设余额）不参与分配。奇数的余币由两人轮流领取。
-    private static int split(Player player, int amount) {
+    private static int routeIncome(Player player, int amount) {
         if (amount <= 0 || !(player instanceof ServerPlayer sp)) return amount;
         DragonData d = DragonData.of(sp);
         if (d == null || d.sharing) return amount;
         ServerPlayer other = DragonData.partner(sp);
         if (other == null) return amount;
-        DragonData recipient = DragonData.of(other);
-        boolean boy = DragonData.isBoy(sp);
-        var split = (boy ? d : recipient).income.split(amount);
-        int share = boy ? split.dragon() : split.rider();
-        if (share > 0) {
-            recipient.sharing = true;
-            try { MoneyUtils.addToBalance(other, share); }
-            finally { recipient.sharing = false; }
-        }
-        return amount - share;
+        var type = org.agmas.noellesroles.game.economy.MoneyFlow.takeIncomeForTransfer(sp, amount);
+        int payout = DragonRules.riderIncome(amount, type == org.agmas.noellesroles.game.economy.MoneyFlow.IncomeType.KILL);
+        if (payout == 0) return 0;
+        ServerPlayer rider = DragonData.isBoy(sp) ? sp : other;
+        org.agmas.noellesroles.game.economy.MoneyFlow.recordIncome(rider, type, payout);
+        if (rider == sp) return payout;
+        DragonData recipient = DragonData.of(rider);
+        recipient.sharing = true;
+        try { MoneyUtils.addToBalance(rider, payout); }
+        finally { recipient.sharing = false; }
+        return 0;
     }
 
     private static boolean summon(ServerPlayer boy) {

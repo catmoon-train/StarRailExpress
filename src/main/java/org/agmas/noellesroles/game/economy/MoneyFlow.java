@@ -94,10 +94,27 @@ public final class MoneyFlow {
      * 价值在于精确匹配：只有同刻、同金额、同方向的余额变动才会被认领跳过，
      * 因此同刻内的其它无关收支不会被误吞。
      */
-    private record Pending(long gameTime, int amount, boolean income) {
+    private record Pending(long gameTime, int amount, IncomeEntry entry) {
+        boolean income() { return entry != null; }
     }
 
     private static final Map<UUID, List<Pending>> PENDING_SKIP = new HashMap<>();
+
+    /** 仅撤回本刻尚未到账的对应流水，由实际收款人重新登记，避免同额交易串账。 */
+    public static IncomeType takeIncomeForTransfer(Player player, int amount) {
+        var queue = PENDING_SKIP.get(player.getUUID());
+        if (queue == null) return IncomeType.OTHER;
+        for (int i = queue.size() - 1; i >= 0; i--) {
+            var pending = queue.get(i);
+            if (!pending.income() || pending.amount() != amount || pending.gameTime() != player.level().getGameTime()) continue;
+            queue.remove(i);
+            if (queue.isEmpty()) PENDING_SKIP.remove(player.getUUID());
+            var log = INCOME_LOG.get(player.getUUID());
+            if (log != null) log.removeIf(entry -> entry == pending.entry());
+            return pending.entry().type();
+        }
+        return IncomeType.OTHER;
+    }
 
     /** 单次认领排队上限，防御异常路径堆积 */
     private static final int MAX_PENDING = 8;
@@ -121,9 +138,10 @@ public final class MoneyFlow {
         if (player == null || type == null || type == IncomeType.NONE || player.level().isClientSide())
             return;
         List<IncomeEntry> log = INCOME_LOG.computeIfAbsent(player.getUUID(), k -> new ArrayList<>());
-        log.add(new IncomeEntry(type, amount, player.level().getGameTime()));
+        IncomeEntry entry = new IncomeEntry(type, amount, player.level().getGameTime());
+        log.add(entry);
         trim(log, MAX_ENTRIES);
-        registerPending(player, amount, true);
+        registerPending(player, amount, entry);
     }
 
     /**
@@ -142,7 +160,7 @@ public final class MoneyFlow {
         List<ExpenseEntry> log = EXPENSE_LOG.computeIfAbsent(player.getUUID(), k -> new ArrayList<>());
         log.add(new ExpenseEntry(type, amount, detail, player.level().getGameTime()));
         trim(log, MAX_ENTRIES);
-        registerPending(player, -amount, false);
+        registerPending(player, -amount, null);
     }
 
     private static void trim(List<?> log, int max) {
@@ -173,9 +191,9 @@ public final class MoneyFlow {
     }
 
     /** 登记一笔待认领的分类变动（{@code signedAmount} 带符号：正收入、负支出） */
-    private static void registerPending(Player player, int signedAmount, boolean income) {
+    private static void registerPending(Player player, int signedAmount, IncomeEntry entry) {
         List<Pending> queue = PENDING_SKIP.computeIfAbsent(player.getUUID(), k -> new ArrayList<>());
-        queue.add(new Pending(player.level().getGameTime(), signedAmount, income));
+        queue.add(new Pending(player.level().getGameTime(), signedAmount, entry));
         trim(queue, MAX_PENDING);
     }
 

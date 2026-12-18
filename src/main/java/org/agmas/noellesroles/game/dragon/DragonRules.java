@@ -20,18 +20,8 @@ final class DragonRules {
         }
     }
 
-    record Split(int rider, int dragon) {}
-
-    static final class Income {
-        private boolean dragonNext;
-
-        Split split(int amount) {
-            int dragon = amount / 2;
-            if ((amount & 1) != 0) {
-                if (dragonNext) dragon++;
-                dragonNext = !dragonNext;
-            }
-            return new Split(amount - dragon, dragon);
-        }
+    /** 相认后只有少年收款；按笔舍去不足一枚的部分。 */
+    static int riderIncome(int amount, boolean kill) {
+        return kill ? (int) (amount * 3L / 5) : amount;
     }
 }

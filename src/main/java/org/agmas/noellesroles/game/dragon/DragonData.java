@@ -18,7 +18,6 @@ import java.util.UUID;
 public final class DragonData extends SimpleRoleData {
     UUID mate;
     boolean flying, sharing;
-    final DragonRules.Income income = new DragonRules.Income();
     DragonRules.Shield shield;
     private boolean visualReset;
     long smokeUntil, jawUntil, reviveAt, summonedAt = -1;
