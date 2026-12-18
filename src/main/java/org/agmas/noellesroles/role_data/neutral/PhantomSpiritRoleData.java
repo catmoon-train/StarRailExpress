@@ -57,7 +57,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * 幻灵：好人方中立。外形为悦灵，无碰撞，离地 1.2 格悬浮；空格可跳但会沉回悬浮高度。
+ * 幻灵：好人方中立。外形为悦灵，无碰撞；可跳跃地图中离地 1.2 格悬浮，按空格可升空但离地最高 4 格，
+ * 不可跳跃地图中禁止飞行（只能贴地行走）。
  */
 public class PhantomSpiritRoleData extends SimpleRoleData {
 
@@ -70,6 +71,8 @@ public class PhantomSpiritRoleData extends SimpleRoleData {
     public static final double POSSESS_RANGE = 8.0;
     public static final double CHAT_RANGE = 8.0;
     public static final double HOVER_HEIGHT = 1.2;
+    /** 飞行高度上限：离地最高 4 格。 */
+    public static final double MAX_FLIGHT_HEIGHT = 4.0;
 
     private static final int DISGUISE_RESYNC_INTERVAL = 20;
     private static final int DISGUISE_RESYNC_WINDOW = 100;
@@ -539,9 +542,16 @@ public class PhantomSpiritRoleData extends SimpleRoleData {
         return hit.getLocation().y;
     }
 
+    /** 地图是否允许飞行：不可跳跃地图禁止幻灵飞行，只能像普通玩家那样贴地行走。 */
+    private static boolean isFlightAllowed(Player target) {
+        SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(target.level());
+        return gameWorld == null || gameWorld.isJumpAvailable();
+    }
+
     private static void applyHover(Player target) {
-        if (isFreeFlightMode(target) || target.isPassenger()) {
+        if (isFreeFlightMode(target) || target.isPassenger() || !isFlightAllowed(target)) {
             stopHover(target);
+            disableFlying(target);
             return;
         }
         disableFlying(target);
@@ -556,9 +566,19 @@ public class PhantomSpiritRoleData extends SimpleRoleData {
 
         target.setNoGravity(true);
         double hoverY = groundY + HOVER_HEIGHT;
+        double maxY = groundY + MAX_FLIGHT_HEIGHT;
         double y = target.getY();
         Vec3 vel = target.getDeltaMovement();
         boolean rising = vel.y > 0.02;
+
+        // 升空超过离地 4 格上限：停在顶部并结束上升，随后按常规缓缓沉回悬浮高度。
+        if (rising && y > maxY) {
+            target.setPos(target.getX(), maxY, target.getZ());
+            y = maxY;
+            vel = new Vec3(vel.x, 0.0, vel.z);
+            rising = false;
+            target.setOnGround(false);
+        }
 
         if (y < hoverY - HOVER_FLOOR_EPSILON) {
             target.setPos(target.getX(), hoverY, target.getZ());
