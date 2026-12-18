@@ -1,6 +1,8 @@
 package org.agmas.noellesroles.wheelchair;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.*;
@@ -385,7 +387,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         var assignments=new CompoundTag();
         passengerSeats.forEach((uuid,seat)->assignments.putString(uuid.toString(),seat));
         tag.put("PassengerSeats",assignments);
-        tag.put("BearingAngles",bearings.save());
+        writeBearingAngles(tag);
         if (initialized) tag.put("Assembly", WheelchairAssembly.CODEC.encodeStart(registryAccess().createSerializationContext(NbtOps.INSTANCE), assembly()).getOrThrow());
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
@@ -400,7 +402,20 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             catch (IllegalArgumentException ignored) {}
         }
         if (tag.contains("Assembly")) restore(WheelchairAssembly.CODEC.parse(registryAccess().createSerializationContext(NbtOps.INSTANCE), tag.get("Assembly")).getOrThrow());
-        bearings.load(tag.getCompound("BearingAngles"));
+        readBearingAngles(tag);
+    }
+
+    private void writeBearingAngles(CompoundTag tag) {
+        tag.put(bearings.legacyWorldAngles() ? "BearingAngles" : "LocalBearingAngles", bearings.save());
+    }
+
+    private void readBearingAngles(CompoundTag tag) {
+        boolean legacy = !tag.contains("LocalBearingAngles") && tag.contains("BearingAngles");
+        bearings.load(tag.getCompound(legacy ? "BearingAngles" : "LocalBearingAngles"), legacy);
+    }
+
+    void restoreBearingAngles(ItemStack stack) {
+        readBearingAngles(stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag());
     }
     @Override public void tick() {
         if (level().isClientSide) {
@@ -454,6 +469,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             if (owner.equals(seatRegion)) { viewPivot=e.getKey(); break; }
         }
         bearings.begin();
+        if (driver == null) bearings.clearDrive();
         Map<String,Float> lookTargets=new HashMap<>();
         CompoundTag viewLocks=new CompoundTag();
         for (var passenger:getPassengers()) if (passenger instanceof Player rider) {
@@ -492,10 +508,8 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             } else if (!chargeTicks.isEmpty()) {
                 chargeTicks.remove(id);
             }
-            boolean looking=driver!=null && !viewPivot.isEmpty() && id.equals(seatRegion);
-            var mount=bearings.resolve(id,entry.getValue(),module,kind,getYRot(),steer,
-                looking && !lookTargets.containsKey(id)?driver.getYRot():Float.NaN,looking && !lookTargets.containsKey(id)?slots.get(viewPivot).position():null);
-            mount=bearings.directChildPose(id,mount,getYRot(),lookTargets,modules);
+            var mount = bearings.resolve(id, entry.getValue(), module, kind, getYRot(), steer,
+                lookTargets.getOrDefault(id, Float.NaN));
             resolved.put(id, mount);
             if (ChairGroundSupport.runningGear(def)) support.probe(this, id, mount.position(), def);
         }
@@ -547,7 +561,12 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             float differential=bearings.differential(id);
             drive.contact(driven,grip,def.rollingResistance() * load,yaw,region.isEmpty()?contact.x:0,region.isEmpty()?contact.z:0,
                 differential,kind.equals("track"),def.mountSize());
-            if (driven && grip > 0 && !region.isEmpty()) bearings.driveSlew(region,4*moment*((differential==0?throttle:(leftWheel.value+rightWheel.value+differential*(leftWheel.value-rightWheel.value))*.5f)));
+            // 无驾驶员时不沿用差速轮上次的指令，视角控制期间也不积攒下一刻的转矩。
+            if (driver != null && driven && grip > 0 && !region.isEmpty() && !lookTargets.containsKey(region)) {
+                float command = differential == 0 ? throttle
+                    : (leftWheel.value + rightWheel.value + differential * (leftWheel.value - rightWheel.value)) * .5f;
+                bearings.driveSlew(region, 4 * moment * command);
+            }
             if (def.behavior().equals("track")) grounded++;
         }
         entityData.set(SEAT_ANCHORS,anchors);
@@ -668,6 +687,9 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             var stack = new ItemStack(frame().item());
             stack.set(ModDataComponentTypes.CHAIR_ASSEMBLY, assembly());
             storeVehicleLock(stack);
+            var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+            writeBearingAngles(data);
+            stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
             give(player, stack); discard();
         }
         return InteractionResult.CONSUME;

@@ -18,33 +18,19 @@ final class BearingKinematics {
     private final Map<String,Float> torques = new HashMap<>();
     private final Map<String,Float> nextTorques = new HashMap<>();
 
-    private final Map<String,Float> trackedHeadings=new HashMap<>();
-    private final Map<String,Float> trackingOffsets=new HashMap<>();
-    SlotSpec directChildPose(String id,SlotSpec spec,float chassisYaw,Map<String,Float> targets,Map<String,ModuleInstance> modules) {
-        int slash=id.lastIndexOf('/');
-        if (slash<0) return spec;
-        String joint=id.substring(0,slash);
-        if (!targets.containsKey(joint)) return spec;
-        var frame=frames.get(joint);
-        float offset=trackingOffsets.computeIfAbsent(joint,key -> {
-            float rest=chassisYaw+heading(key);
-            float current=trackedHeadings.getOrDefault(key,rest);
-            float next=Mth.approachDegrees(current,targets.get(key),modules.get(key).steeringRate());
-            trackedHeadings.put(key,Mth.wrapDegrees(next));
-            return Mth.wrapDegrees(next-rest);
-        });
-        var position=spec.position().subtract(frame.pivot).yRot((float)Math.toRadians(-offset)).add(frame.pivot);
-        return new SlotSpec(spec.name(),position,Mth.wrapDegrees(spec.yaw()+offset),spec.size(),spec.load(),spec.allow(),spec.deny(),spec.install(),spec.remove(),spec.sizeRange());
-    }
-    void begin() { trackingOffsets.clear(); frames.clear(); restHeadings.clear(); nextTorques.clear(); }
+    // 旧存档只有回转轴承使用世界角，首次按父子顺序解算时转换为局部角。
+    private boolean legacyWorldAngles;
+
+    void begin() { frames.clear(); restHeadings.clear(); nextTorques.clear(); }
+    void clearDrive() { torques.clear(); }
     void finish() {
-        trackedHeadings.keySet().retainAll(trackingOffsets.keySet());
+        legacyWorldAngles = false;
         angles.keySet().retainAll(frames.keySet());
         torques.clear();
         torques.putAll(nextTorques);
     }
     void forget(String path) { angles.remove(path); torques.remove(path); }
-    SlotSpec resolve(String id,SlotSpec rest,ModuleInstance module,String kind,float chassisYaw,float steer,float lookYaw,Vec3 lookPivot) {
+    SlotSpec resolve(String id,SlotSpec rest,ModuleInstance module,String kind,float chassisYaw,float steer,float lookYaw) {
         int slash=id.lastIndexOf('/');
         var parent=slash<0 ? ROOT : frames.get(id.substring(0,slash));
         if (parent==null) parent=ROOT;
@@ -63,20 +49,21 @@ final class BearingKinematics {
             turn+=angle;
             steered=true;
         } else if (kind.equals("slew_bearing")) {
-            // Keep a world heading so ancestor rotation does not rotate this output.
-            restHeadings.put(id,rest.yaw()+module.rotation());
-            float base=chassisYaw+rest.yaw()+module.rotation();
-            float heading=angles.getOrDefault(id,base+turn);
-            float velocity=torques.getOrDefault(id,0f);
-            heading=Mth.wrapDegrees(heading+Mth.clamp(velocity,-module.steeringRate(),module.steeringRate()));
-            if (lookPivot!=null) {
-                heading=lookYaw;
-                var arm=lookPivot.subtract(rest.position());
-                pivot=pivot.add(arm.yRot((float)Math.toRadians(-parent.turn)))
-                    .subtract(arm.yRot((float)Math.toRadians(base-heading)));
+            // 静态挂点已包含装配方向，只累加祖先的动态转角。
+            float restYaw = rest.yaw() + module.rotation();
+            restHeadings.put(id, restYaw);
+            float base = chassisYaw + restYaw + parent.turn;
+            float local = angles.getOrDefault(id, 0f);
+            if (legacyWorldAngles && angles.containsKey(id)) local = Mth.wrapDegrees(local - base);
+            float rate = module.steeringRate();
+            if (Float.isFinite(lookYaw)) {
+                local = Mth.approachDegrees(local, lookYaw - base, rate);
+            } else {
+                local += Mth.clamp(torques.getOrDefault(id, 0f), -rate, rate);
             }
-            angles.put(id,heading);
-            turn=Mth.wrapDegrees(heading-base);
+            local = Mth.wrapDegrees(local);
+            angles.put(id, local);
+            turn = Mth.wrapDegrees(parent.turn + local);
             slew=id;
             steered=false;
         }
@@ -93,7 +80,9 @@ final class BearingKinematics {
         angles.forEach(tag::putFloat);
         return tag;
     }
-    void load(net.minecraft.nbt.CompoundTag tag) {
+    boolean legacyWorldAngles() { return legacyWorldAngles; }
+    void load(net.minecraft.nbt.CompoundTag tag, boolean legacy) {
+        legacyWorldAngles = legacy;
         angles.clear(); torques.clear();
         for (String key : tag.getAllKeys()) {
             float angle=tag.getFloat(key);

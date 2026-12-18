@@ -86,6 +86,7 @@ public final class ModularChairItem extends Item {
         chair.setFrame(frame);
         chair.restore(ctx.getItemInHand().getOrDefault(ModDataComponentTypes.CHAIR_ASSEMBLY,
             frame.template()));
+        chair.restoreBearingAngles(ctx.getItemInHand());
         chair.setVehicleLock(lockId);
         if (!level.addFreshEntity(chair)) return InteractionResult.FAIL;
         ctx.getItemInHand().consume(1, player);
