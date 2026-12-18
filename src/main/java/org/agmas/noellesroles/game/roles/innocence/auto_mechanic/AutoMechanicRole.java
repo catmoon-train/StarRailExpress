@@ -28,7 +28,7 @@ public final class AutoMechanicRole extends NormalRole {
 
     @Override
     public List<ItemStack> getDefaultItems() {
-        return List.of(ModItems.WHEELCHAIR_LOCK.getDefaultInstance());
+        return List.of(ModItems.WHEELCHAIR_LOCK.getDefaultInstance(), ModItems.WHEELCHAIR.getDefaultInstance());
     }
 
     @Override
