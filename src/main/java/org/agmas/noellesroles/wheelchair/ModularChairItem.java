@@ -1,10 +1,13 @@
 package org.agmas.noellesroles.wheelchair;
 
+import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.GameType;
 import org.agmas.noellesroles.ModDataComponentTypes;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.content.entity.WheelchairEntity;
@@ -79,10 +82,20 @@ public final class ModularChairItem extends Item {
         if (!WheelchairLockItem.requireAccess(player, lockId)) return InteractionResult.FAIL;
         var chair = ModEntities.MODULAR_CHAIR.create(level);
         if (chair == null) return InteractionResult.FAIL;
-        BlockPos pos = ctx.getClickedPos().relative(ctx.getClickedFace());
-        chair.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, player.getYRot(), 0);
+        if (player instanceof ServerPlayer serverPlayer
+                && serverPlayer.gameMode.getGameModeForPlayer() == GameType.ADVENTURE
+                && GameUtils.isGameRunning(serverPlayer)) {
+            chair.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), 0);
+            // 玩家与轮椅共享生成位置，只检查轮椅碰撞箱是否与方块重叠。
+            if (level.getBlockCollisions(chair, chair.getBoundingBox()).iterator().hasNext()) {
+                return InteractionResult.FAIL;
+            }
+        } else {
+            BlockPos pos = ctx.getClickedPos().relative(ctx.getClickedFace());
+            chair.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, player.getYRot(), 0);
+            if (!level.noCollision(chair)) return InteractionResult.FAIL;
+        }
         chair.yBodyRot = chair.yBodyRotO = chair.yHeadRot = chair.yHeadRotO = chair.getYRot();
-        if (!level.noCollision(chair)) return InteractionResult.FAIL;
         chair.setFrame(frame);
         chair.restore(ctx.getItemInHand().getOrDefault(ModDataComponentTypes.CHAIR_ASSEMBLY,
             frame.template()));
