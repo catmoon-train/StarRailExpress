@@ -256,11 +256,17 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
         }
         eventsRegistered = true;
         GameplayExtensionEvents.ALLOW_KILL_ENTRY.register((victim, spawnBody, killer, deathReason, forced) -> {
-            if (!(victim instanceof ServerPlayer)) {
+            if (!(victim instanceof ServerPlayer serverVictim)) {
                 return true;
             }
-            SpiritWalkerRoleData data = RoleData.getNullable(SpiritWalkerRoleData.class, victim);
+            // 只看「灵界行者的职业数据」，其它职业（没有这份 RoleData）一律放行，不拦截它们的回放与播报。
+            SpiritWalkerRoleData data = RoleData.getNullable(SpiritWalkerRoleData.class, serverVictim);
             if (data == null || !data.isSoulOut()) {
+                return true;
+            }
+            // 双重保险：转职切换的短暂窗口里 RoleData 可能还在，职业已经不是灵界行者时同样放行。
+            SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(serverVictim.level());
+            if (gameWorld == null || !gameWorld.isRole(serverVictim, ModRoles.SPIRIT_WALKER)) {
                 return true;
             }
             return !isEnvironmentalDeath(deathReason);
