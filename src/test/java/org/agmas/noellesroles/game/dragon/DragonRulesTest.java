@@ -1,5 +1,6 @@
 package org.agmas.noellesroles.game.dragon;
 
+import io.wifi.starrailexpress.api.data.RoleDataContext;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import io.wifi.starrailexpress.api.AreasSettingUtils.MapSpecialFeatures;
@@ -16,13 +17,22 @@ class DragonRulesTest {
         assertFalse(DragonRules.covers(121, 100));
     }
 
-    @Test void bothPartnersCanBlockOnlyOneHitPerFlight() {
-        var rider = new DragonRules.Shield();
-        var dragon = rider;
-        assertTrue(dragon.absorb());
-        assertFalse(rider.absorb());
-        assertFalse(dragon.intact());
-        assertTrue(new DragonRules.Shield().intact());
+    @Test void newFlightClearsPreviousSmokeAndRenewsOneSharedShield() {
+        var rider = new DragonData(new RoleDataContext(null, null, null, null));
+        var dragon = new DragonData(new RoleDataContext(null, null, null, null));
+        DragonFlight.beginFlight(rider, dragon);
+        assertTrue(dragon.shield.absorb());
+        assertFalse(rider.shield.absorb());
+
+        // 第一次飞行中化烟，落地黑烟尚未结束便再次开启疯魔。
+        rider.smokeUntil = dragon.smokeUntil = 100;
+        rider.flying = dragon.flying = false;
+        DragonFlight.beginFlight(rider, dragon);
+        assertTrue(rider.flying && dragon.flying);
+        assertEquals(0, rider.smokeUntil);
+        assertEquals(0, dragon.smokeUntil);
+        assertTrue(rider.shield.absorb());
+        assertFalse(dragon.shield.absorb());
     }
 
     @Test void bondedKillsPaySixtyPercentButOtherIncomeIsNotReduced() {
@@ -41,9 +51,27 @@ class DragonRulesTest {
         assertTrue(DragonFlight.steer(Vec3.ZERO, 90, 1, 0, 0, false, 5).x < 0);
         assertTrue(DragonFlight.steer(forward, 0, -1, 0, 0, false, 5).z < 0);
         assertTrue(DragonFlight.steer(forward, 0, 0, 0, 0, false, 5).length() < forward.length() / 4);
+        Vec3 drift = new Vec3(.8, 0, -.8);
+        for (int tick = 0; tick < 4; tick++) drift = DragonFlight.steer(drift, 0, 0, 0, 0, false, 5);
+        assertEquals(Vec3.ZERO, drift);
         assertTrue(DragonFlight.steer(Vec3.ZERO, 0, 1, 0, 0, true, 5).z > forward.z);
         assertEquals(0, DragonFlight.steer(Vec3.ZERO, 0, 0, 0, 1, false, 15).y);
         assertTrue(DragonFlight.steer(Vec3.ZERO, 0, 0, 0, -1, false, 15).y < 0);
+    }
+
+    @Test void flightLiftsOffAndHoversWithoutHoldingJump() {
+        Vec3 falling = new Vec3(0, -.9, 0);
+        assertEquals(Vec3.ZERO, DragonFlight.steer(falling, 0, 0, 0, 0, false, 8));
+        assertTrue(DragonFlight.steer(falling, 0, 0, 0, 0, false, 0).y > 0);
+        assertTrue(DragonFlight.steer(Vec3.ZERO, 0, 0, 0, -1, false, .6).y < 0);
+        double height = 0;
+        Vec3 velocity = Vec3.ZERO;
+        for (int i = 0; i < 60; i++) {
+            velocity = DragonFlight.steer(velocity, 0, 0, 0, 0, false, height);
+            height += velocity.y;
+        }
+        assertTrue(height >= 1 && height <= 1.5);
+        assertEquals(Vec3.ZERO, velocity);
     }
 
     @Test void altitudeLimitStopsClimbingButAllowsDescent() {

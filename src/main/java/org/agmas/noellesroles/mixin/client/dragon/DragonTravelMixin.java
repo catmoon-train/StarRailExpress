@@ -16,7 +16,7 @@ public abstract class DragonTravelMixin {
     @ModifyVariable(method = "travel", at = @At("HEAD"), argsOnly = true)
     private Vec3 dragon$steer(Vec3 input) {
         if (!((Object) this instanceof LocalPlayer pilot) || !DragonData.isFlying(pilot)
-                || !DragonData.isDragon(pilot) || pilot.isSpectator() || !pilot.isVehicle()
+                || !DragonData.isDragon(pilot) || pilot.isSpectator() || pilot.isPassenger()
                 || !pilot.getAbilities().mayfly) return input;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != pilot || mc.getCameraEntity() != pilot) return input;

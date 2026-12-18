@@ -61,6 +61,10 @@ public final class DragonClient implements RoleInventoryScreenExtension {
         CustomParticleHandlers.register(DragonBond.FX, DragonClient::burst);
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (mc.level == null || mc.player == null || mc.isPaused()) return;
+            // 远端玩家的位置插值可能晚于本机移动，渲染前以驾驶者的乘客挂点为准。
+            if (mc.player.getFirstPassenger() instanceof Player rider && DragonFlight.riding(rider)) {
+                mc.player.positionRider(rider);
+            }
             for (Player p : mc.level.players()) {
                 if (mc.player.distanceToSqr(p) > 4096 || (p == mc.player && mc.options.getCameraType().isFirstPerson())) continue;
                 if (DragonData.isSmoke(p)) {

@@ -2,10 +2,12 @@ package org.agmas.noellesroles.game.dragon;
 
 import io.wifi.starrailexpress.api.RoleSkill;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.event.CanCollideWith;
 import io.wifi.starrailexpress.event.GameplayExtensionEvents;
 import io.wifi.starrailexpress.event.ShopEvents;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.util.ParticleFx;
+import io.wifi.starrailexpress.util.TrueFalseResult;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -43,6 +45,14 @@ public final class DragonBond {
         PayloadTypeRegistry.playC2S().register(Revive.TYPE, StreamCodec.<RegistryFriendlyByteBuf, Revive>unit(new Revive()));
         ServerPlayNetworking.registerGlobalReceiver(Revive.TYPE, (packet, ctx) -> revive(ctx.player()));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> DragonFlight.end(handler.player));
+        // 在玩家防叠人判定施加水平推力前拦截，仅对直接骑乘的羁绊双方生效。
+        CanCollideWith.ENTITY.register((self, other) -> {
+            if (self instanceof Player a && other instanceof Player b
+                    && (a.getVehicle() == b || b.getVehicle() == a) && DragonData.partners(a, b)) {
+                return TrueFalseResult.FALSE;
+            }
+            return TrueFalseResult.PASS;
+        });
         UseEntityCallback.EVENT.register((p, world, hand, entity, hit) -> {
             if (hand != InteractionHand.MAIN_HAND || !p.isShiftKeyDown() || !p.getMainHandItem().isEmpty()
                     || !(entity instanceof Player target) || p == target || DragonData.of(p) == null
