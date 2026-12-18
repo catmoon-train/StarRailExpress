@@ -743,7 +743,7 @@ public class ModItems {
     public static final Item FOUR_WHEEL_CHASSIS = register(new org.agmas.noellesroles.wheelchair.ModularChairItem(true), "four_wheel_chassis", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_MODULE_ITEM = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem(), "chair_module", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_LAMP = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("lamp", 0), "chair_lamp", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
-    public static final Item CHAIR_BATTERY = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("battery", 300), "chair_battery", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
+    public static final Item CHAIR_BATTERY = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("battery", 900), "chair_battery", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_CREATIVE_BATTERY = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("creative_battery", 65535), "chair_creative_battery", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_CARGO = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("cargo", 0), "chair_cargo", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_TRACK = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("track", 0), "chair_track", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
