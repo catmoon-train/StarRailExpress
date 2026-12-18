@@ -6,24 +6,34 @@ import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.util.ShopEntry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.content.entity.WheelchairEntity;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.wheelchair.ModularChairItem;
 import org.agmas.noellesroles.wheelchair.ModularWheelchairEntity;
+import pro.fazeclan.river.stupid_express.constants.SEModifiers;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 public final class AutoMechanicRole extends NormalRole {
     public AutoMechanicRole(ResourceLocation id) {
         super(id, 0x537F9B, true, false, MoodType.REAL, TMMRoles.CIVILIAN.getMaxSprintTime(), false);
         setPassiveIncome(true);
+    }
+
+    @Override
+    public void onAssignedModifiers(ServerPlayer player, Set<SREModifier> modifiers) {
+        modifiers.add(SEModifiers.MAGNATE);
+        modifiers.add(SEModifiers.TASKMASTER);
     }
 
     @Override
