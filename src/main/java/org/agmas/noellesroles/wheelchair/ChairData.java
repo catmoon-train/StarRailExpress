@@ -26,6 +26,14 @@ public final class ChairData {
     public record ModuleDefinition(String behavior, ResourceLocation icon, List<String> tags, int weight, int capacity, float grip,
                                    Map<String, SlotSpec> slots, boolean inheritRules, float mountSize,
                                    float rollingResistance, float power, float radius) implements SocketModule {
+        public boolean steeringHub() {
+            return behavior.equals("hub_bearing") || behavior.equals("handlebar_bearing");
+        }
+
+        public static float turnLimit(String behavior) {
+            return behavior.equals("handlebar_bearing") ? 45f : 180f;
+        }
+
         public float displaySize(float slotSize) {
             return behavior.equals("wheel") ? Math.min(slotSize, mountSize) : slotSize;
         }
@@ -97,8 +105,8 @@ public final class ChairData {
                 case "battery", "shock_gun" -> values.put("charge",(float)charge);
             }
             if (def.behavior().equals("motor") || def.behavior().equals("lamp")) values.put("enabled",enabled ? 1f : 0f);
-            if (def.behavior().equals("hub_bearing")) values.put("steering_limit",steeringLimit);
-            if ((def.behavior().equals("hub_bearing") || def.behavior().equals("slew_bearing"))) values.put("steering_rate",steeringRate);
+            if (def.steeringHub()) values.put("steering_limit",steeringLimit);
+            if ((def.steeringHub() || def.behavior().equals("slew_bearing"))) values.put("steering_rate",steeringRate);
             values.put("rotation",rotation);
             return values;
         }
@@ -131,7 +139,7 @@ public final class ChairData {
                         on=v==1;
                     }
                     case "steering_limit" -> {
-                        if (v<0 || v>180) throw new IllegalArgumentException();
+                        if (v<0 || v>ModuleDefinition.turnLimit(def.behavior())) throw new IllegalArgumentException();
                         limitAngle=v;
                     }
                     case "steering_rate" -> {

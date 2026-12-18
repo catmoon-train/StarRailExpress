@@ -1,0 +1,37 @@
+{
+  "behavior": "hub_bearing",
+  "icon": "noellesroles:chair_4wd_single_hub_bearing",
+  "tags": [
+    "running_gear",
+    "accessory",
+    "bearing"
+  ],
+  "weight": 1,
+  "slots": {
+    "wheel": {
+      "name": "single_wheel",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "yaw": 0,
+      "size": 0.5,
+      "load": 32,
+      "allow": [
+        "#wheel"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.25,
+        "max": 0.55
+      }
+    }
+  },
+  "mount_size": 0.49
+}

@@ -27,7 +27,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     private final Map<String, Work> work = new HashMap<>();
     int revision;
     private final ChairAssemblyState assemblyState = new ChairAssemblyState(
-        slots, modules, this::isFourWheel, this::changed, () -> { if (!hasSeat()) ejectPassengers(); });
+        slots, modules, this::frame, this::changed, () -> { if (!hasSeat()) ejectPassengers(); });
     int slotLimit() { return assemblyState.slotLimit(); }
     void setSlotLimit(int limit) {
         assemblyState.setSlotLimit(limit);
@@ -48,7 +48,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(BODY_POSE, new org.joml.Vector3f());
-        builder.define(FOUR_WHEEL,false);
+        builder.define(FRAME, ChairFrame.STANDARD.name());
         builder.define(SEAT_ANCHORS,new CompoundTag());
         builder.define(VIEW_LOCKS,new CompoundTag());
         builder.define(DRIVER_ID,-1); builder.define(AXLE_FORWARD,new org.joml.Vector3f()); builder.define(STEERING,0); builder.define(PIVOT,new org.joml.Vector3f()); builder.define(DIFFERENTIAL,new org.joml.Vector3f());
@@ -233,9 +233,11 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         setYRot(getYRot() + turn);
         yBodyRot = yHeadRot = getYRot();
     }
-    private static final EntityDataAccessor<Boolean> FOUR_WHEEL=SynchedEntityData.defineId(ModularWheelchairEntity.class,EntityDataSerializers.BOOLEAN);
-    public boolean isFourWheel() { return entityData.get(FOUR_WHEEL); }
-    void setFourWheel(boolean value) { entityData.set(FOUR_WHEEL,value); }
+    private static final EntityDataAccessor<String> FRAME =
+        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.STRING);
+    public ChairFrame frame() { return ChairFrame.parse(entityData.get(FRAME)); }
+    public boolean isFourWheel() { return frame() == ChairFrame.FOUR_WHEEL; }
+    void setFrame(ChairFrame frame) { entityData.set(FRAME, frame.name()); }
     private boolean initialized;
     private record Work(Context ctx, ModuleInteractionCondition condition, ItemStack held, boolean installing, int start) {}
 
@@ -378,7 +380,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     WheelchairAssembly assembly() { return assemblyState.assembly(); }
     @Override public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putBoolean("FourWheel",isFourWheel());
+        tag.putString("ChairFrame", frame().name());
         tag.putString("RiddenSeat",riddenSeat);
         var assignments=new CompoundTag();
         passengerSeats.forEach((uuid,seat)->assignments.putString(uuid.toString(),seat));
@@ -388,7 +390,8 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        setFourWheel(tag.getBoolean("FourWheel"));
+        setFrame(tag.contains("ChairFrame") ? ChairFrame.parse(tag.getString("ChairFrame"))
+            : tag.getBoolean("FourWheel") ? ChairFrame.FOUR_WHEEL : ChairFrame.STANDARD);
         riddenSeat=tag.getString("RiddenSeat");
         var assignments=tag.getCompound("PassengerSeats");
         passengerSeats.clear();
@@ -409,7 +412,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         yBodyRot = getYRot();
         if (level().isClientSide || isRemoved()) return;
         if (getControllingPassenger() == null) applyGrappleMotion();
-        if (!initialized) restore(ChairCatalog.INSTANCE.chassis);
+        if (!initialized) restore(frame().template());
         var drive=new GroundDrive();
         var occupants=new HashMap<String,UUID>();
         for (var rider : List.copyOf(getPassengers())) {
@@ -662,7 +665,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             }
         }
         if (player.isShiftKeyDown() && getPassengers().isEmpty() && requireLockAccess(player)) {
-            var stack = new ItemStack(isFourWheel()?ModItems.FOUR_WHEEL_CHASSIS:ModItems.MODULAR_CHAIR);
+            var stack = new ItemStack(frame().item());
             stack.set(ModDataComponentTypes.CHAIR_ASSEMBLY, assembly());
             storeVehicleLock(stack);
             give(player, stack); discard();

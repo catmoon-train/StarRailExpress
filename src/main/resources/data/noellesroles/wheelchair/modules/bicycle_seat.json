@@ -1,0 +1,8 @@
+{
+  "behavior": "seat",
+  "icon": "noellesroles:chair_bicycle_seat",
+  "tags": [
+    "seat"
+  ],
+  "weight": 1
+}

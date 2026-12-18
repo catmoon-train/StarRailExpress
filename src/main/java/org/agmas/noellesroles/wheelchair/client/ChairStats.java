@@ -128,7 +128,7 @@ final class ChairStats {
                 case "seat" -> seats++;
                 case "cargo" -> cargoMax += cargoLimit;
                 case "cannon", "grapple", "shock_gun" -> weapons++;
-                case "hub_bearing", "slew_bearing" -> handling += 0.25f;
+                case "hub_bearing", "handlebar_bearing", "slew_bearing" -> handling += 0.25f;
                 case "differential_bearing" -> handling += 0.20f;
                 case "rigid_bearing" -> handling += 0.10f;
             }

@@ -1,0 +1,65 @@
+{
+  "behavior": "handlebar_bearing",
+  "icon": "noellesroles:chair_bicycle_hub",
+  "tags": [
+    "bicycle_hub"
+  ],
+  "weight": 2,
+  "slots": {
+    "wheel": {
+      "name": "bike_front_wheel",
+      "position": [
+        0,
+        -0.54,
+        0
+      ],
+      "yaw": 0,
+      "size": 0.5,
+      "load": 4,
+      "allow": [
+        "#wheel"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.25,
+        "max": 0.55
+      }
+    },
+    "headlight": {
+      "name": "bike_headlight",
+      "position": [
+        0,
+        0.18,
+        0.34
+      ],
+      "yaw": 0,
+      "size": 0.34,
+      "load": 6,
+      "allow": [
+        "#light",
+        "#wepon",
+        "#accessory"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.25,
+        "max": 0.55
+      },
+      "deny": [
+        "#bearing",
+        "#running_gear",
+        "#wheel"
+      ]
+    }
+  }
+}

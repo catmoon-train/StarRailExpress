@@ -1,0 +1,6 @@
+{
+  "parent": "noellesroles:item/chair_single_hub_bearing",
+  "textures": {
+    "case": "minecraft:block/polished_deepslate"
+  }
+}

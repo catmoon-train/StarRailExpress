@@ -23,6 +23,7 @@ import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.content.entity.WheelchairEntityModel;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.wheelchair.ChairGuide;
+import org.agmas.noellesroles.wheelchair.ChairFrame;
 import org.agmas.noellesroles.wheelchair.ChairGroundSupport;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
@@ -45,7 +46,7 @@ final class ChairPreview {
     private final Matrix4f projection = new Matrix4f();
 
     ItemStack moduleRoot;
-    boolean fourWheel;
+    ChairFrame frame = ChairFrame.STANDARD;
     float yaw = 32f;
     float pitch = 18f;
     float zoom = 1.0f;
@@ -174,6 +175,7 @@ final class ChairPreview {
         var mc = Minecraft.getInstance();
         var pose = g.pose();
         var buffers = mc.renderBuffers().bufferSource();
+        boolean fourWheel = frame == ChairFrame.FOUR_WHEEL;
         float scale = Math.min(w / (fourWheel ? 3.5f : 2.35f), h / (fourWheel ? 2.65f : 1.95f)) * zoom;
         markers.clear();
         callouts.clear();
@@ -266,6 +268,8 @@ final class ChairPreview {
             pose.pushPose();
             if (moduleRoot != null) {
                 ChairModuleRenderer.draw(mc.getItemRenderer(), moduleRoot, .34f, 0, pose, buffers, LightTexture.FULL_BRIGHT, mc.level);
+            } else if (frame == ChairFrame.BICYCLE) {
+                ChairModuleRenderer.drawBicycleFrame(mc.getItemRenderer(), pose, buffers, LightTexture.FULL_BRIGHT, mc.level);
             } else {
                 pose.mulPose(Axis.YP.rotationDegrees(180));
                 pose.scale(-1, -1, 1);
