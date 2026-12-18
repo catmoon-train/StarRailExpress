@@ -182,14 +182,8 @@ public class AmonRoleData extends SimpleRoleData {
         if (possessTarget != null && player instanceof ServerPlayer amon) {
             clearPossessionEffects(amon);
         }
-        // 若终幕进行中被重置，关闭全服表现（音乐/滤镜/状态栏）并还原体型。
-        if (finalePhase && player instanceof ServerPlayer amon && amon.level() instanceof ServerLevel level) {
-            if (amon.getAttribute(Attributes.SCALE) != null) {
-                amon.getAttribute(Attributes.SCALE).setBaseValue(1.0D);
-            }
-            broadcastFinale(level, false);
-            MomentManager.end(level, MomentType.AMON);
-        }
+        // 若终幕进行中被重置，关闭全服表现（音乐/滤镜/状态栏）、还原体型并结束统一时刻。
+        releaseFinale();
         seeds.clear();
         maturedHosts.clear();
         disguiseTarget = null;
@@ -212,6 +206,25 @@ public class AmonRoleData extends SimpleRoleData {
         sync();
     }
 
+    /**
+     * 撤下终幕的全服表现、还原体型并结束统一时刻（解除锁局）。
+     *
+     * <p>只用于「角色被撤换 / 数据被重置」这类异常退场：终幕自然结束走 {@link #declareWin}，
+     * 阿蒙真正死亡走 {@link #endFinaleOnDeath}，两条正常收尾路径各自结束一次统一时刻。
+     * 判据同样取统一时刻管理，避免与 {@code finalePhase} 分叉时漏关音乐/滤镜/状态栏。
+     */
+    private void releaseFinale() {
+        if (!(player instanceof ServerPlayer amon) || !(amon.level() instanceof ServerLevel level))
+            return;
+        if (!finalePhase && !isMomentActive(level))
+            return;
+        if (amon.getAttribute(Attributes.SCALE) != null) {
+            amon.getAttribute(Attributes.SCALE).setBaseValue(1.0D);
+        }
+        broadcastFinale(level, false);
+        MomentManager.end(level, MomentType.AMON);
+    }
+
     @Override
     public void serverTick() {
         if (!(player instanceof ServerPlayer amon))
@@ -219,10 +232,13 @@ public class AmonRoleData extends SimpleRoleData {
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(amon.level());
         // 角色被中途更换：清理残留状态与伪装。
         if (!game.isRole(amon, ModRoles.AMON)) {
-            if (!seeds.isEmpty() || !maturedHosts.isEmpty() || disguiseTarget != null || possessTarget != null) {
+            if (!seeds.isEmpty() || !maturedHosts.isEmpty() || disguiseTarget != null || possessTarget != null
+                    || finalePhase || isMomentActive(amon.serverLevel())) {
                 clearDisguise();
                 if (possessTarget != null)
                     clearPossessionEffects(amon);
+                // 终幕中角色被撤换：关掉全服表现并结束统一时刻，避免「时刻还开着但没人锁局」。
+                releaseFinale();
                 seeds.clear();
                 maturedHosts.clear();
                 disguiseTarget = null;
@@ -230,6 +246,9 @@ public class AmonRoleData extends SimpleRoleData {
                 homePos = null;
                 possessTicks = 0;
                 prePossessionScale = Double.NaN;
+                finalePhase = false;
+                finaleTicks = 0;
+                reserveLives = 0;
                 sync();
             }
             return;
@@ -241,9 +260,15 @@ public class AmonRoleData extends SimpleRoleData {
         boolean alive = GameUtils.isPlayerAliveAndSurvival(amon);
 
         // 终幕阶段：驱动倒计时、发光与胜利判定（结束不再潜伏新虫）。
-        if (finalePhase) {
-            if (alive)
+        // 判据同时看 finalePhase 与统一时刻管理：两者分叉（回溯 / 数据还原）时仍由这里收口，
+        // 既保证阿蒙能正常宣布胜利，也保证锁局不会永远卡住。
+        if (finalePhase || isMomentActive(amon.serverLevel())) {
+            if (alive) {
                 tickFinale(amon, game);
+            } else {
+                // 阿蒙已不在场（真正死亡 / 被移出对局）：结束时刻，放行自然结算。
+                endFinaleOnDeath();
+            }
             return;
         }
         if (!alive)
@@ -366,7 +391,7 @@ public class AmonRoleData extends SimpleRoleData {
         if (!game.isRunning() || !game.isRole(amon, ModRoles.AMON) || !GameUtils.isPlayerAliveAndSurvival(amon)) {
             return false;
         }
-        if (finalePhase || possessTarget != null)
+        if (finalePhase || isMomentActive(level) || possessTarget != null)
             return false;
         // 宿主名额用完：不再允许附身，成熟宿主已在 serverTick 中自动直接寄生
         if (isOutOfHostSlots()) {
@@ -679,11 +704,19 @@ public class AmonRoleData extends SimpleRoleData {
 
     /**
      * 游戏结算钩子（供 CustomWinnerClass 调用）。
-     * 若存在持有 ≥1 寄宿体的存活阿蒙：开启/维持「终幕」，返回 {@code NONE} 阻止常规结算；
-     * 否则返回 {@code NOT_MODIFY} 让常规结算继续（阿蒙按常规失败）。
-     * 阿蒙的最终胜利由 {@link #tickFinale} 在终幕结束时通过 customWinnerWin 宣布。
+     * 阿蒙时刻进行中（以统一时刻管理 {@link MomentManager#isActive} 为准）：一律锁局，返回 {@code NONE}
+     * 阻止常规结算，直到时刻结束（自然结束由 {@link #declareWin} 宣布阿蒙独立胜利，
+     * 或阿蒙真正死亡时由 {@link #endFinaleOnDeath} 解除锁局）后才恢复自然结算。
+     * 否则：若存在持有 ≥1 寄宿体的存活阿蒙则开启终幕并阻止本次结算；
+     * 都不成立时返回 {@code NOT_MODIFY} 让常规结算继续（阿蒙按常规失败）。
      */
     public static GameUtils.WinStatus handleGameEnd(ServerLevel level, GameUtils.WinStatus pendingStatus) {
+        // 锁局：时刻还开着就不允许任何常规阵营结算（好人死绝 / 杀手全灭 / 时间耗尽都算）。
+        // 这里直接问统一时刻管理，而不是只看某个 AmonRoleData 的 finalePhase——回溯、转职等
+        // 会重建/还原职业数据，只有 MomentManager 的「本时刻仍活动」才是全局权威口径。
+        if (isMomentActive(level)) {
+            return GameUtils.WinStatus.NONE;
+        }
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
         boolean block = false;
         for (ServerPlayer p : level.players()) {
@@ -704,6 +737,20 @@ public class AmonRoleData extends SimpleRoleData {
             }
         }
         return block ? GameUtils.WinStatus.NONE : GameUtils.WinStatus.NOT_MODIFY;
+    }
+
+    /** 阿蒙时刻（终幕）是否正在进行；以统一时刻管理为权威口径。 */
+    public static boolean isMomentActive(ServerLevel level) {
+        return level != null && MomentManager.isActive(level, MomentType.AMON);
+    }
+
+    /**
+     * 锁局要否决的是普通阵营结算：杀手胜利 / 平民胜利 / 时间耗尽。
+     * 其它独立胜利职业（老鹰、纵火犯、布谷鸟等）已经直接执行的结算不在此列，不撤销它们。
+     */
+    public static boolean isOrdinaryEnding(GameUtils.WinStatus status) {
+        return status == GameUtils.WinStatus.KILLERS || status == GameUtils.WinStatus.PASSENGERS
+                || status == GameUtils.WinStatus.TIME;
     }
 
     /**
@@ -826,13 +873,28 @@ public class AmonRoleData extends SimpleRoleData {
     }
 
     private void tickFinale(ServerPlayer amon, SREGameWorldComponent game) {
+        ServerLevel level = amon.serverLevel();
+        // 统一时刻管理是终幕的权威口径：时刻已被结束（被外部关闭）时立刻解除终幕状态，避免状态分叉。
+        if (!isMomentActive(level)) {
+            finalePhase = false;
+            finaleTicks = 0;
+            broadcastFinale(level, false);
+            sync();
+            return;
+        }
+        if (!finalePhase) {
+            // 时刻仍在但本地标志因回溯/数据还原丢失：把终幕状态补回来（倒计时按统一时刻进度换算）。
+            finalePhase = true;
+            sync();
+        }
         applyGlow(amon);
         // 杀光其余所有人 → 立即获胜。
         if (countOtherAlive(amon) == 0) {
             declareWin(amon);
             return;
         }
-        finaleTicks--;
+        // 计时交给统一时刻管理推进（亡命徒插队期间自动暂停），这里只读进度换算剩余时间。
+        finaleTicks = Math.max(0, FINALE_TICKS - MomentManager.progress(level, MomentType.AMON));
         if (finaleTicks <= 0) {
             declareWin(amon);
             return;
@@ -871,17 +933,15 @@ public class AmonRoleData extends SimpleRoleData {
      * 否则「杀死阿蒙」状态栏/音乐/滤镜会残留。
      */
     public void endFinaleOnDeath() {
-        if (!finalePhase)
+        if (!(player instanceof ServerPlayer) || !(player.level() instanceof ServerLevel level))
             return;
+        // 判据取统一时刻管理：即使 finalePhase 因回溯/数据还原与时刻状态分叉，也要把时刻关掉，
+        // 否则锁局会一直卡住、对局永远等不到自然结算。
+        if (!finalePhase && !isMomentActive(level))
+            return;
+        releaseFinale();
         finalePhase = false;
         finaleTicks = 0;
-        if (player instanceof ServerPlayer amon && amon.level() instanceof ServerLevel level) {
-            if (amon.getAttribute(Attributes.SCALE) != null) {
-                amon.getAttribute(Attributes.SCALE).setBaseValue(1.0D);
-            }
-            broadcastFinale(level, false);
-            MomentManager.end(level, MomentType.AMON);
-        }
         sync();
     }
 

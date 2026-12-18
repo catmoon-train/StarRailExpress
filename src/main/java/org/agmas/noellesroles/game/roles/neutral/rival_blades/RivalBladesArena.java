@@ -13,7 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.init.ModEffects;
+import org.agmas.noellesroles.utils.EntityClearUtils;
 import org.agmas.noellesroles.role_data.neutral.RivalBladesRoleData;
 import org.jetbrains.annotations.Nullable;
 
@@ -283,7 +284,8 @@ public final class RivalBladesArena {
         for (ServerPlayer player : level.players()) {
             if (bounds.contains(player.position()) && entrants.containsKey(player.getUUID())) returnToRoom(player);
         }
-        for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, bounds)) item.discard();
+        // 收场清场：本局在斗场内阵亡留下的尸体、掉落物（含投掷物等残留实体）一并移除。
+        clearLeftovers();
         // 只清理创建前已经确认全为空气的范围。
         for (BlockPos pos : BlockPos.betweenClosed(origin, farCorner(origin))) {
             if (!level.getBlockState(pos).isAir()) level.setBlock(pos, Blocks.AIR.defaultBlockState(), UPDATE);
@@ -327,12 +329,35 @@ public final class RivalBladesArena {
 
     private void build() {
         for (ChunkPos chunk : chunks) level.getChunkSource().addRegionTicket(TICKET, chunk, 2, ticket);
+        // 开局清场：上一局收场只清了方块与掉落物，尸体仍留在原地，而这里选中的是全空气区域，
+        // 会复用同一坐标，因此搭场前先把范围里残留的尸体与掉落物移除。
+        clearLeftovers();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int x = 0; x < SIZE; x++) for (int z = 0; z < SIZE; z++) for (int y = 0; y < HEIGHT; y++) {
             var tile = RivalBladesArenaLayout.tile(x, y, z);
             if (tile != RivalBladesArenaLayout.Tile.AIR) {
                 level.setBlock(pos.set(origin.getX() + x, origin.getY() + y, origin.getZ() + z), block(tile), UPDATE);
             }
+        }
+    }
+
+    /**
+     * 清掉竞技场范围内残留的尸体与掉落物（含投掷物等上一局遗留实体）。
+     *
+     * <p>开局建场与收场拆除都会调用：
+     * <ul>
+     * <li>开局：上一局的位置已被清成空气，{@link #findOrigin} 会复用同一坐标，
+     * 必须先清掉上一局留在原地的尸体 / 掉落物；</li>
+     * <li>收场：本局在斗场内阵亡留下的尸体与掉落物不能跟着斗场一起留在虚空里。</li>
+     * </ul>
+     * 判定复用全局清场口径（{@link EntityClearUtils#shouldClearOnReset}），只会命中上一局残留实体，
+     * 不会动到玩家本体。</p>
+     */
+    private void clearLeftovers() {
+        // 略微外扩，避免贴墙或落在场地边缘的尸体与掉落物漏掉。
+        for (Entity entity : level.getEntitiesOfClass(Entity.class, bounds.inflate(2.0D),
+                EntityClearUtils::shouldClearOnReset)) {
+            if (!entity.isRemoved()) entity.discard();
         }
     }
 

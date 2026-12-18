@@ -20,7 +20,9 @@ import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.AfterShieldAllowPlayerDeath;
 import io.wifi.starrailexpress.event.AfterShieldAllowPlayerDeathWithKiller;
 import io.wifi.starrailexpress.event.AllowShootRevolverDrop;
+import io.wifi.starrailexpress.event.GameplayExtensionEvents;
 import io.wifi.starrailexpress.game.GameConstants;
+import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.util.TrueFalseResult;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -41,6 +43,21 @@ public final class AmonEventHandler {
     public static void register() {
         AfterShieldAllowPlayerDeath.EVENT.register((player, deathReason) -> allowDeath(player, deathReason));
         AfterShieldAllowPlayerDeathWithKiller.EVENT.register((player, killer, deathReason) -> allowDeath(player, deathReason));
+        // 阿蒙时刻锁局（与老鹰 / 纵火犯同一层）：时刻进行中否决普通阵营结算。
+        // 好人死绝（杀手胜）、杀手全灭（平民胜）、时间耗尽都不得抢在阿蒙时刻结束前结算；
+        // 时刻结束（撑满时间宣布阿蒙独立胜利，或阿蒙真正死亡）后统一时刻管理不再记着本时刻，
+        // 本监听器随之失效，后续结算照常进行。其它独立胜利职业已执行的结算不撤销。
+        GameplayExtensionEvents.GAME_END_RESULT.register((level, proposed, result) -> {
+            if (!AmonRoleData.isMomentActive(level)) {
+                return result;
+            }
+            GameUtils.WinStatus effective = result == null || result == GameUtils.WinStatus.NOT_MODIFY
+                    ? proposed : result;
+            if (AmonRoleData.isOrdinaryEnding(proposed) || AmonRoleData.isOrdinaryEnding(effective)) {
+                return GameUtils.WinStatus.NONE;
+            }
+            return result;
+        });
         // 阿蒙开枪击中时不让枪掉落（其枪为窃取的复制品，保留在手）。
         AllowShootRevolverDrop.EVENT.register((shooter, target) -> {
             if (!(shooter instanceof ServerPlayer amon)) return TrueFalseResult.PASS;
