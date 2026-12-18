@@ -30,6 +30,9 @@ import org.agmas.noellesroles.game.roles.innocence.adventurer.AdventurerRole;
 import org.agmas.noellesroles.game.roles.innocence.assault.AssaultTrooperRole;
 import org.agmas.noellesroles.game.roles.innocence.auto_mechanic.AutoMechanicRole;
 import org.agmas.noellesroles.game.roles.innocence.central_control.CentralControlRole;
+import org.agmas.noellesroles.game.roles.innocence.spirit_walker.SpiritWalkerRole;
+import org.agmas.noellesroles.game.roles.innocence.planner.PlannerRole;
+import org.agmas.noellesroles.game.roles.killer.serial_killer.SerialKillerRole;
 import org.agmas.noellesroles.game.roles.innocence.cake_maker.CakeMakerRole;
 import org.agmas.noellesroles.game.roles.innocence.great_detective.GreatDetectiveRole;
 import org.agmas.noellesroles.game.roles.innocence.mortician.MorticianRole;
@@ -366,6 +369,12 @@ public class ModRoles {
     public static final ResourceLocation MONITOR_ID = Noellesroles.id("monitor");
     /** 中控员：平民阵营，可改造监控摄像头。 */
     public static final ResourceLocation CENTRAL_CONTROL_ID = Noellesroles.id("central_control");
+    /** 灵界行者（Spark 联动职业）：平民阵营，灵魂离体。 */
+    public static final ResourceLocation SPIRIT_WALKER_ID = Noellesroles.id("spirit_walker");
+    /** 连环杀手（Spark 联动职业）：杀手阵营，随机锁定本能透视目标。 */
+    public static final ResourceLocation SERIAL_KILLER_ID = Noellesroles.id("serial_killer");
+    /** 规划大师（Spark 联动职业）：平民阵营，预知并推荐任务。 */
+    public static final ResourceLocation PLANNER_ID = Noellesroles.id("planner");
     public static final ResourceLocation COMMANDER_ID = Noellesroles.id("commander");
     public static final ResourceLocation RECORDER_ID = Noellesroles.id("recorder");
     public static ResourceLocation VULTURE_ID = Noellesroles.id("vulture");
@@ -3243,6 +3252,79 @@ public class ModRoles {
             .setDefaultEnableChance(8000)
             .setDefaultMax(1)
             .setAddedVersion("4.5");
+
+    /**
+     * 灵界行者角色（Spark 联动职业）
+     * - 平民阵营（isInnocent = true），没有杀手能力
+     * - 真实心情、标准冲刺时间
+     * - 技能：灵魂离体（持续 15 秒，冷却 40 秒），原地留下玩家傀儡（玩家傀儡本体死亡则直接死亡）
+     * - 灵魂态：隐身、无敌、里世界滤镜、里世界视野、耳聋、本能隐匿；可以飞行、穿墙，最远离开本体 30 格
+     * - 第二次按技能键返回本体，并清理重置一切灵魂态附加内容
+     * - 职业相关规则全部集中在 SpiritWalkerRoleData 里
+     */
+    public static SRERole SPIRIT_WALKER = TMMRoles.registerRole(new SpiritWalkerRole(
+            SPIRIT_WALKER_ID,
+            new Color(160, 100, 220).getRGB(), // 灵魂紫 - 代表灵魂离体
+            true, // isInnocent = 平民阵营
+            false, // canUseKiller = 没有杀手能力
+            SRERole.MoodType.REAL,
+            TMMRoles.CIVILIAN.getMaxSprintTime(),
+            false // 不隐藏计分板
+    ).setRoleData(SpiritWalkerRoleData::new))
+            .setCanSeeCoin(true)
+            .setCanUseInstinctAndNightVision(false)
+            .setDefaultMax(1)
+            .addFlag("spark_link")
+            .setAddedVersion("4.5");
+
+    /**
+     * 连环杀手角色（Spark 联动职业）
+     * - 杀手阵营（isInnocent = false, canUseKiller = true）
+     * - 假心情、无限冲刺、显示计分板
+     * - 开局随机锁定一名非杀手阵营的目标（优先排除拥有无敌 / 隐身效果的玩家），目标中途获得无敌或隐身时自动更换
+     * - 目标在本能透视中显示为蓝色框
+     * - 亲手击杀目标额外获得 50 金币；若用刀 / 左轮手枪击杀，对应武器冷却减少 50%
+     * - 商店沿用杀手默认商店
+     * - 职业相关规则全部集中在 SerialKillerRoleData 里
+     */
+    public static SRERole SERIAL_KILLER = TMMRoles.registerRole(new SerialKillerRole(
+            SERIAL_KILLER_ID,
+            new Color(102, 34, 34).getRGB(), // 暗红 - 连环杀手的血色
+            false, // isInnocent = 杀手阵营
+            true, // canUseKiller = 有杀手能力
+            SRERole.MoodType.FAKE,
+            Integer.MAX_VALUE,
+            true
+    ).setRoleData(SerialKillerRoleData::new))
+            .setDefaultMax(1)
+            .addFlag("spark_link")
+            .setAddedVersion("4.5");
+
+    /**
+     * 规划大师角色（Spark 联动职业）
+     * - 平民阵营（isInnocent = true），没有杀手能力
+     * - 真实心情、标准冲刺时间
+     * - 被动「预知」：随时知道自身下一个任务的种类与刷新时间（显示在规划大师 HUD，与统一技能 HUD 结合）
+     * - 技能「推荐任务」：花费 25 金币，为准星下 32 格内、视线可及的玩家添加一项任务（不会与已有任务重复），
+     *   准星下没有人时推荐给自己；平民阵营完成后额外获得 15 金币并额外回复 25% 理智，其它阵营额外获得 5 金币；冷却 35 秒
+     * - 专属道具「任务单」（75 金币，手持时不可见）：右键 5 格内指针指向的玩家刷新其全部任务，对着空气右键刷新自己
+     * - 职业相关规则全部集中在 PlannerRoleData / PlannerRole 里
+     */
+    public static SRERole PLANNER = TMMRoles.registerRole(new PlannerRole(
+            PLANNER_ID,
+            new Color(80, 170, 255).getRGB(), // 规划蓝 - 代表规划与安排
+            true, // isInnocent = 平民阵营
+            false, // canUseKiller = 没有杀手能力
+            SRERole.MoodType.REAL,
+            TMMRoles.CIVILIAN.getMaxSprintTime(),
+            false // 不隐藏计分板
+    ).setRoleData(PlannerRoleData::new))
+            .setCanSeeCoin(true)
+            .setCanUseInstinctAndNightVision(false)
+            .setDefaultMax(1)
+            .addFlag("spark_link")
+            .setAddedVersion("4.5");
+
 
     /**
      * 记录员角色

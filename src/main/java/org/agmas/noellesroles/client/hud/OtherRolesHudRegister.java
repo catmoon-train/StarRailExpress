@@ -117,6 +117,8 @@ public class OtherRolesHudRegister {
         DirectorHud.register();
         LeadActorHud.register();
         FilmBorderHud.register();
+        SerialKillerHud.register();
+        PlannerHud.register();
         // 自定义职业HUD
         CustomRoleHud.register();
     }

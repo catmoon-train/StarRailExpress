@@ -431,6 +431,13 @@ public class PuppeteerBodyEntity extends LivingEntity {
             if (ravenData != null) {
                 ravenData.onBodyDeath(killer);
             }
+        } else if (gameWorld.isRole(owner, ModRoles.SPIRIT_WALKER)) {
+            // 灵界行者灵魂离体留下的玩家傀儡：本体被摧毁则灵界行者直接死亡
+            var spiritData = io.wifi.starrailexpress.api.data.RoleData.getNullable(
+                    org.agmas.noellesroles.role_data.innocence.SpiritWalkerRoleData.class, owner);
+            if (spiritData != null) {
+                spiritData.onBodyDeath(killer);
+            }
         } else {
             owner.teleportTo(owner.getX(), owner.getY(), owner.getZ());
         }

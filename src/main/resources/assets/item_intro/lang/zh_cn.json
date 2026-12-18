@@ -180,6 +180,7 @@
   "item.noellesroles.boxing_glove.desc": "拳击手套，斗士职业专属物品，长按右键举起拳套，右键将人击退、眩晕并使身上的所有物品进入冷却。",
   "item.noellesroles.antidote_reagent.desc": "长按右键对玩家使用，可以查看这个玩家是否中毒，有使用次数",
   "item.noellesroles.conspiracy_page.desc": "阴谋家职业专属道具，右键打开页面猜测职业，被猜中的玩家会死亡",
+  "item.noellesroles.task_sheet.desc": "规划大师专属。\n右键5格范围内指针指向的玩家，将它的任务重新更换成新的任务；目标同时拥有普通任务与并列任务时，两条都会刷新。\n对着空气右键刷新自己的任务。",
   "item.noellesroles.blank_cartridge.desc": "捣蛋鬼职业专属道具，右键对玩家使用可以使其手上的左轮手枪进入冷却",
   "item.noellesroles.smoke_grenade.desc": "捣蛋鬼职业专属道具，投掷后造成大量烟雾，有30秒使用cd",
   "item.noellesroles.chlorine_bomb.desc": "毒师职业专属道具，投掷后使落地时一定范围内的玩家中毒",

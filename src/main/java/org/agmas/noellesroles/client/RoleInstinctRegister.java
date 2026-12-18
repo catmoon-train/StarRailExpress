@@ -33,6 +33,7 @@ import org.agmas.noellesroles.role_data.innocence.AwesomeRoleData;
 import org.agmas.noellesroles.role_data.innocence.FoolRoleData;
 import org.agmas.noellesroles.role_data.innocence.MonitorRoleData;
 import org.agmas.noellesroles.role_data.killer.ExecutionerRoleData;
+import org.agmas.noellesroles.role_data.killer.SerialKillerRoleData;
 import org.agmas.noellesroles.role_data.killer.WraithAssassinRoleData;
 import org.agmas.noellesroles.role_data.killer.InsaneKillerRoleData;
 import org.agmas.noellesroles.role_data.killer.ManipulatorRoleData;
@@ -516,6 +517,19 @@ public class RoleInstinctRegister {
                         if (comp.target.equals(targetPlayer.getUUID())
                                 && !SREClient.gameComponent.isRole(targetPlayer, ModRoles.GHOST))
                             return TrueFalseAndCustomResult.custom(new Color(0, 254, 254).getRGB());
+                    }
+                    return TrueFalseAndCustomResult.pass();
+                });
+
+        // 连环杀手：本能透视中目标显示为蓝色框
+        RoleInstinctEvents.OBSERVER_HIGHLIGHT_EVENT.register(ModRoles.SERIAL_KILLER_ID,
+                (client, viewer, target, isInstinctEnabled) -> {
+                    SerialKillerRoleData comp = RoleData.getNullable(SerialKillerRoleData.class, viewer);
+                    if (comp != null && comp.target != null && target instanceof Player targetPlayer) {
+                        if (comp.target.equals(targetPlayer.getUUID())) {
+                            return TrueFalseAndCustomResult.custom(
+                                    org.agmas.noellesroles.game.roles.killer.serial_killer.SerialKillerRole.TARGET_COLOR);
+                        }
                     }
                     return TrueFalseAndCustomResult.pass();
                 });

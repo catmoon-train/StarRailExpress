@@ -1,0 +1,346 @@
+package org.agmas.noellesroles.role_data.innocence;
+
+import io.wifi.starrailexpress.api.data.RoleData;
+import io.wifi.starrailexpress.api.data.RoleDataContext;
+import io.wifi.starrailexpress.api.impl.SimpleRoleData;
+import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.game.GameConstants;
+import io.wifi.starrailexpress.game.GameUtils;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.content.entity.PuppeteerBodyEntity;
+import org.agmas.noellesroles.game.roles.innocence.spirit_walker.SpiritWalkerRole;
+import org.agmas.noellesroles.init.ModEffects;
+import org.agmas.noellesroles.init.ModEntities;
+import org.agmas.noellesroles.role.ModRoles;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.UUID;
+
+/**
+ * 灵界行者职业数据：灵魂离体状态与本体（玩家傀儡）锚点。
+ *
+ * <p>
+ * 灵魂离体期间，玩家本人离开原地化作可以飞行、穿墙的灵魂，原位置留下一个
+ * {@link PuppeteerBodyEntity} 玩家傀儡（与傀儡师 / 渡鸦共用同一个本体实体）；
+ * 本体被摧毁时灵界行者直接死亡。灵魂态附加的药水效果、
+ * 飞行与穿墙能力在回归本体时全部清理重置。
+ * </p>
+ *
+ * <p>
+ * 只同步 {@code soulOut} 给本人（客户端据此关闭实体碰撞，实现穿墙）；
+ * 本体坐标、傀儡 UUID、到期时刻等只在服务端保存。
+ * </p>
+ */
+public class SpiritWalkerRoleData extends SimpleRoleData {
+
+    /** 是否处于灵魂离体状态（同步给本人）。 */
+    public boolean soulOut;
+
+    /** 本体（玩家傀儡）所在位置与朝向。 */
+    private double bodyX;
+    private double bodyY;
+    private double bodyZ;
+    private float bodyYaw;
+    private float bodyPitch;
+
+    /** 玩家傀儡实体 UUID（服务端私有）。 */
+    private UUID bodyEntityUuid;
+
+    /** 灵魂离体结束时刻（{@link GameUtils#getTicksFromGameStart(ServerLevel)}）。 */
+    private long soulEndTick;
+
+    /** 进入灵魂态前的飞行能力，回归本体时原样还原。 */
+    private boolean previousMayfly;
+    private boolean previousFlying;
+
+    public SpiritWalkerRoleData(RoleDataContext context) {
+        super(context);
+    }
+
+    @Override
+    public boolean shouldSyncWith(ServerPlayer player) {
+        return player == this.player;
+    }
+
+    /** 是否处于灵魂离体状态。 */
+    public boolean isSoulOut() {
+        return soulOut;
+    }
+
+    /** 本体所在的 x / y / z 坐标（供测试与外部查询）。 */
+    public Vec3 bodyPosition() {
+        return new Vec3(bodyX, bodyY, bodyZ);
+    }
+
+    /**
+     * 灵魂离体：留下玩家傀儡，玩家本人获得灵魂态的全部药水效果与飞行、穿墙能力。
+     *
+     * @return 是否成功进入灵魂态
+     */
+    public boolean startSoulOut(ServerPlayer serverPlayer) {
+        if (soulOut) {
+            return false;
+        }
+        if (!GameUtils.isPlayerAliveAndSurvival(serverPlayer)) {
+            return false;
+        }
+        ServerLevel level = serverPlayer.serverLevel();
+        SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(level);
+        if (!gameWorld.isRunning() || !gameWorld.isRole(serverPlayer, ModRoles.SPIRIT_WALKER)) {
+            return false;
+        }
+
+        // 记录本体位置与朝向，玩家傀儡就留在原地。
+        bodyX = serverPlayer.getX();
+        bodyY = serverPlayer.getY();
+        bodyZ = serverPlayer.getZ();
+        bodyYaw = serverPlayer.getYRot();
+        bodyPitch = serverPlayer.getXRot();
+        createBodyEntity(serverPlayer);
+
+        soulOut = true;
+        soulEndTick = GameUtils.getTicksFromGameStart(level) + SpiritWalkerRole.SOUL_DURATION_TICKS;
+
+        // 灵魂态附加：隐身、无敌、里世界滤镜、里世界视野、耳聋、本能隐匿。
+        applySoulEffects(serverPlayer, SpiritWalkerRole.SOUL_DURATION_TICKS);
+
+        // 灵魂能飞、能穿墙。
+        previousMayfly = serverPlayer.getAbilities().mayfly;
+        previousFlying = serverPlayer.getAbilities().flying;
+        serverPlayer.getAbilities().mayfly = true;
+        serverPlayer.getAbilities().flying = true;
+        serverPlayer.onUpdateAbilities();
+        serverPlayer.noPhysics = true;
+        serverPlayer.fallDistance = 0.0F;
+        serverPlayer.setDeltaMovement(Vec3.ZERO);
+
+        serverPlayer.displayClientMessage(
+                Component.translatable("message.noellesroles.spirit_walker.soul_out"), true);
+        level.playSound(null, serverPlayer.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE,
+                SoundSource.PLAYERS, 0.9F, 1.1F);
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.SOUL,
+                bodyX, bodyY + 1.0D, bodyZ, 24, 0.4D, 0.6D, 0.4D, 0.04D);
+
+        sync();
+        return true;
+    }
+
+    /**
+     * 回归本体：清除灵魂态的全部附加内容（药水效果、飞行、穿墙、玩家傀儡），并传送回本体位置。
+     *
+     * @param natural 是否为持续时间结束自动回归
+     * @return 是否确实处于灵魂态并被清理
+     */
+    public boolean returnToBody(ServerPlayer serverPlayer, boolean natural) {
+        if (!soulOut) {
+            return false;
+        }
+        discardBodyEntity(serverPlayer);
+        removeSoulEffects(serverPlayer);
+
+        // 回到本体位置（本体被破坏 / 已死亡时不传送）。
+        if (serverPlayer.isAlive() && !serverPlayer.isSpectator()) {
+            serverPlayer.teleportTo(serverPlayer.serverLevel(), bodyX, bodyY, bodyZ, bodyYaw, bodyPitch);
+            serverPlayer.setDeltaMovement(Vec3.ZERO);
+            serverPlayer.fallDistance = 0.0F;
+        }
+        restoreAbilities(serverPlayer);
+        serverPlayer.noPhysics = false;
+
+        soulOut = false;
+        bodyEntityUuid = null;
+        soulEndTick = 0L;
+
+        serverPlayer.displayClientMessage(Component.translatable(natural
+                ? "message.noellesroles.spirit_walker.soul_return_natural"
+                : "message.noellesroles.spirit_walker.soul_return"), true);
+        sync();
+        return true;
+    }
+
+    /**
+     * 本体（玩家傀儡）被摧毁：灵界行者直接死亡。
+     *
+     * @param killer 摧毁本体的玩家，可为 {@code null}
+     */
+    public void onBodyDeath(@Nullable Player killer) {
+        if (!(player instanceof ServerPlayer serverPlayer)) {
+            return;
+        }
+        if (!soulOut) {
+            return;
+        }
+        cleanup(serverPlayer);
+        GameUtils.forceKillPlayer(serverPlayer, true, killer, GameConstants.DeathReasons.PUPPETEER_BODY_DEATH);
+    }
+
+    /** 玩家死亡 / 退出职业时的状态清理（不传送、不影响旁观者飞行能力）。 */
+    public void cleanup(ServerPlayer serverPlayer) {
+        if (!soulOut) {
+            return;
+        }
+        discardBodyEntity(serverPlayer);
+        removeSoulEffects(serverPlayer);
+        restoreAbilities(serverPlayer);
+        serverPlayer.noPhysics = false;
+        soulOut = false;
+        bodyEntityUuid = null;
+        soulEndTick = 0L;
+        sync();
+    }
+
+    @Override
+    public void clear() {
+        if (player instanceof ServerPlayer serverPlayer) {
+            cleanup(serverPlayer);
+        }
+    }
+
+    @Override
+    public void serverTick() {
+        if (!(player instanceof ServerPlayer serverPlayer)) {
+            return;
+        }
+        if (!soulOut) {
+            return;
+        }
+        ServerLevel level = serverPlayer.serverLevel();
+        SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(level);
+        if (!gameWorld.isRunning() || !gameWorld.isRole(serverPlayer, ModRoles.SPIRIT_WALKER)
+                || !GameUtils.isPlayerAliveAndSurvival(serverPlayer)) {
+            cleanup(serverPlayer);
+            return;
+        }
+        long now = GameUtils.getTicksFromGameStart(level);
+        if (now >= soulEndTick) {
+            returnToBody(serverPlayer, true);
+            return;
+        }
+        int remaining = (int) Math.max(1L, soulEndTick - now);
+
+        // 原版落地会解除飞行，这里持续维持灵魂的飞行能力。
+        if (!serverPlayer.getAbilities().flying || !serverPlayer.getAbilities().mayfly) {
+            serverPlayer.getAbilities().mayfly = true;
+            serverPlayer.getAbilities().flying = true;
+            serverPlayer.onUpdateAbilities();
+        }
+        // 穿墙持续生效（客户端由 SpiritWalkerClient 同步关闭碰撞）。
+        if (!serverPlayer.noPhysics) {
+            serverPlayer.noPhysics = true;
+        }
+        serverPlayer.fallDistance = 0.0F;
+
+        // 药水效果被清除（如净雨、牛奶）时按剩余时间补回，保证灵魂态完整。
+        if (!serverPlayer.hasEffect(MobEffects.INVISIBILITY) || !serverPlayer.hasEffect(ModEffects.INVINCIBLE)
+                || !serverPlayer.hasEffect(ModEffects.NOSTALGIST_BACKWORLD)
+                || !serverPlayer.hasEffect(ModEffects.BACKWORLD_OUTLINE)
+                || !serverPlayer.hasEffect(ModEffects.DEAFNESS)
+                || !serverPlayer.hasEffect(ModEffects.INSTINCT_CONCEAL)) {
+            applySoulEffects(serverPlayer, remaining);
+        }
+
+        // 最远离开本体 30 格。
+        double dx = serverPlayer.getX() - bodyX;
+        double dy = serverPlayer.getY() - bodyY;
+        double dz = serverPlayer.getZ() - bodyZ;
+        double distSq = dx * dx + dy * dy + dz * dz;
+        double max = SpiritWalkerRole.MAX_SOUL_DISTANCE;
+        if (distSq > max * max) {
+            double scale = max / Math.sqrt(distSq);
+            serverPlayer.teleportTo(level, bodyX + dx * scale, bodyY + dy * scale, bodyZ + dz * scale,
+                    serverPlayer.getYRot(), serverPlayer.getXRot());
+            serverPlayer.setDeltaMovement(Vec3.ZERO);
+            serverPlayer.displayClientMessage(
+                    Component.translatable("message.noellesroles.spirit_walker.too_far"), true);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // 灵魂态附加内容
+    // ------------------------------------------------------------------
+
+    private void createBodyEntity(ServerPlayer serverPlayer) {
+        ServerLevel level = serverPlayer.serverLevel();
+        PuppeteerBodyEntity body = new PuppeteerBodyEntity(ModEntities.PUPPETEER_BODY, level);
+        body.setPos(bodyX, bodyY, bodyZ);
+        body.setYRot(bodyYaw);
+        body.setXRot(bodyPitch);
+        body.setOwner(serverPlayer);
+        level.addFreshEntity(body);
+        bodyEntityUuid = body.getUUID();
+    }
+
+    private void discardBodyEntity(ServerPlayer serverPlayer) {
+        if (bodyEntityUuid == null) {
+            return;
+        }
+        ServerLevel level = serverPlayer.serverLevel();
+        var entity = level.getEntity(bodyEntityUuid);
+        if (entity != null) {
+            entity.discard();
+        }
+        bodyEntityUuid = null;
+    }
+
+    /**
+     * 施加灵魂态药水效果：隐身、无敌、里世界滤镜、里世界视野、耳聋、本能隐匿。
+     * 全部以隐藏图标 / 不显示粒子的方式施加。
+     */
+    private static void applySoulEffects(ServerPlayer serverPlayer, int duration) {
+        serverPlayer.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, duration, 0, true, false, false));
+        serverPlayer.addEffect(new MobEffectInstance(ModEffects.INVINCIBLE, duration, 0, true, false, false));
+        serverPlayer.addEffect(new MobEffectInstance(ModEffects.NOSTALGIST_BACKWORLD, duration, 0, true, false, false));
+        serverPlayer.addEffect(new MobEffectInstance(ModEffects.BACKWORLD_OUTLINE, duration, 0, true, false, false));
+        serverPlayer.addEffect(new MobEffectInstance(ModEffects.DEAFNESS, duration, 0, true, false, false));
+        serverPlayer.addEffect(new MobEffectInstance(ModEffects.INSTINCT_CONCEAL, duration, 0, true, false, false));
+    }
+
+    private static void removeSoulEffects(ServerPlayer serverPlayer) {
+        serverPlayer.removeEffect(MobEffects.INVISIBILITY);
+        serverPlayer.removeEffect(ModEffects.INVINCIBLE);
+        serverPlayer.removeEffect(ModEffects.NOSTALGIST_BACKWORLD);
+        serverPlayer.removeEffect(ModEffects.BACKWORLD_OUTLINE);
+        serverPlayer.removeEffect(ModEffects.DEAFNESS);
+        serverPlayer.removeEffect(ModEffects.INSTINCT_CONCEAL);
+    }
+
+    /** 还原进入灵魂态之前的飞行能力；旁观 / 创造由游戏模式接管，不能覆盖。 */
+    private void restoreAbilities(ServerPlayer serverPlayer) {
+        if (serverPlayer.isSpectator() || serverPlayer.isCreative()) {
+            serverPlayer.onUpdateAbilities();
+            return;
+        }
+        serverPlayer.getAbilities().mayfly = previousMayfly;
+        serverPlayer.getAbilities().flying = previousFlying;
+        serverPlayer.onUpdateAbilities();
+    }
+
+    // ------------------------------------------------------------------
+    // 同步
+    // ------------------------------------------------------------------
+
+    @Override
+    public void writeToSyncNbt(CompoundTag tag, HolderLookup.Provider registryLookup) {
+        tag.putBoolean("soulOut", soulOut);
+    }
+
+    @Override
+    public void readFromSyncNbt(CompoundTag tag, HolderLookup.Provider registryLookup) {
+        soulOut = tag.getBoolean("soulOut");
+    }
+
+    /** 供外部（如本体实体派发）查询的 RoleData 读取入口。 */
+    public static @Nullable SpiritWalkerRoleData of(Player player) {
+        return RoleData.getNullable(SpiritWalkerRoleData.class, player);
+    }
+}

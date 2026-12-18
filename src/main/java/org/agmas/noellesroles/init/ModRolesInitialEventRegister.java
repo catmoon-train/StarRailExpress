@@ -150,6 +150,9 @@ public class ModRolesInitialEventRegister {
         OraPunchManager.registerEvents();
         // 初始化操纵师操控限制（被拖入水/岩浆/虚空/摔落致死时否决并弹回）
         InControlCCA.registerEvents();
+        // Spark 联动职业：连环杀手（目标更换 / 击杀奖励）与规划大师（预知任务写入 / 推荐奖励）
+        org.agmas.noellesroles.role_data.killer.SerialKillerRoleData.registerEvents();
+        org.agmas.noellesroles.role_data.innocence.PlannerRoleData.registerEvents();
         ModdedRoleAssigned.EVENT.register((player, role) -> {
             SREAbilityPlayerComponent abilityPlayerComponent = (SREAbilityPlayerComponent) SREAbilityPlayerComponent.KEY
                     .get(player);
@@ -968,6 +971,29 @@ public class ModRolesInitialEventRegister {
                         context -> CentralControlRole.installLaserModule(context.player()))
                         .charges(1)
                         .announceToSelf(false).showOnHud(false).build());
+
+        // 灵界行者：灵魂离体 / 返回本体（持续 15 秒，冷却 40 秒）。
+        // 开关型技能：冷却中再次按下技能键即可提前返回本体。
+        RoleSkill.register(ModRoles.SPIRIT_WALKER,
+                RoleSkill.skill(SRE.id("spirit_walker_soul_out"),
+                        "skill.noellesroles.spirit_walker.soul_out",
+                        org.agmas.noellesroles.game.roles.innocence.spirit_walker.SpiritWalkerRole::toggleSoul)
+                        .cooldownSeconds(
+                                org.agmas.noellesroles.game.roles.innocence.spirit_walker.SpiritWalkerRole.COOLDOWN_SECONDS)
+                        .toggleable(true)
+                        .showOnHud(true)
+                        .recordReplay()
+                        .announceToSelf(false).build());
+
+        // 规划大师：推荐任务（花费 25 金币，冷却 35 秒）。
+        RoleSkill.register(ModRoles.PLANNER,
+                RoleSkill.skill(SRE.id("planner_recommend"),
+                        "skill.noellesroles.planner.recommend",
+                        org.agmas.noellesroles.game.roles.innocence.planner.PlannerRole::recommendTask)
+                        .cooldownSeconds(org.agmas.noellesroles.role_data.innocence.PlannerRoleData.RECOMMEND_COOLDOWN_SECONDS)
+                        .showOnHud(true)
+                        .recordReplay()
+                        .announceToSelf(false).build());
 
         // 导演：构想（100秒冷却）、预演（无冷却，潜行删除最后胶片）、开幕（一局一次）；由 DirectorHud 自绘。
         RoleSkill.register(ModRoles.DIRECTOR,

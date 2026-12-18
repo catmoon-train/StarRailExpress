@@ -171,6 +171,7 @@
   "item.noellesroles.boxing_glove.desc": "Boxing gloves, the Fighter's exclusive item. Hold right-click to raise the gloves; right-click to knock a player back, stun them, and put all items on them on cooldown.",
   "item.noellesroles.antidote_reagent.desc": "Hold right-click on a player to check whether they are poisoned. Has limited uses.",
   "item.noellesroles.conspiracy_page.desc": "The Conspirator's exclusive item. Right-click to open the page and guess a role; a player whose role is guessed correctly dies.",
+  "item.noellesroles.task_sheet.desc": "Planner exclusive.\nRight-click a player pointed at within 5 blocks to replace their task with a new one; if the target has both a normal task and a parallel task, both are replaced.\nRight-click the air to replace your own task.",
   "item.noellesroles.blank_cartridge.desc": "The Prankster's exclusive item. Right-click a player to put the revolver in their hand on cooldown.",
   "item.noellesroles.smoke_grenade.desc": "The Prankster's exclusive item. Throws out a large cloud of smoke on landing. 30-second use cooldown.",
   "item.noellesroles.chlorine_bomb.desc": "The Poisoner's exclusive item. Thrown to poison players within a radius of the landing point.",

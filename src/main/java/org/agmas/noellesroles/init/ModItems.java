@@ -271,6 +271,11 @@ public class ModItems {
             new FakeLockpickItem(new Item.Properties().stacksTo(1)),
             "fake_lockpick", TOOLS_GROUP);
 
+    /** 规划大师专属「任务单」：右键刷新目标 / 自己的任务，手持时不可见。 */
+    public static final Item TASK_SHEET = register(
+            new TaskSheetItem(new Item.Properties().stacksTo(16)),
+            "task_sheet", ROLE_ITEMS_GROUP, TOOLS_GROUP);
+
     public static final Item SRE_MINECART = register(
             new SREMinecartItem(AbstractMinecart.Type.RIDEABLE,
                     new Item.Properties().stacksTo(1).durability(3)),
@@ -1908,6 +1913,8 @@ public class ModItems {
         TMMItems.INVISIBLE_ITEMS.add(ModItems.SPIRIT_CLOAK);
         // 记者终端：手持时不渲染模型，只在物品栏里显示图标
         TMMItems.INVISIBLE_ITEMS.add(ModItems.REPORTER_TERMINAL);
+        // 规划大师「任务单」：手持时不可见
+        TMMItems.INVISIBLE_ITEMS.add(ModItems.TASK_SHEET);
         // TMMItems.INVISIBLE_ITEMS.add(TMMItems.KNIFE);
 
         // 为潜水靴添加深海探索者3附魔

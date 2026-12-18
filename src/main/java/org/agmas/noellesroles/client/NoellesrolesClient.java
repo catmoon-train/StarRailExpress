@@ -929,6 +929,8 @@ public class NoellesrolesClient implements ClientModInitializer {
         });
         // 幽露自由摄像机：每 tick 推进（相机移动/位置上报/ESC 取消/球烟内缓存）
         ClientTickEvents.END_CLIENT_TICK.register(YouluFreeCamClient::tick);
+        // 灵界行者：灵魂离体期间关闭本地玩家碰撞（穿墙）
+        ClientTickEvents.END_CLIENT_TICK.register(SpiritWalkerClient::tick);
         // 幽露自由摄像机进入/退出
         ClientPlayNetworking.registerGlobalReceiver(
                 org.agmas.noellesroles.packet.YouluFreeCamS2CPacket.ID,
