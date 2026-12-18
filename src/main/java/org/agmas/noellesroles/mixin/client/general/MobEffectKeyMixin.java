@@ -118,6 +118,14 @@ public abstract class MobEffectKeyMixin {
         if ((player.hasEffect(ModEffects.TURN_BANED) || player.hasEffect(ModEffects.THIRD_PERSON))
                 && this.same(options.keyTogglePerspective))
             return true;
+        // 交互封印：交互键（右键使用 / 方块交互）整体静默，不受里世界标记的方块交互放行影响。
+        if (player.hasEffect(ModEffects.INTERACT_BANED) && this.same(options.keyUse)) {
+            return true;
+        }
+        // 左键封印：攻击键（左键）静默。
+        if (player.hasEffect(ModEffects.ATTACK_BANED) && this.same(options.keyAttack)) {
+            return true;
+        }
         if (player.hasEffect(ModEffects.USED_BANED) || player.hasEffect(ModEffects.GHOST_CURSE)
                 || player.hasEffect(ModEffects.TAROT_ASSEMBLY)
                 || org.agmas.noellesroles.content.effects.StatusAilmentHandler.isIntellectLocked(player)) {
