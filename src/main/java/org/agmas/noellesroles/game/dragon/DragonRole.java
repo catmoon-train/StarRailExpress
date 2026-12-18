@@ -35,6 +35,8 @@ public final class DragonRole extends NormalRole {
             setCanSeeTeammateKillerRole(false);
             setCanUseInstinctAndNightVision(true);
         }
+        // 4.5 版本新增职业
+        setAddedVersion("4.5"); // versiontag 4.5
         TestRoleHelper.markAsTestRole(this);
     }
 
