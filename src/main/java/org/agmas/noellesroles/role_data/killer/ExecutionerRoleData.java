@@ -47,6 +47,7 @@ import net.minecraft.world.level.Level;
 import org.agmas.noellesroles.config.NoellesRolesConfig;
 import org.agmas.noellesroles.game.roles.neutral.pelican.PelicanManager;
 import org.agmas.noellesroles.game.roles.special.variant_loose_end.VariantLooseEndRole;
+import org.agmas.noellesroles.content.entity.UndeadEntity;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.utils.RoleUtils;
 import org.jetbrains.annotations.NotNull;
@@ -467,7 +468,7 @@ public class ExecutionerRoleData extends SimpleRoleData {
                 return;
             }
             ItemStack mainHandStack = player.getMainHandItem();
-            if (mainHandStack.is(TMMItemTags.GUNS)) {
+            if (mainHandStack.is(TMMItemTags.GUNS) && !UndeadEntity.wasUndeadGunKill(player)) {
                 int baseCooldown = GameConstants.ITEM_COOLDOWNS.getOrDefault(
                         mainHandStack.getItem(),
                         GameConstants.ITEM_COOLDOWNS.getOrDefault(TMMItems.REVOLVER, 0));

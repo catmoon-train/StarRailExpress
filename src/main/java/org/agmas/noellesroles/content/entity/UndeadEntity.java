@@ -53,8 +53,10 @@ import org.agmas.noellesroles.game.night.NightUndeadRules.Source;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 亡灵实体：领主召唤保留远程追击与感染；活动及无主亡灵只在出生区域近距警戒。
@@ -83,7 +85,11 @@ public class UndeadEntity extends PathfinderMob implements IsTargetObject {
             UndeadEntity.class, EntityDataSerializers.INT);
 
     public static final int DEFAULT_LIFETIME = 90 * 20;
-    public static final int LORD_SHOT_COOLDOWN_TICKS = 5 * 20;
+    /**
+     * 每个玩家最近一次「用枪打掉亡灵」的游戏刻，供同一 tick 内随后的枪械冷却写入入口跳过冷却。
+     * 只记 UUID 与刻数，刻数不再相等即自动失效，无需清理。
+     */
+    private static final Map<UUID, Long> UNDEAD_GUN_KILL_TICK = new ConcurrentHashMap<>();
     private static final int WARNING_FADE_TICKS = 30 * 20;
     private static final int WARNING_FLICKER_TICKS = 10 * 20;
     private static final double PERCEPTION_RANGE = 40.0D;
@@ -529,24 +535,37 @@ public class UndeadEntity extends PathfinderMob implements IsTargetObject {
     }
 
     /**
-     * 被任意枪械命中：直接摧毁该亡灵（任意持枪玩家均可击杀）。
+     * 被任意枪械命中：直接摧毁该亡灵（任意持枪玩家均可击杀），并标记这一枪不写入枪械冷却。
      * 由各射击入口（{@code GunShootPayload}、狙击枪、强盗左轮等）调用，绕过常规伤害免疫。
      *
      * @return 是否确实摧毁了一只亡灵
      */
     public boolean shotByGun(ServerPlayer shooter) {
         if (!isRemoved() && level() instanceof ServerLevel serverLevel) {
-            if (isLordSummoned()) {
-                shooter.getCooldowns().addCooldown(shooter.getMainHandItem().getItem(), LORD_SHOT_COOLDOWN_TICKS);
-            }
+            // 打掉亡灵不算「打中人」：任何来源（含领主召唤）的亡灵被枪打掉都不消耗枪械冷却。
+            markUndeadGunKill(shooter);
             return destroyByGun(serverLevel);
         }
         return false;
     }
 
+    /** 记录「这一枪打掉了亡灵」，供同一 tick 内随后执行的枪械冷却写入入口判断是否跳过。 */
+    private static void markUndeadGunKill(ServerPlayer shooter) {
+        UNDEAD_GUN_KILL_TICK.put(shooter.getUUID(), shooter.level().getGameTime());
+    }
+
+    /** 该玩家在本次开枪（同一游戏刻）是否刚刚用枪打掉一只亡灵。 */
+    public static boolean wasUndeadGunKill(ServerPlayer shooter) {
+        Long tick = UNDEAD_GUN_KILL_TICK.get(shooter.getUUID());
+        return tick != null && tick == shooter.level().getGameTime();
+    }
+
     /** 自定义枪械使用独立冷却键，由射击流程在该发结算完毕后写入。 */
     public boolean shotByCustomGun() {
-        return !isRemoved() && level() instanceof ServerLevel serverLevel && destroyByGun(serverLevel);
+        if (!isRemoved() && level() instanceof ServerLevel serverLevel) {
+            return destroyByGun(serverLevel);
+        }
+        return false;
     }
 
     private boolean destroyByGun(ServerLevel serverLevel) {

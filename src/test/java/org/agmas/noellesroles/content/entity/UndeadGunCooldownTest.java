@@ -9,7 +9,10 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** 枪械打掉亡灵不消耗枪械冷却：各射击入口都必须跳过冷却写入。 */
+/**
+ * 枪械打掉亡灵不消耗枪械冷却：任何来源（含亡灵之主召唤）的亡灵被枪打掉，
+ * 通用枪械冷却、JOJO 双倍、黄油手随机冷却与各枪械自己的射击冷却都必须跳过。
+ */
 class UndeadGunCooldownTest {
 
     private static final Path MAIN_GUN = Path.of(
@@ -26,6 +29,10 @@ class UndeadGunCooldownTest {
             "src/main/java/org/agmas/noellesroles/content/item/ZeroOneFiveShootPayload.java");
     private static final Path ENTITY = Path.of(
             "src/main/java/org/agmas/noellesroles/content/entity/UndeadEntity.java");
+    private static final Path COMBAT_EVENTS = Path.of(
+            "src/main/java/org/agmas/noellesroles/init/events/NRCombatEvents.java");
+    private static final Path EXECUTIONER_DATA = Path.of(
+            "src/main/java/org/agmas/noellesroles/role_data/killer/ExecutionerRoleData.java");
     private static final Path OLD_MIXIN = Path.of(
             "src/main/java/org/agmas/noellesroles/mixin/roles/undead_lord/UndeadGunPayloadMixin.java");
 
@@ -35,6 +42,31 @@ class UndeadGunCooldownTest {
         assertTrue(source.contains(
                 "public static boolean destroyByGun(Entity target, ServerPlayer shooter, double maxRange)"),
                 "缺少统一的枪械命中入口");
+    }
+
+    @Test void undeadKillNeverWritesGunCooldown() throws Exception {
+        String source = Files.readString(ENTITY);
+        assertFalse(source.contains("LORD_SHOT_COOLDOWN_TICKS"), "打掉亡灵不应再写入领主专属 5 秒冷却");
+        assertFalse(source.contains("addCooldown"), "亡灵实体本身不应写入任何枪械冷却");
+        assertTrue(source.contains("markUndeadGunKill(shooter);"), "枪械命中去需要标记这一枪打掉了亡灵");
+        assertTrue(source.contains("public static boolean wasUndeadGunKill(ServerPlayer shooter)"),
+                "缺少同一刻内的冷却豁免查询入口");
+    }
+
+    @Test void universalGunCooldownSkipsUndeadKills() throws Exception {
+        String source = Files.readString(COMBAT_EVENTS);
+        assertTrue(source.contains("if (!UndeadEntity.wasUndeadGunKill(player)) {"),
+                "打掉亡灵的这一枪仍会写入通用枪械冷却");
+        int guard = source.indexOf("wasUndeadGunKill");
+        assertTrue(guard < source.indexOf("handleUniversalGunCooldown(player);"),
+                "通用枪械冷却必须晚于亡灵豁免判断");
+        assertTrue(guard < source.indexOf("handleJojoDoubleCooldown(player);"), "JOJO 双倍冷却必须跳过");
+        assertTrue(guard < source.indexOf("handleButterFingersCooldown(player);"), "黄油手随机冷却必须跳过");
+
+        String executionerData = Files.readString(EXECUTIONER_DATA);
+        assertTrue(executionerData.contains(
+                "mainHandStack.is(TMMItemTags.GUNS) && !UndeadEntity.wasUndeadGunKill(player)"),
+                "处刑者狂暴半冷却也必须跳过打掉亡灵的枪");
     }
 
     @Test void mainGunSkipsCooldownWhenUndeadWasKilled() throws Exception {
@@ -52,24 +84,27 @@ class UndeadGunCooldownTest {
         assertTrue(sniper.contains("UndeadEntity.destroyByGun(hitEntity, player, 200.0D)"));
         assertTrue(sniper.contains("player.getCooldowns().removeCooldown(mainHandStack.getItem());"),
                 "狙击枪需要清掉客户端自己的冷却光圈");
+        assertFalse(sniper.contains("isLordSummoned"), "领主亡灵不应再被特殊对待");
 
         String bandit = Files.readString(BANDIT);
         assertTrue(bandit.contains("killedUndead = undead.shotByGun(player);"));
         assertTrue(bandit.contains("if (!killedUndead && !player.isCreative())"));
 
         String custom = Files.readString(CUSTOM);
-        // 自定义枪械改走 shotByCustomGun()：亡灵真的被消散时才跳过冷却写入
+        // 自定义枪械：亡灵真的被消散时就跳过该发的冷却写入
         assertTrue(custom.contains("if (undead.shotByCustomGun()) {"));
         assertTrue(custom.contains("killedUndead = true;"));
-        assertTrue(custom.contains("} else if (!killedUndead) {"));
+        assertTrue(custom.contains("if (!autoMode && !killedUndead) {"));
+        assertFalse(custom.contains("killedLordUndead"), "自定义枪械不应再给领主亡灵额外写入冷却");
 
         String executioner = Files.readString(EXECUTIONER);
-        // 领主召唤的亡灵不享受免冷却（只有普通亡灵被枪打掉时才清掉冷却）
-        assertTrue(executioner.contains("if (undead.shotByGun(shooter) && !undead.isLordSummoned()) {"));
+        assertFalse(executioner.contains("isLordSummoned"), "处刑枪打领主亡灵同样免冷却");
+        assertTrue(executioner.contains("if (undead.shotByGun(shooter)) {"));
         assertTrue(executioner.contains("shooter.getCooldowns().removeCooldown(mainHandStack.getItem());"));
 
         String zeroOneFive = Files.readString(ZERO_ONE_FIVE);
-        assertTrue(zeroOneFive.contains("if (undead.shotByGun(player) && !undead.isLordSummoned()) {"));
+        assertFalse(zeroOneFive.contains("isLordSummoned"), "015 打领主亡灵同样免冷却");
+        assertTrue(zeroOneFive.contains("if (undead.shotByGun(player)) {"));
         assertTrue(zeroOneFive.contains("player.getCooldowns().removeCooldown(mainHandStack.getItem());"));
     }
 

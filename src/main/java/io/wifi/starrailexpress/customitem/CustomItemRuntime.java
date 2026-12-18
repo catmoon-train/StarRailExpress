@@ -135,7 +135,6 @@ public final class CustomItemRuntime {
         int fired;
         int total;
         long nextShotTick;
-        boolean killedLordUndead;
     }
 
     private static String key(UUID uuid, String itemId) {
@@ -907,10 +906,7 @@ public final class CustomItemRuntime {
         if (victim != null && state.fired >= Math.max(1, data.autoShotsToFinal)) {
             triggerFinalEffect(player, victim, stack, data);
         }
-        if (state.killedLordUndead) {
-            applyCooldown(player, stack, UndeadEntity.LORD_SHOT_COOLDOWN_TICKS);
-        }
-        if (state.killedLordUndead || state.fired >= state.total) {
+        if (state.fired >= state.total) {
             AUTO_FIRES.remove(key(player.getUUID(), data.id));
         }
         return true;
@@ -966,7 +962,7 @@ public final class CustomItemRuntime {
             }
 
             ServerPlayer victim = fireGun(shooter, stack, data, state);
-            if (!state.killedLordUndead && victim == null && !canFire(shooter, stack, data)) {
+            if (victim == null && !canFire(shooter, stack, data)) {
                 // 打不出来（冷却 / 没子弹）：结束本次自动射击
                 iterator.remove();
                 continue;
@@ -977,10 +973,7 @@ public final class CustomItemRuntime {
             if (victim != null && state.fired >= Math.max(1, data.autoShotsToFinal)) {
                 triggerFinalEffect(shooter, victim, stack, data);
             }
-            if (state.killedLordUndead) {
-                applyCooldown(shooter, stack, UndeadEntity.LORD_SHOT_COOLDOWN_TICKS);
-            }
-            if (state.killedLordUndead || state.fired >= state.total) {
+            if (state.fired >= state.total) {
                 iterator.remove();
             }
         }
@@ -1028,7 +1021,6 @@ public final class CustomItemRuntime {
         Set<Integer> hitEntityIds = new java.util.HashSet<>();
         ServerPlayer victim = null;
         boolean killedUndead = false;
-        boolean killedLordUndead = false;
         for (int pierce = 0; pierce < maxPierce; pierce++) {
             java.util.function.Predicate<Entity> gunTargets = entity -> !hitEntityIds.contains(entity.getId())
                     && (isValidTarget(shooter, entity)
@@ -1080,18 +1072,14 @@ public final class CustomItemRuntime {
                     npc.killByWeapon(shooter, parseDeathReason(data.lethalDeathReason, GameConstants.DeathReasons.REVOLVER));
                 }
             } else if (targetEntity instanceof UndeadEntity undead) {
+                // 自定义枪械同样能摧毁亡灵；打掉亡灵不算「打中人」，不写入射击冷却。
                 if (undead.shotByCustomGun()) {
                     killedUndead = true;
-                    killedLordUndead |= undead.isLordSummoned();
                 }
             }
         }
 
-        if (autoMode) {
-            autoFire.killedLordUndead = killedLordUndead;
-        } else if (killedLordUndead) {
-            applyCooldown(shooter, stack, UndeadEntity.LORD_SHOT_COOLDOWN_TICKS);
-        } else if (!killedUndead) {
+        if (!autoMode && !killedUndead) {
             applyCooldown(shooter, stack, data.shotCooldownTicks);
         }
         return victim;

@@ -127,14 +127,12 @@ public record SniperShootPayload(Action action, int targetOrShooterId, @Nullable
                     boolean killedUndead = UndeadEntity.destroyByGun(hitEntity, player, 200.0D);
 
                     if (killedUndead) {
-                        if (hitEntity instanceof UndeadEntity undead && !undead.isLordSummoned()) {
-                            player.getCooldowns().removeCooldown(mainHandStack.getItem());
-                        }
+                        // 打掉亡灵不算「打中人」：清掉冷却（含客户端本地预测写入的光圈），可以接着开枪。
+                        player.getCooldowns().removeCooldown(mainHandStack.getItem());
                     } else if (!player.isCreative()) {
                         player.getCooldowns().addCooldown(mainHandStack.getItem(),
                                 GameConstants.ITEM_COOLDOWNS.getOrDefault(mainHandStack.getItem(), 0));
                     }
-
                     SniperRifleItem.consumeAmmo(mainHandStack);
 
                     // 同步修改后的弹药数量回客户端，防止客户端和服务端 DataComponent 不一致
