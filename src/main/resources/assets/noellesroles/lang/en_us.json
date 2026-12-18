@@ -2530,6 +2530,8 @@
   "gui.roleintroduce.card.display_name": "[%s] %s",
   "gui.roleintroduce.details.title": "%s %s Details",
   "screen.roleintroduce.role.cant_be_randomed": "Cannot be randomly assigned by Gambler, Puppeteer, Beginner, Amnesiac, etc.",
+  "screen.roleintroduce.role.min_players": "Players needed to spawn: %s",
+  "screen.roleintroduce.role.min_players.none": "Players needed to spawn: no limit",
   "screen.roleintroduce.click_to_select": "Click to view %s %s details\n%s\nClick to view all",
   "gui.roleintroduce.select_role.title": "Select an item for its introduction",
   "screen.roleintroduce.hint": "Press ESC to close",

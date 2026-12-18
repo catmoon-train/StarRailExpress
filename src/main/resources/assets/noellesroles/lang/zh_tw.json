@@ -2540,6 +2540,8 @@
   "gui.roleintroduce.card.display_name": "【%s】%s",
   "gui.roleintroduce.details.title": "%s %s 詳細資訊",
   "screen.roleintroduce.role.cant_be_randomed": "無法在遊戲中被賭徒、傀儡師、初學者、失憶患者等隨機到此職業。",
+  "screen.roleintroduce.role.min_players": "生成所需人數：%s 人",
+  "screen.roleintroduce.role.min_players.none": "生成所需人數：無人數限制",
   "screen.roleintroduce.click_to_select": "點擊查看%s %s 詳細資訊\n%s\n點擊查看全部",
   "gui.roleintroduce.select_role.title": "請選擇一個專案獲取介紹",
   "screen.roleintroduce.hint": "按 ESC 關閉",

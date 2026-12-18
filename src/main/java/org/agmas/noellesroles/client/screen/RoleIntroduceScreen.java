@@ -2207,6 +2207,12 @@ public class RoleIntroduceScreen extends Screen {
                         lines.addAll(font.split(Component.translatable("screen.roleintroduce.role.cant_be_randomed")
                                 .withStyle(ChatFormatting.RED), textW));
                     }
+                    // 生成所需人数：直接读该职业当前的刷新人数下限（SpawnInfo），人数不写进语言文件
+                    int minPlayers = role.spawnInfo == null ? -1 : role.spawnInfo.minEnabledPlayer;
+                    MutableComponent minPlayersLine = minPlayers >= 0
+                            ? Component.translatable("screen.roleintroduce.role.min_players", minPlayers)
+                            : Component.translatable("screen.roleintroduce.role.min_players.none");
+                    lines.addAll(font.split(minPlayersLine.withStyle(ChatFormatting.YELLOW), textW));
                 } else if (selectedRole instanceof Item it) {
                     lines.addAll(font.split(it.getDescription(), textW));
                 } else if (selectedRole instanceof IntroMobEffect effect) {
