@@ -47,7 +47,7 @@ public final class ChairClient {
 
     private static void applyChairViewLock(net.minecraft.client.Minecraft mc) {
         var player=mc.player;
-        if (player==null || mc.screen!=null || holdingBearing) return;
+        if (player==null || mc.screen!=null || !holdingBearing) return;
         if (!(player.getVehicle() instanceof ModularWheelchairEntity chair)) return;
         if (!chair.isViewLockedFor(player)) return;
         float yaw=net.minecraft.util.Mth.wrapDegrees(player.getYRot()-chair.getYRot());
