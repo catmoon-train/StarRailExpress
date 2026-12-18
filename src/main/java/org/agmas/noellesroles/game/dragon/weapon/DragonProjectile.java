@@ -19,7 +19,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.agmas.noellesroles.game.command_block.CommandBlockThrownEntity;
+import org.agmas.noellesroles.game.dragon.DragonFlight;
 import org.agmas.noellesroles.game.dragon.DragonData;
 import org.agmas.noellesroles.init.ModEntities;
 
@@ -41,11 +41,16 @@ public final class DragonProjectile extends Entity {
         ServerLevel level = owner.serverLevel();
         DragonProjectile shot = new DragonProjectile(ModEntities.DRAGON_PROJECTILE, level);
         shot.owner = owner;
-        shot.expires = level.getGameTime() + 80;
+        // 石矛提速到每刻 6 格，缩短存活时间，射程仍约 148 格。
+        shot.expires = level.getGameTime() + (fireball ? 80 : 25);
         shot.entityData.set(KIND, fireball ? FIREBALL : psycho ? LARGE_SPEAR : SPEAR);
-        // 以骑手实际视线为准，不叠加坐骑或飞行速度，也不跳过眼前的第一段碰撞。
-        shot.setPos(owner.getEyePosition());
-        shot.aim(owner.getLookAngle().scale(fireball ? 1.55 : CommandBlockThrownEntity.SPEAR_SPEED));
+        // 原版使用物品包会先更新投掷者朝向，石矛不继承坐骑速度，也不受重力影响。
+        Vec3 origin = owner.getEyePosition();
+        if (!fireball && DragonFlight.riding(owner)) {
+            origin = DragonFlight.aimOrigin(owner, origin, owner.getXRot(), owner.getYRot());
+        }
+        shot.setPos(origin);
+        shot.aim(owner.getLookAngle().scale(fireball ? 1.55 : 6));
         shot.yRotO = shot.getYRot();
         shot.xRotO = shot.getXRot();
         if (!level.addFreshEntity(shot)) return false;
@@ -116,7 +121,6 @@ public final class DragonProjectile extends Entity {
             return;
         }
         setPos(to);
-        if (!fireball()) aim(getDeltaMovement().add(0, -0.03, 0));
     }
 
     private static Vec3 contact(AABB box, Vec3 from, Vec3 to) {

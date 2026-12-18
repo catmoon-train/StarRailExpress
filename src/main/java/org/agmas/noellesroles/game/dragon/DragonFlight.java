@@ -49,12 +49,35 @@ public final class DragonFlight {
         return hit.getType() == HitResult.Type.MISS ? 32 : Math.max(0, dragon.getY() - hit.getLocation().y);
     }
 
-    public static void constrain(Player dragon) {
-        double height = clearance(dragon);
-        Vec3 v = dragon.getDeltaMovement();
-        // 越过断崖时受控下沉，不把骑手瞬移进下层方块。
-        double up = DragonRules.verticalSpeed(height, v.y);
-        if (v.y != up) dragon.setDeltaMovement(v.x, up, v.z);
+    /** 先按视角转向，再交给原版移动处理碰撞。俯仰只影响瞄准，不带动升降。 */
+    public static Vec3 steer(Vec3 velocity, float yaw, double forward, double left, int lift,
+            boolean boost, double height) {
+        double magnitude = Math.hypot(forward, left);
+        double speed = (boost ? 1.05 : .72) / Math.max(1, magnitude);
+        double angle = Math.toRadians(yaw);
+        double x = (left * Math.cos(angle) - forward * Math.sin(angle)) * speed;
+        double z = (forward * Math.cos(angle) + left * Math.sin(angle)) * speed;
+        // 松键快速悬停，反向时比同向加速更灵敏，斜飞不额外加速。
+        double response = magnitude < .01 ? .78 : velocity.x * x + velocity.z * z < 0 ? .68 : .43;
+        double vertical = lift == 0 ? velocity.y * .18 : velocity.y * .24 + lift * .36;
+        Vec3 next = new Vec3(velocity.x + (x - velocity.x) * response,
+                DragonRules.verticalSpeed(height, Math.clamp(vertical, -.55, .55)),
+                velocity.z + (z - velocity.z) * response);
+        return next.lengthSqr() < .0001 ? Vec3.ZERO : next;
+    }
+
+    public static boolean riding(Player player) {
+        return player != null && player.getVehicle() instanceof Player mount && DragonData.isFlying(player)
+                && DragonData.isBoy(player) && DragonData.isDragon(mount) && DragonData.partners(player, mount);
+    }
+
+    /** 相机与石矛共用肩后瞄准轴。空间不足时缩回眼位，不能从墙的另一侧发射。 */
+    public static Vec3 aimOrigin(Player rider, Vec3 eye, float pitch, float yaw) {
+        Vec3 offset = Vec3.directionFromRotation(0, yaw + 90).scale(.82)
+                .add(Vec3.directionFromRotation(pitch - 90, yaw).scale(.55));
+        Vec3 shoulder = eye.add(offset);
+        var space = new net.minecraft.world.phys.AABB(eye, shoulder).inflate(.12);
+        return rider.level().getBlockCollisions(rider, space).iterator().hasNext() ? eye : shoulder;
     }
 
     static void tick(ServerPlayer p, DragonData d) {

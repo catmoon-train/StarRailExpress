@@ -21,6 +21,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.client.event.RoleHudRenderCallback;
+import io.wifi.starrailexpress.event.AllowOtherCameraType;
 import org.agmas.noellesroles.game.dragon.DragonBond;
 import org.agmas.noellesroles.game.dragon.DragonData;
 import org.agmas.noellesroles.game.dragon.DragonFlight;
@@ -39,6 +40,9 @@ public final class DragonClient implements RoleInventoryScreenExtension {
 
     public static void register() {
         DragonInstinct.register();
+        AllowOtherCameraType.EVENT.register((original, player) -> DragonFlight.riding(player)
+                ? AllowOtherCameraType.ReturnCameraType.THIRD_PERSON_BACK
+                : AllowOtherCameraType.ReturnCameraType.NO_CHANGE);
         EntityRendererRegistry.register(ModEntities.DRAGON_PROJECTILE, DragonProjectileRenderer::new);
         ModRoles.DRAGON_BOY.setInventoryScreenExtensionFactory(DragonClient::new);
         RoleHudRenderCallback.EVENT.register(ModRoles.DRAGON_BOY.identifier(), (g, delta) -> hud(g));
@@ -57,7 +61,6 @@ public final class DragonClient implements RoleInventoryScreenExtension {
         CustomParticleHandlers.register(DragonBond.FX, DragonClient::burst);
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (mc.level == null || mc.player == null || mc.isPaused()) return;
-            if (DragonData.isFlying(mc.player) && DragonData.isDragon(mc.player)) DragonFlight.constrain(mc.player);
             for (Player p : mc.level.players()) {
                 if (mc.player.distanceToSqr(p) > 4096 || (p == mc.player && mc.options.getCameraType().isFirstPerson())) continue;
                 if (DragonData.isSmoke(p)) {
@@ -98,6 +101,19 @@ public final class DragonClient implements RoleInventoryScreenExtension {
         Player p = mc.player;
         DragonData d = DragonData.of(p);
         if (d == null || p.isSpectator()) return;
+        if (DragonFlight.riding(p) && mc.getCameraEntity() == p && !mc.options.hideGui
+                && !mc.options.getCameraType().isFirstPerson() && p.getMainHandItem().is(ModItems.DRAGON_SPEAR)) {
+            int cx = g.guiWidth() / 2, cy = g.guiHeight() / 2;
+            boolean ready = !DragonData.isSmoke(p) && !p.getCooldowns().isOnCooldown(ModItems.DRAGON_SPEAR);
+            int tint = ready ? 0xFFFFEBCD : 0xFFAD9396;
+            g.fill(cx - 2, cy - 2, cx + 3, cy + 3, 0xA0000000);
+            g.fill(cx - 1, cy - 1, cx + 2, cy + 2, tint);
+            if (ready) {
+                g.fill(cx - 8, cy, cx - 4, cy + 1, tint);
+                g.fill(cx + 5, cy, cx + 9, cy + 1, tint);
+                g.fill(cx, cy + 5, cx + 1, cy + 9, tint);
+            }
+        }
         Component text;
         if (DragonData.isSmoke(p)) text = label("smoke");
         else if (DragonData.isFlying(p)) {

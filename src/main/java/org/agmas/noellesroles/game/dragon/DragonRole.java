@@ -27,6 +27,8 @@ public final class DragonRole extends NormalRole {
         setDefaultMax(1);
         // 仅在超过 18 人的对局中自然刷新（至少 19 人）。
         setDefaultEnableNeededPlayerCount(19);
+        setSpecialMapRole(io.wifi.starrailexpress.api.AreasSettingUtils.MapSpecialFeatures.CAN_JUMP);
+        setCanSpawnInMap((map, settings) -> settings != null && settings.canJump);
         setCanBeRandomedByOtherRoles(false);
         setCanSeeCoin(true);
         setCanPickUpRevolver(false);
