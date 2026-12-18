@@ -83,12 +83,9 @@ public class MapScanner {
         var areas = AreasWorldComponent.KEY.get(serverLevel);
         HashSet<String> collectedMinigameIds = new HashSet<>();
         HashSet<String> sabotageMinigameIds = new HashSet<>();
-        BlockPos backupMinPos = BlockPos.containing(areas.getResetTemplateArea().getMinPosition());
-        BlockPos backupMaxPos = BlockPos.containing(areas.getResetTemplateArea().getMaxPosition());
-        BoundingBox backupTrainBox = BoundingBox.fromCorners(backupMinPos, backupMaxPos);
-        BlockPos trainMinPos = BlockPos.containing(areas.getResetPasteArea().getMinPosition());
-        BlockPos trainMaxPos = trainMinPos.offset(backupTrainBox.getLength());
-        BoundingBox trainBox = BoundingBox.fromCorners(trainMinPos, trainMaxPos);
+        // 扫描范围统一走 MapResetManager.resolveScanBox：优先当前粘贴区（游玩区），
+        // 与重置点 / 航线 / 列车出发点扫描共用同一套范围解析，避免模板区没配好时扫到退化小盒子。
+        BoundingBox trainBox = io.wifi.starrailexpress.game.MapResetManager.resolveScanBox(areas);
         for (int k = trainBox.minZ(); k <= trainBox.maxZ(); k++) {
             for (int l = trainBox.minY(); l <= trainBox.maxY(); l++) {
                 for (int m = trainBox.minX(); m <= trainBox.maxX(); m++) {

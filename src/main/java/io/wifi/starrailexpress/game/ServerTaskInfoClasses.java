@@ -120,6 +120,9 @@ public class ServerTaskInfoClasses {
                 copyMinigameIds.clear();
                 copySabotageMinigameIds.clear();
                 io.wifi.starrailexpress.jiangnan.block.BoatRouteCache.beginCopyCollection();
+                org.agmas.noellesroles.game.train.TrainDepartureCache.beginCollection();
+                // 本轮顺带收集（航线 / 列车出发点）开始：清掉上一轮待写数据并锁定地图名
+                org.agmas.noellesroles.utils.MapScannerManager.beginExtraCollection(areas);
             }
             backupMinPos = BlockPos.containing(areas.getResetTemplateArea().getMinPosition());
             backupMaxPos = BlockPos.containing(areas.getResetTemplateArea().getMaxPosition());
@@ -227,6 +230,9 @@ public class ServerTaskInfoClasses {
                             // 乌篷船航线：同样顺带刷新（读取源方块实体里的相对航点，换算到粘贴区坐标）
                             io.wifi.starrailexpress.jiangnan.block.BoatRouteCache.collectCopiedBlock(
                                     serverWorld, fromPos, targetPos, blockState);
+                            // 列车出发点：同样顺带收集（终点偏移跟着平移到粘贴区）
+                            org.agmas.noellesroles.game.train.TrainDepartureCache.collectCopiedBlock(
+                                    serverWorld, fromPos, targetPos, blockState);
                         }
                     }
                 }
@@ -307,9 +313,11 @@ public class ServerTaskInfoClasses {
                 GameUtils.serverTaskQueue.addLast(task);
             }
             MapResetManager.saveArea(serverWorld);
-            // 任务点与乌篷船航线在 resetBlock 的逐格复制里已顺带收齐，这里只发布 + 落盘，不再整图重扫
+            // 任务点、乌篷船航线与列车出发点在 resetBlock 的逐格复制里已顺带收齐：先把航线 / 出发点
+            // 交给扫描缓存，再发布任务点并落盘（没有航线 / 出发点的地图不会多出这两个字段）
+            io.wifi.starrailexpress.jiangnan.block.BoatRouteCache.finishCopyCollection(area);
+            org.agmas.noellesroles.game.train.TrainDepartureCache.finishCopyCollection(area);
             MapScannerManager.publishCollectedTaskPoints(serverWorld, area, copyMinigameIds, copySabotageMinigameIds);
-            io.wifi.starrailexpress.jiangnan.block.BoatRouteCache.finishCopyAndSave(serverWorld, area);
         }
     }
 

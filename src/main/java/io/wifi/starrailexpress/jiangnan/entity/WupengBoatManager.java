@@ -26,8 +26,8 @@ import java.util.List;
  *
  * <p>
  * 扫描发生在<b>地图制作阶段</b>：{@code /tmm:game scan}（以及批量扫描地图等所有走
- * {@code MapResetManager.scanArea} 的流程）会顺带收集已收尾的航线起点，写入
- * {@code <world>/map_boat_route_caches/<mapName>.cache.json}（见 {@link BoatRouteCache}）。
+ * {@code MapResetManager.scanArea} 的流程）会顺带收集已收尾的航线起点，写进地图扫描缓存的
+ * 可选字段 {@code boatRoutes}（{@code map_scanner_caches/<mapName>.cache.json}，见 {@link BoatRouteCache}）。
  * 游戏正式开始（{@link OnGameStarted}）时只读这份缓存生成船 ——
  * 开局阶段绝不做逐方块的全图扫描，否则会同步加载上千个区块把服务器卡死。
  * </p>
