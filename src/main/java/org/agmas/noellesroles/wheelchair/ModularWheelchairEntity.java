@@ -176,15 +176,27 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             hasImpulse = true;
         }
     }
-    private final Map<UUID,Float> frozenYaw=new HashMap<>();
+    private record BearingControl(String joint, boolean following, float yaw) {}
+    private final Map<UUID, BearingControl> bearingControls = new HashMap<>();
 
-    void holdBearing(Player rider,boolean hold) {
-        if (!hold) {
-            frozenYaw.remove(rider.getUUID());
-        } else if (hasPassenger(rider)) {
-            frozenYaw.putIfAbsent(rider.getUUID(),rider.getYRot());
+    private String seatBearing(String seat) {
+        for (String joint = parent(seat); !joint.isEmpty(); joint = parent(joint)) {
+            var ancestor = modules.get(joint);
+            if (ancestor != null && behavior(ancestor).equals("slew_bearing")) return joint;
         }
+        return "";
     }
+
+    void toggleBearing(Player rider) {
+        if (!hasPassenger(rider)) return;
+        UUID uuid = rider.getUUID();
+        String joint = seatBearing(passengerSeats.getOrDefault(uuid, ""));
+        if (joint.isEmpty()) return;
+        var control = bearingControls.get(uuid);
+        boolean following = control == null || !control.joint().equals(joint) || !control.following();
+        bearingControls.put(uuid, new BearingControl(joint, following, Float.NaN));
+    }
+
     private void coast(float resistance) {
         float next = DrivePhysics.advance(driveSpeed, 0, 0, resistance, entityData.get(WHEEL_INERTIA));
         if (driveSpeed > 0) rollingVelocity.mul(next / driveSpeed);
@@ -452,11 +464,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         float throttle=driver==null ? 0 : driver.zza;
 
         int steeringMode=0;
-        String seatRegion="";
-        for (String key=parent(riddenSeat); !key.isEmpty(); key=parent(key)) {
-            var ancestor=modules.get(key);
-            if (ancestor!=null && behavior(ancestor).equals("slew_bearing")) { seatRegion=key; break; }
-        }
+        String seatRegion = seatBearing(riddenSeat);
         String viewPivot="";
         if (driver!=null) for (var e : modules.entrySet()) {
             if (!behavior(e.getValue()).equals("slew_bearing") || e.getKey().equals(seatRegion)) continue;
@@ -470,23 +478,18 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         }
         bearings.begin();
         if (driver == null) bearings.clearDrive();
-        Map<String,Float> lookTargets=new HashMap<>();
+        Map<String, Player> bearingRiders = new HashMap<>();
         CompoundTag viewLocks=new CompoundTag();
         for (var passenger:getPassengers()) if (passenger instanceof Player rider) {
             String seat=passengerSeats.getOrDefault(rider.getUUID(),"");
-            boolean bearingCut=false;
-            for (String joint=parent(seat); !joint.isEmpty(); joint=parent(joint)) {
-                var ancestor=modules.get(joint);
-                if (ancestor!=null && behavior(ancestor).equals("slew_bearing")) {
-                    bearingCut=true;
-                    float target=frozenYaw.getOrDefault(rider.getUUID(),rider.getYRot());
-                    if (rider==controller) lookTargets.put(joint,target);
-                    else lookTargets.putIfAbsent(joint,target);
-                    break;
-                }
-            }
-            if (!bearingCut && !seat.isEmpty() && modules.containsKey(seat)) {
-                viewLocks.putBoolean(rider.getStringUUID(),true);
+            String joint = seatBearing(seat);
+            var control = bearingControls.get(rider.getUUID());
+            if (control != null && !control.joint().equals(joint)) bearingControls.remove(rider.getUUID());
+            if (!joint.isEmpty()) {
+                if (rider == controller) bearingRiders.put(joint, rider);
+                else bearingRiders.putIfAbsent(joint, rider);
+            } else if (!seat.isEmpty() && modules.containsKey(seat)) {
+                viewLocks.putBoolean(rider.getStringUUID(), true);
             }
         }
         int grounded = 0;
@@ -508,8 +511,14 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             } else if (!chargeTicks.isEmpty()) {
                 chargeTicks.remove(id);
             }
-            var mount = bearings.resolve(id, entry.getValue(), module, kind, getYRot(), steer,
-                lookTargets.getOrDefault(id, Float.NaN));
+            var rider = bearingRiders.get(id);
+            var control = rider == null ? null : bearingControls.get(rider.getUUID());
+            float target = control == null ? Float.NaN : control.following() ? rider.getYRot() : control.yaw();
+            var mount = bearings.resolve(id, entry.getValue(), module, kind, getYRot(), steer, target);
+            if (rider != null && !Float.isFinite(target)) {
+                // 初次落座或结束跟随时锁住轴承实际朝向，避免轴承继续追赶玩家的视角。
+                bearingControls.put(rider.getUUID(), new BearingControl(id, false, getYRot() + bearings.heading(id)));
+            }
             resolved.put(id, mount);
             if (ChairGroundSupport.runningGear(def)) support.probe(this, id, mount.position(), def);
         }
@@ -562,7 +571,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             drive.contact(driven,grip,def.rollingResistance() * load,yaw,region.isEmpty()?contact.x:0,region.isEmpty()?contact.z:0,
                 differential,kind.equals("track"),def.mountSize());
             // 无驾驶员时不沿用差速轮上次的指令，视角控制期间也不积攒下一刻的转矩。
-            if (driver != null && driven && grip > 0 && !region.isEmpty() && !lookTargets.containsKey(region)) {
+            if (driver != null && driven && grip > 0 && !region.isEmpty() && !bearingRiders.containsKey(region)) {
                 float command = differential == 0 ? throttle
                     : (leftWheel.value + rightWheel.value + differential * (leftWheel.value - rightWheel.value)) * .5f;
                 bearings.driveSlew(region, 4 * moment * command);
@@ -662,7 +671,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     @Override public void removePassenger(Entity passenger) {
         super.removePassenger(passenger);
         if (getPassengers().isEmpty()) { resetDrive(); }
-        frozenYaw.remove(passenger.getUUID());
+        bearingControls.remove(passenger.getUUID());
         if (passenger instanceof ServerPlayer player) {
             ChairCannon.endAim(player);
             ChairGrapple.endAim(player);

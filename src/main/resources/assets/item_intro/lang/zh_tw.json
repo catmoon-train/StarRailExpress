@@ -48,7 +48,7 @@
   "item.noellesroles.chair_rigid_bearing.desc": "裝在輪椅底部，提供左右兩個掛點，可連接車輪或履帶。",
   "item.noellesroles.chair_differential_bearing.desc": "兩側裝上車輪或履帶後，W/S 讓兩側共同驅動，A/D 讓兩側反向驅動以轉向。",
   "item.noellesroles.chair_hub_bearing.desc": "安裝車輪後，按 A/D 可讓車輪轉向，放開後回正。",
-  "item.noellesroles.chair_slew_bearing.desc": "將下方組件與上方車體分開轉動，可做出底部獨立轉向、座位隨視角迴轉的組裝。",
+  "item.noellesroles.chair_slew_bearing.desc": "預設固定迴轉方向，可自由觀察。\n按一次 Alt 讓軸承跟隨視角，再按一次固定目前朝向。",
   "item.noellesroles.chair_budget_seat.desc": "裝在輪椅上方，提供一個乘坐位置。",
   "item.noellesroles.chair_seat.desc": "提供一個乘坐位置，還帶兩個扶手掛點和一個後掛架。",
   "item.noellesroles.chair_lamp.desc": "裝好後右鍵開關。亮燈時照亮掛點朝向，每秒消耗 1 點電量。",

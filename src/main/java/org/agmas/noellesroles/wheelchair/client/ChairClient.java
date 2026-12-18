@@ -18,9 +18,10 @@ public final class ChairClient {
         copy.set(org.agmas.noellesroles.ModDataComponentTypes.CHAIR_MODULE,module);
         return copy;
     }
-    private static boolean holdingBearing;
-    private static int bearingVehicle=-1;
-    private static final float CHAIR_VIEW_YAW_LIMIT=30.0F;
+    public static void toggleBearing(ModularWheelchairEntity chair) {
+        ClientPlayNetworking.send(new ChairManagement.Request(chair.getId(), 0, "bearing_toggle", "", ""));
+    }
+
     private static boolean opening;
     private static net.minecraft.client.gui.screens.Screen pendingParent;
 
@@ -45,21 +46,6 @@ public final class ChairClient {
                             net.minecraft.world.item.ItemStack round, long loadStart) {}
     private static AimState aim;
 
-    private static void applyChairViewLock(net.minecraft.client.Minecraft mc) {
-        var player=mc.player;
-        if (player==null || mc.screen!=null || !holdingBearing) return;
-        if (!(player.getVehicle() instanceof ModularWheelchairEntity chair)) return;
-        if (!chair.isViewLockedFor(player)) return;
-        float yaw=net.minecraft.util.Mth.wrapDegrees(player.getYRot()-chair.getYRot());
-        yaw=net.minecraft.util.Mth.clamp(yaw,-CHAIR_VIEW_YAW_LIMIT,CHAIR_VIEW_YAW_LIMIT);
-        yaw=net.minecraft.util.Mth.wrapDegrees(chair.getYRot()+yaw);
-        player.setYRot(yaw);
-        player.setYHeadRot(yaw);
-        player.setYBodyRot(yaw);
-        player.yRotO=yaw;
-        player.yHeadRotO=yaw;
-        player.yBodyRotO=yaw;
-    }
     public static boolean isAiming() { return aim != null; }
     public static boolean aimInput(boolean fire) {
         if (!isAiming()) return false;
@@ -176,13 +162,6 @@ public final class ChairClient {
             ChairGuide.client = new ChairGuide(java.util.Map.of(), java.util.Map.of());
         });
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            int vehicle=mc.player!=null && mc.player.getVehicle() instanceof ModularWheelchairEntity chair ? chair.getId() : -1;
-            boolean hold=vehicle>=0 && mc.screen==null && net.minecraft.client.gui.screens.Screen.hasAltDown();
-            if (vehicle>=0 && (hold!=holdingBearing || vehicle!=bearingVehicle))
-                ClientPlayNetworking.send(new ChairManagement.Request(vehicle,0,"bearing_hold","",hold?"1":"0"));
-            holdingBearing=hold;
-            bearingVehicle=vehicle;
-            applyChairViewLock(mc);
             while (MANAGE.consumeClick()) {
                 if (mc.screen == null && mc.player != null
                     && mc.hitResult instanceof EntityHitResult hit

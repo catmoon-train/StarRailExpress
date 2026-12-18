@@ -383,9 +383,9 @@ public final class ChairManagement {
     }
 
     private static void handle(ServerPlayer p, Request req) {
-        if ("bearing_hold".equals(req.action)) {
+        if ("bearing_toggle".equals(req.action)) {
             if (p.getVehicle() instanceof ModularWheelchairEntity chair && chair.getId() == req.entity)
-                chair.holdBearing(p, "1".equals(req.value));
+                chair.toggleBearing(p);
             return;
         }
         if (req.action.equals("fire") || req.action.equals("leave_aim")) {

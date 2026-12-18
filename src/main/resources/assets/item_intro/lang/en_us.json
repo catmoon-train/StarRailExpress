@@ -48,7 +48,7 @@
   "item.noellesroles.chair_rigid_bearing.desc": "Fits under the wheelchair and provides left and right mounts for wheels or tracks.",
   "item.noellesroles.chair_differential_bearing.desc": "With wheels or tracks fitted, W/S drives both sides together and A/D drives them in opposite directions to steer.",
   "item.noellesroles.chair_hub_bearing.desc": "Turns the attached wheels when you press A/D and centers them when you release the keys.",
-  "item.noellesroles.chair_slew_bearing.desc": "Lets the assembly below rotate independently, so the lower assembly can steer while the seat above follows the rider's view.",
+  "item.noellesroles.chair_slew_bearing.desc": "The bearing holds its heading by default so you can look around freely.\nPress Alt to follow your view.\nPress Alt again to hold the current heading.",
   "item.noellesroles.chair_budget_seat.desc": "Fits on top of the wheelchair and seats one rider.",
   "item.noellesroles.chair_seat.desc": "Seats one rider and provides two armrest mounts and a rear rack.",
   "item.noellesroles.chair_lamp.desc": "Right-click the fitted lamp to toggle it. It lights the area it faces and uses 1 charge per second.",

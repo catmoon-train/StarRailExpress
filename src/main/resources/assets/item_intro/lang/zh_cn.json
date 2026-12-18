@@ -48,7 +48,7 @@
   "item.noellesroles.chair_rigid_bearing.desc": "装在轮椅底部，提供左右两个挂点，可连接车轮或履带。",
   "item.noellesroles.chair_differential_bearing.desc": "两侧装上车轮或履带后，W/S 让两侧共同驱动，A/D 让两侧反向驱动以转向。",
   "item.noellesroles.chair_hub_bearing.desc": "安装车轮后，按 A/D 可让车轮转向，松开后回正。",
-  "item.noellesroles.chair_slew_bearing.desc": "将下方组件与上方车体分开转动，可做出底部独立转向、座位随视角回转的组装。",
+  "item.noellesroles.chair_slew_bearing.desc": "默认固定回转方向，可自由观察。\n按一次 Alt 让轴承跟随视角，再按一次固定当前朝向。",
   "item.noellesroles.chair_budget_seat.desc": "装在轮椅上方，提供一个乘坐位置。",
   "item.noellesroles.chair_seat.desc": "提供一个乘坐位置，还带两个扶手挂点和一个后挂架。",
   "item.noellesroles.chair_lamp.desc": "装好后右键开关。亮灯时照亮挂点朝向，每秒消耗 1 点电量。",

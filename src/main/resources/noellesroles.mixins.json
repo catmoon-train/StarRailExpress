@@ -215,6 +215,7 @@
     "client.general.GravityFlipCameraMixin",
     "client.general.GravityFlipInputMixin",
     "client.general.GravityFlipMouseMixin",
+    "client.general.ChairViewMouseMixin",
     "client.general.LimpPlayerModelMixin",
     "client.general.MirrorReunionCameraMixin",
     "client.general.MirrorReunionEntityCullMixin",
