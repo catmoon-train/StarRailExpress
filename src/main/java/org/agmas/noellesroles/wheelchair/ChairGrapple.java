@@ -1,6 +1,7 @@
 package org.agmas.noellesroles.wheelchair;
 
 import io.wifi.starrailexpress.game.GameUtils;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.phys.AABB;
 import io.wifi.starrailexpress.util.ParticleFx;
@@ -20,7 +21,7 @@ import java.util.Map;
 
 /**
  * 抓钩模块：左键发射，钩住方块时牵引轮椅，钩住玩家时将其拉到车前，
- * 再次左键解除。每次发射之间有内置冷却，牵引需要已开启的电机。
+ * 再次左键解除。每次发射之间有内置冷却，通电的电机自动收绳，断电后锁住绳长。
  */
 public final class ChairGrapple {
     /** 两次发射之间的内置冷却（10s）。 */
@@ -28,8 +29,6 @@ public final class ChairGrapple {
     /** 最大发射距离。 */
     public static final double RANGE = 40.0D;
     private static final double HOOK_SPEED = 0.9D;
-    private static final double PULL_SPEED = 1.2D;
-    private static final double ARRIVE_DISTANCE = 1.4D;
     private static final int MAX_FLIGHT_TICKS = 200;
 
     private static final Map<ServerPlayer, Session> sessions = new HashMap<>();
@@ -44,12 +43,17 @@ public final class ChairGrapple {
         Vec3 hook;
         Vec3 target;
         ServerPlayer victim;
-        double launchY;
+        final ModularWheelchairEntity chair;
+        BlockPos block;
+        ChairGrapplePhysics winch;
         boolean attached;
         long cooldownEnd = -1L;
         int flightTicks;
 
-        Session(WheelchairModuleEntity part) { this.part = part; }
+        Session(WheelchairModuleEntity part) {
+            this.part = part;
+            this.chair = part.chair();
+        }
 
         void sync(ServerPlayer player) {
             ChairToolAim.send(player, new ChairToolAim.State(part.getId(), ChairToolAim.GRAPPLE,
@@ -61,7 +65,7 @@ public final class ChairGrapple {
         ServerTickEvents.END_SERVER_TICK.register(server -> sessions.entrySet().removeIf(entry -> {
             ServerPlayer player = entry.getKey();
             Session session = entry.getValue();
-            if (!valid(player, session.part)) {
+            if (!valid(player, session.part) || session.part.chair() != session.chair) {
                 release(session);
                 ChairToolAim.send(player, ChairToolAim.CLOSED);
                 return true;
@@ -112,10 +116,6 @@ public final class ChairGrapple {
             ModularWheelchairEntity.tell(player, "grapple_cooldown", (session.cooldownEnd - now + 19) / 20);
             return;
         }
-        if (!session.part.chair().hasPoweredMotor()) {
-            ModularWheelchairEntity.tell(player, "motor_required");
-            return;
-        }
         var level = player.serverLevel();
         Vec3 eye = player.getEyePosition();
         Vec3 end = eye.add(player.getViewVector(1.0F).scale(RANGE));
@@ -129,6 +129,17 @@ public final class ChairGrapple {
             ModularWheelchairEntity.tell(player, "grapple_no_target");
             return;
         }
+        // 同一车体只有一组同步锚点，抓取玩家的钩索不占用它。
+        if (entityHit == null && sessions.values().stream().anyMatch(other ->
+                other.chair == session.chair && other.block != null)) {
+            ModularWheelchairEntity.tell(player, "grapple_busy");
+            return;
+        }
+        if (entityHit != null && session.chair.winchPower() <= 0) {
+            ModularWheelchairEntity.tell(player, "grapple_motor_required");
+            return;
+        }
+        session.block = entityHit == null ? hit.getBlockPos() : null;
         session.hook = session.part.position();
         session.victim = entityHit == null ? null : (ServerPlayer) entityHit.getEntity();
         session.target = entityHit == null ? limit : session.victim.getBoundingBox().getCenter();
@@ -147,16 +158,19 @@ public final class ChairGrapple {
     }
 
     private static void tick(ServerPlayer player, Session session) {
-        var chair = session.part.chair();
-        if (chair == null || session.target == null) return;
-        if (!chair.hasPoweredMotor()) {
-            release(session);
-            session.sync(player);
-            return;
-        }
+        if (session.target == null) return;
+        var chair = session.chair;
         var victim = session.victim;
-        if (victim != null) {
-            if (!canHook(player, session, victim)
+        if (victim == null) {
+            var level = player.serverLevel();
+            if (!level.hasChunkAt(session.block) || level.getBlockState(session.block).isAir()
+                    || chair.position().distanceTo(session.target) > RANGE + 4) {
+                release(session);
+                session.sync(player);
+                return;
+            }
+        } else {
+            if (chair.winchPower() <= 0 || !canHook(player, session, victim)
                     || player.distanceToSqr(victim) > RANGE * RANGE || ++session.flightTicks > MAX_FLIGHT_TICKS) {
                 release(session);
                 session.sync(player);
@@ -173,9 +187,8 @@ public final class ChairGrapple {
                 if (victim != null) {
                     victim.stopRiding();
                 } else {
-                    // 按每刻重力 0.08、阻尼 0.98 估算，初速 2.54 可升高约 30 格。
-                    double height = Math.clamp(session.target.y - chair.getY(), 0.0D, RANGE);
-                    session.launchY = 2.54D * Math.sqrt(height / RANGE);
+                    session.winch = new ChairGrapplePhysics(chair.position().distanceTo(session.target));
+                    chair.attachRope(session.block, session.target);
                 }
                 session.sync(player);
                 ModularWheelchairEntity.tell(player, "grapple_attached");
@@ -194,21 +207,22 @@ public final class ChairGrapple {
                 release(session);
                 session.sync(player);
             } else {
-                victim.setDeltaMovement(delta.scale(Math.min(1.0D, PULL_SPEED / distance)));
+                // 抓人时卷扬机承受被拉玩家的负载，靠近落点时减速。
+                double speed = ChairGrapplePhysics.reelSpeed(chair.winchPower(), 20);
+                victim.setDeltaMovement(delta.scale(Math.min(.5, speed / distance)));
             }
             victim.hurtMarked = true;
             if (!session.attached) return;
         } else if (session.attached) {
-            Vec3 diff = session.target.subtract(chair.position());
-            Vec3 flat = new Vec3(diff.x, 0, diff.z);
-            Vec3 velocity = flat.lengthSqr() > ARRIVE_DISTANCE * ARRIVE_DISTANCE
-                ? flat.normalize().scale(PULL_SPEED) : Vec3.ZERO;
-            chair.setGrapplePull(velocity.add(0, session.launchY, 0));
+            double distance = chair.position().distanceTo(session.target);
+            chair.setRopeLength(session.winch.reel(distance, chair.winchPower(), chair.winchLoad()));
         }
         if (chair.tickCount % 4 == 0 && chair.level() instanceof ServerLevel level) {
             Vec3 origin = session.part.position();
+            double slack = session.winch == null ? 0 :
+                Math.max(0, chair.ropeLength() - chair.position().distanceTo(session.target));
             ParticleFx.sendCustom(level, GrappleHookItem.ROPE_FX, origin, 6,
-                (float) session.hook.x, (float) session.hook.y, (float) session.hook.z);
+                (float) session.hook.x, (float) session.hook.y, (float) session.hook.z, (float) slack);
         }
     }
 
@@ -217,10 +231,12 @@ public final class ChairGrapple {
         session.hook = null;
         session.target = null;
         session.victim = null;
-        session.launchY = 0;
+        session.block = null;
+        if (session.winch != null) {
+            session.chair.setRopeLength(0);
+            session.winch = null;
+        }
         session.flightTicks = 0;
-        var chair = session.part.chair();
-        if (chair != null) chair.setGrapplePull(Vec3.ZERO);
     }
 
     public static void endAim(ServerPlayer player) {

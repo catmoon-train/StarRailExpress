@@ -1,5 +1,7 @@
 package org.agmas.noellesroles.wheelchair;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.*;
 import net.minecraft.network.chat.Component;
@@ -43,7 +45,9 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         builder.define(DRIVER_ID,-1); builder.define(AXLE_FORWARD,new org.joml.Vector3f()); builder.define(STEERING,0); builder.define(PIVOT,new org.joml.Vector3f()); builder.define(DIFFERENTIAL,new org.joml.Vector3f());
         builder.define(GROUNDED_TRACKS, 0); builder.define(DRIVE, new org.joml.Vector3f());
         builder.define(DRIVE_FACTORS, new org.joml.Vector3f());
-        builder.define(GRAPPLE_PULL, new org.joml.Vector3f());
+        builder.define(GRAPPLE_BLOCK, BlockPos.ZERO);
+        builder.define(GRAPPLE_OFFSET, new org.joml.Vector3f());
+        builder.define(ROPE_LENGTH, 0f);
     }
     @Override public float maxUpStep() {
         float step = super.maxUpStep() + (onGround() ? entityData.get(GROUNDED_TRACKS) * .5f : 0);
@@ -110,35 +114,53 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         void reset() { value=0; duration=0; }
     }
     private final WheelCommand leftWheel=new WheelCommand(), rightWheel=new WheelCommand();
-    /** 抓钩牵引速度（世界坐标），通过 EntityData 同步给控制端客户端。 */
-    private static final EntityDataAccessor<org.joml.Vector3f> GRAPPLE_PULL =
+    // 锚点拆分为整数坐标和局部偏移，避免远离世界原点时丢失精度。
+    private static final EntityDataAccessor<BlockPos> GRAPPLE_BLOCK =
+        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.BLOCK_POS);
+    private static final EntityDataAccessor<org.joml.Vector3f> GRAPPLE_OFFSET =
         SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Float> ROPE_LENGTH =
+        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.FLOAT);
+    private long moduleWeight;
+    private float poweredMotorOutput;
+
+    double winchLoad() {
+        // 底盘自重 8，每位乘员 4，嵌套模块各计一次。
+        return 8.0 + moduleWeight + 4.0 * getPassengers().size();
+    }
+
+    double winchPower() {
+        return isStunned() || battery() == null ? 0 : poweredMotorOutput;
+    }
+
     private void resetDrive() {
         rollingVelocity.zero();
         driveSpeed = 0;
         leftWheel.reset();
         rightWheel.reset();
-        if (!level().isClientSide && entityData.get(GRAPPLE_PULL).lengthSquared() > 1e-6f) {
-            entityData.set(GRAPPLE_PULL, new org.joml.Vector3f());
-        }
     }
-    /** 世界坐标的牵引速度；由抓钩会话每 tick 写入并同步给客户端。 */
-    void setGrapplePull(net.minecraft.world.phys.Vec3 worldVelocity) {
-        entityData.set(GRAPPLE_PULL, new org.joml.Vector3f(
-            (float) worldVelocity.x, (float) worldVelocity.y, (float) worldVelocity.z));
-    }
-    private boolean grappleLaunched;
 
-    private void applyGrappleMotion(org.joml.Vector3f pull) {
-        // 持续同步牵引向量，驾驶端和无人驾驶服务端都只在挂钩时施加一次上冲。
-        boolean launch = pull.y > 0 && !grappleLaunched;
-        grappleLaunched = pull.y > 0;
-        if (!launch && pull.x == 0 && pull.z == 0) return;
-        var dm = getDeltaMovement();
-        double vy = launch ? Math.max(dm.y, pull.y)
-            : (horizontalCollision ? Math.max(dm.y, 0.25D) : dm.y);
-        setDeltaMovement(pull.x, vy, pull.z);
-        hasImpulse = true;
+    void attachRope(BlockPos block, Vec3 point) {
+        entityData.set(GRAPPLE_BLOCK, block);
+        entityData.set(GRAPPLE_OFFSET, point.subtract(Vec3.atLowerCornerOf(block)).toVector3f());
+    }
+
+    void setRopeLength(double length) {
+        entityData.set(ROPE_LENGTH, (float) length);
+    }
+
+    public float ropeLength() { return entityData.get(ROPE_LENGTH); }
+
+    private void applyGrappleMotion() {
+        float length = ropeLength();
+        if (length <= 0) return;
+        var anchor = Vec3.atLowerCornerOf(entityData.get(GRAPPLE_BLOCK)).add(new Vec3(entityData.get(GRAPPLE_OFFSET)));
+        var velocity = getDeltaMovement();
+        var constrained = ChairGrapplePhysics.constrain(anchor.subtract(position()), velocity, length);
+        if (constrained != velocity) {
+            setDeltaMovement(constrained);
+            hasImpulse = true;
+        }
     }
     private final Map<UUID,Float> frozenYaw=new HashMap<>();
 
@@ -165,7 +187,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     }
     @Override protected void tickRidden(Player player, net.minecraft.world.phys.Vec3 input) {
         super.tickRidden(player,input);
-        if (isStunned()) { resetDrive(); return; }
+        if (isStunned()) { resetDrive(); applyGrappleMotion(); return; }
         float throttle=(float)super.getRiddenInput(player,input).z;
         float steer=-Math.signum(player.xxa);
         boolean turning=steer!=0;
@@ -193,7 +215,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             driveSpeed = 0;
         }
         if (rollingVelocity.lengthSquared()<1e-7f) rollingVelocity.zero();
-        applyGrappleMotion(entityData.get(GRAPPLE_PULL));
+        applyGrappleMotion();
         float turn=entityData.get(STEERING)==2 ? 0 : net.minecraft.util.Mth.clamp(
             (float)Math.toDegrees(rollingVelocity.z*super.getRiddenSpeed(player)),-32f,32f);
         setYRot(getYRot() + turn);
@@ -370,13 +392,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         yBodyRotO = yRotO;
         yBodyRot = getYRot();
         if (level().isClientSide || isRemoved()) return;
-        if (isStunned()) {
-            if (entityData.get(GRAPPLE_PULL).lengthSquared() > 1e-6f) {
-                entityData.set(GRAPPLE_PULL, new org.joml.Vector3f());
-            }
-        } else if (getControllingPassenger() == null) {
-            applyGrappleMotion(entityData.get(GRAPPLE_PULL));
-        }
+        if (getControllingPassenger() == null) applyGrappleMotion();
         if (!initialized) restore(ChairCatalog.INSTANCE.chassis);
         var drive=new GroundDrive();
         var occupants=new HashMap<String,UUID>();
@@ -440,6 +456,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         }
         int grounded = 0;
         float motorPower = 0;
+        moduleWeight = 0;
         if (!chargeTicks.isEmpty()) chargeTicks.keySet().retainAll(slots.keySet());
         boolean powered = battery() != null;
         for (var entry : slots.entrySet()) {
@@ -476,6 +493,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
                 if (level().addFreshEntity(part)) parts.put(id, part);
             } else part.update(this, id, mount, module);
             if (def==null) continue;
+            moduleWeight += def.weight();
             if (powered && module.enabled() && def.behavior().equals("motor")) motorPower += module.power(def);
             if (!(def.behavior().equals("track") || def.behavior().equals("wheel"))) continue;
             var box = part.getBoundingBox();
@@ -504,6 +522,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         bearings.finish();
         entityData.set(STEERING,steeringMode);
 
+        poweredMotorOutput = motorPower;
         if (motorPower > 0 && tickCount % 20 == 0)
             level().playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.BEACON_AMBIENT,
                 net.minecraft.sounds.SoundSource.BLOCKS, .15f, 1.5f);

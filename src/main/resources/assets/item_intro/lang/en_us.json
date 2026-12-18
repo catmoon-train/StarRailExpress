@@ -55,7 +55,7 @@
   "item.noellesroles.chair_motor.desc": "Right-click to toggle.\nWhile active, supplies power to the chair and consumes 1 charge per second.",
   "item.noellesroles.chair_cannon.desc": "Right-click the fitted cannon to aim. Left-click to load lead shot, a cannon shell or a raw potato, then left-click to fire. Right-click again to stop aiming.",
   "item.noellesroles.chair_cannon_shell.desc": "Explosive ammunition for the wheelchair cannon.",
-  "item.noellesroles.chair_grapple.desc": "Right-click to aim and left-click to fire up to 40 blocks.\nHook a block to pull the chair or a player to reel them in front of it.\nLeft-click again to release.\nWait 10 seconds between shots.",
+  "item.noellesroles.chair_grapple.desc": "Right-click to aim and left-click to fire or release.\nRange is 40 blocks with 10 seconds between shots.\nHook a block to swing and release to keep your momentum.\nPowered motors reel in the rope until 1.5 blocks remain.\nHeavier chairs reel in more slowly.\nThe rope locks when power cuts out.\nPulling a player in front of the chair requires continuous motor power.",
   "item.noellesroles.chair_shock_gun.desc": "Right-click to aim and left-click to shock players within 5 blocks in front.\nEach shot costs 100 charge.\nA powered battery recharges the gun in 30 seconds.",
   "item.noellesroles.chair_four_seat_body.desc": "Fits the central mount of the 4WD chassis and provides four seat mounts and one trunk mount.",
   "item.noellesroles.chair_4wd_rigid_bearing.desc": "Fits the front or rear axle mount of the 4WD chassis and provides two mounts for 4WD wheels or tracks.",

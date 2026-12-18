@@ -88,6 +88,13 @@ public final class ChairClient {
                         status = aim.attached() ? net.minecraft.network.chat.Component.translatable("chair.grapple_attached")
                             : remain > 0 ? net.minecraft.network.chat.Component.translatable("chair.grapple_cd", seconds)
                             : net.minecraft.network.chat.Component.translatable("chair.grapple_ready");
+                        if (aim.attached() && mc.level.getEntity(aim.part()) instanceof WheelchairModuleEntity part) {
+                            var chair = part.chair();
+                            if (chair != null && chair.ropeLength() > 0) {
+                                status = net.minecraft.network.chat.Component.translatable("chair.grapple_length",
+                                    String.format(java.util.Locale.ROOT, "%.1f", chair.ropeLength()));
+                            }
+                        }
                     } else {
                         int cost = org.agmas.noellesroles.wheelchair.ChairShockGun.SHOT_COST;
                         fill = Math.clamp(aim.charge(), 0, cost) * 64 / cost;

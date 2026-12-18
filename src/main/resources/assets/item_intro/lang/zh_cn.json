@@ -55,7 +55,7 @@
   "item.noellesroles.chair_motor.desc": "右键开关。\n开启且有电时为整车提供动力，每秒消耗 1 点电量。",
   "item.noellesroles.chair_cannon.desc": "右键已安装的火炮瞄准。空膛时左键装填铅弹、炮弹或生土豆，装好后左键发射，再右键退出瞄准。",
   "item.noellesroles.chair_cannon_shell.desc": "火炮弹药，发射后会爆炸。",
-  "item.noellesroles.chair_grapple.desc": "右键瞄准，左键发射，射程 40 格。\n钩住方块可牵引轮椅，钩住玩家可将其拉到车前。\n再次左键解除，两次发射间隔 10 秒。",
+  "item.noellesroles.chair_grapple.desc": "右键瞄准，左键发射或解除，射程 40 格，间隔 10 秒。\n钩住方块后可摆荡，松钩时保留惯性。\n开启有电的电机可自动收绳至剩余 1.5 格，车越重收绳越慢。\n断电时锁住绳长。\n抓取玩家需要电机持续供电，可将目标拉到车前。",
   "item.noellesroles.chair_shock_gun.desc": "右键瞄准，左键电击前方 5 格内的玩家。\n每次消耗 100 点电量，车载电池供电充足时 30 秒充满。",
   "item.noellesroles.chair_four_seat_body.desc": "装入四驱底盘的中央挂点，提供四个座椅挂点和一个后备箱挂点。",
   "item.noellesroles.chair_4wd_rigid_bearing.desc": "装在四驱底盘的前轴或后轴，提供两个四驱车轮或履带的挂点。",
