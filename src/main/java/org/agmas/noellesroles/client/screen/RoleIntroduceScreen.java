@@ -64,6 +64,7 @@ import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.game.modes.echo.EchoRoles;
 import org.agmas.noellesroles.component.DeathPenaltyComponent;
+import org.agmas.noellesroles.config.SpawnInfoConfig.SpawnInfo;
 import org.agmas.noellesroles.init.RoleInitialItems;
 import org.agmas.noellesroles.init.RoleShopHandler;
 import org.agmas.noellesroles.utils.FlagUtils;
@@ -123,6 +124,9 @@ public class RoleIntroduceScreen extends Screen {
     private IntroductionGameMode currentMode = IntroductionGameMode.ALL;
     public static HashSet<String> filterFlags = new HashSet<>();
     public static HashSet<String> excludeFlags = new HashSet<>();
+
+    /** 刷新概率满值（万分比，1 = 1/10000）：等于满值即 100%，不再参与概率抽签。 */
+    private static final int SPAWN_CHANCE_FULL = 10000;
 
     private int modeButtonX = 0;
     private int modeButtonY = 0;
@@ -2249,6 +2253,28 @@ public class RoleIntroduceScreen extends Screen {
                             .copy().withStyle(ChatFormatting.WHITE), textW));
                 }
 
+                // 生成信息区：与「介绍」「标签」同级的独立区块，位于「介绍」下方、「标签」上方
+                if (selectedRole instanceof SRERole || selectedRole instanceof SREModifier) {
+                    lines.add(FormattedCharSequence.EMPTY);
+                    lines.addAll(font.split(Component.translatable("screen.roleintroduce.detail.spawn_info")
+                            .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD), textW));
+                    lines.addAll(font.split(Component.literal(dashes).withStyle(ChatFormatting.DARK_GRAY), textW));
+                    if (selectedRole instanceof SRERole role) {
+                        // 生成所需人数：直接读该职业当前的刷新人数下限（SpawnInfo），人数不写进语言文件
+                        int minPlayers = role.spawnInfo == null ? -1 : role.spawnInfo.minEnabledPlayer;
+                        MutableComponent minPlayersLine = minPlayers >= 0
+                                ? Component.translatable("screen.roleintroduce.role.min_players", minPlayers)
+                                : Component.translatable("screen.roleintroduce.role.min_players.none");
+                        lines.addAll(font.split(minPlayersLine.withStyle(ChatFormatting.YELLOW), textW));
+                        lines.add(FormattedCharSequence.EMPTY);
+                        // 刷新概率：同样直接读该职业当前的 spawnInfo（自动适配自定义职业 / 配置）
+                        lines.addAll(font.split(buildRoleSpawnChanceLine(role).withStyle(ChatFormatting.YELLOW), textW));
+                    } else if (selectedRole instanceof SREModifier mod) {
+                        // 刷新概率（修饰符同理，直接读该修饰符当前的 spawnInfo）
+                        lines.addAll(font.split(buildModifierSpawnChanceLine(mod).withStyle(ChatFormatting.YELLOW), textW));
+                    }
+                }
+
                 // 分割线 + 标签
                 if (selectedRole instanceof SREAbstractInfoClass flagInfoable && !flagInfoable.getFlags().isEmpty()) {
                     lines.add(FormattedCharSequence.EMPTY);
@@ -2455,6 +2481,47 @@ public class RoleIntroduceScreen extends Screen {
     private static MutableComponent getFlagText(SREAbstractInfoClass flagInfoable) {
         return ComponentUtils.formatList(flagInfoable.getFlags(), Component.literal(", "),
                 t -> FlagUtils.getFlagName(t));
+    }
+
+    /**
+     * 刷新概率展示文本（职业 / 修饰符共用；直接读各自的 {@code spawnInfo}，
+     * 因此自定义职业、自定义修饰符同样自动生效）。
+     * <p>
+     * 判定顺序：
+     * <ol>
+     * <li><b>被绑定生成</b>：与别的职业有绑定生成关系、自己是被绑定的那一方，且自身最大生成数量被设成 0
+     * ——「在有特定职业的情况下必然出现」；</li>
+     * <li>刷新概率未设置（{@code -1}）或设成满值（{@link #SPAWN_CHANCE_FULL}，即 100%）
+     * ——「不参与概率抽签」；</li>
+     * <li>其余：万分比换算成百分比，保留两位小数（1 = 0.01%）。</li>
+     * </ol>
+     */
+    private static MutableComponent buildSpawnChanceLine(SpawnInfo spawnInfo, int defaultMaxCount,
+            boolean boundCompanion, boolean forModifier) {
+        int chance = spawnInfo == null ? -1 : spawnInfo.enableChance;
+        int maxSpawn = spawnInfo == null ? defaultMaxCount : spawnInfo.maxSpawn;
+        if (boundCompanion && maxSpawn == 0) {
+            return Component.translatable("screen.roleintroduce.spawn.chance.bound");
+        }
+        if (chance < 0 || chance >= SPAWN_CHANCE_FULL) {
+            return Component.translatable(forModifier
+                    ? "screen.roleintroduce.spawn.chance.none.modifier"
+                    : "screen.roleintroduce.spawn.chance.none.role");
+        }
+        return Component.translatable("screen.roleintroduce.spawn.chance",
+                String.format(Locale.ROOT, "%.2f%%", chance / 100.0));
+    }
+
+    /** 职业的刷新概率行：被绑定的那一方由 {@code occupationedRoles}（会带上本职业一起生成的职业）判定。 */
+    private static MutableComponent buildRoleSpawnChanceLine(SRERole role) {
+        boolean boundCompanion = role.occupationedRoles != null
+                && role.occupationedRoles.stream().anyMatch(other -> other != null && other != role);
+        return buildSpawnChanceLine(role.spawnInfo, role.defaultMaxCount, boundCompanion, false);
+    }
+
+    /** 修饰符的刷新概率行（修饰符没有绑定生成关系，只按概率判定）。 */
+    private static MutableComponent buildModifierSpawnChanceLine(SREModifier mod) {
+        return buildSpawnChanceLine(mod.spawnInfo, mod.defaultMaxCount, false, true);
     }
 
     private String getObjectPath(Object it) {

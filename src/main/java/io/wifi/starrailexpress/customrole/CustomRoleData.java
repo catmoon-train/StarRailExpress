@@ -728,6 +728,14 @@ public class CustomRoleData {
     @SerializedName("enableRareChance")
     public int enableRareChance = 100;
 
+    /**
+     * 是否启用低概率补偿：刷新概率越低的职业，在被概率摇中后参与同阵营抽签的权重越高。
+     *
+     * <p>{@code null} = 不设置（跟随 {@code SRERole} 默认值：开启）。
+     */
+    @SerializedName("lowChanceCompensation")
+    public Boolean lowChanceCompensation = null;
+
     @SerializedName("enableNeededPlayerCount")
     public int enableNeededPlayerCount = -1;
 

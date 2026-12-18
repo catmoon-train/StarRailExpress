@@ -596,6 +596,7 @@ public final class SreVisualInspectorBuilder {
         out.add(new TriBoolRow(s4, "Env Immune", "environmentalImmune", () -> r.environmentalImmune, v -> { r.environmentalImmune = v; changed(); }));
         out.add(intRow(s4, "Max Count", "maxCount", () -> r.maxCount, v -> { r.maxCount = Math.max(0, v); changed(); }));
         out.add(intRow(s4, "Enable Chance (%)", "enableChance", () -> r.enableChance, v -> { r.enableChance = Mth.clamp(v, 0, 100); changed(); }));
+        out.add(new TriBoolRow(s4, "Low Chance Compensation", "lowChanceCompensation", () -> r.lowChanceCompensation, v -> { r.lowChanceCompensation = v; changed(); }));
         addStringList(out, s4, "Opposing Role", "opposingJobs", r.opposingJobs, SreFieldAutocompleteOverlay.Kind.ROLE_ID);
         addStringList(out, s4, "Bind With Role", "bindWithRoles", r.bindWithRoles, SreFieldAutocompleteOverlay.Kind.ROLE_ID);
         addStringList(out, s4, "Tag", "tags", r.tags, null);

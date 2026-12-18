@@ -3653,6 +3653,7 @@
   "sre.custom_role.not_counted_in_other_role_victory": "Not counted in other roles' victory",
   "sre.custom_role.can_xiaonao": "Can \"brain\" others",
   "sre.custom_role.can_be_xiaonao": "Can be \"brained\" by others",
+  "sre.custom_role.low_chance_compensation": "Enable low-chance compensation",
   "sre.custom_role.can_increase_surviving_innocents": "Counts as surviving Innocent at settlement",
   "sre.custom_role.can_increase_surviving_killers": "Counts as surviving Killer at settlement",
   "sre.custom_role.label.max_count": "Max Natural Spawn Count",

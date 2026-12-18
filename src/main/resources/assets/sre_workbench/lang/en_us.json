@@ -244,6 +244,7 @@
   "sre.vscode_workbench.role.field.environmentalImmune": "Env Immune",
   "sre.vscode_workbench.role.field.maxCount": "Max Count",
   "sre.vscode_workbench.role.field.enableChance": "Enable Chance (%)",
+  "sre.vscode_workbench.role.field.lowChanceCompensation": "Low-chance compensation",
   "sre.vscode_workbench.role.field.opposingJobs": "Opposing Role",
   "sre.vscode_workbench.role.field.bindWithRoles": "Bind With Role",
   "sre.vscode_workbench.role.field.tags": "Tag",

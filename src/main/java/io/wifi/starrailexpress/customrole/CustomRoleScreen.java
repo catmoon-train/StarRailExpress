@@ -1161,6 +1161,10 @@ public class CustomRoleScreen extends CustomEditorScreen {
                         }
                     });
         }
+        // 是否启用低概率补偿（三态：是 / 否 / 未设置；未设置跟随职业默认 = 开启）
+        r = cluster(r, null,
+                triCell(PREFIX + ".low_chance_compensation", data.lowChanceCompensation,
+                        value -> data.lowChanceCompensation = value, false));
         r = numRow(r, PREFIX + ".label.min_players", String.valueOf(data.enableNeededPlayerCount), 80,
                 PREFIX + ".hint.minus_one_no_threshold", value -> {
                     try {

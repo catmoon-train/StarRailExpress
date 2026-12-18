@@ -786,6 +786,9 @@ public class CustomRoleLoader {
             role.setDefaultEnableNeededPlayerCount(data.enableNeededPlayerCount);
         if (data.defaultEnableMaxPlayerCount >= 0)
             role.setDefaultEnableMaxPlayerCount(data.defaultEnableMaxPlayerCount);
+        // 低概率补偿：null = 不设置（跟随 SRERole 默认：开启）
+        if (data.lowChanceCompensation != null)
+            role.setLowChanceCompensation(data.lowChanceCompensation);
 
         // 自定义职业直接设置 spawnInfo 并禁止配置覆盖，确保工具设置的值始终生效
         role.setCanSetSpawnInfoInConfig(false);
