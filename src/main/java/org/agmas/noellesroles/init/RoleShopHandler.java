@@ -2982,8 +2982,8 @@ public class RoleShopHandler {
                     List.of(
                             new ShopEntry(TMMItems.NOTE.getDefaultInstance(), 10, ShopEntry.Type.TOOL),
                             new ShopEntry(ModItems.GIANT_NOTE.getDefaultInstance(), 50, ShopEntry.Type.TOOL),
-                            new ShopEntry(ModItems.CAMERA_HELMET.getDefaultInstance(), 100, ShopEntry.Type.TOOL),
-                            new ShopEntry(ModItems.REPORTER_TERMINAL.getDefaultInstance(), 150,
+                            new ShopEntry(ModItems.CAMERA_HELMET.getDefaultInstance(), 75, ShopEntry.Type.TOOL),
+                            new ShopEntry(ModItems.REPORTER_TERMINAL.getDefaultInstance(), 112,
                                     ShopEntry.Type.TOOL) {
                                 @Override
                                 public boolean canBuy(@NotNull Player player) {
