@@ -7,6 +7,8 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.Holder;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -14,17 +16,18 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.content.item.ChalkItem;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.packet.ChalkDrawC2SPacket;
 import org.agmas.noellesroles.packet.ChalkMarkSyncS2CPacket;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -40,6 +43,13 @@ public final class ChalkMarkServerManager {
     private static final int MAX_POINTS_PER_TICK = 16;
     private static final double STROKE_DURABILITY_STEP = 0.32D;
     private static final double MAX_DRAW_REACH_SQ = 6.5D * 6.5D;
+    /** 特殊粉笔效果的时长与等级：加速 = 速度 II 3 秒，黑暗 = 失明 + 黑暗 3 秒，夜视 = 10 秒。 */
+    private static final int SPEED_EFFECT_TICKS = 60;
+    private static final int SPEED_EFFECT_AMPLIFIER = 1;
+    private static final int DARKNESS_EFFECT_TICKS = 60;
+    private static final int NIGHT_VISION_EFFECT_TICKS = 200;
+    /** 站在痕迹上时，剩余时长低于该值才重新补满，避免每 tick 都发效果更新包。 */
+    private static final int EFFECT_REFRESH_SLACK_TICKS = 10;
 
     private static final List<ChalkMark> MARKS = new ArrayList<>();
     private static final Map<UUID, Vec3> LAST_POS = new HashMap<>();
@@ -48,6 +58,13 @@ public final class ChalkMarkServerManager {
     private static final Map<UUID, LastSample> LAST_SAMPLES = new HashMap<>();
     private static final Map<UUID, Double> STROKE_CREDIT = new HashMap<>();
     private static final Map<UUID, TickBudget> TICK_BUDGETS = new HashMap<>();
+    /**
+     * 粉笔效果租约：键为玩家 UUID，值为该玩家身上由粉笔提供的效果。
+     *
+     * <p>粉笔是「随时间持续刷新」的来源，必须记住自己挂的那一份并在到期时自己摘掉，
+     * 才能保证「图标消失」与「夜视效果结束」发生在同一刻。</p>
+     */
+    private static final Map<UUID, Map<Holder<MobEffect>, ChalkEffectLease>> LEASES = new HashMap<>();
 
     private static int nextId = 1;
     private static boolean registered = false;
@@ -79,6 +96,7 @@ public final class ChalkMarkServerManager {
     }
 
     public static void clearAll(MinecraftServer server) {
+        revokeAllLeases(server);
         resetMemory();
         if (server == null) {
             return;
@@ -97,7 +115,25 @@ public final class ChalkMarkServerManager {
         LAST_SAMPLES.clear();
         STROKE_CREDIT.clear();
         TICK_BUDGETS.clear();
+        LEASES.clear();
         nextId = 1;
+    }
+
+    /** 对局开始 / 结束时收回粉笔还给玩家的效果，避免任意一份效果跨局残留。 */
+    private static void revokeAllLeases(@Nullable MinecraftServer server) {
+        if (server == null) {
+            return;
+        }
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            Map<Holder<MobEffect>, ChalkEffectLease> leases = LEASES.get(player.getUUID());
+            if (leases == null) {
+                continue;
+            }
+            long now = player.level().getGameTime();
+            for (ChalkEffectLease lease : leases.values()) {
+                lease.clear(player, now);
+            }
+        }
     }
 
     public static void handlePacket(ServerPlayer player, ChalkDrawC2SPacket pkt) {
@@ -319,6 +355,10 @@ public final class ChalkMarkServerManager {
             }
         }
         if (!hasSpecial) {
+            // 没有特殊痕迹时同样要推进租约：痕迹过期 / 对局结束后，粉笔挂上的效果必须按时撤销。
+            for (ServerLevel level : server.getAllLevels()) {
+                expireLeases(level, level.getGameTime());
+            }
             return;
         }
 
@@ -332,6 +372,7 @@ public final class ChalkMarkServerManager {
                 }
             }
             if (specialInDim.isEmpty()) {
+                expireLeases(level, now);
                 continue;
             }
 
@@ -379,7 +420,7 @@ public final class ChalkMarkServerManager {
                     if (mark.type() == ChalkType.FORBID) {
                         continue;
                     }
-                    if (!ChalkPhysics.verticalOverlapsMark(bbMinY, bbMaxY, mark.y())) {
+                    if (!ChalkPhysics.standsOnMark(bbMinY, mark.y())) {
                         continue;
                     }
                     ChalkPhysics.XZPos anchor = mark.connected()
@@ -393,17 +434,20 @@ public final class ChalkMarkServerManager {
                     applySpecialChalkEffect(player, mark.type(), now);
                 }
             }
+            // 本 tick 没有被任何痕迹续期的租约到期后由粉笔自己撤销（图标与效果同一刻结束）。
+            expireLeases(level, now);
         }
     }
 
     private static void applySpecialChalkEffect(ServerPlayer player, ChalkType type, long now) {
         switch (type) {
-            case SPEED -> refreshEffect(player, MobEffects.MOVEMENT_SPEED, 60, 1);
+            case SPEED -> lease(player, MobEffects.MOVEMENT_SPEED, now,
+                    SPEED_EFFECT_AMPLIFIER, SPEED_EFFECT_TICKS);
             case DARKNESS -> {
-                refreshEffect(player, MobEffects.DARKNESS, 60, 0);
-                refreshEffect(player, MobEffects.BLINDNESS, 60, 0);
+                lease(player, MobEffects.DARKNESS, now, 0, DARKNESS_EFFECT_TICKS);
+                lease(player, MobEffects.BLINDNESS, now, 0, DARKNESS_EFFECT_TICKS);
             }
-            case NIGHT_VISION -> refreshEffect(player, MobEffects.NIGHT_VISION, 200, 0);
+            case NIGHT_VISION -> lease(player, MobEffects.NIGHT_VISION, now, 0, NIGHT_VISION_EFFECT_TICKS);
             case DASH -> {
                 long lastDash = LAST_DASH_TICK.getOrDefault(player.getUUID(), Long.MIN_VALUE);
                 if (now - lastDash >= 12L) {
@@ -422,12 +466,159 @@ public final class ChalkMarkServerManager {
         }
     }
 
-    private static void refreshEffect(LivingEntity entity, net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect,
-            int duration, int amplifier) {
-        MobEffectInstance existing = entity.getEffect(effect);
-        if (existing != null && existing.getAmplifier() >= amplifier && existing.getDuration() > duration - 10) {
+    /** 让粉笔接管（或续期）某个玩家身上的某个效果，并记录一份归属租约。 */
+    private static void lease(ServerPlayer player, Holder<MobEffect> effect, long now,
+            int amplifier, int duration) {
+        LEASES.computeIfAbsent(player.getUUID(), id -> new HashMap<>())
+                .computeIfAbsent(effect, ChalkEffectLease::new)
+                .refresh(player, now, amplifier, duration);
+    }
+
+    /** 回收该维度里已经到期的租约：到期仍未续期的效果由粉笔自己撤销。 */
+    private static void expireLeases(ServerLevel level, long now) {
+        if (LEASES.isEmpty()) {
             return;
         }
-        entity.addEffect(new MobEffectInstance(effect, duration, amplifier, false, true, true));
+        for (ServerPlayer player : level.players()) {
+            Map<Holder<MobEffect>, ChalkEffectLease> leases = LEASES.get(player.getUUID());
+            if (leases == null) {
+                continue;
+            }
+            Iterator<Map.Entry<Holder<MobEffect>, ChalkEffectLease>> it = leases.entrySet().iterator();
+            while (it.hasNext()) {
+                if (it.next().getValue().revokeIfDue(player, now)) {
+                    it.remove();
+                }
+            }
+            if (leases.isEmpty()) {
+                LEASES.remove(player.getUUID());
+            }
+        }
+    }
+
+    /**
+     * 粉笔效果的归属租约。
+     *
+     * <p>粉笔是「随时间持续刷新」的来源：踩在痕迹上时把效果补满时长，离开后按剩余时长倒计时，
+     * 到期必须由粉笔自己摘掉。只依赖原版计时会出问题 —— 一旦这份效果被别的来源（夜视仪、
+     * 会议夜视等隐藏图标的效果）改写成了另一份实例，图标会被对方改回隐藏，
+     * 变成「图标早就没了，夜视却还一直生效」。</p>
+     *
+     * <p>因此这里按「所有权」管理：只撤销等级、可见性与剩余时长都对得上的那一份；
+     * 对方同级更强、或对方本来就不显示图标时一律不覆盖，也就不会去改对方的图标状态。
+     * 撤销时把踩上痕迹前原有的效果（扣除已经过的时间）与期间落进原版隐藏效果链的同名效果
+     * 都还回去，不会凭空抹掉别人的效果。</p>
+     */
+    private static final class ChalkEffectLease {
+        /** 归属判定允许的剩余时长误差（tick）。 */
+        private static final int DURATION_SLACK_TICKS = 4;
+        /** 粉笔挂效果时统一使用的可见性：显示图标 + 显示粒子。 */
+        private static final boolean LEASE_VISIBLE = true;
+        private static final boolean LEASE_SHOW_ICON = true;
+
+        private final Holder<MobEffect> effect;
+        private int amplifier;
+        private long appliedUntil;
+        private boolean applied;
+        private @Nullable CompoundTag previous;
+        private long previousAt;
+
+        private ChalkEffectLease(Holder<MobEffect> effect) {
+            this.effect = effect;
+        }
+
+        private MobEffectInstance instance(int amplifier, int duration) {
+            return new MobEffectInstance(effect, duration, amplifier, false, LEASE_VISIBLE, LEASE_SHOW_ICON);
+        }
+
+        /** 当前实例是否仍确认是粉笔挂上去的那一份：等级、粒子 / 图标标记与剩余时长都对得上才算。 */
+        private boolean owns(@Nullable MobEffectInstance current, long now) {
+            return applied && current != null && current.getAmplifier() == amplifier
+                    && !current.isAmbient() && current.isVisible() == LEASE_VISIBLE
+                    && current.showIcon() == LEASE_SHOW_ICON
+                    && Math.abs((long) current.getDuration() - (appliedUntil - now)) <= DURATION_SLACK_TICKS;
+        }
+
+        /** 玩家正踩在痕迹上：把粉笔这一份续到满时长。 */
+        private void refresh(ServerPlayer player, long now, int desiredAmplifier, int duration) {
+            MobEffectInstance current = player.getEffect(effect);
+            if (owns(current, now)) {
+                if (current.getDuration() < duration - EFFECT_REFRESH_SLACK_TICKS) {
+                    appliedUntil = now + duration;
+                    // 只做延长：addEffect 内部走 MobEffectInstance#update，客户端收到的是更新包而不是移除包，图标不闪。
+                    player.addEffect(instance(current.getAmplifier(), duration));
+                } else {
+                    // 让租约到期时刻始终等于这份效果真正结束的时刻。
+                    appliedUntil = now + current.getDuration();
+                }
+                return;
+            }
+            // 已有同名效果且同级更强、或对方本来就不显示图标（夜视仪、会议夜视等隐藏来源）：一律不碰。
+            if (current != null && (current.getAmplifier() > desiredAmplifier
+                    || (current.getAmplifier() == desiredAmplifier
+                            && (current.isInfiniteDuration() || current.getDuration() >= duration
+                                    || !current.showIcon() || !current.isVisible())))) {
+                clear(player, now);
+                appliedUntil = now + duration;
+                return;
+            }
+            // 先把可能还欠着的粉笔效果还回去，再记录进入前原有的同名效果作为撤销时要还原的快照。
+            clear(player, now);
+            current = player.getEffect(effect);
+            previous = current == null ? null : (CompoundTag) current.save();
+            previousAt = now;
+            amplifier = desiredAmplifier;
+            appliedUntil = now + duration;
+            applied = true;
+            player.addEffect(instance(desiredAmplifier, duration));
+        }
+
+        /** 到期即撤销；返回 true 表示这份租约已经结束，可以从表里移除。 */
+        private boolean revokeIfDue(ServerPlayer player, long now) {
+            if (now < appliedUntil) {
+                return false;
+            }
+            clear(player, now);
+            return true;
+        }
+
+        /** 撤销确认属于粉笔的那一份效果，并还原进入前原有的效果与隐藏效果链。 */
+        private void clear(ServerPlayer player, long now) {
+            MobEffectInstance current = player.getEffect(effect);
+            if (owns(current, now)) {
+                // 期间新加入的低级同名效果可能藏在原版的隐藏效果链里，也必须保留，不能只还进入前的快照。
+                CompoundTag currentTag = (CompoundTag) current.save();
+                MobEffectInstance hidden = null;
+                if (currentTag.contains("hidden_effect")) {
+                    CompoundTag hiddenTag = currentTag.getCompound("hidden_effect").copy();
+                    hiddenTag.putString("id", currentTag.getString("id"));
+                    hidden = MobEffectInstance.load(hiddenTag);
+                }
+                player.removeEffect(effect);
+                if (previous != null) {
+                    CompoundTag copy = previous.copy();
+                    age(copy, (int) Math.min(Integer.MAX_VALUE, Math.max(0L, now - previousAt)));
+                    MobEffectInstance old = MobEffectInstance.load(copy);
+                    if (old != null && (old.isInfiniteDuration() || old.getDuration() > 0)) {
+                        player.addEffect(old);
+                    }
+                }
+                if (hidden != null && (hidden.isInfiniteDuration() || hidden.getDuration() > 0)) {
+                    player.addEffect(hidden);
+                }
+            }
+            applied = false;
+            previous = null;
+        }
+
+        /** 按已经过去的时间扣减快照及其隐藏效果链的剩余时长。 */
+        private static void age(CompoundTag tag, int elapsed) {
+            if (tag.contains("duration") && tag.getInt("duration") >= 0) {
+                tag.putInt("duration", Math.max(0, tag.getInt("duration") - elapsed));
+            }
+            if (tag.contains("hidden_effect")) {
+                age(tag.getCompound("hidden_effect"), elapsed);
+            }
+        }
     }
 }

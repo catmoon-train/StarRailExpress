@@ -153,6 +153,8 @@ public class ModRolesInitialEventRegister {
         // Spark 联动职业：连环杀手（目标更换 / 击杀奖励）与规划大师（预知任务写入 / 推荐奖励）
         org.agmas.noellesroles.role_data.killer.SerialKillerRoleData.registerEvents();
         org.agmas.noellesroles.role_data.innocence.PlannerRoleData.registerEvents();
+        // 灵界行者：灵魂离体期间免疫环境杀（禁泳水域 / 岩浆 / 掉出列车等）
+        org.agmas.noellesroles.role_data.innocence.SpiritWalkerRoleData.registerEvents();
         ModdedRoleAssigned.EVENT.register((player, role) -> {
             SREAbilityPlayerComponent abilityPlayerComponent = (SREAbilityPlayerComponent) SREAbilityPlayerComponent.KEY
                     .get(player);

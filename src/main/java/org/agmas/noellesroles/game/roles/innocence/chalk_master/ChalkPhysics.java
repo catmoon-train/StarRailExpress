@@ -5,8 +5,17 @@ public final class ChalkPhysics {
     public static final float FORBID_CLIENT_BLOCK_RADIUS = 0.46F;
     public static final float FORBID_CLIENT_PUSH_RADIUS = 0.475F;
     public static final float FORBID_SERVER_BLOCK_RADIUS = 0.30F;
-    public static final float EFFECT_TRIGGER_RADIUS = 0.55F;
+    /**
+     * 特殊粉笔的效果触发半径（水平）。
+     *
+     * <p>必须和画出来的痕迹对得上：玩家碰撞箱半宽 0.3 格，痕迹渲染半径约 0.105 格，
+     * 半径取 0.40 表示玩家身体真的压在痕迹上才算「踩中」。取值过大时站在痕迹旁边
+     * （视觉上完全没有踩到）也会触发效果。</p>
+     */
+    public static final float EFFECT_TRIGGER_RADIUS = 0.40F;
     public static final float AIM_HIT_RADIUS = 0.35F;
+    /** 站在痕迹上时脚底与痕迹高度允许的偏差（格）：薄台阶 / 压力板这类高度差仍算还踩着这层痕迹。 */
+    private static final double STAND_ON_TOLERANCE = 0.35D;
 
     private ChalkPhysics() {
     }
@@ -123,8 +132,24 @@ public final class ChalkPhysics {
         return Math.sqrt((px - cx) * (px - cx) + (py - cy) * (py - cy) + (pz - cz) * (pz - cz));
     }
 
+    /**
+     * 禁止粉笔的滑动屏障用的垂直重叠判定：只要身体与痕迹有交叠就算跨入禁区，
+     * 因此允许痕迹落在脚底下方 1.65 格（跳起 / 上下层台阶都算撞到红线）。
+     */
     public static boolean verticalOverlapsMark(double entityMinY, double entityMaxY, double markY) {
         return entityMaxY >= markY - 0.35D && entityMinY <= markY + 1.65D;
+    }
+
+    /**
+     * 特殊粉笔的<b>效果</b>触发判定用的垂直条件：玩家必须真的踩在这层痕迹上。
+     *
+     * <p>不能复用 {@link #verticalOverlapsMark}：那套判定给禁止粉笔的滑动屏障用，
+     * 允许痕迹落在脚底下方 1.65 格，套用到效果上就会让站在上一层地板的玩家白拿药水效果。</p>
+     * @param entityMinY 玩家脚底 Y
+     * @param markY      痕迹所在高度（画在地面方块顶面）
+     */
+    public static boolean standsOnMark(double entityMinY, double markY) {
+        return Math.abs(entityMinY - markY) <= STAND_ON_TOLERANCE;
     }
 
     public static boolean isGroundNormal(float nx, float ny, float nz) {

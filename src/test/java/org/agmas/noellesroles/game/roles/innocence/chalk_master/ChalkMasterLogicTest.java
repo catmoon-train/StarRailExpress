@@ -136,4 +136,22 @@ class ChalkMasterLogicTest {
         assertNotNull(lineBlocked);
         assertEquals(ChalkPhysics.FORBID_CLIENT_PUSH_RADIUS, Math.abs(lineBlocked.z()), 1.0E-5);
     }
+
+    @Test
+    void effectTriggerRequiresActuallySteppingOnTheMark() {
+        // 站在痕迹这一层（脚底与痕迹齐平）才算踩中
+        assertTrue(ChalkPhysics.standsOnMark(64.0D, 64.0D));
+        assertTrue(ChalkPhysics.standsOnMark(64.2D, 64.0D));
+        // 站到上一层地板（痕迹在脚底下方 1 格）不该白拿药水效果
+        assertFalse(ChalkPhysics.standsOnMark(65.0D, 64.0D));
+        assertFalse(ChalkPhysics.standsOnMark(64.5D, 64.0D));
+        assertFalse(ChalkPhysics.standsOnMark(63.0D, 64.0D));
+
+        // 禁止粉笔的滑动屏障口径不变：身体与痕迹有交叠就算撞到红线（含上下层）
+        assertTrue(ChalkPhysics.verticalOverlapsMark(65.0D, 66.8D, 64.0D));
+
+        // 触发半径不能大于「玩家碰撞箱半宽 0.3 + 痕迹渲染半径 0.105」，否则站在痕迹旁边也算踩中
+        assertTrue(ChalkPhysics.EFFECT_TRIGGER_RADIUS <= 0.45F);
+        assertTrue(ChalkPhysics.EFFECT_TRIGGER_RADIUS > 0.3F);
+    }
 }

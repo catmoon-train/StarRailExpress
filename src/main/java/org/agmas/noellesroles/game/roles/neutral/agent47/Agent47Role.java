@@ -433,6 +433,9 @@ public final class Agent47Role extends CustomWinnerRole {
         target.addEffect(new MobEffectInstance(ModEffects.MOVE_BANED, STUN_DURATION_TICKS, 0, false, false, true));
         target.addEffect(new MobEffectInstance(ModEffects.TURN_BANED, STUN_DURATION_TICKS, 0, false, false, true));
         target.addEffect(new MobEffectInstance(ModEffects.USED_BANED, STUN_DURATION_TICKS, 0, false, false, true));
+        // 击晕期间同时禁言（语音）与禁止聊天栏：发送的文字聊天不会被任何人看到
+        target.addEffect(new MobEffectInstance(ModEffects.VOICE_SILENCE, STUN_DURATION_TICKS, 0, false, false, true));
+        target.addEffect(new MobEffectInstance(ModEffects.CHAT_BAN, STUN_DURATION_TICKS, 0, false, false, true));
         target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, STUN_DURATION_TICKS, 0, false, false, true));
         STUNNED_UNTIL.put(target.getUUID(), agent47.serverLevel().getGameTime() + STUN_DURATION_TICKS);
 

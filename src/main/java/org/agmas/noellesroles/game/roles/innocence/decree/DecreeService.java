@@ -179,13 +179,13 @@ public final class DecreeService {
         if (previous != null) end(previous);
         Domain domain = new Domain(caster, decree);
         DOMAINS.put(caster.getUUID(), domain);
-        // 事件回放：记录「xxx 颁布了 xxx」，方便复盘谁在什么时候封了哪条律令。
+        // 事件回放：记录「xxx 颁布了 禁止xxx」（律令词库里的名称不带「禁止」，前缀写在文案里），方便复盘谁在什么时候封了哪条律令。
         recordCast(caster, decree);
         updateViewers(domain, true);
         tickEffects(caster.serverLevel());
     }
 
-    /** 事件回放：律令颁布记录，玩家占位符统一带职业着色。 */
+    /** 事件回放：律令颁布记录「xxx 颁布了 禁止xxx」，玩家占位符统一带职业着色。 */
     private static void recordCast(ServerPlayer caster, Decree decree) {
         ReplayEventLog.record("replay.event.decree.cast",
                 ReplayEventLog.player(caster),

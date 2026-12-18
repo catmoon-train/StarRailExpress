@@ -4,11 +4,13 @@ import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.api.data.RoleDataContext;
 import io.wifi.starrailexpress.api.impl.SimpleRoleData;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.event.GameplayExtensionEvents;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -212,6 +214,61 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
             cleanup(serverPlayer, false);
         }
     }
+
+    // ------------------------------------------------------------------
+    // 灵魂态免疫环境杀
+    // ------------------------------------------------------------------
+
+    /** 是否为环境（地图机关）造成的死因。 */
+    private static boolean isEnvironmentalDeath(@Nullable ResourceLocation reason) {
+        if (reason == null) {
+            return false;
+        }
+        return reason.equals(GameConstants.DeathReasons.CANNOT_SWIM)
+                || reason.equals(GameConstants.DeathReasons.LAVA)
+                || reason.equals(GameConstants.DeathReasons.FELL_OUT_OF_TRAIN)
+                || reason.equals(GameConstants.DeathReasons.DROWNED)
+                || reason.equals(GameConstants.DeathReasons.FALL_DAMAGE)
+                || reason.equals(GameConstants.DeathReasons.DEATH_IN_DARKNESS)
+                || reason.equals(GameConstants.DeathReasons.FROZEN)
+                || reason.equals(GameConstants.DeathReasons.STARVED)
+                || reason.equals(GameConstants.DeathReasons.THIRST)
+                || reason.equals(GameConstants.DeathReasons.TOUCH_INCORRECT)
+                || reason.equals(GameConstants.DeathReasons.MANHOLE_SUFFOCATION)
+                || reason.equals(GameConstants.DeathReasons.STALACTITE_IMPALE)
+                || reason.equals(GameConstants.DeathReasons.BOULDER_CRUSH)
+                || reason.equals(GameConstants.DeathReasons.LOG_CRUSH)
+                || reason.equals(GameConstants.DeathReasons.INCINERATOR_PUSHED);
+    }
+
+    /**
+     * 注册灵界行者的全局事件：灵魂离体期间免疫环境杀。
+     *
+     * <p>
+     * 拦截点选在 {@code killPlayer} 的最入口（{@code ALLOW_KILL_ENTRY}，强制死亡同样受其否决），
+     * 早于回放事件记录与「xxx 死了」等播报，因此灵魂泡在禁泳水域 / 岩浆里、
+     * 或者在禁跃/掉出列车的地图上飘出车外时，既不会死亡也不会刷屏回放事件与播报。
+     * </p>
+     */
+    public static void registerEvents() {
+        if (eventsRegistered) {
+            return;
+        }
+        eventsRegistered = true;
+        GameplayExtensionEvents.ALLOW_KILL_ENTRY.register((victim, spawnBody, killer, deathReason, forced) -> {
+            if (!(victim instanceof ServerPlayer)) {
+                return true;
+            }
+            SpiritWalkerRoleData data = RoleData.getNullable(SpiritWalkerRoleData.class, victim);
+            if (data == null || !data.isSoulOut()) {
+                return true;
+            }
+            return !isEnvironmentalDeath(deathReason);
+        });
+    }
+
+    /** 事件注册只做一次。 */
+    private static boolean eventsRegistered;
 
     @Override
     public void serverTick() {
