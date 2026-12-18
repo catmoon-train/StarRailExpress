@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.game.modes.breach.BreachDevices;
 import org.agmas.noellesroles.game.modes.breach.BreachNet.Agent;
 import org.agmas.noellesroles.game.modes.breach.BreachNet.Phase;
 import org.agmas.noellesroles.game.modes.breach.SkillStock;
@@ -63,7 +64,6 @@ public final class SkillEffects {
     }
 
     static void render(WorldRenderContext ctx, RenderType material) {
-        if (ACTIVE.isEmpty()) return;
         var mc = Minecraft.getInstance();
         if (!live() || mc.level == null || mc.player == null) {
             ACTIVE.clear();
@@ -72,8 +72,9 @@ public final class SkillEffects {
         int round = BreachClient.state.getInt("round");
         long now = mc.level.getGameTime();
         ACTIVE.removeIf(c -> c.round != round || now < c.start || now - c.start >= c.life);
+        var devices = BreachDevices.read(BreachClient.state);
         var pose = ctx.matrixStack();
-        if (ACTIVE.isEmpty() || pose == null || ctx.consumers() == null) return;
+        if (ACTIVE.isEmpty() && devices.isEmpty() || pose == null || ctx.consumers() == null) return;
         var out = ctx.consumers().getBuffer(material);
         var eye = ctx.camera().getPosition();
         int team = BreachClient.lineup.getCompound(mc.player.getStringUUID()).getInt("team");
@@ -85,6 +86,53 @@ public final class SkillEffects {
             if (cue.yaw != 0) pose.mulPose(Axis.YP.rotationDegrees(-cue.yaw));
             float t = Math.min(1, (now - cue.start + partial) / cue.life);
             new Glyph(out, pose.last()).draw(cue, team == cue.team, t);
+            pose.popPose();
+        }
+        for (var device : devices) {
+            if (device.a().distanceToSqr(eye) > 52*52) continue;
+            pose.pushPose();
+            pose.translate(device.a().x-eye.x, device.a().y-eye.y, device.a().z-eye.z);
+            Glyph glyph = new Glyph(out, pose.last());
+            float dx = (float)(device.b().x-device.a().x), dz = (float)(device.b().z-device.a().z);
+            boolean ally = device.team() == team;
+            int edge = ally ? FRIEND : ENEMY;
+            float pulse = (device.life() % 20) / 20f;
+            switch (device.kind()) {
+                case TETHER -> {
+                    int ink = ally ? 0xff65ffdc : 0xffff648d;
+                    glyph.stroke(0, 0, dx, dz, .025f, .065f, ink);
+                    glyph.stroke(0, 0, dx, dz, .05f, .018f, edge);
+                    glyph.crown(.16f, .26f, 4, ink, 0);
+                }
+                case SENSOR -> {
+                    int ink = ally ? 0xff79adff : 0xffffce72;
+                    glyph.ring(1.25f, .04f, .037f, ink, 0, 0);
+                    glyph.ring(.7f + pulse * .7f, .06f, .023f, ink, 0, 0);
+                    glyph.cross(.3f, .07f, ink, true);
+                    glyph.crown(.22f, .48f, 4, edge, 0);
+                }
+                case BARRIER, WARD -> {
+                    int ink = device.kind() == BreachDevices.Kind.WARD ? 0xff65ffdc : 0xffff85b6;
+                    float height = (float)device.height();
+                    glyph.wallFrame(dx, dz, height, ink, edge);
+                    float len = (float)Math.sqrt(dx*dx + dz*dz);
+                    int columns = Math.max(2, (int)Math.ceil(len / .7f));
+                    for (int i = 1; i < columns; i++) {
+                        float f = (float)i / columns;
+                        glyph.post(dx * f, dz * f, height, ink);
+                    }
+                    if (device.kind() == BreachDevices.Kind.WARD) {
+                        glyph.cross(.55f, .07f, ink, false);
+                        glyph.ring(1.2f + pulse * .4f, .05f, .035f, ink, 0, 0);
+                    }
+                }
+                case HEAL -> {
+                    int ink = ally ? 0xff65ffdc : 0xffff8c78;
+                    glyph.ring(1.1f + pulse * .45f, .05f, .04f, ink, 0, 0);
+                    glyph.ring(2.1f, .03f, .025f, ink, 3, 0);
+                    glyph.cross(.52f, .1f, ink, false);
+                }
+            }
             pose.popPose();
         }
     }
@@ -239,12 +287,25 @@ public final class SkillEffects {
             vertex(x2+u, y, z2+v, color);
             vertex(x2-u, y, z2-v, color);
         }
-
+        void wallFrame(float dx, float dz, float height, int ink, int edge) {
+            stroke(0, 0, dx, dz, height, .06f, edge);
+            stroke(0, 0, dx, dz, .05f, .045f, ink);
+            float midH = height * .5f;
+            stroke(0, 0, dx, dz, midH, .028f, ink);
+            float len = (float)Math.sqrt(dx*dx + dz*dz);
+            int cols = Math.max(2, (int)Math.ceil(len / .7f));
+            for (int i = 1; i < cols; i++) post(dx * i / cols, dz * i / cols, height, ink);
+        }
+        void post(float x, float z, float height, int color) {
+            vertex(x - .028f, 0, z, color);
+            vertex(x + .028f, 0, z, color);
+            vertex(x + .028f, height, z, color);
+            vertex(x - .028f, height, z, color);
+        }
         void vertex(float x, float y, float z, int color) {
             out.addVertex(pose, x, y, z).setColor(color).setUv(.5f, .5f)
                     .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
         }
-
         private static float cos(float a) { return net.minecraft.util.Mth.cos(a); }
         private static float sin(float a) { return net.minecraft.util.Mth.sin(a); }
     }

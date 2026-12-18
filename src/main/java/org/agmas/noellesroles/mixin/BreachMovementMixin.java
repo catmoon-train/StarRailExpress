@@ -1,9 +1,13 @@
 package org.agmas.noellesroles.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.Entity.MovementEmission;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.game.modes.breach.BreachAcoustics;
 import org.agmas.noellesroles.game.modes.breach.BreachFootwork;
 import org.agmas.noellesroles.game.modes.breach.BreachMode;
 import org.agmas.noellesroles.game.modes.breach.BreachMovement;
@@ -61,12 +65,16 @@ abstract class BreachMovementMixin implements BreachMovement.Access {
         breach$motion.moved(player, from);
     }
 
-    // 两端都按实际步幅静音，不信任客户端声明的静步状态。跳跃落地声另计。
-    @Inject(method = "playStepSound", at = @At("HEAD"), cancellable = true)
-    private void breach$quietStep(CallbackInfo ci) {
+    // 保留原版移动事件，只替换声音（包括组合地面和紫水晶额外的响声）。
+    @ModifyReturnValue(method = "getMovementEmission", at = @At("RETURN"))
+    private MovementEmission breach$steps(MovementEmission original) {
         Player player = (Player)(Object)this;
-        if (!BreachMode.controlsMovement(player) || !breach$ordinary(player)) return;
-        double stride = player.position().subtract(player.xo, player.yo, player.zo).horizontalDistance();
-        if (player.isShiftKeyDown() || stride <= BreachMode.runSpeed(player) * BreachMovement.WALK + .003) ci.cancel();
+        if (!original.emitsSounds() || !BreachMode.controlsMovement(player) || !breach$ordinary(player)) return original;
+        return original.emitsEvents() ? MovementEmission.EVENTS : MovementEmission.NONE;
+    }
+
+    @Inject(method = "playSound(Lnet/minecraft/sounds/SoundEvent;FF)V", at = @At("HEAD"), cancellable = true)
+    private void breach$fall(SoundEvent event, float volume, float pitch, CallbackInfo ci) {
+        if (BreachAcoustics.replacesLanding((Player)(Object)this, event)) ci.cancel();
     }
 }

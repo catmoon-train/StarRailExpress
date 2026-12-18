@@ -63,10 +63,47 @@ final class BreachHud {
         if (feed.size() > 4) feed.removeLast();
         if (self) BreachFeedback.award(tag);
     }
+    static void alert(String key, int color) {
+        feed.addFirst(new Entry(tr(key), color, ticks + 55));
+        if (feed.size() > 4) feed.removeLast();
+    }
+    private static void drawBlind(GuiGraphics g, int w, int h) {
+        int blind = state.getInt("blind");
+        if (blind <= 0 || !BreachFeedback.local()) return;
+        float a = Math.min(1f, blind / 7f) * .62f;
+        int c = ((int)(a * 255) << 24) | 0x060b13;
+        int band = Math.max(40, h / 6);
+        g.fillGradient(0, 0, w, band, c, 0);
+        g.fillGradient(0, h - band, w, h, 0, c);
+        g.fillGradient(0, 0, w / 4, h, c, 0);
+        g.fillGradient(w - w / 4, 0, w, h, 0, c);
+    }
+    private static void drawControlChips(GuiGraphics g, int x, int y) {
+        int[] ticks = {state.getInt("slowTicks"), state.getInt("stun"), state.getInt("blind"), state.getInt("silenced")};
+        String[] keys = {"control.slow", "control.stun", "control.blind", "silence"};
+        int[] colors = {0xff8ddaff, 0xffffce72, 0xffbd8bff, 0xffff697c};
+        var font = Minecraft.getInstance().font;
+        String[] labels = new String[4];
+        int total = 0;
+        for (int i = 0; i < 4; i++) if (ticks[i] > 0) {
+            labels[i] = tr(keys[i]) + "  " + ((ticks[i] + 19) / 20) + "s";
+            total += font.width(labels[i]) + 12;
+        }
+        if (total <= 0) return;
+        int px = x - total / 2;
+        for (int i = 0; i < 4; i++) if (labels[i] != null) {
+            int w = font.width(labels[i]) + 10;
+            g.fill(px, y - 5, px + w, y + 7, 0xd20a1826);
+            g.fill(px, y - 5, px + 2, y + 7, colors[i]);
+            g.drawString(font, labels[i], px + 6, y - 2, 0xffeefcff);
+            px += w + 2;
+        }
+    }
     private static String tr(String key) { return Component.translatable("breach." + key).getString(); }
     static void draw(GuiGraphics g) {
         var mc = Minecraft.getInstance();
-        if (mc.player == null || mc.options.hideGui || mc.screen instanceof BuyScreen || mc.screen instanceof TacticalMapScreen) return;
+        if (mc.player == null || mc.options.hideGui || mc.screen instanceof BuyScreen || mc.screen instanceof TacticalMapScreen
+                || mc.screen instanceof SmokeMapScreen) return;
         if (phase() == Phase.DRAFT) return;
         int w = g.guiWidth(), h = g.guiHeight(), x = w/2, y = h/2;
         var f = mc.font;
@@ -80,6 +117,7 @@ final class BreachHud {
             g.pose().popPose();
         }
         BreachFeedback.vignette(g);
+        drawBlind(g, w, h);
         int sec = (state.getInt("time") + 19)/20;
         boolean attack = state.getBoolean("attack"), armed = phase() == Phase.ARMED;
         int color = armed || sec <= 10 ? RED : -1;
@@ -118,6 +156,7 @@ final class BreachHud {
             g.fill(x-73,40,x+73,59,DARK);
             g.drawCenteredString(f, tr(won ? "win" : "loss")+"  /  "+tr(state.getString("result")),x,46,won ? MINT : RED);
         }
+        if (phase() != Phase.END) drawControlChips(g, x, 48);
         drawMap(g,mapSize,false);
         int row = phase()==Phase.END ? 62 : 39;
         for (var e : feed) {
@@ -168,82 +207,105 @@ final class BreachHud {
         g.pose().popPose();
     }
 
+    private static void hudCard(GuiGraphics g, int x, int y, int w, int h, int accent) {
+        g.fillGradient(x + 1, y, x + w - 1, y + h, 0xdc122b3d, 0xf507131f);
+        g.fill(x, y + 1, x + w, y + h - 1, 0xf5091725);
+        g.fill(x + 1, y, x + w - 1, y + 2, accent);
+        g.fill(x + 1, y + h - 1, x + w - 1, y + h, 0x66547b95);
+    }
     private static void drawLoadout(GuiGraphics g, int w, int h, int gun) {
         var f = Minecraft.getInstance().font;
-        int hp=state.getInt("hp"), armor=state.getInt("armor"), id=state.getInt("agent");
+        int hp = state.getInt("hp"), armor = state.getInt("armor"), id = state.getInt("agent");
         var agent = AGENTS[id];
-        int tint = hp<30 ? RED : MINT;
-        // 三块以底边为基线，窄窗口等比缩小，保留中间的瞄准区。
-        float scale = Math.min(1.12f, w/414f);
-        int offset = Math.min(209, (int)(w/scale/2)-6);
+        int tint = hp < 30 ? RED : MINT;
+        float scale = Math.min(1.12f, w / 414f);
+        int offset = Math.min(209, (int)(w / scale / 2) - 6);
         g.pose().pushPose();
-        g.pose().translate(w/2f,h-6,0);
-        g.pose().scale(scale,scale,1);
-        int left = -offset, right=offset;
-        g.fillGradient(left,-39,left+108,0,0x92071320,0xf20a1926);
-        g.fill(left,-39,left+2,0,agent.color);
-        BreachIcons.agent(g,id,left+14,-22,18,agent.color);
-        label(g,""+hp,left+44,-24,1.75f,tint);
-        BreachIcons.icon(g,org.agmas.noellesroles.game.modes.breach.SkillStock.Skill.PLATE,left+74,-24,12,ICE);
-        label(g,""+armor,left+92,-24,1.12f,ICE);
-        g.fill(left+6,-14,left+102,-12,0xff35495a);
-        g.fill(left+6,-14,left+6+hp*96/100,-12,tint);
-        label(g,tr("agent."+id),left+25,-6,.84f,agent.color);
-        label(g,"$ "+state.getInt("cash"),left+81,-6,.86f,GOLD);
-        g.fillGradient(right-108,-39,right,0,0x92071320,0xf20a1926);
-        g.fill(right-2,-39,right,0,MINT);
-        for (int i=0;i<3;i++) {
-            int slot=i==2?-1:state.getInt(i==0?"primary":"secondary");
-            if (i!=2 && slot<0) continue;
-            int py=-48-14*(2-i);
-            boolean selected=state.getInt("slot")==i;
-            g.fill(right-85,py-6,right,py+6,selected?0xdf20504f:DARK);
-            g.drawString(f,""+(i+1),right-81,py-4,selected?MINT:MUTED);
-            String name=f.plainSubstrByWidth(weapon(slot),64);
-            g.drawString(f,name,right-5-f.width(name),py-4,selected?-1:MUTED);
+        g.pose().translate(w / 2f, h - 6, 0);
+        g.pose().scale(scale, scale, 1);
+        int left = -offset, right = offset;
+        // 左：角色、生命、护甲与金币。
+        hudCard(g, left, -44, 112, 44, agent.color);
+        g.fill(left + 1, -40, left + 3, -4, agent.color);
+        BreachIcons.agent(g, id, left + 15, -27, 20, agent.color);
+        label(g, "" + hp, left + 44, -26, 1.9f, tint);
+        BreachIcons.icon(g, org.agmas.noellesroles.game.modes.breach.SkillStock.Skill.FORTIFY, left + 75, -29, 13, ICE);
+        label(g, "" + armor, left + 95, -26, 1.16f, ICE);
+        g.fill(left + 8, -16, left + 106, -13, 0xff253c50);
+        int hpWidth = Math.max(2, Math.min(98, hp * 98 / 100));
+        g.fill(left + 8, -16, left + 8 + hpWidth, -13, tint);
+        if (armor > 0) g.fill(left + 8, -16, left + 8 + Math.min(98, armor * 2), -13, (ICE & 0x00ffffff) | 0x55000000);
+        label(g, tr("agent." + id), left + 29, -4, .86f, agent.color);
+        String cash = "$ " + state.getInt("cash");
+        g.drawString(f, cash, left + 102 - f.width(cash), -9, GOLD);
+
+        // 中：主/副技能卡，键帽、名称和充能格同位排版。
+        int[] charges = state.getIntArray("charges");
+        int silence = state.getInt("silenced"), refill = state.getInt("smokeRefill");
+        for (int i = 0; i < charges.length; i++) {
+            int sx = (i - 1) * 56;
+            var skill = agent.skills.get(i);
+            int c = silence > 0 ? RED : charges[i] == 0 ? MUTED : i == 0 ? agent.color : MINT;
+            hudCard(g, sx - 26, -44, 52, 44, charges[i] > 0 ? c : 0xff3a5064);
+            if (charges[i] > 0) g.fillGradient(sx - 25, -43, sx + 25, -4, 0x55ffffff & c, 0x00000000);
+            BreachIcons.icon(g, skill, sx - 13, -37, 17, c);
+            String keyText = key(i);
+            int kw = f.width(keyText) + 5;
+            g.fill(sx + 23 - kw, -40, sx + 23, -32, 0xff0a1725);
+            g.drawString(f, keyText, sx + 25 - kw, -39, c);
+            String text = Component.translatable(skill.key).getString();
+            label(g, text, sx, -17, Math.min(.86f, 45f / Math.max(1, f.width(text))), charges[i] > 0 ? -1 : MUTED);
+            for (int n = 0; n < skill.limit; n++) {
+                int from = sx - 22 + n * 44 / skill.limit;
+                int to = from + 44 / skill.limit - 2;
+                g.fill(from, -7, to, -5, n < charges[i] ? c : 0xff344b61);
+            }
+            if (i == 0 && refill > 0) {
+                int duration = org.agmas.noellesroles.game.modes.breach.SkillStock.REFILL_TICKS;
+                g.fill(sx - 24, -47, sx + 24, -45, 0xff294255);
+                g.fill(sx - 24, -47, sx - 24 + 48 * (duration - refill) / duration, -45, MINT);
+                label(g, "+1  " + ((refill + 19) / 20) + "s", sx, -53, .8f, MINT);
+            }
         }
-        if (gun>=0) {
-            int ammo=BreachRecoil.ammo(), reload=state.getInt("reload");
-            int col=ammo<=Math.max(1,GUNS[gun].capacity/5)?RED:-1;
-            label(g,""+ammo,right-82,-23,1.85f,col);
-            label(g,"/  "+state.getInt("reserve"),right-44,-22,1,MUTED);
-            label(g,"["+f.plainSubstrByWidth(key(6),12)+"]",right-15,-22,.83f,MINT);
-            g.fill(right-102,-11,right-6,-9,0xff35495a);
-            int bar=reload>0 ? 96-96*reload/GUNS[gun].reloadTicks() : 96*ammo/GUNS[gun].capacity;
-            g.fill(right-102,-11,right-102+bar,-9,reload>0?GOLD:col);
-            if (reload>0) label(g,tr("reload")+"  "+((reload+19)/20)+"s",right-54,-34,.8f,GOLD);
-        } else if (state.getInt("slot")==2) label(g,weapon(-1),right-54,-19,1,MINT);
+        String status = silence > 0 ? "silenced" : state.getInt("guard") > 0 ? "guard" : state.getInt("concealed") > 0 ? "concealed" : "field";
+        int seconds = (state.getInt(status) + 19) / 20;
+        if (seconds > 0) label(g, tr(silence > 0 ? "silence" : status) + "  " + seconds + "s", 25, -53, .9f, silence > 0 ? RED : MINT);
+
+        // 右：武器槽、当前弹量与换弹/拔枪进度。
+        hudCard(g, right - 112, -44, 112, 44, MINT);
+        g.fill(right - 3, -40, right - 1, -4, MINT);
+        for (int i = 0; i < 3; i++) {
+            int slot = i == 2 ? -1 : state.getInt(i == 0 ? "primary" : "secondary");
+            if (i != 2 && slot < 0) continue;
+            int py = -50 - 13 * (2 - i);
+            boolean selected = state.getInt("slot") == i;
+            g.fill(right - 88, py - 6, right - 3, py + 5, selected ? 0xee23495d : 0xb6112436);
+            if (selected) g.fill(right - 88, py - 6, right - 86, py + 5, MINT);
+            g.drawString(f, "" + (i + 1), right - 83, py - 4, selected ? MINT : MUTED);
+            String name = f.plainSubstrByWidth(weapon(slot), 64);
+            g.drawString(f, name, right - 7 - f.width(name), py - 4, selected ? -1 : MUTED);
+        }
+        if (gun >= 0) {
+            int ammo = BreachRecoil.ammo(), reload = state.getInt("reload");
+            int col = ammo <= Math.max(1, GUNS[gun].capacity / 5) ? RED : -1;
+            label(g, "" + ammo, right - 84, -26, 1.9f, col);
+            label(g, "/ " + state.getInt("reserve"), right - 47, -25, 1f, MUTED);
+            String rkey = key(6);
+            label(g, rkey, right - 14, -25, .8f, MINT);
+            g.fill(right - 104, -13, right - 8, -10, 0xff253c50);
+            int bar = reload > 0 ? 96 - 96 * reload / GUNS[gun].reloadTicks() : 96 * ammo / GUNS[gun].capacity;
+            g.fill(right - 104, -13, right - 104 + Math.max(0, bar), -10, reload > 0 ? GOLD : col);
+            if (reload > 0) label(g, tr("reload") + "  " + ((reload + 19) / 20) + "s", right - 55, -36, .8f, GOLD);
+        } else if (state.getInt("slot") == 2) {
+            label(g, weapon(-1), right - 55, -23, 1, MINT);
+        }
         int draw = state.getInt("draw");
-        if (draw>0 && (gun>=0 || state.getInt("slot")==2)) {
+        if (draw > 0 && (gun >= 0 || state.getInt("slot") == 2)) {
             int duration = org.agmas.noellesroles.game.modes.breach.EquipDelay.TICKS;
-            g.fill(right-102,-6,right-6,-3,0xff35495a);
-            g.fill(right-102,-6,right-6-96*draw/duration,-3,GOLD);
-            label(g,"0."+((draw+1)/2)+"s",right-54,-34,.8f,GOLD);
+            g.fill(right - 104, -8, right - 8, -4, 0xff253c50);
+            g.fill(right - 104, -8, right - 8 - 96 * draw / duration, -4, GOLD);
+            label(g, "0." + ((draw + 1) / 2) + "s", right - 55, -36, .8f, GOLD);
         }
-        int[] charges=state.getIntArray("charges");
-        int silence=state.getInt("silenced"), refill=state.getInt("smokeRefill");
-        for (int i=0;i<charges.length;i++) {
-            int sx=(i-1)*53;
-            var skill=agent.skills.get(i);
-            int c=silence>0?RED:charges[i]==0?MUTED:i==0?agent.color:MINT;
-            g.fillGradient(sx-25,-39,sx+25,0,charges[i]>0?0xb11a3946:0x98111d2c,DARK);
-            BreachIcons.icon(g,skill,sx-8,-26,16,c);
-            label(g,f.plainSubstrByWidth(key(i),18),sx+11,-26,1,c);
-            String text=Component.translatable(skill.key).getString();
-            label(g,text,sx,-11,Math.min(.9f,46f/Math.max(1,f.width(text))),charges[i]>0?-1:MUTED);
-            for (int n=0;n<skill.limit;n++) {
-                int from=sx-22+n*45/skill.limit;
-                g.fill(from,-3,from+45/skill.limit-1,-1,n<charges[i]?c:0xff3c5060);
-            }
-            if (i==0 && refill>0) {
-                int duration=org.agmas.noellesroles.game.modes.breach.SkillStock.REFILL_TICKS;
-                g.fill(sx-22,-41,sx-22+44*(duration-refill)/duration,-39,MINT);
-                label(g,"+1  "+((refill+19)/20)+"s",sx,-47,.8f,MINT);
-            }
-        }
-        String status=silence>0?"silenced":state.getInt("guard")>0?"guard":state.getInt("concealed")>0?"concealed":"field";
-        int seconds=(state.getInt(status)+19)/20;
-        if (seconds>0) label(g,tr(silence>0?"silence":status)+"  "+seconds+"s",25,-47,.9f,silence>0?RED:MINT);
         g.pose().popPose();
     }
 

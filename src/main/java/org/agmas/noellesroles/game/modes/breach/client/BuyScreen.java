@@ -138,22 +138,26 @@ final class BuyScreen extends Screen {
         g.pose().translate(width / 2f, height / 2f, 0);
         g.pose().scale(scale(), scale(), 1);
         g.pose().translate(-W / 2f, -H / 2f, 0);
-        g.fillGradient(0, 0, W, H, 0xff152c40, 0xff08141f);
+        g.fillGradient(0, 0, W, H, 0xff0f2437, 0xff050e18);
         g.fill(0, 0, W, 2, MINT);
-        g.fill(8, 27, W - 8, 28, 0xff365167);
-        text(g, title.getString(), 10, 11, 165, MINT, false);
+        g.fillGradient(0, 2, W, 29, 0xe6133047, 0x00050e18);
+        g.fill(8, 29, W - 8, 30, 0x66587f97);
+        text(g, title.getString(), 14, 10, 165, MINT, false);
         int seconds = (state.getInt("time") + 19) / 20;
-        text(g, "R" + state.getInt("round") + "   /   " + seconds + "s", 180, 11, 180, seconds <= 5 ? RED : WHITE, true);
-        g.fill(W - 106, 7, W - 8, 23, 0xff393a37);
-        text(g, "$ " + state.getInt("cash"), W - 104, 11, 94, GOLD, true);
+        g.fill(W / 2 - 114, 7, W / 2 + 66, 23, 0xaa10273a);
+        text(g, "R" + state.getInt("round") + "   /   " + seconds + "s", W / 2 - 112, 10, 176, seconds <= 5 ? RED : WHITE, true);
+        g.fillGradient(W - 112, 6, W - 8, 24, 0xcc3b3a2e, 0xaa1f2b30);
+        g.fill(W - 112, 6, W - 110, 24, GOLD);
+        text(g, "$ " + state.getInt("cash"), W - 102, 10, 86, GOLD, true);
         for (var h : headings) header(g, tr("type." + h.kind.ordinal()), h.x, h.y, 128);
         header(g, tr("shop.armor", state.getInt("armor")), 8, 220, 200);
         header(g, tr("shop.skills"), 212, 220, 320);
         for (var c : cards) tile(g, c, c == hover, offer(c.id));
-        g.fill(8, 276, W - 8, 304, 0xff102637);
-        text(g, hover == null ? tr("stock") : details(hover.id), 12, 280, W - 24, WHITE, true);
-        text(g, hover == null ? tr("shop.rules") : offer(hover.id).prompt(), 12, 292, W - 24, MINT, true);
-        text(g, tr("exchange"), 8, 309, W - 16, DIM, true);
+        g.fillGradient(8, 276, W - 8, 303, 0xff142d41, 0xff0a1826);
+        g.fill(8, 276, W - 8, 278, 0x6665ffdc);
+        text(g, hover == null ? tr("stock") : details(hover.id), 14, 281, W - 26, WHITE, true);
+        text(g, hover == null ? tr("shop.rules") : offer(hover.id).prompt(), 14, 293, W - 26, MINT, true);
+        text(g, tr("exchange"), 10, 309, W - 20, DIM, true);
         g.pose().popPose();
     }
 
@@ -166,8 +170,9 @@ final class BuyScreen extends Screen {
     }
 
     private void header(GuiGraphics g, String name, int x, int y, int w) {
-        g.fill(x, y + 1, x + 2, y + 10, MINT);
-        text(g, name, x + 6, y + 2, w - 10, MINT, false);
+        g.fillGradient(x, y + 1, x + w, y + 11, 0x333c6c84, 0x00000000);
+        g.fill(x, y + 1, x + 2, y + 11, MINT);
+        text(g, name, x + 6, y + 3, w - 10, MINT, false);
     }
 
     private void tile(GuiGraphics g, Card c, boolean hover, Offer offer) {
@@ -175,8 +180,10 @@ final class BuyScreen extends Screen {
         boolean refundable = offer.refundable > 0;
         int tint = refundable ? MINT : offer.shortfall() ? RED : offer.available() ? GOLD : DIM;
         int ink = offer.shortfall() ? DIM : WHITE;
-        g.fill(x, y, x + w, y + h, hover ? 0xff325669 : refundable ? 0xff16484c : offer.shortfall() ? 0xff192d3e : 0xff203b50);
-        if (refundable) g.fill(x, y, x + 2, y + h, MINT);
+        g.fillGradient(x, y, x + w, y + h, hover ? 0xff25485e : refundable ? 0xff16444b : 0xff172e42,
+                hover ? 0xff142b3d : 0xff0d1d2c);
+        g.fill(x + 1, y, x + w - 1, y + 1, hover ? GOLD : refundable ? MINT : 0x665b8197);
+        if (refundable) g.fill(x + 1, y + 1, x + 3, y + h - 1, MINT);
         if (hover) g.renderOutline(x, y, w, h, GOLD);
         if (c.id < ARMOR) {
             var gun = GUNS[c.id];
@@ -189,9 +196,10 @@ final class BuyScreen extends Screen {
             text(g, icons[c.id].getHoverName().getString(), x + 29, mid - 10, w - 33, ink, false);
             text(g, tr("shop.mag", gun.capacity, gun.rate), x + 29, mid + 2, 43, DIM, false);
             text(g, offer.label(), x + 74, mid + 2, w - 77, tint, true);
+            if (offer.locked() != null) g.fill(x, y, x + 3, y + 3, tint);
         } else if (c.id < SKILL) {
             int points = 25 * (c.id - ARMOR + 1);
-            BreachIcons.icon(g, Skill.PLATE, x + 15, y + 18, 20, tint);
+            BreachIcons.icon(g, Skill.FORTIFY, x + 15, y + 18, 20, tint);
             text(g, tr("shop.plate", points), x + 29, y + 8, w - 33, ink, false);
             text(g, offer.label(), x + 29, y + 21, w - 33, tint, false);
         } else {
@@ -203,7 +211,7 @@ final class BuyScreen extends Screen {
             text(g, count + "/" + skill.limit, x + w - 27, y + 17, 23, WHITE, true);
             int step = (w - 8) / skill.limit;
             for (int n = 0; n < skill.limit; n++) {
-                int color = n >= count ? 0xff476076 : n >= count - offer.refundable ? MINT : 0xffa2bdde;
+                int color = n >= count ? 0xff354d62 : n >= count - offer.refundable ? MINT : 0xffa2bdde;
                 g.fill(x + 5 + n * step, y + 30, x + 3 + (n + 1) * step, y + 33, color);
             }
         }

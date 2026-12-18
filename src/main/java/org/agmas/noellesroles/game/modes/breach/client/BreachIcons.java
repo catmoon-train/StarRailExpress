@@ -29,7 +29,6 @@ final class BreachIcons {
             case HEAL -> { g.fill(-2,-7,2,7,color); g.fill(-7,-2,7,2,color); }
             case SPRINT -> { line(g,4,-7,-4,1,color); g.fill(-5,-1,5,1,color); line(g,4,-1,-4,7,color); }
             case DOME -> { arch(g,color); g.fill(-7,3,7,5,color); g.fill(-2,-1,2,1,color); }
-            case PLATE -> { shield(g,color); g.fill(-1,-3,1,4,color); }
             case SILENCE -> { g.renderOutline(-6,-6,12,12,color); line(g,-6,6,6,-6,color); g.fill(-2,-2,2,2,color); }
             case TRAP -> { diamond(g,7,color); g.fill(-1,-7,1,7,color); g.fill(-7,-1,7,1,color); }
             case CURTAIN -> { for (int i=-1;i<=1;i++) line(g,i*5-1,5,i*5+1,-5,color); }
@@ -42,18 +41,19 @@ final class BreachIcons {
             case SEED -> { diamond(g,5,color); g.fill(-1,1,1,8,color); line(g,0,5,6,0,color); }
             case CLEANSE -> { g.fill(-1,-6,1,2,color); g.fill(-4,-3,4,-1,color); line(g,-6,2,0,7,color); line(g,0,7,6,2,color); }
             case SLIDE -> { chevron(g,1,color); g.fill(-7,5,6,7,color); }
+            case PLATE -> { shield(g,color); g.fill(-3,-2,3,0,color); g.fill(-1,-4,1,2,color); }
             case ARC -> { line(g,-7,4,-2,-4,color); line(g,-2,-4,2,4,color); line(g,2,4,7,-4,color); }
             case FADE -> { for (int i=-1;i<=1;i++) g.fill(-6+i*2,i*4-1,6-i*2,i*4+1,color); }
             case ECLIPSE -> { diamond(g,6,color); line(g,-6,6,6,-6,color); }
-            case FORTIFY -> { shield(g,color); g.fill(-4,-3,4,0,color); }
+            case FORTIFY -> { shield(g,color); line(g,-4,-2,4,-2,color); line(g,0,-4,0,4,color); }
             case REPEL, PULL -> {
                 int offset = skill == Skill.PULL ? -5 : 3;
                 chevron(g,offset,color); pose.mulPose(Axis.ZP.rotationDegrees(180)); chevron(g,offset,color);
             }
             case PING -> { arch(g,color); g.fill(-1,-2,1,4,color); g.fill(-1,5,1,7,color); }
             case RESET -> { line(g,-5,-5,5,5,color); line(g,-5,5,5,-5,color); }
-            case SNARE -> { g.renderOutline(-6,-6,12,12,color); diamond(g,4,color); }
-            case THREAD -> { shield(g,color); g.fill(-4,-1,4,1,color); }
+            case SNARE -> { diamond(g,4,color); line(g,-7,-4,-4,-4,color); line(g,4,-4,7,-4,color); line(g,-7,4,-4,4,color); line(g,4,4,7,4,color); }
+            case THREAD -> { for (int i=-1;i<=1;i++) line(g,i*4,-6,i*4,6,color); g.fill(-6,-7,6,-5,color); g.fill(-6,5,6,7,color); }
             case ORBIT -> { diamond(g,5,color); line(g,-7,3,7,-3,color); }
         }
         pose.popPose();

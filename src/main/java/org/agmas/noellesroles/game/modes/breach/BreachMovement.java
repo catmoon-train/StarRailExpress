@@ -10,7 +10,8 @@ public final class BreachMovement {
     public final BreachFootwork footwork = new BreachFootwork();
     private Vec3 step = Vec3.ZERO, drift = Vec3.ZERO;
     private boolean walking;
-    private double aimSpeed = 1;
+    private double aimSpeed = 1, controlFactor = 1;
+    private boolean stunned;
     private int tagged;
     private double slow;
     private int air, landing;
@@ -20,11 +21,12 @@ public final class BreachMovement {
     }
 
     public static BreachMovement of(Player player) { return ((Access)player).breach$motion(); }
-
     public void reset() {
         step = drift = Vec3.ZERO;
         walking = false;
         aimSpeed = 1;
+        controlFactor = 1;
+        stunned = false;
         tagged = air = landing = 0;
         footwork.reset();
     }
@@ -32,6 +34,11 @@ public final class BreachMovement {
     public void stance(boolean walk, double aim) {
         walking = walk;
         aimSpeed = aim;
+    }
+    /** 服务端与本地状态包共同下发，限制来自独立控制状态而不是药水。 */
+    public void controls(double factor, boolean stunned) {
+        controlFactor = Math.clamp(factor, .25, 1);
+        this.stunned = stunned;
     }
 
     /** 续命中只刷新，不把减速连乘。与技能减速分开，不添加或清除药水。 */
@@ -63,9 +70,9 @@ public final class BreachMovement {
 
     public Vec3 ground(Vec3 previous, Vec3 input, float yaw, double fullSpeed, boolean crouching) {
         double pace = Math.min(aimSpeed, crouching ? .42 : walking ? WALK : 1);
-        double limit = fullSpeed * pace * footwork.movement() * (1 - slowdown());
-        Vec3 flat = previous.multiply(1, 0, 1);
-        Vec3 wish = input.multiply(1, 0, 1).normalize().yRot((float)-Math.toRadians(yaw)).scale(limit);
+        double limit = fullSpeed * pace * footwork.movement() * (1 - slowdown()) * controlFactor;
+        Vec3 flat = stunned ? Vec3.ZERO : previous.multiply(1, 0, 1);
+        Vec3 wish = stunned ? Vec3.ZERO : input.multiply(1, 0, 1).normalize().yRot((float)-Math.toRadians(yaw)).scale(limit);
         // 反向的第一帧经过精度死区，而不是直接把速度翻转。
         double rate = wish.horizontalDistanceSqr() < 1e-8 ? .76 : flat.dot(wish) < -1e-6 ? .86 : .45;
         double change = Math.max(.04, fullSpeed * rate);
@@ -76,6 +83,10 @@ public final class BreachMovement {
     /** 上一帧实际位移用于下一帧加速，摩擦后的余速仅用于识别外加冲量。 */
     public Vec3 steer(Player player, Vec3 input) {
         Vec3 velocity = player.getDeltaMovement();
+        if (stunned) {
+            player.setDeltaMovement(0, velocity.y, 0);
+            return Vec3.ZERO;
+        }
         if (!player.onGround()) {
             Vec3 airInput = footwork.scaleInput(input);
             double scale = .5 / Math.max(1, airInput.horizontalDistance());

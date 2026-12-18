@@ -14,7 +14,7 @@ final class Combat {
         }
     }
     static void fire(ServerPlayer player, Operator shooter, BreachFire.Shot shot, Map<UUID, Operator> roster,
-                     java.util.function.BiConsumer<Vec3, Vec3[]> trails,
+                     BreachDevices devices, java.util.function.BiConsumer<Vec3, Vec3[]> trails,
                      ObjIntConsumer<HitRig.Hit> apply) {
         var level = player.serverLevel();
         var gun = shooter.held;
@@ -52,6 +52,11 @@ final class Combat {
             var block = level.clip(new ClipContext(origin, origin.add(dir.scale(128)), ClipContext.Block.COLLIDER,
                     ClipContext.Fluid.NONE, player));
             HitRig.Hit first = null;
+            double wall = devices.hitBarrier(origin, dir, 128, shooter.team);
+            if (wall < origin.distanceTo(block.getLocation())) {
+                endpoints[i] = origin.add(dir.scale(wall));
+                continue;
+            }
             for (HitRig rig : rigs) first = rig.nearer(origin, block.getLocation(), first);
             endpoints[i] = first == null ? block.getLocation() : first.point();
             if (first == null) {

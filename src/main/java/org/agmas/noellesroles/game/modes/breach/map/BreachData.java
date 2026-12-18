@@ -18,6 +18,8 @@ import java.util.Set;
 final class BreachData extends SavedData {
     List<MapZone> active = List.of();
     List<MapZone> draft;
+    // 经编辑命令发布的地图即使复用了内置分区，也不参与自动安装或升级。
+    boolean custom;
     final Set<BlockPos> placed = new HashSet<>();
 
     static BreachData get(ServerLevel level) {
@@ -25,9 +27,20 @@ final class BreachData extends SavedData {
                 "sre_breach_map");
     }
 
+    boolean canInstall() {
+        return !custom && draft == null && placed.isEmpty();
+    }
+
+    void install(List<MapZone> zones) {
+        if (!canInstall()) throw new IllegalArgumentException("已有自定义地图、草稿或光幕记录");
+        active = List.copyOf(zones);
+        setDirty();
+    }
+
     void publish(List<MapZone> zones) {
         if (!placed.isEmpty()) throw new IllegalArgumentException("请先执行 /breachmap open 撤回旧光幕");
         active = List.copyOf(zones);
+        custom = true;
         draft = null;
         setDirty();
     }
@@ -36,14 +49,17 @@ final class BreachData extends SavedData {
         ListTag list = new ListTag();
         for (MapZone z : active) list.add(new IntArrayTag(z.encode()));
         tag.put("Zones", list);
+        tag.putBoolean("Custom", custom);
         tag.putLongArray("Placed", placed.stream().mapToLong(BlockPos::asLong).toArray());
         return tag;
     }
 
     private static BreachData read(CompoundTag tag, HolderLookup.Provider registries) {
         BreachData result = new BreachData();
+        // 损坏或无法识别的存档不能当成从未配置过的空场地。
+        result.custom = true;
         ListTag list = tag.getList("Zones", Tag.TAG_INT_ARRAY);
-        if (list.size() > MapZone.LIMIT) return result;
+        if (list.isEmpty() || list.size() > MapZone.LIMIT) return result;
         List<MapZone> zones = new ArrayList<>();
         for (Tag entry : list) {
             int[] a = ((IntArrayTag) entry).getAsIntArray();
@@ -57,6 +73,7 @@ final class BreachData extends SavedData {
                 BlockPos pos = BlockPos.of(packed);
                 if (zones.stream().anyMatch(z -> z.type() == MapZone.CURTAIN && z.covers(pos))) result.placed.add(pos);
             }
+            result.custom = tag.getBoolean("Custom") || result.placed.size() != placed.length;
         }
         return result;
     }

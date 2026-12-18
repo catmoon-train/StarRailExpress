@@ -16,6 +16,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.game.modes.biohazard.client.BioGunClientAnimState;
 import org.agmas.noellesroles.game.modes.biohazard.client.BioGunAudioClient;
 import org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem;
@@ -57,6 +58,7 @@ public final class BreachClient {
     public static boolean active() { return state != null; }
     public static boolean canAim() {
         return active() && !using && !SmokeAim.active() && !watching() && state.getInt("hp") > 0 && state.getInt("reload") == 0
+                && state.getInt("blind") <= 0 && state.getInt("stun") <= 0
                 && (phase() == Phase.BUY || phase() == Phase.LIVE || phase() == Phase.ARMED);
     }
     public static boolean drawing(net.minecraft.client.player.LocalPlayer player) {
@@ -99,7 +101,7 @@ public final class BreachClient {
         ClientPlayNetworking.registerGlobalReceiver(Update.ID, (update, ctx) -> receive(ctx.client(), update));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear(client));
         ClientTickEvents.END_CLIENT_TICK.register(BreachClient::tick);
-        HudRenderCallback.EVENT.register((g, delta) -> { if (active()) BreachHud.draw(g); });
+        HudRenderCallback.EVENT.register((g, delta) -> { if (active()) { BreachHud.draw(g); BreachCast.render(g); BreachSound.draw(g); } });
         AgentRenderer.register();
         WorldRenderEvents.AFTER_ENTITIES.register(CoreRenderer::render);
         WorldRenderEvents.AFTER_ENTITIES.register(BreachAfterimage::render);
@@ -121,7 +123,8 @@ public final class BreachClient {
 
     private static void clear(Minecraft mc) {
         SmokeAim.exit();
-        if (mc.screen instanceof BuyScreen || mc.screen instanceof DraftScreen || mc.screen instanceof TacticalMapScreen) mc.setScreen(null);
+        if (mc.screen instanceof BuyScreen || mc.screen instanceof DraftScreen || mc.screen instanceof TacticalMapScreen
+                || mc.screen instanceof SmokeMapScreen) mc.setScreen(null);
         if (active()) {
             releaseWatch(mc);
             BioGunClientAnimState.clear();
@@ -131,6 +134,7 @@ public final class BreachClient {
             KeyMapping.resetMapping();
         }
         BladeRenderer.clear();
+        BreachCast.clear();
         BreachRecoil.clear();
         if (mc.player != null) BreachMovement.of(mc.player).reset();
         CoreRenderer.observer = null;
@@ -143,6 +147,8 @@ public final class BreachClient {
         nextDry = 0;
         BreachHud.reset();
         TeamPings.clear();
+        BreachSound.clear();
+        BreachCast.clear();
         GunTracerRenderer.clearBreach();
     }
     private static SoundEvent sound(String name) {
@@ -161,7 +167,31 @@ public final class BreachClient {
                 BreachRecoil.lower();
                 SmokeAim.enter(mc, data.getInt("token"));
             }
-            case "smoke_stop" -> SmokeAim.exit();
+            case "smoke_map" -> {
+                pressedSlot = -1;
+                BreachRecoil.lower();
+                using = aiming = false;
+                if (mc.screen != null) mc.setScreen(null);
+                mc.setScreen(new SmokeMapScreen(data.getInt("token"), data.getBoolean("curtain"),
+                        mc.player != null ? mc.player.getYRot() : 0));
+            }
+            case "smoke_stop" -> {
+                SmokeAim.exit();
+                if (mc.screen instanceof SmokeMapScreen) mc.setScreen(null);
+            }
+            case "step" -> BreachSound.step(mc, data);
+            case "cast" -> {
+                int skill = data.getInt("skill");
+                var at = new Vec3(data.getDouble("x"), data.getDouble("y"), data.getDouble("z"));
+                BreachCast.start(data.getUUID("actor"), skill, data.getInt("ticks"));
+                BreachSound.play(mc, "skill", at, 1f + (skill % 5) * .055f);
+            }
+            case "device" -> {
+                String kind = data.getString("kind");
+                var at = new Vec3(data.getDouble("x"), data.getDouble("y"), data.getDouble("z"));
+                BreachHud.alert("device." + kind, kind.equals("sensor") ? 0xffffce72 : 0xffff8fba);
+                BreachSound.play(mc, "skill", at, kind.equals("sensor") ? 1.35f : kind.equals("tether") ? .9f : 1f);
+            }
             case "observer_core" -> CoreRenderer.observer = data;
             case "ping" -> TeamPings.receive(data);
             case "map" -> {
@@ -185,6 +215,10 @@ public final class BreachClient {
                 BreachRecoil.sync(data);
                 if (!data.hasUUID("watch") || !Phase.values()[data.getInt("phase")].allowsFollow()) releaseWatch(mc);
                 state = data;
+                if (mc.player != null && !data.contains("watch"))
+                    BreachMovement.of(mc.player).controls(data.getFloat("slow"), data.getInt("stun") > 0);
+                if (mc.screen instanceof SmokeMapScreen && (data.getInt("hp") <= 0 || phase() == Phase.END
+                        || phase() == Phase.DRAFT)) mc.setScreen(null);
                 if (data.contains("smoke")) SmokeRenderer.update(mc, data.getIntArray("smoke"));
                 if (phase() == Phase.END || data.getInt("hp") <= 0 || watching()) BioGunClientAnimState.resetAds();
                 CoreRenderer.observer = null;
@@ -207,9 +241,11 @@ public final class BreachClient {
                 if (mc.player == null || mc.level == null) return;
                 var actor = data.getUUID("actor");
                 if (event.endsWith("swipe")) BladeRenderer.swing(actor, event.equals("heavy_swipe"));
-                if (actor.equals(mc.player.getUUID())) cue(mc, event);
-                else mc.level.playLocalSound(data.getDouble("x"), data.getDouble("y"), data.getDouble("z"),
-                        sound(event), SoundSource.PLAYERS, event.endsWith("work") ? 2.5f : .85f, 1, false);
+                var origin = data.contains("x") ? new Vec3(data.getDouble("x"), data.getDouble("y"), data.getDouble("z"))
+                        : new Vec3(mc.player.getX(), mc.player.getEyeY(), mc.player.getZ());
+                var player = mc.level.getPlayerByUUID(actor);
+                if (player != null) origin = new Vec3(player.getX(), player.getEyeY(), player.getZ());
+                BreachSound.play(mc, event, origin);
             }
             case "shot", "reload" -> {
                 if (mc.player == null || mc.level == null) return;
@@ -238,8 +274,9 @@ public final class BreachClient {
                     cue(mc, name);
                 } else {
                     var entity = mc.level.getPlayerByUUID(id);
-                    if (entity != null) mc.level.playLocalSound(entity.getX(), entity.getEyeY(), entity.getZ(),
-                            sound(name), SoundSource.PLAYERS, firing ? 1.8f : .6f, 1, false);
+                    var origin = entity != null ? new Vec3(entity.getX(), entity.getEyeY(), entity.getZ())
+                            : new Vec3(mc.player.getX(), mc.player.getY(), mc.player.getZ());
+                    BreachSound.play(mc, name, origin);
                 }
             }
             case "hit" -> {
@@ -275,9 +312,8 @@ public final class BreachClient {
             case "live", "win", "loss" -> cue(mc, event);
             case "pulse", "plant", "defuse", "burst" -> {
                 if (mc.level == null) return;
-                var audio = event.equals("burst") ? net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value() : sound(event);
-                mc.level.playLocalSound(data.getDouble("x"),data.getDouble("y"),data.getDouble("z"),
-                        audio, SoundSource.PLAYERS, 2.5f, event.equals("burst") ? .68f : 1f, false);
+                BreachSound.play(mc, event, new Vec3(data.getDouble("x"), data.getDouble("y"), data.getDouble("z")),
+                        event.equals("burst") ? .68f : 1f);
             }
         }
     }
@@ -340,6 +376,7 @@ public final class BreachClient {
         if (!active() || mc.player == null) return;
         BreachHud.tick();
         TeamPings.tick();
+        if (mc.screen instanceof SmokeMapScreen) return;
         // 远处队友可能晚于相机包进入追踪范围，等实体加载后再绑定。
         if (watching() && mc.player.isSpectator() && mc.level != null) {
             var target = mc.level.getPlayerByUUID(state.getUUID("watch"));

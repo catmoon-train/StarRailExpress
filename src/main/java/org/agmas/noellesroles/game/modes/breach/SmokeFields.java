@@ -79,6 +79,39 @@ public final class SmokeFields {
         return true;
     }
 
+    /** 地图点选：在选定坐标处寻找最高可站立平台，不受施法者视距限制。 */
+    boolean placeMapped(Player player, Vec3 requested, float yaw, boolean curtain, int maxY, int minY) {
+        if (!Double.isFinite(requested.x) || !Double.isFinite(requested.z) || !Float.isFinite(yaw)) return false;
+        int x = (int)Math.floor(requested.x), z = (int)Math.floor(requested.z);
+        int ceiling = Math.min(maxY, minY + 24);
+        for (int y = ceiling; y > minY; y--) {
+            BlockPos floorPos = new BlockPos(x, y, z), headPos = floorPos.above(), abovePos = headPos.above();
+            if (!player.level().hasChunkAt(floorPos)) return false;
+            if (player.level().getBlockState(floorPos).getCollisionShape(player.level(), floorPos).isEmpty()
+                    || !player.level().getBlockState(headPos).getCollisionShape(player.level(), headPos).isEmpty()
+                    || !player.level().getBlockState(abovePos).getCollisionShape(player.level(), abovePos).isEmpty()) continue;
+            Vec3 center = new Vec3(x + .5, y + 2.0, z + .5);
+            Shape shape = mappedShape(player, center, yaw, curtain);
+            if (shape == null) continue;
+            clouds.add(new Cloud(shape, curtain ? CURTAIN_TICKS : DOME_TICKS));
+            return true;
+        }
+        return false;
+    }
+
+    private static Shape mappedShape(Player p, Vec3 center, float yaw, boolean curtain) {
+        BlockPos pos = BlockPos.containing(center);
+        if (!p.level().hasChunkAt(pos) || !p.level().getBlockState(pos).getCollisionShape(p.level(), pos).isEmpty()) return null;
+        if (!curtain) return new Shape(center, center, DOME_RADIUS);
+        double angle = Math.toRadians(yaw);
+        Vec3 right = new Vec3(Math.cos(angle), 0, Math.sin(angle)).scale(7);
+        if (!p.level().hasChunkAt(BlockPos.containing(center.subtract(right)))
+                || !p.level().hasChunkAt(BlockPos.containing(center.add(right)))) return null;
+        Vec3 a = clip(p, center, center.subtract(right));
+        Vec3 b = clip(p, center, center.add(right));
+        return a.distanceToSqr(b) < 4 ? null : new Shape(a, b, CURTAIN_RADIUS);
+    }
+
     void tick() { clouds.removeIf(Cloud::advance); }
     void clear() { clouds.clear(); }
 

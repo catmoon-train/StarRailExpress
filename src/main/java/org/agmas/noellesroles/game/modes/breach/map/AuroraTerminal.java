@@ -14,21 +14,23 @@ import java.util.List;
 
 import static org.agmas.noellesroles.game.modes.breach.map.MapZone.*;
 
-/** 命令生成和自动开局使用同一个蓝图，源文件为 tools/breach/generate_terminal.py。 */
+/** 保留旧入口名。命令和自动开局均读取 tools/breach/generate_terminal.py 生成的浮港悬城。 */
 final class AuroraTerminal {
+    static final int WIDTH = 105, HEIGHT = 24, DEPTH = 113;
     static final int ENTRY_Z = 50;
-    static final String SIZE = "105×113";
+    static final String SIZE = WIDTH + "×" + DEPTH;
     static final BlockPos DEFAULT = new BlockPos(99948, 100, 99944);
     private static MapPackageCodec.MapPackage cached;
 
     static MapPackageCodec.MapPackage read() throws IOException {
         if (cached != null) return cached;
-        try (var input = AuroraTerminal.class.getResourceAsStream("/breach/aurora_terminal.sremap")) {
-            if (input == null) throw new IOException("缺少极光转运站地图包");
+        try (var input = AuroraTerminal.class.getResourceAsStream("/breach/skyharbor.sremap")) {
+            if (input == null) throw new IOException("缺少浮港悬城地图包");
             var pkg = MapPackageCodec.decode(input.readAllBytes());
             var m = pkg.manifest();
             var payload = pkg.blocks();
-            if (payload == null || payload.sizeX != 105 || payload.sizeY != 14 || payload.sizeZ != 113
+            if (!"skyharbor".equals(m.id) || m.breachZones == null || m.breachZones.isEmpty()
+                    || payload == null || payload.sizeX != WIDTH || payload.sizeY != HEIGHT || payload.sizeZ != DEPTH
                     || !DEFAULT.equals(new BlockPos(m.defaultOrigin.x, m.defaultOrigin.y, m.defaultOrigin.z)))
                 throw new IOException("地图包尺寸或坐标错误");
             return cached = pkg;
@@ -45,33 +47,38 @@ final class AuroraTerminal {
         var blocks = new BlockState[(int) payload.volume()];
         Arrays.fill(blocks, Blocks.AIR.defaultBlockState());
         var palette = payload.resolvePalette();
+        for (int i = 1; i < palette.length; i++) {
+            if (palette[i].isAir()) throw new IOException("浮港悬城方块无法解析：" + payload.palette.get(i));
+        }
         for (var section : payload.sections) {
             for (int i = 0; i < 4096; i++) {
                 int x = section.sx*16+(i&15), y = section.sy*16+(i>>8), z = section.sz*16+((i>>4)&15);
-                if (x >= 105 || y >= 14 || z >= 113) continue;
-                blocks[(y*113+z)*105+x] = palette[section.paletteIndexAt(x&15, y&15, z&15)];
+                if (x >= WIDTH || y >= HEIGHT || z >= DEPTH) continue;
+                blocks[(y*DEPTH+z)*WIDTH+x] = palette[section.paletteIndexAt(x&15, y&15, z&15)];
             }
         }
         return blocks;
     }
 
     static BlockPos position(BlockPos origin, int i) {
-        return origin.offset(i%105, i/(105*113), i/105%113);
+        return origin.offset(i%WIDTH, i/(WIDTH*DEPTH), i/WIDTH%DEPTH);
     }
 
     static void generate(ServerLevel level, BlockPos center, BreachData data) {
         if (!legal(level, center)) throw new IllegalArgumentException("地板中心超出世界");
-        BlockPos origin = center.offset(-52, 0, -56);
+        BlockPos origin = center.offset(-WIDTH/2, 0, -DEPTH/2);
         List<MapZone> layout;
         BlockState[] plan;
         try {
             layout = zones(origin);
             plan = blocks();
+            if (data.custom || !data.active.isEmpty() && !data.active.equals(zones(data.active.getFirst().min())))
+                throw new IllegalArgumentException("已有自定义或旧版场地，不能覆盖其发布配置");
         } catch (IOException e) {
             throw new IllegalArgumentException("地图包读取失败", e);
         }
         validate(level, layout);
-        preflight(level, origin.offset(-1, -2, -1), origin.offset(105, 14, 113));
+        preflight(level, origin.offset(-1, -2, -1), origin.offset(WIDTH, HEIGHT, DEPTH));
         int cursor = 0;
         try {
             for (; cursor < plan.length; cursor++) {
@@ -81,7 +88,7 @@ final class AuroraTerminal {
                     throw new IllegalArgumentException("写入失败，已中止：" + pos.toShortString());
             }
             new BreachMap(level, layout);
-            data.publish(layout);
+            data.install(layout);
         } catch (RuntimeException failure) {
             for (int i = 0; i < cursor; i++) {
                 if (plan[i].isAir()) continue;

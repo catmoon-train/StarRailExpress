@@ -55,7 +55,7 @@ final class BreachCommands {
                     if (data.draft != null) throw new IllegalArgumentException("请先保存或丢弃草稿");
                     if (!data.placed.isEmpty()) throw new IllegalArgumentException("请先执行 /breachmap open");
                     AuroraTerminal.generate(level, p, data);
-                    return message(src, "极光转运站（" + AuroraTerminal.SIZE + "）已生成并发布，旧建筑保留。\n攻方入口 /tp @s "
+                    return message(src, "浮港悬城（" + AuroraTerminal.SIZE + "）已生成并发布，旧建筑保留。\n攻方入口 /tp @s "
                             + p.offset(0, 1, AuroraTerminal.ENTRY_Z).toShortString().replace(",", ""));
                 }
                 case "new" -> {

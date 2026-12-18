@@ -18,9 +18,9 @@ public final class SkillStock {
         SEED(200, 2), CLEANSE(250, 1),
         SLIDE(200, 2), ARC(250, 1),
         FADE(150, 1), ECLIPSE(250, 1),
-        FORTIFY(250, 1), REPEL(150, 2),
+        FORTIFY(200, 1), REPEL(150, 2),
         PING(150, 2), RESET(300, 1),
-        SNARE(200, 1), THREAD(200, 1),
+        SNARE(150, 2), THREAD(250, 1),
         PULL(200, 1), ORBIT(250, 1);
 
         public final int cost, limit;
@@ -33,14 +33,13 @@ public final class SkillStock {
         public int radius() {
             return switch (this) {
                 case SCAN -> 18;
-                case JAM, PING -> 10;
+                case JAM, PING, HEAL, CLEANSE -> 10;
                 case RESET -> 9;
-                case HEAL, CLEANSE -> 8;
+                case PLATE, SNARE -> 8;
                 case TAILWIND, SONAR -> 7;
-                case PLATE, SILENCE, CHILL, ECLIPSE, THREAD -> 6;
-                case FREEZE, PULL, REPEL, ORBIT -> 5;
-                case SEED, ARC -> 4;
-                case TRAP, SNARE -> 3;
+                case SILENCE, CHILL, ECLIPSE, FREEZE, PULL, REPEL, ORBIT -> 6;
+                case SEED -> 5;
+                case TRAP, THREAD, ARC -> 4;
                 default -> 0;
             };
         }
@@ -51,10 +50,19 @@ public final class SkillStock {
                 case SILENCE -> 26;
                 case FREEZE -> 23;
                 case SEED, PULL -> 22;
-                case SNARE -> 18;
-                case ORBIT -> 16;
-                case ARC -> 14;
+                case SNARE, THREAD, ORBIT -> 16;
+                case FORTIFY, TRAP, ARC -> 14;
                 default -> 0;
+            };
+        }
+
+        /** 手部施法动作与短锁步；范围伤害、治疗与装置放置共用。 */
+        public int castTicks() {
+            return switch (this) {
+                case FREEZE, SONAR, SILENCE, ECLIPSE, PULL -> 9;
+                case TRAP, SNARE, THREAD, FORTIFY, SEED -> 7;
+                case HEAL, CLEANSE, PLATE, REPEL, RESET, JAM, SCAN -> 5;
+                default -> 4;
             };
         }
 

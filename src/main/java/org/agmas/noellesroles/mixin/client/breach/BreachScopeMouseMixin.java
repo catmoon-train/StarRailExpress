@@ -19,8 +19,8 @@ abstract class BreachScopeMouseMixin {
         if (BreachClient.active() && !player.isSpectator() && Minecraft.getInstance().getCameraEntity() == player
                 && player.getMainHandItem().getItem() instanceof org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem gun) {
             var kind = org.agmas.noellesroles.game.modes.breach.Arsenal.kindOf(gun.spec());
-            double inv = 1 - org.agmas.noellesroles.game.modes.biohazard.client.BioGunClientAnimState.localAdsProgress();
-            factor = 1 - (1 - Math.max(.5, kind.zoom)) * (1 - inv*inv*inv);
+            factor = org.agmas.noellesroles.game.modes.breach.BreachOptics.look(
+                    org.agmas.noellesroles.game.modes.biohazard.client.BioGunClientAnimState.localAdsProgress(), kind.zoom);
         }
         original.call(player, yaw*factor, pitch*factor);
     }
