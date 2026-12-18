@@ -6,19 +6,23 @@ import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.util.ShopEntry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.content.entity.WheelchairEntity;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.wheelchair.ModularChairItem;
 import org.agmas.noellesroles.wheelchair.ModularWheelchairEntity;
+import pro.fazeclan.river.stupid_express.constants.SEModifiers;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 public final class AutoMechanicRole extends NormalRole {
     public AutoMechanicRole(ResourceLocation id) {
@@ -27,23 +31,21 @@ public final class AutoMechanicRole extends NormalRole {
     }
 
     @Override
+    public void onAssignedModifiers(ServerPlayer player, Set<SREModifier> modifiers) {
+        modifiers.add(SEModifiers.MAGNATE);
+        modifiers.add(SEModifiers.TASKMASTER);
+    }
+
+    @Override
     public List<ItemStack> getDefaultItems() {
-        return List.of(ModItems.WHEELCHAIR_LOCK.getDefaultInstance());
+        return List.of(ModItems.WHEELCHAIR_LOCK.getDefaultInstance(), ModItems.WHEELCHAIR.getDefaultInstance());
     }
 
     @Override
     public List<ShopEntry> getShopEntries() {
-        var entries = new ArrayList<>(moduleEntries());
-        entries.addFirst(entry(ModItems.MODULAR_CHAIR, 25));
-        entries.add(entry(ModItems.CHAIR_LEAD_SHOT, 50));
-        entries.add(entry(ModItems.WHEELCHAIR_LOCK, 50));
-        // 保修单固定在汽修工商店第一个位置。
-        entries.addFirst(entry(ModItems.WHEELCHAIR_WARRANTY, 50));
-        return List.copyOf(entries);
-    }
-
-    static List<ShopEntry> moduleEntries() {
-        return List.of(
+        var entries = new ArrayList<>(List.of(
+                entry(ModItems.WHEELCHAIR_WARRANTY, 50),
+                entry(ModItems.MODULAR_CHAIR, 25),
                 entry(ModItems.CHAIR_BUDGET_WHEEL, 25),
                 entry(ModItems.CHAIR_WHEEL, 50),
                 entry(ModItems.CHAIR_ADVANCED_WHEEL, 75),
@@ -53,14 +55,24 @@ public final class AutoMechanicRole extends NormalRole {
                 entry(ModItems.CHAIR_DIFFERENTIAL_BEARING, 75),
                 entry(ModItems.CHAIR_SLEW_BEARING, 100),
                 entry(ModItems.CHAIR_BUDGET_SEAT, 25),
-                entry(ModItems.CHAIR_SEAT, 75),
+                entry(ModItems.CHAIR_SEAT, 75)));
+        entries.addAll(warrantyModuleEntries());
+        entries.add(entry(ModItems.CHAIR_LEAD_SHOT, 50));
+        entries.add(entry(ModItems.WHEELCHAIR_LOCK, 50));
+        return List.copyOf(entries);
+    }
+
+    static List<ShopEntry> warrantyModuleEntries() {
+        return List.of(
                 entry(ModItems.CHAIR_LAMP, 50),
                 entry(ModItems.CHAIR_BATTERY, 75),
                 entry(ModItems.CHAIR_DOCK, 100),
                 entry(ModItems.CHAIR_DOCK_EXTENDED, 125),
                 entry(ModItems.CHAIR_MOTOR, 125),
                 entry(ModItems.CHAIR_CARGO, 150),
-                entry(ModItems.CHAIR_CANNON, 200));
+                entry(ModItems.CHAIR_CANNON, 200),
+                entry(ModItems.CHAIR_GRAPPLE, 150),
+                entry(ModItems.CHAIR_SHOCK_GUN, 175));
     }
 
     @Override

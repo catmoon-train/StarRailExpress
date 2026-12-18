@@ -85,7 +85,7 @@ final class ChairScreen extends Screen {
     ) {}
 
     private static final String[] TAG_CHIPS = {
-            "#seat", "#bearing", "#running_gear", "#power", "#light", "#wepon", "#accessory", "#storage", "#vehicle_body", "*"
+            "#seat", "#bearing", "#wheel", "#running_gear", "#power", "#light", "#wepon", "#accessory", "#storage", "#vehicle_body", "*"
     };
 
     final int entity;
@@ -680,15 +680,15 @@ final class ChairScreen extends Screen {
         float min = 0f, max = 4f, defVal = 1f, step = 0.05f;
         DoubleFunction<String> fmt = v -> String.format(Locale.ROOT, "%.2f", v);
         switch (key) {
-            case "speed" -> {
+            case "grip" -> {
                 min = 0f; max = 4f;
-                defVal = def != null ? def.speed() : 1f;
+                defVal = def != null ? def.grip() : 1f;
                 step = 0.05f;
-                fmt = v -> String.format(Locale.ROOT, "%.2fx", v);
+                fmt = v -> String.format(Locale.ROOT, "%.2f", v);
             }
-            case "boost" -> {
-                min = 0f; max = 4f; defVal = 0.25f; step = 0.05f;
-                fmt = v -> String.format(Locale.ROOT, "+%.0f%%", v * 100);
+            case "power" -> {
+                min = 0f; max = 4f; defVal = def == null ? .65f : def.power(); step = 0.05f;
+                fmt = v -> String.format(Locale.ROOT, "%.2f", v);
             }
             case "charge" -> {
                 min = 0f;
@@ -1353,6 +1353,13 @@ final class ChairScreen extends Screen {
         lines.add(item.label.copy().withStyle(s -> s.withColor(SRETheme.TITLE)));
         if (!item.isRemove) {
             lines.add(tr("gunsmith.tip_weight", item.weight).withStyle(s -> s.withColor(SRETheme.MUTED)));
+            var definition = catalog.getAsJsonObject(item.moduleId);
+            if (definition != null && "wheel".equals(definition.get("behavior").getAsString())) {
+                boolean connected = item.invJson == null ? ModuleInstance.factoryConnected(ResourceLocation.parse(item.moduleId))
+                    : item.invJson.has("connected") && item.invJson.get("connected").getAsBoolean();
+                lines.add(connected ? tr("tip.connected", Component.translatable("item.noellesroles.chair_transmission"))
+                    : tr("tip.passive"));
+            }
             if (item.freeOverride) {
                 lines.add(tr("gunsmith.tip_free_mix").withStyle(s -> s.withColor(SRETheme.AMBER)));
             }

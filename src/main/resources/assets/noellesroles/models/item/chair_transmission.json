@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"steel": "minecraft:block/iron_block", "dark": "minecraft:block/deepslate_tiles", "brass": "minecraft:block/gold_block", "particle": "#steel"},
+  "elements": [
+    {"from": [1, 6, 6], "to": [15, 10, 10], "faces": {"up": {"texture": "#steel"}, "down": {"texture": "#steel"}, "north": {"texture": "#steel"}, "south": {"texture": "#steel"}, "west": {"texture": "#steel"}, "east": {"texture": "#steel"}}},
+    {"from": [3, 4, 4], "to": [6, 12, 12], "faces": {"up": {"texture": "#dark"}, "down": {"texture": "#dark"}, "north": {"texture": "#dark"}, "south": {"texture": "#dark"}, "west": {"texture": "#dark"}, "east": {"texture": "#dark"}}},
+    {"from": [4, 3, 5], "to": [5, 13, 11], "faces": {"up": {"texture": "#brass"}, "down": {"texture": "#brass"}, "north": {"texture": "#brass"}, "south": {"texture": "#brass"}, "west": {"texture": "#brass"}, "east": {"texture": "#brass"}}},
+    {"from": [4, 5, 3], "to": [5, 11, 13], "faces": {"up": {"texture": "#brass"}, "down": {"texture": "#brass"}, "north": {"texture": "#brass"}, "south": {"texture": "#brass"}, "west": {"texture": "#brass"}, "east": {"texture": "#brass"}}},
+    {"from": [10, 4, 4], "to": [13, 12, 12], "faces": {"up": {"texture": "#dark"}, "down": {"texture": "#dark"}, "north": {"texture": "#dark"}, "south": {"texture": "#dark"}, "west": {"texture": "#dark"}, "east": {"texture": "#dark"}}},
+    {"from": [11, 3, 5], "to": [12, 13, 11], "faces": {"up": {"texture": "#brass"}, "down": {"texture": "#brass"}, "north": {"texture": "#brass"}, "south": {"texture": "#brass"}, "west": {"texture": "#brass"}, "east": {"texture": "#brass"}}},
+    {"from": [11, 5, 3], "to": [12, 11, 13], "faces": {"up": {"texture": "#brass"}, "down": {"texture": "#brass"}, "north": {"texture": "#brass"}, "south": {"texture": "#brass"}, "west": {"texture": "#brass"}, "east": {"texture": "#brass"}}},
+    {"from": [7, 5, 5], "to": [9, 11, 11], "faces": {"up": {"texture": "#brass"}, "down": {"texture": "#brass"}, "north": {"texture": "#brass"}, "south": {"texture": "#brass"}, "west": {"texture": "#brass"}, "east": {"texture": "#brass"}}}
+  ]
+}
