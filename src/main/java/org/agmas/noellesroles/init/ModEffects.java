@@ -1085,6 +1085,9 @@ public class ModEffects {
     public static final Holder<MobEffect> ROULETTE_DEVIL_DREAD = register("roulette_devil_dread",
             new MobEffect(MobEffectCategory.HARMFUL, 0x15101F) {});
 
+    public static final Holder<MobEffect> DRAGON_BURN = register("dragon_burn",
+            new SimpleMobEffect(MobEffectCategory.HARMFUL, 0xFF6A1B, net.minecraft.core.particles.ParticleTypes.FLAME));
+
     public static float getMoodDrainMultiplier(LivingEntity entity) {
         if (hasFullMoodLock(entity) || entity.hasEffect(MOOD_DRAIN_IMMUNITY)) {
             return 0f;

@@ -96,6 +96,8 @@ public class WheelchairEntityModel extends EntityModel<WheelchairEntity> {
 	@Override
 	public void setupAnim(WheelchairEntity entity, float f, float g, float h, float i, float j) {
         showFourWheel(entity instanceof org.agmas.noellesroles.wheelchair.ModularWheelchairEntity chair && chair.isFourWheel());
+        if (entity instanceof org.agmas.noellesroles.wheelchair.ModularWheelchairEntity bike
+                && bike.frame() == org.agmas.noellesroles.wheelchair.ChairFrame.BICYCLE) bb_main.visible = false;
 	}
 
 	@Override

@@ -23,6 +23,8 @@ import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.content.entity.WheelchairEntityModel;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.wheelchair.ChairGuide;
+import org.agmas.noellesroles.wheelchair.ChairFrame;
+import org.agmas.noellesroles.wheelchair.ChairGroundSupport;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -44,7 +46,7 @@ final class ChairPreview {
     private final Matrix4f projection = new Matrix4f();
 
     ItemStack moduleRoot;
-    boolean fourWheel;
+    ChairFrame frame = ChairFrame.STANDARD;
     float yaw = 32f;
     float pitch = 18f;
     float zoom = 1.0f;
@@ -173,6 +175,7 @@ final class ChairPreview {
         var mc = Minecraft.getInstance();
         var pose = g.pose();
         var buffers = mc.renderBuffers().bufferSource();
+        boolean fourWheel = frame == ChairFrame.FOUR_WHEEL;
         float scale = Math.min(w / (fourWheel ? 3.5f : 2.35f), h / (fourWheel ? 2.65f : 1.95f)) * zoom;
         markers.clear();
         callouts.clear();
@@ -193,23 +196,13 @@ final class ChairPreview {
             pose.scale(scale, -scale, scale);
             pose.mulPose(Axis.XP.rotationDegrees(pitch));
             pose.mulPose(Axis.YP.rotationDegrees(yaw));
-            projection.set(pose.last().pose()).invert();
-
             renderFloorGrid(buffers.getBuffer(RenderType.debugQuads()), pose.last().pose(), fourWheel);
 
-            pose.pushPose();
-            if (moduleRoot != null) {
-                ChairModuleRenderer.draw(mc.getItemRenderer(), moduleRoot, .34f, 0, pose, buffers, LightTexture.FULL_BRIGHT, mc.level);
-            } else {
-                pose.mulPose(Axis.YP.rotationDegrees(180));
-                pose.scale(-1, -1, 1);
-                chassis.showFourWheel(fourWheel);
-                pose.translate(0, -1.501, 0);
-                chassis.renderToBuffer(pose, buffers.getBuffer(chassis.renderType(TEXTURE)),
-                        LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, -1);
-            }
-            pose.popPose();
-
+            // 先应用编辑中的旋转和挂点草稿，再用同一批坐标拟合平地支撑面。
+            record PreviewMount(String id, JsonObject spec, Vec3 point, float heading, String installedId,
+                                String displayModule, boolean occupied, float displaySize) {}
+            var mounts = new ArrayList<PreviewMount>();
+            var support = new ChairGroundSupport();
             if (slots != null) {
                 var selectedEntry = slots.has(selected) ? slots.getAsJsonObject(selected) : null;
                 float baseSelectedRot = selectedEntry != null && selectedEntry.has("rotation")
@@ -253,18 +246,58 @@ final class ChairPreview {
                         heading += turn;
                     }
 
-                    pose.pushPose();
-                    pose.translate(point.x, point.y, point.z);
-                    markers.put(id, pose.last().pose().transformPosition(new Vector3f(0, size / 2, 0)));
-
-                    if (id.equals(selected) && showEmptyPlaceholders) {
-                        renderMountAxes(buffers.getBuffer(RenderType.debugQuads()), pose.last().pose(), size * 0.9f);
-                    }
-
                     boolean isHoveredPreview = id.equals(selected) && hoveredModule != null;
                     String installedId = entry.has("module") ? entry.get("module").getAsString() : "";
                     String displayModule = isHoveredPreview ? hoveredModule : installedId;
                     boolean occupied = !displayModule.isEmpty() && catalog != null && catalog.has(displayModule);
+
+                    var definition = occupied ? ChairGuide.client.modules().get(ResourceLocation.parse(displayModule)) : null;
+                    float displaySize = definition == null ? size : definition.displaySize(size);
+                    if (moduleRoot == null && ChairGroundSupport.runningGear(definition)) {
+                        support.add(id, point, definition, 0);
+                    }
+                    point = point.add(0, ChairGroundSupport.centerOffset(definition, displaySize), 0);
+                    mounts.add(new PreviewMount(id, spec, point, heading, installedId, displayModule, occupied, displaySize));
+                }
+            }
+            var body = support.solve();
+            pose.translate(0, body.height(), 0);
+            pose.mulPose(body.rotation());
+            projection.set(pose.last().pose()).invert();
+
+            pose.pushPose();
+            if (moduleRoot != null) {
+                ChairModuleRenderer.draw(mc.getItemRenderer(), moduleRoot, .34f, 0, pose, buffers, LightTexture.FULL_BRIGHT, mc.level);
+            } else if (frame == ChairFrame.BICYCLE) {
+                ChairModuleRenderer.drawBicycleFrame(mc.getItemRenderer(), pose, buffers, LightTexture.FULL_BRIGHT, mc.level);
+            } else {
+                pose.mulPose(Axis.YP.rotationDegrees(180));
+                pose.scale(-1, -1, 1);
+                chassis.showFourWheel(fourWheel);
+                pose.translate(0, -1.501, 0);
+                chassis.renderToBuffer(pose, buffers.getBuffer(chassis.renderType(TEXTURE)),
+                        LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, -1);
+            }
+            pose.popPose();
+
+            if (slots != null) {
+                for (var mount : mounts) {
+                    String id = mount.id();
+                    var spec = mount.spec();
+                    float size = spec.get("size").getAsFloat();
+                    Vec3 point = mount.point();
+                    float heading = mount.heading();
+                    String installedId = mount.installedId();
+                    String displayModule = mount.displayModule();
+                    boolean occupied = mount.occupied();
+                    float displaySize = mount.displaySize();
+                    pose.pushPose();
+                    pose.translate(point.x, point.y + support.travel(id), point.z);
+                    markers.put(id, pose.last().pose().transformPosition(new Vector3f(0, displaySize / 2, 0)));
+
+                    if (id.equals(selected) && showEmptyPlaceholders) {
+                        renderMountAxes(buffers.getBuffer(RenderType.debugQuads()), pose.last().pose(), size * 0.9f);
+                    }
 
                     slotOccupied.put(id, !installedId.isEmpty());
                     slotLabels.put(id, ChairGuide.name(spec.get("name").getAsString()).getString());
@@ -279,7 +312,7 @@ final class ChairPreview {
                     if (occupied) {
                         var item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(
                                 catalog.getAsJsonObject(displayModule).get("icon").getAsString()));
-                        ChairModuleRenderer.draw(mc.getItemRenderer(), new ItemStack(item), size, heading, pose,
+                        ChairModuleRenderer.draw(mc.getItemRenderer(), new ItemStack(item), displaySize, heading, pose,
                                 buffers, LightTexture.FULL_BRIGHT, mc.level);
                     } else if (showEmptyPlaceholders) {
                         ChairModuleRenderer.draw(mc.getItemRenderer(), new ItemStack(ModItems.CHAIR_MODULE_ITEM), size, heading, pose,

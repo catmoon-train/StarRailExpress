@@ -740,6 +740,12 @@ public class ModItems {
      * 轮椅
      */
     public static final Item MODULAR_CHAIR = register(new org.agmas.noellesroles.wheelchair.ModularChairItem(), "modular_wheelchair", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
+    public static final Item BICYCLE_FRAME = register(new org.agmas.noellesroles.wheelchair.ModularChairItem(
+            org.agmas.noellesroles.wheelchair.ChairFrame.BICYCLE), "bicycle_frame", TMMItems.WHEELCHAIR_GROUP);
+    public static final Item CHAIR_BICYCLE_HUB = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem(
+            "bicycle_hub", 0), "chair_bicycle_hub", TMMItems.WHEELCHAIR_GROUP);
+    public static final Item CHAIR_BICYCLE_SEAT = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem(
+            "bicycle_seat", 0), "chair_bicycle_seat", TMMItems.WHEELCHAIR_GROUP);
     public static final Item FOUR_WHEEL_CHASSIS = register(new org.agmas.noellesroles.wheelchair.ModularChairItem(true), "four_wheel_chassis", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_MODULE_ITEM = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem(), "chair_module", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_LAMP = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("lamp", 0), "chair_lamp", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
@@ -752,6 +758,7 @@ public class ModItems {
     public static final Item CHAIR_DOCK = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("dock", 0), "chair_dock", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_DOCK_EXTENDED = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("dock_extended", 0), "chair_dock_extended", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_HUB_BEARING = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("hub_bearing", 0), "chair_hub_bearing", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
+    public static final Item CHAIR_SINGLE_HUB_BEARING = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("single_hub_bearing", 0), "chair_single_hub_bearing", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_SLEW_BEARING = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("slew_bearing", 0), "chair_slew_bearing", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_RIGID_BEARING = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("rigid_bearing", 0), "chair_rigid_bearing", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_4WD_CARGO = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("4wd_cargo", 0), "chair_4wd_cargo", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
@@ -759,6 +766,7 @@ public class ModItems {
     public static final Item CHAIR_4WD_TRACK = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("4wd_track", 0), "chair_4wd_track", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_4WD_WHEEL = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("4wd_wheel", 0), "chair_4wd_wheel", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_4WD_HUB_BEARING = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("4wd_hub_bearing", 0), "chair_4wd_hub_bearing", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
+    public static final Item CHAIR_4WD_SINGLE_HUB_BEARING = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("4wd_single_hub_bearing", 0), "chair_4wd_single_hub_bearing", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_4WD_DIFFERENTIAL_BEARING = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("4wd_differential_bearing", 0), "chair_4wd_differential_bearing", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_4WD_RIGID_BEARING = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("4wd_rigid_bearing", 0), "chair_4wd_rigid_bearing", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_FOUR_SEAT_BODY = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("four_seat_body", 0), "chair_four_seat_body", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
@@ -964,6 +972,10 @@ public class ModItems {
     public static final Item BAMBOO = register(
             new ThrownBambooItem((new Item.Properties()).stacksTo(8)), "bamboo",
             WEAPONS_GROUP);
+    public static final Item DRAGON_SPEAR = register(
+            new org.agmas.noellesroles.game.dragon.weapon.DragonSpearItem(new Item.Properties().stacksTo(1)),
+            "dragon_spear", WEAPONS_GROUP);
+
     // 竹枪 - 右键沿视线伸长最多 10 格 / 3 秒，命中玩家击杀后收回
     public static final Item BAMBOO_SPEAR = register(
             new BambooSpearItem((new Item.Properties()).stacksTo(1).durability(3)), "bamboo_spear",

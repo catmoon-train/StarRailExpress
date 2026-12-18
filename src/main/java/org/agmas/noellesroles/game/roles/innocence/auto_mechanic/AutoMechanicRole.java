@@ -46,15 +46,20 @@ public final class AutoMechanicRole extends NormalRole {
         var entries = new ArrayList<>(List.of(
                 entry(ModItems.WHEELCHAIR_WARRANTY, 50),
                 entry(ModItems.MODULAR_CHAIR, 25),
+                entry(ModItems.BICYCLE_FRAME, 25),
                 entry(ModItems.CHAIR_BUDGET_WHEEL, 25),
                 entry(ModItems.CHAIR_WHEEL, 50),
                 entry(ModItems.CHAIR_ADVANCED_WHEEL, 75),
                 entry(ModItems.CHAIR_TRACK, 75),
                 entry(ModItems.CHAIR_HUB_BEARING, 50),
+                entry(ModItems.CHAIR_SINGLE_HUB_BEARING, 50),
+                entry(ModItems.CHAIR_4WD_SINGLE_HUB_BEARING, 50),
+                entry(ModItems.CHAIR_BICYCLE_HUB, 50),
                 entry(ModItems.CHAIR_RIGID_BEARING, 50),
                 entry(ModItems.CHAIR_DIFFERENTIAL_BEARING, 75),
                 entry(ModItems.CHAIR_SLEW_BEARING, 100),
                 entry(ModItems.CHAIR_BUDGET_SEAT, 25),
+                entry(ModItems.CHAIR_BICYCLE_SEAT, 25),
                 entry(ModItems.CHAIR_SEAT, 75)));
         entries.addAll(warrantyModuleEntries());
         entries.add(entry(ModItems.CHAIR_LEAD_SHOT, 50));

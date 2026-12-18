@@ -27,6 +27,7 @@ import org.agmas.noellesroles.ModDataComponentTypes;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.wheelchair.ChairData.*;
 import org.agmas.noellesroles.wheelchair.ChairGuide;
+import org.agmas.noellesroles.wheelchair.ChairFrame;
 import org.agmas.noellesroles.wheelchair.ChairManagement;
 import org.agmas.noellesroles.wheelchair.ModuleInteractionCondition;
 import org.jetbrains.annotations.Nullable;
@@ -212,7 +213,7 @@ final class ChairScreen extends Screen {
         boolean modeChanged = view == null || next.editable() != view.editable();
         var json = JsonParser.parseString(next.json()).getAsJsonObject();
         slotLimit = json.get("slotLimit").getAsInt();
-        preview.fourWheel = json.has("fourWheel") && json.get("fourWheel").getAsBoolean();
+        preview.frame = json.has("frame") ? ChairFrame.parse(json.get("frame").getAsString()) : ChairFrame.STANDARD;
         creativeMode = json.has("creative") && json.get("creative").getAsBoolean();
         fromInventory = json.has("fromInventory") && json.get("fromInventory").getAsBoolean();
         slots = json.getAsJsonObject("slots");
@@ -703,7 +704,7 @@ final class ChairScreen extends Screen {
                 fmt = v -> String.format(Locale.ROOT, "%.0f", v);
             }
             case "steering_limit" -> {
-                min = 0f; max = 180f; defVal = 35f; step = 1f;
+                min = 0f; max = def == null ? 180f : ModuleDefinition.turnLimit(def.behavior()); defVal = 35f; step = 1f;
                 fmt = v -> String.format(Locale.ROOT, "%.0f°", v);
             }
             case "steering_rate" -> {
@@ -1381,7 +1382,7 @@ final class ChairScreen extends Screen {
                     left + 26, top + 10, SRETheme.TITLE);
             return;
         }
-        ItemStack iconStack = new ItemStack(preview.fourWheel ? ModItems.FOUR_WHEEL_CHASSIS : ModItems.MODULAR_CHAIR);
+        ItemStack iconStack = new ItemStack(preview.frame.item());
         g.renderItem(iconStack, left + 6, top + 6);
         Component titleText = mountEditor ? tr("child_mounts") : tr("gunsmith.title");
         int titleW = UiText.draw(g, font, titleText, left + 26, top + 10, SRETheme.TITLE);

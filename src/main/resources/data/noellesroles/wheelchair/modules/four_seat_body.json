@@ -26,8 +26,8 @@
         "ticks": 60
       },
       "size_range": {
-        "min": 0.36,
-        "max": 0.43
+        "min": 0.25,
+        "max": 0.55
       }
     },
     "front_right_seat": {
@@ -50,8 +50,8 @@
         "ticks": 60
       },
       "size_range": {
-        "min": 0.36,
-        "max": 0.43
+        "min": 0.25,
+        "max": 0.55
       }
     },
     "rear_left_seat": {
@@ -74,8 +74,8 @@
         "ticks": 60
       },
       "size_range": {
-        "min": 0.36,
-        "max": 0.43
+        "min": 0.25,
+        "max": 0.55
       }
     },
     "rear_right_seat": {
@@ -98,8 +98,8 @@
         "ticks": 60
       },
       "size_range": {
-        "min": 0.36,
-        "max": 0.43
+        "min": 0.25,
+        "max": 0.55
       }
     },
     "trunk": {
@@ -122,7 +122,7 @@
         "ticks": 60
       },
       "size_range": {
-        "min": 0.44,
+        "min": 0.25,
         "max": 0.55
       }
     }

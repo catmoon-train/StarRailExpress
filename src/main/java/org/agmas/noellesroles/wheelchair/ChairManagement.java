@@ -153,10 +153,10 @@ public final class ChairManagement {
             return chair == null ? WheelchairAssembly.DEFAULT_SLOT_LIMIT : chair.slotLimit();
         }
 
-        boolean fourWheel(ServerPlayer p) {
-            if (isItemMode()) return itemState.isFourWheel();
+        ChairFrame frame(ServerPlayer p) {
+            if (isItemMode()) return itemState.frame();
             var chair = resolveEntity(p);
-            return chair != null && chair.isFourWheel();
+            return chair == null ? ChairFrame.STANDARD : chair.frame();
         }
 
         long weight(ServerPlayer p, String path) {
@@ -531,7 +531,7 @@ public final class ChairManagement {
             slots.add(key, entry);
         });
         data.addProperty("slotLimit", session.slotLimit(p));
-        data.addProperty("fourWheel", session.fourWheel(p));
+        data.addProperty("frame", session.frame(p).name());
         data.addProperty("creative", p.isCreative());
         data.addProperty("fromInventory", session.isItemMode());
         data.add("slots", slots);

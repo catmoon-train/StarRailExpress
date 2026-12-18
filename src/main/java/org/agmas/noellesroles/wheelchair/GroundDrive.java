@@ -4,7 +4,7 @@ import org.joml.Vector3f;
 
 /** 按接地点约束解算车体平移与偏航方向，速度大小由动力系统积分。 */
 final class GroundDrive {
-    private int contacts;
+    private int contacts, mediumWheels;
     private float drivenGrip, rolling;
     // 对角正则项保证只剩一个接地点时仍有解。
     private double xx=.01, xz, zz=.01, xr, zr, rr=.02;
@@ -13,8 +13,9 @@ final class GroundDrive {
     private final double[] axleThrottle=new double[3];
 
     void contact(boolean driven, float grip, float resistance, float yaw, double x, double z,
-                 float differential, boolean track) {
+                 float differential, boolean track, float mountSize) {
         contacts++;
+        if (!track && mountSize >= .46f) mediumWheels++;
         rolling += resistance;
         double angle = Math.toRadians(yaw);
         double sin = Math.sin(angle), cos = Math.cos(angle);
@@ -25,6 +26,10 @@ final class GroundDrive {
         }
         // 从动轮也抑制侧滑，履带允许滑移转向。
         constrain(cos, sin, x, z, grip * (track ? .35 : 8), 0, 0);
+    }
+
+    float inertia() {
+        return contacts == 0 ? 1f : 1f + .35f * mediumWheels / contacts;
     }
 
     Vector3f factors(float power) {

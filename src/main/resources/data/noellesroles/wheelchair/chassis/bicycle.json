@@ -1,0 +1,161 @@
+{
+  "layout_version": 4,
+  "slot_limit": 24,
+  "slots": {
+    "fork": {
+      "name": "bike_fork",
+      "position": [
+        0,
+        0.54,
+        0.72
+      ],
+      "yaw": 0,
+      "size": 0.34,
+      "load": 12,
+      "allow": [
+        "noellesroles:bicycle_hub"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.25,
+        "max": 0.55
+      }
+    },
+    "rear_wheel": {
+      "name": "bike_rear_wheel",
+      "position": [
+        0,
+        0,
+        -0.72
+      ],
+      "yaw": 0,
+      "size": 0.5,
+      "load": 4,
+      "allow": [
+        "#wheel"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.25,
+        "max": 0.55
+      }
+    },
+    "saddle": {
+      "name": "bike_saddle",
+      "position": [
+        0,
+        0.75,
+        -0.125
+      ],
+      "yaw": 0,
+      "size": 0.34,
+      "load": 4,
+      "allow": [
+        "noellesroles:bicycle_seat"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.25,
+        "max": 0.55
+      }
+    },
+    "motor": {
+      "name": "bike_motor",
+      "position": [
+        0,
+        0.215,
+        -0.125
+      ],
+      "yaw": 0,
+      "size": 0.34,
+      "load": 4,
+      "allow": [
+        "noellesroles:motor"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.25,
+        "max": 0.55
+      }
+    },
+    "battery": {
+      "name": "bike_battery",
+      "position": [
+        0,
+        0.29,
+        0.28
+      ],
+      "yaw": 0,
+      "size": 0.34,
+      "load": 4,
+      "allow": [
+        "noellesroles:battery",
+        "noellesroles:creative_battery"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.25,
+        "max": 0.55
+      }
+    },
+    "rack": {
+      "name": "bike_rack",
+      "position": [
+        0,
+        0.57,
+        -0.7
+      ],
+      "yaw": 0,
+      "size": 0.34,
+      "load": 12,
+      "allow": [
+        "#storage",
+        "#accessory",
+        "#wepon",
+        "#light",
+        "#power"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.25,
+        "max": 0.55
+      },
+      "deny": [
+        "#bearing",
+        "#running_gear",
+        "#wheel"
+      ]
+    }
+  },
+  "modules": {}
+}

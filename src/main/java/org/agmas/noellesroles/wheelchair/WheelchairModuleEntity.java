@@ -26,11 +26,15 @@ public final class WheelchairModuleEntity extends Entity implements ItemSupplier
     private static final EntityDataAccessor<String> INFO = SynchedEntityData.defineId(WheelchairModuleEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<String> LABEL = SynchedEntityData.defineId(WheelchairModuleEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<String> TYPE = SynchedEntityData.defineId(WheelchairModuleEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Boolean> UNSUPPORTED =
+        SynchedEntityData.defineId(WheelchairModuleEntity.class, EntityDataSerializers.BOOLEAN);
     public net.minecraft.network.chat.Component description() {
         var id=entityData.get(TYPE);
         var module=id.isEmpty() ? net.minecraft.network.chat.Component.translatable("chair.empty")
             : net.minecraft.network.chat.Component.translatableWithFallback("chair.module."+id.replace(':','.'),id);
-        return ChairGuide.name(entityData.get(LABEL)).copy().append(" / ").append(module).append(info());
+        var text = ChairGuide.name(entityData.get(LABEL)).copy().append(" / ").append(module).append(info());
+        if (entityData.get(UNSUPPORTED)) text.append(net.minecraft.network.chat.Component.translatable("chair.unsupported"));
+        return text;
     }
     public String info() { return entityData.get(INFO); }
     public boolean lampLit() { return entityData.get(LIT); }
@@ -42,13 +46,19 @@ public final class WheelchairModuleEntity extends Entity implements ItemSupplier
     private static final EntityDataAccessor<Float> AIM_PITCH = SynchedEntityData.defineId(WheelchairModuleEntity.class, EntityDataSerializers.FLOAT);
     public float aimPitch() { return entityData.get(AIM_PITCH); }
     void aimAt(Player player) {
-        entityData.set(HEADING, player.getYRot() - chair().getYRot());
-        entityData.set(AIM_PITCH, player.getXRot());
+        var base = chair();
+        if (base == null) return;
+        // 瞄准方向由世界坐标逆变换至车体，使炮管不随坡度偏离准星。
+        var aim = player.getLookAngle().yRot((float)Math.toRadians(base.getYRot())).toVector3f()
+            .rotate(base.bodyPose(1).rotation().conjugate());
+        entityData.set(HEADING, (float)Math.toDegrees(Math.atan2(-aim.x, aim.z)));
+        entityData.set(AIM_PITCH, (float)Math.toDegrees(Math.atan2(-aim.y, Math.hypot(aim.x, aim.z))));
     }
     public float heading() { return entityData.get(HEADING); }
     public WheelchairModuleEntity(EntityType<? extends Entity> type, Level level) { super(type, level); noPhysics = true; }
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         b.define(AIM_PITCH,0f);
+        b.define(UNSUPPORTED, false);
         b.define(INFO, ""); b.define(LABEL, ""); b.define(TYPE, "");
         b.define(PARENT, -1); b.define(SLOT, ""); b.define(ICON, ItemStack.EMPTY); b.define(SIZE, .3f); b.define(LIT, false);
         b.define(OCCUPIED, false); b.define(ANCHOR, new org.joml.Vector3f()); b.define(HEADING, 0f);
@@ -57,9 +67,13 @@ public final class WheelchairModuleEntity extends Entity implements ItemSupplier
         return level().getEntity(entityData.get(PARENT)) instanceof ModularWheelchairEntity chair ? chair : null;
     }
     public String slot() { return entityData.get(SLOT); }
-    void update(ModularWheelchairEntity chair, String id, SlotSpec spec, ModuleInstance module) {
-        entityData.set(PARENT, chair.getId()); entityData.set(SLOT, id); entityData.set(SIZE, spec.size());
+    void update(ModularWheelchairEntity chair, String id, SlotSpec spec, ModuleInstance module, ChairGroundSupport support) {
+        entityData.set(PARENT, chair.getId()); entityData.set(SLOT, id);
         var def = module == null ? null : ChairCatalog.INSTANCE.definitions.get(module.type());
+        entityData.set(UNSUPPORTED, ChairGroundSupport.runningGear(def) && !support.grounded(id));
+        float size = def == null ? spec.size() : def.displaySize(spec.size());
+        entityData.set(SIZE, size);
+        Vec3 local = spec.position().add(0, ChairGroundSupport.centerOffset(def, size) + support.travel(id), 0);
         String details = def == null ? "" : switch (def.behavior()) {
             case "battery" -> "  " + module.charge() + "/" + def.capacity();
             case "cargo" -> "  " + module.cargo().size() + "/" + module.capacity(def);
@@ -69,7 +83,7 @@ public final class WheelchairModuleEntity extends Entity implements ItemSupplier
         entityData.set(LABEL, spec.name());
         entityData.set(TYPE, module == null ? "" : module.type().toString());
         entityData.set(OCCUPIED, module != null);
-        entityData.set(ANCHOR, spec.position().toVector3f());
+        entityData.set(ANCHOR, local.toVector3f());
         entityData.set(HEADING, spec.yaw() + (module == null ? 0 : module.rotation()));
         entityData.set(AIM_PITCH,0f);
         Item item = def == null ? org.agmas.noellesroles.init.ModItems.CHAIR_MODULE_ITEM : BuiltInRegistries.ITEM.get(def.icon());
@@ -79,7 +93,9 @@ public final class WheelchairModuleEntity extends Entity implements ItemSupplier
                 : new ModuleInstance(module.type(),0,false,java.util.List.of()).rotate(module.rotation()));
         if (!ItemStack.matches(getItem(),icon)) entityData.set(ICON,icon);
         entityData.set(LIT, module != null && module.enabled() && def != null && def.behavior().equals("lamp"));
-        setPos(worldAnchor(chair.position(), chair.getYRot(), spec.position()));
+        // 碰撞盒保持竖直，让其中心与倾斜后的渲染中心重合。
+        Vec3 center = chair.bodyPose(1).world(chair.position(), chair.getYRot(), local.add(0, size * .5, 0));
+        setPos(center.add(0, -size * .5, 0));
         setYRot(chair.getYRot() + spec.yaw());
     }
     @Override public EntityDimensions getDimensions(Pose pose) {

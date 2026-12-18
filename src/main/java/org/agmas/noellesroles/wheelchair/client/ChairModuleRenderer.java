@@ -30,14 +30,26 @@ public final class ChairModuleRenderer extends EntityRenderer<WheelchairModuleEn
             local = local.subtract(pivot).yRot((float)Math.toRadians(-turn)).add(pivot);
             heading += turn;
         }
-        var anchor = WheelchairModuleEntity.worldAnchor(chair.getPosition(delta), bodyYaw, local);
-        // The dispatcher starts at the independently tracked part; draw relative to the rendered chassis.
+        var body = chair.bodyPose(delta);
+        var anchor = body.world(chair.getPosition(delta), bodyYaw, local);
         var offset = anchor.subtract(part.getPosition(delta));
         pose.pushPose();
         pose.translate(offset.x, offset.y, offset.z);
-        draw(items, part.getItem(), part.getBbWidth(), bodyYaw + heading, part.aimPitch(), pose, buffers, light, part.level());
+        pose.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
+        pose.mulPose(body.rotation());
+        draw(items, part.getItem(), part.getBbWidth(), heading, part.aimPitch(), pose, buffers, light, part.level());
         pose.popPose();
     }
+    /** 车架物品模型的中心位于车架原点上方半格，预览与世界共用。 */
+    public static void drawBicycleFrame(ItemRenderer items, PoseStack pose, MultiBufferSource buffers,
+                                         int light, net.minecraft.world.level.Level level) {
+        pose.pushPose();
+        pose.translate(0, .5, 0);
+        items.renderStatic(new net.minecraft.world.item.ItemStack(org.agmas.noellesroles.init.ModItems.BICYCLE_FRAME),
+            ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, pose, buffers, level, 0);
+        pose.popPose();
+    }
+
     static void draw(ItemRenderer items, net.minecraft.world.item.ItemStack stack, float size, float yaw,
                      PoseStack pose, MultiBufferSource buffers, int light, net.minecraft.world.level.Level level) {
         draw(items,stack,size,yaw,0,pose,buffers,light,level);

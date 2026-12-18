@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 
@@ -26,29 +26,29 @@ public final class ChairAssemblyState {
 
     public final Map<String, SlotSpec> slots;
     public final Map<String, ModuleInstance> modules;
-    private final BooleanSupplier fourWheelSupplier;
+    private final Supplier<ChairFrame> frameSupplier;
     private final @Nullable Consumer<String> onChanged;
     private final @Nullable Runnable onSeatCheck;
     private int slotLimit;
     private int revision;
 
     public ChairAssemblyState(Map<String, SlotSpec> slots, Map<String, ModuleInstance> modules,
-                              BooleanSupplier fourWheelSupplier,
+                              Supplier<ChairFrame> frameSupplier,
                               @Nullable Consumer<String> onChanged,
                               @Nullable Runnable onSeatCheck) {
         this.slots = slots;
         this.modules = modules;
-        this.fourWheelSupplier = fourWheelSupplier;
+        this.frameSupplier = frameSupplier;
         this.onChanged = onChanged;
         this.onSeatCheck = onSeatCheck;
         this.slotLimit = WheelchairAssembly.DEFAULT_SLOT_LIMIT;
     }
 
     public static ChairAssemblyState fromStack(ItemStack stack) {
-        boolean fourWheel = stack.getItem() instanceof ModularChairItem item && item.isFourWheel();
-        var state = new ChairAssemblyState(new TreeMap<>(), new TreeMap<>(), () -> fourWheel, null, null);
+        var frame = stack.getItem() instanceof ModularChairItem item ? item.frame() : ChairFrame.STANDARD;
+        var state = new ChairAssemblyState(new TreeMap<>(), new TreeMap<>(), () -> frame, null, null);
         WheelchairAssembly assembly = stack.getOrDefault(ModDataComponentTypes.CHAIR_ASSEMBLY,
-                fourWheel ? ChairCatalog.INSTANCE.fourWheel : ChairCatalog.INSTANCE.chassis);
+                frame.template());
         if (assembly != null) {
             state.restore(assembly);
         }
@@ -59,8 +59,8 @@ public final class ChairAssemblyState {
         stack.set(ModDataComponentTypes.CHAIR_ASSEMBLY, assembly());
     }
 
-    public boolean isFourWheel() {
-        return fourWheelSupplier.getAsBoolean();
+    public ChairFrame frame() {
+        return frameSupplier.get();
     }
 
     public int slotLimit() {
@@ -425,7 +425,7 @@ public final class ChairAssemblyState {
         }
         if (assembly.layoutVersion() < 3) {
             // 仅升级旧版原厂轴承槽，保留玩家自定义挂点。
-            var template = isFourWheel() ? ChairCatalog.INSTANCE.fourWheel : ChairCatalog.INSTANCE.chassis;
+            var template = frame().template();
             if (template != null) {
                 for (String id : List.of("axle", "front_axle", "rear_axle")) {
                     var slot = slots.get(id);
@@ -438,9 +438,18 @@ public final class ChairAssemblyState {
                 }
             }
         }
+        if (assembly.layoutVersion() < 4) {
+            modules.forEach((id, module) -> {
+                var def = ChairCatalog.INSTANCE.definitions.get(module.type());
+                if (def == null || def.slots().isEmpty() || !slots.containsKey(id)) return;
+                var mount = oriented(id);
+                def.slots().forEach((key, child) -> slots.computeIfPresent(id + "/" + key,
+                    (path, slot) -> slot.upgradeRange(module.type(), atMount(child, mount, def.inheritRules()))));
+            });
+        }
         slotLimit = Math.max(assembly.slotLimit(), slots.size());
         var body = slots.get("body");
-        if (!isFourWheel() && body != null && body.allow().equals(List.of("#body"))) {
+        if (frame() == ChairFrame.STANDARD && body != null && body.allow().equals(List.of("#body"))) {
             slots.put("body", new SlotSpec("seat_mount", body.position(), body.yaw(), body.size(), body.load(),
                     List.of("#seat"), body.deny(), body.install(), body.remove(), body.sizeRange()));
         }
@@ -470,6 +479,6 @@ public final class ChairAssemblyState {
     }
 
     public WheelchairAssembly assembly() {
-        return new WheelchairAssembly(slots, modules, 3, slotLimit);
+        return new WheelchairAssembly(slots, modules, 4, slotLimit);
     }
 }

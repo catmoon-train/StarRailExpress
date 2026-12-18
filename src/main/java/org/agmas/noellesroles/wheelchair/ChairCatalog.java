@@ -15,6 +15,7 @@ public final class ChairCatalog implements SimpleSynchronousResourceReloadListen
     public Map<ResourceLocation, ModuleDefinition> definitions = Map.of();
     public WheelchairAssembly chassis;
     public WheelchairAssembly fourWheel;
+    public WheelchairAssembly bicycle;
     ChairGuide guide() {
         var mounts = new TreeMap<>(chassis.slots());
         for (var entry : new TreeMap<>(chassis.modules()).entrySet()) {
@@ -24,7 +25,7 @@ public final class ChairCatalog implements SimpleSynchronousResourceReloadListen
             entry.getValue().layout(def).attachSlots(mounts,entry.getKey()+"/",
                 child -> ModularWheelchairEntity.atMount(child,parent,def.inheritRules()));
         }
-        return new ChairGuide(definitions,mounts,chassis.modules().size(),fourWheel.slots());
+        return new ChairGuide(definitions,mounts,chassis.modules().size(),fourWheel.slots(), bicycle.slots());
     }
     public ResourceLocation getFabricId() { return Noellesroles.id("wheelchair_catalog"); }
     public void onResourceManagerReload(ResourceManager manager) {
@@ -37,12 +38,17 @@ public final class ChairCatalog implements SimpleSynchronousResourceReloadListen
                 next.put(id, ModuleDefinition.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(reader)).getOrThrow());
             } catch (Exception ex) { throw new IllegalArgumentException(path.toString(), ex); }
         });
-        try (var reader = manager.openAsReader(Noellesroles.id("wheelchair/chassis/default.json"))) {
-            chassis = WheelchairAssembly.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(reader)).getOrThrow();
-        } catch (Exception ex) { throw new IllegalArgumentException("Invalid wheelchair chassis", ex); }
-        try (var reader=manager.openAsReader(Noellesroles.id("wheelchair/chassis/four_wheel.json"))) {
-            fourWheel=WheelchairAssembly.CODEC.parse(JsonOps.INSTANCE,JsonParser.parseReader(reader)).getOrThrow();
-        } catch (Exception ex) { throw new IllegalArgumentException("Invalid four-wheel chassis",ex); }
+        chassis = readFrame(manager, "default");
+        fourWheel = readFrame(manager, "four_wheel");
+        bicycle = readFrame(manager, "bicycle");
         definitions = Map.copyOf(next);
+    }
+
+    private static WheelchairAssembly readFrame(ResourceManager manager, String name) {
+        try (var reader = manager.openAsReader(Noellesroles.id("wheelchair/chassis/" + name + ".json"))) {
+            return WheelchairAssembly.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(reader)).getOrThrow();
+        } catch (Exception ex) {
+            throw new IllegalArgumentException("无效的车架定义 " + name, ex);
+        }
     }
 }

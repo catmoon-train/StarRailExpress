@@ -1399,7 +1399,7 @@ public class RoleShopHandler {
             // 绳索（拉人）
             SUPER_LOOSE_END_SHOP.add(new ShopEntry(
                     ModItems.ROPE.getDefaultInstance(),
-                    125,
+                    200,
                     ShopEntry.Type.TOOL));
             // 鞘翅
             SUPER_LOOSE_END_SHOP.add(new ShopEntry(
@@ -1433,7 +1433,7 @@ public class RoleShopHandler {
             // 绳索（拉人）
             GHOST_LOOSE_END_SHOP.add(new ShopEntry(
                     ModItems.ROPE.getDefaultInstance(),
-                    125,
+                    300,
                     ShopEntry.Type.TOOL));
             // 鞘翅
             GHOST_LOOSE_END_SHOP.add(new ShopEntry(

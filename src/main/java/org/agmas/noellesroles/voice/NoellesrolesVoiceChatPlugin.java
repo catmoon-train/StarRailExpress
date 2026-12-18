@@ -36,6 +36,7 @@ import org.agmas.noellesroles.content.effects.TimeStopEffect;
 import org.agmas.noellesroles.content.item.RadioItem;
 import org.agmas.noellesroles.role_data.innocence.MediumRoleData;
 import org.agmas.noellesroles.role_data.killer.EmbalmerRoleData;
+import org.agmas.noellesroles.game.dragon.link.DragonLink;
 import org.agmas.noellesroles.game.modifier.vengeful_spirit.VengefulSpiritManager;
 import org.agmas.noellesroles.role_data.killer.WraithAssassinRoleData;
 import org.agmas.noellesroles.game.roles.neutral.commander.CommanderHandler;
@@ -68,7 +69,8 @@ public class NoellesrolesVoiceChatPlugin implements VoicechatPlugin {
 
   /** 手工转发语音包时也要走鹈鹕肚子隔离，避免直发路径绕过 shouldBanVoice。 */
   private static boolean canForwardVoiceTo(Player sender, Player receiver) {
-    return !PelicanManager.shouldCancelVoice(sender.getUUID(), receiver.getUUID());
+    return !DragonLink.relays(sender.getUUID(), receiver.getUUID())
+        && !PelicanManager.shouldCancelVoice(sender.getUUID(), receiver.getUUID());
   }
 
   private static boolean inDeathDream(VoicechatConnection connection) {
@@ -164,11 +166,30 @@ public class NoellesrolesVoiceChatPlugin implements VoicechatPlugin {
     return false;
   }
 
+  // 仅替换羁绊双方之间的实体/组语音，不取消发言者面向其他人的默认广播。
+  private static boolean linkedVoice(VoicechatConnection sender, VoicechatConnection receiver) {
+    return sender != null && receiver != null && sender.getPlayer() != null && receiver.getPlayer() != null
+        && DragonLink.relays(sender.getPlayer().getUuid(), receiver.getPlayer().getUuid());
+  }
+
+  private static void forwardLinkedVoice(MicrophonePacketEvent event, UUID speaker) {
+    var route = DragonLink.route(speaker);
+    if (route == null || event.isCancelled() || net.exmo.sre.meeting.MeetingManager.isVoiceMuted(speaker)) return;
+    var api = event.getVoicechat();
+    var receiver = api.getConnectionOf(route.listener());
+    if (receiver == null || !receiver.isConnected() || !receiver.isInstalled()
+        || shouldBanVoice(event.getSenderConnection(), receiver)) return;
+    var pos = route.position();
+    api.sendLocationalSoundPacketTo(receiver, event.getPacket().locationalSoundPacketBuilder()
+        .channelId(speaker).position(api.createPosition(pos.x, pos.y, pos.z))
+        .distance((float) api.getVoiceChatDistance()).build());
+  }
+
   public void soundEvent_Static(StaticSoundPacketEvent event) {
     // VoicechatServerApi api = event.getVoicechat();
     VoicechatConnection senderConnection = event.getSenderConnection();
     VoicechatConnection receiverConnection = event.getReceiverConnection();
-    if (shouldBanVoice(senderConnection, receiverConnection)) {
+    if (linkedVoice(senderConnection, receiverConnection) || shouldBanVoice(senderConnection, receiverConnection)) {
       event.cancel();
       return;
     }
@@ -178,7 +199,7 @@ public class NoellesrolesVoiceChatPlugin implements VoicechatPlugin {
     // VoicechatServerApi api = event.getVoicechat();
     VoicechatConnection senderConnection = event.getSenderConnection();
     VoicechatConnection receiverConnection = event.getReceiverConnection();
-    if (shouldBanVoice(senderConnection, receiverConnection)) {
+    if (linkedVoice(senderConnection, receiverConnection) || shouldBanVoice(senderConnection, receiverConnection)) {
       event.cancel();
       return;
     }
@@ -244,6 +265,7 @@ public class NoellesrolesVoiceChatPlugin implements VoicechatPlugin {
             if (!org.agmas.noellesroles.game.modes.breach.BreachVoice.ready(connection)) event.cancel();
             return;
           }
+          forwardLinkedVoice(event, player.getUUID());
           if (EmbalmerVoiceSwapHook.handle(event, api, player)) {
             return;
           }
