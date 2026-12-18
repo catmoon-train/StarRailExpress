@@ -12,6 +12,7 @@
     "roles.decree.DecreeServerPlayerMixin",
     "roles.decree.DecreeLivingMixin",
     "roles.decree.DecreeAttackMixin",
+    "roles.spirit_walker.SpiritWalkerPhysicsMixin",
     "item.PortableScannerMenuDropMixin",
     "roles.clone_doctor.CloneDoctorItemMixin",
     "roles.clone_doctor.CloneDoctorInventoryMixin",
@@ -357,7 +358,8 @@
     "client.biohazard.BioGunModelPartMixin",
     "client.breach.BreachGlowMixin",
     "client.breach.BreachColorMixin",
-    "client.biohazard.BioGunInputMixin"
+    "client.biohazard.BioGunInputMixin",
+    "client.roles.spirit_walker.SpiritWalkerKeyboardInputMixin"
   ],
   "overwrites": {
     "requireAnnotations": true

@@ -7,6 +7,7 @@ import io.wifi.starrailexpress.api.impl.SimpleRoleData;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.index.tag.TMMItemTags;
+import io.wifi.starrailexpress.index.TMMItems;
 import io.wifi.starrailexpress.content.item.KnifeItem;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -125,15 +126,26 @@ public class SerialKillerRoleData extends SimpleRoleData {
     // 击杀奖励
     // ------------------------------------------------------------------
 
-    /** 该武器是否属于「刀 / 左轮手枪」。 */
-    private static boolean isKnifeOrRevolver(Item item) {
+    /**
+     * 「刀 / 左轮手枪」对应的原版冷却键；不属于该范围返回 {@code null}。
+     *
+     * <p>
+     * 刀刺结算（{@code KnifeStabPayload}）把冷却统一写在主模组的刀 {@code TMMItems.KNIFE} 上
+     * （即便手持的是别的刀类物品），所以刀类一律取 {@code TMMItems.KNIFE}；
+     * 左轮 / 其它枪械的冷却键就是手持的枪本身。
+     * </p>
+     */
+    private static @Nullable Item cooldownKeyOf(Item item) {
         if (item == null || item == Items.AIR) {
-            return false;
+            return null;
         }
         if (item instanceof KnifeItem || item instanceof ThrowingKnife) {
-            return true;
+            return TMMItems.KNIFE;
         }
-        return item.builtInRegistryHolder().is(TMMItemTags.GUNS);
+        if (item.builtInRegistryHolder().is(TMMItemTags.GUNS)) {
+            return item;
+        }
+        return null;
     }
 
     /** 记录「下一次该武器的冷却按 50% 计算」，实际改短在 {@link #tickPendingCooldownHalve} 中完成。 */
@@ -201,9 +213,9 @@ public class SerialKillerRoleData extends SimpleRoleData {
                 MoneyFlow.recordIncome(serialKiller, MoneyFlow.IncomeType.KILL, BONUS_COINS);
                 MoneyUtils.addToBalance(serialKiller, BONUS_COINS);
                 ItemStack weaponStack = serialKiller.getMainHandItem();
-                Item weapon = weaponStack.getItem();
-                if (isKnifeOrRevolver(weapon)) {
-                    data.markCooldownHalve(serialKiller, weapon);
+                Item cooldownKey = cooldownKeyOf(weaponStack.getItem());
+                if (cooldownKey != null) {
+                    data.markCooldownHalve(serialKiller, cooldownKey);
                 }
             }
             // 目标已经死亡：立刻更换新目标。
@@ -217,10 +229,11 @@ public class SerialKillerRoleData extends SimpleRoleData {
             return;
         }
         eventsRegistered = true;
+        // 只监听带凶手版本：同一次死亡里「无凶手版本」会先触发、且凶手同样可能是 null
+        // （毒死、环境死亡等仍会走带凶手版本），两个都监听会导致先被无凶手版本重选掉目标，
+        // 带凶手版本就匹配不到目标，从而漏发金币与冷却减半。
         io.wifi.starrailexpress.event.OnPlayerDeathWithKiller.EVENT
                 .register((victim, killer, deathReason) -> onPlayerDeath(victim, killer));
-        io.wifi.starrailexpress.event.OnPlayerDeath.EVENT
-                .register((victim, deathReason) -> onPlayerDeath(victim, null));
     }
 
     // ------------------------------------------------------------------
