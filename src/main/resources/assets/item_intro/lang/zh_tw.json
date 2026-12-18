@@ -31,7 +31,7 @@
   "item.noellesroles.christmas_gingerbread_charm.desc": "在煤炭爆竹觸發時自動消耗以免除淘汰。",
   "item.noellesroles.christmas_sleigh_bell.desc": "右鍵獲得5秒速度提升。",
   "item.noellesroles.christmas_task_skip_ticket.desc": "右鍵跳過一個當前任務。",
-  "item.noellesroles.wheelchair_warranty.desc": "汽修工可在職業商店購買保修單，再按 Q 丟給其他玩家。\n對局中，其他職業的存活玩家手持保修單右鍵，可開啟自己的輪椅配件商店。\n每位玩家每局隨機獲得 1 至 3 種可購買的配件，本局內貨源固定。\n購買配件須花費金幣，每種配件可重複購買，使用保修單也不會消耗它。",
+  "item.noellesroles.wheelchair_warranty.desc": "汽修工可在職業商店購買保修單，再按 Q 丟給其他玩家。\n對局中，其他職業的存活玩家手持保修單右鍵，可開啟自己的輪椅配件商店。\n每位玩家每局隨機獲得 1 至 3 種可購買的配件，本局內貨源固定。\n購買配件須花費金幣，每種配件可重複購買，使用保修單也不會消耗它。\n保修單可隨機開出抓鉤、電擊槍等配件。\n候選配件不含座椅、軸承、車輪和履帶。",
   "item.noellesroles.modular_wheelchair.desc": "手持空底盤右鍵地面放置。在上方安裝座椅、底部安裝軸承，再在軸承兩側裝上車輪或履帶。",
   "item.noellesroles.four_wheel_chassis.desc": "四驅底盤有前後兩個軸承槽和一個中央車體槽。裝上四座車體後，可繼續安裝座椅和後車廂。",
   "item.noellesroles.chair_module.desc": "通用模組載體，可保存已設定的模組。裝入後按所保存模組的功能和掛點規則使用。",
