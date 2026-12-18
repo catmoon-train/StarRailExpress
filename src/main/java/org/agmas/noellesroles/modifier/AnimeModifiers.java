@@ -30,7 +30,7 @@ import org.agmas.harpymodloader.modifiers.EggModifier;
 import org.agmas.harpymodloader.modifiers.HMLModifiers;
 import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.content.effects.TimeStopEffect;
-
+import org.agmas.noellesroles.init.ModEffects;
 import java.awt.*;
 import java.util.ArrayList;
 
@@ -64,6 +64,8 @@ public class AnimeModifiers {
             var level = player.level();
             final var players = new ArrayList<>(level.players());
             players.removeIf((p) -> !GameUtils.isPlayerAliveAndSurvival(p));
+            // 位置回溯不应对持有「领域标记」的玩家生效，避免把正在领域中的玩家拉出领域。
+            players.removeIf((p) -> p.hasEffect(ModEffects.DOMAIN_MARK));
 
             // 复活486，删除修饰符
             wmc.removeModifier(player, RE0_486);
