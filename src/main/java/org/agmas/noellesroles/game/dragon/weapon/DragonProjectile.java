@@ -1,6 +1,8 @@
 package org.agmas.noellesroles.game.dragon.weapon;
 
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.util.ParticleFx;
+import org.agmas.noellesroles.Noellesroles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -68,23 +70,25 @@ public final class DragonProjectile extends Entity {
             trail();
             return;
         }
-        if (owner == null || owner.level() != level || level.getGameTime() >= expires
+        if (owner == null || owner.level() != level
                 || !DragonWeapons.canShoot(owner, fireball())) {
             discard();
             return;
         }
         Vec3 from = position();
         Vec3 to = from.add(getDeltaMovement());
-        if (!level.hasChunkAt(BlockPos.containing(to)) || level.isOutsideBuildHeight(BlockPos.containing(to))) {
+        if (level.getGameTime() >= expires || !level.hasChunkAt(BlockPos.containing(to))
+                || level.isOutsideBuildHeight(BlockPos.containing(to))) {
+            if (fireball()) DragonWeapons.impact(owner, true, from, null);
             discard();
             return;
         }
-        // 用同一半径对方块碰撞形状和玩家作线段扫掠，距离相同则优先撞墙。
+        // 石矛优先撞墙；火球只检测玩家，沿途的破坏仅在客户端表现。
         double radius = fireball() ? 0.3 : 0.2 * scaleFactor();
         AABB sweep = new AABB(from, to).inflate(radius);
         Vec3 hit = null;
         ServerPlayer direct = null;
-        for (var shape : level.getBlockCollisions(this, sweep)) {
+        if (!fireball()) for (var shape : level.getBlockCollisions(this, sweep)) {
             for (AABB box : shape.toAabbs()) {
                 Vec3 point = contact(box.inflate(radius), from, to);
                 if (point != null && (hit == null || from.distanceToSqr(point) < from.distanceToSqr(hit))) hit = point;
@@ -96,6 +100,14 @@ public final class DragonProjectile extends Entity {
             if (point != null && (hit == null || from.distanceToSqr(point) < from.distanceToSqr(hit))) {
                 hit = point;
                 direct = DragonData.isEnemy(target) ? target : null;
+            }
+        }
+        if (fireball()) {
+            Vec3 end = hit == null ? to : hit;
+            if (level.getBlockStates(new AABB(from, end).inflate(1.25)).anyMatch(state -> !state.isAir())) {
+                Vec3 delta = end.subtract(from);
+                ParticleFx.sendCustom(level, Noellesroles.id("dragon_tunnel"), from, 60,
+                        (float) delta.x, (float) delta.y, (float) delta.z);
             }
         }
         if (hit != null) {

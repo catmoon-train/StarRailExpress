@@ -7,7 +7,6 @@ import io.wifi.starrailexpress.util.ParticleFx;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -20,7 +19,6 @@ import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.game.dragon.DragonData;
 import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
-import org.agmas.noellesroles.game.wallbreak.WallBreakManager;
 import org.agmas.noellesroles.init.ModEffects;
 import org.jetbrains.annotations.Nullable;
 
@@ -59,7 +57,6 @@ public final class DragonWeapons {
             if (entity instanceof DragonProjectile shot) shots.add(shot);
         }
         shots.forEach(DragonProjectile::discard);
-        // 破墙记录由现有 LaserStrikeDirector 的结算回调统一还原。
     }
 
     static boolean canShoot(ServerPlayer owner, boolean fireball) {
@@ -102,8 +99,6 @@ public final class DragonWeapons {
                 BURNS.computeIfAbsent(level, key -> new HashMap<>()).put(target, new Burn(owner, level.getGameTime()));
             }
         }
-        // 复用破墙弹的容器、基岩保护和持久化恢复表，5 秒恢复并尝试顶出受困玩家。
-        WallBreakManager.breakWalls(level, BlockPos.containing(at), 2, owner);
     }
 
     private static void tickBurns(ServerLevel level) {
