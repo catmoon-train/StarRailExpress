@@ -1,8 +1,11 @@
 {
   "behavior": "wheel",
   "icon": "noellesroles:chair_wheel",
-  "tags": ["running_gear",
-    "wheel"],
+  "tags": [
+    "running_gear",
+    "wheel"
+  ],
   "weight": 2,
-  "speed": 0.75
+  "grip": 0.72,
+  "rolling_resistance": 0.029
 }

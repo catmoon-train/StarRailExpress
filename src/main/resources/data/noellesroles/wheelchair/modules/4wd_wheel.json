@@ -7,6 +7,7 @@
   ],
   "weight": 2,
   "capacity": 0,
-  "speed": 1,
-  "mount_size": 0.5
+  "mount_size": 0.5,
+  "grip": 1.18,
+  "rolling_resistance": 0.016
 }

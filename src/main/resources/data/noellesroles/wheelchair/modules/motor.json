@@ -4,5 +4,6 @@
   "tags": [
     "power"
   ],
-  "weight": 2
+  "weight": 2,
+  "power": 0.65
 }

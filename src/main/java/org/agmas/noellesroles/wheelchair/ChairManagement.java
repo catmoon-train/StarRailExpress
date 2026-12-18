@@ -523,6 +523,7 @@ public final class ChairManagement {
                 entry.addProperty("charge", m.charge());
                 entry.addProperty("cargo", m.cargo().size());
                 entry.addProperty("enabled", m.enabled());
+                entry.addProperty("connected", m.connected());
                 var definition = ChairCatalog.INSTANCE.definitions.get(m.type());
                 if (definition != null) entry.add("properties", new Gson().toJsonTree(m.properties(definition)));
                 if (definition != null && definition.behavior().equals("cargo")) entry.addProperty("capacity", m.capacity(definition));
@@ -563,7 +564,8 @@ public final class ChairManagement {
                 mObj.addProperty("cargo", mod.cargo().size());
                 mObj.addProperty("enabled", mod.enabled());
                 mObj.addProperty("rotation", mod.rotation());
-                if (def != null) mObj.addProperty("drive", mod.drive(def));
+                mObj.addProperty("connected", mod.connected());
+                if (def != null) mObj.add("properties", new Gson().toJsonTree(mod.properties(def)));
                 mObj.addProperty("hasTree", stack.has(ModDataComponentTypes.CHAIR_ASSEMBLY));
                 invModules.add(mObj);
             }

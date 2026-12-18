@@ -6,5 +6,6 @@
   ],
   "weight": 4,
   "capacity": 0,
-  "speed": 0.75
+  "grip": 1.4,
+  "rolling_resistance": 0.038
 }
