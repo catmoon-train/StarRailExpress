@@ -89,7 +89,9 @@ public final class ChairClient {
                             : remain > 0 ? net.minecraft.network.chat.Component.translatable("chair.grapple_cd", seconds)
                             : net.minecraft.network.chat.Component.translatable("chair.grapple_ready");
                     } else {
-                        status = remain > 0 ? net.minecraft.network.chat.Component.translatable("chair.shock_cd", seconds)
+                        int cost = org.agmas.noellesroles.wheelchair.ChairShockGun.SHOT_COST;
+                        fill = Math.clamp(aim.charge(), 0, cost) * 64 / cost;
+                        status = aim.charge() < cost ? net.minecraft.network.chat.Component.translatable("chair.shock_no_charge", aim.charge())
                             : net.minecraft.network.chat.Component.translatable("chair.shock_ready", aim.charge());
                     }
                 }

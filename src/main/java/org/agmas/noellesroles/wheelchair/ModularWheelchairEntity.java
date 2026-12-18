@@ -127,10 +127,15 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         entityData.set(GRAPPLE_PULL, new org.joml.Vector3f(
             (float) worldVelocity.x, (float) worldVelocity.y, (float) worldVelocity.z));
     }
+    private boolean grappleLaunched;
+
     private void applyGrappleMotion(org.joml.Vector3f pull) {
-        if (pull.lengthSquared() <= 1e-6f) return;
+        // 持续同步牵引向量，驾驶端和无人驾驶服务端都只在挂钩时施加一次上冲。
+        boolean launch = pull.y > 0 && !grappleLaunched;
+        grappleLaunched = pull.y > 0;
+        if (!launch && pull.x == 0 && pull.z == 0) return;
         var dm = getDeltaMovement();
-        double vy = pull.y > 0.05f ? Math.max(dm.y, pull.y)
+        double vy = launch ? Math.max(dm.y, pull.y)
             : (horizontalCollision ? Math.max(dm.y, 0.25D) : dm.y);
         setDeltaMovement(pull.x, vy, pull.z);
         hasImpulse = true;
@@ -313,6 +318,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     void restore(WheelchairAssembly assembly) {
         clearAttachments();
         revision++;
+        chargeTicks.clear();
         assemblyState.restore(assembly);
         initialized = true;
     }
@@ -416,12 +422,19 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         }
         int grounded = 0;
         float boost = 0;
+        if (!chargeTicks.isEmpty()) chargeTicks.keySet().retainAll(slots.keySet());
         boolean powered = battery() != null;
         for (var entry : slots.entrySet()) {
             String id = entry.getKey();
             var module=modules.get(id);
             var def=module==null ? null : ChairCatalog.INSTANCE.definitions.get(module.type());
             String kind=def==null ? "" : def.behavior();
+            if (kind.equals("shock_gun") && module.charge() < ChairShockGun.SHOT_COST) {
+                rechargeShockGun(id, module);
+                module = modules.get(id);
+            } else if (!chargeTicks.isEmpty()) {
+                chargeTicks.remove(id);
+            }
             boolean looking=driver!=null && !viewPivot.isEmpty() && id.equals(seatRegion);
             var mount=bearings.resolve(id,entry.getValue(),module,kind,getYRot(),steer,
                 looking && !lookTargets.containsKey(id)?driver.getYRot():Float.NaN,looking && !lookTargets.containsKey(id)?slots.get(viewPivot).position():null);
@@ -508,6 +521,20 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             if (behavior(e.getValue()).equals("battery") && e.getValue().charge() > 0) return e.getKey();
         return null;
     }
+    // 按挂点累计供电时间，退出瞄准不影响充能，拆装后沿用模块已存电量。
+    private final Map<String, Integer> chargeTicks = new HashMap<>();
+
+    private void rechargeShockGun(String slot, ModuleInstance gun) {
+        if (battery() == null) return;
+        if (chargeTicks.merge(slot, 1, Integer::sum) < ChairShockGun.TICKS_PER_UNIT) return;
+        chargeTicks.remove(slot);
+        if (drainBattery(1) == 1) {
+            modules.put(slot, gun.charge(gun.charge() + 1));
+            revision++;
+            ChairShockGun.syncCharge(this, slot);
+        }
+    }
+
     /** 从车体电池取电，创造电池不消耗。返回实际取得的电量。 */
     int drainBattery(int amount) {
         String slot = battery();

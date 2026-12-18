@@ -219,7 +219,7 @@ public final class ChairData {
         public static final Codec<WheelchairAssembly> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.unboundedMap(Codec.STRING, SlotSpec.CODEC).fieldOf("slots").forGetter(WheelchairAssembly::slots),
             Codec.unboundedMap(Codec.STRING, ModuleInstance.CODEC).optionalFieldOf("modules", Map.of()).forGetter(WheelchairAssembly::modules),
-            Codec.intRange(0, 2).optionalFieldOf("layout_version", 0).forGetter(WheelchairAssembly::layoutVersion),
+            Codec.intRange(0, 3).optionalFieldOf("layout_version", 0).forGetter(WheelchairAssembly::layoutVersion),
             Codec.intRange(1,Integer.MAX_VALUE).optionalFieldOf("slot_limit",DEFAULT_SLOT_LIMIT).forGetter(WheelchairAssembly::slotLimit)
         ).apply(i, WheelchairAssembly::new));
     }

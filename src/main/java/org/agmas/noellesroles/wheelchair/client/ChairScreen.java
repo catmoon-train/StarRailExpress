@@ -85,7 +85,7 @@ final class ChairScreen extends Screen {
     ) {}
 
     private static final String[] TAG_CHIPS = {
-            "#seat", "#bearing", "#running_gear", "#power", "#light", "#wepon", "#accessory", "#storage", "#vehicle_body", "*"
+            "#seat", "#bearing", "#wheel", "#running_gear", "#power", "#light", "#wepon", "#accessory", "#storage", "#vehicle_body", "*"
     };
 
     final int entity;

@@ -2,7 +2,8 @@
   "behavior": "wheel",
   "icon": "noellesroles:chair_wheel",
   "tags": [
-    "running_gear"
+    "running_gear",
+    "wheel"
   ],
   "weight": 2,
   "capacity": 0,

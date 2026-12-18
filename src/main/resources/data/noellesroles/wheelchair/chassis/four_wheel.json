@@ -1,5 +1,5 @@
 {
-  "layout_version": 2,
+  "layout_version": 3,
   "slot_limit": 64,
   "slots": {
     "front_axle": {
@@ -13,7 +13,8 @@
       "size": 0.49,
       "load": 32,
       "allow": [
-        "#bearing"
+        "#bearing",
+        "#wheel"
       ],
       "install": {
         "ticks": 40
@@ -37,7 +38,8 @@
       "size": 0.49,
       "load": 32,
       "allow": [
-        "#bearing"
+        "#bearing",
+        "#wheel"
       ],
       "install": {
         "ticks": 40

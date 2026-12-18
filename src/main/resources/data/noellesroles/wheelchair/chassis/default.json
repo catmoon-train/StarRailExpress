@@ -1,4 +1,5 @@
 {
+  "layout_version": 3,
   "slot_limit": 32,
   "slots": {
     "front": {
@@ -62,7 +63,8 @@
       "size": 0.34,
       "load": 32,
       "allow": [
-        "#bearing"
+        "#bearing",
+        "#wheel"
       ],
       "install": {
         "ticks": 40
