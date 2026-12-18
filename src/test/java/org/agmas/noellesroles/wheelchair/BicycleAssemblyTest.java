@@ -66,9 +66,9 @@ class BicycleAssemblyTest {
         for (int tick = 0; tick < 40; tick++) {
             float input = tick < 10 ? 1 : tick < 30 ? -1 : 0;
             joints.begin();
-            var handle = joints.resolve("fork", rest, hub, def.behavior(), 0, input, Float.NaN, null);
-            var wheel = joints.resolve("fork/wheel", front, null, "", 0, input, Float.NaN, null);
-            var lamp = joints.resolve("fork/headlight", light, null, "", 0, input, Float.NaN, null);
+            var handle = joints.resolve("fork", rest, hub, def.behavior(), 0, input, Float.NaN);
+            var wheel = joints.resolve("fork/wheel", front, null, "", 0, input, Float.NaN);
+            var lamp = joints.resolve("fork/headlight", light, null, "", 0, input, Float.NaN);
             assertEquals(handle.yaw(), wheel.yaw(), .001);
             assertEquals(handle.yaw(), lamp.yaw(), .001);
             assertTrue(Math.abs(handle.yaw()) <= 35);
