@@ -26,16 +26,30 @@ public enum Arsenal {
     TITAN(Kind.HEAVY, 3200,100,12,true,1, band(0,95,38,32), band(30,77,31,26));
 
     public enum Kind {
-        SIDE(.85f), SMG(.83f), SHOT(.78f), RIFLE(.8f), SCOPE(.76f), HEAVY(.73f);
-        public final float movement;
-        Kind(float movement) { this.movement = movement; }
+        // 持枪速度、开镜刻数、开镜视野倍率、开镜移速、满速跑射误差半径（方向正切）。
+        SIDE(.85f, 2, .91f, .85f, .050), SMG(.83f, 2, .83f, .80f, .043),
+        SHOT(.78f, 3, .88f, .76f, .036), RIFLE(.80f, 3, .80f, .76f, .082),
+        SCOPE(.76f, 4, .38f, .58f, .115), HEAVY(.73f, 4, .79f, .72f, .095);
+
+        public final float movement, zoom, aimSpeed;
+        public final int aimTicks;
+        final double runError;
+
+        Kind(float movement, int aimTicks, float zoom, float aimSpeed, double runError) {
+            this.movement = movement;
+            this.aimTicks = aimTicks;
+            this.zoom = zoom;
+            this.aimSpeed = aimSpeed;
+            this.runError = runError;
+        }
     }
 
     private static final java.util.EnumMap<BiohazardGunSpec, Kind> KINDS = new java.util.EnumMap<>(BiohazardGunSpec.class);
     static {
         for (var gun : values()) KINDS.put(gun.model(), gun.kind);
     }
-    public static float moveFactor(BiohazardGunSpec spec) { return KINDS.getOrDefault(spec, Kind.RIFLE).movement; }
+    public static Kind kindOf(BiohazardGunSpec spec) { return KINDS.getOrDefault(spec, Kind.RIFLE); }
+    public static float moveFactor(BiohazardGunSpec spec) { return kindOf(spec).movement; }
     public enum Bone { HEAD, CHEST, LEFT_ARM, RIGHT_ARM, LEFT_LEG, RIGHT_LEG }
     public record Band(int from, int head, int body, int leg) {
         public int damage(Bone bone) {
@@ -82,31 +96,72 @@ public enum Arsenal {
     public double period(int chain) {
         return 20.0 / (rate + (this == TITAN ? Math.min(3.6, chain * 0.24) : 0));
     }
+    public double period(int chain, boolean ads) {
+        boolean slower = automatic && (kind == Kind.RIFLE || kind == Kind.SMG);
+        return period(chain) / (ads && slower ? .90 : 1);
+    }
+
+    /** 误差半径不是高斯标准差。判定和准星使用同一份速度死区、落地和连射恢复值。 */
     public double spread(double speed, boolean grounded, int chain, boolean ads) {
-        double movement = !grounded ? .072 : Math.clamp((speed - .033) * .23, 0, .046);
-        double base = pellets > 1 ? .048 : kind == Kind.SCOPE && !ads ? .026 : .00035;
-        double bloom = Math.min(.004, Math.max(0, chain-1)*.00045);
-        return base + movement + bloom * (ads ? .65 : 1);
+        return spread(speed, grounded, chain, ads, false, 0);
+    }
+
+    public double spread(double speed, boolean grounded, int chain, boolean ads, boolean crouch, double landing) {
+        double base = switch (this) {
+            case DUET -> .092;
+            case DRIFT -> .068;
+            case FORGE -> .079;
+            case KITE -> ads ? .0001 : .026;
+            case TWIN, ECLIPSE -> ads ? 0 : .075;
+            case BEACON, CREST -> .00022;
+            case MIST -> .00042;
+            case RIFT, HOUND -> .00068;
+            case ZIP, WHISPER, FLUX -> .0018;
+            case TIDE, TITAN -> .0015;
+            case CROWN, VEIL -> .0008;
+            default -> .0012;
+        };
+        double ratio = speed / (BreachMovement.BLADE_SPEED * kind.movement);
+        double dead = kind == Kind.SCOPE ? .10 : .26;
+        double motion = Math.clamp((ratio-dead)/(1-dead), 0, 1);
+        double moving = kind.runError * motion * (.22 + .78*motion);
+        double air = grounded ? landing * .055 : .13;
+        double heat = Math.clamp((chain-1) / 8.0, 0, 1);
+        double bloom = heat * heat * switch (kind) {
+            case RIFLE -> this == MIST ? .0044 : .0056;
+            case HEAVY, SMG -> .008;
+            case SIDE -> .011;
+            case SHOT -> .015;
+            case SCOPE -> 0;
+        };
+        double brace = grounded && crouch ? .78 : 1;
+        double cone = pellets > 1 ? base : base * brace * (ads ? .68 : 1);
+        return cone + Math.max(moving * brace, air) + bloom * brace * (ads ? .62 : 1);
     }
 
     /** 连射曲线表示相对原始视角的累计偏移，不是逐发累加的增量。 */
     public record Recoil(float pitch, float yaw) {
         public static final Recoil ZERO = new Recoil(0,0);
+        public Recoil scale(float k) { return k <= 0 ? ZERO : new Recoil(pitch*k, yaw*k); }
     }
-    private static final float[] RISE = {0, .72f, 1.65f, 2.85f, 4.2f, 5.6f, 6.95f, 8.1f, 9.05f, 9.7f, 10.1f};
-    private static final float[] SWAY = {0, .12f, .32f, .18f, -.38f, -.98f, -1.46f, -1.1f, -.3f, .68f};
-    private static final float[] LOOP = {1.78f, 2.8f, 3.42f, 3.16f, 2.36f, 1.25f, .05f,
-            -1.2f, -2.46f, -3.18f, -3.32f, -2.65f, -1.7f, -.52f, .65f};
+    private static final float[] RISE = {0, .18f, .49f, .94f, 1.55f, 2.26f, 2.99f, 3.64f, 4.12f, 4.44f, 4.60f};
+    private static final float[] SWAY = {0, .01f, .045f, .015f, -.10f, -.29f, -.55f, -.49f, -.12f, .45f};
+    private static final float[] LOOP = {1.28f, 2.12f, 2.64f, 2.48f, 1.94f, 1.08f, .11f,
+            -.89f, -1.78f, -2.37f, -2.61f, -2.31f, -1.55f, -.66f, .31f};
 
     public Recoil recoil(int shots) {
         if (shots <= 0) return Recoil.ZERO;
-        float strength = switch (kind) {
-            case SMG -> .82f;
-            case SIDE -> automatic ? .9f : 1.32f;
-            case SHOT -> 2.2f;
-            case SCOPE -> 3.2f;
-            case RIFLE -> this == RIFT ? 1.12f : 1f;
-            case HEAVY -> 1.2f;
+        float strength = switch (this) {
+            case ZIP -> .94f;
+            case WHISPER -> .82f;
+            case DUET, DRIFT, FORGE -> 2.15f;
+            case KITE, TWIN, ECLIPSE -> 3.8f;
+            case CROWN, BEACON, CREST -> 2.05f;
+            case SPARK, ROOK, VEIL -> 1.42f;
+            case RIFT -> 1.12f;
+            case MIST -> .96f;
+            case TITAN, TIDE -> 1.18f;
+            default -> 1f;
         };
         float yaw = shots < SWAY.length ? SWAY[shots] : LOOP[(shots-SWAY.length)%LOOP.length];
         return new Recoil(-RISE[Math.min(shots,RISE.length-1)] * strength, yaw * strength);
@@ -114,8 +169,9 @@ public enum Arsenal {
 
     /** 停火后沿当前偏移直接回中，避免反向重放整个横摆序列。 */
     public float recovery(int shots, double elapsedTicks) {
-        int grace = automatic ? (int)Math.ceil(period(shots)) : 2;
-        double duration = Math.min(7, 2 + shots*.6);
+        int grace = automatic ? (int)Math.ceil(period(shots, true)) : 1;
+        double duration = automatic ? Math.min(7.5, 1.8 + shots*.70)
+                : kind == Kind.SCOPE ? 5 : Math.min(6, 2.7 + shots*.55);
         double t = Math.clamp((elapsedTicks-grace)/duration,0,1);
         return (float)(1-t*t*(3-2*t));
     }

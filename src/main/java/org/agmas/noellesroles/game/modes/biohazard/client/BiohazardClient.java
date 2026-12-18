@@ -124,7 +124,9 @@ public final class BiohazardClient {
             }
             float inv = 1.0F - ads;
             float eased = 1.0F - inv * inv * inv;
-            return fov * Mth.lerp(eased, 1.0F, gunItem.spec().adsZoomFovMult());
+            float zoom = BreachClient.active() ? org.agmas.noellesroles.game.modes.breach.Arsenal.kindOf(gunItem.spec()).zoom
+                    : gunItem.spec().adsZoomFovMult();
+            return fov * Mth.lerp(eased, 1.0F, zoom);
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -139,7 +141,7 @@ public final class BiohazardClient {
                 if (BioGunClientAnimState.isLocalAdsHeld() && client.player.isSprinting()) {
                     client.player.setSprinting(false);
                 }
-                if ((BreachClient.active() || gunItem.spec().fullAuto) && client.options.keyAttack.isDown()) {
+                if (!BreachClient.active() && gunItem.spec().fullAuto && client.options.keyAttack.isDown()) {
                     BiohazardClientState.handleLeftClickFire(client.player, held, gunItem, false);
                 }
             } else {

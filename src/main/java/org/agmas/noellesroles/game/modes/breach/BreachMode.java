@@ -43,13 +43,14 @@ public final class BreachMode extends GameMode {
         if (match != null) match.selected(player);
     }
 
-    public static float movementFactor(net.minecraft.world.entity.player.Player player) {
-        if (!controlsMovement(player)) return 1f;
+    /** SRE 已在 getSpeed 结算技能增减速，仅取相对普通步行的倍率。 */
+    public static double runSpeed(net.minecraft.world.entity.player.Player player) {
         var hand = player.getMainHandItem();
-        if (hand.is(BreachItems.BLADE)) return .9f;
-        if (hand.getItem() instanceof org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem gun)
-            return Arsenal.moveFactor(gun.spec());
-        return .8f;
+        double weight = hand.is(BreachItems.BLADE) ? 1 : hand.getItem() instanceof
+                org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem gun
+                ? Arsenal.moveFactor(gun.spec()) : Arsenal.Kind.RIFLE.movement;
+        double modifier = player.getSpeed() / (player.isSprinting() ? .1f : .07f);
+        return BreachMovement.BLADE_SPEED * weight * Math.clamp(modifier, 0, 2);
     }
 
     /** 两端共用移速和体力判定，不写入永久属性或药水效果。 */

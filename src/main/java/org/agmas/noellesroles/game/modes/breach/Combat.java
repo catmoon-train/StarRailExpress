@@ -13,32 +13,42 @@ final class Combat {
             return new Impact(next.hit.bone() == Arsenal.Bone.HEAD ? next.hit : hit, damage + next.damage);
         }
     }
-    static void fire(ServerPlayer player, Operator shooter, int clock, Map<UUID, Operator> roster,
-                     Arsenal.Recoil offset, float recovery, java.util.function.BiConsumer<Vec3, Vec3[]> trails,
+    static void fire(ServerPlayer player, Operator shooter, BreachFire.Shot shot, Map<UUID, Operator> roster,
+                     java.util.function.BiConsumer<Vec3, Vec3[]> trails,
                      ObjIntConsumer<HitRig.Hit> apply) {
         var level = player.serverLevel();
         var gun = shooter.held;
         Vec3 origin = player.getEyePosition();
-        Vec3 look = Vec3.directionFromRotation(Math.clamp(player.getXRot()+offset.pitch()*recovery,-90f,90f),
-                player.getYRot()+offset.yaw()*recovery);
-        double spread = gun.spread(shooter.speed, player.onGround(), shooter.chain, shooter.aim >= clock);
+        var offset = shot.offset();
+        Vec3 look = Vec3.directionFromRotation(Math.clamp(player.getXRot()+offset.pitch(),-90f,90f),
+                player.getYRot()+offset.yaw());
+        double spread = gun.spread(shooter.shotSpeed(player), player.onGround(), shot.chain(), shot.ads(),
+                player.isShiftKeyDown(), BreachMovement.of(player).landing());
+        Vec3 right = Vec3.directionFromRotation(0, player.getYRot()+offset.yaw()+90);
+        Vec3 up = right.cross(look).normalize();
         List<HitRig> rigs = new ArrayList<>();
+        int latency = player.connection.latency();
         for (var p : level.players()) {
             var op = roster.get(p.getUUID());
-            if (op != null && op.online && op.hp > 0 && op.team != shooter.team && !p.isSpectator()) rigs.add(new HitRig(p));
+            if (op == null || !op.online || op.hp <= 0 || op.team == shooter.team || p.isSpectator()) continue;
+            var current = new HitRig(p);
+            rigs.add(origin.distanceToSqr(p.getEyePosition()) <= 2.25 ? current : op.poses.sample(current, latency));
         }
         Map<UUID, Impact> impacts = new LinkedHashMap<>();
         var random = level.random;
+        double rotation = random.nextDouble() * 2 * Math.PI;
         Vec3 marker = null;
         Vec3[] endpoints = new Vec3[gun.pellets];
         for (int i = 0; i < gun.pellets; i++) {
-            // 多弹丸保留一颗沿本次准心方向飞行，其余仍按移动和连射状态散布。
-            Vec3 dir = look;
-            if (gun.pellets == 1 || i != 0) {
-                Vec3 noise = new Vec3(random.nextGaussian(),random.nextGaussian(),random.nextGaussian());
-                if (noise.lengthSqr() > 4) noise = noise.normalize().scale(2);
-                dir = look.add(noise.scale(spread)).normalize();
+            // 正交圆锥，不再让三维噪声改变远近方向。霰弹分层铺开，只有稳枪时保留中心弹。
+            double radius = gun.pellets == 1 ? Math.sqrt(random.nextDouble())
+                    : i == 0 ? 0 : Math.sqrt((i-random.nextDouble()*.65)/(gun.pellets-1));
+            double angle = rotation + i*2.399963229728653;
+            if (i == 0 && gun.pellets > 1) {
+                radius = random.nextDouble() * Math.max(0, spread - gun.spread(0,true,0,shot.ads())) / spread;
             }
+            Vec3 dir = look.add(right.scale(Math.cos(angle)*radius*spread))
+                    .add(up.scale(Math.sin(angle)*radius*spread)).normalize();
             var block = level.clip(new ClipContext(origin, origin.add(dir.scale(128)), ClipContext.Block.COLLIDER,
                     ClipContext.Fluid.NONE, player));
             HitRig.Hit first = null;

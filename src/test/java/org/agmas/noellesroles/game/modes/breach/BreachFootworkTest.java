@@ -53,18 +53,17 @@ class BreachFootworkTest {
         assertSame(input,feet.scaleInput(input));
     }
 
-    @Test void brakingAppliesOnlyToReleaseOrOppositeInput() {
-        var forward = new Vec3(0,0,1);
-        var velocity = new Vec3(0,-.08,.11);
-        assertTrue(BreachFootwork.braking(velocity,Vec3.ZERO,0));
-        assertTrue(BreachFootwork.braking(velocity,forward,180));
-        assertFalse(BreachFootwork.braking(velocity,forward,0));
-        assertFalse(BreachFootwork.braking(velocity,forward,90));
-        assertFalse(BreachFootwork.braking(new Vec3(0,.42,.1),Vec3.ZERO,0));
-        assertFalse(BreachFootwork.braking(new Vec3(0,0,1.12),Vec3.ZERO,0));
-        for (float friction : new float[]{.6f,.8f,.98f}) {
-            double q=friction*.91;
-            assertEquals(Math.pow(q,1.265),q*BreachFootwork.brakeFactor(friction),1e-8);
-        }
+    @Test void landingAccuracyRecoversAndResetClearsAirTime() {
+        var motion = new BreachMovement();
+        for (int i=0;i<6;i++) motion.surface(false);
+        motion.surface(true);
+        assertEquals(1, motion.landing());
+        motion.surface(true);
+        assertTrue(motion.landing() > 0 && motion.landing() < 1);
+        for (int i=0;i<3;i++) motion.surface(true);
+        assertEquals(0, motion.landing());
+        motion.surface(false);
+        motion.reset();
+        assertEquals(0, motion.landing());
     }
 }

@@ -25,10 +25,14 @@ final class Operator {
     boolean locked;
     int hp = BreachNet.MAX_HP;
     final SkillStock skills = new SkillStock();
-    int cash, armor, kills, revealed, reload, lastShot, chain, aim, useUntil, progress;
+    int cash, armor, kills, revealed, reload, useUntil, progress;
+    final BreachFire fire = new BreachFire();
+    final HitRig.History poses = new HitRig.History();
+    BreachNet.Input buffered;
+    int processed;
     int silenced, fieldTicks, concealed, guard, nextDry;
     Vec3 field;
-    double nextShot, speed;
+    double speed;
     Vec3 lastPos;
     Arsenal held;
     final EquipDelay draw = new EquipDelay();
@@ -64,9 +68,12 @@ final class Operator {
         field = null;
         fieldTicks = silenced = concealed = guard = 0;
         for (int i = 0; i < guns.length; i++) clearPurchase(i);
-        kills = revealed = reload = chain = aim = useUntil = progress = 0;
-        nextShot = speed = 0;
-        lastShot = -100;
+        kills = revealed = reload = useUntil = progress = 0;
+        fire.reset();
+        poses.reset();
+        buffered = null;
+        nextDry = 0;
+        speed = 0;
         lastPos = player.position();
         scale(player, true);
         player.getInventory().clearContent();
@@ -109,7 +116,7 @@ final class Operator {
     void replaceGear(ServerPlayer p, Arsenal gun, int loaded, int spare) {
         int slot = gun.slot();
         p.getInventory().selected = slot;
-        reload = chain = aim = 0;
+        lowerGun();
         putGear(p, gun, loaded, spare);
         p.connection.send(new ClientboundSetCarriedItemPacket(slot));
     }
@@ -146,13 +153,19 @@ final class Operator {
     void checkHand(ServerPlayer p, int clock) {
         if (!draw.observe(p.getMainHandItem(), clock)) return;
         updateHeld(p);
-        strikeAt = reload = chain = aim = 0;
+        strikeAt = 0;
+        lowerGun();
+    }
+    private void lowerGun() {
+        reload = 0;
+        buffered = null;
+        fire.lower();
     }
     private void updateHeld(ServerPlayer p) {
         Arsenal selected = selected(p);
         if (held == selected) return;
         held = selected;
-        reload = chain = aim = 0;
+        lowerGun();
     }
     /** Match 校验采购期及采购区；这里只接受对应商品类型的动作。 */
     boolean trade(ServerPlayer p, Action action, int id) {
@@ -204,9 +217,15 @@ final class Operator {
         armor -= absorbed;
         hp = Math.max(0, hp - amount + absorbed);
     }
+    /** 开火请求跟在当帧移动包之后；优先取本帧最后一次已接受的位移，而不是整刻累计路程。 */
+    double shotSpeed(ServerPlayer p) {
+        return p.position().subtract(lastPos).horizontalDistanceSqr() > 1e-8
+                ? p.getKnownMovement().horizontalDistance() : speed;
+    }
     void tick(ServerPlayer p) {
         speed = p.position().subtract(lastPos).horizontalDistance();
         lastPos = p.position();
+        poses.record(new HitRig(p));
         if (silenced > 0) silenced--;
         if (revealed > 0) revealed--;
         if (concealed > 0) concealed--;

@@ -57,6 +57,11 @@ public final class BreachNet {
                 VOLT, BLOOM, PULSE, LATTICE, VORTEX);
     }
     public record Input(Action action, int value) implements CustomPacketPayload {
+        // FIRE 的低五位是枪号，高位是这次预测的流水号；不改变其他操作的编码。
+        public static Input fire(Arsenal gun, int serial) { return new Input(Action.FIRE, serial << 5 | gun.ordinal()); }
+        int weapon() { return value & 31; }
+        int serial() { return value >>> 5; }
+
         public static final Type<Input> ID = new Type<>(Noellesroles.id("breach_input"));
         static final StreamCodec<FriendlyByteBuf, Input> CODEC = StreamCodec.of(
                 (b, p) -> { b.writeEnum(p.action); b.writeInt(p.value); },

@@ -50,6 +50,7 @@ public class BioGunFirstPersonMixin {
 
         BioGunClientAnimState.SampledAnim anim = BioGunClientAnimState.sample(player.getUUID());
         float ads = anim.reloading ? 0.0F : (1.0F - (1.0F - anim.adsProgress) * (1.0F - anim.adsProgress) * (1.0F - anim.adsProgress));
+        boolean breach = org.agmas.noellesroles.game.modes.breach.client.BreachClient.active();
         float hipScale = 1.0F - ads;
         float tx = (anim.swayX * 0.7F + anim.walkBobX) * hipScale;
         float ty = (anim.swayY * 0.7F + anim.walkBobY + anim.verticalInertia) * hipScale;
@@ -57,6 +58,11 @@ public class BioGunFirstPersonMixin {
         float rx = 0.0F;
         float ry = 0.0F;
         float rz = anim.swayRoll * hipScale;
+        if (breach) {
+            tx *= .42f;
+            ty *= .44f;
+            rz *= .28f;
+        }
 
         // 切枪上提过渡
         if (anim.equipProgress < 0.999F) {
@@ -69,9 +75,9 @@ public class BioGunFirstPersonMixin {
 
         // 呼吸轻微浮动 + 蹲姿侧倾战术据枪
         float breath = (player.tickCount + partialTicks) * 0.09F;
-        ty += Mth.sin(breath) * 0.004F * (1.0F - anim.braceProgress * 0.7F) * hipScale;
+        if (!breach) ty += Mth.sin(breath) * 0.004F * (1.0F - anim.braceProgress * 0.7F) * hipScale;
         if (anim.braceProgress > 0.005F && !anim.reloading && ads < 0.85F) {
-            float b = anim.braceProgress * (1.0F - ads);
+            float b = anim.braceProgress * (1.0F - ads) * (breach ? .25f : 1f);
             tx -= 0.072F * b * side;
             ty += 0.022F * b;
             rz += 14.0F * b * side;
@@ -89,14 +95,12 @@ public class BioGunFirstPersonMixin {
         ry += (compact ? 10 : 8) * hipScale * side;
         rz -= (compact ? 4 : light ? 3 : 1.5F) * hipScale * side;
 
-        if (player.isSprinting() && ads < 0.05F) {
-            float run = org.agmas.noellesroles.game.modes.breach.client.BreachClient.active()
-                    ? org.agmas.noellesroles.game.modes.breach.BreachSprint.of(player).progress(partialTicks) : 1f;
+        if (!breach && player.isSprinting() && ads < 0.05F) {
             float t = (player.tickCount + partialTicks) * 0.45F;
-            tx += (-0.055F + Mth.sin(t) * 0.022F) * side * run;
-            ty -= (0.045F + Math.abs(Mth.cos(t)) * 0.018F) * run;
-            ry += 20.0F * side * run;
-            rx -= 12.0F * run;
+            tx += (-0.055F + Mth.sin(t) * 0.022F) * side;
+            ty -= 0.045F + Math.abs(Mth.cos(t)) * 0.018F;
+            ry += 20.0F * side;
+            rx -= 12.0F;
         }
 
         // 欠阻尼弹簧后坐（按枪械后坐力等级缩放，开镜时略微收敛保持视野）
@@ -104,7 +108,7 @@ public class BioGunFirstPersonMixin {
             float kick = anim.recoil;
             float kickScale = Math.min(1.75F, 0.96F + spec.recoilPitch * 0.36F);
             float adsKickDamp = 1.0F - 0.42F * ads;
-            float k = kick * kickScale * adsKickDamp;
+            float k = kick * kickScale * adsKickDamp * (breach ? .68f : 1f);
             tz += (heavy ? 0.083F : 0.064F) * k;
             ty += 0.014F * k;
             rx += (compact ? 9.6F : heavy ? 5.2F : 6.9F) * k;

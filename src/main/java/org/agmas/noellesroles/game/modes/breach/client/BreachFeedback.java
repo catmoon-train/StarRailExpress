@@ -48,8 +48,8 @@ public final class BreachFeedback {
         float age = HURT_TICKS - BreachHud.hurt + partial;
         float remaining = Math.max(0, 1-age/5.6f);
         float strength = force*remaining*remaining;
-        pose.mulPose(Axis.XP.rotationDegrees(-strength*(high ? .82f : .52f)*Mth.sin(age*2.5f)));
-        pose.mulPose(Axis.ZP.rotationDegrees(strength*(shattered ? .72f : .43f)*Mth.sin(age*3.2f)));
+        // 受击不再上下拉偏画面中心，保留短暂的侧倾与边缘提示。
+        pose.mulPose(Axis.ZP.rotationDegrees(strength*(shattered ? .42f : .24f)*Mth.sin(age*3.2f)));
     }
 
     static void vignette(GuiGraphics g) {

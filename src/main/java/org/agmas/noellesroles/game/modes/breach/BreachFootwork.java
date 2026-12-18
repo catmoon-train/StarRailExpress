@@ -4,7 +4,6 @@ import net.minecraft.world.phys.Vec3;
 
 /** 普通跳跃的落地恢复和急停。垂直速度、技能施加的额外冲量不计入移动输入。 */
 public final class BreachFootwork {
-    public static final double STOP_RATE = 1.15 * 1.10;
     private static final int LAND_TICKS = 4, RECOVER_TICKS = 20;
     private int grounded = RECOVER_TICKS, repeats;
     private boolean held;
@@ -46,19 +45,5 @@ public final class BreachFootwork {
         if (repeats == 0) return input;
         double scale = movement() / Math.max(1, input.horizontalDistance());
         return input.multiply(scale, 1, scale);
-    }
-
-    public static boolean braking(Vec3 velocity, Vec3 input, float yaw) {
-        // 不截断冲刺、滑行、击退等独立冲量。
-        double speed2 = velocity.horizontalDistanceSqr();
-        if (velocity.y > 0 || speed2 < 1e-8 || speed2 > .25*.25) return false;
-        if (input.horizontalDistanceSqr() < 1e-8) return true;
-        Vec3 direction = input.yRot((float)-Math.toRadians(yaw));
-        return velocity.x*direction.x + velocity.z*direction.z < -1e-6;
-    }
-
-    /** 原版下一帧仍会乘一次地面摩擦 q，仅补足让总衰减达到 q^STOP_RATE 的部分。 */
-    public static double brakeFactor(float friction) {
-        return Math.pow(Math.clamp(friction*.91, 0, 1), STOP_RATE - 1);
     }
 }

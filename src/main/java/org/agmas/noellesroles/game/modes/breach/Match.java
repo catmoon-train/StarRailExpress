@@ -213,7 +213,7 @@ final class Match {
                 if (o.cash > before) p.sendSystemMessage(Component.translatable("breach.bonus", o.cash-before));
             }
             o.spawn(p, reset);
-            BreachSprint.of(p).reset();
+            BreachMovement.of(p).reset();
             BreachNet.send(p, "map", radar);
         });
         sync();
@@ -437,6 +437,16 @@ final class Match {
     }
 
     void handle(ServerPlayer p, Input input) {
+        if (input.action() == Action.FIRE) {
+            var shooter = roster.get(p.getUUID());
+            if (shooter == null || input.serial() <= shooter.processed) return;
+            shooter.processed = input.serial();
+            if (shooter.buffered != null) return;
+        }
+        applyInput(p, input);
+    }
+
+    private void applyInput(ServerPlayer p, Input input) {
         if (input.action() == Action.CHANNEL) {
             if (roster.containsKey(p.getUUID()) && input.value() == 1) allChat.add(p.getUUID());
             else allChat.remove(p.getUUID());
@@ -480,6 +490,10 @@ final class Match {
             if (carrier == o) drop(p, o);
             return;
         }
+        if (input.action() == Action.AIM) {
+            o.fire.aim(value == 1 && o.held != null && o.reload == 0 && o.progress == 0, clock);
+            return;
+        }
         if (phase == BUY) {
             if (!map.inDeployment(o.team == attack, p.position())) return;
             int before = o.cash;
@@ -492,6 +506,8 @@ final class Match {
                 if (value == 1 && o.strikeAt == 0 && (phase == LIVE && carrier == o && o.team == attack
                         || phase == ARMED && o.team != attack)) {
                     if (o.progress == 0) o.interactionSlot = p.getInventory().selected;
+                    o.buffered = null;
+                    o.fire.aim(false, clock);
                     o.useUntil = clock + 4;
                 } else {
                     if (defuser == o) defuser = null;
@@ -505,14 +521,15 @@ final class Match {
                 o.nextSwing = clock + (o.heavy ? 18 : 10);
                 localEvent(p, o.heavy ? "heavy_swipe" : "swipe");
             }
-            case AIM -> o.aim = value == 1 ? clock + 5 : 0;
             case SKILL -> {
                 if (o.progress != 0 || o.silenced > 0 || o.strikeAt != 0) return;
                 if (value == 0 && o.agent.role == Role.SMOKE) {
                     if (!o.skills.canAim(clock) || o.reload > 0) return;
                     var aim = new Aim(++nextToken, clock + SmokeFields.AIM_TICKS, p.position());
                     smokeAims.put(p.getUUID(), aim);
-                    o.aim = o.useUntil = 0;
+                    o.fire.aim(false, clock);
+                    o.buffered = null;
+                    o.useUntil = 0;
                     var tag = new CompoundTag();
                     tag.putInt("token", aim.token);
                     BreachNet.send(p, "smoke_start", tag);
@@ -521,6 +538,7 @@ final class Match {
             case RELOAD, FIRE -> {
                 var gun = o.selected(p);
                 if (gun == null || gun != o.held || o.reload > 0 || o.progress > 0) return;
+                if (input.action() == Action.FIRE && input.weapon() != gun.ordinal()) return;
                 int slot = gun.slot();
                 CompoundTag fx = new CompoundTag();
                 fx.putUUID("actor", p.getUUID());
@@ -532,30 +550,35 @@ final class Match {
                     }
                     if (o.ammo[slot] < gun.capacity && o.reserve[slot] > 0) {
                         o.reload = gun.reloadTicks();
-                        o.chain = 0;
+                        o.fire.lower();
+                        o.buffered = null;
                         broadcast("reload", fx);
                     }
-                } else if (clock >= o.nextShot && o.lastShot != clock) {
-                    var offset = gun.recoil(o.chain);
-                    float recovery = gun.recovery(o.chain, clock - o.lastShot);
-                    o.chain = gun.recoveredChain(o.chain, clock - o.lastShot);
-                    // 仅连续开火保留不足一 tick 的余数，停火期间不积攒额外射速。
-                    o.nextShot = (clock - o.nextShot < 1 ? o.nextShot : clock) + gun.period(o.chain);
-                    o.lastShot = clock;
+                } else {
+                    var shot = o.fire.trigger(gun, clock, p.isShiftKeyDown() && p.onGround());
+                    if (shot == null) {
+                        // 只缓存早到一刻的请求，到期重新校验玩家、武器、阶段、弹药与交互。
+                        if (o.fire.delay(gun, clock) == 1) o.buffered = input;
+                        return;
+                    }
                     o.ammo[slot]--;
-                    BreachSprint.interrupt(p);
-                    fx.putInt("chain", o.chain);
-                    Combat.fire(p, o, clock, roster, offset, recovery,
+                    Combat.fire(p, o, shot, roster,
                             (from, ends) -> {
                                 ShotTrails.write(fx, from, ends);
-                                broadcast("shot", fx);
+                                // 公共弹道不透露余弹与预测序号，射手单独收到带校正数据的同一发。
+                                var receipt = fx.copy();
+                                receipt.putInt("serial", input.serial());
+                                receipt.putInt("ammo", o.ammo[slot]);
+                                receipt.putInt("chain", shot.chain());
+                                receipt.putFloat("pitch", shot.kick().pitch());
+                                receipt.putFloat("yaw", shot.kick().yaw());
+                                each((viewer, member) -> BreachNet.send(viewer, "shot", viewer == p ? receipt : fx));
                                 for (var viewer : level.players()) {
                                     if (viewer.isSpectator() && !roster.containsKey(viewer.getUUID()) && map.contains(viewer.position()))
                                         BreachNet.send(viewer, "shot", fx);
                                 }
                             },
                             (hit, damage) -> hit(p, o, hit, damage, gun.ordinal()));
-                    o.chain++;
                 }
             }
             default -> { }
@@ -571,6 +594,11 @@ final class Match {
         else victim.damage(damage);
         CompoundTag fx = new CompoundTag();
         fx.putBoolean("head", hit.bone() == Arsenal.Bone.HEAD);
+        if (weapon >= 0 && victim.hp > 0) {
+            float slow = Math.clamp(.42f + damage / 160f, .48f, .72f);
+            fx.putFloat("tag", slow);
+            BreachMovement.of(target).tag(slow);
+        }
         fx.putInt("damage", oldHp + oldArmor - victim.hp - victim.armor);
         fx.putBoolean("broken", oldArmor > 0 && victim.armor == 0);
         fx.putDouble("x", hit.point().x);
@@ -669,6 +697,14 @@ final class Match {
             return;
         }
         smoke.tick();
+        // 先收集再执行，命中结算可能切换旁观相机、掉落装备。
+        for (var player : List.copyOf(level.players())) {
+            var shooter = roster.get(player.getUUID());
+            if (shooter == null || shooter.buffered == null) continue;
+            Input pending = shooter.buffered;
+            shooter.buffered = null;
+            if (player.isAlive()) applyInput(player, pending);
+        }
         int[] live = new int[2];
         // 近战结算会切换玩家模式和相机，先收集到期的挥击，再在遍历之外结算。
         List<ServerPlayer> strikes = new ArrayList<>();
@@ -696,6 +732,7 @@ final class Match {
             live[o.team]++;
             if (!map.contains(p.position()) || (phase == BUY && !map.inDeployment(o.team == attack, p.position()))) relocate(p, o);
             o.tick(p);
+            BreachMovement.of(p).surface(p.onGround());
             if (phase == LIVE || phase == ARMED) o.skills.tickSmoke();
             Aim aim = smokeAims.get(p.getUUID());
             if (aim != null && (clock >= aim.expires || o.silenced > 0 || p.position().distanceToSqr(aim.origin) > 2.25))
@@ -813,7 +850,7 @@ final class Match {
             if (p != recipient) {
                 tag.putUUID("watch", p.getUUID());
                 tag.putString("watchName", p.getScoreboardName());
-                tag.putBoolean("watchAds", o.aim >= clock);
+                tag.putBoolean("watchAds", o.fire.aimed(o.held, clock));
             } else if (o.hp > 0 && o.progress == 0 && o.strikeAt == 0 && !smokeAims.containsKey(p.getUUID())
                     && (phase == BUY || phase == LIVE || phase == ARMED)) gear.hint(p, tag);
             tag.putInt("hp", o.hp);
@@ -832,9 +869,11 @@ final class Match {
             tag.putInt("smokeRefill", o.skills.refillTicks());
             tag.putInt("reload", o.reload);
             tag.putInt("draw", o.draw.remaining(clock));
-            if (o.nextShot > clock || o.lastShot == clock) tag.putBoolean("fireDelay", true);
-            tag.putBoolean("moving", o.speed > .033 || !p.onGround());
-            tag.putInt("bloom", o.held == null ? 0 : o.held.recoveredChain(o.chain, clock-o.lastShot));
+            tag.putInt("ack", member.buffered == null ? member.processed : member.buffered.serial()-1);
+            if (o.held != null) {
+                tag.putFloat("spread", (float)o.held.spread(o.speed, p.onGround(), o.fire.bloom(clock),
+                        o.fire.aimed(o.held, clock), p.isShiftKeyDown(), BreachMovement.of(p).landing()));
+            }
             tag.putInt("gun", o.held == null ? -1 : o.held.ordinal());
             if (o.held != null) {
                 tag.putInt("ammo", o.ammo[o.held.slot()]);

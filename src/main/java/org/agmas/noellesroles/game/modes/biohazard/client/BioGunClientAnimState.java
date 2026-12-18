@@ -8,6 +8,7 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import org.agmas.noellesroles.game.modes.biohazard.combat.BiohazardGunSpec;
+import org.agmas.noellesroles.game.modes.breach.Arsenal;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
@@ -268,7 +269,8 @@ public final class BioGunClientAnimState {
         Track track = TRACKS.get(player.getUUID());
         boolean reloading = track != null && track.heldSpec == adsSpec && now-track.reloadStartMs < track.reloadDurationMs;
         boolean aim = localAdsHeld && !reloading && !player.isSprinting();
-        localAdsProgress = Mth.clamp(localAdsProgress + (aim ? 1 : -1)*dt*adsSpec.adsSpeedPerSec(), 0f, 1f);
+        float rate = 20f / Arsenal.kindOf(adsSpec).aimTicks;
+        localAdsProgress = Mth.clamp(localAdsProgress + (aim ? 1 : -1.35f)*dt*rate, 0f, 1f);
     }
 
     public static void onReload(UUID entityUuid, BiohazardGunSpec spec, int reloadTicks) {

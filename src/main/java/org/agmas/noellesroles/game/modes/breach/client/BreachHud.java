@@ -5,7 +5,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import org.agmas.noellesroles.game.modes.breach.Arsenal;
-import org.agmas.noellesroles.game.modes.breach.BreachFootwork;
+import org.agmas.noellesroles.game.modes.breach.BreachMovement;
 import org.agmas.noellesroles.game.modes.breach.BreachNet.Phase;
 import java.util.ArrayDeque;
 import static org.agmas.noellesroles.game.modes.breach.client.BreachClient.*;
@@ -16,7 +16,7 @@ final class BreachHud {
     private static final Arsenal[] GUNS = Arsenal.values();
     private static final org.agmas.noellesroles.game.modes.breach.BreachNet.Agent[] AGENTS =
             org.agmas.noellesroles.game.modes.breach.BreachNet.Agent.values();
-    private static float gap = 2, movementGap;
+    private static float gap = 2;
     private static long frame;
     private record Entry(String label, int color, int expires) {}
     private static final ArrayDeque<Entry> feed = new ArrayDeque<>();
@@ -36,7 +36,6 @@ final class BreachHud {
         kick = hit = damage = 0;
         head = broken = false;
         gap = 2;
-        movementGap = 0;
         frame = 0;
     }
     static void tick() {
@@ -77,7 +76,7 @@ final class BreachHud {
             g.pose().pushPose();
             g.pose().translate(w*.5f-x-.5f,h*.5f-y-.5f,0);
             org.agmas.noellesroles.game.modes.biohazard.client.BiohazardHudRenderer.drawScope(
-                    g, f, w, h, state.getInt("ammo"), GUNS[gunId].capacity);
+                    g, f, w, h, BreachRecoil.ammo(), GUNS[gunId].capacity);
             g.pose().popPose();
         }
         BreachFeedback.vignette(g);
@@ -130,7 +129,7 @@ final class BreachHud {
         if (state.getInt("hp") == 0) { g.drawCenteredString(f,tr("out"),x,h-48,RED); return; }
         boolean watching = state.contains("watch");
         drawLoadout(g, w, h, gunId);
-        if (!SmokeAim.active()) reticle(g, gunId>=0 && !scoped);
+        if (!SmokeAim.active()) reticle(g, gunId < 0 ? null : GUNS[gunId], scoped);
         if (watching) {
             label(g,Component.translatable("breach.watching",state.getString("watchName")).getString(),x,h-64,1,ICE);
             return;
@@ -204,7 +203,7 @@ final class BreachHud {
             g.drawString(f,name,right-5-f.width(name),py-4,selected?-1:MUTED);
         }
         if (gun>=0) {
-            int ammo=state.getInt("ammo"), reload=state.getInt("reload");
+            int ammo=BreachRecoil.ammo(), reload=state.getInt("reload");
             int col=ammo<=Math.max(1,GUNS[gun].capacity/5)?RED:-1;
             label(g,""+ammo,right-82,-23,1.85f,col);
             label(g,"/  "+state.getInt("reserve"),right-44,-22,1,MUTED);
@@ -248,40 +247,58 @@ final class BreachHud {
         g.pose().popPose();
     }
 
-    private static void reticle(GuiGraphics g, boolean visible) {
+    private static void reticle(GuiGraphics g, Arsenal gun, boolean scoped) {
         long now=System.nanoTime();
         double dt=frame==0?0:Math.min(.1,(now-frame)*1e-9);
         frame=now;
-        // 单独处理移动扩张，急停收拢提速不影响开火回弹。
-        float run = state.getBoolean("moving") ? 6 : 0;
-        movementGap += (run-movementGap)*(float)-Math.expm1(-dt*(run>movementGap ? 24 : 12*BreachFootwork.STOP_RATE));
-        float target=2+kick+Math.min(7,state.getInt("bloom"));
-        gap+=(target-gap)*(float)-Math.expm1(-dt*(target>gap?24:12));
+        var player = Minecraft.getInstance().player;
+        boolean local = BreachFeedback.local();
+        double spread = state.getFloat("spread");
+        boolean ready = BreachRecoil.ammo() > 0 && state.getInt("reload") == 0 && state.getInt("draw") == 0;
+        if (gun != null && local) {
+            var motion = BreachMovement.of(player);
+            var fire = BreachRecoil.fire;
+            int tick = player.tickCount;
+            spread = gun.spread(motion.speed(), player.onGround(), fire.bloom(tick),
+                    fire.aimed(gun, tick), player.isShiftKeyDown(), motion.landing());
+            ready &= !drawing(player) && (gun.automatic || fire.delay(gun,tick) == 0);
+        }
+        // 小误差仍有可读变化，腾空时限制外扩范围，避免遮住目标。
+        float target = 1.65f + (float)Math.min(14, Math.sqrt(spread)*34) + kick*.64f;
+        gap += (target-gap)*(float)-Math.expm1(-dt*(target>gap ? 50 : 36));
         var pose=g.pose();
         pose.pushPose();
         pose.translate(g.guiWidth()*.5f,g.guiHeight()*.5f,0);
-        if (visible) {
+        int tint = ready ? MINT : MUTED;
+        if (scoped) {
+            // 镜片中只有稳枪后才显示亮点。跑动、落地和拉栓时压暗中心。
+            pose.pushPose();
+            pose.scale(.5f,.5f,1);
+            g.fill(-3,-3,3,3,0xff121820);
+            if (ready && spread < .001) g.fill(-2,-2,2,2,MINT);
+            pose.popPose();
+        } else if (gun != null) {
             // 低界面倍率下至少保留一个物理像素，中心点不跟随移动或开火扩张。
             float halfWidth = Math.max(.3f, .55f/(float)Minecraft.getInstance().getWindow().getGuiScale());
             pose.pushPose();
             pose.scale(.56f,.56f,1);
             g.fill(-2,-2,2,2,0x99061520);
-            g.fill(-1,-1,1,1,MINT);
+            g.fill(-1,-1,1,1,tint);
             pose.popPose();
             for (int i=0;i<4;i++) {
                 pose.pushPose();
                 pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(90*i));
-                pose.translate(gap+movementGap,0,0);
+                pose.translate(gap,0,0);
                 pose.scale(.46f,halfWidth,1);
                 g.fill(-1,-2,9,2,0x99061520);
-                g.fill(0,-1,8,1,MINT);
+                g.fill(0,-1,8,1,tint);
                 pose.popPose();
             }
         }
         if (hit>0 && BreachFeedback.local()) {
             float left = hit-Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
             int color=head?GOLD:-1, len=head?6:3;
-            float r=4+Math.max(0,left-6);
+            float r=4+Math.max(0,left-3);
             for (int i=0;i<4;i++) {
                 BreachIcons.line(g,r,r,r+len,r+len,color);
                 pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(90));

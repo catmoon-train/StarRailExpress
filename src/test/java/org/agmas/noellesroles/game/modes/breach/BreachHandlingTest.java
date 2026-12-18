@@ -52,6 +52,25 @@ class BreachHandlingTest {
         assertNull(rig(.28,.45).nearer(start,end,null));
     }
 
+    @Test void lateralRewindUsesOneBoundedPoseAndNeverExtendsPastCover() {
+        var history = new HitRig.History();
+        for (int i=0;i<5;i++) history.record(rig(.27*i, 20));
+        HitRig current = rig(1.08,20);
+        HitRig pose = history.sample(current, 50);
+        Vec3 eye = new Vec3(.54,1.08,0);
+        assertEquals(Arsenal.Bone.HEAD, pose.nearer(eye,eye.add(0,0,30),null).bone());
+        assertNull(pose.nearer(eye,eye.add(0,0,18),null));
+        assertNull(pose.nearer(eye.add(.54,0,0),eye.add(.54,0,30),null));
+        assertEquals(.27, history.sample(current,900).base().x,1e-6);
+        assertEquals(.675,history.sample(current,25).base().x,1e-6);
+        var teleported = rig(25,20);
+        assertSame(teleported,history.sample(teleported,50));
+        history.record(teleported);
+        assertEquals(25,history.sample(teleported,50).base().x);
+        history.reset();
+        assertSame(current,history.sample(current,50));
+    }
+
     @Test void nearestContactWinsWithoutTurningBodyIntoHeadshot() {
         Vec3 start = new Vec3(0,.75,0), end = start.add(0,0,12);
         var far = rig(0,4).nearer(start,end,null);

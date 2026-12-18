@@ -15,10 +15,13 @@ abstract class BreachScopeMouseMixin {
     @WrapOperation(method = "turnPlayer", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"))
     private void breach$scopeLook(LocalPlayer player, double yaw, double pitch, Operation<Void> original) {
-        if (!player.isSpectator() && Minecraft.getInstance().getCameraEntity() == player && BreachClient.sniperScopeVisible()) {
-            yaw *= .5;
-            pitch *= .5;
+        double factor = 1;
+        if (BreachClient.active() && !player.isSpectator() && Minecraft.getInstance().getCameraEntity() == player
+                && player.getMainHandItem().getItem() instanceof org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem gun) {
+            var kind = org.agmas.noellesroles.game.modes.breach.Arsenal.kindOf(gun.spec());
+            double inv = 1 - org.agmas.noellesroles.game.modes.biohazard.client.BioGunClientAnimState.localAdsProgress();
+            factor = 1 - (1 - Math.max(.5, kind.zoom)) * (1 - inv*inv*inv);
         }
-        original.call(player, yaw, pitch);
+        original.call(player, yaw*factor, pitch*factor);
     }
 }

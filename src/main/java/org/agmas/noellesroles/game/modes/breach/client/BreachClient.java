@@ -17,9 +17,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import org.agmas.noellesroles.game.modes.biohazard.client.BioGunClientAnimState;
+import org.agmas.noellesroles.game.modes.biohazard.client.BioGunAudioClient;
+import org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem;
 import org.agmas.noellesroles.client.gunfx.GunTracerRenderer;
 import org.agmas.noellesroles.game.modes.breach.Arsenal;
-import org.agmas.noellesroles.game.modes.breach.BreachSprint;
+import org.agmas.noellesroles.game.modes.breach.BreachMovement;
 import org.agmas.noellesroles.game.modes.breach.BreachNet.*;
 
 import java.util.Locale;
@@ -31,7 +33,7 @@ public final class BreachClient {
     static int[] lanes = {};
     private static final Arsenal[] GUNS = Arsenal.values();
     private static boolean using, aiming;
-    private static int sent = -1;
+    private static int pressedSlot = -1, pressUntil, nextDry;
     private static KeyMapping binding(String action, int code) {
         return new KeyMapping("key.breach."+action, code, "category.noellesroles.breach");
     }
@@ -54,13 +56,13 @@ public final class BreachClient {
     }
     public static boolean active() { return state != null; }
     public static boolean canAim() {
-        return active() && !using && !SmokeAim.active() && !watching() && state.getInt("hp") > 0
+        return active() && !using && !SmokeAim.active() && !watching() && state.getInt("hp") > 0 && state.getInt("reload") == 0
                 && (phase() == Phase.BUY || phase() == Phase.LIVE || phase() == Phase.ARMED);
     }
     public static boolean drawing(net.minecraft.client.player.LocalPlayer player) {
         return active() && player != null && (player.getInventory().selected != state.getInt("slot") || state.getInt("draw") > 0);
     }
-    /** 镜片与鼠标倍率共用开镜阈值，防止未开镜、换弹或切枪时残留低灵敏度。 */
+    /** 镜片在抬枪后段出现，稳枪指示另按实际瞄准时间和步幅判断。 */
     public static boolean sniperScopeVisible() {
         if (!active() || state.getInt("hp") <= 0 || state.getInt("reload") > 0 || state.getInt("draw") > 0
                 || phase() == Phase.END || phase() == Phase.DRAFT || SmokeAim.active()) return false;
@@ -130,14 +132,15 @@ public final class BreachClient {
         }
         BladeRenderer.clear();
         BreachRecoil.clear();
-        if (mc.player != null) BreachSprint.of(mc.player).reset();
+        if (mc.player != null) BreachMovement.of(mc.player).reset();
         CoreRenderer.observer = null;
         waitRelease = false;
         lineup = new CompoundTag();
         radar = new int[0];
         lanes = new int[0];
         using = aiming = false;
-        sent = -1;
+        pressedSlot = -1;
+        nextDry = 0;
         BreachHud.reset();
         TeamPings.clear();
         GunTracerRenderer.clearBreach();
@@ -153,7 +156,11 @@ public final class BreachClient {
         String event = packet.event();
         switch (event) {
             case "clear" -> clear(mc);
-            case "smoke_start" -> SmokeAim.enter(mc, data.getInt("token"));
+            case "smoke_start" -> {
+                pressedSlot = -1;
+                BreachRecoil.lower();
+                SmokeAim.enter(mc, data.getInt("token"));
+            }
             case "smoke_stop" -> SmokeAim.exit();
             case "observer_core" -> CoreRenderer.observer = data;
             case "ping" -> TeamPings.receive(data);
@@ -166,8 +173,16 @@ public final class BreachClient {
             case "lineup" -> lineup = data;
             case "state" -> {
                 boolean entering = !active();
-                if (entering || data.getInt("gun") != state.getInt("gun") || data.contains("watch")
-                        || data.getInt("hp") <= 0 || data.getInt("reload") > 0) BreachRecoil.clear();
+                if (entering || data.getInt("round") != state.getInt("round")) {
+                    BreachRecoil.clear();
+                    pressedSlot = -1;
+                    using = aiming = false;
+                    nextDry = 0;
+                } else if (data.getInt("gun") != state.getInt("gun") || data.contains("watch") || data.getInt("draw") > 0
+                        || data.getInt("hp") <= 0 || data.getInt("reload") > 0 || data.getInt("phase") == Phase.END.ordinal()) {
+                    BreachRecoil.lower();
+                }
+                BreachRecoil.sync(data);
                 if (!data.hasUUID("watch") || !Phase.values()[data.getInt("phase")].allowsFollow()) releaseWatch(mc);
                 state = data;
                 if (data.contains("smoke")) SmokeRenderer.update(mc, data.getIntArray("smoke"));
@@ -184,8 +199,8 @@ public final class BreachClient {
             }
             case "buy" -> {
                 GunTracerRenderer.clearBreach();
-                if (mc.player != null) BreachSprint.of(mc.player).reset();
-                BladeRenderer.clear(); BreachRecoil.clear(); BreachHud.reset(); cue(mc, event);
+                if (mc.player != null) BreachMovement.of(mc.player).reset();
+                BladeRenderer.clear(); BioGunClientAnimState.resetAds(); BreachHud.reset(); cue(mc, event);
             }
             case "purchase", "refund", "dry" -> cue(mc, event);
             case "plant_work", "defuse_work", "swipe", "heavy_swipe" -> {
@@ -204,23 +219,23 @@ public final class BreachClient {
                 boolean firing = event.equals("shot");
                 if (firing) {
                     GunTracerRenderer.breachShot(id, data, gun.pellets);
-                    // 复用枪模动作，不能再让生化逻辑二次修改玩家朝向。
-                    BioGunClientAnimState.onShot(id, gun.model(), false);
-                    if (local && !mc.player.isSpectator()) {
-                        BreachSprint.interrupt(mc.player);
-                        BreachRecoil.shot(gun, data.getInt("chain"));
+                    if (local) {
+                        BreachRecoil.confirm(gun, data);
+                        return;
                     }
+                    BioGunClientAnimState.onShot(id, gun.model(), false);
                 } else {
                     BioGunClientAnimState.onReload(id, gun.model(), gun.reloadTicks());
-                    if (local) BreachRecoil.clear();
+                    if (local) {
+                        pressedSlot = -1;
+                        BreachRecoil.lower();
+                        BioGunClientAnimState.resetAds();
+                        state.putInt("reload", gun.reloadTicks());
+                    }
                 }
                 String name = firing ? gun.kind.name().toLowerCase(Locale.ROOT) : event;
                 if (local) {
-                    if (firing) {
-                        float pitch = 1 + (mc.level.random.nextFloat() - .5f) * .065f;
-                        mc.getSoundManager().play(SimpleSoundInstance.forUI(sound(name), pitch, gun.automatic ? .58f : .75f));
-                        BreachHud.kick = Math.min(6, BreachHud.kick + (gun.pellets > 1 ? 5 : 2));
-                    } else cue(mc, name);
+                    cue(mc, name);
                 } else {
                     var entity = mc.level.getPlayerByUUID(id);
                     if (entity != null) mc.level.playLocalSound(entity.getX(), entity.getEyeY(), entity.getZ(),
@@ -228,7 +243,7 @@ public final class BreachClient {
                 }
             }
             case "hit" -> {
-                BreachHud.hit = 9;
+                BreachHud.hit = 6;
                 BreachHud.head = data.getBoolean("head");
                 BreachHud.damage = data.getInt("damage");
                 BreachHud.broken = data.getBoolean("broken");
@@ -237,7 +252,7 @@ public final class BreachClient {
                     var type = BreachHud.broken ? net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK
                             : BreachHud.head ? net.minecraft.core.particles.ParticleTypes.FIREWORK
                             : net.minecraft.core.particles.ParticleTypes.CRIT;
-                    int count = BreachHud.head || BreachHud.broken ? 12 : 6;
+                    int count = BreachHud.head || BreachHud.broken ? 6 : 3;
                     for (int i = 0; i < count; i++) {
                         double angle = i * Math.PI * 2 / count;
                         mc.level.addParticle(type, data.getDouble("x"),data.getDouble("y"),data.getDouble("z"),
@@ -246,7 +261,11 @@ public final class BreachClient {
                 }
                 cue(mc, BreachHud.head ? "head" : "hit");
             }
-            case "hurt" -> BreachFeedback.hurt(data);
+            case "hurt" -> {
+                if (mc.player != null && data.contains("tag") && BreachFeedback.local())
+                    BreachMovement.of(mc.player).tag(data.getFloat("tag"));
+                BreachFeedback.hurt(data);
+            }
             case "death" -> BreachHud.death(data);
             case "kill" -> {
                 boolean self = mc.player != null && mc.player.getUUID().equals(data.getUUID("actor"));
@@ -262,17 +281,56 @@ public final class BreachClient {
             }
         }
     }
+    /** 原版单击发生在移动包之前。只记按下边沿，本刻末与长按一起结算，避免用上一帧的朝向。 */
     public static void fire(boolean pressed) {
         var mc = Minecraft.getInstance();
-        if (!active() || SmokeAim.active() || mc.player == null || drawing(mc.player) || mc.screen != null || sent == mc.player.tickCount || using
-                || (phase() != Phase.LIVE && phase() != Phase.ARMED) || state.getInt("reload") > 0) return;
-        int id = state.getInt("gun");
-        if (id < 0 || (!pressed && !GUNS[id].automatic)) return;
-        sent = mc.player.tickCount;
-        // 只预测当前可发射的第一发；持续按键请求不延长恢复时间，后续由确认包刷新。
-        if (mc.player.isSprinting() && state.getInt("ammo") > 0 && !state.getBoolean("fireDelay")
-                && state.getInt("progress") == 0) BreachSprint.interrupt(mc.player);
-        send(Action.FIRE, id);
+        if (!pressed || !active() || mc.player == null || mc.screen != null || using || SmokeAim.active()
+                || (phase()!=Phase.LIVE && phase()!=Phase.ARMED) || state.getInt("reload") > 0) return;
+        pressedSlot = mc.player.getInventory().selected;
+        pressUntil = mc.player.tickCount + 2;
+    }
+
+    private static void trigger(Minecraft mc, boolean enabled) {
+        var player = mc.player;
+        int tick = player.tickCount, id = state.getInt("gun");
+        if (pressedSlot != player.getInventory().selected || tick > pressUntil) pressedSlot = -1;
+        if (!enabled || using || !BreachFeedback.local() || state.getInt("progress") > 0 || state.getInt("reload") > 0
+                || io.wifi.starrailexpress.cca.SREGameTimeComponent.KEY.get(player.level()).isTimeFrozen()) {
+            pressedSlot = -1;
+            return;
+        }
+        if (drawing(player) || id < 0 || id >= GUNS.length) return;
+        Arsenal gun = GUNS[id];
+        if (!(player.getMainHandItem().getItem() instanceof BioGunItem item) || item.spec() != gun.model()) return;
+        if (pressedSlot < 0 && !(gun.automatic && mc.options.keyAttack.isDown())) return;
+        if (BreachRecoil.ammo() == 0) {
+            // 最后一发尚未得到确认，不能提前发换弹包取消服务端正等待的射击。
+            if (state.getInt("ammo") > 0) return;
+            pressedSlot = -1;
+            if (tick >= nextDry) {
+                nextDry = tick + 8;
+                reload();
+            }
+            return;
+        }
+        var shot = BreachRecoil.fire.trigger(gun, tick, player.isShiftKeyDown() && player.onGround());
+        if (shot == null) return;
+        pressedSlot = -1;
+        ClientPlayNetworking.send(Input.fire(gun, BreachRecoil.predict(gun)));
+        // 枪声、枪模和准星立即响应，弹道终点、命中、破甲与击杀只认服务端。
+        BioGunClientAnimState.onShot(player.getUUID(), gun.model(), false);
+        float tone = switch (gun) {
+            case RIFT, CROWN, TITAN, ECLIPSE -> .89f;
+            case MIST, VEIL, WHISPER -> 1.06f;
+            case ZIP, FLUX -> 1.13f;
+            default -> 1;
+        };
+        float pitch = tone + (player.getRandom().nextFloat() - .5f) * .035f;
+        mc.getSoundManager().play(SimpleSoundInstance.forUI(sound(gun.kind.name().toLowerCase(Locale.ROOT)),
+                pitch, gun.automatic ? .58f : .75f));
+        if (BreachRecoil.ammo() == 1 || gun.capacity >= 12 && BreachRecoil.ammo() == gun.capacity/5)
+            BioGunAudioClient.playLowAmmoTick();
+        BreachHud.kick = gun.pellets > 1 ? 3 : 2;
     }
     private static boolean canMap() {
         return radar.length >= 5 && !SmokeAim.active() && (phase()==Phase.BUY || phase()==Phase.LIVE || phase()==Phase.ARMED);
@@ -296,7 +354,7 @@ public final class BreachClient {
         boolean openMap = MAP.consumeClick(), ping = PING.consumeClick();
         if (openMap && mc.screen == null && mc.isWindowActive() && canMap()) mc.setScreen(new TacticalMapScreen());
         boolean ready = mc.screen == null && mc.isWindowActive() && !mc.player.isSpectator();
-        if (ready && ping && canMap()) send(Action.PING, mc.options.keyShift.isDown()
+        if (ready && ping && canMap()) send(Action.PING, mc.player.isShiftKeyDown()
                 ? org.agmas.noellesroles.game.modes.breach.TacticalPing.QUICK_DANGER
                 : org.agmas.noellesroles.game.modes.breach.TacticalPing.QUICK);
         if (ready && phase() == Phase.BUY && shop) mc.setScreen(new BuyScreen());
@@ -323,10 +381,12 @@ public final class BreachClient {
                 : phase() == Phase.ARMED && !state.getBoolean("attack") && state.getBoolean("near");
         boolean hold = live && eligible && pressed && !waitRelease;
         if (hold && !using) holdSlot = mc.player.getInventory().selected;
-        boolean ads = live && !drawing(mc.player) && BioGunClientAnimState.isLocalAdsHeld();
+        boolean ads = ready && !hold && canAim() && !drawing(mc.player) && BioGunClientAnimState.isLocalAdsHeld();
+        BreachRecoil.fire.aim(ads, mc.player.tickCount);
         if (hold != using || (hold && mc.player.tickCount % 3 == 0)) send(Action.INTERACT, hold ? 1 : 0);
         if (ads != aiming || (ads && mc.player.tickCount % 4 == 0)) send(Action.AIM, ads ? 1 : 0);
         using = hold;
         aiming = ads;
+        trigger(mc, live && !reload && !gear && !drop && mc.screen == null);
     }
 }

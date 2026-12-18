@@ -35,6 +35,17 @@ class BreachRecoilTest {
         }
     }
 
+    @Test void firstBurstFitsAHeadToChestPullAndCounterStrafeSettles() {
+        for (var gun : new Arsenal[]{Arsenal.MIST, Arsenal.RIFT}) {
+            assertTrue(Math.abs(gun.recoil(2).pitch()) < .65, gun.name());
+            assertTrue(Math.abs(gun.recoil(2).yaw()) < .1);
+            assertTrue(Math.abs(gun.recoil(10).pitch()) < 6);
+            assertEquals(gun.spread(0,true,0,false), gun.spread(.04,true,0,false));
+            assertTrue(gun.spread(.27,true,0,false) > gun.spread(.14,true,0,false)*3);
+            assertEquals(0, gun.recovery(2, 7));
+        }
+    }
+
     @Test void sustainedSpreadIsLimitedButMovementStillMatters() {
         var rifle = Arsenal.MIST;
         double still = rifle.spread(0, true, 0, false);

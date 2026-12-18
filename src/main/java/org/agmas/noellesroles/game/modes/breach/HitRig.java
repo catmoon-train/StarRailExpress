@@ -22,6 +22,41 @@ record HitRig(ServerPlayer target, Vec3 base, float rotation, double width, doub
     HitRig(ServerPlayer p) {
         this(p, p.position(), (float)Math.toRadians(p.yBodyRot), p.getBbWidth(), p.getBbHeight());
     }
+    /** 每名参赛者保存最近四帧。只选择一个姿态，不能把整段路径都算成命中区。 */
+    static final class History {
+        private final HitRig[] frames = new HitRig[4];
+        private int size;
+
+        void reset() {
+            java.util.Arrays.fill(frames, null);
+            size = 0;
+        }
+
+        void record(HitRig now) {
+            if (size > 0 && discontinuous(now)) reset();
+            size = Math.min(size+1, frames.length);
+            System.arraycopy(frames, 0, frames, 1, size-1);
+            frames[0] = now;
+        }
+
+        private boolean discontinuous(HitRig now) {
+            return now.target != frames[0].target || now.base.distanceToSqr(frames[0].base) > .75*.75;
+        }
+
+        HitRig sample(HitRig now, int latencyMs) {
+            if (size < 2 || discontinuous(now)) return now;
+            // 一刻远端插值加服务端测得的往返时间，最多三刻。冲刺、传送、重生不插值。
+            double age = Math.min(size-1, 1 + Math.max(0, latencyMs)/50.0);
+            int i = (int)age;
+            HitRig recent = frames[i];
+            if (i == age) return recent;
+            HitRig older = frames[i+1];
+            double f = age-i;
+            HitRig pose = f < .5 ? recent : older;
+            return new HitRig(now.target, recent.base.lerp(older.base, f), pose.rotation, pose.width, pose.height);
+        }
+    }
+
     record Hit(ServerPlayer target, Bone bone, double distance, Vec3 point) {}
     private Vec3 local(Vec3 point) {
         return point.subtract(base).yRot(rotation).multiply(1 / width, 1 / height, 1 / width);

@@ -12,6 +12,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** 只作用于当帧视图矩阵，不修改相机实体或玩家朝向。 */
 @Mixin(GameRenderer.class)
 public abstract class BreachCameraMixin {
+    @Inject(method = "bobView", at = @At("HEAD"), cancellable = true)
+    private void breach$steadyView(PoseStack pose, float partial, CallbackInfo ci) {
+        if (BreachClient.active()) ci.cancel();
+    }
+
     @Inject(method = "bobHurt", at = @At("HEAD"))
     private void breach$shake(PoseStack pose, float partial, CallbackInfo ci) {
         if (BreachClient.active()) BreachFeedback.shake(pose, partial);

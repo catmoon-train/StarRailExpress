@@ -1,53 +1,63 @@
 package org.agmas.noellesroles.game.modes.breach.client;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.util.Mth;
+import net.minecraft.nbt.CompoundTag;
 import org.agmas.noellesroles.game.modes.breach.Arsenal;
+import org.agmas.noellesroles.game.modes.breach.BreachFire;
 import org.agmas.noellesroles.game.modes.breach.BreachNet.Phase;
 
-/** 爆破只偏移相机；鼠标原始旋转照常同步，由服务端独立叠加同一条曲线。 */
+/** 本地只预测自己开枪的表现。相机采样不修改朝向，也不会改变下一发的时间。 */
 public final class BreachRecoil {
-    private static Arsenal gun;
-    private static int shots;
-    private static long fired;
-    private static Arsenal.Recoil start = Arsenal.Recoil.ZERO;
-    private static Arsenal.Recoil end = Arsenal.Recoil.ZERO;
+    static final BreachFire fire = new BreachFire();
+    private static Arsenal held;
+    private static int serial, resolved, confirmed;
 
     static void clear() {
-        gun = null;
-        shots = 0;
-        start = end = Arsenal.Recoil.ZERO;
+        fire.reset();
+        held = null;
+        serial = resolved = confirmed = 0;
     }
 
-    static void shot(Arsenal next, int chain) {
-        long now = System.nanoTime();
-        start = gun == next ? sample(now) : Arsenal.Recoil.ZERO;
-        gun = next;
-        fired = now;
-        shots = chain + 1;
-        end = next.recoil(shots);
+    static void lower() {
+        held = null;
+        resolved = serial;
+        fire.lower();
     }
 
-    private static Arsenal.Recoil sample(long now) {
-        double age = (now-fired)/50_000_000d;
-        float k = gun.recovery(shots,age);
-        if (k <= 0) return Arsenal.Recoil.ZERO;
-        float t = (float)Math.clamp(age/.85,0,1);
-        float ease = 1-(1-t)*(1-t);
-        return new Arsenal.Recoil(Mth.lerp(ease,start.pitch(),end.pitch())*k,
-                Mth.lerp(ease,start.yaw(),end.yaw())*k);
+    static int predict(Arsenal gun) {
+        held = gun;
+        return ++serial;
+    }
+
+    static void confirm(Arsenal gun, CompoundTag data) {
+        int id = data.getInt("serial");
+        if (held != gun || id <= resolved) return;
+        confirmed = resolved = id;
+        BreachClient.state.putInt("ammo", data.getInt("ammo"));
+        if (serial == id) fire.confirm(gun, data.getInt("chain"),
+                new Arsenal.Recoil(data.getFloat("pitch"), data.getFloat("yaw")));
+    }
+
+    static void sync(CompoundTag data) {
+        // 同一连接上确认先于状态。已处理但未收到对应开枪事件的最后一发是被拒绝的预测。
+        int ack = data.getInt("ack");
+        if (held != null && ack >= serial && confirmed < serial) {
+            fire.reset();
+            lower();
+        }
+        serial = Math.max(serial, ack);
+        resolved = Math.max(resolved, ack);
+    }
+
+    static int ammo() {
+        return Math.max(0, BreachClient.state.getInt("ammo") - (serial-resolved));
     }
 
     public static Arsenal.Recoil camera() {
         var mc = Minecraft.getInstance();
-        if (gun == null || !BreachClient.active() || mc.player == null || mc.player.isSpectator()
-                || mc.getCameraEntity() != mc.player || mc.player.getInventory().selected != gun.slot()
-                || SmokeAim.active() || (BreachClient.phase()!=Phase.LIVE && BreachClient.phase()!=Phase.ARMED)) {
-            clear();
+        if (held == null || !BreachFeedback.local() || mc.player.getInventory().selected != held.slot()
+                || SmokeAim.active() || (BreachClient.phase()!=Phase.LIVE && BreachClient.phase()!=Phase.ARMED))
             return Arsenal.Recoil.ZERO;
-        }
-        var result = sample(System.nanoTime());
-        if (result == Arsenal.Recoil.ZERO) clear();
-        return result;
+        return fire.offset(mc.player.tickCount + mc.getTimer().getGameTimeDeltaPartialTick(false));
     }
 }

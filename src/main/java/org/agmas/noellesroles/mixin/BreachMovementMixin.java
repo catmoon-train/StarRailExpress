@@ -6,73 +6,67 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.game.modes.breach.BreachFootwork;
 import org.agmas.noellesroles.game.modes.breach.BreachMode;
-import org.agmas.noellesroles.game.modes.breach.BreachSprint;
+import org.agmas.noellesroles.game.modes.breach.BreachMovement;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** 包住列车已计算好的步行、疾跑及技能修正，避免基础属性被覆盖或重复减速。 */
 @Mixin(Player.class)
-abstract class BreachMovementMixin implements BreachSprint.Access {
-    @Unique private final BreachSprint breach$motion = new BreachSprint();
+abstract class BreachMovementMixin implements BreachMovement.Access {
+    @Unique private final BreachMovement breach$motion = new BreachMovement();
 
-    @Override public BreachSprint breach$sprint() { return breach$motion; }
+    @Override public BreachMovement breach$motion() { return breach$motion; }
 
     @Inject(method = "aiStep", at = @At("HEAD"))
-    private void breach$accelerate(CallbackInfo ci) {
+    private void breach$step(CallbackInfo ci) {
         Player player = (Player)(Object)this;
         if (!BreachMode.controlsMovement(player)) {
             breach$motion.reset();
             return;
         }
-        breach$motion.footwork.tick(player.onGround());
-        boolean sprinting = player.isSprinting();
-        if (!breach$motion.advance(player.tickCount, sprinting) && sprinting) player.setSprinting(false);
+        breach$motion.tick(player.onGround());
+        if (player.isSprinting()) player.setSprinting(false);
+    }
+
+    @Unique private static boolean breach$ordinary(Player player) {
+        return !player.isPassenger() && !player.isInWaterOrBubble() && !player.isInLava()
+                && !player.onClimbable() && !player.isFallFlying() && !player.getAbilities().flying;
     }
 
     @WrapMethod(method = "jumpFromGround")
     private void breach$jump(Operation<Void> original) {
         Player player = (Player)(Object)this;
-        if (!BreachMode.controlsMovement(player) || !player.onGround() || player.isPassenger()
-                || player.isInWaterOrBubble() || player.isInLava() || player.onClimbable()) {
+        if (!player.onGround() || !BreachMode.controlsMovement(player) || !breach$ordinary(player)) {
             original.call();
             return;
         }
         BreachFootwork feet = breach$motion.footwork;
         if (!feet.ready()) return;
-        Vec3 before = player.getDeltaMovement();
+        double before = player.getDeltaMovement().y;
         original.call();
-        Vec3 after = player.getDeltaMovement();
-        if (after.y <= 0 || after.y <= before.y) return;
-        feet.jumped();
-        double factor = feet.movement();
-        // 首跳不变。后续跳跃不再叠加原版疾跑起跳的水平推力，保留原始跳高。
-        if (factor < 1) player.setDeltaMovement(before.x*factor, after.y, before.z*factor);
+        if (player.getDeltaMovement().y > Math.max(0, before)) feet.jumped();
     }
 
-    @ModifyVariable(method = "travel", at = @At("HEAD"), argsOnly = true)
-    private Vec3 breach$footwork(Vec3 input) {
+    @WrapMethod(method = "travel")
+    private void breach$travel(Vec3 input, Operation<Void> original) {
         Player player = (Player)(Object)this;
-        if (!player.isControlledByLocalInstance() || !BreachMode.controlsMovement(player) || player.isPassenger()
-                || player.isInWaterOrBubble() || player.isInLava() || player.onClimbable() || player.isFallFlying()) return input;
-        Vec3 velocity = player.getDeltaMovement();
-        if (player.onGround() && BreachFootwork.braking(velocity, input, player.getYRot())) {
-            float friction = player.level().getBlockState(player.getBlockPosBelowThatAffectsMyMovement()).getBlock().getFriction();
-            double brake = BreachFootwork.brakeFactor(friction);
-            player.setDeltaMovement(velocity.multiply(brake, 1, brake));
+        if (!player.isControlledByLocalInstance() || !BreachMode.controlsMovement(player) || !breach$ordinary(player)) {
+            original.call(input);
+            return;
         }
-        return breach$motion.footwork.scaleInput(input);
+        Vec3 from = player.position();
+        original.call(breach$motion.steer(player, input));
+        breach$motion.moved(player, from);
     }
 
-    @WrapMethod(method = "getSpeed")
-    private float breach$movement(Operation<Float> original) {
-        float speed = original.call();
+    // 两端都按实际步幅静音，不信任客户端声明的静步状态。跳跃落地声另计。
+    @Inject(method = "playStepSound", at = @At("HEAD"), cancellable = true)
+    private void breach$quietStep(CallbackInfo ci) {
         Player player = (Player)(Object)this;
-        float factor = BreachMode.movementFactor(player);
-        if (factor != 1f && player.isSprinting()) factor *= breach$motion.speedFactor();
-        return speed * factor;
+        if (!BreachMode.controlsMovement(player) || !breach$ordinary(player)) return;
+        double stride = player.position().subtract(player.xo, player.yo, player.zo).horizontalDistance();
+        if (player.isShiftKeyDown() || stride <= BreachMode.runSpeed(player) * BreachMovement.WALK + .003) ci.cancel();
     }
 }
