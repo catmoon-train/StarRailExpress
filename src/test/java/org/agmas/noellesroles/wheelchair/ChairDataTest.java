@@ -122,6 +122,65 @@ class ChairDataTest {
         for (String id : List.of("left", "right", "front")) assertTrue(support.grounded(id));
     }
 
+    @Test void centerBumpUsesChassisClearanceBeforeWheelTravel() throws Exception {
+        for (var type : List.of("wheel", "4wd_wheel")) {
+            var def = wheel(type);
+            var support = new ChairGroundSupport();
+            for (int side : new int[]{-1, 1}) {
+                support.add("wheel" + side, new Vec3(.67 * side, 0, 0), def, -.125);
+            }
+            var pose = support.solve();
+            assertEquals(def.radius() - .20 - .125, pose.height(), .0001);
+            for (int side : new int[]{-1, 1}) {
+                assertEquals(1, support.loadFactor("wheel" + side), .001);
+                assertEquals(0, support.travel("wheel" + side), .001);
+            }
+        }
+    }
+
+    @Test void clearanceDoesNotExtendEachSpringOrCreateGripOverDrops() throws Exception {
+        var small = wheel("wheel");
+        var support = new ChairGroundSupport();
+        support.add("left", new Vec3(.67, 0, 0), small, -.1875);
+        support.add("right", new Vec3(-.67, 0, 0), small, -.1875);
+        support.add("raised", new Vec3(0, .1, 0), small, -.1875);
+        assertEquals(-.16, support.solve().height(), .001);
+        assertEquals(-.0275, support.travel("left"), .001);
+        assertTrue(support.grounded("right"));
+        assertFalse(support.grounded("raised"));
+
+        var drop = new ChairGroundSupport();
+        drop.add("wheel", Vec3.ZERO, small, -.5);
+        assertEquals(ChairBodyPose.LEVEL, drop.solve());
+        assertEquals(0f, drop.loadFactor("wheel"));
+
+        var raised = new ChairGroundSupport();
+        raised.add("wheel", new Vec3(0, .1, 0), small, 0);
+        raised.solve();
+        assertFalse(raised.grounded("wheel"));
+    }
+
+    @Test void highCenterAllowsAssistedMovementOnlyWithRoadOnBothSides() throws Exception {
+        var def = wheel("4wd_wheel");
+        for (double height : new double[]{.5, 9.0 / 16}) {
+            var support = new ChairGroundSupport();
+            support.add("left", new Vec3(.67, 0, 0), def, -height);
+            support.solve();
+            assertFalse(support.canRock(id -> true));
+            support.add("right", new Vec3(-.67, 0, 0), def, -height);
+            support.solve();
+            assertFalse(support.grounded("left"));
+            assertFalse(support.grounded("right"));
+            assertTrue(support.canRock("left"::equals));
+            assertFalse(support.canRock(id -> false));
+        }
+        var edge = new ChairGroundSupport();
+        edge.add("left", new Vec3(.67, 0, 0), def, -.5);
+        edge.add("right", new Vec3(-.67, 0, 0), def, -1);
+        edge.solve();
+        assertFalse(edge.canRock(id -> true));
+    }
+
     @Test void sparseSupportsBalanceAndRespectSuspensionTravel() throws Exception {
         var support = new ChairGroundSupport();
         assertEquals(ChairBodyPose.LEVEL, support.solve());

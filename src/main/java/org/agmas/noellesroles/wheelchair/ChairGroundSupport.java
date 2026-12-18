@@ -11,10 +11,12 @@ import java.util.Map;
 public final class ChairGroundSupport {
     private static final double AXLE = .20;
     private static final double TRAVEL = .04;
+    // 原版碰撞箱可能被轮间凸起抬高。给车身留出轴心以下的净空，不扩大单轮悬挂行程。
+    private static final double CLEARANCE = AXLE - .04;
     private static final double MAX_TILT = .34;
     private static final double MAX_LIFT = .60;
 
-    private record Foot(String id, Vec3 axle, double bottom, double required) {}
+    private record Foot(String id, Vec3 axle, double ground, double bottom, double required) {}
     private final ArrayList<Foot> feet = new ArrayList<>();
     private double totalLoad;
     private final Map<String, Double> offsets = new HashMap<>();
@@ -39,7 +41,7 @@ public final class ChairGroundSupport {
         double bottom = ground + (wheel ? def.radius() : 0);
         double required = bottom - axle.y;
         if (required < -MAX_LIFT || required > MAX_LIFT + TRAVEL) return;
-        feet.add(new Foot(id, axle, bottom, required));
+        feet.add(new Foot(id, axle, ground, bottom, required));
     }
 
     /** 只采样接触带下方实际覆盖的碰撞子盒，避免楼梯上半格或侧墙误支撑。 */
@@ -112,11 +114,16 @@ public final class ChairGroundSupport {
             }
         }
         double up = Math.sqrt(1 - x*x - z*z);
-        double height = 0;
+        double height = Double.NEGATIVE_INFINITY;
+        double road = Double.NEGATIVE_INFINITY;
         for (var f : feet) {
-            height = Math.max(height, f.bottom - x*f.axle.x - z*f.axle.z - up*f.axle.y);
+            double tilt = x * f.axle.x + z * f.axle.z;
+            height = Math.max(height, f.bottom - tilt - up * f.axle.y);
+            road = Math.max(road, f.ground - tilt);
         }
-        var pose = new ChairBodyPose((float)Math.min(MAX_LIFT, height), (float)x, (float)z);
+        // 只补偿轮下路面相对碰撞箱的落差，避免平地上人为抬高的轮子被吸到地面。
+        double lowerBound = Math.clamp(road, -CLEARANCE, 0.0);
+        var pose = new ChairBodyPose((float)Math.clamp(height, lowerBound, MAX_LIFT), (float)x, (float)z);
         for (var f : feet) {
             double correction = (f.bottom - pose.transform(f.axle).y) / up;
             if (Math.abs(correction) <= TRAVEL + 1e-5) {
@@ -125,7 +132,32 @@ public final class ChairGroundSupport {
                 totalLoad += springLoad(correction);
             }
         }
-        return pose;
+        // 真正托底时不继续向下压车体，也不凭空提供牵引力。
+        return offsets.isEmpty() && pose.height() < 0 ? ChairBodyPose.LEVEL : pose;
+    }
+
+    // 底盘被凸起托住时，允许驾驶员前后挪车。探测点必须分居车身两侧或前后，
+    // 且轮下有相近高度的路面。此判断不改变接地、载荷、悬挂或履带越阶能力。
+    boolean canRock(java.util.function.Predicate<String> driven) {
+        if (!offsets.isEmpty() || feet.size() < 2) return false;
+        for (var a : feet) {
+            if (!nearRoad(a) || !driven.test(a.id)) continue;
+            for (var b : feet) {
+                if (!nearRoad(b) || Math.abs(a.ground - b.ground) > CLEARANCE) continue;
+                if (opposite(a.axle.x, b.axle.x) || opposite(a.axle.z, b.axle.z)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean nearRoad(Foot f) {
+        // 仅接受正常安装高度附近的行走件，排除挂在车身高处的备用轮。
+        return f.ground >= -MAX_LIFT && f.ground < -CLEARANCE
+            && f.required - f.ground >= -TRAVEL;
+    }
+
+    private static boolean opposite(double a, double b) {
+        return Math.min(a, b) < -.1 && Math.max(a, b) > .1;
     }
 
     // 悬挂伸长时减小该轮承担的载荷，归一化后所有接地轮的平均系数为 1。

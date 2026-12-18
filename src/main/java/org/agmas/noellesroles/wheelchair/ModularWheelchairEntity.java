@@ -580,8 +580,16 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
                 net.minecraft.sounds.SoundSource.BLOCKS, .15f, 1.5f);
         float manualPower = getPassengers().isEmpty() ? 0 : DrivePhysics.MANUAL_POWER;
         entityData.set(WHEEL_INERTIA, drive.inertia());
-        entityData.set(DRIVE_FACTORS, drive.factors(manualPower + motorPower));
-        entityData.set(DRIVE,drive.forward());
+        boolean rocking = driver != null && onGround() && support.canRock(id -> {
+            var module = modules.get(id);
+            return module != null && (behavior(module).equals("track") || module.connected())
+                && module.grip(ChairCatalog.INSTANCE.definitions.get(module.type())) > 0;
+        });
+        // 托底时只用人力沿车身纵向脱困。沿用加减速逻辑，额外阻力使稳态速度约为标准轮的三成。
+        entityData.set(DRIVE_FACTORS, rocking
+            ? new org.joml.Vector3f(DrivePhysics.MANUAL_POWER, .03f, .024f)
+            : drive.factors(manualPower + motorPower));
+        entityData.set(DRIVE, rocking ? new org.joml.Vector3f(0, 1, 0) : drive.forward());
         entityData.set(DIFFERENTIAL,drive.differential());
         entityData.set(AXLE_FORWARD,drive.axleForward());
         entityData.set(GROUNDED_TRACKS, grounded);
