@@ -331,6 +331,8 @@ public final class ChalkMarkServerManager {
 
     private static void onServerTick(MinecraftServer server) {
         if (MARKS.isEmpty()) {
+            // 痕迹已全部消失（过期 / 对局结束）：仍要推进租约，让粉笔挂上的效果按时被自己撤销。
+            expireAllLeases(server);
             return;
         }
         boolean hasSpecial = false;
@@ -356,9 +358,7 @@ public final class ChalkMarkServerManager {
         }
         if (!hasSpecial) {
             // 没有特殊痕迹时同样要推进租约：痕迹过期 / 对局结束后，粉笔挂上的效果必须按时撤销。
-            for (ServerLevel level : server.getAllLevels()) {
-                expireLeases(level, level.getGameTime());
-            }
+            expireAllLeases(server);
             return;
         }
 
@@ -436,6 +436,13 @@ public final class ChalkMarkServerManager {
             }
             // 本 tick 没有被任何痕迹续期的租约到期后由粉笔自己撤销（图标与效果同一刻结束）。
             expireLeases(level, now);
+        }
+    }
+
+    /** 推进所有维度里的粉笔效果租约：到期仍未续期的效果由粉笔自己撤销。 */
+    private static void expireAllLeases(MinecraftServer server) {
+        for (ServerLevel level : server.getAllLevels()) {
+            expireLeases(level, level.getGameTime());
         }
     }
 
