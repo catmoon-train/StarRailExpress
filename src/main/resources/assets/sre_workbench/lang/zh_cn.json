@@ -244,6 +244,7 @@
   "sre.vscode_workbench.role.field.environmentalImmune": "免疫环境伤害",
   "sre.vscode_workbench.role.field.maxCount": "生成数量上限",
   "sre.vscode_workbench.role.field.enableChance": "生成概率 (%)",
+  "sre.vscode_workbench.role.field.lowChanceCompensation": "低概率补偿",
   "sre.vscode_workbench.role.field.opposingJobs": "互斥职业",
   "sre.vscode_workbench.role.field.bindWithRoles": "绑定职业",
   "sre.vscode_workbench.role.field.tags": "职业标签",
