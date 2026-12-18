@@ -60,6 +60,31 @@ public class RadioItem extends Item {
         return InteractionResultHolder.consume(itemStack);
     }
 
+    /**
+     * 让玩家退出当前的对讲机频道（不依赖他是否还持有对讲机）。
+     *
+     * <p>玩家「非主动」变成旁观者（例如被鹈鹕吞下）时走这个入口：这类玩家仍是频道成员，
+     * 对讲机语音转发与相关链路会继续把他当作频道成员；同时
+     * {@code NRGameStateEvents} 里「旁观者自动退出对讲机」的定时清理还会给他弹一条
+     * 误导性的退出提示。
+     *
+     * @param notify 是否给玩家发送「已退出对讲机频道」提示
+     * @return true 表示该玩家原本确实在频道里，本次被移出
+     */
+    public static boolean leaveRadio(ServerPlayer player, boolean notify) {
+        if (player == null) {
+            return false;
+        }
+        if (!RADIO_GROUP.remove(player.getUUID())) {
+            return false;
+        }
+        if (notify) {
+            player.displayClientMessage(
+                    Component.translatable("message.noellesroles.radio.left").withStyle(ChatFormatting.RED), true);
+        }
+        return true;
+    }
+
     public static ServerPlayer getPlayerByUUID(ServerLevel level, UUID uUID) {
         for (int i = 0; i < level.players().size(); ++i) {
             ServerPlayer player = level.players().get(i);

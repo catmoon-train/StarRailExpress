@@ -46,6 +46,7 @@ import io.wifi.starrailexpress.api.data.RoleData;
 import org.agmas.noellesroles.game.roles.neutral.infected.InfectedWinChecker;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.role.ModRoles;
+import org.agmas.noellesroles.content.item.RadioItem;
 import org.agmas.noellesroles.voice.NoellesrolesVoiceChatPlugin;
 
 import java.util.*;
@@ -125,6 +126,9 @@ public final class PelicanManager {
         GameUtils.normalizeSpectatorFlightAbilities(target);
         // 解开锁定在鹈鹕身上的第三人称相机
         target.connection.send(new ClientboundSetCameraPacket(target));
+
+        // 重连的肚内玩家同样要退出对讲机频道，避免继续被当作频道成员（含误导性的退出提示）
+        RadioItem.leaveRadio(target, false);
 
         NoellesrolesVoiceChatPlugin.onPelicanRelease(targetId);
 
@@ -240,7 +244,10 @@ public final class PelicanManager {
                                     .withStyle(ChatFormatting.GREEN),
                             Component.literal(message.signedContent()).withStyle(ChatFormatting.WHITE))
                     .withStyle(ChatFormatting.DARK_PURPLE);
-            // BroadcastCommand.BroadcastMessage(serverPlayer, broadcastMessage);
+            // 回显给自己：被吞玩家是带死亡惩罚的旁观者，聊天栏被隐藏、消息体也会被
+            // CHAT_BAN 的拦截器丢弃，不回显就完全看不到自己打出的字（表现为「说话没反应」）。
+            // 这里与其余接收者一样走顶部广播（BroadcasterHud），不受聊天栏可用性影响。
+            BroadcastCommand.BroadcastMessage(serverPlayer, broadcastMessage);
             // 只发给自己的鹈鹕和同一肚子里的其他玩家。
             for (UUID receiverId : PelicanManager.getBellyReceivers(serverPlayer.getUUID())) {
                 ServerPlayer receiver = serverPlayer.server.getPlayerList().getPlayer(receiverId);
@@ -256,6 +263,11 @@ public final class PelicanManager {
     public static void stashPlayer(ServerPlayer pelican, ServerPlayer target) {
         UUID pelicanId = pelican.getUUID();
         UUID targetId = target.getUUID();
+
+        // 被吞玩家必须立刻退出对讲机频道：他变成旁观者后仍是频道成员，
+        // 对讲机转发/羁绊链路会继续把他当作频道成员；同时 GS 定时清理「旁观者离开对讲机」
+        // 会给他弹一条误导性的退出提示。退出后他只会处在鹈鹕肚子频道里（由本类单独路由）。
+        RadioItem.leaveRadio(target, true);
 
         stashedPreviousGameMode.put(targetId, target.gameMode.getGameModeForPlayer());
         pelicanByStashed.put(targetId, pelicanId);

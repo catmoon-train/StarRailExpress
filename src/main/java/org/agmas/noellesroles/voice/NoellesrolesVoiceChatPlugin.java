@@ -73,6 +73,50 @@ public class NoellesrolesVoiceChatPlugin implements VoicechatPlugin {
         && !PelicanManager.shouldCancelVoice(sender.getUUID(), receiver.getUUID());
   }
 
+  /**
+   * 鹈鹕语音频道：鹈鹕同时听内外，肚内玩家只能听鹈鹕和同肚玩家（参考对讲机实现）。
+   *
+   * <p>只依赖 {@link PelicanManager} 的静态映射（线程安全、主线程维护），**不依赖**
+   * {@code SREGameWorldComponent}：本回调跑在 SVC 语音线程上，取不到 CCA 时旧写法会把
+   * 整段路由静默跳过（见嬉命人语音互换处同样的说明），表现为肚内玩家完全听不到鹈鹕、
+   * 也听不到同肚玩家，而且事件不会被 cancel，默认广播还会把肚内玩家的语音当成
+   * 被摄取（旁观者视角）玩家的声音播出去。
+   *
+   * @return true 表示本次麦克风包已完全接管（已 cancel 并手工转发），调用方应直接 return
+   */
+  private static boolean forwardPelicanVoice(MicrophonePacketEvent event, VoicechatServerApi api,
+      ServerPlayer player) {
+    var bellyReceivers = PelicanManager.getBellyReceivers(player.getUUID());
+    if (bellyReceivers.isEmpty()) {
+      return false;
+    }
+    boolean stashed = PelicanManager.isStashed(player);
+    // 肚内玩家是旁观者（只能与鹈鹕/同肚通信）；鹈鹕必须是活人，其余角色不参与该频道
+    if (!stashed && !GameUtils.isPlayerAliveAndSurvivalIgnoreShitSplit(player)) {
+      return false;
+    }
+    if (stashed) {
+      // 肚内玩家：取消默认广播，仅转发给鹈鹕与同肚玩家
+      event.cancel();
+    }
+    for (UUID rUuid : bellyReceivers) {
+      ServerPlayer rp = player.serverLevel().getServer().getPlayerList().getPlayer(rUuid);
+      if (rp == null) {
+        continue;
+      }
+      VoicechatConnection con = api.getConnectionOf(rp.getUUID());
+      if (con != null && con.isInstalled() && con.isConnected()) {
+        api.sendLocationalSoundPacketTo(con, event.getPacket()
+            .locationalSoundPacketBuilder()
+            .position(api.createPosition(rp.getX(), rp.getY(), rp.getZ()))
+            .distance((float) api.getVoiceChatDistance())
+            .build());
+      }
+    }
+    // 鹈鹕仍走默认广播（同时听内外），只有肚内玩家需要把默认广播干掉
+    return stashed;
+  }
+
   private static boolean inDeathDream(VoicechatConnection connection) {
     return connection != null && connection.getPlayer() != null && DreamLoopManager.active(connection.getPlayer().getUuid());
   }
@@ -270,6 +314,12 @@ public class NoellesrolesVoiceChatPlugin implements VoicechatPlugin {
             return;
           }
           FakeSteveVoiceDetector.onMicrophone(event, player);
+          // 鹈鹕语音频道必须在取 CCA 之前处理：本回调跑在 SVC 语音线程，
+          // SREGameWorldComponent 取不到时会整段静默跳过（见下方嬉命人语音互换的一样的说明），
+          // 表现为肚内玩家听不到鹈鹕、也听不到彼此。鹈鹕路由只依赖 PelicanManager 的静态映射。
+          if (forwardPelicanVoice(event, api, player)) {
+            return;
+          }
           SREGameWorldComponent gameWorldComponent = SREGameWorldComponent.KEY.get(player.level());
           if (gameWorldComponent != null) {
             if (shouldMutePhantomSpirit(player, gameWorldComponent)) {
@@ -283,28 +333,6 @@ public class NoellesrolesVoiceChatPlugin implements VoicechatPlugin {
             }
             // 亡魂夜额外转发真实旁观者语音；只读主线程发布的活动路由，不改变原组频道。
             org.agmas.noellesroles.game.halloween.village.VillageGhostVoice.forward(event, player.getUUID());
-            // 如果发送者被鹈鹕吞噬，单独处理路由：只转发给鹈鹕和肚内玩家，避免默认逻辑忽略旁观者
-            if (PelicanManager.isStashed(player)) {
-              var bellyReceivers = PelicanManager.getBellyReceivers(player.getUUID());
-              if (!bellyReceivers.isEmpty()) {
-                // 取消默认广播，仅转发给肚内接收者（包括鹈鹕）
-                event.cancel();
-                for (UUID rUuid : bellyReceivers) {
-                  ServerPlayer rp = player.serverLevel().getServer().getPlayerList().getPlayer(rUuid);
-                  if (rp != null) {
-                    VoicechatConnection con = api.getConnectionOf(rp.getUUID());
-                    if (con != null && con.isInstalled() && con.isConnected()) {
-                      api.sendLocationalSoundPacketTo(con, event.getPacket()
-                          .locationalSoundPacketBuilder()
-                          .position(api.createPosition(rp.getX(), rp.getY(), rp.getZ()))
-                          .distance((float) api.getVoiceChatDistance())
-                          .build());
-                    }
-                  }
-                }
-                return;
-              }
-            }
             UUID possessedTarget = VengefulSpiritManager.getPossessedTarget(player.getUUID());
             if (possessedTarget != null) {
               event.cancel();
@@ -379,34 +407,6 @@ public class NoellesrolesVoiceChatPlugin implements VoicechatPlugin {
                 RadioItem.vcparanoidEvent(gameWorldComponent, player, event);
                 if (event.isCancelled()) {
                   return;
-                }
-              }
-              // 鹈鹕语音频道：鹈鹕同时听内外，肚内玩家只能听鹈鹕和肚内（参考对讲机实现）
-              {
-                var bellyReceivers = PelicanManager.getBellyReceivers(player.getUUID());
-                if (!bellyReceivers.isEmpty()) {
-                  boolean isStashed = PelicanManager.isStashed(player);
-                  // 肚内玩家：取消默认语音，只转发给鹈鹕和肚内玩家
-                  if (isStashed) {
-                    event.cancel();
-                  }
-                  // 鹈鹕或肚内玩家：转发语音给肚内接收者（不排除旁观者，肚内玩家本身就是旁观者）
-                  for (UUID rUuid : bellyReceivers) {
-                    ServerPlayer rp = player.serverLevel().getServer().getPlayerList().getPlayer(rUuid);
-                    if (rp != null) {
-                      VoicechatConnection con = api.getConnectionOf(rp.getUUID());
-                      if (con != null && con.isInstalled() && con.isConnected()) {
-                        api.sendLocationalSoundPacketTo(con, event.getPacket()
-                            .locationalSoundPacketBuilder()
-                            .position(api.createPosition(rp.getX(), rp.getY(), rp.getZ()))
-                            .distance((float) api.getVoiceChatDistance())
-                            .build());
-                      }
-                    }
-                  }
-                  if (isStashed) {
-                    return;
-                  }
                 }
               }
             }
