@@ -33,6 +33,7 @@ import org.agmas.noellesroles.utils.MoneyUtils;
 
 public final class DragonBond {
     static final ResourceLocation SUMMON = Noellesroles.id("dragon_summon");
+    static final int REVIVE_COST = 100;
     public static final ResourceLocation FX = Noellesroles.id("dragon_bond");
     public record Revive() implements CustomPacketPayload {
         static final Type<Revive> TYPE = new Type<>(Noellesroles.id("dragon_revive"));
@@ -220,7 +221,7 @@ public final class DragonBond {
             tell(boy, "dead_only");
             return;
         }
-        if (!MoneyUtils.cost(boy, 200)) { MoneyUtils.sendNotEnoughtMoneyMessage(boy, 200); return; }
+        if (!MoneyUtils.cost(boy, REVIVE_COST)) { MoneyUtils.sendNotEnoughtMoneyMessage(boy, REVIVE_COST); return; }
         d.reviveAt = boy.level().getGameTime() + 600;
         d.syncTo(boy);
         tell(boy, "waiting");
@@ -230,7 +231,7 @@ public final class DragonBond {
         ServerPlayer dragon = DragonData.partner(boy);
         if (dragon == null || !dragon.isSpectator() || dragon.level() != boy.level()) {
             d.reviveAt = 0;
-            MoneyUtils.setBalance(boy, MoneyUtils.getBalance(boy) + 200);
+            MoneyUtils.setBalance(boy, MoneyUtils.getBalance(boy) + REVIVE_COST);
             d.syncTo(boy);
             tell(boy, "refund");
             return;
@@ -242,7 +243,7 @@ public final class DragonBond {
         if (spawn == null) spawn = boy.position();
         GameUtils.revivePlayer(dragon, spawn.x, spawn.y, spawn.z);
         if (dragon.isSpectator()) {
-            MoneyUtils.setBalance(boy, MoneyUtils.getBalance(boy) + 200);
+            MoneyUtils.setBalance(boy, MoneyUtils.getBalance(boy) + REVIVE_COST);
             tell(boy, "refund");
             return;
         }
