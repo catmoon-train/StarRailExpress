@@ -59,6 +59,8 @@
   "effect.noellesroles.move_baned.desc": "Cannot move. Often used together with turn/key seals for immobilization.",
   "effect.noellesroles.turn_baned.desc": "Cannot rotate your view.",
   "effect.noellesroles.used_baned.desc": "Cannot use items or most key interactions.",
+  "effect.noellesroles.interact_baned.desc": "Interaction key (right click) is fully disabled: you cannot use items or interact with blocks or entities.",
+  "effect.noellesroles.attack_baned.desc": "Attack key (left click) is fully disabled: you cannot attack or mine with left click.",
   "effect.noellesroles.mouse_upside_down.desc": "Mouse up/down direction is inverted.",
   "effect.noellesroles.weapon_pass.desc": "Grants extra weapon permissions based on the potion level while active.\nLevel I: can use special vanilla weapons to cut down other players' virtual health and kill them.\nLevel II: adds bows and crossbows on top of level I.\nLevel III: adds tridents on top of level II.\nThe permissions are lost the moment the effect ends.",
   "effect.noellesroles.climb.desc": "While active, right-click a wall you are hugging with an empty hand to start climbing.\nClimbing moves you along your view direction and keeps draining stamina; you let go automatically when stamina runs out.\nPress jump or sneak to let go; when the wall in front of you ends you automatically grab the next adjacent wall.\nThe climb ends the moment the effect ends.",
