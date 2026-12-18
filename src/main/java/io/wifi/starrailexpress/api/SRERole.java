@@ -86,6 +86,14 @@ public abstract class SRERole extends SREAbstractInfoClass {
 
     protected ResourceLocation identifier;
     protected boolean canSetSpawnInfoInConfig = true;
+    /** 是否参与低概率补偿（见 {@link LowChanceCompensation}），默认全部职业开启。 */
+    protected boolean lowChanceCompensation = true;
+    /**
+     * 低概率补偿的内部状态：最近一次拿到补偿的局序号（{@link Integer#MIN_VALUE} = 从未发放）。
+     * 一个职业只有这一个 int，不额外占用堆对象；服务器重启 / 停服时由
+     * {@link LowChanceCompensation#resetAll()} 重置。
+     */
+    private int lowChanceGrantedRound = Integer.MIN_VALUE;
     protected boolean canSeeCoin = true;
     protected boolean canSeeBodyItems = false;
     protected boolean canGetBodyItems = false;
@@ -492,6 +500,40 @@ public abstract class SRERole extends SREAbstractInfoClass {
 
     public boolean canSetSpawnInfoInConfig() {
         return this.canSetSpawnInfoInConfig;
+    }
+
+    /**
+     * 是否启用「低概率补偿」。
+     *
+     * <p>
+     * 开启时：本职业在{@code spawnInfo.enableChance} 摇中（本局真的启用）后，参与本阵营池内加权抽签的
+     * 权重会按概率高低被放大 —— 概率越小权重越高，且发放后按概率大小冷却若干局，避免连续多局拿到补偿。
+     * 详见 {@link LowChanceCompensation}。默认所有职业开启。
+     */
+    public boolean isLowChanceCompensationEnabled() {
+        return this.lowChanceCompensation;
+    }
+
+    /** 关闭（或重新开启）本职业的低概率补偿。 */
+    public SRERole setLowChanceCompensation(boolean enabled) {
+        this.lowChanceCompensation = enabled;
+        return this;
+    }
+
+    /**
+     * 低概率补偿的内部状态：该职业最近一次拿到补偿的局序号（{@link Integer#MIN_VALUE} 表示从未发放）。
+     *
+     * <p>
+     * 只由 {@link LowChanceCompensation} 读写；直接放在职业对象上而不是放进集合，是为了让这份记录
+     * 不占用任何额外的集合 / 包装对象内存。
+     */
+    int lowChanceGrantedRound() {
+        return this.lowChanceGrantedRound;
+    }
+
+    /** 写入最近一次拿到低概率补偿的局序号，仅供 {@link LowChanceCompensation} 使用。 */
+    void setLowChanceGrantedRound(int round) {
+        this.lowChanceGrantedRound = round;
     }
 
     /**

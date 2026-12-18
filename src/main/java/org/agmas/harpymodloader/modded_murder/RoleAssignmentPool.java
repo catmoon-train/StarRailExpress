@@ -132,6 +132,13 @@ public class RoleAssignmentPool {
                     weight = 1f;
                 }
             }
+            // 低概率补偿：概率越低的职业，在被启用概率摇中后参与本阵营抽签的权重越高。
+            // 补偿由 LowChanceCompensation 统一发放（每职业每局至多一次 + 按概率冷却），
+            // 地图强制职业的权重稍后由 applyForcedWeights 拉满，这里不给它们消耗补偿机会。
+            if (!forced) {
+                weight *= io.wifi.starrailexpress.api.LowChanceCompensation.multiplierFor(role,
+                        allowUnlimitedRepeats);
+            }
             roleWeights.put(role, weight);
             if (forced) {
                 forcedRoles.put(role, weight);
