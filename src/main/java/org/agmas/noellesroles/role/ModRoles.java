@@ -184,6 +184,11 @@ import pro.fazeclan.river.stupid_express.constants.SERoles;
  * | 邪恶乘客 | true | true | 乘客阵营但有杀手能力（特殊） |
  */
 public class ModRoles {
+    public static final SRERole DRAGON_BOY = TMMRoles.registerRole(
+            new org.agmas.noellesroles.game.dragon.DragonRole(Noellesroles.id("dragon_boy"), true));
+    public static final SRERole EVIL_DRAGON = TMMRoles.registerRole(
+            new org.agmas.noellesroles.game.dragon.DragonRole(Noellesroles.id("evil_dragon"), false));
+
 
     @SuppressWarnings("deprecation")
     public static final AttachmentType<String> ENTITY_NOTE_MAKER = AttachmentRegistry.<String>builder()

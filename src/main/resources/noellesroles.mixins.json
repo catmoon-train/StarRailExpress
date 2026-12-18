@@ -144,6 +144,9 @@
     "defaultRequire": 1
   },
   "client": [
+    "dragon.DragonGlowMixin",
+    "client.dragon.DragonRenderMixin",
+    "client.dragon.DragonHandMixin",
     "client.scatterer.ScattererCameraMixin",
     "client.scatterer.ScattererEntityRenderMixin",
     "client.scatterer.ScattererGameRenderMixin",

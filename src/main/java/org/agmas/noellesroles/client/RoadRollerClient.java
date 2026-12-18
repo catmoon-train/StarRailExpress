@@ -51,6 +51,7 @@ public final class RoadRollerClient {
     /** 网格由渲染工作线程访问，必须使用线程安全集合。 */
     private static final Set<Long> HIDDEN = ConcurrentHashMap.newKeySet();
     private static final Map<Long, Integer> REFERENCES = new HashMap<>();
+    private static final Map<Long, Long> DRAGON_EXPIRY = new HashMap<>();
     private static final Set<SectionPos> DIRTY = new HashSet<>();
     private static ClientLevel world;
     private static int ticks;
@@ -68,6 +69,7 @@ public final class RoadRollerClient {
         ClientTickEvents.END_CLIENT_TICK.register(RoadRollerClient::tick);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear(client));
         WorldRenderEvents.AFTER_ENTITIES.register(RoadRollerClient::render);
+        CustomParticleHandlers.register(Noellesroles.id("dragon_tunnel"), RoadRollerClient::dragonTunnel);
         CustomParticleHandlers.register(Noellesroles.id("road_roller_impact"),
                 (level, origin, duration, params) -> impact(level, origin, params.length > 0 ? params[0] : 5));
     }
@@ -116,6 +118,34 @@ public final class RoadRollerClient {
         flushDirty(client);
     }
 
+    /** 每格只占一个隐藏引用，火球再次经过时刷新恢复时间。 */
+    private static void dragonTunnel(ClientLevel level, Vec3 start, int duration, float[] params) {
+        if (level != world || params.length != 3) return;
+        Vec3 delta = new Vec3(params[0], params[1], params[2]);
+        double lengthSq = delta.lengthSqr();
+        if (!(lengthSq > 0 && lengthSq <= 4)) return;
+        Vec3 end = start.add(delta);
+        long until = level.getGameTime() + duration;
+        var bounds = new net.minecraft.world.phys.AABB(start, end).inflate(1.25);
+        for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ),
+                BlockPos.containing(bounds.maxX, bounds.maxY, bounds.maxZ))) {
+            Vec3 center = Vec3.atCenterOf(pos);
+            double t = Mth.clamp(center.subtract(start).dot(delta) / lengthSq, 0, 1);
+            Vec3 nearest = start.add(delta.scale(t));
+            if (center.distanceToSqr(nearest) > 1.25 * 1.25 || !level.hasChunkAt(pos)) continue;
+            BlockState state = level.getBlockState(pos);
+            if (state.isAir()) continue;
+            long key = pos.asLong();
+            if (DRAGON_EXPIRY.put(key, until) != null) continue;
+            REFERENCES.merge(key, 1, Integer::sum);
+            if (!HIDDEN.add(key)) continue;
+            markDirty(pos);
+            spawnDebris(level, state, center, nearest, .16);
+            level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, state), center.x, center.y, center.z,
+                    delta.x * .15, .12, delta.z * .15);
+        }
+    }
+
     private static void tick(Minecraft client) {
         ticks++;
         if (client.level != world) {
@@ -123,9 +153,17 @@ public final class RoadRollerClient {
             world = client.level;
         }
         if (world == null || client.player == null) return;
-        if ((!VISUALS.isEmpty() || !DEBRIS.isEmpty()) && !SREGameWorldComponent.KEY.get(world).isRunning()) {
+        if ((!VISUALS.isEmpty() || !DEBRIS.isEmpty() || !DRAGON_EXPIRY.isEmpty()) && !SREGameWorldComponent.KEY.get(world).isRunning()) {
             clear(client);
             return;
+        }
+        if (!DRAGON_EXPIRY.isEmpty()) {
+            long now = world.getGameTime();
+            DRAGON_EXPIRY.entrySet().removeIf(entry -> {
+                if (entry.getValue() > now) return false;
+                unhide(entry.getKey());
+                return true;
+            });
         }
         DEBRIS.removeIf(debris -> ++debris.age >= debris.lifetime);
         var it = VISUALS.values().iterator();
@@ -265,6 +303,7 @@ public final class RoadRollerClient {
         HIDDEN.forEach(key -> markDirty(BlockPos.of(key)));
         HIDDEN.clear();
         REFERENCES.clear();
+        DRAGON_EXPIRY.clear();
         VISUALS.clear();
         DEBRIS.clear();
         flushDirty(client);

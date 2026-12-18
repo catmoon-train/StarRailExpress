@@ -168,6 +168,24 @@ public final class LowChanceCompensation {
     }
 
     /**
+     * 只读查询：本局该职业是否已经拿到了低概率补偿（<b>不消耗、不新发放</b>）。
+     *
+     * <p>建池时（{@link #multiplierFor(SRERole, boolean)}）已经把倍率算进权重并记下了发放的局序号；
+     * 这个方法只把同一份结果读出来，方便以后其它环节（例如自定义的选职 / 抽取逻辑）按需查询，
+     * 不需要重复发放、也不影响冷却。只有「本局已经发放过补偿」的职业返回大于 1 的倍率，其余恒为 {@code 1.0}。
+     */
+    public static float activeMultiplierFor(SRERole role) {
+        if (role == null || !role.isLowChanceCompensationEnabled()) {
+            return 1F;
+        }
+        int chance = role.spawnInfo == null ? -1 : role.spawnInfo.enableChance;
+        if (chance <= 0 || chance >= FULL_CHANCE) {
+            return 1F;
+        }
+        return role.lowChanceGrantedRound() == roundSerial ? multiplierOf(chance) : 1F;
+    }
+
+    /**
      * 概率越小倍率越高：{@code 10000 / enableChance}。
      *
      * <p>封顶档是「启用概率 1%」：1% → 100 倍，低于 1% 的倍数与 1% 完全一致（{@link #MAX_MULTIPLIER}）。

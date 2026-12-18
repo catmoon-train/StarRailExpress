@@ -384,6 +384,8 @@ public class DreamHealthComponent implements RoleComponent {
                 return true;
             }
         }
+        if (org.agmas.noellesroles.game.dragon.DragonDamage.interceptVirtual(sp, attacker, damage,
+                deathReason, ignoreVirtualShield, pierceOtherShields, onZeroHealth)) return true;
         if (org.agmas.noellesroles.game.command_block.MustardRole.redirectVirtualDamage(
                 sp, attacker, damage, deathReason, ignoreVirtualShield, pierceOtherShields)) {
             return true;
