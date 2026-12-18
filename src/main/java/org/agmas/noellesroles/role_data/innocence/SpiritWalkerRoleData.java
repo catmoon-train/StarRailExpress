@@ -180,12 +180,17 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
         if (!soulOut) {
             return;
         }
-        cleanup(serverPlayer);
+        cleanup(serverPlayer, false);
         GameUtils.forceKillPlayer(serverPlayer, true, killer, GameConstants.DeathReasons.PUPPETEER_BODY_DEATH);
     }
 
-    /** 玩家死亡 / 退出职业时的状态清理（不传送、不影响旁观者飞行能力）。 */
+    /** 玩家死亡 / 切换职业时的状态清理（不传送、不影响旁观者飞行能力）。 */
     public void cleanup(ServerPlayer serverPlayer) {
+        cleanup(serverPlayer, true);
+    }
+
+    /** 状态清理；{@code syncNow} 为 false 时不主动同步（切换职业由组件负责丢弃旧数据）。 */
+    public void cleanup(ServerPlayer serverPlayer, boolean syncNow) {
         if (!soulOut) {
             return;
         }
@@ -196,13 +201,15 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
         soulOut = false;
         bodyEntityUuid = null;
         soulEndTick = 0L;
-        sync();
+        if (syncNow) {
+            sync();
+        }
     }
 
     @Override
     public void clear() {
         if (player instanceof ServerPlayer serverPlayer) {
-            cleanup(serverPlayer);
+            cleanup(serverPlayer, false);
         }
     }
 

@@ -16,7 +16,6 @@ import io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import org.agmas.noellesroles.client.scene.SceneTaskManager;
@@ -320,6 +319,10 @@ public class PlannerRoleData extends SimpleRoleData {
         if (gameWorld == null || !gameWorld.isRunning()
                 || !gameWorld.isRole(serverPlayer, ModRoles.PLANNER)
                 || !GameUtils.isPlayerAliveAndSurvival(serverPlayer)) {
+            return;
+        }
+        // 该模式本就不派发心情任务时不干预，交给任务组件原逻辑。
+        if (gameWorld.getGameMode() != null && gameWorld.getGameMode().suppressMoodTasks()) {
             return;
         }
         PlannerRoleData data = RoleData.getNullable(PlannerRoleData.class, serverPlayer);

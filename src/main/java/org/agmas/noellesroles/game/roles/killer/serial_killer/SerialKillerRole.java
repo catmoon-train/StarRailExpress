@@ -21,8 +21,8 @@ import net.minecraft.resources.ResourceLocation;
  */
 public class SerialKillerRole extends NormalRole {
 
-    /** 本能透视中目标专属的蓝色框颜色。 */
-    public static final int TARGET_COLOR = 0x2F6BFF;
+    /** 本能透视中目标专属的蓝色框颜色（ARGB，与 {@code Color#getRGB()} 格式一致）。 */
+    public static final int TARGET_COLOR = 0xFF2F6BFF;
 
     public SerialKillerRole(ResourceLocation identifier, int color, boolean isInnocent, boolean canUseKiller,
             MoodType moodType, int maxSprintTime, boolean canSeeTime) {
