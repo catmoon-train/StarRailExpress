@@ -26,6 +26,10 @@ public final class ChairData {
     public record ModuleDefinition(String behavior, ResourceLocation icon, List<String> tags, int weight, int capacity, float grip,
                                    Map<String, SlotSpec> slots, boolean inheritRules, float mountSize,
                                    float rollingResistance, float power) implements SocketModule {
+        public float displaySize(float slotSize) {
+            return behavior.equals("wheel") ? Math.min(slotSize, mountSize) : slotSize;
+        }
+
         public ModuleDefinition(String behavior, ResourceLocation icon, List<String> tags, int weight, int capacity) {
             this(behavior, icon, tags, weight, capacity, 1f, Map.of(), false, .34f, .018f, .65f);
         }
@@ -160,10 +164,15 @@ public final class ChairData {
                 upgraded.put("rear", definition.slots().get("rear"));
                 return () -> upgraded;
             }
+            if (mountsVersion < 2 && mounts.isPresent()) {
+                var upgraded = new java.util.TreeMap<>(mounts.get());
+                upgraded.replaceAll((key, slot) -> slot.upgradeRange(type, definition.slots().get(key)));
+                return () -> upgraded;
+            }
             return mounts.<SocketModule>map(slots -> () -> slots).orElse(definition);
         }
         public ModuleInstance withMounts(Map<String,SlotSpec> slots) {
-            return new ModuleInstance(type,charge,enabled,cargo,cargoLimit,Optional.of(Map.copyOf(slots)),1,ammunition,rotation,driveOverride,steeringLimit,steeringRate,transmission);
+            return new ModuleInstance(type,charge,enabled,cargo,cargoLimit,Optional.of(Map.copyOf(slots)),2,ammunition,rotation,driveOverride,steeringLimit,steeringRate,transmission);
         }
         public ModuleInstance(ResourceLocation type, int charge, boolean enabled, List<ItemStack> cargo) {
             this(type, charge, enabled, cargo, Optional.empty());
@@ -176,7 +185,7 @@ public final class ChairData {
             ItemStack.CODEC.listOf(0, 54).optionalFieldOf("cargo", List.of()).forGetter(ModuleInstance::cargo),
             Codec.intRange(0, 54).optionalFieldOf("cargo_limit").forGetter(ModuleInstance::cargoLimit),
             Codec.unboundedMap(Codec.STRING,SlotSpec.CODEC).optionalFieldOf("mounts").forGetter(ModuleInstance::mounts),
-            Codec.intRange(0,1).optionalFieldOf("mounts_version",0).forGetter(ModuleInstance::mountsVersion),
+            Codec.intRange(0,2).optionalFieldOf("mounts_version",0).forGetter(ModuleInstance::mountsVersion),
             ItemStack.CODEC.optionalFieldOf("ammunition").forGetter(ModuleInstance::ammunition),
             Codec.floatRange(-180,180).optionalFieldOf("rotation",0f).forGetter(ModuleInstance::rotation),
             Codec.floatRange(0,4).optionalFieldOf("drive_override").forGetter(ModuleInstance::driveOverride),
@@ -234,6 +243,23 @@ public final class ChairData {
             Gate.CODEC.fieldOf("remove").forGetter(SlotSpec::remove),
             SizeRange.CODEC.optionalFieldOf("size_range",SizeRange.ANY).forGetter(SlotSpec::sizeRange)
         ).apply(i, SlotSpec::new));
+        // 整车保存的是展开后的挂点，拆下的模块保存局部挂点。两者都仅升级旧版原厂配置。
+        SlotSpec upgradeRange(ResourceLocation owner, SlotSpec current) {
+            if (current == null || !owner.getNamespace().equals("noellesroles")
+                    || !current.sizeRange.equals(new SizeRange(.25f, .55f))) return this;
+            SizeRange old = switch (owner.getPath()) {
+                case "4wd_rigid_bearing", "4wd_differential_bearing", "4wd_hub_bearing" -> new SizeRange(.46f, .55f);
+                case "four_seat_body" -> name.equals("trunk") ? new SizeRange(.44f, .55f) : new SizeRange(.36f, .43f);
+                default -> null;
+            };
+            // 拆装时坐标会来回旋转，允许浮点舍入误差，升级时保留原坐标。
+            if (!sizeRange.equals(old) || position.distanceToSqr(current.position) > 1e-12
+                    || Math.abs(yaw - current.yaw) > 1e-4f) return this;
+            var original = new SlotSpec(name, current.position, current.yaw, size, load, allow, deny, install, remove, current.sizeRange);
+            return original.equals(current)
+                ? new SlotSpec(name, position, yaw, size, load, allow, deny, install, remove, current.sizeRange) : this;
+        }
+
         public boolean accepts(ResourceLocation id, ModuleDefinition def) {
             return def != null && sizeRange.contains(def.mountSize) && def.weight <= load && allow.stream().anyMatch(s -> matches(s, id, def))
                 && deny.stream().noneMatch(s -> matches(s, id, def));
@@ -252,7 +278,7 @@ public final class ChairData {
         public static final Codec<WheelchairAssembly> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.unboundedMap(Codec.STRING, SlotSpec.CODEC).fieldOf("slots").forGetter(WheelchairAssembly::slots),
             Codec.unboundedMap(Codec.STRING, ModuleInstance.CODEC).optionalFieldOf("modules", Map.of()).forGetter(WheelchairAssembly::modules),
-            Codec.intRange(0, 3).optionalFieldOf("layout_version", 0).forGetter(WheelchairAssembly::layoutVersion),
+            Codec.intRange(0, 4).optionalFieldOf("layout_version", 0).forGetter(WheelchairAssembly::layoutVersion),
             Codec.intRange(1,Integer.MAX_VALUE).optionalFieldOf("slot_limit",DEFAULT_SLOT_LIMIT).forGetter(WheelchairAssembly::slotLimit)
         ).apply(i, WheelchairAssembly::new));
     }

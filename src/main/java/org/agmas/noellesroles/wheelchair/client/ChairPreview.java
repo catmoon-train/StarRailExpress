@@ -255,16 +255,18 @@ final class ChairPreview {
 
                     pose.pushPose();
                     pose.translate(point.x, point.y, point.z);
-                    markers.put(id, pose.last().pose().transformPosition(new Vector3f(0, size / 2, 0)));
-
-                    if (id.equals(selected) && showEmptyPlaceholders) {
-                        renderMountAxes(buffers.getBuffer(RenderType.debugQuads()), pose.last().pose(), size * 0.9f);
-                    }
-
                     boolean isHoveredPreview = id.equals(selected) && hoveredModule != null;
                     String installedId = entry.has("module") ? entry.get("module").getAsString() : "";
                     String displayModule = isHoveredPreview ? hoveredModule : installedId;
                     boolean occupied = !displayModule.isEmpty() && catalog != null && catalog.has(displayModule);
+
+                    var definition = occupied ? ChairGuide.client.modules().get(ResourceLocation.parse(displayModule)) : null;
+                    float displaySize = definition == null ? size : definition.displaySize(size);
+                    markers.put(id, pose.last().pose().transformPosition(new Vector3f(0, displaySize / 2, 0)));
+
+                    if (id.equals(selected) && showEmptyPlaceholders) {
+                        renderMountAxes(buffers.getBuffer(RenderType.debugQuads()), pose.last().pose(), size * 0.9f);
+                    }
 
                     slotOccupied.put(id, !installedId.isEmpty());
                     slotLabels.put(id, ChairGuide.name(spec.get("name").getAsString()).getString());
@@ -279,7 +281,7 @@ final class ChairPreview {
                     if (occupied) {
                         var item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(
                                 catalog.getAsJsonObject(displayModule).get("icon").getAsString()));
-                        ChairModuleRenderer.draw(mc.getItemRenderer(), new ItemStack(item), size, heading, pose,
+                        ChairModuleRenderer.draw(mc.getItemRenderer(), new ItemStack(item), displaySize, heading, pose,
                                 buffers, LightTexture.FULL_BRIGHT, mc.level);
                     } else if (showEmptyPlaceholders) {
                         ChairModuleRenderer.draw(mc.getItemRenderer(), new ItemStack(ModItems.CHAIR_MODULE_ITEM), size, heading, pose,

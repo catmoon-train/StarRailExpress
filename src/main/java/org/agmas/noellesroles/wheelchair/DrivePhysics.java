@@ -20,8 +20,9 @@ public final class DrivePhysics {
         return Math.min(traction, .08f * power / Math.max(.5f, speed)) - resistance(speed, rolling);
     }
 
-    public static float advance(float speed, float power, float traction, float rolling) {
-        return Math.max(0, speed + acceleration(speed, power, traction, rolling));
+    // 轮组转动惯量只影响起步、滑行和制动，稳态速度仍由牵引和阻力平衡决定。
+    public static float advance(float speed, float power, float traction, float rolling, float inertia) {
+        return Math.max(0, speed + acceleration(speed, power, traction, rolling) / inertia);
     }
 
     /** 编辑器假设所有轮子均在平地接触，求牵引与阻力平衡点。 */

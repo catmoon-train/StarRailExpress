@@ -438,6 +438,15 @@ public final class ChairAssemblyState {
                 }
             }
         }
+        if (assembly.layoutVersion() < 4) {
+            modules.forEach((id, module) -> {
+                var def = ChairCatalog.INSTANCE.definitions.get(module.type());
+                if (def == null || def.slots().isEmpty() || !slots.containsKey(id)) return;
+                var mount = oriented(id);
+                def.slots().forEach((key, child) -> slots.computeIfPresent(id + "/" + key,
+                    (path, slot) -> slot.upgradeRange(module.type(), atMount(child, mount, def.inheritRules()))));
+            });
+        }
         slotLimit = Math.max(assembly.slotLimit(), slots.size());
         var body = slots.get("body");
         if (!isFourWheel() && body != null && body.allow().equals(List.of("#body"))) {
@@ -470,6 +479,6 @@ public final class ChairAssemblyState {
     }
 
     public WheelchairAssembly assembly() {
-        return new WheelchairAssembly(slots, modules, 3, slotLimit);
+        return new WheelchairAssembly(slots, modules, 4, slotLimit);
     }
 }

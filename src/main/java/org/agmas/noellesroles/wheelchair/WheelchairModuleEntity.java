@@ -58,8 +58,9 @@ public final class WheelchairModuleEntity extends Entity implements ItemSupplier
     }
     public String slot() { return entityData.get(SLOT); }
     void update(ModularWheelchairEntity chair, String id, SlotSpec spec, ModuleInstance module) {
-        entityData.set(PARENT, chair.getId()); entityData.set(SLOT, id); entityData.set(SIZE, spec.size());
+        entityData.set(PARENT, chair.getId()); entityData.set(SLOT, id);
         var def = module == null ? null : ChairCatalog.INSTANCE.definitions.get(module.type());
+        entityData.set(SIZE, def == null ? spec.size() : def.displaySize(spec.size()));
         String details = def == null ? "" : switch (def.behavior()) {
             case "battery" -> "  " + module.charge() + "/" + def.capacity();
             case "cargo" -> "  " + module.cargo().size() + "/" + module.capacity(def);
