@@ -3,6 +3,7 @@ package org.agmas.noellesroles.game.roles.neutral.priest;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.AllowGameEnd;
 import io.wifi.starrailexpress.game.GameUtils.WinStatus;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.level.ServerLevel;
 
@@ -34,5 +35,9 @@ public final class PriestEventHandler {
                 PriestHeavenManager.tryTransform(level);
             }
         });
+
+        // 服务器重启后清理上一次进程遗留的神父时间冻结（session 已随进程丢失，只能靠持久化标记判定归属）。
+        ServerLifecycleEvents.SERVER_STARTED.register(
+                server -> PriestHeavenManager.clearStaleFreezeOnServerStart(server.overworld()));
     }
 }

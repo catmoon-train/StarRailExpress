@@ -45,6 +45,11 @@ public class RoleAssignmentPool {
     private final boolean allowUnlimitedRepeats;
     public boolean ignoreeRoleOccupiedCount = false;
     private final Map<ResourceLocation, Integer> cardRequests = new java.util.LinkedHashMap<>();
+    /**
+     * 本池已经优先抽过的地图 forcedRoles。地图强制职业只需“必然入池一次”，
+     * 无限重复池（邪恶战争等）里不应该每次都优先抽它导致整队同职业。
+     */
+    private final java.util.Set<ResourceLocation> mapForcedPicked = new java.util.HashSet<>();
 
     /** Only actual participants' requests, never administrator force-role requests. */
     public void prioritizeCards(List<ServerPlayer> players) {
@@ -126,6 +131,13 @@ public class RoleAssignmentPool {
                     // 被地图强制的职业即使自定义权重为 0 也要留在池里
                     weight = 1f;
                 }
+            }
+            // 低概率补偿：概率越低的职业，在被启用概率摇中后参与本阵营抽签的权重越高。
+            // 补偿由 LowChanceCompensation 统一发放（每职业每局至多一次 + 按概率冷却），
+            // 地图强制职业的权重稍后由 applyForcedWeights 拉满，这里不给它们消耗补偿机会。
+            if (!forced) {
+                weight *= io.wifi.starrailexpress.api.LowChanceCompensation.multiplierFor(role,
+                        allowUnlimitedRepeats);
             }
             roleWeights.put(role, weight);
             if (forced) {
@@ -267,6 +279,18 @@ public class RoleAssignmentPool {
         var roleWeights2 = roleWeights.filter(r -> condition.test(r)
                 && roleCountMap.getOrDefault(r.identifier(), 1) > 0);
         SRERole selectedRole = null;
+        // 地图 forcedRoles：必然入池 —— 池内只要还有可用名额就无条件优先选中，不再依赖权重抽签。
+        for (ResourceLocation forcedId : Harpymodloader.MAP_FORCED_ROLES) {
+            if (forcedId == null || mapForcedPicked.contains(forcedId)) {
+                continue;
+            }
+            selectedRole = roleWeights2.getKeys().stream()
+                    .filter(r -> forcedId.equals(r.identifier())).findFirst().orElse(null);
+            if (selectedRole != null) {
+                mapForcedPicked.add(forcedId);
+                break;
+            }
+        }
         for (var request : cardRequests.entrySet()) {
             if (request.getValue() <= 0) continue;
             selectedRole = roleWeights2.getKeys().stream()

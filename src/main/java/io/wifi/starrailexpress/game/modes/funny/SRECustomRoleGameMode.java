@@ -25,6 +25,7 @@ import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import io.wifi.starrailexpress.cca.SRERoleWorldComponent;
 import io.wifi.starrailexpress.cca.gamemode.CustomRoleGameModeTeamsPlayerComponent;
 import io.wifi.starrailexpress.cca.gamemode.CustomRoleGameModeWorldComponent;
+import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.event.OnGameTrueStarted;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
@@ -46,6 +47,7 @@ import org.agmas.harpymodloader.commands.RoleCountManager;
 import org.agmas.harpymodloader.config.HarpyModLoaderConfig;
 import org.agmas.harpymodloader.events.ModdedRoleAssigned;
 import org.agmas.harpymodloader.modded_murder.PlayerRoleWeightManager;
+import org.agmas.harpymodloader.modded_murder.ForcedRolePlanner;
 import org.agmas.harpymodloader.modded_murder.ForceTeamInfo.ForceTeamType;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.utils.RoleUtils;
@@ -140,24 +142,63 @@ public class SRECustomRoleGameMode extends SREMurderGameMode {
         ArrayList<ServerPlayer> unassignedPlayers = new ArrayList<>(players);
         // 第一步：处理强制分配的角色
 
-        int killerCount = RoleCountManager.getKillerCount(players.size());
-        int vigilanteCount = RoleCountManager.getVigilanteCount(players.size());
-        int neutralsCount = RoleCountManager.getNeutralCount(players.size());
+        // 强制职业解析：与谋杀模式一致（展开绑定生成链、按 occupiedRoleCount 扣减阵营名额、
+        // 剔除互斥职业、safe 校验），自定义/暗职模式不再忽略 /forceRole。
+        Map<UUID, SRERole> applicableForcedRoles = new LinkedHashMap<>();
+        for (var entry : Harpymodloader.FORCED_MODDED_ROLE.entrySet()) {
+            if (players.stream().noneMatch(p -> p.getUUID().equals(entry.getKey())))
+                continue;
+            SRERole role = entry.getValue();
+            if (role != null)
+                applicableForcedRoles.put(entry.getKey(), role);
+        }
+        AreasWorldComponent areas = AreasWorldComponent.KEY.get(serverWorld);
+        ForcedRolePlanner.ForcedSet forcedSet = ForcedRolePlanner.resolve(applicableForcedRoles,
+                areas != null ? areas.mapName : null,
+                areas != null ? areas.areasSettings : null,
+                players.size());
+        for (SRERole dropped : forcedSet.dropped()) {
+            SRE.LOGGER.warn("[ForceRole] 强制职业 {} 在本局地图/条件下不满足，已忽略（safe 模式）",
+                    dropped.identifier().toString());
+        }
 
-        // 确保数量不为负数
-        killerCount = Math.max(0, killerCount);
-        vigilanteCount = Math.max(0, vigilanteCount);
-        neutralsCount = Math.max(0, neutralsCount);
+        int killerCount = Math.max(0, RoleCountManager.getKillerCount(players.size()) - forcedSet.killerSlots());
+        int vigilanteCount = Math.max(0,
+                RoleCountManager.getVigilanteCount(players.size()) - forcedSet.vigilanteSlots());
+        int neutralsCount = Math.max(0, RoleCountManager.getNeutralCount(players.size()) - forcedSet.neutralSlots());
 
         List<RoleInstance> expandedRoles = SREMurderGameMode.getAllRoles(killerCount, vigilanteCount, neutralsCount,
-                players.size(), 0, List.of(), players);
+                players.size(), forcedSet.memberCount(), forcedSet, players);
         List<RoleInstance> remainingInstances = new ArrayList<>(expandedRoles);
-        List<SRERole> roster = expandedRoles.stream().map(RoleInstance::role).toList();
+        if (!forcedSet.voided().isEmpty()) {
+            remainingInstances.removeIf(ri -> ri != null && ri.role() != null && forcedSet.isVoided(ri.role()));
+        }
+        List<SRERole> roster = remainingInstances.stream().map(RoleInstance::role).toList();
         HashMap<Integer, Integer> roleTypesCount = new HashMap<>();
 
         var crgmwc = CustomRoleGameModeWorldComponent.KEY.get(serverWorld);
         crgmwc.getRoles().clear();
 
+        // 强制主职业直接落位给被强制玩家（safe 作废的除外），他们不再参与卡牌 / 队伍 / 选角分配
+        for (var entry : forcedSet.applied().entrySet()) {
+            UUID pid = entry.getKey();
+            SRERole role = entry.getValue();
+            if (role == null || forcedSet.isVoided(role))
+                continue;
+            ServerPlayer forcedPlayer = players.stream()
+                    .filter(p -> p.getUUID().equals(pid)).findFirst().orElse(null);
+            if (forcedPlayer == null)
+                continue;
+            int roleType = PlayerRoleWeightManager.getRoleType(role);
+            var ccca = CustomRoleGameModeTeamsPlayerComponent.KEY.get(forcedPlayer);
+            ccca.setTeamAndSync(roleType);
+            crgmwc.changeRoleButNoEvents(forcedPlayer, role);
+            forcedPlayer.displayClientMessage(Component
+                    .translatable("gui.noellesroles.gambler.selected",
+                            RoleUtils.getRoleOrModifierNameWithColor(role))
+                    .withStyle(ChatFormatting.GOLD), true);
+            unassignedPlayers.remove(forcedPlayer);
+        }
         List<ServerPlayer> shuffledForCards = new ArrayList<>(unassignedPlayers);
         Collections.shuffle(shuffledForCards);
         for (ServerPlayer player : shuffledForCards) {

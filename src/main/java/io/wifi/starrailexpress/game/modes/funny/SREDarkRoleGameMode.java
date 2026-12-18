@@ -1,8 +1,12 @@
 package io.wifi.starrailexpress.game.modes.funny;
 
 import io.wifi.starrailexpress.SREConfig;
+import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import net.minecraft.world.effect.MobEffects;
 import org.agmas.harpymodloader.commands.RoleCountManager;
+import org.agmas.harpymodloader.Harpymodloader;
+import org.agmas.harpymodloader.modded_murder.ForcedRolePlanner;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.util.SRENetworkMessageUtils;
 import io.wifi.starrailexpress.api.TMMRoles;
@@ -130,19 +134,68 @@ public class SREDarkRoleGameMode extends SRECustomRoleGameMode {
         targetPool.clear();
         selectionStart = world.getGameTime();
 
-        for (var instance : getAllRoles(Math.max(0, RoleCountManager.getKillerCount(count)),
-                Math.max(0, RoleCountManager.getVigilanteCount(count)),
-                Math.max(0, RoleCountManager.getNeutralCount(count)), count, 0)) {
-            if (instance.role() != null) pool.add(instance.role());
+        // 强制职业解析：与谋杀模式一致（展开绑定生成链、按 occupiedRoleCount 扣减阵营名额、
+        // 剔除互斥职业、safe 校验），黑暗自选模式不再忽略 /forceRole。
+        Map<UUID, SRERole> applicableForcedRoles = new LinkedHashMap<>();
+        for (var entry : Harpymodloader.FORCED_MODDED_ROLE.entrySet()) {
+            if (players.stream().noneMatch(p -> p.getUUID().equals(entry.getKey())))
+                continue;
+            SRERole role = entry.getValue();
+            if (role != null)
+                applicableForcedRoles.put(entry.getKey(), role);
         }
-        while (pool.size() < count) pool.add(TMMRoles.CIVILIAN);
-        Collections.shuffle(pool);
+        AreasWorldComponent areas = AreasWorldComponent.KEY.get(world);
+        ForcedRolePlanner.ForcedSet forcedSet = ForcedRolePlanner.resolve(applicableForcedRoles,
+                areas != null ? areas.mapName : null,
+                areas != null ? areas.areasSettings : null,
+                count);
+        for (SRERole dropped : forcedSet.dropped()) {
+            SRE.LOGGER.warn("[ForceRole] 强制职业 {} 在本局地图/条件下不满足，已忽略（safe 模式）",
+                    dropped.identifier().toString());
+        }
+        int killerCount = Math.max(0, RoleCountManager.getKillerCount(count) - forcedSet.killerSlots());
+        int vigilanteCount = Math.max(0, RoleCountManager.getVigilanteCount(count) - forcedSet.vigilanteSlots());
+        int neutralsCount = Math.max(0, RoleCountManager.getNeutralCount(count) - forcedSet.neutralSlots());
+
+        for (var instance : getAllRoles(killerCount, vigilanteCount, neutralsCount, count,
+                forcedSet.memberCount(), forcedSet, players)) {
+            if (instance.role() != null && !forcedSet.isVoided(instance.role())) pool.add(instance.role());
+        }
+        // 强制主职业直接落位（safe 作废的除外）；这些玩家不参与「互指目标 / 互抽职业」的抽选。
+        Map<UUID, SRERole> forcedAssigned = new LinkedHashMap<>();
+        for (var entry : forcedSet.applied().entrySet()) {
+            SRERole role = entry.getValue();
+            if (role == null || forcedSet.isVoided(role)) continue;
+            if (players.stream().noneMatch(p -> p.getUUID().equals(entry.getKey()))) continue;
+            forcedAssigned.put(entry.getKey(), role);
+        }
         for (ServerPlayer player : players) {
-            names.put(player.getUUID(), player.getGameProfile().getName());
+            UUID id = player.getUUID();
             var component = CustomRoleGameModeTeamsPlayerComponent.KEY.get(player);
             component.setTeamAndSync(0);
             if (component.getDarkGoal() != null) component.setDarkGoal(null);
+            if (!forcedAssigned.containsKey(id)) {
+                names.put(id, player.getGameProfile().getName());
+            }
         }
+        assigned.putAll(forcedAssigned);
+        while (pool.size() < names.size()) pool.add(TMMRoles.CIVILIAN);
+        Collections.shuffle(pool);
+
+        if (names.size() < 2) {
+            // 剩余可抽选玩家不足 2 人：无法进行互指目标抽选，直接把剩余角色分给剩下的人并结束选角。
+            for (UUID id : names.keySet()) {
+                SRERole fallback = pool.isEmpty() ? TMMRoles.CIVILIAN : pool.remove(0);
+                assigned.put(id, fallback);
+            }
+            names.clear();
+            targetPool.clear();
+            groupCount = 0;
+            applyRoles(world);
+            roleSelectTimeout = Math.min(roleSelectTimeout, world.getGameTime() + 1);
+            return;
+        }
+        groupCount = Math.min(DarkPickMenu.MAX_GROUPS, names.size());
         targetPool.addAll(names.keySet());
         Collections.shuffle(targetPool);
         if (groupCount > 0) beginRound(true, selectionStart);

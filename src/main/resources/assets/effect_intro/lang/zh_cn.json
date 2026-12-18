@@ -62,6 +62,7 @@
   "effect.noellesroles.mouse_upside_down.desc": "鼠标上下方向颠倒。",
   "effect.noellesroles.weapon_pass.desc": "持有期间按药水等级获得额外的武器使用资格。\n1 级：可以使用特殊原版武器，削减其他玩家的虚拟血量并将其击杀。\n2 级：在 1 级基础上可以使用弓与弩击杀。\n3 级：在 2 级基础上可以使用三叉戟击杀。\n效果结束时立刻失去这些资格。",
   "effect.noellesroles.climb.desc": "持有期间可以用空手对准紧贴身体的墙面右键开始攀爬。\n攀爬时朝视线方向移动，并持续消耗体力，体力耗尽会自动松手。\n按空格或潜行键松手；面前的墙面到头时会自动改抓紧邻的另一面墙。\n效果结束时立刻松手。",
+  "effect.noellesroles.door_pass.desc": "穿门：效果持续期间可以直接穿过门板，不需要钥匙、撬锁，也不必先把门打开。\n上锁、加固、警报或卡住的门同样可以直接穿过。\n穿门只对门方块生效，墙壁与其他实心方块仍会挡住你。\n效果结束后，未打开的门会重新挡住你。",
   "effect.noellesroles.move_upside_down.desc": "移动前后/左右方向颠倒。",
   "effect.noellesroles.upside_down.desc": "你看到的其他生物都是倒立的。",
   "effect.noellesroles.gravity_flip.desc": "重力颠倒：垂直方向的重力反向。你会向天空坠落，撞到头顶的方块才算落地（可以站在天花板上），跳跃改为向下蹬。",

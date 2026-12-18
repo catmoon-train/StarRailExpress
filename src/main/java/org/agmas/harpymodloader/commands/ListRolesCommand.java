@@ -296,10 +296,17 @@ public class ListRolesCommand {
                     }
                     boolean configDisabled = CONFIG.getDisabled()
                             .contains(role.identifier().toString());
-                    boolean disabled = HarpyModLoaderConfig.HANDLER.instance().getDisabled()
-                            .contains(role.identifier().toString());
-                    MutableComponent status = createStatus(source, configDisabled, disabled,
-                            "/setEnabledRole " + role.identifier() + " " + configDisabled + " show " + page);
+                    // 除 harpymodloader.json 的配置禁用外，把「职业轮换名单」的禁用也算进去：
+                    // 否则名单把职业 ban 掉时这里仍显示“已启用”，与 U 键 / 实际选角不一致。
+                    boolean rosterDisabled =
+                            !io.wifi.starrailexpress.roster.RoleRosterManager.isRoleEnabled(role);
+                    boolean disabled = configDisabled || rosterDisabled;
+                    String toggleCmd = "/setEnabledRole " + role.identifier() + " " + configDisabled
+                            + " show " + page;
+                    // 仅被轮换名单禁用时，点击改为打开职业轮换名单（改配置禁用对它没有意义）
+                    String statusCmd = (!configDisabled && rosterDisabled) ? "/sre:roster" : toggleCmd;
+                    MutableComponent status = createStatus(source, configDisabled, disabled, rosterDisabled,
+                            statusCmd);
                     message.append(buildElementText("role", RoleUtils.getRoleOrModifierNameWithColor(role),
                             role.identifier(),
                             status, true));
@@ -454,19 +461,22 @@ public class ListRolesCommand {
 
     private static MutableComponent createStatus(CommandSourceStack source, boolean configDisabled, boolean disabled,
             String cmd) {
+        return createStatus(source, configDisabled, disabled, false, cmd);
+    }
+
+    private static MutableComponent createStatus(CommandSourceStack source, boolean configDisabled, boolean disabled,
+            boolean rosterDisabled, String cmd) {
         String keyForName = "unknown";
         if (configDisabled) {
-            if (disabled) {
-                keyForName = "disabled";
+            if (rosterDisabled) {
+                keyForName = "all_disabled";
             } else {
-                keyForName = "config_disabled";
+                keyForName = disabled ? "disabled" : "config_disabled";
             }
+        } else if (rosterDisabled) {
+            keyForName = "roster_disabled";
         } else {
-            if (disabled) {
-                keyForName = "other_disabled";
-            } else {
-                keyForName = "enabled";
-            }
+            keyForName = disabled ? "other_disabled" : "enabled";
         }
         final String key = keyForName;
         return Component.translatable("commands.listroles.status." + key + ".text").withStyle(style -> {

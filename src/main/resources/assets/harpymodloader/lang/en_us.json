@@ -33,6 +33,8 @@
     "commands.listroles.status.config_disabled.hover": "§aClick to switch to enabled\n%s",
     "commands.listroles.status.other_disabled.text": "§d[Other Disabled]",
     "commands.listroles.status.other_disabled.hover": "§eNot disabled by config, but may be disabled by other features (e.g. role rotation, map bans).\n§cClick to switch to config-disabled\n%s",
+    "commands.listroles.status.roster_disabled.text": "§c[Roster Disabled]",
+    "commands.listroles.status.roster_disabled.hover": "§eThis role is not in the active role rotation roster (roster takes over enable/disable while enabled).\n§aClick to open the role roster %s",
     "commands.listroles.status.all_disabled.text": "§4[Config+Other Disabled]",
     "commands.listroles.status.all_disabled.hover": "§eDisabled by config, and other features also disabled this role (e.g. role rotation, map bans).\n§aClick to switch to enabled\n%s",
     "commands.listroles.status.disabled.hover": "§aClick to switch to enabled\n%s",

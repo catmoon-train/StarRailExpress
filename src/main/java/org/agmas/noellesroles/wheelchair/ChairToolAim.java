@@ -18,7 +18,7 @@ public final class ChairToolAim {
     /**
      * @param part        模块实体 id，负数表示结束瞄准
      * @param tool        {@link #GRAPPLE} 或 {@link #SHOCK_GUN}
-     * @param cooldownEnd 冷却 / 充能结束的游戏刻，客户端据此显示剩余秒数
+     * @param cooldownEnd 抓钩冷却结束的游戏刻，电击枪按实际电量显示进度
      * @param attached    抓钩是否已固定
      * @param charge      电击枪自身存储电量
      */

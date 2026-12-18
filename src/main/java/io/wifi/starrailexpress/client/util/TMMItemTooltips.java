@@ -40,6 +40,8 @@ import org.agmas.noellesroles.init.FunnyItems;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.role_data.killer.ScattererRoleData;
 import org.agmas.noellesroles.utils.RoleUtils;
+import org.agmas.noellesroles.wheelchair.ChairModuleItem;
+import org.agmas.noellesroles.wheelchair.ModularChairItem;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -147,7 +149,9 @@ public class TMMItemTooltips {
         }
 
         String descKey = item.getDescriptionId() + ".desc";
-        if (lang.has(descKey) && !hasCustomDescriptionLine(tooltipList)) {
+        if (lang.has(descKey) && (item instanceof ChairModuleItem || item instanceof ModularChairItem
+                || item == ModItems.WHEELCHAIR_WARRANTY
+                || !hasCustomDescriptionLine(tooltipList))) {
             Minecraft mc = Minecraft.getInstance();
             String raw = lang.getOrDefault(descKey);
             if (!raw.isBlank() && mc.font != null) {

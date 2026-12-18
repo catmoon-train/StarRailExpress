@@ -77,6 +77,10 @@ public class SwapperRoleData extends SimpleRoleData {
     }
 
     public void startSwap(UUID t1, UUID t2) {
+        // 同一目标"自交换"位置不变、玩家看不到任何效果，却会白烧 20 秒冷却：直接拒绝。
+        if (t1 == null || t2 == null || t1.equals(t2)) {
+            return;
+        }
 
         SREAbilityPlayerComponent abilityPlayerComponent = SREAbilityPlayerComponent.KEY
                 .get(this.player);

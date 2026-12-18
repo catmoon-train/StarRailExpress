@@ -423,6 +423,21 @@ public final class ChairAssemblyState {
         if (assembly.layoutVersion() < 2 && slots.containsKey("rear")) {
             migrateRearMount(assembly.layoutVersion() == 0);
         }
+        if (assembly.layoutVersion() < 3) {
+            // 仅升级旧版原厂轴承槽，保留玩家自定义挂点。
+            var template = isFourWheel() ? ChairCatalog.INSTANCE.fourWheel : ChairCatalog.INSTANCE.chassis;
+            if (template != null) {
+                for (String id : List.of("axle", "front_axle", "rear_axle")) {
+                    var slot = slots.get(id);
+                    var current = template.slots().get(id);
+                    if (slot == null || current == null || !slot.allow().equals(List.of("#bearing"))
+                            || !current.allow().equals(List.of("#bearing", "#wheel"))) continue;
+                    var upgraded = new SlotSpec(slot.name(), slot.position(), slot.yaw(), slot.size(), slot.load(),
+                        current.allow(), slot.deny(), slot.install(), slot.remove(), slot.sizeRange());
+                    if (current.equals(upgraded)) slots.put(id, current);
+                }
+            }
+        }
         slotLimit = Math.max(assembly.slotLimit(), slots.size());
         var body = slots.get("body");
         if (!isFourWheel() && body != null && body.allow().equals(List.of("#body"))) {
@@ -455,6 +470,6 @@ public final class ChairAssemblyState {
     }
 
     public WheelchairAssembly assembly() {
-        return new WheelchairAssembly(slots, modules, 2, slotLimit);
+        return new WheelchairAssembly(slots, modules, 3, slotLimit);
     }
 }

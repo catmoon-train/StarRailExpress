@@ -364,6 +364,12 @@ public class NoellesrolesClient implements ClientModInitializer {
                 minecraft.screen.onClose();
             }
         });
+        // 神父「天堂制造」：退出世界 / 重新进服也要清掉客户端残留（顶视相机、移动锁、滤镜、时钟 HUD）。
+        // 只挂游戏结束事件不够：玩家在加速 / 终章阶段退出再进，静态状态会跨存档、跨服务器带到下一局。
+        ClientPlayConnectionEvents.DISCONNECT.register(
+                (handler, client) -> client.execute(PriestHeavenClient::reset));
+        ClientPlayConnectionEvents.JOIN.register(
+                (handler, sender, client) -> client.execute(PriestHeavenClient::reset));
         // 注册HUD渲染
         org.agmas.noellesroles.client.RefugeeDesperadoClientFx.register();
         org.agmas.noellesroles.client.LegendRingClientFx.register();

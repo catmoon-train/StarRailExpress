@@ -35,17 +35,10 @@ public final class ChairShockGun {
     private static final double RADIUS_SQ = RADIUS * RADIUS;
 
     private static final Map<ServerPlayer, Session> sessions = new HashMap<>();
-    private static final Map<String, Recharge> recharges = new HashMap<>();
-
-    private record Recharge(ModularWheelchairEntity chair, String slot, long end) {}
-
-    private static String key(ModularWheelchairEntity chair, String slot) {
-        return chair.getUUID() + ":" + slot;
-    }
+    static final int TICKS_PER_UNIT = RECHARGE_TICKS / SHOT_COST;
 
     private static final class Session {
         final WheelchairModuleEntity part;
-        long cooldownEnd = -1L;
 
         Session(WheelchairModuleEntity part) { this.part = part; }
 
@@ -53,33 +46,12 @@ public final class ChairShockGun {
             var chair = part.chair();
             var module = chair == null ? null : chair.modules.get(part.slot());
             ChairToolAim.send(player, new ChairToolAim.State(part.getId(), ChairToolAim.SHOCK_GUN,
-                cooldownEnd, false, module == null ? 0 : module.charge()));
+                -1L, false, module == null ? 0 : module.charge()));
         }
     }
 
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
-            long now = server.overworld().getGameTime();
-            recharges.entrySet().removeIf(entry -> {
-                Recharge charge = entry.getValue();
-                var module = charge.chair().modules.get(charge.slot());
-                boolean done = charge.chair().isRemoved() || now >= charge.end()
-                    || module == null || module.charge() >= SHOT_COST;
-                if (!done) {
-                    long elapsed = RECHARGE_TICKS - (charge.end() - now);
-                    int target = (int) Math.min(SHOT_COST, elapsed * SHOT_COST / RECHARGE_TICKS);
-                    int needed = target - module.charge();
-                    if (needed > 0) {
-                        int taken = charge.chair().drainBattery(needed);
-                        if (taken > 0) {
-                            charge.chair().modules.put(charge.slot(), module.charge(module.charge() + taken));
-                            charge.chair().revision++;
-                        }
-                    }
-                }
-                if (done) syncCharge(charge.chair(), charge.slot());
-                return done;
-            });
             sessions.entrySet().removeIf(entry -> {
                 ServerPlayer player = entry.getKey();
                 Session session = entry.getValue();
@@ -98,8 +70,6 @@ public final class ChairShockGun {
         ChairCannon.endAim(player);
         ChairGrapple.endAim(player);
         var session = new Session(part);
-        var charge = recharges.get(key(part.chair(), part.slot()));
-        session.cooldownEnd = charge == null ? -1L : charge.end();
         sessions.put(player, session);
         session.sync(player);
         ModularWheelchairEntity.tell(player, "aim_shock");
@@ -121,11 +91,6 @@ public final class ChairShockGun {
         }
         var chair = session.part.chair();
         var module = chair.modules.get(session.part.slot());
-        long now = player.level().getGameTime();
-        if (session.cooldownEnd > now) {
-            ModularWheelchairEntity.tell(player, "shock_charging", (session.cooldownEnd - now + 19) / 20);
-            return;
-        }
         if (!chair.hasPoweredMotor()) {
             ModularWheelchairEntity.tell(player, "motor_required");
             return;
@@ -136,10 +101,8 @@ public final class ChairShockGun {
         }
         chair.modules.put(session.part.slot(), module.charge(module.charge() - SHOT_COST));
         chair.revision++;
-        recharges.put(key(chair, session.part.slot()), new Recharge(chair, session.part.slot(), now + RECHARGE_TICKS));
-        session.cooldownEnd = now + RECHARGE_TICKS;
+        syncCharge(chair, session.part.slot());
         int shocked = discharge(player, chair, session.part);
-        session.sync(player);
         ModularWheelchairEntity.tell(player, "shock_fired", shocked);
     }
 
@@ -192,7 +155,7 @@ public final class ChairShockGun {
         return count;
     }
 
-    private static void syncCharge(ModularWheelchairEntity chair, String slot) {
+    static void syncCharge(ModularWheelchairEntity chair, String slot) {
         sessions.forEach((player, session) -> {
             if (session.part.chair() == chair && session.part.slot().equals(slot)) session.sync(player);
         });

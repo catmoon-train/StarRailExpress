@@ -49,6 +49,7 @@ import org.agmas.noellesroles.game.halloween.HalloweenRuntime;
 import org.agmas.noellesroles.game.halloween.HalloweenSoulLinks;
 import org.agmas.noellesroles.game.halloween.HalloweenTaskRewards;
 import org.agmas.noellesroles.game.halloween.pumpkin.PumpkinSpiritHandler;
+import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role.TraitorAndModifiers;
@@ -170,6 +171,10 @@ public final class CoreGameplayRoleEvents {
         });
         DOOR_COLLISION.register((state, world, pos, context) -> {
             if (context instanceof EntityCollisionContext entityContext && entityContext.getEntity() instanceof Player player) {
+                // 「穿门」药水效果：服务端与本机玩家都会走到这里，直接穿过门板。
+                if (player.hasEffect(ModEffects.DOOR_PASS)) {
+                    return Shapes.empty();
+                }
                 var game = SREGameWorldComponent.KEY.maybeGet(player.level()).orElse(null);
                 if (game != null && (game.isRole(player, ModRoles.PRIEST) || game.isRole(player, ModRoles.RIVAL_BLADES))) {
                     return Shapes.empty();

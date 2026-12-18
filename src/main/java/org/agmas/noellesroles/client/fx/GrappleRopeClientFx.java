@@ -21,7 +21,7 @@ public final class GrappleRopeClientFx {
         CustomParticleHandlers.register(GrappleHookItem.ROPE_FX, GrappleRopeClientFx::paintRope);
     }
 
-    /** 参数约定：{@code params = [endX, endY, endZ]}，起点为服务端给出的原点。 */
+    /** 参数约定：{@code params = [endX, endY, endZ]}，可选第四项为松弛绳长。 */
     private static void paintRope(ClientLevel level, Vec3 origin, int durationTicks, float[] params) {
         if (params.length < 3) {
             return;
@@ -31,9 +31,12 @@ public final class GrappleRopeClientFx {
         if (delta.lengthSqr() < 0.0001D) {
             return;
         }
+        // 小挠度近似，绳索拉紧时恢复直线。手持钩索沿用三参数。
+        double slack = params.length > 3 ? Math.max(0, params[3]) : 0;
+        double sag = Math.min(4, Math.sqrt(.375 * delta.horizontalDistance() * slack));
         for (int i = 0; i <= POINTS; i++) {
             double t = (double) i / POINTS;
-            Vec3 point = origin.add(delta.scale(t));
+            Vec3 point = origin.add(delta.scale(t)).add(0, -4 * sag * t * (1 - t), 0);
             level.addParticle(new DustParticleOptions(ROPE_COLOR, 0.9F),
                     point.x, point.y, point.z, 0.0D, 0.0D, 0.0D);
         }

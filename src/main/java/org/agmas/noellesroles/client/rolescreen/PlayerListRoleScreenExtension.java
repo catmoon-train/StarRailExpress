@@ -22,6 +22,10 @@ import io.wifi.starrailexpress.client.gui.screen.ingame.RoleScreenHelper;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
 /**
  * 背包界面"选人列表"扩展基类：持有 {@link RoleScreenHelper}，默认在 init 开头填充列表
  * 并挂载玩家名搜索框（含按名排序，轮椅方法）。
@@ -51,6 +55,8 @@ public abstract class PlayerListRoleScreenExtension<T> implements RoleInventoryS
     };
 
     protected RoleScreenHelper<T> helper;
+    /** 上一次记录的候选条目签名（玩家身份 + 游戏模式），用于检测候选集合是否变化。 */
+    private List<String> lastEntrySignature = null;
 
     /** 创建本职业的 RoleScreenHelper（首次惰性创建）。 */
     protected abstract RoleScreenHelper<T> createHelper(LocalPlayer player);
@@ -72,6 +78,7 @@ public abstract class PlayerListRoleScreenExtension<T> implements RoleInventoryS
     @Override
     public void onInventoryScreenRender(LimitedInventoryScreen screen, GuiGraphics graphics, int mouseX, int mouseY,
             float delta) {
+        refreshEntriesIfChanged(screen);
         getHelper(screen.player).onRender(graphics, screen);
     }
 
@@ -80,5 +87,51 @@ public abstract class PlayerListRoleScreenExtension<T> implements RoleInventoryS
         RoleScreenHelper<T> h = getHelper(screen.player);
         h.onInit(screen);
         h.attachSearchBox(screen);
+        // 同步签名，避免开包第一帧又因为"集合变了"重建一次列表。
+        lastEntrySignature = signatureOf(h.getLastEntries());
+    }
+
+    /**
+     * 每帧比对候选条目签名：界面打开期间有人死亡/复活/离场或存活状态变化时，重新拉取候选集并重建
+     * 头像控件。否则列表会停留在开包那一刻的快照——死者头像继续显示（也不显示"已死亡"），点它却没有反应。
+     */
+    protected void refreshEntriesIfChanged(LimitedInventoryScreen screen) {
+        RoleScreenHelper<T> h = getHelper(screen.player);
+        if (!h.isRoleActive()) {
+            return;
+        }
+        List<T> fresh = h.fetchEntries();
+        List<String> signature = signatureOf(fresh);
+        if (signature.equals(lastEntrySignature)) {
+            return;
+        }
+        lastEntrySignature = signature;
+        h.applyEntries(screen, fresh);
+        onEntriesRefreshed(screen, fresh);
+    }
+
+    /** 候选集发生变化并重建头像列表后的钩子：子类可在此清掉已失效的第一选择等状态。 */
+    protected void onEntriesRefreshed(LimitedInventoryScreen screen, List<T> entries) {
+    }
+
+    /** 给定的玩家 UUID 是否仍在候选集里（供子类清理失效选择使用）。 */
+    protected boolean entriesContain(List<T> entries, UUID playerId) {
+        if (playerId == null) {
+            return false;
+        }
+        for (T entry : entries) {
+            if (playerId.equals(RoleScreenHelper.entryUuid(entry))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static List<String> signatureOf(List<?> entries) {
+        List<String> signature = new ArrayList<>(entries.size());
+        for (Object entry : entries) {
+            signature.add(RoleScreenHelper.entrySignature(entry));
+        }
+        return signature;
     }
 }

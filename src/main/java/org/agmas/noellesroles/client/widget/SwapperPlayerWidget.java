@@ -55,14 +55,20 @@ public class SwapperPlayerWidget extends Button {
         super(x, y, 16, 16, Component.nullToEmpty(disguiseTarget.getProfile().getName()), (a) -> {
             net.minecraft.client.player.AbstractClientPlayer player = Minecraft.getInstance().player;
             if (player != null && (SREAbilityPlayerComponent.KEY.get(player)).cooldown == 0) {
-                if (player.level().getPlayerByUUID(disguiseTarget.getProfile().getId()) == null)
-                    return;
+                // 不能按"客户端是否持有该玩家实体"静默拦截：死亡（旁观）玩家与超出客户端追踪距离的
+                // 玩家在 ClientLevel 里都没有实体，在这里 return 会变成"点了头像完全没反应"。
+                // 目标是否仍存活交给服务端校验并提示（message.swapper.failed.died）。
+                UUID target = disguiseTarget.getProfile().getId();
                 if (playerChoiceOne != null) {
-                    ClientPlayNetworking
-                            .send(new SwapperC2SPacket(playerChoiceOne, disguiseTarget.getProfile().getId()));
-                    playerChoiceOne = null;
+                    if (playerChoiceOne.equals(target)) {
+                        // 再次点击已选中的头像＝取消第一选择，避免"自己和自己交换"这种无效果的请求。
+                        playerChoiceOne = null;
+                    } else {
+                        ClientPlayNetworking.send(new SwapperC2SPacket(playerChoiceOne, target));
+                        playerChoiceOne = null;
+                    }
                 } else {
-                    playerChoiceOne = disguiseTarget.getProfile().getId();
+                    playerChoiceOne = target;
                 }
             }
         }, DEFAULT_NARRATION);

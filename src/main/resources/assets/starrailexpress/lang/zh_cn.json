@@ -3650,6 +3650,7 @@
   "sre.custom_role.not_counted_in_other_role_victory": "不参与其它职业胜利计数",
   "sre.custom_role.can_xiaonao": "能否小脑别人",
   "sre.custom_role.can_be_xiaonao": "能否被别人小脑",
+  "sre.custom_role.low_chance_compensation": "是否启用低概率补偿",
   "sre.custom_role.can_increase_surviving_innocents": "结算计入存活好人",
   "sre.custom_role.can_increase_surviving_killers": "结算计入存活杀手",
   "sre.custom_role.label.max_count": "最大自然刷新数量",

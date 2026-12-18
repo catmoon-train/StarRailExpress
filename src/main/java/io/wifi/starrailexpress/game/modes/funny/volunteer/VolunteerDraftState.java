@@ -20,6 +20,8 @@ import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.backpack.FactionCardForcing;
 import io.wifi.starrailexpress.game.modes.SREMurderGameMode;
+import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.game.utils.RoleInstance;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,6 +30,7 @@ import org.agmas.harpymodloader.commands.RoleCountManager;
 import org.agmas.harpymodloader.config.HarpyModLoaderConfig;
 import org.agmas.harpymodloader.modded_murder.PlayerRoleWeightManager;
 import org.agmas.harpymodloader.modded_murder.RoleAssignmentPool;
+import org.agmas.harpymodloader.modded_murder.ForcedRolePlanner;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.utils.RoleUtils;
 
@@ -41,6 +44,7 @@ public class VolunteerDraftState {
     private final int volunteerCount;
     private final Map<UUID, List<SRERole>> candidatePool = new HashMap<>();
     private final Map<UUID, SRERole> reservedCustomRoles = new LinkedHashMap<>();
+    private final Map<UUID, SRERole> forcedAssignments = new LinkedHashMap<>();
     public final Map<UUID, List<Integer>> submittedPreferences = new HashMap<>();
     private final Map<UUID, SRERole> finalAssignment = new LinkedHashMap<>();
     public final Set<UUID> submittedPlayers = new HashSet<>();
@@ -144,21 +148,55 @@ public class VolunteerDraftState {
             pool.prioritizeCards(players);
         }
 
+        // 强制职业解析：与谋杀模式一致（展开绑定生成链、按 occupiedRoleCount 扣减阵营名额、
+        // 剔除互斥职业、safe 校验），志愿模式不再忽略 /forceRole。
+        Map<UUID, SRERole> applicableForcedRoles = new LinkedHashMap<>();
+        for (var entry : Harpymodloader.FORCED_MODDED_ROLE.entrySet()) {
+            if (players.stream().noneMatch(p -> p.getUUID().equals(entry.getKey())))
+                continue;
+            SRERole role = entry.getValue();
+            if (role != null)
+                applicableForcedRoles.put(entry.getKey(), role);
+        }
+        AreasWorldComponent areas = AreasWorldComponent.KEY.get(world);
+        ForcedRolePlanner.ForcedSet forcedSet = ForcedRolePlanner.resolve(applicableForcedRoles,
+                areas != null ? areas.mapName : null,
+                areas != null ? areas.areasSettings : null,
+                total);
+        for (SRERole dropped : forcedSet.dropped()) {
+            SRE.LOGGER.warn("[ForceRole] 强制职业 {} 在本局地图/条件下不满足，已忽略（safe 模式）",
+                    dropped.identifier().toString());
+        }
+        killerCount = Math.max(0, killerCount - forcedSet.killerSlots());
+        vigilanteCount = Math.max(0, vigilanteCount - forcedSet.vigilanteSlots());
+        neutralsCount = Math.max(0, neutralsCount - forcedSet.neutralSlots());
+
         List<RoleInstance> baseRoles = SREMurderGameMode.getAllRoles(
                 killerCount, vigilanteCount, neutralsCount,
-                total, 0,
-                killerPool, neutralsPool, vigilantePool, civilianPool, true);
+                total, forcedSet.memberCount(),
+                killerPool, neutralsPool, vigilantePool, civilianPool, true, forcedSet);
+        // 强制主职业直接兑现给对应玩家（safe 作废的除外）；其余名额与绑定随从由池子匹配
+        forcedAssignments.clear();
+        for (var entry : forcedSet.applied().entrySet()) {
+            SRERole role = entry.getValue();
+            if (role == null || forcedSet.isVoided(role))
+                continue;
+            if (participantIds.contains(entry.getKey()))
+                forcedAssignments.put(entry.getKey(), role);
+        }
         globalRolePool.clear();
         for (RoleInstance inst : baseRoles) {
-            if (inst.role() != null)
+            if (inst.role() != null && !forcedSet.isVoided(inst.role()))
                 globalRolePool.add(inst.role());
         }
-        while (globalRolePool.size() < total) {
+        int slotsToFill = Math.max(0, total - forcedAssignments.size());
+        while (globalRolePool.size() < slotsToFill) {
             globalRolePool.add(TMMRoles.CIVILIAN);
         }
         sortNeutralsByFaction(globalRolePool);
 
         List<RoleInstance> available = new ArrayList<>(baseRoles);
+        available.removeIf(inst -> inst == null || (inst.role() != null && forcedSet.isVoided(inst.role())));
         List<ServerPlayer> shuffledForCards = new ArrayList<>(players);
         Collections.shuffle(shuffledForCards, random);
         for (ServerPlayer player : shuffledForCards) {
@@ -282,6 +320,45 @@ public class VolunteerDraftState {
 
             candidatePool.put(pid, chosen);
         }
+        // 地图 forcedRoles：无视禁用与候选抽样，保证至少出现在一名玩家的候选列表里（必然入池）
+        if (Harpymodloader.MAP_FORCED_ROLES != null && !Harpymodloader.MAP_FORCED_ROLES.isEmpty()) {
+            for (var forcedId : Harpymodloader.MAP_FORCED_ROLES) {
+                SRERole forcedRole = null;
+                for (SRERole r : globalRolePool) {
+                    if (r != null && forcedId.equals(r.identifier())) {
+                        forcedRole = r;
+                        break;
+                    }
+                }
+                if (forcedRole == null)
+                    continue;
+                boolean alreadyOffered = false;
+                for (List<SRERole> list : candidatePool.values()) {
+                    if (list != null && list.contains(forcedRole)) {
+                        alreadyOffered = true;
+                        break;
+                    }
+                }
+                if (alreadyOffered)
+                    continue;
+                ServerPlayer target = null;
+                int roleType = PlayerRoleWeightManager.getRoleType(forcedRole);
+                for (ServerPlayer p : shuffledPlayers) {
+                    var info = PlayerRoleWeightManager.ForcePlayerTeam.get(p.getUUID());
+                    if (info != null && normalizeCardType(info.roleType()) == roleType) {
+                        target = p;
+                        break;
+                    }
+                }
+                if (target == null && !shuffledPlayers.isEmpty())
+                    target = shuffledPlayers.get(0);
+                if (target == null)
+                    continue;
+                List<SRERole> targetList = candidatePool.get(target.getUUID());
+                if (targetList != null)
+                    targetList.add(forcedRole);
+            }
+        }
     }
 
     private List<SRERole> getFactionPool(ServerPlayer player) {
@@ -333,6 +410,15 @@ public class VolunteerDraftState {
             capacity.merge(role.identifier().toString(), 1, Integer::sum);
         }
 
+        // 强制职业（/forceRole）：已由 ForcedRolePlanner 解析，直接兑现给被强制玩家，
+        // 不再参与志愿匹配（其绑定随从与互斥剔除由 getAllRoles 阶段处理）。
+        for (Map.Entry<UUID, SRERole> entry : forcedAssignments.entrySet()) {
+            UUID pid = entry.getKey();
+            SRERole role = entry.getValue();
+            if (role != null && participantIds.contains(pid)) {
+                finalAssignment.put(pid, role);
+            }
+        }
         // 先兑现自定义指定角色卡预留，避免在志愿匹配中被高权重玩家抢走
         for (Map.Entry<UUID, SRERole> entry : reservedCustomRoles.entrySet()) {
             UUID pid = entry.getKey();

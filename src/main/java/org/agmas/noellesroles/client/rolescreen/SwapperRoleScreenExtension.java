@@ -87,6 +87,17 @@ public final class SwapperRoleScreenExtension extends PlayerListRoleScreenExtens
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 候选集合变化后（有人死亡/离场/复活）清理已失效的第一选择，避免残留一个无法交换的目标。
+     */
+    @Override
+    protected void onEntriesRefreshed(LimitedInventoryScreen screen, List<PlayerInfo> entries) {
+        if (SwapperPlayerWidget.playerChoiceOne != null
+                && !entriesContain(entries, SwapperPlayerWidget.playerChoiceOne)) {
+            SwapperPlayerWidget.playerChoiceOne = null;
+        }
+    }
+
     @Override
     public void onInventoryScreenInit(LimitedInventoryScreen screen) {
         SwapperPlayerWidget.playerChoiceOne = null;

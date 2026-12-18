@@ -26,6 +26,7 @@ import org.agmas.harpymodloader.modded_murder.ForceTeamInfo;
 import org.agmas.harpymodloader.modded_murder.PlayerRoleWeightManager;
 import org.agmas.harpymodloader.modded_murder.RoleAssignmentPool;
 import org.agmas.harpymodloader.modded_murder.ForceTeamInfo.ForceTeamType;
+import org.agmas.harpymodloader.modded_murder.ForcedRolePlanner;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.utils.RoleUtils;
 
@@ -35,6 +36,7 @@ import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.backpack.FactionCardForcing;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.game.modes.SREMurderGameMode;
+import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.game.modes.funny.draft.DraftRoleConstraints;
 import io.wifi.starrailexpress.game.roles.SpecialGameModeRoles;
 import io.wifi.starrailexpress.game.utils.RoleInstance;
@@ -185,32 +187,33 @@ public class LightningDraftState {
         for (RoleAssignmentPool pool : List.of(killerPool, vigilantePool, neutralsPool, civilianPool)) {
             pool.prioritizeCards(allPlayers);
         }
-        // 强制职业直接作为实例加入池子
-        int forceRoleCount = 0;
-        List<SRERole> forcedRoles = new ArrayList<>();
-        for (var flip : Harpymodloader.FORCED_MODDED_ROLE.entrySet()) {
-            if (allPlayers.stream().noneMatch(p -> p.getUUID().equals(flip.getKey()))) continue;
-            var role = flip.getValue();
-            if (role == null)
+        // 强制职业解析：复用谋杀模式同一套 ForcedRolePlanner.resolve（展开绑定生成链、按 occupiedRoleCount
+        // 扣减阵营名额、剔除互斥职业、safe 校验），不再走“每职业只扣 1 槽、不展开绑定、不剔互斥”的简化路径。
+        Map<UUID, SRERole> applicableForcedRoles = new LinkedHashMap<>();
+        for (var entry : Harpymodloader.FORCED_MODDED_ROLE.entrySet()) {
+            if (allPlayers.stream().noneMatch(p -> p.getUUID().equals(entry.getKey())))
                 continue;
-            rolePool.add(new RoleInstance(UUID.randomUUID(), role));
-            forcedRoles.add(role);
-            forceRoleCount++;
-            switch (role.getRoleType()) {
-                case 1:
-                    break;
-                case 2:
-                case 3:
-                    neutralsCount--;
-                    break;
-                case 4:
-                    killerCount--;
-                    break;
-                case 5:
-                    vigilanteCount--;
-                    break;
-            }
+            SRERole role = entry.getValue();
+            if (role != null)
+                applicableForcedRoles.put(entry.getKey(), role);
         }
+        AreasWorldComponent areas = AreasWorldComponent.KEY.get(world);
+        ForcedRolePlanner.ForcedSet forcedSet = ForcedRolePlanner.resolve(applicableForcedRoles,
+                areas != null ? areas.mapName : null,
+                areas != null ? areas.areasSettings : null,
+                totalPlayers);
+        for (SRERole dropped : forcedSet.dropped()) {
+            SRE.LOGGER.warn("[ForceRole] 强制职业 {} 在本局地图/条件下不满足，已忽略（safe 模式）",
+                    dropped.identifier().toString());
+        }
+        // 强制主职业实例：先加入池子，轮次开始时由强制玩家对应候选锁定
+        for (var entry : forcedSet.applied().entrySet()) {
+            rolePool.add(new RoleInstance(UUID.randomUUID(), entry.getValue()));
+        }
+        int forceRoleCount = forcedSet.memberCount();
+        killerCount -= forcedSet.killerSlots();
+        vigilanteCount -= forcedSet.vigilanteSlots();
+        neutralsCount -= forcedSet.neutralSlots();
         killerCount = Math.max(0, killerCount);
         vigilanteCount = Math.max(0, vigilanteCount);
         neutralsCount = Math.max(0, neutralsCount);
@@ -219,14 +222,20 @@ public class LightningDraftState {
                 SREMurderGameMode.getAllRoles(
                         killerCount, vigilanteCount, neutralsCount,
                         totalPlayers, forceRoleCount,
-                        killerPool, neutralsPool, vigilantePool, civilianPool, true, forcedRoles),
+                        killerPool, neutralsPool, vigilantePool, civilianPool, true, forcedSet),
                 banned,
-                r -> DraftRoleConstraints.isAllowedByMapAndLobby(r, world, totalPlayers));
+                r -> DraftRoleConstraints.isAllowedByMapAndLobby(r, world, totalPlayers)
+                        || forcedSet.members().contains(r));
 
         for (RoleInstance inst : baseRoles) {
             if (inst.role() != null) {
                 rolePool.add(inst); // 保留原有UUID
             }
+        }
+        // safe 模式被作废的强制职业（如领袖场上没有可被招募的中立）：把预加实例移出池子，
+        // 该玩家改由正常轮抽决定（与 AbstractInteractiveDraftGameMode 一致）。
+        if (!forcedSet.voided().isEmpty()) {
+            rolePool.removeIf(inst -> inst != null && inst.role() != null && forcedSet.isVoided(inst.role()));
         }
 
         if (addReplaceableCivilians) {

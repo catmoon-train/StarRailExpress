@@ -61,7 +61,7 @@ public final class WheelchairWarrantyItem extends Item {
 
         private RoundOffers(long start) {
             this.start = start;
-            var pool = AutoMechanicRole.moduleEntries();
+            var pool = AutoMechanicRole.warrantyModuleEntries();
             for (int i = 0; i < pool.size(); i++) {
                 combinations.add(List.of(pool.get(i)));
                 for (int j = i + 1; j < pool.size(); j++) {

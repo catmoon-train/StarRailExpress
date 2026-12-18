@@ -2,23 +2,34 @@ package org.agmas.noellesroles.wheelchair;
 
 import org.joml.Vector3f;
 
-/** Fits a single planar rigid-body velocity to the rolling and side-slip constraints
- * at all ground contacts. Coordinates are chassis-local; positive yaw turns toward -X. */
+/** 按接地点约束解算车体平移与偏航方向，速度大小由动力系统积分。 */
 final class GroundDrive {
-    // Normal matrix for lateral velocity, forward velocity and yaw rate.
-    // Small diagonal terms keep single-wheel and coincident contacts well-defined.
+    private int contacts;
+    private float drivenGrip, rolling;
+    // 对角正则项保证只剩一个接地点时仍有解。
     private double xx=.01, xz, zz=.01, xr, zr, rr=.02;
     private final double[] throttle=new double[3], steering=new double[3];
 
     private final double[] axleThrottle=new double[3];
 
-    void contact(float speed,float yaw,double x,double z,float differential,boolean track) {
-        double angle=Math.toRadians(yaw);
-        double sin=Math.sin(angle), cos=Math.cos(angle);
-        // Passive wheels roll freely but still resist lateral slip. Tracks can skid sideways.
-        if (speed>0) constrain(-sin,cos,x,z,1,speed,speed*differential);
-        if (differential!=0) accumulate(axleThrottle,-sin,cos,x*cos+z*sin,speed);
-        constrain(cos,sin,x,z,track ? .35 : 8,0,0);
+    void contact(boolean driven, float grip, float resistance, float yaw, double x, double z,
+                 float differential, boolean track) {
+        contacts++;
+        rolling += resistance;
+        double angle = Math.toRadians(yaw);
+        double sin = Math.sin(angle), cos = Math.cos(angle);
+        if (driven && grip > 0) {
+            drivenGrip += grip;
+            constrain(-sin, cos, x, z, grip, 1, differential);
+            if (differential != 0) accumulate(axleThrottle, -sin, cos, x*cos+z*sin, grip);
+        }
+        // 从动轮也抑制侧滑，履带允许滑移转向。
+        constrain(cos, sin, x, z, grip * (track ? .35 : 8), 0, 0);
+    }
+
+    Vector3f factors(float power) {
+        return new Vector3f(power, DrivePhysics.traction(drivenGrip, contacts),
+            contacts == 0 ? 0 : rolling / contacts);
     }
 
     private void constrain(double dx,double dz,double x,double z,double grip,double forward,double steer) {
@@ -39,17 +50,17 @@ final class GroundDrive {
         rhs[2]+=arm*force;
     }
 
-    private Vector3f solve(double[] rhs,float multiplier) {
+    private Vector3f solve(double[] rhs) {
         double det=xx*zz-xz*xz;
         double vx=(zz*rhs[0]-xz*rhs[1])/det;
         double vz=(xx*rhs[1]-xz*rhs[0])/det;
         double ax=(zz*xr-xz*zr)/det;
         double az=(xx*zr-xz*xr)/det;
         double omega=(rhs[2]-xr*vx-zr*vz)/(rr-xr*ax-zr*az);
-        return new Vector3f((float)(vx-ax*omega),(float)(vz-az*omega),(float)omega).mul(multiplier);
+        return new Vector3f((float)(vx-ax*omega),(float)(vz-az*omega),(float)omega);
     }
 
-    Vector3f axleForward(float multiplier) { return solve(axleThrottle,multiplier); }
-    Vector3f forward(float multiplier) { return solve(throttle,multiplier); }
-    Vector3f differential(float multiplier) { return solve(steering,multiplier); }
+    Vector3f axleForward() { return solve(axleThrottle); }
+    Vector3f forward() { return solve(throttle); }
+    Vector3f differential() { return solve(steering); }
 }
