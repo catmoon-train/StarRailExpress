@@ -24,7 +24,6 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.content.command.argument.MapLoadArgumentType;
-import io.wifi.starrailexpress.jiangnan.gen.JiangnanTownPackageService;
 import io.wifi.starrailexpress.mapsystem.editor.MapEditSessionManager;
 import io.wifi.starrailexpress.mapsystem.editor.MapEditorNetwork;
 import net.minecraft.ChatFormatting;
@@ -102,19 +101,6 @@ public final class MapSystemCommand {
                                 .suggests(MapLoadArgumentType.SUGGESTIONS)
                                 .executes(ctx -> executeCleanupLegacy(ctx.getSource(), StringArgumentType.getString(ctx, "mapName")))))
                 .then(Commands.literal("list").executes(ctx -> executeList(ctx.getSource())))
-                .then(Commands.literal("generate")
-                        .requires(s -> s.hasPermission(3))
-                        .then(Commands.literal(JiangnanTownPackageService.MAP_ID)
-                                .executes(ctx -> JiangnanTownPackageService.executeGenerateCommand(
-                                        ctx.getSource(), JiangnanTownPackageService.DEFAULT_SEED, null))
-                                .then(Commands.argument("seed", LongArgumentType.longArg())
-                                        .executes(ctx -> JiangnanTownPackageService.executeGenerateCommand(
-                                                ctx.getSource(), LongArgumentType.getLong(ctx, "seed"), null))
-                                        .then(Commands.argument("origin", BlockPosArgument.blockPos())
-                                                .executes(ctx -> JiangnanTownPackageService.executeGenerateCommand(
-                                                        ctx.getSource(),
-                                                        LongArgumentType.getLong(ctx, "seed"),
-                                                        BlockPosArgument.getBlockPos(ctx, "origin")))))))
                 .then(Commands.literal("pack")
                         .requires(s -> s.hasPermission(3))
                         .then(Commands.argument("mapName", MapLoadArgumentType.string())

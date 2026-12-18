@@ -49,14 +49,17 @@ final class BearingKinematics {
             turn+=angle;
             steered=true;
         } else if (kind.equals("vehicle_door") && module.enabled()) {
-            // 门板沿局部 X 轴展开，两侧的铰链都固定在靠近车头的一端。
+            // 门板沿局部 X 轴展开，两侧的铰链都固定在靠近车头的一端（车头为 +Z）。
+            // 门绕铰链向外张开 swing 度：局部 X 经 yRot(yaw) 后正好指向车头，
+            // 再按 swing 旋转就是铰链到门板的连线开合后的方向，门板位置由此反推。
             float side = id.contains("_right_door") ? -1f : 1f;
             float yaw = rest.yaw() + module.rotation() + parent.turn;
             float swing = -75f * side;
             var hinge = new Vec3(.39 * side, 0, 0);
-            pivot = pivot.add(hinge.yRot((float)Math.toRadians(-yaw)))
-                .subtract(hinge.yRot((float)Math.toRadians(-yaw - swing)));
-            turn += swing;
+            pivot = pivot.add(hinge.yRot((float)Math.toRadians(yaw)))
+                .subtract(hinge.yRot((float)Math.toRadians(yaw + swing)));
+            // 门板的朝向随开合同步旋转；yRot 的角度与 MC yaw 反向，因此这里取负。
+            turn -= swing;
         } else if (kind.equals("slew_bearing")) {
             // 静态挂点已包含装配方向，只累加祖先的动态转角。
             float restYaw = rest.yaw() + module.rotation();
