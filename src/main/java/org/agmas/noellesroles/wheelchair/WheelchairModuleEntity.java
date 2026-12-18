@@ -37,6 +37,9 @@ public final class WheelchairModuleEntity extends Entity implements ItemSupplier
         return text;
     }
     public String info() { return entityData.get(INFO); }
+    private static final EntityDataAccessor<Boolean> COVERED =
+        SynchedEntityData.defineId(WheelchairModuleEntity.class, EntityDataSerializers.BOOLEAN);
+    public float displaySize() { return entityData.get(SIZE); }
     public boolean lampLit() { return entityData.get(LIT); }
     public boolean occupied() { return entityData.get(OCCUPIED); }
     public Vec3 anchor() { return new Vec3(entityData.get(ANCHOR)); }
@@ -59,6 +62,7 @@ public final class WheelchairModuleEntity extends Entity implements ItemSupplier
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         b.define(AIM_PITCH,0f);
         b.define(UNSUPPORTED, false);
+        b.define(COVERED, false);
         b.define(INFO, ""); b.define(LABEL, ""); b.define(TYPE, "");
         b.define(PARENT, -1); b.define(SLOT, ""); b.define(ICON, ItemStack.EMPTY); b.define(SIZE, .3f); b.define(LIT, false);
         b.define(OCCUPIED, false); b.define(ANCHOR, new org.joml.Vector3f()); b.define(HEADING, 0f);
@@ -68,6 +72,7 @@ public final class WheelchairModuleEntity extends Entity implements ItemSupplier
     }
     public String slot() { return entityData.get(SLOT); }
     void update(ModularWheelchairEntity chair, String id, SlotSpec spec, ModuleInstance module, ChairGroundSupport support) {
+        entityData.set(COVERED, chair.coveredByHood(id));
         entityData.set(PARENT, chair.getId()); entityData.set(SLOT, id);
         var def = module == null ? null : ChairCatalog.INSTANCE.definitions.get(module.type());
         entityData.set(UNSUPPORTED, ChairGroundSupport.runningGear(def) && !support.grounded(id));
@@ -90,21 +95,37 @@ public final class WheelchairModuleEntity extends Entity implements ItemSupplier
         var icon = new ItemStack(item);
         if (module != null) icon.set(org.agmas.noellesroles.ModDataComponentTypes.CHAIR_MODULE,
             def != null && def.behavior().equals("wheel") ? module
-                : new ModuleInstance(module.type(),0,false,java.util.List.of()).rotate(module.rotation()));
+                : new ModuleInstance(module.type(), 0, def != null && def.behavior().equals("engine_bay") && module.enabled(), java.util.List.of()).rotate(module.rotation()));
         if (!ItemStack.matches(getItem(),icon)) entityData.set(ICON,icon);
         entityData.set(LIT, module != null && module.enabled() && def != null && def.behavior().equals("lamp"));
         // 碰撞盒保持竖直，让其中心与倾斜后的渲染中心重合。
-        Vec3 center = chair.bodyPose(1).world(chair.position(), chair.getYRot(), local.add(0, size * .5, 0));
-        setPos(center.add(0, -size * .5, 0));
+        // 框架的点击区留在边柱上，发动机仓只让盖板参与点击，避免挡住内部挂点。
+        var offset = switch (def == null ? "" : def.behavior()) {
+            case "engine_bay" -> module.enabled() ? new Vec3(0, .89, .04) : new Vec3(0, .44, .46);
+            case "body_frame" -> new Vec3(-.38, .38, 0);
+            case "vehicle_door" -> new Vec3(0, .34, 0);
+            default -> new Vec3(0, size * .5, 0);
+        };
+        var point = local.add(offset.yRot((float)Math.toRadians(-heading())));
+        Vec3 center = chair.bodyPose(1).world(chair.position(), chair.getYRot(), point);
+        setPos(center.add(0, -getBbHeight() * .5, 0));
         setYRot(chair.getYRot() + spec.yaw());
     }
     @Override public EntityDimensions getDimensions(Pose pose) {
+        var item = getItem();
+        if (item.is(org.agmas.noellesroles.init.ModItems.CHAIR_ENGINE_BAY)) {
+            var bay = item.get(org.agmas.noellesroles.ModDataComponentTypes.CHAIR_MODULE);
+            return bay != null && bay.enabled() ? EntityDimensions.scalable(.24f, .92f)
+                : EntityDimensions.scalable(.94f, .1f);
+        }
+        if (item.is(org.agmas.noellesroles.init.ModItems.CHAIR_BODY_FRAME)) return EntityDimensions.scalable(.16f, .74f);
+        if (item.is(org.agmas.noellesroles.init.ModItems.CHAIR_VEHICLE_DOOR)) return EntityDimensions.scalable(.36f, .68f);
         float size = entityData.get(SIZE);
         return EntityDimensions.scalable(size, size);
     }
     @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (SIZE.equals(key)) refreshDimensions();
+        if (SIZE.equals(key) || ICON.equals(key)) refreshDimensions();
     }
     public ItemStack getItem() { return entityData.get(ICON); }
     @Override public boolean skipAttackInteraction(Entity attacker) {
@@ -112,7 +133,7 @@ public final class WheelchairModuleEntity extends Entity implements ItemSupplier
         return super.skipAttackInteraction(attacker);
     }
 
-    public boolean isPickable() { return true; }
+    public boolean isPickable() { return !entityData.get(COVERED); }
     protected void readAdditionalSaveData(CompoundTag tag) {}
     protected void addAdditionalSaveData(CompoundTag tag) {}
     @Override public void tick() {

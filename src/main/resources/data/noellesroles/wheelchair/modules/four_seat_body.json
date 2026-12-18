@@ -125,6 +125,172 @@
         "min": 0.25,
         "max": 0.55
       }
+    },
+    "front_left_door": {
+      "name": "front_left_door",
+      "position": [
+        0.72,
+        0.19,
+        0.47
+      ],
+      "yaw": -90,
+      "size": 0.34,
+      "load": 32,
+      "allow": [
+        "#body_frame",
+        "#door",
+        "#armor",
+        "#light",
+        "#wepon",
+        "#power",
+        "#storage",
+        "#accessory"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.25,
+        "max": 0.55
+      },
+      "deny": [
+        "#running_gear",
+        "#bearing"
+      ]
+    },
+    "front_right_door": {
+      "name": "front_right_door",
+      "position": [
+        -0.72,
+        0.19,
+        0.47
+      ],
+      "yaw": 90,
+      "size": 0.34,
+      "load": 32,
+      "allow": [
+        "#body_frame",
+        "#door",
+        "#armor",
+        "#light",
+        "#wepon",
+        "#power",
+        "#storage",
+        "#accessory"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.25,
+        "max": 0.55
+      },
+      "deny": [
+        "#running_gear",
+        "#bearing"
+      ]
+    },
+    "rear_left_door": {
+      "name": "rear_left_door",
+      "position": [
+        0.72,
+        0.19,
+        -0.39
+      ],
+      "yaw": -90,
+      "size": 0.34,
+      "load": 32,
+      "allow": [
+        "#body_frame",
+        "#door",
+        "#armor",
+        "#light",
+        "#wepon",
+        "#power",
+        "#storage",
+        "#accessory"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.25,
+        "max": 0.55
+      },
+      "deny": [
+        "#running_gear",
+        "#bearing"
+      ]
+    },
+    "rear_right_door": {
+      "name": "rear_right_door",
+      "position": [
+        -0.72,
+        0.19,
+        -0.39
+      ],
+      "yaw": 90,
+      "size": 0.34,
+      "load": 32,
+      "allow": [
+        "#body_frame",
+        "#door",
+        "#armor",
+        "#light",
+        "#wepon",
+        "#power",
+        "#storage",
+        "#accessory"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.25,
+        "max": 0.55
+      },
+      "deny": [
+        "#running_gear",
+        "#bearing"
+      ]
+    },
+    "nose": {
+      "name": "vehicle_nose",
+      "position": [
+        0,
+        0.19,
+        1.04
+      ],
+      "yaw": 0,
+      "size": 0.34,
+      "load": 32,
+      "allow": [
+        "#body_frame",
+        "#bumper",
+        "#engine_bay"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.25,
+        "max": 0.55
+      }
     }
   },
   "mount_size": 1.0

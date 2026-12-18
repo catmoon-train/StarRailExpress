@@ -35,7 +35,7 @@ public final class ChairData {
         }
 
         public float displaySize(float slotSize) {
-            return behavior.equals("wheel") ? Math.min(slotSize, mountSize) : slotSize;
+            return (behavior.equals("wheel") || behavior.equals("bumper")) ? Math.min(slotSize, mountSize) : slotSize;
         }
 
         public ModuleDefinition(String behavior, ResourceLocation icon, List<String> tags, int weight, int capacity) {
@@ -173,15 +173,34 @@ public final class ChairData {
                 upgraded.put("rear", definition.slots().get("rear"));
                 return () -> upgraded;
             }
-            if (mountsVersion < 2 && mounts.isPresent()) {
+            if (mountsVersion < 4 && mounts.isPresent()) {
                 var upgraded = new java.util.TreeMap<>(mounts.get());
-                upgraded.replaceAll((key, slot) -> slot.upgradeRange(type, definition.slots().get(key)));
+                if (mountsVersion < 2) upgraded.replaceAll((key, slot) -> slot.upgradeRange(type, definition.slots().get(key)));
+                if (mountsVersion < 3) addBodyMounts(definition, upgraded::putIfAbsent);
+                upgradeNose(definition, upgraded, "nose");
                 return () -> upgraded;
             }
             return mounts.<SocketModule>map(slots -> () -> slots).orElse(definition);
         }
+        // 只补原厂新增的门位和车头，保留同名自定义挂点。
+        void addBodyMounts(ModuleDefinition def, java.util.function.BiConsumer<String, SlotSpec> add) {
+            if (!type.equals(org.agmas.noellesroles.Noellesroles.id("four_seat_body"))) return;
+            def.slots().forEach((key, slot) -> {
+                if (key.endsWith("_door") || key.equals("nose")) add.accept(key, slot);
+            });
+        }
+        // 仅扩展原厂车头的白名单，保留玩家调整的位置、承重和禁用规则。
+        void upgradeNose(ModuleDefinition def, Map<String, SlotSpec> slots, String path) {
+            if (!type.equals(org.agmas.noellesroles.Noellesroles.id("four_seat_body"))) return;
+            var current = def.slots().get("nose");
+            var old = slots.get(path);
+            if (current == null || old == null || !old.name().equals(current.name())
+                    || !old.allow().equals(List.of("#body_frame"))) return;
+            slots.put(path, new SlotSpec(old.name(), old.position(), old.yaw(), old.size(), old.load(),
+                current.allow(), old.deny(), old.install(), old.remove(), old.sizeRange()));
+        }
         public ModuleInstance withMounts(Map<String,SlotSpec> slots) {
-            return new ModuleInstance(type,charge,enabled,cargo,cargoLimit,Optional.of(Map.copyOf(slots)),2,ammunition,rotation,driveOverride,steeringLimit,steeringRate,transmission);
+            return new ModuleInstance(type,charge,enabled,cargo,cargoLimit,Optional.of(Map.copyOf(slots)),4,ammunition,rotation,driveOverride,steeringLimit,steeringRate,transmission);
         }
         public ModuleInstance(ResourceLocation type, int charge, boolean enabled, List<ItemStack> cargo) {
             this(type, charge, enabled, cargo, Optional.empty());
@@ -194,7 +213,7 @@ public final class ChairData {
             ItemStack.CODEC.listOf(0, 54).optionalFieldOf("cargo", List.of()).forGetter(ModuleInstance::cargo),
             Codec.intRange(0, 54).optionalFieldOf("cargo_limit").forGetter(ModuleInstance::cargoLimit),
             Codec.unboundedMap(Codec.STRING,SlotSpec.CODEC).optionalFieldOf("mounts").forGetter(ModuleInstance::mounts),
-            Codec.intRange(0,2).optionalFieldOf("mounts_version",0).forGetter(ModuleInstance::mountsVersion),
+            Codec.intRange(0,4).optionalFieldOf("mounts_version",0).forGetter(ModuleInstance::mountsVersion),
             ItemStack.CODEC.optionalFieldOf("ammunition").forGetter(ModuleInstance::ammunition),
             Codec.floatRange(-180,180).optionalFieldOf("rotation",0f).forGetter(ModuleInstance::rotation),
             Codec.floatRange(0,4).optionalFieldOf("drive_override").forGetter(ModuleInstance::driveOverride),
@@ -287,7 +306,7 @@ public final class ChairData {
         public static final Codec<WheelchairAssembly> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.unboundedMap(Codec.STRING, SlotSpec.CODEC).fieldOf("slots").forGetter(WheelchairAssembly::slots),
             Codec.unboundedMap(Codec.STRING, ModuleInstance.CODEC).optionalFieldOf("modules", Map.of()).forGetter(WheelchairAssembly::modules),
-            Codec.intRange(0, 4).optionalFieldOf("layout_version", 0).forGetter(WheelchairAssembly::layoutVersion),
+            Codec.intRange(0, 6).optionalFieldOf("layout_version", 0).forGetter(WheelchairAssembly::layoutVersion),
             Codec.intRange(1,Integer.MAX_VALUE).optionalFieldOf("slot_limit",DEFAULT_SLOT_LIMIT).forGetter(WheelchairAssembly::slotLimit)
         ).apply(i, WheelchairAssembly::new));
     }

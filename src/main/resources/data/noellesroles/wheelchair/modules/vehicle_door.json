@@ -1,0 +1,9 @@
+{
+  "behavior": "vehicle_door",
+  "icon": "noellesroles:chair_vehicle_door",
+  "tags": [
+    "door"
+  ],
+  "weight": 2,
+  "slots": {}
+}

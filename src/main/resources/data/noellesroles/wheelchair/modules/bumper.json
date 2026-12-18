@@ -1,0 +1,8 @@
+{
+  "behavior": "bumper",
+  "icon": "noellesroles:chair_bumper",
+  "tags": [
+    "bumper"
+  ],
+  "weight": 2
+}

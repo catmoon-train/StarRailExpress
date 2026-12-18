@@ -18,6 +18,7 @@ public final class ChairModuleRenderer extends EntityRenderer<WheelchairModuleEn
     }
     @Override public void render(WheelchairModuleEntity part, float yaw, float delta, PoseStack pose, MultiBufferSource buffers, int light) {
         var viewer = net.minecraft.client.Minecraft.getInstance().player;
+        if (!part.isPickable()) return;
         if (!part.occupied() && (viewer == null || !viewer.isCreative() || viewer.isSpectator())) return;
         var chair = part.chair();
         if (chair == null) return;
@@ -37,7 +38,7 @@ public final class ChairModuleRenderer extends EntityRenderer<WheelchairModuleEn
         pose.translate(offset.x, offset.y, offset.z);
         pose.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
         pose.mulPose(body.rotation());
-        draw(items, part.getItem(), part.getBbWidth(), heading, part.aimPitch(), pose, buffers, light, part.level());
+        draw(items, part.getItem(), part.displaySize(), heading, part.aimPitch(), pose, buffers, light, part.level());
         pose.popPose();
     }
     /** 车架物品模型的中心位于车架原点上方半格，预览与世界共用。 */

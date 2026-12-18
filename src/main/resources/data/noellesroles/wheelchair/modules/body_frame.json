@@ -1,0 +1,45 @@
+{
+  "behavior": "body_frame",
+  "icon": "noellesroles:chair_body_frame",
+  "tags": [
+    "body_frame"
+  ],
+  "weight": 2,
+  "slots": {
+    "panel": {
+      "name": "frame_panel",
+      "position": [
+        0,
+        0,
+        0.12
+      ],
+      "yaw": 0,
+      "size": 0.34,
+      "load": 32,
+      "allow": [
+        "#door",
+        "#armor",
+        "#light",
+        "#wepon",
+        "#power",
+        "#storage",
+        "#accessory",
+        "#engine_bay"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.25,
+        "max": 0.55
+      },
+      "deny": [
+        "#running_gear",
+        "#bearing"
+      ]
+    }
+  }
+}

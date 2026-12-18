@@ -1,0 +1,140 @@
+{
+  "behavior": "engine_bay",
+  "icon": "noellesroles:chair_engine_bay",
+  "tags": [
+    "engine_bay"
+  ],
+  "weight": 4,
+  "slots": {
+    "power_1": {
+      "name": "engine_power",
+      "position": [
+        0.235,
+        0.04,
+        0.255
+      ],
+      "yaw": 0,
+      "size": 0.34,
+      "load": 5,
+      "allow": [
+        "noellesroles:battery",
+        "noellesroles:creative_battery",
+        "noellesroles:motor"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.25,
+        "max": 0.55
+      }
+    },
+    "power_2": {
+      "name": "engine_power",
+      "position": [
+        -0.235,
+        0.04,
+        0.255
+      ],
+      "yaw": 0,
+      "size": 0.34,
+      "load": 5,
+      "allow": [
+        "noellesroles:battery",
+        "noellesroles:creative_battery",
+        "noellesroles:motor"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.25,
+        "max": 0.55
+      }
+    },
+    "power_3": {
+      "name": "engine_power",
+      "position": [
+        0.235,
+        0.04,
+        0.665
+      ],
+      "yaw": 0,
+      "size": 0.34,
+      "load": 5,
+      "allow": [
+        "noellesroles:battery",
+        "noellesroles:creative_battery",
+        "noellesroles:motor"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.25,
+        "max": 0.55
+      }
+    },
+    "power_4": {
+      "name": "engine_power",
+      "position": [
+        -0.235,
+        0.04,
+        0.665
+      ],
+      "yaw": 0,
+      "size": 0.34,
+      "load": 5,
+      "allow": [
+        "noellesroles:battery",
+        "noellesroles:creative_battery",
+        "noellesroles:motor"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.25,
+        "max": 0.55
+      }
+    },
+    "safe": {
+      "name": "front_safe",
+      "position": [
+        0,
+        0.04,
+        1.18
+      ],
+      "yaw": 0,
+      "size": 0.48,
+      "load": 12,
+      "allow": [
+        "#storage",
+        "#safe",
+        "#bumper"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.25,
+        "max": 0.55
+      }
+    }
+  }
+}

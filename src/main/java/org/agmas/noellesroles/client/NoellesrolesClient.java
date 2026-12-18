@@ -1811,6 +1811,11 @@ public class NoellesrolesClient implements ClientModInitializer {
         // 4. 设置物品回调
         setupItemCallbacks();
 
+        net.minecraft.client.renderer.item.ItemProperties.register(ModItems.CHAIR_ENGINE_BAY, Noellesroles.id("hood_open"),
+                (stack, world, entity, seed) -> {
+                    var bay = stack.get(org.agmas.noellesroles.ModDataComponentTypes.CHAIR_MODULE);
+                    return bay != null && bay.enabled() ? 1f : 0f;
+                });
         net.minecraft.client.renderer.item.ItemProperties.register(ModItems.ANGLER_ROD,
                 ResourceLocation.withDefaultNamespace("cast"), (stack, world, entity, seed) -> {
                     if (entity == null) {

@@ -669,7 +669,8 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         if (level().isClientSide) return InteractionResult.SUCCESS;
         var eye = player.getEyePosition();
         var end = eye.add(player.getLookAngle().scale(player.entityInteractionRange()));
-        var targeted = parts.values().stream().filter(part -> part.getBoundingBox().clip(eye,end).isPresent())
+        var targeted = parts.values().stream().filter(WheelchairModuleEntity::isPickable)
+            .filter(part -> part.getBoundingBox().clip(eye,end).isPresent())
             .min(Comparator.comparingDouble(part -> eye.distanceToSqr(part.getBoundingBox().clip(eye,end).orElseThrow())));
         if (targeted.isPresent() && player instanceof ServerPlayer serverPlayer) {
             interactSlot(serverPlayer,targeted.get(),hand);
@@ -695,10 +696,17 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         return InteractionResult.CONSUME;
     }
 
+    boolean coveredByHood(String id) {
+        String owner = parent(id);
+        if (owner.isEmpty() || !id.startsWith("power_", owner.length() + 1)) return false;
+        var bay = modules.get(owner);
+        return bay != null && behavior(bay).equals("engine_bay") && !bay.enabled();
+    }
+
     void interactSlot(ServerPlayer p, WheelchairModuleEntity part, InteractionHand hand) {
         String id = part.slot();
         var spec = slots.get(id);
-        if (parts.get(id) != part || spec == null || !canOperate(p, part)) return;
+        if (parts.get(id) != part || spec == null || coveredByHood(id) || !canOperate(p, part)) return;
         if (interactLock(p, hand) != InteractionResult.PASS) return;
         boolean boarding=!p.isShiftKeyDown() && modules.containsKey(id) && behavior(modules.get(id)).equals("seat");
         if (!boarding && !requireLockAccess(p)) return;
@@ -745,7 +753,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         String id = ctx.slot();
         var held = ctx.player().getItemInHand(ctx.hand());
         var part = parts.get(id);
-        if (part == null || !canOperate(ctx.player(), part) || !hasLockAccess(ctx.player()) || !ItemStack.matches(held, job.held)
+        if (part == null || coveredByHood(id) || !canOperate(ctx.player(), part) || !hasLockAccess(ctx.player()) || !ItemStack.matches(held, job.held)
             || (!ctx.player().isCreative() && !toolMatches(ctx.player(), ctx.gate(), job.installing))) result = Result.CANCEL;
         int elapsed = tickCount - job.start;
         if (result == null) result = job.condition.tick(ctx, elapsed);
@@ -798,6 +806,16 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
                 return;
             }
             case "dock" -> { tell(p,"tip."+behavior(module)); return; }
+            case "vehicle_door", "engine_bay" -> {
+                if (behavior(module).equals("engine_bay") && !module.enabled()) {
+                    // 仅从上表面掀盖，打开后可点击竖起的盖板关闭。
+                    var box = parts.get(id).getBoundingBox();
+                    var eye = p.getEyePosition();
+                    var hit = box.clip(eye, eye.add(p.getLookAngle().scale(p.entityInteractionRange())));
+                    if (hit.isEmpty() || hit.get().y < box.maxY - .01) return;
+                }
+                modules.put(id, module.enabled(!module.enabled()));
+            }
             case "motor", "lamp" -> {
                 if (!module.enabled() && battery() == null) { tell(p, "no_power"); return; }
                 modules.put(id, module.enabled(!module.enabled()));
