@@ -155,9 +155,9 @@
             "label": "ponder.starrailexpress.label.skill",
             "lines": [
               {
-                "en_us": "Skill · Possess (60s cd): aim at a player and press the skill key to ride their head for 20s. During possession you can still use inventory items; the host gets Speed I. Can't possess invisible targets; if the host turns invisible, you dismount instantly.",
-                "zh_cn": "技能·附身（冷却60秒）：对准玩家按下技能键，附身到其头上20秒。附身期间仍可使用物品栏道具；被附身的玩家获得速度I。无法附身隐身目标，若宿主隐身则会立刻取消乘骑。",
-                "zh_tw": "技能·附身（冷卻60秒）：對準玩家按下技能鍵，附身到其頭上20秒。附身期間仍可使用物品欄道具；被附身的玩家獲得速度I。無法附身隱身目標，若宿主隱身則會立刻取消乘騎。"
+                "en_us": "Skill (60s cd): aim at a player within 8 blocks and press the skill key to ride on their head for 20s. While riding a player you can still use items from your inventory, and the host gets Speed I. You cannot land on invisible players, and the ride ends at once if the host turns invisible.",
+                "zh_cn": "技能（冷却 60 秒）：对准 8 格内的一名玩家按下技能键，停到其头顶 20 秒。停在玩家头顶期间，你仍可使用物品栏中的道具，对方则获得速度 I。你无法停到隐身玩家的头顶，对方隐身时也会立刻解除。",
+                "zh_tw": "技能（冷卻 60 秒）：對準 8 格內的一名玩家按下技能鍵，停到其頭頂 20 秒。停在玩家頭頂期間，你仍可使用物品欄中的道具，對方則獲得速度 I。你無法停到隱身玩家的頭頂，對方隱身時也會立刻解除。"
               }
             ]
           },
@@ -210,9 +210,9 @@
             ],
             "lines": [
               {
-                "en_us": "Skill · Possess (60s cd): aim at a player and press the skill key to ride their head for 20s. During possession you can still use inventory items; the host gets Speed I. Can't possess invisible targets; if the host turns invisible, you dismount instantly.",
-                "zh_cn": "技能·附身（冷却60秒）：对准玩家按下技能键，附身到其头上20秒。附身期间仍可使用物品栏道具；被附身的玩家获得速度I。无法附身隐身目标，若宿主隐身则会立刻取消乘骑。",
-                "zh_tw": "技能·附身（冷卻60秒）：對準玩家按下技能鍵，附身到其頭上20秒。附身期間仍可使用物品欄道具；被附身的玩家獲得速度I。無法附身隱身目標，若宿主隱身則會立刻取消乘騎。"
+                "en_us": "Skill (60s cd): aim at a player within 8 blocks and press the skill key to ride on their head for 20s. While riding a player you can still use items from your inventory, and the host gets Speed I. You cannot land on invisible players, and the ride ends at once if the host turns invisible.",
+                "zh_cn": "技能（冷却 60 秒）：对准 8 格内的一名玩家按下技能键，停到其头顶 20 秒。停在玩家头顶期间，你仍可使用物品栏中的道具，对方则获得速度 I。你无法停到隐身玩家的头顶，对方隐身时也会立刻解除。",
+                "zh_tw": "技能（冷卻 60 秒）：對準 8 格內的一名玩家按下技能鍵，停到其頭頂 20 秒。停在玩家頭頂期間，你仍可使用物品欄中的道具，對方則獲得速度 I。你無法停到隱身玩家的頭頂，對方隱身時也會立刻解除。"
               }
             ]
           },
@@ -226,9 +226,9 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Skill · Possess (60s cd): aim at a player and press the skill key to ride their head for 20s. During possession you can still use inventory items; the host gets Speed I. Can't possess invisible targets; if the host turns invisible, you dismount instantly.",
-            "zh_cn": "技能·附身（冷却60秒）：对准玩家按下技能键，附身到其头上20秒。附身期间仍可使用物品栏道具；被附身的玩家获得速度I。无法附身隐身目标，若宿主隐身则会立刻取消乘骑。",
-            "zh_tw": "技能·附身（冷卻60秒）：對準玩家按下技能鍵，附身到其頭上20秒。附身期間仍可使用物品欄道具；被附身的玩家獲得速度I。無法附身隱身目標，若宿主隱身則會立刻取消乘騎。"
+            "en_us": "Skill (60s cd): aim at a player within 8 blocks and press the skill key to ride on their head for 20s. While riding a player you can still use items from your inventory, and the host gets Speed I. You cannot land on invisible players, and the ride ends at once if the host turns invisible.",
+            "zh_cn": "技能（冷却 60 秒）：对准 8 格内的一名玩家按下技能键，停到其头顶 20 秒。停在玩家头顶期间，你仍可使用物品栏中的道具，对方则获得速度 I。你无法停到隐身玩家的头顶，对方隐身时也会立刻解除。",
+            "zh_tw": "技能（冷卻 60 秒）：對準 8 格內的一名玩家按下技能鍵，停到其頭頂 20 秒。停在玩家頭頂期間，你仍可使用物品欄中的道具，對方則獲得速度 I。你無法停到隱身玩家的頭頂，對方隱身時也會立刻解除。"
           },
           "point": [
             3.0,
@@ -298,9 +298,9 @@
             "label": "ponder.starrailexpress.label.vision",
             "lines": [
               {
-                "en_us": "Killers can't see through an unmounted Phantom, but can see one riding someone.",
-                "zh_cn": "杀手无法透视未骑乘的幻灵，但可以透视骑在别人头上的幻灵。",
-                "zh_tw": "殺手無法透視未騎乘的幻靈，但可以透視騎在別人頭上的幻靈。"
+                "en_us": "Killers cannot see you through instinct while you are not riding on someone's head.",
+                "zh_cn": "杀手无法通过本能看见没停在别人头顶的你。",
+                "zh_tw": "殺手無法透過本能看見沒停在別人頭頂的你。"
               }
             ]
           }
@@ -309,9 +309,9 @@
           "type": "text",
           "duration": 182,
           "text": {
-            "en_us": "Killers can't see through an unmounted Phantom, but can see one riding someone.",
-            "zh_cn": "杀手无法透视未骑乘的幻灵，但可以透视骑在别人头上的幻灵。",
-            "zh_tw": "殺手無法透視未騎乘的幻靈，但可以透視騎在別人頭上的幻靈。"
+            "en_us": "Killers cannot see you through instinct while you are not riding on someone's head.",
+            "zh_cn": "杀手无法通过本能看见没停在别人头顶的你。",
+            "zh_tw": "殺手無法透過本能看見沒停在別人頭頂的你。"
           },
           "point": [
             3.0,
@@ -380,14 +380,14 @@
           "parameters": {
             "lines": [
               {
-                "en_us": "During possession, press the skill key again to see-through all players within 10 blocks for 2s.",
-                "zh_cn": "附身期间可再按一次技能键，使你和宿主透视周围10格内所有玩家2秒。",
-                "zh_tw": "附身期間可再按一次技能鍵，使你和宿主透視周圍10格內所有玩家2秒。"
+                "en_us": "While riding a player, press the skill key again to let both of you see through all players within 10 blocks for 2s, once per ride.",
+                "zh_cn": "停在玩家头顶期间再按一次技能键，可让你和对方看穿周围 10 格内所有玩家 2 秒，每次只能使用一次。",
+                "zh_tw": "停在玩家頭頂期間再按一次技能鍵，可讓你和對方看穿周圍 10 格內所有玩家 2 秒，每次只能使用一次。"
               },
               {
-                "en_us": "When the possessed player is killed, you die in their place.",
-                "zh_cn": "当被附身的玩家被击杀时，幻灵代替其死亡。",
-                "zh_tw": "當被附身的玩家被擊殺時，幻靈代替其死亡。"
+                "en_us": "When the player you ride is killed, you die in their place.",
+                "zh_cn": "你所在的玩家被击杀时，你代替其死亡。",
+                "zh_tw": "你所在的玩家被擊殺時，你代替其死亡。"
               }
             ],
             "color": -10828592
@@ -397,9 +397,9 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "During possession, press the skill key again to see-through all players within 10 blocks for 2s.",
-            "zh_cn": "附身期间可再按一次技能键，使你和宿主透视周围10格内所有玩家2秒。",
-            "zh_tw": "附身期間可再按一次技能鍵，使你和宿主透視周圍10格內所有玩家2秒。"
+            "en_us": "While riding a player, press the skill key again to let both of you see through all players within 10 blocks for 2s, once per ride.",
+            "zh_cn": "停在玩家头顶期间再按一次技能键，可让你和对方看穿周围 10 格内所有玩家 2 秒，每次只能使用一次。",
+            "zh_tw": "停在玩家頭頂期間再按一次技能鍵，可讓你和對方看穿周圍 10 格內所有玩家 2 秒，每次只能使用一次。"
           },
           "point": [
             3.0,
@@ -444,9 +444,9 @@
           "type": "text",
           "duration": 148,
           "text": {
-            "en_us": "When the possessed player is killed, you die in their place.",
-            "zh_cn": "当被附身的玩家被击杀时，幻灵代替其死亡。",
-            "zh_tw": "當被附身的玩家被擊殺時，幻靈代替其死亡。"
+            "en_us": "When the player you ride is killed, you die in their place.",
+            "zh_cn": "你所在的玩家被击杀时，你代替其死亡。",
+            "zh_tw": "你所在的玩家被擊殺時，你代替其死亡。"
           },
           "point": [
             3.0,
@@ -499,9 +499,9 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "You look like a Poppet, always have no collision and float 1.2 blocks above the ground. Space lets you hop up steps, then sink back. Fixed third-person. You can only communicate (text/voice) when near other players.",
-            "zh_cn": "外形是悦灵，始终获得无碰撞，并悬浮在地面上方1.2格。可用空格跳跃上台阶，跳起后会沉回悬浮高度。固定第三人称视角。靠近其他玩家时才能与玩家交流（文字/语音）。",
-            "zh_tw": "外形是悅靈，始終獲得無碰撞，並懸浮在地面上方1.2格。可用空格跳躍上臺階，跳起後會沉回懸浮高度。固定第三人稱視角。靠近其他玩家時才能與玩家交流（文字/語音）。"
+            "en_us": "You look like an Allay, and no other player can push or collide with you. In jumpable maps you float about 1.2 blocks above the ground and can rise with Space, up to 4 blocks above the ground. In maps where jumping is disabled you cannot fly and can only walk on the ground. Your camera is locked to third person. You can only talk to other players when close to them, for both text and voice.",
+            "zh_cn": "你外形是悦灵，不会与其他玩家相互挤撞。在可跳跃的地图中，你悬浮在地面上方约 1.2 格，按空格可以升空，离地最高 4 格。在不可跳跃的地图中你无法飞行，只能贴地行走。你的视角固定为第三人称。只有靠近其他玩家时，你才能与其交流，文字和语音都一样。",
+            "zh_tw": "你外形是悅靈，不會與其他玩家相互擠撞。在可跳躍的地圖中，你懸浮在地面上方約 1.2 格，按空白鍵可以升空，離地最高 4 格。在不可跳躍的地圖中你無法飛行，只能貼地行走。你的視角固定為第三人稱。只有靠近其他玩家時，你才能與其交流，文字和語音都一樣。"
           },
           "point": [
             3.0,

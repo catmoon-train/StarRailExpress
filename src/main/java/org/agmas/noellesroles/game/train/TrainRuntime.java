@@ -63,8 +63,6 @@ public final class TrainRuntime {
     private static final int HORN_INTERVAL_TICKS = 200;
     /** 鸣笛可听距离。 */
     private static final double HORN_RANGE_SQ = 48.0D * 48.0D;
-    /** 开局扫描游玩区时最多加载的区块数，防止异常巨大的 playArea 卡住主线程。 */
-    private static final int MAX_SCAN_CHUNKS = 4096;
 
     private static final Map<BlockPos, Departure> DEPARTURES = new LinkedHashMap<>();
     private static final List<Train> ACTIVE = new ArrayList<>();
@@ -74,73 +72,99 @@ public final class TrainRuntime {
     }
 
     /**
-     * 开局地图重置完成后调用：主动扫描当前游玩区内的出发点并登记配置。
+     * 开局地图重置完成后调用：按「地图制作 / 重置阶段」收集好的出发点缓存登记配置。
      *
-     * <p>以前出发点只能靠自身方块实体的 ticker 惰性登记，而 ticker 只在所在区块加载时运行；
-     * 玩家远离出发点时该区块被卸载，倒计时就冻结，回来才重新计时。这里在开局阶段一次性
-     * 读取游玩区内所有出发点的 NBT 配置（此时地图已复制完成），之后倒计时由全局 tick 推进，
-     * 与玩家位置、区块加载状态彻底解耦。
+     * <p>以前这里是按游玩区逐区块读方块实体：区块没加载还要 {@code level.getChunk} 同步加载、
+     * 甚至现场生成地形，几百个区块就能把主线程卡住十几秒；而且范围稍微对不上（比如游玩区 Y 范围
+     * 和出发点高度不一致）就一个出发点都登记不到，玩家远离出发点时倒计时还会冻结。</p>
      *
-     * <p>性能与安全性：只在开局事件里执行一次，不在每 tick 或世界保存期间运行；
-     * 优先用 {@code getChunkNow} 读取已加载区块，缺失区块才同步加载一次，且有
-     * {@link #MAX_SCAN_CHUNKS} 上限；只遍历区块内已有的方块实体，不逐格扫描方块。
+     * <p>现在出发点配置统一随走地图方块的流程收集进 {@link TrainDepartureCache}：
+     * {@code /tmm:game scan}（区域扫描）、{@code /tmm:game reset blocks copy}（逐格复制）、
+     * 压缩地图包 {@code .sremap} 的加载与开局极速粘贴都会顺带写一份缓存。开局只读缓存登记，
+     * 完全不碰区块；再对「已经加载」的区块用现成方块实体刷一次配置（让玩家刚在游戏里改过的
+     * 间隔 / 模型立刻生效），这一步只调用 {@code getChunkNow}，绝不加载或生成区块。</p>
      */
     public static void registerDepartures(ServerLevel level) {
         DEPARTURES.clear();
         if (level == null) {
             return;
         }
-        AABB playArea = null;
         AreasWorldComponent areas = AreasWorldComponent.KEY.get(level);
+        long now = level.getGameTime();
+
+        // 1) 制作阶段收集好的缓存：开局零扫描、零区块加载
+        List<TrainDepartureCache.Entry> cached = TrainDepartureCache.loadArea(level,
+                areas == null ? null : areas.mapName);
+        int found = 0;
+        for (TrainDepartureCache.Entry entry : cached) {
+            if (registerCached(level, entry, now)) {
+                found++;
+            }
+        }
+
+        // 2) 已加载区块里的出发点：用当前方块实体配置刷新（不加载 / 生成任何区块）
+        AABB playArea = null;
         if (areas != null) {
             AABB configured = areas.getPlayArea();
             if (configured != null && configured.getXsize() >= 2.0D && configured.getZsize() >= 2.0D) {
                 playArea = configured;
             }
         }
-        if (playArea == null) {
-            return;
-        }
-        int minChunkX = Mth.floor(playArea.minX) >> 4;
-        int maxChunkX = Mth.floor(playArea.maxX) >> 4;
-        int minChunkZ = Mth.floor(playArea.minZ) >> 4;
-        int maxChunkZ = Mth.floor(playArea.maxZ) >> 4;
-        long chunkCount = (long) (maxChunkX - minChunkX + 1) * (long) (maxChunkZ - minChunkZ + 1);
-        if (chunkCount > MAX_SCAN_CHUNKS) {
-            org.agmas.noellesroles.Noellesroles.LOGGER.warn(
-                    SreI18n.tr("sre.auto.3c83f251ea73"),
-                    chunkCount, MAX_SCAN_CHUNKS, MAX_SCAN_CHUNKS);
-            chunkCount = MAX_SCAN_CHUNKS;
-        }
-        long now = level.getGameTime();
-        int found = 0;
         int scanned = 0;
-        scan:
-        for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
-            for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
-                if (scanned++ >= chunkCount) {
-                    break scan;
-                }
-                LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
-                if (chunk == null) {
-                    // 开局阶段允许同步加载：复制完成后这些区块本就会被用到，且此处不在保存期。
-                    chunk = level.getChunk(chunkX, chunkZ);
-                }
-                for (BlockEntity be : chunk.getBlockEntities().values()) {
-                    if (!(be instanceof TrainDepartureBlockEntity departure)) {
+        if (playArea != null) {
+            int minChunkX = Mth.floor(playArea.minX) >> 4;
+            int maxChunkX = Mth.floor(playArea.maxX) >> 4;
+            int minChunkZ = Mth.floor(playArea.minZ) >> 4;
+            int maxChunkZ = Mth.floor(playArea.maxZ) >> 4;
+            for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
+                for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
+                    LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
+                    if (chunk == null) {
                         continue;
                     }
-                    BlockPos pos = be.getBlockPos();
-                    if (!playArea.contains(pos.getCenter())) {
-                        continue;
+                    scanned++;
+                    for (BlockEntity be : chunk.getBlockEntities().values()) {
+                        if (!(be instanceof TrainDepartureBlockEntity departure)) {
+                            continue;
+                        }
+                        BlockPos pos = be.getBlockPos();
+                        if (!playArea.contains(pos.getCenter())) {
+                            continue;
+                        }
+                        boolean existed = DEPARTURES.containsKey(pos);
+                        registerConfigured(level, pos, departure, now);
+                        if (!existed) {
+                            found++;
+                        }
                     }
-                    registerConfigured(level, pos, departure, now);
-                    found++;
                 }
             }
         }
         org.agmas.noellesroles.Noellesroles.LOGGER.info(
                 SreI18n.tr("sre.auto.b9f999917db8"), scanned, found);
+    }
+
+    /** 按缓存里的一条出发点配置登记（配置未变时保留原有倒计时）。 */
+    private static boolean registerCached(ServerLevel level, TrainDepartureCache.Entry entry, long now) {
+        BlockPos pos = entry.pos();
+        if (pos == null) {
+            return false;
+        }
+        BlockPos key = pos.immutable();
+        String model = entry.model == null ? "" : entry.model;
+        int interval = entry.intervalTicks();
+        boolean reversed = entry.reversed;
+        float speed = entry.speedPerTick();
+        BlockPos destination = entry.destination();
+        Departure state = DEPARTURES.get(key);
+        if (state == null || state.level != level || !Objects.equals(state.model, model)
+                || state.interval != interval || state.reversed != reversed
+                || Float.compare(state.speed, speed) != 0
+                || !Objects.equals(state.destination, destination)) {
+            DEPARTURES.put(key, new Departure(level, model, interval, destination, reversed, speed,
+                    now + interval));
+        }
+        return true;
     }
 
     /**

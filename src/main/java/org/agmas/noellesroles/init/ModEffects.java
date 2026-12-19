@@ -161,6 +161,17 @@ public class ModEffects {
             new SimpleMobEffect(MobEffectCategory.HARMFUL, 0xFFFFFF));
     public static final Holder<MobEffect> USED_BANED = register("used_baned",
             new SimpleMobEffect(MobEffectCategory.HARMFUL, 0xFFFFFF));
+    /**
+     * 交互封印：交互键（右键使用 / 指向方块时的右键交互）整体静默。
+     * <p>
+     * 与 {@link #USED_BANED} 的区别：{@code USED_BANED} 在持有里世界标记（里世界滤镜 / 冤魂维度）
+     * 且准星指向方块时放行方块交互，这里不设任何例外。判定在客户端按键侧 {@code MobEffectKeyMixin}。
+     */
+    public static final Holder<MobEffect> INTERACT_BANED = register("interact_baned",
+            new SimpleMobEffect(MobEffectCategory.HARMFUL, 0xFFD27F));
+    /** 左键封印：攻击键（左键）整体静默。判定在客户端按键侧 {@code MobEffectKeyMixin}。 */
+    public static final Holder<MobEffect> ATTACK_BANED = register("attack_baned",
+            new SimpleMobEffect(MobEffectCategory.HARMFUL, 0xFF8A8A));
     public static final Holder<MobEffect> ROLE_ITEM_BANED = register("role_item_baned",
             new SimpleMobEffect(MobEffectCategory.HARMFUL, 0x842EAA));
     public static final Holder<MobEffect> MOVEMENT_KEY_BLOCK = register("movement_key_block",

@@ -87,6 +87,49 @@ public class MapResetManager {
     public static Gson gson = new Gson();
 
     /**
+     * 解析本次区域扫描要遍历的方块范围。
+     *
+     * 正常情况与整区复制（模板区 → 粘贴区）保持同一套几何：以粘贴区最小角为起点、模板区尺寸为边长，
+     * 这样「重置点 / 任务点 / 航线 / 列车出发点」扫到的位置就是地图复制到粘贴区后真正占用的位置，
+     * 与「关灯」「单点重置」作用的位置一致。旧的实现只有这一条路径，模板区或粘贴区没配好时会算出一个
+     * 退化的小盒子导致什么都扫不到；这里补上回退：粘贴区 → 模板区 → 游玩区。
+     */
+    public static BoundingBox resolveScanBox(AreasWorldComponent areas) {
+        if (areas == null) {
+            return new BoundingBox(0, 0, 0, 0, 0, 0);
+        }
+        BoundingBox templateBox = toBox(areas.getResetTemplateArea());
+        BoundingBox pasteBox = toBox(areas.getResetPasteArea());
+        boolean templateUsable = isUsableBox(templateBox);
+        boolean pasteUsable = isUsableBox(pasteBox);
+        if (templateUsable && pasteUsable) {
+            BlockPos min = new BlockPos(pasteBox.minX(), pasteBox.minY(), pasteBox.minZ());
+            BlockPos max = min.offset(templateBox.getLength());
+            return BoundingBox.fromCorners(min, max);
+        }
+        if (pasteUsable) {
+            return pasteBox;
+        }
+        if (templateUsable) {
+            return templateBox;
+        }
+        return toBox(areas.getPlayArea());
+    }
+
+    /** 区域是否真的配置过（三维跨度都为 1 视作未配置或退化）。 */
+    private static boolean isUsableBox(BoundingBox box) {
+        return box != null && !(box.getXSpan() <= 1 && box.getYSpan() <= 1 && box.getZSpan() <= 1);
+    }
+
+    private static BoundingBox toBox(net.minecraft.world.phys.AABB area) {
+        if (area == null) {
+            return new BoundingBox(0, 0, 0, 0, 0, 0);
+        }
+        return BoundingBox.fromCorners(BlockPos.containing(area.getMinPosition()),
+                BlockPos.containing(area.getMaxPosition()));
+    }
+
+    /**
      * 地图扫描（{@link #scanArea}）时的额外收集器。
      *
      * <p>
@@ -137,15 +180,10 @@ public class MapResetManager {
             listener.onScanBegin(serverWorld, areas);
         }
 
-        BlockPos backupMinPos = BlockPos.containing(areas.getResetTemplateArea().getMinPosition());
-        BlockPos backupMaxPos = BlockPos.containing(areas.getResetTemplateArea().getMaxPosition());
-        BoundingBox backupTrainBox = BoundingBox.fromCorners(backupMinPos, backupMaxPos);
-        BlockPos trainMinPos = BlockPos.containing(areas.getResetPasteArea().getMinPosition());
-        BlockPos trainMaxPos = trainMinPos.offset(backupTrainBox.getLength());
-        BoundingBox trainBox = BoundingBox.fromCorners(trainMinPos, trainMaxPos);
-        for (int k = trainBox.minZ(); k <= trainBox.maxZ(); k++) {
-            for (int l = trainBox.minY(); l <= trainBox.maxY(); l++) {
-                for (int m = trainBox.minX(); m <= trainBox.maxX(); m++) {
+        BoundingBox scanBox = resolveScanBox(areas);
+        for (int k = scanBox.minZ(); k <= scanBox.maxZ(); k++) {
+            for (int l = scanBox.minY(); l <= scanBox.maxY(); l++) {
+                for (int m = scanBox.minX(); m <= scanBox.maxX(); m++) {
                     BlockPos blockPos6 = new BlockPos(m, l, k);
                     BlockState blockState = serverWorld.getBlockState(blockPos6);
                     for (AreaScanListener listener : listeners) {
@@ -154,7 +192,8 @@ public class MapResetManager {
                     if (!collectResetPoints) {
                         continue;
                     }
-                    if (blockState.getBlock() instanceof ToiletBlock) {
+                    if (blockState.getBlock() instanceof LockableButtonBlock
+                            || blockState.getBlock() instanceof ToiletBlock) {
                         GameUtils.resetPoints.add(blockPos6);
                     } else if (blockState.getBlock() instanceof SmallDoorBlock) {
                         GameUtils.resetPoints.add(blockPos6);

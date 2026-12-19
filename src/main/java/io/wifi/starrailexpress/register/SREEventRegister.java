@@ -226,6 +226,9 @@ public class SREEventRegister {
         // 使远离玩家的出发点也能按点发车（倒计时由 TrainRuntime 全局 tick 推进）。
         io.wifi.starrailexpress.event.OnTrainAreaHaveReseted.EVENT.register(
                 org.agmas.noellesroles.game.train.TrainRuntime::registerDepartures);
+        // 列车出发点与乌篷船航线一样，在地图制作阶段的 /tmm:game scan（以及复制 / 地图包加载）里
+        // 顺带收集并落盘；开局只读缓存登记，不再逐区块扫描游玩区。
+        org.agmas.noellesroles.game.train.TrainDepartureCache.registerScanListener();
         io.wifi.starrailexpress.event.OnTrainAreaHaveReseted.EVENT.register(
                 net.exmo.sre.npc.runtime.NpcRuntimeManager::respawnMapNpcs);
         ServerTickEvents.START_SERVER_TICK.register(serv -> {

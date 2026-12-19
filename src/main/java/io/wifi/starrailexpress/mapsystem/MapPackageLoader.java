@@ -30,6 +30,11 @@ import io.wifi.starrailexpress.scenery.network.SceneAssetNetwork;
 import io.wifi.starrailexpress.scenery.server.SceneAssetServer;
 import io.wifi.starrailexpress.scenery.server.SceneLibrary;
 import io.wifi.starrailexpress.util.WaypointSync;
+import io.wifi.starrailexpress.game.MapResetManager;
+import io.wifi.starrailexpress.jiangnan.block.BoatRouteCache;
+import net.minecraft.nbt.CompoundTag;
+import org.agmas.noellesroles.game.train.TrainDepartureCache;
+import org.agmas.noellesroles.utils.MapScannerManager;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -238,6 +243,8 @@ public final class MapPackageLoader {
                     // 确保重置点与任务点来自最新已应用的包清单（保留手动编辑任务点）
                     applyPointsFromManifest(level, areas, pkg.manifest().resolveToWorld(origin));
                     broadcastTaskPoints(level);
+                    // 航线 / 列车出发点 / 重置点 / 任务点缓存一并刷新：开局注册直接吃缓存，不再扫全图
+                    refreshMapCaches(level, areas, pkg, origin);
 
                     if (!GameUtils.resetPoints.isEmpty()) {
                         var resetBlockStates = new ServerTaskInfoClasses.OnlySomeBlockResetTask(
@@ -336,6 +343,9 @@ public final class MapPackageLoader {
 
         // 异步刷新地图介绍缓存，不卡主线程
         MapIntroData.rebuildAsync(level.getServer(), worldManifest.id);
+        // 地图包加载 / 编辑器保存 / 投放粘贴完成后就把开局要用的缓存全部刷新一遍（不扫方块），
+        // 这样下一局开局只读缓存即可。
+        refreshMapCaches(level, areas, pkg, targetOrigin);
     }
 
     public static void applyPointsFromManifest(ServerLevel level, AreasWorldComponent areas, MapPackageManifest worldManifest) {
@@ -355,6 +365,47 @@ public final class MapPackageLoader {
         areas.sabotageMinigameIds.clear();
         areas.sabotageMinigameIds.addAll(worldManifest.sabotageMinigameIds);
         net.exmo.sre.npc.runtime.NpcRuntimeManager.setManifestSpawns(level, worldManifest.npcSpawns);
+    }
+
+    /**
+     * 把「开局要用、但不在清单里」的地图数据（乌篷船航线、列车出发点）从地图包载荷里直接收进地图扫描缓存，
+     * 同时把重置点 / 任务点缓存刷新成当前世界坐标。
+     *
+     * <p>
+     * 压缩地图包（{@code .sremap}）开局走的是 {@link FastMapPaster} 极速粘贴，既不经过
+     * {@code /tmm:game scan}，也不经过旧版模板复制，所以以前从这里开局的局永远没有航线数据
+     * （开局报「没有航线缓存」）、也没有列车出发点数据。方块实体的 NBT 本来就在载荷里，
+     * 这里只是遍历一遍载荷的方块实体列表，几乎零开销，且完全不需要扫世界方块 / 区块。
+     * 没有航线 / 出发点的地图不会往缓存文件里写这两个字段。
+     * </p>
+     */
+    private static void refreshMapCaches(ServerLevel level, AreasWorldComponent areas,
+            MapPackageCodec.MapPackage pkg, BlockPos origin) {
+        if (level == null || areas == null) {
+            return;
+        }
+        BoatRouteCache.beginCollection();
+        TrainDepartureCache.beginCollection();
+        MapScannerManager.beginExtraCollection(areas);
+        if (pkg != null && pkg.hasBlocks() && pkg.blocks() != null && origin != null) {
+            for (MapBlockPayload.BlockEntityEntry entry : pkg.blocks().blockEntities) {
+                CompoundTag tag = entry.nbt();
+                BlockPos worldPos = origin.offset(entry.lx(), entry.ly(), entry.lz());
+                if (BoatRouteCache.matchesTag(tag)) {
+                    BoatRouteCache.collectFromTag(worldPos, tag);
+                } else if (TrainDepartureCache.matchesTag(tag)) {
+                    TrainDepartureCache.collectFromTag(worldPos, tag);
+                }
+            }
+        }
+        BoatRouteCache.finishCollection(areas);
+        TrainDepartureCache.finishCollection(areas);
+        // 无重置地图不做单点重置，重置点缓存保持原样（避免把空点位写进去后下一局关灯关不掉）
+        if (!areas.areasSettings.noReset) {
+            MapResetManager.saveArea(level);
+        }
+        // 任务点缓存同时承载可选字段 boatRoutes / trainDepartures；没有数据时字段整段省略
+        MapScannerManager.saveArea(level);
     }
 
     private static void broadcastTaskPoints(ServerLevel level) {

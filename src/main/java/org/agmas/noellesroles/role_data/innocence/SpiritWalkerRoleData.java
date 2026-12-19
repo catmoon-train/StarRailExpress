@@ -3,6 +3,7 @@ package org.agmas.noellesroles.role_data.innocence;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.api.data.RoleDataContext;
 import io.wifi.starrailexpress.api.impl.SimpleRoleData;
+import io.wifi.starrailexpress.cca.SREAbilityPlayerComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.GameplayExtensionEvents;
 import io.wifi.starrailexpress.game.GameConstants;
@@ -45,6 +46,11 @@ import java.util.UUID;
  */
 public class SpiritWalkerRoleData extends SimpleRoleData {
 
+    /** 灵魂态飞行速度相对正常飞行的比例（砍到 25%）。 */
+    public static final float SOUL_FLIGHT_SPEED_FACTOR = 0.25F;
+    /** 回到本体后开始计算的技能冷却时长（tick）。 */
+    public static final int COOLDOWN_TICKS = SpiritWalkerRole.COOLDOWN_SECONDS * 20;
+
     /** 是否处于灵魂离体状态（同步给本人）。 */
     public boolean soulOut;
 
@@ -64,6 +70,8 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
     /** 进入灵魂态前的飞行能力，回归本体时原样还原。 */
     private boolean previousMayfly;
     private boolean previousFlying;
+    /** 进入灵魂态前的飞行速度（{@code Abilities.flyingSpeed}），回归本体时原样还原。 */
+    private float previousFlyingSpeed;
 
     public SpiritWalkerRoleData(RoleDataContext context) {
         super(context);
@@ -116,11 +124,13 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
         // 灵魂态附加：隐身、无敌、里世界滤镜、里世界视野、耳聋、本能隐匿。
         applySoulEffects(serverPlayer, SpiritWalkerRole.SOUL_DURATION_TICKS);
 
-        // 灵魂能飞、能穿墙。
+        // 灵魂能飞（飞行速度砍到正常的 25%）、能穿墙。
         previousMayfly = serverPlayer.getAbilities().mayfly;
         previousFlying = serverPlayer.getAbilities().flying;
+        previousFlyingSpeed = serverPlayer.getAbilities().getFlyingSpeed();
         serverPlayer.getAbilities().mayfly = true;
         serverPlayer.getAbilities().flying = true;
+        serverPlayer.getAbilities().setFlyingSpeed(previousFlyingSpeed * SOUL_FLIGHT_SPEED_FACTOR);
         serverPlayer.onUpdateAbilities();
         serverPlayer.noPhysics = true;
         serverPlayer.fallDistance = 0.0F;
@@ -162,6 +172,9 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
         soulOut = false;
         bodyEntityUuid = null;
         soulEndTick = 0L;
+
+        // 技能冷却从「真正回到本体」这一刻才开始计算（手动返回与 15 秒自然回归都走这里）。
+        SREAbilityPlayerComponent.KEY.get(serverPlayer).setSkillCooldown(SpiritWalkerRole.SKILL_ID, COOLDOWN_TICKS);
 
         serverPlayer.displayClientMessage(Component.translatable(natural
                 ? "message.noellesroles.spirit_walker.soul_return_natural"
@@ -298,10 +311,13 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
         }
         int remaining = (int) Math.max(1L, soulEndTick - now);
 
-        // 原版落地会解除飞行，这里持续维持灵魂的飞行能力。
-        if (!serverPlayer.getAbilities().flying || !serverPlayer.getAbilities().mayfly) {
+        // 原版落地会解除飞行 / 重置飞行速度，这里持续维持灵魂的飞行能力与砍到 25% 的飞行速度。
+        float soulFlyingSpeed = previousFlyingSpeed * SOUL_FLIGHT_SPEED_FACTOR;
+        boolean flyingSpeedChanged = Math.abs(serverPlayer.getAbilities().getFlyingSpeed() - soulFlyingSpeed) > 1.0E-4F;
+        if (!serverPlayer.getAbilities().flying || !serverPlayer.getAbilities().mayfly || flyingSpeedChanged) {
             serverPlayer.getAbilities().mayfly = true;
             serverPlayer.getAbilities().flying = true;
+            serverPlayer.getAbilities().setFlyingSpeed(soulFlyingSpeed);
             serverPlayer.onUpdateAbilities();
         }
         // 穿墙持续生效（客户端由 SpiritWalkerClient 同步关闭碰撞）。
@@ -315,7 +331,12 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
                 || !serverPlayer.hasEffect(ModEffects.NOSTALGIST_BACKWORLD)
                 || !serverPlayer.hasEffect(ModEffects.BACKWORLD_OUTLINE)
                 || !serverPlayer.hasEffect(ModEffects.DEAFNESS)
-                || !serverPlayer.hasEffect(ModEffects.INSTINCT_CONCEAL)) {
+                || !serverPlayer.hasEffect(ModEffects.INSTINCT_CONCEAL)
+                || !serverPlayer.hasEffect(ModEffects.USED_BANED)
+                || !serverPlayer.hasEffect(ModEffects.INTERACT_BANED)
+                || !serverPlayer.hasEffect(ModEffects.ATTACK_BANED)
+                || !serverPlayer.hasEffect(ModEffects.CHAT_BAN)
+                || !serverPlayer.hasEffect(ModEffects.VOICE_SILENCE)) {
             applySoulEffects(serverPlayer, remaining);
         }
 
@@ -363,7 +384,7 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
     }
 
     /**
-     * 施加灵魂态药水效果：隐身、无敌、里世界滤镜、里世界视野、耳聋、本能隐匿。
+     * 施加灵魂态药水效果：隐身、无敌、里世界滤镜、里世界视野、耳聋、本能隐匿、按键/交互/左键封印。
      * 全部以隐藏图标 / 不显示粒子的方式施加。
      */
     private static void applySoulEffects(ServerPlayer serverPlayer, int duration) {
@@ -373,6 +394,16 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
         serverPlayer.addEffect(new MobEffectInstance(ModEffects.BACKWORLD_OUTLINE, duration, 0, true, false, false));
         serverPlayer.addEffect(new MobEffectInstance(ModEffects.DEAFNESS, duration, 0, true, false, false));
         serverPlayer.addEffect(new MobEffectInstance(ModEffects.INSTINCT_CONCEAL, duration, 0, true, false, false));
+        // 禁止使用物品 / 禁止指针指向方块时的右键交互（外层还有交互封印兜底封掉整个交互键）
+        serverPlayer.addEffect(new MobEffectInstance(ModEffects.USED_BANED, duration, 0, true, false, false));
+        // 交互封印：整体禁用交互键（右键使用 / 方块交互）
+        serverPlayer.addEffect(new MobEffectInstance(ModEffects.INTERACT_BANED, duration, 0, true, false, false));
+        // 左键封印：整体禁用攻击键（左键）
+        serverPlayer.addEffect(new MobEffectInstance(ModEffects.ATTACK_BANED, duration, 0, true, false, false));
+        // 禁止聊天
+        serverPlayer.addEffect(new MobEffectInstance(ModEffects.CHAT_BAN, duration, 0, true, false, false));
+        // 禁言（语音静默）
+        serverPlayer.addEffect(new MobEffectInstance(ModEffects.VOICE_SILENCE, duration, 0, true, false, false));
     }
 
     private static void removeSoulEffects(ServerPlayer serverPlayer) {
@@ -382,9 +413,14 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
         serverPlayer.removeEffect(ModEffects.BACKWORLD_OUTLINE);
         serverPlayer.removeEffect(ModEffects.DEAFNESS);
         serverPlayer.removeEffect(ModEffects.INSTINCT_CONCEAL);
+        serverPlayer.removeEffect(ModEffects.USED_BANED);
+        serverPlayer.removeEffect(ModEffects.INTERACT_BANED);
+        serverPlayer.removeEffect(ModEffects.ATTACK_BANED);
+        serverPlayer.removeEffect(ModEffects.CHAT_BAN);
+        serverPlayer.removeEffect(ModEffects.VOICE_SILENCE);
     }
 
-    /** 还原进入灵魂态之前的飞行能力；旁观 / 创造由游戏模式接管，不能覆盖。 */
+    /** 还原进入灵魂态之前的飞行能力与飞行速度；旁观 / 创造由游戏模式接管，不能覆盖。 */
     private void restoreAbilities(ServerPlayer serverPlayer) {
         if (serverPlayer.isSpectator() || serverPlayer.isCreative()) {
             serverPlayer.onUpdateAbilities();
@@ -392,6 +428,9 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
         }
         serverPlayer.getAbilities().mayfly = previousMayfly;
         serverPlayer.getAbilities().flying = previousFlying;
+        if (previousFlyingSpeed > 0.0F) {
+            serverPlayer.getAbilities().setFlyingSpeed(previousFlyingSpeed);
+        }
         serverPlayer.onUpdateAbilities();
     }
 

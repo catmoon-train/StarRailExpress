@@ -59,6 +59,8 @@
   "effect.noellesroles.move_baned.desc": "無法移動。常與轉向/按鍵封印一起用於定身。",
   "effect.noellesroles.turn_baned.desc": "無法轉動視角。",
   "effect.noellesroles.used_baned.desc": "無法使用物品與多數按鍵交互。",
+  "effect.noellesroles.interact_baned.desc": "互動鍵（右鍵）完全停用：不能使用物品，也不能與方塊或生物互動。",
+  "effect.noellesroles.attack_baned.desc": "攻擊鍵（左鍵）完全停用：不能左鍵攻擊或挖掘。",
   "effect.noellesroles.mouse_upside_down.desc": "滑鼠上下方向顛倒。",
   "effect.noellesroles.weapon_pass.desc": "持有期間依藥水等級獲得額外的武器使用資格。\n1 級：可以使用特殊原版武器，削減其他玩家的虛擬血量並將其擊殺。\n2 級：在 1 級基礎上可以使用弓與弩擊殺。\n3 級：在 2 級基礎上可以使用三叉戟擊殺。\n效果結束時立刻失去這些資格。",
   "effect.noellesroles.climb.desc": "持有期間可以用空手對準緊貼身體的牆面右鍵開始攀爬。\n攀爬時朝視線方向移動，並持續消耗體力，體力耗盡會自動鬆手。\n按空格或潛行鍵鬆手；面前的牆面到頭時會自動改抓緊鄰的另一面牆。\n效果結束時立刻鬆手。",

@@ -955,6 +955,8 @@ public class ModRoles {
             .setNeutralForInnocent(true)
             .setCanXiaonao(false)
             .setCanBeXiaonao(true)
+            // 其它独立胜利中立无需击杀幻灵即可完成结算（与黑白、轮盘恶魔一致）
+            .setNotCountedInOtherRoleVictory(true)
             .setDefaultMax(1)
             .setDefaultEnableChance(2000)
             .setAddedVersion("4.4");

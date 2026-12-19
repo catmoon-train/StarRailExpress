@@ -975,16 +975,15 @@ public class ModRolesInitialEventRegister {
                         .announceToSelf(false).showOnHud(false).build());
 
         // 灵界行者：灵魂离体 / 返回本体（持续 15 秒，冷却 40 秒）。
-        // 开关型技能：冷却中再次按下技能键即可提前返回本体。
+        // 灵界行者：灵魂离体 / 返回本体（持续 15 秒，冷却 40 秒）。
+        // 冷却只在「真正回到本体」时由 SpiritWalkerRoleData 写入统一技能组件，所以这里
+        // 既不设 toggleable（冷却中会被管线直接拦下，不能逃过冷却再次离体），
+        // 也不依赖管线自动扣冷却（handler 恒返回 false）。
         RoleSkill.register(ModRoles.SPIRIT_WALKER,
-                RoleSkill.skill(SRE.id("spirit_walker_soul_out"),
+                RoleSkill.skill(org.agmas.noellesroles.game.roles.innocence.spirit_walker.SpiritWalkerRole.SKILL_ID,
                         "skill.noellesroles.spirit_walker.soul_out",
                         org.agmas.noellesroles.game.roles.innocence.spirit_walker.SpiritWalkerRole::toggleSoul)
-                        .cooldownSeconds(
-                                org.agmas.noellesroles.game.roles.innocence.spirit_walker.SpiritWalkerRole.COOLDOWN_SECONDS)
-                        .toggleable(true)
                         .showOnHud(true)
-                        .recordReplay()
                         .announceToSelf(false).build());
 
         // 规划大师：推荐任务（花费 25 金币，冷却 35 秒）。

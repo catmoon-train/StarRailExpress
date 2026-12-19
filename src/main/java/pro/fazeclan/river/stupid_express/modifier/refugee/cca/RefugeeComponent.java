@@ -55,6 +55,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.noellesroles.component.DeathPenaltyComponent;
+import org.agmas.noellesroles.game.modifier.refugee.LooseEndSpectatorRules;
 import org.agmas.noellesroles.component.DefibrillatorComponent;
 import org.agmas.noellesroles.content.item.GroselleJourneyManager;
 import org.agmas.noellesroles.game.command_block.CommandBlockDirector;
@@ -137,6 +138,10 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
         if (isPendingRestore) {
             isPendingRestore = false;
             afterLooseEndTryRestore(pendingWho);
+        }
+
+        if (level instanceof ServerLevel serverLevel) {
+            LooseEndSpectatorRules.tick(serverLevel, isAnyRevivals);
         }
         if (pendingRevivals.isEmpty()) {
             return;
@@ -408,6 +413,7 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
         }
         // 所有人（含宿主）的节点保存完毕后才旁观，不能将旁观模式写进恢复节点。
         for (var player : players) {
+            boolean wasAlive = GameUtils.isPlayerAliveAndSurvival(player);
             if (suspendedAmons.containsKey(player.getUUID())) {
                 AmonRoleData amon = RoleData.getNullable(AmonRoleData.class, player);
                 if (amon != null)
@@ -421,6 +427,11 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
             var cockroach = RoleData.getNullable(CockroachRoleData.class, player);
             if (cockroach != null && players_stats.containsKey(player.getUUID())) {
                 cockroach.suspendForRefugee(player);
+            }
+            if (wasAlive) {
+                // 刚被亡命徒时刻切到旁观的存活职业（阿蒙 / 轮盘恶魔 / 对立双刃 / 南方大蟑螂）：
+                // 由 LooseEndSpectatorRules 统一补上死亡惩罚与耳聋 / 禁止聊天 / 禁言。
+                LooseEndSpectatorRules.markSuspended(player);
             }
         }
         SREGameWorldComponent.KEY.get(level).sync();

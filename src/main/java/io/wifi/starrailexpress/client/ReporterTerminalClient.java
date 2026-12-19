@@ -42,6 +42,8 @@ import java.util.UUID;
  * <p>
  * 画面朝向用佩戴者自己上报的第一人称视角（服务端转发），和佩戴者看到的完全一致；
  * 还没收到上报时（例如刚打开终端）退回用实体自带的头部朝向兜底。
+ * 上报之间的插值按真实时间推进（见 {@link #lookAlpha()}），不能用原版的 {@code partialTick}：
+ * 网络包是在帧边界被主线程处理的，和 tick 边界不同相，用 {@code partialTick} 插值会让画面抖动。
  */
 public final class ReporterTerminalClient {
 
@@ -61,6 +63,19 @@ public final class ReporterTerminalClient {
     private static float curPitch = 0.0F;
     /** 是否已经收到过佩戴者的网络视角。 */
     private static boolean hasLook = false;
+
+    /** 两份上报之间的默认间隔（一个游戏 tick 的毫秒数）。 */
+    private static final float DEFAULT_LOOK_GAP_MS = 50.0F;
+    /** 实测间隔的平滑上下限：过小会把网络抖动放大，过大会让画面明显滞后。 */
+    private static final float MIN_LOOK_GAP_MS = 30.0F;
+    private static final float MAX_LOOK_GAP_MS = 300.0F;
+    /** 间隔小于这个值就当作「同一帧里挤进多个包」，不推进上一份样本。 */
+    private static final float MIN_SAMPLE_SPAN_MS = 5.0F;
+    /** 上一份 / 最新一份上报的到达时刻（纳秒，单调时钟）。 */
+    private static long prevLookNanos = 0L;
+    private static long curLookNanos = 0L;
+    /** 平滑后的上报间隔（纳秒）：画面按真实时间比数据晚这么多来插值。 */
+    private static long lookGapNanos = msToNanos(DEFAULT_LOOK_GAP_MS);
 
     private ReporterTerminalClient() {
     }
@@ -170,8 +185,9 @@ public final class ReporterTerminalClient {
         syncWatchTarget(target);
         if (hasLook) {
             // 用佩戴者上报的第一人称视角：和佩戴者自己看到的完全一致。
-            // 偏航角按角度回绕插值，越过 ±180° 也不会打转。
-            camera.setRotation(Mth.rotLerp(partialTick, prevYaw, curYaw), Mth.lerp(partialTick, prevPitch, curPitch));
+            // 插值进度按真实时间推进（见 lookAlpha），偏航角按角度回绕插值、越过 ±180° 也不会打转。
+            float alpha = lookAlpha();
+            camera.setRotation(Mth.rotLerp(alpha, prevYaw, curYaw), Mth.lerp(alpha, prevPitch, curPitch));
         } else {
             // 还没收到佩戴者的上报（刚打开终端 / 对方客户端还没发）时，
             // 退回用实体自带的头部朝向兜底。
@@ -192,16 +208,33 @@ public final class ReporterTerminalClient {
         if (current == null || !current.equals(wearerId)) {
             return;
         }
-        if (hasLook) {
-            prevYaw = curYaw;
-            prevPitch = curPitch;
-        } else {
+        long now = System.nanoTime();
+        if (!hasLook) {
             // 第一份数据：直接落到该角度，不要从 0 度插值过去
             prevYaw = yaw;
             prevPitch = pitch;
+            prevLookNanos = now;
+        } else {
+            long gap = now - curLookNanos;
+            if (gap >= msToNanos(MIN_SAMPLE_SPAN_MS)) {
+                // 用实测间隔平滑出「画面比数据晚多少」：慢服务器导致上报变稀时自动放宽，
+                // 这样插值区间总能覆盖到下一次上报，不会插到一半就卡住等新包。
+                // 间隔超过上限时当作「佩戴者视角没动、暂时停报」，不参与平滑，
+                // 免得恢复转动后画面白白滞后好几百毫秒。
+                if (gap <= msToNanos(MAX_LOOK_GAP_MS)) {
+                    long clamped = Math.max(msToNanos(MIN_LOOK_GAP_MS), gap);
+                    lookGapNanos = (long) ((double) lookGapNanos * 0.7D + (double) clamped * 0.3D);
+                }
+                prevYaw = curYaw;
+                prevPitch = curPitch;
+                prevLookNanos = curLookNanos;
+            }
+            // 间隔小于 MIN_SAMPLE_SPAN_MS 说明同一帧里挤进了多个包：只换掉下面的插值终点，
+            // 不推进上一份样本，否则两个端点的时间差会退化成 0，插值直接变成瞬移。
         }
         curYaw = yaw;
         curPitch = pitch;
+        curLookNanos = now;
         hasLook = true;
     }
 
@@ -231,6 +264,43 @@ public final class ReporterTerminalClient {
         prevPitch = 0.0F;
         curYaw = 0.0F;
         curPitch = 0.0F;
+        prevLookNanos = 0L;
+        curLookNanos = 0L;
+        lookGapNanos = msToNanos(DEFAULT_LOOK_GAP_MS);
+    }
+
+    /** 毫秒转纳秒。 */
+    private static long msToNanos(float ms) {
+        return (long) ((double) ms * 1_000_000.0D);
+    }
+
+    /**
+     * 计算「上一份 → 最新一份」上报之间的插值进度。
+     *
+     * <p>这里用真实时间驱动，而不是原版相机的 {@code partialTick}：{@code partialTick} 每个 tick
+     * 归零一次，而网络包是在主线程任务队列里被处理的（帧边界，和 tick 边界并不同相）。
+     * 一旦两者相位对不上，插值就会在每个 tick 边界往回弹一格、收到新包时又往前跳一格，
+     * 快速转视角时表现为终端画面明显抖动（插值端点对应的采样时刻并不是 {@code partialTick} 的两端）。
+     *
+     * <p>改成「画面按真实时间比数据晚一个上报间隔」来插值后，插值进度随真实时间单调推进，
+     * 与 tick / 帧的相位无关，也不会因为两帧之间多收到或晚收到一个包而倒退。
+     *
+     * @return 0 表示画面停在上一份上报，1 表示已追到最新一份
+     */
+    private static float lookAlpha() {
+        long span = curLookNanos - prevLookNanos;
+        if (span <= 0L) {
+            return 1.0F;
+        }
+        // 长时间没有新上报（佩戴者视角没动，或中途停报）：把插值区间压到上限，
+        // 让画面直接落到最新一份，避免慢慢磨过去。
+        long maxSpan = msToNanos(MAX_LOOK_GAP_MS);
+        if (span > maxSpan) {
+            span = maxSpan;
+        }
+        long renderTime = System.nanoTime() - lookGapNanos;
+        float alpha = (float) ((double) (renderTime - prevLookNanos) / (double) span);
+        return Mth.clamp(alpha, 0.0F, 1.0F);
     }
 
     /**
