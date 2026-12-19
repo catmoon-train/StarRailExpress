@@ -1,6 +1,7 @@
 package org.agmas.noellesroles.game.dragon;
 
 import io.wifi.starrailexpress.api.NormalRole;
+import io.wifi.starrailexpress.api.AreasSettingUtils.MapSpecialFeatures;
 import io.wifi.starrailexpress.cca.SREPlayerPsychoComponent;
 import io.wifi.starrailexpress.cca.SREWorldBlackoutComponent;
 import io.wifi.starrailexpress.game.GameConstants;
@@ -27,8 +28,8 @@ public final class DragonRole extends NormalRole {
         setDefaultMax(1);
         // 仅在超过 18 人的对局中自然刷新（至少 19 人）。
         setDefaultEnableNeededPlayerCount(19);
-        setSpecialMapRole(io.wifi.starrailexpress.api.AreasSettingUtils.MapSpecialFeatures.CAN_JUMP);
-        setCanSpawnInMap((map, settings) -> settings != null && settings.canJump);
+        // 仅「大图且可跳跃」地图生成：一个组合条件同时判定 BIGMAP + CAN_JUMP
+        setSpecialMapRolesCondition(DragonRole::isSupportedMap);
         setCanBeRandomedByOtherRoles(false);
         setCanSeeCoin(true);
         setCanPickUpRevolver(false);
@@ -40,6 +41,12 @@ public final class DragonRole extends NormalRole {
         // 4.5 版本新增职业
         setAddedVersion("4.5"); // versiontag 4.5
         TestRoleHelper.markAsTestRole(this);
+    }
+
+    /** 仅「大图（BIGMAP）」且「可跳跃（CAN_JUMP）」的地图才允许恶龙少年 / 恶龙生成。 */
+    public static boolean isSupportedMap(java.util.Set<MapSpecialFeatures> features) {
+        return features != null && features.contains(MapSpecialFeatures.BIGMAP)
+                && features.contains(MapSpecialFeatures.CAN_JUMP);
     }
 
     @Override public List<ShopEntry> getShopEntries() {

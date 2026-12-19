@@ -45,7 +45,9 @@ import java.util.UUID;
 /**
  * 星之权杖：蓄力物品（用法与巫师法杖一致）。
  * <p>
- * 右键蓄力 → 松开时按视线锁定 35 格内最近的玩家，星星从高空砸下（死因「星星」）。
+ * 右键蓄力 → 松开时锁定 35 格内目标，星星从高空砸下（死因「星星」）。
+ * 选敌优先「指针正指着的玩家」（视线射线命中其碰撞箱），重叠时取最近；
+ * 都没指着时退回视线锥形内夹角最小的玩家。详见 {@link StarScepterTargeting}。
  * 蓄力不足一半不会释放；冷却统一走原版物品冷却。
  * <p>
  * <b>本物品不绑定职业</b>：任何拿到星之权杖的玩家都能正常使用。摘星者只是开局自带一把，
@@ -160,7 +162,7 @@ public class StarScepterItem extends Item implements ChargeableItem {
     }
 
     /**
-     * 使用星之权杖：锁定视线方向 {@value #SCEPTER_RANGE} 格内最近的玩家，
+     * 使用星之权杖：锁定 {@value #SCEPTER_RANGE} 格内目标，
      * {@value #SCEPTER_DROP_DELAY_TICKS} tick 后星星从高空砸下。
      * <p>
      * 不检查职业：只要求玩家存活、时间未冻结、权杖不在冷却中、并且视野里有目标。
@@ -198,13 +200,17 @@ public class StarScepterItem extends Item implements ChargeableItem {
         return true;
     }
 
-    /** 视线方向 35 格内、夹角最小的存活玩家。 */
+    /**
+     * 选出要锁定的目标：优先指针正指着的玩家（视线射线命中其碰撞箱，重叠时取最近），
+     * 都没指着时退回视线锥形内夹角最小的玩家（夹角相同取最近）。判定见
+     * {@link StarScepterTargeting}。
+     */
     @Nullable
     private static ServerPlayer findScepterTarget(ServerPlayer sp) {
         Vec3 eye = sp.getEyePosition();
         Vec3 look = sp.getLookAngle().normalize();
-        ServerPlayer best = null;
-        double bestDot = 0.94D; // 约 20 度锥形
+        List<ServerPlayer> valid = new ArrayList<>();
+        List<StarScepterTargeting.Candidate> candidates = new ArrayList<>();
         for (ServerPlayer candidate : sp.serverLevel().getEntitiesOfClass(ServerPlayer.class,
                 sp.getBoundingBox().inflate(SCEPTER_RANGE),
                 p -> p != sp && GameUtils.isPlayerAliveAndSurvival(p) && !p.isSpectator())) {
@@ -213,12 +219,16 @@ public class StarScepterItem extends Item implements ChargeableItem {
             if (dist > SCEPTER_RANGE || dist < 0.001D)
                 continue;
             double dot = to.normalize().dot(look);
-            if (dot > bestDot) {
-                bestDot = dot;
-                best = candidate;
+            // 视线射线穿过该玩家碰撞箱时记下进入距离；超出射程按未命中处理
+            double rayDistance = StarScepterTargeting.rayHitDistance(eye, look, candidate.getBoundingBox());
+            if (rayDistance > SCEPTER_RANGE) {
+                rayDistance = Double.POSITIVE_INFINITY;
             }
+            valid.add(candidate);
+            candidates.add(new StarScepterTargeting.Candidate(rayDistance, dot, dist));
         }
-        return best;
+        int picked = StarScepterTargeting.pick(candidates);
+        return picked < 0 ? null : valid.get(picked);
     }
 
     /**

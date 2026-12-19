@@ -88,7 +88,17 @@ class DragonRulesTest {
             var role = new DragonRole(ResourceLocation.fromNamespaceAndPath("noellesroles",
                     boy ? "dragon_boy" : "evil_dragon"), boy);
             assertEquals(19, role.spawnInfo.minEnabledPlayer);
-            assertEquals(MapSpecialFeatures.CAN_JUMP, role.getSpecialMapRole());
+            // 只用单一组合条件（BIGMAP + CAN_JUMP），不额外占用 specialMapRole
+            assertEquals(MapSpecialFeatures.ALL, role.getSpecialMapRole());
+            assertTrue(role.hasMapSpawnRestriction());
         }
+    }
+
+    @Test void dragonOnlySpawnsOnBigJumpableMaps() {
+        assertTrue(DragonRole.isSupportedMap(java.util.Set.of(MapSpecialFeatures.BIGMAP, MapSpecialFeatures.CAN_JUMP)));
+        assertFalse(DragonRole.isSupportedMap(java.util.Set.of(MapSpecialFeatures.CAN_JUMP)));
+        assertFalse(DragonRole.isSupportedMap(java.util.Set.of(MapSpecialFeatures.BIGMAP)));
+        assertFalse(DragonRole.isSupportedMap(java.util.Set.of(MapSpecialFeatures.UNDERWATER, MapSpecialFeatures.CAN_JUMP)));
+        assertFalse(DragonRole.isSupportedMap(null));
     }
 }
