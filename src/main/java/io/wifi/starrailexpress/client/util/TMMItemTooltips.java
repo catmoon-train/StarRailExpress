@@ -271,9 +271,19 @@ public class TMMItemTooltips {
         }
     }
 
+    /**
+     * 追加物品的 .tooltip 悬停说明。
+     * <p>本类注册的回调晚于 noellesroles 的通用兜底（{@link #appendFallbackTooltip}），
+     * 非参数化的 .tooltip 文本可能已经被兜底逻辑追加过，这里按行去重，避免同名说明出现两遍。</p>
+     */
     private static void addTooltipForItem(Item item, @NotNull ItemStack itemStack, List<Component> tooltipList) {
-        if (itemStack.is(item)) {
-            tooltipList.addAll(TextUtils.getTooltipForItem(item, Style.EMPTY.withColor(REGULAR_TOOLTIP_COLOR)));
+        if (!itemStack.is(item)) {
+            return;
+        }
+        for (Component line : TextUtils.getTooltipForItem(item, Style.EMPTY.withColor(REGULAR_TOOLTIP_COLOR))) {
+            if (!containsTooltipText(tooltipList, line.getString())) {
+                tooltipList.add(line);
+            }
         }
     }
 
