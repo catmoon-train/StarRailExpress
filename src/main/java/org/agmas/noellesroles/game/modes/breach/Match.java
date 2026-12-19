@@ -393,7 +393,7 @@ final class Match {
                 || o == null || !o.online || o.hp <= 0 || !p.isAlive() || p.isSpectator() || o.controls.silenced()
                 || o.progress != 0 || !o.skills.canAim(clock) || SREGameTimeComponent.KEY.get(level).isTimeFrozen()) return;
         Vec3 center = new Vec3(target.x(), target.y(), target.z());
-        if (!map.contains(center)) {
+        // 地图点选只带水平坐标，实际高度由 placeMapped 逐层扫描；自由视角选点仍校验完整三维。
             p.displayClientMessage(Component.translatable("breach.smoke.invalid"), true);
             return;
         }
@@ -664,6 +664,8 @@ final class Match {
         target.setGameMode(GameType.SPECTATOR);
         follow(target, victim);
         o.earn(200);
+        o.totalKills++;
+        victim.totalDeaths++;
         // 命中包可能还在网络线程编码，不能再向它写入击败数据。
         kill.putBoolean("head", fx.getBoolean("head"));
         kill.putUUID("actor", p.getUUID());
@@ -722,6 +724,7 @@ final class Match {
             each((p,o) -> {
                 if (o.hp <= 0 || p.position().distanceToSqr(core) > radius*radius) return;
                 o.hp = 0;
+                o.totalDeaths++;
                 broadcast("death", deathEvent(p, o));
                 gear.drop(p,o,true);
                 p.getInventory().clearContent();
@@ -859,7 +862,24 @@ final class Match {
         summary.CustomWinnerSubtitle = Component.literal(score[winner] + "  :  " + score[1-winner]);
         summary.setWinStatus(GameUtils.WinStatus.CUSTOM_COMPONENT);
         summary.sync();
+        recordScoreboard();
         GameUtils.stopGame(level);
+    }
+
+    /** 终局把每个人的 K/D 写进回放时间线，聊天回放、屏幕回放与结算读同一份记录。 */
+    private void recordScoreboard() {
+        var manager = io.wifi.starrailexpress.SRE.REPLAY_MANAGER;
+        if (manager == null) return;
+        for (var o : roster.values()) {
+            manager.recordCustomEvent(Component.translatable("breach.kd.line",
+                    Component.translatable(o.team == attack ? "breach.side.attack" : "breach.side.defense"),
+                    o.profile.getName(), Component.translatable("breach.agent." + o.agent.ordinal()),
+                    o.totalKills, o.totalDeaths, ratio(o.totalKills, o.totalDeaths)), false);
+        }
+    }
+    /** 阵亡为零时直接显示击败数，避免除零给出无穷值。 */
+    static String ratio(int kills, int deaths) {
+        return String.format(Locale.ROOT, "%.2f", deaths == 0 ? kills : (double) kills / deaths);
     }
     private void sync() {
         CompoundTag view = new CompoundTag();
@@ -888,6 +908,10 @@ final class Match {
         });
         int[][] sides = {teamIcons(0),teamIcons(1)};
         int[] clouds = smoke.encode();
+        // 整场 K/D 与存活状态公开给双方，仅用于战况页与终局回放展示。
+        CompoundTag kd = new CompoundTag();
+        roster.forEach((id, m) -> kd.putIntArray(id.toString(),
+                new int[]{m.totalKills, m.totalDeaths, m.online && m.hp > 0 ? 1 : 0}));
         each((recipient, member) -> {
             ServerPlayer p = member.hp <= 0 && phase.allowsFollow() ? follow(recipient, member) : recipient;
             Operator o = p == recipient ? member : roster.get(p.getUUID());
@@ -907,6 +931,7 @@ final class Match {
             if (phase != DRAFT) {
                 tag.putIntArray("friends", sides[o.team]);
                 tag.putIntArray("enemies", sides[1-o.team]);
+                tag.put("kd", kd);
             }
             tag.putInt("slot", p.getInventory().selected);
             if (p != recipient) {

@@ -136,7 +136,8 @@ public final class DoorProceduralBuildTask extends ServerTaskInfoClasses.ServerT
 
         if (roomIdx >= initialRooms.size()) {
             areas.setPlayArea(mapManager.computeActivePlayArea());
-            areas.sync();
+            // 接待大厅已落成，把房间 / 复活锚点钉到酒店真实出生点
+            DoorMapConfig.applyDoorSpawnAnchor(areas, mapManager.resolveSpawnPoint());
             GameUtils.trueStartGame(world, gameMode, startTime);
             return true;
         }

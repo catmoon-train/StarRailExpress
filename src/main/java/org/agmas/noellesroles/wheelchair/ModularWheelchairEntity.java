@@ -725,6 +725,8 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     }
 
     void interactSlot(ServerPlayer p, WheelchairModuleEntity part, InteractionHand hand) {
+        // 禁止右键交互（交互封印）：不允许对轮椅挂点做安装 / 拆下 / 开关 / 开火等操作。
+        if (p.hasEffect(ModEffects.INTERACT_BANED)) return;
         String id = part.slot();
         var spec = slots.get(id);
         if (parts.get(id) != part || spec == null || coveredByHood(id) || !canOperate(p, part)) return;

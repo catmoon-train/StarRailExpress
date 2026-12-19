@@ -26,6 +26,8 @@ final class Operator {
     int hp = BreachNet.MAX_HP;
     final SkillStock skills = new SkillStock();
     int cash, armor, kills, revealed, reload, useUntil, progress;
+    /** 整场累计的击败与出局次数，供 Tab 战况页与终局回放显示；不随回合重置。 */
+    int totalKills, totalDeaths;
     final ControlEffects controls = new ControlEffects();
     int castUntil, lastFireTick = -100;
     final BreachFire fire = new BreachFire();

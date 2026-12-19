@@ -183,6 +183,20 @@ class SREDoorModeLogicTest {
     }
 
     @Test
+    void doorRoomSpawnAnchorAlwaysPointsAtHotelSpawn() {
+        // 所有房间 / 复活出生点都按酒店入口登记：X/Z 取方块中心，Y 保持踩地高度
+        Vec3 anchor = DoorMapConfig.doorSpawnAnchorVec(new BlockPos(-9540, 97, 12));
+        assertEquals(-9539.5, anchor.x, 1e-6);
+        assertEquals(97.0, anchor.y, 1e-6);
+        assertEquals(12.5, anchor.z, 1e-6);
+
+        // 接待大厅未落成时退回程序化原点的兜底站位，与 SREDoorGameMode 开局兜底一致
+        assertEquals(SREDoorGameMode.PROCEDURAL_ORIGIN.offset(0, 1, 3), DoorMapConfig.defaultSpawnPos());
+        assertEquals(DoorMapConfig.doorSpawnAnchorVec(DoorMapConfig.defaultSpawnPos()),
+                DoorMapConfig.doorSpawnAnchorVec(null));
+    }
+
+    @Test
     void doorMapConfigShouldIsolateLegacyMapEffects() {
         assertTrue(DoorMapConfig.isBuiltInId("door_hotel"));
         assertTrue(DoorMapConfig.isBuiltInId("door_hotel.json"));

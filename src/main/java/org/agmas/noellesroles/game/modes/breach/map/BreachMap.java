@@ -126,6 +126,12 @@ public final class BreachMap {
     public boolean contains(Vec3 p) {
         return regions[BOUNDS].contains(p);
     }
+    /** 只有水平投影落在边界内；地图点选再由逐层扫描决定实际高度。 */
+    public boolean containsColumn(double x, double z) {
+        var bounds = zones.getFirst();
+        return bounds.type() == BOUNDS && x >= bounds.min().getX() && x < bounds.max().getX() + 1.0
+                && z >= bounds.min().getZ() && z < bounds.max().getZ() + 1.0;
+    }
 
     public int site(Vec3 p) {
         return regions[A].contains(p) ? 1 : regions[B].contains(p) ? 2 : 0;

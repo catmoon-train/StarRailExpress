@@ -118,6 +118,7 @@ class WheelchairWarCoreTest {
             }
         }
         assertTrue(airCount > 5000, "Maze should carve substantial playable space");
+    }
 
     @Test
     void spawnAndExtractionNodesAreConnectedToTheMazeNetwork() {

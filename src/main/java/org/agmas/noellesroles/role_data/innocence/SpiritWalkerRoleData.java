@@ -88,23 +88,6 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
         return soulOut;
     }
 
-    /**
-     * 玩家当前是否处于灵界行者的灵魂离体状态（供轮椅 / 载具等其它系统做服务端校验）。
-     *
-     * <p>
-     * 灵魂离体原先只在客户端封印左右键按键（{@code ATTACK_BANED} / {@code INTERACT_BANED}），
-     * 但驾驶载具走的是 WASD 载具输入、打开轮椅管理界面走的是自定义按键与屏幕点击，
-     * 都不经过那两个键位，因此必须在服务端再拦一次。
-     * </p>
-     */
-    public static boolean isSoulOut(@Nullable Player player) {
-        if (player == null) {
-            return false;
-        }
-        SpiritWalkerRoleData data = RoleData.getNullable(SpiritWalkerRoleData.class, player);
-        return data != null && data.soulOut;
-    }
-
     /** 本体所在的 x / y / z 坐标（供测试与外部查询）。 */
     public Vec3 bodyPosition() {
         return new Vec3(bodyX, bodyY, bodyZ);
