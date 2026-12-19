@@ -777,6 +777,7 @@ public class ModRoles {
             new org.agmas.noellesroles.game.roles.killer.ma_chen_xu.SackGhostRole())
             .setRoleData(MaChenXuRoleData::new).setCanSeeCoin(true).setOccupiedRoleCount(2)
             .setCanBeRandomedByOtherRoles(false).setSpecialMapRole(MapSpecialFeatures.QIYUCUN)
+            .setDefaultMax(1).setDefaultEnableNeededPlayerCount(18).setToggledOnInstinctType(
                     InstinctType.customWithFunction((self, target, selfRole, targetRole) -> {
                         MaChenXuRoleData macComp = RoleData.getNullable(MaChenXuRoleData.class,
                                 self);
